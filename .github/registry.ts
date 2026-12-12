@@ -68,6 +68,10 @@ try {
     { env, stdio: 'inherit', timeout: 900_000 });
 } finally {
   await unlink(file);
-  if (workspace !== original) await writeFile('pnpm-workspace.yaml', original);
+  // pnpm verifies the installation policy before every script. Keep the same
+  // settings for the lifetime of the disposable Pages checkout. The source
+  // checkout is read by Node only, and local invocations restore both files.
+  const pages = process.env.GITHUB_ACTIONS === 'true' && process.cwd() === process.env.GITHUB_WORKSPACE;
+  if (workspace !== original && (!pages || source)) await writeFile('pnpm-workspace.yaml', original);
 }
 if (!source) await appendFile(GITHUB_PATH, bin + '\n');
