@@ -8,6 +8,7 @@ import { OmnitronBrand, omnitronTheme } from '@omnitron-dev/prism/identity';
 import { DocLayout, DocSectionNav, DocPagination } from '@omnitron-dev/lumen-ui';
 import type { LumenPageLayoutProps, LumenSidebarItem } from '@omnitron-dev/lumen';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
+import { highlightedVersions, versionLiterals } from './version-literals.tsx';
 import { documentNavigation } from './document-navigation.ts';
 import { SearchTrigger } from './search-trigger.tsx';
 import { Home, serviceExample, clientExample } from './home.tsx';
@@ -44,7 +45,10 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
   const group = Object.entries(config.sidebars).find(([, items]) => contains(items));
   const items = group?.[1] ?? [];
   const home = doc.frontmatter?.layout === 'home';
-  const homeProps = home ? { serverCode: renderCodeBlockHtml(serviceExample, 'typescript'), clientCode: renderCodeBlockHtml(clientExample, 'typescript') } : null;
+  const homeProps = home ? {
+    serverCode: highlightedVersions(renderCodeBlockHtml(serviceExample, 'typescript')),
+    clientCode: highlightedVersions(renderCodeBlockHtml(clientExample, 'typescript')),
+  } : null;
   const headings = (doc.headers ?? []).filter(h => h.depth === 2 || h.depth === 3).map(h => ({ ...h, level: h.depth }));
   const section = sections.find(entry => entry.id === group?.[0]);
   const overviewHeadings = headings.filter(heading => heading.level === 2);
@@ -110,7 +114,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               </div>
             </details>
           </div>
-          <div id="main-content" tabIndex={-1}>{children}</div>
+          <div id="main-content" tabIndex={-1}>{versionLiterals(children)}</div>
           {(pagination.prev || pagination.next) && <div id={pagination.next ? 'next' : undefined}>
             <DocPagination className="page-pagination" {...pagination} />
           </div>}

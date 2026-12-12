@@ -38,3 +38,33 @@ test('the downloadable setup guide follows the checked-in npm and pnpm routes', 
   expect(markdown).toContain('scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]');
   expect(markdown).not.toMatch(/_authToken|registry\.npmjs\.org/);
 });
+
+test('static code keeps versioned identifiers readable and copyable at the edge', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    for (const [route, literals] of [
+      ['/', ['signals@1.0.0']],
+      ['/docs/getting-started/installation', ['users@1.0.0']],
+      ['/docs/frontend/netron/middleware', ['auth@1.0.0.signin']],
+      ['/docs/titan/modules/tokens-reference', ['Health@1.0.0']],
+      ['/docs/getting-started/quickstart', ['@omnitron-dev/titan@0.4.17', 'signals@1.0.0']],
+    ]) {
+      await page.goto(route);
+      for (const literal of literals) {
+        const sample = page.locator('pre').filter({ hasText: literal }).first();
+        await expect(sample).toBeVisible();
+        await expect(sample).toHaveAttribute('data-code', new RegExp(literal.replaceAll('.', '\\.')));
+        // Cloudflare operates on individual HTML text nodes. The complete
+        // literal must be readable as DOM text without resembling an address.
+        const exposed = await sample.evaluate((pre, value) => {
+          const nodes = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+          while (nodes.nextNode()) if (nodes.currentNode.data.includes(value)) return true;
+          return false;
+        }, literal);
+        expect(exposed).toBe(false);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+});

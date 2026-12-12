@@ -302,10 +302,9 @@ If you don't want it on the wire, simply don't register it (or
 control exposure at the transport layer: don't expose the Netron
 port externally, or front it with auth-only middleware).
 
-## Health RPC surface — `Health@1.0.0` {#health-rpc-surface--health100}
+## Health RPC methods {#health-rpc-surface--health100}
 
-The single canonical example. Source:
-[`packages/titan-health/src/health.rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/packages/titan-health/src/health.rpc-service.ts).
+Query `Health@1.0.0` for a full report, liveness or readiness. The [service implementation](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) declares which methods accept anonymous calls.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -314,9 +313,6 @@ await health.check();   // full report
 await health.live();    // liveness
 await health.ready();   // readiness
 ```
-
-The exact method set is `HealthRpcService` — refer to its
-`@Public()` decorators in source for the current surface.
 
 ## Hardening checklist {#hardening-checklist}
 
