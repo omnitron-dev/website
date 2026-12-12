@@ -19,7 +19,7 @@ export function Home({ serverCode, clientCode }: { serverCode: string; clientCod
       <div className="hero-grid"><div>
         <h1>Own the<br />whole <em>system.</em></h1>
         <p className="hero-lead">TypeScript services on infrastructure you control.</p>
-        <p className="hero-description">Build an HTTP service, connect a React client and deploy on your own machines. Installing packages? <Link href="/docs/getting-started/package-registry">Set up registry access</Link>.</p>
+        <p className="hero-description">Build an HTTP service and connect a React client. Your data and operational history stay in the stores you choose. <Link href="/docs/getting-started/package-registry">Set up registry access</Link> before installing packages.</p>
         <div className="hero-actions"><Button variant="contained" size="large" href="/docs/getting-started/quickstart" endIcon={<ArrowRightIcon />}>Build your first service</Button><Button variant="text" href="/docs/foundations/privacy" endIcon={<ArrowRightIcon />}>Privacy by architecture</Button></div>
       </div><aside className="system-diagram" aria-labelledby="system-topology-title">
         <p className="diagram-meta">YOUR INFRASTRUCTURE / ONE STACK</p>
