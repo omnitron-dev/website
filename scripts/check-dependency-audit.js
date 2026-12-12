@@ -1,21 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 const advisoryId = 'GHSA-fc5q-39xc-vjpf';
-const paths = ['>picomatch', '>tinyglobby>fdir>picomatch', '>tinyglobby>picomatch']
-  .map(suffix => '.>vite' + suffix).sort();
-const permittedAdvisory = {
-  id: 1247710, title: 'picomatch vulnerable to ReDoS through single-branch repeated extglobs',
-  module_name: 'picomatch', github_advisory_id: advisoryId, url: 'https://github.com/advisories/' + advisoryId,
-  vulnerable_versions: '<=4.0.7', patched_versions: null, patched_versions_unpublished: true,
-  severity: 'high', cwe: 'CWE-1333',
-  findings: [{ version: '4.0.7', paths, dev: false, optional: false, bundled: false }],
-};
-const counts = { info: 0, low: 0, moderate: 0, high: 1, critical: 0 };
+
 
 // SHA-256 of the reviewed distribution, including every entry point and package metadata.
 const files = {
@@ -31,31 +21,54 @@ const files = {
   'posix.js': '5695ff5dfcd5a338a40630bd506056f2950bcb08fe1cc068519cbbfe60add480',
 };
 
-export function checkReport(report, exitCode) {
-  assert.deepEqual(Object.keys(report).sort(), ['advisories', 'metadata']);
-  if (Object.keys(report.advisories).length === 0) {
-    assert.equal(exitCode, 0, 'An empty audit must have a successful exit status');
-    assert.deepEqual(report.advisories, {});
-    assert.deepEqual(report.metadata.vulnerabilities,
-      { info: 0, low: 0, moderate: 0, high: 0, critical: 0 });
-  } else {
-    assert.equal(exitCode, 1, 'A finding must have the audit failure exit status');
-    assert.deepEqual(Object.keys(report.advisories), [String(permittedAdvisory.id)]);
-    const actual = report.advisories[permittedAdvisory.id];
-    const findings = actual.findings.map(finding => ({ ...finding, paths: [...finding.paths].sort() }));
-    assert.deepEqual({ ...actual, findings }, permittedAdvisory);
-    assert.deepEqual(report.metadata.vulnerabilities, counts);
+// Both the package manager and the renderer graph are locked in pnpm 12.
+export function inventory(lock) {
+  const { parseAllDocuments } = createRequire(createRequire(import.meta.url).resolve('@omnitron-dev/lumen-ast'))('yaml');
+  const docs = parseAllDocuments(lock);
+  assert.equal(docs.length, 2, 'Expected pnpm manager and workspace inventories');
+  const packages = new Map();
+  for (const doc of docs) {
+    if (doc.errors.length) throw doc.errors[0];
+    const { packages: entries } = doc.toJS();
+    assert.ok(entries && typeof entries === 'object' && !Array.isArray(entries) && Object.keys(entries).length,
+      'Missing package inventory');
+    for (const [id, entry] of Object.entries(entries)) {
+      const match = /^((?:@[\w.-]+\/)?[\w.-]+)@(\d+\.\d+\.\d+(?:[-+][\w.+-]+)?)$/.exec(id);
+      assert.ok(match, 'Expected exact package version ' + id);
+      assert.deepEqual(Object.keys(entry.resolution), ['integrity'], 'Unexpected archive source for ' + id);
+      assert.match(entry.resolution.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+      const [, name, version] = match;
+      if (name === 'picomatch') assert.equal(version, '4.0.7', 'Recheck the installed backport');
+      packages.set(id, { package: { ecosystem: 'npm', name }, version });
+    }
   }
-  const categories = ['dependencies', 'devDependencies', 'optionalDependencies'].map(key => {
-    const count = report.metadata[key];
-    assert.ok(Number.isSafeInteger(count) && count >= 0, 'Invalid audit package count (' + key + ')');
-    return count;
-  });
-  // Dependency categories can overlap; their sum is not the unique package count.
-  const total = report.metadata.totalDependencies;
-  assert.ok(Number.isSafeInteger(total) && total > 0, 'Invalid total audit package count');
-  assert.ok(total >= Math.max(...categories) && total <= categories.reduce((sum, count) => sum + count, 0),
-    'Total audit package count is outside its category bounds');
+  return [...packages.values()];
+}
+
+// Verdaccio has no audit endpoint. Only public package coordinates go to OSV.
+export async function checkAdvisories(packages, request = fetch) {
+  assert.ok(packages.length, 'Empty inventory');
+  for (let first = 0; first < packages.length; first += 200) {
+    const queries = packages.slice(first, first + 200);
+    const response = await request('https://api.osv.dev/v1/querybatch', {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000),
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queries }),
+    });
+    if (!response.ok) throw Error('OSV request failed with HTTP ' + response.status);
+    const { results } = await response.json();
+    assert.ok(Array.isArray(results) && results.length === queries.length, 'Incomplete OSV response');
+    for (const [index, result] of results.entries()) {
+      assert.ok(result && typeof result === 'object' && !Array.isArray(result) &&
+        Object.keys(result).every(key => key === 'vulns') &&
+        (!Object.hasOwn(result, 'vulns') || Array.isArray(result.vulns)), 'Invalid or paginated OSV response');
+      const { package: { name }, version } = queries[index];
+      for (const issue of result.vulns ?? []) {
+        // checkInstalled independently verifies every file of both deployed copies.
+        assert.ok(name === 'picomatch' && version === '4.0.7' && issue?.id === advisoryId,
+          'Unreviewed advisory for ' + name + '@' + version + ' ' + issue?.id);
+      }
+    }
+  }
 }
 
 function from(parent, name) {
@@ -123,13 +136,8 @@ export function checkInstalled(root) {
 }
 
 if (import.meta.main) {
-  const result = spawnSync('pnpm', ['audit', '--audit-level', 'low', '--json'], {
-    encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
-  });
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error) throw result.error;
-  if (result.signal) throw Error('pnpm audit terminated by ' + result.signal);
-  checkReport(JSON.parse(result.stdout), result.status);
+  const packages = inventory(readFileSync('pnpm-lock.yaml', 'utf8'));
   for (const path of checkInstalled(process.cwd())) console.log('Verified picomatch backport at ' + path);
+  await checkAdvisories(packages);
+  console.log('Checked ' + packages.length + ' locked package versions against OSV');
 }

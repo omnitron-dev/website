@@ -59,6 +59,8 @@ function walk(dir) {
     const original = readFileSync(file, 'utf8');
     const source = normalize(original);
     if (document) {
+      if (/\bregistry\.npmjs\.org\b|\bnpm publish --access public\b/i.test(original))
+        failures.push(relative(root, file) + ': use the Omnitron registry and release process');
       const {actions, titles} = checkMarkdown(original);
       for (const line of actions) failures.push(`${relative(root, file)}:${line}: replace the retired action with a reviewed stack release`);
       for (const line of titles) failures.push(`${relative(root, file)}:${line}: unsupported admonition header; use a Lumen kind and {title="..."}`);

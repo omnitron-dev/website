@@ -8,6 +8,8 @@ description: Empty folder → working monorepo → "hello world" Titan app.
 
 # Step 1 — Scaffold
 
+[Sign in to the package registry](../getting-started/package-registry.md#access) before starting. Include the [registry mapping](../getting-started/package-registry.md#pnpm) in the workspace file you create below.
+
 By the end of this step: an empty folder turns into a pnpm
 workspace with one Titan app saying hello.
 
@@ -49,6 +51,9 @@ Create `pnpm-workspace.yaml`:
 packages:
   - 'apps/*'
   - 'packages/*'
+registries:
+  https://registry.omnitron.dev/:
+    scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]
 ```
 
 Create a root `tsconfig.json`:

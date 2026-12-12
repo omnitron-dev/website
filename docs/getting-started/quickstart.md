@@ -9,22 +9,24 @@ description: Compile a Titan service, bind an HTTP transport, and call it from a
 # Your first service
 
 Build a small service that reports its status, expose it over HTTP, and call
-it from a separate process. You need **Node.js 22+** and a package manager.
-No database, Docker or supervisor is required.
+it from a separate process. Use **Node.js 22+**, npm and a [registry reader](./package-registry.md#access).
+The example uses published packages and runs without a database, Docker or a supervisor.
 
 ## 1. Create the project {#1-create-the-project}
 
 ```bash
 mkdir signal-service
 cd signal-service
-pnpm init
-pnpm add @omnitron-dev/titan @omnitron-dev/netron-browser
-pnpm add -D typescript @types/node
+npm init -y
+npm pkg set type=module
+npm config set registry=https://registry.omnitron.dev/ --location=project
+npm install --save-exact @omnitron-dev/titan@0.4.17 @omnitron-dev/netron-browser@0.4.17
+npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```
 
-Set `"type": "module"` in `package.json`. Keep the installed versions in your
-lockfile. Create this compiler configuration:
+Keep `package-lock.json` and the project registry URL together. For an existing
+workspace, check [scope routing](./package-registry.md#project). Create `tsconfig.json` in the project root.
 
 ```json title="tsconfig.json"
 {
@@ -44,7 +46,7 @@ lockfile. Create this compiler configuration:
 }
 ```
 
-Compile with `tsc` so legacy decorators and their metadata are emitted.
+The pinned compiler provides `tsc6` and emits the decorator metadata Titan uses.
 Node's built-in TypeScript stripping does not compile those decorators.
 
 ## 2. Declare the service {#2-declare-the-service}
@@ -96,7 +98,7 @@ The application installs graceful shutdown handlers by default.
 Compile and run:
 
 ```bash
-pnpm exec tsc
+npm exec -- tsc6
 node dist/main.js
 ```
 
@@ -122,7 +124,7 @@ try {
 In a second terminal, from the same project directory:
 
 ```bash
-pnpm exec tsc
+npm exec -- tsc6
 node dist/client.js
 ```
 
@@ -139,10 +141,11 @@ not included in the client at runtime.
 
 | Symptom | Check |
 | --- | --- |
+| Package access denied | [Check your session and registry](./package-registry.md#troubleshooting) before retrying. |
 | `EADDRINUSE` | Another process owns port 3000. Choose a free port in both files. |
 | Connection refused | Start the server first and confirm its readiness message. |
 | Service not found | Match `signals@1.0.0` exactly and register the class as a provider. |
-| Decorator compilation error | Use the configuration above and compile with `tsc`. |
+| Decorator compilation error | Use the configuration above and compile with `tsc6`. |
 | `Netron is unavailable` | Keep Titan's core modules enabled for this example. |
 
 ## Extend the service {#extend-the-service}

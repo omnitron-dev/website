@@ -16,6 +16,7 @@ import { MainNavigation, MobileNavigation, SectionNavigation, sections } from '.
 
 const footerGroups = [
   { id: 'build', title: 'Build', links: [
+    { label: 'Package registry', href: '/docs/getting-started/package-registry' },
     { label: 'Quickstart', href: '/docs/getting-started/quickstart' },
     { label: 'Application tutorial', href: '/docs/tutorial' },
     { label: 'Public APIs', href: '/docs/reference/api-index' },

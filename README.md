@@ -24,7 +24,7 @@ recovery with diagrams and an interactive model. The
 ## Develop
 
 Use Node **24.13.0** and the pnpm version in [package.json](package.json).
-Run these commands from the website repository root. For a registry checkout:
+[Connect to the private registry](docs/getting-started/package-registry.md#access) with a read-only account. The project already routes all packages to `https://registry.omnitron.dev/`. Run these commands from the website repository root.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -175,10 +175,13 @@ the complete changed example when it claims runtime behavior.
 
 ## Distribution
 
-[CI](.github/workflows/ci.yml) installs the released renderer from the frozen
-npm lockfile and checks the manual against the exact public Omnitron commit in
-the API index. After browser acceptance, main publishes that same build to GitHub
-Pages. Pull requests never publish; manual publication follows the same checks.
+[CI](.github/workflows/ci.yml) checks public content on pull requests without registry access.
+On `main`, the trusted workflow uses the repository's dedicated read-only
+credential (`OMNITRON_REGISTRY_READ_PASSWORD`) to obtain a short-lived session.
+It verifies the exact pnpm archive in each lockfile, installs the released renderer
+and checks the manual against the public Omnitron revision in the API index.
+After browser acceptance, GitHub Pages receives that same static build.
+Manual publication from `main` follows the same checks.
 
 Guides may describe newer platform APIs, but live examples and rendering features
 must work with the locked Lumen and Prism versions.
@@ -195,14 +198,12 @@ initial letters or characters, ignoring case. Other repeated forms raise a synta
 error during compilation. Ordinary file globs such as `docs/**/*.md` retain their
 usual meaning. [GitHub security advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
 
-Before running build tools, CI checks the registry audit and every file in both
-installed parser distributions. An additional finding, changed bytes, or an
-unexpected third installation stops the build. The registry audit covers the
-direct Vite dependency; the separate file inventory also covers Lumen's bundled
-copy. A clean report must have a successful exit status and zero vulnerability
-counts; the installed-file verification still runs. A report with findings must
-match only the reviewed advisory. The lockfile records the verified npm SHA-512
-for each of the 13 Omnitron packages admitted at exactly 0.4.17.
+The registry has no audit endpoint. CI checks the names and exact versions in
+both documents of `pnpm-lock.yaml` against OSV. It also checks every file in
+the installed parser distributions, including the copy bundled in Lumen.
+A new advisory, an incomplete response, changed bytes or a third copy stops
+the build. Only the reviewed advisory for `picomatch@4.0.7` is covered by the
+backport.
 
 For release verification, use a clean checkout and a dedicated project virtual store.
 An upgrade can leave an earlier Lumen bundle in a reused store. The inventory

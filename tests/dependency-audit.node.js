@@ -1,82 +1,60 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
-import { checkInstalled, checkReport } from '../scripts/check-dependency-audit.js';
+import { checkAdvisories, checkInstalled, inventory } from '../scripts/check-dependency-audit.js';
+import { workspaceForInstall } from '../.github/registry-import.js';
 
-const known = {
-  advisories: { '1247710': {
-    findings: [{
-      version: '4.0.7', dev: false, optional: false, bundled: false, paths: [
-        '.>vite>tinyglobby>picomatch', '.>vite>tinyglobby>fdir>picomatch', '.>vite>picomatch',
-      ],
-    }],
-    id: 1247710, title: 'picomatch vulnerable to ReDoS through single-branch repeated extglobs',
-    module_name: 'picomatch', vulnerable_versions: '<=4.0.7', patched_versions: null, patched_versions_unpublished: true,
-    severity: 'high', cwe: 'CWE-1333', github_advisory_id: 'GHSA-fc5q-39xc-vjpf',
-    url: 'https://github.com/advisories/GHSA-fc5q-39xc-vjpf',
-  } },
-  metadata: { vulnerabilities: { info: 0, low: 0, moderate: 0, high: 1, critical: 0 },
-    dependencies: 561, devDependencies: 27, optionalDependencies: 93, totalDependencies: 681 },
-};
-
-test('recognizes only the reported version, advisory, paths and severity counts', () => {
-  checkReport(known, 1);
-  for (const change of [
-    report => { report.advisories['99'] = { severity: 'low', module_name: 'another-package' }; },
-    report => { report.metadata.vulnerabilities.low = 1; },
-    report => { report.advisories['1247710'].github_advisory_id = 'GHSA-unknown'; },
-    report => { report.advisories['1247710'].patched_versions = '4.0.8'; },
-    report => { report.advisories['1247710'].findings[0].version = '4.0.6'; },
-    report => { report.advisories['1247710'].findings[0].paths.push('.>new-consumer>picomatch'); },
-  ]) {
-    const report = structuredClone(known);
-    change(report);
-    assert.throws(() => checkReport(report, 1));
-  }
-  assert.throws(() => checkReport({ error: { code: 'ENOTFOUND' } }, 1));
-  assert.throws(() => checkReport({ advisories: {}, metadata: {} }, 0));
-  assert.throws(() => checkReport(known, 2));
+const lock = readFileSync('pnpm-lock.yaml', 'utf8');
+test('the frozen inventory includes pnpm itself and the renderer, and rejects non-registry entries', () => {
+  const names = inventory(lock).map(item => item.package.name);
+  assert.ok(names.includes('@pnpm/exe.linux-x64'));
+  assert.ok(names.includes('@omnitron-dev/lumen'));
+  assert.throws(() => inventory(lock.replace('integrity: sha512-', 'integrity: sha256-')));
+  assert.throws(() => inventory(lock.replace('integrity:', 'tarball: alternate, integrity:')));
+  assert.throws(() => inventory(lock.split('\n---\n')[0]));
 });
 
-test('a clean audit requires zero findings, zero counts and a successful exit status', () => {
-  const clean = structuredClone(known);
-  clean.advisories = {};
-  clean.metadata.vulnerabilities.high = 0;
-  checkReport(clean, 0);
-  for (const change of [
-    report => { report.advisories = []; },
-    report => { report.advisories['99'] = { severity: 'low', module_name: 'another-package' }; },
-    report => { report.metadata.vulnerabilities.low = 1; },
-    report => { delete report.metadata.vulnerabilities.high; },
-    report => { report.metadata.totalDependencies++; },
-  ]) {
-    const report = structuredClone(clean);
-    change(report);
-    assert.throws(() => checkReport(report, 0));
+test('migration exceptions expire and never apply to a changed lockfile', () => {
+  const workspace = 'minimumReleaseAgeExclude:\n  - example@1.2.3\n';
+  const end = Date.parse('2026-12-13T15:40:00Z');
+  assert.equal(workspaceForInstall(workspace, lock, end), workspace);
+  assert.equal(workspaceForInstall(workspace, lock + '# changed\n', end - 1), workspace);
+  for (const line of workspaceForInstall(workspace, lock, end - 1).split('\n').filter(l => l.includes(' # '))) {
+    const [, id, hash] = /^  - "([^"]+)" # (sha512-\S+)$/.exec(line);
+    assert.ok(lock.includes(id + "':\n    resolution: {integrity: " + hash + '}') ||
+      lock.includes(id + ':\n    resolution: {integrity: ' + hash + '}'));
   }
-  assert.throws(() => checkReport(clean, 1));
-  assert.throws(() => checkReport(clean, 2));
-  assert.throws(() => checkReport(known, 0));
 });
 
-test('package inventory accepts overlapping categories but rejects impossible counts', () => {
-  const overlapping = structuredClone(known);
-  overlapping.metadata = { ...overlapping.metadata, dependencies: 538, devDependencies: 61,
-    optionalDependencies: 86, totalDependencies: 659 };
-  checkReport(overlapping, 1);
-  for (const totalDependencies of [0, -1, 537, 686, 659.5]) {
-    const report = structuredClone(overlapping);
-    report.metadata.totalDependencies = totalDependencies;
-    assert.throws(() => checkReport(report, 1));
+const known = { package: { name: 'picomatch', ecosystem: 'npm' }, version: '4.0.7' };
+const advisory = { id: 'GHSA-fc5q-39xc-vjpf' };
+const report = results => async () => Response.json({ results });
+test('only the backported matcher advisory is allowed for its exact version', async () => {
+  const hit = report([{ vulns: [advisory] }]);
+  await checkAdvisories([known], hit);
+  await assert.rejects(checkAdvisories([{ ...known, version: '4.0.6' }], hit));
+  await assert.rejects(checkAdvisories([{ ...known, package: { name: 'other' } }], hit));
+  await assert.rejects(checkAdvisories([known], report([{ vulns: [advisory, { id: 'GHSA-other' }] }])));
+  for (const invalid of [[], [null], [[]], [{ next_page_token: 'more' }], [{ vulns: null }], [{ error: 'failed' }]]) {
+    await assert.rejects(checkAdvisories([known], report(invalid)));
   }
-  for (const key of ['dependencies', 'devDependencies', 'optionalDependencies']) {
-    const report = structuredClone(overlapping);
-    report.metadata[key] = -1;
-    assert.throws(() => checkReport(report, 1));
-  }
+  await assert.rejects(checkAdvisories([known], async () => new Response(null, { status: 503 })));
+});
+
+test('every locked version is checked without sending installation credentials', async () => {
+  const queries = inventory(lock), received = [];
+  await checkAdvisories(queries, async (url, options) => {
+    assert.equal(url, 'https://api.osv.dev/v1/querybatch');
+    assert.deepEqual(options.headers, { 'Content-Type': 'application/json' });
+    const batch = JSON.parse(options.body).queries;
+    assert.ok(batch.length > 0 && batch.length <= 200);
+    received.push(...batch);
+    return Response.json({ results: batch.map(() => ({})) });
+  });
+  assert.deepEqual(received, queries);
 });
 
 test('both installed distributions support the site glob syntax after verification', () => {

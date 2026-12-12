@@ -1,5 +1,5 @@
 {
-  "revision": "6806264d8eb12c2de1491e17970d0bf643023067",
+  "revision": "f57f3e4e56c346223c5f35f3dea021629df27cec",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -4558,7 +4558,7 @@
       "name": "generateLlmsTxt",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/ai/llms-txt.ts#L5",
+      "source": "packages/lumen/src/ai/llms-txt.ts#L6",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4582,7 +4582,7 @@
       "name": "generateSearchIndex",
       "package": "@omnitron-dev/lumen",
       "kind": "function",
-      "source": "packages/lumen/src/search/index-builder.ts#L131",
+      "source": "packages/lumen/src/search/index-builder.ts#L130",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -24098,7 +24098,7 @@
       "name": "Alert",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/alert/alert.tsx#L88",
+      "source": "packages/prism/src/components/alert/alert.tsx#L84",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -24130,7 +24130,7 @@
       "name": "AlertProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/alert/alert.tsx#L72",
+      "source": "packages/prism/src/components/alert/alert.tsx#L68",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -24150,7 +24150,7 @@
       "name": "AlertSeverity",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/alert/alert.tsx#L41",
+      "source": "packages/prism/src/components/alert/alert.tsx#L37",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -24182,7 +24182,7 @@
       "name": "AlertVariant",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/alert/alert.tsx#L46",
+      "source": "packages/prism/src/components/alert/alert.tsx#L42",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -24290,7 +24290,7 @@
       "name": "AnimateBorder",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/animate/animate-border.tsx#L76",
+      "source": "packages/prism/src/components/animate/animate-border.tsx#L77",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -24310,7 +24310,7 @@
       "name": "animateBorderClasses",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/animate/animate-border.tsx#L14",
+      "source": "packages/prism/src/components/animate/animate-border.tsx#L15",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -24330,7 +24330,7 @@
       "name": "AnimateBorderProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/animate/animate-border.tsx#L59",
+      "source": "packages/prism/src/components/animate/animate-border.tsx#L60",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26142,7 +26142,7 @@
       "name": "CardGrid",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/page-content/page-content.tsx#L110",
+      "source": "packages/prism/src/components/page-content/page-content.tsx#L107",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26162,7 +26162,7 @@
       "name": "CardGridProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/page-content/page-content.tsx#L86",
+      "source": "packages/prism/src/components/page-content/page-content.tsx#L83",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26442,7 +26442,7 @@
       "name": "ChangelogTimeline",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/changelog/changelog-timeline.tsx#L12",
+      "source": "packages/prism/src/components/changelog/changelog-timeline.tsx#L13",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29366,7 +29366,7 @@
       "name": "DateRangePicker",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/date-range-picker/date-range-picker.tsx#L66",
+      "source": "packages/prism/src/components/date-range-picker/date-range-picker.tsx#L67",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29382,7 +29382,7 @@
       "name": "DateRangePickerProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/date-range-picker/date-range-picker.tsx#L53",
+      "source": "packages/prism/src/components/date-range-picker/date-range-picker.tsx#L54",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29398,7 +29398,7 @@
       "name": "DateRangePickerTranslations",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/date-range-picker/date-range-picker.tsx#L38",
+      "source": "packages/prism/src/components/date-range-picker/date-range-picker.tsx#L39",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29986,7 +29986,7 @@
       "name": "DocLayout",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/doc-layout/doc-layout.tsx#L20",
+      "source": "packages/prism/src/components/doc-layout/doc-layout.tsx#L21",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30038,7 +30038,7 @@
       "name": "DocSidebar",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/doc-layout/doc-sidebar.tsx#L80",
+      "source": "packages/prism/src/components/doc-layout/doc-sidebar.tsx#L86",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30058,7 +30058,7 @@
       "name": "DocSidebarItem",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/doc-layout/doc-sidebar.tsx#L14",
+      "source": "packages/prism/src/components/doc-layout/doc-sidebar.tsx#L15",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30266,7 +30266,7 @@
       "name": "Editor",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/editor/editor.tsx#L43",
+      "source": "packages/prism/src/components/editor/editor.tsx#L44",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31938,7 +31938,7 @@
       "name": "FilterToolbar",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L165",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L172",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -32194,7 +32194,7 @@
       "name": "FormAlert",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/alert/alert.tsx#L237",
+      "source": "packages/prism/src/components/alert/alert.tsx#L233",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -32214,7 +32214,7 @@
       "name": "FormAlertProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/alert/alert.tsx#L202",
+      "source": "packages/prism/src/components/alert/alert.tsx#L198",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -34186,7 +34186,7 @@
       "name": "InlineAlert",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/alert/alert.tsx#L154",
+      "source": "packages/prism/src/components/alert/alert.tsx#L150",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -34206,7 +34206,7 @@
       "name": "InlineAlertProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/alert/alert.tsx#L143",
+      "source": "packages/prism/src/components/alert/alert.tsx#L139",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38518,7 +38518,7 @@
       "name": "PageContent",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/page-content/page-content.tsx#L57",
+      "source": "packages/prism/src/components/page-content/page-content.tsx#L58",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38538,7 +38538,7 @@
       "name": "PageContentProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/page-content/page-content.tsx#L42",
+      "source": "packages/prism/src/components/page-content/page-content.tsx#L43",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39866,7 +39866,7 @@
       "name": "registerTipTapNode",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L99",
+      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L143",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39970,7 +39970,7 @@
       "name": "remarkSpoiler",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/content-renderer/remark-spoiler.ts#L12",
+      "source": "packages/prism/src/components/content-renderer/remark-spoiler.ts#L18",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/content-renderer",
@@ -40190,7 +40190,7 @@
       "name": "ResearchDocument",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research/document.tsx#L118",
+      "source": "packages/prism/src/components/research/document.tsx#L122",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -43514,7 +43514,7 @@
       "name": "TipTapRenderer",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L555",
+      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L599",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -43530,7 +43530,7 @@
       "name": "TipTapRendererProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L537",
+      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L581",
       "imports": [
         {
           "path": "@omnitron-dev/prism",

@@ -21,7 +21,7 @@ and explicitly configured external services.
 | Service connection | A consumer's explicit destination and credentials | Permission to deploy or stop the provider |
 
 Keep shared internal code in workspace packages. Fetch independently versioned libraries
-from the npm registry and lock their versions. A development checkout is an explicit
+from the [Omnitron package registry](../getting-started/package-registry.md) and lock their versions. A development checkout is an explicit
 local override, not a production dependency on another repository's filesystem.
 
 ## Choose a project from its workload {#choose-a-project}

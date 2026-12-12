@@ -8,6 +8,8 @@ description: Common questions and stumbling blocks across the stack.
 
 # FAQ + Troubleshooting
 
+For `E401`, missing package versions, lockfile integrity or a minimum release age error, start with [registry diagnostics](./getting-started/package-registry.md#troubleshooting).
+
 The questions and errors that come up most often. Per-module
 pages each have an "Anti-patterns" section — this page collects
 the cross-cutting ones.

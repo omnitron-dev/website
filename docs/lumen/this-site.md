@@ -94,7 +94,14 @@ The migration records the previous built site's route and anchor inventory in `m
 
 ## Source and distribution
 
-The website and framework are separate repositories. CI installs the released
+The website and framework are separate repositories. Readers can use the HTML,
+Markdown and agent index without an account. Building from source needs
+[read access to the package registry](../getting-started/package-registry.md).
+The trusted Pages build uses a dedicated reader for both frozen installations.
+It verifies the package manager archives against their lockfiles and checks
+locked package versions with OSV. Only the accepted static output goes to Pages.
+
+CI installs the released
 Lumen and Prism versions from the website lockfile, then verifies documentation
 against the exact Omni commit recorded in `src/data/api-index.json`. That commit
 can include newer platform APIs, but must already be available on GitHub before

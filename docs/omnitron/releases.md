@@ -14,6 +14,8 @@ and manifest.
 
 ## Local SDK development and registry deployments {#local-sdk-development-and-registry-deployments}
 
+[Configure the registry](../getting-started/package-registry.md#project) for your workspace. Give the build runner a separate reader. Verify the pinned versions are available before creating a release.
+
 Commit exact platform versions in your pnpm catalog and the resulting registry
 lockfile. With a local framework checkout, `omnitron sdk init` prepares a small
 pnpm hook for the consumer repository. Commit that hook and its updated lockfile.
@@ -1059,7 +1061,7 @@ are installed on the destination; a macOS `node_modules` tree is never copied to
 Linux. After publishing a dependency to npm, update its version and lockfile,
 remove its local archive override, and verify a clean install before deployment.
 
-### Promoting a dependency from npm {#promoting-a-dependency-from-npm}
+### Verify a dependency from the registry {#promoting-a-dependency-from-npm}
 
 For a coordinated Xec or Kysera release, compare each exact version with the
 publisher's saved SHA-512. An accepted upload, a distribution tag and a
@@ -1069,10 +1071,11 @@ install. If this read returns `ETARGET` after npm accepted the upload, keep the
 original receipt and retry the read as the registry index updates.
 
 ```sh
-package='@xec-sh/core@0.11.2'
+registry='https://registry.omnitron.dev/'
+package='@xec-sh/core@0.13.3'
 scratch=$(mktemp -d)
-npm view "$package" dist.integrity --prefer-online
-npm pack "$package" --ignore-scripts --cache "$scratch/cache" --pack-destination "$scratch"
+npm view "$package" dist.integrity --registry="$registry" --prefer-online
+npm pack "$package" --registry="$registry" --ignore-scripts --cache "$scratch/cache" --pack-destination "$scratch"
 printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl base64 -A)"
 ```
 

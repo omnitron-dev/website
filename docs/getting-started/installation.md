@@ -8,8 +8,9 @@ description: Install only what you need. Server-side Netron ships inside Titan; 
 
 # Installation
 
-Choose the package for each part of your application. For an end-to-end example,
-follow the [quickstart](./quickstart.md).
+Start with [registry access](./package-registry.md). The commands below assume a signed-in reader and a project configured for `https://registry.omnitron.dev/`. This private registry serves Omnitron packages and their approved dependencies.
+
+Choose a package below or run the [quickstart](./quickstart.md).
 
 | Task | Package | What you get |
 | --- | --- | --- |
@@ -24,7 +25,7 @@ follow the [quickstart](./quickstart.md).
 | ---- | ------- | --- |
 | **Node.js for Titan** | 22+ | Runs the service in the quickstart. |
 | **Node.js for Omnitron** | 22.14+ on 22.x, 23.6+ on 23.x, or 24+ | The daemon and CLI use SQLite through a native Node-API 10 binding. |
-| **pnpm** | 12.16.1 | Use the exact `packageManager` version for source builds; npm/yarn work for published-package consumers |
+| **pnpm** | 12.16.1 | Use the platform checkout’s `packageManager` pin. The documentation site has its own pin. The quickstart uses npm. |
 | **TypeScript** | 7.x native compiler | Source builds use native `tsc`. Libraries that consume the Compiler API use the pinned TypeScript 6 compatibility package. |
 | **Bun** (optional) | 1.x | Titan apps may run on Bun; Omnitron daemon needs Node |
 | **Deno** (optional) | 2.x | Titan apps may run on Deno; Omnitron daemon needs Node |
@@ -282,17 +283,18 @@ The application supervisor + CLI + web console + MCP server.
 app — see
 [Titan vs Omnitron](../foundations/titan-vs-omnitron.md).
 
-Global install (system-wide `omnitron` command):
-
-```bash
-pnpm add -g @omnitron-dev/omnitron
-```
-
-Or per-project:
+For a project-local CLI, install the package in the configured workspace. Check the version before starting any services.
 
 ```bash
 pnpm add -D @omnitron-dev/omnitron
-pnpm omnitron up
+pnpm exec omnitron --version
+```
+
+For a global command, name the registry explicitly.
+
+```bash
+npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
+omnitron --version
 ```
 
 → Full reference: [Omnitron](../omnitron/overview.md).
@@ -331,8 +333,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/p
 ### Full operator-supervised platform {#full-operator-supervised-platform}
 
 ```bash
-# Everything above PLUS:
-pnpm add -g @omnitron-dev/omnitron
+pnpm add -D @omnitron-dev/omnitron
 ```
 
 ### Service-to-service (one Titan app calling another) {#service-to-service-one-titan-app-calling-another}

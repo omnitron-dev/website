@@ -23,7 +23,7 @@ parent directory. Replace the sample absolute paths below with your own paths.
 ## Work on the runtime {#work-on-the-runtime}
 
 Use the [runtime requirements](../getting-started/installation.md#prerequisites) for the packages you build and the pnpm version declared in the workspace `package.json`.
-Docker is needed for tests that use external services.
+Docker is needed for tests that use external services. [Sign in to the package registry](../getting-started/package-registry.md#access) before installing. The checkout needs read access to both platform packages and third-party dependencies.
 
 ```bash
 OMNI_SOURCE_DIR="/absolute/path/to/omni-source"
@@ -301,7 +301,7 @@ configuration digests, the frozen lockfile and the installed Xec driver closure
 without recording credential values. `NODE_OPTIONS` may set resource and diagnostic
 limits, but may not inject external loaders into the producer. Both producers run
 pending dependency builds under the checked-in pnpm policy without restoring native side-effect caches. The sealed runtime, Console
-and normalized public npm archives must match. Missing, changed or incompatible
+and normalized package archives must match. Missing, changed or incompatible
 preparation evidence stops qualification.
 CI and native jobs still perform their own target-specific builds. The standalone
 `pnpm check:reproducibility` gate performs two fresh builds when no preparation
@@ -384,29 +384,24 @@ acceptance, incomplete cleanup or changed evidence prevents publication. It does
 not repeat builds, consumer checks or runtime-tree hashing; the publishing process
 may use a different Node version or environment from the recorded producer.
 
-Xec checks npm authorization before pushing the selected commit and its single
-tag, submits the exact accepted bytes and completes the GitHub release only after
-npm confirms the batch. The separate `--push`, `--publish`, `--resume` and `--github`
-operations use the same publication gate. None grants runtime activation authority
-or marks skipped, missing or failed qualification stages as successful.
+Only the release account can publish to `https://registry.omnitron.dev/`.
+A [developer or CI reader](../getting-started/package-registry.md#ci) can verify the result.
+Xec checks publication access before pushing the selected commit and its tag.
+It submits the accepted bytes in dependency order and finishes the GitHub
+release after confirming package metadata, downloaded SHA-512 digests and
+the distribution tag. The separate `--push`, `--publish`, `--resume` and `--github`
+operations use the same publication gate. Activating a runtime requires its own approval.
 
-If npm reports an expired session, run
-`npm login --auth-type=web --registry=https://registry.npmjs.org/` and check
-`npm whoami --registry=https://registry.npmjs.org/`. Credentials remain in
-npm's normal configuration; release receipts contain no tokens.
+### Registry access and recovery {#browser-approval-for-a-package-batch}
 
-### Browser approval and recovery {#browser-approval-for-a-package-batch}
+If a session expires, renew it on the publishing host and confirm the account
+with `npm whoami --registry=https://registry.omnitron.dev/`. Keep credentials
+out of the release directory and receipts. Check the registry and scope
+configuration before retrying an access error.
 
-Complete the npm challenge in the browser. If npm offers temporary approval for
-the current IP and token, it can cover subsequent uploads during that period.
-Xec submits the archives in dependency order, then verifies version metadata,
-downloaded SHA-512 and the release channel. Registry scanning can continue after
-an upload is accepted. [npm browser authorization](https://github.blog/changelog/2022-07-26-general-availability-of-improved-2fa-experience-in-npm/).
-
-Keep the exact clean checkout and its original artifacts after an interruption.
-Repeat `--finish` for that version; Xec reconciles saved uploads and waits for
-registry confirmation. Never rebuild a reserved version to resolve a conflict.
-Use the same `--registry <url>` when resuming a private registry release.
+Keep the clean checkout and its original artifacts after an interruption.
+Repeat `--finish` for the same version. Xec reconciles saved uploads and
+waits for registry confirmation. Never rebuild a reserved version to resolve a conflict.
 
 ### Correct an unsubmitted draft
 

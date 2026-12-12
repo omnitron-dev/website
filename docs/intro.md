@@ -10,13 +10,14 @@ description: Choose a tutorial, inspect a running node, follow a deployment or f
 
 Build a TypeScript service, connect a client or run services on your own machines.
 You can start with one package. The [quickstart](./getting-started/quickstart.md)
-needs Node.js and a package manager. You can run it without a database,
-Docker or a daemon.
+uses Node.js and [read access to the package registry](./getting-started/package-registry.md).
+You can run it without a database, Docker or a daemon.
 
 ## Choose a starting point {#choose-a-starting-point}
 
 | I want to… | Start here | Check the result |
 | --- | --- | --- |
+| Install a package | [Package registry](./getting-started/package-registry.md) | Sign in and read the Titan version |
 | Learn by building | [Application tutorial](./tutorial/index.md) | Call a service from a React client |
 | Check a running node | [CLI status](./omnitron/cli.md#check-a-running-node) | Match the owner, build and child processes |
 | Follow a release | [Deployment checks](./omnitron/cli.md#trace-a-deployment) | Verify the selected release and each running generation |

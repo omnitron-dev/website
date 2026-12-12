@@ -15,8 +15,10 @@ In resident mode, backend, owner and guardian have separate jobs. The
 explains Console's execution fields and shows how nodes form a private fleet.
 The [ownership guide](../foundations/privacy.md) describes data boundaries.
 
+[Sign in with a registry reader](../getting-started/package-registry.md#access) before installing the CLI. For a global install, pass the registry explicitly.
+
 ```bash
-pnpm add -g @omnitron-dev/omnitron
+npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
 omnitron up                          # start daemon + all configured apps
 omnitron status                      # see what's running
 omnitron logs --grep error           # tail filtered logs

@@ -68,9 +68,9 @@ For runtime requirements, consult [Compatibility](../reference/compatibility.md)
 
 ### Publication dates {#release-cadence}
 
-Use the date of the tag and the npm version you plan to install. The registry records when each package became available.
+Use the Git tag to date a release. The [private registry](../getting-started/package-registry.md) records the import time for migrated archives. Check the exact package version and integrity when comparing releases.
 
-GitHub provides the [release archive](https://github.com/omnitron-dev/omni/releases) and [Atom feed](https://github.com/omnitron-dev/omni/releases.atom). To check a package independently, run `npm view @omnitron-dev/titan version`.
+GitHub provides the [release archive](https://github.com/omnitron-dev/omni/releases) and [Atom feed](https://github.com/omnitron-dev/omni/releases.atom). To check a package independently, run `npm view @omnitron-dev/titan version --registry=https://registry.omnitron.dev/`.
 
 ### Related references {#see-also}
 

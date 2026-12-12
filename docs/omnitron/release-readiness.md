@@ -21,7 +21,7 @@ capability unavailable or explicitly limited until its acceptance criteria pass.
 
 ## Final npm qualification {#final-npm-qualification}
 
-Freeze one source commit and prepare its exact archive batch:
+Freeze one source commit and prepare its exact archive batch. Check the receipts with `--status`. Reserve `--finish` for the [authorized publisher](../community/contributing.md#release-process) on the Omnitron registry.
 
 ```sh
 pnpm exec xec release <version> --prepare
@@ -86,7 +86,7 @@ pnpm check:reproducibility --revision <full-commit> --out /absolute/new/qualific
 
 This standalone command runs the ordinary frozen install and complete build in
 two independent checkouts, then compares both the sealed runtime and every
-normalized public npm archive. A successful output contains `runtime/`,
+normalized package archive. A successful output contains `runtime/`,
 `sdk/framework-manifest.json`, the SDK archives and `QUALIFICATION.json`. Treat the
 qualification receipt as the completion marker; a partial directory is not an
 accepted export. Without `--revision`, the selected commit is `HEAD`.

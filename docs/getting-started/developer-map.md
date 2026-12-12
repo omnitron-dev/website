@@ -14,6 +14,7 @@ the reference needed when the application becomes more complex.
 
 | Task | Guide | Verify |
 | --- | --- | --- |
+| Configure package access | [Registry setup](./package-registry.md) | Read package metadata and check the archive host |
 | Start a service | [Quickstart](./quickstart.md) · [Lifecycle](../titan/application/lifecycle.md) | Compile, make one RPC call, stop cleanly |
 | Organise dependencies | [Module system](../titan/modules-system/defining-modules.md) · [DI](../titan/di/overview.md) | Resolve the graph and test overrides |
 | Store data | [Database](../titan/modules/database.mdx) | Run migrations and test transaction rollback |

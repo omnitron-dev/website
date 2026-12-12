@@ -8,6 +8,8 @@ description: Every package shipped from the monorepo, grouped by role.
 
 # Package Index
 
+These packages come from the [private Omnitron registry](../getting-started/package-registry.md). Configure your project and check read access before running the install commands.
+
 Choose a package by the part of the system you are building. The [API index](./api-index.mdx) lists the public entry points and symbol declarations at the indexed commit. For a source SDK or a mixed-version application, check the [compatibility guide](./compatibility.md) and [composition boundaries](../foundations/composition.md).
 
 ## Server-side / Backend {#server-side--backend}
@@ -148,7 +150,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/p
 ```bash
 pnpm add @omnitron-dev/titan
 pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
-pnpm add -g @omnitron-dev/omnitron
+pnpm add -D @omnitron-dev/omnitron
 ```
 
 ## See also {#see-also}

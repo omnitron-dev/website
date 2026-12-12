@@ -16,7 +16,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  public-content:
+    name: Check public content
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+
+      - run: node scripts/check-content.mjs
+
   build:
+    needs: public-content
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     name: Build & verify (Node 24)
     runs-on: ubuntu-24.04
     steps:
@@ -24,27 +42,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pnpm
-        # packageManager is the single source of truth for the pnpm version.
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.13.0'
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          package-manager-cache: false
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install locked website dependencies from the private registry
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node .github/registry.ts
 
       - name: Audit locked dependencies and verify installed backports
         run: |
           node scripts/check-dependency-audit.js
           node --test tests/dependency-audit.node.js
-
-      - name: Public content boundary
-        run: pnpm check:content
 
       - name: Read the API index source revision
         id: source
@@ -69,7 +81,9 @@ jobs:
 
       - name: Install documented source dependencies
         working-directory: .source/omni
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node ../../.github/registry.ts --source
 
       - name: Typecheck published TypeScript and React examples
         run: node scripts/check-doc-examples.mjs .source/omni docs pages

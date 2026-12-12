@@ -414,11 +414,11 @@ When your module is ready to share, verify:
 
 ## Publishing {#publishing}
 
-For npm publish:
+Inspect the package contents before publishing your own module. Choose a registry where you control the scope. [Omnitron readers](../../getting-started/package-registry.md#access) only have download access.
 
 ```bash
 pnpm build
-npm publish --access public
+npm pack --dry-run
 ```
 
 For inclusion in the Titan documentation:
