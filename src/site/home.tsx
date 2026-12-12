@@ -18,29 +18,41 @@ export function Home({ serverCode, clientCode }: { serverCode: string; clientCod
       <div className="hero-meta"><span>OPEN SOURCE / SELF-HOSTED</span><span>PRIVACY-FIRST FULL STACK</span></div>
       <div className="hero-grid"><div>
         <h1>Own the<br />whole <em>system.</em></h1>
-        <p className="hero-lead">A full-stack platform. On your terms.</p>
-        <p className="hero-description">Build and operate your entire application on infrastructure you control. Keep your data, credentials and operational history within your chosen boundary — without a required vendor cloud.</p>
+        <p className="hero-lead">TypeScript services on infrastructure you control.</p>
+        <p className="hero-description">Start with one HTTP service. Add a React client and manage deployments from your own machines. Your data and operational history stay in the stores you choose.</p>
         <div className="hero-actions"><Button variant="contained" size="large" href="/docs/getting-started/quickstart" endIcon={<ArrowRightIcon />}>Build your first service</Button><Button variant="text" href="/docs/foundations/privacy" endIcon={<ArrowRightIcon />}>Privacy by architecture</Button></div>
       </div><aside className="system-diagram" aria-labelledby="system-topology-title">
         <p className="diagram-meta">YOUR INFRASTRUCTURE / ONE STACK</p>
-        <h2 id="system-topology-title">Build it. Run it. Own it.</h2>
+        <h2 id="system-topology-title">How the pieces connect</h2>
         <div className="topology-path">
           <Card variant="outlined" className="topology-node"><CardActionArea component="a" href="/docs/frontend/prism" sx={{ display: 'flex', flexDirection: 'column', p: 1.5, minWidth: 0 }}><small>CLIENT</small><strong>Prism</strong><span className="topology-description">React interface</span></CardActionArea></Card>
           <CardActionArea component="a" className="topology-connection" href="/docs/titan/netron" sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}><span className="topology-direction" aria-hidden="true">↔</span><strong>Netron</strong><small>Typed RPC</small><small>HTTP / WebSocket</small></CardActionArea>
           <Card variant="outlined" className="topology-node"><CardActionArea component="a" href="/docs/titan/overview" sx={{ display: 'flex', flexDirection: 'column', p: 1.5, minWidth: 0 }}><small>SERVICE</small><strong>Titan</strong><span className="topology-description">Modules + lifecycle</span></CardActionArea></Card>
         </div>
-        <p className="topology-caption">Application code, interfaces, documentation and operations. You choose where each layer runs.</p>
+        <p className="topology-caption">The browser calls a typed method. The service validates the request and returns the result.</p>
         <div className="system-tools">
           <CardActionArea component="a" href="/docs/lumen/overview"><small>DOCUMENT</small><strong>Lumen</strong><span className="tool-description">Publishes your knowledge</span></CardActionArea>
           <CardActionArea component="a" href="/docs/omnitron/overview"><small>OPERATE</small><strong>Omnitron</strong><span className="tool-description">Operates your infrastructure</span></CardActionArea>
         </div>
       </aside></div>
-      <div className="hero-principles"><span><b>01</b> Your infrastructure</span><span><b>02</b> Your operational data</span><span><b>03</b> Your control plane</span></div>
+      <nav className="home-tasks" aria-label="Documentation shortcuts">
+        {[
+          ['Learn', 'Follow the tutorial', '/docs/tutorial'],
+          ['Operate', 'Check a running node', '/docs/omnitron/cli#check-a-running-node'],
+          ['Reference', 'Find an API', '/docs/reference/api-index'],
+        ].map(([label, task, href]) => (
+          <CardActionArea key={label} component="a" href={href} className="home-task">
+            <small>{label}</small>
+            <strong>{task}</strong>
+            <ArrowRightIcon aria-hidden="true" />
+          </CardActionArea>
+        ))}
+      </nav>
     </header>
-    <section className="home-section" aria-labelledby="layers-title"><div className="section-heading"><p className="eyebrow">01 / THE STACK</p><h2 id="layers-title">The complete path from code to operation.</h2><p>One platform connects backend logic, service communication, React interfaces, documentation and infrastructure management. Adopt the full stack or the parts you need.</p></div>
+    <section className="home-section" aria-labelledby="layers-title"><div className="section-heading"><p className="eyebrow">01 / THE STACK</p><h2 id="layers-title">Choose a component</h2><p>Each guide covers setup, a working example and the package API.</p></div>
       <div className="layer-list">{layers.map(([number,name,role,description,href]) => <CardActionArea component="a" href={href} key={name}><span className="layer-number">{number}</span><h3>{name}<small>{role}</small></h3><p>{description}</p><ArrowUpRightIcon className="layer-arrow" /></CardActionArea>)}</div>
     </section>
-    <section className="home-section" aria-labelledby="contract-title"><div className="section-heading"><p className="eyebrow">02 / THE CONTRACT</p><h2 id="contract-title">Declare once. Call directly.</h2><p>A service type connects the server and client. Validate untrusted inputs at the boundary.</p></div>
+    <section className="home-section" aria-labelledby="contract-title"><div className="section-heading"><p className="eyebrow">02 / THE CONTRACT</p><h2 id="contract-title">Call a typed service</h2><p>A service type connects the server and client. Validate untrusted inputs at the boundary.</p></div>
       <div className="contract-grid">
         <div className="contract-panel" role="region" aria-labelledby="contract-server">
           <div className="file-label" id="contract-server">SERVER / signals.service.ts</div>
@@ -53,11 +65,11 @@ export function Home({ serverCode, clientCode }: { serverCode: string; clientCod
       </div>
       <p className="section-note">These are service and client excerpts. The <Link href="/docs/getting-started/quickstart">quickstart</Link> includes registration, HTTP setup and runnable files.</p>
     </section>
-    <section className="home-section" aria-labelledby="ownership-title"><div className="section-heading"><p className="eyebrow">03 / YOUR BOUNDARY</p><h2 id="ownership-title">Understand what you own.</h2><p>Inspect the paths your commands and data take. Choose the machines, storage and access policies that define your system.</p></div>
+    <section className="home-section" aria-labelledby="ownership-title"><div className="section-heading"><p className="eyebrow">03 / YOUR BOUNDARY</p><h2 id="ownership-title">Plan your deployment</h2><p>Choose where to store data and how to supervise each process.</p></div>
       <div className="start-paths"><CardActionArea component="a" href="/docs/foundations/privacy"><small>PRIVACY</small><h3>Follow your data</h3><p>Where logs, metrics, credentials and artifacts live. Which connections you configure.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea><CardActionArea component="a" href="/docs/omnitron/architecture"><small>RELIABILITY</small><h3>Look inside a node</h3><p>Meet the owner, guardian and backend. See what survives an update or a lost connection.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea><CardActionArea component="a" href="/docs/omnitron/architecture#cluster-subsystem"><small>TOPOLOGY</small><h3>Operate your fleet</h3><p>Manage private nodes from a workstation or a dedicated controller in your management network.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea></div>
     </section>
     <section className="home-section" aria-labelledby="start-title">
-      <div className="section-heading"><h2 id="start-title">Build a project, a team or a flow.</h2></div>
+      <div className="section-heading"><h2 id="start-title">Automate a task</h2></div>
       <div className="start-paths">
         <CardActionArea component="a" href="/docs/omnitron/projects#choose-a-project"><h3>Create a project</h3><p>Choose a starter for a service, an automation task or a database-backed application.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea>
         <CardActionArea component="a" href="/docs/omnitron/studio#team-room"><h3>Work with agents</h3><p>Connect local adapters, choose a lead and share tasks and notes in a project room.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea>

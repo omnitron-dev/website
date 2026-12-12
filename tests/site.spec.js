@@ -73,6 +73,58 @@ test('Pagefind queries the generated local index and follows a real document', a
   await expect(page.locator('h1')).toBeVisible();
 });
 
+test('API search identifies the source, ranks exact matches and recovers from empty filters', async ({ page }) => {
+  await page.goto('/docs/reference/api-index');
+  const explorer = page.getByRole('region', { name: 'Public API explorer' });
+  const input = explorer.getByLabel('Search API');
+  const source = explorer.getByRole('link', { name: /Source commit/ });
+  await expect(source).toHaveAttribute('href', 'https://github.com/omnitron-dev/omni/tree/' + apiIndex.revision);
+  await input.fill('  button  ');
+  const first = explorer.locator('ul').first().getByRole('listitem').first();
+  await expect(first.locator('code').first()).toHaveText(/^Button$/i);
+  await input.fill('sqlite-worker WorkerSqliteDialect');
+  await expect(explorer.getByRole('status')).toContainText('1 result');
+  await expect(first.locator('code').first()).toHaveText('WorkerSqliteDialect');
+  await explorer.getByLabel('Package', { exact: true }).selectOption('@omnitron-dev/prism');
+  await expect(explorer.getByRole('status')).toContainText('0 results');
+  await explorer.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('');
+  await expect(explorer.getByLabel('Package', { exact: true })).toHaveValue('');
+  await explorer.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(explorer.getByRole('status')).toBeFocused();
+  await expect(explorer.getByRole('status')).toBeInViewport();
+  await expect(explorer.getByRole('status')).toContainText('41–80');
+});
+
+for (const width of [320, 1440]) {
+  test(`documentation shortcuts reach the CLI without scripts at ${width}px`, async ({ browser }) => {
+    const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width, height: 900 } });
+    try {
+      await page.goto('/');
+      const nav = page.getByRole('navigation', { name: 'Documentation shortcuts' });
+      await expect(nav.getByRole('link')).toHaveCount(3);
+      await nav.getByRole('link', { name: /Check a running node/ }).click();
+      await expect(page.locator('#check-a-running-node')).toBeInViewport();
+      await expect(page.locator('article')).toContainText('omnitron remote status edge');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    } finally { await page.close(); }
+  });
+}
+
+test('release preview and recovery link to the current stack workflow', async ({ page }) => {
+  await page.goto('/docs/deployment#preview-the-change');
+  const article = page.getByRole('article').first();
+  await expect(page.locator('#preview-the-change')).toBeInViewport();
+  await expect(article).toContainText('omnitron stack check-release example test');
+  await expect(article).toContainText('omnitron stack start example test --release "$RELEASE_ID" --dry-run');
+  await expect(article.locator('pre').filter({ hasText: /omnitron (rollback|deploy app)\b/ })).toHaveCount(0);
+  await article.getByRole('link', { name: 'See the CLI behavior' }).click();
+  await expect(page.locator('#stack-deployment-and-rollback')).toBeInViewport();
+  await page.goBack();
+  await expect(page.locator('#rollback')).toContainText('Rollback');
+});
+
 test('API explorer is a working React island with canonical guide links', async ({ page }) => {
   await page.goto('/docs/reference/api-index');
   const explorer = page.getByRole('region', { name: 'Public API explorer' });
@@ -333,7 +385,7 @@ test('theme menu supports keyboard selection, escape and mobile focus return', a
 
 test('home topology explains platform boundaries without a second brand mark', async ({ page }) => {
   await page.goto('/');
-  const topology = page.getByRole('complementary', { name: 'Build it. Run it. Own it.' });
+  const topology = page.getByRole('complementary', { name: 'How the pieces connect' });
   await expect(topology.getByRole('link')).toHaveCount(5);
   await expect(topology.locator('[data-omnitron-mark]')).toHaveCount(0);
   await expect(topology.getByText('Typed RPC', { exact: true })).toBeVisible();
@@ -682,7 +734,7 @@ for (const width of [320, 1440]) {
     await expect(primary).toHaveAttribute('href', '/docs/getting-started/quickstart');
     await expect(secondary).toHaveAttribute('href', '/docs/foundations/privacy');
     await expect(page.locator('.layer-list > a')).toHaveCount(5);
-    for (const tile of await page.locator('.layer-list > a, .start-paths > a').all()) {
+    for (const tile of await page.locator('.layer-list > a, .start-paths > a, .home-tasks > a').all()) {
       await expect(tile).toHaveClass(/MuiCardActionArea-root/);
     }
     for (const mode of ['Dark', 'Light']) {

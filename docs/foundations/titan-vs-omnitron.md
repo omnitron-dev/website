@@ -144,7 +144,7 @@ Adds, **on top of** what Titan already gives you:
 
 | Capability | What it does |
 | ---------- | ------------ |
-| **Long-running daemon** | One supervisor process owns N apps, survives crashes, persists state |
+| **Supervision** | In resident mode, the owner manages applications and the guardian supervises the backend. [Role boundaries](../omnitron/architecture.md#component-map) |
 | **Multi-app lifecycle** | `omnitron up` starts a fleet of Titan apps with declarative ordering (`dependsOn`) |
 | **75+ CLI subcommands** | `omnitron start/stop/restart/reload/logs/metrics/inspect/exec/scale/...` for any app |
 | **Web console (Omnitron Console)** | React + Vite + Prism UI: dashboards, logs, metrics, traces, fleet view, MCP — at `http://localhost:9800` |
@@ -155,10 +155,10 @@ Adds, **on top of** what Titan already gives you:
 | **Fleet** | Inventory of remote daemons + cross-node operations |
 | **Hot reload in dev** | File watcher rebuilds + restarts apps on save |
 | **Per-app log aggregation** | Rotation, retention, structured query — `omnitron logs api -f -g error -l warn` |
-| **Persistent state** | `~/.omnitron/state.json` survives daemon restart; rehydrates running apps |
+| **Persistent state** | A selected release and administrative stops survive a daemon restart. [Stack management](../omnitron/cli.md#stack-management) |
 | **Encrypted secret store** | `omnitron secret set/get/list/delete` with at-rest encryption |
 | **Backup service** | `omnitron backup create/restore` for managed databases |
-| **Deployment workflows** | `omnitron deploy app --strategy rolling|canary|blue-green` |
+| **Deployment workflows** | [Preview and verify a release](../deployment/index.md#preview-the-change) for a registered stack |
 | **CI/CD pipelines** | First-class pipeline definition + execution |
 | **Kubernetes integration** | `omnitron k8s pods/deploy scale` from the same CLI |
 | **Node inventory + health monitor** | SSH-based health checks, 90-day uptime bars |

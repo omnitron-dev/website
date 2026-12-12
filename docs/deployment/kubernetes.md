@@ -119,32 +119,22 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-Key points:
+### Understand the probes
 
-- **Three probes**: liveness, readiness, startup. The Titan
-  Netron HTTP transport serves **`/health`** on each process's
-  HTTP port — it returns `200` with `{"status":"online"}` once the
-  transport is up, `503` otherwise. That single endpoint backs all
-  three probes here.
-  - **Liveness** → `/health`. Kill if it fails persistently.
-  - **Readiness** → `/health`. Stop sending traffic when
-    failing; resume when passing.
-  - **Startup** → `/health` with longer `failureThreshold` —
-    masks liveness during cold-start (especially when
-    eager-loading heavy services).
+The example uses Netron HTTP `GET /health` for all three probes. It checks
+whether the transport is online. If a database or Redis is essential to serve
+traffic, expose an application readiness handler through `customRoutes` and
+point `readinessProbe` at that handler. Have it check the required dependencies
+and return a failing HTTP status while they are unavailable.
 
-  > ⚠️ **NEEDS REWRITE** — there are **no `/healthz` or `/readyz`
-  > HTTP routes**. Richer health (the `live()` / `ready()` probes
-  > from `titan-health`, dependency checks) is exposed over Netron
-  > RPC, not HTTP, so it isn't directly reachable by a k8s
-  > `httpGet` probe. If you need a true readiness signal that
-  > reflects DB/Redis health, add a `customRoutes` HTTP handler in
-  > the process's `transports.http` config that calls the health
-  > service, and point `readinessProbe` at it.
-- **`preStop` sleep 10 s** — lets the load balancer's endpoint
-  list update before SIGTERM. Avoids 502s during pod rotation.
-- **`terminationGracePeriodSeconds: 45`** — > app's
-  `shutdown.timeout`. Otherwise k8s SIGKILLs mid-drain.
+| Probe | Decide what to check |
+| --- | --- |
+| Startup | Allow enough time for a cold start before the other probes take over |
+| Liveness | Check that the process itself can still serve requests |
+| Readiness | Check whether this replica can accept normal traffic now |
+
+Size the termination grace period for both the `preStop` hook and application
+shutdown. Measure an actual rollout with in-flight requests.
 
 ## Omnitron daemon as StatefulSet {#omnitron-daemon-as-statefulset}
 

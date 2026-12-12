@@ -43,7 +43,8 @@ test('the first screen explains the full stack and data ownership without third-
     if (new URL(request.url()).origin !== new URL(baseURL).origin) external.add(request.url());
   });
   await page.goto('/');
-  await expect(page.getByText('A full-stack platform. On your terms.')).toBeVisible();
+  await expect(page.getByText('TypeScript services on infrastructure you control.')).toBeVisible();
+  await expect(page.getByText(/data and operational history stay in the stores you choose/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Privacy by architecture' })).toHaveAttribute('href', '/docs/foundations/privacy');
   await page.getByRole('link', { name: 'Privacy by architecture' }).click();
   await expect(page.locator('h1')).toHaveText('Your system. Your boundary.');

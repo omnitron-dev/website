@@ -3,95 +3,60 @@ id: "intro"
 slug: "/docs/intro"
 sidebar_position: 1
 title: Introduction
-description: Meet the privacy-first, self-hosted full-stack platform and follow its path from application code to operation.
+description: Choose a tutorial, inspect a running node, follow a deployment or find a public API.
 ---
 
-# Build the system you control
+# Get started with Omnitron
 
-Omnitron is an open-source, **self-hosted full-stack platform** for engineers
-who want control over both their software and its operation. Build the backend,
-connect services, create the interface, publish documentation and manage the
-machines that run it — within infrastructure and access boundaries you choose.
-
-**Privacy and operational independence are the starting point.** Running the
-platform does not require an Omnitron cloud account or a vendor-hosted control
-plane. Application data and operational records go to your configured storage.
-The [privacy and ownership guide](./foundations/privacy.md) explains the actual
-data flows, external connections and responsibilities.
-
-The name has two scopes: **Omnitron the platform** is the full stack described
-here; **the Omnitron supervisor** is its operations layer. A Titan application
-can run without the supervisor. You can adopt individual packages or use the
-complete system.
+Build a TypeScript service, connect a client or run services on your own machines.
+You can start with one package. The [quickstart](./getting-started/quickstart.md)
+needs Node.js and a package manager. You can run it without a database,
+Docker or a daemon.
 
 ## Choose a starting point {#choose-a-starting-point}
 
-- **Build a service.** Compile a Titan service and call it over HTTP in the [quickstart](./getting-started/quickstart.md). To add authentication, a React interface and tests, follow the [application tutorial](./tutorial/index.md).
-- **Operate your own infrastructure.** Trace a request from Console to a supervised process in the [node architecture explorer](./omnitron/architecture.md). The [privacy guide](./foundations/privacy.md) shows where data travels and which connections you control.
-- **Create a project or work with agents.** Choose Xec, Kysera or a supervised service in the [project starter](./omnitron/projects.md#choose-a-project). Connect local adapters and share work in an [Agent Studio room](./omnitron/studio.md#team-room).
-- **Automate a host.** Draw and preview a working [disk-space flow](./omnitron/flows.md#disk-space), then review the actions your controller can take.
-- **Look up a contract.** The [API index](./reference/api-index.mdx) links package exports to the matching declarations. The [developer map](./getting-started/developer-map.md) pairs common tasks with a way to verify them.
+| I want to… | Start here | Check the result |
+| --- | --- | --- |
+| Learn by building | [Application tutorial](./tutorial/index.md) | Call a service from a React client |
+| Check a running node | [CLI status](./omnitron/cli.md#check-a-running-node) | Match the owner, build and child processes |
+| Follow a release | [Deployment checks](./omnitron/cli.md#trace-a-deployment) | Verify the selected release and each running generation |
+| Find a package or symbol | [API index](./reference/api-index.mdx) | Compare the import path and source with your build |
+| Decide where to run the system | [Privacy and ownership](./foundations/privacy.md) | Identify each data store and external connection |
 
 ## The stack {#the-stack}
 
-| Layer | Package | Boundary |
-| --- | --- | --- |
-| Runtime | `@omnitron-dev/titan` | Dependency injection, modules, lifecycle, validation, logging and server-side Netron |
-| Browser client | `@omnitron-dev/netron-browser` | HTTP and WebSocket RPC; independent of the UI framework |
-| React bindings | `@omnitron-dev/netron-react` | Providers and typed query, mutation and subscription hooks |
-| Interface | `@omnitron-dev/prism` | React components, layouts, themes and forms |
-| Documentation | `@omnitron-dev/lumen` | Static publishing, local search, interactive examples and machine-readable documents |
-| Operations | `@omnitron-dev/omnitron` | Daemon, process supervision, infrastructure, CLI, web console and MCP |
+[Titan](./titan/overview.md) runs your service. [Netron](./titan/netron.md) connects it to a
+browser client over HTTP or WebSocket.
+[Prism](./frontend/prism/index.md) provides React components.
+[Lumen](./lumen/overview.md) publishes documentation.
 
-Server-side Netron ships inside Titan. A Titan process can run directly under
-Node.js; installing the Omnitron supervisor is optional. Prism and the React
-bindings are also optional. See the [architecture](./foundations/architecture.md)
-for the runtime relationships.
+The [Omnitron supervisor](./omnitron/overview.md) is optional. It manages
+processes and infrastructure through the CLI and Console.
+[Explore a node](./omnitron/architecture.md) to trace a command through the backend,
+owner and guardian.
 
 ## Contracts across the wire {#contracts-across-the-wire}
 
-A client can import a service's TypeScript type and call its methods through a
-Netron proxy. Sharing that type catches incompatible calls **when both sides
-compile against the same contract**. It does not synchronise independently
-deployed versions or validate an arbitrary request at runtime.
-
-Use [validation](./titan/validation/overview.md) for untrusted inputs,
-[authentication](./titan/netron/authentication.md) for access control and
-[service versioning](./titan/netron/services.md) when contracts evolve.
-The [quickstart](./getting-started/quickstart.md) shows the complete registration
-and transport setup.
+Sharing a TypeScript type catches mistakes when both sides compile against the same
+contract. At runtime, [validate inputs](./titan/validation/overview.md),
+[authenticate callers](./titan/netron/authentication.md) and
+[version services](./titan/netron/services.md) that deploy independently.
 
 ## Add capabilities deliberately {#add-capabilities-deliberately}
 
-Titan modules are separate packages. Their dependency and lifecycle contracts
-are documented alongside their configuration.
-
-| Capability | Reference |
-| --- | --- |
-| Persistence, migrations, transactions and RLS | [Database](./titan/modules/database.mdx) |
-| JWT verification and token transport | [Authentication](./titan/modules/auth.mdx) · [Token issuance](./auth/token-issuance.md) |
-| Caching and distributed coordination | [Cache](./titan/modules/cache.mdx) · [Redis](./titan/modules/redis.mdx) · [Locks](./titan/modules/lock.mdx) |
-| Background work | [Scheduler](./titan/modules/scheduler.mdx) · [Process management](./titan/modules/pm.mdx) |
-| Operational signals | [Health](./titan/modules/health.mdx) · [Metrics](./titan/modules/metrics.mdx) |
-| A complete module inventory | [Module map](./titan/modules/module-map.mdx) |
+Pick the next task from the [developer map](./getting-started/developer-map.md).
+It pairs each guide with a concrete check. For lifecycle requirements and configuration
+of individual packages, use the [Titan module map](./titan/modules/module-map.mdx).
 
 ## Read implementation status before adopting a design {#read-implementation-status-before-adopting-a-design}
 
-The module and API references describe shipped code. Pages labelled
-**Design RFC** describe architectural proposals and application patterns that
-may need your own implementation. In particular, the
-[authorisation design](./auth/index.md) goes beyond the daemon's
-[operator roles](./omnitron/auth-rbac.md).
-
-The project is pre-1.0. Pin package versions, read the
-[release notes](./community/changelog.md), and test server/client combinations
-before upgrading. See [compatibility](./reference/compatibility.md) for runtime
-requirements and support boundaries.
+A **Design RFC** describes a proposal. For example, the
+[authorisation design](./auth/index.md) covers more than the supervisor's
+[operator roles](./omnitron/auth-rbac.md). Check [compatibility](./reference/compatibility.md)
+and [release notes](./community/changelog.md) for the version you run.
 
 ## Work from source {#work-from-source}
 
-The framework, packages and supervisor live in the
-[Omnitron repository](https://github.com/omnitron-dev/omni). This manual has its
-own [documentation repository](https://github.com/omnitron-dev/website).
-Both use the MIT license. See [Contributing](./community/contributing.md)
-for reproducible setup and verification commands.
+The [platform](https://github.com/omnitron-dev/omni) and
+[documentation](https://github.com/omnitron-dev/website) have separate repositories.
+The [contribution guide](./community/contributing.md) explains how to verify both.

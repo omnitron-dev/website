@@ -2,406 +2,167 @@
 id: "deployment/bare-metal"
 slug: "/docs/deployment/bare-metal"
 sidebar_position: 5
-title: Bare-metal / systemd
-description: Run Omnitron as a systemd service on your own server.
+title: Linux with systemd
+description: Identify the service scope, prepare supervision and verify a release on a Linux host or VM.
 ---
 
-# Bare-metal / systemd
+# Run Omnitron on Linux with systemd
 
-For when you own the server — bare-metal hardware, VPS, or a
-VM you SSH into. systemd as the supervisor of the Omnitron
-daemon; Omnitron supervises the Titan apps.
+Start with the service account and its instance directory. On an existing host,
+inspect the current installation before changing units, runtime or application
+selection. Keep the current role builds and application release IDs for recovery.
 
 ## Topology {#topology}
 
+In [resident mode](../omnitron/architecture.md#component-map), systemd supervises
+the owner and guardian. The guardian supervises the backend. The owner runs
+application processes, which can survive a compatible backend handoff.
+
 ```mermaid
 flowchart TB
-  System[systemd]
-  System -- spawns + monitors --> Daemon[omnitron daemon]
-  Daemon -- forks + supervises --> Apps[Titan apps]
-  Apps --> PG[(Postgres)]
-  Apps --> Redis[(Redis)]
+  OS[systemd] --> Owner
+  OS --> Guardian
+  Guardian --> Backend
+  Backend -->|management requests| Owner
+  Owner --> Applications
 ```
 
-systemd = OS-level supervisor. Omnitron = app-level
-supervisor. Each does its job.
+Check the actual mode with `omnitron status`. A standalone daemon can have a
+single service. Use the role information reported by your installation.
 
 ## Prerequisites {#prerequisites}
 
+- Check [runtime requirements](../getting-started/installation.md#prerequisites)
+  for the CLI and the applications.
+- Choose an account and a persistent instance directory. Use the same
+  `OMNITRON_HOME` when you inspect that instance.
+- Check disk space for the new runtime, retained release and recovery data.
+  Confirm the service account can read the application configuration.
+
 ```bash
-# Node.js 22+ (via nvm or apt):
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# pnpm:
-sudo npm install -g pnpm
-
-# Postgres + Redis (or managed elsewhere):
-sudo apt install -y postgresql redis
-
-# Optional but nice — a dedicated user:
-sudo useradd -r -m -s /bin/bash omnitron
-sudo -u omnitron mkdir -p /home/omnitron/.omnitron
+node --version
+omnitron --version
+omnitron service status
 ```
 
 ## Ship the build {#ship-the-build}
 
-```bash
-# On the build host:
-pnpm install --frozen-lockfile
-pnpm build
-tar -czf platform.tar.gz dist apps packages omnitron.config.ts package.json pnpm-lock.yaml
+Build and qualify the application on a compatible target.
+[Prepare the release](../omnitron/releases.md#deploy-a-qualified-release)
+on the controller and verify its recipient. An application release and the
+Omnitron runtime have separate identities and update procedures.
 
-# To the server:
-scp platform.tar.gz omnitron@server:/home/omnitron/
-ssh omnitron@server
-tar -xzf platform.tar.gz -C /home/omnitron/platform/
-cd /home/omnitron/platform
-pnpm install --frozen-lockfile --prod
-```
+## Choose a service scope {#systemd-unit}
 
-For mature shops, replace with a real deploy pipeline
-(`omnitron deploy build <app>` — which writes a versioned tarball
-to `<projectRoot>/.omnitron/artifacts/<app>-<version>.tar.gz` —
-plus scp + atomic symlink swap).
+| Scope | Unit directory | Operational boundary |
+| --- | --- | --- |
+| `user` | `~/.config/systemd/user/` | Managed by the service account's user manager |
+| `system` | `/etc/systemd/system/` | Host-level installation with administrative review |
 
-## systemd unit {#systemd-unit}
-
-Create `/etc/systemd/system/omnitron.service`:
-
-```ini
-[Unit]
-Description=Omnitron supervisor
-Documentation=https://omnitron.dev/docs
-After=network-online.target postgresql.service redis.service
-Wants=network-online.target
-
-[Service]
-Type=notify
-User=omnitron
-Group=omnitron
-WorkingDirectory=/home/omnitron/platform
-
-# Environment from a file (do NOT commit this file):
-EnvironmentFile=/etc/omnitron/env
-
-# Boot the daemon in foreground; systemd handles restart:
-ExecStart=/usr/bin/pnpm omnitron up --foreground
-
-# Graceful shutdown — give time for in-flight requests to drain:
-KillSignal=SIGTERM
-TimeoutStopSec=60
-KillMode=mixed
-
-Restart=on-failure
-RestartSec=5s
-StartLimitInterval=60s
-StartLimitBurst=5
-
-# Hardening:
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-ReadWritePaths=/home/omnitron/.omnitron /var/log/omnitron
-PrivateTmp=yes
-PrivateDevices=yes
-ProtectKernelTunables=yes
-ProtectKernelModules=yes
-ProtectControlGroups=yes
-RestrictSUIDSGID=yes
-
-# Resource limits:
-LimitNOFILE=65536
-MemoryMax=4G
-CPUQuota=200%       # 2 cores
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Environment file `/etc/omnitron/env`:
+For an existing resident installation with a selected sealed runtime, prepare
+the proposed service definitions under the intended scope. This example uses
+the user manager. Preparation writes a plan and leaves running processes alone.
 
 ```bash
-NODE_ENV=production
-DATABASE_URL=postgres://platform:strongpass@localhost:5432/platform
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=<generated>
-# Controller state is separate from the service account’s home directory.
-OMNITRON_HOME=/var/lib/omnitron
+omnitron service install --scope user --prepare
 ```
 
-Set restrictive perms:
+Check the runtime hashes, scope and instance identity. An independently selected
+owner must meet the backend's requirements. See [service preparation and system
+pairs](../omnitron/cli.md#omnitron-service-installuninstallstatus) for the
+dedicated Linux account and administrator steps.
+
+## Enable and verify {#enable--start}
+
+For the user scope above, installation uses `omnitron service install --scope user`.
+Only install after reviewing the plan and completing any required shutdown.
+If you provided an owner hash during preparation, supply the same hash at install.
+Keep the previous plan and runtime available until acceptance.
+
+Read back the result under the same account.
 
 ```bash
-sudo chmod 0600 /etc/omnitron/env
-sudo chown omnitron:omnitron /etc/omnitron/env
+omnitron service status
+omnitron status
+systemctl --user status omnitron-owner.service omnitron-daemon.service
 ```
 
-## Enable + start {#enable--start}
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable omnitron
-sudo systemctl start omnitron
-
-# Watch logs:
-sudo journalctl -u omnitron -f
-```
-
-The Omnitron daemon writes its own log to
-`~/.omnitron/logs/omnitron.log` (errors also to
-`~/.omnitron/logs/omnitron.error.log`); journald captures
-stdout/stderr as a backup.
+For system scope, inspect the system manager without `--user`. Match the owner,
+guardian and backend commits to the plan. Investigate any missing or stale owner
+observation before changing applications.
 
 ## Database setup {#database-setup}
 
-```bash
-sudo -u postgres psql <<'SQL'
-CREATE USER platform WITH PASSWORD 'strongpass';
-CREATE DATABASE platform OWNER platform;
-GRANT ALL PRIVILEGES ON DATABASE platform TO platform;
-SQL
+Identify the database and volume used by each service. Compare the live
+schema with the [migration history](../omnitron/releases.md#inspect-migration-provenance).
+Test recovery against an isolated copy before accepting a schema change.
 
-# Migrate:
-sudo -u omnitron bash -c 'cd /home/omnitron/platform && pnpm omnitron infra migrate'
-```
+## Reverse proxy {#reverse-proxy-nginx}
 
-For better security, use Postgres' `pg_hba.conf` to restrict
-auth method per source.
+Route the public hostname to the intended application gateway. Keep the
+management listener private. Verify a normal user request through the public
+route and a separate readiness check for each dependency.
 
-## Reverse proxy (nginx) {#reverse-proxy-nginx}
+## TLS certificates {#tls-via-lets-encrypt}
 
-The `webapp_backend` below assumes the Omnitron Console is
-running on `:9800`. That port is served by the `omnitron-nginx`
-container that `omnitron webapp start` provisions (it proxies to
-the daemon's Netron HTTP on `:9801` / WS on `:9802`), so the
-Console still needs Docker on the host. If you don't want Docker
-on a bare-metal box, drop the `webapp_backend`/`app.example.com`
-server block and operate via the CLI + the daemon RPC on `:9801`.
-
-```nginx
-# /etc/nginx/sites-available/platform
-upstream api_backend {
-    server 127.0.0.1:3001;
-    keepalive 32;
-}
-
-upstream webapp_backend {
-    server 127.0.0.1:9800;   # omnitron-nginx (Console) — needs `omnitron webapp start`
-    keepalive 16;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name api.example.com;
-
-    ssl_certificate     /etc/letsencrypt/live/api.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.example.com/privkey.pem;
-
-    location / {
-        proxy_pass http://api_backend;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 7d;
-    }
-}
-
-server {
-    listen 443 ssl http2;
-    server_name app.example.com;
-
-    ssl_certificate     /etc/letsencrypt/live/app.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/app.example.com/privkey.pem;
-
-    location / {
-        proxy_pass http://webapp_backend;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    }
-}
-
-server {
-    listen 80;
-    server_name api.example.com app.example.com;
-    return 301 https://$server_name$request_uri;
-}
-```
-
-```bash
-sudo ln -sf /etc/nginx/sites-available/platform /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-## TLS via Let's Encrypt {#tls-via-lets-encrypt}
-
-```bash
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d api.example.com -d app.example.com
-```
-
-Cert auto-renews via certbot's timer.
+Use the certificate provider configured for your ingress. Confirm the hostname,
+chain and renewal path from outside the host after a proxy change.
 
 ## Updating {#updating}
 
-```bash
-# Atomic deploy via symlink swap:
-ssh omnitron@server <<'EOF'
-cd /home/omnitron
-NEW=platform-$(date +%s)
-mkdir -p $NEW
-tar -xzf /home/omnitron/platform.tar.gz -C $NEW
-cd $NEW && pnpm install --frozen-lockfile --prod && pnpm omnitron infra migrate
-cd /home/omnitron
-ln -sfn $NEW platform-next
-mv -T platform-next platform
-sudo systemctl reload omnitron      # or restart if needed
-# Keep previous 5 for rollback:
-ls -t platform-* | tail -n +6 | xargs rm -rf
-EOF
-```
+| Change | Procedure |
+| --- | --- |
+| Application code | [Review and launch a release](./index.md#preview-the-change) |
+| Backend only | Check [role identity and handoff](../omnitron/architecture.md#component-map) and verify that application generations survive |
+| Owner or guardian | Review service definitions, downtime, retained data and the return plan before replacing the roles |
 
-For zero-downtime reload (workers cycle, daemon stays up):
-
-```bash
-sudo systemctl reload omnitron      # if unit declares ExecReload
-# or directly:
-sudo -u omnitron pnpm omnitron reload
-```
+If management disconnects, [inspect the existing attempt](../omnitron/releases.md#remote-start-evidence)
+before issuing a second change. A new owner may need to verify or reinstall
+the selected application artifacts. Confirm the deployment on the recipient.
 
 ## Backups {#backups}
 
-Daily Postgres backup via cron:
-
-```bash
-# /etc/cron.d/omnitron-backups
-30 2 * * *  postgres  pg_dump platform | gzip > /var/backups/platform-$(date +\%Y\%m\%d).sql.gz
-```
-
-Or let the daemon schedule it. `omnitron backup schedule` takes a
-target and a specification, persists it, and re-arms it on every
-daemon start:
-
-```bash
-omnitron backup schedule main "0 3 * * *"   # cron, or hourly|daily|weekly, or a number of ms
-omnitron backup schedule all daily          # 'all' = every database in a running stack
-omnitron backup schedules                   # list what is configured
-omnitron backup unschedule main
-```
-
-An unparseable specification is rejected when you set it, rather
-than defaulting to some time nobody chose.
-
-Cron on the host works too, and is the right choice when you want
-the backup to run whether or not the daemon is up:
-
-```bash
-# /etc/cron.d/omnitron-app-backups — 'main' is the app database name
-0 3 * * *  omnitron  cd /home/omnitron/platform && /usr/bin/pnpm omnitron backup create main
-```
-
-The daemon's state under `~/.omnitron/` (including
-the SQLite store at `~/.omnitron/data/daemon-state.db`) is
-regenerable — back it up if you want history (uptime bars,
-secrets store).
+Check the [schedule and actual backup results](../omnitron/cli.md#backups)
+on the daemon responsible for each database. Include external volumes in the
+recovery plan. A release switch alone cannot restore database contents.
 
 ## Multi-server fleet {#multi-server-fleet}
 
-Omnitron supports a fleet of daemons addressable by alias:
-
-```bash
-# On the master:
-omnitron remote add web-1 192.168.1.10 --port 9700
-omnitron remote add web-2 192.168.1.11 --port 9700
-omnitron remote status web-1
-omnitron fleet status
-```
-
-Each `omnitron up` daemon listens on TCP 9700 (configurable) for
-fleet RPC; the master coordinates.
-
-For cluster mode (leader election), configure the daemon's
-`cluster` block — not env vars. `omnitron cluster status`
-itself prompts with the config shape:
-
-```typescript
-// daemon cluster config
-cluster: {
-  enabled: true,
-  discovery: 'redis',   // 'redis' | 'static'
-  peers: ['192.168.1.10:9700', '192.168.1.11:9700', '192.168.1.12:9700'],
-}
-```
-
-Inspect/manage it with `omnitron cluster status` and
-`omnitron cluster step-down`. (There are no
-`OMNITRON_CLUSTER_*` environment variables.)
-
-See [Cluster + Fleet](./../omnitron/cluster.md).
+For each host, run the [remote status checks](../omnitron/cli.md#check-a-running-node)
+and record the current roles. Use the [Fleet workflow](../omnitron/cli.md#fleet-operations)
+for runtime changes across registered nodes.
 
 ## Monitoring {#monitoring}
 
-- **Application metrics** — Prometheus scrapes the daemon's
-  dedicated metrics port `:9803/metrics` (loopback by default;
-  bind `0.0.0.0` + bearer token to scrape off-host). `:9803`
-  also serves `/healthz`.
-- **Host metrics** — node_exporter on each host.
-- **Logs** — Promtail / Filebeat tails journald + Omnitron's
-  log directory.
-- **Alerts** — Prometheus AlertManager + Omnitron's own
-  `OmnitronAlerts`.
+Compare service status with `omnitron stack status example test` for the
+registered project and stack. Inspect the same time range in the application
+logs and in the journal. For user services, run the following command.
+
+```bash
+journalctl --user -u omnitron-owner.service -u omnitron-daemon.service --since "15 minutes ago"
+```
 
 ## Firewall {#firewall}
 
-```bash
-# UFW recipe:
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
-sudo ufw allow 22/tcp                     # SSH
-sudo ufw allow 80/tcp                     # HTTP (redirects to HTTPS)
-sudo ufw allow 443/tcp                    # HTTPS
-sudo ufw allow from 192.168.1.0/24 to any port 9700  # Omnitron TCP — internal only
-sudo ufw enable
-```
-
-Public exposure of 9700 = full operator surface on the
-internet. Never.
+Inventory the actual listeners and permitted clients on this host. Verify that
+only the intended ingress is reachable publicly and that the management route
+works from the controller.
 
 ## Hardening checklist {#hardening-checklist}
 
-- [ ] Run as a non-root user (`omnitron` in examples above).
-- [ ] systemd hardening directives (above).
-- [ ] `chmod 0600 /etc/omnitron/env`.
-- [ ] Firewall closed to 9700 from outside.
-- [ ] TLS on nginx (Let's Encrypt or your CA).
-- [ ] Postgres `pg_hba.conf` restricts auth.
-- [ ] SSH key auth only; password auth disabled.
-- [ ] fail2ban on SSH + nginx.
-- [ ] Auto-security-updates for the OS (`unattended-upgrades`).
-- [ ] Periodic vulnerability scan (`pnpm audit`).
+- Check the service identity and permissions on its state and credential files.
+- Keep secrets out of application archives and logs.
+- Verify that the retained runtime and previous release are still available.
+- Test a recovery with the data users would have written after deployment.
 
-## When bare-metal beats Docker/k8s {#when-bare-metal-beats-dockerk8s}
+## When to choose a Linux host {#when-bare-metal-beats-dockerk8s}
 
-- **Predictable latency** — no container abstraction overhead.
-- **Direct hardware access** — GPUs, custom NICs, NVMe.
-- **Cost** — at scale, raw VPS beats managed.
-- **Simplicity** — one server, one systemd unit, one nginx.
-
-When it doesn't:
-
-- **Horizontal scaling** — pets vs cattle; bare-metal is pets.
-- **Crash recovery** — no automatic node replacement.
-- **Multi-region** — need to roll your own DNS / failover.
+Choose this model when your team manages the host, storage, ingress and
+recovery. If a scheduler already owns application replicas, use its lifecycle
+and health controls for those workloads.
 
 ## See also {#see-also}
 
-- [Deployment overview](./index.md)
-- [Docker Compose](./docker.md) — containerised alternative
-- [Cluster + Fleet](./../omnitron/cluster.md) — multi-server patterns
-- [Best practices](./../omnitron/best-practices.md)
+- [Deployment checklist](./index.md)
+- [Project and stack operations](../omnitron/projects.md)
+- [Backups and data recovery](../omnitron/cli.md#backups)

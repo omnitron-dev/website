@@ -2,213 +2,177 @@
 id: "deployment/index"
 slug: "/docs/deployment"
 sidebar_position: 1
-title: Overview
-description: How to deploy Omnitron-supervised apps — Docker, k8s, PaaS, bare-metal.
+title: Deployment
+description: Preview a stack change, verify the release on each process and plan a return that preserves new writes.
 ---
 
-# Deployment
+# Deploy a release
 
-How to take a Titan app from `pnpm dev` to production. Four
-paths covered in detail, plus the cross-cutting concerns.
+For an existing Omnitron stack, identify the installed release and preview the next
+one before stopping anything. For a first installation, [choose a target](#choose-your-path)
+and [register the project and stack](../omnitron/projects.md).
+
+## Inspect an existing stack {#inspect-a-stack}
+
+In these examples, `example` is the project and `test` is the stack. Substitute
+the names registered on your controller. These commands only read state.
+
+```bash
+omnitron stack status example test
+omnitron release status example
+omnitron release list
+```
+
+| Evidence | What it tells you | Next check |
+| --- | --- | --- |
+| Release catalog | Which builds are available | Open the manifest with `omnitron release show` and the release ID |
+| Selected release | Which build the controller intends to run | Compare the node, manifest and actual application generations |
+| Process health | Which dependencies respond now | Exercise the user-facing route through the normal gateway |
+
+An incomplete `release status` exits with code `2`. Resolve missing evidence before
+using the result in automation. The [CLI reference](../omnitron/cli.md#releases)
+also covers inspection of installed archives.
+
+## Preview the change {#preview-the-change}
+
+Choose a [qualified release](../omnitron/releases.md#deploy-a-qualified-release).
+Set `RELEASE_ID` in your shell to its exact catalog ID. A Git commit alone cannot identify
+the target runtime, manifest or successful build checks.
+
+```bash
+omnitron release show "$RELEASE_ID"
+omnitron stack check-release example test "$RELEASE_ID"
+omnitron stack start example test --release "$RELEASE_ID" --dry-run
+```
+
+If the controller needs to fetch an archive, use **Fetch and verify** in Console or
+`omnitron stack prepare-release` with the same project, stack and release ID.
+Preparation can write to the catalog. Repeat the checks after it completes.
+
+Review the recipient, release, infrastructure, migration history and return path.
+Where a deployment review is required, use the exact action returned by the
+controller. Recheck a changed selection or expired review before applying it.
+See [start and stop rules](../omnitron/cli.md#stack-management).
+
+## Follow the launch {#follow-the-launch}
+
+Open the project's **Deployments** view in Console and select the target stack.
+Keep the same activity open across retries. From a terminal, inspect the transfer
+and the running applications separately.
+
+```bash
+omnitron stack progress example test
+omnitron stack status example test
+omnitron release status example
+```
+
+If the connection drops, [inspect the receiver's evidence](../omnitron/releases.md#remote-start-evidence)
+before retrying. When every intended generation is running, verify the release ID,
+manifest and readiness on the recipient. Then test a real request through the gateway.
+A completed transfer alone only establishes delivery.
 
 ## Choose your path {#choose-your-path}
 
-| Where | Use |
-| ----- | --- |
-| **One box, you own it** | [Docker Compose](./docker.md) — daemon + apps + infra in one stack |
-| **Container orchestrator** | [Kubernetes](./kubernetes.md) — daemon as a stateful pod, apps as deployments |
-| **Platform-as-a-Service** | [Fly.io / Railway / Render](./paas.md) — opinionated, fast to ship |
-| **Bare-metal / VM** | [systemd](./bare-metal.md) — daemon as a system service |
+| Target | Start here |
+| --- | --- |
+| A Linux host or VM | [Run with systemd](./bare-metal.md) |
+| A container on a single host | [Docker Compose](./docker.md) |
+| A cluster using an external scheduler | [Kubernetes](./kubernetes.md) |
+| A managed application platform | [PaaS](./paas.md) |
 
-For dev / staging / prod parity, run the same `omnitron.config.ts`
-across environments. Only secrets + scale parameters change per
-deploy target.
+Choose one owner for each process. If the external platform supervises a service
+directly, use its rollout and rollback controls for that service.
 
-## Cross-cutting concerns {#cross-cutting-concerns}
+## Operational checklist {#cross-cutting-concerns}
 
 ### What you ship {#what-you-ship}
 
-A production deployment carries:
+Keep the qualified archives, manifest, project declarations and static assets
+together. Record the source commit, platform and runtime. [Verify the build
+target](../omnitron/releases.md#match-the-execution-target) before moving the release.
 
-1. **Compiled app code** — `dist/` for each app.
-2. **`omnitron.config.ts`** — the ecosystem config.
-3. **Per-app `config/default.json`** — declarative infra.
-4. **Static webapp bundle** (optional) — `apps/omnitron/webapp/dist/`.
-5. **Migrations** — `migrations/*.sql`.
+### What the target provides {#what-you-provide-at-the-target}
 
-That's it. No generated client code, no schema sync artefacts,
-no shipped node_modules.
+Check the [Node.js version](../getting-started/installation.md#prerequisites),
+disk space and access to each declared database, cache and object store.
+Record the identities of persistent volumes before replacing any container.
 
-### What you provide at the target {#what-you-provide-at-the-target}
+### Environment variables {#environment-variables--the-canonical-set}
 
-- **Node.js 22+**.
-- **PostgreSQL** (managed or self-hosted) — connection string in
-  env.
-- **Redis** (managed or self-hosted) — connection string in env.
-- **Object storage** (S3 / MinIO) — credentials in env.
-- **Secrets manager** (optional) — Omnitron's encrypted store
-  works standalone; for prod prefer a real secret manager.
-
-### Environment variables — the canonical set {#environment-variables--the-canonical-set}
-
-| Variable | Purpose |
-| -------- | ------- |
-| `NODE_ENV` | `'production'` |
-| `OMNITRON_HOME` | Absolute instance directory; defaults to `$HOME/.omnitron` |
-| `OMNITRON_RELEASES_DIR` | Existing absolute directory for native builds and the release catalog |
-| `DATABASE_URL` | Postgres connection string |
-| `REDIS_URL` | Redis connection string |
-| `JWT_SECRET` | Signing key — long random; from secret manager |
-| `OMNITRON_SOCKET` | Override the daemon Unix socket path (optional) |
-| `OMNITRON_NO_INFRA` | `1` to skip Docker infra provisioning on boot |
-| `<APP>_*` | Per-app overrides (matches the app's `config.envPrefix`) |
-
-Set `OMNITRON_HOME` to isolate controller state without changing the OS user’s
-home directory. For a separate build disk, configure
-[release storage](../omnitron/releases.md#choose-build-storage).
-
-Per-environment values flow in through each app's
-`config.sources` / `config.envPrefix` (Titan's config module) —
-favour env over config files for per-environment values.
+| Setting | Scope |
+| --- | --- |
+| `OMNITRON_HOME` | Instance state. Use the same directory for the service and its CLI. |
+| `OMNITRON_RELEASES_DIR` | Existing absolute [release storage directory](../omnitron/releases.md#choose-build-storage) |
+| Application variables | Defined by each service's configuration sources and environment prefix |
 
 ### Logs and metrics {#logs-and-metrics}
 
-- **Logs** stream to stdout (pino JSON) — ingest with your log
-  aggregator's stdin-tail or sidecar.
-- **Metrics** scrape the daemon's Prometheus endpoint at
-  `/metrics` on its dedicated metrics port (`httpPort + 3`,
-  default `9803`, bound to loopback unless you opt in via host +
-  bearer token), or push to a backend via `titan-telemetry-relay`.
-- **Health probes** — the daemon's metrics port also serves
-  `/healthz` (always public, returns `200 ok`). Per-app health is
-  exposed over Netron RPC by `titan-health` (the `live()` /
-  `ready()` methods) — `omnitron health` surfaces it. There are no
-  `/healthz` / `/readyz` HTTP routes on the app transport ports.
+Use [node status](../omnitron/cli.md#check-a-running-node) to match role builds,
+processes and observation age. Compare application logs with the failed stage
+and the same generation. A healthy management endpoint alone cannot confirm
+application readiness.
 
 ### Secrets {#secrets}
 
-Three options, in order of preference:
-
-1. **Cloud secret manager** (AWS Secrets Manager, GCP Secret
-   Manager, Vault) — inject as env at pod / container boot.
-2. **Encrypted file** (`~/.omnitron/secrets.enc`) — works
-   without external dependencies; rotate the passphrase via
-   env.
-3. **Plain env vars** — fine for non-sensitive config, not for
-   credentials.
-
-Never commit secrets to `omnitron.config.ts` or
-`config/default.json`.
+Keep credentials out of release sources, logs and deployment examples.
+Configure the target's secret provider and verify access under the service account.
 
 ### Migrations {#migrations}
 
-```bash
-# In the deploy script, before starting the daemon:
-omnitron infra migrate
-# or for one app:
-omnitron infra migrate api
-```
-
-Migrations run inside a Postgres advisory lock — concurrent
-deploys are safe; only one will run, others wait.
+Compare [migration history](../omnitron/releases.md#inspect-migration-provenance)
+against the live schema. Rehearse an interruption and a return after new writes.
+A start with `--infrastructure preserve` skips setup and migrations. Use a reviewed
+reconciliation plan when the release requires either.
 
 ### Backups {#backups}
 
-```bash
-# Manual (defaults to the 'omnitron' database; pass a name for others):
-omnitron backup create
-omnitron backup create main
+Check `omnitron backup list` and `omnitron backup schedules`. Record the database,
+owner, timestamp and a tested restoration destination. With no database argument,
+`omnitron backup create` targets all locally provisioned stack databases.
+See [backup scopes and restore checks](../omnitron/cli.md#backups).
 
-# List / restore:
-omnitron backup list
-omnitron backup restore <id>
-```
+### Availability during a release {#zero-downtime-deploys}
 
-For scheduled backups use `omnitron backup schedule <target>
-<cron|hourly|daily|weekly|ms>`; schedules persist across daemon
-restarts, and `omnitron backup schedules` lists them. Host cron
-driving `omnitron backup create` is the alternative when the
-backup must run whether or not the daemon is up — see the
-[bare-metal guide](./bare-metal.md#backups).
-
-### Zero-downtime deploys {#zero-downtime-deploys}
-
-The `reload` command cycles workers one-by-one:
-
-```bash
-omnitron reload api
-```
-
-In **module-worker mode**, the worker pool maintains capacity
-throughout the reload. In **classic mode**, a new bootstrap is
-forked side-by-side; the old one drains.
-
-For blue/green or canary, [`omnitron deploy app <app>`](./../omnitron/cli.md#deployment)
-takes `--strategy <rolling|all-at-once|blue-green|canary>`
-(default `all-at-once`).
+A worker reload and a stack deployment have different effects. Preview the stop
+with `omnitron stack stop example test --dry-run` when a stop is needed.
+Review all affected applications and containers. Allow time for database recovery,
+cache loading and dependency probes before setting the maintenance window.
 
 ### Multi-region {#multi-region}
 
-| Strategy | Pattern |
-| -------- | ------- |
-| **One cluster per region** (recommended) | Each region elects its own leader; cross-region calls via ingress |
-| **Single global cluster** | All daemons peer; sensitive to partition |
-| **Fleet without cluster** | Each daemon independent; addressed by alias |
-
-See [Cluster + Fleet / Multi-region patterns](./../omnitron/cluster.md#multi-region-patterns).
+Start with one target. Verify its release and normal request path before changing
+another region. Document how the regions share data and which copy accepts writes.
 
 ### Observability checklist {#observability-checklist}
 
-- [ ] Logs → SIEM / log aggregator.
-- [ ] Metrics recorded, flushed and queryable in the configured store; optional text scraping verified.
-- [ ] Trace export verified if required; Titan trace context does not install an OTel exporter.
-- [ ] Health probes → load balancer.
-- [ ] Uptime monitoring → external pinger of `/healthz`.
-- [ ] Error reporting → Sentry via netron-browser middleware.
-- [ ] Alerts → `OmnitronAlerts` with delivery webhooks.
+- Compare selected and running releases for each application.
+- Confirm stable process generations and restart counts across multiple probes.
+- Verify dependencies and a user request through the normal ingress.
 
-### Security checklist (deploy time) {#security-checklist-deploy-time}
+### Security checklist {#security-checklist-deploy-time}
 
-- [ ] TLS terminated at the gateway / load balancer (not the app).
-- [ ] Strong `JWT_SECRET`, rotated quarterly.
-- [ ] Omnitron TCP port (9700) firewalled to internal only.
-- [ ] Database password from secret manager, never env literal.
-- [ ] CORS allowlist limited to known origins.
-- [ ] CSP header on webapp.
-- [ ] Rate limits configured per public endpoint.
-- [ ] Audit logs going to append-only sink.
-
-See [Auth & RBAC](./../omnitron/auth-rbac.md) and the per-module
-[Security checklist](./../titan/modules/security-checklist.mdx).
+- Confirm the recipient identity and access scope for the operation.
+- Keep administrative interfaces on the intended management network.
+- Check the release digest and the source of the recovery artifacts.
 
 ### Rollback {#rollback}
 
-```bash
-# Roll back an app on a target server (alias or tag):
-omnitron rollback api --target web-1
-```
+Choose the last qualified release that can read the **current** schema and new
+records. Repeat [the preview](#preview-the-change) with that release ID and the
+current recipient. If it would discard writes, use the tested compatible recovery
+release or stop and review the data recovery plan.
 
-`omnitron rollback <app> --target <server>` requires a target —
-it operates against a registered remote daemon. Build artefacts
-are versioned tarballs under `<projectRoot>/.omnitron/artifacts/`
-(`<app>-<version>.tar.gz`); prune old ones with the
-`ArtifactBuilder` retention helper (keeps the latest N per app).
+Apply the reviewed action and repeat [launch verification](#follow-the-launch).
+The legacy per-application commands refuse deployment and rollback.
+[See the CLI behavior](../omnitron/cli.md#stack-deployment-and-rollback).
 
-> ⚠️ **NEEDS REWRITE** — there is no `deployment: { retain,
-> versionTag }` block in `omnitron.config.ts`, and `rollback`
-> has no `--version` flag. Artefact retention is handled by the
-> builder, not declarative config.
+## Keep these guides nearby {#read-the-per-target-guides}
 
-## Read the per-target guides {#read-the-per-target-guides}
-
-- [Docker Compose](./docker.md) — single-host development + staging
-- [Kubernetes](./kubernetes.md) — production at scale
-- [PaaS](./paas.md) — Fly.io / Railway / Render quickstart
-- [Bare-metal / systemd](./bare-metal.md) — own-server deploys
+[Linux](./bare-metal.md#updating) covers service updates.
+[Kubernetes](./kubernetes.md#topology) shows which controller owns each process.
 
 ## See also {#see-also}
 
-- [Best practices](./../omnitron/best-practices.md) — production patterns
-- [Recipes](./../omnitron/recipes.md) — concrete topologies
-- [Architecture](./../omnitron/architecture.md) — what runs where
-- [Cluster + Fleet](./../omnitron/cluster.md) — multi-node
+- [Build and inspect a release](../omnitron/releases.md#build-and-inspect)
+- [Node and fleet architecture](../omnitron/architecture.md)
+- [Project and stack operations](../omnitron/projects.md)

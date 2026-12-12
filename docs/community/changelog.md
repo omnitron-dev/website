@@ -8,7 +8,7 @@ description: What shipped in Omnitron, where to find the matching source and how
 
 # Release notes
 
-Omnitron 0.4.17 is available on npm. This manual follows the source at the release tag. [Tagged source](https://github.com/omnitron-dev/omni/tree/v0.4.17) · [Changelog](https://github.com/omnitron-dev/omni/blob/v0.4.17/CHANGELOG.md)
+The [API index](../reference/api-index.mdx) tracks source development. For the 0.4.17 release, use the following references. [Tagged source](https://github.com/omnitron-dev/omni/tree/v0.4.17) · [Changelog](https://github.com/omnitron-dev/omni/blob/v0.4.17/CHANGELOG.md)
 
 ## What shipped in 0.4.17 {#where-to-find-release-notes}
 

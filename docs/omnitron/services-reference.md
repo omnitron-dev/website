@@ -8,7 +8,7 @@ description: Every RPC service exposed by the daemon — names, methods, roles.
 
 # Services reference
 
-Look up the service id and public method count for Omnitron 0.4.17 below. Roles, transport restrictions and enabled modules determine which calls a client can make. A local administrator and an enrolled peer use different services to review a flow transfer. [Daemon authentication](./daemon.md#auth-flow)
+Look up the service id and public method count for the [indexed source](../reference/api-index.mdx) below. Roles, transport restrictions and enabled modules determine which calls a client can make. A local administrator and an enrolled peer use different services to review a flow transfer. [Daemon authentication](./daemon.md#auth-flow)
 
 Re-check this page from the website repository root, replacing the sample path
 with your separately obtained Omni source checkout:
@@ -39,13 +39,13 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator prepares, invites, revokes, delivers and checks the receiving controller’s receipt. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Enrolled service identity and transfer admission for peer probe and receipt. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 19 | viewer (read) + operator (start/stop/remove) |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 20 | viewer (read) + operator (start/stop/remove) |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
-| `log-collector.rpc-service.ts` | `OmnitronLogs` | 4 | viewer |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 38 | viewer (read), operator (operations), admin (historical repair and managed kernel rollout) |
+| `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer for log queries and statistics, `service_role` for `readLocalLaunchLogs` |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 40 | viewer (read), operator (operations), admin (historical repair and managed kernel rollout) |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
-| `pipeline.rpc-service.ts` | `OmnitronPipelines` | 14 | admin + live human session / trusted local CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 60 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, machine credentials run the recipient protocol |
+| `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
+| `project.rpc-service.ts` | `OmnitronProject` | 72 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, machine credentials run the recipient protocol |
 | `release.rpc-service.ts` | `OmnitronRelease` | 12 | viewer (read), operator (build/attest), admin (prune) |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Instance administrator over the private local Unix socket. |
 | `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Operator room actions, turn-scoped tools and locally connected adapters. |
@@ -581,10 +581,10 @@ changes and their outcomes.
 
 | File | Service id | Methods | Role gate |
 | --- | --- | --- | --- |
-| `files/files.rpc-service.ts` | `OmnitronFiles` | 21 | admin + live human session / trusted local CLI |
+| `files/files.rpc-service.ts` | `OmnitronFiles` | 22 | admin + live human session / trusted local CLI |
 | `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | authenticated mesh service identity |
 
-`OmnitronFiles` is the master-only administrator API: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `controlTransfer`. Each call revalidates human authority; mutations and content reads require audit intent.
+`OmnitronFiles` is the master-only administrator API: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Each call revalidates human authority; mutations and content reads require audit intent.
 
 `OmnitronFileNode.invoke` runs on each node and accepts the v1 typed file protocol only for authenticated control-plane service peers. It implements OS access, private staging and durable write receipts. It is not a browser or application RPC proxy. See [File workspace](./files.md).
 

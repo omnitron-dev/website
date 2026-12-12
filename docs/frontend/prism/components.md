@@ -8,10 +8,21 @@ description: Per-component reference for the widgets in Prism.
 
 # Components catalog
 
-Explore each component, change its state and open **Source code** to see the TypeScript that runs the example. The API and usage notes remain available with JavaScript disabled.
+Choose a task, try the example and open **Source code** to inspect the TypeScript.
+The reference remains available with JavaScript disabled.
 
-For full-page composites see [Blocks](./blocks.md); for layouts
-see [Layouts](./layouts.md). For scientific documents, block editing and typed knowledge graphs, see [Research workspaces](./research.md).
+| Task | Go to |
+| --- | --- |
+| Explain an error or show progress | [Status and feedback](#status--feedback) |
+| Present records | [Data display](#data-display) |
+| Move between screens | [Navigation](#navigation) |
+| Collect input | [Forms](#input--form) |
+| Arrange a page | [Layout utilities](#layout--utility) or [page layouts](./layouts.md) |
+| Assemble a document workspace | [Document layout](#doclayout) or [research workspaces](./research.md) |
+
+Use [blocks](./blocks.md) for complete screen sections.
+Check [imports](#per-component-subpaths) and [keyboard behavior](#accessibility--across-the-catalog)
+before integrating a component.
 
 ## Status & feedback {#status--feedback}
 
@@ -1261,10 +1272,10 @@ component (above):
 
 <PrismExample example="doc-layout" hydrate="visible" />
 
-For documentation pages — collapsible sidebar + main +
-on-this-page nav. The right-rail "table of contents" is
-`<DocSectionNav>` (passed via the `sectionNav` prop); there is no
-`<TableOfContents>` component:
+Use `DocSidebar` for pages and `DocSectionNav` for headings within the current
+page. Give each page a stable ID and an `href` so it can open in another tab.
+Pass the current page ID as `activeId`. For a chapter that only groups topics,
+supply its `children` and omit `href`.
 
 ```tsx
 import { DocLayout, DocSidebar, DocSectionNav }
@@ -1482,7 +1493,7 @@ was missing is that they exist.
 | `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight? }` | Windowed list over `@tanstack/react-virtual`. Measures rows as they mount, so **variable heights work** and a row may expand without breaking the scroll. `getKey` must be stable — it is what survives a reorder. Set `maxHeight` when the parent is not height-bounded, e.g. inside a Dialog |
 | `CardGrid` | `{ children, columns = 2, gap, sx }` | Wraps each direct child in a grid cell |
 | `ContentRoot` | styled `div` | The typographic container the content renderer paints into |
-| `DocSidebar` | `{ items, activeId, onItemClick, title }` | Sidebar for a documentation-style layout |
+| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | [Document navigation](#doclayout) with an optional compact rail |
 
 ### Content {#content}
 

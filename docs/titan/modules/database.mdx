@@ -63,6 +63,13 @@ try {
 }
 ```
 
+For a file-backed Kysely journal, import `WorkerSqliteDialect` from
+`@omnitron-dev/titan-database/sqlite-worker`. Pass the database filename to the
+dialect and call `destroy()` on the Kysely instance at shutdown. The worker
+owns the connection and performs native reads, writes and lock waits off
+the caller's event loop. Transactions still serialize on that connection.
+Use the direct driver above for synchronous access to a local database.
+
 The native binding requires Node-API 10. Omnitron needs this capability for its
 durable state and logs. On an incompatible Node runtime, opening SQLite raises
 a JavaScript error before loading the binding. PostgreSQL and MySQL users can

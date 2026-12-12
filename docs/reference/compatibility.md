@@ -7,11 +7,12 @@ description: Runtime requirements, package boundaries, versioning, and the disti
 
 # Compatibility and status
 
-The [API index](./api-index.mdx) follows the public exports of **Omnitron 0.4.17**. Use the matching tag and package manifests to check an import or runtime requirement. The [release notes](../community/changelog.md) link to the shipped features and their guides.
+The [API index](./api-index.mdx) records a Git snapshot of the public exports. Check the commit shown there against the build you use. For a registry install, consult the shipped declarations and the tag for your exact package version. The [release notes](../community/changelog.md) link to the shipped features and their guides.
 
 | Surface | Requirement or boundary |
 | --- | --- |
-| Titan and Omnitron | Node.js 22 or newer, ESM |
+| Titan | Node.js 22 or newer, ESM |
+| Omnitron CLI and daemon | Node.js 22.14+ on 22.x, 23.6+ on 23.x, or 24+ ([installation requirements](../getting-started/installation.md#prerequisites)) |
 | Source workspace | pnpm 12.16.1; use the version in the root `packageManager` field |
 | TypeScript applications | Legacy decorators and decorator metadata; see the [quickstart](../getting-started/quickstart.md) |
 | Browser RPC | `netron-browser`; HTTP and WebSocket, independent of the UI framework |

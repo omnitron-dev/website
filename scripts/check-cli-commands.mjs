@@ -59,7 +59,7 @@ function readDocs(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) text += readDocs(p);
-    else if (entry.name.endsWith('.md')) text += fs.readFileSync(p, 'utf8');
+    else if (entry.isFile() && /\.(?:mdx?|pdx)$/.test(entry.name)) text += '\n' + fs.readFileSync(p, 'utf8');
   }
   return text;
 }

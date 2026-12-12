@@ -169,6 +169,7 @@ export default {
   "@omnitron-dev/titan-database": {
     "./readiness": "titan/modules/database.mdx",
     "./sqlite": "titan/modules/database.mdx",
+    "./sqlite-worker": "titan/modules/database.mdx",
     "./coordination": "titan/modules/database.mdx",
     ".": "titan/modules/database.mdx",
     "./plugins": "titan/modules/database.mdx",

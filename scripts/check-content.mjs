@@ -15,25 +15,34 @@ const normalize = value => [...value.normalize('NFKC').toLowerCase()].map(c => l
 const privatePath = /(?:^|[\s`"'(])(?:\.{0,2}\/)?internal\/|\/Users\/|file:\/\//m;
 // Lumen container titles are attributes. Bare Docusaurus-style titles become
 // ordinary text; code examples remain free to demonstrate any source syntax.
-function unsupportedAdmonitions(source) {
-  const issues = [];
-  let fence;
+function checkMarkdown(source) {
+  const actions = [], titles = [];
+  let fence, shell;
   for (const [index, line] of source.split(/\r?\n/).entries()) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (marker) {
-      if (!fence) fence = marker[1];
+      if (!fence) {
+        fence = marker[1];
+        shell = /^(?:sh|bash|console|shell|zsh)?$/i.test(marker[2].trim());
+      }
       else if (marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = undefined;
       continue;
     }
-    if (fence) continue;
+    if (fence) {
+      // Retired commands still parse. Catch them only in executable examples.
+      if (shell && /^\s*(?:\$\s+)?(?:pnpm\s+(?:exec\s+)?)?omnitron\s+(?:rollback|deploy\s+app)(?:\s|$)/.test(line)) actions.push(index + 1);
+      continue;
+    }
     const header = /^ {0,3}:{3,}(note|tip|warning|danger|info|caution|important)(.*)$/.exec(line);
     if (!header || /^[a-z-]/i.test(header[2])) continue;
-    if (header[1] === 'important' || (header[2].trim() && !/^\{.*\}\s*$/.test(header[2]))) issues.push(index + 1);
+    if (header[1] === 'important' || (header[2].trim() && !/^\{.*\}\s*$/.test(header[2]))) titles.push(index + 1);
   }
-  return issues;
+  return {actions, titles};
 }
-assert.deepEqual(unsupportedAdmonitions(':::tip Bare title\n:::important{title="Boundary"}'), [1, 2]);
-assert.deepEqual(unsupportedAdmonitions(':::note\n:::tip{title="Supported"}\n```markdown\n:::tip Example source\n```'), []);
+assert.deepEqual(checkMarkdown(':::tip Bare title\n:::important{title="Boundary"}').titles, [1, 2]);
+assert.deepEqual(checkMarkdown(':::note\n:::tip{title="Supported"}\n```markdown\n:::tip Example source\n```').titles, []);
+assert.deepEqual(checkMarkdown('~~~sh\nomnitron rollback api\npnpm exec omnitron deploy app web\n~~~').actions, [2, 3]);
+assert.deepEqual(checkMarkdown('See `omnitron rollback`.\n~~~bash\nomnitron deploy build web\n~~~').actions, []);
 const failures = [];
 let count = 0;
 function walk(dir) {
@@ -46,7 +55,9 @@ function walk(dir) {
     const original = readFileSync(file, 'utf8');
     const source = normalize(original);
     if (/\.mdx?$/.test(file)) {
-      for (const line of unsupportedAdmonitions(original)) failures.push(`${relative(root, file)}:${line}: unsupported admonition header; use a Lumen kind and {title="..."}`);
+      const {actions, titles} = checkMarkdown(original);
+      for (const line of actions) failures.push(`${relative(root, file)}:${line}: replace the retired action with a reviewed stack release`);
+      for (const line of titles) failures.push(`${relative(root, file)}:${line}: unsupported admonition header; use a Lumen kind and {title="..."}`);
     }
     if (excluded.some(pattern => pattern.test(normalize(relative(root, file))))) failures.push(`${relative(root, file)}: private project path`);
     if (excluded.some(pattern => pattern.test(source))) failures.push(`${relative(root, file)}: private project identifier`);

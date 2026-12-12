@@ -13,7 +13,27 @@ through `~/.omnitron/daemon.sock`. Local build, configuration and migration
 commands execute in the CLI process; application migrations can run without a
 running daemon.
 
-Use the index to choose a command group. Run `omnitron <group> <command> --help` for the options your installed version accepts. This reference follows the [0.4.17 CLI](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/src/cli/omnitron.ts).
+Use `omnitron <group> <command> --help` to check the options in your installation. This page follows the [source revision in the API index](../reference/api-index.mdx). Some commands require a newer controller than the one in a published package.
+
+## Check a running node {#check-a-running-node}
+
+Start with read-only checks. Replace `edge` with a name from the list.
+
+```bash
+omnitron status
+omnitron remote list
+omnitron remote status edge
+```
+
+| What you want to know | Where to look |
+| --- | --- |
+| Which code issued the request? | The CLI version belongs to the machine running the command, even for a remote request. |
+| Did the whole node update? | Compare the package and Git commit in each backend, owner and guardian row. A backend handoff can leave the other roles on an earlier build. |
+| Is the observation fresh? | Check **Owner RPC**, the age of the observation and the owner epoch before interpreting process state. |
+| Why does a running app have no PID? | A group can have several processes. Expand your terminal and read the indented process rows for their names, states and PIDs. A dash means no PID was supplied for that row. |
+| Is the app ready to serve requests? | Use `omnitron stack status <project> <stack>` for health and release confirmation. An online process can still be waiting for a dependency. |
+
+Older peers may omit a version or child processes. Treat `not reported` as missing evidence. For automation, request `omnitron --json remote status edge` and inspect the returned roles and application generations.
 
 ## Global options {#global-options}
 
@@ -211,7 +231,7 @@ owns a reviewed transition of local supervision, Console and the recorded stacks
 | `omnitron runtime update recover <digest>` | Release interrupted admission before shutdown, or restore and inspect the previous installation after a process transition |
 
 For progress during a local update, run `omnitron runtime update status`.
-In builds containing `d52ccdde`, agents can use `omnitron --json runtime update status --journal`
+Agents can use `omnitron --json runtime update status --journal`
 to read the receipt even while the daemon is down or the candidate is unavailable.
 `receipt.phaseEnteredAt` records the first time the updater entered each phase.
 For a verified executable path, request `omnitron --json runtime update status <digest>`.
@@ -356,6 +376,33 @@ Programmatic verifiers import `verifyRuntimeArtifact` or `inspectRuntimeArtifact
 from `@omnitron-dev/omnitron/runtime-artifact`. The latter returns an
 `assertUnchanged()` check for a verified filesystem snapshot. A changed snapshot
 invalidates the proof; it is not a durable authorization to execute or activate.
+
+## Trace a deployment {#trace-a-deployment}
+
+Open **Projects → Deployments** and select the target stack. Match the release ID and recipient to the operation you are following. A completed transfer only confirms delivery. Check the launch and the health of each generation before closing the window.
+
+| Stage | Command and evidence |
+| --- | --- |
+| Build | `omnitron release plan-build <project> <stack>` writes a Pipeline definition for the chosen issuer and pinned project and framework commits. Review its output file before saving. |
+| Inspect | `omnitron pipeline show <id>` reads a saved definition, including environment values. Keep the output private. Use `omnitron pipeline status <runId>` for an execution. |
+| Verify the recovery copy | `omnitron pipeline physical-restore <verifyRunId> <project> <stack>` verifies the stopped PostgreSQL and MinIO copy on the registered nodes. |
+| Rehearse a migration | `omnitron stack prepare-rehearsal <project> <stack> <release>` uses the physical verification run. Then `omnitron stack rehearse-migrations <project> <stack> <release>` runs the reviewed app registry on that private copy. |
+| Test a return after writes | `omnitron stack plan-recovery <project> <stack> <release>` produces a definition bound to the return release, probe commit and QA node. Its QA step runs `omnitron pipeline qualify-recovery` with the pinned verifier and input. |
+| Check admission | `omnitron stack check-release <project> <stack> <release>` reports whether the target accepts this release. Review its blockers before stopping anything. |
+
+### Recover a lost reply {#recover-a-lost-reply}
+
+First inspect the original run with `omnitron pipeline reconcile <runId>`. Reconciliation reads receipts. A missing reply alone cannot tell you whether the recipient already acted.
+
+- For a selected release, **confirm the running generations** with `omnitron stack confirm-start <project> <stack>`. Supply the original `--release`, `--manifest` digest and `--node-id`. This checks the running applications without launching another copy.
+- For a full stop, **confirm the original operation** with `omnitron stack confirm-stop <project> <stack>`. Match `--operation`, `--source-node` and `--source-host` to the reviewed stop.
+- For an interrupted local update, `omnitron runtime update resume-apps <digest> <project> <stack>` previews applications skipped after a prerequisite failed. Verify the proposed list before supplying `--review`.
+
+### Inspect an interrupted installation {#inspect-an-interrupted-installation}
+
+For an interrupted passive stage, use `omnitron fleet rollout inspect-stage-fence <node>` with a qualified inspector. The corresponding Linux administrator command is `omnitron service inspect-stage-fence`. Retain the observation and verify the host and reboot evidence before using `omnitron fleet rollout recover-stage-fence` or its local counterpart `omnitron service recover-stage-fence`.
+
+`omnitron service recover-installation` reviews a dead installer and its lease. Retire only the reviewed lease on the enrolled instance. The internal `omnitron fleet retain-bundles` step belongs to the managed workflow. Keep its receipt with the run.
 
 ## Daemon lifecycle {#daemon-lifecycle}
 
@@ -879,15 +926,14 @@ project / stack / per-app overrides).
 
 ## Remote daemons {#remote-daemons}
 
-Register remote daemons as named aliases and address them via
-`omnitron remote <alias>`.
+Use the same [role and process checks](#check-a-running-node) for local and remote nodes.
 
 | Command | Effect |
 | ------- | ------ |
 | `omnitron remote add <alias> <host> [-p port] [-t tags]` | Register a remote (default port `9700`) |
 | `omnitron remote remove <alias>` | Unregister |
 | `omnitron remote list` | List registered remotes |
-| `omnitron remote status <alias>` | Check connectivity |
+| `omnitron remote status <alias>` | Inspect running roles, owner observations and application processes |
 
 ## Fleet operations {#fleet-operations}
 

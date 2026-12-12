@@ -40,7 +40,7 @@ Total: ~2.5 hours from cold start.
 
 ## Prerequisites {#prerequisites}
 
-- Node.js 22+
+- [Node.js for the service and supervisor](../getting-started/installation.md#prerequisites)
 - pnpm 9+
 - Docker (for the deploy step)
 - A code editor (VS Code recommended for TypeScript)

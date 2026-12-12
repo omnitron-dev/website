@@ -8,28 +8,21 @@ description: Install only what you need. Server-side Netron ships inside Titan; 
 
 # Installation
 
-The public `@omnitron-dev/` packages share a release version.
-Install the packages your application uses.
+Choose the package for each part of your application. For an end-to-end example,
+follow the [quickstart](./quickstart.md).
 
-> **Important to understand upfront:**
->
-> - **Server-side Netron** (RPC framework with all 4 transports —
->   HTTP, WebSocket, TCP, Unix) is **part of
->   `@omnitron-dev/titan`** itself. It's exposed via subpath
->   exports like `@omnitron-dev/titan/netron`. **You do not
->   install a separate package** for the server.
-> - **`@omnitron-dev/netron-browser`** is the **browser-side
->   Netron client** — usable with **any frontend** (vanilla JS,
->   React, Vue, Svelte, Solid, Angular, Lit, …). It's not tied
->   to React.
-> - **`@omnitron-dev/netron-react`** sits on top of
->   `netron-browser` and adds React-specific hooks / providers /
->   cache integration. Install it **only** if you use React.
+| Task | Package | What you get |
+| --- | --- | --- |
+| Run a service | `@omnitron-dev/titan` | Server-side Netron over HTTP, WebSocket, TCP and Unix sockets |
+| Call it from a browser | `@omnitron-dev/netron-browser` | A client usable with any UI framework |
+| Add React hooks | `@omnitron-dev/netron-react` | Providers, hooks and cache integration for the browser client |
+| Manage processes and stacks | `@omnitron-dev/omnitron` | The CLI and daemon |
 
 ## Prerequisites {#prerequisites}
 
 | Tool | Version | Why |
 | ---- | ------- | --- |
+| **Node.js for Titan** | 22+ | Runs the service in the quickstart. |
 | **Node.js for Omnitron** | 22.14+ on 22.x, 23.6+ on 23.x, or 24+ | The daemon and CLI use SQLite through a native Node-API 10 binding. |
 | **pnpm** | 12.16.1 | Use the exact `packageManager` version for source builds; npm/yarn work for published-package consumers |
 | **TypeScript** | 7.x native compiler | Source builds use native `tsc`. Libraries that consume the Compiler API use the pinned TypeScript 6 compatibility package. |

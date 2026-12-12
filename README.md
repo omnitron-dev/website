@@ -144,12 +144,23 @@ and client activation. Browser-only examples explicitly opt into loading after a
 action; ordinary previews and their source are present in the initial HTML.
 Interactive controls remain disabled until their handlers are mounted.
 
-After public API changes, set `OMNI_SOURCE_DIR` to the clean, committed platform
-checkout containing those changes and run `pnpm docs:api "$OMNI_SOURCE_DIR"`
-from the website root. Review the generated [API index](src/data/api-index.json) and
-make its source commit available in the public platform repository before pushing
-the website. The index records that commit for CI and for links to declarations.
-Source checks compare package exports, CLI commands and service contracts with their guides. The API check also parses published code examples and verifies their named framework imports against the pinned source.
+### Keep the manual aligned with the platform
+
+Use the clean platform checkout at `OMNI_SOURCE_DIR` to update the API index.
+Review the diff and ensure the commit is public before pushing the website.
+CI checks this exact revision. The renderer version comes from the website lockfile.
+
+```bash
+pnpm docs:api "$OMNI_SOURCE_DIR"
+pnpm check:source "$OMNI_SOURCE_DIR"
+pnpm check:content
+```
+
+For changes to an operator workflow, follow the CLI action through to the
+service. Verify the proposed command can perform the operation. Some historical
+commands still parse arguments and exit with an error. Check both the next action
+and the recovery path, then run the [browser suite](#build-and-verify) on the generated site.
+
 Titan inventories also compare package coverage, static factory methods and declared external
 runtime dependencies. An inventory entry or interface field is not proof of implemented
 behavior: trace the public factory through DI and the operation that consumes an option.
