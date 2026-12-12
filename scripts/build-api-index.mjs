@@ -5,11 +5,12 @@
  * coverage, not the completeness or correctness of prose for every symbol.
  */
 import {execFileSync} from 'node:child_process';
-import {readFileSync, writeFileSync, readdirSync, existsSync} from 'node:fs';
+import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {resolve, join, relative, sep} from 'node:path';
 import ts from 'typescript';
 import { platformExamples } from './platform-examples.mjs';
 import { platformEntries } from './platform-entries.mjs';
+import { documentFiles } from './document-files.js';
 
 const root = resolve(import.meta.dirname, '..');
 const repoArgument = process.argv.slice(2).find(argument => !argument.startsWith('--'));
@@ -53,8 +54,8 @@ const checker = program.getTypeChecker();
 const rows = new Map();
 const corpus = new Map();
 for (const directory of ['docs', 'pages']) {
-  for (const path of readdirSync(join(root, directory), { recursive: true })) {
-    if (/\.mdx?$/.test(path)) corpus.set(join(directory, path), readFileSync(join(root, directory, path), 'utf8'));
+  for (const file of documentFiles(join(root, directory))) {
+    corpus.set(relative(root, file), readFileSync(file, 'utf8'));
   }
 }
 const namedInProse = new Set([...corpus.values()].join('\n').match(/[A-Za-z_$][\w$]*/g));

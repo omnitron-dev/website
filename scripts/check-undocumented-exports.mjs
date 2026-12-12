@@ -8,6 +8,7 @@
 import {readFileSync, readdirSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import ts from 'typescript';
+import { documentFiles } from './document-files.js';
 
 const [omni, consumers, ...docs] = process.argv.slice(2);
 if (!omni || !consumers || !docs.length || !existsSync(join(omni, 'packages/titan/package.json'))) {
@@ -44,7 +45,7 @@ for (const file of walk(consumers)) {
 let corpus = '';
 let pages = 0;
 for (const dir of docs) {
-  for (const file of walk(dir)) if (/\.mdx?$/.test(file)) {
+  for (const file of documentFiles(dir)) {
     corpus += `\n${readFileSync(file, 'utf8')}`;
     pages++;
   }

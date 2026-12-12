@@ -21,6 +21,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { documentFiles } from './document-files.js';
 
 const repo = process.argv[2];
 if (!repo) {
@@ -54,16 +55,7 @@ for (const m of cli.matchAll(/\.command\('([A-Za-z][A-Za-z0-9-]*)'[^\n]*\)\s*\n?
   aliases.set(m[1], [...m[2].matchAll(/'([a-z-]+)'/g)].map((a) => a[1]));
 }
 
-function readDocs(dir) {
-  let text = '';
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) text += readDocs(p);
-    else if (entry.isFile() && /\.(?:mdx?|pdx)$/.test(entry.name)) text += '\n' + fs.readFileSync(p, 'utf8');
-  }
-  return text;
-}
-const docs = readDocs(docsRoot);
+const docs = Array.from(documentFiles(docsRoot), file => fs.readFileSync(file, 'utf8')).join('\n');
 
 /**
  * Named inside code markup, which is how a writer separates naming a command

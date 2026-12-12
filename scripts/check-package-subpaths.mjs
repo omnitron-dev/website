@@ -25,6 +25,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { documentFiles } from './document-files.js';
 
 const repo = process.argv[2];
 if (!repo) {
@@ -78,16 +79,6 @@ function packageIndex(root) {
   return index;
 }
 
-function docFiles(dir) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...docFiles(p));
-    else if (entry.name.endsWith('.md') || entry.name.endsWith('.mdx')) out.push(p);
-  }
-  return out;
-}
-
 const index = packageIndex(repo);
 if (index.size < 10) {
   console.error(`the checker is broken, not the docs: only ${index.size} packages indexed under ${repo}`);
@@ -101,7 +92,7 @@ const docsRoot = path.join(import.meta.dirname, '..', 'docs');
 const ROW = /^\|\s*`(@omnitron-dev\/[A-Za-z0-9-]+)((?:\/[A-Za-z0-9-]+)*)`\s*\|/;
 
 const rows = [];
-for (const file of docFiles(docsRoot)) {
+for (const file of documentFiles(docsRoot)) {
   const lines = fs.readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, i) => {
     const m = line.match(ROW);

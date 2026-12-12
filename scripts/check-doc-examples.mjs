@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { platformExamples } from './platform-examples.mjs';
 import { platformEntries } from './platform-entries.mjs';
+import { documentFiles } from './document-files.js';
 
 const ROOT = path.resolve(process.argv[2] ?? '');
 if (!fs.existsSync(path.join(ROOT, 'packages/titan/package.json'))) {
@@ -66,17 +67,7 @@ process.on('exit', () => fs.rmSync(OUT, { recursive: true, force: true }));
 // Use the source installation for the same JSX and test-library resolution as a consumer.
 fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(OUT, 'node_modules'), 'dir');
 
-const files = [];
-for (const root of DOCS) {
-  if (!fs.existsSync(root)) continue;
-  (function walk(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (/\.mdx?$/.test(e.name)) files.push(p);
-    }
-  })(root);
-}
+const files = DOCS.flatMap(root => Array.from(documentFiles(root)));
 
 /**
  * A snippet that uses `this` outside a class is the body of a method, printed

@@ -21,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
+import { documentFiles } from './document-files.js';
 
 const OMNI = process.argv[2];
 if (!OMNI || !fs.existsSync(path.join(OMNI, 'packages'))) {
@@ -111,9 +112,8 @@ const asMillis = (v) => {
 
 function scan(docRoot, src) {
   const findings = [];
-  for (const f of walk(docRoot)) {
-    if (!/\.mdx?$/.test(f)) continue;
-    const base = path.basename(f).replace(/\.mdx?$/, '');
+  for (const f of documentFiles(docRoot)) {
+    const base = path.parse(f).name;
     const scope = f.includes(`${path.sep}modules${path.sep}`) ? PAGE_PKG[base] : undefined;
     const lines = fs.readFileSync(f, 'utf8').split('\n');
     lines.forEach((line, i) => {

@@ -2,6 +2,7 @@
 import {readFileSync, readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {join, relative} from 'node:path';
+import { isDocument } from './document-files.js';
 
 const root = join(import.meta.dirname, '..');
 // Code points avoid publishing the private identifiers in the guard itself.
@@ -43,6 +44,7 @@ assert.deepEqual(checkMarkdown(':::tip Bare title\n:::important{title="Boundary"
 assert.deepEqual(checkMarkdown(':::note\n:::tip{title="Supported"}\n```markdown\n:::tip Example source\n```').titles, []);
 assert.deepEqual(checkMarkdown('~~~sh\nomnitron rollback api\npnpm exec omnitron deploy app web\n~~~').actions, [2, 3]);
 assert.deepEqual(checkMarkdown('See `omnitron rollback`.\n~~~bash\nomnitron deploy build web\n~~~').actions, []);
+assert.deepEqual(['a.md', 'b.mdx', 'c.pdx', 'd.md.bak', 'e.txt'].filter(isDocument), ['a.md', 'b.mdx', 'c.pdx']);
 const failures = [];
 let count = 0;
 function walk(dir) {
@@ -50,18 +52,20 @@ function walk(dir) {
     if (entry.isSymbolicLink()) continue;
     const file = join(dir, entry.name);
     if (entry.isDirectory()) { walk(file); continue; }
-    if (!/\.(mdx?|[cm]?js|tsx?|css|ya?ml|json|svg)$/.test(file)) continue;
+    if (!entry.isFile()) continue;
+    const document = isDocument(file);
+    if (!document && !/\.([cm]?js|tsx?|css|ya?ml|json|svg)$/.test(file)) continue;
     count++;
     const original = readFileSync(file, 'utf8');
     const source = normalize(original);
-    if (/\.mdx?$/.test(file)) {
+    if (document) {
       const {actions, titles} = checkMarkdown(original);
       for (const line of actions) failures.push(`${relative(root, file)}:${line}: replace the retired action with a reviewed stack release`);
       for (const line of titles) failures.push(`${relative(root, file)}:${line}: unsupported admonition header; use a Lumen kind and {title="..."}`);
     }
     if (excluded.some(pattern => pattern.test(normalize(relative(root, file))))) failures.push(`${relative(root, file)}: private project path`);
     if (excluded.some(pattern => pattern.test(source))) failures.push(`${relative(root, file)}: private project identifier`);
-    if (/\.(mdx?|tsx?)$/.test(file) && privatePath.test(original)) failures.push(`${relative(root, file)}: local-only path in public content`);
+    if ((document || /\.tsx?$/.test(file)) && privatePath.test(original)) failures.push(`${relative(root, file)}: local-only path in public content`);
   }
 }
 for (const dir of ['docs', 'pages', 'src', 'scripts', 'static']) walk(join(root, dir));
