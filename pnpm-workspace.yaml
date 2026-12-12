@@ -40,3 +40,7 @@ overrides:
 
 patchedDependencies:
   "picomatch@4.0.7": patches/picomatch@4.0.7.patch
+
+registries:
+  https://registry.omnitron.dev/:
+    scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]
