@@ -12,7 +12,7 @@ import { documentIslands } from './islands.ts';
 import { OpenSearch, SearchTrigger } from './search-trigger.tsx';
 import { ThemeSelector } from './theme-selector.tsx';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
-import { MainNavigation, MobileNavigation, SectionNavigation } from './navigation.tsx';
+import { MobileNavigation, SectionNavigation } from './navigation.tsx';
 import { Home } from './home.tsx';
 const ApiExplorer = lazy(() => import('./api-explorer.tsx'));
 function ApiExplorerIsland() {
@@ -20,7 +20,7 @@ function ApiExplorerIsland() {
 }
 
 function SearchPage() { return React.createElement(SearchTrigger, { full: true }); }
-const islands = { ...documentIslands, Home, MainNavigation, DocSidebar, MobileNavigation, SectionNavigation, DocSectionNav, MermaidDiagram, SiteBrand: OmnitronBrand, ThemeSelector, SearchTrigger, ApiExplorer: ApiExplorerIsland, SearchPage, Playground: NetronPlayground };
+const islands = { ...documentIslands, Home, DocSidebar, MobileNavigation, SectionNavigation, DocSectionNav, MermaidDiagram, SiteBrand: OmnitronBrand, ThemeSelector, SearchTrigger, ApiExplorer: ApiExplorerIsland, SearchPage, Playground: NetronPlayground };
 function Client() {
   return React.createElement(PrismProvider, { children: null, modeStorageKey: 'omnitron-theme', themeOverrides: omnitronTheme },
     React.createElement(SiteClient));

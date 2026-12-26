@@ -473,6 +473,35 @@ test('documentation remains readable without JavaScript using the system palette
 });
 
 
+for (const path of ['/', '/docs/intro', '/docs/titan/overview']) {
+  test(`the current header destination keeps focus, URL and reading position on ${path}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(path + '?ref=guide#main-content');
+    const active = page.locator('.site-header a[aria-current="page"]');
+    await expect(active).toHaveAttribute('href', path);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo({ top: 450, behavior: 'instant' });
+    });
+    const snapshot = () => page.evaluate(() => ({
+      href: location.href, started: performance.timeOrigin, scroll: scrollY, entries: history.length,
+    }));
+    const before = await snapshot();
+    expect(before.scroll).toBeGreaterThan(0);
+    const loads = [];
+    page.on('request', request => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads.push(request.url());
+    });
+    await active.focus();
+    await expect(active).toBeFocused();
+    expect(await snapshot()).toEqual(before);
+    await page.keyboard.press('Enter');
+    await active.click();
+    expect(loads).toEqual([]);
+    expect(await snapshot()).toEqual(before);
+  });
+}
+
 test('deep pages identify the active section and link only to real ancestor pages', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/docs/titan/di/scopes');

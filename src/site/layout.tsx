@@ -6,6 +6,7 @@ import { Link } from '@omnitron-dev/prism/ui';
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
 import { OmnitronBrand, omnitronTheme } from '@omnitron-dev/prism/identity';
+import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
 import { DocLayout, DocSectionNav, DocPagination } from '@omnitron-dev/lumen-ui';
 import type { LumenPageLayoutProps, LumenSidebarItem } from '@omnitron-dev/lumen';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
@@ -85,8 +86,8 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
     <div className="omnitron-site">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
-        <a href="/" className="brand" aria-label="Omnitron home"><PortalIslandHost islandId="site-brand" component="SiteBrand" hydrate="load" props={{ size: 30 }}><OmnitronBrand size={30} /></PortalIslandHost></a>
-        <PortalIslandHost className="lumen-portal-island header-navigation" islandId="main-navigation" component="MainNavigation" hydrate="load" props={location}><MainNavigation {...location} /></PortalIslandHost>
+        <a {...staticPageLinkProps('/', home ? 'page' : undefined, { fallback: 'label' })} className="brand" aria-label="Omnitron home"><PortalIslandHost islandId="site-brand" component="SiteBrand" hydrate="load" props={{ size: 30 }}><OmnitronBrand size={30} /></PortalIslandHost></a>
+        <MainNavigation {...location} />
         <div className="header-actions">
           <PortalIslandHost islandId="site-search" component="SearchTrigger" hydrate="load" props={{}}><SearchTrigger /></PortalIslandHost>
           <PortalIslandHost islandId="site-theme" component="ThemeSelector" hydrate="load" props={{}}><ThemeSelectorPlaceholder /></PortalIslandHost>

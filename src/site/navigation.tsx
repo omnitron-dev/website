@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, IconButton, List, ListItemButton, ListItemText } from '@omnitron-dev/prism/ui';
 import { MenuIcon, CloseIcon } from '@omnitron-dev/prism/icons';
 import { Drawer } from '@omnitron-dev/prism/components';
+import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
 import { DocSidebar, preventCurrentPageNavigation, type DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
 
 export const sections = [
@@ -22,9 +23,8 @@ function currentLocation(href: string, id: string, { currentPath, sectionId }: N
 
 export function MainNavigation(location: NavigationLocation) {
   return <nav aria-label="Main navigation" className="main-navigation">
-    {sections.map(({ id, label, href }) => <Button key={id} href={href} variant="text" color="inherit" size="small"
-      onClick={event => { preventCurrentPageNavigation(event); }}
-      aria-current={currentLocation(href, id, location)}>{label}</Button>)}
+    {sections.map(({ id, label, href }) => <Button key={id} component="a" variant="text" color="inherit" size="small"
+      {...staticPageLinkProps(href, currentLocation(href, id, location), { fallback: 'label' })}>{label}</Button>)}
   </nav>;
 }
 
