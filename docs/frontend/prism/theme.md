@@ -247,6 +247,17 @@ a CSS media fallback for a reader without JavaScript or storage access. Explicit
 light/dark preferences and forced modes take precedence. The script accepts a
 CSP `nonce`; when rendered outside a provider, pass the matching `attribute`.
 
+In a collecting renderer such as Lumen, Prism also supplies a low-priority
+canvas rule for the standard class or data attribute selector. With a literal
+palette background the browser can paint the saved mode before external CSS
+arrives. A background expressed as a CSS variable still needs its definition.
+Allow the same nonce in both the script and style policies. The site's own
+styles take precedence.
+
+To verify first paint, choose Dark on a system using Light, delay external CSS
+and reload. Inspect the document background before the first client module
+runs. Repeat with the preferences reversed and with System selected.
+
 For an application palette, pass `themeOverrides={({ mode }) => ({ palette: ... })}`.
 The factory evaluates that callback for **both** concrete modes, never `system`.
 Keep common typography and component definitions independent of that callback's

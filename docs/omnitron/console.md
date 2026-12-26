@@ -17,13 +17,13 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.38 Console](https://github.com/omnitron-dev/omni/tree/v0.4.38/apps/omnitron/webapp).
+This guide follows the [0.4.39 Console](https://github.com/omnitron-dev/omni/tree/v0.4.39/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
 ## Read a warning {#read-a-warning}
 
-These screenshots show a **preview after 0.4.38** with sample data.
+The screenshots use sample data from a preview build of Console.
 Compare the stack, readiness and metrics. Select an image to open it at full size.
 
 <ConsoleGuide hydrate="visible" />
@@ -44,6 +44,22 @@ For a second view of the same stack, use the
 [read-only command builder](./cli.md#inspect-one-stack) with project
 `sample` and stack `staging`. If either name differs from your current
 target, switch workspaces first.
+
+### Which launch am I reading? {#which-launch}
+
+In the local application card, read **Runtime → Generation** alongside the
+controller handle and process ID. An application can keep its name across a
+restart. Check these three panels before drawing a conclusion.
+
+| Panel | What the reading covers | What to do next |
+| --- | --- | --- |
+| **Overview** | Process state and readiness are separate. A report from a different generation cannot verify this launch. | Read warnings and failures first. If the report expired or the refresh failed, check the timestamp before relying on earlier results. |
+| **Logs** | The tail follows the local application handle. It can span launches. | Compare times with the launch. Use **Pause** to read a stable window and **Refresh logs** to fetch once. |
+| **Metrics** | The aggregate is for the local handle. CPU and memory history require a separate permission. | Choose **History**, then **Data** for the latest, mean and peak values. A dash means no current sample. A zero means a measured zero. |
+
+**View logs** moves focus to the Logs tab. Bookmark the application URL
+with `?tab=logs` or `?tab=metrics`. Search text stays out of the URL.
+Changing panels stops the previous panel's background reads.
 
 ## Workspace and stack scope {#workspace-and-stack-scope}
 
@@ -733,7 +749,9 @@ The header shows the workspace named by the current URL. Use the workspace menu 
 A completed inventory with zero entries displays an empty state. An initial read
 failure displays its error and a retry action. When a refresh fails after an
 earlier success, pages that retain the last observation label it as stale.
-A missing permission is shown separately from a failed server request.
+Access denial clears protected readings in the affected view. A late response
+from the previous view cannot repopulate it. Check the current workspace
+and permission before retrying.
 
 ## Performance characteristics {#performance-characteristics}
 
@@ -798,8 +816,8 @@ in the dialog or workspace where the operation was requested. Mutations are not
 automatically retried. A request timeout must not be described as proof that the
 remote operation failed or was cancelled.
 
-Background polling retains the last successful data without constantly displaying
-a foreground spinner. An explicit refresh shows its own waiting state. Transfers
+During a background refresh the current authorized view can retain the last
+successful reading. An explicit refresh shows its own waiting state. Transfers
 keep byte/file progress from the daemon; an upload waiting for publication does
 not imply completion merely because all bytes have been transmitted.
 
@@ -939,12 +957,19 @@ missing chunks (404), use `Cache-Control: no-store`. This prevents a temporary
 missing file from keeping a browser on a failed route after recovery. Browsers
 that cached such failures from older versions may require a hard reload.
 
-Open tabs continue to use their loaded generation. A compact notification offers
-**Reload** when a new build is available; it never automatically discards file
-edits or terminal sessions. Notifications use the Prism header slot inside the
-viewport, preserving space for the status bar and workspaces. The file editor's existing unsaved-change guard also
-applies to an explicit reload. Tabs older than the retention window may need to
-reload before opening a new route.
+An open tab keeps its loaded build. Console compares its build ID with the
+version in `/console-version.json` using the
+[Prism update monitor](../frontend/prism/components.md#update-notices).
+Two notices offer **Reload** for different reasons.
+
+- **Console update available.** The server reported a different build ID.
+- **This page could not load.** A resource failed to load. Check the
+  connection before assuming that a new build is available.
+
+A failed route leaves open editors and terminals mounted. Save your draft
+and check any pending operation before choosing **Reload**. The file
+editor's unsaved-change guard also applies to an explicit reload. Console
+does not automatically refresh the page or repeat a command.
 
 From the Omni source root, use `pnpm exec xec build-console --out-dir`
 with a new destination to check, bundle and stamp a candidate. To publish
@@ -986,7 +1011,8 @@ no unresolved warning is cleared by a successful current queue reading.
 
 ### Live log tail and complete history {#live-log-tail-and-complete-history}
 
-The live tail polls at two-second intervals with a bounded window of up to 50
+The application card starts with up to 200 log entries. With a cursor, the
+live tail polls at two-second intervals with a bounded window of up to 50
 matching events per poll and retains up to 2,000 rows in the browser. A filled
 window is marked explicitly: a burst can exceed what the tail displays. Use a
 historical time range and pagination for the complete retained database record,

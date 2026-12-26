@@ -15,7 +15,7 @@ By the end: a `UsersService` with `findById` / `create` /
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.38 @omnitron-dev/cuid@0.4.38 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.39 @omnitron-dev/cuid@0.4.39 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

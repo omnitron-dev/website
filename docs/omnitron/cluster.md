@@ -589,7 +589,7 @@ Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.
 
-See the [0.4.38 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.38/apps/omnitron/HOST-UPGRADES.md)
+See the [0.4.39 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)
 for qualification inputs, admission conditions and recovery procedures.
 
 ## Multi-region patterns {#multi-region-patterns}

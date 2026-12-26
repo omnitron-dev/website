@@ -14,6 +14,7 @@ The reference remains available with JavaScript disabled.
 | Task | Go to |
 | --- | --- |
 | Explain an error or show progress | [Status and feedback](#status--feedback) |
+| Offer a reload without losing a draft | [Update notices](#update-notices) |
 | Present records | [Data display](#data-display) |
 | Move between screens | [Navigation](#navigation) |
 | Collect input | [Forms](#input--form) |
@@ -70,6 +71,63 @@ const { formState, register } = useForm();
   <input {...register('email')} />
 </form>
 ```
+
+### Update notices {#update-notices}
+
+Keep the editor mounted when a new build arrives. Create one monitor per
+application and render its notice above the router. The reader belongs to
+your application. In this example the server publishes `{ "version": "…" }`
+at `/build.json` and the HTML contains a matching `<meta name="build">`.
+
+```tsx
+import {
+  createUpdateMonitor, UpdateNotice, useUpdateMonitor,
+} from '@omnitron-dev/prism/components/alert';
+
+const updates = createUpdateMonitor<void>({
+  async read(signal) {
+    const loaded = document.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;
+    if (!loaded) return null;
+    const response = await fetch('/build.json', { signal, cache: 'no-store' });
+    if (!response.ok || response.redirected) return null;
+    const value = await response.json();
+    if (typeof value?.version !== 'string' || !value.version.trim()) return null;
+    return { kind: value.version === loaded ? 'current' : 'available', data: undefined };
+  },
+});
+
+export function BuildBanner() {
+  const { kind } = useUpdateMonitor(updates);
+  if (kind !== 'available' && kind !== 'load-error') return null;
+  return (
+    <UpdateNotice kind={kind}
+      action={<button type="button" onClick={() => window.location.reload()}>Reload</button>}>
+      {kind === 'available' ? 'A new build is available.' : 'A resource could not load.'}
+      {' Save your edits before reloading.'}
+    </UpdateNotice>
+  );
+}
+```
+
+The reader above only compares build IDs. For maintenance, use a trusted
+status endpoint that explicitly authorizes or ends the hold. Decide how to
+display each state before enabling a blocking response.
+
+| Snapshot | What the user sees | When it changes |
+| --- | --- | --- |
+| `current` | No notice | Also the initial server snapshot, before the first read. |
+| `scheduled` | A nonblocking announcement | Optional `checkAt` in epoch milliseconds asks for another read. Reaching it cannot start a hold. |
+| `holding` | A modal with a required `title` | A verified status or `updates.hold(data)` after an authenticated maintenance refusal. |
+| `unconfirmed` | The blocking notice stays open | A read failed or connectivity was lost while holding. Offer `updates.refresh()`. |
+| `available` / `load-error` | A nonblocking notice with the action you supply | A different build or a Vite preload error. A resource error alone cannot prove an update. |
+
+`useUpdateMonitor` starts and releases the observer with its component.
+The default intervals are 60 seconds normally and 5 seconds while blocked.
+Reads time out after 5 seconds. Hidden or offline tabs stop polling and
+check again on return. A failed read alone cannot clear a hold. Keep the
+form mounted behind the modal. Escape and backdrop clicks cannot dismiss
+it. The monitor never reloads the tab or retries a user operation.
+See how [Console handles a failed route](../../omnitron/console.md#publishing-console-updates).
 
 ### `<Snackbar>` {#snackbar}
 
@@ -245,6 +303,12 @@ Catches synchronous render errors. Doesn't catch async / event-
 handler errors — those go through global window error handlers.
 Omit `fallback` to use the built-in error screen (with dev-mode
 stack details).
+
+Place a route boundary around the outlet and keep persistent editors
+outside it. If a new `resetKeys` value causes the failure, the boundary
+shows the fallback once. A subsequent change to the keys resets an
+already visible fallback. This prevents retrying the failed route during
+the same update.
 
 ### `<LinearProgress>` / `<CircularProgress>` / `<ProgressBar>` / `<CountdownRing>` {#linearprogress--circularprogress--progressbar--countdownring}
 
@@ -1288,6 +1352,47 @@ import { DocLayout, DocSidebar, DocSectionNav }
   <article>{content}</article>
 </DocLayout>
 ```
+
+#### Restore the current page before activation {#sidebar-position}
+
+With a static Lumen layout, `DocSidebar` registers the initializer for
+the current page automatically. A custom index can use the same behavior.
+Place its root **inside** a scrollable `nav` or `aside`. Use a stable
+title and first item ID on the server and the client.
+
+```tsx
+import { useRef } from 'react';
+import {
+  useDocSidebarPrepaint, useDocSidebarScroll,
+} from '@omnitron-dev/prism/components/doc-layout';
+
+export function HandbookIndex({ activeId }: { activeId: string }) {
+  const root = useRef<HTMLUListElement>(null);
+  const firstItem = 'overview';
+  const pages = [firstItem, 'guides', 'reference'];
+  const options = {
+    title: 'Handbook', firstItem, activeId, enabled: pages.includes(activeId),
+  };
+  const prepaint = useDocSidebarPrepaint(options);
+  useDocSidebarScroll(root, options);
+  return (
+    <nav aria-label="Handbook" style={{ overflowY: 'auto', maxHeight: '70vh' }}>
+      <ul ref={root} {...prepaint}>
+        {pages.map(id => <li key={id}>
+          <a href={'/handbook/' + id} aria-current={id === activeId ? 'page' : undefined}>
+            {id}
+          </a>
+        </li>)}
+      </ul>
+    </nav>
+  );
+}
+```
+
+Lumen collects one initializer per document. It respects keyboard focus,
+fragment targets within the sidebar and a reader's manual scroll. The
+server hook returns an empty object without a collecting renderer or when
+disabled. With scripts disabled the current link remains marked and usable.
 
 ### `<Accordion>` {#accordion}
 

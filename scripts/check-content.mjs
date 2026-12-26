@@ -5,6 +5,8 @@ import {join, relative} from 'node:path';
 import { isDocument } from './document-files.js';
 
 const root = join(import.meta.dirname, '..');
+const sdk = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies['@omnitron-dev/lumen'];
+assert.match(sdk, /^\d+\.\d+\.\d+$/);
 // Code points avoid publishing the private identifiers in the guard itself.
 const excluded = [
   [100, 97, 111, 115], [112, 114, 105, 99, 101, 118, 101, 114, 115, 101],
@@ -17,7 +19,7 @@ const privatePath = /(?:^|[\s`"'(])(?:\.{0,2}\/)?internal\/|\/Users\/|file:\/\//
 // Lumen container titles are attributes. Bare Docusaurus-style titles become
 // ordinary text; code examples remain free to demonstrate any source syntax.
 function checkMarkdown(source) {
-  const actions = [], titles = [];
+  const actions = [], titles = [], outdated = [];
   let fence, shell;
   for (const [index, line] of source.split(/\r?\n/).entries()) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
@@ -30,6 +32,11 @@ function checkMarkdown(source) {
       continue;
     }
     if (fence) {
+      // Installation snippets embed the exact SDK version in commands or JSON.
+      // Historical release notes and recorded examples outside code stay intact.
+      for (const [, version] of line.matchAll(/@omnitron-dev\/[\w-]+(?:@|"\s*:\s*")(\d+\.\d+\.\d+)\b/g)) {
+        if (version !== sdk) { outdated.push(index + 1); break; }
+      }
       // Retired commands still parse. Catch them only in executable examples.
       if (shell && /^\s*(?:\$\s+)?(?:pnpm\s+(?:exec\s+)?)?omnitron\s+(?:rollback|deploy\s+app)(?:\s|$)/.test(line)) actions.push(index + 1);
       continue;
@@ -38,8 +45,13 @@ function checkMarkdown(source) {
     if (!header || /^[a-z-]/i.test(header[2])) continue;
     if (header[1] === 'important' || (header[2].trim() && !/^\{.*\}\s*$/.test(header[2]))) titles.push(index + 1);
   }
-  return {actions, titles};
+  return {actions, titles, outdated};
 }
+const other = sdk === '1.0.0' ? '2.0.0' : '1.0.0';
+assert.deepEqual(checkMarkdown([
+  'Historical @omnitron-dev/titan@' + other, '~~~bash', 'pnpm add @omnitron-dev/titan@' + sdk,
+  'npm install @omnitron-dev/prism@' + other, '~~~', '~~~json', '"@omnitron-dev/titan": "' + other + '"', '~~~',
+].join('\n')).outdated, [4, 7]);
 assert.deepEqual(checkMarkdown(':::tip Bare title\n:::important{title="Boundary"}').titles, [1, 2]);
 assert.deepEqual(checkMarkdown(':::note\n:::tip{title="Supported"}\n```markdown\n:::tip Example source\n```').titles, []);
 assert.deepEqual(checkMarkdown('~~~sh\nomnitron rollback api\npnpm exec omnitron deploy app web\n~~~').actions, [2, 3]);
@@ -61,7 +73,8 @@ function walk(dir) {
     if (document) {
       if (/\bregistry\.npmjs\.org\b|\bnpm publish --access public\b/i.test(original))
         failures.push(relative(root, file) + ': use the Omnitron registry and release process');
-      const {actions, titles} = checkMarkdown(original);
+      const {actions, titles, outdated} = checkMarkdown(original);
+      for (const line of outdated) failures.push(`${relative(root, file)}:${line}: pin the example to the site SDK ${sdk}`);
       for (const line of actions) failures.push(`${relative(root, file)}:${line}: replace the retired action with a reviewed stack release`);
       for (const line of titles) failures.push(`${relative(root, file)}:${line}: unsupported admonition header; use a Lumen kind and {title="..."}`);
     }

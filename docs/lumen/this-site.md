@@ -20,9 +20,51 @@ There is no application RPC required to read or search this static manual.
 
 Build, check, preview, development and corpus-export commands load the same executable project graph, including `import.meta.glob` and raw source imports. Programmatic integrations use `withLumenProject(root, async ({ config, build }) => { ... })` and finish their work before that callback returns.
 
-The trusted configuration, layout and renderer are compiled into one Vite SSR graph. Local components and imported React packages share the project's React peers, so state and context hooks also work during static rendering. The compiler preserves source module paths and ESM resolution and releases its temporary files after success or failure.
+Vite compiles the trusted configuration, layout and renderer together. Local
+components and imported packages share the project's React peers. Lumen keeps
+compiled server modules in memory during builds and preview startup, including
+lazy imports. This saves a write per JavaScript chunk. Published files, the
+inventory and the preview snapshot still need disk space.
 
 Browser resources enter through `clientEntry`, `stylesheets` or `publicDir`. CSS imported by the server layout or registered examples, including its relative fonts and images, enters the same verified output generation. The compiler preserves lazy module boundaries, so a deferred browser component is not evaluated while building an unrelated static preview. Server-side JavaScript imports of resource URLs require inline assets or explicit public URLs; conflicting emitted files fail the build.
+
+### Preload the font the browser will use {#client-asset-url}
+
+Suppose a client stylesheet refers to `./book.woff2` and that file sits
+beside your layout module. The client build may rename it with a content
+hash. In the server layout, ask `clientAssetUrl` for the emitted URL so
+the preload and the stylesheet request the same file.
+
+```tsx
+import type { LumenPageLayoutProps } from '@omnitron-dev/lumen';
+
+export function Layout({ children, clientAssetUrl }: LumenPageLayoutProps) {
+  const source = new URL(import.meta.resolve('./book.woff2'));
+  const href = clientAssetUrl?.(source);
+  return <>
+    {href && <link rel="preload" as="font" type="font/woff2"
+      crossOrigin="anonymous" href={href} />}
+    <main>{children}</main>
+  </>;
+}
+```
+
+This lookup emits no new files. The URL already includes the deployment
+prefix. Omit the preload if the binary was inlined, the source maps to
+multiple outputs, the file is missing or the client has no build metadata.
+In the browser's network panel, filter by `woff2` and verify that the
+preload and the CSS share a request on a cold visit.
+
+For identical server and client stylesheets in the same asset directory,
+Lumen can reuse one URL in both positions. Keeping both links preserves
+the cascade. Different directories may resolve relative URLs differently,
+so those resources stay separate.
+
+Lumen also collects Prism's [theme initializer](../frontend/prism/theme.md#flash-of-wrong-theme-prevention-ssr)
+and [sidebar positioning](../frontend/prism/components.md#sidebar-position)
+while rendering a page. Neither needs a second site script.
+
+### Replace a complete generation {#replace-generation}
 
 Publication persists a small recovery journal before moving the previous output.
 After interruption, the next build or serve verifies ownership and file hashes

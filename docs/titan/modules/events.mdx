@@ -202,29 +202,45 @@ metadata and error text are omitted. These records cannot be replayed.
 
 ### Transactions {#transactions}
 
+In **0.4.39**, `beginTransaction()` creates a single-use, in-memory batch.
+Use it when a later event depends on [acknowledged delivery](#acknowledged-delivery)
+of the one before it. Register listeners before committing the batch.
+
 ```typescript
-const tx = this.events.beginTransaction();
+import type { EventsService } from '@omnitron-dev/titan-events';
 
-await tx.emit('order.created', order);
-await tx.emit('audit.log', { kind: 'order.created', orderId: order.id });
-
-if (everythingOk) {
-  await tx.commit();   // dispatch the buffered events
-} else {
-  await tx.rollback(); // discard before dispatch
+export async function announceReport(events: EventsService, approved: boolean) {
+  const batch = events.beginTransaction();
+  const report = { id: 'weekly-42' };
+  await batch.emit('report.saved', report, { metadata: { id: 'saved-42' } });
+  await batch.emit('report.indexed', report, { metadata: { id: 'indexed-42' } });
+  await batch.emit('report.announced', report, { metadata: { id: 'announced-42' } });
+  if (!approved) return batch.rollback();
+  await batch.commit();
 }
 ```
 
-In **0.4.38**, this is an in-memory buffer. `tx.emit()` queues the event
-before checking the payload. With a matching subscription, a truthy
-`data.fail` can reject that call without executing a real listener. Roll
-back and discard the buffer if enqueueing fails.
+`emit` stages each payload and its options by reference. Keep both unchanged
+until delivery finishes. Only `metadata` is accepted in the options. A resolved
+`emit` means that the item was queued. No handler has run yet.
 
-Call `commit()` at most once. It dispatches with ordinary `emit()` and leaves
-the queue intact, so a second commit can repeat the same work. Commit cannot
-confirm asynchronous completion. Rollback clears pending events and cannot
-undo listener effects. For a durable outbox, use
-[acknowledged delivery](#acknowledged-delivery) and a database transaction.
+| Decision or result | What runs | What the caller can do |
+| --- | --- | --- |
+| Approval declined | `rollback()` discards all three events | Start a new batch later. |
+| Every event is acknowledged | `commit()` delivers the three events in order | Continue once the promise resolves. |
+| The second event has no consumer or a handler fails | The first event completed. The second can have partial effects. The third never starts. | Handle the rejection and reconcile completed work. |
+
+Both `commit` and `rollback` close the batch immediately, even before a
+listener can call back into it. After a failed commit, another `commit`,
+`rollback` or `emit` rejects. There is no undo of earlier effects. For
+recovery across restarts, save the events in a transactional outbox and
+deduplicate by event ID at each consumer.
+
+**Upgrading from 0.4.38.** The earlier buffer could reject a payload with
+a truthy `fail` field after queueing it. Its `commit` used ordinary `emit`,
+left the buffer intact and did not wait for asynchronous delivery. Remove
+repeated commits and check that each staged event has an immediate consumer
+before adopting the new behavior.
 
 ## Decorators {#decorators}
 

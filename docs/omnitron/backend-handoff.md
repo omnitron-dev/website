@@ -277,6 +277,20 @@ A failed candidate is stopped and the previous artifact is started under a fresh
 
 A service that failed before creating a container can transfer its failed state when native Docker inspection confirms that the container is absent. The checkpoint binds that absence separately from the desired service and its error; the candidate verifies it again and preserves the failure. An unavailable Docker daemon is not evidence of absence. A missing previously observed container, changed container identity/specification or legacy checkpoint without this evidence still refuses transfer. Handoff does not repair infrastructure or turn a failed service healthy.
 
+### Verify an earlier mount receipt {#historical-mounts}
+
+Some older backends recorded mounts in the order returned by Docker.
+During handoff the candidate checks each retained container once. If the
+canonical comparison differs, the candidate can compare the complete
+earlier receipt against the same observations in their original order.
+It cannot mix comparison formats across services or try alternate orderings.
+
+After a match the monitor uses canonical comparisons. It keeps the original
+approval for recovery and checks the resources again on return. If required
+evidence is missing, handoff stops. A changed gateway file needs a separate
+[reviewed configuration update](./releases.md#prepare-gateway). A running
+container alone cannot prove which configuration its workers loaded.
+
 ## Recovery after a backend crash {#recovery-after-a-backend-crash}
 
 A sealed resident backend maintains a private recovery journal beside the owner socket, in `execution/recovery.db`. It reuses the daemon SQLite store with `synchronous=FULL`. Before changing ownership bookkeeping, it durably invalidates the previous certificate; a failed write refuses the mutation. The last snapshot remains available privately for diagnosis but is never accepted as a current recovery certificate.

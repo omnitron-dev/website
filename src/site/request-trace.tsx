@@ -3,19 +3,19 @@ import { useIsClient } from '@omnitron-dev/prism/core';
 import { Button, CardActionArea } from '@omnitron-dev/prism/ui';
 import { versionLiterals } from './version-literals.tsx';
 
-// Sampled from the published 0.4.38 quickstart, changing just the client
+// Sampled from the published 0.4.39 quickstart, changing just the client
 // service name for the second call. Keep the request IDs so readers can
 // correlate envelopes. Nothing in this component invokes a service.
 const calls = [
   {
-    request: { id: 'i4rfr80dtncofl2o', service: 'signals@1.0.0', method: 'read', input: [], hints: { timeout: 30000 } },
+    request: { id: 'pdngx0r28854uswp', service: 'signals@1.0.0', method: 'read', input: [], hints: { timeout: 30000 } },
     status: 200,
-    reply: { id: 'i4rfr80dtncofl2o', success: true, data: { status: 'online' }, hints: { metrics: { serverTime: 0 } } },
+    reply: { id: 'pdngx0r28854uswp', success: true, data: { status: 'online' }, hints: { metrics: { serverTime: 1 } } },
   },
   {
-    request: { id: 'd50fepo6wlfu8fy8', service: 'signals@2.0.0', method: 'read', input: [], hints: { timeout: 30000 } },
+    request: { id: 'fucqi6uqxluomsqv', service: 'signals@2.0.0', method: 'read', input: [], hints: { timeout: 30000 } },
     status: 404,
-    reply: { id: 'd50fepo6wlfu8fy8', success: false, error: { code: '404', message: 'Service signals@2.0.0 not found', details: {} } },
+    reply: { id: 'fucqi6uqxluomsqv', success: false, error: { code: '404', message: 'Service signals@2.0.0 not found', details: {} } },
   },
 ] as const;
 
@@ -57,7 +57,7 @@ export function RequestTrace({ overview = false }: { overview?: boolean }) {
     : [['Client', 'client.ts', '#4-make-a-typed-call'], ['Netron', 'HTTP', '#3-register-the-module-and-transport'], ['Titan', 'read()', '#2-declare-the-service']];
   return <section className="request-trace" aria-label="Recorded HTTP calls" data-result={success ? 'ok' : 'missing'}>
     <div className="trace-meta">
-      <span>Recorded calls · SDK 0.4.38</span>
+      <span>Recorded calls · SDK 0.4.39</span>
       {overview && <span>POST /netron/invoke</span>}
     </div>
     <NetworkPath success={success} />

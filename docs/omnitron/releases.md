@@ -1283,6 +1283,30 @@ For each node, all selected artifacts must install and migrate successfully befo
 
 Publication preserves definitions of applications outside the selected deployment, updates the explicit host-upgrade contract's release paths while retaining its hooks, and writes private boot files through atomic file replacement. A private on-node registration snapshot supports restoring the previous configuration after a publication/registration failure. A multi-file publication can be interrupted; the host-upgrade preflight refuses inconsistent configuration. Configuration restoration does not by itself prove running processes were rolled back; inspect application health and the deployment outcome.
 
+### Build ahead of the running checkout {#published-source}
+
+Suppose a clean registered checkout needs to stay at revision A while its
+published branch is ready for revision B. For one `xec update stack-auto`
+operation, put a `publishedSource` object under `builder` in a separate
+private policy. It takes exactly three fields.
+
+| Field | Required evidence |
+| --- | --- |
+| `localCommit` | Full SHA of A. The checked-out branch, its local branch ref and HEAD must agree. |
+| `commit` | Full SHA of B, a different commit descended from A. The local remote-tracking ref and the branch advertised by the remote must both point to B. |
+| `remoteSha256` | Lowercase SHA-256 of the approved fetch URL, with no trailing newline. The remote must have one fetch URL and one identical push URL. |
+
+The issuer builds a clean snapshot from the verified tracking ref, leaving
+the registered checkout and its dependencies in place. A change to either
+revision or the remote before dispatch blocks the update. Keep the same
+policy for review, preparation, activation and reconciliation after a lost
+reply. A later branch change cannot tell you whether a dispatched operation
+ran. Inspect its receipt before making another decision.
+
+This mode excludes `--watch`. Omit `publishedSource` to follow the local
+branch. For a backend handoff, separately verify any
+[historical mount receipts](./backend-handoff.md#historical-mounts).
+
 ### Stage a gateway while the old site serves traffic {#prepare-gateway}
 
 For a direct gateway, request staging during the **first** Files delivery.
@@ -1319,7 +1343,7 @@ The deployment protocol uses three hidden recipient commands. `omnitron fleet st
 verifies an uploaded tree, `omnitron fleet select-static` checks or switches
 the direct selector, and `omnitron fleet gateway-operation` handles an approved
 publication. Run the reviewed deployment workflow instead of calling these
-workers manually. See the [host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.38/apps/omnitron/HOST-UPGRADES.md).
+workers manually. See the [host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md).
 
 ### Verify the next daemon startup {#verify-daemon-startup}
 

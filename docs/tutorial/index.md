@@ -10,7 +10,7 @@ description: A 6-step tutorial — from empty folder to deployed app.
 
 Build on the [first HTTP call](../getting-started/quickstart.md#inside-the-call).
 Each step adds one layer and includes a check before you move on. Use the
-same Omnitron SDK release throughout the workspace. These examples target 0.4.38.
+same Omnitron SDK release throughout the workspace. These examples target 0.4.39.
 
 By the end you'll have:
 - A Titan backend with auth + database.

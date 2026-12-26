@@ -100,7 +100,7 @@ export function Home({ sdkVersion, serverCode, clientCode }: { sdkVersion: strin
         <p>Search is running, but documents are waiting to be indexed. Follow the warning from the stack overview to the check that raised it.</p>
         <Button href="/docs/omnitron/console#read-a-warning" variant="outlined" endIcon={<ArrowRightIcon />}>Inspect the warning</Button>
         <Link href="/docs/omnitron/cli#inspect-one-stack">Build a status command</Link>
-        <p className="console-source">Console preview after 0.4.38 · Sample data</p>
+        <p className="console-source">Console preview · Sample data</p>
       </div>
       <ConsoleGuide preview />
     </section>

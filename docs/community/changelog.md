@@ -9,11 +9,22 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.38](https://github.com/omnitron-dev/omni/tree/v0.4.38).
+[Omnitron 0.4.39](https://github.com/omnitron-dev/omni/tree/v0.4.39).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.38/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.39/CHANGELOG.md).
 
-## What shipped in 0.4.38 {#where-to-find-release-notes}
+## What shipped in 0.4.39 {#where-to-find-release-notes}
+
+| Task | What to check |
+| --- | --- |
+| Commit a [Titan event batch](../titan/modules/events.mdx#transactions) | Commit now waits for each acknowledgement and stops on failure. Use each batch once and reconcile earlier effects. |
+| Keep unsaved work open | [Prism update notices](../frontend/prism/components.md#update-notices) separate a new build from a failed resource load. [Console](../omnitron/console.md#publishing-console-updates) offers a reload while retaining editors. |
+| Diagnose a restart | Use the [launch generation](../omnitron/console.md#which-launch) when reading readiness. Log history can span restarts. Access denial clears affected snapshots. |
+| Improve first paint | [Lumen layouts](../lumen/this-site.md#client-asset-url) can preload a fingerprinted font and share identical CSS URLs. Prism positions the active page in the sidebar before activation. |
+| Review a newer branch | [Pin both source revisions](../omnitron/releases.md#published-source) for a single update. The registered checkout stays in place. |
+| Verify earlier infrastructure evidence | [Mount checks](../omnitron/backend-handoff.md#historical-mounts) can validate a complete historical receipt using the same Docker observation. Native delivery budgets both archive validation and extraction. |
+
+## What shipped in 0.4.38 {#release-0-4-38}
 
 | Task | Change |
 | --- | --- |
