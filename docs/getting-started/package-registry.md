@@ -3,41 +3,37 @@ id: "getting-started/package-registry"
 slug: "/docs/getting-started/package-registry"
 sidebar_position: 0
 title: Package registry
-description: Connect npm or pnpm to registry.omnitron.dev, check read access, and diagnose missing packages or expired sessions.
+description: Install published packages without a token, check the package source and resolve routing or integrity errors.
 ---
 
 # Connect to the Omnitron registry
 
-Omnitron distributes packages through **`https://registry.omnitron.dev/`**, a private Verdaccio registry. You can read this manual without signing in. To install packages, ask your team’s registry administrator for a **read-only account**. Self-registration is closed.
+**You can install packages without signing in.** Use `https://registry.omnitron.dev/` for Omnitron, Xec, Kysera and their third-party dependencies. Only publishers need special access.
 
 | What you need | Where to start |
 | --- | --- |
-| Install packages on a workstation | [Sign in and check access](#access) |
+| Verify the first package | [Read the published version](#access) |
 | Configure an application | [Set the project registry](#project) |
-| Build in CI | [Use a separate reader](#ci) |
+| Build in CI | [Use the frozen lockfile](#ci) |
 | Publish a platform release | [Release process](../community/contributing.md#release-process) |
 
-## 1. Sign in and check access {#access}
+## 1. Check package access {#access}
 
-Use your Omnitron registry credentials. npm prompts for them interactively. Leave passwords and tokens out of commands, project files and support requests.
+Before you change any project settings, check the exact Titan release used in the [quickstart](./quickstart.md).
 
 ```bash
-npm login --auth-type=legacy --registry=https://registry.omnitron.dev/
-npm whoami --registry=https://registry.omnitron.dev/
-npm view @omnitron-dev/titan version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.38 version --registry=https://registry.omnitron.dev/
 ```
 
-Expect your reader name, then a version number. The second check reads package metadata, so it also tests package access. Sessions last **two hours**. Sign in again when yours expires.
-
-The registry serves the package API. Its web UI is disabled. A successful response from `/-/ping` checks reachability only.
+Expect `0.4.38`. This checks the published metadata for a specific package. The registry root or a ping alone cannot confirm that version is available.
 
 ## 2. Set the project registry {#project}
 
-Omnitron projects fetch both their own packages and third-party dependencies from this registry. It has no upstream proxy. A missing version must be reviewed and imported before installation can succeed.
+The registry hosts `@omnitron-dev`, `@xec-sh` and `@kysera` packages and proxies third-party dependencies. Set both the default and scope-specific routes to keep those downloads together.
 
 ### npm {#npm}
 
-Add the following entries to the project’s `.npmrc`. Keep your login in your **user** configuration. npm ignores the project file for global installs, so pass `--registry=https://registry.omnitron.dev/` when installing a global CLI.
+Add the following entries to the project’s `.npmrc`. npm ignores the project file for global installs, so pass `--registry=https://registry.omnitron.dev/` when installing a global CLI.
 
 ```ini
 registry=https://registry.omnitron.dev/
@@ -79,17 +75,17 @@ For an exact release, compare its `dist.integrity` with the lockfile and the SHA
 
 ## Read packages in CI {#ci}
 
-Use a separate reader for each repository. Keep its credentials in the CI secret store and let a trusted job request a fresh session. Give the installer only a registry-scoped token in a temporary user configuration. Keep it out of build artifacts, caches and logs. A pull request from an untrusted source must never receive the reader secret.
+Commit the registry routing, package manager pin and lockfile. Install with the same frozen command you run locally. Keep publishing credentials out of build jobs, caches and logs.
 
-The website is a [working example](../lumen/this-site.md). Its build needs read access. Only the release account can publish under `@omnitron-dev`, `@xec-sh` and `@kysera`.
+The [website build](../lumen/this-site.md) checks the package manager archive against its lockfile before installing. Publishing uses a separate [release workflow](../community/contributing.md#release-process).
 
 ## Diagnose an installation {#troubleshooting}
 
 | Symptom | Next check |
 | --- | --- |
-| `401` or `E401` | Repeat [the login checks](#access) with the explicit registry URL. Check which user configuration the failing process reads. |
-| `403` | Verify the role and scope. A reader cannot publish. |
-| `404` after a successful login | Check the exact package and version with `npm view`. Ask the administrator to import a missing dependency or confirm the release. |
+| `401` or `E401` on install | Check the effective URL and any stale registry credential in your user configuration. Repeat [the package check](#access) from a clean environment. |
+| `403` | Check the scope and operation. Public read access grants no publishing rights. |
+| `404` | Check the exact package and version with `npm view`. Confirm that the release was published. |
 | A request goes to an old registry | Check the workspace mapping, environment overrides and explicit archive URLs in the lockfile. Validate the archive digest before changing a locked URL. |
 | pnpm reports a package is too new | An imported archive can have a recent publication timestamp. Wait for the age window, or request a temporary exception for the exact version after SHA-512 verification. Keep the workspace policy enabled. |
 | Integrity mismatch | Stop. Compare the exact version, registry response, lockfile and release receipt before retrying. |

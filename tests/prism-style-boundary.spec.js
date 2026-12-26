@@ -69,7 +69,12 @@ for (const width of [320, 1440]) {
       await expect(figure.locator('pre code')).toHaveCSS('font-size', '14px');
       await expect(page.locator('article.lumen-doc > pre code').first()).toHaveCSS('font-size', '14px');
       const copy = figure.getByRole('button', { name: 'Copy code', exact: true });
-      await copy.focus();
+      // The server preview has a disabled fieldset until its example is active.
+      await expect(copy).toBeEnabled();
+      await expect(figure.locator('summary')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(copy).toBeFocused();
+      await expect(figure.locator('pre')).toHaveAttribute('data-highlight', 'ready');
       await expect(copy).toBeFocused();
       await expect(copy).toHaveCSS('outline-style', 'solid');
       await page.evaluate(() => document.fonts.ready);
@@ -78,7 +83,7 @@ for (const width of [320, 1440]) {
       await page.screenshot({ path: testInfo.outputPath(`prism-context-${width}-${mode}.png`) });
       for (const diagram of await page.locator('.lumen-diagram').all()) {
         await diagram.scrollIntoViewIfNeeded();
-        await expect(diagram.locator('svg')).toBeVisible();
+        await expect(diagram.locator('.lumen-diagram-content > svg')).toBeVisible();
       }
       await page.keyboard.press('Escape');
       await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });

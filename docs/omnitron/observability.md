@@ -390,6 +390,33 @@ state in CLI and Console, and optional delivery through Titan notifications.
 The runtime indicator reports unresolved daemon failures independently of app
 process and infrastructure health.
 
+### Verify alert delivery from one node {#alert-drill}
+
+Can the controller display a critical incident from a remote worker? An
+administrator can send a marked **TEST** incident through the enrolled mesh.
+This writes a real event to Alerts history. Choose one registered remote
+node and use its full ID.
+
+```bash
+omnitron --json node list
+omnitron --json node alert-drill <node-id>
+```
+
+| Observation | What it establishes |
+| --- | --- |
+| An issued ticket and event ID | The worker queued the test. Delivery is still pending. |
+| Confirmed evidence | The controller verified the retained receipts for that event. |
+| A matching resolved history entry | The test appears in the controller's recent Alerts for that node, with the original firing and resolution times. |
+
+The CLI checks all three stages. If it times out, retain the returned ticket
+and any evidence. Inspect that ticket with `OmnitronNodes.inspectAlertDrill`
+before issuing another drill. A fresh command creates another incident.
+The result covers the controller's Alerts history. Check external
+notification channels separately.
+
+Add `--reconnect` only in a maintenance window with idle daemons. That option
+reconnects the selected node's management link before delivery.
+
 ## Health {#health}
 
 Two levels: **app/infra health** (on-demand probes via

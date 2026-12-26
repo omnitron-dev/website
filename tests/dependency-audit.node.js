@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { checkAdvisories, checkInstalled, inventory } from '../scripts/check-dependency-audit.js';
-import { workspaceForInstall } from '../.github/registry-import.js';
 
 const lock = readFileSync('pnpm-lock.yaml', 'utf8');
 test('the frozen inventory includes pnpm itself and the renderer, and rejects non-registry entries', () => {
@@ -17,16 +16,25 @@ test('the frozen inventory includes pnpm itself and the renderer, and rejects no
   assert.throws(() => inventory(lock.split('\n---\n')[0]));
 });
 
-test('migration exceptions expire and never apply to a changed lockfile', () => {
-  const workspace = 'minimumReleaseAgeExclude:\n  - example@1.2.3\n';
-  const end = Date.parse('2026-12-13T15:40:00Z');
-  assert.equal(workspaceForInstall(workspace, lock, end), workspace);
-  assert.equal(workspaceForInstall(workspace, lock + '# changed\n', end - 1), workspace);
-  for (const line of workspaceForInstall(workspace, lock, end - 1).split('\n').filter(l => l.includes(' # '))) {
-    const [, id, hash] = /^  - "([^"]+)" # (sha512-\S+)$/.exec(line);
-    assert.ok(lock.includes(id + "':\n    resolution: {integrity: " + hash + '}') ||
-      lock.includes(id + ':\n    resolution: {integrity: ' + hash + '}'));
+test('Pages installs the two locked graphs anonymously with the same pinned Xec action', () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  assert.doesNotMatch(ci, /secrets\.|_authToken|OMNITRON_REGISTRY_|registry\.ts/);
+  const { parse } = createRequire(createRequire(import.meta.url).resolve('@omnitron-dev/lumen-ast'))('yaml');
+  const { steps } = parse(ci).jobs.build;
+  const managers = steps.filter(step => step.uses?.startsWith('xec-sh/xec/.github/actions/setup-pnpm@'));
+  assert.equal(managers.length, 2);
+  assert.match(managers[0].uses, /@[0-9a-f]{40}$/);
+  assert.equal(managers[0].uses, managers[1].uses);
+  for (const [i, action] of managers.entries()) {
+    const install = steps[steps.indexOf(action) + 1];
+    const dir = i ? '.source/omni' : undefined;
+    assert.equal(action.with?.['working-directory'], dir);
+    assert.equal(install['working-directory'], dir);
+    assert.equal(install.run, 'pnpm install --frozen-lockfile' + (i ? ' --ignore-scripts --ignore-pnpmfile' : ''));
   }
+  const examples = steps.findIndex(step => step.run?.includes('check-doc-examples.mjs'));
+  assert.ok(examples > steps.indexOf(managers[1]) && examples <
+    steps.findIndex(step => step.uses?.startsWith('actions/upload-pages-artifact@')));
 });
 
 const known = { package: { name: 'picomatch', ecosystem: 'npm' }, version: '4.0.7' };

@@ -10,7 +10,7 @@ description: "A self-hosted full-stack platform: where your code, operational da
 Omnitron exists for people who want to build and operate a complete system
 without handing its control plane or operational data to a software vendor.
 You choose the machines, storage, network and people who can administer it.
-The control plane runs on your infrastructure. Obtaining the packaged SDK requires [registry access](../getting-started/package-registry.md). The package manager sends the registry your authentication and package requests during installation. A running service needs no registry session.
+The control plane runs on your infrastructure. When installing the SDK your package manager sends package requests to the [Omnitron registry](../getting-started/package-registry.md). Downloads are public. Keep publishing credentials separate from installation and runtime environments.
 
 This is the reason for the full stack. **Titan** runs application logic,
 **Netron** connects it, **Prism** builds its interface, **Lumen** publishes its

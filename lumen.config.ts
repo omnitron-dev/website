@@ -13,6 +13,11 @@ export default defineLumenConfig({
   publicDir: 'static',
   outDir: process.env.LUMEN_OUT_DIR || 'build',
   clientEntry: 'src/site/client.ts',
+  // The shared Prism identity is immutable for this build. Reuse its
+  // generated rules across pages and keep ordinary code lines compact.
+  externalSsrStyles: true,
+  cacheSsrThemes: true,
+  compactCodeLines: true,
   islands: documentIslands,
   trailingSlash: false,
   onBrokenLinks: 'throw',

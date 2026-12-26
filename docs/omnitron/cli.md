@@ -35,6 +35,32 @@ omnitron remote status edge
 
 Older peers may omit a version or child processes. Treat `not reported` as missing evidence. For automation, request `omnitron --json remote status edge` and inspect the returned roles and application generations.
 
+## Inspect one stack {#inspect-one-stack}
+
+Choose a question and enter the names from `omnitron stack list`. This
+builder only formats read-only commands. Names stay in your browser.
+Run the resulting command yourself against the intended controller.
+
+<StackInspection hydrate="visible" />
+
+For example, start with a snapshot, then wait for two healthy observations
+of the same processes. Change `reports` and `dev` to your project and stack.
+
+```bash
+omnitron stack status reports dev
+omnitron stack status reports dev --wait-healthy 60
+```
+
+**Why wait twice?** A replacement can come online between observations.
+The CLI checks the generation, PID and restart count of each process, along
+with the release, launch and infrastructure evidence. A change of identity
+starts a new pair of observations. A timeout leaves the stack untouched.
+
+If a prerequisite is missing, [inspect the planned changes](#stack-management)
+before deciding on a start. For a remote transfer, compare the operation
+with the [deployment record](#trace-a-deployment). You can also
+[check the same scope in Console](./console.md#workspace-and-stack-scope).
+
 ## Global options {#global-options}
 
 | Option / Env                              | Effect                                                 |
@@ -68,7 +94,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk registry`, `sdk vendored`, `sdk recover` |
 | **Project** | `project add`, `project list`, `project remove`, `project scan`, `project topology` |
 | **Topology** | `topology refresh`, `topology show`, `topology export`, `topology draft`, `topology plan`, `topology apply` |
-| **Stack** | `stack list`, `stack create`, `stack delete`, `stack status`, `stack progress`, `stack diagnose`, `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime` |
+| **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime` |
 | **App lifecycle** | `start`, `stop`, `restart`, `reload` |
 | **Information** | `list` (alias `ls`), `status`, `config`, `init` |
 | **Monitoring** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
@@ -76,7 +102,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Diagnostics** | `doctor`, `inspect`, `exec`, `env` |
 | **Database schema** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
 | **Remote** | `remote add`, `remote remove`, `remote list`, `remote status` |
-| **Fleet** | `fleet status`, `fleet health`, `fleet metrics` |
+| **Fleet** | `fleet status`, `fleet health`, `fleet metrics`, [Linux system delivery](./cluster.md#linux-system-delivery), [gateway staging](./releases.md#prepare-gateway) |
 | **Cluster** | `cluster status`, `cluster step-down` |
 | **Secrets** | `secret set`, `secret get`, `secret list`, `secret delete` |
 | **Deployment** | `deploy app`, `deploy build`, `rollback` |
@@ -84,7 +110,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Pipelines** | `pipeline list`, `pipeline save`, `pipeline run`, `pipeline status`, `pipeline cancel` |
 | **Backup** | `backup create`, `backup list`, `backup restore` |
 | **Kubernetes** | `k8s pods`, `k8s deploy scale` |
-| **Nodes** | `node list`, `node add`, `node update`, `node remove`, `node check`, `node reconcile`, `node ssh-keys` |
+| **Nodes** | `node list`, `node add`, `node update`, `node remove`, `node check`, `node reconcile`, `node ssh-keys`, [`node alert-drill`](./observability.md#alert-drill) |
 | **Access** | `access show`, `access users`, `access create`, `access role`, `access revoke` |
 | **SSH** | `node ssh-key`, `node ssh`, `terminal list`, `terminal close` |
 | **Webapp** | `webapp build`, `webapp start`, `webapp stop`, `webapp status`, `webapp open` |
@@ -583,6 +609,7 @@ infrastructure to a subset of the project's apps.
 | `omnitron stack status <project> <stack>` | Per-app status within the stack |
 | `omnitron stack progress <project> [stack]` | Latest remote transfer observation per stack, node and app, including its operation ID and any release ID |
 | `omnitron stack diagnose <project> <stack>` | Read-only prerequisite checks and planned changes before start |
+| `omnitron stack revalidate <project> <stack> [--review <digest>]` | Administrator preview or confirmation of [preserved container observations](#revalidate-local). Leaves applications stopped or running as found. |
 | `omnitron stack prepare-release <project> <stack> <release>` | Fetch a missing release from the configured store, check target admission and stage archives on a local stack |
 | `omnitron stack start <project> <stack> [--release <id>]` | Start the stack. An explicit release becomes the durable local selection. Later starts reuse it. |
 | `omnitron stack start <project> <stack> --working-tree` | Start a stopped local stack from its registered source and clear its release selection. Release-only stacks refuse this option. |
@@ -596,6 +623,35 @@ again; use an explicit `stack start`. Both stop modes share the same permissions
 review, execution fence and per-node receipts. A legacy remote node that cannot
 confirm retention blocks preparation instead of receiving a destructive fallback.
 See [confirmed stack stops](./projects.md#confirmed-stack-stops).
+
+### After a local Docker restart {#revalidate-local}
+
+If the same containers are healthy again but their observed generation
+changed, an administrator can review the evidence on the running backend.
+This requires a registered local stack that owns its infrastructure, a
+retained allocation and an existing preserve startup approval.
+
+```bash
+omnitron --json stack revalidate sample dev
+```
+
+Compare the project, stack, container IDs and changes in the preview.
+Inspect `data.launch` before deciding whether to confirm.
+
+| What changed? | `data.launch` | Effect of confirmation |
+| --- | --- | --- |
+| The approval still matches | `unchanged` | The saved launch approval remains current. |
+| Only the native observation differs | `renew` | Omnitron renews the approval using that observation. |
+| The previous launch cannot be reproduced from the new evidence | `separate-review-required` | Monitoring receives the new observation. The saved launch stays unchanged. |
+
+If startup needs its own review, inspect it with
+`omnitron stack start sample dev --infrastructure preserve --dry-run`.
+
+To confirm, pass the exact `data.digest` to
+`omnitron stack revalidate sample dev --review <digest>`. This inspects the
+containers again. A replacement container or changed owner, configuration
+or ingress binding blocks confirmation. Neither step starts applications,
+provisions containers, selects a release or runs migrations.
 
 ### Restart with preserved infrastructure {#restart-with-preserved-infrastructure}
 
@@ -945,6 +1001,9 @@ Aggregate across all remotes (and the local daemon).
 | `omnitron fleet health` | Health across the fleet |
 | `omnitron fleet metrics` | Aggregated metrics across the fleet |
 
+For a registered Linux system, follow [delivery and transition](./cluster.md#linux-system-delivery).
+For application assets, see [gateway staging and publication](./releases.md#prepare-gateway).
+
 ## Cluster (leader election) {#cluster-leader-election}
 
 | Command | Effect |
@@ -1250,6 +1309,7 @@ targets that may or may not run a daemon.
 | `omnitron node check [id]` | Connectivity check (all nodes if omitted) |
 | `omnitron node ssh-keys` | List available SSH keys from `~/.ssh/` |
 | `omnitron node reconcile <node>` | Inspect historical unverified metrics; administrator only |
+| `omnitron node alert-drill <node> [--reconnect]` | Queue and verify a [marked test incident](./observability.md#alert-drill) from one enrolled worker. Requires an administrator. |
 
 Use `omnitron --json node list` for fleet automation. Each node includes its full ID, endpoints, runtime, tags and the most recent status. A null status means the controller has no observation yet. The same command works against older controllers.
 

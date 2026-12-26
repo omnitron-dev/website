@@ -1,0 +1,70 @@
+/* Recorded requests share the same diagram on the home page and in the guide. */
+.request-trace {
+  --trace-response: var(--omni-accent);
+  --trace-fill: var(--omni-surface);
+  color: var(--omni-text);
+  font: 1rem/1.55 var(--omni-font-sans);
+  min-width: 0;
+}
+.request-trace[data-result="missing"] { --trace-response: var(--omni-error); }
+.lumen-doc .request-trace {
+  margin: 1.5rem auto;
+  padding: clamp(.8rem, 2.4vw, 1.75rem);
+  background: var(--trace-fill);
+  border: 1px solid var(--omni-border);
+  border-radius: var(--omni-radius);
+}
+.trace-meta, .trace-result > div, .trace-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.trace-meta, .trace-result code, .trace-result strong, .trace-payload pre, .trace-payload strong {
+  font-family: var(--omni-font-mono);
+  font-weight: 400;
+}
+.trace-meta { font-size: .75rem; color: var(--omni-text-muted); }
+.request-path {
+  display: block;
+  width: min(100%, 34rem);
+  margin: 1rem auto 0;
+  color: var(--omni-text);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--omni-text) 11%, transparent) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+  background-position: center;
+}
+.request-outbound, .request-packet { color: var(--omni-accent); }
+.request-path rect, .request-path circle { fill: var(--trace-fill); }
+.request-inbound, .request-result-icon, .trace-result strong { color: var(--trace-response); }
+.request-inbound { stroke-dasharray: 4 5; }
+.trace-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); max-width: 34rem; margin: auto; }
+.trace-steps .topology-node { display: grid; gap: 1px; justify-items: center; padding-block: 6px; text-decoration: none; }
+.trace-steps .topology-node strong { font-size: clamp(.89rem, 1.4vw, 1.125rem); letter-spacing: -.035em; }
+.trace-steps span { font-size: .78rem; line-height: 1.4; color: var(--omni-text-muted); }
+.trace-controls { border-top: 1px solid var(--omni-border); padding-top: 1rem; margin-top: 1rem; }
+.trace-controls span:first-child { font-size: .875rem; margin-inline-end: auto; }
+.trace-controls button { min-width: 3.8rem; min-height: 38px; font: 600 .8rem var(--omni-font-mono); }
+.trace-result {
+  padding: 1rem; margin-top: .875rem;
+  background: var(--omni-bg); border-inline-start: 3px solid var(--trace-response);
+  font-size: .875rem; overflow-wrap: anywhere;
+}
+.trace-result > div { font-size: .85rem; }
+.trace-result p { color: var(--omni-text-muted); margin: .5rem 0 0; min-height: 3.1em; }
+.trace-result code { color: var(--omni-text); }
+.trace-payload { margin-top: .75rem; font-size: .875rem; }
+.trace-payload summary { padding-block: .5rem; color: var(--omni-accent); font-weight: 600; }
+.trace-payload p { margin: .5rem 0 1rem; }
+.trace-payload > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.trace-payload pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; padding: 1rem; margin: .5rem 0 0; background: var(--omni-bg); font-size: .8125rem; }
+.trace-payload pre > code { max-width: 100%; }
+@media (max-width: 420px) {
+  .trace-controls { gap: .5rem; }
+  .trace-controls span:first-child { flex-basis: 100%; }
+  .trace-controls button { flex: 1; min-height: 44px; }
+  .trace-result { padding: .75rem; }
+  .trace-result > div { flex-direction: column; align-items: start; }
+  .trace-steps span { font-size: .7rem; }
+}

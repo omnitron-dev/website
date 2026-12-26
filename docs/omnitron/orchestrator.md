@@ -410,11 +410,10 @@ port reservations until removal succeeds. The Xec Docker adapter resolves a name
 to an immutable container ID and verifies absence after removal. A replaced name,
 unavailable daemon, or denied request is an explicit failure.
 
-Omnitron 0.4.9 uses Xec 0.12.0 from the registry, with the exact dependency graph
-recorded in its lockfile. The Docker adapter preserves the requested stop grace
-period and allows time for the
-transport acknowledgement. An expired command deadline does not prove that the
-container stopped; inspect its state before retrying or escalating.
+The Xec Docker adapter preserves the requested stop grace period and allows
+time for the transport acknowledgement. If the deadline expires, the outcome
+is unknown. Inspect the container by its original ID before retrying or
+escalating.
 
 RPC service withdrawal is part of the acknowledgement. Failed withdrawal retains
 its router for retry while process termination still runs. Destroyed pools reject

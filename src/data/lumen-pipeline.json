@@ -1,5 +1,5 @@
 {
-  "sdkVersion": "0.4.17",
+  "sdkVersion": "0.4.38",
   "sources": {
     "start.md": "---\nid: walkthrough/start\nslug: /walkthrough/start\ntitle: Shipping a guide\n---\n# Shipping a guide {#shipping}\n\nRead [verification](./verify.md#acceptance).\n\n:::note{title=\"Team note\" access=\"internal\"}\nCoordinate the draft with the team.\n:::\n",
     "verify.md": "---\nid: walkthrough/verify\nslug: /walkthrough/verify\ntitle: Verification\n---\n# Verification\n\n## Acceptance {#acceptance}\n\nCheck the published page, its links and its Markdown mirror.\n"
@@ -207,9 +207,11 @@
       }
     ],
     "searchFiles": [
-      "pagefind/fragment/en_2bd6505.pf_fragment",
-      "pagefind/fragment/en_57bb9c9.pf_fragment",
+      "pagefind/filter/en_a38d291.pf_filter",
+      "pagefind/fragment/en_1a50b64.pf_fragment",
+      "pagefind/fragment/en_f2d1d51.pf_fragment",
       "pagefind/index/en_53a61dc.pf_index",
+      "pagefind/lumen-titles.en.6b468b12b2222845.json",
       "pagefind/pagefind-component-ui.css",
       "pagefind/pagefind-component-ui.js",
       "pagefind/pagefind-entry.json",
@@ -219,7 +221,7 @@
       "pagefind/pagefind-ui.css",
       "pagefind/pagefind-ui.js",
       "pagefind/pagefind-worker.js",
-      "pagefind/pagefind.en_6ecb9ebd70.pf_meta",
+      "pagefind/pagefind.en_d7ce598f50.pf_meta",
       "pagefind/pagefind.js",
       "pagefind/wasm.en.pagefind",
       "pagefind/wasm.unknown.pagefind"

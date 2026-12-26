@@ -1,4 +1,5 @@
 import React from 'react';
+import pipeline from '../data/lumen-pipeline.json';
 import { renderCodeBlockHtml } from '@omnitron-dev/lumen-ast';
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
 import { Link } from '@omnitron-dev/prism/ui';
@@ -46,6 +47,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
   const items = group?.[1] ?? [];
   const home = doc.frontmatter?.layout === 'home';
   const homeProps = home ? {
+    sdkVersion: pipeline.sdkVersion,
     serverCode: highlightedVersions(renderCodeBlockHtml(serviceExample, 'typescript')),
     clientCode: highlightedVersions(renderCodeBlockHtml(clientExample, 'typescript')),
   } : null;

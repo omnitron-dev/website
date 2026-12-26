@@ -1,5 +1,7 @@
 import React from 'react';
-import { Button, Card, CardActionArea, Link } from '@omnitron-dev/prism/ui';
+import { RequestTrace } from './request-trace.tsx';
+import { ConsoleGuide } from './console-guide.tsx';
+import { Button, CardActionArea, Link } from '@omnitron-dev/prism/ui';
 import { ArrowRightIcon, ArrowUpRightIcon } from '@omnitron-dev/prism/icons';
 
 const layers = [
@@ -10,31 +12,55 @@ const layers = [
   ['05', 'Omnitron', 'Operations', 'Inspect and supervise applications through the daemon, CLI, Console and MCP.', '/docs/omnitron/overview'],
 ];
 export const serviceExample = `import { Service, Public } from\n  '@omnitron-dev/titan/decorators';\n\n@Service('signals@1.0.0')\nexport class SignalsService {\n  @Public()\n  async read(): Promise<{ status: string }> {\n    return { status: 'online' };\n  }\n}`;
-export const clientExample = `import { createClient } from\n  '@omnitron-dev/netron-browser';\nimport type { SignalsService }\n  from './signals.service.js';\n\nconst client = createClient({\n  url: 'http://localhost:3000'\n});\nawait client.connect();\nconst signals = client.service<SignalsService>(\n  'signals@1.0.0'\n);\nconst state = await signals.read();`;
+export const clientExample = `import { createClient } from
+  '@omnitron-dev/netron-browser';
+import type { SignalsService }
+  from './signals.service.js';
 
-export function Home({ serverCode, clientCode }: { serverCode: string; clientCode: string }) {
+const client = createClient({
+  url: 'http://127.0.0.1:3000',
+  transport: 'http'
+});
+try {
+  await client.connect();
+  const signals = client.service<SignalsService>(
+    'signals@1.0.0'
+  );
+  console.log(await signals.read());
+} finally {
+  await client.disconnect();
+}`;
+
+export function Home({ sdkVersion, serverCode, clientCode }: { sdkVersion: string; serverCode: string; clientCode: string }) {
   return <main id="main-content" className="home" tabIndex={-1}>
     <header className="home-hero">
-      <div className="hero-meta"><span>OPEN SOURCE / SELF-HOSTED</span><span>PRIVACY-FIRST FULL STACK</span></div>
-      <div className="hero-grid"><div>
-        <h1>Own the<br />whole <em>system.</em></h1>
-        <p className="hero-lead">TypeScript services on infrastructure you control.</p>
-        <p className="hero-description">Build an HTTP service and connect a React client. Your data and operational history stay in the stores you choose. <Link href="/docs/getting-started/package-registry">Set up registry access</Link> before installing packages.</p>
-        <div className="hero-actions"><Button variant="contained" size="large" href="/docs/getting-started/quickstart" endIcon={<ArrowRightIcon />}>Build your first service</Button><Button variant="text" href="/docs/foundations/privacy" endIcon={<ArrowRightIcon />}>Privacy by architecture</Button></div>
-      </div><aside className="system-diagram" aria-labelledby="system-topology-title">
-        <p className="diagram-meta">YOUR INFRASTRUCTURE / ONE STACK</p>
-        <h2 id="system-topology-title">How the pieces connect</h2>
-        <div className="topology-path">
-          <Card variant="outlined" className="topology-node"><CardActionArea component="a" href="/docs/frontend/prism" sx={{ display: 'flex', flexDirection: 'column', p: 1.5, minWidth: 0 }}><small>CLIENT</small><strong>Prism</strong><span className="topology-description">React interface</span></CardActionArea></Card>
-          <CardActionArea component="a" className="topology-connection" href="/docs/titan/netron" sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}><span className="topology-direction" aria-hidden="true">↔</span><strong>Netron</strong><small>Typed RPC</small><small>HTTP / WebSocket</small></CardActionArea>
-          <Card variant="outlined" className="topology-node"><CardActionArea component="a" href="/docs/titan/overview" sx={{ display: 'flex', flexDirection: 'column', p: 1.5, minWidth: 0 }}><small>SERVICE</small><strong>Titan</strong><span className="topology-description">Modules + lifecycle</span></CardActionArea></Card>
+      <div className="hero-grid">
+        <div>
+          <Link className="release-rail" href="/docs/community/changelog">
+            <span>Omnitron {sdkVersion}</span> What’s new <ArrowRightIcon aria-hidden="true" />
+          </Link>
+          <h1>From service<br />to <em>screen.</em></h1>
+          <p className="hero-lead">TypeScript services on infrastructure you control.</p>
+          <p className="hero-description">Call a Titan service over HTTP, then connect a React client. Your data and operational history stay in the stores you choose.</p>
+          <div className="hero-actions">
+            <Button variant="contained" size="large" href="/docs/getting-started/quickstart" endIcon={<ArrowRightIcon />}>Build your first service</Button>
+            <Button variant="text" href="/docs/foundations/privacy" endIcon={<ArrowRightIcon />}>Privacy by architecture</Button>
+          </div>
+          <p className="hero-install"><Link href="/docs/getting-started/package-registry">Set up registry access</Link> · Public downloads, no login</p>
         </div>
-        <p className="topology-caption">The browser calls a typed method. The service validates the request and returns the result.</p>
-        <div className="system-tools">
-          <CardActionArea component="a" href="/docs/lumen/overview"><small>DOCUMENT</small><strong>Lumen</strong><span className="tool-description">Publishes your knowledge</span></CardActionArea>
-          <CardActionArea component="a" href="/docs/omnitron/overview"><small>OPERATE</small><strong>Omnitron</strong><span className="tool-description">Operates your infrastructure</span></CardActionArea>
-        </div>
-      </aside></div>
+        <aside className="system-diagram" aria-labelledby="system-topology-title">
+          <h2 id="system-topology-title">How the pieces connect</h2>
+          <RequestTrace overview />
+          <div className="system-tools">
+            <CardActionArea component="a" href="/docs/lumen/overview">
+              <strong>Lumen</strong><span>Publishes your knowledge</span>
+            </CardActionArea>
+            <CardActionArea component="a" href="/docs/omnitron/overview">
+              <strong>Omnitron</strong><span>Operates your infrastructure</span>
+            </CardActionArea>
+          </div>
+        </aside>
+      </div>
       <nav className="home-tasks" aria-label="Documentation shortcuts">
         {[
           ['Learn', 'Follow the tutorial', '/docs/tutorial'],
@@ -49,10 +75,12 @@ export function Home({ serverCode, clientCode }: { serverCode: string; clientCod
         ))}
       </nav>
     </header>
-    <section className="home-section" aria-labelledby="layers-title"><div className="section-heading"><p className="eyebrow">01 / THE STACK</p><h2 id="layers-title">Choose a component</h2><p>Each guide covers setup, a working example and the package API.</p></div>
-      <div className="layer-list">{layers.map(([number,name,role,description,href]) => <CardActionArea component="a" href={href} key={name}><span className="layer-number">{number}</span><h3>{name}<small>{role}</small></h3><p>{description}</p><ArrowUpRightIcon className="layer-arrow" /></CardActionArea>)}</div>
-    </section>
-    <section className="home-section" aria-labelledby="contract-title"><div className="section-heading"><p className="eyebrow">02 / THE CONTRACT</p><h2 id="contract-title">Call a typed service</h2><p>A service type connects the server and client. Validate untrusted inputs at the boundary.</p></div>
+    <section className="home-section" aria-labelledby="contract-title">
+      <div className="section-heading">
+        <p className="eyebrow">01 / THE CONTRACT</p>
+        <h2 id="contract-title">Follow the call</h2>
+        <p>Match the name in <code>@Service</code> with the name the client requests. The TypeScript import disappears when you compile. That name still travels over HTTP.</p>
+      </div>
       <div className="contract-grid">
         <div className="contract-panel" role="region" aria-labelledby="contract-server">
           <div className="file-label" id="contract-server">SERVER / signals.service.ts</div>
@@ -63,9 +91,23 @@ export function Home({ serverCode, clientCode }: { serverCode: string; clientCod
           <div className="contract-code" dangerouslySetInnerHTML={{ __html: clientCode }} />
         </div>
       </div>
-      <p className="section-note">These are service and client excerpts. The <Link href="/docs/getting-started/quickstart">quickstart</Link> includes registration, HTTP setup and runnable files.</p>
+      <p className="section-note">This pair needs a running server. <Link href="/docs/getting-started/quickstart">Run the full example</Link> or <Link href="/docs/getting-started/quickstart#inside-the-call">inspect the captured HTTP messages</Link>.</p>
     </section>
-    <section className="home-section" aria-labelledby="ownership-title"><div className="section-heading"><p className="eyebrow">03 / YOUR BOUNDARY</p><h2 id="ownership-title">Plan your deployment</h2><p>Choose where to store data and how to supervise each process.</p></div>
+    <section className="home-section console-feature" aria-labelledby="console-title">
+      <div className="section-heading">
+        <p className="eyebrow">02 / CONSOLE</p>
+        <h2 id="console-title">Seven online. One warning.</h2>
+        <p>Search is running, but documents are waiting to be indexed. Follow the warning from the stack overview to the check that raised it.</p>
+        <Button href="/docs/omnitron/console#read-a-warning" variant="outlined" endIcon={<ArrowRightIcon />}>Inspect the warning</Button>
+        <Link href="/docs/omnitron/cli#inspect-one-stack">Build a status command</Link>
+        <p className="console-source">Console preview after 0.4.38 · Sample data</p>
+      </div>
+      <ConsoleGuide preview />
+    </section>
+    <section className="home-section" aria-labelledby="layers-title"><div className="section-heading"><p className="eyebrow">03 / THE STACK</p><h2 id="layers-title">Choose a component</h2><p>Each guide covers setup, a working example and the package API.</p></div>
+      <div className="layer-list">{layers.map(([number,name,role,description,href]) => <CardActionArea component="a" href={href} key={name}><span className="layer-number">{number}</span><h3>{name}<small>{role}</small></h3><p>{description}</p><ArrowUpRightIcon className="layer-arrow" /></CardActionArea>)}</div>
+    </section>
+    <section className="home-section" aria-labelledby="ownership-title"><div className="section-heading"><p className="eyebrow">04 / YOUR BOUNDARY</p><h2 id="ownership-title">Plan your deployment</h2><p>Choose where to store data and how to supervise each process.</p></div>
       <div className="start-paths"><CardActionArea component="a" href="/docs/foundations/privacy"><small>PRIVACY</small><h3>Follow your data</h3><p>Where logs, metrics, credentials and artifacts live. Which connections you configure.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea><CardActionArea component="a" href="/docs/omnitron/architecture"><small>RELIABILITY</small><h3>Look inside a node</h3><p>Meet the owner, guardian and backend. See what survives an update or a lost connection.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea><CardActionArea component="a" href="/docs/omnitron/architecture#cluster-subsystem"><small>TOPOLOGY</small><h3>Operate your fleet</h3><p>Manage private nodes from a workstation or a dedicated controller in your management network.</p><ArrowRightIcon className="start-path-arrow" /></CardActionArea></div>
     </section>
     <section className="home-section" aria-labelledby="start-title">

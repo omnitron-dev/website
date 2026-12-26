@@ -14,7 +14,14 @@ Start with the [Lumen overview](docs/lumen/overview.md),
 [authoring guide](docs/lumen/authoring.md) or
 [explanation of this site's build](docs/lumen/this-site.md).
 
-The site uses Lumen and Prism **0.4.17**. CI and GitHub Pages install the tracked lockfile. Table semantics, syntax colors, navigation and breadcrumb theming come from the published framework.
+[The dependency manifest](package.json) pins Lumen and Prism to the same published release.
+The homepage displays the SDK version captured by `pnpm exec xec run update-lumen-example`.
+On upgrades, refresh that example, the API index and the changelog together.
+The build compares installed packages to their exact pins. The source check
+matches every public package at the indexed commit to that same version.
+Browser tests check the release link before and after hydration.
+
+CI and GitHub Pages install the tracked lockfile. Table semantics, syntax colors, navigation and breadcrumb theming come from the published framework.
 
 The [privacy guide](docs/foundations/privacy.md) explains data boundaries.
 [Node architecture](docs/omnitron/architecture.md) explains supervision and
@@ -24,7 +31,7 @@ recovery with diagrams and an interactive model. The
 ## Develop
 
 Use Node **24.13.0** and the pnpm version in [package.json](package.json).
-[Connect to the private registry](docs/getting-started/package-registry.md#access) with a read-only account. The project already routes all packages to `https://registry.omnitron.dev/`. Run these commands from the website repository root.
+The [public registry](docs/getting-started/package-registry.md) serves packages without a token. The repository already routes installs through `https://registry.omnitron.dev/`. Start in the website root with the exact pnpm version from `package.json`.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -176,18 +183,27 @@ the complete changed example when it claims runtime behavior.
 ## Distribution
 
 [CI](.github/workflows/ci.yml) checks public content on pull requests without registry access.
-On `main`, the trusted workflow uses the repository's dedicated read-only
-credential (`OMNITRON_REGISTRY_READ_PASSWORD`) to obtain a short-lived session.
-It verifies the exact pnpm archive in each lockfile, installs the released renderer
-and checks the manual against the public Omnitron revision in the API index.
-After browser acceptance, GitHub Pages receives that same static build.
+On `main`, CI downloads the published renderer anonymously. The pinned
+[Xec setup action](https://github.com/xec-sh/xec/tree/ebc2cf7df4d6d56464ef26ee579109b8629ba7f1/.github/actions/setup-pnpm)
+reads the site's lockfile and verifies the pnpm executable by SHA-512.
+After the browser tests, CI runs the same action in `.source/omni` to
+select the manager pinned by the API index's source revision. That checkout
+supplies types for the published examples. CI disables its install scripts
+and pnpm hooks. Both installs use frozen lockfiles.
+
+The workspace enforces a 24-hour release age. Each exception names one
+reviewed package version. Compare its SHA-512 with the published archive
+and the lockfile before changing that list. Keep publishing credentials
+out of site builds.
+
+GitHub Pages receives the tested static build after all checks pass.
 Manual publication from `main` follows the same checks.
 
 Guides may describe newer platform APIs, but live examples and rendering features
 must work with the locked Lumen and Prism versions.
 
 The site maintains a separate install-time dependency security patch for picomatch 4.0.7 used by its direct
-Vite dependency. Lumen 0.4.17 includes the same reviewed parser fix in its bundled
+Vite dependency. The locked Lumen release includes the same reviewed parser fix in its bundled
 Vite distribution. KB is outside the website dependency graph, and Prism includes
 the documentation sidebar's scroll restoration. The former KB and Prism client
 patches and the KB side-effects cache exclusion have been removed.

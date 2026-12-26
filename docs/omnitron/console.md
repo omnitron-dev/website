@@ -3,18 +3,47 @@ id: "omnitron/console"
 slug: "/docs/omnitron/console"
 sidebar_position: 11
 title: Web console
-description: The Omnitron webapp — React + Vite + Prism, every page, every plane.
+description: Find the right application, read readiness and metrics together, and compare a Console view with a read-only CLI check.
 ---
 
 # Web console
 
-The Omnitron webapp at `apps/omnitron/webapp/` (package
-`@omnitron/console`) is the visual counterpart of the CLI. It's a
-React 19 + Vite + MUI SPA that talks to the daemon via the
-`@omnitron-dev/prism/netron` client — the same Netron RPC surface
-the CLI uses.
+Console helps you answer two different questions. **Is the process online?**
+Check its instance and generation. **Can it serve traffic?** Inspect the
+application's readiness checks and their most recent observation.
 
-This guide follows the project workspaces and Agent Studio shipped with Omnitron 0.4.15. Console 0.4.14 uses the earlier workspace selector.
+On an installation you operate, run `omnitron webapp status` first. When
+Console is running, open the URL in that report and sign in. The shortcut
+`omnitron webapp open` can also start a temporary Console if it is stopped.
+Use the status command for a read-only check.
+
+This guide follows the [0.4.38 Console](https://github.com/omnitron-dev/omni/tree/v0.4.38/apps/omnitron/webapp).
+It uses the same Netron RPC services as the CLI. The selected workspace
+and your permissions determine which data and actions are available.
+
+## Read a warning {#read-a-warning}
+
+These screenshots show a **preview after 0.4.38** with sample data.
+Compare the stack, readiness and metrics. Select an image to open it at full size.
+
+<ConsoleGuide hydrate="visible" />
+
+1. In **Sample → staging → Overview**, compare **Process** and **Health**
+   for `search`. All seven applications are online. One reports a warning.
+2. Open **search → Overview**. Four of five checks pass. The index queue
+   reports 42 documents waiting, with the oldest queued 35 seconds ago.
+3. Open **Metrics**. Three requests have returned 5xx since the process
+   started. The latency tile covers 60 seconds and the charts show five
+   minutes. You cannot date the errors from that total alone.
+4. Use **View logs** on the application overview to inspect the interval
+   around the warning. Check whether the queue is
+   draining before you consider a restart. The count alone cannot tell you
+   whether indexing has stalled.
+
+For a second view of the same stack, use the
+[read-only command builder](./cli.md#inspect-one-stack) with project
+`sample` and stack `staging`. If either name differs from your current
+target, switch workspaces first.
 
 ## Workspace and stack scope {#workspace-and-stack-scope}
 
@@ -636,7 +665,7 @@ password must be changed through Settings → Security before external exposure.
 
 ```bash
 cd apps/omnitron/webapp
-pnpm build                  # tsc -b && vite build → dist/
+pnpm build                  # Xec checks, bundles, stamps and publishes to dist/
 ```
 
 The compiled bundle lands in `webapp/dist/`. It is **not** served
@@ -645,14 +674,12 @@ by the daemon directly — `omnitron webapp start` launches an
 `:9800`, and reverse-proxies `/netron/*` to the daemon's HTTP
 listener (`:9801`) and `/ws` to its WebSocket transport (`:9802`).
 
-A running nginx container reads this directory directly. Building into `dist/`
-changes the live frontend immediately, even if the daemon still runs an older
-build. For validation while Console is serving traffic, use a separate output:
+A running nginx container can read this directory directly. For validation
+while Console is serving traffic, use the [isolated build](#publishing-console-updates)
+from the Omni repository root. The output directory must be new.
 
 ```bash
-cd apps/omnitron/webapp
-pnpm typecheck
-pnpm exec vite build --outDir node_modules/.console-validation
+pnpm exec xec build-console --out-dir /absolute/path/to/candidate
 ```
 
 Activate backend and frontend together when a change adds RPC services.
@@ -919,15 +946,16 @@ viewport, preserving space for the status bar and workspaces. The file editor's 
 applies to an explicit reload. Tabs older than the retention window may need to
 reload before opening a new route.
 
-Prepare a reviewable build or publish one already verified:
+From the Omni source root, use `pnpm exec xec build-console --out-dir`
+with a new destination to check, bundle and stamp a candidate. To publish
+from a reviewed checkout, run the following command. It builds again
+and updates that checkout's `webapp/dist`.
 
 ```bash
-node apps/omnitron/scripts/build-console.mjs --out-dir /absolute/path/to/candidate
-node apps/omnitron/scripts/build-console.mjs --publish-from /absolute/path/to/candidate
+pnpm exec xec build-console
 ```
 
-The candidate directory must not already exist. Keep a previous build for rollback
-and publish it with the same command. A Console-only update does not restart the
+Keep the previous reviewed checkout, lock and assets for recovery. A Console-only update does not restart the
 daemon, applications or experiment workers. Updating backend code remains a
 separate [daemon maintenance operation](./daemon.md#updating-a-source-runtime).
 

@@ -23,7 +23,8 @@ pnpm install
 `apps/web/package.json` — add deps:
 
 ```bash
-pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/prism react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.38 @omnitron-dev/netron-react@0.4.38 @omnitron-dev/prism@0.4.38 react-router-dom@7
+cd ../..
 ```
 
 ## Share the service types {#share-the-service-types}
@@ -40,13 +41,13 @@ mkdir -p packages/api-contracts/src
 {
   "name":    "@my-platform/api-contracts",
   "type":    "module",
-  "main":    "./src/index.ts",
-  "types":   "./src/index.ts",
+  "version": "1.0.0",
+  "types":   "./src/index.d.ts",
   "private": true
 }
 ```
 
-`packages/api-contracts/src/index.ts`:
+`packages/api-contracts/src/index.d.ts`:
 
 ```typescript
 export interface User {
@@ -69,11 +70,18 @@ export interface UsersService {
 }
 ```
 
-In `apps/api/`, import these and use as the implementation type:
+Add the type declarations to both apps from the workspace root.
+
+```bash
+pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
+pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
+```
+
+In `apps/api/`, keep the methods from step 2 and check the class against the shared contract.
 
 ```typescript
 // apps/api/src/users/users.service.ts
-import type { UsersService as UsersServiceContract, User } from '@my-platform/api-contracts';
+import type { UsersService as UsersServiceContract } from '@my-platform/api-contracts';
 
 @Service('users@1.0.0')
 export class UsersService implements UsersServiceContract {
@@ -81,11 +89,18 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-And in `apps/web/`:
+The Vite development server and the API use different ports. In
+`apps/web/vite.config.ts`, add this field to the existing `defineConfig`
+object. The browser sends requests to the web origin and Vite forwards
+the Netron path to the local server.
 
-```bash
-pnpm add @my-platform/api-contracts@workspace:*
+```typescript
+const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
+
+Declare `server` above the configuration and include it alongside the
+React plugin in `defineConfig({ plugins: [react()], server })`. The
+[deployment](./06-deploy.md) sets `VITE_API_URL` with the production path.
 
 ## The client {#the-client}
 
@@ -97,7 +112,7 @@ import { AuthenticationClient } from '@omnitron-dev/netron-browser';
 
 export const auth = new AuthenticationClient();
 export const client = new NetronReactClient({
-  url:       import.meta.env.VITE_API_URL ?? 'http://localhost:3001',
+  url:       import.meta.env.VITE_API_URL ?? window.location.origin,
   transport: 'http',
   auth: { client: auth },
 });
@@ -200,7 +215,7 @@ import { useService } from '@omnitron-dev/netron-react';
 import type { UsersService } from '@my-platform/api-contracts';
 
 export function UsersPage() {
-  const users = useService<UsersService>('users');
+  const users = useService<UsersService>('users@1.0.0');
   const { data, isLoading, error } = users.list.useQuery([]);
 
   if (isLoading) return <p>Loading…</p>;
@@ -232,10 +247,12 @@ export default function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={
-        <GuestGuard><SignInPage /></GuestGuard>
+        <GuestGuard fallback={<Navigate to="/" replace />}><SignInPage /></GuestGuard>
       } />
       <Route path="/" element={
-        <AuthGuard><UsersPage /></AuthGuard>
+        <AuthGuard loading={<p>Checking session…</p>} fallback={<Navigate to="/sign-in" replace />}>
+          <UsersPage />
+        </AuthGuard>
       } />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
@@ -266,24 +283,21 @@ Open `http://localhost:5173/`:
 When you call:
 
 ```tsx
-const users = useService<UsersService>('users');
+const users = useService<UsersService>('users@1.0.0');
 const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
 `data` is `User[] | undefined` — typed from the shared contract.
-Change `UsersService.list` to return `User[]` instead of
-`Pick<User, ...>` on the server, the frontend's `data.email`
-access fails the build.
-
-No codegen. No schema sync.
+Remove `email` from the shared `User` interface and `u.email` in the list
+will fail type checking. Restore the field and run the web build again.
 
 ## Verify auth gating {#verify-auth-gating}
 
 Replace `admin@example.com` with a non-admin user; you'll see
 `FORBIDDEN` from the backend, surfaced as `error` in the
-`useQuery` hook. The `<AuthGuard>` redirected non-auth requests
-back to `/sign-in`.
+`useQuery` hook. For visitors without a session, the `AuthGuard` fallback renders
+`Navigate` to open `/sign-in`. The API enforces the role independently.
 
 ## Commit {#commit}
 

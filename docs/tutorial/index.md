@@ -8,14 +8,15 @@ description: A 6-step tutorial — from empty folder to deployed app.
 
 # Tutorial — from zero to deployed
 
-A pragmatic 6-step walkthrough. Each step adds one layer of the
-stack and ends with a working artefact you can commit.
+Build on the [first HTTP call](../getting-started/quickstart.md#inside-the-call).
+Each step adds one layer and includes a check before you move on. Use the
+same Omnitron SDK release throughout the workspace. These examples target 0.4.38.
 
 By the end you'll have:
 - A Titan backend with auth + database.
 - A React + Prism + netron-react frontend.
 - Tests across unit / integration / E2E.
-- A production-ready Docker deploy.
+- A single-host Docker Compose deployment.
 
 ## The steps {#the-steps}
 
@@ -32,8 +33,8 @@ Total: ~2.5 hours from cold start.
 
 ## Conventions {#conventions}
 
-- Code blocks are runnable as-is. Copy and replace placeholders
-  marked `<like this>`.
+- Start each step at the workspace root. Create the parent directories
+  for the files shown and replace any placeholders marked `<like this>`.
 - Each step starts from where the previous one ended.
 - The final code lives at `apps/api/` + `apps/web/` in your
   monorepo.
@@ -41,8 +42,9 @@ Total: ~2.5 hours from cold start.
 ## Prerequisites {#prerequisites}
 
 - [Node.js for the service and supervisor](../getting-started/installation.md#prerequisites)
-- pnpm 9+
-- Docker (for the deploy step)
+- pnpm 12 with [project registry routing](../getting-started/package-registry.md#pnpm)
+- Docker for local PostgreSQL and the deployment step
+- The `psql` client for the SQL files in steps 2 and 3
 - A code editor (VS Code recommended for TypeScript)
 
 ## What this tutorial assumes you know {#what-this-tutorial-assumes-you-know}

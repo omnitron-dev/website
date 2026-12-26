@@ -8,9 +8,32 @@ description: What shipped in Omnitron, where to find the matching source and how
 
 # Release notes
 
-The [API index](../reference/api-index.mdx) tracks source development. For the 0.4.17 release, use the following references. [Tagged source](https://github.com/omnitron-dev/omni/tree/v0.4.17) · [Changelog](https://github.com/omnitron-dev/omni/blob/v0.4.17/CHANGELOG.md)
+The [API index](../reference/api-index.mdx) covers the 35 packages in
+[Omnitron 0.4.38](https://github.com/omnitron-dev/omni/tree/v0.4.38).
+This page highlights changes that affect setup, application code and operations.
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.38/CHANGELOG.md).
 
-## What shipped in 0.4.17 {#where-to-find-release-notes}
+## What shipped in 0.4.38 {#where-to-find-release-notes}
+
+| Task | Change |
+| --- | --- |
+| Install packages | Workstations and CI can [download packages without a login](../getting-started/package-registry.md). Publishing still requires the managed publisher. |
+| Confirm local event delivery | [`emitAcknowledged`](../titan/modules/events.mdx#acknowledged-delivery) lets the producer wait for immediate listeners before marking an outbox item delivered. Consumers still need to handle duplicates. |
+| Update a gateway | A reviewed [gateway change](../omnitron/releases.md#prepare-gateway) can stage one existing OpenResty Lua module on compatible hosts. The review covers the running workers, both trees and the return release. |
+| Assess a failed launch | The retained deployment path checks fresh HTTP probe results. Seeing the same cached failure several times cannot authorize a rollback. |
+| Recover publication | If only the GitHub release is missing, [verify the original release workspace](./contributing.md#browser-approval-for-a-package-batch) before repairing it. |
+
+## Recent changes by task {#recent-changes}
+
+- **0.4.37** made infrastructure preservation the default for Xec stack
+  updates. Existing direct gateways can stage new static assets before
+  switching. Check [release admission](../omnitron/releases.md) first.
+- **0.4.35–0.4.36** added a reviewed registry SDK transition and preparation
+  of a rollback snapshot while applications continue to run.
+- **0.4.32** added keyboard-accessible source copying in Lumen. Netron
+  React added query removal and cache clearing for mounted views.
+
+## What shipped in 0.4.17 {#release-0-4-17}
 
 | Area | What changes for you |
 | --- | --- |
@@ -68,7 +91,7 @@ For runtime requirements, consult [Compatibility](../reference/compatibility.md)
 
 ### Publication dates {#release-cadence}
 
-Use the Git tag to date a release. The [private registry](../getting-started/package-registry.md) records the import time for migrated archives. Check the exact package version and integrity when comparing releases.
+Use the Git tag to date a release. The [package registry](../getting-started/package-registry.md) records the import time for migrated archives. Check the exact package version and integrity when comparing releases.
 
 GitHub provides the [release archive](https://github.com/omnitron-dev/omni/releases) and [Atom feed](https://github.com/omnitron-dev/omni/releases.atom). To check a package independently, run `npm view @omnitron-dev/titan version --registry=https://registry.omnitron.dev/`.
 

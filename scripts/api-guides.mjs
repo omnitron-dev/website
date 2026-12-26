@@ -233,6 +233,8 @@ export default {
     "./dto/events": "omnitron/services-reference.md",
     "./alerts": "omnitron/observability.md",
     "./release-archive": "omnitron/releases.md",
+    "./deployment-target": "omnitron/releases.md",
+    "./recovery-review": "omnitron/migrations.md",
     "./release-reading": "omnitron/releases.md",
     "./relay-reading": "omnitron/diagnostics.md",
     "./stack-reading": "omnitron/diagnostics.md",

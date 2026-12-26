@@ -48,10 +48,11 @@ jobs:
           node-version: '24.13.0'
           package-manager-cache: false
 
-      - name: Install locked website dependencies from the private registry
-        env:
-          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
-        run: node .github/registry.ts
+      - name: Verify the website package manager against its lockfile
+        uses: xec-sh/xec/.github/actions/setup-pnpm@ebc2cf7df4d6d56464ef26ee579109b8629ba7f1
+
+      - name: Install public website dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Audit locked dependencies and verify installed backports
         run: |
@@ -79,15 +80,6 @@ jobs:
       - name: Verify documentation inventories
         run: pnpm check:source .source/omni
 
-      - name: Install documented source dependencies
-        working-directory: .source/omni
-        env:
-          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
-        run: node ../../.github/registry.ts --source
-
-      - name: Typecheck published TypeScript and React examples
-        run: node scripts/check-doc-examples.mjs .source/omni docs pages
-
       - name: TypeScript check
         run: pnpm typecheck
 
@@ -104,6 +96,19 @@ jobs:
 
       - name: Verify production routes and interactions
         run: pnpm test:browser
+
+      # The platform can pin a different pnpm. Switch after the last site command.
+      - name: Verify the platform package manager against its own lockfile
+        uses: xec-sh/xec/.github/actions/setup-pnpm@ebc2cf7df4d6d56464ef26ee579109b8629ba7f1
+        with:
+          working-directory: .source/omni
+
+      - name: Install the documented platform without executing package scripts
+        working-directory: .source/omni
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+
+      - name: Typecheck published TypeScript and React examples
+        run: node scripts/check-doc-examples.mjs .source/omni docs pages
 
       - name: Upload accepted Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

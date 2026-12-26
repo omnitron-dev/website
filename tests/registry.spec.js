@@ -30,8 +30,8 @@ test('the downloadable setup guide follows the checked-in npm and pnpm routes', 
   const response = await request.get(guide + '.md');
   expect(response.ok()).toBe(true);
   const markdown = await response.text();
-  expect(markdown).toContain('npm whoami --registry=' + registry);
-  expect(markdown).toContain('npm login --auth-type=legacy --registry=' + registry);
+  expect(markdown).toContain('npm view @omnitron-dev/titan@0.4.38 version --registry=' + registry);
+  expect(markdown).not.toMatch(/npm (?:whoami|login)/);
   for (const scope of ['@omnitron-dev', '@xec-sh', '@kysera']) {
     expect(markdown).toContain(scope + ':registry=' + registry);
   }
@@ -47,11 +47,11 @@ test('static code keeps versioned identifiers readable and copyable at the edge'
       ['/docs/getting-started/installation', ['users@1.0.0']],
       ['/docs/frontend/netron/middleware', ['auth@1.0.0.signin']],
       ['/docs/titan/modules/tokens-reference', ['Health@1.0.0']],
-      ['/docs/getting-started/quickstart', ['@omnitron-dev/titan@0.4.17', 'signals@1.0.0']],
+      ['/docs/getting-started/quickstart', ['@omnitron-dev/titan@0.4.38', 'signals@1.0.0']],
     ]) {
       await page.goto(route);
       for (const literal of literals) {
-        const sample = page.locator('pre').filter({ hasText: literal }).first();
+        const sample = page.locator('pre:visible').filter({ hasText: literal }).first();
         await expect(sample).toBeVisible();
         await expect(sample).toHaveAttribute('data-code', new RegExp(literal.replaceAll('.', '\\.')));
         // Cloudflare operates on individual HTML text nodes. The complete

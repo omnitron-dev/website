@@ -11,8 +11,12 @@ export function SearchTrigger({ full = false }: { full?: boolean }) {
     ? <Button type="button" disabled={!open} onClick={open ?? undefined} aria-haspopup="dialog">
       Search all documentation
     </Button>
-    : <Tooltip title="Search documentation (/)"><span>
+    : <Tooltip title="Search documentation (/)"><span className="site-search-control">
+      <Button type="button" disabled={!open} onClick={open ?? undefined} aria-haspopup="dialog" variant="outlined"
+        color="inherit" aria-label="Search documentation" startIcon={<SearchIcon />} className="wide-search">
+        Search <kbd aria-hidden="true">/</kbd>
+      </Button>
       <IconButton type="button" disabled={!open} onClick={open ?? undefined} aria-haspopup="dialog"
-        aria-label="Search documentation" data-open-search=""><SearchIcon /></IconButton>
+        aria-label="Search documentation" className="compact-search" data-open-search=""><SearchIcon /></IconButton>
     </span></Tooltip>;
 }

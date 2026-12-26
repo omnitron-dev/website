@@ -8,7 +8,7 @@ description: Empty folder → working monorepo → "hello world" Titan app.
 
 # Step 1 — Scaffold
 
-[Sign in to the package registry](../getting-started/package-registry.md#access) before starting. Include the [registry mapping](../getting-started/package-registry.md#pnpm) in the workspace file you create below.
+[Check package access](../getting-started/package-registry.md#access) before starting. Include the [registry mapping](../getting-started/package-registry.md#pnpm) in the workspace file you create below.
 
 By the end of this step: an empty folder turns into a pnpm
 workspace with one Titan app saying hello.
@@ -34,6 +34,7 @@ Edit the generated `package.json`:
 ```json
 {
   "name":    "my-platform",
+  "packageManager": "pnpm@12.31.0",
   "private": true,
   "type":    "module",
   "scripts": {
@@ -41,7 +42,7 @@ Edit the generated `package.json`:
     "build":    "pnpm -r build",
     "test":     "pnpm -r test"
   },
-  "engines": { "node": ">=22" }
+  "engines": { "node": ">=22.18.0" }
 }
 ```
 
@@ -72,6 +73,7 @@ Create a root `tsconfig.json`:
     "emitDecoratorMetadata":        true,
     "useDefineForClassFields":      false,
     "lib":                          ["ES2022"],
+    "types":                        ["node"],
     "resolveJsonModule":            true,
     "allowImportingTsExtensions":   false
   }
@@ -97,15 +99,15 @@ cd apps/api
   "main":    "dist/main.js",
   "scripts": {
     "dev":   "pnpm build && node --watch dist/main.js",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc6 -p tsconfig.json",
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "latest"
+    "@omnitron-dev/titan": "0.4.38"
   },
   "devDependencies": {
-    "@types/node": "latest",
-    "typescript":  "latest"
+    "@types/node": "26.6.6",
+    "@typescript/typescript6": "6.0.2"
   }
 }
 ```
@@ -154,7 +156,7 @@ app.netron.registerTransportServer('http', {
   options: { port: 3001, host: '127.0.0.1' },
 });
 await app.start();
-console.log('api ready on http://localhost:3001');
+console.log('api ready on http://127.0.0.1:3001');
 
 // Application installs graceful shutdown handlers by default.
 ```
@@ -170,11 +172,11 @@ pnpm dev
 You should see:
 
 ```
-api ready on http://localhost:3001
+api ready on http://127.0.0.1:3001
 ```
 
 The development command compiles decorators with their metadata before
-starting Node. In a second terminal, run `pnpm -F api exec tsc --watch`
+starting Node. In a second terminal, run `pnpm -F api exec tsc6 --watch`
 to recompile edits; Node restarts when the emitted JavaScript changes.
 
 ## Verify {#verify}
@@ -182,7 +184,7 @@ to recompile edits; Node restarts when the emitted JavaScript changes.
 In another terminal, from the workspace root:
 
 ```bash
-pnpm add -wD @omnitron-dev/netron-browser
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.38
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });
@@ -218,7 +220,7 @@ The startup sequence has four explicit responsibilities:
 
 The setup provides:
 - RPC with an explicit service identity
-- ✓ MessagePack wire format
+- HTTP requests with JSON payloads, as in [the recorded calls](../getting-started/quickstart.md#inside-the-call)
 - ✓ DI container
 - ✓ Lifecycle management
 - ✓ Graceful shutdown wiring

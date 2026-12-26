@@ -8,7 +8,7 @@ description: Install only what you need. Server-side Netron ships inside Titan; 
 
 # Installation
 
-Start with [registry access](./package-registry.md). The commands below assume a signed-in reader and a project configured for `https://registry.omnitron.dev/`. This private registry serves Omnitron packages and their approved dependencies.
+[Set the project registry](./package-registry.md#project) to `https://registry.omnitron.dev/`. It serves Omnitron packages and proxies third-party dependencies. You can install them without signing in.
 
 Choose a package below or run the [quickstart](./quickstart.md).
 

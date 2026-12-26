@@ -1230,6 +1230,24 @@ This is a server/CLI entry point: keep it out of browser bundles and let the
 daemon retain transport credentials in its vault. The regular CLI and Console
 pipelines remain the interface for running and tracking deployments.
 
+### Verify a deployment receipt {#deployment-target}
+
+A Pipeline can finish successfully after staging a build. To tell whether it
+also activated the intended application, check the saved target and the
+execution receipt separately. The helpers in
+`@omnitron-dev/omnitron/deployment-target` answer three questions.
+
+| Question | Check |
+| --- | --- |
+| Is this the intended route? | `registeredDeploymentTarget` reads `OMNITRON_DEPLOYMENT_TARGET` from one unconditional Xec step without retries or dependencies. The target binds project, stack, node ID, operator commit, revision and artifact digest. The node must match the step. |
+| Was this the reviewed request? | `matchesDeploymentRequest` compares the run and Pipeline IDs, expected definition revision, target and optional review digest. A parameterized run cannot qualify. |
+| Did it report activation? | `deploymentConfirmed` requires success for the run and the single Xec step, exit code zero and a final JSON line containing only `status: "confirmed"` and the matching `deployment`. |
+
+Use `checkedDeploymentCatalog` on the first two results of scoped discovery.
+It rejects unrelated rows from older controllers that ignore the scope.
+A saved route grants no authority. For current process state, follow
+[the running release](#understand-what-is-built-and-what-is-running).
+
 ## Command reference {#command-reference}
 
 | Command | Purpose |
@@ -1264,6 +1282,46 @@ a missing or modified receipt cannot silently turn it into a development app.
 For each node, all selected artifacts must install and migrate successfully before publishing new boot definitions. If one preparation fails, no candidate on that node is activated. Earlier successful migrations may already have committed: this is not a transaction across application databases. Use backward-compatible schema changes and verified database backups.
 
 Publication preserves definitions of applications outside the selected deployment, updates the explicit host-upgrade contract's release paths while retaining its hooks, and writes private boot files through atomic file replacement. A private on-node registration snapshot supports restoring the previous configuration after a publication/registration failure. A multi-file publication can be interrupted; the host-upgrade preflight refuses inconsistent configuration. Configuration restoration does not by itself prove running processes were rolled back; inspect application health and the deployment outcome.
+
+### Stage a gateway while the old site serves traffic {#prepare-gateway}
+
+For a direct gateway, request staging during the **first** Files delivery.
+From a built controller checkout with a reviewed application policy, stop
+at preparation to inspect the result before switching.
+
+```bash
+pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --stage-direct-gateway
+```
+
+Preparation verifies the candidate tree while the original site remains live.
+An existing preparation keeps its original inputs. At activation, the
+`preserve` transition checks the running infrastructure and the reviewed
+source and target trees. A return also checks the selected generation.
+
+If the release changes one existing OpenResty module, both peers must support
+`--stage-gateway-lua`. Include it alongside `--stage-direct-gateway` on the
+first preparation. Only one regular `lua/<name>.lua` file with mode `0644`
+may change in the mounted tree. The directory must remain mounted read-only
+in the same gateway container.
+
+During the retained stop, the recipient verifies the mounted bytes, tests the
+configuration and permits one reload after validation. It must observe stable
+replacement workers under the same master. If a reply is missing or workers
+drift, keep both builds, the stop record and the recipient journal. Reconcile
+the operation before another action. Do not repeat the reload.
+
+`omnitron fleet publish-assets` separately retains immutable public assets.
+Choose one node ID or `--local` and supply `--request` with the owner and
+pinned source inventories. The receipt reports files added and reused.
+This can keep old hashed chunks available to browsers across a switch.
+
+The deployment protocol uses three hidden recipient commands. `omnitron fleet stage-static`
+verifies an uploaded tree, `omnitron fleet select-static` checks or switches
+the direct selector, and `omnitron fleet gateway-operation` handles an approved
+publication. Run the reviewed deployment workflow instead of calling these
+workers manually. See the [host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.38/apps/omnitron/HOST-UPGRADES.md).
+
+### Verify the next daemon startup {#verify-daemon-startup}
 
 Before a controlled daemon upgrade, Omnitron compares the serving inventory with the configuration that a fresh daemon would load from disk. Missing applications or stale release paths fail preflight before stopping the daemon. A forked daemon's actual Node executable is captured and reused for controlled restart, without changing the host's global Node link. Systemd upgrades preserve the captured unit's runtime binding. Application-specific health checks must pass after restoration.
 

@@ -92,12 +92,25 @@ Find public documents in the [agent index](https://omnitron.dev/llms.txt).
 
 The migration records the previous built site's route and anchor inventory in `migration/url-contract.json`. Validation compares the new output against that contract and checks internal links in the emitted HTML, including fragment targets. Content changes must retain externally useful anchors or provide an explicit reviewed redirect.
 
+## How the interactive guides work {#interactive-guides}
+
+The [HTTP walkthrough](../getting-started/quickstart.md#inside-the-call)
+uses two captured calls from the published SDK. Both go to the same local
+Titan service. Only the version requested by the client changes. The page
+can show the request, reply and matching identifiers without a live API.
+
+The [stack command builder](../omnitron/cli.md#inspect-one-stack) formats
+names and read-only options in the browser. Lumen renders an example on the
+server, then activates the controls when you reach them. The layout uses
+the shared Prism palette, heading navigation and copy controls. Common SSR
+styles are fingerprinted once per build. Ordinary code listings omit extra
+line wrappers, while annotated examples keep them.
+
 ## Source and distribution
 
 The website and framework are separate repositories. Readers can use the HTML,
-Markdown and agent index without an account. Building from source needs
-[read access to the package registry](../getting-started/package-registry.md).
-The trusted Pages build uses a dedicated reader for both frozen installations.
+Markdown and agent index without an account. The Pages build downloads
+packages anonymously from the [Omnitron registry](../getting-started/package-registry.md).
 It verifies the package manager archives against their lockfiles and checks
 locked package versions with OSV. Only the accepted static output goes to Pages.
 

@@ -8,9 +8,24 @@ description: Compile a Titan service, bind an HTTP transport, and call it from a
 
 # Your first service
 
-Build a small service that reports its status, expose it over HTTP, and call
-it from a separate process. Use **Node.js 22+**, npm and a [registry reader](./package-registry.md#access).
-The example uses published packages and runs without a database, Docker or a supervisor.
+Run two Node processes on your laptop. One listens on `127.0.0.1:3000`.
+The other calls `signals.read()` and should print `{ status: 'online' }`.
+
+You need **Node.js 22+**, npm and two terminals. The [registry allows public reads](./package-registry.md#access).
+This example runs without a database, Docker or a supervisor.
+
+## Inside the call {#inside-the-call}
+
+The client sends a `POST` to `/netron/invoke`. Both calls below reached
+the same server. Switch versions to compare the recorded replies from SDK
+0.4.38. This page sends no requests to your machine.
+
+<RequestTrace hydrate="visible" />
+
+With `signals@1.0.0`, the server returns HTTP 200 and the client resolves to
+`{ status: 'online' }`. Ask for `signals@2.0.0` instead and the server
+returns HTTP 404. The method name is valid in both calls. The service version
+decides whether the request reaches the method.
 
 ## 1. Create the project {#1-create-the-project}
 
@@ -20,7 +35,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.17 @omnitron-dev/netron-browser@0.4.17
+npm install --save-exact @omnitron-dev/titan@0.4.38 @omnitron-dev/netron-browser@0.4.38
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```
@@ -111,7 +126,7 @@ completes. Stop the process with Ctrl+C when finished.
 import { createClient } from '@omnitron-dev/netron-browser';
 import type { SignalsService } from './signals.service.js';
 
-const client = createClient({ url: 'http://127.0.0.1:3000' });
+const client = createClient({ url: 'http://127.0.0.1:3000', transport: 'http' });
 try {
   await client.connect();
   const signals = client.service<SignalsService>('signals@1.0.0');
@@ -134,14 +149,18 @@ Expected output:
 { status: 'online' }
 ```
 
-The client imports only the service **type**; the backend implementation is
-not included in the client at runtime.
+The client imports only the service **type**. The backend implementation stays on the server.
+
+To reproduce the 404, change only the client string to `signals@2.0.0`,
+compile again and run the client. The server should stay up. Restore the
+original version and rerun the client to verify recovery. Stop the server
+in the first terminal with Ctrl+C.
 
 ## If it fails {#if-it-fails}
 
 | Symptom | Check |
 | --- | --- |
-| Package access denied | [Check your session and registry](./package-registry.md#troubleshooting) before retrying. |
+| Package access denied | [Check the registry URL and scope rules](./package-registry.md#troubleshooting) before retrying. |
 | `EADDRINUSE` | Another process owns port 3000. Choose a free port in both files. |
 | Connection refused | Start the server first and confirm its readiness message. |
 | Service not found | Match `signals@1.0.0` exactly and register the class as a provider. |

@@ -62,7 +62,7 @@ test('architecture and design diagrams render through Lumen without page overflo
     expect(await diagrams.count()).toBeGreaterThan(0);
     for (const diagram of await diagrams.all()) {
       await diagram.scrollIntoViewIfNeeded();
-      await expect(diagram.locator('svg')).toBeVisible();
+      await expect(diagram.locator('.lumen-diagram-content > svg')).toBeVisible();
       await expect(diagram.getByRole('alert')).toHaveCount(0);
     }
     await diagrams.first().scrollIntoViewIfNeeded();

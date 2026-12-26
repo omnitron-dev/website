@@ -15,15 +15,26 @@ In resident mode, backend, owner and guardian have separate jobs. The
 explains Console's execution fields and shows how nodes form a private fleet.
 The [ownership guide](../foundations/privacy.md) describes data boundaries.
 
-[Sign in with a registry reader](../getting-started/package-registry.md#access) before installing the CLI. For a global install, pass the registry explicitly.
+The [registry allows public reads](../getting-started/package-registry.md#access). For a global install, pass the registry explicitly.
 
 ```bash
 npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
-omnitron up                          # start daemon + all configured apps
-omnitron status                      # see what's running
-omnitron logs --grep error           # tail filtered logs
-omnitron webapp open                 # open the web console
+omnitron --help
 ```
+
+If you already have a running controller, start with [read-only status
+checks](./cli.md#check-a-running-node). On a new installation, review
+its configuration before running `omnitron up`. Starting the daemon can
+also launch configured stacks.
+
+```bash
+omnitron status
+omnitron logs --grep error
+omnitron webapp status
+```
+
+When the [web console](./console.md) is running, use `omnitron webapp open`
+to open it. To watch new log entries, add `--follow` to the logs command.
 
 ## What you get {#what-you-get}
 
@@ -45,7 +56,7 @@ omnitron webapp open                 # open the web console
 - **Run a project.** Register a repository, choose its applications and declare a stack for each environment. [Projects and stacks](./projects.md)
 - **Manage a node or a fleet.** Follow a lifecycle command through the backend and owner, then inspect the host that actually ran it. [Node architecture](./architecture.md)
 - **Delegate or automate work.** Give a project team a bounded task in [Studio](./studio.md#team-room), or connect a host event to an explicitly reviewed [flow](./flows.md).
-- **Investigate a failure.** Check application health, runtime observations and the last recorded operation. [Operational diagnostics](./diagnostics.md)
+- **Investigate a failure.** [Trace a health warning in Console](./console.md#read-a-warning) and compare the application with its most recent observations. [Operational diagnostics](./diagnostics.md)
 
 ## The mental model {#the-mental-model}
 

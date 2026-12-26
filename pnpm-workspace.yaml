@@ -5,29 +5,33 @@ allowBuilds:
   sharp: true
   esbuild: true
   core-js: false
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
 minimumReleaseAgeExclude:
-  - "@xec-sh/cli@0.12.0 || 0.13.0"
-  - "@xec-sh/core@0.12.0 || 0.13.0"
-  - "@xec-sh/kit@0.12.0 || 0.13.0"
-  - "@xec-sh/loader@0.12.0 || 0.13.0"
-  - "@xec-sh/ops@0.12.0 || 0.13.0"
-  - "@types/node@26.6.6"
-  - "@omnitron-dev/access@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/common@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/cuid@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/eventemitter@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/kb@0.4.9 || 0.4.11 || 0.4.12"
-  - "@omnitron-dev/lumen-ast@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/lumen-ui@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/lumen@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/msgpack@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/netron-browser@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/netron-http-core@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/netron-protocol@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/netron-react@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - "@omnitron-dev/prism@0.4.9 || 0.4.11 || 0.4.12 || 0.4.13 || 0.4.16 || 0.4.17"
-  - fontkit@3.0.0
-  - "@xec-sh/ssh@0.13.0"
+  - "@omnitron-dev/access@0.4.38"
+  - "@omnitron-dev/common@0.4.38"
+  - "@omnitron-dev/cuid@0.4.38"
+  - "@omnitron-dev/eventemitter@0.4.38"
+  - "@omnitron-dev/lumen-ast@0.4.38"
+  - "@omnitron-dev/lumen-ui@0.4.38"
+  - "@omnitron-dev/lumen@0.4.38"
+  - "@omnitron-dev/msgpack@0.4.38"
+  - "@omnitron-dev/netron-browser@0.4.38"
+  - "@omnitron-dev/netron-http-core@0.4.38"
+  - "@omnitron-dev/netron-protocol@0.4.38"
+  - "@omnitron-dev/netron-react@0.4.38"
+  - "@omnitron-dev/prism@0.4.38"
+  - "@xec-sh/cli@0.13.10"
+  - "@xec-sh/core@0.13.10"
+  - "@xec-sh/kit@0.13.10"
+  - "@xec-sh/loader@0.13.10"
+  - "@xec-sh/ops@0.13.10"
+  - "@xec-sh/ssh@0.13.10"
+  - "apexcharts@8.10.2"
+  - "@isaacs/nonrecursive-glob-match@1.1.13"
+  - "glob@15.0.15"
+  - "minimatch@11.0.27"
+  - "path-scurry@4.1.6"
 verifyDepsBeforeRun: error
 
 overrides:

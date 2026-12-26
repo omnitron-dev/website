@@ -262,6 +262,51 @@ configs or opening a database connection. Database access, schema compatibility 
 migration completion remain separate evidence. Runtime workers should inspect their
 required schema through the read-only runner API instead of applying DDL at startup.
 
+## Check a return release before the first write {#post-write-recovery}
+
+Suppose a new release adds a column and starts writing it. The previously
+running application may no longer understand the stored rows. Review three
+issued releases before scheduling a rehearsal.
+
+| Role | Question |
+| --- | --- |
+| `incumbent` | Which release currently serves traffic? |
+| `candidate` | Which migration files does the proposed release add? |
+| `recovery` | Which return release can preserve that history after writes begin? |
+
+The server-side entry point `@omnitron-dev/omnitron/recovery-review` reads
+local Git sources, manifests and archives. This helper returns the migration
+paths to examine in QA.
+
+```typescript
+import {
+  reviewPostWriteRecovery,
+  type RecoveryReviewRequest,
+} from '@omnitron-dev/omnitron/recovery-review';
+
+export async function migrationsToRehearse(input: RecoveryReviewRequest) {
+  const review = await reviewPostWriteRecovery(input);
+  return review.addedMigrations;
+}
+```
+
+Supply `registeredRoot` as the absolute physical configuration directory
+and `apps` as the complete list of artifact aliases, including static payloads.
+Each role needs its own `release`, `manifestSha256`, `storeRoot` and
+`sourceRoot`. Use the issued manifest bytes and a clean source checkout
+with the same configuration prefix as the registered project.
+
+A mismatch can identify unrecorded files, absent sources or changed checksums.
+Retain the original inventories and investigate the affected role.
+`reviewHistoricalMigrationScope` can explain the historical producer boundary
+for a supported packer. It grants no permission to deploy.
+
+A successful source review still leaves a data compatibility question.
+Run the recovery qualification Pipeline in isolated QA, exercise the new
+writes and check the return release against those rows. Keep the successful
+run ID and probe commit. See the
+[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.38/apps/omnitron/README.md#check-three-issued-releases-offline).
+
 ## Programmatic use and responsibility boundaries {#programmatic-use-and-responsibility-boundaries}
 
 `executeMigrationOperation(config, options)` is the CLI's reusable operation

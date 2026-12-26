@@ -39,18 +39,18 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator prepares, invites, revokes, delivers and checks the receiving controller’s receipt. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Enrolled service identity and transfer admission for peer probe and receipt. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 20 | viewer (read) + operator (start/stop/remove) |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 21 | Viewer inventory, operator container control, restricted host and gateway actions |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer for log queries and statistics, `service_role` for `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 40 | viewer (read), operator (operations), admin (historical repair and managed kernel rollout) |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 72 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, machine credentials run the recipient protocol |
-| `release.rpc-service.ts` | `OmnitronRelease` | 12 | viewer (read), operator (build/attest), admin (prune) |
+| `project.rpc-service.ts` | `OmnitronProject` | 80 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, machine credentials run the recipient protocol |
+| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Viewer inventory, operator test preview, logs, build and attestation, admin pruning and overrides |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Instance administrator over the private local Unix socket. |
 | `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Operator room actions, turn-scoped tools and locally connected adapters. |
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
-| `sync.rpc-service.ts` | `OmnitronSync` | 5 | authenticated control plane; historical repair excludes operators |
+| `sync.rpc-service.ts` | `OmnitronSync` | 7 | Control-plane reads, restricted repair and machine-only drill operations |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
 | `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Authenticated relay statistics |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (read); operator/admin (ingestion) |
@@ -273,17 +273,19 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | `removeContainer({container})` | Remove a managed container |
 | `reviewStack` | Inspect an existing stack infrastructure for preservation without reconciling it |
 | `provisionStack` / `inspectHostServices` | Reconcile or inspect infrastructure on the executing host |
+| `observeHostStartup` | Poll selected host units without reading command lines, logs or credentials |
+| `selectGatewayModule` | Verify and select the reviewed Lua module on a retained gateway under the recipient stop |
 | `configureHostIngress` / `getHostIngress` | Configure ingress ownership or read configured/observed state |
 | `checkHostIngress` / `validateHostIngress` | Inspect the proposed change and validate publication inputs |
 | `applyHostIngress` / `removeHostIngress` | Publish or remove an owner’s ingress with generation checks |
 | `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Restore an owner or reverse a takeover using the expected generation |
 | `recoverHostIngress` | Recover an interrupted ingress publication |
 
-Reads gate on `viewer`; `startContainer`, `stopContainer` and
-`removeContainer` on `operator`. Ingress configuration, takeover rollback and
-recovery require `admin` or trusted `service_role`; check/apply/remove/owner
-restore use control-plane roles. Read the generated API signature and the
-method’s declared gate before composing an operational workflow.
+Viewers can read inventory and logs. Starting, stopping and removing containers
+requires an operator or administrator. Connection details, provisioning, host
+inspection and gateway selection admit operators, administrators and authenticated
+machines. Ingress configuration, takeover rollback and recovery require `admin`
+or `service_role`. A service credential grants only the methods that admit it.
 
 ### `OmnitronKubernetes` — `kubernetes.rpc-service.ts` {#omnitronkubernetes--kubernetesrpc-servicets}
 
@@ -321,7 +323,7 @@ subscription open.
 
 ### `OmnitronNodes` — `node-manager.rpc-service.ts` {#omnitronnodes--node-managerrpc-servicets}
 
-Node inventory, health history, bundle activation, managed rollout and recovery include 38 public methods.
+Use `OmnitronNodes` to check a registered machine, inspect its health history or manage its software. See [Linux delivery and recovery](./cluster.md#linux-system-delivery) for the order of operations.
 
 | Method category | Methods |
 | --------------- | ------- |
@@ -332,9 +334,12 @@ Node inventory, health history, bundle activation, managed rollout and recovery 
 | Remote daemon | `getNodeDaemonStatus`, `getNodeDaemonHealth`, `getNodeDaemonMetrics`, `getNodeSystemSnapshot`, `getNodeClusterState` |
 | Mesh and telemetry | `getMeshStatus`, `getNodeRelayStats`, `getNodeSyncStatus`, `getNodeIndicators` |
 | Historical repair (admin) | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
-| Bundle operations | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode` |
+| Bundle operations | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
+| [Alert delivery drill](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
+| Passive stage recovery | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
+| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `transitionSystemPair` |
 | Upgrades | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
-| Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout` |
+| Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` |
 
 Includes the uptime-bar machinery the webapp uses to draw
 green/yellow/red availability bars.
@@ -384,14 +389,20 @@ The project and stack registry exposes release checks, account operations, infra
 
 | Method category | Methods |
 | --------------- | ------- |
-| Projects | `listProjects`, `getProject`, `scanRequirements`, `addProject`, `updateProject`, `removeProject`, `importConfiguration`, `detachConfiguration` |
+| Projects | `listProjects`, `getProject`, `scanRequirements`, `reviewProjectCreation`, `createProject`, `addProject`, `updateProject`, `removeProject`, `importConfiguration`, `detachConfiguration` |
 | Project apps and topology | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
 | Target workspace | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
-| Stacks | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack`, `reviewStackStart`, `startStack`, `reviewStackStop`, `stopStack`, `resumeInstalledStack` |
-| Infrastructure ownership | `refreshInfrastructureOwnership`, `inspectStackHost`, `probeLeftovers`, `stackMaintenance` |
+| Stack inventory | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack` |
+| Lifecycle | `reviewStackStart`, `startStack`, `reviewStackStop`, `stopStack`, `stopStackForRuntime`, `resumeInstalledStack`, `assertSdkMutable` |
+| Infrastructure ownership | `refreshInfrastructureOwnership`, `revalidateStack`, `inspectStackHost`, `probeLeftovers`, `stackMaintenance`, `inspectMoneroWallet` |
+| Host configuration | `reviewStackHostBindings`, `reviewPreparedHostBindings`, `installReviewedHostConfigs` |
 | Stack accounts | `censusStackAccounts`, `createStackAccount`, `removeStackAccount`, `showStackAccount` |
-| Recipient lifecycle protocol | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
-| Release inspection | `checkRelease`, `getDeployProgress` |
+| Recipient stop and resume | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
+| Recipient routing and handoff | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
+| Placement | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
+| Release preparation | `prepareRemoteReleaseSource`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
+| Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations` |
+| Deployment | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
 `updateProject({ name, path })` changes the registered location while preserving the
 project name, registration history, enabled-stack settings and workspace namespace.
@@ -441,7 +452,9 @@ cluster mode).
 
 | Method | Effect |
 | ------ | ------ |
-| `drainBuffer({limit?})` | Pull pending sync data |
+| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Pull pending sync data |
+| `issueAlertDrill()` | Queue a marked test incident on the worker for the authenticated controller |
+| `inspectAlertDrill(ticket)` | Read worker evidence for the original ticket. Both drill methods require `service_role`. |
 | `ackDrained({ids})` | Acknowledge what the caller has durably taken |
 | `getSyncStatus()` | Current sync state |
 | `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Read a bounded page of retained historical metrics; admin or service identity |
@@ -561,8 +574,9 @@ The same code works against a remote daemon by swapping the URL
 ## Release and audit services {#release-and-audit-services}
 
 `OmnitronRelease` provides `preflight`, `list`, `get`, `getLog`, `builds`,
-`getBuild`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode` and
-`deployments`. Build execution and artifact state are separate from deployment
+`getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode` and
+`deployments`. Operators can use `previewTests` to inspect a test selection at the
+requested project revision before starting a build. Build execution and artifact state are separate from deployment
 history. See [Releases and verification](./releases.md) for the workflow.
 
 `OmnitronAudit` exposes `available` and `list`, both gated to administrators.
@@ -589,7 +603,7 @@ changes and their outcomes.
 `OmnitronFileNode.invoke` runs on each node and accepts the v1 typed file protocol only for authenticated control-plane service peers. It implements OS access, private staging and durable write receipts. It is not a browser or application RPC proxy. See [File workspace](./files.md).
 
 
-The six recipient lifecycle operations accept only an authenticated machine credential.
+The recipient stop, resume, routing and handoff operations in `OmnitronProject` accept only an authenticated machine credential.
 `stopStack` and `resumeInstalledStack` coordinate them on behalf of an operator.
 Nodes verify ownership and admission before applying an effect. Their durable
 receipts are available to the controller after a transport interruption.

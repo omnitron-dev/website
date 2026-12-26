@@ -261,6 +261,11 @@ the accepted, duplicate or explicitly discarded IDs. Failed entries remain pendi
 | `ackDrained({ids, receipt?})` | Atomically release IDs and record their committed, discarded or unverified outcome |
 | `getSyncStatus()` | Measured queue bytes/age, durable receipt history, contiguous progress and recorded losses |
 
+For retained history, use `readUnverifiedMetrics` and `acknowledgeReconciliation`
+through [controller reconciliation](#reconcile-historical-metric-receipts).
+The machine-only methods `issueAlertDrill` and `inspectAlertDrill` supply the
+worker side of the [alert delivery drill](./observability.md#alert-drill).
+
 ### Connection credentials {#connection-credentials}
 
 For registered nodes, the controller always opens an Xec SSH tunnel to the daemon and presents its bearer token only to the numeric loopback listener. A reachable public TCP port alone permits a liveness probe. The built-in mesh dialer mints a five-minute `service_role` credential for each node. It renews that credential on the same Netron peer 30 seconds before expiry, coalescing concurrent calls and heartbeat reads. The SSH tunnel and running operations remain in place. The node independently checks the signed identity and its expiry on every invocation.
@@ -545,6 +550,47 @@ master and local-node migration registries. Master migration `014_replication_re
 marks historical outcomes unverified because previous discards cannot be inferred
 reliably. The deduplication ledger has a retention window; it is not an unlimited
 exactly-once archive.
+
+## Deliver a Linux system update {#linux-system-delivery}
+
+A registered Linux host can receive a qualified operator and a host plan
+while its current services keep running. Treat delivery and activation as
+separate approvals. Use an administrator account and keep the original
+inbox IDs, manifest digests and reviews for each host.
+
+| Stage | Command | Evidence to retain |
+| --- | --- | --- |
+| Identify the host | `omnitron fleet rollout delivery-recipient <node>` | Pinned administrative registration. This reads the controller record without contacting the node. |
+| Admit the receiver archive | `omnitron fleet rollout import-receiver-catalog <directory>` | Local catalog review of the original archive and independent qualification proof. |
+| Bind the receiver | `omnitron fleet rollout import-receiver <binding>` | Local inbox ID and manifest for the selected recipient. |
+| Install the receiver | `omnitron fleet rollout receiver <operation> <inboxId>` | `review` returns a digest. `install` and `inspect` require that digest and the original manifest. Installation leaves the runtime selection unchanged. |
+| Import an operator or plan | `omnitron fleet rollout delivery-import <binding>` | A separate local inbox and manifest for each delivery. |
+| Deliver the inputs | `omnitron fleet rollout delivery <operation> <inboxId>` | Keep the recipient digest from `review`. Use it for `operator` or `plan` and for later `inbox-status` or `inspect`. |
+| Review the switch | `omnitron fleet rollout system-transition prepare <inboxId>` | Use the **plan** inbox, its manifest, the recipient review and the native selection revision. Check the returned stacks and application and container counts before approving. |
+
+These are command names. Use the pinned CLI's `--help` for required inputs.
+Only the transition's `apply` can request the reviewed switch. Both `apply`
+and `recover` require the original preparation digest in `--review`, in
+addition to the recipient digest in `--recipient-review`.
+
+**If a reply is lost**, keep the same inbox. For a receiver install, use
+`receiver inspect`. For passive delivery, compare `delivery inbox-status`
+with `delivery inspect`. For a transition, check the original instance and
+operator receipts before considering recovery. Sending another apply request
+can interrupt a switch that is already in progress.
+
+### Where the host takes over {#linux-host-operations}
+
+On the recipient, `omnitron service system-delivery` checks the enrolled
+endpoint, account and physical instance before receiving files.
+`omnitron service system-transition` supervises a reviewed systemd pair
+transition. Host-side reconciliation can inspect an interrupted operation.
+Forward boot after external replacement requires a separate `review-forward`
+digest. `omnitron service system-transition-worker` is a hidden worker
+launched by the transition machinery. Do not invoke it manually.
+
+See the [0.4.38 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.38/apps/omnitron/HOST-UPGRADES.md)
+for qualification inputs, admission conditions and recovery procedures.
 
 ## Multi-region patterns {#multi-region-patterns}
 

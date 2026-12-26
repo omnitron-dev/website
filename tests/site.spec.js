@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import manifest from '../package.json' with { type: 'json' };
 import apiIndex from '../src/data/api-index.json' with { type: 'json' };
 
 async function chooseTheme(page, mode) {
@@ -17,6 +18,7 @@ for (const width of [320, 768, 1440]) {
       for (const [name, route] of [['home', '/'], ['guide', '/docs/lumen/this-site']]) {
         const response = await page.goto(route);
         expect(response.status()).toBe(200);
+        if (name === 'home') await expect(page.locator('.release-rail span')).toHaveText('Omnitron ' + manifest.dependencies['@omnitron-dev/lumen']);
         await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', mode);
         await expect(page.locator('h1')).toHaveCount(1);
         await page.evaluate(() => document.fonts.ready);
@@ -171,7 +173,7 @@ test('Mermaid source activates the real diagram engine in the production client'
   await page.goto('/docs/lumen/authoring');
   const diagram = page.locator('[data-component="MermaidDiagram"]').first();
   await diagram.scrollIntoViewIfNeeded();
-  await expect(diagram.locator('svg')).toBeVisible();
+  await expect(diagram.locator('.lumen-diagram-content > svg')).toBeVisible();
   await expect(diagram.locator('svg .node')).toHaveCount(5);
   // Mermaid wraps a label into adjacent SVG tspans without text-node spaces.
   await expect(diagram.locator('svg .node').filter({ hasText: /Document\s*source/ })).toHaveCount(1);
@@ -185,6 +187,10 @@ test('Mermaid source activates the real diagram engine in the production client'
   const scroll = await viewport.evaluate(element => { element.scrollLeft = element.scrollWidth; return element.scrollLeft; });
   expect(scroll).toBeGreaterThan(0);
   await page.screenshot({ path: testInfo.outputPath('diagram-320-dark-scrolled.png') });
+  await diagram.getByRole('button', { name: 'Fit diagram' }).press('Enter');
+  await expect.poll(() => viewport.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await diagram.getByRole('button', { name: 'Readable size' }).press('Space');
+  await expect.poll(() => viewport.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
 });
 
 test('generated type annotations and math remain readable in the document', async ({ page }, testInfo) => {
@@ -202,7 +208,8 @@ test('generated type annotations and math remain readable in the document', asyn
   await expect(formula).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => [...document.fonts].some(font => font.family.includes('KaTeX') && font.status === 'loaded'))).toBe(true);
-  const token = page.locator('.shiki span[style*="--shiki-dark"]').first();
+  // Lumen can share token rules in an external SSR stylesheet.
+  const token = page.locator('.shiki span:not(.line)').filter({ hasText: /\S/ }).first();
   const darkColor = await token.evaluate(element => getComputedStyle(element).color);
   await page.screenshot({ path: testInfo.outputPath('authoring-320-dark.png') });
   await chooseTheme(page, 'Light');
@@ -389,7 +396,7 @@ test('home topology explains platform boundaries without a second brand mark', a
   await expect(topology.getByRole('link')).toHaveCount(5);
   await expect(topology.locator('[data-omnitron-mark]')).toHaveCount(0);
   await expect(topology.getByText('Typed RPC', { exact: true })).toBeVisible();
-  await expect(topology.getByText('HTTP / WebSocket', { exact: true })).toBeVisible();
+  await expect(topology.getByText('POST /netron/invoke', { exact: true })).toBeVisible();
   await expect(topology.getByText('Publishes your knowledge')).toBeVisible();
   await expect(topology.getByText('Operates your infrastructure')).toBeVisible();
 });
@@ -414,8 +421,20 @@ for (const [saved, system, expected, background, text] of [
         }
       }).observe({ type: 'paint', buffered: true });
     }, saved);
-    await page.route('**/*', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
-    await page.goto('/docs/intro');
+    const css = Promise.withResolvers();
+    const request = page.waitForRequest(req => req.resourceType() === 'stylesheet');
+    await page.route('**/*', async route => {
+      const kind = route.request().resourceType();
+      if (kind === 'script') return route.abort();
+      if (kind === 'stylesheet') await css.promise;
+      return route.continue();
+    });
+    try {
+      await Promise.all([page.goto('/docs/intro', { waitUntil: 'commit' }), request]);
+      await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', expected);
+    } finally {
+      css.resolve();
+    }
     await expect.poll(() => page.evaluate(() => window.__firstThemePaint)).toEqual({ mode: expected, background, text });
     await expect(page.locator('h1')).toBeVisible();
   });
@@ -425,6 +444,12 @@ test('documentation remains readable without JavaScript using the system palette
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, colorScheme: 'light', viewport: { width: 320, height: 900 } });
   try {
     const page = await context.newPage();
+    await page.goto('/');
+    const release = page.locator('.release-rail');
+    await expect(release).toHaveAttribute('href', '/docs/community/changelog');
+    await expect(release.locator('span')).toHaveText('Omnitron ' + manifest.dependencies['@omnitron-dev/lumen']);
+    await release.click();
+    await expect(page.locator('main')).toContainText('Omnitron ' + manifest.dependencies['@omnitron-dev/lumen']);
     await page.goto('/docs/intro');
     await expect(page.locator('.omnitron-site')).toHaveCSS('background-color', 'rgb(243, 246, 247)');
     await expect(page.locator('.brand .MuiTypography-root')).toHaveCSS('color', 'rgb(22, 32, 38)');
@@ -712,7 +737,7 @@ test('the platform topology renders quoted labels in both themes without literal
     await page.setViewportSize({ width, height: 1000 });
     for (const mode of ['Dark', 'Light']) {
       await chooseTheme(page, mode); await diagram.scrollIntoViewIfNeeded();
-      const svg = diagram.locator('svg'); await expect(svg).toBeVisible();
+      const svg = diagram.locator('.lumen-diagram-content > svg'); await expect(svg).toBeVisible();
       await expect(svg).toContainText('Infrastructure (Docker / bare-metal)');
       await expect(svg).toContainText('Omnitron instance (one per node)');
       await expect(diagram.getByRole('alert')).toHaveCount(0);

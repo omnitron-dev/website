@@ -9,17 +9,18 @@ description: Choose a tutorial, inspect a running node, follow a deployment or f
 # Get started with Omnitron
 
 Build a TypeScript service, connect a client or run services on your own machines.
-You can start with one package. The [quickstart](./getting-started/quickstart.md)
-uses Node.js and [read access to the package registry](./getting-started/package-registry.md).
-You can run it without a database, Docker or a daemon.
+Start with the [quickstart](./getting-started/quickstart.md) to see a client call
+`signals.read()` over HTTP. Run the example on your own machine with Node.js
+and npm. No account, database, Docker or daemon is required.
 
 ## Choose a starting point {#choose-a-starting-point}
 
 | I want to… | Start here | Check the result |
 | --- | --- | --- |
-| Install a package | [Package registry](./getting-started/package-registry.md) | Sign in and read the Titan version |
+| Install a package | [Package registry](./getting-started/package-registry.md) | Read a specific Titan version without signing in |
 | Learn by building | [Application tutorial](./tutorial/index.md) | Call a service from a React client |
 | Check a running node | [CLI status](./omnitron/cli.md#check-a-running-node) | Match the owner, build and child processes |
+| Investigate a single stack | [Build a read-only command](./omnitron/cli.md#inspect-one-stack) | Compare application health with infrastructure readiness |
 | Follow a release | [Deployment checks](./omnitron/cli.md#trace-a-deployment) | Verify the selected release and each running generation |
 | Find a package or symbol | [API index](./reference/api-index.mdx) | Compare the import path and source with your build |
 | Decide where to run the system | [Privacy and ownership](./foundations/privacy.md) | Identify each data store and external connection |

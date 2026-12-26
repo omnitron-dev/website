@@ -76,7 +76,16 @@ try {
   const nodeSummary = node => Object.fromEntries(Object.entries(node).filter(([key]) =>
     ['type', 'id', 'depth', 'value', 'title', 'url', 'access', 'children'].includes(key)
   ).map(([key, value]) => [key, key === 'children' ? value.map(nodeSummary) : value]));
-  const version = JSON.parse(await readFile(join(root, 'node_modules/@omnitron-dev/lumen/package.json'), 'utf8')).version;
+  const { dependencies } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const version = dependencies['@omnitron-dev/lumen'];
+  assert.match(version, /^\d+\.\d+\.\d+$/, 'The documentation must select an exact stable release');
+  for (const [name, pin] of Object.entries(dependencies)) {
+    if (!name.startsWith('@omnitron-dev/')) continue;
+    const installed = JSON.parse(await readFile(join(root, 'node_modules', name, 'package.json'), 'utf8'));
+    assert.equal(pin, version, name + ' must match the documented release');
+    assert.equal(installed.name, name);
+    assert.equal(installed.version, version, name + ' installation differs from the manifest');
+  }
   const fixture = {
     sdkVersion: version,
     sources,

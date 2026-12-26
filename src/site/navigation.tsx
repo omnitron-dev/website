@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button, IconButton, List, ListItemButton, ListItemText } from '@omnitron-dev/prism/ui';
 import { MenuIcon, CloseIcon } from '@omnitron-dev/prism/icons';
 import { Drawer } from '@omnitron-dev/prism/components';
-import { DocSidebar, type DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
+import { DocSidebar, preventCurrentPageNavigation, type DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
 
 export const sections = [
   { id: 'docs', label: 'Learn', href: '/docs/intro' },
@@ -23,6 +23,7 @@ function currentLocation(href: string, id: string, { currentPath, sectionId }: N
 export function MainNavigation(location: NavigationLocation) {
   return <nav aria-label="Main navigation" className="main-navigation">
     {sections.map(({ id, label, href }) => <Button key={id} href={href} variant="text" color="inherit" size="small"
+      onClick={event => { preventCurrentPageNavigation(event); }}
       aria-current={currentLocation(href, id, location)}>{label}</Button>)}
   </nav>;
 }
@@ -37,7 +38,8 @@ export function MobileNavigation({ disabled = false, ...location }: NavigationLo
       <nav aria-label="Mobile navigation"><List disablePadding>
         {sections.map(({ id, label, href }) => {
           const current = currentLocation(href, id, location);
-          return <ListItemButton key={id} component="a" href={href} selected={Boolean(current)} aria-current={current}>
+          return <ListItemButton key={id} component="a" href={href} selected={Boolean(current)} aria-current={current}
+            onClick={event => { if (preventCurrentPageNavigation(event)) setOpen(false); }}>
             <ListItemText primary={label} />
           </ListItemButton>;
         })}
@@ -56,7 +58,7 @@ export function SectionNavigation({ items, activeId, title, disabled = false }: 
     <Drawer open={open} onClose={() => setOpen(false)} title={title} closeIcon={<CloseIcon />}
       anchor="left" width="min(360px, 100vw)"
       PaperProps={{ role: 'dialog', 'aria-label': 'Documentation sections', 'aria-modal': true }}>
-      <nav aria-label="Mobile documentation sections"><DocSidebar items={items} activeId={activeId} /></nav>
+      <nav aria-label="Mobile documentation sections"><DocSidebar items={items} activeId={activeId} onCurrentPageClick={() => setOpen(false)} /></nav>
     </Drawer>
   </>;
 }

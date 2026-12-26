@@ -3,6 +3,7 @@ import {join, resolve} from 'node:path';
 import catalog from './api-guides.mjs';
 
 export function platformEntries(repo, root) {
+  const { sdkVersion } = JSON.parse(readFileSync(join(root, 'src/data/lumen-pipeline.json'), 'utf8'));
   const entries = [];
   const packages = [];
   for (const folder of ['packages', 'apps']) {
@@ -12,6 +13,7 @@ export function platformEntries(repo, root) {
       if (!existsSync(join(base, 'package.json'))) continue;
       const pkg = JSON.parse(readFileSync(join(base, 'package.json'), 'utf8'));
       if (pkg.private || !pkg.name?.startsWith('@omnitron-dev/')) continue;
+      if (pkg.version !== sdkVersion) throw new Error(`${pkg.name}@${pkg.version} differs from the documented SDK ${sdkVersion}`);
       const guides = catalog[pkg.name];
       if (!guides) throw new Error(`Package needs a guide mapping: ${pkg.name}`);
       const exports = pkg.exports ?? {'.': {types: pkg.types ?? pkg.main}};

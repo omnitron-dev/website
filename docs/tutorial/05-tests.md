@@ -16,10 +16,11 @@ By the end: the app has tests at every level of the
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D vitest @omnitron-dev/testing
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.38 @omnitron-dev/netron-browser@0.4.38
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom
+cd ../..
 ```
 
 ## Compile backend decorators {#compile-backend-decorators}
@@ -48,7 +49,7 @@ export default defineConfig({
 ```
 
 Set the API's test script to
-`"test": "tsc -p tsconfig.test.json && vitest run"` and add `.test-build/`
+`"test": "tsc6 -p tsconfig.test.json && vitest run"` and add `.test-build/`
 to `.gitignore`. Set `DATABASE_URL` to a disposable database before running
 repository or integration tests; the tests below do not roll back their writes.
 
@@ -206,11 +207,11 @@ describe('<UsersPage>', () => {
         testConfig={{
           mocks: [
             {
-              service:  'users',
+              service:  'users@1.0.0',
               method:   'list',
               response: [
-                { id: '1', name: 'Alice', email: 'a@b.c', roles: ['user'] },
-                { id: '2', name: 'Bob',   email: 'b@c.d', roles: ['admin'] },
+                { id: '1', name: 'Alice', email: 'a@b.c' },
+                { id: '2', name: 'Bob',   email: 'b@c.d' },
               ],
             },
           ],
@@ -220,8 +221,8 @@ describe('<UsersPage>', () => {
       </TestNetronProvider>
     );
 
-    await screen.findByText('Alice — a@b.c — [user]');
-    expect(screen.getByText('Bob — b@c.d — [admin]')).toBeInTheDocument();
+    await screen.findByText('Alice — a@b.c');
+    expect(screen.getByText('Bob — b@c.d')).toBeInTheDocument();
   });
 });
 ```
@@ -348,7 +349,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: 9 }
+        with: { version: '12.31.0' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile

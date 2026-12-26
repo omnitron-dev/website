@@ -88,7 +88,7 @@ class WelcomeMailer {
 | `delimiter`         | `string` — namespace separator                                    | `'.'`         |
 | `maxListeners`      | `number`                                                          | `100`         |
 | `verboseMemoryLeak` | `boolean`                                                         | —             |
-| `history`           | `{ enabled, maxSize?, ttl? }`                                     | `maxSize: 1_000` |
+| `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError`           | `(error, event, data) => void`                                    | —             |
 | `schemas`           | `Record<string, ZodSchema>` — event payload schemas               | —             |
@@ -109,7 +109,7 @@ this.events.emit('user.created', payload);
 const results = await this.events.emitAsync('user.created', payload);
 
 // Serial — listeners run one after another; resolves with their results
-const results = await this.events.emitSerial('user.created', payload);
+const serialResults = await this.events.emitSerial('user.created', payload);
 
 // Reduce — pipe payload through listeners, each transforming the previous result
 const final = await this.events.emitReduce('user.transform', input, initialValue);
@@ -119,6 +119,7 @@ const final = await this.events.emitReduce('user.transform', input, initialValue
 | ------------------------------------------------------- | ------------------------------------------------ |
 | `emit<T>(event, data?, options?)`                       | `boolean`                                        |
 | `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — handler return values         |
+| `emitAcknowledged<T>(event, data, { metadata }?)` | `Promise<void>` after accepted local delivery (0.4.38+) |
 | `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                 |
 | `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                     |
 
@@ -126,6 +127,52 @@ const final = await this.events.emitReduce('user.transform', input, initialValue
 synchronous throws. Multiple failed groups produce `AggregateError`. Handler
 error policies still apply. Await and handle this promise at the operation
 boundary; event delivery does not roll back committed domain effects.
+
+### When can the producer acknowledge an event? {#acknowledged-delivery}
+
+Starting with 0.4.38, use `emitAcknowledged` when processing an outbox row
+requires a local consumer to finish. It waits for matching immediate handlers
+one at a time, highest priority first. Matching wildcard subscriptions and
+discovered decorators participate.
+
+The following example runs entirely in one process. Install matching versions
+of `@omnitron-dev/titan-events` and `@omnitron-dev/eventemitter`. In a Titan
+application, use the injected `EventsService` from the quickstart.
+
+```typescript
+import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
+import { EventMetadataService, EventsService } from '@omnitron-dev/titan-events';
+
+const events = new EventsService(new EnhancedEventEmitter(), new EventMetadataService());
+const completed = new Set<string>();
+
+events.subscribe('report.ready', async (_data, metadata) => {
+  completed.add(metadata.id);
+});
+
+await events.emitAcknowledged('report.ready', { report: 'weekly' }, {
+  metadata: { id: 'report-42' },
+});
+console.log(completed.has('report-42')); // true
+await events.onDestroy();
+```
+
+| What happens | What the producer observes |
+| --- | --- |
+| At least one listener accepts the event and all complete | The promise resolves. The producer can conditionally acknowledge the row. |
+| No listener matches, or every filter skips the event | The promise rejects. Keep the row available for recovery. |
+| One matching handler fails | The remaining listeners still run. The promise rejects after they settle. Multiple failures produce an `AggregateError`. |
+| Delivery depends on batching, throttling, debouncing, timed listeners or bubbling | Acknowledgement rejects. Use immediate handlers for this path. |
+
+In a durable outbox, keep the row lock, database effects and conditional
+acknowledgement in one database transaction. Check that exactly one row
+changed. Let the outbox own retries and reuse the same `metadata.id`.
+A crash after an external call can cause another attempt, so the receiving
+system must deduplicate that ID.
+
+For sensitive payloads, configure `history: { enabled: true, metadataOnly: true }`.
+This retains the topic, event ID, timing and failure status. Payloads, extra
+metadata and error text are omitted. These records cannot be replayed.
 
 ### Subscribe / unsubscribe {#subscribe--unsubscribe}
 
@@ -158,18 +205,26 @@ boundary; event delivery does not roll back committed domain effects.
 ```typescript
 const tx = this.events.beginTransaction();
 
-tx.emit('order.created', order);
-tx.emit('audit.log',     { kind: 'order.created', orderId: order.id });
+await tx.emit('order.created', order);
+await tx.emit('audit.log', { kind: 'order.created', orderId: order.id });
 
 if (everythingOk) {
-  await tx.commit();   // every emit fires
+  await tx.commit();   // dispatch the buffered events
 } else {
-  tx.rollback();       // nothing fired
+  await tx.rollback(); // discard before dispatch
 }
 ```
 
-Useful for "either all of these events fire or none" semantics
-within a single request scope.
+In **0.4.38**, this is an in-memory buffer. `tx.emit()` queues the event
+before checking the payload. With a matching subscription, a truthy
+`data.fail` can reject that call without executing a real listener. Roll
+back and discard the buffer if enqueueing fails.
+
+Call `commit()` at most once. It dispatches with ordinary `emit()` and leaves
+the queue intact, so a second commit can repeat the same work. Commit cannot
+confirm asynchronous completion. Rollback clears pending events and cannot
+undo listener effects. For a durable outbox, use
+[acknowledged delivery](#acknowledged-delivery) and a database transaction.
 
 ## Decorators {#decorators}
 

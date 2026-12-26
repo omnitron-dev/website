@@ -1,5 +1,6 @@
 import '@omnitron-dev/prism/components/research/styles.css';
 import './site.css';
+import './request-trace.css';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DocSectionNav, MermaidDiagram, NetronPlayground } from '@omnitron-dev/lumen-ui';
@@ -32,7 +33,10 @@ function SiteClient() {
     const open = () => setSearchOpen(true);
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if ((event.key === '/' && !target?.closest('input,textarea,[contenteditable]')) || ((event.metaKey || event.ctrlKey) && event.key === 'k')) {
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey ||
+          target?.closest('input,textarea,select,[contenteditable]:not([contenteditable=false]),[role="textbox"],[role="dialog"],[role="menu"]')) return;
+      const modified = event.metaKey || event.ctrlKey;
+      if ((!modified && event.key === '/') || (modified && event.key.toLowerCase() === 'k')) {
         event.preventDefault(); open();
       }
     };
