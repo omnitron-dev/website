@@ -196,8 +196,19 @@ reviewed package version. Compare its SHA-512 with the published archive
 and the lockfile before changing that list. Keep publishing credentials
 out of site builds.
 
-GitHub Pages receives the tested static build after all checks pass.
-Manual publication from `main` follows the same checks.
+The site has its own repository. When the platform ships, update the four
+renderer pins, the reviewed lockfile and exceptions, the API index and
+the captured example together. The release link on the home page uses the
+same exact Lumen version that the example checks against the installation.
+
+Xec checks the latest stable GitHub Release of `omnitron-dev/omni` and
+resolves its tag to the commit recorded in the API index. It verifies
+the home page offline with JavaScript disabled. Before deploying the tested
+files, it checks that both the platform release and this site's `main`
+still match the accepted build. A separate read-only job opens the public
+site twice and checks the visible version and link. If a newer release or
+commit supersedes a run, update the pins or rerun CI from the current
+`main`. Manual publication uses the same checks.
 
 Guides may describe newer platform APIs, but live examples and rendering features
 must work with the locked Lumen and Prism versions.

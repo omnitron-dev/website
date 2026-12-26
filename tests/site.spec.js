@@ -2,6 +2,25 @@ import { test, expect } from '@playwright/test';
 import manifest from '../package.json' with { type: 'json' };
 import apiIndex from '../src/data/api-index.json' with { type: 'json' };
 
+const sdk = manifest.dependencies['@omnitron-dev/lumen'];
+
+async function expectHomeRelease(page) {
+  const link = page.locator('a.release');
+  const label = `Omnitron ${sdk}`;
+  await expect(link).toHaveAttribute('href', `https://github.com/omnitron-dev/omni/releases/tag/v${sdk}`);
+  await expect(link).toHaveAccessibleName(label);
+  await expect(link).toHaveText(label);
+  await expect(link).toBeInViewport({ ratio: 1 });
+  const first = await link.evaluate(anchor => {
+    const text = anchor.firstChild;
+    if (text?.nodeType !== Node.TEXT_NODE) return null;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return { text: text.data, lines: range.getClientRects().length };
+  });
+  expect(first).toEqual({ text: label, lines: 1 });
+}
+
 async function chooseTheme(page, mode) {
   await page.getByRole('button', { name: /^Color theme:/ }).click();
   await page.getByRole('menuitem', { name: new RegExp('^' + mode + '(?: · current)?$') }).click();
@@ -18,10 +37,10 @@ for (const width of [320, 768, 1440]) {
       for (const [name, route] of [['home', '/'], ['guide', '/docs/lumen/this-site']]) {
         const response = await page.goto(route);
         expect(response.status()).toBe(200);
-        if (name === 'home') await expect(page.locator('.release-rail span')).toHaveText('Omnitron ' + manifest.dependencies['@omnitron-dev/lumen']);
         await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', mode);
         await expect(page.locator('h1')).toHaveCount(1);
         await page.evaluate(() => document.fonts.ready);
+        if (name === 'home') await expectHomeRelease(page);
         await expect(page.locator('.brand .MuiTypography-root')).toHaveCSS('color', mode === 'dark' ? 'rgb(230, 237, 240)' : 'rgb(22, 32, 38)');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         const bottomGap = await page.evaluate(() => document.documentElement.scrollHeight - document.querySelector('.site-colophon').getBoundingClientRect().bottom - window.scrollY);
@@ -445,11 +464,16 @@ test('documentation remains readable without JavaScript using the system palette
   try {
     const page = await context.newPage();
     await page.goto('/');
-    const release = page.locator('.release-rail');
-    await expect(release).toHaveAttribute('href', '/docs/community/changelog');
-    await expect(release.locator('span')).toHaveText('Omnitron ' + manifest.dependencies['@omnitron-dev/lumen']);
-    await release.click();
-    await expect(page.locator('main')).toContainText('Omnitron ' + manifest.dependencies['@omnitron-dev/lumen']);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectHomeRelease(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    const notes = page.getByRole('link', { name: 'What’s new', exact: true });
+    await expect(notes).toHaveAttribute('href', '/docs/community/changelog');
+    await notes.click();
+    await expect(page.locator('main')).toContainText('Omnitron ' + sdk);
     await page.goto('/docs/intro');
     await expect(page.locator('.omnitron-site')).toHaveCSS('background-color', 'rgb(243, 246, 247)');
     await expect(page.locator('.brand .MuiTypography-root')).toHaveCSS('color', 'rgb(22, 32, 38)');

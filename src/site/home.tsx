@@ -36,9 +36,13 @@ export function Home({ sdkVersion, serverCode, clientCode }: { sdkVersion: strin
     <header className="home-hero">
       <div className="hero-grid">
         <div>
-          <Link className="release-rail" href="/docs/community/changelog">
-            <span>Omnitron {sdkVersion}</span> What’s new <ArrowRightIcon aria-hidden="true" />
-          </Link>
+          <div className="release-rail">
+            <Link className="release" href={`https://github.com/omnitron-dev/omni/releases/tag/v${sdkVersion}`}
+              title="View this release on GitHub">
+              {`Omnitron ${sdkVersion}`}<ArrowUpRightIcon aria-hidden="true" />
+            </Link>
+            <Link href="/docs/community/changelog">What’s new <ArrowRightIcon aria-hidden="true" /></Link>
+          </div>
           <h1>From service<br />to <em>screen.</em></h1>
           <p className="hero-lead">TypeScript services on infrastructure you control.</p>
           <p className="hero-description">Call a Titan service over HTTP, then connect a React client. Your data and operational history stay in the stores you choose.</p>

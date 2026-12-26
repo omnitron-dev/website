@@ -16,18 +16,33 @@ body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:i
   align-items: center;
 }
 .home .release-rail {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .7rem;
-  color: var(--omni-text-muted);
-  font-size: .875rem;
-  text-decoration: none;
-  padding-block: .5rem;
+  gap: .25rem .875rem;
   margin-bottom: 1.2rem;
 }
-.release-rail span { color: var(--omni-accent); font: 500 .85rem var(--omni-font-mono); }
+.release-rail a {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 2.25rem;
+  color: var(--omni-text-muted);
+  font-size: .875rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.release-rail .release {
+  color: var(--omni-accent);
+  font: 500 .8125rem/1.4 var(--omni-font-mono);
+  padding-inline: .625rem;
+  border: 1px solid color-mix(in srgb, currentColor 32%, var(--omni-border));
+  border-radius: .5rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
 .release-rail svg { font-size: 1rem; }
-.release-rail:hover { text-decoration: underline; text-underline-offset: 4px; }
+.release-rail a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.release-rail .release:is(:hover, :focus-visible) { border-color: currentColor; }
 .eyebrow { font: .8rem/1.4 var(--omni-font-mono); letter-spacing: .08em; color: var(--omni-accent); margin: 0 0 1rem; }
 .home h1 {
   font-size: clamp(2.6rem,6.9vw,6.25rem);

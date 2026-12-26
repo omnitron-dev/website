@@ -37,6 +37,39 @@ test('Pages installs the two locked graphs anonymously with the same pinned Xec 
     steps.findIndex(step => step.uses?.startsWith('actions/upload-pages-artifact@')));
 });
 
+test('the same Xec proof binds the platform, rendered link, deployment and live site', () => {
+  const { parse } = createRequire(createRequire(import.meta.url).resolve('@omnitron-dev/lumen-ast'))('yaml');
+  const { jobs, permissions } = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  const { build, deploy, verify } = jobs;
+  const gates = job => job.steps.filter(s => s.uses?.startsWith('xec-sh/xec/.github/actions/docs-release@'));
+  const checks = [...gates(build), ...gates(deploy), ...gates(verify)];
+  assert.deepEqual([build, deploy, verify].map(job => gates(job).length), [2, 1, 1]);
+  assert.match(checks[0].uses, /@[a-f0-9]{40}$/);
+  assert.ok(checks.every(s => s.uses === checks[0].uses && s.with['platform-repository'] === 'omnitron-dev/omni'));
+  assert.ok(checks.every(s => s.with['platform-packages'] === '@omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui @omnitron-dev/prism'));
+  const [release, preview, before, live] = checks;
+  assert.equal(release.id, 'release');
+  assert.equal(build.outputs.revision, '${{ steps.release.outputs.revision }}');
+  assert.equal(build.outputs.proof, '${{ steps.release.outputs.proof }}');
+  assert.equal(preview.with.expected, build.outputs.proof);
+  assert.equal(preview.with['platform-revision'], build.outputs.revision);
+  assert.equal(preview.with.artifact, 'build');
+  assert.equal(build.steps.find(s => s.uses?.startsWith('actions/upload-pages-artifact@')).with.path,
+    '${{ steps.rendered.outputs.artifact }}');
+  for (const action of [before, live]) {
+    assert.equal(action.with.expected, '${{ needs.build.outputs.proof }}');
+    assert.equal(action.with['platform-revision'], '${{ needs.build.outputs.revision }}');
+  }
+  assert.ok(deploy.steps.indexOf(before) < deploy.steps.findIndex(s => s.uses?.startsWith('actions/deploy-pages@')));
+  assert.equal(live.with.product, 'Omnitron');
+  assert.equal(live.with.site, 'https://omnitron.dev/');
+  assert.equal(preview.with.site, live.with.site);
+  assert.equal(preview.with.product, live.with.product);
+  assert.deepEqual(verify.needs, ['build', 'deploy']);
+  assert.deepEqual(verify.permissions ?? permissions, { contents: 'read' });
+  assert.equal(deploy.permissions.pages, 'write');
+});
+
 const known = { package: { name: 'picomatch', ecosystem: 'npm' }, version: '4.0.7' };
 const advisory = { id: 'GHSA-fc5q-39xc-vjpf' };
 const report = results => async () => Response.json({ results });

@@ -244,6 +244,9 @@ importers:
       '@xec-sh/cli':
         specifier: 0.13.10
         version: 0.13.10
+      '@xec-sh/ops':
+        specifier: 0.13.10
+        version: 0.13.10
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'

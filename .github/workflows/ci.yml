@@ -34,6 +34,9 @@ jobs:
 
   build:
     needs: public-content
+    outputs:
+      revision: ${{ steps.release.outputs.revision }}
+      proof: ${{ steps.release.outputs.proof }}
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     name: Build & verify (Node 24)
     runs-on: ubuntu-24.04
@@ -48,6 +51,13 @@ jobs:
           node-version: '24.13.0'
           package-manager-cache: false
 
+      - name: Match the SDK pins and API index to the latest platform release
+        id: release
+        uses: xec-sh/xec/.github/actions/docs-release@99810e1d1f66e3082cc0eaaf2f21a027ede25cbd
+        with:
+          platform-repository: omnitron-dev/omni
+          platform-packages: '@omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui @omnitron-dev/prism'
+
       - name: Verify the website package manager against its lockfile
         uses: xec-sh/xec/.github/actions/setup-pnpm@ebc2cf7df4d6d56464ef26ee579109b8629ba7f1
 
@@ -59,21 +69,11 @@ jobs:
           node scripts/check-dependency-audit.js
           node --test tests/dependency-audit.node.js
 
-      - name: Read the API index source revision
-        id: source
-        run: |
-          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
-          import { readFileSync } from 'node:fs';
-          const { revision } = JSON.parse(readFileSync('src/data/api-index.json', 'utf8'));
-          if (!/^[a-f0-9]{40}$/.test(revision)) throw Error('API index must name a full Omni commit');
-          console.log('revision=' + revision);
-          NODE
-
       - name: Check out documented platform source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: omnitron-dev/omni
-          ref: ${{ steps.source.outputs.revision }}
+          ref: ${{ steps.release.outputs.revision }}
           path: .source/omni
           persist-credentials: false
 
@@ -97,6 +97,18 @@ jobs:
       - name: Verify production routes and interactions
         run: pnpm test:browser
 
+      - name: Verify the visible version and release link offline
+        id: rendered
+        uses: xec-sh/xec/.github/actions/docs-release@99810e1d1f66e3082cc0eaaf2f21a027ede25cbd
+        with:
+          platform-repository: omnitron-dev/omni
+          platform-packages: '@omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui @omnitron-dev/prism'
+          platform-revision: ${{ steps.release.outputs.revision }}
+          expected: ${{ steps.release.outputs.proof }}
+          site: https://omnitron.dev/
+          product: Omnitron
+          artifact: build
+
       # The platform can pin a different pnpm. Switch after the last site command.
       - name: Verify the platform package manager against its own lockfile
         uses: xec-sh/xec/.github/actions/setup-pnpm@ebc2cf7df4d6d56464ef26ee579109b8629ba7f1
@@ -114,7 +126,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: ./build
+          path: ${{ steps.rendered.outputs.artifact }}
 
       - name: Upload build artifact (on failure, for debugging)
         if: failure()
@@ -139,9 +151,52 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Recheck the current website and release before deployment
+        uses: xec-sh/xec/.github/actions/docs-release@99810e1d1f66e3082cc0eaaf2f21a027ede25cbd
+        with:
+          platform-repository: omnitron-dev/omni
+          platform-packages: '@omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui @omnitron-dev/prism'
+          platform-revision: ${{ needs.build.outputs.revision }}
+          expected: ${{ needs.build.outputs.proof }}
+
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Deploy verified artifact
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Keep dependency installation and browser execution outside the Pages write job.
+  verify:
+    name: Verify public release
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+      - name: Verify the website package manager against its lockfile
+        uses: xec-sh/xec/.github/actions/setup-pnpm@ebc2cf7df4d6d56464ef26ee579109b8629ba7f1
+      - name: Install the locked Xec and browser clients
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium --no-shell
+      - name: Check first and repeat visits without JavaScript
+        uses: xec-sh/xec/.github/actions/docs-release@99810e1d1f66e3082cc0eaaf2f21a027ede25cbd
+        with:
+          platform-repository: omnitron-dev/omni
+          platform-packages: '@omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui @omnitron-dev/prism'
+          platform-revision: ${{ needs.build.outputs.revision }}
+          expected: ${{ needs.build.outputs.proof }}
+          site: https://omnitron.dev/
+          product: Omnitron
