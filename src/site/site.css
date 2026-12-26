@@ -206,14 +206,17 @@ body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:i
 .console-guide { margin-block: 1.25rem; min-width: 0; }
 .console-screen { margin: 0; min-width: 0; }
 .console-screen > a { display: block; cursor: zoom-in; }
-.console-screen img { display: block; width: 100%; height: auto; border: 1px solid var(--omni-border); border-radius: var(--omni-radius); }
+.console-screen picture { display: block; border: 1px solid var(--omni-border); border-radius: var(--omni-radius); overflow: hidden; }
+/* Reserve the selected source's space even while the previous image is still decoded. */
+.console-screen img { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; object-fit: contain; }
 .console-screen figcaption { margin-top: .9rem; color: var(--omni-text-muted); font-size: .9375rem; line-height: 1.6; text-wrap: pretty; }
 @media (max-width: 900px) {
   .console-feature { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .console-feature h2 { max-width: none; }
 }
 @media (max-width: 540px) {
-  .console-screen img { max-width: 320px; margin-inline: auto; }
+  .console-screen picture { max-width: 320px; margin-inline: auto; }
+  .console-screen img { aspect-ratio: 320 / 850; }
 }
 .site-search-control .wide-search { display: none; }
 .site-search-control kbd { margin-inline-start: 1.25rem; font-size: .8rem; }

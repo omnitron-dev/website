@@ -193,11 +193,53 @@ test('the Console preview keeps workspace, application and screenshot in sync', 
   await tour.screenshot({ path: testInfo.outputPath('console-1440.png') });
   await page.getByRole('button', {name:/Color theme/}).click();
   await page.getByRole('menuitem', {name:'Light'}).click();
+  await expect(page.getByRole('menu', {includeHidden:true})).toHaveCount(0);
   await loaded('readiness-light');
-  await page.setViewportSize({width:320,height:850});
-  await screen.scrollIntoViewIfNeeded();
+
+  // Changing the source must reserve the mobile aspect ratio before the
+  // first byte arrives. Measure the caption relative to the panel so the
+  // check remains independent of the document's scroll position.
+  const geometry = () => tour.evaluate(async element => {
+    await document.fonts.ready;
+    const panel = element.getBoundingClientRect();
+    const caption = element.querySelector('[role="tabpanel"] figcaption').getBoundingClientRect();
+    return { height: panel.height, caption: caption.top - panel.top };
+  });
+  const mobile = Promise.withResolvers();
+  let requested = false;
+  let reserved;
+  await page.route('/img/console/readiness-mobile.png', async route => {
+    requested = true;
+    await mobile.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await page.setViewportSize({width:320,height:850});
+    await screen.scrollIntoViewIfNeeded();
+    await expect.poll(() => requested).toBe(true);
+    reserved = await geometry();
+  } finally {
+    mobile.resolve();
+  }
   await loaded('readiness-mobile');
+  await screen.evaluate(img => img.decode());
+  const decoded = await geometry();
+  expect(Math.abs(decoded.height - reserved.height)).toBeLessThan(0.5);
+  expect(Math.abs(decoded.caption - reserved.caption)).toBeLessThan(0.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // The mobile panel and its caption are taller than the phone. Keep the
+  // breakpoint, but fit the entire panel below the sticky header for the shot.
+  const header = page.locator('.site-header');
+  const clearance = Math.ceil((await header.boundingBox()).height) + 16;
+  const height = Math.ceil((await tour.boundingBox()).height) + clearance * 2;
+  await page.setViewportSize({ width: 320, height: Math.max(850, height) });
+  await tour.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  await expect(tour).toBeInViewport({ ratio: 1 });
+  expect((await tour.boundingBox()).y).toBeGreaterThanOrEqual((await header.boundingBox()).height);
   await tour.screenshot({ path: testInfo.outputPath('console-320.png') });
+  await page.setViewportSize({width:320,height:850});
+  await loaded('readiness-mobile');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await overview.click();
   await loaded('overview-mobile');
