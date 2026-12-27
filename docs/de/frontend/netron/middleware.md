@@ -6,17 +6,16 @@ title: "Middleware-Pipeline"
 description: "Dreistufige Middleware-Pipeline, integrierte Middleware und benutzerdefinierte Middleware."
 locale: "de"
 canonicalId: "frontend/netron/middleware"
-canonicalSha256: "3e036e78e9d56e14"
+canonicalSha256: "924548cf75b1793b"
 ---
 
 # Middleware-Pipeline {#middleware}
 
-Die Middleware-Pipeline umschließt jeden RPC-Aufruf – für
-Authentifizierung, Logging, Timing, Fehlertransformation, CSRF und
-benutzerdefinierte Hooks. Sie besteht aus drei Stufen, innerhalb
-derer die Ausführung nach Priorität geordnet erfolgt.
+Die Middleware-Pipeline läuft rund um jeden RPC-Aufruf –
+Authentifizierung, Logging, Zeitmessung, Fehlertransformation, CSRF, benutzerdefinierte Hooks.
+Drei Phasen, innerhalb jeder Phase nach Priorität geordnet.
 
-Middleware in `@omnitron-dev/netron-browser` sind **Factory-Funktionen,
+Middleware in `@omnitron-dev/netron-browser` besteht aus **Factory-Funktionen,
 die eine `MiddlewareFunction` zurückgeben** – es gibt keine
 Middleware-Klassen. Sie registrieren sie an einem `HttpClient` oder
 `WebSocketClient` (nicht an `NetronClient` – siehe
@@ -34,22 +33,22 @@ flowchart LR
   Err --> Out
 ```
 
-| Stufe | Konstante | Ausführungszeitpunkt | Typische Anwendungsfälle |
-| ----- | --------- | -------------------- | ------------------------ |
+| Phase | Konstante | Ausführung | Typische Anwendungsfälle |
+| ----- | --------- | ---------- | ------------------------ |
 | `pre-request` | `MiddlewareStage.PRE_REQUEST` | Vor dem Transport-Aufruf | Auth-Header anhängen, CSRF-Token anhängen, Zeitmessung starten |
-| `post-response` | `MiddlewareStage.POST_RESPONSE` | Nach erfolgreichem Transport-Aufruf | Antwort protokollieren/messen, Antwort-Header auslesen |
-| `error` | `MiddlewareStage.ERROR` | Nachdem der Transport einen Fehler geworfen hat | Token aktualisieren und wiederholen (Auth), Fehler transformieren |
+| `post-response` | `MiddlewareStage.POST_RESPONSE` | Nach erfolgreichem Transport-Aufruf | Antwort protokollieren/messen, Response-Header lesen |
+| `error` | `MiddlewareStage.ERROR` | Nachdem der Transport einen Fehler geworfen hat | Token aktualisieren und erneut versuchen (Auth), Fehler transformieren |
 
-Innerhalb einer Stufe wird eine niedrigere `priority` zuerst ausgeführt
-(Standardwert `100`). Die `error`-Stufe führt Ihre Fehler-Middleware aus;
-beim HTTP-Transport löst eine Middleware, die einen Auth-Retry signalisiert,
-genau **ein** erneutes Senden der Anfrage aus (siehe
+Innerhalb einer Phase wird eine niedrigere `priority` zuerst ausgeführt (Standardwert `100`). Die
+Fehlerphase führt Ihre Fehler-Middleware aus; beim HTTP-Transport löst eine
+Middleware, die einen Auth-Retry signalisiert, genau **ein**
+erneutes Senden der Anfrage aus (siehe
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
 > Retry, Caching und Circuit-Breaking sind in diesem Paket **keine**
 > Middleware – siehe [Was keine Middleware ist](#not-middleware).
 
-## Aufbau einer Middleware {#middleware-shape}
+## Struktur einer Middleware {#middleware-shape}
 
 Eine Middleware ist eine einfache Funktion: `(ctx, next) => …`. Rufen Sie
 `await next()` auf, um den Rest der Kette auszuführen.
@@ -106,8 +105,8 @@ interface ClientMiddlewareContext {
 }
 ```
 
-Die Konfiguration pro Middleware (`MiddlewareConfig`, bis auf `name`
-alles optional):
+Die Konfiguration pro Middleware (`MiddlewareConfig`, alle Felder bis auf
+`name` optional):
 
 ```typescript
 interface MiddlewareConfig {
@@ -124,7 +123,7 @@ interface MiddlewareConfig {
 
 `client.use(middleware, config?, stage?)` registriert eine Middleware
 und gibt `this` zurück (verkettbar). Verfügbar auf `HttpClient` und
-`WebSocketClient`. `stage` ist standardmäßig
+`WebSocketClient`. `stage` verwendet standardmäßig
 `MiddlewareStage.PRE_REQUEST`.
 
 ```typescript
@@ -145,9 +144,8 @@ client
   .use(createLoggingMiddleware({ logRequestPayload: true }));
 ```
 
-Alternativ können Sie eine Pipeline vorab erstellen und übergeben. Die
-Option `middleware` ist ein **einzelner** `IMiddlewareManager` (eine
-`MiddlewarePipeline`-Instanz) – **kein Array**:
+Alternativ erstellen Sie vorab eine Pipeline und übergeben diese. Die Option `middleware`
+ist ein **einzelner** `IMiddlewareManager` (eine `MiddlewarePipeline`-Instanz) – **kein Array**:
 
 ```typescript
 import {
@@ -168,25 +166,23 @@ const client = new HttpClient({
 
 **`createClient()` / `NetronClient` hat keine `middleware`-Option.** Die
 High-Level-API `createClient()` / `NetronClient` stellt **keine**
-`middleware`-Option bereit. Um Middleware zu registrieren, instanziieren
-Sie direkt einen `HttpClient` oder `WebSocketClient` und verwenden
-`.use(...)` (oder die obige Pipeline-Option `middleware`).
+Middleware-Option bereit. Um Middleware zu registrieren, instanziieren Sie direkt einen
+`HttpClient` oder `WebSocketClient` und verwenden `.use(...)` (oder
+die oben genannte `middleware`-Pipeline-Option).
 
 ## Integrierte Middleware {#built-in-middleware}
 
 Die meisten Factories können direkt aus dem Paket-Root
-(`@omnitron-dev/netron-browser`) importiert werden. Die beiden
-Auth-**Fehler**-Helper befinden sich ausschließlich im Subpfad
-`/middleware` – dies wird jeweils im Text vermerkt.
+(`@omnitron-dev/netron-browser`) importiert werden. Die beiden Auth-**Fehler**-Helper
+befinden sich ausschließlich im `/middleware`-Subpfad – sie sind entsprechend gekennzeichnet.
 
 ### `createAuthMiddleware` {#createauthmiddleware}
 
-Hängt das Auth-Token in der **`pre-request`**-Stufe an ausgehende
-Anfragen an. `tokenProvider` ist erforderlich; alle anderen Optionen
-sind optional. Für den Cookie-Modus (T#176) kann eine `transport`-Strategie
-(Bearer / Cookie / Hybrid) übergeben werden; wird sie weggelassen, wird
-aus den Legacy-Optionen `headerName` / `tokenPrefix` ein Bearer-Transport
-synthetisiert.
+Hängt in der **`pre-request`**-Phase das Auth-Token an ausgehende Anfragen an.
+`tokenProvider` ist erforderlich; alles Weitere ist optional.
+Eine `transport`-Strategie (Bearer / Cookie / Hybrid) kann für den
+T#176-Cookie-Modus angegeben werden; fehlt sie, wird ein Bearer-Transport
+aus den Legacy-Optionen `headerName` / `tokenPrefix` synthetisiert.
 
 ```typescript
 import {
@@ -217,20 +213,19 @@ Token-Provider-Helper:
 
 - `SimpleTokenProvider(token | () => string | null)` – umschließt einen
   statischen String oder eine Getter-Funktion.
-- `StorageTokenProvider(storage, key)` – liest aus `localStorage` /
-  `sessionStorage`.
+- `StorageTokenProvider(storage, key)` – liest aus
+  `localStorage` / `sessionStorage`.
 
 ### `createAuthErrorMiddleware` {#createautherrormiddleware}
 
-> Importieren Sie aus dem **Subpfad `/middleware`** –
+> Import über den **`/middleware`-Subpfad** –
 > `@omnitron-dev/netron-browser/middleware`. Diese beiden Helper werden
 > nicht vom Paket-Root re-exportiert.
 
-Eine Middleware für die **`error`**-Stufe, die Auth-Fehler behandelt:
-Bei 401 aktualisiert sie das Token über den `AuthenticationClient` und
-signalisiert einen Retry (der HTTP-Transport sendet genau einmal erneut);
-403 und 429 werden über Callbacks gemeldet. Registrieren Sie sie in der
-Stufe `ERROR`.
+Eine Middleware der **`error`**-Phase zur Behandlung von Auth-Fehlern: Bei 401
+aktualisiert sie das Token über den `AuthenticationClient` und signalisiert
+einen erneuten Versuch (der HTTP-Transport sendet einmal erneut); 403 und 429 werden
+über Callbacks gemeldet. Registrieren Sie sie in der `ERROR`-Phase.
 
 ```typescript
 import { AuthenticationClient } from '@omnitron-dev/netron-browser';
@@ -256,13 +251,13 @@ client.use(
 
 | Option | Standard | Hinweise |
 | ------ | -------- | -------- |
-| `authClient` | — | **Erforderlich.** `AuthenticationClient`, der für die Aktualisierung verwendet wird |
-| `onSessionExpired` | — | Wird bei 401 aufgerufen, wenn die Aktualisierung fehlschlägt |
+| `authClient` | — | **Erforderlich.** `AuthenticationClient` für den Token-Refresh |
+| `onSessionExpired` | — | Wird bei 401 aufgerufen, wenn der Refresh fehlschlägt |
 | `onAccessDenied` | — | Wird bei 403 mit `{ service, method, userId?, requiredPermissions?, details? }` aufgerufen |
 | `onRateLimited` | — | Wird bei 429 mit `retryAfter` in Sekunden aufgerufen |
-| `maxRetries` | `1` | Maximale Anzahl an Refresh-and-Retry-Versuchen |
+| `maxRetries` | `1` | Maximale Anzahl an Refresh-und-Retry-Versuchen |
 | `retryStatusCodes` | `[401]` | Statuscodes, die Refresh+Retry auslösen |
-| `emitEvents` | `true` | Events auf dem Auth-Client emittieren |
+| `emitEvents` | `true` | Events am Auth-Client auslösen |
 
 Es gibt außerdem eine Kurzform:
 
@@ -278,10 +273,14 @@ client.use(
 );
 ```
 
+Der `/middleware`-Subpfad exportiert zudem die Klassifizierungs-Helper `isAuthError(error)`
+und `isRateLimitError(error)` sowie die `AuthErrorEvents`-Eventnamen-Konstanten,
+die ausgelöst werden, wenn `emitEvents: true` gesetzt ist.
+
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-Protokolliert Anfragen, Antworten und Fehler. Umschließt alle drei
-Stufen rund um `next()`.
+Protokolliert Anfragen, Antworten und Fehler. Umschließt alle drei Phasen
+rund um `next()`.
 
 ```typescript
 import {
@@ -302,17 +301,17 @@ client.use(createLoggingMiddleware({
 | `requestLogLevel` | `'info'` | `LogLevel` |
 | `responseLogLevel` | `'info'` | `LogLevel` |
 | `errorLogLevel` | `'error'` | `LogLevel` |
-| `logRequestPayload` | `false` | `ctx.args` einschließen – in der Produktion vermeiden |
+| `logRequestPayload` | `false` | `ctx.args` einschließen – in Produktion vermeiden |
 | `logResponsePayload` | `false` | `ctx.response.data` einschließen |
 | `skipServices` / `skipMethods` | `[]` | Ausschlusslisten |
 
-Ebenfalls exportiert: das Interface `Logger`, die Klasse `ConsoleLogger`
-und der Typ `LogLevel`.
+Ebenfalls exportiert: das `Logger`-Interface, die `ConsoleLogger`-Klasse und
+der `LogLevel`-Typ.
 
 ### `createTimingMiddleware` {#createtimingmiddleware}
 
-Misst die Aufrufdauer über die `performance`-API, erfasst Metriken in
-einem Collector und kann langsame Aufrufe markieren.
+Misst die Aufrufdauer über die `performance`-API, erfasst Werte in einem
+Collector und kann langsame Aufrufe markieren.
 
 ```typescript
 import {
@@ -337,22 +336,21 @@ collector.getSlowestCalls(10);
 | ------ | -------- | -------- |
 | `collector` | — | `MetricsCollector`; `InMemoryMetricsCollector` wird bereitgestellt |
 | `onMeasure` | — | `(metrics: PerformanceMetrics) => void` pro Aufruf |
-| `slowThreshold` | — | Schwellenwert in ms für den Slow-Call-Callback |
+| `slowThreshold` | — | Schwellenwert in ms für den Callback bei langsamen Aufrufen |
 | `onSlowRequest` | console.warn | Wird aufgerufen, wenn `duration > slowThreshold` |
 | `skipServices` / `skipMethods` | `[]` | Ausschlusslisten |
 
-Ebenfalls exportiert: die Typen `MetricsCollector` / `PerformanceMetrics`
-und `InMemoryMetricsCollector` (Paket-Root). Zur Beobachtung der
-emittierten `performance.measure`-Einträge gibt es zudem
-`createPerformanceObserver(cb)`, das ausschließlich über den Subpfad
-`/middleware` (`@omnitron-dev/netron-browser/middleware`) exportiert wird,
-nicht über den Paket-Root.
+Ebenfalls exportiert: die Typen `MetricsCollector` / `PerformanceMetrics` sowie
+`InMemoryMetricsCollector` (Paket-Root). Zur Beobachtung der erzeugten
+`performance.measure`-Einträge gibt es außerdem `createPerformanceObserver(cb)`,
+das ausschließlich über den `/middleware`-Subpfad
+(`@omnitron-dev/netron-browser/middleware`) exportiert wird, nicht vom Paket-Root.
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
 
-Eine Middleware für die **`error`**-Stufe, die geworfene Fehler in eine
-einheitliche `NormalizedError`-Struktur normalisiert und (optional)
-Fehlercodes benutzerfreundlichen Meldungen zuordnet.
+Eine Middleware der **`error`**-Phase, die geworfene Fehler in eine
+einheitliche `NormalizedError`-Struktur normalisiert und (optional) Fehlercodes
+auf benutzerfreundliche Meldungen abbildet.
 
 ```typescript
 import {
@@ -377,15 +375,15 @@ client.use(createErrorTransformMiddleware({
 | `skipServices` / `skipMethods` | `[]` | Ausschlusslisten |
 
 Ebenfalls exportiert: `defaultErrorTransformer`, `CommonErrorMessages`
-sowie die Type Guards `isRetryableError`, `isClientError`,
+sowie die Type-Guards `isRetryableError`, `isClientError`,
 `isServerError`.
 
 ### `createCsrfMiddleware` {#createcsrfmiddleware}
 
-Pre-Request-Middleware für die Cookie-basierte Authentifizierung (T#176).
-Liest das CSRF-Cookie aus und sendet es im `X-CSRF-Token`-Header zurück
-(Double-Submit). Ist außerhalb des Browsers oder vor dem Setzen des
-Cookies ein No-Op.
+Pre-Request-Middleware für Cookie-basierte Authentifizierung (T#176). Liest das
+CSRF-Cookie aus und sendet es im `X-CSRF-Token`-Header zurück
+(Double-Submit). Führt außerhalb des Browsers oder vor dem Setzen des Cookies
+keine Aktion aus (No-op).
 
 ```typescript
 import { createCsrfMiddleware } from '@omnitron-dev/netron-browser';
@@ -400,18 +398,16 @@ client.use(createCsrfMiddleware({
 | Option | Standard | Hinweise |
 | ------ | -------- | -------- |
 | `cookieName` | `'omni_csrf'` | Auszulesendes CSRF-Cookie |
-| `headerName` | `'X-CSRF-Token'` | Header, in dem das Token zurückgesendet wird |
+| `headerName` | `'X-CSRF-Token'` | Header für das Zurücksenden |
 | `skipMethods` | `[]` | `service.method`-Paare, die der Server ausgenommen hat |
 
-Registrieren Sie diese Middleware zusammen mit `createAuthMiddleware`,
-wenn Sie den Cookie-Token-Transport verwenden; im Bearer-Modus wird sie
-nicht benötigt.
+Registrieren Sie diese zusammen mit `createAuthMiddleware`, wenn Sie den
+Cookie-Token-Transport verwenden; im Bearer-Modus wird sie nicht benötigt.
 
 ## Benutzerdefinierte Middleware {#custom-middleware}
 
-Jede `(ctx, next)`-Funktion ist zulässig. Lesen oder schreiben Sie
-`ctx.request.headers` vor `next()` und prüfen Sie `ctx.response` /
-`ctx.error` danach.
+Jede `(ctx, next)`-Funktion funktioniert. Lesen/schreiben Sie `ctx.request.headers`
+vor `next()`; prüfen Sie `ctx.response` / `ctx.error` danach.
 
 ```typescript
 import type { MiddlewareFunction } from '@omnitron-dev/netron-browser';
@@ -428,8 +424,8 @@ client.use(tenantMiddleware, { name: 'tenant', priority: 50 });
 
 ### Nützliche Muster {#useful-patterns}
 
-**Transport bei einem Cache-Treffer überspringen** (setzen Sie
-`skipRemaining` und befüllen Sie `ctx.response`):
+**Transport bei einem Cache-Treffer überspringen** (`skipRemaining` setzen und
+`ctx.response` befüllen):
 
 ```typescript
 const cacheReadMiddleware: MiddlewareFunction = async (ctx, next) => {
@@ -444,7 +440,7 @@ const cacheReadMiddleware: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-**Fehler-Tagging für Sentry** (in der `ERROR`-Stufe registrieren):
+**Fehler-Tagging für Sentry** (in der `ERROR`-Phase registrieren):
 
 ```typescript
 import { MiddlewareStage } from '@omnitron-dev/netron-browser';
@@ -477,35 +473,33 @@ client.use(myMiddleware, {
 
 ## Reihenfolgeregeln {#ordering-rules}
 
-Innerhalb einer Stufe wird eine niedrigere `priority` zuerst ausgeführt
-(Standardwert `100`). Service- und methodenbezogene Middleware wird mit
-globaler Middleware zusammengeführt, und die gesamte Menge wird neu nach
-Priorität sortiert. Eine typische Reihenfolge:
+Innerhalb einer Phase wird eine niedrigere `priority` zuerst ausgeführt (Standardwert `100`).
+Service- und methodenspezifische Middleware wird mit globaler
+Middleware zusammengeführt und die gesamte Menge erneut nach Priorität sortiert. Eine typische
+Reihenfolge:
 
-| Stufe | Priorität | Middleware | Warum |
+| Phase | Priorität | Middleware | Warum |
 | ----- | --------- | ---------- | ----- |
 | pre-request | 10 | Auth | Token vor dem Transport anhängen |
 | pre-request | 20 | CSRF | CSRF-Header anhängen (Cookie-Modus) |
-| pre-request | 30 | Timing (Start) | Aufruf zeitlich umklammern |
+| pre-request | 30 | Timing (Start) | Aufruf zeitlich umschließen |
 | pre-request | 50 | Tenant / Kontext | Weitere Anfrageattribute |
-| post-response | 30 | Logging | Abschließendes Log |
-| post-response | 50 | Timing (Erfassung) | Latenz aufzeichnen |
+| post-response | 30 | Logging | Abschließendes Protokoll |
+| post-response | 50 | Timing (Erfassung) | Latenz erfassen |
 | error | 10 | Auth-Fehlerbehandlung | Refresh + Retry bei 401 |
 | error | 100 | Fehlertransformation | Geworfenen Fehler normalisieren |
-| error | 200 | Sentry | Melden und anschließend erneut werfen |
+| error | 200 | Sentry | Melden, dann erneut werfen |
 
 ## Was keine Middleware ist {#not-middleware}
 
-Einige Funktionen, die wie Middleware *aussehen*, werden in diesem Paket
-an anderer Stelle konfiguriert – suchen Sie dafür nicht nach
-Middleware-Factories.
+Einige Funktionen, die wie Middleware *aussehen*, werden in diesem Paket an anderer
+Stelle konfiguriert – suchen Sie dafür nicht nach Middleware-Factories.
 
 ### Retry – eine `HttpClient`-Option {#retry--an-httpclient-option}
 
-Das Wiederholen von Anfragen (Retry) ist **keine** Middleware. Es ist
-eine integrierte `HttpClient`-Option: Setzen Sie `retry: true` und
-`maxRetries`. Das Backoff ist exponentiell (`2^n × 1000ms`) und gilt
-**nur für den HTTP-Transport**.
+Request-Retry ist **keine** Middleware. Es ist eine integrierte
+`HttpClient`-Option: Setzen Sie `retry: true` und `maxRetries`. Der Backoff
+erfolgt exponentiell (`2^n × 1000ms`) und gilt **nur für den HTTP-Transport**.
 
 ```typescript
 const client = new HttpClient({
@@ -515,46 +509,45 @@ const client = new HttpClient({
 });
 ```
 
-Siehe [Browser-Client](./browser.md) für alle Client-Optionen.
+Alle Client-Optionen finden Sie unter [Browser-Client](./browser.md).
 
-### Circuit-Breaking & Caching – das Fluent-HTTP-Interface {#circuit-breaking--caching--the-fluent-http-interface}
+### Circuit-Breaking und Caching – das Fluent-HTTP-Interface {#circuit-breaking--caching--the-fluent-http-interface}
 
 Circuit-Breaking und Response-Caching befinden sich im **erweiterten
-Fluent-HTTP-Interface** (`HttpRemotePeer` / `FluentInterface`, dieselbe
-Oberfläche wie `@omnitron-dev/netron-http-core`), nicht in der
+Fluent-HTTP-Interface** (`HttpRemotePeer` / `FluentInterface`,
+dieselbe Oberfläche wie `@omnitron-dev/netron-http-core`), nicht in der
 Middleware-Pipeline:
 
-- **Caching** – `HttpCacheManager`, `CacheOptions` (sowie der
-  Aufruf-Builder `.cache({ ... })`).
+- **Caching** – `HttpCacheManager`, `CacheOptions` (und der
+  aufrufbezogene Fluent-Builder `.cache({ ... })`).
 - **Circuit-Breaking** – `CircuitBreakerOptions`.
-- **Fluent Retry** – `RetryOptions` mit einem `attempts`-Feld
-  (z. B. `.retry({ attempts: 3 })`). Beachten Sie, dass dieses
-  `attempts`-Feld die *Fluent*-Retry-Option ist – sie steht in keinem
-  Zusammenhang mit den obigen `HttpClient`-Optionen `retry`/`maxRetries`,
-  und es gibt keine Retry-Middleware.
+- **Fluent-Retry** – `RetryOptions` mit einem `attempts`-Feld
+  (z. B. `.retry({ attempts: 3 })`). Beachten Sie, dass dieses `attempts`-Feld
+  die *Fluent*-Retry-Option ist – sie steht in keinem Zusammenhang mit den
+  obigen `HttpClient`-Optionen `retry`/`maxRetries`, und es gibt
+  keine Retry-Middleware.
 
-Diese sind für fortgeschrittene Anwendungsfälle über den Paket-Root
-exportiert (`HttpCacheManager`, `RetryManager`, `FluentInterface`,
-`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Sie sind beim
-Fluent-Interface dokumentiert, nicht hier.
+Diese werden für die erweiterte Nutzung aus dem Paket-Root exportiert
+(`HttpCacheManager`, `RetryManager`, `FluentInterface`,
+`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Sie sind
+beim Fluent-Interface dokumentiert, nicht hier.
 
-## Bewährte Praktiken {#best-practices}
+## Best Practices {#best-practices}
 
-- **Immer `await next()` aufrufen.** Fire-and-Forget zerstört die
-  Ausführungsreihenfolge und führt zum Verlust von Antwort oder Fehler.
-- **`ctx.request.headers` vor dem Schreiben initialisieren.** Beide
-  können `undefined` sein (`ctx.request ??= {}; ctx.request.headers ??= {}`).
-- **Fehler in Fehler-Middleware erneut werfen**, sofern Sie ihn nicht
-  wirklich beheben – das Verschlucken von Fehlern verbirgt Ausfälle.
-- **Middleware benennen.** `config.name` erscheint in den
+- **Rufen Sie immer `await next()` auf.** Fire-and-forget zerstört die Reihenfolge und
+  verliert die Antwort bzw. den Fehler.
+- **Initialisieren Sie `ctx.request.headers` vor dem Schreiben.** Beides kann
+  `undefined` sein (`ctx.request ??= {}; ctx.request.headers ??= {}`).
+- **Werfen Sie Fehler in Fehler-Middleware erneut**, sofern Sie sie nicht tatsächlich abfangen und beheben –
+  das Verschlucken von Fehlern verbirgt Fehlschläge.
+- **Benennen Sie Ihre Middleware.** `config.name` erscheint in den
   Pro-Middleware-Metriken der Pipeline (`getMetrics()`).
-- **Keine Payloads in der Produktion protokollieren.** Lassen Sie
-  `logRequestPayload` ausgeschaltet oder nutzen Sie `skipServices` /
-  `skipMethods` für sensible Aufrufe.
+- **Protokollieren Sie in der Produktion keine Payloads.** Lassen Sie `logRequestPayload`
+  deaktiviert oder nutzen Sie `skipServices` / `skipMethods` für sensible Aufrufe.
 
 ## Siehe auch {#see-also}
 
 - [Browser-Client](./browser.md) – `HttpClient`-Optionen einschließlich `retry` / `maxRetries`
 - [Authentifizierung](./auth.md) – `AuthenticationClient`, Token-Transporte, Cookie-Modus
 - [Fehlerbehandlung](./errors.md) – Fehlertypen und -codes
-- [Transporte](./transports.md) – was Middleware umschließt
+- [Transporte](./transports.md) – Was Middleware umschließt

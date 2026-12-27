@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.39 Console](https://github.com/omnitron-dev/omni/tree/v0.4.39/apps/omnitron/webapp).
+This guide follows the [0.4.40 Console](https://github.com/omnitron-dev/omni/tree/v0.4.40/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
@@ -214,11 +214,20 @@ application that happens to be named `omnitron`.
 
 ## Route map {#route-map}
 
-The sidebar and command palette use the same destinations and permissions. The daemon checks each read or action when the Console calls it. After sign-in, open a resource by its workspace and public name.
+The sidebar and command palette use the same destinations, permissions and five
+task groups (**Workspace**, **Delivery**, **Observability**, **Infrastructure**
+and **Administration**). The header provides a labeled **Commands** trigger
+(`Ctrl/Cmd+K`) and an **Account** menu showing your username and role, explicit
+theme choices (**Light**, **Dark**, **Use system theme**), **Keyboard shortcuts**
+and **Sign out**. The daemon checks each read or action when the Console calls it.
+After sign-in, open a resource by its workspace and public name. Invalid or
+unauthorized addresses show an unavailable notice with a direct link to the first
+accessible landing page without replaying denied queries; saved bookmarks validate
+permissions and existing stacks before navigating.
 
 | Where | Sections | Example URLs |
 | --- | --- | --- |
-| System | Projects, Nodes, SSH workspace, Files, Traces, Alerts, Access, Audit, System and Settings | `/projects`, `/nodes`, `/audit` |
+| System | Projects, Nodes, Backups, SSH workspace, Files, Traces, Alerts, Access, Audit, System and Settings | `/projects`, `/nodes`, `/backups`, `/audit` |
 | Project | Applications and Stacks | `/projects/reports/apps`, `/projects/reports/stacks/dev` |
 | Both | Overview, Agent Studio, Releases, Deployments, Pipelines, Logs, Metrics, Topology, Containers and Dashboard Builder | `/` and `/projects/reports`, `/metrics` and `/projects/reports/metrics?stack=dev` |
 
@@ -235,10 +244,14 @@ resident memory reported for the selection.
 
 Read **Process** and **Health** together. An application can be online while its
 health probe is failing. **Health unknown** means the controller has no observation.
-Confirmed failures and degraded applications appear first. **Needs attention**
-filters to those rows. The full table also includes uptime and restarts. With the
-appropriate access, a local name opens that application and a remote name opens
-the stack that reported it.
+Confirmed failures and degraded applications appear first. Use the application
+search field (**Filter applications**, Escape clears while retaining focus)
+together with **Needs attention** to narrow the table. Stopped applications hide
+placeholder zero CPU, memory, uptime and restart numbers; **Resource distribution**
+covers online applications only. If the URL selects a stack that no longer exists
+in the project, Overview displays a warning with **View all stacks**. **Metrics**
+is also linked directly from the system workspace. With the appropriate access, a
+local name opens that application and a remote name opens the stack that reported it.
 
 Expand **Resource distribution** to compare the six largest CPU or memory readings
 in the selection. From Console 0.4.13, the title and chevron share one toggle. Keyboard users can focus it with Tab and toggle with Enter or Space. The scale follows the largest reading. CPU can exceed 100% when
@@ -250,18 +263,23 @@ the error and offers **Retry**. Periodic polling pauses in a hidden tab.
 
 Open **Applications** in a project. Each row identifies one deployment and its stack, process state, observed health, instances, PID, uptime, CPU and memory. Search by application or stack name, or filter by process state. Clearing those filters restores the inventory within the selected stack.
 
-For a local application, **Overview** shows its process measurements and health checks. **Logs** shows its log entries and level filters. **Metrics** loads its history when opened. Operators with the corresponding permissions can start a stopped application, restart or stop a running one, or refresh the observations. Remote lifecycle actions belong to the target stack.
+For a local application, **Overview** shows its process measurements and health checks. **Logs** shows its log entries and level filters. **Metrics** loads its history when opened. Operators with the corresponding permissions can start a stopped application, restart or stop a running one, or refresh the observations. Each row validates its qualified application handle and holds a synchronous per-handle in-flight lock so concurrent clicks on one process cannot duplicate commands while other rows stay responsive; errors stay scoped to that project, stack and handle. If a command times out or loses its RPC acknowledgement, Console advises checking the process before retrying and refreshes the inventory rather than reporting failure as certainty. Remote lifecycle actions belong to the target stack.
 
 ### Stacks {#stacks}
 
 **Stacks** shows cards for the current scope, including runtime status, online
 and configured applications, and node count.
 
-Open a stack to inspect its runtime. The summary shows readiness, coverage and
-any observed failure reasons. **Runtime** lists applications and infrastructure
-together. **Releases & history** loads launch evidence and recorded outcomes
-when opened. **Configuration** shows the declaration and infrastructure policy.
-For an operator with a permitted change, this tab is **Configuration & actions**.
+Open a stack to inspect its runtime. The summary shows readiness, coverage
+(including `X/Y nodes observed` when application inventory is partial),
+replication health (flagging `Check replication on N node(s)` when a node
+reports severity or a last error even with a current queue) and any observed
+failure or preservation issues (`Not ready`). **Runtime** lists applications and
+infrastructure together with a **Process details** toggle that keeps PID, uptime
+and single-instance columns collapsed until requested. **Releases & history**
+loads launch evidence and recorded outcomes lazily when opened and polls release
+state only while active. **Configuration** shows the declaration and infrastructure
+policy. For an operator with a permitted change, this tab is **Configuration & actions**.
 Start, deploy and stop use the normal review and authorization paths.
 
 A stack with a confirmed signed stop offers **Resume installed apps** to operators. The detail page shows each target's receipt, confirmed applications and failure reason. After a partial recovery or a legacy receipt, **Review new stop…** opens the inventory for a fresh review. See [Resume installed applications](./projects.md#resume-installed-applications).
@@ -301,7 +319,7 @@ late answers cannot replace another workspace's counters. Failed observations
 retain their counts with a stale marker. The workspace menu shows configured
 stack totals for inactive projects rather than presenting unobserved status as live.
 
-A local stack's release card labels its durable choice **Selected**. Open **Deploy
+A local stack's release card labels its durable choice **Release for next start**. Open **Deploy
 release…** to check a release. **Prepare release** verifies its files before a
 maintenance window. If the candidate's declarations are missing or stale, an
 administrator can choose **Update declarations…** for that release and stack.
@@ -351,7 +369,10 @@ contract; absence never becomes an invented healthy or zero-loss reading.
 
 Live mode polls `OmnitronLogs.streamLogs`; time ranges and older pages use
 `queryLogs`. Both apply the same node, application, level and label filters.
-Application, node and message search remain visible. **Filters** expands labels,
+History pagination freezes both `from` and `to` bounds and rereads the boundary
+row on each page; if the history shifts underneath the cursor, Console prompts
+you to refresh rather than skipping or duplicating entries. Clearing filters
+preserves the selected project and stack URL parameters. Application, node and message search remain visible. **Filters** expands labels,
 levels, time ranges and the copyable CLI command; its count shows active advanced
 filter groups even while collapsed. Collapsing this panel does not reset the query.
 Messages occupy a separate line on narrow screens and expand with Enter, Space or
@@ -533,6 +554,7 @@ single-trace waterfall, service-map view. Backed by
 - Latest recorded health-check time refreshes with node status, independently of the slower historical aggregation. An unavailable history read retains the last evidence and shows a warning.
 - SSH connectivity test.
 - Per-node actions: drain, remove, edit.
+- Editing a node's host, SSH port, user or authentication method clears any entered SSH credential draft and blocks **Save** until a listed key or password is explicitly selected for the new destination; discovered keys are never auto-selected. Renaming a node keeps its stored credentials. Replacing an encrypted key requires either a new passphrase or explicitly checking the option to remove the stored passphrase. Losing key-discovery access clears only the key and passphrase fields.
 - **Diagnose** reports cluster participation and the recipient operations advertised by that backend. Missing participation evidence from an older daemon is shown as unknown.
 
 In **Nodes → Managed backend updates**, an administrator chooses the build and
@@ -542,6 +564,28 @@ progress. Review each server's candidate, owner and rollback target before choos
 **Apply reviewed plan**. Viewers can reopen the receipt to see what completed and
 where execution stopped. See [fleet handoff](./backend-handoff.md#upgrade-a-fleet-of-managed-backends)
 for artifact staging, CLI commands and recovery.
+
+### Backups {#backups}
+
+Open **Infrastructure → Backups** (`/backups`, system scope) to inspect backup
+coverage, archive records and operation receipts without running mutations. The
+page requires at least one of `OmnitronBackups.getBackupStatus`,
+`OmnitronBackups.listBackups` or `OmnitronBackups.listOperations`. Each tab loads
+independently on open with a manual **Refresh** button and hides previous rows
+if a read fails:
+
+- **Coverage** (`getBackupStatus`): admission pause or unconfirmed-operation
+  warnings, configured schedules (next run, last pass outcome, failures, skipped
+  and excluded counts), scheduled exclusions and per-stack coverage.
+- **Archives** (`listBackups`): searchable table by origin, database, bucket or
+  archive ID with UTC date and size, explicitly noting legacy unrecorded origins
+  and object-body scope.
+- **Operations** (`listOperations`): pending and reviewed backup/restore receipts,
+  including operation IDs and `Reviewed · outcome still unknown` states.
+
+Displayed archive records and schedule names come from the controller index; they
+do not verify destination reachability or prove restore readiness. Use
+[`omnitron backup`](./cli.md#backups) for mutations and operational recovery.
 
 ### Projects {#projects}
 
@@ -611,7 +655,7 @@ The webapp uses the daemon's three human roles (`viewer`, `operator`, `admin`) t
 
 | Surface | Behavior |
 | --- | --- |
-| Navigation and protected pages | Show only when the backing read method is granted |
+| Navigation and protected pages | Show only when the backing read method is granted (`/audit` requires both `OmnitronAudit.available` and `OmnitronAudit.list`; project `/pipelines` requires `OmnitronPipelines.listWorkspace`; `/backups` requires any `OmnitronBackups` read grant) |
 | Mutation controls and dialogs | Hide when the corresponding RPC capability is absent |
 | Access | Show the current account's method grants; administrator account controls require their own grants |
 | SSH workspace | Administrator only, with live session and ownership checks on every operation |

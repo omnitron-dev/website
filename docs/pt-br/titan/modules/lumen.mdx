@@ -1,0 +1,186 @@
+---
+sidebar_position: 10
+id: "pt-br/titan/modules/lumen"
+slug: "/pt-br/docs/titan/modules/lumen"
+title: "Módulo titan-lumen"
+description: "Serviços de documentação expostos via Netron, projeção de acesso, edição durável com verificação de revisão e integração MCP HTTP para aplicações Titan."
+locale: "pt-br"
+canonicalId: "titan/modules/lumen"
+canonicalSha256: "04b1cbde9da8ca79"
+---
+
+# titan-lumen {#titan-lumen}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-lumen</span>
+
+O pacote `@omnitron-dev/titan-lumen` integra os recursos de documentação do Lumen
+em uma aplicação Titan. Ele oferece leitura e busca de documentos projetadas
+para o chamador, contratos de símbolos TypeScript, extração de grafos de
+teoremas, execução autorizada explicitamente em playground QuickJS, edição ao
+vivo durável com verificação de revisão em banco de dados e um adaptador MCP
+HTTP baseado no Netron.
+
+## Instalação {#installation}
+
+```bash
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.40
+```
+
+Dependência peer: `@omnitron-dev/titan`. Adicione `@omnitron-dev/titan-database`
+(com PostgreSQL ou SQLite em arquivo) ao habilitar `liveEdit` durável.
+
+## Registrando o módulo {#registering-the-module}
+
+Registre `LumenModule` com `forRoot` ou `forRootAsync` e, em seguida, exponha
+o `LumenService` resolvido no peer Netron da sua aplicação:
+
+```typescript
+import { Application, Module } from '@omnitron-dev/titan';
+import { LumenModule, LumenService } from '@omnitron-dev/titan-lumen';
+
+@Module({
+  imports: [
+    LumenModule.forRoot({
+      docsDir: '/srv/manual/docs',
+      enablePlayground: false,
+    }),
+  ],
+})
+export class DocsAppModule {}
+
+const app = await Application.create(DocsAppModule);
+const peer = app.netron?.peer;
+if (peer) {
+  await peer.exposeService(app.container.resolve(LumenService));
+}
+```
+
+A aplicação hospedeira controla seus listeners HTTP/WebSocket e seu provedor de
+autenticação. O `LumenService` lê as funções e a identidade do chamador a
+partir do contexto de invocação ativo do Netron (`getCurrentInvocationContext`);
+leituras diretas em processo fora de uma invocação admitida são executadas como
+anônimas. Um corpus vazio retorna resultados vazios; um diretório configurado
+ausente falha explicitamente.
+
+## Opções {#options}
+
+`LumenModuleOptions` configura as raízes do corpus, a política de acesso, a
+execução em playground e a edição durável opcional:
+
+| Opção | Padrão | Efeito |
+| --- | --- | --- |
+| `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | Diretório raiz dos arquivos `.md`, `.mdx` e `.pdx` do corpus |
+| `sourceDir` | — | Raiz opcional de código-fonte TypeScript analisada por `getSymbolContract` |
+| `sourceAccess` | `'internal'` | Nível mínimo de acesso exigido para `getSymbolContract`; regras em nível de arquivo só podem torná-lo mais restritivo |
+| `knowledgeBaseAccess` | — | Piso opcional de acesso aplicado ao consultar uma `KnowledgeBase` anexada |
+| `corpusLimits` | — | Limites `{ maxEntries?, maxBytes?, maxDepth? }` para varreduras completas do corpus; exceder um limite falha em vez de retornar saída parcial |
+| `knowledgeBase` / `kbEnabled` | — | Instância opcional de `@omnitron-dev/kb` integrada ao `search` |
+| `enablePlayground` | `false` | Habilita `executePlayground` dentro de uma worker thread limitada executando QuickJS WASM |
+| `accessFilter` | — | `DocumentAccessOptions` passadas para `AccessFilterService` |
+| `liveEdit` | — | Habilita `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
+| `global` | `false` | Registra as exportações do módulo globalmente |
+
+## Superfície RPC do Netron (`Lumen`) {#netron-rpc-surface}
+
+`LumenService` é registrado sob o nome de serviço Netron `Lumen` e implementa
+`LumenServiceContract`:
+
+| Método | Autorização | Comportamento |
+| --- | --- | --- |
+| `search(query, options?)` | Chamador admitido (anônimo permitido) | Pesquisa arquivos do corpus (e base de conhecimento opcional) projetados para as funções do chamador; `options.locale` é aceito atualmente, mas não filtra os resultados |
+| `getDocument(path)` | Chamador admitido (anônimo permitido) | Retorna o conteúdo do documento projetado para o chamador ou `null` quando ausente ou inacessível |
+| `getEditableDocument(path)` | `lumen.documents.write` | Retorna `{ docId, content, revision, hash, access }` somente quando o chamador pode editar todo o documento não projetado |
+| `saveLiveEdit(payload)` | `lumen.documents.write` | Aplica uma edição `'append'`, `'replace'` ou `'line-range'` verificada em relação a `baseRevision` e `baseHash` |
+| `getSymbolContract(symbol)` | Funções do chamador vs `sourceAccess` | Extrai assinaturas de classes/interfaces TypeScript exportadas de `sourceDir` |
+| `getTheoremGraph()` | Chamador admitido (anônimo permitido) | Extrai objetos matemáticos e arestas de dependência dos documentos permitidos |
+| `executePlayground(code)` | `lumen.playground.execute` + `enablePlayground: true` | Avalia JavaScript em uma worker thread limitada com QuickJS WASM |
+
+Funções fornecidas pelo chamador ou argumentos extras nunca concedem
+`lumen.documents.write` nem `lumen.playground.execute`; a identidade vem
+exclusivamente do contexto de invocação admitido pelo Netron.
+
+## Edição ao vivo durável {#durable-live-editing}
+
+Sem `liveEdit`, o `LumenService` serve arquivos somente leitura de `docsDir` e
+recusa gravações. Para persistir edições de forma durável entre reinicializações:
+
+1. Configure `TitanDatabaseModule` com PostgreSQL ou SQLite em arquivo.
+2. Execute `lumenAuthoringMigration` (`lumen_001_durable_authoring`, que cria
+   `lumen_documents` e `lumen_document_revisions`) por meio do fluxo de
+   migração da sua aplicação — `LiveEditService` nunca executa DDL em tempo de
+   execução.
+3. Passe `liveEdit` para `LumenModule.forRoot`:
+
+```typescript
+import { LumenModule, DEFAULT_MAX_PATCH_BYTES, DEFAULT_MAX_DOCUMENT_BYTES } from '@omnitron-dev/titan-lumen';
+
+const docs = LumenModule.forRoot({
+  docsDir: '/srv/manual/docs',
+  liveEdit: {
+    corpusId: 'engineering-manual',
+    connectionName: 'default',
+    maxPatchBytes: DEFAULT_MAX_PATCH_BYTES,       // 262_144 (256 KiB)
+    maxDocumentBytes: DEFAULT_MAX_DOCUMENT_BYTES, // 2_097_152 (2 MiB)
+  },
+});
+```
+
+`corpusId` deve ser um identificador estável (1–128 caracteres correspondendo a
+`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) compartilhado por todas as instâncias que
+servem o mesmo corpus. Um banco de dados indisponível ou uma tabela de migração
+ausente falha explicitamente em vez de recorrer a arquivos desatualizados em
+disco.
+
+Passe o `content` original retornado por `getEditableDocument` para o
+[`ResearchEditor`](../../frontend/prism/research.md) do Prism (`initialSource`)
+e, em seguida, envie `snapshot.getSource()` para `saveLiveEdit` com o
+`baseRevision` exato e o `baseHash` SHA-256. Uma divergência retorna
+`{ success: false, conflict: true }` em vez de sobrescrever edições mais
+recentes. O Markdown projetado de `getDocument` destina-se apenas à leitura ou
+exportação, nunca à sobrescrita de documentos-fonte.
+
+## Adaptador MCP HTTP {#http-mcp-adapter}
+
+`LumenMcpAdapter` expõe `search_corpus` e `get_document` sobre MCP HTTP
+Streamable (apenas `POST`) encaminhando cada requisição diretamente para o
+manipulador HTTP nativo do Netron no host (`rpcPath`, padrão `'/netron/invoke'`):
+
+```typescript
+import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
+import type { HttpNativeServer } from '@omnitron-dev/titan/netron/transport/http';
+
+function createMcpAdapter(http: HttpNativeServer) {
+  return new LumenMcpAdapter({
+    http,
+    allowedHostnames: ['docs.internal'],
+    allowedOriginHostnames: ['docs.internal'],
+    maxRequestBodyBytes: 1024 * 1024,
+  });
+}
+```
+
+O adaptador não cria um segundo listener HTTP nem uma pilha de autenticação
+separada: os cabeçalhos de autorização recebidos passam por `http.handleRequest`,
+de modo que a admissão do Netron e o `AccessFilterService` aplicam a mesma
+política das chamadas RPC diretas. Por padrão, `allowedHostnames` e
+`allowedOriginHostnames` restringem as requisições a `localhost`, `127.0.0.1`
+e `[::1]`.
+
+## Tokens de DI e exportações {#di-tokens}
+
+| Exportação | Tipo | Finalidade |
+| --- | --- | --- |
+| `LUMEN_OPTIONS_TOKEN` | Token de DI | `LumenModuleOptions` resolvido |
+| `LumenService` | Serviço | Implementação de `@Service({ name: 'Lumen' })` do Netron |
+| `AccessFilterService` | Serviço | Projeção de acesso a documentos e seções |
+| `LiveEditService` | Serviço | Persistência de edições em banco de dados com verificação de revisão |
+| `lumenAuthoringMigration` | Migração | Contrato de esquema (`lumen_documents`, `lumen_document_revisions`) |
+| `LumenMcpAdapter` | Classe | Adaptador MCP HTTP Streamable que delega ao HTTP do Netron |
+| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Constantes | Caminhos padrão e limites em bytes |
+
+## Veja também {#see-also}
+
+- [Visão geral do Lumen](../../lumen/overview.md) — builds estáticos, CLI e MCP local
+- [Arquitetura do Lumen](../../lumen/architecture.md) — análise, projeção e portões de verificação
+- [Espaços de trabalho de pesquisa](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor` e `KnowledgeGraph`
+- [Referência de tokens e RPC](./tokens-reference.mdx) — tokens de DI e serviços Titan expostos na rede

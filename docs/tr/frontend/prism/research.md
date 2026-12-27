@@ -6,29 +6,46 @@ title: "Araştırma çalışma alanları"
 description: "Ortak bir MUI temasıyla bilimsel belgeler, blok düzenleme ve tipli bilgi grafları."
 locale: "tr"
 canonicalId: "frontend/prism/research"
-canonicalSha256: "8b28710f0d77f855"
+canonicalSha256: "4ec683dfd0b30f75"
 ---
 
 # Araştırma çalışma alanları {#research-workspaces}
 
-Prism, araştırma uygulamaları için bağımsız olarak birleştirilebilen bileşenler sunar:
+Prism, araştırma uygulamaları için bağımsız olarak bir araya getirilebilen bileşenler sunar:
 
-| Bileşen | İçe Aktarım | Sorumluluk |
+| Bileşen | İçe aktarma | Sorumluluk |
 | --- | --- | --- |
-| `ResearchDocument` | `@omnitron-dev/prism/components/research` | Markdown, denklemler, diyagramlar, kaynak üst verileri ve kayıtlı etkileşimli blokları oluşturma |
-| `ResearchEditor` | `@omnitron-dev/prism/components/research-editor` | Bilimsel blokları düzenleme ve tam bir kaynak anlık görüntüsü sağlama |
-| `MathInput` | `@omnitron-dev/prism/components/research-editor` | LaTeX ifadelerini yerinde görsel olarak veya kaynak alanı üzerinden düzenleme |
-| `KnowledgeGraph` | `@omnitron-dev/prism/components/knowledge-graph` | Varlıkları ve tipli ilişkileri bir graf veya aranabilir dizin üzerinden inceleme |
+| `ResearchDocument` | `@omnitron-dev/prism/components/research` | Markdown, denklemler, diyagramlar, kaynak üst verileri ve kayıtlı etkileşimli blokları işler |
+| `ResearchEditor` | `@omnitron-dev/prism/components/research-editor` | Bilimsel blokları düzenler ve birebir kaynak anlık görüntüsü sunar |
+| `MathInput` | `@omnitron-dev/prism/components/research-editor` | LaTeX'i yerinde görsel olarak veya kaynak alanı üzerinden düzenler |
+| `KnowledgeGraph` | `@omnitron-dev/prism/components/knowledge-graph` | Varlıkları ve tipli ilişkileri bir graf veya aranabilir dizin üzerinden inceler |
 
-Her bileşen için ilgili `styles.css` alt yolunu içe aktarın. Bunları uygulamanın Prism teması altında oluşturun. Düğmeler, arama alanları, ekleme iletişim kutuları ve blok menüleri MUI kullanır; bu nedenle uygulama bileşeni geçersiz kılmaları ve yerel ayarlar çalışma alanı içinde de geçerli olur.
+Her bileşen için ilgili `styles.css` alt yolunu içe aktarın. Bileşenleri
+uygulamanın Prism teması altında işleyin. Düğmeler, arama alanları, ekleme
+iletişim kutuları ve blok menüleri MUI kullanır; bu nedenle uygulama bileşeni
+geçersiz kılmaları ve yerel ayarlar çalışma alanı içinde de geçerli olur.
 
-`parseResearchMarkdown`, bir denklem oluşturucu yüklemeden satır içi ve blok denklemleri tanır. Okuyucu ve düzenleyici, Prism'in bildirilen KaTeX bağımlılığı aracılığıyla oluşturma yapar; Markdown belirteçleştiricisi Prism ile birlikte gelir. Tüketicilerin ikinci bir oluşturucu sürümünü geçersiz kılması gerekmez.
+`parseResearchMarkdown`, bir denklem işleyici yüklemeden satır içi ve blok
+denklemleri tanır. Açık `{#id}` başlık çapaları ve ad alanlı `#fragment`
+bağlantıları bildiren belgeleri işlerken `ResearchDocument` veya
+`parseResearchMarkdown` bileşenine `sourceProfile="docusaurus"` geçin
+(varsayılan `'research'` profili başlıkları olduğu gibi ele alır). Okuyucu ve
+düzenleyici, Prism'in bildirilen KaTeX bağımlılığı üzerinden işlenir; Markdown
+belirteçleştiricisi Prism ile birlikte gelir. Tüketicilerin ikinci bir
+işleyici sürümünü geçersiz kılması gerekmez. Diyagramlar doğal genişliklerine
+kadar ortalanır ve dar ekranlarda yatay kaydırmadan önce %75 oranında küçülür;
+özel işleyiciler `@omnitron-dev/prism/components/doc-layout` altındaki
+`diagramMediaStyle(viewBox, fit)` ve `useDiagramFontRevision(fontFamily)`
+aracılığıyla aynı boyutlandırmayı paylaşabilir.
 
 ## Tek bir görsel sistem {#one-visual-system}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="tr" />
 
-Renkler `theme.palette`'ten; düzenleyici ve graf köşe yarıçapları `theme.shape.borderRadius`'tan gelir. Genel `button` veya `input` CSS'i eklemek yerine bunları [Prism teması](./theme.md) üzerinden geçersiz kılın. Bilimsel bileşenler ayrıca devralınan iki CSS değişkeni sunar:
+Renkler `theme.palette` içinden; düzenleyici ve graf köşe yarıçapları ise
+`theme.shape.borderRadius` içinden gelir. Genel `button` veya `input` CSS'i
+eklemek yerine bunları [Prism teması](./theme.md) üzerinden geçersiz kılın.
+Bilimsel bileşenler ayrıca kalıtılan iki CSS değişkeni sunar:
 
 ```css
 .research-workspace {
@@ -37,29 +54,65 @@ Renkler `theme.palette`'ten; düzenleyici ve graf köşe yarıçapları `theme.s
 }
 ```
 
-İlki yapısal sınırları kontrol eder. İkincisi ise klavye odağını ve düzenleyicinin ekleme göstergesini kontrol eder. Seçim, yerleşimi kaydırmadan renk değiştirir. React Flow düğümleri, denetimleri, kenarları ve aranabilir dizin aynı paleti devralır. Yerel tuval denetimleri grafa özgü kapsamda kalır.
+İlki yapısal sınırları kontrol eder. İkincisi klavye odağını ve düzenleyicinin
+ekleme göstergesini kontrol eder. Seçim, yerleşimi kaydırmadan rengi değiştirir.
+React Flow düğümleri, kontrolleri, kenarları ve aranabilir dizin aynı paleti
+devralır. Yerel tuval kontrolleri grafla sınırlı kalır.
 
-`className` ve `sx`, örnek bazında bileşime olanak tanır. Graf ve düzenleyici etiketleri yapılandırılabilir; denetimlerini yerelleştirmek için bir `labels` nesnesi geçirin. Bir grafın `renderDetails` yuvası, Prism'i o uygulamanın arka ucuna bağlamadan uygulamaya özgü revizyon ve doğrulama bilgileri içerebilir.
+`className` ve `sx` örnek bazında bileşime olanak tanır. Graf ve düzenleyici
+etiketleri yapılandırılabilir; kontrollerini yerelleştirmek için bir `labels`
+nesnesi geçin. Bir grafın `renderDetails` yuvası, Prism'i uygulamanın arka ucuna
+bağlamadan uygulamaya özgü revizyon ve doğrulama bilgileri içerebilir.
 
 ## Belge ve bilgi semantiğini ayrı tutun {#keep-document-and-knowledge-semantics-separate}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="tr" />
 
-`ResearchEditor`, `initialSource` kabul eder. `onChange` geri çağrısı bir `ResearchSnapshot` döndürür; o anki tam kaynağı elde etmek için `getSource()` yöntemini çağırın. Buyurgan `ResearchEditorHandle.getSnapshot()` yöntemi, son iletilen işlem dahil olmak üzere aynı durumu okur. Farklı bir sürümü yüklerken React anahtarını değiştirin veya mevcut bir taslağı değiştirmeden önce açıkça uzlaştırın. `readOnly`, doğrudan contenteditable yüzeyi üzerinde düzenlemeyi devre dışı bırakır.
+`ResearchEditor`, `initialSource` alır. `onChange` geri çağrısı bir
+`ResearchSnapshot` iletir; birebir güncel kaynağı elde etmek için `getSource()`
+çağrısı yapın. Zorunlu `ResearchEditorHandle.getSnapshot()` çağrısı, iletilen
+son işlem dahil aynı durumu okur. Farklı bir sürüm yüklerken React anahtarını
+değiştirin veya mevcut bir taslağı değiştirmeden önce açıkça uzlaştırın.
+`readOnly`, contenteditable yüzeyinin kendisinde düzenlemeyi devre dışı bırakır.
 
-Kayıtlı bilimsel araçlar açık tür/sürüm girdileri kullanır. Bir belge yeni yürütülebilir araçlara yetki veremez. Desteklenmeyen kaynak blokları korunmaya devam eder ve ana uygulamanın araç kayıt defterini değiştirmek taslağı silmez.
+Kayıtlı bilimsel bileşenler açık tür/sürüm girdileri kullanır. Bir belge yeni
+çalıştırılabilir bileşenlere yetki veremez. Desteklenmeyen kaynak blokları
+korunur ve ana uygulamanın bileşen kayıt defterini değiştirmek taslağı atmaz.
 
-`KnowledgeGraph`, kararlı varlık ve ilişki kimliklerine sahip `KnowledgeGraphData` alır. İlişkiler sıralı giriş/çıkış bağlantı noktalarına sahiptir: keyfi ikili kenarlara düzleştirilmezler. Bileşen, projeksiyondan önce referansları doğrular ve görüntülenen komşuluğu `visibleBudget` ile sınırlar. Hariç tutulan ilişkiler açıkça sayılır. Sürükleme, `onLayoutChange` aracılığıyla görsel koordinatları değiştirir; bilgi ilişkisini değiştirmez.
+`KnowledgeGraph`, kararlı varlık ve ilişki kimliklerine sahip
+`KnowledgeGraphData` alır. İlişkilerin sıralı giriş/çıkış portları vardır:
+rastgele ikili kenarlara düzleştirilmezler. Bileşen, projeksiyondan önce
+referansları doğrular ve görüntülenen komşuluğu `visibleBudget` ile sınırlar.
+Atlanan ilişkiler açıkça sayılır. Sürükleme, `onLayoutChange` aracılığıyla görsel
+koordinatları değiştirir; bilgi ilişkisini değiştirmez.
 
-Kenar rolleri, düğüm sınırlarından da kaçınan çakışmayan etiket kutularıyla birlikte ölçülür ve yerleştirilir. Noktalı kılavuz çizgiler, konumu kaydırılmış etiketlerle ilişkiyi korur; tekrarlanan roller asla birleştirilmez. `edgeLabelGap` ve `edgeLabelMaxWidth` boşluk bırakma ve metin kaydırmayı yapılandırır. Görünüme sığdır özelliği etiket kapsamını da içerir. Bir çizgiye tıklamak ilişkiyi seçer; sürüklemek yalnızca koordinatları değiştirmeye devam eder.
+Kenar rolleri, düğüm sınırlarından da kaçınan çakışmasız etiket kutularıyla
+birlikte ölçülür ve yerleştirilir. Noktalı kılavuz çizgiler, yerinden kaydırılmış
+etiketlerle ilişkiyi korur; tekrarlanan roller asla birleştirilmez.
+`edgeLabelGap` ve `edgeLabelMaxWidth` boşlukları ve satır kaydırmayı
+yapılandırır. Görünüme sığdırma, etiket kapsamını da içerir. Bir çizgiye tıklamak
+ilişkiyi seçer; sürükleme yalnızca koordinatları değiştirmeye devam eder. Grafı
+genişletmek, erişilebilir adı görünür graf başlığından (`labels.title`) gelen
+tam ekran bir iletişim kutusu açar ve Escape'e veya Daralt düğmesine basmak
+klavye odağını satır içi Genişlet düğmesine (`labels.expand` /
+`labels.collapse`) geri döndürür.
 
-Kalıcılık, izinler, revizyon seçimi ve kanıt denetimi ana uygulamanın sorumluluğundadır. Görsel bir seçim veya oluşturulmuş bir denklem bir kanıt sertifikası değildir. Doğrulanmış durumu ve tanılamaları ana uygulamadan `renderDetails` ve sıradan Prism bileşenleri aracılığıyla sağlayın.
+Kalıcılık, izinler, revizyon seçimi ve kanıt denetimi ana uygulamaya aittir.
+Görsel bir seçim veya işlenmiş bir denklem kanıt sertifikası değildir.
+Doğrulanmış durumu ve tanılamaları ana uygulamadan `renderDetails` ve standart
+Prism bileşenleri aracılığıyla sağlayın.
 
 ## Yerinde denklemler {#equations-in-place}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="tr" />
 
-Satır içi ve blok denklemler doğrudan belge içinde açılır. Bir denkleme tıklayın veya bitişik bir satır içi denkleme ok tuşuyla girin. `Ctrl/Command + Shift + M` satır içi bir denklem ekler. `Escape` veya `Enter` belgeye geri döner; `Shift + Enter` MathLive için kullanılabilir durumda kalır. Sınır ok tuşları formülün dışına çıkar. Ulaşılabilir bir metin komşusu olmayan bir blok denklem, çıkışta düzenlenebilir bir paragraf oluşturur. LaTeX kaynak alanından yapılan düzenlemeler de dahil olmak üzere formül düzenlemeleri, belgenin geri alma/yineleme geçmişine dahil olur.
+Satır içi ve blok denklemler belgenin içinde açılır. Bir denkleme tıklayın veya
+bitişik bir satır içi denkleme ok tuşuyla girin. `Ctrl/Command + Shift + M` satır
+içi denklem ekler. `Escape` veya `Enter` belgeye geri döner; `Shift + Enter`
+MathLive için kullanılabilir kalır. Sınır okları formülün dışına çıkar.
+Erişilebilir bir metin komşusu olmayan bir blok denklem, çıkışta düzenlenebilir
+bir paragraf oluşturur. LaTeX kaynak alanından yapılan düzenlemeler dahil olmak
+üzere formül düzenlemeleri belgenin geri al/yinele geçmişine katılır.
 
 ```tsx
 <ResearchEditor
@@ -74,18 +127,50 @@ Satır içi ve blok denklemler doğrudan belge içinde açılır. Bir denkleme t
 />
 ```
 
-`math.labels` ana uygulama denetimlerini yerelleştirir; `math.locale` MathLive'ın yerel ayarını seçer. MathLive, belge genelinde geçerli bir yerel ayar ve sanal klavye kullanır. Aynı sayfadaki düzenleyiciler uygulamanın yerel ayarını paylaşmalıdır. Ana uygulama, `math.options` aracılığıyla makroları, satır içi kısayolları ve tuş bağlamalarını yapılandırabilir. Bunlar başlangıçta verilen güvenilir ayarlardır: değiştirmek için giriş bileşenini yeniden bağlayın. İçe aktarılan belge metni asla yürütülebilir yapılandırma sağlamaz.
+`math.labels` ana uygulama kontrollerini yerelleştirir; `math.locale` ise
+MathLive'ın yerel ayarını seçer. MathLive belge çapında bir yerel ayar ve sanal
+klavye kullanır. Aynı sayfadaki düzenleyiciler uygulamanın yerel ayarını
+paylaşmalıdır. Ana uygulama `math.options` aracılığıyla makroları, satır içi
+kısayolları ve tuş bağlamalarını yapılandırabilir. Bunlar başlangıçta verilen
+güvenilir ayarlardır: değiştirmek için girişi yeniden bağlayın. İçe aktarılan
+belge metni asla çalıştırılabilir yapılandırma sağlamaz.
 
-`MathInput` bağımsız olarak da kullanılabilir. Kontrollü `value` ve `onChange` sağlayın; `false` döndürmek düzenlemeyi eşzamanlı olarak reddeder. `onExit` odağı ana uygulamaya geri verir ve `onHistory` geri alma/yineleme işlemlerini işlem geçmişine devreder. `readOnly`, etiketler ve değer reaktif kalır. Taslak depolama ve çakışma çözümlemesi ana uygulamanın sorumluluğundadır.
+`MathInput` bağımsız olarak da kullanılabilir. Kontrollü `value` ve `onChange`
+sağlayın; `false` döndürmek düzenlemeyi eşzamanlı olarak reddeder. `onExit` odağı
+ana uygulamaya geri verir ve `onHistory` geri al/yinele işlemlerini onun işlem
+geçmişine devreder. `readOnly`, etiketler ve değer reaktif kalır. Taslak
+depolama ve çakışma çözümü ana uygulamaya aittir.
 
-Görsel motor, ilk düzenlemede yüklenen [MathLive](https://mathlive.io/mathfield/guides/integration/)'dır. Yazı tipleri yerel olarak paketlenir; bileşen CDN varlıkları, ses dosyaları veya bir hesaplama motoru yüklemez. MUI denetimleri ve klavye renkleri Prism temasını devralır. Bir temizleyici, etkin işaretlemeleri ve harici kaynak referanslarını kaldırırken matematiksel düzeni, düzenlenebilir giriş alanını ve yerel SVG simgelerini korur. Görsel yükleme başarısız olursa LaTeX kaynak alanı kullanılabilir durumda kalır.
+Görsel motor, ilk düzenlemede yüklenen
+[MathLive](https://mathlive.io/mathfield/guides/integration/)'dır. Yazı tipleri
+yerel olarak paketlenir; bileşen CDN varlıkları, ses dosyaları veya bir hesaplama
+motoru yüklemez. MUI kontrolleri ve klavye renkleri Prism temasını devralır. Bir
+temizleyici, etkin işaretlemeyi ve harici kaynak referanslarını kaldırırken
+matematiksel yerleşimi, düzenlenebilir giriş alanını ve yerel SVG simgelerini
+korur. Görsel yükleme başarısız olursa LaTeX kaynak alanı kullanılabilir kalır.
 
-Dokunulmamış bir blok, satır sonları dahil olmak üzere tam kaynağını korur. Düzenlenen bir blok Markdown/LaTeX olarak serileştirilir; komşu dokunulmamış bloklar bayt düzeyinde birebir aynı kalır. Desteklenmeyen matematik üst verileri kaynağı koruyan blok düzenleyicide kalır. Boş bir görsel yuva açıkça `\placeholder{}` olarak saklanır. Sözdizimi hataları kaynaklarıyla birlikte görünür kalır. Giriş ve belge sınırları, kırpılmış bir ifadeyi kaydetmek yerine değişikliği atomik olarak reddeder.
+Dokunulmamış bir blok, satır sonları dahil birebir kaynağını korur. Düzenlenmiş
+bir blok Markdown/LaTeX olarak serileştirilir; komşu dokunulmamış bloklar bayt
+düzeyinde özdeş kalır. Desteklenmeyen matematik üst verileri, kaynağı koruyan
+blok düzenleyicide kalır. Boş bir görsel yuva açıkça `\placeholder{}` olarak
+saklanır. Sözdizimi hataları kaynaklarıyla birlikte görünür kalır. Giriş ve
+belge sınırları, kesilmiş bir ifadeyi kaydetmek yerine değişikliği atomik olarak
+reddeder.
 
-Bu yalnızca bir gösterim düzenlemesidir. Matematiksel denkliği kanıtlamaz, bir kanıtı doğrulamaz veya sertifika vermez; bu işlemler ana uygulamanın doğrulama hizmetine aittir. Uzunluk sınırları, keyfi LaTeX veya güvenilir kullanıcı tanımlı makrolar için bir süre sınırı oluşturmaz.
+Bu bir gösterim düzenlemesidir. Matematiksel eşdeğerlik kurmaz, bir kanıtı
+doğrulamaz veya sertifika vermez; bu işlemler ana uygulamanın doğrulama
+servisine aittir. Uzunluk sınırları, keyfi LaTeX veya güvenilir kullanıcı
+tanımlı makrolar için bir zaman sınırı belirlemez.
 
 ### Bilgi graflarında gözlem rozetleri {#observation-badges-in-knowledge-graphs}
 
-`KnowledgeEntity` ve `KnowledgeRelation`, isteğe bağlı `badges: readonly KnowledgeBadge[]` kabul eder. Her rozet bir `label` ve isteğe bağlı bir MUI `tone` (`default`, `info`, `success`, `warning`, `error`) içerir. Tuval ve dizin aynı satır kaydırmalı MUI yongalarını oluşturur; rozet metni dizin aramasına dahil edilir. Gözlemlerin güncellenmesi nesne kimliğini, seçimi ve insidans yapısını korur.
+`KnowledgeEntity` ve `KnowledgeRelation` isteğe bağlı `badges: readonly KnowledgeBadge[]`
+kabul eder. Her rozetin bir `label` değeri ve isteğe bağlı bir MUI `tone`
+(`default`, `info`, `success`, `warning`, `error`) değeri vardır. Tuval ve dizin
+aynı satır kaydıran MUI çiplerini işler; rozet metni dizin aramasına katılır.
+Gözlemleri güncellemek nesne kimliğini, seçimi ve insidans yapısını korur.
 
-Rozetler ana uygulama tarafından sağlanan gözlemlerdir. Prism bir renkten, bir ilişkiden veya başarılı bir yerleşimden kanıt geçerliliği ya da bağımlılık güncelliği çıkarımı yapmaz. Bağımsız boyutları ayrı tutun — örneğin `Judgment verified` ve `Review dependencies` — ve denetçide tam gözlem kimliğini koruyun.
+Rozetler ana uygulama tarafından sağlanan gözlemlerdir. Prism bir renkten, bir
+ilişkiden veya başarılı bir yerleşimden kanıt geçerliliği ya da bağımlılık
+güncelliği çıkarmaz. Örneğin `Judgment verified` ve `Review dependencies` gibi
+bağımsız boyutları ayrı tutun ve denetçide birebir gözlem kimliğini koruyun.

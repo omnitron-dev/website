@@ -3,31 +3,33 @@ sidebar_position: 3
 id: "ru/titan/modules/tokens-reference"
 slug: "/ru/docs/titan/modules/tokens-reference"
 title: "Справочник токенов и RPC"
-description: "Все токены внедрения и публикуемые RPC-сервисы каждого модуля."
+description: "Все токены внедрения и открытые RPC-сервисы во всех модулях."
 locale: "ru"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "63fd2b2eff1b10fa"
+canonicalSha256: "dd7cc2b773ed85bc"
 ---
 
 # Справочник токенов и RPC {#tokens-rpc-reference}
 
-Одностраничный справочник по каждому DI-токену, который экспортирует модуль Titan, и
-каждому RPC-сервису Netron, который модуль регистрирует. Полезен, когда вы не
-помните, какой токен нужно внедрить, или когда проверяете
-внешнюю поверхность RPC приложения в целях безопасности и аудита.
+Единый справочник всех DI-токенов, экспортируемых модулями Titan, и всех
+RPC-сервисов Netron, регистрируемых модулями. Он пригодится, когда вы не
+можете вспомнить, какой токен нужно внедрить, или при проверке внешнего
+RPC-интерфейса приложения в целях безопасности и аудита.
 
-Список токенов сверяется с пакетами с помощью скрипта, а не
-просто заявляется как проверенный. Из корня репозитория веб-сайта передайте
-абсолютный путь к вашей отдельно полученной рабочей копии исходного кода Omni:
+Список токенов сверяется с пакетами с помощью скрипта, а не утверждается
+как проверенный вручную. Из корневого каталога репозитория веб-сайта
+передайте абсолютный путь к отдельно полученной рабочей копии исходного
+кода Omni:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-Замените пример пути на свой собственный; см.
+Замените путь из примера на свой; см.
 [инструкции по получению исходного кода](../../community/contributing.md#work-on-the-documentation).
 
-Скрипт завершается с ненулевым кодом, если на этой странице указан токен, который не экспортирует ни один пакет Titan.
+Скрипт завершится с ненулевым кодом возврата, если на этой странице указан
+токен, который не экспортируется ни одним пакетом Titan.
 
 ## Токены встроенных модулей {#built-in-module-tokens}
 
@@ -46,13 +48,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `logger` (`@omnitron-dev/titan/module/logger`) {#logger-omnitron-devtitanmodulelogger}
 
-| Токен                       | Тип                                           |
-| --------------------------- | --------------------------------------------- |
-| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                               |
-| `LOGGER_TOKEN`              | `ILogger` (экземпляр корневого логгера)       |
-| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                              |
-| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                                |
-| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                             |
+| Токен                       | Тип                                   |
+| --------------------------- | ------------------------------------- |
+| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                       |
+| `LOGGER_TOKEN`              | `ILogger` (экземпляр корневого логгера) |
+| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                      |
+| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                        |
+| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                     |
 
 ## Токены официальных модулей {#official-module-tokens}
 
@@ -69,47 +71,47 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `titan-cache` {#titan-cache}
 
-| Токен                            | Тип                                      |
-| -------------------------------- | ---------------------------------------- |
-| `CACHE_SERVICE_TOKEN`            | `ICacheService`                          |
-| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`                    |
-| `CACHE_DEFAULT_TOKEN`            | `ICache` (экземпляр кэша по умолчанию)   |
-| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                           |
-| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`                   |
+| Токен                            | Тип                                              |
+| -------------------------------- | ------------------------------------------------ |
+| `CACHE_SERVICE_TOKEN`            | `ICacheService`                                  |
+| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`                            |
+| `CACHE_DEFAULT_TOKEN`            | `ICache` (экземпляр кэша по умолчанию)           |
+| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                                   |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`                           |
 
 ### `titan-database` {#titan-database}
 
-| Токен                                   | Тип                               |
-| --------------------------------------- | --------------------------------- |
-| `DATABASE_MANAGER`                      | `DatabaseManager`                 |
-| `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`           |
-| `DATABASE_CONNECTION`                   | `Kysely` (подключение по умолчанию) |
-| `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`         |
+| Токен                                   | Тип                                      |
+| --------------------------------------- | ---------------------------------------- |
+| `DATABASE_MANAGER`                      | `DatabaseManager`                        |
+| `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`                  |
+| `DATABASE_CONNECTION`                   | `Kysely` (подключение по умолчанию)      |
+| `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`                |
 
-Эти токены представляют собой символы `Symbol.for('titan:…')`, однако `DatabaseManager`
+Токены представляют собой символы `Symbol.for('titan:…')`, однако `DatabaseManager`
 и `DatabaseHealthIndicator` также зарегистрированы по ссылкам на свои классы,
-поэтому вы можете выполнять внедрение любым из способов:
+поэтому вы можете внедрять их любым из двух способов:
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
 При регистрации репозиториев через `forFeature(...)` токены для каждого
-репозитория генерируются из имени класса репозитория. См. страницу
-[`titan-database`](./database.mdx) для ознакомления с шаблонами использования `forFeature`.
+репозитория генерируются из имени класса репозитория. Подробнее о паттернах
+`forFeature` см. на странице [`titan-database`](./database.mdx).
 
 ### `titan-discovery` {#titan-discovery}
 
-| Токен                                  | Тип                           |
-| -------------------------------------- | ----------------------------- |
-| `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
-| `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
-| `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
-| `REDIS_TOKEN` (локальный для модуля)   | `Redis`                       |
+| Токен                                         | Тип                           |
+| --------------------------------------------- | ----------------------------- |
+| `DISCOVERY_SERVICE_TOKEN`                     | `IDiscoveryService`           |
+| `DISCOVERY_OPTIONS_TOKEN`                     | `DiscoveryOptions`            |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN`          | `NetronDiscoveryIntegration`  |
+| `REDIS_TOKEN` (локальный для модуля)          | `Redis`                       |
 
-> `titan-discovery` экспортирует **собственный** токен `REDIS_TOKEN`
-> (`createToken('TitanDiscovery:Redis')`) — это не тот же
-> символ, что `REDIS_MANAGER` из `titan-redis`. Предоставьте клиент
+> `titan-discovery` экспортирует **собственный** `REDIS_TOKEN`
+> (`createToken('TitanDiscovery:Redis')`) — это не тот же самый
+> символ, что и `REDIS_MANAGER` из `titan-redis`. Передайте клиент
 > для этого токена или позвольте модулю создать его из своих параметров.
 
 ### `titan-events` {#titan-events}
@@ -126,8 +128,9 @@ constructor(private readonly db: DatabaseManager) {}
 
 > `EVENT_METADATA_SERVICE_TOKEN` и `EVENT_DISCOVERY_SERVICE_TOKEN`
 > существуют внутри модуля, но **не** реэкспортируются из корневого
-> индексного файла пакета — соответствующие им сервисы приватны для модуля. Семь
-> приведённых выше токенов образуют публичный DI-интерфейс.
+> barrel-файла пакета — стоящие за ними сервисы являются приватными
+> для модуля. Приведённые выше семь токенов составляют публичный
+> интерфейс DI.
 
 ### `titan-health` {#titan-health}
 
@@ -149,6 +152,18 @@ constructor(private readonly db: DatabaseManager) {}
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
 
+### `titan-lumen` {#titan-lumen}
+
+| Токен / Константа            | Тип / Значение                              |
+| ---------------------------- | ------------------------------------------- |
+| `LUMEN_OPTIONS_TOKEN`        | `LumenModuleOptions`                        |
+| `DEFAULT_DOCS_DIR`           | `'docs'`                                    |
+| `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 КиБ)                         |
+| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 МиБ)                         |
+
+`LumenService`, `AccessFilterService` и `LiveEditService` зарегистрированы
+в `LumenModule` по токену класса. См. [`titan-lumen`](./lumen.mdx).
+
 ### `titan-metrics` {#titan-metrics}
 
 | Токен                       | Тип                           |
@@ -159,8 +174,8 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-notifications` {#titan-notifications}
 
-Обратите внимание, что суффикс `_TOKEN` в конце имени **опущен** согласно соглашению об именовании
-в этом пакете — символы заданы без него:
+Обратите внимание, что суффикс `_TOKEN` в соглашении об именовании
+этого пакета **опущен** — символы заданы без него:
 
 | Токен                                       | Тип                                     |
 | ------------------------------------------- | --------------------------------------- |
@@ -201,18 +216,19 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-redis` {#titan-redis}
 
-| Символ                                            | Тип                                     |
-| ------------------------------------------------- | --------------------------------------- |
-| `REDIS_MANAGER`                                   | `RedisManager`                          |
-| `REDIS_MODULE_OPTIONS`                            | `RedisModuleOptions`                    |
-| фабрика `getRedisClientToken(namespace?)`         | `IRedisClient` (именованный экземпляр)  |
+| Символ                                      | Тип                                   |
+| ------------------------------------------- | ------------------------------------- |
+| `REDIS_MANAGER`                             | `RedisManager`                        |
+| `REDIS_MODULE_OPTIONS`                      | `RedisModuleOptions`                  |
+| фабрика `getRedisClientToken(namespace?)`   | `IRedisClient` (именованный экземпляр)|
 
 Клиент по умолчанию внедряется с помощью декоратора `@InjectRedis()`;
-`getRedisClientToken(namespace)` — это токен для конкретного пространства имён, используемый в
-конфигурациях с несколькими клиентами. (`titan-redis` не экспортирует `REDIS_TOKEN` — токеном его менеджера является
-`REDIS_MANAGER`. Обратите внимание, что `titan-discovery` *действительно* экспортирует
-собственный `REDIS_TOKEN` для внедряемого им клиента; эти два токена не
-связаны между собой, поэтому проверяйте, из какого пакета выполняется импорт.)
+`getRedisClientToken(namespace)` — это токен для конкретного пространства
+имён, используемый в конфигурациях с несколькими клиентами. (`titan-redis` не
+экспортирует `REDIS_TOKEN` — его токен менеджера называется `REDIS_MANAGER`.
+Учтите, что `titan-discovery` *действительно* экспортирует собственный
+`REDIS_TOKEN` для внедряемого им клиента; эти два токена не связаны друг
+с другом, поэтому проверяйте, из какого пакета выполняется импорт.)
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -237,14 +253,14 @@ import { getRedisClientToken, type IRedisClient }
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-`titan-telemetry-relay` **не** определяет DI-токенов. Создавайте экземпляр
-`TelemetryRelayService` напрямую с конфигурацией; зарегистрируйте его в
-контейнере как провайдер `useValue`, если вам нужно внедрение в стиле DI.
+`titan-telemetry-relay` **не** определяет DI-токены. Создавайте экземпляр
+`TelemetryRelayService` напрямую с конфигурацией; при желании использовать
+внедрение в стиле DI подключите его к контейнеру как провайдер `useValue`.
 
-## Импорт токенов — соглашение {#importing-tokens--the-convention}
+## Импорт токенов — принятое соглашение {#importing-tokens--the-convention}
 
-Каждый модуль экспортирует и токен, и его тип из корня
-пакета, чтобы вы могли импортировать их одной строкой:
+Каждый модуль экспортирует и токен, и его тип из корня пакета,
+поэтому вы можете импортировать их одной строкой:
 
 ```typescript
 import {
@@ -260,37 +276,38 @@ class UsersService {
 ```
 
 > **Почему именованные токены, а не классы?** Токены отделяют *контракт*
-> от *реализации*. Тестовый код может зарегистрировать поддельный
-> `CacheService` для того же токена, не наследуясь от
+> от *реализации*. Тестовый код может зарегистрировать подменный
+> `CacheService` по тому же токену без наследования от
 > продакшен-класса.
 
 ## RPC-сервисы — что доступно по сети {#rpc-services--whats-reachable-from-the-wire}
 
 Большинство модулей предоставляют свой API только через DI внутри одного процесса.
-Два модуля поставляют класс Netron `@Service`, чтобы CLI Omnitron /
-веб-консоль (или любой удалённый узел) могли вызывать их.
+Три модуля поставляют класс Netron `@Service`, чтобы к ним могли обращаться
+Omnitron CLI, веб-консоль или другой удалённый пир.
 
-| Модуль                                  | Имя RPC-сервиса       | Когда доступен                                      |
+| Модуль                                  | Имя RPC-сервиса       | Когда                                               |
 | --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` **предоставляется модулем**, если `enableRpcService: true` (по умолчанию) |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` **предоставляется модулем**, когда `enableRpcService: true` (по умолчанию) |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` **предоставляется модулем** и публикуется на вашем пире Netron с помощью `await peer.exposeService(app.container.resolve(LumenService))` |
 | [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` **экспортируется, но не предоставляется автоматически** — зарегистрируйте его самостоятельно (демон Omnitron делает это сам) |
 
-Всё остальное (`titan-auth`, `titan-cache`, `titan-database`,
+Все остальные модули (`titan-auth`, `titan-cache`, `titan-database`,
 `titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`) **не добавляет RPC-интерфейса**. Сетевой контракт
-определяют ваши собственные классы `@Service`; модули предоставляют
-инфраструктуру, используемую через DI.
+`titan-telemetry-relay`) **не добавляют RPC-поверхность**. Сетевой
+контракт определяют ваши собственные классы `@Service`; модули
+предоставляют инфраструктуру, используемую через DI.
 
-**Примечание о `titan-pm`** — он не публикует сервис `pm@…`; он вызывает
-`netron.peer.exposeService(...)` для ваших экземпляров воркеров при их
-запуске. Опубликованными сервисами являются те, что написали вы.
+**Примечание о `titan-pm`** — он не публикует сервис `pm@…`; при запуске
+экземпляров воркеров он вызывает на них `netron.peer.exposeService(...)`.
+Публикуемые сервисы — это те, которые написали вы.
 
 **Примечание о `titan-discovery`** — его метод `registerService` является
 внутренним API для добавления записей в реестр Redis, а не RPC-эндпоинтом.
-Поиск сервисов выполняется внутри процесса через DI.
+Поиск при обнаружении сервисов выполняется внутри процесса через DI.
 
-**Отключение RPC-интерфейса проверки состояния** — передайте `enableRpcService: false`:
+**Отключение RPC-поверхности проверки работоспособности** — передайте `enableRpcService: false`:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -298,15 +315,15 @@ TitanHealthModule.forRoot({
 })
 ```
 
-`OmnitronMetrics` доступен только в том случае, если вы самостоятельно зарегистрировали
-`MetricsRpcService` — у него нет флага конфигурации модуля.
+`OmnitronMetrics` доступен по сети только в том случае, если вы самостоятельно
+зарегистрировали `MetricsRpcService` — у него нет флага конфигурации модуля.
 Если вы не хотите открывать его по сети, просто не регистрируйте его (или
-контролируйте доступ на транспортном уровне: не открывайте порт Netron
-наружу или закройте его middleware с обязательной аутентификацией).
+управляйте доступом на транспортном уровне: не открывайте порт Netron
+вовне или поставьте перед ним middleware, допускающее только аутентифицированные запросы).
 
-## Методы RPC для проверки состояния {#health-rpc-surface--health100}
+## Методы Health RPC {#health-rpc-surface--health100}
 
-Обращайтесь к `Health@1.0.0` для получения полного отчёта, проверки работоспособности (liveness) или готовности (readiness). В [реализации сервиса](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) указано, какие методы принимают анонимные вызовы.
+Запрашивайте у `Health@1.0.0` полный отчёт, проверку активности (liveness) или готовности (readiness). В [реализации сервиса](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) объявлено, какие методы принимают анонимные вызовы.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -318,17 +335,17 @@ await health.ready();   // readiness
 
 ## Чек-лист по усилению безопасности {#hardening-checklist}
 
-Перед тем как открывать порт Netron за пределы кластера:
+Перед открытием порта Netron за пределы кластера:
 
 - [ ] Настройте `titan-auth` с надёжным секретом JWT / эндпоинтом JWKS.
 - [ ] Примените `@Auth(...)` к каждому методу с `@Public()`, который изменяет состояние.
-- [ ] Настройте терминирование TLS перед портом (параметры транспорта).
-- [ ] Подключите middleware `titan-ratelimit` глобально в Netron.
+- [ ] Разместите перед портом терминацию TLS (параметры транспорта).
+- [ ] Запустите middleware `titan-ratelimit` глобально в Netron.
 - [ ] Установите `enableRpcService: false` в `titan-health`, если пробы
       обслуживаются через обычные HTTP-маршруты и вы не хотите, чтобы
-      JSON-эндпоинт был доступен по RPC.
-- [ ] Проверьте каждый написанный *вами* `@Service` — именно они
-      составляют реальную внешнюю поверхность.
+      JSON-эндпоинт был доступен как RPC.
+- [ ] Проверьте каждый `@Service`, написанный *вами*, — именно они
+      формируют фактическую внешнюю поверхность.
 
 ## Смотрите также {#see-also}
 

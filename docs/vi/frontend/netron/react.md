@@ -2,30 +2,43 @@
 sidebar_position: 4
 id: "vi/frontend/netron/react"
 slug: "/vi/docs/frontend/netron/react"
-title: "Thư viện netron-react"
-description: "React bindings chuẩn production cho Netron RPC — các hook type-safe, hỗ trợ đa backend và xác thực."
+title: "Tích hợp React với netron-react"
+description: "Ràng buộc React chuẩn production cho Netron RPC — hook an toàn kiểu dữ liệu, hỗ trợ đa backend và xác thực."
 locale: "vi"
 canonicalId: "frontend/netron/react"
-canonicalSha256: "22a15d53de67f7b4"
+canonicalSha256: "99d164b8eb74e245"
 ---
 
-# Thư viện netron-react {#netron-react}
+# Tích hợp React với netron-react {#netron-react}
 
-`@omnitron-dev/netron-react` là **lớp React tùy chọn** được xây dựng phía trên [netron-browser](./browser.md). Gói này cung cấp các binding cho React 18+ / 19: các hook type-safe cho query, mutation, subscription, infinite query; bộ cache cho query + mutation; hỗ trợ đa backend; hệ thống xác thực kèm các route guard; và khung devtools.
+`@omnitron-dev/netron-react` là **lớp React tùy chọn** nằm phía trên
+[netron-browser](./browser.md). Gói này cung cấp các ràng buộc cho React 18+ / 19:
+các hook an toàn kiểu dữ liệu cho query, mutation, subscription và
+infinite query; bộ nhớ đệm query + mutation; hỗ trợ đa backend;
+hệ thống xác thực với route guard; và nền tảng devtools.
 
-> **Chỉ cài đặt nếu frontend của bạn sử dụng React.** Với Vue / Svelte / Solid / Angular / Lit / vanilla JS — hãy dùng trực tiếp [`netron-browser`](./browser.md) và bọc các lời gọi bằng các primitive reactive của framework đó.
+> **Chỉ cài đặt nếu frontend của bạn dùng React.** Với Vue / Svelte
+> / Solid / Angular / Lit / JS thuần — hãy dùng trực tiếp
+> [`netron-browser`](./browser.md) và bọc các lời gọi bằng
+> cơ chế reactivity của framework bạn đang sử dụng.
 >
-> **Đừng nhầm lẫn với Netron phía server** tại `@omnitron-dev/titan/netron` — đó là một phần của framework Titan. Gói này giao tiếp với server thông qua `netron-browser`.
+> **Đừng nhầm lẫn với Netron phía server** tại
+> `@omnitron-dev/titan/netron` — đó là một phần của framework Titan.
+> Gói này giao tiếp với server thông qua `netron-browser`.
 
-Trong ứng dụng React Server Component, hãy tạo Netron client bên trong client component nơi render provider. Các entry point gốc, hook, xác thực và test React đều giữ nguyên directive client trong gói đã phát hành. Mã phía server có thể import trực tiếp `@omnitron-dev/netron-react/cache`.
+Trong ứng dụng React Server Component, hãy khởi tạo Netron client bên trong
+client component chịu trách nhiệm render provider. Các entry gốc, hook, xác thực và
+kiểm thử React đều giữ nguyên chỉ thị client trong gói đã phát hành.
+Mã phía server có thể import trực tiếp `@omnitron-dev/netron-react/cache`.
 
-Đã được xác minh dựa trên `packages/netron-react/src/` (tầng dữ liệu đồng nhất trên cả ba query hook; không phụ thuộc vào thư viện data-fetching bên ngoài).
+Đã được kiểm chứng trên `packages/netron-react/src/` (tầng dữ liệu đồng nhất
+trên cả ba query hook; không phụ thuộc thư viện fetch dữ liệu bên ngoài).
 
 ```bash
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser` là một peer dependency — hãy cài đặt cả hai gói.
+`netron-browser` là một peer dependency — hãy cài đặt cả hai.
 
 ## Provider {#provider}
 
@@ -58,36 +71,48 @@ function App() {
 }
 ```
 
-`new NetronReactClient(config)` và hàm factory `createNetronClient(config)` đều trả về cùng một React client. Hãy sử dụng `'websocket'` cho endpoint có bộ lắng nghe Netron WebSocket. Giá trị mặc định `'auto'` dành riêng cho React sẽ khởi tạo HTTP trên server. Trong trình duyệt, nó phải hoàn tất quá trình bắt tay WebSocket trước khi khởi tạo HTTP. Xem thêm tại [lựa chọn transport](./transports.md#react-transport-selection).
+`new NetronReactClient(config)` và factory `createNetronClient(config)`
+trả về cùng một React client. Dùng `'websocket'` cho endpoint có
+listener Netron WebSocket. Giá trị mặc định `'auto'` (chỉ dành cho React) sẽ khởi tạo HTTP
+trên server. Trên trình duyệt, nó phải hoàn tất bắt tay WebSocket trước khi
+khởi tạo HTTP. Xem [lựa chọn transport](./transports.md#react-transport-selection).
 
-> Tên các trường cấu hình phải chính xác: dùng `cacheTime` (không phải `gcTime`), và `retry` nhận một số nguyên thuần **hoặc** một đối tượng `RetryConfig` (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`) — không có trường `maxAttempts`. `defaults` là một đối tượng phẳng, không phải `{ queryOptions: … }`.
+> Tên trường cấu hình cần chính xác tuyệt đối: là `cacheTime` (không phải `gcTime`),
+> và `retry` nhận một số nguyên **hoặc** đối tượng `RetryConfig`
+> (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`) — không có `maxAttempts`. `defaults` là một
+> đối tượng phẳng, không phải `{ queryOptions: … }`.
 
 ## Tổng quan các hook {#hooks-at-a-glance}
 
-| Hook | Dạng sử dụng | Mục đích |
-| ---- | ------------ | -------- |
-| `useQuery` | độc lập hoặc qua proxy | Lấy dữ liệu có cache từ một phương thức của service |
-| `useMutation` | độc lập hoặc qua proxy | Lời gọi thay đổi dữ liệu kèm invalidation + cập nhật lạc quan |
+| Hook | Dạng | Mục đích |
+| ---- | ---- | -------- |
+| `useQuery` | độc lập hoặc proxy | Lấy dữ liệu có cache từ một phương thức dịch vụ |
+| `useMutation` | độc lập hoặc proxy | Gọi thao tác ghi kèm làm mới cache + cập nhật lạc quan |
 | `useInfiniteQuery` | độc lập | Truy vấn phân trang / dựa trên con trỏ (cursor) |
 | `useQueries` | độc lập | Truy vấn song song — nhiều truy vấn cùng lúc, tùy chọn `combine` |
 | `useSubscription` | độc lập | Đăng ký sự kiện trực tiếp đồng bộ với state của React |
-| `useService` | — | Service proxy định kiểu với `.call` / `.useQuery` / `.useMutation` cho từng phương thức |
-| `createServiceHook` | — | `useService` được curry sẵn với một tên service |
+| `useService` | — | Proxy dịch vụ có kiểu dữ liệu với `.call` / `.useQuery` / `.useMutation` cho từng phương thức |
+| `createServiceHook` | — | `useService` được curry sẵn với một tên dịch vụ |
 
-Cùng với các context hook:
+Cùng với các hook ngữ cảnh (context):
 
 | Hook | Mục đích |
 | ---- | -------- |
-| `useNetronClient` / `useNetronClientSafe` | Truy cập raw client từ context |
-| `useNetronConnection` | Trạng thái kết nối reactive |
-| `useDefaults` | Đọc các cấu hình mặc định ở cấp provider |
+| `useNetronClient` / `useNetronClientSafe` | Truy cập client gốc từ context |
+| `useNetronConnection` | Trạng thái kết nối dạng reactive |
+| `useDefaults` | Đọc các giá trị mặc định ở cấp provider |
 | `useHydration` | Trạng thái SSR hydration |
 
-> **Dạng proxy so với dạng độc lập.** Proxy `useService` cung cấp `.call`, `.useQuery` và `.useMutation` cho mỗi phương thức. `useInfiniteQuery`, `useQueries` và `useSubscription` là các **hook độc lập** — chúng không phải là phương thức trên proxy. Hãy gọi trực tiếp chúng và tự xây dựng `queryKey` / `queryFn` (hoặc `event`).
+> **Proxy và dạng độc lập (standalone).** Proxy `useService` cung cấp
+> `.call`, `.useQuery` và `.useMutation` trên từng phương thức.
+> `useInfiniteQuery`, `useQueries` và `useSubscription` là
+> **các hook độc lập** — chúng không phải phương thức trên proxy. Hãy gọi
+> trực tiếp chúng và tự xây dựng `queryKey` / `queryFn` (hoặc `event`).
 
-## `useQuery` — hook cốt lõi {#usequery--the-workhorse}
+## `useQuery` — công cụ chủ lực {#usequery--the-workhorse}
 
-Thông qua proxy định kiểu (được khuyến nghị — truyền mảng đối số theo vị trí, các tùy chọn bỏ qua `queryKey`/`queryFn` vì proxy tự cung cấp chúng):
+Thông qua proxy có kiểu dữ liệu (khuyến nghị — truyền mảng đối số theo vị trí,
+tùy chọn bỏ qua `queryKey`/`queryFn` vì proxy tự cung cấp):
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -141,7 +166,7 @@ interface QueryResult<TData, TError = NetronError> {
 }
 ```
 
-### Tùy chọn query {#query-options}
+### Tùy chọn truy vấn {#query-options}
 
 ```tsx
 users.getUser.useQuery([userId], {
@@ -179,11 +204,16 @@ interface RetryConfig {
 
 ### Khóa cache {#cache-key}
 
-Ở dạng proxy, khóa có dạng `[service, method, ...args]`. Hai component gọi cùng một query sẽ chia sẻ dữ liệu; một lần invalidate sẽ làm mới cả hai. Ở dạng độc lập, bạn cung cấp trực tiếp `queryKey`.
+Ở dạng proxy, khóa là `[service, method, ...args]`. Hai
+component gọi cùng một truy vấn sẽ dùng chung dữ liệu; một lần làm mới (invalidation)
+sẽ cập nhật cả hai. Ở dạng độc lập, bạn tự truyền trực tiếp `queryKey`.
 
 ### `keepPreviousData` {#keeppreviousdata}
 
-Khi `queryKey` thay đổi (phân trang, lọc, chuyển lựa chọn), hãy giữ hiển thị dữ liệu của khóa trước đó trong khi khóa mới đang tải thay vì xóa trắng về trạng thái loading. Lần render giữ dữ liệu cũ này được gắn cờ `isPreviousData: true`:
+Khi `queryKey` thay đổi (phân trang, lọc, đổi lựa chọn),
+giữ hiển thị dữ liệu của khóa trước đó trong lúc khóa mới
+đang tải thay vì chuyển sang trạng thái trống đang tải. Lần render
+giữ lại dữ liệu cũ được đánh dấu bằng `isPreviousData: true`:
 
 ```tsx
 function UserPager({ id }: { id: string }) {
@@ -200,11 +230,16 @@ function UserPager({ id }: { id: string }) {
 }
 ```
 
-`isPreviousData` trở về `false` sau khi khóa mới hoàn tất tải. Tính năng này được hỗ trợ trên `useQuery`, `useInfiniteQuery` và trên từng query trong `useQueries`.
+`isPreviousData` trở về `false` ngay khi khóa mới hoàn tất.
+Được hỗ trợ trên `useQuery`, `useInfiniteQuery` và từng truy vấn trong
+`useQueries`. Hãy tắt `keepPreviousData` khi chuyển qua ranh giới tài khoản hoặc
+quyền hạn để ảnh chụp dữ liệu của chủ thể trước đó không bị hiển thị trong lúc đang tải
+một chế độ xem không được phép (xem [Bộ nhớ đệm — ranh giới tài khoản và quyền hạn](./caching.md#account-and-permission-boundaries)).
 
-## `useMutation` — cho các thao tác ghi {#usemutation--for-writes}
+## `useMutation` — dành cho thao tác ghi {#usemutation--for-writes}
 
-Thông qua proxy (`mutationFn` được cung cấp tự động; đối số của `mutate` chính là đối số của phương thức):
+Thông qua proxy (`mutationFn` được cung cấp tự động;
+đối số của `mutate` là đối số của phương thức):
 
 ```tsx
 function InviteForm() {
@@ -230,20 +265,26 @@ Các trường của `MutationResult`:
 
 | Trường | Mục đích |
 | ------ | -------- |
-| `mutate(variables)` | Thực thi mutation dạng fire-and-forget |
-| `mutateAsync(variables)` | Trả về một `Promise` chứa kết quả |
-| `isLoading` | Đang thực thi (**không** dùng `isPending`) |
+| `mutate(variables)` | Thực thi mutation kiểu fire-and-forget |
+| `mutateAsync(variables)` | Trả về `Promise` chứa kết quả |
+| `isLoading` | Đang chạy (**không** phải `isPending`) |
 | `isIdle` / `isSuccess` / `isError` | Các cờ trạng thái |
 | `status` | `'idle' \| 'loading' \| 'success' \| 'error'` |
 | `data` / `error` / `variables` | Kết quả, lỗi, biến truyền vào gần nhất |
-| `context` | Giá trị được trả về từ `onMutate` |
-| `reset()` | Đưa trạng thái trở về idle |
+| `context` | Giá trị trả về từ `onMutate` |
+| `reset()` | Đặt lại trạng thái về idle |
 
-Các tùy chọn: `mutationFn` (chỉ dạng độc lập), `mutationKey`, `onMutate`, `onSuccess(data, variables, context)`, `onError(error, variables, context)`, `onSettled(data, error, variables, context)`, `retry`, `retryDelay`, và `invalidateQueries: QueryKey[]` (tự động invalidate khi thành công).
+Các tùy chọn: `mutationFn` (chỉ dạng độc lập), `mutationKey`, `onMutate`,
+`onSuccess(data, variables, context)`, `onError(error, variables, context)`,
+`onSettled(data, error, variables, context)`, `retry`,
+`retryDelay`, và `invalidateQueries: QueryKey[]` (làm mới cache khi
+thành công).
 
 ### Cập nhật lạc quan (Optimistic updates) {#optimistic-updates}
 
-Truy cập cache thông qua `client.getQueryCache()` để đọc/ghi trực tiếp (`get` / `set`), và bản thân client cung cấp các hàm hỗ trợ `*Queries` (`cancelQueries`, `invalidateQueries`):
+Truy cập cache thông qua `client.getQueryCache()` để đọc/ghi trực tiếp
+(`get` / `set`), và bản thân client cung cấp các hàm trợ giúp
+`*Queries` (`cancelQueries`, `invalidateQueries`):
 
 ```tsx
 const client = useNetronClient();
@@ -266,9 +307,11 @@ const updateProfile = users.updateProfile.useMutation({
 });
 ```
 
-## `useSubscription` — dữ liệu thời gian thực {#usesubscription--live-data}
+## `useSubscription` — dữ liệu trực tiếp {#usesubscription--live-data}
 
-`useSubscription` là một hook **độc lập, dựa trên sự kiện** (không phải phương thức trên service proxy). Dùng để đăng ký một sự kiện định danh từ server được truyền qua WebSocket:
+`useSubscription` là một hook **độc lập, dựa trên sự kiện** (nó không phải
+là phương thức trên proxy dịch vụ). Đăng ký lắng nghe một sự kiện đặt tên từ server
+được truyền qua WebSocket:
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
@@ -290,11 +333,18 @@ function LiveOrders() {
 }
 ```
 
-`SubscriptionResult`: `data` (mục mới nhất), `history` (các mục đã nhận, giới hạn tối đa 100), `isConnected`, `isSubscribed`, `error`, `unsubscribe()`, `resubscribe()`, `clearHistory()`. Các tùy chọn: `event` (bắt buộc), `filter`, `transform`, `buffer` (`{ size, timeout, strategy }`), `enabled`, `onData`, `onError`, `onConnect`, `onDisconnect`. Trình quản lý subscription của React sẽ tự động đăng ký lại các sự kiện sau khi WebSocket kết nối lại. Hãy khôi phục các sự kiện bị lỡ từ con trỏ (cursor) của service hoặc từ một snapshot mới.
+`SubscriptionResult`: `data` (mục mới nhất), `history` (các mục đã nhận,
+giới hạn tối đa 100), `isConnected`, `isSubscribed`, `error`,
+`unsubscribe()`, `resubscribe()`, `clearHistory()`. Các tùy chọn:
+`event` (bắt buộc), `filter`, `transform`, `buffer` (`{ size, timeout, strategy }`),
+`enabled`, `onData`, `onError`, `onConnect`,
+`onDisconnect`. Trình quản lý subscription của React sẽ tự động đăng ký lại các sự kiện sau khi WebSocket kết nối lại.
+Hãy khôi phục các sự kiện bị lỡ từ con trỏ (cursor) của dịch vụ hoặc lấy một snapshot mới.
 
 ## `useInfiniteQuery` — phân trang {#useinfinitequery--pagination}
 
-Hook độc lập. Cung cấp `queryKey`, một `queryFn` nhận `pageParam` đã định kiểu, `getNextPageParam`, và `initialPageParam`:
+Hook độc lập. Cung cấp `queryKey`, một `queryFn` nhận
+`pageParam` có kiểu dữ liệu, `getNextPageParam`, và `initialPageParam`:
 
 ```tsx
 import { useInfiniteQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -328,13 +378,26 @@ return (
 );
 ```
 
-`InfiniteQueryResult`: `data` (`{ pages, pageParams }`), `fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` / `hasPreviousPage`, `isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`, `status`, `isLoading` / `isError` / `isSuccess`, `isPreviousData`, `refetch()`. Các tùy chọn cũng chấp nhận `getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`, `retry`, `onSuccess(data)` / `onError`, cùng với `suspense`, `useErrorBoundary` và `keepPreviousData` (cùng ngữ nghĩa như `useQuery`).
+`InfiniteQueryResult`: `data` (`{ pages, pageParams }`),
+`fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` /
+`hasPreviousPage`, `isFetching` / `isFetchingNextPage` /
+`isFetchingPreviousPage`, `status`, `isLoading` / `isError` /
+`isSuccess`, `isPreviousData`, `refetch()`. Các tùy chọn cũng chấp nhận
+`getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`,
+`retry`, `onSuccess(data)` / `onError`, cùng với `suspense`,
+`useErrorBoundary` và `keepPreviousData` (ngữ nghĩa giống như
+`useQuery`).
 
-> Các kiểu dữ liệu cho infinite-query (`InfiniteQueryOptions`, `InfiniteQueryResult`, `InfiniteData`, `InfiniteQueryFunctionContext`) được export từ root của gói.
+> Các kiểu dữ liệu infinite-query (`InfiniteQueryOptions`,
+> `InfiniteQueryResult`, `InfiniteData`,
+> `InfiniteQueryFunctionContext`) được export từ root của gói.
 
-## `useQueries` — đọc dữ liệu song song {#usequeries--parallel-reads}
+## `useQueries` — đọc song song {#usequeries--parallel-reads}
 
-Hook độc lập. Mỗi phần tử là một **cấu hình query đầy đủ** (`queryKey` + `queryFn`, kèm bất kỳ tùy chọn riêng nào cho từng query) — không phải dạng `{ service, method, args }`. Tùy chọn `combine` sẽ gộp các kết quả thành một giá trị tùy chỉnh:
+Hook độc lập. Mỗi phần tử là một **cấu hình truy vấn đầy đủ** (`queryKey`
++ `queryFn`, kèm mọi tùy chọn riêng cho truy vấn đó) — không phải dạng
+`{ service, method, args }`. Tùy chọn `combine` gộp
+các kết quả thành một giá trị tùy chỉnh:
 
 ```tsx
 import { useQueries, useNetronClient } from '@omnitron-dev/netron-react';
@@ -351,7 +414,7 @@ const results = useQueries({
 const users = results.map(r => r.data).filter(Boolean);
 ```
 
-Với `combine`:
+Khi dùng `combine`:
 
 ```tsx
 const { users, posts } = useQueries({
@@ -363,11 +426,16 @@ const { users, posts } = useQueries({
 });
 ```
 
-Mỗi phần tử là một `QueryObserverResult<T>` (cùng cấu trúc với `QueryResult`, bao gồm cả `isPreviousData`); tất cả các query được kích hoạt song song. `suspense`, `useErrorBoundary` và `keepPreviousData` được áp dụng **cho từng query riêng lẻ**.
+Mỗi phần tử là một `QueryObserverResult<T>` (cùng cấu trúc với
+`QueryResult`, bao gồm `isPreviousData`); tất cả truy vấn được kích hoạt song song. `suspense`, `useErrorBoundary` và `keepPreviousData`
+được áp dụng **cho từng truy vấn**.
 
-## Suspense và error boundary {#suspense--error-boundaries}
+## Suspense + error boundary {#suspense--error-boundaries}
 
-**Không** có hook `useSuspenseQuery`. Suspense là một **tùy chọn** trên các hook hiện có — `suspense: true` khiến hook ném ra promise đang tải để `<Suspense>` boundary gần nhất hiển thị fallback cho đến khi dữ liệu sẵn sàng:
+**Không** có hook `useSuspenseQuery`. Suspense là một **tùy chọn**
+trên các hook hiện có — `suspense: true` khiến hook ném ra Promise đang
+tải để `<Suspense>` boundary gần nhất hiển thị
+fallback cho đến khi dữ liệu sẵn sàng:
 
 ```tsx
 function UserName({ id }: { id: string }) {
@@ -382,7 +450,10 @@ function UserName({ id }: { id: string }) {
 </Suspense>
 ```
 
-`useErrorBoundary` ném lại lỗi query lên React error boundary gần nhất thay vì trả về trong `error`. Tùy chọn này nhận một giá trị boolean hoặc một hàm predicate `(error) => boolean` để chuyển tiếp lỗi có chọn lọc:
+`useErrorBoundary` ném lại lỗi truy vấn lên React error boundary
+gần nhất thay vì trả về trong `error`. Nó nhận một giá trị
+boolean hoặc hàm kiểm tra `(error) => boolean` để chuyển tiếp lỗi
+có chọn lọc:
 
 ```tsx
 useQuery({
@@ -392,11 +463,14 @@ useQuery({
 });
 ```
 
-Cả `suspense` và `useErrorBoundary` đều được hỗ trợ trên `useQuery`, `useInfiniteQuery` và từng query trong `useQueries`. (Khi bật `suspense`, các lỗi query sẽ tự động được chuyển lên error boundary.)
+Cả `suspense` và `useErrorBoundary` đều được hỗ trợ trên `useQuery`,
+`useInfiniteQuery` và từng truy vấn trong `useQueries`. (Khi bật `suspense`,
+lỗi truy vấn sẽ tự động được đẩy lên error boundary.)
 
-## `useService` — proxy định kiểu {#useservice--typed-proxy}
+## `useService` — proxy có kiểu dữ liệu {#useservice--typed-proxy}
 
-Điểm khởi đầu được khuyến nghị. Trả về một proxy nơi mọi phương thức đều cung cấp `.call`, `.useQuery` và `.useMutation`:
+Điểm truy cập được khuyến nghị. Trả về một proxy nơi mọi phương thức
+đều cung cấp `.call`, `.useQuery` và `.useMutation`:
 
 ```tsx
 const users = useService<UserService>('users');
@@ -406,9 +480,11 @@ users.getUser.useQuery([id]);                 // cached query hook
 users.invite.useMutation({ onSuccess: ... }); // mutation hook
 ```
 
-Kiểu dữ liệu được suy xuất trực tiếp từ interface đã import — không cần đồng bộ schema, không cần sinh mã, không bị lệch cấu trúc. (`useInfiniteQuery`, `useQueries` và `useSubscription` là các hook độc lập — xem các mục riêng của chúng.)
+Kiểu dữ liệu được suy xuất trực tiếp từ interface đã import — không cần đồng bộ schema,
+không cần codegen, không sai lệch kiểu dữ liệu. (`useInfiniteQuery`, `useQueries` và
+`useSubscription` là các hook độc lập — xem các mục tương ứng ở trên.)
 
-### Tạo service hook tùy chỉnh {#custom-service-hook}
+### Hook dịch vụ tùy chỉnh {#custom-service-hook}
 
 ```tsx
 import { createServiceHook } from '@omnitron-dev/netron-react';
@@ -421,11 +497,16 @@ function Component() {
 }
 ```
 
-`createServiceHook(name, defaultOptions?)` là `useService` được curry sẵn với một tên service — hữu ích khi nhiều component gọi cùng một service.
+`createServiceHook(name, defaultOptions?)` là `useService` được curry sẵn
+với tên dịch vụ — hữu ích khi nhiều component gọi cùng một
+dịch vụ.
 
-## Xác thực {#authentication}
+## Xác thực (Authentication) {#authentication}
 
-`@omnitron-dev/netron-react/auth` cung cấp auth context + các route guard. Cấu hình provider với một khối `config` và một hàm xử lý `onLogin` thực hiện việc đăng nhập thực tế (ví dụ bằng cách chạy core-task xác thực Netron của bạn) và trả về `AuthResult`:
+`@omnitron-dev/netron-react/auth` cung cấp auth context + route
+guard. Cấu hình provider với khối `config` và hàm xử lý
+`onLogin` thực hiện quá trình đăng nhập thực tế (ví dụ: bằng cách chạy
+auth core-task Netron của bạn) và trả về `AuthResult`:
 
 ```tsx
 import { AuthProvider, AuthGuard, GuestGuard, useAuth }
@@ -466,9 +547,12 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` trả về `{ isAuthenticated, user, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`. (`useUser`, `useIsAuthenticated` và `useAuthRequired` là các selector tiện ích.)
+`useAuth()` trả về `{ isAuthenticated, user, login, logout,
+refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
+hasAllRoles }`. (`useUser`, `useIsAuthenticated` và
+`useAuthRequired` là các selector tiện lợi.)
 
-### Các Guard bảo vệ route {#guards}
+### Các Guard {#guards}
 
 ```tsx
 // Render children only when authenticated; otherwise show `fallback`
@@ -495,11 +579,15 @@ function UserMenu() {
 <Hide when={isAuthenticated}><SignInButton /></Hide>
 ```
 
-Các guard được export: `AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`.
+Các guard được export: `AuthGuard`, `GuestGuard`, `RoleGuard`,
+`PermissionGuard`, `Show`, `Hide`.
 
 ## Hỗ trợ đa backend {#multi-backend-support}
 
-Khi ứng dụng giao tiếp với nhiều Netron server — ví dụ: một server cho danh tính, một cho media, một cho phân tích — hãy sử dụng `createMultiBackendClient` (từ **netron-browser**) + `MultiBackendProvider`:
+Khi ứng dụng giao tiếp với nhiều máy chủ Netron — ví dụ một máy chủ cho
+định danh, một cho media, một cho phân tích — hãy dùng
+`createMultiBackendClient` (từ **netron-browser**) +
+`MultiBackendProvider`:
 
 ```tsx
 import { createMultiBackendClient }
@@ -540,25 +628,27 @@ function Component() {
 }
 ```
 
-`MultiBackendClientOptions` cũng chấp nhận `defaultBackend` và một khối `shared` (timeout / headers / auth áp dụng cho tất cả backend); `routing` hỗ trợ `patterns` và các bảng ánh xạ `services` tường minh.
+`MultiBackendClientOptions` cũng chấp nhận `defaultBackend` và một khối
+`shared` (timeout / headers / auth áp dụng cho tất cả backend);
+`routing` hỗ trợ `patterns` và ánh xạ `services` tường minh.
 
 ### Các hook nhận biết backend {#backend-aware-hooks}
 
 | Hook | Mục đích |
 | ---- | -------- |
-| `useBackend(name)` | Lấy backend client đã định kiểu theo tên |
+| `useBackend(name)` | Lấy backend client có kiểu dữ liệu theo tên |
 | `useBackendConnectionState(name)` | Trạng thái kết nối theo từng backend |
-| `useBackendService(backend, service)` | Service đã định kiểu từ một backend cụ thể |
-| `useBackendQuery(backend, query)` | Thực hiện query tới một backend cụ thể |
-| `useBackendMutation(backend, mutation)` | Thực hiện mutation tới một backend cụ thể |
-| `useAllBackendsConnected()` | Trả về true khi và chỉ khi tất cả backend đã kết nối |
-| `useAnyBackendConnected()` | Trả về true khi có ít nhất một backend đã kết nối |
+| `useBackendService(backend, service)` | Dịch vụ có kiểu dữ liệu từ một backend cụ thể |
+| `useBackendQuery(backend, query)` | Truy vấn đối với một backend cụ thể |
+| `useBackendMutation(backend, mutation)` | Mutation đối với một backend cụ thể |
+| `useAllBackendsConnected()` | Trả về true khi và chỉ khi tất cả backend đều đã kết nối |
+| `useAnyBackendConnected()` | Trả về true nếu có ít nhất một backend đã kết nối |
 
 ### Các component nhận biết backend {#backend-aware-components}
 
-Xem [render theo trạng thái kết nối](./multi-backend.md#connection-aware-rendering) để biết ví dụ hoạt động với một backend được đặt tên, một nhóm các backend bắt buộc và một cặp failover.
+Xem [render nhận biết trạng thái kết nối](./multi-backend.md#connection-aware-rendering) để tham khảo ví dụ hoạt động với một backend đơn lẻ được đặt tên, một nhóm backend bắt buộc và một cặp dự phòng (failover).
 
-## Render theo trạng thái kết nối (một backend) {#connection-aware-rendering-single-backend}
+## Render nhận biết trạng thái kết nối (một backend) {#connection-aware-rendering-single-backend}
 
 ```tsx
 import { ConnectionAware, RequireConnection } from '@omnitron-dev/netron-react';
@@ -577,9 +667,7 @@ function Dashboard() {
 
 ## Quản lý cache {#cache-management}
 
-**Client** cung cấp các thao tác cache ở mức tổng quát; còn
-`QueryCache` (thông qua `client.getQueryCache()`) cung cấp các thao tác
-đọc/ghi theo từng key.
+**Client** cung cấp các thao tác cache tổng quát; `QueryCache` (thông qua `client.getQueryCache()`) cung cấp các thao tác đọc/ghi theo từng key.
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -607,30 +695,28 @@ Các phương thức của client:
 
 | Phương thức | Tác dụng |
 | ------ | ------ |
-| `invalidateQueries(filters?)` | Đánh dấu các query khớp điều kiện là stale; các component đang đăng ký theo dõi sẽ refetch |
-| `removeQueries(filters?)` | Xóa các query khớp điều kiện khỏi cache |
-| `cancelQueries(filters?)` | Hủy các query khớp điều kiện đang chạy |
-| `prefetchQuery(queryKey, fetcher, { staleTime? })` | Làm ấm cache trước mà không cần render (khử trùng lặp với các request đang chạy) |
-| `clear()` | Xóa toàn bộ dữ liệu |
-| `getQueryCache()` / `getMutationCache()` | Truy cập các cache bên dưới |
+| `invalidateQueries(filters?)` | Đánh dấu các query khớp là stale; các component đang subscribe sẽ refetch |
+| `removeQueries(filters?)` | Xóa các query khớp khỏi cache |
+| `cancelQueries(filters?)` | Hủy các query khớp đang in-flight |
+| `prefetchQuery(queryKey, fetcher, { staleTime? })` | Làm ấm cache mà không cần render (khử trùng lặp với các request đang in-flight) |
+| `clear()` | Xóa toàn bộ cache |
+| `getQueryCache()` / `getMutationCache()` | Các cache bên dưới |
 | `getQueryState(queryKey)` | Đọc toàn bộ trạng thái của một query |
 | `dehydrate()` / `hydrate(state)` | SSR (xem bên dưới) |
 
-Các phương thức của `QueryCache` (dùng để đọc/ghi trực tiếp trong `onMutate`):
+Các phương thức của `QueryCache` (để đọc/ghi trực tiếp trong `onMutate`):
 
 | Phương thức | Tác dụng |
 | ------ | ------ |
-| `get(queryKey)` | Đọc dữ liệu đã cache mà không đăng ký theo dõi |
-| `set(queryKey, data, staleTime?)` | Ghi dữ liệu vào cache |
+| `get(queryKey)` | Đọc dữ liệu đã cache mà không cần subscribe |
+| `set(queryKey, data, staleTime?)` | Ghi vào cache |
 | `invalidate(queryKey)` | Đánh dấu một key là stale |
 | `remove(queryKey)` | Xóa một key |
-| `findAll(filters?)` | Liệt kê các query khớp điều kiện |
-| `cancelAll(filters?)` | Hủy các query khớp điều kiện đang chạy |
+| `findAll(filters?)` | Liệt kê các query khớp |
+| `cancelAll(filters?)` | Hủy các query khớp đang in-flight |
 | `subscribe(queryKey, observer, cacheTime?)` | Đăng ký theo dõi thay đổi ở mức thấp |
 
-Bộ lọc là một đối tượng `QueryFilters` — `{ queryKey?, exact?,
-status?, stale?, fetching?, predicate? }` — **không phải** một mảng
-key thuần túy. Khớp key một phần là mặc định:
+Bộ lọc là một đối tượng `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }` — **không phải** một mảng key trần. Khớp key một phần là hành vi mặc định:
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                       // every users query
@@ -650,21 +736,11 @@ const client = createNetronClient({ url });
 client.hydrate(dehydratedState);               // a method call, not a config field
 ```
 
-Thiết lập `ssr: { enabled: true, dehydrateTimeout? }` trong cấu hình
-client để bật chế độ SSR. `useHydration()` cung cấp cờ hydration
-cho các component cần tránh lỗi hydration mismatch ở lần
-render đầu tiên.
+Đặt `ssr: { enabled: true, dehydrateTimeout? }` trên cấu hình client cho chế độ SSR. `useHydration()` cung cấp cờ hydration cho các component cần tránh sai lệch hydration ở lần render đầu tiên.
 
 ## Quản lý state {#state-management}
 
-`netron-react` **không** đi kèm thư viện quản lý state đa năng.
-(Một module atom `state/` nội bộ trước đây đã bị gỡ bỏ — không
-có subpath `@omnitron-dev/netron-react/state`.) Đối với UI state cục bộ,
-hãy sử dụng các primitive có sẵn của React; đối với các store cấp ứng dụng, ưu tiên dùng
-`createPrismStore` / `createPersistedStore` của Prism từ
-`@omnitron-dev/prism/state` (hỗ trợ lưu trữ bền vững có nhận biết phiên bản). Server state
-thuộc về query cache, không phải một
-store riêng biệt.
+`netron-react` **không** đi kèm thư viện quản lý state đa năng. (Một module atom `state/` không được export trước đây đã bị gỡ bỏ — không có subpath `@omnitron-dev/netron-react/state`.) Đối với UI state cục bộ, hãy dùng các primitive có sẵn của React; đối với store ở cấp ứng dụng, nên ưu tiên `createPrismStore` / `createPersistedStore` của Prism từ `@omnitron-dev/prism/state` (lưu trữ bền vững có nhận biết phiên bản). Server state thuộc về query cache, không phải một store riêng biệt.
 
 ## Devtools {#devtools}
 
@@ -672,17 +748,11 @@ store riêng biệt.
 import { NetronDevtools } from '@omnitron-dev/netron-react/devtools';
 ```
 
-> **Đã dựng khung, chưa hiển thị.** `NetronDevtools` hiện tại
-> là một placeholder chỉ render `null` (phần giao diện bảng điều khiển đầy đủ
-> đang chờ triển khai). Subpath `/devtools` cũng export các helper
-> ghi log (`setLogger`, `getLogger`, `setLogLevel`, `log`) và
-> kiểu `DevToolsConfig`. Hiện chưa nên phụ thuộc vào giao diện devtools
-> trực quan.
+> **Đã tạo khung, chưa render.** `NetronDevtools` hiện tại là một placeholder trả về `null` (phần triển khai panel đầy đủ đang chờ hoàn thiện). Subpath `/devtools` cũng export các hàm hỗ trợ logging (`setLogger`, `getLogger`, `setLogLevel`, `log`) và kiểu `DevToolsConfig`. Chưa nên phụ thuộc vào panel devtools trực quan ở thời điểm này.
 
 ## Kiểm thử {#testing}
 
-`@omnitron-dev/netron-react/test` cung cấp một test provider chạy trong
-bộ nhớ + các helper tạo mock (không sử dụng WebSocket / fetch thật):
+`@omnitron-dev/netron-react/test` cung cấp một test provider trong bộ nhớ cùng các helper tạo mock (không dùng WebSocket / fetch thật):
 
 ```tsx
 import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
@@ -705,87 +775,55 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-`TestNetronProvider` nhận vào `testConfig` (từ đó tự khởi tạo
-client) hoặc một `client` do bạn tự tạo bằng
-`createTestClient` — không có prop `services`. Các mock được
-khớp theo cặp `service.method` và trả về một `response` **tĩnh**
-hoặc ném ra một `error`; `delay` áp dụng cho từng mock, còn
-`defaultDelay` là giá trị dự phòng. Không có dạng hàm xử lý theo từng lần gọi,
-vì vậy nếu một mock cần trả kết quả phụ thuộc vào tham số truyền vào thì nên đặt trong
-client tự khởi tạo thay vì ở đây.
+`TestNetronProvider` nhận `testConfig` (từ đó nó tạo ra một client) hoặc một `client` do bạn tự tạo bằng `createTestClient` — không có prop `services`. Các mock được khớp theo cặp `service.method` và trả về một `response` **tĩnh** hoặc ném ra `error`; `delay` được cấu hình cho từng mock, còn `defaultDelay` là giá trị dự phòng. Không có dạng hàm theo từng lần gọi, vì vậy một mock có kết quả phụ thuộc vào tham số nên đặt trong client tự dựng thay vì ở đây.
 
-`createMockService<T>(implementations)` là một công cụ riêng biệt và
-nhận **một** tham số — đối tượng chứa phần triển khai các phương thức,
-có thể xử lý động. Nó trả về một stub object thuần túy để truyền vào
-những nơi cần một service instance; nó không đăng ký
-gì với provider.
+`createMockService<T>(implementations)` là một công cụ riêng biệt và nhận **một** tham số — đối tượng chứa các phần triển khai phương thức, có thể mang tính động. Nó trả về một đối tượng stub thuần để truyền vào nơi cần một service instance; nó không đăng ký gì với provider.
 
-Đối với hook, `createWrapper(client?, testConfig?)` trả về một
-wrapper cho `renderHook` bọc quanh cùng provider đó.
+Đối với hook, `createWrapper(client?, testConfig?)` trả về một wrapper cho `renderHook` bọc quanh cùng provider đó.
 
-Ngoài ra còn export: `createTestClient`, các helper cho query
-`waitForQuery` / `createQueryKey`, các helper kiểm tra
-`expectLoading` / `expectSuccess` / `expectError`, và các tiện ích bộ đếm thời gian
-`advanceTimersAndFlush` / `nextTick`.
+Ngoài ra còn export: `createTestClient`, các helper cho query `waitForQuery` / `createQueryKey`, các helper kiểm tra `expectLoading` / `expectSuccess` / `expectError`, và các tiện ích timer `advanceTimersAndFlush` / `nextTick`.
 
 ## Các subpath {#subpaths}
 
-Gói này cung cấp chính xác các entry point sau:
+Package chỉ expose chính xác các entry point sau:
 
 | Subpath | Nội dung |
 | ------- | -------- |
-| `@omnitron-dev/netron-react` | Gốc — client, provider, toàn bộ hook, các lớp cache, multi-backend, context hook |
-| `@omnitron-dev/netron-react/hooks` | Các hook tách riêng (`useQuery`, `useMutation`, …) |
+| `@omnitron-dev/netron-react` | Root — client, provider, toàn bộ hook, các lớp cache, multi-backend, các context hook |
+| `@omnitron-dev/netron-react/hooks` | Riêng các hook (`useQuery`, `useMutation`, …) |
 | `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, các tiện ích xử lý key |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, các guard (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |
-| `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (placeholder) + các helper ghi log |
+| `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (placeholder) + các helper logging |
 | `@omnitron-dev/netron-react/test` | `TestNetronProvider`, `createMockService`, các tiện ích kiểm thử |
 
-`NetronReactClient`, `MultiBackendProvider`, các hook multi-backend
-và `useService` đều nằm ở entry **gốc** — không có
-subpath `/core`, `/service`, `/multi-backend` hay `/state`.
+`NetronReactClient`, `MultiBackendProvider`, các multi-backend hook và `useService` đều nằm ở entry **root** — không có subpath `/core`, `/service`, `/multi-backend` hay `/state`.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Ưu tiên `useService` thay vì `useQuery` thuần.** Kiểu dữ liệu được suy xuất từ
-  interface; việc refactor sẽ an toàn hơn.
-- **Mỗi backend một client.** Hãy coi chúng như các singleton tồn tại lâu dài —
-  việc tạo lại mỗi lần render sẽ phá hủy cache và kết nối.
-- **Invalidate với bộ lọc rộng hợp lý nhất.** Các mutation
-  ảnh hưởng đến nhiều view nên gọi `invalidateQueries({ queryKey })`
-  ở tiền tố dùng chung rộng nhất.
-- **Dùng `select` để trích xuất từng phần dữ liệu.** Giảm số lần re-render khi
-  chỉ một phần của `data` thay đổi.
-- **`keepPreviousData`** khi phân trang/lọc dữ liệu để giao diện không bị
-  chớp trống giữa các key.
-- **Optimistic updates** để phản hồi nhanh; khôi phục lại trong
-  `onError`; invalidate trong `onSettled`.
-- **`enabled: false`** cho các query có điều kiện — tốt hơn việc
-  return sớm khỏi component (giữ nguyên cache và thứ tự gọi hook).
+- **Ưu tiên `useService` hơn `useQuery` thuần.** Kiểu dữ liệu được suy xuất từ interface; việc refactor sẽ an toàn.
+- **Một client cho mỗi backend.** Coi chúng như các singleton tồn tại lâu dài — việc tạo lại khi render sẽ phá hủy cache và kết nối.
+- **Invalidate với bộ lọc rộng nhất hợp lý.** Các mutation ảnh hưởng đến nhiều view nên gọi `invalidateQueries({ queryKey })` ở tiền tố chung rộng nhất.
+- **Dùng `select` để trích xuất phần dữ liệu cần thiết.** Giảm số lần re-render khi chỉ một phần của `data` thay đổi.
+- **`keepPreviousData`** cho phân trang/lọc để UI không bị nháy trống giữa các lần đổi key.
+- **Optimistic update** để phản hồi nhanh; rollback trong `onError`; invalidate trong `onSettled`.
+- **`enabled: false`** cho các query có điều kiện — tốt hơn so với return sớm khỏi component (giữ nguyên được cache + thứ tự hook).
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Phản mẫu cần tránh {#anti-patterns}
 
-- **Gọi `useQuery` bên trong vòng lặp hoặc câu lệnh điều kiện.** Vi phạm quy tắc React
-  hook — hãy dùng `useQueries` cho tập query động.
-- **Lưu kết quả query vào state của component.** Làm mất tác dụng chia sẻ
-  cache; thay vào đó hãy đọc trực tiếp từ cache.
-- **Tìm kiếm hook `useSuspenseQuery`.** Hook này không tồn tại —
-  hãy truyền `suspense: true` vào `useQuery`.
-- **Truyền mảng key thuần túy vào `invalidateQueries`.** Phương thức này nhận một
-  đối tượng `QueryFilters`: `{ queryKey: [...] }`.
-- **Tự thêm logic retry chồng lên retry của provider.** Việc thử lại gấp đôi
-  sẽ khuếch đại tải khi gặp lỗi.
-- **Mount `<MultiBackendProvider>` cho từng route.** Đây là state cấp ứng dụng —
-  chỉ mount một lần ở root.
-- **Dùng polling thay vì `useSubscription`** khi server có phát
-  sự kiện. Subscription tiết kiệm tài nguyên hơn và phản hồi tức thì hơn.
+- **Gọi `useQuery` bên trong vòng lặp/câu lệnh điều kiện.** Vi phạm quy tắc hook của React — hãy dùng `useQueries` cho tập hợp động.
+- **Lưu kết quả query vào state của component.** Làm mất tác dụng chia sẻ cache; thay vào đó hãy đọc trực tiếp từ cache.
+- **Tìm dùng hook `useSuspenseQuery`.** Hook này không tồn tại — hãy truyền `suspense: true` vào `useQuery`.
+- **Truyền một mảng key trần vào `invalidateQueries`.** Nó nhận một đối tượng `QueryFilters`: `{ queryKey: [...] }`.
+- **Tự cấu hình retry chồng lên retry của provider.** Việc nhân đôi retry sẽ khuếch đại tải khi xảy ra lỗi.
+- **Mount `<MultiBackendProvider>` cho từng route.** Đây là state cấp ứng dụng — chỉ mount một lần ở root.
+- **Polling thay vì dùng `useSubscription`** khi server có phát sự kiện. Subscription tiết kiệm tài nguyên hơn và phản hồi nhanh hơn.
 
 ## Xem thêm {#see-also}
 
-- [netron-browser](./browser.md) — tầng transport bên dưới
-- [Cache](./caching.md) — cơ chế bên trong của cache + invalidation
-- [SSR](./ssr.md) — server rendering + hydration
-- [Kiểm thử](./testing.md) — test provider + các mock
-- [Multi-backend](./multi-backend.md) — định tuyến đa server
-- [Prism](../prism/index.md) — các UI component kết hợp cùng những hook này
-- [Tổng quan Frontend](../overview.md) — bức tranh tổng thể về ba gói
+- [netron-browser](./browser.md) — lớp transport bên dưới
+- [Caching](./caching.md) — cơ chế bên trong của cache + invalidation
+- [SSR](./ssr.md) — render phía server + hydration
+- [Kiểm thử](./testing.md) — test provider + mock
+- [Multi-backend](./multi-backend.md) — định tuyến nhiều server
+- [Prism](../prism/index.md) — các UI component kết hợp với những hook này
+- [Tổng quan Frontend](../overview.md) — bức tranh toàn cảnh ba package

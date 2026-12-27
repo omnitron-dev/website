@@ -236,7 +236,9 @@ function UserPager({ id }: { id: string }) {
 
 `isPreviousData` returns to `false` once the new key resolves.
 Supported on `useQuery`, `useInfiniteQuery` and per-query in
-`useQueries`.
+`useQueries`. Disable `keepPreviousData` when crossing account or permission
+boundaries so a previous principal's snapshot is not displayed while loading an
+unauthorized view (see [Caching — account and permission boundaries](./caching.md#account-and-permission-boundaries)).
 
 ## `useMutation` — for writes {#usemutation--for-writes}
 

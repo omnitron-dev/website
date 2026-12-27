@@ -3,31 +3,30 @@ sidebar_position: 6
 id: "zh-tw/frontend/netron/caching"
 slug: "/zh-tw/docs/frontend/netron/caching"
 title: "快取"
-description: "LRU 快取、stale-while-revalidate、標籤失效。"
+description: "LRU 快取、stale-while-revalidate 與標籤失效機制。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "f693e04b7bcd3f4d"
+canonicalSha256: "e41e5fa6d7a7bd78"
 ---
 
 # 快取 {#caching}
 
-netron-browser 透過其**流暢 HTTP 介面**（`HttpCacheManager`）快取 HTTP 回應；netron-react 則在其上層疊加具備 React 感知訂閱機制的查詢快取。
+netron-browser 透過其**流暢 HTTP 介面**（`HttpCacheManager`）來快取 HTTP 回應；netron-react 則在其上疊加了一層具備 React 感知能力的查詢快取與訂閱機制。
 
 ## 兩層快取 {#two-cache-layers}
 
 | 層級 | 使用時機 |
 | ----- | ----------- |
-| **netron-browser 流暢快取**（`HttpCacheManager`） | 原生 JS / Web Worker / 非 React HTTP 客戶端 |
+| **netron-browser 流暢快取**（`HttpCacheManager`） | 原生 JS / Web Worker / 非 React HTTP 用戶端 |
 | **netron-react QueryCache** | React 應用程式 — 由 `useQuery` 使用 |
 
-兩者共用相同的 TTL / stale-while-revalidate / 標籤失效語意。擇一使用即可 — 請勿雙重快取。
+兩者共用相同的 TTL / stale-while-revalidate / 標籤失效語意。請擇一使用——切勿雙重快取。
 
-> 流暢快取是在透過 `peer.queryFluentInterface(...)` 取得的服務上逐次呼叫選擇性啟用（`.cache(...)`）的。
-> 基本的 `createClient()` / `HttpClient` 路徑**不會**快取 — 其 `http.caching` / `http.cacheTTL` 選項目前沒有作用。
+> 流暢快取需在透過 `peer.queryFluentInterface(...)` 取得的服務上逐次呼叫（`.cache(...)`）選擇性啟用。基本的 `createClient()` / `HttpClient` 路徑**不會**進行快取——其 `http.caching` / `http.cacheTTL` 選項目前為無效狀態。
 
 ## netron-react QueryCache {#netron-react-querycache}
 
-由每個 `useQuery` / `useService(...).x.useQuery` 自動使用：
+所有 `useQuery` / `useService(...).x.useQuery` 都會自動使用：
 
 ```tsx
 const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
@@ -39,17 +38,17 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 });
 ```
 
-| 選項 | 預設值 | 說明 |
+| 選項 | 預設值 | 意義 |
 | ------ | ------- | ------- |
-| `staleTime` | `0` | 資料在 N 毫秒內維持新鮮；在新鮮期間訂閱不會重新擷取 |
+| `staleTime` | `0` | 資料在 N 毫秒內維持新鮮；新鮮期間內訂閱不會重新擷取 |
 | `cacheTime` | `5 * 60_000` | 在最後一個訂閱者卸載後 N 毫秒從快取中移除 |
 | `refetchOnMount` | `true` | 當元件掛載並訂閱此鍵值時重新擷取 |
 | `refetchOnWindowFocus` | `false` | 當分頁重新取得焦點時重新擷取 |
 | `refetchOnReconnect` | `true` | 當 WS / 網路重新連線時重新擷取 |
-| `refetchInterval` | `false` | 以毫秒為單位的定期重新擷取 |
-| `enabled` | `true` | 為 `false` 時略過查詢 |
+| `refetchInterval` | `false` | 週期性重新擷取間隔（毫秒） |
+| `enabled` | `true` | 設為 `false` 時略過查詢 |
 | `placeholderData` | — | 首次擷取前的初始值 |
-| `select` | — | 針對個別訂閱轉換 `data` |
+| `select` | — | 針對每個訂閱轉換 `data` |
 
 ### 快取鍵值 {#cache-key}
 
@@ -65,7 +64,7 @@ users.getUser.useQuery(['u_42']);
 users.getUser.useQuery(['u_43']);
 ```
 
-參數會進行深度相等比較 — `{a:1, b:2}` 與 `{b:2, a:1}` 視為相符。
+參數採用深度相等比較——`{a:1, b:2}` 與 `{b:2, a:1}` 視為相符。
 
 ### 程式化快取存取 {#programmatic-cache-access}
 
@@ -99,15 +98,26 @@ TanStack 風格的篩選方法位於 **client** 上；底層的讀寫方法則�
 
 | 方法 | 所屬物件 | 效果 |
 | ------ | -------- | ------ |
-| `getQueryCache().get(key)` | cache | 在不訂閱的情況下讀取快取資料 |
-| `getQueryCache().set(key, data)` | cache | 直接寫入快取 |
-| `invalidateQueries(filters)` | client | 標記為過時 → 訂閱者重新擷取 |
+| `getQueryCache().get(key)` | cache | 在不建立訂閱的情況下讀取快取資料 |
+| `getQueryCache().set(key, data)` | cache | 直接寫入快取，並取代該鍵值進行中的讀取請求 |
+| `getQueryCache().setError(key, error)` | cache | 在查詢項目上記錄明確的錯誤狀態 |
+| `invalidateQueries(filters)` | client | 將符合條件的一般查詢與無限查詢標記為過時，同時保留快取數值可見；作用中的訂閱者會重新擷取（無限查詢會依序重新整理保留的分頁並一併提交） |
 | `removeQueries(filters)` | client | 從快取中移除 |
 | `cancelQueries(filters)` | client | 中止符合篩選條件的進行中查詢 |
-| `prefetchQuery(key, fetcher)` | client | 在不渲染的情況下預熱快取 |
-| `clear()` | client | 清除所有快取 |
+| `prefetchQuery(key, fetcher)` | client | 在不進行渲染的情況下預熱快取 |
+| `clear()` | client | 清除所有快取項目 |
 
-若要以函式方式修補快取值，請先讀取再設定：
+直接寫入（`set`）與失效（invalidation）會取代進行中的讀取並發出取消訊號，以確保較早請求的延遲回應不會覆蓋較新的狀態。一般查詢與無限查詢會儲存於各自獨立的快取項目中，而用戶端的篩選方法（`invalidateQueries`、`removeQueries`、`cancelQueries`）則會透過相同的 `QueryFilters` 同時比對兩者。
+
+### 帳號與權限邊界 {#account-and-permission-boundaries}
+
+變更現有傳輸連線上的驗證憑證並不會自動切分 `QueryCache`。為了避免在切換使用者或撤銷存取權限後出現其他帳號或角色的快取讀取資料：
+
+- 當快取檢視可能在身分變更後繼續存在時，請將目前使用中的帳號或權限範圍包含在查詢鍵值中。
+- 在跨越工作區或授權邊界時停用 `keepPreviousData`。
+- 在登出或切換帳號時，呼叫 `client.clear()`、建構新的 `NetronReactClient`，或使用新的 React `key` 重新掛載 `NetronProvider` / `MultiBackendProvider`。
+
+若要以函式式方式修補快取數值，請先讀取再設定：
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
@@ -116,8 +126,7 @@ cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 
 ### 篩選模式 {#filter-patterns}
 
-client 的篩選方法接受一個 `QueryFilters` 物件 — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`。
-`queryKey` 預設為前綴比對；若要精確比對，請加上 `exact: true`。
+用戶端的篩選方法接收一個 `QueryFilters` 物件——`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`。`queryKey` 預設採用前綴比對；若要精確比對，請加上 `exact: true`。
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -126,7 +135,7 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-函式形式的 `predicate` 讓你能夠依據存在時間、狀態或任何自訂條件進行失效處理。
+函式型的 `predicate` 形式可讓您依據存活時間、狀態或任何自訂條件使快取失效。
 
 ## Stale-while-revalidate {#stale-while-revalidate}
 
@@ -149,7 +158,7 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-結果中會公開 `isStale` — 元件可以在執行 stale-while-revalidate 時顯示低調的「重新整理中」指示器。
+結果中會公開 `isStale`——元件可在 stale-while-revalidate 執行期間顯示低調的「更新中」指示器。
 
 ## 樂觀更新 {#optimistic-updates}
 
@@ -185,15 +194,15 @@ const updateProfile = users.updateProfile.useMutation({
 ```
 
 模式：
-1. **取消**以避免與進行中的擷取產生競爭條件。
-2. **快照**以便回滾。
+1. **取消**以避免與進行中的擷取發生競爭條件。
+2. **建立快照**以便回滾。
 3. **樂觀寫入**以提供即時的 UI 回饋。
-4. **發生錯誤時回滾** — 還原快照。
-5. **完成後失效** — 與伺服器的真實狀態重新同步。
+4. **發生錯誤時回滾**——還原快照。
+5. **完成後使快取失效**——與伺服器真實狀態重新同步。
 
-## 基於標籤的失效 {#tag-based-invalidation}
+## 標籤式失效機制 {#tag-based-invalidation}
 
-對於非 React 的 HTTP 客戶端，可將 `HttpCacheManager` 附加至 peer，並透過流暢介面的 `.cache({ tags })` 為呼叫加上標籤：
+對於非 React HTTP 用戶端，請將 `HttpCacheManager` 附加至 peer，並透過流暢介面 `.cache({ tags })` 為呼叫加上標籤：
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -221,14 +230,14 @@ cache.invalidate(['user:u_42']);
 cache.invalidate(['tier:pro']);
 ```
 
-標籤可以是任意字串 — 常見模式如下：
+標籤可為任意字串——常見模式如下：
 
 - `user:<id>` — 使單一使用者的查詢失效
 - `tenant:<id>` — 使單一租戶的查詢失效
 - `entity:<type>` — 使單一集合失效
-- `feature:<flag>` — 當旗標切換時使之失效
+- `feature:<flag>` — 當旗標切換時使相關查詢失效
 
-單一快取項目可以帶有多個標籤；只要其中任何一個標籤失效，該項目就會被移除。`cache.invalidate()` 也接受鍵值的 `RegExp` 或 `'prefix*'` 字串，以進行基於模式的失效處理。
+單一快取項目可帶有多個標籤；只要其中任一個標籤失效，該項目即會被移除。`cache.invalidate()` 亦接受鍵值的 `RegExp` 或 `'prefix*'` 字串以進行模式比對失效。
 
 ## 預先擷取 {#prefetching}
 
@@ -254,9 +263,9 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-當使用者將滑鼠游標停留在連結上時，預先擷取目標資料，讓目標頁面能即時渲染。
+當使用者將滑鼠游標懸停於連結上時，預先擷取目標頁面的資料，使目標畫面能即時呈現。
 
-## 快取統計 {#cache-stats}
+## 快取統計資訊 {#cache-stats}
 
 流暢介面的 `HttpCacheManager` 會公開命中／未命中統計資訊：
 
@@ -268,33 +277,33 @@ const stats = cache.getStats();
 
 可在開發者工具或指標儀表板中呈現。
 
-## 與 React Query 的對等性 {#react-query-parity}
+## React Query 相容性 {#react-query-parity}
 
-netron-react 的 QueryCache API 在高階設計上刻意與 TanStack Query 相容 — 如果你曾使用過 React Query，心智模型可以直接沿用。差異在於：
+netron-react 的 QueryCache API 在高階設計上刻意與 TanStack Query 相容——如果您曾使用過 React Query，心智模型可以無縫沿用。主要差異如下：
 
 - 快取鍵值為 `[service, method, args]`，而非自由格式。
-- 底層由 netron-browser 支援，而非原生的 fetch。
-- 透過 `useService` / `useQuery` hook 進行訂閱；形狀相同。
+- 底層由 netron-browser 驅動，而非原生 fetch。
+- 透過 `useService` / `useQuery` hooks 進行訂閱；回傳結構相同。
 
-## 最佳實踐 {#best-practices}
+## 最佳實務 {#best-practices}
 
-- 大多數讀取查詢設定 **`staleTime` ≥ 30 s** — 可省去不必要的重新擷取。
-- 儀表板與管理介面設定 **`refetchOnWindowFocus: true`** — 在切換回分頁後保持資料新鮮。
-- 需要快速回饋的變更操作使用**樂觀更新** — 但務必在完成後使其失效，以與伺服器的真實狀態收斂一致。
-- 變更操作後**以合理的最大範圍鍵值進行失效** — 在建立使用者後使 `['users']` 失效，可同時涵蓋 `list` + `count` + `getUser` 的呼叫端。
-- **非 React 客戶端使用標籤** — 比鍵值模式更容易推理解釋。
-- **不要快取變更類型的呼叫。** `delete` / `update` 絕不應從快取中讀取。
+- **大多數讀取查詢設定 `staleTime` ≥ 30 秒**——可省去不必要的重新擷取。
+- **儀表板與管理介面設定 `refetchOnWindowFocus: true`**——在切換回分頁後維持資料新鮮度。
+- **對需要即時回饋的變更操作使用樂觀更新**——但務必在完成後使快取失效，以收斂至伺服器真實狀態。
+- **變更後以合理範圍內最寬廣的鍵值使快取失效**——建立使用者後使 `['users']` 失效，可一併涵蓋 `list` + `count` + `getUser` 的呼叫端。
+- **非 React 用戶端請使用標籤**——比鍵值模式更容易推理解釋。
+- **切勿快取具變更性質的呼叫。** `delete` / `update` 絕不應從快取讀取資料。
 
 ## 反模式 {#anti-patterns}
 
-- **到處都設定 `staleTime: 0`。** 這會失去快取的意義；每次掛載都會重新擷取。
-- **`cacheTime: Infinity`。** 快取會無限增長；況且重新載入頁面後的第一次呼叫本來就會是冷啟動。
-- **從多個元件手動寫入快取。** 請改用失效機制；手動寫入容易導致資料偏移不一致。
-- **快取分頁列表卻未使用感知頁碼的鍵值。** `[users, list, {page: 1}]` 與 `[users, list, {page: 2}]` 必須是各自獨立的鍵值。
-- **每次按鍵輸入都進行失效處理。** 請進行防抖處理，或移至 `onBlur` 時執行。
+- **所有地方都設定 `staleTime: 0`。** 這會使快取失去意義；每次掛載都會重新擷取。
+- **`cacheTime: Infinity`。** 快取會無限制增長；頁面重新載入後的首次呼叫本來就會是冷啟動。
+- **從多個元件手動寫入快取。** 請改用失效機制；手動寫入容易造成資料不一致。
+- **快取分頁列表卻未使用具分頁感知的鍵值。** `[users, list, {page: 1}]` 與 `[users, list, {page: 2}]` 必須是各自獨立的鍵值。
+- **每次按鍵輸入後就使快取失效。** 請進行防抖處理或改移至 `onBlur`。
 
 ## 延伸閱讀 {#see-also}
 
-- [瀏覽器客戶端](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — 流暢介面的 `HttpCacheManager` / `.cache()`
+- [瀏覽器用戶端](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — 流暢 `HttpCacheManager` / `.cache()`
 - [netron-react](./react.md) — `useQuery` / `useMutation`
-- [多後端架構](./multi-backend.md) — 跨後端共用快取
+- [多後端](./multi-backend.md) — 跨後端共用快取

@@ -5,7 +5,7 @@ title: "Veritabanı migrasyonları"
 description: "Ortak Omnitron API ve CLI üzerinden veritabanı migrasyonlarını tanımlayın, inceleyin ve yürütün."
 locale: "tr"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Veritabanı migrasyonları {#database-migrations}
@@ -192,7 +192,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 
 Bir uyuşmazlık, kayıtsız dosyaları, eksik kaynakları veya değişmiş sağlama toplamlarını (checksum) tespit edebilir. Orijinal envanterleri saklayın ve etkilenen rolü inceleyin. `reviewHistoricalMigrationScope`, desteklenen bir paketleyici (packer) için geçmiş üretici sınırını açıklayabilir; ancak dağıtım izni vermez.
 
-Başarılı bir kaynak incelemesi bile veri uyumluluğu sorusunu açıkta bırakır. İzole QA ortamında kurtarma yeterlilik Pipeline'ını çalıştırın, yeni yazma işlemlerini test edin ve geri dönüş sürümünü bu satırlara karşı kontrol edin. Başarılı çalıştırma kimliğini (run ID) ve yoklama (probe) commit'ini saklayın. Bkz. [sürüm kanıtı gereksinimleri](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Başarılı bir kaynak incelemesi bile veri uyumluluğu sorusunu açıkta bırakır. İzole QA ortamında kurtarma yeterlilik Pipeline'ını çalıştırın, yeni yazma işlemlerini test edin ve geri dönüş sürümünü bu satırlara karşı kontrol edin. Başarılı çalıştırma kimliğini (run ID) ve yoklama (probe) commit'ini saklayın. Bkz. [sürüm kanıtı gereksinimleri](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Programatik kullanım ve sorumluluk sınırları {#programmatic-use-and-responsibility-boundaries}
 

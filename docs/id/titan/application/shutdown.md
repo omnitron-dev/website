@@ -2,28 +2,28 @@
 sidebar_position: 3
 id: "id/titan/application/shutdown"
 slug: "/id/docs/titan/application/shutdown"
-title: "Penghentian Terkendali"
-description: "Penghentian bertahap dengan jaminan keluar paksa."
+title: "Penghentian Terkendali (Graceful Shutdown)"
+description: "Penghentian bertahap dengan jaminan penghentian paksa."
 locale: "id"
 canonicalId: "titan/application/shutdown"
-canonicalSha256: "822c61fd9223dc66"
+canonicalSha256: "62ecab78fe7b508c"
 ---
 
-# Penghentian Terkendali {#graceful-shutdown}
+# Penghentian Terkendali (Graceful Shutdown) {#graceful-shutdown}
 
-Sistem produksi harus berhenti dengan bersih pada tiga kondisi:
+Sistem produksi harus berhenti dengan bersih dalam tiga kondisi:
 
-1. Orkestrator mengirimkan `SIGTERM` (deploy, scale-down, restart).
+1. Orkestrator mengirim `SIGTERM` (deploy, scale-down, restart).
 2. Operator menekan Ctrl-C (`SIGINT`).
-3. Supervisor proses mengirimkan sinyal muat ulang (`SIGHUP`).
+3. Supervisor proses memberi sinyal reload (`SIGHUP`).
 
-Titan menangani ketiganya dengan koordinator shutdown bertahap yang
-menjamin keluar paksa dalam batas waktu `gracefulShutdownTimeout`, terlepas
-dari pekerjaan yang sedang berlangsung.
+Titan menangani ketiganya dengan koordinator penghentian bertahap yang
+menjamin penghentian paksa (hard exit) dalam batas `gracefulShutdownTimeout`, terlepas
+dari pekerjaan yang masih berjalan.
 
-## Shutdown berbasis hook {#hook-driven-shutdown}
+## Penghentian berbasis hook {#hook-driven-shutdown}
 
-Untuk sebagian besar provider, Anda tidak mendaftarkan tugas shutdown secara langsung —
+Untuk sebagian besar provider, Anda tidak mendaftarkan tugas penghentian secara langsung —
 Anda mengimplementasikan `OnStop` dan/atau `OnDestroy`:
 
 ```typescript
@@ -34,20 +34,20 @@ export class OrdersService implements OnStop, OnDestroy {
 }
 ```
 
-Koordinator shutdown menjalankan `onStop` dalam urutan dependensi terbalik,
-lalu `onDestroy` dalam urutan yang sama, kemudian memberikan jaminan
-keluar paksa terakhir.
+Koordinator penghentian menjalankan `onStop` dalam urutan dependensi terbalik,
+kemudian `onDestroy` dalam urutan yang sama, lalu memberikan jaminan
+penghentian paksa terakhir.
 
-## Memicu shutdown {#triggering-shutdown}
+## Memicu penghentian {#triggering-shutdown}
 
 | Sumber                     | Efek                                                        |
 | -------------------------- | ----------------------------------------------------------- |
-| `await app.stop()`         | Terprogram; reason = `ShutdownReason.Manual`                |
-| `SIGTERM`                  | Penghentian orkestrator standar; reason = `SIGTERM`         |
-| `SIGINT`                   | Ctrl-C; reason = `SIGINT`                                   |
-| `SIGHUP`                   | Muat ulang; reason = `SIGHUP`                               |
-| Uncaught exception         | reason = `UncaughtException`                                |
-| Unhandled rejection        | reason = `UnhandledRejection`                               |
+| `await app.stop()`         | Terprogram; alasan = `ShutdownReason.Manual`                |
+| `SIGTERM`                  | Penghentian standar orkestrator; alasan = `SIGTERM`         |
+| `SIGINT`                   | Ctrl-C; alasan = `SIGINT`                                   |
+| `SIGHUP`                   | Reload; alasan = `SIGHUP`                                   |
+| Uncaught exception         | alasan = `UncaughtException`                                |
+| Unhandled rejection        | alasan = `UnhandledRejection`                               |
 
 Alasan (dari enum `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`,
 `SIGHUP`, `Signal`, `UncaughtException`, `UnhandledRejection`,
@@ -65,24 +65,37 @@ await app.stop({
 });
 ```
 
-Pemanggilan `app.stop()` secara langsung selalu melaporkan `ShutdownReason.Manual` ke
-handler tugas shutdown dan event `ShutdownComplete`. Varian alasan
+Pemanggilan langsung `app.stop()` selalu melaporkan `ShutdownReason.Manual` ke
+handler tugas penghentian dan event `ShutdownComplete`. Varian alasan lainnya
 (`SIGTERM`, `Maintenance`, …) berasal dari jalur sinyal/terprogram
-yang memanggil titik masuk internal `shutdown(reason)`, bukan dari
-field `reason` pada `stop()`.
+yang memanggil entri internal `shutdown(reason)`, bukan dari field
+`reason` pada `stop()`.
 
-## Mengosongkan pekerjaan Netron {#draining-netron-work}
+Saat memanggil `app.stop({ timeout })` secara langsung dengan `timeout` positif yang terbatas
+dan `force` tidak diatur atau `false`, Titan menghitung satu tenggat waktu monotonik tunggal
+(`performance.now() + timeout`) dan membagi sisa anggaran waktu tersebut ke setiap
+fase penghentian terkendali: pengurasan (drain) Netron masuk, hook penghentian berurutan terbalik (dibatasi pada
+`Math.min(remaining, hook.timeout)`), tugas penghentian pengguna, pembongkaran (teardown) instans DI,
+`onStop` dan `onDestroy` modul, penghentian transport Netron, handler pembersihan, dan
+giliran flush logger terakhir. Pemblokiran event-loop sinkron yang menghabiskan
+tenggat waktu terdeteksi segera setelah kontrol kembali; error tenggat waktu selama
+pembuangan container, pembongkaran modul, penghentian Netron, atau pembersihan akan diteruskan alih-alih
+ditelan, dan handler pembersihan berikutnya tidak akan dimulai. Memberikan `force: true`
+mempertahankan timeout per langkah secara best-effort. Penghentian yang dipicu sinyal tetap menggunakan
+`gracefulShutdownTimeout` (bawaan `30_000` ms).
 
-Sebelum teardown provider, gerbang inbound menolak panggilan baru, pembacaan/penulisan properti, dan tugas Netron dengan `SHUTTING_DOWN`. Pekerjaan yang sudah diterima tetap dihitung hingga hasil atau error-nya ditulis ke transport. Proses pengosongan memiliki tenggat waktu; proses ini tidak dapat menjanjikan penyelesaian operasi yang bertahan lebih lama daripada shutdown.
+## Menguras pekerjaan Netron {#draining-netron-work}
 
-Jika koneksi terputus lebih dulu, pemanggil yang tertunda menerima `TransportLostError` beserta ID paket alih-alih menunggu timeout permintaan. Respons yang hilang tidak mengungkapkan apakah suatu mutasi telah di-commit. Netron tidak memutar ulangnya secara otomatis. Lakukan rekonsiliasi berdasarkan ID operasi atau state, dan coba ulang hanya di bawah kontrak idempotensi yang ditentukan aplikasi.
+Sebelum pembongkaran provider, gerbang masuk menolak panggilan baru, pembacaan/penulisan properti, dan tugas Netron dengan `SHUTTING_DOWN`. Pekerjaan yang sudah diterima tetap dihitung hingga hasil atau error-nya ditulis ke transport. Proses pengurasan memiliki tenggat waktu; ia tidak dapat menjanjikan penyelesaian operasi yang bertahan melampaui batas penghentian.
 
-Menghentikan Netron juga membatalkan handshake yang belum selesai dan timer koneksi ulang. Stream berumur panjang dan langganan event milik koneksi aslinya dan harus dibuka ulang secara eksplisit; gunakan jurnal tahan lama atau outbox ketika pesan harus bertahan melampaui koneksi tersebut.
+Jika koneksi terputus lebih dulu, pemanggil yang tertunda menerima `TransportLostError` beserta ID paket alih-alih menunggu timeout permintaan. Respons yang hilang tidak menunjukkan apakah mutasi telah berhasil diterapkan. Netron tidak memutar ulangnya secara otomatis. Lakukan rekonsiliasi berdasarkan ID operasi atau state, dan coba ulang hanya di bawah kontrak idempotensi yang ditentukan aplikasi.
 
-## Tugas shutdown kustom {#custom-shutdown-tasks}
+Menghentikan Netron juga membatalkan jabat tangan yang belum selesai dan timer koneksi ulang. Stream berumur panjang dan langganan event terikat pada koneksi aslinya dan harus dibuka kembali secara eksplisit; gunakan jurnal persisten atau outbox jika pesan harus tetap bertahan melampaui koneksi tersebut.
 
-Untuk tugas yang tidak termasuk dalam satu provider mana pun, daftarkan tugas tersebut
-secara langsung pada aplikasi:
+## Tugas penghentian kustom {#custom-shutdown-tasks}
+
+Untuk tugas yang tidak termasuk dalam satu provider tertentu, daftarkan
+secara langsung ke aplikasi:
 
 ```typescript
 import { ShutdownPriority } from '@omnitron-dev/titan';
@@ -108,48 +121,53 @@ app.unregisterShutdownTask('audit.flush');
 
 ### Penyelesaian dan tenggat waktu {#completion-and-deadlines}
 
-Handler shutdown yang melakukan reject dianggap telah selesai. Jika bersifat nonkritis, Titan mencatat
+Handler penghentian yang menolak (reject) dianggap telah selesai. Jika bersifat nonkritis, Titan mencatat
 kegagalannya dan melanjutkan pembersihan. Handler yang tenggat waktunya habis mungkin masih
-menulis atau menggunakan dependensi. Hasil tersebut adalah shutdown yang tidak lengkap, meskipun
-`critical` bernilai false: tugas berikutnya dan fase disposal tidak dimulai, dan
-shutdown melakukan reject dengan `LifecycleTimeoutError`. Controller mandiri keluar
+menulis atau menggunakan dependensi. Hasil tersebut adalah penghentian yang tidak lengkap, bahkan ketika
+`critical` bernilai false: tugas berikutnya dan fase pembuangan tidak dimulai, dan
+penghentian ditolak dengan `LifecycleTimeoutError`. Pengontrol mandiri keluar
 dengan kode bukan nol. Fase yang gagal tidak memancarkan `phase-finish`.
 
-Tugas paralel yang sudah diterima digabungkan dalam anggaran waktu fase. Kegagalan
-kritis mempertahankan penyebabnya; beberapa kegagalan diagregasikan. Application
-menggunakan hasil controller yang sama, tanpa timer kedua atau inferensi dari
-event telemetri. Pemanggil menerima kontrak penyelesaian yang sama baik ketika mereka menggunakan
-controller mandiri maupun tugas shutdown Application.
+Tugas paralel yang sudah diterima digabungkan dalam anggaran waktu fase. Tugas sekuensial
+menerima sisa anggaran fase secara langsung (dibatasi oleh timeout tugas apa pun yang lebih pendek)
+menggunakan pewaktuan monotonik `performance.now()`; jika anggaran fase habis
+sebelum tugas sekuensial dimulai, `LifecycleController` memancarkan `phase-timeout`
+tanpa `taskName` dan melempar `LifecycleTimeoutError`, dan pemblokiran sinkron
+yang melampaui batas tugas juga dilaporkan saat penyelesaian. Kegagalan kritis
+mempertahankan penyebabnya; beberapa kegagalan diagregasi. Application
+menggunakan hasil pengontrol yang sama, tanpa timer kedua atau inferensi dari
+event telemetri. Pemanggil menerima kontrak penyelesaian yang sama baik saat menggunakan
+pengontrol mandiri maupun tugas penghentian Application.
 
 Tenggat waktu tidak dapat menghentikan JavaScript sembarang atau menarik kembali penulisan jarak jauh.
-Host tertanam harus memperlakukan shutdown yang tidak lengkap sebagai kegagalan dan menghindari penggunaan ulang atau
+Host tersemat harus memperlakukan penghentian tidak lengkap sebagai kegagalan dan menghindari penggunaan ulang atau
 pembuangan resource yang mungkin masih diakses oleh pekerjaan yang belum selesai. Kebijakan penghentian paksa eksplisit
 terpisah dari penyelesaian terkendali. Jangan mencoba ulang efek bisnis yang mengalami timeout
-tanpa bukti penerima atau kontrak idempotensi.
+tanpa bukti dari penerima atau kontrak idempotensi.
 
-## Jaminan keluar paksa {#the-hard-exit-guarantee}
+## Jaminan penghentian paksa {#the-hard-exit-guarantee}
 
-Koordinator menjalankan timer watchdog untuk keseluruhan shutdown:
+Koordinator menjalankan timer pengawas (watchdog) untuk seluruh proses penghentian:
 
 ```typescript
 gracefulShutdownTimeout: 30_000  // default
 ```
 
-Jika timer berakhir sebelum shutdown selesai, proses keluar
+Jika timer aktif sebelum penghentian selesai, proses keluar
 dengan kode bukan nol. Handler yang bermasalah tidak dapat menahan proses
 tetap hidup selamanya.
 
-> **Mengapa ini penting.** Satu `await db.disconnect()` yang macet
-> karena koneksi berstatus half-closed dapat menyebabkan deadlock pada seluruh
-> proses. Di lingkungan produksi, hal ini berarti loop restart orkestrator
-> terhenti; deploy tertahan; tim on-call mendapat panggilan darurat. Keluar paksa
-> jauh lebih baik: penghentian paksa dapat dipulihkan, sedangkan macet tanpa batas waktu
-> tidak dapat dipulihkan.
+> **Mengapa ini penting.** Satu `await db.disconnect()` saja yang macet
+> karena koneksi dalam kondisi half-closed dapat menyebabkan deadlock pada seluruh
+> proses. Di lingkungan produksi, ini berarti loop restart orkestrator
+> terhenti; deployment macet; tim on-call mendapat panggilan darurat. Penghentian paksa
+> jelas lebih baik: keluar secara paksa dapat dipulihkan, sedangkan kondisi macet tanpa batas
+> tidak.
 
-## Menonaktifkan auto-binding {#disabling-auto-binding}
+## Menonaktifkan pengikatan otomatis {#disabling-auto-binding}
 
 Jika Anda menyematkan Titan di dalam proses Node.js yang lebih besar (test harness,
-framework lain, renderer Electron), atur
+framework lain, atau renderer Electron), atur
 `disableGracefulShutdown: true`. Titan tidak akan mengikat handler
 sinyal; Anda memanggil `app.stop()` sendiri.
 
@@ -162,7 +180,7 @@ const app = await Application.create({
 
 ## Observabilitas {#observability}
 
-Koordinator shutdown memancarkan event berikut melalui event bus
+Koordinator penghentian memancarkan event berikut melalui event bus
 Application:
 
 | Event                                   | Payload                                       |
@@ -173,10 +191,10 @@ Application:
 | `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`                         |
 | `ApplicationEvent.ShutdownError`        | `{ reason, error }`                           |
 
-Pengaturan waktu per fase mengalir melalui `ApplicationEvent.LifecyclePhaseEvent`
-(sebuah `LifecyclePhaseEvent` dengan field `phase`, `kind`, dan waktu), yang merupakan
-tempat histogram durasi seharusnya berada. Berlanggananlah di lingkungan produksi untuk mencatat
-hasil shutdown:
+Pewaktuan per fase mengalir melalui `ApplicationEvent.LifecyclePhaseEvent`
+(sebuah `LifecyclePhaseEvent` dengan field `phase`, `kind`, dan pewaktuan), yang
+merupakan tempat bagi histogram durasi. Berlanggananlah di lingkungan produksi untuk mencatat
+hasil penghentian:
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
@@ -186,14 +204,14 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
 
 ## Anti-pola {#anti-patterns}
 
-- **Pekerjaan berumur panjang di luar `onStop`/`onDestroy`.** Apa pun yang
-  perlu dibersihkan saat shutdown harus dikaitkan melalui antarmuka
+- **Pekerjaan berdurasi panjang di luar `onStop`/`onDestroy`.** Apa pun yang
+  perlu dibersihkan saat penghentian harus dikaitkan melalui antarmuka
   siklus hidup, bukan dimulai dengan `setTimeout`.
-- **Menangkap error di tugas shutdown lalu melanjutkan.** Tugas yang gagal
-  seharusnya gagal (dan membiarkan koordinator melanjutkan atau melakukan eskalasi),
+- **Menangkap error di tugas penghentian lalu melanjutkan.** Tugas yang
+  gagal harus tetap gagal (dan membiarkan koordinator melanjutkan atau mengeskalasi),
   bukan menelannya secara diam-diam. Koordinator sudah mengisolasi kegagalan.
-- **Memunculkan pekerjaan asinkron baru saat shutdown.** Framework tidak dapat menunggu
+- **Memulai pekerjaan asinkron baru saat penghentian.** Framework tidak dapat menunggu
   promise yang tidak Anda kembalikan. Jika Anda menjalankan `setTimeout` untuk sesuatu
-  selama shutdown, pekerjaan itu akan dihentikan saat keluar paksa.
-- **Kode sinkron pemblokir yang lama.** Koordinator hanya dapat memberi batas waktu pada
-  pekerjaan asinkron. Loop CPU sinkron selama 30 detik tidak akan diinterupsi.
+  selama penghentian, proses tersebut akan dimatikan saat penghentian paksa.
+- **Kode sinkron yang memblokir terlalu lama.** Koordinator hanya dapat menerapkan timeout
+  pada pekerjaan asinkron. Loop CPU sinkron selama 30 detik tidak akan diinterupsi.

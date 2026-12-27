@@ -5,7 +5,7 @@ title: "Migrações de banco de dados"
 description: "Defina, inspecione e execute migrações de banco de dados por meio da API e da CLI compartilhadas do Omnitron."
 locale: "pt-br"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Migrações de banco de dados {#database-migrations}
@@ -341,7 +341,7 @@ Uma revisão de código-fonte bem-sucedida ainda deixa uma questão de compatibi
 Execute o Pipeline de qualificação de recuperação em um ambiente de QA isolado, exercite as novas
 escritas e verifique a versão de retorno em relação a essas linhas. Guarde o ID da execução
 bem-sucedida e o commit de sonda. Consulte os
-[requisitos de evidência de versão](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+[requisitos de evidência de versão](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Uso programático e limites de responsabilidade {#programmatic-use-and-responsibility-boundaries}
 

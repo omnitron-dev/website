@@ -6,7 +6,7 @@ title: "クラスター + フリート"
 description: "マルチノードの Omnitron — リーダー選出、状態レプリケーション、フリート操作。"
 locale: "ja"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # クラスター + フリート {#cluster-fleet}
@@ -344,7 +344,7 @@ SQLite の証跡には、Titan および Kysera を基盤とする公開 Omnitro
 `omnitron service system-transition` は、レビュー済みのsystemdペア切り替えを監視・制御します。ホスト側の調整処理により、中断された操作を調査できます。
 外部からの置き換え後のフォワードブートには、別途 `review-forward` ダイジェストが必要です。`omnitron service system-transition-worker` は、トランジション機構によって起動される非公開ワーカーです。手動で実行しないでください。
 
-適格性検証の入力、受け入れ条件、およびリカバリ手順については、[0.4.39 ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)を参照してください。
+適格性検証の入力、受け入れ条件、およびリカバリ手順については、[0.4.40 ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)を参照してください。
 
 ## マルチリージョン構成パターン {#multi-region-patterns}
 

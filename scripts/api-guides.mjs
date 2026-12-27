@@ -4,7 +4,7 @@ export default {
   "@omnitron-dev/lumen-ast": { ".": "lumen/authoring.md", "./execution": "lumen/authoring.md", "./execution/limits": "lumen/authoring.md", "./typst": "lumen/authoring.md", "./mcp": "lumen/overview.md", "./diagrams": "lumen/authoring.md", "./highlight": "lumen/authoring.md", "./islands": "lumen/authoring.md" },
   "@omnitron-dev/lumen-ui": { ".": "lumen/authoring.md", "./runtime": "lumen/authoring.md", "./layout": "lumen/this-site.md", "./blocks": "lumen/authoring.md", "./search": "lumen/this-site.md" },
   "@omnitron-dev/lumen-migrate": { ".": "lumen/this-site.md", "./cli": "lumen/this-site.md" },
-  "@omnitron-dev/titan-lumen": { ".": "lumen/overview.md" },
+  "@omnitron-dev/titan-lumen": { ".": "titan/modules/lumen.mdx" },
   "@omnitron-dev/access": {
     ".": "auth/access-policy.md",
     "./roles": "auth/access-policy.md",

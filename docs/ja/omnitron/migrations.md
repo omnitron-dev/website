@@ -5,7 +5,7 @@ title: "データベースマイグレーション"
 description: "共通の Omnitron API と CLI を通じてデータベースマイグレーションを定義、検査、および実行します。"
 locale: "ja"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # データベースマイグレーション {#database-migrations}
@@ -192,7 +192,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 
 不一致が検出された場合は、未記録のファイル、ソースの欠落、またはチェックサムの変更を特定できます。元のインベントリを保持したまま、該当するロールを調査してください。`reviewHistoricalMigrationScope` は、サポート対象のパッカーにおける過去の作成元境界を説明できますが、デプロイ権限を付与するものではありません。
 
-ソースレビューが成功しても、データの互換性に関する確認事項は残ります。隔離された QA 環境で復旧適格性確認 Pipeline を実行し、新しい書き込みを実際に試したうえで、それらの行に対して復帰先リリースを検証してください。成功した実行 ID とプローブコミットは保管しておいてください。詳細は[リリース証跡の要件](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline)を参照してください。
+ソースレビューが成功しても、データの互換性に関する確認事項は残ります。隔離された QA 環境で復旧適格性確認 Pipeline を実行し、新しい書き込みを実際に試したうえで、それらの行に対して復帰先リリースを検証してください。成功した実行 ID とプローブコミットは保管しておいてください。詳細は[リリース証跡の要件](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline)を参照してください。
 
 ## プログラムからの利用と責務の境界 {#programmatic-use-and-responsibility-boundaries}
 

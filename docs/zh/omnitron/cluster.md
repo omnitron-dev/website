@@ -6,7 +6,7 @@ title: "集群与机群"
 description: "多节点 Omnitron —— 主节点选举、状态复制与机群操作。"
 locale: "zh"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # 集群与机群 {#cluster-fleet}
@@ -341,7 +341,7 @@ SQLite 证据使用由 Titan 和 Kysera 驱动的公共 Omnitron 迁移运行器
 
 在接收端上，`omnitron service system-delivery` 会在接收文件之前检查已注册的端点、账户以及物理实例。`omnitron service system-transition` 负责监管已评审的 systemd 成对切换过程。主机侧对账（reconciliation）机制可以检查被中断的操作。在外部替换后执行前向引导（forward boot）需要单独的 `review-forward` 摘要。`omnitron service system-transition-worker` 是由转换机制启动的隐藏工作进程，请勿手动调用。
 
-关于资格验证输入、准入条件和恢复步骤，请参阅 [0.4.39 主机升级指南](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)。
+关于资格验证输入、准入条件和恢复步骤，请参阅 [0.4.40 主机升级指南](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)。
 
 ## 多区域模式 {#multi-region-patterns}
 

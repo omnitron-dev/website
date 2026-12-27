@@ -5,7 +5,7 @@ title: "Migrasi basis data"
 description: "Definisikan, periksa, dan jalankan migrasi basis data melalui API dan CLI Omnitron bersama."
 locale: "id"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Migrasi basis data {#database-migrations}
@@ -320,7 +320,7 @@ Berikan `registeredRoot` sebagai direktori konfigurasi fisik absolut dan `apps` 
 
 Ketidakcocokan dapat mengidentifikasi berkas yang tidak tercatat, sumber yang hilang, atau checksum yang berubah. Simpan inventaris asli dan selidiki peran yang terdampak. `reviewHistoricalMigrationScope` dapat menjelaskan batas produsen historis untuk packer yang didukung. Fungsi ini tidak memberikan izin untuk melakukan deploy.
 
-Peninjauan sumber yang berhasil masih menyisakan pertanyaan kompatibilitas data. Jalankan Pipeline kualifikasi pemulihan di lingkungan QA yang terisolasi, uji penulisan baru, dan periksa rilis pengembalian terhadap baris-baris tersebut. Simpan ID eksekusi yang berhasil dan commit probe. Lihat [persyaratan bukti rilis](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Peninjauan sumber yang berhasil masih menyisakan pertanyaan kompatibilitas data. Jalankan Pipeline kualifikasi pemulihan di lingkungan QA yang terisolasi, uji penulisan baru, dan periksa rilis pengembalian terhadap baris-baris tersebut. Simpan ID eksekusi yang berhasil dan commit probe. Lihat [persyaratan bukti rilis](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Penggunaan terprogram dan batas tanggung jawab {#programmatic-use-and-responsibility-boundaries}
 

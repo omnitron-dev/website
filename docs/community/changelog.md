@@ -9,11 +9,22 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.39](https://github.com/omnitron-dev/omni/tree/v0.4.39).
+[Omnitron 0.4.40](https://github.com/omnitron-dev/omni/tree/v0.4.40).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.39/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
-## What shipped in 0.4.39 {#where-to-find-release-notes}
+## What shipped in 0.4.40 {#where-to-find-release-notes}
+
+| Task | What to check |
+| --- | --- |
+| Review backups and workspace scope in [Console](../omnitron/console.md#backups) | Sidebar and command palette group controller and project tasks into five sections. The new **Backups** page (`/backups`) shows coverage, searchable archive records and operation receipts. Editing a node's SSH destination clears previous credentials and requires explicit selection. |
+| Reload a local gateway Lua module | [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway) reviews one `lua/*.lua` change between two Git commits against the live mounted files and verifies replacement OpenResty workers while preserving the container. |
+| Recover a refused direct gateway upload | The recipient writes incoming archives as the enrolled service account (`0600`) and validates file identity before publication. [Gateway staging](../omnitron/releases.md#prepare-gateway) supports a reviewed single static-only retry after refusal. |
+| Resume an interrupted backend handoff | [`backend recover <checkpoint> --check`](../omnitron/backend-handoff.md#interrupted-operation) inspects an interrupted activation read-only. Managed macOS user installations verify unloaded supervision and support [`backend recover --certified-source`](../omnitron/cli.md#backend-replacement) after a restored source exits. |
+| Bound graceful shutdown in [Titan](../titan/application/shutdown.md#appstop-options) | Direct `app.stop({ timeout })` shares one monotonic deadline across drain, hooks, shutdown tasks, disposal, Netron stop and cleanup handlers. |
+| Keep focus and scrolling predictable in UI | [Prism `MobileSidenav`](../frontend/prism/layouts.md#behaviour) closes its drawer and releases focus trap and scroll lock when desktop takes over. [Knowledge graph](../frontend/prism/components.md#knowledgegraph) labels its expanded dialog from its title and returns focus to Expand. [Lumen tabs](../lumen/architecture.md#static-html-and-selective-react-activation) keep focused panels active during hydration and defer panel collapse during pointer presses. |
+
+## What shipped in 0.4.39 {#release-0-4-39}
 
 | Task | What to check |
 | --- | --- |

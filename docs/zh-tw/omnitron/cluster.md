@@ -6,7 +6,7 @@ title: "叢集 + 機群"
 description: "多節點 Omnitron — 領袖選舉、狀態複寫、機群操作。"
 locale: "zh-tw"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # 叢集 + 機群 {#cluster-fleet}
@@ -341,7 +341,7 @@ SQLite 證據採用由 Titan 與 Kysera 支援的公開 Omnitron 遷移執行器
 
 在接收端上，`omnitron service system-delivery` 會在接收檔案前先檢查已註冊的端點、帳號與實體執行個體。`omnitron service system-transition` 則負責監督已審核的 systemd 配對轉換。主機端協調機制可檢查中斷的操作。若於外部替換後進行向前開機，則需要另外的 `review-forward` 摘要。`omnitron service system-transition-worker` 是由轉換機制啟動的隱藏背景工作者，請勿手動呼叫。
 
-有關驗證輸入項目、准入條件與復原程序，請參閱 [0.4.39 主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)。
+有關驗證輸入項目、准入條件與復原程序，請參閱 [0.4.40 主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)。
 
 ## 多區域模式 {#multi-region-patterns}
 

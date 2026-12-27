@@ -6,7 +6,7 @@ title: "FAQ とトラブルシューティング"
 description: "スタック全体でよく寄せられる質問とつまずきやすいポイント。"
 locale: "ja"
 canonicalId: "troubleshooting"
-canonicalSha256: "fcb1599f71089c66"
+canonicalSha256: "5c5c74edb407ba6a"
 ---
 
 # FAQ とトラブルシューティング {#faq-troubleshooting}
@@ -51,7 +51,7 @@ Omnitron デーモンは Node.js 上で動作します。一部のライブラ�
 
 ### 価格とライセンス体系はどうなっていますか？ {#how-does-pricing--licensing-work}
 
-公開されている Omnitron リポジトリは MIT ライセンスのもとで提供されています。コードの使用および配布条件はこのライセンスに従います。ホスティング、ドメイン、および有効化する外部サービスにかかる費用は別途必要です。[ライセンス](https://github.com/omnitron-dev/omni/blob/v0.4.39/LICENSE)
+公開されている Omnitron リポジトリは MIT ライセンスのもとで提供されています。コードの使用および配布条件はこのライセンスに従います。ホスティング、ドメイン、および有効化する外部サービスにかかる費用は別途必要です。[ライセンス](https://github.com/omnitron-dev/omni/blob/v0.4.40/LICENSE)
 
 ### このスタックを使用すべきでないのはどのような場合ですか？ {#when-should-i-not-use-this-stack}
 

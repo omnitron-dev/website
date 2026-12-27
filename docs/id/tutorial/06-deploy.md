@@ -6,7 +6,7 @@ title: "6. Deployment"
 description: "Kemas API dan portal tutorial, terapkan migrasi database, serta sajikan keduanya melalui satu origin HTTPS."
 locale: "id"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "8b539b34c03cfc73"
+canonicalSha256: "a921a7a0092f38ca"
 ---
 
 # Langkah 6 — Deployment {#step-6-deploy}
@@ -18,7 +18,7 @@ Jalankan API dan portal pada satu host. Caddy melakukan terminasi TLS dan merute
 Pertahankan manajer paket dari [langkah 1](./01-scaffold.md#create-the-monorepo). Atur `injectWorkspacePackages: true` di `pnpm-workspace.yaml`. Instal CLI migrasi sebagai dependensi runtime API agar ikut tersertakan ke dalam direktori deployment.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.39
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.40
 pnpm install
 ```
 

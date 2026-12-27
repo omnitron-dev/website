@@ -6,7 +6,7 @@ title: "6. Distribuzione"
 description: "Impacchetta l'API e il portale del tutorial, applica le migrazioni del database e servi entrambi su un'unica origine HTTPS."
 locale: "it"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "8b539b34c03cfc73"
+canonicalSha256: "a921a7a0092f38ca"
 ---
 
 # Passaggio 6 — Distribuzione {#step-6-deploy}
@@ -21,7 +21,7 @@ CLI per le migrazioni come dipendenza di runtime dell'API in modo che raggiunga 
 directory di distribuzione.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.39
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.40
 pnpm install
 ```
 

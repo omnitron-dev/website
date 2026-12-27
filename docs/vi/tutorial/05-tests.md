@@ -6,7 +6,7 @@ title: "5. Kiểm thử"
 description: "Độ phủ kiểm thử đơn vị / mô-đun / tích hợp / E2E cho stack bạn đã xây dựng."
 locale: "vi"
 canonicalId: "tutorial/tests"
-canonicalSha256: "790aa09e69a319a2"
+canonicalSha256: "646c7b98440d3dd4"
 ---
 
 # Bước 5 — Kiểm thử {#step-5-tests}
@@ -19,7 +19,7 @@ Khi hoàn thành: ứng dụng sẽ có các bài kiểm thử ở mọi cấp �
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.39 @omnitron-dev/netron-browser@0.4.39
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.40 @omnitron-dev/netron-browser@0.4.40
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

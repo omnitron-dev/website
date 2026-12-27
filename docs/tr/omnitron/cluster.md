@@ -6,7 +6,7 @@ title: "Küme + Filo"
 description: "Çok düğümlü Omnitron — lider seçimi, durum replikasyonu, filo operasyonları."
 locale: "tr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # Küme + filo {#cluster-fleet}
@@ -472,7 +472,7 @@ Harici değiştirme sonrasında ileri yönlü önyükleme (forward boot), ayrı 
 tarafından başlatılan gizli bir çalışandır. Manuel olarak çağırmayın.
 
 Yeterlilik girdileri, kabul koşulları ve kurtarma prosedürleri için
-[0.4.39 ana bilgisayar yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)
+[0.4.40 ana bilgisayar yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)
 bakın.
 
 ## Çok bölgeli desenler {#multi-region-patterns}

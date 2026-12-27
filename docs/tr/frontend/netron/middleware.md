@@ -2,27 +2,25 @@
 sidebar_position: 5
 id: "tr/frontend/netron/middleware"
 slug: "/tr/docs/frontend/netron/middleware"
-title: "Ara Yazılım (Middleware)"
-description: "Üç aşamalı ara yazılım ardışık düzeni, yerleşik ara yazılımlar ve özel ara yazılım geliştirme."
+title: "Ara Yazılım"
+description: "Üç aşamalı ara yazılım işlem hattı, yerleşik ara yazılımlar ve özel ara yazılım geliştirme."
 locale: "tr"
 canonicalId: "frontend/netron/middleware"
-canonicalSha256: "3e036e78e9d56e14"
+canonicalSha256: "924548cf75b1793b"
 ---
 
-# Ara Yazılım (Middleware) {#middleware}
+# Ara Yazılım {#middleware}
 
-Ara yazılım ardışık düzeni (middleware pipeline) her RPC çağrısı etrafında
-çalışır — kimlik doğrulama, günlükleme (logging), zamanlama, hata
-dönüştürme, CSRF ve özel kancalar (hooks) için kullanılır. Her biri kendi
-içinde önceliklendirilmiş üç aşamadan oluşur.
+Ara yazılım işlem hattı her RPC çağrısının etrafında çalışır —
+kimlik doğrulama, günlükleme, zamanlama, hata dönüştürme, CSRF ve özel kancalar.
+Üç aşamadan oluşur ve her aşama kendi içinde önceliklendirilir.
 
-`@omnitron-dev/netron-browser` içindeki ara yazılımlar, **bir
-`MiddlewareFunction` döndüren fabrika (factory) işlevleridir** — ara
-yazılım sınıfları yoktur. Bunları `HttpClient` veya `WebSocketClient`
-üzerine kaydedersiniz (`NetronClient` üzerine değil — bkz.
+`@omnitron-dev/netron-browser` paketindeki ara yazılımlar, **bir `MiddlewareFunction` döndüren fabrika
+fonksiyonlarıdır** — ara yazılım sınıfları yoktur. Bunları bir `HttpClient` veya
+`WebSocketClient` üzerinde kaydedersiniz (`NetronClient` üzerinde değil — bkz.
 [Ara yazılım kaydetme](#registering-middleware)).
 
-## Üç aşamalı ardışık düzen {#three-stage-pipeline}
+## Üç aşamalı işlem hattı {#three-stage-pipeline}
 
 ```mermaid
 flowchart LR
@@ -35,24 +33,24 @@ flowchart LR
 ```
 
 | Aşama | Sabit | Çalışma zamanı | Tipik kullanımlar |
-| ----- | ----- | -------------- | ----------------- |
-| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Aktarım (transport) çağrısından önce | Kimlik doğrulama başlığı ekle, CSRF belirteci ekle, zamanlamayı başlat |
-| `post-response` | `MiddlewareStage.POST_RESPONSE` | Başarılı aktarım çağrısından sonra | Yanıtı günlüğe kaydet/ölç, yanıt başlıklarını oku |
-| `error` | `MiddlewareStage.ERROR` | Aktarım hata fırlattıktan sonra | Belirteci yenile ve yeniden dene (kimlik doğrulama), hataları dönüştür |
+| ----- | -------- | ---- | ------------ |
+| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Aktarım çağrısından önce | Kimlik doğrulama başlığı ekleme, CSRF belirteci ekleme, zamanlamayı başlatma |
+| `post-response` | `MiddlewareStage.POST_RESPONSE` | Başarılı aktarım çağrısından sonra | Yanıtı günlükleme/ölçme, yanıt başlıklarını okuma |
+| `error` | `MiddlewareStage.ERROR` | Aktarım katmanı hata fırlattıktan sonra | Belirteç yenileyip yeniden deneme (kimlik doğrulama), hataları dönüştürme |
 
-Bir aşama içinde daha düşük `priority` değeri daha önce çalışır (varsayılan
-`100`). Hata aşaması hata ara yazılımlarınızı çalıştırır; HTTP aktarımında,
-kimlik doğrulama yeniden denemesi sinyali veren bir ara yazılım isteğin
-tam olarak **bir** kez yeniden gönderilmesini tetikler (bkz.
+Bir aşama içinde daha düşük `priority` değerine sahip olanlar önce çalışır (varsayılan `100`).
+`error` aşaması hata ara yazılımlarınızı çalıştırır; HTTP aktarımında, kimlik doğrulama
+yeniden denemesini işaret eden bir ara yazılım isteğin tam olarak **bir kez**
+yeniden gönderilmesini tetikler (bkz.
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
-> Yeniden deneme (retry), önbellekleme ve devre kesme (circuit-breaking) bu
-> pakette ara yazılım **değildir** — bkz. [Ara yazılım olmayan özellikler](#not-middleware).
+> Yeniden deneme, önbellekleme ve devre kesme bu pakette ara yazılım **değildir** —
+> bkz. [Ara yazılım olmayan özellikler](#not-middleware).
 
 ## Ara yazılım yapısı {#middleware-shape}
 
-Bir ara yazılım düz bir işlevdir: `(ctx, next) => …`. Zincirin geri
-kalanını çalıştırmak için `await next()` çağrısı yapın.
+Bir ara yazılım sade bir fonksiyondur: `(ctx, next) => …`. Zincirin geri kalanını
+çalıştırmak için `await next()` çağrısı yapın.
 
 ```typescript
 import type {
@@ -106,7 +104,7 @@ interface ClientMiddlewareContext {
 }
 ```
 
-Ara yazılım başına yapılandırma (`MiddlewareConfig`, `name` dışında tümü
+Ara yazılım başına yapılandırma (`MiddlewareConfig`, `name` dışındaki tüm alanlar
 isteğe bağlıdır):
 
 ```typescript
@@ -122,10 +120,9 @@ interface MiddlewareConfig {
 
 ## Ara yazılım kaydetme {#registering-middleware}
 
-`client.use(middleware, config?, stage?)` bir ara yazılım kaydeder ve
-`this` döndürür (zincirlenebilir). `HttpClient` ve `WebSocketClient`
-üzerinde kullanılabilir. `stage` varsayılan olarak
-`MiddlewareStage.PRE_REQUEST` değerini alır.
+`client.use(middleware, config?, stage?)` bir ara yazılımı kaydeder ve
+`this` döndürür (zincirlenebilir). `HttpClient` ve `WebSocketClient` üzerinde kullanılabilir.
+`stage` varsayılan olarak `MiddlewareStage.PRE_REQUEST` değerini alır.
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser/client';
@@ -145,9 +142,9 @@ client
   .use(createLoggingMiddleware({ logRequestPayload: true }));
 ```
 
-Alternatif olarak önceden bir ardışık düzen oluşturup parametre olarak
-geçebilirsiniz. `middleware` seçeneği **tekil** bir `IMiddlewareManager`
-(bir `MiddlewarePipeline` örneği) alır — **bir dizi (array) değildir**:
+Alternatif olarak önceden bir işlem hattı oluşturup aktarabilirsiniz. `middleware`
+seçeneği bir dizi **değil**, **tek** bir `IMiddlewareManager` (bir `MiddlewarePipeline`
+örneği) bekler:
 
 ```typescript
 import {
@@ -166,25 +163,23 @@ const client = new HttpClient({
 });
 ```
 
-**`createClient()` / `NetronClient` üzerinde ara yazılım seçeneği yoktur.**
-Üst düzey `createClient()` / `NetronClient` API'si **hiçbir** ara yazılım
-seçeneği sunmaz. Ara yazılım kaydetmek için doğrudan bir `HttpClient`
-veya `WebSocketClient` oluşturun ve `.use(...)` (veya yukarıdaki
-`middleware` ardışık düzen seçeneğini) kullanın.
+**`createClient()` / `NetronClient` bir ara yazılım seçeneği sunmaz.** Üst düzey
+`createClient()` / `NetronClient` API'si **hiçbir** ara yazılım seçeneği sunmaz.
+Ara yazılım kaydetmek için doğrudan bir `HttpClient` veya `WebSocketClient` oluşturun
+ve `.use(...)` metodunu (ya da yukarıdaki `middleware` işlem hattı seçeneğini) kullanın.
 
 ## Yerleşik ara yazılımlar {#built-in-middleware}
 
-Fabrika işlevlerinin çoğu paket kökünden (`@omnitron-dev/netron-browser`)
-içe aktarılabilir. İki kimlik doğrulama **hata** yardımcısı yalnızca
-`/middleware` alt yolunda bulunur — bunlar satır içinde belirtilmiştir.
+Fabrikaların çoğu paket kökünden (`@omnitron-dev/netron-browser`) içe aktarılabilir.
+İki kimlik doğrulama **hata** yardımcısı ise yalnızca `/middleware` alt yolunda yer alır —
+bunlar satır içinde belirtilmiştir.
 
 ### `createAuthMiddleware` {#createauthmiddleware}
 
-**pre-request** aşamasında giden isteklere kimlik doğrulama belirtecini
-(auth token) ekler. `tokenProvider` zorunludur; diğer her şey isteğe
-bağlıdır. T#176 çerez modu (cookie-mode) için bir `transport` stratejisi
-(bearer / cookie / hybrid) sağlanabilir; belirtilmezse eski `headerName` /
-`tokenPrefix` seçeneklerinden bir bearer aktarımı sentezlenir.
+**`pre-request`** aşamasında giden isteklere kimlik doğrulama belirtecini ekler.
+`tokenProvider` zorunludur; diğer tüm seçenekler isteğe bağlıdır.
+T#176 çerez modu için bir `transport` stratejisi (bearer / cookie / hybrid) sağlanabilir;
+verilmezse eski `headerName` / `tokenPrefix` seçeneklerinden bir bearer aktarımı sentezlenir.
 
 ```typescript
 import {
@@ -203,20 +198,19 @@ client.use(createAuthMiddleware({
 ```
 
 | Seçenek | Varsayılan | Notlar |
-| ------- | ---------- | ------ |
+| ------ | ------- | ----- |
 | `tokenProvider` | — | **Zorunlu.** `{ getToken(): string \| null \| Promise<string \| null>; getTokenType?(): string }` |
 | `transport` | bearer (sentezlenmiş) | `IClientTokenTransport` stratejisi; cookie/hybrid `credentials: 'include'` ayarlar |
-| `headerName` | `'Authorization'` | Eski yalnızca-bearer ayarı; `transport` verildiğinde yoksayılır |
-| `tokenPrefix` | `'Bearer '` | Eski yalnızca-bearer ayarı; `transport` verildiğinde yoksayılır |
+| `headerName` | `'Authorization'` | Eski yalnızca bearer ayarı; `transport` verildiğinde yoksayılır |
+| `tokenPrefix` | `'Bearer '` | Eski yalnızca bearer ayarı; `transport` verildiğinde yoksayılır |
 | `skipServices` | `[]` | Atlanacak servis adları |
 | `skipMethods` | `[]` | Atlanacak `service.method` çiftleri |
 
-Belirteç sağlayıcı (token-provider) yardımcıları:
+Belirteç sağlayıcı yardımcıları:
 
-- `SimpleTokenProvider(token | () => string | null)` — statik bir dizeyi
-  veya getter işlevini sarmalar.
-- `StorageTokenProvider(storage, key)` — `localStorage` / `sessionStorage`
-  üzerinden okur.
+- `SimpleTokenProvider(token | () => string | null)` — sabit bir dizeyi veya
+  alıcı (getter) fonksiyonu sarmalar.
+- `StorageTokenProvider(storage, key)` — `localStorage` / `sessionStorage` üzerinden okur.
 
 ### `createAuthErrorMiddleware` {#createautherrormiddleware}
 
@@ -224,11 +218,10 @@ Belirteç sağlayıcı (token-provider) yardımcıları:
 > `@omnitron-dev/netron-browser/middleware`. Bu iki yardımcı paket kökünden
 > yeniden dışa aktarılmaz.
 
-Kimlik doğrulama hatalarını işleyen bir **error**-aşaması ara yazılımıdır:
-401 durumunda `AuthenticationClient` aracılığıyla belirteci yeniler ve
-yeniden deneme sinyali verir (HTTP aktarımı isteği bir kez yeniden
-gönderir); 403 ve 429 durumları geri çağrılar (callbacks) üzerinden
-iletir. Bunu `ERROR` aşamasına kaydedin.
+Kimlik doğrulama hatalarını işleyen bir **error** aşaması ara yazılımıdır: 401 durumunda
+`AuthenticationClient` aracılığıyla belirteci yeniler ve bir yeniden deneme sinyali verir
+(HTTP aktarımı isteği bir kez yeniden gönderir); 403 ve 429 durumları ise geri çağrılar
+üzerinden iletilir. Bunu `ERROR` aşamasına kaydedin.
 
 ```typescript
 import { AuthenticationClient } from '@omnitron-dev/netron-browser';
@@ -253,16 +246,16 @@ client.use(
 ```
 
 | Seçenek | Varsayılan | Notlar |
-| ------- | ---------- | ------ |
+| ------ | ------- | ----- |
 | `authClient` | — | **Zorunlu.** Yenileme için kullanılan `AuthenticationClient` |
-| `onSessionExpired` | — | 401 durumunda yenileme başarısız olduğunda çağrılır |
-| `onAccessDenied` | — | 403 durumunda `{ service, method, userId?, requiredPermissions?, details? }` ile çağrılır |
-| `onRateLimited` | — | 429 durumunda `retryAfter` saniye değeriyle çağrılır |
-| `maxRetries` | `1` | Maksimum yenile-ve-yeniden-dene deneme sayısı |
-| `retryStatusCodes` | `[401]` | Yenileme+yeniden denemeyi tetikleyen durum kodları |
-| `emitEvents` | `true` | Kimlik doğrulama istemcisi üzerinde olayları (events) yayınla |
+| `onSessionExpired` | — | Yenileme başarısız olduğunda 401 üzerinde çağrılır |
+| `onAccessDenied` | — | 403 üzerinde `{ service, method, userId?, requiredPermissions?, details? }` ile çağrılır |
+| `onRateLimited` | — | 429 üzerinde `retryAfter` saniyesiyle çağrılır |
+| `maxRetries` | `1` | Maksimum yenile-ve-yeniden-dene denemesi |
+| `retryStatusCodes` | `[401]` | Yenileme+yeniden deneme tetikleyen durum kodları |
+| `emitEvents` | `true` | Kimlik doğrulama istemcisi üzerinde olay yayınla |
 
-Ayrıca bir kısayol işlevi de vardır:
+Ayrıca bir kısayol da mevcuttur:
 
 ```typescript
 import { createSimpleAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
@@ -276,10 +269,14 @@ client.use(
 );
 ```
 
+`/middleware` alt yolu ayrıca `isAuthError(error)` ve `isRateLimitError(error)`
+sınıflandırma yardımcılarını ve `emitEvents: true` olduğunda yayınlanan
+`AuthErrorEvents` olay adı sabitlerini de dışa aktarır.
+
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-İstekleri, yanıtları ve hataları günlüğe kaydeder. `next()` etrafındaki
-her üç aşamayı da sarmalar.
+İstekleri, yanıtları ve hataları günlükler. `next()` etrafında her üç aşamayı da
+sarmalar.
 
 ```typescript
 import {
@@ -295,22 +292,21 @@ client.use(createLoggingMiddleware({
 ```
 
 | Seçenek | Varsayılan | Notlar |
-| ------- | ---------- | ------ |
+| ------ | ------- | ----- |
 | `logger` | `new ConsoleLogger()` | Herhangi bir `Logger` (`debug`/`info`/`warn`/`error`) |
 | `requestLogLevel` | `'info'` | `LogLevel` |
 | `responseLogLevel` | `'info'` | `LogLevel` |
 | `errorLogLevel` | `'error'` | `LogLevel` |
-| `logRequestPayload` | `false` | `ctx.args` içeriğini dahil et — prodüksiyonda kaçının |
+| `logRequestPayload` | `false` | `ctx.args` içeriğini dahil et — üretimde kaçının |
 | `logResponsePayload` | `false` | `ctx.response.data` içeriğini dahil et |
 | `skipServices` / `skipMethods` | `[]` | Atlama listeleri |
 
-Ayrıca `Logger` arayüzü, `ConsoleLogger` sınıfı ve `LogLevel` türü de
-dışa aktarılır.
+Ayrıca dışa aktarılanlar: `Logger` arayüzü, `ConsoleLogger` sınıfı ve `LogLevel` türü.
 
 ### `createTimingMiddleware` {#createtimingmiddleware}
 
-`performance` API'si üzerinden çağrı süresini ölçer, bir toplayıcıya
-(collector) kaydeder ve yavaş çağrıları işaretleyebilir.
+`performance` API'si üzerinden çağrı süresini ölçer, bir toplayıcıya kaydeder ve
+yavaş çağrıları işaretleyebilir.
 
 ```typescript
 import {
@@ -332,25 +328,23 @@ collector.getSlowestCalls(10);
 ```
 
 | Seçenek | Varsayılan | Notlar |
-| ------- | ---------- | ------ |
+| ------ | ------- | ----- |
 | `collector` | — | `MetricsCollector`; `InMemoryMetricsCollector` sağlanmıştır |
-| `onMeasure` | — | Her çağrı için `(metrics: PerformanceMetrics) => void` |
+| `onMeasure` | — | Çağrı başına `(metrics: PerformanceMetrics) => void` |
 | `slowThreshold` | — | Yavaş çağrı geri çağrısı için ms eşiği |
 | `onSlowRequest` | console.warn | `duration > slowThreshold` olduğunda çağrılır |
 | `skipServices` / `skipMethods` | `[]` | Atlama listeleri |
 
-Ayrıca `MetricsCollector` / `PerformanceMetrics` türleri ve
-`InMemoryMetricsCollector` (paket kökü) dışa aktarılır. Yayınlanan
-`performance.measure` girdilerini gözlemlemek için yalnızca `/middleware`
-alt yolundan (`@omnitron-dev/netron-browser/middleware`) dışa aktarılan
-`createPerformanceObserver(cb)` işlevi de mevcuttur (paket kökünde yer
-almaz).
+Ayrıca dışa aktarılanlar: `MetricsCollector` / `PerformanceMetrics` türleri ve
+`InMemoryMetricsCollector` (paket kökü). Yayınlanan `performance.measure`
+girdilerini gözlemlemek için paket kökünden değil, yalnızca `/middleware` alt yolundan
+(`@omnitron-dev/netron-browser/middleware`) dışa aktarılan
+`createPerformanceObserver(cb)` fonksiyonu da mevcuttur.
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
 
-Fırlatılan hataları tutarlı bir `NormalizedError` yapısına dönüştüren ve
-(isteğe bağlı olarak) hata kodlarını kullanıcıya dönük mesajlarla
-eşleyen bir **error**-aşaması ara yazılımıdır.
+Fırlatılan hataları tutarlı bir `NormalizedError` yapısına dönüştüren ve (isteğe bağlı olarak)
+hata kodlarını kullanıcıya dönük mesajlarla eşleyen bir **error** aşaması ara yazılımıdır.
 
 ```typescript
 import {
@@ -366,24 +360,22 @@ client.use(createErrorTransformMiddleware({
 ```
 
 | Seçenek | Varsayılan | Notlar |
-| ------- | ---------- | ------ |
+| ------ | ------- | ----- |
 | `transformer` | `defaultErrorTransformer` | `(error, { service, method, transport }) => NormalizedError \| Error` |
-| `onError` | — | Normalize edilmiş hata ile çağrılır |
-| `includeStack` | `true` | `error.stack` bilgisini dahil et |
-| `includeContext` | `true` | `service` / `method` bilgisini dahil et |
-| `errorMessages` | `{}` | Hata kodu → mesaj eşleme haritası |
+| `onError` | — | Normalleştirilmiş hata ile çağrılır |
+| `includeStack` | `true` | `error.stack` alanını dahil et |
+| `includeContext` | `true` | `service` / `method` alanlarını dahil et |
+| `errorMessages` | `{}` | Hata kodu → mesaj eşlemi |
 | `skipServices` / `skipMethods` | `[]` | Atlama listeleri |
 
-Ayrıca `defaultErrorTransformer`, `CommonErrorMessages` ile
-`isRetryableError`, `isClientError` ve `isServerError` koruma (guard)
-işlevleri de dışa aktarılır.
+Ayrıca dışa aktarılanlar: `defaultErrorTransformer`, `CommonErrorMessages` ve
+`isRetryableError`, `isClientError`, `isServerError` koruma fonksiyonları.
 
 ### `createCsrfMiddleware` {#createcsrfmiddleware}
 
-Çerez modlu kimlik doğrulama (T#176) için istek öncesi (pre-request) ara
-yazılımıdır. CSRF çerezini okur ve `X-CSRF-Token` başlığında yansıtır
-(double-submit). Tarayıcı dışında veya çerez henüz ayarlanmadan önce
-hiçbir işlem yapmaz (no-op).
+Çerez modlu kimlik doğrulama (T#176) için istek öncesi ara yazılımdır. CSRF çerezini
+okur ve `X-CSRF-Token` başlığında yansıtır (double-submit). Tarayıcı dışında veya
+çerez henüz ayarlanmamışsa işlem yapmaz.
 
 ```typescript
 import { createCsrfMiddleware } from '@omnitron-dev/netron-browser';
@@ -396,19 +388,18 @@ client.use(createCsrfMiddleware({
 ```
 
 | Seçenek | Varsayılan | Notlar |
-| ------- | ---------- | ------ |
+| ------ | ------- | ----- |
 | `cookieName` | `'omni_csrf'` | Okunacak CSRF çerezi |
-| `headerName` | `'X-CSRF-Token'` | Değerin yansıtılacağı başlık |
+| `headerName` | `'X-CSRF-Token'` | Yansıtılacağı başlık |
 | `skipMethods` | `[]` | Sunucunun muaf tuttuğu `service.method` çiftleri |
 
-Çerez belirteç aktarımını kullanırken bunu `createAuthMiddleware` ile
-birlikte kaydedin; bearer modu buna ihtiyaç duymaz.
+Çerez belirteci aktarımını kullanırken bunu `createAuthMiddleware` ile birlikte
+kaydedin; bearer modu buna ihtiyaç duymaz.
 
 ## Özel ara yazılım {#custom-middleware}
 
-Herhangi bir `(ctx, next)` işlevi çalışır. `next()` öncesinde
-`ctx.request.headers` üzerinde okuma/yazma yapın; sonrasında
-`ctx.response` / `ctx.error` alanlarını inceleyin.
+Herhangi bir `(ctx, next)` fonksiyonu yeterlidir. `next()` öncesinde `ctx.request.headers`
+üzerinde okuma/yazma yapın; sonrasında `ctx.response` / `ctx.error` alanlarını inceleyin.
 
 ```typescript
 import type { MiddlewareFunction } from '@omnitron-dev/netron-browser';
@@ -423,9 +414,9 @@ const tenantMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(tenantMiddleware, { name: 'tenant', priority: 50 });
 ```
 
-### Faydalı desenler {#useful-patterns}
+### Yararlı kalıplar {#useful-patterns}
 
-**Önbellek isabetinde aktarımı atlama** (`skipRemaining` ayarlayın ve
+**Önbellek isabetinde aktarımı atla** (`skipRemaining` ayarlayın ve
 `ctx.response` alanını doldurun):
 
 ```typescript
@@ -463,7 +454,7 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-**Yapılandırma ile belirli servislere/yöntemlere kısıtlama**:
+Yapılandırma üzerinden **belirli servislerle/metotlarla sınırlandırın**:
 
 ```typescript
 client.use(myMiddleware, {
@@ -474,34 +465,32 @@ client.use(myMiddleware, {
 
 ## Sıralama kuralları {#ordering-rules}
 
-Bir aşama içinde daha düşük `priority` değeri daha önce çalışır (varsayılan
-`100`). Servis ve yöntem kapsamlı ara yazılımlar küresel ara yazılımlarla
-birleştirilir ve tüm küme önceliğe göre yeniden sıralanır. Tipik bir
-sıralama:
+Bir aşama içinde daha düşük `priority` değerine sahip olanlar önce çalışır (varsayılan `100`).
+Servis ve metot kapsamlı ara yazılımlar genel ara yazılımlarla birleştirilir ve
+tüm küme önceliğe göre yeniden sıralanır. Tipik bir sıralama şöyledir:
 
-| Aşama | Öncelik | Ara yazılım | Neden |
-| ----- | ------- | ----------- | ----- |
-| pre-request | 10 | Auth | Aktarımdan önce belirteci ekle |
-| pre-request | 20 | CSRF | CSRF başlığını ekle (çerez modu) |
-| pre-request | 30 | Timing (başlat) | Çağrıyı çevreleyerek ölç |
-| pre-request | 50 | Tenant / context | Diğer istek öznitelikleri |
+| Aşama | Öncelik | Ara yazılım | Nedeni |
+| ----- | -------- | ---------- | --- |
+| pre-request | 10 | Auth | Aktarımdan önce belirteç ekle |
+| pre-request | 20 | CSRF | CSRF başlığı ekle (çerez modu) |
+| pre-request | 30 | Timing (başlat) | Çağrıyı kapsama al |
+| pre-request | 50 | Kiracı / bağlam | Diğer istek öznitelikleri |
 | post-response | 30 | Logging | Son günlük kaydı |
 | post-response | 50 | Timing (kaydet) | Gecikmeyi kaydet |
 | error | 10 | Auth error handler | 401 durumunda yenile + yeniden dene |
-| error | 100 | Error transform | Fırlatılan hatayı normalize et |
+| error | 100 | Error transform | Fırlatılan hatayı normalleştir |
 | error | 200 | Sentry | Raporla, ardından hatayı yeniden fırlat |
 
 ## Ara yazılım olmayan özellikler {#not-middleware}
 
-Ara yazılım gibi *görünen* bazı yetenekler bu pakette başka yerlerde
-yapılandırılır — bunlar için ara yazılım fabrikaları aramayın.
+Ara yazılıma *benzeyen* bazı yetenekler bu pakette başka yerlerde yapılandırılır —
+bunlar için ara yazılım fabrikaları aramayın.
 
 ### Yeniden deneme — bir `HttpClient` seçeneği {#retry--an-httpclient-option}
 
-İstek yeniden denemesi ara yazılım **değildir**. Yerleşik bir
-`HttpClient` seçeneğidir: `retry: true` ve `maxRetries` ayarlarını yapın.
-Geri çekilme (backoff) üsteldir (`2^n × 1000ms`) ve **yalnızca HTTP
-aktarımı** için geçerlidir.
+İstek yeniden denemesi bir ara yazılım **değildir**. Yerleşik bir `HttpClient`
+seçeneğidir: `retry: true` ve `maxRetries` değerlerini ayarlayın. Geri çekilme süresi
+üsteldir (`2^n × 1000ms`) ve yalnızca **HTTP aktarımı için** geçerlidir.
 
 ```typescript
 const client = new HttpClient({
@@ -511,46 +500,41 @@ const client = new HttpClient({
 });
 ```
 
-Tüm istemci seçenekleri için [Tarayıcı istemcisi](./browser.md) sayfasına
-bakın.
+Tüm istemci seçenekleri için [Tarayıcı istemcisi](./browser.md) sayfasına bakın.
 
-### Devre kesme ve önbellekleme — akıcı HTTP arayüzü {#circuit-breaking--caching--the-fluent-http-interface}
+### Devre kesici ve önbellekleme — akıcı HTTP arayüzü {#circuit-breaking--caching--the-fluent-http-interface}
 
-Devre kesme (circuit-breaking) ve yanıt önbellekleme, ara yazılım
-ardışık düzeninde değil, **gelişmiş akıcı (fluent) HTTP arayüzünde**
-(`HttpRemotePeer` / `FluentInterface`, `@omnitron-dev/netron-http-core` ile
-aynı yüzey) yer alır:
+Devre kesici ve yanıt önbellekleme, ara yazılım işlem hattında değil, **gelişmiş
+akıcı HTTP arayüzünde** (`HttpRemotePeer` / `FluentInterface`,
+`@omnitron-dev/netron-http-core` ile aynı yüzey) yer alır:
 
 - **Önbellekleme** — `HttpCacheManager`, `CacheOptions` (ve çağrı başına
   `.cache({ ... })` akıcı oluşturucusu).
-- **Devre kesme** — `CircuitBreakerOptions`.
+- **Devre kesici** — `CircuitBreakerOptions`.
 - **Akıcı yeniden deneme** — `attempts` alanına sahip `RetryOptions`
-  (ör. `.retry({ attempts: 3 })`). Bu `attempts` alanının *akıcı* yeniden
-  deneme seçeneği olduğuna dikkat edin — yukarıdaki `HttpClient`
-  `retry`/`maxRetries` seçenekleriyle ilgisizdir ve yeniden deneme ara
-  yazılımı yoktur.
+  (ör. `.retry({ attempts: 3 })`). Bu `attempts` alanının *akıcı* yeniden deneme
+  seçeneği olduğunu unutmayın — yukarıdaki `HttpClient` `retry`/`maxRetries`
+  seçenekleriyle ilişkili değildir ve bir yeniden deneme ara yazılımı yoktur.
 
 Bunlar gelişmiş kullanım için paket kökünden dışa aktarılır
 (`HttpCacheManager`, `RetryManager`, `FluentInterface`,
-`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Burada değil,
-akıcı arayüzle birlikte belgelenirler.
+`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Burada değil, akıcı
+arayüz dokümantasyonunda belgelenirler.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Her zaman `await next()` çağırın.** Beklemeden devam etmek
-  (fire-and-forget) yürütme sırasını aksatır ve yanıt ya da hata
-  bilgisinin kaybolmasına yol açar.
+- **Her zaman `await next()` kullanın.** Yanıtı beklemeden (fire-and-forget)
+  çalıştırmak çağrı düzenini aksatır ve yanıtın ya da hatanın yitirilmesine yol açar.
 - **Yazmadan önce `ctx.request.headers` alanını başlatın.** Her ikisi de
   `undefined` olabilir (`ctx.request ??= {}; ctx.request.headers ??= {}`).
-- **Gerçekten kurtarmıyorsanız hata ara yazılımında hatayı yeniden fırlatın**
-  — hatayı yutmak arızaları gizler.
-- **Ara yazılımınıza ad verin.** `config.name`, ardışık düzenin ara
-  yazılım başına metriklerinde (`getMetrics()`) görünür.
-- **Prodüksiyonda yük (payload) günlüğe kaydetmeyin.** `logRequestPayload`
-  seçeneğini kapalı tutun veya hassas çağrılar için `skipServices` /
-  `skipMethods` kullanın.
+- **Gerçekten kurtarmıyorsanız hata ara yazılımında hatayı yeniden fırlatın** —
+  hatayı yutmak arızaları gizler.
+- **Ara yazılımınıza ad verin.** `config.name` değeri işlem hattının ara yazılım
+  başına metriklerinde (`getMetrics()`) görünür.
+- **Üretimde yük verilerini (payload) günlüklemeyin.** `logRequestPayload`
+  seçeneğini kapalı tutun veya hassas çağrılar için `skipServices` / `skipMethods` kullanın.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Tarayıcı istemcisi](./browser.md) — `retry` / `maxRetries` dahil `HttpClient` seçenekleri
 - [Kimlik doğrulama](./auth.md) — `AuthenticationClient`, belirteç aktarımları, çerez modu

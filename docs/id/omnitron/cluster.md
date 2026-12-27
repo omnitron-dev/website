@@ -6,7 +6,7 @@ title: "Klaster + Fleet"
 description: "Omnitron multi-node — pemilihan leader, replikasi state, dan operasi fleet."
 locale: "id"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # Klaster + fleet {#cluster-fleet}
@@ -453,7 +453,7 @@ Boot maju (*forward boot*) setelah penggantian eksternal memerlukan digest
 adalah worker tersembunyi yang diluncurkan oleh mekanisme transisi. Jangan
 memanggilnya secara manual.
 
-Lihat [panduan peningkatan host 0.4.39](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)
+Lihat [panduan peningkatan host 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)
 untuk input kualifikasi, ketentuan penerimaan, dan prosedur pemulihan.
 
 ## Pola multi-wilayah {#multi-region-patterns}

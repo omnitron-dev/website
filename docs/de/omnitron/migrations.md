@@ -5,7 +5,7 @@ title: "Datenbankmigrationen"
 description: "Definieren, inspizieren und führen Sie Datenbankmigrationen über die gemeinsame Omnitron-API und -CLI aus."
 locale: "de"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Datenbankmigrationen {#database-migrations}
@@ -192,7 +192,7 @@ Geben Sie `registeredRoot` als absolutes physisches Konfigurationsverzeichnis un
 
 Eine Abweichung kann nicht erfasste Dateien, fehlende Quellen oder geänderte Prüfsummen aufdecken. Bewahren Sie die ursprünglichen Bestände auf und untersuchen Sie die betroffene Rolle. `reviewHistoricalMigrationScope` kann die historische Erzeugergrenze für einen unterstützten Packer erklären. Es erteilt keine Berechtigung für ein Deployment.
 
-Eine erfolgreiche Quellcode-Prüfung lässt weiterhin die Frage nach der Datenkompatibilität offen. Führen Sie die Recovery-Qualifizierungs-Pipeline in einer isolierten QA-Umgebung aus, führen Sie die neuen Schreibvorgänge durch und prüfen Sie das Rückkehr-Release anhand dieser Zeilen. Bewahren Sie die erfolgreiche Run-ID und den Probe-Commit auf. Siehe die [Anforderungen an Release-Nachweise](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Eine erfolgreiche Quellcode-Prüfung lässt weiterhin die Frage nach der Datenkompatibilität offen. Führen Sie die Recovery-Qualifizierungs-Pipeline in einer isolierten QA-Umgebung aus, führen Sie die neuen Schreibvorgänge durch und prüfen Sie das Rückkehr-Release anhand dieser Zeilen. Bewahren Sie die erfolgreiche Run-ID und den Probe-Commit auf. Siehe die [Anforderungen an Release-Nachweise](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Programmatische Nutzung und Zuständigkeitsgrenzen {#programmatic-use-and-responsibility-boundaries}
 

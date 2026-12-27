@@ -41,7 +41,7 @@ version compatibility from the package boundary.
 | [`@omnitron-dev/titan-events`](../titan/modules/events.mdx) | In-process event bus with history |
 | [`@omnitron-dev/titan-health`](../titan/modules/health.mdx) | Health + readiness probes (k8s-shaped) |
 | [`@omnitron-dev/titan-lock`](../titan/modules/lock.mdx) | Distributed Redis locks (Lua scripts, UUID ownership) |
-| [`@omnitron-dev/titan-lumen`](../lumen/overview.md) | Titan-hosted document services, access filtering, live editing and MCP adapter |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Titan-hosted document services, access filtering, live editing and MCP adapter |
 | [`@omnitron-dev/titan-mailer`](../titan/modules/mailer.mdx) | SMTP service, templates and optional durable SQL outbox worker |
 | [`@omnitron-dev/titan-metrics`](../titan/modules/metrics.mdx) | Native counters / gauges / histograms and time-series storage; optional text export |
 | [`@omnitron-dev/titan-notifications`](../titan/modules/notifications.mdx) | Multi-channel delivery + DLQ + rotif messaging |
@@ -72,6 +72,15 @@ version compatibility from the package boundary.
 | Lit | `netron-browser` only |
 | React 19 (Prism) | `netron-browser` + `netron-react` (+ optional `prism`) |
 | Web Worker | `netron-browser` only |
+
+## Documentation and publishing (Lumen) {#documentation-and-publishing-lumen}
+
+| Package | Role |
+| ------- | ---- |
+| [`@omnitron-dev/lumen`](../lumen/overview.md) | Static documentation compiler, corpus graph, verification gates, Pagefind search and CLI |
+| [`@omnitron-dev/lumen-ast`](../lumen/authoring.md) | Markdown/PDX parser, typed AST, HTML/Markdown/Typst transforms, highlighting, diagrams and MCP contract |
+| [`@omnitron-dev/lumen-ui`](../lumen/this-site.md) | Documentation layouts, localized search dialog and selective island hydration runtime |
+| [`@omnitron-dev/lumen-migrate`](../lumen/this-site.md) | Docusaurus content migration and route/anchor contract comparison |
 
 ## Supervisor (opt-in) {#supervisor-opt-in}
 

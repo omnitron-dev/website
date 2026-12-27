@@ -6,7 +6,7 @@ title: "Кластер і флот"
 description: "Багатовузловий Omnitron — вибір лідера, реплікація стану, операції з флотом."
 locale: "uk"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # Кластер і флот {#cluster-fleet}
@@ -433,7 +433,7 @@ sequenceDiagram
 На отримувачі команда `omnitron service system-delivery` перевіряє зареєстровану кінцеву точку, обліковий запис і фізичний екземпляр перед прийманням файлів.
 `omnitron service system-transition` контролює перевірений перехід пари сервісів systemd. Узгодження на боці хоста може проінспектувати перервану операцію. Подальше завантаження після зовнішньої заміни потребує окремого дайджесту `review-forward`. `omnitron service system-transition-worker` — це прихований воркер, який запускається механізмом переходу. Не викликайте його вручну.
 
-Див. [посібник з оновлення хоста 0.4.39](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md), щоб ознайомитися з вхідними даними для кваліфікації, умовами допуску та процедурами відновлення.
+Див. [посібник з оновлення хоста 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md), щоб ознайомитися з вхідними даними для кваліфікації, умовами допуску та процедурами відновлення.
 
 ## Багаторегіональні патерни {#multi-region-patterns}
 

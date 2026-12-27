@@ -23,7 +23,7 @@ pnpm install
 `apps/web/package.json` — add deps:
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.39 @omnitron-dev/netron-react@0.4.39 @omnitron-dev/prism@0.4.39 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.40 @omnitron-dev/netron-react@0.4.40 @omnitron-dev/prism@0.4.40 react-router-dom@7
 cd ../..
 ```
 

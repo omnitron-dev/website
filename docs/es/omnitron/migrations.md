@@ -5,7 +5,7 @@ title: "Migraciones de base de datos"
 description: "Define, inspecciona y ejecuta migraciones de base de datos mediante la API compartida y la CLI de Omnitron."
 locale: "es"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Migraciones de base de datos {#database-migrations}
@@ -325,7 +325,7 @@ Proporcione `registeredRoot` como el directorio de configuración físico absolu
 
 Una discrepancia puede identificar archivos no registrados, fuentes ausentes o sumas de comprobación modificadas. Conserve los inventarios originales e investigue el rol afectado. `reviewHistoricalMigrationScope` puede explicar el límite histórico del productor para un empaquetador compatible. No otorga permiso para desplegar.
 
-Una revisión exitosa del código fuente aún deja pendiente una cuestión de compatibilidad de datos. Ejecute el Pipeline de calificación de recuperación en un entorno de QA aislado, ejercite las nuevas escrituras y compruebe la versión de retorno frente a esas filas. Conserve el ID de ejecución exitosa y el commit de prueba. Consulte los [requisitos de evidencia de versión](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Una revisión exitosa del código fuente aún deja pendiente una cuestión de compatibilidad de datos. Ejecute el Pipeline de calificación de recuperación en un entorno de QA aislado, ejercite las nuevas escrituras y compruebe la versión de retorno frente a esas filas. Conserve el ID de ejecución exitosa y el commit de prueba. Consulte los [requisitos de evidencia de versión](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Uso programático y límites de responsabilidad {#programmatic-use-and-responsibility-boundaries}
 

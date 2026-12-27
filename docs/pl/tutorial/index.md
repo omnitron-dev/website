@@ -6,12 +6,12 @@ title: "Przegląd"
 description: "6-etapowy samouczek — od pustego katalogu do wdrożonej aplikacji."
 locale: "pl"
 canonicalId: "tutorial/index"
-canonicalSha256: "729ec50eb8b004e8"
+canonicalSha256: "3999df39280a68aa"
 ---
 
 # Samouczek — od zera do wdrożenia {#tutorial-from-zero-to-deployed}
 
-Rozwiń projekt rozpoczęty od [pierwszego wywołania HTTP](../getting-started/quickstart.md#inside-the-call). Każdy krok dodaje jedną warstwę i zawiera weryfikację przed przejściem dalej. Używaj tej samej wersji Omnitron SDK w całej przestrzeni roboczej. Poniższe przykłady są przygotowane dla wersji 0.4.39.
+Rozwiń projekt rozpoczęty od [pierwszego wywołania HTTP](../getting-started/quickstart.md#inside-the-call). Każdy krok dodaje jedną warstwę i zawiera weryfikację przed przejściem dalej. Używaj tej samej wersji Omnitron SDK w całej przestrzeni roboczej. Poniższe przykłady są przygotowane dla wersji 0.4.40.
 
 Na koniec będziesz mieć:
 - Backend Titan z uwierzytelnianiem i bazą danych.

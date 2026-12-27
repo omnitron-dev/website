@@ -5,7 +5,7 @@ title: "데이터베이스 마이그레이션"
 description: "공유 Omnitron API 및 CLI를 통해 데이터베이스 마이그레이션을 정의, 검사 및 실행합니다."
 locale: "ko"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # 데이터베이스 마이그레이션 {#database-migrations}
@@ -192,7 +192,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 
 불일치가 발생하면 기록되지 않은 파일, 누락된 소스 또는 변경된 체크섬을 식별할 수 있습니다. 원본 인벤토리를 보존하고 영향을 받은 역할을 조사하세요. `reviewHistoricalMigrationScope`는 지원되는 패커에 대한 과거 생성자 경계를 설명할 수 있지만, 배포 권한을 부여하지는 않습니다.
 
-소스 검토에 성공하더라도 데이터 호환성 문제는 여전히 남습니다. 격리된 QA 환경에서 복구 적격성 검증 파이프라인을 실행하여 새로운 쓰기 작업을 테스트하고 해당 행에 대해 복귀 릴리스를 점검하세요. 성공한 실행 ID와 프로브 커밋을 보관하세요. 자세한 내용은 [릴리스 증적 요구 사항](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline)을 참고하세요.
+소스 검토에 성공하더라도 데이터 호환성 문제는 여전히 남습니다. 격리된 QA 환경에서 복구 적격성 검증 파이프라인을 실행하여 새로운 쓰기 작업을 테스트하고 해당 행에 대해 복귀 릴리스를 점검하세요. 성공한 실행 ID와 프로브 커밋을 보관하세요. 자세한 내용은 [릴리스 증적 요구 사항](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline)을 참고하세요.
 
 ## 프로그래밍 방식 사용 및 책임 경계 {#programmatic-use-and-responsibility-boundaries}
 

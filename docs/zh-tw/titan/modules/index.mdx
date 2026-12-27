@@ -3,73 +3,73 @@ sidebar_position: 1
 id: "zh-tw/titan/modules/index"
 slug: "/zh-tw/docs/titan/modules"
 title: "模組"
-description: "選擇內建或可獨立安裝的 Titan 模組，並查看其設定與生命週期參考文件。"
+description: "選擇內建或可單獨安裝的 Titan 模組，並查閱其設定與生命週期參考文件。"
 locale: "zh-tw"
 canonicalId: "titan/modules/index"
-canonicalSha256: "7a6d505f623bb005"
+canonicalSha256: "33f5a20652422ce6"
 ---
 
 # Titan 模組 {#titan-modules}
 
-Titan 提供內建模組以及可獨立安裝的套件。來源徽章標示套件的擁有者；這並不代表對交付、持久性或特定部署整合的保證。
+Titan 提供內建模組與可單獨安裝的套件。來源徽章用於識別套件擁有者，並非傳遞保證、持久性或特定部署整合的承諾。
 
-| 層級 | 來源 | 所在位置 | 保證 |
-| ---- | ---- | -------- | ---- |
-| **內建（Built-in）** | 內建 | `@omnitron-dev/titan/module/*` | 隨框架一同發布；具備相同的發布節奏 |
-| **官方（Official）** | 官方 | `omnitron-dev` monorepo 中的 `packages/titan-*` | 於 Omnitron 工作區中維護 |
-| **社群（Community）** | 社群 | 第三方 npm 套件 | 採用前請先稽核；無維護承諾 |
+| 層級         | 來源 | 所在位置                                        | 保障                                 |
+| ------------ | ---- | ----------------------------------------------- | ------------------------------------ |
+| **內建**     | 內建 | `@omnitron-dev/titan/module/*`                  | 隨框架一同發布；具備相同的發布週期   |
+| **官方**     | 官方 | `omnitron-dev` monorepo 中的 `packages/titan-*` | 於 Omnitron 工作區中維護             |
+| **社群**     | 社群 | 第三方 npm 套件                                 | 採用前請先進行稽核；不提供維護承諾   |
 
-本節中的每個模組頁面皆以反映其層級的 `<span class="module-badge"></span>` 標籤開頭。
+本節中的每個模組頁面開頭都會顯示一個 `<span class="module-badge"></span>` 標籤，以反映其所屬層級。
 
-> 想了解各模組之間如何連結 — 誰相依於誰、哪些組合構成常見的技術堆疊，以及何時應優先選擇某個相似模組？請參閱**[模組地圖](./module-map.mdx)**。
+> 想要一覽模組之間的關聯——誰相依於誰、哪些組合能構成常見的堆疊，以及何時該優先選擇某個模組而非類似模組？請閱讀 **[模組地圖](./module-map.mdx)**。
 
 ## 內建模組 {#built-in-modules}
 
-<span class="module-badge">built-in · @omnitron-dev/titan · /module/*</span>
+<span class="module-badge">內建 · @omnitron-dev/titan · /module/*</span>
 
-Config 與 Logger 內附於 `@omnitron-dev/titan` 中，除非您傳入 `disableCoreModules: true`，否則會**自動載入**。RLS 守衛則需明確匯入。這些進入點不需要額外的 Titan 套件。
+Config 與 Logger 內建於 `@omnitron-dev/titan` 中，除非傳入 `disableCoreModules: true`，否則會**自動載入**。RLS guards 則需明確匯入。這些進入點都不需要額外的 Titan 套件。
 
-| 模組 | 子路徑 | 用途 |
-| ---- | ------ | ---- |
-| [`ConfigModule`](./config.mdx) | `/module/config` | 分層、經驗證且支援熱重載的設定 |
-| [`LoggerModule`](./logger.mdx) | `/module/logger` | 基於 pino 的結構化記錄，支援傳輸器與處理器 |
-| [RLS 守衛](./rls.md) | `/module/rls` | 上下文守衛裝飾器；無需模組註冊 |
+| 模組                           | 子路徑           | 用途                                                     |
+| ------------------------------ | ---------------- | -------------------------------------------------------- |
+| [`ConfigModule`](./config.mdx) | `/module/config` | 分層、經過驗證且支援熱重載的設定                         |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | 基於 pino 的結構化日誌記錄，支援 transports 與 processors |
+| [RLS guards](./rls.md)         | `/module/rls`    | 上下文守衛裝飾器；無需模組註冊                           |
 
 ## 官方模組（`titan-*` 套件） {#official-modules-titan--packages}
 
-<span class="module-badge">official · @omnitron-dev/titan-*</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-*</span>
 
-以下套件皆存在於原始碼工作區中。請安裝其宣告的同儕相依套件以及所選後端所需的驅動程式。套件邊界並不代表獨立的發布相容性；請保持工作區各套件的版本一致。
+以下套件位於原始碼工作區中。請安裝其宣告的 peer 相依套件以及所選後端所需的驅動程式。套件邊界並不代表具備獨立的發布相容性；請保持工作區版本一致。
 
-| 模組 | 套件 | 用途 |
-| ---- | ---- | ---- |
-| [`TitanAuthModule`](./auth.mdx) | `@omnitron-dev/titan-auth` | JWT 驗證（HS256 / RS256 / ES256）、JWKS、權杖快取 |
-| [`TitanCacheModule`](./cache.mdx) | `@omnitron-dev/titan-cache` | LRU / LFU 快取、搭配呼叫端提供之 L2 配接器的多層架構 |
-| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + 資料庫遷移 + RLS、支援多方言 |
-| [`DiscoveryModule`](./discovery.mdx) | `@omnitron-dev/titan-discovery` | 基於 Redis 的服務探索 + Netron 整合 |
-| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | 具型別的事件匯流排、萬用字元、排程、歷史紀錄 |
-| [`TitanHealthModule`](./health.mdx) | `@omnitron-dev/titan-health` | 健康指標（記憶體、事件迴圈、磁碟、資料庫、Redis） |
-| [`LumenModule`](../../lumen/overview.md) | `@omnitron-dev/titan-lumen` | 由 Titan 託管的文件服務、存取篩選、即時編輯與 MCP 配接器 |
-| [`MailerModule`](./mailer.mdx) | `@omnitron-dev/titan-mailer` | Nodemailer SMTP 生命週期、範本與可選的持久性郵件工作程序 |
-| [`StorageModule`](./storage.md) | `@omnitron-dev/titan-storage` | 本機檔案系統與 S3 物件配接器 |
-| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | 具備 UUID 擁有權 + Lua 腳本的分散式 Redis 鎖定 |
-| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | 計數器 / 量表 / 直方圖，可插拔式儲存 |
-| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | 多通道傳遞 + 範本 + 死信佇列（DLQ） |
-| [`ProcessManagerModule`](./pm.mdx) | `@omnitron-dev/titan-pm` | 處理程序監督、工作程序集區、IPC |
-| [`TitanRateLimitModule`](./ratelimit.mdx) | `@omnitron-dev/titan-ratelimit` | 權杖桶、滑動視窗、固定視窗策略 |
-| [`TitanRedisModule`](./redis.mdx) | `@omnitron-dev/titan-redis` | Redis 用戶端（叢集、Sentinel、TLS、具名執行個體） |
-| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | 具備持久性的 Cron + 間隔 + 逾時排程 |
-| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | 先儲存後轉發的遙測管線（無模組） |
+| 模組                                            | 套件                                  | 用途                                                       |
+| ----------------------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
+| [`TitanAuthModule`](./auth.mdx)                 | `@omnitron-dev/titan-auth`            | JWT 驗證（HS256 / RS256 / ES256）、JWKS、權杖快取          |
+| [`TitanCacheModule`](./cache.mdx)               | `@omnitron-dev/titan-cache`           | LRU / LFU 快取，支援由呼叫端提供 L2 配接器的多層架構       |
+| [`TitanDatabaseModule`](./database.mdx)         | `@omnitron-dev/titan-database`        | Kysely + 資料庫遷移 + RLS，支援多種資料庫方言              |
+| [`DiscoveryModule`](./discovery.mdx)            | `@omnitron-dev/titan-discovery`       | 基於 Redis 的服務探索 + Netron 整合                        |
+| [`EventsModule`](./events.mdx)                  | `@omnitron-dev/titan-events`          | 具型別的事件匯流排、萬用字元、排程與歷史紀錄               |
+| [`TitanHealthModule`](./health.mdx)             | `@omnitron-dev/titan-health`          | 健康狀態指標（記憶體、事件迴圈、磁碟、資料庫、Redis）      |
+| [`LumenModule`](./lumen.mdx)                    | `@omnitron-dev/titan-lumen`           | 由 Titan 託管的文件服務、存取過濾、即時編輯與 MCP 配接器   |
+| [`MailerModule`](./mailer.mdx)                  | `@omnitron-dev/titan-mailer`          | Nodemailer SMTP 生命週期、範本與選用的持久性郵件工作程序   |
+| [`StorageModule`](./storage.md)                 | `@omnitron-dev/titan-storage`         | 本機檔案系統與 S3 物件儲存配接器                           |
+| [`TitanLockModule`](./lock.mdx)                 | `@omnitron-dev/titan-lock`            | 具備 UUID 擁有權與 Lua 指令碼的分散式 Redis 鎖             |
+| [`TitanMetricsModule`](./metrics.mdx)           | `@omnitron-dev/titan-metrics`         | 計數器 / 量表 / 直方圖，可抽換的儲存後端                   |
+| [`NotificationsModule`](./notifications.mdx)    | `@omnitron-dev/titan-notifications`   | 多通道傳送 + 範本 + 死信佇列（DLQ）                        |
+| [`ProcessManagerModule`](./pm.mdx)              | `@omnitron-dev/titan-pm`              | 程序監管、工作程序池、IPC                                  |
+| [`TitanRateLimitModule`](./ratelimit.mdx)       | `@omnitron-dev/titan-ratelimit`       | 權杖桶、滑動視窗、固定視窗限流策略                         |
+| [`TitanRedisModule`](./redis.mdx)               | `@omnitron-dev/titan-redis`           | Redis 用戶端（叢集、Sentinel、TLS、具名執行個體）          |
+| [`SchedulerModule`](./scheduler.mdx)            | `@omnitron-dev/titan-scheduler`       | 具備持久化能力的 Cron + 固定間隔 + 逾時排程                |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | 先存後轉的遙測管線（無模組類別）                           |
 
 ## 社群模組 {#community-modules}
 
-<span class="module-badge">community · @your-scope/titan-*</span>
+<span class="module-badge">社群 · @your-scope/titan-*</span>
 
-目前尚未註冊任何第三方模組。請參閱[社群模組](./community.mdx)，了解納入標準、安全採用的方式，以及如何發布您自己的模組。
+目前尚未登錄第三方模組。請參閱[社群模組](./community.mdx)，了解納入標準、如何安全採用，以及如何發布自己的模組。
 
-## 組合 {#composition}
+## 組合方式 {#composition}
 
-請宣告您實際使用之提供者所需的匯入項目：
+請宣告您實際使用的 provider 所需的匯入模組：
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -87,30 +87,31 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-Config 與 Logger 預設為核心模組。SQL 後端、快取 L2 配接器、Redis 用戶端或中繼傳輸器皆需各自接線設定。匯入模組並不會讓所有套件自動取用其連線。
+Config 與 Logger 預設為核心模組。SQL 後端、快取 L2 配接器、Redis 用戶端或中繼傳輸（relay transport）則各自需要獨立的組態接線。匯入某個模組並不會讓每個套件自動取用其連線。
 
-## 官方模組間的 Redis 相依性 {#redis-dependency-among-official-modules}
+## 官方模組之間的 Redis 相依性 {#redis-dependency-among-official-modules}
 
-| 取用端 | 取得 Redis 的方式 |
+| 取用端 | 如何取得 Redis |
 | --- | --- |
 | `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
-| `titan-discovery` | 共用管理器的內部用戶端，或從 `redisUrl` / `redisOptions` 建立的專屬連線 |
+| `titan-discovery` | 共用管理員的內部用戶端，或透過 `redisUrl` / `redisOptions` 建立專屬連線 |
 | `titan-ratelimit` | 用於 Redis 儲存的預設 Redis 用戶端權杖；請參閱其指南中的非同步工廠注意事項 |
-| `titan-notifications` | 明確傳入 `redis`，否則為可選的受管用戶端；Rotif 會根據這些選項建立專用連線 |
-| `titan-cache` | 呼叫端在 `l2.client` 中提供 `IL2CacheAdapter`；不會自動查詢 Redis |
+| `titan-notifications` | 明確指定 `redis`，否則使用選用的受管用戶端；Rotif 會根據這些選項建立專用連線 |
+| `titan-cache` | 呼叫端在 `l2.client` 中提供 `IL2CacheAdapter`；不會自動查找 Redis |
 | `titan-scheduler` | 呼叫端使用相容的用戶端建構 `RedisPersistenceProvider` |
 
-連線擁有權請參閱[模組地圖](./module-map.mdx#where-redis-sits)。Redis 持久性、Streams 保留策略與鎖定保證屬於各自獨立的考量。
+關於連線擁有權，請參閱[模組地圖](./module-map.mdx#where-redis-sits)。
+Redis 持久化、Streams 保留機制與鎖定保障屬於各自獨立的考量。
 
-## 選擇模組 {#choosing-modules}
+## 模組選型建議 {#choosing-modules}
 
-多數後端會從一組精簡的模組開始：
+大多數後端服務會從精簡的模組組合開始：
 
 - **Web API 服務**：內建 config + logger；auth + database + cache + health + metrics。
-- **工作程序服務**：內建 config + logger；database + lock + scheduler + metrics + health。
+- **工作程序（Worker）服務**：內建 config + logger；database + lock + scheduler + metrics + health。
 - **通知閘道**：內建 config + logger；notifications + ratelimit + metrics。
-- **多執行個體應用程式**：在上述基礎上加入 discovery。
+- **多執行個體應用程式**：在上述組合中加入 discovery。
 
 → 從 [`ConfigModule`](./config.mdx) 開始了解內建設定，或直接前往最常使用的官方模組 [`TitanAuthModule`](./auth.mdx)。
 
-→ 想建置自己的模組嗎？請閱讀[撰寫模組](../modules-system/authoring-modules.md) — 這是每個官方 `titan-*` 套件皆遵循的逐步指南。
+→ 想要自行開發模組？請閱讀[編寫模組](../modules-system/authoring-modules.md)——這是每個官方 `titan-*` 套件都遵循的逐步實作指南。

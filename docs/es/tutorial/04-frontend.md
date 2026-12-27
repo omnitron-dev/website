@@ -6,7 +6,7 @@ title: "4. Interfaz frontend"
 description: "Vite + React + Prism + netron-react con tipos de extremo a extremo."
 locale: "es"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "a22bb40beaef220c"
+canonicalSha256: "27f7c9f015b56f92"
 ---
 
 # Paso 4 — Interfaz frontend {#step-4-frontend}
@@ -26,7 +26,7 @@ pnpm install
 `apps/web/package.json`: añade las dependencias:
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.39 @omnitron-dev/netron-react@0.4.39 @omnitron-dev/prism@0.4.39 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.40 @omnitron-dev/netron-react@0.4.40 @omnitron-dev/prism@0.4.40 react-router-dom@7
 cd ../..
 ```
 

@@ -271,6 +271,10 @@ client.use(
 );
 ```
 
+The `/middleware` subpath also exports the classification helpers `isAuthError(error)`
+and `isRateLimitError(error)`, plus the `AuthErrorEvents` event-name constants
+emitted when `emitEvents: true`.
+
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
 Logs requests, responses, and errors. Wraps all three stages

@@ -6,7 +6,7 @@ title: "FAQ + Dépannage"
 description: "Questions fréquentes et points de blocage courants sur l'ensemble de la stack."
 locale: "fr"
 canonicalId: "troubleshooting"
-canonicalSha256: "fcb1599f71089c66"
+canonicalSha256: "5c5c74edb407ba6a"
 ---
 
 # FAQ + Dépannage {#faq-troubleshooting}
@@ -53,7 +53,7 @@ Le démon Omnitron s'exécute sur Node.js. Certains paquets de bibliothèques te
 
 ### Comment fonctionnent la tarification et la licence ? {#how-does-pricing--licensing-work}
 
-Le dépôt public d'Omnitron est sous licence MIT. Cette licence définit les conditions d'utilisation et de distribution du code. L'hébergement, les noms de domaine et tous les services externes que vous activez font l'objet de coûts distincts. [Licence](https://github.com/omnitron-dev/omni/blob/v0.4.39/LICENSE)
+Le dépôt public d'Omnitron est sous licence MIT. Cette licence définit les conditions d'utilisation et de distribution du code. L'hébergement, les noms de domaine et tous les services externes que vous activez font l'objet de coûts distincts. [Licence](https://github.com/omnitron-dev/omni/blob/v0.4.40/LICENSE)
 
 ### Quand ne faut-il PAS utiliser cette stack ? {#when-should-i-not-use-this-stack}
 

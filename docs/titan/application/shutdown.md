@@ -68,6 +68,19 @@ variants (`SIGTERM`, `Maintenance`, …) come from the signal/programmatic
 path that calls the internal `shutdown(reason)` entry, not from a
 `reason` field on `stop()`.
 
+When calling `app.stop({ timeout })` directly with a finite positive `timeout`
+and `force` unset or `false`, Titan computes a single monotonic deadline
+(`performance.now() + timeout`) and shares that remaining budget across every
+graceful stop phase: inbound Netron drain, reverse-order stop hooks (capped at
+`Math.min(remaining, hook.timeout)`), user shutdown tasks, DI instance teardown,
+module `onStop` and `onDestroy`, Netron transport stop, cleanup handlers and the
+final logger flush turn. Synchronous event-loop blocking that exhausts the
+deadline is detected as soon as control returns; deadline errors during
+container disposal, module teardown, Netron stop or cleanup escape instead of
+being swallowed, and later cleanup handlers do not start. Passing `force: true`
+retains best-effort per-step timeouts. Signal-driven shutdown continues to use
+`gracefulShutdownTimeout` (default `30_000` ms).
+
 ## Draining Netron work {#draining-netron-work}
 
 Before provider teardown, the inbound gate refuses new calls, property reads/writes and Netron tasks with `SHUTTING_DOWN`. Already admitted work stays counted until its result or error has been written to the transport. The drain has a deadline; it cannot promise completion of an operation that outlives shutdown.
@@ -112,7 +125,12 @@ writing or using dependencies. That outcome is incomplete shutdown, even when
 shutdown rejects with `LifecycleTimeoutError`. A standalone controller exits
 with a nonzero code. Failed phases do not emit `phase-finish`.
 
-Already admitted parallel tasks are joined within the phase budget. Critical
+Already admitted parallel tasks are joined within the phase budget. Sequential
+tasks receive the remaining phase budget directly (capped by any shorter task
+timeout) using monotonic `performance.now()` timing; if the phase budget expires
+before a sequential task begins, `LifecycleController` emits `phase-timeout`
+without a `taskName` and throws `LifecycleTimeoutError`, and synchronous
+blocking past a task's limit is likewise reported on settlement. Critical
 failures preserve their causes; multiple failures are aggregated. Application
 uses the same controller result, without a second timer or an inference from
 telemetry events. Callers receive the same completion contract whether they use

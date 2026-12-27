@@ -2,46 +2,30 @@
 sidebar_position: 4
 id: "ru/frontend/netron/react"
 slug: "/ru/docs/frontend/netron/react"
-title: "React-привязки netron-react"
-description: "Надёжные React-привязки промышленного уровня для Netron RPC — типобезопасные хуки, поддержка нескольких бэкендов и аутентификация."
+title: "netron-react — привязки для React"
+description: "Продакшен-привязки React для Netron RPC — типобезопасные хуки, несколько бэкендов, аутентификация."
 locale: "ru"
 canonicalId: "frontend/netron/react"
-canonicalSha256: "22a15d53de67f7b4"
+canonicalSha256: "99d164b8eb74e245"
 ---
 
-# Привязки netron-react {#netron-react}
+# netron-react {#netron-react}
 
-`@omnitron-dev/netron-react` — это **опциональный слой для React** поверх
-[netron-browser](./browser.md). Он предоставляет привязки для React 18+ / 19:
-типобезопасные хуки для запросов, мутаций, подписок и бесконечных запросов;
-кэш запросов и мутаций; поддержку нескольких бэкендов; систему аутентификации
-с защитниками маршрутов (route guards); а также заготовку для инструментов
-разработчика (devtools).
+`@omnitron-dev/netron-react` — это **опциональный слой для React** поверх [netron-browser](./browser.md). Он предоставляет привязки для React 18+ и 19: типобезопасные хуки для запросов, мутаций, подписок и бесконечных запросов; кэш запросов и мутаций; поддержку нескольких бэкендов; систему аутентификации с защитой маршрутов (route guards); а также базовую интеграцию с инструментами разработчика (devtools).
 
-> **Устанавливайте пакет только если ваш фронтенд использует React.** Для
-> Vue / Svelte / Solid / Angular / Lit / чистого JS используйте
-> [`netron-browser`](./browser.md) напрямую и оборачивайте вызовы в
-> примитивы реактивности вашего фреймворка.
+> **Устанавливайте этот пакет только в том случае, если ваш фронтенд использует React.** Для Vue, Svelte, Solid, Angular, Lit или чистого JS используйте [`netron-browser`](./browser.md) напрямую и оборачивайте вызовы в примитивы реактивности вашего фреймворка.
 >
-> **Не путайте с серверным Netron** в пакете
-> `@omnitron-dev/titan/netron` — это часть фреймворка Titan.
-> Данный пакет взаимодействует с сервером через `netron-browser`.
+> **Не путайте его с серверным Netron** из `@omnitron-dev/titan/netron` — это часть фреймворка Titan. Данный пакет обращается к серверу через `netron-browser`.
 
-В приложении с React Server Components создавайте клиент Netron внутри
-клиентского компонента, который рендерит провайдер. Корневая точка входа, хуки,
-модули аутентификации и тестирования React сохраняют клиентскую директиву в
-опубликованном пакете. Серверный код может импортировать
-`@omnitron-dev/netron-react/cache` напрямую.
+В приложении с React Server Components создавайте клиент Netron внутри клиентского компонента, который рендерит провайдер. Корневая точка входа, хуки, аутентификация и точки входа для тестирования React сохраняют клиентскую директиву в публикуемом пакете. Серверный код может импортировать `@omnitron-dev/netron-react/cache` напрямую.
 
-Проверено по исходному коду `packages/netron-react/src/` (слой данных полностью
-согласован во всех трёх хуках запросов; внешние зависимости для загрузки данных
-отсутствуют).
+Проверено по `packages/netron-react/src/` (слой работы с данными унифицирован во всех трёх хуках запросов; внешние зависимости для загрузки данных отсутствуют).
 
 ```bash
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser` является peer-зависимостью — установите оба пакета.
+`netron-browser` является peer-зависимостью — устанавливайте оба пакета.
 
 ## Провайдер {#provider}
 
@@ -74,27 +58,18 @@ function App() {
 }
 ```
 
-`new NetronReactClient(config)` и фабрика `createNetronClient(config)`
-возвращают один и тот же React-клиент. Используйте `'websocket'` для конечной
-точки с WebSocket-слушателем Netron. Режим `'auto'` по умолчанию (доступный
-только в React) инициализирует HTTP на сервере. В браузере перед
-инициализацией HTTP необходимо завершить WebSocket-рукопожатие. Подробнее см. в
-разделе [выбор транспорта](./transports.md#react-transport-selection).
+`new NetronReactClient(config)` и фабрика `createNetronClient(config)` возвращают один и тот же React-клиент. Используйте `'websocket'` для конечной точки с WebSocket-слушателем Netron. Режим по умолчанию `'auto'` (доступный только в React) инициализирует HTTP на сервере. В браузере он должен завершить WebSocket-рукопожатие (handshake) перед инициализацией HTTP. См. [выбор транспорта](./transports.md#react-transport-selection).
 
-> Имена полей конфигурации точны: используется `cacheTime` (а не `gcTime`),
-> и `retry` принимает обычное число **или** объект `RetryConfig`
-> (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`) —
-> поля `maxAttempts` не существует. `defaults` представляет собой плоский
-> объект, а не `{ queryOptions: … }`.
+> Имена полей конфигурации точны: используется `cacheTime` (а не `gcTime`), а `retry` принимает обычное число **или** объект `RetryConfig` (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`) — поля `maxAttempts` не существует. `defaults` — это плоский объект, а не `{ queryOptions: … }`.
 
-## Обзор хуков {#hooks-at-a-glance}
+## Краткий обзор хуков {#hooks-at-a-glance}
 
 | Хук | Форма | Назначение |
-| --- | ----- | ---------- |
-| `useQuery` | автономный или прокси | Кэшированная загрузка данных из метода сервиса |
-| `useMutation` | автономный или прокси | Мутирующий вызов с инвалидацией и оптимистичными обновлениями |
-| `useInfiniteQuery` | автономный | Запросы с пагинацией и курсорами |
-| `useQueries` | автономный | Параллельные запросы — несколько одновременно, с опциональным `combine` |
+| ---- | ---- | ------- |
+| `useQuery` | автономный или через прокси | Кэшируемая загрузка данных из метода сервиса |
+| `useMutation` | автономный или через прокси | Изменяющий вызов с инвалидацией и оптимистичными обновлениями |
+| `useInfiniteQuery` | автономный | Постраничные / курсорные запросы |
+| `useQueries` | автономный | Параллельные запросы — множество сразу, опциональный `combine` |
 | `useSubscription` | автономный | Подписка на события в реальном времени, синхронизированная с состоянием React |
 | `useService` | — | Типизированный прокси сервиса с методами `.call` / `.useQuery` / `.useMutation` для каждого метода |
 | `createServiceHook` | — | Каррированный `useService` с фиксированным именем сервиса |
@@ -102,23 +77,17 @@ function App() {
 А также контекстные хуки:
 
 | Хук | Назначение |
-| --- | ---------- |
-| `useNetronClient` / `useNetronClientSafe` | Доступ к исходному клиенту из контекста |
+| ---- | ------- |
+| `useNetronClient` / `useNetronClientSafe` | Доступ к низкоуровневому клиенту из контекста |
 | `useNetronConnection` | Реактивное состояние подключения |
 | `useDefaults` | Чтение настроек по умолчанию уровня провайдера |
 | `useHydration` | Состояние SSR-гидратации |
 
-> **Прокси или автономные хуки.** Прокси `useService` предоставляет методы
-> `.call`, `.useQuery` и `.useMutation` для каждого метода сервиса.
-> `useInfiniteQuery`, `useQueries` и `useSubscription` являются **автономными
-> хуками** — они не представлены как методы на прокси. Вызывайте их напрямую
-> и формируйте `queryKey` / `queryFn` (или `event`) самостоятельно.
+> **Прокси против автономного использования.** Прокси `useService` предоставляет `.call`, `.useQuery` и `.useMutation` для каждого метода. `useInfiniteQuery`, `useQueries` и `useSubscription` — это **автономные хуки** (standalone hooks), они не являются методами прокси. Вызывайте их напрямую и формируйте `queryKey` / `queryFn` (или `event`) самостоятельно.
 
-## `useQuery` — основной рабочий инструмент {#usequery--the-workhorse}
+## `useQuery` — основная рабочая лошадка {#usequery--the-workhorse}
 
-Через типизированный прокси (рекомендуется — передайте позиционный массив
-аргументов; в параметрах опустите `queryKey`/`queryFn`, так как прокси
-подставляет их автоматически):
+Через типизированный прокси (рекомендуется — передавайте массив позиционных аргументов; в опциях `queryKey`/`queryFn` опускаются, так как прокси подставляет их сам):
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -150,7 +119,7 @@ const { data } = useQuery<User>({
 });
 ```
 
-Возвращаемое значение (`QueryResult<T>`):
+Что вы получаете в ответ (`QueryResult<T>`):
 
 ```typescript
 interface QueryResult<TData, TError = NetronError> {
@@ -210,16 +179,11 @@ interface RetryConfig {
 
 ### Ключ кэша {#cache-key}
 
-В прокси-форме ключом служит `[service, method, ...args]`. Два компонента,
-вызывающие один и тот же запрос, разделяют общие данные; одна инвалидация
-обновляет оба компонента. В автономной форме вы задаёте `queryKey` напрямую.
+В форме с прокси ключом служит `[service, method, ...args]`. Два компонента, вызывающих один и тот же запрос, разделяют общие данные; одна инвалидация обновляет оба. В автономной форме вы задаёте `queryKey` напрямую.
 
 ### `keepPreviousData` {#keeppreviousdata}
 
-Когда `queryKey` меняется (пагинация, фильтрация, переключение выбора),
-продолжайте отображать данные предыдущего ключа во время загрузки нового,
-вместо того чтобы сбрасывать интерфейс в состояние загрузки. Перенесённый
-рендер помечается флагом `isPreviousData: true`:
+Когда `queryKey` меняется (пагинация, фильтрация, переключение выбора), продолжайте отображать данные предыдущего ключа, пока загружается новый, вместо сброса к пустому состоянию загрузки. Перенесённый рендер помечается флагом `isPreviousData: true`:
 
 ```tsx
 function UserPager({ id }: { id: string }) {
@@ -236,14 +200,11 @@ function UserPager({ id }: { id: string }) {
 }
 ```
 
-`isPreviousData` возвращается к `false`, как только новый ключ разрешается.
-Поддерживается в `useQuery`, `useInfiniteQuery` и для отдельных запросов в
-`useQueries`.
+`isPreviousData` возвращается в `false`, как только новый ключ разрешается. Опция поддерживается в `useQuery`, `useInfiniteQuery` и для отдельных запросов в `useQueries`. Отключайте `keepPreviousData` при пересечении границ учётных записей или прав доступа, чтобы снимок данных предыдущего субъекта не отображался во время загрузки неавторизованного представления (см. [Кэширование — границы учётных записей и прав доступа](./caching.md#account-and-permission-boundaries)).
 
-## `useMutation` — для операций записи {#usemutation--for-writes}
+## `useMutation` — для записи данных {#usemutation--for-writes}
 
-Через прокси (`mutationFn` подставляется автоматически; аргумент `mutate`
-является аргументом метода):
+Через прокси (`mutationFn` подставляется автоматически; аргумент `mutate` является аргументом метода):
 
 ```tsx
 function InviteForm() {
@@ -268,26 +229,21 @@ function InviteForm() {
 Поля `MutationResult`:
 
 | Поле | Назначение |
-| ---- | ---------- |
-| `mutate(variables)` | Мутация в режиме «отправил и забыл» (fire-and-forget) |
+| ----- | ------- |
+| `mutate(variables)` | Мутация в режиме «выстрелил и забыл» |
 | `mutateAsync(variables)` | Возвращает `Promise` с результатом |
 | `isLoading` | Выполняется в данный момент (**не** `isPending`) |
 | `isIdle` / `isSuccess` / `isError` | Флаги статуса |
 | `status` | `'idle' \| 'loading' \| 'success' \| 'error'` |
 | `data` / `error` / `variables` | Результат, ошибка, последние переменные |
 | `context` | Значение, возвращённое из `onMutate` |
-| `reset()` | Сброс статуса обратно в состояние ожидания (idle) |
+| `reset()` | Сброс статуса обратно в `idle` |
 
-Параметры: `mutationFn` (только в автономной форме), `mutationKey`, `onMutate`,
-`onSuccess(data, variables, context)`, `onError(error, variables, context)`,
-`onSettled(data, error, variables, context)`, `retry`, `retryDelay` и
-`invalidateQueries: QueryKey[]` (инвалидируются при успешном выполнении).
+Опции: `mutationFn` (только для автономной формы), `mutationKey`, `onMutate`, `onSuccess(data, variables, context)`, `onError(error, variables, context)`, `onSettled(data, error, variables, context)`, `retry`, `retryDelay` и `invalidateQueries: QueryKey[]` (инвалидируются при успехе).
 
 ### Оптимистичные обновления {#optimistic-updates}
 
-Доступ к кэшу для прямого чтения и записи (`get` / `set`) осуществляется через
-`client.getQueryCache()`, а сам клиент предоставляет вспомогательные методы
-`*Queries` (`cancelQueries`, `invalidateQueries`):
+Доступ к кэшу осуществляется через `client.getQueryCache()` для прямого чтения и записи (`get` / `set`), а сам клиент предоставляет вспомогательные методы `*Queries` (`cancelQueries`, `invalidateQueries`):
 
 ```tsx
 const client = useNetronClient();
@@ -312,9 +268,7 @@ const updateProfile = users.updateProfile.useMutation({
 
 ## `useSubscription` — данные в реальном времени {#usesubscription--live-data}
 
-`useSubscription` — это **автономный событийный хук** (он не является методом
-на прокси сервиса). Подписывайтесь на именованное серверное событие,
-доставляемое по WebSocket:
+`useSubscription` — это **автономный хук на основе событий** (он не является методом прокси сервиса). Подписывайтесь на именованное серверное событие, доставляемое по WebSocket:
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
@@ -336,19 +290,11 @@ function LiveOrders() {
 }
 ```
 
-`SubscriptionResult`: `data` (последний элемент), `history` (полученные
-элементы, ограничены 100 записями), `isConnected`, `isSubscribed`, `error`,
-`unsubscribe()`, `resubscribe()`, `clearHistory()`. Параметры: `event`
-(обязательный), `filter`, `transform`, `buffer` (`{ size, timeout, strategy }`),
-`enabled`, `onData`, `onError`, `onConnect`, `onDisconnect`. Менеджер подписок
-React повторно регистрирует события после переподключения WebSocket.
-Восстанавливайте пропущенные события по курсору сервиса или через свежий
-снимок состояния (snapshot).
+`SubscriptionResult`: `data` (последний элемент), `history` (полученные элементы, ограничено 100 записями), `isConnected`, `isSubscribed`, `error`, `unsubscribe()`, `resubscribe()`, `clearHistory()`. Опции: `event` (обязательно), `filter`, `transform`, `buffer` (`{ size, timeout, strategy }`), `enabled`, `onData`, `onError`, `onConnect`, `onDisconnect`. Менеджер подписок React повторно регистрирует события после переподключения WebSocket. Восстанавливайте пропущенные события с помощью курсора сервиса или свежего снимка состояния.
 
 ## `useInfiniteQuery` — пагинация {#useinfinitequery--pagination}
 
-Автономный хук. Передайте `queryKey`, функцию `queryFn`, принимающую
-типизированный `pageParam`, а также `getNextPageParam` и `initialPageParam`:
+Автономный хук. Передайте `queryKey`, функцию `queryFn`, принимающую типизированный `pageParam`, `getNextPageParam` и `initialPageParam`:
 
 ```tsx
 import { useInfiniteQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -382,24 +328,13 @@ return (
 );
 ```
 
-`InfiniteQueryResult`: `data` (`{ pages, pageParams }`),
-`fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` / `hasPreviousPage`,
-`isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`, `status`,
-`isLoading` / `isError` / `isSuccess`, `isPreviousData`, `refetch()`. Параметры
-также принимают `getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`,
-`retry`, `onSuccess(data)` / `onError`, а также `suspense`, `useErrorBoundary`
-и `keepPreviousData` (с той же семантикой, что и в `useQuery`).
+`InfiniteQueryResult`: `data` (`{ pages, pageParams }`), `fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` / `hasPreviousPage`, `isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`, `status`, `isLoading` / `isError` / `isSuccess`, `isPreviousData`, `refetch()`. Опции также принимают `getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`, `retry`, `onSuccess(data)` / `onError`, а также `suspense`, `useErrorBoundary` и `keepPreviousData` (с той же семантикой, что и в `useQuery`).
 
-> Типы для бесконечных запросов (`InfiniteQueryOptions`, `InfiniteQueryResult`,
-> `InfiniteData`, `InfiniteQueryFunctionContext`) экспортируются из корня
-> пакета.
+> Типы для бесконечных запросов (`InfiniteQueryOptions`, `InfiniteQueryResult`, `InfiniteData`, `InfiniteQueryFunctionContext`) экспортируются из корня пакета.
 
-## `useQueries` — параллельные чтения {#usequeries--parallel-reads}
+## `useQueries` — параллельное чтение {#usequeries--parallel-reads}
 
-Автономный хук. Каждый элемент представляет собой **полную конфигурацию
-запроса** (`queryKey` + `queryFn`, а также любые параметры уровня конкретного
-запроса) — а не объект вида `{ service, method, args }`. Опциональный параметр
-`combine` сводит результаты в пользовательское значение:
+Автономный хук. Каждый элемент — это **полная конфигурация запроса** (`queryKey` + `queryFn`, а также любые параметры отдельного запроса), а не структура вида `{ service, method, args }`. Опциональная функция `combine` сводит результаты в пользовательское значение:
 
 ```tsx
 import { useQueries, useNetronClient } from '@omnitron-dev/netron-react';
@@ -428,17 +363,11 @@ const { users, posts } = useQueries({
 });
 ```
 
-Каждый элемент является `QueryObserverResult<T>` (та же структура, что и у
-`QueryResult`, включая `isPreviousData`); все запросы запускаются параллельно.
-`suspense`, `useErrorBoundary` и `keepPreviousData` учитываются **для каждого
-запроса отдельно**.
+Каждый элемент представляет собой `QueryObserverResult<T>` (такая же структура, как `QueryResult`, включая `isPreviousData`); все запросы запускаются параллельно. `suspense`, `useErrorBoundary` и `keepPreviousData` учитываются **для каждого запроса отдельно**.
 
-## Suspense и границы ошибок (error boundaries) {#suspense--error-boundaries}
+## Suspense и предохранители (error boundaries) {#suspense--error-boundaries}
 
-Хука `useSuspenseQuery` **не существует**. Suspense — это **опция**
-существующих хуков: `suspense: true` заставляет хук выбрасывать текущий
-незавершённый запрос, чтобы ближайшая граница `<Suspense>` отображала свой
-`fallback` до разрешения данных:
+Отдельного хука `useSuspenseQuery` **не существует**. Suspense — это **опция** у существующих хуков: `suspense: true` заставляет хук выбрасывать выполняющийся запрос, чтобы ближайшая граница `<Suspense>` отображала свой fallback до получения данных:
 
 ```tsx
 function UserName({ id }: { id: string }) {
@@ -453,9 +382,7 @@ function UserName({ id }: { id: string }) {
 </Suspense>
 ```
 
-`useErrorBoundary` повторно выбрасывает ошибку запроса ближайшей границе
-ошибок React вместо возврата её в поле `error`. Параметр принимает булево
-значение или предикат `(error) => boolean` для выборочной эскалации:
+`useErrorBoundary` повторно выбрасывает ошибку запроса к ближайшему React Error Boundary вместо возврата её в поле `error`. Опция принимает булево значение или предикат `(error) => boolean` для выборочной эскалации:
 
 ```tsx
 useQuery({
@@ -465,14 +392,11 @@ useQuery({
 });
 ```
 
-Оба параметра — `suspense` и `useErrorBoundary` — поддерживаются в `useQuery`,
-`useInfiniteQuery` и для отдельных запросов в `useQueries`. (Когда включён
-`suspense`, ошибки запросов эскалируются к границе ошибок автоматически.)
+И `suspense`, и `useErrorBoundary` поддерживаются в `useQuery`, `useInfiniteQuery` и для отдельных запросов в `useQueries`. (Когда включён `suspense`, ошибки запросов эскалируются в Error Boundary автоматически.)
 
 ## `useService` — типизированный прокси {#useservice--typed-proxy}
 
-Рекомендуемая точка входа. Возвращает прокси, где каждый метод предоставляет
-`.call`, `.useQuery` и `.useMutation`:
+Рекомендуемая точка входа. Возвращает прокси, где каждый метод предоставляет `.call`, `.useQuery` и `.useMutation`:
 
 ```tsx
 const users = useService<UserService>('users');
@@ -482,9 +406,7 @@ users.getUser.useQuery([id]);                 // cached query hook
 users.invite.useMutation({ onSuccess: ... }); // mutation hook
 ```
 
-Типы выводятся напрямую из импортированного интерфейса — без синхронизации схем,
-без кодогенерации и без расхождения структур. (`useInfiniteQuery`, `useQueries`
-и `useSubscription` являются автономными — см. соответствующие разделы.)
+Типы выводятся напрямую из импортированного интерфейса — никакой синхронизации схем, никакой кодогенерации, никакого расхождения структур. (`useInfiniteQuery`, `useQueries` и `useSubscription` являются автономными — см. соответствующие разделы.)
 
 ### Пользовательский хук сервиса {#custom-service-hook}
 
@@ -499,16 +421,11 @@ function Component() {
 }
 ```
 
-`createServiceHook(name, defaultOptions?)` — это `useService`, каррированный
-именем сервиса; это удобно, когда многие компоненты обращаются к одному и тому
-же сервису.
+`createServiceHook(name, defaultOptions?)` — это `useService`, каррированный с именем сервиса; это удобно, когда множество компонентов обращаются к одному и тому же сервису.
 
 ## Аутентификация {#authentication}
 
-`@omnitron-dev/netron-react/auth` предоставляет контекст аутентификации и
-защитники маршрутов. Настройте провайдер с помощью блока `config` и
-обработчика `onLogin`, который выполняет фактический вход (например, запуская
-ваш core-task аутентификации Netron) и возвращает `AuthResult`:
+`@omnitron-dev/netron-react/auth` предоставляет контекст аутентификации и защитники маршрутов (route guards). Настройте провайдер с помощью блока `config` и обработчика `onLogin`, который выполняет фактический вход (например, запуская вашу базовую задачу аутентификации Netron) и возвращает `AuthResult`:
 
 ```tsx
 import { AuthProvider, AuthGuard, GuestGuard, useAuth }
@@ -549,11 +466,9 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` возвращает `{ isAuthenticated, user, login, logout, refresh,
-getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`.
-(`useUser`, `useIsAuthenticated` и `useAuthRequired` — удобные селекторы.)
+`useAuth()` возвращает `{ isAuthenticated, user, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`. (`useUser`, `useIsAuthenticated` и `useAuthRequired` — это удобные селекторы.)
 
-### Защитники маршрутов (Guards) {#guards}
+### Защитники (Guards) {#guards}
 
 ```tsx
 // Render children only when authenticated; otherwise show `fallback`
@@ -580,14 +495,11 @@ getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`.
 <Hide when={isAuthenticated}><SignInButton /></Hide>
 ```
 
-Экспортируемые защитники: `AuthGuard`, `GuestGuard`, `RoleGuard`,
-`PermissionGuard`, `Show`, `Hide`.
+Экспортируемые защитники: `AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`.
 
 ## Поддержка нескольких бэкендов {#multi-backend-support}
 
-Когда приложение общается с несколькими серверами Netron — например, один для
-идентификации, другой для медиа, третий для аналитики — используйте
-`createMultiBackendClient` (из **netron-browser**) + `MultiBackendProvider`:
+Когда приложение общается с несколькими серверами Netron — например, одним для идентификации, другим для медиа и третьим для аналитики — используйте `createMultiBackendClient` (из **netron-browser**) вместе с `MultiBackendProvider`:
 
 ```tsx
 import { createMultiBackendClient }
@@ -628,27 +540,23 @@ function Component() {
 }
 ```
 
-`MultiBackendClientOptions` также принимает `defaultBackend` и блок `shared`
-(тайм-аут / заголовки / аутентификация, применяемые ко всем бэкендам);
-`routing` поддерживает `patterns` и явные карты `services`.
+`MultiBackendClientOptions` также принимает `defaultBackend` и блок `shared` (таймаут / заголовки / аутентификация, применяемые ко всем бэкендам); `routing` поддерживает `patterns` и явные карты `services`.
 
-### Хуки с привязкой к бэкенду {#backend-aware-hooks}
+### Хуки для работы с несколькими бэкендами {#backend-aware-hooks}
 
 | Хук | Назначение |
-| --- | ---------- |
+| ---- | ------- |
 | `useBackend(name)` | Получить типизированный клиент бэкенда по имени |
 | `useBackendConnectionState(name)` | Состояние подключения конкретного бэкенда |
-| `useBackendService(backend, service)` | Типизированный сервис с указанного бэкенда |
-| `useBackendQuery(backend, query)` | Запрос к указанному бэкенду |
-| `useBackendMutation(backend, mutation)` | Мутация на указанном бэкенде |
+| `useBackendService(backend, service)` | Типизированный сервис с конкретного бэкенда |
+| `useBackendQuery(backend, query)` | Запрос к конкретному бэкенду |
+| `useBackendMutation(backend, mutation)` | Мутация на конкретном бэкенде |
 | `useAllBackendsConnected()` | `true` тогда и только тогда, когда подключены все бэкенды |
 | `useAnyBackendConnected()` | `true` тогда и только тогда, когда подключён хотя бы один бэкенд |
 
-### Компоненты с привязкой к бэкенду {#backend-aware-components}
+### Компоненты с учётом состояния бэкендов {#backend-aware-components}
 
-Рабочий пример с одним именованным бэкендом, группой обязательных бэкендов и
-резервной парой (failover) приведён в разделе
-[рендеринг с учётом состояния подключения](./multi-backend.md#connection-aware-rendering).
+См. [рендеринг с учётом состояния подключения](./multi-backend.md#connection-aware-rendering) — там приведён рабочий пример с одним именованным бэкендом, группой обязательных бэкендов и отказоустойчивой парой (failover pair).
 
 ## Рендеринг с учётом состояния подключения (один бэкенд) {#connection-aware-rendering-single-backend}
 
@@ -669,7 +577,7 @@ function Dashboard() {
 
 ## Управление кэшем {#cache-management}
 
-**Клиент** предоставляет высокоуровневые операции с кэшем; `QueryCache` (через `client.getQueryCache()`) предоставляет чтение и запись по отдельным ключам.
+**Клиент** предоставляет операции управления кэшем верхнего уровня; `QueryCache` (доступный через `client.getQueryCache()`) предоставляет чтение и запись по отдельным ключам.
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -695,30 +603,30 @@ function AdminControls() {
 
 Методы клиента:
 
-| Метод | Действие |
+| Метод | Эффект |
 | ------ | ------ |
-| `invalidateQueries(filters?)` | Помечает подходящие запросы как устаревшие; подписанные компоненты выполняют повторный запрос |
-| `removeQueries(filters?)` | Удаляет подходящие запросы из кэша |
-| `cancelQueries(filters?)` | Прерывает выполняющиеся подходящие запросы |
-| `prefetchQuery(queryKey, fetcher, { staleTime? })` | Предварительно прогревает кэш без рендеринга (дедуплицируется с уже выполняющимися запросами) |
-| `clear()` | Удаляет всё содержимое кэша |
-| `getQueryCache()` / `getMutationCache()` | Базовые объекты кэша |
-| `getQueryState(queryKey)` | Возвращает полное состояние запроса |
+| `invalidateQueries(filters?)` | Пометить подходящие запросы как устаревшие; подписанные компоненты выполнят повторный запрос |
+| `removeQueries(filters?)` | Удалить подходящие запросы из кэша |
+| `cancelQueries(filters?)` | Прервать выполняющиеся подходящие запросы |
+| `prefetchQuery(queryKey, fetcher, { staleTime? })` | Предварительно заполнить кэш без рендеринга (выполняет дедупликацию с уже выполняющимися запросами) |
+| `clear()` | Удалить всё |
+| `getQueryCache()` / `getMutationCache()` | Базовые кэши |
+| `getQueryState(queryKey)` | Прочитать полное состояние запроса |
 | `dehydrate()` / `hydrate(state)` | SSR (см. ниже) |
 
 Методы `QueryCache` (для прямого чтения и записи в `onMutate`):
 
-| Метод | Действие |
+| Метод | Эффект |
 | ------ | ------ |
-| `get(queryKey)` | Читает кэшированные данные без оформления подписки |
-| `set(queryKey, data, staleTime?)` | Записывает данные в кэш |
-| `invalidate(queryKey)` | Помечает один ключ как устаревший |
-| `remove(queryKey)` | Удаляет один ключ |
-| `findAll(filters?)` | Возвращает список подходящих запросов |
-| `cancelAll(filters?)` | Прерывает подходящие выполняющиеся запросы |
+| `get(queryKey)` | Прочитать кэшированные данные без подписки |
+| `set(queryKey, data, staleTime?)` | Записать в кэш |
+| `invalidate(queryKey)` | Пометить один ключ как устаревший |
+| `remove(queryKey)` | Удалить один ключ |
+| `findAll(filters?)` | Получить список подходящих запросов |
+| `cancelAll(filters?)` | Прервать подходящие выполняющиеся запросы |
 | `subscribe(queryKey, observer, cacheTime?)` | Низкоуровневая подписка на изменения |
 
-Фильтры задаются объектом `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }` — а **не** просто массивом ключей. По умолчанию используется частичное сопоставление ключей:
+Фильтры представляют собой объект `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }` — а **не** просто массив ключей. По умолчанию используется частичное сопоставление ключей:
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                       // every users query
@@ -738,11 +646,11 @@ const client = createNetronClient({ url });
 client.hydrate(dehydratedState);               // a method call, not a config field
 ```
 
-Чтобы включить режим SSR, задайте `ssr: { enabled: true, dehydrateTimeout? }` в конфигурации клиента. Хук `useHydration()` возвращает флаг гидратации для компонентов, которым необходимо избежать расхождения при первом рендере.
+Для режима SSR задайте `ssr: { enabled: true, dehydrateTimeout? }` в конфигурации клиента. Хук `useHydration()` предоставляет флаг гидратации для компонентов, которым необходимо избегать несовпадения разметки при первом рендере.
 
 ## Управление состоянием {#state-management}
 
-Пакет `netron-react` **не** поставляет универсальную библиотеку управления состоянием. (Более ранний неэкспортируемый модуль атомов `state/` был удалён — подпути `@omnitron-dev/netron-react/state` не существует.) Для локального состояния UI используйте встроенные примитивы React; для хранилищ уровня приложения отдавайте предпочтение `createPrismStore` / `createPersistedStore` из `@omnitron-dev/prism/state` (персистентность с учётом версий). Серверное состояние должно находиться в кэше запросов, а не в отдельном хранилище.
+`netron-react` **не** поставляет библиотеку управления состоянием общего назначения. (Более ранний неэкспортируемый модуль атомов `state/` был удалён — подпути `@omnitron-dev/netron-react/state` не существует.) Для локального состояния интерфейса используйте встроенные примитивы React; для хранилищ уровня приложения отдавайте предпочтение `createPrismStore` / `createPersistedStore` из `@omnitron-dev/prism/state` пакета Prism (с поддержкой версионированного сохранения состояния). Серверное состояние должно находиться в кэше запросов, а не в отдельном хранилище.
 
 ## Инструменты разработчика {#devtools}
 
@@ -750,11 +658,11 @@ client.hydrate(dehydratedState);               // a method call, not a config fi
 import { NetronDevtools } from '@omnitron-dev/netron-react/devtools';
 ```
 
-> **Заготовка, пока без отрисовки.** В настоящее время `NetronDevtools` является заглушкой, которая рендерит `null` (полная реализация панели ещё в разработке). Подпуть `/devtools` также экспортирует вспомогательные функции логирования (`setLogger`, `getLogger`, `setLogLevel`, `log`) и тип `DevToolsConfig`. Пока не стоит рассчитывать на визуальную панель инструментов разработчика.
+> **Заготовка, пока без рендеринга.** В настоящее время `NetronDevtools` является заглушкой, которая возвращает `null` (полноценная панель находится в разработке). Подпуть `/devtools` также экспортирует вспомогательные функции логирования (`setLogger`, `getLogger`, `setLogLevel`, `log`) и тип `DevToolsConfig`. Пока не рассчитывайте на визуальную панель инструментов разработчика.
 
 ## Тестирование {#testing}
 
-Пакет `@omnitron-dev/netron-react/test` предоставляет тестовый провайдер в памяти и вспомогательные функции для моков (без реальных WebSocket / fetch):
+Модуль `@omnitron-dev/netron-react/test` поставляет тестовый провайдер в памяти и вспомогательные функции для моков (без реального WebSocket и `fetch`):
 
 ```tsx
 import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
@@ -777,13 +685,13 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-`TestNetronProvider` принимает `testConfig` (на основе которого он создаёт клиент) или экземпляр `client`, созданный вами вручную с помощью `createTestClient` — пропа `services` у него нет. Моки сопоставляются по паре `service.method` и отвечают **статическим** значением `response` или выброшенной ошибкой `error`; `delay` задаётся для отдельного мока, а `defaultDelay` используется по умолчанию. Функциональной формы для каждого вызова нет, поэтому мок, ответ которого должен зависеть от аргументов, следует размещать в клиенте, собранном вручную, а не здесь.
+`TestNetronProvider` принимает `testConfig` (на основе которого создаёт клиент) либо `client`, созданный вами вручную через `createTestClient` — пропа `services` здесь нет. Моки сопоставляются по паре `service.method` и отвечают **статическим** значением `response` или выброшенной ошибкой `error`; `delay` задаётся для конкретного мока, а `defaultDelay` используется как значение по умолчанию. Функциональной формы для каждого вызова нет, поэтому мок, ответ которого должен зависеть от аргументов, следует размещать в созданном вручную клиенте, а не здесь.
 
-`createMockService<T>(implementations)` — это отдельный инструмент, который принимает **один** аргумент: объект с реализациями методов, которые могут быть динамическими. Он возвращает обычный объект-заглушку для передачи туда, где ожидается экземпляр сервиса, и ничего не регистрирует в провайдере.
+`createMockService<T>(implementations)` — это отдельный инструмент, принимающий **один** аргумент: объект с реализациями методов, которые могут быть динамическими. Он возвращает обычный объект-заглушку для передачи туда, где ожидается экземпляр сервиса, и ничего не регистрирует в провайдере.
 
-Для хуков `createWrapper(client?, testConfig?)` возвращает обёртку для `renderHook` на базе того же провайдера.
+Для тестирования хуков функция `createWrapper(client?, testConfig?)` возвращает обёртку для `renderHook` вокруг того же провайдера.
 
-Также экспортируются: `createTestClient`, вспомогательные функции для запросов `waitForQuery` / `createQueryKey`, хелперы для проверок `expectLoading` / `expectSuccess` / `expectError` и утилиты для работы с таймерами `advanceTimersAndFlush` / `nextTick`.
+Также экспортируются: `createTestClient`, вспомогательные функции для запросов `waitForQuery` / `createQueryKey`, функции проверки утверждений `expectLoading` / `expectSuccess` / `expectError` и утилиты для таймеров `advanceTimersAndFlush` / `nextTick`.
 
 ## Подпути {#subpaths}
 
@@ -791,41 +699,41 @@ await screen.findByText('a@b.c');
 
 | Подпуть | Содержимое |
 | ------- | -------- |
-| `@omnitron-dev/netron-react` | Корень — клиент, провайдер, все хуки, классы кэша, поддержка нескольких бэкендов, контекстные хуки |
-| `@omnitron-dev/netron-react/hooks` | Хуки в изоляции (`useQuery`, `useMutation`, …) |
+| `@omnitron-dev/netron-react` | Корень — клиент, провайдер, все хуки, классы кэша, мультибэкенд, хуки контекста |
+| `@omnitron-dev/netron-react/hooks` | Изолированные хуки (`useQuery`, `useMutation`, …) |
 | `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, утилиты для ключей |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, гарды (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |
-| `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (заглушка) + вспомогательные функции логирования |
+| `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (заглушка) и вспомогательные функции логирования |
 | `@omnitron-dev/netron-react/test` | `TestNetronProvider`, `createMockService`, утилиты для тестирования |
 
-`NetronReactClient`, `MultiBackendProvider`, хуки для работы с несколькими бэкендами и `useService` находятся в **корневой** точке входа — подпутей `/core`, `/service`, `/multi-backend` или `/state` не существует.
+`NetronReactClient`, `MultiBackendProvider`, хуки для работы с несколькими бэкендами и `useService` находятся в **корневой** точке входа — подпутей `/core`, `/service`, `/multi-backend` и `/state` не существует.
 
-## Рекомендуемые практики {#best-practices}
+## Лучшие практики {#best-practices}
 
-- **Предпочитайте `useService` вместо низкоуровневого `useQuery`.** Типы выводятся напрямую из интерфейса; рефакторинг безопасен.
-- **Один клиент на каждый бэкенд.** Относитесь к клиентам как к долгоживущим синглтонам — пересоздание при рендере уничтожает кэш и соединение.
-- **Инвалидируйте кэш с наиболее широким разумным фильтром.** Мутации, затрагивающие несколько представлений, должны вызывать `invalidateQueries({ queryKey })` по самому широкому общему префиксу.
-- **Используйте `select` для извлечения фрагментов данных.** Это уменьшает количество повторных рендеров, когда меняется только часть `data`.
-- **`keepPreviousData`** для пагинации и фильтрации, чтобы интерфейс не мигал пустым состоянием при смене ключей.
-- **Оптимистичные обновления** для быстрого отклика; выполняйте откат в `onError`; инвалидируйте кэш в `onSettled`.
+- **Предпочитайте `useService` прямому использованию `useQuery`.** Типы автоматически выводятся из интерфейса; рефакторинг остаётся безопасным.
+- **Один клиент на один бэкенд.** Относитесь к клиентам как к долгоживущим синглтонам — пересоздание при рендере уничтожает кэш и соединение.
+- **Выполняйте инвалидацию с максимально широким разумным фильтром.** Мутации, затрагивающие несколько представлений, должны вызывать `invalidateQueries({ queryKey })` по самому широкому общему префиксу.
+- **Используйте `select` для извлечения срезов данных.** Это уменьшает количество повторных рендеров, когда изменяется только часть `data`.
+- **Используйте `keepPreviousData`** при пагинации и фильтрации, чтобы интерфейс не мигал пустым состоянием при переключении ключей.
+- **Оптимистичные обновления** для мгновенного отклика; выполняйте откат в `onError` и инвалидацию в `onSettled`.
 - **`enabled: false`** для условных запросов — это лучше, чем ранний возврат из компонента (сохраняет кэш и порядок вызова хуков).
 
 ## Антипаттерны {#anti-patterns}
 
-- **Вызов `useQuery` внутри циклов/условий.** Правила хуков React — используйте `useQueries` для динамического набора.
-- **Хранение результатов запроса в состоянии компонента.** Это сводит на нет совместное использование кэша; вместо этого читайте данные из кэша.
-- **Попытка использовать хук `useSuspenseQuery`.** Его не существует — передавайте `suspense: true` в `useQuery`.
-- **Передача простого массива ключей в `invalidateQueries`.** Метод принимает объект `QueryFilters`: `{ queryKey: [...] }`.
-- **Пользовательская логика повторов поверх повторов провайдера.** Двойные повторы усиливают нагрузку при сбоях.
-- **Монтирование `<MultiBackendProvider>` на каждом маршруте.** Это состояние уровня приложения — монтируйте его один раз в корне.
-- **Поллинг вместо `useSubscription`**, когда сервер отправляет событие. Подписки дешевле и отзывчивее.
+- **Вызов `useQuery` внутри циклов или условий.** Это нарушает правила хуков React — для динамического набора запросов используйте `useQueries`.
+- **Сохранение результатов запроса в состоянии компонента.** Это сводит на нет совместное использование кэша; вместо этого читайте данные напрямую из кэша.
+- **Поиск хука `useSuspenseQuery`.** Его не существует — передавайте `suspense: true` в `useQuery`.
+- **Передача голого массива ключей в `invalidateQueries`.** Этот метод принимает объект `QueryFilters`: `{ queryKey: [...] }`.
+- **Пользовательские повторы поверх повторов провайдера.** Двойные повторные попытки усиливают нагрузку при сбоях.
+- **Монтирование `<MultiBackendProvider>` на каждом маршруте.** Это состояние уровня всего приложения — монтируйте его один раз в корневом компоненте.
+- **Опрос (polling) вместо `useSubscription`**, когда сервер отправляет событие. Подписки дешевле и быстрее реагируют на изменения.
 
 ## Смотрите также {#see-also}
 
-- [netron-browser](./browser.md) — базовый транспорт
+- [netron-browser](./browser.md) — базовый транспортный уровень
 - [Кэширование](./caching.md) — внутреннее устройство кэша и инвалидация
 - [SSR](./ssr.md) — серверный рендеринг и гидратация
 - [Тестирование](./testing.md) — тестовый провайдер и моки
 - [Несколько бэкендов](./multi-backend.md) — маршрутизация между несколькими серверами
-- [Prism](../prism/index.md) — UI-компоненты, сочетающиеся с этими хуками
-- [Обзор фронтенда](../overview.md) — картина из трёх пакетов
+- [Prism](../prism/index.md) — UI-компоненты, работающие в паре с этими хуками
+- [Обзор фронтенда](../overview.md) — общая картина из трёх пакетов

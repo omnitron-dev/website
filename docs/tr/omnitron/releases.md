@@ -2,142 +2,142 @@
 id: "tr/omnitron/releases"
 slug: "/tr/docs/omnitron/releases"
 title: "Sürümler ve doğrulama"
-description: "Sabitlenmiş proje ve çalışma zamanı commit'lerinden derleyin, yapıtları doğrulayın, bir yığın üzerinde onaylayın ve bir kurtarma yolu saklayın."
+description: "Sabitlenmiş proje ve çalışma zamanı commit'lerinden derleyin, artifact'ları doğrulayın, bir yığın üzerinde onaylayın ve kurtarma yolunu koruyun."
 locale: "tr"
 canonicalId: "omnitron/releases"
-canonicalSha256: "c3fba497bf794aaa"
+canonicalSha256: "a9e2452d7b24d583"
 ---
 
 # Sürümler ve doğrulama {#releases-and-verification}
 
-`omnitron release`, bir yapıtı derlemeyi onu dağıtmaktan ayırır. Bir sürüm,
-uygulamalarını derlemek için kullanılan **proje commit'ini** ve **Omnitron
-commit'ini** kaydeder. Derleme temiz klonlarda çalışır ve kapılarını, yapıtlarını
-ve manifestini saklar.
+`omnitron release`, bir artifact'ı derleme işlemini dağıtma işleminden ayırır. Bir
+sürüm, uygulamalarını derlemek için kullanılan **proje commit'ini** ve
+**Omnitron commit'ini** kaydeder. Derleme temiz klonlarda çalışır; geçitlerini
+(gates), artifact'larını ve manifest'ini saklar.
 
 ## Yerel SDK geliştirme ve kayıt defteri dağıtımları {#local-sdk-development-and-registry-deployments}
 
 Çalışma alanınız için [kayıt defterini yapılandırın](../getting-started/package-registry.md#project). Derleme çalıştırıcısına ayrı bir okuyucu verin. Bir sürüm oluşturmadan önce sabitlenmiş sürümlerin erişilebilir olduğunu doğrulayın.
 
-pnpm kataloğunuzdaki tam platform sürümlerini ve ortaya çıkan kayıt defteri kilit
-dosyasını commit'leyin. Yerel bir framework checkout'u ile `omnitron sdk init`,
-tüketici deposu için küçük bir pnpm kancası (hook) hazırlar. Bu kancayı ve
-güncellenmiş kilit dosyasını commit'leyin. Kurulu bağımlılıklarını değiştirmeden
-önce çalışma ağacındaki uygulamaları durdurun. Tüketici çalışma alanından:
+pnpm kataloğunuzda tam platform sürümlerini ve ortaya çıkan kayıt defteri kilit
+dosyasını commit edin. Yerel bir framework checkout'u ile `omnitron sdk init`,
+tüketici deposu için küçük bir pnpm hook'u hazırlar. Bu hook'u ve güncellenmiş
+kilit dosyasını commit edin. Kurulu bağımlılıklarını değiştirmeden önce çalışma
+ağacı uygulamalarını durdurun. Tüketici çalışma alanından şu komutu çalıştırın:
 
 ```sh
 omnitron sdk dev /work/framework --stack dev
 ```
 
-Bu komut seçili paketleri derler ve bunların çalışma alanı içe aktarıcıları
-(workspace importers) genelindeki fiziksel çözümlemesini doğrular.
-`.omnitron/dev-sdk` altındaki özel bir profil, normal kurulumlara, test
-komutlarına ve IDE'lere yerel geçersiz kılmaları (overrides) ve pnpm kilidini
-sağlar. Platformu düzenlerken komutu çalışır durumda tutun. Kaynak değişikliklerini
-izler, başarılı derlemeleri bekler ve ardından belirtilen yerel yığında izleme
-politikası etkinleştirilmiş olan etkilenen çevrimiçi uygulamaları yeniler. Bir
-Vite ön ucu, seçili paketlerin derlenmiş modüllerini normal HMR yolu üzerinden
-sunabilir. Uygulama yeniden yüklemesini kendiniz yönetmek için `--stack`
-seçeneğini çıkarın. Profili ayrı olarak kurmak için `--no-watch` kullanın.
-`omnitron sdk dev --stack dev` ile devam edin. Kaydedilen seçim kalıcıdır,
-ancak izleyici bir ön plan işlemidir: bu komut sonlandığında durur.
+Bu komut seçili paketleri derler ve çalışma alanı içe aktarıcıları (importers)
+genelinde fiziksel çözümlemelerini doğrular. `.omnitron/dev-sdk` altındaki özel
+bir profil, normal kurulumlara, test komutlarına ve IDE'lere yerel geçersiz
+kılmaları ve pnpm kilidini sağlar. Platformu düzenlerken komutu çalışır durumda
+tutun. Kaynak değişikliklerini izler, başarılı derlemeleri bekler ve ardından
+adlandırılmış yerel yığında izleme politikası etkinleştirilmiş etkilenen çevrimiçi
+uygulamaları yeniler. Bir Vite ön yüzü, seçili paketlerin derlenmiş modüllerini
+normal HMR yolu üzerinden sunabilir. Uygulama yeniden yüklemesini kendiniz
+yönetmek için `--stack` bayrağını atlayın. Profili ayrı olarak kurmak için
+`--no-watch` kullanın. `omnitron sdk dev --stack dev` ile devam edin. Kaydedilen
+seçim kalıcıdır, ancak izleyici bir ön plan sürecidir: komut sonlandığında durur.
 
 Seçimi değiştirmek öncelikle mevcut bağımlılık kurulumunu ve derleme çıktılarını
-`OMNITRON_DEV_CACHE` içinde saklar. Bu kurtarma kopyası, uygulama veritabanı
+`OMNITRON_DEV_CACHE` içinde saklar. Bu kurtarma kopyası uygulama veritabanı
 yedeklerinden ayrıdır: `sdk recover` komutunun yeniden derleme veya başka bir
-bağımlılık çözümlemesi yapmadan önceki SDK baytlarını birebir geri yüklemesini
-sağlar. Önbelleği, bildirilen saklanan bayt miktarı için yeterli alana sahip bir
-geliştirme birimine yerleştirin. Seçim zaten etkinken yapılan açık bir tek
-seferlik yeniden derleme veya incelenmiş başlatma da bir kurtarma kopyası saklar.
-Bir Turbo önbellek isabeti yine de çıktı dizinindeki dosyaların yerini alabilir.
+bağımlılık çözümlemesi olmadan önceki tam SDK baytlarını geri yüklemesini sağlar.
+Önbelleği, bildirilen saklanan baytlar için yeterli alana sahip bir geliştirme
+birimine koyun. Açık bir tek seferlik yeniden derleme veya gözden geçirilmiş
+başlatma da seçim zaten etkinken bir kurtarma kopyası saklar. Bir Turbo önbellek
+isabeti yine de çıktı dizinindeki dosyaların yerini alabilir.
 
-Omnitron 0.4.13'ten itibaren her SDK ilerleme satırı sonraki aşamayı adlandırır
+Omnitron 0.4.13'ten itibaren her SDK ilerleme satırı bir sonraki aşamayı adlandırır
 ve tamamlanan aşamanın süresini toplam geçen süreyle birlikte verir. Envanter
-seçili dosyaları ölçer. Saklama bunları kopyalar ve kopyaları kontrol eder.
-Doğrulama orijinal dosyaları yeniden kontrol eder ve kurtarma kanıtını kaydeder.
-Bildirilen MiB sayısı bağımlılıkları ve üretilen çıktıları kapsar.
+seçili dosyaları ölçer. Saklama aşaması bunları kopyalar ve kopyaları kontrol
+eder. Doğrulama ise özgün dosyaları yeniden kontrol eder ve kurtarma kanıtını
+kaydeder. Bildirilen MiB miktarı bağımlılıkları ve üretilen çıktıları kapsar.
 
 Dosya okumaları, girdi kontrolleri ve bağımsız kopyalamalar sınırlı eşzamanlılıkla
-çalışır. Kanıt; içeriği, kipleri ve sembolik bağlantıları deterministik sırada
-kaydeder. Kopyalama başarısız olursa, özel hazırlık (staging) dizini
-kaldırılmadan önce tüm aktif yazıcılar işini bitirir. Kurtarma; dışarıdan
-yapılan düzenlemeleri veya sahipliği tespit edilemeyen kesintiye uğramış bir
-yazma işlemini reddeder. Kurtarma öncesinde kaynak tüketicilerini durdurun; bir
-zaman aşımı, eski bir yazıcının durduğunun kanıtı değildir.
+çalışır. Kanıt; içeriği, kip izinlerini (modes) ve sembolik bağlantıları
+deterministik sırada kaydeder. Kopyalama başarısız olursa, özel hazırlık
+(staging) dizini kaldırılmadan önce tüm aktif yazıcılar işini bitirir. Kurtarma,
+yabancı düzenlemeleri veya sahipliği belirlenemeyen kesintiye uğramış bir yazma
+işlemini reddeder. Kurtarmadan önce kaynak tüketicilerini durdurun; zaman aşımı,
+eski bir yazıcının durduğunun kanıtı değildir.
 
 Kasıtlı olarak durdurulmuş bir çalışma ağacı yığını için, önce son durdurmanın
-altyapıyı koruduğunu onaylayın. Bu durdurulmuş durum üzerinde yeni bir başlatma
-incelemesi alın, ardından özetini (digest) SDK izleyicisine verin:
+altyapıyı koruduğunu doğrulayın. Bu durdurulmuş durum üzerinde yeni bir başlatma
+incelemesi alın ve ardından özetini (digest) SDK izleyicisine verin:
 
 ```sh
 omnitron --json stack start example dev --working-tree --infrastructure preserve --dry-run
 omnitron sdk dev /work/framework --stack dev --start-stopped --review <digest>
 ```
 
-İzleyici SDK'yı derler ve söz konusu durdurma için tek bir başlatma ister. İlk
-onaylanan uygulama nesilleri (generations) SDK makbuzlarını (receipts) oluşturur.
-Yanıt kaybolursa, yeniden denemeden önce bildirilen durumu inceleyin. Kendi
-HMR'sini yöneten uygulamalar (`watch: false`) ayrı olarak bildirilir. Tek bir
-incelenmiş başlatma için `--no-watch` ekleyin.
+İzleyici SDK'yı derler ve o durdurma için tek bir başlatma ister. Onaylanan ilk
+uygulama nesilleri SDK makbuzlarını (receipts) oluşturur. Yanıt kaybolursa,
+yeniden denemeden önce bildirilen durumu inceleyin. Kendi HMR'ını yöneten
+uygulamalar (`watch: false`) ayrı olarak raporlanır. Tek bir gözden geçirilmiş
+başlatma için `--no-watch` ekleyin.
 
-`omnitron --json sdk status`, etkin kaynağı ve doğrulanmış içe aktarma sayısını
-bildirir. Mevcut makbuzları sahibin güncel nesillerine göre kontrol etmek için
+`omnitron --json sdk status` etkin kaynağı ve doğrulanmış içe aktarma sayısını
+raporlar. Mevcut makbuzları sahibin geçerli nesilleriyle karşılaştırmak için
 `--stack dev` ekleyin.
 Geliştirme SDK'sını kullanan uygulamaları durdurduktan sonra, proje kilit
 dosyasındaki dağıtımla eşleşen komutu seçin.
 
 | Proje dağıtımı | Geliştirmeden dönüş | Doğrulama |
 | --- | --- | --- |
-| npm paketleri | `omnitron sdk registry` | Kurulu sürümler ve SHA-512, dondurulmuş kayıt defteri kilit dosyasıyla eşleşir. |
-| Commit'lenmiş SDK arşivleri | `omnitron sdk vendored` | Arşiv Git blob'ları, kilit dosyası özetleri, kurulu paket dosyaları ve geçişli (transitive) framework bağımlılıkları eşleşir. |
+| npm paketleri | `omnitron sdk registry` | Kurulu sürümler ve SHA-512 değerleri dondurulmuş kayıt defteri kilit dosyasıyla eşleşir. |
+| Commit edilmiş SDK arşivleri | `omnitron sdk vendored` | Arşiv Git blob'ları, kilit dosyası hash'leri, kurulu paket dosyaları ve geçişli framework bağımlılıkları eşleşir. |
 
-Sürüm derlemelerinde bu girdiyi zorunlu kılmak için kök paket manifestindeki `omnitron.release.frameworkInput` değerini `"registry"` veya `"vendored"` olarak ayarlayın. Vendored bir sürüm için `--omni-commit` ile tam framework revizyonunu ve yeniden üretim için kaynak deposunu sağlayın. Derleyici, projeyi kurmadan önce arşivleri kontrol eder. Dağıtım geçişi kesintiye uğradıysa `omnitron sdk recover` kullanın.
+Sürüm derlemelerinde bu girdiyi zorunlu kılmak için kök paket manifest'inde `omnitron.release.frameworkInput` değerini `"registry"` veya `"vendored"` olarak ayarlayın. Vendored (depo içi) bir sürüm için, `--omni-commit` ile tam framework revizyonunu ve yeniden üretim için kaynak deposunu sağlayın. Derleyici, projeyi kurmadan önce arşivleri kontrol eder. Dağıtım geçişi kesintiye uğradıysa `omnitron sdk recover` kullanın.
 
-## Bir yapıtı yeniden derleme {#rebuilding-an-artifact}
+## Bir artifact'ı yeniden derleme {#rebuilding-an-artifact}
 
-Hedefli bir derleme, daemon ile aynı yığın adlarını çözümler. Temiz checkout'taki
-kayıtlı dizinden `omnitron.stacks.json` dosyasını okur, ardından ad çakışmalarında
-önceliğe sahip olacak şekilde ekosistem dosyasındaki bildirimleri uygular. Yapıt
-seçimi, veritabanı geçiş (migration) programları ve ağ geçidi statik dosyaları
-bu çözümlenmiş eşlemeyi kullanır. Geçersiz bir yığın dosyası derlemeyi durdurur.
+Hedefli bir derleme, arka plan servisiyle (daemon) aynı yığın adlarını çözümler.
+Temiz checkout içindeki kayıtlı dizinden `omnitron.stacks.json` dosyasını okur,
+ardından ad çakışmalarında öncelik verecek şekilde ekosistem dosyasındaki
+bildirimleri uygular. Artifact seçimi, veritabanı geçiş (migration) programları
+ve ağ geçidi statik dosyaları bu çözümlenmiş eşlemeyi kullanır. Geçersiz bir
+yığın dosyası derlemeyi durdurur.
 
-Ekosistem yapılandırmasını içeren dizini kaydedin. Derleyici, seçili commit'teki
-tüm depoyu klonlar ve bu yapılandırmayı kayıtlı yolundan okur. Buradan başlayarak
-depo köküne doğru en yakın commit'lenmiş `pnpm-lock.yaml` dosyasını bulur. Bu
-kilit dosyasının dizini bağımlılık kurulumunun, çalışma alanı derlemelerinin ve
-kapıların sahibidir. İç içe geçmiş bir yapılandırma monorepo kilit dosyasını
+Ekosistem yapılandırmasını içeren dizini kaydedin. Derleyici tüm depoyu seçilen
+commit'te klonlar ve bu yapılandırmayı kayıtlı yolundan okur. Buradan başlayarak
+depo köküne doğru en yakın commit edilmiş `pnpm-lock.yaml` dosyasını bulur.
+Bağımlılık kurulumu, çalışma alanı derlemeleri ve geçitler o kilit dosyasının
+dizinine aittir. İç içe geçmiş bir yapılandırma, monorepo kilit dosyasını
 paylaşabilir. Manifest, göreli yolunu `project.directory` içinde kaydeder.
 
 Her önyükleme (bootstrap) uygulamasının çalışma zamanı bağımlılığı olarak
-`@omnitron-dev/titan` bildirin. Paketleme sırasında derleyici, bunun genel giriş
-noktasını kurulu uygulama grafiği içinde çözümler. Yalnızca bir üst çalışma
-alanı tarafından sağlanan Titan bağımlılığı, bir arşiv yazılmadan önce bu
-kontrolde başarısız olur.
+`@omnitron-dev/titan` paketini bildirin. Paketleme sırasında derleyici, kurulu
+uygulama grafiği içinde genel giriş noktasını çözümler. Yalnızca bir üst çalışma
+alanı tarafından sağlanan bir Titan bağımlılığı, arşiv yazılmadan önce bu
+kontrolü geçemez.
 
 Depoya işlenmiş kilit dosyaları ve sabitlenmiş paket yöneticileriyle temiz proje
 ve framework commit'lerinden derleyin. Temiz bir framework paketindeki derleme
 zaman damgası commit zamanıdır; sürüm kaydı ise derlemenin gerçekte ne zaman
 çalıştığını kaydeder. Git meta verisi olmayan bir kaynak dışa aktarımı, derleme
 damgası için tam Unix saniyesi cinsinden `SOURCE_DATE_EPOCH` sağlayabilir. CI,
-bağımsız olarak derlenip paketlenmiş iki arşivin SHA-256 değerlerini karşılaştırır
-ve dosya içeriğini veya çalıştırma iznini değiştirmenin özeti değiştirdiğini
-doğrular.
+bağımsız olarak derlenmiş ve paketlenmiş iki arşivin SHA-256 değerlerini
+karşılaştırır ve dosya içeriğinin veya çalıştırılabilir izinlerinin değişmesinin
+hash'i değiştirdiğini doğrular.
 
-Eşit arşiv özetleri teslim edilen baytları tanımlar. Tek başlarına çalışan bir
-işlemi tanımlamazlar veya macOS için derlenmiş yerel bağımlılıkların Linux
-üzerinde çalışacağını kanıtlamazlar. Bir yığını kontrol ederken başlatma
-makbuzunu ve hedefin çalışma zamanını kullanın.
+Eşit arşiv hash'leri teslim edilen baytları tanımlar. Tek başlarına çalışan bir
+süreci tanımlamazlar veya macOS için derlenmiş yerel bağımlılıkların Linux'ta
+çalışacağını kanıtlamazlar. Bir yığını kontrol ederken başlatma makbuzunu ve
+hedefin çalışma zamanını kullanın.
 
 ### Derleme depolamasını seçme {#choose-build-storage}
 
-Yerel derleyici, sürüm kataloğu, yapıt incelemesi ve budama (pruning) aynı
-`OMNITRON_RELEASES_DIR` değişkenini kullanır. Bu olmadan sürümler
+Yerel derleyici, sürüm kataloğu, artifact incelemesi ve budama işlemleri aynı
+`OMNITRON_RELEASES_DIR` dizinini kullanır. Bu değişken olmadan sürümler
 `$OMNITRON_HOME/releases` (varsayılan: `~/.omnitron/releases`) altında tutulur.
-Kaynak checkout'larını, kurulu derleme bağımlılıklarını, günlükleri ve yapıtları
-ayrılmış bir diske koymak için bu değişkeni hem denetleyicinin hem de CLI'ın
-ortamında ayarlayın.
+Kaynak checkout'larını, kurulu derleme bağımlılıklarını, günlükleri ve
+artifact'ları ayrılmış bir diske yerleştirmek için bu değişkeni hem denetleyicinin
+hem de CLI'ın ortamında ayarlayın.
 
-Önce bağlanmış (mounted) bir derleme diskinde dizinleri oluşturun. Örneğin:
+Önce bağlı (mounted) bir derleme diskinde dizinleri oluşturun. Örneğin:
 
 ```bash
 df -h /mnt/builds
@@ -146,30 +146,30 @@ export OMNITRON_RELEASES_DIR=/mnt/builds/omnitron-releases
 export TMPDIR=/mnt/builds/tmp
 ```
 
-Sürüm dizini mutlak bir yol olmalı ve zaten mevcut olmalıdır. Erişilemeyen bir
-disk işlemi başarısız kılar; Omnitron yedek bir bağlama yolu oluşturmaz veya
+Sürüm dizini mutlak bir yol olmalı ve hâlihazırda mevcut olmalıdır. Erişilemeyen
+bir disk işlemi başarısız kılar; Omnitron yedek bir bağlama yolu oluşturmaz veya
 sistem diskine geri dönmez. Geçici derleme çıktıları, işletim sisteminin geçici
-kökü (macOS/Linux'ta `TMPDIR`, Windows'ta `TEMP`/`TMP`) altında benzersiz bir
-özel dizin kullanır. Her alt işlem bu özel dizini alır; normal tamamlanma, hata
-ve iptal durumları bu dizini kaldırır. Derleme işleminin aniden sonlandırılması
-geride geçici çalışma verileri bırakabilir. Testler Unix soketleri
+kök dizini (macOS/Linux'ta `TMPDIR`, Windows'ta `TEMP`/`TMP`) altında benzersiz ve
+özel bir dizin kullanır. Her alt süreç bu özel dizini alır; normal tamamlanma,
+başarısızlık ve iptal durumlarında bu dizin kaldırılır. Derleme sürecinin ani
+sonlanması geride geçici veriler bırakabilir. Testler Unix soketleri
 oluşturduğunda geçici kök yolunu kısa tutun. `--keep-source` kaynak
 checkout'larını korur, ancak geçici dosyaları korumaz.
 
-Depolama seçimi ana makineye aittir. Derleme bazlı ortam geçersiz kılmaları bu
-yolları değiştiremez. Dizini değiştirmek mevcut bir kataloğu taşımaz: yapıtlarını
-ve kayıtlarını koruyun ve her türlü taşımayı aktif derlemeler ve dağıtımlarla
-koordine edin. Çalışan bir denetleyici aynı ayarı normal, incelenmiş
-etkinleştirme yoluyla almalıdır.
+Depolama seçimi ana makineye (host) aittir. Derleme başına ortam geçersiz
+kılmaları bu yolları değiştiremez. Dizini değiştirmek mevcut bir kataloğu taşımaz:
+artifact'larını ve kayıtlarını koruyun ve herhangi bir yer değişikliğini aktif
+derlemeler ve dağıtımlarla koordine edin. Çalışan bir denetleyici aynı ayarı
+normal, gözden geçirilmiş etkinleştirme yoluyla almalıdır.
 
-### Ayrı bir çalışma kopyasını nitelendirme {#qualify-a-separate-working-copy}
+### Ayrı bir çalışma kopyasını doğrulama {#qualify-a-separate-working-copy}
 
-Her checkout'ta proje tarafından sabitlenen Node hedefini ve pnpm sürümünü
+Her checkout'ta proje tarafından sabitlenmiş Node hedefini ve pnpm sürümünü
 kullanarak bağımlılıkları kurun. `verifyDepsBeforeRun: error` ayarını koruyun.
-Başka bir checkout'ın tüm `node_modules` dizinine yapılan bir sembolik bağlantı,
+Başka bir checkout'ın tüm `node_modules` dizinine verilen bir sembolik bağlantı,
 o checkout'ın çalışma alanı durumunu ve bağlantılarını da yeniden kullanır;
-yalnızca eşleşen kilit dosyaları onu bu checkout'ın kurulumu haline getirmez.
-Bunun yerine paket yöneticisinin [içerik adreslenebilir deposunu](https://pnpm.io/symlinked-node-modules-structure)
+yalnızca eşleşen kilit dosyaları onu bu checkout'ın kurulumu yapmaz. Bunun yerine
+paket yöneticisinin [içerik adreslemeli deposunu](https://pnpm.io/symlinked-node-modules-structure)
 paylaşın. Temiz bir checkout üzerinde projenin bildirilen kontrollerini normal
 şekilde çalıştırın:
 
@@ -180,38 +180,37 @@ pnpm run test
 pnpm run build
 ```
 
-Depo zaten gerekli tüm paketleri içeriyorsa kurulum için `--offline` kullanın.
-Eksik bir paket, başarısız olmuş bir ön koşuldur. Kilit dosyasını, arşiv
-bütünlük kontrollerini ve izin verilen derleme betiklerini bozulmadan koruyun.
-Altta yatan bir test ikili dosyasını doğrudan çalıştırmak bir hatayı teşhis
-etmeye yardımcı olabilir, ancak normal paket yöneticisi giriş noktasının
-geçtiğini kanıtlamaz. Yerel bağımlılıklar seçili Node, işletim sistemi ve mimari
-ile eşleşmelidir.
+Depo gerekli tüm paketleri zaten içeriyorsa kurulum için `--offline` kullanın.
+Eksik bir paket, başarısız olmuş bir ön koşuldur. Kilit dosyasını, arşiv bütünlük
+kontrollerini ve izin verilen derleme betiklerini bozulmadan koruyun. Altta yatan
+bir test ikili dosyasını doğrudan çalıştırmak bir hatayı teşhis etmeye yardımcı
+olabilir, ancak normal paket yöneticisi giriş noktasının geçtiğini kanıtlamaz.
+Yerel bağımlılıklar seçilen Node, işletim sistemi ve mimari ile eşleşmelidir.
 
 Çalışma kopyası kontrolleri o çalıştırma sırasında mevcut olan dosyaları kapsar.
-Bir sürüm için amaçlanan kaynağı commit'leyin ve mevcut derleyiciyi kullanın.
+Bir sürüm için amaçlanan kaynağı commit edin ve mevcut derleyiciyi kullanın.
 Temiz klonlar oluşturur, dondurulmuş kilit dosyasından kurulum yapar ve
-bildirilen kapılar ile yapıtları kaydeder. Vendored framework arşivleri için tam
-kaynak revizyonlarını ve bunu içeren yerel bir depoyu sağlayın; derleyici
+bildirilen geçitleri ve artifact'ları kaydeder. Vendored framework arşivleri
+için tam kaynak revizyonunu ve bunu içeren yerel bir depoyu sağlayın; derleyici
 bunların baytlarını yeniden üretir ve doğrular. Yeniden üretim, Turbo önbellek
-okumaları devre dışı bırakılmış olarak framework'ün bildirdiği `pnpm run build`
-komutunu (tüm yardımcı üretim/bildirim adımları dahil) yürütür. Kısmi bir görev
-listesini onun yerine koymaz. Uygulama kurulumu veya kapılar çalışmadan önce
-sonuç, commit'lenmiş her arşivin SHA-512 değeriyle eşleşmelidir.
+okumaları devre dışı bırakılmış hâlde, yardımcı üretim/bildirim adımları dâhil
+olmak üzere framework'ün bildirilen `pnpm run build` komutunu çalıştırır. Kısmi
+bir görev listesini bunun yerine koymaz. Sonuç, uygulama kurulumu veya geçitler
+çalıştırılmadan önce commit edilmiş her arşivin SHA-512 değeriyle eşleşmelidir.
 Yerel bir Git deposu desteklenen bir kaynaktır ve push gerektirmez.
 
-Mevcut SDK paket derlemeleri derleyiciyi çalışma alanı kilit dosyasından
-çözümler. Geçmiş bir SDK için o revizyonun gerektirdiği derleme araçlarını
-yalıtılmış derleyicinin `PATH` değişkeninde tutun. Derleme betikleri `npx`
-çağırıyorsa, sabitlenmiş Node.js dağıtımıyla birlikte gelen npm CLI'ı dahil
-edin. Tam sürümü nitelendirmeden önce paketin bildirilen derlemesini aynı
-imajda, aynı `PATH` ve ağ politikasıyla çalıştırın. Tam derlemenin makbuzu,
-ortaya çıkan yapıtları tanımlar.
+Güncel SDK paket derlemeleri derleyiciyi çalışma alanı kilit dosyasından çözümler.
+Tarihsel bir SDK için, o revizyonun gerektirdiği derleme araçlarını yalıtılmış
+derleyicinin `PATH` değişkeninde tutun. Derleme betikleri `npx` çağırıyorsa,
+sabitlenmiş Node.js dağıtımıyla birlikte gelen npm CLI'ını dâhil edin. Tam
+sürümü doğrulamadan önce paketin bildirilen derlemesini aynı imajda, aynı `PATH`
+ve ağ politikasıyla çalıştırın. Tam derleme makbuzu ortaya çıkan artifact'ları
+tanımlar.
 
-Yalıtılmış bir denetleyici dizini, nitelendirme kayıtlarını ve çıktılarını çalışan
-bir denetleyicinin kayıt defterinin dışında tutar. Deneme için yeni bir dizin
-oluşturun, daemon'ını durdurulmuş halde bırakın ve her iki komut için de aynı
-dizini kullanın:
+Yalıtılmış bir denetleyici dizini, doğrulama kayıtlarını ve çıktıyı çalışan bir
+denetleyicinin kayıt defterinin dışında tutar. Deneme için yeni bir dizin
+oluşturun, arka plan servisini durdurulmuş hâlde bırakın ve her iki komut için de
+aynı dizini kullanın:
 
 ```bash
 OMNITRON_HOME=/work/qualification-instance omnitron project add example /work/example
@@ -222,35 +221,34 @@ OMNITRON_HOME=/work/qualification-instance omnitron release build example \
 ```
 
 Bir monorepo içinde iç içe bulunabilen `omnitron.config.ts` dosyasını içeren
-dizini kaydedin. Kapıları çalışma alanının `package.json` dosyasındaki
-`omnitron.release.gates` üzerinden veya mevcut `scripts/gates.mjs` dosyası
-üzerinden bildirin; asla her ikisini birden kullanmayın. İkisi de yoksa manifest
-`not-run` kaydeder; bir yapıt testlerin geçtiğinin kanıtı değildir.
-`OMNITRON_HOME` denetleyici durumunu yalıtır; test veritabanlarını, uygulama
-portlarını veya harici hizmetleri yalıtmaz. Bunları projenin kontrolleri için
-ayrıca yapılandırın.
+dizini kaydedin. Geçitleri çalışma alanının `package.json` dosyasındaki
+`omnitron.release.gates` aracılığıyla veya mevcut `scripts/gates.mjs` dosyasıyla
+bildirin; asla her ikisini birden kullanmayın. İkisi de yoksa manifest `not-run`
+kaydeder; bir artifact testlerin geçtiğinin kanıtı değildir. `OMNITRON_HOME`
+denetleyici durumunu yalıtır; test veritabanlarını, uygulama portlarını veya
+harici servisleri yalıtmaz. Bunları projenin kontrolleri için ayrıca yapılandırın.
 
-### Paket yöneticisi çözümleme semantiğini koruma {#keep-package-manager-resolution-semantics}
+### Paket yöneticisi çözümleme semantiğini koruyun {#keep-package-manager-resolution-semantics}
 
-Denetlenmiş bir sürüm, dondurulmuş kilit dosyasından (lockfile) kurulan üretim bağımlılık grafiğini korur. Derleme yeniden kullanımı, etkin pnpm geçersiz kılma (override) kurallarını, sıralamasını ve yerel geçersiz kılma arşivi içeriklerini özetler (hash). Bu nedenle sürümle nitelenmiş dosyalar, takma adlar (alias), ebeveyne özgü seçiciler ve bağımlılık kaldırma işlemleri başka bir paket yöneticisinin kurallarına dönüştürülmeden aynı derleme kimliğine dahil olur. Aynı yoldaki arşiv baytlarının değişmesi yeniden kullanımı geçersiz kılar; başka bir geçici yoldaki özdeş bir checkout ise geçersiz kılmaz. Yerel geçersiz kılma arşivleri seçili çalışma alanı içinde kalmalı ve doğrulanmış baytlarını korumalıdır.
+Doğrulanmış bir sürüm, dondurulmuş lockfile'ından yüklenen production bağımlılık grafiğini korur. Derleme yeniden kullanımı (build reuse), geçerli pnpm override kurallarını, sıralamalarını ve yerel override arşiv içeriklerini hash'ler. Bu sayede sürüm nitelikli dosyalar, takma adlar, üst pakete özgü seçiciler ve bağımlılık kaldırma işlemleri başka bir paket yöneticisinin kurallarına dönüştürülmeden aynı derleme kimliğine dahil olur. Aynı yoldaki arşiv baytlarını değiştirmek yeniden kullanımı geçersiz kılar; başka bir geçici yoldaki özdeş bir checkout ise geçersiz kılmaz. Yerel override arşivleri seçili çalışma alanı içinde kalmalı ve doğrulanmış baytlarını korumalıdır.
 
-npm ile kurulabilir bir kaynak paketi (source bundle) farklı bir çıktıdır. Desteklediği geçersiz kılma biçimleri daha dardır. Özellikle pnpm'deki `parent>child` doğrudan bir alt öğeyi hedeflerken, npm'deki iç içe geçersiz kılma daha derin alt öğeleri de etkiler. Omnitron, etkisini genişletmek yerine desteklenmeyen bir dönüştürmeyi reddeder. Sürümle nitelenmiş yerel arşivler de denetlenmiş sürüm yolunu gerektirir:
+npm ile kurulabilir bir kaynak paketi farklı bir çıktıdır. Desteklenen override biçimleri daha dardır. Özellikle, pnpm'deki `parent>child` doğrudan alt bağımlılığı hedeflerken, iç içe geçmiş bir npm override'ı daha derin alt bağımlılıkları da etkiler. Omnitron, etkisini genişletmek yerine desteklenmeyen bir dönüştürmeyi reddeder. Sürüm nitelikli yerel arşivler de doğrulanmış sürüm yolunu gerektirir:
 
 ```bash
 omnitron release build <project>
 ```
 
-Bu işlem, seçili hedef için doğrulanmış kurulu grafiği paketler. Kaynak, kilit dosyası, arşiv veya çalışma zamanı kabul denetimlerini esnetmez. Yerel [pnpm geçersiz kılma semantiğine](https://pnpm.io/settings/dependency-resolution#overrides) ve [npm paket geçersiz kılma semantiğine](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) bakın.
+Bu işlem, seçilen hedef için doğrulanmış kurulu bağımlılık grafiğini paketler. Kaynak, lockfile, arşiv veya çalışma zamanı kabul kontrollerini gevşetmez. Doğal [pnpm override semantiğine](https://pnpm.io/settings/dependency-resolution#overrides) ve [npm paket override semantiğine](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) bakın.
 
-### Depo kimliğini kimlik bilgilerinden ayrı tutma {#keep-repository-identity-separate-from-credentials}
+### Depo kimliğini kimlik bilgilerinden ayrı tutun {#keep-repository-identity-separate-from-credentials}
 
-Depo adresleri CLI, Console ve dışa aktarılan bildirimlerde (manifest) genel derleme kökeni (provenance) bilgisinin parçası haline gelir. Kimlik doğrulama için bir Git kimlik bilgisi yardımcısı veya SSH aracısı (agent) kullanın. Sürüm derlemeleri, klonlama veya adresleri kaydetme öncesinde HTTP kullanıcı bilgisi, parola, sorgu parametresi veya parça (fragment) içeren uzak URL'leri reddeder. Olağan SSH kullanıcı adları ve yerel depo yolları desteklenmeye devam eder.
+Depo adresleri CLI, Console ve dışa aktarılan manifestlerde herkese açık derleme kökeni (provenance) bilgisine dönüşür. Kimlik doğrulama için bir Git credential helper veya SSH agent kullanın. Sürüm derlemeleri; klonlamadan veya bu adresleri kaydetmeden önce HTTP kullanıcı bilgisi, parola, sorgu parametreleri veya fragment içeren uzak URL'leri reddeder. Standart SSH kullanıcı adları ve yerel depo yolları desteklenmeye devam eder.
 
-Mevcut güvensiz veya hatalı biçimlendirilmiş bir bildirim, güvenli bir ret nedeni ile birlikte **geçersiz bildirim** olarak raporlanır; tamamlanmamış bir derleme olarak gösterilmez. Katalog, gömülü üretici bildirimleri de dahil olmak üzere bu bildirimin ham üst verilerini gizler. Kabul süreci, sabitlenmiş baytlarını değiştirmeden aynı kimlikleri denetler. Doğrulanmış özgün bir bildirimi geri yükleyin veya kimlik bilgisi içermeyen bir uzak depo ile yeni bir sürüm oluşturun; seçili bir bildirimi düzenlemek özetini (digest) geçersiz kılar.
+Mevcut güvenli olmayan veya hatalı biçimlendirilmiş bir manifest, güvenli bir ret nedeni ile **invalid manifest** (geçersiz manifest) olarak raporlanır; tamamlanmamış bir derleme olarak gösterilmez. Katalog, gömülü üretici manifestleri dahil olmak üzere ham üst verilerini gizli tutar. Kabul kontrolü, sabitlenmiş baytlarını değiştirmeden aynı kimlikleri doğrular. Doğrulanmış özgün bir manifesti geri yükleyin veya kimlik bilgisi içermeyen bir uzak depo ile yeni bir sürüm oluşturun; seçili bir manifesti düzenlemek özetini (digest) geçersiz kılar.
 
 ### Bağımsız proje işlemleri {#independent-project-operations}
 
-Bir proje ekibi, CLI üzerinden veya Console'daki **Sürümler → Derle** bölümünden bir denetleyici derlemesi gönderebilir. Her ikisi de aynı Netron servisine gönderim yapar. Döndürülen iş kimliği (job ID), işi istemciler genelinde tanımlar. İstemcinin kapatılması, işi denetleyici gözetiminde çalışır durumda bırakır.
+Bir proje ekibi CLI'dan veya Console'daki **Releases → Build** üzerinden bir denetleyici derlemesi gönderebilir. Her ikisi de aynı Netron servisine gönderim yapar. Döndürülen iş kimliği, işi istemciler genelinde tanımlar. İstemciyi kapatmak işi denetleyici gözetiminde bırakır.
 
 ```bash
 omnitron --json release build example --for test --detach
@@ -259,15 +257,15 @@ omnitron release job <job-id> --follow
 omnitron release stop-build <job-id>
 ```
 
-Kurulu araçları, derleme yuvalarını (build slots) ve yayınlama desteğini incelemek için `omnitron --json release preflight` komutunu çalıştırın. Console derleme penceresi aynı yetenekleri okur ve tek bir özel derleyiciye sahip eski denetleyicilere uyum sağlar. Farklı projeler eşzamanlı olarak derlenebilir. Yinelenen bir gönderim, mevcut iş kimliği ile reddedilir. İşi takip etmek veya iptal etmek için bu kimliği kullanın. Denetleyici varsayılan olarak en fazla iki derleme veya tek CPU'lu bir derleyicide bir derleme başlatır. CPU, bellek, disk ve test servisi kapasitesiyle eşleşmesi için örnek yapılandırmasında `releaseBuildConcurrency` değerini ayarlayın. Diğer projeler gönderim sırasına göre bekler. Kuyruktaki bir işi iptal etmek, kurulumdan veya yürütmeden önce işi kaldırır. Çalışan her işin kendi kaynak dizini, günlükleri (log), süreç grupları ve iptal sinyali vardır.
+Kurulu araçları, derleme yuvalarını ve yayınlama desteğini incelemek için `omnitron --json release preflight` komutunu çalıştırın. Console derleme iletişim kutusu da aynı yetenekleri okur ve tek bir özel derleyiciye sahip eski denetleyicilerle uyumlu çalışır. Farklı projeler eşzamanlı olarak derlenebilir. Yinelenen bir gönderim mevcut iş kimliği ile reddedilir. İşi takip etmek veya iptal etmek için bu kimliği kullanın. Denetleyici varsayılan olarak en fazla iki derleme başlatır veya tek CPU'lu bir derleyicide bir derleme başlatır. CPU, bellek, disk ve test servisi kapasitesine uygun olacak şekilde örnek yapılandırmasında `releaseBuildConcurrency` değerini ayarlayın. Sonraki projeler gönderim sırasına göre bekler. Kuyruktaki bir işi iptal etmek, onu kurulum veya yürütme öncesinde kaldırır. Çalışan her işin kendi kaynak dizini, günlükleri, süreç grupları ve iptal sinyali vardır.
 
-Kuyruktaki ve çalışan işler projenin **Sürümler** görünümünde yer alır. Genel çalışma alanı tüm projelerdeki etkin işleri gösterir. Operatörler bir işi iptal edebilir. İzleyiciler ilerlemesini inceleyebilir. Ortam değişkeni geçersiz kılmaları yönetici erişimi gerektirir. İş geçmişi ortam değişkeni adlarını saklar, ancak değerlerini hariç tutar. Denetleyici yeniden başlatıldıktan sonra nihai bildirim sonucu kurtarır. Tamamlanmamış bir iş kesintiye uğramış olarak tanımlanır ve incelemeye açıktır. Yeniden denemek için yeni bir gönderim başlatın.
+Kuyruktaki ve çalışan işler projenin **Releases** görünümünde listelenir. Genel çalışma alanı projeler genelindeki aktif işleri gösterir. Operatörler bir işi iptal edebilir. İzleyiciler ilerlemesini inceleyebilir. Ortam değişkeni override'ları yönetici erişimi gerektirir. İş geçmişi ortam değişkeni adlarını saklar ancak değerlerini hariç tutar. Denetleyici yeniden başlatıldıktan sonra, nihai bir manifest sonucu kurtarır. Tamamlanmamış bir iş kesintiye uğramış olarak tanımlanır ve inceleme için erişilebilir olur. Yeniden denemek için yeni bir gönderim başlatın.
 
-#### Nitelikli bir sürümü dağıtma {#deploy-a-qualified-release}
+#### Kalifiye bir sürümü dağıtma {#deploy-a-qualified-release}
 
-Node çalıştırılabilir dosyası, ABI ve libc dahil olmak üzere yürütme hedefiyle eşleşen bir makinede derleme yapın. Ön plan `release build` giriş noktası, çalışan bir denetleyici olmadan yalıtılmış CI derleyicilerini destekler. Yapılandırılmış, paylaşılan S3 uyumlu bir sürüm deposu, nitelikli sürümleri bir derleyici ile denetleyici arasında taşır. Dizin (index), tüm baytlar ulaştıktan sonra yayınlanır. Mevcut yazıcılar her yükü (payload) SHA-256 ile adresler ve koşullu bir S3 PUT kullanarak format 2 dizini işler. Aynı kimlik altında farklı derlemelere sahip eşzamanlı yayıncılar, kazanan yükün üzerine yazamaz. Aynı derlemenin eşzamanlı ölçümleri mevcut dizinle birleştirilir. Okuyucular, sürümü kurmadan önce her yükü ve bildirimi doğrular.
+Node yürütülebilir dosyası, ABI ve libc dahil olmak üzere yürütme hedefiyle eşleşen bir makinede derleme yapın. Ön plandaki `release build` giriş noktası, çalışan bir denetleyicisi olmayan izole CI derleyicilerini destekler. Yapılandırılmış, paylaşılan S3 uyumlu bir sürüm deposu, kalifiye sürümleri bir derleyici ile denetleyici arasında taşır. Dizin, tüm baytlar ulaştıktan sonra yayınlanır. Güncel yazıcılar her yükü SHA-256 ile adresler ve koşullu bir S3 PUT kullanarak format 2 dizini işler. Aynı kimlik altında farklı derlemelere sahip eşzamanlı yayıncılar, kazanan yükün üzerine yazamaz. Aynı derlemenin eşzamanlı ölçümleri mevcut dizinle birleştirilir. Okuyucular, sürümü kurmadan önce her yükü ve manifesti doğrular.
 
-Format 2 yazımlarını etkinleştirmeden önce paylaşılan bir depodan yayın yapan veya veri çeken denetleyicileri yükseltin. Mevcut okuyucular format 1'i de kabul eder. Değiştirilmemiş eski bir dizin format 1'de kalır. İçeriğinin güncellenmesi veya bir onarım (repair) başlatılması, doğrulanmış bir format 2 anlık görüntüsü yayınlar. Halihazırda kurulu uygulamalar yerel seçimlerini kullanır. S3 uç noktasının koşullu PUT işlemlerini ve güçlü ETag'leri desteklemesi gerekir.
+Format 2 yazmalarını etkinleştirmeden önce paylaşılan bir depoya yayın yapan veya oradan çeken denetleyicileri yükseltin. Güncel okuyucular format 1'i de kabul eder. Değiştirilmemiş eski bir dizin format 1'de kalır. İçeriğini güncellemek veya bir onarım başlatmak, doğrulanmış bir format 2 anlık görüntüsü yayınlar. Halihazırda kurulu uygulamalar yerel seçimlerini kullanır. S3 uç noktası koşullu PUT işlemlerini ve güçlü ETag'leri desteklemelidir.
 
 ```bash
 # On a controller running on the build target
@@ -282,27 +280,27 @@ omnitron stack progress example test
 omnitron --json release status example
 ```
 
-Denetleyici yapılandırılmış bir hedef bildirdiğinde, **Sürümler → Sürüm derle** altında **Doğrulanmış derlemeyi paylaşılan depoda yayınla** seçeneği sunulur. Her iki istemci de aynı işi gönderir. Yayınlama, tüm kapılar (gate) geçtikten ve istenen yapıtlar (artifact) derlendikten sonra başlar. Nihai alındı (receipt) dizin SHA-256 değerini içerir. Bir denetleyici yanıtı kaybederse işi inceleyin ve tamamlanan derlemeyi uzlaştırmak için `release push <id>` komutunu kullanın. Yalıtılmış bir derleyici yine de ön plan derlemesi çalıştırabilir ve denetlenmiş dizinini yapılandırılmış bir makineden `release push` ile yayınlayabilir.
+Denetleyici yapılandırılmış bir hedef bildirdiğinde, **Releases → Build a release** ekranı **Publish verified build to shared store** seçeneğini sunar. Her iki istemci de aynı işi gönderir. Yayınlama, tüm kapılar geçildikten ve istenen artifact'ler derlendikten sonra başlar. Nihai alındı dizin SHA-256 özetini içerir. Bir denetleyici yanıtı kaybederse, işi inceleyin ve tamamlanan derlemeyi uzlaştırmak için `release push <id>` komutunu kullanın. İzole bir derleyici yine de ön planda bir derleme çalıştırabilir ve yapılandırılmış bir makineden `release push` ile doğrulanmış dizinini yayınlayabilir.
 
-**Sürümler → Dağıt** ve yığının (stack) sürüm iletişim penceresi bir katalog seçimini veya tam bir sürüm kimliğini kabul eder. İlk denetim salt okunurdur. **Al ve doğrula**, eksik bir sürümü denetleyici kataloğuna aktarır ve hedef kabulünü tekrarlar. Hazırlık aşaması ayrıca yerel bir yığın için kurulu arşivleri hazırlar. Aynı eksik sürümü isteyen farklı yığınlardaki operatörler indirmeyi paylaşır. Tamamlanmamış bir yerel dizin inceleme için bozulmadan kalır. Açık bir `stack start --release` komutu yapılandırılmış deponun kendisinden veri çekebilir. Otomatik devam ettirme ise kurulu seçimi kullanır.
+**Releases → Deploy** ve stack'in sürüm iletişim kutusu, bir katalog seçimini veya tam bir sürüm kimliğini kabul eder. İlk kontrol salt okunurdur. **Fetch and verify**, eksik bir sürümü denetleyici kataloğuna aktarır ve hedef kabul kontrolünü yineler. Hazırlık aşaması ayrıca yerel bir stack için kurulu arşivleri de hazırlar. Aynı eksik sürümü isteyen farklı stack'lerdeki operatörler indirmeyi paylaşır. Tamamlanmamış bir yerel dizin, inceleme için olduğu gibi bırakılır. Açıkça belirtilen bir `stack start --release` komutu yapılandırılmış deponun kendisinden getirme yapabilir. Otomatik sürdürme kurulu seçimi kullanır.
 
-Başlatma sırasında etkileşimli CLI ve Console; seçili proje, yığın ve sürüm için değişen düğüm (node) ve uygulama gözlemlerini gösterir. Yürütme devam ederken iletişim penceresi yığını açabilir. Tamamlanmış bir aktarım veya erişilemeyen bir ilerleme akışı başlatma işlemini sonlandırmaz. Dağıtım sonrasında başlatma alındılarını ve uygulama hazırlık durumunu inceleyin. Geri alma (rollback), aynı kabul ve başlatma işlemleri aracılığıyla önceki doğrulanmış sürümü kullanır. Bir geçiş (migration) kalıcı verileri değiştirdiğinde veritabanı uyumluluğunu denetleyin ve yığına özgü bir kurtarma noktası saklayın.
+Başlatma sırasında etkileşimli CLI ve Console; seçilen proje, stack ve sürüm için değişen düğüm ve uygulama gözlemlerini gösterir. İletişim kutusu yürütme devam ederken stack'i açabilir. Tamamlanmış bir aktarım veya erişilemeyen bir ilerleme akışı başlatma işlemini sonlandırmaz. Dağıtımın ardından başlatma alındılarını ve uygulama hazır olma durumunu inceleyin. Geri alma, aynı kabul ve başlatma işlemleri aracılığıyla önceki doğrulanmış sürümü kullanır. Bir migration kalıcı verileri değiştirdiğinde veritabanı uyumluluğunu kontrol edin ve stack'e özgü bir kurtarma noktası saklayın.
 
-Derleme yuvaları ve dağıtım kiraları (deployment lease) farklı kaynakları korur. Ayrık düğümlerde projeler bağımsız olarak dağıtılır. Değişmez (immutable) dağıtımlar, paylaşılan bir düğümde tanımlanmış bir yazıcı için beş dakikaya kadar bekler. Yığın bildiriminde `settings.deploymentLeaseWaitSeconds` değerini 0 ile 1800 arasında ayarlayın. Sıfır değeri çakışmayı anında bildirir. `stack progress` ve Console dağıtım görünümü, meşgul düğümü ve onu tutan yığını gösterir. Bekleme sırasında edinilen diğer düğümler serbest bırakılır. Çakışma sonrası ilk değişiklikten önce yeni bir kabul denetimi yapılır. Çözümlenmemiş bir uzak komut inceleme gerektirir. Değişmez bir dağıtım için kiralarını edinebilmek adına tüm hedef düğümlerin erişilebilir olması gerekir.
+Derleme yuvaları ve dağıtım kiralamaları farklı kaynakları korur. Ayrık düğümlerde projeler bağımsız olarak dağıtılır. Değişmez dağıtımlar, paylaşılan bir düğümdeki tanımlanmış bir yazıcı için beş dakikaya kadar bekler. Stack bildiriminde `settings.deploymentLeaseWaitSeconds` değerini 0 ile 1800 arasında ayarlayın. Sıfır değeri çakışmayı anında bildirir. `stack progress` ve Console dağıtım görünümü meşgul düğümü ve onu tutan stack'i gösterir. Bekleme sırasında edinilen diğer düğümler serbest bırakılır. Çakışma sonrası ilk değişiklikten önce yeni bir kabul kontrolü yapılır. Çözümlenmemiş bir uzak komut inceleme gerektirir. Değişmez bir dağıtım için kiralamalarını edinebilmek üzere tüm hedef düğümlerin erişilebilir olması gerekir.
 
-Kontrol düzlemi tasarımı, paylaşılan ana bilgisayarlar için sahiplik sınırlarını ve hata senaryolarını açıklar. [Çoklu proje dağıtım denetimi ve tasarımı](./resilient-control-plane.md#multi-project-deployment-audit-and-design)
+Kontrol düzlemi tasarımı, paylaşılan ana makineler için sahiplik sınırlarını ve hata senaryolarını açıklar. [Çoklu proje dağıtım denetimi ve tasarımı](./resilient-control-plane.md#multi-project-deployment-audit-and-design)
 
-### Geçiş kökenini inceleme {#inspect-migration-provenance}
+### Migration kökenini inceleme {#inspect-migration-provenance}
 
-Bir uygulama yapıtı, sahip olduğu Git paketini `artifacts[].packageSource` içinde kaydeder. `migrations` eşlemi izlenen geçiş dosyalarını tanımlar; `migrationPrograms` ise dosya adlarında `migrations` geçmeyen kayıtlar (registry) dahil olmak üzere açıkça bildirilen giriş modüllerini tanımlar.
+Bir uygulama artifact'i, sahibi olan Git paketini `artifacts[].packageSource` içinde kaydeder. `migrations` haritası izlenen migration dosyalarını tanımlar; `migrationPrograms` ise dosya adları `migrations` içermeyen kayıtlar dahil olmak üzere açıkça bildirilen giriş modüllerini tanımlar.
 
-Bildirilen her giriş; kaynak yolunu, Git blob'unu ve SHA-256 değerini, ayrıca gerçek paketlenmiş kapanımdan (closure) gelen derlenmiş yolu ve SHA-256 değerini kaydeder. Derleyici, dağıtımla aynı veritabanı sahipliğini ve yığın geçersiz kılmalarını kullanır. `--for <stack>` ile o yığının bildirimlerini kaydeder. Seçili bir yığın olmadan yapılandırılmış yığınları birleştirir ve çakışan bağlamaları reddeder. Uygulama veya geçiş kodunu çalıştırmadan fiziksel dosyaları ve işlenmiş (committed) kaynak baytlarını doğrular.
+Bildirilen her giriş; kaynak yolunu, Git blob'unu ve SHA-256 özetini, ayrıca gerçek paketlenmiş kapanımdan (closure) gelen derlenmiş yolu ve SHA-256 özetini kaydeder. Derleyici, dağıtımla aynı veritabanı sahipliğini ve stack override'larını kullanır. `--for <stack>` ile o stack'in bildirimlerini kaydeder. Seçili bir stack olmadığında, yapılandırılmış stack'leri birleştirir ve çakışan bağlamaları reddeder. Uygulama veya migration kodunu çalıştırmadan fiziksel dosyaları ve commit edilmiş kaynak baytlarını doğrular.
 
-Program kökeni, bir veritabanında hangi geçişlerin çalıştığını kanıtlamaz ve içe aktarılan her kaynak dosyanın envanterini çıkarmaz. Bir geçiş eklendiğinde bir kayıt değişebilir; bunun parmak izi değişmez geçiş dosyası eşleminden ayrıdır. Uygulanan geçiş gövdelerini veritabanı geçmişiyle karşılaştırmaktan paylaşılan Kysera çalıştırıcısı sorumlu olmaya devam eder. İçe aktarılan uygulamalar üreticinin kayıtlarını korur. Eski bir yapıttaki eksik kayıtlar **bilinmiyor** anlamına gelir ve boş bir geçiş dosyası eşlemi geçiş programlarının yokluğunu kanıtlamaz.
+Program kökeni, bir veritabanında hangi migration'ların çalıştığını kanıtlamaz ve içe aktarılan her kaynak dosyanın envanterini çıkarmaz. Bir migration eklenirken kayıt (registry) değişebilir; parmak izi değişmez migration dosyası haritasından ayrıdır. Paylaşılan Kysera çalıştırıcısı, uygulanan migration gövdelerini veritabanı geçmişiyle karşılaştırmaktan sorumlu olmaya devam eder. İçe aktarılan uygulamalar üreticinin kayıtlarını korur. Eski bir artifact'teki eksik kayıtlar **unknown** (bilinmiyor) anlamına gelir ve boş bir migration dosyası haritası migration programlarının bulunmadığını kanıtlamaz.
 
 ### Bir arşivi çalıştırmadan inceleme {#inspect-an-archive-without-running-it}
 
-Araçların derlenmiş modülleri, yerel ikili dosyaları veya statik varlıkları çevrimdışı olarak incelemesi gerektiğinde genel `@omnitron-dev/omnitron/release-archive` giriş noktasını kullanın:
+Araçların derlenmiş modülleri, yerel ikili dosyaları veya statik varlıkları çevrimdışı olarak incelemesi gerektiğinde herkese açık `@omnitron-dev/omnitron/release-archive` giriş noktasını kullanın:
 
 ```ts
 import { inspectReleaseArtifact } from '@omnitron-dev/omnitron/release-archive';
@@ -318,174 +316,171 @@ if (inspected.manifestSha256 !== trustedManifestSha256) {
 }
 ```
 
-`trustedManifestSha256` değerini, incelenen depodan bağımsız olarak gözden geçirilmiş sürüm seçiminden edinin. Sonuç; tüketici yapıtını, özgün üreticisini ve hedefini, doğrulanmış kapanımı (closure) ve istenen her dosyanın boyutunu ve SHA-256 değerini içerir. Varsayılan depo `releasesRoot` ile geçersiz kılınabilir.
+İncelenen depodan bağımsız olarak, gözden geçirilmiş sürüm seçiminden `trustedManifestSha256` değerini alın. Sonuç; tüketici artifact'ini, özgün üreticisini ve hedefini, doğrulanmış kapanımını ve istenen her dosyanın boyutunu ve SHA-256 özetini içerir. Varsayılan depo `releasesRoot` ile geçersiz kılınabilir.
 
-İnceleme; sürüm yükleme, sınırlı çıkarma ve tam kapanım doğrulamasını yeniden kullanır. İnceleme makinesinden farklı bir hedefi kabul eder ve hiçbir zaman uygulama kodunu içe aktarmaz, bir sahip (owner) başlatmaz veya bir kurulum kaydetmez. İstenen dosyalar fiziksel olağan üyeler (regular members) olmalıdır. Özetleme (hashing) akış halinde yapılır; `includeContents`, dosya başına en fazla 4 MiB ve istek başına en fazla 16 MiB içeriğe izin verir. Başlatma girişine ek olarak en fazla 64 dosya istenebilir. Özel geçici kopyalar hem başarı hem de başarısızlık durumunda kaldırılır. Mevcut tam ağaç doğrulayıcısının kaynak sınırları hâlâ geçerlidir.
+İnceleme; sürüm yüklemeyi, sınırlı çıkarmayı ve tam kapanım doğrulamasını yeniden kullanır. İnceleme makinesinden farklı bir hedefi kabul eder ve asla uygulama kodunu içe aktarmaz, bir sahip başlatmaz veya bir kurulum kaydetmez. İstenen dosyalar fiziksel normal üyeler olmalıdır. Hash hesaplama akış üzerinden yapılır; `includeContents` seçimi dosya başına en fazla 4 MiB ve istek başına en fazla 16 MiB içeriğe izin verir. Başlatma girişine ek olarak en fazla 64 dosya istenebilir. Özel geçici kopyalar hem başarı hem de hata durumunda silinir. Mevcut tam ağaç doğrulayıcısının kaynak sınırları geçerliliğini korur.
 
-Bu işlem güvenilen bildirime karşı bütünlüğü kanıtlar; dağıtım iznini, geçilmiş sürüm kapılarını, uygulama davranışını veya geçiş güvenliğini kanıtlamaz. Kayıtlı bir derlenmiş başlatma, kapanım veya hedef içermeyen eski bir arşiv reddedilir. Paylaşılan yükleyici seçili sürümdeki tüm arşivleri doğrular; dolayısıyla eksik veya bozuk bir kardeş yapıt da incelemenin reddedilmesine yol açar.
+Bu, dağıtım iznini, geçilen sürüm kapılarını, uygulama davranışını veya migration güvenliğini değil; güvenilen manifeste karşı bütünlüğü kanıtlar. Kayıtlı bir derlenmiş başlatma, kapanım veya hedef içermeyen eski bir arşiv reddedilir. Paylaşılan yükleyici seçili sürümdeki tüm arşivleri doğrular; bu nedenle eksik veya bozuk bir kardeş artifact de incelemenin reddedilmesine yol açar.
 
-### Yürütme hedefini eşleştirme {#match-the-execution-target}
+### Çalıştırma hedefini eşleştirin {#match-the-execution-target}
 
 Doğrulanmış bir uygulama arşivi; derlenmiş kodunu, üretim bağımlılıklarını,
-kurulu isteğe bağlı paketleri ve çözümlenmiş eş (peer) bağımlılıkları içerir. Arşivi
-hedef işletim sistemi, mimari, Node ikili dosyası ve libc ile oluşturun. `omnitron release show <release>`
-ve **Releases → Built with** hedefi görüntüler. Daha eski manifestler *Target not
-recorded* gösterir. JSON çıktısı ayrıca Node çalıştırılabilir dosyasının özetini (digest) de içerir.
+kurulu isteğe bağlı paketleri ve çözümlenmiş eş (peer) bağımlılıkları içerir. Arşivi hedef işletim
+sistemi, mimari, Node ikili dosyası ve libc ile derleyin. `omnitron release show <release>` komutu ve
+**Releases → Built with** alanı hedefi gösterir. Daha eski manifestler *Target not
+recorded* ifadesini görüntüler. JSON çıktısı ayrıca Node çalıştırılabilir dosyasının özetini (digest) içerir.
 
-Uygulama kendi eksiksiz SDK'sına ve bootstrap bağdaştırıcısına sahiptir. Yerel ve
-uzak kurulum aynı arşivlenmiş bağımlılık grafiğini korur: paket baytları, eş
-bağımlılıklar, isteğe bağlı bağımlılıklar ve modül kimlikleri derleme tarafından kabul
-edilenlerle aynı kalır. Bağımsız olarak güncellenen bir sahip (owner), süreç denetimini
-ve birebir aynı Node çalıştırılabilir dosyasını sağlar; uygulamanın Titan veya Omnitron
-paketlerinin yerini almaz. Uygulama SDK commit'i ve sahip commit'i ayrı kimliklerdir ve farklı olabilir.
+Uygulama, kendi eksiksiz SDK'sına ve bootstrap adaptörüne sahiptir. Yerel ve uzak
+kurulum aynı arşivlenmiş bağımlılık grafiğini korur: paket baytları, eş bağımlılıklar,
+isteğe bağlı bağımlılıklar ve modül kimlikleri derleme tarafından kabul edilenlerle aynı kalır.
+Bağımsız olarak güncellenen bir sahip (owner), süreç denetimini ve birebir aynı Node
+çalıştırılabilir dosyasını sağlar; uygulamanın Titan veya Omnitron paketlerini değiştirmez.
+Uygulama SDK commit'i ve sahip commit'i ayrı kimliklerdir ve farklı olabilir.
 
-Her iki yol da aynı sınırlı arşiv çıkarma ve kapanış (closure) doğrulamasını kullanır.
-Yürütmeden önce arşiv özetini ve boyutunu, derlenmiş başlatma giriş noktasını,
-özel paket grafiğini, tüm yükü (payload), hedefi ve izin verilen Node seçeneklerini doğrularlar.
-Doğrulanmış teslimat, bağımlılıkları kurmadan veya grafiği yeniden bağlamadan çevrimdışı çalışır.
-Bir uyuşmazlık durumunda işlem nedenini belirterek reddedilir; kurulu bir arşivi değiştirmek
-yerine gerekli hedef için yeniden derleyin veya bildirilen girdiyi onarın.
+Her iki yol da aynı sınırlı arşiv açma ve kapanış (closure) doğrulamasını kullanır.
+Çalıştırmadan önce arşiv özetini ve boyutunu, derlenmiş başlatma girişini,
+özel paket grafiğini, tüm yükü (payload), hedefi ve izin verilen Node seçeneklerini doğrularlar. Doğrulanmış
+teslimat, bağımlılık kurmadan veya grafiği yeniden bağlamadan çevrimdışı çalışır.
+Bir uyuşmazlık, nedenini belirterek işlemi reddeder; kurulu bir arşivi değiştirmek yerine
+gerekli hedef için yeniden derleyin veya bildirilen girdiyi onarın.
 
-Uzak kabul (remote admission) ve doğrulanmış teslimat aynı kimliği doğrulanmış
-yerel sahip yoklamasını (native owner probe) kullanır. Bu yoklama; kayıtlı denetleyiciyi
-(supervisor), çalışan süreci, mühürlü çalışma zamanını ve özel Netron yerleşik yürütme
-protokolü 1'i doğrular. Yoklama, hedefi denetleyiciden (controller) ve SSH oturum açma
-kabuğundan bağımsız olarak sahibin gerçek Node çalıştırılabilir dosyasıyla ölçer.
-Kabul aşaması platform, mimari, Node sürümü, yerel ABI, çalıştırılabilir dosya
-SHA-256'sı ve libc değerlerini her yapıtın (artifact) üreticisiyle karşılaştırır.
-Eşleşen bir framework commit'i bu kanıtın yerini tutamaz; farklı framework commit'leri geçerlidir.
+Uzak kabul ve doğrulanmış teslimat, aynı kimliği doğrulanmış yerel (native) sahip
+yoklamasını kullanır. Bu yoklama kayıtlı denetleyiciyi (supervisor), canlı süreci, mühürlü çalışma zamanını ve
+özel Netron yerleşik çalıştırma protokolü 1'i doğrular. Yoklama, hedefi
+denetleyici ve SSH oturum açma kabuğundan bağımsız olarak sahibin gerçek Node çalıştırılabilir dosyasıyla ölçer.
+Kabul süreci platform, mimari, Node sürümü, yerel ABI,
+çalıştırılabilir dosya SHA-256 özeti ve libc değerlerini her bir yapının (artifact) üreticisiyle karşılaştırır. Eşleşen bir framework
+commit'i bu kanıtın yerini tutamaz; farklı framework commit'leri geçerlidir.
 
-Alıcı backend, çıkarıcıyı onaylı çalışma zamanından sağlar; sahip ise yürütme bağlamasını
-(execution binding) sağlar. Teslimat, kayıt ve başlatma öncesinde sahip kimliği (Owner ID),
-PID ve denetleyici dönemi (controller epoch) kontrol edilir. Bilinmeyen bir protokol, bağımlı
-bir daemon veya değişen bir izin işlemi reddeder. Bu kontroller mevcut rol ve alıcı yalıtımı
-(recipient-fencing) gereksinimlerini korur; düğümler arası bir işlem (transaction) değildir.
-Daha eski bir sahip, daha yeni başlatma makbuzu (launch-receipt) yeteneklerini talep etmeden
+Alıcı arka uç, arşiv çıkarıcıyı onaylanmış çalışma zamanından sağlar;
+sahip ise çalıştırma bağlamasını (execution binding) sağlar. Teslimat, kayıt ve başlatma öncesinde sahip kimliği, PID ve denetleyici dönemi (epoch)
+kontrol edilir.
+Bilinmeyen bir protokol, bağımlı bir arka plan servisi (coupled daemon) veya değişmiş bir yetki işlemi reddeder.
+Bu kontroller mevcut rol ve alıcı yalıtımı (recipient-fencing) gereksinimlerini korur;
+düğümler arası bir işlem (transaction) değildir. Daha eski bir sahip, daha yeni başlatma makbuzu yetenekleri talep etmeden
 uygulamasının kendi uyumlu SDK'sını çalıştırabilir.
 
-İsteğe bağlı `NODE_OPTIONS=--max-old-space-size=<MiB>` ayarı arşivde kaydedilen değerle
-eşleşmelidir. Ek modül yolları, yükleyiciler (loaders) ve ön yüklemeler (preloads)
-onaylanamaz. Başlatmadan sonra sahip, uygulama giriş noktasını, çalışma zamanını ve kurulu
-dosya ağacını doğrular. Başlatma makbuzu, CLI ve Console'un teslimat geçmişini bir sürecin
-fiilen çalıştırdığı sürümden ayırt etmesini sağlar.
+İsteğe bağlı `NODE_OPTIONS=--max-old-space-size=<MiB>` ayarı arşivde kaydedilen
+değerle eşleşmelidir. Ek modül yolları, yükleyiciler (loader) ve ön yüklemeler (preload)
+onaylanamaz. Başlatmadan sonra sahip; uygulama giriş noktasını, çalışma zamanını ve
+kurulu dosya ağacını doğrular. Başlatma makbuzu, CLI ve Console'un teslimat
+geçmişini bir sürecin gerçekte çalıştırdığı sürümden ayırt etmesini sağlar.
 
-### Kaybolan bir yanıt sonrasında uzak başlatmayı yorumlama {#remote-start-evidence}
+### Yanıt kaybolduktan sonra uzak başlatmayı yorumlayın {#remote-start-evidence}
 
-Kesintiye uğrayan bir bağlantı iki ayrı soru bırakır: Alıcı düğüm uygulamayı başlattı mı? Denetleyici hangi sürümün çalıştığını doğrulayabiliyor mu? Başlatmayı tekrarlamadan önce alıcının başlatma makbuzunu, çevrimiçi uygulama sayısını ve uygulama sağlığını kontrol edin.
+Kesintiye uğrayan bir bağlantı iki ayrı soru bırakır: Alıcı düğüm uygulamayı başlattı mı? Denetleyici hangi sürümün çalıştığını doğrulayabilir mi? Bir başlatmayı tekrarlamadan önce alıcının başlatma makbuzunu, çevrimiçi uygulama sayısını ve uygulama sağlığını kontrol edin.
 
-**0.4.16 sürümünde mevcuttur.** Denetleyici, bir SSH yanıtı kaybolduktan sonra alıcının kapsamlı tanılamasını (scoped diagnostic) okuyabilir. Bekleyen bir sonucu, zaman aşımını, kopan daemon bağlantısını ve değişen yapılandırmayı birbirinden ayırır. Kısmi bir başlatma, çevrimiçi uygulamaların sayısını içerebilir. Ham CLI çıktısı alıcı düğümde kalır. [Uygulama](https://github.com/omnitron-dev/omni/commit/bc75156d7ab224a21a0b126370b38d207a3a7e07)
+**0.4.16 sürümünde kullanılabilir.** Denetleyici, bir SSH yanıtı kaybolduktan sonra alıcının kapsamlı tanılama bilgisini okuyabilir. Bekleyen bir sonucu, zaman aşımını, kopan bir arka plan servisi (daemon) bağlantısını ve değişmiş bir yapılandırmayı ayırt eder. Kısmi bir başlatma, çevrimiçi uygulama sayısını içerebilir. Ham CLI çıktısı alıcı düğümde kalır. [Uygulama](https://github.com/omnitron-dev/omni/commit/bc75156d7ab224a21a0b126370b38d207a3a7e07)
 
-Aynı kaynak revizyonunda, tamamlanmamış tek kontroller ilk Docker sağlık yoklamaları olduğunda sağlama (provisioning) iki dakikaya kadar bekleyebilir. Uygulama kurulumundan önce aynı konteyner kimliklerini ve eksiksiz sağlama sonucunu kontrol eder. [Sağlama değişikliği](https://github.com/omnitron-dev/omni/commit/f7966e3b)
+Aynı kaynak revizyonunda, tamamlanmamış tek kontroller ilk Docker sağlık yoklamaları olduğunda sağlama (provisioning) işlemi iki dakikaya kadar bekleyebilir. Uygulama kurulumundan önce aynı konteyner kimliklerini ve tüm sağlama sonucunu kontrol eder. [Sağlama değişikliği](https://github.com/omnitron-dev/omni/commit/f7966e3b)
 
-### Yerel bir yığını sabitleme {#pin-a-local-stack}
+### Yerel bir yığını sabitleyin {#pin-a-local-stack}
 
 Yerel bir yığın (stack), uygulama kodunu geliştirici çalışma kopyasından (checkout) ayrı tutabilir.
-Seçilen sürüm, gelecekteki başlatmalar için kullanılacak arşivi ve manifesti belirler.
-Kayıtlı projenin yapılandırması çalışma dizinlerini, ortamı, veri konumlarını ve altyapıyı
-sağlamaya devam eder. Hiç sürüm seçmemiş bir yığın, çalışma ağacından başlatılmaya devam eder.
+Seçili sürümü, sonraki başlatmalar için kullanılacak arşivi ve manifesti tanımlar.
+Kayıtlı projenin yapılandırması çalışma dizinlerini,
+ortam değişkenlerini, veri konumlarını ve altyapıyı sağlamaya devam eder. Hiç sürüm seçmemiş bir yığın,
+çalışma ağacından (working tree) başlatılmaya devam eder.
 
-Kabul aşaması, yapılandırmanın kaynak girdilerini sürüm commit'i ile karşılaştırır.
-Göreli içe aktarmalar (relative imports) aynı depo içindeki herhangi bir kardeş yapılandırmaya
-veya paylaşılan dosyaya ulaşabilir; bu dosyalar ve gönderilen yapılandırma dizinleri kontrole
-dahil edilir. Kullanılan bir sembolik bağlantı ve çözümlenmiş hedefi birlikte değerlendirilir:
-yalnızca bağlantıyı değiştirmek, mevcut baytları birebir aynı olan başka bir yapılandırmayı
-sessizce seçemez. Dizin yollarındaki bağlantılar dahil olmak üzere kullanılan her bağlantı
-izleniyor olmalıdır; çözümlenmiş hedefi aynı depo içinde kalmalı ve yoksayılan (ignored) bir
-kaynak girdisi olmamalıdır. Aynı kurallar gönderilen yapılandırma dosyalarının kullandığı
-bağlantılar için de geçerlidir. İzlenmeyen veya depo dışına taşan bağlantılar, yoksayılan
-hedefler, depo dışından içe aktarılan kodlar ve kendi doğrulanmış bağlaması olmayan bir Git
-alt modülü içindeki kaynaklar kabulü reddeder.
+Kabul süreci, yapılandırmanın kaynak girdilerini sürüm commit'i ile karşılaştırır.
+Göreli içe aktarmalar (relative imports) aynı depodaki kardeş yapılandırmalara veya herhangi bir yerdeki paylaşılan dosyalara ulaşabilir;
+bu dosyalar ve dağıtılan yapılandırma dizinleri kontrole dahil edilir.
+Kullanılan bir sembolik bağlantı ve çözümlenmiş hedefi birlikte değerlendirilir:
+yalnızca bağlantıyı değiştirmek, mevcut baytları birebir aynı olan başka bir yapılandırmayı sessizce seçemez.
+Dizin yollarındaki bağlantılar dahil olmak üzere kullanılan her bağlantı izlenmelidir;
+çözümlenmiş hedefi aynı depo içinde kalmalı ve yok sayılan (ignored) bir kaynak girdisi olmamalıdır.
+Aynı kurallar dağıtılan yapılandırma dosyaları tarafından kullanılan bağlantılar için de geçerlidir.
+İzlenmeyen veya depo dışına çıkan bağlantılar, yok sayılan hedefler, depo dışından içe aktarılan kodlar
+ve kendi doğrulanmış bağlaması olmayan bir Git alt modülü içindeki kaynaklar kabul edilmez.
 
-Bir girdi envanteri hatası hazırlığı durdurur; kontrol edilen dosya kümesini sessizce daraltmaz.
-Yapılandırma tarafından açıkça okunan makineye özgü gizli anahtarlar (secrets) gibi sıradan
-yoksayılan çalışma zamanı dosyaları, baytları sürüm commit'ine göre doğrulanmayan çalışma zamanı
-girdileri olarak kalır. Bu istisna, yoksayılan içe aktarılmış kodu veya kullanılan bir sembolik
-bağlantının yoksayılan hedefini kabul edilebilir kılmaz. Bir kaynak makbuzu, güvenilir yapılandırma
-kodunun okuyabileceği her harici dosyayı veya hizmeti onaylamaz.
+Bir girdi envanteri hatası hazırlığı durdurur; kontrol edilen dosya kümesini sessizce
+daraltmaz. Yapılandırma tarafından açıkça okunan makineye özel gizli anahtarlar (secrets) gibi sıradan yok sayılan çalışma zamanı dosyaları,
+baytları sürüm commit'ine göre doğrulanmayan çalışma zamanı girdileri olarak kalır.
+Bu istisna, yok sayılan içe aktarılmış kodu veya kullanılan bir sembolik bağlantının yok sayılan hedefini kabul edilebilir kılmaz.
+Bir kaynak makbuzu, güvenilir yapılandırma kodunun okuyabileceği her harici dosyayı veya hizmeti onaylamaz.
 
-1. Proje sürümünü yerel yürütme hedefi için derleyin. Her uygulamanın paketlenmiş bir
-   giriş noktasına ve eksiksiz bir üretim bağımlılığı grafiğine ihtiyacı vardır. Bootstrap
-   uygulamaları kendi uyumlu Titan ve Omnitron bağdaştırıcılarını çözümlemelidir. Varsayılan
-   olarak paketlenmiş bootstrap `dist/bootstrap.js` dosyasıdır. Paketi içinde farklı bir
-   derlenmiş JavaScript dosyası seçmek için uygulamanın `releaseEntry` değerini ayarlayın.
+1. Proje sürümünü yerel çalıştırma hedefi için derleyin. Her uygulamanın
+   paketlenmiş bir giriş noktasına ve eksiksiz bir üretim bağımlılık grafiğine ihtiyacı vardır. Bootstrap
+   uygulamaları kendi uyumlu Titan ve Omnitron adaptörlerini çözümlemelidir. Varsayılan olarak
+   paketlenmiş bootstrap dosyası `dist/bootstrap.js` şeklindedir. Paketi içinde farklı bir
+   derlenmiş JavaScript dosyası seçmek için uygulamanın `releaseEntry` alanını ayarlayın.
 2. `omnitron --json stack prepare-release <project> <stack> <release>` komutunu çalıştırın.
-   Hazırlık işlemi arşivleri doğrular ve bunları özel bir dizine aşamalar (stage).
-   Yığın trafik sunarken çalışabilir. Başarılı bir hazırlık işlemi
+   Hazırlık işlemi arşivleri doğrular ve onları özel bir dizinde aşamalandırır.
+   Yığın trafik sunarken çalıştırılabilir. Başarılı bir hazırlık işlemi
    `prepared: true`, `ok: false`, `state: "requires-stop"` bildirebilir. Dosyalar
-   hazırdır, ancak etkin uygulamalar hâlâ önceki kodu kullanmaktadır.
-   Bağımsız bir sahibe sahip yerel bir yığın için `declarations: "refresh-required"`,
-   denetleyicinin korumayı (preservation) inceleyebilmeden önce bu adaydan
-   bildirimlere (declarations) ihtiyaç duyduğu anlamına gelir. Bir yönetici, mevcut
-   dağıtım hizmet verirken `omnitron topology refresh <project> <stack> --release <release>`
-   komutunu çalıştırır. Uygulama bazlı yakalama hatalarını inceleyin.
-   Kabul durumunu tekrar kontrol edin ve durdurmayı planlamadan önce gerçek
-   kaynakları gözden geçirmek için `stack start <project> <stack> --release <release>
-   --infrastructure preserve --dry-run` komutunu çalıştırın. Durdurma gerektiren
-   bir yerleşim (placement) bu durumu bildirmeye devam eder.
-3. `omnitron --json stack status <project> <stack>` çıktısından mevcut seçimi
-   kaydedin ve bir uygulama bakım penceresi üzerinde mutabık kalın. Veritabanlarını
-   ve diğer yığın konteynerlerini çalışır durumda tutmak için
-   `omnitron stack stop <project> <stack> --keep-infrastructure --dry-run` çıktısını
-   inceleyin, ardından aynı modu `--review <digest>` ile yürütün. Bu işlem uygulamaları
-   durdurur, otomatik devam ettirmeyi devre dışı bırakır ve altyapı sahipliği ile
-   seçilen sürümü korur. İlerlemeden önce her durdurma makbuzunu doğrulayın.
-   `--keep-infrastructure` bayrağını yalnızca incelenen plan konteyner kaldırmayı
-   içeriyorsa çıkarın. Kurtarma için önceki sürümü veya çalışma ağacını hazır tutun.
+   hazırdır ancak etkin uygulamalar hâlâ önceki kodu kullanmaktadır.
+   Bağımsız sahiplenilen bir yerel yığın için `declarations: "refresh-required"`,
+   denetleyicinin korumayı gözden geçirebilmeden önce bu belirli adaydan bildirimlere (declarations)
+   ihtiyaç duyduğu anlamına gelir. Bir yönetici, mevcut dağıtım hizmet verirken
+   `omnitron topology refresh <project> <stack> --release <release>` komutunu çalıştırır.
+   Uygulama bazındaki yakalama hatalarını inceleyin.
+   Kabul durumunu tekrar kontrol edin ve durdurmayı planlamadan önce gerçek kaynakları
+   gözden geçirmek için `stack start <project> <stack> --release <release>
+   --infrastructure preserve --dry-run` komutunu çalıştırın. Durdurma gerektiren bir
+   yerleştirme bu durumu bildirmeye devam eder.
+3. `omnitron --json stack status <project> <stack>` çıktısından mevcut seçimi kaydedin
+   ve bir uygulama bakım penceresi üzerinde mutabık kalın. Veritabanlarını ve diğer
+   yığın konteynerlerini çalışır durumda tutmak için
+   `omnitron stack stop <project> <stack> --keep-infrastructure --dry-run` komutunu inceleyin, ardından
+   aynı modu `--review <digest>` ile çalıştırın. Bu işlem uygulamaları durdurur,
+   otomatik devam etmeyi devre dışı bırakır ve altyapı sahipliği ile
+   seçili sürümü korur. Devam etmeden önce her durdurma makbuzunu onaylayın.
+   `--keep-infrastructure` bayrağını yalnızca gözden geçirilen plan konteyner kaldırmayı içerdiğinde atlayın.
+   Kurtarma için önceki sürümü veya çalışma ağacını kullanılabilir durumda tutun.
 4. `omnitron stack start <project> <stack> --release <release>` komutunu çalıştırın.
-   Uygulama hazırlığını ve kaynağa özgü sağlık kontrollerini doğrulayın. Denetleyici
-   kurtarması da dahil olmak üzere sonraki yalın bir başlatma aynı manifesti seçer.
-   Proje yeniden yüklemeleri fiziksel sürüm girişini korur.
+   Uygulama hazır olma durumunu ve kaynağa özgü sağlık kontrollerini doğrulayın. Denetleyici
+   kurtarması dahil olmak üzere sonraki yalın bir başlatma aynı manifesti seçer. Proje
+   yeniden yüklemeleri fiziksel sürüm girişini korur.
 
-Denetleyici, seçilen kimliği (ID) ve manifest SHA-256 özetini SQLite'ta saklar. Sahip,
-tanımları değişirken uygulamaları yalıtılmış (fenced) durumda tutar. Geçiş sırasında sahip
-bir onay (acknowledgement) kaybederse, işlemi tamamlamak için açık bir başlatma komutu
-vermeden önce yığını inceleyin. Değiştirilmiş veya eksik sürüm içerikleri başlatmayı engeller.
+Denetleyici, seçili kimliği ve manifest SHA-256 özetini SQLite'ta saklar. Sahip,
+tanımları değişirken uygulamaları yalıtılmış (fenced) halde tutar. Sahip geçiş sırasında
+bir onayı (acknowledgement) kaybederse, işlemi tamamlamak için açık bir başlatma komutu vermeden
+önce yığını inceleyin. Değişmiş veya eksik sürüm içerikleri başlatmayı engeller.
 
-Denetleyici çökme kurtarmasını test etmeden önce yeni nesil için
-`execution.recovery.status` değerinin `ready` olduğunu kontrol edin. Bir uygulamayı
-durdurmak veya başlatmak önceki sertifikayı geçersiz kılar. Bir sonraki sertifikadan önce
-meydana gelen bir çökme, yerleşik sahibin uygulamalarına hizmet vermeye devam etmesine ve
-denetleyicinin (supervisor) mutabakat (reconciliation) beklemesine neden olur. Bkz. [Backend çökmesi
-sonrası kurtarma](./backend-handoff.md#recovery-after-a-backend-crash).
+Denetleyici çökme kurtarmasını test etmeden önce, yeni nesil (generation) için
+`execution.recovery.status` değerinin `ready` olduğunu kontrol edin. Bir uygulamayı durdurmak veya
+başlatmak önceki sertifikayı geçersiz kılar. Bir sonraki sertifikadan önce meydana gelen bir çökme,
+yerleşik sahibin uygulamalarına hizmet vermeye devam etmesine ve denetleyicinin (supervisor)
+mutabakat beklemesine neden olur. Bkz. [Arka uç çökmesi sonrası
+kurtarma](./backend-handoff.md#recovery-after-a-backend-crash).
 
-Geri almak (roll back) için etkilenen uygulamaların durduğunu doğrulayın ve aynı başlatma
-komutunu önceki sürüm kimliğiyle çalıştırın. Orijinal kaynak çalışma ağacıysa
-`omnitron stack start <project> <stack> --working-tree` komutunu kullanın.
-Bu seçim sonraki yeniden başlatmaları etkiler. Kesinti sırasında gerçekleşen veritabanı
-geçişleri (migrations), harici yazmalar ve gelen olaylar kendi uyumluluk ve kurtarma
-planını gerektirir. Kod geri alma işlemi bu verileri geri yüklemez.
+Geri almak (rollback) için, etkilenen uygulamaların durduğunu onaylayın ve aynı
+başlatma komutunu önceki sürüm kimliğiyle çalıştırın. Orijinal kaynak çalışma
+ağacıydıysa `omnitron stack start <project> <stack> --working-tree` kullanın.
+Bu seçim sonraki yeniden başlatmaları etkiler. Kesinti sırasında gerçekleşen veritabanı göçleri (migrations),
+harici yazma işlemleri ve olaylar kendi uyumluluk ve kurtarma planlarını gerektirir.
+Kod geri alma işlemi bu verileri geri yüklemez.
 
-Yerel bir sabitleme (pin), macOS veya Linux üzerinde bağlı bir bağımsız yürütme sahibini
-ve derleme sırasında kaydedilen Node çalıştırılabilir dosya özetini gerektirir. Başka bir
-denetleyiciye ait bir tahsis (allocation), sürümünü o denetleyiciden alır. Değiştirilebilir
-bir çalışma ağacı statik dizini sunan yerel bir ağ geçidi (gateway) bu sürüm seçimini
-kullanamaz. Arşiv dışındaki bir betiğe veya sembolik bağlantıya dayanan bir uygulama,
-sabitlenebilmeden önce o bağımlılığı paketlemelidir.
+Yerel sabitleme, macOS veya Linux üzerinde bağlı bir bağımsız çalıştırma sahibinin bulunmasını
+ve derleme sırasında kaydedilmiş Node çalıştırılabilir dosya özetini gerektirir. Başka bir denetleyiciye ait olan bir tahsis (allocation),
+sürümünü o denetleyiciden alır. Değiştirilebilir bir çalışma ağacı statik dizinine hizmet veren yerel bir ağ geçidi (gateway)
+bu sürüm seçimini kullanamaz. Arşiv dışındaki bir betiğe veya sembolik bağlantıya dayanan bir uygulama,
+sabitlenebilmeden önce bu bağımlılığı paketlemelidir.
 
 ### Yerel bir yığının uygulamalarını değiştirme {#changing-a-local-stacks-applications}
 
-Yerel bir yığına uygulama eklendiğinde veya yığından uygulama kaldırıldığında da aynı sürüm hazırlığı, gözden geçirilmiş durdurma ve açık başlatma adımlarını izleyin. Sabitlenmemiş bir geliştirme yığını, kayıtlı yapılandırmasıyla aynı sahip sözleşmesini kullanır. Sahip, `stoppedStackReconciliation@1` desteğini bildirmelidir. CLI üzerindeki `stack prepare-release` komutu ve Console'daki sürüm kabul ekranı, korunan hangi kayıtların kullanımdan kaldırılacağını gösterir. Daha eski bir sahip, seçili sürüm değişmeden önce gereken sahip yükseltmesini raporlar.
+Yerel bir yığına uygulama eklendiğinde veya yığından uygulama kaldırıldığında aynı sürüm hazırlığı, gözden geçirilmiş durdurma ve açık başlatma adımlarını kullanın. Sabitlenmemiş bir geliştirme yığını, kayıtlı yapılandırmasıyla aynı sahip (owner) sözleşmesini kullanır. Sahibin `stoppedStackReconciliation@1` yeteneğini duyurması gerekir. CLI `stack prepare-release` komutu ve Console'daki sürüm kabulü ekranı, korunan kayıtlardan hangilerinin kullanımdan kaldırılacağını gösterir. Daha eski bir sahip, seçili sürüm değişmeden önce gereken sahip yükseltmesini bildirir.
 
-1. Önceki yapılandırma, sürüm ve veri kurtarma planını saklayın. İçe aktarılan tüm uygulamalar için eksiksiz üretici arşivleri de dahil olmak üzere yeni yapılandırmayı ve sürümü hazırlayın. Paylaşılan bir worker'ın yalnızca betik karması (hash), içe aktardığı SDK'yı sabitlemez.
-2. **Eski yığının tamamının** durdurulmasını gözden geçirin ve tamamlayın. Yığının korunan envanteri, hedef yapılandırmadan halihazırda çıkarılmış uygulamaları da içerir. Veritabanlarının ve diğer kapsayıcıların çalışmaya devam etmesi gerekiyorsa `--keep-infrastructure` bayrağını kullanın.
-3. Yeni sürümü açıkça başlatın. Sahip; durdurulan nesilleri birebir doğrular, geçerliliğini yitirmiş kaynak izleyicilerini elden çıkarır, korunan tanımları günceller ve hedef grafın dışında kalan kayıtları kullanımdan kaldırır. Ardından normal bağımlılık sıralı başlatmayı kabul eder. Günlükler, yapıtlar ve altyapı korunur.
-4. Her uygulamanın gözlemlenen sürümünü ve sağlık durumunu doğrulayın. Bir denetleyici kesintisinden sonra gerçek sahip durumunu inceleyin ve seçili başlatmayı açıkça yeniden deneyin. Soğuk kurtarma aynı SQLite seçimini okur. Önyükleme ve otomatik devam ettirme işlemleri korunan uygulamaları kendi başına asla kaldırmaz.
+1. Önceki yapılandırmayı, sürümü ve veri kurtarma planını saklayın. İçe aktarılan uygulamalar için eksiksiz üretici arşivleri dahil olmak üzere yeni yapılandırmayı ve sürümü hazırlayın. Paylaşılan bir worker'ın yalnızca betik karması, içe aktardığı SDK'yı sabitlemez.
+2. **Eski yığının tamamının** durdurulmasını gözden geçirin ve tamamlayın. Korunan envanteri, hedef yapılandırmadan halihazırda kaldırılmış uygulamaları da içerir. Veritabanlarının ve diğer konteynerlerin kalması gerektiğinde `--keep-infrastructure` kullanın.
+3. Yeni sürümü açıkça başlatın. Sahip, durdurulan kesin nesilleri doğrular, geçersiz hale gelmiş kaynak izleyicilerini sonlandırır, korunan tanımları günceller ve hedef grafiğin dışında kalan kayıtları kullanımdan kaldırır. Ardından bağımlılık sırasına göre normal başlatmayı kabul eder. Günlükler, yapıtlar ve altyapı korunur.
+4. Her uygulamanın gözlemlenen sürümünü ve sağlık durumunu doğrulayın. Bir denetleyici kesintisinden sonra gerçek sahip durumunu inceleyin ve seçilen başlatmayı açıkça yeniden deneyin. Soğuk kurtarma aynı SQLite seçimini okur. Önyükleme ve otomatik devam ettirme işlemleri korunan uygulamaları kendi başına asla kaldırmaz.
 
-Geri alma için mevcut yığını durdurun, önceki yapılandırmayı geri yükleyin ve önceki sürümünü açıkça seçin. Daha önce kullanımdan kaldırılan kayıtlar o özgün mühürlü yapıtlardan yeniden oluşturulur. Bayat bir plan, doğrulanmamış süreç çıkışı, tamamlanmamış bir işlem veya başarısız bir kalıcı yazma işlemi geçişi engeller; başarılı bir kaldırma olarak değerlendirilmez.
+Geri alma için mevcut yığını durdurun, önceki yapılandırmayı geri yükleyin ve önceki sürümü açıkça seçin. Daha önce kullanımdan kaldırılmış kayıtlar, söz konusu orijinal mühürlü yapıtlardan yeniden oluşturulur. Güncelliğini yitirmiş bir plan, doğrulanmamış bir süreç çıkışı, tamamlanmamış bir işlem veya başarısız bir kalıcı yazma işlemi geçişi engeller; başarılı bir kaldırma olarak değerlendirilmez.
 
-Böylece ayrı bir geliştirme yığını HMR sağlarken paylaşılan servisler yığını mühürlü üretici grafını koruyabilir. Mevcut karma bir yığını bölmek yine de o eski yığına ait tüm uygulamaların gözden geçirilmiş tek bir durdurma işlemini gerektirir. Bu durum uygulama bazında kalıcı genel bir durdurma veya kaynak seçimi sunmaz ve etkilediği paylaşılan servisleri gözden geçirmeden tüm yığını kapsayan bir geçişi güvenli hale getirmez.
+Böylece ayrı bir geliştirme yığını HMR sağlarken, paylaşılan servisler yığını mühürlü üretici grafiğini koruyabilir. Mevcut karma bir yığını bölmek için yine de o eski yığına ait tüm uygulamaların tek bir gözden geçirilmiş durdurma işlemiyle durdurulması gerekir. Bu durum uygulama bazında kalıcı genel durdurma veya kaynak seçimi sağlamaz ve etkilediği paylaşılan servisleri gözden geçirmeden tüm yığını değiştirme işlemini güvenli hale getirmez.
 
 ### Geliştirme modu ve seçili bir sürüm {#development-mode-and-a-selected-release}
 
-Yerel bir yığın kayıtlı çalışma ağacını ya da seçili bir sürümü çalıştırabilir. Yerel bir ana bilgisayar, `cwd` olarak kullanılan bir proje çalışma kopyası ve `watch: true` ayarı, çalışan kodun o çalışma kopyasından geldiği anlamına gelmez. Her uygulamanın gözlemlenen sürüm kimliğini ve giriş noktasını inceleyin. Paketlenmiş statik bir web sunucusu Vite çalıştırmaz veya HMR sağlamaz; çalışma kopyasını düzenlemek o sunucuyu güncelleyemez.
+Yerel bir yığın, kayıtlı çalışma ağacını veya seçili bir sürümü çalıştırabilir. Yerel bir ana bilgisayar, `cwd` olarak kullanılan bir proje çalışma kopyası ve `watch: true` ayarı, çalışan kodun o çalışma kopyasından geldiği anlamına gelmez. Her uygulamanın gözlemlenen sürüm kimliğini ve giriş noktasını inceleyin. Paketlenmiş bir statik web sunucusu Vite çalıştırmaz veya HMR sağlamaz; çalışma kopyasını düzenlemek o sunucuyu güncelleyemez.
 
-Mevcut kalıcı seçim **yığının tamamı** için geçerlidir. `stack start --working-tree` komutu, yığındaki tüm uygulamalar için sonraki başlatmaları değiştirir ve bu yığının gözden geçirilmiş bir durdurmasını gerektirir. `project reread` seçili bir sürümü korur. Şu anda çalışma ağacı ile sürüm kodu arasında uygulama bazında kalıcı bir geçiş yoktur. Bunu taklit etmek için kurulu bir yükü değiştirmeyin veya bir sahip girdisini özel olarak yeniden tanımlamayın: bu işlem seçimi atlar ve kurtarma sırasında kaybolabilir.
+Mevcut kalıcı seçim **tüm yığın** için geçerlidir. `stack start --working-tree`, sonraki başlatmaları yığındaki tüm uygulamalar için değiştirir ve o yığının gözden geçirilmiş bir durdurma işlemiyle durdurulmasını gerektirir. `project reread` seçili bir sürümü korur. Şu anda çalışma ağacı ile sürüm kodu arasında uygulama bazında kalıcı bir geçiş mekanizması yoktur. Bunu taklit etmek için kurulu bir yükü değiştirmeyin veya bir sahip girişini özel olarak yeniden tanımlamayın: bu yaklaşım seçimi atlar ve kurtarma sırasında kaybolabilir.
 
-Güvenilir bir uygulama bazlı geçiş; başlatma, yeniden okuma ve tanılama aşamalarında aynı kalıcı kaynak seçimini ve yalnızca seçilen uygulamaları kapsayan bir sahip geçişini gerektirir. Diğer süreç kimliklerini korumalı, denetleyici kesintilerini atlatmalı ve geri alma için önceki kaynağı saklamalıdır. Bu sözleşme uygulanıp doğrulanana kadar, paylaşılan bilimsel servisler veya üretim servisleri içeren bir yığın bir önyüz düzeltmesi amacıyla geliştirme moduna geçirilmemelidir.
+Güvenilir bir uygulama bazlı geçiş; başlatma, yeniden okuma ve tanılama adımlarında aynı kalıcı kaynak seçiminin yanı sıra yalnızca seçilen uygulamaları kapsayan bir sahip geçişini gerektirir. Diğer süreç kimliklerini korumalı, bir denetleyici kesintisini atlatabilmeli ve geri alma için önceki kaynağı saklamalıdır. Bu sözleşme uygulanıp doğrulanana kadar, paylaşılan bilimsel veya üretim servislerini içeren bir yığın önyüz düzeltmesi amacıyla geliştirme moduna geçirilmemelidir.
 
 ### Başka bir projeden uygulama kullanma {#use-an-application-from-another-project}
 
-Bir tüketici, bağımsız olarak derlenmiş bir üretici sürümünden tek bir uygulamayı sabitleyebilir. Üretici sürümü denetleyici sürüm deposunda zaten mevcut olmalıdır. Kimliğini ve tam `manifestSha256` değerini `omnitron --json release show <release-id>` komutuyla alın; Console aynı özeti **Sürümler → Derleme Kaynağı → Manifest SHA-256** altında gösterir. Her iki değeri de tüketici yapılandırmasına kaydedin:
+Bir tüketici, bağımsız olarak derlenmiş bir üretici sürümünden bir uygulamayı sabitleyebilir. Üretici sürümü denetleyici sürüm deposunda halihazırda mevcut olmalıdır. Kimliğini ve tam `manifestSha256` değerini `omnitron --json release show <release-id>` ile alın; Console aynı özeti **Releases → Built with → Manifest SHA-256** altında gösterir. Her iki değeri de tüketici yapılandırmasına kaydedin:
 
 ```ts
 {
@@ -499,19 +494,19 @@ Bir tüketici, bağımsız olarak derlenmiş bir üretici sürümünden tek bir 
 }
 ```
 
-Tüketiciyi olağan `omnitron release build` komutuyla derleyin. Bu komut üretici kapılarını, arşiv boyutunu ve özetini, dondurulmuş giriş noktasını, paket kaynağını ve yürütme hedefini denetler. Bu kayıtlara sahip olmayan eski bir arşiv içe aktarılamaz. Bir tüketici takma adı, uygulamanın kendi yığınındaki adını değiştirir; arşivi yeniden derlemez veya üreticinin SDK'sını değiştirmez. Tüketici, üretici manifestinin tam baytlarını ve arşivini taşır; dolayısıyla bağımsız üretici sürümü daha sonra depodan silinse bile kendi kendine yeterli kalır. İç içe içe aktarmalar her üretici referansını ve onun bağımsız kapı sonuçlarını korur.
+Tüketiciyi normal `omnitron release build` komutuyla derleyin. Bu komut üretici kapılarını, arşiv boyutunu ve özetini, dondurulmuş girişi, paket kaynağını ve yürütme hedefini kontrol eder. Bu kayıtları içermeyen eski bir arşiv içe aktarılamaz. Bir tüketici takma adı, uygulamanın kendi yığınındaki adını değiştirir; arşivi yeniden derlemez veya üreticinin SDK'sını değiştirmez. Tüketici, üretici bildirim baytlarının birebir aynısını ve arşivini taşır; dolayısıyla bağımsız üretici sürümü daha sonra depodan kaldırılsa bile kendi kendine yeterli kalır. İç içe aktarmalar her üretici referansını ve bağımsız kapı sonuçlarını korur.
 
-**Sürümler → Yapıtlar** bölümünde, üretici deposunu ve commit'ini, SDK commit'ini, hedefi ve manifest zincirini görmek için bir uygulamanın kaynağını genişletin. CLI metin ve JSON çıktıları da aynı uygulama bazlı köken bilgisini gösterir. Tüketicinin üst düzey kaynak alanları yine kendi derlemesini tanımlar. Bunlar kaydedilmiş derleme girdileridir; güncel başlatma gözlemleri **Dağıtım durumu** bölümünde yer almaya devam eder.
+**Releases → Artifacts** altında, bir uygulamanın kaynağını genişleterek üretici deposunu ve commit bilgisini, SDK commit'ini, hedefini ve bildirim zincirini görebilirsiniz. CLI metin ve JSON çıktıları da aynı uygulama bazlı köken bilgisini gösterir. Tüketicinin en üst düzey kaynak alanları yine kendi derlemesini tanımlar. Bunlar kaydedilmiş derleme girdileridir; güncel başlatma gözlemleri **Deployment state** altında kalır.
 
-İçe aktarılan uygulamalar şu anda doğrulanmış **yerel** sürüm kurulumunu kullanır. Tüketici sürümünü yukarıda açıklandığı gibi hazırlayın ve seçin. Üreticinin Node çalıştırılabilir dosyası, ABI'si ve platformu yerel yürütme sahibiyle eşleşmelidir; kendi bağdaştırıcısı ve bağımlılıkları da arşiv içinde kalmalıdır. Varsayılan çalışma dizini kurulu pakettir. Açık bir `cwd` harici değiştirilebilir verileri işaret edebilir, ancak bir geliştirme çalışma kopyasından çalışma zamanı kodu veya bağımlılıkları yeniden dahil etmemelidir. Bir `releaseFrom` girdisi ayrıca `bootstrap`, `script`, `releaseEntry`, `releaseRoot` alanlarını geçersiz kılamaz veya bir izleyici etkinleştiremez.
+İçe aktarılan uygulamalar şu anda doğrulanmış **yerel** sürüm kurulumunu kullanır. Tüketici sürümünü yukarıda açıklandığı şekilde hazırlayın ve seçin. Üreticinin Node yürütülebilir dosyası, ABI'si ve platformu yerel yürütme sahibiyle eşleşmeli; kendi bağdaştırıcısı ve bağımlılıkları arşiv içinde kalmalıdır. Varsayılan çalışma dizini kurulu pakettir. Açık bir `cwd`, harici değiştirilebilir verileri işaret edebilir ancak bir geliştirme çalışma kopyasından çalışma zamanı kodunu veya bağımlılıkları yeniden dahil etmemelidir. Bir `releaseFrom` girişi ayrıca `bootstrap`, `script`, `releaseEntry`, `releaseRoot` alanlarını geçersiz kılamaz veya bir izleyiciyi etkinleştiremez.
 
-Hazırlık aşaması, üretici önyüklemesini çalıştırmadan kodu doğrular. Önkoşul ve topoloji ayrıntıları, normal uygulama yaşam döngüsü aracılığıyla bildirimi kullanılabilir olana kadar bilinmez; çözümlenmemiş bir içe aktarma açıkça raporlanır. Seçili bir sürüm değiştirilirken, taşıma denetimleri gerçek üretici paketini ve mevcut taşıma dosyalarını karşılaştırır. Eksik önceki köken bilgisi veya değiştirilmiş uygulanmış taşımalar güncellemeyi engeller.
+Hazırlık aşaması, üretici önyüklemesini çalıştırmadan kodu doğrular. Ön koşul ve topoloji ayrıntıları, normal uygulama yaşam döngüsü aracılığıyla bildirimi kullanılabilir olana kadar bilinmez; çözümlenemeyen bir içe aktarma açıkça raporlanır. Seçili bir sürüm değiştirilirken, geçiş kontrolleri gerçek üretici paketini ve mevcut geçiş dosyalarını karşılaştırır. Önceki köken bilgisinin eksik olması veya uygulanmış geçişlerin değişmiş olması güncellemeyi engeller.
 
-İçe aktarılan bir uygulamanın uzak ortama dağıtımı, kaynak sağlama veya kayıt değişikliklerinden önce reddedilir. Bunun için üretici tarafından yakalanmış dağıtım bildirimleri ve uyumlu bir uzak sahip gerekir; yerel bir içe aktarma bu yetenekleri sağlamaz. Daha eski yerel sahipler doğrulanmış paketi çalıştırabilir ancak başlatma makbuzu raporlamaz. Seçili sürüm ve incelenen dosyalar yararlı kanıt olmaya devam eder, ancak hiçbiri onaylanmış bir güncel süreç kimliği olarak sunulmaz.
+İçe aktarılan bir uygulamanın uzak dağıtımı, sağlama veya kayıt değişikliklerinden önce reddedilir. Bunun için üretici tarafından yakalanmış dağıtım bildirimleri ve uyumlu bir uzak sahip gerekir; yerel bir içe aktarma bu yetenekleri sağlamaz. Daha eski yerel sahipler doğrulanmış paketi çalıştırabilir ancak başlatma makbuzu bildirmeyebilir. Seçili sürüm ve incelenen dosyalar yararlı kanıt olmaya devam eder, ancak hiçbiri doğrulanmış mevcut bir süreç kimliği olarak sunulmaz.
 
 ### Yerel bir Docker servisinde sürüm yapıtı bağlama {#mount-a-release-artifact-in-a-local-docker-service}
 
-Bir ağ geçidi gibi bir servisin uygulama yapıtında gönderilen dosyalara ihtiyacı olduğunda `infrastructure.artifactVolumes` kullanın. Örneğin bir ağ geçidi, `web` adlı sabitlenmiş bir uygulamanın `dist/public` dizinini sunabilir:
+Bir ağ geçidi gibi bir servisin uygulama yapıtı içinde gönderilen dosyalara ihtiyacı olduğunda `infrastructure.artifactVolumes` kullanın. Örneğin, bir ağ geçidi `web` adlı sabitlenmiş bir uygulamanın `dist/public` dizinini sunabilir:
 
 ```ts
 infrastructure: {
@@ -524,35 +519,35 @@ infrastructure: {
 }
 ```
 
-`web` uygulamasını `apps` içinde bildirin. Dosyalarını ağ geçidi sunuyorsa ve yığının bir web süreci başlatmaması gerekiyorsa `enabled: false` ayarlayın. Sürüm oluşturucu, başvurulan yapıtı dahil eder, bağlama bildirimini denetler ve bildirilen tüm taşıma programlarını kaydeder. İlk tüketici sürümünü derlemek için çalışan bir yığın veya mevcut bir tüketici kurulumu gerekmez.
+`web` uygulamasını `apps` içinde bildirin. Dosyaları ağ geçidi sunuyorsa ve yığının bir web süreci başlatmaması gerekiyorsa `enabled: false` ayarlayın. Sürüm oluşturucu referans verilen yapıtı dahil eder, bağlama bildirimini kontrol eder ve bildirilen tüm geçiş programlarını kaydeder. İlk tüketici sürümünü derlemek için çalışan bir yığın veya mevcut bir tüketici kurulumu gerekmez.
 
-Yığını başlatmadan önce tüketici sürümünü hazırlayın ve seçin. Omnitron kurulu yükü doğrular ve dizinini `target` yoluna salt okunur olarak bağlar. CLI ve Console'daki yığın tanılaması, hala seçim bekleyen uygulamayı, servisi ve hedefi adlandırır. Topoloji, yapıtı kurulmadan önce de bildirilen servisi gösterebilir.
+Yığını başlatmadan önce tüketici sürümünü hazırlayın ve seçin. Omnitron kurulu yükü doğrular ve dizinini `target` konumuna salt okunur olarak bağlar. CLI ve Console'daki yığın tanılaması, hâlâ seçim bekleyen uygulamayı, servisi ve hedefi adlandırır. Topoloji, bildirilen servisi yapıtı kurulmadan önce gösterebilir.
 
-### Yürütülen uygulamanın kökenini okuma {#read-the-executing-applications-origin}
+### Çalışan uygulamanın kökenini okuma {#read-the-executing-applications-origin}
 
-Paketlenmiş bir uygulama, kalıcı çıktısını başlatılması için kabul edilen baytlarla ilişkilendirmek üzere herkese açık `@omnitron-dev/omnitron/runtime` giriş noktasını kullanabilir. Normal Omnitron önyüklemesi, erken başlatılan sağlayıcılar ilklendirilmeden önce Titan bağımlılık enjeksiyonu aracılığıyla `RUNTIME_CONTEXT` değerini sağlar. Bu durum Titan'ın kendisine Omnitron bağımlılığı eklemez.
+Paketlenmiş bir uygulama, kalıcı çıktısını başlatılması için kabul edilen baytlarla ilişkilendirmek üzere genel `@omnitron-dev/omnitron/runtime` giriş noktasını kullanabilir. Normal Omnitron önyüklemesi, istekli sağlayıcılar başlatılmadan önce Titan bağımlılık enjeksiyonu aracılığıyla `RUNTIME_CONTEXT` sağlar. Bu durum Titan'ın kendisine Omnitron bağımlılığı eklemez.
 
 `InstalledRuntimeContext` iki açık duruma sahiptir:
 
 | Durum | Anlamı | Uygulama davranışı |
 | --- | --- | --- |
-| `verified` | Derlenmiş giriş noktası, kurulu yük, SDK bağlaması, Node çalıştırılabilir dosyası ve izin verilen seçenekler özel kurulum makbuzuyla eşleşir. | Yeni çıktıyla birlikte üretici ve tüketici kimliğini kaydedin. |
-| `unavailable` | Geliştirme ortamında veya eski bir kurulumda uyumlu bir köken sözleşmesi yoktur. | Bilinmeyen köken bildirin veya bunu gerektiren bir işlemi reddedin. |
+| `verified` | Derlenmiş giriş, kurulu yük, SDK bağlaması, Node yürütülebilir dosyası ve izin verilen seçenekler özel kurulum makbuzuyla eşleşiyor. | Üretici ve tüketici kimliğini yeni çıktıyla birlikte kaydedin. |
+| `unavailable` | Geliştirme ortamı veya eski bir kurulumda uyumlu bir köken sözleşmesi yok. | Bilinmeyen köken bildirin veya bunu gerektiren bir işlemi reddedin. |
 
-Hatalı biçimlendirilmiş üst veri, değiştirilmiş bir yük veya uyumsuz bir çalışma zamanı `RuntimeOriginVerificationError` hatası fırlatır. Bu hatalar hiçbir zaman kullanılamaz bir bağlama dönüşmez. Doğrulanmış önyükleme alt süreçleri, derlenmiş modülleri aynı denetlenmiş kurulumdan yüklemelidir. Çalışma ağacı geliştirmesi olağan yükleme yolunu korur.
+Hatalı biçimlendirilmiş meta veriler, değişmiş bir yük veya uyumsuz bir çalışma zamanı `RuntimeOriginVerificationError` fırlatır. Bu hatalar asla `unavailable` bir bağlama dönüşmez. Doğrulanmış önyükleme alt süreçleri, derlenmiş modülleri aynı denetlenmiş kurulumdan yüklemelidir. Çalışma ağacı geliştirmesi normal yükleme yolunu korur.
 
-Doğrulanmış bağlam `producer` (`ArtifactIdentity`), `consumer`, `entry`, `payloadSha256`, `executableSha256` ve `observedAt` alanlarını içerir. İçe aktarılan yapıtlar özgün üreticinin sürüm, manifest, arşiv, proje commit'i ve SDK commit'i bilgilerini korur. Tüketici, seçili sürümü ve uygulama takma adını ayrı olarak kaydeder. Yerel hazırlık ve uzak makbuz üretimi aynı köken eşlemesini kullanır. Uyumlu bir sahip bir tüketici bağlamasını doğruladığında, CLI ve Console bu uygulamaları o seçili sürüm altında gruplar ve genişletilmiş kanıtta her bir özgün üreticiyi korur. Bu nedenle tek bir tüketici sürümü içindeki farklı üreticiler çakışan dağıtımlarla karıştırılmaz. Eksik veya hatalı biçimlendirilmiş tüketici kanıtı hiçbir zaman onaylanmış bir seçime dönüşmez; eski başlatma makbuzları özgün anlamlarını korur.
-Uzak içe aktarmalar yukarıda açıklanan dağıtım kısıtlamalarına tabi olmaya devam eder.
+Doğrulanmış bağlam `producer` (`ArtifactIdentity`), `consumer`, `entry`, `payloadSha256`, `executableSha256` ve `observedAt` alanlarını içerir. İçe aktarılan yapıtlar orijinal üreticinin sürümünü, bildirimini, arşivini, proje commit'ini ve SDK commit'ini korur. Tüketici, seçili sürümü ve uygulama takma adını ayrı olarak kaydeder. Yerel hazırlık ve uzak makbuz oluşturma aynı köken eşlemesini kullanır. Uyumlu bir sahip bir tüketici bağlamasını doğruladığında, CLI ve Console bu uygulamaları seçili sürüm altında gruplar ve genişletilmiş kanıtlarda her orijinal üreticiyi korur. Bu nedenle tek bir tüketici sürümü içindeki farklı üreticiler çakışan dağıtımlarla karıştırılmaz. Eksik veya hatalı biçimlendirilmiş tüketici kanıtı asla doğrulanmış bir seçim haline gelmez; eski başlatma makbuzları orijinal anlamlarını korur.
+Uzak içe aktarmalar yukarıda açıklanan dağıtım kısıtlamalarına tabi kalmaya devam eder.
 
-`ownerAttestation` açıkça `null` değerindedir: başlatma sırasındaki yük doğrulaması, bir süreç sahibinin başlatma makbuzu veya çalışan belleğin sürekli doğrulaması değildir. Daha eski bir sahip uygulamayı çalıştırabilir ancak başlatma kimliği raporlanmadan kalır. Uygulama SDK'sı desteklenmeyen sahip yetenekleri ekleyemez.
+`ownerAttestation` açıkça `null` değerindedir: başlangıç yükü doğrulaması bir süreç sahibi başlatma makbuzu veya çalışan belleğin sürekli doğrulaması değildir. Daha eski bir sahip, başlatma kimliği bildirilmeden uygulamayı yürütebilir. Uygulama SDK'sı desteklenmeyen sahip yetenekleri ekleyemez.
 
-Tek başına derlenmiş bir betik için çalışmaya başlamadan önce `verifyInstalledRuntime(new URL(import.meta.url))` çağrısı yapın. Bu çağrı gerçek betik girişini doğrular; ortam değişkenleri, bir kaynak çalışma kopyasının Git HEAD değeri ve bir paket sürümü bunun yerini tutmaz. Tarayıcı DTO'ları, dosya sistemi veya süreç API'lerini içe aktarmadan `@omnitron-dev/omnitron/runtime/identity` modülünden `ArtifactIdentity`, `assertArtifactIdentity` ve `parseArtifactIdentity` öğelerini kullanabilir. Ayrıştırma altı kimlik alanını doğrular; bir yapıtı kabul etmez veya çağırıcının doğru üst veri sağladığını kanıtlamaz.
+Tek başına derlenmiş bir betik için işe başlamadan önce `verifyInstalledRuntime(new URL(import.meta.url))` çağrısı yapın. Bu, gerçek betik girişini doğrular; ortam değişkenleri, bir kaynak çalışma kopyasının Git HEAD'i ve bir paket sürümü bunun yerine geçmez. Tarayıcı DTO'ları dosya sistemi veya süreç API'lerini içe aktarmadan `@omnitron-dev/omnitron/runtime/identity` üzerinden `ArtifactIdentity`, `assertArtifactIdentity` ve `parseArtifactIdentity` öğelerini kullanabilir. Ayrıştırma altı kimlik alanını doğrular; bir yapıtı kabul etmez veya çağırıcının doğru meta veri sağladığını kanıtlamaz.
 
-Bir veri toplayıcı için harici bir akış açmadan önce bu bağlamla bir veri alma oturumu kesinleştirin ve bu oturum kimliğini alt akış işleme boyunca koruyun. Geçmiş satırları veya başka bir üreticinin mesajlarını geçerli toplayıcının çalışma zamanıyla yeniden etiketlemeyin. Eksik geçmiş kanıtları açıkça belirtmeye devam edin.
+Bir veri toplayıcı için harici bir akış açmadan önce bu bağlamla bir veri alım oturumu kaydedin ve alt akış işleme boyunca bu oturum kimliğini koruyun. Geçmiş satırları veya başka bir üreticinin mesajlarını mevcut toplayıcının çalışma zamanıyla yeniden etiketlemeyin. Eksik geçmiş kanıtları açıkça belirtmeye devam edin.
 
-### Projeye özgü bir sürüm paketleme {#package-a-project-specific-release}
+### Projeye özel bir sürümü paketleme {#package-a-project-specific-release}
 
-Bir proje kendi imzalı manifestini veya yerel yapıtlarını eklediğinde başsız `@omnitron-dev/omnitron/release-archive` giriş noktasını kullanın. Yeni bir hazırlık dizinini onaylı dosyalarla doldurun, ardından manifestinizi eklemeden önce karmaları oluşturun.
+Bir proje kendi imzalı bildirimini veya yerel yapıtlarını eklediğinde başsız `@omnitron-dev/omnitron/release-archive` giriş noktasını kullanın. Yeni bir hazırlık dizinini onaylanmış dosyalarla doldurun, ardından bildiriminizi eklemeden önce karmaları oluşturun.
 
 ```ts
 import { writeFile } from 'node:fs/promises';
@@ -565,60 +560,59 @@ await writePortableArchive(stagingDirectory, destination, { exclusive: true });
 const checksum = await sha256File(destination);
 ```
 
-`releaseFileHashes` sembolik bağlantıları reddeder. Arşiv yazıcı ayrıca bağımlılık grafları için dahili göreli bağlantıları destekler, girdileri sıralar, çalıştırılabilir bitleri korur ve dosya sistemi zaman damgalarını kaldırır. Özel oluşturma, iki oluşturucu aynı anda tamamladığında mevcut bir sürümü korur.
+`releaseFileHashes` sembolik bağlantıları reddeder. Arşiv yazıcı ayrıca bağımlılık grafikleri için dahili göreli bağlantıları destekler, girişleri sıralar, çalıştırılabilir bitleri korur ve dosya sistemi zaman damgalarını kaldırır. Münhasır oluşturma, iki derleyici aynı anda tamamladığında mevcut bir sürümü korur.
 
-## Derleme ve inceleme {#build-and-inspect}
+## Derle ve incele {#build-and-inspect}
 
-Projeyi kaydedin ve `pnpm-lock.yaml` dosyasını commit edin. Seçilen proje commit'i, denetleyicinin framework'ü nasıl edineceğini belirler.
+Projeyi kaydedin ve `pnpm-lock.yaml` dosyasını commit edin. Seçilen proje
+commit'i, denetleyicinin framework'ü nasıl edineceğini belirler.
 
-- **Paket kayıt defteri (registry).** Çalışma alanı (workspace) importer'larından birinde `@omnitron-dev/omnitron` bağımlılığını bildirin.
-  Denetleyici projenin registry yapılandırmasını çözümler, orijinal arşivleri
-  lockfile'daki SHA-512 özetleriyle (digest) karşılaştırır, ortak kaynak
-  commit'lerini doğrular ve kurulu paket dosyalarını kontrol eder. Yan yana duran
-  bir Omnitron checkout'una gerek yoktur. Arşivler eksiksiz bir `gitHead`
-  içermelidir; bu kanıta sahip olmayan eski paketler framework commit'lerini
-  doğrulayamaz. Registry kimlik bilgileri sürüm manifestosuna değil, paket
-  yöneticisi yapılandırmasına aittir.
-- **Commit edilmiş framework arşivleri.** Bir çalışma alanı, yerel framework
-  tarball'larını Git'te sabitleyebilir. `--omni-commit <sha>` ile tam kaynak
-  commit'ini belirtin. Sürüm derleyicisi, seçilen kaynaktan bu commit'i bağımsız
-  olarak derler, paket içeriklerini arşivlerle karşılaştırır, lockfile SHA-512
-  özetlerini kontrol eder ve kurulu paket dosyalarını doğrular. Herhangi bir
-  barındırma sağlayıcısı veya dal (branch) adı zorunlu değildir. Tüketici proje
-  tarafından yazılan bir manifesto tek başına paket kökenini kanıtlayamaz.
-- **Bağlı (linked) checkout.** Framework geliştirme için çalışma alanı
+- **Paket kayıt defteri (registry).** Bir çalışma alanı içe aktarıcısında `@omnitron-dev/omnitron`
+  paketini bildirin. Denetleyici projenin registry yapılandırmasını çözer, orijinal
+  arşivleri lockfile'daki SHA-512 özetleriyle karşılaştırır, ortak kaynak
+  commit'lerini doğrular ve kurulu paket dosyalarını denetler. Yan yana bir Omnitron
+  checkout'una gerek yoktur. Arşivler tam bir `gitHead` içermelidir; bu kanıta sahip
+  olmayan eski paketler framework commit'lerini belirleyemez. Registry kimlik bilgileri
+  sürüm bildirimine (manifest) değil, paket yöneticisi yapılandırmasına aittir.
+- **Commit edilmiş framework arşivleri.** Bir çalışma alanı, yerel framework tarball
+  dosyalarını Git'e sabitleyebilir. Tam kaynak commit'ini `--omni-commit <sha>` ile
+  sağlayın. Sürüm derleyicisi, bu commit'i seçilen kaynaktan bağımsız olarak derler,
+  paket içeriklerini arşivlerle karşılaştırır, lockfile SHA-512 özetlerini denetler
+  ve kurulu paket dosyalarını doğrular. Herhangi bir barındırma sağlayıcısı veya dal
+  (branch) adı zorunlu değildir. Tüketici proje tarafından yazılan bir bildirim
+  (manifest), paket kökenini tek başına kanıtlayamaz.
+- **Bağlı checkout (linked checkout).** Framework geliştirme için çalışma alanı
   bağlantılarını tek bir Omnitron checkout'una yönlendirin. Denetleyici, bağlı
-  paketleri kendi temiz klonundan derler. Bağlı ve registry kaynaklı framework
-  paketlerini karıştırmak derlemenin başarısız olmasına yol açar.
+  paketleri temiz klonundan derler. Bağlı ve registry kaynaklı framework paketlerini
+  karıştırmak derlemeyi başarısız kılar.
 
-### Derleme sonucunu okuma {#read-the-build-result}
+### Derleme sonucunu okuyun {#read-the-build-result}
 
-Saklanan bir manifesto paketlemenin tamamlandığı anlamına gelir; sürümün
-kontrollerden geçtiği anlamına gelmez. CLI ve Console, kaydedilmiş aynı kapı
-(gate) ve çıktı (artifact) sonuçlarını yorumlar. `release build`, yalnızca
-kaydedilen tüm kontroller geçtiğinde ve hiçbir çıktı başarısız olmadığında
-**0**, başarısız bir kontrol veya çıktı durumunda **1**, kontroller eksik veya
-tamamlanmamış olduğunda (`--skip-gates`, zaman aşımları ve sonlandırılan
-kontroller dahil) ise **2** çıkış koduyla sonlanır. Bir başarısızlık durumu
-tamamlanmamış kontrollere göre önceliklidir. Sinyaller ve daha erken aşamadaki
-derleme istisnaları olağan sıfır dışı çıkış kodlarını korur.
+Saklanan bir bildirim (manifest) paketlemenin tamamlandığı anlamına gelir; sürümün
+kontrollerden geçtiği anlamına gelmez. CLI ve Console, kaydedilmiş aynı kapı (gate)
+ve yapıt (artifact) sonuçlarını yorumlar. `release build`, yalnızca kaydedilmiş her
+kontrol geçtiğinde ve hiçbir yapıt başarısız olmadığında **0**, başarısız bir kontrol
+veya yapıt için **1**, kontroller eksik veya tamamlanmamış olduğunda (`--skip-gates`,
+zaman aşımları ve sonlandırılan kontroller dahil) **2** çıkış koduyla sonlanır. Bir
+başarısızlık, tamamlanmamış kontrollere göre önceliklidir. Sinyaller ve daha önceki
+derleme istisnaları kendi olağan sıfırdan farklı çıkış kodlarını korur.
 
 Console, başarısız bir derlemeyi başarısız olarak işaretler, ilgili kapı veya
-çıktı nedenini gösterir ve tanılama için sürüm kimliğini, manifestoyu, günlükleri
-ve tekil sonuçları saklar. Başarılı derleme kontrolleri dağıtım yetkisi vermez:
-sürüm seçildiğinde hedef, kaynak, çalışma zamanı, rol ve yaşam döngüsü kabul
-(admission) kontrolleri yine çalıştırılır.
+yapıt nedenini görüntüler ve tanı koymak için sürüm kimliğini (release ID),
+bildirimi, günlükleri ve tekil sonuçları saklar. Başarılı derleme kontrolleri
+dağıtım yetkisi vermez: sürüm seçilirken hedef, kaynak, çalışma zamanı, rol ve
+yaşam döngüsü kabul (admission) kontrolleri yine çalıştırılır.
 
-### Bir SDK kaynağı seçme {#choose-an-sdk-source}
+### Bir SDK kaynağı seçin {#choose-an-sdk-source}
 
-Depo konumu ve güven ayrı konulardır. Omnitron, kaynak geçmişini incelemek için
-bir barındırma sağlayıcısının API'si yerine Git'i kullanır. GitHub, GitLab, özel
-sunucular, yansılar (mirror) ve yerel depolar aynı sözleşmeyi kullanır. Resmî
-paketin deposu, meta verileri tarafından sağlanan bir varsayılandır; bir platform
-zorunluluğu değildir.
+Depo (repository) konumu ve güven ayrı konulardır. Omnitron, kaynak geçmişini
+incelemek için bir barındırma sağlayıcısının API'si yerine Git kullanır. GitHub,
+GitLab, özel sunucular, yansılar (mirrors) ve yerel depolar aynı sözleşmeyi
+kullanır. Resmi paketin deposu, üst verileri (metadata) tarafından sağlanan bir
+varsayılandır; bir platform gereksinimi değildir.
 
-Proje varsayılanlarını çalışma alanı `package.json` dosyasındaki mevcut sürüm
-kapılarının yanında tutun:
+Proje varsayılanlarını çalışma alanının `package.json` dosyasındaki mevcut
+sürüm kapılarının yanında tutun:
 
 ```json
 {
@@ -634,30 +628,29 @@ kapılarının yanında tutun:
 }
 ```
 
-`repository`, gerçek SDK kaynağını seçer. `ref` isteğe bağlıdır: tam bir
+`repository` gerçek SDK kaynağını seçer. `ref` isteğe bağlıdır: tam bir
 `refs/heads/...` değeri, ilgili commit'in o dala ait olmasını gerektirir; tam bir
 `refs/tags/...` değeri ise o etiketle eşleşmesini gerektirir. Belirtilmemesi
 `main` anlamına gelmez. Yapılandırma, seçilen proje commit'inden okunur. Seçim
-tek bir sırayı izler: derleme geçersiz kılması (override), commit edilmiş
-`omnitron.framework`, ardından kilitli framework paketinin depo meta verileri.
-Depo meta verisi olmayan eski paketler, derleyici paketinin bildirdiği depoyu
-kullanır. Bağlı geliştirme, açıkça başka bir kaynak seçilmedikçe bağlı
+tek bir sırayı izler: bir derleme geçersiz kılması (build override), commit edilmiş
+`omnitron.framework`, ardından kilitlenmiş framework paketinin depo üst verileri.
+Depo üst verisi olmayan eski paketler, derleyici paketinin bildirilen deposunu
+kullanır. Bağlı geliştirme, açıkça bir kaynak seçilmediği sürece kendi bağlı
 checkout'unu kullanır. Geçersiz açık yapılandırma, sessizce başka bir kaynak
-seçmek yerine hata verir.
+seçmek yerine başarısız olur.
 
-Derleme bazında kasıtlı bir geçersiz kılma bu seçimin yerini alır:
+Derleme başına kasıtlı bir geçersiz kılma (override) bu seçimin yerini alır:
 
-Console veya RPC üzerinden başka bir SDK deposu seçmek ya da boş olmayan
-herhangi bir ortam değişkeni geçersiz kılması sağlamak, derleme başlamadan önce
-geçerli bir yönetici oturumu ve kalıcı bir denetim kaydı niyeti (audit intent)
-gerektirir. Git, paket yöneticileri veya yorumlayıcılar için kaynak betikleri ve
-ortam ayarları, denetleyicinin işletim sistemi kullanıcısı olarak kod
-çalıştırabilir. Denetim kaydı yalnızca ortam değişkeni adlarını kaydeder,
-değerlerini asla kaydetmez. Boş bir ortam nesnesi geçersiz kılma sayılmaz.
-Operatörler, commit edilmiş kaynak ayarlarını ve mevcut denetleyici ortamını
-kullanarak kayıtlı projeleri derlemeye devam edebilir. Yerel CLI, komutu çağıran
-işletim sistemi kullanıcısının mevcut erişimiyle çalışır; ortam doğrulaması yine
-uygulanır.
+Console veya RPC üzerinden başka bir SDK deposu seçmek ya da boş olmayan herhangi
+bir ortam değişkeni geçersiz kılması sağlamak, derleme başlamadan önce geçerli bir
+yönetici oturumu ve kalıcı bir denetim amacı (audit intent) gerektirir. Git, paket
+yöneticileri veya yorumlayıcılar için kaynak betikleri ve ortam ayarları,
+denetleyicinin işletim sistemi kullanıcısı olarak kod çalıştırabilir. Denetim kaydı
+ortam değişkeni adlarını saklar, değerlerini asla saklamaz. Boş bir ortam nesnesi
+geçersiz kılma sayılmaz. Operatörler, commit edilmiş kaynak ayarlarını ve mevcut
+denetleyici ortamını kullanarak kayıtlı projeleri derlemeye devam edebilir. Yerel
+CLI, çağrıyı yapan işletim sistemi kullanıcısının mevcut erişim haklarıyla çalışır;
+ortam doğrulaması yine uygulanır.
 
 ```bash
 omnitron release build sample \
@@ -666,48 +659,45 @@ omnitron release build sample \
   --omni-commit <full-commit>
 ```
 
-Entegrasyonlar ve tarayıcı formları, aynı isteği
-`@omnitron-dev/omnitron/release-source` içindeki saf `parseFrameworkSource`
-fonksiyonuyla doğrulayabilir. Bu fonksiyon `FrameworkSource` sözleşmesini
-döndürür ve bilinmeyen alanları, belirsiz ref'leri ve kimlik bilgilerini
-reddeder; kod çekmez veya derleme izni vermez.
+Entegrasyonlar ve tarayıcı formları, aynı isteği `@omnitron-dev/omnitron/release-source`
+içindeki saf `parseFrameworkSource` işleviyle doğrulayabilir. Bu işlev
+`FrameworkSource` sözleşmesini döndürür; bilinmeyen alanları, belirsiz ref
+değerlerini ve kimlik bilgilerini reddeder; kod çekmez ve derleme izni vermez.
 
-Console derleme penceresi aynı seçenekleri **SDK source** altında sunar. Olağan
-derlemeler ek alan gerektirmez. CLI ve Console, derleme ilerlemesinde seçilen
-depoyu, ref'i ve tam commit'i raporlar. Geçersiz kılmalar derleme isteğiyle
-birlikte kaydedilir ve ortaya çıkan manifesto çözümlenen depoyu, tam commit'i ve
-gerekli ref'leri saklar. Console, geçerli yönetici erişimi olmadığında veya eski
-bir denetleyici destek bildirmediğinde geçersiz kılmaları devre dışı bırakır; bu
-denetleyiciler önceki kaynak seçimi davranışlarını korur. Kimlik bilgileri
-Git'in SSH agent'ında veya kimlik bilgisi yardımcısında (credential helper)
-kalmalıdır; parola veya HTTP belirteci içeren URL'ler istek günlüğe
-kaydedilmeden önce reddedilir.
+Console derleme iletişim kutusu aynı seçenekleri **SDK source** altında sunar.
+Olağan derlemeler ek alan gerektirmez. CLI ve Console, derleme ilerlemesinde seçilen
+depoyu, ref değerini ve tam commit'i raporlar. Geçersiz kılmalar derleme isteğiyle
+birlikte kaydedilir ve ortaya çıkan bildirim çözümlenen depoyu, tam commit'i ve
+gerekli tüm ref değerlerini saklar. Console, geçerli yönetici erişimi olmadan veya
+eski bir denetleyici destek bildirmediğinde geçersiz kılmaları devre dışı bırakır;
+bu denetleyiciler önceki kaynak seçme davranışlarını korur.
+Kimlik bilgileri Git'in SSH aracısında veya kimlik bilgisi yardımcısında (credential
+helper) kalmalıdır; parola veya HTTP belirteci (token) içeren URL'ler istek
+günlüğe kaydedilmeden önce reddedilir.
 
 Registry indirmeleri pnpm'in kendi yapılandırmasını, kimlik doğrulamasını ve HTTP
-istemcisini kullanır. Seçilen temiz çalışma alanı `pnpm-workspace.yaml` ve
-`.npmrc` dosyalarını sağlar; kullanıcı yapılandırması ise yalnızca kullanıcıya
-özel `tokenHelper` komutları da dahil olmak üzere kimlik bilgilerini sağlar.
-Kapsam (scope) registry'leri, TLS ve proxy seçenekleri frozen kurulumla aynı
-öncelik sırasını izler. İndirme doğrulaması hiçbir zaman paket yaşam döngüsü
-veya `.pnpmfile` kancalarını (hook) çalıştırmaz. İçeriklerin paket kimliğini
-kanıtlayabilmesi için orijinal sıkıştırılmış baytların commit edilmiş SHA-512
-değeriyle eşleşmesi gerekir.
+istemcisini kullanır. Temiz seçilmiş çalışma alanı `pnpm-workspace.yaml` ve `.npmrc`
+dosyalarını sağlar; kullanıcı yapılandırması ise yalnızca kullanıcıya özel
+`tokenHelper` komutları dahil kimlik bilgilerini sağlar. Kapsam (scope) registry'leri,
+TLS ve proxy seçenekleri, dondurulmuş kurulumla (frozen install) aynı öncelik
+sırasını izler. İndirme doğrulaması hiçbir zaman paket yaşam döngüsü veya `.pnpmfile`
+kancalarını (hooks) çalıştırmaz. İçeriklerinin paket kimliğini belirleyebilmesi için
+orijinal sıkıştırılmış baytların commit edilmiş SHA-512 ile eşleşmesi gerekir.
 
 Denetleyiciyi `GIT_DIR` veya `GIT_OBJECT_DIRECTORY` gibi Git depo/nesne
-yönlendirmeleri olmayan olağan bir ortamda çalıştırın. Kaynak doğrulaması,
-hangi deponun incelendiğini değiştirebilecekleri için bu geçersiz kılmaları
-reddeder. Sürüm yürütücüsü mevcut ortam anahtarlarını devralır. Bir anahtarın
-kaldırılmasını gerektiren dahili bir registry isteği, bir worker başlatılmadan
-önce reddedilir; kısmi bir ortam, yalıtılmış bir süreç ortamı olarak ele
-alınmaz. Git kimlik bilgisi yardımcıları ve SSH yapılandırması kullanılabilir
+yönlendirmeleri olmayan olağan bir ortamda çalıştırın. Kaynak doğrulaması, hangi
+deponun incelendiğini değiştirebilecekleri için bu geçersiz kılmaları reddeder. Sürüm
+yürütücüsü (release executor) çevresel ortam anahtarlarını devralır. Bir anahtarın
+kaldırılmasını gerektiren dahili bir registry isteği, bir çalışan (worker)
+başlatılmadan önce reddedilir; kısmi bir ortam, yalıtılmış bir süreç ortamı olarak
+değerlendirilmez. Git kimlik bilgisi yardımcıları ve SSH yapılandırması kullanılabilir
 durumda kalır.
 
-### Yerel kaynaklardan derleme {#build-from-local-sources}
+### Yerel kaynaklardan derleyin {#build-from-local-sources}
 
-Kayıtlı projenin yerel Git checkout'u seçilen commit'ini sağlar; bu yerel
-girdileri klonlamak için erişilebilir bir proje barındırma hizmetine gerek
-yoktur. Commit'i yalnızca derleme makinesinde mevcut olduğunda açıkça yerel bir
-SDK deposu kullanın:
+Kayıtlı projenin yerel Git checkout'u seçilen commit'i sağlar; bu yerel girdileri
+klonlamak için erişilebilir bir proje barındırma hizmeti gerekmez. Commit yalnızca
+derleme makinesinde mevcut olduğunda yerel bir SDK deposunu açıkça kullanın:
 
 ```bash
 omnitron release build sample \
@@ -716,52 +706,51 @@ omnitron release build sample \
   --omni-commit <full-framework-commit>
 ```
 
-Derleyici yine temiz klonlar oluşturur, frozen kurulumu ve bildirilen kapıları
-çalıştırır ve arşiv içeriklerini doğrular. Hazırlanmış bağımlılıklar veya
-erişilebilir bir registry gereklidir; yerel Git seçmek eksik paketleri
-erişilebilir kılmaz. Tamamen çevrimdışı bir derleme için önce bu bağımlılıkları
-ve kapı test verilerini (fixture) hazırlayın.
+Derleyici yine temiz klonlar oluşturur, dondurulmuş kurulumu (frozen install) ve
+bildirilen kapıları gerçekleştirir ve arşiv içeriklerini doğrular. Hazırlanmış
+bağımlılıklar veya erişilebilir bir registry gereklidir; yerel Git seçmek eksik
+paketleri erişilebilir kılmaz. Tamamen çevrimdışı bir derleme için önce bu
+bağımlılıkları ve tüm kapı fikstürlerini hazırlayın.
 
-Kaynak yayımlanması ayrı bir derleme zamanı gözlemidir. Yerel bir depo, uzakta
-yayımlanmış olmadan da geçerli bir derleme girdisi olabilir. Ağ hatası veya
-erişilemeyen ata geçmişi (ancestry) **unverified** (doğrulanmamış) durumudur;
-bir commit'in yayımlanmadığının kanıtı değildir. Yalnızca önbelleğe alınmış uzak
-izleme (remote-tracking) dalları yayımlanmayı kanıtlamaz. Dağıtım için
-onaylanmış uzak yayımlamanın gerekli olup olmadığına yığının
-`release.requireOnRemote` ilkesi karar verir. Belirtilmediğinde veya `false`
-olduğunda yayımlama ön koşul değildir; ancak bir sürüm diğer tüm gereksinimleri
-karşılamalıdır. Açık `true` değeri, içe aktarılan üreticiler (producer) dahil
-olmak üzere uygulanmaya devam eder. Kaynak geçersiz kılmaları kapıları, sağlama
-toplamı (checksum) kontrollerini veya bu ilkeyi atlamaz. Bu durumlar bir
-uygulamanın nerede çalıştığını hiçbir zaman göstermez. Çevrimdışı kullanım ayrıca
-seçilen kaynakların, bağımlılıkların ve bildirilen kapıların o ortamda mevcut
-olmasını gerektirir.
+Kaynak yayınlanması (publication), derleme zamanında yapılan ayrı bir gözlemdir.
+Yerel bir depo, uzaktan yayınlanmamış olsa bile geçerli bir derleme girdisi
+olabilir. Ağ hatası veya erişilemeyen ata geçmişi (ancestry), bir commit'in
+yayınlanmadığının kanıtı değil, **doğrulanmamış** durumdur. Önbelleğe alınmış uzak
+izleme dalları (remote-tracking branches) tek başına yayınlanmayı kanıtlamaz.
+Dağıtım için onaylanmış uzak yayınlamanın gerekip gerekmediğine yığının (stack)
+`release.requireOnRemote` politikası karar verir. Belirtilmediğinde veya `false`
+olduğunda yayınlanma bir ön koşul değildir; sürüm yine de diğer tüm gereksinimleri
+karşılamalıdır. Açıkça belirtilen `true` değeri, içe aktarılan üreticiler (imported
+producers) dahil olmak üzere uygulanmaya devam eder. Kaynak geçersiz kılmaları
+kapıları, sağlama toplamı (checksum) kontrollerini veya bu politikayı atlamaz. Bu
+durumlar hiçbir zaman bir uygulamanın nerede çalıştığını göstermez. Çevrimdışı
+kullanım ayrıca seçilen kaynakların, bağımlılıkların ve bildirilen kapıların o
+ortamda mevcut olmasını gerektirir.
 
 Console'da **Releases → Built with** ve CLI komutu `omnitron release show`,
-framework kaynağını ve paket sayısını gösterir. Kaydedilen npm sürümlerini ve
+framework kaynağını ve paket sayısını tanımlar. Kaydedilen npm sürümlerini ve
 bütünlük (integrity) özetlerini incelemek için CLI'da `--json` kullanın. Uzak bir
-yığında, registry tabanlı bir sürüm doğrulanmış bir yürütme sahibi (execution
-owner) ve uyumlu bir Node hedefi gerektirir. Uygulama SDK'sı, üretici tarafından
-tanımlanan tam paketlenmiş grafik olarak kalır; yürütme sahibinin SDK
-commit'ini paylaşmak zorunda değildir. Tek başına bir arka uç (backend)
-yükseltmesi, uygulamaların yönetiminde daha eski bir yürütme sahibini
-bırakabilir.
+yığında, bir registry sürümü doğrulanmış bir yürütme sahibi (execution owner) ve
+uyumlu bir Node hedefi gerektirir. Uygulama SDK'sı, üretici tarafından tanımlanan
+tam paketlenmiş grafik olarak kalır; sahibin SDK commit'ini paylaşmak zorunda
+değildir. Tek başına bir arka uç (backend) yükseltmesi, eski bir sahibi uygulamaların
+yönetiminde bırakabilir.
 
-Sürüm kabulü (admission), yerel (native) kanıtları kurulumla aynı kayıtlı SSH
-kimlik bilgileri, ana bilgisayar doğrulaması ve özel Netron uç noktası üzerinden
-edinir. Uyumluluğu herkese açık daemon sürümünden çıkarmaz veya bir uygulamanın
-denetleyicinin SDK'sını kullanmasını şart koşmaz. Mevcut uzak yönetilen sahip
-yoklaması (probe) Linux systemd kurulumlarını destekler; yerel kurulum ise
-yerel ana bilgisayardaki yerleşik yürütme sahibini ve yerel çalıştırılabilir
-dosyayı doğrular. Değişen bir yürütme sahibi veya denetleyici izni kanıtı
-geçersiz kılar. Erişilemeyen bir yürütme sahibi, eksik bir hedef veya bağlı
-(coupled) bir daemon, herhangi bir geçiş veya uygulama yeniden başlatmasından
-önce reddedilmeye yol açar. Belirtilen koşulu onarın ve sürüm kontrolünü
-tekrarlayın; bir derleme damgasını değiştirmek uyumluluğu sağlamaz.
+Sürüm kabulü (release admission), yerel (native) kanıtları kurulumla aynı kayıtlı
+SSH kimlik bilgileri, ana bilgisayar doğrulaması ve özel Netron uç noktası
+aracılığıyla elde eder. Uyumluluğu genel daemon sürümünden çıkarmaz veya bir
+uygulamanın denetleyicinin SDK'sını kullanmasını şart koşmaz. Mevcut uzak yönetilen
+sahip yoklaması (managed-owner probe) Linux systemd kurulumlarını destekler;
+yerel kurulum ise yerel ana bilgisayardaki yerleşik sahibini ve yerel yürütülebilir
+dosyasını doğrular. Değiştirilmiş bir sahip veya denetleyici yetkisi kanıtı geçersiz
+kılar. Erişilemeyen bir sahip, eksik bir hedef veya bağlı (coupled) bir daemon,
+herhangi bir geçiş veya uygulama yeniden başlatmasından önce reddedilmeye yol açar.
+Belirtilen durumu onarın ve sürüm kontrolünü tekrarlayın; bir derleme damgasını
+(build stamp) değiştirmek uyumluluk sağlamaz.
 
-Bir derlemeyi yeniden üretmek için `--project-commit` değerini sabitleyin. Bağlı
-kaynaklar için `--omni-commit` bir revizyon seçer. Registry paketleri için ise
-arşivleri tarafından zaten sabitlenmiş olan tam commit'i kontrol eder.
+Bir derlemeyi yeniden üretmek için `--project-commit` parametresini sabitleyin.
+Bağlı kaynaklar için `--omni-commit` bir revizyon seçer. Registry paketleri için
+ise arşivleri tarafından zaten sabitlenmiş olan tam commit'i denetler.
 
 ```bash
 omnitron release build sample \
@@ -772,51 +761,49 @@ omnitron release list
 omnitron release show <release-id>
 ```
 
-`--for <stack>`, o yığının ağ geçidi (gateway) ortamı için statik paketi
-(bundle) dahil eder. Dağıtım, bir derlemeyi doğrudan bağlayan eski ağ geçitleri
-de dahil olmak üzere çalışan ve durdurulmuş ağ geçitleri tarafından bağlanan
-derleme dizinlerini korur. Eksik bir `current-<project>-<stack>` bağlantısı
-başka bir derlemeyi işaret etmez: orijinal bağlama noktası saklama (retention)
-temizliğinden korunmaya devam eder. Daha yeni bir derleme yayımlandığında mevcut
-tarayıcı sekmeleri içerik özetli (content-hashed) varlıklarına erişmeyi
-sürdürür.
+`--for <stack>`, o yığının ağ geçidi (gateway) ortamı için statik paketi (static
+bundle) dahil eder. Dağıtım, bir derlemeyi doğrudan bağlayan (mount) eski ağ
+geçitleri dahil olmak üzere, çalışan ve durdurulmuş ağ geçitleri tarafından bağlanan
+derleme dizinlerini korur. Eksik bir `current-<project>-<stack>` bağlantısı başka
+bir derlemeyi işaret etmez: orijinal bağlama noktası (mount) saklama temizliğinden
+korunmaya devam eder. Daha yeni bir derleme yayınlandığında mevcut tarayıcı
+sekmeleri içerik karmalı (content-hashed) varlıklarına erişimi sürdürür.
 
-`--keep-source`, başarı sonrasında derleme klonlarını korur. `--skip-gates`,
-kapıları çalıştırılmamış olarak kaydeder; bu kapıları gerektiren bir yığın için
-uygun doğrulanmış bir sürüm üretmez.
+`--keep-source`, başarıdan sonra derleme klonlarını saklar. `--skip-gates`,
+kapıları çalıştırılmadı olarak kaydeder; bu kapıları gerektiren bir yığın için
+uygun, doğrulanmış bir sürüm üretmez.
 
-Çalışma alanının mevcut kontrollerini sürüm kapıları olarak çalıştırmak için
-betik adlarını çalışma alanı `package.json` dosyasında bildirin. Örneğin, her
-iki betik de mevcutsa `"omnitron": {"release": {"gates": ["typecheck", "test"]}}`
-ayarını yapın. Her biri sırayla `pnpm run` üzerinden çalıştırılır. Başarısız
-olan veya kesintiye uğrayan bir betik, sonraki her kapıyı `not-run` olarak
-işaretli bırakır. Çalışma alanı başına tek bir kapı tanımı kullanın. Hem bu
-listeyi hem de `scripts/gates.mjs` dosyasını sağlayan bir proje doğrulamada
-başarısız olur.
+Çalışma alanının mevcut kontrollerini sürüm kapıları olarak çalıştırmak için betik
+adlarını çalışma alanının `package.json` dosyasında bildirin. Örneğin, her iki
+betik de mevcut olduğunda `"omnitron": {"release": {"gates": ["typecheck", "test"]}}`
+ayarını yapın. Her biri sırayla `pnpm run` üzerinden çalışır. Başarısız olan veya
+kesintiye uğrayan bir betik, sonraki her kapıyı `not-run` olarak işaretli bırakır.
+Çalışma alanı başına tek bir kapı tanımı kullanın. Hem bu listeyi hem de
+`scripts/gates.mjs` dosyasını sağlayan bir proje doğrulamada başarısız olur.
 
-Dağıtımdan önce kapı sonuçlarını ve çıktı listesini okuyun. Manifesto neyin
-derlendiğini; daemon'ın denetim izi ise bir yığının hangi sürümü aldığını
-açıklar.
+Dağıtımdan önce kapı sonuçlarını ve yapıt listesini okuyun. Bildirim (manifest)
+neyin derlendiğini açıklar; daemon'un denetim izi (audit trail) bir yığının hangi
+sürümü aldığını açıklar.
 
-## Ne derlendiğini ve neyin çalıştığını anlama {#understand-what-is-built-and-what-is-running}
+## Neyin derlendiğini ve neyin çalıştığını anlama {#understand-what-is-built-and-what-is-running}
 
-Bir proje birden fazla yığına (stack) sahiptir. Bir sürüm (release), birkaç yığına dağıtılabilen depolanmış bir derlemedir; onu derlemek veya indirmek herhangi bir uygulamayı başlatmaz. Bu gözlemleri birbirinden ayrı tutun:
+Bir proje birden fazla yığına (stack) sahiptir. Bir sürüm (release), birden fazla yığına dağıtılabilen saklanmış bir derlemedir; onu derlemek veya indirmek herhangi bir uygulamayı başlatmaz. Şu gözlemleri birbirinden ayrı tutun:
 
-| Kanıt | Neyi kanıtlar |
+| Kanıt | Neyi doğrular |
 | --- | --- |
-| Sürüm manifestosu | Kaynak commit'leri, derleme kapıları ve paketlenmiş yapıtlar |
-| Mevcut yığın envanteri | Gözlemlenen süreç durumu, uygulama sayıları ve düğüm erişilebilirliği |
+| Sürüm manifestosu | Kaynak commit'leri, derleme kapıları (build gates) ve paketlenmiş yapıtlar (artifacts) |
+| Güncel yığın envanteri | Gözlemlenen süreç durumu, uygulama sayıları ve düğüm erişilebilirliği |
 | Son kaydedilen dağıtım | O yığın için en son `stack.start` denetim kaydı |
-| Doğrulama kanıtı (Attestation) | Probların hangi yığında ve ne zaman ne ölçtüğü |
-| Git yayınlama anlık görüntüsü | Derleme zamanında kaydedilen kaynak yayınlama sonucu; yeni derlemeler bildirilen origin'i sorgular |
+| Onaylama (Attestation) | Probların neyi, hangi yığında ve ne zaman ölçtüğü |
+| Git yayınlama anlık görüntüsü | Derleme sırasındaki kayıtlı kaynak yayınlama sonucu; yeni derlemeler bildirilen origin'i sorgular |
 
-Console'da projeyi seçin ve **Releases** bölümünü açın. **Deployment state**, projenin yığınlarını, yerleşimini, çalışan/yapılandırılmış uygulama sayılarını ve son kaydedilen dağıtımı listeler. Aynı görünüm sürüm ve yığın ayrıntılarında da yer alır. Yığın ve sürüm bağlantıları bu görünümleri birbirine bağlar. Yapıt listesi, seçili proje filtresi dahilinde denetleyici üzerindeki depolama alanını sayar; etkin dağıtımların sayısını göstermez. **High host load**, kontroller tamamlandığında bir derleme ana bilgisayarının beş dakikalık yük ortalamasının CPU çekirdek sayısının üzerinde olmasını kaydeder; kapı sonuçları bundan ayrı tutulur.
+Console'da projeyi seçin ve **Releases** bölümünü açın. **Deployment state**, projenin yığınlarını, yerleşimini, çalışan/yapılandırılmış uygulama sayılarını ve son kaydedilen dağıtımı listeler. Aynı görünüm sürüm ve yığın ayrıntılarında da yer alır. Yığın ve sürüm bağlantıları bu görünümleri birbirine bağlar. Yapıt listesi, seçili proje filtresi kapsamında denetleyici (controller) üzerindeki depolamayı sayar; etkin dağıtımların sayısını göstermez. **High host load**, kontroller tamamlandığında bir derleme ana bilgisayarının beş dakikalık yük ortalamasının CPU çekirdek sayısının üzerinde olduğunu kaydeder; kapı sonuçları ayrı kalır.
 
-Örneğin, `dev: stopped, Apps 0/6` ve `test: running, Apps 6/6` ifadeleri, yalnızca uzak yığının çalıştığı iki yapılandırılmış yığını tanımlar. `test` yanındaki geçmiş bir sürüm, sonraki güncellemelerden sonra bu süreçlerin hâlâ o derlemeyi kullandığını kanıtlamaz. Güncel sahipler, doğrulanmış başlatma makbuzları raporlar: sürüm kimliği, özgün manifesto SHA-256 değeri, yapıt SHA-256 değeri, başlatma kimliği ve doğrulama zamanı her süreç gözlemiyle birlikte taşınır. Console, yalnızca gözlemlenen her çalışan uygulamanın eksiksiz ve tutarlı başlatma kanıtına sahip olması durumunda **Launch release verified** durumunu gösterir. Eksik eşler, eski sahipler, çakışan manifestolar ve karışık sürümler açıkça belirtilir. Bir makbuz, başlatma sırasında kabul edilen yapıtı tanımlar; belleğe halihazırda yüklenmiş kodu sürekli olarak incelemez. Başlatma kimliğini asla son denetim kaydından, bir dizin adından veya bir derleme önbelleği işaretçisinden çıkarsamayın. Erişilemeyen bir düğüm veya başarısız bir envanter isteği durdurulmuş veya boş olarak değil, bilinmeyen olarak kalır. Başlatma makbuzları düğüme, süreç sahibine ve yerel dosya sistemine güvenir; ele geçirilmiş bir ana bilgisayara veya aynı işletim sistemi kullanıcı ayrıcalıklarına sahip başka bir sürece karşı imzalı uzak onaylar değildir.
+Örneğin, `dev: stopped, Apps 0/6` ve `test: running, Apps 6/6`, yalnızca uzak yığının çalıştığı iki yapılandırılmış yığını tanımlar. `test` yanındaki geçmiş bir sürüm, daha sonraki güncellemelerden sonra bu süreçlerin hâlâ o derlemeyi kullandığını kanıtlamaz. Güncel sahipler (owners) doğrulanmış başlatma makbuzları (launch receipts) bildirir: sürüm kimliği, özgün manifesto SHA-256'sı, yapıt SHA-256'sı, başlatma kimliği ve doğrulama zamanı her süreç gözlemiyle birlikte taşınır. Console, yalnızca gözlemlenen her çalışan uygulamanın eksiksiz ve tutarlı başlatma kanıtına sahip olması durumunda **Launch release verified** gösterir. Eksik eşler (peers), eski sahipler, çakışan manifestolar ve karma sürümler açıkça belirtilmeye devam eder. Bir makbuz, başlatma sırasında kabul edilen yapıtı tanımlar; belleğe zaten yüklenmiş olan kodu sürekli olarak denetlemez. Başlatma kimliğini hiçbir zaman son denetim kaydından, bir dizin adından veya bir derleme önbelleği işaretçisinden çıkarmaya çalışmayın. Erişilemeyen bir düğüm veya başarısız olan bir envanter isteği durdurulmuş veya boş olarak değil, bilinmeyen olarak kalır. Başlatma makbuzları düğüme, süreç sahibine ve yerel dosya sistemine güvenir; ele geçirilmiş bir ana bilgisayara veya aynı işletim sistemi kullanıcısı ayrıcalıklarına sahip başka bir sürece karşı imzalanmış uzaktan onaylamalar değildir.
 
-Sahip ayrıca, makbuzun `launchId` değerinden bağımsız olarak uygulamanın mevcut `generation` bilgisini raporlar. Sahip bir nesil (generation) bilgisi sağladığında ortak okuyucu bunların eşleşmesini gerektirir. Bu durum, iş parçacığı worker'larını, süreç havuzlarını ve tek bir ana PID'si olmayan yalnızca worker tabanlı uygulamaları kapsar; `pid: null` böyle bir uygulamanın durduğu anlamına gelmez. Bir alt sürecin değiştirilmesi mevcut makbuzu geçersiz kılar. Kurulu uygulamalar için otomatik değiştirme, yeni süreç oluşturmadan önce özgün çalıştırılabilir dosya ve yükleyici ortamı doğrulamasını yineler. Üyelik oturduğunda, sahip kurulu sürümü yeniden kontrol eder ve yalnızca bu kontrol boyunca gözlemlenen kesin, canlı denetleyici alt süreçlerini ve havuz worker'larını onaylar. Değiştirilmiş bir dosya, başarısız kabul, eksik worker veya eşzamanlı durdurma, nedeni açıkça **unreported** olarak tutar. Dolayısıyla normal worker yenilemesi, tüm uygulamayı yeniden başlatmadan doğrulanmış bir makbuzu yeniden kazanabilir. Kısmen tamamlanmış bir yeniden boyutlandırma gerçek üyeleri onaylayabilir; hazır olma durumu ve istenen worker sayısı ayrı gözlemler olarak kalır.
+Sahip ayrıca, makbuzunun `launchId` değerinden bağımsız olarak uygulamanın güncel `generation` değerini de bildirir. Paylaşılan okuyucu, sahip bir generation sağladığında bunların eşleşmesini gerektirir. Bu durum, tek bir ana PID'ye sahip olmayan iş parçacığı işçilerini (thread workers), süreç havuzlarını (process pools) ve yalnızca işçiden oluşan uygulamaları kapsar; `pid: null` böyle bir uygulamanın durduğu anlamına gelmez. Bir alt sürecin değiştirilmesi güncel makbuzu geçersiz kılar. Kurulu uygulamalar için otomatik değiştirme, yeni süreç oluşturmadan (spawning) önce özgün yürütülebilir dosya ve yükleyici ortamı doğrulamasını yineler. Üyelik oturduğunda sahip, kurulu sürümü yeniden kontrol eder ve yalnızca bu kontrol boyunca gözlemlenen birebir canlı gözetmen alt süreçlerini (supervisor children) ve havuz işçilerini onaylar. Değişen bir dosya, başarısız kabul, eksik işçi veya eşzamanlı durdurma, nedeni açıkça **unreported** (bildirilmemiş) olarak tutar. Bu nedenle normal işçi yenileme (recycling) işlemi, uygulamanın tamamını yeniden başlatmadan doğrulanmış bir makbuzu yeniden kazanabilir. Kısmen tamamlanmış bir yeniden boyutlandırma gerçek üyeleri onaylayabilir; hazır olma durumu (readiness) ile istenen işçi sayısı ayrı gözlemler olarak kalır.
 
-Eskimiş veya hatalı biçimlendirilmiş bir nesil, pozitif bir PID ile kurtarılamaz. Nesil bilgisi olmayan daha eski sahipler PID tabanlı okumalarını korur; ana PID'si olmayan uygulamalar, güncel bir sahip başlatmalarını gözlemleyene kadar **unreported** kalır. Tek başına bir arka uç güncellemesi bu eksik kanıtı üretemez. Dağıtık yığınlar için her fiziksel kopya kendi nesil ve makbuz bilgisini taşır; toplu bir satır, erişilemeyen bir kopyanın yerini asla almaz.
+Bayat veya hatalı biçimlendirilmiş bir generation pozitif bir PID ile kurtarılamaz. generation bildirmeyen eski sahipler PID tabanlı okumalarını korur; ana PID'si olmayan uygulamalar, güncel bir sahip başlatmalarını gözlemleyene kadar **unreported** olarak kalır. Yalnızca bir arka uç güncellemesi bu eksik kanıtı üretemez. Dağıtık yığınlar için her fiziksel kopya (replica) kendi generation ve makbuzunu taşır; toplu bir satır hiçbir zaman erişilemeyen bir kopyanın yerine geçmez.
 
 ```bash
 omnitron release status sample
@@ -824,33 +811,33 @@ omnitron --json release status sample
 omnitron release status sample --inspect-installed
 ```
 
-Bu salt okunur komut, Console ile aynı modeli kullanır. Çıkış kodu `0`, mevcut gözlemlerin raporu çözümlediğini; `2`, bildirilmemiş mevcut sürüm veya erişilemeyen geçmiş/envanter dahil olmak üzere eksik kanıtı; `1` ise komut başarısızlığını ifade eder. JSON çıktısı `inventory`, `history` ve yığın başına `runningRelease` alanlarını ayırır. Daha eski `list` ve `show` JSON çıktıları uyumluluk için `deployedOn` alanını korur ve anlamını `deploymentEvidence: "audit-history"` ile tanımlar.
+Bu salt okunur komut Console ile aynı modeli kullanır. Çıkış kodu `0`, mevcut gözlemlerin raporu çözümlediği; `2`, bildirilmemiş bir güncel sürüm veya erişilemeyen geçmiş/envanter dahil olmak üzere eksik kanıt olduğu; `1` ise komut başarısızlığı anlamına gelir. JSON çıktısı `inventory`, `history` ve yığın başına `runningRelease` alanlarını ayırır. Eski `list` ve `show` JSON çıktıları uyumluluk için `deployedOn` alanını korur ve anlamını `deploymentEvidence: "audit-history"` ile belirtir.
 
-Başlatma kanıtı eksik olduğunda veya bir kurulum değişmiş olabileceğinde, yığının Deployment state satırındaki **Inspect installed files** seçeneğini veya CLI'da `--inspect-installed` bayrağını kullanın. Bu, görüntüleyicilerin kullanımına açık, açıkça tetiklenen salt okunur bir işlemdir; durum yoklaması sırasında asla çalışmaz ve uygulamaları asla yeniden başlatmaz. Düğüm, okumasını sürecin, başlangıç zamanının ve giriş noktasının güncel sahip gözlemlerine bağlar; ardından saklanan arşivlerin ve mevcut önyükleme dosyasının özetini alır. Denetleyici, arşiv SHA-256 değerini **ve bayt sayısını** eşleşen her proje manifestosuyla karşılaştırır.
+Başlatma kanıtı eksik olduğunda veya bir kurulumun değişmiş olabileceği durumlarda, yığının Deployment state satırındaki **Inspect installed files** seçeneğini veya CLI'da `--inspect-installed` bayrağını kullanın. Bu, görüntüleyicilerin kullanabileceği açık ve salt okunur bir işlemdir; durum yoklaması sırasında hiçbir zaman çalışmaz ve uygulamaları asla yeniden başlatmaz. Düğüm, okumasını sürece, başlangıç zamanına ve giriş noktasına ilişkin taze sahip gözlemlerine bağlar; ardından saklanan arşivlerin ve güncel önyüklemenin (bootstrap) özetini (hash) alır. Denetleyici, arşiv SHA-256'sını **ve bayt sayısını** eşleşen her proje manifestosuyla karşılaştırır.
 
-Sonuç, saklanan bir temel sürümü kurulu değişikliklerden ayırır. Değiştirilmiş bir önyükleme dosyası veya farklı raporlanan bir framework derlemesi **modified** olarak işaretlenir. Yeniden kullanılan yapıtlar birden fazla sürümle eşleşebilir: tüm adaylar belirsiz olarak görünür kalır. Eşleşen bir önyükleme dosyası yalnızca kısmi bir kurulum kontrolüdür; diğer dosyalar ve yüklenen bellek kanıtlanmış değildir. Disk gözlemleri asla başlatma makbuzu oluşturmaz. Eksik arşivler, desteklenmeyen düğüm arka uçları, erişilemeyen derleme damgaları, katalog hataları ve inceleme sırasındaki değişiklikler yanlış bir eşleşmeye dönüşmek yerine açıkça raporlanır. JSON çıktısı, `runningRelease` alanını değiştirmeden ayrı bir `installed` koleksiyonu ekler; değişiklikler, belirsizlik veya eksik inceleme durumları da `2` koduyla çıkış yapar.
+Sonuç, saklanan bir temel sürümü kurulu değişikliklerden ayırır. Değişmiş bir önyükleme veya farklı bildirilen bir çerçeve (framework) derlemesi **modified** (değiştirilmiş) olarak işaretlenir. Yeniden kullanılan yapıtlar birden fazla sürümle eşleşebilir: tüm adaylar belirsiz (ambiguous) olarak görünür kalır. Eşleşen bir önyükleme yalnızca kısmi bir kurulum kontrolüdür; diğer dosyalar ve belleğe yüklenen içerik kanıtlanmış sayılmaz. Disk gözlemleri hiçbir zaman başlatma makbuzu oluşturmaz. Eksik arşivler, desteklenmeyen düğüm arka uçları, erişilemeyen derleme damgaları, katalog hataları ve inceleme sırasındaki değişiklikler hatalı bir eşleşmeye dönüşmek yerine açıkça bildirilir. JSON, `runningRelease` alanını değiştirmeden ayrı bir `installed` koleksiyonu ekler; değişiklikler, belirsizlik veya eksik inceleme de `2` çıkış koduyla sonlanır.
 
-İnceleme sınırlandırılmıştır: düğüm başına bir tarama, en fazla 32 uygulama tutamacı, kurulum başına sekiz arşiv, arşiv başına 512 MiB ve düğüm başına 2 GiB arşiv girdisi. Arşiv alt süreçlerinin on saniyelik zaman sınırı ve sınırlı çıktısı vardır; düğümün disk çalışması 45 saniyelik bir zaman sınırına sahiptir. Bir yığın, dört eşzamanlı istekle en fazla 16 düğümü inceler ve zaman bütçesi nedeniyle hariç tutulan düğümleri raporlar. Daha büyük kurulumlar veya eksik kaynaklar ayrı bir bütünlük incelemesi gerektirir. Görüntüleyiciden hiçbir dosya yolu, ortam değişkeni veya arşiv içeriği kabul edilmez.
+İnceleme sınırlandırılmıştır: düğüm başına bir tarama, en fazla 32 uygulama tanıtıcısı (handle), kurulum başına sekiz arşiv, arşiv başına 512 MiB ve düğüm başına 2 GiB arşiv girdisi. Arşiv alt süreçlerinin on saniyelik süre sınırı ve sınırlı çıktısı vardır; düğümün disk işi için süre sınırı 45 saniyedir. Bir yığın, dört eşzamanlı istekle en fazla 16 düğümü inceler ve süre bütçesi nedeniyle hariç tutulan düğümleri bildirir. Daha büyük kurulumlar veya eksik kaynaklar ayrı bir bütünlük araştırması gerektirir. Görüntüleyiciden hiçbir dosya yolu, ortam değişkeni veya arşiv içeriği kabul edilmez.
 
-Nötr **History: test** etiketi kaydedilmiş bir dağıtımı ifade eder. **Git: publication recorded**, manifestonun olumlu bir kaynak yayınlama sonucu kaydettiği anlamına gelir. **Git: unpublished source**, açıkça yerel bir kaynak dahil olmak üzere olumsuz bir sonuç kaydettiği anlamına gelir. **Git: unverified**, derleyicinin yayınlama durumunu doğrulayamadığı anlamına gelir. Bu etiketler localhost üzerinde yürütmeyi, yapıt deposu yükleme durumunu veya bir Git sunucusunun mevcut erişilebilirliğini değil, kaynak kanıtını tanımlar.
+Nötr **History: test** etiketi kaydedilmiş bir dağıtımı ifade eder. **Git: publication recorded**, manifestonun olumlu bir kaynak yayınlama sonucu kaydettiği anlamına gelir. **Git: unpublished source**, açıkça yerel bir kaynak dahil olmak üzere olumsuz bir sonuç kaydettiği anlamına gelir. **Git: unverified**, derleyicinin yayınlamayı doğrulayamadığı anlamına gelir. Bu etiketler localhost üzerindeki yürütmeyi, yapıt deposu yükleme durumunu veya bir Git sunucusunun güncel erişilebilirliğini değil, kaynak kanıtını tanımlar.
 
-Yeni derlemeler, bildirilen origin'in mevcut dallarını ve etiketlerini sorgular. Tek başına önbelleğe alınmış uzak referanslar yayınlamayı kanıtlayamaz. Daha eski manifestolar, derleyicileri tarafından yapılan daha zayıf uzak izleme gözlemini korur; Console'u yükseltmek bu makbuzları güçlendirmez veya yeniden yazmaz. Yeni gözlemi elde etmek için yeniden derleyin. Mevcut `requireOnRemote` yığın ilkesi, bir yükseltmenin sabitlenmiş sürümleri veya geri almayı sessizce geçersiz kılmaması için kaydedilen sonucu değerlendirmeye devam eder.
+Yeni derlemeler, bildirilen origin'in güncel dallarını ve etiketlerini sorgular. Önbelleğe alınmış uzak referanslar tek başına yayınlamayı doğrulayamaz. Eski manifestolar, kendi derleyicileri tarafından yapılan daha zayıf uzak izleme gözlemini korur; Console'u yükseltmek bu makbuzları güçlendirmez veya yeniden yazmaz. Yeni gözlemi elde etmek için yeniden derleme yapın. Mevcut `requireOnRemote` yığın ilkesi, bir yükseltmenin sabitlenmiş sürümleri veya geri almayı (rollback) sessizce geçersiz kılmaması için kaydedilen sonucu değerlendirmeye devam eder.
 
-İçe aktarılan yapılandırmalar kendi çalışma zamanı ad alanlarını korur. Dağıtım durumu, bu ad alanını kanonik proje/yığın ile birleştirir ve en yeni kaydı seçer. Çakışan kayıtlar veya geçersiz zaman damgaları açık bir belirsizlik olarak kalır; ek bir proje kaydı gerekmez.
+İçe aktarılan yapılandırmalar kendi çalışma zamanı ad alanlarını (runtime namespace) korur. Dağıtım durumu, bu ad alanını kanonik proje/yığın ile birleştirir ve en yeni kaydı seçer. Çakışan kayıtlar veya geçersiz zaman damgaları açık bir belirsizlik olarak kalır; ek bir proje kaydı gerekmez.
 
-Tarayıcı uyumlu `@omnitron-dev/omnitron/release-reading` giriş noktası, diğer istemciler için `readReleaseDeploymentState`, `stackDeploymentHistory` ve `readSourcePublication` işlevlerini dışa aktarır. Herhangi bir kaynak sağlama, başlatma, durdurma veya dağıtım yapmadan mevcut yığın ve denetim API'lerini bir araya getirir.
+Tarayıcı güvenli `@omnitron-dev/omnitron/release-reading` giriş noktası, diğer istemciler için `readReleaseDeploymentState`, `stackDeploymentHistory` ve `readSourcePublication` işlevlerini dışa aktarır. Herhangi bir provizyon yapmadan, başlatmadan, durdurmadan veya dağıtmadan mevcut yığın ve denetim API'lerini bir araya getirir.
 
 ## Bağımlılık kimliği {#dependency-identity}
 
-Yerel SDK geliştirme için yönetilen pnpm kancasını yüklemek veya yükseltmek üzere `omnitron sdk init` komutunu çalıştırın. Göreli `file:` ve `link:` geçersiz kılmaları, geliştirme profilinde geçişli bağımlılıklar dahil olmak üzere tüketici çalışma alanından çözümlenir. Yayınlanmış paketler için `omnitron sdk registry` veya commit edilmiş arşivler için `omnitron sdk vendored` komutunu kullanın.
+Yerel SDK geliştirme için yönetilen pnpm kancasını (hook) kurmak veya yükseltmek üzere `omnitron sdk init` komutunu çalıştırın. Göreli `file:` ve `link:` geçersiz kılmaları (overrides), geliştirme profilinde geçişli bağımlılıklar dahil olmak üzere tüketici çalışma alanından çözümlenir. Yayınlanmış paketler için `omnitron sdk registry`, depoya işlenmiş (committed) arşivler için `omnitron sdk vendored` kullanın.
 
-Yerel paket demeti, çalışma alanı paketlerini ve yerel `file:` arşiv geçersiz kılmalarını taşır. Etkin geçersiz kılmaları pnpm'den alır, her arşivin paket adını doğrular ve sürümü ile SHA-256 değerini `BUNDLE.json` dosyasına kaydeder. Hedef ortam aynı baytları kurar. Eksik bir arşiv veya kaynak çalışma alanının dışındaki bir arşiv, yayınlanmış paketi sessizce seçmek yerine derlemeyi başarısızlığa uğratır. Demet tamamlanmadan önce kopya yeniden doğrulanır; paketleme sırasında bir arşivin değiştirilmesi derlemeyi başarısız kılar. Arşiv içerikleri, çözümleme yapılandırması ve kilit dosyaları da aynı sürüm değiştirmeleri dahil olmak üzere uygulama derleme önbelleğine katılır.
+Yerel paket (bundle), çalışma alanı paketlerini ve yerel `file:` arşiv geçersiz kılmalarını taşır. Etkin geçersiz kılmaları pnpm'den ister, her arşivin paket adını doğrular ve sürümünü ile SHA-256 özetini `BUNDLE.json` dosyasına kaydeder. Hedef, aynı baytları kurar. Eksik bir arşiv veya kaynak çalışma alanının dışındaki bir arşiv, yayınlanmış paketi sessizce seçmek yerine derlemeyi başarısız kılar. Paket tamamlanmadan önce kopya yeniden doğrulanır; paketleme sırasında bir arşivi değiştirmek derlemeyi başarısız kılar. Arşiv içerikleri, çözümleme yapılandırması ve kilit dosyaları (lockfiles), aynı sürümün değiştirilmesi dahil olmak üzere uygulama derleme önbelleğine de katılır.
 
-Doğrudan bağımlılıklar ve isteğe bağlı bağımlılıklar, geçişli tüketicilerle aynı geçersiz kılmayı kullanır. Kayıt defteri sürüm geçersiz kılmaları da korunur. Platforma özgü ikili dosyalar hedefte kurulur; bir macOS `node_modules` ağacı asla Linux'a kopyalanmaz. Bir bağımlılığı npm'e yayınladıktan sonra sürümünü ve kilit dosyasını güncelleyin, yerel arşiv geçersiz kılmasını kaldırın ve dağıtımdan önce temiz bir kurulumu doğrulayın.
+Doğrudan bağımlılıklar ve isteğe bağlı bağımlılıklar, geçişli tüketicilerle aynı geçersiz kılmayı kullanır. Kayıt defteri (registry) sürüm geçersiz kılmaları da korunur. Platforma özgü ikili dosyalar hedefte kurulur; bir macOS `node_modules` ağacı hiçbir zaman Linux'a kopyalanmaz. Bir bağımlılığı npm'e yayınladıktan sonra sürümünü ve kilit dosyasını güncelleyin, yerel arşiv geçersiz kılmasını kaldırın ve dağıtımdan önce temiz bir kurulumu doğrulayın.
 
 ### Kayıt defterinden bir bağımlılığı doğrulama {#promoting-a-dependency-from-npm}
 
-Koordineli bir Xec veya Kysera sürümü için her tam sürümü yayıncının kaydettiği SHA-512 değeriyle karşılaştırın. Kabul edilmiş bir yükleme, bir dağıtım etiketi ve indirilebilir bir tarball farklı zamanlarda görünür hale gelebilir. Kurulumla aynı dizini kullanmak için yeni bir önbellekten paket adı ve tam sürümle indirme yapın. npm yüklemeyi kabul ettikten sonra bu okuma `ETARGET` döndürürse, özgün makbuzu saklayın ve kayıt defteri dizini güncellendikçe okumayı yeniden deneyin.
+Koordineli bir Xec veya Kysera sürümü için her tam sürümü yayıncının kaydettiği SHA-512 ile karşılaştırın. Kabul edilen bir yükleme, bir dağıtım etiketi (distribution tag) ve indirilebilir bir tarball farklı zamanlarda görünür hâle gelebilir. Bir kurulumla aynı dizini (index) kullanmak için taze bir önbellekten paket adı ve tam sürümle indirin. npm yüklemeyi kabul ettikten sonra bu okuma `ETARGET` döndürürse özgün makbuzu saklayın ve kayıt defteri dizini güncellendikçe okumayı yeniden deneyin.
 
 ```sh
 registry='https://registry.omnitron.dev/'
@@ -861,15 +848,15 @@ npm pack "$package" --registry="$registry" --ignore-scripts --cache "$scratch/ca
 printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl base64 -A)"
 ```
 
-İndirilen baytların SHA-512 değerini hem kayıt defteri bütünlüğüyle hem de hazırlık makbuzuyla karşılaştırın. Tüm parti eşleştiğinde manifestoları ve kilit dosyasını birlikte güncelleyin. Tüm minimum sürüm yaşı istisnalarını tam ve doğrulanmış bir paket sürümüyle sınırlı tutun. Aynı Node çalıştırılabilir dosyası, pnpm sürümü ve hedefle ayrı temiz kopyalardan iki derleme çalıştırın. Çalışma zamanını, uygulama arşivlerini ve statik varlıkları karşılaştırın; ardından ortaya çıkan arşivlerin hedef çalışma zamanına kabulünü test edin. Canlı sürüm kayıtları özgün özet değerlerine atıfta bulunmaya devam eder.
+İndirilen baytların SHA-512 özetini hem kayıt defteri bütünlüğü (registry integrity) hem de hazırlık makbuzuyla karşılaştırın. Tüm parti eşleştiğinde manifestoları ve kilit dosyasını birlikte güncelleyin. Minimum sürüm yaşı istisnalarını yalnızca tam ve doğrulanmış bir paket sürümüyle sınırlı tutun. Aynı Node yürütülebilir dosyası, pnpm sürümü ve hedef ile ayrı temiz kopyalardan (clean checkouts) iki derleme çalıştırın. Çalışma zamanını, uygulama arşivlerini ve statik varlıkları karşılaştırın; ardından ortaya çıkan arşivlerin hedef çalışma zamanına kabulünü test edin. Canlı sürüm kayıtları özgün özetlerine (digests) atıfta bulunmaya devam eder.
 
 ### Uzaktan aktarımı takip etme {#following-a-remote-transfer}
 
-Proje çalışma alanında **Deployments** bölümünü açın veya `omnitron --json stack progress <project> [stack]` komutunu çalıştırın. Her uzak yığın başlatma işlemi, düğümleri genelindeki kaynak sağlama ve teslimat için tek bir işlem kimliği atar. Bu kimliği, zaman damgasını veya seçilen sürümü kopyalamak için **Transfer details** bölümünü genişletin. Bir ana bilgisayarı ve uygulama adını paylaşan iki yığının ayrı gözlemleri vardır. Her yığın, düğüm ve uygulama için en son rapor denetleyici belleğinde tutulur. Daha eski bir denetleyici, çalışma alanı kimliği olmadan raporlar sağlayabilir; Console bunları açık bir denetimin arkasında tutar. Kaydedilen başlatmalar için **Audit**, bir sürecin hangi yapıtı yüklediğine dair kanıtlar için ise **Releases** bölümünü kullanın.
+Proje çalışma alanında **Deployments** bölümünü açın veya `omnitron --json stack progress <project> [stack]` komutunu çalıştırın. Her uzak yığın başlatma işlemi, düğümleri genelindeki provizyon ve teslimat için tek bir işlem kimliği atar. Bu kimliği, zaman damgasını veya seçilen sürümü kopyalamak için **Transfer details** bölümünü genişletin. Bir ana bilgisayarı ve uygulama adını paylaşan iki yığın ayrı gözlemlere sahiptir. Her yığın, düğüm ve uygulama için en son rapor denetleyici belleğinde tutulur. Daha eski bir denetleyici çalışma alanı kimliği olmadan raporlar sağlayabilir; Console bunları açık bir denetimin arkasında tutar. Kaydedilmiş başlatmalar için **Audit** bölümünü, bir sürecin hangi yapıtı yüklediğine dair kanıt için ise **Releases** bölümünü kullanın.
 
-## Bağlı kaynak kopyalarını doğrulama {#validate-linked-source-checkouts}
+## Bağlantılı kaynak kopyalarını doğrulama {#validate-linked-source-checkouts}
 
-Geliştirme uygulamaları kardeş bir Omnitron kopyasını paylaşabilir. Sürüm oluşturucu, bu göreli yerleşimi sabitlenmiş commit'lerin temiz klonlarıyla yeniden üretir. Uygulama araçları aynı doğrulamayı yalnızca Node ortamına yönelik `@omnitron-dev/omnitron/source-layout` giriş noktası üzerinden kullanabilir:
+Geliştirme uygulamaları kardeş bir Omnitron kopyasını (checkout) paylaşabilir. Sürüm derleyicisi, bu göreli yerleşimi sabitlenmiş commit'lerin temiz klonlarıyla yeniden üretir. Uygulama araçları aynı doğrulamayı yalnızca Node ortamına yönelik `@omnitron-dev/omnitron/source-layout` giriş noktası üzerinden kullanabilir:
 
 ```typescript
 import { readLinkLayout, planBuildRoot } from '@omnitron-dev/omnitron/source-layout';
@@ -880,40 +867,43 @@ const plan = planBuildRoot(buildRoot, projectRoot, layout);
 if ('refusal' in plan) throw new Error(plan.refusal);
 ```
 
-Planlayıcı; birden fazla harici kaynak kökünü, çalışma alanı dışı hedefleri ve yalıtılmış derleme dizininin dışına taşan yerleşimleri reddeder. Araçlar ayrıca kurulu bağlantıların ve paket manifestolarının mevcut olduğunu da kontrol etmelidir. Yayınlanmış bağımlılıklar kardeş kopya yerleşimine ihtiyaç duymaz. Bu doğrulamayı izin verilen bir bağlantı sayısıyla değiştirmeyin: bir framework modülü eklemek, bir yerleşimin yeniden üretilebilir olup olmadığını değiştirmez.
+Planlayıcı, birden fazla harici kaynak kökünü, çalışma alanı dışı hedefleri ve yalıtılmış derleme dizininin dışına çıkan yerleşimleri reddeder. Araçlar ayrıca kurulu bağlantıların ve paket manifestolarının mevcut olduğunu da kontrol etmelidir. Yayınlanmış bağımlılıklar kardeş kopya yerleşimine ihtiyaç duymaz. Bu doğrulamayı izin verilen bir bağlantı sayısıyla değiştirmeyin: bir çerçeve modülü eklemek, bir yerleşimin yeniden üretilebilir olup olmadığını değiştirmez.
 
 ## Dağıtılan sistemi doğrulayın {#verify-the-deployed-system}
 
-Bir doğrulama kaydı, adlandırılmış bir yığın üzerindeki bir sürüm hakkında probların neleri ölçtüğünü kaydeder. Derleme başarısı tek başına dağıtılan uygulamanın çalıştığını kanıtlamaz.
+Bir doğrulama kaydı (attestation), probların adlandırılmış bir yığın üzerinde bir sürüm hakkında neleri ölçtüğünü kaydeder.
+Derlemenin başarılı olması tek başına dağıtılan uygulamanın çalıştığını kanıtlamaz.
 
 ```bash
 omnitron release attest <release-id> --stack test --on-node
 ```
 
-`--on-node`, sürümün kendi problarını yığının düğümünde hazırlar ve bunları dağıtım kirası altında çalıştırır. Proje kendi prob uygulamasını sağlar. Arka plan servisi, sonuçları ve prob kaynaklarının köken bilgisini kaydeder.
+`--on-node` bayrağı, sürümün kendi problarını yığının düğümüne hazırlar ve bunları dağıtım kiralaması (deployment lease) altında çalıştırır. Proje kendi prob uygulamasını sağlar.
+Arka plan servisi (daemon), sonuçları ve prob kaynaklarının köken bilgisini (provenance) kaydeder.
 
-Bunun yerine halihazırda toplanmış bir sonucu göndermek için:
+Bunun yerine önceden toplanmış bir sonucu göndermek için:
 
 ```bash
 omnitron release attest <release-id> --stack test --from result.json
 ```
 
-Tek bir girdi modu kullanın: `--on-node` veya `--from`. Arka plan servisi, doğrulama kaydının güncelliğini dağıtım geçmişine göre kontrol eder. Kaydedilmiş bir prob hatası hata olarak kalır; sonucun saklanması onu başarılı bir kapıya dönüştürmez.
+Tek bir giriş modu kullanın: `--on-node` veya `--from`. Arka plan servisi, doğrulama kaydının güncelliğini dağıtım geçmişine göre kontrol eder. Kaydedilen bir prob hatası başarısızlık olarak kalır; sonucun saklanması onu başarılı bir kapıya (gate) dönüştürmez.
 
 ## Bir sürümü makineler arasında taşıyın {#move-a-release-between-machines}
 
-Arka plan servisi yapılandırmasında `releaseStore` ayarını yapılandırın ve kimlik bilgisini kasada saklayın. Aktarım komutları yapıt deposunu kullanır:
+Arka plan servisi yapılandırmasında `releaseStore` ayarını yapılandırın ve kimlik bilgisini kasada (vault) saklayın. Aktarım komutları yapıt deposunu (artifact store) kullanır:
 
 ```bash
 omnitron release push <release-id>
 omnitron release pull <release-id>
 ```
 
-Bir çekme işlemi, alınan sürümü yerel olarak kullanıma sunmadan önce kontrol eder. `--root <dir>` yerel sürüm kök dizinini değiştirir. `push --repair`, bir deponun hasarlı olduğu tespit edildiğinde nesneleri yeniden yazar; bu açık bir onarım işlemidir.
+Bir `pull` işlemi, alınan sürümü yerelde kullanılabilir hale getirmeden önce kontrol eder.
+`--root <dir>` yerel sürüm kök dizinini değiştirir. `push --repair`, bir deponun hasarlı olduğu tespit edildiğinde nesneleri yeniden yazar; bu açıkça belirtilen bir onarım işlemidir.
 
-### Derleme düğümünde özel S3 {#private-s3-on-a-build-node}
+### Bir derleme düğümünde özel S3 {#private-s3-on-a-build-node}
 
-Tek bir S3 kovası, farklı makinelerdeki derleyicilere hizmet verebilir. Derleyiciler doğrudan erişebiliyorsa HTTPS uç noktasını kullanın. Loopback arayüzüne bağlı bir MinIO servisi için, depolama ana bilgisayarındaki derleyiciyi yerel uç noktasıyla yapılandırın. Diğer derleyicilerde, arka plan servisi yapılandırmasına aynı kovaya giden bir SSH rotası ekleyin. Omnitron, her aktarım için özel bir yönlendirme soketi açmak üzere Xec kullanır. CLI, derleme işleri ve Console aynı yapılandırmayı kullanır.
+Tek bir S3 kovası (bucket), farklı makinelerdeki derleyicilere hizmet verebilir. Derleyiciler doğrudan ulaşabiliyorsa HTTPS uç noktasını kullanın. Loopback arayüzüne bağlı bir MinIO servisi için, depolama ana bilgisayarındaki derleyiciyi yerel uç noktasıyla yapılandırın. Diğer derleyicilerde ise arka plan servisi yapılandırmasına aynı kovaya giden bir SSH rotası ekleyin. Omnitron, her aktarım için özel bir yönlendirme soketi açmak üzere Xec kullanır. CLI, derleme işleri ve Console aynı yapılandırmayı kullanır.
 
 ```json
 {
@@ -933,15 +923,15 @@ Tek bir S3 kovası, farklı makinelerdeki derleyicilere hizmet verebilir. Derley
 }
 ```
 
-SSH servis hesabının yalnızca bildirilen sayısal loopback adresine ve bağlantı noktasına yerel yönlendirme yapması gerekir. Anahtarını yalnızca bu hedefle sınırlandırın. Kabuk oturumlarını, aracı yönlendirmesini, PTY'leri ve uzak yönlendirmeyi devre dışı bırakın. Şifrelenmiş bir özel anahtar, `ssh.passphrase` içinde bir kasa girdisi belirtebilir. Rotayı etkinleştirmeden önce, düğüm kaydı veya başka bir güvenilir kanal üzerinden SSH sunucusunun parmak izini doğrulayın. S3 anahtarı erişimi bağımsız olarak denetler. Bir yazıcının yetkisini kendi projesinin nesneleriyle sınırlandırın ve okuyuculara yalnızca doğrulanmış sürümleri almak için gereken erişimi verin.
+SSH servis hesabının yalnızca bildirilen sayısal loopback adresine ve bağlantı noktasına yerel yönlendirme yapabilmesi yeterlidir. Anahtarını bu hedefle kısıtlayın. Kabuk oturumlarını, aracı yönlendirmeyi (agent forwarding), PTY'leri ve uzak yönlendirmeyi devre dışı bırakın. Şifrelenmiş bir özel anahtar, `ssh.passphrase` içinde bir kasa girdisini adlandırabilir. Rotayı etkinleştirmeden önce, SSH sunucusu parmak izini düğüm kaydı veya başka bir güvenilir kanal üzerinden doğrulayın. S3 anahtarı erişimi bağımsız olarak denetler. Bir yazıcıyı kendi projesinin nesneleriyle sınırlayın ve okuyuculara yalnızca doğrulanmış sürümleri getirmek için gereken erişimi verin.
 
-Yapılandırılan hedefi görmek için `omnitron release preflight` komutunu çalıştırın veya **Releases → Build a release** ekranını açın. Bu inceleme yapılandırmayı okur. Gerçek teslimatı doğrulamak için kontrol edilmiş bir sürüm yayımlayın, bunu başka bir ana bilgisayarda çekin ve dizin SHA-256 özetini karşılaştırın. Kapalı bir SSH rotası aktarımı iptal eder. İşlemin tekrarlanması S3 dizinini kontrol eder. Rota yapılandırılmadığı sürece farklı makinelerdeki loopback uç noktaları ayrı servislere işaret eder. İsteğe bağlı SSH yapılandırmasını devreye almadan veya paylaşılan bir kovaya format 2 dizinleri yazmadan önce katılımcı tüm istemcileri yükseltin.
+Yapılandırılmış hedefi görmek için `omnitron release preflight` komutunu çalıştırın veya **Releases → Build a release** ekranını açın. Bu inceleme yapılandırmayı okur. Gerçek teslimatı doğrulamak için kontrol edilmiş bir sürüm yayımlayın, başka bir ana bilgisayarda çekin ve dizin SHA-256 değerini karşılaştırın. Kapalı bir SSH rotası aktarımı iptal eder. İşlemi tekrarlamak S3 dizinini kontrol eder. Rota yapılandırılmadığı sürece farklı makinelerdeki loopback uç noktaları ayrı servislere işaret eder. İsteğe bağlı SSH yapılandırmasını devreye almadan veya paylaşılan bir kovaya format 2 dizinleri yazmadan önce katılımcı tüm istemcileri yükseltin.
 
-Paylaşılan bir depo için her projenin ön eki adına bağımsız yazıcı kimlik bilgileri, tüketicilerine ise salt okunur kimlik bilgileri tanımlayın. Yazıcılara kendi proje nesneleri üzerinde koşullu PUT ve GET yetkisi verin. Yönetici kimliğini depolama ana bilgisayarında tutun. Bir çalışma profili atamadan önce erişimi yapay bir sürümle doğrulayın. Bir okuyucu yazma girişiminde başarısız olmalı, bir derleyici başka bir projenin ön ekine yazamamalı ve bilinen bir dizine yapılan anonim GET isteği reddedilmelidir. Katılımcı her ana bilgisayarda yapılan bir çekme işleminden ve kesintiye uğramış bir aktarımdan sonra gerçek dizin özetini ve arşiv baytlarını karşılaştırın.
+Paylaşılan bir depo için her projenin ön ekine (prefix) özel bağımsız yazıcı kimlik bilgileri, tüketicilerine ise salt okunur kimlik bilgileri verin. Yazıcılara proje nesneleri üzerinde koşullu PUT ve GET izni tanımlayın. Yönetici kimliğini depolama ana bilgisayarında tutun. Bir çalışma profili atamadan önce erişimi yapay bir sürümle doğrulayın. Bir okuyucu yazamamalı, bir derleyici başka bir projenin ön ekine yazamamalı ve bilinen bir dizine yapılan anonim GET isteği başarısız olmalıdır. Katılımcı her ana bilgisayarda yapılan bir çekme işleminden ve kesintiye uğrayan bir aktarımdan sonra gerçek dizin özetini (digest) ve arşiv baytlarını karşılaştırın.
 
-Yalnızca yönlendirme yapan bir OpenSSH hesabı `AuthenticationMethods publickey`, `AllowTcpForwarding local`, `PermitOpen 127.0.0.1:<s3-port>` ve `MaxSessions 0` ayarlarını kullanabilir. Bu hesap için Unix soketi ve ters yönlendirmeyi, aracı yönlendirmesini, X11 ve PTY tahsisini devre dışı bırakın. Düğüm başına ayrı bir anahtar düzenleyin ve yetkilendirilmiş açık anahtarları hesap tarafından okunabilir hale getirin. Etkin `sshd -T -C` ilkesini onaylayın; izin verilen ve reddedilen birer hedefi deneyerek doğrulayın. SSH kimlik bilgilerini ve S3 kimlik bilgilerini ilgili düğüm kasalarında saklayın.
+Yalnızca yönlendirme yapan bir OpenSSH hesabı `AuthenticationMethods publickey`, `AllowTcpForwarding local`, `PermitOpen 127.0.0.1:<s3-port>` ve `MaxSessions 0` ayarlarını kullanabilir. Bu hesap için Unix soketi ve ters yönlendirmeyi, aracı yönlendirmeyi, X11 ve PTY tahsisini devre dışı bırakın. Düğüm başına ayrı bir anahtar verin ve yetkilendirilmiş açık anahtarları hesap tarafından okunabilir hale getirin. Etkin `sshd -T -C` politikasını doğrulayın ve izin verilen bir hedef ile reddedilen bir hedefi test edin. SSH kimlik bilgilerini ve S3 kimlik bilgilerini ilgili düğüm kasalarında saklayın.
 
-S3 sunucusunun koşullu yazma uyumluluğunun yanı sıra güvenlik desteğini de kontrol edin. Eylül 2025 tarihli arşivlenmiş MinIO Community imajı, satıcı güvenlik bülteninde belgelenen koşullar altında sahte imzasız son ek yazma işlemlerini kabul etmektedir. İzole edilmiş bir kova ve özel bir ağ, istek imzasını doğrulamaz. [MinIO güvenlik bülteni](https://github.com/minio/minio/security/advisories/GHSA-hv4r-mvr4-25vw)
+S3 sunucusunun koşullu yazma uyumluluğunun yanı sıra güvenlik desteğini de kontrol edin. Eylül 2025 tarihli arşivlenmiş MinIO Community imajı, satıcı bülteninde belgelenen koşullar altında sahte imzasız son ek (unsigned-trailer) yazma işlemlerini kabul etmektedir. Yalıtılmış bir kova ve özel bir ağ, bir istek imzasını doğrulamaz. [MinIO güvenlik bülteni](https://github.com/minio/minio/security/advisories/GHSA-hv4r-mvr4-25vw)
 
 ## Kurtarılabilir yapıtları saklayın {#retain-recoverable-artifacts}
 
@@ -949,31 +939,35 @@ S3 sunucusunun koşullu yazma uyumluluğunun yanı sıra güvenlik desteğini de
 omnitron release prune --keep 5
 ```
 
-`--yes` olmadan budama komutu neleri kaldıracağını raporlar. Uygulanan budama, en son dağıtım kayıtlarında adı geçen sürümleri korur. Bu geçmişe erişilemiyorsa veya kayıtlı bir sürümün kimliği yoksa, normal uygulanan budama işlemi reddedilir. Bu koruma mevcut işlem kimliğini doğrulamaz; silme işleminden önce kurtarma yapıtlarını açıkça saklayın ve bant dışı dağıtımları inceleyin.
+`--yes` olmadan `prune` komutu neleri kaldıracağını raporlar. Uygulanan budama (pruning), en son dağıtım kayıtları tarafından adlandırılan sürümleri korur. Bu geçmiş kullanılamıyorsa veya kayıtlı bir sürümün kimliği yoksa, normal uygulanan budama işlemi reddedilir. Bu koruma mevcut süreç kimliğini doğrulamaz; kurtarma yapıtlarını açıkça saklayın ve silmeden önce bant dışı (out-of-band) dağıtımları inceleyin.
 
-Bir yapıtı saklamak kurtarmanın yalnızca bir parçasıdır. Önceki bir uygulamanın mevcut şemayla hâlâ uyumlu olması gerekir. Bkz. [Üretime hazırlık](../deployment/production-readiness.md).
+Bir yapıtı saklamak kurtarmanın yalnızca bir parçasıdır. Önceki bir uygulamanın mevcut şema ile hâlâ uyumlu olması gerekir. Bkz.
+[Üretime hazırlık](../deployment/production-readiness.md).
 
 ## Proje aracı entegrasyonu {#project-tool-integration}
 
 Uygulamaya özgü problar ve hesap araçları uygulama deposuna aittir. Omnitron düğüm aktarımını, dağıtım koordinasyonunu ve konteyner adreslerini sağlar.
 
-Konteyner ortamı `<PROJECT>_PG_CONTAINER`, `<PROJECT>_REDIS_CONTAINER` ve `<PROJECT>_GATEWAY_CONTAINER` değişkenlerini kullanır. Ad alanı, noktalama işaretlerinin alt çizgiyle değiştirildiği ve büyük harfe çevrildiği kayıtlı proje adından gelir. Değerler, yığının gerçek konteyner ön ekini kullanır. Bu nedenle `sample` adlı bir proje, konteynerleri özel bir ön ek kullansa bile `SAMPLE_PG_CONTAINER` değişkenini alır.
+Konteyner ortamı `<PROJECT>_PG_CONTAINER`, `<PROJECT>_REDIS_CONTAINER` ve `<PROJECT>_GATEWAY_CONTAINER` değişkenlerini kullanır. Ad alanı, kayıtlı proje adından türetilir; büyük harfe çevrilir ve noktalama işaretleri alt çizgiyle değiştirilir. Değerler yığının gerçek konteyner ön ekini kullanır. Bu nedenle `sample` adlı bir proje, konteynerleri özel bir ön ek kullansa bile `SAMPLE_PG_CONTAINER` değişkenini alır.
 
 Bu sözleşme, özel bir uygulamanın kimliğini çerçevenin bir parçası haline getirmeden bir entegrasyon test ortamı olarak kalmasını sağlar.
 
-Operatör tarafındaki TypeScript araçları `@omnitron-dev/omnitron/operations` üzerinden `createDaemonClient`, `ExecutionService`, `RemoteDeployer`, `buildBundle`, `archiveBundle` ve `StackInfrastructureManager` bileşenlerini içe aktarabilir. Bu bir sunucu/CLI giriş noktasıdır: bunu tarayıcı paketlerinin dışında tutun ve aktarım kimlik bilgilerini arka plan servisinin kasasında saklamasına izin verin. Dağıtımları çalıştırmak ve izlemek için olağan arayüz olarak standart CLI ve Console ardışık düzenleri kullanılmaya devam eder.
+Operatör tarafındaki TypeScript araçları `createDaemonClient`, `ExecutionService`, `RemoteDeployer`, `buildBundle`, `archiveBundle` ve `StackInfrastructureManager` öğelerini `@omnitron-dev/omnitron/operations` üzerinden içe aktarabilir.
+Bu bir sunucu/CLI giriş noktasıdır: tarayıcı paketlerinden uzak tutun ve aktarım kimlik bilgilerinin arka plan servisi tarafından kasasında saklanmasını sağlayın. Dağıtımları çalıştırmak ve izlemek için arayüz olarak standart CLI ve Console işlem hatları (pipelines) kullanılmaya devam eder.
 
 ### Dağıtım alındısını doğrulayın {#deployment-target}
 
-Bir Pipeline, bir derlemeyi hazırladıktan sonra başarıyla tamamlanabilir. Amaçlanan uygulamayı da etkinleştirip etkinleştirmediğini anlamak için kaydedilen hedefi ve yürütme alındısını ayrı ayrı kontrol edin. `@omnitron-dev/omnitron/deployment-target` içindeki yardımcılar üç soruyu yanıtlar.
+Bir Pipeline, bir derlemeyi hazırladıktan (staging) sonra başarıyla tamamlanabilir. Amaçlanan uygulamayı da etkinleştirip etkinleştirmediğini anlamak için kayıtlı hedefi ve yürütme alındısını ayrı ayrı kontrol edin. `@omnitron-dev/omnitron/deployment-target` içindeki yardımcılar üç soruyu yanıtlar.
 
 | Soru | Kontrol |
 | --- | --- |
-| Bu amaçlanan rota mı? | `registeredDeploymentTarget`, yeniden deneme veya bağımlılık olmaksızın tek bir koşulsuz Xec adımından `OMNITRON_DEPLOYMENT_TARGET` değerini okur. Hedef; projeyi, yığını, düğüm kimliğini, operatör commit'ini, revizyonu ve yapıt özetini bağlar. Düğüm, adımla eşleşmelidir. |
-| Bu gözden geçirilmiş istek miydi? | `matchesDeploymentRequest` çalıştırma ve Pipeline kimliklerini, beklenen tanım revizyonunu, hedefi ve isteğe bağlı inceleme özetini karşılaştırır. Parametreli bir çalıştırma geçerli kabul edilemez. |
-| Etkinleştirme bildirildi mi? | `deploymentConfirmed`, çalıştırma ve tek Xec adımı için başarı, sıfır çıkış kodu ve yalnızca `status: "confirmed"` ile eşleşen `deployment` içeren son bir JSON satırı gerektirir. |
+| Bu amaçlanan rota mı? | `registeredDeploymentTarget`, yeniden denemesi veya bağımlılığı olmayan tek bir koşulsuz Xec adımından `OMNITRON_DEPLOYMENT_TARGET` değerini okur. Hedef; proje, yığın, düğüm kimliği, operatör commit'i, revizyon ve yapıt özetini (digest) bağlar. Düğüm adımla eşleşmelidir. |
+| Bu incelenen istek miydi? | `matchesDeploymentRequest`, çalıştırma ve Pipeline kimliklerini, beklenen tanım revizyonunu, hedefi ve isteğe bağlı inceleme özetini karşılaştırır. Parametreli bir çalıştırma geçerli sayılamaz. |
+| Etkinleştirmeyi bildirdi mi? | `deploymentConfirmed`, çalıştırma ve tek Xec adımı için başarı, sıfır çıkış kodu ve yalnızca `status: "confirmed"` ile eşleşen `deployment` içeren bir son JSON satırı gerektirir. |
 
-Kapsamlı keşfin ilk iki sonucunda `checkedDeploymentCatalog` kullanın. Kapsamı yok sayan eski denetleyicilerden gelen ilgisiz satırları reddeder. Kaydedilmiş bir rota herhangi bir yetki vermez. Mevcut işlem durumu için [çalışan sürüm](#understand-what-is-built-and-what-is-running) bölümünü izleyin.
+Kapsamlı keşfin ilk iki sonucunda `checkedDeploymentCatalog` kullanın.
+Kapsamı yok sayan eski denetleyicilerden gelen ilgisiz satırları reddeder.
+Kayıtlı bir rota herhangi bir yetki vermez. Mevcut süreç durumu için [çalışan sürümü](#understand-what-is-built-and-what-is-running) takip edin.
 
 ## Komut referansı {#command-reference}
 
@@ -981,59 +975,70 @@ Kapsamlı keşfin ilk iki sonucunda `checkedDeploymentCatalog` kullanın. Kapsam
 | --- | --- |
 | `omnitron release build <project>` | Sabitlenmiş proje ve çalışma zamanı commit'lerini derler |
 | `omnitron release list` | Denetleyici yapıtlarını ve kayıtlı dağıtım geçmişini listeler |
-| `omnitron release status <project>` | Yığın yerleşimini, işlem durumunu ve ayrı dağıtım geçmişini gözlemler |
-| `omnitron release show <id>` | Commit'leri, kapıları ve yapıtları inceler |
+| `omnitron release status <project>` | Yığın yerleşimini, süreç durumunu ve ayrı dağıtım geçmişini gözlemler |
+| `omnitron release show <id>` | Commit'leri, kapıları (gates) ve yapıtları inceler |
 | `omnitron release attest <id>` | Bir yığın için prob sonuçlarını kaydeder |
-| `omnitron release push <id>` | Yapılandırılan yapıt deposuna yükler |
-| `omnitron release pull <id>` | Depolanmış bir sürümü çeker ve doğrular |
+| `omnitron release push <id>` | Yapılandırılmış yapıt deposuna yükler |
+| `omnitron release pull <id>` | Saklanan bir sürümü getirir ve doğrular |
 | `omnitron release prune` | Saklama politikasını önizler veya uygular |
 
-Tam seçenek kümesi için bir komutta `--help` parametresini kullanın.
+Tam seçenek kümesini görmek için bir komutta `--help` kullanın.
 
-## Çalışan sürüme zarar vermeden hazırlama {#prepare-without-damaging-the-running-release}
+## Çalışan sürümü bozmadan hazırlık yapma {#prepare-without-damaging-the-running-release}
 
-Uzak uygulama kurulumu, paket sürümü ve yapıt özetiyle (artifact digest) tanımlanan ayrı bir dizin kullanır. Bir paket sürümünü yeniden kurmak, o anda çalışan dizini temizlemez. Başarısız bir aktarım, arşiv doğrulaması veya hedef kontrolü, mevcut uygulama dosyalarını olduğu gibi bırakır. Denetlenmiş sürümler (checked releases), hedefe ulaştığında asla paket kurulumu yapmaz. Açıkça belirtilen eski geliştirme paketi (legacy development bundle) yolu ayrı kurulum ve motor kontrollerine sahiptir; reddedilen bir denetlenmiş sürüm için yedek bir yol değildir.
+Uzak uygulama kurulumu, paket sürümü ve yapıt özetiyle tanımlanan ayrı bir dizin kullanır. Bir paket sürümünü yeniden kurmak, o anda çalışan dizini temizlemez. Başarısız bir aktarım, arşiv doğrulaması veya hedef kontrolü mevcut uygulama dosyalarını yerinde bırakır. Denetimli sürümler varışta hiçbir zaman paket kurmaz. Açık eski geliştirme paketi yolu ayrı kurulum ve motor kontrollerine sahiptir; reddedilen bir denetimli sürüm için geri dönüş yolu değildir.
 
-Kurulum makbuzu; değişmemiş uygulama SDK'sını ve yükünü, üretici ve tüketici kimliklerini, tam yürütme hedefini ve fiziksel sahip (owner) bağlamasını kaydeder. SDK baytları eşleşse bile başka bir sahibin makbuzunun yeniden kullanılması reddedilir. Hazırlık aşaması bir uygulama modülünü değerlendirmez. Kurulmuş bir girdi, önyükleme içebakışı (bootstrap introspection) veya betik yürütmesinden önce makbuz kontrolünden geçmelidir; eksik veya değiştirilmiş bir makbuz, onu sessizce bir geliştirme uygulamasına dönüştüremez.
+Kurulum makbuzu değişmemiş uygulama SDK'sını ve yükünü, üretici ve tüketici kimliklerini, tam yürütme hedefini ve fiziksel sahip bağlamasını kaydeder. SDK baytları eşleşse bile başka bir sahibin makbuzunu yeniden kullanmak reddedilir. Hazırlık bir uygulama modülünü değerlendirmez. Kurulu bir girdi, önyükleme içebakışı veya betik yürütmesinden önce makbuz kontrolünden geçmelidir; eksik veya değiştirilmiş bir makbuz onu sessizce bir geliştirme uygulamasına dönüştüremez.
 
-Her düğüm için, yeni önyükleme tanımları yayınlanmadan önce seçilen tüm yapıtların başarıyla kurulması ve geçişlerinin (migration) tamamlanması gerekir. Hazırlıklardan biri başarısız olursa o düğümdeki hiçbir aday etkinleştirilmez. Daha önce başarılı olan geçişler halihazırda veritabanına işlenmiş (commit) olabilir: bu işlem uygulama veritabanları arasında tek bir atomik işlem (transaction) değildir. Geriye dönük uyumlu şema değişiklikleri ve doğrulanmış veritabanı yedekleri kullanın.
+Her düğüm için, yeni önyükleme tanımları yayımlanmadan önce seçilen tüm yapıtlar başarıyla kurulmalı ve geçiş (migration) işlemlerini tamamlamalıdır. Bir hazırlık başarısız olursa o düğümdeki hiçbir aday etkinleştirilmez. Daha önceki başarılı geçişler zaten işlenmiş olabilir: bu, uygulama veritabanları genelinde tek bir işlem (transaction) değildir. Geriye dönük uyumlu şema değişiklikleri ve doğrulanmış veritabanı yedekleri kullanın.
 
-Yayınlama işlemi, seçili dağıtım dışındaki uygulamaların tanımlarını korur, açık konak-yükseltme (host-upgrade) sözleşmesinin sürüm yollarını kancalarını koruyarak günceller ve özel önyükleme dosyalarını atomik dosya değişimiyle yazar. Düğüm üzerindeki özel bir kayıt anlık görüntüsü (snapshot), yayınlama veya kayıt başarısızlığı sonrasında önceki yapılandırmanın geri yüklenmesini destekler. Çok dosyalı bir yayınlama kesintiye uğrayabilir; konak-yükseltme ön kontrolü (preflight) tutarsız yapılandırmayı reddeder. Yapılandırmanın geri yüklenmesi tek başına çalışan süreçlerin geri alındığını kanıtlamaz; uygulama sağlığını ve dağıtım sonucunu inceleyin.
+Yayımlama, seçilen dağıtımın dışındaki uygulamaların tanımlarını korur, açık ana bilgisayar yükseltme sözleşmesinin sürüm yollarını kancalarını muhafaza ederek günceller ve özel önyükleme dosyalarını atomik dosya değişimiyle yazar. Düğüm üzerindeki özel bir kayıt anlık görüntüsü, yayımlama/kayıt hatası sonrasında önceki yapılandırmanın geri yüklenmesini destekler. Çok dosyalı bir yayımlama kesintiye uğrayabilir; ana bilgisayar yükseltme ön kontrolü tutarsız yapılandırmayı reddeder. Yapılandırmanın geri yüklenmesi tek başına çalışan süreçlerin geri alındığını kanıtlamaz; uygulama sağlığını ve dağıtım sonucunu inceleyin.
 
 ### Çalışan çalışma kopyasının ilerisinden derleme {#published-source}
 
-Temiz ve kayıtlı bir çalışma kopyasının A revizyonunda kalması gerekirken yayınlanan dalının (branch) B revizyonu için hazır olduğunu varsayalım. Tek bir `xec update stack-auto` işlemi için, ayrı bir özel politikada `builder` altına bir `publishedSource` nesnesi ekleyin. Bu nesne tam olarak üç alan alır.
+Temiz ve kayıtlı bir çalışma kopyasının A revizyonunda kalması gerekirken yayımlanan dalının B revizyonu için hazır olduğunu varsayalım. Tek bir `xec update stack-auto` işlemi için, ayrı bir özel ilkede `builder` altına bir `publishedSource` nesnesi ekleyin. Bu nesne tam olarak üç alan alır.
 
 | Alan | Gerekli kanıt |
 | --- | --- |
-| `localCommit` | A'nın tam SHA değeri. Alınan (checked-out) dal, yerel dal referansı ve HEAD birbiriyle uyuşmalıdır. |
-| `commit` | A'dan türeyen farklı bir commit olan B'nin tam SHA değeri. Yerel uzak-izleme (remote-tracking) referansı ve uzak depo tarafından duyurulan dalın her ikisi de B'yi göstermelidir. |
-| `remoteSha256` | Onaylanmış getirme (fetch) URL'sinin sondaki yeni satır karakteri olmadan küçük harfli SHA-256 özeti. Uzak deponun tek bir getirme URL'si ve bununla birebir aynı tek bir gönderme (push) URL'si olmalıdır. |
+| `localCommit` | A'nın tam SHA değeri. Geçiş yapılmış dal, yerel dal referansı ve HEAD uyuşmalıdır. |
+| `commit` | A'dan türeyen farklı bir işleme olan B'nin tam SHA değeri. Yerel uzak-izleme referansı ve uzak depo tarafından duyurulan dalın her ikisi de B'yi göstermelidir. |
+| `remoteSha256` | Onaylı getirme (fetch) URL'sinin sonunda yeni satır olmayan küçük harfli SHA-256 özeti. Uzak deponun tek bir getirme URL'si ve bununla birebir aynı olan tek bir gönderme (push) URL'si olmalıdır. |
 
-Başlatıcı (issuer), doğrulanan izleme referansından temiz bir anlık görüntü derler ve kayıtlı çalışma kopyası ile bağımlılıklarını olduğu gibi bırakır. Gönderimden (dispatch) önce revizyonlardan herhangi birinde veya uzak depoda yapılan bir değişiklik güncellemeyi engeller. İnceleme, hazırlık, etkinleştirme ve kaybolan bir yanıt sonrası mutabakat (reconciliation) işlemleri için aynı politikayı koruyun. Daha sonra dalda yapılan bir değişiklik, gönderilmiş bir işlemin çalışıp çalışmadığını size söyleyemez. Başka bir karar vermeden önce makbuzunu inceleyin.
+Yayımlayıcı, doğrulanan izleme referansından temiz bir anlık görüntü derleyerek kayıtlı çalışma kopyasını ve bağımlılıklarını yerinde bırakır. Gönderim öncesinde her iki revizyonda veya uzak depoda yapılan bir değişiklik güncellemeyi engeller. Kayıp bir yanıt sonrasında inceleme, hazırlık, etkinleştirme ve mutabakat için aynı ilkeyi koruyun. Sonradan yapılan bir dal değişikliği, gönderilmiş bir işlemin çalışıp çalışmadığını size söyleyemez. Başka bir karar vermeden önce makbuzunu inceleyin.
 
-Bu mod `--watch` seçeneğini dışlar. Yerel dalı izlemek için `publishedSource` alanını çıkarın. Bir backend devri (handoff) için, [geçmiş bağlama makbuzlarını](./backend-handoff.md#historical-mounts) ayrıca doğrulayın.
+Bu mod `--watch` seçeneğini dışlar. Yerel dalı takip etmek için `publishedSource` alanını atlayın. Bir arka uç devri için, varsa [tarihsel bağlama makbuzlarını](./backend-handoff.md#historical-mounts) ayrıca doğrulayın.
 
-### Eski site trafik sunarken ağ geçidini hazırlama {#prepare-gateway}
+### Eski site trafiğe hizmet verirken ağ geçidini hazırlama {#prepare-gateway}
 
-Doğrudan bir ağ geçidi (direct gateway) için, **ilk** Files teslimatı sırasında hazırlama (staging) isteyin. İncelenmiş bir uygulama politikasına sahip derlenmiş bir denetleyici çalışma kopyasından, geçiş yapmadan önce sonucu incelemek için hazırlık aşamasında durun.
+Doğrudan bir ağ geçidi için, **ilk** Files teslimatı sırasında hazırlama (staging) isteyin. İncelenmiş bir uygulama ilkesine sahip derlenmiş bir denetleyici çalışma kopyasından, geçiş yapmadan önce sonucu incelemek için hazırlık aşamasında durun.
 
 ```bash
 pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --stage-direct-gateway
 ```
 
-Hazırlık aşaması, özgün site canlı kalırken aday ağacı doğrular. Mevcut bir hazırlık, özgün girdilerini korur. Etkinleştirme sırasında `preserve` geçişi, çalışan altyapıyı ve incelenen kaynak ile hedef ağaçlarını kontrol eder. Geri dönüş (return) işlemi de seçilen nesli (generation) kontrol eder.
+Hazırlık, orijinal site canlı kalırken aday ağacı doğrular. Mevcut bir hazırlık kendi orijinal girdilerini korur. Etkinleştirme sırasında `preserve` geçişi, çalışan altyapıyı ve incelenmiş kaynak ile hedef ağaçları kontrol eder. Bir geri dönüş de seçili nesli kontrol eder.
 
-Sürüm mevcut bir OpenResty modülünü değiştiriyorsa, her iki eş (peer) de `--stage-gateway-lua` seçeneğini desteklemelidir. Bunu ilk hazırlıkta `--stage-direct-gateway` ile birlikte ekleyin. Bağlı (mounted) ağaçta yalnızca `0644` kipine sahip tek bir normal `lua/<name>.lua` dosyası değişebilir. Dizin, aynı ağ geçidi konteynerinde salt okunur (read-only) olarak bağlı kalmalıdır.
+Sürüm mevcut bir OpenResty modülünü değiştiriyorsa, her iki eşin de `--stage-gateway-lua` seçeneğini desteklemesi gerekir. İlk hazırlıkta bunu `--stage-direct-gateway` ile birlikte ekleyin. Bağlanan ağaçta yalnızca `0644` kipine sahip tek bir olağan `lua/<name>.lua` dosyası değişebilir. Dizin, aynı ağ geçidi kapsayıcısında salt okunur olarak bağlı kalmalıdır.
 
-Bekletilen duraklama (retained stop) sırasında alıcı, bağlı baytları doğrular, yapılandırmayı test eder ve doğrulamanın ardından tek bir yeniden yüklemeye (reload) izin verir. Aynı ana süreç (master) altında kararlı yedek çalışan süreçlerin (workers) oluştuğunu gözlemlemelidir. Bir yanıt eksikse veya çalışan süreçler sapma gösteriyorsa, her iki derlemeyi, duraklama kaydını ve alıcı günlüğünü (journal) saklayın. Başka bir işlem yapmadan önce bu işlemin mutabakatını yapın. Yeniden yüklemeyi tekrarlamayın.
+Tutulan durdurma sırasında alıcı, bağlı baytları doğrular, yapılandırmayı test eder ve doğrulamanın ardından tek bir yeniden yüklemeye izin verir. Aynı ana süreç altında kararlı yedek işçi süreçleri gözlemlemelidir. Bir yanıt eksikse veya işçiler sapma gösteriyorsa, her iki derlemeyi, durdurma kaydını ve alıcı günlüğünü saklayın. Başka bir eylemde bulunmadan önce işlemin mutabakatını yapın. Yeniden yüklemeyi tekrarlamayın.
 
-`omnitron fleet publish-assets` değişmez herkese açık varlıkları (immutable public assets) ayrı olarak korur. Bir düğüm kimliği (node ID) veya `--local` seçin ve sahip ile sabitlenmiş kaynak envanterlerini içeren `--request` parametresini sağlayın. Makbuz, eklenen ve yeniden kullanılan dosyaları raporlar. Bu sayede eski hash'lenmiş parçalar (chunks) bir geçiş boyunca tarayıcılar için erişilebilir kalabilir.
+Doğrudan bir ağ geçidi yüklemesi yayımlamadan önce reddedilirse, alıcı CLI `GATEWAY_UPLOAD_REFUSED` ile çıkar ve canlı seçiciyi ya da çalışan uygulamaları değiştirmeden alıcı günlüğünü korur. Hem denetleyici hem de alıcı CLI, yalnızca statik içerikli tek bir yeniden denemeyi inceleyebilir:
 
-Dağıtım protokolü üç gizli alıcı komutu kullanır. `omnitron fleet stage-static` yüklenen bir ağacı doğrular, `omnitron fleet select-static` doğrudan seçiciyi kontrol eder veya değiştirir ve `omnitron fleet gateway-operation` onaylanmış bir yayınlamayı yürütür. Bu yardımcı komutları elle çağırmak yerine incelenmiş dağıtım iş akışını çalıştırın. Bkz. [konak yükseltme kılavuzu](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md).
+```bash
+pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --review-installation <attempt-id>
+pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --retry-installation <review-digest>
+```
 
-### Sonraki arka plan hizmeti başlangıcını doğrulama {#verify-daemon-startup}
+İnceleme ve yeniden deneme sırasında `--stage-direct-gateway` ve `--stage-gateway-lua` seçeneklerini atlayın; Xec, orijinal hazırlama girdilerini hazırlık günlüğünden kurtarır. İnceleme; orijinal isteği, alıcıdaki her iki kurulu uygulama ağacını, canlı seçiciyi ve ret kanıtını doğrular (protokol 1 arşiv boyutu ve SHA-256 ile eşleşen dokunulmamış tek reddedilen yüklemeyi kontrol eder; protokol 2 tipli ret mührünü doğrular). Yeniden deneme; uygulamaları yeniden kurmadan, seçiciyi değiştirmeden veya ağ geçidini yeniden yüklemeden yalnızca statik ağacı hazırlar.
 
-Kontrollü bir arka plan hizmeti (daemon) yükseltmesinden önce Omnitron, hizmet veren envanteri yeni bir arka plan hizmetinin diskten yükleyeceği yapılandırmayla karşılaştırır. Eksik uygulamalar veya güncel olmayan sürüm yolları, arka plan hizmeti durdurulmadan önce ön kontrolün (preflight) başarısız olmasına neden olur. Çatallanan (forked) bir arka plan hizmetinin gerçek Node yürütülebilir dosyası yakalanır ve konağın genel Node bağlantısını değiştirmeden kontrollü yeniden başlatma için yeniden kullanılır. Systemd yükseltmeleri, yakalanan birimin çalışma zamanı bağlamasını korur. Geri yükleme sonrasında uygulamaya özgü sağlık kontrolleri geçmelidir.
+Kapsayıcıları korunan bir yerel çalışma ağacı yığını için, tek bir yerel `lua/*.lua` değişikliğini Git işlemelerine ve canlı bağlı dosyalara göre incelemek ve tasdik etmek üzere [`omnitron stack reload-gateway`](./cli.md#reload-local-gateway) komutuna bakın.
 
-Çalışma zamanı olmayan yeni düğümler varsayılan olarak Node 22.23.4 kullanır. Mevcut çalışma zamanları bir dağıtım tarafından genel olarak değiştirilmez. Başka yazılımlar çalıştıran bir konağı yükseltirken uygulama motoru uyumluluğunu kontrol edin ve kapsamı açıkça belirlenmiş bir çalışma zamanı veya denetleyici (supervisor) yapılandırması kullanın.
+`omnitron fleet publish-assets`, değişmez herkese açık varlıkları ayrı olarak saklar. Bir düğüm kimliği veya `--local` seçin ve sahip ile sabitlenmiş kaynak envanterlerini içeren `--request` parametresini sağlayın. Makbuz, eklenen ve yeniden kullanılan dosyaları raporlar. Bu, geçiş sırasında eski özetlenmiş (hashed) parçaların tarayıcılar için erişilebilir kalmasını sağlayabilir.
+
+Dağıtım protokolü, yayımlamadan önce kayıtlı hizmet hesabı olarak özel `0600` arşiv tanımlayıcıları (`O_CREAT|O_EXCL|O_NOFOLLOW`, 512 MiB sınırı) ve tanımlayıcı-kimlik kontrolleriyle çalıştırılan gizli alıcı komutlarını kullanır: `omnitron fleet verify-published` her iki kurulu uygulama ağacını ve sahip kanıtını doğrular, `omnitron fleet probe-static` hizmet hesabını ve özel kilit dizinini kontrol eder, `omnitron fleet receive-static` arşivi stdin üzerinden aktarır ve doğrular, `omnitron fleet review-static` ret kanıtını salt okunur olarak inceler, `omnitron fleet select-static` doğrudan seçiciyi kontrol eder veya değiştirir ve `omnitron fleet gateway-operation` onaylanmış bir yayımlamayı yönetir. Bu işçileri elle çağırmak yerine incelenmiş dağıtım iş akışını çalıştırın. Bkz. [ana bilgisayar yükseltme kılavuzu](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md).
+
+### Sonraki arka plan hizmeti başlatmasını doğrulama {#verify-daemon-startup}
+
+Kontrollü bir arka plan hizmeti (daemon) yükseltmesinden önce Omnitron, hizmet veren envanteri yeni bir arka plan hizmetinin diskten yükleyeceği yapılandırmayla karşılaştırır. Eksik uygulamalar veya bayat sürüm yolları, arka plan hizmetini durdurmadan önce ön kontrolde başarısız olur. Çatallanmış bir arka plan hizmetinin gerçek Node yürütülebilir dosyası yakalanır ve ana bilgisayarın genel Node bağlantısı değiştirilmeden kontrollü yeniden başlatma için yeniden kullanılır. Systemd yükseltmeleri yakalanan birimin çalışma zamanı bağlamasını korur. Geri yüklemenin ardından uygulamaya özgü sağlık kontrollerinin geçmesi gerekir.
+
+Çalışma zamanı bulunmayan yeni düğümler varsayılan olarak Node 22.23.4 sürümünü kullanır. Mevcut çalışma zamanları bir dağıtım tarafından genel olarak değiştirilmez. Başka yazılımlar çalıştıran bir ana bilgisayarı yükseltirken uygulama motoru uyumluluğunu kontrol edin ve açıkça kapsamlandırılmış bir çalışma zamanı veya denetleyici (supervisor) yapılandırması kullanın.

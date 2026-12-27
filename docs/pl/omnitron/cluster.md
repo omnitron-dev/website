@@ -6,7 +6,7 @@ title: "Klaster i flota"
 description: "Omnitron wielowęzłowy — wybór lidera, replikacja stanu, operacje na flocie."
 locale: "pl"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # Klaster i flota {#cluster-fleet}
@@ -537,7 +537,7 @@ Rozruch w przód po zewnętrznej podmianie wymaga osobnego skrótu `review-forwa
 `omnitron service system-transition-worker` to ukryty worker
 uruchamiany przez mechanizm przejścia. Nie wywołuj go ręcznie.
 
-Zobacz [przewodnik aktualizacji hosta 0.4.39](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md),
+Zobacz [przewodnik aktualizacji hosta 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md),
 aby poznać wymagane dane kwalifikacyjne, warunki dopuszczenia oraz procedury odzyskiwania.
 
 ## Wzorce wieloregionowe {#multi-region-patterns}

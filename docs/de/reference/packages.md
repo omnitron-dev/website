@@ -3,51 +3,51 @@ sidebar_position: 1
 id: "de/reference/packages"
 slug: "/de/docs/reference/packages"
 title: "Paketindex"
-description: "Alle aus dem Monorepo bereitgestellten Pakete, gruppiert nach Rolle."
+description: "Jedes aus dem Monorepo ausgelieferte Paket, gruppiert nach Rolle."
 locale: "de"
 canonicalId: "reference/packages"
-canonicalSha256: "eafa5abed6233a4a"
+canonicalSha256: "cfeb2585dcc0a3a6"
 ---
 
 # Paketindex {#package-index}
 
 Diese Pakete stammen aus der [privaten Omnitron-Registry](../getting-started/package-registry.md). Konfigurieren Sie Ihr Projekt und prüfen Sie den Lesezugriff, bevor Sie die Installationsbefehle ausführen.
 
-Wählen Sie ein Paket je nach dem Teil des Systems, den Sie entwickeln. Der [API-Index](./api-index.mdx) listet die öffentlichen Einstiegspunkte und Symboldeklarationen am indexierten Commit auf. Bei einem Source-SDK oder einer Anwendung mit gemischten Versionen lesen Sie den [Kompatibilitätsleitfaden](./compatibility.md) und die [Kompositionsgrenzen](../foundations/composition.md).
+Wählen Sie ein Paket passend zu dem Teil des Systems, den Sie entwickeln. Der [API-Index](./api-index.mdx) führt die öffentlichen Einstiegspunkte und Symboldeklarationen am indexierten Commit auf. Für ein Quell-SDK oder eine Anwendung mit gemischten Versionen prüfen Sie den [Kompatibilitätsleitfaden](./compatibility.md) sowie die [Kompositionsgrenzen](../foundations/composition.md).
 
 ## Serverseitig / Backend {#server-side--backend}
 
 ### Kern-Framework {#core-framework}
 
-| Paket | Inhalt | Erforderlich? |
-| ----- | ------ | :-----------: |
-| [`@omnitron-dev/titan`](../titan/overview.md) | Backend-Framework — DI, Module, Lebenszyklus, **serverseitiges Netron mit allen 4 integrierten Transporten (HTTP/WS/TCP/Unix)**, Validierung, Fehler | ✓ |
+| Paket | Beschreibung | Erforderlich? |
+| ----- | ------------ | :-----------: |
+| [`@omnitron-dev/titan`](../titan/overview.md) | Backend-Framework — DI, Module, Lifecycle, **serverseitiges Netron mit allen 4 integrierten Transporten (HTTP/WS/TCP/Unix)**, Validierung, Fehlerbehandlung | ✓ |
 
 `@omnitron-dev/titan` ist **eigenständig**. Das serverseitige
-Netron — einschließlich aller Transporte — wird direkt darin als
-Subpath-Exporte mitgeliefert (`@omnitron-dev/titan/netron`,
+Netron — einschließlich aller Transporte — wird darin als Subpfad-Export mitgeliefert
+(`@omnitron-dev/titan/netron`,
 `@omnitron-dev/titan/netron/transport/{http,websocket,tcp,unix}`).
 Für den Server wird kein zusätzliches Paket benötigt.
 
 ### Backend-Module (Opt-in) {#backend-modules-opt-in}
 
 Separat installierbare Pakete aus demselben Workspace-Release. Installieren Sie deklarierte
-Peer-Dependencies und optionale Treiber für das ausgewählte Backend; leiten Sie aus der
-Paketgrenze keine unabhängige Versionskompatibilität ab.
+Peer-Dependencies und optionale Treiber für das gewählte Backend; leiten Sie aus der Paketgrenze keine
+unabhängige Versionskompatibilität ab.
 
 | Paket | Zweck |
 | ----- | ----- |
 | [`@omnitron-dev/titan-auth`](../titan/modules/auth.mdx) | JWT-Authentifizierung (HS256 / RS256 / ES256, JWKS, Token-Cache) |
-| [`@omnitron-dev/titan-cache`](../titan/modules/cache.mdx) | LRU/LFU und optionaler, vom Aufrufer bereitgestellter L2-Adapter |
+| [`@omnitron-dev/titan-cache`](../titan/modules/cache.mdx) | LRU/LFU und optionaler vom Aufrufer bereitgestellter L2-Adapter |
 | [`@omnitron-dev/titan-database`](../titan/modules/database.mdx) | Kysely + Migrationen + RLS-Plugin |
-| [`@omnitron-dev/titan-discovery`](../titan/modules/discovery.mdx) | Redis-basierte Service-Discovery + Heartbeats |
+| [`@omnitron-dev/titan-discovery`](../titan/modules/discovery.mdx) | Redis-basierte Service Discovery + Heartbeats |
 | [`@omnitron-dev/titan-events`](../titan/modules/events.mdx) | In-Process-Event-Bus mit Verlauf |
-| [`@omnitron-dev/titan-health`](../titan/modules/health.mdx) | Health- + Readiness-Probes (k8s-konform) |
+| [`@omnitron-dev/titan-health`](../titan/modules/health.mdx) | Health- + Readiness-Probes (im k8s-Format) |
 | [`@omnitron-dev/titan-lock`](../titan/modules/lock.mdx) | Verteilte Redis-Locks (Lua-Skripte, UUID-Eigentümerschaft) |
-| [`@omnitron-dev/titan-lumen`](../lumen/overview.md) | Von Titan gehostete Dokumentdienste, Zugriffsfilterung, Live-Bearbeitung und MCP-Adapter |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Von Titan gehostete Dokumentdienste, Zugriffsfilterung, Live-Bearbeitung und MCP-Adapter |
 | [`@omnitron-dev/titan-mailer`](../titan/modules/mailer.mdx) | SMTP-Dienst, Templates und optionaler dauerhafter SQL-Outbox-Worker |
-| [`@omnitron-dev/titan-metrics`](../titan/modules/metrics.mdx) | Native Zähler / Gauges / Histogramme und Zeitreihenspeicher; optionaler Textexport |
-| [`@omnitron-dev/titan-notifications`](../titan/modules/notifications.mdx) | Multi-Channel-Zustellung + DLQ + Rotif-Messaging |
+| [`@omnitron-dev/titan-metrics`](../titan/modules/metrics.mdx) | Native Counter / Gauges / Histogramme und Zeitreihenspeicher; optionaler Textexport |
+| [`@omnitron-dev/titan-notifications`](../titan/modules/notifications.mdx) | Multi-Channel-Zustellung + DLQ + rotif-Messaging |
 | [`@omnitron-dev/titan-pm`](../titan/modules/pm.mdx) | Prozessmanager / Worker-Pools / Autoscaling |
 | [`@omnitron-dev/titan-ratelimit`](../titan/modules/ratelimit.mdx) | Token-Bucket / Sliding-Window / Fixed-Window |
 | [`@omnitron-dev/titan-redis`](../titan/modules/redis.mdx) | Redis-Client (Cluster, Sentinel, benannte Instanzen) |
@@ -57,13 +57,13 @@ Paketgrenze keine unabhängige Versionskompatibilität ab.
 
 ## Browserseitig / Frontend {#browser-side--frontend}
 
-| Paket | Framework | Erforderlich wenn |
-| ----- | --------- | ----------------- |
-| [`@omnitron-dev/netron-browser`](../frontend/netron/browser.md) | **Framework-agnostisch** — Vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Worker | Sie entwickeln einen Browser-Client, der ein Titan-Backend aufruft |
-| [`@omnitron-dev/netron-react`](../frontend/netron/react.md) | **Nur React** — optionale Schicht auf Basis von netron-browser | Ihr Frontend verwendet React |
-| [`@omnitron-dev/prism`](../frontend/prism/index.md) | **Nur React** — MUI-v9-Designsystem | Ihr Frontend verwendet React und Sie möchten vorgefertigte Komponenten nutzen |
+| Paket | Framework | Erforderlich, wenn |
+| ----- | --------- | ------------------ |
+| [`@omnitron-dev/netron-browser`](../frontend/netron/browser.md) | **Framework-agnostisch** — Vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | Sie einen Browser-Client entwickeln, der ein Titan-Backend aufruft |
+| [`@omnitron-dev/netron-react`](../frontend/netron/react.md) | **Nur React** — optionale Schicht auf Basis von netron-browser | Ihr Frontend React verwendet |
+| [`@omnitron-dev/prism`](../frontend/prism/index.md) | **Nur React** — MUI-v9-Designsystem | Ihr Frontend React verwendet und Sie vorgefertigte Komponenten möchten |
 
-**Einsatzmatrix:**
+**Nutzungsmatrix:**
 
 | Frontend-Stack | Installation |
 | -------------- | ------------ |
@@ -76,44 +76,53 @@ Paketgrenze keine unabhängige Versionskompatibilität ab.
 | React 19 (Prism) | `netron-browser` + `netron-react` (+ optional `prism`) |
 | Web Worker | Nur `netron-browser` |
 
+## Dokumentation und Veröffentlichung (Lumen) {#documentation-and-publishing-lumen}
+
+| Paket | Rolle |
+| ----- | ----- |
+| [`@omnitron-dev/lumen`](../lumen/overview.md) | Statischer Dokumentations-Compiler, Korpus-Graph, Verifizierungs-Gates, Pagefind-Suche und CLI |
+| [`@omnitron-dev/lumen-ast`](../lumen/authoring.md) | Markdown/PDX-Parser, typisierter AST, HTML/Markdown/Typst-Transformationen, Syntax-Highlighting, Diagramme und MCP-Vertrag |
+| [`@omnitron-dev/lumen-ui`](../lumen/this-site.md) | Dokumentations-Layouts, lokalisierter Suchdialog und Runtime für selektive Island-Hydration |
+| [`@omnitron-dev/lumen-migrate`](../lumen/this-site.md) | Docusaurus-Inhaltsmigration und Routen-/Anker-Vertragsvergleich |
+
 ## Supervisor (Opt-in) {#supervisor-opt-in}
 
-| Paket | Inhalt |
-| ----- | ------ |
-| [`@omnitron-dev/omnitron`](../omnitron/overview.md) | Anwendungs-Supervisor + CLI + Webkonsole + MCP-Server. Optional. Siehe [Titan vs. Omnitron](../foundations/titan-vs-omnitron.md). |
+| Paket | Beschreibung |
+| ----- | ------------ |
+| [`@omnitron-dev/omnitron`](../omnitron/overview.md) | Anwendungs-Supervisor + CLI + Web-Konsole + MCP-Server. Optional. Siehe [Titan vs. Omnitron](../foundations/titan-vs-omnitron.md). |
 
-## Gemeinsame Hilfsprogramme (framework-agnostisch) {#shared-utilities-framework-agnostic}
+## Gemeinsame Hilfsbibliotheken (Framework-unabhängig) {#shared-utilities-framework-agnostic}
 
-Fokussierte Pakete. Werden intern von allen oben genannten
-Paketen genutzt; auch in Projekten außerhalb von Omnitron wiederverwendbar.
+Fokussierte Pakete. Werden intern von allen oben genannten Paketen
+genutzt; auch in Projekten außerhalb von Omnitron wiederverwendbar.
 
 | Paket | Zweck |
 | ----- | ----- |
 | [`@omnitron-dev/access`](../auth/access-policy.md) | Abhängigkeitsfreie Rollen, Berechtigungskataloge und kompilierte Prüfungen |
-| [`@omnitron-dev/common`](../utilities/common.md) | Type-Predicates, Promise-Hilfsfunktionen, Objektwerkzeuge, Datenstrukturen |
+| [`@omnitron-dev/common`](../utilities/common.md) | Typprädikate, Promise-Hilfsfunktionen, Objektwerkzeuge, Datenstrukturen |
 | [`@omnitron-dev/cuid`](../utilities/cuid.md) | Kollisionsresistente, URL-sichere eindeutige IDs |
 | [`@omnitron-dev/eventemitter`](../utilities/eventemitter.md) | Asynchroner Event-Emitter mit Parallel-/Seriell-/Reduce-Ausführung |
 | [`@omnitron-dev/msgpack`](../utilities/msgpack.md) | Erweiterbares MessagePack mit nativen JS-Typen (Date, Map, Set, BigInt, Error) |
-| [`@omnitron-dev/kb`](../utilities/kb.md) | Knowledge-Base-Framework (unterstützt `omnitron kb mcp`) |
-| [`@omnitron-dev/testing`](../testing/testing-package.md) | Runtime-übergreifende Testing-Hilfsprogramme (Node + Bun + Deno) |
+| [`@omnitron-dev/kb`](../utilities/kb.md) | Wissensdatenbank-Framework (Grundlage für `omnitron kb mcp`) |
+| [`@omnitron-dev/testing`](../testing/testing-package.md) | Runtime-übergreifende Test-Hilfsfunktionen (Node + Bun + Deno) |
 
 ### Gemeinsame Interna {#shared-internals}
 
-Es existieren zwei weitere veröffentlichte Pakete, die Sie jedoch
-nicht direkt installieren: Sowohl `titan` als auch `netron-browser` hängen
-von ihnen ab, und genau das ist der Zweck — jedes bildet eine einzige
-Definition, wo früher zwei Kopien auf beiden Seiten der Verbindung auseinanderdrifteten.
+Es existieren zwei weitere veröffentlichte Pakete, von denen Sie keines
+direkt installieren: Sowohl `titan` als auch `netron-browser` hängen von ihnen ab, und
+genau das ist der Zweck — jedes Paket bildet eine zentrale Definition für etwas, das früher
+als Kopienpaar auf beiden Seiten der Verbindung auseinanderlief.
 
 | Paket | Zweck |
 | ----- | ----- |
 | [`@omnitron-dev/netron-protocol`](./protocol.md) | Wire-Pakete, Service-Definitionen, Bezeichner und die gemeinsame Fehlerhierarchie. Abhängigkeitsfrei |
 | [`@omnitron-dev/netron-http-core`](./protocol.md) | Umgebungsneutrale HTTP-Primitive — Cache-Manager, Retry-Manager, Query-Builder, konfigurierbarer Request-Proxy |
 
-Ihre Versionen bewegen sich mit den Paketen, die sie verwenden; pinnen Sie
-diese und nicht die internen Pakete.
+Ihre Versionen entwickeln sich gemeinsam mit den Paketen, die sie nutzen; fixieren Sie
+deren Versionen, nicht diese hier.
 
-Siehe [Protokoll und HTTP-Primitive](./protocol.md) für diese Pakete und
-den [API-Index](./api-index.mdx) für alle deklarierten Einstiegspunkte.
+Siehe [Protokoll und HTTP-Primitive](./protocol.md) für Details zu diesen Paketen und den
+[API-Index](./api-index.mdx) für alle deklarierten Einstiegspunkte.
 
 ## Lizenz {#license}
 
@@ -121,7 +130,7 @@ MIT für jedes Paket.
 
 ## Installationsmatrizen {#install-matrices}
 
-### Nur Backend-Dienst {#backend-service-only}
+### Nur Backend-Service {#backend-service-only}
 
 ```bash
 pnpm add @omnitron-dev/titan
@@ -148,7 +157,7 @@ pnpm add @omnitron-dev/titan
 pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/prism
 ```
 
-### Vollständige Omnitron-überwachte Plattform {#full-omnitron-supervised-platform}
+### Vollständige von Omnitron überwachte Plattform {#full-omnitron-supervised-platform}
 
 ```bash
 pnpm add @omnitron-dev/titan
@@ -158,7 +167,7 @@ pnpm add -D @omnitron-dev/omnitron
 
 ## Siehe auch {#see-also}
 
-- [Installation](../getting-started/installation.md) — ausführliche Installationspfade + Subpath-Importe
+- [Installation](../getting-started/installation.md) — detaillierte Installationspfade + Subpfad-Importe
 - [Titan vs. Omnitron](../foundations/titan-vs-omnitron.md) — was ohne Omnitron läuft
-- [Architektur](../foundations/architecture.md) — wie die Schichten zusammenspielen
+- [Architektur](../foundations/architecture.md) — wie die Schichten zusammengesetzt werden
 - [Vergleich](../comparison.md) — im Vergleich zu alternativen Stacks

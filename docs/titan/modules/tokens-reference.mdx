@@ -147,6 +147,18 @@ tokens are generated from the repository class name. See the
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
 
+### `titan-lumen` {#titan-lumen}
+
+| Token / Constant             | Type / Value                                |
+| ---------------------------- | ------------------------------------------- |
+| `LUMEN_OPTIONS_TOKEN`        | `LumenModuleOptions`                        |
+| `DEFAULT_DOCS_DIR`           | `'docs'`                                    |
+| `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
+| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
+
+`LumenService`, `AccessFilterService` and `LiveEditService` are registered by
+class token in `LumenModule`. See [`titan-lumen`](./lumen.mdx).
+
 ### `titan-metrics` {#titan-metrics}
 
 | Token                       | Type                          |
@@ -265,12 +277,13 @@ class UsersService {
 ## RPC services — what's reachable from the wire {#rpc-services--whats-reachable-from-the-wire}
 
 Most modules expose their API only via DI inside the same process.
-Two modules ship a Netron `@Service` class so the Omnitron CLI /
-web console (or any remote peer) can call them.
+Three modules ship a Netron `@Service` class so the Omnitron CLI,
+web console or another remote peer can call them.
 
 | Module                                  | RPC service name      | When                                                |
 | --------------------------------------- | --------------------- | --------------------------------------------------- |
 | [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` is **provided by the module** when `enableRpcService: true` (default) |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` is **provided by the module** and exposed on your Netron peer with `await peer.exposeService(app.container.resolve(LumenService))` |
 | [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` is **exported, not auto-provided** — register it yourself (the Omnitron daemon does) |
 
 Everything else (`titan-auth`, `titan-cache`, `titan-database`,

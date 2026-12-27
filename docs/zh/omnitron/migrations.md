@@ -5,7 +5,7 @@ title: "数据库迁移"
 description: "通过共享的 Omnitron API 和 CLI 定义、检查并执行数据库迁移。"
 locale: "zh"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # 数据库迁移 {#database-migrations}
@@ -192,7 +192,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 
 不匹配的情况可以识别出未记录的文件、缺失的源码或已更改的校验和。请保留原始清单并排查受影响的角色。`reviewHistoricalMigrationScope` 可以说明受支持打包器的历史生成边界，但它本身并不授予部署权限。
 
-即使源码审查通过，仍存在数据兼容性问题需要验证。请在隔离的 QA 环境中运行恢复资格验证流水线（Pipeline），执行新的写入操作，并使用回退版本检查这些数据行。请保留成功的运行 ID 和探测提交（probe commit）。另请参阅[版本发布证据要求](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline)。
+即使源码审查通过，仍存在数据兼容性问题需要验证。请在隔离的 QA 环境中运行恢复资格验证流水线（Pipeline），执行新的写入操作，并使用回退版本检查这些数据行。请保留成功的运行 ID 和探测提交（probe commit）。另请参阅[版本发布证据要求](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline)。
 
 ## 编程式使用与职责边界 {#programmatic-use-and-responsibility-boundaries}
 

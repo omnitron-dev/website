@@ -6,7 +6,7 @@ title: "클러스터 + 플릿"
 description: "다중 노드 Omnitron — 리더 선출, 상태 복제, 플릿 운영."
 locale: "ko"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # 클러스터 + 플릿 {#cluster-fleet}
@@ -355,7 +355,7 @@ SQLite 증거는 Titan과 Kysera가 지원하는 공개 Omnitron 마이그레이
 `review-forward` 다이제스트가 필요합니다. `omnitron service system-transition-worker`는
 전환 메커니즘에 의해 실행되는 숨겨진 워커입니다. 수동으로 호출하지 마세요.
 
-검증 입력값, 승인 조건 및 복구 절차는 [0.4.39 호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)를
+검증 입력값, 승인 조건 및 복구 절차는 [0.4.40 호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)를
 참고하세요.
 
 ## 멀티 리전 패턴 {#multi-region-patterns}

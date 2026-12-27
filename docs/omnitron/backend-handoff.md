@@ -693,14 +693,36 @@ Check the original command's error and the private execution directory before ta
 
 | State | Action |
 | --- | --- |
+| Need read-only status while public RPC is down | `omnitron --json backend recover /absolute/private/handoff-ID.json --check` reports phase, `previousAdoptionChecked` and `preparationOutcome` (`original-prepared`, `source-active`, `replacement-prepared` or `unconfirmed`) without mutating state |
 | Prepared, original backend has not retired | `omnitron backend abort /absolute/private/handoff-ID.json` resumes it |
 | Backend retired or candidate failed; no backend is alive | `omnitron backend recover /absolute/private/handoff-ID.json` restores the previous artifact with a fresh epoch |
 | Successor is ready, but selection publication was interrupted | `backend recover` validates its artifact, owner, epoch and inventory, then acknowledges that existing process |
+| Managed macOS user `prepared` hold after restored source published `ready` and exited | `omnitron --json backend recover --certified-source --check`, then `--review <sha256>` to archive the unconfirmed hold and authorize same-release continuation |
 | Backend marker belongs to an unrelated live process or the original active backend | Recovery refuses takeover; inspect it or abort a preparation that has not retired |
 | Owner died, inventory changed or checkpoint is stale | Automatic recovery is refused; reconcile actual application state before planning maintenance |
 | Journal commit is uncertain | Recovery reads the durable grant before preparing another epoch |
 
 Recovery checkpoints describe a particular replacement, not a continuously updated backup of project state. They must not be replayed after unrelated configuration or application changes.
+
+For managed macOS user installations where the previous backend exited while the
+owner remained in `prepared`, prepared-source recovery requires a replacement
+guardian advertising `preparedSourceRecoveryProtocol: 1`. Guardian replacement
+verifies both the exited PID and unloaded launchd supervision between `bootout`
+and `bootstrap`, and records `started` before `bootstrap` so resuming an
+interrupted step never issues duplicate `bootout` or `bootstrap` calls. Under a
+durable hold, the guardian cancels only the exact original uncommitted ticket and
+requests one replacement ticket with its persisted `controllerId` rather than
+retrying a lost acknowledgement.
+
+When verifying recovered infrastructure on a `preparedSource` handoff, a frozen
+timed-out Docker health probe (`exitCode: -1`) may be superseded by a later
+passing probe (`exitCode: 0`) only for the identical container ID, `startedAt`,
+running/healthy state and strictly advancing timestamps. `omnitron backend
+installation --recovery` separates environment checks from writer checks and
+reports exact `stateMismatch` categories (`readiness`, `probe-identity`,
+`probe-time`, `state` or `missing`). During `--certified-source` continuation,
+worker pool rotation is permitted only when application membership, generations,
+watches and worker counts match and native infrastructure adoption re-verifies.
 
 ## Diagnostics and access {#diagnostics-and-access}
 

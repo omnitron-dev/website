@@ -305,7 +305,7 @@ A successful source review still leaves a data compatibility question.
 Run the recovery qualification Pipeline in isolated QA, exercise the new
 writes and check the return release against those rows. Keep the successful
 run ID and probe commit. See the
-[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Programmatic use and responsibility boundaries {#programmatic-use-and-responsibility-boundaries}
 

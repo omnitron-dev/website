@@ -23,9 +23,15 @@ and block menus use MUI, so application component overrides and locale settings
 apply inside the workspace too.
 
 `parseResearchMarkdown` recognizes inline and block equations without loading an
-equation renderer. The reader and editor render through Prism's declared KaTeX
+equation renderer. Pass `sourceProfile="docusaurus"` to `ResearchDocument` or
+`parseResearchMarkdown` when rendering documents that declare explicit `{#id}`
+heading anchors and namespaced `#fragment` links (the default `'research'`
+profile treats headings literally). The reader and editor render through Prism's declared KaTeX
 dependency; the Markdown tokenizer ships with Prism. Consumers do not need to
-override a second renderer version.
+override a second renderer version. Diagrams center up to their natural width
+and shrink to 75% on narrow screens before scrolling horizontally; custom
+renderers can share the same sizing via `diagramMediaStyle(viewBox, fit)` and
+`useDiagramFontRevision(fontFamily)` from `@omnitron-dev/prism/components/doc-layout`.
 
 ## One visual system {#one-visual-system}
 
@@ -80,6 +86,10 @@ that also avoid node bounds. Dotted leaders retain the association with displace
 labels; repeated roles are never merged. `edgeLabelGap` and `edgeLabelMaxWidth`
 configure spacing and wrapping. Fit-to-view includes the label extent. Clicking
 a line selects the relation; dragging continues to change only coordinates.
+Expanding the graph opens a full-screen dialog whose accessible name comes from
+the visible graph title (`labels.title`), and pressing Escape or Collapse
+restores keyboard focus to the inline Expand button (`labels.expand` /
+`labels.collapse`).
 
 The host owns persistence, permissions, revision selection and proof checking.
 A visual selection or rendered equation is not a proof certificate. Supply

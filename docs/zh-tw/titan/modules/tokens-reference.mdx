@@ -3,31 +3,35 @@ sidebar_position: 3
 id: "zh-tw/titan/modules/tokens-reference"
 slug: "/zh-tw/docs/titan/modules/tokens-reference"
 title: "Token 與 RPC 參考"
-description: "所有模組的注入 Token 與公開的 RPC 服務一覽。"
+description: "各模組匯出的所有注入 Token 與公開的 RPC 服務。"
 locale: "zh-tw"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "63fd2b2eff1b10fa"
+canonicalSha256: "dd7cc2b773ed85bc"
 ---
 
 # Token 與 RPC 參考 {#tokens-rpc-reference}
 
-本頁提供每個 Titan 模組匯出的 DI Token，以及每個模組註冊的 Netron RPC 服務的單頁查詢表。當您忘記需要注入哪個 Token，或出於安全性／稽核目的而檢視應用程式的外部 RPC 介面時，這份清單會非常實用。
+此單頁參考彙整了 Titan 模組匯出的所有 DI Token，以及模組註冊的所有
+Netron RPC 服務。當您忘記需要注入哪個 Token，或為了安全性／稽核目的
+檢視應用程式對外的 RPC 介面時，都非常實用。
 
-此 Token 清單是由指令碼比對各套件進行檢查，而非僅憑人工聲稱已驗證。在網站存放庫根目錄中，傳入您另外取得之 Omni 原始碼簽出目錄的絕對路徑：
+這份 Token 清單是透過指令碼與各套件進行比對檢查，而非人工宣稱已驗證。
+請從網站儲存庫根目錄執行，並傳入您另外取得的 Omni 原始碼簽出目錄之
+絕對路徑：
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-請將範例路徑替換為您自己的路徑；請參閱[原始碼簽出說明](../../community/contributing.md#work-on-the-documentation)。
+請將範例路徑替換為您自己的路徑；參閱[原始碼簽出說明](../../community/contributing.md#work-on-the-documentation)。
 
-如果本頁面列出了任何 Titan 套件並未匯出的 Token，指令碼就會以非零結束碼結束。
+若本頁列出了任何 Titan 套件並未匯出的 Token，指令碼會以非零結束碼結束。
 
 ## 內建模組 Token {#built-in-module-tokens}
 
 <span class="module-badge">內建 · @omnitron-dev/titan</span>
 
-### `config`（`@omnitron-dev/titan/module/config`） {#config-omnitron-devtitanmoduleconfig}
+### `config` (`@omnitron-dev/titan/module/config`) {#config-omnitron-devtitanmoduleconfig}
 
 | Token                              | 型別                              |
 | ---------------------------------- | --------------------------------- |
@@ -38,15 +42,15 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | `CONFIG_VALIDATOR_SERVICE_TOKEN`   | `ConfigValidatorService`          |
 | `CONFIG_WATCHER_SERVICE_TOKEN`     | `ConfigWatcherService`            |
 
-### `logger`（`@omnitron-dev/titan/module/logger`） {#logger-omnitron-devtitanmodulelogger}
+### `logger` (`@omnitron-dev/titan/module/logger`) {#logger-omnitron-devtitanmodulelogger}
 
-| Token                       | 型別                              |
-| --------------------------- | --------------------------------- |
-| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                   |
-| `LOGGER_TOKEN`              | `ILogger`（根記錄器執行個體）     |
-| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                  |
-| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                    |
-| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                 |
+| Token                       | 型別                                |
+| --------------------------- | ----------------------------------- |
+| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                     |
+| `LOGGER_TOKEN`              | `ILogger`（根 logger 執行個體）     |
+| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                    |
+| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                      |
+| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                   |
 
 ## 官方模組 Token {#official-module-tokens}
 
@@ -67,7 +71,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | -------------------------------- | ----------------------------------- |
 | `CACHE_SERVICE_TOKEN`            | `ICacheService`                     |
 | `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`               |
-| `CACHE_DEFAULT_TOKEN`            | `ICache`（預設快取執行個體）        |
+| `CACHE_DEFAULT_TOKEN`            | `ICache`（預設快取實例）            |
 | `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                      |
 | `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`              |
 
@@ -80,13 +84,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | `DATABASE_CONNECTION`                   | `Kysely`（預設連線）          |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
 
-這些 Token 皆為 `Symbol.for('titan:…')` 符號，但 `DatabaseManager` 與 `DatabaseHealthIndicator` 同時也以其類別參考進行註冊，因此兩種方式皆可注入：
+這些 Token 均為 `Symbol.for('titan:…')` 符號，但 `DatabaseManager` 與 `DatabaseHealthIndicator` 同時也會以其類別參考註冊，因此兩種方式皆可注入：
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-針對 `forFeature(...)` 的儲存庫（repository）註冊，每個儲存庫的 Token 會依據儲存庫類別名稱產生。關於 `forFeature` 的使用模式，請參閱 [`titan-database`](./database.mdx) 頁面。
+針對 `forFeature(...)` Repository 註冊，每個 Repository 的 Token 會依據該 Repository 類別名稱產生。如需瞭解 `forFeature` 的使用模式，請參閱 [`titan-database`](./database.mdx) 頁面。
 
 ### `titan-discovery` {#titan-discovery}
 
@@ -97,7 +101,7 @@ constructor(private readonly db: DatabaseManager) {}
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
 | `REDIS_TOKEN`（模組區域）              | `Redis`                       |
 
-> `titan-discovery` 會匯出**專屬的** `REDIS_TOKEN`（`createToken('TitanDiscovery:Redis')`）——它與 `titan-redis` 的 `REDIS_MANAGER` 並非同一個符號。您可以針對此 Token 提供用戶端執行個體，或讓模組依據其選項自行建立。
+> `titan-discovery` 會匯出其**自有**的 `REDIS_TOKEN`（`createToken('TitanDiscovery:Redis')`）——它與 `titan-redis` 的 `REDIS_MANAGER` 並非同一個符號。您可以針對此 Token 提供用戶端，或讓模組依據其選項自動建立一個。
 
 ### `titan-events` {#titan-events}
 
@@ -111,7 +115,7 @@ constructor(private readonly db: DatabaseManager) {}
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
 
-> `EVENT_METADATA_SERVICE_TOKEN` 與 `EVENT_DISCOVERY_SERVICE_TOKEN` 僅存在於內部，並**不會**從套件進入點重新匯出——其背後的服務為模組私有。上述七個 Token 即為公開的 DI 介面。
+> `EVENT_METADATA_SERVICE_TOKEN` 與 `EVENT_DISCOVERY_SERVICE_TOKEN` 僅存在於內部，**並不會**從套件的匯出入口（barrel）重新匯出——其背後的服務屬於模組私有。上方列出的七個 Token 即為公開的 DI 介面。
 
 ### `titan-health` {#titan-health}
 
@@ -133,6 +137,17 @@ constructor(private readonly db: DatabaseManager) {}
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
 
+### `titan-lumen` {#titan-lumen}
+
+| Token / 常數                 | 型別 / 值                                   |
+| ---------------------------- | ------------------------------------------- |
+| `LUMEN_OPTIONS_TOKEN`        | `LumenModuleOptions`                        |
+| `DEFAULT_DOCS_DIR`           | `'docs'`                                    |
+| `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
+| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
+
+`LumenService`、`AccessFilterService` 與 `LiveEditService` 在 `LumenModule` 中是以類別 Token 進行註冊。請參閱 [`titan-lumen`](./lumen.mdx)。
+
 ### `titan-metrics` {#titan-metrics}
 
 | Token                       | 型別                          |
@@ -143,7 +158,7 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-notifications` {#titan-notifications}
 
-請注意，此套件的命名慣例**省略**了結尾的 `_TOKEN`——符號名稱均無後綴：
+請注意，此套件的命名慣例**省略**了結尾的 `_TOKEN`——符號皆採簡潔名稱：
 
 | Token                                       | 型別                                    |
 | ------------------------------------------- | --------------------------------------- |
@@ -188,9 +203,9 @@ constructor(private readonly db: DatabaseManager) {}
 | ----------------------------------------- | ----------------------------- |
 | `REDIS_MANAGER`                           | `RedisManager`                |
 | `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
-| `getRedisClientToken(namespace?)` 工廠函式 | `IRedisClient`（具名執行個體） |
+| `getRedisClientToken(namespace?)` 工廠函式 | `IRedisClient`（具名實例）   |
 
-預設用戶端會透過 `@InjectRedis()` 裝飾器注入；`getRedisClientToken(namespace)` 則是多用戶端設定時使用的各命名空間（namespace）專用 Token。（`titan-redis` 並未匯出 `REDIS_TOKEN`——其管理員 Token 為 `REDIS_MANAGER`。請注意，`titan-discovery` *確實*有匯出自身的 `REDIS_TOKEN` 用於它所注入的用戶端；兩者互不相干，因此請務必確認匯入來源是哪一個套件。）
+預設用戶端會使用 `@InjectRedis()` 裝飾器進行注入；`getRedisClientToken(namespace)` 則是多用戶端設定時對應各命名空間的 Token。（`titan-redis` 並未匯出 `REDIS_TOKEN`——其管理員 Token 為 `REDIS_MANAGER`。請注意，`titan-discovery` *確實*有匯出自身的 `REDIS_TOKEN`，用於其注入的用戶端；兩者互不相關，因此請確認匯入來源是哪一個套件。）
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -215,11 +230,11 @@ import { getRedisClientToken, type IRedisClient }
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-`titan-telemetry-relay` **不會**定義 DI Token。請直接搭配設定具現化 `TelemetryRelayService`；若需要 DI 風格的注入，請將其作為 `useValue` 提供者接入容器中。
+`titan-telemetry-relay` **並未**定義 DI Token。請直接傳入設定來建立 `TelemetryRelayService` 實例；若需要 DI 風格的注入，可將其作為 `useValue` 提供者接入容器。
 
-## 匯入 Token——慣例作法 {#importing-tokens--the-convention}
+## 匯入 Token——標準慣例 {#importing-tokens--the-convention}
 
-每個模組都會從套件根目錄同時匯出 Token 與其型別，讓您可以用一行程式碼一次引入：
+每個套件都會從套件根目錄同時匯出 Token 及其型別，讓您可以用一行程式碼一次引入：
 
 ```typescript
 import {
@@ -234,22 +249,27 @@ class UsersService {
 }
 ```
 
-> **為何使用具名 Token 而非類別？** Token 能將*合約*與*實作*解耦。測試程式碼可以將模擬的 `CacheService` 註冊到相同的 Token 上，而不需繼承正式環境的類別。
+> **為何使用具名 Token 而非類別？** Token 能將*契約*與*實作*解耦。測試程式碼可以針對相同的 Token 註冊假的 `CacheService`，而不必繼承正式環境的類別。
 
-## RPC 服務 — 可透過網路連線存取的介面 {#rpc-services--whats-reachable-from-the-wire}
+## RPC 服務 — 可透過網路存取的項目 {#rpc-services--whats-reachable-from-the-wire}
 
-大多數模組僅透過同一處理程序內的依賴注入（DI）公開其 API。有兩個模組內建了 Netron `@Service` 類別，讓 Omnitron CLI／Web 主控台（或任何遠端對等節點）得以呼叫它們。
+大多數模組僅在同一個行程內透過 DI 公開其 API。
+有三個模組隨附了 Netron `@Service` 類別，以便 Omnitron CLI、網頁主控台或另一個遠端對等節點可以呼叫它們。
 
-| 模組                                    | RPC 服務名稱          | 提供條件                                            |
+| 模組 | RPC 服務名稱 | 時機 |
 | --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | 當 `enableRpcService: true`（預設）時，**由模組提供** `HealthRpcService` |
-| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` **僅匯出而不自動提供** — 請自行註冊（Omnitron 背景服務已註冊） |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | 當 `enableRpcService: true`（預設值）時，**由模組提供** `HealthRpcService` |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | **由模組提供** `LumenService`，並透過 `await peer.exposeService(app.container.resolve(LumenService))` 在您的 Netron 對等節點上公開 |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | **已匯出但未自動提供** `MetricsRpcService` — 請自行註冊（Omnitron 守護行程會進行註冊） |
 
-其餘所有模組（`titan-auth`、`titan-cache`、`titan-database`、`titan-discovery`、`titan-events`、`titan-lock`、`titan-notifications`、`titan-pm`、`titan-ratelimit`、`titan-redis`、`titan-scheduler`、`titan-telemetry-relay`）**均不會提供 RPC 介面**。網路傳輸合約是由您自己撰寫的 `@Service` 類別所定義；這些模組只提供透過 DI 使用的基礎架構。
+其餘所有模組（`titan-auth`、`titan-cache`、`titan-database`、
+`titan-discovery`、`titan-events`、`titan-lock`、`titan-notifications`、
+`titan-pm`、`titan-ratelimit`、`titan-redis`、`titan-scheduler`、
+`titan-telemetry-relay`）**皆不會提供 RPC 介面**。網路傳輸合約是由您自己的 `@Service` 類別所擁有；這些模組僅提供透過 DI 取用的基礎設施。
 
-**關於 `titan-pm` 的注意事項** — 它不會公開 `pm@…` 服務；而是在您的工作節點執行個體啟動時，對其呼叫 `netron.peer.exposeService(...)`。實際公開的服務是您自己撰寫的服務。
+**關於 `titan-pm` 的注意事項** — 它不會公開 `pm@…` 服務；而是在您的 worker 執行個體啟動時對其呼叫 `netron.peer.exposeService(...)`。公開的服務正是您自行撰寫的服務。
 
-**關於 `titan-discovery` 的注意事項** — 其 `registerService` 方法是用於將項目加入 Redis 登錄檔的內部 API，而非 RPC 端點。服務探索查詢是透過 DI 在處理程序內進行。
+**關於 `titan-discovery` 的注意事項** — 其 `registerService` 方法是用於將項目新增至 Redis 登錄檔的內部 API，而非 RPC 端點。服務探索查詢是在行程內透過 DI 進行。
 
 **停用健康檢查 RPC 介面** — 傳入 `enableRpcService: false`：
 
@@ -259,11 +279,12 @@ TitanHealthModule.forRoot({
 })
 ```
 
-只有在您自行註冊 `MetricsRpcService` 的情況下，`OmnitronMetrics` 才能透過網路存取 — 它沒有模組功能旗標。如果您不希望它透過網路公開，只需不要註冊它即可（或在傳輸層控管公開範圍：不要對外開放 Netron 連接埠，或在其前方加上僅限驗證存取的中介軟體）。
+只有在您自行註冊 `MetricsRpcService` 時，`OmnitronMetrics` 才可被存取 — 它沒有模組功能旗標。
+如果您不希望它透過網路提供存取，只要不註冊它即可（或在傳輸層控制公開範圍：不要對外公開 Netron 連接埠，或在前方加上僅限驗證的中介軟體）。
 
 ## 健康檢查 RPC 方法 {#health-rpc-surface--health100}
 
-查詢 `Health@1.0.0` 以取得完整報告、存活狀態或就緒狀態。[服務實作](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts)中宣告了哪些方法允許匿名呼叫。
+查詢 `Health@1.0.0` 以取得完整報告、存活性或就緒狀態。[服務實作](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) 宣告了哪些方法接受匿名呼叫。
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -273,19 +294,19 @@ await health.live();    // liveness
 await health.ready();   // readiness
 ```
 
-## 安全性強化檢查清單 {#hardening-checklist}
+## 安全強化檢查清單 {#hardening-checklist}
 
 在將 Netron 連接埠對叢集外部公開之前：
 
-- [ ] 使用高強度的 JWT 密鑰或 JWKS 端點設定 `titan-auth`。
-- [ ] 在每個會異動狀態的 `@Public()` 方法上套用 `@Auth(...)`。
-- [ ] 在連接埠前方設定 TLS 終止（透過傳輸選項）。
+- [ ] 使用高強度的 JWT 密鑰 / JWKS 端點設定 `titan-auth`。
+- [ ] 在每個會修改狀態的 `@Public()` 方法上套用 `@Auth(...)`。
+- [ ] 在連接埠前方設定 TLS 終止（傳輸選項）。
 - [ ] 在 Netron 上全域執行 `titan-ratelimit` 中介軟體。
-- [ ] 若探測已透過一般 HTTP 路由提供服務，且不希望該 JSON 端點可透過 RPC 存取，請在 `titan-health` 上設定 `enableRpcService: false`。
-- [ ] 檢視**您**所撰寫的每一個 `@Service` — 這些才是真正對外公開的介面。
+- [ ] 如果探針是透過純 HTTP 路由提供服務，且您不希望該 JSON 端點可作為 RPC 存取，請在 `titan-health` 上設定 `enableRpcService: false`。
+- [ ] 檢視每一個由*您*撰寫的 `@Service` — 這些才是實際對外公開的介面。
 
 ## 延伸閱讀 {#see-also}
 
-- [Netron / 驗證機制](../netron/authentication.md)
-- [最佳實務 / 安全性](../best-practices/observability.md)
-- [模組對照圖](./module-map.mdx) — 視覺化相依性圖表
+- [Netron / 驗證](../netron/authentication.md)
+- [最佳實踐 / 安全性](../best-practices/observability.md)
+- [模組對應圖](./module-map.mdx) — 視覺化相依性圖表

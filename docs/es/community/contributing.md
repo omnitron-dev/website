@@ -6,7 +6,7 @@ title: "Contribución"
 description: "Configura el repositorio de código fuente o de documentación y verifica un cambio específico."
 locale: "es"
 canonicalId: "community/contributing"
-canonicalSha256: "8726291470933d8a"
+canonicalSha256: "ef4db372a3b636be"
 ---
 
 # Contribución {#contributing}
@@ -276,7 +276,7 @@ pnpm exec xec release <version> --prepare
 
 Este comando confirma versiones públicas sincronizadas, compila y comprueba los archivos de paquetes en una exportación aislada del código fuente y crea una etiqueta local anotada después de la aceptación del consumidor. La publicación utiliza esos archivos aceptados. La comparación independiente de compilaciones, la CI y la transición/reversión nativa pertenecen a la calificación del entorno de ejecución separada que se describe más abajo; la publicación en npm no requiere esa calificación ni activa una instalación.
 
-El productor compila y congela su entorno de ejecución una sola vez. Xec empaqueta cada paquete público una vez, añade su procedencia exacta del código fuente, lo valida y conserva el lote inmutable resultante antes de la aceptación del consumidor. Las comprobaciones del consumidor leen esos mismos bytes de archivo; nunca empaquetan un reemplazo. Este contrato requiere que Xec Ops esté publicado. Para Omnitron 0.4.39, el espacio de trabajo y la CLI fijan paquetes compatibles de Xec en `^0.13.10`. Conserva el lockfile registrado en el repositorio.
+El productor compila y congela su entorno de ejecución una sola vez. Xec empaqueta cada paquete público una vez, añade su procedencia exacta del código fuente, lo valida y conserva el lote inmutable resultante antes de la aceptación del consumidor. Las comprobaciones del consumidor leen esos mismos bytes de archivo; nunca empaquetan un reemplazo. Este contrato requiere que Xec Ops esté publicado. Para Omnitron 0.4.40, el espacio de trabajo y la CLI fijan paquetes compatibles de Xec en `^0.13.10`. Conserva el lockfile registrado en el repositorio.
 
 Si la aceptación falla, repite `--prepare` desde el mismo commit limpio y con las mismas entradas. Xec verifica `producer.json` y cada archivo, y luego ejecuta la aceptación en una instantánea nueva solo con el código fuente. Instala las herramientas de verificación, pero no vuelve a compilar el productor. El archivo final `release.json` se escribe únicamente después de que la aceptación y la limpieza finalicen con éxito. Una entrada modificada o un archivo dañado provoca un rechazo explícito, no un fallo de caché que inicie silenciosamente otra compilación.
 

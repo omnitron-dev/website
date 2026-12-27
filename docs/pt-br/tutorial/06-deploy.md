@@ -6,7 +6,7 @@ title: "6. Implantação"
 description: "Empacote a API e o portal do tutorial, aplique as migrações do banco de dados e sirva ambos por meio de uma única origem HTTPS."
 locale: "pt-br"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "8b539b34c03cfc73"
+canonicalSha256: "a921a7a0092f38ca"
 ---
 
 # Etapa 6 — Implantação {#step-6-deploy}
@@ -21,7 +21,7 @@ CLI de migração como uma dependência de runtime da API para que ela chegue ao
 diretório de implantação.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.39
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.40
 pnpm install
 ```
 

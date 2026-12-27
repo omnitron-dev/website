@@ -2,30 +2,30 @@
 sidebar_position: 4
 id: "zh-tw/frontend/netron/react"
 slug: "/zh-tw/docs/frontend/netron/react"
-title: "netron-react React 綁定"
-description: "適用於 Netron RPC 的正式環境級 React 綁定 —— 型別安全 Hooks、多後端支援與身分驗證。"
+title: "netron-react 套件"
+description: "適用於 Netron RPC 的正式環境等級 React 繫結——提供型別安全的 Hook、多後端支援與身分驗證。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/react"
-canonicalSha256: "22a15d53de67f7b4"
+canonicalSha256: "99d164b8eb74e245"
 ---
 
-# netron-react {#netron-react}
+# netron-react 套件 {#netron-react}
 
-`@omnitron-dev/netron-react` 是建立在 [netron-browser](./browser.md) 之上的**選用 React 層**，提供 React 18+ / 19 綁定功能：包含用於查詢（queries）、異動（mutations）、訂閱（subscriptions）與無限查詢（infinite queries）的型別安全 Hooks；查詢與異動快取；多後端支援；具備路由守衛的身分驗證系統；以及開發者工具鷹架。
+`@omnitron-dev/netron-react` 是建立於 [netron-browser](./browser.md) 之上的**選用 React 層**。它提供適用於 React 18+ / 19 的繫結：支援查詢（query）、變更（mutation）、訂閱（subscription）與無限查詢（infinite query）的型別安全 Hook；查詢與變更快取；多後端支援；附帶路由守衛的身分驗證系統；以及開發者工具架構。
 
-> **僅在您的前端使用 React 時安裝此套件。** 若使用 Vue / Svelte / Solid / Angular / Lit / 原生 JS，請直接使用 [`netron-browser`](./browser.md)，並以您框架的響應式原語（reactivity primitives）包裝呼叫。
+> **僅在前端使用 React 時安裝。** 若使用 Vue / Svelte / Solid / Angular / Lit / 原生 JS，請直接使用 [`netron-browser`](./browser.md)，並以該框架的響應式原語包裝呼叫。
 >
-> **請勿與伺服端 Netron 混淆**：位於 `@omnitron-dev/titan/netron` 的套件屬於 Titan 框架的一部分。本套件是透過 `netron-browser` 來消費伺服端服務。
+> **請勿與伺服器端 Netron 混淆**（位於 `@omnitron-dev/titan/netron`）——那是 Titan 框架的一部分。本套件透過 `netron-browser` 存取伺服器。
 
-在 React Server Component 應用程式中，請於繪製 Provider 的用戶端元件內建立 Netron 用戶端。已發佈套件的根目錄、Hooks、身分驗證及 React 測試進入點皆保留了用戶端指令（client directive）。伺服端程式碼可以直接匯入 `@omnitron-dev/netron-react/cache`。
+在 React Server Component 應用程式中，請在轉譯 Provider 的用戶端元件內建立 Netron 用戶端。已發佈套件中的根進入點、Hook、身分驗證與 React 測試進入點皆保留了用戶端指令（client directive）。伺服器端程式碼可直接匯入 `@omnitron-dev/netron-react/cache`。
 
-已針對 `packages/netron-react/src/` 完成驗證（三個查詢 Hooks 之間的資料層保持一致；無外部資料擷取相依套件）。
+已針對 `packages/netron-react/src/` 驗證（資料層在所有三個查詢 Hook 間行為一致；無外部資料擷取相依套件）。
 
 ```bash
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser` 為同伴相依套件（peer dependency）—— 請同時安裝兩者。
+`netron-browser` 為對等相依套件（peer dependency）——兩者皆須安裝。
 
 ## Provider 設定 {#provider}
 
@@ -58,36 +58,36 @@ function App() {
 }
 ```
 
-`new NetronReactClient(config)` 與 `createNetronClient(config)` 工廠函式會傳回相同的 React 用戶端。若端點設有 Netron WebSocket 監聽器，請使用 `'websocket'`。僅限 React 使用的 `'auto'` 預設值會在伺服端初始化 HTTP；而在瀏覽器中，它必須先完成 WebSocket 交握（handshake）後才會初始化 HTTP。請參閱[傳輸層選擇](./transports.md#react-transport-selection)。
+`new NetronReactClient(config)` 與 `createNetronClient(config)` 工廠函式會回傳相同的 React 用戶端。對於設有 Netron WebSocket 監聽器的端點，請使用 `'websocket'`。僅限 React 的 `'auto'` 預設值會在伺服器上初始化 HTTP；在瀏覽器中則必須先完成 WebSocket 交握，才會初始化 HTTP。詳情請參閱[傳輸方式選擇](./transports.md#react-transport-selection)。
 
-> 設定欄位名稱必須完全相符：是 `cacheTime`（而非 `gcTime`），且 `retry` 接受純數字**或** `RetryConfig` 物件（`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`）—— 沒有 `maxAttempts` 欄位。`defaults` 是扁平物件，而非 `{ queryOptions: … }`。
+> 設定欄位名稱必須精確一致：快取時間為 `cacheTime`（而非 `gcTime`），而 `retry` 接受純數字**或** `RetryConfig` 物件（`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`）——沒有 `maxAttempts` 欄位。`defaults` 是扁平物件，而非 `{ queryOptions: … }`。
 
-## Hooks 一覽 {#hooks-at-a-glance}
+## Hook 一覽 {#hooks-at-a-glance}
 
 | Hook | 形式 | 用途 |
 | ---- | ---- | ---- |
-| `useQuery` | 獨立或代理 | 從服務方法進行具快取機制的資料擷取 |
-| `useMutation` | 獨立或代理 | 具備快取失效與樂觀更新的異動呼叫 |
+| `useQuery` | 獨立或 Proxy | 從服務方法快取並擷取資料 |
+| `useMutation` | 獨立或 Proxy | 執行具備快取失效與樂觀更新的變更呼叫 |
 | `useInfiniteQuery` | 獨立 | 分頁／游標式查詢 |
-| `useQueries` | 獨立 | 平行查詢 —— 一次執行多個查詢，支援選用的 `combine` |
+| `useQueries` | 獨立 | 平行查詢——一次執行多個查詢，可選配 `combine` |
 | `useSubscription` | 獨立 | 同步至 React 狀態的即時事件訂閱 |
-| `useService` | — | 具各方法 `.call` / `.useQuery` / `.useMutation` 的型別化服務代理 |
+| `useService` | — | 具有每個方法 `.call` / `.useQuery` / `.useMutation` 的型別化服務 Proxy |
 | `createServiceHook` | — | 預先綁定服務名稱的柯里化 `useService` |
 
-以及情境（Context）Hooks：
+另有 Context Hook：
 
 | Hook | 用途 |
 | ---- | ---- |
-| `useNetronClient` / `useNetronClientSafe` | 從情境存取原始用戶端 |
+| `useNetronClient` / `useNetronClientSafe` | 從 Context 取得原始用戶端實例 |
 | `useNetronConnection` | 響應式連線狀態 |
-| `useDefaults` | 讀取 Provider 層級的預設設定 |
-| `useHydration` | SSR 水合（hydration）狀態 |
+| `useDefaults` | 讀取 Provider 層級的預設值 |
+| `useHydration` | SSR 水合（Hydration）狀態 |
 
-> **代理形式與獨立形式。** `useService` 代理為每個方法公開 `.call`、`.useQuery` 與 `.useMutation`。`useInfiniteQuery`、`useQueries` 與 `useSubscription` 則是**獨立 Hooks** —— 它們不是代理上的方法，請直接呼叫並自行建構 `queryKey` / `queryFn`（或 `event`）。
+> **Proxy 與獨立形式比較。** `useService` Proxy 會為每個方法公開 `.call`、`.useQuery` 與 `.useMutation`。`useInfiniteQuery`、`useQueries` 與 `useSubscription` 則是**獨立 Hook**——它們並非 Proxy 上的方法。請直接呼叫這些 Hook，並自行建構 `queryKey` / `queryFn`（或 `event`）。
 
-## `useQuery` —— 核心主力 Hook {#usequery--the-workhorse}
+## `useQuery` — 核心查詢 Hook {#usequery--the-workhorse}
 
-透過型別化代理呼叫（建議方式 —— 傳入位置參數陣列，選項可省略 `queryKey`/`queryFn`，因為代理會自動提供）：
+透過型別化 Proxy（建議作法——傳入位置引數陣列，選項中省略 `queryKey`/`queryFn`，因為 Proxy 會自動提供）：
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -107,7 +107,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-獨立形式 —— 需自行提供 `queryKey` 與 `queryFn`：
+獨立形式——自行提供 `queryKey` + `queryFn`：
 
 ```tsx
 import { useQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -119,7 +119,7 @@ const { data } = useQuery<User>({
 });
 ```
 
-傳回值內容（`QueryResult<T>`）：
+回傳結果（`QueryResult<T>`）：
 
 ```typescript
 interface QueryResult<TData, TError = NetronError> {
@@ -179,11 +179,11 @@ interface RetryConfig {
 
 ### 快取鍵 {#cache-key}
 
-在代理形式中，快取鍵為 `[service, method, ...args]`。兩個呼叫相同查詢的元件會共用資料；只要執行一次快取失效，兩者皆會重新整理。在獨立形式中，則由您直接提供 `queryKey`。
+在 Proxy 形式中，快取鍵為 `[service, method, ...args]`。呼叫相同查詢的兩個元件會共用資料；只要觸發一次快取失效（invalidation），兩者皆會重新整理。在獨立形式中，則由您直接提供 `queryKey`。
 
 ### `keepPreviousData` {#keeppreviousdata}
 
-當 `queryKey` 變更時（分頁切換、篩選條件調整、切換選取項目），在新資料載入期間繼續顯示前一個鍵的資料，而非直接清空進入載入狀態。延續顯示的畫面會標記為 `isPreviousData: true`：
+當 `queryKey` 變更時（例如分頁、篩選、切換選取項目），可保留顯示前一個鍵值的資料，直到新鍵值載入完成，而不致於直接跳回空白的載入中狀態。沿用前次資料的轉譯結果會標記為 `isPreviousData: true`：
 
 ```tsx
 function UserPager({ id }: { id: string }) {
@@ -200,11 +200,11 @@ function UserPager({ id }: { id: string }) {
 }
 ```
 
-一旦新的快取鍵解析完成，`isPreviousData` 就會恢復為 `false`。`useQuery`、`useInfiniteQuery` 以及 `useQueries` 中的個別查詢皆支援此選項。
+一旦新鍵值解析完成，`isPreviousData` 即會變回 `false`。`useQuery`、`useInfiniteQuery` 以及 `useQueries` 中的個別查詢皆支援此選項。當跨越帳號或權限邊界時，請停用 `keepPreviousData`，以免在載入未授權檢視期間顯示前一個主體（principal）的資料快照（請參閱[快取機制 — 帳號與權限邊界](./caching.md#account-and-permission-boundaries)）。
 
-## `useMutation` —— 寫入操作 {#usemutation--for-writes}
+## `useMutation` — 用於資料寫入 {#usemutation--for-writes}
 
-透過代理呼叫（系統會自動提供 `mutationFn`；`mutate` 的引數即為該服務方法的引數）：
+透過 Proxy（`mutationFn` 會自動提供；`mutate` 的引數即為該服務方法的引數）：
 
 ```tsx
 function InviteForm() {
@@ -229,21 +229,21 @@ function InviteForm() {
 `MutationResult` 欄位：
 
 | 欄位 | 用途 |
-| ----- | ------- |
-| `mutate(variables)` | 射後不理（Fire-and-forget）的異動呼叫 |
-| `mutateAsync(variables)` | 傳回包含結果的 `Promise` |
-| `isLoading` | 目前是否正在執行（**並非** `isPending`） |
+| ---- | ---- |
+| `mutate(variables)` | 射後不理（Fire-and-forget）的變更呼叫 |
+| `mutateAsync(variables)` | 回傳包含結果的 `Promise` |
+| `isLoading` | 目前正在執行（**並非** `isPending`） |
 | `isIdle` / `isSuccess` / `isError` | 狀態旗標 |
 | `status` | `'idle' \| 'loading' \| 'success' \| 'error'` |
-| `data` / `error` / `variables` | 執行結果、錯誤物件、最後傳入的變數 |
-| `context` | 由 `onMutate` 傳回的內容值 |
-| `reset()` | 將狀態清除並重設為 idle |
+| `data` / `error` / `variables` | 結果、錯誤與最後傳入的變數 |
+| `context` | 從 `onMutate` 回傳的值 |
+| `reset()` | 將狀態清除回閒置（idle） |
 
-選項包含：`mutationFn`（僅限獨立形式）、`mutationKey`、`onMutate`、`onSuccess(data, variables, context)`、`onError(error, variables, context)`、`onSettled(data, error, variables, context)`、`retry`、`retryDelay`，以及 `invalidateQueries: QueryKey[]`（於成功時使指定查詢失效）。
+選項：`mutationFn`（僅限獨立形式）、`mutationKey`、`onMutate`、`onSuccess(data, variables, context)`、`onError(error, variables, context)`、`onSettled(data, error, variables, context)`、`retry`、`retryDelay`，以及 `invalidateQueries: QueryKey[]`（成功後使對應快取失效）。
 
 ### 樂觀更新 {#optimistic-updates}
 
-可透過 `client.getQueryCache()` 取得快取以直接讀取／寫入（`get` / `set`），而用戶端本身也公開了 `*Queries` 輔助方法（`cancelQueries`、`invalidateQueries`）：
+可透過 `client.getQueryCache()` 直接存取快取進行讀寫（`get` / `set`），而用戶端本身亦公開了 `*Queries` 輔助函式（`cancelQueries`、`invalidateQueries`）：
 
 ```tsx
 const client = useNetronClient();
@@ -266,9 +266,9 @@ const updateProfile = users.updateProfile.useMutation({
 });
 ```
 
-## `useSubscription` —— 即時資料 {#usesubscription--live-data}
+## `useSubscription` — 即時資料 {#usesubscription--live-data}
 
-`useSubscription` 是一個**獨立且基於事件的** Hook（它並非服務代理上的方法）。用於訂閱透過 WebSocket 傳送的具名伺服端事件：
+`useSubscription` 是一個**獨立、事件驅動的** Hook（它並非服務 Proxy 上的方法）。可訂閱透過 WebSocket 傳遞的具名伺服器事件：
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
@@ -290,11 +290,11 @@ function LiveOrders() {
 }
 ```
 
-`SubscriptionResult` 包含：`data`（最新項目）、`history`（已接收的項目，上限為 100 筆）、`isConnected`、`isSubscribed`、`error`、`unsubscribe()`、`resubscribe()`、`clearHistory()`。選項包含：`event`（必填）、`filter`、`transform`、`buffer`（`{ size, timeout, strategy }`）、`enabled`、`onData`、`onError`、`onConnect`、`onDisconnect`。React 訂閱管理員會在 WebSocket 重新連線後自動重新註冊事件；若有遺漏的事件，請從服務的游標或取得新的快照（snapshot）來復原。
+`SubscriptionResult` 包含：`data`（最新項目）、`history`（已接收的項目，上限為 100 筆）、`isConnected`、`isSubscribed`、`error`、`unsubscribe()`、`resubscribe()`、`clearHistory()`。選項包含：`event`（必填）、`filter`、`transform`、`buffer`（`{ size, timeout, strategy }`）、`enabled`、`onData`、`onError`、`onConnect`、`onDisconnect`。React 訂閱管理員會在 WebSocket 重新連線後自動重新註冊事件。請從服務的游標或全新快照還原漏接的事件。
 
-## `useInfiniteQuery` —— 分頁查詢 {#useinfinitequery--pagination}
+## `useInfiniteQuery` — 分頁查詢 {#useinfinitequery--pagination}
 
-獨立 Hook。請提供 `queryKey`、接收具型別 `pageParam` 的 `queryFn`、`getNextPageParam` 與 `initialPageParam`：
+獨立 Hook。請提供 `queryKey`、接收型別化 `pageParam` 的 `queryFn`、`getNextPageParam` 以及 `initialPageParam`：
 
 ```tsx
 import { useInfiniteQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -328,13 +328,13 @@ return (
 );
 ```
 
-`InfiniteQueryResult` 包含：`data`（`{ pages, pageParams }`）、`fetchNextPage()` / `fetchPreviousPage()`、`hasNextPage` / `hasPreviousPage`、`isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`、`status`、`isLoading` / `isError` / `isSuccess`、`isPreviousData`、`refetch()`。選項亦支援 `getPreviousPageParam`、`staleTime`、`cacheTime`、`enabled`、`retry`、`onSuccess(data)` / `onError`，以及 `suspense`、`useErrorBoundary` 與 `keepPreviousData`（語意與 `useQuery` 相同）。
+`InfiniteQueryResult` 包含：`data`（`{ pages, pageParams }`）、`fetchNextPage()` / `fetchPreviousPage()`、`hasNextPage` / `hasPreviousPage`、`isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`、`status`、`isLoading` / `isError` / `isSuccess`、`isPreviousData`、`refetch()`。選項亦接受 `getPreviousPageParam`、`staleTime`、`cacheTime`、`enabled`、`retry`、`onSuccess(data)` / `onError`，以及 `suspense`、`useErrorBoundary` 與 `keepPreviousData`（語意與 `useQuery` 相同）。
 
-> 無限查詢相關型別（`InfiniteQueryOptions`、`InfiniteQueryResult`、`InfiniteData`、`InfiniteQueryFunctionContext`）皆已從套件根目錄匯出。
+> 無限查詢相關型別（`InfiniteQueryOptions`、`InfiniteQueryResult`、`InfiniteData`、`InfiniteQueryFunctionContext`）皆自套件根目錄匯出。
 
-## `useQueries` —— 平行讀取 {#usequeries--parallel-reads}
+## `useQueries` — 平行讀取 {#usequeries--parallel-reads}
 
-獨立 Hook。每個項目都必須是**完整的查詢設定**（`queryKey` + `queryFn` 及任何個別查詢選項）—— 而非 `{ service, method, args }` 結構。選用的 `combine` 函式可將結果歸約為自訂值：
+獨立 Hook。每個項目都是一個**完整的查詢設定**（`queryKey` + `queryFn`，加上任何個別查詢選項）——而非 `{ service, method, args }` 結構。選用的 `combine` 函式可將結果歸納為自訂值：
 
 ```tsx
 import { useQueries, useNetronClient } from '@omnitron-dev/netron-react';
@@ -363,11 +363,11 @@ const { users, posts } = useQueries({
 });
 ```
 
-每個項目皆為 `QueryObserverResult<T>`（與 `QueryResult` 結構相同，包含 `isPreviousData`）；所有查詢皆會平行觸發。`suspense`、`useErrorBoundary` 與 `keepPreviousData` 皆會依**個別查詢**生效。
+每個項目皆為 `QueryObserverResult<T>`（結構與 `QueryResult` 相同，包含 `isPreviousData`）；所有查詢會平行觸發。`suspense`、`useErrorBoundary` 與 `keepPreviousData` 皆會**針對個別查詢**生效。
 
 ## Suspense 與錯誤邊界 {#suspense--error-boundaries}
 
-套件中**沒有** `useSuspenseQuery` Hook。Suspense 是現有 Hooks 上的一個**選項** —— 設定 `suspense: true` 會讓 Hook 在擷取進行中時擲出請求，使最近的 `<Suspense>` 邊界顯示其後備（fallback）介面，直到資料解析完成：
+本套件**沒有** `useSuspenseQuery` Hook。Suspense 是現有 Hook 上的**選項**——設定 `suspense: true` 會使 Hook 拋出進行中的擷取 Promise，讓最近的 `<Suspense>` 邊界顯示其備援介面，直到資料解析完成：
 
 ```tsx
 function UserName({ id }: { id: string }) {
@@ -382,7 +382,7 @@ function UserName({ id }: { id: string }) {
 </Suspense>
 ```
 
-`useErrorBoundary` 會將查詢錯誤重新擲出至最近的 React 錯誤邊界，而不是透過 `error` 屬性傳回。它接受布林值或述詞函式 `(error) => boolean` 以進行選擇性上報：
+`useErrorBoundary` 會將查詢錯誤重新拋出至最近的 React 錯誤邊界，而非透過 `error` 屬性回傳。它接受布林值或述詞函式 `(error) => boolean`，以便選擇性地上報錯誤：
 
 ```tsx
 useQuery({
@@ -392,11 +392,11 @@ useQuery({
 });
 ```
 
-`suspense` 與 `useErrorBoundary` 皆支援於 `useQuery`、`useInfiniteQuery` 以及 `useQueries` 中的個別查詢。（當啟用 `suspense` 時，查詢錯誤會自動升級並交由錯誤邊界處理。）
+`useQuery`、`useInfiniteQuery` 以及 `useQueries` 中的個別查詢皆支援 `suspense` 與 `useErrorBoundary`。（當啟用 `suspense` 時，查詢錯誤會自動上報至錯誤邊界。）
 
-## `useService` —— 型別化代理 {#useservice--typed-proxy}
+## `useService` — 型別化 Proxy {#useservice--typed-proxy}
 
-建議使用的進入點。會傳回一個代理物件，其中每個方法皆公開 `.call`、`.useQuery` 與 `.useMutation`：
+建議使用的進入點。會回傳一個 Proxy，其中每個方法皆公開 `.call`、`.useQuery` 與 `.useMutation`：
 
 ```tsx
 const users = useService<UserService>('users');
@@ -406,7 +406,7 @@ users.getUser.useQuery([id]);                 // cached query hook
 users.invite.useMutation({ onSuccess: ... }); // mutation hook
 ```
 
-型別會直接從匯入的介面流向呼叫端 —— 無須進行結構描述同步、無須程式碼產生（codegen），也不會發生型別結構偏移。（`useInfiniteQuery`、`useQueries` 與 `useSubscription` 為獨立 Hooks —— 請參閱各自章節。）
+型別會直接從匯入的介面流出——無須結構同步、無須程式碼產生（codegen），也不會發生結構偏移（shape drift）。（`useInfiniteQuery`、`useQueries` 與 `useSubscription` 為獨立 Hook——請參閱各自章節。）
 
 ### 自訂服務 Hook {#custom-service-hook}
 
@@ -421,11 +421,11 @@ function Component() {
 }
 ```
 
-`createServiceHook(name, defaultOptions?)` 是預先綁定服務名稱的柯里化 `useService` —— 當多個元件需要存取同一項服務時非常實用。
+`createServiceHook(name, defaultOptions?)` 是預先綁定服務名稱的柯里化 `useService`——當多個元件存取同一個服務時特別實用。
 
 ## 身分驗證 {#authentication}
 
-`@omnitron-dev/netron-react/auth` 提供身分驗證情境與路由守衛。請使用 `config` 區塊與實際執行登入的 `onLogin` 處理常式（例如執行您的 Netron 驗證核心任務）來設定 Provider，並傳回 `AuthResult`：
+`@omnitron-dev/netron-react/auth` 提供身分驗證 Context 與路由守衛。請使用 `config` 區塊以及負責執行實際登入（例如執行您的 Netron 驗證 core-task）並回傳 `AuthResult` 的 `onLogin` 處理常式來設定 Provider：
 
 ```tsx
 import { AuthProvider, AuthGuard, GuestGuard, useAuth }
@@ -466,9 +466,9 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` 會傳回 `{ isAuthenticated, user, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`。（`useUser`、`useIsAuthenticated` 與 `useAuthRequired` 則為便利型選擇器 Hooks。）
+`useAuth()` 會回傳 `{ isAuthenticated, user, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`。（`useUser`、`useIsAuthenticated` 與 `useAuthRequired` 為便利選取器。）
 
-### 路由守衛 {#guards}
+### 守衛元件 {#guards}
 
 ```tsx
 // Render children only when authenticated; otherwise show `fallback`
@@ -495,11 +495,11 @@ function UserMenu() {
 <Hide when={isAuthenticated}><SignInButton /></Hide>
 ```
 
-已匯出的守衛元件：`AuthGuard`、`GuestGuard`、`RoleGuard`、`PermissionGuard`、`Show`、`Hide`。
+匯出的守衛元件：`AuthGuard`、`GuestGuard`、`RoleGuard`、`PermissionGuard`、`Show`、`Hide`。
 
 ## 多後端支援 {#multi-backend-support}
 
-當應用程式需要與多個 Netron 伺服器通訊時 —— 例如一個負責身分驗證、一個負責媒體、一個負責分析 —— 請搭配使用 `createMultiBackendClient`（來自 **netron-browser**）與 `MultiBackendProvider`：
+當應用程式需要與多個 Netron 伺服器通訊時——例如分別負責身分識別、媒體與分析的伺服器——請搭配使用 `createMultiBackendClient`（來自 **netron-browser**）與 `MultiBackendProvider`：
 
 ```tsx
 import { createMultiBackendClient }
@@ -540,25 +540,25 @@ function Component() {
 }
 ```
 
-`MultiBackendClientOptions` 亦接受 `defaultBackend` 與 `shared` 區塊（套用至所有後端的逾時／標頭／驗證設定）；`routing` 則支援 `patterns` 與明確的 `services` 對應表。
+`MultiBackendClientOptions` 亦接受 `defaultBackend` 與 `shared` 區塊（套用至所有後端的逾時／標頭／驗證設定）；`routing` 支援 `patterns` 與明確的 `services` 對應表。
 
-### 後端感知 Hooks {#backend-aware-hooks}
+### 感知後端的 Hook {#backend-aware-hooks}
 
 | Hook | 用途 |
 | ---- | ---- |
-| `useBackend(name)` | 依名稱取得具型別的後端用戶端 |
-| `useBackendConnectionState(name)` | 取得指定後端的連線狀態 |
-| `useBackendService(backend, service)` | 從特定後端取得具型別的服務代理 |
-| `useBackendQuery(backend, query)` | 針對特定後端執行查詢 |
-| `useBackendMutation(backend, mutation)` | 針對特定後端執行異動 |
+| `useBackend(name)` | 依名稱取得型別化的後端用戶端 |
+| `useBackendConnectionState(name)` | 每個後端的連線狀態 |
+| `useBackendService(backend, service)` | 從指定後端取得型別化服務 |
+| `useBackendQuery(backend, query)` | 針對指定後端執行查詢 |
+| `useBackendMutation(backend, mutation)` | 針對指定後端執行變更 |
 | `useAllBackendsConnected()` | 若且唯若所有後端皆已連線時為 true |
-| `useAnyBackendConnected()` | 若至少有一個後端已連線時為 true |
+| `useAnyBackendConnected()` | 若且唯若至少一個後端已連線時為 true |
 
-### 後端感知元件 {#backend-aware-components}
+### 感知後端的元件 {#backend-aware-components}
 
-請參閱[連線狀態感知繪製](./multi-backend.md#connection-aware-rendering)，了解單一具名後端、一組必要後端以及容錯移轉配對的運作範例。
+請參閱[感知連線狀態的轉譯](./multi-backend.md#connection-aware-rendering)，查看包含單一具名後端、一組必要後端以及容錯移轉（failover）配對的完整運作範例。
 
-## 連線狀態感知繪製（單一後端） {#connection-aware-rendering-single-backend}
+## 感知連線狀態的轉譯（單一後端） {#connection-aware-rendering-single-backend}
 
 ```tsx
 import { ConnectionAware, RequireConnection } from '@omnitron-dev/netron-react';
@@ -577,7 +577,7 @@ function Dashboard() {
 
 ## 快取管理 {#cache-management}
 
-**用戶端（client）** 提供大範圍的快取操作；`QueryCache`（透過 `client.getQueryCache()` 取得）則提供針對單一鍵值的讀寫操作。
+**客戶端**（client）提供大範圍的快取操作；`QueryCache`（透過 `client.getQueryCache()` 取得）則提供針對單一鍵值（per-key）的讀寫操作。
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -601,32 +601,32 @@ function AdminControls() {
 }
 ```
 
-用戶端方法：
+客戶端方法：
 
-| 方法 | 作用 |
-| ------ | ------ |
-| `invalidateQueries(filters?)` | 將符合條件的查詢標記為過時（stale）；已訂閱的元件會重新擷取資料 |
+| 方法 | 效果 |
+| ---- | ---- |
+| `invalidateQueries(filters?)` | 將符合條件的查詢標記為過期；已訂閱的元件會重新擷取資料 |
 | `removeQueries(filters?)` | 從快取中移除符合條件的查詢 |
-| `cancelQueries(filters?)` | 中止進行中且符合條件的查詢 |
+| `cancelQueries(filters?)` | 中止正在進行中且符合條件的查詢 |
 | `prefetchQuery(queryKey, fetcher, { staleTime? })` | 在不進行算繪的情況下預熱快取（會與進行中的請求去重複） |
 | `clear()` | 清除所有快取資料 |
-| `getQueryCache()` / `getMutationCache()` | 取得底層快取實例 |
+| `getQueryCache()` / `getMutationCache()` | 取得底層的快取實例 |
 | `getQueryState(queryKey)` | 讀取查詢的完整狀態 |
-| `dehydrate()` / `hydrate(state)` | SSR 用途（請見下文） |
+| `dehydrate()` / `hydrate(state)` | SSR（請見下方說明） |
 
 `QueryCache` 方法（用於在 `onMutate` 中直接讀寫）：
 
-| 方法 | 作用 |
-| ------ | ------ |
-| `get(queryKey)` | 在不訂閱的情況下讀取快取資料 |
-| `set(queryKey, data, staleTime?)` | 寫入快取 |
-| `invalidate(queryKey)` | 將單一鍵值標記為過時 |
+| 方法 | 效果 |
+| ---- | ---- |
+| `get(queryKey)` | 讀取快取資料而不建立訂閱 |
+| `set(queryKey, data, staleTime?)` | 寫入資料至快取 |
+| `invalidate(queryKey)` | 將單一鍵值標記為過期 |
 | `remove(queryKey)` | 移除單一鍵值 |
 | `findAll(filters?)` | 列出符合條件的查詢 |
-| `cancelAll(filters?)` | 中止符合條件且進行中的查詢 |
-| `subscribe(queryKey, observer, cacheTime?)` | 底層變更訂閱 |
+| `cancelAll(filters?)` | 中止正在進行中且符合條件的查詢 |
+| `subscribe(queryKey, observer, cacheTime?)` | 底層的變更訂閱機制 |
 
-篩選條件（filters）為 `QueryFilters` 物件——`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`——**而非**單純的鍵值陣列。預設採用部分鍵值比對（partial key matching）：
+篩選條件是一個 `QueryFilters` 物件 —— `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }` —— **而非**單純的鍵值陣列。預設會採用部分鍵值比對（partial key matching）：
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                       // every users query
@@ -646,11 +646,11 @@ const client = createNetronClient({ url });
 client.hydrate(dehydratedState);               // a method call, not a config field
 ```
 
-在用戶端設定中指定 `ssr: { enabled: true, dehydrateTimeout? }` 以啟用 SSR 模式。`useHydration()` 會公開水合（hydration）旗標，供必須在首次算繪時避免水合不一致（hydration mismatch）的元件使用。
+若要啟用 SSR 模式，請在客戶端設定中指定 `ssr: { enabled: true, dehydrateTimeout? }`。`useHydration()` 會公開 hydration 旗標，供必須在首次算繪時避免 hydration mismatch 的元件使用。
 
 ## 狀態管理 {#state-management}
 
-`netron-react` **並未** 內建通用的狀態管理函式庫。（早期未匯出的 `state/` atom 模組已經移除——目前已無 `@omnitron-dev/netron-react/state` 子路徑。）對於區域 UI 狀態，請使用 React 原生的基礎功能；對於應用程式層級的 store，建議使用 `@omnitron-dev/prism/state` 所提供的 Prism `createPrismStore` / `createPersistedStore`（支援版本感知的持久化機制）。伺服器狀態（server state）應存放在查詢快取中，而非獨立的 store。
+`netron-react` **並未**內建通用的狀態管理函式庫。（早期未匯出的 `state/` atom 模組已遭移除 —— 不存在 `@omnitron-dev/netron-react/state` 子路徑。）對於本機 UI 狀態，請使用 React 本身的原語；對於應用程式層級的 store，建議優先使用來自 `@omnitron-dev/prism/state` 的 Prism `createPrismStore` / `createPersistedStore`（具備版本感知的持久化機制）。伺服器狀態應該存放在查詢快取中，而非獨立的 store。
 
 ## 開發者工具 {#devtools}
 
@@ -658,11 +658,11 @@ client.hydrate(dehydratedState);               // a method call, not a config fi
 import { NetronDevtools } from '@omnitron-dev/netron-react/devtools';
 ```
 
-> **僅建置骨架，尚未實作算繪。** `NetronDevtools` 目前僅為預留位置，會算繪為 `null`（完整面板實作尚待完成）。`/devtools` 子路徑亦匯出了日誌記錄輔助函式（`setLogger`、`getLogger`、`setLogLevel`、`log`）以及 `DevToolsConfig` 型別。請勿依賴視覺化的開發者工具面板。
+> **已完成架構搭建，尚未實際算繪。** `NetronDevtools` 目前僅為一個會算繪 `null` 的佔位元件（完整面板實作尚待完成）。`/devtools` 子路徑亦匯出了記錄輔助函式（`setLogger`、`getLogger`、`setLogLevel`、`log`）以及 `DevToolsConfig` 型別。現階段請勿依賴視覺化的開發者工具面板。
 
 ## 測試 {#testing}
 
-`@omnitron-dev/netron-react/test` 提供了記憶體內的測試 Provider 與模擬（mock）輔助函式（無須真實的 WebSocket / fetch）：
+`@omnitron-dev/netron-react/test` 內建記憶體內（in-memory）測試提供者與模擬輔助工具（不會使用真實的 WebSocket / fetch）：
 
 ```tsx
 import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
@@ -685,55 +685,55 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-`TestNetronProvider` 接受 `testConfig`（會據此建立用戶端），或接收您自行以 `createTestClient` 建立的 `client`——它沒有 `services` prop。Mock 會依據 `service.method` 配對進行比對，並以**靜態**的 `response` 或擲出 `error` 回應；`delay` 為個別 mock 的設定，`defaultDelay` 則為預設值。目前不支援依每次呼叫傳入函式的形式，因此若模擬回應必須依據參數動態決定，應在手動建立的用戶端中處理，而非使用此設定。
+`TestNetronProvider` 接收 `testConfig`（據此建立客戶端）或您自行透過 `createTestClient` 建立的 `client` —— 並沒有 `services` prop。模擬項目是依據 `service.method` 配對進行比對，並以**靜態**的 `response` 或拋出的 `error` 回應；`delay` 為個別模擬項目的延遲設定，`defaultDelay` 則作為備援預設值。此機制不支援依每次呼叫執行函式的形式，因此若模擬回應必須取決於傳入參數，請將該邏輯實作於手動建立的客戶端中，而非放在此處。
 
-`createMockService<T>(implementations)` 是另一個獨立工具，只接受**一個**參數——包含各方法實作的物件，且實作內容可為動態。它會回傳一個單純的 stub 物件，用於注入在預期傳入服務實例的位置；它不會向 Provider 註冊任何內容。
+`createMockService<T>(implementations)` 是一個獨立的工具，接收**單一**參數 —— 包含方法實作的物件，這些實作可以是動態的。它會回傳一個純 stub 物件，用於注入到預期接收服務實例的位置；它不會向提供者註冊任何內容。
 
-針對 hook 的測試，`createWrapper(client?, testConfig?)` 會回傳一個包裹相同 Provider 的 `renderHook` wrapper。
+針對 hooks，可使用 `createWrapper(client?, testConfig?)` 回傳一個包裝了相同提供者的 `renderHook` wrapper。
 
-此外亦匯出了：`createTestClient`、查詢輔助函式 `waitForQuery` / `createQueryKey`、斷言輔助函式 `expectLoading` / `expectSuccess` / `expectError`，以及計時器公用程式 `advanceTimersAndFlush` / `nextTick`。
+同時亦有匯出：`createTestClient`、查詢輔助函式 `waitForQuery` / `createQueryKey`、斷言輔助函式 `expectLoading` / `expectSuccess` / `expectError`，以及計時器公用函式 `advanceTimersAndFlush` / `nextTick`。
 
 ## 子路徑 {#subpaths}
 
-此套件明確公開了以下進入點：
+此套件確切公開了以下進入點：
 
 | 子路徑 | 內容 |
-| ------- | -------- |
-| `@omnitron-dev/netron-react` | 根目錄 — 用戶端、Provider、所有 hook、快取類別、多後端、context hook |
-| `@omnitron-dev/netron-react/hooks` | 獨立匯出的 hook（`useQuery`、`useMutation` 等） |
-| `@omnitron-dev/netron-react/cache` | `QueryCache`、`MutationCache`、`SubscriptionManager`、鍵值公用程式 |
+| ------ | ---- |
+| `@omnitron-dev/netron-react` | 根進入點 —— 客戶端、提供者、所有 hooks、快取類別、多後端支援、context hooks |
+| `@omnitron-dev/netron-react/hooks` | 獨立的 hooks（`useQuery`、`useMutation` 等） |
+| `@omnitron-dev/netron-react/cache` | `QueryCache`、`MutationCache`、`SubscriptionManager`、鍵值公用函式 |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`、`useAuth`、守衛元件（`AuthGuard`、`GuestGuard`、`RoleGuard`、`PermissionGuard`、`Show`、`Hide`） |
-| `@omnitron-dev/netron-react/devtools` | `NetronDevtools`（預留位置）＋ 日誌記錄輔助函式 |
-| `@omnitron-dev/netron-react/test` | `TestNetronProvider`、`createMockService`、測試公用程式 |
+| `@omnitron-dev/netron-react/devtools` | `NetronDevtools`（佔位元件）+ 記錄輔助函式 |
+| `@omnitron-dev/netron-react/test` | `TestNetronProvider`、`createMockService`、測試公用函式 |
 
-`NetronReactClient`、`MultiBackendProvider`、多後端 hook 以及 `useService` 全都位於**根目錄**進入點——並不存在 `/core`、`/service`、`/multi-backend` 或 `/state` 子路徑。
+`NetronReactClient`、`MultiBackendProvider`、多後端相關 hooks 與 `useService` 全部都位於**根**進入點 —— 並不存在 `/core`、`/service`、`/multi-backend` 或 `/state` 子路徑。
 
-## 最佳實務 {#best-practices}
+## 最佳實踐 {#best-practices}
 
-- **優先使用 `useService` 而非直接使用原始 `useQuery`。** 型別會從介面自動推導流轉，重構時更安全。
-- **每個後端配置一個用戶端。** 將其視為長生命週期的單例（singleton）——在算繪期間重新建立會摧毀快取與連線。
-- **使用範圍最廣且合理的篩選條件進行失效（invalidate）。** 會影響多個檢視畫面的異動（mutation），應在最廣的共用前綴上呼叫 `invalidateQueries({ queryKey })`。
-- **使用 `select` 擷取所需片段。** 當僅有部分 `data` 變更時，可減少不必要的重新算繪。
-- **搭配 `keepPreviousData`** 進行分頁或篩選，使 UI 在切換鍵值之間不會閃現空白畫面。
-- **使用樂觀更新（optimistic updates）** 以提供即時回饋；在 `onError` 中回滾，並在 `onSettled` 中使其失效。
-- **使用 `enabled: false`** 處理條件式查詢——這比在元件中提早回傳（early return）更好（能保留快取與 hook 呼叫順序）。
+- **優先使用 `useService` 而非原始的 `useQuery`。** 型別會直接從介面推導流動；重構時更安全。
+- **每個後端對應一個客戶端。** 將其視為長生命週期的單例（singleton）—— 在算繪時重新建立會銷毀快取與連線。
+- **使用合理範圍內最廣泛的篩選條件進行失效處理。** 會影響多個檢視的突變（mutation），應在最廣泛的共用前綴層級呼叫 `invalidateQueries({ queryKey })`。
+- **使用 `select` 擷取資料片段。** 當僅有部分 `data` 變更時，可減少不必要的重新算繪。
+- **在分頁／篩選時使用 `keepPreviousData`**，避免 UI 在鍵值切換之間閃爍空白畫面。
+- **使用樂觀更新**以提供即時回饋；於 `onError` 中回滾，並於 `onSettled` 中使快取失效。
+- **使用 `enabled: false`** 處理條件式查詢 —— 這比在元件中提早返回（early return）更佳（可保留快取與 hook 呼叫順序）。
 
 ## 反模式 {#anti-patterns}
 
-- **在迴圈或條件判斷式內呼叫 `useQuery`。** 這違反 React hooks 規則——動態數量的查詢請改用 `useQueries`。
-- **將查詢結果存入元件狀態。** 這會破壞快取共享機制；請改為直接從快取讀取。
-- **試圖尋找 `useSuspenseQuery` hook。** 此 hook 並不存在——請改為將 `suspense: true` 傳遞給 `useQuery`。
-- **將單純的鍵值陣列傳遞給 `invalidateQueries`。** 它接受的是 `QueryFilters` 物件：`{ queryKey: [...] }`。
-- **在 Provider 的重試機制之上再自訂重試。** 重複疊加的重試會放大失敗時的負載。
-- **在每個路由掛載 `<MultiBackendProvider>`。** 它是應用程式層級的狀態——請在根目錄掛載一次即可。
-- **在伺服器會主動推送事件時仍使用輪詢而非 `useSubscription`。** 訂閱機制成本更低且反應更即時。
+- **在迴圈或條件判斷內呼叫 `useQuery`。** 這違反了 React hooks 規則 —— 面對動態查詢集合時請改用 `useQueries`。
+- **將查詢結果儲存於元件狀態中。** 這會破壞快取共享機制；請直接從快取讀取資料。
+- **嘗試尋找 `useSuspenseQuery` hook。** 該 hook 並不存在 —— 請改為將 `suspense: true` 傳遞給 `useQuery`。
+- **將單純的鍵值陣列傳遞給 `invalidateQueries`。** 它接收的是 `QueryFilters` 物件：`{ queryKey: [...] }`。
+- **在提供者層級的重試機制之上額外實作自訂重試。** 雙重重試會放大失敗時的系統負載。
+- **在每個路由各自掛載 `<MultiBackendProvider>`。** 它是應用程式層級的狀態 —— 請在根元件處掛載一次即可。
+- **當伺服器會主動發送事件時，仍使用輪詢（polling）而非 `useSubscription`。** 訂閱機制的成本更低且反應更即時。
 
 ## 延伸閱讀 {#see-also}
 
-- [netron-browser](./browser.md) — 底層傳輸層
-- [快取](./caching.md) — 快取內部運作與失效機制
-- [SSR](./ssr.md) — 伺服器端算繪與水合
-- [測試](./testing.md) — 測試 Provider 與 mock 工具
-- [多後端](./multi-backend.md) — 多伺服器路由
-- [Prism](../prism/index.md) — 與這些 hook 搭配使用的 UI 元件
-- [前端概觀](../overview.md) — 三大套件的整體架構圖
+- [netron-browser](./browser.md) — 底層傳輸機制
+- [快取機制](./caching.md) — 快取內部實作 + 失效機制
+- [SSR](./ssr.md) — 伺服器端算繪 + hydration
+- [測試](./testing.md) — 測試提供者 + 模擬工具
+- [多後端架構](./multi-backend.md) — 多伺服器路由
+- [Prism](../prism/index.md) — 與這些 hooks 搭配使用的 UI 元件
+- [前端概覽](../overview.md) — 三個套件的整體架構圖

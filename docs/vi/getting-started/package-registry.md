@@ -6,7 +6,7 @@ title: "Kho lưu trữ gói"
 description: "Cài đặt các gói đã phát hành mà không cần token, kiểm tra nguồn gói và xử lý các lỗi định tuyến hoặc tính toàn vẹn."
 locale: "vi"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "1346b8698f74cb4e"
+canonicalSha256: "207734cf1ed549dc"
 ---
 
 # Kết nối với registry Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "1346b8698f74cb4e"
 Trước khi thay đổi bất kỳ cấu hình dự án nào, hãy kiểm tra chính xác bản phát hành Titan được dùng trong [hướng dẫn nhanh](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.39 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.40 version --registry=https://registry.omnitron.dev/
 ```
 
-Kết quả kỳ vọng là `0.4.39`. Lệnh này kiểm tra metadata đã phát hành của một gói cụ thể. Chỉ kiểm tra đường dẫn gốc của registry hoặc lệnh ping thì không thể xác nhận phiên bản đó có sẵn hay không.
+Kết quả kỳ vọng là `0.4.40`. Lệnh này kiểm tra metadata đã phát hành của một gói cụ thể. Chỉ kiểm tra đường dẫn gốc của registry hoặc lệnh ping thì không thể xác nhận phiên bản đó có sẵn hay không.
 
 ## 2. Thiết lập registry cho dự án {#project}
 

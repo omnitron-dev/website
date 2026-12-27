@@ -6,23 +6,23 @@ title: "Cache"
 description: "Cache LRU, stale-while-revalidate e invalidação por tags."
 locale: "pt-br"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "f693e04b7bcd3f4d"
+canonicalSha256: "e41e5fa6d7a7bd78"
 ---
 
 # Cache {#caching}
 
-O netron-browser armazena respostas HTTP em cache por meio de sua **interface HTTP fluente** (`HttpCacheManager`); o netron-react adiciona um cache de consultas em camada superior com assinaturas integradas ao React.
+O netron-browser armazena respostas HTTP em cache por meio de sua **interface HTTP fluente** (`HttpCacheManager`); o netron-react adiciona uma camada de cache de consultas por cima com assinaturas integradas ao React.
 
 ## Duas camadas de cache {#two-cache-layers}
 
 | Camada | Quando usar |
 | ------ | ----------- |
 | **Cache fluente do netron-browser** (`HttpCacheManager`) | Vanilla JS / web workers / clientes HTTP sem React |
-| **QueryCache do netron-react** | Aplicações React — usado pelo `useQuery` |
+| **QueryCache do netron-react** | Aplicações React — usado por `useQuery` |
 
-Ambas compartilham a mesma semântica de TTL / stale-while-revalidate / invalidação por tags. Escolha uma — não faça cache duplo.
+Ambos compartilham a mesma semântica de TTL / stale-while-revalidate / invalidação por tags. Escolha apenas uma — não faça cache duplo.
 
-> O cache fluente é opcional por chamada (`.cache(...)`) em um serviço obtido via `peer.queryFluentInterface(...)`. O caminho básico `createClient()` / `HttpClient` **não** faz cache — suas opções `http.caching` / `http.cacheTTL` estão atualmente inativas.
+> O cache fluente é opcional por chamada (`.cache(...)`) em um serviço obtido via `peer.queryFluentInterface(...)`. O caminho básico `createClient()` / `HttpClient` **não** faz cache — suas opções `http.caching` / `http.cacheTTL` são atualmente inativas.
 
 ## QueryCache do netron-react {#netron-react-querycache}
 
@@ -41,7 +41,7 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 | Opção | Padrão | Significado |
 | ----- | ------ | ----------- |
 | `staleTime` | `0` | Os dados permanecem atualizados por N ms; enquanto atualizados, não há nova busca ao assinar |
-| `cacheTime` | `5 * 60_000` | Remove do cache N ms após o último assinante ser desmontado |
+| `cacheTime` | `5 * 60_000` | Remove do cache N ms após a desmontagem do último assinante |
 | `refetchOnMount` | `true` | Refaz a busca quando um componente é montado assinando esta chave |
 | `refetchOnWindowFocus` | `false` | Refaz a busca quando a aba recupera o foco |
 | `refetchOnReconnect` | `true` | Refaz a busca quando o WS / rede reconecta |
@@ -64,7 +64,7 @@ users.getUser.useQuery(['u_42']);
 users.getUser.useQuery(['u_43']);
 ```
 
-Os argumentos são comparados por igualdade profunda — `{a:1, b:2}` e `{b:2, a:1}` correspondem à mesma chave.
+Os argumentos são comparados por igualdade profunda — `{a:1, b:2}` e `{b:2, a:1}` correspondem.
 
 ### Acesso programático ao cache {#programmatic-cache-access}
 
@@ -94,19 +94,30 @@ function CacheManager() {
 }
 ```
 
-Os métodos de filtro no estilo TanStack ficam no **cliente**; os métodos de leitura/escrita de baixo nível ficam no **QueryCache** (`client.getQueryCache()`):
+Os métodos de filtro no estilo TanStack ficam no **client**; os métodos de leitura/gravação de baixo nível ficam no **QueryCache** (`client.getQueryCache()`):
 
 | Método | Fica em | Efeito |
 | ------ | ------- | ------ |
-| `getQueryCache().get(key)` | cache | Lê dados em cache sem assinar |
-| `getQueryCache().set(key, data)` | cache | Escreve diretamente no cache |
-| `invalidateQueries(filters)` | cliente | Marca como desatualizado → assinantes refazem a busca |
-| `removeQueries(filters)` | cliente | Remove do cache |
-| `cancelQueries(filters)` | cliente | Aborta consultas em andamento que correspondam ao filtro |
-| `prefetchQuery(key, fetcher)` | cliente | Aquece o cache sem renderizar |
-| `clear()` | cliente | Remove tudo |
+| `getQueryCache().get(key)` | cache | Lê dados em cache sem criar assinatura |
+| `getQueryCache().set(key, data)` | cache | Grava diretamente no cache e substitui leituras em andamento para essa chave |
+| `getQueryCache().setError(key, error)` | cache | Registra um estado de erro explícito na entrada da consulta |
+| `invalidateQueries(filters)` | client | Marca consultas regulares e infinitas correspondentes como obsoletas mantendo os valores em cache visíveis; assinantes ativos refazem a busca (consultas infinitas atualizam as páginas retidas em ordem e confirmam juntas) |
+| `removeQueries(filters)` | client | Remove do cache |
+| `cancelQueries(filters)` | client | Aborta consultas em andamento que correspondam ao filtro |
+| `prefetchQuery(key, fetcher)` | client | Aquece o cache sem renderizar |
+| `clear()` | client | Remove tudo |
 
-Para atualizar parcialmente um valor em cache de forma funcional, leia e depois defina:
+Gravações diretas (`set`) e invalidações substituem leituras em andamento e sinalizam o cancelamento, impedindo que uma resposta tardia de uma requisição anterior substitua dados mais atuais. Consultas regulares e consultas infinitas armazenam entradas de cache separadas, enquanto os métodos de filtro do cliente (`invalidateQueries`, `removeQueries`, `cancelQueries`) correspondem a ambas usando o mesmo `QueryFilters`.
+
+### Limites de conta e permissão {#account-and-permission-boundaries}
+
+Alterar credenciais de autenticação em um transporte existente não particiona automaticamente o `QueryCache`. Para evitar que leituras em cache de uma conta ou função apareçam após trocar de usuário ou revogar acesso:
+
+- Inclua a conta ativa ou o escopo de permissão na chave da consulta quando visualizações em cache puderem sobreviver a uma mudança de identidade.
+- Desative `keepPreviousData` entre limites de workspace ou autorização.
+- Chame `client.clear()`, construa um novo `NetronReactClient` ou remonte `NetronProvider` / `MultiBackendProvider` com uma nova `key` do React ao sair da conta ou trocar de usuário.
+
+Para atualizar parcialmente um valor em cache de forma funcional, leia e depois grave:
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
@@ -115,7 +126,7 @@ cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 
 ### Padrões de filtro {#filter-patterns}
 
-Os métodos de filtro do cliente recebem um objeto `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` faz correspondência por prefixo por padrão; adicione `exact: true` para uma correspondência exata.
+Os métodos de filtro do cliente recebem um objeto `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` faz correspondência por prefixo por padrão; adicione `exact: true` para correspondência exata.
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -147,7 +158,7 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-`isStale` é exposto no resultado — os componentes podem exibir um indicador discreto de "atualizando" enquanto o stale-while-revalidate é executado.
+`isStale` é exposto no resultado — componentes podem exibir um indicador discreto de "atualizando" enquanto o stale-while-revalidate é executado.
 
 ## Atualizações otimistas {#optimistic-updates}
 
@@ -185,13 +196,13 @@ const updateProfile = users.updateProfile.useMutation({
 Padrão:
 1. **Cancelar** para evitar condição de corrida com buscas em andamento.
 2. **Capturar snapshot** para reversão.
-3. **Escrita otimista** para feedback instantâneo na interface.
+3. **Gravação otimista** para feedback instantâneo na interface.
 4. **Reversão em caso de erro** — restaura o snapshot.
-5. **Invalidar ao finalizar** — ressincroniza com o estado real do servidor.
+5. **Invalidar ao concluir** — ressincroniza com a verdade do servidor.
 
 ## Invalidação baseada em tags {#tag-based-invalidation}
 
-Para clientes HTTP sem React, anexe um `HttpCacheManager` ao peer e marque as chamadas com tags por meio do método fluente `.cache({ tags })`:
+Para clientes HTTP sem React, anexe um `HttpCacheManager` ao peer e marque chamadas com tags usando o método fluente `.cache({ tags })`:
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -219,16 +230,16 @@ cache.invalidate(['user:u_42']);
 cache.invalidate(['tier:pro']);
 ```
 
-As tags são strings arbitrárias — padrões típicos:
+Tags são strings arbitrárias — padrões típicos:
 
 - `user:<id>` — invalida as consultas de um usuário
 - `tenant:<id>` — invalida as consultas de um tenant
 - `entity:<type>` — invalida uma coleção
 - `feature:<flag>` — invalida quando uma flag muda de estado
 
-Uma única entrada de cache pode carregar múltiplas tags; invalidar qualquer uma delas remove a entrada. `cache.invalidate()` também aceita uma `RegExp` de chave ou uma string `'prefix*'` para invalidação baseada em padrões.
+Uma única entrada de cache pode carregar múltiplas tags; invalidar qualquer uma delas remove a entrada. `cache.invalidate()` também aceita uma `RegExp` de chave ou uma string `'prefix*'` para invalidação baseada em padrão.
 
-## Pré-carregamento {#prefetching}
+## Pré-carregamento (Prefetching) {#prefetching}
 
 ```tsx
 import { useNetronClient, useService } from '@omnitron-dev/netron-react';
@@ -256,7 +267,7 @@ Quando o usuário passa o cursor sobre um link, faça o pré-carregamento dos da
 
 ## Estatísticas de cache {#cache-stats}
 
-O `HttpCacheManager` fluente expõe estatísticas de acertos e erros:
+O `HttpCacheManager` fluente expõe estatísticas de acertos e erros (hit/miss):
 
 ```typescript
 const stats = cache.getStats();
@@ -264,35 +275,35 @@ const stats = cache.getStats();
 //   { entries, hits, misses, hitRate, sizeBytes, activeRevalidations }
 ```
 
-Exiba em devtools ou em um painel de métricas.
+Exiba nas devtools ou em um painel de métricas.
 
-## Paridade com o React Query {#react-query-parity}
+## Paridade com React Query {#react-query-parity}
 
-A API QueryCache do netron-react é intencionalmente compatível em alto nível com o TanStack Query — se você já usou React Query, o modelo mental se mantém. As diferenças:
+A API `QueryCache` do netron-react é intencionalmente compatível com o TanStack Query em alto nível — se você já usou React Query, o modelo mental se aplica diretamente. As diferenças:
 
-- A chave de cache é `[service, method, args]`, não um formato livre.
-- Apoiado pelo netron-browser, não por fetch bruto.
-- Assina por meio dos hooks `useService` / `useQuery`; mesmo formato.
+- A chave de cache é `[service, method, args]`, e não de formato livre.
+- É sustentada pelo netron-browser, não por fetch puro.
+- As assinaturas são feitas pelos hooks `useService` / `useQuery`; mesmo formato.
 
 ## Boas práticas {#best-practices}
 
-- **`staleTime` ≥ 30 s** para a maioria das consultas de leitura — economiza novas buscas desnecessárias.
-- **`refetchOnWindowFocus: true`** para dashboards e interfaces administrativas — mantém os dados atualizados ao retornar para uma aba.
-- **Atualizações otimistas** para mutações com feedback rápido — mas sempre invalide ao finalizar para convergir com a verdade do servidor.
-- **Invalide pela chave mais ampla que faça sentido** após mutações — invalidar `['users']` após criar um usuário cobre chamadas de `list` + `count` + `getUser`.
+- **`staleTime` ≥ 30 s** para a maioria das consultas de leitura — evita novas buscas desnecessárias.
+- **`refetchOnWindowFocus: true`** para painéis e interfaces administrativas — mantém os dados atualizados ao retornar para uma aba.
+- **Atualizações otimistas** para mutações com feedback rápido — mas sempre invalide ao concluir para convergir com a verdade do servidor.
+- **Invalide pela chave mais ampla que fizer sentido** após mutações — invalidar `['users']` após criar um usuário abrange quem chama `list` + `count` + `getUser`.
 - **Use tags para clientes sem React** — mais fáceis de raciocinar do que padrões de chave.
 - **Não faça cache de chamadas mutantes.** `delete` / `update` nunca devem ler do cache.
 
 ## Antipadrões {#anti-patterns}
 
-- **`staleTime: 0` em todo lugar.** Anula o propósito do cache; cada montagem refaz a busca.
-- **`cacheTime: Infinity`.** O cache cresce indefinidamente; a primeira chamada após recarregar a página já começa fria de qualquer maneira.
-- **Escritas manuais no cache a partir de múltiplos componentes.** Use invalidação; escritas manuais geram divergências.
-- **Fazer cache de listas paginadas sem chaves sensíveis à página.** `[users, list, {page: 1}]` e `[users, list, {page: 2}]` devem ser chaves separadas.
+- **`staleTime: 0` em todo lugar.** Anula o cache; cada montagem refaz a busca.
+- **`cacheTime: Infinity`.** O cache cresce sem limite; a primeira chamada após recarregar a página já começa fria de qualquer forma.
+- **Gravações manuais no cache a partir de múltiplos componentes.** Use invalidação; gravações manuais acabam divergindo.
+- **Fazer cache de listas paginadas sem chaves cientes da página.** `[users, list, {page: 1}]` e `[users, list, {page: 2}]` precisam ser chaves separadas.
 - **Invalidar após cada tecla digitada.** Aplique debounce ou mova para `onBlur`.
 
 ## Veja também {#see-also}
 
 - [Cliente de navegador](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — `HttpCacheManager` / `.cache()` fluente
 - [netron-react](./react.md) — `useQuery` / `useMutation`
-- [Multi-backend](./multi-backend.md) — cache compartilhado entre backends
+- [Multibackend](./multi-backend.md) — cache compartilhado entre backends

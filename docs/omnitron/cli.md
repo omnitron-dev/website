@@ -94,7 +94,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk registry`, `sdk vendored`, `sdk recover` |
 | **Project** | `project add`, `project list`, `project remove`, `project scan`, `project topology` |
 | **Topology** | `topology refresh`, `topology show`, `topology export`, `topology draft`, `topology plan`, `topology apply` |
-| **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime` |
+| **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime` |
 | **App lifecycle** | `start`, `stop`, `restart`, `reload` |
 | **Information** | `list` (alias `ls`), `status`, `config`, `init` |
 | **Monitoring** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
@@ -152,6 +152,16 @@ execution. `backend upgrade <sealed-dist> --check` validates a candidate and
 rollback artifact. Without `--check` it replaces only a resident-mode backend.
 `backend abort <checkpoint>` cancels preparation before retirement;
 `backend recover <checkpoint>` refuses to preempt an unrelated live backend; it can reconcile a verified successor when startup-selection publication was interrupted.
+Pass `--check` (`omnitron --json backend recover <checkpoint> --check`) for a
+read-only inspection of an interrupted activation while the public backend API is
+unavailable; `--check` never grants control, writes receipts or starts a backend.
+For a managed macOS user installation whose restored prepared source published a
+ready certificate and then exited under an `unconfirmed` hold, run
+`omnitron --json backend recover --certified-source --check` to inspect the
+certified record and `omnitron --json backend recover --certified-source --review <sha256>`
+to authorize same-release continuation without combining it with a checkpoint
+argument or other recovery flags. Passing `--review` with a positional checkpoint
+is rejected so an inspection cannot accidentally execute recovery.
 
 `omnitron backend install <sealed-runtime>` copies a verified release into permanent storage without activation. `omnitron backend installation --json` reports its startup selection and unfinished activation. `omnitron backend select <sha256>` selects an installed release only while the backend and execution owner are stopped. Running installations use `backend upgrade`; it commits the selection after readiness and preserves the rollback. The stable launcher is `$OMNITRON_HOME/runtime/bin/omnitron`.
 
@@ -610,6 +620,7 @@ infrastructure to a subset of the project's apps.
 | `omnitron stack progress <project> [stack]` | Latest remote transfer observation per stack, node and app, including its operation ID and any release ID |
 | `omnitron stack diagnose <project> <stack>` | Read-only prerequisite checks and planned changes before start |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Administrator preview or confirmation of [preserved container observations](#revalidate-local). Leaves applications stopped or running as found. |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--review <digest>]` | Administrator preview or confirmation of a [local gateway Lua reload](#reload-local-gateway) on a running local working-tree stack with preserved containers. |
 | `omnitron stack prepare-release <project> <stack> <release>` | Fetch a missing release from the configured store, check target admission and stage archives on a local stack |
 | `omnitron stack start <project> <stack> [--release <id>]` | Start the stack. An explicit release becomes the durable local selection. Later starts reuse it. |
 | `omnitron stack start <project> <stack> --working-tree` | Start a stopped local stack from its registered source and clear its release selection. Release-only stacks refuse this option. |
@@ -652,6 +663,41 @@ To confirm, pass the exact `data.digest` to
 containers again. A replacement container or changed owner, configuration
 or ingress binding blocks confirmation. Neither step starts applications,
 provisions containers, selects a release or runs migrations.
+
+### Reload a local gateway Lua module {#reload-local-gateway}
+
+On a running, independently owned local working-tree stack with a preserved
+gateway container, an administrator can review and reload a single existing
+`lua/*.lua` file (mode `0644`) changed between two distinct 40-character Git
+commits without stopping applications or replacing the container.
+
+```bash
+omnitron --json stack reload-gateway sample dev \
+  --from <approved-commit-sha> \
+  --to <head-commit-sha>
+```
+
+Preview reads both commits from local Git objects, verifies that HEAD, the Git
+index and the live mounted files match `--to`, validates the four read-only
+gateway mounts (`nginx.conf`, `docker-entrypoint.sh`, `maintenance.html`, `lua`),
+and returns `operation: "reload"` (or `"adopt"` when a previously confirmed
+reload only awaits monitor reconciliation) together with a 64-character SHA-256
+`digest`. Confirm with `--review <digest>`:
+
+```bash
+omnitron --json stack reload-gateway sample dev \
+  --from <approved-commit-sha> \
+  --to <head-commit-sha> \
+  --review <digest>
+```
+
+Reload tests the OpenResty configuration, records a private intent receipt under
+`~/.omnitron/gateway-reloads/<container-id>/checkout.json`, sends one `HUP`
+signal, waits for replacement workers under the same master, and renews the saved
+start approval only when `launch` is `renew`. If the RPC acknowledgement is lost
+during confirmation, the CLI exits nonzero with `outcome: "unknown"` and does not
+retry automatically; inspect the stack and preview again before taking another
+action.
 
 ### Restart with preserved infrastructure {#restart-with-preserved-infrastructure}
 

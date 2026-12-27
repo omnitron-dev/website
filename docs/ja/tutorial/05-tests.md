@@ -6,7 +6,7 @@ title: "5. テスト"
 description: "構築したスタックに対するユニット、モジュール、統合、および E2E テストのカバレッジを追加します。"
 locale: "ja"
 canonicalId: "tutorial/tests"
-canonicalSha256: "790aa09e69a319a2"
+canonicalSha256: "646c7b98440d3dd4"
 ---
 
 # ステップ 5 — テスト {#step-5-tests}
@@ -18,7 +18,7 @@ canonicalSha256: "790aa09e69a319a2"
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.39 @omnitron-dev/netron-browser@0.4.39
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.40 @omnitron-dev/netron-browser@0.4.40
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

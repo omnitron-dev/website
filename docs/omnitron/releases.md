@@ -1334,16 +1334,44 @@ replacement workers under the same master. If a reply is missing or workers
 drift, keep both builds, the stop record and the recipient journal. Reconcile
 the operation before another action. Do not repeat the reload.
 
+If a direct gateway upload is refused before publication, the receiving CLI exits
+with `GATEWAY_UPLOAD_REFUSED` and preserves the recipient journal without modifying
+the live selector or running applications. Both the controller and the receiving
+CLI can review a single static-only retry:
+
+```bash
+pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --review-installation <attempt-id>
+pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --retry-installation <review-digest>
+```
+
+Omit `--stage-direct-gateway` and `--stage-gateway-lua` on review and retry; Xec
+recovers the original staging inputs from the preparation journal. Review verifies
+the original request, both installed application trees on the recipient, the live
+selector and the refusal evidence (protocol 1 checks the single untouched rejected
+upload matching archive size and SHA-256; protocol 2 verifies the typed refusal
+seal). Retrying stages only the static tree without reinstalling applications,
+switching the selector or reloading the gateway.
+
+For a local working-tree stack with preserved containers, see
+[`omnitron stack reload-gateway`](./cli.md#reload-local-gateway) to review and
+attest one local `lua/*.lua` change against Git commits and live mounted files.
+
 `omnitron fleet publish-assets` separately retains immutable public assets.
 Choose one node ID or `--local` and supply `--request` with the owner and
 pinned source inventories. The receipt reports files added and reused.
 This can keep old hashed chunks available to browsers across a switch.
 
-The deployment protocol uses three hidden recipient commands. `omnitron fleet stage-static`
-verifies an uploaded tree, `omnitron fleet select-static` checks or switches
-the direct selector, and `omnitron fleet gateway-operation` handles an approved
-publication. Run the reviewed deployment workflow instead of calling these
-workers manually. See the [host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md).
+The deployment protocol uses hidden recipient commands run as the enrolled
+service account with private `0600` archive descriptors (`O_CREAT|O_EXCL|O_NOFOLLOW`,
+512 MiB limit) and descriptor-identity checks before publication:
+`omnitron fleet verify-published` verifies both installed application trees and
+owner evidence, `omnitron fleet probe-static` checks the service account and
+private lock directory, `omnitron fleet receive-static` streams and validates
+the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
+read-only, `omnitron fleet select-static` checks or switches the direct selector,
+and `omnitron fleet gateway-operation` handles an approved publication. Run the
+reviewed deployment workflow instead of calling these workers manually. See the
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md).
 
 ### Verify the next daemon startup {#verify-daemon-startup}
 

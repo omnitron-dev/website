@@ -6,7 +6,7 @@ title: "Cluster e fleet"
 description: "Omnitron multi-nodo — elezione del leader, replica dello stato, operazioni di fleet."
 locale: "it"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # Cluster e fleet {#cluster-fleet}
@@ -514,7 +514,7 @@ L'avvio in avanti (forward boot) dopo una sostituzione esterna richiede un diges
 separato. `omnitron service system-transition-worker` è un worker nascosto
 avviato dal meccanismo di transizione. Non invocarlo manualmente.
 
-Consulta la [guida all'aggiornamento dell'host 0.4.39](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md)
+Consulta la [guida all'aggiornamento dell'host 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)
 per gli input di qualificazione, le condizioni di ammissione e le procedure di ripristino.
 
 ## Pattern multi-regione {#multi-region-patterns}

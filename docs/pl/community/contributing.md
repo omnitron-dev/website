@@ -6,7 +6,7 @@ title: "Współtworzenie"
 description: "Skonfiguruj repozytorium kodu źródłowego lub dokumentacji i zweryfikuj ukierunkowaną zmianę."
 locale: "pl"
 canonicalId: "community/contributing"
-canonicalSha256: "8726291470933d8a"
+canonicalSha256: "ef4db372a3b636be"
 ---
 
 # Współtworzenie {#contributing}
@@ -276,7 +276,7 @@ pnpm exec xec release <version> --prepare
 
 To polecenie zatwierdza zsynchronizowane wersje publiczne, buduje i weryfikuje archiwa pakietów w odizolowanym eksporcie źródeł oraz tworzy lokalny tag z adnotacją po akceptacji konsumenckiej. Publikacja korzysta z tych zaakceptowanych archiwów. Niezależne porównanie kompilacji, CI oraz natywne przejście/wycofanie (transition/rollback) należą do opisanej niżej osobnej kwalifikacji środowiska uruchomieniowego; publikacja w npm nie wymaga tej kwalifikacji ani nie aktywuje instalacji.
 
-Producent buduje i zamraża swoje środowisko uruchomieniowe jeden raz. Xec pakuje każdy pakiet publiczny jednokrotnie, dodaje jego dokładne pochodzenie źródłowe, waliduje go i zachowuje wynikową niezmienną paczkę przed akceptacją konsumencką. Testy konsumenckie odczytują dokładnie te same bajty archiwum; nigdy nie pakują zamiennika. Ten kontrakt wymaga opublikowanego Xec Ops. Dla Omnitron 0.4.39 przestrzeń robocza i CLI przypinają kompatybilne pakiety Xec w zakresie `^0.13.10`. Zachowaj plik blokady (lockfile) zapisany w repozytorium.
+Producent buduje i zamraża swoje środowisko uruchomieniowe jeden raz. Xec pakuje każdy pakiet publiczny jednokrotnie, dodaje jego dokładne pochodzenie źródłowe, waliduje go i zachowuje wynikową niezmienną paczkę przed akceptacją konsumencką. Testy konsumenckie odczytują dokładnie te same bajty archiwum; nigdy nie pakują zamiennika. Ten kontrakt wymaga opublikowanego Xec Ops. Dla Omnitron 0.4.40 przestrzeń robocza i CLI przypinają kompatybilne pakiety Xec w zakresie `^0.13.10`. Zachowaj plik blokady (lockfile) zapisany w repozytorium.
 
 Jeśli akceptacja się nie powiedzie, powtórz `--prepare` z tego samego czystego commita i danych wejściowych. Xec weryfikuje `producer.json` oraz każde archiwum, a następnie uruchamia akceptację w świeżej migawce zawierającej wyłącznie kod źródłowy. Instaluje narzędzia weryfikacyjne, ale nie przebudowuje producenta. Końcowy plik `release.json` jest zapisywany dopiero po pomyślnym zakończeniu akceptacji i sprzątania. Zmienione dane wejściowe lub uszkodzone archiwum powodują jawną odmowę, a nie chybienie pamięci podręcznej, które po cichu uruchamia kolejne budowanie.
 

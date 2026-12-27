@@ -5,7 +5,7 @@ title: "Migrations de base de données"
 description: "Définissez, inspectez et exécutez vos migrations de base de données via l'API et la CLI partagées d'Omnitron."
 locale: "fr"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Migrations de base de données {#database-migrations}
@@ -315,7 +315,7 @@ Fournissez `registeredRoot` comme répertoire physique absolu de configuration e
 
 Une non-concordance peut révéler des fichiers non enregistrés, des sources absentes ou des sommes de contrôle modifiées. Conservez les inventaires d'origine et analysez le rôle concerné. `reviewHistoricalMigrationScope` peut expliquer la limite historique du producteur pour un outil d'empaquetage pris en charge. Cela n'accorde aucune autorisation de déploiement.
 
-Une revue des sources réussie laisse tout de même ouverte la question de la compatibilité des données. Exécutez le pipeline de qualification de reprise dans un environnement QA isolé, exercez les nouvelles écritures et vérifiez la version de retour par rapport à ces lignes. Conservez l'identifiant de l'exécution réussie et le commit de sonde. Consultez les [exigences relatives aux preuves de version](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Une revue des sources réussie laisse tout de même ouverte la question de la compatibilité des données. Exécutez le pipeline de qualification de reprise dans un environnement QA isolé, exercez les nouvelles écritures et vérifiez la version de retour par rapport à ces lignes. Conservez l'identifiant de l'exécution réussie et le commit de sonde. Consultez les [exigences relatives aux preuves de version](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Utilisation programmatique et limites de responsabilité {#programmatic-use-and-responsibility-boundaries}
 

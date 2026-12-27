@@ -1,0 +1,189 @@
+---
+sidebar_position: 10
+id: "id/titan/modules/lumen"
+slug: "/id/docs/titan/modules/lumen"
+title: "Modul titan-lumen"
+description: "Layanan dokumen yang diekspos melalui Netron, proyeksi akses, pengeditan persisten dengan pemeriksaan revisi, dan integrasi HTTP MCP untuk aplikasi Titan."
+locale: "id"
+canonicalId: "titan/modules/lumen"
+canonicalSha256: "04b1cbde9da8ca79"
+---
+
+# Modul titan-lumen {#titan-lumen}
+
+<span class="module-badge">official · @omnitron-dev/titan-lumen</span>
+
+`@omnitron-dev/titan-lumen` menjalankan layanan dokumen Lumen di dalam aplikasi
+Titan. Paket ini menyediakan pembacaan dan pencarian dokumen yang diproyeksikan
+berdasarkan pemanggil, kontrak simbol TypeScript, ekstraksi graf teorema,
+eksekusi playground QuickJS yang diotorisasi secara eksplisit, pengeditan
+langsung yang didukung basis data dengan pemeriksaan revisi, serta adaptor HTTP
+MCP yang didukung oleh Netron.
+
+## Instalasi {#installation}
+
+```bash
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.40
+```
+
+Dependensi peer: `@omnitron-dev/titan`. Tambahkan `@omnitron-dev/titan-database`
+(dengan PostgreSQL atau SQLite berbasis berkas) saat mengaktifkan `liveEdit`
+yang persisten.
+
+## Mendaftarkan modul {#registering-the-module}
+
+Daftarkan `LumenModule` menggunakan `forRoot` atau `forRootAsync`, lalu ekspos
+`LumenService` yang telah di-resolve pada peer Netron aplikasi Anda:
+
+```typescript
+import { Application, Module } from '@omnitron-dev/titan';
+import { LumenModule, LumenService } from '@omnitron-dev/titan-lumen';
+
+@Module({
+  imports: [
+    LumenModule.forRoot({
+      docsDir: '/srv/manual/docs',
+      enablePlayground: false,
+    }),
+  ],
+})
+export class DocsAppModule {}
+
+const app = await Application.create(DocsAppModule);
+const peer = app.netron?.peer;
+if (peer) {
+  await peer.exposeService(app.container.resolve(LumenService));
+}
+```
+
+Aplikasi host memiliki listener HTTP/WebSocket dan penyedia autentikasinya
+sendiri. `LumenService` membaca peran dan identitas pemanggil dari konteks
+invokasi Netron yang aktif (`getCurrentInvocationContext`); pembacaan langsung
+dalam proses di luar invokasi yang diterima akan berjalan sebagai anonim. Korpus
+yang kosong mengembalikan hasil kosong; direktori yang dikonfigurasi tetapi
+tidak ditemukan akan gagal secara eksplisit.
+
+## Opsi {#options}
+
+`LumenModuleOptions` mengonfigurasi root korpus, kebijakan akses, eksekusi
+playground, dan pengeditan persisten opsional:
+
+| Opsi | Default | Efek |
+| --- | --- | --- |
+| `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | Direktori root untuk berkas korpus `.md`, `.mdx`, dan `.pdx` |
+| `sourceDir` | — | Root sumber TypeScript opsional yang dipindai oleh `getSymbolContract` |
+| `sourceAccess` | `'internal'` | Tingkat akses minimum yang diperlukan untuk `getSymbolContract`; aturan tingkat berkas hanya dapat memperketatnya |
+| `knowledgeBaseAccess` | — | Batas bawah akses opsional yang diterapkan saat melakukan kueri pada `KnowledgeBase` yang terpasang |
+| `corpusLimits` | — | Membatasi `{ maxEntries?, maxBytes?, maxDepth? }` pada pemindaian korpus penuh; melebihi batas akan gagal alih-alih mengembalikan keluaran parsial |
+| `knowledgeBase` / `kbEnabled` | — | Instans `@omnitron-dev/kb` opsional yang terintegrasi ke dalam `search` |
+| `enablePlayground` | `false` | Mengaktifkan `executePlayground` di dalam worker thread terbatas yang menjalankan QuickJS WASM |
+| `accessFilter` | — | `DocumentAccessOptions` yang diteruskan ke `AccessFilterService` |
+| `liveEdit` | — | Mengaktifkan `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
+| `global` | `false` | Mendaftarkan ekspor modul secara global |
+
+## Permukaan RPC Netron (`Lumen`) {#netron-rpc-surface}
+
+`LumenService` terdaftar dengan nama layanan Netron `Lumen` dan
+mengimplementasikan `LumenServiceContract`:
+
+| Metode | Otorisasi | Perilaku |
+| --- | --- | --- |
+| `search(query, options?)` | Pemanggil yang diterima (anonim diizinkan) | Mencari berkas korpus (dan basis pengetahuan opsional) yang diproyeksikan untuk peran pemanggil; `options.locale` saat ini diterima tetapi tidak memfilter hasil |
+| `getDocument(path)` | Pemanggil yang diterima (anonim diizinkan) | Mengembalikan konten dokumen yang diproyeksikan untuk pemanggil atau `null` jika tidak ada atau tidak dapat diakses |
+| `getEditableDocument(path)` | `lumen.documents.write` | Mengembalikan `{ docId, content, revision, hash, access }` hanya ketika pemanggil dapat mengedit seluruh dokumen yang belum diproyeksikan |
+| `saveLiveEdit(payload)` | `lumen.documents.write` | Menerapkan pengeditan `'append'`, `'replace'`, atau `'line-range'` yang diperiksa terhadap `baseRevision` dan `baseHash` |
+| `getSymbolContract(symbol)` | Peran pemanggil vs `sourceAccess` | Mengekstrak tanda tangan class/interface TypeScript yang diekspor dari `sourceDir` |
+| `getTheoremGraph()` | Pemanggil yang diterima (anonim diizinkan) | Mengekstrak objek matematika dan sisi ketergantungan dari dokumen yang diizinkan |
+| `executePlayground(code)` | `lumen.playground.execute` + `enablePlayground: true` | Mengevaluasi JavaScript di dalam worker thread QuickJS WASM yang terbatas |
+
+Peran atau argumen tambahan yang diberikan oleh pemanggil tidak pernah
+memberikan `lumen.documents.write` atau `lumen.playground.execute`; identitas
+sepenuhnya berasal dari konteks invokasi Netron yang diterima.
+
+## Pengeditan langsung persisten {#durable-live-editing}
+
+Tanpa `liveEdit`, `LumenService` menyajikan berkas hanya-baca dari `docsDir`
+dan menolak penulisan. Untuk menyimpan hasil pengeditan secara persisten di
+berbagai restart:
+
+1. Konfigurasikan `TitanDatabaseModule` dengan PostgreSQL atau SQLite berbasis berkas.
+2. Jalankan `lumenAuthoringMigration` (`lumen_001_durable_authoring`, yang
+   membuat `lumen_documents` dan `lumen_document_revisions`) melalui alur kerja
+   migrasi aplikasi Anda — `LiveEditService` tidak pernah menjalankan DDL saat
+   runtime.
+3. Teruskan `liveEdit` ke `LumenModule.forRoot`:
+
+```typescript
+import { LumenModule, DEFAULT_MAX_PATCH_BYTES, DEFAULT_MAX_DOCUMENT_BYTES } from '@omnitron-dev/titan-lumen';
+
+const docs = LumenModule.forRoot({
+  docsDir: '/srv/manual/docs',
+  liveEdit: {
+    corpusId: 'engineering-manual',
+    connectionName: 'default',
+    maxPatchBytes: DEFAULT_MAX_PATCH_BYTES,       // 262_144 (256 KiB)
+    maxDocumentBytes: DEFAULT_MAX_DOCUMENT_BYTES, // 2_097_152 (2 MiB)
+  },
+});
+```
+
+`corpusId` harus berupa pengidentifikasi stabil (1–128 karakter yang cocok
+dengan `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) yang dibagikan oleh setiap
+instans yang melayani korpus yang sama. Basis data yang tidak tersedia atau
+tabel migrasi yang tidak ada akan gagal secara eksplisit alih-alih kembali ke
+berkas disk yang usang.
+
+Teruskan `content` asli yang dikembalikan oleh `getEditableDocument` ke
+[`ResearchEditor`](../../frontend/prism/research.md) milik Prism
+(`initialSource`), lalu kirimkan `snapshot.getSource()` ke `saveLiveEdit`
+dengan `baseRevision` dan `baseHash` SHA-256 yang persis sama. Ketidakcocokan
+akan mengembalikan `{ success: false, conflict: true }` alih-alih menimpa
+pengeditan yang lebih baru. Markdown yang diproyeksikan dari `getDocument`
+ditujukan untuk pembacaan atau ekspor, bukan untuk menimpa dokumen sumber.
+
+## Adaptor HTTP MCP {#http-mcp-adapter}
+
+`LumenMcpAdapter` mengekspos `search_corpus` dan `get_document` melalui
+Streamable HTTP MCP (`POST` saja) dengan meneruskan setiap permintaan secara
+langsung ke handler HTTP Netron bawaan milik host (`rpcPath`, default
+`'/netron/invoke'`):
+
+```typescript
+import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
+import type { HttpNativeServer } from '@omnitron-dev/titan/netron/transport/http';
+
+function createMcpAdapter(http: HttpNativeServer) {
+  return new LumenMcpAdapter({
+    http,
+    allowedHostnames: ['docs.internal'],
+    allowedOriginHostnames: ['docs.internal'],
+    maxRequestBodyBytes: 1024 * 1024,
+  });
+}
+```
+
+Adaptor ini tidak membuat listener HTTP kedua atau tumpukan autentikasi
+terpisah: header otorisasi yang masuk melewati `http.handleRequest`, sehingga
+admisi Netron dan `AccessFilterService` menegakkan kebijakan yang sama seperti
+panggilan RPC langsung. Secara default, `allowedHostnames` dan
+`allowedOriginHostnames` membatasi permintaan hanya untuk `localhost`,
+`127.0.0.1`, dan `[::1]`.
+
+## Token DI dan ekspor {#di-tokens}
+
+| Ekspor | Jenis | Tujuan |
+| --- | --- | --- |
+| `LUMEN_OPTIONS_TOKEN` | Token DI | `LumenModuleOptions` yang telah di-resolve |
+| `LumenService` | Layanan | Implementasi Netron `@Service({ name: 'Lumen' })` |
+| `AccessFilterService` | Layanan | Proyeksi akses dokumen dan bagian |
+| `LiveEditService` | Layanan | Persistensi basis data dengan pemeriksaan revisi untuk pengeditan |
+| `lumenAuthoringMigration` | Migrasi | Kontrak skema (`lumen_documents`, `lumen_document_revisions`) |
+| `LumenMcpAdapter` | Class | Adaptor Streamable HTTP MCP yang mendelegasikan ke Netron HTTP |
+| `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Konstanta | Path default dan batas maksimum byte |
+
+## Lihat juga {#see-also}
+
+- [Ikhtisar Lumen](../../lumen/overview.md) — build statis, CLI, dan MCP lokal
+- [Arsitektur Lumen](../../lumen/architecture.md) — penguraian, proyeksi, dan gerbang verifikasi
+- [Ruang kerja riset](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor`, dan `KnowledgeGraph`
+- [Referensi Token & RPC](./tokens-reference.mdx) — token DI dan layanan Titan yang diekspos di wire

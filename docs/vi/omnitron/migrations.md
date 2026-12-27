@@ -5,7 +5,7 @@ title: "Di trú cơ sở dữ liệu"
 description: "Định nghĩa, kiểm tra và thực thi các bản di trú cơ sở dữ liệu thông qua API dùng chung và CLI của Omnitron."
 locale: "vi"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Di trú cơ sở dữ liệu {#database-migrations}
@@ -192,7 +192,7 @@ Cung cấp `registeredRoot` là thư mục cấu hình vật lý tuyệt đối 
 
 Sự sai lệch có thể chỉ ra các tệp chưa được ghi nhận, mã nguồn bị thiếu hoặc checksum đã thay đổi. Hãy giữ lại các bảng kiểm kê gốc và điều tra vai trò bị ảnh hưởng. `reviewHistoricalMigrationScope` có thể giải thích ranh giới trình tạo lịch sử cho một packer được hỗ trợ. Nó không cấp quyền triển khai.
 
-Một lần rà soát mã nguồn thành công vẫn để lại câu hỏi về khả năng tương thích dữ liệu. Hãy chạy Pipeline kiểm định khôi phục trong môi trường QA tách biệt, thực thi các thao tác ghi mới và kiểm tra bản phát hành hoàn trả đối chiếu với các dòng dữ liệu đó. Lưu lại ID lần chạy thành công và commit thăm dò. Xem [các yêu cầu về bằng chứng phát hành](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Một lần rà soát mã nguồn thành công vẫn để lại câu hỏi về khả năng tương thích dữ liệu. Hãy chạy Pipeline kiểm định khôi phục trong môi trường QA tách biệt, thực thi các thao tác ghi mới và kiểm tra bản phát hành hoàn trả đối chiếu với các dòng dữ liệu đó. Lưu lại ID lần chạy thành công và commit thăm dò. Xem [các yêu cầu về bằng chứng phát hành](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Sử dụng theo lập trình và ranh giới trách nhiệm {#programmatic-use-and-responsibility-boundaries}
 

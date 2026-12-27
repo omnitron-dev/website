@@ -27,7 +27,7 @@ Use it for a product documentation site, an engineering knowledge base, or a tec
 | `@omnitron-dev/lumen-ast` | Markdown/PDX parsing, typed nodes, HTML/Markdown/Typst transformations, highlighting, math and diagram support |
 | `@omnitron-dev/lumen` | Corpus graph, verification gates, static generation and CLI |
 | `@omnitron-dev/lumen-ui` | Documentation layouts, local search UI and a shared React context for selectively activated islands |
-| `@omnitron-dev/titan-lumen` | Netron-exposed document services in a Titan application, access projection, revision-aware editing and an HTTP MCP adapter |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Netron-exposed document services in a Titan application, access projection, revision-aware editing and an HTTP MCP adapter |
 | `@omnitron-dev/lumen-migrate` | Docusaurus content conversion and route/anchor comparison |
 
 Prism supplies the React component system, design tokens and research/document controls; Lumen supplies the document and publication lifecycle. Their roles are complementary.
@@ -97,7 +97,7 @@ before a newline arrives.
 
 The CLI has working static generation, corpus checks, public exports, local MCP, PDF export and generated identifier types. Richer services are separate integrations: Titan-Lumen must be configured inside an application, and an editor component does not create a persistence service by itself.
 
-Locale metadata and translation-staleness checks exist, but Lumen does not supply a complete locale-routing, translation-management or documentation-versioning workflow. The current Pagefind builder labels its indexing input with the configured default locale. Validate multilingual retrieval explicitly. Likewise, a code fence is not a tested program: `codeExamplesGate` checks empty top-level examples, while Twoslash analyzes only explicitly marked fences. See the [verification boundaries](./architecture.md#what-checks-prove).
+Locale metadata, translation-staleness checks and per-locale Pagefind indexing are built in (including per-locale title indexes and a verified Japanese segmentation table when ICU Japanese segmentation is present), while translation-authoring workflows, locale-switcher chrome and documentation versioning remain site-level integrations. Validate multilingual retrieval explicitly. Likewise, a code fence is not a tested program: `codeExamplesGate` checks empty top-level examples, while Twoslash analyzes only explicitly marked fences. See the [verification boundaries](./architecture.md#what-checks-prove).
 
 ## See also {#continue}
 

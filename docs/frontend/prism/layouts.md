@@ -270,7 +270,11 @@ stays highlighted when one of its descendants is active.
 - **Responsive** — at/above `layoutQuery` the desktop `Sidenav` shows
   and the main content is offset by the drawer width; below it, the
   sidebar becomes a `MobileSidenav` drawer toggled by the injected
-  header menu button.
+  header menu button. `MobileSidenav` resolves breakpoints through
+  `useTheme()` (working with either a custom theme or the default MUI
+  theme) and immediately closes any open drawer (`transitionDuration: 0`,
+  releasing its modal focus trap and body scroll lock) when the viewport
+  widens to `layoutQuery` or the route changes.
 - **Collapse persistence** — toggling collapse persists to the settings
   store under `persistKey` (and is restored on mount). Without
   `persistKey`, collapse is in-memory only.

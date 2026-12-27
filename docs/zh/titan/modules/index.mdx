@@ -3,73 +3,73 @@ sidebar_position: 1
 id: "zh/titan/modules/index"
 slug: "/zh/docs/titan/modules"
 title: "模块"
-description: "选择内置或独立安装的 Titan 模块，并查找其配置与生命周期参考。"
+description: "选择内置或可单独安装的 Titan 模块，并查阅其配置与生命周期参考文档。"
 locale: "zh"
 canonicalId: "titan/modules/index"
-canonicalSha256: "7a6d505f623bb005"
+canonicalSha256: "33f5a20652422ce6"
 ---
 
 # Titan 模块 {#titan-modules}
 
-Titan 提供内置模块与可独立安装的包。来源徽章（origin badge）仅用于标识包的所有者，并不构成对交付能力、持久性或特定部署集成的保证。
+Titan 提供内置模块和可单独安装的软件包。来源徽章用于标识包的所有者，并不构成对交付能力、持久性或特定部署集成的保证。
 
-| 层级 | 来源 | 所在位置 | 保障 |
+| 层级 | 来源 | 所在位置 | 保证 |
 | --- | --- | --- | --- |
-| **内置** | 内置 | `@omnitron-dev/titan/module/*` | 随框架一同发布；发布节奏一致 |
+| **内置** | 内置 | `@omnitron-dev/titan/module/*` | 随框架一同发布；采用相同的发布节奏 |
 | **官方** | 官方 | `omnitron-dev` monorepo 中的 `packages/titan-*` | 在 Omnitron 工作区中维护 |
-| **社区** | 社区 | 第三方 npm 包 | 采用前请先审计；无维护承诺 |
+| **社区** | 社区 | 第三方 npm 包 | 采用前请先审计；不作维护承诺 |
 
-本节中的每个模块页面都以一个反映其层级的 `<span class="module-badge"></span>` 标签芯片开头。
+本节中的每个模块页面开头都带有一个 `<span class="module-badge"></span>` 徽章，用于标明其层级。
 
-> 想了解模块之间如何连接——谁依赖谁、哪些组合构成常见技术栈，以及何时在相似模块中做出选择？请阅读 **[模块导图](./module-map.mdx)**。
+> 想了解各个模块之间是如何连接的——谁依赖谁、哪些组合构成了常见技术栈，以及在功能相近时何时该优先选择哪一个？请阅读 **[模块地图](./module-map.mdx)**。
 
 ## 内置模块 {#built-in-modules}
 
-<span class="module-badge">built-in · @omnitron-dev/titan · /module/*</span>
+<span class="module-badge">内置 · @omnitron-dev/titan · /module/*</span>
 
-Config 与 Logger 内置于 `@omnitron-dev/titan` 中，除非传入 `disableCoreModules: true`，否则会**自动加载**。RLS 守卫需要显式导入。使用这些入口点无需安装额外的 Titan 包。
+Config 和 Logger 内置于 `@omnitron-dev/titan` 中，除非传入 `disableCoreModules: true`，否则会**自动加载**。RLS 守卫需要显式导入。使用这些入口点无需安装额外的 Titan 包。
 
 | 模块 | 子路径 | 用途 |
 | --- | --- | --- |
-| [`ConfigModule`](./config.mdx) | `/module/config` | 分层、可校验且支持热重载的配置 |
-| [`LoggerModule`](./logger.mdx) | `/module/logger` | 基于 pino 的结构化日志，支持传输器（transports）与处理器（processors） |
+| [`ConfigModule`](./config.mdx) | `/module/config` | 分层、经过校验且支持热重载的配置 |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | 基于 pino 的结构化日志记录，支持传输器（transports）和处理器（processors） |
 | [RLS 守卫](./rls.md) | `/module/rls` | 上下文守卫装饰器；无需模块注册 |
 
 ## 官方模块（`titan-*` 包） {#official-modules-titan--packages}
 
-<span class="module-badge">official · @omnitron-dev/titan-*</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-*</span>
 
-以下包均位于源码工作区中。使用前请安装它们声明的对等依赖（peer dependencies）以及所选后端所需的驱动程序。包边界并不意味着独立的发布兼容性；请保持工作区各包的版本发布一致。
+以下软件包均位于源码工作区中。请安装其声明的对等依赖（peer dependencies）以及所选后端所需的驱动程序。包边界并不意味着独立版本的兼容性；请保持工作区发布版本一致。
 
-| 模块 | 包名 | 用途 |
+| 模块 | 软件包 | 用途 |
 | --- | --- | --- |
 | [`TitanAuthModule`](./auth.mdx) | `@omnitron-dev/titan-auth` | JWT 认证（HS256 / RS256 / ES256）、JWKS、令牌缓存 |
 | [`TitanCacheModule`](./cache.mdx) | `@omnitron-dev/titan-cache` | LRU / LFU 缓存，支持通过调用方提供的 L2 适配器实现多级缓存 |
-| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + 迁移 + RLS，支持多方言 |
+| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + 数据库迁移 + RLS，支持多种数据库方言 |
 | [`DiscoveryModule`](./discovery.mdx) | `@omnitron-dev/titan-discovery` | 基于 Redis 的服务发现 + Netron 集成 |
-| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | 类型化事件总线、通配符、调度、历史记录 |
+| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | 类型化事件总线、通配符匹配、任务调度、历史记录 |
 | [`TitanHealthModule`](./health.mdx) | `@omnitron-dev/titan-health` | 健康检查指标（内存、事件循环、磁盘、数据库、Redis） |
-| [`LumenModule`](../../lumen/overview.md) | `@omnitron-dev/titan-lumen` | Titan 托管的文档服务、访问过滤、实时编辑与 MCP 适配器 |
+| [`LumenModule`](./lumen.mdx) | `@omnitron-dev/titan-lumen` | Titan 托管的文档服务、访问过滤、实时编辑与 MCP 适配器 |
 | [`MailerModule`](./mailer.mdx) | `@omnitron-dev/titan-mailer` | Nodemailer SMTP 生命周期管理、模板以及可选的持久化邮件工作进程 |
-| [`StorageModule`](./storage.md) | `@omnitron-dev/titan-storage` | 本地文件系统与 S3 对象存储适配器 |
-| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | 基于 Redis 的分布式锁，支持 UUID 所有权与 Lua 脚本 |
-| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | 计数器 / 仪表盘 / 直方图，支持可插拔存储 |
-| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | 多渠道投递 + 模板 + 死信队列（DLQ） |
-| [`ProcessManagerModule`](./pm.mdx) | `@omnitron-dev/titan-pm` | 进程监管、工作进程池、IPC |
+| [`StorageModule`](./storage.md) | `@omnitron-dev/titan-storage` | 本地文件系统和 S3 对象存储适配器 |
+| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | 基于 Redis 的分布式锁，支持 UUID 所有权校验与 Lua 脚本 |
+| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | 计数器（Counters）/ 仪表盘（Gauges）/ 直方图（Histograms），支持可插拔存储 |
+| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | 多渠道通知投递 + 模板 + 死信队列（DLQ） |
+| [`ProcessManagerModule`](./pm.mdx) | `@omnitron-dev/titan-pm` | 进程监管、工作进程池、进程间通信（IPC） |
 | [`TitanRateLimitModule`](./ratelimit.mdx) | `@omnitron-dev/titan-ratelimit` | 令牌桶、滑动窗口、固定窗口限流策略 |
 | [`TitanRedisModule`](./redis.mdx) | `@omnitron-dev/titan-redis` | Redis 客户端（集群、哨兵、TLS、命名实例） |
-| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | 支持持久化的 Cron + 间隔任务（interval） + 延时任务（timeout） |
-| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | 存储转发遥测管道（无模块封装） |
+| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | 支持持久化的 Cron、固定间隔（interval）与超时（timeout）调度 |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | 存储转发式遥测管道（非模块） |
 
 ## 社区模块 {#community-modules}
 
-<span class="module-badge">community · @your-scope/titan-*</span>
+<span class="module-badge">社区 · @your-scope/titan-*</span>
 
-目前尚未注册任何第三方模块。请参阅[社区模块](./community.mdx)，了解社区模块的认定标准、安全采用方式以及如何发布自己的模块。
+目前尚未注册任何第三方模块。请参阅[社区模块](./community.mdx)，了解社区模块的界定标准、如何安全引入以及如何发布自己的模块。
 
 ## 模块组合 {#composition}
 
-声明实际使用的提供者（providers）所需的导入：
+声明你实际使用的提供者所需的导入：
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -87,30 +87,30 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-Config 与 Logger 默认作为核心模块加载。SQL 后端、缓存 L2 适配器、Redis 客户端或中继传输层都需要单独进行连接装配（wiring）。导入某个模块并不会让所有包自动复用其连接。
+Config 和 Logger 默认作为核心模块加载。SQL 后端、缓存 L2 适配器、Redis 客户端或遥测中继传输器都需要各自单独装配。导入某个模块并不会让所有软件包自动复用其连接。
 
-## 官方模块间的 Redis 依赖关系 {#redis-dependency-among-official-modules}
+## 官方模块之间的 Redis 依赖 {#redis-dependency-among-official-modules}
 
 | 使用方 | 获取 Redis 的方式 |
 | --- | --- |
 | `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
-| `titan-discovery` | 共享管理器的内部客户端，或通过 `redisUrl` / `redisOptions` 建立独立连接 |
-| `titan-ratelimit` | 用于 Redis 存储的默认 Redis 客户端令牌；异步工厂的注意事项请参见其指南 |
-| `titan-notifications` | 显式传入的 `redis`，否则为可选的托管客户端；Rotif 会根据这些选项创建专用连接 |
-| `titan-cache` | 调用方在 `l2.client` 中提供 `IL2CacheAdapter`；不会自动查找 Redis |
-| `titan-scheduler` | 调用方使用兼容客户端构造 `RedisPersistenceProvider` |
+| `titan-discovery` | 使用共享管理器的内部客户端，或根据 `redisUrl` / `redisOptions` 建立自己的连接 |
+| `titan-ratelimit` | 使用 Redis 存储的默认 Redis 客户端令牌；参见其指南中关于异步工厂（async-factory）的注意事项 |
+| `titan-notifications` | 优先使用显式传入的 `redis`，否则使用可选的托管客户端；Rotif 会根据这些选项创建专用连接 |
+| `titan-cache` | 调用方在 `l2.client` 中提供 `IL2CacheAdapter`；不执行自动 Redis 查找 |
+| `titan-scheduler` | 调用方使用兼容的客户端构造 `RedisPersistenceProvider` |
 
-关于连接所有权的说明，请参见[模块导图](./module-map.mdx#where-redis-sits)。Redis 持久化、Streams 保留策略与锁保障属于相互独立的关注点。
+有关连接归属的说明，请参阅[模块地图](./module-map.mdx#where-redis-sits)。Redis 持久化、Streams 保留策略以及锁保障机制属于相互独立的关注点。
 
 ## 选择模块 {#choosing-modules}
 
-大多数后端服务都从一小组模块起步：
+大多数后端服务都从一小组核心模块起步：
 
 - **Web API 服务**：内置 config + logger；auth + database + cache + health + metrics。
-- **后台工作服务（Worker service）**：内置 config + logger；database + lock + scheduler + metrics + health。
+- **Worker 服务**：内置 config + logger；database + lock + scheduler + metrics + health。
 - **通知网关**：内置 config + logger；notifications + ratelimit + metrics。
 - **多实例应用**：在上述组合基础上增加 discovery。
 
-→ 从 [`ConfigModule`](./config.mdx) 开始了解内置配置，或直接跳转至最常用的官方模块 [`TitanAuthModule`](./auth.mdx)。
+→ 从 [`ConfigModule`](./config.mdx) 开始了解内置配置，或直接前往最常用的官方模块 [`TitanAuthModule`](./auth.mdx)。
 
-→ 想构建自己的模块？请阅读[编写模块](../modules-system/authoring-modules.md)——每个官方 `titan-*` 包都遵循这一分步指南。
+→ 想要构建自己的模块？请阅读[编写模块](../modules-system/authoring-modules.md)——这是每个官方 `titan-*` 包都遵循的分步指南。

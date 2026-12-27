@@ -6,7 +6,7 @@ title: "Registro dei pacchetti"
 description: "Installa i pacchetti pubblicati senza token, verifica l'origine del pacchetto e risolvi gli errori di routing o integrità."
 locale: "it"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "1346b8698f74cb4e"
+canonicalSha256: "207734cf1ed549dc"
 ---
 
 # Connessione al registro Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "1346b8698f74cb4e"
 Prima di modificare qualsiasi impostazione del progetto, verifica la release esatta di Titan usata nella [guida rapida](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.39 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.40 version --registry=https://registry.omnitron.dev/
 ```
 
-Il risultato atteso è `0.4.39`. Questo comando controlla i metadati pubblicati per un pacchetto specifico. La root del registro o un semplice ping non possono confermare da soli che quella versione sia disponibile.
+Il risultato atteso è `0.4.40`. Questo comando controlla i metadati pubblicati per un pacchetto specifico. La root del registro o un semplice ping non possono confermare da soli che quella versione sia disponibile.
 
 ## 2. Imposta il registro del progetto {#project}
 

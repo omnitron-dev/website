@@ -3,23 +3,22 @@ sidebar_position: 3
 id: "pl/titan/modules/tokens-reference"
 slug: "/pl/docs/titan/modules/tokens-reference"
 title: "Referencja tokenów i RPC"
-description: "Wszystkie tokeny wstrzykiwania zależności i udostępniane usługi RPC we wszystkich modułach."
+description: "Wszystkie tokeny wstrzykiwania zależności oraz udostępniane usługi RPC we wszystkich modułach."
 locale: "pl"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "63fd2b2eff1b10fa"
+canonicalSha256: "dd7cc2b773ed85bc"
 ---
 
 # Referencja tokenów i RPC {#tokens-rpc-reference}
 
-Jednostronicowe zestawienie każdego tokenu DI eksportowanego przez moduł
-Titan oraz każdej usługi Netron RPC rejestrowanej przez moduł. Przydaje się,
-gdy nie pamiętasz, który token należy wstrzyknąć, lub gdy przeglądasz
-zewnętrzną powierzchnię RPC aplikacji na potrzeby bezpieczeństwa lub audytu.
+Jednostronicowy wykaz każdego tokenu DI eksportowanego przez moduły Titan
+oraz każdej usługi RPC Netron rejestrowanej przez moduł. Przydatny, gdy nie
+pamiętasz, który token należy wstrzyknąć, lub podczas przeglądu zewnętrznej
+powierzchni RPC aplikacji na potrzeby bezpieczeństwa czy audytu.
 
-Lista tokenów jest sprawdzana względem pakietów przez skrypt, a nie jedynie
-deklarowana jako zweryfikowana. Z katalogu głównego repozytorium strony
-internetowej podaj bezwzględną ścieżkę do osobno pobranego repozytorium
-źródłowego Omni:
+Lista tokenów jest sprawdzana względem pakietów przez skrypt, a nie
+deklarowana jako ręcznie zweryfikowana. Z katalogu głównego repozytorium
+witryny przekaż ścieżkę bezwzględną do osobno pobranej kopii źródeł Omni:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
@@ -28,8 +27,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 Zastąp przykładową ścieżkę własną; zobacz
 [instrukcje pobierania kodu źródłowego](../../community/contributing.md#work-on-the-documentation).
 
-Skrypt kończy działanie niezerowym kodem wyjścia, jeśli na tej stronie
-wymieniono token, którego żaden pakiet Titan nie eksportuje.
+Skrypt kończy działanie z niezerowym kodem wyjścia, jeśli na tej stronie wymieniono token, którego nie eksportuje żaden pakiet Titan.
 
 ## Tokeny modułów wbudowanych {#built-in-module-tokens}
 
@@ -48,15 +46,15 @@ wymieniono token, którego żaden pakiet Titan nie eksportuje.
 
 ### `logger` (`@omnitron-dev/titan/module/logger`) {#logger-omnitron-devtitanmodulelogger}
 
-| Token                       | Typ                               |
-| --------------------------- | --------------------------------- |
-| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                   |
-| `LOGGER_TOKEN`              | `ILogger` (główna instancja loggera) |
-| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                  |
-| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                    |
-| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                 |
+| Token                       | Typ                                   |
+| --------------------------- | ------------------------------------- |
+| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                       |
+| `LOGGER_TOKEN`              | `ILogger` (główna instancja loggera)  |
+| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                      |
+| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                        |
+| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                     |
 
-## Tokeny modułów oficjalnych {#official-module-tokens}
+## Oficjalne tokeny modułów {#official-module-tokens}
 
 <span class="module-badge">oficjalny · @omnitron-dev/titan-*</span>
 
@@ -85,20 +83,21 @@ wymieniono token, którego żaden pakiet Titan nie eksportuje.
 | --------------------------------------- | ----------------------------- |
 | `DATABASE_MANAGER`                      | `DatabaseManager`             |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
-| `DATABASE_CONNECTION`                   | `Kysely` (domyślne połączenie) |
+| `DATABASE_CONNECTION`                   | `Kysely` (domyślne połączenie)|
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
 
-Tokeny są symbolami `Symbol.for('titan:…')`, ale `DatabaseManager`
-oraz `DatabaseHealthIndicator` są również rejestrowane pod swoimi
-referencjami klas, więc możesz wstrzykiwać je na oba sposoby:
+Tokeny są symbolami `Symbol.for('titan:…')`, ale `DatabaseManager` oraz
+`DatabaseHealthIndicator` są również rejestrowane pod referencjami
+swoich klas, więc można je wstrzykiwać na oba sposoby:
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-W przypadku rejestracji repozytoriów przez `forFeature(...)` tokeny dla
-poszczególnych repozytoriów są generowane na podstawie nazwy klasy repozytorium.
-Wzorce użycia `forFeature` znajdziesz na stronie [`titan-database`](./database.mdx).
+W przypadku rejestracji repozytoriów za pomocą `forFeature(...)` tokeny
+dla poszczególnych repozytoriów są generowane na podstawie nazwy klasy
+repozytorium. Wzorce użycia `forFeature` opisano na stronie
+[`titan-database`](./database.mdx).
 
 ### `titan-discovery` {#titan-discovery}
 
@@ -109,10 +108,10 @@ Wzorce użycia `forFeature` znajdziesz na stronie [`titan-database`](./database.
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
 | `REDIS_TOKEN` (lokalny dla modułu)     | `Redis`                       |
 
-> `titan-discovery` eksportuje **własny** `REDIS_TOKEN`
+> `titan-discovery` eksportuje **własny** token `REDIS_TOKEN`
 > (`createToken('TitanDiscovery:Redis')`) — nie jest to ten sam
 > symbol co `REDIS_MANAGER` z `titan-redis`. Dostarcz klienta
-> dla tego tokenu lub pozwól modułowi utworzyć go na podstawie jego opcji.
+> pod ten token albo pozwól modułowi utworzyć go na podstawie jego opcji.
 
 ### `titan-events` {#titan-events}
 
@@ -127,9 +126,9 @@ Wzorce użycia `forFeature` znajdziesz na stronie [`titan-database`](./database.
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
 
 > `EVENT_METADATA_SERVICE_TOKEN` i `EVENT_DISCOVERY_SERVICE_TOKEN`
-> istnieją wewnętrznie, ale **nie** są reeksportowane z głównego pliku
-> barrel pakietu — odpowiadające im usługi są prywatne dla modułu.
-> Siedem powyższych tokenów stanowi publiczną powierzchnię DI.
+> istnieją wewnętrznie, ale **nie** są reeksportowane z głównego
+> pliku indeksowego pakietu — odpowiadające im usługi są prywatne
+> dla modułu. Powyższe siedem tokenów stanowi publiczny interfejs DI.
 
 ### `titan-health` {#titan-health}
 
@@ -151,6 +150,18 @@ Wzorce użycia `forFeature` znajdziesz na stronie [`titan-database`](./database.
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
 
+### `titan-lumen` {#titan-lumen}
+
+| Token / Stała                | Typ / Wartość                               |
+| ---------------------------- | ------------------------------------------- |
+| `LUMEN_OPTIONS_TOKEN`        | `LumenModuleOptions`                        |
+| `DEFAULT_DOCS_DIR`           | `'docs'`                                    |
+| `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
+| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
+
+`LumenService`, `AccessFilterService` oraz `LiveEditService` są rejestrowane
+za pomocą tokena klasy w `LumenModule`. Zobacz [`titan-lumen`](./lumen.mdx).
+
 ### `titan-metrics` {#titan-metrics}
 
 | Token                       | Typ                           |
@@ -161,8 +172,8 @@ Wzorce użycia `forFeature` znajdziesz na stronie [`titan-database`](./database.
 
 ### `titan-notifications` {#titan-notifications}
 
-Zwróć uwagę, że w konwencji nazewniczej tego pakietu przyrostek `_TOKEN`
-jest **pomijany** — symbole występują bez niego:
+Zwróć uwagę, że w konwencji nazewnictwa tego pakietu końcowy przyrostek
+`_TOKEN` jest **pomijany** — nazwy symboli go nie zawierają:
 
 | Token                                       | Typ                                     |
 | ------------------------------------------- | --------------------------------------- |
@@ -203,18 +214,18 @@ jest **pomijany** — symbole występują bez niego:
 
 ### `titan-redis` {#titan-redis}
 
-| Symbol                                    | Typ                           |
-| ----------------------------------------- | ----------------------------- |
-| `REDIS_MANAGER`                           | `RedisManager`                |
-| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
+| Symbol                                    | Typ                             |
+| ----------------------------------------- | ------------------------------- |
+| `REDIS_MANAGER`                           | `RedisManager`                  |
+| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`            |
 | fabryka `getRedisClientToken(namespace?)` | `IRedisClient` (nazwana instancja) |
 
 Domyślny klient jest wstrzykiwany za pomocą dekoratora `@InjectRedis()`;
-`getRedisClientToken(namespace)` to token dla konkretnej przestrzeni nazw,
+`getRedisClientToken(namespace)` to token powiązany z przestrzenią nazw,
 używany w konfiguracjach z wieloma klientami. (`titan-redis` nie eksportuje
-`REDIS_TOKEN` — jego tokenem menedżera jest `REDIS_MANAGER`. Zauważ, że
-`titan-discovery` *eksportuje* własny `REDIS_TOKEN` dla wstrzykiwanego
-przez siebie klienta; oba są ze sobą niepowiązane, więc sprawdzaj,
+`REDIS_TOKEN` — jego tokenem menedżera jest `REDIS_MANAGER`. Zwróć uwagę,
+że `titan-discovery` *eksportuje* własny `REDIS_TOKEN` dla wstrzykiwanego
+przez siebie klienta; oba tokeny nie są ze sobą powiązane, więc sprawdź,
 z którego pakietu pochodzi import.)
 
 ```typescript
@@ -241,13 +252,14 @@ import { getRedisClientToken, type IRedisClient }
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 `titan-telemetry-relay` **nie** definiuje tokenów DI. Utwórz instancję
-`TelemetryRelayService` bezpośrednio z konfiguracją; jeśli chcesz używać
-wstrzykiwania w stylu DI, podepnij ją do kontenera jako dostawcę `useValue`.
+`TelemetryRelayService` bezpośrednio z konfiguracją; jeśli potrzebujesz
+wstrzykiwania w stylu DI, zarejestruj ją w kontenerze jako provider
+`useValue`.
 
 ## Importowanie tokenów — konwencja {#importing-tokens--the-convention}
 
-Każdy moduł eksportuje zarówno token, jak i jego typ z głównego poziomu
-pakietu, dzięki czemu możesz zaimportować oba w jednej linii:
+Każdy moduł eksportuje zarówno token, jak i jego typ z głównego
+punktu wejścia pakietu, dzięki czemu możesz zaimportować oba w jednej linii:
 
 ```typescript
 import {
@@ -262,38 +274,39 @@ class UsersService {
 }
 ```
 
-> **Dlaczego nazwane tokeny, a nie klasy?** Tokeny oddzielają *kontrakt*
-> od *implementacji*. Kod testowy może zarejestrować fałszywą implementację
-> `CacheService` pod tym samym tokenem bez dziedziczenia po klasie
-> produkcyjnej.
+> **Dlaczego nazwane tokeny zamiast klas?** Tokeny oddzielają *kontrakt*
+> od *implementacji*. Kod testowy może zarejestrować atrapę
+> `CacheService` pod tym samym tokenem bez konieczności dziedziczenia po
+> klasie produkcyjnej.
 
 ## Usługi RPC — co jest dostępne przez sieć {#rpc-services--whats-reachable-from-the-wire}
 
-Większość modułów udostępnia swoje API wyłącznie poprzez DI wewnątrz tego samego procesu.
-Dwa moduły dostarczają klasę `@Service` dla Netron, dzięki czemu Omnitron CLI /
-konsola webowa (lub dowolny zdalny peer) mogą je wywoływać.
+Większość modułów udostępnia swoje API wyłącznie przez DI w obrębie tego samego procesu.
+Trzy moduły dostarczają klasę `@Service` dla Netron, dzięki czemu CLI Omnitron,
+konsola webowa lub inny zdalny węzeł mogą je wywoływać.
 
-| Moduł | Nazwa usługi RPC | Kiedy |
+| Moduł                                   | Nazwa usługi RPC      | Kiedy                                               |
 | --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx) | `Health@1.0.0` | `HealthRpcService` jest **dostarczany przez moduł**, gdy `enableRpcService: true` (domyślnie) |
-| [`titan-metrics`](./metrics.mdx) | `OmnitronMetrics` | `MetricsRpcService` jest **eksportowany, ale nie jest dostarczany automatycznie** — zarejestruj go samodzielnie (demon Omnitron to robi) |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` jest **dostarczana przez moduł**, gdy `enableRpcService: true` (domyślnie) |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` jest **dostarczana przez moduł** i udostępniana w węźle Netron za pomocą `await peer.exposeService(app.container.resolve(LumenService))` |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` jest **eksportowana, nie jest automatycznie dostarczana** — zarejestruj ją samodzielnie (robi to demon Omnitron) |
 
 Wszystkie pozostałe moduły (`titan-auth`, `titan-cache`, `titan-database`,
 `titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
 `titan-telemetry-relay`) **nie udostępniają powierzchni RPC**. To
 Twoje własne klasy `@Service` definiują kontrakt sieciowy; moduły
-dostarczają infrastrukturę konsumowaną poprzez DI.
+dostarczają jedynie infrastrukturę wykorzystywaną przez DI.
 
-**Uwaga dotycząca `titan-pm`** — nie udostępnia on usługi `pm@…`;
-wywołuje metodę `netron.peer.exposeService(...)` na instancjach workerów podczas
-ich uruchamiania. Udostępniane usługi to te, które sam napisałeś.
+**Uwaga dotycząca `titan-pm`** — nie udostępnia on usługi `pm@…`; podczas
+uruchamiania instancji workerów wywołuje `netron.peer.exposeService(...)`.
+Udostępniane usługi to te, które sam napisałeś.
 
-**Uwaga dotycząca `titan-discovery`** — jego metoda `registerService` stanowi
-wewnętrzne API do dodawania wpisów w rejestrze Redis, a nie endpoint
-RPC. Wyszukiwanie usług odbywa się w obrębie procesu poprzez DI.
+**Uwaga dotycząca `titan-discovery`** — jego metoda `registerService` jest
+wewnętrznym API do dodawania wpisów do rejestru Redis, a nie endpointem
+RPC. Wyszukiwanie usług odbywa się wewnątrz procesu przez DI.
 
-**Wyłączanie powierzchni RPC modułu health** — przekaż `enableRpcService: false`:
+**Wyłączanie powierzchni RPC usługi health** — przekaż `enableRpcService: false`:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -301,15 +314,15 @@ TitanHealthModule.forRoot({
 })
 ```
 
-Usługa `OmnitronMetrics` jest osiągalna tylko wtedy, gdy samodzielnie zarejestrujesz
-`MetricsRpcService` — nie posiada ona flagi konfiguracyjnej modułu.
+Usługa `OmnitronMetrics` jest dostępna tylko wtedy, gdy samodzielnie
+zarejestrujesz `MetricsRpcService` — nie ma dla niej flagi funkcji modułu.
 Jeśli nie chcesz udostępniać jej w sieci, po prostu jej nie rejestruj (lub
-kontroluj dostęp na warstwie transportowej: nie wystawiaj portu Netron
-na zewnątrz albo poprzedź go middlewarem wymagającym autoryzacji).
+kontroluj ekspozycję w warstwie transportowej: nie wystawiaj portu Netron
+na zewnątrz albo chroń go za pomocą middleware wymagającego uwierzytelnienia).
 
-## Metody RPC modułu Health {#health-rpc-surface--health100}
+## Metody RPC usługi Health {#health-rpc-surface--health100}
 
-Odpytuj `Health@1.0.0`, aby uzyskać pełny raport, status żywotności (liveness) lub gotowości (readiness). [Implementacja usługi](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) określa, które metody akceptują wywołania anonimowe.
+Odpytaj `Health@1.0.0`, aby uzyskać pełny raport, status liveness lub readiness. [Implementacja usługi](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) określa, które metody akceptują wywołania anonimowe.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -323,18 +336,18 @@ await health.ready();   // readiness
 
 Przed wystawieniem portu Netron poza klaster:
 
-- [ ] Skonfiguruj `titan-auth` z silnym sekretem JWT lub endpointem JWKS.
-- [ ] Zastosuj `@Auth(...)` dla każdej metody `@Public()`, która modyfikuje stan.
+- [ ] Skonfiguruj `titan-auth` z silnym sekretem JWT / endpointem JWKS.
+- [ ] Zastosuj `@Auth(...)` na każdej metodzie `@Public()`, która modyfikuje stan.
 - [ ] Zabezpiecz port terminacją TLS (opcje transportu).
 - [ ] Uruchom middleware `titan-ratelimit` globalnie w Netron.
 - [ ] Ustaw `enableRpcService: false` w `titan-health`, jeśli sondy są
       obsługiwane przez zwykłe trasy HTTP i nie chcesz, aby endpoint JSON
       był dostępny jako RPC.
-- [ ] Przejrzyj każdą klasę `@Service`, którą *sam* napisałeś — to one
-      stanowią rzeczywistą powierzchnię zewnętrzną.
+- [ ] Zweryfikuj każdą napisaną przez *Ciebie* klasę `@Service` — to one
+      stanowią faktyczną powierzchnię zewnętrzną.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
 - [Netron / Uwierzytelnianie](../netron/authentication.md)
-- [Najlepsze praktyki / Bezpieczeństwo](../best-practices/observability.md)
+- [Dobre praktyki / Bezpieczeństwo](../best-practices/observability.md)
 - [Mapa modułów](./module-map.mdx) — wizualny graf zależności

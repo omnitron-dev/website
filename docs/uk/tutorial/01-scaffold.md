@@ -6,7 +6,7 @@ title: "1. Створення каркаса"
 description: "Порожня тека → робочий монорепозиторій → застосунок «hello world» на Titan."
 locale: "uk"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "4d86872f3d8d5c5c"
+canonicalSha256: "ac3d51696c960279"
 ---
 
 # Крок 1 — Створення каркаса {#step-1-scaffold}
@@ -106,7 +106,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.39"
+    "@omnitron-dev/titan": "0.4.40"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -187,7 +187,7 @@ api ready on http://127.0.0.1:3001
 В іншому терміналі з кореня робочого простору:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.39
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.40
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

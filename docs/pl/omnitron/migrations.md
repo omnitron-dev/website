@@ -5,7 +5,7 @@ title: "Migracje baz danych"
 description: "Definiowanie, inspekcja i wykonywanie migracji baz danych za pomocą współdzielonego API i CLI Omnitron."
 locale: "pl"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "33568be0a7751c7b"
+canonicalSha256: "79d565c4817b41f0"
 ---
 
 # Migracje baz danych {#database-migrations}
@@ -192,7 +192,7 @@ Podaj `registeredRoot` jako bezwzględny fizyczny katalog konfiguracji, a `apps`
 
 Niezgodność może ujawnić niezarejestrowane pliki, brakujące źródła lub zmienione sumy kontrolne. Zachowaj oryginalne zestawienia i zbadaj rolę, której dotyczy problem. Funkcja `reviewHistoricalMigrationScope` potrafi wyjaśnić historyczną granicę producenta dla obsługiwanego pakowacza. Nie daje ona jednak zezwolenia na wdrożenie.
 
-Pomyślny przegląd źródeł nadal pozostawia kwestię kompatybilności danych. Uruchom potok kwalifikacji odzyskiwania w izolowanym środowisku QA, przetestuj nowe zapisy i sprawdź działanie wydania powrotnego na tych wierszach. Zachowaj identyfikator pomyślnego przebiegu oraz commit testowy. Zobacz [wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/README.md#check-three-issued-releases-offline).
+Pomyślny przegląd źródeł nadal pozostawia kwestię kompatybilności danych. Uruchom potok kwalifikacji odzyskiwania w izolowanym środowisku QA, przetestuj nowe zapisy i sprawdź działanie wydania powrotnego na tych wierszach. Zachowaj identyfikator pomyślnego przebiegu oraz commit testowy. Zobacz [wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Użycie programowe i granice odpowiedzialności {#programmatic-use-and-responsibility-boundaries}
 

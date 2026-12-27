@@ -6,7 +6,7 @@ title: "パッケージレジストリ"
 description: "トークンなしで公開済みパッケージをインストールし、パッケージソースを確認してルーティングや整合性のエラーを解決します。"
 locale: "ja"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "1346b8698f74cb4e"
+canonicalSha256: "207734cf1ed549dc"
 ---
 
 # Omnitron レジストリに接続する {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "1346b8698f74cb4e"
 プロジェクトの設定を変更する前に、[クイックスタート](./quickstart.md)で使用されている正確な Titan リリースを確認してください。
 
 ```bash
-npm view @omnitron-dev/titan@0.4.39 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.40 version --registry=https://registry.omnitron.dev/
 ```
 
-`0.4.39` が返されるはずです。これにより、特定のパッケージの公開済みメタデータが確認されます。レジストリのルートや ping だけでは、そのバージョンが利用可能かどうかを確認できません。
+`0.4.40` が返されるはずです。これにより、特定のパッケージの公開済みメタデータが確認されます。レジストリのルートや ping だけでは、そのバージョンが利用可能かどうかを確認できません。
 
 ## 2. プロジェクトレジストリを設定する {#project}
 

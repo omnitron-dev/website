@@ -45,7 +45,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 80 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, machine credentials run the recipient protocol |
+| `project.rpc-service.ts` | `OmnitronProject` | 82 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, local gateway reloads and machine-credential recipient protocol |
 | `release.rpc-service.ts` | `OmnitronRelease` | 13 | Viewer inventory, operator test preview, logs, build and attestation, admin pruning and overrides |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Instance administrator over the private local Unix socket. |
 | `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Operator room actions, turn-scoped tools and locally connected adapters. |
@@ -394,15 +394,31 @@ The project and stack registry exposes release checks, account operations, infra
 | Target workspace | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
 | Stack inventory | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack` |
 | Lifecycle | `reviewStackStart`, `startStack`, `reviewStackStop`, `stopStack`, `stopStackForRuntime`, `resumeInstalledStack`, `assertSdkMutable` |
-| Infrastructure ownership | `refreshInfrastructureOwnership`, `revalidateStack`, `inspectStackHost`, `probeLeftovers`, `stackMaintenance`, `inspectMoneroWallet` |
+| Infrastructure ownership | `refreshInfrastructureOwnership`, `revalidateStack`, `reloadCheckoutGateway`, `inspectStackHost`, `probeLeftovers`, `stackMaintenance`, `inspectMoneroWallet` |
 | Host configuration | `reviewStackHostBindings`, `reviewPreparedHostBindings`, `installReviewedHostConfigs` |
 | Stack accounts | `censusStackAccounts`, `createStackAccount`, `removeStackAccount`, `showStackAccount` |
 | Recipient stop and resume | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
 | Recipient routing and handoff | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
 | Placement | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
-| Release preparation | `prepareRemoteReleaseSource`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
+| Release preparation | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
 | Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations` |
 | Deployment | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
+
+`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, review? })`
+is admin-only. Without `review`, it previews a local working-tree gateway reload
+for a single `lua/*.lua` change between two distinct 40-character Git commits
+against the mounted checkout and preserved container (`operation: 'reload'` or
+`'adopt'`). Passing the returned 64-character SHA-256 `review` digest applies
+that exact transition and audits `project.infrastructure.reload-gateway` without
+recording local paths, file contents or worker observations.
+
+`reviewGatewayPreparation` and `retryPublishedApplications` (both admin-only)
+coordinate reviewed recovery after a refused direct gateway upload.
+`reviewGatewayPreparation` verifies both installed application trees, the direct
+selector, serving generation and refusal evidence under a host lease, returning
+`{ gatewayReview }`. Passing `gatewayReview` to `retryPublishedApplications`
+performs a single static-only retry without reinstalling applications, changing
+the selector or reloading the gateway.
 
 `updateProject({ name, path })` changes the registered location while preserving the
 project name, registration history, enabled-stack settings and workspace namespace.

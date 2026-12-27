@@ -1661,7 +1661,7 @@ const widgets = {
 
 Use `$...$` / `$$...$$` for math, a `mermaid` fence for diagrams, and a `prism` fence containing `{"type":"quantity","version":1,"props":{"value":3}}` for a registered widget. `:::note`, `:::warning`, and `:::tabs` with nested `:::tab{label="..."}` use directive syntax. Custom widgets are ordinary host-owned React components with explicit versioned prop validation. The source cannot import JavaScript, register components or grant access. Registries belong to each document, not to process-wide state. `TipTapRenderer` also exposes `nodeRenderers` and `inheritRegisteredNodes`; existing global registrations remain supported by default, while `ResearchDocument` disables inheritance.
 
-Raw HTML and unsupported constructs remain inert with source diagnostics. Unsupported diagram engines retain their source; Pintora is not interpreted as Mermaid. TeX runs with trust disabled and expansion/size limits. Mermaid source cannot change renderer configuration; rendered SVG is sanitized and displayed as an isolated SVG image, preserving the layout styles without inserting document-controlled CSS into the page. Active elements and links are removed; the browser image boundary disables scripting and external resources. Theme changes are serialized. Source/AST/block/edge limits bound accepted input, **not execution time**: Mermaid runs on the browser main thread. Host-owned widgets must independently obey the host's accessibility, resource, network and permission policies. This renderer provides presentation, not proof checking or Noesis semantics. The host owns immutable revision identity, digest verification, authorization and publication. Unknown or failing blocks preserve source rather than masquerading as successful verification.
+Raw HTML and unsupported constructs remain inert with source diagnostics. Unsupported diagram engines retain their source; Pintora is not interpreted as Mermaid. TeX runs with trust disabled and expansion/size limits. Mermaid source cannot change renderer configuration; rendered SVG is sanitized and displayed as an isolated SVG image, preserving the layout styles without inserting document-controlled CSS into the page. Active elements and links are removed; the browser image boundary disables scripting and external resources. Theme changes are serialized. Diagrams center up to their natural width and shrink to 75% on narrow screens before scrolling horizontally; custom renderers can reuse `diagramMediaStyle(viewBox, fit)` and `useDiagramFontRevision(fontFamily)` from `@omnitron-dev/prism/components/doc-layout`. Pass `sourceProfile="docusaurus"` when rendering content that uses explicit `{#id}` heading anchors and namespaced fragment links. For untrusted or private message rendering, `Markdown` from `@omnitron-dev/prism/components/content-renderer` supports `embeddedMedia="text"` to display image descriptions while keeping ordinary links clickable. Source/AST/block/edge limits bound accepted input, **not execution time**: Mermaid runs on the browser main thread. Host-owned widgets must independently obey the host's accessibility, resource, network and permission policies. This renderer provides presentation, not proof checking or domain-specific proof semantics. The host owns immutable revision identity, digest verification, authorization and publication. Unknown or failing blocks preserve source rather than masquerading as successful verification.
 
 ### `<ResearchEditor>` {#researcheditor}
 
@@ -1795,7 +1795,7 @@ relation IDs have independent namespaces.
 | `edgeLabelMaxWidth` | Maximum label width before wrapping, in canvas units; default 240. |
 | `className`, `sx` | Styling and theme integration. |
 
-The searchable index and map share selection. The expand control opens an accessible full-screen workspace while retaining selection and layout; Escape closes it. Keyboard-accessible index
+The searchable index and map share selection. The expand control opens an accessible full-screen workspace whose dialog takes its accessible name from the visible graph title (`aria-labelledby`) while retaining selection and layout; Escape or Collapse closes the dialog and restores keyboard focus to the expand button (`labels.title`, `labels.expand` and `labels.collapse` localize these controls). Keyboard-accessible index
 controls and a list view provide alternatives to spatial navigation. A bounded
 neighbourhood admits a relation only together with all its endpoints. The UI
 reports omitted relations explicitly. A large graph starts with an index from
@@ -1844,7 +1844,7 @@ extension registries; neither requires a particular domain backend.
 The Prism research editor is an independently implemented interface on the open
 Tiptap/ProseMirror core. It does not include the paid Tiptap Notion template.
 Block interaction style is not a storage format or a proof model. Real-time
-collaboration, durable block identities, offline drafts, Noesis semantic commands
+collaboration, durable block identities, offline drafts, domain-specific semantic commands
 and proof checking require explicit host protocols and are not implied by the
 block controls. The browser acceptance suite covers actual dragging, keyboard
 movement, narrow dark layouts, accessibility and exact serialized source snapshots.

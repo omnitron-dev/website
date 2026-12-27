@@ -106,12 +106,32 @@ low-level read/write methods live on the **QueryCache**
 | Method | Lives on | Effect |
 | ------ | -------- | ------ |
 | `getQueryCache().get(key)` | cache | Read cached data without subscribing |
-| `getQueryCache().set(key, data)` | cache | Write to cache directly |
-| `invalidateQueries(filters)` | client | Mark stale → subscribers refetch |
+| `getQueryCache().set(key, data)` | cache | Write to cache directly and supersede in-flight reads for that key |
+| `getQueryCache().setError(key, error)` | cache | Record an explicit error state on the query entry |
+| `invalidateQueries(filters)` | client | Mark matching regular and infinite queries stale while keeping cached values visible; active subscribers refetch (infinite queries refresh retained pages in order and commit together) |
 | `removeQueries(filters)` | client | Drop from cache |
 | `cancelQueries(filters)` | client | Abort in-flight queries matching filter |
 | `prefetchQuery(key, fetcher)` | client | Warm cache without rendering |
 | `clear()` | client | Drop everything |
+
+Direct writes (`set`) and invalidation supersede in-flight reads and signal
+cancellation so a late response from an earlier request cannot overwrite newer
+state. Regular queries and infinite queries store separate cache entries, while
+client filter methods (`invalidateQueries`, `removeQueries`, `cancelQueries`)
+match both by the same `QueryFilters`.
+
+### Account and permission boundaries {#account-and-permission-boundaries}
+
+Changing authentication credentials on an existing transport does not
+automatically partition `QueryCache`. To prevent one account's or role's cached
+reads from appearing after switching users or revoking access:
+
+- Include the active account or permission scope in the query key when cached
+  views can survive an identity change.
+- Disable `keepPreviousData` across workspace or authorization boundaries.
+- Call `client.clear()`, construct a fresh `NetronReactClient`, or remount
+  `NetronProvider` / `MultiBackendProvider` with a new React `key` on sign-out
+  or account switch.
 
 To patch a cached value functionally, read-then-set:
 

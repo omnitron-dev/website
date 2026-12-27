@@ -697,6 +697,10 @@
             },
             {
               "type": "doc",
+              "id": "titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "titan/modules/metrics"
             },
             {
@@ -1783,6 +1787,10 @@
             {
               "type": "doc",
               "id": "ru/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "ru/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -2875,6 +2883,10 @@
             },
             {
               "type": "doc",
+              "id": "uk/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "uk/titan/modules/metrics"
             },
             {
@@ -3961,6 +3973,10 @@
             {
               "type": "doc",
               "id": "es/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "es/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -5053,6 +5069,10 @@
             },
             {
               "type": "doc",
+              "id": "fr/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "fr/titan/modules/metrics"
             },
             {
@@ -6139,6 +6159,10 @@
             {
               "type": "doc",
               "id": "de/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "de/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -7231,6 +7255,10 @@
             },
             {
               "type": "doc",
+              "id": "ja/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "ja/titan/modules/metrics"
             },
             {
@@ -8317,6 +8345,10 @@
             {
               "type": "doc",
               "id": "zh/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "zh/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -9409,6 +9441,10 @@
             },
             {
               "type": "doc",
+              "id": "pt-br/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "pt-br/titan/modules/metrics"
             },
             {
@@ -10495,6 +10531,10 @@
             {
               "type": "doc",
               "id": "ko/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "ko/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -11587,6 +11627,10 @@
             },
             {
               "type": "doc",
+              "id": "zh-tw/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "zh-tw/titan/modules/metrics"
             },
             {
@@ -12673,6 +12717,10 @@
             {
               "type": "doc",
               "id": "pl/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "pl/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -13765,6 +13813,10 @@
             },
             {
               "type": "doc",
+              "id": "it/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "it/titan/modules/metrics"
             },
             {
@@ -14851,6 +14903,10 @@
             {
               "type": "doc",
               "id": "tr/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "tr/titan/modules/lumen"
             },
             {
               "type": "doc",
@@ -15943,6 +15999,10 @@
             },
             {
               "type": "doc",
+              "id": "vi/titan/modules/lumen"
+            },
+            {
+              "type": "doc",
               "id": "vi/titan/modules/metrics"
             },
             {
@@ -17029,6 +17089,10 @@
             {
               "type": "doc",
               "id": "id/titan/modules/lock"
+            },
+            {
+              "type": "doc",
+              "id": "id/titan/modules/lumen"
             },
             {
               "type": "doc",

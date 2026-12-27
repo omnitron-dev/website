@@ -79,7 +79,7 @@ The default audience is anonymous. `projectDocumentAst`, `projectCorpusDocument`
 
 A static artifact has no request-time identity check. Anyone who receives a privileged build can read its files, including search shards and Markdown exports. Keep public and privileged artifacts in separate publication boundaries and inspect all output formats. Hiding a navigation item is not an access policy.
 
-Pagefind creates a local index during the build. The browser retrieves its published modules and shards from the site's host; ordinary queries do not require a search SaaS or Titan endpoint. Your hosting logs, custom islands, analytics and additional search providers remain separate privacy decisions. From Lumen 0.4.13, Pagefind indexes each document under its canonical locale, with the configured default only for documents without one. Validate the emitted language indexes when publishing a multilingual site.
+Pagefind creates a local index during the build. The browser retrieves its published modules and shards from the site's host; ordinary queries do not require a search SaaS or Titan endpoint. Your hosting logs, custom islands, analytics and additional search providers remain separate privacy decisions. Pagefind indexes each document under its canonical locale (falling back to the configured default only when omitted), emits per-locale title indexes (`lumen-titles.<tag>.<hash>.json`), and — when Japanese ICU support detects unambiguous boundaries — emits a verified Japanese segmentation table (`lumen-segments.ja.<hash>.json`) loaded on demand with digest verification. Both Worker and inline search clients use the SHA-256 of `pagefind-entry.json` as their metadata cache tag, allow 15 seconds idle / 90 seconds total per file transfer, and perform one cache-bypassing retry on transient network/408/429/5xx errors; deploy the entire `pagefind/` directory together and validate emitted language indexes explicitly.
 
 For a manual hosted at `/manual/`, point a custom `LumenSearchDialog` at `/manual/pagefind/pagefind.js`. Lumen 0.4.13 stores routes relative to the index and leaves Pagefind to resolve the deployment prefix. Its public `buildSearchIndex` entries include the full site path and honor `trailingSlash`.
 
@@ -87,21 +87,27 @@ For a manual hosted at `/manual/`, point a custom `LumenSearchDialog` at `/manua
 
 `@omnitron-dev/lumen-ui` exports `LumenShell`, island runtime primitives, navigation and search components. Islands share the shell's React provider context. Their `load`, `idle`, `visible` or `interaction` trigger controls activation timing. The runtime preserves the server preview until its replacement commits; source HTML remains available while deferred code loads.
 
-This manual supplies a site-wide client for its header, search and examples. For projects using the default layout and client, Lumen 0.4.13 loads the client on pages containing document tabs, diagrams or widgets. A manual whose only control is a `:::tabs` group gets keyboard navigation, and plain Markdown pages in the same build need no client script. All panels remain readable before activation.
+This manual supplies a site-wide client for its header, search and examples. For projects using the default layout and client, Lumen loads the client on pages containing document tabs, diagrams or widgets. A manual whose only control is a `:::tabs` group gets keyboard navigation, and plain Markdown pages in the same build need no client script. All panels remain readable before activation. During tab hydration, a panel that already contains keyboard focus takes priority over the URL fragment and propagates its value to matching `syncKey` groups, while `LumenShell` defers collapsing static tab panels until any active pointer press anywhere in the document finishes so links below a tab group do not shift under a click.
 
 An island is not a security sandbox. Its trusted component code has the ordinary capabilities of your client application. The isolated QuickJS playground is a separate execution mechanism with a different boundary. Do not use an island's delayed loading as an access restriction.
 
 Mermaid is also a distinct browser workload: its actual engine converts diagram source into SVG after activation. Without JavaScript, readers retain the source fallback. Syntax highlighting, explicitly requested Twoslash analysis and KaTeX HTML typesetting can happen during the build. These operations have different costs and should not be bundled into a claim that every feature is static.
 
-### Rendering a large corpus
+### Rendering a large corpus {#rendering-a-large-corpus}
 
 From Lumen 0.4.13, the renderer processes four documents at a time by default. Set
 `renderConcurrency` in `lumen.config.ts` to choose a different positive
 integer. A page's 30-second deadline starts when its render begins. If a page
 fails, Lumen cancels the active renders and keeps the previous published
 generation. Routes and manifest entries follow corpus order even when a later
-page finishes first. In 0.4.15 the renderer yields between pages so that suspended React previews can finish loading during a parallel build.
-[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.15/packages/lumen/src/ssg/ssg-engine.ts)
+page finishes first. The renderer yields between pages so suspended React previews
+can finish loading during a parallel build. For static builds using a single
+immutable Prism identity, `externalSsrStyles: true`, `cacheSsrThemes: true`
+(backed by `createPrismSsrThemeScope()` from `@omnitron-dev/prism/core`),
+`singleClientStylesheet: true` and `compactCodeLines: true` deduplicate common
+CSS and line wrappers across pages. Programmatic consumers wrap corpus loading,
+checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
+[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats and runtime entry points
 
@@ -117,7 +123,7 @@ page finishes first. In 0.4.15 the renderer yields between pages so that suspend
 
 PDF export uses a real Typst compiler with bundled fonts and an in-memory source. It has no package-registry or host-font lookup. Unsupported mathematics or missing glyphs fail; diagrams retain source in this output. It is a document export, not a screenshot of the site's React layout.
 
-Titan-Lumen exposes `LumenService`, its module factory, access filtering, revision-aware live editing and `LumenMcpAdapter`. Roles come from the admitted Netron invocation. The HTTP MCP adapter delegates through the host's existing Netron handler; it does not establish another authentication stack or listener. Local file search is distinct from static Pagefind search. An optional configured knowledge base adds a further retrieval dependency. The current server search accepts a `locale` option but does not apply it to either source; do not use that option as an enforced language filter. Correcting this requires a shared filtering contract that applies before result limits, including knowledge-base retrieval.
+Titan-Lumen exposes `LumenService`, its module factory, access filtering, revision-aware live editing and `LumenMcpAdapter` (see the [Titan-Lumen module guide](../titan/modules/lumen.mdx)). Roles come from the admitted Netron invocation. The HTTP MCP adapter delegates through the host's existing Netron handler; it does not establish another authentication stack or listener. Local file search is distinct from static Pagefind search. An optional configured knowledge base adds a further retrieval dependency. The current server search accepts a `locale` option but does not apply it to either source; do not use that option as an enforced language filter. Correcting this requires a shared filtering contract that applies before result limits, including knowledge-base retrieval.
 
 ## Reproduce the walkthrough
 

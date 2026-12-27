@@ -6,7 +6,7 @@ title: "Cụm (Cluster) + Fleet"
 description: "Omnitron đa node — bầu chọn leader, nhân bản trạng thái, vận hành fleet."
 locale: "vi"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "9cab86cc1b6deed2"
+canonicalSha256: "fbf8aeac9871a062"
 ---
 
 # Cụm (Cluster) + Fleet {#cluster-fleet}
@@ -501,7 +501,7 @@ Một máy chủ Linux đã đăng ký có thể nhận operator đạt chuẩn 
 
 Trên bên nhận, `omnitron service system-delivery` kiểm tra endpoint đã đăng ký, tài khoản và phiên bản vật lý trước khi nhận tệp. `omnitron service system-transition` giám sát quá trình chuyển đổi cặp systemd đã được rà soát. Cơ chế đối soát phía máy chủ có thể kiểm tra một thao tác bị gián đoạn. Việc khởi động chuyển tiếp (forward boot) sau khi thay thế từ bên ngoài yêu cầu một digest `review-forward` riêng biệt. `omnitron service system-transition-worker` là một worker ẩn được khởi chạy bởi cơ chế chuyển đổi. Không gọi thủ công lệnh này.
 
-Xem [hướng dẫn nâng cấp máy chủ 0.4.39](https://github.com/omnitron-dev/omni/blob/v0.4.39/apps/omnitron/HOST-UPGRADES.md) để biết các đầu vào kiểm định, điều kiện tiếp nhận và quy trình khôi phục.
+Xem [hướng dẫn nâng cấp máy chủ 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md) để biết các đầu vào kiểm định, điều kiện tiếp nhận và quy trình khôi phục.
 
 ## Mô hình đa vùng {#multi-region-patterns}
 
