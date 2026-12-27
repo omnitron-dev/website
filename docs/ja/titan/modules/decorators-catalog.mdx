@@ -1,0 +1,366 @@
+---
+sidebar_position: 9
+id: "ja/titan/modules/decorators-catalog"
+slug: "/ja/docs/titan/modules/decorators-catalog"
+title: "デコレーターカタログ"
+description: "すべてのモジュールからエクスポートされる全デコレーターの一覧 — 各デコレーターの役割とインポート元を解説します。"
+locale: "ja"
+canonicalId: "titan/modules/decorators-catalog"
+canonicalSha256: "69273c6abbd366f4"
+---
+
+# デコレーターカタログ {#decorators-catalog}
+
+Titan とそのエコシステムは数多くのデコレーターを提供しています。このページは、各デコレーターの役割、インポート元のパッケージ、およびパッケージ間で名前が重複しているデコレーター（誤って別のものをインポートしないようにするため）を確認するための唯一の信頼できる情報源（Single Source of Truth）です。
+
+以下のすべてのエントリは手作業ではなく、スクリプトによって各パッケージの実際のエクスポートと照合されています。手作業の確認はその日限りで正確であっても、その後静かに古くなってしまうためです。Web サイトのリポジトリルートから次のコマンドを実行してください（サンプルパスは別途取得した Omni のソースチェックアウト先に置き換えてください）：
+
+```bash
+node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
+```
+
+詳細は[ソースチェックアウト手順](../../community/contributing.md#work-on-the-documentation)を参照してください。
+
+どのパッケージからもエクスポートされていないデコレーターがこのページに記載されている場合、またはルートが再エクスポートするセットが上記の 9 つちょうどではなくなった場合、このスクリプトは非ゼロの終了コードで終了します。
+
+## 目的別クイックルックアップ {#quick-lookup-by-purpose}
+
+| 目的                                          | 使用するデコレーター                                     |
+| --------------------------------------------- | -------------------------------------------------------- |
+| クラスを DI 注入可能としてマークする          | `@Injectable()` *(core)*                                 |
+| クラスを RPC サービスとして公開する           | `@Service('name@version')` *(core)*                      |
+| メソッドを通信経路上に公開する                | `@Public()` *(core)*                                     |
+| メソッドの引数／戻り値を検証する              | `@Validate({ input: schema })` *(core)*                  |
+| 認証済みの呼び出し元を必須にする              | `@RequireAuth()` *(titan-auth)*                          |
+| 1 つのメソッドで認証をスキップする            | `@Public()` *(titan-auth — 認証をオプトアウト)*          |
+| べき等なメソッドをメモ化する                  | `@Cacheable()` *(titan-cache)*                           |
+| キーごとに呼び出しをスロットリングする        | `@RateLimit({ key, limit })` *(titan-ratelimit)*         |
+| cron スケジュールで実行する                   | `@Cron('0 * * * *')` *(titan-scheduler)*                 |
+| 一定間隔で実行する                            | `@Interval(60_000)` *(titan-scheduler)*                  |
+| 型付きイベントを購読する                      | `@OnEvent('user.created')` *(titan-events)*              |
+| メソッドからイベントを自動発行する            | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
+| メソッドを分散ロックでラップする              | `@WithDistributedLock(key, ttl)` *(titan-lock)*          |
+| RPC カウンターとレイテンシでメソッドを計測する | `@Metrics(metricName?)` *(titan-metrics)*                |
+| ワーカープロセスクラスを定義する              | `@Process()` *(titan-pm)*                                |
+| 監視対象階層（スーパーバイザ構造）を定義する  | `@Supervisor()` + `@Child()` *(titan-pm)*                |
+| クラスを設定のサブツリーにバインドする        | `@Configuration('cache')` *(組み込み config)*            |
+| 設定値を 1 つ読み取る                         | `@Config('cache.ttlMs', 60_000)` *(組み込み config)*     |
+| リポジトリに RLS を適用する                   | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
+| リポジトリの行を論理削除する                  | `@SoftDelete()` *(titan-database)*                       |
+| `created_at`/`updated_at` を自動追加する      | `@Timestamps()` *(titan-database)*                       |
+| 行の変更を監査する                            | `@Audit()` *(titan-database)*                            |
+
+## コアデコレーター {#core-decorators}
+
+<span class="module-badge">組み込み · @omnitron-dev/titan</span>
+
+すべてをエクスポートしている `@omnitron-dev/titan/decorators` からインポートします。パッケージの**ルート**が再エクスポートするのは `Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy` の 9 つだけであり、それ以外はエクスポートされません。そのため、`@Public`、`@Validate`、`@Timeout`、`@RateLimit`、`@Cache` および以下の残りのデコレーターは `@omnitron-dev/titan/decorators` からインポートする必要があります。アプリケーションコードでは、このサブパスを一貫して使用してください。
+
+### DI {#di}
+
+| デコレーター               | 対象                      | 効果                                                     |
+| -------------------------- | ------------------------- | -------------------------------------------------------- |
+| `@Injectable(opts?)`       | クラス                    | クラスを DI プロバイダーとしてマークする                 |
+| `@Service(name)`           | クラス                    | クラスを Netron RPC サービスとしてマークする             |
+| `@Inject(token)`           | パラメーター / プロパティ | コンテナからトークンを解決する                           |
+| `@Optional()`              | パラメーター / プロパティ | トークンが登録されていない場合に undefined を許容する    |
+| `@Global()`                | クラス（Module 上）       | モジュールのエクスポートをどこからでも参照可能にする     |
+
+### RPC サーフェス {#rpc-surface}
+
+| デコレーター                   | 対象                  | 効果                                             |
+| ------------------------------ | --------------------- | ------------------------------------------------ |
+| `@Public(opts?)`               | メソッド / プロパティ | メソッドを通信経路上に公開する                   |
+| `@Contract(class)`             | クラス                | Zod ベースの入出力コントラクトをバインドする     |
+| `@Validate({input, output})`   | メソッド              | 呼び出しの前後で Zod スキーマを実行する          |
+| `@NoValidation()`              | メソッド              | クラスレベルのバリデーションをオプトアウトする   |
+| `@WithValidationOptions(opts)` | クラス                | クラスのデフォルトのバリデーション動作を設定する |
+| `@ValidateInput(schema)`       | メソッド              | 入力のみのバリデーション                         |
+| `@ValidateOutput(schema)`      | メソッド              | 出力のみのバリデーション                         |
+
+> コアの `@Public()` はメソッドを公開し、*titan-auth* の `@Public()` はさらにそのメソッドに認証バイパスのマークを付けます。これらは組み合わせ可能であり、公開しつつ保護されたメソッドには `@Public() @RequireAuth()` と記述するのが一般的なパターンです。
+
+コアには、`@Public()` と並べて配置するための 3 つの軽量な**合成可能なアノテーション**も用意されています。これらは動作自体を実装するのではなく、トランスポートやモジュールが読み取るメタデータを書き込みます：
+
+| デコレーター        | 対象     | 効果                                       |
+| ------------------- | -------- | ------------------------------------------ |
+| `@Auth(opts?)`      | メソッド | メソッドが認証を必須とすることをマークする |
+| `@RateLimit(opts?)` | メソッド | メソッドにレート制限メタデータを付与する   |
+| `@Cache(opts?)`     | メソッド | メソッドにキャッシュメタデータを付与する   |
+
+> これらはサテライトパッケージのデコレーター（`titan-ratelimit.@RateLimit`、`titan-pm.@Cache` など）と名前が重複しています。コアのものは純粋なメタデータアノテーションです。下記の競合テーブルを参照してください。
+
+### ライフサイクル {#lifecycle}
+
+| デコレーター       | 対象     | 効果                                            |
+| ------------------ | -------- | ----------------------------------------------- |
+| `@PostConstruct()` | メソッド | コンストラクション後、`onInit` の前に実行される |
+| `@PreDestroy()`    | メソッド | `onDestroy` の実行中に実行される                |
+
+完全なフック（`onInit`、`onStart`、`onStop`、`onDestroy`）については、デコレーターではなくインターフェースを実装してください。その方が発見性が高くなります。詳細は[ライフサイクルリファレンス](./lifecycle-reference.mdx)を参照してください。
+
+### メソッドユーティリティ {#method-utilities}
+
+ほとんどのユーティリティデコレーターは、他のデコレーターと自由に組み合わせられるメソッドインターセプターです。
+
+| デコレーター                        | 効果                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `@Memoize`                          | 引数のフィンガープリントに基づいて関数の結果をメモリ内にキャッシュする |
+| `@Retry({ attempts, delay })`       | 例外スロー時に線形遅延でリトライする                                   |
+| `@Retryable({...})`                 | より詳細な設定が可能なリトライ（バックオフ曲線、述語関数）             |
+| `@Timeout({ ms })`                  | メソッドが `ms` 以内に解決しない場合にリジェクトする                   |
+| `@Log({...})`                       | 入口 / 出口 / エラーをログ出力する                                     |
+| `@Monitor({...})`                   | 呼び出しの前後でメトリクスサンプルを出力する                           |
+| `@Deprecated({ message, version })` | 呼び出し元に警告を出す；ツール向けのメタデータ                         |
+
+> コアの `@Timeout` は `titan-scheduler.@Timeout` と名前が衝突します。インポートパス（`@omnitron-dev/titan/decorators` と `@omnitron-dev/titan-scheduler`）で区別してください。
+
+## 組み込みモジュールデコレーター {#built-in-module-decorators}
+
+### `config` {#config}
+
+<span class="module-badge">組み込み · @omnitron-dev/titan/module/config</span>
+
+| デコレーター              | 対象       | 効果                                                        |
+| ------------------------- | ---------- | ----------------------------------------------------------- |
+| `@Config(path, default?)` | プロパティ | ドット区切りのパスから設定値を 1 つ注入する                 |
+| `@InjectConfig()`         | プロパティ | `ConfigService` 全体を注入する                              |
+| `@Configuration(prefix?)` | クラス     | 設定サブツリーの型付きビューとしてクラスをバインドする      |
+| `@ConfigSchema(schema)`   | クラス     | バインドされたサブツリーに対するクラスレベルの Zod スキーマ |
+| `@ConfigWatch(path)`      | メソッド   | 監視対象のパスが変更されたときにメソッドを実行する          |
+| `@ConfigDefaults({...})`  | クラス     | クラスレベルのデフォルト値を提供する                        |
+| `@ConfigProvider(name)`   | クラス     | カスタム設定プロバイダークラス                              |
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)  ttlMs!: number;
+  @Config('maxItems', 1024) maxItems!: number;
+}
+```
+
+### `logger` {#logger}
+
+<span class="module-badge">組み込み · @omnitron-dev/titan/module/logger</span>
+
+logger モジュールはデコレーターをエクスポートしません。インスタンスはトークン／インターフェース（`LOGGER_SERVICE_TOKEN`、`LOGGER_TOKEN`）経由で注入されます。[`logger`](./logger.mdx) を参照してください。
+
+## 公式モジュールデコレーター {#official-module-decorators}
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-auth</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@RequireAuth(opts?)` | メソッド | 呼び出し元は有効な JWT を提示する必要があります |
+| `@RequireServiceAuth()` | メソッド | 呼び出し元は `service` ロールを保持している必要があります |
+| `@RequireAdminAuth()` | メソッド | 呼び出し元は `admin` ロールを保持している必要があります |
+| `@RequireRole(roles[], message?)` | メソッド | 呼び出し元は指定されたロールのうち少なくとも 1 つを保持している必要があります |
+| `@Public()` | クラス / メソッド | 認証バイパス — 匿名アクセスを許可対象として明示的にマークします |
+
+> **`@Public()` デコレーターは 2 つ存在します。** コアのものはメソッドを
+> Netron に公開します。titan-auth のものは認証の対象外にします。
+> どちらが使われるかはインポートパスで決まります：`@omnitron-dev/titan/decorators`
+> （公開）対 `@omnitron-dev/titan-auth`（認証バイパス）。
+
+### `titan-cache` {#titan-cache}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-cache</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@Cacheable(opts?)` | メソッド | 戻り値をメモ化します。キーは引数から導出されます |
+| `@CachePut(opts?)` | メソッド | 常にメソッドを実行し、その結果でキャッシュを更新します |
+| `@CacheInvalidate(opts?)` | メソッド | メソッド実行後にキャッシュエントリまたはキーパターンを削除します |
+| `@CacheKey()` | パラメーター | 1 つのパラメーターをキャッシュキーのシードとしてマークします |
+| `@InjectCacheService()` | プロパティ | `ICacheService` を直接インジェクトします |
+| `@InjectCacheLogger()` | プロパティ | キャッシュスコープのロガーをインジェクトします |
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-database</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@InjectConnection(name?)` | パラメーター | 名前付きデータベース接続をインジェクトします |
+| `@InjectDatabaseManager()` | パラメーター | グローバルな `DatabaseManager` をインジェクトします |
+| `@SoftDelete(config?)` | クラス | Kysera のソフトデリートプラグインを適用します |
+| `@Timestamps(config?)` | クラス | Kysera のタイムスタンププラグインを適用します |
+| `@Audit(config?)` | クラス | Kysera の監査プラグインを適用します |
+| `@Policy(config?)` | クラス | リポジトリの RLS ポリシーを宣言します |
+| `@Allow(rule)` | メソッド | アクセスを許可（ALLOW）する RLS ルール |
+| `@Deny(rule)` | メソッド | アクセスを拒否（DENY）する RLS ルール |
+| `@Filter(filter?)` | メソッド | RLS 行レベルフィルター |
+| `@BypassRLS()` | メソッド | 管理者専用操作で RLS をスキップします |
+| `@AutoTransactional(opts?)` | メソッド | トランザクション内でメソッドを実行し、成功時にコミットします |
+
+### `titan-discovery` {#titan-discovery}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-discovery</span>
+
+`titan-discovery` はデコレーターをエクスポートしません。モジュールの
+`enableNetronIntegration` オプションを介して Netron と透過的に統合されます。
+サービスのアナウンスとルックアップは自動的に行われます。
+
+### `titan-events` {#titan-events}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-events</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@OnEvent(event, opts?)` | メソッド | 名前付きイベントをサブスクライブします |
+| `@OnceEvent(event, opts?)` | メソッド | 1 回だけサブスクライブし、その後アンサブスクライブします |
+| `@OnAnyEvent(opts?)` | メソッド | すべてのイベントをサブスクライブします（ファイアホース — 注意して使用してください） |
+| `@OnModuleEvent(module, event, opts?)` | メソッド | モジュール境界を越えてサブスクライブします |
+| `@EmitEvent({ event, mapResult?, mapError? })` | メソッド | 正常終了後に `<event>.success`、例外スロー時に `<event>.error` を発行します |
+| `@ScheduleEvent(event, opts?)` | メソッド | スケジュールに従って発行します（このモジュールのスケジューラーを介した cron 風の実行） |
+| `@BatchEvents(event, opts?)` | メソッド | バッチハンドラー — バッチごとに 1 回呼び出されます |
+| `@EventEmitter(opts?)` | クラス | クラスを型付きイベントソースとしてマークします |
+
+### `titan-health` {#titan-health}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-health</span>
+
+`titan-health` はデコレーターをエクスポートしません。インジケーターは
+`forFeature([...])` を介してクラスとして登録されます。
+
+### `titan-lock` {#titan-lock}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-lock</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@WithDistributedLock(key, ttlMs?)` | メソッド | 呼び出しの前後で分散 Redis ロックを取得します |
+| `@Lock(key, ttlMs?)` | メソッド | `@WithDistributedLock` のエイリアス |
+
+このデコレーターは例外がスローされた場合でも `finally` でロックを解放します。
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-metrics</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@Metrics(metricName?)` | メソッド | レジストリのリクエスト/エラーカウンターとレイテンシを更新します。引数は `method` ラベルを上書きします |
+
+`@Metrics` には `attachMetricsService(instance, service)` が必要です。
+モジュールのブートストラップによって自動的にアタッチされることはありません。
+観測値は履歴キューではなくレジストリを更新します。履歴が必要な場合は `recordTyped` を使用してください。
+
+### `titan-notifications` {#titan-notifications}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-notifications</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@OnNotification(pattern, opts?)` | メソッド | 明示的な登録のために通知ハンドラーのメタデータを付与します |
+
+デコレーターが付与された通知インスタンスは `NotificationsModule.registerHandlers` で登録し、
+シャットダウン時に登録解除してください。このメタデータは EventService の
+ライフサイクルトピックとは別個のものであり、通知ワーカーを起動するものではありません。
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-pm</span>
+
+| デコレーター | 対象 | 効果 |
+| --- | --- | --- |
+| `@Process(opts?)` | クラス | クラスを生成可能なワーカープロセスとしてマークします |
+| `@Public(opts?)` | メソッド / プロパティ | プロセススーパーバイザー / IPC に対してメソッドを公開します |
+| `@RateLimit(opts)` | メソッド | ワーカーランタイムのレートリミッター（pm 内部用） |
+| `@Cache(opts?)` | メソッド | ワーカーランタイムのキャッシュ（pm 内部用） |
+| `@Validate(opts)` | メソッド | ワーカーランタイムのバリデーション（pm 内部用） |
+| `@Trace()` | メソッド | メソッドの周囲にトレーシングスパンを追加します |
+| `@Metric(name?)` | メソッド | 呼び出しごとにメトリクスを発行します |
+| `@Supervisor(opts?)` | クラス | スーパーバイズされる階層構造を記述するクラス |
+| `@Child(opts?)` | プロパティ | スーパーバイザー内の子要素を宣言します |
+| `@Workflow()` | クラス | ワークフローオーケストレーションクラス |
+| `@Stage(opts?)` | メソッド | ワークフロー内のステージ |
+| `@Compensate(stageName)` | メソッド | ステージ失敗時の補償アクション |
+| `@Actor(opts?)` | クラス | アクター形式のステートフルエンティティ |
+| `@CircuitBreaker(opts)` | メソッド | 外部呼び出しに対するサーキットブレーカー |
+| `@Idempotent({ key, ttl? })` | メソッド | 冪等性キーに基づく重複排除 |
+| `@HealthCheck(opts?)` | メソッド | プロセスのヘルスチェックとしてメソッドをマークします |
+| `@OnShutdown(opts?)` | メソッド | ワーカーのグレースフルシャットダウン中にメソッドを実行します |
+
+> `titan-pm` は、その**ワーカーランタイム**向けにいくつかのデコレーター名
+> （`@Public`、`@RateLimit`、`@Cache`、`@Validate`）を再エクスポートしています。
+> これらはワーカープロセス内で動作するものであり、スーパーバイザーの
+> Netron サーフェス上で動作するものではありません。`@omnitron-dev/titan` /
+> `titan-ratelimit` / `titan-cache` の同名デコレーターと混同しないでください。
+
+> 自己修復（Self-healing）設定は現在未実装です。自動プロセス復旧には、
+> ドキュメントに記載されている再起動ポリシーを使用してください。
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+
+| デコレーター | 対象 | 効果 |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@RateLimit(opts?)` | メソッド | メソッドにレート制限を適用します（opts から導出されたキーを使用） |
+| `@Throttle(rps)` | メソッド | 「1秒あたり N リクエスト」を指定するための簡易デコレーター |
+
+### `titan-redis` {#titan-redis}
+
+<span class="module-badge">official · @omnitron-dev/titan-redis</span>
+
+`titan-redis` にはインジェクション用のデコレーターのみが含まれます。デフォルトクライアント用の `@InjectRedis()` と、マネージャー用の `@InjectRedisManager()`（および `@RedisCache` / `@RedisLock` / `@RedisRateLimit` ヘルパー）です。トークンベースのインジェクションには、`REDIS_MANAGER` または `getRedisClientToken(name)` を使用してください。[`titan-redis`](./redis.mdx) を参照してください。
+
+### `titan-scheduler` {#titan-scheduler}
+
+<span class="module-badge">official · @omnitron-dev/titan-scheduler</span>
+
+| デコレーター | 対象 | 効果 |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@Cron(expression, opts?)` | メソッド | cron スケジュールに従って実行します |
+| `@Interval(ms, opts?)` | メソッド | `ms` ミリ秒ごとに実行します |
+| `@Timeout(ms, opts?)` | メソッド | `ms` ミリ秒後に 1 回だけ実行します |
+| `@Schedulable()` | クラス | スケジューラーの検出対象としてクラスをマークします（自動検出されない場合） |
+
+> `titan-scheduler.@Timeout` は**1 回限りの遅延呼び出し**をスケジュールします。
+> コアの `@Timeout` は、メソッドが時間内に戻らない場合に処理を*中断*します。
+> 同名の異なるデコレーターであるため、インポート元で区別してください。
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+<span class="module-badge">official · @omnitron-dev/titan-telemetry-relay</span>
+
+デコレーターはありません — `TelemetryRelayService` をインスタンス化して直接組み込んでください。
+
+## 名前の衝突 — どれをインポートすべきか {#name-collisions--which-one-to-import}
+
+同じデコレーター名が複数のパッケージに存在する場合、インポートパスによって曖昧さが解消されます。早見表は以下のとおりです。
+
+| 名前 | 提供元 | デフォルトの想定 |
+| ---------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `@Public` | `@omnitron-dev/titan/decorators`（公開） + `titan-auth`（認証バイパス） + `titan-pm`（ワーカー IPC） | 目的に応じて選択し、必要に応じて組み合わせます |
+| `@Validate` | `@omnitron-dev/titan/decorators` + `titan-pm` | Netron メソッドにはコア、ワーカーには pm を使用します |
+| `@Timeout` | `@omnitron-dev/titan/decorators`（中断） + `titan-scheduler`（1 回限り） | 動作の意味（中断 vs 遅延実行）を確認して選びます |
+| `@RateLimit` | `@omnitron-dev/titan/decorators`（合成可能） + `titan-ratelimit` + `titan-pm` | サービスメソッドには titan-ratelimit を使用します |
+| `@Cache` | `@omnitron-dev/titan/decorators`（合成可能） + `titan-pm`（ワーカー） | titan-cache の `@Cacheable` と比較してください |
+
+迷った場合は、インポートパスを基準に判断してください。
+
+## 合成ルール {#composability-rules}
+
+デコレーターの合成は各実装に依存します。レガシーな TypeScript メソッドデコレーターは下から上へ向かって適用され、ラッパーは受け取った関数を呼び出します。メタデータのみのデコレーターは、実行時のコールフレームを追加しません。すべてのパッケージを自動的に組み合わせるフレームワーク全体の順序というものは存在しません。
+
+ラッパーを合成する前に、認証コンテキスト、レート制限サービス、キャッシュプロバイダー、メトリクスアタッチメント、ロックサービスといったそれぞれの配線規約を満たしてください。拒否されたリクエストを計測するかどうか、キャッシュされた結果に認可が必要かどうか、およびリースがどの処理を保護するかといった操作内容に応じて順序を選択してください。拒否処理やクリーンアップを含め、実際のメソッド経路をテストしてください。
+
+## アンチパターン {#anti-patterns}
+
+- **副作用のあるメソッドへの `@Cacheable` の適用。** キャッシュヒット時はメソッドがスキップされ、ミス、期限切れ、およびエビクション時にのみ再実行されます。明示的な書き込みおよび無効化ロジックを使用してください。
+- **呼び出し元ごとのキーを指定しない `@RateLimit`。** すべての呼び出し元が単一のバケットを共有してしまいます。キーテンプレートにユーザー / IP / API キーを含めてください。
+- **ロックが無制限の処理をカバーすると想定すること。** このデコレーターのデフォルト TTL は 60 秒であり、自動更新されません。リース予算を決め、リース喪失後に継続する処理から外部書き込みを保護してください。
+- **例外をスローする `@OnEvent` ハンドラー。** スローされた例外はデフォルトではバスを通じて伝播せず、バスがログを記録して処理を続行する場合があります。確実にリカバリーする必要がある場合は、try/catch でラップしてください。
+- **同じメソッドに対する 2 つの `@Public()` デコレーターの併用。** それぞれ異なるパッケージからのものであれば競合はしませんが、重複はノイズになります。どちらか一方（明示的にインポートしたもの）を選ぶか、再エクスポート用のエイリアスをインポートしてください。
+
+## 関連項目 {#see-also}
+
+- [デコレーター / インデックス](../decorators/index.md) — フレームワークレベルのガイド
+- [デコレーター / ライフサイクル](../decorators/lifecycle.md)
+- [デコレーター / メソッド特性](../decorators/method-traits.md)
+- [トークン & RPC リファレンス](./tokens-reference.mdx) — DI トークン用の関連リファレンス
+- [オプションパターン](./options-patterns.mdx) — モジュール設定のレシピ

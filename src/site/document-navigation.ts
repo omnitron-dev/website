@@ -1,6 +1,7 @@
 import type { LumenPageLayoutProps, LumenSidebarItem } from '@omnitron-dev/lumen';
 import type { DocPaginationProps } from '@omnitron-dev/lumen-ui';
 import type { DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
+import { DOCUMENT_STRINGS, type SiteLocale } from './i18n.ts';
 
 type Document = LumenPageLayoutProps['document'];
 type Category = Extract<LumenSidebarItem, { type: 'category' }>;
@@ -12,8 +13,10 @@ export function documentNavigation(
   byRoute: ReadonlyMap<string | undefined, Document>,
   activeId: string,
   section: string,
+  locale: SiteLocale = 'en',
 ): { navigation: DocSidebarItem[]; pagination: DocPaginationProps; parents: readonly Category[] } {
   const pages = new Map<string, Page>();
+  const strings = DOCUMENT_STRINGS[locale];
 
   function addPage(doc: Document, categories: readonly Category[]) {
     if (!doc.routePath) throw new Error(`Sidebar document has no public route: ${doc.id}`);
@@ -35,7 +38,7 @@ export function documentNavigation(
       if (item.href) {
         const landing = byRoute.get(item.href);
         if (landing) addPage(landing, path);
-        children.push({ id: landing?.id ?? `${id}/overview`, label: 'Overview', href: item.href });
+        children.push({ id: landing?.id ?? `${id}/overview`, label: strings.overviewLabel, href: item.href });
       }
       children.push(...visit(item.items, path, id));
       return { id, label: item.label, children };
@@ -68,8 +71,13 @@ export function documentNavigation(
     navigation,
     parents: currentPath,
     pagination: {
-      prev, next,
-      labels: { previous: direction('Previous', prev), next: direction('Next', next) },
+      prev,
+      next,
+      labels: {
+        navigation: strings.paginationAria,
+        previous: direction(strings.previous, prev),
+        next: direction(strings.next, next),
+      },
     },
   };
 }

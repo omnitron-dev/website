@@ -1,0 +1,135 @@
+---
+sidebar_position: 2
+id: "tr/titan/modules/module-map"
+slug: "/tr/docs/titan/modules/module-map"
+title: "Modül haritası"
+description: "Paket bağımlılıkları, isteğe bağlı bağdaştırıcılar ve uygulama sorumluluğundaki entegrasyon sınırları."
+locale: "tr"
+canonicalId: "titan/modules/module-map"
+canonicalSha256: "6ab48a58e6cb3f46"
+---
+
+# Modül haritası {#module-map}
+
+Titan ekosistemindeki her modüle kuş bakışı bir görünüm — kimin kime bağımlı olduğu, kimin kimin yerine geçebileceği ve gerçek arka uçlarda hangi kombinasyonların kullanıldığı.
+
+## Bağımlılık grafiği {#dependency-graph}
+
+```mermaid
+flowchart LR
+  Lock[titan-lock] -- managed client --> Redis[titan-redis]
+  Discovery[titan-discovery] -. managed or explicit client .-> Redis
+  Rate[titan-ratelimit] -. Redis storage .-> Redis
+  Notify[titan-notifications] -. optional managed connection settings .-> Redis
+  Cache[titan-cache] -- caller supplied --> L2[IL2CacheAdapter]
+  Scheduler[titan-scheduler] -- caller supplied --> Persistence[Persistence provider]
+  PM[titan-pm] -- package dependency --> Metrics[titan-metrics]
+  Lumen[titan-lumen] -- package dependency --> Database[titan-database]
+  Mailer[titan-mailer] -. notifications entry .-> Notify
+```
+
+Bu diyagram bağlantıyı veya paket kenarını adlandırır. Bir özelliğin otomatik olarak başladığı anlamına gelmez. JWT'nin belirteç önbelleği `titan-auth` içinde dahili olarak bulunur; `titan-cache` kullanmaz. Bildirim tercihleri örtük bir veritabanı modülü değil, bir Redis deposu veya uygulamanın sağladığı bir `IPreferenceStore` kullanır. Health, bağlantıları kendi seçenekleri üzerinden kabul eder. Aktarıcı (relay), uygulamanın sağladığı aktarımları/alıcıları (transports/sinks) kabul eder.
+
+## Kurulum ayak izi {#install-footprint}
+
+Tablo, dahili Omnitron paketleri ve TypeScript bildirim paketleri hariç olmak üzere **her paket tarafından bildirilen üçüncü taraf çalışma zamanı bağımlılıklarını** listeler. Listelenen her kütüphane için bir bağlayıcı bulunduğu iddiasını taşımaz. Sürümler seçili çalışma alanı sürümünden ve kilit dosyasından gelir.
+
+| Paket | Çalışma zamanı kütüphaneleri |
+| --- | --- |
+| `titan-auth` | `jose`, `reflect-metadata` |
+| `titan-cache` | `msgpackr`, `reflect-metadata` |
+| `titan-database` | `@kysera/audit`, `@kysera/core`, `@kysera/dal`, `@kysera/dialects`, `@kysera/executor`, `@kysera/infra`, `@kysera/migrations`, `@kysera/repository`, `@kysera/rls`, `@kysera/soft-delete`, `@kysera/timestamps`, `kysely`, `zod` |
+| `titan-discovery` | `ioredis` |
+| `titan-events` | `node-cron`, `zod` |
+| `titan-health` | — |
+| `titan-lock` | — |
+| `titan-lumen` | `@modelcontextprotocol/server`, `typescript`, `zod` |
+| `titan-mailer` | `nodemailer`, `reflect-metadata` |
+| `titan-metrics` | — |
+| `titan-notifications` | `ioredis`, `minimatch`, `msgpackr`, `reflect-metadata` |
+| `titan-pm` | `pino`, `reflect-metadata` |
+| `titan-ratelimit` | `reflect-metadata` |
+| `titan-redis` | `ioredis` |
+| `titan-scheduler` | `cron-parser`, `node-cron`, `reflect-metadata` |
+| `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
+| `titan-telemetry-relay` | — |
+
+Titan çekirdeği günlükleme için Pino, doğrulama için Zod, WebSocket aktarımı için `ws`, YAML yapılandırması için `yaml` ve dahili Netron/codec paketlerini kullanır. Yerleşik RLS dekoratörleri Kysera RLS kullanır. `titan-auth`, `jose` ve kendi belirteç önbelleğini kullanır; `titan-metrics` harici bir çalışma zamanı metrik kütüphanesine sahip değildir.
+
+Eş bağımlılıklar (peers) ayrıdır: çoğu paket Titan gerektirir. Veritabanı sürücüleri (`pg`, `mysql2`, `better-sqlite3`) ve metrik SQL depolaması için Kysely, seçilen arka uca bağlıdır. Bildirim paketi isteğe bağlı e-posta/SMS/anlık bildirim (push) kütüphane eş bağımlılıkları bildirir, ancak kök giriş noktası hazır Twilio/FCM/SMTP entegrasyonları değil soyut temel sınıflar sağlar. Somut Nodemailer kanalı için `titan-mailer/notifications` kullanın.
+
+## Yaygın yığınlar {#common-stacks}
+
+### Web API servisi {#web-api-service}
+
+Config ve Logger ile başlayın, ardından uygulamanın ihtiyaçlarına göre auth, database, cache, health veya metrics seçin. Bellek içi önbellek ve JWT doğrulaması Redis gerektirmez. Yapılandırılmış bir L2 bağdaştırıcısını yalnızca paylaşılan önbellekleme gerektiğinde ekleyin.
+
+### İşçi filosu {#worker-fleet}
+
+İşçiler için `titan-pm`, zamanlanmış dağıtım için `titan-scheduler` ve koordineli zamanlayıcı tetiklemesi için açıkça bağlanmış bir kilit sağlayıcısı kullanın. Kilitler harici etkileri tam olarak bir kez (exactly-once) hale getirmez. İdempotansiyi ve iş sonuçlarını işlemin işlem (transaction) sınırında kalıcı hale getirin. Bkz. [İşçi filosu](../recipes/worker-fleet.md).
+
+### Bildirim ağ geçidi {#notification-gateway}
+
+Aktarım/kanal işlemleri için `titan-notifications`, bildirimleri depolayıp istemcilere sinyal gönderirken ise ayrı `NotificationPublisher` / `NotificationWorkerService` olay yolunu kullanın. Dayanıklı SMTP teslimatı için postacının (mailer) SQL outbox işçisini kullanın. Bu yolların farklı yük (payload) ve yaşam döngüsü gereksinimleri vardır.
+
+### Çok örnekli uygulama {#multi-instance-app}
+
+Eşler (peers) bir Redis kayıt defterine ihtiyaç duyduğunda `titan-discovery` ekleyin. Modül yönetilen bir Redis bağlantısına köprü kurabilir veya açık bir bağlantı açabilir. Keşfedilen adreslere güvenmeden önce Netron entegrasyonunun gerçekten başlatıldığını doğrulayın.
+
+### Uç / çevrimdışı düğüm {#edge--offline-node}
+
+Kalıcı bir WAL'a sahip bir telemetri aktarıcısı tutulan yığınları yeniden dener. Kimlik doğrulama, alıcı (sink) işlem onayları ve tekilleştirme (deduplication) uygulamanın sorumluluğundadır. Bellek kabulü ve sınırlı WAL saklama süresi veri kaybı pencereleri bırakır; bkz. [teslimat ve kurtarma](./telemetry-relay.mdx#delivery-and-recovery).
+
+## Benzer modüller — hangisi ne zaman? {#similar-modules--when-which}
+
+| İhtiyaç | Yüzey | Sınır |
+| --- | --- | --- |
+| Süreç içi olaylar | `titan-events` | Bellek içi geçmiş, süreçler arası dayanıklı aracı (broker) yok |
+| Bildirim aktarımı | `titan-notifications` | Varsayılan olarak Redis Streams/Rotif; kanalları ve tüketicileri yapılandırın |
+| İşlemsel e-posta | `titan-mailer` | SMTP kabulü; dayanıklı SQL outbox ayrı bir yoldur |
+| Zamanlanmış yürütme | `titan-scheduler` | İşleyicileri her açılışta kaydedin; serileştirilmiş kapanımlar (closures) geri yüklenemez |
+| Süreç denetimi | `titan-pm` | Açık başlatma/havuz/kapatma (spawn/pool/shutdown) sahipliği |
+| Metrik geçmişi | `titan-metrics` | Kayıt defteri artı ayrı kuyruklanmış/kalıcı geçmiş |
+| Genel telemetri teslimatı | `titan-telemetry-relay` | Çağıran tarafından sağlanan aktarım ve alıcı (sink) |
+| Nesne baytları | `titan-storage` | Yetkilendirme ve üst veri işlemleri uygulamanın sorumluluğundadır |
+| Belge servisleri | `titan-lumen` | Belge erişimini ve yazma depolamasını açıkça yapılandırın |
+
+## Değiştirme / örtüşme matrisi {#replacement--overlap-matrix}
+
+| Karşılaştırma | Farklı olan nedir |
+| --- | --- |
+| Cache ve Redis | Cache çıkarma (eviction), serileştirme ve yerel katmanlar ekler; Redis tek başına bir önbellek bağdaştırıcısı oluşturmaz |
+| Events ve notifications | Yerel işleyiciler/geçmişe karşılık aktarım ve kanal teslimatı |
+| Scheduler ve locks | Zamanlayıcılar ne zaman çağrılacağını seçer; kilitler kalıcı tamamlanmayı değil bir kiralamayı (lease) koordine eder |
+| Metrics ve `prom-client` | Titan zaman serisi depolamasına ve ayrı bir kayıt defterine sahiptir; isteğe bağlı metin çıktısı API denkliği değildir |
+| Health ve HTTP yoklamaları | Health sonuçları döndürür; bunları bir HTTP dinleyicisinin yönlendirmesi gerekir |
+| Mailer ve bildirim e-posta temeli | Mailer SMTP teslimatını uygular; bildirim temeli bir genişletme noktasıdır |
+
+## Redis'in konumu {#where-redis-sits}
+
+| Tüketici | Bağlantı davranışı |
+| --- | --- |
+| Lock | `REDIS_MANAGER` üzerinden `redisClientName` seçer |
+| Discovery | `redisUrl` / `redisOptions` bağımsız bir bağlantı oluşturmadıkça yöneticinin dahili istemcisini kullanır |
+| Rate limit | Redis kullanırken varsayılan istemci belirtecini çözer; asenkron fabrika şu anda bellek seçenekleri için de bunu enjekte eder |
+| Notifications | Açık `redis` önceliklidir; aksi halde yönetilen istemci ayarlarından Rotif bağlantıları türetir; ikisi de yoksa aktarım varsayılan olarak localhost kullanır |
+| Cache | Sağlanmış bir L2 bağdaştırıcısı gerektirir; ham `ioredis` bu bağdaştırıcı sözleşmesini uygulamaz |
+| Scheduler | `RedisPersistenceProvider` istemcisini uygulamadan alır |
+
+Adlandırılmış istemcileri `TitanRedisModule.forRoot({ clients: [...] })` içinde yapılandırın. `forFeature(['name'])`, yöneticinin zaten bildiği istemciler için belirteçleri dışa aktarır; ayrı yapılandırılmış sunucular veya veritabanı seçimleri oluşturmaz. Anahtar öneklerini ve sunucu ACL'lerini bilinçli kullanın. Numaralandırılmış veritabanı (numbered-DB) yaklaşımı Redis Cluster'a taşınabilir değildir ve pub/sub kanallarını yalıtmaz.
+
+## Yaşam döngüsü sırası — ilkten sona {#lifecycle-order--first-to-last}
+
+Titan bildirilen modül bağımlılıklarını sıralar ve izlenen sağlayıcıları sonlandırır (dispose). Bir kapanım (closure), genel değişken veya manuel kurucu çağrısı ile oluşturulan bir bağımlılığı çıkaramaz. Cache-before-auth veya metrics-before-relay gibi evrensel bir sıra yoktur: bu paketler bu kenarları bildirmez.
+
+[Yaşam döngüsü referansını](./lifecycle-reference.mdx) okuyun. Manuel olarak sahip olunan işçiler ve bağdaştırıcılar için üreticileri durdurun, devam eden işlerin bitmesini bekleyin, ardından depolarını ve bağlantılarını boşaltıp (flush) kapatın.
+
+## Doğru katmanı seçme {#picking-the-right-tier}
+
+Yerleşik (built-in), Titan ile birlikte gönderilen giriş noktalarını; resmi (official), bu çalışma alanında sürdürülen paketleri; topluluk (community) ise üçüncü taraf paketleri tanımlar. Seçimi uygulanan API ve arka uç sözleşmesine göre yapın. Köken rozetleri kararlılık, performans veya dayanıklılık sertifikasyonu değildir.
+
+## Ayrıca bkz. {#see-also}
+
+- [Modüller dizini](./index.mdx) — katmana göre düz liste
+- [Modül yazma](../modules-system/authoring-modules.md) — her resmi modülün izlediği kurallar
+- [Tarifler](../recipes/index.md) — gerçek sorunları çözen somut kombinasyonlar

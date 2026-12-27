@@ -1,0 +1,152 @@
+---
+sidebar_position: 2
+id: "ko/titan/validation/contracts"
+slug: "/ko/docs/titan/validation/contracts"
+title: "계약"
+description: "메서드 계약 — 입력과 출력 스키마를 하나의 선언으로 결합합니다."
+locale: "ko"
+canonicalId: "titan/validation/contracts"
+canonicalSha256: "44707a55327c4f7c"
+---
+
+# 계약 {#contracts}
+
+`Contract`는 전체 서비스에 대한 메서드별 입출력 스키마(및 선택적 메타데이터)를 하나로 묶어 줍니다. `@Contract`는 이를 서비스 **클래스**에 적용하여 각 메서드 이름을 해당 `{ input, output, … }`에 매핑합니다.
+
+## 기본 구조 {#basic-shape}
+
+```typescript
+import { contract } from '@omnitron-dev/titan/validation';
+import { Contract } from '@omnitron-dev/titan/decorators';
+
+// A contract is a map of method-name → MethodContract, plus metadata.
+const UsersContract = contract(
+  {
+    findById: {
+      input:  z.object({ id: z.string().uuid() }),
+      output: z.union([UserSchema, z.null()]),
+    },
+  },
+  { name: 'users', version: '1.0.0', description: 'User service' },
+);
+
+@Service('users@1.0.0')
+@Contract(UsersContract)          // class-level, not per-method
+class UsersService {
+  @Public()
+  async findById(input: { id: string }) {
+    return this.repo.findById(input.id);
+  }
+}
+```
+
+각 `MethodContract`는 `input`, `output`, `errors`(`Record<httpStatus, ZodSchema>`), `stream`, `options`(`ValidationOptions`) 및 `http` 확장(`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`)을 선언할 수 있습니다. 계약이 적용되면 `ValidationMiddleware`가 계약에 `input` 또는 `output`이 선언된 각 메서드를 감싸며(`src/validation/validation-middleware.ts`), 다음과 같이 동작합니다.
+
+1. **입력 검증.** 메서드 본문이 실행되기 전에 첫 번째 인수를 메서드의 `input` 스키마로 파싱합니다. 실패하면 `ValidationError`(상태 코드 422)를 던집니다.
+2. **출력 검증.** 메서드 본문이 실행된 후 반환값을 `output` 스키마로 파싱합니다. 실패하면 동일한 `ValidationError`를 던지며, 출력 검증은 입력과 같은 `validateAsync` 경로를 통해 실행됩니다. `stream` 메서드의 경우 `yield`되는 각 항목이 `output` 스키마에 대해 검증됩니다.
+3. **메타데이터 노출.** 데코레이터는 계약을 리플렉션 메타데이터(`validation:contract`)에 저장하고 서비스의 `netron:service` 메타데이터에 병합하므로, 클라이언트(및 Omnitron 콘솔)가 이를 인트로스펙션할 수 있습니다.
+
+## 단순 스키마가 아닌 계약을 사용하는 이유 {#why-contracts-not-just-schemas}
+
+메서드 수준의 `@Validate(mc)`는 해당 메서드 하나만 제자리에서 검증합니다. 클래스 수준의 `@Contract`는 여기에 다음 이점을 더해 줍니다.
+
+- **전체 서비스를 위한 단일 계약 객체.** 모든 메서드의 `input`/`output`을 하나의 맵에 정의하고 가져와서 클라이언트에서도 재사용할 수 있습니다.
+- **경계에서의 출력 검증.** "`User`를 반환하기로 했는데 `undefined`를 반환한" 유형의 버그를 값이 서비스를 벗어나기 전에 잡아냅니다. (개발 환경과 프로덕션 환경 모두에서 동일하게 실행됩니다 — 아래 참조.)
+- **와이어 포맷 인트로스펙션.** 계약이 서비스 메타데이터에 저장되므로 Omnitron 콘솔이 등록된 모든 서비스에 대해 계약을 렌더링할 수 있습니다.
+- **버전 관리.** 계약은 서비스 버전과 별개로 `version`을 포함한 메타데이터를 함께 지닙니다.
+- **상태 코드별 오류 스키마.** `MethodContract`의 `errors` 맵은 메서드가 반환할 수 있는 각 HTTP 상태 코드에 Zod 스키마를 바인딩합니다.
+
+## 버전 관리 {#versioning}
+
+계약의 `version`은 서비스 버전과 무관하게 계약의 메타데이터에 저장됩니다.
+
+```typescript
+const UsersContractV2 = contract(
+  {
+    findById: {
+      input:  z.object({ id: z.string().uuid(), include: z.array(z.string()).optional() }),
+      output: UserSchemaV2,
+    },
+  },
+  { name: 'users', version: '2.0.0' },   // contract metadata
+);
+```
+
+## 사전 정의된 계약 템플릿 {#predefined-contract-templates}
+
+`Contracts` 네임스페이스는 바로 사용할 수 있는 기본 구조를 제공합니다.
+
+```typescript
+import { Contracts } from '@omnitron-dev/titan/validation';
+
+// create/read/update/delete/list; second arg overrides the id schema
+// (default z.string().uuid()). Ships 409 on create, 404 on update/delete,
+// and a paginated { items, total, offset, limit } list output.
+const UserContract = Contracts.crud(UserSchema);
+const KeyedContract = Contracts.crud(UserSchema, z.number());
+
+// subscribe (stream: true) + unsubscribe; second arg is the filter schema
+const FeedContract = Contracts.streaming(PostSchema);
+
+// single execute(input) -> output method
+const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
+```
+
+완전한 사용자 지정 계약이 필요하다면 플루언트 API인 `contractBuilder()`도 사용할 수 있습니다: `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
+
+## 상태 코드별 오류 스키마 {#per-status-error-schemas}
+
+`MethodContract`는 각 상태 코드에 대한 오류 페이로드를 선언할 수 있습니다(`errors` 필드는 HTTP 상태 코드 → 페이로드 스키마 형태의 `Record<number, ZodSchema>`입니다).
+
+```typescript
+const UsersContract = contract({
+  create: {
+    input:  CreateUserSchema,
+    output: UserSchema,
+    errors: {
+      409: z.object({ code: z.literal('ALREADY_EXISTS'), message: z.string() }),
+    },
+  },
+});
+```
+
+이 스키마들은 자동 인터셉터가 아니라 *발생시키는 오류에 대한 타입 계약*입니다. 계약으로 검증되는 오류를 던지려면 `ContractError.create(contract, method, status, payload)`를 사용하세요. 이 메서드는 해당 메서드와 상태 코드에 맞는 스키마를 조회하여 `payload`를 파싱하므로, 잘못된 형식의 오류 페이로드는 발생 지점에서 즉시 실패합니다.
+
+```typescript
+import { ContractError } from '@omnitron-dev/titan/errors';
+
+async create(input: CreateUser) {
+  if (await this.repo.exists(input.email)) {
+    // payload is type-checked against the 409 schema above
+    throw ContractError.create(UsersContract, 'create', 409, {
+      code: 'ALREADY_EXISTS',
+      message: 'A user with that email already exists',
+    });
+  }
+  return this.repo.create(input);
+}
+```
+
+`payload`의 정적 타입은 `ContractTypes.Errors`를 통해 계약으로부터 추론되므로, 목록에 없는 상태 코드나 스키마와 일치하지 않는 페이로드는 컴파일 타임 오류로 잡힙니다.
+
+## `@Validate`와 `@Contract` 사용 시기 {#when-to-use-validate-vs-contract}
+
+두 데코레이터는 **동일한 `MethodContract` 구조**를 사용합니다. `@Validate`는 하나의 `MethodContract`를 받고, `@Contract`는 그 맵을 받습니다. 따라서 선택의 기준은 *어떤 검증 기능을 얻느냐*(둘 다 `input`, `output`, `errors`, `stream`, `options`를 지원)가 아니라, *스키마가 어디에 위치하는지*와 이름이 지정되고 버전 관리되며 인트로스펙션 가능한 단일 계약 객체가 필요한지 여부입니다.
+
+| `@Validate(mc)`(메서드)를 사용하는 경우 …              | `@Contract(c)`(클래스)를 사용하는 경우 …            |
+| --------------------------------------------------- | ----------------------------------------------- |
+| 단일 메서드에 인라인으로 주석을 달고 싶을 때         | 여러 메서드를 포괄하는 단일 계약이 필요할 때       |
+| 스키마가 해당 메서드에만 국한될 때                   | 재사용 가능한 단일 계약 객체가 필요할 때           |
+| 이름 지정이나 버전 관리가 필요하지 않을 때           | 계약이 안정적이어서 버전 관리할 가치가 있을 때      |
+| 계약 범위가 작거나 임시적일 때                       | 클라이언트/콘솔이 전체 API를 인트로스펙션해야 할 때 |
+
+`@Validate`는 메서드별 메서드 데코레이터이고, `@Contract`는 서비스 전체에 적용되는 클래스 데코레이터입니다. 둘 다 존재할 경우 해당 메서드에서는 메서드 수준의 `@Validate`가 우선 적용됩니다(미들웨어가 클래스 계약보다 `validation:method`를 먼저 확인함). 편의 별칭인 `@ValidateInput(schema)`와 `@ValidateOutput(schema)`는 입력 전용 및 출력 전용 사례를 위해 `@Validate`를 감싸고 있습니다.
+
+## 출력 검증 {#output-validation}
+
+`MethodContract`에 `output`이 선언되어 있으면 반환값이 검증됩니다(개발 환경과 프로덕션 환경 모두에서 동일하게 실행됨). 비용은 작지만 0은 아닙니다(객체당 약 1µs). 계약 자체에 환경별 전환 필드가 내장되어 있지는 않으므로, 프로파일링 결과 성능에 영향을 준다면 직접 제어하세요(예: 개발 환경 외에서는 `output` 생략 또는 `options` 활용). 출력 검증은 와이어 호환성이 깨진 응답으로 배포될 수 있는 버그를 사전에 잡아냅니다.
+
+## 안티패턴 {#anti-patterns}
+
+- **모든 메서드에 스키마를 인라인으로 작성하기.** 스키마는(`schemas.ts` 파일 등에) 한 번만 정의하고 가져와서 사용하세요. 인라인 스키마는 서버와 클라이언트 간의 불일치를 초래합니다.
+- **모든 메서드의 출력을 검증하기.** 출력 스키마는 `@Public` 메서드를 위해 남겨 두세요. 내부 메서드는 TypeScript로 타입이 보장되므로, 이 지점에서의 런타임 검증은 이점 없이 오버헤드만 발생시킵니다.

@@ -16,6 +16,6 @@ export default defineConfig({
     // Vite releases the verified Lumen snapshot on shutdown. A hard kill strands it.
     gracefulShutdown: { signal: 'SIGTERM', timeout: 60_000 },
     // Preview verifies the complete published generation before accepting requests.
-    timeout: 120000,
+    timeout: 240000,
   },
 });

@@ -1,0 +1,392 @@
+---
+sidebar_position: 9
+id: "tr/titan/modules/decorators-catalog"
+slug: "/tr/docs/titan/modules/decorators-catalog"
+title: "Dekoratör kataloğu"
+description: "Her modül tarafından dışa aktarılan tüm dekoratörler — ne işe yaradıkları ve nereden geldikleri."
+locale: "tr"
+canonicalId: "titan/modules/decorators-catalog"
+canonicalSha256: "69273c6abbd366f4"
+---
+
+# Dekoratör kataloğu {#decorators-catalog}
+
+Titan ve ekosistemi çok sayıda dekoratör içerir. Bu sayfa tek doğruluk kaynağı niteliğinde bir başvuru rehberidir: her dekoratörün ne işe yaradığını, hangi paketten içe aktarılması gerektiğini ve paketler arasında aynı adı paylaşan dekoratörleri (yanlış olanı kazara içe aktarmamanız için) gösterir.
+
+Aşağıdaki her girdi, elle değil bir betik aracılığıyla paketlerin gerçek dışa aktarımlarıyla doğrulanır — elle yapılan bir kontrol yalnızca yapıldığı gün doğrudur ve sonrasında sessizce güncelliğini yitirir. Örnek yolu ayrı olarak edindiğiniz Omni kaynak kodu diziniyle değiştirerek bunu web sitesi deposunun kök dizininden çalıştırın:
+
+```bash
+node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
+```
+
+[Kaynak kodu indirme talimatlarına](../../community/contributing.md#work-on-the-documentation) bakın.
+
+Bu sayfa hiçbir paketin dışa aktarmadığı bir dekoratörden bahsederse veya kök paketin yeniden dışa aktardığı küme yukarıda listelenen tam dokuz dekoratör olmaktan çıkarsa sıfır olmayan bir çıkış koduyla sonlanır.
+
+## Amaca göre hızlı başvuru {#quick-lookup-by-purpose}
+
+| Amacınız…                                                     | Kullanacağınız dekoratör                                          |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Bir sınıfı DI ile enjekte edilebilir olarak işaretlemek       | `@Injectable()` *(core)*                                          |
+| Bir sınıfı RPC servisi olarak dışa açmak                      | `@Service('name@version')` *(core)*                               |
+| Bir metodu ağ üzerinden dışa açmak                            | `@Public()` *(core)*                                              |
+| Bir metodun argümanlarını / dönüş değerini doğrulamak         | `@Validate({ input: schema })` *(core)*                           |
+| Kimliği doğrulanmış çağırıcı zorunlu kılmak                   | `@RequireAuth()` *(titan-auth)*                                   |
+| Tek bir metot için kimlik doğrulamayı atlamak                 | `@Public()` *(titan-auth — kimlik doğrulamayı devre dışı bırakır)* |
+| İdempotent bir metodun sonucunu önbelleğe almak (memoize)     | `@Cacheable()` *(titan-cache)*                                    |
+| Anahtar başına çağrı hızını sınırlamak                        | `@RateLimit({ key, limit })` *(titan-ratelimit)*                  |
+| Cron zamanlamasına göre çalıştırmak                           | `@Cron('0 * * * *')` *(titan-scheduler)*                          |
+| Belirli aralıklarla çalıştırmak                               | `@Interval(60_000)` *(titan-scheduler)*                           |
+| Tipli bir olaya abone olmak                                   | `@OnEvent('user.created')` *(titan-events)*                       |
+| Bir metottan otomatik olarak olay yaymak                      | `@EmitEvent({ event: 'user.created' })` *(titan-events)*          |
+| Bir metodu dağıtık kilit (distributed lock) ile sarmalamak    | `@WithDistributedLock(key, ttl)` *(titan-lock)*                   |
+| Bir metoda RPC sayaçları ve gecikme ölçümü eklemek            | `@Metrics(metricName?)` *(titan-metrics)*                         |
+| Bir worker süreç sınıfı tanımlamak                            | `@Process()` *(titan-pm)*                                         |
+| Denetlenen (supervised) bir hiyerarşi tanımlamak              | `@Supervisor()` + `@Child()` *(titan-pm)*                         |
+| Bir sınıfı yapılandırma alt ağacına bağlamak                  | `@Configuration('cache')` *(yerleşik config)*                     |
+| Tek bir yapılandırma değerini okumak                          | `@Config('cache.ttlMs', 60_000)` *(yerleşik config)*              |
+| Bir repository'ye RLS uygulamak                               | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)*    |
+| Bir repository satırlarını geçici olarak silmek (soft-delete) | `@SoftDelete()` *(titan-database)*                                |
+| `created_at`/`updated_at` alanlarını otomatik eklemek         | `@Timestamps()` *(titan-database)*                                |
+| Satır değişikliklerini denetlemek (audit)                     | `@Audit()` *(titan-database)*                                     |
+
+## Çekirdek dekoratörler {#core-decorators}
+
+<span class="module-badge">yerleşik · @omnitron-dev/titan</span>
+
+Tamamını dışa aktaran `@omnitron-dev/titan/decorators` alt yolundan içe aktarılır. Paket **kökü** yalnızca dokuz dekoratörü — `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` — yeniden dışa aktarır ve başka hiçbirini dışa aktarmaz; dolayısıyla `@Public`, `@Validate`, `@Timeout`, `@RateLimit`, `@Cache` ve aşağıdakilerin geri kalanı `@omnitron-dev/titan/decorators` üzerinden içe aktarılmalıdır. Uygulama kodunda bu alt yolu tutarlı şekilde kullanın.
+
+### DI {#di}
+
+| Dekoratör                  | Hedefler                | Etki                                                         |
+| -------------------------- | ----------------------- | ------------------------------------------------------------ |
+| `@Injectable(opts?)`       | sınıf                   | Bir sınıfı DI sağlayıcısı olarak işaretler                   |
+| `@Service(name)`           | sınıf                   | Bir sınıfı Netron RPC servisi olarak işaretler               |
+| `@Inject(token)`           | parametre / özellik     | Konteynerden bir token çözümler                              |
+| `@Optional()`              | parametre / özellik     | Token kayıtlı değilse undefined değerine izin verir          |
+| `@Global()`                | sınıf (Module üzerinde) | Modülün dışa aktarımlarını her yerde görünür kılar           |
+
+### RPC yüzeyi {#rpc-surface}
+
+| Dekoratör                      | Hedefler        | Etki                                                    |
+| ------------------------------ | --------------- | ------------------------------------------------------- |
+| `@Public(opts?)`               | metot / özellik | Metodu ağ üzerinden dışa açar                           |
+| `@Contract(class)`             | sınıf           | Zod tabanlı bir girdi/çıktı sözleşmesi bağlar           |
+| `@Validate({input, output})`   | metot           | Çağrı etrafında Zod şemalarını çalıştırır               |
+| `@NoValidation()`              | metot           | Sınıf düzeyindeki doğrulamadan muaf tutar               |
+| `@WithValidationOptions(opts)` | sınıf           | Sınıf için varsayılan doğrulama davranışını ayarlar     |
+| `@ValidateInput(schema)`       | metot           | Yalnızca girdi doğrulaması                              |
+| `@ValidateOutput(schema)`      | metot           | Yalnızca çıktı doğrulaması                              |
+
+> Çekirdek `@Public()` metodu dışa açar; *titan-auth* içindeki `@Public()` ise aynı metodu kimlik doğrulamayı atlayacak şekilde işaretler. Birlikte kullanılabilirler: dışa açık ancak korumalı bir metot için `@Public() @RequireAuth()` kullanımı yaygın bir desendir.
+
+Çekirdek paket ayrıca `@Public()` ile birlikte kullanılmak üzere üç hafif **birleştirilebilir ek açıklama (composable annotation)** içerir — bunlar davranışın kendisini uygulamak yerine aktarım katmanlarının / modüllerin okuduğu üst veriyi (metadata) yazar:
+
+| Dekoratör           | Hedefler | Etki                                              |
+| ------------------- | -------- | ------------------------------------------------- |
+| `@Auth(opts?)`      | metot    | Metodun kimlik doğrulama gerektirdiğini işaretler |
+| `@RateLimit(opts?)` | metot    | Metoda hız sınırı (rate-limit) üst verisi ekler   |
+| `@Cache(opts?)`     | metot    | Metoda önbellek üst verisi ekler                  |
+
+> Bunlar uydu paket dekoratörleriyle (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache` vb.) aynı adları paylaşır. Çekirdekteki sürümler yalnızca salt üst veri ek açıklamalarıdır; aşağıdaki isim çakışması tablosuna bakın.
+
+### Yaşam döngüsü {#lifecycle}
+
+| Dekoratör          | Hedefler | Etki                                           |
+| ------------------ | -------- | ---------------------------------------------- |
+| `@PostConstruct()` | metot    | Oluşturmadan sonra, `onInit` öncesinde çalışır |
+| `@PreDestroy()`    | metot    | `onDestroy` sırasında çalışır                  |
+
+Tam yaşam döngüsü kancaları (`onInit`, `onStart`, `onStop`, `onDestroy`) için bunun yerine arayüzleri uygulayın — dekoratörlere kıyasla keşfedilmeleri daha kolaydır. [Yaşam döngüsü başvurusuna](./lifecycle-reference.mdx) bakın.
+
+### Metot yardımcıları {#method-utilities}
+
+Yardımcı dekoratörlerin çoğu, diğer dekoratörlerle serbestçe birleştirilebilen metot kesicileridir (interceptor).
+
+| Dekoratör                           | Etki                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| `@Memoize`                          | Bir fonksiyonun sonucunu argüman parmak izine göre bellekte önbelleğe alır  |
+| `@Retry({ attempts, delay })`       | Hata fırlatıldığında doğrusal gecikmeyle yeniden dener                      |
+| `@Retryable({...})`                 | Daha yapılandırılabilir yeniden deneme (geri çekilme eğrisi, koşul)         |
+| `@Timeout({ ms })`                  | Metot `ms` süresi içinde tamamlanmazsa reddeder                             |
+| `@Log({...})`                       | Giriş / çıkış / hata günlüklemesi yapar                                     |
+| `@Monitor({...})`                   | Çağrı etrafında metrik örnekleri yayar                                      |
+| `@Deprecated({ message, version })` | Çağırıcıları uyarır; araçlar için üst veri sağlar                           |
+
+> Çekirdek `@Timeout` ile `titan-scheduler.@Timeout` çakışır — aralarındaki ayrımı içe aktarma yoluna göre (`@omnitron-dev/titan/decorators` ile `@omnitron-dev/titan-scheduler`) yapın.
+
+## Yerleşik modül dekoratörleri {#built-in-module-decorators}
+
+### `config` {#config}
+
+<span class="module-badge">yerleşik · @omnitron-dev/titan/module/config</span>
+
+| Dekoratör                 | Hedefler | Etki                                                              |
+| ------------------------- | -------- | ----------------------------------------------------------------- |
+| `@Config(path, default?)` | özellik  | Noktalı yoldaki tek bir yapılandırma değerini enjekte eder        |
+| `@InjectConfig()`         | özellik  | Tüm `ConfigService` örneğini enjekte eder                         |
+| `@Configuration(prefix?)` | sınıf    | Sınıfı bir yapılandırma alt ağacının tipli görünümü olarak bağlar |
+| `@ConfigSchema(schema)`   | sınıf    | Bağlı alt ağaç için sınıf düzeyinde Zod şeması                    |
+| `@ConfigWatch(path)`      | metot    | İzlenen yol değiştiğinde metot çalışır                            |
+| `@ConfigDefaults({...})`  | sınıf    | Sınıf düzeyinde varsayılan değerler sağlar                        |
+| `@ConfigProvider(name)`   | sınıf    | Özel yapılandırma sağlayıcı sınıfı                                |
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)  ttlMs!: number;
+  @Config('maxItems', 1024) maxItems!: number;
+}
+```
+
+### `logger` {#logger}
+
+<span class="module-badge">yerleşik · @omnitron-dev/titan/module/logger</span>
+
+`logger` modülü herhangi bir dekoratör dışa aktarmaz — örnekler token / arayüz (`LOGGER_SERVICE_TOKEN`, `LOGGER_TOKEN`) aracılığıyla enjekte edilir. [`logger`](./logger.mdx) sayfasına bakın.
+
+## Resmi modül dekoratörleri {#official-module-decorators}
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-auth</span>
+
+| Dekoratör                          | Hedefler        | Etki                                                         |
+| ---------------------------------- | --------------- | ------------------------------------------------------------ |
+| `@RequireAuth(opts?)`              | metot           | Çağıran geçerli bir JWT sunmalıdır                           |
+| `@RequireServiceAuth()`            | metot           | Çağıran `service` rolüne sahip olmalıdır                     |
+| `@RequireAdminAuth()`              | metot           | Çağıran `admin` rolüne sahip olmalıdır                       |
+| `@RequireRole(roles[], message?)`  | metot           | Çağıran listelenen rollerden en az birine sahip olmalıdır    |
+| `@Public()`                        | sınıf / metot   | Kimlik doğrulama atlama — açıkça anonim erişime izinli olarak işaretler |
+
+> **İki adet `@Public()` dekoratörü vardır.** Çekirdek (core) olanı metodu
+> Netron üzerinde dışa açar. titan-auth olanı ise metodu kimlik doğrulamanın
+> dışında bırakır. Hangisinin kullanılacağını içe aktarma (import) yolu belirler:
+> `@omnitron-dev/titan/decorators` (dışa açma) ve `@omnitron-dev/titan-auth`
+> (kimlik doğrulama atlama).
+
+### `titan-cache` {#titan-cache}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-cache</span>
+
+| Dekoratör                          | Hedefler            | Etki                                                         |
+| ---------------------------------- | ------------------- | ------------------------------------------------------------ |
+| `@Cacheable(opts?)`                | metot               | Dönüş değerini önbelleğe alır (memoize); anahtar argümanlardan türetilir |
+| `@CachePut(opts?)`                 | metot               | Metodu her zaman çalıştırır, ancak sonucu önbelleğe yazar    |
+| `@CacheInvalidate(opts?)`          | metot               | Metot çalıştıktan sonra önbellek girdisini / anahtar desenini kaldırır |
+| `@CacheKey()`                      | parametre           | Bir parametreyi önbellek anahtarı tohumu (seed) olarak işaretler |
+| `@InjectCacheService()`            | özellik             | `ICacheService` servisini doğrudan enjekte eder              |
+| `@InjectCacheLogger()`             | özellik             | Önbellek kapsamlı logger'ı enjekte eder                      |
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-database</span>
+
+| Dekoratör                                       | Hedefler        | Etki                                                         |
+| ----------------------------------------------- | --------------- | ------------------------------------------------------------ |
+| `@InjectConnection(name?)`                      | parametre       | Adlandırılmış bir veritabanı bağlantısı enjekte eder         |
+| `@InjectDatabaseManager()`                      | parametre       | Global `DatabaseManager` örneğini enjekte eder               |
+| `@SoftDelete(config?)`                          | sınıf           | Kysera geçici silme (soft-delete) eklentisini uygular        |
+| `@Timestamps(config?)`                          | sınıf           | Kysera zaman damgaları (timestamps) eklentisini uygular      |
+| `@Audit(config?)`                               | sınıf           | Kysera denetim (audit) eklentisini uygular                   |
+| `@Policy(config?)`                              | sınıf           | Repository için RLS politikası bildirir                      |
+| `@Allow(rule)`                                  | metot           | Erişime İZİN VEREN (ALLOW) RLS kuralı                        |
+| `@Deny(rule)`                                   | metot           | Erişimi REDDEDEN (DENY) RLS kuralı                           |
+| `@Filter(filter?)`                              | metot           | RLS satır düzeyinde filtre                                   |
+| `@BypassRLS()`                                  | metot           | Yalnızca yöneticiye özel bir işlem için RLS'yi atlar         |
+| `@AutoTransactional(opts?)`                     | metot           | Metodu bir transaction içinde çalıştırır; başarılı olursa commit eder |
+
+### `titan-discovery` {#titan-discovery}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-discovery</span>
+
+`titan-discovery` dekoratör dışa aktarmaz — modülün `enableNetronIntegration`
+seçeneği aracılığıyla Netron ile şeffaf biçimde entegre olur. Servis
+duyurma / arama (announce / lookup) otomatiktir.
+
+### `titan-events` {#titan-events}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-events</span>
+
+| Dekoratör                                  | Hedefler  | Etki                                                         |
+| ------------------------------------------ | --------- | ------------------------------------------------------------ |
+| `@OnEvent(event, opts?)`                   | metot     | Adlandırılmış bir olaya (event) abone olur                   |
+| `@OnceEvent(event, opts?)`                 | metot     | Bir kez abone olur, ardından aboneliği sonlandırır           |
+| `@OnAnyEvent(opts?)`                       | metot     | Her olaya abone olur (firehose — dikkatli kullanın)          |
+| `@OnModuleEvent(module, event, opts?)`     | metot     | Modül sınırları ötesinden abone olur                         |
+| `@EmitEvent({ event, mapResult?, mapError? })` | metot | Dönüşte `<event>.success`, hata fırlatıldığında `<event>.error` yayar |
+| `@ScheduleEvent(event, opts?)`             | metot     | Bir zamanlamaya göre yayar (cron benzeri, bu modülün zamanlayıcısı üzerinden) |
+| `@BatchEvents(event, opts?)`               | metot     | Toplu işleyici — parti (batch) başına bir kez çağrılır       |
+| `@EventEmitter(opts?)`                     | sınıf     | Sınıfı tipli bir olay kaynağı (event source) olarak işaretler |
+
+### `titan-health` {#titan-health}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-health</span>
+
+`titan-health` dekoratör dışa aktarmaz — göstergeler (indicators)
+`forFeature([...])` aracılığıyla sınıf olarak kaydedilir.
+
+### `titan-lock` {#titan-lock}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-lock</span>
+
+| Dekoratör                                       | Hedefler  | Etki                                                         |
+| ----------------------------------------------- | --------- | ------------------------------------------------------------ |
+| `@WithDistributedLock(key, ttlMs?)`             | metot     | Çağrı etrafında dağıtık bir Redis kilidi alır                |
+| `@Lock(key, ttlMs?)`                            | metot     | `@WithDistributedLock` takma adı (alias)                     |
+
+Dekoratör, hata fırlatılsa bile kilidi `finally` bloğunda serbest bırakır.
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
+
+| Dekoratör                                                       | Hedefler | Etki                                                   |
+| --------------------------------------------------------------- | -------- | ------------------------------------------------------ |
+| `@Metrics(metricName?)`                                         | metot    | Registry istek/hata sayaçlarını ve gecikmeyi günceller; argüman `method` etiketini geçersiz kılar |
+
+`@Metrics`, `attachMetricsService(instance, service)` çağrısını gerektirir. Hiçbir modül
+başlatması (bootstrap) bunu otomatik olarak bağlamaz; gözlemler geçmiş kuyruğunu değil registry'yi günceller.
+Geçmiş gerektiğinde `recordTyped` kullanın.
+
+### `titan-notifications` {#titan-notifications}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-notifications</span>
+
+| Dekoratör                                | Hedefler | Etki                                                        |
+| ---------------------------------------- | -------- | ----------------------------------------------------------- |
+| `@OnNotification(pattern, opts?)`        | metot    | Açık kayıt (explicit registration) için bildirim işleyicisi meta verisini ekler |
+
+Dekore edilmiş bildirim örneklerini `NotificationsModule.registerHandlers` ile kaydedin
+ve kapanışta kayıtlarını kaldırın. Bu meta veri, EventService yaşam döngüsü
+konularından (topics) ayrıdır ve bir bildirim worker'ı başlatmaz.
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-pm</span>
+
+| Dekoratör                                | Hedefler        | Etki                                                         |
+| ---------------------------------------- | --------------- | ------------------------------------------------------------ |
+| `@Process(opts?)`                        | sınıf           | Sınıfı başlatılabilir bir worker süreci (process) olarak işaretler |
+| `@Public(opts?)`                         | metot/özellik   | Metodu süreç denetleyicisine (supervisor) / IPC'ye dışa açar |
+| `@RateLimit(opts)`                       | metot           | Worker çalışma zamanı hız sınırlayıcısı (pm-internal)        |
+| `@Cache(opts?)`                          | metot           | Worker çalışma zamanı önbelleği (pm-internal)                |
+| `@Validate(opts)`                        | metot           | Worker çalışma zamanı doğrulaması (pm-internal)              |
+| `@Trace()`                               | metot           | Metot etrafına izleme (tracing) span'i ekler                 |
+| `@Metric(name?)`                         | metot           | Çağrı başına bir metrik yayar                                |
+| `@Supervisor(opts?)`                     | sınıf           | Denetlenen bir hiyerarşiyi tanımlayan sınıf                  |
+| `@Child(opts?)`                          | özellik         | Bir supervisor içinde alt bileşen (child) bildirir           |
+| `@Workflow()`                            | sınıf           | İş akışı (workflow) orkestrasyon sınıfı                      |
+| `@Stage(opts?)`                          | metot           | Bir iş akışı içindeki bir aşama (stage)                      |
+| `@Compensate(stageName)`                 | metot           | Bir aşama başarısız olursa uygulanacak telafi edici eylem (compensating action) |
+| `@Actor(opts?)`                          | sınıf           | Aktör tarzı durum bilgili (stateful) varlık                  |
+| `@CircuitBreaker(opts)`                  | metot           | Dış çağrılar etrafında devre kesici (circuit-breaker)        |
+| `@Idempotent({ key, ttl? })`             | metot           | İdempotency anahtarına dayalı tekilleştirme (deduplication)  |
+| `@HealthCheck(opts?)`                    | metot           | Bir metodu sürecin sağlık kontrolü (health check) olarak işaretler |
+| `@OnShutdown(opts?)`                     | metot           | Metodu zarif worker kapanışı (graceful shutdown) sırasında çalıştırır |
+
+> `titan-pm`, **worker çalışma zamanı (worker runtime)** için çeşitli dekoratör adlarını (`@Public`,
+> `@RateLimit`, `@Cache`, `@Validate`) yeniden dışa aktarır.
+> Bunlar supervisor'ın Netron yüzeyinde değil, worker süreci içinde çalışır.
+> Bunları `@omnitron-dev/titan` / `titan-ratelimit` /
+> `titan-cache` içindeki aynı adlı dekoratörlerle karıştırmayın.
+
+> Kendi kendini iyileştirme (self-healing) yapılandırması şu anda uygulanmamıştır.
+> Otomatik süreç kurtarma için belgelenmiş yeniden başlatma politikasını kullanın.
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-ratelimit</span>
+
+| Dekoratör                                | Hedefler | Etki                                                         |
+| ---------------------------------------- | -------- | ------------------------------------------------------------ |
+| `@RateLimit(opts?)`                      | metot    | Metoda hız sınırı uygular (opts üzerinden türetilen anahtarı kullanır) |
+| `@Throttle(rps)`                         | metot    | "Saniyede N istek" için kısayol                              |
+
+### `titan-redis` {#titan-redis}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-redis</span>
+
+`titan-redis` yalnızca enjeksiyon dekoratörleri sunar — varsayılan
+istemci için `@InjectRedis()` ve yönetici için `@InjectRedisManager()`
+(artı `@RedisCache` / `@RedisLock` / `@RedisRateLimit` yardımcıları).
+Token tabanlı enjeksiyon için `REDIS_MANAGER` veya
+`getRedisClientToken(name)` kullanın. Bkz. [`titan-redis`](./redis.mdx).
+
+### `titan-scheduler` {#titan-scheduler}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-scheduler</span>
+
+| Dekoratör                                | Hedefler | Etki                                                         |
+| ---------------------------------------- | -------- | ------------------------------------------------------------ |
+| `@Cron(expression, opts?)`               | metot    | Bir cron zamanlamasına göre çalıştırır                       |
+| `@Interval(ms, opts?)`                   | metot    | Her `ms` milisaniyede bir çalıştırır                         |
+| `@Timeout(ms, opts?)`                    | metot    | `ms` milisaniye sonra bir kez çalıştırır                     |
+| `@Schedulable()`                         | sınıf    | Sınıfı zamanlayıcı keşfi için işaretler (otomatik bulunmadığında) |
+
+> `titan-scheduler.@Timeout` **tek seferlik ertelenmiş bir çağrı** zamanlar.
+> Çekirdek `@Timeout` ise bir metot zamanında dönmezse onu *yarıda keser*.
+> Aynı ada sahip farklı dekoratörlerdir — import yoluna göre ayırt edin.
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-telemetry-relay</span>
+
+Dekoratör yoktur — `TelemetryRelayService` örneğini oluşturun ve
+doğrudan bağlayın.
+
+## Ad çakışmaları — hangisini import etmeli {#name-collisions--which-one-to-import}
+
+Aynı dekoratör adı birden fazla pakette bulunduğunda, belirsizliği
+import yolu çözer. Hızlı tablo:
+
+| Ad               | Bulunduğu paketler                                                          | Varsayılan beklenti                            |
+| ---------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `@Public`        | `@omnitron-dev/titan/decorators` (dışa açma) + `titan-auth` (kimlik doğrulama atlama) + `titan-pm` (worker IPC) | Amaca göre seçin; gerekirse birleştirin |
+| `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                               | Netron metotları için core; worker'lar için pm |
+| `@Timeout`       | `@omnitron-dev/titan/decorators` (yarıda kesme) + `titan-scheduler` (tek seferlik) | Eyleme bakın — yarıda kesme mi, erteleme mi |
+| `@RateLimit`     | `@omnitron-dev/titan/decorators` (birleştirilebilir) + `titan-ratelimit` + `titan-pm` | Servis metotları için titan-ratelimit kullanın |
+| `@Cache`         | `@omnitron-dev/titan/decorators` (birleştirilebilir) + `titan-pm` (worker)  | titan-cache içindeki `@Cacheable` ile karşılaştırın |
+
+Şüpheye düştüğünüzde, import yolu belirleyicidir.
+
+## Birleştirilebilirlik kuralları {#composability-rules}
+
+Dekoratör birleştirme, her bir implementasyona bağlıdır. Eski (legacy) TypeScript metot
+dekoratörleri aşağıdan yukarıya doğru uygulanır; sarmalayıcılar ardından aldıkları
+fonksiyonu çağırır. Yalnızca metadata ekleyen bir dekoratör çalışma zamanı çağrı
+çerçevesi (call frame) eklemez. Her paketi otomatik olarak birleştiren framework
+genelinde tek bir sıralama yoktur.
+
+Sarmalayıcıları birleştirmeden önce bağlantı (wiring) sözleşmelerini sağlayın: kimlik
+doğrulama bağlamı, hız sınırı servisi, önbellek sağlayıcısı, metrik eklentisi ve kilit
+servisi. Sıralamayı işleme göre seçin: reddedilen isteklerin ölçülüp ölçülmeyeceği,
+önbelleğe alınmış sonuçların yetkilendirme gerektirip gerektirmediği ve bir kira
+süresinin (lease) hangi işi koruduğu. Reddetme ve temizleme adımları dahil olmak üzere
+gerçek metot yolunu test edin.
+
+## Kaçınılması gereken kalıplar (Anti-pattern'ler) {#anti-patterns}
+
+- **`@Cacheable` dekoratörünün yan etkili (side-effect) bir metotta kullanılması.** Önbellek
+  isabetleri metodu atlar; ıskalamalar, süre dolumu ve önbellekten çıkarma ise metodu
+  yeniden çalıştırır. Açık yazma ve geçersiz kılma mantığı kullanın.
+- **Çağıran başına anahtar olmadan `@RateLimit` kullanımı.** Tüm çağıranlar tek bir
+  kovayı (bucket) paylaşır. Anahtar şablonuna kullanıcı / IP / api-key bilgisini ekleyin.
+- **Kilidin sınırsız işi kapsadığını varsaymak.** Dekoratör varsayılan olarak 60 saniyelik
+  bir TTL kullanır ve bunu yenilemez. Bir kira süresi (lease) bütçesi belirleyin ve harici
+  yazma işlemlerini kira kaybından sonra devam eden işlere karşı koruyun.
+- **Hata fırlatan `@OnEvent` işleyicisi.** Fırlatılan hatalar varsayılan olarak olay
+  veri yolu (bus) üzerinden yayılmaz; veri yolu hatayı günlükleyip devam edebilir.
+  Kurtarmayı garanti etmeniz gerekiyorsa try/catch içine alın.
+- **Aynı metotta iki `@Public()` dekoratörü.** Her biri farklı bir
+  pakettendir — çakışmazlar, ancak bu tekrar gürültü yaratır. Birini
+  (açıkça import ettiğinizi) seçin veya yeniden dışa aktarım (re-export)
+  takma adı import edin.
+
+## Ayrıca bkz. {#see-also}
+
+- [Dekoratörler / Dizin](../decorators/index.md) — framework düzeyinde kılavuz
+- [Dekoratörler / Yaşam Döngüsü](../decorators/lifecycle.md)
+- [Dekoratörler / Metot Nitelikleri](../decorators/method-traits.md)
+- [Token'lar ve RPC başvuru kılavuzu](./tokens-reference.mdx) — DI token'ları için yardımcı başvuru kaynağı
+- [Seçenek kalıpları](./options-patterns.mdx) — modül yapılandırma reçeteleri

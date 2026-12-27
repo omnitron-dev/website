@@ -1,0 +1,135 @@
+---
+sidebar_position: 2
+id: "de/titan/modules/module-map"
+slug: "/de/docs/titan/modules/module-map"
+title: "Modulübersicht"
+description: "Paketabhängigkeiten, optionale Adapter und anwendungseigene Integrationsgrenzen."
+locale: "de"
+canonicalId: "titan/modules/module-map"
+canonicalSha256: "6ab48a58e6cb3f46"
+---
+
+# Modulübersicht {#module-map}
+
+Ein Überblick aus der Vogelperspektive über jedes Modul im Titan-Ökosystem – wer von wem abhängt, wer wen ersetzen kann und welche Kombinationen in realen Backends vorkommen.
+
+## Abhängigkeitsgraph {#dependency-graph}
+
+```mermaid
+flowchart LR
+  Lock[titan-lock] -- managed client --> Redis[titan-redis]
+  Discovery[titan-discovery] -. managed or explicit client .-> Redis
+  Rate[titan-ratelimit] -. Redis storage .-> Redis
+  Notify[titan-notifications] -. optional managed connection settings .-> Redis
+  Cache[titan-cache] -- caller supplied --> L2[IL2CacheAdapter]
+  Scheduler[titan-scheduler] -- caller supplied --> Persistence[Persistence provider]
+  PM[titan-pm] -- package dependency --> Metrics[titan-metrics]
+  Lumen[titan-lumen] -- package dependency --> Database[titan-database]
+  Mailer[titan-mailer] -. notifications entry .-> Notify
+```
+
+Dieses Diagramm benennt die Verbindung bzw. Paketkante. Es impliziert nicht, dass eine Funktion automatisch startet. Der Token-Cache von JWT ist intern in `titan-auth` angesiedelt; er verwendet nicht `titan-cache`. Benachrichtigungspräferenzen nutzen einen Redis-Store oder einen anwendungsspezifischen `IPreferenceStore`, kein implizites Datenbankmodul. Health nimmt Verbindungen über seine Optionen entgegen. Das Relay akzeptiert anwendungsspezifische Transports/Sinks.
+
+## Installationsumfang {#install-footprint}
+
+Die Tabelle listet die von Drittanbietern stammenden **Runtime-Abhängigkeiten auf, die von jedem Paket deklariert werden**, ausgenommen interne Omnitron-Pakete und TypeScript-Deklarationspakete. Sie erhebt keinen Anspruch auf einen Konnektor für jede aufgeführte Bibliothek. Die Versionen stammen aus dem ausgewählten Workspace-Release und dem Lockfile.
+
+| Paket | Runtime-Bibliotheken |
+| --- | --- |
+| `titan-auth` | `jose`, `reflect-metadata` |
+| `titan-cache` | `msgpackr`, `reflect-metadata` |
+| `titan-database` | `@kysera/audit`, `@kysera/core`, `@kysera/dal`, `@kysera/dialects`, `@kysera/executor`, `@kysera/infra`, `@kysera/migrations`, `@kysera/repository`, `@kysera/rls`, `@kysera/soft-delete`, `@kysera/timestamps`, `kysely`, `zod` |
+| `titan-discovery` | `ioredis` |
+| `titan-events` | `node-cron`, `zod` |
+| `titan-health` | — |
+| `titan-lock` | — |
+| `titan-lumen` | `@modelcontextprotocol/server`, `typescript`, `zod` |
+| `titan-mailer` | `nodemailer`, `reflect-metadata` |
+| `titan-metrics` | — |
+| `titan-notifications` | `ioredis`, `minimatch`, `msgpackr`, `reflect-metadata` |
+| `titan-pm` | `pino`, `reflect-metadata` |
+| `titan-ratelimit` | `reflect-metadata` |
+| `titan-redis` | `ioredis` |
+| `titan-scheduler` | `cron-parser`, `node-cron`, `reflect-metadata` |
+| `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
+| `titan-telemetry-relay` | — |
+
+Der Titan-Kern verwendet Pino für das Logging, Zod für die Validierung, `ws` für den WebSocket-Transport, `yaml` für die YAML-Konfiguration sowie die internen Netron-/Codec-Pakete. Die integrierten RLS-Dekoratoren nutzen Kysera RLS. `titan-auth` verwendet `jose` und einen eigenen Token-Cache; `titan-metrics` hat keine externe Runtime-Metrikbibliothek.
+
+Peer-Abhängigkeiten sind separat: Die meisten Pakete erfordern Titan. Datenbanktreiber (`pg`, `mysql2`, `better-sqlite3`) und Kysely für die SQL-Speicherung von Metriken hängen vom ausgewählten Backend ab. Das Benachrichtigungspaket deklariert optionale E-Mail-/SMS-/Push-Bibliotheken als Peers, sein Root-Einstiegspunkt stellt jedoch abstrakte Basisklassen bereit und keine fertigen Twilio-/FCM-/SMTP-Integrationen. Verwenden Sie `titan-mailer/notifications` für den konkreten Nodemailer-Kanal.
+
+## Häufige Stacks {#common-stacks}
+
+### Web-API-Service {#web-api-service}
+
+Beginnen Sie mit Config und Logger und wählen Sie anschließend Auth, Database, Cache, Health oder Metrics entsprechend den Anforderungen der Anwendung. Ein Memory-Cache und die JWT-Verifizierung benötigen kein Redis. Fügen Sie erst dann einen konfigurierten L2-Adapter hinzu, wenn ein gemeinsames Caching erforderlich ist.
+
+### Worker-Flotte {#worker-fleet}
+
+Verwenden Sie `titan-pm` für Worker, `titan-scheduler` für die zeitgesteuerte Ausführung und einen explizit verdrahteten Lock-Provider für das koordinierte Auslösen des Schedulers. Locks machen externe Effekte nicht zu Exactly-once-Operationen. Persistieren Sie Idempotenz und Geschäftsergebnisse an der Transaktionsgrenze der Operation. Siehe [Worker-Flotte](../recipes/worker-fleet.md).
+
+### Benachrichtigungs-Gateway {#notification-gateway}
+
+Verwenden Sie `titan-notifications` für Transport-/Kanaloperationen und den separaten Event-Pfad `NotificationPublisher` / `NotificationWorkerService`, wenn Sie Benachrichtigungen speichern und Clients signalisieren. Nutzen Sie für eine dauerhafte SMTP-Zustellung den SQL-Outbox-Worker des Mailers. Diese Pfade haben unterschiedliche Payloads und Lebenszyklusanforderungen.
+
+### Multi-Instanz-App {#multi-instance-app}
+
+Fügen Sie `titan-discovery` hinzu, wenn Peers eine Redis-Registry benötigen. Das Modul kann eine verwaltete Redis-Verbindung überbrücken oder eine explizite Verbindung öffnen. Prüfen Sie, ob die Netron-Integration tatsächlich initialisiert wurde, bevor Sie sich auf ermittelte Adressen verlassen.
+
+### Edge- / Offline-Knoten {#edge--offline-node}
+
+Ein Telemetry-Relay mit einem persistenten WAL versucht die Zustellung aufbewahrter Batches erneut. Die Anwendung ist für Authentifizierung, Sink-Commits und Deduplizierung verantwortlich. Speicheraufnahme und begrenzte WAL-Aufbewahrung hinterlassen Verlustfenster; siehe [Zustellung und Wiederherstellung](./telemetry-relay.mdx#delivery-and-recovery).
+
+## Ähnliche Module – wann welches? {#similar-modules--when-which}
+
+| Bedarf | Oberfläche | Grenze |
+| --- | --- | --- |
+| In-Process-Events | `titan-events` | Verlauf im Speicher, kein dauerhafter prozessübergreifender Broker |
+| Benachrichtigungstransport | `titan-notifications` | Standardmäßig Redis Streams/Rotif; Kanäle und Consumer konfigurieren |
+| Transaktionale E-Mails | `titan-mailer` | SMTP-Annahme; dauerhafte SQL-Outbox ist ein separater Pfad |
+| Zeitgesteuerte Ausführung | `titan-scheduler` | Handler bei jedem Start registrieren; serialisierte Closures können nicht wiederhergestellt werden |
+| Prozessüberwachung | `titan-pm` | Explizite Zuständigkeit für Spawn, Pool und Shutdown |
+| Metrikverlauf | `titan-metrics` | Registry plus separater gequeueter/persistenter Verlauf |
+| Generische Telemetriezustellung | `titan-telemetry-relay` | Vom Aufrufer bereitgestellter Transport und Sink |
+| Objektbytes | `titan-storage` | Anwendung ist für Autorisierung und Metadaten-Transaktionen verantwortlich |
+| Dokumentdienste | `titan-lumen` | Dokumentzugriff und Authoring-Speicher explizit konfigurieren |
+
+## Ersatz- / Überschneidungsmatrix {#replacement--overlap-matrix}
+
+| Vergleich | Was sich unterscheidet |
+| --- | --- |
+| Cache vs. Redis | Cache ergänzt Eviction, Serialisierung und lokale Tiers; Redis allein erzeugt keinen Cache-Adapter |
+| Events vs. Notifications | Lokale Handler/Verlauf vs. Transport- und Kanalzustellung |
+| Scheduler vs. Locks | Timer bestimmen den Aufrufzeitpunkt; Locks koordinieren eine Lease, nicht den dauerhaften Abschluss |
+| Metrics vs. `prom-client` | Titan verwaltet die Zeitreihenspeicherung und eine separate Registry; optionale Textausgabe bedeutet keine API-Äquivalenz |
+| Health vs. HTTP-Probes | Health liefert Ergebnisse; ein HTTP-Listener muss diese routen |
+| Mailer vs. Notification-E-Mail-Basis | Mailer implementiert die SMTP-Zustellung; die Notification-Basis ist ein Erweiterungspunkt |
+
+## Wo Redis zum Einsatz kommt {#where-redis-sits}
+
+| Consumer | Verbindungsverhalten |
+| --- | --- |
+| Lock | Wählt `redisClientName` über `REDIS_MANAGER` aus |
+| Discovery | Verwendet den internen Client des Managers, sofern `redisUrl` / `redisOptions` keine eigenständige Verbindung erzeugt |
+| Rate-Limit | Löst bei Verwendung von Redis das Standard-Client-Token auf; die asynchrone Factory injiziert es derzeit auch bei Memory-Optionen |
+| Notifications | Ein explizites `redis` hat Vorrang; andernfalls werden Rotif-Verbindungen aus verwalteten Client-Einstellungen abgeleitet; ohne beides nutzt der Transport standardmäßig localhost |
+| Cache | Erfordert einen bereitgestellten L2-Adapter; rohes `ioredis` implementiert diesen Adapter-Vertrag nicht |
+| Scheduler | `RedisPersistenceProvider` erhält seinen Client von der Anwendung |
+
+Konfigurieren Sie benannte Clients in `TitanRedisModule.forRoot({ clients: [...] })`. `forFeature(['name'])` stellt Tokens für Clients bereit, die dem Manager bereits bekannt sind; es erstellt keine separat konfigurierten Server oder Datenbankauswahlen. Setzen Sie Schlüsselpräfixe und Server-ACLs gezielt ein. Ein Rezept mit nummerierten Datenbanken ist nicht auf Redis Cluster portierbar und isoliert keine Pub/Sub-Kanäle.
+
+## Lebenszyklusreihenfolge – von Anfang bis Ende {#lifecycle-order--first-to-last}
+
+Titan ordnet deklarierte Modulabhängigkeiten und gibt verfolgte Provider wieder frei. Eine Abhängigkeit, die durch eine Closure, eine globale Variable oder einen manuellen Konstruktoraufruf entsteht, kann nicht abgeleitet werden. Es gibt keine universelle Reihenfolge wie Cache-vor-Auth oder Metrics-vor-Relay: Diese Pakete deklarieren solche Kanten nicht.
+
+Lesen Sie die [Lebenszyklus-Referenz](./lifecycle-reference.mdx). Bei manuell verwalteten Workern und Adaptern stoppen Sie zunächst die Producer, warten laufende Arbeiten ab und leeren/schließen dann deren Stores und Verbindungen.
+
+## Die richtige Ebene wählen {#picking-the-right-tier}
+
+„Built-in“ kennzeichnet Einstiegspunkte, die mit Titan ausgeliefert werden; „official“ kennzeichnet Pakete, die in diesem Workspace gepflegt werden; „community“ kennzeichnet Pakete von Drittanbietern. Wählen Sie anhand der implementierten API und des Backend-Vertrags. Herkunftsabzeichen sind keine Zertifizierung für Stabilität, Performance oder Dauerhaftigkeit.
+
+## Siehe auch {#see-also}
+
+- [Modulindex](./index.mdx) – flache Liste nach Ebene
+- [Ein Modul erstellen](../modules-system/authoring-modules.md) – Konventionen, denen jedes offizielle Modul folgt
+- [Rezepte](../recipes/index.md) – konkrete Kombinationen, die reale Probleme lösen

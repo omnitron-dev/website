@@ -1,0 +1,139 @@
+---
+sidebar_position: 1
+id: "pl/titan/modules/index"
+slug: "/pl/docs/titan/modules"
+title: "Moduły"
+description: "Wybierz wbudowany lub instalowany oddzielnie moduł Titan i znajdź dokumentację jego konfiguracji oraz cyklu życia."
+locale: "pl"
+canonicalId: "titan/modules/index"
+canonicalSha256: "7a6d505f623bb005"
+---
+
+# Moduły Titan {#titan-modules}
+
+Titan udostępnia moduły wbudowane oraz pakiety instalowane oddzielnie. Znacznik
+pochodzenia identyfikuje właściciela pakietu; nie stanowi on gwarancji
+dostarczenia, trwałości ani konkretnej integracji wdrożeniowej.
+
+| Poziom            | Pochodzenie     | Gdzie się znajduje                                | Gwarancje                                                                   |
+| ----------------- | --------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| **Wbudowany**     | Wbudowany       | `@omnitron-dev/titan/module/*`                    | Dostarczany z frameworkiem; ten sam cykl wydawniczy                         |
+| **Oficjalny**     | Oficjalny       | `packages/titan-*` w monorepo `omnitron-dev`      | Utrzymywany w przestrzeni roboczej Omnitron                                 |
+| **Społecznościowy** | Społecznościowy | Zewnętrzne pakiety npm                            | Przeprowadź audyt przed wdrożeniem; brak zobowiązań dotyczących utrzymania |
+
+Każda strona modułu w tej sekcji zaczyna się od etykiety `<span class="module-badge"></span>`,
+która odzwierciedla jego poziom.
+
+> Chcesz zobaczyć, jak łączą się moduły — kto
+> od kogo zależy, jakie kombinacje tworzą typowe stosy oraz kiedy
+> wybrać jeden zamiast podobnego? Przeczytaj **[Mapę modułów](./module-map.mdx)**.
+
+## Moduły wbudowane {#built-in-modules}
+
+<span class="module-badge">wbudowany · @omnitron-dev/titan · /module/*</span>
+
+Moduły Config i Logger są dostarczane wewnątrz `@omnitron-dev/titan` i są **ładowane automatycznie**,
+chyba że przekażesz `disableCoreModules: true`. Strażnicy RLS są importowani jawnie.
+Dla tych punktów wejścia nie jest wymagany żaden dodatkowy pakiet Titan.
+
+| Moduł                          | Podścieżka       | Przeznaczenie                                                               |
+| ------------------------------ | ---------------- | --------------------------------------------------------------------------- |
+| [`ConfigModule`](./config.mdx) | `/module/config` | Warstwowa, walidowana konfiguracja z obsługą przeładowania na gorąco        |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | Strukturalne logowanie oparte na pino z transportami i procesorami          |
+| [Strażnicy RLS](./rls.md)      | `/module/rls`    | Dekoratory strażników kontekstu; brak rejestracji modułu                    |
+
+## Moduły oficjalne (pakiety `titan-*`) {#official-modules-titan--packages}
+
+<span class="module-badge">oficjalny · @omnitron-dev/titan-*</span>
+
+Poniższe pakiety są obecne w źródłowej przestrzeni roboczej. Zainstaluj ich
+zadeklarowane zależności równorzędne (peer dependencies) oraz sterownik wymagany
+przez wybrany backend. Granice pakietów nie oznaczają niezależnej zgodności
+wydań; utrzymuj wydania w przestrzeni roboczej zsynchronizowane.
+
+| Moduł                                            | Pakiet                                | Przeznaczenie                                                                      |
+| ------------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`TitanAuthModule`](./auth.mdx)                  | `@omnitron-dev/titan-auth`            | Uwierzytelnianie JWT (HS256 / RS256 / ES256), JWKS, pamięć podręczna tokenów       |
+| [`TitanCacheModule`](./cache.mdx)                | `@omnitron-dev/titan-cache`           | Pamięci podręczne LRU / LFU, wielowarstwowe z adapterem L2 dostarczanym przez wywołującego |
+| [`TitanDatabaseModule`](./database.mdx)          | `@omnitron-dev/titan-database`        | Kysely + migracje + RLS, obsługa wielu dialektów                                   |
+| [`DiscoveryModule`](./discovery.mdx)             | `@omnitron-dev/titan-discovery`       | Wykrywanie usług oparte na Redis + integracja z Netron                             |
+| [`EventsModule`](./events.mdx)                   | `@omnitron-dev/titan-events`          | Typowana szyna zdarzeń, wzorce wieloznaczne (wildcard), harmonogramowanie, historia |
+| [`TitanHealthModule`](./health.mdx)              | `@omnitron-dev/titan-health`          | Wskaźniki kondycji (pamięć, pętla zdarzeń, dysk, baza danych, Redis)               |
+| [`LumenModule`](../../lumen/overview.md)         | `@omnitron-dev/titan-lumen`           | Usługi dokumentów hostowane w Titan, filtrowanie dostępu, edycja na żywo i adapter MCP |
+| [`MailerModule`](./mailer.mdx)                   | `@omnitron-dev/titan-mailer`          | Cykl życia SMTP Nodemailer, szablony i opcjonalny trwały worker pocztowy           |
+| [`StorageModule`](./storage.md)                  | `@omnitron-dev/titan-storage`         | Adaptery lokalnego systemu plików oraz obiektów S3                                 |
+| [`TitanLockModule`](./lock.mdx)                  | `@omnitron-dev/titan-lock`            | Rozproszone blokady Redis z własnością UUID + skrypty Lua                          |
+| [`TitanMetricsModule`](./metrics.mdx)            | `@omnitron-dev/titan-metrics`         | Liczniki / wskaźniki (gauges) / histogramy, wymienny magazyn danych                |
+| [`NotificationsModule`](./notifications.mdx)     | `@omnitron-dev/titan-notifications`   | Dostarczanie wielokanałowe + szablony + DLQ                                        |
+| [`ProcessManagerModule`](./pm.mdx)               | `@omnitron-dev/titan-pm`              | Nadzór procesów, pule workerów, IPC                                                |
+| [`TitanRateLimitModule`](./ratelimit.mdx)        | `@omnitron-dev/titan-ratelimit`       | Strategie token-bucket, sliding-window, fixed-window                               |
+| [`TitanRedisModule`](./redis.mdx)                | `@omnitron-dev/titan-redis`           | Klient Redis (klastrowanie, sentinel, TLS, nazwane instancje)                      |
+| [`SchedulerModule`](./scheduler.mdx)             | `@omnitron-dev/titan-scheduler`       | Cron + interwały + limity czasu z persystencją                                     |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | Potok telemetrii typu store-and-forward (bez modułu)                               |
+
+## Moduły społecznościowe {#community-modules}
+
+<span class="module-badge">społecznościowy · @your-scope/titan-*</span>
+
+Nie zarejestrowano jeszcze żadnych modułów firm trzecich. Zobacz [Moduły
+społecznościowe](./community.mdx), aby dowiedzieć się, co się kwalifikuje,
+jak bezpiecznie je wdrażać i jak opublikować własny moduł.
+
+## Kompozycja {#composition}
+
+Zadeklaruj importy wymagane przez dostawców, których faktycznie używasz:
+
+```typescript
+import { Module } from '@omnitron-dev/titan';
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({ jwtSecret: process.env.JWT_SECRET }),
+    TitanCacheModule.forRoot({ maxSize: 1_000, defaultTtl: 60 }),
+    TitanMetricsModule.forRoot({ appName: 'my-api', storage: { type: 'memory' } }),
+  ],
+})
+export class AppModule {}
+```
+
+Config i Logger są domyślnie modułami podstawowymi. Backend SQL, adapter L2
+pamięci podręcznej, klient Redis lub transport przekaźnika wymagają własnego
+okablowania. Zaimportowanie modułu nie powoduje automatycznego korzystania
+z jego połączenia przez każdy pakiet.
+
+## Zależność od Redis wśród modułów oficjalnych {#redis-dependency-among-official-modules}
+
+| Konsument | Jak uzyskuje Redis |
+| --- | --- |
+| `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
+| `titan-discovery` | Wewnętrzny klient współdzielonego menedżera lub własne połączenie z `redisUrl` / `redisOptions` |
+| `titan-ratelimit` | Domyślny token klienta Redis dla magazynu Redis; zobacz zastrzeżenie dotyczące fabryki asynchronicznej w jego przewodniku |
+| `titan-notifications` | Jawny `redis`, w przeciwnym razie opcjonalny klient zarządzany; Rotif tworzy dedykowane połączenia z tych opcji |
+| `titan-cache` | Wywołujący dostarcza `IL2CacheAdapter` w `l2.client`; brak automatycznego wyszukiwania Redis |
+| `titan-scheduler` | Wywołujący konstruuje `RedisPersistenceProvider` za pomocą kompatybilnego klienta |
+
+Zobacz [mapę modułów](./module-map.mdx#where-redis-sits), aby poznać zasady własności połączeń.
+Persystencja Redis, retencja Streams i gwarancje blokad to osobne zagadnienia.
+
+## Wybór modułów {#choosing-modules}
+
+Większość backendów zaczyna od niewielkiego zestawu:
+
+- **Usługa Web API**: wbudowane config + logger; auth + database +
+  cache + health + metrics.
+- **Usługa workera**: wbudowane config + logger; database + lock +
+  scheduler + metrics + health.
+- **Bramka powiadomień**: wbudowane config + logger;
+  notifications + ratelimit + metrics.
+- **Aplikacja wieloinstancyjna**: dodaj discovery do powyższych.
+
+→ Zacznij od [`ConfigModule`](./config.mdx) dla wbudowanej konfiguracji lub
+przejdź do [`TitanAuthModule`](./auth.mdx), aby poznać najczęściej używany
+moduł oficjalny.
+
+→ Chcesz zbudować własny? Przeczytaj
+[Tworzenie modułu](../modules-system/authoring-modules.md) — instrukcję
+krok po kroku, według której powstaje każdy oficjalny pakiet `titan-*`.

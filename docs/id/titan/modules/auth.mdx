@@ -1,0 +1,332 @@
+---
+id: "id/titan/modules/auth"
+slug: "/id/docs/titan/modules/auth"
+title: "Modul titan-auth"
+description: "Konfigurasikan verifikasi JWT dan hubungkan identitas terautentikasi ke panggilan layanan Titan."
+locale: "id"
+canonicalId: "titan/modules/auth"
+canonicalSha256: "3f4a9f8559ab509e"
+---
+
+# titan-auth {#titan-auth}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-auth</span>
+
+:::info
+Halaman ini membahas verifikasi JWT, pemilihan kunci, caching, dan token sumber daya
+bertanda tangan. Login akun umum dan penerbitan sesi menjadi tanggung jawab aplikasi atau preset. Untuk cakupan **otorisasi**
+(izin, peran, ABAC, override per pengguna, jembatan RLS,
+audit), mulailah dari bagian [Autentikasi & Otorisasi](../../auth/index.md)
+— `titan-auth` adalah fondasi tempatnya dibangun.
+
+Untuk bermigrasi dari deployment sebelum klaim `pv`, lihat
+[panduan migrasi Auth v1 → v2](../migrations/auth-1-to-2.md).
+:::
+
+Autentikasi JWT dengan dukungan HS256 / RS256 / ES256, JWKS jarak jauh,
+rotasi multi-kunci melalui header `kid`, cache token LRU, layanan signed-URL,
+dan middleware Bearer/API-key. Verifikasi dan token sumber daya bertanda tangan menggunakan `jose`. Peta kunci verifikasi
+menerima beberapa secret HS256; aplikasi menyediakan kunci dan kebijakan rotasi.
+
+```bash
+pnpm add @omnitron-dev/titan-auth
+```
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+- **Autentikasi API masuk.** Validasi token Bearer atau kunci API pada setiap
+  panggilan RPC tanpa mendekode ulang pada hot path.
+- **Layanan-ke-layanan internal.** Gunakan jalur service-key untuk
+  klien mesin tepercaya.
+- **URL bertanda tangan.** URL unduhan / webhook bertanda tangan dengan batas waktu yang
+  tidak memerlukan pencarian sesi di sisi server.
+- **Rotasi kunci tanpa waktu henti.** Putar kunci penandatanganan tanpa memaksa
+  login ulang melalui registri header `kid`.
+
+## Pemulihan pemilik untuk aplikasi berpasangan {#owner-recovery-protocol}
+
+Gunakan tipe protokol bertanda tangan dan fungsi verifikasi dari `@omnitron-dev/titan-auth/owner-recovery` saat mengintegrasikan aplikasi dengan pengontrol yang telah dikomisioning. Sebuah `RecoveryIntent` mengidentifikasi instalasi, aplikasi, akun, dan operasi. Periksa izin terhadap otoritas berpasangan, intent asli, dan revisi kredensial akun saat ini.
+
+Simpan pembaruan kredensial, pencabutan sesi, dan tanda terima akhir dalam satu transaksi basis data yang dibagi oleh semua replika aplikasi. Ketika balasan hilang, cari tanda terima menggunakan operasi asli. Netron mengecualikan payload pemulihan dari jejak auditnya. Handler yang menghadap browser dapat menggunakan `readRequestOrigin` dari `@omnitron-dev/titan/netron/auth` untuk memeriksa origin permintaan yang sebenarnya. [Alur kerja pemilik](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol dan kriteria penerimaan](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## Mulai cepat {#quickstart}
+
+### HS256 (simetris — paling sederhana) {#hs256-symmetric--simplest}
+
+```typescript
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({
+      algorithm:    'HS256',
+      jwtSecret:    env.JWT_SECRET,
+      issuer:       'my-app',
+      audience:     'my-api',
+      cacheEnabled: true,
+      cacheMaxSize: 1_000,
+      cacheTTL:     300_000,           // 5 min
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### RS256 / ES256 dengan JWKS (IDP eksternal) {#rs256--es256-with-jwks-external-idp}
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'RS256',
+  jwksUrl:   'https://auth.example.com/.well-known/jwks.json',
+  issuer:    'https://auth.example.com',
+  audience:  'my-api',
+})
+```
+
+JWKS diambil secara lazy saat verifikasi pertama dan di-cache.
+
+### Konfigurasi asinkron {#async-configuration}
+
+```typescript
+TitanAuthModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    algorithm: 'HS256',
+    jwtSecret: config.get('auth.jwtSecret'),
+    issuer:    config.get('auth.issuer'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `IAuthModuleOptions` {#iauthmoduleoptions}
+
+| Opsi                | Tipe                                                        | Default       |
+| ------------------- | ----------------------------------------------------------- | ------------- |
+| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`                             | `'HS256'`     |
+| `jwtSecret`         | `string`                                                    | —             |
+| `jwksUrl`           | `string`                                                    | —             |
+| `issuer`            | `string`                                                    | —             |
+| `audience`          | `string`                                                    | —             |
+| `serviceKey`        | `string` — kunci API tingkat layanan                        | —             |
+| `anonKey`           | `string` — kunci API anonim                                 | —             |
+| `verificationKeys`  | `Record<string, string>` — registri kid → secret untuk rotasi HS256 | —     |
+| `requireKid`        | `boolean` — tolak token HS256 tanpa header `kid`            | `false`       |
+| `defaultTenantId`   | `string`                                                    | `'default'`   |
+| `cacheEnabled`      | `boolean`                                                   | `true`        |
+| `cacheMaxSize`      | `number`                                                    | `1_000`       |
+| `cacheTTL`          | `number` (md)                                               | `300_000`     |
+| `urlSigningKey`     | `string` (fallback ke `jwtSecret`)                          | —             |
+| `isGlobal`          | `boolean`                                                   | `false`       |
+
+## `JWTService` {#jwtservice}
+
+Layanan yang diinjeksikan untuk verifikasi, pembuatan konteks, dan penerbitan
+URL bertanda tangan.
+
+```typescript
+import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'admin' })
+class AdminService {
+  constructor(@Inject(JWT_SERVICE_TOKEN) private readonly jwt: IJWTService) {}
+
+  @Public()
+  async whoIs(token: string) {
+    return this.jwt.createContext(token);
+  }
+}
+```
+
+### Verifikasi token {#token-verification}
+
+| Metode                          | Nilai Kembali                       | Catatan                                                       |
+| ------------------------------- | ----------------------------------- | ------------------------------------------------------------- |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Cache-first; melempar `TokenExpiredError` / `InvalidTokenError` |
+| `createContext(token)`          | `Promise<IAuthContext>`             | Praktis — verifikasi + bungkus ke dalam konteks autentikasi    |
+| `clearCache()`                  | `void`                              | Hapus setiap token yang di-cache                              |
+| `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`                    |
+
+### URL bertanda tangan {#signed-urls}
+
+| Metode                                            | Nilai Kembali                    |
+| ------------------------------------------------- | -------------------------------- |
+| `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`                |
+| `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>`   |
+
+```typescript
+const token = await this.jwt.createSignedToken(
+  { resource: `download/${fileId}`, userId },
+  3600,                              // 1 hour expiry
+);
+
+const url = `https://api.example.com/files/${fileId}?token=${token}`;
+```
+
+## `AuthMiddleware` {#authmiddleware}
+
+Mengekstrak kredensial dari permintaan masuk, memvalidasinya, dan
+mengembalikan `IAuthContext`.
+
+```typescript
+import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(AUTH_MIDDLEWARE_TOKEN) private readonly auth: IAuthMiddleware) {}
+
+  @Public()
+  async whoami(request: IRequestLike) {
+    return this.auth.authenticate(request);   // anonymous fallback if no credentials
+  }
+
+  @Public()
+  async listMine(request: IRequestLike) {
+    return this.auth.authenticateRequired(request);   // throws UnauthorizedError if anonymous
+  }
+}
+```
+
+| Metode                                 | Nilai Kembali                        | Catatan                                                       |
+| -------------------------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | Fallback ke anonim jika tidak ada kredensial                   |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Melempar `UnauthorizedError` jika tidak ada kredensial valid   |
+| `extractToken(request)`                | `string \| null`                     | Mengambil token Bearer dari header                             |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Perbandingan waktu konstan — melindungi dari serangan timing   |
+
+Rantai autentikasi: token Bearer (JWT) → kunci API service-key → kunci API
+anon-key → konteks anonim.
+
+## Dekorator {#decorators}
+
+```typescript
+import {
+  RequireAuth,
+  RequireServiceAuth,
+  RequireAdminAuth,
+  RequireRole,
+  Public,
+} from '@omnitron-dev/titan-auth';
+```
+
+### `@RequireAuth(options?)` {#requireauthoptions}
+
+```typescript
+@Public()
+@RequireAuth({ roles: ['admin'], allowAnonymous: false })
+async deleteUser(request: IRequestLike, userId: string) {
+  // this.__authContext__ is set by the decorator after successful auth
+}
+```
+
+| Opsi             | Tipe       | Default         |
+| ---------------- | ---------- | --------------- |
+| `roles`          | `string[]` | —               |
+| `allowAnonymous` | `boolean`  | `false`         |
+| `message`        | `string`   | (default 401)   |
+
+Dekorator mencari middleware pada instance di bawah
+`__authMiddleware__`; injeksikan di sana. Setelah autentikasi berhasil,
+konteks yang terselesaikan disimpan pada instance sebagai `__authContext__`.
+
+### Pintasan {#shorthands}
+
+| Dekorator                   | Setara dengan                                           |
+| --------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`     | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`       | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`                 |
+| `@Public()`                 | Lewati autentikasi pada metode atau kelas ini           |
+
+## Rotasi multi-kunci (HS256) {#multi-key-rotation-hs256}
+
+Putar secret penandatanganan tanpa memaksa login ulang dengan mendaftarkan
+beberapa kunci yang diindeks berdasarkan `kid`:
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'HS256',
+  jwtSecret: env.JWT_SECRET_CURRENT,                 // for new tokens
+  verificationKeys: {
+    '2025-q1': env.JWT_SECRET_OLD_Q1,               // accept tokens signed with old key
+    '2025-q2': env.JWT_SECRET_CURRENT,
+  },
+  requireKid: false,                                  // accept tokens without kid (legacy)
+})
+```
+
+Urutan resolusi saat verifikasi:
+
+1. RS256/ES256 melalui JWKS jika `jwksUrl` dikonfigurasi.
+2. HS256 dengan header `kid` → cari di `verificationKeys`. `kid` yang tidak
+   dikenal akan ditolak.
+3. HS256 tanpa `kid` → jalur single-secret lama, kecuali
+   `requireKid: true`.
+
+Setelah setiap token aktif kedaluwarsa, hapus kunci yang sudah dipensiunkan dari
+`verificationKeys` untuk menyelesaikan rotasi.
+
+## Alur autentikasi {#auth-flow}
+
+```mermaid
+flowchart LR
+  Req[Incoming request]
+  Req --> Mw[AuthMiddleware.authenticate]
+  Mw --> Bearer{Bearer token?}
+  Bearer -- yes --> Verify[JWTService.verify]
+  Verify -- valid --> Ctx[IAuthContext]
+  Verify -- invalid --> Err1[UnauthorizedError]
+  Bearer -- no --> ApiKey{API key?}
+  ApiKey -- service --> CtxSvc[service-role context]
+  ApiKey -- anon --> CtxAnon[anonymous context]
+  ApiKey -- none --> AnonFallback{authenticate or required?}
+  AnonFallback -- authenticate --> CtxAnon
+  AnonFallback -- required --> Err1
+```
+
+## Token {#tokens}
+
+| Token                       | Tujuan                                             |
+| --------------------------- | -------------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                       |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                                   |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (instance yang sama, antarmuka lebih sempit) |
+| `AUTH_OPTIONS_TOKEN`        | Bundel opsi yang terselesaikan                     |
+
+## Siklus hidup {#lifecycle}
+
+Kedua layanan tidak mengimplementasikan hook siklus hidup eksplisit. JWKS dimuat
+secara lazy; cache token berada di memori dan memangkas dirinya sendiri melalui
+eviksi LRU.
+
+## Anti-pola {#anti-patterns}
+
+- **Menganggap kedaluwarsa cache sebagai pencabutan.** Verifikasi JWT biasa tidak memiliki
+  penyimpanan pencabutan: menghapus cache tetap menerima token bertanda tangan yang valid. Gunakan
+  preset sesi bersama atau pemeriksaan otoritas eksplisit untuk pencabutan.
+- **Membaca `jwtSecret` dari konfigurasi yang di-commit.** Selalu injeksikan
+  melalui env atau pengelola secret.
+- **Melewatkan klaim `issuer` dan `audience`.** Tanpa keduanya, token yang
+  diterbitkan untuk satu tenant akan tervalidasi terhadap tenant lain. Selalu tetapkan keduanya.
+- **Menggunakan `serviceKey` dari browser.** Kunci layanan melewati
+  kebijakan berbasis pengguna. Khususkan untuk klien mesin tepercaya.
+
+## Sesi bersama lintas backend {#shared-sessions-across-backends}
+
+[Preset sesi bersama](./shared-session.md) yang disertakan mengonfigurasi validasi
+klaim JWT, pemeriksaan registri sesi, dan fallback penyimpanan kanonis opsional.
+Bacalah sebelum menyusun sistem autentikasi multi-backend.
+
+## Kebijakan peran dan izin portabel {#portable-role-and-permission-policy}
+
+Gunakan [`@omnitron-dev/access`](../../auth/access-policy.md) untuk kebijakan browser/server
+bersama tanpa menginstal infrastruktur JWT. `titan-auth/access` tetap menjadi
+fasad kompatibilitas. Modul JWT dan preset sesi bersama adalah adaptor opsional.
+
+## Lihat juga {#see-also}
+
+- [Autentikasi Netron](../netron/authentication.md) — kerangka kerja kebijakan
+  (`BuiltInPolicies`, `PolicyEngine`) untuk otorisasi
+  berbutir halus
+- [`@RequireAuth`](#requireauthoptions) — vs `@Public({ auth: …  })`
+  (bentuk sebaris pada `@Public`)

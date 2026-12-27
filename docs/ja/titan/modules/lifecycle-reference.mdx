@@ -1,0 +1,165 @@
+---
+sidebar_position: 5
+id: "ja/titan/modules/lifecycle-reference"
+slug: "/ja/docs/titan/modules/lifecycle-reference"
+title: "ライフサイクルリファレンス"
+description: "各モジュールが onInit / onStart / onStop / onDestroy で行う処理の一覧です。"
+locale: "ja"
+canonicalId: "titan/modules/lifecycle-reference"
+canonicalSha256: "ada033db0cee669e"
+---
+
+# ライフサイクルリファレンス {#lifecycle-reference}
+
+モジュールフック、プロバイダーの破棄、および明示的なサービスメソッドはそれぞれ異なる仕組みです。このページでは、実装されているエントリーポイントとその所有者を明記します。`start`、`shutdown`、または `onModuleDestroy` という名前のメソッドが、自動的に Titan フックになるわけではありません。
+
+## 4 つのフェーズ {#the-four-phases}
+
+[アプリケーションのライフサイクル](../application/lifecycle.md)の振り返りです：
+
+| フェーズ | 発火タイミング |
+| --------------- | --------------------------------------------------------------------- |
+| `onInit` | コンストラクタ実行後、いずれの `onStart` が発火する前 |
+| `onStart` | すべての `onInit` が完了した後（依存関係順） |
+| `onStop` | `app.stop()` 実行時（**逆**依存関係順） |
+| `onDestroy` | `onStop` の後の最終クリーンアップフェーズ |
+
+モジュールは 4 つすべてを実装する義務はなく、ほとんどは 1 つまたは 2 つだけを使用します。以下のセクションでは、各公式モジュールが実際に何を行うかを示します。
+
+## モジュール別のライフサイクル動作 {#lifecycle-behaviour-by-module}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-*</span>
+
+### `titan-auth` {#titan-auth}
+
+| フック | 処理内容 |
+| ------------ | ----------------------------------------------------------- |
+| `onInit` | — |
+| `onStart` | — |
+| `onStop` | — |
+| `onDestroy` | — |
+
+`titan-auth` は**ライフサイクル受動型（lifecycle-passive）**です。JWT サービスには、初回使用時に遅延オープンされる JWKS HTTP クライアント以外に、セットアップやティアダウンが必要な長寿命リソースはありません。
+
+### `titan-cache` {#titan-cache}
+
+`CacheService` はコンストラクタ内でデフォルトキャッシュを作成します。`onStop` フックは持たず、Titan はコンテナのティアダウンのために非同期の `dispose()` を追跡します。破棄処理では、キャッシュのクリーンアップ、保留中のライトバック、無効化購読の解除、およびオプションの L2 アダプターの `dispose()` の完了を待機します。Redis 接続を所有するか借用するかはアダプターが決定します。サービスを直接作成する呼び出し元は、`dispose()` を待機（`await`）する必要があります。
+
+### `titan-database` {#titan-database}
+
+ファクトリは `DatabaseManager` を構成し、接続の初期化はそのプロバイダーによって処理されます。`TitanDatabaseModule.onStop(app)` はマネージャーを解決して `closeAll()` を呼び出します。モジュールはシャットダウン時のクローズエラーを捕捉するため、このフックだけではすべての書き込みがコミットされたことの証明にはなりません。直接構築された接続の管理は、引き続き呼び出し元の責任となります。
+
+### `titan-discovery` {#titan-discovery}
+
+モジュールの `onStart(app)` は `DiscoveryService` を起動し、オプションの Netron 統合を試行します。統合の初期化に失敗した場合はデバッグレベルでログに記録され、起動は中止されません。サービスは `pubSubEnabled` が true の場合にのみ pub/sub を開き、`clientMode` 以外の場合にのみハートビートを開始します。
+
+`onStop` はハートビートを停止し、登録解除を試行して購読を解除します。`onDestroy` も同じ停止パスを待機します。`clientMode` 自体は pub/sub を有効にしません。停止後、サービスは終端状態となります。
+
+### `titan-events` {#titan-events}
+
+イベントサービスは、起動時にインメモリ状態とディスカバリを初期化します。現在、`EventsService.onStart()` と `onStop()` はログ出力のみを行います。`onStop` は新しい emit をブロックせず、すべてのアプリケーションハンドラーの完了も待機しません。`onDestroy()` は購読、リスナー参照、および統計情報を削除します。スケジューラーや履歴のサブサービスには独自のティアダウン処理があります。コンテナを破棄する前にイベントプロデューサーを停止して待機してください。永続的なリプレイやシャットダウン時のドレイン保証はありません。
+
+### `titan-health` {#titan-health}
+
+ファクトリはインジケーターを登録します。`HealthService` にはポーリングループやライフサイクルフックはなく、呼び出し元がチェックを実行します。キャッシュされた結果は、チェックが完了した後にのみ再利用されます。コールド状態での同時呼び出しは統合（コアレス）されません。HTTP プローブルートはホストが所有し、オプションの Netron RPC サービスは別個のサーフェスとなります。
+
+### `titan-lock` {#titan-lock}
+
+ロックサービスには、`onStop`、全解放フック、または取得済みすべてのリースのレジストリはありません。`withLock` は `finally` 内で自身のリースを解放します。低レベルの呼び出し元は、`acquireLock` と `releaseLock` を対にして呼び出す必要があります。プロセス終了後の回復パスは TTL の期限切れになります。更新の失敗によって任意のアプリケーションコードを強制的にキャンセルすることはできません。
+
+### `titan-metrics` {#titan-metrics}
+
+モジュールファクトリはプロバイダー作成時に `MetricsService.start()` を呼び出します。これにより、プロセス収集、定期フラッシュ、および保持タイマーが開始されます。子コレクターの収集にはオーケストレーターを明示的に渡す必要があり、RPC フラグやカスタムフラグによってフックが追加されることはありません。
+
+プロバイダーの `onDestroy()` は `stop()` を待機します。これによりタイマーが停止し、コレクターがドレインされ、キューに入れられた書き込みがフラッシュされ、実行中の永続書き込みが完了します。`stop()` は保持クリーンアップを実行しません。直接構築されたサービスでは、ストレージ接続が閉じる前に明示的に停止を待機する必要があります。
+
+### `titan-notifications` {#titan-notifications}
+
+プロバイダーファクトリはトランスポートとチャネルレジストリを構築します。`NotificationsService.onStart()` はトランスポートの準備完了を待機します。`onStop()` は空であり、新しい送信をブロック（フェンス）したり呼び出し元をドレインしたりするとは想定しないでください。`onDestroy()` はチャネルをシャットダウンした後、トランスポートを破棄します。
+
+`forWorker()` は `NotificationWorkerService` とそのアプリケーションポートのみを登録します。ホストは `start(rawRedis, options?)` を呼び出し、呼び出し元が所有する Redis クライアントを閉じる前に `stop()` を待機する必要があります。ワーカーには Titan ライフサイクルフックがありません。
+
+### `titan-pm` {#titan-pm}
+
+`ProcessManager` のコンストラクタはコンポーネントを初期化し、生存確認（liveness）スイープを開始します。作業は `spawn`、`pool`、およびスーパーバイザー操作を通じて開始されます。モジュールには自動プロセスリストや `onStart` フックはありません。
+
+ホストはシャットダウン時に `ProcessManager.shutdown()` を待機する必要があります。現在、モジュールもマネージャーも Titan の `onStop`/`onDestroy` ブリッジを実装していません。プロセスシグナル処理は `handleSignals: true` によるオプトイン方式で、アプリケーションがシグナルを所有できるようにデフォルトではオフになっています。シャットダウンは新しい作業をブロックし、追跡対象のリソースをドレインまたは終了します。スーパービジョンとスポーンのアドミッションについては、[PM](./pm.mdx) を参照してください。
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+`MemoryRateLimitStorage` は有効期限クリーンアップタイマーを所有します。`RateLimitService.destroy()` は利用可能な場合にストレージの `destroy()` を呼び出します。クリーンアップのために明示的に呼び出してください。現在、サービスの Titan `onDestroy()` はアンビエントデコレーター参照を撤回するだけで、`destroy()` を呼び出しません。
+
+Redis ストレージはクライアントを借用し、クローズしません。接続のシャットダウンはクライアントの所有者が処理します。メモリストレージのメソッドから Redis のクリーンアップ動作を推測しないでください。
+
+### `titan-redis` {#titan-redis}
+
+モジュールのプロバイダーファクトリは `RedisManager.init()` を待機してクライアントを作成し、スクリプトを読み込みます。`TitanRedisModule.onStop(app)` は `manager.destroy()` を呼び出し、マネージャーの境界付きクローズパスを通じて登録済みクライアントを閉じます。
+
+`RedisManager.onModuleInit` / `onModuleDestroy` は、これらの名前を明示的に呼び出すホスト向けに存在します。Titan はこれらを自身のライフサイクルのエイリアスとしては扱いません。モジュールファクトリと `onStop` が通常の Titan のパスです。
+
+### `titan-scheduler` {#titan-scheduler}
+
+`SchedulerService.onInit()` は回復可能な永続化レコードを読み込み、デコレートされたハンドラーを検出し、`enabled: false` でない限り `onStart()` を呼び出します。そのため、初期化中にタイマーがセットされる可能性があります。呼び出し可能なハンドラーのないシリアライズ済みレコードはスキップされます（永続化は JavaScript クロージャを再構築しません）。
+
+`onStop()` はタイマーをクリアし、キャンセルを要求し、最大 `shutdownTimeout` まで待機してから永続化データをフラッシュします。`onDestroy()` は停止を待機し、永続化およびメトリクスサービスを破棄します。キャンセルは協調的であるため、キャンセルを無視するジョブは待機時間よりも長く生き残る可能性があります。
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+リレーは直接構築されます。ホストはバッファ付きフラッシュと WAL リプレイを有効にするために `start()` を呼び出し、テレメトリプロデューサーを停止した後に `stop()` を待機します。停止処理では、バッファを破棄し、配信を待機し、トランスポートを切断して、WAL を破棄します。呼び出し元が提供したアグリゲーターを閉じたり、サブスクリプションをインストールしたりすることはありません。停止後、リレーは終端状態になるため、再開するには新しいインスタンスを作成してください。
+
+### `titan-mailer` {#titan-mailer}
+
+メーラーファクトリは SMTP サービスを構築し、オプションで検証を行います。`MailerService.onDestroy()` はアドミッションを停止し、受け入れられた操作をドレインして、プールを閉じます。明示的なメールワーカーは、そのアウトボックス、メーラー、およびトランスポートよりも先に停止する必要があります。
+
+### `titan-storage` {#titan-storage}
+
+Titan は選択されたアダプターの初期化を呼び出します。ローカルルートの作成は最初の操作まで遅延されます。S3 の初期化はクライアントを作成し、`onDestroy()` でそれを破棄します。直接コンストラクタを使用する場合は、呼び出し元がライフサイクルを管理する必要があります。
+
+### `titan-lumen` {#titan-lumen}
+
+このモジュールは `LumenService`、アクセスフィルタリング、およびライブ編集プロバイダーを登録します。サービスは設定されたコーパスをオンデマンドで読み取るため、モジュール管理のバックグラウンドウォッチャーやライフサイクルフックはありません。オプションのオーサリング永続化には、注入されたデータベースマネージャーが使用されます。[Lumen](../../lumen/overview.md) を参照してください。
+
+## 組み込みモジュール {#built-in-modules}
+
+<span class="module-badge">組み込み · @omnitron-dev/titan · config + logger</span>
+
+### `config` {#config}
+
+`ConfigService.onInit()` はソースを読み込み、`validateOnStartup` が設定されている場合は検証を行い、`watchForChanges` が設定されている場合はファイルウォッチャーをインストールします。`onStart()` はログ出力のみを行います。`onStop()` はウォッチャーを削除し、`onDestroy()` は再度ウォッチャーを削除してキャッシュや変更リスナーをクリアします。検証の失敗は、生の Zod 例外コントラクトではなく、検証詳細を含む Titan の Bad Request エラーになります。
+
+### `logger` {#logger}
+
+`LoggerService` はコンストラクタ内で Pino、プロセッサ、および設定されたトランスポートを初期化します。`onInit`/`onStop`/`onDestroy` フックはありません。`Application` のデフォルトのシャットダウンタスクは非同期の `flush()` を呼び出します。直接所有されているロガーには明示的なフラッシュが必要です。シンクは依然として失敗したり未確認の書き込みを含んだりする可能性があり、`flush` はその結果を報告します。非同期の標準出力（stdout）には別のプロセス終了時フラッシュ機構があります。強制終了された場合、バッファされた配信の保証やアプリケーション所有のトランスポートハンドルのクローズはできません。
+
+## まとめ — 起動からシャットダウンまでの全体タイムライン {#putting-it-together--full-bootshutdown-timeline}
+
+```mermaid
+sequenceDiagram
+  participant Host
+  participant App as Titan Application
+  participant Manual as Manually owned PM/worker/relay
+  participant Store as Shared stores and connections
+  Host->>App: create and start declared modules
+  Host->>Manual: start after dependencies are ready
+  Host->>Host: stop admitting application work
+  Host->>Manual: await worker stop / PM shutdown / relay stop
+  Host->>App: stop through its lifecycle controller
+  App->>Store: provider/module cleanup at declared boundary
+```
+
+この図は所有権のシーケンスを示したものであり、固定されたパッケージの順序ではありません。アプリケーションのシャットダウンフックは、接続がまだ使用可能な間に、手動で所有しているリソースを明示的に待機（`await`）する必要があります。
+
+## 実践的なルール {#practical-rules}
+
+- 依存関係のエッジを明示的に登録してください。順序は文章から推測することはできません。
+- ストアやトランスポートよりも先にプロデューサーを停止してください。
+- パッケージにライフサイクルブリッジがない場合は、明示的な `stop`、`shutdown`、`dispose`、または `flush` 操作を待機（`await`）してください。
+- キャンセル、メソッドの戻り、および永続的なコミットは、それぞれ異なるイベントとして扱ってください。
+- 失敗した書き込みや未完了の作業を含め、`Application` を通じてシャットダウンをテストしてください。サービスフックを単独で呼び出しても、所有するアプリケーションのパスは検証されません。
+
+## 関連項目 {#see-also}
+
+- [アプリケーション / ライフサイクル](../application/lifecycle.md) — フレームワークレベルの説明
+- [アプリケーション / シャットダウン](../application/shutdown.md) — シグナル、タイムアウト、グレースフルドレイン
+- [モジュールマップ](./module-map.mdx) — 依存関係の順序がライフサイクルの順序を決定します
+- [オプションのパターン](./options-patterns.mdx) — `onInit` ファクトリが実行されるタイミング

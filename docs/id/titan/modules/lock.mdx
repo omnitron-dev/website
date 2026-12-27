@@ -1,0 +1,296 @@
+---
+id: "id/titan/modules/lock"
+slug: "/id/docs/titan/modules/lock"
+title: "Modul titan-lock"
+description: "Memperoleh, memperpanjang, dan melepaskan kunci berbasis Redis serta menangani kehilangan kepemilikan."
+locale: "id"
+canonicalId: "titan/modules/lock"
+canonicalSha256: "402eadc4b531037a"
+---
+
+# Modul titan-lock {#titan-lock}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-lock</span>
+
+Kunci terdistribusi di atas Redis dengan kepemilikan UUIDv7, pelepasan
+atomik compare-and-delete berbasis skrip Lua, leasing TTL dengan
+perpanjangan otomatis, percobaan ulang yang dapat dikonfigurasi dengan
+exponential backoff, dan pelacakan kegagalan per operasi untuk menekan
+spam log saat terjadi kontensi berkelanjutan.
+
+Memerlukan [`titan-redis`](./redis.mdx) (peer dependency).
+
+```bash
+pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
+```
+
+Lease Redis dapat kedaluwarsa saat terjadi jeda atau partisi jaringan.
+Perpanjangan dan kepemilikan UUID mencegah beberapa kondisi balap (race),
+tetapi tidak memagari (fence) penulisan eksternal maupun menjamin efek
+exactly-once. Gunakan idempotensi transaksional atau storage fencing
+untuk kebutuhan tersebut. Tidak ada hook shutdown modul yang melepaskan
+semua kunci yang masih aktif.
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+- **Job terkoordinasi lease di seluruh fleet** — beberapa pod
+  menjalankan scheduler yang sama; hanya satu yang boleh mengeksekusi
+  proses tertentu.
+- **Critical section lintas proses** — menulis pembayaran, mengosongkan
+  antrean, mengalokasikan sumber daya unik.
+- **Migrasi terkoordinasi** — hanya satu pod yang menjalankan peningkatan
+  skema.
+
+## Mulai cepat {#quickstart}
+
+```typescript
+import { TitanLockModule } from '@omnitron-dev/titan-lock';
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    TitanLockModule.forRoot({
+      defaultTtl:        30_000,        // ms
+      keyPrefix:         'lock',
+      defaultRetries:    3,
+      defaultRetryDelay: 100,            // ms — exponential backoff applied per attempt
+    }),
+  ],
+})
+class AppModule {}
+```
+
+Konfigurasi asinkron:
+
+```typescript
+TitanLockModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    defaultTtl:        config.get('locks.ttl'),
+    redisClientName:   config.get('locks.redisNamespace'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `ILockModuleOptions` {#ilockmoduleoptions}
+
+| Opsi                | Tipe          | Default     |
+| ------------------- | ------------- | ----------- |
+| `defaultTtl`        | `number` (ms) | `30_000`    |
+| `keyPrefix`         | `string`      | `'lock'`    |
+| `defaultRetries`    | `number`      | `3`         |
+| `defaultRetryDelay` | `number` (ms) | `100`       |
+| `redisClientName`   | `string`      | —           |
+| `isGlobal`          | `boolean`     | `false`     |
+
+## `DistributedLockService` — API {#distributedlockservice--the-api}
+
+```typescript
+import { DistributedLockService, LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+@Service({ name: 'billing' })
+class BillingService {
+  constructor(@Inject(LOCK_SERVICE_TOKEN) private readonly locks: DistributedLockService) {}
+
+  @Public()
+  async charge(invoiceId: string) {
+    return this.locks.withLock(`invoice:${invoiceId}`, async () => {
+      return this.processCharge(invoiceId);
+    }, { ttl: 30_000, retries: 3 });
+  }
+}
+```
+
+### Tingkat rendah — acquire / release eksplisit {#low-level--explicit-acquire--release}
+
+| Metode                                              | Mengembalikan         | Tujuan                                                    |
+| --------------------------------------------------- | --------------------- | --------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`                           | `string \| null`      | ID kunci (UUIDv7) jika berhasil; `null` jika sedang dipegang |
+| `releaseLock(key, lockId)`                          | `boolean`             | `true` jika dilepaskan; `false` jika bukan pemilik        |
+| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` jika diperpanjang; `false` jika bukan pemilik      |
+| `isLocked(key)`                                     | `boolean`             | Apakah key saat ini sedang dipegang oleh siapa pun?       |
+| `getLockTtl(key)`                                   | `number` (ms)         | Sisa TTL; `-1` tanpa kedaluwarsa, `-2` tidak ada          |
+
+```typescript
+const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
+if (!lockId) return; // someone else has it
+
+try {
+  await doWork();
+
+  // Halfway through, the work is taking longer than expected — extend.
+  await this.locks.extendLock('jobs:cleanup', lockId, 60_000);
+
+  await finishWork();
+} finally {
+  await this.locks.releaseLock('jobs:cleanup', lockId);
+}
+```
+
+### Tingkat tinggi — `withLock` {#high-level--withlock}
+
+```typescript
+async withLock<T>(
+  key: string,
+  fn: () => Promise<T>,
+  options?: {
+    ttl?:                number;     // ms (default: module defaultTtl)
+    retries?:            number;     // attempts (default: module defaultRetries)
+    retryDelay?:         number;     // ms (default: module defaultRetryDelay)
+    exponentialBackoff?: boolean;    // default: true — delay × (attempt + 1)
+    skipOnLockFailure?:  boolean;    // default: false — return undefined instead of throwing
+    autoRenew?:          boolean;    // default: true — attempt renewal while fn runs
+    renewIntervalMs?:    number;     // default: floor(ttl / 3)
+  },
+): Promise<T>
+```
+
+```typescript
+// Skip if someone else has the lock (idempotent scheduled task)
+const result = await this.locks.withLock('cleanup', () => cleanup(), {
+  ttl:               60_000,
+  retries:           5,
+  retryDelay:        200,
+  skipOnLockFailure: true,
+});
+if (result === undefined) {
+  this.logger.info('skipped — another instance is running cleanup');
+}
+```
+
+Secara default (`autoRenew: true`), `withLock` berupaya memperpanjang lease
+setiap `ttl / 3` selama `fn` berjalan. Event loop yang terblokir atau
+kegagalan Redis/jaringan tetap dapat menyebabkan kedaluwarsa. Kehilangan
+lease menghentikan perpanjangan tetapi tidak membatalkan `fn` atau
+memagari penulisan eksternalnya. Gunakan idempotensi atau fencing jika
+pekerjaan yang tumpang tindih tidak aman.
+
+## Dekorator `@WithDistributedLock` {#withdistributedlock-decorator}
+
+Membungkus metode dengan acquire/release. Mengembalikan `undefined` saat
+perolehan kunci gagal, termasuk akibat kontensi dan galat Redis. Tidak
+seperti `withLock`, dekorator ini tidak memperpanjang lease. Dekorator
+hanya mencegah eksekusi tumpang tindih selama lease tersebut masih
+berlaku; pemanggil berikutnya dapat berjalan setelah pelepasan dalam
+interval penjadwalan yang sama.
+
+```typescript
+import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Injectable()
+class ScheduledTasksService {
+  constructor(
+    @Inject(LOCK_SERVICE_TOKEN)   private readonly __lockService__: IDistributedLockService,
+    @Inject(LOGGER_SERVICE_TOKEN) private readonly loggerModule:    ILoggerModule,
+  ) {}
+
+  @Cron(CronExpression.EVERY_30_SECONDS)
+  @WithDistributedLock('jobs:poll-queue', 25_000)
+  async pollQueue() {
+    // Perform idempotent work; the lease alone does not deduplicate a time window.
+  }
+}
+```
+
+> **Persyaratan wiring.** Dekorator mencari layanan kunci pada instans
+> di bawah nama properti `__lockService__`. Injeksi layanan tersebut di
+> sana. Secara opsional injeksi `loggerModule` atau `logger` untuk output
+> debug; jika tidak ada, dekorator akan beralih ke console.
+
+`Lock` diekspor sebagai alias untuk `WithDistributedLock`.
+
+## Semantik kunci {#lock-semantics}
+
+```mermaid
+sequenceDiagram
+  participant A as Pod A
+  participant B as Pod B
+  participant R as Redis
+
+  A->>R: SET lock:job <uuid-A> NX PX 30000
+  R-->>A: OK   (acquired)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: nil  (held)
+  B->>B: retry with backoff
+  A->>R: EVAL release-script lock:job uuid-A
+  R-->>A: 1    (deleted)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: OK   (acquired)
+```
+
+### Skrip Lua tertanam {#embedded-lua-scripts}
+
+`releaseLock` dan `extendLock` menggunakan Lua untuk menjadikan
+"check-then-delete" / "check-then-extend" bersifat atomik:
+
+```lua
+-- release: only delete if I own the lock
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("del", KEYS[1])
+else
+  return 0
+end
+```
+
+```lua
+-- extend: only refresh TTL if I own the lock (uses pexpire — ms)
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("pexpire", KEYS[1], ARGV[2])
+else
+  return 0
+end
+```
+
+ID kunci adalah UUIDv7 yang dihasilkan per acquire. Kepemilikan tidak
+dapat dipalsukan. Jika pemegang mati sebelum melepaskan kunci, TTL akan
+mengkedaluwarsakan key dan pemohon lain akan mengambil alih.
+
+## Pelacakan kegagalan {#failure-tracking}
+
+Setiap operasi memiliki `FailureTracker` sendiri (satu untuk `acquireLock`,
+satu untuk `releaseLock`, satu untuk `extendLock`, dan satu yang dipakai
+bersama oleh pembacaan status `isLocked` / `getLockTtl`), diberi key per
+nama kunci (`acquire:<key>`, `release:<key>`, …). Pelacak mengelompokkan
+aliran kegagalan (first / continuing / persistent / suppress / recovery)
+dan hanya mencatat log pada tingkat yang sesuai. Hasilnya: satu kunci yang
+bermasalah di bawah kontensi tidak membanjiri log Anda dengan ribuan
+peringatan identik.
+
+## Token {#tokens}
+
+| Token                              |
+| ---------------------------------- |
+| `LOCK_SERVICE_TOKEN`               |
+| `LOCK_OPTIONS_TOKEN`               |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+
+## Anti-pola {#anti-patterns}
+
+- **Menggunakan kunci padahal idempotensi sudah cukup.** Kunci adalah
+  state koordinasi. Jika pekerjaan Anda bersifat idempoten (penulisan
+  dengan unique constraint, upsert, dll.), pilihlah itu daripada kunci.
+- **Kunci yang dipegang lama melintasi I/O yang lambat.** Kunci 60 detik
+  di sekitar panggilan jaringan adalah jendela 60 detik untuk data usang
+  (staleness). Perpanjang secara berkala (`extendLock`) atau pecah
+  pekerjaan menjadi transaksi yang lebih kecil.
+- **Melupakan `try/finally` dengan acquire manual.** Crash antara
+  `acquireLock` dan `releaseLock` membuat kunci tetap dipegang hingga
+  TTL habis. Gunakan `withLock` kapan pun Anda bisa.
+- **TTL terlalu singkat untuk pekerjaan.** Kunci kedaluwarsa di tengah
+  job; proses lain mengambilnya; keduanya berjalan; Anda merusak
+  mutual exclusion. Pilih TTL = (durasi maksimal yang diharapkan × 2)
+  dan perpanjang jika perlu.
+- **TTL terlalu lama.** Pemegang yang mengalami crash membuat pekerjaan
+  terblokir hingga TTL kedaluwarsa. Jaga TTL tetap kecil; perpanjang
+  pada heartbeat.
+
+## Lihat juga {#see-also}
+
+- [`titan-scheduler`](./scheduler.mdx) — pasangkan dengan `@WithDistributedLock`
+- [`titan-redis`](./redis.mdx) — klien yang mendasarinya
+- [Ketahanan / Circuit Breaker](../resilience/circuit-breaker.md) —
+  pasangkan dengan kunci saat pekerjaan yang dikunci menyentuh backend
+  yang tidak stabil

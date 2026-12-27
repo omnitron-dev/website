@@ -1,0 +1,339 @@
+---
+sidebar_position: 3
+id: "vi/titan/modules/tokens-reference"
+slug: "/vi/docs/titan/modules/tokens-reference"
+title: "Tham chiếu Token & RPC"
+description: "Toàn bộ các injection token và dịch vụ RPC được cung cấp trên từng module."
+locale: "vi"
+canonicalId: "titan/modules/tokens-reference"
+canonicalSha256: "63fd2b2eff1b10fa"
+---
+
+# Tham chiếu Token & RPC {#tokens-rpc-reference}
+
+Trang tra cứu tập trung cho mọi DI token mà một module Titan xuất ra và
+mọi dịch vụ Netron RPC mà một module đăng ký. Hữu ích khi bạn không
+nhớ cần inject token nào, hoặc khi rà soát bề mặt RPC bên ngoài của
+một ứng dụng cho mục đích bảo mật hoặc kiểm toán.
+
+Danh sách token được kiểm tra đối chiếu với các package bằng một script
+thay vì chỉ khẳng định đã xác minh thủ công. Từ thư mục gốc của
+repository website, hãy truyền đường dẫn tuyệt đối đến bản checkout mã
+nguồn Omni bạn đã tải riêng:
+
+```bash
+node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
+```
+
+Thay thế đường dẫn mẫu bằng đường dẫn của bạn; xem
+[hướng dẫn tải mã nguồn](../../community/contributing.md#work-on-the-documentation).
+
+Script sẽ thoát với mã khác 0 nếu trang này liệt kê một token không có
+package Titan nào xuất ra.
+
+## Token của module tích hợp sẵn {#built-in-module-tokens}
+
+<span class="module-badge">tích hợp sẵn · @omnitron-dev/titan</span>
+
+### `config` (`@omnitron-dev/titan/module/config`) {#config-omnitron-devtitanmoduleconfig}
+
+| Token                              | Kiểu                              |
+| ---------------------------------- | --------------------------------- |
+| `CONFIG_SERVICE_TOKEN`             | `ConfigService`                   |
+| `CONFIG_OPTIONS_TOKEN`             | `IConfigModuleOptions`            |
+| `CONFIG_SCHEMA_TOKEN`              | `unknown` (schema Zod)            |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | `ConfigLoaderService`             |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | `ConfigValidatorService`          |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | `ConfigWatcherService`            |
+
+### `logger` (`@omnitron-dev/titan/module/logger`) {#logger-omnitron-devtitanmodulelogger}
+
+| Token                       | Kiểu                              |
+| --------------------------- | --------------------------------- |
+| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                   |
+| `LOGGER_TOKEN`              | `ILogger` (instance logger gốc)   |
+| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                  |
+| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                    |
+| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                 |
+
+## Token của module chính thức {#official-module-tokens}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-*</span>
+
+### `titan-auth` {#titan-auth}
+
+| Token                            | Kiểu                          |
+| -------------------------------- | ----------------------------- |
+| `AUTH_OPTIONS_TOKEN`             | `IAuthModuleOptions`          |
+| `AUTH_MIDDLEWARE_TOKEN`          | `IAuthMiddleware`             |
+| `JWT_SERVICE_TOKEN`              | `IJWTService`                 |
+| `SIGNED_URL_SERVICE_TOKEN`       | `ISignedUrlService`           |
+
+### `titan-cache` {#titan-cache}
+
+| Token                            | Kiểu                                |
+| -------------------------------- | ----------------------------------- |
+| `CACHE_SERVICE_TOKEN`            | `ICacheService`                     |
+| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`               |
+| `CACHE_DEFAULT_TOKEN`            | `ICache` (instance cache mặc định)  |
+| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                      |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`              |
+
+### `titan-database` {#titan-database}
+
+| Token                                   | Kiểu                          |
+| --------------------------------------- | ----------------------------- |
+| `DATABASE_MANAGER`                      | `DatabaseManager`             |
+| `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
+| `DATABASE_CONNECTION`                   | `Kysely` (kết nối mặc định)   |
+| `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
+
+Các token là những symbol `Symbol.for('titan:…')`, nhưng `DatabaseManager`
+và `DatabaseHealthIndicator` cũng được đăng ký theo tham chiếu lớp của
+chúng, nên bạn có thể inject theo một trong hai cách:
+
+```typescript
+constructor(private readonly db: DatabaseManager) {}
+```
+
+Đối với việc đăng ký repository qua `forFeature(...)`, các token theo
+từng repository được tạo từ tên lớp repository. Xem trang
+[`titan-database`](./database.mdx) để biết các mẫu sử dụng `forFeature`.
+
+### `titan-discovery` {#titan-discovery}
+
+| Token                                  | Kiểu                          |
+| -------------------------------------- | ----------------------------- |
+| `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
+| `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
+| `REDIS_TOKEN` (cục bộ theo module)     | `Redis`                       |
+
+> `titan-discovery` xuất `REDIS_TOKEN` **của riêng nó**
+> (`createToken('TitanDiscovery:Redis')`) — đây không phải cùng một
+> symbol với `REDIS_MANAGER` của `titan-redis`. Hãy cung cấp một client
+> cho token này, hoặc để module tự tạo từ các tùy chọn của nó.
+
+### `titan-events` {#titan-events}
+
+| Token                                  | Kiểu                          |
+| -------------------------------------- | ----------------------------- |
+| `EVENTS_SERVICE_TOKEN`                 | `EventsService`               |
+| `EVENT_OPTIONS_TOKEN`                  | `IEventEmitterOptions`        |
+| `EVENT_EMITTER_TOKEN`                  | `EnhancedEventEmitter`        |
+| `EVENT_BUS_SERVICE_TOKEN`              | `EventBusService`             |
+| `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
+| `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
+| `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
+
+> `EVENT_METADATA_SERVICE_TOKEN` và `EVENT_DISCOVERY_SERVICE_TOKEN`
+> tồn tại ở nội bộ nhưng **không** được re-export từ barrel của
+> package — các service phía sau chúng là nội bộ của module. Bảy
+> token ở trên là bề mặt DI công khai.
+
+### `titan-health` {#titan-health}
+
+| Token                                   | Kiểu                          |
+| --------------------------------------- | ----------------------------- |
+| `HEALTH_SERVICE_TOKEN`                  | `IHealthService`              |
+| `HEALTH_MODULE_OPTIONS_TOKEN`           | `HealthModuleOptions`         |
+| `HEALTH_RPC_SERVICE_TOKEN`              | `HealthRpcService`            |
+| `MEMORY_HEALTH_INDICATOR_TOKEN`         | `MemoryHealthIndicator`       |
+| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN`     | `EventLoopHealthIndicator`    |
+| `DISK_HEALTH_INDICATOR_TOKEN`           | `DiskHealthIndicator`         |
+| `DATABASE_HEALTH_INDICATOR_TOKEN`       | `DatabaseHealthIndicator`     |
+| `REDIS_HEALTH_INDICATOR_TOKEN`          | `RedisHealthIndicator`        |
+
+### `titan-lock` {#titan-lock}
+
+| Token                            | Kiểu                          |
+| -------------------------------- | ----------------------------- |
+| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
+| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
+
+### `titan-metrics` {#titan-metrics}
+
+| Token                       | Kiểu                          |
+| --------------------------- | ----------------------------- |
+| `METRICS_SERVICE_TOKEN`     | `IMetricsService`             |
+| `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
+| `METRICS_STORAGE_TOKEN`     | `IMetricsStorage`             |
+
+### `titan-notifications` {#titan-notifications}
+
+Lưu ý rằng hậu tố `_TOKEN` ở cuối được **lược bỏ** trong quy ước đặt
+tên của package này — các symbol ở dạng trần:
+
+| Token                                       | Kiểu                                    |
+| ------------------------------------------- | --------------------------------------- |
+| `NOTIFICATIONS_SERVICE`                     | `NotificationsService`                  |
+| `NOTIFICATIONS_MODULE_OPTIONS`              | `NotificationsModuleOptions`            |
+| `NOTIFICATIONS_TRANSPORT`                   | `MessagingTransport`                    |
+| `NOTIFICATIONS_CHANNEL_REGISTRY`            | `ChannelRegistry`                       |
+| `NOTIFICATIONS_CHANNEL_ROUTER`              | `IChannelRouter`                        |
+| `NOTIFICATIONS_TEMPLATE_ENGINE`             | `TemplateEngine`                        |
+| `NOTIFICATIONS_PREFERENCE_STORE`            | `IPreferenceStore`                      |
+| `NOTIFICATIONS_REDIS_PREFERENCE_STORE`      | `RedisPreferenceStore`                  |
+| `NOTIFICATIONS_RATE_LIMITER`                | `IRateLimiter`                          |
+| `NOTIFICATIONS_REDIS_RATE_LIMITER`          | `RedisRateLimiter`                      |
+| `NOTIFICATIONS_EVENT_EMITTER`               | `NotificationsEventEmitter`             |
+| `NOTIFICATIONS_HEALTH`                      | `NotificationsHealthIndicator`          |
+| `NOTIFICATION_PERSISTER`                    | `INotificationPersister`                |
+| `NOTIFICATION_REALTIME_SIGNALER`            | `INotificationRealtimeSignaler`         |
+| `NOTIFICATION_TARGET_RESOLVER`              | `INotificationTargetResolver`           |
+
+### `titan-pm` {#titan-pm}
+
+| Token                            | Kiểu                          |
+| -------------------------------- | ----------------------------- |
+| `PM_CONFIG_TOKEN`                | `IProcessManagerConfig`       |
+| `PM_MANAGER_TOKEN`               | `ProcessManager`              |
+| `PM_REGISTRY_TOKEN`              | `ProcessRegistry`             |
+| `PM_SPAWNER_TOKEN`               | `ProcessSpawnerFactory`       |
+| `PM_HEALTH_TOKEN`                | `ProcessHealthChecker`        |
+| `PM_METRICS_TOKEN`               | `ProcessMetricsCollector`     |
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+| Token                          | Kiểu                          |
+| ------------------------------ | ----------------------------- |
+| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
+| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
+| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
+
+### `titan-redis` {#titan-redis}
+
+| Symbol                                    | Kiểu                          |
+| ----------------------------------------- | ----------------------------- |
+| `REDIS_MANAGER`                           | `RedisManager`                |
+| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
+| `getRedisClientToken(namespace?)` factory | `IRedisClient` (instance có tên) |
+
+Client mặc định được inject bằng decorator `@InjectRedis()`;
+`getRedisClientToken(namespace)` là token theo từng namespace dùng cho
+các cấu hình nhiều client. (`titan-redis` không xuất `REDIS_TOKEN` —
+token manager của nó là `REDIS_MANAGER`. Lưu ý rằng `titan-discovery`
+*có* xuất một `REDIS_TOKEN` riêng cho client mà nó inject; hai token này
+không liên quan đến nhau, vì vậy hãy kiểm tra xem lệnh import đến từ
+package nào.)
+
+```typescript
+import { getRedisClientToken, type IRedisClient }
+  from '@omnitron-dev/titan-redis';
+
+@Inject(getRedisClientToken('cache'))   cacheRedis: IRedisClient;
+@Inject(getRedisClientToken('queue'))   queueRedis: IRedisClient;
+```
+
+### `titan-scheduler` {#titan-scheduler}
+
+| Token                                   | Kiểu                          |
+| --------------------------------------- | ----------------------------- |
+| `SCHEDULER_SERVICE_TOKEN`               | `SchedulerService`            |
+| `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
+| `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
+| `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `ISchedulerPersistence`       |
+| `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsCollector`   |
+| `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+`titan-telemetry-relay` **không** định nghĩa các DI token. Hãy khởi tạo
+trực tiếp `TelemetryRelayService` cùng cấu hình; đưa nó vào container
+dưới dạng provider `useValue` nếu bạn muốn inject theo kiểu DI.
+
+## Import token — quy ước chung {#importing-tokens--the-convention}
+
+Mỗi module xuất cả token lẫn kiểu của nó từ thư mục gốc của package để
+bạn có thể import chúng chỉ trên một dòng:
+
+```typescript
+import {
+  CACHE_SERVICE_TOKEN,
+  type CacheService,
+} from '@omnitron-dev/titan-cache';
+
+class UsersService {
+  constructor(
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cache: CacheService,
+  ) {}
+}
+```
+
+> **Tại sao dùng token định danh thay vì lớp?** Token tách biệt *hợp đồng*
+> khỏi *phần triển khai*. Mã kiểm thử có thể đăng ký một `CacheService`
+> giả lập cho cùng token đó mà không cần kế thừa lớp production.
+
+## Các dịch vụ RPC — những gì có thể truy cập qua mạng {#rpc-services--whats-reachable-from-the-wire}
+
+Hầu hết các module chỉ phơi bày API của chúng thông qua DI trong cùng một tiến trình.
+Có hai module đi kèm một lớp `@Service` của Netron để CLI của Omnitron /
+web console (hoặc bất kỳ peer từ xa nào) có thể gọi chúng.
+
+| Module                                  | Tên dịch vụ RPC       | Khi nào                                             |
+| --------------------------------------- | --------------------- | --------------------------------------------------- |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` được **module cung cấp** khi `enableRpcService: true` (mặc định) |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` được **export, không tự động cung cấp** — hãy tự đăng ký nó (daemon của Omnitron làm điều này) |
+
+Mọi thứ còn lại (`titan-auth`, `titan-cache`, `titan-database`,
+`titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
+`titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
+`titan-telemetry-relay`) **không đóng góp bề mặt RPC nào**. Chính các
+lớp `@Service` của riêng bạn mới là bên sở hữu hợp đồng giao tiếp qua mạng (wire contract); các module
+chỉ cung cấp hạ tầng được sử dụng qua DI.
+
+**Lưu ý về `titan-pm`** — nó không phơi bày dịch vụ `pm@…` nào; nó
+gọi `netron.peer.exposeService(...)` trên các worker instance của bạn khi
+chúng khởi động. Các dịch vụ được phơi bày chính là những dịch vụ bạn đã viết.
+
+**Lưu ý về `titan-discovery`** — phương thức `registerService` của nó là
+API nội bộ để thêm các mục vào registry Redis, không phải một endpoint
+RPC. Việc tra cứu discovery diễn ra trong tiến trình thông qua DI.
+
+**Vô hiệu hóa bề mặt RPC của health** — truyền `enableRpcService: false`:
+
+```typescript
+TitanHealthModule.forRoot({
+  enableRpcService: false,        // local checks still work
+})
+```
+
+`OmnitronMetrics` chỉ có thể truy cập nếu bạn tự đăng ký
+`MetricsRpcService` — nó không có feature flag cấp module nào.
+Nếu bạn không muốn nó xuất hiện trên mạng, đơn giản là đừng đăng ký nó (hoặc
+kiểm soát việc phơi bày ở tầng truyền tải: không mở cổng Netron
+ra bên ngoài, hoặc đặt middleware chỉ cho phép xác thực ở phía trước).
+
+## Các phương thức RPC của Health {#health-rpc-surface--health100}
+
+Truy vấn `Health@1.0.0` để lấy báo cáo đầy đủ, liveness hoặc readiness. Phần [triển khai dịch vụ](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) khai báo những phương thức nào chấp nhận các lời gọi ẩn danh.
+
+```typescript
+const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
+
+await health.check();   // full report
+await health.live();    // liveness
+await health.ready();   // readiness
+```
+
+## Danh sách kiểm tra tăng cường bảo mật {#hardening-checklist}
+
+Trước khi phơi bày cổng Netron ra bên ngoài cluster:
+
+- [ ] Cấu hình `titan-auth` với một JWT secret mạnh / endpoint JWKS.
+- [ ] Áp dụng `@Auth(...)` lên mọi phương thức `@Public()` có tác động đến trạng thái.
+- [ ] Đặt tầng kết thúc TLS (TLS termination) trước cổng (tùy chọn truyền tải).
+- [ ] Chạy middleware `titan-ratelimit` ở mức toàn cục trên Netron.
+- [ ] Đặt `enableRpcService: false` trên `titan-health` nếu các probe được
+      phục vụ thông qua các route HTTP thuần túy và bạn không muốn endpoint
+      JSON có thể truy cập dưới dạng RPC.
+- [ ] Rà soát mọi `@Service` mà *bạn* đã viết — đó mới là bề mặt
+      truy cập bên ngoài thực sự.
+
+## Xem thêm {#see-also}
+
+- [Netron / Xác thực](../netron/authentication.md)
+- [Thực hành tốt nhất / Bảo mật](../best-practices/observability.md)
+- [Bản đồ module](./module-map.mdx) — đồ thị phụ thuộc trực quan

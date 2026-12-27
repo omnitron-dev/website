@@ -1,0 +1,301 @@
+---
+id: "ja/titan/modules/telemetry-relay"
+slug: "/ja/docs/titan/modules/telemetry-relay"
+title: "titan-telemetry-relay（テレメトリリレー）"
+description: "テレメトリをバッファリングして設定されたアグリゲーターに転送し、配信中断からのリカバリ機能を提供します。"
+locale: "ja"
+canonicalId: "titan/modules/telemetry-relay"
+canonicalSha256: "623354ba172de94c"
+---
+
+# titan-telemetry-relay（テレメトリリレー） {#titan-telemetry-relay}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-telemetry-relay</span>
+
+分散 Titan アプリケーション向けのストアアンドフォワード方式のテレメトリパイプラインです。プロデューサーはテレメトリをローカルにバッファリングし、クラッシュ耐性のためにディスク上の **WAL**（先行書き込みログ：write-ahead log）に永続化したうえで、アプリケーションが提供するトランスポート経由でリモートのアグリゲーターに送信します。WAL 内の未確認バッチはリカバリ時にリプレイされます。Omnitron はフリートレプリケーションに独自の SQLite アウトボックスとデータベースレシートを使用しています。[ノードからコントローラーまでの計測データの流れを確認してください。](../../omnitron/observability.md)
+
+```bash
+pnpm add @omnitron-dev/titan-telemetry-relay
+```
+
+> **Titan モジュールではありません。** エコシステムのほとんどのパッケージとは異なり、このパッケージは `forRoot` / `forRootAsync` を公開しません。リレーのロール（producer / aggregator / both）はアプリケーションレベルの設定トグルではなくデプロイ上の関心事であるため、`TelemetryRelayService` を直接インスタンス化します。
+
+## 使用が適しているケース {#when-you-need-it}
+
+- **テレメトリを出力するが、直接送信すべきではないサービス。** プロデューサーポッドがローカルでバッファリングし、アグリゲーターポッドが長期ストレージへの送信負荷を引き受けます。
+- **コレクターの障害。** 永続的な WAL ストレージを持つプロデューサーは、再起動後に保持されているバッチを再試行できます。
+- **サイドカーパターン。** アプリケーションポッドにプロデューサー、サイドカーにアグリゲーターを配置し、どちらも正規のシンク（sink）へ転送します。
+- **エッジ / オフライン耐性が必要なデプロイ。** 数時間切断される可能性のあるブランチ / IoT ノードはディスクにバッファリングし、接続が回復したときに排出します。
+
+## 3つのロール {#three-roles}
+
+```mermaid
+flowchart LR
+  subgraph Producer pod
+    A1[App] -- record/emit --> Buf1[Buffer<br/>1000 entries / 10s]
+    Buf1 -- onDrain --> Wal1[WAL<br/>~/.omnitron/wal]
+    Wal1 -- confirmed write --> Net((Authenticated transport))
+  end
+  Net --> AggPod[Aggregator pod]
+  subgraph Aggregator pod
+    AggPod --> Ingest["ingest(nodeId, entries)"]
+    Ingest --> Sink[(Backend:<br/>Postgres / OTel /<br/>Loki / S3 / ...)]
+  end
+```
+
+| ロール       | 受信元                                                                 | 転送先                                   |
+| ------------ | ---------------------------------------------------------------------- | ---------------------------------------- |
+| `producer`   | `record` / `emitLog` / `emitMetric` / `emitHealth` 経由のローカルアプリ | アグリゲーター（トランスポート経由）     |
+| `aggregator` | `receive(nodeId, entries)` を呼び出す認証済みトランスポートハンドラー  | 永続シンク（`TelemetryAggregator` 経由） |
+| `both`       | ローカルアプリ + リモートプロデューサー                                | 永続シンクに直接                         |
+
+## クイックスタート — producer {#quickstart--producer}
+
+```typescript
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+const relay = new TelemetryRelayService({
+  role:   'producer',
+  nodeId: process.env.HOSTNAME,
+  buffer: { maxBufferSize: 1_000, flushIntervalMs: 10_000, maxBatchSize: 500 },
+  wal:    { directory: '/var/lib/omnitron/wal', maxSizeBytes: 50 * 1024 * 1024, maxSegments: 10 },
+});
+
+relay.setTransport(myAuthenticatedTransport);
+await relay.start();
+
+// In your services:
+relay.emitLog('users', 'info', 'user created', { userId: 'u_42' });
+relay.emitMetric('users.created.total', 1, { source: 'web' });
+relay.emitHealth('users', 'ok');
+```
+
+## クイックスタート — aggregator {#quickstart--aggregator}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'aggregator',
+});
+
+relay.setAggregator(myPersistenceAggregator);   // writes to long-term sink
+await relay.start();
+
+// Your transport handler authenticates the peer, then calls:
+//   relay.receive(nodeId, entries)
+// which delegates to aggregator.ingest(nodeId, entries).
+```
+
+## クイックスタート — both（シングルノード / サイドカー） {#quickstart--both-single-node--sidecar}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'both',
+});
+
+// Skip transport — the relay calls the local aggregator directly.
+relay.setAggregator(myAggregator);
+await relay.start();
+
+relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
+```
+
+`role: 'both'` で `transport` が指定されていない場合、`forwardEntries` はネットワークを経由せずローカルのアグリゲーターの `ingest` を直接呼び出します。これはシングルノードのリーダーデーモンに便利です。
+
+## コンストラクターオプション — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
+
+| オプション  | 型                                     | デフォルト                                     |
+| ----------- | -------------------------------------- | ---------------------------------------------- |
+| `nodeId`    | `string`                               | `node-{pid}-{base36 timestamp}`                |
+| `role`      | `'producer' \| 'aggregator' \| 'both'` | `'both'`                                       |
+| `buffer`    | `TelemetryBufferConfig`（下記参照）    | 下記のデフォルト値                             |
+| `wal`       | `TelemetryWalConfig \| false`          | 下記のデフォルト値。無効にする場合は `false`   |
+| `transport` | `TelemetryTransport`                   | なし（`setTransport` で設定）                  |
+
+> **`wal: false`** を指定すると WAL の永続化が完全に無効になります。また、`role: 'aggregator'` の場合も自動的に無効になります（アグリゲーターにはアウトバウンドトランスポートがないため、リトライ対象が存在しません）。
+
+### `TelemetryBufferConfig` {#telemetrybufferconfig}
+
+| フィールド        | 型             | デフォルト |
+| ----------------- | -------------- | ---------- |
+| `maxBufferSize`   | `number`       | `1_000`    |
+| `flushIntervalMs` | `number`（ms） | `10_000`   |
+| `maxBatchSize`    | `number`       | `500`      |
+
+### `TelemetryWalConfig` {#telemetrywalconfig}
+
+| フィールド     | 型       | デフォルト                               |
+| -------------- | -------- | ---------------------------------------- |
+| `directory`    | `string` | `~/.omnitron/wal/`                       |
+| `maxSizeBytes` | `number` | `50 * 1024 * 1024`（セグメントあたり 50 MB） |
+| `maxSegments`  | `number` | `10`（合計最大 約 500 MB）               |
+
+プロデューサーごとに個別の永続ディレクトリを使用してください。ローテーションによってセグメント数が制限されます。単一のエンコード済みバッチが目標セグメントサイズを超えることがあります。
+
+## `TelemetryEntry` — 汎用データ単位 {#telemetryentry--the-universal-unit}
+
+```typescript
+interface TelemetryEntry {
+  id?:        string;          // stable on retry, optional on older WAL entries
+  type:       'log' | 'metric' | 'event' | 'health' | 'alert';
+  timestamp:  string;          // ISO 8601
+  nodeId:     string;          // injected from relay.nodeId
+  app?:       string;
+  data:       Record<string, unknown>;
+  labels?:    Record<string, string>;
+}
+```
+
+5 種類のエントリタイプがアグリゲーターでルーティングされます。リレー自体はタイプを区別せず、バッファリング、永続化、送信のみを行います。
+
+## 便利なエミッターメソッド {#convenience-emitters}
+
+| メソッド                                   | 生成される `type` / `data`                       |
+| ------------------------------------------ | ------------------------------------------------ |
+| `emitLog(app, level, message, labels?)`    | `type: 'log'`, `data: { level, message }`        |
+| `emitMetric(name, value, labels?, app?)`   | `type: 'metric'`, `data: { name, value }`        |
+| `emitHealth(app, status, details?)`        | `type: 'health'`, `data: { status, ...details }` |
+
+`event` / `alert` タイプやカスタムペイロードの場合は、`record({...})` を直接呼び出してください。
+
+```typescript
+relay.record({
+  type:   'event',
+  app:    'payments',
+  data:   { action: 'invoice.paid', invoiceId: 'inv_123', amount: 9900 },
+  labels: { region: 'eu-west', tier: 'pro' },
+});
+```
+
+## トランスポートのコントラクト {#transport-contract}
+
+```typescript
+interface TelemetryTransport {
+  send(entries: TelemetryEntry[]): Promise<number>;   // returns ack'd count
+  isConnected(): boolean;
+  connect():    Promise<void>;
+  disconnect(): Promise<void>;
+}
+```
+
+使用するトランスポートに対して `connect` と `disconnect` を実装してください。バッチを `receive` に渡す前に、送信元 ID を認証済み接続にバインドしてください。シンクからコミットされた件数を返してください。空のレスポンス、小数、またはバッチの範囲外の件数は無効な確認応答（acknowledgement）となります。部分的な件数の場合、保持されているスナップショット全体がリプレイ対象として残ります。コミット後にレスポンスが失われた場合、以前のレコードが再度到着する可能性があります。
+
+冪等性のために、認証済みプロデューサーにスコープされた `entry.id` を使用してください。新しいレコードには受け入れ時に ID が付与されます。古いリリースで作成された WAL のレコードには ID がない場合があります。それらの重複リスクをどのように処理するかは受信側で決定します。Omnitron ノード間で永続的なエントリごとの証跡や履歴の整合性確認（reconciliation）が必要な場合は、フリートレプリケーションサービスを使用してください。
+
+## アグリゲーターのコントラクト {#aggregator-contract}
+
+```typescript
+interface TelemetryAggregator {
+  ingest(nodeId: string, entries: TelemetryEntry[]): Promise<number>;
+  query(filter: TelemetryQueryFilter): Promise<TelemetryEntry[]>;
+}
+
+interface TelemetryQueryFilter {
+  type?:    TelemetryEntry['type'] | TelemetryEntry['type'][];
+  nodeId?:  string;
+  app?:     string;
+  from?:    string;   // ISO 8601
+  to?:      string;
+  labels?:  Record<string, string>;
+  limit?:   number;
+  offset?:  number;
+}
+```
+
+アグリゲーターが永続化を担います。Postgres、ClickHouse、S3、OTLP コレクター、または適切な任意のバックエンドに書き込んでください。`ingest` は正常に永続化されたエントリ数を返します（確認応答の集計に使用されます）。
+
+## 配信とリカバリ {#delivery-and-recovery}
+
+1. `record` はエントリをメモリに配置します。次のフラッシュ前にプロセスがクラッシュすると、エントリが失われる可能性があります。メモリ圧迫を把握するため `buffer.totalDropped` を監視してください。
+2. WAL が有効な場合、プロデューサーは送信前にバッチを追記してディスクに同期します。リプレイと通常送信は順番に実行されます。新しく到着したエントリが以前の送信によってクリアされることはありません。
+3. 送信側は保持されているエントリを最大 `maxBatchSize` 件ずつのバッチで読み取ります。シンクがすべてのバッチを完全に確認した後、スナップショットをクリアします。確認応答が失われた後のリプレイが安全になるよう、シンク側ではトランザクションと永続 ID を使用してください。
+4. 不完全なレスポンスやトランスポート障害が発生した場合、スナップショットはリトライ可能な状態で残ります。理由を確認するには `stats().lastError` を使用してください。`start()` は新しいイベントが到着する前に永続化されたバックログをリプレイできます。リレーの実行中に `setTransport` を呼び出すことでもリカバリをトリガーできます。
+5. WAL の保持はセグメント単位でローテーションされます。長時間の障害は容量を超える可能性があります。想定されるオフライン期間に見合った永続領域を確保し、ディスク使用量、`stats().wal?.evictedSegments`、`evictedBytes`、メモリドロップ、および配信失敗に対してアラートを設定してください。エビクション（eviction）カウンターは現在のプロセスの生存期間を対象とします。
+
+`wal: false` の場合、保留中のエントリはメモリ上にのみ存在します。シンク呼び出しが失敗すると、エントリはその境界付きバッファに戻されることがあります。永続的なレプリケーションを必要とするアプリケーションでは、永続的な WAL ディレクトリまたは Omnitron アウトボックスを使用してください。
+
+## WAL のディスク上フォーマット {#wal-on-disk-format}
+
+NDJSON（1 行につき 1 つのテレメトリエントリ）です：
+
+```jsonl
+{"type":"log","timestamp":"2026-05-16T12:34:56.789Z","nodeId":"node-1234-l7x","app":"users","data":{"level":"info","message":"created"},"labels":{"region":"eu"}}
+{"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
+```
+
+セグメントファイルは `000001.wal`、`000002.wal`、… と連番で命名され、最も大きい番号のファイルが現在の書き込みターゲットになります。`maxSizeBytes` を超えると新しいセグメントが開かれ、`maxSegments` を超えたセグメントは古い順に削除されます。
+
+無効な NDJSON レコードや読み取り不可能なセグメントはリカバリエラーになります。修復する前に、ジャーナルとシンクのコミット済み ID を調査してください。元のセグメントのコピーを保管しておいてください。
+
+## 統計情報 {#statistics}
+
+`relay.stats()` はスナップショットを返します：
+
+```typescript
+{
+  nodeId:               string;
+  role:                 'producer' | 'aggregator' | 'both';
+  buffer:               { size, totalPushed, totalDropped, totalFlushed };
+  wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
+  totalEmitted:         number;
+  totalSent:            number;
+  totalFailed:          number;
+  lastError:            string | null;
+  totalReceived:        number;   // aggregator-side
+  transportConnected:   boolean;
+}
+```
+
+これらを既存のメトリクスモジュール経由で公開してください。「パイプラインは健全か？」を判断する主要なシグナルとなります。
+
+## サイジングの指針 {#sizing-guidance}
+
+タイマーの各ティックは、メモリバッファから最大 `maxBatchSize` 件のエントリを排出します。10 秒間隔でバッチサイズ 500 の場合、ディスクおよびシンクのレイテンシを除いた上限は毎秒 50 件です。これらのデフォルト設定では、毎秒 100 件の入力があるとバックログが増加します。負荷をかけて計測したうえで、バーストや低速な書き込みに余裕を持たせたバッチサイズと間隔を選択してください。メモリバッファは、フラッシュ完了の間に到着する件数に合わせてサイズを決定してください。
+
+毎秒 100 件、1 エントリあたりエンコード後 1,000 バイトで 4 時間の障害に備える場合、運用上の余裕を含めて少なくとも 1.44 GB のジャーナルデータを計画してください。実際のエンコード済みバイト数とセグメントのエビクションを監視して、その見積もりを検証してください。
+
+## ライフサイクル {#lifecycle}
+
+`TelemetryRelayService` はプレーンな `EventEmitter` のサブクラスであり、DI のライフサイクルフックはありません。DI 統合が必要な場合は手動で接続してください：
+
+```typescript
+import { Injectable } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+@Injectable()
+class TelemetryRelayAdapter implements OnStart, OnStop {
+  constructor(private readonly relay: TelemetryRelayService) {}
+  async onStart() { await this.relay.start(); }
+  async onStop()  { await this.relay.stop();  }
+}
+```
+
+`start()` は設定された送信先を通じて保持されている WAL の配信を試みます。`stop()` はバッファを WAL にフラッシュし、トランスポートを切断して、WAL を破棄します（保留中の書き込みの完了を待ち、ファイルディスクリプタを閉じます）。
+
+## 送信先の選択 {#choosing-a-destination}
+
+アプリケーションは送信先を指定するか、`setTransport` で変更します。複数のコレクターがストアを共有する場合は、すべてのコレクターで同じ永続 ID に対して重複排除を行ってください。設定された永続性要件が満たされた場合にのみレコードを確認応答してください。
+
+## 組み込みロガーとの使い分け {#when-to-use-this-vs-the-built-in-logger}
+
+| 要件                                                                                         | 使用するもの                                                 |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 開発時のローカルコンソール出力                                                               | `@omnitron-dev/titan/module/logger`（組み込み）              |
+| シングルポッドで、ホストのログシッパー経由でログを送信                                       | 組み込みロガー + stdout                                      |
+| マルチポッドで、ログ / メトリクス / ヘルスを少なくとも 1 回の配信保証で単一パイプラインに統合 | 本モジュール                                                 |
+| サイドカーパターン（ホストあたり 1 つのコレクター）                                          | `role: 'both'` を指定した本モジュール                        |
+| OTel 互換のシンク                                                                            | OTLP エクスポーターをラップした `TelemetryAggregator` を構築 |
+| 数時間オフラインになる可能性があるエッジノード                                               | 大きな `maxSegments` を指定した本モジュール                  |
+
+## 運用上のチェックポイント {#operational-checks}
+
+- `buffer.totalDropped` が増加している場合、プロデューサーがメモリバッファの上限を超えています。ディスクに到達する前に、メモリ内の最も古いエントリが破棄されています。
+- WAL のエビクションカウンターが増加している場合、障害時間または入力レートが設定された保持容量を超えています。送信先を復旧し、欠損がないか確認してください。
+- リモートトラフィックを受け入れる前に、受信側のアグリゲーターを設定してください。シンクを持たないレシーバーは確認応答数として 0 を返します。
+- 各 WAL は永続ストレージ上に配置し、元のプロデューサー ID でリカバリしてください。
+
+## 関連項目 {#see-also}
+
+- [`titan-metrics`](./metrics.mdx) — このリレーが送信できるメトリクスを出力します
+- [ベストプラクティス / オブザーバビリティ](../best-practices/observability.md)
+- [モジュールマップ](./module-map.mdx) — オブザーバビリティスタックにおけるリレーの位置づけ

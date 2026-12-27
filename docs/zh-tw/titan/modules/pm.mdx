@@ -1,0 +1,340 @@
+---
+id: "zh-tw/titan/modules/pm"
+slug: "/zh-tw/docs/titan/modules/pm"
+title: "titan-pm 程序管理"
+description: "監督應用程式工作程序、進行跨程序通訊並管理工作程序生命週期。"
+locale: "zh-tw"
+canonicalId: "titan/modules/pm"
+canonicalSha256: "79e4b7c3f56546a8"
+---
+
+# titan-pm {#titan-pm}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-pm</span>
+
+提供程序監督功能，包含工作程序池、IPC（Unix / TCP / WebSocket）、監督器模式、具指數退避（exponential backoff）的重啟策略、可設定的產生資源限制、指標與健康狀態 API、讓每個程序表現得像本地 Netron 服務的透明服務代理，以及用於程序內工作流程與韌性的裝飾器。
+
+```bash
+pnpm add @omnitron-dev/titan-pm
+```
+
+## 適用情境 {#when-you-need-it}
+
+- **CPU 密集型工作。** 影像處理、機器學習推論、解析等作業——將其與主事件迴圈（event loop）隔離。
+- **崩潰隔離。** 單一工作程序崩潰不應拖垮整個應用程式。監督器會依據策略與退避機制進行重啟。
+- **工作程序池。** 跨多核心 CPU 執行多個平行工作程序並進行負載平衡。
+- **多步驟作業。** 依相依關係排序的階段，並搭配明確的補償機制。工作流程狀態存於記憶體中；若發生程序或主機遺失，則需要外部的持久化操作／復原契約。
+
+## 快速入門 {#quickstart}
+
+```typescript
+import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
+
+@Module({
+  imports: [
+    ProcessManagerModule.forRoot({
+      isolation: 'worker',                       // 'none' | 'worker' | 'child'
+      transport: 'unix',                          // 'unix' | 'tcp' | 'ws'
+      restartPolicy: {
+        enabled:     true,
+        maxRestarts: 3,
+        window:      60_000,
+        delay:       1_000,
+        backoff:     { type: 'exponential', initial: 1_000, max: 30_000, factor: 2 },
+      },
+      resources: {
+        maxMemory: '512MB',
+        maxCpu:    1.0,                          // declared; no CPU quota enforcement
+        timeout:   30_000,
+      },
+      monitoring: {
+        healthCheck: { interval: 5_000, timeout: 2_000 },
+        metrics:     true,
+        tracing:     false,
+      },
+    }),
+  ],
+})
+class AppModule {}
+```
+
+亦可透過 `forRootAsync({ useFactory, inject?, useExisting? })` 進行非同步設定。
+
+## `IProcessManagerConfig` {#iprocessmanagerconfig}
+
+| 選項 | 型別 |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `isolation` | `'none' \| 'worker' \| 'child'` — 預設為 `'worker'` |
+| `transport` | `'unix' \| 'tcp' \| 'ws'` — 預設為 `'unix'` |
+| `restartPolicy` | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }` |
+| `resources` | `{ maxMemory, maxCpu, timeout }` |
+| `monitoring` | `{ healthCheck: { interval, timeout }, metrics, tracing }` |
+| `testing` | `{ useMockSpawner }` |
+| `advanced` | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }` |
+
+預設值取自 `DEFAULT_PM_CONFIG`。`resources.maxCpu` 雖有宣告與預設值，但執行時期並無任何消費端使用它；它不會強制執行 CPU 配額。請針對所選的產生器（spawner）與主機驗證實際有效的資源控制。
+
+此管理員沒有 Titan 關閉攔截點（shutdown hook）。請在擁有者進行清理期間停止應用程式的生產端，並明確 `await ProcessManager.shutdown()`。`advanced.handleSignals` 預設為 `false`；匯入此模組不會自動安裝訊號處理常式。
+
+## `ProcessManager` — API 介面 {#processmanager--the-api}
+
+```typescript
+import { ProcessManager, PM_MANAGER_TOKEN, Process, Public, type ServiceProxy }
+  from '@omnitron-dev/titan-pm';
+
+@Process({ name: 'image-worker' })
+class ImageWorker {
+  @Public()
+  async resize(input: Buffer, width: number): Promise<Buffer> {
+    return sharp(input).resize(width).toBuffer();
+  }
+}
+
+@Service({ name: 'media' })
+class MediaService {
+  constructor(@Inject(PM_MANAGER_TOKEN) private readonly pm: ProcessManager) {}
+
+  private pending?: Promise<ServiceProxy<ImageWorker>>;
+  private worker() {
+    return this.pending ??= this.pm.spawn(ImageWorker).catch(error => {
+      this.pending = undefined;
+      throw error;
+    });
+  }
+
+  @Public()
+  async resize(input: Buffer, width: number) {
+    const worker = await this.worker();
+    return worker.resize(input, width);
+  }
+}
+```
+
+`spawn()` 接受程序**類別**或**模組路徑字串**（用於工作程序在獨立模組中執行的 fork／程序隔離模式）。
+
+程序選項從管理員透過原生產生器一路傳遞至工作程序，皆遵循同一套契約。`cwd`、環境變數、日誌記錄、啟動與關閉時間預算、RPC `requestTimeout` 以及明確的方法可見性都會完整保留。若未設定 `allMethodsPublic: true`，未加上裝飾器的方法仍無法透過 RPC 呼叫。
+
+若需要應用程式專屬的工作目錄，請搭配子程序隔離（child-process isolation）使用 `cwd`。工作執行緒（Worker threads）會共用父程序的目錄並拒絕不同的 `cwd`；它們絕不會變更父程序的目錄。工作程序池會繼承共用的 `spawnOptions`；`spawnOptionsFactory(index)` 則可為個別工作程序提供覆寫設定。請將可變的應用程式狀態保存在已封存的執行時期目錄之外。
+
+使用 `beforeSpawn` 進行父程序端的非同步准入檢查，例如在啟動前驗證已安裝的可執行檔。管理員會在註冊或產生程序之前等待該檢查完成，這也包含監督器重啟與工作程序池替換。若檢查遭拒絕，便會阻止該次產生；此函式絕不會被序列化傳送至工作程序。工作程序池在准入通過後也會再次檢查關閉意圖，因此等待中的檢查不會在開始排空（draining）後建立新的工作程序。此攔截點無法取代應用程式就緒狀態檢查，也無法證明程序在啟動後持續保持健康。
+
+| 方法 | 回傳型別 |
+| ----------------------------------------------------------------------- | --------------------------------------------- |
+| `spawn<T>(processClassOrPath, options?)` | `Promise<ServiceProxy<T>>` |
+| `pool<T>(processClassOrPath, options?)` | `Promise<IProcessPool<T>>` |
+| `createSupervisor(classOrConfig, options?)` | `ProcessSupervisor` |
+| `discover<T>(serviceName)` | `Promise<ServiceProxy<T> \| null>` |
+| `getProcess(id)` | `IProcessInfo \| undefined` |
+| `listProcesses()` | `IProcessInfo[]` |
+| `kill(id, signal?, { shutdownTimeout? })` | `Promise<boolean>` |
+| `shutdown({ timeout?, force? })` | `Promise<void>` |
+| `getMetrics(processId)` | `Promise<IProcessMetrics \| null>` |
+| `getHealth(processId)` | `Promise<IHealthStatus \| null>` |
+
+`spawn()` 所回傳的 `ServiceProxy` 會將程序類別中每個標記為 `@Public` 的方法暴露為具型別的遠端呼叫——底層傳輸細節完全隱藏。
+
+### 工作程序池 {#worker-pools}
+
+```typescript
+const pool = await this.pm.pool(ImageWorker, {
+  size: 2,
+  autoScale: { enabled: true, min: 2, max: 8 },
+});
+const result = await pool.execute('resize', input, width);
+```
+
+工作程序池會將呼叫路由至空閒的工作程序，若所有工作程序皆忙碌則將請求排入佇列，並遵循程序池的負載平衡策略。`pool()` 回傳的代理同樣允許您直接呼叫 `@Public` 方法（`pool.resize(input, width)`）。
+
+`membershipChanging` 用於回報程序池目前是否正在產生、替換、汰除或排空工作程序。`pool:membership-settled` 會在調整大小或替換嘗試離開生命週期佇列後通知觀察者，包含失敗的嘗試在內。處理此事件時請讀取目前的旗標與工作程序識別資訊：佇列中的後繼工作程序可能已經在執行中。此事件並不代表已達到請求的數量規模，也不代表每個工作程序都處於健康狀態。
+
+工作程序汰除會在開始終止前，將舊代理從直接請求與佇列請求中排除。替代工作程序會先進入就緒狀態；已受理的呼叫會在 `requestTimeout`（停用時為 30 秒）內完成。若計劃中的排空無法完成，操作會拒絕並保留該工作程序的所有權以便重試。明確銷毀程序池時會保留其有界關閉策略（bounded shutdown policy）。失敗的終止作業絕不會重新啟用舊代理。系統不會自動重放請求，因為未知的執行結果可能已經改變應用程式狀態。
+
+只有健康且空閒的工作程序才會受理新呼叫。當所有工作程序皆忙碌、不健康或正在汰除時，請求會在有界佇列中等待，並在容量或健康狀態恢復時繼續處理。正常的回收作業可以在不重啟應用程式或替換其拓撲端點的情況下更換工作程序 PID。
+
+### 監督器 {#supervisors}
+
+```typescript
+const supervisor = this.pm.createSupervisor(ParentProcess);
+```
+
+建立監督器、附加觀察者，接著呼叫 `await supervisor.start()`：
+
+```typescript
+const supervisor = pm.createSupervisor({
+  strategy: SupervisionStrategy.ONE_FOR_ONE,
+  maxRestarts: 3,
+  window: 60_000,
+  backoff: { type: 'exponential', initial: 1_000, max: 30_000, factor: 2 },
+  children: [{ name: 'worker', process: '/absolute/worker.js', critical: false }],
+});
+supervisor.on('child:start-failed', (name, error) => logger.error({ name, err: error }, 'Startup failed'));
+supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, err: error }, 'Recovery stopped'));
+await supervisor.start();
+```
+
+從 `@omnitron-dev/titan-pm` 匯入 `SupervisionStrategy`。非關鍵性的初始啟動失敗與崩潰重啟期間的失敗，都會消耗同一組設定的重試預算與退避時間。`maxRestarts: 0` 會停用自動重試。必要的關鍵子程序仍會立即導致監督器初始啟動失敗；在監督器啟動完成並進入運行後，其復原行為則會依循策略執行。
+
+每個監督器的復原作業皆採序列化執行。`ONE_FOR_ONE` 會保留未受影響的同層子程序；`ONE_FOR_ALL` 與 `REST_FOR_ONE` 會維持宣告順序，包含先前啟動失敗的子程序。`stop()` 會取消等待中的重試，並在停止結果前等待任何已開始的產生作業完成。任何延遲的重啟都不得使已停止的監督器復活。
+
+使用 `child:start-failed` 取得原始失敗原因、使用 `child:restart` 追蹤重試嘗試，並使用 `child:started` 確認就緒狀態。`child:recovery-stopped` 表示策略已拒絕進一步嘗試或策略本身執行失敗；關鍵子程序耗盡重試次數時會發出 `escalate`。明確呼叫 `restartChild(name)` 可重試失敗的宣告項目。Omnitron 會保留最後一次失敗資訊，直到整個應用程式上線為止，並在策略停止復原時回報。
+
+## 裝飾器 {#decorators}
+
+豐富的裝飾器集合讓程序使用起來宛如本地服務。透過標註裝飾器，程序可以宣告式地定義生命週期、可觀測性、韌性以及工作流程補償機制。
+
+### 類別層級 {#class-level}
+
+| 裝飾器 | 用途 |
+| ----------------- | ---------------------------------------------------------------- |
+| `@Process(opts?)` | 將類別標記為可執行的程序 |
+| `@Workflow()` | 依相依關係排序的程序內工作流程 |
+| `@Actor()` | 僅作為相容性中繼資料；不提供 actor 執行時期或循序信箱 |
+| `@Supervisor(opts?)` | 用於子程序的監督器 |
+
+### 方法層級 — 暴露與生命週期 {#method-level--exposure-and-lifecycle}
+
+| 裝飾器 | 用途 |
+| ----------------- | ---------------------------------------------------------------- |
+| `@Public()` | 透過 IPC 暴露方法 |
+| `@Stage()` | 工作流程階段 |
+| `@Compensate(stage)` | 在已知工作流程失敗後對已完成的階段執行補償 |
+| `@HealthCheck()` | 將方法標記為健康檢查 |
+| `@OnShutdown()` | 程序結束前的清理攔截點 |
+| `@Child()` | 監督器：宣告受監督的子程序 |
+
+### 方法層級 — 可觀測性 {#method-level--observability}
+
+| 裝飾器 | 用途 |
+| ------------------------ | ---------------------------------------------------------------- |
+| `@Trace()` | 分散式追蹤區段（span） |
+| `@Metric(name?)` | 自動埋點指標（標記該方法以進行指標收集） |
+| `@Validate(options)` | 驗證輸入（`{ schema?, validator? }`） |
+| `@Cache(options?)` | 快取結果（`{ ttl?, key?, condition? }`） |
+
+### 方法層級 — 韌性 {#method-level--resilience}
+
+| 裝飾器 | 用途 |
+| ------------------------ | ------------------------------------------------------------ |
+| `@CircuitBreaker(opts)` | 為方法加上斷路器（`{ threshold?, timeout?, fallback? }`） |
+| `@RateLimit(opts)` | 為方法加上速率限制（`{ rps?, burst?, strategy?, key? }`） |
+| `@Idempotent(opts)` | 依鍵值去重（`{ key, ttl? }` — `key` 指定引數欄位名稱，`ttl` 為如 `'1h'` 的持續時間字串） |
+
+### 綜合範例 — 工作程序類別 {#combined-example--a-worker-class}
+
+```typescript
+import {
+  Process, Public, OnShutdown, HealthCheck,
+  Trace, Metric, CircuitBreaker, Idempotent,
+} from '@omnitron-dev/titan-pm';
+
+@Process({ name: 'image-worker' })
+class ImageWorker {
+  @Public()
+  @Trace()
+  @Metric('images.resized')
+  @CircuitBreaker({ threshold: 5, timeout: 30_000 })
+  @Idempotent({ key: 'requestId', ttl: '1h' })
+  async resize(input: Buffer, width: number): Promise<Buffer> {
+    return sharp(input).resize(width).toBuffer();
+  }
+
+  @HealthCheck()
+  async health() {
+    return { status: 'healthy', queueDepth: this.queue.size };
+  }
+
+  @OnShutdown()
+  async cleanup() {
+    await this.queue.drain();
+  }
+}
+```
+
+## 架構 {#architecture}
+
+```mermaid
+flowchart TB
+  Caller[Service.invoke]
+  Caller --> Manager[ProcessManager]
+  Manager --> Spawner[ProcessSpawner]
+  Manager --> Registry[ProcessRegistry]
+  Spawner --> P1[Process 1]
+  Spawner --> P2[Process 2]
+  Spawner --> Pn[Process N]
+  Manager --> Sup[ProcessSupervisor]
+  Sup -- restart on crash --> Spawner
+  Manager --> Metrics[ProcessMetricsCollector]
+  Manager --> Health[ProcessHealthChecker]
+  Manager --> Sweep[Liveness sweep<br/>defense-in-depth]
+  Sweep -- detect dead PID --> Sup
+```
+
+**存活掃描（liveness sweep）** 是一種縱深防禦機制：即使程序在結束時未觸發結束訊號，掃描機制仍會偵測到已死亡的 PID（預設每 `livenessSweepIntervalMs` 即 30 秒執行一次），並通知監督器依策略進行重啟。
+
+## 權杖（Token） {#tokens}
+
+| 權杖 |
+| ----------------------- |
+| `PM_CONFIG_TOKEN` |
+| `PM_MANAGER_TOKEN` |
+| `PM_REGISTRY_TOKEN` |
+| `PM_SPAWNER_TOKEN` |
+| `PM_METRICS_TOKEN` |
+| `PM_HEALTH_TOKEN` |
+
+## 生命週期 {#lifecycle}
+
+`ProcessManager` 會註冊為單例（singleton）服務。在應用程式關閉時，系統會執行 `shutdown({ timeout?, force? })` 以優雅地終止所有已啟動的處理程序與執行池（遵循 `gracefulShutdownTimeout` 設定）。
+
+管理員的關閉是不可逆的終止操作：它會立即關閉新處理程序與執行池的准入，並接管已在進行中的初始化流程。並行與重複的呼叫會共用同一個 Promise 與結果；後續傳入的 `force` 參數不會取代第一次呼叫的原則。系統會在逾時時限內嘗試清理每一個執行池與背景工作程式，並收集錯誤而非將其隱藏。若超過期限或排空／終止失敗，該 Promise 會遭到拒絕，且即使背景工作程式稍後才結束，該狀態仍維持為已拒絕。請在進行復原之前，先檢查保留的所有權與原生處理程序證據；再次呼叫 `shutdown()` 並不能作為乾淨退出的證明。
+
+Omnitron 的應用程式 `stopAll` 是另一項獨立且可逆的操作：它會停止應用程式控制代碼並回報彙總失敗，同時保留管理員以便後續明確啟動。終止性質的管理員關閉屬於常駐執行擁有者或 Titan 的應用程式生命週期。
+
+## 隔離模式 {#isolation-modes}
+
+| 隔離模式 | 底層實作             | 適用情境                                                     |
+| -------- | -------------------- | ------------------------------------------------------------ |
+| `worker` | `worker_threads`     | CPU 密集型工作、低 IPC 延遲；支援共享記憶體選項（預設）       |
+| `child`  | `child_process.fork` | 強隔離性，即使發生當機也不會連帶影響同儕程式                 |
+| `none`   | 呼叫端的處理程序     | 測試用途。不會為背景工作程式建立 Netron 管理用戶端。         |
+
+即使 `isolation` 設為 `'worker'`，`execArgv` 仍會強制使用 `child`：工作執行緒（worker threads）不接受 Node CLI 旗標。
+
+沙箱化是一個獨立的選項，即啟動（spawn）設定中的 `security.isolation`（`'none' | 'vm' | 'container'`）。它不會用來選擇啟動策略。目前 `'vm'` 與 `'container'` 皆尚未實作——兩者都會啟動與父處理程序共用檔案系統與網路的普通子處理程序，並在啟動時透過警告說明此事。請勿將這兩者視為安全邊界。
+
+## 傳輸方式選擇 {#transport-choice}
+
+| 傳輸方式 | 適用情境                                        |
+| -------- | ----------------------------------------------- |
+| `unix`   | 本機 IPC；在同一台主機上擁有最低延遲            |
+| `tcp`    | 跨主機的背景工作程式；可視需要搭配 TLS 加密     |
+| `ws`     | 位於代理伺服器後方的長生命週期背景工作程式      |
+
+## 反模式 {#anti-patterns}
+
+- **在 `child` 隔離模式中執行極小型任務。** 分岔（fork）處理程序約有 50 ms 的啟動成本。請將此模式保留給長生命週期的工作或預先預熱的執行池。
+- **未設定重啟原則。** 若未設定 `restartPolicy: { backoff }`，持續當機的背景工作程式會以全速不斷重新啟動。務必設定帶有上限的指數退避（exponential backoff）。
+- **未使用 `@OnShutdown`。** 在任務執行中途遭到終止的背景工作程式會遺失正在處理中的工作。請在關閉勾點（shutdown hook）中排空佇列。
+- **透過 IPC 共享可變狀態。** IPC 的用途是傳遞訊息，而非共享可變狀態。若需要共享狀態，請將其存放於 Redis 或資料庫中。
+
+## 工作流程失敗與復原 {#workflow-failure-and-recovery}
+
+`@Workflow()`、`@Stage({ dependsOn, timeout, retries })` 與 `@Compensate(stageName)` 皆由 Titan PM 執行。相依性驗證使用 Titan 共用的 `dependencyBatches` 公用程式（Omnitron 應用程式啟動時亦使用同一公用程式）。缺少前置條件、重複的階段名稱與循環相依都會在任何副作用開始前遭到拒絕。補償（compensation）的宣告順序並不影響執行；子類別的中繼資料也不會改變其父工作流程。
+
+單一實例一次只能執行一次。若需要獨立的並行執行，請使用各自獨立的實例。每次後續執行都會取得新的執行 ID 與全新的階段結果。當某個並行階段失敗時，系統會等待其執行中的同層級階段穩定結束後，再依相反的相依性順序補償已完成的階段。補償結果可於 `getContext().stages` 中檢視；若補償失敗，則會回傳包含原始失敗與復原失敗的 `AggregateError`，並封鎖該實例的重複使用。
+
+逾時不會取消任意的 JavaScript 處理函式。Titan 會回報 `WorkflowStageUncertainError`（由 `@omnitron-dev/titan-pm` 匯出）並將階段狀態標記為 `unknown`，接著封鎖自動重試、補償與實例重複使用。該處理函式仍可能在外部繼續完成執行。請在啟動新的工作流程之前，先核對並調解其實際產生的影響。在一般失敗後進行明確重試時，處理函式必須具備冪等性或以其他方式確保重試安全。無效的逾時／重試設定會在執行前遭到拒絕。
+
+這並非持久化工作流程執行，也不保證外部副作用的精確一次（exactly-once）執行。針對基礎設施操作，請使用[具備韌性的控制平面設計](../../omnitron/resilient-control-plane.md)中的日誌（journal）、副作用收據與調解合約。`@Actor()` 相容性裝飾器僅記錄中繼資料；它不會建立 Actor 信箱、序列化訊息或提供分散式 Actor 監管機制。
+
+## 確認處理程序終止 {#confirmed-process-termination}
+
+`kill()` 會在終止並完成清理後解析為 `true`，僅在該處理程序未註冊時才解析為 `false`。未獲確認的退出會拒絕該 Promise 並保留背景工作程式控制代碼以供重試。僅發送訊號、關閉 IPC 通道或超過期限，皆不構成退出的證明。`SIGKILL` 會選擇立即強制關閉；而對監管者（supervisor）子處理程序而言，傳入選用的 `shutdownTimeout` 會走入相同的管理員清理路徑。
+
+監管者停止與執行池銷毀會嘗試處理每一個所擁有的子處理程序，並回報彙總失敗。成功停止的子處理程序會從所有權中移除；尚存者則會維持註冊狀態，且在拆解期間會停用自動復原。執行池銷毀也會併入已准入的啟動任務，防止延遲啟動的背景工作程式逃脫停止流程。請在排除所回報的原因後重試該操作；切勿將逾時解讀為可在未確認終止的處理程序之上直接啟動替代者的許可。
+
+## 延伸閱讀 {#see-also}
+
+- [韌性機制／重試](../resilience/retry.md)、[斷路器](../resilience/circuit-breaker.md)
+- [`titan-metrics`](./metrics.mdx) — 在 `monitoring.metrics: true` 時收集處理程序指標
+- [`titan-events`](./events.mdx) — 跨處理程序事件傳遞

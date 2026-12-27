@@ -1,0 +1,71 @@
+---
+id: "zh-tw/titan/modules/community"
+slug: "/zh-tw/docs/titan/modules/community"
+title: "社群模組"
+description: "瞭解打包、撰寫文件與分享社群 Titan 模組的慣例。"
+locale: "zh-tw"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# 社群模組 {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+目前尚未有已註冊的社群維護 Titan 模組。隨著生態系成長，本頁面將成為這些模組的正式集中彙整處。
+
+## 何謂社群模組 {#what-counts-as-a-community-module}
+
+社群模組是指符合下列條件的第三方套件：
+
+1. 遵循 Titan 模組慣例——匯出一個帶有 `.forRoot(...)`（理想情況下也包含 `.forRootAsync(...)`）的類別。
+2. 相依於 `@omnitron-dev/titan`，並（選擇性）相依於 `@omnitron-dev/titan-redis` 或其他生態系模組。
+3. 發布至公開登錄庫（npm、GitHub Packages 等）。
+4. 由 `omnitron-dev` 組織以外的維護者負責維護。
+
+## 採用社群模組——檢查要點 {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+具體來說，請檢查以下項目：
+
+- **生命週期相容性。** 它是否妥善實作了 `OnInit` / `OnStart` / `OnStop` / `OnDestroy`？違反生命週期規範會在關閉時造成資源洩漏。
+- **權杖隔離性。** 它是否為所有服務都匯出了具型別的權杖？透過字串鍵值解析的模組較為脆弱。
+- **組態驗證。** `forRoot` 選項介面是否具備 Zod schema，還是會在組態錯誤首次使用時直接崩潰？
+- **測試覆蓋率。** 套件是否隨附涵蓋公開 API 的測試套件？
+- **維護狀況。** 最後一次提交是什麼時候？維護者是否會回應議題？
+
+## 發布您自己的模組 {#publishing-your-own}
+
+快速摘要：
+
+1. **套件命名慣例。** 將其命名為 `<your-scope>/titan-<purpose>`（例如 `@acme/titan-stripe`）。
+2. **模組類別。** 匯出一個 `XxxModule` 類別，至少具備 `.forRoot(options)`。若您的組態相依於其他提供者，請一併加上 `.forRootAsync(...)`。
+3. **README。** 記錄 `forRoot` 選項、匯出的服務與權杖，並提供精簡的快速入門指南。
+4. **授權條款。** MIT 或 Apache 2.0 是最友善的預設選擇。
+5. **通知我們。** 向 `omnitron-dev/omni` 提交 PR，將您的模組加入本頁面。請附上套件網址、一句話的用途說明以及維護承諾。
+
+→ **完整逐步指南：**[撰寫模組](../modules-system/authoring-modules.md)涵蓋了標準套件骨架、每個慣例檔案、選項 + 權杖 + 服務 + 模組類別 + 桶狀匯出檔（barrel）+ README，以及能區分精良模組與倉促拼湊模組的慣例檢查清單。
+
+## 未來項目 {#future-entries}
+
+一旦有社群模組完成註冊，每個模組都會在本章節擁有自己的頁面，並帶有 `<span class="module-badge">community</span>` 標籤。讀者一眼就能看出該模組屬於第三方套件，在採用前應先行稽核。
+
+如需標準的 Titan 生態系模組，請參閱[官方模組](./index.mdx)。

@@ -1,0 +1,71 @@
+---
+id: "id/titan/modules/community"
+slug: "/id/docs/titan/modules/community"
+title: "Modul Komunitas"
+description: "Temukan konvensi untuk mengemas, mendokumentasikan, dan membagikan modul Titan komunitas."
+locale: "id"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# Modul Komunitas {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+Belum ada modul Titan yang dikelola komunitas yang terdaftar saat ini. Halaman ini menjadi rumah kanonis bagi modul-modul tersebut seiring berkembangnya ekosistem.
+
+## Apa yang termasuk modul komunitas {#what-counts-as-a-community-module}
+
+Modul komunitas adalah paket pihak ketiga yang:
+
+1. Mengikuti konvensi modul Titan — mengekspor sebuah kelas dengan `.forRoot(...)` (dan idealnya `.forRootAsync(...)`).
+2. Bergantung pada `@omnitron-dev/titan` dan (secara opsional) `@omnitron-dev/titan-redis` atau modul ekosistem lainnya.
+3. Dipublikasikan ke registri publik (npm, GitHub Packages, dll.).
+4. Dikelola di luar organisasi `omnitron-dev`.
+
+## Mengadopsi modul komunitas — hal yang perlu diperiksa {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+Secara spesifik:
+
+- **Kepatuhan siklus hidup.** Apakah modul mengimplementasikan `OnInit` / `OnStart` / `OnStop` / `OnDestroy` dengan benar? Pelanggaran siklus hidup akan membocorkan sumber daya saat aplikasi dimatikan.
+- **Isolasi token.** Apakah modul mengekspor token bertipe untuk semua layanannya? Modul yang melakukan resolusi berdasarkan kunci string bersifat rapuh.
+- **Validasi konfigurasi.** Apakah antarmuka opsi `forRoot` memiliki skema Zod, atau langsung crash saat pertama kali digunakan ketika konfigurasinya buruk?
+- **Cakupan pengujian.** Apakah paket menyertakan rangkaian pengujian yang menguji API publiknya?
+- **Pemeliharaan.** Kapan commit terakhir dilakukan? Apakah pengelolanya menanggapi isu (*issue*)?
+
+## Memublikasikan modul Anda sendiri {#publishing-your-own}
+
+Ringkasan cepat:
+
+1. **Konvensi paket.** Beri nama `<your-scope>/titan-<purpose>` (misalnya `@acme/titan-stripe`).
+2. **Kelas modul.** Ekspor kelas `XxxModule` dengan setidaknya `.forRoot(options)`. Tambahkan `.forRootAsync(...)` jika konfigurasi Anda bergantung pada penyedia (*provider*) lain.
+3. **README.** Dokumentasikan opsi `forRoot`, layanan dan token yang diekspor, serta panduan mulai cepat minimal.
+4. **Lisensi.** MIT atau Apache 2.0 adalah pilihan default yang paling ramah.
+5. **Beri tahu kami.** Buka PR ke `omnitron-dev/omni` untuk menambahkan modul Anda ke halaman ini. Sertakan URL paket, pernyataan tujuan satu baris, dan komitmen pemeliharaan.
+
+→ **Panduan langkah demi langkah lengkap:** [Menulis modul](../modules-system/authoring-modules.md) membahas kerangka paket kanonis, setiap berkas konvensional, opsi + token + layanan + kelas modul + barrel + README, beserta daftar periksa konvensi yang membedakan modul yang matang dari modul yang dibuat asal jadi.
+
+## Entri mendatang {#future-entries}
+
+Setelah modul komunitas terdaftar, masing-masing akan mendapatkan halamannya sendiri di bagian ini dengan chip `<span class="module-badge">community</span>`. Pembaca langsung mengetahui sekilas bahwa modul tersebut berasal dari pihak ketiga dan harus diaudit sebelum diadopsi.
+
+Untuk ekosistem Titan kanonis, lihat [Modul resmi](./index.mdx).

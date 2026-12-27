@@ -4,6 +4,9 @@ import { expect, test } from '@playwright/test';
 
 const output = resolve(import.meta.dirname, '..', process.env.LUMEN_OUT_DIR || 'build');
 const directory = new URL('../src/site/examples/', import.meta.url);
+const translatedLocales = new Set([
+  'ru', 'uk', 'es', 'fr', 'de', 'ja', 'zh', 'pt-br', 'ko', 'zh-tw', 'pl', 'it', 'tr', 'vi', 'id',
+]);
 
 test('every registered example mounts from the same module as its displayed source', async ({ page }) => {
   test.setTimeout(180_000);
@@ -12,9 +15,11 @@ test('every registered example mounts from the same module as its displayed sour
   page.on('console', message => { if (message.type() === 'error') failures.push(message.text()); });
   const expected = (await readdir(directory)).filter(file => file.endsWith('.tsx')).sort();
   const shown = new Set();
-  // Examples also appear outside the Prism guides. Inspect the built HTML
-  // generation so page discovery follows emitted routes, including MDX pages.
-  for (const file of (await readdir(output, { recursive: true })).filter(file => file.endsWith('.html')).sort()) {
+  // Examples also appear outside the Prism guides. Inspect the built English
+  // HTML generation so page discovery follows emitted routes, including MDX pages.
+  for (const file of (await readdir(output, { recursive: true }))
+    .filter(file => file.endsWith('.html') && !translatedLocales.has(file.split(sep)[0].replace(/\.html$/, '')))
+    .sort()) {
     if (!(await readFile(resolve(output, file), 'utf8')).includes('data-component="PrismExample"')) continue;
     const route = '/' + file.split(sep).join('/').replace(/\.html$/, '').replace(/\/index$/, '');
     await page.goto(route === '/index' ? '/' : route);

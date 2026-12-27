@@ -1,0 +1,135 @@
+---
+sidebar_position: 2
+id: "vi/titan/modules/module-map"
+slug: "/vi/docs/titan/modules/module-map"
+title: "Bản đồ mô-đun"
+description: "Các phụ thuộc giữa các gói, adapter tùy chọn và ranh giới tích hợp do ứng dụng tự quản lý."
+locale: "vi"
+canonicalId: "titan/modules/module-map"
+canonicalSha256: "6ab48a58e6cb3f46"
+---
+
+# Bản đồ mô-đun {#module-map}
+
+Cái nhìn tổng quan về mọi mô-đun trong hệ sinh thái Titan — mô-đun nào phụ thuộc vào mô-đun nào, mô-đun nào có thể thay thế cho nhau và những tổ hợp nào thường xuất hiện trong các backend thực tế.
+
+## Đồ thị phụ thuộc {#dependency-graph}
+
+```mermaid
+flowchart LR
+  Lock[titan-lock] -- managed client --> Redis[titan-redis]
+  Discovery[titan-discovery] -. managed or explicit client .-> Redis
+  Rate[titan-ratelimit] -. Redis storage .-> Redis
+  Notify[titan-notifications] -. optional managed connection settings .-> Redis
+  Cache[titan-cache] -- caller supplied --> L2[IL2CacheAdapter]
+  Scheduler[titan-scheduler] -- caller supplied --> Persistence[Persistence provider]
+  PM[titan-pm] -- package dependency --> Metrics[titan-metrics]
+  Lumen[titan-lumen] -- package dependency --> Database[titan-database]
+  Mailer[titan-mailer] -. notifications entry .-> Notify
+```
+
+Sơ đồ này đặt tên cho từng kết nối hoặc cạnh phụ thuộc giữa các gói. Nó không ngụ ý rằng một tính năng sẽ tự động khởi chạy. Bộ nhớ đệm token của JWT nằm nội bộ trong `titan-auth`; nó không sử dụng `titan-cache`. Tùy chọn thông báo sử dụng một Redis store hoặc một `IPreferenceStore` của ứng dụng, chứ không dùng một mô-đun cơ sở dữ liệu ngầm định nào. Health nhận các kết nối thông qua các tùy chọn của nó. Relay tiếp nhận các transport/sink từ phía ứng dụng.
+
+## Phạm vi cài đặt {#install-footprint}
+
+Bảng dưới đây liệt kê các **phụ thuộc runtime của bên thứ ba được khai báo bởi từng gói**, không bao gồm các gói nội bộ của Omnitron và các gói khai báo kiểu TypeScript. Bảng này không khẳng định có connector cho mọi thư viện được liệt kê. Phiên bản phụ thuộc lấy từ bản phát hành workspace và lockfile đã chọn.
+
+| Gói | Thư viện runtime |
+| --- | --- |
+| `titan-auth` | `jose`, `reflect-metadata` |
+| `titan-cache` | `msgpackr`, `reflect-metadata` |
+| `titan-database` | `@kysera/audit`, `@kysera/core`, `@kysera/dal`, `@kysera/dialects`, `@kysera/executor`, `@kysera/infra`, `@kysera/migrations`, `@kysera/repository`, `@kysera/rls`, `@kysera/soft-delete`, `@kysera/timestamps`, `kysely`, `zod` |
+| `titan-discovery` | `ioredis` |
+| `titan-events` | `node-cron`, `zod` |
+| `titan-health` | — |
+| `titan-lock` | — |
+| `titan-lumen` | `@modelcontextprotocol/server`, `typescript`, `zod` |
+| `titan-mailer` | `nodemailer`, `reflect-metadata` |
+| `titan-metrics` | — |
+| `titan-notifications` | `ioredis`, `minimatch`, `msgpackr`, `reflect-metadata` |
+| `titan-pm` | `pino`, `reflect-metadata` |
+| `titan-ratelimit` | `reflect-metadata` |
+| `titan-redis` | `ioredis` |
+| `titan-scheduler` | `cron-parser`, `node-cron`, `reflect-metadata` |
+| `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
+| `titan-telemetry-relay` | — |
+
+Phần lõi của Titan sử dụng Pino để ghi log, Zod để kiểm định dữ liệu, `ws` cho giao vận WebSocket, `yaml` cho cấu hình YAML và các gói Netron/codec nội bộ. Các decorator RLS tích hợp sẵn sử dụng Kysera RLS. `titan-auth` dùng `jose` và bộ nhớ đệm token riêng; `titan-metrics` không sử dụng thư viện metrics runtime bên ngoài nào.
+
+Các peer dependency được tách riêng: hầu hết các gói đều yêu cầu Titan. Các driver cơ sở dữ liệu (`pg`, `mysql2`, `better-sqlite3`) và Kysely cho lưu trữ SQL của metrics phụ thuộc vào backend được chọn. Gói notifications khai báo các peer thư viện email/SMS/push tùy chọn, nhưng entry gốc của nó chỉ cung cấp các lớp cơ sở trừu tượng, không phải các tích hợp Twilio/FCM/SMTP làm sẵn. Hãy dùng `titan-mailer/notifications` cho kênh Nodemailer cụ thể.
+
+## Các stack phổ biến {#common-stacks}
+
+### Dịch vụ Web API {#web-api-service}
+
+Bắt đầu với Config và Logger, sau đó chọn auth, database, cache, health hoặc metrics tùy theo nhu cầu của ứng dụng. Memory cache và xác thực JWT không cần Redis. Chỉ thêm L2 adapter đã cấu hình khi cần bộ nhớ đệm dùng chung.
+
+### Cụm worker {#worker-fleet}
+
+Sử dụng `titan-pm` cho các worker, `titan-scheduler` để điều phối tác vụ theo lịch, và một lock provider được kết nối tường minh để phối hợp kích hoạt bộ lập lịch. Lock không đảm bảo các tác động bên ngoài chỉ xảy ra đúng một lần (exactly-once). Hãy lưu trữ tính lũy đẳng (idempotency) và kết quả nghiệp vụ tại ranh giới giao dịch của thao tác. Xem [Cụm worker](../recipes/worker-fleet.md).
+
+### Cổng thông báo {#notification-gateway}
+
+Sử dụng `titan-notifications` cho các thao tác transport/kênh và luồng sự kiện tách biệt `NotificationPublisher` / `NotificationWorkerService` khi cần lưu trữ thông báo và gửi tín hiệu tới client. Để gửi SMTP bền vững, hãy dùng SQL outbox worker của mailer. Các luồng này có payload và yêu cầu vòng đời khác nhau.
+
+### Ứng dụng đa thực thể {#multi-instance-app}
+
+Thêm `titan-discovery` khi các node ngang hàng cần một Redis registry. Mô-đun này có thể bắc cầu tới một kết nối Redis được quản lý hoặc tự mở một kết nối tường minh. Hãy kiểm tra để chắc chắn tích hợp Netron đã thực sự khởi tạo trước khi dựa vào các địa chỉ được khám phá.
+
+### Node biên / ngoại tuyến {#edge--offline-node}
+
+Một telemetry relay có WAL bền vững sẽ thử gửi lại các batch đang được giữ lại. Ứng dụng tự chịu trách nhiệm về xác thực, commit ở phía sink và khử trùng lặp. Việc tiếp nhận vào bộ nhớ và giới hạn lưu giữ WAL có thể để lại khoảng thời gian mất dữ liệu; xem [gửi dữ liệu và khôi phục](./telemetry-relay.mdx#delivery-and-recovery).
+
+## Các mô-đun tương tự — khi nào dùng mô-đun nào? {#similar-modules--when-which}
+
+| Nhu cầu | Bề mặt API | Ranh giới |
+| --- | --- | --- |
+| Sự kiện nội bộ tiến trình | `titan-events` | Lưu lịch sử trong bộ nhớ, không có broker bền vững xuyên tiến trình |
+| Giao vận thông báo | `titan-notifications` | Mặc định dùng Redis Streams/Rotif; tự cấu hình các kênh và consumer |
+| Email giao dịch | `titan-mailer` | Chấp nhận ở tầng SMTP; SQL outbox bền vững là một luồng riêng |
+| Thực thi định kỳ theo thời gian | `titan-scheduler` | Phải đăng ký handler mỗi lần khởi động; không thể khôi phục closure đã tuần tự hóa |
+| Giám sát tiến trình | `titan-pm` | Quyền sở hữu tường minh đối với spawn/pool/shutdown |
+| Lịch sử metric | `titan-metrics` | Registry kèm theo lịch sử dạng hàng đợi/bền vững tách riêng |
+| Gửi telemetry tổng quát | `titan-telemetry-relay` | Transport và sink do bên gọi tự cung cấp |
+| Dữ liệu byte đối tượng | `titan-storage` | Ứng dụng tự quản lý phân quyền và các giao dịch metadata |
+| Dịch vụ tài liệu | `titan-lumen` | Cấu hình tường minh quyền truy cập tài liệu và nơi lưu trữ biên soạn |
+
+## Ma trận thay thế / chồng chéo {#replacement--overlap-matrix}
+
+| So sánh | Điểm khác biệt |
+| --- | --- |
+| Cache và Redis | Cache bổ sung cơ chế loại bỏ (eviction), tuần tự hóa và các tầng cục bộ; chỉ riêng Redis không tự tạo ra cache adapter |
+| Events và notifications | Handler/lịch sử cục bộ so với giao vận và phân phối theo kênh |
+| Scheduler và locks | Bộ định thời quyết định thời điểm gọi; lock điều phối quyền thuê (lease), không đảm bảo hoàn tất bền vững |
+| Metrics và `prom-client` | Titan sở hữu lưu trữ chuỗi thời gian và một registry riêng; đầu ra dạng văn bản tùy chọn không đồng nghĩa với tương đương API |
+| Health và HTTP probes | Health trả về kết quả; một HTTP listener phải định tuyến các kết quả đó |
+| Mailer và lớp nền email của notification | Mailer triển khai việc gửi SMTP; lớp nền của notification là một điểm mở rộng |
+
+## Vai trò của Redis {#where-redis-sits}
+
+| Thành phần sử dụng | Hành vi kết nối |
+| --- | --- |
+| Lock | Chọn `redisClientName` thông qua `REDIS_MANAGER` |
+| Discovery | Dùng client nội bộ của manager trừ khi `redisUrl` / `redisOptions` tạo một kết nối độc lập |
+| Rate limit | Phân giải token client mặc định khi dùng Redis; hiện tại async factory cũng inject nó cả cho tùy chọn bộ nhớ |
+| Notifications | Cấu hình `redis` tường minh được ưu tiên; nếu không sẽ suy xuất các kết nối Rotif từ thiết lập client được quản lý; nếu thiếu cả hai thì transport mặc định dùng localhost |
+| Cache | Yêu cầu cung cấp một L2 adapter; `ioredis` thuần không triển khai hợp đồng adapter đó |
+| Scheduler | `RedisPersistenceProvider` nhận client của nó từ phía ứng dụng |
+
+Cấu hình các client có tên trong `TitanRedisModule.forRoot({ clients: [...] })`. `forFeature(['name'])` chỉ công khai token cho các client mà manager đã biết; nó không tạo ra các server được cấu hình riêng hay lựa chọn database riêng. Hãy sử dụng tiền tố khóa (key prefix) và ACL của server một cách có chủ đích. Cách dùng database đánh số không thể di chuyển sang Redis Cluster và không cô lập được các kênh pub/sub.
+
+## Thứ tự vòng đời — từ đầu đến cuối {#lifecycle-order--first-to-last}
+
+Titan sắp xếp thứ tự các phụ thuộc mô-đun đã khai báo và giải phóng các provider được theo dõi. Nó không thể suy luận một phụ thuộc được tạo bởi closure, biến toàn cục hoặc lời gọi constructor thủ công. Không có thứ tự phổ quát nào như cache trước auth hay metrics trước relay: các gói đó không khai báo những cạnh phụ thuộc như vậy.
+
+Đọc thêm tại [tài liệu tham khảo vòng đời](./lifecycle-reference.mdx). Đối với các worker và adapter do ứng dụng tự quản lý, hãy dừng các producer, chờ các tác vụ đang chạy hoàn tất, sau đó flush/đóng các store và kết nối của chúng.
+
+## Chọn đúng phân tầng {#picking-the-right-tier}
+
+Built-in chỉ các entry point đi kèm sẵn với Titan; official chỉ các gói được bảo trì trong workspace này; community chỉ các gói của bên thứ ba. Hãy lựa chọn dựa trên API được triển khai và hợp đồng backend. Nhãn nguồn gốc không phải là chứng nhận về độ ổn định, hiệu năng hay tính bền vững.
+
+## Xem thêm {#see-also}
+
+- [Chỉ mục mô-đun](./index.mdx) — danh sách phẳng theo từng phân tầng
+- [Xây dựng mô-đun](../modules-system/authoring-modules.md) — các quy ước mà mọi mô-đun chính thức đều tuân theo
+- [Công thức mẫu](../recipes/index.md) — các tổ hợp cụ thể giúp giải quyết những bài toán thực tế

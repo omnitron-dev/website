@@ -1,0 +1,463 @@
+---
+id: "tr/titan/modules/logger"
+slug: "/tr/docs/titan/modules/logger"
+title: "Logger Modülü"
+description: "Yapılandırılmış uygulama günlüklemesini, alt bağlamları ve kayıtları alan transport'u yapılandırın."
+locale: "tr"
+canonicalId: "titan/modules/logger"
+canonicalSha256: "81916da8f352f498"
+---
+
+# Logger Modülü {#loggermodule}
+
+<span class="module-badge">yerleşik · @omnitron-dev/titan · /module/logger</span>
+
+Altı günlük seviyesine, bağlı bağlama sahip alt logger'lara, bir işlemci hattına
+(dönüştürme / eleme), pino tabanlı yerel maskelemeye (redaction), ham akış ve
+`ITransport` dağıtımına (fan-out), isteğe bağlı okunabilir çıktıya (pretty-print),
+servis bazlı otomatik bağlamaya, dekoratör tabanlı özellik enjeksiyonuna ve
+metot düzeyinde otomatik enstrümantasyona sahip yapılandırılmış pino tabanlı günlükleme.
+Her Titan uygulaması tarafından çekirdek modül olarak **otomatik yüklenir**
+(`disableCoreModules: true` ayarlanmadıkça). Ek bir kurulum gerektirmez —
+`@omnitron-dev/titan` paketiyle birlikte gelir.
+
+Varsayılan olarak logger, asenkron bir stdout hedefine (veya stdout ile
+sağladığınız ek `destinations`/`transports` hedefleri üzerinden çalışan bir pino
+`multistream` akışına) satır başına bir kayıt olacak şekilde **yapılandırılmış JSON**
+yazar. Geliştirme ortamında renklendirilmiş, insan tarafından okunabilir çıktı için
+`prettyPrint` ayarını etkinleştirin. [pino](https://getpino.io) üzerine kuruludur;
+ürettiği JSON çıktısı, günlük toplayıcıların (Loki, ELK, Datadog) beklediği biçimdedir.
+
+## Ne zaman ihtiyacınız olur {#when-you-need-it}
+
+- **Her arka uç servisi.** Yapılandırılmış bir logger, üretim ortamı için vazgeçilmezdir.
+- **Çağrı bazlı bağlam yayılımı.** İzleme kimlikleri (trace ID), istek kimlikleri ve
+  kullanıcı kimlikleri alt logger'lar aracılığıyla her günlük satırına otomatik olarak eklenir.
+- **Birden fazla hedef.** Veri alımı için asenkron stdout'un yanı sıra ek
+  `destinations` ham akışları ve/veya `ITransport` alıcıları (dosya, soket,
+  ClickHouse / Loki / OTLP alıcısı).
+- **Dönüştürme / eleme hattı.** `processors` hattı üzerinden her satırı zenginleştirin
+  veya gürültülü kayıtları eleyin (sıcak yolda çalışır, alt logger'lar tarafından
+  miras alınır).
+- **Seçici maskeleme.** Kimlik doğrulama başlıklarını ve kişisel verileri (PII)
+  çıktıya ulaşmadan önce pino'nun yerleşik `redact` özelliği (veya bir
+  `RedactionProcessor`) ile temizleyin.
+- **Okunabilir geliştirme çıktısı.** Yerelde renklendirilmiş, insan tarafından
+  okunabilir satırlar için `prettyPrint`; üretimde ise yapılandırılmış JSON.
+
+## Hızlı başlangıç {#quickstart}
+
+```typescript
+import { createWriteStream } from 'node:fs';
+import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/logger';
+
+@Module({
+  imports: [
+    LoggerModule.forRoot({
+      level: 'info',
+      // Colorised human-readable output for dev; leave off (JSON) in prod.
+      prettyPrint: process.env.NODE_ENV !== 'production',
+      // pino-native redaction — pino-optimised, hot-path, supports
+      // path syntax + `*` wildcards. The simplest path for plain redaction.
+      redact: ['password', 'token', 'headers.authorization'],
+      // Processor pipeline — runs on every line (child loggers too). Use it
+      // for transform/drop logic; RedactionProcessor is the redaction case.
+      processors: [new RedactionProcessor(['ssn', 'creditCard'])],
+      // Raw-stream fan-out besides stdout (stdout is the first stream).
+      destinations: [
+        { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info' },
+      ],
+      // Object-receiving sinks, off the hot path + error-isolated.
+      // transports: [new HttpSinkTransport('https://logs.example/ingest')],
+    }),
+  ],
+})
+class AppModule {}
+```
+
+> **Pretty-print, işlemciler ve transport'lar birlikte çalışır.** Geliştirme
+> ortamında renklendirilmiş çıktı için `prettyPrint` ayarını etkinleştirin
+> (pino-pretty aracılığıyla); üretimde yapılandırılmış JSON için kapalı bırakın.
+> `processors` her satırda çalışır ve kayıtları dönüştürebilir veya eleyebilir;
+> `transports` ise ayrıştırılmış her kaydı sıcak yol dışında alır. Yukarıdaki
+> `RedactionProcessor` gerçekten maskeleme yapar — ancak düz yol maskelemesi için
+> `redact` seçeneği daha basittir ve pino için optimize edilmiştir. Aşağıdaki
+> [İşlemciler](#redaction-and-enrichment) ve [Ek hedefler](#extra-sinks-destinations-and-transports)
+> bölümlerine bakın.
+
+## `ILogger` arayüzü {#the-ilogger-interface}
+
+Pino tarzı, **önce nesne (object-first)** imzaları (bağlı nesne ilk sırada gelir,
+ardından isteğe bağlı mesaj yer alır). Altı seviye, seviye sorgulama ve bir
+zamanlama yardımcısı sunar:
+
+```typescript
+interface ILogger {
+  // Six levels — object-first (obj, msg?, ...args) or (msg, ...args)
+  trace(obj: object, msg?: string, ...args: any[]): void;
+  trace(msg: string, ...args: any[]): void;
+  debug(obj: object, msg?: string, ...args: any[]): void;
+  debug(msg: string, ...args: any[]): void;
+  info(obj: object,  msg?: string, ...args: any[]): void;
+  info(msg: string,  ...args: any[]): void;
+  warn(obj: object,  msg?: string, ...args: any[]): void;
+  warn(msg: string,  ...args: any[]): void;
+  error(obj: object, msg?: string, ...args: any[]): void;
+  error(msg: string, ...args: any[]): void;
+  fatal(obj: object, msg?: string, ...args: any[]): void;
+  fatal(msg: string, ...args: any[]): void;
+
+  // Child logger with bound context — inherits the parent's pino
+  // config (level, redact, destinations) and adds the supplied
+  // bindings to every log line through it
+  child(bindings: object): ILogger;
+
+  // Timing helper — returns a stop() that logs the elapsed duration
+  time(label?: string): () => void;
+
+  // Level introspection / control
+  isLevelEnabled(level: LogLevel): boolean;
+  setLevel(level: LogLevel): void;
+  getLevel(): LogLevel;
+}
+```
+
+> **Önce nesne alan çağrılar.** İmzalar Pino tarzında olduğu için yapılandırılmış
+> bağlamı ilk argüman, mesajı ikinci argüman olarak geçin:
+> `logger.error({ err, userId }, 'repo failed')`. Tek argümanlı dize biçimi olan
+> `logger.info('done')` da çalışır.
+
+## Bir serviste kullanım {#usage-in-a-service}
+
+**`ILogger`** arayüzünü `LOGGER_TOKEN` (modülün kök logger'dan türettiği
+kullanışlı takma ad) aracılığıyla enjekte edin — veya `@Logger()` özellik
+dekoratörünü (aşağıda) kullanın. DI ile enjekte edilen `LoggerService`, bir
+`ILogger` değil, *modülün kendisidir* (`ILoggerModule`: `create` / `child` /
+`setLevel` / …); bir logger'a `loggerService.logger` veya
+`loggerService.create(name)` üzerinden ulaşabilirsiniz.
+
+```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
+  @Public()
+  async findById(id: string) {
+    this.logger.info({ id }, 'findById');         // object first, message second
+    try {
+      return await this.repo.findById(id);
+    } catch (e) {
+      this.logger.error({ id, err: e }, 'repo failed');
+      throw e;
+    }
+  }
+}
+```
+
+Servis bazlı bir etiket için bunu bir alt logger ile bağlayın
+(`this.logger.child({ service: 'UsersService' })`) — otomatik sınıf adı
+bağlama özelliği yoktur.
+
+## İstek bazlı alt logger'lar {#per-request-child-loggers}
+
+İstek kapsamlı bağlam (izleme kimlikleri, kullanıcı kimlikleri) için:
+
+```typescript
+@Public()
+async findById(id: string, @Context() ctx: NetronContext) {
+  const log = this.logger.child({
+    traceId:   ctx.traceId,
+    userId:    ctx.auth?.userId,
+    requestId: ctx.requestId,
+  });
+
+  log.info({ id }, 'findById');
+  return this.repo.findById(id);
+}
+```
+
+→ Tam başvuru için [Günlükleme / Alt Logger'lar](../logging/child-loggers.md)
+sayfasına bakın.
+
+## Dekoratörler {#decorators}
+
+```typescript
+import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
+```
+
+### `@Logger()` — özellik enjeksiyonu {#logger--property-injection}
+
+```typescript
+@Service({ name: 'users' })
+class UsersService {
+  @Logger() private readonly logger!: ILogger;
+
+  @Public()
+  async findById(id: string) {
+    this.logger.info({ id }, 'findById');
+  }
+}
+```
+
+### `@Log()` — metot otomatik günlükleme {#log--method-auto-logging}
+
+```typescript
+@Public()
+@Log()                                  // logs entry + exit at debug
+async findById(id: string) { /* … */ }
+
+@Public()
+@Log({ level: 'info', includeArgs: true, includeResult: false })
+async create(input: CreateInput) { /* … */ }
+```
+
+Seçenekler: `level` (`'trace'|'debug'|'info'|'warn'|'error'`),
+`includeArgs`, `includeResult`, `message`. Metodun örneği bir logger
+(`logger` / `_logger` / `log` özelliği) sunmalıdır; aksi takdirde dekoratör
+sessizce hiçbir işlem yapmaz.
+
+### `@Monitor()` — performans enstrümantasyonu {#monitor--performance-instrumentation}
+
+```typescript
+@Public()
+@Monitor()                              // logs duration + outcome
+async heavyComputation(input: Input) { /* … */ }
+```
+
+## Servisler ve yardımcılar {#services-and-helpers}
+
+| Sembol                | Amaç                                                   |
+| --------------------- | ------------------------------------------------------ |
+| `LoggerService`       | DI ile enjekte edilen logger yöneticisi (`ILoggerModule`): `create` / `child` / `setLevel` / `logger` getter |
+| `ConsoleTransport`    | Paketle birlikte gelen örnek `ITransport`; yapıcısı isteğe bağlı bir `ILogger` (konumsal) alır. `transports` üzerinden kaydedildiğinde, `write()` metodu ayrıştırılmış her kaydı sıcak yol dışında alır |
+| `RedactionProcessor`  | Yerleşik `ILogProcessor`; nokta ile ayrılmış yolları (konumsal `string[]`) maskeler. Her işlemci gibi sıcak yolda çalışır; düz yol maskelemesi için `redact` seçeneği daha basittir ve pino için optimize edilmiştir |
+| `createNullLogger()`  | Her şeyi yok sayan bir `ILogger` döndürür (testler) |
+| `isLogger(value)`     | Tür koruyucu (type guard)                              |
+
+## Ek hedefler: `destinations` ve `transports` {#extra-sinks-destinations-and-transports}
+
+Kayıtları stdout dışına dağıtmanın iki tamamlayıcı yolu vardır.
+
+**`destinations` — ham Pino akışları.** Her biri serileştirilmiş JSON
+satırını bir parça (chunk) olarak alır ve doğrudan Pino'nun `multistream`
+yapısına bağlanır. stdout her zaman ilk akıştır ve yavaş bir tüketicinin sıcak
+yolu tıkamaması için her kullanıcı akışı asenkron olarak sarmalanır
+(`LoggerService.initialize` içindeki akış seçme dalı ve `wrapAsyncStream`):
+
+```typescript
+import { Writable } from 'node:stream';
+
+class OtlpSink extends Writable {
+  constructor(private readonly endpoint: string) { super(); }
+  _write(chunk: Buffer, _enc: BufferEncoding, cb: (e?: Error | null) => void) {
+    fetch(this.endpoint, { method: 'POST', body: chunk }).then(() => cb(), cb);
+  }
+}
+
+LoggerModule.forRoot({
+  destinations: [
+    { stream: new OtlpSink('https://otel.internal/v1/logs'), level: 'info' },
+  ],
+})
+```
+
+**`transports` — nesne alan alıcılar.** Kayıtlı bir `ITransport`'un
+`write(record)` metodu **her günlük satırı için çağrılır**; işlemci hattından
+sonra ve yalnızca seviye filtresini geçen günlükler için tamamen serileştirilmiş
+kaydı **yeniden bir nesneye ayrıştırılmış** olarak alır. İletim bir
+macrotask ertelenir (Pino'nun sıcak yolunun dışında) ve her transport
+try/catch içinde izole edilir; böylece yavaş çalışan veya hata fırlatan bir
+transport günlüklemeyi engelleyemez veya bozamaz. `flush()`,
+`LoggerService.flush()` tarafından beklenir (`LoggerService.createTransportFanout`
+ve `LoggerService.flush`):
+
+```typescript
+import type { ITransport } from '@omnitron-dev/titan/module/logger';
+
+class HttpSinkTransport implements ITransport {
+  name = 'http-sink';
+  private buf: any[] = [];
+  constructor(private readonly url: string) {}
+  write(record: any) {                 // record is a parsed object
+    this.buf.push(record);
+  }
+  async flush() {                      // awaited on shutdown
+    if (this.buf.length === 0) return;
+    const batch = this.buf.splice(0);
+    await fetch(this.url, { method: 'POST', body: JSON.stringify(batch) });
+  }
+}
+
+LoggerModule.forRoot({
+  transports: [new HttpSinkTransport('https://logs.example/ingest')],
+})
+```
+
+> **Transport'ları `forRoot` aşamasında yapılandırın.** `ITransport.write()`
+> çağrılarını yönlendiren dağıtım (fan-out) akışı başlatma (init) sırasında ve
+> yalnızca o anda en az bir transport kayıtlıysa oluşturulur
+> (`LoggerService.initialize` içindeki multistream dalı). Bu nedenle başlatma
+> sonrasında çağrılan `addTransport()`, **yalnızca** logger başlangıçta ≥1
+> transport ile başlatıldıysa kayıtları iletir; başlangıçta sıfır transport
+> varsa dağıtım akışı oluşturulmaz, dolayısıyla sonradan eklenen bir
+> `addTransport()`'un `write()` metodu kayıt almaz (`flush()` yine de çalışır).
+> Garantili iletim için transport'ları baştan kaydedin.
+
+Ham bayt alıcıları (dosyalar, soketler, bir işletim sistemi toplayıcısı) için
+**`destinations`**, ayrıştırılmış kayıt nesnesini, sıcak yol izolasyonunu veya
+bir `flush()` yaşam döngüsünü istediğinizde ise **`transports`** kullanın.
+Yerleşik bir **`FileTransport`** veya yerleşik döndürme (rotation) yoktur —
+döndürmeli bir `destinations` akışı kullanın veya stdout'u işletim sistemi
+düzeyinde bir günlük toplayıcı ile gönderin.
+
+→ Bkz. [Günlükleme / Transport'lar](../logging/transports.md).
+
+## İletim hataları ve sınırlı çıktı {#delivery-failures-and-bounded-output}
+
+stdout dahil her ham hedef bağımsız bir hata sınırına sahiptir. Bir `ENOSPC`,
+senkron yazma istisnası, geri çağırma hatası veya yayılan akış hatası, sağlıklı
+hedeflere iletimi durduramaz ya da günlükleme çağrısının dışına sızamaz. Kalıcı
+bir günlük (durable journal) yapılandırılmış olsa bile JSON stdout, Pino'nun
+asenkron hedefini kullanır. Her yönlendirme kuyruğu 1 MiB ile sınırlandırılmıştır;
+stdout'un yerel arabelleği de ayrıca 1 MiB ile sınırlıdır. Kullanılamayan bir
+çıktının sınırsız işlem belleği tüketmesine izin vermek yerine kapasite aşımı
+sayılır.
+
+`LoggerService.getSinkHealth()`, alıcı başına bekleyen baytları, başarısız
+yazmaları, onaylanmamış baytları, düşürülen baytları ve geçerli hatayı döndürür.
+Gelecekteki kayıtlar için yeniden deneme aralıkları bir saniyeden otuz saniyeye
+kadar artar (backoff). Otuz saniye içinde onaylanmayan bir yazma belirsiz
+olarak kalır; özgün işlem sonuçlanana kadar söz konusu alıcıya yeni yazma
+kabul edilmez. Kapanan bir hedef, sahibi tarafından yenisiyle değiştirilmelidir.
+`ITransport` çağrılarının beş saniyelik bir gözlem bütçesi vardır; zaman aşımına
+uğrayan bir çağrı işlemde kalır ve yinelenmez. Diğer transport'lar kaydı
+bağımsız olarak almaya devam eder.
+
+Koruma mekanizması, kısmi iletimi bilinmeyen kayıtları yeniden oynatmaz.
+Kurtarılan bir alıcı, geçmiş boşluk sayaçlarını korurken gelecekteki kayıtları
+kabul edebilir. `flush()` sağlıklı hedefleri bekler ve iletim hatalarını
+toplar; herhangi bir alıcıda çözümlenmemiş veya geçmişe dönük onaylanmamış/düşürülmüş
+kayıt boşluğu varsa reddedilir (reject). Bu, her yazılabilir akışın `fsync`
+gerçekleştirdiğine dair bir iddia değil, iletim kanıtıdır. Senkron bir kalıcı
+günlük hedefi, günlükleme çağrısı dönmeden önce çağrılır; hata izolasyonu,
+o alıcı başarısız olduğunda bile uygulamanın devam etmesine olanak tanır.
+Onay gerektiren yerlerde iletim kanıtını inceleyin ve `flush()` işlemini
+bekleyin. Kapatma (shutdown) kodu, reddedilen bir flush işlemini başarılı
+kalıcılık olarak yorumlamamalıdır.
+
+## Maskeleme ve zenginleştirme {#redaction-and-enrichment}
+
+Maskelemenin (redaction) iki çalışma yolu vardır. **Düz yol maskelemesi** için
+**pino'nun yerleşik `redact` seçeneğini** tercih edin — `LoggerService`, kök
+logger'ı oluştururken bunu doğrudan pino'ya iletir (`LoggerService.initialize`
+içinde `redact: config.redact || []`). Alt logger'lar dahil her satır için
+pino'nun serileştirmesi içinde, sıcak yolda çalışır; pino için optimize
+edilmiştir ve pino yol sözdizimini (`*` joker karakterleri, köşeli parantez
+gösterimi) ve özel bir sansür (censor) için nesne biçimini destekler:
+
+```typescript
+LoggerModule.forRoot({
+  redact: ['password', 'token', 'apiKey', 'headers.authorization', '*.creditCard'],
+})
+```
+
+Liste ayrıca `ConfigService` üzerinden `logger.redact` altından da gelebilir
+(başlangıçta `getConfiguration` içinde okunur). Titan varsayılan olarak hiçbir
+şeyi maskelemez (`redact: config.redact || []`) — listeyi uygulama bazında ayarlayın.
+
+**Keyfi dönüştürme/eleme mantığı** (koşullu maskeleme, alanlar arası kurallar,
+hesaplanan değerler veya bir kaydı eleme) için `processors` hattını kullanın —
+sıcak yolda çalışır ve alt logger'lar tarafından miras alınır. Paketle birlikte
+gelen `RedactionProcessor`, basit nokta ile ayrılmış yol durumunu kapsar ve
+kaydedildiğinde gerçekten maskeleme yapar:
+
+```typescript
+import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
+
+LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard'])] });
+```
+
+Diğer şekillendirme gereksinimleri için:
+
+- **Her satırda statik alanlar** → `base`
+  (`forRoot({ base: { region, version } })`) veya `setContext(...)`; her ikisi de
+  pino'nun bağlamlarına (bindings) akar (bir işlemciden daha az zahmetlidir).
+- **İstek bazlı bağlam** (izleme kimliği, kullanıcı kimliği) → bir **alt logger** —
+  bkz. [İstek bazlı alt logger'lar](#per-request-child-loggers). Kapsam bazlı
+  alanları eklemenin deyimsel yolu budur.
+- **Satır başına dönüştürme veya eleme** → bir `processors` girdisi. Her biri
+  her günlük çağrısında çalışır ve değiştirilmiş kaydı ya da kaydı elemek için
+  `null`/`undefined` döndürür (`LoggerService.runProcessors`).
+- **Seviyeye göre filtreleme** → seviyeyi ayarlayın (`forRoot({ level })` veya
+  `setLevel`); pino, eşik altındaki kayıtları serileştirmeden önce eler (yalnızca
+  seviye kesmesi için eleyen bir işlemciden daha düşük maliyetlidir).
+
+→ Bkz. [Günlükleme / İşlemciler](../logging/processors.md).
+
+## İşlem hattı {#pipeline}
+
+```mermaid
+flowchart LR
+  Code[Service.logger.info]
+  Code --> Proc[processors<br/>transform / drop]
+  Proc -->|dropped| X[discarded]
+  Proc --> Bind[LoggerService<br/>base + child bindings]
+  Bind --> Pino[pino instance<br/>redact + serialise]
+  Pino --> Out1[stdout async / pino-pretty]
+  Pino --> Out2[destinations: file / socket]
+  Pino --> Fan[transport fan-out<br/>off hot path]
+  Fan --> T1[ITransport.write parsed record]
+```
+
+`processors` hattı ilk olarak çalışır (pino'nun `logMethod` kancası üzerinden,
+alt logger'lar tarafından miras alınır) ve bir kaydı eleyebilir. Dağıtım (fan-out),
+stdout — JSON veya `prettyPrint` ayarlandığında pino-pretty — ile varsa
+`destinations` akışları ve `ITransport` alıcılarını sıcak yol dışında besleyen
+bir dağıtım akışı üzerinde pino'nun `multistream` yapısıdır. Maskeleme,
+pino'nun serileştirmesi içinde (`redact`) ve/veya bir işlemci olarak gerçekleşir.
+
+## Token'lar {#tokens}
+
+| Token                       | Amaç                                 |
+| --------------------------- | ------------------------------------ |
+| `LOGGER_TOKEN`              | Varsayılan `ILogger`                 |
+| `LOGGER_SERVICE_TOKEN`      | `LoggerService` sarmalayıcısı        |
+| `LOGGER_OPTIONS_TOKEN`      | Çözümlenmiş seçenekler               |
+| `LOGGER_TRANSPORTS_TOKEN`   | Kayıtlı transport'lar                |
+| `LOGGER_PROCESSORS_TOKEN`   | Kayıtlı işlemciler                   |
+
+## Yapılandırmadan veya çalışma zamanında seviye ayarlama {#setting-the-level-from-config--at-runtime}
+
+ConfigModule yüklendiğinde, logger başlangıç ayarlarını **oluşturulma sırasında yalnızca bir kez** `logger.*` ad alanından okur — `logger.level`, `logger.prettyPrint`, `logger.redact`, `logger.base` ve benzeri (`LoggerService.getConfiguration`):
+
+```yaml
+logger:
+  level: debug
+```
+
+**Canlı bir `config:changed` aboneliği yoktur** — çalışma zamanında dosyayı düzenlemek, halihazırda oluşturulmuş bir logger'ın seviyesini güncellemez. Çalışan bir süreçte seviyeyi değiştirmek için `LoggerService` (veya herhangi bir `ILogger`) üzerinde doğrudan `setLevel()` çağrısı yapın:
+
+```typescript
+loggerService.setLevel('debug');   // or: logger.setLevel('debug')
+```
+
+## Kaçınılması gereken yaklaşımlar {#anti-patterns}
+
+- **Servislerde `console.log` kullanımı.** Framework'ü devre dışı bırakır — servis bazlı bağlam, seviye veya JSON biçimlendirmesi olmaz. Her zaman enjekte edilen logger'ı kullanın.
+- **Sıkı döngüler içinde loglama.** 100 bin yinelemeli bir döngü içindeki `debug` logu, filtrelense bile çıktıyı boğar. Logu döngünün dışına taşıyın veya seviyeyi yükseltin.
+- **Maskeleme olmadan loglarda kişisel veri (PII) tutmak.** Sunucu dışına gönderilen her veri için `redact` seçeneğini (yol maskelemesi için en basit yöntem olan yerel pino özelliği) — veya koşullu mantık için bir `RedactionProcessor` / özel processor — yapılandırın.
+- **İlk `ITransport` bileşenini başlatma sonrasında eklemek.** Fan-out akışı yalnızca `forRoot` sırasında ≥1 transport kayıtlıysa oluşturulur; başlangıçta hiç transport olmadan başlatılan bir logger'a sonradan `addTransport()` ile ekleme yapmak `write()` çağrılarını iletmez. Transport'ları baştan kaydedin.
+- **`processor.process()` içinde ağır işler yapmak.** Bu metot her satırda (seviye filtresinden sonra) çalışır. Hafif tutun; maliyetli gönderim işlemlerini sıcak yolun (hot path) dışında çalışan bir `ITransport` bileşenine aktarın.
+- **Event loop'u bloke eden senkron `destinations` akışları.** Her kullanıcı akışı asenkron olarak sarmalanır, ancak `_write` içinde bloke edici bir sistem çağrısı yapan bir akış yine de duraksamaya yol açar; ek hedefleri (sink) asenkron / bloke etmeyecek şekilde tutun.
+
+## Ayrıca bakınız {#see-also}
+
+- [Loglama / Genel Bakış](../logging/overview.md) — kavramsal rehber
+- [Loglama / Transport'lar](../logging/transports.md) — asenkron stdout, `destinations`, `ITransport` hedefleri
+- [Loglama / Processor'lar](../logging/processors.md) — dönüştürme / eleme hattı + maskeleme
+- [Loglama / Alt Logger'lar](../logging/child-loggers.md) — bağlı bağlam
+- [İzleme (Tracing)](../tracing.md) — log satırlarıyla otomatik ilişkilendirme

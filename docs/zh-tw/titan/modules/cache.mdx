@@ -1,0 +1,328 @@
+---
+id: "zh-tw/titan/modules/cache"
+slug: "/zh-tw/docs/titan/modules/cache"
+title: "titan-cache 快取"
+description: "在 Titan 中選擇快取存放區，並檢視鍵的過期、逐出與失效機制。"
+locale: "zh-tw"
+canonicalId: "titan/modules/cache"
+canonicalSha256: "8ac72da7d8237f84"
+---
+
+# titan-cache 快取 {#titan-cache}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-cache</span>
+
+提供 LRU/LFU 記憶體內快取，以及支援由呼叫端提供 L2 配接器（adapter）的多層快取，具備 TTL、標籤（tags）、可選壓縮與分割區檢視（partition views）功能。Single-flight 輔助函式會在單一處理程序內合併並行工作；它們並非分散式冪等性保證或交易邊界。
+
+```bash
+pnpm add @omnitron-dev/titan-cache
+```
+
+## 使用時機 {#when-you-need-it}
+
+- 使用每個處理程序各自上限受控的 LRU 或 LFU 快取高成本的讀取操作。
+- 透過明確設定的 L2 配接器共用儲存的值。
+- 使用 `createCacheGetOrSet` 或多層快取的 `getOrSet` 來減少重複的並行讀取。此協調僅限於目前執行個體內部，不會跨 Pod 運作。
+
+請針對您的工作負載量測快取命中率與資料庫負載；本模組不保證固定的效能提升倍數。快取未命中、逐出與後端服務中斷皆屬於正常情況。
+
+## 快速開始 {#quickstart}
+
+### 單層記憶體內快取 {#single-tier-in-memory}
+
+```typescript
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
+@Module({
+  imports: [
+    TitanCacheModule.forRoot({
+      maxSize:        5_000,
+      defaultTtl:     600,                    // seconds
+      evictionPolicy: 'lru',
+      enableStats:    true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### 搭配 L2 配接器的多層快取 {#multi-tier-l1-in-memory--l2-redis}
+
+```typescript
+import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
+
+export function sharedCache(adapter: IL2CacheAdapter) {
+  return TitanCacheModule.forRoot({
+    multiTier: true,
+    l1: { maxSize: 1_000, ttl: 60 },
+    l2: { client: adapter, ttl: 3600, prefix: 'cache:' },
+    trackL2Tags: true,
+    broadcastInvalidations: true,
+  });
+}
+```
+
+請圍繞所選後端實作 L2 合約介面（`get`、`set`、`mget`、`mset`、`delete`、`exists`、`keys`、`ttl`、`flush` 等）。原始的 Redis 連線本身並不符合該合約介面。若未提供 L2 用戶端，多層快取建構函式將使用記憶體內 L2。廣播失效通知（broadcast invalidation）還需要配接器提供選用的 `publishInvalidation` 與 `subscribeInvalidation` 方法。
+
+讀取操作會從 L1 穿透至 L2，並可能回填至 L1；由模組建立的快取會同時寫入這兩層（write-through）。這並非交易式的跨 Pod 一致性：L2 失敗可能會被視為快取未命中，或在變更操作中被忽略。
+
+### 非同步設定 {#async-configuration}
+
+```typescript
+TitanCacheModule.forRootAsync({
+  useFactory: (config: ConfigService) => ({
+    multiTier: config.get('cache.multiTier'),
+    l1: { maxSize: config.get('cache.l1.size'), ttl: config.get('cache.l1.ttl') },
+    l2: { client: redisAdapter, ttl: config.get('cache.l2.ttl') },
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `ICacheModuleOptions` {#icachemoduleoptions}
+
+| 選項 | 型別 | 預設值 |
+| ----------------------- | --------------------------------------------------------------------------- | ------------- |
+| `multiTier` | `boolean` | `false` |
+| `l1` | `{ maxSize, ttl }` | — |
+| `l2` | `{ client, ttl, prefix }` | — |
+| `defaultTtl` | `number`（秒） | `300` |
+| `maxSize` | `number` | `1_000` |
+| `evictionPolicy` | 已實作 `'lru' \| 'lfu'`；其他宣告的值皆會選用 LRU | `'lru'` |
+| `enableStats` | `boolean` | `true` |
+| `statsInterval` | `number`（毫秒） | — |
+| `partitions` | `ICachePartition[]` | — |
+| `warmingStrategies` | `ICacheWarmingStrategy[]` — 已宣告選項；不會自動執行 | — |
+| `useWeakRef` | `boolean` | `false` |
+| `compressionThreshold` | `number`（位元組） | `1_024` |
+| `compressionAlgorithm` | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`；已宣告的 `lz4` 目前會使用 deflate | `'none'` |
+| `ttlCleanupInterval` | `number`（毫秒 — 時間輪計時器（wheel-timer）分桶大小） | — |
+| `wheelTimerBuckets` | `number` | — |
+| `staleWhileRevalidate` | `number` — 已宣告但尚未使用 | — |
+| `backgroundRefresh` | `boolean` — 已宣告但尚未使用 | — |
+| `isGlobal` | `boolean` | `false` |
+
+## `CacheService` {#cacheservice}
+
+透過 DI 公開的最上層服務。負責解析具名快取、在執行時期建立臨時（ad-hoc）快取，以及發出與觀察生命週期事件。
+
+```typescript
+import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(CACHE_SERVICE_TOKEN) private readonly cache: ICacheService) {}
+}
+```
+
+| 方法 | 用途 |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| `getCache<T>(name?)` | 依名稱取得快取（預設：`'default'`） |
+| `createCache<T>(name, options?)` | 建立新的具名快取 |
+| `getOrCreateCache<T>(name, options?)` | 不可分割的取得或建立操作（atomic get-or-create） |
+| `listCaches()` | 所有快取名稱 |
+| `deleteCache(name)` | 移除指定的快取 |
+| `getGlobalStats()` | 彙總所有快取的統計資料 |
+| `on(event, listener)` / `off(event, listener)` | 訂閱／取消訂閱事件 |
+| `dispose()` | 所有快取的非同步清理 |
+
+## `ICache<T>` — 單一快取操作介面 {#icachet--the-per-cache-surface}
+
+```typescript
+import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
+
+const users = cacheService.getCache<User>('users');
+const getUser = createCacheGetOrSet(users); // create once; reuse its single-flight map
+const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
+```
+
+| 方法 | 用途 |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| `get(key, options?)` | 讀取；未命中時回傳 `undefined` |
+| `set(key, value, options?)` | 寫入，並可選填 TTL／標籤／壓縮 |
+| `has(key)` | 存在性檢查 — **請見下方的 TOCTOU 說明** |
+| `getOrSet(key, factory, options?)` | `ICache` 上的選用方法；由 `MultiTierCache` 實作，LRU/LFU 未實作 |
+| `delete(key)` | 移除一個鍵 |
+| `clear(pattern?)` | 清除全部，或依字串／RegExp 模式清除 |
+| `invalidateByTags(tags[])` | 清除所有帶有任一指定標籤的項目 |
+| `getMany(keys[])` / `setMany(map, options?)` | 批次讀取／寫入 |
+| `getStats()` / `resetStats()` | 單一快取的統計資料 |
+| `getEntry(key)` | 讀取數值與中繼資料（建立時間、命中次數、標籤） |
+| `keys(pattern?)` / `size()` | 列舉鍵／計算數量 |
+| `warm(strategies?)` | 依設定的預熱策略預先載入資料 |
+| `partition(name)` | 取得分割區檢視（隔離的鍵命名空間） |
+| `dispose()` | 單一快取的非同步清理 |
+
+### 關於 `has()` 的 TOCTOU 注意事項 {#toctou-note-on-has}
+
+鍵可能會在 `has` 與 `get` 之間過期或被逐出。建議直接使用 `get` 讀取並處理 `undefined`，或重複使用 `createCacheGetOrSet(cache)` 包裝函式來進行本機端 single-flight 協調。`ICache.getOrSet` 為選用方法：單層 `CacheService` 所回傳的 LRU/LFU 執行個體並未實作此方法。沒有任何快取方法能保證跨處理程序的副作用（side effect）僅執行一次。
+
+## 多層快取 API — `IMultiTierCache<T>` 繼承 `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
+
+```mermaid
+flowchart LR
+  Caller[caller]
+  Caller --> L1{L1 hit?}
+  L1 -- yes --> Return[return]
+  L1 -- no --> L2{L2 hit?}
+  L2 -- yes --> Backfill[backfill L1] --> Return
+  L2 -- no --> Factory[run factory] --> WriteBoth[write L1+L2] --> Return
+```
+
+多層快取上的額外方法：
+
+| 方法 | 作用 |
+| ---------------------------- | -------------------------------------------- |
+| `getL1()` / `getL2()` | 存取各層快取以進行進階操作 |
+| `promote(key)` | 強制將項目提升至 L1（在逐出後預先載入） |
+| `demote(key)` | 強制將項目移出 L1（僅保留於 L2） |
+| `sync()` | 將延遲寫回緩衝區（write-back buffer）排清至 L2 |
+| `getTierStats(tier)` | 各層統計資料 — 適用於調校命中率 |
+
+## 裝飾器 {#decorators}
+
+### `@Cacheable(options)` — 讀取穿透快取（read-through） {#cacheableoptions--read-through-cache}
+
+```typescript
+import { Cacheable, CacheKey } from '@omnitron-dev/titan-cache';
+
+@Public()
+@Cacheable({ cacheName: 'users', keyPrefix: 'u', ttl: 300, tags: ['users'] })
+async findById(@CacheKey() id: string): Promise<User> {
+  return this.repo.findById(id);
+}
+```
+
+| 欄位 | 型別 |
+| -------------- | ----------------------------------------------------- |
+| `cacheName?` | `string` — 要使用的快取名稱 |
+| `keyPrefix?` | `string` |
+| `keyGenerator?` | `(...args) => string` |
+| `ttl?` | `number`（秒） |
+| `tags?` | `string[] \| ((...args) => string[])` |
+| `condition?` | `(...args) => boolean` — 若為 `false` 則略過快取 |
+| `unless?` | `(result) => boolean` — 不快取特定結果 |
+| `compress?` | `boolean` — 不論大小皆強制壓縮 |
+
+### `@CacheInvalidate(options)` — 變更時使快取失效 {#cacheinvalidateoptions--bust-on-mutation}
+
+```typescript
+@CacheInvalidate({ cacheName: 'users', tags: ['users'] })
+async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
+```
+
+| 欄位 | 型別 |
+| ----------------- | ---------------------------------------------------------- |
+| `cacheName?` | `string` |
+| `keyPattern?` | `string` — 支援 `{0}`、`{1}` 預留位置替換 |
+| `tags?` | `string[] \| ((...args) => string[])` |
+| `allEntries?` | `boolean` — 清除整個快取 |
+| `beforeInvocation?` | `boolean` — 在方法執行前使快取失效（預設：執行後） |
+| `keyGenerator?` | `(...args) => string[]` |
+
+### `@CachePut(options)` — 寫入穿透快取（write-through） {#cacheputoptions--write-through-cache}
+
+擴充 `@Cacheable` 選項；會先執行方法，再將回傳值寫入快取。適用於方法本身即為權威資料來源（canonical source）的情境。
+
+### `@CacheKey()` — 參數標記 {#cachekey--parameter-marker}
+
+當**任何**參數標記了 `@CacheKey()` 時，僅有被標記的參數會納入自動產生的鍵中。當方法包含不希望放入鍵中的輔助參數（例如 logger、span）時非常實用。
+
+### 屬性注入輔助裝飾器 {#property-injection-helpers}
+
+| 裝飾器 | 作用 |
+| -------------------------- | --------------------------------------------------------- |
+| `@InjectCacheService()` | 屬性裝飾器 — 將該屬性標記為供裝飾器探索使用的快取服務 |
+| `@InjectCacheLogger()` | 屬性裝飾器 — 將該屬性標記為用於錯誤回報的記錄器（logger） |
+
+## 基於標籤的失效機制 {#tags-based-invalidation}
+
+標籤非常適合用來表達「清除與使用者 `u_42` 相關的所有項目」這類需求：
+
+```typescript
+@Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
+async findById(id: string) { /* … */ }
+
+@CacheInvalidate({ cacheName: 'users', tags: (id) => [`user:${id}`] })
+async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
+```
+
+`invalidateByTags(['user:u_42'])` 會移除符合條件的本機項目。若要同步刪除 L2 中的項目，請啟用 `trackL2Tags`；標籤索引僅記錄由該快取執行個體寫入的鍵。若要使其他處理程序的 L1 一併失效，請同時啟用 `broadcastInvalidations` 並提供配接器的發布／訂閱（pub/sub）方法。標籤不會作為全域 L2 索引進行持久化保存，且發生錯誤或連線中斷時，可能會留下過時的複本，直到其 TTL 到期為止。
+
+## 壓縮 {#compression}
+
+每個快取透過 `compressionAlgorithm` 與 `compressionThreshold` 來選擇壓縮設定。LRU/LFU 會序列化為 JSON，並僅在壓縮後的位元組明顯更小時才保留壓縮資料。請在適當時使用 `gzip`、`deflate` 或 `brotli`。
+
+```typescript
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
+TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
+```
+
+型別定義雖接受 `lz4`，但目前的實作是以 deflate 編碼並以 inflate 解碼，並不會產生 LZ4 資料。裝飾器的 `compress` 選項會被轉發，但 LRU/LFU 不會將其視為單次寫入的覆寫設定。
+
+## 預熱 {#warming}
+
+明確呼叫 `warm(strategies)`：
+
+```typescript
+import { LRUCache } from '@omnitron-dev/titan-cache';
+
+const cache = new LRUCache<string>({ maxSize: 1_000 });
+await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 'ready']]) }]);
+await cache.dispose();
+```
+
+模組的 `warmingStrategies` 選項並未連接至啟動流程或排程執行。不帶參數呼叫 `warm()` 不會有任何作用。請使用排程器或應用程式掛鉤來控制執行時機。多層快取的 `warm` 僅會填充 L1。
+
+## 分區 {#partitions}
+
+分區視圖會為一般的鍵操作加上前綴。它並非授權或完整的租戶隔離邊界：標籤失效、統計資訊與預熱皆與父快取共用。多層快取的 `partition()` 僅會回傳 L1 視圖：
+
+```typescript
+const users = this.cache.getCache('users');
+const tenantUsers = users.partition(tenantId);
+await tenantUsers.get('u_42');     // isolated from other tenants
+```
+
+## 統計資訊 {#stats}
+
+```typescript
+const stats = users.getStats();
+// { hits, misses, hitRate, size, bytes, evictions, ... }
+```
+
+提供單一快取層級與全域統計資訊。在預熱或部署完成後，可使用 `resetStats()` 重設。
+
+## 反模式 {#anti-patterns}
+
+- **快取所有資料。** 這只會增加快取失效的管理負擔，對冷路徑卻毫無益處。請只快取經量測確認為熱門的資料。
+- **`has + get` 模式。** 請直接處理 `get` 的未命中情況，或使用共用的 `createCacheGetOrSet` 包裝函式，而非假設每個快取實作都具備該方法。
+- **跳過 `tags` 而依賴 `clear()`。** `clear()` 屬於全面清除——使用標籤才能精準鎖定您真正想捨棄的項目。
+- **將 `Request` 生命週期範疇的鍵放入 `Singleton` 快取。** 每位使用者的資料需要使用專屬的使用者鍵（`user:${id}`），而非整個程序共用的鍵。
+- **忘記設定 `defaultTtl`。** 未設上限的項目會持續成長，直到觸發驅逐策略為止。請務必依據資料的變動頻率設定合適的 TTL。
+
+## 權杖 {#tokens}
+
+| 權杖                           | 用途                                             |
+| ------------------------------ | ------------------------------------------------ |
+| `CACHE_SERVICE_TOKEN`          | 解析 `ICacheService`                             |
+| `CACHE_DEFAULT_TOKEN`          | 直接解析預設的 `ICache` 執行個體                 |
+| `CACHE_OPTIONS_TOKEN`          | 已解析的選項組合                                 |
+| `getCacheToken(name)`          | 具名快取的權杖（進階注入）                       |
+
+## 生命週期 {#lifecycle}
+
+`CacheService` 並未實作明確的 `OnInit` / `OnDestroy`——清理工作是透過其非同步的 `dispose()` 執行，架構會在容器卸載時呼叫該方法。如果您動態建立快取，請在使用完畢後呼叫 `deleteCache(name)`。
+
+## 模組間相依性 {#inter-module-dependencies}
+
+- 使用 `@omnitron-dev/eventemitter` 處理快取生命週期事件。
+- 選用的 L2 通常會使用建構於 [`titan-redis`](./redis.mdx) 之上的轉接器；快取模組本身並不強制相依於 Redis。
+- 使用 Node 內建的 `zlib` 或可插拔的轉接器進行壓縮。
+
+## 延伸閱讀 {#see-also}
+
+- [`titan-redis`](./redis.mdx) — 常見的 L2 後端儲存
+- [`titan-lock`](./lock.mdx) — 防止 `getOrSet` 之外的驚群寫入（thundering-herd writes）
+- [最佳實踐 / 效能](../best-practices/performance.md)

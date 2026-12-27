@@ -1,0 +1,71 @@
+---
+id: "de/titan/modules/community"
+slug: "/de/docs/titan/modules/community"
+title: "Community-Module"
+description: "Erfahren Sie die Konventionen zum Paketieren, Dokumentieren und Teilen eines Community-Moduls für Titan."
+locale: "de"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# Community-Module {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+Derzeit sind noch keine von der Community gepflegten Titan-Module registriert. Diese Seite ist die zentrale Anlaufstelle dafür, sobald das Ökosystem wächst.
+
+## Was als Community-Modul gilt {#what-counts-as-a-community-module}
+
+Ein Community-Modul ist ein Drittanbieter-Paket, das:
+
+1. Den Titan-Modulkonventionen folgt — eine Klasse mit `.forRoot(...)` (und idealerweise `.forRootAsync(...)`) exportiert.
+2. Von `@omnitron-dev/titan` und (optional) von `@omnitron-dev/titan-redis` oder anderen Modulen des Ökosystems abhängt.
+3. In einer öffentlichen Registry (npm, GitHub Packages usw.) veröffentlicht ist.
+4. Außerhalb der Organisation `omnitron-dev` gepflegt wird.
+
+## Ein Community-Modul übernehmen — worauf Sie achten sollten {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+Im Einzelnen:
+
+- **Lifecycle-Konformität.** Implementiert es `OnInit` / `OnStart` / `OnStop` / `OnDestroy` ordnungsgemäß? Lifecycle-Verstöße verursachen Ressourcenlecks beim Herunterfahren.
+- **Token-Isolation.** Exportiert es typisierte Token für alle seine Services? Module, die über String-Schlüssel auflösen, sind fehleranfällig.
+- **Konfigurationsvalidierung.** Verfügt das `forRoot`-Options-Interface über ein Zod-Schema, oder stürzt es bei fehlerhafter Konfiguration erst bei der ersten Nutzung ab?
+- **Testabdeckung.** Wird das Paket mit einer Test-Suite ausgeliefert, die die öffentliche API abdeckt?
+- **Wartung.** Wann erfolgte der letzte Commit? Reagiert der Maintainer auf Issues?
+
+## Ein eigenes Modul veröffentlichen {#publishing-your-own}
+
+Kurze Zusammenfassung:
+
+1. **Paketkonvention.** Benennen Sie es `<your-scope>/titan-<purpose>` (z. B. `@acme/titan-stripe`).
+2. **Modulklasse.** Exportieren Sie eine `XxxModule`-Klasse mit mindestens `.forRoot(options)`. Fügen Sie `.forRootAsync(...)` hinzu, falls Ihre Konfiguration von anderen Providern abhängt.
+3. **README.** Dokumentieren Sie die `forRoot`-Optionen, die exportierten Services und Token sowie einen minimalen Schnellstart.
+4. **Lizenz.** MIT oder Apache 2.0 sind die zugänglichsten Standardlizenzen.
+5. **Erwähnen Sie uns.** Öffnen Sie einen PR gegen `omnitron-dev/omni`, um Ihr Modul auf dieser Seite hinzuzufügen. Geben Sie die Paket-URL, eine einzeilige Beschreibung des Zwecks sowie eine Zusage zur Wartung an.
+
+→ **Vollständige Schritt-für-Schritt-Anleitung:** [Ein Modul erstellen](../modules-system/authoring-modules.md) behandelt das kanonische Paketgerüst, jede konventionelle Datei, Optionen + Token + Service + Modulklasse + Barrel + README sowie die Konventions-Checkliste, die ein ausgereiftes Modul von einem schnell zusammengebauten unterscheidet.
+
+## Zukünftige Einträge {#future-entries}
+
+Sobald Community-Module registriert sind, erhält jedes eine eigene Seite in diesem Abschnitt mit einem `<span class="module-badge">community</span>`-Chip. Lesende erkennen so auf einen Blick, dass es sich um ein Drittanbieter-Modul handelt und es vor der Übernahme geprüft werden sollte.
+
+Für das kanonische Titan-Ökosystem siehe [Offizielle Module](./index.mdx).

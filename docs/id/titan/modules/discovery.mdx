@@ -1,0 +1,368 @@
+---
+id: "id/titan/modules/discovery"
+slug: "/id/docs/titan/modules/discovery"
+title: "Penemuan Layanan titan-discovery"
+description: "Daftarkan instance layanan dan temukan endpoint yang tersedia melalui registri berbasis Redis."
+locale: "id"
+canonicalId: "titan/modules/discovery"
+canonicalSha256: "0027d0d2c8185125"
+---
+
+# titan-discovery {#titan-discovery}
+
+<span class="module-badge">official · @omnitron-dev/titan-discovery</span>
+
+Penemuan layanan berbasis Redis dengan heartbeat berbasis TTL, penyiaran event pub/sub, integrasi Netron otomatis agar klien dapat me-resolve layanan tanpa URL yang di-hardcode, pendaftaran atomik dengan skrip Lua untuk menghindari race condition, serta percobaan ulang exponential backoff saat heartbeat gagal.
+
+```bash
+pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
+```
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+- **Topologi layanan yang dinamis.** Pod datang dan pergi (autoscaling, rolling deploy); discovery menjaga tabel perutean tetap mutakhir.
+- **Resolusi antar-layanan.** Pemanggil menanyakan `users@1.0.0` tanpa perlu mengetahui pod mana yang menghostingnya.
+- **Perutean yang sadar kesehatan.** Node yang tidak sehat akan keluar dari registri secara otomatis saat heartbeat berhenti dan TTL kedaluwarsa.
+
+## Mulai cepat {#quickstart}
+
+```typescript
+import { DiscoveryModule } from '@omnitron-dev/titan-discovery';
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    DiscoveryModule.forRoot({
+      heartbeatInterval:       5_000,
+      heartbeatTTL:            15_000,
+      pubSubEnabled:           true,
+      pubSubChannel:           'titan:discovery:events',
+      clientMode:              false,
+      redisPrefix:             'titan:discovery',
+      maxRetries:              3,
+      retryDelay:              1_000,
+      enableNetronIntegration: true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+## `DiscoveryModuleOptions` {#discoverymoduleoptions}
+
+`forRoot()` menerima `DiscoveryModuleOptions`, yang memperluas `DiscoveryOptions` (field heartbeat / pub-sub) dengan tiga field penghubung modul (`redisUrl`, `redisOptions`, `enableNetronIntegration`).
+
+| Opsi                         | Tipe                                         | Default                            |
+| ---------------------------- | -------------------------------------------- | ---------------------------------- |
+| `heartbeatInterval`          | `number` (ms)                                | `5_000`                            |
+| `heartbeatTTL`               | `number` (ms)                                | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                                    | `false`                            |
+| `pubSubChannel`              | `string`                                     | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean` (tidak mendaftar, hanya konsumsi)  | `false`                            |
+| `redisPrefix`                | `string`                                     | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                                     | `3`                                |
+| `retryDelay`                 | `number` (ms)                                | `1_000`                            |
+| `redisUrl`                   | `string`                                     | —                                  |
+| `redisOptions`               | `any`                                        | —                                  |
+| `enableNetronIntegration`    | `boolean`                                    | `true`                             |
+
+> `heartbeatTTL` harus ≥ `3 × heartbeatInterval`. Rasio 3 kali heartbeat terlewat menyeimbangkan antara pengeluaran dini (`TTL < 2×`) dan pemulihan yang lambat (`TTL > 5×`).
+
+## `DiscoveryService` — API {#discoveryservice--the-api}
+
+```typescript
+import { DISCOVERY_SERVICE_TOKEN, type IDiscoveryService }
+  from '@omnitron-dev/titan-discovery';
+
+@Service({ name: 'admin@1.0.0' })
+class AdminService {
+  constructor(@Inject(DISCOVERY_SERVICE_TOKEN) private readonly disco: IDiscoveryService) {}
+
+  @Public()
+  async listInstances() {
+    return this.disco.findNodesByService('users', '1.0.0');
+  }
+}
+```
+
+### Pendaftaran {#registration}
+
+| Metode                                                                            | Tujuan                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `registerNode(nodeId, address, services)`                                         | Mendaftarkan node ini secara manual              |
+| `deregisterNode(nodeId)`                                                          | Membatalkan pendaftaran secara manual            |
+| `registerService(service)`                                                        | Mengumumkan layanan baru yang dihosting node ini |
+| `unregisterService(serviceName)`                                                  | Menghapus layanan dari node ini                  |
+| `updateNodeAddress(nodeId, address)`                                              | Mengubah URL yang dapat dijangkau                |
+| `updateNodeServices(nodeId, services)`                                            | Mengganti daftar layanan                         |
+| `updateAddress(address)`                                                          | Pembaruan mandiri (menggunakan `this.nodeId`)    |
+| `updateServices(services)`                                                        | Pembaruan layanan mandiri                        |
+
+### Penemuan {#discovery}
+
+| Metode                                       | Mengembalikan                                |
+| -------------------------------------------- | -------------------------------------------- |
+| `getActiveNodes()`                           | `Promise<NodeInfo[]>`                        |
+| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`                        |
+| `findNodes()`                                | `Promise<NodeInfo[]>` (difilter)             |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (termasuk kedaluwarsa) |
+| `isNodeActive(nodeId)`                       | `Promise<boolean>`                           |
+| `nodeExists(nodeId)`                         | `Promise<boolean>`                           |
+| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`                  |
+
+### Event {#events}
+
+```typescript
+this.disco.onEvent((event) => {
+  // { type: 'NODE_REGISTERED' | 'NODE_UPDATED' | 'NODE_DEREGISTERED',
+  //   nodeId, address, services, timestamp }
+});
+this.disco.offEvent(handler);
+```
+
+Saat `pubSubEnabled: true`, event pendaftaran / pembaruan menyebar **seketika** melalui Redis pub/sub. Jika pub/sub dinonaktifkan, peer hanya melihat perubahan pada panggilan `getActiveNodes` / `findNodesByService` berikutnya — cukup untuk sinkronisasi berkala, tetapi terlalu lambat untuk failover cepat.
+
+## Tata letak kunci Redis {#redis-key-layout}
+
+Modul ini memiliki empat namespace di bawah `redisPrefix` (default `titan:discovery`):
+
+| Kunci                                    | Tipe   | Tujuan                                                            |
+| ---------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `titan:discovery:nodes:{nodeId}`         | Hash   | Metadata node: alamat, layanan, timestamp                         |
+| `titan:discovery:heartbeat:{nodeId}`     | String | Penanda berbasis TTL — keberadaannya berarti "node hidup"         |
+| `titan:discovery:index:nodes`            | Set    | Indeks semua nodeId yang diketahui (dibersihkan saat kedaluwarsa) |
+| `titan:discovery:events` (pub/sub)       | —      | Kanal notifikasi untuk `pubSubEnabled: true`                      |
+
+Sebuah node dianggap aktif jika dan hanya jika kunci `heartbeat:{nodeId}` miliknya masih ada. Skrip Lua yang menerbitkan heartbeat memperbarui hash node dan penanda heartbeat secara atomik dengan TTL yang sama — tanpa status setengah jadi.
+
+## Cara kerja {#how-it-works}
+
+```mermaid
+sequenceDiagram
+  participant N as Node
+  participant R as Redis
+  participant C as Other clients
+
+  N->>R: EVAL REGISTER_HEARTBEAT_SCRIPT<br/>HSET nodes:{id}, SETEX heartbeat:{id}, SADD index:nodes
+  R-->>N: OK
+  N->>R: PUBLISH titan:discovery:events<br/>{ type: 'NODE_REGISTERED' }
+  R-->>C: event
+  loop every heartbeatInterval (5s)
+    N->>R: EVAL REGISTER_HEARTBEAT_SCRIPT (refresh TTL)
+    alt Redis available
+      R-->>N: OK
+      Note over N: emit 'NODE_UPDATED' if pubSubEnabled
+    else transient failure
+      N->>N: retry with exponential backoff:<br/>retryDelay × 2^(attempt-1)
+      Note over N: up to maxRetries
+    end
+  end
+  Note over N: Process crashes
+  R-->>R: heartbeat:{id} TTL expires after 15s
+  Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
+```
+
+Skrip Lua membuat pendaftaran menjadi atomik: `HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes` berhasil bersama-sama atau gagal seluruhnya. **Tidak ada status parsial di dalam registri.**
+
+## Perilaku percobaan ulang heartbeat {#heartbeat-retry-behaviour}
+
+Saat heartbeat gagal (gangguan Redis, kedipan jaringan), layanan mencoba ulang dengan exponential backoff:
+
+| Percobaan | Jeda sebelum mencoba ulang                   |
+| --------- | -------------------------------------------- |
+| 1         | `retryDelay × 1` (1 dtk secara default)      |
+| 2         | `retryDelay × 2` (2 dtk)                     |
+| 3         | `retryDelay × 4` (4 dtk)                     |
+| ...       | `retryDelay × 2^(attempt-1)`                 |
+
+Setelah `maxRetries` habis, heartbeat dibuang dan sebuah peringatan dicatat di log. Tick berkala berikutnya (5 detik kemudian secara default) akan mencoba lagi — sehingga gangguan Redis yang berkepanjangan menyebabkan node dikeluarkan setelah TTL berakhir tanpa pembaruan yang berhasil.
+
+## Panduan penyetelan TTL {#ttl-tuning-guide}
+
+| Skenario                              | `heartbeatInterval` | `heartbeatTTL` | Alasan                                                   |
+| ------------------------------------- | :-----------------: | :------------: | -------------------------------------------------------- |
+| Default (penggunaan umum)             | 5 dtk               | 15 dtk         | Mendeteksi pod yang mati dalam 15 detik                  |
+| Failover cepat (mis., trading)        | 1 dtk               | 3 dtk          | Pengeluaran 3 detik; ~3× operasi Redis/detik/pod         |
+| Armada IoT yang tenang                | 30 dtk              | 120 dtk        | Menoleransi jaringan lambat; kehilangan node butuh 2 mnt |
+| Autoscaling agresif                   | 2 dtk               | 6 dtk          | Keputusan scale-down tercermin di topologi dalam 6 detik |
+| Managed Redis lambat (p99 tinggi)     | 10 dtk              | 60 dtk         | Bertahan dari lonjakan latensi Redis tanpa pengeluaran   |
+
+Aturan praktis:
+
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — nilai yang lebih ketat akan mengeluarkan node yang sehat saat terjadi satu kali gangguan Redis.
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — nilai yang lebih longgar hampir tidak ada bedanya dengan tanpa heartbeat sama sekali.
+- **Pod × `1 / heartbeatInterval` = baseline operasi Redis/detik.** Dengan 100 pod pada interval 5 detik, itu 20 operasi/detik — sangat ringan. Dengan 100 pod pada interval 1 detik, itu 100 operasi/detik — masih murah, tetapi rencanakan ukuran kapasitas Redis.
+
+## Topologi multi-region {#multi-region-topology}
+
+```mermaid
+flowchart LR
+  subgraph "Region: EU-west"
+    P1[pod-eu-1]
+    P2[pod-eu-2]
+    R_EU[(Redis EU)]
+    P1 --> R_EU
+    P2 --> R_EU
+  end
+  subgraph "Region: US-east"
+    P3[pod-us-1]
+    P4[pod-us-2]
+    R_US[(Redis US)]
+    P3 --> R_US
+    P4 --> R_US
+  end
+  R_EU -. cross-region replication .-> R_US
+```
+
+Untuk multi-region, ada dua pola yang dapat digunakan:
+
+1. **Satu Redis per region, tanpa replikasi lintas region.** Setiap region memiliki registri discovery sendiri. Klien di dalam suatu region hanya melihat layanan lokal. Panggilan lintas region melewati ingress eksplisit, bukan discovery. Lebih sederhana, latensi lebih rendah, dan radius dampak lebih kecil.
+2. **Redis tereplikasi lintas region (atau managed Redis Global).** Setiap region melihat setiap node. Waspadai clock skew — `timestamp` pada `NodeInfo` menjadi kurang akurat di seluruh region; gunakan `findNodesByService`, bukan pengurutan "terbaru lebih dulu".
+
+Pola (1) hampir selalu merupakan pilihan yang tepat kecuali Anda memiliki alasan kuat untuk menginginkan satu tampilan global tunggal.
+
+## Mode sentinel / cluster {#sentinel--cluster-mode}
+
+`titan-discovery` menggunakan klien `Redis` apa pun yang disediakan oleh `titan-redis` — mode sentinel dan cluster bekerja secara transparan. Skrip Lua dan kanal pub/sub dirutekan dengan benar dalam mode cluster karena keempat kunci/kanal berbagi prefiks yang sama (`titan:discovery:*`) dan oleh karena itu berada di hash slot yang sama saat hash tag digunakan.
+
+Jika Anda beroperasi dalam mode cluster, konfigurasikan `redisPrefix` dengan pembungkus hash-tag:
+
+```typescript
+DiscoveryModule.forRoot({
+  redisPrefix: '{titan:discovery}',     // Force all keys to one slot
+});
+```
+
+Hal ini menjamin atomisitas multi-kunci skrip Lua tetap terjaga dalam mode cluster.
+
+## Integrasi Netron {#netron-integration}
+
+Saat `enableNetronIntegration: true` (default), modul mendaftarkan layanan `NetronDiscoveryIntegration` yang berlangganan pada dua event Netron:
+
+| Event Netron                  | Tindakan discovery                            |
+| ----------------------------- | --------------------------------------------- |
+| `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
+| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`           |
+
+Ini berarti **Anda tidak perlu memanggil `registerService` secara manual** pada aplikasi biasa — mengekspos `@Service` melalui Netron akan mengumumkannya secara otomatis.
+
+```typescript
+@Service('users@1.0.0')
+class UsersService {
+  @Public() async findById(id: string) { /* … */ }
+}
+
+// In your app:
+await app.expose(usersService);
+// → Netron emits NETRON_EVENT_SERVICE_EXPOSE
+// → titan-discovery registers `users@1.0.0` on this node
+// → other peers' findNodesByService('users','1.0.0') sees this node
+```
+
+Integrasi ini juga mendaftarkan ulang layanan yang sudah ada saat dirinya sendiri mulai berjalan (`registerExisting: true`, default).
+
+## Mode klien {#client-mode}
+
+Untuk pod yang hanya mengonsumsi registri (tidak menghosting layanan — seperti gateway, UI admin, scheduler):
+
+```typescript
+DiscoveryModule.forRoot({
+  clientMode:              true,
+  enableNetronIntegration: true,
+})
+```
+
+Dalam mode klien:
+- Tidak ada heartbeat yang diterbitkan; pod tidak pernah muncul di dalam registri.
+- Subscriber pub/sub tetap berjalan — event tetap diterima seperti biasa.
+- Pencarian (`findNodesByService`, `getActiveNodes`) tetap bekerja seperti biasa.
+- `registerNode` / `registerService` tidak menimbulkan error tetapi tidak melakukan apa pun yang terlihat oleh peer.
+
+## Skenario kegagalan — apa yang terjadi, apa yang perlu diberi peringatan {#failure-scenarios--what-happens-what-to-alert-on}
+
+| Skenario                              | Perilaku discovery                                    | Hal yang perlu diberi peringatan       |
+| ------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
+| Pod mengalami crash                   | Heartbeat berhenti; TTL kedaluwarsa setelah `heartbeatTTL`; akhirnya dikeluarkan | Pengeluaran pada log `cleanupInactiveNodes` |
+| Pod hang (tidak ada loop kerja heartbeat) | Sama seperti crash                                | Probe liveness tingkat proses          |
+| Redis tidak tersedia sementara        | Heartbeat mencoba ulang dengan backoff; biasanya pulih | Peringatan `heartbeat failed` yang berkelanjutan |
+| Gangguan Redis berkepanjangan > TTL   | Semua pod dikeluarkan dari tampilan satu sama lain    | Event pager kritis                     |
+| Cluster terpecah (partisi jaringan)   | Masing-masing sisi mengeluarkan sisi lainnya; pulih saat partisi tersambung kembali | Penurunan mendadak ukuran registri |
+| Konfigurasi channel pub/sub keliru    | Event tidak menyebar; discovery tetap bekerja melalui polling | Ketidakcocokan `pubSubEnabled` pada konfigurasi |
+| Banyak pod, `heartbeatInterval` lambat | Registri usang; pod baru membutuhkan waktu lama untuk terlihat | Atur `heartbeatInterval` < `5_000` |
+
+## Token {#tokens}
+
+| Token                                  |
+| -------------------------------------- |
+| `DISCOVERY_SERVICE_TOKEN`              |
+| `DISCOVERY_OPTIONS_TOKEN`              |
+| `REDIS_TOKEN` (diekspor ulang)         |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN`   |
+
+> Ekspor ulang `LOGGER_TOKEN` dari `discovery/types.ts` bersifat **khusus
+> internal** untuk menghindari ketergantungan sirkular. Selalu impor `LOGGER_TOKEN`
+> dari `@omnitron-dev/titan/module/logger`.
+
+## Siklus hidup {#lifecycle}
+
+`DiscoveryModule` mengimplementasikan:
+
+- `async onStart(app)` — `DiscoveryService.onStart()` membuka
+  pub/sub jika diaktifkan, mendaftarkan node ini, memulai heartbeat;
+  `NetronDiscoveryIntegration` melakukan binding ke event Netron.
+- `async onStop(app)` — `DiscoveryService.onStop()` menghentikan heartbeat,
+  membatalkan pendaftaran node ini (best-effort), menutup pub/sub.
+
+Hook tingkat layanan (berjalan sesuai urutan dependensi dari hook modul):
+
+- `onInit()` — menyelesaikan dependensi, menyiapkan skrip.
+- `onStart()` — membuka pub/sub, mendaftarkan node, memulai timer heartbeat.
+- `onStop()` — penghentian bertahap (graceful shutdown): menghentikan timer,
+  mencoba membatalkan pendaftaran, berhenti berlangganan.
+- `onDestroy()` — pembersihan akhir.
+
+Pada `clientMode: true`, `onStart` tetap membuka pub/sub (sehingga event
+tetap masuk) tetapi melewati pendaftaran dan heartbeat.
+
+## Catatan performa {#performance-notes}
+
+- **Biaya heartbeat.** Satu eksekusi skrip Lua EVAL per pod per
+  `heartbeatInterval`. Pada nilai bawaan 5 dtk, 100 pod → 20 EVAL/dtk
+  di seluruh cluster. Setiap skrip menyentuh tiga key.
+- **Biaya pencarian.** `findNodesByService` membaca `index:nodes` (SMEMBERS)
+  lalu `getNodeInfo` untuk masing-masing (HGETALL). Lakukan cache pada hasilnya
+  di sisi klien jika Anda memanggilnya pada jalur panas — registri tidak
+  berubah pada setiap permintaan.
+- **Biaya pub/sub.** Setiap event pendaftaran/pembaruan adalah satu PUBLISH
+  + N callback SUBSCRIBE dengan N merupakan jumlah pod yang berlangganan.
+  Dapat diabaikan pada skala ratusan pod.
+
+## Anti-pattern {#anti-patterns}
+
+- **`heartbeatInterval` yang lama.** Deteksi kehilangan node menjadi lambat.
+  Pilih interval sedemikian rupa sehingga `heartbeatTTL = 3 × heartbeatInterval`.
+- **Menaruh state bisnis di dalam `services`.** Daftar `ServiceInfo`
+  adalah metadata identitas / versi. Jangan memasukkan jumlah permintaan,
+  feature flag, atau metadata per permintaan ke dalamnya.
+- **Menganggap discovery sebagai sumber otoritatif untuk perutean.** Discovery
+  memberi tahu Anda *siapa yang ada*; load balancer / klien multi-backend
+  menentukan *mana yang akan dipanggil*. Pasangkan dengan
+  [Netron multi-backend](../netron/multi-backend.md).
+- **Memanggil `registerNode` secara manual dari kode aplikasi.** Integrasi Netron
+  sudah menanganinya. Pendaftaran manual ditujukan untuk topologi yang tidak umum
+  (pendaftar sidecar, node yang dimediasi gateway).
+- **Berbagi Redis dengan keyspace lain yang memiliki kardinalitas tinggi.**
+  Discovery menyentuh sekumpulan kecil key tetap. Jika Redis utama aplikasi Anda
+  sibuk, dedikasikan indeks DB terpisah untuk discovery agar keyspace tetap bersih.
+- **`heartbeatTTL` diatur kurang dari 2 × interval.** Satu gangguan singkat
+  pada Redis akan mengeluarkan node yang sehat — tepat pada saat aplikasi Anda
+  paling membutuhkan registri.
+
+## Lihat juga {#see-also}
+
+- [Netron / Multi-backend](../netron/multi-backend.md) — berpasangan dengan discovery
+- [`titan-redis`](./redis.mdx) — penyimpanan pendukung
+- [`titan-health`](./health.mdx) — health menggerakkan heartbeat
+- [Peta modul](./module-map.mdx#where-redis-sits) — rekomendasi pemisahan DB Redis
+- [Matriks observabilitas](./observability-matrix.mdx#titan-discovery) — apa yang dipancarkan dan dicatat oleh discovery

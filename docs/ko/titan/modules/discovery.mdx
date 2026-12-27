@@ -1,0 +1,342 @@
+---
+id: "ko/titan/modules/discovery"
+slug: "/ko/docs/titan/modules/discovery"
+title: "titan-discovery (서비스 디스커버리)"
+description: "Redis 기반 레지스트리를 통해 서비스 인스턴스를 등록하고 사용 가능한 엔드포인트를 탐색합니다."
+locale: "ko"
+canonicalId: "titan/modules/discovery"
+canonicalSha256: "0027d0d2c8185125"
+---
+
+# titan-discovery {#titan-discovery}
+
+<span class="module-badge">공식 · @omnitron-dev/titan-discovery</span>
+
+TTL 기반 하트비트, pub/sub 이벤트 브로드캐스팅, 클라이언트가 하드코딩된 URL 없이 서비스를 찾을 수 있도록 해주는 자동 Netron 통합, 경합 상태(race condition)를 방지하는 원자적 Lua 스크립트 등록, 그리고 하트비트 실패 시 지수 백오프 재시도를 지원하는 Redis 기반 서비스 디스커버리 모듈입니다.
+
+```bash
+pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
+```
+
+## 언제 필요한가요 {#when-you-need-it}
+
+- **동적 서비스 토폴로지.** 오토스케일링이나 롤링 배포 등으로 파드가 수시로 생성되고 사라지는 환경에서도 디스커버리가 라우팅 테이블을 최신 상태로 유지합니다.
+- **서비스 간 라우팅(Service-to-service resolution).** 호출자는 어떤 파드가 해당 서비스를 호스팅하는지 알 필요 없이 `users@1.0.0`만 조회하면 됩니다.
+- **상태 기반 라우팅(Health-aware routing).** 하트비트가 중단되고 TTL이 만료되면 비정상 노드가 레지스트리에서 자동으로 제거됩니다.
+
+## 빠른 시작 {#quickstart}
+
+```typescript
+import { DiscoveryModule } from '@omnitron-dev/titan-discovery';
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    DiscoveryModule.forRoot({
+      heartbeatInterval:       5_000,
+      heartbeatTTL:            15_000,
+      pubSubEnabled:           true,
+      pubSubChannel:           'titan:discovery:events',
+      clientMode:              false,
+      redisPrefix:             'titan:discovery',
+      maxRetries:              3,
+      retryDelay:              1_000,
+      enableNetronIntegration: true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+## `DiscoveryModuleOptions` {#discoverymoduleoptions}
+
+`forRoot()`는 `DiscoveryOptions`(하트비트 및 pub/sub 필드)에 모듈 연결을 위한 3가지 필드(`redisUrl`, `redisOptions`, `enableNetronIntegration`)를 확장한 `DiscoveryModuleOptions`를 받습니다.
+
+| 옵션                         | 타입                                    | 기본값                             |
+| ---------------------------- | --------------------------------------- | ---------------------------------- |
+| `heartbeatInterval`          | `number` (ms)                           | `5_000`                            |
+| `heartbeatTTL`               | `number` (ms)                           | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                               | `false`                            |
+| `pubSubChannel`              | `string`                                | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean` (등록 없이 소비만 수행)       | `false`                            |
+| `redisPrefix`                | `string`                                | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                                | `3`                                |
+| `retryDelay`                 | `number` (ms)                           | `1_000`                            |
+| `redisUrl`                   | `string`                                | —                                  |
+| `redisOptions`               | `any`                                   | —                                  |
+| `enableNetronIntegration`    | `boolean`                               | `true`                             |
+
+> `heartbeatTTL`은 반드시 `3 × heartbeatInterval` 이상이어야 합니다. 3회 하트비트 누락 기준은 성급한 노드 제외(`TTL < 2×`)와 느린 복구(`TTL > 5×`) 사이의 적절한 균형을 맞춰 줍니다.
+
+## `DiscoveryService` — API {#discoveryservice--the-api}
+
+```typescript
+import { DISCOVERY_SERVICE_TOKEN, type IDiscoveryService }
+  from '@omnitron-dev/titan-discovery';
+
+@Service({ name: 'admin@1.0.0' })
+class AdminService {
+  constructor(@Inject(DISCOVERY_SERVICE_TOKEN) private readonly disco: IDiscoveryService) {}
+
+  @Public()
+  async listInstances() {
+    return this.disco.findNodesByService('users', '1.0.0');
+  }
+}
+```
+
+### 등록 {#registration}
+
+| 메서드                                                                            | 용도                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `registerNode(nodeId, address, services)`                                         | 이 노드를 수동으로 등록합니다                    |
+| `deregisterNode(nodeId)`                                                          | 수동으로 등록을 해제합니다                       |
+| `registerService(service)`                                                        | 이 노드가 호스팅하는 새 서비스를 알립니다        |
+| `unregisterService(serviceName)`                                                  | 이 노드에서 서비스를 제거합니다                  |
+| `updateNodeAddress(nodeId, address)`                                              | 연결 가능한 URL을 변경합니다                     |
+| `updateNodeServices(nodeId, services)`                                            | 서비스 목록을 교체합니다                         |
+| `updateAddress(address)`                                                          | 자체 주소를 갱신합니다 (`this.nodeId` 사용)      |
+| `updateServices(services)`                                                        | 자체 서비스 목록을 갱신합니다                    |
+
+### 탐색 {#discovery}
+
+| 메서드                                       | 반환값                           |
+| -------------------------------------------- | -------------------------------- |
+| `getActiveNodes()`                           | `Promise<NodeInfo[]>`            |
+| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`            |
+| `findNodes()`                                | `Promise<NodeInfo[]>` (필터링됨) |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (만료된 노드 포함) |
+| `isNodeActive(nodeId)`                       | `Promise<boolean>`               |
+| `nodeExists(nodeId)`                         | `Promise<boolean>`               |
+| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`      |
+
+### 이벤트 {#events}
+
+```typescript
+this.disco.onEvent((event) => {
+  // { type: 'NODE_REGISTERED' | 'NODE_UPDATED' | 'NODE_DEREGISTERED',
+  //   nodeId, address, services, timestamp }
+});
+this.disco.offEvent(handler);
+```
+
+`pubSubEnabled: true`로 설정하면 등록 및 업데이트 이벤트가 Redis pub/sub을 통해 **즉시** 전파됩니다. pub/sub이 비활성화된 경우 다른 피어들은 다음 `getActiveNodes` 또는 `findNodesByService` 호출 시점에만 변경 사항을 확인하므로, 주기적인 동기화에는 적합하지만 빠른 장애 조치(failover)에는 너무 느립니다.
+
+## Redis 키 구조 {#redis-key-layout}
+
+이 모듈은 `redisPrefix`(기본값 `titan:discovery`) 아래에 4개의 네임스페이스를 관리합니다.
+
+| 키                                       | 타입   | 용도                                                       |
+| ---------------------------------------- | ------ | ---------------------------------------------------------- |
+| `titan:discovery:nodes:{nodeId}`         | Hash   | 노드 메타데이터: 주소, 서비스, 타임스탬프                  |
+| `titan:discovery:heartbeat:{nodeId}`     | String | TTL이 설정된 마커 — 키가 존재하면 "노드 활성"을 의미합니다 |
+| `titan:discovery:index:nodes`            | Set    | 알려진 모든 nodeId의 인덱스 (만료 시 정리됨)               |
+| `titan:discovery:events` (pub/sub)       | —      | `pubSubEnabled: true`일 때 사용하는 알림 채널              |
+
+노드는 해당 `heartbeat:{nodeId}` 키가 여전히 존재하는 경우에만 활성 상태로 간주됩니다. 하트비트를 발행하는 Lua 스크립트는 노드 해시와 하트비트 마커를 동일한 TTL로 원자적으로 함께 갱신하므로 불완전한 중간 상태가 발생하지 않습니다.
+
+## 동작 방식 {#how-it-works}
+
+```mermaid
+sequenceDiagram
+  participant N as Node
+  participant R as Redis
+  participant C as Other clients
+
+  N->>R: EVAL REGISTER_HEARTBEAT_SCRIPT<br/>HSET nodes:{id}, SETEX heartbeat:{id}, SADD index:nodes
+  R-->>N: OK
+  N->>R: PUBLISH titan:discovery:events<br/>{ type: 'NODE_REGISTERED' }
+  R-->>C: event
+  loop every heartbeatInterval (5s)
+    N->>R: EVAL REGISTER_HEARTBEAT_SCRIPT (refresh TTL)
+    alt Redis available
+      R-->>N: OK
+      Note over N: emit 'NODE_UPDATED' if pubSubEnabled
+    else transient failure
+      N->>N: retry with exponential backoff:<br/>retryDelay × 2^(attempt-1)
+      Note over N: up to maxRetries
+    end
+  end
+  Note over N: Process crashes
+  R-->>R: heartbeat:{id} TTL expires after 15s
+  Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
+```
+
+Lua 스크립트는 등록 과정을 원자적으로 처리합니다. `HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes`가 모두 함께 성공하거나 모두 실패합니다. **레지스트리에 부분적인 상태(partial state)가 남지 않습니다.**
+
+## 하트비트 재시도 동작 {#heartbeat-retry-behaviour}
+
+하트비트가 실패하면(Redis 일시 장애, 네트워크 순간 단절 등) 서비스는 지수 백오프(exponential backoff) 방식으로 재시도합니다.
+
+| 시도 횟수 | 재시도 전 대기 시간                         |
+| --------- | ------------------------------------------- |
+| 1         | `retryDelay × 1` (기본 1초)                |
+| 2         | `retryDelay × 2` (2초)                      |
+| 3         | `retryDelay × 4` (4초)                      |
+| ...       | `retryDelay × 2^(attempt-1)`               |
+
+`maxRetries` 횟수를 모두 소진하면 해당 하트비트는 폐기되고 경고가 로깅됩니다. 다음 주기적 틱(기본값 기준 5초 후)에 다시 시도하므로, Redis 장애가 지속되어 성공적인 갱신 없이 TTL이 만료되면 노드가 제외됩니다.
+
+## TTL 튜닝 가이드 {#ttl-tuning-guide}
+
+| 시나리오                                | `heartbeatInterval` | `heartbeatTTL` | 이유                                               |
+| --------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
+| 기본값 (일반적인 용도)                  | 5초                 | 15초           | 15초 이내에 죽은 파드를 감지합니다                 |
+| 빠른 장애 조치 (예: 트레이딩)           | 1초                 | 3초            | 3초 만에 제외; 파드당 Redis 연산량 약 3배 증가     |
+| 조용한 IoT 플릿                         | 30초                | 120초          | 느린 네트워크 허용; 노드 손실 감지에 2분 소요      |
+| 공격적인 오토스케일링                   | 2초                 | 6초            | 스케일 다운 결정이 6초 내에 토폴로지에 반영됩니다  |
+| 느린 매니지드 Redis (높은 p99 지연)     | 10초                | 60초           | Redis 지연 급증 시에도 노드 제외 없이 버팁니다     |
+
+경험적 기준(Rules of thumb):
+
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — 이보다 더 짧게 설정하면 일시적인 Redis 장애 한 번만으로도 정상 노드가 제외될 수 있습니다.
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — 이보다 더 길게 설정하면 하트비트를 사용하는 의미가 거의 사라집니다.
+- **파드 수 × `1 / heartbeatInterval` = 기본 초당 Redis 연산량.** 5초 간격의 파드 100개라면 20 ops/s로 매우 가볍습니다. 1초 간격의 파드 100개라면 100 ops/s로 여전히 부담이 적지만, Redis 용량 산정 시 고려해야 합니다.
+
+## 멀티 리전 토폴로지 {#multi-region-topology}
+
+```mermaid
+flowchart LR
+  subgraph "Region: EU-west"
+    P1[pod-eu-1]
+    P2[pod-eu-2]
+    R_EU[(Redis EU)]
+    P1 --> R_EU
+    P2 --> R_EU
+  end
+  subgraph "Region: US-east"
+    P3[pod-us-1]
+    P4[pod-us-2]
+    R_US[(Redis US)]
+    P3 --> R_US
+    P4 --> R_US
+  end
+  R_EU -. cross-region replication .-> R_US
+```
+
+멀티 리전 환경에서는 다음 두 가지 패턴이 효과적입니다.
+
+1. **리전별 단일 Redis 구성 (교차 복제 없음).** 각 리전이 자체 디스커버리 레지스트리를 가집니다. 리전 내부의 클라이언트는 로컬 서비스만 조회합니다. 리전 간 호출은 디스커버리가 아닌 명시적인 인그레스(ingress)를 통해 처리합니다. 구조가 단순하고 지연 시간이 낮으며 장애 전파 범위가 작습니다.
+2. **리전 간 복제 Redis (또는 매니지드 Redis Global).** 모든 리전이 모든 노드를 조회할 수 있습니다. 이때 시계 오차(clock skew)에 주의해야 합니다. `NodeInfo`의 `timestamp`는 리전 간에 정확도가 떨어질 수 있으므로 "최신 순" 정렬 대신 `findNodesByService`를 사용하세요.
+
+단일 글로벌 뷰가 반드시 필요한 강력한 이유가 없다면, 거의 항상 패턴 (1)이 올바른 선택입니다.
+
+## 센티널 / 클러스터 모드 {#sentinel--cluster-mode}
+
+`titan-discovery`는 `titan-redis`가 제공하는 어떤 `Redis` 클라이언트든 그대로 사용하므로 센티널 모드와 클러스터 모드가 투명하게 동작합니다. 네 가지 키와 채널 모두 동일한 접두사(`titan:discovery:*`)를 공유하므로 해시태그(hash-tag)를 사용하면 클러스터 모드에서도 동일한 해시 슬롯에 배치되어 Lua 스크립트와 pub/sub 채널이 정상적으로 라우팅됩니다.
+
+클러스터 모드에서 운영하는 경우, 해시태그 래퍼를 포함하도록 `redisPrefix`를 구성하세요.
+
+```typescript
+DiscoveryModule.forRoot({
+  redisPrefix: '{titan:discovery}',     // Force all keys to one slot
+});
+```
+
+이렇게 하면 클러스터 모드에서도 Lua 스크립트의 다중 키 원자성이 보장됩니다.
+
+## Netron 통합 {#netron-integration}
+
+`enableNetronIntegration: true`(기본값)일 때 모듈은 두 가지 Netron 이벤트를 구독하는 `NetronDiscoveryIntegration` 서비스를 등록합니다.
+
+| Netron 이벤트                 | 디스커버리 동작                               |
+| ----------------------------- | --------------------------------------------- |
+| `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
+| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`           |
+
+즉, 일반적인 애플리케이션에서는 **직접 `registerService`를 호출할 필요가 없으며**, Netron을 통해 `@Service`를 노출하면 자동으로 등록됩니다.
+
+```typescript
+@Service('users@1.0.0')
+class UsersService {
+  @Public() async findById(id: string) { /* … */ }
+}
+
+// In your app:
+await app.expose(usersService);
+// → Netron emits NETRON_EVENT_SERVICE_EXPOSE
+// → titan-discovery registers `users@1.0.0` on this node
+// → other peers' findNodesByService('users','1.0.0') sees this node
+```
+
+또한 이 통합 기능은 시작 시 기존에 등록되어 있던 서비스들을 다시 등록합니다(`registerExisting: true`, 기본값).
+
+## 클라이언트 모드 {#client-mode}
+
+서비스를 호스팅하지 않고 레지스트리를 소비하기만 하는 파드(게이트웨이, 관리자 UI, 스케줄러 등)에 사용합니다.
+
+```typescript
+DiscoveryModule.forRoot({
+  clientMode:              true,
+  enableNetronIntegration: true,
+})
+```
+
+클라이언트 모드에서의 동작은 다음과 같습니다.
+- 하트비트를 발행하지 않으며, 해당 파드는 레지스트리에 절대 나타나지 않습니다.
+- pub/sub 구독자는 계속 실행되므로 이벤트를 정상적으로 수신합니다.
+- 조회 메서드(`findNodesByService`, `getActiveNodes`)는 정상적으로 동작합니다.
+- `registerNode` / `registerService`를 호출해도 에러는 발생하지 않지만 다른 피어가 관측할 수 있는 동작은 수행하지 않습니다.
+
+## 장애 시나리오 — 동작 방식과 알림 대상 {#failure-scenarios--what-happens-what-to-alert-on}
+
+| 시나리오 | Discovery 동작 | 알림 대상 |
+| ------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
+| 파드 비정상 종료(Crash) | 하트비트가 중단되고 `heartbeatTTL` 경과 후 TTL이 만료되어 결국 제거됩니다 | `cleanupInactiveNodes` 로그의 제거 기록 |
+| 파드 응답 없음(하트비트 작업 루프 중단) | 비정상 종료와 동일합니다 | 프로세스 수준의 라이브니스 프로브(Liveness probe) |
+| 일시적인 Redis 장애 | 하트비트가 백오프(Backoff)와 함께 재시도하며 보통 복구됩니다 | 지속적인 `heartbeat failed` 경고 |
+| TTL을 초과하는 장기 Redis 장애 | 모든 파드가 서로의 목록에서 제거됩니다 | 긴급(Critical) 페이저 이벤트 |
+| 클러스터 분할(네트워크 파티션) | 각 측이 서로를 제거하며, 파티션이 복구되면 회복됩니다 | 레지스트리 크기의 급격한 감소 |
+| Pub/sub 채널 설정 오류 | 이벤트가 전파되지 않지만, 폴링(Polling)을 통해 디스커버리는 계속 동작합니다 | 설정의 `pubSubEnabled` 불일치 |
+| 다수의 파드, 느린 `heartbeatInterval` | 레지스트리가 오래된 상태로 유지되며, 새 파드가 감지되는 데 오래 걸립니다 | `heartbeatInterval`을 `5_000` 미만으로 설정 |
+
+## 토큰 {#tokens}
+
+| 토큰 |
+| -------------------------------------- |
+| `DISCOVERY_SERVICE_TOKEN` |
+| `DISCOVERY_OPTIONS_TOKEN` |
+| `REDIS_TOKEN` (다시 내보내기됨) |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN` |
+
+> `discovery/types.ts`에서 다시 내보내는 `LOGGER_TOKEN`은 순환 의존성을 피하기 위한 **내부 전용**입니다. `LOGGER_TOKEN`은 항상 `@omnitron-dev/titan/module/logger`에서 가져오세요.
+
+## 수명 주기 {#lifecycle}
+
+`DiscoveryModule`은 다음을 구현합니다:
+
+- `async onStart(app)` — `DiscoveryService.onStart()`는 활성화된 경우 pub/sub을 열고, 현재 노드를 등록하며, 하트비트를 시작합니다. `NetronDiscoveryIntegration`은 Netron 이벤트에 바인딩됩니다.
+- `async onStop(app)` — `DiscoveryService.onStop()`은 하트비트를 중지하고, 현재 노드의 등록 해제를 시도(최선형, best-effort)하며, pub/sub을 닫습니다.
+
+서비스 수준 훅(모듈 훅에서 의존성 순서대로 실행):
+
+- `onInit()` — 의존성을 해결하고 스크립트를 준비합니다.
+- `onStart()` — pub/sub을 열고, 노드를 등록하며, 하트비트 타이머를 시작합니다.
+- `onStop()` — 정상 종료(Graceful shutdown): 타이머를 중지하고, 등록 해제를 시도하며, 구독을 해지합니다.
+- `onDestroy()` — 최종 정리를 수행합니다.
+
+`clientMode: true`일 때도 `onStart`는 여전히 pub/sub을 열어(이벤트를 수신할 수 있도록) 두지만, 노드 등록과 하트비트는 건너뜁니다.
+
+## 성능 참고 사항 {#performance-notes}
+
+- **하트비트 비용.** 파드당 `heartbeatInterval`마다 Lua 스크립트 EVAL 1회가 실행됩니다. 기본값 5초 기준으로 100개 파드일 때 클러스터 전체에서 초당 20회의 EVAL이 발생합니다. 각 스크립트는 세 개의 키에 접근합니다.
+- **조회 비용.** `findNodesByService`는 `index:nodes`를 읽은 다음(SMEMBERS) 각 노드에 대해 `getNodeInfo`를 호출합니다(HGETALL). 핫 패스(Hot path)에서 호출한다면 클라이언트 측에 결과를 캐시하세요. 레지스트리는 매 요청마다 바뀌지 않습니다.
+- **Pub/sub 비용.** 각 등록/업데이트 이벤트는 1회의 PUBLISH와 N개의 SUBSCRIBE 콜백을 발생시킵니다(여기서 N은 구독 중인 파드 수). 수백 개 파드 규모에서는 무시할 수 있는 수준입니다.
+
+## 안티패턴 {#anti-patterns}
+
+- **긴 `heartbeatInterval`.** 노드 손실 감지가 느려집니다. `heartbeatTTL = 3 × heartbeatInterval`이 되도록 간격을 선택하세요.
+- **`services`에 비즈니스 상태 저장.** `ServiceInfo` 목록은 식별자 및 버전 메타데이터용입니다. 요청 수, 기능 플래그 또는 요청별 메타데이터를 여기에 넣지 마세요.
+- **디스커버리를 라우팅의 최종 결정권자로 취급.** 디스커버리는 *누가 존재하는지* 알려줄 뿐이며, *어느 노드를 호출할지*는 로드 밸런서나 멀티 백엔드 클라이언트가 결정합니다. [Netron 멀티 백엔드](../netron/multi-backend.md)와 함께 사용하세요.
+- **애플리케이션 코드에서 수동 `registerNode` 호출.** Netron 통합이 이를 처리합니다. 수동 등록은 특수한 토폴로지(사이드카 등록기, 게이트웨이 중개 노드 등)에서만 사용합니다.
+- **카디널리티가 높은 무관한 키스페이스와 Redis 공유.** 디스커버리는 작고 고정된 키 집합만 사용합니다. 애플리케이션의 주 Redis 부하가 높다면, 키스페이스를 깔끔하게 유지하기 위해 디스커버리 전용 별도 DB 인덱스를 할당하세요.
+- **`heartbeatTTL`을 간격의 2배 미만으로 설정.** 일시적인 Redis 장애 한 번으로도 정상 노드가 제거될 수 있습니다. 이는 애플리케이션이 레지스트리를 가장 필요로 하는 바로 그 시점에 문제를 일으킵니다.
+
+## 참고 항목 {#see-also}
+
+- [Netron / 멀티 백엔드](../netron/multi-backend.md) — 디스커버리와 함께 사용
+- [`titan-redis`](./redis.mdx) — 백엔드 저장소
+- [`titan-health`](./health.mdx) — 헬스 상태가 하트비트를 제어
+- [모듈 맵](./module-map.mdx#where-redis-sits) — Redis DB 분리 권장 사항
+- [관측 가능성 매트릭스](./observability-matrix.mdx#titan-discovery) — 디스커버리가 발생시키는 이벤트 및 로그

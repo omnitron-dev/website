@@ -1,0 +1,381 @@
+---
+id: "zh/titan/modules/scheduler"
+slug: "/zh/docs/titan/modules/scheduler"
+title: "titan-scheduler 调度器"
+description: "调度 Cron、定时间隔和一次性任务，并检查它们的运行与停止方式。"
+locale: "zh"
+canonicalId: "titan/modules/scheduler"
+canonicalSha256: "6a45e2e5458d6875"
+---
+
+# titan-scheduler 调度器 {#titan-scheduler}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-scheduler</span>
+
+支持 Cron、定时间隔（interval）和一次性延时（timeout）任务调度，具备装饰器方法自动发现、可插拔持久化（内存 / Redis / 数据库）、可选分布式协调、单任务级重试/退避、并发限制、监听器模式以及感知生命周期的优雅关闭能力。
+
+```bash
+pnpm add @omnitron-dev/titan-scheduler
+```
+
+## 适用场景 {#when-you-need-it}
+
+- **定期后台任务。** Cron 风格的清理任务、每小时报表、夜间聚合计算。
+- **定时间隔轮询。** 每隔 N 秒轮询一次外部系统。
+- **延时操作。** 调度在注册 N 毫秒后触发的一次性定时器。
+- **分布式任务。** 需要保证在多 Pod 集群中仅执行一次的任务（可搭配 [`titan-lock`](./lock.mdx) 或内置的分布式协调机制使用）。
+
+## 快速开始 {#quickstart}
+
+```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+
+@Module({
+  imports: [
+    SchedulerModule.forRoot({
+      enabled:         true,
+      timezone:        'UTC',
+      persistence:     { enabled: true },           // in-memory default
+      metrics:         { enabled: true },
+      maxConcurrent:   10,
+      shutdownTimeout: 30_000,
+    }),
+  ],
+  providers: [TasksService],
+})
+class AppModule {}
+```
+
+### 使用装饰器标记方法 {#decorate-methods}
+
+```typescript
+import {
+  Schedulable,
+  Cron, CronExpression,
+  Interval,
+  Timeout,
+} from '@omnitron-dev/titan-scheduler';
+
+@Injectable()
+@Schedulable()
+class TasksService {
+  @Cron(CronExpression.EVERY_HOUR, { timezone: 'UTC' })
+  async hourlySync() { /* … */ }
+
+  @Interval(30_000, { name: 'queue-poll' })
+  async pollQueue() { /* … */ }
+
+  @Timeout(5_000)
+  async runOnceAfterBoot() { /* … */ }
+}
+```
+
+发现服务会在 `onInit` 阶段查找带有装饰器的方法，并将其注册到调度器中。
+
+### 异步配置 {#async-configuration}
+
+```typescript
+SchedulerModule.forRootAsync({
+  imports: [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    enabled:       config.get('scheduler.enabled'),
+    persistence:   { enabled: true, provider: new RedisPersistenceProvider(redis) },
+    maxConcurrent: config.get('scheduler.concurrency'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+对于分布式（多节点）调度，还需提供一个 `lockProvider` —— 请参阅下方的[分布式协调](#distributed-coordination)。
+
+## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
+
+| 选项              | 类型                                                                          | 默认值       |
+| ------------------- | ----------------------------------------------------------------------------- | ------------- |
+| `enabled`           | `boolean`                                                                     | `true`        |
+| `timezone`          | `string`                                                                      | —             |
+| `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
+| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
+| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
+| `retry`             | `IRetryOptions` —— 全局重试策略                                               | —             |
+| `maxConcurrent`     | `number`                                                                      | —             |
+| `queueSize`         | `number`                                                                      | —             |
+| `queueTimeout`      | `number`（ms）                                                                | —             |
+| `debug`             | `boolean`                                                                     | —             |
+| `shutdownTimeout`   | `number`（ms）—— 优雅关闭宽限期                                               | `30_000`      |
+| `healthCheck`       | `{ enabled, path? }`                                                          | —             |
+| `listeners`         | `IJobListener[]` —— 全局监听器                                                | —             |
+| `lockProvider`      | `ISchedulerLockProvider` —— 当 `distributed.enabled` 为 `true` 时必填（SC-1） | —             |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` —— 覆盖内置提供程序                | —             |
+
+在关闭过程中，调度器会停止触发新的调度周期，并向正在执行的任务发送信号。
+排队中的任务和待执行的重试会直接结束，而不会启动新的处理函数。
+需要执行清理收尾的处理函数将获得 `shutdownTimeout` 的剩余时间。
+若设为零则会立即返回。忽略取消信号的处理函数在截止时间到期时可能仍在运行。
+`maxConcurrent` 和 `queueSize` 共同限制准入容量；队列满时将拒绝新任务。
+
+## 装饰器 {#decorators}
+
+### `@Cron(expression, options?)` {#cronexpression-options}
+
+```typescript
+@Cron('0 3 * * *', { timezone: 'UTC', immediate: false })
+async nightly() { /* runs at 03:00 UTC daily */ }
+
+@Cron(CronExpression.EVERY_5_MINUTES)
+async refresh() { /* … */ }
+```
+
+选项：
+
+| 字段            | 类型                              |
+| --------------- | --------------------------------- |
+| `timezone?`     | `string`                          |
+| `utcOffset?`    | `number`                          |
+| `startTime?`    | `Date \| string`                  |
+| `endTime?`      | `Date \| string`                  |
+| `immediate?`    | `boolean` —— 启动时立即执行一次   |
+| （以及下文中的 `IBaseJobOptions`） | |
+
+### `@Interval(ms, options?)` {#intervalms-options}
+
+```typescript
+@Interval(60_000, { immediate: true })
+async heartbeat() { /* runs immediately then every 60s */ }
+```
+
+### `@Timeout(ms, options?)` {#timeoutms-options}
+
+```typescript
+@Timeout(10_000)
+async runOnceAfterBoot() { /* fires 10s after registration */ }
+```
+
+### `@Schedulable()` {#schedulable}
+
+类级别标记；可选，但建议添加以提高代码清晰度。发现服务会在任意 `@Injectable()` 类中查找 `@Cron` / `@Interval` / `@Timeout` 方法。
+
+### `IBaseJobOptions` —— 所有任务类型共享 {#ibasejoboptions--shared-across-all-job-types}
+
+| 字段              | 类型                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `name?`           | `string` —— 显式指定的任务名称                                        |
+| `priority?`       | `JobPriority` —— `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
+| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
+| `onError?`        | `(error: Error) => void \| Promise<void>`                             |
+| `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
+| `disabled?`       | `boolean` —— 不自动启动                                               |
+| `timeout?`        | `number`（ms）—— 最大执行时间                                         |
+| `persist?`        | `boolean` —— 保存至持久化提供程序                                     |
+| `metadata?`       | `Record<string, any>`                                                 |
+| `preventOverlap?` | `boolean` —— 拒绝同一任务的并发执行                                   |
+
+### 注册失败的任务会中止启动 {#a-job-that-fails-to-register-stops-the-boot}
+
+`disabled: true` 是任务以静默方式缺席的唯一情形，而且这种静默完全是由你主动指定的。
+
+其他所有注册失败现在都会在启动时直接抛出异常，而不再丢弃任务。最常见的情形是名称冲突：当两个定义声明了相同的名称时，`registerJob` 会抛出冲突异常 —— `Job with this name already exists: <name>` —— 而在过去，后注册的任务会被静默丢弃且不记录任何日志，导致应用表面上报告启动成功，直到夜间任务未能运行才暴露问题。请为任务指定互不相同的 `name`，或省略 `name` 让系统自动推导。
+
+这与该模块在其他地方处理若不报错就会静默出错的配置时采用的原则一致：`onStart` 会拒绝在没有锁提供程序的情况下启用分布式模式，而不是放任每个实例各自执行所有任务。
+
+## `CronExpression` 枚举 {#cronexpression-enum}
+
+```typescript
+import { CronExpression } from '@omnitron-dev/titan-scheduler';
+
+CronExpression.EVERY_SECOND          // '* * * * * *'
+CronExpression.EVERY_5_SECONDS       // '*/5 * * * * *'
+CronExpression.EVERY_30_SECONDS      // '*/30 * * * * *'
+CronExpression.EVERY_MINUTE          // '*/1 * * * *'
+CronExpression.EVERY_5_MINUTES       // '*/5 * * * *'
+CronExpression.EVERY_HOUR            // '0 * * * *'
+CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
+// …through EVERY_YEAR = '0 0 1 1 *'
+```
+
+## `SchedulerService` {#schedulerservice}
+
+大多数任务都通过上述装饰器进行声明式注册。要在运行时**动态**注册任务，可注入该服务并使用 `addCronJob` / `addInterval` / `addTimeout` —— 每个方法均接收 `name`、调度模式、处理函数以及可选的任务选项：
+
+```typescript
+import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
+
+@Service({ name: 'jobs' })
+class JobsService {
+  constructor(@Inject(SCHEDULER_SERVICE_TOKEN) private readonly scheduler: SchedulerService) {}
+
+  @Public()
+  async runAfter(ms: number, payload: unknown) {
+    this.scheduler.addTimeout(
+      `once:${crypto.randomUUID()}`,
+      ms,
+      async () => { /* … fires once after `ms` … */ },
+      { metadata: { payload } },
+    );
+  }
+}
+```
+
+| 方法                                                         | 用途                                             |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| `addCronJob(name, expression, handler, options?)`            | 动态注册并调度一个 Cron 任务                     |
+| `addInterval(name, ms, handler, options?)`                   | 注册并调度一个定时间隔任务                       |
+| `addTimeout(name, ms, handler, options?)`                    | 注册并调度一个一次性延时任务                     |
+| `triggerJob(name)`                                           | 立即运行任务（绕过分布式锁）                     |
+| `stopJob(name)` / `startJob(name)`                           | 按名称停止（暂停）/ 重新调度任务                 |
+| `deleteJob(name)`                                            | 停止并移除任务（及其持久化记录）                 |
+| `getJob(name)`                                               | 按名称查找单个任务                               |
+| `getAllJobs()`                                               | 获取所有已注册的任务                             |
+| `findJobs(filter)`                                           | 按条件筛选任务（`IJobFilterOptions`）            |
+| `getMetrics()`                                               | 获取调度器指标（`ISchedulerMetrics \| null`）    |
+| `isRunning()`                                                | 判断调度器是否已启动                             |
+
+> 任务以**名称**作为键，而非不透明 ID。生命周期（`onInit` / `onStart` / `onStop`）由框架驱动 —— 对于使用装饰器定义的任务，你极少需要亲自调用这些方法。
+
+## 持久化提供程序 {#persistence-providers}
+
+| 提供程序类                      | 持久化方式                                   |
+| ------------------------------- | -------------------------------------------- |
+| `InMemoryPersistenceProvider`   | 默认 —— 在内存中为每个任务保留最近 100 次执行记录 |
+| `RedisPersistenceProvider`      | 基于 Redis 的任务与执行记录存储；重启后数据仍保留 |
+| `DatabasePersistenceProvider`   | 基于 SQL 数据库；提供持久且支持事务的历史记录 |
+
+实现 `IPersistenceProvider`：
+
+```typescript
+interface IPersistenceProvider {
+  saveJob(job: IScheduledJob): Promise<void>;
+  loadJob(id: string): Promise<IScheduledJob | null>;
+  loadAllJobs(): Promise<IScheduledJob[]>;
+  deleteJob(id: string): Promise<void>;
+  saveExecutionResult(result: IJobExecutionResult): Promise<void>;
+  loadExecutionHistory(jobId: string, limit?: number): Promise<IJobExecutionResult[]>;
+  clear(): Promise<void>;
+}
+```
+
+## 分布式协调 {#distributed-coordination}
+
+对于多 Pod 部署，提供两条路径：
+
+### A) 模块级分布式配置（SC-1） {#a-module-level-distributed-config-sc-1}
+
+当 `distributed.enabled` 为 `true` 时，在每次计划触发前，调度器会获取一个按触发窗口粒度的锁，从而保证某次触发**仅在一个**节点上运行；其余节点将跳过此次触发。这需要一个**锁提供程序** —— 即实现了 `ISchedulerLockProvider`（`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`）的对象。将其作为 `lockProvider` 模块选项传入（或注册到 `SCHEDULER_LOCK_TOKEN`）。`titan-lock` 的 `DistributedLockService` 在结构上兼容，可直接用于此目的。
+
+> **快速失败（Fail-fast）。** 如果 `distributed.enabled` 为 `true` 但未接入锁提供程序，调度器会在启动时抛出异常，而不会静默地在每个节点上都执行所有任务。
+
+```typescript
+import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+SchedulerModule.forRootAsync({
+  imports: [TitanLockModule.forRoot({ /* … */ })],
+  useFactory: (locks) => ({
+    distributed: {
+      enabled: true,
+      lockTTL: 60_000,
+      nodeId:  process.env.HOSTNAME,
+    },
+    lockProvider: locks,    // ISchedulerLockProvider (DistributedLockService is compatible)
+  }),
+  inject: [LOCK_SERVICE_TOKEN],
+})
+```
+
+`distributed.lockProvider?: 'redis' | 'database'` 字段只是一个描述后端存储类型的提示性标签；实际的协调工作由你提供的 `lockProvider` 实例完成。调度器会在整个 `lockTTL` 期间持有每次触发的锁，而不会提前释放（以防止时钟存在偏差而较晚触发的节点重复执行同一次调度）。
+
+### B) 单任务级 `@WithDistributedLock` {#b-per-job-withdistributedlock}
+
+```typescript
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Cron(CronExpression.EVERY_HOUR)
+@WithDistributedLock('jobs:hourly-report', 10 * 60_000)
+async hourlyReport() { /* exactly one pod runs this per hour */ }
+```
+
+单任务级锁定为你提供了更精细的控制（仅协调带有该装饰器的任务，且方法一返回即释放锁）；而模块级协调（A）则一次性覆盖**所有**任务，并在整个 `lockTTL` 期间持有每次触发的锁。
+
+## 监听器 {#listeners}
+
+```typescript
+const auditListener: IJobListener = {
+  onJobStart:    async (job, ctx) => { /* … */ },
+  onJobComplete: async (job, result) => { /* … */ },
+  onJobError:    async (job, error, ctx) => { /* … */ },
+  onJobRetry:    async (job, attempt, error) => { /* … */ },
+  onJobCancelled: async (job, reason) => { /* … */ },
+};
+
+SchedulerModule.forRoot({ listeners: [auditListener] });
+```
+
+用于实现统一的可观测性（指标采集、告警、审计追踪），而无需将遥测关注点耦合到每个任务的函数体中。
+
+## 状态与优先级枚举 {#status--priority-enums}
+
+```typescript
+// JobStatus is a const-object string union:
+//   'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused' | 'retrying'
+const JobStatus = {
+  PENDING: 'pending', RUNNING: 'running', COMPLETED: 'completed',
+  FAILED: 'failed', CANCELLED: 'cancelled', PAUSED: 'paused', RETRYING: 'retrying',
+} as const;
+
+enum JobPriority {
+  CRITICAL = 0,
+  HIGH     = 1,
+  NORMAL   = 2,
+  LOW      = 3,
+  IDLE     = 4,
+}
+```
+
+## 生命周期 {#lifecycle}
+
+`SchedulerService` 实现了：
+
+- `async onInit()` —— 加载持久化的任务，对装饰器方法执行发现，若 `enabled: true` 则自动启动。
+- `async onStart()` —— 激活所有已注册的任务，触发 `SCHEDULER_STARTED` 事件。
+- `async onStop()` —— 停止定时间隔任务 / Cron 任务，最多等待 `shutdownTimeout` 让运行中的任务完成，并持久化状态。
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: register / addCronJob()
+  PENDING --> RUNNING: trigger fires
+  RUNNING --> COMPLETED: success
+  RUNNING --> FAILED: error & no retries left
+  RUNNING --> RETRYING: error & retries remain
+  RETRYING --> RUNNING: backoff elapsed
+  RUNNING --> CANCELLED: cancel
+  PENDING --> PAUSED: stopJob()
+  PAUSED --> PENDING: startJob()
+  COMPLETED --> PENDING: next cron tick
+  FAILED --> PENDING: startJob()
+```
+
+## 注入令牌 {#tokens}
+
+| 令牌                                  |
+| ------------------------------------- |
+| `SCHEDULER_SERVICE_TOKEN`             |
+| `SCHEDULER_CONFIG_TOKEN`              |
+| `SCHEDULER_REGISTRY_TOKEN`            |
+| `SCHEDULER_EXECUTOR_TOKEN`            |
+| `SCHEDULER_PERSISTENCE_TOKEN`         |
+| `SCHEDULER_METRICS_TOKEN`             |
+| `SCHEDULER_DISCOVERY_TOKEN`           |
+| `SCHEDULER_LISTENERS_TOKEN`           |
+| `SCHEDULER_LOCK_TOKEN`                |
+
+## 反模式 {#anti-patterns}
+
+- **短间隔执行耗时较长的任务。** 使用 `@Interval(1_000)` 但任务体耗时 5 秒时会导致任务堆积。请设置 `preventOverlap: true` 或缩短任务体耗时。
+- **使用 Cron 轮询实现低延迟触发。** Cron 的分辨率 ≥1 秒。若需亚秒级响应，请使用 `titan-events` 或消息队列。
+- **在生产环境中忘记配置持久化。** 若未配置持久化，重启后任务将会丢失。请使用 `RedisPersistenceProvider` 或 `DatabasePersistenceProvider`。
+- **分布式协调未调整锁的 TTL。** 锁的 TTL 必须大于任务的最坏执行时长，否则另一个 Pod 会在任务执行到一半时接管该任务。
+
+## 另请参阅 {#see-also}
+
+- [`titan-lock`](./lock.mdx) — 按任务配合 `@WithDistributedLock` 使用
+- [`titan-metrics`](./metrics.mdx) — 同时加载两个模块时将自动采集调度器指标
+- [`titan-health`](./health.mdx) — 暴露 `SchedulerHealthIndicator`

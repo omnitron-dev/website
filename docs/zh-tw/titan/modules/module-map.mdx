@@ -1,0 +1,136 @@
+---
+sidebar_position: 2
+id: "zh-tw/titan/modules/module-map"
+slug: "/zh-tw/docs/titan/modules/module-map"
+title: "模組地圖"
+description: "套件相依性、選用轉接器以及由應用程式負責的整合邊界。"
+locale: "zh-tw"
+canonicalId: "titan/modules/module-map"
+canonicalSha256: "6ab48a58e6cb3f46"
+---
+
+# 模組地圖 {#module-map}
+
+從宏觀視角檢視 Titan 生態系統中的每個模組——誰相依於誰、誰可以取代誰，以及實際後端服務中常見的模組組合。
+
+## 相依關係圖 {#dependency-graph}
+
+```mermaid
+flowchart LR
+  Lock[titan-lock] -- managed client --> Redis[titan-redis]
+  Discovery[titan-discovery] -. managed or explicit client .-> Redis
+  Rate[titan-ratelimit] -. Redis storage .-> Redis
+  Notify[titan-notifications] -. optional managed connection settings .-> Redis
+  Cache[titan-cache] -- caller supplied --> L2[IL2CacheAdapter]
+  Scheduler[titan-scheduler] -- caller supplied --> Persistence[Persistence provider]
+  PM[titan-pm] -- package dependency --> Metrics[titan-metrics]
+  Lumen[titan-lumen] -- package dependency --> Database[titan-database]
+  Mailer[titan-mailer] -. notifications entry .-> Notify
+```
+
+此圖標示出連線或套件之間的相依邊，並不代表對應功能會自動啟動。JWT 的權杖快取位於 `titan-auth` 內部，並不會使用 `titan-cache`。通知偏好設定會使用 Redis 存放區或應用程式提供的 `IPreferenceStore`，而非隱含的資料庫模組。Health 透過其選項接收連線；Relay 則接收由應用程式提供的傳輸層與接收端（sink）。
+
+## 安裝佔用 {#install-footprint}
+
+下表列出**各套件所宣告的第三方執行時期相依套件**，不包含內部 Omnitron 套件與 TypeScript 宣告套件。這並不代表列出的每個程式庫都有對應的連接器。版本資訊來自所選工作區發行版本與 lockfile。
+
+| 套件 | 執行時期程式庫 |
+| --- | --- |
+| `titan-auth` | `jose`, `reflect-metadata` |
+| `titan-cache` | `msgpackr`, `reflect-metadata` |
+| `titan-database` | `@kysera/audit`, `@kysera/core`, `@kysera/dal`, `@kysera/dialects`, `@kysera/executor`, `@kysera/infra`, `@kysera/migrations`, `@kysera/repository`, `@kysera/rls`, `@kysera/soft-delete`, `@kysera/timestamps`, `kysely`, `zod` |
+| `titan-discovery` | `ioredis` |
+| `titan-events` | `node-cron`, `zod` |
+| `titan-health` | — |
+| `titan-lock` | — |
+| `titan-lumen` | `@modelcontextprotocol/server`, `typescript`, `zod` |
+| `titan-mailer` | `nodemailer`, `reflect-metadata` |
+| `titan-metrics` | — |
+| `titan-notifications` | `ioredis`, `minimatch`, `msgpackr`, `reflect-metadata` |
+| `titan-pm` | `pino`, `reflect-metadata` |
+| `titan-ratelimit` | `reflect-metadata` |
+| `titan-redis` | `ioredis` |
+| `titan-scheduler` | `cron-parser`, `node-cron`, `reflect-metadata` |
+| `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
+| `titan-telemetry-relay` | — |
+
+Titan 核心使用 Pino 處理日誌記錄、Zod 進行驗證、`ws` 負責 WebSocket 傳輸、`yaml` 處理 YAML 設定，以及內部的 Netron 與編解碼套件。內建的 RLS 裝飾器使用 Kysera RLS。`titan-auth` 使用 `jose` 與自身的權杖快取；`titan-metrics` 則沒有外部執行時期指標程式庫。
+
+同級相依套件（peer dependencies）另行計算：多數套件都需要 Titan。資料庫驅動程式（`pg`、`mysql2`、`better-sqlite3`）以及用於指標 SQL 儲存的 Kysely 則取決於所選的後端。通知套件宣告了選用的電子郵件／簡訊／推播程式庫同級相依項目，但其根進入點僅提供抽象基底類別，而非現成的 Twilio／FCM／SMTP 整合。若需具體的 Nodemailer 通道，請使用 `titan-mailer/notifications`。
+
+## 常見技術堆疊 {#common-stacks}
+
+### Web API 服務 {#web-api-service}
+
+從 Config 與 Logger 開始，再依應用程式需求選用 auth、database、cache、health 或 metrics。記憶體快取與 JWT 驗證並不需要 Redis；僅在需要共享快取時才加入已設定的 L2 轉接器。
+
+### Worker 叢集 {#worker-fleet}
+
+使用 `titan-pm` 管理 worker、`titan-scheduler` 進行定時派發，並明確接線鎖定提供者（lock provider）以協調排程觸發。鎖定無法保證外部副作用達到恰好一次（exactly-once）執行；請在操作的交易邊界持久化冪等性狀態與業務結果。請參閱 [Worker 叢集](../recipes/worker-fleet.md)。
+
+### 通知閘道 {#notification-gateway}
+
+使用 `titan-notifications` 處理傳輸與通道操作；當需要儲存通知並向用戶端發送訊號時，則使用獨立的 `NotificationPublisher` / `NotificationWorkerService` 事件路徑。若需持久化的 SMTP 寄送，請使用 mailer 的 SQL outbox worker。這些路徑各自具有不同的承載資料（payload）與生命週期需求。
+
+### 多執行個體應用程式 {#multi-instance-app}
+
+當對等節點需要 Redis 註冊表時，請加入 `titan-discovery`。此模組可橋接至受管理的 Redis 連線，或明確開啟一條新連線。在依賴探索到的位址前，請先確認 Netron 整合已完成初始化。
+
+### 邊緣／離線節點 {#edge--offline-node}
+
+搭配持久化 WAL 的遙測中繼器（telemetry relay）會重試保留的批次。應用程式負責身分驗證、接收端認可（sink commit）與去重。記憶體准入控制與有限的 WAL 保留空間會留下資料遺失時間窗；請參閱[傳遞與復原](./telemetry-relay.mdx#delivery-and-recovery)。
+
+## 相似模組——何時該用哪一個？ {#similar-modules--when-which}
+
+| 需求 | 模組介面 | 邊界 |
+| --- | --- | --- |
+| 處理程序內事件 | `titan-events` | 記憶體內歷史紀錄，無持久化跨處理程序訊息代理 |
+| 通知傳輸 | `titan-notifications` | 預設採用 Redis Streams/Rotif；需自行設定通道與消費者 |
+| 交易型電子郵件 | `titan-mailer` | SMTP 接收確認；持久化 SQL outbox 為獨立路徑 |
+| 定時執行 | `titan-scheduler` | 每次啟動皆需註冊處理常式；無法還原序列化的閉包 |
+| 處理程序監管 | `titan-pm` | 明確的產生、集區管理與關閉責任歸屬 |
+| 指標歷史紀錄 | `titan-metrics` | 註冊表加上獨立的佇列化／持久化歷史紀錄 |
+| 通用遙測傳遞 | `titan-telemetry-relay` | 由呼叫端提供傳輸層與接收端 |
+| 物件位元組資料 | `titan-storage` | 由應用程式負責授權與中繼資料交易 |
+| 文件服務 | `titan-lumen` | 需明確設定文件存取權限與編寫儲存空間 |
+
+## 替代與重疊矩陣 {#replacement--overlap-matrix}
+
+| 比較項目 | 差異說明 |
+| --- | --- |
+| Cache 與 Redis | Cache 提供逐出策略、序列化與本機分層；單靠 Redis 並不會建立快取轉接器 |
+| Events 與 notifications | 本機處理常式／歷史紀錄與跨傳輸層及通道派送的差異 |
+| Scheduler 與 locks | 計時器決定何時呼叫；鎖定用於協調租約，而非保證持久化完成 |
+| Metrics 與 `prom-client` | Titan 擁有時間序列儲存與獨立註冊表；選用的純文字輸出並不代表 API 等價 |
+| Health 與 HTTP 探測 | Health 僅回傳檢查結果；仍須由 HTTP 接聽器進行路由 |
+| Mailer 與通知電子郵件基底 | Mailer 實作 SMTP 寄送；通知基底則是擴充點 |
+
+## Redis 的定位 {#where-redis-sits}
+
+| 使用者 | 連線行為 |
+| --- | --- |
+| Lock | 透過 `REDIS_MANAGER` 選擇 `redisClientName` |
+| Discovery | 除非透過 `redisUrl` / `redisOptions` 建立獨立連線，否則使用管理員內部用戶端 |
+| Rate limit | 使用 Redis 時會解析預設用戶端權杖；非同步工廠函式目前在使用記憶體選項時也會注入該權杖 |
+| Notifications | 明確指定的 `redis` 優先；否則從受管理用戶端設定衍生 Rotif 連線；兩者皆無時傳輸層預設連線至 localhost |
+| Cache | 需要傳入 L2 轉接器；原始 `ioredis` 並未實作該轉接器合約 |
+| Scheduler | `RedisPersistenceProvider` 從應用程式接收其用戶端 |
+
+在 `TitanRedisModule.forRoot({ clients: [...] })` 中設定具名用戶端。`forFeature(['name'])` 會為管理員已知的用戶端公開權杖，而不會建立獨立設定的伺服器或資料庫選擇。請有意識地使用鍵前綴與伺服器 ACL；依賴數字編號資料庫（numbered-DB）的做法無法移植至 Redis Cluster，也無法隔離 pub/sub 通道。
+
+## 生命週期順序——從啟動到終止 {#lifecycle-order--first-to-last}
+
+Titan 會排序已宣告的模組相依性並處置（dispose）受追蹤的提供者，但無法推斷由閉包、全域變數或手動呼叫建構函式所產生的相依關係。系統中並不存在諸如 cache 先於 auth 或 metrics 先於 relay 之類的通用固定順序：這些套件並未宣告該類相依邊。
+
+請參閱[生命週期參考](./lifecycle-reference.mdx)。對於由應用程式手動管理的 worker 與轉接器，請先停止生產者、等待進行中的工作完成，然後再排清並關閉其存放區與連線。
+
+## 選擇合適的層級 {#picking-the-right-tier}
+
+「內建（Built-in）」代表隨 Titan 一同發佈的進入點；「官方（official）」代表在此工作區維護的套件；「社群（community）」則代表第三方套件。請依據實際實作的 API 與後端合約進行選擇。來源標章並非穩定性、效能或持久性的認證。
+
+## 延伸閱讀 {#see-also}
+
+- [模組索引](./index.mdx) — 依層級排列的平面清單
+- [撰寫模組](../modules-system/authoring-modules.md) —
+  每個官方模組皆遵循的慣例
+- [實務配方](../recipes/index.md) — 解決實際問題的具體模組組合

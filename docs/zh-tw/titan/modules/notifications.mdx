@@ -1,0 +1,304 @@
+---
+id: "zh-tw/titan/modules/notifications"
+slug: "/zh-tw/docs/titan/modules/notifications"
+title: "titan-notifications 通知模組"
+description: "選擇通知管道、派送訊息並檢查傳遞結果。"
+locale: "zh-tw"
+canonicalId: "titan/modules/notifications"
+canonicalSha256: "9143d063af3fc8e7"
+---
+
+# titan-notifications 通知模組 {#titan-notifications}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-notifications</span>
+
+多管道通知傳遞模組（應用程式內通知、Webhook，以及可擴充的電子郵件 / 簡訊 / 推播抽象層），內建範本引擎、Redis 支援的速率限制、每位使用者的偏好設定、管道路由、排程與廣播發送，並提供獨立的**背景工作執行緒模式（worker mode）**，用於從 Rotif 消費 `NotificationEvent` 紀錄。`NotificationsService.send` 會在呼叫端發布並可透過本地管道傳遞通知；它不會自動延後交由該背景工作執行緒處理。
+
+```bash
+pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
+```
+
+若需透過 SMTP 寄送電子郵件，請使用 [titan-mailer](./mailer)：它提供具體的 Nodemailer 管道、嚴格的 TLS、具型別的範本、受限的連線池，以及建構於本模組 Redis 傳輸層之上的可靠寄件匣背景工作執行緒（durable outbox worker）。業務狀態變更與佇列中的電子郵件會一同提交；只有不透明的傳遞 ID 會經過 Redis。SMTP 接受連線並不代表正好一次（exactly-once）或收件匣送達的保證。
+
+## 何時需要使用 {#when-you-need-it}
+
+- **多管道傳遞。** 相同的酬載（payload），依使用者套用不同管道（部分使用者接收電子郵件與推播，部分僅接收應用程式內通知）。
+- **範本化訊息。** 只需渲染一次，即可透過任何管道發送。
+- **尊重偏好設定的工作流程。** 使用者可選擇停用特定管道；速率限制可避免過度發送垃圾訊息。
+- **生產者／背景工作執行緒分離。** API Pod 負責發布，背景工作執行緒 Pod 負責消費與傳遞——`forRoot` 與 `forWorker` 同時涵蓋兩端。
+
+## 快速開始 — 生產者（發出通知的應用程式） {#quickstart--producer-the-app-that-emits-notifications}
+
+```typescript
+import { NotificationsModule } from '@omnitron-dev/titan-notifications';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    NotificationsModule.forRoot({
+      redis:           env.REDIS_URL,
+      enableInApp:     true,
+      enableWebhook:   true,
+      // Pass channels per send; no email channel is installed by this example.
+      templates:       { enabled: true, cacheEnabled: true },
+      rateLimiterConfig: {
+        defaultLimits: { perMinute: 10, perHour: 100, perDay: 1_000 },
+        channelLimits: { sms: { perMinute: 1, perHour: 10 } },
+      },
+    }),
+  ],
+})
+class AppModule {}
+```
+
+## 快速開始 — 背景工作執行緒（負責消費與傳遞的 Pod） {#quickstart--worker-the-pod-that-consumes-and-delivers}
+
+```typescript
+import { NotificationsModule } from '@omnitron-dev/titan-notifications';
+
+@Module({
+  imports: [
+    NotificationsModule.forWorker({
+      targetResolver:   MyUserResolver,
+      persister:        MyPersister,
+      realtimeSignaler: MyRealtimeSignaler,
+      // There is no `concurrency` — the worker runs one XREADGROUP loop and
+      // takes a batch per read. `readCount` sizes the batch.
+      workerOptions:    { readCount: 100, blockTimeoutMs: 5_000 },
+    }),
+  ],
+  providers: [
+    MyUserResolver, MyPersister, MyRealtimeSignaler, // implement the application ports
+  ],
+})
+class WorkerModule {}
+```
+
+`forWorker` 僅會註冊提供者（providers）。宿主應用程式必須解析 `NotificationWorkerService`、呼叫 `await worker.start(rawRedis, options?)`，並在關閉該由呼叫端擁有的連線之前 `await worker.stop()`。`stop()` 最多會等待十秒讓消費迴圈結束；若應用程式操作執行時間更長，在等待結束後仍可能繼續執行。請使用專用的用戶端來處理其阻塞式讀取。它會消費 `NotificationPublisher` 所使用的 `NotificationEvent` 結構（預設串流模式為 `notify.*`）、解析收件者、持久化紀錄並呼叫應用程式的即時訊號器（realtime signaler）。它不會將 `NotificationsService.send` 信封作為通用的電子郵件 / 簡訊 / 推播派送器來消費。
+
+背景工作執行緒會建立 Redis 消費者群組，但不會在 Rotif 的活躍模式登錄檔（active-pattern registry）中註冊其模式。`NotificationPublisher.publish` 會忽略底層沒有符合模式的結果。因此，在乾淨的 Redis 執行個體上，這個組合並不是完整的生產者到背景工作執行緒傳遞設定。請明確驗證路由與持久化輸出；僅匯入這兩個 API 並不足夠。
+
+## `NotificationsModuleOptions` {#notificationsmoduleoptions}
+
+| 選項 | 型別 |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `transport` | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }` |
+| `redis` | `RedisOptions \| string` |
+| `rateLimiter` | `IRateLimiter` |
+| `preferenceStore` | `IPreferenceStore` |
+| `channelRouter` | `IChannelRouter` |
+| `defaultChannels` | `string[]` — 已宣告；`send` 不會讀取此欄位，請在發送選項中傳入管道 |
+| `channels` | `NotificationChannel[]` |
+| `enableInApp` | `boolean`（預設 `true`；需要 Redis） |
+| `enableWebhook` | `boolean`（預設 `true`） |
+| `inAppConfig` | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }` |
+| `webhookConfig` | `{ timeout?, retries?, signatureSecret?, signatureHeader? }` |
+| `templates` | `{ enabled?, cacheEnabled?, cacheTTL? }` |
+| `rateLimiterConfig` | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }` |
+| `preferenceStoreConfig` | `{ keyPrefix?, defaultPreferences? }` |
+| `isGlobal` | `boolean` |
+
+另提供：`forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`。
+
+## `NotificationsService` — 生產者 API {#notificationsservice--the-producer-api}
+
+```typescript
+import { NotificationsService, NOTIFICATIONS_SERVICE }
+  from '@omnitron-dev/titan-notifications';
+
+@Service({ name: 'notify' })
+class NotifyService {
+  constructor(@Inject(NOTIFICATIONS_SERVICE) private readonly notify: NotificationsService) {}
+
+  @Public()
+  async welcome(user: User) {
+    await this.notify.send(
+      { id: user.id, email: user.email },
+      { type: 'info', title: 'Welcome', message: `Hello, ${user.name}` },
+      { channels: ['inApp'] },
+    );
+  }
+}
+```
+
+| 方法 | 回傳值 |
+| ------------------------------------------------------------------------ | ------------------------ |
+| `send(recipient, payload, options?)` | `Promise<SendResult>` |
+| `broadcast(recipients[], payload, options?)` | `Promise<BroadcastResult>` |
+| `schedule(recipient, payload, scheduledAt)` | `Promise<ScheduleResult>` |
+
+`NotificationPayload` 需要 `type`、`title` 與 `message`。它沒有 `template` 欄位——請見下方說明。
+
+該服務會執行以下步驟：
+1. 依每位收件者與每個管道檢查速率限制。
+2. 檢查偏好設定（使用者是否選擇啟用此管道？）。
+3. 透過 `IChannelRouter` 路由至正確管道——僅在有註冊路由器時執行；此注入為 `@Optional()`，若未註冊則會直接使用您在選項中傳入的 `channels`。
+4. 轉交給已註冊的管道實作。
+5. 向速率限制器記錄此次發送。
+
+### 範本為選擇性啟用且由呼叫端驅動 {#templates-are-opt-in-and-caller-driven}
+
+`send()` 不會渲染範本。`TemplateEngine` 是透過 `NOTIFICATIONS_TEMPLATE_ENGINE` 匯出的獨立服務；套件內部沒有任何地方會呼叫它。您必須自行套用它並將結果傳入：
+
+```typescript
+import {
+  NOTIFICATIONS_TEMPLATE_ENGINE, NOTIFICATIONS_SERVICE,
+  TemplateEngine, NotificationsService,
+} from '@omnitron-dev/titan-notifications';
+
+@Service({ name: 'notify' })
+class NotifyService {
+  constructor(
+    @Inject(NOTIFICATIONS_SERVICE) private readonly notify: NotificationsService,
+    @Inject(NOTIFICATIONS_TEMPLATE_ENGINE) private readonly templates: TemplateEngine,
+  ) {}
+
+  @Public()
+  async welcome(user: User) {
+    const payload = this.templates.applyToPayload(
+      'welcome',
+      { type: 'info', title: '', message: '' },
+      { name: user.name },
+    );
+    await this.notify.send({ id: user.id, email: user.email }, payload);
+  }
+}
+```
+
+`applyToPayload` 會將渲染後的 `title` / `message` 覆寫到酬載上，並將完整的渲染結果存放在 `data._rendered` 底下。模組選項中的 `templates` 區塊是用來設定該引擎（快取、TTL），並不會在 `send()` 內部開啟範本渲染。
+
+### `NotificationRecipient.id` 是唯一的必填欄位，且為關鍵依賴欄位 {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+
+```typescript
+interface NotificationRecipient {
+  id: string;              // required
+  email?: string; phone?: string; pushTokens?: string[];
+  webhookUrl?: string; locale?: string;
+}
+```
+
+上述每一個步驟都以 `id` 作為鍵值：速率限制分桶（`checkLimit(recipient.id, …)`）、偏好設定查詢、傳遞發布目標的即時管道（`notifications.{type}.{recipient.id}`），以及應用程式內管道自身的 `canDeliver` 檢查——其邏輯就是單純的 `!!recipient.id`。
+
+這會導致拼錯的鍵名（例如 `userId`）靜默失敗而非拋出錯誤：發送呼叫會正常解析完成、應用程式內傳遞因 `canDeliver` 失敗而被跳過，其餘內容則會發布到 `notifications.welcome.undefined`，而該處沒有任何訂閱者在監聽。全程不會拋出任何例外。只有 TypeScript 能夠捕捉這個錯誤，因此切勿將此引數放寬為 `any`。
+
+## 管道 {#channels}
+
+開箱即用的實作與可擴充的基礎類別：
+
+| 管道類別 | 用途 |
+| ---------------------------- | -------------------------------------------------- |
+| `InAppChannel` | 應用程式內收件匣；由 Redis 支援的每位使用者清單 |
+| `WebhookChannel` | 經 HMAC 簽章的 HTTP POST 請求至指定 URL |
+| `AbstractEmailChannel` | 基礎類別 — 繼承以實作 SMTP / Sendgrid / SES 等 |
+| `AbstractSMSChannel` | 基礎類別 — 繼承以實作 Twilio / Vonage 等 |
+| `AbstractPushChannel` | 基礎類別 — 繼承以實作 FCM / APNS 等 |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | 測試替身（test doubles） |
+
+具體的管道通常只需實作 `deliver(recipient, rendered, options)` 以及選用的 `validate()`。
+
+## 範本 {#templates}
+
+`TemplateEngine` 是一個獨立服務。請使用 `templates` 選項啟用它，接著註冊或渲染範本，並在呼叫 `send` 前建構所需的 `{ type, title, message }` 酬載。請參閱[明確範本範例](#templates-are-opt-in-and-caller-driven)。`NotificationPayload` 上沒有 `template` 欄位，`send` 內部也不會進行隱含渲染。收件者物件需要 `id`，而非 `userId`。
+
+`schedule()` 會延後傳輸層的發布；目前的 `send` 路徑仍會立即呼叫已註冊的本地管道。切勿將其視為可靠的延遲電子郵件保證。`cancel()` 目前會回傳 `false`，且不會取消已進入佇列的工作。
+
+## 速率限制與偏好設定 {#rate-limiting-and-preferences}
+
+`RedisRateLimiter` 會在全域或每個管道層級強制執行每分鐘／每小時／每日的限制；`RedisPreferenceStore` 則追蹤每位使用者對各管道的啟用／停用設定。當設定 `redis:` 時兩者會自動連接。
+
+```typescript
+rateLimiterConfig: {
+  defaultLimits:        { perMinute: 10, perHour: 100, perDay: 1_000, burstLimit: 5 },
+  channelLimits:        { sms: { perMinute: 1, perHour: 10 } },
+  enableBurstDetection: true,
+}
+
+preferenceStoreConfig: {
+  defaultPreferences: { channels: { email: { enabled: true }, sms: { enabled: false }, push: { enabled: true } } },
+}
+```
+
+## 背景工作執行緒模型 {#worker-model}
+
+```mermaid
+flowchart LR
+  Send[NotificationsService.send] --> Transport[Transport publication]
+  Send --> Local[Registered channels in caller]
+  Publisher[NotificationPublisher] --> Routing[Rotif active-pattern routing]
+  Routing --> Stream[(NotificationEvent stream)]
+  Stream --> Worker[Explicitly started NotificationWorkerService]
+  Worker --> Resolver[Application target resolver]
+  Resolver --> Persister[Application persister]
+  Persister --> Signaler[Application realtime signaler]
+```
+
+這兩者屬於不同的訊息契約。事件背景工作執行緒不會渲染範本、執行管道傳遞，也不會自動繼承 `NotificationsService` 的偏好設定與速率限制。如上所述，其啟動流程也會將模式註冊交由宿主處理。當外部傳遞必須在請求處理之外執行時，請使用經過驗證的應用程式消費者或 [mailer 的寄件匣背景工作執行緒](./mailer.mdx)。
+
+## `@OnNotification` 裝飾器 {#onnotification-decorator}
+
+```typescript
+import { OnNotification, NotificationsModule, type MessagingTransport }
+  from '@omnitron-dev/titan-notifications';
+
+class AnnouncementListener {
+  @OnNotification('notifications.announcement.*')
+  async onMessage(notification: unknown) {
+    await persistAnnouncement(notification); // application handler
+  }
+}
+
+export async function attach(transport: MessagingTransport) {
+  const listener = new AnnouncementListener();
+  await NotificationsModule.registerHandlers(transport, listener);
+  return () => NotificationsModule.unregisterHandlers(listener);
+}
+```
+
+該裝飾器僅儲存中繼資料（metadata）；宿主必須自行註冊與取消註冊處理常式。其模式對應傳輸層管道。`NOTIFICATIONS_EVENTS` 名稱是 `titan-events` 上的生命週期主題，不會自動重新發布至 Rotif。請訂閱該事件匯流排以觀察生命週期事件。諸如 `exactlyOnce` 等選項指的是傳輸層的去重策略（deduplication policy），而非正好一次的外部副作用。
+
+## 健康檢查指標 {#health-indicator}
+
+本模組在 `NOTIFICATIONS_HEALTH` 下提供 `NotificationsHealthIndicator`。請解析該執行個體，並明確使用 `HealthService.registerIndicator` 加以註冊。同時載入兩個模組並不會自動連接它們的健康檢查登錄檔。
+
+觀察者失敗也會出現在健康檢查報告中。非同步生命週期監聽器會被等待完成；失敗會被記錄並保留，直到同一事件成功執行為止。觀察者失敗不會重新發送已經抵達傳輸層的通知。若未載入 Events 模組，生命週期事件發送會被停用，並於健康檢查詳細資訊中回報該狀態。
+
+## 維運診斷 {#operational-diagnostics}
+
+`@omnitron-dev/titan-notifications/diagnostics` 提供 `DiagnosticNotificationSink` 與 `DiagnosticNotificationsModule`。它們使用已設定傳輸層的佇列、去重、重試與 DLQ 機制。若缺少消費者，傳遞將會被拒絕；訊息代理（broker）接受訊息並不代表收件者已確認收到。請參閱[契約、模組接線與寄件匣橋接](../../omnitron/diagnostics.md)。
+
+## Token（精選） {#tokens-selection}
+
+| Token |
+| ---------------------------------------------- |
+| `NOTIFICATIONS_SERVICE` |
+| `NOTIFICATIONS_TRANSPORT` |
+| `NOTIFICATIONS_MODULE_OPTIONS` |
+| `NOTIFICATIONS_HEALTH` |
+| `NOTIFICATIONS_RATE_LIMITER` |
+| `NOTIFICATIONS_PREFERENCE_STORE` |
+| `NOTIFICATIONS_CHANNEL_ROUTER` |
+| `NOTIFICATIONS_EVENT_EMITTER` |
+| `NOTIFICATIONS_CHANNEL_REGISTRY` |
+| `NOTIFICATIONS_TEMPLATE_ENGINE` |
+| `NOTIFICATION_TARGET_RESOLVER` |
+| `NOTIFICATION_PERSISTER` |
+| `NOTIFICATION_REALTIME_SIGNALER` |
+
+## 生命週期 {#lifecycle}
+
+傳輸層與通道工廠負責初始化相依項目。`NotificationsService.onStart()` 會等待傳輸層就緒；`onStop()` 則為空實作。`onDestroy()` 會關閉通道並銷毀傳輸層。在此之前，應用程式必須停止新的傳送請求，並等待執行中的操作完成。
+
+`NotificationWorkerService` 提供明確的 `start(rawRedis, options?)` 與 `stop()` 方法；`forWorker` 不會呼叫它們。其重試原則最終會在達到 `maxDeliveries` 後確認毒藥訊息（poison messages）；此背景工作路徑與傳輸層可設定的 DLQ 路徑不同。
+
+## 反模式 {#anti-patterns}
+
+- **假設 `send` 只會排入佇列。** 已註冊的通道可能會在呼叫端執行。針對較慢的傳遞作業，請使用明確的消費者／寄件匣（outbox）；SMTP 相關實作請參閱 `titan-mailer`。
+- **略過偏好設定。** 向已選擇退出的使用者發送通知在許多司法管轄區都屬於合規風險。請務必接線設定 `preferenceStore`。
+- **為每個使用者建立獨立範本。** 範本屬於內容定義；每位使用者的專屬資料應放在 `data` 承載內容中。請使用引擎進行預先算繪，而非在程式碼中手動處理。
+- **未設定速率限制。** 若沒有速率限制，失控的迴圈可能在幾分鐘內對資料庫中的每一位使用者發送大量垃圾訊息。
+
+## 延伸閱讀 {#see-also}
+
+- [`titan-events`](./events.mdx) — 處理程序內事件；本模組將其橋接至多通道傳遞
+- [`titan-redis`](./redis.mdx) — 支援速率限制器、偏好設定儲存區與 Rotif
+- [`titan-ratelimit`](./ratelimit.mdx) — 適用於生產端的可插拔速率限制器

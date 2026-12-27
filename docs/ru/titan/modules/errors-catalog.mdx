@@ -1,0 +1,305 @@
+---
+sidebar_position: 8
+id: "ru/titan/modules/errors-catalog"
+slug: "/ru/docs/titan/modules/errors-catalog"
+title: "Каталог ошибок"
+description: "Какие ошибки выбрасывает каждый модуль, коды ошибок и паттерны обработки."
+locale: "ru"
+canonicalId: "titan/modules/errors-catalog"
+canonicalSha256: "d9f5fe9420b006e4"
+---
+
+# Каталог ошибок {#errors-catalog}
+
+Помодульный каталог ошибок, которые может генерировать сервис Titan, кодов, передаваемых ими по сети, и рекомендуемых паттернов обработки. Полезен при проектировании middleware для обработки ошибок или написании логики повторных попыток и откатов (fallback).
+
+Все утверждения здесь проверены по исходному коду модулей (поиск по `packages/titan-*/src` для `Errors.X(`, `throw new XError` и объявлений классов).
+
+## Два вида ошибок {#two-flavours-of-error}
+
+| Источник                                       | Структура                                                  | Пригодность для передачи по сети |
+| ---------------------------------------------- | ---------------------------------------------------------- | :------------------------------: |
+| `Errors.X(...)` из `@omnitron-dev/titan/errors` | `TitanError` с перечислением `code: ErrorCode`            |                ✓                 |
+| Выделенный подкласс в модуле                   | `class FooError extends Error` (иногда `TitanError`)       |        зависит от класса         |
+
+Фреймворк отдаёт предпочтение пространству имён `Errors` — такие ошибки сериализуются через транспорты Netron с сохранением имени класса и кода. Специализированные подклассы зарезервированы для случаев, когда дополнительные поля (например, `retryAfter` у `RateLimitExceededError`) делают API понятнее.
+
+## Шпаргалка по `ErrorCode` {#errorcode-cheat-sheet}
+
+Наиболее часто выбрасываемые коды во всех модулях:
+
+| Код                           | Числовой код | Когда используется                                      |
+| ----------------------------- | :----------: | ------------------------------------------------------- |
+| `BAD_REQUEST`                 |     400      | Некорректные входные данные от вызывающей стороны       |
+| `UNAUTHORIZED`                |     401      | Отсутствующие или недействительные учётные данные       |
+| `FORBIDDEN`                   |     403      | Аутентификация пройдена, но доступ запрещён             |
+| `NOT_FOUND`                   |     404      | Целевой идентификатор не существует                     |
+| `CONFLICT`                    |     409      | Состояние ресурса противоречит запросу                  |
+| `TOO_MANY_REQUESTS`           |     429      | Превышен лимит частоты запросов или квота               |
+| `INTERNAL_ERROR`              |     500      | Непредвиденная ошибка; требуется расследование          |
+| `NOT_IMPLEMENTED`             |     501      | Флаг функции отключён или вариант отсутствует           |
+| `SERVICE_UNAVAILABLE`         |     503      | Временная ошибка — сбой нижестоящей зависимости         |
+| `REQUEST_TIMEOUT`             |     408      | Операция превысила настроенный таймаут                  |
+| `VALIDATION_ERROR`            |     422      | Ошибка валидации по схеме                               |
+
+В сети они ведут себя как коды состояния HTTP, но не зависят от транспорта — те же коды передаются по TCP / Unix / WS / HTTP.
+
+## Сводная статистика по модулям {#aggregate-count-per-module}
+
+Что чаще всего выбрасывает каждый модуль:
+
+<span class="module-badge">official · @omnitron-dev/titan-*</span>
+
+| Модуль                  | Самые частые ошибки                                                                   | Кол-во* |
+| ----------------------- | ------------------------------------------------------------------------------------- | :-----: |
+| `titan-pm`              | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |   50    |
+| `titan-database`        | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |   19    |
+| `titan-scheduler`       | notFound (7), badRequest (3), timeout (2), conflict (2)                                 |   14    |
+| `titan-events`          | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)            |   11    |
+| `titan-redis`           | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)            |   11    |
+| `titan-health`          | internal (6), notFound (1), conflict (1), badRequest (1)                                |    9    |
+| `titan-discovery`       | conflict (1), badRequest (1)                                                            |    2    |
+| `titan-notifications`   | notFound (1)                                                                            |    1    |
+| `titan-auth`            | — (использует специализированные подклассы ниже)                                        |    0    |
+| `titan-cache`           | — (использует специализированные подклассы ниже)                                        |    0    |
+| `titan-lock`            | — (использует окна FailureTracker + логирование)                                        |    0    |
+| `titan-metrics`         | — (записывает метрики и продолжает работу, не выбрасывает ошибки)                       |    0    |
+| `titan-ratelimit`       | — (специализированный `RateLimitExceededError`)                                         |    0    |
+| `titan-telemetry-relay` | — (пересылает данные наблюдаемости; не выбрасывает видимых пользователю ошибок)         |    0    |
+
+*Количество отражает статические места вызова `throw Errors.X(...)` в исходном коде; частота ошибок на один запрос полностью зависит от входных данных.
+
+## Специализированные классы ошибок по модулям {#bespoke-error-classes-per-module}
+
+Некоторые модули экспортируют выделенные подклассы `Error` для случаев, когда дополнительные поля упрощают программную обработку.
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
+
+| Класс                          | Родитель            | Когда выбрасывается                                              |
+| ------------------------------ | ------------------- | ---------------------------------------------------------------- |
+| `InvalidTokenError`            | `Error`             | Ошибка проверки JWT (неверная подпись, некорректный формат)      |
+| `TokenExpiredError`            | `InvalidTokenError` | Значение `exp` токена находится в прошлом                        |
+| `UnauthorizedError`            | `Error`             | Middleware выполнен, но учётные данные не предоставлены          |
+| `SessionRevokedAuthError`†     | `Error`             | Пресет shared-session обнаружил отзыв сессии                     |
+| `InvalidTokenClaimError`†      | `Error`             | Токен декодирован, но claims не соответствуют ожидаемой структуре |
+
+† `SessionRevokedAuthError` и `InvalidTokenClaimError` экспортируются из подпути `@omnitron-dev/titan-auth/preset/shared-session`, а не из корня пакета. Остальные три класса экспортируются из корня.
+
+```typescript
+import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
+  from '@omnitron-dev/titan-auth';
+
+try {
+  await jwt.verify(rawToken);
+} catch (e) {
+  if (e instanceof TokenExpiredError)   return refresh();
+  if (e instanceof InvalidTokenError)   return reject(401);
+  throw e;
+}
+```
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
+
+| Класс                          | Когда выбрасывается                                                        |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `MigrationLockError`           | Миграции не могут захватить консультативную блокировку (работает другой под) |
+| `MigrationChecksumError`       | Контрольная сумма файла миграции не совпадает с применённой ранее          |
+
+Обе ошибки сигнализируют: «не продолжайте развёртывание» — оператор должен разобраться в причине перед повторной попыткой.
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">official · @omnitron-dev/titan-pm</span>
+
+| Класс                          | Когда выбрасывается                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `PoolBackpressureError`        | Очередь пула заполнена; вызывающая сторона должна замедлить отправку (backoff) |
+
+> `PoolBackpressureError` **не реэкспортируется** из корневого модуля `@omnitron-dev/titan-pm`, поэтому вы не сможете проверить его через `instanceof` из корня пакета — вместо этого сужайте тип по `error.name === 'PoolBackpressureError'`.
+
+```typescript
+try {
+  await pool.exec('compress', payload);
+} catch (e) {
+  if (e instanceof Error && e.name === 'PoolBackpressureError') {
+    await sleep(100);
+    return retry();
+  }
+  throw e;
+}
+```
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+
+| Класс                          | Когда выбрасывается                                                  |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `RateLimitExceededError`       | Вызов `enforce(key)` отклонён — вызывающая сторона превысила лимит   |
+
+Содержит объект `IRateLimitResult` в свойстве `.result` (поля вложены в `error.result`, а не находятся непосредственно на объекте ошибки):
+
+| Поле `error.result`  | Тип                | Значение                                      |
+| -------------------- | ------------------ | --------------------------------------------- |
+| `retryAfter`         | `number` (секунды) | Рекомендуемая пауза перед следующей попыткой  |
+| `remaining`          | `number`           | Оставшаяся ёмкость на момент ошибки           |
+| `limit`              | `number`           | Максимально допустимое число запросов в окне  |
+| `resetAt`            | `number`           | Время сброса окна в миллисекундах Unix        |
+
+Возвращайте эту ошибку клиентам как статус 429 с заголовком `Retry-After` (`error.result.retryAfter`).
+
+## Типовые паттерны по видам ошибок {#common-patterns-per-error-kind}
+
+### `notFound` (404 / `NOT_FOUND`) {#notfound-404--not_found}
+
+Самое часто выбрасываемое семейство ошибок. Типовые обработчики:
+
+```typescript
+import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+
+try {
+  return await users.findById(id);
+} catch (e) {
+  if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
+    return null;                                          // null-on-miss
+  }
+  throw e;
+}
+```
+
+Модули, которые выбрасывают её: `titan-pm` (процесс не найден), `titan-scheduler` (задача не найдена), `titan-redis` (пространство имён ключей не настроено), `titan-database` (отсутствует имя подключения), `titan-health` (отсутствует имя индикатора), `titan-discovery` (идентификатор узла), `titan-events` (запись истории), `titan-notifications` (шаблон / канал).
+
+### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
+
+Изменение состояния отклонено, так как объект уже существует или находится в несовместимом состоянии. Повторная попытка невозможна без разрешения конфликта.
+
+Типовые источники: `titan-pm` (процесс уже запущен), `titan-discovery` (нарушение жизненного цикла — `Cannot start a stopped DiscoveryService`), `titan-health` (коллизия имён индикаторов), `titan-scheduler` (задача уже зарегистрирована), `titan-redis` (именованный клиент уже существует).
+
+### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
+
+Операция превысила настроенный таймаут. **Иногда допускает повтор** (если работа идемпотентна) — обычно передаётся вызывающей стороне.
+
+Источники: `titan-pm` (таймаут `exec()`, таймаут проверки работоспособности), `titan-events` (таймаут обработчика), `titan-scheduler` (таймаут задачи), `titan-redis` (таймаут скрипта).
+
+### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
+
+Временный сбой зависимости. Повторяйте попытку с экспоненциальной задержкой (exponential backoff).
+
+Источники: `titan-database` (пул исчерпан / соединение потеряно), `titan-pm` (пул воркеров для класса пуст).
+
+### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
+
+Превышена частота запросов или квота. Всегда учитывайте `retryAfter`, если он предоставлен.
+
+Источники: `titan-events` (квота подписок), `titan-redis` (задержка при переподключении).
+
+### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
+
+Непредвиденная ошибка — обычно баг или аномалия окружения. Логируйте с высоким уровнем важности и возвращайте как 500.
+
+Источники: `titan-health` (разбор вывода индикатора — например, вывод `df` / `wmic`), `titan-pm` (внутреннее состояние супервизора), `titan-events` (внутренний сбой диспетчеризации обработчика).
+
+### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
+
+Ошибка на стороне вызывающего кода. Никогда не повторяйте запрос; исправьте вызывающую сторону.
+
+Источники: каждый модуль — чаще всего `titan-database` (неверный диалект, некорректное имя схемы), `titan-pm` (некорректные параметры запуска процесса), `titan-scheduler` (некорректное cron-выражение).
+
+## Универсальная обработка ошибок {#handling-errors-generically}
+
+Класс `TitanError` задаёт единую структуру:
+
+```typescript
+import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
+
+try {
+  return await someService.doWork(input);
+} catch (e) {
+  if (!(e instanceof TitanError)) throw e;       // not a framework error
+
+  switch (e.code) {
+    case ErrorCode.NOT_FOUND:           return null;
+    case ErrorCode.UNAUTHORIZED:        return reject(401);
+    case ErrorCode.FORBIDDEN:           return reject(403);
+    case ErrorCode.TOO_MANY_REQUESTS:   return scheduleRetry(e);
+    case ErrorCode.REQUEST_TIMEOUT:     return idempotent ? retry() : reject(408);
+    case ErrorCode.SERVICE_UNAVAILABLE: return retryWithBackoff();
+    default:                            throw e;
+  }
+}
+```
+
+Метаданные ошибки для конкретного вызова передаются в `e.details`:
+
+```typescript
+catch (e) {
+  if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
+    logger.warn({ resource: e.details?.resource }, 'lookup miss');
+  }
+}
+```
+
+## Выброс собственных ошибок {#throwing-your-own}
+
+В собственных сервисах предпочитайте пространство имён `Errors` специализированным подклассам, если вам не требуются дополнительные поля:
+
+```typescript
+import { Errors } from '@omnitron-dev/titan/errors';
+
+if (!user) throw Errors.notFound('user', id);
+if (user.locked) throw Errors.conflict('user account is locked');
+if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
+```
+
+Сериализация при передаче по сети, идентификация класса и маршрутизация на основе кодов работают «из коробки».
+
+## Матрица повторяемости {#retryability-matrix}
+
+Практический справочник для вашего middleware повторных попыток:
+
+| Код                           | Повторяема? | Задержка                   |
+| ----------------------------- | :---------: | -------------------------- |
+| `BAD_REQUEST`                 |      ✗      | —                          |
+| `UNAUTHORIZED`                |      ✗      | —                          |
+| `FORBIDDEN`                   |      ✗      | —                          |
+| `NOT_FOUND`                   |      ✗      | —                          |
+| `CONFLICT`                    |      ✗      | сначала разрешите конфликт |
+| `VALIDATION_ERROR`            |      ✗      | —                          |
+| `TOO_MANY_REQUESTS`           |      ✓      | учитывайте `retryAfter`    |
+| `REQUEST_TIMEOUT`             |      ⚠      | только при идемпотентности |
+| `SERVICE_UNAVAILABLE`         |      ✓      | экспоненциальная           |
+| `INTERNAL_ERROR`              |      ⚠      | с учётом бюджета           |
+| `NOT_IMPLEMENTED`             |      ✗      | —                          |
+
+`@omnitron-dev/titan/utils` поставляет готовые примитивы
+[повторных попыток](../resilience/retry.md) и
+[предохранителя](../resilience/circuit-breaker.md)
+(`retry()`, `CircuitBreaker`, `withTimeout()`), в которые эта
+матрица уже заложена — подключите один из них вместо ручной реализации.
+
+## Антипаттерны {#anti-patterns}
+
+- **Перехват `Error` и его подавление.** Теряется типизированная
+  сущность ошибки. Всегда сужайте тип до `TitanError` и проверяйте `code`.
+- **Преобразование каждой ошибки в 500.** Весь смысл типизированных
+  кодов в том, чтобы клиент получал содержательный статус. Передавайте `code` дальше.
+- **Выброс `Errors.internal` при ошибках пользователя.** Некорректный ввод —
+  это `badRequest` или `validation`, а не `internal`. `internal`
+  должна означать, что *разработчик сам удивлён произошедшим*.
+- **Логирование полного токена в `InvalidTokenError`.** Логируйте только `kid` /
+  `code`; сам токен может быть использован повторно в другом месте.
+- **Обработка `MigrationLockError` как временной ошибки.** Обычно она означает,
+  что сейчас выполняется другое развёртывание; устраните причину вручную и не повторяйте запрос.
+
+## Смотрите также {#see-also}
+
+- [Ошибки / Обзор](../errors/overview.md) — руководство уровня фреймворка
+- [Ошибки / Иерархия](../errors/hierarchy.md) — граф классов
+- [Ошибки / Фабрики](../errors/factories.md) — полный справочник по `Errors.*`
+- [Ошибки / Классификация](../errors/classification.md) — какие ошибки можно повторять, а какие нет
+- [Отказоустойчивость / Повторные попытки](../resilience/retry.md) — автоматическая обработка
+- [Матрица наблюдаемости](./observability-matrix.mdx) — как ошибки отражаются в виде событий

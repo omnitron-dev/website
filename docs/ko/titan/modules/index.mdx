@@ -1,0 +1,116 @@
+---
+sidebar_position: 1
+id: "ko/titan/modules/index"
+slug: "/ko/docs/titan/modules"
+title: "모듈"
+description: "내장 또는 별도 설치 가능한 Titan 모듈을 선택하고 설정 및 수명 주기 레퍼런스를 확인하세요."
+locale: "ko"
+canonicalId: "titan/modules/index"
+canonicalSha256: "7a6d505f623bb005"
+---
+
+# Titan 모듈 {#titan-modules}
+
+Titan은 내장 모듈과 별도로 설치할 수 있는 패키지를 제공합니다. 출처 배지는 패키지 소유자를 나타내며, 제공, 내구성 또는 특정 배포 통합을 보장하는 것은 아닙니다.
+
+| 구분 | 출처 | 위치 | 보장 수준 |
+| ------------ | ------------ | --------------------------------------------- | --------------------------------------------------- |
+| **내장** | Built-in | `@omnitron-dev/titan/module/*` | 프레임워크와 함께 제공되며 동일한 릴리스 주기를 따릅니다 |
+| **공식** | Official | `omnitron-dev` 모노레포의 `packages/titan-*` | Omnitron 워크스페이스에서 유지 관리됩니다 |
+| **커뮤니티** | Community | 서드파티 npm 패키지 | 도입 전 감사가 필요하며 유지 관리 보장이 없습니다 |
+
+이 섹션의 모든 모듈 페이지는 해당 구분을 나타내는 `<span class="module-badge"></span>` 칩으로 시작합니다.
+
+> 모듈이 서로 어떻게 연결되는지 — 어떤 모듈이 다른 모듈에 의존하는지, 어떤 조합이 일반적인 스택을 구성하는지, 유사한 모듈 중 언제 무엇을 선택해야 하는지 확인하고 싶으신가요? **[모듈 맵](./module-map.mdx)**을 읽어보세요.
+
+## 내장 모듈 {#built-in-modules}
+
+<span class="module-badge">built-in · @omnitron-dev/titan · /module/*</span>
+
+Config와 Logger는 `@omnitron-dev/titan` 내부에 포함되어 있으며, `disableCoreModules: true`를 전달하지 않는 한 **자동으로 로드**됩니다. RLS 가드는 명시적으로 임포트합니다. 이러한 진입점에는 추가 Titan 패키지가 필요하지 않습니다.
+
+| 모듈 | 서브패스 | 용도 |
+| ----------------------------- | ------------------------ | ---------------------------------------------------------------------- |
+| [`ConfigModule`](./config.mdx) | `/module/config` | 계층화되고 유효성 검사를 거치며 핫 리로드가 가능한 설정 |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | 트랜스포트 및 프로세서를 지원하는 구조화된 pino 기반 로깅 |
+| [RLS 가드](./rls.md) | `/module/rls` | 컨텍스트 가드 데코레이터; 모듈 등록 불필요 |
+
+## 공식 모듈 (`titan-*` 패키지) {#official-modules-titan--packages}
+
+<span class="module-badge">official · @omnitron-dev/titan-*</span>
+
+다음 패키지는 소스 워크스페이스에 포함되어 있습니다. 선언된 피어 의존성과 선택한 백엔드에 필요한 드라이버를 설치하세요. 패키지 경계가 독립적인 릴리스 호환성을 의미하지는 않으므로 워크스페이스 릴리스 버전을 일치시켜야 합니다.
+
+| 모듈 | 패키지 | 용도 |
+| ----------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| [`TitanAuthModule`](./auth.mdx) | `@omnitron-dev/titan-auth` | JWT 인증 (HS256 / RS256 / ES256), JWKS, 토큰 캐시 |
+| [`TitanCacheModule`](./cache.mdx) | `@omnitron-dev/titan-cache` | LRU / LFU 캐시, 호출자가 제공하는 L2 어댑터를 통한 다중 티어 캐시 |
+| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + 마이그레이션 + RLS, 다중 방언(multi-dialect) 지원 |
+| [`DiscoveryModule`](./discovery.mdx) | `@omnitron-dev/titan-discovery` | Redis 기반 서비스 디스커버리 + Netron 통합 |
+| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | 타입 지정 이벤트 버스, 와일드카드, 스케줄링, 히스토리 |
+| [`TitanHealthModule`](./health.mdx) | `@omnitron-dev/titan-health` | 헬스 인디케이터 (메모리, 이벤트 루프, 디스크, DB, Redis) |
+| [`LumenModule`](../../lumen/overview.md) | `@omnitron-dev/titan-lumen` | Titan 호스팅 문서 서비스, 접근 필터링, 실시간 편집 및 MCP 어댑터 |
+| [`MailerModule`](./mailer.mdx) | `@omnitron-dev/titan-mailer` | Nodemailer SMTP 수명 주기, 템플릿 및 선택적 지속성 메일 워커 |
+| [`StorageModule`](./storage.md) | `@omnitron-dev/titan-storage` | 로컬 파일 시스템 및 S3 객체 어댑터 |
+| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | UUID 소유권 및 Lua 스크립트 기반 분산 Redis 락 |
+| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | 카운터 / 게이지 / 히스토그램, 플러그형 스토리지 |
+| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | 멀티 채널 전송 + 템플릿 + DLQ |
+| [`ProcessManagerModule`](./pm.mdx) | `@omnitron-dev/titan-pm` | 프로세스 감시, 워커 풀, IPC |
+| [`TitanRateLimitModule`](./ratelimit.mdx) | `@omnitron-dev/titan-ratelimit` | 토큰 버킷, 슬라이딩 윈도우, 고정 윈도우 전략 |
+| [`TitanRedisModule`](./redis.mdx) | `@omnitron-dev/titan-redis` | Redis 클라이언트 (클러스터링, 센티널, TLS, 이름 지정 인스턴스) |
+| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | 영속성을 지원하는 Cron + 인터벌 + 타임아웃 |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | 저장 후 전달(store-and-forward) 텔레메트리 파이프라인 (모듈 없음) |
+
+## 커뮤니티 모듈 {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-*</span>
+
+아직 등록된 서드파티 모듈이 없습니다. 인정 기준, 안전한 도입 방법, 직접 게시하는 방법은 [커뮤니티 모듈](./community.mdx)을 참조하세요.
+
+## 구성 {#composition}
+
+실제로 사용하는 프로바이더에 필요한 임포트를 선언합니다:
+
+```typescript
+import { Module } from '@omnitron-dev/titan';
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({ jwtSecret: process.env.JWT_SECRET }),
+    TitanCacheModule.forRoot({ maxSize: 1_000, defaultTtl: 60 }),
+    TitanMetricsModule.forRoot({ appName: 'my-api', storage: { type: 'memory' } }),
+  ],
+})
+export class AppModule {}
+```
+
+Config와 Logger는 기본적으로 코어 모듈입니다. SQL 백엔드, 캐시 L2 어댑터, Redis 클라이언트 또는 릴레이 트랜스포트에는 별도의 연결 설정이 필요합니다. 모듈을 임포트한다고 해서 모든 패키지가 해당 연결을 자동으로 사용하는 것은 아닙니다.
+
+## 공식 모듈 간 Redis 의존성 {#redis-dependency-among-official-modules}
+
+| 사용처 | Redis를 가져오는 방식 |
+| --- | --- |
+| `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
+| `titan-discovery` | 공유 매니저의 내부 클라이언트 또는 `redisUrl` / `redisOptions` 기반의 자체 연결 |
+| `titan-ratelimit` | Redis 스토리지용 기본 Redis 클라이언트 토큰; 가이드의 비동기 팩토리 주의 사항 참조 |
+| `titan-notifications` | 명시적 `redis`, 그 외에는 선택적 관리형 클라이언트; Rotif가 해당 옵션으로 전용 연결을 생성 |
+| `titan-cache` | 호출자가 `l2.client`에 `IL2CacheAdapter` 제공; 자동 Redis 조회 없음 |
+| `titan-scheduler` | 호출자가 호환되는 클라이언트로 `RedisPersistenceProvider` 구성 |
+
+연결 소유권에 대해서는 [모듈 맵](./module-map.mdx#where-redis-sits)을 참조하세요. Redis 영속성, Streams 보존 및 락 보장은 별개의 관심사입니다.
+
+## 모듈 선택하기 {#choosing-modules}
+
+대부분의 백엔드는 소규모 세트로 시작합니다:
+
+- **웹 API 서비스**: 내장 config + logger; auth + database + cache + health + metrics.
+- **워커 서비스**: 내장 config + logger; database + lock + scheduler + metrics + health.
+- **알림 게이트웨이**: 내장 config + logger; notifications + ratelimit + metrics.
+- **다중 인스턴스 앱**: 위 구성에 discovery 추가.
+
+→ 내장 설정을 확인하려면 [`ConfigModule`](./config.mdx)부터 시작하거나, 가장 많이 사용되는 공식 모듈인 [`TitanAuthModule`](./auth.mdx)로 이동하세요.
+
+→ 직접 모듈을 만들고 싶으신가요? 모든 공식 `titan-*` 패키지가 따르는 단계별 안내서인 [모듈 작성하기](../modules-system/authoring-modules.md)를 읽어보세요.

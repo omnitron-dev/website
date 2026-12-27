@@ -1,0 +1,437 @@
+---
+id: "ko/titan/modules/ratelimit"
+slug: "/ko/docs/titan/modules/ratelimit"
+title: "titan-ratelimit 속도 제한"
+description: "속도 제한 정책과 저장소를 선택하고, 판정 결과를 확인하며, 한도 소진 시의 처리를 구성합니다."
+locale: "ko"
+canonicalId: "titan/modules/ratelimit"
+canonicalSha256: "65eaa1fbdc58834c"
+---
+
+# titan-ratelimit {#titan-ratelimit}
+
+<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+
+세 가지 알고리즘(sliding-window, fixed-window, token-bucket), 교체 가능한 스토리지(인메모리 또는 Redis), 등급별 플랜, 초과 요청을 공정하게 처리하기 위한 선택적 큐잉, 메서드별 `@RateLimit` / `@Throttle` 데코레이터, 그리고 등급별 세부 내역을 포함한 통계 추적 기능을 제공하는 통합 속도 제한(rate limiting) 모듈입니다.
+
+```bash
+pnpm add @omnitron-dev/titan-ratelimit
+```
+
+## 알고리즘 {#algorithms}
+
+| 전략 | 동작 방식 | 적합한 용도 |
+| --- | --- | --- |
+| `'sliding-window'` | 연속적으로 이동하는 윈도우로 부드러운 제한 적용 | API 사용자별 / IP별 스로틀링 |
+| `'fixed-window'` | 윈도우 경계에서 하드 리셋, 더 단순하고 저렴한 비용 | 시간당 할당량, 사용량 집계 |
+| `'token-bucket'` | 일정 속도로 토큰이 보충되며 버킷 크기까지 버스트 허용 | 평소엔 한산하다가 간헐적 버스트가 발생하는 워크로드 |
+
+### 공정성 비교 {#fairness-comparison}
+
+```mermaid
+flowchart LR
+  subgraph "Fixed window — 100 req / minute"
+    F[t=0..60s: 100 ok<br/>t=60..120s: 100 ok<br/>***burst of 200 at t=59..61***]
+  end
+  subgraph "Sliding window — 100 req / minute"
+    S[t=0..60s: 100 ok<br/>any subsequent 60s rolling: ≤ 100]
+  end
+  subgraph "Token bucket — 100/min refill, burst 150"
+    T[Can burst 150 ok<br/>then drained until refill]
+  end
+```
+
+- **고정 윈도우(Fixed window)**는 구현 비용이 가장 저렴하지만(카운터 1개, TTL 1개), 경계 부근에서 2배의 버스트를 허용합니다. 예를 들어 한 윈도우의 마지막 1초 동안 100건, 다음 윈도우의 첫 1초 동안 100건이 요청되면 2초 동안 총 200건이 통과한 것처럼 보입니다.
+- **슬라이딩 윈도우(Sliding window)**는 검사당 정렬된 집합(sorted set) 연산 1회를 수행하는 대신 가장 공정한 제한을 제공합니다.
+- **토큰 버킷(Token bucket)**은 클라이언트가 버킷 크기까지 안정적인 평균 속도를 초과하여 버스트 요청을 보낼 수 있게 하므로, "평소에는 조용하다가 가끔 급증하는" 워크로드에 가장 적합합니다.
+
+## 빠른 시작 {#quickstart}
+
+### 인메모리 (단일 파드) {#in-memory-single-pod}
+
+```typescript
+import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
+
+@Module({
+  imports: [
+    TitanRateLimitModule.forRoot({
+      enabled:         true,
+      strategy:        'sliding-window',
+      defaultLimit:    100,
+      defaultWindowMs: 60_000,
+      storageType:     'memory',
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### Redis 기반 (다중 파드) {#redis-backed-multi-pod}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  storageType:     'redis',
+  strategy:        'token-bucket',
+  defaultLimit:    100,
+  defaultWindowMs: 60_000,
+  burstLimit:      150,
+  tokenRefillRate: 100,
+  keyPrefix:       'rl',
+  queueEnabled:    true,
+  maxQueueSize:    1_000,
+  queueTimeoutMs:  5_000,
+  tiers: {
+    free:       { name: 'free',       limit: 10,    windowMs: 60_000 },
+    pro:        { name: 'pro',        limit: 1_000, windowMs: 60_000 },
+    enterprise: { name: 'enterprise', limit: 10_000, windowMs: 60_000, burst: 5_000 },
+  },
+})
+```
+
+비동기 설정은 `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`를 통해 구성할 수 있습니다.
+
+## `IRateLimitModuleOptions` {#iratelimitmoduleoptions}
+
+| 옵션 | 타입 | 기본값 |
+| --- | --- | --- |
+| `enabled` | `boolean` | `true` |
+| `strategy` | `'sliding-window' \| 'fixed-window' \| 'token-bucket'` | `'sliding-window'` |
+| `keyPrefix` | `string` | `'ratelimit'` |
+| `defaultLimit` | `number` | `100` |
+| `defaultWindowMs` | `number` (ms) | `60_000` |
+| `burstLimit` | `number` (0이면 버스트 비활성화) | `0` |
+| `tokenRefillRate` | `number` (토큰 / 윈도우) | `100` |
+| `queueEnabled` | `boolean` | `false` |
+| `maxQueueSize` | `number` | `1_000` |
+| `queueTimeoutMs` | `number` (ms — 큐 내 최대 대기 시간) | `5_000` |
+| `storageType` | `'memory' \| 'redis'` | `'memory'` |
+| `tiers` | `Record<string, IRateLimitTier>` | — |
+| `defaultTier` | `IRateLimitTier` | — |
+| `isGlobal` | `boolean` | `false` |
+
+## `IRateLimitTier` {#iratelimittier}
+
+```typescript
+interface IRateLimitTier {
+  name:      string;
+  limit:     number;
+  burst?:    number;       // extra allowance above limit
+  priority?: number;       // for queue ordering
+  windowMs?: number;
+}
+```
+
+검사 시 적용되는 유효 한도는 `tier.limit + (tier.burst ?? options.burstLimit)`입니다.
+
+## `RateLimitService` — API {#ratelimitservice--the-api}
+
+```typescript
+import { RATE_LIMIT_SERVICE_TOKEN, type IRateLimitService }
+  from '@omnitron-dev/titan-ratelimit';
+
+@Service('charges@1.0.0')
+class ChargesService {
+  constructor(@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly rate: IRateLimitService) {}
+
+  @Public()
+  async charge(userId: string, amount: number) {
+    const result = await this.rate.consume(`charge:${userId}`, { tier: 'pro' });
+    if (!result.allowed) {
+      throw Errors.tooManyRequests('too many charge attempts', { retryAfter: result.retryAfter });
+    }
+    // proceed
+  }
+}
+```
+
+| 메서드 | 반환값 |
+| --- | --- |
+| `check(options)` | `Promise<IRateLimitResult>` — 전체 옵션 지정 |
+| `consume(key, options?)` | `Promise<IRateLimitResult>` — 편의 메서드: `consume = true` |
+| `enforce(key, options?)` | `Promise<void>` — 거부 시 `RateLimitExceededError` 발생 |
+| `getStatus(key, options?)` | `Promise<IRateLimitResult>` — 읽기 전용 조회 (`consume = false`) |
+| `reset(key, tier?)` | `Promise<void>` |
+| `getStats()` | `IRateLimitStats` — 전체 및 등급별 세부 통계 |
+
+두 메서드의 차이점은 다음과 같습니다.
+- `consume()`은 결과를 반환하며, 호출자가 `result.allowed`를 직접 확인합니다.
+- `enforce()`는 거부될 경우 `RateLimitExceededError`를 발생시킵니다. 발생한 에러에는 `result`가 포함되어 있어 `retryAfter`, `remaining`, `limit` 등을 읽을 수 있습니다.
+
+커스텀 응답 형식으로 속도 제한 상황을 처리하고 싶을 때는 `consume()`을, 한 줄로 "바로 차단"하고 싶을 때는 `enforce()`를 사용하세요.
+
+## `IRateLimitResult` {#iratelimitresult}
+
+```typescript
+interface IRateLimitResult {
+  allowed:     boolean;
+  remaining:   number;
+  limit:       number;       // includes burst (effective limit)
+  resetAt:     number;       // epoch ms when window resets
+  retryAfter?: number;       // seconds — set only when allowed=false
+  tier?:       string;       // set if a tier was used
+}
+```
+
+HTTP 클라이언트에는 표준 속도 제한 헤더로 노출합니다.
+
+```typescript
+const result = await rate.consume(key);
+res.setHeader('X-RateLimit-Limit',     result.limit.toString());
+res.setHeader('X-RateLimit-Remaining', result.remaining.toString());
+res.setHeader('X-RateLimit-Reset',     Math.ceil(result.resetAt / 1000).toString());
+if (!result.allowed) {
+  res.setHeader('Retry-After', result.retryAfter!.toString());
+  return res.status(429).end();
+}
+```
+
+## 데코레이터 {#decorators}
+
+### `@RateLimit(options?)` {#ratelimitoptions}
+
+```typescript
+import { RateLimit } from '@omnitron-dev/titan-ratelimit';
+
+@Public()
+@RateLimit({ limit: 10, windowMs: 60_000 })
+async createUser(input: CreateInput) { /* … */ }
+```
+
+**이 데코레이터가 실제로 제한을 적용하기 위한 전제 조건.** 데코레이터는 서비스를 `this.__rateLimitService__ ?? <모듈의 자체 인스턴스>` 순서로 해석합니다. 따라서 `TitanRateLimitModule`을 임포트하기만 하면 됩니다. 모듈은 초기화 시 데코레이터를 위해 자신을 등록하고, 종료 시 등록을 해제합니다. 해당 필드 이름(`__rateLimitService__`)으로 서비스를 직접 주입하면 그 값이 우선 적용되며, 이를 통해 클래스별 오버라이드나 테스트 더블을 설치할 수 있습니다.
+
+모듈이 없거나 이미 종료된 상태에서 해당 필드마저 없으면, 데코레이터는 **요청을 허용합니다**. 이때 먼저 경고 로그를 남기긴 하지만, 인스턴스에 `logger` 또는 `loggerModule`이 있는 경우에만 기록되므로 로거가 없는 클래스에서는 제한이 아무런 알림 없이 적용되지 않습니다. 선언해 둔 제한이 아무 동작도 하지 않는 문제를 방지하기 위해, `@RateLimit`을 신뢰하기 전에 모듈이 임포트되었는지 반드시 확인하세요.
+
+이 저장소에는 `RateLimit`이라는 이름의 서로 다른 두 데코레이터가 있습니다. `@omnitron-dev/titan-ratelimit`에서 제공하는 이 데코레이터는 메서드를 감싸 제한을 강제 적용하며 `windowMs`를 받습니다. 반면 `@omnitron-dev/titan`에서 내보내는 데코레이터는 Netron의 인가 레이어가 읽을 메타데이터를 기록하며 `window`를 받습니다. 임포트 경로가 모든 차이를 결정하며, 옵션 필드 이름으로도 쉽게 구분할 수 있습니다.
+
+### `@Throttle(rps)` — 편의 데코레이터 {#throttlerps--convenience}
+
+```typescript
+import { Throttle } from '@omnitron-dev/titan-ratelimit';
+
+@Public()
+@Throttle(10)                                  // ≤ 10 requests / sec
+async search(q: string) { /* … */ }
+```
+
+`@Throttle(rps)`는 `@RateLimit({ limit: rps, windowMs: 1_000 })`와 동일합니다.
+
+## 스토리지 백엔드 {#storage-backends}
+
+| 백엔드 | 클래스 | 사용 시점 |
+| --- | --- | --- |
+| `'memory'` | `MemoryRateLimitStorage` | 단일 파드; 더 낮은 지연 시간; 재시작 시 카운트 소실 |
+| `'redis'` | `RedisRateLimitStorage` | 다중 파드; 재시작 후에도 유지; 클러스터 지원 |
+
+### `IRateLimitStorage` 인터페이스 {#iratelimitstorage-interface}
+
+커스텀 백엔드는 다음 인터페이스를 구현합니다.
+
+```typescript
+interface IRateLimitStorage {
+  increment(key: string, ttl?: number): Promise<number>;
+  get(key: string): Promise<number | null>;
+  set(key: string, value: number, ttl?: number): Promise<void>;
+  delete(key: string): Promise<void>;
+
+  // Sliding window primitives
+  addToSortedSet(key: string, score: number, member: string, ttl?: number): Promise<void>;
+  removeFromSortedSetByScore(key: string, min: number, max: number): Promise<void>;
+  countSortedSet(key: string): Promise<number>;
+}
+```
+
+Redis 백엔드는 슬라이딩/고정 윈도우 카운터에는 Lua 스크립트를 사용하고(원자적 증가 + TTL 설정), 토큰 버킷에는 `INCR`/`EXPIRE`를 사용하여 검사당 단일 왕복(single-roundtrip)으로 처리합니다.
+
+## 등급별 플랜 {#tiered-plans}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  defaultTier: { name: 'free', limit: 10, windowMs: 60_000 },
+  tiers: {
+    free:       { name: 'free',       limit: 10,     windowMs: 60_000 },
+    pro:        { name: 'pro',        limit: 1_000,  windowMs: 60_000 },
+    enterprise: { name: 'enterprise', limit: 10_000, windowMs: 60_000, burst: 5_000 },
+  },
+})
+```
+
+등급은 `consume()` / `enforce()` 호출 시 `tier` 옵션으로 선택합니다.
+
+```typescript
+const tier = user.plan ?? 'free';
+await rate.enforce(`api:${user.id}`, { tier });
+```
+
+등급을 지정하면 결과에 등급 이름이 포함되며, `getStats()`를 통해 등급별 검사(checks) / 허용(allowed) / 거부(denied) 횟수를 확인할 수 있습니다.
+
+```typescript
+const stats = rate.getStats();
+// stats.byTier?.get('pro') === { checks, allowed, denied }
+```
+
+## 큐잉 {#queueing}
+
+`queueEnabled: true`로 설정하면 초과 요청을 즉시 거부하지 않고 큐에서 **대기**시킵니다. 거부 대신 지연 시간 편차를 감수하는 편이 나을 때 유용합니다.
+
+```typescript
+TitanRateLimitModule.forRoot({
+  queueEnabled:   true,
+  maxQueueSize:   1_000,        // drop after this many waiting
+  queueTimeoutMs: 5_000,        // give up if not processed in time
+})
+```
+
+큐잉 동작 방식:
+
+- **`maxQueueSize` 초과** → 새 요청은 즉시 `RateLimitExceededError`로 거부됩니다.
+- **`queueTimeoutMs` 경과** → 대기 중이던 요청이 동일한 에러로 거부됩니다(`retryAfter`가 대기해야 할 시간을 나타냅니다).
+- **등급 우선순위** — 등급에 `priority`가 지정된 경우, 큐 내부에서 우선순위가 높은 등급의 요청이 먼저 처리됩니다.
+
+> **인증되지 않은 엔드포인트에서는 큐잉을 활성화하지 마세요.** 큐잉은 거부를 작업 대기로 바꾸기 때문에 공격자가 큐를 포화시켜 정상 요청을 고갈(starve)시킬 수 있습니다. 큐잉은 신뢰 경계 내부(인증 이후)에서만 사용하세요.
+
+## 알고리즘별 분산 조정 {#per-algorithm-distributed-coordination}
+
+`storageType: 'redis'`인 다중 파드 환경에서는 알고리즘마다 조금씩 다른 Redis 프리미티브 조합을 사용합니다.
+
+| 전략 | Redis 프리미티브 | 원자성 |
+| --- | --- | --- |
+| `'fixed-window'` | `INCR` + `EXPIRE` (또는 단일 Lua) | 키별 원자적 처리 |
+| `'sliding-window'` | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD` | Lua 스크립트를 통한 원자적 처리 |
+| `'token-bucket'` | 카운터용 `INCR`; 보충량은 스크립트 내에서 계산 | Lua 스크립트를 통한 원자적 처리 |
+
+모든 Lua 스크립트는 단일 키에만 접근하므로 단일 검사에서 클러스터 모드의 해시 슬롯 문제는 발생하지 않습니다. 서로 다른 키(다른 사용자) 간에는 교차 키 조정이 없으며, 이는 속도 제한의 의도된 동작입니다.
+
+## 레시피 {#recipes}
+
+### IP별 스로틀링 (신뢰할 수 있는 프록시 뒤) {#per-ip-throttle-behind-trusted-proxy}
+
+```typescript
+@Public()
+@RateLimit({ limit: 60, windowMs: 60_000 })
+async search(q: string, @Context() ctx: RequestContext) {
+  const ip = ctx.headers['x-forwarded-for']?.split(',')[0]?.trim()
+           ?? ctx.peerAddress;
+  await this.rate.enforce(`ip:${ip}`);
+  return this.searchEngine.run(q);
+}
+```
+
+> 클라이언트 IP는 알려진 신뢰할 수 있는 프록시 체인 뒤에서만 신뢰하세요. 그렇지 않으면 공격자가 `X-Forwarded-For`를 스푸핑하여 IP별 제한을 우회할 수 있습니다.
+
+### 사용자별 등급 인식 제한 {#per-user-tier-aware}
+
+```typescript
+async getReport(@Auth() user: AuthContext) {
+  const tier = user.plan ?? 'free';
+  const result = await this.rate.consume(`reports:${user.id}`, { tier });
+
+  if (!result.allowed) {
+    throw Errors.tooManyRequests(
+      `Report quota exceeded on ${tier} plan`,
+      { retryAfter: result.retryAfter, upgrade: `https://app/upgrade?from=${tier}` },
+    );
+  }
+  return this.reports.generate(user.id);
+}
+```
+
+### API 키별 버스트 허용 제한 {#per-api-key-burst-tolerant}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  strategy:        'token-bucket',
+  defaultLimit:    100,
+  burstLimit:      50,           // tolerate spikes up to 150
+  tokenRefillRate: 100,          // refills at 100/min
+});
+
+// In your service:
+await this.rate.enforce(`api-key:${apiKey}`);
+```
+
+최대 150건까지의 버스트는 성공하지만, 분당 100건을 넘는 지속적인 요청 속도는 토큰 보충 속도보다 소비 속도가 빨라져 결국 거부되기 시작합니다.
+
+### 엔드포인트별 복합 키 {#per-endpoint-compound-key}
+
+```typescript
+@RateLimit({ limit: 5, windowMs: 60_000 })
+async resetPassword(@Auth() user: AuthContext) {
+  // Effective key under the hood: `ratelimit:resetPassword:${user.id}`
+  // (the decorator builds compound keys from method name + auth context)
+}
+```
+
+## 성능 참고 사항 {#performance-notes}
+
+| 비용 항목 | 인메모리 백엔드 | Redis 백엔드 |
+| --- | --- | --- |
+| 검사당 지연 시간 | sub-μs | 1 RTT (LAN 기준 약 0.5–2 ms) |
+| 검사당 Redis 연산 수 | 0 | Lua 스크립트 1회 (원자적) |
+| 활성 키당 메모리 | O(window-buckets) | Redis 상에서 O(window-buckets) |
+| 슬라이딩 윈도우 저장 비용 | O(N) 타임스탬프 | O(N) 정렬 집합 엔트리 |
+| 고정 윈도우 저장 비용 | O(1) | O(1) — 단일 카운터 |
+| 토큰 버킷 저장 비용 | O(1) | O(1) — 카운터 + 타임스탬프 |
+
+대부분의 워크로드에 대한 권장 조합:
+- **파드당 높은 RPS, 완화된 공정성:** 인메모리 + fixed-window.
+- **다중 파드, 부드러운 공정성:** Redis + sliding-window.
+- **다중 파드, 버스트가 있는 트래픽:** Redis + token-bucket.
+
+## 토큰 {#tokens}
+
+| 토큰 | 타입 |
+| --- | --- |
+| `RATE_LIMIT_SERVICE_TOKEN` | `IRateLimitService` |
+| `RATE_LIMIT_OPTIONS_TOKEN` | `IRateLimitModuleOptions` |
+| `RATE_LIMIT_STORAGE_TOKEN` | `IRateLimitStorage` |
+
+## 생명주기 {#lifecycle}
+
+인메모리 스토리지는 정리(cleanup) 타이머를 소유합니다. `RateLimitService.destroy()`는 스토리지의 `destroy()`를 호출하므로 호스트가 종료될 때 이를 명시적으로 호출하세요. 서비스의 Titan `onDestroy()`는 현재 앰비언트 데코레이터 참조만 지우며 해당 정리 작업을 실행하지 않습니다. Redis 스토리지는 클라이언트를 빌려 사용할 뿐 닫지 않습니다.
+
+`forRootAsync`는 확인된 설정이 메모리를 선택하더라도 현재 기본 Redis 클라이언트 토큰을 주입합니다. 해당 프로바이더 없이 메모리 전용 설정을 사용하려면 동기 방식의 `forRoot`를 사용하거나 스토리지/서비스 프로바이더를 명시적으로 제공하세요. Redis를 선택했다고 해서 실제 백엔드가 Redis임이 보장되는 것은 아닙니다. 팩토리는 사용 가능한 클라이언트를 받지 못하면 메모리로 폴백(fall through)할 수 있습니다. 공유 제한이 필요한 배포 환경에서는 최종 결정된 스토리지를 반드시 확인하세요.
+
+## 알고리즘 선택 — 무엇을 골라야 할까 {#algorithm-selection--what-to-pick}
+
+```mermaid
+flowchart LR
+  Q{Bursty?}
+  Q -- yes --> Tok[token-bucket]
+  Q -- no --> Smooth{Smooth or hard cutoff?}
+  Smooth -- smooth --> Sw[sliding-window]
+  Smooth -- hard --> Fw[fixed-window]
+```
+
+- **토큰 버킷(Token bucket)** — `tokenRefillRate` 속도로 다시 채워지는 `burstLimit` 수준의 급증(스파이크)을 허용하는 버스트성 트래픽에 적합합니다.
+- **슬라이딩 윈도우(Sliding window)** — 사용자가 허용량을 "아껴 두었다가 몰아 쓰는" 것을 방지하고 부드럽고 공정한 속도 제한을 적용할 때 적합합니다.
+- **고정 윈도우(Fixed window)** — 회계/정산 스타일의 할당량(예: 매 정시에 완전히 초기화되는 "시간당 100회 요청")에 적합합니다.
+
+## `titan-notifications`와의 통합 {#integration-with-titan-notifications}
+
+`titan-notifications`는 동일한 기본 요소를 기반으로 구축된 자체 채널별 속도 제한기(`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`)를 제공합니다. 이미 `titan-ratelimit`을 설정했고 알림에서도 동일한 제한기를 사용하도록 하려면 notifications 토큰을 재정의(override)하세요:
+
+```typescript
+NotificationsModule.forRoot({
+  rateLimiter: yourCustomLimiter,    // implements IRateLimiter
+})
+```
+
+기본값은 자체 카운터를 사용하는 독립적인 채널별 제한이며, 대부분의 구성에서는 이대로 충분합니다.
+
+## 안티패턴 {#anti-patterns}
+
+- **인증 컨텍스트 없이 메서드별 `@RateLimit` 적용.** 사용자별 키가 없으면 모든 호출자가 하나의 버킷을 공유하게 됩니다. 사용자 또는 IP를 포함하는 키 템플릿을 사용하세요.
+- **매우 짧은 윈도우 + 높은 제한값.** 제한이 1_000인 1초 윈도우는 사실상 "제한 없음"과 같습니다. 워크로드에 맞는 윈도우를 선택하세요(사람이 유발하는 트래픽에는 분당 또는 시간당 등).
+- **단순한 파드(pod) 내부 제한에 Redis 스토리지 사용.** 각 `consume` 호출마다 Redis 요청이 발생합니다. 파드별 제한에는 `'memory'`로 충분합니다.
+- **신뢰할 수 있는 프록시 체인 없이 `req.ip` 신뢰.** 위조된 헤더는 IP 기반 제한을 우회합니다. 게이트웨이에서 신뢰할 수 있는 프록시 목록을 구성하고 검증된 IP를 전달하세요.
+- **미인증 경로에 `queueEnabled: true` 설정.** 대기열 포화는 DoS 공격을 증폭시킵니다. 거부는 비용이 거의 들지 않지만 대기열 슬롯은 메모리와 타임아웃을 소모합니다.
+- **클라이언트에서 `retryAfter` 무시.** 즉시 재시도하는 클라이언트는 즉시 다시 거부됩니다. 항상 `retryAfter` 값(또는 HTTP `Retry-After` 헤더)을 준수하세요.
+- **`keyPrefix`에 PII 또는 무제한으로 증가하는 값 저장.** 키 접두사는 프로세스당 상수입니다. 사용자별 데이터로 템플릿화하지 마세요.
+
+## 관련 문서 {#see-also}
+
+- [Resilience / 개요](../resilience/overview.md) — 호출자 측의 재시도(retry)/백오프(backoff)와 함께 사용하세요
+- [`titan-redis`](./redis.mdx) — Redis 스토리지의 기반이 됩니다
+- [`titan-notifications`](./notifications.mdx) — 이 모듈의 기본 요소를 기반으로 구축된 자체 채널 수준 속도 제한기를 포함합니다
+- [토큰 및 RPC 레퍼런스](./tokens-reference.mdx#titan-ratelimit) — 토큰 목록
+- [모듈 맵](./module-map.mdx#where-redis-sits) — 권장 Redis DB 분할 구조

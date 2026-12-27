@@ -1,0 +1,344 @@
+---
+id: "ko/titan/modules/logger"
+slug: "/ko/docs/titan/modules/logger"
+title: "로거 모듈 (LoggerModule)"
+description: "구조화된 애플리케이션 로깅, 자식 컨텍스트 및 레코드를 수신하는 트랜스포트를 구성합니다."
+locale: "ko"
+canonicalId: "titan/modules/logger"
+canonicalSha256: "81916da8f352f498"
+---
+
+# 로거 모듈 (LoggerModule) {#loggermodule}
+
+<span class="module-badge">내장 · @omnitron-dev/titan · /module/logger</span>
+
+6단계 로그 레벨, 컨텍스트가 바인딩된 자식 로거, 프로세서 파이프라인(변환 / 폐기), pino 네이티브 마스킹(redaction), 원시 스트림 및 `ITransport` 팬아웃, 선택적 프리티 프린트(pretty-print), 서비스별 자동 바인딩, 데코레이터 기반 프로퍼티 주입, 그리고 메서드 수준 자동 계측을 제공하는 pino 기반 구조화 로깅 모듈입니다. 모든 Titan 애플리케이션에서 코어 모듈로 **자동 로드**되며(`disableCoreModules: true`를 설정하지 않는 한), `@omnitron-dev/titan`에 내장되어 있으므로 별도 설치가 필요하지 않습니다.
+
+기본적으로 로거는 한 줄당 하나의 레코드로 **구조화된 JSON**을 비동기 stdout 대상(또는 stdout과 사용자가 제공한 추가 `destinations`/`transports`를 묶은 pino `multistream`)에 기록합니다. 개발 환경에서 색상이 적용된 읽기 쉬운 출력을 원한다면 `prettyPrint`를 설정하세요. [pino](https://getpino.io)를 기반으로 구축되었으며, 출력되는 JSON 형식은 Loki, ELK, Datadog 같은 로그 수집기(log shipper)가 기대하는 표준 형식입니다.
+
+## 필요한 경우 {#when-you-need-it}
+
+- **모든 백엔드 서비스.** 프로덕션 환경에서 구조화된 로거는 필수입니다.
+- **호출별 컨텍스트 전파.** 자식 로거를 통해 추적 ID(trace ID), 요청 ID, 사용자 ID를 모든 로그 라인에 자동으로 첨부합니다.
+- **다중 출력 대상(destination).** 로그 수집용 비동기 stdout에 더해 추가 `destinations` 원시 스트림 및/또는 `ITransport` 싱크(파일, 소켓, ClickHouse / Loki / OTLP 싱크)로 전달합니다.
+- **변환 / 폐기 파이프라인.** `processors` 파이프라인을 통해 모든 로그 라인을 보강하거나 불필요한 노이즈 레코드를 폐기합니다(핫 패스에서 실행되며 자식 로거에 상속됩니다).
+- **선택적 마스킹.** 출력되기 전에 pino의 네이티브 `redact`(또는 `RedactionProcessor`)로 인증 헤더와 개인정보(PII)를 제거합니다.
+- **보기 좋은 개발 출력.** 로컬에서는 `prettyPrint`로 색상이 적용된 읽기 쉬운 로그를, 프로덕션에서는 구조화된 JSON을 출력합니다.
+
+## 빠른 시작 {#quickstart}
+
+```typescript
+import { createWriteStream } from 'node:fs';
+import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/logger';
+
+@Module({
+  imports: [
+    LoggerModule.forRoot({
+      level: 'info',
+      // Colorised human-readable output for dev; leave off (JSON) in prod.
+      prettyPrint: process.env.NODE_ENV !== 'production',
+      // pino-native redaction — pino-optimised, hot-path, supports
+      // path syntax + `*` wildcards. The simplest path for plain redaction.
+      redact: ['password', 'token', 'headers.authorization'],
+      // Processor pipeline — runs on every line (child loggers too). Use it
+      // for transform/drop logic; RedactionProcessor is the redaction case.
+      processors: [new RedactionProcessor(['ssn', 'creditCard'])],
+      // Raw-stream fan-out besides stdout (stdout is the first stream).
+      destinations: [
+        { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info' },
+      ],
+      // Object-receiving sinks, off the hot path + error-isolated.
+      // transports: [new HttpSinkTransport('https://logs.example/ingest')],
+    }),
+  ],
+})
+class AppModule {}
+```
+
+> **프리티 프린트, 프로세서, 트랜스포트 모두 동작합니다.** 개발 환경에서 색상이 적용된 출력을 사용하려면 `prettyPrint`를 켜고(pino-pretty 사용), 프로덕션에서 구조화된 JSON을 출력하려면 꺼 두세요. `processors`는 모든 로그 라인에서 실행되어 레코드를 변환하거나 폐기할 수 있으며, `transports`는 핫 패스 밖에서 파싱된 각 레코드를 전달받습니다. 위의 `RedactionProcessor`는 실제로 마스킹을 수행하지만, 단순한 경로 기반 마스킹에는 `redact` 옵션이 더 간단하고 pino에 최적화되어 있습니다. 자세한 내용은 아래의 [프로세서](#redaction-and-enrichment)와 [추가 싱크](#extra-sinks-destinations-and-transports)를 참고하세요.
+
+## `ILogger` 인터페이스 {#the-ilogger-interface}
+
+Pino 스타일의 **객체 우선(object-first)** 시그니처를 따릅니다(바인딩할 객체가 먼저 오고, 선택적 메시지가 뒤따릅니다). 6가지 로그 레벨과 레벨 조회 및 시간 측정 헬퍼를 제공합니다:
+
+```typescript
+interface ILogger {
+  // Six levels — object-first (obj, msg?, ...args) or (msg, ...args)
+  trace(obj: object, msg?: string, ...args: any[]): void;
+  trace(msg: string, ...args: any[]): void;
+  debug(obj: object, msg?: string, ...args: any[]): void;
+  debug(msg: string, ...args: any[]): void;
+  info(obj: object,  msg?: string, ...args: any[]): void;
+  info(msg: string,  ...args: any[]): void;
+  warn(obj: object,  msg?: string, ...args: any[]): void;
+  warn(msg: string,  ...args: any[]): void;
+  error(obj: object, msg?: string, ...args: any[]): void;
+  error(msg: string, ...args: any[]): void;
+  fatal(obj: object, msg?: string, ...args: any[]): void;
+  fatal(msg: string, ...args: any[]): void;
+
+  // Child logger with bound context — inherits the parent's pino
+  // config (level, redact, destinations) and adds the supplied
+  // bindings to every log line through it
+  child(bindings: object): ILogger;
+
+  // Timing helper — returns a stop() that logs the elapsed duration
+  time(label?: string): () => void;
+
+  // Level introspection / control
+  isLevelEnabled(level: LogLevel): boolean;
+  setLevel(level: LogLevel): void;
+  getLevel(): LogLevel;
+}
+```
+
+> **객체 우선 호출 방식.** Pino 스타일 시그니처를 사용하므로 첫 번째 인자로 구조화된 컨텍스트를, 두 번째 인자로 메시지를 전달하세요: `logger.error({ err, userId }, 'repo failed')`. 문자열 하나만 전달하는 `logger.info('done')` 형태도 동작합니다.
+
+## 서비스에서의 사용법 {#usage-in-a-service}
+
+모듈이 루트 로거에서 파생해 제공하는 편리한 별칭인 `LOGGER_TOKEN`을 통해 **`ILogger`**를 주입받거나, 아래에 설명된 `@Logger()` 프로퍼티 데코레이터를 사용하세요. DI로 주입되는 `LoggerService`는 `ILogger`가 아니라 *모듈*(`ILoggerModule`: `create` / `child` / `setLevel` / …) 자체이므로, 로거 인스턴스에 접근하려면 `loggerService.logger` 또는 `loggerService.create(name)`을 사용해야 합니다.
+
+```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
+  @Public()
+  async findById(id: string) {
+    this.logger.info({ id }, 'findById');         // object first, message second
+    try {
+      return await this.repo.findById(id);
+    } catch (e) {
+      this.logger.error({ id, err: e }, 'repo failed');
+      throw e;
+    }
+  }
+}
+```
+
+서비스별 태그를 붙이려면 자식 로거로 바인딩하세요(`this.logger.child({ service: 'UsersService' })`) — 클래스 이름이 자동으로 바인딩되지는 않습니다.
+
+## 요청별 자식 로거 {#per-request-child-loggers}
+
+요청 범위의 컨텍스트(추적 ID, 사용자 ID 등)를 기록하려면 다음과 같이 사용합니다:
+
+```typescript
+@Public()
+async findById(id: string, @Context() ctx: NetronContext) {
+  const log = this.logger.child({
+    traceId:   ctx.traceId,
+    userId:    ctx.auth?.userId,
+    requestId: ctx.requestId,
+  });
+
+  log.info({ id }, 'findById');
+  return this.repo.findById(id);
+}
+```
+
+→ 전체 레퍼런스는 [로깅 / 자식 로거](../logging/child-loggers.md)를 참고하세요.
+
+## 데코레이터 {#decorators}
+
+```typescript
+import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
+```
+
+### `@Logger()` — 프로퍼티 주입 {#logger--property-injection}
+
+```typescript
+@Service({ name: 'users' })
+class UsersService {
+  @Logger() private readonly logger!: ILogger;
+
+  @Public()
+  async findById(id: string) {
+    this.logger.info({ id }, 'findById');
+  }
+}
+```
+
+### `@Log()` — 메서드 자동 로깅 {#log--method-auto-logging}
+
+```typescript
+@Public()
+@Log()                                  // logs entry + exit at debug
+async findById(id: string) { /* … */ }
+
+@Public()
+@Log({ level: 'info', includeArgs: true, includeResult: false })
+async create(input: CreateInput) { /* … */ }
+```
+
+옵션: `level`(`'trace'|'debug'|'info'|'warn'|'error'`), `includeArgs`, `includeResult`, `message`. 해당 메서드가 속한 인스턴스에 로거(`logger` / `_logger` / `log` 프로퍼티)가 노출되어 있어야 하며, 그렇지 않으면 데코레이터는 아무 동작도 하지 않고 조용히 넘어갑니다(no-op).
+
+### `@Monitor()` — 성능 계측 {#monitor--performance-instrumentation}
+
+```typescript
+@Public()
+@Monitor()                              // logs duration + outcome
+async heavyComputation(input: Input) { /* … */ }
+```
+
+## 서비스 및 헬퍼 {#services-and-helpers}
+
+| 심볼 | 용도 |
+| --------------------- | ------------------------------------------------------ |
+| `LoggerService` | DI로 주입되는 로거 관리자(`ILoggerModule`): `create` / `child` / `setLevel` / `logger` 게터 |
+| `ConsoleTransport` | 기본 제공 예제 `ITransport`. 생성자는 선택적 `ILogger`(위치 인자)를 받습니다. `transports`로 등록하면 `write()`가 핫 패스 밖에서 파싱된 각 레코드를 전달받습니다 |
+| `RedactionProcessor` | 내장 `ILogProcessor`. 점(dot)으로 구분된 경로(위치 인자 `string[]`)를 마스킹합니다. 다른 프로세서와 마찬가지로 핫 패스에서 실행되며, 단순 경로 마스킹에는 `redact` 옵션이 더 간단하고 pino에 최적화되어 있습니다 |
+| `createNullLogger()` | 모든 로그를 버리는 `ILogger`를 반환합니다(테스트용) |
+| `isLogger(value)` | 타입 가드 |
+
+## 추가 싱크: `destinations` 및 `transports` {#extra-sinks-destinations-and-transports}
+
+stdout 이외의 대상으로 레코드를 팬아웃(fan-out)하는 두 가지 상호 보완적인 방법입니다.
+
+**`destinations` — 원시 Pino 스트림.** 각 스트림은 직렬화된 JSON 라인을 청크 단위로 전달받으며, Pino의 `multistream`에 직접 연결됩니다. stdout은 항상 첫 번째 스트림으로 배치되며, 느린 소비자가 핫 패스를 지연시키지 않도록 각 사용자 스트림은 비동기로 래핑됩니다(`LoggerService.initialize`의 스트림 선택 분기 및 `wrapAsyncStream`):
+
+```typescript
+import { Writable } from 'node:stream';
+
+class OtlpSink extends Writable {
+  constructor(private readonly endpoint: string) { super(); }
+  _write(chunk: Buffer, _enc: BufferEncoding, cb: (e?: Error | null) => void) {
+    fetch(this.endpoint, { method: 'POST', body: chunk }).then(() => cb(), cb);
+  }
+}
+
+LoggerModule.forRoot({
+  destinations: [
+    { stream: new OtlpSink('https://otel.internal/v1/logs'), level: 'info' },
+  ],
+})
+```
+
+**`transports` — 객체 수신 싱크.** 등록된 `ITransport`의 `write(record)`는 프로세서 파이프라인을 거치고 레벨 필터를 통과한 **모든 로그 라인마다 호출**되며, 완전히 직렬화된 레코드가 **다시 객체로 파싱되어** 전달됩니다. 전달은 매크로태스크(macrotask) 단위로 지연되어 Pino의 핫 패스 밖에서 실행되고, 각 트랜스포트는 try/catch로 격리되므로 느리거나 예외를 던지는 트랜스포트가 로깅을 차단하거나 중단시키지 않습니다. `flush()`는 `LoggerService.flush()`에서 대기됩니다(`LoggerService.createTransportFanout` 및 `LoggerService.flush`):
+
+```typescript
+import type { ITransport } from '@omnitron-dev/titan/module/logger';
+
+class HttpSinkTransport implements ITransport {
+  name = 'http-sink';
+  private buf: any[] = [];
+  constructor(private readonly url: string) {}
+  write(record: any) {                 // record is a parsed object
+    this.buf.push(record);
+  }
+  async flush() {                      // awaited on shutdown
+    if (this.buf.length === 0) return;
+    const batch = this.buf.splice(0);
+    await fetch(this.url, { method: 'POST', body: JSON.stringify(batch) });
+  }
+}
+
+LoggerModule.forRoot({
+  transports: [new HttpSinkTransport('https://logs.example/ingest')],
+})
+```
+
+> **`forRoot`에서 트랜스포트를 설정하세요.** `ITransport.write()`를 구동하는 팬아웃 스트림은 초기화 시점에 생성되며, 그때 최소 1개 이상의 트랜스포트가 등록되어 있는 경우에만 생성됩니다(`LoggerService.initialize`의 multistream 분기). 따라서 초기화 이후 `addTransport()`를 호출하면 시작 시점에 이미 ≥1개의 트랜스포트가 있었을 **때만** 레코드를 전달받습니다. 초기화 시점에 트랜스포트가 0개였다면 팬아웃 스트림 자체가 없으므로 나중에 추가한 `addTransport()`의 `write()`는 레코드를 받지 못합니다(`flush()`는 여전히 실행됩니다). 안정적인 전송을 보장하려면 처음부터 트랜스포트를 등록하세요.
+
+원시 바이트 싱크(파일, 소켓, OS 수준 로그 수집기)에는 **`destinations`**를 사용하고, 파싱된 레코드 객체, 핫 패스 격리, 또는 `flush()` 수명 주기가 필요할 때는 **`transports`**를 사용하세요. **`FileTransport`**나 내장 로그 로테이션 기능은 제공되지 않으므로, 로테이션을 지원하는 `destinations` 스트림을 사용하거나 OS 수준의 로그 수집기로 stdout을 전송하세요.
+
+→ [로깅 / 트랜스포트](../logging/transports.md)를 참고하세요.
+
+## 전송 실패 및 출력 제한 {#delivery-failures-and-bounded-output}
+
+stdout을 포함한 모든 원시 출력 대상(destination)은 독립적인 장애 격리 경계를 가집니다. `ENOSPC`, 동기 쓰기 예외, 콜백 오류 또는 스트림에서 발생한 오류 이벤트가 정상적인 다른 출력 대상으로의 전송을 중단시키거나 로깅 호출 바깥으로 전파되지 않습니다. 영속 저널(durable journal)이 함께 구성된 경우에도 JSON stdout은 Pino의 비동기 출력 대상을 사용합니다. 각 포워딩 큐는 1 MiB로 제한되며, stdout의 네이티브 버퍼도 별도로 1 MiB로 제한됩니다. 사용할 수 없는 출력 대상 때문에 프로세스 메모리가 무제한으로 증가하는 대신, 용량 초과분은 카운트되어 기록됩니다.
+
+`LoggerService.getSinkHealth()`는 싱크별 대기 바이트, 실패한 쓰기 수, 미확인(unconfirmed) 바이트, 드롭된(dropped) 바이트 및 현재 오류를 반환합니다. 이후 레코드에 대한 재시도 간격은 1초에서 30초까지 백오프됩니다. 30초 이내에 응답 확인(acknowledge)을 받지 못한 쓰기는 불확실한(uncertain) 상태로 남으며, 원래 작업이 완료될 때까지 해당 하위 싱크로의 추가 쓰기는 허용되지 않습니다. 닫힌 출력 대상은 해당 소유자가 직접 교체해야 합니다. `ITransport` 호출에는 5초의 관찰 예산(observation budget)이 적용되며, 시간 초과된 호출은 실행 중인 상태로 유지되고 중복 실행되지 않습니다. 다른 트랜스포트들은 이와 무관하게 레코드를 계속 수신합니다.
+
+가드(guard)는 부분 전송 여부를 알 수 없는 레코드를 재전송하지 않습니다. 복구된 싱크는 이전의 누락(gap) 카운터를 유지한 채 이후 레코드를 다시 수락할 수 있습니다. `flush()`는 정상적인 출력 대상들을 대기하고 전송 실패 내역을 집계하며, 어떤 싱크에라도 미해결 상태이거나 누적된 미확인/드롭 누락이 있으면 reject됩니다. 이는 전송 증적(delivery evidence)에 해당하며, 모든 쓰기 가능한 스트림이 `fsync`를 수행함을 보장하는 것은 아닙니다. 동기식 영속 저널 출력 대상은 로깅 호출이 반환되기 전에 호출되며, 해당 싱크가 실패하더라도 장애 격리를 통해 애플리케이션은 계속 실행될 수 있습니다. 전송 확인이 필요한 지점에서는 전송 증적을 점검하고 `flush()`를 await하세요. 종료(shutdown) 코드는 reject된 flush를 영속성 확보 성공으로 해석해서는 안 됩니다.
+
+## 마스킹 및 보강 {#redaction-and-enrichment}
+
+마스킹(redaction)은 두 가지 방식으로 동작합니다. **단순 경로 마스킹**에는 **pino의 네이티브 `redact` 옵션**을 사용하는 것이 좋습니다 — `LoggerService`는 루트 로거를 생성할 때 이 옵션을 pino에 그대로 전달합니다(`LoggerService.initialize`의 `redact: config.redact || []`). 이 방식은 자식 로거를 포함한 모든 로그 라인에 대해 핫 패스 상의 pino 직렬화 단계 내부에서 실행되며, pino에 최적화되어 있고 pino 경로 문법(`*` 와일드카드, 대괄호 표기법)과 커스텀 검열 문자열을 위한 객체 형태도 지원합니다:
+
+```typescript
+LoggerModule.forRoot({
+  redact: ['password', 'token', 'apiKey', 'headers.authorization', '*.creditCard'],
+})
+```
+
+이 목록은 `ConfigService`의 `logger.redact`에서도 가져올 수 있습니다(`getConfiguration`에서 시작 시점에 읽습니다). Titan은 기본적으로 아무것도 마스킹하지 않으므로(`redact: config.redact || []`), 애플리케이션별로 목록을 설정해야 합니다.
+
+**임의의 변환/폐기 로직**(조건부 마스킹, 필드 간 규칙, 계산된 값 추가, 또는 레코드 폐기)이 필요하다면 `processors` 파이프라인을 사용하세요 — 핫 패스에서 실행되며 자식 로거에도 상속됩니다. 기본 제공되는 `RedactionProcessor`는 점으로 구분된 경로를 처리하는 단순한 경우에 적합하며, 등록되면 실제로 마스킹을 수행합니다:
+
+```typescript
+import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
+
+LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard'])] });
+```
+
+그 외의 로그 구조화 요구 사항에는 다음 방법을 사용하세요:
+
+- **모든 라인에 정적 필드 추가** → `base`(`forRoot({ base: { region, version } })`) 또는 `setContext(...)`를 사용하면 둘 다 pino의 바인딩으로 전달됩니다(프로세서보다 설정이 간단합니다).
+- **요청별 컨텍스트**(추적 ID, 사용자 ID) → **자식 로거** — [요청별 자식 로거](#per-request-child-loggers)를 참고하세요. 범위별 필드를 첨부하는 가장 관용적인 방법입니다.
+- **라인별 변환 또는 폐기** → `processors` 항목을 사용하세요. 각 프로세서는 모든 로그 호출에서 실행되어 수정된 레코드를 반환하거나, 폐기할 경우 `null`/`undefined`를 반환합니다(`LoggerService.runProcessors`).
+- **레벨별 필터링** → 로그 레벨을 설정하세요(`forRoot({ level })` 또는 `setLevel`). pino가 직렬화 전에 임계값 미만의 레코드를 미리 폐기하므로, 단순 레벨 컷오프에는 폐기용 프로세서를 쓰는 것보다 비용이 훨씬 적습니다.
+
+→ [로깅 / 프로세서](../logging/processors.md)를 참고하세요.
+
+## 파이프라인 {#pipeline}
+
+```mermaid
+flowchart LR
+  Code[Service.logger.info]
+  Code --> Proc[processors<br/>transform / drop]
+  Proc -->|dropped| X[discarded]
+  Proc --> Bind[LoggerService<br/>base + child bindings]
+  Bind --> Pino[pino instance<br/>redact + serialise]
+  Pino --> Out1[stdout async / pino-pretty]
+  Pino --> Out2[destinations: file / socket]
+  Pino --> Fan[transport fan-out<br/>off hot path]
+  Fan --> T1[ITransport.write parsed record]
+```
+
+`processors` 파이프라인이 가장 먼저 실행되며(자식 로거에 상속되는 pino의 `logMethod` 훅을 통해 동작) 레코드를 폐기할 수 있습니다. 팬아웃 단계는 pino의 `multistream`으로, `prettyPrint` 설정 여부에 따라 JSON 또는 pino-pretty를 stdout으로 내보내고, 여기에 추가 `destinations` 스트림들과 핫 패스 밖에서 `ITransport` 싱크들을 구동하는 팬아웃 스트림이 함께 동작합니다. 마스킹은 pino 직렬화 내부(`redact`) 및/또는 프로세서 단계에서 수행됩니다.
+
+## 토큰 {#tokens}
+
+| 토큰 | 용도 |
+| --------------------------- | ------------------------------------ |
+| `LOGGER_TOKEN` | 기본 `ILogger` |
+| `LOGGER_SERVICE_TOKEN` | `LoggerService` 래퍼 |
+| `LOGGER_OPTIONS_TOKEN` | 해석된 옵션 |
+| `LOGGER_TRANSPORTS_TOKEN` | 등록된 트랜스포트 목록 |
+| `LOGGER_PROCESSORS_TOKEN` | 등록된 프로세서 목록 |
+
+## 설정 또는 런타임에서 로그 레벨 지정하기 {#setting-the-level-from-config--at-runtime}
+
+ConfigModule이 로드되면, 로거는 **생성 시점에 한 번** `logger.*` 네임스페이스에서 초기 설정(`logger.level`, `logger.prettyPrint`, `logger.redact`, `logger.base` 등)을 읽어옵니다(`LoggerService.getConfiguration`):
+
+```yaml
+logger:
+  level: debug
+```
+
+**실시간 `config:changed` 구독은 제공되지 않으므로**, 런타임에 설정 파일을 수정하더라도 이미 생성된 로거의 레벨은 변경되지 않습니다. 실행 중인 프로세스에서 레벨을 변경하려면 `LoggerService`(또는 임의의 `ILogger`)에서 `setLevel()`을 명령형으로 직접 호출하세요:
+
+```typescript
+loggerService.setLevel('debug');   // or: logger.setLevel('debug')
+```
+
+## 안티패턴 {#anti-patterns}
+
+- **서비스 내부에서의 `console.log` 사용.** 프레임워크를 우회하게 되어 서비스별 컨텍스트, 로그 레벨, JSON 포맷팅이 모두 적용되지 않습니다. 항상 주입받은 로거를 사용하세요.
+- **타이트 루프 내 로깅.** 10만 회 반복되는 루프 내부에 `debug` 로그를 두면 필터링되더라도 출력이 과도하게 쏟아집니다. 로그는 루프 밖으로 끌어올리거나 로그 레벨을 높이세요.
+- **마스킹(redaction) 없이 로그에 개인식별정보(PII) 포함.** 호스트 외부로 전송되는 모든 로그에는 `redact` 옵션(pino 기본 기능으로 경로 기반 마스킹에 가장 간단함)이나 조건부 로직이 필요한 경우 `RedactionProcessor` / 커스텀 프로세서를 설정하세요.
+- **초기화 이후 첫 번째 `ITransport` 추가.** 팬아웃(fan-out) 스트림은 `forRoot` 시점에 1개 이상의 트랜스포트가 등록되어 있을 때만 생성됩니다. 트랜스포트 없이 시작된 로거에 나중에 `addTransport()`를 호출해도 `write()`가 전달되지 않습니다. 트랜스포트는 사전에 등록하세요.
+- **`processor.process()` 내 무거운 작업 수행.** 이 메서드는 (레벨 필터 통과 후) 모든 로그 라인마다 실행됩니다. 처리 비용을 낮게 유지하고, 비용이 큰 전송 작업은 핫 패스(hot path) 밖에서 동작하는 `ITransport`로 오프로드하세요.
+- **이벤트 루프를 블로킹하는 동기식 `destinations` 스트림.** 각 사용자 스트림은 비동기 래핑(async-wrapped)되지만, `_write` 내부에서 블로킹 시스템 콜을 수행하는 스트림은 여전히 실행을 지연시킵니다. 추가 싱크는 비동기/논블로킹으로 유지하세요.
+
+## 함께 보기 {#see-also}
+
+- [로깅 / 개요](../logging/overview.md) — 개념 가이드
+- [로깅 / 트랜스포트](../logging/transports.md) — 비동기 stdout, `destinations`, `ITransport` 싱크
+- [로깅 / 프로세서](../logging/processors.md) — 변환/드롭 파이프라인 및 마스킹
+- [로깅 / 자식 로거](../logging/child-loggers.md) — 바인딩된 컨텍스트
+- [트레이싱](../tracing.md) — 로그 라인과의 자동 상관관계 연결

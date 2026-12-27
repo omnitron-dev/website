@@ -1,0 +1,497 @@
+---
+id: "id/titan/modules/config"
+slug: "/id/docs/titan/modules/config"
+title: "Modul Konfigurasi (ConfigModule)"
+description: "Muat sumber konfigurasi, validasi nilainya, dan kelola perubahan dengan ConfigModule bawaan."
+locale: "id"
+canonicalId: "titan/modules/config"
+canonicalSha256: "18c917c1798867c5"
+---
+
+# ConfigModule {#configmodule}
+
+<span class="module-badge">bawaan · @omnitron-dev/titan · /module/config</span>
+
+Konfigurasi berlapis, tervalidasi, dan mendukung hot-reload. **Dimuat secara otomatis** sebagai
+modul inti oleh setiap aplikasi Titan (kecuali `disableCoreModules:
+true`). Tidak perlu instalasi tambahan — sudah disertakan di dalam `@omnitron-dev/titan`.
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+Setiap backend non-trivial memiliki konfigurasi yang bervariasi menurut
+lingkungan, rahasia (secret), dan target deploy. ConfigModule menyediakan:
+
+- **Sumber berlapis** — nilai bawaan file di bawah penimpaan lingkungan,
+  di bawah penimpaan variabel lingkungan, di bawah penimpaan baris perintah.
+- **Validasi skema saat boot** — kesalahan konfigurasi langsung gagal
+  alih-alih saat pemanggilan layanan dependen pertama.
+- **Hot reload** — ubah konfigurasi berbasis file tanpa restart (gunakan
+  untuk level log, feature flag, apa pun yang aman ditukar secara langsung).
+- **Injeksi bertipe** — `@Config('database.url')` mengembalikan tipe
+  skema, bukan `string | undefined`.
+- **Muat ulang atomik** — jika validasi saat muat ulang gagal, konfigurasi lama
+  tetap dipertahankan; tidak ada status setengah terperbarui.
+
+## Mulai cepat {#quickstart}
+
+```typescript
+import { z } from '@omnitron-dev/titan/validation';
+import { ConfigModule } from '@omnitron-dev/titan/module/config';
+
+const AppConfigSchema = z.object({
+  port:     z.number().int().min(1).max(65535),
+  database: z.object({ url: z.string().url() }),
+  cache:    z.object({ ttlMs: z.number().int().positive().default(60_000) }),
+});
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      schema:  AppConfigSchema,
+      sources: [
+        { type: 'file', path: 'config/default.yaml' },
+        { type: 'file', path: 'config/local.yaml', optional: true },
+        { type: 'env',  prefix: 'APP_' },
+      ],
+      validateOnStartup: true,
+      watchForChanges:   true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+## `IConfigModuleOptions` {#iconfigmoduleoptions}
+
+| Opsi                | Tipe                                                |
+| ------------------- | --------------------------------------------------- |
+| `sources`           | `ConfigSource[]` (prioritas — terakhir menang)      |
+| `schema`            | `AnyZodSchema`                                      |
+| `environment`       | `string` (bawaan: `process.env.NODE_ENV`)           |
+| `validateOnStartup` | `boolean`                                           |
+| `watchForChanges`   | `boolean`                                           |
+| `cache`             | `{ enabled, ttl? }` — TTL dalam ms                  |
+| `strict`            | `boolean` — lempar error jika nilai wajib tidak ada |
+| `logger`            | `any`                                               |
+| `global`            | `boolean`                                           |
+
+> **Urutan prioritas sangat penting.** Sumber diproses dari awal ke akhir;
+> sumber yang lebih akhir menimpa sumber sebelumnya selama deep merge. Letakkan
+> nilai bawaan yang di-commit di urutan pertama, penimpaan dev kedua, dan rahasia
+> yang bersumber dari lingkungan di urutan terakhir.
+
+## Union `ConfigSource` {#configsource-union}
+
+Kelima jenis sumber masing-masing memiliki bentuk eksplisit:
+
+```typescript
+type ConfigSource =
+  | { type: 'file';   path, format?, encoding?, transform?, optional? }
+  | { type: 'env';    prefix?, separator?, transform? }
+  | { type: 'argv';   prefix? }
+  | { type: 'object'; data }                                  // ← `data`, not `value`
+  | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
+```
+
+File mendeteksi format secara otomatis berdasarkan ekstensi (`json`, `yaml`, `toml`,
+`ini`, `env`). Variabel lingkungan menjadi path bersarang melalui `separator`
+(bawaan `'__'`).
+
+→ Lihat [Konfigurasi / Sumber](../configuration/sources.md) untuk
+referensi lengkap per sumber.
+
+## Layanan {#services}
+
+| Kelas                       | Tujuan                                                 |
+| --------------------------- | ------------------------------------------------------ |
+| `ConfigService`             | API Utama — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
+| `ConfigLoaderService`       | Memuat dari sumber saat startup                        |
+| `ConfigValidatorService`    | Menjalankan skema                                      |
+| `ConfigWatcherService`      | Watcher hot-reload (saat `watchForChanges: true`)      |
+
+### API `ConfigService` {#configservice-api}
+
+```typescript
+import { Inject, Service } from '@omnitron-dev/titan';
+import { ConfigService, CONFIG_SERVICE_TOKEN } from '@omnitron-dev/titan/module/config';
+
+@Service('users@1.0.0')
+class UsersService {
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
+
+  @Public()
+  async findById(id: string) {
+    const ttlSeconds = this.config.get<number>('cache.ttlSeconds', 60);
+    // Pass ttlSeconds to your cache layer; Titan cache TTLs are in seconds.
+    return { id, ttlSeconds };
+  }
+}
+```
+
+| Metode                          | Tujuan                                                  |
+| ------------------------------- | ------------------------------------------------------- |
+| `get<T>(path, defaultValue?)`   | Membaca nilai bertipe pada path bertitik                |
+| `set(path, value)`              | Menulis saat runtime (tidak dipersistensikan)           |
+| `has(path)`                     | Pemeriksaan keberadaan                                  |
+| `getAll()`                      | Snapshot dari objek konfigurasi lengkap                 |
+| `getTyped<T>(schema, path?)`    | Pembacaan tervalidasi — menjalankan skema pada subpohon `path` |
+| `validate(schema?)`             | Memvalidasi terhadap skema (mengembalikan `IConfigValidationResult`) |
+| `reload()`                      | Memaksa muat ulang semua sumber; rollback jika validasi gagal |
+| `onChange(listener)`            | Berlangganan perubahan; mengembalikan fungsi `unsubscribe` |
+| `getMetadata()`                 | Atribusi sumber, timestamp waktu muat                   |
+| `environment` (getter)          | String lingkungan yang dikonfigurasi                    |
+
+## Dekorator {#decorators}
+
+```typescript
+import {
+  Config, InjectConfig, ConfigSchema, Configuration,
+  ConfigWatch, ConfigDefaults, ConfigProvider,
+} from '@omnitron-dev/titan/module/config';
+```
+
+| Dekorator                  | Efek                                                    |
+| -------------------------- | ------------------------------------------------------- |
+| `@Config(path, default?)`  | Menginjeksikan satu nilai                               |
+| `@InjectConfig()`          | Menginjeksikan `ConfigService` lengkap                  |
+| `@ConfigSchema(schema)`    | Skema Zod tingkat kelas untuk subpohon konfigurasi kelas ini |
+| `@Configuration(prefix?)`  | Mengikat kelas sebagai tampilan bertipe dari subpohon konfigurasi |
+| `@ConfigWatch(path)`       | Metode dijalankan saat path yang dipantau berubah       |
+| `@ConfigDefaults({...})`   | Menyediakan nilai bawaan tingkat kelas                  |
+| `@ConfigProvider(name)`    | Kelas penyedia konfigurasi kustom                       |
+
+```typescript
+@Service('users@1.0.0')
+class UsersService {
+  @Config('cache.ttlMs', 60_000)
+  private readonly cacheTtl!: number;
+
+  @InjectConfig()
+  private readonly config!: ConfigService;
+
+  @ConfigWatch('cache.ttlMs')
+  async onCacheTtlChange(newTtl: number) {
+    this.cache.setDefaultTtl(newTtl);
+  }
+}
+```
+
+### Kelas konfigurasi terikat {#bound-configuration-class}
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)    ttlMs!: number;
+  @Config('maxItems', 10_000) maxItems!: number;
+}
+
+// Inject the typed view directly:
+constructor(private readonly cache: CacheConfig) {}
+```
+
+`@Configuration` adalah pola paling ergonomis untuk layanan yang
+membutuhkan banyak nilai konfigurasi — kelas bertipe ini sekaligus berfungsi sebagai dokumentasi
+mengenai konfigurasi apa yang dikonsumsinya.
+
+## Token {#tokens}
+
+| Token                              | Tujuan                               |
+| ---------------------------------- | ------------------------------------ |
+| `CONFIG_SERVICE_TOKEN`             | Menginjeksikan `ConfigService`       |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | Menginjeksikan `ConfigLoaderService` |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Menginjeksikan `ConfigValidatorService` |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | Menginjeksikan `ConfigWatcherService` |
+| `CONFIG_OPTIONS_TOKEN`             | Bundel opsi yang sudah diselesaikan  |
+| `CONFIG_SCHEMA_TOKEN`              | Skema global                         |
+
+## Pipeline penggabungan sumber + validasi {#source-merge--validation-pipeline}
+
+```mermaid
+flowchart LR
+  S1[file: default.yaml] --> Merge[deep merge<br/>last source wins]
+  S2[file: local.yaml]   --> Merge
+  S3[env: APP_*]         --> Merge
+  S4[argv: --app-*]      --> Merge
+  Merge --> Validate{schema?}
+  Validate -- valid --> Frozen[(config in service)]
+  Validate -- invalid --> Throw[/throw badRequest at boot/]
+  Frozen --> Watch{watchForChanges?}
+  Watch -- yes --> Watcher[file watchers fire reload]
+  Watcher --> Reload[reload sources<br/>+ revalidate]
+  Reload -- valid --> Frozen
+  Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
+```
+
+### Semantik muat ulang atomik {#atomic-reload-semantics}
+
+`reload()` bersifat **atomik**: ketika validasi gagal setelah muat ulang,
+layanan melakukan rollback ke snapshot konfigurasi sebelumnya dan melempar error. Anda
+tidak akan pernah melihat konfigurasi yang setengah terperbarui di dalam `ConfigService.get` di tengah pemanggilan.
+
+```typescript
+try {
+  await config.reload();
+} catch (e) {
+  // Validation failed; the previous config is still active.
+  // Log and alert; the running app is not broken.
+  logger.error({ err: e }, 'config reload validation failed');
+}
+```
+
+## Kerangka multi-lingkungan {#multi-environment-scaffold}
+
+Tata letak produksi yang umum untuk konfigurasi berlapis:
+
+:::filetree{title="config/"}
+- `default.yaml` — di-commit, nilai bawaan bersama
+- `development.yaml` — di-commit, penimpaan dev
+- `staging.yaml` — di-commit, penimpaan staging
+- `production.yaml` — di-commit, nilai non-rahasia yang aman untuk produksi
+- `local.yaml` — diabaikan git, per-pengembang
+:::
+
+Hubungkan semuanya:
+
+```typescript
+const env = process.env.NODE_ENV ?? 'development';
+
+ConfigModule.forRoot({
+  schema:      AppConfigSchema,
+  environment: env,
+  sources: [
+    { type: 'file', path: 'config/default.yaml' },
+    { type: 'file', path: `config/${env}.yaml`,  optional: false },
+    { type: 'file', path: 'config/local.yaml',    optional: true },
+    { type: 'env',  prefix: 'APP_' },
+    { type: 'argv', prefix: 'app-' },
+  ],
+  validateOnStartup: true,
+  watchForChanges:   env !== 'production',
+});
+```
+
+Prioritas (rendah → tinggi): nilai bawaan → khusus lingkungan → local-dev →
+process env → CLI argv. Rahasia selalu berasal dari `env` atau `argv`,
+tidak pernah dari file mana pun yang di-commit.
+
+## Sumber konfigurasi jarak jauh {#remote-config-source}
+
+Sumber `'remote'` mengambil data dari endpoint HTTP saat boot:
+
+```typescript
+sources: [
+  { type: 'file', path: 'config/default.yaml' },
+  { type: 'remote',
+    url:     'https://config-server.internal/api/configs/my-api',
+    headers: { authorization: `Bearer ${process.env.CONFIG_TOKEN}` },
+    timeout: 5_000,
+  },
+  { type: 'env', prefix: 'APP_' },
+],
+```
+
+Loader mencoba ulang secara otomatis pada kegagalan sementara:
+- Hingga **3 percobaan** total per sumber jarak jauh.
+- Exponential backoff dengan jitter ±30% (basis 200 ms, dibatasi hingga 2 dtk).
+- Hanya kegagalan yang **dapat dicoba ulang** yang dicoba lagi (5xx, 408/429, errno
+  jaringan, `AbortError` batas waktu permintaan); 4xx atau 2xx-dengan-body-buruk
+  langsung gagal cepat tanpa mencoba ulang.
+- Setelah percobaan habis, melempar error — boot dibatalkan.
+
+> Kebijakan coba ulang (jumlah percobaan dan backoff) **bersifat tetap di dalam
+> loader**, tidak dapat dikonfigurasi per sumber. `IRemoteConfigSource` membawa
+> field opsional `retry?: number`, tetapi loader saat ini tidak
+> membacanya.
+
+Untuk konsumen yang mungkin terpartisi dari server konfigurasi,
+gabungkan sumber jarak jauh dengan cadangan file:
+
+```typescript
+sources: [
+  { type: 'file',   path: 'config/default.yaml' },
+  { type: 'remote', url, optional: true },     // skipped on failure
+],
+```
+
+Saat `optional: true`, kegagalan sumber jarak jauh dicatat di log dan
+boot berlanjut hanya dengan nilai bawaan file.
+
+`optional` memiliki arti yang lebih sempit untuk sumber **file**: file tersebut boleh
+tidak ada, tetapi file yang ada dan tidak dapat di-parse atau dibaca tetap melempar error. Lihat
+[apa yang ditoleransi oleh `optional`](../configuration/sources.md#what-optional-forgives).
+
+## UX kesalahan validasi {#validation-error-ux}
+
+Kegagalan skema saat boot memunculkan `Errors.badRequest('Configuration
+validation failed', { errors: [...] })` di mana setiap kesalahan berbentuk:
+
+```typescript
+interface ConfigValidationError {
+  path:     string;       // e.g., 'database.url'
+  message:  string;       // human-readable
+  expected?: string;
+  received?: string;
+}
+```
+
+Untuk diagnostik boot yang ramah bagi operator, tangkap dan format:
+
+```typescript
+try {
+  await Application.create({ modules: [AppModule] });
+} catch (e) {
+  if (e?.code === 'BAD_REQUEST' && e.details?.errors) {
+    console.error('Configuration is invalid:');
+    for (const err of e.details.errors) {
+      console.error(`  ${err.path}: ${err.message}`
+        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
+    }
+    process.exit(1);
+  }
+  throw e;
+}
+```
+
+## Kasus tepi deep-merge {#deep-merge-edge-cases}
+
+Penggabung (merger) bekerja secara rekursif namun terprediksi:
+
+| Kasus                               | Perilaku                                                 |
+| ----------------------------------- | -------------------------------------------------------- |
+| Object × Object                     | Penggabungan rekursif, penulisan terakhir menang per kunci |
+| Array × Array                       | **Mengganti**, bukan menggabungkan (mencegah penumpukan nilai bawaan) |
+| Primitif × undefined                | Pertahankan nilai primitif                               |
+| Primitif × null                     | `null` menang — semantik "hapus" secara eksplisit        |
+| Object × Primitif                   | Primitif menggantikan objek (perubahan tipe diizinkan)   |
+| Kunci terlarang (`__proto__` dll.)  | Dilewati secara diam-diam — penjaga prototype-pollution  |
+
+Penjaga kunci terlarang tidak dapat dikonfigurasi; kunci-kuncinya adalah
+`__proto__`, `constructor`, `prototype`. Sumber mana pun yang mencoba
+mengaturnya akan diabaikan.
+
+## Semantik cache {#cache-semantics}
+
+```typescript
+ConfigModule.forRoot({
+  // ...
+  cache: { enabled: true, ttl: 5_000 },
+});
+```
+
+Saat diaktifkan, hasil `get(path)` di-cache selama `ttl` ms — berguna
+saat banyak komponen membaca nilai yang sama pada setiap permintaan.
+Cache dibersihkan pada setiap `reload()` yang berhasil dan pada `set()`
+ke path yang terpengaruh.
+
+Lewati cache untuk path yang sering berubah melalui `set()` —
+pembersihan saat tulis mengenai seluruh cache, bukan hanya path yang berubah,
+sehingga thrashing per penulisan dapat menggagalkan optimasi.
+
+## Mode ketat {#strict-mode}
+
+```typescript
+ConfigModule.forRoot({ strict: true });
+```
+
+Saat `strict: true`, `get(path)` tanpa `defaultValue` melempar error
+pada path yang tidak ada alih-alih mengembalikan `undefined`. Sangat cocok dipadukan
+dengan `validateOnStartup: true` agar setiap nilai wajib yang hilang
+terlihat jelas saat boot alih-alih diam saat pertama kali digunakan.
+
+## Tata letak konvensional {#conventional-layout}
+
+```typescript
+ConfigModule.forRoot({
+  schema: AppConfigSchema,
+  sources: [
+    { type: 'file', path: 'config/default.yaml' },                  // committed defaults
+    { type: 'file', path: 'config/local.yaml', optional: true },    // git-ignored dev overrides
+    { type: 'env',  prefix: 'APP_' },                               // production secrets / per-pod overrides
+  ],
+  validateOnStartup: true,
+  watchForChanges:   process.env.NODE_ENV !== 'production',
+})
+```
+
+## Kaskade watcher {#watcher-cascade}
+
+Saat `watchForChanges: true`, `ConfigWatcherService` membuka
+fs-watch pada setiap sumber file. Saat terjadi perubahan:
+
+```mermaid
+sequenceDiagram
+  participant FS as fs.watch
+  participant W as ConfigWatcherService
+  participant S as ConfigService
+  participant L as Change listeners
+
+  FS-->>W: change event
+  W->>S: reload()
+  S->>S: load sources, validate
+  alt validation passes
+    S->>S: replace config
+    S->>L: notifyChangeListeners({path, oldValue, newValue, source: 'reload'})
+    L->>L: @ConfigWatch handlers fire
+  else validation fails
+    S->>S: rollback to oldConfig
+    S->>S: throw badRequest
+  end
+```
+
+Watch di-debounce secara internal — rentetan perubahan (misalnya, penyimpanan editor
+dengan beberapa event tulis) digabungkan menjadi satu kali muat ulang.
+
+## Siklus hidup {#lifecycle}
+
+| Hook        | Apa yang dilakukannya                                       |
+| ----------- | ----------------------------------------------------------- |
+| `onInit`    | Memuat semua sumber secara berurutan; deep-merge; validasi  |
+| `onStart`   | Jika `watchForChanges`, mulai file watcher                  |
+| `onStop`    | `watcher.unwatch()`                                         |
+| `onDestroy` | `watcher.unwatch()` lagi (idempoten)                        |
+
+Jika validasi gagal di `onInit`, aplikasi membatalkan boot dengan
+error dasar yang dibungkus — tidak ada startup sebagian.
+
+## Anti-pola {#anti-patterns}
+
+- **Secret di dalam file yang di-commit.** `default.yaml` sebaiknya
+  tidak berisi secret produksi. Gunakan variabel lingkungan atau
+  secret manager.
+- **Tanpa skema.** Tanpa skema, kesalahan konfigurasi baru muncul pada
+  pemanggilan layanan dependen pertama — biasanya di lingkungan
+  produksi, pada jalur kode yang jarang dijalankan. Validasi skema saat
+  booting.
+- **Melakukan hot-reload pada connection string.** Penggantian URL basis
+  data secara langsung tidak dapat mengikat ulang connection pool yang
+  sedang terbuka. Cadangkan hot-reload hanya untuk level log, feature
+  flag, dan nilai serupa yang aman untuk ditukar.
+- **Membaca `process.env` di dalam layanan.** Hal ini menggagalkan
+  penggabungan sumber berlapis dan merusak pengujian. Baca melalui
+  `ConfigService` / `@Config`.
+- **Memutasi keluaran `getAll()`.** Keluaran tersebut adalah snapshot —
+  mutasi tidak menyebar dan akan mengejutkan pembaca berikutnya. Gunakan
+  `set(path,
+  value)` untuk penulisan saat runtime.
+- **`watchForChanges: true` di dalam container tempat file tidak
+  berubah.** Watcher fs berjalan idle selamanya tanpa melakukan apa pun.
+  Nonaktifkan di produksi kecuali Anda benar-benar men-deploy konfigurasi
+  ke sistem file pod.
+- **Memperlakukan `set()` seolah-olah persisten.** Metode ini hanya
+  mengubah konfigurasi dalam memori. Pemanggilan `reload()` berikutnya
+  akan mengembalikannya seperti semula. Untuk perubahan yang persisten,
+  edit file sumbernya.
+
+## Lihat juga {#see-also}
+
+- [Konfigurasi / Ringkasan](../configuration/overview.md) —
+  panduan konseptual
+- [Konfigurasi / Sumber](../configuration/sources.md) — bentuk
+  per sumber dan urutan penggabungan
+- [Konfigurasi / Validasi](../configuration/validation.md) —
+  pola skema dan penanganan kesalahan
+- [Konfigurasi / Hot Reload](../configuration/hot-reload.md) —
+  alur event `config:changed`
+- [Pola opsi](./options-patterns.mdx) — menghubungkan modul lain
+  melalui `ConfigService` dengan `forRootAsync`
+- [Referensi token & RPC](./tokens-reference.mdx) — inventaris token

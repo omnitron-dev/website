@@ -1,0 +1,631 @@
+---
+id: "ko/titan/modules/database"
+slug: "/ko/docs/titan/modules/database"
+title: "titan-database 모듈"
+description: "Titan 애플리케이션에서 데이터베이스 접근, 마이그레이션 및 트랜잭션 경계를 구성합니다."
+locale: "ko"
+canonicalId: "titan/modules/database"
+canonicalSha256: "fd3f8270451acad9"
+---
+
+# titan-database 모듈 {#titan-database}
+
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
+
+데코레이터 기반 리포지토리 설정, 선언적 마이그레이션, 행 수준 보안(row-level security), 플러그인 시스템(소프트 삭제 / 타임스탬프 / 감사), 다중 방언(Postgres / MySQL / SQLite), 그리고 매개변수를 일일이 전달하지 않고도 중첩 호출이 활성 트랜잭션에 참여할 수 있도록 하는 `AsyncLocalStorage` 기반 트랜잭션 컨텍스트를 갖춘 Kysely 기반 타입 안전 쿼리 빌더입니다.
+
+```bash
+pnpm add @omnitron-dev/titan-database
+```
+
+## 빠른 시작 {#quickstart}
+
+### 단일 연결 {#single-connection}
+
+```typescript
+import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
+
+@Module({
+  imports: [
+    TitanDatabaseModule.forRoot({
+      connection: {
+        dialect:      'postgres',
+        connection:   env.DATABASE_URL,
+        pool:         { min: 2, max: 20 },
+        migrationsPath: './migrations',
+        coerceBigint: true,
+      },
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### SQLite {#sqlite}
+
+SQLite 방언을 사용할 때는 선택적 피어 의존성인 `better-sqlite3`를 설치하세요.
+`DatabaseModule`은 첫 번째 연결 시 SQLite를 엽니다. 전용 로컬 저널이 필요한 경우
+`@omnitron-dev/titan-database/sqlite` 진입점이 동일한 검증된 드라이버를 직접 노출합니다.
+
+```ts
+import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
+
+const database = openSqliteDatabase(':memory:');
+try {
+  const rows = database.prepare('select 1 as ready').all();
+  console.log(rows);
+} finally {
+  database.close();
+}
+```
+
+파일 기반 Kysely 저널을 사용하려면 `@omnitron-dev/titan-database/sqlite-worker`에서
+`WorkerSqliteDialect`를 임포트하세요. 방언에 데이터베이스 파일 이름을 전달하고,
+종료 시 Kysely 인스턴스에서 `destroy()`를 호출합니다. 워커가 연결을 소유하며
+호출자의 이벤트 루프 외부에서 네이티브 읽기, 쓰기 및 잠금 대기를 수행합니다.
+트랜잭션은 해당 연결에서 여전히 직렬화됩니다. 로컬 데이터베이스에 동기적으로
+접근하려면 위의 직접 드라이버를 사용하세요.
+
+네이티브 바인딩에는 Node-API 10이 필요합니다. Omnitron은 내구성 있는 상태와
+로그를 위해 이 기능이 필요합니다. 호환되지 않는 Node 런타임에서는 바인딩을
+로드하기 전에 SQLite를 여는 시점에 JavaScript 오류가 발생합니다. PostgreSQL 및
+MySQL 사용자는 자체 드라이버를 독립적으로 사용할 수 있습니다.
+
+### 다중 명명된 연결 {#multiple-named-connections}
+
+```typescript
+TitanDatabaseModule.forRoot({
+  connections: {
+    primary: { dialect: 'postgres', connection: env.PRIMARY_URL },
+    analytics: { dialect: 'postgres', connection: env.ANALYTICS_URL },
+  },
+})
+```
+
+### `forFeature` — 리포지토리 등록 {#forfeature--repository-registration}
+
+```typescript
+@Module({
+  imports: [
+    TitanDatabaseModule.forRoot({ connection: { dialect: 'postgres', connection: env.DATABASE_URL } }),
+    TitanDatabaseModule.forFeature([UsersRepository, OrdersRepository]),
+  ],
+  providers: [UsersService],
+})
+class UsersModule {}
+```
+
+`forFeature`는 리포지토리 클래스를 등록하고, 리포지토리별 토큰으로 컨테이너에
+연결하며, 부팅 시 데코레이터 기반 플러그인(소프트 삭제, 타임스탬프, 감사)이
+올바르게 바인딩되도록 보장합니다.
+
+### 비동기 설정 {#async-configuration}
+
+```typescript
+TitanDatabaseModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    connection: {
+      dialect:    'postgres',
+      connection: config.get('database.url'),
+      pool:       config.get('database.pool'),
+    },
+  }),
+  inject: [ConfigService],
+})
+```
+
+## 읽기 전용 컴포넌트 스키마 준비 상태 확인 {#read-only-component-schema-readiness}
+
+컴포넌트가 트래픽을 수락하기 전에 자신이 사용하는 PostgreSQL 스키마를 검증해야
+하는 경우 `@omnitron-dev/titan-database/readiness`를 사용하세요. 이 선택적 진입점은
+`requirePostgresSchema`, `SchemaReadinessError`, `requiredColumn`,
+`nullableColumn` 및 관련 계약 타입을 내보냅니다. 기존 풀을 빌려 **읽기 전용
+반복 가능 읽기(repeatable-read) 트랜잭션** 내에서 카탈로그 검사를 수행한 뒤
+연결을 반환합니다. 이 모듈을 임포트해도 풀을 생성하거나 PostgreSQL 드라이버를
+로드하지 않으며, DI 컨테이너를 빌드하거나 마이그레이션을 실행하지도 않습니다.
+
+Omnitron 애플리케이션은 `@omnitron-dev/omnitron/readiness`를 통해 동일한 API를
+임포트할 수 있으므로 Kysera에 의존하거나 Titan 내부 모듈에 직접 접근할 필요가
+없습니다. 애플리케이션이 사용하는 레이어에 맞는 공개 진입점을 선택하세요.
+
+### 컴포넌트 요구 사항 선언 {#declare-what-this-component-requires}
+
+애플리케이션이 자체 드라이버와 풀을 소유합니다. 이 예제에서는 `pg`를 사용하므로,
+아직 애플리케이션 의존성에 포함되어 있지 않다면 해당 드라이버를 설치하세요.
+
+```typescript
+import { Pool } from 'pg';
+import {
+  requirePostgresSchema,
+  requiredColumn,
+  nullableColumn,
+  type PostgresSchemaRequirement,
+} from '@omnitron-dev/omnitron/readiness';
+
+const notificationSchema = {
+  name: 'notification-worker',
+  schema: 'public',
+  tables: {
+    notification_jobs: {
+      insert: true,
+      columns: {
+        id: requiredColumn('uuid'),
+        payload: requiredColumn('jsonb'),
+        state: {
+          ...requiredColumn('text'),
+          default: true,
+          defaultExpression: "'pending'::text",
+        },
+        processed_at: nullableColumn('timestamptz'),
+      },
+      unique: [['id']],
+    },
+  },
+} satisfies PostgresSchemaRequirement;
+
+export async function openWorkerPool(connectionString: string): Promise<Pool> {
+  const pool = new Pool({ connectionString, connectionTimeoutMillis: 2_000 });
+  try {
+    await requirePostgresSchema(pool, notificationSchema, {
+      statementTimeoutMs: 10_000,
+      lockTimeoutMs: 1_000,
+    });
+    return pool;
+  } catch (error) {
+    await pool.end();
+    throw error;
+  }
+}
+```
+
+[스택 소유 마이그레이션 단계](../../omnitron/migrations.md#stack-owned-migrations)
+이후이자 요청을 처리하거나 작업을 소비하기 전, 컴포넌트의 정상 시작 과정에서 이를
+호출하세요. 반환된 풀은 계속 사용하며, 애플리케이션 종료 시 애플리케이션이 직접
+닫습니다. 검사기 자체는 빌린 풀을 열린 상태로 유지합니다. 컴포넌트가 공유
+마이그레이션 레지스트리의 자체 사본을 시작하지 않도록 하세요. 이후의 무관한
+마이그레이션으로 인해 호환 가능한 이전 버전의 워커가 스키마 작성자가 되어서는
+안 됩니다.
+
+### 호환성 계약 {#compatibility-contract}
+
+`PostgresSchemaRequirement`는 컴포넌트 이름, 선택적 스키마, 그리고 필요한 테이블 및
+루틴을 지정합니다. `schema`를 생략하면 빌린 연결에서 PostgreSQL의
+`current_schema()`가 네임스페이스를 선택합니다. 전체 과거 데이터베이스 스냅샷 대신
+필요한 하위 집합만 선언하세요.
+
+| 계약 | 검사 항목 |
+| --- | --- |
+| `PostgresTableRequirement.columns` | 필수 물리 테이블과 정확히 선언된 컬럼 형태; 뷰와 외부 테이블은 이를 충족하지 않음 |
+| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL 카탈로그 타입 이름과 정확한 null 허용 여부; 헬퍼 함수가 null 허용 플래그를 설정함 |
+| `typeSchema` | 타입 네임스페이스; 기본값은 `pg_catalog`이며, enum 또는 domain이 포함된 스키마 이름을 지정할 수 있음 |
+| `formattedType` | `numeric(12,2)` 또는 `character varying(80)`과 같은 선택적 정확한 `format_type` 표기 |
+| `default` / `defaultExpression` | 기본값 존재 여부 또는 의미가 중요한 경우 정확한 `pg_get_expr` 표현식 |
+| `generated` | `false`는 쓰기 가능한 컬럼을 요구함; 문자열은 정확한 생성(generated) 표현식을 요구함 |
+| `insert: true` | 표현식이 명시적으로 요구되지 않는 한 선언된 컬럼은 쓰기 가능해야 함; 추가 `NOT NULL` 컬럼은 기본값, identity 또는 생성(generated) 값을 제공해야 함 |
+| `unique` | 유효한 고유(unique) 인덱스에 의해 즉시 적용되는 정렬된 전체 테이블 고유 키 컬럼; 기본 키/고유 제약 조건과 독립형 인덱스가 이 검사를 공유함 |
+| `foreignKeys` | 정렬된 로컬/참조 컬럼, 검사 대상 스키마 내의 참조 테이블 및 정확한 delete/update 동작; 기본값은 `no action` |
+
+호환되는 추가 테이블과 nullable 또는 기본값이 있는 컬럼은 허용됩니다. 읽기 전용
+프로젝션에서는 `generated` 구분을 생략할 수 있으며, 삽입(insert) 계약은 기본적으로
+생성되지 않는(non-generated) 선언 컬럼을 가정합니다.
+
+독립형 `CREATE UNIQUE INDEX`는 기본 키/고유 제약 조건과 동일한 키를 강제할 수
+있으며 외래 키를 지원할 수 있습니다. 준비 상태 검사는 PostgreSQL 카탈로그에서
+해당 적용 인덱스를 검사합니다. 인덱스는 고유하고(unique), 유효하며(valid),
+준비되었고(ready), 활성 상태(live)이며, 조건절(predicate)이나 표현식 없이 즉시
+적용(immediate)되어야 합니다. `INCLUDE` 컬럼은 페이로드를 담는 용도이며 정렬된
+키에서 제외됩니다. 부분 인덱스, 유효하지 않은 인덱스, 미완료 인덱스, 삭제 중인
+인덱스 또는 지연 가능(deferrable) 인덱스는 `unique`를 충족하지 않습니다. 외래 키는
+독립적으로 검사됩니다. 이를 위해 기존의 유효한 인덱스를 제약 조건으로 바꾸도록
+마이그레이션을 변경할 필요는 없습니다.
+[PostgreSQL 인덱스 메타데이터](https://www.postgresql.org/docs/current/catalog-pg-index.html)를 참고하세요.
+
+이러한 검사는 임의의 CHECK 제약 조건, 인덱스 성능, 쿼리 권한, 행 수준 정책 또는
+가능한 모든 PostgreSQL 불변 조건을 증명하지는 않습니다.
+
+### 루틴 및 트리거 {#routines-and-triggers}
+
+`routines`는 각 일반 스칼라 함수를 정확히 정렬된 `argumentTypes`(기본값은 인수
+없음), `pg_proc.prosrc`의 SHA-256 해시, 언어(`sql` 또는 `plpgsql`), 변동성(`i`,
+`s` 또는 `v`) 및 호출자 보안(invoker security)에 바인딩합니다. 가변 인수(variadic),
+기본 인수 및 집합 반환(set-returning) 함수는 이 계약을 충족할 수 없습니다. 관련
+없는 오버로드는 인정되지 않습니다. 선택적 `returnType`은 `format_type`을 사용합니다.
+예를 들어 컬럼의 카탈로그 `type`이 `int8`인 반면 반환 타입은 `bigint`를 사용합니다.
+
+테이블 `triggers`는 함수 이름, 검토된 본문 해시 및 PostgreSQL `tgtype` 비트마스크를
+바인딩합니다. 트리거는 일반 실행에 대해 활성화되어 있어야 하며, `WHEN` 또는 컬럼
+필터 없이 적용되고, 트리거 인수가 없으며, 검사 대상 스키마 내에서 `trigger`를
+반환하는 호출자 보안 PL/pgSQL 함수를 호출해야 합니다. `immutable` 축약형은 행 수준
+`BEFORE UPDATE OR DELETE` 트리거 형태(`type: 27`)를 선언하며, 실제 거부 동작은
+검토된 함수 본문에 의해 결정됩니다.
+
+`bodySha256`은 검토된 마이그레이션 소스에서 제공된 정확한 함수 본문으로부터
+도출하세요. 검사 대상인 라이브 함수로부터 예상 해시를 도출해서는 안 됩니다. 그렇게
+하면 이 계약이 탐지하고자 하는 스키마 드리프트를 그대로 허용하게 됩니다. 검사기는
+속성과 바이트를 비교할 뿐, 임의의 SQL 의미를 분석하지는 않습니다.
+
+루틴 및 트리거 함수의 경우 `configuration`은 `pg_proc.proconfig` 설정의 정확한
+집합이며 기본값은 비어 있습니다. `schemaSearchPath: true`를 지정하면 PostgreSQL
+식별자 따옴표 규칙을 사용하여 `pg_catalog, <checked schema>, pg_temp`가 추가로
+요구됩니다. 의도된 다른 설정도 여전히 선언해야 합니다. 이는 호출자의 변경 가능한
+`search_path`를 신뢰하지 않고 이름 해석을 컴포넌트의 네임스페이스에 고정하기 위한
+것이며, 일반적인 SQL 보안 증명은 아닙니다.
+
+### 제한 시간 및 실패 보고 {#deadlines-and-failure-reporting}
+
+선택적 세 번째 인수는 `PostgresReadinessOptions`입니다.
+
+| 옵션 | 기본값 | 경계 |
+| --- | --- | --- |
+| `statementTimeoutMs` | 10,000 ms | 각 PostgreSQL 문 |
+| `lockTimeoutMs` | 1,000 ms | 각 PostgreSQL 잠금 대기 |
+
+두 옵션 모두 PostgreSQL이 지원하는 범위 내의 양의 정수 밀리초를 받습니다.
+이 설정들은 트랜잭션 로컬이며 이후에 복원됩니다. 이는 전체 작업에 대한 제한
+시간이 **아닙니다**. `pg`의 `connectionTimeoutMillis`와 같은 유한한 풀 획득 제한
+시간은 별도로 설정하세요. 풀 획득은 풀 소유자가 제어합니다.
+
+스키마가 일치하지 않으면 고정된 `code: 'database_schema_incompatible'`, 컴포넌트
+이름 및 개별 `violations`를 포함한 `SchemaReadinessError`가 발생합니다. 인증,
+연결 및 PostgreSQL 제한 시간 실패는 각자의 원래 오류를 유지합니다. 이러한 실제
+실패는 애플리케이션의 정상적인 상태/진단 경로를 통해 보고해야 하며, 사용할 수 없는
+데이터베이스를 “스키마가 호환됨”으로 해석해서는 안 됩니다. 이 검사는 DDL을 적용하지
+않고, 마이그레이션 저널을 기록하지 않으며, 스키마를 자동으로 복구하지도 않습니다.
+
+## `DatabaseModuleOptions` {#databasemoduleoptions}
+
+| 옵션           | 타입                                                                 |
+| -------------- | -------------------------------------------------------------------- |
+| `connection`   | `DatabaseConnection` — 단일 연결                                     |
+| `connections`  | `Record<string, DatabaseConnection>` — 다중 명명된 연결              |
+| `kysera`       | `{ core?, repository?, plugins? }` — Kysera 통합 설정                |
+| `plugins`      | `PluginsConfiguration` — 전역 소프트 삭제 / 타임스탬프 / 감사        |
+
+## `DatabaseConnection` {#databaseconnection}
+
+| 필드              | 타입                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `name?`           | `string`                                                          |
+| `dialect`         | `'postgres' \| 'mysql' \| 'sqlite'`                               |
+| `connection`      | `string \| ConnectionConfig` — URL 또는 설정 객체                 |
+| `pool?`           | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }`           |
+| `debug?`          | `boolean`                                                         |
+| `plugins?`        | `string[]` — 플러그인 이름                                        |
+| `migrationsPath?` | `string`                                                          |
+| `seedsPath?`      | `string`                                                          |
+| `coerceBigint?`   | `boolean` — 안전한 경우 PG `BIGINT`를 JS `number`로 파싱 (PG의 기본값은 `true`) |
+
+## 리포지토리 패턴 — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
+
+```typescript
+import { Repository, SoftDelete, Timestamps, Audit } from '@omnitron-dev/titan-database';
+import { TransactionAwareRepository } from '@omnitron-dev/titan-database';
+
+interface Database {
+  users: UsersTable;
+}
+
+@Repository('users')
+@SoftDelete({ column: 'deleted_at' })
+@Timestamps({ createdAt: 'created_at', updatedAt: 'updated_at' })
+@Audit({ table: 'audit_logs', captureOldValues: true })
+export class UsersRepository extends TransactionAwareRepository<Database, 'users'> {
+  async findByEmail(email: string) {
+    return this.executor.selectFrom('users')
+      .where('email', '=', email)
+      .selectAll()
+      .executeTakeFirst();
+  }
+}
+```
+
+### 상속된 메서드 {#inherited-methods}
+
+| 메서드                                          | 용도                                       |
+| ----------------------------------------------- | --------------------------------------------- |
+| `findById(id)`                                  | 기본 키로 조회 (없으면 `null`)                |
+| `findByIds(ids[])`                              | 기본 키로 여러 행 조회                        |
+| `create(data)` / `createMany(data[])`          | 단건 / 다건 삽입 (삽입된 행 반환)             |
+| `update(id, data)`                              | id로 수정 (해당 행 또는 `null` 반환)          |
+| `delete(id)`                                    | id로 영구 삭제 (`boolean` 반환)               |
+| `softDelete(id)` / `restore(id)`               | 소프트 삭제 / 복원 (`@SoftDelete` 필요)       |
+| `list(options?)`                                | 오프셋 페이지네이션 목록 → `OffsetPaginatedResult` |
+| `findWhere(where, options?)`                    | 동적 `WHERE` (`@kysera/repository` 연산자 사용) |
+| `findOneWhere(where)` / `countWhere(where)`     | `WHERE` 조건으로 단건 조회 / 개수 조회        |
+| `updateWhere(where, data)` / `deleteWhere(where)` | `WHERE` 조건으로 일괄 수정 / 삭제 (영향받은 행 수 반환) |
+| `exists(id)` / `count()`                        | 존재 여부 확인 / 행 수 조회                   |
+| `upsert(data, options)` / `upsertMany(data[], options)` | 삽입 또는 수정                        |
+
+### 보호된 접근자 {#protected-accessors}
+
+| 멤버                           | 용도                                                   |
+| ------------------------------ | ------------------------------------------------------ |
+| `executor`                     | 현재 실행기 — 트랜잭션 인식                            |
+| `inTransaction`                | 트랜잭션 컨텍스트 내부에서 실행 중이면 `true`          |
+| `transaction`                  | 현재 `Transaction<DB>` (있는 경우)                     |
+| `hasSoftDelete`                | 플러그인 플래그 (`@SoftDelete`로 설정)                 |
+| `softDeleteColumn`             | 컬럼 이름 (기본값 `'deletedAt'`)                       |
+
+## `DatabaseManager` {#databasemanager}
+
+```typescript
+import { DATABASE_MANAGER, type IDatabaseManager, runInTransaction } from '@omnitron-dev/titan-database';
+
+interface AppDB {
+  users: { id: number; email: string };
+}
+
+@Service({ name: 'reports' })
+class ReportsService {
+  constructor(@Inject(DATABASE_MANAGER) private readonly db: IDatabaseManager) {}
+
+  @Public()
+  async summary() {
+    // getConnection() is async, and takes your schema as its type argument.
+    // Without one it is Kysely<unknown>, which accepts no table name.
+    const conn = await this.db.getConnection<AppDB>();
+    return runInTransaction(conn, async () => {
+      const users = await conn.selectFrom('users').selectAll().execute();
+      return users;
+    });
+  }
+}
+```
+
+| 메서드                                          | 용도                                                 |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `getConnection(name?)`                          | `async` — 지정된 이름 또는 기본 플러그인 인식 `Kysely<unknown>` |
+| `getExecutor(name?, plugins?)`                  | `async` — 플러그인 인식 Kysera 실행기                |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | 원시 드라이버 풀 / 풀 통계                           |
+| `isConnected(name?)` / `getConnectionNames()`   | 연결 상태 / 등록된 이름 목록                         |
+| `close(name?)` / `closeAll()`                   | 단일 / 전체 연결의 비동기 정리 (종료 시)             |
+
+트랜잭션은 매니저의 메서드가 **아니라** 아래의 독립형 `runInTransaction(conn, fn, options?)` 헬퍼를 통해 실행합니다. `getConnection()`으로 얻은 연결을 전달하세요.
+
+## 트랜잭션 컨텍스트 {#transaction-context}
+
+이 모듈은 요청별 활성 트랜잭션을 추적하기 위해 `AsyncLocalStorage`를 사용합니다. `runInTransaction` 내부의 리포지토리 호출은 별도의 연결 작업 없이 자동으로 해당 트랜잭션을 사용합니다.
+
+```typescript
+import {
+  runInTransaction,
+  getExecutor,
+  getCurrentTransaction,
+  isInTransactionContext,
+} from '@omnitron-dev/titan-database';
+
+await runInTransaction(db, async () => {
+  await this.usersRepo.create({ email: 'ada@example.com' });   // uses the transaction
+  await this.auditRepo.create({ kind: 'user.created' });        // same transaction
+}, { name: 'signup' });
+```
+
+### 헬퍼 {#helpers}
+
+| 함수                                      | 용도                                                    |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `runInTransaction(db, fn, options?)`      | 새 트랜잭션을 열고 그 안에서 `fn` 실행                  |
+| `getExecutor(db)`                         | 현재 트랜잭션 또는 기본 연결 반환                       |
+| `getCurrentTransaction()`                 | 현재 트랜잭션 또는 `undefined`                          |
+| `isInTransactionContext()`                | 불리언 확인                                             |
+| `getTransactionContext()`                 | 전체 컨텍스트: 깊이, 시작 시각, 이름, 연결 이름         |
+
+## 데코레이터 {#decorators}
+
+### 리포지토리 / 플러그인 {#repository--plugins}
+
+```typescript
+import { Repository, SoftDelete, Timestamps, Audit, Migration }
+  from '@omnitron-dev/titan-database';
+```
+
+| 데코레이터                             | 효과                                                       |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `@Repository(table \| config)`         | 클래스를 리포지토리로 표시합니다. config: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (RLS는 `@Policy`로 별도 구성) |
+| `@SoftDelete({ column?, includeDeleted?, tables? })` | 소프트 삭제 동작 — 컬럼 기본값은 `'deletedAt'` |
+| `@Timestamps({ createdAt?, updatedAt? })` | 자동 관리 타임스탬프 컬럼                               |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | 행 수준 감사 로깅                      |
+| `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | 클래스를 마이그레이션으로 표시 |
+
+### 행 수준 보안 {#row-level-security}
+
+```typescript
+import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
+```
+
+| 데코레이터                                                           | 효과                                            |
+| -------------------------------------------------------------------- | ----------------------------------------------- |
+| `@Policy({ table?, skipFor?, defaultPolicy? })`                      | 클래스 수준 RLS 구성                            |
+| `@Allow({ operations: [...], priority?, name? })`                    | 나열된 작업에 대한 허용 규칙                    |
+| `@Deny({ operations: [...], priority?, name? })`                     | 거부 규칙 (허용 규칙보다 먼저 평가됨)           |
+| `@Filter({ operations?, name? })`                                    | 메서드가 WHERE 절 조건식을 반환                 |
+| `@BypassRLS()`                                                       | RLS 건너뛰기 (관리자 / 시스템 컨텍스트 필요)    |
+
+예시:
+
+```typescript
+@Repository('orders')
+@Policy({ skipFor: ['admin'] })
+class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
+  @Filter({ operations: ['select'] })
+  tenantFilter(ctx: ExecutionContext) {
+    return { tenant_id: ctx.tenantId };
+  }
+
+  @Allow({ operations: ['insert', 'update'] })
+  ownerWrite(ctx: ExecutionContext, row: Row) {
+    return row.user_id === ctx.auth.userId;
+  }
+}
+```
+
+### 주입 {#injection}
+
+| 데코레이터                               | 효과                                    |
+| ---------------------------------------- | --------------------------------------- |
+| `@InjectConnection(name?)`               | 지정된 이름의 연결 주입                 |
+| `@InjectDatabaseManager()`               | `DatabaseManager` 주입                  |
+| `@InjectRepository(RepoClass)`           | 리포지토리 인스턴스 주입                |
+
+## 마이그레이션 {#migrations}
+
+```typescript
+import { Migration } from '@omnitron-dev/titan-database';
+
+@Migration({ version: '20260101_001', description: 'create users table' })
+export class CreateUsersTable {
+  async up(db: Kysely<any>) {
+    await db.schema.createTable('users')
+      .addColumn('id', 'uuid', (c) => c.primaryKey())
+      .addColumn('email', 'text', (c) => c.notNull().unique())
+      .addColumn('created_at', 'timestamptz', (c) => c.defaultTo('now()'))
+      .execute();
+  }
+
+  async down(db: Kysely<any>) {
+    await db.schema.dropTable('users').execute();
+  }
+}
+```
+
+`@Migration`은 클래스 메타데이터를 기록합니다. 이 모듈은 DI 시작 시 마이그레이션을 자동으로 탐색하거나 실행하지 않으며, `migrationsPath`도 실행을 예약하지 않습니다. 명시적인 레지스트리와 배포 명령을 선택하세요. Omnitron 애플리케이션은 [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md)을 사용하고, 독립형 Titan 애플리케이션은 `@omnitron-dev/titan-database/migration`을 사용합니다.
+
+### 단일 실행 엔진 {#one-execution-engine}
+
+Kysera가 실행, 연결 고정, 잠금, 이력 및 체크섬을 담당합니다. Titan의 좁은 마이그레이션 진입점은 해당 엔진을 다시 내보내고 드라이버 어댑터를 추가할 뿐입니다. 별도의 두 번째 트랜잭션이나 저널 구현은 없습니다.
+
+`createHardenedRunner`는 기존 Titan 저널(`migrations` 및 `migration_checksums`), 어드바이저리 락(advisory lock), 그리고 함수 소스 체크섬 형식을 유지합니다. 기본적으로 마이그레이션 단위 트랜잭션을 사용하며 잠금 경합 시 즉시 실패합니다. 대기하려면 `lockTimeoutMs`를 설정하세요. 본문, 저널, 체크섬은 함께 커밋됩니다. 호환성 정책에 따라 레거시 체크섬은 쓰기 시 백필(backfill)되며, 읽기 전용 검사에서는 누락된 체크섬을 미검증(unverified)으로 보고합니다. 명시적인 `checksum`은 함수 소스 해싱을 재정의합니다.
+
+신규 애플리케이션의 경우 Omnitron의 `createMigrationRunner`는 명시적 기본값과 실행 순서가 포함된 인라인 체크섬 저널을 사용합니다. `defineSqlMigration`은 SQL 내용을 해싱하며, 방언(dialect)이 지원하는 경우 `transactionMode: 'batch'`가 전체 작업을 원자적으로 만듭니다. 엔진을 도입할 때는 기존 이력과 잠금 식별자를 유지하세요. 자세한 내용은 [보장 사항 및 마이그레이션 예시](../../omnitron/migrations.md)를 참고하세요.
+
+### 트랜잭션 컨텍스트 {#transaction-context-1}
+
+`runInTransaction`과 `getExecutor`는 요청된 데이터베이스에 속한 트랜잭션만 전파합니다. 중첩 작업은 Kysera DAL 세이브포인트(savepoint)를 사용하며, 두 번째 데이터베이스는 독립적인 트랜잭션을 받습니다. 전체 트랜잭션 재시도는 Kysera Infra를 사용하며 옵트인(opt-in) 방식입니다. 롤백 실패 시 두 원인이 모두 보존됩니다. 교차 데이터베이스 작업은 분산 트랜잭션이 아니므로, 호출자가 보상 트랜잭션(compensation)을 명시적으로 설계해야 합니다.
+
+## `@kysera/*`에서 전달되는 항목 {#what-comes-through-from-kysera}
+
+이 패키지는 `@kysera` 패밀리에서 약 60개의 심볼을 다시 내보내므로 `@omnitron-dev/titan-database`에서 바로 가져올 수 있으며, 사용자가 별도의 패키지가 관여되어 있는지 추측할 필요가 없습니다. 여기서는 설명 대신 출처별로 나열합니다. 각 심볼 자체 문서가 공식 기준이며, 이를 여기에 복사하면 최신 상태를 유지하기 어렵기 때문입니다.
+
+| 출처                  | 항목                                                                 |
+| --------------------- | -------------------------------------------------------------------- |
+| `@kysera/core`        | 오류 매핑 (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), 페이지네이션 (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
+| `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (`BaseRepository`로도 내보냄), `WHERE` 연산자 헬퍼 |
+| `@kysera/infra`       | `withRetry`, `withTransactionRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` |
+| `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`             |
+| `@kysera/dialects`    | `getAdapter`, `createDialectAdapter`, 방언별 어댑터                   |
+| 플러그인              | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                 |
+| `kysely`              | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (타입) |
+
+Kysera의 오류 클래스 중 세 가지는 전달 과정에서 이름이 변경됩니다. `DatabaseError`, `NotFoundError`, `BadRequestError`는 각각 `KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`로 내보내집니다. 접두사가 없는 이름은 이 패키지에서 전혀 내보내지 않습니다. 여기서 `NotFoundError`를 가져오려고 하면 그럴듯해 보이는 다른 타입으로 연결되는 대신 가져오기가 실패합니다. 이는 의도된 동작입니다. 해당 이름들은 애플리케이션 자체 오류 계층이나 Titan의 오류 계층에 속하며, 데이터베이스 드라이버 버전의 오류는 다른 타입이기 때문입니다.
+
+## 플러그인 수명 주기 순서 {#plugin-lifecycle-ordering}
+
+```mermaid
+flowchart LR
+  Call[repo.create]
+  Call --> Plugin1[Timestamps<br/>fill created_at / updated_at]
+  Plugin1 --> Plugin2[Audit<br/>capture new values]
+  Plugin2 --> SD[SoftDelete<br/>no-op on insert]
+  SD --> SQL[INSERT INTO users …]
+  SQL --> Done[Return inserted row]
+```
+
+삭제의 경우 소프트 삭제가 먼저 가로챕니다. DELETE 대신 `deleted_at`을 설정하는 UPDATE를 실행하며, 감사 플러그인이 변경 전후 상태를 기록합니다.
+
+## 토큰 {#tokens}
+
+| 토큰                                   | 용도                                                   |
+| -------------------------------------- | ------------------------------------------------------ |
+| `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
+| `DATABASE_MODULE_OPTIONS`              | 해석된 옵션 번들                                       |
+| `DATABASE_CONNECTION`                  | 기본 `Kysely<unknown>`                                 |
+| `DATABASE_HEALTH_INDICATOR`            | `titan-health`용 헬스 인디케이터                       |
+| `getDatabaseConnectionToken(name?)`    | 지정된 이름의 연결용 토큰                              |
+| `getRepositoryToken(RepoClass)`        | 특정 리포지토리 인스턴스용 토큰                        |
+
+## 수명 주기 {#lifecycle}
+
+`TitanDatabaseModule`은 다음을 구현합니다:
+
+- `async onStop(app)` — 모든 연결을 해제하기 위해 `manager.closeAll()`을 호출합니다. 파일 워처를 사용하는 개발 환경에서 매우 중요하며, 이 처리가 없으면 빠른 재시작 시 PG 연결 슬롯이 고갈됩니다.
+
+## 사용자 정의 kysera 플러그인 추가하기 {#adding-your-own-kysera-plugins}
+
+플러그인은 `kysera.plugins`를 통해 CONNECTION(연결)에 등록합니다. 실행기가 생성될 때 적용되므로, 직접 작성한 Kysely 쿼리를 포함하여 해당 연결을 거치는 모든 쿼리가 플러그인을 통과합니다. 기본 리포지토리(repository) 클래스를 사용하지 않는 애플리케이션도 이 방식으로 플러그인을 적용할 수 있습니다:
+
+```typescript
+TitanDatabaseModule.forRootAsync({
+  useFactory: () => ({
+    connection: { /* … */ },
+    kysera: {
+      plugins: [rlsPlugin({ schema, bypassRoles }), myPlugin()],
+    },
+  }),
+});
+```
+
+`kysera.plugins`와 내장 `plugins` 블록은 서로 대체 관계가 아니라 **병합(MERGE)**됩니다. 어느 한쪽을 설정하더라도 다른 쪽이 조용히 누락되지 않습니다.
+
+:::warning{title="제거됨: registerTablePlugins"}
+이전에는 바로 위와 같은 사례를 위해 이 문서에서 테이블별 레지스트리를 안내하고 권장했습니다. 그러나 이를 통해 등록된 플러그인은 항상 건너뛰어졌습니다. `DATABASE_CONNECTION`이 이미 kysera 실행기로 해석되며, 리더(reader)가 이미 플러그인을 인식하는 연결을 중복으로 감싸지 않도록 올바르게 거부하기 때문에 레지스트리 자체의 리더는 구조적으로 도달할 수 없었습니다. 동작하는 경로가 `kysera.plugins`이므로 이를 수정하는 대신 삭제했습니다. 이 페이지의 이전 사본을 참고하고 계신다면, 위 예시처럼 플러그인 목록을 모듈 옵션으로 옮기세요.
+:::
+
+## 안티패턴 {#anti-patterns}
+
+- **수동 트랜잭션 전달.** 모든 계층에 `tx`를 매개변수로 넘기지 마세요. `runInTransaction`을 사용하면 리포지토리 호출이 비동기 컨텍스트에서 트랜잭션을 자동으로 가져옵니다.
+- **소프트 삭제(soft-delete) 테이블에 대한 직접적인 DELETE.** 리포지토리의 `delete()`를 사용하세요. 플러그인이 이를 `deleted_at`을 설정하는 UPDATE로 변환해 줍니다.
+- **`migrationsPath` 누락.** 이 설정이 없으면 마이그레이션 실행기가 탐색할 대상이 없습니다.
+- **`@BypassRLS`의 무분별한 사용.** 이 데코레이터는 시스템 흐름(cron 기반 정리 작업, 관리자 스크립트 등)을 위한 것이므로, 모든 사용 사례에는 문서화된 정당한 사유가 필요합니다.
+- **서로 성격이 크게 다른 워크로드 간에 단일 연결 공유.** 하나의 풀에서 OLTP와 분석 트래픽을 함께 처리하면 서로의 리소스를 고갈시킵니다. 여러 개의 명명된 연결(named connection)을 사용하세요.
+
+## 모듈 간 의존성 {#inter-module-dependencies}
+
+- [`@kysera/*`](https://github.com/kysera) 사용 — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations.
+- 사용하는 드라이버에 대한 peer 의존성: `pg`, `mysql2`, `better-sqlite3`.
+- 선택적 상태 표시기(health indicator)는 [`titan-health`](./health.mdx)와 통합됩니다.
+
+## PostgreSQL 조정 리스 {#postgresql-coordination-leases}
+
+선택적 `@omnitron-dev/titan-database/coordination` 진입점은 `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`, `LeaseGrant` 및 `LeaseStore`를 내보냅니다. Titan DI, Redis 또는 선출(election) 서비스를 시작하지 않고 Kysely를 가져옵니다. 스키마는 애플리케이션이 소유한 마이그레이션 파사드를 통해 적용해야 하며, 스토어를 생성하는 것만으로는 스키마가 변경되지 않습니다.
+
+```typescript
+import { randomUUID } from 'node:crypto';
+import type { Kysely } from '@omnitron-dev/titan-database';
+import { PostgresLeaseStore } from '@omnitron-dev/titan-database/coordination';
+
+interface BillingDatabase {
+  jobs: { id: string; status: 'pending' | 'claimed' };
+}
+
+// Retain one incarnation for this controller's lifetime.
+const incarnation = randomUUID();
+
+async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: string) {
+  const leases = new PostgresLeaseStore(db);
+  const grant = await leases.acquire({ key: 'billing/reconcile', owner: instanceId, incarnation }, 15_000);
+  if (!grant) return false;
+  try {
+    return await leases.withLease(grant, async trx => {
+      // All protected database effects must use this transaction.
+      const result = await trx.updateTable('jobs')
+        .set({ status: 'claimed' })
+        .where('id', '=', jobId)
+        .where('status', '=', 'pending')
+        .executeTakeFirst();
+      return result.numUpdatedRows === 1n;
+    });
+  } finally {
+    await leases.release(grant);
+  }
+}
+```
+
+컨트롤러 수명 주기 동안 하나의 incarnation을 사용하세요. 에포크(epoch)가 유효한 동안 동일한 식별자(identity)로 획득을 반복하면 유실된 응답을 조정(reconcile)할 수 있습니다. `renew`는 만료되거나 교체된 후 `null`을 반환하며, 결코 새 에포크를 부여하지 않습니다. `read`는 만료되지 않은 데이터베이스 관측 결과만 보고합니다. 해제(release) 시에도 행과 에포크는 유지됩니다.
+
+모든 경합자(contender)는 동일한 쓰기 가능한 PostgreSQL 권한(authority)을 필요로 하며, 장애 조치(failover) 시 커밋된 에포크가 보존되어야 합니다. 변경 작업은 동기 커밋(synchronous commit)을 요청합니다. 잠금 대기 시간은 2초, SQL 문 실행 시간은 5초로 제한되므로 풀(pool)에도 유한한 연결 획득 타임아웃을 구성하세요. 펜싱된(fenced) 콜백은 실행 시간이 제한되어야 하며 전달된 트랜잭션을 통해 데이터베이스 작업을 수행해야 합니다. 외부 I/O는 SQL 트랜잭션에 의해 롤백되거나 펜싱되지 않으므로, 수신 측에 에포크를 인식하는 수락(admission) 계약이 필요합니다. 소유권을 초기화하기 위해 리스 행을 직접 삭제하지 마세요.
+
+## 참고 항목 {#see-also}
+
+- [`titan-health`](./health.mdx) — 이 모듈에서 내보내는 `DatabaseHealthIndicator`
+- [모범 사례 / 성능](../best-practices/performance.md) — N+1, 프로젝션, 인덱싱

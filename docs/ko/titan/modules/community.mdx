@@ -1,0 +1,71 @@
+---
+id: "ko/titan/modules/community"
+slug: "/ko/docs/titan/modules/community"
+title: "커뮤니티 모듈"
+description: "커뮤니티 Titan 모듈을 패키징, 문서화 및 공유하기 위한 규칙을 확인하세요."
+locale: "ko"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# 커뮤니티 모듈 {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+아직 등록된 커뮤니티 유지 관리 Titan 모듈이 없습니다. 이 페이지는 생태계가 성장함에 따라 해당 모듈들을 안내하는 공식 기준 페이지입니다.
+
+## 커뮤니티 모듈의 기준 {#what-counts-as-a-community-module}
+
+커뮤니티 모듈은 다음 조건을 충족하는 서드파티 패키지입니다:
+
+1. Titan 모듈 규칙을 준수합니다 — `.forRoot(...)`(그리고 가급적 `.forRootAsync(...)`) 메서드를 가진 클래스를 내보냅니다.
+2. `@omnitron-dev/titan`에 의존하며, (선택적으로) `@omnitron-dev/titan-redis` 또는 기타 생태계 모듈에 의존합니다.
+3. 공개 레지스트리(npm, GitHub Packages 등)에 배포됩니다.
+4. `omnitron-dev` 조직 외부에서 유지 관리됩니다.
+
+## 커뮤니티 모듈 도입 시 확인 사항 {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+구체적으로 다음 항목을 확인하세요:
+
+- **라이프사이클 준수 여부.** `OnInit` / `OnStart` / `OnStop` / `OnDestroy`를 올바르게 구현하고 있나요? 라이프사이클을 위반하면 종료 시 리소스가 누수됩니다.
+- **토큰 격리.** 모든 서비스에 대해 타입이 지정된 토큰을 내보내고 있나요? 문자열 키로 의존성을 해결하는 모듈은 변경에 취약합니다.
+- **설정 검증.** `forRoot` 옵션 인터페이스에 Zod 스키마가 있나요, 아니면 잘못된 설정일 때 첫 사용 시점에 충돌이 발생하나요?
+- **테스트 커버리지.** 패키지에 공개 API를 검증하는 테스트 스위트가 포함되어 있나요?
+- **유지 관리 상태.** 마지막 커밋이 언제인가요? 메인테이너가 이슈에 응답하나요?
+
+## 직접 모듈 배포하기 {#publishing-your-own}
+
+간단한 요약:
+
+1. **패키지 명명 규칙.** 이름을 `<your-scope>/titan-<purpose>` 형식으로 지정하세요(예: `@acme/titan-stripe`).
+2. **모듈 클래스.** 최소한 `.forRoot(options)`를 갖춘 `XxxModule` 클래스를 내보내세요. 설정이 다른 프로바이더에 의존하는 경우 `.forRootAsync(...)`를 추가하세요.
+3. **README.** `forRoot` 옵션, 내보내는 서비스와 토큰, 그리고 최소한의 빠른 시작 예제를 문서화하세요.
+4. **라이선스.** MIT 또는 Apache 2.0이 가장 친화적인 기본 선택지입니다.
+5. **등록 요청.** `omnitron-dev/omni`에 이 페이지에 모듈을 추가하는 PR을 열어주세요. 패키지 URL, 한 줄 목적 설명, 유지 관리 의지를 함께 기재해 주세요.
+
+→ **전체 단계별 가이드:** [모듈 작성하기](../modules-system/authoring-modules.md)에서는 표준 패키지 스켈레톤, 모든 관례적 파일 구성, 옵션 + 토큰 + 서비스 + 모듈 클래스 + 배럴(barrel) + README, 그리고 완성도 높은 모듈과 급조된 모듈을 가르는 규칙 체크리스트를 다룹니다.
+
+## 향후 등록될 모듈 {#future-entries}
+
+커뮤니티 모듈이 등록되면 각 모듈은 이 섹션에서 `<span class="module-badge">community</span>` 칩이 포함된 전용 페이지를 갖게 됩니다. 독자는 해당 모듈이 서드파티 모듈이며 도입 전 감사가 필요함을 한눈에 알 수 있습니다.
+
+공식 Titan 생태계에 대해서는 [공식 모듈](./index.mdx)을 참고하세요.

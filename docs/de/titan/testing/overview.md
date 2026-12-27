@@ -1,0 +1,160 @@
+---
+sidebar_position: 1
+id: "de/titan/testing/overview"
+slug: "/de/docs/titan/testing/overview"
+title: "Tests"
+description: "Unit-, Integrations- und End-to-End-Tests – Muster, die skalieren."
+locale: "de"
+canonicalId: "titan/testing/overview"
+canonicalSha256: "836b2d6cbcd45329"
+---
+
+# Tests {#testing}
+
+Titan ist darauf ausgelegt, auf drei Ebenen getestet zu werden, jede mit einem klaren
+Zweck:
+
+| Ebene       | Was getestet wird                                              | Geschwindigkeit |
+| ----------- | -------------------------------------------------------------- | --------------- |
+| Unit        | Eine Klasse mit gemockten Abhängigkeiten                       | <1 ms / Test    |
+| Integration | Mehrere Klassen über den Container, echte Fakes                | 10 ms / Test    |
+| End-to-End  | Die gesamte App über einen echten Transport und echtes Backend | 100 ms / Test   |
+
+Die Pyramide: viele Unit-Tests, weniger Integrationstests, noch weniger E2E-Tests.
+
+Diese Seite ist der Einstiegspunkt. Details finden Sie unter:
+
+- [DI-Überschreibungen](./di-overrides.md) – Muster für das Mocking über
+  den Container.
+- [Integration](./integration.md) – partielle App-Starts, echtes
+  ConfigModule und LoggerModule, alles andere durch Fakes ersetzt.
+
+## Das Unit-Test-Muster {#the-unit-test-pattern}
+
+Ein `@Service` ist einfach eine Klasse. Testen Sie ihn wie eine:
+
+```typescript
+import { describe, it, expect, vi } from 'vitest';
+
+describe('UsersService', () => {
+  it('returns the user when found', async () => {
+    const repo   = { findById: vi.fn().mockResolvedValue({ id: 'u_1', email: 'x' }) };
+    const logger = { info: vi.fn() };
+
+    const svc = new UsersService(repo as any, logger as any);
+
+    const user = await svc.findById('u_1');
+    expect(user).toEqual({ id: 'u_1', email: 'x' });
+    expect(repo.findById).toHaveBeenCalledWith('u_1');
+  });
+
+  it('throws NotFoundError when missing', async () => {
+    const repo   = { findById: vi.fn().mockResolvedValue(null) };
+    const svc    = new UsersService(repo as any, { info: vi.fn() } as any);
+
+    await expect(svc.findById('missing')).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+```
+
+Kein Container, keine Application, kein Netron. Nur die Klasse und ihre
+Abhängigkeiten.
+
+Dies ist die richtige Ebene für Tests der **Geschäftslogik**. Sie laufen in
+Mikrosekunden. Sie können Tausende davon haben.
+
+## Wann der Container verwendet werden sollte {#when-to-use-the-container}
+
+Verwenden Sie den Container (und eine echte `Application`), wenn:
+
+- Sie die **Verdrahtung** testen – exportiert dieses Modul tatsächlich die
+  richtigen Provider?
+- Sie den **Lifecycle** testen – läuft mein `onInit` nach dem Verbinden
+  der Datenbank?
+- Sie **Decorators** testen – kürzt `@Cache` bei einem Treffer tatsächlich ab?
+
+Für all das siehe [DI-Überschreibungen](./di-overrides.md) und
+[Integration](./integration.md).
+
+## Wann End-to-End getestet werden sollte {#when-to-go-end-to-end}
+
+End-to-End-Tests starten eine echte `Application`, binden einen echten Transport und
+steuern ihn über einen zweiten `Netron`, der als Client fungiert. Setzen Sie sie
+sparsam ein – sie fangen Wire-Format- und Transportfehler ab, die Unit-Tests
+übersehen, sind aber langsam.
+
+(`NetronClient` aus `@omnitron-dev/netron-browser` ist der *Browser*-Client.
+Er funktioniert gegen denselben Server, aber ein Node-Test benötigt ihn nicht
+und müsste dafür eine zusätzliche Abhängigkeit aufnehmen.)
+
+Muster:
+
+```typescript
+import { Application } from '@omnitron-dev/titan';
+import { Netron } from '@omnitron-dev/titan/netron';
+import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
+
+let app: Application;
+let client: Netron;
+
+beforeAll(async () => {
+  app = await Application.create(AppModule, { disableGracefulShutdown: true });
+
+  // Register the transport BEFORE app.start(): starting the application
+  // starts Netron, and a second netron.start() throws "Netron already
+  // started". There is no `netron` option on Application.create that binds
+  // a server for you — the options bag has an index signature, so anything
+  // you invent there is accepted and ignored.
+  const netron = app.netron!;
+  netron.registerTransport('http', () => new HttpTransport());
+  netron.registerTransportServer('http', {
+    name: 'http',
+    options: { host: '127.0.0.1', port: 0 },   // 0 = pick a free port
+  });
+  await app.start();
+
+  const port = netron.transportServers.get('http')!.port;
+
+  client = new Netron(logger, {});
+  client.registerTransport('http', () => new HttpTransport());
+  await client.start();
+});
+
+afterAll(async () => {
+  await client.stop();
+  await app.stop();
+});
+
+it('end-to-end: create + find', async () => {
+  const port  = app.netron!.transportServers.get('http')!.port;
+  const peer  = await client.connect(`http://127.0.0.1:${port}`);
+  const users = await peer.queryInterface<UsersService>('users@1.0.0');
+
+  const user  = await users.create({ email: 'ada@x.com' });
+  const found = await users.findById(user.id);
+  expect(found).toEqual(user);
+});
+```
+
+Zwei Details, die Sie kennen sollten, bevor Sie danach debuggen:
+
+- **`transportServers.get('http')!.port`** ist der gebundene Port – bei
+  `port: 0` ist es der vom Betriebssystem gewählte Port. Der Server hat außerdem eine
+  `address`-Eigenschaft, aber diese ist ein **String mit dem Host**, keine
+  `net.Server`-artige `address()`-Methode; sie aufzurufen wirft einen Fehler.
+- **Die Registrierungsreihenfolge ist entscheidend.** `app.start()` startet
+  Netron, sodass ein danach registrierter Transport niemals gebunden wird und
+  `netron.start()` `Netron already started` meldet.
+
+## Das richtige Verhältnis {#the-right-ratio}
+
+Ein typischer Titan-Service landet bei:
+
+- **80 % Unit-Tests** – schnell, fokussiert, ausschließlich Geschäftslogik.
+- **15 % Integrationstests** – Verdrahtung, Lifecycle, Modulkomposition.
+- **5 % E2E-Tests** – Happy Paths über das Netzwerk.
+
+Wenn Sie feststellen, dass Sie viele Integrationstests für einen Service schreiben,
+übernimmt der Service zu viel. Teilen Sie ihn auf.
+
+[Integrationstests](./integration.md) testen eine laufende Application über einen echten Transport.

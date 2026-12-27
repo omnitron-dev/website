@@ -1,0 +1,449 @@
+---
+id: "uk/titan/modules/config"
+slug: "/uk/docs/titan/modules/config"
+title: "Модуль ConfigModule"
+description: "Завантажуйте джерела конфігурації, валідуйте їхні значення та керуйте змінами за допомогою вбудованого ConfigModule."
+locale: "uk"
+canonicalId: "titan/modules/config"
+canonicalSha256: "18c917c1798867c5"
+---
+
+# Модуль ConfigModule {#configmodule}
+
+<span class="module-badge">вбудований · @omnitron-dev/titan · /module/config</span>
+
+Багаторівнева, валідована конфігурація з підтримкою гарячого перезавантаження. **Автоматично завантажується** як базовий модуль кожним застосунком Titan (якщо не встановлено `disableCoreModules: true`). Додаткове встановлення не потрібне — постачається у складі `@omnitron-dev/titan`.
+
+## Коли це потрібно {#when-you-need-it}
+
+Кожен нетривіальний бекенд має конфігурацію, яка змінюється залежно від середовища, секретів і цільового середовища розгортання. ConfigModule забезпечує:
+
+- **Багаторівневі джерела** — файлові значення за замовчуванням перекриваються перевизначеннями середовища, далі змінними середовища, а потім параметрами командного рядка.
+- **Валідація схеми під час запуску** — помилка конфігурації призводить до негайного збою на старті, а не під час першого виклику залежного сервісу.
+- **Гаряче перезавантаження** — змінюйте файлову конфігурацію без перезапуску (зручно для рівнів логування, прапорців функцій та всього, що безпечно оновлювати на льоту).
+- **Типізоване впровадження** — `@Config('database.url')` повертає тип зі схеми, а не `string | undefined`.
+- **Атомарне перезавантаження** — якщо валідація під час перезавантаження завершується невдачею, стара конфігурація залишається активною; жодного частково оновленого стану.
+
+## Швидкий старт {#quickstart}
+
+```typescript
+import { z } from '@omnitron-dev/titan/validation';
+import { ConfigModule } from '@omnitron-dev/titan/module/config';
+
+const AppConfigSchema = z.object({
+  port:     z.number().int().min(1).max(65535),
+  database: z.object({ url: z.string().url() }),
+  cache:    z.object({ ttlMs: z.number().int().positive().default(60_000) }),
+});
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      schema:  AppConfigSchema,
+      sources: [
+        { type: 'file', path: 'config/default.yaml' },
+        { type: 'file', path: 'config/local.yaml', optional: true },
+        { type: 'env',  prefix: 'APP_' },
+      ],
+      validateOnStartup: true,
+      watchForChanges:   true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+## `IConfigModuleOptions` {#iconfigmoduleoptions}
+
+| Параметр            | Тип                                                      |
+| ------------------- | -------------------------------------------------------- |
+| `sources`           | `ConfigSource[]` (пріоритет — останній перемагає)        |
+| `schema`            | `AnyZodSchema`                                           |
+| `environment`       | `string` (за замовчуванням: `process.env.NODE_ENV`)      |
+| `validateOnStartup` | `boolean`                                                |
+| `watchForChanges`   | `boolean`                                                |
+| `cache`             | `{ enabled, ttl? }` — TTL у мс                           |
+| `strict`            | `boolean` — викидати помилку за відсутності обов'язкових значень |
+| `logger`            | `any`                                                    |
+| `global`            | `boolean`                                                |
+
+> **Порядок пріоритету має значення.** Джерела обробляються від першого до останнього; пізніші джерела перевизначають попередні під час глибокого злиття. Розміщуйте зафіксовані в репозиторії значення за замовчуванням першими, локальні перевизначення для розробки — другими, а секрети зі змінних середовища — останніми.
+
+## Об'єднання `ConfigSource` {#configsource-union}
+
+Кожен із п'яти типів джерел має чітко визначену структуру:
+
+```typescript
+type ConfigSource =
+  | { type: 'file';   path, format?, encoding?, transform?, optional? }
+  | { type: 'env';    prefix?, separator?, transform? }
+  | { type: 'argv';   prefix? }
+  | { type: 'object'; data }                                  // ← `data`, not `value`
+  | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
+```
+
+Файли автоматично визначають формат за розширенням (`json`, `yaml`, `toml`, `ini`, `env`). Змінні середовища перетворюються на вкладені шляхи за допомогою `separator` (за замовчуванням `'__'`).
+
+→ Повний довідник щодо кожного джерела дивіться у розділі [Конфігурація / Джерела](../configuration/sources.md).
+
+## Сервіси {#services}
+
+| Клас                        | Призначення                                              |
+| --------------------------- | -------------------------------------------------------- |
+| `ConfigService`             | Основний API — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
+| `ConfigLoaderService`       | Завантажує дані з джерел під час запуску                 |
+| `ConfigValidatorService`    | Виконує перевірку за схемою (схемами)                    |
+| `ConfigWatcherService`      | Спостерігач для гарячого перезавантаження (коли `watchForChanges: true`) |
+
+### API `ConfigService` {#configservice-api}
+
+```typescript
+import { Inject, Service } from '@omnitron-dev/titan';
+import { ConfigService, CONFIG_SERVICE_TOKEN } from '@omnitron-dev/titan/module/config';
+
+@Service('users@1.0.0')
+class UsersService {
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
+
+  @Public()
+  async findById(id: string) {
+    const ttlSeconds = this.config.get<number>('cache.ttlSeconds', 60);
+    // Pass ttlSeconds to your cache layer; Titan cache TTLs are in seconds.
+    return { id, ttlSeconds };
+  }
+}
+```
+
+| Метод                           | Призначення                                              |
+| ------------------------------- | -------------------------------------------------------- |
+| `get<T>(path, defaultValue?)`   | Прочитати типізоване значення за шляхом через крапку    |
+| `set(path, value)`              | Записати значення під час виконання (не зберігається на диск) |
+| `has(path)`                     | Перевірити наявність                                     |
+| `getAll()`                      | Отримати знімок усього об'єкта конфігурації              |
+| `getTyped<T>(schema, path?)`    | Валідоване читання — перевіряє піддерево за `path` за схемою |
+| `validate(schema?)`             | Перевірити за схемою (повертає `IConfigValidationResult`) |
+| `reload()`                      | Примусово перезавантажити всі джерела; відкочує зміни при помилці валідації |
+| `onChange(listener)`            | Підписатися на зміни; повертає функцію `unsubscribe`     |
+| `getMetadata()`                 | Походження значень, часові мітки завантаження            |
+| `environment` (гетер)           | Налаштований рядок середовища                            |
+
+## Декоратори {#decorators}
+
+```typescript
+import {
+  Config, InjectConfig, ConfigSchema, Configuration,
+  ConfigWatch, ConfigDefaults, ConfigProvider,
+} from '@omnitron-dev/titan/module/config';
+```
+
+| Декоратор                  | Ефект                                                    |
+| -------------------------- | -------------------------------------------------------- |
+| `@Config(path, default?)`  | Впровадити окреме значення                               |
+| `@InjectConfig()`          | Впровадити повний екземпляр `ConfigService`              |
+| `@ConfigSchema(schema)`    | Zod-схема рівня класу для піддерева конфігурації цього класу |
+| `@Configuration(prefix?)`  | Прив'язати клас як типізоване представлення піддерева конфігурації |
+| `@ConfigWatch(path)`       | Метод викликається, коли відстежуваний шлях змінюється   |
+| `@ConfigDefaults({...})`   | Надати значення за замовчуванням на рівні класу          |
+| `@ConfigProvider(name)`    | Власний клас провайдера конфігурації                     |
+
+```typescript
+@Service('users@1.0.0')
+class UsersService {
+  @Config('cache.ttlMs', 60_000)
+  private readonly cacheTtl!: number;
+
+  @InjectConfig()
+  private readonly config!: ConfigService;
+
+  @ConfigWatch('cache.ttlMs')
+  async onCacheTtlChange(newTtl: number) {
+    this.cache.setDefaultTtl(newTtl);
+  }
+}
+```
+
+### Прив'язаний клас конфігурації {#bound-configuration-class}
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)    ttlMs!: number;
+  @Config('maxItems', 10_000) maxItems!: number;
+}
+
+// Inject the typed view directly:
+constructor(private readonly cache: CacheConfig) {}
+```
+
+`@Configuration` — це найзручніший шаблон для сервісу, якому потрібно багато значень конфігурації: типізований клас водночас слугує документацією того, які саме параметри він споживає.
+
+## Токени {#tokens}
+
+| Токен                              | Призначення                          |
+| ---------------------------------- | ------------------------------------ |
+| `CONFIG_SERVICE_TOKEN`             | Впровадити `ConfigService`           |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | Впровадити `ConfigLoaderService`     |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Впровадити `ConfigValidatorService`  |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | Впровадити `ConfigWatcherService`    |
+| `CONFIG_OPTIONS_TOKEN`             | Вирішений пакет параметрів           |
+| `CONFIG_SCHEMA_TOKEN`              | Глобальна схема                      |
+
+## Конвеєр об'єднання джерел і валідації {#source-merge--validation-pipeline}
+
+```mermaid
+flowchart LR
+  S1[file: default.yaml] --> Merge[deep merge<br/>last source wins]
+  S2[file: local.yaml]   --> Merge
+  S3[env: APP_*]         --> Merge
+  S4[argv: --app-*]      --> Merge
+  Merge --> Validate{schema?}
+  Validate -- valid --> Frozen[(config in service)]
+  Validate -- invalid --> Throw[/throw badRequest at boot/]
+  Frozen --> Watch{watchForChanges?}
+  Watch -- yes --> Watcher[file watchers fire reload]
+  Watcher --> Reload[reload sources<br/>+ revalidate]
+  Reload -- valid --> Frozen
+  Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
+```
+
+### Семантика атомарного перезавантаження {#atomic-reload-semantics}
+
+`reload()` є **атомарним**: якщо валідація після перезавантаження завершується невдачею, сервіс відкочується до попереднього знімка конфігурації та викидає виняток. Ви ніколи не побачите частково оновлену конфігурацію всередині `ConfigService.get` посеред виклику.
+
+```typescript
+try {
+  await config.reload();
+} catch (e) {
+  // Validation failed; the previous config is still active.
+  // Log and alert; the running app is not broken.
+  logger.error({ err: e }, 'config reload validation failed');
+}
+```
+
+## Структура для кількох середовищ {#multi-environment-scaffold}
+
+Поширена виробнича структура файлів для багаторівневої конфігурації:
+
+:::filetree{title="config/"}
+- `default.yaml` — зафіксовані спільні значення за замовчуванням
+- `development.yaml` — зафіксовані перевизначення для dev
+- `staging.yaml` — зафіксовані перевизначення для staging
+- `production.yaml` — зафіксовані безпечні для production несекретні параметри
+- `local.yaml` — ігнорується Git, індивідуальний файл розробника
+:::
+
+Підключення:
+
+```typescript
+const env = process.env.NODE_ENV ?? 'development';
+
+ConfigModule.forRoot({
+  schema:      AppConfigSchema,
+  environment: env,
+  sources: [
+    { type: 'file', path: 'config/default.yaml' },
+    { type: 'file', path: `config/${env}.yaml`,  optional: false },
+    { type: 'file', path: 'config/local.yaml',    optional: true },
+    { type: 'env',  prefix: 'APP_' },
+    { type: 'argv', prefix: 'app-' },
+  ],
+  validateOnStartup: true,
+  watchForChanges:   env !== 'production',
+});
+```
+
+Пріоритет (від низького до високого): значення за замовчуванням → специфічні для середовища → локальні для розробки → змінні середовища процесу → аргументи CLI `argv`. Секрети завжди мають надходити з `env` або `argv`, і ніколи — з будь-якого зафіксованого у Git файлу.
+
+## Віддалене джерело конфігурації {#remote-config-source}
+
+Джерело `'remote'` отримує дані з HTTP-ендпоїнту під час запуску:
+
+```typescript
+sources: [
+  { type: 'file', path: 'config/default.yaml' },
+  { type: 'remote',
+    url:     'https://config-server.internal/api/configs/my-api',
+    headers: { authorization: `Bearer ${process.env.CONFIG_TOKEN}` },
+    timeout: 5_000,
+  },
+  { type: 'env', prefix: 'APP_' },
+],
+```
+
+Завантажувач автоматично виконує повторні спроби при тимчасових збоях:
+- До **3 спроб** загалом для кожного віддаленого джерела.
+- Експоненційна затримка з розкидом ±30% (базова затримка 200 мс, максимум 2 с).
+- Повторюються лише **тимчасові** помилки (5xx, 408/429, мережеві коди errno, `AbortError` через тайм-аут запиту); коди 4xx або 2xx із некоректним тілом відповіді одразу завершуються помилкою без повторів.
+- Після вичерпання спроб викидається виняток — запуск переривається.
+
+> Політика повторних спроб (кількість спроб і затримка) **жорстко зафіксована в завантажувачі** та не налаштовується для окремого джерела. `IRemoteConfigSource` містить необов'язкове поле `retry?: number`, але поточний завантажувач його не читає.
+
+Для споживачів, які можуть втратити зв'язок із сервером конфігурації, поєднуйте віддалене джерело з резервним файлом:
+
+```typescript
+sources: [
+  { type: 'file',   path: 'config/default.yaml' },
+  { type: 'remote', url, optional: true },     // skipped on failure
+],
+```
+
+Коли задано `optional: true`, помилка віддаленого джерела записується в журнал, і запуск продовжується лише з файловими значеннями за замовчуванням.
+
+Для **файлового** джерела `optional` має вужче значення: файл може бути відсутнім, але якщо файл існує і його неможливо розібрати або прочитати, усе одно буде викинуто помилку. Дивіться [що саме допускає `optional`](../configuration/sources.md#what-optional-forgives).
+
+## Зручність обробки помилок валідації {#validation-error-ux}
+
+Помилка схеми під час запуску викликає `Errors.badRequest('Configuration validation failed', { errors: [...] })`, де кожна помилка має такий вигляд:
+
+```typescript
+interface ConfigValidationError {
+  path:     string;       // e.g., 'database.url'
+  message:  string;       // human-readable
+  expected?: string;
+  received?: string;
+}
+```
+
+Для зручної діагностики запуску перехоплюйте та форматуйте помилку:
+
+```typescript
+try {
+  await Application.create({ modules: [AppModule] });
+} catch (e) {
+  if (e?.code === 'BAD_REQUEST' && e.details?.errors) {
+    console.error('Configuration is invalid:');
+    for (const err of e.details.errors) {
+      console.error(`  ${err.path}: ${err.message}`
+        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
+    }
+    process.exit(1);
+  }
+  throw e;
+}
+```
+
+## Крайові випадки глибокого злиття {#deep-merge-edge-cases}
+
+Механізм злиття працює рекурсивно, але передбачувано:
+
+| Випадок                             | Поведінка                                                |
+| ----------------------------------- | -------------------------------------------------------- |
+| Object × Object                     | Рекурсивне злиття, для кожного ключа перемагає останній запис |
+| Array × Array                       | **Заміна**, а не конкатенація (щоб не накопичувати значення за замовчуванням) |
+| Примітив × undefined                | Зберігається примітив                                    |
+| Примітив × null                     | Перемагає `null` — явна семантика «видалення»            |
+| Object × Примітив                   | Примітив замінює об'єкт (зміна типу дозволена)           |
+| Заборонені ключі (`__proto__` тощо) | Тихо пропускаються — захист від забруднення прототипу    |
+
+Захист від заборонених ключів не налаштовується; до переліку входять `__proto__`, `constructor`, `prototype`. Будь-яке джерело, яке намагається їх встановити, ігнорується.
+
+## Семантика кешування {#cache-semantics}
+
+```typescript
+ConfigModule.forRoot({
+  // ...
+  cache: { enabled: true, ttl: 5_000 },
+});
+```
+
+Коли кеш увімкнено, результати `get(path)` кешуються на `ttl` мс — це корисно, коли багато компонентів читають те саме значення під час кожного запиту. Кеш очищується при кожному успішному `reload()` та при виклику `set()` для відповідного шляху.
+
+Уникайте кешування для шляхів, які часто змінюються через `set()` — очищення при записі скидає весь кеш, а не лише змінений шлях, тому часті записи можуть звести оптимізацію нанівець.
+
+## Суворий режим {#strict-mode}
+
+```typescript
+ConfigModule.forRoot({ strict: true });
+```
+
+Коли встановлено `strict: true`, виклик `get(path)` без `defaultValue` викидає виняток за відсутності шляху замість повернення `undefined`. Це добре поєднується з `validateOnStartup: true`, щоб будь-яке відсутнє обов'язкове значення виявлялося одразу під час запуску, а не тихо при першому зверненні.
+
+## Стандартна структура файлів {#conventional-layout}
+
+```typescript
+ConfigModule.forRoot({
+  schema: AppConfigSchema,
+  sources: [
+    { type: 'file', path: 'config/default.yaml' },                  // committed defaults
+    { type: 'file', path: 'config/local.yaml', optional: true },    // git-ignored dev overrides
+    { type: 'env',  prefix: 'APP_' },                               // production secrets / per-pod overrides
+  ],
+  validateOnStartup: true,
+  watchForChanges:   process.env.NODE_ENV !== 'production',
+})
+```
+
+## Каскад відстеження змін {#watcher-cascade}
+
+Коли встановлено `watchForChanges: true`, `ConfigWatcherService` відкриває спостерігач файлової системи для кожного файлового джерела. Під час зміни:
+
+```mermaid
+sequenceDiagram
+  participant FS as fs.watch
+  participant W as ConfigWatcherService
+  participant S as ConfigService
+  participant L as Change listeners
+
+  FS-->>W: change event
+  W->>S: reload()
+  S->>S: load sources, validate
+  alt validation passes
+    S->>S: replace config
+    S->>L: notifyChangeListeners({path, oldValue, newValue, source: 'reload'})
+    L->>L: @ConfigWatch handlers fire
+  else validation fails
+    S->>S: rollback to oldConfig
+    S->>S: throw badRequest
+  end
+```
+
+Спостерігач має внутрішній debounce — серія швидких змін (наприклад, збереження у редакторі з кількома подіями запису) об'єднується в одне перезавантаження.
+
+## Життєвий цикл {#lifecycle}
+
+| Хук         | Що робить                                                |
+| ----------- | -------------------------------------------------------- |
+| `onInit`    | Завантажує всі джерела по черзі; виконує глибоке злиття; валідує |
+| `onStart`   | Якщо увімкнено `watchForChanges`, запускає спостерігачі файлів |
+| `onStop`    | Викликає `watcher.unwatch()`                             |
+| `onDestroy` | Повторно викликає `watcher.unwatch()` (ідемпотентно)     |
+
+Якщо валідація в `onInit` завершується невдачею, застосунок перериває запуск із загорнутою вихідною помилкою — жодного часткового запуску.
+
+## Антипатерни {#anti-patterns}
+
+- **Секрети в закомічених файлах.** Файл `default.yaml` не повинен
+  містити продакшн-секретів. Використовуйте змінні середовища або менеджер секретів.
+- **Відсутність схеми.** Без схеми помилки конфігурації проявляються під час
+  першого виклику залежного сервісу — зазвичай у продакшні, на
+  рідкісному шляху виконання коду. Валідуйте схему під час запуску.
+- **Гаряче перезавантаження рядків підключення.** Заміна URL бази даних на льоту
+  не може переприв'язати відкритий пул з'єднань. Залиште гаряче перезавантаження для
+  рівнів логування, прапорців функцій та подібних безпечних для заміни значень.
+- **Читання `process.env` у сервісах.** Це нівелює пошарове
+  злиття джерел і ламає тести. Читайте значення через `ConfigService` /
+  `@Config`.
+- **Мутація результату `getAll()`.** Це знімок — зміни
+  не поширюються і стають несподіванкою для наступного читача. Використовуйте
+  `set(path, value)` для запису під час виконання.
+- **`watchForChanges: true` у контейнерах, де файли не
+  змінюються.** Спостерігач файлової системи постійно працює вхолосту, нічого не роблячи.
+  Вимкніть його в продакшні, якщо ви фактично не розгортаєте конфігурацію у
+  файлову систему пода.
+- **Ставлення до `set()` як до персистентного запису.** Цей метод змінює лише конфігурацію
+  в пам'яті. Наступний виклик `reload()` скасовує ці зміни. Для постійних
+  змін редагуйте вихідний файл.
+
+## Дивіться також {#see-also}
+
+- [Конфігурація / Огляд](../configuration/overview.md) —
+  концептуальний посібник
+- [Конфігурація / Джерела](../configuration/sources.md) — структура
+  кожного джерела та порядок злиття
+- [Конфігурація / Валідація](../configuration/validation.md) —
+  патерни схем і обробка помилок
+- [Конфігурація / Гаряче перезавантаження](../configuration/hot-reload.md) —
+  потік подій `config:changed`
+- [Патерни опцій](./options-patterns.mdx) — підключення інших модулів
+  через `ConfigService` за допомогою `forRootAsync`
+- [Довідник токенів та RPC](./tokens-reference.mdx) — перелік токенів

@@ -1,4 +1,6 @@
 import { defineLumenConfig } from '@omnitron-dev/lumen';
+import { SUPPORTED_LOCALES, TRAILING_SLASH } from './src/site/i18n.ts';
+import { translationGate } from './src/site/translations.ts';
 import { SiteLayout } from './src/site/layout.tsx';
 import { documentIslands } from './src/site/islands.ts';
 import sidebars from './src/data/sidebars.json' with { type: 'json' };
@@ -13,13 +15,18 @@ export default defineLumenConfig({
   publicDir: 'static',
   outDir: process.env.LUMEN_OUT_DIR || 'build',
   clientEntry: 'src/site/client.ts',
+  locales: {
+    defaultLocale: 'en',
+    locales: [...SUPPORTED_LOCALES],
+  },
+  gates: [translationGate],
   // The shared Prism identity is immutable for this build. Reuse its
   // generated rules across pages and keep ordinary code lines compact.
   externalSsrStyles: true,
   cacheSsrThemes: true,
   compactCodeLines: true,
   islands: documentIslands,
-  trailingSlash: false,
+  trailingSlash: TRAILING_SLASH,
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   sidebars,

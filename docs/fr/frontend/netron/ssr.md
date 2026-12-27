@@ -1,0 +1,208 @@
+---
+sidebar_position: 11
+id: "fr/frontend/netron/ssr"
+slug: "/fr/docs/frontend/netron/ssr"
+title: "Rendu côté serveur (SSR)"
+description: "Rendu côté serveur — déshydratation / hydratation, sûreté de l'hydratation."
+locale: "fr"
+canonicalId: "frontend/netron/ssr"
+canonicalSha256: "01184e44694e36b9"
+---
+
+# Rendu côté serveur (SSR) {#ssr}
+
+netron-react prend en charge le rendu côté serveur en sérialisant le
+QueryCache sur le serveur et en le réhydratant sur le client.
+
+## Modèle — style Next.js / Remix {#pattern--nextjs--remix-style}
+
+```tsx
+// server-side route loader:
+export async function loader(req) {
+  const client = new NetronReactClient({
+    url:       process.env.API_URL,
+    transport: 'http',
+    ssr:       { enabled: true },
+  });
+  await client.connect();
+
+  // Prefetch everything the page needs:
+  const users    = client.service<UserService>('users');
+  const projects = client.service<ProjectService>('projects');
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
+  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+
+  const dehydratedState = client.dehydrate();
+
+  return { dehydratedState };
+}
+
+// client-side root:
+function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
+  const [client] = useState(() => {
+    const c = new NetronReactClient({
+      url: new URL('/api', window.location.origin).href,
+      transport: 'http',
+    });
+    c.hydrate(dehydratedState);    // populate cache from server
+    return c;
+  });
+
+  return (
+    <NetronProvider client={client}>
+      <Outlet />
+    </NetronProvider>
+  );
+}
+```
+
+La méthode `dehydrate()` côté serveur retourne un instantané sous forme
+d'objet simple du cache (de manière synchrone — sans `await`). La méthode
+`hydrate()` côté client remplit le cache du nouveau client à partir de cet
+instantané.
+
+## Sémantique d'hydratation {#hydration-semantics}
+
+Après l'hydratation :
+- Les requêtes mises en cache depuis le serveur **ne sont pas** rechargées au montage
+  (jusqu'à ce qu'elles deviennent périmées selon `staleTime`).
+- Les abonnements ne sont pas transférés — ils se réabonnent côté
+  client.
+- L'état des mutations n'est pas déshydraté (il est local à la requête).
+
+```tsx
+useQuery(['users','list', { filter: 'active' }], {
+  staleTime: 30_000,
+  // Server-fetched + dehydrated; client mount won't refetch unless > 30s stale.
+});
+```
+
+## `useHydration` {#usehydration}
+
+Lorsque le rendu côté client doit **brancher** selon que l'hydratation
+est terminée ou non :
+
+```tsx
+import { useHydration } from '@omnitron-dev/netron-react';
+
+function ColorMode() {
+  const isHydrated = useHydration();
+
+  // Avoid a hydration mismatch by deferring browser-only state entirely.
+  // Reading it above this line would run it on the server too, where
+  // `window` does not exist.
+  if (!isHydrated) return null;
+
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return <Icon name={dark ? 'sun' : 'moon'} />;
+}
+```
+
+Utile pour toute interface utilisateur qui dépend d'un état uniquement disponible
+dans le navigateur (localStorage, `window.matchMedia`, etc.) — rendez `null`
+jusqu'à la fin de l'hydratation afin d'éviter toute divergence entre le SSR et le client.
+
+## SSR en streaming {#streaming-ssr}
+
+```tsx
+// Next.js 13+ / React 19 server components:
+import { renderToReadableStream } from 'react-dom/server';
+
+const stream = await renderToReadableStream(<App />, {
+  onError: console.error,
+});
+```
+
+Pour le streaming, privilégiez les limites `<Suspense>` autour des sections
+liées aux données ; passez `{ suspense: true }` à `useQuery` pour une intégration
+propre.
+
+## Déshydratation par utilisateur {#per-user-dehydration}
+
+Utilisez un cache limité à la requête pour les données authentifiées. Pour un
+service en amont qui accepte les identifiants Bearer, placez le jeton sur le
+client HTTP qui effectue l'appel. Conservez l'URL de base en amont dans une
+configuration serveur de confiance.
+
+```typescript
+import { HttpClient } from '@omnitron-dev/netron-browser';
+import { NetronReactClient } from '@omnitron-dev/netron-react';
+
+async function prefetchWorkspace(apiUrl: string, accessToken: string) {
+  const rpc = new HttpClient({
+    url: apiUrl,
+    redirect: 'error',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const client = new NetronReactClient({ url: apiUrl, transport: 'http' });
+  await rpc.connect();
+  try {
+    await client.prefetchQuery(['workspace', 'current'], () =>
+      rpc.invoke('Workspace', 'current', []),
+    );
+    return client.dehydrate();
+  } finally {
+    await rpc.disconnect();
+  }
+}
+```
+
+N'incluez dans la page que les données que l'utilisateur à l'origine de la requête est autorisé à recevoir.
+
+## Exclure des requêtes de la déshydratation {#excluding-queries-from-dehydration}
+
+`dehydrate()` ne prend aucun argument — elle déshydrate automatiquement
+uniquement les requêtes **réussies**. Les requêtes en erreur ou en cours sont
+ignorées afin que le client les réessaie à neuf, et l'état des mutations est
+local à la requête. Pour exclure des entrées sensibles de l'instantané,
+supprimez-les du cache avant de déshydrater :
+
+```typescript
+// Drop sensitive queries before serialising:
+client.removeQueries({ queryKey: ['admin'] });
+client.removeQueries({ queryKey: ['tokens'] });
+
+const dehydratedState = client.dehydrate();
+```
+
+## Considérations sur la taille du bundle {#bundle-size-considerations}
+
+Le navigateur et le SSR utilisent le même point d'entrée de package. Sélectionner
+`transport: 'http'` exécute le chemin HTTP et évite d'ouvrir un socket sur le serveur.
+La taille du bundle dépend des imports et de la sortie du bundler.
+
+## Points d'attention {#caveats}
+
+- **Les abonnements ne persistent pas.** Côté serveur, ils ne sont pas
+  initiés ; le client prend le relais.
+- **Les mutations optimistes** en cours au moment de la déshydratation sont
+  perdues — laissez-les se terminer d'abord.
+- **Les données sensibles au temps** (horloges, « il y a X minutes ») nécessitent
+  `suppressHydrationWarning` sur l'élément englobant ou un rendu conditionné
+  par `useHydration`.
+
+## Bonnes pratiques {#best-practices}
+
+- **Préchargez les données visibles au-dessus de la ligne de flottaison.** Ne déshydratez pas toute
+  l'application — sélectionnez les requêtes qui alimentent le rendu initial.
+- **Des clients par utilisateur.** Ne réutilisez pas un client côté serveur
+  d'une requête à l'autre.
+- **`staleTime > 0` pour les requêtes déshydratées.** Sinon, le
+  client recharge immédiatement les données, ce qui annule l'intérêt du SSR.
+- **`useHydration` pour l'interface réservée au navigateur.** Sélecteur de thème, géolocalisation,
+  indicateurs de fonctionnalités — conditionnez leur rendu.
+
+## Anti-modèles {#anti-patterns}
+
+- **Partager un cache déshydraté entre utilisateurs.** Cela entraîne des fuites de données.
+- **WebSocket en streaming sur le serveur.** WS ne fonctionne pas
+  avant l'hydratation ; le cache se réhydrate, mais les abonnements en direct
+  démarrent sur le client.
+- **`client.hydrate()` sans préchargement serveur correspondant.** Le
+  cache est vide ; vous avez ajouté de la complexité pour rien.
+
+## Voir aussi {#see-also}
+
+- [Mise en cache](./caching.md) — `dehydrate` / `prefetchQuery`
+- [netron-react](./react.md) — sémantique SSR de `useQuery`
+- [Transports](./transports.md) — HTTP pour les environnements d'exécution Edge

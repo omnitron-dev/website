@@ -1,0 +1,437 @@
+---
+id: "tr/titan/modules/ratelimit"
+slug: "/tr/docs/titan/modules/ratelimit"
+title: "Titan Hız Sınırlama (titan-ratelimit)"
+description: "Bir hız sınırlama ilkesi ve deposu seçin, kararları inceleyin ve tükenen limitleri yönetin."
+locale: "tr"
+canonicalId: "titan/modules/ratelimit"
+canonicalSha256: "65eaa1fbdc58834c"
+---
+
+# titan-ratelimit {#titan-ratelimit}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-ratelimit</span>
+
+Üç algoritma (sliding-window, fixed-window, token-bucket), takılabilir depolama (bellek içi veya Redis), katmanlı planlar, fazla isteklerin adil işlenmesi için isteğe bağlı kuyruklama, metot başına `@RateLimit` / `@Throttle` dekoratörleri ve katman bazlı kırılımla istatistik takibi sunan birleşik hız sınırlama modülü.
+
+```bash
+pnpm add @omnitron-dev/titan-ratelimit
+```
+
+## Algoritmalar {#algorithms}
+
+| Strateji            | Davranış                                                                   | En uygun kullanım                          |
+| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------ |
+| `'sliding-window'`  | Sürekli kayan pencere; akıcı sınırlar                                      | API kullanıcı / IP bazlı kısıtlama         |
+| `'fixed-window'`    | Pencere sınırında kesin sıfırlama; daha basit / düşük maliyetli            | Saatlik kotalar, muhasebeleştirme          |
+| `'token-bucket'`    | Jetonlar belirli bir hızda yeniden dolar; kova boyutuna kadar ani artışa izin verir | Düzenli dolumla ani artış gösteren iş yükleri |
+
+### Adillik karşılaştırması {#fairness-comparison}
+
+```mermaid
+flowchart LR
+  subgraph "Fixed window — 100 req / minute"
+    F[t=0..60s: 100 ok<br/>t=60..120s: 100 ok<br/>***burst of 200 at t=59..61***]
+  end
+  subgraph "Sliding window — 100 req / minute"
+    S[t=0..60s: 100 ok<br/>any subsequent 60s rolling: ≤ 100]
+  end
+  subgraph "Token bucket — 100/min refill, burst 150"
+    T[Can burst 150 ok<br/>then drained until refill]
+  end
+```
+
+- **Sabit pencere (Fixed window)** uygulaması en düşük maliyetli yöntemdir (tek sayaç, tek TTL) ancak sınır geçişlerinde 2× ani artışa izin verir — bir pencerenin son saniyesindeki 100 istek ve bir sonrakinin ilk saniyesindeki 100 istek, 2 saniyede 200 istek gibi görünür.
+- **Kayan pencere (Sliding window)** kontrol başına bir sıralı küme (sorted set) işlemi maliyetine karşılık en adil yöntemdir.
+- **Jeton kovası (Token bucket)** istemcilerin kova boyutuna kadar kararlı hızın üzerinde ani artışlar yapmasına olanak tanır — "genellikle sakin, zaman zaman sıçrama yapan" iş yükleri için en iyisidir.
+
+## Hızlı başlangıç {#quickstart}
+
+### Bellek içi (tek pod) {#in-memory-single-pod}
+
+```typescript
+import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
+
+@Module({
+  imports: [
+    TitanRateLimitModule.forRoot({
+      enabled:         true,
+      strategy:        'sliding-window',
+      defaultLimit:    100,
+      defaultWindowMs: 60_000,
+      storageType:     'memory',
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### Redis destekli (çoklu pod) {#redis-backed-multi-pod}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  storageType:     'redis',
+  strategy:        'token-bucket',
+  defaultLimit:    100,
+  defaultWindowMs: 60_000,
+  burstLimit:      150,
+  tokenRefillRate: 100,
+  keyPrefix:       'rl',
+  queueEnabled:    true,
+  maxQueueSize:    1_000,
+  queueTimeoutMs:  5_000,
+  tiers: {
+    free:       { name: 'free',       limit: 10,    windowMs: 60_000 },
+    pro:        { name: 'pro',        limit: 1_000, windowMs: 60_000 },
+    enterprise: { name: 'enterprise', limit: 10_000, windowMs: 60_000, burst: 5_000 },
+  },
+})
+```
+
+`forRootAsync({ useFactory, inject?, imports?, isGlobal? })` ile asenkron yapılandırma yapılır.
+
+## `IRateLimitModuleOptions` {#iratelimitmoduleoptions}
+
+| Seçenek             | Tür                                                               | Varsayılan            |
+| ------------------- | ----------------------------------------------------------------- | --------------------- |
+| `enabled`           | `boolean`                                                         | `true`                |
+| `strategy`          | `'sliding-window' \| 'fixed-window' \| 'token-bucket'`            | `'sliding-window'`    |
+| `keyPrefix`         | `string`                                                          | `'ratelimit'`         |
+| `defaultLimit`      | `number`                                                          | `100`                 |
+| `defaultWindowMs`   | `number` (ms)                                                     | `60_000`              |
+| `burstLimit`        | `number` (0 ani artışı devre dışı bırakır)                        | `0`                   |
+| `tokenRefillRate`   | `number` (jeton / pencere)                                        | `100`                 |
+| `queueEnabled`      | `boolean`                                                         | `false`               |
+| `maxQueueSize`      | `number`                                                          | `1_000`               |
+| `queueTimeoutMs`    | `number` (ms — kuyrukta azami bekleme)                            | `5_000`               |
+| `storageType`       | `'memory' \| 'redis'`                                             | `'memory'`            |
+| `tiers`             | `Record<string, IRateLimitTier>`                                  | —                     |
+| `defaultTier`       | `IRateLimitTier`                                                  | —                     |
+| `isGlobal`          | `boolean`                                                         | `false`               |
+
+## `IRateLimitTier` {#iratelimittier}
+
+```typescript
+interface IRateLimitTier {
+  name:      string;
+  limit:     number;
+  burst?:    number;       // extra allowance above limit
+  priority?: number;       // for queue ordering
+  windowMs?: number;
+}
+```
+
+Bir kontrol için geçerli etkin limit `tier.limit + (tier.burst ?? options.burstLimit)` değeridir.
+
+## `RateLimitService` — API {#ratelimitservice--the-api}
+
+```typescript
+import { RATE_LIMIT_SERVICE_TOKEN, type IRateLimitService }
+  from '@omnitron-dev/titan-ratelimit';
+
+@Service('charges@1.0.0')
+class ChargesService {
+  constructor(@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly rate: IRateLimitService) {}
+
+  @Public()
+  async charge(userId: string, amount: number) {
+    const result = await this.rate.consume(`charge:${userId}`, { tier: 'pro' });
+    if (!result.allowed) {
+      throw Errors.tooManyRequests('too many charge attempts', { retryAfter: result.retryAfter });
+    }
+    // proceed
+  }
+}
+```
+
+| Metot                                                             | Dönüş değeri                                                |
+| ----------------------------------------------------------------- | ----------------------------------------------------------- |
+| `check(options)`                                                  | `Promise<IRateLimitResult>` — tam seçenekler                |
+| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` — kolaylık metodu: consume = true |
+| `enforce(key, options?)`                                          | `Promise<void>` — reddedildiğinde `RateLimitExceededError` fırlatır |
+| `getStatus(key, options?)`                                        | `Promise<IRateLimitResult>` — salt okunur kontrol (consume = false) |
+| `reset(key, tier?)`                                               | `Promise<void>`                                             |
+| `getStats()`                                                      | `IRateLimitStats` — genel + katman bazlı kırılım            |
+
+Fark şudur:
+- `consume()` bir sonuç döndürür; `result.allowed` alanını siz incelersiniz.
+- `enforce()` istek reddedilirse `RateLimitExceededError` fırlatır — fırlatılan hata `result` nesnesini taşır; böylece `retryAfter`, `remaining`, `limit` vb. alanları okuyabilirsiniz.
+
+Hız sınırı durumunu özel bir yanıt biçimiyle ele almak istediğinizde `consume()` metodunu, "doğrudan engelleyen" tek satırlık bir kullanım istediğinizde ise `enforce()` metodunu tercih edin.
+
+## `IRateLimitResult` {#iratelimitresult}
+
+```typescript
+interface IRateLimitResult {
+  allowed:     boolean;
+  remaining:   number;
+  limit:       number;       // includes burst (effective limit)
+  resetAt:     number;       // epoch ms when window resets
+  retryAfter?: number;       // seconds — set only when allowed=false
+  tier?:       string;       // set if a tier was used
+}
+```
+
+HTTP istemcilerine standart hız sınırı başlıkları olarak sunun:
+
+```typescript
+const result = await rate.consume(key);
+res.setHeader('X-RateLimit-Limit',     result.limit.toString());
+res.setHeader('X-RateLimit-Remaining', result.remaining.toString());
+res.setHeader('X-RateLimit-Reset',     Math.ceil(result.resetAt / 1000).toString());
+if (!result.allowed) {
+  res.setHeader('Retry-After', result.retryAfter!.toString());
+  return res.status(429).end();
+}
+```
+
+## Dekoratörler {#decorators}
+
+### `@RateLimit(options?)` {#ratelimitoptions}
+
+```typescript
+import { RateLimit } from '@omnitron-dev/titan-ratelimit';
+
+@Public()
+@RateLimit({ limit: 10, windowMs: 60_000 })
+async createUser(input: CreateInput) { /* … */ }
+```
+
+**Bunun gerçekten yaptırım uygulayabilmesi için sağlanması gereken koşul.** Dekoratör, servisini `this.__rateLimitService__ ?? <modülün kendi örneği>` şeklinde çözümler; dolayısıyla `TitanRateLimitModule` modülünü içe aktarmak yeterlidir — modül başlatılırken kendini dekoratörler için yayımlar ve yok edilirken geri çeker. Servisi tam olarak bu alan adıyla enjekte etmek hâlâ önceliklidir; sınıf bazlı bir geçersiz kılma veya test dublörü (test double) bu şekilde kurulur.
+
+Her ikisinin de yokluğunda — modül hiç eklenmemişse veya yok edilmişse — dekoratör **isteğe izin verir**. Önce bir uyarı yazar, ancak bunu yalnızca örnek üzerinde bir `logger` veya `loggerModule` bulunuyorsa yapar; dolayısıyla bunların olmadığı bir sınıfta limit sessizce uygulanmaz. Hiçbir şey yapmayan tanımlanmış bir limit, bu notun önlemeyi amaçladığı hatadır: bir `@RateLimit` dekoratörüne güvenmeden önce modülün içe aktarıldığından emin olun.
+
+Bu depoda `RateLimit` adını taşıyan iki farklı dekoratör vardır. Buradaki — `@omnitron-dev/titan-ratelimit` paketinden gelen — metodu sarmalayıp yaptırım uygular ve `windowMs` alır. `@omnitron-dev/titan` paketinden dışa aktarılan ise Netron'un yetkilendirme katmanının okuması için üstveri kaydeder ve `window` alır. Aradaki tüm fark içe aktarma yolundadır ve alan adları bunu ele verir.
+
+### `@Throttle(rps)` — kolaylık sarmalayıcısı {#throttlerps--convenience}
+
+```typescript
+import { Throttle } from '@omnitron-dev/titan-ratelimit';
+
+@Public()
+@Throttle(10)                                  // ≤ 10 requests / sec
+async search(q: string) { /* … */ }
+```
+
+`@Throttle(rps)`, `@RateLimit({ limit: rps, windowMs: 1_000 })` ile eşdeğerdir.
+
+## Depolama arka uçları {#storage-backends}
+
+| Arka uç       | Sınıf                          | Ne zaman                                                    |
+| ------------- | ------------------------------ | ----------------------------------------------------------- |
+| `'memory'`    | `MemoryRateLimitStorage`       | Tek pod; daha düşük gecikme; yeniden başlatmada sayaçlar kaybolur |
+| `'redis'`     | `RedisRateLimitStorage`        | Çoklu pod; yeniden başlatmalar arasında kalıcı; küme (cluster) uyumlu |
+
+### `IRateLimitStorage` arayüzü {#iratelimitstorage-interface}
+
+Özel arka uçlar şunu uygular:
+
+```typescript
+interface IRateLimitStorage {
+  increment(key: string, ttl?: number): Promise<number>;
+  get(key: string): Promise<number | null>;
+  set(key: string, value: number, ttl?: number): Promise<void>;
+  delete(key: string): Promise<void>;
+
+  // Sliding window primitives
+  addToSortedSet(key: string, score: number, member: string, ttl?: number): Promise<void>;
+  removeFromSortedSetByScore(key: string, min: number, max: number): Promise<void>;
+  countSortedSet(key: string): Promise<number>;
+}
+```
+
+Redis arka ucu, sliding/fixed-window sayaçları için Lua betikleri (atomik artırma + TTL atama) ve token bucket için `INCR`/`EXPIRE` kullanır — kontrol başına tek gidiş-dönüş (round-trip).
+
+## Katmanlı planlar {#tiered-plans}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  defaultTier: { name: 'free', limit: 10, windowMs: 60_000 },
+  tiers: {
+    free:       { name: 'free',       limit: 10,     windowMs: 60_000 },
+    pro:        { name: 'pro',        limit: 1_000,  windowMs: 60_000 },
+    enterprise: { name: 'enterprise', limit: 10_000, windowMs: 60_000, burst: 5_000 },
+  },
+})
+```
+
+Katman, çağrı başına `consume()` / `enforce()` içindeki `tier` seçeneğiyle belirlenir:
+
+```typescript
+const tier = user.plan ?? 'free';
+await rate.enforce(`api:${user.id}`, { tier });
+```
+
+Bir katman belirtildiğinde sonuç katman adını içerir ve `getStats()` katman bazında kontrol / izin verilen / reddedilen sayılarını sunar:
+
+```typescript
+const stats = rate.getStats();
+// stats.byTier?.get('pro') === { checks, allowed, denied }
+```
+
+## Kuyruklama {#queueing}
+
+`queueEnabled: true` olduğunda fazla istekler hemen reddedilmek yerine bir kuyrukta **bekler** — gecikme değişkenliğinin reddetmeye tercih edildiği durumlarda kullanışlıdır.
+
+```typescript
+TitanRateLimitModule.forRoot({
+  queueEnabled:   true,
+  maxQueueSize:   1_000,        // drop after this many waiting
+  queueTimeoutMs: 5_000,        // give up if not processed in time
+})
+```
+
+Kuyruklama semantiği:
+
+- **`maxQueueSize` aşıldığında** → yeni istekler hemen `RateLimitExceededError` ile reddedilir.
+- **`queueTimeoutMs` dolduğunda** → bekleyen istek aynı hatayla reddedilir (`retryAfter` ne kadar bekleneceğini gösterir).
+- **Katman önceliği** — katmanlarda `priority` belirtildiğinde, daha yüksek öncelikli katmanlar kuyruk içinde önce işlenir.
+
+> **Kimlik doğrulaması olmayan uç noktalarda kuyruklamayı etkinleştirmeyin.** Reddetmeleri işe dönüştürür — bir saldırgan kuyruğu doldurup meşru istekleri aç bırakabilir. Kuyruklamayı yalnızca güven sınırları içinde (kimlik doğrulama sonrasında) kullanın.
+
+## Algoritma bazında dağıtık koordinasyon {#per-algorithm-distributed-coordination}
+
+`storageType: 'redis'` ve çoklu pod kullanımında her algoritma biraz farklı bir Redis temel işlem kümesi kullanır:
+
+| Strateji            | Redis temel işlemleri                           | Atomiklik                            |
+| ------------------- | ----------------------------------------------- | ------------------------------------ |
+| `'fixed-window'`    | `INCR` + `EXPIRE` (veya tek Lua)                | Anahtar bazında atomik               |
+| `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`           | Lua betiği ile atomik                |
+| `'token-bucket'`    | Sayaç için `INCR`; dolum betik içinde hesaplanır | Lua betiği ile atomik               |
+
+Tüm Lua betikleri tek bir anahtara dokunur; dolayısıyla tek bir kontrol için cluster-mode hash yuvaları (hash slots) sorun oluşturmaz. Anahtarlar arasında (farklı kullanıcılar) çapraz anahtar koordinasyonu yoktur — hız sınırlama için istenen davranış da budur.
+
+## Uygulama örnekleri {#recipes}
+
+### IP başına kısıtlama (güvenilir vekil sunucu arkasında) {#per-ip-throttle-behind-trusted-proxy}
+
+```typescript
+@Public()
+@RateLimit({ limit: 60, windowMs: 60_000 })
+async search(q: string, @Context() ctx: RequestContext) {
+  const ip = ctx.headers['x-forwarded-for']?.split(',')[0]?.trim()
+           ?? ctx.peerAddress;
+  await this.rate.enforce(`ip:${ip}`);
+  return this.searchEngine.run(q);
+}
+```
+
+> İstemci IP adresine yalnızca bilinen ve güvenilen bir vekil sunucu zincirinin arkasındaysanız güvenin. Aksi takdirde bir saldırgan `X-Forwarded-For` başlığını sahtecilikle değiştirip IP başına limitleri aşabilir.
+
+### Kullanıcı başına, katman duyarlı {#per-user-tier-aware}
+
+```typescript
+async getReport(@Auth() user: AuthContext) {
+  const tier = user.plan ?? 'free';
+  const result = await this.rate.consume(`reports:${user.id}`, { tier });
+
+  if (!result.allowed) {
+    throw Errors.tooManyRequests(
+      `Report quota exceeded on ${tier} plan`,
+      { retryAfter: result.retryAfter, upgrade: `https://app/upgrade?from=${tier}` },
+    );
+  }
+  return this.reports.generate(user.id);
+}
+```
+
+### API anahtarı başına, ani artış toleranslı {#per-api-key-burst-tolerant}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  strategy:        'token-bucket',
+  defaultLimit:    100,
+  burstLimit:      50,           // tolerate spikes up to 150
+  tokenRefillRate: 100,          // refills at 100/min
+});
+
+// In your service:
+await this.rate.enforce(`api-key:${apiKey}`);
+```
+
+150'ye kadar olan ani artışlar başarılı olur; dakikada 100'ün üzerindeki sürekli oran, tüketimden daha yavaş yeniden dolar ve reddetmeye başlar.
+
+### Uç nokta başına bileşik anahtar {#per-endpoint-compound-key}
+
+```typescript
+@RateLimit({ limit: 5, windowMs: 60_000 })
+async resetPassword(@Auth() user: AuthContext) {
+  // Effective key under the hood: `ratelimit:resetPassword:${user.id}`
+  // (the decorator builds compound keys from method name + auth context)
+}
+```
+
+## Performans notları {#performance-notes}
+
+| Maliyet boyutu                       | Bellek arka ucu       | Redis arka ucu                        |
+| ------------------------------------ | --------------------- | ------------------------------------- |
+| Kontrol başına gecikme               | μs altı               | tek RTT (~0,5–2 ms LAN)               |
+| Kontrol başına Redis işlemi          | 0                     | 1 Lua betiği (atomik)                 |
+| Etkin anahtar başına bellek          | O(pencere-kovaları)   | Redis üzerinde O(pencere-kovaları)    |
+| Sliding-window depolama maliyeti     | O(N) zaman damgası    | O(N) sıralı küme (sorted-set) girdisi |
+| Fixed-window depolama maliyeti       | O(1)                  | O(1) — tek sayaç                      |
+| Token-bucket depolama maliyeti       | O(1)                  | O(1) — sayaç + zaman damgası          |
+
+Çoğu iş yükü için:
+- **Pod başına yüksek RPS, esnek adillik:** bellek içi + fixed-window.
+- **Çoklu pod, akıcı adillik:** Redis + sliding-window.
+- **Çoklu pod, ani artışlı trafik:** Redis + token-bucket.
+
+## Tokenlar {#tokens}
+
+| Token                          | Tür                           |
+| ------------------------------ | ----------------------------- |
+| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
+| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
+| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
+
+## Yaşam Döngüsü {#lifecycle}
+
+Bellek içi depolama (in-memory storage) bir temizleme zamanlayıcısına sahiptir. `RateLimitService.destroy()` metodu, kendi depolama katmanının `destroy()` metodunu çağırır; barındırıcı (host) kapanırken bunu açıkça çağırın. Servisin Titan `onDestroy()` kancası şu anda yalnızca ortam dekoratörü referansını temizler ve bu temizleme işlemini çalıştırmaz. Redis depolama katmanı ise istemcisini ödünç alır ve kapatmaz.
+
+`forRootAsync`, çözümlenen yapılandırma belleği seçse bile şu anda varsayılan Redis istemci belirtecini (token) enjekte eder. Bu sağlayıcı olmadan yalnızca bellek tabanlı yapılandırma için senkron `forRoot` kullanın veya depolama/servis sağlayıcılarını açıkça verin. Redis'i seçmiş olmak gerçek arka ucun Redis olduğunun garantisi değildir: fabrika kullanılabilir bir istemci almadığında bellek tabanlı depolamaya düşebilir. Paylaşılan bir limit gerektiren dağıtımlarda çözümlenen depolama katmanını doğrulayın.
+
+## Algoritma seçimi — hangisini seçmeli {#algorithm-selection--what-to-pick}
+
+```mermaid
+flowchart LR
+  Q{Bursty?}
+  Q -- yes --> Tok[token-bucket]
+  Q -- no --> Smooth{Smooth or hard cutoff?}
+  Smooth -- smooth --> Sw[sliding-window]
+  Smooth -- hard --> Fw[fixed-window]
+```
+
+- **Token bucket** — `tokenRefillRate` hızıyla dolan `burstLimit` ani artışlarına izin verdiğiniz dalgalı (bursty) trafik için.
+- **Sliding window** — kullanıcıların kullanım hakkı "biriktirmesini" istemediğiniz akıcı ve adil hız sınırlaması (rate limiting) için.
+- **Fixed window** — muhasebe tarzı kotalar (saat başında kesin sıfırlamayla "saatlik 100 istek") için.
+
+## `titan-notifications` ile entegrasyon {#integration-with-titan-notifications}
+
+`titan-notifications`, aynı temel yapılar üzerine inşa edilmiş kendi kanal bazlı hız sınırlayıcısıyla (`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`) birlikte gelir. `titan-ratelimit` modülünü zaten yapılandırdıysanız ve bildirimlerin aynı sınırlayıcıyı kullanmasını istiyorsanız bildirimler belirtecini geçersiz kılın:
+
+```typescript
+NotificationsModule.forRoot({
+  rateLimiter: yourCustomLimiter,    // implements IRateLimiter
+})
+```
+
+Varsayılan davranış, kendi sayaçlarına sahip bağımsız kanal bazlı limitlerdir — çoğu kurulum için yeterlidir.
+
+## Anti-pattern'ler {#anti-patterns}
+
+- **Kimlik doğrulama bağlamı olmadan metot başına `@RateLimit` kullanımı.** Kullanıcı bazlı bir anahtar olmadan tüm çağırıcılar tek bir kovayı (bucket) paylaşır. Kullanıcıyı / IP'yi içeren bir anahtar şablonu kullanın.
+- **Çok küçük pencere + yüksek limit.** 1_000 limitli 1 saniyelik bir pencere, özünde "limit yok" demektir. İş yüküne uygun pencereler seçin (insan kaynaklı trafik için dakikalık veya saatlik).
+- **Basit pod içi sınırlama için Redis depolaması.** Her `consume` çağrısı bir Redis isteğidir. Pod bazlı limitler için `'memory'` yeterlidir.
+- **Güvenilir proxy zinciri olmadan `req.ip` değerine güvenmek.** Sahte (spoofed) başlıklar IP bazlı limitleri atlatır. Ağ geçidinde (gateway) güvenilir bir proxy listesi yapılandırın ve doğrulanmış IP'yi iletin.
+- **Kimlik doğrulaması olmayan yollarda `queueEnabled: true` kullanmak.** Kuyruk doygunluğu bir DoS yükselticisidir — retlerin maliyeti sıfırdır; kuyruk yuvaları ise bellek ve zaman aşımı maliyeti yaratır.
+- **İstemci tarafında `retryAfter` değerini yok saymak.** Hemen yeniden deneyen istemciler anında tekrar reddedilir. Her zaman `retryAfter` değerine (veya HTTP `Retry-After` başlığına) uyun.
+- **`keyPrefix` içinde PII / sınırsız değerler saklamak.** Anahtar ön eki süreç (process) başına sabittir. Bunu kullanıcı bazlı verilerle şablonlaştırmayın.
+
+## Ayrıca bakınız {#see-also}
+
+- [Dayanıklılık / genel bakış](../resilience/overview.md) — çağırıcı tarafında retry/backoff ile birlikte kullanın
+- [`titan-redis`](./redis.mdx) — Redis depolama katmanını destekler
+- [`titan-notifications`](./notifications.mdx) — bu modülün temel yapıları üzerine kurulu kendi kanal düzeyinde hız sınırlayıcısına sahiptir
+- [Belirteçler ve RPC referansı](./tokens-reference.mdx#titan-ratelimit) — belirteç envanteri
+- [Modül haritası](./module-map.mdx#where-redis-sits) — önerilen Redis DB ayrımı

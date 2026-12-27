@@ -1,0 +1,376 @@
+---
+sidebar_position: 9
+id: "zh-tw/titan/modules/decorators-catalog"
+slug: "/zh-tw/docs/titan/modules/decorators-catalog"
+title: "裝飾器目錄"
+description: "每個模組匯出的所有裝飾器——用途說明與匯入來源。"
+locale: "zh-tw"
+canonicalId: "titan/modules/decorators-catalog"
+canonicalSha256: "69273c6abbd366f4"
+---
+
+# 裝飾器目錄 {#decorators-catalog}
+
+Titan 及其生態系提供了大量裝飾器。本頁面作為單一真實來源（single-source-of-truth）查閱表：說明每個裝飾器的用途、應從哪個套件匯入，以及哪些裝飾器在不同套件間共用名稱（避免您不小心匯入錯誤的裝飾器）。
+
+以下每個條目都由指令碼比對套件的實際匯出內容進行驗證，而非人工核對——人工檢查只在當下準確，之後便會悄然過時。請從網站儲存庫根目錄執行此命令，並將範例路徑替換為您另外取得的 Omni 原始碼簽出路徑：
+
+```bash
+node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
+```
+
+請參閱[原始碼簽出說明](../../community/contributing.md#work-on-the-documentation)。
+
+如果本頁面列出了任何套件均未匯出的裝飾器，或者根目錄重新匯出的集合不再恰好是上述九個，該指令碼將會以非零狀態碼結束。
+
+## 依用途快速查閱 {#quick-lookup-by-purpose}
+
+| 您想要…                                       | 請使用                                                   |
+| --------------------------------------------- | -------------------------------------------------------- |
+| 將類別標記為可進行 DI 注入                    | `@Injectable()` *（core）*                               |
+| 將類別公開為 RPC 服務                         | `@Service('name@version')` *（core）*                    |
+| 在網路層公開方法                              | `@Public()` *（core）*                                   |
+| 驗證方法的引數與回傳值                        | `@Validate({ input: schema })` *（core）*                |
+| 要求呼叫端必須通過驗證                        | `@RequireAuth()` *（titan-auth）*                        |
+| 針對單一方法略過驗證                          | `@Public()` *（titan-auth — 停用驗證）*                  |
+| 快取冪等方法的運算結果                        | `@Cacheable()` *（titan-cache）*                         |
+| 依鍵值限制呼叫頻率                            | `@RateLimit({ key, limit })` *（titan-ratelimit）*       |
+| 依 cron 排程執行                              | `@Cron('0 * * * *')` *（titan-scheduler）*               |
+| 依固定間隔執行                                | `@Interval(60_000)` *（titan-scheduler）*                |
+| 訂閱具型別的事件                              | `@OnEvent('user.created')` *（titan-events）*            |
+| 從方法自動發送事件                            | `@EmitEvent({ event: 'user.created' })` *（titan-events）* |
+| 以分散式鎖包裝方法                            | `@WithDistributedLock(key, ttl)` *（titan-lock）*        |
+| 為方法加入 RPC 計數器與延遲指標監測           | `@Metrics(metricName?)` *（titan-metrics）*              |
+| 定義工作處理序類別                            | `@Process()` *（titan-pm）*                              |
+| 定義受監督的階層架構                          | `@Supervisor()` + `@Child()` *（titan-pm）*              |
+| 將類別繫結至設定子樹                          | `@Configuration('cache')` *（config 內建）*              |
+| 讀取單一設定值                                | `@Config('cache.ttlMs', 60_000)` *（config 內建）*       |
+| 對 Repository 套用列級安全性（RLS）           | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *（titan-database）* |
+| 軟刪除 Repository 的資料列                    | `@SoftDelete()` *（titan-database）*                     |
+| 自動加入 `created_at`/`updated_at`            | `@Timestamps()` *（titan-database）*                     |
+| 稽核資料列變更                                | `@Audit()` *（titan-database）*                          |
+
+## 核心裝飾器 {#core-decorators}
+
+<span class="module-badge">內建 · @omnitron-dev/titan</span>
+
+從 `@omnitron-dev/titan/decorators` 匯入，該子路徑匯出了全部核心裝飾器。套件**根目錄**僅重新匯出剛好九個裝飾器——`Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy`——除此之外別無其他，因此 `@Public`、`@Validate`、`@Timeout`、`@RateLimit`、`@Cache` 以及下方其餘裝飾器皆必須從 `@omnitron-dev/titan/decorators` 匯入。請在應用程式碼中一致使用該子路徑。
+
+### 依賴注入（DI） {#di}
+
+| 裝飾器                     | 目標                  | 效果                                                         |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `@Injectable(opts?)`       | 類別                  | 將類別標記為 DI 提供者                                       |
+| `@Service(name)`           | 類別                  | 將類別標記為 Netron RPC 服務                                 |
+| `@Inject(token)`           | 參數 / 屬性           | 從容器解析指定的權杖（token）                                |
+| `@Optional()`              | 參數 / 屬性           | 若權杖未註冊則允許為 undefined                               |
+| `@Global()`                | 類別（用於 Module）   | 使該模組的匯出項目在各處皆可見                               |
+
+### RPC 介面 {#rpc-surface}
+
+| 裝飾器                     | 目標                  | 效果                                                         |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `@Public(opts?)`           | 方法 / 屬性           | 在網路層公開該方法                                           |
+| `@Contract(class)`         | 類別                  | 繫結基於 Zod 的輸入／輸出合約                                |
+| `@Validate({input, output})` | 方法                | 在呼叫前後執行 Zod 結構描述驗證                              |
+| `@NoValidation()`          | 方法                  | 停用類別層級的驗證                                           |
+| `@WithValidationOptions(opts)` | 類別              | 設定該類別的預設驗證行為                                     |
+| `@ValidateInput(schema)`   | 方法                  | 僅驗證輸入                                                   |
+| `@ValidateOutput(schema)`  | 方法                  | 僅驗證輸出                                                   |
+
+> 核心的 `@Public()` 用於公開方法；*titan-auth* 的 `@Public()`
+> 則進一步將同一方法標記為略過身分驗證。兩者可組合使用：
+> `@Public() @RequireAuth()` 代表「公開但受保護的方法」，這是常見的模式。
+
+核心套件也提供了三個輕量級的**可組合註記（composable annotations）**，旨在與 `@Public()` 搭配使用——它們只寫入中繼資料供傳輸層或模組讀取，本身並不實作對應行為：
+
+| 裝飾器           | 目標    | 效果                                                |
+| ---------------- | ------- | --------------------------------------------------- |
+| `@Auth(opts?)`   | 方法    | 將方法標記為需要身分驗證                            |
+| `@RateLimit(opts?)` | 方法 | 將速率限制中繼資料附加至該方法                      |
+| `@Cache(opts?)`  | 方法    | 將快取中繼資料附加至該方法                          |
+
+> 這些註記與附屬套件的裝飾器同名
+> （如 `titan-ratelimit.@RateLimit`、`titan-pm.@Cache` 等）。核心版本
+> 僅為純粹的中繼資料註記；請參閱下方的名稱衝突表。
+
+### 生命週期 {#lifecycle}
+
+| 裝飾器                | 目標       | 效果                                            |
+| --------------------- | ---------- | ----------------------------------------------- |
+| `@PostConstruct()`    | 方法       | 在建構完成後、`onInit` 之前執行                 |
+| `@PreDestroy()`       | 方法       | 在 `onDestroy` 期間執行                         |
+
+若需完整的生命週期勾點（`onInit`、`onStart`、`onStop`、`onDestroy`），
+建議改為實作對應介面——介面比裝飾器更容易被探索與發掘。請參閱[生命週期參考](./lifecycle-reference.mdx)。
+
+### 方法公用程式 {#method-utilities}
+
+大多數公用程式裝飾器屬於方法攔截器，可自由與其他裝飾器組合使用。
+
+| 裝飾器                                     | 效果                                                         |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `@Memoize`                                 | 依據引數指紋將函式結果快取於記憶體中                         |
+| `@Retry({ attempts, delay })`              | 發生擲回錯誤時以線性延遲重試                                 |
+| `@Retryable({...})`                        | 更具彈性的重試設定（退避曲線、判斷條件）                     |
+| `@Timeout({ ms })`                         | 若方法未在 `ms` 毫秒內完成解析則拒絕（reject）               |
+| `@Log({...})`                              | 記錄進入／離開／錯誤日誌                                     |
+| `@Monitor({...})`                          | 在呼叫前後發出指標取樣                                       |
+| `@Deprecated({ message, version })`        | 警告呼叫端；提供給工具鏈使用的中繼資料                       |
+
+> 核心的 `@Timeout` 與 `titan-scheduler.@Timeout` 名稱衝突——
+> 請透過匯入路徑區分（`@omnitron-dev/titan/decorators` 與
+> `@omnitron-dev/titan-scheduler`）。
+
+## 內建模組裝飾器 {#built-in-module-decorators}
+
+### `config` {#config}
+
+<span class="module-badge">內建 · @omnitron-dev/titan/module/config</span>
+
+| 裝飾器                     | 目標                  | 效果                                                         |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `@Config(path, default?)`  | 屬性                  | 注入點號分隔路徑對應的單一設定值                             |
+| `@InjectConfig()`          | 屬性                  | 注入整個 `ConfigService`                                     |
+| `@Configuration(prefix?)`  | 類別                  | 將類別繫結為設定子樹的具型別檢視                             |
+| `@ConfigSchema(schema)`    | 類別                  | 為繫結的設定子樹提供類別層級的 Zod 結構描述                  |
+| `@ConfigWatch(path)`       | 方法                  | 當監看路徑的值變更時執行該方法                               |
+| `@ConfigDefaults({...})`   | 類別                  | 提供類別層級的預設值                                         |
+| `@ConfigProvider(name)`    | 類別                  | 自訂設定提供者類別                                           |
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)  ttlMs!: number;
+  @Config('maxItems', 1024) maxItems!: number;
+}
+```
+
+### `logger` {#logger}
+
+<span class="module-badge">內建 · @omnitron-dev/titan/module/logger</span>
+
+logger 模組未匯出任何裝飾器——執行個體是透過權杖／介面
+（`LOGGER_SERVICE_TOKEN`、`LOGGER_TOKEN`）注入。
+請參閱 [`logger`](./logger.mdx)。
+
+## 官方模組裝飾器 {#official-module-decorators}
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-auth</span>
+
+| 裝飾器                             | 目標        | 效果                                                 |
+| ---------------------------------- | ----------- | ---------------------------------------------------- |
+| `@RequireAuth(opts?)`              | 方法        | 呼叫端必須提供有效的 JWT                             |
+| `@RequireServiceAuth()`            | 方法        | 呼叫端必須具備 `service` 角色                        |
+| `@RequireAdminAuth()`              | 方法        | 呼叫端必須具備 `admin` 角色                          |
+| `@RequireRole(roles[], message?)`  | 方法        | 呼叫端必須至少具備所列角色的其中之一                 |
+| `@Public()`                        | 類別 / 方法 | 驗證略過 — 明確標記為允許匿名存取                    |
+
+> **存在兩個 `@Public()` 裝飾器。** 核心套件中的版本會將方法
+> 公開在 Netron 上；titan-auth 的版本則使其免除身分驗證。
+> 匯入路徑決定使用哪一個：`@omnitron-dev/titan/decorators`
+> （公開）相較於 `@omnitron-dev/titan-auth`（驗證略過）。
+
+### `titan-cache` {#titan-cache}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-cache</span>
+
+| 裝飾器                             | 目標        | 效果                                                 |
+| ---------------------------------- | ----------- | ---------------------------------------------------- |
+| `@Cacheable(opts?)`                | 方法        | 記憶回傳值；鍵值由參數衍生                           |
+| `@CachePut(opts?)`                 | 方法        | 一律執行該方法，但以結果更新快取                     |
+| `@CacheInvalidate(opts?)`          | 方法        | 在方法執行後移除快取項目或鍵值模式                   |
+| `@CacheKey()`                      | 參數        | 將單一參數標記為快取鍵值種子                         |
+| `@InjectCacheService()`            | 屬性        | 直接注入 `ICacheService`                             |
+| `@InjectCacheLogger()`             | 屬性        | 注入快取範圍的記錄器                                 |
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-database</span>
+
+| 裝飾器                                          | 目標        | 效果                                                 |
+| ----------------------------------------------- | ----------- | ---------------------------------------------------- |
+| `@InjectConnection(name?)`                      | 參數        | 注入具名資料庫連線                                   |
+| `@InjectDatabaseManager()`                      | 參數        | 注入全域 `DatabaseManager`                           |
+| `@SoftDelete(config?)`                          | 類別        | 套用 Kysera 軟刪除外掛                               |
+| `@Timestamps(config?)`                          | 類別        | 套用 Kysera 時間戳記外掛                             |
+| `@Audit(config?)`                               | 類別        | 套用 Kysera 稽核外掛                                 |
+| `@Policy(config?)`                              | 類別        | 宣告儲存庫的 RLS 原則                                |
+| `@Allow(rule)`                                  | 方法        | 允許存取的 RLS 規則                                  |
+| `@Deny(rule)`                                   | 方法        | 拒絕存取的 RLS 規則                                  |
+| `@Filter(filter?)`                              | 方法        | RLS 資料列層級篩選器                                 |
+| `@BypassRLS()`                                  | 方法        | 針對僅限管理員的操作略過 RLS                         |
+| `@AutoTransactional(opts?)`                     | 方法        | 在交易中執行方法；成功時提交                         |
+
+### `titan-discovery` {#titan-discovery}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-discovery</span>
+
+`titan-discovery` 未匯出裝飾器 — 它透過模組的 `enableNetronIntegration`
+選項與 Netron 透明整合。服務宣告與查詢會自動進行。
+
+### `titan-events` {#titan-events}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-events</span>
+
+| 裝飾器                                     | 目標      | 效果                                                 |
+| ------------------------------------------ | --------- | ---------------------------------------------------- |
+| `@OnEvent(event, opts?)`                   | 方法      | 訂閱具名事件                                         |
+| `@OnceEvent(event, opts?)`                 | 方法      | 訂閱一次，隨後取消訂閱                               |
+| `@OnAnyEvent(opts?)`                       | 方法      | 訂閱所有事件（大量事件流 — 請謹慎使用）              |
+| `@OnModuleEvent(module, event, opts?)`     | 方法      | 跨模組邊界訂閱                                       |
+| `@EmitEvent({ event, mapResult?, mapError? })` | 方法  | 回傳後發出 `<event>.success`，擲出例外時發出 `<event>.error` |
+| `@ScheduleEvent(event, opts?)`             | 方法      | 依排程發出事件（類似 cron，透過此模組的排程器）      |
+| `@BatchEvents(event, opts?)`               | 方法      | 批次處理函式 — 每個批次呼叫一次                      |
+| `@EventEmitter(opts?)`                     | 類別      | 將類別標記為具備型別的事件來源                       |
+
+### `titan-health` {#titan-health}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-health</span>
+
+`titan-health` 未匯出裝飾器 — 指標（indicator）會透過
+`forFeature([...])` 以類別形式註冊。
+
+### `titan-lock` {#titan-lock}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-lock</span>
+
+| 裝飾器                                          | 目標      | 效果                                                 |
+| ----------------------------------------------- | --------- | ---------------------------------------------------- |
+| `@WithDistributedLock(key, ttlMs?)`             | 方法      | 在呼叫前後取得分散式 Redis 鎖定                      |
+| `@Lock(key, ttlMs?)`                            | 方法      | `@WithDistributedLock` 的別名                        |
+
+該裝飾器會在 `finally` 區塊中釋放鎖定 — 即使擲出例外亦然。
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-metrics</span>
+
+| 裝飾器                                                          | 目標    | 效果                                                    |
+| --------------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| `@Metrics(metricName?)`                                         | 方法    | 更新登錄檔的請求／錯誤計數器與延遲；引數會覆寫 `method` 標籤 |
+
+`@Metrics` 需要搭配 `attachMetricsService(instance, service)`。沒有任何模組啟動程序會
+自動附加它；觀測資料會更新至登錄檔，而非歷史佇列。
+若需要歷史紀錄，請使用 `recordTyped`。
+
+### `titan-notifications` {#titan-notifications}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-notifications</span>
+
+| 裝飾器                                   | 目標    | 效果                                                 |
+| ---------------------------------------- | ------- | ---------------------------------------------------- |
+| `@OnNotification(pattern, opts?)`        | 方法    | 附加通知處理函式中繼資料以進行明確註冊               |
+
+使用 `NotificationsModule.registerHandlers` 註冊已裝飾的通知執行個體，
+並在關機時取消註冊。此中繼資料獨立於 EventService
+生命週期主題之外，且不會啟動通知背景工作程序。
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-pm</span>
+
+| 裝飾器                                   | 目標        | 效果                                                 |
+| ---------------------------------------- | ----------- | ---------------------------------------------------- |
+| `@Process(opts?)`                        | 類別        | 將類別標記為可派生的背景工作程序                     |
+| `@Public(opts?)`                         | 方法/屬性   | 將方法公開至程序監督器／IPC                          |
+| `@RateLimit(opts)`                       | 方法        | 背景工作程序執行時期的速率限制器（pm 內部使用）      |
+| `@Cache(opts?)`                          | 方法        | 背景工作程序執行時期的快取（pm 內部使用）            |
+| `@Validate(opts)`                        | 方法        | 背景工作程序執行時期的驗證（pm 內部使用）            |
+| `@Trace()`                               | 方法        | 在方法前後加上追蹤 span                              |
+| `@Metric(name?)`                         | 方法        | 每次呼叫時發出一項指標                               |
+| `@Supervisor(opts?)`                     | 類別        | 描述受監督階層架構的類別                             |
+| `@Child(opts?)`                          | 屬性        | 在監督器內宣告子項目                                 |
+| `@Workflow()`                            | 類別        | 工作流程編排類別                                     |
+| `@Stage(opts?)`                          | 方法        | 工作流程中的一個階段                                 |
+| `@Compensate(stageName)`                 | 方法        | 當階段失敗時的補償動作                               |
+| `@Actor(opts?)`                          | 類別        | Actor 風格的有狀態實體                               |
+| `@CircuitBreaker(opts)`                  | 方法        | 包裹外部呼叫的斷路器                                 |
+| `@Idempotent({ key, ttl? })`             | 方法        | 基於冪等鍵（idempotency key）的去重複機制            |
+| `@HealthCheck(opts?)`                    | 方法        | 將方法標記為該程序的健康檢查                         |
+| `@OnShutdown(opts?)`                     | 方法        | 在背景工作程序優雅關機期間執行該方法                 |
+
+> `titan-pm` 為其**背景工作程序執行時期**重新匯出了數個裝飾器名稱
+> （`@Public`、`@RateLimit`、`@Cache`、`@Validate`）。
+> 它們運作於背景工作程序內部，而非監督器的 Netron 介面上。
+> 請勿將它們與 `@omnitron-dev/titan` / `titan-ratelimit` /
+> `titan-cache` 中的同名裝飾器混淆。
+
+> 自我修復設定目前尚未實作。請使用文件中記載的
+> 重新啟動原則來進行自動程序復原。
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-ratelimit</span>
+
+| 裝飾器                                   | 目標    | 效果                                                         |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@RateLimit(opts?)`                      | 方法    | 對方法套用速率限制（使用從 opts 衍生的鍵）                   |
+| `@Throttle(rps)`                         | 方法    | 「每秒 N 次請求」的便利裝飾器                                |
+
+### `titan-redis` {#titan-redis}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-redis</span>
+
+`titan-redis` 僅隨附注入裝飾器 — 用於預設用戶端的 `@InjectRedis()`
+與用於管理員的 `@InjectRedisManager()`（另加 `@RedisCache` / `@RedisLock` / `@RedisRateLimit` 輔助裝飾器）。若需以 Token 注入，請使用 `REDIS_MANAGER` 或
+`getRedisClientToken(name)`。請參閱 [`titan-redis`](./redis.mdx)。
+
+### `titan-scheduler` {#titan-scheduler}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-scheduler</span>
+
+| 裝飾器                                   | 目標    | 效果                                                         |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@Cron(expression, opts?)`               | 方法    | 依 cron 排程執行                                             |
+| `@Interval(ms, opts?)`                   | 方法    | 每隔 `ms` 毫秒執行一次                                       |
+| `@Timeout(ms, opts?)`                    | 方法    | 經過 `ms` 毫秒後執行一次                                     |
+| `@Schedulable()`                         | 類別    | 標記此類別以供排程器探索（當未自動偵測到時）                 |
+
+> `titan-scheduler.@Timeout` 會排程**單次延遲呼叫**。
+> 核心 `@Timeout` 則會在方法未於時限內傳回時*中止*該方法。
+> 兩者為同名但不同的裝飾器 — 請透過匯入來源區分。
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-telemetry-relay</span>
+
+無裝飾器 — 請直接實例化 `TelemetryRelayService` 並將其串接整合。
+
+## 名稱衝突 — 該匯入哪一個 {#name-collisions--which-one-to-import}
+
+當相同的裝飾器名稱存在於多個套件中時，匯入路徑會決定其確切指向。快速對照表：
+
+| 名稱             | 可用於                                                                      | 預設預期用途                                   |
+| ---------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `@Public`        | `@omnitron-dev/titan/decorators`（公開） + `titan-auth`（略過驗證） + `titan-pm`（Worker IPC） | 依用途選擇；必要時可組合使用         |
+| `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                               | Netron 方法使用核心套件；Worker 使用 pm        |
+| `@Timeout`       | `@omnitron-dev/titan/decorators`（中止） + `titan-scheduler`（單次延遲）    | 留意語意差別 — 中止 vs 延遲                    |
+| `@RateLimit`     | `@omnitron-dev/titan/decorators`（可組合） + `titan-ratelimit` + `titan-pm` | 服務方法請使用 titan-ratelimit                 |
+| `@Cache`         | `@omnitron-dev/titan/decorators`（可組合） + `titan-pm`（Worker）           | 可與來自 titan-cache 的 `@Cacheable` 比較      |
+
+若有疑問，請以匯入路徑為準。
+
+## 組合規則 {#composability-rules}
+
+裝飾器的組合行為取決於各自實作。舊版 TypeScript 方法裝飾器由下往上依序套用；包裝器接著會呼叫其接收到的函式。僅含中繼資料（metadata-only）的裝飾器不會增加執行時期的呼叫堆疊框架。目前沒有任何框架層級的順序能自動組合每個套件。
+
+在組合包裝器之前，請先滿足其接線契約：驗證上下文、速率限制服務、快取提供者、指標附加以及鎖定服務。請依據操作需求決定順序：拒絕的請求是否要納入計量、快取結果是否需要授權驗證，以及租約（lease）保護哪一段作業。請測試該實際的方法執行路徑，包含拒絕存取與清理邏輯。
+
+## 反模式 {#anti-patterns}
+
+- **在具副作用的方法上使用 `@Cacheable`。** 快取命中會跳過該方法；快取未命中、過期與逐出時則會重新執行。請改用明確的寫入與失效邏輯。
+- **使用 `@RateLimit` 卻未設定個別呼叫者鍵值。** 所有呼叫者會共用同一個限流桶（bucket）。請在鍵值範本中包含 user / IP / api-key。
+- **假設鎖定涵蓋無上限的作業時間。** 該裝飾器預設 TTL 為 60 秒且不會自動續約。請設定合適的租約預算，並保護外部寫入操作，避免在失去租約後仍繼續執行作業。
+- **會拋出例外的 `@OnEvent` 處理常式。** 預設情況下，例外不會透過事件匯流排（bus）向上傳遞；匯流排可能會記錄日誌後繼續執行。若需確保復原處理，請使用 try/catch 包裝。
+- **在同一個方法上使用兩個 `@Public()` 裝飾器。** 它們各自來自不同套件 — 雖然不會衝突，但重複標註只是雜訊。請擇一使用（明確匯入的那一個），或透過重新匯出別名來匯入。
+
+## 延伸閱讀 {#see-also}
+
+- [裝飾器 / 索引](../decorators/index.md) — 框架層級指南
+- [裝飾器 / 生命週期](../decorators/lifecycle.md)
+- [裝飾器 / 方法特性](../decorators/method-traits.md)
+- [Token 與 RPC 參考](./tokens-reference.mdx) — DI Token 搭配查詢
+- [選項模式](./options-patterns.mdx) — 模組設定範例

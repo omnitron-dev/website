@@ -1,0 +1,221 @@
+---
+sidebar_position: 2
+id: "id/titan/di/providers"
+slug: "/id/docs/titan/di/providers"
+title: "Penyedia"
+description: "Tipe provider yang dipahami oleh Nexus serta helper yang membangunnya."
+locale: "id"
+canonicalId: "titan/di/providers"
+canonicalSha256: "7f1a3f6a4d0efb5d"
+---
+
+# Penyedia {#providers}
+
+Sebuah provider memberi tahu container *cara* menghasilkan nilai untuk sebuah token.
+Nexus mengekspos empat bentuk inti beserta varian async / kondisional / multi
+— serta fungsi helper yang menghasilkannya.
+
+```typescript
+import {
+  createValueProvider,
+  createFactoryProvider,
+  createClassProvider,
+  createTokenProvider,
+  createMultiProvider,
+  createConditionalProvider,
+  isAsyncProvider,
+  isMultiProvider,
+  isConstructor,
+  hasScope,
+} from '@omnitron-dev/titan/nexus';
+```
+
+## 1. ClassProvider — `useClass` {#1-classprovider--useclass}
+
+Bentuk bawaan. Container memanggil `new` pada class tersebut, dengan menyelesaikan
+dependensi constructor-nya terlebih dahulu.
+
+```typescript
+container.register(LOGGER, {
+  useClass: ConsoleLogger,
+  scope:    Scope.Singleton,
+  inject:   [],                // explicit dependency list for this provider
+  multi:    false,             // single token
+});
+```
+
+Sebuah `ClassProvider` juga menerima `condition` (predikat konteks) dan
+`fallback` (provider yang digunakan saat kondisi gagal). `async` serta
+`timeout`/`retry` merupakan milik `FactoryProvider`, bukan `ClassProvider`.
+
+Di Titan, bentuk inilah yang dihasilkan dari `@Module({ providers: [ConsoleLogger] })`.
+Bentuk class langsung adalah penulisan singkat:
+
+```typescript
+@Module({ providers: [ConsoleLogger] })   // same as { useClass: ConsoleLogger }
+```
+
+Gunakan saat: nilainya berupa class yang Anda kendalikan dan container dapat
+mengkonstruksinya.
+
+## 2. ValueProvider — `useValue` {#2-valueprovider--usevalue}
+
+Nilai yang sudah dibuat sebelumnya. Container memberikan nilai yang sama setiap kali diminta.
+
+```typescript
+container.register(API_KEY, { useValue: 'sk_live_…' });
+container.register(CONFIG,  { useValue: { tier: 'redis-lru', max: 10_000 } });
+```
+
+Atau melalui helper — perhatikan bahwa helper menerima token dan mengembalikan
+tuple `[token, provider]` yang siap di-spread ke dalam `register`:
+
+```typescript
+const [token, provider] = createValueProvider(API_KEY, 'sk_live_…');
+container.register(token, provider);
+```
+
+Gunakan saat: nilainya berupa data, objek eksternal, atau konstanta.
+
+## 3. FactoryProvider — `useFactory` {#3-factoryprovider--usefactory}
+
+Fungsi yang dipanggil satu kali (per scope) untuk menghasilkan nilai. Factory
+dapat mendeklarasikan dependensinya sendiri melalui `inject`.
+
+```typescript
+container.register(DB_POOL, {
+  useFactory: (config: ConfigService) => {
+    return createPool({
+      url: config.get('database.url'),
+      max: config.get('database.pool.max'),
+    });
+  },
+  inject: [ConfigService],
+  scope:  Scope.Singleton,
+});
+```
+
+Factory dapat mengembalikan Promise; deklarasikan dengan `async: true` atau gunakan
+`resolveAsync` di sisi pemanggil:
+
+```typescript
+container.register(REDIS_CLIENT, {
+  useFactory: async (config: ConfigService) => {
+    const client = createRedisClient({ url: config.get('redis.url') });
+    await client.connect();
+    return client;
+  },
+  inject: [ConfigService],
+  async:  true,
+  scope:  Scope.Singleton,
+});
+
+const redis = await container.resolveAsync(REDIS_CLIENT);
+```
+
+Gunakan saat: nilainya memerlukan penyiapan async, logika konstruksi yang kompleks,
+atau keputusan saat runtime.
+
+## 4. TokenProvider — `useToken` {#4-tokenprovider--usetoken}
+
+Membuat alias dari satu token ke token lainnya. Melakukan resolve pada alias akan mengembalikan apa pun
+yang di-resolve oleh token lainnya.
+
+```typescript
+container.register(LOGGER, {
+  useClass: ConsoleLogger,
+  scope:    Scope.Singleton,
+});
+
+container.register(AUDIT_LOGGER, {
+  useToken: LOGGER,           // same instance as LOGGER
+});
+```
+
+Gunakan saat: Anda ingin dua token merujuk pada objek yang sama —
+feature flag yang menentukan implementasi mana yang dipakai, pembungkus abstraksi,
+atau migrasi bertahap antara dua antarmuka.
+
+## 5. MultiProvider — `multi: true` (atau `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
+
+Beberapa provider didaftarkan pada multi-token yang sama. Proses resolve
+mengembalikan sebuah array.
+
+```typescript
+import { createMultiToken } from '@omnitron-dev/titan/nexus';
+
+const VALIDATORS = createMultiToken<IValidator>('Validators');
+
+container.register(VALIDATORS, { useClass: EmailValidator, multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+
+const validators = container.resolve(VALIDATORS);  // IValidator[]
+```
+
+Lihat [Multi-injeksi](./multi-injection.md) untuk pola lengkapnya.
+
+## Provider kondisional — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
+
+```typescript
+import { createConditionalProvider } from '@omnitron-dev/titan/nexus';
+
+// createConditionalProvider(token, provider, condition, fallback?)
+// returns a [token, provider] tuple with `condition`/`fallback` attached.
+const [token, provider] = createConditionalProvider(
+  BILLING_SERVICE,
+  { useClass: StripeBillingService, scope: Scope.Singleton },
+  (ctx) => ctx.metadata?.billingProvider === 'stripe',
+  { useClass: NoopBillingService },
+);
+
+container.register(token, provider);
+```
+
+Predikat `condition` dijalankan saat waktu resolusi terhadap
+`ResolutionContext`; jika mengembalikan false, provider `fallback` akan
+digunakan. (`condition` dan `fallback` adalah field tingkat pertama pada setiap
+bentuk provider — lihat `types.ts`.)
+
+## Ringkasan opsi provider {#provider-options-summary}
+
+| Opsi         | Bawaan               | Efek                                                        |
+| ------------ | -------------------- | ----------------------------------------------------------- |
+| `scope`      | `Scope.Singleton`    | Masa hidup — lihat [Scopes](./scopes.md)                    |
+| `inject`     | `[]`                 | Token untuk argumen `useFactory` atau parameter constructor |
+| `multi`      | `false`              | Multi-injeksi — beberapa provider per token                 |
+| `async`      | `false`              | Khusus `FactoryProvider` — provider menghasilkan Promise    |
+| `condition`  | —                    | Predikat konteks; beralih ke `fallback` saat bernilai false |
+| `fallback`   | —                    | Provider yang digunakan saat `condition` mengembalikan false|
+
+## Predikat provider {#provider-predicates}
+
+Predikat helper untuk introspeksi:
+
+| Fungsi                         | Yang diperiksa                              |
+| ------------------------------ | ------------------------------------------- |
+| `isConstructor(value)`         | Apakah nilainya berupa constructor class?   |
+| `isAsyncProvider(provider)`    | Apakah provider menghasilkan Promise?       |
+| `isMultiProvider(provider)`    | Apakah terdaftar sebagai `multi: true`?     |
+| `hasScope(provider)`           | Apakah provider memiliki scope eksplisit?   |
+
+## Memilih di antara tipe provider {#choosing-between-provider-types}
+
+| Jika Anda memiliki …                                         | Gunakan                          |
+| ------------------------------------------------------------ | -------------------------------- |
+| Class yang dapat langsung di-`new`                           | `useClass`                       |
+| Objek yang sudah dibuat, literal, atau konstanta             | `useValue`                       |
+| Fungsi yang menghasilkan nilai (sync atau async)             | `useFactory`                     |
+| Satu token yang harus mencerminkan token lain                | `useToken`                       |
+| Beberapa kontribusi independen untuk satu konsumen           | `multi: true`                    |
+| Bersifat kondisional berdasarkan konteks / konfigurasi       | `createConditionalProvider`      |
+
+## Anti-pola {#anti-patterns}
+
+- **`useFactory` untuk konstruksi sederhana.** Jika factory hanya berupa
+  `() => new MyClass()`, gunakan `useClass`.
+- **`useValue` untuk state bersama yang dapat diubah.** Provider `useValue`
+  memberikan *referensi yang sama* setiap kali diminta. Jika konsumen memutasinya,
+  state tersebut bersifat global. Bungkus state yang dapat diubah ke dalam sebuah class.
+- **Provider async di hot path.** Resolusi async melakukan await terhadap
+  Promise di setiap pemanggilan (per scope). Utamakan penyiapan async secara eager di dalam
+  hook siklus hidup `onStart`.

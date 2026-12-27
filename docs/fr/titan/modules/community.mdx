@@ -1,0 +1,71 @@
+---
+id: "fr/titan/modules/community"
+slug: "/fr/docs/titan/modules/community"
+title: "Modules communautaires"
+description: "Découvrez les conventions pour empaqueter, documenter et partager un module Titan communautaire."
+locale: "fr"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# Modules communautaires {#community-modules}
+
+<span class="module-badge">communauté · @your-scope/titan-yourmodule</span>
+
+Aucun module Titan maintenu par la communauté n'est encore enregistré. Cette page leur servira de référence officielle à mesure que l'écosystème grandira.
+
+## Qu'est-ce qu'un module communautaire ? {#what-counts-as-a-community-module}
+
+Un module communautaire est un paquet tiers qui :
+
+1. Suit les conventions des modules Titan — exporte une classe dotée de `.forRoot(...)` (et idéalement `.forRootAsync(...)`).
+2. Dépend de `@omnitron-dev/titan` et (éventuellement) de `@omnitron-dev/titan-redis` ou d'autres modules de l'écosystème.
+3. Est publié sur un registre public (npm, GitHub Packages, etc.).
+4. Est maintenu en dehors de l'organisation `omnitron-dev`.
+
+## Adopter un module communautaire — points à vérifier {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+En particulier :
+
+- **Conformité au cycle de vie.** Implémente-t-il correctement `OnInit` / `OnStart` / `OnStop` / `OnDestroy` ? Les violations du cycle de vie provoquent des fuites de ressources à l'arrêt.
+- **Isolation des jetons.** Exporte-t-il des jetons typés pour tous ses services ? Les modules qui effectuent la résolution par clés textuelles sont fragiles.
+- **Validation de la configuration.** L'interface d'options `forRoot` dispose-t-elle d'un schéma Zod, ou plante-t-elle à la première utilisation en cas de mauvaise configuration ?
+- **Couverture de tests.** Le paquet est-il livré avec une suite de tests couvrant l'API publique ?
+- **Maintenance.** À quand remonte le dernier commit ? Le mainteneur répond-il aux tickets ?
+
+## Publier votre propre module {#publishing-your-own}
+
+En résumé :
+
+1. **Convention de nommage.** Nommez-le `<your-scope>/titan-<purpose>` (par exemple `@acme/titan-stripe`).
+2. **Classe de module.** Exportez une classe `XxxModule` avec au moins `.forRoot(options)`. Ajoutez `.forRootAsync(...)` si votre configuration dépend d'autres fournisseurs.
+3. **README.** Documentez les options `forRoot`, les services et jetons exportés, ainsi qu'un guide de démarrage minimal.
+4. **Licence.** MIT ou Apache 2.0 sont les choix par défaut les plus adaptés.
+5. **Signalez-nous votre module.** Ouvrez une PR sur `omnitron-dev/omni` pour ajouter votre module à cette page. Incluez l'URL du paquet, une description en une ligne et un engagement de maintenance.
+
+→ **Guide complet étape par étape :** [Créer un module](../modules-system/authoring-modules.md) couvre la structure canonique d'un paquet, chaque fichier conventionnel (options, jetons, service, classe de module, fichier barrel et README), ainsi que la liste de contrôle des conventions qui distingue un module soigné d'un module bricolé à la hâte.
+
+## Futures entrées {#future-entries}
+
+Une fois les modules communautaires enregistrés, chacun disposera de sa propre page dans cette section avec une pastille `<span class="module-badge">community</span>`. Le lecteur saura ainsi d'un coup d'œil qu'il s'agit d'un module tiers à auditer avant toute adoption.
+
+Pour l'écosystème officiel de Titan, consultez les [Modules officiels](./index.mdx).

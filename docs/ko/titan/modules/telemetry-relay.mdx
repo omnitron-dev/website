@@ -1,0 +1,322 @@
+---
+id: "ko/titan/modules/telemetry-relay"
+slug: "/ko/docs/titan/modules/telemetry-relay"
+title: "Titan 텔레메트리 릴레이 (titan-telemetry-relay)"
+description: "텔레메트리를 버퍼링하여 설정된 애그리게이터로 전달하며, 중단된 전송으로부터 복구 기능을 제공합니다."
+locale: "ko"
+canonicalId: "titan/modules/telemetry-relay"
+canonicalSha256: "623354ba172de94c"
+---
+
+# Titan 텔레메트리 릴레이 (titan-telemetry-relay) {#titan-telemetry-relay}
+
+<span class="module-badge">공식 · @omnitron-dev/titan-telemetry-relay</span>
+
+분산 Titan 애플리케이션을 위한 저장 후 전달(store-and-forward) 텔레메트리 파이프라인입니다. 프로듀서는 텔레메트리를 로컬에 버퍼링하고, 크래시 안전성을 위해 디스크의 **WAL**(write-ahead log)에 영속화한 뒤, 애플리케이션이 제공한 전송 계층(transport)을 통해 원격 애그리게이터로 전송합니다. WAL에 남아 있는 미확인 배치는 복구 시 재전송(replay)됩니다. Omnitron은 플릿 복제(fleet replication)를 위해 자체 SQLite 아웃박스와 데이터베이스 영수증을 사용합니다. [노드에서 컨트롤러까지의 측정 데이터 흐름을 따라가 보세요.](../../omnitron/observability.md)
+
+```bash
+pnpm add @omnitron-dev/titan-telemetry-relay
+```
+
+> **Titan 모듈이 아닙니다.** 대부분의 에코시스템 패키지와 달리, 이 패키지는
+> `forRoot` / `forRootAsync`를 노출하지 않습니다. 릴레이의 역할
+> (`producer` / `aggregator` / `both`)은 애플리케이션 수준의 설정 토글이 아니라
+> 배포 환경에 따른 관심사이므로 `TelemetryRelayService`를 직접 인스턴스화합니다.
+
+## 사용이 필요한 경우 {#when-you-need-it}
+
+- **텔레메트리를 생성하지만 직접 전송해서는 안 되는 서비스.**
+  프로듀서 파드는 로컬에 버퍼링하고, 애그리게이터 파드가 장기 스토리지로
+  전송하는 부하를 담당합니다.
+- **수집기 장애 상황.** 영속 WAL 스토리지를 갖춘 프로듀서는 재시작 후에도
+  보관된 배치를 재시도할 수 있습니다.
+- **사이드카 패턴.** 앱 파드에는 프로듀서를, 사이드카에는 애그리게이터를 두어
+  모두 표준 싱크(sink)로 전달합니다.
+- **엣지 / 오프라인 허용 배포 환경.** 몇 시간 동안 연결이 끊길 수 있는
+  지점 또는 IoT 노드가 디스크에 버퍼링했다가 연결이 복구되면 일괄 배출합니다.
+
+## 세 가지 역할 {#three-roles}
+
+```mermaid
+flowchart LR
+  subgraph Producer pod
+    A1[App] -- record/emit --> Buf1[Buffer<br/>1000 entries / 10s]
+    Buf1 -- onDrain --> Wal1[WAL<br/>~/.omnitron/wal]
+    Wal1 -- confirmed write --> Net((Authenticated transport))
+  end
+  Net --> AggPod[Aggregator pod]
+  subgraph Aggregator pod
+    AggPod --> Ingest["ingest(nodeId, entries)"]
+    Ingest --> Sink[(Backend:<br/>Postgres / OTel /<br/>Loki / S3 / ...)]
+  end
+```
+
+| 역할 | 수신 대상 | 전달 대상 |
+| --- | --- | --- |
+| `producer` | `record` / `emitLog` / `emitMetric` / `emitHealth`를 통한 로컬 앱 | 애그리게이터 (전송 계층 경유) |
+| `aggregator` | `receive(nodeId, entries)`를 호출하는 인증된 전송 핸들러 | 영속 싱크 (`TelemetryAggregator` 경유) |
+| `both` | 로컬 앱 + 원격 프로듀서 | 영속 싱크에 직접 전달 |
+
+## 빠른 시작 — 프로듀서 {#quickstart--producer}
+
+```typescript
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+const relay = new TelemetryRelayService({
+  role:   'producer',
+  nodeId: process.env.HOSTNAME,
+  buffer: { maxBufferSize: 1_000, flushIntervalMs: 10_000, maxBatchSize: 500 },
+  wal:    { directory: '/var/lib/omnitron/wal', maxSizeBytes: 50 * 1024 * 1024, maxSegments: 10 },
+});
+
+relay.setTransport(myAuthenticatedTransport);
+await relay.start();
+
+// In your services:
+relay.emitLog('users', 'info', 'user created', { userId: 'u_42' });
+relay.emitMetric('users.created.total', 1, { source: 'web' });
+relay.emitHealth('users', 'ok');
+```
+
+## 빠른 시작 — 애그리게이터 {#quickstart--aggregator}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'aggregator',
+});
+
+relay.setAggregator(myPersistenceAggregator);   // writes to long-term sink
+await relay.start();
+
+// Your transport handler authenticates the peer, then calls:
+//   relay.receive(nodeId, entries)
+// which delegates to aggregator.ingest(nodeId, entries).
+```
+
+## 빠른 시작 — both (단일 노드 / 사이드카) {#quickstart--both-single-node--sidecar}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'both',
+});
+
+// Skip transport — the relay calls the local aggregator directly.
+relay.setAggregator(myAggregator);
+await relay.start();
+
+relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
+```
+
+`role: 'both'`이고 `transport`가 없는 경우, `forwardEntries`는 네트워크를
+거치지 않고 로컬 애그리게이터의 `ingest`를 직접 호출합니다. 이는 단일 노드
+리더 데몬에 유용합니다.
+
+## 생성자 옵션 — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
+
+| 옵션 | 타입 | 기본값 |
+| --- | --- | --- |
+| `nodeId` | `string` | `node-{pid}-{base36 timestamp}` |
+| `role` | `'producer' \| 'aggregator' \| 'both'` | `'both'` |
+| `buffer` | `TelemetryBufferConfig` (아래 참조) | 아래 기본값 |
+| `wal` | `TelemetryWalConfig \| false` | 아래 기본값; 비활성화하려면 `false` |
+| `transport` | `TelemetryTransport` | 없음 (`setTransport`로 설정) |
+
+> **`wal: false`**는 WAL 영속화를 완전히 비활성화합니다. 또한
+> `role: 'aggregator'`일 때도 자동으로 비활성화됩니다(애그리게이터에는
+> 아웃바운드 전송 계층이 없으므로 재시도할 대상이 없습니다).
+
+### `TelemetryBufferConfig` {#telemetrybufferconfig}
+
+| 필드 | 타입 | 기본값 |
+| --- | --- | --- |
+| `maxBufferSize` | `number` | `1_000` |
+| `flushIntervalMs` | `number` (ms) | `10_000` |
+| `maxBatchSize` | `number` | `500` |
+
+### `TelemetryWalConfig` {#telemetrywalconfig}
+
+| 필드 | 타입 | 기본값 |
+| --- | --- | --- |
+| `directory` | `string` | `~/.omnitron/wal/` |
+| `maxSizeBytes` | `number` | `50 * 1024 * 1024` (세그먼트당 50 MB) |
+| `maxSegments` | `number` | `10` (총 최대 약 500 MB) |
+
+각 프로듀서마다 별도의 영속 디렉터리를 사용하세요. 로테이션은 세그먼트 수를 제한합니다. 인코딩된 단일 배치가 목표 세그먼트 크기를 초과할 수 있습니다.
+
+## `TelemetryEntry` — 범용 단위 {#telemetryentry--the-universal-unit}
+
+```typescript
+interface TelemetryEntry {
+  id?:        string;          // stable on retry, optional on older WAL entries
+  type:       'log' | 'metric' | 'event' | 'health' | 'alert';
+  timestamp:  string;          // ISO 8601
+  nodeId:     string;          // injected from relay.nodeId
+  app?:       string;
+  data:       Record<string, unknown>;
+  labels?:    Record<string, string>;
+}
+```
+
+다섯 가지 엔트리 타입이 애그리게이터에서 라우팅됩니다. 릴레이 자체는 타입을
+구분하지 않고 버퍼링, 영속화, 전송만 수행합니다.
+
+## 편의 에미터 {#convenience-emitters}
+
+| 메서드 | 생성되는 `type` / `data` |
+| --- | --- |
+| `emitLog(app, level, message, labels?)` | `type: 'log'`, `data: { level, message }` |
+| `emitMetric(name, value, labels?, app?)` | `type: 'metric'`, `data: { name, value }` |
+| `emitHealth(app, status, details?)` | `type: 'health'`, `data: { status, ...details }` |
+
+`event` / `alert` 타입이나 커스텀 페이로드의 경우 `record({...})`를
+직접 호출하세요:
+
+```typescript
+relay.record({
+  type:   'event',
+  app:    'payments',
+  data:   { action: 'invoice.paid', invoiceId: 'inv_123', amount: 9900 },
+  labels: { region: 'eu-west', tier: 'pro' },
+});
+```
+
+## 전송 계층(Transport) 계약 {#transport-contract}
+
+```typescript
+interface TelemetryTransport {
+  send(entries: TelemetryEntry[]): Promise<number>;   // returns ack'd count
+  isConnected(): boolean;
+  connect():    Promise<void>;
+  disconnect(): Promise<void>;
+}
+```
+
+사용하는 전송 계층에 맞게 `connect`와 `disconnect`를 구현하세요. 배치를 `receive`에 전달하기 전에 소스 신원을 인증된 연결에 바인딩하세요. 싱크에서 커밋된 개수를 반환해야 합니다. 빈 응답, 소수점, 또는 배치 범위를 벗어나는 개수는 잘못된 확인 응답(acknowledgement)입니다. 부분 개수만 반환되면 보관된 전체 스냅샷이 재전송 대상으로 남습니다. 커밋 후 응답이 유실되면 이전 레코드가 다시 도착할 수 있습니다.
+
+멱등성을 위해 인증된 프로듀서 범위에 속한 `entry.id`를 사용하세요. 새 레코드는 수락(admission) 시점에 ID를 부여받습니다. 이전 릴리스에서 생성된 WAL의 레코드에는 ID가 없을 수 있습니다. 중복 위험을 어떻게 처리할지는 수신자가 결정합니다. Omnitron 노드 간에 엔트리별 내구성 있는 증적이나 이력 대조(reconciliation)가 필요한 경우 플릿 복제 서비스를 사용하세요.
+
+## 애그리게이터(Aggregator) 계약 {#aggregator-contract}
+
+```typescript
+interface TelemetryAggregator {
+  ingest(nodeId: string, entries: TelemetryEntry[]): Promise<number>;
+  query(filter: TelemetryQueryFilter): Promise<TelemetryEntry[]>;
+}
+
+interface TelemetryQueryFilter {
+  type?:    TelemetryEntry['type'] | TelemetryEntry['type'][];
+  nodeId?:  string;
+  app?:     string;
+  from?:    string;   // ISO 8601
+  to?:      string;
+  labels?:  Record<string, string>;
+  limit?:   number;
+  offset?:  number;
+}
+```
+
+애그리게이터가 영속화를 담당합니다. Postgres, ClickHouse, S3, OTLP 수집기 등 적합한 백엔드에 기록하세요. `ingest`는 성공적으로 영속화된 엔트리 수를 반환합니다(확인 응답 집계에 사용됨).
+
+## 전송 및 복구 {#delivery-and-recovery}
+
+1. `record`는 엔트리를 메모리에 저장합니다. 다음 플러시 전에 프로세스가 크래시되면 해당 엔트리가 유실될 수 있습니다. 메모리 압박을 파악하려면 `buffer.totalDropped`를 주시하세요.
+2. WAL이 활성화된 경우 프로듀서는 전송 전에 배치를 추가하고 디스크에 동기화(sync)합니다. 재전송(replay)과 일반 전송은 순차적으로 실행됩니다. 새로 도착한 엔트리가 이전 전송에 의해 지워지지 않습니다.
+3. 송신자는 보관된 엔트리를 최대 `maxBatchSize` 크기의 배치로 읽어 들입니다. 싱크가 모든 배치를 완전히 확인하면 스냅샷을 비웁니다. 확인 응답이 유실된 후 재전송하더라도 안전하도록 싱크에서는 트랜잭션과 내구성 있는 ID를 사용하세요.
+4. 불완전한 응답이나 전송 실패가 발생하면 스냅샷이 재시도 가능한 상태로 유지됩니다. 원인은 `stats().lastError`로 확인하세요. `start()`는 새 이벤트가 도착하기 전에 영속화된 백로그를 재전송할 수 있습니다. `setTransport`는 릴레이가 실행 중일 때 복구를 트리거할 수 있습니다.
+5. WAL 보존은 세그먼트 단위로 로테이션됩니다. 장기간 장애가 발생하면 용량을 초과할 수 있습니다. 예상 오프라인 기간에 맞는 영속 공간을 확보하고 디스크 사용량, `stats().wal?.evictedSegments`, `evictedBytes`, 메모리 드롭, 전송 실패에 대한 알림을 설정하세요. 축출(eviction) 카운터는 현재 프로세스 수명 동안의 수치를 나타냅니다.
+
+`wal: false`인 경우 대기 중인 엔트리는 메모리에만 존재합니다. 싱크 호출이 실패하면 해당 제한된 버퍼로 되돌릴 수 있습니다. 내구성 있는 복제가 필요한 애플리케이션은 영속 WAL 디렉터리 또는 Omnitron 아웃박스를 사용해야 합니다.
+
+## WAL 디스크 저장 형식 {#wal-on-disk-format}
+
+NDJSON — 한 줄에 하나의 텔레메트리 엔트리가 저장됩니다:
+
+```jsonl
+{"type":"log","timestamp":"2026-05-16T12:34:56.789Z","nodeId":"node-1234-l7x","app":"users","data":{"level":"info","message":"created"},"labels":{"region":"eu"}}
+{"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
+```
+
+세그먼트 파일 이름은 `000001.wal`, `000002.wal`, … 형태이며,
+가장 높은 번호의 파일이 현재 쓰기 대상입니다. `maxSizeBytes`를
+초과하면 새 세그먼트가 열리고, `maxSegments`를 초과한 세그먼트는
+가장 오래된 것부터 삭제됩니다.
+
+유효하지 않은 NDJSON 레코드나 읽을 수 없는 세그먼트는 복구 오류에 해당합니다. 복구하기 전에 저널과 싱크에 커밋된 ID를 점검하세요. 원본 세그먼트의 사본을 보관해 두세요.
+
+## 통계 {#statistics}
+
+`relay.stats()`는 다음 스냅샷을 반환합니다:
+
+```typescript
+{
+  nodeId:               string;
+  role:                 'producer' | 'aggregator' | 'both';
+  buffer:               { size, totalPushed, totalDropped, totalFlushed };
+  wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
+  totalEmitted:         number;
+  totalSent:            number;
+  totalFailed:          number;
+  lastError:            string | null;
+  totalReceived:        number;   // aggregator-side
+  transportConnected:   boolean;
+}
+```
+
+기존 메트릭 모듈을 통해 이 지표들을 노출하세요. 이는 "파이프라인이
+정상인가?"를 판단하는 핵심 신호입니다.
+
+## 사이징 가이드 {#sizing-guidance}
+
+타이머 틱마다 메모리 버퍼에서 최대 `maxBatchSize`개의 엔트리를 배출합니다. 간격이 10초이고 배치 크기가 500이면 디스크 및 싱크 지연 시간을 제외하고 초당 최대 50개 엔트리를 처리할 수 있습니다. 초당 100개 엔트리가 유입되면 이 기본값에서는 백로그가 계속 증가합니다. 부하 상태에서 측정한 뒤, 버스트와 느린 쓰기를 감당할 수 있는 여유를 두고 배치 크기와 간격을 선택하세요. 완료된 플러시 사이에 도착하는 양에 맞추어 메모리 버퍼 크기를 산정하세요.
+
+초당 100개 엔트리, 엔트리당 인코딩 크기 1,000바이트 기준으로 4시간 장애에 대비하려면 최소 1.44 GB의 저널 데이터 공간과 운영 여유분을 계획하세요. 실제 인코딩 바이트 수와 세그먼트 축출 여부를 모니터링하여 이 추정치를 검증하세요.
+
+## 수명 주기 {#lifecycle}
+
+`TelemetryRelayService`는 일반 `EventEmitter` 서브클래스이므로
+DI 수명 주기 훅이 없습니다. DI 연동이 필요하면 수동으로 연결하세요:
+
+```typescript
+import { Injectable } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+@Injectable()
+class TelemetryRelayAdapter implements OnStart, OnStop {
+  constructor(private readonly relay: TelemetryRelayService) {}
+  async onStart() { await this.relay.start(); }
+  async onStop()  { await this.relay.stop();  }
+}
+```
+
+`start()`는 설정된 대상을 통해 보관된 WAL의 전송을 시도하고, `stop()`은
+버퍼를 WAL로 플러시하고 전송 계층 연결을 해제한 뒤 WAL을 정리합니다(대기 중인 쓰기 완료 대기, 파일 디스크립터 닫기).
+
+## 대상 선택 {#choosing-a-destination}
+
+애플리케이션은 대상을 직접 제공하거나 `setTransport`로 변경합니다. 여러 수집기가 하나의 저장소를 공유하는 경우 모든 수집기에서 동일한 내구성 있는 식별자를 기준으로 중복을 제거하세요. 설정된 내구성 요구 사항이 충족된 경우에만 레코드를 확인 응답(confirm)하세요.
+
+## 본 모듈과 내장 로거의 선택 기준 {#when-to-use-this-vs-the-built-in-logger}
+
+| 요구 사항 | 사용 대상 |
+| --- | --- |
+| 개발 중 로컬 콘솔 출력 | `@omnitron-dev/titan/module/logger` (내장) |
+| 단일 파드, 호스트 로그 수집기를 통한 로그 전송 | 내장 로거 + stdout |
+| 다중 파드, 최소 1회 전송(at-least-once)을 보장하는 로그/메트릭/헬스 통합 파이프라인 | 본 모듈 |
+| 사이드카 패턴 (호스트당 수집기 1개) | `role: 'both'`로 설정한 본 모듈 |
+| OTel 호환 싱크 | OTLP 익스포터를 감싼 `TelemetryAggregator` 구현 |
+| 몇 시간 동안 오프라인 상태일 수 있는 엣지 노드 | `maxSegments`를 크게 설정한 본 모듈 |
+
+## 운영 점검 사항 {#operational-checks}
+
+- `buffer.totalDropped`가 증가한다면 프로듀서가 메모리 버퍼 용량을 초과한 것입니다. 메모리에 있던 가장 오래된 엔트리가 디스크에 도달하기 전에 축출됩니다.
+- WAL 축출 카운터가 증가한다면 장애 기간 또는 입력 속도가 설정된 보존 한도를 초과한 것입니다. 대상을 복구하고 누락 구간이 있는지 확인하세요.
+- 원격 트래픽을 수락하기 전에 수신 측 애그리게이터를 설정하세요. 싱크가 없는 수신자는 확인 응답 0건을 반환합니다.
+- 각 WAL을 영속 스토리지에 배치하고 원래 프로듀서 신원으로 복구하세요.
+
+## 참고 문서 {#see-also}
+
+- [`titan-metrics`](./metrics.mdx) — 이 릴레이가 전송할 수 있는
+  메트릭 생성
+- [모범 사례 / 관측 가능성](../best-practices/observability.md)
+- [모듈 맵](./module-map.mdx) — 관측 가능성 스택에서 이 릴레이의 위치

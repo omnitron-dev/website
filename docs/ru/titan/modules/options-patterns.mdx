@@ -1,0 +1,341 @@
+---
+sidebar_position: 4
+id: "ru/titan/modules/options-patterns"
+slug: "/ru/docs/titan/modules/options-patterns"
+title: "Паттерны параметров"
+description: "forRoot / forRootAsync / forFeature / forWorker во всех модулях."
+locale: "ru"
+canonicalId: "titan/modules/options-patterns"
+canonicalSha256: "67e2a10bd23faa9e"
+---
+
+# Паттерны параметров {#options-patterns}
+
+Фабрики модулей имеют общие имена, но не одинаковую структуру параметров или поведение жизненного цикла. В этой матрице зафиксировано, какие фабрики существуют; за списком обязательных провайдеров и побочных эффектов обращайтесь к документации соответствующего модуля. Релей (relay) конструируется напрямую.
+
+## Матрица поддержки {#support-matrix}
+
+<span class="module-badge">официальный · @omnitron-dev/titan-*</span>
+
+| Модуль                        | `forRoot` | `forRootAsync` | `forFeature` | `forWorker` |
+| ----------------------------- | :-------: | :------------: | :----------: | :---------: |
+| `titan-auth`                  |     ✓     |       ✓        |       —      |       —     |
+| `titan-cache`                 |     ✓     |       ✓        |       ✓      |       —     |
+| `titan-database`              |     ✓     |       ✓        |       ✓      |       —     |
+| `titan-discovery`             |     ✓     |       —        |       —      |       —     |
+| `titan-events`                |     ✓     |       ✓        |       ✓      |       —     |
+| `titan-health`                |     ✓     |       ✓        |       ✓      |       —     |
+| `titan-lock`                  |     ✓     |       ✓        |       —      |       —     |
+| `titan-lumen` | ✓ | ✓ | — | — |
+| `titan-mailer` | ✓ | ✓ | — | — |
+| `titan-storage` | ✓ | — | — | — |
+| `titan-metrics`               |     ✓     |       ✓        |       —      |       —     |
+| `titan-notifications`         |     ✓     |       ✓        |       —      |       ✓     |
+| `titan-pm`                    |     ✓     |       ✓        |       —      |       —     |
+| `titan-ratelimit`             |     ✓     |       ✓        |       —      |       —     |
+| `titan-redis`                 |     ✓     |       ✓        |       ✓      |       —     |
+| `titan-scheduler`             |     ✓     |       ✓        |       ✓      |       —     |
+| `titan-telemetry-relay`       |     —     |       —        |       —      |       —     |
+
+> `titan-telemetry-relay` **не** поставляет класс модуля (Module). Используйте
+> `new TelemetryRelayService(options)` напрямую и подключайте его через
+> провайдер `useValue`, если требуется интеграция с DI.
+
+<span class="module-badge">встроенный · @omnitron-dev/titan · config + logger</span>
+
+Встроенные модули следуют тому же паттерну:
+
+| Модуль     | `forRoot` | `forRootAsync` | `forFeature` |
+| ---------- | :-------: | :------------: | :----------: |
+| `config`   |     ✓     |       ✓        |       ✓      |
+| `logger`   |     ✓     |       ✓        |       —      |
+
+`ConfigModule.forFeature(name, schema?)` экспортирует провайдер для именованного
+поддерева конфигурации и валидирует его, если передана схема. Он не загружает
+отдельный источник конфигурации.
+
+## `forRoot(options)` — синхронная конфигурация {#forrootoptions--synchronous-configuration}
+
+Простейшая форма. Параметры известны на этапе запуска.
+
+```typescript
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({
+      config: { host: 'localhost', port: 6379, db: 0 },
+    }),
+    TitanCacheModule.forRoot({
+      defaultTtl: 60,
+      maxSize:    10_000,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+Используйте, когда:
+- Параметры берутся из литерала объекта или чтения `process.env`.
+- Сервисы других модулей не требуются для вычисления параметров.
+
+## `forRootAsync({ useFactory, inject?, imports? })` — конфигурация через DI {#forrootasync-usefactory-inject-imports---di-driven}
+
+Когда параметры зависят от сервиса другого модуля — чаще всего от
+`ConfigService`, — используйте асинхронный вариант.
+
+```typescript
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+import { CONFIG_SERVICE_TOKEN, ConfigService }
+  from '@omnitron-dev/titan/module/config';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRootAsync({
+      useFactory: (config: ConfigService) => ({
+        config: {
+          host: config.get('redis.host'),
+          port: config.get('redis.port'),
+          db:   config.get('redis.db'),
+        },
+      }),
+      inject: [CONFIG_SERVICE_TOKEN],
+    }),
+  ],
+})
+class AppModule {}
+```
+
+Фабрика:
+- Получает внедрённые зависимости в том порядке, в котором они объявлены в `inject`.
+- Возвращает ту же структуру `options`, что и `forRoot()`.
+- Может быть синхронной или асинхронной (`async (config) => {...}` вполне подходит).
+
+### Импорт дополнительных модулей в область видимости фабрики {#importing-extra-modules-into-the-factory-scope}
+
+Если ваша фабрика зависит от сервисов, которые не экспортированы глобально,
+импортируйте модуль-владелец:
+
+```typescript
+TitanCacheModule.forRootAsync({
+  imports: [SecretsModule],                    // brings SecretsService into scope
+  useFactory: (secrets: SecretsService) => ({
+    redis: { url: secrets.get('REDIS_URL') },
+  }),
+  inject: [SecretsService],
+}),
+```
+
+### Варианты `useClass` / `useExisting` {#useclass--useexisting-variants}
+
+Некоторые модули также принимают варианты провайдеров на основе классов:
+
+```typescript
+NotificationsModule.forRootAsync({
+  useClass: NotificationsOptionsFactory,       // implements `createNotificationsOptions(): Options`
+})
+
+// Or reuse an existing factory exported by another module:
+NotificationsModule.forRootAsync({
+  useExisting: SharedOptionsFactory,
+})
+```
+
+Сверяйтесь со страницами конкретных модулей — `useClass` и `useExisting`
+поддерживаются в `titan-notifications`, но не во всех модулях
+единообразно.
+
+## `forFeature(...)` — регистрация дополнительных ресурсов {#forfeature--register-additional-resources}
+
+`forFeature` служит для *добавления* конфигурации на уровне фичи **после**
+привязки глобального модуля. Формат параметров зависит от модуля.
+
+### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
+
+```typescript
+@Module({
+  imports: [
+    TitanDatabaseModule.forFeature([
+      UsersRepository,
+      OrdersRepository,
+    ]),
+  ],
+})
+class UsersModule {}
+```
+
+Каждый репозиторий становится доступным для внедрения по ссылке на класс;
+базовое подключение `Database` — то самое, которое зарегистрировано
+глобальным `TitanDatabaseModule.forRoot(...)`.
+
+### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
+
+```typescript
+@Module({
+  imports: [
+    TitanCacheModule.forFeature([
+      { name: 'users',  defaultTtl: 300 },
+      { name: 'tokens', defaultTtl: 60  },
+    ]),
+  ],
+})
+class CacheLayerModule {}
+```
+
+Каждое имя разрешает свою собственную конфигурацию кэша. Для совместного использования бэкенда L2
+требуются явные параметры адаптера; именованные кэши не используют одно хранилище автоматически.
+
+### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
+
+Фактическая сигнатура — `EventsModule.forFeature({ events?, schemas? })`. Она
+регистрирует локальные для фичи символы с этими значениями, однако текущие сервисы
+обнаружения и валидации их не используют. Это не API для обнаружения провайдеров.
+Регистрируйте классы слушателей как обычные провайдеры, а схемы регистрируйте
+и валидируйте явно через `EventValidationService`.
+
+### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
+
+Регистрирует дополнительные классы `IHealthIndicator` после `forRoot`:
+
+```typescript
+@Module({
+  imports: [
+    TitanHealthModule.forFeature([
+      StripeHealthIndicator,
+      SearchClusterIndicator,
+    ]),
+  ],
+})
+class FeatureModule {}
+```
+
+### `titan-redis.forFeature(clients)` {#titan-redisforfeatureclients}
+
+Добавляет именованные клиенты Redis:
+
+```typescript
+@Module({
+  imports: [
+    TitanRedisModule.forFeature(['cache', 'queue']),
+  ],
+})
+class MultiClientModule {}
+```
+
+Внедряйте через фабрику токенов:
+
+```typescript
+import { getRedisClientToken } from '@omnitron-dev/titan-redis';
+
+constructor(
+  @Inject(getRedisClientToken('cache')) private cacheRedis: Redis,
+  @Inject(getRedisClientToken('queue')) private queueRedis: Redis,
+) {}
+```
+
+### `titan-scheduler.forFeature(providers)` {#titan-schedulerforfeatureproviders}
+
+Регистрирует дополнительные провайдеры с методами `@Cron` / `@Interval` /
+`@Timeout`, гарантируя, что планировщик их обнаружит.
+
+## `forWorker(...)` — отдельный воркер-рантайм {#forworker--separate-runtime}
+
+`NotificationsModule.forWorker` привязывает токены резолвера целей приложения, персистера и
+сигнализатора реального времени, а также регистрирует `NotificationWorkerService`. Он не
+создаёт транспорт, не запускает консьюмера и не реализует доставку по SMTP/SMS/push.
+
+Приложение вызывает `worker.start(rawRedis, options?)` после готовности своих
+зависимостей и ожидает `worker.stop()` перед закрытием этого подключения, принадлежащего вызывающей стороне.
+Этот воркер потребляет схему `NotificationEvent`, публикуемую через
+`NotificationPublisher`; это не отложенная версия `NotificationsService.send`.
+Подробнее см. [руководство по воркеру уведомлений](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
+
+## Глобальные и локальные (scoped) модули {#global-vs-scoped-modules}
+
+Большинство модулей принимают `isGlobal: true` (или `global: true` в
+возвращаемом `DynamicModule`) — если этот флаг установлен, экспорты модуля
+видны каждому другому модулю без явного повторного импорта.
+
+```typescript
+TitanRedisModule.forRoot({ config, isGlobal: true });
+```
+
+| Когда                                             | Рекомендация                           |
+| ------------------------------------------------- | -------------------------------------- |
+| Инфраструктура (config, logger, redis, database)  | `isGlobal: true`                       |
+| Функциональные модули (ваша бизнес-логика)        | оставляйте локальным (scoped)          |
+| Тестовые среды                                    | локальный (scoped) — проще переопределять |
+
+## Асинхронный жизненный цикл `forRootAsync` {#async-lifecycle-of-forrootasync}
+
+```mermaid
+sequenceDiagram
+  participant App as Application.create
+  participant Container as DI container
+  participant Factory as useFactory
+  participant Module as TitanXModule
+
+  App->>Container: resolve dependency graph
+  Container->>Container: resolve inject[] tokens
+  Container->>Factory: call useFactory(...deps)
+  Factory-->>Container: options
+  Container->>Module: instantiate with resolved options
+  Module->>Container: bind exports
+  App->>Module: onInit / onStart
+```
+
+Фабрика вызывается **один раз** при запуске приложения, после того как будут
+разрешены объявленные в `inject:` зависимости. Полученные параметры затем
+используются для создания экземпляров сервисов модуля.
+
+## Частые ошибки {#common-gotchas}
+
+- **Порядок в `inject:` должен совпадать с аргументами фабрики.** Неверный порядок
+  элементов массива незаметно передаст не тот сервис не тому параметру.
+  Предпочитайте именованную деструктуризацию + типизацию кортежа:
+  ```typescript
+  useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
+  inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
+  ```
+- **`forFeature` до `forRoot`** — глобальный модуль должен быть
+  привязан первым, иначе `forFeature` не найдёт, к чему прикрепиться.
+  `Application.create({ modules: [GlobalModule, FeatureModule] })`
+  вычисляет порядок по графу зависимостей, но если вы перечисляете
+  их в `imports: []` вручную, указывайте `forRoot` первым.
+- **Предположение, что одна регистрация Redis настраивает каждый модуль.** Модули
+  блокировок (lock) и обнаружения (discovery) могут использовать менеджер, уведомления
+  могут создавать выделенные подключения, а кэшу требуется адаптер. Следуйте контракту подключения каждого модуля.
+- **Двойной вызов `forRoot`.** Фабрики могут регистрировать одни и те же токены; не
+  полагайтесь на недокументированное правило «последний вызов побеждает». Используйте именованные
+  ресурсы, поддерживаемые пакетом, и явные переопределения в тестах.
+- **Исключение в фабрике `forRootAsync`.** Выброшенное исключение прерывает запуск —
+  ошибка пробрасывается из асинхронного разрешения контейнера (слой DI
+  Nexus выбрасывает `ResolutionError` / `AsyncResolutionError`
+  при сбоях разрешения). Не логируйте и не глушите её; дайте приложению упасть,
+  чтобы оператор увидел ошибку конфигурации.
+
+## Совет по миграции — от синхронной к асинхронной {#migration-tip--sync-to-async}
+
+Начните с `forRoot({...})`. В тот момент, когда вам понадобится значение из
+`ConfigService` (или любого другого сервиса), переключите вызов на
+`forRootAsync({useFactory, inject})`. Структура объекта параметров
+остаётся прежней — меняется только обёртка.
+
+```typescript
+// Before
+TitanRedisModule.forRoot({ config: { url: 'redis://localhost' } })
+
+// After
+TitanRedisModule.forRootAsync({
+  useFactory: (cfg: ConfigService) => ({ config: { url: cfg.get('redis.url') } }),
+  inject:     [CONFIG_SERVICE_TOKEN],
+})
+```
+
+## Смотрите также {#see-also}
+
+- [Карта модулей](./module-map.mdx) — визуальный граф зависимостей
+- [Справочник по токенам и RPC](./tokens-reference.mdx) — что передавать
+  в `inject:`
+- [Система модулей / Динамические модули](../modules-system/dynamic-modules.md) —
+  базовый механизм `DynamicModule`, на котором всё это строится
+- [Создание модуля](../modules-system/authoring-modules.md) —
+  как реализовать эти паттерны при разработке собственного модуля

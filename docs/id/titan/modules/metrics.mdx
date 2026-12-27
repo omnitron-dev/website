@@ -1,0 +1,573 @@
+---
+id: "id/titan/modules/metrics"
+slug: "/id/docs/titan/modules/metrics"
+title: "Modul titan-metrics"
+description: "Catat counter, gauge, dan histogram Titan, lakukan kueri deret waktu (time-series), serta pilih backend penyimpanan."
+locale: "id"
+canonicalId: "titan/modules/metrics"
+canonicalSha256: "40b2c83ad222aaae"
+---
+
+# Modul titan-metrics {#titan-metrics}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
+
+Counter, gauge, dan histogram bawaan Titan, antrean sampel, kueri deret waktu
+(time-series), serta penyimpanan memory / PostgreSQL / SQLite. Paket ini juga
+menyediakan kolektor proses lokal dan ekspor teks untuk deployment Prometheus
+yang sudah ada. Paket ini tidak memasang server pemantauan, rute HTTP, atau
+instrumentasi RPC otomatis.
+
+```bash
+pnpm add @omnitron-dev/titan-metrics
+```
+
+Jalur pembacaan standarnya adalah `MetricsService.querySeries()` atau `getSnapshot()`
+terhadap penyimpanan yang dikonfigurasi. `getPrometheusText()` melakukan serialisasi
+terhadap registri in-memory yang terpisah; ini merupakan ekspor opsional, bukan
+backend penyimpanan. Tidak ada dependensi `prom-client`. Adaptor SQL menggunakan
+koneksi Kysely milik pemanggil; tipe penyimpanan saja tidak otomatis membuat basis data.
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+- **Dasbor.** Counter untuk throughput, histogram untuk latensi,
+  gauge untuk penggunaan sumber daya.
+- **Kueri deret waktu di dalam aplikasi Anda.** Simpan ke SQLite atau
+  Postgres dan lakukan kueri langsung tanpa menyiapkan Prometheus.
+- **Eksposisi Prometheus.** Hasilkan format teks `/metrics` standar
+  dari registri.
+- **Konsol operator tanpa stack observabilitas eksternal.** Penyimpanan
+  Titan yang persisten dan facade `OmnitronMetrics` memungkinkan CLI dan
+  aplikasi web membaca riwayat dan konfirmasi basis data secara langsung.
+
+## Mulai cepat {#quickstart}
+
+```typescript
+import { Module } from '@omnitron-dev/titan';
+import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
+
+@Module({
+  imports: [
+    TitanMetricsModule.forRoot({
+      appName:    'my-api',
+      collection: {
+        enabled:  true,
+        interval: 5_000,                 // sample every 5s
+        process:  true,                  // CPU, RSS, heap
+        system:   false,                 // no orchestrator in this standalone example
+      },
+      storage:   { type: 'memory', batchSize: 200, flushInterval: 5_000 },
+      retention: { maxAge: '7d', cleanupInterval: 3_600_000 },
+    }),
+  ],
+})
+class AppModule {}
+```
+
+Konfigurasi asinkron melalui `forRootAsync({ useFactory, inject?, storage?, isGlobal? })`.
+
+`collection.process` mencatat CPU, RSS, heap, memori eksternal, dan uptime. Opsi
+ini tidak mengukur GC, file descriptor, lag event-loop, atau beban OS. `collection.system`
+hanya membaca metrik turunan (child metrics) ketika sebuah orchestrator diteruskan ke konstruktor
+`MetricsService`; factory modul tidak menyediakannya. `collection.rpc` dan
+`collection.custom` adalah opsi yang dideklarasikan tanpa konsumen runtime. Mengatur
+keduanya tidak menginstrumentasikan Netron atau menonaktifkan pencatatan eksplisit.
+
+## `IMetricsModuleOptions` {#imetricsmoduleoptions}
+
+| Opsi                | Tipe                                                                                                        | Bawaan                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `appName`           | `string` — wajib diisi; memberi label pada sampel proses otomatis                                           | —                          |
+| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                                                 | aktif, 5 detik, semua aktif |
+| `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }` | `'memory'`, `200`, `5_000` |
+| `retention`         | `{ maxAge?, cleanupInterval? }`                                                                             | `'7d'`, `1h`               |
+| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                                                          | —                          |
+| `onError`           | `(error, operation) => void` untuk kegagalan penulisan/pembersihan/sinkronisasi di latar belakang           | —                          |
+| `isGlobal`          | `boolean`                                                                                                   | `false`                    |
+
+## `MetricsService` — API {#metricsservice--the-api}
+
+```typescript
+import { MetricsService, METRICS_SERVICE_TOKEN }
+  from '@omnitron-dev/titan-metrics';
+
+@Service('users@1.0.0')
+class UsersService {
+  constructor(@Inject(METRICS_SERVICE_TOKEN) private readonly metrics: MetricsService) {}
+
+  @Public()
+  async create(input: CreateInput) {
+    this.metrics.recordTyped('counter', 'users_created_total',
+      { app: 'my-api', source: input.source }, 1);
+
+    const t0 = performance.now();
+    try {
+      return await this.repo.create(input);
+    } finally {
+      this.metrics.recordTyped('histogram', 'users_create_ms',
+        { app: 'my-api', source: input.source }, performance.now() - t0);
+    }
+  }
+}
+```
+
+### API Pencatatan {#recording-api}
+
+| Metode                                                            | Tujuan                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `record(sample)`                                                  | Mencatat sampel yang sudah terbentuk lengkap                           |
+| `recordBatch(samples[])`                                          | Memasukkan banyak sampel ke antrean sekaligus                          |
+| `recordDurable(samples[])`                                        | Menunggu tanda terima commit yang persisten                            |
+| `recordTyped(type, name, labels, value)`                          | **Disarankan** — menjaga registri + penyimpanan tetap sinkron          |
+| `getRegistry()`                                                   | Akses langsung ke registri in-memory (penulisan melewati riwayat)      |
+
+Metode `recordTyped()` adalah titik masuk kanonis — metode ini
+memperbarui registri dan mengantrekan riwayat secara bersamaan. Antrean bersifat
+volatil sampai penulisannya berhasil di-commit; gunakan `recordDurable` untuk menunggu batas tersebut.
+`record` tingkat lebih rendah ditujukan untuk kasus ketika Anda
+sudah membuat objek sampel. Pencatatan kustom harus menyertakan label `app`
+miliknya sendiri: `appName` tidak ditambahkan oleh `record`, `recordBatch`, atau `recordTyped`.
+Panggil `flush()` sebelum melakukan kueri pada riwayat yang baru saja diantrekan. Pencatatan counter menyimpan
+observasi yang diberikan ke dalam riwayat sementara registri mengakumulasi kenaikannya;
+bucket SQL menyimpan nilai terakhir untuk nama yang berakhiran `_total` atau `_count`. Jangan
+menafsirkan riwayat tersebut sebagai counter kumulatif atau laju (rate) tanpa menentukan
+konvensi pencatatan untuk aplikasi Anda.
+
+### API Kueri {#query-api}
+
+| Metode                                                            | Tujuan                                                     |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| `getSnapshot()`                                                   | Snapshot point-in-time per aplikasi (tersaring dari ghost) |
+| `querySeries(filter)`                                             | Kueri deret waktu dengan pengelompokan bucket              |
+| `getPrometheusText()`                                             | Format eksposisi Prometheus standar                        |
+| `evictApp(app)`                                                   | Menghapus semua metrik untuk tag aplikasi tertentu         |
+
+### Siklus Hidup {#lifecycle}
+
+| Metode                                                            | Tujuan                                                                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `start()`                                                         | Memulai pengumpulan berkala + flush + pembersihan                                  |
+| `stop()`                                                          | Mengosongkan buffer, menghentikan pengumpulan                                      |
+| `flush()`                                                         | Menunggu sampel yang diterima; mempertahankan batch yang gagal untuk dicoba ulang  |
+| `getStorageStatus()`                                              | Memeriksa antrean, bukti commit, dan error                                         |
+| `cleanup()`                                                       | Menerapkan kebijakan retensi                                                       |
+
+## Mengapa `recordTyped` penting (T#74) {#why-recordtyped-matters-t74}
+
+`recordTyped(type, name, labels, value)` memilih operasi registri secara eksplisit
+dan mengantrekan observasi yang diberikan untuk riwayat. `record(sample)` menggunakan definisi
+metrik yang sudah ada, dan secara bawaan menetapkan nama yang tidak dikenal sebagai gauge. Penulisan langsung
+`getRegistry()` dan dekorator `@Metrics` hanya memperbarui registri.
+
+Jalur-jalur ini memiliki visibilitas yang berbeda: nilai yang ada di ekspor teks belum tentu
+ada di `querySeries()`. Registri bersifat lokal terhadap proses dan tidak dibangun ulang dari riwayat
+SQL saat restart. Gunakan pencatatan eksplisit dan lakukan flush saat menguji kedua jalur tersebut.
+
+## `MetricsQueryFilter` — bentuk kueri deret waktu {#metricsqueryfilter--the-shape-of-time-series-queries}
+
+```typescript
+interface MetricsQueryFilter {
+  names?:    string[];                          // ['orders_process_ms']
+  apps?:     string[];                          // ['orders-api']
+  from?:     string | number;                   // ISO string or ms
+  to?:       string | number;
+  labels?:   Record<string, string>;            // { region: 'eu-west' }
+  interval?: string;                            // '1m' | '5m' | '1h' for bucketing
+  limit?:    number;
+}
+```
+
+Mengembalikan `MetricsTimeSeries[]`:
+
+```typescript
+interface MetricsTimeSeries {
+  name:   string;
+  app:    string;
+  labels: Record<string, string>;
+  points: Array<{ timestamp: number; value: number }>;
+}
+```
+
+Kueri dasbor pada umumnya:
+
+```typescript
+const series = await metrics.querySeries({
+  names:    ['orders_process_ms'],
+  apps:     ['orders-api'],
+  from:     Date.now() - 3_600_000,           // last hour
+  to:       Date.now(),
+  interval: '1m',                              // 60 points
+});
+```
+
+`limit` membatasi jumlah titik per seri; tidak ada kontrak kursor atau paginasi
+yang stabil. Persempit rentang waktu untuk kueri lain daripada mengasumsikan adanya offset.
+
+## `MetricsSnapshot` — apa yang dikembalikan `getSnapshot()` {#metricssnapshot--what-getsnapshot-returns}
+
+```typescript
+interface MetricsSnapshot {
+  timestamp: number;
+  apps: Record<string, {
+    cpu:        number;
+    memory:     number;
+    requests:   number;
+    errors:     number;
+    instances:  number;
+    status:     string;
+    latency?:   { p50: number; p95: number; p99: number; mean: number };
+  }>;
+  totals: {
+    cpu:        number;
+    memory:     number;
+    apps:       number;
+    onlineApps: number;
+  };
+}
+```
+
+Snapshot menafsirkan famili yang dikenal seperti `cpu_percent`, `memory_bytes`,
+`rpc_requests_total`, dan `app_status`. Snapshot bukanlah ringkasan dari metrik kustom
+sembarang. Daemon Omnitron memasok status aplikasi dan observasi armada;
+modul mandiri tidak menemukan aplikasi jarak jauh.
+
+### Penyaringan ghost-app {#ghost-app-filtering}
+
+Properti yang halus namun penting: `getSnapshot()` menyaring aplikasi
+yang sampel `app_status` terbarunya lebih lama dari
+`max(3 × collection.interval, 30_000)` ms. Tanpa penyaringan ini,
+ring buffer akan terus menampilkan aplikasi yang tidak lagi dilaporkan
+orchestrator (diganti nama, dihapus, reload mode dev, dll.) sebagai "offline" —
+sehingga menggelembungkan `totals.apps` dengan entri hantu (ghost).
+
+Pengali keusangan (staleness multiplier) ditetapkan sebesar 3× (nilai terkecil yang
+dapat bertahan dari jitter flush normal). Timpa batas bawah tersebut dengan mengonfigurasi
+`collection.interval` yang lebih panjang.
+
+## Penyimpanan dan batas commit {#storage-and-commit-boundaries}
+
+| Backend | Penyiapan | Yang bertahan setelah restart |
+| --- | --- | --- |
+| `memory` | Default; tanpa dependensi runtime SQL | Tidak ada; ring terbatas menyimpan pembacaan terbaru |
+| `sqlite` | Koneksi Kysely milik pemanggil; WAL + FULL/EXTRA, atau rollback journal + EXTRA | Baris yang telah di-commit dalam file database |
+| `postgres` | Koneksi Kysely milik pemanggil dan migrasi skema yang terdaftar | Baris yang telah di-commit dalam tabel yang tercatat (logged) |
+
+Omnitron memilih PostgreSQL pada master dan SQLite pada daemon slave yang
+diperbarui. Pengaturan `monitoring.metrics.historyMaxAge` miliknya menyediakan
+durasi retensi (default `7d`); aplikasi Titan mandiri menggunakan
+`retention.maxAge` secara langsung. Aplikasi Titan mandiri ikut serta dengan
+mendaftarkan `METRICS_STORAGE_TOKEN` bersama adapter yang sesuai. Memilih tipe
+penyimpanan tidak membuat koneksi database. `forRootAsync` menerima provider
+`storage: { useFactory, inject }`; metode ini menolak konfigurasi persisten tanpa
+provider tersebut alih-alih menggunakan memory secara diam-diam. Kysely adalah
+peer dependency opsional; instal driver untuk database yang Anda pilih.
+
+`PostgresMetricsStorage.write(samples)` dan `SQLiteMetricsStorage.write(samples)`
+selesai setelah transaksi di-commit. Keduanya tidak memiliki antrean internal
+atau timer flush. Error akan menolak pemanggilan. Semua potongan INSERT dan
+callback outbox opsional `afterWrite(trx, samples)` berbagi transaksi yang sama.
+Callback menerima sampel yang baru dimasukkan, sehingga percobaan ulang dengan ID
+yang sama tidak dapat menambahkan outbox dua kali. `writeInTransaction` bergabung
+dengan transaksi milik pemanggil; hanya commit luar yang mengonfirmasi persistensi.
+Inisialisasi adapter SQLite sebelum bergabung dengan transaksi lain.
+
+### Terapkan skema satu kali {#apply-the-schema-once}
+
+Titan memiliki DDL `METRICS_POSTGRES_SCHEMA_V1` dan `METRICS_SQLITE_SCHEMA_V1`
+yang bersifat immutable. Perubahan skema PostgreSQL dijalankan melalui framework
+migrasi aplikasi, bukan secara oportunistik dari operasi tulis:
+
+```typescript
+import { METRICS_POSTGRES_SCHEMA_V1 } from '@omnitron-dev/titan-metrics';
+import { defineSqlMigration } from '@omnitron-dev/titan-database/migration';
+
+export const migration = defineSqlMigration(
+  '001_metrics',
+  METRICS_POSTGRES_SCHEMA_V1.join(';\n'),
+  'DROP TABLE metrics_samples',
+);
+```
+
+Omnitron mendaftarkan ini sebagai `015_persistent_metrics` melalui API migrasi
+publiknya. Pengembang aplikasi yang menggunakan Omnitron tidak perlu mengimpor
+Kysera secara langsung. Tabel `metrics_raw` yang ada tidak diadopsi maupun
+dihapus: kontrak baru menggunakan `metrics_samples`, milidetik epoch, ID sampel
+yang stabil, dan identitas seri yang terindeks. Inisialisasi SQLite membuat tabel
+tersebut secara idempoten; gunakan `initializeSchema: false` jika migrasi Anda
+yang menangani pembuatannya. Error penyiapan akan diteruskan dan tetap dapat
+dicoba ulang.
+
+### Tunggu penulisan yang tahan lama {#await-a-durable-write}
+
+```typescript
+import { MetricsService, PostgresMetricsStorage } from '@omnitron-dev/titan-metrics';
+
+// db is your existing, migrated Kysely connection.
+const metrics = new MetricsService(
+  { appName: 'api', collection: { enabled: false }, storage: { type: 'postgres' } },
+  new PostgresMetricsStorage(db),
+);
+const receipt = await metrics.recordDurable([{
+  id: 'measurement-42', // preserve across caller retries after an uncertain response
+  name: 'queue_depth', value: 12, timestamp: Date.now(), labels: { app: 'api' },
+}]);
+// receipt: { durability: 'persistent', samples: 1, committedAt: ISO timestamp }
+```
+
+Satu ID mengidentifikasi satu sampel yang immutable. Menggunakannya kembali dengan
+data berbeda akan menolak penulisan. `recordDurable` menolak memory atau
+durabilitas yang tidak dideklarasikan. PostgreSQL memerlukan `fsync=on`,
+`full_page_writes=on`, dan tabel yang tercatat (logged); penulisan menyetel
+`synchronous_commit=on` lokal transaksi. SQLite memerlukan WAL dengan
+`synchronous=FULL` atau `EXTRA`, atau disk rollback journal dengan
+`synchronous=EXTRA`. Journaling OFF/MEMORY ditolak. Adapter memverifikasi
+pengaturan sebelum inisialisasi dan di dalam setiap transaksi tulis; adapter
+tidak pernah mengubah PRAGMA milik pemanggil. Hal ini mengikuti
+[matriks durabilitas SQLite](https://sqlite.org/pragma.html#pragma_synchronous).
+Database SQLite dalam memori dilaporkan sebagai volatil. Commit database tidak
+menjamin cadangan atau ketersediaan replika.
+
+### Pengumpulan dengan buffer dan diagnostik {#buffered-collection-and-diagnostics}
+
+`record`, `recordBatch`, dan `recordTyped` adalah pemanggilan pengumpulan
+sinkron, **bukan konfirmasi commit**. Layanan menetapkan ID sebelum memasukkan
+ke antrean. `flush()` menunggu semua sampel yang diterima sebelum pemanggilan,
+termasuk penulis yang sedang berjalan; `stop()` menghentikan pengumpulan dan
+menunggu flush terakhir. Penulisan yang gagal menyimpan batch-nya untuk dicoba
+ulang. Hingga di-commit, antrean ini bersifat volatil. Gunakan API yang ditunggu
+saat pemanggil memerlukan hasil persistensi.
+
+Antrean memiliki default 50.000 sampel dan 16 MiB data UTF-8 yang diserialisasi,
+termasuk penulisan yang sedang berjalan (`storage.maxBufferSize`,
+`storage.maxBufferBytes`). Luapan menolak sampel baru dari persistensi dan
+menaikkan `droppedSamples`; hal ini tidak boleh disalahartikan sebagai penulisan
+yang di-commit. Error latar belakang ditangkap, diekspos oleh
+`getStorageStatus()`, dan dikirim ke callback opsional
+`onError(error, operation)`. Penulisan eksplisit, flush, dan pembersihan tetap
+ditolak. Penghitung mendeskripsikan proses ini; riwayat database tetap bertahan
+jika proses diganti.
+
+Status mencakup jumlah sampel/byte tertunda, kapasitas, waktu enqueue terlama,
+penulisan selesai terakhir, penulisan gagal, kehilangan yang diketahui, error
+penulisan/retensi/callback, serta durabilitas penyimpanan. Omnitron mengekspos
+interpretasi yang sama di `omnitron metrics --json`, kesehatan daemon, dan
+halaman Metrics Console. Polling status yang terputus tidak boleh meninggalkan
+klaim persistensi hijau di layar.
+
+`sync.onFlush` adalah notifikasi pasca-penulisan, bukan outbox transaksional.
+Kegagalannya dilaporkan secara terpisah dan tidak pernah mencoba ulang penulisan
+penyimpanan yang sudah di-commit. Gunakan `afterWrite` dengan transaksi yang
+disediakan untuk pengantrean yang andal.
+
+### Kueri riwayat terbatas {#bounded-history-queries}
+
+Nama, aplikasi, dan label difilter di SQL sebelum batas per seri. Label node
+tetap menjadi seri terpisah. `limit` adalah 1–2000 titik per seri (default 120);
+adapter SQL secara default mengambil 24 jam terakhir ketika `from` dihilangkan.
+Bucket waktu merata-ratakan gauge dan menyimpan nilai `*_total`/`*_count`
+terakhir. Batas mencakup seluruh jendela yang diminta, bukan hanya baris
+pertamanya. Batas diterapkan pada titik terbaru.
+
+Hasil dibatasi pada 100.000 titik dan 1.024 seri secara default. Opsi adapter
+`maxQueryPoints` dan `maxQuerySeries` dapat menurunkan anggaran ini; batas seri
+dapat dinaikkan hingga 4.096. Kueri PostgreSQL memiliki batas waktu pernyataan
+10 detik secara default. Anggaran yang terlampaui akan ditolak dengan instruksi
+untuk mempersempit kueri; sistem tidak memotong riwayat secara diam-diam. Label
+dikembalikan sekali per seri. Sampel mengizinkan hingga 64 label string dan 8 KiB
+label yang diserialisasi. Jaga agar kardinalitas tetap rendah.
+
+## Dekorator `@Metrics` {#metrics-decorator}
+
+```typescript
+import { Metrics } from '@omnitron-dev/titan-metrics';
+
+@Public()
+@Metrics()                      // metric label defaults to `ClassName.process`
+async process(order: Order) { /* … */ }
+
+@Public()
+@Metrics('orders.process')      // optional explicit method label
+async processNamed(order: Order) { /* … */ }
+```
+
+Dekorator menerima satu string opsional `metricName` — nilai yang digunakan
+sebagai label `method` (default-nya `ClassName.methodName`). Dekorator
+menginstrumentasi metode yang dibungkus secara otomatis, mencatat tiga metrik
+registri pada setiap pemanggilan:
+
+| Metrik registri                  | Tipe      | Label              |
+| -------------------------------- | --------- | ------------------ |
+| `rpc_requests_total`             | counter   | `method`, `status` |
+| `rpc_request_duration_seconds`   | histogram | `method`           |
+| `rpc_errors_total`               | counter   | `method`, `error`  |
+
+> **Diperlukan penyambungan (wiring).** Dekorator membaca `MetricsService`
+> miliknya dari `WeakMap` yang dikunci oleh instance — panggil
+> `attachMetricsService(instance, service)` selama penyambungan DI, atau
+> dekorator tidak akan mencatat apa pun secara diam-diam. Dekorator hanya menulis
+> ke registri (eksposisi Prometheus); metrik ini tidak didorong ke buffer
+> penyimpanan.
+
+## Eksposisi Prometheus {#prometheus-exposition}
+
+```typescript
+const text = await this.metrics.getPrometheusText();
+// # HELP users_created_total Number of users created
+// # TYPE users_created_total counter
+// users_created_total{source="web"} 42
+// ...
+```
+
+Jika sistem pemantauan yang ada memerlukan format ini, sajikan melalui rute HTTP
+milik aplikasi dengan kebijakan akses yang diperlukan. Modul Titan tidak membuka
+`/metrics`. Daemon Omnitron memiliki MetricsServer opsionalnya sendiri. Gunakan
+nama metrik yang valid dan label yang terbatas; serializer tidak mengganti
+namanya.
+
+## Permukaan RPC — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
+
+Ekspos `MetricsRpcService` secara eksplisit di Netron bila diperlukan. Layanan
+mandiri didefinisikan di
+[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/packages/titan-metrics/src/rpc-service.ts).
+
+| Metode                         | Mengembalikan                 | Autentikasi           |
+| ------------------------------ | ----------------------------- | --------------------- |
+| `getSnapshot()`                | `MetricsSnapshot`             | `allowAnonymous`      |
+| `querySeries(filter)`          | `MetricsTimeSeries[]`         | `allowAnonymous`      |
+| `getPrometheusText()`          | `string`                      | `allowAnonymous`      |
+| `getStorageStatus()`           | `MetricsStorageStatus`        | memerlukan autentikasi |
+| `cleanup()`                    | `{ cleaned: true }`           | memerlukan autentikasi |
+| `flush()`                      | `{ flushed: true }`           | memerlukan autentikasi |
+| `evictApp({ app })`            | `{ evicted: true }`           | memerlukan autentikasi |
+
+Layanan RPC Titan mandiri mempertahankan metode snapshot/riwayat/scrape anonimnya
+untuk integrasi yang ada. Fasad Omnitron memerlukan peran viewer, operator,
+admin, atau control-plane untuk pembacaan, otoritas operator/control-plane untuk
+flush, serta otoritas administrator untuk cleanup dan eviction. Endpoint HTTP
+Prometheus khusus mengikuti kebijakan autentikasi yang dikonfigurasikan sendiri.
+
+```typescript
+const metricsClient = await peer.queryInterface<MetricsRpcService>('OmnitronMetrics');
+const snap = await metricsClient.getSnapshot();
+```
+
+## Pipeline saat runtime {#pipeline-at-runtime}
+
+```mermaid
+flowchart LR
+  Code[Service.recordTyped]
+  Code --> Reg[Metric registry<br/>in-memory]
+  Code --> Buf[Sample buffer<br/>batchSize=200]
+  Buf -- auto when full<br/>or flushInterval --> Flush{flush}
+  Flush -- success --> Storage[(Storage backend)]
+  Flush -- failure --> Buf
+  Reg -- getPrometheusText --> Prom[Optional application HTTP route]
+  Storage -- querySeries --> Dashboard[Console / dashboards]
+  Storage -- retention sweep --> Cleanup[Drop > maxAge]
+  Storage -- ghost-filter --> Snap[MetricsSnapshot]
+```
+
+Invarian utama:
+
+- **Satu antrean terbatas.** Batch yang gagal mempertahankan identitasnya hingga
+  dicoba ulang; luapan dilaporkan sebagai kehilangan.
+- **Satu flush yang ditunggu.** Pemanggil bersamaan menunggu penulisan yang
+  menjadi dependensinya; penulis yang sibuk tidak pernah dianggap sebagai flush
+  yang selesai.
+- **Pembersihan berjalan setiap jam.** Default `cleanupInterval` 3 600 000 ms;
+  menerapkan `maxAgeMs` ke backend penyimpanan.
+
+## Penyetelan retensi {#retention-tuning}
+
+Retensi default adalah 7 hari dengan penyapuan setiap jam. Nilai durasi harus
+positif dan menggunakan `s`, `m`, `h`, atau `d`. Pembersihan SQL menghapus paling
+banyak 10.000 baris per transaksi, memberi jeda di antara potongan, dan
+menghentikan satu putaran setelah anggaran waktunya habis; penyapuan berikutnya
+melanjutkannya. Error tetap terlihat di diagnostik penyimpanan.
+
+Perkirakan kapasitas dari pertumbuhan baris/indeks/WAL yang terukur. Pada 1.000
+sampel/detik, satu hari adalah 86,4 juta sampel dan tujuh hari adalah 604,8 juta;
+ini merupakan penyimpanan yang sangat besar. Kurangi frekuensi pengumpulan,
+kardinalitas label, atau retensi agar sesuai dengan beban kerja. Kebijakan
+penghapusan setiap jam bukanlah partisi atau downsampling. Retensi outbox
+replikasi bersifat independen: pemangkasan riwayat grafik tidak dapat menghapus
+pengiriman yang tertunda.
+
+## Penentuan ukuran & kontrol kardinalitas {#sizing--cardinality-control}
+
+Setiap set label yang berbeda membuat status registri dan data deret waktu.
+Jauhkan pengidentifikasi permintaan, pengguna, dan dokumen dari label; gunakan
+kategori terbatas seperti rute atau status. Menambahkan label dapat
+melipatgandakan jumlah seri. Tidak ada jumlah seri aman yang universal: ukur
+memori registri, byte yang diantrekan, dan pertumbuhan database untuk beban kerja
+Anda. `getRegistry()` tidak mengekspos statistik ukuran publik.
+
+Antrean penyimpanan memiliki default 50.000 sampel dan 16 MiB. Batas dan
+penghitung kehilangannya tersedia melalui `getStorageStatus()`. Batas antrean
+tersebut tidak membatasi kardinalitas registri yang terpisah.
+
+## Token {#tokens}
+
+| Token                       | Tipe                          |
+| --------------------------- | ----------------------------- |
+| `METRICS_SERVICE_TOKEN`     | `IMetricsService`             |
+| `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
+| `METRICS_STORAGE_TOKEN`     | `IMetricsStorage`             |
+
+## Siklus hidup {#lifecycle-1}
+
+Factory modul memanggil `MetricsService.start()` saat DI membuat layanan:
+- Memulai kolektor proses dan integrasi orchestrator apa pun yang disediakan
+  secara eksplisit pada `collection.interval` (default 5 s).
+- Menjadwalkan flush pada `storage.flushInterval` (default 5 s).
+- Menjadwalkan pembersihan pada `retention.cleanupInterval` (default 1 h).
+
+`stop()` melakukan kebalikannya secara berurutan:
+- Menghentikan kolektor.
+- Menghapus timer flush + pembersihan.
+- Mengosongkan buffer kolektor.
+- Memanggil `flush()` satu kali terakhir dan menunggu penulisan `recordDurable`
+  yang aktif.
+
+Titan DI memanggil `onDestroy()` saat membuang layanan, menunggu `stop()` sebelum
+dependensi penyimpanannya dibuang. Saat mengonstruksi `MetricsService` sendiri,
+panggil `stop()` sebelum menutup koneksi database Anda. Flush yang gagal akan
+ditolak dan tetap terlihat di diagnostik; penghentian paksa proses tidak dapat
+menyimpan buffer dalam memori yang belum di-commit.
+
+Kedua timer memanggil `unref()` sehingga tidak menahan event loop tetap hidup.
+
+## Anti-pola {#anti-patterns}
+
+- **Label per pengguna.** Memberikan label per `userId` akan membuat deret waktu
+  baru untuk setiap pengguna, sehingga meningkatkan kardinalitas secara drastis.
+  Jaga agar label memiliki kardinalitas rendah (`tier`, `region`, `status`).
+- **Counter yang menurun.** Counter selalu bertambah secara monotonik.
+  Gunakan gauge untuk nilai yang dapat naik *dan* turun.
+- **Histogram dengan terlalu banyak bucket.** Setiap bucket merupakan deret
+  waktu tersendiri. Lima hingga sepuluh bucket per histogram biasanya sudah
+  memadai.
+- **Label kustom yang hilang.** Atur `appName` kolektor yang diperlukan, dan
+  berikan sendiri `labels.app` pada perekaman kustom yang harus dapat di-query
+  berdasarkan aplikasi.
+- **Menyamakan pengumpulan dengan commit.** `record` dan `recordTyped`
+  sama-sama memasukkan riwayat ke antrean. Gunakan `recordDurable` ketika
+  pemanggil memerlukan konfirmasi basis data.
+- **Menonaktifkan retensi.** Membiarkan sampel menumpuk tanpa batas waktu akan
+  memenuhi disk pada Postgres / SQLite. Nilai default `'7d'` adalah pilihan
+  yang wajar.
+- **RPC anonim `cleanup` / `flush` / `evictApp`.** Operasi ini mengubah state.
+  Pengaturan default memerlukan autentikasi — jangan melonggarkan aturan ini di
+  lingkungan produksi.
+
+## Lihat juga {#see-also}
+
+- [Praktik Terbaik / Observabilitas](../best-practices/observability.md)
+  — log, metrik, dan trace yang bekerja bersama
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — kirim metrik ke luar host
+  melalui store-and-forward
+- [`titan-health`](./health.mdx) — daftarkan indikator kesehatan yang
+  menampilkan konektivitas `MetricsService`
+- [Referensi Token & RPC](./tokens-reference.mdx) — inventaris token lengkap
+- [Migrasi / Dari prom-client](../migrations/from-prom-client.md) — jalur
+  migrasi terarah

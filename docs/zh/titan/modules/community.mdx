@@ -1,0 +1,71 @@
+---
+id: "zh/titan/modules/community"
+slug: "/zh/docs/titan/modules/community"
+title: "社区模块"
+description: "了解社区 Titan 模块的打包、文档编写与共享规范。"
+locale: "zh"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# 社区模块 {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+目前尚未登记由社区维护的 Titan 模块。随着生态系统的发展，本页面将作为所有社区模块的权威汇总页。
+
+## 什么算作社区模块 {#what-counts-as-a-community-module}
+
+社区模块是指满足以下条件的第三方包：
+
+1. 遵循 Titan 模块规范 —— 导出一个带有 `.forRoot(...)`（理想情况下还包含 `.forRootAsync(...)`）的类。
+2. 依赖 `@omnitron-dev/titan`，并（可选地）依赖 `@omnitron-dev/titan-redis` 或其他生态模块。
+3. 发布到公共包仓库（npm、GitHub Packages 等）。
+4. 由 `omnitron-dev` 组织之外的维护者负责维护。
+
+## 采用社区模块时的检查清单 {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+具体来说，请检查以下几项：
+
+- **生命周期合规性。** 是否正确实现了 `OnInit` / `OnStart` / `OnStop` / `OnDestroy`？不规范的生命周期实现会在关闭时导致资源泄漏。
+- **Token 隔离。** 是否为所有服务导出了类型化的 token？通过字符串键解析的模块往往比较脆弱。
+- **配置校验。** `forRoot` 选项接口是否配有 Zod schema，还是会在遇到错误配置时于首次使用时崩溃？
+- **测试覆盖率。** 该包是否附带了覆盖其公共 API 的测试套件？
+- **维护状态。** 最近一次提交是什么时候？维护者是否积极响应 issue？
+
+## 发布你自己的模块 {#publishing-your-own}
+
+快速概览：
+
+1. **包命名规范。** 将包命名为 `<your-scope>/titan-<purpose>`（例如 `@acme/titan-stripe`）。
+2. **模块类。** 导出一个 `XxxModule` 类，至少提供 `.forRoot(options)`。如果你的配置依赖其他提供者，请补充 `.forRootAsync(...)`。
+3. **README。** 记录 `forRoot` 选项、导出的服务与 token，并提供一个最小化快速上手示例。
+4. **许可证。** MIT 或 Apache 2.0 是对使用者最友好的默认选择。
+5. **通知我们。** 向 `omnitron-dev/omni` 提交一个 PR，将你的模块添加到本页面。请附上包地址、一句话用途说明以及维护承诺。
+
+→ **完整分步指南：** [编写模块](../modules-system/authoring-modules.md)涵盖了标准的包目录骨架、每一个约定文件（options + tokens + service + module class + barrel + README），以及用于区分高质量完善模块与仓促拼凑模块的规范检查清单。
+
+## 未来条目 {#future-entries}
+
+社区模块完成登记后，每个模块都会在本节拥有自己的专属页面，并带有 `<span class="module-badge">community</span>` 徽章标识。读者一眼即可辨识该模块由第三方提供，应在采用前进行审计评估。
+
+如需了解官方维护的 Titan 生态模块，请参阅[官方模块](./index.mdx)。

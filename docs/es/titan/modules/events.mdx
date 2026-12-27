@@ -1,0 +1,351 @@
+---
+id: "es/titan/modules/events"
+slug: "/es/docs/titan/modules/events"
+title: "Bus de eventos titan-events"
+description: "Publica y gestiona eventos de aplicación tipados con el bus de eventos de Titan."
+locale: "es"
+canonicalId: "titan/modules/events"
+canonicalSha256: "b1c50d35b8ae50d2"
+---
+
+# titan-events {#titan-events}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-events</span>
+
+Bus de eventos tipado con patrones con comodines / espacios de nombres, listeners basados en decoradores, modos de emisión asíncrono / en serie / reduce, historial de eventos con reproducción, transacciones, validación de esquemas, eventos diferidos y programados con cron y estadísticas en proceso. El historial y el estado de los eventos programados son volátiles; no existe reproducción respaldada por base de datos ni exportador de métricas externo.
+
+```bash
+pnpm add @omnitron-dev/titan-events
+```
+
+## Cuándo lo necesitas {#when-you-need-it}
+
+- **Eventos de dominio en proceso.** Desacopla servicios que deben reaccionar entre sí (p. ej., `user.created` → enviar correo de bienvenida → actualizar analíticas) sin llamadas directas.
+- **Distribución con comodines (fan-out).** Suscríbete a `order.*` para capturar cada evento del ciclo de vida de un pedido con un solo manejador.
+- **Orquestación entre módulos.** Un flujo de trabajo escucha los eventos de múltiples módulos sin convertirse en una dependencia directa de ninguno de ellos.
+- **Reproducción estilo pub/sub.** Un consumidor que se incorpora tarde obtiene el historial reciente de eventos y se pone al día.
+
+> Para entrega entre procesos usa [`titan-notifications`](./notifications.mdx) sobre Rotif o un bróker de mensajería real. `titan-events` es en proceso.
+
+## Inicio rápido {#quickstart}
+
+```typescript
+import { EventsModule } from '@omnitron-dev/titan-events';
+
+@Module({
+  imports: [
+    EventsModule.forRoot({
+      wildcard:     true,
+      delimiter:    '.',
+      maxListeners: 100,
+      history:      { enabled: true, maxSize: 1_000 },
+      metrics:      { enabled: true, slowThreshold: 100 },
+      concurrency:  10,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+```typescript
+import { OnEvent, EVENTS_SERVICE_TOKEN, EventsService }
+  from '@omnitron-dev/titan-events';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(EVENTS_SERVICE_TOKEN) private readonly events: EventsService) {}
+
+  @Public()
+  async create(input: CreateInput) {
+    const user = await this.repo.create(input);
+    await this.events.emitAsync('user.created', { id: user.id, email: user.email });
+    return user;
+  }
+}
+
+@Injectable()
+class WelcomeMailer {
+  @OnEvent({ event: 'user.created', async: true })
+  async onCreated(payload: { id: string; email: string }) {
+    await this.mailer.send(payload.email, 'Welcome');
+  }
+}
+```
+
+## `IEventsModuleOptions` {#ieventsmoduleoptions}
+
+| Opción              | Tipo                                                              | Valor predeterminado |
+| ------------------- | ----------------------------------------------------------------- | -------------------- |
+| `wildcard`          | `boolean` — habilitar patrones `*` / `**`                         | `true`               |
+| `delimiter`         | `string` — separador de espacios de nombres                       | `'.'`                |
+| `maxListeners`      | `number`                                                          | `100`                |
+| `verboseMemoryLeak` | `boolean`                                                         | —                    |
+| `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000`     |
+| `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
+| `onError`           | `(error, event, data) => void`                                    | —                    |
+| `schemas`           | `Record<string, ZodSchema>` — esquemas de carga útil de eventos   | —                    |
+| `concurrency`       | `number` — máximo de manejadores asíncronos concurrentes          | `10`                 |
+| `isGlobal`          | `boolean`                                                         | `true`               |
+
+También se exporta: `forRootAsync({ useFactory, inject? })`.
+
+## `EventsService` — la API {#eventsservice--the-api}
+
+### Modos de emisión {#emit-modes}
+
+```typescript
+// Sync — fire-and-forget; returns true if any listener accepted
+this.events.emit('user.created', payload);
+
+// Async — concurrent listeners; resolves when all handlers complete
+const results = await this.events.emitAsync('user.created', payload);
+
+// Serial — listeners run one after another; resolves with their results
+const serialResults = await this.events.emitSerial('user.created', payload);
+
+// Reduce — pipe payload through listeners, each transforming the previous result
+const final = await this.events.emitReduce('user.transform', input, initialValue);
+```
+
+| Método                                                  | Devuelve                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| `emit<T>(event, data?, options?)`                       | `boolean`                                                           |
+| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — valores de retorno de los manejadores            |
+| `emitAcknowledged<T>(event, data, { metadata }?)`       | `Promise<void>` tras entrega local aceptada (0.4.38+)               |
+| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                                    |
+| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                                        |
+
+`emitAsync` propaga los fallos de manejadores regulares y con comodines, incluyendo excepciones síncronas. Múltiples grupos fallidos producen un `AggregateError`. Las políticas de error de los manejadores siguen aplicándose. Espera y gestiona esta promesa en el límite de la operación; la entrega de eventos no revierte los efectos de dominio confirmados.
+
+### ¿Cuándo puede el productor confirmar un evento? {#acknowledged-delivery}
+
+A partir de 0.4.38, usa `emitAcknowledged` cuando el procesamiento de una fila del outbox requiera que un consumidor local termine. Espera a los manejadores inmediatos coincidentes de uno en uno, comenzando por los de mayor prioridad. Participan las suscripciones con comodines coincidentes y los decoradores descubiertos.
+
+El siguiente ejemplo se ejecuta íntegramente en un solo proceso. Instala versiones coincidentes de `@omnitron-dev/titan-events` y `@omnitron-dev/eventemitter`. En una aplicación Titan, usa el `EventsService` inyectado del inicio rápido.
+
+```typescript
+import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
+import { EventMetadataService, EventsService } from '@omnitron-dev/titan-events';
+
+const events = new EventsService(new EnhancedEventEmitter(), new EventMetadataService());
+const completed = new Set<string>();
+
+events.subscribe('report.ready', async (_data, metadata) => {
+  completed.add(metadata.id);
+});
+
+await events.emitAcknowledged('report.ready', { report: 'weekly' }, {
+  metadata: { id: 'report-42' },
+});
+console.log(completed.has('report-42')); // true
+await events.onDestroy();
+```
+
+| Qué ocurre | Qué observa el productor |
+| --- | --- |
+| Al menos un listener acepta el evento y todos finalizan | La promesa se resuelve. El productor puede confirmar la fila de forma condicional. |
+| Ningún listener coincide, o cada filtro omite el evento | La promesa se rechaza. Mantén la fila disponible para recuperación. |
+| Un manejador coincidente falla | Los listeners restantes siguen ejecutándose. La promesa se rechaza después de que finalicen. Múltiples fallos producen un `AggregateError`. |
+| La entrega depende de agrupación por lotes (batching), limitación de tasa (throttling), antirrebote (debouncing), listeners temporizados o propagación (bubbling) | La confirmación se rechaza. Usa manejadores inmediatos para esta ruta. |
+
+En un outbox durable, mantén el bloqueo de la fila, los efectos en la base de datos y la confirmación condicional dentro de una misma transacción de base de datos. Comprueba que exactamente una fila cambió. Deja que el outbox gestione los reintentos y reutilice el mismo `metadata.id`. Un fallo tras una llamada externa puede provocar otro intento, por lo que el sistema receptor debe deduplicar ese ID.
+
+Para cargas útiles sensibles, configura `history: { enabled: true, metadataOnly: true }`. Esto conserva el tópico, el ID del evento, la temporización y el estado de fallo. Se omiten las cargas útiles, los metadatos adicionales y el texto del error. Estos registros no se pueden reproducir.
+
+### Suscribirse / cancelar suscripción {#subscribe--unsubscribe}
+
+| Método                                                              | Devuelve                         |
+| ------------------------------------------------------------------- | -------------------------------- |
+| `subscribe(event, handler, options?)`                               | `IEventSubscription`             |
+| `once(event, handler, options?)`                                    | `IEventSubscription`             |
+| `subscribeMany(events[], handler, options?)`                        | `IEventSubscription[]`           |
+| `subscribeAll(handler, options?)`                                   | `IEventSubscription`             |
+| `unsubscribe(event, handler?)`                                      | `void`                           |
+| `unsubscribeAll()`                                                  | `void`                           |
+| `waitFor<T>(event, timeout?, filter?)`                              | `Promise<T>`                     |
+
+### Introspección / patrones {#introspection--patterns}
+
+| Método                                       | Propósito                                            |
+| -------------------------------------------- | ---------------------------------------------------- |
+| `getListenerCount(event)`                    | Número de listeners en un evento                     |
+| `getEventNames()`                            | Todos los nombres de eventos conocidos               |
+| `hasListeners(event)`                        | Comprobación de existencia                           |
+| `getStatistics(event?)`                      | Estadísticas por evento o de todo el bus             |
+| `getEventsInNamespace(namespace)`            | Eventos bajo `namespace.*`                           |
+| `filterEventsByPattern(pattern)`             | Coincidir eventos contra un patrón glob              |
+| `getListenersByPattern(pattern)`             | Listeners que coinciden con un patrón                |
+| `emitToPattern<T>(pattern, data?, options?)` | Emitir a cada evento que coincida con el patrón      |
+| `removeListenersByPattern(pattern)`          | Cancelar suscripción de forma masiva por patrón      |
+
+### Transacciones {#transactions}
+
+En **0.4.39**, `beginTransaction()` crea un lote en memoria de un solo uso. Úsalo cuando un evento posterior dependa de la [entrega confirmada](#acknowledged-delivery) del anterior. Registra los listeners antes de confirmar el lote.
+
+```typescript
+import type { EventsService } from '@omnitron-dev/titan-events';
+
+export async function announceReport(events: EventsService, approved: boolean) {
+  const batch = events.beginTransaction();
+  const report = { id: 'weekly-42' };
+  await batch.emit('report.saved', report, { metadata: { id: 'saved-42' } });
+  await batch.emit('report.indexed', report, { metadata: { id: 'indexed-42' } });
+  await batch.emit('report.announced', report, { metadata: { id: 'announced-42' } });
+  if (!approved) return batch.rollback();
+  await batch.commit();
+}
+```
+
+`emit` prepara cada carga útil y sus opciones por referencia. Mantén ambos sin cambios hasta que finalice la entrega. En las opciones solo se acepta `metadata`. Un `emit` resuelto significa que el elemento quedó en cola. Ningún manejador se ha ejecutado todavía.
+
+| Decisión o resultado | Qué se ejecuta | Qué puede hacer el llamador |
+| --- | --- | --- |
+| Aprobación rechazada | `rollback()` descarta los tres eventos | Iniciar un nuevo lote más adelante. |
+| Todos los eventos son confirmados | `commit()` entrega los tres eventos en orden | Continuar una vez que la promesa se resuelva. |
+| El segundo evento no tiene consumidor o un manejador falla | El primer evento se completó. El segundo puede tener efectos parciales. El tercero nunca comienza. | Gestionar el rechazo y conciliar el trabajo completado. |
+
+Tanto `commit` como `rollback` cierran el lote de inmediato, incluso antes de que un listener pueda volver a llamarlo. Tras un `commit` fallido, otro `commit`, `rollback` o `emit` se rechaza. No hay deshacer de efectos anteriores. Para recuperación entre reinicios, guarda los eventos en un outbox transaccional y deduplica por ID de evento en cada consumidor.
+
+**Actualización desde 0.4.38.** El búfer anterior podía rechazar una carga útil con un campo `fail` verdadero después de ponerla en cola. Su `commit` usaba `emit` ordinario, dejaba el búfer intacto y no esperaba la entrega asíncrona. Elimina los `commit` repetidos y comprueba que cada evento preparado tenga un consumidor inmediato antes de adoptar el nuevo comportamiento.
+
+## Decoradores {#decorators}
+
+### `@OnEvent(options)` {#oneventoptions}
+
+```typescript
+@OnEvent({
+  event:         'user.*',
+  async:         true,
+  priority:      10,
+  timeout:       5_000,
+  filter:        (data) => data.tenantId === 'enterprise',
+  transform:     (data) => normalizeUser(data),
+  errorBoundary: true,
+  onError:       (err, data) => log.warn('handler failed', { err, data }),
+})
+async onUserChange(data: UserEvent) { /* … */ }
+```
+
+### `@OnceEvent(options)` — ejecutar una vez y cancelar la suscripción {#onceeventoptions--fire-once-then-unsubscribe}
+
+```typescript
+@OnceEvent({ event: 'app.ready' })
+async warmCaches() { /* … */ }
+```
+
+### `@OnAnyEvent()` — comodín general {#onanyevent--wildcard-catch-all}
+
+### `@EmitEvent(options)` — emitir cuando se ejecuta un método {#emiteventoptions--emit-when-a-method-runs}
+
+```typescript
+@EmitEvent({
+  event:     'user.created',
+  mapResult: (user) => ({ id: user.id, email: user.email }),
+  mapError:  (err)  => ({ reason: err.message }),
+})
+async create(input: CreateInput) { /* … */ }
+```
+
+El interceptor se ejecuta **después** del método: si tiene éxito emite `<event>.success` (carga útil = `mapResult(result)` si se proporciona, de lo contrario el resultado sin procesar); si lanza una excepción emite `<event>.error` (carga útil = `mapError(error)` si se proporciona, de lo contrario el error) y la vuelve a lanzar. Las únicas opciones son `event`, `mapResult?` y `mapError?`.
+
+Hay dos aspectos al respecto que suelen sorprender, y ambos son silenciosos.
+
+**Los suscriptores deben usar los nombres con sufijo.** `event: 'user.created'` nunca emite `user.created`; suscribirse a ese nombre simple no recibe nada.
+
+**El emisor se busca por convención, no se inyecta.** El decorador lee `this.__eventEmitter__`, luego `this.eventEmitter`. En una instancia que no tenga ninguno de los dos, ejecuta el método y no emite nada: sin advertencia ni error. Un servicio que almacene el emisor como `events`, por ejemplo, no emitirá a través de este decorador. Expónlo como `eventEmitter` o `__eventEmitter__`; el nombre de la propiedad forma parte del contrato.
+
+### `@ScheduleEvent(options)` {#scheduleeventoptions}
+
+```typescript
+@ScheduleEvent({ event: 'user.welcome-followup', delay: 24 * 60 * 60 * 1000 })   // 24h delay
+async welcomeFollowup() { /* … */ }
+
+@ScheduleEvent({ event: 'reports.daily', cron: '0 9 * * *' })
+async dailyReport() { /* … */ }
+```
+
+Opciones: `event` (obligatorio), más una de `delay` (ms), `cron`, o `at` (un `Date`).
+
+### `@BatchEvents(options)` {#batcheventsoptions}
+
+Fusiona muchas emisiones en una sola entrega; es útil cuando un bucle ajustado dispararía miles de eventos idénticos. Las opciones `event`, `maxSize` y `maxWait` (ms) son todas obligatorias.
+
+### `@OnModuleEvent({ event, filter? })` — escuchar eventos de módulos del framework {#onmoduleevent-event-filter---listen-to-framework-module-events}
+
+### `@EventEmitter(namespace?)` — vinculación de emisor a nivel de clase {#eventemitternamespace--class-level-emitter-binding}
+
+## Semántica de comodines {#wildcard-semantics}
+
+Con `wildcard: true`:
+
+```typescript
+@OnEvent({ event: 'user.*' })       // user.created, user.deleted (one segment)
+@OnEvent({ event: 'user.**' })      // any nested suffix
+@OnEvent({ event: 'order.*.shipped' })  // order.{id}.shipped
+```
+
+La búsqueda de patrones se almacena en caché cuando es compatible, pero la entrega sigue dependiendo del número de suscripciones coincidentes y del trabajo de los manejadores. No existe garantía de emisión de extremo a extremo en tiempo constante.
+
+## Otros servicios expuestos {#other-services-exposed}
+
+| Servicio                      | Token                                | Propósito                                |
+| ----------------------------- | ------------------------------------ | ---------------------------------------- |
+| `EventsService`               | `EVENTS_SERVICE_TOKEN`               | API principal (arriba)                   |
+| `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Bus entre módulos                        |
+| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Historial de consultas y reproducción    |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Programación diferida / cron             |
+| `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Validación de esquemas                   |
+| `EVENT_EMITTER_TOKEN`         | —                                    | Emisor subyacente sin procesar           |
+| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Propagación de metadatos                 |
+| `EVENT_DISCOVERY_SERVICE_TOKEN`| —                                   | Descubrimiento de decoradores            |
+
+`EventValidationService.registerSchema(name, schema)` acepta esquemas de Zod,
+JSON Schema e implementaciones personalizadas de `ISchemaValidator`. Las fábricas dinámicas
+de emisores `forRoot` / `forRootAsync` actualmente no aplican la opción `schemas`
+declarada; registra los esquemas explícitamente e invoca la validación en la ruta
+que elijas. `forFeature({ events, schemas })` registra valores que los servicios actuales
+de descubrimiento y validación no consumen. Pasa objetos Zod
+directamente; el servicio adapta sus resultados de análisis a su contrato de validación.
+`validateData(name, payload)` devuelve un booleano; `validate(name, payload)`
+devuelve el resultado de la validación, incluidos los errores de campo.
+
+## Ciclo de vida {#lifecycle}
+
+`EventsService` implementa `onInit`, `onStart`, `onStop` y
+`onDestroy`. `onStart` y `onStop` solo registran logs; no drenan los manejadores
+en ejecución. `onDestroy` limpia las suscripciones y el estado en memoria. Detén los productores
+y espera a que finalice el trabajo iniciado antes de desmontar el contenedor.
+
+```mermaid
+flowchart LR
+  Producer[Service.emit] --> Bus[EventsService]
+  Bus --> Pattern{matching?}
+  Pattern -- exact --> H1[Handler A]
+  Pattern -- wildcard --> H2[Handler B]
+  Pattern -- catch-all --> H3[Handler C]
+  Bus --> History[EventHistoryService<br/>if history.enabled]
+  Bus --> Metrics[Stats]
+  Bus --> Sched[EventSchedulerService<br/>for delayed/cron]
+```
+
+## Antipatrones {#anti-patterns}
+
+- **Tratar los eventos en proceso como duraderos.** No lo son. Un reinicio →
+  los manejadores en ejecución se pierden. Para entrega al menos una vez, usa
+  `titan-notifications` sobre Rotif.
+- **Trabajo pesado en `emit` síncrono.** La emisión síncrona bloquea al publicador.
+  Usa `emitAsync` para manejadores limitados por E/S; reserva la emisión síncrona para
+  efectos secundarios de métricas o auditoría.
+- **Eventos sin esquema a escala.** Un error tipográfico en el nombre de un evento descarta
+  silenciosamente al oyente. Usa la opción `schemas` para eventos críticos
+  de producción.
+- **`subscribeAll` para analítica.** Captura cada evento del
+  proceso; es fácil dejarlo activo y agotar el presupuesto de oyentes.
+  Prefiere patrones con alcance delimitado.
+
+## Véase también {#see-also}
+
+- [`titan-notifications`](./notifications.mdx) — para entrega duradera
+  entre procesos
+- [`titan-scheduler`](./scheduler.mdx) — para semántica completa de cron/intervalos
+  (el módulo de eventos ofrece una emisión programada más ligera)

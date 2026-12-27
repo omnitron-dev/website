@@ -1,0 +1,287 @@
+---
+sidebar_position: 7
+id: "zh/titan/modules/security-checklist"
+slug: "/zh/docs/titan/modules/security-checklist"
+title: "安全检查清单"
+description: "面向生产环境部署的按模块安全加固指南。"
+locale: "zh"
+canonicalId: "titan/modules/security-checklist"
+canonicalSha256: "dfbcd716808eb9da"
+---
+
+# 安全检查清单 {#security-checklist}
+
+这是一份按模块划分的审计检查清单，聚焦于攻击者或疏忽大意的运维人员可能利用的风险点。在将 Titan 后端暴露至公网之前、在渗透测试准备期间，或作为合规性证明材料时，均可使用本清单。
+
+下文清单将每个模块视为独立且可能面临恶意输入的实体——无论您保护的是单个 API Pod 还是 50 个 Pod 的集群，各项检查项的要求都完全一致。
+
+## 攻击面概览 {#surface-area-overview}
+
+| 模块                       | 外部攻击面                                           | 主要风险                                       |
+| -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| `titan-auth`               | JWT 验证端点、JWKS URL                               | 算法混淆、密钥轮换                             |
+| `titan-cache`              | 无直接暴露（L1/L2 读取）                             | 敏感数据持久化在 L2（Redis）中                 |
+| `titan-database`           | SQL 执行路径                                         | 注入攻击、缺少 RLS、DSN 泄露                   |
+| `titan-discovery`          | 通过 Redis 写入注册表                                | 伪造注册、注册表污染                           |
+| `titan-events`             | 事件负载反序列化                                     | PII 泄露、不可信的处理器                       |
+| `titan-health`             | `/healthz/full` JSON（技术栈信息）                   | 信息泄露                                       |
+| `titan-lock`               | Redis 中的锁键                                       | 锁长期占用、所有权伪造                         |
+| `titan-metrics`            | `/metrics` 暴露端点 + 存储                           | 基数滥用、标签包含 PII                         |
+| `titan-notifications`      | 出站 Webhook、通道队列                               | Webhook 伪造、模板注入                         |
+| `titan-pm`                 | 子进程启动参数                                       | 通过 argv 泄露密钥、文件描述符继承             |
+| `titan-ratelimit`          | 按键存储的状态                                       | 未配置可信代理时的 IP 伪造                     |
+| `titan-redis`              | 直接 Redis 客户端                                    | 明文 AUTH、共享键空间                          |
+| `titan-scheduler`          | 存储的 cron 表达式                                   | 不可信的 cron → 强制负载                       |
+| `titan-telemetry-relay`    | WAL 文件、传输消息                                   | 文件权限、未签名的传输                         |
+| `config`（内置）           | 配置源                                               | 提交的默认配置中包含密钥                       |
+| `logger`（内置）           | 日志接收端                                           | 结构化日志中包含 PII                           |
+
+## 按模块安全加固 {#per-module-hardening}
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-auth</span>
+
+- [ ] **显式固定算法。** 切勿无条件接受传入 JWT 中声明的任何算法；请配置
+  `algorithm: 'RS256'`（或 `'ES256'` / `'HS256'`）并强制执行。JWT 规范的
+  历史上充斥着各类算法混淆 CVE 漏洞。
+- [ ] **JWT 密钥长度与来源。** HS256 密钥长度必须 ≥ 32 字节，且从密钥管理器
+  加载——切勿来自已提交的文件或默认值。
+- [ ] **支持 JWKS 轮换。** 对于 RS256/ES256，配置较短缓存 TTL（≤ 1 小时）
+  的 `jwksUrl`，以确保已吊销的密钥能够及时生效。
+- [ ] **用于 HS256 轮换的 `verificationKeys` 注册表。** 在使用新密钥签发令牌
+  之前先添加新密钥；仅在所有流通中的令牌全部过期后再移除旧密钥。
+- [ ] **令牌缓存 TTL ≤ 令牌生命周期。** 缓存的验证结果会绕过 JWKS 拉取；切勿
+  将缓存时间设为超过令牌的 `exp`。
+- [ ] **限制时钟偏差。** `clockTolerance`（单位为秒，或类似 `'5s'` 的 jose
+  字符串）默认值为 **0**——即完全不允许任何时钟偏差，因此来自时钟略微超前
+  服务器的令牌将无法通过 `nbf`/`iat` 校验，而恰好在当前时刻过期的令牌也无法
+  通过 `exp` 校验。仅将其设为满足集群时钟同步精度所需的最小范围：该时间窗口
+  同时也决定了已过期令牌仍可继续使用的时长。
+- [ ] **强制校验 `audience` 和 `issuer`。** 必须填写这两个选项；否则来自任何
+  服务的任何有效签名令牌都能通过认证。
+- [ ] **不要在记录 `InvalidTokenError` / `TokenExpiredError` 时附带令牌主体。**
+  仅记录 `code` 和 `kid`。
+- [ ] **不要在 URL 中传递 JWT。** 请使用 `Authorization: Bearer` 请求头。
+  URL 会留在代理日志、浏览器历史记录以及 referer 请求头中。
+
+### `titan-cache` {#titan-cache}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-cache</span>
+
+- [ ] **明确缓存数据保留策略。** L2 指的是所配置的适配器，并不一定是 Redis。
+  在向其中写入敏感数据之前，请先核查其持久化、备份及访问控制策略。认证状态
+  需要由权威存储来维护，不能仅依赖容易发生逐出的缓存。
+- [ ] **按租户隔离键命名空间。** 使用 `users:{tenantId}:{userId}`——如果存在
+  多租户数据，切勿使用裸露的 `users:{userId}`。
+- [ ] **始终设置 TTL。** 配置 `defaultTtl`；未设期限的键会永久滞留。
+- [ ] **缓存击穿防护。** 复用 `createCacheGetOrSet(cache)` 或多层缓存的
+  `getOrSet` 方法。单飞（single-flight）机制仅在进程本地生效，无法跨副本
+  协调外部副作用。
+- [ ] **未经哈希或长度限制，切勿直接将用户输入用作缓存键。** 数 MB 大小的键
+  会成为针对缓存本身的拒绝服务（DoS）攻击向量。
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-database</span>
+
+- [ ] **仅使用参数化查询。** Kysely 查询构建器默认采用参数化查询。如果必须使用
+  `sql.raw()`，请对输入执行白名单校验。
+- [ ] **在多租户表上启用 RLS。** 使用 `defineRLSSchema` + `rlsPlugin`——不要
+  依赖应用层的 WHERE 子句来强制实施隔离。
+- [ ] **对动态查询使用 `validateColumnNames`。** 当列名来自外部请求时，使用
+  [`validateColumnNames`](./database.mdx) 阻止注入攻击。
+- [ ] **从密钥管理器获取 DSN。** `connectionString` 应通过 `ConfigService`
+  从密钥源解析，而不是在代码中硬编码字面量。
+- [ ] **遵循最小权限原则的数据库用户。** 应用仅以拥有所需权限的角色连接数据库；
+  数据库迁移则使用单独的角色运行。
+- [ ] **在 `titan-health` 上设置 `enableDatabaseIndicator: true`**，以便探针在
+  负载均衡器继续转发流量之前及时发现数据库宕机。
+- [ ] **备份加密。** 虽超出本清单范围，但仍需确保：定期轮换加密密钥、保留
+  异地副本以及开展恢复演练。
+
+### `titan-discovery` {#titan-discovery}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-discovery</span>
+
+- [ ] **针对服务发现前缀配置 Redis ACL。** Pod 使用的 Redis 用户仅对
+  `titan:discovery:*` 拥有 `HSET`/`EXPIRE`/`PUBLISH` 权限——不得拥有全键空间
+  的访问权限。
+- [ ] **网络隔离。** 服务发现所用的 Redis 仅限集群内部访问；绝不能从公网直接
+  访问。
+- [ ] **心跳 TTL ≥ 3 × 间隔时间。** 若过早从注册表中剔除节点，当 Pod 只是
+  响应变慢而非真正宕机时，会引发雪崩式重连。
+- [ ] **只读消费者设置 `clientMode: true`。** 不承载服务的 Pod 不应具备注册
+  伪造节点的能力。
+- [ ] **不要通过公共 RPC 暴露 `discovery@…`。** 内部拓扑属于敏感信息。
+
+### `titan-events` {#titan-events}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-events</span>
+
+- [ ] **对每个事件通道启用 Schema 校验。** 服务间传递的无类型负载会构成广阔
+  的攻击面。
+- [ ] **事件中不包含 PII。** 事件通常会被记入日志或持久化至历史记录中——应假设
+  任何负载最终都可能进入 SIEM 系统。
+- [ ] **限制处理器并发数。** 慢速处理器不应拖垮整个事件总线并产生背压——请使用
+  按处理器配置的并发选项。
+- [ ] **限制历史记录 TTL。** 启用 `enableHistory: true` 而不设置 TTL 会导致
+  内存无限增长。
+
+### `titan-health` {#titan-health}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-health</span>
+
+- [ ] **开放 `/healthz` 和 `/readyz`；对完整 JSON 响应进行访问控制。** 详细的
+  `check()` 输出会暴露组件名称、错误消息和拓扑结构——仅限运维人员访问。
+- [ ] 如果您通过 HTTP 提供探针接口且不希望通过 RPC 进行检查，请设置
+  **`enableRpcService: false`**。
+- [ ] **配置检查器超时时间。** 挂起的检查器会阻塞整个探针——请将 `timeout`
+  设置为 ≤ 探针周期（默认 5 秒）。
+- [ ] **不在检查器消息中泄露密钥。** 不要在“database unhealthy”错误消息中
+  返回 DSN。
+
+### `titan-lock` {#titan-lock}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-lock</span>
+
+- [ ] **始终设置 TTL。** 持有锁的进程崩溃时不应永久占用锁。请将 TTL 设为可信的
+  最长作业耗时加上余量。
+- [ ] **强制校验所有权 UUID。** `acquireLock(key, ttlMs)` 会返回一个生成的
+  `lockId`（UUID）；在调用 `releaseLock(key, lockId)` /
+  `extendLock(key, lockId, ttlMs)` 时需将其传回。内置的 Lua 脚本会在释放时
+  校验 `lockId`。切勿直接使用 `DEL key` 释放锁。建议优先使用
+  `withLock(key, fn)`，以便自动完成释放。
+- [ ] **续期而非重置。** 在仍持有锁期间，使用 `extendLock(key, lockId, ttlMs)`
+  定期延长 TTL；不要采用先释放再重新获取的方式，这会引发竞态条件。
+- [ ] **合理控制锁粒度。** 每个资源对应一把单一的全局锁比层级锁更清晰；过深的
+  锁链容易诱发死锁。
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-metrics</span>
+
+- [ ] **为任何指标路由配置访问策略。** 如果应用通过 HTTP 暴露文本格式指标，
+  请将访问权限限制为运维读取方。该模块提供文本输出，但不会自动挂载 `/metrics`
+  端点。
+- [ ] **标签值中不包含 PII。** `{ userId }` 会为每个用户创建一条新时间序列——
+  这既会导致基数爆炸，也会造成 PII 泄露。标签应控制在 `tier`、`region`、
+  `status` 这类低基数维度。
+- [ ] **设置采集器 `appName` 和自定义 `labels.app`。** 来自多个服务的未打标签
+  指标会发生冲突。
+- [ ] **控制存储后端的访问权限。** 基于 Postgres 存储的指标会让任何拥有数据库
+  访问权限的人都能查看完整的历史数据。
+
+### `titan-notifications` {#titan-notifications}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-notifications</span>
+
+- [ ] **定期轮换 Webhook 签名密钥。** 配置 `webhookConfig.signatureSecret`
+  并在接收端进行签名验证。
+- [ ] **限制 Webhook 超时时间。** 默认为 5 秒；切勿无限期等待第三方端点响应。
+- [ ] **对模板引擎输入进行转义。** 模板会通过 `payload.data` 接收可能由攻击者
+  控制的数据；请确保模板引擎根据上下文执行恰当的转义（电子邮件使用 HTML 转义，
+  短信使用纯文本）。
+- [ ] **按接收方设置速率限制。** 配置 `rateLimiterConfig.defaultLimits`，防止
+  被攻破的账号借由您的服务向全网发送垃圾消息。
+- [ ] **在发送前遵循用户偏好设置。** `IPreferenceStore` 必须在投递前（而非
+  投递后）检查退订状态与免打扰（DND）时段。
+- [ ] **控制死信队列（DLQ）访问权限。** `subscribeToDLQ()` /
+  `requeueFromDLQ()` 会暴露未投递的负载——仅限运维人员访问。
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-pm</span>
+
+- [ ] **通过 env 而非 argv 传递密钥。** 进程参数会出现在 `ps`、`/proc/<pid>/cmdline` 以及崩溃转储中。请通过 `env: { SECRET: '...' }` 传递密钥。
+- [ ] **对于处理密钥的子进程，将 `stdio` 设为忽略或管道，切勿使用 `'inherit'`。** 继承模式会将子进程的输出泄露到父进程的标准输出中。
+- [ ] **设置重启限制。** 若未配置 `maxRestarts`，崩溃循环将成为针对监控进程的 CPU 拒绝服务（DoS）攻击面。
+- [ ] **限制健康检查命令的超时时间。** 模块中并不存在 `healthCheckTimeout`。单进程监控接受 `health: { interval, timeout, retries }` 配置（超时默认为 5000 ms）；进程池自身的检查没有单独的超时字段，而是受限于服务代理的 `requestTimeout`（默认为 30000 ms），该值对每次 RPC 调用生效。请谨慎设置这两项配置——进程池会串行执行检查，因此一个响应缓慢的 worker 最多可能使整轮扫描延迟 `requestTimeout` 时长。
+- [ ] **禁止使用不受信任的命令路径。** `command` 必须解析为已知的可执行文件——绝不能指向用户提供的路径。
+- [ ] **若对外暴露 `pm@1.0.0`，须进行审计。** 进程管理控制权等同于代码执行权限。最低需具备管理员角色，建议启用双向 TLS（mTLS）。
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-ratelimit</span>
+
+- [ ] **在受信任代理后按 IP 生成限流键。** 使用代理提供的客户端 IP（例如由受信任代理中间件解析的 `X-Forwarded-For`），而不是套接字对端地址。
+- [ ] **已认证请求应在限流键中包含用户或 API 密钥。** 仅使用 IP 作为限流键会误伤共享 NAT 出口的用户。
+- [ ] **对未认证端点设置 `queueEnabled: false`。** 排队会将本应拒绝的请求转化为后台待处理任务，成为 DoS 放大器。
+- [ ] **多 Pod 部署时使用 Redis 作为后端存储。** 内存限流仅在单个 Pod 内生效；轮换 Pod 会让攻击者得以重置限流计数。
+- [ ] **为每个应用配置独立的键空间。** 配置 `keyPrefix`，避免不同服务共享限流计数器。
+
+### `titan-redis` {#titan-redis}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-redis</span>
+
+- [ ] **连接托管 Redis 时启用 TLS。** 在客户端选项中配置 `tls: {}`，并校验证书。
+- [ ] **设置并定期轮换 `AUTH` 密码。** 密码应从密钥管理器获取，而非硬编码。
+- [ ] **按业务关注点隔离数据库。** 缓存、队列、限流、分布式锁、服务发现应使用各自独立的 `db:` 索引（参见[模块映射](./module-map.mdx#where-redis-sits)表格）。
+- [ ] **确保 `enableReadyCheck` 和 `lazyConnect` 与重连策略保持一致。**
+- [ ] **限制离线队列规模。** 本模块和 ioredis 中均不存在 `commandQueueMaxLength`。在 Redis 不可达期间防止内存激增的正确配置是 `enableOfflineQueue: false`（立即让命令失败而不是缓冲排队）以及 `maxRetriesPerRequest`，这两项参数都会透传给 ioredis。
+- [ ] **禁用高危命令。** 在共享环境中，通过服务端 `rename-command` 禁用或重命名 `FLUSHALL`、`FLUSHDB`、`KEYS`、`CONFIG` 等命令。
+
+### `titan-scheduler` {#titan-scheduler}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-scheduler</span>
+
+- [ ] **禁止直接使用用户提供的 cron 表达式。** `@Cron` 字符串应由开发者编写。如果确实需要接收用户的调度计划（如多租户 SaaS 场景），请根据允许列表中的模式进行校验。
+- [ ] **限制任务运行时间。** 未设置超时的长耗时任务会导致漏触发积压；请为每个任务配置 `timeout`。
+- [ ] **控制持久化后端的访问权限。** 其访问控制要求与数据库相同：持久化的任务记录会暴露系统运行的内容及执行时间。
+- [ ] **确保 `@Cron` 处理函数具备幂等性。** 漏触发重放语义可能导致某些任务被执行两次；请在设计上予以兼容。
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-telemetry-relay</span>
+
+- [ ] **将 WAL 文件权限设为 `0600`。** WAL 中包含缓冲的指标和日志载荷——WAL 可读就意味着可观测性数据可读。
+- [ ] **在生产者与聚合器之间使用签名传输。** 通过基于 TLS 的 Netron 传输层或双向认证通道运行。
+- [ ] **控制聚合器的访问权限。** 任何能读取聚合器存储的人都能读取所有服务的遥测数据。
+
+### `config`（内置） {#config-built-in}
+
+<span class="module-badge">内置 · @omnitron-dev/titan/module/config</span>
+
+- [ ] **提交的文件中不得包含密钥。** `config/default.yaml` 仅用于存放默认值；`config/local.yaml` 应加入 git 忽略列表；密钥应来自环境变量或密钥管理器数据源。
+- [ ] **Schema 应覆盖所有必需的配置键。** 配置错误必须在启动阶段暴露并失败，而不是等到首次依赖调用时才报错。
+- [ ] **生产环境中对连接字符串设置 `watchForChanges: false`。** 热重载数据库 URL 并不会重新绑定已打开的连接池——热重载仅应保留给可安全动态切换的值（如日志级别、功能开关）。
+- [ ] **通过 `ConfigService` 读取配置，切勿直接读取 `process.env`。** 直接读取会绕过分层配置源并破坏测试。
+
+### `logger`（内置） {#logger-built-in}
+
+<span class="module-badge">内置 · @omnitron-dev/titan/module/logger</span>
+
+- [ ] **启用个人身份信息（PII）脱敏处理器。** 为可能包含邮箱、手机号或银行卡数据的字段配置脱敏处理器。
+- [ ] **使用符合生产环境要求的日志级别。** 生产环境应设为 `info` 或 `warn`；`debug` 仅用于限时排查问题。
+- [ ] **禁止在 `error.message` 中包含原始密钥。** 异常会被捕获并记录到日志中；请确保在抛出前清理包含敏感信息的错误消息。
+- [ ] **为日志接收端配置防篡改传输。** 在合规场景下应使用仅追加（append-only）的签名传输通道。
+
+## 横切关注点 {#cross-cutting}
+
+### 传输与网络 {#transport--network}
+
+- [ ] **未启用认证与 TLS 时，切勿将 Netron 端口暴露在公网。**
+- [ ] **集群内部服务固定部署在私有 VPC 内。**
+- [ ] **控制出站流量。** 对出站 Webhook 和 JWKS 拉取请求配置白名单。
+
+### 密钥管理 {#secrets-management}
+
+- [ ] **所有密钥均通过密钥管理器获取**（如 AWS Secrets Manager、Vault 等）。切勿将密钥静态存储在容器镜像的环境变量中。
+- [ ] **演练并验证密钥轮换操作手册。** 实现零停机轮换需要结合 `titan-auth` 的多密钥支持、`titan-redis` 的 ACL 重命名以及 `ConfigService` 的配置重载能力。
+
+### 审计日志 {#audit-logging}
+
+- [ ] **管理员操作需记录操作者与执行结果。** 包括强制释放锁、进程管理（PM）管理员 RPC、手动发送通知、手动触发调度器等操作。
+- [ ] **将日志投递至仅追加（append-only）存储。** 仅保留本地文件无法满足合规要求。
+
+### 依赖健康管理 {#dependency-hygiene}
+
+- [ ] **保持 `pnpm audit` 检查无异常。** 传递依赖中的已知 CVE 漏洞应在 SLA 规定时间内修复。
+- [ ] **将模块固定到已知版本。** 开发阶段可使用 `^` 版本范围；在 CI 中应通过 lockfile 锁定版本。
+
+## 另请参阅 {#see-also}
+
+- [最佳实践 / 可观测性](../best-practices/observability.md) — 可与本检查清单配合使用
+- [Token 与 RPC 参考](./tokens-reference.mdx#hardening-checklist) — RPC 暴露面具体加固指南
+- [Netron / 身份认证](../netron/authentication.md)
+- [生命周期参考](./lifecycle-reference.mdx) — 了解各阶段运行内容有助于开展安全审计

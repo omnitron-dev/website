@@ -1,0 +1,432 @@
+---
+id: "pl/titan/modules/scheduler"
+slug: "/pl/docs/titan/modules/scheduler"
+title: "Harmonogram zadań titan-scheduler"
+description: "Planuj zadania cron, interwałowe i jednorazowe oraz sprawdzaj, jak działają i jak się zatrzymują."
+locale: "pl"
+canonicalId: "titan/modules/scheduler"
+canonicalSha256: "6a45e2e5458d6875"
+---
+
+# Harmonogram zadań titan-scheduler {#titan-scheduler}
+
+<span class="module-badge">oficjalny · @omnitron-dev/titan-scheduler</span>
+
+Planowanie zadań cron, interwałowych i opartych na limicie czasu (timeout) z automatycznym wykrywaniem udekorowanych metod, wymienną warstwą persystencji (pamięć / Redis / baza danych), opcjonalną koordynacją rozproszoną, ponawianiem i wycofywaniem (retry/backoff) na poziomie pojedynczego zadania, limitami współbieżności, wzorcem listenerów oraz kontrolowanym zamykaniem uwzględniającym cykl życia aplikacji.
+
+```bash
+pnpm add @omnitron-dev/titan-scheduler
+```
+
+## Kiedy warto użyć {#when-you-need-it}
+
+- **Cykliczne zadania w tle.** Czyszczenie w stylu cron, raporty godzinowe,
+  nocne agregacje.
+- **Odpytywanie interwałowe.** Odpytywanie zewnętrznego systemu co N sekund.
+- **Akcje opóźnione.** Zaplanowanie jednorazowego timera po upływie N ms od
+  rejestracji.
+- **Zadania rozproszone.** Flota wielu podów, w której wymagane jest wykonanie
+  dokładnie jeden raz (połącz z [`titan-lock`](./lock.mdx) lub użyj wbudowanej
+  koordynacji rozproszonej).
+
+## Szybki start {#quickstart}
+
+```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+
+@Module({
+  imports: [
+    SchedulerModule.forRoot({
+      enabled:         true,
+      timezone:        'UTC',
+      persistence:     { enabled: true },           // in-memory default
+      metrics:         { enabled: true },
+      maxConcurrent:   10,
+      shutdownTimeout: 30_000,
+    }),
+  ],
+  providers: [TasksService],
+})
+class AppModule {}
+```
+
+### Dekorowanie metod {#decorate-methods}
+
+```typescript
+import {
+  Schedulable,
+  Cron, CronExpression,
+  Interval,
+  Timeout,
+} from '@omnitron-dev/titan-scheduler';
+
+@Injectable()
+@Schedulable()
+class TasksService {
+  @Cron(CronExpression.EVERY_HOUR, { timezone: 'UTC' })
+  async hourlySync() { /* … */ }
+
+  @Interval(30_000, { name: 'queue-poll' })
+  async pollQueue() { /* … */ }
+
+  @Timeout(5_000)
+  async runOnceAfterBoot() { /* … */ }
+}
+```
+
+Serwis wykrywania odnajduje udekorowane metody podczas `onInit` i
+rejestruje je w harmonogramie.
+
+### Konfiguracja asynchroniczna {#async-configuration}
+
+```typescript
+SchedulerModule.forRootAsync({
+  imports: [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    enabled:       config.get('scheduler.enabled'),
+    persistence:   { enabled: true, provider: new RedisPersistenceProvider(redis) },
+    maxConcurrent: config.get('scheduler.concurrency'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+W przypadku planowania rozproszonego (wielowęzłowego) podaj również `lockProvider` —
+zobacz sekcję [Koordynacja rozproszona](#distributed-coordination) poniżej.
+
+## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
+
+| Opcja               | Typ                                                                           | Domyślnie     |
+| ------------------- | ----------------------------------------------------------------------------- | ------------- |
+| `enabled`           | `boolean`                                                                     | `true`        |
+| `timezone`          | `string`                                                                      | —             |
+| `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
+| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
+| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
+| `retry`             | `IRetryOptions` — globalna polityka ponawiania                                | —             |
+| `maxConcurrent`     | `number`                                                                      | —             |
+| `queueSize`         | `number`                                                                      | —             |
+| `queueTimeout`      | `number` (ms)                                                                 | —             |
+| `debug`             | `boolean`                                                                     | —             |
+| `shutdownTimeout`   | `number` (ms) — okno wygaszania (grace window)                                | `30_000`      |
+| `healthCheck`       | `{ enabled, path? }`                                                          | —             |
+| `listeners`         | `IJobListener[]` — globalne listenery                                         | —             |
+| `lockProvider`      | `ISchedulerLockProvider` — wymagany, gdy ustawiono `distributed.enabled` (SC-1) | —           |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — nadpisanie wbudowanych dostawców | —             |
+
+Podczas zamykania harmonogram przestaje emitować takty zegara i wysyła sygnał do zadań będących w trakcie wykonania.
+Zadania oczekujące w kolejce oraz zaplanowane ponowienia wygasają bez uruchamiania nowego handlera.
+Handlery wymagające posprzątania stanu otrzymują pozostałą część czasu z `shutdownTimeout`.
+Ustaw zero, aby zakończyć natychmiast. Handler, który ignoruje anulowanie, może
+nadal działać po upływie tego terminu. Zarówno `maxConcurrent`, jak i
+`queueSize` ograniczają przyjmowanie pracy; przepełniona kolejka odrzuca nowe zadania.
+
+## Dekoratory {#decorators}
+
+### `@Cron(expression, options?)` {#cronexpression-options}
+
+```typescript
+@Cron('0 3 * * *', { timezone: 'UTC', immediate: false })
+async nightly() { /* runs at 03:00 UTC daily */ }
+
+@Cron(CronExpression.EVERY_5_MINUTES)
+async refresh() { /* … */ }
+```
+
+Opcje:
+
+| Pole            | Typ                               |
+| --------------- | --------------------------------- |
+| `timezone?`     | `string`                          |
+| `utcOffset?`    | `number`                          |
+| `startTime?`    | `Date \| string`                  |
+| `endTime?`      | `Date \| string`                  |
+| `immediate?`    | `boolean` — uruchom raz na starcie |
+| (oraz `IBaseJobOptions` — zobacz poniżej) | |
+
+### `@Interval(ms, options?)` {#intervalms-options}
+
+```typescript
+@Interval(60_000, { immediate: true })
+async heartbeat() { /* runs immediately then every 60s */ }
+```
+
+### `@Timeout(ms, options?)` {#timeoutms-options}
+
+```typescript
+@Timeout(10_000)
+async runOnceAfterBoot() { /* fires 10s after registration */ }
+```
+
+### `@Schedulable()` {#schedulable}
+
+Znacznik na poziomie klasy; opcjonalny, ale zalecany dla przejrzystości.
+Serwis wykrywania odnajduje metody `@Cron`/`@Interval`/`@Timeout` w
+dowolnej klasie `@Injectable()`.
+
+### `IBaseJobOptions` — wspólne dla wszystkich typów zadań {#ibasejoboptions--shared-across-all-job-types}
+
+| Pole              | Typ                                                                   |
+| ----------------- | --------------------------------------------------------------------- |
+| `name?`           | `string` — jawna nazwa zadania                                        |
+| `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
+| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
+| `onError?`        | `(error: Error) => void \| Promise<void>`                             |
+| `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
+| `disabled?`       | `boolean` — nie uruchamiaj automatycznie                              |
+| `timeout?`        | `number` (ms) — maksymalny czas wykonania                             |
+| `persist?`        | `boolean` — zapisuj u dostawcy persystencji                           |
+| `metadata?`       | `Record<string, any>`                                                 |
+| `preventOverlap?` | `boolean` — odrzucaj współbieżne wykonania tego samego zadania        |
+
+### Zadanie, którego nie udało się zarejestrować, zatrzymuje uruchamianie {#a-job-that-fails-to-register-stops-the-boot}
+
+`disabled: true` to jedyny sposób, w jaki zadanie może zostać po cichu pominięte — i jest ono pomijane po cichu
+właśnie dlatego, że o to poprosiłeś.
+
+Każdy inny błąd rejestracji rzuca teraz wyjątek podczas uruchamiania, zamiast pomijać
+zadanie. Najbardziej realnym przypadkiem jest kolizja nazw: dwie definicje zgłaszające tę samą
+nazwę sprawiają, że `registerJob` rzuca błąd konfliktu — `Job with this name already
+exists: <name>` — podczas gdy wcześniej kolidujące zadanie było
+odrzucane bez żadnego wpisu w logach: aplikacja zgłaszała pomyślny start, a
+pierwszym objawem było zadanie nocne, które się nie wykonało. Nadawaj zadaniom unikalne
+wartości `name` albo pomiń `name`, pozwalając na automatyczne wygenerowanie nazwy.
+
+Jest to spójne z zachowaniem modułu w innych sytuacjach, w których konfiguracja byłaby
+po cichu błędna: `onStart` odmawia uruchomienia trybu rozproszonego bez
+dostawcy blokad, zamiast pozwolić każdej instancji uruchamiać każde zadanie.
+
+## Enum `CronExpression` {#cronexpression-enum}
+
+```typescript
+import { CronExpression } from '@omnitron-dev/titan-scheduler';
+
+CronExpression.EVERY_SECOND          // '* * * * * *'
+CronExpression.EVERY_5_SECONDS       // '*/5 * * * * *'
+CronExpression.EVERY_30_SECONDS      // '*/30 * * * * *'
+CronExpression.EVERY_MINUTE          // '*/1 * * * *'
+CronExpression.EVERY_5_MINUTES       // '*/5 * * * *'
+CronExpression.EVERY_HOUR            // '0 * * * *'
+CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
+// …through EVERY_YEAR = '0 0 1 1 *'
+```
+
+## `SchedulerService` {#schedulerservice}
+
+Większość zadań jest rejestrowana deklaratywnie za pomocą powyższych dekoratorów. Aby
+zarejestrować zadanie **dynamicznie** w czasie działania aplikacji, wstrzyknij serwis i użyj
+`addCronJob` / `addInterval` / `addTimeout` — każda z tych metod przyjmuje `name`,
+wzorzec, handler oraz opcjonalne opcje zadania:
+
+```typescript
+import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
+
+@Service({ name: 'jobs' })
+class JobsService {
+  constructor(@Inject(SCHEDULER_SERVICE_TOKEN) private readonly scheduler: SchedulerService) {}
+
+  @Public()
+  async runAfter(ms: number, payload: unknown) {
+    this.scheduler.addTimeout(
+      `once:${crypto.randomUUID()}`,
+      ms,
+      async () => { /* … fires once after `ms` … */ },
+      { metadata: { payload } },
+    );
+  }
+}
+```
+
+| Metoda                                                       | Przeznaczenie                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| `addCronJob(name, expression, handler, options?)`            | Dynamiczna rejestracja i zaplanowanie zadania cron           |
+| `addInterval(name, ms, handler, options?)`                   | Rejestracja i zaplanowanie zadania interwałowego             |
+| `addTimeout(name, ms, handler, options?)`                    | Rejestracja i zaplanowanie jednorazowego zadania timeout     |
+| `triggerJob(name)`                                           | Natychmiastowe uruchomienie zadania (omija blokadę rozproszoną) |
+| `stopJob(name)` / `startJob(name)`                           | Zatrzymanie (wstrzymanie) / ponowne zaplanowanie zadania po nazwie |
+| `deleteJob(name)`                                            | Zatrzymanie i usunięcie zadania (wraz z jego utrwalonym rekordem) |
+| `getJob(name)`                                               | Pobranie pojedynczego zadania po nazwie                      |
+| `getAllJobs()`                                               | Wszystkie zarejestrowane zadania                             |
+| `findJobs(filter)`                                           | Filtrowanie zadań (`IJobFilterOptions`)                      |
+| `getMetrics()`                                               | Metryki harmonogramu (`ISchedulerMetrics \| null`)           |
+| `isRunning()`                                                | Informacja, czy harmonogram został uruchomiony               |
+
+> Zadania są identyfikowane po **nazwie**, a nie po nieprzejrzystym identyfikatorze. Cykl życia (`onInit` /
+> `onStart` / `onStop`) jest sterowany przez framework — w przypadku zadań zdefiniowanych dekoratorami
+> rzadko wywołujesz te metody samodzielnie.
+
+## Dostawcy persystencji {#persistence-providers}
+
+| Klasa dostawcy                  | Persystencja                                                 |
+| ------------------------------- | ------------------------------------------------------------ |
+| `InMemoryPersistenceProvider`   | Domyślny — przechowuje w pamięci ostatnie 100 wykonań dla każdego zadania |
+| `RedisPersistenceProvider`      | Przechowywanie zadań i wykonań w Redis; przetrwa restart     |
+| `DatabasePersistenceProvider`   | Oparty na SQL; trwała, transakcyjna historia                 |
+
+Zaimplementuj `IPersistenceProvider`:
+
+```typescript
+interface IPersistenceProvider {
+  saveJob(job: IScheduledJob): Promise<void>;
+  loadJob(id: string): Promise<IScheduledJob | null>;
+  loadAllJobs(): Promise<IScheduledJob[]>;
+  deleteJob(id: string): Promise<void>;
+  saveExecutionResult(result: IJobExecutionResult): Promise<void>;
+  loadExecutionHistory(jobId: string, limit?: number): Promise<IJobExecutionResult[]>;
+  clear(): Promise<void>;
+}
+```
+
+## Koordynacja rozproszona {#distributed-coordination}
+
+W przypadku wdrożeń wielopodowych dostępne są dwie ścieżki:
+
+### A) Konfiguracja rozproszona na poziomie modułu (SC-1) {#a-module-level-distributed-config-sc-1}
+
+Gdy `distributed.enabled` ma wartość `true`, przed każdym zaplanowanym wyzwoleniem
+harmonogram pozyskuje blokadę dla danego okna czasowego wyzwolenia, dzięki czemu konkretne wyzwolenie wykonuje się na
+**dokładnie jednym** węźle; pozostałe węzły je pomijają. Wymaga to
+**dostawcy blokad** — obiektu implementującego `ISchedulerLockProvider`
+(`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`). Przekaż go jako
+opcję modułu `lockProvider` (lub zarejestruj pod tokenem
+`SCHEDULER_LOCK_TOKEN`). `DistributedLockService` z `titan-lock` jest
+kompatybilny strukturalnie i może być użyty bezpośrednio.
+
+> **Fail-fast.** Jeśli `distributed.enabled` ma wartość `true`, ale nie podłączono żadnego dostawcy blokad,
+> harmonogram rzuca wyjątek przy starcie, zamiast po cichu uruchamiać
+> każde zadanie na każdym węźle.
+
+```typescript
+import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+SchedulerModule.forRootAsync({
+  imports: [TitanLockModule.forRoot({ /* … */ })],
+  useFactory: (locks) => ({
+    distributed: {
+      enabled: true,
+      lockTTL: 60_000,
+      nodeId:  process.env.HOSTNAME,
+    },
+    lockProvider: locks,    // ISchedulerLockProvider (DistributedLockService is compatible)
+  }),
+  inject: [LOCK_SERVICE_TOKEN],
+})
+```
+
+Pole `distributed.lockProvider?: 'redis' | 'database'` pełni wyłącznie funkcję
+informacyjnej etykiety opisującej rodzaj magazynu danych; właściwą
+koordynację realizuje dostarczona instancja `lockProvider`.
+Harmonogram utrzymuje każdą blokadę pojedynczego wyzwolenia przez cały czas `lockTTL` i nie
+zwalnia jej wcześniej (dzięki czemu węzeł spóźniony z powodu rozbieżności zegarów nie uruchomi ponownie tego samego
+wyzwolenia).
+
+### B) `@WithDistributedLock` na poziomie zadania {#b-per-job-withdistributedlock}
+
+```typescript
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Cron(CronExpression.EVERY_HOUR)
+@WithDistributedLock('jobs:hourly-report', 10 * 60_000)
+async hourlyReport() { /* exactly one pod runs this per hour */ }
+```
+
+Blokowanie na poziomie pojedynczego zadania zapewnia precyzyjniejszą kontrolę (koordynowane są wyłącznie udekorowane zadania,
+a blokada jest zwalniana natychmiast po powrocie z metody);
+koordynacja na poziomie modułu (A) obejmuje jednocześnie **każde** zadanie i utrzymuje
+blokadę każdego wyzwolenia przez pełny czas `lockTTL`.
+
+## Listenery {#listeners}
+
+```typescript
+const auditListener: IJobListener = {
+  onJobStart:    async (job, ctx) => { /* … */ },
+  onJobComplete: async (job, result) => { /* … */ },
+  onJobError:    async (job, error, ctx) => { /* … */ },
+  onJobRetry:    async (job, attempt, error) => { /* … */ },
+  onJobCancelled: async (job, reason) => { /* … */ },
+};
+
+SchedulerModule.forRoot({ listeners: [auditListener] });
+```
+
+Użyj do ujednoliconej obserwowalności (metryki, alertowanie, ścieżki audytu)
+bez wiązania treści poszczególnych zadań z kwestiami telemetrii.
+
+## Enumy statusu i priorytetu {#status--priority-enums}
+
+```typescript
+// JobStatus is a const-object string union:
+//   'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused' | 'retrying'
+const JobStatus = {
+  PENDING: 'pending', RUNNING: 'running', COMPLETED: 'completed',
+  FAILED: 'failed', CANCELLED: 'cancelled', PAUSED: 'paused', RETRYING: 'retrying',
+} as const;
+
+enum JobPriority {
+  CRITICAL = 0,
+  HIGH     = 1,
+  NORMAL   = 2,
+  LOW      = 3,
+  IDLE     = 4,
+}
+```
+
+## Cykl życia {#lifecycle}
+
+`SchedulerService` implementuje:
+
+- `async onInit()` — wczytuje utrwalone zadania, uruchamia wykrywanie udekorowanych
+  metod i automatycznie startuje, jeśli `enabled: true`.
+- `async onStart()` — aktywuje wszystkie zarejestrowane zadania i emituje
+  `SCHEDULER_STARTED`.
+- `async onStop()` — zatrzymuje interwały / zadania cron, czeka maksymalnie
+  `shutdownTimeout` na zakończenie działających zadań i utrwala stan.
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: register / addCronJob()
+  PENDING --> RUNNING: trigger fires
+  RUNNING --> COMPLETED: success
+  RUNNING --> FAILED: error & no retries left
+  RUNNING --> RETRYING: error & retries remain
+  RETRYING --> RUNNING: backoff elapsed
+  RUNNING --> CANCELLED: cancel
+  PENDING --> PAUSED: stopJob()
+  PAUSED --> PENDING: startJob()
+  COMPLETED --> PENDING: next cron tick
+  FAILED --> PENDING: startJob()
+```
+
+## Tokeny {#tokens}
+
+| Token                                 |
+| ------------------------------------- |
+| `SCHEDULER_SERVICE_TOKEN`             |
+| `SCHEDULER_CONFIG_TOKEN`              |
+| `SCHEDULER_REGISTRY_TOKEN`            |
+| `SCHEDULER_EXECUTOR_TOKEN`            |
+| `SCHEDULER_PERSISTENCE_TOKEN`         |
+| `SCHEDULER_METRICS_TOKEN`             |
+| `SCHEDULER_DISCOVERY_TOKEN`           |
+| `SCHEDULER_LISTENERS_TOKEN`           |
+| `SCHEDULER_LOCK_TOKEN`                |
+
+## Antywzorce {#anti-patterns}
+
+- **Długotrwałe zadania z krótkimi interwałami.** `@Interval(1_000)`
+  z ciałem trwającym 5 s powoduje kolejkowanie. Ustaw `preventOverlap: true`
+  lub skróć ciało zadania.
+- **Odpytywanie w stylu crona dla wyzwalaczy wymagających niskich opóźnień.**
+  Cron ma rozdzielczość ≥1 s. Aby reagować w czasie poniżej sekundy, użyj
+  `titan-events` lub kolejki komunikatów.
+- **Pominięcie trwałości na produkcji.** Bez trwałości zadania znikają
+  po restarcie. Użyj `RedisPersistenceProvider` lub `DatabasePersistenceProvider`.
+- **Koordynacja rozproszona bez dostrojenia TTL blokady.** Wartość TTL
+  blokady musi przekraczać najgorszy możliwy czas trwania zadania,
+  w przeciwnym razie inny pod przejmie je w trakcie wykonywania.
+
+## Zobacz także {#see-also}
+
+- [`titan-lock`](./lock.mdx) — łącz z `@WithDistributedLock` dla każdego zadania
+- [`titan-metrics`](./metrics.mdx) — automatycznie zbiera metryki harmonogramu, jeśli załadowane są oba moduły
+- [`titan-health`](./health.mdx) — udostępnia `SchedulerHealthIndicator`

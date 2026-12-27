@@ -1,0 +1,246 @@
+---
+id: "ko/titan/modules/lock"
+slug: "/ko/docs/titan/modules/lock"
+title: "titan-lock 분산 락"
+description: "Redis 기반 락을 획득, 갱신 및 해제하고 소유권 상실 상황을 처리합니다."
+locale: "ko"
+canonicalId: "titan/modules/lock"
+canonicalSha256: "402eadc4b531037a"
+---
+
+# titan-lock {#titan-lock}
+
+<span class="module-badge">공식 · @omnitron-dev/titan-lock</span>
+
+UUIDv7 기반 소유권, Lua 스크립트 기반의 원자적 비교 후 삭제(compare-and-delete) 해제, 자동 연장을 지원하는 TTL 리스(lease), 지수 백오프(exponential backoff)가 적용된 재시도 설정, 그리고 지속적인 경합 상황에서 로그 스팸을 억제하기 위한 작업별 실패 추적 기능을 제공하는 Redis 기반 분산 락입니다.
+
+[`titan-redis`](./redis.mdx)가 필요합니다(피어 의존성).
+
+```bash
+pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
+```
+
+Redis 리스(lease)는 일시 정지(pause)나 네트워크 분할(partition) 중에 만료될 수 있습니다. 갱신과 UUID 소유권은 일부 경쟁 상태(race condition)를 방지하지만, 외부 쓰기를 펜싱(fence)하거나 정확히 한 번(exactly-once) 실행을 보장하지는 않습니다. 이러한 요구 사항에는 트랜잭션 멱등성(idempotency)이나 스토리지 펜싱을 사용하십시오. 대기 중인 모든 락을 해제하는 모듈 종료 훅(shutdown hook)은 제공되지 않습니다.
+
+## 사용 사례 {#when-you-need-it}
+
+- **플릿 전반에서 리스(lease)로 조율되는 작업** — 동일한 스케줄러를 실행하는 여러 파드 중 단 하나만 특정 실행을 수행해야 하는 경우.
+- **프로세스 간 임계 영역(critical section)** — 결제 기록, 큐 비우기, 고유 리소스 할당 등.
+- **조율된 마이그레이션** — 단 하나의 파드만 스키마 업그레이드를 실행해야 하는 경우.
+
+## 빠른 시작 {#quickstart}
+
+```typescript
+import { TitanLockModule } from '@omnitron-dev/titan-lock';
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    TitanLockModule.forRoot({
+      defaultTtl:        30_000,        // ms
+      keyPrefix:         'lock',
+      defaultRetries:    3,
+      defaultRetryDelay: 100,            // ms — exponential backoff applied per attempt
+    }),
+  ],
+})
+class AppModule {}
+```
+
+비동기 설정:
+
+```typescript
+TitanLockModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    defaultTtl:        config.get('locks.ttl'),
+    redisClientName:   config.get('locks.redisNamespace'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `ILockModuleOptions` {#ilockmoduleoptions}
+
+| 옵션                | 타입          | 기본값   |
+| ------------------- | ------------- | -------- |
+| `defaultTtl`        | `number` (ms) | `30_000` |
+| `keyPrefix`         | `string`      | `'lock'` |
+| `defaultRetries`    | `number`      | `3`      |
+| `defaultRetryDelay` | `number` (ms) | `100`    |
+| `redisClientName`   | `string`      | —        |
+| `isGlobal`          | `boolean`     | `false`  |
+
+## `DistributedLockService` — API {#distributedlockservice--the-api}
+
+```typescript
+import { DistributedLockService, LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+@Service({ name: 'billing' })
+class BillingService {
+  constructor(@Inject(LOCK_SERVICE_TOKEN) private readonly locks: DistributedLockService) {}
+
+  @Public()
+  async charge(invoiceId: string) {
+    return this.locks.withLock(`invoice:${invoiceId}`, async () => {
+      return this.processCharge(invoiceId);
+    }, { ttl: 30_000, retries: 3 });
+  }
+}
+```
+
+### 저수준 API — 명시적 획득 / 해제 {#low-level--explicit-acquire--release}
+
+| 메서드                           | 반환값           | 용도                                            |
+| -------------------------------- | ---------------- | ----------------------------------------------- |
+| `acquireLock(key, ttlMs)`        | `string \| null` | 성공 시 락 ID(UUIDv7), 이미 점유된 경우 `null`  |
+| `releaseLock(key, lockId)`       | `boolean`        | 해제 성공 시 `true`, 소유자가 아닌 경우 `false` |
+| `extendLock(key, lockId, ttlMs)` | `boolean`        | 연장 성공 시 `true`, 소유자가 아닌 경우 `false` |
+| `isLocked(key)`                  | `boolean`        | 현재 누군가 키를 점유하고 있는지 여부           |
+| `getLockTtl(key)`                | `number` (ms)    | 남은 TTL; 만료 없음 `-1`, 존재하지 않음 `-2`    |
+
+```typescript
+const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
+if (!lockId) return; // someone else has it
+
+try {
+  await doWork();
+
+  // Halfway through, the work is taking longer than expected — extend.
+  await this.locks.extendLock('jobs:cleanup', lockId, 60_000);
+
+  await finishWork();
+} finally {
+  await this.locks.releaseLock('jobs:cleanup', lockId);
+}
+```
+
+### 고수준 API — `withLock` {#high-level--withlock}
+
+```typescript
+async withLock<T>(
+  key: string,
+  fn: () => Promise<T>,
+  options?: {
+    ttl?:                number;     // ms (default: module defaultTtl)
+    retries?:            number;     // attempts (default: module defaultRetries)
+    retryDelay?:         number;     // ms (default: module defaultRetryDelay)
+    exponentialBackoff?: boolean;    // default: true — delay × (attempt + 1)
+    skipOnLockFailure?:  boolean;    // default: false — return undefined instead of throwing
+    autoRenew?:          boolean;    // default: true — attempt renewal while fn runs
+    renewIntervalMs?:    number;     // default: floor(ttl / 3)
+  },
+): Promise<T>
+```
+
+```typescript
+// Skip if someone else has the lock (idempotent scheduled task)
+const result = await this.locks.withLock('cleanup', () => cleanup(), {
+  ttl:               60_000,
+  retries:           5,
+  retryDelay:        200,
+  skipOnLockFailure: true,
+});
+if (result === undefined) {
+  this.logger.info('skipped — another instance is running cleanup');
+}
+```
+
+기본값(`autoRenew: true`)에서 `withLock`은 `fn`이 실행되는 동안 `ttl / 3`마다 리스 연장을 시도합니다. 하지만 이벤트 루프 블로킹이나 Redis/네트워크 장애로 인해 여전히 만료가 발생할 수 있습니다. 리스를 상실하면 갱신은 중단되지만 `fn`이 취소되거나 외부 쓰기가 펜싱되지는 않습니다. 중복 실행이 안전하지 않은 경우에는 멱등성 또는 펜싱을 사용하십시오.
+
+## `@WithDistributedLock` 데코레이터 {#withdistributedlock-decorator}
+
+획득/해제로 메서드를 감쌉니다. 경합이나 Redis 오류를 포함하여 획득에 실패하면 `undefined`를 반환합니다. `withLock`과 달리 이 데코레이터는 리스를 자동 갱신하지 않습니다. 해당 리스가 유효한 동안에만 중복 진입을 방지하므로, 해제 후 동일한 스케줄링 간격 내에 이후 호출자가 실행될 수 있습니다.
+
+```typescript
+import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Injectable()
+class ScheduledTasksService {
+  constructor(
+    @Inject(LOCK_SERVICE_TOKEN)   private readonly __lockService__: IDistributedLockService,
+    @Inject(LOGGER_SERVICE_TOKEN) private readonly loggerModule:    ILoggerModule,
+  ) {}
+
+  @Cron(CronExpression.EVERY_30_SECONDS)
+  @WithDistributedLock('jobs:poll-queue', 25_000)
+  async pollQueue() {
+    // Perform idempotent work; the lease alone does not deduplicate a time window.
+  }
+}
+```
+
+> **연결 요구 사항:** 데코레이터는 인스턴스의 `__lockService__` 프로퍼티에서 락 서비스를 조회합니다. 해당 위치에 주입하십시오. 디버그 출력을 위해 선택적으로 `loggerModule` 또는 `logger`를 주입할 수 있으며, 주입하지 않으면 콘솔로 폴백(fallback)됩니다.
+
+`Lock`은 `WithDistributedLock`의 별칭(alias)으로 내보내집니다.
+
+## 락 동작 시맨틱 {#lock-semantics}
+
+```mermaid
+sequenceDiagram
+  participant A as Pod A
+  participant B as Pod B
+  participant R as Redis
+
+  A->>R: SET lock:job <uuid-A> NX PX 30000
+  R-->>A: OK   (acquired)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: nil  (held)
+  B->>B: retry with backoff
+  A->>R: EVAL release-script lock:job uuid-A
+  R-->>A: 1    (deleted)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: OK   (acquired)
+```
+
+### 내장 Lua 스크립트 {#embedded-lua-scripts}
+
+`releaseLock`과 `extendLock`은 Lua를 사용하여 "확인 후 삭제(check-then-delete)" / "확인 후 연장(check-then-extend)"을 원자적으로 수행합니다:
+
+```lua
+-- release: only delete if I own the lock
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("del", KEYS[1])
+else
+  return 0
+end
+```
+
+```lua
+-- extend: only refresh TTL if I own the lock (uses pexpire — ms)
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("pexpire", KEYS[1], ARGV[2])
+else
+  return 0
+end
+```
+
+락 ID는 획득 시마다 생성되는 UUIDv7이므로 소유권을 위조할 수 없습니다. 보유자가 해제하기 전에 중단되더라도 TTL에 의해 키가 만료되면 다른 획득자가 락을 이어받을 수 있습니다.
+
+## 실패 추적 {#failure-tracking}
+
+각 작업(`acquireLock`, `releaseLock`, `extendLock`, 그리고 상태 조회 `isLocked` / `getLockTtl`가 공유하는 추적기 각 1개)은 락 이름별(`acquire:<key>`, `release:<key>`, …)로 키가 지정된 자체 `FailureTracker`를 가집니다. 추적기는 연속된 실패를 분류(최초 / 지속 / 영구 / 억제 / 복구)하고 해당 수준에 맞는 로그만 기록합니다. 결과적으로 경합 중인 단일 락에서 노이즈가 발생하더라도 수천 개의 동일한 경고로 로그가 도배되지 않습니다.
+
+## 토큰 {#tokens}
+
+| 토큰                               |
+| ---------------------------------- |
+| `LOCK_SERVICE_TOKEN`               |
+| `LOCK_OPTIONS_TOKEN`               |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+
+## 안티패턴 {#anti-patterns}
+
+- **멱등성으로 해결할 수 있는 곳에 락을 사용하는 경우.** 락은 조율(coordination) 상태입니다. 작업이 멱등한 경우(고유 제약 조건이 있는 쓰기, upsert 등) 락보다 멱등성을 우선 사용하십시오.
+- **느린 I/O 작업 전반에 걸쳐 락을 오래 유지하는 경우.** 네트워크 호출 주변에 60초짜리 락을 걸면 60초 동안 상태가 오래될(staleness) 위험이 생깁니다. 주기적으로 연장(`extendLock`)하거나 작업을 더 작은 트랜잭션으로 나누십시오.
+- **수동 획득 시 `try/finally`를 누락하는 경우.** `acquireLock`과 `releaseLock` 사이에 충돌이 발생하면 TTL이 만료될 때까지 락이 해제되지 않고 남게 됩니다. 가능하면 항상 `withLock`을 사용하십시오.
+- **작업 시간에 비해 TTL이 너무 짧은 경우.** 작업 도중에 락이 만료되면 다른 프로세스가 락을 획득해 둘 다 실행되면서 상호 배제(mutual exclusion)가 깨집니다. `TTL = (최대 예상 소요 시간 × 2)`로 설정하고 필요 시 연장하십시오.
+- **TTL이 너무 긴 경우.** 보유자가 중단되면 TTL이 만료될 때까지 작업이 차단된 상태로 남습니다. TTL은 짧게 유지하고 하트비트(heartbeat)에 맞춰 연장하십시오.
+
+## 참고 {#see-also}
+
+- [`titan-scheduler`](./scheduler.mdx) — `@WithDistributedLock`과 함께 사용
+- [`titan-redis`](./redis.mdx) — 기반 클라이언트
+- [회복탄력성 / 서킷 브레이커](../resilience/circuit-breaker.md) — 락으로 보호되는 작업이 불안정한 백엔드에 접근할 때 락과 함께 사용

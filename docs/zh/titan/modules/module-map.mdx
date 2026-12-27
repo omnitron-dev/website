@@ -1,0 +1,136 @@
+---
+sidebar_position: 2
+id: "zh/titan/modules/module-map"
+slug: "/zh/docs/titan/modules/module-map"
+title: "模块映射"
+description: "包依赖关系、可选适配器以及由应用负责的集成边界。"
+locale: "zh"
+canonicalId: "titan/modules/module-map"
+canonicalSha256: "6ab48a58e6cb3f46"
+---
+
+# 模块映射 {#module-map}
+
+俯瞰 Titan 生态系统中的每个模块——谁依赖谁、谁可以替代谁，以及哪些组合会出现在真实后端中。
+
+## 依赖关系图 {#dependency-graph}
+
+```mermaid
+flowchart LR
+  Lock[titan-lock] -- managed client --> Redis[titan-redis]
+  Discovery[titan-discovery] -. managed or explicit client .-> Redis
+  Rate[titan-ratelimit] -. Redis storage .-> Redis
+  Notify[titan-notifications] -. optional managed connection settings .-> Redis
+  Cache[titan-cache] -- caller supplied --> L2[IL2CacheAdapter]
+  Scheduler[titan-scheduler] -- caller supplied --> Persistence[Persistence provider]
+  PM[titan-pm] -- package dependency --> Metrics[titan-metrics]
+  Lumen[titan-lumen] -- package dependency --> Database[titan-database]
+  Mailer[titan-mailer] -. notifications entry .-> Notify
+```
+
+此图列出了连接或包之间的依赖边，并不意味着某项功能会自动启动。JWT 的令牌缓存位于 `titan-auth` 内部，不使用 `titan-cache`。通知偏好设置使用 Redis 存储或应用提供的 `IPreferenceStore`，而不是隐式的数据库模块。健康检查通过其选项接收连接。中继（relay）接收应用提供的传输器/接收端（transport/sink）。
+
+## 安装依赖概览 {#install-footprint}
+
+下表列出了**每个包声明的第三方运行时依赖**，不包含 Omnitron 内部包和 TypeScript 类型声明包。这并不意味着列出的每个库都有对应的连接器。具体版本取决于所选的工作区发行版和 lockfile。
+
+| 包 | 运行时库 |
+| --- | --- |
+| `titan-auth` | `jose`, `reflect-metadata` |
+| `titan-cache` | `msgpackr`, `reflect-metadata` |
+| `titan-database` | `@kysera/audit`, `@kysera/core`, `@kysera/dal`, `@kysera/dialects`, `@kysera/executor`, `@kysera/infra`, `@kysera/migrations`, `@kysera/repository`, `@kysera/rls`, `@kysera/soft-delete`, `@kysera/timestamps`, `kysely`, `zod` |
+| `titan-discovery` | `ioredis` |
+| `titan-events` | `node-cron`, `zod` |
+| `titan-health` | — |
+| `titan-lock` | — |
+| `titan-lumen` | `@modelcontextprotocol/server`, `typescript`, `zod` |
+| `titan-mailer` | `nodemailer`, `reflect-metadata` |
+| `titan-metrics` | — |
+| `titan-notifications` | `ioredis`, `minimatch`, `msgpackr`, `reflect-metadata` |
+| `titan-pm` | `pino`, `reflect-metadata` |
+| `titan-ratelimit` | `reflect-metadata` |
+| `titan-redis` | `ioredis` |
+| `titan-scheduler` | `cron-parser`, `node-cron`, `reflect-metadata` |
+| `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
+| `titan-telemetry-relay` | — |
+
+Titan 核心使用 Pino 进行日志记录，使用 Zod 进行校验，使用 `ws` 处理 WebSocket 传输，使用 `yaml` 解析 YAML 配置，并使用内部的 Netron/编解码（codec）包。内置的 RLS 装饰器使用 Kysera RLS。`titan-auth` 使用 `jose` 及其自身的令牌缓存；`titan-metrics` 没有外部运行时指标库。
+
+对等依赖（peer dependencies）是单独列出的：大多数包都需要 Titan。数据库驱动（`pg`、`mysql2`、`better-sqlite3`）以及用于指标 SQL 存储的 Kysely 取决于所选的后端。通知包声明了可选的邮件/短信/推送库对等依赖，但其根入口提供的是抽象基类，而非开箱即用的 Twilio/FCM/SMTP 集成。如需具体的 Nodemailer 通道，请使用 `titan-mailer/notifications`。
+
+## 常见技术栈组合 {#common-stacks}
+
+### Web API 服务 {#web-api-service}
+
+从 Config 和 Logger 起步，然后根据应用需求选择认证、数据库、缓存、健康检查或指标模块。内存缓存和 JWT 校验不需要 Redis。仅在需要共享缓存时才添加已配置的 L2 适配器。
+
+### Worker 集群 {#worker-fleet}
+
+使用 `titan-pm` 管理工作进程，使用 `titan-scheduler` 进行定时调度，并显式接入锁提供程序（lock provider）以协调调度器的触发。锁并不能保证外部副作用恰好执行一次（exactly-once）。请在操作的事务边界处持久化幂等性记录和业务结果。参见[Worker 集群](../recipes/worker-fleet.md)。
+
+### 通知网关 {#notification-gateway}
+
+使用 `titan-notifications` 处理传输/通道操作；在存储通知并向客户端发送信号时，使用独立的 `NotificationPublisher` / `NotificationWorkerService` 事件路径。如需持久化的 SMTP 投递，请使用邮件模块的 SQL 发件箱（outbox）worker。这些路径具有不同的负载和生命周期要求。
+
+### 多实例应用 {#multi-instance-app}
+
+当对等节点需要基于 Redis 的注册中心时，添加 `titan-discovery`。该模块可以桥接到受管的 Redis 连接，也可以显式建立一个独立连接。在依赖发现的地址之前，请检查 Netron 集成是否已实际完成初始化。
+
+### 边缘 / 离线节点 {#edge--offline-node}
+
+带有持久化 WAL 的遥测中继会重试保留的批次。应用自身负责认证、接收端（sink）提交以及去重。内存准入控制和有界的 WAL 保留机制会存在数据丢失窗口；参见[投递与恢复](./telemetry-relay.mdx#delivery-and-recovery)。
+
+## 相似模块对比——何时选用哪一个？ {#similar-modules--when-which}
+
+| 需求 | 模块入口 | 职责边界 |
+| --- | --- | --- |
+| 进程内事件 | `titan-events` | 内存历史记录，无跨进程持久化消息代理 |
+| 通知传输 | `titan-notifications` | 默认使用 Redis Streams/Rotif；需配置通道和消费者 |
+| 事务性邮件 | `titan-mailer` | SMTP 接收；持久化 SQL 发件箱是独立路径 |
+| 定时执行 | `titan-scheduler` | 每次启动时注册处理函数；序列化的闭包无法恢复 |
+| 进程监管 | `titan-pm` | 显式控制进程拉起、进程池与优雅关闭 |
+| 指标历史 | `titan-metrics` | 指标注册表以及独立的排队/持久化历史存储 |
+| 通用遥测投递 | `titan-telemetry-relay` | 由调用方提供传输器和接收端 |
+| 对象字节存储 | `titan-storage` | 由应用负责授权和元数据事务 |
+| 文档服务 | `titan-lumen` | 显式配置文档访问和编写存储 |
+
+## 替代与重叠对比矩阵 {#replacement--overlap-matrix}
+
+| 对比项 | 核心差异 |
+| --- | --- |
+| Cache 与 Redis | Cache 增加了淘汰策略、序列化和本地缓存层；单独的 Redis 不会自动创建缓存适配器 |
+| Events 与 notifications | 本地处理函数/历史记录 与 传输及通道投递 |
+| Scheduler 与 locks | 定时器决定何时触发调用；锁负责协调租约，不保证持久化完成 |
+| Metrics 与 `prom-client` | Titan 拥有时间序列存储和独立的注册表；可选的文本输出并不代表 API 等价 |
+| Health 与 HTTP 探针 | Health 负责返回检查结果；必须由 HTTP 监听器将其路由暴露 |
+| Mailer 与通知邮件基类 | Mailer 实现了 SMTP 投递；通知邮件基类是一个扩展点 |
+
+## Redis 的使用位置 {#where-redis-sits}
+
+| 使用方 | 连接行为 |
+| --- | --- |
+| 锁（Lock） | 通过 `REDIS_MANAGER` 选择 `redisClientName` |
+| 服务发现（Discovery） | 使用管理器内部客户端，除非通过 `redisUrl` / `redisOptions` 创建了独立连接 |
+| 限流（Rate limit） | 使用 Redis 时解析默认客户端令牌；当前异步工厂也会在内存选项下注入该令牌 |
+| 通知（Notifications） | 显式传入的 `redis` 优先；否则根据受管客户端设置派生 Rotif 连接；两者皆无时传输默认连接到 localhost |
+| 缓存（Cache） | 需要传入 L2 适配器；原生的 `ioredis` 未实现该适配器契约 |
+| 调度器（Scheduler） | `RedisPersistenceProvider` 从应用接收其客户端实例 |
+
+在 `TitanRedisModule.forRoot({ clients: [...] })` 中配置命名客户端。`forFeature(['name'])` 为管理器已知的客户端暴露注入令牌，并不会创建单独配置的服务器或数据库选择。请有意识地使用键前缀和服务端 ACL。基于数字编号数据库（numbered-DB）的方案无法移植到 Redis Cluster，也不能隔离 pub/sub 频道。
+
+## 生命周期顺序——从先到后 {#lifecycle-order--first-to-last}
+
+Titan 会对已声明的模块依赖进行排序，并销毁受跟踪的提供者（provider）。它无法推断由闭包、全局变量或手动构造函数调用创建的依赖关系。不存在诸如“cache 必须在 auth 之前”或“metrics 必须在 relay 之前”的通用顺序：这些包并未声明此类依赖边。
+
+请参阅[生命周期参考](./lifecycle-reference.mdx)。对于手动管理的 worker 和适配器，请先停止生产者，等待正在进行的任务完成，然后再刷新并关闭其存储和连接。
+
+## 选择合适的层级 {#picking-the-right-tier}
+
+内置（Built-in）表示随 Titan 一同发布的入口；官方（Official）表示在此工作区中维护的包；社区（Community）表示第三方包。请根据实际实现的 API 和后端契约进行选择。来源标签并非稳定性、性能或持久性的认证。
+
+## 另请参阅 {#see-also}
+
+- [模块索引](./index.mdx) — 按层级平铺的模块列表
+- [编写模块](../modules-system/authoring-modules.md) —
+  每个官方模块遵循的规范
+- [实践配方](../recipes/index.md) — 解决实际问题的具体模块组合

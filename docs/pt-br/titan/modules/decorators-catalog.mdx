@@ -1,0 +1,417 @@
+---
+sidebar_position: 9
+id: "pt-br/titan/modules/decorators-catalog"
+slug: "/pt-br/docs/titan/modules/decorators-catalog"
+title: "Catálogo de decorators"
+description: "Todos os decorators exportados por cada módulo — o que fazem e de onde vêm."
+locale: "pt-br"
+canonicalId: "titan/modules/decorators-catalog"
+canonicalSha256: "69273c6abbd366f4"
+---
+
+# Catálogo de decorators {#decorators-catalog}
+
+O Titan e seu ecossistema incluem diversos decorators. Esta página é a
+referência única para consulta: o que cada decorator faz, de qual
+pacote importá-lo e quais decorators compartilham o mesmo nome
+entre pacotes (para que você não importe o errado por engano).
+
+Cada entrada abaixo é verificada contra as exportações reais dos pacotes por um
+script, e não manualmente — uma verificação manual é verdadeira no dia em que é feita e
+fica desatualizada silenciosamente depois. Execute isto a partir da raiz do repositório do site, substituindo
+o caminho de exemplo pelo seu checkout local do código-fonte do Omni obtido separadamente:
+
+```bash
+node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
+```
+
+Consulte as [instruções de checkout do código-fonte](../../community/contributing.md#work-on-the-documentation).
+
+Ele sai com código diferente de zero se esta página citar um decorator que nenhum pacote exporta, ou
+se o conjunto que a raiz reexporta deixar de ser exatamente os nove listados
+acima.
+
+## Consulta rápida por finalidade {#quick-lookup-by-purpose}
+
+| Você quer…                                    | Use                                                      |
+| --------------------------------------------- | -------------------------------------------------------- |
+| Marcar uma classe como injetável via DI       | `@Injectable()` *(core)*                                 |
+| Expor uma classe como serviço RPC             | `@Service('name@version')` *(core)*                      |
+| Expor um método na rede                       | `@Public()` *(core)*                                     |
+| Validar argumentos / retorno de um método     | `@Validate({ input: schema })` *(core)*                  |
+| Exigir chamador autenticado                   | `@RequireAuth()` *(titan-auth)*                          |
+| Pular autenticação para um método             | `@Public()` *(titan-auth — desativa a autenticação)*     |
+| Memorizar um método idempotente               | `@Cacheable()` *(titan-cache)*                           |
+| Limitar a taxa de chamadas por chave          | `@RateLimit({ key, limit })` *(titan-ratelimit)*         |
+| Executar em um agendamento cron               | `@Cron('0 * * * *')` *(titan-scheduler)*                 |
+| Executar em um intervalo                      | `@Interval(60_000)` *(titan-scheduler)*                  |
+| Inscrever-se em um evento tipado              | `@OnEvent('user.created')` *(titan-events)*              |
+| Emitir um evento automaticamente de um método | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
+| Proteger um método com bloqueio distribuído   | `@WithDistributedLock(key, ttl)` *(titan-lock)*          |
+| Instrumentar um método com contadores RPC + latência | `@Metrics(metricName?)` *(titan-metrics)*         |
+| Definir uma classe de processo worker         | `@Process()` *(titan-pm)*                                |
+| Definir uma hierarquia supervisionada         | `@Supervisor()` + `@Child()` *(titan-pm)*                |
+| Vincular uma classe a uma subárvore de configuração | `@Configuration('cache')` *(config integrado)*     |
+| Ler um valor de configuração                  | `@Config('cache.ttlMs', 60_000)` *(config integrado)*    |
+| Aplicar RLS a um repositório                  | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
+| Fazer exclusão lógica das linhas de um repositório | `@SoftDelete()` *(titan-database)*                  |
+| Adicionar `created_at`/`updated_at` automaticamente | `@Timestamps()` *(titan-database)*                 |
+| Auditar alterações nas linhas                 | `@Audit()` *(titan-database)*                            |
+
+## Decorators do core {#core-decorators}
+
+<span class="module-badge">integrado · @omnitron-dev/titan</span>
+
+Importados de `@omnitron-dev/titan/decorators`, que exporta todos
+eles. A **raiz** do pacote reexporta exatamente nove — `Service`,
+`Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`,
+`Module`, `PostConstruct`, `PreDestroy` — e nada mais, portanto
+`@Public`, `@Validate`, `@Timeout`, `@RateLimit`, `@Cache` e os
+demais abaixo devem ser importados de `@omnitron-dev/titan/decorators`.
+Use esse subcaminho de forma consistente no código da aplicação.
+
+### DI {#di}
+
+| Decorator                  | Alvos                 | Efeito                                                       |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `@Injectable(opts?)`       | classe                | Marca uma classe como um provedor de DI                      |
+| `@Service(name)`           | classe                | Marca uma classe como um serviço RPC do Netron               |
+| `@Inject(token)`           | parâmetro / propriedade | Resolve um token a partir do contêiner                     |
+| `@Optional()`              | parâmetro / propriedade | Permite undefined se o token não estiver registrado          |
+| `@Global()`                | classe (em Module)    | Torna as exportações do módulo visíveis em toda parte        |
+
+### Superfície RPC {#rpc-surface}
+
+| Decorator                  | Alvos                 | Efeito                                                       |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `@Public(opts?)`           | método / propriedade  | Expõe o método na rede                                       |
+| `@Contract(class)`         | classe                | Vincula um contrato de entrada/saída baseado em Zod          |
+| `@Validate({input, output})` | método              | Executa esquemas Zod em torno da chamada                     |
+| `@NoValidation()`          | método                | Desativa a validação em nível de classe                      |
+| `@WithValidationOptions(opts)` | classe            | Define o comportamento padrão de validação para a classe     |
+| `@ValidateInput(schema)`   | método                | Validação apenas de entrada                                  |
+| `@ValidateOutput(schema)`  | método                | Validação apenas de saída                                    |
+
+> O `@Public()` do core expõe o método; o `@Public()` do *titan-auth*
+> também marca o mesmo método para ignorar a autenticação. Eles se compõem:
+> `@Public() @RequireAuth()` para um método exposto, porém protegido,
+> é o padrão comum.
+
+O core também fornece três **anotações componíveis** leves pensadas
+para ficar ao lado de `@Public()` — elas gravam metadados que os transportes /
+módulos leem, em vez de implementarem o comportamento por si mesmas:
+
+| Decorator        | Alvos  | Efeito                                              |
+| ---------------- | ------ | --------------------------------------------------- |
+| `@Auth(opts?)`   | método | Marca o método como exigindo autenticação           |
+| `@RateLimit(opts?)` | método | Anexa metadados de limitação de taxa ao método   |
+| `@Cache(opts?)`  | método | Anexa metadados de cache ao método                  |
+
+> Eles compartilham nomes com os decorators dos pacotes satélites
+> (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache`, etc.). Os do core
+> são apenas anotações de metadados; veja a tabela de colisões abaixo.
+
+### Ciclo de vida {#lifecycle}
+
+| Decorator             | Alvos      | Efeito                                          |
+| --------------------- | ---------- | ----------------------------------------------- |
+| `@PostConstruct()`    | método     | Executa após a construção, antes de `onInit`    |
+| `@PreDestroy()`       | método     | Executa durante `onDestroy`                     |
+
+Para hooks completos (`onInit`, `onStart`, `onStop`, `onDestroy`),
+implemente as interfaces em vez disso — elas são mais fáceis de descobrir do que
+decorators. Consulte a [Referência do ciclo de vida](./lifecycle-reference.mdx).
+
+### Utilitários de método {#method-utilities}
+
+A maioria dos decorators utilitários são interceptadores de método que se compõem
+livremente com outros decorators.
+
+| Decorator                                  | Efeito                                                       |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `@Memoize`                                 | Armazena o resultado de uma função em memória pela impressão digital dos argumentos |
+| `@Retry({ attempts, delay })`              | Tenta novamente em caso de exceção com atraso linear         |
+| `@Retryable({...})`                        | Nova tentativa mais configurável (curva de backoff, predicado) |
+| `@Timeout({ ms })`                         | Rejeita se o método não resolver dentro de `ms`              |
+| `@Log({...})`                              | Registra entrada / saída / erro                              |
+| `@Monitor({...})`                          | Emite amostras de métricas em torno da chamada               |
+| `@Deprecated({ message, version })`        | Alerta os chamadores; metadados para ferramentas             |
+
+> O `@Timeout` do core entra em conflito com `titan-scheduler.@Timeout` —
+> faça a distinção pelo caminho de importação (`@omnitron-dev/titan/decorators` vs
+> `@omnitron-dev/titan-scheduler`).
+
+## Decorators de módulos integrados {#built-in-module-decorators}
+
+### `config` {#config}
+
+<span class="module-badge">integrado · @omnitron-dev/titan/module/config</span>
+
+| Decorator                  | Alvos                 | Efeito                                                       |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `@Config(path, default?)`  | propriedade           | Injeta um valor de configuração em um caminho com pontos     |
+| `@InjectConfig()`          | propriedade           | Injeta o `ConfigService` inteiro                             |
+| `@Configuration(prefix?)`  | classe                | Vincula a classe como uma visualização tipada de uma subárvore de configuração |
+| `@ConfigSchema(schema)`    | classe                | Esquema Zod em nível de classe para a subárvore vinculada    |
+| `@ConfigWatch(path)`       | método                | O método é executado quando o caminho observado muda         |
+| `@ConfigDefaults({...})`   | classe                | Fornece valores padrão em nível de classe                    |
+| `@ConfigProvider(name)`    | classe                | Classe de provedor de configuração personalizado             |
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)  ttlMs!: number;
+  @Config('maxItems', 1024) maxItems!: number;
+}
+```
+
+### `logger` {#logger}
+
+<span class="module-badge">integrado · @omnitron-dev/titan/module/logger</span>
+
+O módulo logger não exporta decorators — as instâncias são injetadas
+por token / interface (`LOGGER_SERVICE_TOKEN`, `LOGGER_TOKEN`).
+Consulte [`logger`](./logger.mdx).
+
+## Decorators de módulos oficiais {#official-module-decorators}
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-auth</span>
+
+| Decorator                          | Alvos           | Efeito                                                                  |
+| ---------------------------------- | --------------- | ----------------------------------------------------------------------- |
+| `@RequireAuth(opts?)`              | método          | Quem faz a chamada deve apresentar um JWT válido                        |
+| `@RequireServiceAuth()`            | método          | Quem faz a chamada deve possuir o papel `service`                       |
+| `@RequireAdminAuth()`              | método          | Quem faz a chamada deve possuir o papel `admin`                         |
+| `@RequireRole(roles[], message?)`  | método          | Quem faz a chamada deve possuir pelo menos um dos papéis listados       |
+| `@Public()`                        | classe / método | Ignora a autenticação — marca explicitamente como acesso anônimo permitido |
+
+> **Existem dois decorators `@Public()`.** O do núcleo expõe o
+> método no Netron. O do titan-auth dispensa a autenticação.
+> O caminho de importação determina qual é usado: `@omnitron-dev/titan/decorators`
+> (expor) vs `@omnitron-dev/titan-auth` (ignorar autenticação).
+
+### `titan-cache` {#titan-cache}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-cache</span>
+
+| Decorator                          | Alvos               | Efeito                                                               |
+| ---------------------------------- | ------------------- | -------------------------------------------------------------------- |
+| `@Cacheable(opts?)`                | método              | Memoriza o valor de retorno; chave derivada dos argumentos           |
+| `@CachePut(opts?)`                 | método              | Sempre executa o método, mas atualiza o cache com o resultado        |
+| `@CacheInvalidate(opts?)`          | método              | Remove a entrada de cache / padrão de chave após o método executar   |
+| `@CacheKey()`                      | parâmetro           | Marca um parâmetro como a semente da chave de cache                  |
+| `@InjectCacheService()`            | propriedade         | Injeta o `ICacheService` diretamente                                 |
+| `@InjectCacheLogger()`             | propriedade         | Injeta o logger com escopo de cache                                  |
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-database</span>
+
+| Decorator                                       | Alvos           | Efeito                                                                  |
+| ----------------------------------------------- | --------------- | ----------------------------------------------------------------------- |
+| `@InjectConnection(name?)`                      | parâmetro       | Injeta uma conexão de banco de dados nomeada                            |
+| `@InjectDatabaseManager()`                      | parâmetro       | Injeta o `DatabaseManager` global                                       |
+| `@SoftDelete(config?)`                          | classe          | Aplica o plugin de soft-delete do Kysera                                |
+| `@Timestamps(config?)`                          | classe          | Aplica o plugin de timestamps do Kysera                                 |
+| `@Audit(config?)`                               | classe          | Aplica o plugin de auditoria do Kysera                                  |
+| `@Policy(config?)`                              | classe          | Declara a política de RLS para o repositório                            |
+| `@Allow(rule)`                                  | método          | Regra de RLS que PERMITE o acesso                                       |
+| `@Deny(rule)`                                   | método          | Regra de RLS que NEGA o acesso                                          |
+| `@Filter(filter?)`                              | método          | Filtro de RLS em nível de linha                                         |
+| `@BypassRLS()`                                  | método          | Ignora a RLS para uma operação exclusiva de administrador               |
+| `@AutoTransactional(opts?)`                     | método          | Executa o método em uma transação; faz commit em caso de sucesso        |
+
+### `titan-discovery` {#titan-discovery}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-discovery</span>
+
+`titan-discovery` não exporta decorators — ele se integra
+transparentemente ao Netron por meio da opção `enableNetronIntegration`
+do módulo. O anúncio e a busca de serviços são automáticos.
+
+### `titan-events` {#titan-events}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-events</span>
+
+| Decorator                                  | Alvos     | Efeito                                                                   |
+| ------------------------------------------ | --------- | ------------------------------------------------------------------------ |
+| `@OnEvent(event, opts?)`                   | método    | Inscreve-se em um evento nomeado                                         |
+| `@OnceEvent(event, opts?)`                 | método    | Inscreve-se uma vez e depois cancela a inscrição                         |
+| `@OnAnyEvent(opts?)`                       | método    | Inscreve-se em todos os eventos (fluxo completo — use com cuidado)       |
+| `@OnModuleEvent(module, event, opts?)`     | método    | Inscreve-se entre fronteiras de módulos                                  |
+| `@EmitEvent({ event, mapResult?, mapError? })` | método | Emite `<event>.success` após um retorno, `<event>.error` em uma exceção  |
+| `@ScheduleEvent(event, opts?)`             | método    | Emite conforme um agendamento (estilo cron, via agendador deste módulo)  |
+| `@BatchEvents(event, opts?)`               | método    | Manipulador em lote — invocado uma vez por lote                          |
+| `@EventEmitter(opts?)`                     | classe    | Marca a classe como uma fonte de eventos tipada                          |
+
+### `titan-health` {#titan-health}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-health</span>
+
+`titan-health` não exporta decorators — indicadores são
+registrados como classes via `forFeature([...])`.
+
+### `titan-lock` {#titan-lock}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-lock</span>
+
+| Decorator                                       | Alvos     | Efeito                                                                  |
+| ----------------------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `@WithDistributedLock(key, ttlMs?)`             | método    | Adquire um bloqueio distribuído no Redis durante a chamada              |
+| `@Lock(key, ttlMs?)`                            | método    | Alias de `@WithDistributedLock`                                         |
+
+O decorator libera o bloqueio no `finally` — mesmo em caso de exceção.
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-metrics</span>
+
+| Decorator                                                       | Alvos   | Efeito                                                                   |
+| --------------------------------------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `@Metrics(metricName?)`                                         | método  | Atualiza contadores de requisições/erros e latência do registro; o argumento sobrescreve o rótulo `method` |
+
+`@Metrics` requer `attachMetricsService(instance, service)`. Nenhuma inicialização de módulo
+o anexa automaticamente; as observações atualizam o registro, não a fila de histórico.
+Use `recordTyped` quando o histórico for necessário.
+
+### `titan-notifications` {#titan-notifications}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-notifications</span>
+
+| Decorator                                | Alvos   | Efeito                                                                  |
+| ---------------------------------------- | ------- | ----------------------------------------------------------------------- |
+| `@OnNotification(pattern, opts?)`        | método  | Anexa metadados de manipulador de notificação para registro explícito   |
+
+Registre instâncias de notificação decoradas com `NotificationsModule.registerHandlers`
+e remova o registro delas no encerramento. Esses metadados são separados dos tópicos de ciclo de vida
+do EventService e não iniciam um worker de notificação.
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-pm</span>
+
+| Decorator                                | Alvos              | Efeito                                                                  |
+| ---------------------------------------- | ------------------ | ----------------------------------------------------------------------- |
+| `@Process(opts?)`                        | classe             | Marca a classe como um processo worker gerável                          |
+| `@Public(opts?)`                         | método/propriedade | Expõe o método ao supervisor de processos / IPC                         |
+| `@RateLimit(opts)`                       | método             | Limitador de taxa no runtime do worker (interno do pm)                  |
+| `@Cache(opts?)`                          | método             | Cache no runtime do worker (interno do pm)                              |
+| `@Validate(opts)`                        | método             | Validação no runtime do worker (interno do pm)                          |
+| `@Trace()`                               | método             | Adiciona um span de rastreamento ao redor do método                     |
+| `@Metric(name?)`                         | método             | Emite uma métrica por chamada                                           |
+| `@Supervisor(opts?)`                     | classe             | Classe que descreve uma hierarquia supervisionada                       |
+| `@Child(opts?)`                          | propriedade        | Declara um filho dentro de um supervisor                                |
+| `@Workflow()`                            | classe             | Classe de orquestração de fluxo de trabalho                             |
+| `@Stage(opts?)`                          | método             | Um estágio dentro de um fluxo de trabalho                               |
+| `@Compensate(stageName)`                 | método             | Ação compensatória caso um estágio falhe                                |
+| `@Actor(opts?)`                          | classe             | Entidade com estado no estilo actor                                     |
+| `@CircuitBreaker(opts)`                  | método             | Circuit-breaker ao redor de chamadas externas                           |
+| `@Idempotent({ key, ttl? })`             | método             | Deduplicação baseada em chave de idempotência                           |
+| `@HealthCheck(opts?)`                    | método             | Marca um método como a verificação de integridade do processo           |
+| `@OnShutdown(opts?)`                     | método             | Executa o método durante o encerramento gracioso do worker              |
+
+> `titan-pm` reexporta vários nomes de decorators (`@Public`,
+> `@RateLimit`, `@Cache`, `@Validate`) para seu **runtime de worker**.
+> Eles operam dentro do processo worker, não na superfície Netron
+> do supervisor. Não os confunda com os decorators de mesmo nome
+> em `@omnitron-dev/titan` / `titan-ratelimit` /
+> `titan-cache`.
+
+> A configuração de autorrecuperação não está implementada no momento. Use a política
+> de reinicialização documentada para recuperação automática de processos.
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-ratelimit</span>
+
+| Decorator                                | Alvos  | Efeito                                                            |
+| ---------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `@RateLimit(opts?)`                      | método | Aplica limitação de taxa ao método (usa chave derivada de opts)   |
+| `@Throttle(rps)`                         | método | Atalho conveniente para "N requisições por segundo"               |
+
+### `titan-redis` {#titan-redis}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-redis</span>
+
+`titan-redis` fornece apenas decorators de injeção — `@InjectRedis()`
+para o cliente padrão e `@InjectRedisManager()` para o gerenciador
+(além dos auxiliares `@RedisCache` / `@RedisLock` / `@RedisRateLimit`). Para
+injeção baseada em token, use `REDIS_MANAGER` ou
+`getRedisClientToken(name)`. Veja [`titan-redis`](./redis.mdx).
+
+### `titan-scheduler` {#titan-scheduler}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-scheduler</span>
+
+| Decorator                                | Alvos  | Efeito                                                                         |
+| ---------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `@Cron(expression, opts?)`               | método | Executa em um agendamento cron                                                 |
+| `@Interval(ms, opts?)`                   | método | Executa a cada `ms` milissegundos                                              |
+| `@Timeout(ms, opts?)`                    | método | Executa uma única vez após `ms` milissegundos                                  |
+| `@Schedulable()`                         | classe | Marca a classe para descoberta pelo agendador (quando não encontrada automaticamente) |
+
+> `titan-scheduler.@Timeout` agenda uma **chamada adiada de execução única**.
+> O `@Timeout` do núcleo *aborta* um método se ele não retornar a tempo.
+> São decorators diferentes com o mesmo nome — diferencie pelo import.
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-telemetry-relay</span>
+
+Sem decorators — instancie `TelemetryRelayService` e conecte-o
+diretamente.
+
+## Colisões de nomes — qual importar {#name-collisions--which-one-to-import}
+
+Quando o mesmo nome de decorator existe em vários pacotes, o caminho
+de importação resolve a ambiguidade. Tabela rápida:
+
+| Nome             | Disponível em                                                                           | Expectativa padrão                                |
+| ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `@Public`        | `@omnitron-dev/titan/decorators` (exposição) + `titan-auth` (ignorar auth) + `titan-pm` (IPC de worker) | Escolha pela finalidade; componha se necessário |
+| `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                                           | Núcleo para métodos Netron; pm para workers       |
+| `@Timeout`       | `@omnitron-dev/titan/decorators` (abortar) + `titan-scheduler` (execução única)         | Leia o verbo — abortar vs. adiar                  |
+| `@RateLimit`     | `@omnitron-dev/titan/decorators` (componível) + `titan-ratelimit` + `titan-pm`          | Use titan-ratelimit para métodos de serviço       |
+| `@Cache`         | `@omnitron-dev/titan/decorators` (componível) + `titan-pm` (worker)                     | Compare com `@Cacheable` do titan-cache           |
+
+Em caso de dúvida, o caminho de importação é a referência definitiva.
+
+## Regras de composabilidade {#composability-rules}
+
+A composição de decorators depende de cada implementação. Decorators de método
+legados do TypeScript são aplicados de baixo para cima; os wrappers então chamam a função
+que receberam. Um decorator apenas de metadados não adiciona um frame de chamada em tempo de execução.
+Não há uma ordem global no framework que combine automaticamente todos os pacotes.
+
+Antes de compor wrappers, satisfaça seus contratos de conexão: contexto de autenticação,
+serviço de limitação de taxa, provedor de cache, anexo de métricas e serviço de bloqueio. Escolha a
+ordem de acordo com a operação: se requisições negadas são medidas, se
+resultados em cache exigem autorização e qual trabalho um lease protege. Teste o
+caminho real desse método, incluindo rejeição e limpeza.
+
+## Antipadrões {#anti-patterns}
+
+- **`@Cacheable` em um método com efeitos colaterais.** Acertos de cache pulam o método; falhas (misses),
+  expiração e despejo (eviction) o executam novamente. Use lógica explícita de escrita e invalidação.
+- **`@RateLimit` sem uma chave por chamador.** Todos os chamadores compartilham o mesmo
+  bucket. Inclua o usuário / IP / api-key no template da chave.
+- **Presumir que um bloqueio cobre trabalho ilimitado.** O decorator tem um TTL padrão de 60 segundos
+  e não o renova. Escolha um orçamento de lease e proteja escritas externas
+  contra trabalho que continua após a perda do lease.
+- **Handler `@OnEvent` que lança exceções.** Exceções não se propagam
+  pelo barramento por padrão; o barramento pode registrar o erro e continuar. Envolva
+  em try/catch se precisar garantir a recuperação.
+- **Dois decorators `@Public()` no mesmo método.** Cada um vindo de um
+  pacote diferente — eles não entram em conflito, mas a duplicação gera
+  ruído. Escolha um (o que você importa explicitamente) ou importe um
+  alias de reexportação.
+
+## Veja também {#see-also}
+
+- [Decorators / Índice](../decorators/index.md) — guia no nível do framework
+- [Decorators / Ciclo de vida](../decorators/lifecycle.md)
+- [Decorators / Características de método](../decorators/method-traits.md)
+- [Referência de tokens e RPC](./tokens-reference.mdx) — consulta complementar para tokens de DI
+- [Padrões de opções](./options-patterns.mdx) — receitas de configuração de módulos

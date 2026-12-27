@@ -1,0 +1,92 @@
+---
+id: "tr/titan/modules/community"
+slug: "/tr/docs/titan/modules/community"
+title: "Topluluk Modülleri"
+description: "Bir topluluk Titan modülünü paketleme, belgeleme ve paylaşma kurallarını keşfedin."
+locale: "tr"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# Topluluk Modülleri {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+Henüz kayıtlı bir topluluk bakımlı Titan modülü bulunmuyor. Ekosistem
+büyüdükçe bu sayfa onlar için kanonik adres olacaktır.
+
+## Topluluk modülü olarak ne sayılır {#what-counts-as-a-community-module}
+
+Bir topluluk modülü, şu özellikleri taşıyan üçüncü taraf bir pakettir:
+
+1. Titan modül kurallarına uyar — `.forRoot(...)` (ve ideal olarak
+   `.forRootAsync(...)`) içeren bir sınıf dışa aktarır.
+2. `@omnitron-dev/titan` paketine ve (isteğe bağlı olarak)
+   `@omnitron-dev/titan-redis` veya diğer ekosistem modüllerine bağımlıdır.
+3. Herkese açık bir kayıt defterinde (npm, GitHub Packages vb.) yayımlanmıştır.
+4. `omnitron-dev` organizasyonu dışında sürdürülür.
+
+## Bir topluluk modülünü benimseme — neleri kontrol etmeli {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+Özellikle:
+
+- **Yaşam döngüsü uyumluluğu.** `OnInit` / `OnStart` / `OnStop` / `OnDestroy`
+  kancalarını doğru şekilde uyguluyor mu? Yaşam döngüsü ihlalleri kapatma
+  sırasında kaynak sızıntısına yol açar.
+- **Token izolasyonu.** Tüm servisleri için tipli token'lar dışa aktarıyor mu?
+  String anahtarlarla çözümleme yapan modüller kırılgandır.
+- **Yapılandırma doğrulaması.** `forRoot` seçenekler arayüzünün bir Zod şeması
+  var mı, yoksa hatalı yapılandırmada ilk kullanımda çöküyor mu?
+- **Test kapsamı.** Paket, herkese açık API'yi test eden bir test paketiyle
+  birlikte mi geliyor?
+- **Bakım durumu.** Son commit ne zaman atılmış? Bakımcı açılan issue'lara
+  yanıt veriyor mu?
+
+## Kendi modülünüzü yayımlama {#publishing-your-own}
+
+Kısa özet:
+
+1. **Paket kuralı.** Paketi `<your-scope>/titan-<purpose>` şeklinde adlandırın
+   (ör. `@acme/titan-stripe`).
+2. **Modül sınıfı.** En azından `.forRoot(options)` içeren bir `XxxModule`
+   sınıfı dışa aktarın. Yapılandırmanız başka sağlayıcılara bağlıysa
+   `.forRootAsync(...)` ekleyin.
+3. **README.** `forRoot` seçeneklerini, dışa aktarılan servisleri ve
+   token'ları ve minimal bir hızlı başlangıcı belgeleyin.
+4. **Lisans.** MIT veya Apache 2.0 en kullanıcı dostu varsayılanlardır.
+5. **Bize bildirin.** Modülünüzü bu sayfaya ekleyen bir PR'ı
+   `omnitron-dev/omni` deposuna açın. Paket URL'sini, tek satırlık bir amaç
+   ifadesini ve bakım taahhüdünü ekleyin.
+
+→ **Adım adım tam kılavuz:** [Modül yazma](../modules-system/authoring-modules.md)
+kanonik paket iskeletini, her kural dosyasını, seçenekler + token'lar +
+servis + modül sınıfı + barrel + README yapısını ve özenli bir modülü
+gelişigüzel bir modülden ayıran kurallar kontrol listesini kapsar.
+
+## Gelecekteki girdiler {#future-entries}
+
+Topluluk modülleri kaydedildikten sonra her biri bu bölümde bir
+`<span class="module-badge">community</span>` etiketiyle kendi sayfasına
+sahip olur. Okuyucu, modülün üçüncü taraf olduğunu ve benimsenmeden önce
+denetlenmesi gerektiğini ilk bakışta anlar.
+
+Kanonik Titan ekosistemi için [Resmi modüller](./index.mdx) sayfasına bakın.

@@ -123,8 +123,11 @@ function wrapMethodBody(code) {
 }
 
 // Only blocks that import from the packages — those are the checkable ones.
+// Deduplicate identical translated snippets so multilingual corpora check every
+// distinct TypeScript/TSX block once while still catching any edited example.
 const cases = [];
 const skipped = [];
+const seenCode = new Set();
 for (const file of files) {
   const text = fs.readFileSync(file, 'utf8');
   for (const { source, line } of platformExamples(text, file)) {
@@ -134,6 +137,9 @@ for (const file of files) {
       skipped.push(`${file}:${line}`);
       continue;
     }
+    const dedupKey = `${source.scriptKind}:${code}`;
+    if (seenCode.has(dedupKey)) continue;
+    seenCode.add(dedupKey);
     const name = `example_${cases.length}.${source.scriptKind === ts.ScriptKind.TSX ? 'tsx' : 'ts'}`;
     cases.push({ file, line, name, code });
     fs.writeFileSync(path.join(OUT, name), code);

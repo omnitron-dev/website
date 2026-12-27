@@ -1,0 +1,290 @@
+---
+id: "tr/titan/modules/lock"
+slug: "/tr/docs/titan/modules/lock"
+title: "titan-lock — Dağıtık Kilit"
+description: "Redis destekli bir kilit edinin, yenileyin, serbest bırakın ve sahiplik kaybını yönetin."
+locale: "tr"
+canonicalId: "titan/modules/lock"
+canonicalSha256: "402eadc4b531037a"
+---
+
+# titan-lock {#titan-lock}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-lock</span>
+
+UUIDv7 sahipliği, Lua betiği tabanlı atomik karşılaştır-ve-sil (compare-and-delete)
+serbest bırakma, otomatik uzatmalı TTL kiralama, üstel geri çekilmeli (exponential backoff)
+yapılandırılabilir yeniden denemeler ve sürekli çekişme altında günlük (log) kirliliğini
+önlemek için işlem başına hata takibi sunan Redis tabanlı dağıtık kilitler.
+
+[`titan-redis`](./redis.mdx) gerektirir (eş bağımlılık / peer dependency).
+
+```bash
+pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
+```
+
+Bir Redis kirası (lease), bir duraklama veya ağ bölünmesi sırasında sona erebilir.
+Yenileme ve UUID sahipliği bazı yarış durumlarını (race condition) önler ancak
+dış yazmaları izole etmez (fence) veya tam olarak bir kez (exactly-once) etkiyi
+garanti etmez. Bu gereksinimler için işlemsel eşgüçlülük (idempotency) veya
+depolama düzeyinde çitleme (storage fencing) kullanın. Bekleyen her kilidi
+serbest bırakan bir modül kapatma kancası (shutdown hook) bulunmamaktadır.
+
+## Ne zaman ihtiyacınız olur {#when-you-need-it}
+
+- **Filo genelinde kira ile koordine edilen işler** — aynı zamanlayıcıyı
+  çalıştıran birden fazla pod; belirli bir çalıştırmayı yalnızca birinin
+  yürütmesi gerekir.
+- **Süreçler arası kritik bölümler** — bir ödeme yazma, bir kuyruğu
+  boşaltma, benzersiz bir kaynak tahsis etme.
+- **Koordineli şema geçişleri (migration)** — şema yükseltmesini yalnızca
+  tek bir pod çalıştırır.
+
+## Hızlı başlangıç {#quickstart}
+
+```typescript
+import { TitanLockModule } from '@omnitron-dev/titan-lock';
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    TitanLockModule.forRoot({
+      defaultTtl:        30_000,        // ms
+      keyPrefix:         'lock',
+      defaultRetries:    3,
+      defaultRetryDelay: 100,            // ms — exponential backoff applied per attempt
+    }),
+  ],
+})
+class AppModule {}
+```
+
+Asenkron yapılandırma:
+
+```typescript
+TitanLockModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    defaultTtl:        config.get('locks.ttl'),
+    redisClientName:   config.get('locks.redisNamespace'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `ILockModuleOptions` {#ilockmoduleoptions}
+
+| Seçenek             | Tür           | Varsayılan |
+| ------------------- | ------------- | ---------- |
+| `defaultTtl`        | `number` (ms) | `30_000`   |
+| `keyPrefix`         | `string`      | `'lock'`   |
+| `defaultRetries`    | `number`      | `3`        |
+| `defaultRetryDelay` | `number` (ms) | `100`      |
+| `redisClientName`   | `string`      | —          |
+| `isGlobal`          | `boolean`     | `false`    |
+
+## `DistributedLockService` — API {#distributedlockservice--the-api}
+
+```typescript
+import { DistributedLockService, LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+@Service({ name: 'billing' })
+class BillingService {
+  constructor(@Inject(LOCK_SERVICE_TOKEN) private readonly locks: DistributedLockService) {}
+
+  @Public()
+  async charge(invoiceId: string) {
+    return this.locks.withLock(`invoice:${invoiceId}`, async () => {
+      return this.processCharge(invoiceId);
+    }, { ttl: 30_000, retries: 3 });
+  }
+}
+```
+
+### Düşük seviye — açık edinme / serbest bırakma {#low-level--explicit-acquire--release}
+
+| Yöntem                                              | Dönüş Değeri          | Amaç                                                            |
+| --------------------------------------------------- | --------------------- | --------------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`                           | `string \| null`      | Başarılı olursa kilit kimliği (UUIDv7); tutuluyorsa `null`      |
+| `releaseLock(key, lockId)`                          | `boolean`             | Serbest bırakıldıysa `true`; sahip değilse `false`              |
+| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | Uzatıldıysa `true`; sahip değilse `false`                       |
+| `isLocked(key)`                                     | `boolean`             | Anahtar şu anda herhangi biri tarafından tutuluyor mu?          |
+| `getLockTtl(key)`                                   | `number` (ms)         | Kalan TTL; süre sonu yoksa `-1`, mevcut değilse `-2`            |
+
+```typescript
+const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
+if (!lockId) return; // someone else has it
+
+try {
+  await doWork();
+
+  // Halfway through, the work is taking longer than expected — extend.
+  await this.locks.extendLock('jobs:cleanup', lockId, 60_000);
+
+  await finishWork();
+} finally {
+  await this.locks.releaseLock('jobs:cleanup', lockId);
+}
+```
+
+### Yüksek seviye — `withLock` {#high-level--withlock}
+
+```typescript
+async withLock<T>(
+  key: string,
+  fn: () => Promise<T>,
+  options?: {
+    ttl?:                number;     // ms (default: module defaultTtl)
+    retries?:            number;     // attempts (default: module defaultRetries)
+    retryDelay?:         number;     // ms (default: module defaultRetryDelay)
+    exponentialBackoff?: boolean;    // default: true — delay × (attempt + 1)
+    skipOnLockFailure?:  boolean;    // default: false — return undefined instead of throwing
+    autoRenew?:          boolean;    // default: true — attempt renewal while fn runs
+    renewIntervalMs?:    number;     // default: floor(ttl / 3)
+  },
+): Promise<T>
+```
+
+```typescript
+// Skip if someone else has the lock (idempotent scheduled task)
+const result = await this.locks.withLock('cleanup', () => cleanup(), {
+  ttl:               60_000,
+  retries:           5,
+  retryDelay:        200,
+  skipOnLockFailure: true,
+});
+if (result === undefined) {
+  this.logger.info('skipped — another instance is running cleanup');
+}
+```
+
+Varsayılan olarak (`autoRenew: true`) `withLock`, `fn` çalışırken her `ttl / 3`
+sürede bir kirayı uzatmayı dener. Tıkanmış bir olay döngüsü (event loop) veya
+Redis/ağ hatası yine de sürenin dolmasına yol açabilir. Kiranın kaybedilmesi
+yenilemeyi durdurur ancak `fn` işlevini iptal etmez veya dış yazmalarını
+engellemez. Çakışan çalışmanın güvenli olmadığı durumlarda eşgüçlülük
+(idempotency) veya çitleme (fencing) kullanın.
+
+## `@WithDistributedLock` dekoratörü {#withdistributedlock-decorator}
+
+Bir yöntemi edinme/serbest bırakma ile sarmalar. Çekişme ve Redis hataları dahil
+olmak üzere edinme başarısız olduğunda `undefined` döndürür. `withLock`'tan farklı
+olarak bu dekoratör kirayı yenilemez. Yalnızca o kira geçerli kaldığı sürece
+çakışan girişi önler; daha sonraki bir çağrı aynı zamanlama aralığında serbest
+bırakma sonrasında çalışabilir.
+
+```typescript
+import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Injectable()
+class ScheduledTasksService {
+  constructor(
+    @Inject(LOCK_SERVICE_TOKEN)   private readonly __lockService__: IDistributedLockService,
+    @Inject(LOGGER_SERVICE_TOKEN) private readonly loggerModule:    ILoggerModule,
+  ) {}
+
+  @Cron(CronExpression.EVERY_30_SECONDS)
+  @WithDistributedLock('jobs:poll-queue', 25_000)
+  async pollQueue() {
+    // Perform idempotent work; the lease alone does not deduplicate a time window.
+  }
+}
+```
+
+> **Bağlantı gereksinimi.** Dekoratör, kilit servisini örnek üzerinde
+> `__lockService__` özellik adıyla arar. Servisi oraya enjekte edin.
+> İsteğe bağlı olarak hata ayıklama çıktısı için `loggerModule` veya
+> `logger` enjekte edebilirsiniz; aksi durumda dekoratör console'a
+> geri döner.
+
+`Lock`, `WithDistributedLock` için bir takma ad (alias) olarak dışa aktarılır.
+
+## Kilit semantiği {#lock-semantics}
+
+```mermaid
+sequenceDiagram
+  participant A as Pod A
+  participant B as Pod B
+  participant R as Redis
+
+  A->>R: SET lock:job <uuid-A> NX PX 30000
+  R-->>A: OK   (acquired)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: nil  (held)
+  B->>B: retry with backoff
+  A->>R: EVAL release-script lock:job uuid-A
+  R-->>A: 1    (deleted)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: OK   (acquired)
+```
+
+### Gömülü Lua betikleri {#embedded-lua-scripts}
+
+`releaseLock` ve `extendLock`, "kontrol-et-sonra-sil" / "kontrol-et-sonra-uzat"
+işlemlerini atomik hâle getirmek için Lua kullanır:
+
+```lua
+-- release: only delete if I own the lock
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("del", KEYS[1])
+else
+  return 0
+end
+```
+
+```lua
+-- extend: only refresh TTL if I own the lock (uses pexpire — ms)
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("pexpire", KEYS[1], ARGV[2])
+else
+  return 0
+end
+```
+
+Kilit kimliği, her edinme işleminde üretilen bir UUIDv7 değeridir. Sahiplik
+taklit edilemez. Bir sahip kilidi serbest bırakmadan çökerse, TTL anahtarın
+süresini doldurur ve başka bir edinici devralır.
+
+## Hata takibi {#failure-tracking}
+
+Her işlemin, kilit adına göre anahtarlanmış (`acquire:<key>`, `release:<key>`, …)
+kendi `FailureTracker` örneği vardır (`acquireLock` için bir tane, `releaseLock`
+için bir tane, `extendLock` için bir tane ve `isLocked` / `getLockTtl` durum
+okumaları tarafından paylaşılan bir tane). Takipçi bir hata akışını sınıflandırır
+(ilk / devam eden / kalıcı / bastırma / kurtarma) ve yalnızca eşleşen düzeyde
+günlük kaydı yazar. Sonuç: çekişme altındaki tek bir gürültülü kilit,
+günlüklerinizi binlerce aynı uyarıyla doldurmaz.
+
+## Token'lar {#tokens}
+
+| Token                              |
+| ---------------------------------- |
+| `LOCK_SERVICE_TOKEN`               |
+| `LOCK_OPTIONS_TOKEN`               |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+
+## Kaçınılması gereken kalıplar {#anti-patterns}
+
+- **Eşgüçlülüğün (idempotency) yeterli olduğu yerde kilit kullanmak.** Kilit
+  bir koordinasyon durumudur. İşiniz eşgüçlüyse (benzersiz kısıtlı yazma,
+  upsert vb.), kilit yerine onu tercih edin.
+- **Yavaş G/Ç (I/O) boyunca uzun süre tutulan kilitler.** Bir ağ çağrısı
+  etrafındaki 60 saniyelik bir kilit, bayatlama için 60 saniyelik bir penceredir.
+  Ya periyodik olarak uzatın (`extendLock`) ya da işi daha küçük işlemlere bölün.
+- **Manuel edinmede `try/finally` bloğunu unutmak.** `acquireLock` ile
+  `releaseLock` arasında yaşanan bir çökme, kilidi TTL dolana kadar
+  tutulmuş hâlde bırakır. Mümkün olan her yerde `withLock` kullanın.
+- **İş için çok kısa TTL.** Kilit işin ortasında sona erer; başka bir süreç
+  işi devralır; ikisi birden çalışır ve karşılıklı dışlamayı (mutual exclusion)
+  bozmuş olursunuz. TTL = (beklenen maksimum süre × 2) seçin ve gerekirse uzatın.
+- **Çok uzun TTL.** Çöken bir sahip, TTL sona erene kadar işi bloke hâlde
+  bırakır. TTL'yi kısa tutun; kalp atışı (heartbeat) üzerinde uzatın.
+
+## Ayrıca bakınız {#see-also}
+
+- [`titan-scheduler`](./scheduler.mdx) — `@WithDistributedLock` ile birlikte kullanın
+- [`titan-redis`](./redis.mdx) — altta yatan istemci
+- [Dayanıklılık / Devre Kesici](../resilience/circuit-breaker.md) —
+  kilitlenen iş kararsız bir arka uca (backend) dokunduğunda kilitlerle birlikte kullanın

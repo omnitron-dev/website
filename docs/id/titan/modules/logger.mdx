@@ -1,0 +1,497 @@
+---
+id: "id/titan/modules/logger"
+slug: "/id/docs/titan/modules/logger"
+title: "Modul Logger"
+description: "Konfigurasikan logging aplikasi terstruktur, konteks turunan, dan transport yang menerima catatan log."
+locale: "id"
+canonicalId: "titan/modules/logger"
+canonicalSha256: "81916da8f352f498"
+---
+
+# Modul Logger {#loggermodule}
+
+<span class="module-badge">bawaan · @omnitron-dev/titan · /module/logger</span>
+
+Logging terstruktur berbasis pino dengan enam level, child logger dengan
+konteks terikat, pipeline prosesor (transformasi / buang), penyensoran
+bawaan pino, fan-out raw-stream dan `ITransport`, pretty-print opsional,
+pengikatan otomatis per layanan, injeksi properti berbasis dekorator,
+serta instrumentasi otomatis tingkat metode. **Dimuat secara otomatis**
+sebagai modul inti oleh setiap aplikasi Titan (kecuali jika
+`disableCoreModules: true`). Tidak perlu instalasi tambahan — sudah
+tersedia di dalam `@omnitron-dev/titan`.
+
+Secara default, logger menulis **JSON terstruktur**, satu catatan per
+baris, ke tujuan stdout asinkron (atau `multistream` pino di atas
+stdout ditambah `destinations`/`transports` tambahan yang Anda
+sediakan). Atur `prettyPrint` untuk output berwarna yang mudah dibaca
+manusia di lingkungan pengembangan. Modul ini dibangun di atas
+[pino](https://getpino.io); format JSON-nya adalah format yang
+diharapkan oleh pengirim log (Loki, ELK, Datadog).
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+- **Setiap layanan backend.** Logger terstruktur adalah hal yang wajib
+  ada untuk produksi.
+- **Propagasi konteks per panggilan.** Trace ID, request ID, dan user
+  ID dilampirkan ke setiap baris log secara otomatis melalui child
+  logger.
+- **Beberapa tujuan.** Stdout asinkron untuk ingesti, ditambah aliran
+  mentah `destinations` tambahan dan/atau sink `ITransport` (file,
+  soket, sink ClickHouse / Loki / OTLP).
+- **Pipeline transformasi / buang.** Perkaya setiap baris, atau buang
+  catatan yang mengganggu, melalui pipeline `processors` (berjalan di
+  hot path dan diwarisi oleh child logger).
+- **Penyensoran selektif.** Hapus header autentikasi dan PII melalui
+  `redact` bawaan pino (atau `RedactionProcessor`) sebelum mencapai
+  output.
+- **Output pengembangan yang rapi.** `prettyPrint` untuk baris berwarna
+  yang mudah dibaca manusia secara lokal; JSON terstruktur di produksi.
+
+## Mulai cepat {#quickstart}
+
+```typescript
+import { createWriteStream } from 'node:fs';
+import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/logger';
+
+@Module({
+  imports: [
+    LoggerModule.forRoot({
+      level: 'info',
+      // Colorised human-readable output for dev; leave off (JSON) in prod.
+      prettyPrint: process.env.NODE_ENV !== 'production',
+      // pino-native redaction — pino-optimised, hot-path, supports
+      // path syntax + `*` wildcards. The simplest path for plain redaction.
+      redact: ['password', 'token', 'headers.authorization'],
+      // Processor pipeline — runs on every line (child loggers too). Use it
+      // for transform/drop logic; RedactionProcessor is the redaction case.
+      processors: [new RedactionProcessor(['ssn', 'creditCard'])],
+      // Raw-stream fan-out besides stdout (stdout is the first stream).
+      destinations: [
+        { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info' },
+      ],
+      // Object-receiving sinks, off the hot path + error-isolated.
+      // transports: [new HttpSinkTransport('https://logs.example/ingest')],
+    }),
+  ],
+})
+class AppModule {}
+```
+
+> **Pretty-print, prosesor, dan transport semuanya berfungsi.** Atur
+> `prettyPrint` untuk output pengembangan berwarna (melalui pino-pretty);
+> biarkan nonaktif untuk JSON terstruktur di produksi. `processors`
+> berjalan di setiap baris dan dapat mengubah atau membuang catatan;
+> `transports` menerima setiap catatan yang telah di-parse di luar hot
+> path. `RedactionProcessor` di atas benar-benar melakukan penyensoran
+> — meskipun untuk penyensoran path biasa, opsi `redact` lebih sederhana
+> dan dioptimalkan oleh pino. Lihat
+> [Prosesor](#redaction-and-enrichment) dan
+> [Sink tambahan](#extra-sinks-destinations-and-transports) di bawah.
+
+## Antarmuka `ILogger` {#the-ilogger-interface}
+
+Signature bergaya Pino dengan **objek terlebih dahulu** (objek yang
+diikat berada di urutan pertama, lalu pesan opsional). Enam level,
+ditambah introspeksi level dan helper pengukuran waktu:
+
+```typescript
+interface ILogger {
+  // Six levels — object-first (obj, msg?, ...args) or (msg, ...args)
+  trace(obj: object, msg?: string, ...args: any[]): void;
+  trace(msg: string, ...args: any[]): void;
+  debug(obj: object, msg?: string, ...args: any[]): void;
+  debug(msg: string, ...args: any[]): void;
+  info(obj: object,  msg?: string, ...args: any[]): void;
+  info(msg: string,  ...args: any[]): void;
+  warn(obj: object,  msg?: string, ...args: any[]): void;
+  warn(msg: string,  ...args: any[]): void;
+  error(obj: object, msg?: string, ...args: any[]): void;
+  error(msg: string, ...args: any[]): void;
+  fatal(obj: object, msg?: string, ...args: any[]): void;
+  fatal(msg: string, ...args: any[]): void;
+
+  // Child logger with bound context — inherits the parent's pino
+  // config (level, redact, destinations) and adds the supplied
+  // bindings to every log line through it
+  child(bindings: object): ILogger;
+
+  // Timing helper — returns a stop() that logs the elapsed duration
+  time(label?: string): () => void;
+
+  // Level introspection / control
+  isLevelEnabled(level: LogLevel): boolean;
+  setLevel(level: LogLevel): void;
+  getLevel(): LogLevel;
+}
+```
+
+> **Pemanggilan objek terlebih dahulu.** Karena signature-nya bergaya
+> Pino, teruskan konteks terstruktur sebagai argumen pertama dan pesan
+> sebagai argumen kedua: `logger.error({ err, userId }, 'repo failed')`.
+> Bentuk string satu argumen `logger.info('done')` juga dapat digunakan.
+
+## Penggunaan di dalam layanan {#usage-in-a-service}
+
+Suntikkan **`ILogger`** melalui `LOGGER_TOKEN` (alias praktis yang
+diturunkan modul dari root logger) — atau gunakan dekorator properti
+`@Logger()` (di bawah). `LoggerService` yang disuntikkan melalui DI
+adalah *modulnya* (`ILoggerModule`: `create` / `child` / `setLevel` / …),
+bukan sebuah `ILogger`; akses logger melalui `loggerService.logger` atau
+`loggerService.create(name)`.
+
+```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
+  @Public()
+  async findById(id: string) {
+    this.logger.info({ id }, 'findById');         // object first, message second
+    try {
+      return await this.repo.findById(id);
+    } catch (e) {
+      this.logger.error({ id, err: e }, 'repo failed');
+      throw e;
+    }
+  }
+}
+```
+
+Untuk tag per layanan, ikat dengan child logger
+(`this.logger.child({ service: 'UsersService' })`) — tidak ada
+pengikatan nama kelas secara otomatis.
+
+## Child logger per permintaan {#per-request-child-loggers}
+
+Untuk konteks lingkup permintaan (trace ID, user ID):
+
+```typescript
+@Public()
+async findById(id: string, @Context() ctx: NetronContext) {
+  const log = this.logger.child({
+    traceId:   ctx.traceId,
+    userId:    ctx.auth?.userId,
+    requestId: ctx.requestId,
+  });
+
+  log.info({ id }, 'findById');
+  return this.repo.findById(id);
+}
+```
+
+→ Lihat [Logging / Child Loggers](../logging/child-loggers.md) untuk
+referensi lengkap.
+
+## Dekorator {#decorators}
+
+```typescript
+import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
+```
+
+### `@Logger()` — injeksi properti {#logger--property-injection}
+
+```typescript
+@Service({ name: 'users' })
+class UsersService {
+  @Logger() private readonly logger!: ILogger;
+
+  @Public()
+  async findById(id: string) {
+    this.logger.info({ id }, 'findById');
+  }
+}
+```
+
+### `@Log()` — pencatatan metode otomatis {#log--method-auto-logging}
+
+```typescript
+@Public()
+@Log()                                  // logs entry + exit at debug
+async findById(id: string) { /* … */ }
+
+@Public()
+@Log({ level: 'info', includeArgs: true, includeResult: false })
+async create(input: CreateInput) { /* … */ }
+```
+
+Opsi: `level` (`'trace'|'debug'|'info'|'warn'|'error'`),
+`includeArgs`, `includeResult`, `message`. Instans metode harus
+mengekspos logger (properti `logger` / `_logger` / `log`), jika tidak
+dekorator akan diam-diam tidak melakukan apa-apa (no-op).
+
+### `@Monitor()` — instrumentasi performa {#monitor--performance-instrumentation}
+
+```typescript
+@Public()
+@Monitor()                              // logs duration + outcome
+async heavyComputation(input: Input) { /* … */ }
+```
+
+## Layanan dan helper {#services-and-helpers}
+
+| Simbol                | Tujuan                                                |
+| --------------------- | ------------------------------------------------------ |
+| `LoggerService`       | Manajer logger yang disuntikkan melalui DI (`ILoggerModule`): getter `create` / `child` / `setLevel` / `logger` |
+| `ConsoleTransport`    | Contoh `ITransport` bawaan; konstruktor menerima `ILogger` opsional (posisional). Didaftarkan melalui `transports`, `write()` miliknya menerima setiap catatan yang telah di-parse di luar hot path |
+| `RedactionProcessor`  | `ILogProcessor` bawaan; menyensor path bertitik (`string[]` posisional). Berjalan di hot path seperti prosesor lainnya; untuk penyensoran path biasa, opsi `redact` lebih sederhana dan dioptimalkan oleh pino |
+| `createNullLogger()`  | Mengembalikan `ILogger` yang membuang semua log (untuk pengujian) |
+| `isLogger(value)`     | Type guard                                            |
+
+## Sink tambahan: `destinations` dan `transports` {#extra-sinks-destinations-and-transports}
+
+Dua cara yang saling melengkapi untuk menyebarkan catatan log ke luar stdout.
+
+**`destinations` — aliran mentah Pino.** Masing-masing menerima baris
+JSON yang telah diserialisasi sebagai chunk, dan langsung disambungkan
+ke `multistream` Pino. stdout selalu menjadi aliran pertama, dan setiap
+aliran pengguna dibungkus secara asinkron agar konsumen yang lambat tidak
+menghambat hot path (cabang pemilihan aliran di
+`LoggerService.initialize`, ditambah `wrapAsyncStream`):
+
+```typescript
+import { Writable } from 'node:stream';
+
+class OtlpSink extends Writable {
+  constructor(private readonly endpoint: string) { super(); }
+  _write(chunk: Buffer, _enc: BufferEncoding, cb: (e?: Error | null) => void) {
+    fetch(this.endpoint, { method: 'POST', body: chunk }).then(() => cb(), cb);
+  }
+}
+
+LoggerModule.forRoot({
+  destinations: [
+    { stream: new OtlpSink('https://otel.internal/v1/logs'), level: 'info' },
+  ],
+})
+```
+
+**`transports` — sink penerima objek.** Metode `write(record)` dari
+`ITransport` yang terdaftar **dipanggil untuk setiap baris log**,
+menerima catatan yang telah diserialisasi penuh dan **di-parse kembali
+menjadi objek**, setelah melalui pipeline prosesor dan hanya untuk log
+yang lolos filter level. Pengiriman ditunda satu macrotask (di luar hot
+path Pino) dan setiap transport diisolasi dalam try/catch, sehingga
+transport yang lambat atau melempar error tidak dapat memblokir atau
+merusak proses logging. `flush()` ditunggu oleh `LoggerService.flush()`
+(`LoggerService.createTransportFanout` dan `LoggerService.flush`):
+
+```typescript
+import type { ITransport } from '@omnitron-dev/titan/module/logger';
+
+class HttpSinkTransport implements ITransport {
+  name = 'http-sink';
+  private buf: any[] = [];
+  constructor(private readonly url: string) {}
+  write(record: any) {                 // record is a parsed object
+    this.buf.push(record);
+  }
+  async flush() {                      // awaited on shutdown
+    if (this.buf.length === 0) return;
+    const batch = this.buf.splice(0);
+    await fetch(this.url, { method: 'POST', body: JSON.stringify(batch) });
+  }
+}
+
+LoggerModule.forRoot({
+  transports: [new HttpSinkTransport('https://logs.example/ingest')],
+})
+```
+
+> **Konfigurasikan transport pada `forRoot`.** Aliran fan-out yang
+> menggerakkan `ITransport.write()` dibuat saat inisialisasi, dan hanya
+> ketika setidaknya satu transport terdaftar saat itu (cabang
+> multistream di `LoggerService.initialize`). Jadi `addTransport()`
+> setelah inisialisasi hanya akan mengirimkan catatan **jika** logger
+> dimulai dengan ≥1 transport; jika ada nol transport saat inisialisasi,
+> tidak ada aliran fan-out, sehingga `write()` dari `addTransport()`
+> yang ditambahkan kemudian tidak akan menerima catatan (namun `flush()`
+> miliknya tetap berjalan). Daftarkan transport sejak awal untuk
+> pengiriman yang terjamin.
+
+Gunakan **`destinations`** untuk sink byte mentah (file, soket,
+pengirim log tingkat OS) dan **`transports`** saat Anda menginginkan
+objek catatan yang sudah di-parse, isolasi hot path, atau siklus hidup
+`flush()`. Tidak ada **`FileTransport`** dan tidak ada rotasi bawaan —
+gunakan aliran `destinations` yang mendukung rotasi, atau kirim stdout
+dengan pengirim log tingkat OS.
+
+→ Lihat [Logging / Transports](../logging/transports.md).
+
+## Kegagalan pengiriman dan output terbatas {#delivery-failures-and-bounded-output}
+
+Setiap tujuan mentah, termasuk stdout, memiliki batas kegagalan yang
+independen. `ENOSPC`, pengecualian penulisan sinkron, error callback,
+atau error aliran yang dipancarkan tidak dapat membatalkan pengiriman ke
+tujuan yang sehat atau lolos keluar dari pemanggilan logging. Stdout JSON
+menggunakan tujuan asinkron Pino bahkan ketika jurnal tahan lama juga
+dikonfigurasi. Setiap antrean penerusan dibatasi hingga 1 MiB; buffer
+bawaan stdout dibatasi secara terpisah hingga 1 MiB. Kelebihan kapasitas
+akan dihitung, alih-alih membiarkan output yang tidak tersedia
+menghabiskan memori proses tanpa batas.
+
+`LoggerService.getSinkHealth()` mengembalikan byte tertunda, penulisan
+gagal, byte yang belum terkonfirmasi, byte yang dibuang, dan error saat
+ini per sink. Percobaan ulang untuk catatan berikutnya mundur dari satu
+hingga tiga puluh detik. Penulisan yang tidak dikonfirmasi dalam tiga
+puluh detik tetap berstatus tidak pasti; tidak ada penulisan lebih lanjut
+yang diizinkan ke sink tersebut hingga operasi aslinya selesai. Tujuan
+yang tertutup harus diganti oleh pemiliknya. Pemanggilan `ITransport`
+memiliki batas waktu observasi lima detik; pemanggilan yang mengalami
+timeout tetap berjalan dan tidak diduplikasi. Transport lain tetap
+menerima catatan secara independen.
+
+Penjaga tidak memutar ulang catatan yang pengiriman parsialnya tidak
+diketahui. Sink yang telah pulih dapat menerima catatan berikutnya
+sambil tetap menyimpan penghitung celah historisnya. `flush()` menunggu
+tujuan yang sehat dan menggabungkan kegagalan pengiriman; metode ini
+akan menolak jika ada sink yang memiliki celah yang belum terselesaikan
+atau celah historis berupa byte yang belum terkonfirmasi/dibuang. Ini
+adalah bukti pengiriman, bukan klaim bahwa setiap aliran yang dapat
+ditulis melakukan `fsync`. Tujuan jurnal tahan lama yang sinkron
+dipanggil sebelum pemanggilan logging kembali; isolasi kegagalan tetap
+memungkinkan aplikasi berjalan ketika sink tersebut gagal. Periksa
+bukti pengiriman dan tunggu `flush()` jika konfirmasi diperlukan. Kode
+shutdown tidak boleh menafsirkan flush yang ditolak sebagai ketahanan
+yang berhasil.
+
+## Penyensoran dan pengayaan {#redaction-and-enrichment}
+
+Penyensoran memiliki dua jalur yang berfungsi. Untuk **penyensoran path
+biasa**, prioritaskan **opsi `redact` bawaan pino** — `LoggerService`
+meneruskannya langsung ke pino saat membangun root logger
+(`redact: config.redact || []` di `LoggerService.initialize`). Opsi ini
+berjalan di dalam serialisasi pino, pada hot path, untuk setiap baris
+termasuk child logger; ini dioptimalkan oleh pino serta mendukung
+sintaks path pino (wildcard `*`, notasi kurung siku) dan bentuk objek
+untuk sensor kustom:
+
+```typescript
+LoggerModule.forRoot({
+  redact: ['password', 'token', 'apiKey', 'headers.authorization', '*.creditCard'],
+})
+```
+
+Daftar tersebut juga dapat berasal dari `ConfigService` di bawah
+`logger.redact` (dibaca saat startup di `getConfiguration`). Titan
+tidak menyensor apa pun secara default (`redact: config.redact || []`)
+— atur daftarnya per aplikasi.
+
+Untuk **logika transformasi/pembuangan arbitrer** (penyensoran
+bersyarat, aturan lintas bidang, nilai terhitung, atau membuang
+catatan), gunakan pipeline `processors` — ini berjalan di hot path dan
+diwarisi oleh child logger. `RedactionProcessor` bawaan menangani kasus
+path bertitik sederhana dan benar-benar menyensor saat didaftarkan:
+
+```typescript
+import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
+
+LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard'])] });
+```
+
+Untuk kebutuhan pembentukan log lainnya:
+
+- **Bidang statis di setiap baris** → `base`
+  (`forRoot({ base: { region, version } })`) atau `setContext(...)`, yang
+  keduanya masuk ke binding pino (lebih ringkas daripada prosesor).
+- **Konteks per permintaan** (trace ID, user ID) → **child logger** —
+  lihat [Child logger per permintaan](#per-request-child-loggers). Ini
+  adalah cara idiomatis untuk melampirkan bidang per lingkup.
+- **Ubah atau buang per baris** → entri `processors`. Masing-masing
+  berjalan pada setiap pemanggilan log dan mengembalikan catatan yang
+  dimodifikasi, atau `null`/`undefined` untuk membuangnya
+  (`LoggerService.runProcessors`).
+- **Pemfilteran berdasarkan level** → atur levelnya
+  (`forRoot({ level })` atau `setLevel`); pino membuang catatan di bawah
+  ambang batas sebelum melakukan serialisasi (lebih hemat daripada
+  prosesor pembuang untuk sekadar pemotongan level).
+
+→ Lihat [Logging / Processors](../logging/processors.md).
+
+## Pipeline {#pipeline}
+
+```mermaid
+flowchart LR
+  Code[Service.logger.info]
+  Code --> Proc[processors<br/>transform / drop]
+  Proc -->|dropped| X[discarded]
+  Proc --> Bind[LoggerService<br/>base + child bindings]
+  Bind --> Pino[pino instance<br/>redact + serialise]
+  Pino --> Out1[stdout async / pino-pretty]
+  Pino --> Out2[destinations: file / socket]
+  Pino --> Fan[transport fan-out<br/>off hot path]
+  Fan --> T1[ITransport.write parsed record]
+```
+
+Pipeline `processors` berjalan terlebih dahulu (melalui hook `logMethod`
+milik pino, diwarisi oleh child logger) dan dapat membuang catatan.
+Fan-out adalah `multistream` milik pino di atas stdout — JSON, atau
+pino-pretty saat `prettyPrint` diatur — ditambah aliran `destinations`
+apa pun dan aliran fan-out yang menggerakkan sink `ITransport` di luar
+hot path. Penyensoran terjadi di dalam serialisasi pino (`redact`)
+dan/atau sebagai prosesor.
+
+## Token {#tokens}
+
+| Token                       | Tujuan                              |
+| --------------------------- | ------------------------------------ |
+| `LOGGER_TOKEN`              | `ILogger` default                    |
+| `LOGGER_SERVICE_TOKEN`      | Pembungkus `LoggerService`           |
+| `LOGGER_OPTIONS_TOKEN`      | Opsi yang terselesaikan              |
+| `LOGGER_TRANSPORTS_TOKEN`   | Transport yang terdaftar             |
+| `LOGGER_PROCESSORS_TOKEN`   | Prosesor yang terdaftar              |
+
+## Mengatur level dari konfigurasi / saat runtime {#setting-the-level-from-config--at-runtime}
+
+Saat ConfigModule dimuat, logger membaca pengaturan awalnya dari
+namespace `logger.*` **sekali saat konstruksi** — `logger.level`,
+`logger.prettyPrint`, `logger.redact`, `logger.base`, dan seterusnya
+(`LoggerService.getConfiguration`):
+
+```yaml
+logger:
+  level: debug
+```
+
+**Tidak ada langganan `config:changed` secara langsung** — mengedit file
+saat runtime tidak akan mengubah level logger yang sudah dikonstruksi. Untuk mengubah
+level pada proses yang sedang berjalan, panggil `setLevel()` secara imperatif pada
+`LoggerService` (atau `ILogger` apa pun):
+
+```typescript
+loggerService.setLevel('debug');   // or: logger.setLevel('debug')
+```
+
+## Anti-pattern {#anti-patterns}
+
+- **`console.log` di dalam service.** Melewati framework — tanpa
+  konteks per-service, tanpa level, tanpa pemformatan JSON. Selalu gunakan
+  logger yang diinjeksikan.
+- **Logging di dalam tight loop.** Log `debug` di dalam loop 100 ribu
+  iterasi akan membanjiri output meskipun sudah difilter. Pindahkan
+  log ke luar loop, atau naikkan levelnya.
+- **PII di dalam log tanpa redaksi.** Atur opsi `redact` (bawaan pino,
+  paling sederhana untuk redaksi path) — atau `RedactionProcessor` /
+  processor kustom untuk logika kondisional — untuk data apa pun yang dikirim ke luar host.
+- **Menambahkan `ITransport` pertama setelah inisialisasi.** Stream fan-out
+  hanya dibuat pada `forRoot` ketika ≥1 transport terdaftar saat itu;
+  pemanggilan `addTransport()` di kemudian hari pada logger yang dimulai tanpa transport tidak akan
+  mengirimkan `write()`. Daftarkan transport sejak awal.
+- **Pekerjaan berat di dalam `processor.process()`.** Fungsi ini berjalan pada setiap baris
+  (setelah filter level). Pastikan tetap ringan; alihkan pengiriman yang mahal
+  ke `ITransport`, yang berjalan di luar hot path.
+- **Stream `destinations` sinkron yang memblokir event loop.** Setiap
+  stream pengguna dibungkus secara async, tetapi stream yang melakukan syscall
+  pemblokiran di `_write` tetap akan menyebabkan stall; pastikan sink tambahan tetap async / non-blocking.
+
+## Lihat juga {#see-also}
+
+- [Logging / Ikhtisar](../logging/overview.md) — panduan konseptual
+- [Logging / Transport](../logging/transports.md) — stdout async, `destinations`, sink `ITransport`
+- [Logging / Processor](../logging/processors.md) — pipeline transform / drop + redaksi
+- [Logging / Child Logger](../logging/child-loggers.md) — konteks terikat
+- [Tracing](../tracing.md) — korelasi otomatis dengan baris log

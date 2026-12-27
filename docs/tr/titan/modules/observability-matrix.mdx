@@ -1,0 +1,297 @@
+---
+sidebar_position: 6
+id: "tr/titan/modules/observability-matrix"
+slug: "/tr/docs/titan/modules/observability-matrix"
+title: "Gözlemlenebilirlik matrisi"
+description: "Her modülün neleri günlüklediği, hangi olayları ürettiği ve hangi metrikleri yazdığı."
+locale: "tr"
+canonicalId: "titan/modules/observability-matrix"
+canonicalSha256: "ce518d1538ce519a"
+---
+
+# Gözlemlenebilirlik matrisi {#observability-matrix}
+
+Bu referans; çağıran tarafın okuyabileceği değerleri, belirli bir nesneden
+yayınlanan olayları ve uygulama kodunun kurması gereken entegrasyonları birbirinden
+ayırır. Bir `getStats` metodu otomatik bir `titan-metrics` dışa aktarıcısı
+değildir ve dışa aktarılan bir sağlık göstergesi başka bir modül tarafından
+otomatik olarak kaydedilmez.
+
+## Bir bakışta {#at-a-glance}
+
+| Paket | Okuma/gözlem | Entegrasyon sınırı |
+| --- | --- | --- |
+| `titan-auth` | JWT doğrulama sonucu/hataları, `getCacheStats()` | Otomatik metrik dışa aktarıcısı yok |
+| `titan-cache` | Önbellek bazlı/genel istatistikler ve önbellek olayları; sağlık yardımcı sınıfları | Açıkça kaydedin/köprüleyin |
+| `titan-database` | Bağlantı/sorgu hataları ve yapılandırılmış enstrümantasyon | Veritabanı sağlık göstergesi `titan-health` içindedir |
+| `titan-discovery` | Keşif olayları ve heartbeat/kayıt günlükleri | Pub/sub etkinleştirilmelidir; entegrasyon başlangıcı bağımsız olarak başarısız olabilir |
+| `titan-events` | `getStatistics()`, yapılandırılmış yayıcı geçmişi | Süreç içi gözlemler |
+| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Çekme (pull) tabanlıdır; sağlık değişimi olayı veya HTTP dinleyicisi yoktur |
+| `titan-lock` | Alma/yenileme/serbest bırakma sonuçları, FailureTracker günlükleri | Metrik dışa aktarıcısı veya tümünü serbest bırakma yaşam döngüsü kancası yok |
+| `titan-lumen` | Yayınlanan belge servisi sonuçları ve hataları | Operasyonel telemetrinin sahibi barındırıcı (host) uygulamadır |
+| `titan-mailer` | Gönderim sonucu, giden kutusu (outbox) durumu/sağlığı, teslimat gözlemcisi | SMTP kabulü gelen kutusuna teslimat anlamına gelmez |
+| `titan-metrics` | Geçmiş/anlık görüntü, kayıt defteri metni, depolama durumu | Açık iş/RPC kaydı ve SQL bağlantısı gerektirir |
+| `titan-notifications` | Gönderim sonuçları, aktarım tanılama verileri, sağlanan sağlık göstergesi | Ayrı üretici/kanal/olay-işçisi sözleşmeleri |
+| `titan-pm` | Yönetici, gözetmen ve havuz olayları; süreç metrikleri | Olayı yayınlayan nesneye abone olun |
+| `titan-ratelimit` | Kontrol sonucu, `getStats()`, katman istatistikleri | Otomatik pano/dışa aktarıcı yok |
+| `titan-redis` | Yönetilen bağlantı durumu ve hatalar | Sağlık göstergesi için bir istemci geçirilmesi gerekir |
+| `titan-scheduler` | Kayıt defteri olayları ve `getMetrics()` | Uygulama harici depolamaya köprüler |
+| `titan-storage` | İşlem bazlı sonuçlar/hatalar ve `getStorageInfo()` | Kullanım okumaları atomik kotalar değildir |
+| `titan-telemetry-relay` | Teslimat hatası ve kayıp sayaçları dahil `stats()` | Yerleşik harici hedef (sink) veya otomatik modül aboneliği yok |
+
+Config `onChange` sunar; Logger ise yapılandırılmış kayıtları, hedef (sink)
+sağlığını ve boşaltma (flush) durumunu sunar. Bu sinyallerin sahipliği ve
+kalıcılığı birbirinden ayrıdır.
+
+## Modül bazlı referans {#per-module-reference}
+
+### `titan-pm` — süreç gözlemleri {#titan-pm--the-most-chatty-module}
+
+`ProcessManager`, `process:crash` gibi süreç yaşam döngüsü olayları yayınlar.
+`ProcessSupervisor` ve bir havuzun kendi yayıcıları (emitter) vardır; bunların
+alt/havuz olaylarının tümü yönetici üzerinden iletilmez. Kullandığınız API'nin
+döndürdüğü nesneye abone olun. `ProcessManager.getMetrics(processId)` işçi
+vekilinden (worker proxy) süreç okumalarını ister ve null döndürebilir.
+
+```typescript
+pm.on('process:crash', (info, error) => {
+  logger.error({ processId: info.id, error }, 'child crashed');
+});
+```
+
+Bir sağlık olayı, bir işçinin yanıt verebilirliği ve belirli bir isteğin
+tamamlanması farklı gözlemlerdir. Gözetim ve havuz kabulü için [PM](./pm.mdx)
+sayfasına bakın.
+
+### `titan-notifications` {#titan-notifications}
+
+`NOTIFICATIONS_EVENTS`, isteğe bağlı bir `EventsService` üzerindeki yaşam
+döngüsü konularını adlandırır. `@OnNotification` tarafından tüketilen aktarım
+konuları ise farklı bir kanaldır. Barındırıcı (host) dekoratörlü işleyicileri
+kaydetmelidir; yalnızca üstveri (metadata) bir abonelik oluşturmaz.
+
+`NOTIFICATIONS_HEALTH` bileşenini çözümleyin ve bu göstergeyi `HealthService`
+ile açıkça kaydedin. Aktarım ve gözlemci hatalarını içerir. Gönderim durumu,
+kanal bazlı durum, veritabanı kalıcılığı ve alıcıya teslimat birbirinden farklı
+sınırlardır. Bağımsız olay işçisinin zehirli mesaj (poison-message) işlemesi,
+Rotif'in DLQ'su ile aynı değildir. [Bildirimler](./notifications.mdx) sayfasına
+bakın.
+
+### `titan-discovery` {#titan-discovery}
+
+Servis; kayıt, heartbeat hataları ve kapanma bilgilerini günlükler. Pub/sub
+etkinleştirildiğinde, alınan kayıt defteri olayları için `discovery:event`
+yayınlar. Varsayılan olarak pub/sub devre dışıdır. Duran bir heartbeat ve Redis
+TTL değeri kayıt defterinin bayatlığını yönetir; bu, uygulama işleyicisinin bir
+sağlık yoklaması değildir.
+
+Modül, Netron entegrasyonunu ayrı olarak dener ve bu başlatma başarısız
+olduğunda çalışmaya devam edebilir. Keşif ve Netron yollarını bağımsız olarak
+kontrol edin.
+
+### `titan-events` {#titan-events}
+
+`EventsService.getStatistics(event?)` bellek içi olay sayılarını ve işleyici
+gözlemlerini raporlar. Yayıcı geçmişi etkinleştirildiğinde, `getHistory` ve
+`replayEvents` bu yayıcının saklanan belleği üzerinde çalışır.
+`EventHistoryService` ek bir dışa aktarılan servistir; varlığı geçmişi kalıcı
+kılmaz. İşleyici reddini gözlemlemek için asenkron yayını `await` ile bekleyin.
+Halihazırda işlenmiş uygulama etkileri başarısız bir işleyici tarafından geri
+alınmaz.
+
+### `titan-scheduler` {#titan-scheduler}
+
+`SchedulerService.getMetrics()` kullanılabilir olduğunda zamanlayıcı metriklerini
+okur. Kayıt defteri zamanlayıcı/iş olaylarını yayınlar; başlangıçta keşfedilen
+iş sayıları günlüklenir. Bunların hiçbiri otomatik olarak `titan-metrics`'e
+yazılmaz.
+
+Beklenen işin kaydedildiğini, zamanlanmış bir tetiklemenin çalıştığını ve iş
+etkisinin kalıcı olarak uygulandığını gözlemleyin. Bu gözlemler yalnızca çalışan
+bir zamanlayıcıdan veya bir Redis kilidinden çıkarılamaz.
+
+### `titan-cache` {#titan-cache}
+
+`cache.getStats()` veya `CacheService.getGlobalStats()` çıktılarını okuyun ve
+`CacheService.on(...)` üzerinden iletilen önbellek olaylarına abone olun.
+İstatistikler sürece özeldir (yereldir). Bir L2 ıskalaması (miss) eksik veri
+veya arka uç hatası anlamına gelebilir; bazı L2 işlemleri hataları yakalar.
+İsabet oranını arka uç erişilebilirliği olarak yorumlamayın.
+
+Paket `CacheHealthIndicator` ve `MultiTierCacheHealthIndicator` sınıflarını
+dışa aktarır. Seçilen yardımcıyı açıkça bağlayın; önbellek ve sağlık modüllerini
+içe aktarmak bu kaydı otomatik olarak gerçekleştirmez.
+
+### `titan-lock` {#titan-lock}
+
+Servis, her özdeş hatayı tek tek günlüklemek yerine tekrarlanan Redis hatalarını
+ve kurtarmayı raporlamak için Titan'ın `FailureTracker` bileşenini kullanır. Bir
+alma (acquire) işlemi bir sahip kimliği döndürür veya kiralama yapmaz; çağıranlar
+yenileme/serbest bırakma hatalarını da ele almalıdır. Bunlar koordinasyon
+okumalarıdır; harici bir etkinin tam olarak bir kez gerçekleştiğinin kanıtı
+değildir. Kurulmuş bir metrik dışa aktarıcısı yoktur.
+
+### `titan-database` {#titan-database}
+
+Sorgu hataları veritabanı API'si üzerinden yayılır. Günlükleme ve sorgu/işlem
+(transaction) enstrümantasyonu yönetici yapılandırmasına ve seçilen yola
+bağlıdır. Gerçek bağlantıyla birlikte `titan-health` tarafından dışa aktarılan
+`DatabaseHealthIndicator` sınıfını kullanın; bu sınıf `titan-database`'in bir
+dışa aktarımı veya otomatik sağlayıcısı değildir.
+
+Başarılı bir bağlantı kontrolü; şema hazır oluşunu, bir taşıma (migration)
+sonucunu veya bir iş işleminin kalıcı sonucunu kanıtlamaz. İlgili kontroller
+için veritabanı hazır oluş ve işlem (transaction) API'lerini kullanın.
+
+### `titan-redis` {#titan-redis}
+
+Yönetici bağlantı/yeniden bağlantı/hata durumlarını yapılandırılmış günlükçüsü
+üzerinden raporlar. İsteğe bağlı bir kontrol için seçilen istemciyle
+`RedisHealthIndicator` kullanın. Bağlantının hazır olması; bir bildirimin
+yönlendirildiğini, bir akışın bunu tuttuğunu veya bir kilidin hala elde
+tutulduğunu kanıtlamaz. Tüketici modülün işlemini gözlemleyin.
+
+### `titan-auth` {#titan-auth}
+
+`JWTService.getCacheStats()` doğrulama önbelleği okumalarını sunar. Doğrulama
+hataları ve anahtar/JWKS başlatma işlemleri yapılandırılmış günlükçü üzerinden
+günlüklenebilir. Önbellek yereldir ve kurulu bir metrik dışa aktarıcısı yoktur.
+Önbellekten çıkarma/süre dolması belirteç (token) iptali anlamına gelmez; oturum
+yetki kontrolleri ayrı bir yoldur.
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+`RateLimitService.getStats()` ve katman istatistikleri yerel kontrolleri, izin
+verilen ve reddedilen sayıları sunar. Kontrol sonuçları kalan hak ve yeniden
+deneme/sıfırlama bilgilerini taşır. Redis depolama katmanı bağlantı hatalarını
+günlükçüsü üzerinden raporlar, ancak bu her ret için garantili bir günlük akışı
+veya otomatik bir metrik entegrasyonu değildir.
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
+
+`MetricsService.getStorageStatus()` kalıcılığı, kuyruk örneklerini/baytlarını,
+tamamlanan yazma işlemlerini, yeniden deneme hatalarını, bilinen kayıpları ve
+saklama/geri çağırım hatalarını raporlar. Arka plan hataları `onError`'a da
+ulaşır; açık yazma/boşaltma (flush) hataları reddedilir (reject). Omnitron,
+hız sınırlamalı (rate-limited) yapılandırılmış hataları kaydeder ve aynı okumayı
+daemon sağlığı, CLI ve Console üzerinden sunar. Normal başarılı boşaltmalar
+sessiz kalır.
+
+Süreç toplayıcısı (`collection: { process: true }`), daemon'ın kendi süreci için
+şunları kaydeder: `heap_used_bytes`, `heap_total_bytes`, `rss_bytes`,
+`external_bytes`, `cpu_percent`, `uptime_seconds`. Alt/orkestratör toplayıcısı
+(`system: true`) ise gözetilen uygulama başına ek olarak `memory_bytes`,
+`rpc_requests_total`, `rpc_errors_total` ve `app_status` metriklerini kaydeder.
+Olay döngüsü gecikmesi (event-loop lag) yerleşik toplayıcı tarafından toplanmaz.
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+`totalEmitted`, `totalSent`, `totalFailed`, `totalReceived`,
+`transportConnected`, `lastError`, arabellek düşürmeleri ve WAL saklama/çıkarma
+verileri için `stats()` çıktısını okuyun. Servis bunları Titan metriklerine
+otomatik olarak yayınlamaz. Bir olay yayıcısından miras alır, ancak bu kalıtım
+belgelenmiş bir WAL olay akışı değildir.
+
+Arabelleğe alınmış bir girdiyi, bir WAL kaydını veya bir onay mesajını kalıcı
+teslimat olarak yorumlamadan önce [teslimat ve kurtarma](./telemetry-relay.mdx#delivery-and-recovery)
+bölümünü okuyun.
+
+### `titan-health` {#titan-health}
+
+`check()` en kötü durum toplamasını, gösterge bazlı sonuçları, zaman damgasını,
+toplam gecikmeyi ve çalışma süresini (uptime) döndürür. `checkOne()` tek bir
+gösterge sonucu döndürür. Bireysel gecikme/ayrıntılar göstergeye bağlıdır.
+
+Servis gösterge hatalarını/zaman aşımlarını sağlıksız sonuçlara dönüştürür;
+`health:changed` yayınlamaz, her bozulmuş sonucu günlüklemez veya kontrol
+gecikmesini dışa aktarmaz. Açıkça yoklayın (poll) ve gözlemleri yönlendirin.
+Bir zaman aşımı gösterge içindeki keyfi işi iptal etmez.
+
+### `titan-mailer` {#titan-mailer}
+
+`PostgresMailOutbox.status`, `failed` ve `health` kalıcı kuyruğu tanımlar.
+`onDelivery` mesaj içeriği olmadan kesinleşmiş sonuçları raporlar. Uygulama bu
+olayları Logger'a iletir; bunlar SMTP gelen kutusuna teslimattan ayrıdır.
+
+### `titan-storage` {#titan-storage}
+
+`deleteMany` işleminden dönen işlem sonuçlarını ve anahtar bazlı hataları
+inceleyin. `getStorageInfo` arka uç kullanım verilerini döndürür; S3 kullanımı
+önbelleğe alınır ve atomik bir kota kontrolü değildir.
+
+### `titan-lumen` {#titan-lumen}
+
+Gerçek belge/erişim/canlı düzenleme RPC sonuçlarını gözlemleyin. Modül otomatik
+bir metrik dışa aktarıcısı veya sağlık göstergesi sağlamaz; barındırıcı (host)
+operasyonel kontrollerini yapılandırılmış derlem (corpus) ve yazma deposu
+etrafında bağlar.
+
+## Yerleşik modüller {#built-in-modules}
+
+### `config` {#config}
+
+<span class="module-badge">yerleşik · @omnitron-dev/titan/module/config</span>
+
+Değişiklik bildirimleri adlandırılmış bir olay veriyolu konusu üzerinden değil,
+bir geri çağırım (callback) aboneliği üzerinden iletilir:
+
+```typescript
+const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
+  // event: { path, oldValue, newValue, source, timestamp }
+});
+```
+
+Önemli günlükler:
+- `info` — `Configuration reloaded due to file change` (izlenen bir kaynak değiştikten sonra)
+- `error` — `Failed to reload configuration`
+
+### `logger` {#logger}
+
+`LoggerService.getSinkHealth()` hedef (sink) hatalarını, düşürülen/onaylanmayan
+baytları ve teslimat durumunu raporlar; `flush()` yapılandırılmış teslimat
+bariyerlerini bekler ve hatayı raporlar. Kalıcılık önemli olduğunda bu makbuzları
+okuyun. Yalnızca JSON çıktısı, alt akıştaki bir dosyanın/veritabanının/dışa
+aktarıcının kaydı kabul ettiğinin kanıtı değildir.
+
+`createNullLogger()` işlevini yalnızca günlükleri atmanın kasıtlı olduğu
+durumlarda (örneğin odaklanmış bir birim testinde) kullanın. İşlemcileri ve
+hedefleri açıkça yapılandırın.
+
+## Kesişen öneriler {#cross-cutting-recommendations}
+
+### Yoklama yerine abonelik kullanın {#subscribe-instead-of-poll}
+
+Sahip olan nesnenin olay yayınladığı durumlarda abonelikleri, yalnızca anlık görüntü API'sinin bulunduğu durumlarda ise yoklamayı (polling) kullanın. Bir havuz olayı havuza, bir gözetmen (supervisor) alt süreç olayı gözetmene ve bir sağlık sonucu açık bir kontrole aittir. İlgili metot veya sonuç durumundan yeni bir olay adı türetmeyin.
+
+### Metrikleri olaylara bağlayın {#tie-metrics-to-events}
+
+Bir uygulama, bilinen bir olayı özel bir gözleme köprüleyebilir:
+
+```typescript
+pm.on('process:crash', () => {
+  metrics.recordTyped('counter', 'worker_crashes_total', { app: 'worker-fleet' }, 1);
+});
+```
+
+Kayıt defteri (registry) bu sayacı biriktirir; geçmiş (history) ise iletilen artışları kuyruğa alır. Yakın geçmişi okumadan önce tamponu boşaltın (flush). Bu köprü uygulama kodudur ve tekrarlanan abonelik olayların çift sayılmasına yol açar.
+
+### Uyarı eşikleri — yaygın başlangıç noktaları {#alert-thresholds--common-starting-points}
+
+Eşikleri evrensel bir CPU/RSS yüzdesi yerine iş yükü ölçümlerine ve hata bütçelerine göre belirleyin. Faydalı koşullar arasında sıfır olmayan depolama kaybı, başarısız kalıcı yazma işlemleri, artan bekleme süresi, tekrarlanan çalışan (worker) değişimi, eksik zamanlanmış tamamlanma ve tutulan kalıcı e-posta hataları yer alır. Her uyarı için gözlem penceresini ve iyileşme koşulunu tanımlayın. Bu referans tarafından herhangi bir uyarı arka ucu kurulmaz.
+
+### Varsayılan olarak çağrı başına günlük kaydı tutmayın {#dont-log-per-call-by-default}
+
+Birçok modül (`titan-ratelimit`, `titan-cache`, `titan-auth`)
+info düzeyinde kasıtlı olarak sessiz kalır. İstek hızında çağrı başına günlük
+kaydı tutmak, disk/SIEM doygunluğuna davetiye çıkarır. Bunun yerine sayaçları ve
+örneklenmiş hata ayıklama (debug) günlüklerini kullanın.
+
+## Ayrıca bakınız {#see-also}
+
+- [En İyi Uygulamalar / Gözlemlenebilirlik](../best-practices/observability.md) — günlükler, metrikler ve izler bir arada
+- [`titan-metrics`](./metrics.mdx) — kayıt API'si
+- [`titan-health`](./health.mdx) — gösterge kayıt defteri
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — sakla-ve-ilet aktarımı
+- [Yaşam döngüsü referansı](./lifecycle-reference.mdx) — her modülün hangi kancayı kullandığı

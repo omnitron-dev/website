@@ -1,0 +1,435 @@
+---
+id: "id/titan/modules/scheduler"
+slug: "/id/docs/titan/modules/scheduler"
+title: "Penjadwal titan-scheduler"
+description: "Jadwalkan job cron, interval, dan sekali jalan serta periksa cara job tersebut berjalan dan berhenti."
+locale: "id"
+canonicalId: "titan/modules/scheduler"
+canonicalSha256: "6a45e2e5458d6875"
+---
+
+# Penjadwal titan-scheduler {#titan-scheduler}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-scheduler</span>
+
+Penjadwalan job cron, interval, dan timeout dengan penemuan otomatis
+metode berdekorator, persistensi yang dapat diganti (memori / Redis / basis data),
+koordinasi terdistribusi opsional, retry/backoff per job, batas
+konkurensi, pola listener, serta penghentian anggun (graceful shutdown) yang sadar siklus hidup.
+
+```bash
+pnpm add @omnitron-dev/titan-scheduler
+```
+
+## Kapan Anda membutuhkannya {#when-you-need-it}
+
+- **Pekerjaan latar belakang berkala.** Pembersihan bergaya cron, laporan per jam,
+  agregasi malam hari.
+- **Polling interval.** Melakukan polling ke sistem eksternal setiap N detik.
+- **Aksi tertunda.** Menjadwalkan timer satu kali jalan N ms setelah
+  registrasi.
+- **Job terdistribusi.** Armada multi-pod yang memerlukan eksekusi tepat satu kali
+  (pasangkan dengan [`titan-lock`](./lock.mdx) atau koordinasi
+  terdistribusi bawaan).
+
+## Mulai cepat {#quickstart}
+
+```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+
+@Module({
+  imports: [
+    SchedulerModule.forRoot({
+      enabled:         true,
+      timezone:        'UTC',
+      persistence:     { enabled: true },           // in-memory default
+      metrics:         { enabled: true },
+      maxConcurrent:   10,
+      shutdownTimeout: 30_000,
+    }),
+  ],
+  providers: [TasksService],
+})
+class AppModule {}
+```
+
+### Beri dekorator pada metode {#decorate-methods}
+
+```typescript
+import {
+  Schedulable,
+  Cron, CronExpression,
+  Interval,
+  Timeout,
+} from '@omnitron-dev/titan-scheduler';
+
+@Injectable()
+@Schedulable()
+class TasksService {
+  @Cron(CronExpression.EVERY_HOUR, { timezone: 'UTC' })
+  async hourlySync() { /* … */ }
+
+  @Interval(30_000, { name: 'queue-poll' })
+  async pollQueue() { /* … */ }
+
+  @Timeout(5_000)
+  async runOnceAfterBoot() { /* … */ }
+}
+```
+
+Layanan discovery menemukan metode berdekorator pada `onInit` dan
+mendaftarkannya ke penjadwal.
+
+### Konfigurasi asinkron {#async-configuration}
+
+```typescript
+SchedulerModule.forRootAsync({
+  imports: [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    enabled:       config.get('scheduler.enabled'),
+    persistence:   { enabled: true, provider: new RedisPersistenceProvider(redis) },
+    maxConcurrent: config.get('scheduler.concurrency'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+Untuk penjadwalan terdistribusi (multi-node), sertakan juga `lockProvider` —
+lihat [Koordinasi terdistribusi](#distributed-coordination) di bawah ini.
+
+## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
+
+| Opsi | Tipe | Default |
+| ------------------- | ----------------------------------------------------------------------------- | ------------- |
+| `enabled` | `boolean` | `true` |
+| `timezone` | `string` | — |
+| `persistence` | `{ enabled, provider?, options? }` | — |
+| `metrics` | `{ enabled, interval?, includeDetails? }` | — |
+| `distributed` | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }` | — |
+| `retry` | `IRetryOptions` — kebijakan retry global | — |
+| `maxConcurrent` | `number` | — |
+| `queueSize` | `number` | — |
+| `queueTimeout` | `number` (ms) | — |
+| `debug` | `boolean` | — |
+| `shutdownTimeout` | `number` (ms) — jendela tenggang (grace window) | `30_000` |
+| `healthCheck` | `{ enabled, path? }` | — |
+| `listeners` | `IJobListener[]` — listener global | — |
+| `lockProvider` | `ISchedulerLockProvider` — wajib saat `distributed.enabled` (SC-1) | — |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — menimpa provider bawaan | — |
+
+Selama shutdown, penjadwal berhenti mengeluarkan tick dan memberi sinyal kepada job yang sedang berjalan.
+Job yang mengantre dan retry yang tertunda diselesaikan tanpa memulai handler baru.
+Handler yang perlu menyelesaikan prosesnya menerima sisa waktu dari `shutdownTimeout`.
+Pilih nol untuk langsung kembali. Handler yang mengabaikan pembatalan mungkin
+masih berjalan saat tenggat tersebut berakhir. Baik `maxConcurrent` maupun
+`queueSize` membatasi penerimaan; antrean yang penuh akan menolak pekerjaan baru.
+
+## Dekorator {#decorators}
+
+### `@Cron(expression, options?)` {#cronexpression-options}
+
+```typescript
+@Cron('0 3 * * *', { timezone: 'UTC', immediate: false })
+async nightly() { /* runs at 03:00 UTC daily */ }
+
+@Cron(CronExpression.EVERY_5_MINUTES)
+async refresh() { /* … */ }
+```
+
+Opsi:
+
+| Properti | Tipe |
+| --------------- | --------------------------------- |
+| `timezone?` | `string` |
+| `utcOffset?` | `number` |
+| `startTime?` | `Date \| string` |
+| `endTime?` | `Date \| string` |
+| `immediate?` | `boolean` — jalankan sekali saat mulai |
+| (dan `IBaseJobOptions` — lihat di bawah) | |
+
+### `@Interval(ms, options?)` {#intervalms-options}
+
+```typescript
+@Interval(60_000, { immediate: true })
+async heartbeat() { /* runs immediately then every 60s */ }
+```
+
+### `@Timeout(ms, options?)` {#timeoutms-options}
+
+```typescript
+@Timeout(10_000)
+async runOnceAfterBoot() { /* fires 10s after registration */ }
+```
+
+### `@Schedulable()` {#schedulable}
+
+Penanda tingkat kelas; opsional tetapi disarankan demi kejelasan. Layanan
+discovery menemukan metode `@Cron`/`@Interval`/`@Timeout` pada
+kelas `@Injectable()` mana pun.
+
+### `IBaseJobOptions` — berlaku bersama untuk semua jenis job {#ibasejoboptions--shared-across-all-job-types}
+
+| Properti | Tipe |
+| ----------------- | --------------------------------------------------------------------- |
+| `name?` | `string` — nama job eksplisit |
+| `priority?` | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE` |
+| `retry?` | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }` |
+| `onError?` | `(error: Error) => void \| Promise<void>` |
+| `onSuccess?` | `(result: any) => void \| Promise<void>` |
+| `disabled?` | `boolean` — jangan mulai secara otomatis |
+| `timeout?` | `number` (ms) — waktu eksekusi maksimum |
+| `persist?` | `boolean` — simpan ke provider persistensi |
+| `metadata?` | `Record<string, any>` |
+| `preventOverlap?` | `boolean` — tolak eksekusi bersamaan dari job yang sama |
+
+### Job yang gagal didaftarkan menghentikan proses boot {#a-job-that-fails-to-register-stops-the-boot}
+
+`disabled: true` adalah satu-satunya cara agar sebuah job tidak hadir secara diam-diam, dan itu memang diam-diam
+karena Anda memintanya.
+
+Setiap kegagalan pendaftaran lainnya kini melempar galat saat startup alih-alih membuang
+job tersebut. Kasus yang umum terjadi adalah tabrakan nama: dua definisi yang memakai nama
+yang sama membuat `registerJob` melempar konflik — `Job with this name already
+exists: <name>` — padahal sebelumnya definisi yang kalah
+dibuang tanpa log apa pun — aplikasi melaporkan startup berhasil dan
+bukti pertamanya baru terlihat dari tugas malam hari yang tidak pernah berjalan. Berikan `name`
+yang berbeda untuk setiap job, atau kosongkan `name` agar diturunkan secara otomatis.
+
+Ini selaras dengan apa yang sudah dilakukan modul di bagian lain untuk konfigurasi yang
+jika dibiarkan akan salah secara diam-diam: `onStart` menolak mode terdistribusi tanpa
+lock provider daripada membiarkan setiap instans menjalankan setiap job.
+
+## Enum `CronExpression` {#cronexpression-enum}
+
+```typescript
+import { CronExpression } from '@omnitron-dev/titan-scheduler';
+
+CronExpression.EVERY_SECOND          // '* * * * * *'
+CronExpression.EVERY_5_SECONDS       // '*/5 * * * * *'
+CronExpression.EVERY_30_SECONDS      // '*/30 * * * * *'
+CronExpression.EVERY_MINUTE          // '*/1 * * * *'
+CronExpression.EVERY_5_MINUTES       // '*/5 * * * *'
+CronExpression.EVERY_HOUR            // '0 * * * *'
+CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
+// …through EVERY_YEAR = '0 0 1 1 *'
+```
+
+## `SchedulerService` {#schedulerservice}
+
+Sebagian besar job didaftarkan secara deklaratif menggunakan dekorator di atas. Untuk
+mendaftarkan job **secara dinamis** saat runtime, injeksikan layanan dan gunakan
+`addCronJob` / `addInterval` / `addTimeout` — masing-masing menerima `name`,
+pola, handler, dan opsi job opsional:
+
+```typescript
+import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
+
+@Service({ name: 'jobs' })
+class JobsService {
+  constructor(@Inject(SCHEDULER_SERVICE_TOKEN) private readonly scheduler: SchedulerService) {}
+
+  @Public()
+  async runAfter(ms: number, payload: unknown) {
+    this.scheduler.addTimeout(
+      `once:${crypto.randomUUID()}`,
+      ms,
+      async () => { /* … fires once after `ms` … */ },
+      { metadata: { payload } },
+    );
+  }
+}
+```
+
+| Metode | Kegunaan |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| `addCronJob(name, expression, handler, options?)` | Daftarkan + jadwalkan job cron secara dinamis |
+| `addInterval(name, ms, handler, options?)` | Daftarkan + jadwalkan job interval |
+| `addTimeout(name, ms, handler, options?)` | Daftarkan + jadwalkan job timeout sekali jalan |
+| `triggerJob(name)` | Jalankan job segera (melewati lock terdistribusi) |
+| `stopJob(name)` / `startJob(name)` | Hentikan (jeda) / jadwalkan ulang job berdasarkan nama |
+| `deleteJob(name)` | Hentikan + hapus job (beserta catatan yang dipersistensikan) |
+| `getJob(name)` | Cari satu job berdasarkan nama |
+| `getAllJobs()` | Semua job yang terdaftar |
+| `findJobs(filter)` | Filter job (`IJobFilterOptions`) |
+| `getMetrics()` | Metrik penjadwal (`ISchedulerMetrics \| null`) |
+| `isRunning()` | Apakah penjadwal sudah dimulai |
+
+> Job diidentifikasi berdasarkan **name**, bukan id buram (opaque id). Siklus hidup (`onInit` /
+> `onStart` / `onStop`) digerakkan oleh framework — Anda jarang memanggil
+> metode-metode ini sendiri untuk job yang didefinisikan dengan dekorator.
+
+## Provider persistensi {#persistence-providers}
+
+| Kelas provider | Persistensi |
+| ------------------------------- | -------------------------------------------- |
+| `InMemoryPersistenceProvider` | Default — menyimpan 100 eksekusi terakhir per job di memori |
+| `RedisPersistenceProvider` | Penyimpanan job + eksekusi berbasis Redis; bertahan setelah restart |
+| `DatabasePersistenceProvider` | Berbasis SQL; riwayat tahan lama dan transaksional |
+
+Implementasikan `IPersistenceProvider`:
+
+```typescript
+interface IPersistenceProvider {
+  saveJob(job: IScheduledJob): Promise<void>;
+  loadJob(id: string): Promise<IScheduledJob | null>;
+  loadAllJobs(): Promise<IScheduledJob[]>;
+  deleteJob(id: string): Promise<void>;
+  saveExecutionResult(result: IJobExecutionResult): Promise<void>;
+  loadExecutionHistory(jobId: string, limit?: number): Promise<IJobExecutionResult[]>;
+  clear(): Promise<void>;
+}
+```
+
+## Koordinasi terdistribusi {#distributed-coordination}
+
+Untuk deployment multi-pod, tersedia dua jalur:
+
+### A) Konfigurasi terdistribusi tingkat modul (SC-1) {#a-module-level-distributed-config-sc-1}
+
+Saat `distributed.enabled` bernilai `true`, sebelum setiap pemicuan terjadwal,
+penjadwal memperoleh lock per jendela pemicuan sehingga satu pemicuan hanya berjalan pada
+**tepat satu** node; node lainnya melewatinya. Ini memerlukan
+**lock provider** — objek yang mengimplementasikan `ISchedulerLockProvider`
+(`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`). Teruskan objek tersebut sebagai
+opsi modul `lockProvider` (atau daftarkan pada
+`SCHEDULER_LOCK_TOKEN`). `DistributedLockService` milik titan-lock
+kompatibel secara struktural dan dapat digunakan langsung.
+
+> **Fail-fast.** Jika `distributed.enabled` bernilai true tetapi tidak ada lock provider
+> yang terpasang, penjadwal melempar galat saat mulai alih-alih secara diam-diam menjalankan
+> setiap job di setiap node.
+
+```typescript
+import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+SchedulerModule.forRootAsync({
+  imports: [TitanLockModule.forRoot({ /* … */ })],
+  useFactory: (locks) => ({
+    distributed: {
+      enabled: true,
+      lockTTL: 60_000,
+      nodeId:  process.env.HOSTNAME,
+    },
+    lockProvider: locks,    // ISchedulerLockProvider (DistributedLockService is compatible)
+  }),
+  inject: [LOCK_SERVICE_TOKEN],
+})
+```
+
+Bidang `distributed.lockProvider?: 'redis' | 'database'` hanyalah
+label informasi yang menjelaskan jenis penyimpanan pendukungnya; koordinasi
+sebenarnya dilakukan oleh instans `lockProvider` yang Anda sediakan.
+Penjadwal menahan setiap lock per pemicuan selama penuh durasi `lockTTL` dan tidak
+melepaskannya lebih awal (sehingga node yang terlambat akibat perbedaan jam tidak dapat menjalankan ulang pemicuan yang sama).
+
+### B) `@WithDistributedLock` per job {#b-per-job-withdistributedlock}
+
+```typescript
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Cron(CronExpression.EVERY_HOUR)
+@WithDistributedLock('jobs:hourly-report', 10 * 60_000)
+async hourlyReport() { /* exactly one pod runs this per hour */ }
+```
+
+Penguncian per job memberi Anda kontrol yang lebih halus (hanya job berdekorator yang
+dikoordinasikan, dan lock dilepaskan segera setelah metode kembali);
+koordinasi tingkat modul (A) mencakup **setiap** job sekaligus dan menahan
+lock setiap pemicuan selama penuh durasi `lockTTL`.
+
+## Listener {#listeners}
+
+```typescript
+const auditListener: IJobListener = {
+  onJobStart:    async (job, ctx) => { /* … */ },
+  onJobComplete: async (job, result) => { /* … */ },
+  onJobError:    async (job, error, ctx) => { /* … */ },
+  onJobRetry:    async (job, attempt, error) => { /* … */ },
+  onJobCancelled: async (job, reason) => { /* … */ },
+};
+
+SchedulerModule.forRoot({ listeners: [auditListener] });
+```
+
+Gunakan untuk observabilitas terpadu (metrik, peringatan, jejak audit)
+tanpa mengikat isi setiap job dengan urusan telemetri.
+
+## Enum status / prioritas {#status--priority-enums}
+
+```typescript
+// JobStatus is a const-object string union:
+//   'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused' | 'retrying'
+const JobStatus = {
+  PENDING: 'pending', RUNNING: 'running', COMPLETED: 'completed',
+  FAILED: 'failed', CANCELLED: 'cancelled', PAUSED: 'paused', RETRYING: 'retrying',
+} as const;
+
+enum JobPriority {
+  CRITICAL = 0,
+  HIGH     = 1,
+  NORMAL   = 2,
+  LOW      = 3,
+  IDLE     = 4,
+}
+```
+
+## Siklus hidup {#lifecycle}
+
+`SchedulerService` mengimplementasikan:
+
+- `async onInit()` — memuat job yang dipersistensikan, menjalankan discovery pada metode
+  berdekorator, mulai otomatis jika `enabled: true`.
+- `async onStart()` — mengaktifkan semua job yang terdaftar, memancarkan
+  `SCHEDULER_STARTED`.
+- `async onStop()` — menghentikan interval / cron, menunggu hingga
+  `shutdownTimeout` agar job yang sedang berjalan selesai, mempersistensikan status.
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: register / addCronJob()
+  PENDING --> RUNNING: trigger fires
+  RUNNING --> COMPLETED: success
+  RUNNING --> FAILED: error & no retries left
+  RUNNING --> RETRYING: error & retries remain
+  RETRYING --> RUNNING: backoff elapsed
+  RUNNING --> CANCELLED: cancel
+  PENDING --> PAUSED: stopJob()
+  PAUSED --> PENDING: startJob()
+  COMPLETED --> PENDING: next cron tick
+  FAILED --> PENDING: startJob()
+```
+
+## Token {#tokens}
+
+| Token |
+| ------------------------------------- |
+| `SCHEDULER_SERVICE_TOKEN` |
+| `SCHEDULER_CONFIG_TOKEN` |
+| `SCHEDULER_REGISTRY_TOKEN` |
+| `SCHEDULER_EXECUTOR_TOKEN` |
+| `SCHEDULER_PERSISTENCE_TOKEN` |
+| `SCHEDULER_METRICS_TOKEN` |
+| `SCHEDULER_DISCOVERY_TOKEN` |
+| `SCHEDULER_LISTENERS_TOKEN` |
+| `SCHEDULER_LOCK_TOKEN` |
+
+## Anti-pola {#anti-patterns}
+
+- **Job yang berjalan lama dengan interval singkat.** `@Interval(1_000)`
+  dengan isi berdurasi 5 detik akan menumpuk di antrean. Atur `preventOverlap: true` atau persingkat
+  isinya.
+- **Polling bergaya cron untuk pemicu latensi rendah.** Cron memiliki
+  resolusi ≥1 detik. Untuk reaksi sub-detik, gunakan `titan-events` atau
+  antrean pesan.
+- **Melupakan persistensi di produksi.** Tanpa persistensi,
+  job akan hilang saat restart. Gunakan `RedisPersistenceProvider` atau
+  `DatabasePersistenceProvider`.
+- **Koordinasi terdistribusi tanpa penyetelan TTL lock.** TTL lock harus
+  melebihi durasi terburuk job, atau pod lain akan mengambilnya
+  di tengah eksekusi.
+
+## Lihat juga {#see-also}
+
+- [`titan-lock`](./lock.mdx) — pasangkan dengan `@WithDistributedLock` per job
+- [`titan-metrics`](./metrics.mdx) — mengambil metrik scheduler jika kedua modul dimuat
+- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` diekspos

@@ -1,0 +1,297 @@
+---
+id: "ja/titan/modules/auth"
+slug: "/ja/docs/titan/modules/auth"
+title: "titan-auth モジュール"
+description: "JWT 検証を構成し、認証済み ID を Titan サービス呼び出しに接続します。"
+locale: "ja"
+canonicalId: "titan/modules/auth"
+canonicalSha256: "3f4a9f8559ab509e"
+---
+
+# titan-auth モジュール {#titan-auth}
+
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
+
+:::info
+このページでは、JWT 検証、鍵の選択、キャッシュ、および署名付きリソーストークンについて説明します。一般的なアカウントログインとセッション発行は、アプリケーションまたはプリセットに属します。**認可**の機能面（パーミッション、ロール、ABAC、ユーザー単位のオーバーライド、RLS ブリッジ、監査）については、[認証と認可](../../auth/index.md)セクションから参照してください — `titan-auth` はその基盤となるモジュールです。
+
+`pv` クレーム導入前のデプロイからの移行については、[Auth v1 → v2 移行ガイド](../migrations/auth-1-to-2.md)を参照してください。
+:::
+
+HS256 / RS256 / ES256 サポート、リモート JWKS、`kid` ヘッダーによる複数鍵のローテーション、LRU トークンキャッシュ、署名付き URL サービス、および Bearer/API キーミドルウェアを備えた JWT 認証モジュールです。検証と署名付きリソーストークンには `jose` を使用します。検証鍵マップは複数の HS256 シークレットを受け付け、アプリケーション側が鍵とローテーションポリシーを提供します。
+
+```bash
+pnpm add @omnitron-dev/titan-auth
+```
+
+## 必要になる場面 {#when-you-need-it}
+
+- **インバウンド API 認証。** ホットパスで再デコードすることなく、すべての RPC 呼び出しで Bearer トークンまたは API キーを検証します。
+- **サービス間の内部通信。** 信頼されたマシンクライアントにはサービスキー経路を使用します。
+- **署名付き URL。** サーバー側のセッション参照を必要としない、期限付きの署名済みダウンロード / Webhook URL を発行します。
+- **ゼロダウンタイムの鍵ローテーション。** `kid` ヘッダーレジストリを介して、再ログインを強制することなく署名鍵を切り替えます。
+
+## ペアリング済みアプリケーションのオーナーリカバリ {#owner-recovery-protocol}
+
+アプリケーションをコミッション済みのコントローラーと統合する場合は、`@omnitron-dev/titan-auth/owner-recovery` の署名付きプロトコル型と検証関数を使用してください。`RecoveryIntent` はインストール環境、アプリケーション、アカウント、および操作を識別します。付与された権限を、ペアリングされたオーソリティ、元のインテント、およびアカウントの現在の認証情報リビジョンと照合して確認してください。
+
+認証情報の更新、セッションの失効、および最終レシートの保存は、すべてのアプリケーションレプリカで共有される単一のデータベーストランザクション内にまとめてください。応答が失われた場合は、元の操作を使用してレシートを検索します。Netron は監査証跡からリカバリペイロードを省略します。ブラウザ向けハンドラーは、`@omnitron-dev/titan/netron/auth` の `readRequestOrigin` を使用して実際のリクエストオリジンを確認できます。[オーナーワークフロー](../../omnitron/auth-rbac.md#installation-owner-recovery) · [プロトコルと受け入れ基準](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## クイックスタート {#quickstart}
+
+### HS256（対称鍵 — 最もシンプル） {#hs256-symmetric--simplest}
+
+```typescript
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({
+      algorithm:    'HS256',
+      jwtSecret:    env.JWT_SECRET,
+      issuer:       'my-app',
+      audience:     'my-api',
+      cacheEnabled: true,
+      cacheMaxSize: 1_000,
+      cacheTTL:     300_000,           // 5 min
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### JWKS を使用した RS256 / ES256（外部 IdP） {#rs256--es256-with-jwks-external-idp}
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'RS256',
+  jwksUrl:   'https://auth.example.com/.well-known/jwks.json',
+  issuer:    'https://auth.example.com',
+  audience:  'my-api',
+})
+```
+
+JWKS は初回検証時に遅延フェッチされ、キャッシュされます。
+
+### 非同期構成 {#async-configuration}
+
+```typescript
+TitanAuthModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    algorithm: 'HS256',
+    jwtSecret: config.get('auth.jwtSecret'),
+    issuer:    config.get('auth.issuer'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `IAuthModuleOptions` {#iauthmoduleoptions}
+
+| オプション          | 型                                    | デフォルト    |
+| ------------------- | ------------------------------------- | ------------- |
+| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`     |
+| `jwtSecret`         | `string`                              | —             |
+| `jwksUrl`           | `string`                              | —             |
+| `issuer`            | `string`                              | —             |
+| `audience`          | `string`                              | —             |
+| `serviceKey`        | `string` — サービスレベルの API キー  | —             |
+| `anonKey`           | `string` — 匿名 API キー              | —             |
+| `verificationKeys`  | `Record<string, string>` — HS256 ローテーション用の kid → シークレットレジストリ | — |
+| `requireKid`        | `boolean` — `kid` ヘッダーのない HS256 トークンを拒否 | `false` |
+| `defaultTenantId`   | `string`                              | `'default'`   |
+| `cacheEnabled`      | `boolean`                             | `true`        |
+| `cacheMaxSize`      | `number`                              | `1_000`       |
+| `cacheTTL`          | `number`（ms）                        | `300_000`     |
+| `urlSigningKey`     | `string`（`jwtSecret` にフォールバック） | —          |
+| `isGlobal`          | `boolean`                             | `false`       |
+
+## `JWTService` {#jwtservice}
+
+検証、コンテキスト生成、および署名付き URL の発行のためにインジェクトされるサービスです。
+
+```typescript
+import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'admin' })
+class AdminService {
+  constructor(@Inject(JWT_SERVICE_TOKEN) private readonly jwt: IJWTService) {}
+
+  @Public()
+  async whoIs(token: string) {
+    return this.jwt.createContext(token);
+  }
+}
+```
+
+### トークン検証 {#token-verification}
+
+| メソッド                        | 戻り値                              | 備考                                           |
+| ------------------------------- | ----------------------------------- | ---------------------------------------------- |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | キャッシュ優先。`TokenExpiredError` / `InvalidTokenError` をスロー |
+| `createContext(token)`          | `Promise<IAuthContext>`             | 簡易メソッド — 検証して認証コンテキストにラップ |
+| `clearCache()`                  | `void`                              | キャッシュされたすべてのトークンを破棄         |
+| `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
+
+### 署名付き URL {#signed-urls}
+
+| メソッド                                          | 戻り値                |
+| ------------------------------------------------- | --------------------- |
+| `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
+| `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
+
+```typescript
+const token = await this.jwt.createSignedToken(
+  { resource: `download/${fileId}`, userId },
+  3600,                              // 1 hour expiry
+);
+
+const url = `https://api.example.com/files/${fileId}?token=${token}`;
+```
+
+## `AuthMiddleware` {#authmiddleware}
+
+受信リクエストから認証情報を抽出し、検証して `IAuthContext` を返します。
+
+```typescript
+import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(AUTH_MIDDLEWARE_TOKEN) private readonly auth: IAuthMiddleware) {}
+
+  @Public()
+  async whoami(request: IRequestLike) {
+    return this.auth.authenticate(request);   // anonymous fallback if no credentials
+  }
+
+  @Public()
+  async listMine(request: IRequestLike) {
+    return this.auth.authenticateRequired(request);   // throws UnauthorizedError if anonymous
+  }
+}
+```
+
+| メソッド                               | 戻り値                               | 備考                                                   |
+| -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | 認証情報がない場合は匿名にフォールバック               |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | 有効な認証情報がない場合は `UnauthorizedError` をスロー |
+| `extractToken(request)`                | `string \| null`                     | ヘッダーから Bearer トークンを抽出                     |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | 定数時間比較 — タイミング攻撃を防御                    |
+
+認証チェーンの順序は次のとおりです：Bearer トークン（JWT）→ サービスキー API キー → 匿名キー API キー → 匿名コンテキスト。
+
+## デコレーター {#decorators}
+
+```typescript
+import {
+  RequireAuth,
+  RequireServiceAuth,
+  RequireAdminAuth,
+  RequireRole,
+  Public,
+} from '@omnitron-dev/titan-auth';
+```
+
+### `@RequireAuth(options?)` {#requireauthoptions}
+
+```typescript
+@Public()
+@RequireAuth({ roles: ['admin'], allowAnonymous: false })
+async deleteUser(request: IRequestLike, userId: string) {
+  // this.__authContext__ is set by the decorator after successful auth
+}
+```
+
+| オプション       | 型         | デフォルト      |
+| ---------------- | ---------- | --------------- |
+| `roles`          | `string[]` | —               |
+| `allowAnonymous` | `boolean`  | `false`         |
+| `message`        | `string`   | （デフォルト 401） |
+
+デコレーターはインスタンス上の `__authMiddleware__` からミドルウェアを参照するため、そこにインジェクトしてください。認証に成功すると、解決されたコンテキストがインスタンス上の `__authContext__` に格納されます。
+
+### 短縮形 {#shorthands}
+
+| デコレーター              | 等価な指定                                              |
+| ------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`               |
+| `@Public()`               | このメソッドまたはクラスの認証をスキップ                |
+
+## マルチキーローテーション（HS256） {#multi-key-rotation-hs256}
+
+`kid` をキーとして複数の鍵を登録することで、再ログインを強制せずに署名シークレットをローテーションできます：
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'HS256',
+  jwtSecret: env.JWT_SECRET_CURRENT,                 // for new tokens
+  verificationKeys: {
+    '2025-q1': env.JWT_SECRET_OLD_Q1,               // accept tokens signed with old key
+    '2025-q2': env.JWT_SECRET_CURRENT,
+  },
+  requireKid: false,                                  // accept tokens without kid (legacy)
+})
+```
+
+検証時の解決順序：
+
+1. `jwksUrl` が構成されている場合は JWKS 経由で RS256/ES256 を使用。
+2. `kid` ヘッダー付き HS256 → `verificationKeys` を参照。未知の `kid` は拒否されます。
+3. `kid` ヘッダーなし HS256 → `requireKid: true` でない限り、レガシーな単一シークレット経路を使用。
+
+すべてのアクティブなトークンが期限切れになったら、`verificationKeys` から古い鍵を削除してローテーションを完了します。
+
+## 認証フロー {#auth-flow}
+
+```mermaid
+flowchart LR
+  Req[Incoming request]
+  Req --> Mw[AuthMiddleware.authenticate]
+  Mw --> Bearer{Bearer token?}
+  Bearer -- yes --> Verify[JWTService.verify]
+  Verify -- valid --> Ctx[IAuthContext]
+  Verify -- invalid --> Err1[UnauthorizedError]
+  Bearer -- no --> ApiKey{API key?}
+  ApiKey -- service --> CtxSvc[service-role context]
+  ApiKey -- anon --> CtxAnon[anonymous context]
+  ApiKey -- none --> AnonFallback{authenticate or required?}
+  AnonFallback -- authenticate --> CtxAnon
+  AnonFallback -- required --> Err1
+```
+
+## トークン {#tokens}
+
+| トークン                    | 目的                                          |
+| --------------------------- | --------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                  |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                              |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService`（同じインスタンス、より狭いインターフェース） |
+| `AUTH_OPTIONS_TOKEN`        | 解決済みオプションバンドル                    |
+
+## ライフサイクル {#lifecycle}
+
+どちらのサービスも明示的なライフサイクルフックを実装していません。JWKS は遅延ロードされ、トークンキャッシュはインメモリで LRU エビクションによって自動的にサイズ調整されます。
+
+## アンチパターン {#anti-patterns}
+
+- **キャッシュの有効期限切れを失効（revocation）とみなすこと。** プレーンな JWT 検証には失効ストアがないため、キャッシュをクリアしても有効な署名済みトークンは引き続き受け入れられます。失効管理には、共有セッションプリセットまたは明示的なオーソリティチェックを使用してください。
+- **リポジトリにコミットされた設定ファイルから `jwtSecret` を読み取ること。** 必ず環境変数またはシークレットマネージャー経由で注入してください。
+- **`issuer` クレームと `audience` クレームを省略すること。** これらを指定しないと、あるテナント向けに発行されたトークンが別のテナントでも検証に通ってしまいます。必ず両方を固定してください。
+- **ブラウザから `serviceKey` を使用すること。** サービスキーはユーザースコープのポリシーをバイパスします。信頼されたマシンクライアント専用としてください。
+
+## バックエンド間での共有セッション {#shared-sessions-across-backends}
+
+同梱されている[共有セッションプリセット](./shared-session.md)では、JWT クレームの検証、セッションレジストリのチェック、およびオプションの正規ストアフォールバックを構成できます。マルチバックエンドの認証システムを組み立てる前にご一読ください。
+
+## ポータブルなロールとパーミッションポリシー {#portable-role-and-permission-policy}
+
+JWT インフラストラクチャを導入せずにブラウザ/サーバー間でポリシーを共有するには、[`@omnitron-dev/access`](../../auth/access-policy.md) を使用してください。`titan-auth/access` は互換性のためのファサードとして残されています。JWT モジュールおよび共有セッションプリセットはオプションのアダプターです。
+
+## 関連項目 {#see-also}
+
+- [Netron 認証](../netron/authentication.md) — きめ細かい認可のためのポリシーフレームワーク（`BuiltInPolicies`、`PolicyEngine`）
+- [`@RequireAuth`](#requireauthoptions) — `@Public({ auth: …  })`（`@Public` のインライン形式）との比較

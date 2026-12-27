@@ -1,0 +1,286 @@
+---
+sidebar_position: 7
+id: "vi/titan/modules/security-checklist"
+slug: "/vi/docs/titan/modules/security-checklist"
+title: "Danh sách kiểm tra bảo mật"
+description: "Hướng dẫn tăng cường bảo mật theo từng mô-đun cho các môi trường triển khai production."
+locale: "vi"
+canonicalId: "titan/modules/security-checklist"
+canonicalSha256: "dfbcd716808eb9da"
+---
+
+# Danh sách kiểm tra bảo mật {#security-checklist}
+
+Danh sách kiểm tra đánh giá theo từng mô-đun, tập trung vào những điểm mà kẻ tấn công hoặc người vận hành bất cẩn có thể khai thác. Hãy sử dụng danh sách này trước khi công khai một backend Titan ra bên ngoài, trong quá trình chuẩn bị kiểm thử xâm nhập (pen-test), hoặc làm bằng chứng tuân thủ.
+
+Danh sách kiểm tra bên dưới coi mỗi mô-đun là một thành phần độc lập có khả năng bị tấn công — các mục kiểm tra đều áp dụng như nhau dù bạn đang bảo vệ một pod API đơn lẻ hay một cụm 50 pod.
+
+## Tổng quan bề mặt tấn công {#surface-area-overview}
+
+| Mô-đun                     | Bề mặt tấn công bên ngoài                            | Rủi ro chính                                   |
+| -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| `titan-auth`               | Điểm cuối xác minh JWT, URL JWKS                     | Nhầm lẫn thuật toán, xoay vòng khóa            |
+| `titan-cache`              | Không trực tiếp (đọc L1/L2)                          | Lưu trữ dữ liệu nhạy cảm trong L2 (Redis)      |
+| `titan-database`           | Luồng thực thi SQL                                   | Injection, thiếu RLS, rò rỉ DSN                |
+| `titan-discovery`          | Ghi vào registry qua Redis                           | Giả mạo đăng ký, làm ô nhiễm registry          |
+| `titan-events`             | Giải tuần tự hóa payload sự kiện                     | Rò rỉ PII, handler không đáng tin cậy          |
+| `titan-health`             | JSON `/healthz/full` (thông tin stack)               | Tiết lộ thông tin                              |
+| `titan-lock`               | Các khóa lock trong Redis                            | Ghim khóa (lock pinning), giả mạo quyền sở hữu |
+| `titan-metrics`            | Công khai `/metrics` + lưu trữ                       | Lạm dụng cardinality, PII trong nhãn           |
+| `titan-notifications`      | Webhook gửi ra ngoài, hàng đợi kênh                  | Giả mạo webhook, template injection            |
+| `titan-pm`                 | Tham số khởi tạo tiến trình con                      | Rò rỉ bí mật qua argv, kế thừa file descriptor |
+| `titan-ratelimit`          | Trạng thái theo từng khóa                            | Giả mạo IP khi thiếu proxy đáng tin cậy        |
+| `titan-redis`              | Client Redis trực tiếp                               | AUTH dạng văn bản thuần, dùng chung keyspace   |
+| `titan-scheduler`          | Biểu thức cron được lưu trữ                          | Cron không đáng tin cậy → ép tải hệ thống      |
+| `titan-telemetry-relay`    | Tệp WAL, thông điệp truyền tải                       | Quyền truy cập tệp, truyền tải không ký        |
+| `config` (tích hợp sẵn)    | Nguồn cấu hình                                       | Bí mật nằm trong các giá trị mặc định đã commit|
+| `logger` (tích hợp sẵn)    | Đích ghi log                                         | PII trong log có cấu trúc                      |
+
+## Tăng cường bảo mật theo từng mô-đun {#per-module-hardening}
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-auth</span>
+
+- [ ] **Ghim thuật toán một cách tường minh.** Không bao giờ chấp nhận bất kỳ thuật toán nào mà JWT gửi đến tự khai báo; hãy cấu hình `algorithm: 'RS256'` (hoặc `'ES256'` / `'HS256'`) và bắt buộc thực thi nó. Lịch sử đặc tả JWT đầy rẫy các lỗ hổng CVE do nhầm lẫn thuật toán.
+- [ ] **Độ dài và nguồn của bí mật JWT.** Bí mật HS256 phải ≥ 32 byte, được nạp từ trình quản lý bí mật (secret manager) — không bao giờ lấy từ tệp đã commit hoặc giá trị mặc định.
+- [ ] **Hỗ trợ xoay vòng JWKS.** Với RS256/ES256, hãy cấu hình `jwksUrl` kèm TTL cache ngắn (≤ 1 giờ) để các khóa bị thu hồi được lan truyền kịp thời.
+- [ ] **Registry `verificationKeys` cho việc xoay vòng HS256.** Thêm khóa mới trước khi phát hành token bằng khóa đó; chỉ xóa khóa cũ sau khi tất cả các token đang lưu hành đều đã hết hạn.
+- [ ] **TTL của cache token ≤ thời gian sống của token.** Kết quả xác minh được cache sẽ bỏ qua bước tải JWKS; không bao giờ cache lâu hơn `exp` của token.
+- [ ] **Giới hạn độ lệch đồng hồ (clock skew).** `clockTolerance` (tính bằng giây, hoặc chuỗi theo định dạng jose như `'5s'`) mặc định là **0** — hoàn toàn không cho phép độ lệch, nên token từ một máy chủ có đồng hồ chạy nhanh hơn một chút sẽ thất bại ở bước kiểm tra `nbf`/`iat`, và token hết hạn ngay tại thời điểm hiện tại sẽ thất bại ở `exp`. Chỉ đặt khoảng dung sai vừa đủ theo kỷ luật đồng bộ đồng hồ của cụm máy chủ: khoảng thời gian này cũng chính là thời gian một token đã hết hạn vẫn còn dùng được.
+- [ ] **Bắt buộc kiểm tra `audience` và `issuer`.** Cả hai tùy chọn đều phải được điền đầy đủ; nếu không, bất kỳ token nào được ký hợp lệ từ bất kỳ dịch vụ nào cũng sẽ xác thực thành công.
+- [ ] **Không ghi log `InvalidTokenError` / `TokenExpiredError` kèm nội dung token.** Chỉ ghi log `code` và `kid`.
+- [ ] **Không truyền JWT qua URL.** Hãy dùng header `Authorization: Bearer`. URL sẽ lưu lại trong log của proxy, lịch sử trình duyệt và header referer.
+
+### `titan-cache` {#titan-cache}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-cache</span>
+
+- [ ] **Xác định chính sách lưu giữ dữ liệu cache.** L2 là adapter đã cấu hình, không nhất thiết phải là Redis. Hãy kiểm tra cơ chế lưu trữ bền vững, sao lưu và kiểm soát truy cập của nó trước khi đưa dữ liệu nhạy cảm vào đó. Trạng thái xác thực cần một kho lưu trữ có thẩm quyền (authoritative store), không chỉ dựa vào một bộ nhớ đệm dễ bị đẩy dữ liệu (eviction).
+- [ ] **Phân tách không gian tên khóa theo tenant.** Dùng `users:{tenantId}:{userId}` — không bao giờ dùng `users:{userId}` đơn thuần nếu bạn có dữ liệu đa tenant.
+- [ ] **Luôn thiết lập TTL.** Cấu hình `defaultTtl`; các khóa không giới hạn thời gian sống sẽ tồn tại mãi mãi.
+- [ ] **Bảo vệ chống tràn cache (cache stampede).** Tái sử dụng `createCacheGetOrSet(cache)` hoặc phương thức `getOrSet` đa tầng. Cơ chế single-flight chỉ có hiệu lực cục bộ trong một tiến trình; nó không điều phối các tác dụng phụ bên ngoài giữa nhiều replica.
+- [ ] **Không tạo khóa cache từ dữ liệu đầu vào của người dùng nếu chưa băm hoặc giới hạn độ dài.** Các khóa nặng nhiều MB là một vector tấn công DoS nhắm thẳng vào chính bộ nhớ đệm.
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-database</span>
+
+- [ ] **Chỉ sử dụng truy vấn tham số hóa.** Trình tạo truy vấn Kysely mặc định đã tham số hóa. Nếu bạn cần dùng tới `sql.raw()`, hãy lập danh sách trắng (whitelist) cho dữ liệu đầu vào.
+- [ ] **Bật RLS trên các bảng đa tenant.** Sử dụng `defineRLSSchema` + `rlsPlugin` — đừng dựa vào các mệnh đề WHERE ở tầng ứng dụng để đảm bảo tính cô lập dữ liệu.
+- [ ] **Dùng `validateColumnNames` cho các truy vấn động.** Khi tên cột đến từ một yêu cầu, hãy sử dụng [`validateColumnNames`](./database.mdx) để chặn tấn công injection.
+- [ ] **Lấy DSN từ trình quản lý bí mật.** `connectionString` phải được phân giải qua `ConfigService` từ một nguồn chứa bí mật, không viết cứng dưới dạng chuỗi trong mã nguồn.
+- [ ] **Người dùng DB có đặc quyền tối thiểu.** Ứng dụng kết nối bằng một vai trò (role) chỉ có đúng các quyền mà nó cần; các migration chạy bằng một vai trò riêng biệt.
+- [ ] **Bật `enableDatabaseIndicator: true`** trên `titan-health` để probe phát hiện DB bị chết trước khi bộ cân bằng tải tiếp tục định tuyến lưu lượng vào đó.
+- [ ] **Mã hóa bản sao lưu.** Tuy nằm ngoài phạm vi ở đây nhưng cần đảm bảo: xoay vòng khóa mã hóa, lưu bản sao ngoại vi (off-site), và diễn tập khôi phục định kỳ.
+
+### `titan-discovery` {#titan-discovery}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-discovery</span>
+
+- [ ] **Áp dụng Redis ACL trên tiền tố discovery.** Người dùng Redis của pod chỉ có quyền `HSET`/`EXPIRE`/`PUBLISH` trên `titan:discovery:*` — không được cấp quyền truy cập toàn bộ keyspace.
+- [ ] **Phân tách mạng.** Redis của discovery nằm trong mạng nội bộ cụm (cluster-internal); không bao giờ cho phép truy cập từ mạng công cộng.
+- [ ] **TTL của heartbeat ≥ 3 × chu kỳ gửi.** Việc loại bỏ sớm khỏi registry sẽ gây ra hiện tượng kết nối lại ồ ạt (thundering reconnects) khi một pod chỉ bị chậm chứ chưa chết.
+- [ ] **Bật `clientMode: true` cho các consumer chỉ đọc.** Bất kỳ pod nào không vận hành dịch vụ không nên có khả năng đăng ký các node giả mạo.
+- [ ] **Không công khai `discovery@…` qua RPC công cộng.** Cấu trúc liên kết nội bộ (internal topology) là thông tin nhạy cảm.
+
+### `titan-events` {#titan-events}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-events</span>
+
+- [ ] **Xác thực schema trên mọi kênh sự kiện.** Các payload không có kiểu dữ liệu rõ ràng truyền từ dịch vụ này sang dịch vụ khác là một bề mặt tấn công rộng lớn.
+- [ ] **Không đưa PII vào sự kiện.** Sự kiện thường được ghi log hoặc lưu giữ trong lịch sử — hãy giả định mọi payload đều có thể đi vào hệ thống SIEM.
+- [ ] **Giới hạn mức độ đồng thời của handler.** Một handler chạy chậm không được phép tạo áp lực ngược (back-pressure) lên toàn bộ bus — hãy dùng tùy chọn concurrency cho từng handler.
+- [ ] **Giới hạn TTL của lịch sử.** Bật `enableHistory: true` mà không có TTL sẽ dẫn đến phình bộ nhớ không kiểm soát.
+
+### `titan-health` {#titan-health}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-health</span>
+
+- [ ] **Công khai `/healthz` và `/readyz`; giới hạn quyền truy cập JSON chi tiết.** Kết quả `check()` chi tiết làm lộ tên các thành phần, thông báo lỗi và cấu trúc hệ thống — chỉ dành cho người vận hành.
+- [ ] **Đặt `enableRpcService: false`** nếu bạn phục vụ các probe qua HTTP và không muốn cho phép kiểm tra qua RPC.
+- [ ] **Cấu hình thời gian chờ cho indicator.** Một indicator bị treo sẽ làm tắc toàn bộ probe — hãy đặt `timeout` ≤ chu kỳ probe (mặc định 5 giây).
+- [ ] **Không để lộ bí mật trong thông báo của indicator.** Đừng trả về DSN trong thông báo "database unhealthy".
+
+### `titan-lock` {#titan-lock}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-lock</span>
+
+- [ ] **Luôn thiết lập TTL.** Một tiến trình giữ khóa bị sập không được phép ghim khóa mãi mãi. Đặt TTL bằng thời gian xử lý tối đa hợp lý cộng thêm phần dự phòng.
+- [ ] **Bắt buộc kiểm tra UUID quyền sở hữu.** `acquireLock(key, ttlMs)` trả về một `lockId` (UUID) được tạo ra; hãy truyền lại giá trị này cho `releaseLock(key, lockId)` / `extendLock(key, lockId, ttlMs)`. Các script Lua đi kèm sẽ xác minh `lockId` khi giải phóng khóa. Không bao giờ giải phóng trực tiếp bằng lệnh `DEL key`. Nên ưu tiên dùng `withLock(key, fn)` để việc giải phóng khóa diễn ra tự động.
+- [ ] **Gia hạn thay vì đặt lại.** Dùng `extendLock(key, lockId, ttlMs)` để đẩy lùi TTL định kỳ khi vẫn đang giữ khóa; đừng giải phóng rồi chiếm lại vì thao tác đó dễ gây xung đột tranh chấp (race condition).
+- [ ] **Độ mịn của khóa (lock granularity).** Một khóa toàn cục duy nhất cho mỗi tài nguyên sẽ gọn gàng hơn là một hệ thống khóa phân cấp; các chuỗi khóa lồng sâu rất dễ dẫn đến deadlock.
+
+### `titan-metrics` {#titan-metrics}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-metrics</span>
+
+- [ ] **Áp dụng chính sách truy cập cho mọi route metric.** Nếu ứng dụng công khai các metric dạng văn bản qua HTTP, hãy giới hạn quyền truy cập cho các trình đọc phục vụ vận hành. Mô-đun này chỉ cung cấp đầu ra dạng văn bản chứ không tự cài đặt điểm cuối `/metrics`.
+- [ ] **Không đưa PII vào giá trị nhãn (label).** `{ userId }` sẽ tạo ra một chuỗi dữ liệu (series) mới cho mỗi người dùng — vừa gây bùng nổ cardinality vừa làm rò rỉ PII. Chỉ giữ các nhãn ở mức như `tier`, `region`, `status`.
+- [ ] **Thiết lập `appName` của collector và `labels.app` tùy chỉnh.** Các metric không được gắn thẻ từ nhiều dịch vụ sẽ xung đột với nhau.
+- [ ] **Kiểm soát quyền truy cập vào backend lưu trữ.** Các metric lưu trên Postgres sẽ trao toàn bộ lịch sử dữ liệu cho bất kỳ ai có quyền truy cập DB.
+
+### `titan-notifications` {#titan-notifications}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-notifications</span>
+
+- [ ] **Xoay vòng bí mật chữ ký webhook.** Cấu hình `webhookConfig.signatureSecret` và xác minh ở phía bên nhận.
+- [ ] **Giới hạn thời gian chờ của webhook.** Mặc định 5 giây; không bao giờ chờ vô thời hạn ở một điểm cuối của bên thứ ba.
+- [ ] **Escape dữ liệu đầu vào của template engine.** Các template nhận dữ liệu có thể bị kẻ tấn công kiểm soát thông qua `payload.data`; hãy đảm bảo template engine escape đúng ngữ cảnh (HTML cho email, văn bản thuần cho SMS).
+- [ ] **Giới hạn tốc độ theo từng người nhận.** Thiết lập `rateLimiterConfig.defaultLimits` để một tài khoản bị xâm phạm không thể gửi thư rác ra khắp nơi thông qua dịch vụ của bạn.
+- [ ] **Tuân thủ tùy chọn người dùng trước khi gửi.** `IPreferenceStore` phải kiểm tra trạng thái hủy đăng ký / khung giờ không làm phiền (DND) trước khi gửi, không phải sau khi gửi.
+- [ ] **Kiểm soát quyền truy cập DLQ.** `subscribeToDLQ()` / `requeueFromDLQ()` làm lộ các payload chưa được gửi — chỉ dành cho người vận hành.
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">official · @omnitron-dev/titan-pm</span>
+
+- [ ] **Truyền secret qua env, không qua argv.** Các đối số tiến trình xuất hiện trong
+  `ps`, `/proc/<pid>/cmdline` và crash dump. Hãy truyền secret qua
+  `env: { SECRET: '...' }`.
+- [ ] **`stdio` phải là ignored hoặc piped, tuyệt đối không dùng `'inherit'` cho
+  tiến trình con xử lý secret.** Việc kế thừa sẽ làm rò rỉ đầu ra của tiến trình
+  con vào stdout của tiến trình cha.
+- [ ] **Thiết lập giới hạn khởi động lại.** Nếu không có `maxRestarts`, vòng lặp
+  crash sẽ trở thành một vector tấn công DoS CPU nhắm vào supervisor.
+- [ ] **Giới hạn thời gian lệnh kiểm tra trạng thái (health-check).** Không có
+  `healthCheckTimeout`. Việc giám sát từng tiến trình nhận
+  `health: { interval, timeout, retries }` (timeout mặc định 5000 ms);
+  bản thân cơ chế kiểm tra của pool không có trường timeout riêng mà thay vào đó
+  bị giới hạn bởi `requestTimeout` của service proxy (mặc định 30000 ms),
+  vốn giới hạn mọi RPC. Hãy cấu hình cả hai một cách có chủ đích — pool thực hiện
+  các lượt kiểm tra tuần tự, nên một worker phản hồi chậm sẽ làm trễ toàn bộ
+  lượt quét tối đa lên tới `requestTimeout`.
+- [ ] **Không dùng đường dẫn lệnh không đáng tin cậy.** `command` phải phân giải
+  tới một tệp thực thi đã biết — tuyệt đối không dùng đường dẫn do người dùng cung cấp.
+- [ ] **Kiểm toán `pm@1.0.0` nếu được mở ra ngoài.** Quyền điều khiển PM đồng nghĩa
+  với thực thi mã. Tối thiểu phải yêu cầu vai trò admin, ưu tiên sử dụng mutual TLS.
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+
+- [ ] **Khóa theo IP đằng sau proxy đáng tin cậy.** Sử dụng IP client
+  do proxy cung cấp (ví dụ: `X-Forwarded-For` được phân tích bởi middleware
+  trusted-proxies), không dùng socket peer.
+- [ ] **Khóa bao gồm user / API key khi đã xác thực.** Nếu chỉ dùng khóa theo
+  IP đơn thuần sẽ gây ảnh hưởng oan cho các mạng NAT dùng chung.
+- [ ] **Đặt `queueEnabled: false` cho các endpoint chưa xác thực.**
+  Hàng đợi biến các yêu cầu bị từ chối thành tác vụ xử lý — trở thành yếu tố khuếch đại DoS.
+- [ ] **Dùng Redis làm backend cho mô hình nhiều pod.** Giới hạn trong bộ nhớ
+  (in-memory) chỉ áp dụng riêng cho từng pod; việc xoay vòng pod cho phép kẻ tấn công đặt lại bộ đếm.
+- [ ] **Tách biệt không gian khóa cho mỗi ứng dụng.** Cấu hình `keyPrefix` để
+  các dịch vụ khác nhau không dùng chung bộ đếm.
+
+### `titan-redis` {#titan-redis}
+
+<span class="module-badge">official · @omnitron-dev/titan-redis</span>
+
+- [ ] **Bật TLS khi kết nối tới managed Redis.** Cấu hình `tls: {}` trong
+  tùy chọn client; xác minh chứng chỉ.
+- [ ] **Đặt mật khẩu `AUTH` và xoay vòng định kỳ.** Lấy từ trình quản lý secret,
+  không hardcode.
+- [ ] **Tách DB theo từng mục đích sử dụng.** Cache, hàng đợi, giới hạn tần suất
+  (rate limit), khóa (lock), khám phá dịch vụ (discovery) — tách riêng chỉ mục
+  `db:` (xem bảng [bản đồ module](./module-map.mdx#where-redis-sits)).
+- [ ] **Cấu hình `enableReadyCheck` và `lazyConnect` đồng bộ với
+  chính sách kết nối lại.**
+- [ ] **Giới hạn hàng đợi ngoại tuyến (offline queue).** Không có tùy chọn
+  `commandQueueMaxLength` — cả trong module này lẫn trong ioredis.
+  Thứ ngăn chặn tình trạng bùng nổ bộ nhớ khi Redis không thể truy cập là
+  `enableOfflineQueue: false` (trả lỗi lệnh ngay lập tức thay vì đệm vào bộ nhớ)
+  và `maxRetriesPerRequest`, cả hai đều được truyền thẳng xuống ioredis.
+- [ ] **Vô hiệu hóa các lệnh nguy hiểm.** Dùng `rename-command` phía server
+  cho `FLUSHALL`, `FLUSHDB`, `KEYS`, `CONFIG` trong các môi trường dùng chung.
+
+### `titan-scheduler` {#titan-scheduler}
+
+<span class="module-badge">official · @omnitron-dev/titan-scheduler</span>
+
+- [ ] **Không chấp nhận biểu thức cron do người dùng cung cấp.** Chuỗi `@Cron`
+  do lập trình viên định nghĩa. Nếu bạn cho phép người dùng nhập lịch chạy
+  (SaaS đa thuê bao), hãy kiểm tra hợp lệ dựa trên danh sách mẫu được phép (allow-list).
+- [ ] **Giới hạn thời gian chạy của tác vụ.** Các tác vụ chạy lâu mà không có
+  timeout sẽ làm dồn tích các lượt bị lỡ (missed-fire); hãy cấu hình `timeout` cho từng tác vụ.
+- [ ] **Kiểm soát quyền truy cập backend lưu trữ bền vững.** Tương tự như
+  cơ sở dữ liệu: các bản ghi tác vụ được lưu sẽ tiết lộ tác vụ nào chạy và chạy vào lúc nào.
+- [ ] **Các hàm xử lý `@Cron` phải có tính lũy đẳng (idempotent).** Cơ chế chạy bù
+  các lượt bị lỡ (missed-fire replay) khiến một số tác vụ có thể chạy hai lần;
+  hãy thiết kế để đảm bảo an toàn cho trường hợp này.
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+<span class="module-badge">official · @omnitron-dev/titan-telemetry-relay</span>
+
+- [ ] **Phân quyền tệp WAL là `0600`.** WAL chứa các payload metric / log
+  đang được đệm — đọc được WAL đồng nghĩa với đọc được toàn bộ dữ liệu quan sát.
+- [ ] **Kênh truyền có ký xác thực giữa producer và aggregator.** Chạy qua
+  giao vận Netron sử dụng TLS hoặc kênh xác thực hai chiều.
+- [ ] **Kiểm soát quyền truy cập aggregator.** Bất kỳ ai đọc được bộ nhớ lưu trữ
+  của aggregator đều có thể đọc dữ liệu telemetry của mọi thành phần.
+
+### `config` (tích hợp sẵn) {#config-built-in}
+
+<span class="module-badge">built-in · @omnitron-dev/titan/module/config</span>
+
+- [ ] **Không lưu secret trong các tệp được commit.** `config/default.yaml` chứa
+  giá trị mặc định; `config/local.yaml` được đưa vào git-ignore; secret phải được
+  lấy từ biến môi trường hoặc nguồn secret-manager.
+- [ ] **Schema bao phủ mọi khóa bắt buộc.** Cấu hình sai phải báo lỗi ngay khi
+  khởi động, không phải tại lần gọi phụ thuộc đầu tiên.
+- [ ] **Đặt `watchForChanges: false` trên production đối với chuỗi kết nối.**
+  Việc nạp lại nóng (hot-reload) một URL DB sẽ không gắn lại (rebind) một pool đang mở —
+  chỉ dùng hot-reload cho các giá trị an toàn khi thay đổi nóng (mức log, feature flag).
+- [ ] **Đọc cấu hình thông qua `ConfigService`, tuyệt đối không đọc trực tiếp
+  `process.env`.** Việc đọc trực tiếp sẽ bỏ qua các lớp nguồn cấu hình và làm hỏng bài kiểm thử.
+
+### `logger` (tích hợp sẵn) {#logger-built-in}
+
+<span class="module-badge">built-in · @omnitron-dev/titan/module/logger</span>
+
+- [ ] **Bật bộ xử lý ẩn dữ liệu định danh cá nhân (PII redaction).** Cấu hình
+  bộ xử lý ẩn thông tin cho các trường có thể chứa email / số điện thoại / dữ liệu thẻ.
+- [ ] **Mức log phù hợp với môi trường production.** Dùng `info` hoặc `warn`
+  trên production; chỉ bật `debug` trong khoảng thời gian giới hạn để điều tra sự cố.
+- [ ] **Không chứa secret thô trong `error.message`.** Lỗi sẽ bị bắt và ghi
+  vào log; hãy đảm bảo các thông điệp có thể chứa secret được làm sạch trước khi ném ra (throw).
+- [ ] **Cấu hình sink sử dụng kênh truyền chống giả mạo (tamper-evident).**
+  Sử dụng kênh truyền chỉ nối thêm (append-only) và có chữ ký xác thực cho các kịch bản tuân thủ quy định.
+
+## Các vấn đề xuyên suốt {#cross-cutting}
+
+### Giao vận / mạng {#transport--network}
+
+- [ ] **Không mở công khai cổng Netron** khi chưa có xác thực + TLS.
+- [ ] **Các dịch vụ nội bộ trong cụm phải được gắn vào VPC riêng.**
+- [ ] **Kiểm soát lưu lượng đi ra (egress).** Các webhook gửi đi / yêu cầu tải JWKS
+  phải nằm trong danh sách cho phép (whitelist).
+
+### Quản lý secret {#secrets-management}
+
+- [ ] **Mọi secret đều thông qua secret manager** (AWS Secrets Manager,
+  Vault, v.v.). Không lưu tĩnh trong biến môi trường của container image.
+- [ ] **Đã kiểm thử quy trình (runbook) xoay vòng secret.** Việc xoay vòng không
+  gián đoạn đòi hỏi hỗ trợ đa khóa của `titan-auth`,
+  đổi tên ACL của `titan-redis` và cơ chế nạp lại của `ConfigService`.
+
+### Ghi log kiểm toán (Audit logging) {#audit-logging}
+
+- [ ] **Mọi thao tác quản trị đều được ghi log kèm tác nhân + kết quả.** Giải phóng
+  lock cưỡng bức, RPC quản trị PM, gửi thông báo thủ công, kích hoạt scheduler.
+- [ ] **Log được đẩy về một sink chỉ nối thêm (append-only).** Chỉ lưu tệp cục bộ
+  là không đủ để đáp ứng yêu cầu tuân thủ.
+
+### Vệ sinh gói phụ thuộc {#dependency-hygiene}
+
+- [ ] **`pnpm audit` không có cảnh báo tồn đọng.** Các lỗ hổng CVE đã biết trong
+  các gói phụ thuộc bắc cầu phải được vá đúng thời hạn SLA.
+- [ ] **Ghim các module ở phiên bản đã biết.** Dải phiên bản `^` phù hợp cho
+  môi trường phát triển; cần cố định theo lockfile trong CI.
+
+## Xem thêm {#see-also}
+
+- [Thực hành tốt nhất / Khả năng quan sát](../best-practices/observability.md) — kết hợp cùng danh sách kiểm tra này
+- [Tham chiếu Token & RPC](./tokens-reference.mdx#hardening-checklist) — chi tiết bề mặt RPC
+- [Netron / Xác thực](../netron/authentication.md)
+- [Tham chiếu vòng đời](./lifecycle-reference.mdx) — nắm rõ thành phần nào chạy vào lúc nào để hỗ trợ kiểm toán

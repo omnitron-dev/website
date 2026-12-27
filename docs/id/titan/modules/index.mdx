@@ -1,0 +1,135 @@
+---
+sidebar_position: 1
+id: "id/titan/modules/index"
+slug: "/id/docs/titan/modules"
+title: "Modul"
+description: "Pilih modul Titan bawaan atau yang dapat diinstal secara terpisah, serta temukan referensi konfigurasi dan siklus hidupnya."
+locale: "id"
+canonicalId: "titan/modules/index"
+canonicalSha256: "7a6d505f623bb005"
+---
+
+# Modul Titan {#titan-modules}
+
+Titan menyediakan modul bawaan dan paket yang dapat diinstal secara terpisah. Lencana asal mengidentifikasi pemilik paket; hal ini bukan jaminan pengiriman, durabilitas, atau integrasi deployment tertentu.
+
+| Tingkat       | Asal      | Lokasi                                            | Jaminan                                                       |
+| ------------- | --------- | ------------------------------------------------- | ------------------------------------------------------------- |
+| **Bawaan**    | Bawaan    | `@omnitron-dev/titan/module/*`                    | Disertakan bersama framework; siklus rilis yang sama          |
+| **Resmi**     | Resmi     | `packages/titan-*` di monorepo `omnitron-dev`     | Dikelola di workspace Omnitron                                |
+| **Komunitas** | Komunitas | Paket npm pihak ketiga                            | Audit sebelum mengadopsi; tidak ada komitmen pemeliharaan     |
+
+Setiap halaman modul di bagian ini diawali dengan chip `<span class="module-badge"></span>`
+yang mencerminkan tingkatannya.
+
+> Ingin melihat bagaimana modul-modul ini saling terhubung — siapa
+> bergantung pada siapa, kombinasi mana yang membentuk stack umum, dan kapan
+> memilih satu modul dibanding modul serupa? Baca **[Peta modul](./module-map.mdx)**.
+
+## Modul bawaan {#built-in-modules}
+
+<span class="module-badge">bawaan · @omnitron-dev/titan · /module/*</span>
+
+Config dan Logger disertakan di dalam `@omnitron-dev/titan` dan **dimuat secara otomatis**
+kecuali Anda meneruskan `disableCoreModules: true`. Guard RLS diimpor secara eksplisit.
+Tidak ada paket Titan tambahan yang diperlukan untuk entry point ini.
+
+| Modul                          | Subpath          | Tujuan                                                                 |
+| ------------------------------ | ---------------- | ---------------------------------------------------------------------- |
+| [`ConfigModule`](./config.mdx) | `/module/config` | Konfigurasi berlapis, tervalidasi, dan mendukung hot-reload            |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | Pencatatan log terstruktur berbasis pino dengan transport + prosesor   |
+| [Guard RLS](./rls.md)          | `/module/rls`    | Dekorator context guard; tanpa registrasi modul                        |
+
+## Modul resmi (paket `titan-*`) {#official-modules-titan--packages}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-*</span>
+
+Paket-paket berikut tersedia di workspace sumber. Instal dependensi peer yang
+dideklarasikan serta driver yang dibutuhkan oleh backend yang dipilih. Batasan paket tidak
+menyiratkan kompatibilitas rilis yang independen; jaga agar rilis workspace tetap selaras.
+
+| Modul                                            | Paket                                | Tujuan                                                                                 |
+| ------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------- |
+| [`TitanAuthModule`](./auth.mdx)                  | `@omnitron-dev/titan-auth`           | Autentikasi JWT (HS256 / RS256 / ES256), JWKS, cache token                             |
+| [`TitanCacheModule`](./cache.mdx)                | `@omnitron-dev/titan-cache`          | Cache LRU / LFU, multi-tier dengan adaptor L2 yang disediakan pemanggil                |
+| [`TitanDatabaseModule`](./database.mdx)          | `@omnitron-dev/titan-database`       | Kysely + migrasi + RLS, multi-dialek                                                   |
+| [`DiscoveryModule`](./discovery.mdx)             | `@omnitron-dev/titan-discovery`      | Service discovery berbasis Redis + integrasi Netron                                    |
+| [`EventsModule`](./events.mdx)                   | `@omnitron-dev/titan-events`         | Event bus bertipe, wildcard, penjadwalan, riwayat                                      |
+| [`TitanHealthModule`](./health.mdx)              | `@omnitron-dev/titan-health`         | Indikator kesehatan (memori, event-loop, disk, db, redis)                              |
+| [`LumenModule`](../../lumen/overview.md)         | `@omnitron-dev/titan-lumen`          | Layanan dokumen yang di-host Titan, pemfilteran akses, penyuntingan langsung, dan adaptor MCP |
+| [`MailerModule`](./mailer.mdx)                   | `@omnitron-dev/titan-mailer`         | Siklus hidup SMTP Nodemailer, templat, dan worker email tahan lama opsional            |
+| [`StorageModule`](./storage.md)                  | `@omnitron-dev/titan-storage`        | Adaptor sistem file lokal dan objek S3                                                 |
+| [`TitanLockModule`](./lock.mdx)                  | `@omnitron-dev/titan-lock`           | Lock Redis terdistribusi dengan kepemilikan UUID + skrip Lua                           |
+| [`TitanMetricsModule`](./metrics.mdx)            | `@omnitron-dev/titan-metrics`        | Counter / gauge / histogram, penyimpanan yang dapat diganti-ganti                      |
+| [`NotificationsModule`](./notifications.mdx)     | `@omnitron-dev/titan-notifications`  | Pengiriman multi-kanal + templat + DLQ                                                 |
+| [`ProcessManagerModule`](./pm.mdx)               | `@omnitron-dev/titan-pm`             | Pengawasan proses, pool worker, IPC                                                    |
+| [`TitanRateLimitModule`](./ratelimit.mdx)        | `@omnitron-dev/titan-ratelimit`      | Strategi token-bucket, sliding-window, fixed-window                                    |
+| [`TitanRedisModule`](./redis.mdx)                | `@omnitron-dev/titan-redis`          | Klien Redis (clustering, sentinel, TLS, instance bernama)                              |
+| [`SchedulerModule`](./scheduler.mdx)             | `@omnitron-dev/titan-scheduler`      | Cron + interval + timeout dengan persistensi                                           |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | Pipeline telemetri store-and-forward (tanpa modul)                                    |
+
+## Modul komunitas {#community-modules}
+
+<span class="module-badge">komunitas · @your-scope/titan-*</span>
+
+Belum ada modul pihak ketiga yang terdaftar. Lihat [Modul Komunitas](./community.mdx)
+untuk mengetahui syarat kelayakan, cara mengadopsi dengan aman, dan
+cara memublikasikan modul Anda sendiri.
+
+## Komposisi {#composition}
+
+Deklarasikan impor yang diperlukan oleh provider yang benar-benar Anda gunakan:
+
+```typescript
+import { Module } from '@omnitron-dev/titan';
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({ jwtSecret: process.env.JWT_SECRET }),
+    TitanCacheModule.forRoot({ maxSize: 1_000, defaultTtl: 60 }),
+    TitanMetricsModule.forRoot({ appName: 'my-api', storage: { type: 'memory' } }),
+  ],
+})
+export class AppModule {}
+```
+
+Config dan Logger merupakan modul inti secara default. Backend SQL, adaptor cache L2,
+klien Redis, atau transport relay memerlukan penghubungan (*wiring*) masing-masing. Mengimpor sebuah modul tidak
+secara otomatis membuat setiap paket menggunakan koneksinya.
+
+## Dependensi Redis di antara modul resmi {#redis-dependency-among-official-modules}
+
+| Konsumen | Cara mendapatkan Redis |
+| --- | --- |
+| `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
+| `titan-discovery` | Klien internal manajer bersama, atau koneksinya sendiri dari `redisUrl` / `redisOptions` |
+| `titan-ratelimit` | Token klien Redis default untuk penyimpanan Redis; lihat catatan async-factory di panduannya |
+| `titan-notifications` | `redis` eksplisit, jika tidak tersedia gunakan klien terkelola opsional; Rotif membuat koneksi khusus dari opsi tersebut |
+| `titan-cache` | Pemanggil menyediakan `IL2CacheAdapter` di `l2.client`; tidak ada pencarian Redis otomatis |
+| `titan-scheduler` | Pemanggil membangun `RedisPersistenceProvider` dengan klien yang kompatibel |
+
+Lihat [peta modul](./module-map.mdx#where-redis-sits) untuk kepemilikan koneksi.
+Persistensi Redis, retensi Streams, dan jaminan penguncian (*locking*) adalah hal yang terpisah.
+
+## Memilih modul {#choosing-modules}
+
+Sebagian besar backend dimulai dengan sekumpulan kecil modul:
+
+- **Layanan Web API**: config + logger bawaan; auth + database +
+  cache + health + metrics.
+- **Layanan worker**: config + logger bawaan; database + lock +
+  scheduler + metrics + health.
+- **Gateway notifikasi**: config + logger bawaan;
+  notifications + ratelimit + metrics.
+- **Aplikasi multi-instance**: tambahkan discovery ke daftar di atas.
+
+→ Mulai dengan [`ConfigModule`](./config.mdx) untuk konfigurasi bawaan atau
+langsung menuju [`TitanAuthModule`](./auth.mdx) untuk modul resmi yang paling banyak
+digunakan.
+
+→ Ingin membuat modul sendiri? Baca
+[Membuat modul](../modules-system/authoring-modules.md) — panduan
+langkah demi langkah yang diikuti oleh setiap paket resmi `titan-*`.

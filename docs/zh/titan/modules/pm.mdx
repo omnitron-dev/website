@@ -1,0 +1,340 @@
+---
+id: "zh/titan/modules/pm"
+slug: "/zh/docs/titan/modules/pm"
+title: "titan-pm 进程管理"
+description: "监督管理应用工作进程、进行跨进程通信并管理工作进程生命周期。"
+locale: "zh"
+canonicalId: "titan/modules/pm"
+canonicalSha256: "79e4b7c3f56546a8"
+---
+
+# titan-pm 进程管理 {#titan-pm}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-pm</span>
+
+提供支持工作进程池、IPC（Unix / TCP / WebSocket）、监督器模式、带指数退避的重启策略、可配置的派生资源、指标与健康检查 API 的进程监督能力，以及让每个进程表现得如同本地 Netron 服务的透明服务代理，并配备用于进程内工作流与弹性容错的装饰器。
+
+```bash
+pnpm add @omnitron-dev/titan-pm
+```
+
+## 适用场景 {#when-you-need-it}
+
+- **CPU 密集型任务。** 图像处理、机器学习推理、数据解析——将其与主事件循环隔离。
+- **崩溃隔离。** 单个工作进程崩溃不应拖垮整个应用。监督器会按照策略并结合退避机制执行重启。
+- **工作进程池。** 跨多核 CPU 运行大量并行工作进程，并提供负载均衡。
+- **多步骤任务。** 按依赖顺序执行的阶段，支持显式补偿。工作流状态保存在内存中；若发生进程或主机丢失，需要借助外部持久化操作与恢复契约。
+
+## 快速开始 {#quickstart}
+
+```typescript
+import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
+
+@Module({
+  imports: [
+    ProcessManagerModule.forRoot({
+      isolation: 'worker',                       // 'none' | 'worker' | 'child'
+      transport: 'unix',                          // 'unix' | 'tcp' | 'ws'
+      restartPolicy: {
+        enabled:     true,
+        maxRestarts: 3,
+        window:      60_000,
+        delay:       1_000,
+        backoff:     { type: 'exponential', initial: 1_000, max: 30_000, factor: 2 },
+      },
+      resources: {
+        maxMemory: '512MB',
+        maxCpu:    1.0,                          // declared; no CPU quota enforcement
+        timeout:   30_000,
+      },
+      monitoring: {
+        healthCheck: { interval: 5_000, timeout: 2_000 },
+        metrics:     true,
+        tracing:     false,
+      },
+    }),
+  ],
+})
+class AppModule {}
+```
+
+支持通过 `forRootAsync({ useFactory, inject?, useExisting? })` 进行异步配置。
+
+## `IProcessManagerConfig` {#iprocessmanagerconfig}
+
+| 选项              | 类型                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `isolation`       | `'none' \| 'worker' \| 'child'` — 默认 `'worker'`                                                   |
+| `transport`       | `'unix' \| 'tcp' \| 'ws'` — 默认 `'unix'`                                                           |
+| `restartPolicy`   | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }`               |
+| `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
+| `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
+| `testing`         | `{ useMockSpawner }`                                                                                |
+| `advanced`        | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }`                              |
+
+默认值来自 `DEFAULT_PM_CONFIG`。`resources.maxCpu` 虽然已声明并设有默认值，但在运行时没有消费方，不会强制限制 CPU 配额。请针对所选的派生器（spawner）和宿主机验证实际生效的资源控制。
+
+该管理器没有注册 Titan 关闭钩子。请在宿主清理期间停止应用生产方，并显式等待 `ProcessManager.shutdown()` 完成。`advanced.handleSignals` 默认为 false；导入该模块不会安装信号处理器。
+
+## `ProcessManager` — 核心 API {#processmanager--the-api}
+
+```typescript
+import { ProcessManager, PM_MANAGER_TOKEN, Process, Public, type ServiceProxy }
+  from '@omnitron-dev/titan-pm';
+
+@Process({ name: 'image-worker' })
+class ImageWorker {
+  @Public()
+  async resize(input: Buffer, width: number): Promise<Buffer> {
+    return sharp(input).resize(width).toBuffer();
+  }
+}
+
+@Service({ name: 'media' })
+class MediaService {
+  constructor(@Inject(PM_MANAGER_TOKEN) private readonly pm: ProcessManager) {}
+
+  private pending?: Promise<ServiceProxy<ImageWorker>>;
+  private worker() {
+    return this.pending ??= this.pm.spawn(ImageWorker).catch(error => {
+      this.pending = undefined;
+      throw error;
+    });
+  }
+
+  @Public()
+  async resize(input: Buffer, width: number) {
+    const worker = await this.worker();
+    return worker.resize(input, width);
+  }
+}
+```
+
+`spawn()` 既可以接收进程**类**，也可以接收**模块路径字符串**（用于工作进程在独立模块中运行的 fork/进程隔离模式）。
+
+进程选项从管理器经原生派生器直至工作进程均采用统一契约。`cwd`、环境变量、日志记录、启动与关闭预算、RPC `requestTimeout` 以及显式方法可见性都会完整保留。若未设置 `allMethodsPublic: true`，未经装饰的方法仍无法通过 RPC 调用。
+
+在子进程隔离模式下，可使用 `cwd` 指定应用专属的工作目录。工作线程（Worker thread）与父进程共享工作目录并会拒绝不同的 `cwd`，且绝不会更改父进程目录。进程池会继承通用的 `spawnOptions`；`spawnOptionsFactory(index)` 可提供按工作进程粒度的覆盖配置。请将可变应用状态保存在只读封装的运行时目录之外。
+
+使用 `beforeSpawn` 可在父进程侧执行异步准入检查，例如在启动前验证已安装的可执行文件。管理器会在注册或派生进程之前等待其完成，包括监督器重启与进程池替换场景。若返回拒绝（reject），则会阻止本次派生；该函数绝不会被序列化传递给工作进程。进程池在准入通过后还会重新检查关闭意图，因此挂起的检查不会在排空（draining）开始后继续创建工作进程。此钩子不能替代应用就绪检查，也不保证进程随后始终保持健康。
+
+| 方法                                                                    | 返回值                                        |
+| ----------------------------------------------------------------------- | --------------------------------------------- |
+| `spawn<T>(processClassOrPath, options?)`                                | `Promise<ServiceProxy<T>>`                    |
+| `pool<T>(processClassOrPath, options?)`                                 | `Promise<IProcessPool<T>>`                    |
+| `createSupervisor(classOrConfig, options?)`                             | `ProcessSupervisor`                           |
+| `discover<T>(serviceName)`                                              | `Promise<ServiceProxy<T> \| null>`            |
+| `getProcess(id)`                                                        | `IProcessInfo \| undefined`                   |
+| `listProcesses()`                                                       | `IProcessInfo[]`                              |
+| `kill(id, signal?, { shutdownTimeout? })`                               | `Promise<boolean>`                            |
+| `shutdown({ timeout?, force? })`                                        | `Promise<void>`                               |
+| `getMetrics(processId)`                                                 | `Promise<IProcessMetrics \| null>`            |
+| `getHealth(processId)`                                                  | `Promise<IHealthStatus \| null>`              |
+
+`spawn()` 返回的 `ServiceProxy` 会将进程类的每一个 `@Public` 方法暴露为强类型的远程调用——所有传输细节均被透明隐藏。
+
+### 工作进程池 {#worker-pools}
+
+```typescript
+const pool = await this.pm.pool(ImageWorker, {
+  size: 2,
+  autoScale: { enabled: true, min: 2, max: 8 },
+});
+const result = await pool.execute('resize', input, width);
+```
+
+进程池会将调用路由至空闲工作进程，若所有工作进程都繁忙则进入队列等待，并遵循进程池配置的负载均衡策略。`pool()` 返回的代理同样支持直接调用 `@Public` 方法（`pool.resize(input, width)`）。
+
+`membershipChanging` 用于报告进程池是否正在派生、替换、退役或排空工作进程。每当扩缩容或替换操作离开生命周期队列（包括失败的尝试）后，`pool:membership-settled` 会通知观察者。处理该事件时请读取当前标志位及工作进程标识：队列中的后继工作进程可能已在运行。该事件并不意味着已达到目标容量或所有工作进程均处于健康状态。
+
+在开始终止前，工作进程退役会将旧代理从直接请求和排队请求中排除。替代工作进程会先达到就绪状态；已准入的调用会在 `requestTimeout`（禁用时为 30 秒）内完成。如果计划的排空未能完成，操作会拒绝并保留对该工作进程的归属权以便重试。显式销毁进程池仍遵循其有界关闭策略。终止失败绝不会重新启用旧代理。请求不会被自动重放，因为未知的执行结果可能已经改变了应用状态。
+
+只有健康且空闲的工作进程才会接收新调用。当所有工作进程均处于繁忙、不健康或退役状态时，请求会在有界队列中等待，并在容量或健康状况恢复后继续处理。正常的回收机制可以在不重启应用或替换其拓扑端点的情况下变更工作进程 PID。
+
+### 监督器 {#supervisors}
+
+```typescript
+const supervisor = this.pm.createSupervisor(ParentProcess);
+```
+
+创建监督器、挂载观察者，然后调用 `await supervisor.start()`：
+
+```typescript
+const supervisor = pm.createSupervisor({
+  strategy: SupervisionStrategy.ONE_FOR_ONE,
+  maxRestarts: 3,
+  window: 60_000,
+  backoff: { type: 'exponential', initial: 1_000, max: 30_000, factor: 2 },
+  children: [{ name: 'worker', process: '/absolute/worker.js', critical: false }],
+});
+supervisor.on('child:start-failed', (name, error) => logger.error({ name, err: error }, 'Startup failed'));
+supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, err: error }, 'Recovery stopped'));
+await supervisor.start();
+```
+
+从 `@omnitron-dev/titan-pm` 导入 `SupervisionStrategy`。非关键子进程的初始启动失败与崩溃重启期间的失败会共用同一份配置的重试预算和退避机制。`maxRestarts: 0` 会禁用自动重试。必需的关键子进程在监督器初始启动时仍会立即导致启动失败；而在监督器进入运行状态后，其恢复行为遵循既定策略。
+
+每个监督器内部的恢复操作都是串行执行的。`ONE_FOR_ONE` 会保留未受影响的同级子进程；`ONE_FOR_ALL` 和 `REST_FOR_ONE` 会保留声明顺序，包括上次启动失败的子进程。`stop()` 会取消等待中的重试，并等待任何已在进行中的派生完成，然后再停止其结果。任何延迟重启都不会重新唤醒已停止的监督器。
+
+使用 `child:start-failed` 获取原始失败原因，使用 `child:restart` 监听重启尝试，使用 `child:started` 监听就绪状态。`child:recovery-stopped` 表示策略拒绝继续尝试或策略自身执行失败；关键子进程重试耗尽时会触发 `escalate` 事件。显式调用 `restartChild(name)` 可以重试失败的子进程声明。Omnitron 会保留最后一次失败记录直至整个应用上线，并在策略停止恢复时进行报告。
+
+## 装饰器 {#decorators}
+
+丰富的装饰器集合使进程使用起来宛如本地服务。经过注解的进程可以声明式地定义生命周期、可观测性、弹性容错以及工作流补偿。
+
+### 类级别装饰器 {#class-level}
+
+| 装饰器               | 用途                                               |
+| -------------------- | -------------------------------------------------- |
+| `@Process(opts?)`    | 将类标记为可运行的进程                             |
+| `@Workflow()`        | 按依赖顺序执行的进程内工作流                       |
+| `@Actor()`           | 仅作兼容性元数据使用；无 Actor 运行时或串行邮箱    |
+| `@Supervisor(opts?)` | 子进程的监督器                                     |
+
+### 方法级别装饰器 — 暴露与生命周期 {#method-level--exposure-and-lifecycle}
+
+| 装饰器               | 用途                                       |
+| -------------------- | ------------------------------------------ |
+| `@Public()`          | 通过 IPC 暴露该方法                        |
+| `@Stage()`           | 工作流阶段                                 |
+| `@Compensate(stage)` | 在已知的工作流失败后对已完成阶段执行补偿   |
+| `@HealthCheck()`     | 将方法标记为健康检查                       |
+| `@OnShutdown()`      | 进程退出前的清理钩子                       |
+| `@Child()`           | 监督器：声明受监督的子进程                 |
+
+### 方法级别装饰器 — 可观测性 {#method-level--observability}
+
+| 装饰器               | 用途                                         |
+| -------------------- | -------------------------------------------- |
+| `@Trace()`           | 分布式追踪 Span                              |
+| `@Metric(name?)`     | 自动埋点指标（标记该方法以进行指标采集）     |
+| `@Validate(options)` | 校验输入（`{ schema?, validator? }`）        |
+| `@Cache(options?)`   | 缓存结果（`{ ttl?, key?, condition? }`）     |
+
+### 方法级别装饰器 — 弹性容错 {#method-level--resilience}
+
+| 装饰器                  | 用途                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `@CircuitBreaker(opts)` | 对方法启用熔断器（`{ threshold?, timeout?, fallback? }`）                                  |
+| `@RateLimit(opts)`      | 对方法启用限流（`{ rps?, burst?, strategy?, key? }`）                                      |
+| `@Idempotent(opts)`     | 按键去重（`{ key, ttl? }` — `key` 指定参数字段名，`ttl` 为时长字符串，例如 `'1h'`）        |
+
+### 综合示例 — 工作进程类 {#combined-example--a-worker-class}
+
+```typescript
+import {
+  Process, Public, OnShutdown, HealthCheck,
+  Trace, Metric, CircuitBreaker, Idempotent,
+} from '@omnitron-dev/titan-pm';
+
+@Process({ name: 'image-worker' })
+class ImageWorker {
+  @Public()
+  @Trace()
+  @Metric('images.resized')
+  @CircuitBreaker({ threshold: 5, timeout: 30_000 })
+  @Idempotent({ key: 'requestId', ttl: '1h' })
+  async resize(input: Buffer, width: number): Promise<Buffer> {
+    return sharp(input).resize(width).toBuffer();
+  }
+
+  @HealthCheck()
+  async health() {
+    return { status: 'healthy', queueDepth: this.queue.size };
+  }
+
+  @OnShutdown()
+  async cleanup() {
+    await this.queue.drain();
+  }
+}
+```
+
+## 架构 {#architecture}
+
+```mermaid
+flowchart TB
+  Caller[Service.invoke]
+  Caller --> Manager[ProcessManager]
+  Manager --> Spawner[ProcessSpawner]
+  Manager --> Registry[ProcessRegistry]
+  Spawner --> P1[Process 1]
+  Spawner --> P2[Process 2]
+  Spawner --> Pn[Process N]
+  Manager --> Sup[ProcessSupervisor]
+  Sup -- restart on crash --> Spawner
+  Manager --> Metrics[ProcessMetricsCollector]
+  Manager --> Health[ProcessHealthChecker]
+  Manager --> Sweep[Liveness sweep<br/>defense-in-depth]
+  Sweep -- detect dead PID --> Sup
+```
+
+**存活性巡检（liveness sweep）** 是一种纵深防御机制：即使进程在退出时未触发退出信号，巡检也会（每隔 `livenessSweepIntervalMs`，默认 30 秒）检测到已死亡的 PID，并通知监督器按策略执行重启。
+
+## 注入令牌 {#tokens}
+
+| 令牌                    |
+| ----------------------- |
+| `PM_CONFIG_TOKEN`       |
+| `PM_MANAGER_TOKEN`      |
+| `PM_REGISTRY_TOKEN`     |
+| `PM_SPAWNER_TOKEN`      |
+| `PM_METRICS_TOKEN`      |
+| `PM_HEALTH_TOKEN`       |
+
+## 生命周期 {#lifecycle}
+
+`ProcessManager` 注册为单例服务。在应用关闭时，会运行 `shutdown({ timeout?, force? })` 来优雅终止每个已生成的进程和进程池（遵循 `gracefulShutdownTimeout`）。
+
+管理器关闭是终态操作：它会立即停止接纳新的进程和进程池，并接管正在进行的初始化。并发或重复调用会共享同一个 Promise 和结果；后续传入的 `force` 参数不会覆盖首次调用的策略。系统会在超时时间范围内尝试对每个进程池和工作进程执行清理，并收集错误而非将其隐藏。若达到截止时间或排空/终止失败，Promise 将被拒绝，且即使工作进程随后退出，其状态也仍保持已拒绝。在恢复前，请先检查保留的所有权和原生进程状态依据；再次调用 `shutdown()` 并不能证明进程已干净退出。
+
+Omnitron 应用的 `stopAll` 是一个独立且可逆的操作：它会停止应用句柄并报告聚合失败信息，同时保持管理器处于可用状态，以便后续显式启动。终态管理器关闭归属于常驻执行所有者或 Titan 的应用生命周期。
+
+## 隔离模式 {#isolation-modes}
+
+| 隔离模式 | 底层实现 | 适用场景 |
+| -------- | -------- | -------- |
+| `worker` | `worker_threads` | CPU 密集型任务、低 IPC 延迟；支持共享内存选项（默认） |
+| `child` | `child_process.fork` | 强隔离性，进程崩溃不会拖垮同级进程 |
+| `none` | 调用方进程 | 测试场景。不会为工作进程创建 Netron 管理客户端。 |
+
+即使 `isolation` 设为 `'worker'`，`execArgv` 也会强制使用 `child`：因为工作线程不接受 Node CLI 参数。
+
+沙箱隔离是一个独立选项，即生成进程时的 `security.isolation`（`'none' | 'vm' | 'container'`）。它并不用于选择进程生成策略。`'vm'` 和 `'container'` 均未实现——两者都会生成一个普通子进程，与父进程共享文件系统和网络，并在生成时通过警告提示这一点。请勿将其中任何一种作为安全边界。
+
+## 传输方式选择 {#transport-choice}
+
+| 传输方式 | 适用场景 |
+| -------- | -------- |
+| `unix` | 本地 IPC；同一主机上的最低延迟 |
+| `tcp` | 跨主机工作进程；如有需要可使用 TLS 加密 |
+| `ws` | 位于代理后的长生命周期工作进程 |
+
+## 反模式 {#anti-patterns}
+
+- **在 `child` 隔离模式下运行微小任务。** 派生进程有约 50 ms 的启动开销。请将其留给长生命周期任务或预热进程池。
+- **未配置重启策略。** 未设置 `restartPolicy: { backoff }` 时，崩溃的工作进程会持续以全速不断重启。务必设置带有上限的指数退避策略。
+- **未实现 `@OnShutdown`。** 在任务执行中途被终止的工作进程会丢失正在处理的工作。请在关闭钩子中排空队列。
+- **通过 IPC 共享可变状态。** IPC 用于传递消息，而非共享可变状态。如需共享状态，请将其存放在 Redis 或数据库中。
+
+## 工作流失败与恢复 {#workflow-failure-and-recovery}
+
+`@Workflow()`、`@Stage({ dependsOn, timeout, retries })` 和 `@Compensate(stageName)` 由 Titan PM 执行。依赖验证使用 Titan 共享的 `dependencyBatches` 工具，Omnitron 应用启动时同样使用该工具。缺失前置条件、重复的阶段名称以及循环依赖会在任何副作用开始之前被拒绝。补偿声明的顺序无关紧要；子类的元数据不会修改其父工作流。
+
+同一实例一次只能运行一个工作流。如需独立的并发运行，请使用不同的实例。每次后续运行都会获得新的运行 ID 和全新的阶段结果。当并行阶段失败时，会等待其活跃的同级阶段全部完成后，再按依赖的逆序对已完成的阶段执行补偿。补偿结果可通过 `getContext().stages` 查看；若补偿失败，则会返回包含原始失败和恢复失败的 `AggregateError`，并禁止复用该实例。
+
+超时不会取消任意 JavaScript 处理程序。Titan 会报告 `WorkflowStageUncertainError`（由 `@omnitron-dev/titan-pm` 导出）并将阶段状态标记为 `unknown`，随后禁止自动重试、补偿以及实例复用。该处理程序仍可能在外部继续完成执行。请在启动新工作流前核对并协调其实际产生的副作用。在普通失败后进行显式重试时，要求处理程序具备幂等性或以其他方式确保重试安全。无效的超时或重试设置会在执行前被拒绝。
+
+这并非持久化工作流执行或精确一次（exactly-once）的外部副作用保证。对于基础设施操作，请使用[弹性控制平面设计](../../omnitron/resilient-control-plane.md)中的日志、副作用回执与核对契约。`@Actor()` 兼容装饰器仅记录元数据；它不会创建 Actor 邮箱、序列化消息，也不提供分布式 Actor 监督机制。
+
+## 确认进程终止 {#confirmed-process-termination}
+
+`kill()` 在进程终止并完成清理后解析为 `true`，仅当进程未注册时才解析为 `false`。未经确认的退出会拒绝 Promise，并保留该工作进程句柄以供重试。发送信号、IPC 通道关闭或超时截止时间已到均不能作为退出的证明。`SIGKILL` 会选择立即强制关闭；可选的 `shutdownTimeout` 对监督器子进程也会走相同的管理器清理路径。
+
+监督器停止和进程池销毁会尝试处理每一个归属的子进程，并报告聚合失败信息。成功停止的子进程会从所有权中移除；存活的进程仍保持已注册状态，并在拆卸期间禁用自动恢复。进程池销毁还会等待已准入的生成任务完成，防止延迟完成的工作进程逃逸停止流程。请在解决报告的原因后再重试操作；切勿将超时视为可以在未确认退出的进程之上启动替代进程的许可。
+
+## 另请参阅 {#see-also}
+
+- [弹性 / 重试](../resilience/retry.md)、[断路器](../resilience/circuit-breaker.md)
+- [`titan-metrics`](./metrics.mdx) — 当 `monitoring.metrics: true` 时收集进程指标
+- [`titan-events`](./events.mdx) — 进程间事件投递

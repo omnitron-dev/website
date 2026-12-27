@@ -1,0 +1,411 @@
+---
+id: "ko/titan/modules/scheduler"
+slug: "/ko/docs/titan/modules/scheduler"
+title: "titan-scheduler 스케줄러"
+description: "Cron, 인터벌 및 일회성 작업을 예약하고 실행 및 중지 방식을 확인합니다."
+locale: "ko"
+canonicalId: "titan/modules/scheduler"
+canonicalSha256: "6a45e2e5458d6875"
+---
+
+# titan-scheduler 스케줄러 {#titan-scheduler}
+
+<span class="module-badge">official · @omnitron-dev/titan-scheduler</span>
+
+데코레이터가 적용된 메서드의 자동 탐색, 교체 가능한 영속성(메모리 / Redis / 데이터베이스),
+선택적 분산 코디네이션, 작업별 재시도/백오프, 동시성 제한, 리스너 패턴, 그리고 생명주기를 인식하는
+우아한 종료(graceful shutdown)를 지원하는 Cron, 인터벌 및 타임아웃 작업 스케줄링 모듈입니다.
+
+```bash
+pnpm add @omnitron-dev/titan-scheduler
+```
+
+## 사용 시점 {#when-you-need-it}
+
+- **주기적인 백그라운드 작업.** Cron 방식의 정리 작업, 시간별 리포트, 야간 집계 작업.
+- **인터벌 폴링.** N초마다 외부 시스템을 폴링해야 할 때.
+- **지연 실행.** 등록 후 N밀리초 뒤에 실행되는 일회성 타이머 예약.
+- **분산 작업.** 정확히 한 번만 실행되어야 하는 멀티 파드 환경([`titan-lock`](./lock.mdx) 또는 내장 분산 코디네이션과 함께 사용).
+
+## 빠른 시작 {#quickstart}
+
+```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+
+@Module({
+  imports: [
+    SchedulerModule.forRoot({
+      enabled:         true,
+      timezone:        'UTC',
+      persistence:     { enabled: true },           // in-memory default
+      metrics:         { enabled: true },
+      maxConcurrent:   10,
+      shutdownTimeout: 30_000,
+    }),
+  ],
+  providers: [TasksService],
+})
+class AppModule {}
+```
+
+### 메서드 데코레이션 {#decorate-methods}
+
+```typescript
+import {
+  Schedulable,
+  Cron, CronExpression,
+  Interval,
+  Timeout,
+} from '@omnitron-dev/titan-scheduler';
+
+@Injectable()
+@Schedulable()
+class TasksService {
+  @Cron(CronExpression.EVERY_HOUR, { timezone: 'UTC' })
+  async hourlySync() { /* … */ }
+
+  @Interval(30_000, { name: 'queue-poll' })
+  async pollQueue() { /* … */ }
+
+  @Timeout(5_000)
+  async runOnceAfterBoot() { /* … */ }
+}
+```
+
+탐색 서비스는 `onInit` 시점에 데코레이터가 적용된 메서드를 찾아 스케줄러에 등록합니다.
+
+### 비동기 설정 {#async-configuration}
+
+```typescript
+SchedulerModule.forRootAsync({
+  imports: [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    enabled:       config.get('scheduler.enabled'),
+    persistence:   { enabled: true, provider: new RedisPersistenceProvider(redis) },
+    maxConcurrent: config.get('scheduler.concurrency'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+분산(다중 노드) 스케줄링을 사용하려면 `lockProvider`도 함께 제공해야 합니다.
+자세한 내용은 아래의 [분산 코디네이션](#distributed-coordination)을 참고하세요.
+
+## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
+
+| 옵션                | 타입                                                                          | 기본값        |
+| ------------------- | ----------------------------------------------------------------------------- | ------------- |
+| `enabled`           | `boolean`                                                                     | `true`        |
+| `timezone`          | `string`                                                                      | —             |
+| `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
+| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
+| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
+| `retry`             | `IRetryOptions` — 전역 재시도 정책                                            | —             |
+| `maxConcurrent`     | `number`                                                                      | —             |
+| `queueSize`         | `number`                                                                      | —             |
+| `queueTimeout`      | `number` (ms)                                                                 | —             |
+| `debug`             | `boolean`                                                                     | —             |
+| `shutdownTimeout`   | `number` (ms) — 유예 시간                                                     | `30_000`      |
+| `healthCheck`       | `{ enabled, path? }`                                                          | —             |
+| `listeners`         | `IJobListener[]` — 전역 리스너                                                | —             |
+| `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` 활성화 시 필수 (SC-1)        | —             |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 내장 프로바이더 재정의             | —             |
+
+종료(shutdown) 중에는 스케줄러가 틱(tick) 발행을 중지하고 실행 중인(in-flight) 작업에 신호를 보냅니다.
+대기열에 있는 작업과 대기 중인 재시도는 새 핸들러를 시작하지 않고 정리됩니다.
+정리 작업(unwind)이 필요한 핸들러에는 `shutdownTimeout`의 남은 시간이 주어집니다.
+즉시 반환하려면 `0`으로 설정하세요. 취소를 무시하는 핸들러는 해당 기한이 만료될 때도
+여전히 실행 중일 수 있습니다. `maxConcurrent`와 `queueSize`는 모두 진입을 제한하며,
+대기열이 가득 차면 새 작업이 거부됩니다.
+
+## 데코레이터 {#decorators}
+
+### `@Cron(expression, options?)` {#cronexpression-options}
+
+```typescript
+@Cron('0 3 * * *', { timezone: 'UTC', immediate: false })
+async nightly() { /* runs at 03:00 UTC daily */ }
+
+@Cron(CronExpression.EVERY_5_MINUTES)
+async refresh() { /* … */ }
+```
+
+옵션:
+
+| 필드            | 타입                              |
+| --------------- | --------------------------------- |
+| `timezone?`     | `string`                          |
+| `utcOffset?`    | `number`                          |
+| `startTime?`    | `Date \| string`                  |
+| `endTime?`      | `Date \| string`                  |
+| `immediate?`    | `boolean` — 시작 시 한 번 즉시 실행 |
+| (및 `IBaseJobOptions` — 아래 참고) | |
+
+### `@Interval(ms, options?)` {#intervalms-options}
+
+```typescript
+@Interval(60_000, { immediate: true })
+async heartbeat() { /* runs immediately then every 60s */ }
+```
+
+### `@Timeout(ms, options?)` {#timeoutms-options}
+
+```typescript
+@Timeout(10_000)
+async runOnceAfterBoot() { /* fires 10s after registration */ }
+```
+
+### `@Schedulable()` {#schedulable}
+
+클래스 수준 마커입니다. 선택 사항이지만 명확성을 위해 권장됩니다.
+탐색 서비스는 모든 `@Injectable()` 클래스에서 `@Cron`/`@Interval`/`@Timeout` 메서드를 찾습니다.
+
+### `IBaseJobOptions` — 모든 작업 유형에 공통 적용 {#ibasejoboptions--shared-across-all-job-types}
+
+| 필드              | 타입                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `name?`           | `string` — 명시적 작업 이름                                           |
+| `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
+| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
+| `onError?`        | `(error: Error) => void \| Promise<void>`                             |
+| `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
+| `disabled?`       | `boolean` — 자동 시작 비활성화                                        |
+| `timeout?`        | `number` (ms) — 최대 실행 시간                                        |
+| `persist?`        | `boolean` — 영속성 프로바이더에 저장                                  |
+| `metadata?`       | `Record<string, any>`                                                 |
+| `preventOverlap?` | `boolean` — 동일 작업의 동시 실행 거부                                |
+
+### 등록에 실패한 작업이 있으면 부팅이 중단됩니다 {#a-job-that-fails-to-register-stops-the-boot}
+
+작업이 별다른 알림 없이 제외되는 유일한 경우는 `disabled: true`를 설정했을 때뿐이며,
+이는 사용자가 명시적으로 요청한 동작이기 때문입니다.
+
+그 외의 모든 등록 실패는 이제 작업을 조용히 누락시키는 대신 시작 시점에 예외를 던집니다.
+가장 흔한 사례는 이름 충돌입니다. 두 개의 정의가 동일한 이름을 사용하면 `registerJob`이
+충돌 오류(`Job with this name already exists: <name>`)를 발생시킵니다. 이전에는
+밀려난 작업이 아무런 로그도 남기지 않고 버려졌기 때문에 애플리케이션은 정상 시작을 보고하고
+나중에 야간 작업이 실행되지 않은 것을 보고서야 문제를 알게 되곤 했습니다. 각 작업에 고유한
+`name`을 지정하거나 `name`을 생략하여 자동으로 파생되도록 하세요.
+
+이는 잘못된 설정을 조용히 넘기지 않는 모듈의 다른 동작과도 일관됩니다. 예를 들어
+`onStart`는 잠금 프로바이더 없이 분산 모드를 실행하여 모든 인스턴스가 모든 작업을 실행하도록
+방치하는 대신 시작을 거부합니다.
+
+## `CronExpression` 열거형 {#cronexpression-enum}
+
+```typescript
+import { CronExpression } from '@omnitron-dev/titan-scheduler';
+
+CronExpression.EVERY_SECOND          // '* * * * * *'
+CronExpression.EVERY_5_SECONDS       // '*/5 * * * * *'
+CronExpression.EVERY_30_SECONDS      // '*/30 * * * * *'
+CronExpression.EVERY_MINUTE          // '*/1 * * * *'
+CronExpression.EVERY_5_MINUTES       // '*/5 * * * *'
+CronExpression.EVERY_HOUR            // '0 * * * *'
+CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
+// …through EVERY_YEAR = '0 0 1 1 *'
+```
+
+## `SchedulerService` {#schedulerservice}
+
+대부분의 작업은 위의 데코레이터를 사용하여 선언적으로 등록합니다. 런타임에 작업을
+**동적으로** 등록하려면 서비스를 주입한 뒤 `addCronJob` / `addInterval` / `addTimeout`을
+사용하세요. 각 메서드는 `name`, 패턴, 핸들러 및 선택적 작업 옵션을 인자로 받습니다:
+
+```typescript
+import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
+
+@Service({ name: 'jobs' })
+class JobsService {
+  constructor(@Inject(SCHEDULER_SERVICE_TOKEN) private readonly scheduler: SchedulerService) {}
+
+  @Public()
+  async runAfter(ms: number, payload: unknown) {
+    this.scheduler.addTimeout(
+      `once:${crypto.randomUUID()}`,
+      ms,
+      async () => { /* … fires once after `ms` … */ },
+      { metadata: { payload } },
+    );
+  }
+}
+```
+
+| 메서드                                                       | 용도                                             |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| `addCronJob(name, expression, handler, options?)`            | Cron 작업을 동적으로 등록하고 예약합니다         |
+| `addInterval(name, ms, handler, options?)`                   | 인터벌 작업을 등록하고 예약합니다                |
+| `addTimeout(name, ms, handler, options?)`                    | 일회성 타임아웃 작업을 등록하고 예약합니다       |
+| `triggerJob(name)`                                           | 작업을 즉시 실행합니다 (분산 잠금 우회)          |
+| `stopJob(name)` / `startJob(name)`                           | 이름으로 작업을 중지(일시 정지) / 재예약합니다   |
+| `deleteJob(name)`                                            | 작업을 중지하고 제거합니다 (영속화된 레코드 포함)|
+| `getJob(name)`                                               | 이름으로 단일 작업을 조회합니다                  |
+| `getAllJobs()`                                               | 등록된 모든 작업을 반환합니다                    |
+| `findJobs(filter)`                                           | 작업을 필터링합니다 (`IJobFilterOptions`)        |
+| `getMetrics()`                                               | 스케줄러 메트릭을 반환합니다 (`ISchedulerMetrics \| null`) |
+| `isRunning()`                                                | 스케줄러가 시작되었는지 여부를 반환합니다        |
+
+> 작업은 불투명한 ID가 아닌 **이름(name)**으로 식별됩니다. 생명주기(`onInit` /
+> `onStart` / `onStop`)는 프레임워크가 주도하므로, 데코레이터로 정의된 작업에 대해서는
+> 이러한 메서드를 직접 호출할 일이 거의 없습니다.
+
+## 영속성 프로바이더 {#persistence-providers}
+
+| 프로바이더 클래스               | 영속성 방식                                  |
+| ------------------------------- | -------------------------------------------- |
+| `InMemoryPersistenceProvider`   | 기본값 — 작업당 최근 100회의 실행 기록을 메모리에 보관합니다 |
+| `RedisPersistenceProvider`      | Redis 기반 작업 및 실행 기록 저장소; 재시작 후에도 유지됩니다 |
+| `DatabasePersistenceProvider`   | SQL 기반; 내구성과 트랜잭션을 지원하는 이력을 제공합니다 |
+
+`IPersistenceProvider` 구현 예시:
+
+```typescript
+interface IPersistenceProvider {
+  saveJob(job: IScheduledJob): Promise<void>;
+  loadJob(id: string): Promise<IScheduledJob | null>;
+  loadAllJobs(): Promise<IScheduledJob[]>;
+  deleteJob(id: string): Promise<void>;
+  saveExecutionResult(result: IJobExecutionResult): Promise<void>;
+  loadExecutionHistory(jobId: string, limit?: number): Promise<IJobExecutionResult[]>;
+  clear(): Promise<void>;
+}
+```
+
+## 분산 코디네이션 {#distributed-coordination}
+
+멀티 파드 배포를 위해 두 가지 방법을 제공합니다:
+
+### A) 모듈 수준 분산 설정 (SC-1) {#a-module-level-distributed-config-sc-1}
+
+`distributed.enabled`가 `true`이면 스케줄러는 각 예정된 실행(fire) 전에
+실행 윈도우별 잠금을 획득하여 특정 실행이 **정확히 하나의** 노드에서만 수행되도록 하며,
+다른 노드는 이를 건너뜁니다. 이를 위해서는 `ISchedulerLockProvider`
+(`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`)를 구현한 객체인 **잠금 프로바이더(lock provider)**가
+필요합니다. 이를 모듈 옵션의 `lockProvider`로 전달하거나 `SCHEDULER_LOCK_TOKEN`에 등록하세요.
+titan-lock의 `DistributedLockService`는 구조적으로 호환되므로 바로 사용할 수 있습니다.
+
+> **Fail-fast(즉시 실패).** `distributed.enabled`가 `true`인데 잠금 프로바이더가
+> 연결되어 있지 않으면, 스케줄러는 모든 노드에서 모든 작업을 조용히 실행하는 대신
+> 시작 시점에 예외를 던집니다.
+
+```typescript
+import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+SchedulerModule.forRootAsync({
+  imports: [TitanLockModule.forRoot({ /* … */ })],
+  useFactory: (locks) => ({
+    distributed: {
+      enabled: true,
+      lockTTL: 60_000,
+      nodeId:  process.env.HOSTNAME,
+    },
+    lockProvider: locks,    // ISchedulerLockProvider (DistributedLockService is compatible)
+  }),
+  inject: [LOCK_SERVICE_TOKEN],
+})
+```
+
+`distributed.lockProvider?: 'redis' | 'database'` 필드는 백엔드 저장소의 종류를 나타내는
+참고용 레이블일 뿐이며, 실제 코디네이션은 사용자가 제공한 `lockProvider` 인스턴스가 수행합니다.
+스케줄러는 실행별 잠금을 지정된 `lockTTL` 전체 기간 동안 유지하며 조기에 해제하지 않습니다
+(시계 오차로 인해 늦게 도착한 노드가 동일한 실행을 다시 수행하는 것을 방지하기 위함입니다).
+
+### B) 작업별 `@WithDistributedLock` {#b-per-job-withdistributedlock}
+
+```typescript
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Cron(CronExpression.EVERY_HOUR)
+@WithDistributedLock('jobs:hourly-report', 10 * 60_000)
+async hourlyReport() { /* exactly one pod runs this per hour */ }
+```
+
+작업별 잠금은 더 세밀한 제어를 제공합니다(데코레이터가 적용된 작업만 코디네이션되며,
+메서드가 반환되는 즉시 잠금을 해제합니다). 반면 모듈 수준 코디네이션(A)은 **모든** 작업을
+일괄적으로 다루며 각 실행의 잠금을 전체 `lockTTL` 동안 유지합니다.
+
+## 리스너 {#listeners}
+
+```typescript
+const auditListener: IJobListener = {
+  onJobStart:    async (job, ctx) => { /* … */ },
+  onJobComplete: async (job, result) => { /* … */ },
+  onJobError:    async (job, error, ctx) => { /* … */ },
+  onJobRetry:    async (job, attempt, error) => { /* … */ },
+  onJobCancelled: async (job, reason) => { /* … */ },
+};
+
+SchedulerModule.forRoot({ listeners: [auditListener] });
+```
+
+각 작업 본문에 텔레메트리 코드를 결합하지 않고도 통합 관측성(메트릭, 알림, 감사 추적)을
+구축하는 데 활용하세요.
+
+## 상태 / 우선순위 열거형 {#status--priority-enums}
+
+```typescript
+// JobStatus is a const-object string union:
+//   'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'paused' | 'retrying'
+const JobStatus = {
+  PENDING: 'pending', RUNNING: 'running', COMPLETED: 'completed',
+  FAILED: 'failed', CANCELLED: 'cancelled', PAUSED: 'paused', RETRYING: 'retrying',
+} as const;
+
+enum JobPriority {
+  CRITICAL = 0,
+  HIGH     = 1,
+  NORMAL   = 2,
+  LOW      = 3,
+  IDLE     = 4,
+}
+```
+
+## 생명주기 {#lifecycle}
+
+`SchedulerService`는 다음 생명주기 메서드를 구현합니다:
+
+- `async onInit()` — 영속화된 작업을 로드하고, 데코레이터가 적용된 메서드를 탐색하며, `enabled: true`인 경우 자동으로 시작합니다.
+- `async onStart()` — 등록된 모든 작업을 활성화하고 `SCHEDULER_STARTED` 이벤트를 발행합니다.
+- `async onStop()` — 인터벌/Cron을 중지하고, 실행 중인 작업이 완료될 때까지 최대 `shutdownTimeout` 동안 대기한 뒤, 상태를 영속화합니다.
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: register / addCronJob()
+  PENDING --> RUNNING: trigger fires
+  RUNNING --> COMPLETED: success
+  RUNNING --> FAILED: error & no retries left
+  RUNNING --> RETRYING: error & retries remain
+  RETRYING --> RUNNING: backoff elapsed
+  RUNNING --> CANCELLED: cancel
+  PENDING --> PAUSED: stopJob()
+  PAUSED --> PENDING: startJob()
+  COMPLETED --> PENDING: next cron tick
+  FAILED --> PENDING: startJob()
+```
+
+## 토큰 {#tokens}
+
+| 토큰                                  |
+| ------------------------------------- |
+| `SCHEDULER_SERVICE_TOKEN`             |
+| `SCHEDULER_CONFIG_TOKEN`              |
+| `SCHEDULER_REGISTRY_TOKEN`            |
+| `SCHEDULER_EXECUTOR_TOKEN`            |
+| `SCHEDULER_PERSISTENCE_TOKEN`         |
+| `SCHEDULER_METRICS_TOKEN`             |
+| `SCHEDULER_DISCOVERY_TOKEN`           |
+| `SCHEDULER_LISTENERS_TOKEN`           |
+| `SCHEDULER_LOCK_TOKEN`                |
+
+## 안티패턴 {#anti-patterns}
+
+- **짧은 주기의 장기 실행 작업.** 5초가 걸리는 본문을 `@Interval(1_000)`으로 실행하면 작업이 대기열에 쌓입니다. `preventOverlap: true`를 설정하거나 본문 실행 시간을 단축하세요.
+- **지연 시간에 민감한 트리거에 Cron 스타일 폴링 사용.** Cron의 해상도는 1초 이상입니다. 1초 미만의 빠른 반응이 필요하다면 `titan-events` 또는 메시지 큐를 사용하세요.
+- **프로덕션 환경에서 영속성(persistence) 누락.** 영속성 설정이 없으면 재시작 시 작업이 사라집니다. `RedisPersistenceProvider` 또는 `DatabasePersistenceProvider`를 사용하세요.
+- **잠금 TTL을 조정하지 않은 분산 조율.** 잠금 TTL은 작업의 최악의 경우 실행 시간보다 길어야 하며, 그렇지 않으면 실행 도중에 다른 파드(pod)가 해당 작업을 가져갈 수 있습니다.
+
+## 참고 항목 {#see-also}
+
+- [`titan-lock`](./lock.mdx) — 작업별로 `@WithDistributedLock`과 함께 사용
+- [`titan-metrics`](./metrics.mdx) — 두 모듈을 모두 로드하면 스케줄러 메트릭을 수집
+- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` 제공

@@ -11,23 +11,56 @@ import { OmnitronBrand, omnitronTheme } from '@omnitron-dev/prism/identity';
 import { documentIslands } from './islands.ts';
 import { OpenSearch, SearchTrigger } from './search-trigger.tsx';
 import { ThemeSelector } from './theme-selector.tsx';
+import { LocaleSelector } from './locale-selector.tsx';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
 import { MobileNavigation, SectionNavigation } from './navigation.tsx';
 import { Home } from './home.tsx';
+import { resolveLocale, SITE_STRINGS, type SiteLocale } from './i18n.ts';
+import { SEARCH_MESSAGE_OVERRIDES } from './search-locales.ts';
+
 const ApiExplorer = lazy(() => import('./api-explorer.tsx'));
-function ApiExplorerIsland() {
-  return React.createElement(Suspense, { fallback: React.createElement('p', { role: 'status' }, 'Loading public API inventory…') }, React.createElement(ApiExplorer));
+function ApiExplorerIsland({ locale: rawLocale = 'en' }: { locale?: SiteLocale }) {
+  const locale = resolveLocale(rawLocale);
+  return React.createElement(
+    Suspense,
+    { fallback: React.createElement('p', { role: 'status' }, SITE_STRINGS[locale].loadingApiInventory) },
+    React.createElement(ApiExplorer, { locale }),
+  );
 }
 
-function SearchPage() { return React.createElement(SearchTrigger, { full: true }); }
-const islands = { ...documentIslands, Home, DocSidebar, MobileNavigation, SectionNavigation, DocSectionNav, MermaidDiagram, SiteBrand: OmnitronBrand, ThemeSelector, SearchTrigger, ApiExplorer: ApiExplorerIsland, SearchPage, Playground: NetronPlayground };
-function Client() {
-  return React.createElement(PrismProvider, { children: null, modeStorageKey: 'omnitron-theme', themeOverrides: omnitronTheme },
-    React.createElement(SiteClient));
+function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
+  return React.createElement(SearchTrigger, { full: true, locale });
 }
+
+const islands = {
+  ...documentIslands,
+  Home,
+  DocSidebar,
+  MobileNavigation,
+  SectionNavigation,
+  DocSectionNav,
+  MermaidDiagram,
+  SiteBrand: OmnitronBrand,
+  ThemeSelector,
+  LocaleSelector,
+  SearchTrigger,
+  ApiExplorer: ApiExplorerIsland,
+  SearchPage,
+  Playground: NetronPlayground,
+};
+
+function Client() {
+  return React.createElement(
+    PrismProvider,
+    { children: null, modeStorageKey: 'omnitron-theme', themeOverrides: omnitronTheme },
+    React.createElement(SiteClient),
+  );
+}
+
 function SiteClient() {
   const { theme: prismTheme } = usePrismContext();
   const theme = prismTheme.palette.mode;
+  const locale = resolveLocale(document.documentElement.lang);
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
     const open = () => setSearchOpen(true);
@@ -37,15 +70,31 @@ function SiteClient() {
           target?.closest('input,textarea,select,[contenteditable]:not([contenteditable=false]),[role="textbox"],[role="dialog"],[role="menu"]')) return;
       const modified = event.metaKey || event.ctrlKey;
       if ((!modified && event.key === '/') || (modified && event.key.toLowerCase() === 'k')) {
-        event.preventDefault(); open();
+        event.preventDefault();
+        open();
       }
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, []);
-  return React.createElement(OpenSearch.Provider, { value: () => setSearchOpen(true) },
-    React.createElement(LumenShell, { theme, currentPath: location.pathname, islands, disablePrismProvider: true },
-      React.createElement(LumenSearchDialog, { open: searchOpen, onClose: () => setSearchOpen(false), maxResults: 12, pagefindUrl: '/pagefind/pagefind.js' })));
+  return React.createElement(
+    OpenSearch.Provider,
+    { value: () => setSearchOpen(true) },
+    React.createElement(
+      LumenShell,
+      { theme, locale, currentPath: location.pathname, islands, disablePrismProvider: true },
+      React.createElement(LumenSearchDialog, {
+        open: searchOpen,
+        onClose: () => setSearchOpen(false),
+        locale,
+        messages: SEARCH_MESSAGE_OVERRIDES[locale],
+        pagefindLanguage: locale,
+        maxResults: 12,
+        pagefindUrl: '/pagefind/pagefind.js',
+      }),
+    ),
+  );
 }
+
 const host = document.getElementById('lumen-interactive-root');
 if (host) createRoot(host).render(React.createElement(Client));

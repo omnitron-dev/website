@@ -1,0 +1,333 @@
+---
+id: "es/titan/modules/telemetry-relay"
+slug: "/es/docs/titan/modules/telemetry-relay"
+title: "titan-telemetry-relay — Retransmisión de telemetría"
+description: "Almacena telemetría en búfer y la reenvía a un agregador configurado, con recuperación ante entregas interrumpidas."
+locale: "es"
+canonicalId: "titan/modules/telemetry-relay"
+canonicalSha256: "623354ba172de94c"
+---
+
+# titan-telemetry-relay {#titan-telemetry-relay}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-telemetry-relay</span>
+
+Canalización de telemetría de almacenamiento y reenvío para aplicaciones Titan
+distribuidas. Los productores almacenan la telemetría en un búfer local, la
+persisten en un **WAL** (registro de escritura anticipada) en disco para
+garantizar la seguridad ante fallos y la envían a un agregador remoto mediante
+un transporte proporcionado por la aplicación. Los lotes no confirmados en el
+WAL se reproducen durante la recuperación. Omnitron utiliza su propia bandeja de
+salida SQLite y recibos de base de datos para la replicación de la flota. [Sigue una medición desde el nodo hasta el controlador.](../../omnitron/observability.md)
+
+```bash
+pnpm add @omnitron-dev/titan-telemetry-relay
+```
+
+> **No es un módulo de Titan.** A diferencia de la mayoría de los paquetes del ecosistema,
+> este no expone `forRoot` ni `forRootAsync`. Instancias
+> `TelemetryRelayService` directamente porque el rol del retransmisor
+> (productor / agregador / ambos) es una cuestión de despliegue, no un
+> parámetro de configuración a nivel de aplicación.
+
+## Cuándo lo necesitas {#when-you-need-it}
+
+- **Servicios que emiten telemetría pero no deberían enviarla directamente.**
+  Los pods productores almacenan en búfer localmente; un pod agregador asume el costo de
+  enviarla al almacenamiento a largo plazo.
+- **Interrupciones del recopilador.** Un productor con almacenamiento WAL persistente puede reintentar los lotes retenidos tras un reinicio.
+- **Patrón sidecar.** Productor en el pod de tu aplicación; agregador en un
+  sidecar; ambos reenvían a un sumidero canónico.
+- **Despliegues en el borde / tolerantes a desconexiones.** Los nodos de sucursal o IoT que
+  pueden permanecer desconectados durante horas almacenan en disco y drenan el búfer cuando
+  se restablece la conectividad.
+
+## Tres roles {#three-roles}
+
+```mermaid
+flowchart LR
+  subgraph Producer pod
+    A1[App] -- record/emit --> Buf1[Buffer<br/>1000 entries / 10s]
+    Buf1 -- onDrain --> Wal1[WAL<br/>~/.omnitron/wal]
+    Wal1 -- confirmed write --> Net((Authenticated transport))
+  end
+  Net --> AggPod[Aggregator pod]
+  subgraph Aggregator pod
+    AggPod --> Ingest["ingest(nodeId, entries)"]
+    Ingest --> Sink[(Backend:<br/>Postgres / OTel /<br/>Loki / S3 / ...)]
+  end
+```
+
+| Rol          | Recibe                                                               | Reenvía a                                       |
+| ------------ | -------------------------------------------------------------------- | ----------------------------------------------- |
+| `producer`   | Aplicación local mediante `record` / `emitLog` / `emitMetric` / `emitHealth` | Agregador (mediante transporte)         |
+| `aggregator` | Manejador de transporte autenticado que llama a `receive(nodeId, entries)` | Sumidero persistente (mediante `TelemetryAggregator`) |
+| `both`       | Aplicación local + productores remotos                               | Sumidero persistente directamente               |
+
+## Inicio rápido — productor {#quickstart--producer}
+
+```typescript
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+const relay = new TelemetryRelayService({
+  role:   'producer',
+  nodeId: process.env.HOSTNAME,
+  buffer: { maxBufferSize: 1_000, flushIntervalMs: 10_000, maxBatchSize: 500 },
+  wal:    { directory: '/var/lib/omnitron/wal', maxSizeBytes: 50 * 1024 * 1024, maxSegments: 10 },
+});
+
+relay.setTransport(myAuthenticatedTransport);
+await relay.start();
+
+// In your services:
+relay.emitLog('users', 'info', 'user created', { userId: 'u_42' });
+relay.emitMetric('users.created.total', 1, { source: 'web' });
+relay.emitHealth('users', 'ok');
+```
+
+## Inicio rápido — agregador {#quickstart--aggregator}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'aggregator',
+});
+
+relay.setAggregator(myPersistenceAggregator);   // writes to long-term sink
+await relay.start();
+
+// Your transport handler authenticates the peer, then calls:
+//   relay.receive(nodeId, entries)
+// which delegates to aggregator.ingest(nodeId, entries).
+```
+
+## Inicio rápido — ambos (nodo único / sidecar) {#quickstart--both-single-node--sidecar}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'both',
+});
+
+// Skip transport — the relay calls the local aggregator directly.
+relay.setAggregator(myAggregator);
+await relay.start();
+
+relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
+```
+
+Cuando `role: 'both'` y no hay `transport`, `forwardEntries` llama
+directamente a `ingest` del agregador local sin pasar por la
+red, lo que resulta útil para demonios líderes de un solo nodo.
+
+## Opciones del constructor — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
+
+| Opción       | Tipo                                                  | Valor predeterminado                           |
+| ------------ | ----------------------------------------------------- | ---------------------------------------------- |
+| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`                |
+| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                                       |
+| `buffer`     | `TelemetryBufferConfig` (ver más abajo)               | valores predeterminados abajo                  |
+| `wal`        | `TelemetryWalConfig \| false`                         | valores predeterminados abajo; `false` para desactivar |
+| `transport`  | `TelemetryTransport`                                  | ninguno (se establece mediante `setTransport`) |
+
+> **`wal: false`** desactiva por completo la persistencia del WAL. También se desactiva
+> automáticamente cuando `role: 'aggregator'` (el agregador no tiene
+> transporte saliente, por lo que no hay nada que reintentar).
+
+### `TelemetryBufferConfig` {#telemetrybufferconfig}
+
+| Campo             | Tipo          | Valor predeterminado |
+| ----------------- | ------------- | -------------------- |
+| `maxBufferSize`   | `number`      | `1_000`              |
+| `flushIntervalMs` | `number` (ms) | `10_000`             |
+| `maxBatchSize`    | `number`      | `500`                |
+
+### `TelemetryWalConfig` {#telemetrywalconfig}
+
+| Campo          | Tipo     | Valor predeterminado                              |
+| -------------- | -------- | ------------------------------------------------- |
+| `directory`    | `string` | `~/.omnitron/wal/`                                |
+| `maxSizeBytes` | `number` | `50 * 1024 * 1024` (50 MB por segmento)           |
+| `maxSegments`  | `number` | `10` (máx. ~500 MB en total)                      |
+
+Usa un directorio persistente distinto para cada productor. La rotación limita el número de segmentos. Un único lote codificado puede superar el tamaño objetivo del segmento.
+
+## `TelemetryEntry` — la unidad universal {#telemetryentry--the-universal-unit}
+
+```typescript
+interface TelemetryEntry {
+  id?:        string;          // stable on retry, optional on older WAL entries
+  type:       'log' | 'metric' | 'event' | 'health' | 'alert';
+  timestamp:  string;          // ISO 8601
+  nodeId:     string;          // injected from relay.nodeId
+  app?:       string;
+  data:       Record<string, unknown>;
+  labels?:    Record<string, string>;
+}
+```
+
+Cinco tipos de entrada se enrutan en el agregador. Al propio retransmisor no le
+importa: simplemente almacena en búfer, persiste y envía.
+
+## Emisores de conveniencia {#convenience-emitters}
+
+| Método                                     | `type` / `data` resultante                       |
+| ------------------------------------------ | ------------------------------------------------ |
+| `emitLog(app, level, message, labels?)`    | `type: 'log'`, `data: { level, message }`        |
+| `emitMetric(name, value, labels?, app?)`   | `type: 'metric'`, `data: { name, value }`        |
+| `emitHealth(app, status, details?)`        | `type: 'health'`, `data: { status, ...details }` |
+
+Para los tipos `event` / `alert` o cargas útiles personalizadas, llama
+directamente a `record({...})`:
+
+```typescript
+relay.record({
+  type:   'event',
+  app:    'payments',
+  data:   { action: 'invoice.paid', invoiceId: 'inv_123', amount: 9900 },
+  labels: { region: 'eu-west', tier: 'pro' },
+});
+```
+
+## Contrato de transporte {#transport-contract}
+
+```typescript
+interface TelemetryTransport {
+  send(entries: TelemetryEntry[]): Promise<number>;   // returns ack'd count
+  isConnected(): boolean;
+  connect():    Promise<void>;
+  disconnect(): Promise<void>;
+}
+```
+
+Implementa `connect` y `disconnect` para tu transporte. Vincula la identidad de origen a una conexión autenticada antes de pasar un lote a `receive`. Devuelve desde el sumidero el recuento confirmado. Una respuesta vacía, una fracción o un recuento fuera del rango del lote constituye una confirmación no válida. Un recuento parcial deja toda la instantánea retenida disponible para su reproducción. Si se pierde una respuesta después de la confirmación, los registros anteriores pueden volver a llegar.
+
+Usa `entry.id` acotado al productor autenticado para garantizar la idempotencia. Los registros nuevos reciben un ID al ser admitidos. Los registros procedentes de un WAL creado por versiones anteriores pueden carecer de él. El receptor decide cómo gestionar ese riesgo de duplicados. Cuando necesites evidencia durable por entrada o conciliación histórica entre nodos de Omnitron, usa el servicio de replicación de la flota.
+
+## Contrato del agregador {#aggregator-contract}
+
+```typescript
+interface TelemetryAggregator {
+  ingest(nodeId: string, entries: TelemetryEntry[]): Promise<number>;
+  query(filter: TelemetryQueryFilter): Promise<TelemetryEntry[]>;
+}
+
+interface TelemetryQueryFilter {
+  type?:    TelemetryEntry['type'] | TelemetryEntry['type'][];
+  nodeId?:  string;
+  app?:     string;
+  from?:    string;   // ISO 8601
+  to?:      string;
+  labels?:  Record<string, string>;
+  limit?:   number;
+  offset?:  number;
+}
+```
+
+El agregador gestiona la persistencia: escribe en Postgres, ClickHouse,
+S3, un recopilador OTLP o el backend que corresponda. `ingest` devuelve el
+recuento de entradas persistidas correctamente (usado para contabilizar las confirmaciones).
+
+## Entrega y recuperación {#delivery-and-recovery}
+
+1. `record` coloca una entrada en memoria. Un fallo del proceso antes del siguiente volcado puede perderla. Vigila `buffer.totalDropped` para detectar presión de memoria.
+2. Con un WAL, el productor añade el lote y lo sincroniza en disco antes de enviarlo. La reproducción y los envíos normales se ejecutan en secuencia. Las nuevas llegadas no pueden ser eliminadas por un envío anterior.
+3. El remitente lee las entradas retenidas en lotes de como máximo `maxBatchSize`. Borra la instantánea después de que el sumidero confirme cada lote por completo. Usa una transacción e ID durables en el sumidero para que la reproducción tras una confirmación perdida sea segura.
+4. Las respuestas incompletas o los fallos de transporte dejan la instantánea disponible para reintento. Usa `stats().lastError` para conocer el motivo. `start()` puede reproducir un trabajo pendiente persistido antes de que lleguen nuevos eventos. `setTransport` puede activar la recuperación cuando el retransmisor está en ejecución.
+5. La retención del WAL rota por segmento. Las interrupciones prolongadas pueden superar la capacidad. Aprovisiona espacio persistente para el intervalo sin conexión esperado y configura alertas sobre el uso de disco, `stats().wal?.evictedSegments`, `evictedBytes`, descartes en memoria y fallos de entrega. Los contadores de expulsión cubren el tiempo de vida del proceso actual.
+
+Con `wal: false`, las entradas pendientes existen únicamente en memoria. Una llamada fallida al sumidero puede devolverlas a ese búfer acotado. Una aplicación que requiera replicación durable debe usar un directorio WAL persistente o la bandeja de salida de Omnitron.
+
+## Formato en disco del WAL {#wal-on-disk-format}
+
+NDJSON — una entrada de telemetría por línea:
+
+```jsonl
+{"type":"log","timestamp":"2026-05-16T12:34:56.789Z","nodeId":"node-1234-l7x","app":"users","data":{"level":"info","message":"created"},"labels":{"region":"eu"}}
+{"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
+```
+
+Los archivos de segmento se denominan `000001.wal`, `000002.wal`, …, siendo el
+de numeración más alta el destino de escritura actual. Cuando supera
+`maxSizeBytes`, se abre un nuevo segmento; los segmentos que exceden
+`maxSegments` se eliminan (empezando por los más antiguos).
+
+Un registro NDJSON no válido o un segmento ilegible constituye un error de recuperación. Inspecciona el diario y los ID confirmados del sumidero antes de repararlo. Conserva una copia de los segmentos originales.
+
+## Estadísticas {#statistics}
+
+`relay.stats()` devuelve una instantánea:
+
+```typescript
+{
+  nodeId:               string;
+  role:                 'producer' | 'aggregator' | 'both';
+  buffer:               { size, totalPushed, totalDropped, totalFlushed };
+  wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
+  totalEmitted:         number;
+  totalSent:            number;
+  totalFailed:          number;
+  lastError:            string | null;
+  totalReceived:        number;   // aggregator-side
+  transportConnected:   boolean;
+}
+```
+
+Expón estos valores mediante tu módulo de métricas existente: son la
+señal principal para saber si la canalización está saludable.
+
+## Guía de dimensionamiento {#sizing-guidance}
+
+Cada pulso del temporizador drena hasta `maxBatchSize` entradas del búfer en memoria. Con un intervalo de diez segundos y un lote de 500, el límite superior es de 50 entradas por segundo antes de considerar la latencia del disco y del sumidero. A 100 entradas por segundo, el trabajo pendiente crecerá con esos valores predeterminados. Mide bajo carga y luego selecciona un tamaño de lote y un intervalo que dejen margen para ráfagas y escrituras lentas. Dimensiona el búfer en memoria para las llegadas entre volcados completados.
+
+Para una interrupción de cuatro horas a 100 entradas por segundo y 1,000 bytes codificados por entrada, planifica al menos 1.44 GB de datos de diario más margen operativo. Supervisa los bytes codificados reales y las expulsiones de segmentos para validar esa estimación.
+
+## Ciclo de vida {#lifecycle}
+
+`TelemetryRelayService` es una subclase simple de `EventEmitter`, sin
+ganchos de ciclo de vida de DI. Conéctala manualmente si deseas integración con DI:
+
+```typescript
+import { Injectable } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+@Injectable()
+class TelemetryRelayAdapter implements OnStart, OnStop {
+  constructor(private readonly relay: TelemetryRelayService) {}
+  async onStart() { await this.relay.start(); }
+  async onStop()  { await this.relay.stop();  }
+}
+```
+
+`start()` intenta entregar un WAL retenido a través del destino configurado; `stop()`
+vuelca el búfer al WAL, desconecta el transporte y libera
+el WAL (espera las escrituras pendientes y cierra los descriptores de archivo).
+
+## Elección de un destino {#choosing-a-destination}
+
+La aplicación proporciona un destino o lo cambia con `setTransport`. Si varios recopiladores comparten un almacén, deduplica usando la misma identidad durable en cada recopilador. Confirma un registro solo cuando se haya cumplido el requisito de durabilidad configurado.
+
+## Cuándo usar este módulo frente al registrador integrado {#when-to-use-this-vs-the-built-in-logger}
+
+| Necesidad                                                                          | Qué usar                                                 |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Salida local por consola durante el desarrollo                                     | `@omnitron-dev/titan/module/logger` (integrado)          |
+| Un solo pod, envío de registros mediante un agente de registros del host           | Registrador integrado + stdout                           |
+| Varios pods, una canalización para registros/métricas/estado con entrega al menos una vez | Este módulo                                        |
+| Patrón sidecar (un recopilador por host)                                           | Este módulo con `role: 'both'`                           |
+| Sumidero compatible con OTel                                                       | Construye un `TelemetryAggregator` que envuelva el exportador OTLP |
+| Nodo en el borde que puede estar sin conexión durante horas                        | Este módulo con un `maxSegments` grande                  |
+
+## Comprobaciones operativas {#operational-checks}
+
+- Si `buffer.totalDropped` aumenta, el productor ha superado el búfer en memoria. Las entradas más antiguas en memoria se expulsan antes de llegar al disco.
+- Si los contadores de expulsión del WAL aumentan, la interrupción o la tasa de entrada ha superado la retención configurada. Restaura el destino y comprueba si hay huecos.
+- Antes de aceptar tráfico remoto, configura el agregador receptor. Un receptor sin sumidero devuelve cero confirmaciones.
+- Coloca cada WAL en almacenamiento persistente y recupéralo bajo su identidad de productor original.
+
+## Véase también {#see-also}
+
+- [`titan-metrics`](./metrics.mdx) — emite métricas que este retransmisor
+  puede enviar
+- [Mejores prácticas / Observabilidad](../best-practices/observability.md)
+- [Mapa de módulos](./module-map.mdx) — dónde encaja el retransmisor en la
+  pila de observabilidad

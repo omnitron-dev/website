@@ -1,0 +1,79 @@
+---
+id: "id/lumen/showcase"
+slug: "/id/docs/lumen/showcase"
+title: "Etalase Lumen"
+description: "Coba contoh Lumen yang berfungsi dan lihat bagian mana yang dirender saat build atau dijalankan di browser."
+locale: "id"
+canonicalId: "lumen/showcase"
+canonicalSha256: "0f2d055460d110e3"
+---
+
+# Etalase Lumen {#lumen-showcase}
+
+Contoh-contoh ini berjalan di dalam publikasi Lumen ini. Masing-masing memiliki batasan spesifik: navigasi dokumen, state browser, atau worker terisolasi. Semuanya mendemonstrasikan komponen dan integrasi, bukan mengendalikan instans Omnitron yang sudah di-deploy.
+
+## Ikuti pipeline publikasi {#follow-the-publishing-pipeline}
+
+Buka [panduan arsitektur interaktif](./architecture.md#explore-the-pipeline). Enam tahapannya menampilkan hasil API aktual yang ditangkap untuk dua dokumen: node yang di-parse, anchor yang di-resolve, eksekusi gate yang berhasil dan gagal, proyeksi anonim, serta artefak publikasi. Tahap akhir menambahkan kontrol React langsung dengan sakelar statis/interaktif yang eksplisit.
+
+Ini adalah model penjelasan dengan fixture yang dapat direproduksi. Model ini tidak berpura-pura mengompilasi situs di browser. Gunakan **Missing target** untuk memeriksa diagnostik yang sebenarnya dan bandingkan **HTML**, **Markdown**, **Search**, dan **Agent index** untuk melihat batasan output-nya.
+
+## Menavigasi dokumen kecil {#navigate-a-small-document}
+
+Pilih **Prepare** atau **Verify**, atau gunakan tombol untuk berpindah di antara keduanya. Bagian yang dipilih merupakan state React di dalam `DocLayout` dan `DocSidebar` milik Prism. Ini adalah pratinjau komponen yang berfungsi; tindakan ini tidak mengubah rute situs web. Sidebar di sekitarnya dan tautan halaman merupakan navigasi situs yang sebenarnya.
+
+<PrismExample example="doc-layout" hydrate="visible" locale="id" />
+
+Panel sumber contoh menampilkan modul TSX yang sama dengan yang merender pratinjau. Reset me-remount komponen tersebut. Koneksi antara implementasi dan kode yang ditampilkan ini merupakan bagian dari wrapper contoh situs web, menggunakan `ComponentExample` milik Prism.
+
+## Mengedit dokumen lokal {#edit-a-local-document}
+
+Ubah teks di editor lalu pilih **Save snapshot**. Bentangkan **Saved Markdown** untuk memeriksa sumber yang ditangkap. Ini hanya memperbarui memori browser: memuat ulang halaman akan membuang suntingan tersebut, dan tidak ada layanan dokumen yang dipanggil.
+
+<PrismExample example="research-editor" hydrate="visible" locale="id" />
+
+`ResearchEditor` milik Prism menghasilkan snapshot sumber. Aplikasi penulisan produksi dapat menghubungkan nilai tersebut ke layanan sadar-revisi milik Titan-Lumen, tetapi harus menyediakan autentikasi, penyimpanan, dan penanganan konflik. Kalimat waktu pada pratinjau hanyalah teks contoh, bukan pengukuran performa.
+
+## Menjalankan komputasi terbatas {#execute-a-bounded-computation}
+
+Ubah pengali atau array-nya, lalu jalankan ekspresi tersebut. Hasilnya diproduksi oleh eksekusi QuickJS baru di dalam worker browser, bukan output yang direkam sebelumnya. Contoh ini tidak menerima akses DOM, jaringan, sistem file, ataupun kredensial host.
+
+<Playground hydrate="visible" code="return [1, 2, 3].map(value => value * 2)" />
+
+Kesalahan sintaks akan muncul di area hasil. Eksekusi berikutnya memulai proses baru. Playground ini mendemonstrasikan komputasi JavaScript; ia tidak mengimpor Omnitron SDK atau memanggil layanan jarak jauh.
+
+## Membaca satu dokumen dalam beberapa format {#read-one-document-in-several-formats}
+
+Tab berikut adalah direktif dokumen Lumen. Kontennya sudah ada di HTML statis; perilaku browser menambahkan pemilihan dan navigasi keyboard. Gunakan tombol panah untuk berpindah tab, atau Home dan End untuk menuju tab paling awal atau paling akhir.
+
+:::tabs{label="Periksa satu dokumen Lumen"}
+:::tab{label="HTML" value="html"}
+Baca [arsitektur](./architecture.md) beserta judul, tabel, dan navigasinya.
+:::
+:::tab{label="Markdown" value="markdown"}
+Buka [cermin Markdown arsitektur](/id/docs/lumen/architecture.md) dan periksa teks publik yang sama.
+:::
+:::tab{label="Indeks agen" value="agents"}
+Gunakan [indeks agen](https://omnitron.dev/llms.txt) untuk menemukan dokumen tanpa melakukan scraping navigasi.
+:::
+:::
+
+## Mencari di publikasi ini {#search-this-publication}
+
+Buka kontrol pencarian di header dan cari **Lumen architecture**. Ikuti salah satu hasil menuju dokumen sebenarnya. Klien memuat aset Pagefind dari output publikasi situs ini; tidak ada layanan pencarian Titan yang terlibat. [Indeks API](../reference/api-index.mdx) adalah tampilan interaktif terpisah atas inventaris simbol yang dihasilkan, lengkap dengan filter paket dan jalur impor.
+
+Pencarian dan pemfilteran menjawab pertanyaan yang berbeda. Pencarian teks lengkap menemukan penjelasan; indeks API mengidentifikasi ekspor publik. Keduanya tidak membuktikan bahwa perilaku runtime yang dijelaskan telah diuji.
+
+## Memeriksa batasan rendering {#inspect-rendering-boundaries}
+
+[Panduan penulisan](./authoring.md) mencakup diagram Mermaid nyata yang dirender di browser, output KaTeX saat waktu build, dan kueri tipe Twoslash. Bandingkan HTML awal dan state teraktivasinya. Fallback sumber diagram, HTML persamaan matematika yang sudah di-typeset, dan anotasi yang dihasilkan kompilator masing-masing mencerminkan tahap pipeline yang berbeda.
+
+Untuk detail implementasi, ikuti [build situs ini](./this-site.md). Untuk sintaks yang didukung dan pendaftaran, gunakan [penulisan](./authoring.md). Demonstrasi ini menggunakan tema Prism dan runtime island Lumen yang sudah ada di situs ini; demonstrasi tersebut tidak menambahkan framework aplikasi terpisah.
+
+## Lihat juga {#see-also}
+
+- [Arsitektur](./architecture.md)
+- [Contoh penulisan](./authoring.md)
+- [Kasus penggunaan](./use-cases.md)
+- [Perbandingan teknis](./comparison.md)
+- [Implementasi situs ini](./this-site.md)

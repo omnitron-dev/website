@@ -1,0 +1,331 @@
+---
+id: "ja/titan/modules/events"
+slug: "/ja/docs/titan/modules/events"
+title: "titan-events モジュール"
+description: "Titan イベントバスを使用して、型付きアプリケーションイベントを発行および処理します。"
+locale: "ja"
+canonicalId: "titan/modules/events"
+canonicalSha256: "b1c50d35b8ae50d2"
+---
+
+# titan-events モジュール {#titan-events}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-events</span>
+
+ワイルドカードや名前空間付きパターン、デコレーターベースのリスナー、非同期（async）・逐次（serial）・リデュース（reduce）の各発行モード、リプレイ機能付きイベント履歴、トランザクション、スキーマバリデーション、遅延実行および cron スケジュールイベント、プロセス内統計を備えた型付きイベントバスです。履歴およびスケジュール済みイベントの状態は揮発性であり、データベースに永続化されたリプレイ機能や外部メトリクスエクスポーターは備えていません。
+
+```bash
+pnpm add @omnitron-dev/titan-events
+```
+
+## どのようなときに必要になるか {#when-you-need-it}
+
+- **プロセス内ドメインイベント。** 互いに反応すべきサービス同士（例：`user.created` → ウェルカムメール送信 → アナリティクス更新）を、直接呼び出しを行わずに疎結合化します。
+- **ワイルドカードファンアウト。** `order.*` を購読して、注文ライフサイクルのすべてのイベントを 1 つのハンドラーで捕捉します。
+- **モジュール横断オーケストレーション。** ワークフローが複数のモジュールのイベントをリスンしつつ、どのモジュールに対しても強依存にならないようにします。
+- **Pub/Sub スタイルのリプレイ。** 後から参加したコンシューマーが直近のイベント履歴を取得し、追いつくことができます。
+
+> プロセス間配信には、Rotif または実際のメッセージブローカー上で動作する [`titan-notifications`](./notifications.mdx) を使用してください。`titan-events` はプロセス内専用です。
+
+## クイックスタート {#quickstart}
+
+```typescript
+import { EventsModule } from '@omnitron-dev/titan-events';
+
+@Module({
+  imports: [
+    EventsModule.forRoot({
+      wildcard:     true,
+      delimiter:    '.',
+      maxListeners: 100,
+      history:      { enabled: true, maxSize: 1_000 },
+      metrics:      { enabled: true, slowThreshold: 100 },
+      concurrency:  10,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+```typescript
+import { OnEvent, EVENTS_SERVICE_TOKEN, EventsService }
+  from '@omnitron-dev/titan-events';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(EVENTS_SERVICE_TOKEN) private readonly events: EventsService) {}
+
+  @Public()
+  async create(input: CreateInput) {
+    const user = await this.repo.create(input);
+    await this.events.emitAsync('user.created', { id: user.id, email: user.email });
+    return user;
+  }
+}
+
+@Injectable()
+class WelcomeMailer {
+  @OnEvent({ event: 'user.created', async: true })
+  async onCreated(payload: { id: string; email: string }) {
+    await this.mailer.send(payload.email, 'Welcome');
+  }
+}
+```
+
+## `IEventsModuleOptions` {#ieventsmoduleoptions}
+
+| オプション | 型 | デフォルト |
+| --- | --- | --- |
+| `wildcard` | `boolean` — `*` / `**` パターンを有効化 | `true` |
+| `delimiter` | `string` — 名前空間の区切り文字 | `'.'` |
+| `maxListeners` | `number` | `100` |
+| `verboseMemoryLeak` | `boolean` | — |
+| `history` | `{ enabled, maxSize?, ttl?, metadataOnly? }` | `maxSize: 1_000` |
+| `metrics` | `{ enabled, slowThreshold?, sampleRate? }` | `slowThreshold: 100ms`, `sampleRate: 1.0` |
+| `onError` | `(error, event, data) => void` | — |
+| `schemas` | `Record<string, ZodSchema>` — イベントペイロードのスキーマ | — |
+| `concurrency` | `number` — 非同期ハンドラーの最大同時実行数 | `10` |
+| `isGlobal` | `boolean` | `true` |
+
+`forRootAsync({ useFactory, inject? })` もエクスポートされています。
+
+## `EventsService` — API {#eventsservice--the-api}
+
+### 発行（Emit）モード {#emit-modes}
+
+```typescript
+// Sync — fire-and-forget; returns true if any listener accepted
+this.events.emit('user.created', payload);
+
+// Async — concurrent listeners; resolves when all handlers complete
+const results = await this.events.emitAsync('user.created', payload);
+
+// Serial — listeners run one after another; resolves with their results
+const serialResults = await this.events.emitSerial('user.created', payload);
+
+// Reduce — pipe payload through listeners, each transforming the previous result
+const final = await this.events.emitReduce('user.transform', input, initialValue);
+```
+
+| メソッド | 戻り値 |
+| --- | --- |
+| `emit<T>(event, data?, options?)` | `boolean` |
+| `emitAsync<T>(event, data?, options?)` | `Promise<any[]>` — ハンドラーの戻り値 |
+| `emitAcknowledged<T>(event, data, { metadata }?)` | ローカル配信が受け入れられた後の `Promise<void>`（0.4.38 以降） |
+| `emitSerial<T>(event, data?, options?)` | `Promise<any[]>` |
+| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>` |
+
+`emitAsync` は、同期的なスローを含め、通常ハンドラーおよびワイルドカードハンドラーからの失敗を伝播します。複数のグループが失敗した場合は `AggregateError` を生成します。ハンドラーのエラーポリシーは引き続き適用されます。操作境界でこの Promise を `await` して処理してください。イベント配信によってコミット済みのドメイン効果がロールバックされることはありません。
+
+### プロデューサーはいつイベントを確認応答（Acknowledge）できるのか {#acknowledged-delivery}
+
+0.4.38 以降、アウトボックス行の処理でローカルコンシューマーの完了が必要な場合は `emitAcknowledged` を使用してください。一致する即時ハンドラーを、優先度の高い順から 1 つずつ待機します。一致するワイルドカード購読や、自動検出されたデコレーターも対象になります。
+
+次の例はすべて 1 つのプロセス内で実行されます。対応するバージョンの `@omnitron-dev/titan-events` および `@omnitron-dev/eventemitter` をインストールしてください。Titan アプリケーションでは、クイックスタートでインジェクトされた `EventsService` を使用してください。
+
+```typescript
+import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
+import { EventMetadataService, EventsService } from '@omnitron-dev/titan-events';
+
+const events = new EventsService(new EnhancedEventEmitter(), new EventMetadataService());
+const completed = new Set<string>();
+
+events.subscribe('report.ready', async (_data, metadata) => {
+  completed.add(metadata.id);
+});
+
+await events.emitAcknowledged('report.ready', { report: 'weekly' }, {
+  metadata: { id: 'report-42' },
+});
+console.log(completed.has('report-42')); // true
+await events.onDestroy();
+```
+
+| 発生する事象 | プロデューサーが観測する結果 |
+| --- | --- |
+| 少なくとも 1 つのリスナーがイベントを受け入れ、すべてが完了した場合 | Promise が解決（resolve）します。プロデューサーはその行を条件付きで確認応答できます。 |
+| 一致するリスナーがない、またはすべてのフィルターがイベントをスキップした場合 | Promise が拒否（reject）されます。リカバリーのために行を利用可能な状態のまま維持してください。 |
+| 一致するハンドラーの 1 つが失敗した場合 | 残りのリスナーは引き続き実行されます。すべてが確定（settle）した後に Promise が拒否されます。複数失敗した場合は `AggregateError` が生成されます。 |
+| 配信がバッチ処理、スロットリング、デバウンス、時間指定リスナー、またはバブリングに依存する場合 | 確認応答は拒否されます。この経路には即時ハンドラーを使用してください。 |
+
+永続アウトボックスでは、行ロック、データベースへの作用、および条件付き確認応答を 1 つのデータベーストランザクション内に収めてください。ちょうど 1 行が変更されたことを確認してください。リトライの管理はアウトボックスに任せ、同じ `metadata.id` を再利用してください。外部呼び出しの後にクラッシュが発生すると再試行が行われる可能性があるため、受信側システムではその ID による重複排除を行う必要があります。
+
+機密性の高いペイロードには、`history: { enabled: true, metadataOnly: true }` を設定してください。これによりトピック、イベント ID、タイミング、および失敗ステータスが保持されます。ペイロード、追加メタデータ、およびエラーテキストは省略されます。これらのレコードはリプレイできません。
+
+### 購読 / 購読解除 {#subscribe--unsubscribe}
+
+| メソッド | 戻り値 |
+| --- | --- |
+| `subscribe(event, handler, options?)` | `IEventSubscription` |
+| `once(event, handler, options?)` | `IEventSubscription` |
+| `subscribeMany(events[], handler, options?)` | `IEventSubscription[]` |
+| `subscribeAll(handler, options?)` | `IEventSubscription` |
+| `unsubscribe(event, handler?)` | `void` |
+| `unsubscribeAll()` | `void` |
+| `waitFor<T>(event, timeout?, filter?)` | `Promise<T>` |
+
+### イントロスペクション / パターン {#introspection--patterns}
+
+| メソッド | 用途 |
+| --- | --- |
+| `getListenerCount(event)` | イベントに登録されているリスナー数 |
+| `getEventNames()` | 既知のすべてのイベント名 |
+| `hasListeners(event)` | 存在チェック |
+| `getStatistics(event?)` | イベント単位またはバス全体の統計 |
+| `getEventsInNamespace(namespace)` | `namespace.*` 配下のイベント |
+| `filterEventsByPattern(pattern)` | glob パターンに一致するイベントを抽出 |
+| `getListenersByPattern(pattern)` | パターンに一致するリスナーを取得 |
+| `emitToPattern<T>(pattern, data?, options?)` | パターンに一致するすべてのイベントへ発行 |
+| `removeListenersByPattern(pattern)` | パターンによる一括購読解除 |
+
+### トランザクション {#transactions}
+
+**0.4.39** では、`beginTransaction()` によって 1 回限りのインメモリバッチを作成できます。
+後続のイベントが、その前のイベントの[確認応答付き配信](#acknowledged-delivery)に依存する場合に使用してください。バッチをコミットする前にリスナーを登録してください。
+
+```typescript
+import type { EventsService } from '@omnitron-dev/titan-events';
+
+export async function announceReport(events: EventsService, approved: boolean) {
+  const batch = events.beginTransaction();
+  const report = { id: 'weekly-42' };
+  await batch.emit('report.saved', report, { metadata: { id: 'saved-42' } });
+  await batch.emit('report.indexed', report, { metadata: { id: 'indexed-42' } });
+  await batch.emit('report.announced', report, { metadata: { id: 'announced-42' } });
+  if (!approved) return batch.rollback();
+  await batch.commit();
+}
+```
+
+`emit` は各ペイロードとそのオプションを参照渡しでステージングします。配信が完了するまで、どちらも変更しないようにしてください。オプションで受け付けられるのは `metadata` のみです。解決された `emit` は、その項目がキューに追加されたことを意味します。この時点ではまだハンドラーは実行されていません。
+
+| 判断または結果 | 実行される内容 | 呼び出し元ができること |
+| --- | --- | --- |
+| 承認が却下された場合 | `rollback()` により 3 つのイベントすべてが破棄されます | 後で新しいバッチを開始できます。 |
+| すべてのイベントが確認応答された場合 | `commit()` により 3 つのイベントが順番に配信されます | Promise が解決したら処理を続行できます。 |
+| 2 番目のイベントにコンシューマーがいない、またはハンドラーが失敗した場合 | 1 番目のイベントは完了しています。2 番目は部分的な作用を残す可能性があります。3 番目は一切開始されません。 | 拒否をハンドリングし、完了済みの作業との整合性を調整してください。 |
+
+`commit` と `rollback` はどちらも、リスナーがバッチへコールバックできるようになる前であっても、即座にバッチを閉じます。失敗したコミットの後に再度 `commit`、`rollback`、または `emit` を呼び出すと拒否されます。先行して完了した作用の取り消し（undo）は行われません。再起動を跨ぐリカバリーが必要な場合は、トランザクションアウトボックスにイベントを保存し、各コンシューマー側でイベント ID による重複排除を行ってください。
+
+**0.4.38 からのアップグレード。** 以前のバッファーは、キュー追加後に truthy な `fail` フィールドを持つペイロードを拒否することがありました。その `commit` は通常の `emit` を使用し、バッファーをそのまま残し、非同期配信の完了を待ちませんでした。新しい動作を採用する前に、重複したコミットを削除し、ステージングされた各イベントに即時コンシューマーが存在することを確認してください。
+
+## デコレーター {#decorators}
+
+### `@OnEvent(options)` {#oneventoptions}
+
+```typescript
+@OnEvent({
+  event:         'user.*',
+  async:         true,
+  priority:      10,
+  timeout:       5_000,
+  filter:        (data) => data.tenantId === 'enterprise',
+  transform:     (data) => normalizeUser(data),
+  errorBoundary: true,
+  onError:       (err, data) => log.warn('handler failed', { err, data }),
+})
+async onUserChange(data: UserEvent) { /* … */ }
+```
+
+### `@OnceEvent(options)` — 1回のみ発火して購読解除 {#onceeventoptions--fire-once-then-unsubscribe}
+
+```typescript
+@OnceEvent({ event: 'app.ready' })
+async warmCaches() { /* … */ }
+```
+
+### `@OnAnyEvent()` — ワイルドカードによる一括捕捉 {#onanyevent--wildcard-catch-all}
+
+### `@EmitEvent(options)` — メソッド実行時にイベントを発行 {#emiteventoptions--emit-when-a-method-runs}
+
+```typescript
+@EmitEvent({
+  event:     'user.created',
+  mapResult: (user) => ({ id: user.id, email: user.email }),
+  mapError:  (err)  => ({ reason: err.message }),
+})
+async create(input: CreateInput) { /* … */ }
+```
+
+このインターセプターはメソッドの**実行後**に動作します。成功時は `<event>.success`（ペイロードは `mapResult(result)` が指定されていればその結果、そうでなければ生の戻り値）を発行し、例外がスローされた場合は `<event>.error`（ペイロードは `mapError(error)` が指定されていればその結果、そうでなければエラーそのもの）を発行して再スローします。オプションは `event`、`mapResult?`、`mapError?` のみです。
+
+このデコレーターには人を驚かせる 2 つの仕様があり、どちらもサイレントに動作します。
+
+**購読側はサフィックス付きの名前を使用する必要があります。** `event: 'user.created'` が `user.created` そのものを発行することはありません。サフィックスなしの名前を購読しても何も受信されません。
+
+**エミッターはインジェクトされるのではなく規約によって探索されます。** デコレーターは `this.__eventEmitter__`、次に `this.eventEmitter` を読み取ります。どちらも持たないインスタンスではメソッドを実行するだけで何も発行せず、警告もエラーも出しません。たとえばエミッターを `events` として保持しているサービスは、このデコレーター経由でイベントを発行しません。`eventEmitter` または `__eventEmitter__` として公開してください。このプロパティ名はコントラクトの一部です。
+
+### `@ScheduleEvent(options)` {#scheduleeventoptions}
+
+```typescript
+@ScheduleEvent({ event: 'user.welcome-followup', delay: 24 * 60 * 60 * 1000 })   // 24h delay
+async welcomeFollowup() { /* … */ }
+
+@ScheduleEvent({ event: 'reports.daily', cron: '0 9 * * *' })
+async dailyReport() { /* … */ }
+```
+
+オプションは `event`（必須）に加えて、`delay`（ms）、`cron`、または `at`（`Date`）のいずれか 1 つを指定します。
+
+### `@BatchEvents(options)` {#batcheventsoptions}
+
+多数の発行を 1 回の配信に統合します。タイトなループで同一のイベントが何千回も発火してしまうような場合に有用です。オプションの `event`、`maxSize`、および `maxWait`（ms）はすべて必須です。
+
+### `@OnModuleEvent({ event, filter? })` — フレームワークモジュールイベントのリスン {#onmoduleevent-event-filter---listen-to-framework-module-events}
+
+### `@EventEmitter(namespace?)` — クラスレベルのエミッターバインディング {#eventemitternamespace--class-level-emitter-binding}
+
+## ワイルドカードのセマンティクス {#wildcard-semantics}
+
+`wildcard: true` の場合：
+
+```typescript
+@OnEvent({ event: 'user.*' })       // user.created, user.deleted (one segment)
+@OnEvent({ event: 'user.**' })      // any nested suffix
+@OnEvent({ event: 'order.*.shipped' })  // order.{id}.shipped
+```
+
+サポートされている環境ではパターン検索がキャッシュされますが、配信のコストは一致する購読数およびハンドラーの処理内容に依存します。エンドツーエンドの発行が定数時間で完了する保証はありません。
+
+## 公開されているその他のサービス {#other-services-exposed}
+
+| サービス | トークン | 用途 |
+| --- | --- | --- |
+| `EventsService` | `EVENTS_SERVICE_TOKEN` | メイン API（上記） |
+| `EventBusService` | `EVENT_BUS_SERVICE_TOKEN` | モジュール間バス |
+| `EventHistoryService` | `EVENT_HISTORY_SERVICE_TOKEN` | 履歴のクエリとリプレイ |
+| `EventSchedulerService` | `EVENT_SCHEDULER_SERVICE_TOKEN` | 遅延 / cron スケジューリング |
+| `EventValidationService` | `EVENT_VALIDATION_SERVICE_TOKEN` | スキーマ検証 |
+| `EVENT_EMITTER_TOKEN` | — | 基盤となる生のエミッター |
+| `EVENT_METADATA_SERVICE_TOKEN` | — | メタデータの伝播 |
+| `EVENT_DISCOVERY_SERVICE_TOKEN` | — | デコレーターの検出 |
+
+`EventValidationService.registerSchema(name, schema)` は、Zod スキーマ、JSON Schema、およびカスタムの `ISchemaValidator` 実装を受け付けます。動的な `forRoot` / `forRootAsync` エミッターファクトリーは現在、宣言された `schemas` オプションを適用しないため、スキーマを明示的に登録し、選択したパスで検証を呼び出してください。`forFeature({ events, schemas })` は、現在の検出/検証サービスが消費しない値を登録します。Zod オブジェクトは直接渡してください。サービスがそのパース結果を検証コントラクトに適合させます。`validateData(name, payload)` は真偽値を返し、`validate(name, payload)` はフィールドエラーを含む検証結果を返します。
+
+## ライフサイクル {#lifecycle}
+
+`EventsService` は `onInit`、`onStart`、`onStop`、`onDestroy` を実装しています。`onStart` と `onStop` はログを出力するだけで、処理中のハンドラーをドレインしません。`onDestroy` はサブスクリプションとインメモリの状態をクリアします。コンテナーのティアダウン前にプロデューサーを停止し、開始した処理の完了を待機してください。
+
+```mermaid
+flowchart LR
+  Producer[Service.emit] --> Bus[EventsService]
+  Bus --> Pattern{matching?}
+  Pattern -- exact --> H1[Handler A]
+  Pattern -- wildcard --> H2[Handler B]
+  Pattern -- catch-all --> H3[Handler C]
+  Bus --> History[EventHistoryService<br/>if history.enabled]
+  Bus --> Metrics[Stats]
+  Bus --> Sched[EventSchedulerService<br/>for delayed/cron]
+```
+
+## アンチパターン {#anti-patterns}
+
+- **インプロセスイベントを永続的なものとして扱うこと。** 永続的ではありません。再起動すると、処理中のハンドラーは失われます。at-least-once 配信が必要な場合は、Rotif 上の `titan-notifications` を使用してください。
+- **同期 `emit` で重い処理を行うこと。** 同期 emit はパブリッシャーをブロックします。I/O バウンドなハンドラーには `emitAsync` を使用し、同期呼び出しはメトリクスや監査のような副作用に限定してください。
+- **大規模環境でスキーマなしのイベントを使用すること。** イベント名のタイプミスがあると、リスナーがサイレントに無視されます。本番環境で重要なイベントには `schemas` オプションを使用してください。
+- **分析用途で `subscribeAll` を使用すること。** プロセス内のすべてのイベントを捕捉するため、動作させたまま放置してリスナーの上限を使い切ってしまいやすくなります。スコープを限定したパターンを優先してください。
+
+## 関連項目 {#see-also}
+
+- [`titan-notifications`](./notifications.mdx) — プロセス間の永続的な配信向け
+- [`titan-scheduler`](./scheduler.mdx) — 完全な cron/インターバルのセマンティクス向け（events モジュールはより軽量なスケジュール発行を提供します）

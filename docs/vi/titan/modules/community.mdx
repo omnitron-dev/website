@@ -1,0 +1,71 @@
+---
+id: "vi/titan/modules/community"
+slug: "/vi/docs/titan/modules/community"
+title: "Các module cộng đồng"
+description: "Tìm hiểu các quy ước đóng gói, viết tài liệu và chia sẻ một module Titan cộng đồng."
+locale: "vi"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# Các module cộng đồng {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+Hiện chưa có module Titan nào do cộng đồng duy trì được đăng ký. Trang này là nơi tập trung chính thức cho các module đó khi hệ sinh thái phát triển.
+
+## Tiêu chí của một module cộng đồng {#what-counts-as-a-community-module}
+
+Một module cộng đồng là một gói phần mềm bên thứ ba đáp ứng các điều kiện sau:
+
+1. Tuân thủ các quy ước module của Titan — export một class với phương thức `.forRoot(...)` (và lý tưởng nhất là có cả `.forRootAsync(...)`).
+2. Phụ thuộc vào `@omnitron-dev/titan` và (tùy chọn) `@omnitron-dev/titan-redis` hoặc các module khác trong hệ sinh thái.
+3. Được phát hành lên một registry công khai (npm, GitHub Packages, v.v.).
+4. Được duy trì bên ngoài tổ chức `omnitron-dev`.
+
+## Sử dụng một module cộng đồng — cần kiểm tra những gì {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+Cụ thể:
+
+- **Tuân thủ vòng đời (Lifecycle).** Module có triển khai đúng `OnInit` / `OnStart` / `OnStop` / `OnDestroy` không? Vi phạm vòng đời sẽ gây rò rỉ tài nguyên khi tắt ứng dụng.
+- **Cô lập token.** Module có export các token định kiểu rõ ràng cho tất cả các service của nó không? Các module phân giải theo chuỗi khóa (string key) rất dễ gặp lỗi.
+- **Xác thực cấu hình.** Interface tùy chọn của `forRoot` có đi kèm schema Zod không, hay sẽ bị crash ở lần dùng đầu tiên khi gặp cấu hình sai?
+- **Độ phủ kiểm thử.** Gói phần mềm có đi kèm bộ kiểm thử kiểm tra API công khai hay không?
+- **Tình trạng bảo trì.** Commit gần nhất là khi nào? Người duy trì có phản hồi các issue không?
+
+## Tự phát hành module của riêng bạn {#publishing-your-own}
+
+Tóm tắt nhanh:
+
+1. **Quy ước đặt tên gói.** Đặt tên theo dạng `<your-scope>/titan-<purpose>` (ví dụ: `@acme/titan-stripe`).
+2. **Class module.** Export một class `XxxModule` có ít nhất `.forRoot(options)`. Bổ sung `.forRootAsync(...)` nếu cấu hình của bạn phụ thuộc vào các provider khác.
+3. **README.** Viết tài liệu cho các tùy chọn của `forRoot`, các service và token được export, cùng một hướng dẫn khởi đầu nhanh tối thiểu.
+4. **Giấy phép (License).** MIT hoặc Apache 2.0 là những lựa chọn mặc định thân thiện nhất.
+5. **Thông báo cho chúng tôi.** Mở một PR vào `omnitron-dev/omni` để thêm module của bạn vào trang này. Đính kèm URL gói, mô tả mục đích trong một dòng và cam kết bảo trì.
+
+→ **Hướng dẫn từng bước đầy đủ:** [Tạo một module](../modules-system/authoring-modules.md) trình bày bộ khung gói tiêu chuẩn, từng tệp theo quy ước, options + tokens + service + module class + barrel + README, cùng danh sách kiểm tra các quy ước phân biệt một module chỉn chu với một module làm vội.
+
+## Các mục trong tương lai {#future-entries}
+
+Khi các module cộng đồng được đăng ký, mỗi module sẽ có trang riêng trong mục này kèm theo nhãn `<span class="module-badge">community</span>`. Người đọc có thể nhận biết ngay đó là module của bên thứ ba và cần đánh giá kỹ trước khi áp dụng.
+
+Để xem hệ sinh thái Titan chính thức, hãy tham khảo [Các module chính thức](./index.mdx).

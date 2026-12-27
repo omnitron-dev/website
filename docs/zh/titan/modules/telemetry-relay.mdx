@@ -1,0 +1,301 @@
+---
+id: "zh/titan/modules/telemetry-relay"
+slug: "/zh/docs/titan/modules/telemetry-relay"
+title: "titan-telemetry-relay 遥测中继"
+description: "缓冲遥测数据并将其转发至已配置的聚合器，支持从投递中断中恢复。"
+locale: "zh"
+canonicalId: "titan/modules/telemetry-relay"
+canonicalSha256: "623354ba172de94c"
+---
+
+# titan-telemetry-relay 遥测中继 {#titan-telemetry-relay}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-telemetry-relay</span>
+
+面向分布式 Titan 应用的存储转发（store-and-forward）遥测管线。生产者在本地缓冲遥测数据，将其持久化到磁盘上的 **WAL**（预写日志，write-ahead log）以保证崩溃安全性，并通过应用层提供的传输通道发送至远程聚合器。WAL 中未确认的批次会在恢复时重放。Omnitron 使用自身的 SQLite 发件箱（outbox）和数据库回执来实现集群复制。[追踪一条度量数据从节点到控制器的完整链路。](../../omnitron/observability.md)
+
+```bash
+pnpm add @omnitron-dev/titan-telemetry-relay
+```
+
+> **并非 Titan 模块。** 与大多数生态包不同，本包不暴露 `forRoot` / `forRootAsync`。你需要直接实例化 `TelemetryRelayService`，因为中继器的角色（生产者 / 聚合器 / 两者兼顾）属于部署层面的考量，而非应用级配置开关。
+
+## 适用场景 {#when-you-need-it}
+
+- **产生遥测数据但不应直接外发的服务。** 生产者 Pod 在本地缓冲数据，由聚合器 Pod 承担向长期存储投递的开销。
+- **采集器故障。** 配备持久化 WAL 存储的生产者可在重启后重试保留的批次。
+- **Sidecar 模式。** 生产者位于应用 Pod 中，聚合器位于 Sidecar 中，两者均转发至标准接收端（sink）。
+- **边缘 / 容忍离线的部署。** 可能断网数小时的分支机构或 IoT 节点将数据缓冲至磁盘，并在连接恢复后排空。
+
+## 三种角色 {#three-roles}
+
+```mermaid
+flowchart LR
+  subgraph Producer pod
+    A1[App] -- record/emit --> Buf1[Buffer<br/>1000 entries / 10s]
+    Buf1 -- onDrain --> Wal1[WAL<br/>~/.omnitron/wal]
+    Wal1 -- confirmed write --> Net((Authenticated transport))
+  end
+  Net --> AggPod[Aggregator pod]
+  subgraph Aggregator pod
+    AggPod --> Ingest["ingest(nodeId, entries)"]
+    Ingest --> Sink[(Backend:<br/>Postgres / OTel /<br/>Loki / S3 / ...)]
+  end
+```
+
+| 角色 | 接收来源 | 转发目标 |
+| ------------ | ----------------------------------------------------- | ------------------------------------ |
+| `producer` | 通过 `record` / `emitLog` / `emitMetric` / `emitHealth` 接收来自本地应用的数据 | 聚合器（通过传输通道） |
+| `aggregator` | 调用 `receive(nodeId, entries)` 的已认证传输处理器 | 持久化接收端（通过 `TelemetryAggregator`） |
+| `both` | 本地应用 + 远程生产者 | 直接转发至持久化接收端 |
+
+## 快速开始 — 生产者 {#quickstart--producer}
+
+```typescript
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+const relay = new TelemetryRelayService({
+  role:   'producer',
+  nodeId: process.env.HOSTNAME,
+  buffer: { maxBufferSize: 1_000, flushIntervalMs: 10_000, maxBatchSize: 500 },
+  wal:    { directory: '/var/lib/omnitron/wal', maxSizeBytes: 50 * 1024 * 1024, maxSegments: 10 },
+});
+
+relay.setTransport(myAuthenticatedTransport);
+await relay.start();
+
+// In your services:
+relay.emitLog('users', 'info', 'user created', { userId: 'u_42' });
+relay.emitMetric('users.created.total', 1, { source: 'web' });
+relay.emitHealth('users', 'ok');
+```
+
+## 快速开始 — 聚合器 {#quickstart--aggregator}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'aggregator',
+});
+
+relay.setAggregator(myPersistenceAggregator);   // writes to long-term sink
+await relay.start();
+
+// Your transport handler authenticates the peer, then calls:
+//   relay.receive(nodeId, entries)
+// which delegates to aggregator.ingest(nodeId, entries).
+```
+
+## 快速开始 — 双重角色（单节点 / Sidecar） {#quickstart--both-single-node--sidecar}
+
+```typescript
+const relay = new TelemetryRelayService({
+  role: 'both',
+});
+
+// Skip transport — the relay calls the local aggregator directly.
+relay.setAggregator(myAggregator);
+await relay.start();
+
+relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
+```
+
+当 `role: 'both'` 且未设置 `transport` 时，`forwardEntries` 会直接调用本地聚合器的 `ingest` 而不经过网络——适用于单节点主控守护进程。
+
+## 构造函数选项 — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
+
+| 选项 | 类型 | 默认值 |
+| ------------ | ----------------------------------------------------- | -------------------------------------- |
+| `nodeId` | `string` | `node-{pid}-{base36 timestamp}` |
+| `role` | `'producer' \| 'aggregator' \| 'both'` | `'both'` |
+| `buffer` | `TelemetryBufferConfig`（见下文） | 见下文默认值 |
+| `wal` | `TelemetryWalConfig \| false` | 见下文默认值；设为 `false` 可禁用 |
+| `transport` | `TelemetryTransport` | 无（通过 `setTransport` 设置） |
+
+> **`wal: false`** 会完全禁用 WAL 持久化。当 `role: 'aggregator'` 时也会自动禁用（聚合器没有出站传输通道，因此不存在需要重试的数据）。
+
+### `TelemetryBufferConfig` {#telemetrybufferconfig}
+
+| 字段 | 类型 | 默认值 |
+| ----------------- | ------- | -------- |
+| `maxBufferSize` | `number` | `1_000` |
+| `flushIntervalMs` | `number`（毫秒） | `10_000` |
+| `maxBatchSize` | `number` | `500` |
+
+### `TelemetryWalConfig` {#telemetrywalconfig}
+
+| 字段 | 类型 | 默认值 |
+| --------------- | -------- | ---------------------------------------------- |
+| `directory` | `string` | `~/.omnitron/wal/` |
+| `maxSizeBytes` | `number` | `50 * 1024 * 1024`（每段 50 MB） |
+| `maxSegments` | `number` | `10`（总计上限约 500 MB） |
+
+请为每个生产者使用独立的持久化目录。轮转机制会限制分段数量。单个编码后的批次可能会超过目标分段大小。
+
+## `TelemetryEntry` — 通用数据单元 {#telemetryentry--the-universal-unit}
+
+```typescript
+interface TelemetryEntry {
+  id?:        string;          // stable on retry, optional on older WAL entries
+  type:       'log' | 'metric' | 'event' | 'health' | 'alert';
+  timestamp:  string;          // ISO 8601
+  nodeId:     string;          // injected from relay.nodeId
+  app?:       string;
+  data:       Record<string, unknown>;
+  labels?:    Record<string, string>;
+}
+```
+
+五种条目类型会在聚合器处进行路由。中继器本身不关心类型——它只负责缓冲、持久化和传输。
+
+## 便捷发送方法 {#convenience-emitters}
+
+| 方法 | 生成的 `type` / `data` |
+| ---------------------------------------------------------- | --------------------------------------------------------------- |
+| `emitLog(app, level, message, labels?)` | `type: 'log'`, `data: { level, message }` |
+| `emitMetric(name, value, labels?, app?)` | `type: 'metric'`, `data: { name, value }` |
+| `emitHealth(app, status, details?)` | `type: 'health'`, `data: { status, ...details }` |
+
+对于 `event` / `alert` 类型或自定义负载，请直接调用 `record({...})`：
+
+```typescript
+relay.record({
+  type:   'event',
+  app:    'payments',
+  data:   { action: 'invoice.paid', invoiceId: 'inv_123', amount: 9900 },
+  labels: { region: 'eu-west', tier: 'pro' },
+});
+```
+
+## 传输契约 {#transport-contract}
+
+```typescript
+interface TelemetryTransport {
+  send(entries: TelemetryEntry[]): Promise<number>;   // returns ack'd count
+  isConnected(): boolean;
+  connect():    Promise<void>;
+  disconnect(): Promise<void>;
+}
+```
+
+请为你的传输通道实现 `connect` 和 `disconnect`。在将批次传递给 `receive` 之前，先将来源身份绑定到已认证的连接上。返回接收端已提交的条目计数。空响应、非整数或超出批次范围的计数均属于无效确认。部分计数会使整个保留快照保持可重放状态。如果响应在提交后丢失，先前的记录可能会再次到达。
+
+请使用限定在已认证生产者范围内的 `entry.id` 来实现幂等性。新记录会在准入时分配 ID。由早期版本创建的 WAL 中的记录可能缺少 ID，接收方需自行决定如何处理其重复风险。如果你需要在 Omnitron 节点之间获得持久的逐条凭证或历史对账能力，请使用集群复制服务。
+
+## 聚合器契约 {#aggregator-contract}
+
+```typescript
+interface TelemetryAggregator {
+  ingest(nodeId: string, entries: TelemetryEntry[]): Promise<number>;
+  query(filter: TelemetryQueryFilter): Promise<TelemetryEntry[]>;
+}
+
+interface TelemetryQueryFilter {
+  type?:    TelemetryEntry['type'] | TelemetryEntry['type'][];
+  nodeId?:  string;
+  app?:     string;
+  from?:    string;   // ISO 8601
+  to?:      string;
+  labels?:  Record<string, string>;
+  limit?:   number;
+  offset?:  number;
+}
+```
+
+聚合器负责持久化——可写入 Postgres、ClickHouse、S3、OTLP 采集器或任何适合的后端。`ingest` 返回成功持久化的条目数（用于确认计数）。
+
+## 投递与恢复 {#delivery-and-recovery}
+
+1. `record` 将条目放入内存中。在下次刷写前发生进程崩溃可能会导致数据丢失。请关注 `buffer.totalDropped` 以监控内存压力。
+2. 启用 WAL 时，生产者会在发送前将批次追加并同步至磁盘。重放与正常发送按顺序执行。新到达的数据不会被先前的发送操作清除。
+3. 发送方以不超过 `maxBatchSize` 的批次读取保留的条目，并在接收端完整确认所有批次后清除快照。请在接收端使用事务和持久化 ID，以确保在确认丢失后进行重放是安全的。
+4. 响应不完整或传输失败会保留快照以供重试。可通过 `stats().lastError` 查看原因。`start()` 可在任何新事件到达之前重放已持久化的积压数据。在中继器运行时，调用 `setTransport` 也可触发恢复流程。
+5. WAL 保留策略按分段进行轮转。长时间中断可能会超出容量。请为预期的离线时长预留充足的持久化空间，并对磁盘使用率、`stats().wal?.evictedSegments`、`evictedBytes`、内存丢弃以及投递失败配置告警。淘汰计数器统计的是当前进程生命周期内的累计值。
+
+当设置 `wal: false` 时，待处理条目仅存在于内存中。失败的接收端调用可将其退回至该有界缓冲区。需要持久化复制的应用应使用持久化 WAL 目录或 Omnitron 发件箱。
+
+## WAL 磁盘格式 {#wal-on-disk-format}
+
+NDJSON — 每行一条遥测条目：
+
+```jsonl
+{"type":"log","timestamp":"2026-05-16T12:34:56.789Z","nodeId":"node-1234-l7x","app":"users","data":{"level":"info","message":"created"},"labels":{"region":"eu"}}
+{"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
+```
+
+分段文件命名为 `000001.wal`、`000002.wal` 等，编号最大的文件为当前写入目标。当文件超过 `maxSizeBytes` 时会开启新分段；超出 `maxSegments` 限制的分段将被删除（从最旧的开始）。
+
+无效的 NDJSON 记录或无法读取的分段会导致恢复错误。修复前请先检查日志文件和接收端已提交的 ID，并保留原始分段的副本。
+
+## 统计信息 {#statistics}
+
+`relay.stats()` 会返回一个状态快照：
+
+```typescript
+{
+  nodeId:               string;
+  role:                 'producer' | 'aggregator' | 'both';
+  buffer:               { size, totalPushed, totalDropped, totalFlushed };
+  wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
+  totalEmitted:         number;
+  totalSent:            number;
+  totalFailed:          number;
+  lastError:            string | null;
+  totalReceived:        number;   // aggregator-side
+  transportConnected:   boolean;
+}
+```
+
+通过你现有的指标模块暴露这些数据——它们是判断“管线是否健康”的主要信号。
+
+## 容量规划指南 {#sizing-guidance}
+
+每次定时器触发最多从内存缓冲区排空 `maxBatchSize` 条数据。在 10 秒间隔和 500 条批次大小的默认配置下，不计磁盘和接收端延迟时的吞吐上限为每秒 50 条。若输入速率达到每秒 100 条，使用该默认配置将导致积压持续增长。请在真实负载下进行测量，然后选择为突发流量和慢写入留出余量的批次大小与刷写间隔，并根据两次完整刷写之间的到达量来设置内存缓冲区大小。
+
+对于每秒 100 条、每条编码后 1,000 字节、持续 4 小时的中断场景，请至少规划 1.44 GB 的日志数据空间并预留运维余量。请监控实际编码字节数和分段淘汰情况以验证该估算值。
+
+## 生命周期 {#lifecycle}
+
+`TelemetryRelayService` 是一个普通的 `EventEmitter` 子类——不包含 DI 生命周期钩子。如需集成到 DI 中，请手动进行连接：
+
+```typescript
+import { Injectable } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
+
+@Injectable()
+class TelemetryRelayAdapter implements OnStart, OnStop {
+  constructor(private readonly relay: TelemetryRelayService) {}
+  async onStart() { await this.relay.start(); }
+  async onStop()  { await this.relay.stop();  }
+}
+```
+
+`start()` 会尝试通过配置的目标端投递保留的 WAL；`stop()` 会将缓冲区刷写至 WAL、断开传输连接并释放 WAL（等待未完成的写入操作并关闭文件描述符）。
+
+## 选择目标端 {#choosing-a-destination}
+
+应用负责提供目标端或通过 `setTransport` 更换目标端。如果多个采集器共享同一个存储，请在每个采集器上基于相同的持久化标识进行去重。仅在满足配置的持久性要求后才确认记录。
+
+## 何时使用本模块 vs 内置日志器 {#when-to-use-this-vs-the-built-in-logger}
+
+| 需求 | 选用方案 |
+| ------------------------------------------------- | ------------------------------------------------ |
+| 开发期间的本地控制台输出 | `@omnitron-dev/titan/module/logger`（内置） |
+| 单 Pod，通过宿主机日志采集器转发日志 | 内置日志器 + stdout |
+| 多 Pod，一条管线统一处理日志/指标/健康检查并提供至少一次投递保证 | 本模块 |
+| Sidecar 模式（每台宿主机一个采集器） | 本模块并设置 `role: 'both'` |
+| 兼容 OTel 的接收端 | 构建一个封装 OTLP 导出器的 `TelemetryAggregator` |
+| 可能离线数小时的边缘节点 | 本模块并设置较大的 `maxSegments` |
+
+## 运维检查 {#operational-checks}
+
+- 如果 `buffer.totalDropped` 持续增长，说明生产者的输入超出了内存缓冲区容量。最旧的内存条目在写入磁盘之前即被淘汰。
+- 如果 WAL 淘汰计数器持续增长，说明中断时长或输入速率已超出配置的保留容量。请恢复目标端并排查数据缺失情况。
+- 在接收远程流量之前，请先配置好接收端聚合器。未配置接收端的接收器会返回零确认计数。
+- 请将每个 WAL 放置在持久化存储上，并使用其原始生产者身份进行恢复。
+
+## 另请参阅 {#see-also}
+
+- [`titan-metrics`](./metrics.mdx) — 发送可由本中继器转发的指标
+- [最佳实践 / 可观测性](../best-practices/observability.md)
+- [模块概览](./module-map.mdx) — 了解中继器在可观测性技术栈中的位置

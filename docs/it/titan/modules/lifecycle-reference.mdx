@@ -1,0 +1,165 @@
+---
+sidebar_position: 5
+id: "it/titan/modules/lifecycle-reference"
+slug: "/it/docs/titan/modules/lifecycle-reference"
+title: "Riferimento al ciclo di vita"
+description: "Cosa fa ogni modulo in onInit / onStart / onStop / onDestroy."
+locale: "it"
+canonicalId: "titan/modules/lifecycle-reference"
+canonicalSha256: "ada033db0cee669e"
+---
+
+# Riferimento al ciclo di vita {#lifecycle-reference}
+
+Gli hook di modulo, la dismissione dei provider e i metodi espliciti dei servizi sono meccanismi distinti. Questa pagina specifica il punto di ingresso implementato e il relativo proprietario. Un metodo chiamato `start`, `shutdown` o `onModuleDestroy` non è automaticamente un hook di Titan.
+
+## Le quattro fasi {#the-four-phases}
+
+Riepilogo di [Ciclo di vita dell'applicazione](../application/lifecycle.md):
+
+| Fase            | Si attiva quando                                                      |
+| --------------- | --------------------------------------------------------------------- |
+| `onInit`        | Dopo la costruzione, prima che venga eseguito qualsiasi `onStart`     |
+| `onStart`       | Una volta completati tutti gli `onInit`; in ordine di dipendenza      |
+| `onStop`        | Su `app.stop()`; in ordine di dipendenza **inverso**                  |
+| `onDestroy`     | Fase finale di pulizia dopo `onStop`                                  |
+
+I moduli non sono obbligati a implementarli tutti e quattro — la maggior parte ne utilizza solo uno o due. La tabella seguente mostra ciò che ciascun modulo ufficiale fa effettivamente.
+
+## Comportamento del ciclo di vita per modulo {#lifecycle-behaviour-by-module}
+
+<span class="module-badge">ufficiale · @omnitron-dev/titan-*</span>
+
+### `titan-auth` {#titan-auth}
+
+| Hook         | Cosa fa                                                     |
+| ------------ | ----------------------------------------------------------- |
+| `onInit`     | —                                                           |
+| `onStart`    | —                                                           |
+| `onStop`     | —                                                           |
+| `onDestroy`  | —                                                           |
+
+`titan-auth` è **passivo rispetto al ciclo di vita**. Il servizio JWT non ha risorse a lungo termine da inizializzare o rilasciare oltre al client HTTP JWKS che apre in modo lazy al primo utilizzo.
+
+### `titan-cache` {#titan-cache}
+
+`CacheService` crea la propria cache predefinita nel costruttore. Non dispone di un hook `onStop`; Titan traccia il suo `dispose()` asincrono per lo smantellamento del container. La dismissione attende la pulizia della cache, i write-back in sospeso, la rimozione delle sottoscrizioni di invalidazione e un eventuale `dispose()` opzionale dell'adattatore L2. L'adattatore decide se possiede o prende in prestito una connessione Redis. Un chiamante che crea direttamente il servizio deve attendere `dispose()` con `await`.
+
+### `titan-database` {#titan-database}
+
+Le factory configurano `DatabaseManager`; l'inizializzazione della connessione è gestita dai relativi provider. `TitanDatabaseModule.onStop(app)` risolve il manager e invoca `closeAll()`. Il modulo cattura gli errori di chiusura durante lo spegnimento, quindi questo hook da solo non garantisce che ogni scrittura sia stata confermata con commit. Le connessioni costruite direttamente restano sotto la responsabilità del chiamante.
+
+### `titan-discovery` {#titan-discovery}
+
+L'`onStart(app)` del modulo avvia `DiscoveryService` e tenta l'integrazione opzionale con Netron. Un fallimento nell'inizializzazione dell'integrazione viene registrato a livello debug e non interrompe l'avvio. Il servizio apre il pub/sub solo quando `pubSubEnabled` è `true` e avvia gli heartbeat solo al di fuori di `clientMode`.
+
+`onStop` arresta gli heartbeat, tenta la deregistrazione e annulla le sottoscrizioni; anche `onDestroy` attende lo stesso percorso di arresto. `clientMode` non abilita il pub/sub di per sé. Dopo l'arresto il servizio è in stato terminale.
+
+### `titan-events` {#titan-events}
+
+I servizi degli eventi inizializzano il proprio stato in memoria e il discovery durante l'avvio. `EventsService.onStart()` e `onStop()` attualmente producono solo log; `onStop` non blocca nuove emissioni né attende il completamento di tutto il lavoro degli handler applicativi. `onDestroy()` rimuove le sottoscrizioni, i riferimenti ai listener e le statistiche. I sotto-servizi di scheduler/cronologia dispongono di una propria procedura di rilascio. Arresta e attendi i produttori di eventi prima di dismettere il container; non esiste alcuna garanzia di replay durevole o di svuotamento allo spegnimento.
+
+### `titan-health` {#titan-health}
+
+Le factory registrano gli indicatori. `HealthService` non ha alcun ciclo di polling né hook del ciclo di vita; sono i chiamanti a invocare i controlli. Un risultato memorizzato nella cache viene riutilizzato solo dopo un controllo completato. Le chiamate a freddo concorrenti non vengono aggregate. Le route delle probe HTTP sono di proprietà dell'host; il servizio RPC Netron opzionale costituisce una superficie separata.
+
+### `titan-lock` {#titan-lock}
+
+Il servizio di lock non dispone di `onStop`, di un hook di rilascio globale né di un registro di tutti i lease acquisiti. `withLock` rilascia il proprio lease nel blocco `finally`; i chiamanti a basso livello devono abbinare `acquireLock` a `releaseLock`. La scadenza del TTL rappresenta il percorso di ripristino dopo la terminazione anomala di un processo. Il fallimento del rinnovo non può annullare forzatamente codice applicativo arbitrario.
+
+### `titan-metrics` {#titan-metrics}
+
+La factory del modulo invoca `MetricsService.start()` alla creazione del provider. Avvia la raccolta dei dati di processo, il flush periodico e i timer di retention. Per la raccolta dei processi figli è necessario passare esplicitamente un orchestrator; i flag RPC/personalizzati non aggiungono hook.
+
+Il metodo `onDestroy()` del provider attende `stop()`: i timer si fermano, il collector viene svuotato, le scritture in coda vengono scaricate e le scritture durevoli attive vengono completate. `stop()` non esegue una pulizia della retention. Un servizio costruito direttamente richiede una chiamata esplicita e attesa (`await`) a `stop` prima che la relativa connessione di archiviazione venga chiusa.
+
+### `titan-notifications` {#titan-notifications}
+
+Le factory dei provider costruiscono il trasporto e il registro dei canali. `NotificationsService.onStart()` attende che il trasporto sia pronto. Il suo `onStop()` è vuoto; non dare per scontato che blocchi nuovi invii o svuoti i chiamanti in corso. `onDestroy()` arresta i canali, poi distrugge il trasporto.
+
+`forWorker()` registra soltanto `NotificationWorkerService` e le relative porte applicative. L'host deve invocare `start(rawRedis, options?)` e attendere `stop()` prima di chiudere il client Redis di proprietà del chiamante. Il worker non ha alcun hook del ciclo di vita di Titan.
+
+### `titan-pm` {#titan-pm}
+
+Il costruttore di `ProcessManager` inizializza i componenti e avvia il proprio controllo periodico di liveness. Il lavoro viene avviato tramite le operazioni `spawn`, `pool` e di supervisione; il modulo non ha una lista automatica di processi né un hook `onStart`.
+
+L'host deve attendere `ProcessManager.shutdown()` durante lo spegnimento. Né il modulo né il manager implementano attualmente un ponte verso `onStop`/`onDestroy` di Titan. La gestione dei segnali di processo è opt-in tramite `handleSignals: true`; per impostazione predefinita è disattivata così che l'applicazione possa gestire direttamente i segnali. Lo spegnimento blocca l'accettazione di nuovo lavoro e drena/termina le risorse tracciate. La supervisione e l'ammissione dello spawn sono descritte in [PM](./pm.mdx).
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+`MemoryRateLimitStorage` possiede un timer di pulizia delle scadenze. `RateLimitService.destroy()` invoca `destroy()` dello storage quando disponibile; chiamalo esplicitamente per la pulizia. L'`onDestroy()` di Titan del servizio attualmente rimuove solo il riferimento al decoratore ambientale e non invoca `destroy()`.
+
+Lo storage Redis prende in prestito il proprio client e non lo chiude. Il proprietario del client gestisce la chiusura della connessione. Non dedurre il comportamento di pulizia di Redis dal metodo dello storage in memoria.
+
+### `titan-redis` {#titan-redis}
+
+La factory del provider del modulo attende `RedisManager.init()` per creare i client e caricare gli script. `TitanRedisModule.onStop(app)` invoca `manager.destroy()` e chiude i client registrati attraverso il percorso di chiusura limitato del manager.
+
+`RedisManager.onModuleInit` / `onModuleDestroy` esistono per gli host che invocano esplicitamente tali nomi. Titan non li tratta come alias del proprio ciclo di vita; la factory del modulo e `onStop` costituiscono il percorso ordinario di Titan.
+
+### `titan-scheduler` {#titan-scheduler}
+
+`SchedulerService.onInit()` carica i record persistenti recuperabili, individua gli handler decorati e invoca `onStart()` a meno che `enabled: false`. I timer possono quindi essere attivati durante l'inizializzazione. Un record serializzato privo di un handler richiamabile viene saltato; la persistenza non ricostruisce le closure JavaScript.
+
+`onStop()` cancella i timer, richiede l'annullamento, attende fino a `shutdownTimeout` ed esegue il flush della persistenza. `onDestroy()` attende lo stop e distrugge i servizi di persistenza/metriche. L'annullamento è cooperativo: un job che lo ignora può sopravvivere oltre l'attesa.
+
+### `titan-telemetry-relay` {#titan-telemetry-relay}
+
+Il relay viene costruito direttamente. L'host invoca `start()` per abilitare i flush bufferizzati e il replay del WAL, e attende `stop()` dopo aver arrestato i produttori di telemetria. Lo stop dismette il buffer, attende la consegna, disconnette il trasporto e dismette il WAL. Non chiude un aggregatore fornito dal chiamante né installa sottoscrizioni. Dopo lo stop il relay è in stato terminale; crea una nuova istanza per riavviare.
+
+### `titan-mailer` {#titan-mailer}
+
+Le factory del mailer costruiscono il servizio SMTP e facoltativamente lo verificano. `MailerService.onDestroy()` arresta l'accettazione, drena le operazioni accettate e chiude il proprio pool. Un worker mail esplicito deve arrestarsi prima del proprio outbox, del mailer e del trasporto.
+
+### `titan-storage` {#titan-storage}
+
+Titan invoca l'inizializzazione dell'adattatore selezionato. La creazione della radice locale è rimandata alla prima operazione. L'inizializzazione S3 crea un client; `onDestroy()` lo distrugge. I costruttori diretti richiedono un ciclo di vita gestito dal chiamante.
+
+### `titan-lumen` {#titan-lumen}
+
+Il modulo registra `LumenService`, il filtraggio degli accessi e i provider di modifica dal vivo. Il servizio legge il corpus configurato su richiesta; non ha alcun watcher in background gestito dal modulo né hook del ciclo di vita. La persistenza opzionale dell'authoring utilizza il database manager iniettato. Consulta [Lumen](../../lumen/overview.md).
+
+## Moduli integrati {#built-in-modules}
+
+<span class="module-badge">integrato · @omnitron-dev/titan · config + logger</span>
+
+### `config` {#config}
+
+`ConfigService.onInit()` carica le sorgenti, valida quando è impostato `validateOnStartup` e installa file watcher quando è impostato `watchForChanges`. `onStart()` produce solo log. `onStop()` rimuove i watcher; `onDestroy()` li rimuove nuovamente e pulisce la cache e i listener di modifica. Il fallimento della validazione è un errore bad-request di Titan con i dettagli di validazione, non un contratto di eccezione Zod grezzo.
+
+### `logger` {#logger}
+
+`LoggerService` inizializza Pino, i processori e i trasporti configurati nel proprio costruttore. Non ha hook `onInit`/`onStop`/`onDestroy`. Il task di spegnimento predefinito di `Application` invoca il suo `flush()` asincrono; i logger posseduti direttamente richiedono un flush esplicito. Un sink può comunque fallire o contenere scritture non confermate, segnalate dal flush. Lo stdout asincrono dispone di un meccanismo separato di flush all'uscita del processo. La terminazione forzata non può garantire la consegna bufferizzata né chiudere gli handle di trasporto di proprietà dell'applicazione.
+
+## Visione d'insieme — timeline completa di avvio/spegnimento {#putting-it-together--full-bootshutdown-timeline}
+
+```mermaid
+sequenceDiagram
+  participant Host
+  participant App as Titan Application
+  participant Manual as Manually owned PM/worker/relay
+  participant Store as Shared stores and connections
+  Host->>App: create and start declared modules
+  Host->>Manual: start after dependencies are ready
+  Host->>Host: stop admitting application work
+  Host->>Manual: await worker stop / PM shutdown / relay stop
+  Host->>App: stop through its lifecycle controller
+  App->>Store: provider/module cleanup at declared boundary
+```
+
+Il diagramma rappresenta una sequenza di proprietà delle risorse, non un ordine fisso dei pacchetti. Gli hook di spegnimento dell'applicazione devono attendere esplicitamente le risorse gestite manualmente mentre le rispettive connessioni sono ancora utilizzabili.
+
+## Regole pratiche {#practical-rules}
+
+- Registra esplicitamente gli archi di dipendenza; l'ordinamento non può essere dedotto dal testo.
+- Arresta i produttori prima dei rispettivi store e trasporti.
+- Attendi esplicitamente le operazioni `stop`, `shutdown`, `dispose` o `flush` laddove il pacchetto non dispone di un ponte verso il ciclo di vita.
+- Tratta l'annullamento, il ritorno di un metodo e il commit durevole come eventi distinti.
+- Testa lo spegnimento tramite `Application`, includendo scritture fallite e lavoro in sospeso; invocare l'hook di un servizio in isolamento non verifica il percorso dell'applicazione proprietaria.
+
+## Vedi anche {#see-also}
+
+- [Application / Ciclo di vita](../application/lifecycle.md) — spiegazione a livello di framework
+- [Application / Spegnimento](../application/shutdown.md) — segnali, timeout, drenaggio controllato
+- [Mappa dei moduli](./module-map.mdx) — l'ordine delle dipendenze determina l'ordine del ciclo di vita
+- [Pattern delle opzioni](./options-patterns.mdx) — quando vengono eseguite le factory `onInit`

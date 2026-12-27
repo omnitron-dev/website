@@ -1,0 +1,331 @@
+---
+id: "tr/titan/modules/auth"
+slug: "/tr/docs/titan/modules/auth"
+title: "titan-auth Modülü"
+description: "JWT doğrulamasını yapılandırın ve doğrulanmış kimliği Titan servis çağrılarına bağlayın."
+locale: "tr"
+canonicalId: "titan/modules/auth"
+canonicalSha256: "3f4a9f8559ab509e"
+---
+
+# titan-auth {#titan-auth}
+
+<span class="module-badge">resmi · @omnitron-dev/titan-auth</span>
+
+:::info
+Bu sayfa JWT doğrulamasını, anahtar seçimini, önbelleklemeyi ve imzalı kaynak
+token'larını kapsar. Genel hesap girişi ve oturum oluşturma bir uygulamaya veya ön ayara aittir. **Yetkilendirme** yüzeyi
+(izinler, roller, ABAC, kullanıcı bazlı geçersiz kılmalar, RLS köprüsü,
+denetim) için [Kimlik Doğrulama ve Yetkilendirme](../../auth/index.md)
+bölümünden başlayın — `titan-auth`, bunun üzerine inşa edildiği temeldir.
+
+`pv` claim'i öncesi bir dağıtımdan geçiş yapmak için
+[Auth v1 → v2 geçiş kılavuzuna](../migrations/auth-1-to-2.md) bakın.
+:::
+
+HS256 / RS256 / ES256 desteği, uzak JWKS,
+`kid` başlığı üzerinden çoklu anahtar rotasyonu, bir LRU token önbelleği, imzalı URL
+servisi ve Bearer/API anahtarı ara katmanı (middleware) ile JWT kimlik doğrulaması. Doğrulama ve imzalı kaynak token'ları için `jose` kullanılır. Doğrulama anahtarı eşlemi
+birden fazla HS256 gizli anahtarı kabul eder; anahtarları ve rotasyon politikasını uygulama sağlar.
+
+```bash
+pnpm add @omnitron-dev/titan-auth
+```
+
+## Ne zaman ihtiyaç duyarsınız {#when-you-need-it}
+
+- **Gelen API kimlik doğrulaması.** Her RPC çağrısında sıcak yolda (hot path)
+  yeniden çözümleme yapmadan Bearer token'larını veya API anahtarlarını doğrulayın.
+- **Dahili servisten servise iletişim.** Güvenilir makine istemcileri için
+  servis anahtarı yolunu kullanın.
+- **İmzalı URL'ler.** Sunucu tarafında oturum araması gerektirmeyen,
+  süre sınırlı, imzalı indirme / webhook URL'leri oluşturun.
+- **Kesintisiz anahtar rotasyonu.** `kid` başlık kayıt defteri aracılığıyla
+  yeniden giriş zorunluluğu olmadan imzalama anahtarlarını döndürün.
+
+## Eşleştirilmiş bir uygulama için sahip kurtarma {#owner-recovery-protocol}
+
+Bir uygulamayı yetkilendirilmiş (commissioned) bir denetleyiciyle entegre ederken `@omnitron-dev/titan-auth/owner-recovery` paketindeki imzalı protokol türlerini ve doğrulama fonksiyonlarını kullanın. Bir `RecoveryIntent` kurulumu, uygulamayı, hesabı ve işlemi tanımlar. Verilen izni eşleştirilmiş yetkiliye, orijinal niyete ve hesabın geçerli kimlik bilgisi revizyonuna göre kontrol edin.
+
+Kimlik bilgisi güncellemesini, oturum iptalini ve nihai makbuzu tüm uygulama replikaları tarafından paylaşılan tek bir veritabanı işleminde tutun. Bir yanıt kaybolduğunda, orijinal işlemi kullanarak makbuzu arayın. Netron, kurtarma yüklerini denetim kaydından hariç tutar. Tarayıcıya bakan işleyiciler, gerçek istek kaynağını kontrol etmek için `@omnitron-dev/titan/netron/auth` içinden `readRequestOrigin` fonksiyonunu kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul kriterleri](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## Hızlı başlangıç {#quickstart}
+
+### HS256 (simetrik — en basiti) {#hs256-symmetric--simplest}
+
+```typescript
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({
+      algorithm:    'HS256',
+      jwtSecret:    env.JWT_SECRET,
+      issuer:       'my-app',
+      audience:     'my-api',
+      cacheEnabled: true,
+      cacheMaxSize: 1_000,
+      cacheTTL:     300_000,           // 5 min
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### JWKS ile RS256 / ES256 (harici IDP) {#rs256--es256-with-jwks-external-idp}
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'RS256',
+  jwksUrl:   'https://auth.example.com/.well-known/jwks.json',
+  issuer:    'https://auth.example.com',
+  audience:  'my-api',
+})
+```
+
+JWKS ilk doğrulamada tembel olarak alınır ve önbelleğe kaydedilir.
+
+### Asenkron yapılandırma {#async-configuration}
+
+```typescript
+TitanAuthModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    algorithm: 'HS256',
+    jwtSecret: config.get('auth.jwtSecret'),
+    issuer:    config.get('auth.issuer'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `IAuthModuleOptions` {#iauthmoduleoptions}
+
+| Seçenek             | Tür                                   | Varsayılan    |
+| ------------------- | ------------------------------------- | ------------- |
+| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`     |
+| `jwtSecret`         | `string`                              | —             |
+| `jwksUrl`           | `string`                              | —             |
+| `issuer`            | `string`                              | —             |
+| `audience`          | `string`                              | —             |
+| `serviceKey`        | `string` — servis düzeyinde API anahtarı | —          |
+| `anonKey`           | `string` — anonim API anahtarı        | —             |
+| `verificationKeys`  | `Record<string, string>` — HS256 rotasyonu için kid → gizli anahtar kayıt defteri | — |
+| `requireKid`        | `boolean` — `kid` başlığı olmayan HS256 token'larını reddet | `false` |
+| `defaultTenantId`   | `string`                              | `'default'`   |
+| `cacheEnabled`      | `boolean`                             | `true`        |
+| `cacheMaxSize`      | `number`                              | `1_000`       |
+| `cacheTTL`          | `number` (ms)                         | `300_000`     |
+| `urlSigningKey`     | `string` (`jwtSecret` değerine geri döner) | —        |
+| `isGlobal`          | `boolean`                             | `false`       |
+
+## `JWTService` {#jwtservice}
+
+Doğrulama, bağlam oluşturma ve imzalı URL üretimi için
+enjekte edilen servis.
+
+```typescript
+import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'admin' })
+class AdminService {
+  constructor(@Inject(JWT_SERVICE_TOKEN) private readonly jwt: IJWTService) {}
+
+  @Public()
+  async whoIs(token: string) {
+    return this.jwt.createContext(token);
+  }
+}
+```
+
+### Token doğrulama {#token-verification}
+
+| Yöntem                          | Dönüş Değeri                        | Notlar                                         |
+| ------------------------------- | ----------------------------------- | ---------------------------------------------- |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Önce önbellek (cache-first); `TokenExpiredError` / `InvalidTokenError` fırlatır |
+| `createContext(token)`          | `Promise<IAuthContext>`             | Kolaylık yöntemi — doğrular ve kimlik doğrulama bağlamına sarar |
+| `clearCache()`                  | `void`                              | Önbelleğe alınmış tüm token'ları temizler      |
+| `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
+
+### İmzalı URL'ler {#signed-urls}
+
+| Yöntem                                            | Dönüş Değeri          |
+| ------------------------------------------------- | --------------------- |
+| `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
+| `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
+
+```typescript
+const token = await this.jwt.createSignedToken(
+  { resource: `download/${fileId}`, userId },
+  3600,                              // 1 hour expiry
+);
+
+const url = `https://api.example.com/files/${fileId}?token=${token}`;
+```
+
+## `AuthMiddleware` {#authmiddleware}
+
+Gelen bir istekten kimlik bilgilerini çıkarır, doğrular ve
+bir `IAuthContext` döndürür.
+
+```typescript
+import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(AUTH_MIDDLEWARE_TOKEN) private readonly auth: IAuthMiddleware) {}
+
+  @Public()
+  async whoami(request: IRequestLike) {
+    return this.auth.authenticate(request);   // anonymous fallback if no credentials
+  }
+
+  @Public()
+  async listMine(request: IRequestLike) {
+    return this.auth.authenticateRequired(request);   // throws UnauthorizedError if anonymous
+  }
+}
+```
+
+| Yöntem                                 | Dönüş Değeri                         | Notlar                                                 |
+| -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | Kimlik bilgisi yoksa anonim bağlama geri döner         |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Geçerli kimlik bilgisi yoksa `UnauthorizedError` fırlatır |
+| `extractToken(request)`                | `string \| null`                     | Başlıklardan Bearer token'ını çeker                    |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Sabit zamanlı karşılaştırma — zamanlama saldırılarına karşı korur |
+
+Kimlik doğrulama zinciri: Bearer token (JWT) → service-key API anahtarı → anon-key
+API anahtarı → anonim bağlam.
+
+## Dekoratörler {#decorators}
+
+```typescript
+import {
+  RequireAuth,
+  RequireServiceAuth,
+  RequireAdminAuth,
+  RequireRole,
+  Public,
+} from '@omnitron-dev/titan-auth';
+```
+
+### `@RequireAuth(options?)` {#requireauthoptions}
+
+```typescript
+@Public()
+@RequireAuth({ roles: ['admin'], allowAnonymous: false })
+async deleteUser(request: IRequestLike, userId: string) {
+  // this.__authContext__ is set by the decorator after successful auth
+}
+```
+
+| Seçenek          | Tür        | Varsayılan      |
+| ---------------- | ---------- | --------------- |
+| `roles`          | `string[]` | —               |
+| `allowAnonymous` | `boolean`  | `false`         |
+| `message`        | `string`   | (varsayılan 401) |
+
+Dekoratör, örnek üzerinde `__authMiddleware__` altında ara katmanı
+arar; oraya enjekte edin. Başarılı kimlik doğrulamanın ardından
+çözümlenen bağlam, örnek üzerinde `__authContext__` olarak saklanır.
+
+### Kısayollar {#shorthands}
+
+| Dekoratör                 | Eşdeğeri                                                |
+| ------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`               |
+| `@Public()`               | Bu yöntemde veya sınıfta kimlik doğrulamayı atlar       |
+
+## Çoklu anahtar rotasyonu (HS256) {#multi-key-rotation-hs256}
+
+`kid` ile anahtarlanmış birden fazla anahtar kaydederek
+yeniden giriş zorunluluğu olmadan imzalama gizli anahtarlarını döndürün:
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'HS256',
+  jwtSecret: env.JWT_SECRET_CURRENT,                 // for new tokens
+  verificationKeys: {
+    '2025-q1': env.JWT_SECRET_OLD_Q1,               // accept tokens signed with old key
+    '2025-q2': env.JWT_SECRET_CURRENT,
+  },
+  requireKid: false,                                  // accept tokens without kid (legacy)
+})
+```
+
+Doğrulama sırasındaki çözümleme düzeni:
+
+1. `jwksUrl` yapılandırılmışsa JWKS üzerinden RS256/ES256.
+2. `kid` başlığına sahip HS256 → `verificationKeys` içinde arama yapılır. Bilinmeyen
+   `kid` reddedilir.
+3. `kid` başlığı olmayan HS256 → `requireKid: true` olmadığı sürece
+   eski tek gizli anahtar yolu.
+
+Tüm aktif token'ların süresi dolduktan sonra, rotasyonu tamamlamak için
+kullanımdan kaldırılan anahtarı `verificationKeys` içinden çıkarın.
+
+## Kimlik doğrulama akışı {#auth-flow}
+
+```mermaid
+flowchart LR
+  Req[Incoming request]
+  Req --> Mw[AuthMiddleware.authenticate]
+  Mw --> Bearer{Bearer token?}
+  Bearer -- yes --> Verify[JWTService.verify]
+  Verify -- valid --> Ctx[IAuthContext]
+  Verify -- invalid --> Err1[UnauthorizedError]
+  Bearer -- no --> ApiKey{API key?}
+  ApiKey -- service --> CtxSvc[service-role context]
+  ApiKey -- anon --> CtxAnon[anonymous context]
+  ApiKey -- none --> AnonFallback{authenticate or required?}
+  AnonFallback -- authenticate --> CtxAnon
+  AnonFallback -- required --> Err1
+```
+
+## Token'lar {#tokens}
+
+| Token                       | Amaç                                          |
+| --------------------------- | --------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                  |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                              |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (aynı örnek, daha dar arayüz)    |
+| `AUTH_OPTIONS_TOKEN`        | Çözümlenmiş seçenekler paketi                 |
+
+## Yaşam döngüsü {#lifecycle}
+
+Her iki servis de açık yaşam döngüsü kancaları uygulamaz. JWKS
+tembel olarak yüklenir; token önbelleği bellek içindedir ve LRU
+çıkarma yoluyla kendini temizler.
+
+## Kaçınılması gereken yaklaşımlar {#anti-patterns}
+
+- **Önbellek süresinin dolmasını iptal sanmak.** Düz JWT doğrulamasında bir
+  iptal deposu yoktur: önbelleği temizlemek yine de geçerli imzalı bir token'ı kabul eder. İptal için
+  paylaşılan oturum ön ayarını veya açık bir yetki kontrolünü kullanın.
+- **`jwtSecret` değerini depoya işlenmiş bir yapılandırmadan okumak.** Her zaman
+  ortam değişkeni veya bir gizli anahtar yöneticisi aracılığıyla enjekte edin.
+- **`issuer` ve `audience` claim'lerini atlamak.** Bunlar olmadan bir kiracı
+  için verilen token başka bir kiracıda da doğrulanır. Her ikisini de mutlaka sabitleyin.
+- **Tarayıcıdan `serviceKey` kullanmak.** Servis anahtarı kullanıcı
+  kapsamlı politikaları atlar. Bunu yalnızca güvenilir makine istemcilerine ayırın.
+
+## Arka uçlar arasında paylaşılan oturumlar {#shared-sessions-across-backends}
+
+Yerleşik olarak sunulan [paylaşılan oturum ön ayarı](./shared-session.md) JWT claim
+doğrulamasını, oturum kayıt defteri kontrollerini ve isteğe bağlı bir kanonik depo geri dönüşünü yapılandırır.
+Çoklu arka uçlu bir kimlik doğrulama sistemi oluşturmadan önce bunu okuyun.
+
+## Taşınabilir rol ve izin politikası {#portable-role-and-permission-policy}
+
+JWT altyapısı kurmadan paylaşılan tarayıcı/sunucu politikası için [`@omnitron-dev/access`](../../auth/access-policy.md)
+paketini kullanın. `titan-auth/access` bir
+uyumluluk cephesi olarak kalır. JWT modülü ve paylaşılan oturum ön ayarı isteğe bağlı bağdaştırıcılardır.
+
+## Ayrıca bakınız {#see-also}
+
+- [Netron Kimlik Doğrulaması](../netron/authentication.md) — ayrıntılı yetkilendirme
+  için politika çerçevesi (`BuiltInPolicies`, `PolicyEngine`)
+- [`@RequireAuth`](#requireauthoptions) — `@Public({ auth: …  })` ile karşılaştırma
+  (`@Public` üzerindeki satır içi biçim)

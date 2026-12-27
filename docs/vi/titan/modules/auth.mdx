@@ -1,0 +1,331 @@
+---
+id: "vi/titan/modules/auth"
+slug: "/vi/docs/titan/modules/auth"
+title: "Mô-đun titan-auth"
+description: "Cấu hình xác minh JWT và kết nối danh tính đã xác thực vào các lời gọi dịch vụ Titan."
+locale: "vi"
+canonicalId: "titan/modules/auth"
+canonicalSha256: "3f4a9f8559ab509e"
+---
+
+# titan-auth {#titan-auth}
+
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
+
+:::info
+Trang này trình bày về xác minh JWT, chọn khóa, bộ nhớ đệm (caching) và các token
+tài nguyên đã ký. Việc đăng nhập tài khoản chung và cấp phát phiên (session) thuộc về ứng dụng hoặc preset. Đối với phần **phân quyền (authorisation)**
+(quyền hạn, vai trò, ABAC, ghi đè theo từng người dùng, cầu nối RLS,
+audit), hãy bắt đầu từ mục [Xác thực & Phân quyền](../../auth/index.md)
+— `titan-auth` là nền tảng để hệ thống đó xây dựng lên.
+
+Để nâng cấp từ một bản triển khai trước khi có claim `pv`, xem
+[Hướng dẫn chuyển đổi Auth v1 → v2](../migrations/auth-1-to-2.md).
+:::
+
+Xác thực JWT hỗ trợ HS256 / RS256 / ES256, JWKS từ xa,
+xoay vòng nhiều khóa thông qua header `kid`, bộ nhớ đệm token dạng LRU, dịch vụ URL đã ký (signed-URL),
+và middleware cho Bearer/API-key. Việc xác minh và tạo token tài nguyên đã ký sử dụng `jose`. Bản đồ khóa xác minh (verification-key map)
+chấp nhận nhiều khóa bí mật HS256; ứng dụng sẽ cung cấp các khóa và chính sách xoay vòng.
+
+```bash
+pnpm add @omnitron-dev/titan-auth
+```
+
+## Khi nào cần sử dụng {#when-you-need-it}
+
+- **Xác thực API đầu vào.** Xác thực Bearer token hoặc API key trên mọi
+  lời gọi RPC mà không cần giải mã lại trên đường xử lý nóng (hot path).
+- **Giao tiếp nội bộ giữa các dịch vụ.** Sử dụng luồng service-key cho
+  các machine client đáng tin cậy.
+- **URL đã ký.** Các URL tải xuống / webhook có giới hạn thời gian và được ký
+  mà không cần tra cứu phiên ở phía máy chủ.
+- **Xoay vòng khóa không gián đoạn.** Luân chuyển khóa ký mà không bắt buộc
+  đăng nhập lại thông qua sổ đăng ký header `kid`.
+
+## Khôi phục chủ sở hữu cho ứng dụng đã ghép nối {#owner-recovery-protocol}
+
+Sử dụng các kiểu giao thức đã ký và các hàm xác minh từ `@omnitron-dev/titan-auth/owner-recovery` khi tích hợp ứng dụng với một controller đã được ủy nhiệm. Một `RecoveryIntent` xác định bản cài đặt, ứng dụng, tài khoản và thao tác. Kiểm tra quyền cấp (grant) đối chiếu với thẩm quyền đã ghép nối, intent ban đầu và bản sửa đổi thông tin xác thực hiện tại của tài khoản.
+
+Giữ việc cập nhật thông tin xác thực, thu hồi phiên và biên nhận cuối cùng trong một giao dịch cơ sở dữ liệu duy nhất được chia sẻ bởi tất cả các replica của ứng dụng. Khi phản hồi bị mất, hãy tra cứu biên nhận bằng thao tác ban đầu. Netron loại bỏ payload khôi phục khỏi dấu vết kiểm toán (audit trail) của mình. Các handler phía trình duyệt có thể sử dụng `readRequestOrigin` từ `@omnitron-dev/titan/netron/auth` để kiểm tra origin thực tế của yêu cầu. [Quy trình chủ sở hữu](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Giao thức và tiêu chí chấp nhận](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## Bắt đầu nhanh {#quickstart}
+
+### HS256 (đối xứng — đơn giản nhất) {#hs256-symmetric--simplest}
+
+```typescript
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({
+      algorithm:    'HS256',
+      jwtSecret:    env.JWT_SECRET,
+      issuer:       'my-app',
+      audience:     'my-api',
+      cacheEnabled: true,
+      cacheMaxSize: 1_000,
+      cacheTTL:     300_000,           // 5 min
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### RS256 / ES256 với JWKS (IDP bên ngoài) {#rs256--es256-with-jwks-external-idp}
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'RS256',
+  jwksUrl:   'https://auth.example.com/.well-known/jwks.json',
+  issuer:    'https://auth.example.com',
+  audience:  'my-api',
+})
+```
+
+JWKS được tải lười (lazy-fetch) ở lần xác minh đầu tiên và được lưu vào bộ nhớ đệm.
+
+### Cấu hình bất đồng bộ {#async-configuration}
+
+```typescript
+TitanAuthModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    algorithm: 'HS256',
+    jwtSecret: config.get('auth.jwtSecret'),
+    issuer:    config.get('auth.issuer'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `IAuthModuleOptions` {#iauthmoduleoptions}
+
+| Tùy chọn            | Kiểu                                  | Mặc định      |
+| ------------------- | ------------------------------------- | ------------- |
+| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`     |
+| `jwtSecret`         | `string`                              | —             |
+| `jwksUrl`           | `string`                              | —             |
+| `issuer`            | `string`                              | —             |
+| `audience`          | `string`                              | —             |
+| `serviceKey`        | `string` — API key cấp dịch vụ        | —             |
+| `anonKey`           | `string` — API key ẩn danh            | —             |
+| `verificationKeys`  | `Record<string, string>` — sổ đăng ký kid → secret để xoay vòng HS256 | — |
+| `requireKid`        | `boolean` — từ chối các token HS256 không có header `kid` | `false` |
+| `defaultTenantId`   | `string`                              | `'default'`   |
+| `cacheEnabled`      | `boolean`                             | `true`        |
+| `cacheMaxSize`      | `number`                              | `1_000`       |
+| `cacheTTL`          | `number` (ms)                         | `300_000`     |
+| `urlSigningKey`     | `string` (dự phòng bằng `jwtSecret`)  | —             |
+| `isGlobal`          | `boolean`                             | `false`       |
+
+## `JWTService` {#jwtservice}
+
+Dịch vụ được inject để thực hiện xác minh, tạo context và phát hành
+URL đã ký.
+
+```typescript
+import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'admin' })
+class AdminService {
+  constructor(@Inject(JWT_SERVICE_TOKEN) private readonly jwt: IJWTService) {}
+
+  @Public()
+  async whoIs(token: string) {
+    return this.jwt.createContext(token);
+  }
+}
+```
+
+### Xác minh token {#token-verification}
+
+| Phương thức                     | Giá trị trả về                      | Ghi chú                                        |
+| ------------------------------- | ----------------------------------- | ---------------------------------------------- |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Kiểm tra cache trước; ném ra `TokenExpiredError` / `InvalidTokenError` |
+| `createContext(token)`          | `Promise<IAuthContext>`             | Tiện ích — xác minh + gói vào auth context     |
+| `clearCache()`                  | `void`                              | Xóa mọi token đã lưu trong cache               |
+| `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
+
+### URL đã ký {#signed-urls}
+
+| Phương thức                                       | Giá trị trả về        |
+| ------------------------------------------------- | --------------------- |
+| `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
+| `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
+
+```typescript
+const token = await this.jwt.createSignedToken(
+  { resource: `download/${fileId}`, userId },
+  3600,                              // 1 hour expiry
+);
+
+const url = `https://api.example.com/files/${fileId}?token=${token}`;
+```
+
+## `AuthMiddleware` {#authmiddleware}
+
+Trích xuất thông tin xác thực từ yêu cầu đến, xác thực chúng và
+trả về một `IAuthContext`.
+
+```typescript
+import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(AUTH_MIDDLEWARE_TOKEN) private readonly auth: IAuthMiddleware) {}
+
+  @Public()
+  async whoami(request: IRequestLike) {
+    return this.auth.authenticate(request);   // anonymous fallback if no credentials
+  }
+
+  @Public()
+  async listMine(request: IRequestLike) {
+    return this.auth.authenticateRequired(request);   // throws UnauthorizedError if anonymous
+  }
+}
+```
+
+| Phương thức                            | Giá trị trả về                       | Ghi chú                                                |
+| -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | Dự phòng sang ẩn danh nếu không có thông tin xác thực  |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Ném ra `UnauthorizedError` nếu không có thông tin xác thực hợp lệ |
+| `extractToken(request)`                | `string \| null`                     | Lấy Bearer token từ các header                         |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | So sánh thời gian hằng số — chống lại tấn công định thời (timing attack) |
+
+Chuỗi xác thực: Bearer token (JWT) → service-key API key → anon-key
+API key → context ẩn danh.
+
+## Các decorator {#decorators}
+
+```typescript
+import {
+  RequireAuth,
+  RequireServiceAuth,
+  RequireAdminAuth,
+  RequireRole,
+  Public,
+} from '@omnitron-dev/titan-auth';
+```
+
+### `@RequireAuth(options?)` {#requireauthoptions}
+
+```typescript
+@Public()
+@RequireAuth({ roles: ['admin'], allowAnonymous: false })
+async deleteUser(request: IRequestLike, userId: string) {
+  // this.__authContext__ is set by the decorator after successful auth
+}
+```
+
+| Tùy chọn         | Kiểu       | Mặc định        |
+| ---------------- | ---------- | --------------- |
+| `roles`          | `string[]` | —               |
+| `allowAnonymous` | `boolean`  | `false`         |
+| `message`        | `string`   | (mặc định 401)  |
+
+Decorator tìm middleware trên instance dưới thuộc tính
+`__authMiddleware__`; hãy inject nó vào đó. Sau khi xác thực thành công,
+context đã phân giải sẽ được lưu trên instance dưới tên `__authContext__`.
+
+### Các dạng viết tắt {#shorthands}
+
+| Decorator                   | Tương đương                                             |
+| --------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`     | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`       | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`                 |
+| `@Public()`                 | Bỏ qua xác thực trên phương thức hoặc class này         |
+
+## Xoay vòng nhiều khóa (HS256) {#multi-key-rotation-hs256}
+
+Xoay vòng khóa bí mật ký mà không bắt buộc đăng nhập lại bằng cách đăng ký
+nhiều khóa được đánh dấu theo `kid`:
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'HS256',
+  jwtSecret: env.JWT_SECRET_CURRENT,                 // for new tokens
+  verificationKeys: {
+    '2025-q1': env.JWT_SECRET_OLD_Q1,               // accept tokens signed with old key
+    '2025-q2': env.JWT_SECRET_CURRENT,
+  },
+  requireKid: false,                                  // accept tokens without kid (legacy)
+})
+```
+
+Thứ tự phân giải khi xác minh:
+
+1. RS256/ES256 qua JWKS nếu `jwksUrl` được cấu hình.
+2. HS256 có header `kid` → tra cứu trong `verificationKeys`. `kid` không xác định
+   sẽ bị từ chối.
+3. HS256 không có `kid` → luồng single-secret cũ, trừ khi
+   `requireKid: true`.
+
+Sau khi mọi token đang hoạt động đã hết hạn, hãy xóa khóa cũ khỏi
+`verificationKeys` để hoàn tất quá trình xoay vòng.
+
+## Luồng xác thực {#auth-flow}
+
+```mermaid
+flowchart LR
+  Req[Incoming request]
+  Req --> Mw[AuthMiddleware.authenticate]
+  Mw --> Bearer{Bearer token?}
+  Bearer -- yes --> Verify[JWTService.verify]
+  Verify -- valid --> Ctx[IAuthContext]
+  Verify -- invalid --> Err1[UnauthorizedError]
+  Bearer -- no --> ApiKey{API key?}
+  ApiKey -- service --> CtxSvc[service-role context]
+  ApiKey -- anon --> CtxAnon[anonymous context]
+  ApiKey -- none --> AnonFallback{authenticate or required?}
+  AnonFallback -- authenticate --> CtxAnon
+  AnonFallback -- required --> Err1
+```
+
+## Các token {#tokens}
+
+| Token                       | Mục đích                                      |
+| --------------------------- | --------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                  |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                              |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (cùng một instance, interface hẹp hơn) |
+| `AUTH_OPTIONS_TOKEN`        | Gói tùy chọn đã phân giải                     |
+
+## Vòng đời {#lifecycle}
+
+Không có dịch vụ nào triển khai các lifecycle hook tường minh. JWKS được
+tải lười; bộ nhớ đệm token nằm trong bộ nhớ (in-memory) và tự cắt tỉa thông qua cơ chế loại bỏ
+LRU.
+
+## Các anti-pattern cần tránh {#anti-patterns}
+
+- **Cho rằng hết hạn cache đồng nghĩa với thu hồi.** Xác minh JWT thuần túy không có
+  kho lưu trữ thu hồi (revocation store): việc xóa cache vẫn chấp nhận một token đã ký hợp lệ. Hãy sử dụng
+  preset shared-session hoặc một bước kiểm tra thẩm quyền tường minh để thu hồi.
+- **Đọc `jwtSecret` từ tệp cấu hình được commit.** Luôn inject
+  thông qua biến môi trường hoặc trình quản lý bí mật (secret manager).
+- **Bỏ qua các claim `issuer` và `audience`.** Nếu thiếu chúng, một token
+  được cấp cho tenant này có thể xác thực hợp lệ cho tenant khác. Luôn ghim chặt cả hai.
+- **Sử dụng `serviceKey` từ trình duyệt.** Service key bỏ qua
+  các chính sách theo phạm vi người dùng. Chỉ dành riêng nó cho các machine client đáng tin cậy.
+
+## Phiên dùng chung giữa các backend {#shared-sessions-across-backends}
+
+[Preset shared-session](./shared-session.md) được tích hợp sẵn cấu hình việc xác thực
+claim JWT, kiểm tra session-registry và một tùy chọn dự phòng canonical-store.
+Hãy đọc tài liệu đó trước khi xây dựng một hệ thống xác thực đa backend.
+
+## Chính sách vai trò và quyền di động {#portable-role-and-permission-policy}
+
+Sử dụng [`@omnitron-dev/access`](../../auth/access-policy.md) cho chính sách dùng chung giữa trình duyệt và máy chủ
+mà không cần cài đặt hạ tầng JWT. `titan-auth/access` vẫn được giữ lại như một
+facade tương thích. Mô-đun JWT và preset shared-session là các bộ điều hợp (adapter) tùy chọn.
+
+## Xem thêm {#see-also}
+
+- [Xác thực Netron](../netron/authentication.md) — framework chính sách
+  (`BuiltInPolicies`, `PolicyEngine`) cho phân quyền chi tiết
+- [`@RequireAuth`](#requireauthoptions) — so với `@Public({ auth: …  })`
+  (dạng nội tuyến trên `@Public`)

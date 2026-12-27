@@ -1,0 +1,177 @@
+---
+sidebar_position: 2
+id: "id/titan/modules/module-map"
+slug: "/id/docs/titan/modules/module-map"
+title: "Peta modul"
+description: "Dependensi paket, adaptor opsional, dan batas integrasi milik aplikasi."
+locale: "id"
+canonicalId: "titan/modules/module-map"
+canonicalSha256: "6ab48a58e6cb3f46"
+---
+
+# Peta modul {#module-map}
+
+Gambaran menyeluruh dari setiap modul dalam ekosistem Titan — siapa
+bergantung pada siapa, siapa yang dapat menggantikan siapa, dan kombinasi
+mana yang muncul di backend nyata.
+
+## Grafik dependensi {#dependency-graph}
+
+```mermaid
+flowchart LR
+  Lock[titan-lock] -- managed client --> Redis[titan-redis]
+  Discovery[titan-discovery] -. managed or explicit client .-> Redis
+  Rate[titan-ratelimit] -. Redis storage .-> Redis
+  Notify[titan-notifications] -. optional managed connection settings .-> Redis
+  Cache[titan-cache] -- caller supplied --> L2[IL2CacheAdapter]
+  Scheduler[titan-scheduler] -- caller supplied --> Persistence[Persistence provider]
+  PM[titan-pm] -- package dependency --> Metrics[titan-metrics]
+  Lumen[titan-lumen] -- package dependency --> Database[titan-database]
+  Mailer[titan-mailer] -. notifications entry .-> Notify
+```
+
+Diagram ini menamai koneksi atau sisi paket. Ini tidak menyiratkan bahwa suatu
+fitur berjalan secara otomatis. Cache token JWT bersifat internal pada `titan-auth`;
+ia tidak menggunakan `titan-cache`. Preferensi notifikasi menggunakan penyimpanan Redis atau
+`IPreferenceStore` aplikasi, bukan modul basis data implisit. Health menerima
+koneksi melalui opsinya. Relay menerima transport/sink aplikasi.
+
+## Jejak instalasi {#install-footprint}
+
+Tabel ini mencantumkan **dependensi runtime pihak ketiga yang dideklarasikan oleh setiap paket**,
+tidak termasuk paket internal Omnitron dan paket deklarasi TypeScript. Tabel ini tidak
+mengklaim adanya konektor untuk setiap pustaka yang tercantum. Versi berasal dari rilis
+ruang kerja dan lockfile yang dipilih.
+
+| Paket | Pustaka runtime |
+| --- | --- |
+| `titan-auth` | `jose`, `reflect-metadata` |
+| `titan-cache` | `msgpackr`, `reflect-metadata` |
+| `titan-database` | `@kysera/audit`, `@kysera/core`, `@kysera/dal`, `@kysera/dialects`, `@kysera/executor`, `@kysera/infra`, `@kysera/migrations`, `@kysera/repository`, `@kysera/rls`, `@kysera/soft-delete`, `@kysera/timestamps`, `kysely`, `zod` |
+| `titan-discovery` | `ioredis` |
+| `titan-events` | `node-cron`, `zod` |
+| `titan-health` | — |
+| `titan-lock` | — |
+| `titan-lumen` | `@modelcontextprotocol/server`, `typescript`, `zod` |
+| `titan-mailer` | `nodemailer`, `reflect-metadata` |
+| `titan-metrics` | — |
+| `titan-notifications` | `ioredis`, `minimatch`, `msgpackr`, `reflect-metadata` |
+| `titan-pm` | `pino`, `reflect-metadata` |
+| `titan-ratelimit` | `reflect-metadata` |
+| `titan-redis` | `ioredis` |
+| `titan-scheduler` | `cron-parser`, `node-cron`, `reflect-metadata` |
+| `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
+| `titan-telemetry-relay` | — |
+
+Inti Titan menggunakan Pino untuk pencatatan log, Zod untuk validasi, `ws` untuk transport WebSocket,
+`yaml` untuk konfigurasi YAML, dan paket internal Netron/codec. Dekorator RLS
+bawaan menggunakan Kysera RLS. `titan-auth` menggunakan `jose` dan cache tokennya sendiri;
+`titan-metrics` tidak memiliki pustaka metrik runtime eksternal.
+
+Peer dependency bersifat terpisah: sebagian besar paket memerlukan Titan. Driver basis data (`pg`, `mysql2`,
+`better-sqlite3`) dan Kysely untuk penyimpanan SQL metrik bergantung pada backend yang dipilih.
+Paket notifikasi mendeklarasikan peer pustaka email/SMS/push opsional, tetapi entri
+akarnya menyediakan kelas dasar abstrak, bukan integrasi Twilio/FCM/SMTP siap pakai.
+Gunakan `titan-mailer/notifications` untuk kanal Nodemailer konkret.
+
+## Stack umum {#common-stacks}
+
+### Layanan API Web {#web-api-service}
+
+Mulailah dengan Config dan Logger, lalu pilih auth, database, cache, health, atau metrics
+sesuai kebutuhan aplikasi. Cache memori dan verifikasi JWT tidak memerlukan Redis.
+Tambahkan adaptor L2 yang dikonfigurasi hanya ketika caching bersama diperlukan.
+
+### Armada worker {#worker-fleet}
+
+Gunakan `titan-pm` untuk worker, `titan-scheduler` untuk pengiriman terjadwal, dan penyedia
+kunci yang dihubungkan secara eksplisit untuk pemicuan scheduler terkoordinasi. Kunci tidak membuat efek
+eksternal menjadi tepat satu kali. Simpan idempotensi dan hasil bisnis secara persisten di batas
+transaksi operasi. Lihat [Armada worker](../recipes/worker-fleet.md).
+
+### Gateway notifikasi {#notification-gateway}
+
+Gunakan `titan-notifications` untuk operasi transport/kanal dan jalur event terpisah
+`NotificationPublisher` / `NotificationWorkerService` saat menyimpan
+notifikasi dan memberi sinyal ke klien. Untuk pengiriman SMTP yang tahan lama, gunakan worker
+outbox SQL milik mailer. Jalur-jalur ini memiliki payload dan persyaratan siklus hidup yang berbeda.
+
+### Aplikasi multi-instans {#multi-instance-app}
+
+Tambahkan `titan-discovery` ketika peer memerlukan registri Redis. Modul ini dapat menjembatani ke
+koneksi Redis terkelola atau membuka koneksi eksplisit. Pastikan bahwa integrasi Netron
+benar-benar telah diinisialisasi sebelum mengandalkan alamat yang ditemukan.
+
+### Node edge / offline {#edge--offline-node}
+
+Relay telemetri dengan WAL persisten mencoba ulang batch yang tertahan. Aplikasi
+memiliki tanggung jawab atas autentikasi, commit sink, dan deduplikasi. Penerimaan memori dan retensi
+WAL yang terbatas menyisakan celah kehilangan data; lihat [pengiriman dan pemulihan](./telemetry-relay.mdx#delivery-and-recovery).
+
+## Modul serupa — kapan memilih yang mana? {#similar-modules--when-which}
+
+| Kebutuhan | Permukaan | Batasan |
+| --- | --- | --- |
+| Event dalam proses | `titan-events` | Riwayat di memori, tanpa broker lintas proses yang persisten |
+| Transport notifikasi | `titan-notifications` | Redis Streams/Rotif secara default; konfigurasikan kanal dan konsumen |
+| Email transaksional | `titan-mailer` | Penerimaan SMTP; outbox SQL yang tahan lama adalah jalur terpisah |
+| Eksekusi terjadwal | `titan-scheduler` | Daftarkan handler setiap kali boot; closure yang diserialisasi tidak dapat dipulihkan |
+| Supervisi proses | `titan-pm` | Kepemilikan eksplisit atas spawn/pool/shutdown |
+| Riwayat metrik | `titan-metrics` | Registri ditambah riwayat terantre/persisten terpisah |
+| Pengiriman telemetri generik | `titan-telemetry-relay` | Transport dan sink disediakan oleh pemanggil |
+| Byte objek | `titan-storage` | Aplikasi memiliki transaksi otorisasi dan metadata |
+| Layanan dokumen | `titan-lumen` | Konfigurasikan akses dokumen dan penyimpanan penulisan secara eksplisit |
+
+## Matriks penggantian / tumpang tindih {#replacement--overlap-matrix}
+
+| Perbandingan | Perbedaan |
+| --- | --- |
+| Cache vs Redis | Cache menambahkan eviction, serialisasi, dan tingkatan lokal; Redis saja tidak membuat adaptor cache |
+| Event vs notifikasi | Handler/riwayat lokal vs pengiriman transport dan kanal |
+| Scheduler vs kunci | Timer menentukan kapan memanggil; kunci mengoordinasikan lease, bukan penyelesaian yang tahan lama |
+| Metrics vs `prom-client` | Titan memiliki penyimpanan deret waktu dan registri terpisah; keluaran teks opsional bukanlah kesetaraan API |
+| Health vs probe HTTP | Health mengembalikan hasil; listener HTTP harus merutekannya |
+| Mailer vs basis email notifikasi | Mailer mengimplementasikan pengiriman SMTP; basis notifikasi adalah titik ekstensi |
+
+## Posisi Redis {#where-redis-sits}
+
+| Konsumen | Perilaku koneksi |
+| --- | --- |
+| Lock | Memilih `redisClientName` melalui `REDIS_MANAGER` |
+| Discovery | Menggunakan klien internal manajer kecuali `redisUrl` / `redisOptions` membuat koneksi mandiri |
+| Rate limit | Menguraikan token klien default saat menggunakan Redis; factory asinkron saat ini juga menyuntikkannya untuk opsi memori |
+| Notifications | `redis` eksplisit diprioritaskan; jika tidak, menurunkan koneksi Rotif dari pengaturan klien terkelola; tanpa keduanya, transport default ke localhost |
+| Cache | Memerlukan adaptor L2 yang disediakan; `ioredis` mentah tidak mengimplementasikan kontrak adaptor tersebut |
+| Scheduler | `RedisPersistenceProvider` menerima kliennya dari aplikasi |
+
+Konfigurasikan klien bernama di `TitanRedisModule.forRoot({ clients: [...] })`.
+`forFeature(['name'])` mengekspos token untuk klien yang sudah diketahui manajer;
+ia tidak membuat server yang dikonfigurasi terpisah atau pilihan basis data. Gunakan
+awalan kunci dan ACL server secara sengaja. Resep berbasis nomor DB tidak portabel
+ke Redis Cluster dan tidak mengisolasi kanal pub/sub.
+
+## Urutan siklus hidup — dari awal hingga akhir {#lifecycle-order--first-to-last}
+
+Titan mengurutkan dependensi modul yang dideklarasikan dan membuang penyedia yang dilacak. Titan
+tidak dapat menyimpulkan dependensi yang dibuat oleh closure, variabel global, atau pemanggilan
+konstruktor manual. Tidak ada urutan universal seperti cache-sebelum-auth atau
+metrics-sebelum-relay: paket-paket tersebut tidak mendeklarasikan sisi dependensi itu.
+
+Baca [referensi siklus hidup](./lifecycle-reference.mdx). Untuk worker dan adaptor
+yang dikelola secara manual, hentikan produser, tunggu pekerjaan yang sedang berjalan, lalu flush/tutup
+penyimpanan dan koneksinya.
+
+## Memilih tingkatan yang tepat {#picking-the-right-tier}
+
+Built-in mengidentifikasi titik masuk yang dikirimkan bersama Titan; official mengidentifikasi paket
+yang dikelola di ruang kerja ini; community mengidentifikasi paket pihak ketiga. Pilihlah
+berdasarkan API yang diimplementasikan dan kontrak backend. Lencana asal bukanlah sertifikasi stabilitas,
+performa, atau ketahanan.
+
+## Lihat juga {#see-also}
+
+- [Indeks modul](./index.mdx) — daftar datar berdasarkan tingkatan
+- [Membuat modul](../modules-system/authoring-modules.md) —
+  konvensi yang diikuti oleh setiap modul resmi
+- [Resep](../recipes/index.md) — kombinasi konkret yang memecahkan
+  masalah nyata

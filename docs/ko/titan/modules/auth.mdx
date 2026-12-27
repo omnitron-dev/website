@@ -1,0 +1,297 @@
+---
+id: "ko/titan/modules/auth"
+slug: "/ko/docs/titan/modules/auth"
+title: "Titan 인증 (titan-auth)"
+description: "JWT 검증을 구성하고 인증된 신원을 Titan 서비스 호출에 연결합니다."
+locale: "ko"
+canonicalId: "titan/modules/auth"
+canonicalSha256: "3f4a9f8559ab509e"
+---
+
+# titan-auth {#titan-auth}
+
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
+
+:::info
+이 페이지에서는 JWT 검증, 키 선택, 캐싱 및 서명된 리소스 토큰을 다룹니다. 일반적인 계정 로그인과 세션 발급은 애플리케이션이나 프리셋에 속합니다. **인가(authorisation)** 영역(권한, 역할, ABAC, 사용자별 재정의, RLS 브리지, 감사)에 대해서는 [인증 및 인가](../../auth/index.md) 섹션부터 살펴보세요. `titan-auth`는 그 기반이 되는 모듈입니다.
+
+`pv` 클레임 도입 이전 배포에서 마이그레이션하려면 [Auth v1 → v2 마이그레이션 가이드](../migrations/auth-1-to-2.md)를 참조하세요.
+:::
+
+HS256 / RS256 / ES256 지원, 원격 JWKS, `kid` 헤더를 통한 다중 키 로테이션, LRU 토큰 캐시, 서명된 URL 서비스, Bearer/API 키 미들웨어를 제공하는 JWT 인증 모듈입니다. 검증과 서명된 리소스 토큰에는 `jose`를 사용합니다. 검증 키 맵은 여러 HS256 시크릿을 허용하며, 키와 로테이션 정책은 애플리케이션에서 제공합니다.
+
+```bash
+pnpm add @omnitron-dev/titan-auth
+```
+
+## 필요한 경우 {#when-you-need-it}
+
+- **인바운드 API 인증.** 핫 패스(hot path)에서 매번 다시 디코딩하지 않고 모든 RPC 호출에서 Bearer 토큰이나 API 키를 검증합니다.
+- **내부 서비스 간 통신.** 신뢰할 수 있는 머신 클라이언트에 서비스 키 경로를 사용합니다.
+- **서명된 URL.** 서버 측 세션 조회 없이 시간 제한이 있는 서명된 다운로드 / 웹훅 URL을 제공합니다.
+- **무중단 키 로테이션.** `kid` 헤더 레지스트리를 통해 재로그인을 강제하지 않고 서명 키를 교체합니다.
+
+## 페어링된 애플리케이션의 소유자 복구 {#owner-recovery-protocol}
+
+애플리케이션을 커미셔닝된 컨트롤러와 통합할 때는 `@omnitron-dev/titan-auth/owner-recovery`의 서명된 프로토콜 타입과 검증 함수를 사용하세요. `RecoveryIntent`는 설치, 애플리케이션, 계정 및 작업을 식별합니다. 페어링된 권한(authority), 원래 의도(intent), 계정의 현재 자격 증명 리비전과 대조하여 권한 부여(grant)를 확인합니다.
+
+자격 증명 업데이트, 세션 폐기, 최종 영수증(receipt)을 모든 애플리케이션 레플리카가 공유하는 하나의 데이터베이스 트랜잭션에 함께 유지하세요. 응답이 유실된 경우 원래 작업을 사용하여 영수증을 조회합니다. Netron은 감사 추적(audit trail)에서 복구 페이로드를 제외합니다. 브라우저 대상 핸들러는 `@omnitron-dev/titan/netron/auth`의 `readRequestOrigin`을 사용하여 실제 요청 출처(origin)를 확인할 수 있습니다. [소유자 워크플로](../../omnitron/auth-rbac.md#installation-owner-recovery) · [프로토콜 및 승인 기준](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## 빠른 시작 {#quickstart}
+
+### HS256 (대칭 키 — 가장 간단함) {#hs256-symmetric--simplest}
+
+```typescript
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({
+      algorithm:    'HS256',
+      jwtSecret:    env.JWT_SECRET,
+      issuer:       'my-app',
+      audience:     'my-api',
+      cacheEnabled: true,
+      cacheMaxSize: 1_000,
+      cacheTTL:     300_000,           // 5 min
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### JWKS를 사용한 RS256 / ES256 (외부 IDP) {#rs256--es256-with-jwks-external-idp}
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'RS256',
+  jwksUrl:   'https://auth.example.com/.well-known/jwks.json',
+  issuer:    'https://auth.example.com',
+  audience:  'my-api',
+})
+```
+
+JWKS는 첫 번째 검증 시 지연 로드(lazy-fetch)되어 캐시됩니다.
+
+### 비동기 구성 {#async-configuration}
+
+```typescript
+TitanAuthModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    algorithm: 'HS256',
+    jwtSecret: config.get('auth.jwtSecret'),
+    issuer:    config.get('auth.issuer'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `IAuthModuleOptions` {#iauthmoduleoptions}
+
+| 옵션              | 타입                                  | 기본값       |
+| ------------------- | ------------------------------------- | ------------- |
+| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`     |
+| `jwtSecret`         | `string`                              | —             |
+| `jwksUrl`           | `string`                              | —             |
+| `issuer`            | `string`                              | —             |
+| `audience`          | `string`                              | —             |
+| `serviceKey`        | `string` — 서비스 수준 API 키      | —             |
+| `anonKey`           | `string` — 익명 API 키          | —             |
+| `verificationKeys`  | `Record<string, string>` — HS256 로테이션용 kid → 시크릿 레지스트리 | — |
+| `requireKid`        | `boolean` — `kid` 헤더가 없는 HS256 토큰 거부 | `false` |
+| `defaultTenantId`   | `string`                              | `'default'`   |
+| `cacheEnabled`      | `boolean`                             | `true`        |
+| `cacheMaxSize`      | `number`                              | `1_000`       |
+| `cacheTTL`          | `number` (ms)                         | `300_000`     |
+| `urlSigningKey`     | `string` (미지정 시 `jwtSecret`으로 대체)  | —             |
+| `isGlobal`          | `boolean`                             | `false`       |
+
+## `JWTService` {#jwtservice}
+
+검증, 컨텍스트 생성 및 서명된 URL 발급을 위해 주입되는 서비스입니다.
+
+```typescript
+import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'admin' })
+class AdminService {
+  constructor(@Inject(JWT_SERVICE_TOKEN) private readonly jwt: IJWTService) {}
+
+  @Public()
+  async whoIs(token: string) {
+    return this.jwt.createContext(token);
+  }
+}
+```
+
+### 토큰 검증 {#token-verification}
+
+| 메서드                          | 반환 타입                             | 비고                                          |
+| ------------------------------- | ----------------------------------- | ---------------------------------------------- |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | 캐시 우선 조회; `TokenExpiredError` / `InvalidTokenError` 발생 |
+| `createContext(token)`          | `Promise<IAuthContext>`             | 편의 메서드 — 검증 후 인증 컨텍스트로 래핑  |
+| `clearCache()`                  | `void`                              | 캐시된 모든 토큰 삭제                        |
+| `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
+
+### 서명된 URL {#signed-urls}
+
+| 메서드                                            | 반환 타입               |
+| ------------------------------------------------- | --------------------- |
+| `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
+| `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
+
+```typescript
+const token = await this.jwt.createSignedToken(
+  { resource: `download/${fileId}`, userId },
+  3600,                              // 1 hour expiry
+);
+
+const url = `https://api.example.com/files/${fileId}?token=${token}`;
+```
+
+## `AuthMiddleware` {#authmiddleware}
+
+들어오는 요청에서 자격 증명을 추출하고 검증하여 `IAuthContext`를 반환합니다.
+
+```typescript
+import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(AUTH_MIDDLEWARE_TOKEN) private readonly auth: IAuthMiddleware) {}
+
+  @Public()
+  async whoami(request: IRequestLike) {
+    return this.auth.authenticate(request);   // anonymous fallback if no credentials
+  }
+
+  @Public()
+  async listMine(request: IRequestLike) {
+    return this.auth.authenticateRequired(request);   // throws UnauthorizedError if anonymous
+  }
+}
+```
+
+| 메서드                                 | 반환 타입                              | 비고                                                  |
+| -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | 자격 증명이 없으면 익명(anonymous)으로 폴백       |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | 유효한 자격 증명이 없으면 `UnauthorizedError` 발생      |
+| `extractToken(request)`                | `string \| null`                     | 헤더에서 Bearer 토큰 추출                         |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | 상수 시간(constant-time) 비교 — 타이밍 공격 방어 |
+
+인증 체인: Bearer 토큰 (JWT) → 서비스 키 API 키 → 익명 키 API 키 → 익명 컨텍스트.
+
+## 데코레이터 {#decorators}
+
+```typescript
+import {
+  RequireAuth,
+  RequireServiceAuth,
+  RequireAdminAuth,
+  RequireRole,
+  Public,
+} from '@omnitron-dev/titan-auth';
+```
+
+### `@RequireAuth(options?)` {#requireauthoptions}
+
+```typescript
+@Public()
+@RequireAuth({ roles: ['admin'], allowAnonymous: false })
+async deleteUser(request: IRequestLike, userId: string) {
+  // this.__authContext__ is set by the decorator after successful auth
+}
+```
+
+| 옵션           | 타입       | 기본값         |
+| ---------------- | ---------- | --------------- |
+| `roles`          | `string[]` | —               |
+| `allowAnonymous` | `boolean`  | `false`         |
+| `message`        | `string`   | (기본 401 메시지)   |
+
+데코레이터는 인스턴스의 `__authMiddleware__`에서 미들웨어를 조회하므로, 해당 위치에 주입해야 합니다. 인증이 성공하면 확인된 컨텍스트가 인스턴스의 `__authContext__`에 저장됩니다.
+
+### 단축 데코레이터 {#shorthands}
+
+| 데코레이터                 | 동등한 표현                                              |
+| ------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`               |
+| `@Public()`               | 이 메서드 또는 클래스에서 인증 건너뛰기                       |
+
+## 다중 키 로테이션 (HS256) {#multi-key-rotation-hs256}
+
+`kid`를 키로 사용하여 여러 키를 등록하면 재로그인을 강제하지 않고도 서명 시크릿을 교체할 수 있습니다:
+
+```typescript
+TitanAuthModule.forRoot({
+  algorithm: 'HS256',
+  jwtSecret: env.JWT_SECRET_CURRENT,                 // for new tokens
+  verificationKeys: {
+    '2025-q1': env.JWT_SECRET_OLD_Q1,               // accept tokens signed with old key
+    '2025-q2': env.JWT_SECRET_CURRENT,
+  },
+  requireKid: false,                                  // accept tokens without kid (legacy)
+})
+```
+
+검증 시 키 확인 순서:
+
+1. `jwksUrl`이 구성된 경우 JWKS를 통한 RS256/ES256.
+2. `kid` 헤더가 있는 HS256 → `verificationKeys`에서 조회. 알 수 없는 `kid`인 경우 거부.
+3. `kid`가 없는 HS256 → `requireKid: true`가 아닌 경우 레거시 단일 시크릿 경로.
+
+활성화된 모든 토큰이 만료된 후에는 `verificationKeys`에서 폐기된 키를 제거하여 로테이션을 완료합니다.
+
+## 인증 흐름 {#auth-flow}
+
+```mermaid
+flowchart LR
+  Req[Incoming request]
+  Req --> Mw[AuthMiddleware.authenticate]
+  Mw --> Bearer{Bearer token?}
+  Bearer -- yes --> Verify[JWTService.verify]
+  Verify -- valid --> Ctx[IAuthContext]
+  Verify -- invalid --> Err1[UnauthorizedError]
+  Bearer -- no --> ApiKey{API key?}
+  ApiKey -- service --> CtxSvc[service-role context]
+  ApiKey -- anon --> CtxAnon[anonymous context]
+  ApiKey -- none --> AnonFallback{authenticate or required?}
+  AnonFallback -- authenticate --> CtxAnon
+  AnonFallback -- required --> Err1
+```
+
+## 토큰 {#tokens}
+
+| 토큰                       | 용도                                       |
+| --------------------------- | --------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                  |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                              |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (동일한 인스턴스, 더 좁은 인터페이스) |
+| `AUTH_OPTIONS_TOKEN`        | 확인된 옵션 번들                       |
+
+## 생명주기 {#lifecycle}
+
+두 서비스 모두 명시적인 생명주기 훅을 구현하지 않습니다. JWKS는 지연 로드되며, 토큰 캐시는 인메모리로 동작하고 LRU 축출(eviction)을 통해 크기를 스스로 조절합니다.
+
+## 안티패턴 {#anti-patterns}
+
+- **캐시 만료를 폐기(revocation)로 간주하는 것.** 일반 JWT 검증에는 폐기 저장소가 없으므로 캐시를 비워도 유효한 서명된 토큰은 여전히 수락됩니다. 폐기 처리를 위해서는 공유 세션 프리셋이나 명시적인 권한 확인을 사용하세요.
+- **저장소에 커밋된 설정에서 `jwtSecret`을 읽는 것.** 항상 환경 변수나 시크릿 관리자를 통해 주입하세요.
+- **`issuer` 및 `audience` 클레임을 생략하는 것.** 이 클레임이 없으면 한 테넌트용으로 발급된 토큰이 다른 테넌트에서도 검증될 수 있습니다. 항상 두 값을 모두 고정하세요.
+- **브라우저에서 `serviceKey`를 사용하는 것.** 서비스 키는 사용자 범위 정책을 우회합니다. 신뢰할 수 있는 머신 클라이언트 전용으로 사용하세요.
+
+## 백엔드 간 공유 세션 {#shared-sessions-across-backends}
+
+기본 제공되는 [공유 세션 프리셋](./shared-session.md)은 JWT 클레임 검증, 세션 레지스트리 확인 및 선택적 정식 저장소(canonical-store) 폴백을 구성합니다. 다중 백엔드 인증 시스템을 구성하기 전에 먼저 읽어보세요.
+
+## 이식 가능한 역할 및 권한 정책 {#portable-role-and-permission-policy}
+
+JWT 인프라를 설치하지 않고도 브라우저/서버 공통 정책을 사용하려면 [`@omnitron-dev/access`](../../auth/access-policy.md)를 사용하세요. `titan-auth/access`는 호환성 파사드(facade)로 남아 있습니다. JWT 모듈과 공유 세션 프리셋은 선택적 어댑터입니다.
+
+## 참고 항목 {#see-also}
+
+- [Netron 인증](../netron/authentication.md) — 세밀한 인가를 위한 정책 프레임워크(`BuiltInPolicies`, `PolicyEngine`)
+- [`@RequireAuth`](#requireauthoptions) — `@Public({ auth: …  })` (`@Public`의 인라인 형식)와의 비교

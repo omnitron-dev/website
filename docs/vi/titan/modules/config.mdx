@@ -1,0 +1,430 @@
+---
+id: "vi/titan/modules/config"
+slug: "/vi/docs/titan/modules/config"
+title: "Mô-đun ConfigModule"
+description: "Tải các nguồn cấu hình, xác thực giá trị và quản lý thay đổi với ConfigModule tích hợp sẵn."
+locale: "vi"
+canonicalId: "titan/modules/config"
+canonicalSha256: "18c917c1798867c5"
+---
+
+# Mô-đun ConfigModule {#configmodule}
+
+<span class="module-badge">tích hợp sẵn · @omnitron-dev/titan · /module/config</span>
+
+Cấu hình phân lớp, được xác thực và hỗ trợ nạp lại nóng (hot-reload). Được **tự động nạp** như một mô-đun cốt lõi bởi mọi ứng dụng Titan (trừ khi đặt `disableCoreModules: true`). Không cần cài đặt thêm — mô-đun này đi kèm sẵn bên trong `@omnitron-dev/titan`.
+
+## Khi nào bạn cần dùng {#when-you-need-it}
+
+Mọi backend có quy mô đáng kể đều có cấu hình thay đổi theo môi trường, bí mật (secret) và mục tiêu triển khai. ConfigModule cung cấp:
+
+- **Nguồn phân lớp** — giá trị mặc định từ tệp nằm dưới lớp ghi đè theo môi trường, dưới lớp ghi đè từ biến môi trường và dưới lớp ghi đè từ dòng lệnh.
+- **Xác thực lược đồ khi khởi động** — cấu hình sai sẽ báo lỗi ngay lập tức thay vì đợi đến lần gọi dịch vụ phụ thuộc đầu tiên.
+- **Nạp lại nóng (Hot reload)** — thay đổi cấu hình dựa trên tệp mà không cần khởi động lại (dùng cho mức độ log, cờ tính năng hoặc bất kỳ thứ gì an toàn để hoán đổi trực tiếp).
+- **Tiêm phụ thuộc có kiểu (Typed injection)** — `@Config('database.url')` trả về đúng kiểu của lược đồ thay vì `string | undefined`.
+- **Nạp lại nguyên tử (Atomic reload)** — nếu quá trình xác thực khi nạp lại thất bại, cấu hình cũ vẫn được giữ nguyên; không có trạng thái cập nhật nửa vời.
+
+## Khởi động nhanh {#quickstart}
+
+```typescript
+import { z } from '@omnitron-dev/titan/validation';
+import { ConfigModule } from '@omnitron-dev/titan/module/config';
+
+const AppConfigSchema = z.object({
+  port:     z.number().int().min(1).max(65535),
+  database: z.object({ url: z.string().url() }),
+  cache:    z.object({ ttlMs: z.number().int().positive().default(60_000) }),
+});
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      schema:  AppConfigSchema,
+      sources: [
+        { type: 'file', path: 'config/default.yaml' },
+        { type: 'file', path: 'config/local.yaml', optional: true },
+        { type: 'env',  prefix: 'APP_' },
+      ],
+      validateOnStartup: true,
+      watchForChanges:   true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+## `IConfigModuleOptions` {#iconfigmoduleoptions}
+
+| Tùy chọn              | Kiểu                                                       |
+| --------------------- | ---------------------------------------------------------- |
+| `sources`           | `ConfigSource[]` (độ ưu tiên — nguồn sau ghi đè nguồn trước) |
+| `schema`            | `AnyZodSchema`                                             |
+| `environment`       | `string` (mặc định: `process.env.NODE_ENV`)                |
+| `validateOnStartup` | `boolean`                                                  |
+| `watchForChanges`   | `boolean`                                                  |
+| `cache`             | `{ enabled, ttl? }` — TTL tính bằng ms                     |
+| `strict`            | `boolean` — ném lỗi khi thiếu giá trị bắt buộc            |
+| `logger`            | `any`                                                      |
+| `global`            | `boolean`                                                  |
+
+> **Thứ tự ưu tiên rất quan trọng.** Các nguồn được xử lý từ đầu đến cuối; các nguồn sau sẽ ghi đè lên các nguồn trước trong quá trình hợp nhất sâu (deep merge). Hãy đặt các giá trị mặc định đã commit lên đầu, các giá trị ghi đè cho môi trường dev ở thứ hai, và các bí mật lấy từ môi trường ở cuối cùng.
+
+## Kiểu hợp nhất `ConfigSource` {#configsource-union}
+
+Năm loại nguồn đều có cấu trúc rõ ràng:
+
+```typescript
+type ConfigSource =
+  | { type: 'file';   path, format?, encoding?, transform?, optional? }
+  | { type: 'env';    prefix?, separator?, transform? }
+  | { type: 'argv';   prefix? }
+  | { type: 'object'; data }                                  // ← `data`, not `value`
+  | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
+```
+
+Các tệp tự động nhận diện định dạng qua phần mở rộng (`json`, `yaml`, `toml`, `ini`, `env`). Biến môi trường được chuyển thành đường dẫn lồng nhau thông qua `separator` (mặc định là `'__'`).
+
+→ Xem [Cấu hình / Nguồn cấu hình](../configuration/sources.md) để biết tài liệu tham chiếu đầy đủ cho từng loại nguồn.
+
+## Các dịch vụ {#services}
+
+| Lớp                       | Mục đích                                                |
+| --------------------------- | ------------------------------------------------------ |
+| `ConfigService`             | API chính — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
+| `ConfigLoaderService`       | Tải cấu hình từ các nguồn khi khởi động                 |
+| `ConfigValidatorService`    | Chạy quá trình xác thực lược đồ                         |
+| `ConfigWatcherService`      | Trình theo dõi nạp lại nóng (khi `watchForChanges: true`) |
+
+### API `ConfigService` {#configservice-api}
+
+```typescript
+import { Inject, Service } from '@omnitron-dev/titan';
+import { ConfigService, CONFIG_SERVICE_TOKEN } from '@omnitron-dev/titan/module/config';
+
+@Service('users@1.0.0')
+class UsersService {
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
+
+  @Public()
+  async findById(id: string) {
+    const ttlSeconds = this.config.get<number>('cache.ttlSeconds', 60);
+    // Pass ttlSeconds to your cache layer; Titan cache TTLs are in seconds.
+    return { id, ttlSeconds };
+  }
+}
+```
+
+| Phương thức                     | Mục đích                                                  |
+| ------------------------------- | -------------------------------------------------------- |
+| `get<T>(path, defaultValue?)`   | Đọc giá trị có kiểu tại đường dẫn phân tách bằng dấu chấm |
+| `set(path, value)`              | Ghi giá trị tại runtime (không lưu bền vững)             |
+| `has(path)`                     | Kiểm tra sự tồn tại                                      |
+| `getAll()`                      | Bản chụp (snapshot) của toàn bộ đối tượng cấu hình       |
+| `getTyped<T>(schema, path?)`    | Đọc có xác thực — chạy lược đồ trên cây con tại `path`   |
+| `validate(schema?)`             | Xác thực theo một lược đồ (trả về `IConfigValidationResult`) |
+| `reload()`                      | Buộc tải lại toàn bộ nguồn; hoàn tác (rollback) nếu xác thực thất bại |
+| `onChange(listener)`            | Đăng ký lắng nghe thay đổi; trả về hàm `unsubscribe`      |
+| `getMetadata()`                 | Thông tin nguồn gốc, dấu thời gian lúc tải               |
+| `environment` (getter)          | Chuỗi môi trường đã cấu hình                             |
+
+## Các Decorator {#decorators}
+
+```typescript
+import {
+  Config, InjectConfig, ConfigSchema, Configuration,
+  ConfigWatch, ConfigDefaults, ConfigProvider,
+} from '@omnitron-dev/titan/module/config';
+```
+
+| Decorator                  | Tác dụng                                                  |
+| -------------------------- | ------------------------------------------------------- |
+| `@Config(path, default?)`  | Tiêm một giá trị đơn lẻ                                  |
+| `@InjectConfig()`          | Tiêm toàn bộ `ConfigService`                             |
+| `@ConfigSchema(schema)`    | Lược đồ Zod cấp lớp cho cây con cấu hình của lớp này    |
+| `@Configuration(prefix?)`  | Ràng buộc một lớp như một góc nhìn có kiểu của một cây con cấu hình |
+| `@ConfigWatch(path)`       | Phương thức chạy khi đường dẫn được theo dõi thay đổi   |
+| `@ConfigDefaults({...})`   | Cung cấp giá trị mặc định cấp lớp                       |
+| `@ConfigProvider(name)`    | Lớp cung cấp cấu hình tùy chỉnh                         |
+
+```typescript
+@Service('users@1.0.0')
+class UsersService {
+  @Config('cache.ttlMs', 60_000)
+  private readonly cacheTtl!: number;
+
+  @InjectConfig()
+  private readonly config!: ConfigService;
+
+  @ConfigWatch('cache.ttlMs')
+  async onCacheTtlChange(newTtl: number) {
+    this.cache.setDefaultTtl(newTtl);
+  }
+}
+```
+
+### Lớp cấu hình được ràng buộc {#bound-configuration-class}
+
+```typescript
+@Configuration('cache')
+class CacheConfig {
+  @Config('ttlMs', 60_000)    ttlMs!: number;
+  @Config('maxItems', 10_000) maxItems!: number;
+}
+
+// Inject the typed view directly:
+constructor(private readonly cache: CacheConfig) {}
+```
+
+`@Configuration` là mẫu thiết kế tiện dụng nhất cho một dịch vụ cần nhiều giá trị cấu hình — lớp có kiểu này đồng thời đóng vai trò như tài liệu mô tả các cấu hình mà dịch vụ tiêu thụ.
+
+## Các Token {#tokens}
+
+| Token                              | Mục đích                              |
+| ---------------------------------- | ------------------------------------ |
+| `CONFIG_SERVICE_TOKEN`             | Tiêm `ConfigService`                 |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | Tiêm `ConfigLoaderService`           |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Tiêm `ConfigValidatorService`        |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | Tiêm `ConfigWatcherService`          |
+| `CONFIG_OPTIONS_TOKEN`             | Gói tùy chọn đã phân giải            |
+| `CONFIG_SCHEMA_TOKEN`              | Lược đồ toàn cục                     |
+
+## Đường ống hợp nhất nguồn và xác thực {#source-merge--validation-pipeline}
+
+```mermaid
+flowchart LR
+  S1[file: default.yaml] --> Merge[deep merge<br/>last source wins]
+  S2[file: local.yaml]   --> Merge
+  S3[env: APP_*]         --> Merge
+  S4[argv: --app-*]      --> Merge
+  Merge --> Validate{schema?}
+  Validate -- valid --> Frozen[(config in service)]
+  Validate -- invalid --> Throw[/throw badRequest at boot/]
+  Frozen --> Watch{watchForChanges?}
+  Watch -- yes --> Watcher[file watchers fire reload]
+  Watcher --> Reload[reload sources<br/>+ revalidate]
+  Reload -- valid --> Frozen
+  Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
+```
+
+### Ngữ nghĩa nạp lại nguyên tử {#atomic-reload-semantics}
+
+`reload()` có tính **nguyên tử (atomic)**: khi xác thực thất bại sau khi nạp lại, dịch vụ sẽ hoàn tác về bản chụp cấu hình trước đó và ném lỗi. Bạn sẽ không bao giờ gặp tình trạng cấu hình bị cập nhật nửa vời bên trong `ConfigService.get` giữa chừng một lời gọi.
+
+```typescript
+try {
+  await config.reload();
+} catch (e) {
+  // Validation failed; the previous config is still active.
+  // Log and alert; the running app is not broken.
+  logger.error({ err: e }, 'config reload validation failed');
+}
+```
+
+## Cấu trúc khung đa môi trường {#multi-environment-scaffold}
+
+Một bố cục phổ biến trong production cho cấu hình phân lớp:
+
+:::filetree{title="config/"}
+- `default.yaml` — đã commit, giá trị mặc định dùng chung
+- `development.yaml` — đã commit, giá trị ghi đè cho dev
+- `staging.yaml` — đã commit, giá trị ghi đè cho staging
+- `production.yaml` — đã commit, giá trị an toàn cho prod không chứa bí mật
+- `local.yaml` — được git-ignore, dành riêng cho từng lập trình viên
+:::
+
+Kết nối các nguồn này lại:
+
+```typescript
+const env = process.env.NODE_ENV ?? 'development';
+
+ConfigModule.forRoot({
+  schema:      AppConfigSchema,
+  environment: env,
+  sources: [
+    { type: 'file', path: 'config/default.yaml' },
+    { type: 'file', path: `config/${env}.yaml`,  optional: false },
+    { type: 'file', path: 'config/local.yaml',    optional: true },
+    { type: 'env',  prefix: 'APP_' },
+    { type: 'argv', prefix: 'app-' },
+  ],
+  validateOnStartup: true,
+  watchForChanges:   env !== 'production',
+});
+```
+
+Độ ưu tiên (thấp → cao): giá trị mặc định → theo môi trường → local-dev → biến môi trường của tiến trình → tham số dòng lệnh (CLI argv). Các bí mật luôn đến từ `env` hoặc `argv`, không bao giờ nằm trong bất kỳ tệp nào đã commit.
+
+## Nguồn cấu hình từ xa {#remote-config-source}
+
+Nguồn `'remote'` lấy dữ liệu từ một endpoint HTTP khi khởi động:
+
+```typescript
+sources: [
+  { type: 'file', path: 'config/default.yaml' },
+  { type: 'remote',
+    url:     'https://config-server.internal/api/configs/my-api',
+    headers: { authorization: `Bearer ${process.env.CONFIG_TOKEN}` },
+    timeout: 5_000,
+  },
+  { type: 'env', prefix: 'APP_' },
+],
+```
+
+Trình tải tự động thử lại khi gặp lỗi tạm thời:
+- Tối đa **3 lần thử** tổng cộng cho mỗi nguồn từ xa.
+- Thời gian chờ tăng theo hàm mũ (exponential backoff) với độ nhiễu (jitter) ±30% (cơ sở 200 ms, tối đa 2 giây).
+- Chỉ thử lại với các lỗi **có thể thử lại** (5xx, 408/429, mã lỗi mạng errno, `AbortError` do quá thời gian chờ yêu cầu); lỗi 4xx hoặc 2xx nhưng phần thân (body) không hợp lệ sẽ thất bại ngay lập tức mà không thử lại.
+- Sau khi hết số lần thử, lỗi sẽ được ném ra — quá trình khởi động bị hủy.
+
+> Chính sách thử lại (số lần thử và backoff) được **cố định trong trình tải**, không thể cấu hình cho từng nguồn. `IRemoteConfigSource` có trường tùy chọn `retry?: number`, nhưng trình tải hiện tại không đọc trường này.
+
+Đối với các hệ thống tiêu thụ có thể bị ngắt kết nối khỏi máy chủ cấu hình, hãy kết hợp nguồn từ xa với nguồn tệp dự phòng:
+
+```typescript
+sources: [
+  { type: 'file',   path: 'config/default.yaml' },
+  { type: 'remote', url, optional: true },     // skipped on failure
+],
+```
+
+Khi đặt `optional: true`, lỗi từ nguồn từ xa sẽ được ghi log lại và quá trình khởi động vẫn tiếp tục chỉ với các giá trị mặc định từ tệp.
+
+`optional` mang ý nghĩa hẹp hơn đối với nguồn **tệp (file)**: tệp có thể vắng mặt, nhưng một tệp đã tồn tại mà không thể phân tích cú pháp (parse) hoặc đọc được thì vẫn ném lỗi. Xem [những gì `optional` bỏ qua](../configuration/sources.md#what-optional-forgives).
+
+## Trải nghiệm lỗi xác thực {#validation-error-ux}
+
+Lỗi lược đồ khi khởi động sẽ ném ra `Errors.badRequest('Configuration validation failed', { errors: [...] })` trong đó mỗi lỗi có dạng:
+
+```typescript
+interface ConfigValidationError {
+  path:     string;       // e.g., 'database.url'
+  message:  string;       // human-readable
+  expected?: string;
+  received?: string;
+}
+```
+
+Để có thông tin chẩn đoán khi khởi động thân thiện với người vận hành, hãy bắt và định dạng lỗi:
+
+```typescript
+try {
+  await Application.create({ modules: [AppModule] });
+} catch (e) {
+  if (e?.code === 'BAD_REQUEST' && e.details?.errors) {
+    console.error('Configuration is invalid:');
+    for (const err of e.details.errors) {
+      console.error(`  ${err.path}: ${err.message}`
+        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
+    }
+    process.exit(1);
+  }
+  throw e;
+}
+```
+
+## Các trường hợp biên của hợp nhất sâu {#deep-merge-edge-cases}
+
+Bộ hợp nhất hoạt động đệ quy nhưng dễ dự đoán:
+
+| Trường hợp                         | Hành vi                                                  |
+| ---------------------------------- | -------------------------------------------------------- |
+| Object × Object                    | Hợp nhất đệ quy, giá trị sau ghi đè giá trị trước theo từng khóa |
+| Array × Array                      | **Thay thế**, không nối thêm (tránh tích lũy các giá trị mặc định) |
+| Primitive × undefined              | Giữ nguyên giá trị nguyên thủy (primitive)               |
+| Primitive × null                   | `null` thắng — ngữ nghĩa "xóa bỏ" tường minh             |
+| Object × Primitive                 | Giá trị nguyên thủy thay thế đối tượng (cho phép đổi kiểu) |
+| Các khóa bị cấm (`__proto__`, v.v.) | Âm thầm bỏ qua — cơ chế bảo vệ chống prototype-pollution |
+
+Cơ chế bảo vệ khóa bị cấm là không thể cấu hình; các khóa này gồm `__proto__`, `constructor`, `prototype`. Bất kỳ nguồn nào cố gắng thiết lập chúng đều bị bỏ qua.
+
+## Ngữ nghĩa bộ nhớ đệm {#cache-semantics}
+
+```typescript
+ConfigModule.forRoot({
+  // ...
+  cache: { enabled: true, ttl: 5_000 },
+});
+```
+
+Khi được bật, kết quả của `get(path)` được lưu vào bộ nhớ đệm trong `ttl` ms — hữu ích khi nhiều thành phần cùng đọc một giá trị trên mỗi yêu cầu. Bộ nhớ đệm được xóa sau mỗi lần `reload()` thành công và khi gọi `set()` vào đường dẫn bị ảnh hưởng.
+
+Hãy bỏ qua bộ nhớ đệm đối với các đường dẫn thay đổi thường xuyên thông qua `set()` — thao tác xóa khi ghi sẽ xóa toàn bộ bộ nhớ đệm chứ không chỉ đường dẫn bị thay đổi, vì vậy việc ghi liên tục có thể làm mất tác dụng tối ưu hóa.
+
+## Chế độ nghiêm ngặt {#strict-mode}
+
+```typescript
+ConfigModule.forRoot({ strict: true });
+```
+
+Khi đặt `strict: true`, hàm `get(path)` không có `defaultValue` sẽ ném lỗi nếu thiếu đường dẫn thay vì trả về `undefined`. Kết hợp tốt với `validateOnStartup: true` để mọi giá trị bắt buộc bị thiếu đều báo lỗi rõ ràng ngay khi khởi động thay vì im lặng cho đến lần sử dụng đầu tiên.
+
+## Bố cục quy ước {#conventional-layout}
+
+```typescript
+ConfigModule.forRoot({
+  schema: AppConfigSchema,
+  sources: [
+    { type: 'file', path: 'config/default.yaml' },                  // committed defaults
+    { type: 'file', path: 'config/local.yaml', optional: true },    // git-ignored dev overrides
+    { type: 'env',  prefix: 'APP_' },                               // production secrets / per-pod overrides
+  ],
+  validateOnStartup: true,
+  watchForChanges:   process.env.NODE_ENV !== 'production',
+})
+```
+
+## Chuỗi phản ứng của trình theo dõi {#watcher-cascade}
+
+Khi `watchForChanges: true`, `ConfigWatcherService` sẽ mở một trình theo dõi hệ thống tệp (fs-watch) trên mọi nguồn tệp. Khi có thay đổi:
+
+```mermaid
+sequenceDiagram
+  participant FS as fs.watch
+  participant W as ConfigWatcherService
+  participant S as ConfigService
+  participant L as Change listeners
+
+  FS-->>W: change event
+  W->>S: reload()
+  S->>S: load sources, validate
+  alt validation passes
+    S->>S: replace config
+    S->>L: notifyChangeListeners({path, oldValue, newValue, source: 'reload'})
+    L->>L: @ConfigWatch handlers fire
+  else validation fails
+    S->>S: rollback to oldConfig
+    S->>S: throw badRequest
+  end
+```
+
+Trình theo dõi được debounce ở bên trong — một loạt thay đổi liên tiếp (ví dụ: trình soạn thảo lưu tệp với nhiều sự kiện ghi) sẽ được gộp lại thành một lần nạp lại duy nhất.
+
+## Vòng đời {#lifecycle}
+
+| Hook        | Nhiệm vụ thực hiện                                          |
+| ----------- | ----------------------------------------------------------- |
+| `onInit`    | Tải tất cả các nguồn theo thứ tự; hợp nhất sâu; xác thực    |
+| `onStart`   | Nếu bật `watchForChanges`, khởi chạy các trình theo dõi tệp |
+| `onStop`    | Gọi `watcher.unwatch()`                                     |
+| `onDestroy` | Gọi lại `watcher.unwatch()` (bất biến / idempotent)         |
+
+Nếu quá trình xác thực thất bại trong `onInit`, ứng dụng sẽ hủy khởi động kèm theo lỗi gốc được bọc lại — không có trạng thái khởi động một phần.
+
+## Các anti-pattern cần tránh {#anti-patterns}
+
+- **Lưu secret trong các file đã commit.** `default.yaml` không nên chứa secret của môi trường production. Hãy dùng biến môi trường hoặc trình quản lý secret.
+- **Không có schema.** Nếu không có schema, lỗi cấu hình sai sẽ chỉ lộ ra ở lần gọi service phụ thuộc đầu tiên — thường là trên production, trong một nhánh mã ít chạy. Hãy kiểm tra hợp lệ bằng schema khi khởi động.
+- **Hot-reload chuỗi kết nối.** Việc thay đổi URL cơ sở dữ liệu trực tiếp không thể gắn kết lại một connection pool đang mở. Chỉ nên dùng hot-reload cho mức log, feature flag và các giá trị tương tự an toàn để hoán đổi.
+- **Đọc `process.env` trực tiếp trong các service.** Cách này làm vô hiệu hóa cơ chế gộp nguồn theo lớp và làm hỏng các bài test. Hãy đọc thông qua `ConfigService` / `@Config`.
+- **Chỉnh sửa trực tiếp kết quả của `getAll()`.** Đây chỉ là một bản chụp (snapshot) — các thay đổi không được lan truyền và sẽ gây bất ngờ cho lần đọc tiếp theo. Hãy dùng `set(path, value)` để ghi giá trị tại runtime.
+- **Bật `watchForChanges: true` trong các container nơi file không thay đổi.** Trình theo dõi hệ thống file (fs watcher) sẽ chạy không tải mãi mãi mà không làm gì cả. Hãy tắt trong môi trường production trừ khi bạn thực sự triển khai cấu hình lên hệ thống file của pod.
+- **Coi `set()` là thay đổi bền vững.** Phương thức này chỉ sửa đổi cấu hình trong bộ nhớ. Lần gọi `reload()` tiếp theo sẽ hoàn tác lại. Để thay đổi bền vững, hãy chỉnh sửa trực tiếp file nguồn.
+
+## Xem thêm {#see-also}
+
+- [Cấu hình / Tổng quan](../configuration/overview.md) — hướng dẫn khái niệm
+- [Cấu hình / Nguồn](../configuration/sources.md) — cấu trúc từng nguồn và thứ tự gộp
+- [Cấu hình / Kiểm tra hợp lệ](../configuration/validation.md) — các mẫu schema và xử lý lỗi
+- [Cấu hình / Hot Reload](../configuration/hot-reload.md) — luồng sự kiện `config:changed`
+- [Các mẫu Options](./options-patterns.mdx) — kết nối các module khác qua `ConfigService` bằng `forRootAsync`
+- [Tham chiếu Token & RPC](./tokens-reference.mdx) — danh mục token

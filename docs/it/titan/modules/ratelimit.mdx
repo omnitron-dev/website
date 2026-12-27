@@ -1,0 +1,516 @@
+---
+id: "it/titan/modules/ratelimit"
+slug: "/it/docs/titan/modules/ratelimit"
+title: "Limitazione della frequenza con Titan"
+description: "Scegli una policy e uno store di rate limiting, ispeziona le decisioni e gestisci i limiti esauriti."
+locale: "it"
+canonicalId: "titan/modules/ratelimit"
+canonicalSha256: "65eaa1fbdc58834c"
+---
+
+# titan-ratelimit {#titan-ratelimit}
+
+<span class="module-badge">ufficiale · @omnitron-dev/titan-ratelimit</span>
+
+Rate limiting unificato con tre algoritmi (sliding-window,
+fixed-window, token-bucket), storage intercambiabile (in-memory o Redis),
+piani a livelli, accodamento opzionale per l'elaborazione equa delle
+richieste in eccesso, decoratori `@RateLimit` / `@Throttle` per singolo metodo e
+tracciamento delle statistiche con suddivisione per livello.
+
+```bash
+pnpm add @omnitron-dev/titan-ratelimit
+```
+
+## Algoritmi {#algorithms}
+
+| Strategia           | Comportamento                                                              | Ideale per                               |
+| ------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| `'sliding-window'`  | Finestra mobile continua; limiti uniformi                                  | Throttling API per utente / IP           |
+| `'fixed-window'`    | Azzeramento netto al confine della finestra; più semplice ed economico     | Quote orarie, contabilizzazione          |
+| `'token-bucket'`    | I token si ricaricano a un ritmo costante; permette picchi fino alla dimensione del bucket | Carichi con picchi e ricarica uniforme |
+
+### Confronto sull'equità {#fairness-comparison}
+
+```mermaid
+flowchart LR
+  subgraph "Fixed window — 100 req / minute"
+    F[t=0..60s: 100 ok<br/>t=60..120s: 100 ok<br/>***burst of 200 at t=59..61***]
+  end
+  subgraph "Sliding window — 100 req / minute"
+    S[t=0..60s: 100 ok<br/>any subsequent 60s rolling: ≤ 100]
+  end
+  subgraph "Token bucket — 100/min refill, burst 150"
+    T[Can burst 150 ok<br/>then drained until refill]
+  end
+```
+
+- **Fixed window** è il più economico da implementare (un contatore, un
+  TTL), ma consente un picco 2× a cavallo dei confini: 100 richieste
+  nell'ultimo secondo di una finestra e 100 nel primo secondo della
+  successiva equivalgono a 200 richieste in 2 secondi.
+- **Sliding window** è il più equo, al costo di un'operazione su sorted set
+  per ogni controllo.
+- **Token bucket** permette ai client di superare temporaneamente la frequenza
+  stabile fino alla dimensione del bucket: ideale per carichi "di solito
+  tranquilli, con picchi occasionali".
+
+## Avvio rapido {#quickstart}
+
+### In-memory (singolo pod) {#in-memory-single-pod}
+
+```typescript
+import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
+
+@Module({
+  imports: [
+    TitanRateLimitModule.forRoot({
+      enabled:         true,
+      strategy:        'sliding-window',
+      defaultLimit:    100,
+      defaultWindowMs: 60_000,
+      storageType:     'memory',
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### Basato su Redis (multi-pod) {#redis-backed-multi-pod}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  storageType:     'redis',
+  strategy:        'token-bucket',
+  defaultLimit:    100,
+  defaultWindowMs: 60_000,
+  burstLimit:      150,
+  tokenRefillRate: 100,
+  keyPrefix:       'rl',
+  queueEnabled:    true,
+  maxQueueSize:    1_000,
+  queueTimeoutMs:  5_000,
+  tiers: {
+    free:       { name: 'free',       limit: 10,    windowMs: 60_000 },
+    pro:        { name: 'pro',        limit: 1_000, windowMs: 60_000 },
+    enterprise: { name: 'enterprise', limit: 10_000, windowMs: 60_000, burst: 5_000 },
+  },
+})
+```
+
+Configurazione asincrona tramite `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
+
+## `IRateLimitModuleOptions` {#iratelimitmoduleoptions}
+
+| Opzione             | Tipo                                                              | Predefinito           |
+| ------------------- | ----------------------------------------------------------------- | --------------------- |
+| `enabled`           | `boolean`                                                         | `true`                |
+| `strategy`          | `'sliding-window' \| 'fixed-window' \| 'token-bucket'`            | `'sliding-window'`    |
+| `keyPrefix`         | `string`                                                          | `'ratelimit'`         |
+| `defaultLimit`      | `number`                                                          | `100`                 |
+| `defaultWindowMs`   | `number` (ms)                                                     | `60_000`              |
+| `burstLimit`        | `number` (0 disabilita i picchi)                                  | `0`                   |
+| `tokenRefillRate`   | `number` (token / finestra)                                       | `100`                 |
+| `queueEnabled`      | `boolean`                                                         | `false`               |
+| `maxQueueSize`      | `number`                                                          | `1_000`               |
+| `queueTimeoutMs`    | `number` (ms — attesa massima in coda)                            | `5_000`               |
+| `storageType`       | `'memory' \| 'redis'`                                             | `'memory'`            |
+| `tiers`             | `Record<string, IRateLimitTier>`                                  | —                     |
+| `defaultTier`       | `IRateLimitTier`                                                  | —                     |
+| `isGlobal`          | `boolean`                                                         | `false`               |
+
+## `IRateLimitTier` {#iratelimittier}
+
+```typescript
+interface IRateLimitTier {
+  name:      string;
+  limit:     number;
+  burst?:    number;       // extra allowance above limit
+  priority?: number;       // for queue ordering
+  windowMs?: number;
+}
+```
+
+Il limite effettivo per un controllo è `tier.limit + (tier.burst ??
+options.burstLimit)`.
+
+## `RateLimitService` — l'API {#ratelimitservice--the-api}
+
+```typescript
+import { RATE_LIMIT_SERVICE_TOKEN, type IRateLimitService }
+  from '@omnitron-dev/titan-ratelimit';
+
+@Service('charges@1.0.0')
+class ChargesService {
+  constructor(@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly rate: IRateLimitService) {}
+
+  @Public()
+  async charge(userId: string, amount: number) {
+    const result = await this.rate.consume(`charge:${userId}`, { tier: 'pro' });
+    if (!result.allowed) {
+      throw Errors.tooManyRequests('too many charge attempts', { retryAfter: result.retryAfter });
+    }
+    // proceed
+  }
+}
+```
+
+| Metodo                                                            | Restituisce                                                 |
+| ----------------------------------------------------------------- | ----------------------------------------------------------- |
+| `check(options)`                                                  | `Promise<IRateLimitResult>` — opzioni complete              |
+| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` — scorciatoia: consume = true   |
+| `enforce(key, options?)`                                          | `Promise<void>` — lancia `RateLimitExceededError` al rifiuto |
+| `getStatus(key, options?)`                                        | `Promise<IRateLimitResult>` — controllo in sola lettura (consume = false) |
+| `reset(key, tier?)`                                               | `Promise<void>`                                             |
+| `getStats()`                                                      | `IRateLimitStats` — totale + suddivisione per livello       |
+
+La differenza:
+- `consume()` restituisce un risultato; sta a te ispezionare `result.allowed`.
+- `enforce()` lancia `RateLimitExceededError` se la richiesta viene rifiutata — l'errore
+  lanciato contiene `result`, così puoi leggere `retryAfter`,
+  `remaining`, `limit`, ecc.
+
+Preferisci `consume()` quando vuoi gestire il superamento del limite
+con una struttura di risposta personalizzata; preferisci `enforce()` quando
+ti basta una sola riga che "blocchi e basta".
+
+## `IRateLimitResult` {#iratelimitresult}
+
+```typescript
+interface IRateLimitResult {
+  allowed:     boolean;
+  remaining:   number;
+  limit:       number;       // includes burst (effective limit)
+  resetAt:     number;       // epoch ms when window resets
+  retryAfter?: number;       // seconds — set only when allowed=false
+  tier?:       string;       // set if a tier was used
+}
+```
+
+Esponi ai client HTTP come intestazioni standard di rate limit:
+
+```typescript
+const result = await rate.consume(key);
+res.setHeader('X-RateLimit-Limit',     result.limit.toString());
+res.setHeader('X-RateLimit-Remaining', result.remaining.toString());
+res.setHeader('X-RateLimit-Reset',     Math.ceil(result.resetAt / 1000).toString());
+if (!result.allowed) {
+  res.setHeader('Retry-After', result.retryAfter!.toString());
+  return res.status(429).end();
+}
+```
+
+## Decoratori {#decorators}
+
+### `@RateLimit(options?)` {#ratelimitoptions}
+
+```typescript
+import { RateLimit } from '@omnitron-dev/titan-ratelimit';
+
+@Public()
+@RateLimit({ limit: 10, windowMs: 60_000 })
+async createUser(input: CreateInput) { /* … */ }
+```
+
+**Cosa deve verificarsi affinché questo applichi davvero il limite.** Il decoratore
+risolve il proprio servizio come `this.__rateLimitService__ ?? <l'istanza propria del modulo>`,
+quindi importare `TitanRateLimitModule` è sufficiente — il modulo si pubblica
+per i decoratori in fase di inizializzazione e si ritira alla distruzione. Iniettare
+il servizio sotto quel nome esatto di campo ha comunque la precedenza, ed è il modo
+in cui si installa un override per classe o un test double.
+
+Senza nessuno dei due — modulo assente o distrutto — il decoratore **consente la
+richiesta**. Prima registra un avviso, ma solo se l'istanza dispone di un
+`logger` o `loggerModule`, quindi su una classe priva di logger il limite viene
+silenziosamente ignorato. Un limite dichiarato che non fa nulla è esattamente l'errore
+che questa nota vuole prevenire: verifica che il modulo sia importato prima di
+affidarti a un `@RateLimit`.
+
+In questo repository esistono due diversi decoratori chiamati `RateLimit`. Questo —
+da `@omnitron-dev/titan-ratelimit` — avvolge il metodo, applica il limite e accetta
+`windowMs`. Quello esportato da `@omnitron-dev/titan` registra metadati che il layer
+di autorizzazione di Netron può leggere e accetta `window`. Il percorso di importazione
+fa tutta la differenza e i nomi dei campi sono il segnale distintivo.
+
+### `@Throttle(rps)` — scorciatoia {#throttlerps--convenience}
+
+```typescript
+import { Throttle } from '@omnitron-dev/titan-ratelimit';
+
+@Public()
+@Throttle(10)                                  // ≤ 10 requests / sec
+async search(q: string) { /* … */ }
+```
+
+`@Throttle(rps)` equivale a `@RateLimit({ limit: rps,
+windowMs: 1_000 })`.
+
+## Backend di archiviazione {#storage-backends}
+
+| Backend       | Classe                         | Quando usarlo                                           |
+| ------------- | ------------------------------ | ------------------------------------------------------- |
+| `'memory'`    | `MemoryRateLimitStorage`       | Singolo pod; latenza inferiore; contatori persi al riavvio |
+| `'redis'`     | `RedisRateLimitStorage`        | Multi-pod; persistente tra i riavvii; compatibile con cluster |
+
+### Interfaccia `IRateLimitStorage` {#iratelimitstorage-interface}
+
+I backend personalizzati implementano:
+
+```typescript
+interface IRateLimitStorage {
+  increment(key: string, ttl?: number): Promise<number>;
+  get(key: string): Promise<number | null>;
+  set(key: string, value: number, ttl?: number): Promise<void>;
+  delete(key: string): Promise<void>;
+
+  // Sliding window primitives
+  addToSortedSet(key: string, score: number, member: string, ttl?: number): Promise<void>;
+  removeFromSortedSetByScore(key: string, min: number, max: number): Promise<void>;
+  countSortedSet(key: string): Promise<number>;
+}
+```
+
+Il backend Redis usa script Lua per i contatori a finestra
+mobile/fissa (incremento atomico + impostazione del TTL) e
+`INCR`/`EXPIRE` per il token bucket — un solo round-trip per controllo.
+
+## Piani a livelli {#tiered-plans}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  defaultTier: { name: 'free', limit: 10, windowMs: 60_000 },
+  tiers: {
+    free:       { name: 'free',       limit: 10,     windowMs: 60_000 },
+    pro:        { name: 'pro',        limit: 1_000,  windowMs: 60_000 },
+    enterprise: { name: 'enterprise', limit: 10_000, windowMs: 60_000, burst: 5_000 },
+  },
+})
+```
+
+Il livello viene selezionato per ogni chiamata tramite l'opzione `tier` di `consume()` /
+`enforce()`:
+
+```typescript
+const tier = user.plan ?? 'free';
+await rate.enforce(`api:${user.id}`, { tier });
+```
+
+Quando viene specificato un livello, il risultato include il nome del livello e
+`getStats()` espone i conteggi di controlli / consentiti / negati per singolo livello:
+
+```typescript
+const stats = rate.getStats();
+// stats.byTier?.get('pro') === { checks, allowed, denied }
+```
+
+## Accodamento {#queueing}
+
+Quando `queueEnabled: true`, le richieste in eccesso **attendono** in una coda
+invece di essere rifiutate subito — utile quando si preferisce una variazione
+di latenza al rifiuto.
+
+```typescript
+TitanRateLimitModule.forRoot({
+  queueEnabled:   true,
+  maxQueueSize:   1_000,        // drop after this many waiting
+  queueTimeoutMs: 5_000,        // give up if not processed in time
+})
+```
+
+Semantica dell'accodamento:
+
+- **`maxQueueSize` superato** → le nuove richieste vengono rifiutate subito con
+  `RateLimitExceededError`.
+- **`queueTimeoutMs` trascorso** → la richiesta in attesa viene rifiutata con
+  lo stesso errore (`retryAfter` indica quanto tempo attendere).
+- **Priorità del livello** — quando i livelli specificano `priority`, i livelli
+  con priorità maggiore vengono elaborati per primi all'interno della coda.
+
+> **Non abilitare l'accodamento sugli endpoint non autenticati.** Trasforma
+> i rifiuti in carico di lavoro — un attaccante può saturare la coda e
+> lasciare a secco le richieste legittime. Usa l'accodamento solo all'interno
+> dei confini di fiducia (dopo l'autenticazione).
+
+## Coordinamento distribuito per algoritmo {#per-algorithm-distributed-coordination}
+
+Con `storageType: 'redis'` e configurazione multi-pod, ogni algoritmo usa un
+insieme leggermente diverso di primitive Redis:
+
+| Strategia           | Primitive Redis                         | Atomicità                            |
+| ------------------- | --------------------------------------- | ------------------------------------ |
+| `'fixed-window'`    | `INCR` + `EXPIRE` (o singolo Lua)       | Atomico per chiave                   |
+| `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`   | Atomico tramite script Lua           |
+| `'token-bucket'`    | `INCR` per il contatore; ricarica calcolata nello script | Atomico tramite script Lua |
+
+Tutti gli script Lua toccano una sola chiave, quindi gli hash slot in modalità
+cluster non rappresentano un problema per un singolo controllo. Tra chiavi diverse
+(utenti diversi) non c'è coordinamento cross-chiave — ed è esattamente ciò che
+si desidera per il rate limiting.
+
+## Ricette {#recipes}
+
+### Throttling per IP (dietro proxy attendibile) {#per-ip-throttle-behind-trusted-proxy}
+
+```typescript
+@Public()
+@RateLimit({ limit: 60, windowMs: 60_000 })
+async search(q: string, @Context() ctx: RequestContext) {
+  const ip = ctx.headers['x-forwarded-for']?.split(',')[0]?.trim()
+           ?? ctx.peerAddress;
+  await this.rate.enforce(`ip:${ip}`);
+  return this.searchEngine.run(q);
+}
+```
+
+> Fidati dell'IP del client solo dietro una catena nota di proxy attendibili.
+> Altrimenti un attaccante può falsificare `X-Forwarded-For` e aggirare i
+> limiti per IP.
+
+### Per utente, con supporto ai livelli {#per-user-tier-aware}
+
+```typescript
+async getReport(@Auth() user: AuthContext) {
+  const tier = user.plan ?? 'free';
+  const result = await this.rate.consume(`reports:${user.id}`, { tier });
+
+  if (!result.allowed) {
+    throw Errors.tooManyRequests(
+      `Report quota exceeded on ${tier} plan`,
+      { retryAfter: result.retryAfter, upgrade: `https://app/upgrade?from=${tier}` },
+    );
+  }
+  return this.reports.generate(user.id);
+}
+```
+
+### Per chiave API, tollerante ai picchi {#per-api-key-burst-tolerant}
+
+```typescript
+TitanRateLimitModule.forRoot({
+  strategy:        'token-bucket',
+  defaultLimit:    100,
+  burstLimit:      50,           // tolerate spikes up to 150
+  tokenRefillRate: 100,          // refills at 100/min
+});
+
+// In your service:
+await this.rate.enforce(`api-key:${apiKey}`);
+```
+
+I picchi fino a 150 vanno a buon fine; una frequenza sostenuta oltre 100/min
+ricarica più lentamente del consumo e inizia a rifiutare le richieste.
+
+### Chiave composta per endpoint {#per-endpoint-compound-key}
+
+```typescript
+@RateLimit({ limit: 5, windowMs: 60_000 })
+async resetPassword(@Auth() user: AuthContext) {
+  // Effective key under the hood: `ratelimit:resetPassword:${user.id}`
+  // (the decorator builds compound keys from method name + auth context)
+}
+```
+
+## Note sulle prestazioni {#performance-notes}
+
+| Dimensione del costo                 | Backend in memoria | Backend Redis                       |
+| ------------------------------------ | ------------------ | ----------------------------------- |
+| Latenza per controllo                | sub-μs             | un RTT (~0,5–2 ms in LAN)           |
+| Operazioni Redis per controllo       | 0                  | 1 script Lua (atomico)              |
+| Memoria per chiave attiva            | O(window-buckets)  | O(window-buckets) su Redis          |
+| Costo di archiviazione sliding-window | O(N) timestamp    | O(N) voci di sorted set             |
+| Costo di archiviazione fixed-window  | O(1)               | O(1) — singolo contatore            |
+| Costo di archiviazione token-bucket  | O(1)               | O(1) — contatore + timestamp        |
+
+Per la maggior parte dei carichi di lavoro:
+- **Alte RPS per pod, equità flessibile:** in-memory + fixed-window.
+- **Multi-pod, equità uniforme:** Redis + sliding-window.
+- **Multi-pod, traffico con picchi:** Redis + token-bucket.
+
+## Token {#tokens}
+
+| Token                          | Tipo                          |
+| ------------------------------ | ----------------------------- |
+| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
+| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
+| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
+
+## Ciclo di vita {#lifecycle}
+
+Lo storage in-memory possiede un timer di pulizia. `RateLimitService.destroy()` invoca il
+metodo `destroy()` del proprio storage; chiamalo esplicitamente allo spegnimento dell'host. L'`onDestroy()`
+di Titan del servizio attualmente cancella soltanto il riferimento al decoratore ambient e
+non esegue tale pulizia. Lo storage Redis prende in prestito il proprio client e non lo chiude.
+
+`forRootAsync` attualmente inietta il token del client Redis predefinito anche quando la
+configurazione risolta seleziona la memoria. Per una configurazione solo in memoria senza
+quel provider, usa `forRoot` sincrono oppure fornisci esplicitamente i provider di storage/servizio.
+Selezionare Redis non garantisce il backend effettivo: la factory può
+ripiegare sulla memoria quando non riceve un client utilizzabile. Verifica lo storage
+risolto nei deployment che richiedono un limite condiviso.
+
+## Selezione dell'algoritmo — cosa scegliere {#algorithm-selection--what-to-pick}
+
+```mermaid
+flowchart LR
+  Q{Bursty?}
+  Q -- yes --> Tok[token-bucket]
+  Q -- no --> Smooth{Smooth or hard cutoff?}
+  Smooth -- smooth --> Sw[sliding-window]
+  Smooth -- hard --> Fw[fixed-window]
+```
+
+- **Token bucket** — per traffico a raffica in cui consenti picchi `burstLimit`
+  che si ricaricano alla velocità `tokenRefillRate`.
+- **Sliding window** — per un rate limiting fluido ed equo in cui
+  non vuoi che gli utenti "accumulino" margine residuo.
+- **Fixed window** — per quote di tipo contabile ("100 richieste
+  all'ora" con azzeramento netto allo scoccare dell'ora).
+
+## Integrazione con `titan-notifications` {#integration-with-titan-notifications}
+
+`titan-notifications` include il proprio rate limiter per canale
+(`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`)
+costruito sulle stesse primitive. Se hai già configurato
+`titan-ratelimit` e vuoi che le notifiche utilizzino lo stesso
+limiter, sovrascrivi il token delle notifiche:
+
+```typescript
+NotificationsModule.forRoot({
+  rateLimiter: yourCustomLimiter,    // implements IRateLimiter
+})
+```
+
+Il comportamento predefinito prevede limiti indipendenti per canale con i propri
+contatori — adeguato per la maggior parte delle configurazioni.
+
+## Anti-pattern {#anti-patterns}
+
+- **`@RateLimit` per metodo senza contesto di autenticazione.** Senza una chiave
+  per utente, tutti i chiamanti condividono un unico bucket. Usa un template di chiave che
+  includa l'utente / l'IP.
+- **Finestra minuscola + limite elevato.** Una finestra di 1 secondo con limite 1_000
+  equivale sostanzialmente a "nessun limite". Scegli finestre adeguate al carico di lavoro
+  (al minuto o all'ora per il traffico guidato da utenti umani).
+- **Storage Redis per un banale limiting intra-pod.** Ogni `consume` è
+  una chiamata Redis. Per limiti per singolo pod, `'memory'` è sufficiente.
+- **Fidarsi di `req.ip` senza una catena di proxy attendibili.** Header
+  falsificati aggirano i limiti per IP. Configura una lista di proxy attendibili sul
+  gateway e passa l'IP verificato.
+- **`queueEnabled: true` su percorsi non autenticati.** La saturazione della coda
+  è un amplificatore di DoS — i rifiuti non costano nulla, gli slot in coda costano
+  memoria e timeout.
+- **Ignorare `retryAfter` sul client.** I client che ritentano
+  immediatamente vengono subito respinti di nuovo. Rispetta sempre il
+  valore `retryAfter` (o l'header HTTP `Retry-After`).
+- **Memorizzare PII / valori non delimitati in `keyPrefix`.** Il prefisso della chiave
+  è costante per processo. Non parametrizzarlo con dati per utente.
+
+## Vedi anche {#see-also}
+
+- [Resilienza / panoramica](../resilience/overview.md) — da abbinare a
+  retry/backoff lato chiamante
+- [`titan-redis`](./redis.mdx) — supporta lo storage Redis
+- [`titan-notifications`](./notifications.mdx) — dispone del proprio
+  rate limiter a livello di canale costruito sulle primitive di questo modulo
+- [Riferimento token e RPC](./tokens-reference.mdx#titan-ratelimit) — inventario dei token
+- [Mappa dei moduli](./module-map.mdx#where-redis-sits) — suddivisione consigliata dei DB Redis

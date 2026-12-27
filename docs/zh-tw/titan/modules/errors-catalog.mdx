@@ -1,0 +1,295 @@
+---
+sidebar_position: 8
+id: "zh-tw/titan/modules/errors-catalog"
+slug: "/zh-tw/docs/titan/modules/errors-catalog"
+title: "錯誤目錄"
+description: "各模組拋出的錯誤、錯誤代碼與處理模式。"
+locale: "zh-tw"
+canonicalId: "titan/modules/errors-catalog"
+canonicalSha256: "d9f5fe9420b006e4"
+---
+
+# 錯誤目錄 {#errors-catalog}
+
+各模組的目錄整理了 Titan 服務可能發出的錯誤、透過網路傳輸攜帶的代碼，以及建議的處理模式。在設計錯誤處理中介軟體或撰寫重試／備援邏輯時相當實用。
+
+此處所有說明皆已與模組原始碼交叉驗證（在 `packages/titan-*/src` 中搜尋 `Errors.X(`、`throw new XError` 及類別宣告）。
+
+## 兩種錯誤類型 {#two-flavours-of-error}
+
+| 來源 | 結構 | 適合網路傳輸 |
+| ----------------------------------- | --------------------------------------------------------- | :-----------: |
+| 來自 `@omnitron-dev/titan/errors` 的 `Errors.X(...)` | 帶有 `code: ErrorCode` 列舉的 `TitanError` | ✓ |
+| 各模組專屬的子類別 | `class FooError extends Error`（有時為 `TitanError`） | 視情況而定 |
+
+框架偏好使用 `Errors` 命名空間——這些錯誤在跨 Netron 傳輸時能保留類別名稱與錯誤代碼並進行序列化。自訂子類別則保留給需要額外欄位（例如 `RateLimitExceededError` 上的 `retryAfter`）以讓 API 更清晰的情況。
+
+## `ErrorCode` 速查表 {#errorcode-cheat-sheet}
+
+所有模組中最常拋出的錯誤代碼：
+
+| 代碼 | 數值 | 使用時機 |
+| ----------------------------- | :-----: | ------------------------------------------ |
+| `BAD_REQUEST` | 400 | 呼叫端提供的輸入無效 |
+| `UNAUTHORIZED` | 401 | 缺少憑證或憑證無效 |
+| `FORBIDDEN` | 403 | 已驗證身分但不允許存取 |
+| `NOT_FOUND` | 404 | 目標識別碼不存在 |
+| `CONFLICT` | 409 | 資源狀態與請求衝突 |
+| `TOO_MANY_REQUESTS` | 429 | 超出速率限制／配額 |
+| `INTERNAL_ERROR` | 500 | 非預期錯誤；需要調查 |
+| `NOT_IMPLEMENTED` | 501 | 功能旗標關閉／缺少變體 |
+| `SERVICE_UNAVAILABLE` | 503 | 暫時性問題——下游相依服務失敗 |
+| `REQUEST_TIMEOUT` | 408 | 操作超過設定的逾時時間 |
+| `VALIDATION_ERROR` | 422 | 結構描述（Schema）驗證失敗 |
+
+這些代碼在傳輸層的行為類似 HTTP 狀態碼，但不受限於特定傳輸協定——相同的代碼可透過 TCP / Unix / WS / HTTP 傳遞。
+
+## 各模組累計數量 {#aggregate-count-per-module}
+
+各模組最常引發的錯誤：
+
+<span class="module-badge">official · @omnitron-dev/titan-*</span>
+
+| 模組 | 最常引發的錯誤 | 數量* |
+| --------------------- | ------------------------------------------------------- | :----: |
+| `titan-pm` | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) | 50 |
+| `titan-database` | badRequest (8), notFound (6), unavailable (4), timeout (1) | 19 |
+| `titan-scheduler` | notFound (7), badRequest (3), timeout (2), conflict (2) | 14 |
+| `titan-events` | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1) | 11 |
+| `titan-redis` | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1) | 11 |
+| `titan-health` | internal (6), notFound (1), conflict (1), badRequest (1) | 9 |
+| `titan-discovery` | conflict (1), badRequest (1) | 2 |
+| `titan-notifications` | notFound (1) | 1 |
+| `titan-auth` | — (使用下方專屬子類別) | 0 |
+| `titan-cache` | — (使用下方專屬子類別) | 0 |
+| `titan-lock` | — (使用 FailureTracker 視窗 + 記錄) | 0 |
+| `titan-metrics` | — (記錄後繼續執行，不拋出錯誤) | 0 |
+| `titan-ratelimit` | — (專屬的 `RateLimitExceededError`) | 0 |
+| `titan-telemetry-relay` | — (轉發可觀測性資料；不拋出使用者可見錯誤) | 0 |
+
+*數量為原始碼中靜態 `throw Errors.X(...)` 呼叫點的統計；每個請求的實際錯誤率完全取決於輸入內容。
+
+## 各模組的專屬錯誤類別 {#bespoke-error-classes-per-module}
+
+部分模組會匯出專用的 `Error` 子類別，以便在需要額外欄位時協助程式化處理。
+
+### `titan-auth` {#titan-auth}
+
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
+
+| 類別 | 父類別 | 拋出時機 |
+| ------------------------------ | ----------------- | -------------------------------------------------------- |
+| `InvalidTokenError` | `Error` | JWT 驗證失敗（簽章錯誤、格式不正確） |
+| `TokenExpiredError` | `InvalidTokenError` | 權杖的 `exp` 已過期 |
+| `UnauthorizedError` | `Error` | 中介軟體執行但未提供任何憑證 |
+| `SessionRevokedAuthError`† | `Error` | 共用工作階段（shared-session）預設設定偵測到撤銷 |
+| `InvalidTokenClaimError`† | `Error` | 權杖已解碼，但宣告（claims）不符合預期結構 |
+
+† `SessionRevokedAuthError` 與 `InvalidTokenClaimError` 是從 `@omnitron-dev/titan-auth/preset/shared-session` 子路徑匯出，而非套件根目錄。其餘三個類別則從根目錄匯出。
+
+```typescript
+import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
+  from '@omnitron-dev/titan-auth';
+
+try {
+  await jwt.verify(rawToken);
+} catch (e) {
+  if (e instanceof TokenExpiredError)   return refresh();
+  if (e instanceof InvalidTokenError)   return reject(401);
+  throw e;
+}
+```
+
+### `titan-database` {#titan-database}
+
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
+
+| 類別 | 拋出時機 |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `MigrationLockError` | 遷移作業無法取得諮詢鎖（advisory lock，可能有其他 Pod 正在執行） |
+| `MigrationChecksumError` | 遷移檔案的總和檢查碼（checksum）與已套用的紀錄不符 |
+
+兩者皆代表「請勿繼續部署」——維運人員必須先進行調查才能重試。
+
+### `titan-pm` {#titan-pm}
+
+<span class="module-badge">official · @omnitron-dev/titan-pm</span>
+
+| 類別 | 拋出時機 |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `PoolBackpressureError` | 資源池佇列已滿；呼叫端必須進行退避（back off） |
+
+> `PoolBackpressureError` **未從** `@omnitron-dev/titan-pm` barrel 檔案重新匯出，因此無法直接從套件根目錄對其使用 `instanceof`——請改用 `error.name === 'PoolBackpressureError'` 進行型別縮小。
+
+```typescript
+try {
+  await pool.exec('compress', payload);
+} catch (e) {
+  if (e instanceof Error && e.name === 'PoolBackpressureError') {
+    await sleep(100);
+    return retry();
+  }
+  throw e;
+}
+```
+
+### `titan-ratelimit` {#titan-ratelimit}
+
+<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+
+| 類別 | 拋出時機 |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `RateLimitExceededError` | `enforce(key)` 拒絕請求——呼叫端超出限制 |
+
+在其 `.result` 屬性上攜帶 `IRateLimitResult`（這些欄位巢狀位於 `error.result` 下，而非直接位於錯誤物件上）：
+
+| `error.result` 欄位 | 型別 | 意義 |
+| -------------------- | ------- | ------------------------------------------- |
+| `retryAfter` | `number`（秒） | 建議在下次嘗試前的退避等待時間 |
+| `remaining` | `number` | 發生錯誤時的剩餘配額 |
+| `limit` | `number` | 時間視窗內允許的最大請求數 |
+| `resetAt` | `number` | 時間視窗重設的 Unix 毫秒時間戳 |
+
+請將此錯誤以帶有 `Retry-After` 標頭（`error.result.retryAfter`）的 429 回應傳達給用戶端。
+
+## 各錯誤種類的常見模式 {#common-patterns-per-error-kind}
+
+### `notFound` (404 / `NOT_FOUND`) {#notfound-404--not_found}
+
+最常被拋出的錯誤系列。典型處理方式：
+
+```typescript
+import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+
+try {
+  return await users.findById(id);
+} catch (e) {
+  if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
+    return null;                                          // null-on-miss
+  }
+  throw e;
+}
+```
+
+會拋出此錯誤的模組：`titan-pm`（找不到處理程序）、`titan-scheduler`（找不到工作）、`titan-redis`（未設定金鑰命名空間）、`titan-database`（缺少連線名稱）、`titan-health`（缺少指標名稱）、`titan-discovery`（節點 ID）、`titan-events`（歷史紀錄項目）、`titan-notifications`（範本／頻道）。
+
+### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
+
+因項目已存在或處於不相容狀態而拒絕狀態變更。在解決衝突前無法重試。
+
+典型來源：`titan-pm`（處理程序已在執行中）、`titan-discovery`（生命週期違規——`Cannot start a stopped DiscoveryService`）、`titan-health`（指標名稱衝突）、`titan-scheduler`（工作已註冊）、`titan-redis`（具名用戶端已存在）。
+
+### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
+
+操作超過其設定的逾時時間。**有時可重試**（若作業具備冪等性）——通常會直接回傳給呼叫端。
+
+來源：`titan-pm`（`exec()` 逾時、健康檢查逾時）、`titan-events`（處理常式逾時）、`titan-scheduler`（工作逾時）、`titan-redis`（指令碼逾時）。
+
+### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
+
+暫時性相依服務失敗。請使用指數退避進行重試。
+
+來源：`titan-database`（連線池耗盡／連線中斷）、`titan-pm`（該類別的工作者資源池為空）。
+
+### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
+
+超出速率／配額限制。若系統有提供 `retryAfter`，請務必遵守該等待時間。
+
+來源：`titan-events`（訂閱配額）、`titan-redis`（連線退避）。
+
+### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
+
+非預期錯誤——通常代表程式臭蟲或環境異常。請明確記錄日誌並回傳 500 狀態碼。
+
+來源：`titan-health`（指標輸出解析——例如 `df` / `wmic` 輸出）、`titan-pm`（監督程式內部狀態）、`titan-events`（處理常式分派內部失敗）。
+
+### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
+
+呼叫端的輸入錯誤。切勿重試；請修正呼叫端。
+
+來源：每個模組皆有可能——最常見於 `titan-database`（無效方言、錯誤的結構描述名稱）、`titan-pm`（無效的生成選項）、`titan-scheduler`（無效的 cron 運算式）。
+
+## 通用錯誤處理方式 {#handling-errors-generically}
+
+`TitanError` 類別是統一的錯誤結構：
+
+```typescript
+import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
+
+try {
+  return await someService.doWork(input);
+} catch (e) {
+  if (!(e instanceof TitanError)) throw e;       // not a framework error
+
+  switch (e.code) {
+    case ErrorCode.NOT_FOUND:           return null;
+    case ErrorCode.UNAUTHORIZED:        return reject(401);
+    case ErrorCode.FORBIDDEN:           return reject(403);
+    case ErrorCode.TOO_MANY_REQUESTS:   return scheduleRetry(e);
+    case ErrorCode.REQUEST_TIMEOUT:     return idempotent ? retry() : reject(408);
+    case ErrorCode.SERVICE_UNAVAILABLE: return retryWithBackoff();
+    default:                            throw e;
+  }
+}
+```
+
+每次呼叫的額外錯誤中繼資料會隨 `e.details` 傳遞：
+
+```typescript
+catch (e) {
+  if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
+    logger.warn({ resource: e.details?.resource }, 'lookup miss');
+  }
+}
+```
+
+## 拋出自訂錯誤 {#throwing-your-own}
+
+在您自己的服務中，除非需要額外欄位，否則請優先使用 `Errors` 命名空間而非自訂子類別：
+
+```typescript
+import { Errors } from '@omnitron-dev/titan/errors';
+
+if (!user) throw Errors.notFound('user', id);
+if (user.locked) throw Errors.conflict('user account is locked');
+if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
+```
+
+跨網路序列化、類別識別與基於代碼的路由皆可開箱即用。
+
+## 可重試性矩陣 {#retryability-matrix}
+
+重試中介軟體的實戰參考指南：
+
+| 代碼                          | 是否可重試？ | 退避策略             |
+| ----------------------------- | :--------: | ------------------- |
+| `BAD_REQUEST`                 |     ✗      | —                   |
+| `UNAUTHORIZED`                |     ✗      | —                   |
+| `FORBIDDEN`                   |     ✗      | —                   |
+| `NOT_FOUND`                   |     ✗      | —                   |
+| `CONFLICT`                    |     ✗      | 先解決狀態衝突 |
+| `VALIDATION_ERROR`            |     ✗      | —                   |
+| `TOO_MANY_REQUESTS`           |     ✓      | 遵循 `retryAfter` |
+| `REQUEST_TIMEOUT`             |     ⚠      | 僅限具冪等性時  |
+| `SERVICE_UNAVAILABLE`         |     ✓      | 指數退避         |
+| `INTERNAL_ERROR`              |     ⚠      | 搭配重試預算         |
+| `NOT_IMPLEMENTED`             |     ✗      | —                   |
+
+`@omnitron-dev/titan/utils` 內建了預先實作好的[重試](../resilience/retry.md)與[斷路器](../resilience/circuit-breaker.md)原語（`retry()`、`CircuitBreaker`、`withTimeout()`），這些原語都已將此矩陣編碼其中——請直接串接使用，無須自行重造。
+
+## 反模式 {#anti-patterns}
+
+- **捕捉 `Error` 並直接吞掉。** 這會遺失具型別的錯誤識別資訊。務必縮小範圍至 `TitanError` 並檢查 `code`。
+- **將所有錯誤都對應為 500。** 具型別代碼的核心意義就是讓用戶端能收到可採取行動的狀態。請直接轉發 `code`。
+- **針對使用者錯誤拋出 `Errors.internal`。** 錯誤的輸入屬於 `badRequest` 或 `validation`，而非 `internal`。`internal` 應該代表*連開發者都感到意外的狀況*。
+- **在 `InvalidTokenError` 中記錄完整權杖。** 僅記錄 `kid` / `code`；該權杖可能仍在其他地方可重複使用。
+- **將 `MigrationLockError` 視為暫時性錯誤。** 這通常代表另一次部署正在進行中；請手動排除，不要重試。
+
+## 延伸閱讀 {#see-also}
+
+- [錯誤處理 / 概覽](../errors/overview.md) — 框架層級指南
+- [錯誤處理 / 階層架構](../errors/hierarchy.md) — 類別繼承圖
+- [錯誤處理 / 工廠函式](../errors/factories.md) — 完整的 `Errors.*` 參考文件
+- [錯誤處理 / 分類方式](../errors/classification.md) — 可重試與不可重試的區分
+- [韌性設計 / 重試](../resilience/retry.md) — 自動化處理
+- [可觀測性矩陣](./observability-matrix.mdx) — 錯誤如何以事件形式呈現

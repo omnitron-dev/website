@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useIsClient } from '@omnitron-dev/prism/core';
 import { Button, CardActionArea } from '@omnitron-dev/prism/ui';
 import { versionLiterals } from './version-literals.tsx';
+import { localizeRoute, resolveLocale, type SiteLocale } from './i18n.ts';
+import { ISLAND_STRINGS } from './island-locales.ts';
 
 // Sampled from the published 0.4.39 quickstart, changing just the client
 // service name for the second call. Keep the request IDs so readers can
@@ -19,11 +21,8 @@ const calls = [
   },
 ] as const;
 
-// The sketch is decorative. The labels and the result underneath it also
-// describe the direction and outcome for readers who cannot see the drawing.
 function NetworkPath({ success }: { success: boolean }) {
   return <svg className="request-path" viewBox="0 0 480 122" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-    {/* An HTTP client window and a stack of services. */}
     <g className="request-terminal">
       <rect x="29" y="24" width="94" height="72" rx="7" />
       <path d="M29 42h94M44 59l9 8-9 8m17 0h17M76 96v10m-17 0h34" />
@@ -47,28 +46,33 @@ function NetworkPath({ success }: { success: boolean }) {
   </svg>;
 }
 
-export function RequestTrace({ overview = false }: { overview?: boolean }) {
+const overviewRoutes = ['/docs/frontend/prism', '/docs/titan/netron', '/docs/titan/overview'] as const;
+const guideAnchors = ['#4-make-a-typed-call', '#3-register-the-module-and-transport', '#2-declare-the-service'] as const;
+
+export function RequestTrace({ overview = false, locale: rawLocale = 'en' }: { overview?: boolean; locale?: SiteLocale }) {
+  const locale = resolveLocale(rawLocale);
+  const t = ISLAND_STRINGS[locale].requestTrace;
   const enabled = useIsClient();
   const [selected, setSelected] = useState(0);
   const { request, status, reply } = calls[selected]!;
   const success = reply.success;
   const steps = overview
-    ? [['Prism', 'React client', '/docs/frontend/prism'], ['Netron', 'Typed RPC', '/docs/titan/netron'], ['Titan', 'Service', '/docs/titan/overview']]
-    : [['Client', 'client.ts', '#4-make-a-typed-call'], ['Netron', 'HTTP', '#3-register-the-module-and-transport'], ['Titan', 'read()', '#2-declare-the-service']];
-  return <section className="request-trace" aria-label="Recorded HTTP calls" data-result={success ? 'ok' : 'missing'}>
+    ? t.overviewSteps.map(([title, caption], i) => [title, caption, localizeRoute(overviewRoutes[i]!, locale)] as const)
+    : t.guideSteps.map(([title, caption], i) => [title, caption, guideAnchors[i]!] as const);
+  return <section className="request-trace" aria-label={t.regionAria} data-result={success ? 'ok' : 'missing'}>
     <div className="trace-meta">
-      <span>Recorded calls · SDK 0.4.39</span>
+      <span>{t.recordedCallsPrefix} 0.4.39</span>
       {overview && <span>POST /netron/invoke</span>}
     </div>
     <NetworkPath success={success} />
     <div className="trace-steps">
       {steps.map(([title, caption, href]) =>
-        <CardActionArea className="topology-node" component="a" key={title} href={href}>
+        <CardActionArea className="topology-node" component="a" key={href} href={href}>
           <strong>{title}</strong><span>{caption}</span>
         </CardActionArea>)}
     </div>
-    <div role="group" aria-label="Requested service version" className="trace-controls">
-      <span>Requested version</span>
+    <div role="group" aria-label={t.requestedVersionAria} className="trace-controls">
+      <span>{t.requestedVersionLabel}</span>
       {calls.map(({request: {service}}, index) =>
         <Button type="button" key={service} disabled={!enabled}
           aria-pressed={index === selected} onClick={() => setSelected(index)}
@@ -79,13 +83,13 @@ export function RequestTrace({ overview = false }: { overview?: boolean }) {
     <div className="trace-result" role="status" aria-atomic="true">
       <div><code>{versionLiterals(request.service)}.read()</code><strong>HTTP {status}</strong></div>
       <p>{success
-        ? <>Titan returns <code>{JSON.stringify(reply.data)}</code>. The client unwraps the result.</>
-        : <>The server is reachable. Only version <code>1.0.0</code> is registered, so the method never runs.</>}
+        ? <>{t.successBefore}<code>{JSON.stringify(reply.data)}</code>{t.successAfter}</>
+        : <>{t.missingBefore}<code>1.0.0</code>{t.missingAfter}</>}
       </p>
     </div>
     {!overview && <details className="trace-payload">
-      <summary>Inspect the request and response</summary>
-      <p>Match the <code>id</code> in both messages. Each new call gets its own identifier.</p>
+      <summary>{t.inspectSummary}</summary>
+      <p>{t.inspectNoteBefore}<code>id</code>{t.inspectNoteAfter}</p>
       <div>
         {[['POST /netron/invoke', request], [`HTTP ${status}`, reply]].map(([label, value]) =>
           <div key={String(label)}>

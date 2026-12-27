@@ -1,0 +1,563 @@
+---
+id: "zh/titan/modules/database"
+slug: "/zh/docs/titan/modules/database"
+title: "titan-database 数据库模块"
+description: "在 Titan 应用中配置数据库访问、迁移与事务边界。"
+locale: "zh"
+canonicalId: "titan/modules/database"
+canonicalSha256: "fd3f8270451acad9"
+---
+
+# titan-database 数据库模块 {#titan-database}
+
+<span class="module-badge">官方 · @omnitron-dev/titan-database</span>
+
+基于 Kysely 的强类型查询构建器，提供装饰器驱动的仓储（repository）配置、声明式迁移、行级安全性（RLS）、插件系统（软删除 / 时间戳 / 审计）、多方言支持（Postgres / MySQL / SQLite），以及基于 `AsyncLocalStorage` 的事务上下文，使嵌套调用无需透传参数即可参与当前活跃事务。
+
+```bash
+pnpm add @omnitron-dev/titan-database
+```
+
+## 快速开始 {#quickstart}
+
+### 单一连接 {#single-connection}
+
+```typescript
+import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
+
+@Module({
+  imports: [
+    TitanDatabaseModule.forRoot({
+      connection: {
+        dialect:      'postgres',
+        connection:   env.DATABASE_URL,
+        pool:         { min: 2, max: 20 },
+        migrationsPath: './migrations',
+        coerceBigint: true,
+      },
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### SQLite {#sqlite}
+
+使用 SQLite 方言时，请安装可选的 `better-sqlite3` 对等依赖。`DatabaseModule` 会在建立首个连接时打开 SQLite。如需使用专用的本地日志存储，`@omnitron-dev/titan-database/sqlite` 入口会直接暴露同一套经过校验的驱动。
+
+```ts
+import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
+
+const database = openSqliteDatabase(':memory:');
+try {
+  const rows = database.prepare('select 1 as ready').all();
+  console.log(rows);
+} finally {
+  database.close();
+}
+```
+
+如需基于文件的 Kysely 日志存储，请从 `@omnitron-dev/titan-database/sqlite-worker` 导入 `WorkerSqliteDialect`。将数据库文件名传入该方言，并在应用关闭时对 Kysely 实例调用 `destroy()`。工作线程会持有该连接，并在调用方事件循环之外执行原生读、写与锁等待；事务仍会在该连接上串行执行。若需同步访问本地数据库，请使用上述直接驱动。
+
+原生绑定需要 Node-API 10。Omnitron 需要此能力来支持持久化状态与日志记录。在不兼容的 Node 运行时上，打开 SQLite 会在加载绑定前直接抛出 JavaScript 错误。PostgreSQL 和 MySQL 用户可独立使用各自的驱动。
+
+### 多命名连接 {#multiple-named-connections}
+
+```typescript
+TitanDatabaseModule.forRoot({
+  connections: {
+    primary: { dialect: 'postgres', connection: env.PRIMARY_URL },
+    analytics: { dialect: 'postgres', connection: env.ANALYTICS_URL },
+  },
+})
+```
+
+### `forFeature` — 注册仓储 {#forfeature--repository-registration}
+
+```typescript
+@Module({
+  imports: [
+    TitanDatabaseModule.forRoot({ connection: { dialect: 'postgres', connection: env.DATABASE_URL } }),
+    TitanDatabaseModule.forFeature([UsersRepository, OrdersRepository]),
+  ],
+  providers: [UsersService],
+})
+class UsersModule {}
+```
+
+`forFeature` 会注册仓储类，将其按各自对应的 Token 注入容器，并确保由装饰器驱动的插件（软删除、时间戳、审计）在启动时正确绑定。
+
+### 异步配置 {#async-configuration}
+
+```typescript
+TitanDatabaseModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    connection: {
+      dialect:    'postgres',
+      connection: config.get('database.url'),
+      pool:       config.get('database.pool'),
+    },
+  }),
+  inject: [ConfigService],
+})
+```
+
+## 只读组件 Schema 就绪检查 {#read-only-component-schema-readiness}
+
+当组件必须在接收流量前校验其所消费的 PostgreSQL Schema 时，请使用 `@omnitron-dev/titan-database/readiness`。该可选入口导出 `requirePostgresSchema`、`SchemaReadinessError`、`requiredColumn`、`nullableColumn` 及其契约类型。它会从现有连接池借用连接，在**只读、可重复读（repeatable-read）事务**中执行目录检查，随后释放连接。导入该模块不会创建连接池、加载 PostgreSQL 驱动、构建 DI 容器或运行迁移。
+
+Omnitron 应用可以通过 `@omnitron-dev/omnitron/readiness` 导入完全相同的 API，无需依赖 Kysera 或深入 Titan 内部实现。请根据应用所处的层级选择对应的公开入口。
+
+### 声明组件所需的 Schema 依赖 {#declare-what-this-component-requires}
+
+应用自身管理其驱动和连接池。此示例使用 `pg`；如果该驱动尚未作为应用依赖安装，请先安装它。
+
+```typescript
+import { Pool } from 'pg';
+import {
+  requirePostgresSchema,
+  requiredColumn,
+  nullableColumn,
+  type PostgresSchemaRequirement,
+} from '@omnitron-dev/omnitron/readiness';
+
+const notificationSchema = {
+  name: 'notification-worker',
+  schema: 'public',
+  tables: {
+    notification_jobs: {
+      insert: true,
+      columns: {
+        id: requiredColumn('uuid'),
+        payload: requiredColumn('jsonb'),
+        state: {
+          ...requiredColumn('text'),
+          default: true,
+          defaultExpression: "'pending'::text",
+        },
+        processed_at: nullableColumn('timestamptz'),
+      },
+      unique: [['id']],
+    },
+  },
+} satisfies PostgresSchemaRequirement;
+
+export async function openWorkerPool(connectionString: string): Promise<Pool> {
+  const pool = new Pool({ connectionString, connectionTimeoutMillis: 2_000 });
+  try {
+    await requirePostgresSchema(pool, notificationSchema, {
+      statementTimeoutMs: 10_000,
+      lockTimeoutMs: 1_000,
+    });
+    return pool;
+  } catch (error) {
+    await pool.end();
+    throw error;
+  }
+}
+```
+
+请在组件正常启动过程中、[由栈管理的迁移阶段](../../omnitron/migrations.md#stack-owned-migrations)之后、开始处理请求或消费任务之前调用该方法。之后继续使用传入的连接池，由应用在关闭时负责释放连接池；检查器本身会保持借用的连接池处于开启状态。应避免在组件内启动共享迁移注册表的独立副本：后续不相关的迁移不应迫使仍兼容的旧工作进程成为 Schema 写入方。
+
+### 兼容性契约 {#compatibility-contract}
+
+`PostgresSchemaRequirement` 用于声明组件名称、可选的 Schema 名称以及所需的表和例程。如果未指定 `schema`，则使用所借用连接上 PostgreSQL 的 `current_schema()` 作为目标命名空间。请仅声明所需的子集，而非整个历史数据库快照。
+
+| 契约项 | 检查内容 |
+| --- | --- |
+| `PostgresTableRequirement.columns` | 必需的物理表及精确声明的列结构；视图和外部表不满足此要求 |
+| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL 系统目录中的类型名称和精确的可空性；辅助函数会自动设置可空标记 |
+| `typeSchema` | 类型所属命名空间；默认为 `pg_catalog`，也可指定包含枚举或域类型的 Schema |
+| `formattedType` | 可选的精确 `format_type` 拼写形式，例如 `numeric(12,2)` 或 `character varying(80)` |
+| `default` / `defaultExpression` | 是否存在默认值，或在语义重要时指定精确的 `pg_get_expr` 表达式表示 |
+| `generated` | `false` 表示要求可写列；字符串则表示要求精确的生成列表达式 |
+| `insert: true` | 除非显式声明需要表达式，否则所声明的列必须可写；额外的非空列必须提供默认值、自增标识（identity）或生成值 |
+| `unique` | 按序排列的全表唯一键列，由有效唯一索引立即强制执行；主键约束、唯一约束与独立唯一索引均适用此检查 |
+| `foreignKeys` | 按序排列的本地列与引用列、所检查 Schema 中的被引用表以及精确的删除/更新动作；默认为 `no action` |
+
+允许存在兼容的额外表以及可空或带默认值的额外列。只读投影可以省略 `generated` 区分；插入契约默认要求声明的列为非生成列。
+
+独立的 `CREATE UNIQUE INDEX` 可以强制执行与主键或唯一约束相同的键规则，并能支撑外键引用。就绪检查会在 PostgreSQL 系统目录中查验该强制索引：它必须是唯一的、有效的（valid）、就绪的（ready）、活跃的（live）且立即生效的（immediate），且不包含条件谓词或表达式。`INCLUDE` 列仅承载附加数据，不计入有序键的校验范围。部分索引、无效索引、未完成索引、正在删除的索引或可延迟检查的索引均不满足 `unique` 要求。外键会单独进行检查。这使你无需修改迁移脚本来将现有有效索引转换为约束。请参阅[PostgreSQL 索引元数据](https://www.postgresql.org/docs/current/catalog-pg-index.html)。
+
+这些检查无法验证任意 CHECK 约束、索引性能、查询权限、行级策略或所有可能的 PostgreSQL 不变量。
+
+### 例程与触发器 {#routines-and-triggers}
+
+`routines` 将每个普通标量函数与其精确有序的 `argumentTypes`（默认无参数）、`pg_proc.prosrc` 的 SHA-256 哈希、语言（`sql` 或 `plpgsql`）、易变性（`i`、`s` 或 `v`）以及调用者安全模式（invoker security）绑定。可变参数函数、带默认参数的函数和返回集合的函数无法满足此契约。不相关的函数重载不计入匹配。可选的 `returnType` 使用 `format_type` 格式，例如 `bigint`，而列在目录中的 `type` 则为 `int8`。
+
+表的 `triggers` 会绑定触发器函数名、经过评审的函数体哈希以及 PostgreSQL `tgtype` 位掩码。触发器必须处于正常执行启用状态，无 `WHEN` 条件或列过滤器，不带触发器参数，并在所检查的 Schema 中调用返回 `trigger` 的调用者安全型 PL/pgSQL 函数。`immutable` 简写用于声明行级 `BEFORE UPDATE OR DELETE` 触发器形态（`type: 27`）；具体的拒绝行为由经过评审的函数体决定。
+
+请根据经过评审的迁移源码所提供的精确函数体来计算 `bodySha256`。切勿从正在被检查的线上函数推导预期哈希：那样会放行本应由该契约检测出的配置漂移。检查器只比对属性与字节内容，不会分析任意 SQL 语义。
+
+对于例程和触发器函数，`configuration` 表示 `pg_proc.proconfig` 配置项的精确集合，默认为空。`schemaSearchPath: true` 会额外要求使用 PostgreSQL 标识符引用格式设置 `pg_catalog, <checked schema>, pg_temp`。其他有意配置的项仍需显式声明。这可以将名称解析绑定到组件的命名空间，而无需信任调用方可变的 `search_path`；但它并非通用的 SQL 安全证明。
+
+### 超时限制与失败报告 {#deadlines-and-failure-reporting}
+
+可选的第三个参数为 `PostgresReadinessOptions`：
+
+| 选项 | 默认值 | 作用范围 |
+| --- | --- | --- |
+| `statementTimeoutMs` | 10,000 ms | 每条 PostgreSQL 语句 |
+| `lockTimeoutMs` | 1,000 ms | 每次 PostgreSQL 锁等待 |
+
+两个选项均接受 PostgreSQL 支持范围内的正整数毫秒值。这些设置仅在当前事务内生效，并在事务结束后恢复。它们**不是**整个操作的总体截止时间。请另行设置有限的连接池获取超时时间（例如 `pg` 的 `connectionTimeoutMillis`）；连接池的获取行为由连接池持有方控制。
+
+Schema 不匹配时会抛出 `SchemaReadinessError`，包含稳定的 `code: 'database_schema_incompatible'`、组件名称以及具体的 `violations` 列表。认证失败、连接异常和 PostgreSQL 超时错误会保留其原有错误类型。请通过应用常规的健康检查或诊断路径上报实际故障，切勿将数据库不可用误报为“Schema 兼容”。该检查不会执行任何 DDL、不会写入迁移日志，也绝不会自动修复 Schema。
+
+## `DatabaseModuleOptions` {#databasemoduleoptions}
+
+| 选项 | 类型 |
+| --- | --- |
+| `connection` | `DatabaseConnection` — 单一连接 |
+| `connections` | `Record<string, DatabaseConnection>` — 多命名连接 |
+| `kysera` | `{ core?, repository?, plugins? }` — Kysera 集成配置 |
+| `plugins` | `PluginsConfiguration` — 全局软删除 / 时间戳 / 审计配置 |
+
+## `DatabaseConnection` {#databaseconnection}
+
+| 字段 | 类型 |
+| --- | --- |
+| `name?` | `string` |
+| `dialect` | `'postgres' \| 'mysql' \| 'sqlite'` |
+| `connection` | `string \| ConnectionConfig` — URL 或配置对象 |
+| `pool?` | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }` |
+| `debug?` | `boolean` |
+| `plugins?` | `string[]` — 插件名称列表 |
+| `migrationsPath?` | `string` |
+| `seedsPath?` | `string` |
+| `coerceBigint?` | `boolean` — 在安全范围内将 PG `BIGINT` 解析为 JS `number`（PG 默认为 `true`） |
+
+## 仓储模式 — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
+
+```typescript
+import { Repository, SoftDelete, Timestamps, Audit } from '@omnitron-dev/titan-database';
+import { TransactionAwareRepository } from '@omnitron-dev/titan-database';
+
+interface Database {
+  users: UsersTable;
+}
+
+@Repository('users')
+@SoftDelete({ column: 'deleted_at' })
+@Timestamps({ createdAt: 'created_at', updatedAt: 'updated_at' })
+@Audit({ table: 'audit_logs', captureOldValues: true })
+export class UsersRepository extends TransactionAwareRepository<Database, 'users'> {
+  async findByEmail(email: string) {
+    return this.executor.selectFrom('users')
+      .where('email', '=', email)
+      .selectAll()
+      .executeTakeFirst();
+  }
+}
+```
+
+### 继承的方法 {#inherited-methods}
+
+| 方法                                            | 用途                                          |
+| ----------------------------------------------- | --------------------------------------------- |
+| `findById(id)`                                  | 按主键查询（不存在时返回 `null`）             |
+| `findByIds(ids[])`                              | 按主键批量查询                                |
+| `create(data)` / `createMany(data[])`           | 插入单条 / 多条记录（返回已插入的行）         |
+| `update(id, data)`                              | 按 ID 更新（返回更新后的行或 `null`）         |
+| `delete(id)`                                    | 按 ID 硬删除（返回 `boolean`）                |
+| `softDelete(id)` / `restore(id)`                | 软删除 / 恢复（需要 `@SoftDelete`）           |
+| `list(options?)`                                | 基于偏移量分页的列表查询 → `OffsetPaginatedResult` |
+| `findWhere(where, options?)`                    | 动态 `WHERE` 条件查询（通过 `@kysera/repository` 操作符） |
+| `findOneWhere(where)` / `countWhere(where)`     | 按 `WHERE` 查询单条匹配记录 / 统计数量        |
+| `updateWhere(where, data)` / `deleteWhere(where)` | 按 `WHERE` 批量更新 / 删除（返回受影响的行数） |
+| `exists(id)` / `count()`                        | 检查是否存在 / 统计行数                       |
+| `upsert(data, options)` / `upsertMany(data[], options)` | 插入或更新（Upsert）                    |
+
+### 受保护的访问器 {#protected-accessors}
+
+| 成员                           | 用途                                                   |
+| ------------------------------ | ------------------------------------------------------ |
+| `executor`                     | 当前执行器 — 支持事务感知                              |
+| `inTransaction`                | 若正在事务上下文中运行则为 `true`                      |
+| `transaction`                  | 当前的 `Transaction<DB>`（如有）                       |
+| `hasSoftDelete`                | 插件标志（由 `@SoftDelete` 设置）                      |
+| `softDeleteColumn`             | 列名（默认为 `'deletedAt'`）                           |
+
+## `DatabaseManager` {#databasemanager}
+
+```typescript
+import { DATABASE_MANAGER, type IDatabaseManager, runInTransaction } from '@omnitron-dev/titan-database';
+
+interface AppDB {
+  users: { id: number; email: string };
+}
+
+@Service({ name: 'reports' })
+class ReportsService {
+  constructor(@Inject(DATABASE_MANAGER) private readonly db: IDatabaseManager) {}
+
+  @Public()
+  async summary() {
+    // getConnection() is async, and takes your schema as its type argument.
+    // Without one it is Kysely<unknown>, which accepts no table name.
+    const conn = await this.db.getConnection<AppDB>();
+    return runInTransaction(conn, async () => {
+      const users = await conn.selectFrom('users').selectAll().execute();
+      return users;
+    });
+  }
+}
+```
+
+| 方法                                            | 用途                                                 |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `getConnection(name?)`                          | `async` — 获取具名或默认的支持插件的 `Kysely<unknown>` 连接 |
+| `getExecutor(name?, plugins?)`                  | `async` — 获取支持插件的 Kysera 执行器               |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | 获取底层驱动连接池 / 连接池指标                      |
+| `isConnected(name?)` / `getConnectionNames()`   | 获取连接状态 / 已注册的连接名称列表                  |
+| `close(name?)` / `closeAll()`                   | 异步清理单个 / 所有连接（在关闭时调用）              |
+
+事务通过独立的 `runInTransaction(conn, fn, options?)` 辅助函数（见下文）运行，**而非**管理器上的方法 — 请向其传入从 `getConnection()` 获取的连接。
+
+## 事务上下文 {#transaction-context}
+
+该模块使用 `AsyncLocalStorage` 按请求跟踪当前活动的事务。在 `runInTransaction` 内部进行的仓储调用会自动使用该事务，无需手动传递。
+
+```typescript
+import {
+  runInTransaction,
+  getExecutor,
+  getCurrentTransaction,
+  isInTransactionContext,
+} from '@omnitron-dev/titan-database';
+
+await runInTransaction(db, async () => {
+  await this.usersRepo.create({ email: 'ada@example.com' });   // uses the transaction
+  await this.auditRepo.create({ kind: 'user.created' });        // same transaction
+}, { name: 'signup' });
+```
+
+### 辅助函数 {#helpers}
+
+| 函数                                      | 用途                                                    |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `runInTransaction(db, fn, options?)`      | 开启一个新事务并在其中运行 `fn`                         |
+| `getExecutor(db)`                         | 返回当前事务或基础连接                                  |
+| `getCurrentTransaction()`                 | 返回当前事务或 `undefined`                              |
+| `isInTransactionContext()`                | 布尔值检查（是否处于事务上下文中）                      |
+| `getTransactionContext()`                 | 获取完整上下文：嵌套深度、开始时间、事务名称、连接名称  |
+
+## 装饰器 {#decorators}
+
+### 仓储 / 插件 {#repository--plugins}
+
+```typescript
+import { Repository, SoftDelete, Timestamps, Audit, Migration }
+  from '@omnitron-dev/titan-database';
+```
+
+| 装饰器                                 | 作用                                                       |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `@Repository(table \| config)`         | 将类标记为仓储；配置项：`{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }`（RLS 通过 `@Policy` 单独配置） |
+| `@SoftDelete({ column?, includeDeleted?, tables? })` | 软删除行为 — 列名默认为 `'deletedAt'`     |
+| `@Timestamps({ createdAt?, updatedAt? })` | 自动管理时间戳列                                        |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | 行级审计日志记录                    |
+| `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | 将类标记为迁移 |
+
+### 行级安全性（RLS） {#row-level-security}
+
+```typescript
+import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
+```
+
+| 装饰器                                                               | 作用                                            |
+| -------------------------------------------------------------------- | ----------------------------------------------- |
+| `@Policy({ table?, skipFor?, defaultPolicy? })`                      | 类级别的 RLS 配置                               |
+| `@Allow({ operations: [...], priority?, name? })`                    | 针对所列操作的允许规则                          |
+| `@Deny({ operations: [...], priority?, name? })`                     | 拒绝规则（优先于允许规则求值）                  |
+| `@Filter({ operations?, name? })`                                    | 方法返回一个 `WHERE` 子句谓词                   |
+| `@BypassRLS()`                                                       | 跳过 RLS 检查（需要管理员 / 系统上下文）        |
+
+示例：
+
+```typescript
+@Repository('orders')
+@Policy({ skipFor: ['admin'] })
+class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
+  @Filter({ operations: ['select'] })
+  tenantFilter(ctx: ExecutionContext) {
+    return { tenant_id: ctx.tenantId };
+  }
+
+  @Allow({ operations: ['insert', 'update'] })
+  ownerWrite(ctx: ExecutionContext, row: Row) {
+    return row.user_id === ctx.auth.userId;
+  }
+}
+```
+
+### 依赖注入 {#injection}
+
+| 装饰器                                   | 作用                                    |
+| ---------------------------------------- | --------------------------------------- |
+| `@InjectConnection(name?)`               | 注入具名连接                            |
+| `@InjectDatabaseManager()`               | 注入 `DatabaseManager`                  |
+| `@InjectRepository(RepoClass)`           | 注入仓储实例                            |
+
+## 数据库迁移 {#migrations}
+
+```typescript
+import { Migration } from '@omnitron-dev/titan-database';
+
+@Migration({ version: '20260101_001', description: 'create users table' })
+export class CreateUsersTable {
+  async up(db: Kysely<any>) {
+    await db.schema.createTable('users')
+      .addColumn('id', 'uuid', (c) => c.primaryKey())
+      .addColumn('email', 'text', (c) => c.notNull().unique())
+      .addColumn('created_at', 'timestamptz', (c) => c.defaultTo('now()'))
+      .execute();
+  }
+
+  async down(db: Kysely<any>) {
+    await db.schema.dropTable('users').execute();
+  }
+}
+```
+
+`@Migration` 会记录类元数据。该模块不会在 DI 启动时自动发现或执行迁移；`migrationsPath` 也不会调度迁移任务。请使用显式的注册表和部署命令。Omnitron 应用使用 [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md)；独立的 Titan 应用则使用 `@omnitron-dev/titan-database/migration`。
+
+### 单一执行引擎 {#one-execution-engine}
+
+Kysera 负责迁移执行、连接固定、锁机制、历史记录以及校验和。Titan 的精简迁移入口点重新导出了该引擎，并添加了驱动适配器。不存在第二套事务或日志表实现。
+
+`createHardenedRunner` 保留了原有的 Titan 日志表（`migrations` 与 `migration_checksums`）、咨询锁以及函数源码校验和格式。它默认采用逐个迁移独立事务的模式，并在遇到锁竞争时立即失败；可通过设置 `lockTimeoutMs` 来等待锁释放。迁移主体、日志表记录和校验和会一同提交。在兼容性策略下，历史遗留的校验和会在写入时自动回填；只读检查则会将缺失校验和的记录报告为未验证。显式指定的 `checksum` 会覆盖基于函数源码的哈希计算。
+
+对于新应用，Omnitron 的 `createMigrationRunner` 使用显式默认值以及按执行顺序记录的内联校验和日志表。`defineSqlMigration` 会对 SQL 内容计算哈希值；在方言支持的情况下，`transactionMode: 'batch'` 可使整个操作保持原子性。在接入该引擎时，请保留现有的历史记录和锁标识。参见[保障机制与迁移示例](../../omnitron/migrations.md)。
+
+### 事务上下文 {#transaction-context-1}
+
+`runInTransaction` 和 `getExecutor` 仅传播属于所请求数据库的事务。嵌套操作会使用 Kysera DAL 的保存点；第二个数据库则会获得一个独立的事务。整事务重试通过 Kysera Infra 提供，且默认不启用。回滚失败时会同时保留原始错误与回滚错误两个原因。跨数据库操作并非分布式事务：调用方必须显式设计补偿逻辑。
+
+## 来自 `@kysera/*` 的透传导出 {#what-comes-through-from-kysera}
+
+本包重新导出了来自 `@kysera` 系列的约六十个符号，因此它们都可以直接从 `@omnitron-dev/titan-database` 导入，读者无需猜测还涉及第二个包。下面按来源列出这些符号，而未逐一详述——其各自的文档才是权威参考，在此复制一份反而容易过时。
+
+| 来源                  | 导出内容                                                             |
+| --------------------- | -------------------------------------------------------------------- |
+| `@kysera/core`        | 错误映射（`parseDatabaseError`、`ErrorCodes`、`UniqueConstraintError`、`ForeignKeyError`、`NotNullError`）、分页（`paginate`、`paginateCursor`、`applyOffset`、`applyDateRange`、`executeCount`） |
+| `@kysera/repository`  | `upsert`、`upsertMany`、`atomicStatusTransition`、`ContextAwareRepository`（同时导出为 `BaseRepository`）以及 `WHERE` 操作符辅助函数 |
+| `@kysera/infra`       | `withRetry`、`withTransactionRetry`、`CircuitBreaker`、`isTransientError`、`isSerializationError`、`HealthMonitor`、`checkDatabaseHealth` |
+| `@kysera/rls`         | `defineRLSSchema`、`allow`、`deny`、`filter`、`rlsPlugin`             |
+| `@kysera/dialects`    | `getAdapter`、`createDialectAdapter` 以及各个数据库方言适配器        |
+| 插件                  | `softDeletePlugin`、`timestampsPlugin`、`auditPlugin`                 |
+| `kysely`              | `Kysely`、`Transaction`、`Selectable`、`Insertable`、`Updateable`（类型） |
+
+Kysera 的三个错误类在透传导出时进行了重命名：`DatabaseError`、`NotFoundError` 和 `BadRequestError` 分别以 `KyseraDatabaseError`、`KyseraNotFoundError` 和 `KyseraBadRequestError` 的名称导出。本包完全**不**导出不带前缀的名称——如果在这里尝试导入 `NotFoundError`，导入会直接失败，而不是解析成某个仅仅看起来相似的类型。这正是预期行为：这些通用名称属于你应用自身的错误体系或 Titan 的错误体系，而数据库驱动层对应的版本属于不同的类型。
+
+## 插件生命周期顺序 {#plugin-lifecycle-ordering}
+
+```mermaid
+flowchart LR
+  Call[repo.create]
+  Call --> Plugin1[Timestamps<br/>fill created_at / updated_at]
+  Plugin1 --> Plugin2[Audit<br/>capture new values]
+  Plugin2 --> SD[SoftDelete<br/>no-op on insert]
+  SD --> SQL[INSERT INTO users …]
+  SQL --> Done[Return inserted row]
+```
+
+对于删除操作，软删除插件会优先拦截：它会发出一条修改 `deleted_at` 的 `UPDATE` 语句，而不是 `DELETE`；随后审计插件会捕获变更前后的值。
+
+## 注入令牌 {#tokens}
+
+| 令牌                                   | 用途                                                   |
+| -------------------------------------- | ------------------------------------------------------ |
+| `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
+| `DATABASE_MODULE_OPTIONS`              | 解析后的选项集合                                       |
+| `DATABASE_CONNECTION`                  | 默认的 `Kysely<unknown>` 连接                          |
+| `DATABASE_HEALTH_INDICATOR`            | 供 `titan-health` 使用的健康检查指示器                 |
+| `getDatabaseConnectionToken(name?)`    | 具名连接的令牌                                         |
+| `getRepositoryToken(RepoClass)`        | 特定仓储实例的令牌                                     |
+
+## 生命周期 {#lifecycle}
+
+`TitanDatabaseModule` 实现了：
+
+- `async onStop(app)` — 调用 `manager.closeAll()` 释放所有连接。这在启用文件监听器的开发环境中至关重要——若不释放，频繁重启会耗尽 PG 连接槽位。
+
+## 添加你自己的 kysera 插件 {#adding-your-own-kysera-plugins}
+
+插件通过 `kysera.plugins` 配置在 CONNECTION（连接）上。它们会在构建执行器（executor）时被应用，因此该连接上的每一条查询都会经过这些插件——包括手写的 Kysely 查询，这也是未使用基础仓储（repository）类的应用获得插件覆盖的方式：
+
+```typescript
+TitanDatabaseModule.forRootAsync({
+  useFactory: () => ({
+    connection: { /* … */ },
+    kysera: {
+      plugins: [rlsPlugin({ schema, bypassRoles }), myPlugin()],
+    },
+  }),
+});
+```
+
+`kysera.plugins` 与内置的 `plugins` 配置块是合并（MERGED）生效的，而非二选一——配置其中一个不会静默丢弃另一个。
+
+:::warning{title="已移除：registerTablePlugins"}
+这里曾经文档记录过一个按表注册的注册表，当时正是推荐用于上述场景。但通过它注册的插件实际上总是会被跳过：`DATABASE_CONNECTION` 解析得到的已经是一个 kysera 执行器，而读取器会正确地拒绝包装一个已经感知插件的连接——因此该注册表自身的读取器从构造上就是不可达的。我们将其直接删除而非修复，因为 `kysera.plugins` 才是有效的路径。如果你正在参考本页面的旧版本副本，请按上述方式将插件列表移至模块选项中。
+:::
+
+## 反模式 {#anti-patterns}
+
+- **手动传递事务。** 不要将 `tx` 作为参数在每一层之间传递。请使用 `runInTransaction`；仓储调用会自动从异步上下文中获取当前事务。
+- **在软删除表上直接执行裸 DELETE。** 请使用仓储的 `delete()` 方法——插件会将其转换为设置 `deleted_at` 的 UPDATE 语句。
+- **忘记配置 `migrationsPath`。** 缺少该配置时，迁移运行器（migration runner）将无法发现任何迁移文件。
+- **随意使用 `@BypassRLS`。** 它是为系统流程（如定时任务驱动的清理操作、管理员脚本）保留的——每次使用都需要有书面理由。
+- **在差异极大的工作负载之间共享同一个连接。** OLTP 流量和分析流量共用一个连接池会互相抢占资源、导致饥饿。请使用多个命名连接。
+
+## 模块间依赖 {#inter-module-dependencies}
+
+- 使用 [`@kysera/*`](https://github.com/kysera) — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations。
+- 对你所使用数据库驱动的 peer 依赖：`pg`、`mysql2`、`better-sqlite3`。
+- 可选的健康检查指示器可与 [`titan-health`](./health.mdx) 集成。
+
+## PostgreSQL 协调租约 {#postgresql-coordination-leases}
+
+可选的 `@omnitron-dev/titan-database/coordination` 入口点导出了 `PostgresLeaseStore`、`LeaseLostError`、`POSTGRES_LEASE_SCHEMA_V1`、`LeaseIdentity`、`LeaseGrant` 和 `LeaseStore`。它仅导入 Kysely，而不会启动 Titan DI、Redis 或选举服务。请通过你的应用所拥有的迁移门面（migration facade）来应用其 Schema；构造存储实例绝不会修改 Schema。
+
+```typescript
+import { randomUUID } from 'node:crypto';
+import type { Kysely } from '@omnitron-dev/titan-database';
+import { PostgresLeaseStore } from '@omnitron-dev/titan-database/coordination';
+
+interface BillingDatabase {
+  jobs: { id: string; status: 'pending' | 'claimed' };
+}
+
+// Retain one incarnation for this controller's lifetime.
+const incarnation = randomUUID();
+
+async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: string) {
+  const leases = new PostgresLeaseStore(db);
+  const grant = await leases.acquire({ key: 'billing/reconcile', owner: instanceId, incarnation }, 15_000);
+  if (!grant) return false;
+  try {
+    return await leases.withLease(grant, async trx => {
+      // All protected database effects must use this transaction.
+      const result = await trx.updateTable('jobs')
+        .set({ status: 'claimed' })
+        .where('id', '=', jobId)
+        .where('status', '=', 'pending')
+        .executeTakeFirst();
+      return result.numUpdatedRows === 1n;
+    });
+  } finally {
+    await leases.release(grant);
+  }
+}
+```
+
+在控制器的整个生命周期内使用同一个 incarnation（实例标识）。使用相同的 identity 重复获取租约，可以在 epoch 仍有效时对丢失的响应进行协调恢复。租约过期或被替换后，`renew` 会返回 `null`；它绝不会授予新的 epoch。`read` 仅报告未过期的数据库观测结果。释放（release）操作会保留该行记录及 epoch。
+
+所有竞争方必须连接同一个可写的 PostgreSQL 主节点；其故障转移必须保留已提交的 epoch。变更操作会请求同步提交（synchronous commit）。锁等待时间限制为 2 秒，SQL 语句执行超时限制为 5 秒；同时也请在连接池上配置有限的连接获取超时时间。受栅栏保护的回调（fenced callback）必须是有界的，并通过传入的事务执行数据库操作。SQL 事务不会回滚或栅栏隔离外部 I/O：外部接收方需要具备感知 epoch 的准入契约。切勿通过删除租约行来重置所有权。
+
+## 另请参阅 {#see-also}
+
+- [`titan-health`](./health.mdx) — 本模块导出的 `DatabaseHealthIndicator`
+- [最佳实践 / 性能](../best-practices/performance.md) — N+1 查询、投影、索引

@@ -1,0 +1,347 @@
+---
+id: "pl/titan/modules/cache"
+slug: "/pl/docs/titan/modules/cache"
+title: "Moduł titan-cache"
+description: "Wybierz magazyn pamięci podręcznej oraz sprawdź wygasanie kluczy, eksmisję i unieważnianie w Titan."
+locale: "pl"
+canonicalId: "titan/modules/cache"
+canonicalSha256: "8ac72da7d8237f84"
+---
+
+# titan-cache {#titan-cache}
+
+<span class="module-badge">oficjalny · @omnitron-dev/titan-cache</span>
+
+Pamięci podręczne LRU/LFU w pamięci RAM oraz wielowarstwowa pamięć podręczna z dostarczonym przez wywołującego adapterem L2, czasem TTL, tagami, opcjonalną kompresją i widokami partycji. Pomocnicze mechanizmy single-flight łączą współbieżne zadania w obrębie jednego procesu; nie zapewniają one rozproszonej idempotentności ani granicy transakcji.
+
+```bash
+pnpm add @omnitron-dev/titan-cache
+```
+
+## Kiedy go potrzebujesz {#when-you-need-it}
+
+- Buforuj kosztowne odczyty za pomocą ograniczonej pamięci podręcznej LRU lub LFU w ramach procesu.
+- Udostępniaj zapisane wartości przez jawnie skonfigurowany adapter L2.
+- Ograniczaj powtarzające się współbieżne odczyty za pomocą `createCacheGetOrSet` lub metody `getOrSet` wielowarstwowej pamięci podręcznej. Koordynacja ta działa lokalnie w obrębie instancji, a nie między podami.
+
+Mierz współczynnik trafień (hit ratio) i obciążenie bazy danych dla swojego obciążenia; moduł nie gwarantuje stałego przyspieszenia. Chybienia (cache misses), eksmisje i awarie backendu są typowymi scenariuszami.
+
+## Szybki start {#quickstart}
+
+### Jednowarstwowa pamięć podręczna w pamięci RAM {#single-tier-in-memory}
+
+```typescript
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
+@Module({
+  imports: [
+    TitanCacheModule.forRoot({
+      maxSize:        5_000,
+      defaultTtl:     600,                    // seconds
+      evictionPolicy: 'lru',
+      enableStats:    true,
+    }),
+  ],
+})
+class AppModule {}
+```
+
+### Wielowarstwowa pamięć podręczna z adapterem L2 {#multi-tier-l1-in-memory--l2-redis}
+
+```typescript
+import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
+
+export function sharedCache(adapter: IL2CacheAdapter) {
+  return TitanCacheModule.forRoot({
+    multiTier: true,
+    l1: { maxSize: 1_000, ttl: 60 },
+    l2: { client: adapter, ttl: 3600, prefix: 'cache:' },
+    trackL2Tags: true,
+    broadcastInvalidations: true,
+  });
+}
+```
+
+Zaimplementuj kontrakt L2 (`get`, `set`, `mget`, `mset`, `delete`, `exists`, `keys`, `ttl`, `flush` itd.) wokół wybranego backendu. Surowe połączenie Redis nie spełnia tego kontraktu. Bez klienta L2 konstruktor pamięci wielowarstwowej używa warstwy L2 w pamięci RAM. Rozgłaszanie unieważnień wymaga dodatkowo opcjonalnych metod adaptera `publishInvalidation` oraz `subscribeInvalidation`.
+
+Odczyty przechodzą z L1 do L2 i mogą wstecznie uzupełniać (backfill) L1; pamięci podręczne utworzone przez moduł zapisują dane przez obie warstwy (write-through). Nie jest to transakcyjna spójność między podami: błędy L2 mogą być traktowane jako chybienia lub ignorowane przez operacje modyfikujące.
+
+### Konfiguracja asynchroniczna {#async-configuration}
+
+```typescript
+TitanCacheModule.forRootAsync({
+  useFactory: (config: ConfigService) => ({
+    multiTier: config.get('cache.multiTier'),
+    l1: { maxSize: config.get('cache.l1.size'), ttl: config.get('cache.l1.ttl') },
+    l2: { client: redisAdapter, ttl: config.get('cache.l2.ttl') },
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `ICacheModuleOptions` {#icachemoduleoptions}
+
+| Opcja                   | Typ                                                                                           | Domyślnie |
+| ----------------------- | --------------------------------------------------------------------------------------------- | --------- |
+| `multiTier`             | `boolean`                                                                                     | `false`   |
+| `l1`                    | `{ maxSize, ttl }`                                                                            | —         |
+| `l2`                    | `{ client, ttl, prefix }`                                                                     | —         |
+| `defaultTtl`            | `number` (sekundy)                                                                            | `300`     |
+| `maxSize`               | `number`                                                                                      | `1_000`   |
+| `evictionPolicy`        | `'lru' \| 'lfu'` zaimplementowane; inne zadeklarowane wartości wybierają LRU                  | `'lru'`   |
+| `enableStats`           | `boolean`                                                                                     | `true`    |
+| `statsInterval`         | `number` (ms)                                                                                 | —         |
+| `partitions`            | `ICachePartition[]`                                                                           | —         |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` — zadeklarowana opcja; nie jest uruchamiana automatycznie           | —         |
+| `useWeakRef`            | `boolean`                                                                                     | `false`   |
+| `compressionThreshold`  | `number` (bajty)                                                                              | `1_024`   |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; zadeklarowane `lz4` obecnie używa deflate        | `'none'`  |
+| `ttlCleanupInterval`    | `number` (ms — rozmiar kubełka wheel-timera)                                                  | —         |
+| `wheelTimerBuckets`     | `number`                                                                                      | —         |
+| `staleWhileRevalidate`  | `number` — zadeklarowane, ale nieużywane                                                      | —         |
+| `backgroundRefresh`     | `boolean` — zadeklarowane, ale nieużywane                                                     | —         |
+| `isGlobal`              | `boolean`                                                                                     | `false`   |
+
+## `CacheService` {#cacheservice}
+
+Usługa najwyższego poziomu udostępniana przez DI. Rozwiązuje nazwane pamięci podręczne, tworzy doraźne (ad-hoc) w czasie wykonywania oraz emituje i obserwuje zdarzenia cyklu życia.
+
+```typescript
+import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
+
+@Service({ name: 'users' })
+class UsersService {
+  constructor(@Inject(CACHE_SERVICE_TOKEN) private readonly cache: ICacheService) {}
+}
+```
+
+| Metoda                                                  | Przeznaczenie                                            |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| `getCache<T>(name?)`                                    | Pobiera pamięć podręczną po nazwie (domyślnie: `'default'`) |
+| `createCache<T>(name, options?)`                        | Tworzy nową nazwaną pamięć podręczną                     |
+| `getOrCreateCache<T>(name, options?)`                   | Atomowe pobieranie lub tworzenie                         |
+| `listCaches()`                                          | Wszystkie nazwy pamięci podręcznych                      |
+| `deleteCache(name)`                                     | Usuwa pamięć podręczną                                   |
+| `getGlobalStats()`                                      | Zagregowane statystyki ze wszystkich pamięci podręcznych |
+| `on(event, listener)` / `off(event, listener)`          | Subskrypcja / wypisanie się                              |
+| `dispose()`                                             | Asynchroniczne czyszczenie wszystkich pamięci podręcznych |
+
+## `ICache<T>` — interfejs pojedynczej pamięci podręcznej {#icachet--the-per-cache-surface}
+
+```typescript
+import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
+
+const users = cacheService.getCache<User>('users');
+const getUser = createCacheGetOrSet(users); // create once; reuse its single-flight map
+const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
+```
+
+| Metoda                                              | Przeznaczenie                                                                      |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `get(key, options?)`                                | Odczyt; zwraca `undefined` przy chybieniu                                          |
+| `set(key, value, options?)`                         | Zapis z opcjonalnym TTL / tagami / kompresją                                       |
+| `has(key)`                                          | Sprawdzenie istnienia — **zobacz uwagę TOCTOU poniżej**                            |
+| `getOrSet(key, factory, options?)`                  | Opcjonalna w `ICache`; zaimplementowana przez `MultiTierCache`, brak w LRU/LFU     |
+| `delete(key)`                                       | Usuwa klucz                                                                        |
+| `clear(pattern?)`                                   | Czyści wszystkie wpisy lub według wzorca string / RegExp                           |
+| `invalidateByTags(tags[])`                          | Usuwa każdy wpis otagowany dowolnym z podanych tagów                               |
+| `getMany(keys[])` / `setMany(map, options?)`        | Odczyt / zapis wsadowy                                                             |
+| `getStats()` / `resetStats()`                       | Statystyki dla konkretnej pamięci podręcznej                                       |
+| `getEntry(key)`                                     | Odczyt wartości + metadanych (czas utworzenia, trafienia, tagi)                    |
+| `keys(pattern?)` / `size()`                         | Wyliczanie / zliczanie kluczy                                                      |
+| `warm(strategies?)`                                 | Wstępne ładowanie na podstawie skonfigurowanych strategii rozgrzewania             |
+| `partition(name)`                                   | Pobiera widok partycji (odizolowana przestrzeń nazw kluczy)                        |
+| `dispose()`                                         | Asynchroniczne czyszczenie pojedynczej pamięci podręcznej                          |
+
+### Uwaga TOCTOU dotycząca `has()` {#toctou-note-on-has}
+
+Klucz może wygasnąć lub zostać eksmitowany między wywołaniem `has` a `get`. Czytaj za pomocą `get` i obsługuj `undefined` albo użyj opakowania `createCacheGetOrSet(cache)` dla lokalnego single-flight. `ICache.getOrSet` jest opcjonalne: instancje LRU/LFU zwracane przez jednowarstwowy `CacheService` go nie implementują. Żadna metoda pamięci podręcznej nie gwarantuje dokładnie jednokrotnego wykonania efektu ubocznego między procesami.
+
+## API wielowarstwowe — `IMultiTierCache<T>` rozszerza `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
+
+```mermaid
+flowchart LR
+  Caller[caller]
+  Caller --> L1{L1 hit?}
+  L1 -- yes --> Return[return]
+  L1 -- no --> L2{L2 hit?}
+  L2 -- yes --> Backfill[backfill L1] --> Return
+  L2 -- no --> Factory[run factory] --> WriteBoth[write L1+L2] --> Return
+```
+
+Dodatkowe metody wielowarstwowej pamięci podręcznej:
+
+| Metoda                       | Działanie                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `getL1()` / `getL2()`        | Dostęp do pamięci podręcznej konkretnej warstwy na potrzeby zaawansowanych operacji   |
+| `promote(key)`               | Wymusza przeniesienie wpisu do L1 (wstępne załadowanie po eksmisji)                  |
+| `demote(key)`                | Wymusza usunięcie wpisu z L1 (pozostawienie tylko w L2)                              |
+| `sync()`                     | Opróżnia bufor write-back do L2                                                      |
+| `getTierStats(tier)`         | Statystyki dla warstwy — przydatne przy strojeniu współczynnika trafień              |
+
+## Dekoratory {#decorators}
+
+### `@Cacheable(options)` — buforowanie read-through {#cacheableoptions--read-through-cache}
+
+```typescript
+import { Cacheable, CacheKey } from '@omnitron-dev/titan-cache';
+
+@Public()
+@Cacheable({ cacheName: 'users', keyPrefix: 'u', ttl: 300, tags: ['users'] })
+async findById(@CacheKey() id: string): Promise<User> {
+  return this.repo.findById(id);
+}
+```
+
+| Pole           | Typ                                                              |
+| -------------- | ---------------------------------------------------------------- |
+| `cacheName?`   | `string` — której pamięci podręcznej użyć                        |
+| `keyPrefix?`   | `string`                                                         |
+| `keyGenerator?`| `(...args) => string`                                            |
+| `ttl?`         | `number` (sekundy)                                               |
+| `tags?`        | `string[] \| ((...args) => string[])`                            |
+| `condition?`   | `(...args) => boolean` — pomija buforowanie, jeśli zwróci `false` |
+| `unless?`      | `(result) => boolean` — nie buforuje określonych wyników         |
+| `compress?`    | `boolean` — wymusza kompresję niezależnie od rozmiaru            |
+
+### `@CacheInvalidate(options)` — unieważnianie przy modyfikacji {#cacheinvalidateoptions--bust-on-mutation}
+
+```typescript
+@CacheInvalidate({ cacheName: 'users', tags: ['users'] })
+async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
+```
+
+| Pole                | Typ                                                                        |
+| ------------------- | -------------------------------------------------------------------------- |
+| `cacheName?`        | `string`                                                                   |
+| `keyPattern?`       | `string` — obsługuje podstawianie symboli zastępczych `{0}`, `{1}`         |
+| `tags?`             | `string[] \| ((...args) => string[])`                                      |
+| `allEntries?`       | `boolean` — czyści całą pamięć podręczną                                   |
+| `beforeInvocation?` | `boolean` — unieważnia przed wywołaniem metody (domyślnie: po)             |
+| `keyGenerator?`     | `(...args) => string[]`                                                    |
+
+### `@CachePut(options)` — buforowanie write-through {#cacheputoptions--write-through-cache}
+
+Rozszerza opcje `@Cacheable`; najpierw uruchamia metodę i zapisuje zwróconą wartość w pamięci podręcznej. Stosowane, gdy sama metoda jest kanonicznym źródłem.
+
+### `@CacheKey()` — znacznik parametru {#cachekey--parameter-marker}
+
+Gdy **którykolwiek** parametr jest oznaczony `@CacheKey()`, tylko oznaczone parametry wpływają na automatycznie generowany klucz. Przydatne, gdy metoda przyjmuje argumenty pomocnicze (logger, span), których nie chcesz uwzględniać w kluczu.
+
+### Pomocniki wstrzykiwania właściwości {#property-injection-helpers}
+
+| Dekorator                  | Działanie                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `@InjectCacheService()`    | Dekorator właściwości — oznacza właściwość jako usługę pamięci podręcznej na potrzeby wykrywania dekoratorów |
+| `@InjectCacheLogger()`     | Dekorator właściwości — oznacza właściwość jako logger do raportowania błędów                   |
+
+## Unieważnianie na podstawie tagów {#tags-based-invalidation}
+
+Tagi to odpowiedni prymityw dla operacji typu „usuń wszystko powiązane z użytkownikiem `u_42`”:
+
+```typescript
+@Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
+async findById(id: string) { /* … */ }
+
+@CacheInvalidate({ cacheName: 'users', tags: (id) => [`user:${id}`] })
+async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
+```
+
+`invalidateByTags(['user:u_42'])` usuwa pasujące wpisy lokalne. Aby usuwać również z L2, włącz `trackL2Tags`; indeks tagów zna wyłącznie klucze zapisane przez tę instancję pamięci podręcznej. Aby unieważniać L1 w innych procesach, włącz także `broadcastInvalidations` i dostarcz metody pub/sub adaptera. Tagi nie są utrwalane jako globalny indeks L2, a błędy lub rozłączenia mogą pozostawić nieaktualne kopie do momentu wygaśnięcia ich TTL.
+
+## Kompresja {#compression}
+
+Kompresję wybiera się dla każdego cache'u za pomocą opcji `compressionAlgorithm` oraz
+`compressionThreshold`. Strategie LRU/LFU serializują dane do JSON-a i zachowują
+skompresowane bajty tylko wtedy, gdy są one wyraźnie mniejsze. W zależności od potrzeb użyj `gzip`, `deflate` lub `brotli`.
+
+```typescript
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
+TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
+```
+
+Typ akceptuje `lz4`, ale bieżąca implementacja koduje za pomocą deflate i
+dekoduje za pomocą inflate — nie generuje danych LZ4. Opcja `compress` dekoratora
+jest przekazywana dalej, lecz nie jest honorowana przez LRU/LFU jako nadpisanie dla pojedynczego zapisu.
+
+## Rozgrzewanie cache'u {#warming}
+
+Wywołaj `warm(strategies)` jawnie:
+
+```typescript
+import { LRUCache } from '@omnitron-dev/titan-cache';
+
+const cache = new LRUCache<string>({ maxSize: 1_000 });
+await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 'ready']]) }]);
+await cache.dispose();
+```
+
+Opcja modułu `warmingStrategies` nie jest podpięta do etapu uruchamiania ani zadań cron.
+Wywołanie `warm()` bez argumentu nie robi nic. Do planowania czasu użyj harmonogramu lub hooka
+aplikacji. W trybie wielowarstwowym `warm` zasila wyłącznie warstwę L1.
+
+## Partycje {#partitions}
+
+Widoki partycji dodają prefiks do zwykłych operacji na kluczach. Nie stanowią one granicy
+autoryzacji ani pełnej izolacji najemców (tenant isolation): unieważnianie tagów, statystyki oraz rozgrzewanie są
+współdzielone z obiektem nadrzędnym. W trybie wielowarstwowym `partition()` zwraca wyłącznie widok L1:
+
+```typescript
+const users = this.cache.getCache('users');
+const tenantUsers = users.partition(tenantId);
+await tenantUsers.get('u_42');     // isolated from other tenants
+```
+
+## Statystyki {#stats}
+
+```typescript
+const stats = users.getStats();
+// { hits, misses, hitRate, size, bytes, evictions, ... }
+```
+
+Dostępne dla poszczególnych cache'y oraz globalnie. Wywołaj `resetStats()` po rozgrzaniu lub
+wdrożeniu.
+
+## Antywzorce {#anti-patterns}
+
+- **Cachowanie wszystkiego.** Zwiększa powierzchnię unieważniania bez żadnych korzyści na
+  rzadko używanych ścieżkach. Cachuj tylko to, o czym pomiary pokazały, że jest często używane.
+- **Wzorzec `has + get`.** Obsłuż brak trafienia z `get` albo użyj współdzielonego wrappera
+  `createCacheGetOrSet`, zamiast zakładać, że każdy cache ma taką metodę.
+- **Pomijanie `tags` i poleganie na `clear()`.** `clear()` działa jak
+  nalot dywanowy — tagi celują wyłącznie w to, czego faktycznie chcesz się pozbyć.
+- **Umieszczanie kluczy o zasięgu `Request` w cache'u `Singleton`.** Dane przypisane do użytkownika
+  wymagają kluczy per użytkownik (`user:${id}`), a nie kluczy per proces.
+- **Pomijanie `defaultTtl`.** Nieograniczone wpisy rosną dotąd, aż zadziała
+  polityka eksmisji. Zawsze ustawiaj TTL odpowiedni do zmienności swoich danych.
+
+## Tokeny {#tokens}
+
+| Token                          | Przeznaczenie                                              |
+| ------------------------------ | ---------------------------------------------------------- |
+| `CACHE_SERVICE_TOKEN`          | Rozwiązywanie `ICacheService`                              |
+| `CACHE_DEFAULT_TOKEN`          | Bezpośrednie rozwiązywanie domyślnej instancji `ICache`    |
+| `CACHE_OPTIONS_TOKEN`          | Rozwiązany zestaw opcji                                    |
+| `getCacheToken(name)`          | Token dla nazwanego cache'u (zaawansowane wstrzykiwanie)   |
+
+## Cykl życia {#lifecycle}
+
+`CacheService` nie implementuje jawnie `OnInit` / `OnDestroy` —
+sprzątanie odbywa się poprzez asynchroniczną metodę `dispose()`, którą framework wywołuje
+podczas zamykania kontenera. Jeśli tworzysz cache dynamicznie, wywołaj
+`deleteCache(name)`, gdy przestaną być potrzebne.
+
+## Zależności międzymodułowe {#inter-module-dependencies}
+
+- Wykorzystuje `@omnitron-dev/eventemitter` do obsługi zdarzeń cyklu życia cache'u.
+- Opcjonalna warstwa L2 zazwyczaj korzysta z adaptera opartego na
+  [`titan-redis`](./redis.mdx); sam moduł cache'u nie ma
+  twardej zależności od Redisa.
+- Kompresuje za pomocą wbudowanego modułu `zlib` w Node lub wymiennego adaptera.
+
+## Zobacz też {#see-also}
+
+- [`titan-redis`](./redis.mdx) — typowe zaplecze warstwy L2
+- [`titan-lock`](./lock.mdx) — zapobieganie równoległym zapisom typu thundering-herd poza `getOrSet`
+- [Dobre praktyki / Wydajność](../best-practices/performance.md)

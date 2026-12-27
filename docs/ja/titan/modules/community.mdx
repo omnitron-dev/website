@@ -1,0 +1,71 @@
+---
+id: "ja/titan/modules/community"
+slug: "/ja/docs/titan/modules/community"
+title: "コミュニティモジュール"
+description: "コミュニティ Titan モジュールのパッケージ化、ドキュメント作成、共有に関する規約を確認します。"
+locale: "ja"
+canonicalId: "titan/modules/community"
+canonicalSha256: "24f570e91ce04154"
+---
+
+# コミュニティモジュール {#community-modules}
+
+<span class="module-badge">community · @your-scope/titan-yourmodule</span>
+
+コミュニティによってメンテナンスされている Titan モジュールはまだ登録されていません。このページは、エコシステムの成長に合わせてそれらをまとめる公式のホームとなります。
+
+## コミュニティモジュールとみなされる条件 {#what-counts-as-a-community-module}
+
+コミュニティモジュールとは、以下の条件を満たすサードパーティパッケージです。
+
+1. Titan モジュールの規約に従っていること — `.forRoot(...)`（および理想的には `.forRootAsync(...)`）を備えたクラスをエクスポートします。
+2. `@omnitron-dev/titan` に依存し、必要に応じて `@omnitron-dev/titan-redis` やその他のエコシステムモジュールに依存していること。
+3. 公開レジストリ（npm、GitHub Packages など）に公開されていること。
+4. `omnitron-dev` 組織の外部でメンテナンスされていること。
+
+## コミュニティモジュールを採用する際の確認事項 {#adopting-a-community-module--what-to-check}
+
+```mermaid
+flowchart LR
+  Find[Find a candidate]
+  Find --> Audit{Read the source}
+  Audit -->|forRoot signature documented| OK1[OK]
+  Audit -->|undocumented| Reject1[Reject]
+  Audit --> Lifecycle{Honours onInit/onStop?}
+  Lifecycle -->|yes| OK2[OK]
+  Lifecycle -->|no| Reject2[Reject — resource leaks likely]
+  Audit --> Pinning{Pins exact titan core?}
+  Pinning -->|no \^/~ range| OK3[OK]
+  Pinning -->|exact| Yellow[Yellow — needs updates]
+  OK1 --> Try[Try in dev]
+  OK2 --> Try
+  OK3 --> Try
+  Yellow --> Try
+  Try --> Decide{Use in prod?}
+```
+
+具体的には、以下の点を確認してください。
+
+- **ライフサイクルへの準拠。** `OnInit` / `OnStart` / `OnStop` / `OnDestroy` を適切に実装していますか？ライフサイクル違反は、シャットダウン時のリソースリークにつながります。
+- **トークンの分離。** すべてのサービスに対して型付きトークンをエクスポートしていますか？文字列キーで解決するモジュールは脆弱です。
+- **設定のバリデーション。** `forRoot` のオプションインターフェースに Zod スキーマが用意されていますか？それとも不正な設定で初回使用時にクラッシュしますか？
+- **テストカバレッジ。** パッケージには、パブリック API を検証するテストスイートが同梱されていますか？
+- **メンテナンス状況。** 最後のコミットはいつですか？メンテナーは Issue に対応していますか？
+
+## 独自のモジュールを公開する {#publishing-your-own}
+
+簡単な手順は次のとおりです。
+
+1. **パッケージ名の規約。** `<your-scope>/titan-<purpose>` という命名にします（例：`@acme/titan-stripe`）。
+2. **モジュールクラス。** 少なくとも `.forRoot(options)` を持つ `XxxModule` クラスをエクスポートします。設定が他のプロバイダーに依存する場合は、`.forRootAsync(...)` も追加してください。
+3. **README。** `forRoot` のオプション、エクスポートされるサービスとトークン、および最小限のクイックスタートを記載します。
+4. **ライセンス。** MIT または Apache 2.0 が最も利用しやすいデフォルトです。
+5. **掲載の申請。** このページにモジュールを追加する PR を `omnitron-dev/omni` に作成してください。パッケージの URL、1 行の目的説明、およびメンテナンスへのコミットメントを含めてください。
+
+→ **詳細なステップバイステップガイド:** [モジュールの作成](../modules-system/authoring-modules.md) では、標準のパッケージ構成、各規約ファイル、オプション・トークン・サービス・モジュールクラス・バレル・README、そして洗練されたモジュールと即席のモジュールを分ける規約チェックリストを解説しています。
+
+## 今後の掲載形式 {#future-entries}
+
+コミュニティモジュールが登録されると、このセクション内に `<span class="module-badge">community</span>` チップ付きの個別ページがそれぞれ作成されます。これにより、読者はそのモジュールがサードパーティ製であり、採用前に監査が必要であることを一目で把握できます。
+
+公式の Titan エコシステムについては、[公式モジュール](./index.mdx) を参照してください。

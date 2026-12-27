@@ -1,0 +1,116 @@
+---
+sidebar_position: 1
+id: "ja/titan/modules/index"
+slug: "/ja/docs/titan/modules"
+title: "モジュール"
+description: "組み込みまたは個別インストール可能な Titan モジュールを選択し、その設定とライフサイクルのリファレンスを確認します。"
+locale: "ja"
+canonicalId: "titan/modules/index"
+canonicalSha256: "7a6d505f623bb005"
+---
+
+# Titan モジュール {#titan-modules}
+
+Titan は、組み込みモジュールと個別にインストール可能なパッケージを提供します。提供元バッジはパッケージの所有者を識別するものであり、提供時期、耐久性、または特定のデプロイ統合を保証するものではありません。
+
+| 階層 | 提供元 | 配置場所 | 保証内容 |
+| ------------ | ------------ | --------------------------------------------- | --------------------------------------------------- |
+| **組み込み** | 組み込み | `@omnitron-dev/titan/module/*` | フレームワークに同梱され、同じリリースサイクルで提供されます |
+| **公式** | 公式 | `omnitron-dev` モノレポ内の `packages/titan-*` | Omnitron ワークスペース内で保守されます |
+| **コミュニティ** | コミュニティ | サードパーティの npm パッケージ | 導入前に監査してください。保守の確約はありません |
+
+このセクションの各モジュールページは、その階層を反映した `<span class="module-badge"></span>` チップで始まります。
+
+> モジュール同士がどのように接続されるか（どれがどれに依存しているか、どの組み合わせが一般的なスタックを構成するか、類似したモジュール間でいつ一方を優先すべきか）の全体像を知りたい場合は、**[モジュールマップ](./module-map.mdx)** をお読みください。
+
+## 組み込みモジュール {#built-in-modules}
+
+<span class="module-badge">組み込み · @omnitron-dev/titan · /module/*</span>
+
+Config と Logger は `@omnitron-dev/titan` の内部に同梱されており、`disableCoreModules: true` を渡さない限り**自動ロード**されます。RLS ガードは明示的にインポートします。これらのエントリポイントには追加の Titan パッケージは不要です。
+
+| モジュール | サブパス | 目的 |
+| ----------------------------- | ------------------------ | ---------------------------------------------------------------------- |
+| [`ConfigModule`](./config.mdx) | `/module/config` | レイヤー化され、検証およびホットリロードが可能な設定管理 |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | トランスポートとプロセッサを備えた pino ベースの構造化ロギング |
+| [RLS ガード](./rls.md) | `/module/rls` | コンテキストガードデコレータ（モジュール登録不要） |
+
+## 公式モジュール（`titan-*` パッケージ） {#official-modules-titan--packages}
+
+<span class="module-badge">公式 · @omnitron-dev/titan-*</span>
+
+以下のパッケージはソースワークスペースに存在します。宣言されたピア依存関係と、選択したバックエンドに必要なドライバをインストールしてください。パッケージの境界は独立したリリース互換性を意味するものではないため、ワークスペースのリリースバージョンを揃えて運用してください。
+
+| モジュール | パッケージ | 目的 |
+| ----------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| [`TitanAuthModule`](./auth.mdx) | `@omnitron-dev/titan-auth` | JWT 認証（HS256 / RS256 / ES256）、JWKS、トークンキャッシュ |
+| [`TitanCacheModule`](./cache.mdx) | `@omnitron-dev/titan-cache` | LRU / LFU キャッシュ、呼び出し元が提供する L2 アダプタによるマルチティア構成 |
+| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + マイグレーション + RLS、マルチダイアレクト対応 |
+| [`DiscoveryModule`](./discovery.mdx) | `@omnitron-dev/titan-discovery` | Redis バックエンドのサービスディスカバリ + Netron 統合 |
+| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | 型付きイベントバス、ワイルドカード、スケジューリング、履歴 |
+| [`TitanHealthModule`](./health.mdx) | `@omnitron-dev/titan-health` | ヘルスインジケータ（メモリ、イベントループ、ディスク、DB、Redis） |
+| [`LumenModule`](../../lumen/overview.md) | `@omnitron-dev/titan-lumen` | Titan ホスト型ドキュメントサービス、アクセスフィルタリング、ライブ編集および MCP アダプタ |
+| [`MailerModule`](./mailer.mdx) | `@omnitron-dev/titan-mailer` | Nodemailer SMTP ライフサイクル、テンプレートおよびオプションの永続メールワーカー |
+| [`StorageModule`](./storage.md) | `@omnitron-dev/titan-storage` | ローカルファイルシステムおよび S3 オブジェクトアダプタ |
+| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | UUID 所有権 + Lua スクリプトによる分散 Redis ロック |
+| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | カウンター / ゲージ / ヒストグラム、プラガブルストレージ |
+| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | マルチチャネル配信 + テンプレート + DLQ |
+| [`ProcessManagerModule`](./pm.mdx) | `@omnitron-dev/titan-pm` | プロセス監視、ワーカープール、IPC |
+| [`TitanRateLimitModule`](./ratelimit.mdx) | `@omnitron-dev/titan-ratelimit` | トークンバケット、スライディングウィンドウ、固定ウィンドウ戦略 |
+| [`TitanRedisModule`](./redis.mdx) | `@omnitron-dev/titan-redis` | Redis クライアント（クラスタリング、Sentinel、TLS、名前付きインスタンス） |
+| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | 永続化機能を備えた Cron + インターバル + タイムアウト |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | ストア・アンド・フォワード型テレメトリパイプライン（モジュールなし） |
+
+## コミュニティモジュール {#community-modules}
+
+<span class="module-badge">コミュニティ · @your-scope/titan-*</span>
+
+サードパーティ製モジュールはまだ登録されていません。対象となるモジュールの条件、安全な導入方法、および自身のモジュールを公開する方法については、[コミュニティモジュール](./community.mdx)を参照してください。
+
+## 構成 {#composition}
+
+実際に使用するプロバイダに必要なインポートを宣言します。
+
+```typescript
+import { Module } from '@omnitron-dev/titan';
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
+
+@Module({
+  imports: [
+    TitanAuthModule.forRoot({ jwtSecret: process.env.JWT_SECRET }),
+    TitanCacheModule.forRoot({ maxSize: 1_000, defaultTtl: 60 }),
+    TitanMetricsModule.forRoot({ appName: 'my-api', storage: { type: 'memory' } }),
+  ],
+})
+export class AppModule {}
+```
+
+Config と Logger はデフォルトでコアモジュールです。SQL バックエンド、キャッシュの L2 アダプタ、Redis クライアント、またはリレートランスポートには、それぞれ独自の接続設定が必要です。モジュールをインポートしても、すべてのパッケージがその接続を自動的に利用するわけではありません。
+
+## 公式モジュール間の Redis 依存関係 {#redis-dependency-among-official-modules}
+
+| 利用側 | Redis の取得方法 |
+| --- | --- |
+| `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
+| `titan-discovery` | 共有マネージャの内部クライアント、または `redisUrl` / `redisOptions` からの独自接続 |
+| `titan-ratelimit` | Redis ストレージ用のデフォルト Redis クライアントトークン。ガイド内の非同期ファクトリに関する注意事項を参照してください |
+| `titan-notifications` | 明示的な `redis`、またはオプションの管理対象クライアント。Rotif はそれらのオプションから専用接続を作成します |
+| `titan-cache` | 呼び出し元が `l2.client` に `IL2CacheAdapter` を指定。自動的な Redis ルックアップはありません |
+| `titan-scheduler` | 呼び出し元が互換性のあるクライアントを使用して `RedisPersistenceProvider` を構築します |
+
+接続の所有権については、[モジュールマップ](./module-map.mdx#where-redis-sits)を参照してください。Redis の永続化、Streams の保持期間、およびロック保証はそれぞれ独立した関心事です。
+
+## モジュールの選択 {#choosing-modules}
+
+ほとんどのバックエンドは小さなセットから始めます。
+
+- **Web API サービス**: 組み込みの config + logger、および auth + database + cache + health + metrics。
+- **ワーカーサービス**: 組み込みの config + logger、および database + lock + scheduler + metrics + health。
+- **通知ゲートウェイ**: 組み込みの config + logger、および notifications + ratelimit + metrics。
+- **マルチインスタンスアプリ**: 上記に discovery を追加します。
+
+→ 組み込み設定については [`ConfigModule`](./config.mdx) から始めるか、最もよく使われる公式モジュールである [`TitanAuthModule`](./auth.mdx) に進んでください。
+
+→ 独自のモジュールを作成したい場合は、[モジュールの作成](../modules-system/authoring-modules.md)をお読みください。すべての公式 `titan-*` パッケージが従っているステップバイステップの手順です。

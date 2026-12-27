@@ -3,7 +3,7 @@ name: Omnitron documentation
 tasks:
   build:
     description: Build the static site and verify emitted links, assets and fragments.
-    timeout: 12m
+    timeout: 30m
     steps:
       - name: Verify captured Lumen example
         task: check-lumen-example

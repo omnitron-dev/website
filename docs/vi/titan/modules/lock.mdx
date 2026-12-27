@@ -1,0 +1,246 @@
+---
+id: "vi/titan/modules/lock"
+slug: "/vi/docs/titan/modules/lock"
+title: "Mô-đun titan-lock"
+description: "Chiếm giữ, gia hạn và giải phóng khóa trên nền Redis đồng thời xử lý tình huống mất quyền sở hữu."
+locale: "vi"
+canonicalId: "titan/modules/lock"
+canonicalSha256: "402eadc4b531037a"
+---
+
+# titan-lock {#titan-lock}
+
+<span class="module-badge">chính thức · @omnitron-dev/titan-lock</span>
+
+Khóa phân tán trên Redis với quyền sở hữu dùng UUIDv7, giải phóng nguyên tử kiểu so-sánh-rồi-xóa bằng Lua script, cơ chế thuê theo TTL hỗ trợ tự động gia hạn, số lần thử lại có thể cấu hình với thời gian chờ tăng theo hàm mũ (exponential backoff) và theo dõi lỗi theo từng thao tác nhằm hạn chế spam log khi có tranh chấp kéo dài.
+
+Yêu cầu [`titan-redis`](./redis.mdx) (peer dependency).
+
+```bash
+pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
+```
+
+Thời hạn thuê (lease) trên Redis có thể hết hạn trong lúc tiến trình bị tạm dừng hoặc khi xảy ra phân mảnh mạng. Việc gia hạn và kiểm tra quyền sở hữu bằng UUID giúp ngăn ngừa một số tình huống tranh chấp, nhưng không thể rào chắn các thao tác ghi ra bên ngoài hay đảm bảo ngữ nghĩa thực thi đúng một lần (exactly-once). Hãy sử dụng tính lũy đẳng giao dịch (transactional idempotency) hoặc cơ chế rào chắn ở tầng lưu trữ cho các yêu cầu đó. Mô-đun này cũng không có shutdown hook để giải phóng mọi khóa còn tồn đọng.
+
+## Khi nào cần dùng {#when-you-need-it}
+
+- **Các tác vụ điều phối theo lease trên toàn cụm** — nhiều pod cùng chạy một bộ lập lịch; chỉ một pod được phép thực thi một lượt chạy cụ thể.
+- **Các đoạn găng giữa nhiều tiến trình** — ghi giao dịch thanh toán, rút cạn hàng đợi, cấp phát tài nguyên duy nhất.
+- **Migration có điều phối** — chỉ một pod chạy bước nâng cấp schema.
+
+## Bắt đầu nhanh {#quickstart}
+
+```typescript
+import { TitanLockModule } from '@omnitron-dev/titan-lock';
+import { TitanRedisModule } from '@omnitron-dev/titan-redis';
+
+@Module({
+  imports: [
+    TitanRedisModule.forRoot({ config: { url: env.REDIS_URL } }),
+    TitanLockModule.forRoot({
+      defaultTtl:        30_000,        // ms
+      keyPrefix:         'lock',
+      defaultRetries:    3,
+      defaultRetryDelay: 100,            // ms — exponential backoff applied per attempt
+    }),
+  ],
+})
+class AppModule {}
+```
+
+Cấu hình bất đồng bộ:
+
+```typescript
+TitanLockModule.forRootAsync({
+  imports:    [ConfigModule],
+  useFactory: (config: ConfigService) => ({
+    defaultTtl:        config.get('locks.ttl'),
+    redisClientName:   config.get('locks.redisNamespace'),
+  }),
+  inject: [ConfigService],
+})
+```
+
+## `ILockModuleOptions` {#ilockmoduleoptions}
+
+| Tùy chọn            | Kiểu          | Mặc định    |
+| ------------------- | ------------- | ----------- |
+| `defaultTtl`        | `number` (ms) | `30_000`    |
+| `keyPrefix`         | `string`      | `'lock'`    |
+| `defaultRetries`    | `number`      | `3`         |
+| `defaultRetryDelay` | `number` (ms) | `100`       |
+| `redisClientName`   | `string`      | —           |
+| `isGlobal`          | `boolean`     | `false`     |
+
+## `DistributedLockService` — API {#distributedlockservice--the-api}
+
+```typescript
+import { DistributedLockService, LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
+
+@Service({ name: 'billing' })
+class BillingService {
+  constructor(@Inject(LOCK_SERVICE_TOKEN) private readonly locks: DistributedLockService) {}
+
+  @Public()
+  async charge(invoiceId: string) {
+    return this.locks.withLock(`invoice:${invoiceId}`, async () => {
+      return this.processCharge(invoiceId);
+    }, { ttl: 30_000, retries: 3 });
+  }
+}
+```
+
+### Cấp thấp — chiếm giữ / giải phóng tường minh {#low-level--explicit-acquire--release}
+
+| Phương thức                                         | Giá trị trả về        | Mục đích                                                    |
+| --------------------------------------------------- | --------------------- | ----------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`                           | `string \| null`      | Lock ID (UUIDv7) nếu thành công; `null` nếu đang bị giữ     |
+| `releaseLock(key, lockId)`                          | `boolean`             | `true` nếu đã giải phóng; `false` nếu không phải chủ sở hữu |
+| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` nếu đã gia hạn; `false` nếu không phải chủ sở hữu    |
+| `isLocked(key)`                                     | `boolean`             | Khóa hiện có đang bị ai đó nắm giữ hay không?               |
+| `getLockTtl(key)`                                   | `number` (ms)         | TTL còn lại; `-1` nếu không hết hạn, `-2` nếu không tồn tại |
+
+```typescript
+const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
+if (!lockId) return; // someone else has it
+
+try {
+  await doWork();
+
+  // Halfway through, the work is taking longer than expected — extend.
+  await this.locks.extendLock('jobs:cleanup', lockId, 60_000);
+
+  await finishWork();
+} finally {
+  await this.locks.releaseLock('jobs:cleanup', lockId);
+}
+```
+
+### Cấp cao — `withLock` {#high-level--withlock}
+
+```typescript
+async withLock<T>(
+  key: string,
+  fn: () => Promise<T>,
+  options?: {
+    ttl?:                number;     // ms (default: module defaultTtl)
+    retries?:            number;     // attempts (default: module defaultRetries)
+    retryDelay?:         number;     // ms (default: module defaultRetryDelay)
+    exponentialBackoff?: boolean;    // default: true — delay × (attempt + 1)
+    skipOnLockFailure?:  boolean;    // default: false — return undefined instead of throwing
+    autoRenew?:          boolean;    // default: true — attempt renewal while fn runs
+    renewIntervalMs?:    number;     // default: floor(ttl / 3)
+  },
+): Promise<T>
+```
+
+```typescript
+// Skip if someone else has the lock (idempotent scheduled task)
+const result = await this.locks.withLock('cleanup', () => cleanup(), {
+  ttl:               60_000,
+  retries:           5,
+  retryDelay:        200,
+  skipOnLockFailure: true,
+});
+if (result === undefined) {
+  this.logger.info('skipped — another instance is running cleanup');
+}
+```
+
+Mặc định (`autoRenew: true`), `withLock` sẽ cố gắng gia hạn lease sau mỗi khoảng `ttl / 3` trong khi `fn` đang chạy. Tuy nhiên, event loop bị nghẽn hoặc sự cố Redis/mạng vẫn có thể làm khóa hết hạn. Khi mất lease, quá trình gia hạn sẽ dừng lại nhưng không hủy `fn` hay rào chắn các thao tác ghi ra bên ngoài của nó. Hãy dùng tính lũy đẳng (idempotency) hoặc cơ chế rào chắn ở những nơi công việc chạy chồng chéo gây mất an toàn.
+
+## Decorator `@WithDistributedLock` {#withdistributedlock-decorator}
+
+Bọc một phương thức bằng thao tác chiếm giữ và giải phóng khóa. Trả về `undefined` khi việc chiếm giữ thất bại, bao gồm cả trường hợp tranh chấp khóa và lỗi Redis. Khác với `withLock`, decorator này không gia hạn lease. Nó chỉ ngăn các lời gọi chồng chéo khi lease đó còn hiệu lực; một lời gọi đến sau vẫn có thể chạy sau khi khóa được giải phóng trong cùng khoảng thời gian lập lịch.
+
+```typescript
+import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
+import { WithDistributedLock } from '@omnitron-dev/titan-lock';
+
+@Injectable()
+class ScheduledTasksService {
+  constructor(
+    @Inject(LOCK_SERVICE_TOKEN)   private readonly __lockService__: IDistributedLockService,
+    @Inject(LOGGER_SERVICE_TOKEN) private readonly loggerModule:    ILoggerModule,
+  ) {}
+
+  @Cron(CronExpression.EVERY_30_SECONDS)
+  @WithDistributedLock('jobs:poll-queue', 25_000)
+  async pollQueue() {
+    // Perform idempotent work; the lease alone does not deduplicate a time window.
+  }
+}
+```
+
+> **Yêu cầu kết nối (wiring).** Decorator tìm kiếm dịch vụ khóa trên instance thông qua tên thuộc tính `__lockService__`. Hãy inject dịch vụ vào thuộc tính đó. Bạn cũng có thể tùy chọn inject `loggerModule` hoặc `logger` để ghi log gỡ lỗi; nếu không có, decorator sẽ dùng console mặc định.
+
+`Lock` được export như một bí danh cho `WithDistributedLock`.
+
+## Ngữ nghĩa của khóa {#lock-semantics}
+
+```mermaid
+sequenceDiagram
+  participant A as Pod A
+  participant B as Pod B
+  participant R as Redis
+
+  A->>R: SET lock:job <uuid-A> NX PX 30000
+  R-->>A: OK   (acquired)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: nil  (held)
+  B->>B: retry with backoff
+  A->>R: EVAL release-script lock:job uuid-A
+  R-->>A: 1    (deleted)
+  B->>R: SET lock:job <uuid-B> NX PX 30000
+  R-->>B: OK   (acquired)
+```
+
+### Các Lua script nhúng sẵn {#embedded-lua-scripts}
+
+`releaseLock` và `extendLock` sử dụng Lua để đảm bảo thao tác "kiểm-tra-rồi-xóa" / "kiểm-tra-rồi-gia-hạn" diễn ra một cách nguyên tử:
+
+```lua
+-- release: only delete if I own the lock
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("del", KEYS[1])
+else
+  return 0
+end
+```
+
+```lua
+-- extend: only refresh TTL if I own the lock (uses pexpire — ms)
+if redis.call("get", KEYS[1]) == ARGV[1] then
+  return redis.call("pexpire", KEYS[1], ARGV[2])
+else
+  return 0
+end
+```
+
+Lock ID là một UUIDv7 được tạo mới cho mỗi lần chiếm giữ khóa. Quyền sở hữu không thể bị giả mạo. Nếu bên giữ khóa bị dừng đột ngột trước khi kịp giải phóng, TTL sẽ làm key hết hạn và một bên khác sẽ tiếp quản khóa.
+
+## Theo dõi lỗi {#failure-tracking}
+
+Mỗi thao tác đều có một `FailureTracker` riêng (một cho `acquireLock`, một cho `releaseLock`, một cho `extendLock` và một dùng chung cho các thao tác đọc trạng thái `isLocked` / `getLockTtl`), được phân khóa theo từng tên lock (`acquire:<key>`, `release:<key>`, …). Bộ theo dõi này phân loại chuỗi lỗi liên tiếp (lần đầu / tiếp diễn / dai dẳng / tạm ẩn / phục hồi) và chỉ ghi log ở mức độ tương ứng. Kết quả là một khóa gặp tranh chấp liên tục sẽ không làm tràn ngập log của bạn bằng hàng nghìn cảnh báo giống hệt nhau.
+
+## Token {#tokens}
+
+| Token                              |
+| ---------------------------------- |
+| `LOCK_SERVICE_TOKEN`               |
+| `LOCK_OPTIONS_TOKEN`               |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+
+## Các mẫu nên tránh (Anti-patterns) {#anti-patterns}
+
+- **Dùng khóa ở nơi chỉ cần tính lũy đẳng (idempotency).** Khóa là trạng thái điều phối. Nếu công việc của bạn vốn đã lũy đẳng (ghi với ràng buộc duy nhất, upsert, v.v.), hãy ưu tiên cách đó thay vì dùng khóa.
+- **Giữ khóa quá lâu qua các thao tác I/O chậm.** Một khóa kéo dài 60 giây bao quanh một lời gọi mạng đồng nghĩa với khoảng thời gian 60 giây tiềm ẩn dữ liệu lỗi thời. Hãy gia hạn định kỳ (`extendLock`) hoặc chia nhỏ công việc thành các giao dịch ngắn hơn.
+- **Quên dùng `try/finally` khi chiếm giữ thủ công.** Nếu xảy ra sự cố giữa `acquireLock` và `releaseLock`, khóa sẽ bị giữ cho đến khi hết TTL. Hãy dùng `withLock` bất cứ khi nào có thể.
+- **TTL quá ngắn so với thời gian xử lý.** Khóa hết hạn giữa chừng; tiến trình khác giành lấy nó; cả hai cùng chạy; tính loại trừ lẫn nhau bị phá vỡ. Hãy chọn TTL = (thời gian dự kiến tối đa × 2) và gia hạn thêm nếu cần.
+- **TTL quá dài.** Khi bên giữ khóa gặp sự cố sập tiến trình, công việc sẽ bị chặn cho đến khi TTL hết hạn. Hãy giữ TTL nhỏ và gia hạn định kỳ theo heartbeat.
+
+## Xem thêm {#see-also}
+
+- [`titan-scheduler`](./scheduler.mdx) — kết hợp với `@WithDistributedLock`
+- [`titan-redis`](./redis.mdx) — client nền tảng bên dưới
+- [Khả năng phục hồi / Circuit Breaker](../resilience/circuit-breaker.md) — kết hợp cùng khóa khi tác vụ được khóa tương tác với một backend không ổn định

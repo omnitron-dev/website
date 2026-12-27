@@ -1,8 +1,10 @@
-import React, {useMemo, useRef, useState} from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Button, Link, TextField } from '@omnitron-dev/prism/ui';
 import { ArrowLeftIcon, ArrowRightIcon } from '@omnitron-dev/prism/icons';
 import data from '../data/api-index.json';
 import styles from '../components/ApiExplorer/styles.module.css';
+import { localizeRoute, resolveLocale, type SiteLocale } from './i18n.ts';
+import { ISLAND_STRINGS } from './island-locales.ts';
 
 // The index is immutable for a published site. Normalize each public path once.
 const catalog = data.symbols.map(row => ({
@@ -14,7 +16,10 @@ const kinds = [...new Set(data.symbols.map(row => row.kind))].sort();
 const pageSize = 40;
 const sourceBase = `https://github.com/omnitron-dev/omni/blob/${data.revision}/`;
 
-export default function ApiExplorer() {
+export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: SiteLocale }) {
+  const locale = resolveLocale(rawLocale);
+  const t = ISLAND_STRINGS[locale].api;
+  const formatNum = (n: number) => n.toLocaleString(locale === 'en' ? 'en' : locale);
   const [query, setQuery] = useState('');
   const [pkg, setPackage] = useState('');
   const [kind, setKind] = useState('');
@@ -50,32 +55,32 @@ export default function ApiExplorer() {
   const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
 
   return (
-    <section className={styles.explorer} aria-label="Public API explorer">
+    <section className={styles.explorer} aria-label={t.regionAria}>
       <p className={styles.inventory}>
-        <Link href={`https://github.com/omnitron-dev/omni/tree/${data.revision}`}>Source commit {data.revision.slice(0, 9)}</Link>
-        {' · '}{data.packages.length} packages · {data.entryPoints.length} entry points · {data.symbols.length.toLocaleString('en')} exports
+        <Link href={`https://github.com/omnitron-dev/omni/tree/${data.revision}`}>{t.sourceCommit} {data.revision.slice(0, 9)}</Link>
+        {' · '}{data.packages.length} {t.packagesUnit} · {data.entryPoints.length} {t.entryPointsUnit} · {formatNum(data.symbols.length)} {t.exportsUnit}
       </p>
       <div className={styles.filters}>
-        <TextField className={styles.search} inputRef={search} type="search" label="Search API"
-          size="small" placeholder="Symbol or import path…" value={query}
+        <TextField className={styles.search} inputRef={search} type="search" label={t.searchLabel}
+          size="small" placeholder={t.searchPlaceholder} value={query}
           onChange={event => { setQuery(event.target.value); setPage(0); }} />
-        <TextField select label="Package" size="small" value={pkg} id="api-package"
+        <TextField select label={t.packageLabel} size="small" value={pkg} id="api-package"
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
           onChange={event => { setPackage(event.target.value); setPage(0); }}>
-          <option value="">All packages</option>
+          <option value="">{t.allPackages}</option>
           {data.packages.map(name => <option key={name} value={name}>{name.replace('@omnitron-dev/', '')}</option>)}
         </TextField>
-        <TextField select label="Kind" size="small" value={kind} id="api-export-kind"
+        <TextField select label={t.kindLabel} size="small" value={kind} id="api-export-kind"
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
           onChange={event => { setKind(event.target.value); setPage(0); }}>
-          <option value="">All exports</option>
+          <option value="">{t.allExports}</option>
           {kinds.map(value =>
             <option key={value} value={value}>{value}</option>)}
         </TextField>
-        <Button size="small" disabled={!query && !kind && !pkg} onClick={clearFilters}>Clear filters</Button>
+        <Button size="small" disabled={!query && !kind && !pkg} onClick={clearFilters}>{t.clearFilters}</Button>
       </div>
       <p className={styles.results} ref={summary} tabIndex={-1} role="status" aria-atomic="true">
-        {matches.length.toLocaleString('en')} {matches.length === 1 ? 'result' : 'results'}
+        {formatNum(matches.length)} {matches.length === 1 ? t.resultSingular : t.resultPlural}
         {matches.length > 0 && ` · ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matches.length)}`}
       </p>
       {visible.length ? (
@@ -85,33 +90,33 @@ export default function ApiExplorer() {
               <div className={styles.symbol}>
                 <code>{row.name}</code>
                 <span>{row.kind}</span>
-                {row.source && <Link target="_blank" rel="noopener noreferrer" href={sourceBase + row.source} aria-label={`Source for ${row.name}`} className={styles.source}>Source ↗</Link>}
+                {row.source && <Link target="_blank" rel="noopener noreferrer" href={sourceBase + row.source} aria-label={t.sourceFor(row.name)} className={styles.source}>{t.sourceLink}</Link>}
               </div>
               <div className={styles.imports}>
                 {row.imports.map(item => (
                   <div key={item.path}>
                     <code>{item.path}</code>
-                    <Link href={item.guide} aria-label={`Guide → ${item.path}`}>Guide →</Link>
+                    <Link href={localizeRoute(item.guide, locale)} aria-label={t.guideFor(item.path)}>{t.guideLink}</Link>
                   </div>
                 ))}
               </div>
             </li>
           ))}
         </ul>
-      ) : <p>No matching exports. Try a shorter symbol name or clear the package filter.</p>}
+      ) : <p>{t.noMatches}</p>}
       {pageCount > 1 && (
-        <nav className={styles.pagination} aria-label="API results pagination">
-          <Button startIcon={<ArrowLeftIcon />} disabled={page === 0} onClick={() => changePage(page - 1)}>Previous</Button>
-          <span>Page {page + 1} of {pageCount}</span>
-          <Button endIcon={<ArrowRightIcon />} disabled={page + 1 === pageCount} onClick={() => changePage(page + 1)}>Next</Button>
+        <nav className={styles.pagination} aria-label={t.paginationAria}>
+          <Button startIcon={<ArrowLeftIcon />} disabled={page === 0} onClick={() => changePage(page - 1)}>{t.previous}</Button>
+          <span>{t.pageOf(page + 1, pageCount)}</span>
+          <Button endIcon={<ArrowRightIcon />} disabled={page + 1 === pageCount} onClick={() => changePage(page + 1)}>{t.next}</Button>
         </nav>
       )}
       <details className={styles.entries}>
-        <summary>Browse all package entry points</summary>
+        <summary>{t.browseEntryPoints}</summary>
         <ul>
           {data.entryPoints.map(entry => (
-            <li key={entry.path}><Link href={entry.guide}><code>{entry.path}</code></Link>
-              {'kind' in entry && <> · {entry.kind} · <Link target="_blank" rel="noopener noreferrer" href={sourceBase + entry.source}>Source ↗</Link></>}
+            <li key={entry.path}><Link href={localizeRoute(entry.guide, locale)}><code>{entry.path}</code></Link>
+              {'kind' in entry && <> · {entry.kind} · <Link target="_blank" rel="noopener noreferrer" href={sourceBase + entry.source}>{t.sourceLink}</Link></>}
             </li>
           ))}
         </ul>
