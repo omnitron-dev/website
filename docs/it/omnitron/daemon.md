@@ -6,7 +6,7 @@ title: "Demone"
 description: "Il supervisore a lunga esecuzione — ciclo di vita, stato e interfaccia RPC."
 locale: "it"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "2e8efff8783b4d77"
+canonicalSha256: "b30f0cebbd1a4b26"
 ---
 
 # Demone {#daemon}
@@ -270,7 +270,7 @@ confine di accesso a livello di sistema operativo.
 
 Il daemon registra `@Service({ name: 'OmnitronDaemon' })` sul
 bus Netron. Verificato in
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Il daemon verifica questi ruoli per ogni richiesta.
 

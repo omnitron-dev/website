@@ -189,7 +189,50 @@ interface IKbStore {
 
 `SurrealKbStore` (from `@omnitron-dev/kb/surreal`) is the only
 shipped implementation; implement `IKbStore` to point kb at any
-backing store you prefer.
+backing store you prefer. `@omnitron-dev/kb/surreal` also exports `KB_SCHEMA`
+and `getVectorIndexSchema(dimensions)` when initializing or inspecting the
+SurrealDB schema directly.
+
+## Titan DI integration and subpath exports {#titan-di-and-subpaths}
+
+Applications running on Titan can register the knowledge base directly through
+`@omnitron-dev/kb/titan`:
+
+```typescript
+import { Module } from '@omnitron-dev/titan/decorators';
+import {
+  KnowledgeBaseModule,
+  KnowledgeBaseService,
+  KB_SERVICE,
+  KB_STORE,
+  KB_CONFIG,
+} from '@omnitron-dev/kb/titan';
+
+@Module({
+  imports: [
+    KnowledgeBaseModule.forRoot({
+      dbPath: '~/.omnitron/kb.db',
+      root: process.cwd(),
+      autoIndex: true,
+    }),
+  ],
+})
+export class KbAppModule {}
+```
+
+`KnowledgeBaseModule.forRoot` registers `KB_CONFIG`, `KB_STORE` (backed by
+`SurrealKbStore`) and `KB_SERVICE` (`KnowledgeBaseService`) as singletons.
+
+Lower-level extraction and specification tooling is exposed on dedicated
+subpaths:
+
+| Entry point | Key exports |
+| --- | --- |
+| `@omnitron-dev/kb/titan` | `KnowledgeBaseModule`, `KnowledgeBaseService`, `KB_CONFIG`, `KB_SERVICE`, `KB_STORE` |
+| `@omnitron-dev/kb/surreal` | `SurrealKbStore`, `SurrealKbStoreConfig`, `KB_SCHEMA`, `getVectorIndexSchema` |
+| `@omnitron-dev/kb/extractors` | `TsMorphExtractor`, `SymbolExtractor`, `DecoratorExtractor`, `DependencyExtractor`, `RepoMapGenerator` |
+| `@omnitron-dev/kb/specs` | `SpecsManager`, `SpecsParser`, `ISpecsCollection` |
+| `@omnitron-dev/kb/embeddings` | `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
 
 ## Hybrid search {#hybrid-search}
 

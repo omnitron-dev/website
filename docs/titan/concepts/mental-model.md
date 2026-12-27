@@ -117,9 +117,9 @@ The framework guarantees:
 
 This is the same guarantee modern DI frameworks (Spring, Guice, Dagger)
 provide. The lifecycle state implementation is available in the
-+[source repository](https://github.com/omnitron-dev/omni/blob/main/packages/titan/src/application/_internal/lifecycle-state.ts).
-+That source file is not a supported package import; use the public
-+[application and lifecycle APIs](../../reference/api-index.mdx).
+[source repository](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/application/_internal/lifecycle-state.ts).
+That source file is not a supported package import; use the public
+[application and lifecycle APIs](../../reference/api-index.mdx).
 
 ## Three things to internalise {#three-things-to-internalise}
 

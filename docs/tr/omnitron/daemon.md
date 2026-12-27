@@ -6,7 +6,7 @@ title: "Daemon Servisi"
 description: "Uzun ömürlü denetleyici — yaşam döngüsü, durumu ve RPC yüzeyi."
 locale: "tr"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "2e8efff8783b4d77"
+canonicalSha256: "b30f0cebbd1a4b26"
 ---
 
 # Daemon Servisi {#daemon}
@@ -251,7 +251,7 @@ Console ağ geçidi, HTTP ve WebSocket üzerinde `X-Forwarded-For` ve `X-Real-IP
 ## RPC yüzeyi — `OmnitronDaemon` servisi {#rpc-surface--omnitrondaemon-service}
 
 Daemon, Netron veri yoluna `@Service({ name: 'OmnitronDaemon' })` servisini kaydeder.
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/apps/omnitron/src/daemon/daemon.rpc-service.ts) üzerinden doğrulanmıştır.
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts) üzerinden doğrulanmıştır.
 
 Daemon her istek için aşağıdaki rolleri kontrol eder.
 

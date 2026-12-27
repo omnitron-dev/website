@@ -6,7 +6,7 @@ title: "認証と RBAC"
 description: "認証、セッション、JWT、RBAC ロール、RLS コンテキスト伝播について解説します。"
 locale: "ja"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "b0f1ee78095de57d"
+canonicalSha256: "9c26c97a05c68721"
 ---
 
 # 認証と RBAC {#auth-rbac}
@@ -346,7 +346,7 @@ WebAuthn / パスキーのほうがより強固ですが、フローの形式は
 
 アクセスを失う前に、インストールのコミッショニング、アプリケーションアカウントのペアリング、および Console でのオーナー登録を行ってください。オフライン復旧コードはパスキーとは別に保管してください。復旧機能は、その特定のインストールとペアリング済みアカウントに対して利用できます。
 
-復旧時には、オーナーが Console でアカウントと操作を確認し、パスキーと未使用のコード 1 つで承認します。アプリケーションは置換後のパスワードを受け取り、そのアカウントの既存セッションを失効させ、同じトランザクション内で結果を記録します。応答が失われた後でも、アプリケーションのレプリカは元の操作に対する署名済みレシートを読み取ることができます。キャンセル処理では、アプリケーションがすでにコミット済みの変更を考慮する必要があります。[アプリケーション連携](../titan/modules/auth.mdx#owner-recovery-protocol) · [コミッショニングおよび復旧プロトコル](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+復旧時には、オーナーが Console でアカウントと操作を確認し、パスキーと未使用のコード 1 つで承認します。アプリケーションは置換後のパスワードを受け取り、そのアカウントの既存セッションを失効させ、同じトランザクション内で結果を記録します。応答が失われた後でも、アプリケーションのレプリカは元の操作に対する署名済みレシートを読み取ることができます。キャンセル処理では、アプリケーションがすでにコミット済みの変更を考慮する必要があります。[アプリケーション連携](../titan/modules/auth.mdx#owner-recovery-protocol) · [コミッショニングおよび復旧プロトコル](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket における認証 {#auth-in-websockets}
 

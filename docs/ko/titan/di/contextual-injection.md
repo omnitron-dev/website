@@ -6,14 +6,14 @@ title: "컨텍스트 기반 주입"
 description: "현재 사용자, 환경, 피처 플래그, 테넌트 등 런타임 컨텍스트에 따라 서로 다른 프로바이더를 리졸브합니다."
 locale: "ko"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "be347d9e8443c446"
+canonicalSha256: "32a1087d8b426eee"
 ---
 
 # 컨텍스트 기반 주입 {#contextual-injection}
 
 컨텍스트 기반 주입(Contextual injection)을 사용하면 현재 사용자, 활성 테넌트, 실행 환경, 피처 플래그 등 런타임 컨텍스트에 따라 하나의 토큰이 **서로 다른 프로바이더**로 리졸브되도록 할 수 있습니다. 동일한 의존성에 대해 요청별 또는 스코프별로 서로 다른 구현체를 선택하는 방식입니다.
 
-이 하위 시스템 전체는 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/main/packages/titan/src/nexus/context.ts)에 구현되어 있으며, 다음 네 가지 구성 요소로 이루어집니다.
+이 하위 시스템 전체는 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/nexus/context.ts)에 구현되어 있으며, 다음 네 가지 구성 요소로 이루어집니다.
 
 - **`ContextProvider`** — 컨텍스트 값을 담는 키/값 저장소(`get`/`set`/`has`/…)로, 부모 체인을 통한 상속을 지원합니다.
 - **`ContextManager`** — 활성 `ContextProvider`(`AsyncLocalStorage`를 통해 비동기 흐름별로 격리됨)와 리졸브 전략 레지스트리를 소유합니다.

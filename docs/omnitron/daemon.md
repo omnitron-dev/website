@@ -242,7 +242,7 @@ The Console gateway overwrites `X-Forwarded-For` and `X-Real-IP` on HTTP and Web
 
 The daemon registers `@Service({ name: 'OmnitronDaemon' })` on
 the Netron bus. Verified from
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 The daemon checks these roles for each request.
 

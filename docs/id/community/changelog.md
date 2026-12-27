@@ -6,7 +6,7 @@ title: "Catatan rilis"
 description: "Apa saja yang dirilis di Omnitron, di mana menemukan sumber kode yang sesuai, dan cara merencanakan peningkatan."
 locale: "id"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Catatan rilis {#release-notes}
@@ -84,7 +84,7 @@ Untuk setiap rilis, lihat [changelog lengkap](https://github.com/omnitron-dev/om
 | Mencari tahu mengapa sebuah node memicu peringatan penyimpanan | Periksa pengamatan RAID dan NVMe node Linux yang melapor di Console. [Kesehatan penyimpanan host](../omnitron/diagnostics.md#host-storage-health) |
 | Membangun situs dokumentasi | Lumen memberi jeda antarhalaman selama rendering paralel dan dapat menyajikan generasi yang telah dipublikasikan tanpa memuat renderer-nya. [Merender korpus besar](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Rilis ini juga mencakup pembaruan pengontrol, retensi rilis, Netron React, dan Prism. Untuk daftar lengkap dan rilis sebelumnya, baca [changelog repositori](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+Rilis ini juga mencakup pembaruan pengontrol, retensi rilis, Netron React, dan Prism. Untuk daftar lengkap dan rilis sebelumnya, baca [changelog repositori](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Mencocokkan instalasi dengan sumbernya {#versioning-policy}
 

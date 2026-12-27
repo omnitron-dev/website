@@ -3,32 +3,33 @@ sidebar_position: 6
 id: "ru/omnitron/services-reference"
 slug: "/ru/docs/omnitron/services-reference"
 title: "Справочник сервисов"
-description: "Все RPC-сервисы, предоставляемые демоном — имена, методы и роли."
+description: "Все RPC-сервисы, предоставляемые демоном — имена, методы, роли."
 locale: "ru"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "352aa6f39b4a7e18"
+canonicalSha256: "b36b1d8b8dd81c21"
 ---
 
 # Справочник сервисов {#services-reference}
 
-Ниже приведены идентификаторы сервисов и количество публичных методов для [проиндексированного исходного кода](../reference/api-index.mdx). Набор вызовов, доступных клиенту, определяется ролями, транспортными ограничениями и включёнными модулями. Локальный администратор и зарегистрированный узел используют разные сервисы для проверки передачи потока. [Аутентификация демона](./daemon.md#auth-flow)
+Ниже приведены идентификаторы сервисов и количество публичных методов для [проиндексированного исходного кода](../reference/api-index.mdx). То, какие вызовы может выполнять клиент, зависит от ролей, транспортных ограничений и включённых модулей. Локальный администратор и зарегистрированный узел (peer) используют разные сервисы для проверки передачи потока. [Аутентификация демона](./daemon.md#auth-flow)
 
-Вы можете повторно проверить эту страницу из корня репозитория веб-сайта, заменив путь из примера
-на путь к отдельно полученной копии исходного кода Omni:
+Перепроверьте эту страницу из корня репозитория веб-сайта, заменив путь из примера
+на путь к вашей отдельно полученной рабочей копии исходного кода Omni:
 
 ```bash
 node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 ```
 
-Проверка считывает каждый класс сервиса и его собственные методы `@Public` из демона и импортированного сервиса проверки работоспособности Titan, а затем сравнивает их с таблицей. Подробнее см. [инструкции по получению исходного кода](../community/contributing.md#work-on-the-documentation).
+Проверка считывает каждый класс сервиса и его собственные методы `@Public` из демона и импортированного сервиса проверки работоспособности Titan, а затем сравнивает их с таблицей. См.
+[инструкции по получению исходного кода](../community/contributing.md#work-on-the-documentation).
 
 ## Краткий указатель {#quick-index}
 
-| Файл | Идентификатор сервиса (Netron) | Методы | Ролевое ограничение (типичное) |
+| Файл | Идентификатор сервиса (Netron) | Методы | Ограничение по ролям (типовое) |
 | ---- | ------------------- | ------- | ------------------- |
-| `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | чтение на уровне плоскости управления (статус); локальный Unix-администратор (управляющий адрес и публикация Console) |
-| `access.rpc-service.ts` | `OmnitronAccess` | 5 | viewer (действующие права) + admin (учётные записи) |
-| `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + активный интерактивный сеанс человека / доверенный локальный CLI |
+| `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | чтение на уровне плоскости управления (статус); локальный администратор Unix (адрес управления и публикация Console) |
+| `access.rpc-service.ts` | `OmnitronAccess` | 5 | viewer (действующие разрешения) + admin (учётные записи) |
+| `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + активная пользовательская сессия / доверенный локальный CLI |
 | `alert.rpc-service.ts` | `OmnitronAlerts` | 8 | viewer (чтение) + operator (изменение) |
 | `audit.rpc-service.ts` | `OmnitronAudit` | 2 | admin |
 | `auth.rpc-service.ts` | `OmnitronAuth` | 7 | смешанный (5 allowAnonymous; 2 с аутентификацией) |
@@ -37,64 +38,64 @@ node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 | `discovery.rpc-service.ts` | `OmnitronDiscovery` | 3 | viewer |
 | `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer (подписка, отписка, статистика) |
 | `fleet.rpc-service.ts` | `OmnitronFleet` | 7 | Чтение для viewer и изменение инвентаря для operator |
-| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 12 | Операторы выполняют предпросмотр графов и отправляют предложения в комнату. Администраторы управляют активациями и доставками. |
+| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 12 | Операторы (operator) просматривают графы и отправляют предложения комнат. Администраторы (admin) управляют активациями и доставками. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Администратор подготавливает, приглашает, отзывает, доставляет и проверяет квитанцию принимающего контроллера. |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Зарегистрированная идентификация сервиса и допуск передачи для проверки (probe) и квитанции узла. |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Зарегистрированное удостоверение сервиса и допуск передачи для зонда узла (peer probe) и квитанции. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 21 | Инвентарь для viewer, управление контейнерами для operator, ограниченные действия с хостом и шлюзом |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 21 | Инвентарь для viewer, управление контейнерами для operator, ограниченные действия на хосте и шлюзе |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
-| `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer для запросов журналов и статистики, `service_role` для `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Инвентарь для viewer, операции с бандлами для operator, восстановление, учения и переходы системы для admin |
-| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Каждая операция проверяет зарегистрированную идентификацию, подпись или специфическое для церемонии подтверждение. [Восстановление владельца](./auth-rbac.md#installation-owner-recovery) |
-| `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + активный интерактивный сеанс человека / доверенный локальный CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 82 | Чтение и ревью для viewer, запуск/остановка для operator, управление регистрациями, локальными перезагрузками шлюза и протоколом получателя машинных учётных данных для администратора |
-| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Инвентарь для viewer, предпросмотр тестов, журналы, сборка и аттестация для operator, очистка и переопределения для admin |
+| `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer для запросов логов и статистики, `service_role` для `readLocalLaunchLogs` |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Инвентарь для viewer, операции с пакетами (bundle) для operator, восстановление, учения и системные переходы для admin |
+| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Каждая операция проверяет зарегистрированное удостоверение, подпись или доказательство, специфичное для церемонии. [Восстановление владельца](./auth-rbac.md#installation-owner-recovery) |
+| `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + активная пользовательская сессия / доверенный локальный CLI |
+| `project.rpc-service.ts` | `OmnitronProject` | 82 | Чтение и проверка для viewer, запуск/остановка для operator, управление регистрациями, локальной перезагрузкой шлюза и протоколом получателя машинных учётных данных для admin |
+| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Инвентарь для viewer, предпросмотр тестов, логи, сборка и аттестация для operator, очистка и переопределения для admin |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Администратор экземпляра через приватный локальный Unix-сокет. |
-| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Действия в комнате для operator, инструменты с областью действия хода и локально подключённые адаптеры. |
+| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Действия в комнате для operator, инструменты уровня хода (turn-scoped) и локально подключённые адаптеры. |
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
-| `sync.rpc-service.ts` | `OmnitronSync` | 7 | Чтение на уровне плоскости управления, ограниченное восстановление и операции учений только для машин |
+| `sync.rpc-service.ts` | `OmnitronSync` | 7 | Чтение плоскости управления, ограниченное восстановление и операции учений только для машин |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Аутентифицированная статистика ретрансляции |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Статистика ретранслятора с аутентификацией |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (чтение); operator/admin (приём данных) |
 
-Участие в кластере предоставляется контроллерами, воркерами и автономными демонами:
+Участие в кластере предоставляется на контроллерах, воркерах и автономных демонах:
 
-| Файл | Идентификатор сервиса (Netron) | Методы | Ролевое ограничение |
+| Файл | Идентификатор сервиса (Netron) | Методы | Ограничение по ролям |
 | ---- | ------------------- | ------- | --------- |
-| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | аутентифицированное чтение и передача полномочий администратором |
+| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | чтение с аутентификацией и уступка роли (step-down) администратора |
 
-А также основной супервизор:
+Плюс основной супервизор:
 
-| Файл | Идентификатор сервиса | Методы | Ролевое ограничение |
+| Файл | Идентификатор сервиса | Методы | Ограничение по ролям |
 | ---- | ---------- | ------- | --------- |
-| `daemon/daemon.rpc-service.ts` | `OmnitronDaemon` | 32 | смешанное — см. [Демон](./daemon.md#rpc-surface--omnitrondaemon-service) |
+| `daemon/daemon.rpc-service.ts` | `OmnitronDaemon` | 32 | смешанный — см. [Демон](./daemon.md#rpc-surface--omnitrondaemon-service) |
 
-Демон предоставляет свой защищённый ролями фасад метрик и импортирует сервис проверки работоспособности Titan:
+Демон предоставляет защищённый ролями фасад метрик и импортирует сервис проверки работоспособности Titan:
 
-| Файл | Идентификатор сервиса | Методы | Ролевое ограничение |
+| Файл | Идентификатор сервиса | Методы | Ограничение по ролям |
 | ---- | ---------- | ------- | --------- |
-| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | Чтение для viewer/плоскости управления (включая `getStorageStatus`); `flush` для operator/плоскости управления; `cleanup` и `evictApp` для admin |
-| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | публичные `live` и `ready`, 5 подробных методов требуют доступ на чтение плоскости управления |
+| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | Чтение для viewer / плоскости управления (включая `getStorageStatus`); `flush` для operator / плоскости управления; `cleanup` и `evictApp` для admin |
+| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | публичные `live` и `ready`, 5 детальных методов требуют доступа на чтение к плоскости управления |
 
-`OmnitronMetrics` требует авторизации для каждого метода. Используйте `omnitron doctor`, чтобы проверить, какие диагностические методы конкретный демон открывает для неаутентифицированного подключения. Обнаруженная доступность отображается в отчёте как `auth.anonymous-surface`.
+`OmnitronMetrics` требует авторизации для каждого метода. Используйте `omnitron doctor`, чтобы проверить, какие диагностические методы конкретный демон открывает для неаутентифицированного подключения. Выявленная открытая поверхность отображается как `auth.anonymous-surface`.
 
 ## Соглашение об именовании {#naming-convention}
 
-Большинство идентификаторов сервисов используют формат `Omnitron<Subsystem>` в стиле PascalCase
-без суффикса версии. `Health@1.0.0` является исключением и не будет
-переименован: это собственный версионированный формат идентификатора Netron, объявленный
-пакетом `@omnitron-dev/titan-health` для каждого приложения, импортирующего этот
-модуль, поэтому Omnitron не вправе его менять. При обращении к нему обязательно
-указывайте суффикс.
+Большинство идентификаторов сервисов используют формат PascalCase `Omnitron<Subsystem>` без
+суффикса версии. `Health@1.0.0` является исключением и не будет
+переименовываться: этот идентификатор представляет собой собственную версионированную форму Netron, объявленную в
+`@omnitron-dev/titan-health` для каждого приложения, импортирующего этот
+модуль, поэтому Omnitron не может его изменить. Запрашивайте его с указанием
+суффикса.
 
-## Что содержит список `availableServices` {#what-availableservices-lists}
+## Что перечисляет `availableServices` {#what-availableservices-lists}
 
 Когда вызов `query_interface` завершается ошибкой, демон записывает в журнал имеющиеся у него идентификаторы.
-Этот список является **надмножеством** перечня на данной странице: управляемые приложения регистрируют
+Этот список является **надмножеством** перечня на этой странице: управляемые приложения регистрируют
 собственные сервисы в том же реестре Netron. Приложение может
 зарегистрировать `TransformWorker` наряду с собственными сервисами демона.
 Наличие имени в этом списке не означает, что это сервис демона, а его отсутствие
-на этой странице не указывает на пробел в документации.
+на этой странице не указывает на пропуск в документации.
 
 Запрашивайте сервисы через стандартный механизм интерфейсов Netron:
 
@@ -106,186 +107,215 @@ const project = await peer.queryInterface<IProjectRpcService>('OmnitronProject')
 const projects = await project.listProjects();
 ```
 
-CLI и веб-приложение делают под капотом именно это. Типизированные клиентские
+CLI и веб-приложение под капотом делают именно это. Типизированные клиентские
 интерфейсы публикуются из подпути `@omnitron-dev/omnitron/dto/services`
 (`IDaemonService`, `IProjectRpcService`, `IOmnitronAuthService`,
-`IOmnitronLogsService`, `IInfraService`); к остальным сервисам можно обращаться
+`IOmnitronLogsService`, `IInfraService`); остальные сервисы можно запрашивать
 без типизации через `queryInterface(serviceId)`.
 
-## Сводка по каждому сервису {#per-service-summary}
+## Сводка по сервисам {#per-service-summary}
 
 В каждом подразделе перечислены методы, которые вы можете вызывать напрямую. Полные
-типы параметров и возвращаемых значений смотрите в файлах `src/services/<name>.rpc-service.ts`
-и импортируемых ими типах из `src/shared/dto/`.
+типы параметров и возвращаемых значений смотрите в `src/services/<name>.rpc-service.ts`
+и импортируемых оттуда типах `src/shared/dto/`.
 
 ### `OmnitronAlerts` — `alert.rpc-service.ts` {#omnitronalerts--alertrpc-servicets}
 
-Правила оповещений и доставка уведомлений при достижении заданных оператором порогов (превышение значения метрики, аварийное завершение приложения N раз и т. д.).
+Правила оповещений и их доставка для заданных оператором порогов (метрика
+превышает значение, приложение аварийно завершилось N раз и т. д.).
 
 | Метод | Действие |
 | ------ | ------ |
 | `getRules()` | Все правила оповещений |
-| `createRule(...)` | Создать новое правило |
+| `createRule(...)` | Определить новое правило |
 | `updateRule({id, updates})` | Изменить правило |
 | `deleteRule({id})` | Удалить правило |
-| `getEvents({ruleId?, status?, limit?})` | Сработавшие события оповещений |
+| `getEvents({ruleId?, status?, limit?})` | События сработавших оповещений |
 | `acknowledgeAlert({alertId, acknowledgedBy})` | Отметить как подтверждённое |
 | `getActiveAlerts()` | Активные в данный момент, неразрешённые оповещения |
-| `getSummary()` | Сводная статистика (открытые / подтверждённые / разрешённые) |
+| `getSummary()` | Агрегированные счётчики (открытые / подтверждённые / разрешённые) |
 
 ### `OmnitronAuth` — `auth.rpc-service.ts` {#omnitronauth--authrpc-servicets}
 
-Аутентификация пользователей, управление сеансами, выпуск JWT.
+Аутентификация пользователей, управление сессиями, выдача JWT.
 
 | Метод | Действие |
 | ------ | ------ |
-| `signIn(credentials)` | Начать сеанс; возвращает JWT и идентификатор сеанса |
+| `signIn(credentials)` | Начать сессию; возвращает JWT + идентификатор сессии |
 | `validateToken({token})` | Проверить JWT; возвращает утверждения (claims) |
-| `validateSession({sessionId})` | Проверить идентификатор сеанса |
-| `refreshSession({sessionId})` | Продлить срок действия сеанса |
-| `signOut({sessionId})` | Завершить сеанс |
-| `getActiveSessions()` | Вывести список собственных активных сеансов вызывающей стороны |
+| `validateSession({sessionId})` | Проверить идентификатор сессии |
+| `refreshSession({sessionId})` | Продлить срок действия сессии |
+| `signOut({sessionId})` | Завершить сессию |
+| `getActiveSessions()` | Вывести список собственных активных сессий вызывающего |
 | `changePassword({oldPassword, newPassword})` | Самостоятельная смена пароля |
 
 Методы `signIn`, `validateToken`, `validateSession`, `refreshSession` и
-`signOut` помечены как `allowAnonymous` (учётными данными служит идентификатор сеанса или
-токен). Методы `getActiveSessions` и `changePassword` используют
-`@Public({ auth: true })` — доступны любой аутентифицированной вызывающей стороне для работы с
-собственной учётной записью (не ограничены ролью admin).
+`signOut` помечены как `allowAnonymous` (учётными данными выступает идентификатор сессии или токен). Методы `getActiveSessions` и `changePassword` имеют аннотацию
+`@Public({ auth: true })` — их может вызвать любой аутентифицированный клиент для работы со
+своей собственной учётной записью (не требуют роли `admin`).
 
 ### `OmnitronBackups` — `backup.rpc-service.ts` {#omnitronbackups--backuprpc-servicets}
 
-Резервное копирование баз данных, восстановление, планирование по расписанию.
+Резервное копирование баз данных, восстановление, планирование.
 
 | Метод | Действие |
 | ------ | ------ |
 | `createBackup({database, compress?, operationId?})` | Разовая резервная копия одной базы данных |
-| `createArtifactBackup({project, stack, kind, bucket?})` | Сохранить снимок `storage-objects` (с явным указанием бакета) или `tor-keys` одного стека |
+| `createArtifactBackup({project, stack, kind, bucket?})` | Сохранить `storage-objects` (с явным бакетом) или `tor-keys` одного стека |
 | `createAllBackups(...)` | Создать резервные копии всех зарегистрированных баз данных |
 | `createFullBackup(...)` | Полная резервная копия, включая состояние вне баз данных |
 | `listBackups({database?})` | Список доступных резервных копий |
 | `restoreBackup({backupId, operationId?})` | Восстановить из резервной копии |
 | `deleteBackup({backupId})` | Удалить файл резервной копии |
-| `setSchedule({database, cron})` | Настроить периодическое резервное копирование |
-| `getSchedule({database})` | Прочитать текущее расписание |
+| `setSchedule({database, cron})` | Настроить регулярное резервное копирование |
+| `getSchedule({database})` | Получить текущее расписание |
 | `listSchedules()` | Все настроенные расписания |
 | `getBackupStatus()` | Действующий бюджет передачи баз данных, результаты расписаний, следующие запуски и покрытие стеков |
 | `removeSchedule({database})` | Удалить расписание |
-| `listOperations()` | Ожидающие квитанции операций резервного копирования и восстановления, включая проверенные резервные копии с неизвестным исходом |
+| `listOperations()` | Незавершённые квитанции резервного копирования и восстановления, включая проверенные резервные копии с неизвестным исходом |
 | `getOperation({id})` | Прочитать сохранённую квитанцию операции или `null`, если она отсутствует |
-| `cancelOperation({id, revision})` | Запросить отмену точно указанной проверенной ревизии операции |
-| `reconcileOperation({id, revision})` | Проверить сохранённые свидетельства выполнения после потери владения бэкендом; никогда не воспроизводит эффект повторно |
-| `acknowledgeUnknownBackup({id, revision, reason})` | Зафиксировать решение администратора разрешить новое резервное копирование при сохранении неизвестного исхода и ограничения на восстановление; доступно с версии 0.4.13 |
+| `cancelOperation({id, revision})` | Запросить отмену точной проверенной ревизии операции |
+| `reconcileOperation({id, revision})` | Проверить сохранённые свидетельства выполнения после потери владения бэкендом; никогда не повторяет эффект операции |
+| `acknowledgeUnknownBackup({id, revision, reason})` | Зафиксировать решение администратора разрешить новую резервную копию с сохранением неизвестного исхода и ограничения на восстановление; доступно начиная с 0.4.13 |
 
 Управляется командами `omnitron backup`. Операции чтения (`listBackups`, `getSchedule`,
-`listSchedules`, `getBackupStatus`, `listOperations`, `getOperation`) требуют роль
-`viewer`; любое изменение требует роль `admin`.
+`listSchedules`, `getBackupStatus`, `listOperations`, `getOperation`) требуют роли
+`viewer`; любая операция изменения требует роли `admin`.
 
 Идентификатор операции обозначает одну попытку;
-его повторное использование не запускает резервное копирование или восстановление заново. Перед отменой
-или сверкой прочитайте актуальную квитанцию: при изменившейся ревизии запрос отклоняется. Отмена
-может вернуть статус `cancelling` или `unknown`, пока завершение не подтверждено, и не
-отменяет записи в базу данных, уже применённые восстановлением. Сверка проверяет
-зафиксированный ресурс выполнения; она не может сделать вывод об успешности по отсутствующему процессу или
-повторно воспроизвести неподтверждённую операцию. Административная проверка фиксирует аутентифицированного исполнителя
-и точную ревизию; она не сертифицирует архив и не останавливает исполнитель. Подробнее о допуске
-в режимах онлайн/офлайн и требовании совместимой среды выполнения см. в разделе [проверка резервных копий с неизвестным исходом](./cli.md#backup-unknown-review).
+его повторное использование не запускает резервное копирование или восстановление заново. Прочитайте последнюю квитанцию
+перед отменой или сверкой: при изменившейся ревизии запрос будет отклонён. Отмена
+может вернуть `cancelling` или `unknown`, пока завершение не подтверждено, и не
+отменяет записи в базу данных, уже применённые в ходе восстановления. Сверка наблюдает за
+зафиксированным ресурсом выполнения; она не может сделать вывод об успехе по отсутствию процесса или
+повторно воспроизвести неподтверждённую операцию. Административная проверка фиксирует аутентифицированного субъекта
+и точную ревизию; она не сертифицирует архив и не останавливает исполнитель. Подробнее о допуске в онлайн/офлайн-режиме
+и требовании совместимой среды выполнения см. в разделе
+[проверка резервных копий с неизвестным исходом](./cli.md#backup-unknown-review).
 
 ### `OmnitronDeploy` — `deploy.rpc-service.ts` {#omnitrondeploy--deployrpc-servicets}
 
-Доступ для совместимости к устаревшим записям операций по отдельным приложениям.
+Совместимый доступ к устаревшим записям операций по отдельным приложениям.
 
 | Метод | Действие |
 | ------ | ------ |
-| `deployApp({app, version, strategy?, deployedBy?})` | Отклоняет запрос: используйте рабочий процесс развёртывания релиза / стека |
+| `deployApp({app, version, strategy?, deployedBy?})` | Отклоняет запрос: используйте рабочий процесс развёртывания релиза или стека |
 | `rollback({app, deployedBy?})` | Отклоняет запрос до каких-либо изменений; выберите предыдущий релиз через рабочий процесс стека |
-| `getHistory({app?, limit?})` | Сохранённые устаревшие записи операций; метки не являются подтверждением артефакта |
+| `getHistory({app?, limit?})` | Сохранённые устаревшие записи операций; метки не являются подтверждением наличия артефактов |
 | `listDeployableApps()` | Пустой список: исполнитель артефактов для отдельных приложений не установлен |
 
 Исторические метки стратегий сохраняются как зафиксированные запросы, а не как свидетельство выполненного выката.
 
 ### `OmnitronDiscovery` — `discovery.rpc-service.ts` {#omnitrondiscovery--discoveryrpc-servicets}
 
-Обнаружение целей, управляемых Omnitron, в Docker и по SSH.
+Обнаружение целей под управлением Omnitron в Docker и по SSH.
 
 | Метод | Действие |
 | ------ | ------ |
-| `discoverContainers()` | Сканирование локального Docker |
-| `discoverNodes({hosts})` | Сканирование указанных хостов по SSH |
+| `discoverContainers()` | Сканировать локальный Docker |
+| `discoverNodes({hosts})` | Сканировать указанные хосты по SSH |
 | `scanAll()` | Комбинированное сканирование |
 
 Используется командой `omnitron discover`.
 
 ### `OmnitronEvents` — `event-broadcaster.rpc-service.ts` {#omnitronevents--event-broadcasterrpc-servicets}
 
-Межпроцессная шина событий поверх Netron. Веб-приложение подписывается здесь для
-получения обновлений интерфейса в реальном времени.
+Межпроцессная шина событий поверх Netron. Веб-приложение подписывается здесь на
+обновления интерфейса в реальном времени.
 
 | Метод | Действие |
 | ------ | ------ |
-| `subscribe({channels, ...})` | Регистрирует подписчика; возвращает `subscriberId` |
-| `unsubscribe()` | Удаляет подписку, принадлежащую вызывающему соединению |
+| `subscribe({channels, ...})` | Зарегистрировать подписчика; возвращает `subscriberId` |
+| `unsubscribe()` | Сбросить подписку, принадлежащую вызывающему подключению |
 | `getStats()` | Количество подписчиков |
 
-Все три метода доступны наблюдателям (`viewer`). Публикация является внутренней функцией демона.
+Все три метода допускают наблюдателей. Публикация выполняется внутри демона.
+
+Типизированные константы каналов и полезные нагрузки событий экспортируются из
+`@omnitron-dev/omnitron/dto/events` (`APP_EVENTS`, `INFRA_EVENTS`,
+`ALERT_EVENTS`, `METRICS_EVENTS`, `PROJECT_EVENTS`, `STACK_EVENTS`,
+`NODE_EVENTS`, `DAEMON_EVENTS`, `ALL_EVENT_CHANNELS`, `DAEMON_EVENT_TASK` =
+`'omnitron:event'`, а также типы `DaemonEvent<T>` и `EventChannel`):
+
+```typescript
+import {
+  APP_EVENTS,
+  ALERT_EVENTS,
+  DAEMON_EVENT_TASK,
+  type DaemonEvent,
+  type EventChannel,
+} from '@omnitron-dev/omnitron/dto/events';
+
+const channels: EventChannel[] = [
+  APP_EVENTS.STARTED,
+  APP_EVENTS.CRASHED,
+  ALERT_EVENTS.FIRED,
+];
+
+function handleDaemonEvent(event: DaemonEvent) {
+  if (event.channel === ALERT_EVENTS.FIRED) {
+    console.warn(`[${DAEMON_EVENT_TASK}]`, event.data);
+  }
+}
+```
 
 ### `OmnitronFleet` — `fleet.rpc-service.ts` {#omnitronfleet--fleetrpc-servicets}
 
-Межузловые операции с флотом: регистрация узлов, вывод из эксплуатации (`drain`), назначение ролей.
+Межузловые операции с парком узлов: регистрация узлов, вывод из эксплуатации (drain), назначение ролей.
 
 | Метод | Действие |
 | ------ | ------ |
 | `listNodes()` | Все зарегистрированные узлы |
-| `getNode({nodeId})` | Инспекция одного узла |
-| `getSummary()` | Сводное состояние / количество узлов |
-| `registerNode(registration)` | Добавление узла во флот |
-| `removeNode({nodeId})` | Удаление |
-| `setRole({nodeId, role})` | Повышение / понижение роли узла |
-| `drainNode({nodeId})` | Вывод рабочих нагрузок с узла |
+| `getNode({nodeId})` | Информация об одном узле |
+| `getSummary()` | Сводное состояние и количество |
+| `registerNode(registration)` | Добавить узел в парк |
+| `removeNode({nodeId})` | Удалить узел |
+| `setRole({nodeId, role})` | Повысить или понизить роль узла |
+| `drainNode({nodeId})` | Перенести рабочие нагрузки с узла |
 
 Операции чтения (`listNodes`, `getNode`, `getSummary`) требуют роль `viewer`;
 операции изменения (`registerNode`, `removeNode`, `setRole`, `drainNode`) —
-роль `operator`. Планировщик фиксирует локальную готовность (`liveness`) относительно собственной регистрации.
+роль `operator`. Планировщик фиксирует локальную активность в привязке к собственной регистрации.
 
 ### `OmnitronHealth` — `health-check.rpc-service.ts` {#omnitronhealth--health-checkrpc-servicets}
 
-Активные проверки работоспособности — запускает проверки HTTP / TCP / БД по требованию.
+Активные проверки работоспособности — выполняют проверки HTTP / TCP / БД по запросу.
 
 | Метод | Действие |
 | ------ | ------ |
-| `checkApp({appName, port?})` | Проверка одного приложения |
-| `checkApps()` | Проверка каждого приложения |
-| `checkInfrastructure()` | Проверка Postgres / Redis и т. д. |
+| `checkApp({appName, port?})` | Проверить одно приложение |
+| `checkApps()` | Проверить все приложения |
+| `checkInfrastructure()` | Проверить Postgres / Redis и т. д. |
 | `checkAll()` | Полный отчёт о состоянии платформы |
 
 ### `OmnitronInfra` — `infrastructure.rpc-service.ts` {#omnitroninfra--infrastructurerpc-servicets}
 
-Инвентарь развёрнутой инфраструктуры, управление контейнерами и входящий трафик (`ingress`), принадлежащий хосту.
+Реестр развёрнутой инфраструктуры, управление контейнерами и хостовый ingress.
 
 | Метод | Действие |
 | ------ | ------ |
-| `getState()` | Полное состояние инфраструктуры (контейнеры, окружение, сети) |
+| `getState()` | Полное состояние инфраструктуры (контейнеры, переменные окружения, сети) |
 | `listContainers()` | Все управляемые контейнеры |
-| `getConnectionInfo({service})` | Разрешённые хост / порт / учётные данные для логического сервиса |
-| `getContainerLogs({container, tail?})` | Вывод последних строк логов одного контейнера |
-| `startContainer({container})` | Запуск управляемого контейнера |
-| `stopContainer({container})` | Остановка управляемого контейнера |
-| `removeContainer({container})` | Удаление управляемого контейнера |
-| `reviewStack` | Инспекция существующей инфраструктуры стека для сохранения без её сверки |
-| `provisionStack` / `inspectHostServices` | Сверка или инспекция инфраструктуры на выполняющем хосте |
-| `observeHostStartup` | Опрос выбранных юнитов хоста без чтения командных строк, логов или учётных данных |
-| `selectGatewayModule` | Проверка и выбор проверенного Lua-модуля на сохраняемом шлюзе при остановке получателя |
-| `configureHostIngress` / `getHostIngress` | Настройка владения входящим трафиком или чтение настроенного/наблюдаемого состояния |
-| `checkHostIngress` / `validateHostIngress` | Инспекция предлагаемого изменения и валидация входных данных публикации |
-| `applyHostIngress` / `removeHostIngress` | Публикация или удаление входящего трафика владельца с проверкой поколений |
-| `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Восстановление владельца или откат перехвата управления с использованием ожидаемого поколения |
-| `recoverHostIngress` | Восстановление прерванной публикации входящего трафика |
+| `getConnectionInfo({service})` | Разрешённые хост, порт и учётные данные для логического сервиса |
+| `getContainerLogs({container, tail?})` | Получить последние строки логов одного контейнера |
+| `startContainer({container})` | Запустить управляемый контейнер |
+| `stopContainer({container})` | Остановить управляемый контейнер |
+| `removeContainer({container})` | Удалить управляемый контейнер |
+| `reviewStack` | Проверить существующую инфраструктуру стека на возможность сохранения без согласования |
+| `provisionStack` / `inspectHostServices` | Согласовать или проверить инфраструктуру на выполняющем хосте |
+| `observeHostStartup` | Опрашивать выбранные юниты хоста без чтения командных строк, логов или учётных данных |
+| `selectGatewayModule` | Проверить и выбрать проверенный модуль Lua на сохранённом шлюзе при остановке получателя |
+| `configureHostIngress` / `getHostIngress` | Настроить владение ingress или прочитать настроенное и наблюдаемое состояние |
+| `checkHostIngress` / `validateHostIngress` | Проверить предлагаемое изменение и провалидировать входные данные публикации |
+| `applyHostIngress` / `removeHostIngress` | Опубликовать или удалить ingress владельца с проверками поколений |
+| `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Восстановить владельца или откатить перехват с использованием ожидаемого поколения |
+| `recoverHostIngress` | Восстановить прерванную публикацию ingress |
 
-Наблюдатели (`viewer`) могут читать инвентарь и логи. Для запуска, остановки и удаления контейнеров
-требуется оператор или администратор. Сведения о подключении, развёртывание инфраструктуры, инспекция
-хоста и выбор шлюза допускают операторов, администраторов и аутентифицированные
-машины. Настройка входящего трафика, откат перехвата управления и восстановление требуют `admin`
-или `service_role`. Учётные данные сервиса предоставляют доступ только к тем методам, которые их допускают.
+Наблюдатели могут читать реестр и логи. Для запуска, остановки и удаления контейнеров
+требуются права оператора или администратора. Параметры подключения, развёртывание инфраструктуры,
+инспекция хоста и выбор шлюза доступны операторам, администраторам и аутентифицированным
+машинам. Настройка ingress, откат перехвата и восстановление требуют роль `admin`
+или `service_role`. Сервисные учётные данные предоставляют доступ только к тем методам, которые их допускают.
 
 ### `OmnitronKubernetes` — `kubernetes.rpc-service.ts` {#omnitronkubernetes--kubernetesrpc-servicets}
 
@@ -295,39 +325,39 @@ CLI и веб-приложение делают под капотом именн
 | ------ | ------ |
 | `listPods({namespace?, labelSelector?})` | Список подов |
 | `getPod({name, namespace?})` | Один под |
-| `deletePod({name, namespace?})` | Удаление пода |
-| `getPodLogs({name, namespace?, tail?})` | Вывод последних строк логов |
-| `listDeployments({namespace?})` | Список деплойментов |
-| `scaleDeployment({name, replicas, namespace?})` | Масштабирование |
-| `restartDeployment({name, namespace?})` | Последовательный перезапуск |
+| `deletePod({name, namespace?})` | Удалить под |
+| `getPodLogs({name, namespace?, tail?})` | Последние строки логов |
+| `listDeployments({namespace?})` | Список развёртываний |
+| `scaleDeployment({name, replicas, namespace?})` | Масштабировать |
+| `restartDeployment({name, namespace?})` | Скользящий перезапуск |
 | `listServices({namespace?})` | Список сервисов |
-| `execInPod({pod, command, namespace?})` | Выполнение команды в поде |
+| `execInPod({pod, command, namespace?})` | Выполнить команду в поде |
 
-Управляется через `omnitron k8s ...`. Каждый метод требует роль `admin`.
+Вызывается через `omnitron k8s ...`. Каждый метод требует роль `admin`.
 
 ### `OmnitronLogs` — `log-collector.rpc-service.ts` {#omnitronlogs--log-collectorrpc-servicets}
 
-Запрос и потоковая передача логов.
+Запрос и потоковая выдача логов.
 
 | Метод | Действие |
 | ------ | ------ |
 | `queryLogs({app?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Фильтрация логов |
-| `getLogStats()` | Статистика размера логов и ротации по приложениям |
-| `getIngestionStats()` | Итоговые данные о принятых / отброшенных записях и глубина буфера |
-| `streamLogs({app?, level?, search?, tail?, since?})` | Последние `tail` записей, начиная с самых старых (по умолчанию 100) |
+| `getLogStats()` | Статистика размера и ротации логов по приложениям |
+| `getIngestionStats()` | Общее количество принятых/отброшенных записей и глубина буфера |
+| `streamLogs({app?, level?, search?, tail?, since?})` | Последние `tail` записей, начиная со старых (по умолчанию 100) |
 
-Команда `omnitron logs` вызывает `queryLogs` или `streamLogs`. Обратите внимание, что
-полнотекстовый фильтр называется `search`, а не `grep`, а `streamLogs` работает в режиме
-опроса — он возвращает страницу до текущего момента и не держит
-подписку открытой.
+`omnitron logs` вызывает `queryLogs` или `streamLogs`. Обратите внимание, что
+полнотекстовый фильтр называется `search`, а не `grep`, а `streamLogs` работает
+как опрос — он возвращает страницу записей вплоть до текущего момента и не
+держит подписку открытой.
 
 ### `OmnitronNodes` — `node-manager.rpc-service.ts` {#omnitronnodes--node-managerrpc-servicets}
 
-Используйте `OmnitronNodes` для проверки зарегистрированной машины, изучения истории её состояния или управления её программным обеспечением. Порядок операций см. в разделе [Доставка и восстановление на Linux](./cluster.md#linux-system-delivery).
+Используйте `OmnitronNodes`, чтобы проверить зарегистрированную машину, просмотреть историю её состояния или управлять установленным ПО. Порядок операций описан в разделе [Доставка и восстановление в Linux](./cluster.md#linux-system-delivery).
 
 | Категория методов | Методы |
 | --------------- | ------- |
-| Инвентарь | `listNodes`, `getNode`, `addNode`, `updateNode`, `removeNode` |
+| Инвентаризация | `listNodes`, `getNode`, `addNode`, `updateNode`, `removeNode` |
 | Проверки | `checkNodeStatus`, `checkAllNodes`, `triggerNodeCheck` |
 | История | `getCheckHistory`, `getUptimeBar`, `getNodeHealthSummaries` |
 | Прочее | `listSshKeys`, `getCheckConfig`, `setCheckConfig`, `getHistoryConfig` |
@@ -335,184 +365,121 @@ CLI и веб-приложение делают под капотом именн
 | Mesh и телеметрия | `getMeshStatus`, `getNodeRelayStats`, `getNodeSyncStatus`, `getNodeIndicators` |
 | Восстановление истории (admin) | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
 | Операции с бандлами | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
-| [Учебная проверка доставки оповещений](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
+| [Учения по доставке оповещений](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
 | Восстановление пассивного этапа | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| Доставка и активация системы | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `transitionSystemPair` |
+| Системная доставка и активация | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `transitionSystemPair` |
 | Обновления | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
 | Управляемый выкат бэкенда | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` |
 
-Включает механизмы шкалы времени безотказной работы (`uptime-bar`), которые веб-приложение использует для отрисовки
-зелёных/жёлтых/красных полос доступности.
+Включает механизм шкалы доступности (uptime-bar), который веб-приложение использует
+для отрисовки зелёных, жёлтых и красных индикаторов доступности.
 
 ### `OmnitronPipelines` — `pipeline.rpc-service.ts` {#omnitronpipelines--pipelinerpc-servicets}
 
-Автоматизация Xec и shell, общая для Console, CLI и локального MCP. Начиная с Omnitron 0.4.13, `prepareRun`, `startRun`, `resumeRun`, `reconcileRun` и стабильные идентификаторы запусков, генерируемые вызывающей стороной, используют единый контракт надёжного выполнения. Все методы требуют роль `admin`; пользовательская сессия повторно проверяется на границе сервиса. Операции изменения должны записывать намерение аудита до вступления в силу.
+Автоматизация Xec и shell, общая для Console, CLI и локального MCP. Начиная с Omnitron 0.4.13, `prepareRun`, `startRun`, `resumeRun`, `reconcileRun` и стабильные идентификаторы запусков, генерируемые вызывающей стороной, используют единый надёжный контракт выполнения. Все методы требуют роль `admin`; пользовательская сессия повторно проверяется на границе сервиса. Перед вступлением изменений в силу необходимо зафиксировать аудиторское намерение.
 
 | Метод | Действие |
 | ------ | ------ |
-| `createPipeline(definition)` | Определение конвейера |
-| `updatePipeline({id, definition, expectedRevision})` | Условная замена проверенного определения с сохранением его ID и истории запусков |
-| `getPipeline({id})` | Чтение одного конвейера, его ревизии и возможности условного обновления |
+| `createPipeline(definition)` | Определить пайплайн |
+| `updatePipeline({id, definition, expectedRevision})` | Условно заменить проверенное определение, сохранив его ID и историю запусков |
+| `getPipeline({id})` | Прочитать один пайплайн, его ревизию и возможность условного обновления |
 | `listPipelines()` | Список всех зарегистрированных определений |
-| `listWorkspace({project, stack?, limit?})` | Возвращает определения и сводки исторических запусков для выбранного рабочего пространства. Определения используют свои текущие цели, а запуски — цели, зафиксированные при приёме. |
-| `deletePipeline({id})` | Удаление конвейера |
-| `prepareRun({runId, id, expectedRevision, params?})` | Сохранение стабильного запроса без его выполнения |
-| `startRun({runId, expectedDigest, params?})` | Однократный захват проверенного запроса или восстановление его существующей квитанции |
-| `resumeRun({runId, expectedDigest, params?})` | Продолжение с проверенной контрольной точки с сохранением завершённой работы и блокировкой неопределённых эффектов |
-| `reconcileRun({runId})` | Инспекция удалённых квитанций запуска без диспетчеризации, с сохранением сходимости целей или неизвестного исхода |
-| `executePipeline({runId, id, expectedRevision, params?})` | Подготовка и запуск через тот же контракт со стабильным ID запуска |
-| `cancelRun({runId})` | Запрос отмены и ожидание завершения принадлежащего выполнения |
-| `getRunStatus({runId})` | Один запуск с ограниченным выводом по каждому шагу и диагностикой |
-| `listRuns({pipelineId?, limit?})` | Ограниченные сводки истории; исключает вывод шагов и параметры |
+| `listWorkspace({project, stack?, limit?})` | Вернуть определения и сводки исторических запусков для выбранного рабочего пространства. Определения используют свои текущие цели, а запуски — цели, зафиксированные при допуске. |
+| `deletePipeline({id})` | Удалить пайплайн |
+| `prepareRun({runId, id, expectedRevision, params?})` | Сохранить стабильный запрос без его выполнения |
+| `startRun({runId, expectedDigest, params?})` | Взять в работу проверенный запрос однократно или восстановить его существующую квитанцию |
+| `resumeRun({runId, expectedDigest, params?})` | Продолжить с проверенной контрольной точки, сохраняя выполненную работу и блокируя неопределённые побочные эффекты |
+| `reconcileRun({runId})` | Проверить удалённые квитанции запуска без диспетчеризации, сохраняя сходимость цели или неизвестный исход |
+| `executePipeline({runId, id, expectedRevision, params?})` | Подготовить и запустить через тот же контракт стабильного ID запуска |
+| `cancelRun({runId})` | Запросить отмену и дождаться завершения принадлежащего выполнения |
+| `getRunStatus({runId})` | Один запуск с ограниченным по объёму выводом и диагностикой по каждому шагу |
+| `listRuns({pipelineId?, limit?})` | Ограниченные сводки истории; не включают вывод шагов и параметры |
 
-Сведения об ограничениях выполнения, проверке ревизий, отмене и восстановлении после сбоев см. в разделе [Автоматизация Xec](./automation.md). Шаг `kind: "release"` содержит `PipelineReleaseTarget`: зарегистрированный проект, стек, приложение, идентификатор артефакта-производителя и скомпилированную точку входа относительно пакета. Проверенный резидентный владелец предоставляет исполняемый файл. Записи `PipelineReleaseExecution` для каждой попытки хранят наблюдаемые свидетельства установки и владельца отдельно от сохранённого определения. См. [закреплённые шаги релиза](./automation.md#execute-a-pinned-release). Дочерний процесс не является песочницей для недоверенного кода агента.
+Сведения об ограничениях выполнения, проверке ревизий, отмене и восстановлении после сбоев см. в разделе [Автоматизация Xec](./automation.md). Шаг с `kind: "release"` содержит `PipelineReleaseTarget`: зарегистрированный проект, стек, приложение, идентификатор артефакта-производителя и скомпилированную точку входа относительно пакета. Верифицированный резидентный владелец предоставляет исполняемый файл. Записи `PipelineReleaseExecution` для каждой попытки хранят наблюдаемые свидетельства установки и владельца отдельно от сохранённого определения. См. [шаги с закреплённым релизом](./automation.md#execute-a-pinned-release). Дочерний процесс не является песочницей для недоверенного кода агента.
 
 ### `OmnitronProject` — `project.rpc-service.ts` {#omnitronproject--projectrpc-servicets}
 
-`refreshTopologyMetadata({ project, stack? })` доступен только администраторам: он
-захватывает bootstrap-объявления в ограниченных дочерних процессах и сохраняет
-последний успешный снимок. Метод возвращает `refreshed` и сведения о сбоях
-`failures` по каждому приложению, сохраняя предыдущие метаданные при ошибке.
-Методы для наблюдателей `getTopology` и `getTopologyWorkspace` сообщают источник
-объявления, время захвата и предупреждения о покрытии без импорта bootstrap-кода.
-См. [покрытие объявлений](./topology.md#declaration-coverage).
+Метод `refreshTopologyMetadata({ project, stack? })` доступен только администраторам (`admin`): он собирает декларации начальной загрузки в ограниченных дочерних процессах и сохраняет последний успешный снимок. Он возвращает `refreshed` и список сбоев по каждому приложению (`failures`), сохраняя предыдущие метаданные при ошибке. Методы с ролью `viewer` — `getTopology` и `getTopologyWorkspace` — сообщают источник декларации, время сбора и предупреждения о покрытии без импорта кода начальной загрузки. См. [покрытие деклараций](./topology.md#declaration-coverage).
 
-`inspectInstalledArtifacts({ project, stack })` — явная операция для наблюдателей. Она сравнивает сохранённые хеши архивов и размеры в байтах с каталогом релизов, сообщает об изменённых установленных точках входа и метаданных сборки фреймворка и никогда не создаёт квитанций запуска. Её аналог на узле — `OmnitronDaemon.inspectInstalledArtifacts({ names })` — принимает канонические ключи инвентаря владельца и допускает как пользователей с правами чтения, так и аутентифицированные сервисные идентичности кластера. Обе операции работают только на чтение, ограничены по ресурсам и не выполняются при опросе состояния. См. [свидетельства релиза](./releases.md#understand-what-is-built-and-what-is-running).
+`inspectInstalledArtifacts({ project, stack })` — явная операция для роли `viewer`. Она сравнивает сохранённые хеши архивов и размеры в байтах с каталогом релизов, сообщает об изменённых установленных точках входа и метаданных сборки фреймворка и никогда не создаёт квитанций запуска. Её аналог на узле — `OmnitronDaemon.inspectInstalledArtifacts({ names })` — принимает канонические ключи инвентаря владельца и допускает как пользователей с правами чтения, так и аутентифицированные сервисные идентификаторы кластера. Обе операции доступны только для чтения, ограничены по ресурсам и исключены из опроса состояния. См. [подтверждения релизов](./releases.md#understand-what-is-built-and-what-is-running).
 
-`diagnoseStack({ project, stack })` — операция для наблюдателей. Она возвращает
-проверки предварительных условий с отметками времени, планируемые изменения и
-явное указание непроверенного покрытия без развёртывания ресурсов и импорта
-bootstrap-модулей приложений. Импортированные имена конфигураций разрешаются в
-ту же область среды выполнения, что и операция запуска (Start); в отчёте
-сохраняются публичные имена проекта и стека. Одновременные читатели совместно
-используют уже выполняемую инспекцию. См.
-[готовность перед запуском](./console.md#stacks).
+`diagnoseStack({ project, stack })` — операция для роли `viewer`. Она возвращает проверки предварительных условий с временны́ми метками, планируемые изменения и явное указание непроверенного покрытия без выделения ресурсов и импорта кода начальной загрузки приложений. Имена импортированной конфигурации разрешаются в ту же область среды выполнения, что и при запуске; в отчёте сохраняются публичные имена проекта и стека. Одновременные читатели разделяют выполняемую в данный момент проверку. См. [готовность перед запуском](./console.md#stacks).
 
-Реестр проектов и стеков предоставляет проверки релизов, операции с учётными записями, управление владением инфраструктурой и квитанции жизненного цикла для каждого узла.
+Реестр проектов и стеков предоставляет проверки релизов, операции с учётными записями, владение инфраструктурой и квитанции жизненного цикла по каждому узлу.
 
 | Категория методов | Методы |
 | ----------------- | ------ |
 | Проекты | `listProjects`, `getProject`, `scanRequirements`, `reviewProjectCreation`, `createProject`, `addProject`, `updateProject`, `removeProject`, `importConfiguration`, `detachConfiguration` |
-| Приложения проекта и топология | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
-| Целевая рабочая область | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
-| Инвентарь стека | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack` |
+| Приложения и топология проекта | `getProjectApps`, `getTopology`, `getTopologyInventory`, `refreshTopologyMetadata` |
+| Целевое рабочее пространство | `getTopologyWorkspace`, `saveTopologyDraft`, `planTopology`, `applyTopologyPlan` |
+| Инвентарь стеков | `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `inspectInstalledArtifacts`, `createStack`, `deleteStack` |
 | Жизненный цикл | `reviewStackStart`, `startStack`, `reviewStackStop`, `stopStack`, `stopStackForRuntime`, `resumeInstalledStack`, `assertSdkMutable` |
 | Владение инфраструктурой | `refreshInfrastructureOwnership`, `revalidateStack`, `reloadCheckoutGateway`, `inspectStackHost`, `probeLeftovers`, `stackMaintenance`, `inspectMoneroWallet` |
 | Конфигурация хоста | `reviewStackHostBindings`, `reviewPreparedHostBindings`, `installReviewedHostConfigs` |
 | Учётные записи стека | `censusStackAccounts`, `createStackAccount`, `removeStackAccount`, `showStackAccount` |
-| Остановка и возобновление на получателе | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
-| Маршрутизация и передача управления на получателе | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
+| Остановка и возобновление на принимающем узле | `inspectNodeStackStop`, `prepareNodeStackStop`, `executeNodeStackStop`, `prepareNodeInstalledResume`, `executeNodeInstalledResume`, `getNodeInstalledResumeReceipt` |
+| Маршрутизация и передача на принимающем узле | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
 | Размещение | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
 | Подготовка релиза | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
 | Миграция и восстановление | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations` |
 | Развёртывание | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
-`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, review? })`
-доступен только администраторам. Без параметра `review` он формирует
-предпросмотр локальной перезагрузки шлюза из рабочего дерева для одного
-изменения `lua/*.lua` между двумя различными 40-символьными коммитами Git
-относительно смонтированного чекаута и сохранённого контейнера
-(`operation: 'reload'` или `'adopt'`). Передача возвращённого 64-символьного
-SHA-256-дайджеста `review` применяет именно этот переход и записывает событие
-аудита `project.infrastructure.reload-gateway` без сохранения локальных путей,
-содержимого файлов или наблюдений воркеров.
+Метод `reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, review? })` доступен только администраторам. Без параметра `review` он формирует предварительный просмотр перезагрузки шлюза из локального рабочего дерева для одного изменения `lua/*.lua` между двумя различными 40-символьными коммитами Git относительно смонтированной копии репозитория и сохранённого контейнера (`operation: 'reload'` или `'adopt'`). Передача возвращённого 64-символьного дайджеста SHA-256 в `review` применяет именно этот переход и записывает событие аудита `project.infrastructure.reload-gateway` без сохранения локальных путей, содержимого файлов или наблюдений воркера.
 
-`reviewGatewayPreparation` и `retryPublishedApplications` (оба доступны только
-администраторам) координируют проверенное восстановление после отклонённой прямой
-загрузки на шлюз. `reviewGatewayPreparation` проверяет оба дерева установленных
-приложений, прямой селектор, обслуживаемое поколение и свидетельство отказа в
-рамках аренды хоста, возвращая `{ gatewayReview }`. Передача `gatewayReview` в
-`retryPublishedApplications` выполняет единичную повторную попытку только для
-статических файлов без переустановки приложений, изменения селектора или
-перезагрузки шлюза.
+`reviewGatewayPreparation` и `retryPublishedApplications` (оба доступны только администраторам) координируют проверенное восстановление после отклонённой прямой загрузки шлюза. `reviewGatewayPreparation` под арендой хоста проверяет оба установленных дерева приложений, прямой селектор, обслуживаемое поколение и свидетельства отказа, возвращая `{ gatewayReview }`. Передача `gatewayReview` в `retryPublishedApplications` выполняет одну повторную попытку только для статики без переустановки приложений, изменения селектора или перезагрузки шлюза.
 
-`updateProject({ name, path })` изменяет зарегистрированное расположение,
-сохраняя имя проекта, историю регистрации, настройки включённых стеков и
-пространство имён рабочей области. Базовое имя каталога не является запросом на
-переименование. Остановите запущенные или запускаемые стеки перед перемещением
-проекта в другой каталог релиза. При следующем запуске конфигурация
-перечитывается по новому пути. Отклонённый путь оставляет регистрацию без
-изменений. Для обновлений используйте неизменяемый каталог релиза; в противном
-случае изменяемая символическая ссылка `current` может привести к расхождению
-между определениями процессов и идентификаторами установленных пакетов.
+`updateProject({ name, path })` изменяет зарегистрированное расположение, сохраняя имя проекта, историю регистрации, настройки включённых стеков и пространство имён рабочего пространства. Базовое имя каталога не считается запросом на переименование. Остановите запущенные или запускаемые стеки перед переносом проекта в другой каталог релиза. Конфигурация будет перезагружена из нового пути при следующем запуске. Если путь отклонён, регистрация остаётся неизменной. Используйте для обновлений неизменяемый каталог релиза; иначе изменяемая символическая ссылка `current` может привести к расхождению между определениями процессов и идентификаторами установленных пакетов.
 
-Роли: все операции чтения (`listProjects`, `getProject`, `scanRequirements`,
-`getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`) требуют
-роль `viewer`; `startStack`, `stopStack` и `resumeInstalledStack` — `operator`;
-CRUD-операции над проектами (`addProject`, `updateProject`, `removeProject`) и
-CRUD-операции над стеками (`createStack`, `deleteStack`) — `admin`. Мутации
-целевого состояния (`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`)
-также требуют `admin`. Они сохраняют целевое намерение, а не исполняемую
-конфигурацию развёртывания. См. [контракт рабочей области](./topology.md).
+Роли: все операции чтения (`listProjects`, `getProject`, `scanRequirements`, `getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`) требуют роль `viewer`; `startStack`, `stopStack` и `resumeInstalledStack` — `operator`; операции CRUD для проектов (`addProject`, `updateProject`, `removeProject`) и стеков (`createStack`, `deleteStack`) — `admin`. Изменения целевого состояния (`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`) также требуют роль `admin`. Они сохраняют целевое намерение, а не исполняемую конфигурацию развёртывания. См. [контракт рабочего пространства](./topology.md).
 
-`reviewStackStop({ project, stack, keepInfrastructure? })` и
-`stopStack({ project, stack, review?, keepInfrastructure? })` используют один и
-тот же строгий логический режим. Если значение не задано или равно `false`,
-контейнеры стека удаляются после остановки приложений; `true` сохраняет
-контейнеры и владение ими. Строки, числа и `null` недопустимы. Режим входит в
-дайджест проверки, план узла и подписанное разрешение кластера; его
-переключение аннулирует проверку. Подтверждённая квитанция сохранения фиксирует
-`keepInfrastructure: true`, `keptContainers` и пустой список `removedContainers`.
-Публичное поле `stopOperation.keepInfrastructure` переносит выбранный режим
-через перезагрузки страницы и бэкенда. Сохранение инфраструктуры сохраняет
-выбор релиза, но отключает автоматический запуск приложений, как и полная
-остановка. Оно не добавляет путь выполнения только для администраторов и не даёт
-наблюдателю прав на изменение.
+`reviewStackStop({ project, stack, keepInfrastructure? })` и `stopStack({ project, stack, review?, keepInfrastructure? })` используют один и тот же строгий логический режим. Если значение не указано или равно `false`, контейнеры стека удаляются после остановки приложений; при `true` они и владение ими сохраняются. Строки, числа и `null` недопустимы. Этот режим входит в состав дайджеста проверки, плана узла и подписанного разрешения кластера; его переключение делает проверку недействительной. Подтверждённая квитанция сохранения фиксирует `keepInfrastructure: true`, `keptContainers` и пустой список `removedContainers`. Публичное поле `stopOperation.keepInfrastructure` переносит выбранный режим через перезагрузки страницы и бэкенда. Режим сохранения оставляет выбор релиза, но отключает автоматический запуск приложений, как и при полной остановке. Он не добавляет путь выполнения только для администратора и не даёт роли `viewer` прав на изменение состояния.
 
 ### `OmnitronSecrets` — `secrets.rpc-service.ts` {#omnitronsecrets--secretsrpc-servicets}
 
-CRUD-операции с шифрованными секретами.
+CRUD-операции с зашифрованными секретами.
 
 | Метод | Действие |
 | ------ | -------- |
 | `get({key})` | Расшифровать и прочитать один секрет |
 | `set({key, value})` | Зашифровать и сохранить |
 | `delete({key})` | Удалить |
-| `list()` | Перечислить ключи (значения скрыты) |
+| `list()` | Вывести список ключей (значения скрыты) |
 
 Всегда ограничено ролью `admin`.
 
 ### `OmnitronSync` — `sync.rpc-service.ts` {#omnitronsync--syncrpc-servicets}
 
-Междемонная синхронизация состояния (межсервисная, используется в кластерном
-режиме).
+Междемонная синхронизация состояния (взаимодействие сервис-сервис, используется в кластерном режиме).
 
 | Метод | Действие |
 | ------ | -------- |
-| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Забрать ожидающие данные синхронизации |
-| `issueAlertDrill()` | Поставить в очередь отмеченный тестовый инцидент на воркере для аутентифицированного контроллера |
-| `inspectAlertDrill(ticket)` | Прочитать свидетельства воркера по исходному тикету. Оба метода учебной тревоги требуют `service_role`. |
-| `ackDrained({ids})` | Подтвердить данные, надёжно принятые вызывающей стороной |
+| `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Получить ожидающие данные синхронизации |
+| `issueAlertDrill()` | Поставить в очередь маркированный тестовый инцидент на воркере для аутентифицированного контроллера |
+| `inspectAlertDrill(ticket)` | Прочитать подтверждающие данные воркера по исходному тикету. Оба метода учения требуют `service_role`. |
+| `ackDrained({ids})` | Подтвердить данные, которые вызывающая сторона надёжно сохранила |
 | `getSyncStatus()` | Текущее состояние синхронизации |
-| `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Прочитать ограниченную страницу сохранённых исторических метрик; доступно для `admin` или сервисной идентичности |
-| `acknowledgeReconciliation({proofs})` | Зафиксировать урегулирование сохранённых свидетельств по доказательствам базы данных, привязанным к полезной нагрузке (только сервисная идентичность) |
+| `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Прочитать ограниченную страницу сохранённых исторических метрик; доступно для `admin` или сервисного идентификатора |
+| `acknowledgeReconciliation({proofs})` | Закрыть сохранённые подтверждающие данные по доказательствам из базы данных, привязанным к полезной нагрузке (только сервисный идентификатор) |
 
-`drainBuffer` и `readUnverifiedMetrics` принимают администраторов и аутентифицированные машины. Только `service_role` может подтвердить выгруженный пакет или урегулировать исторические свидетельства. Администраторы инспектируют и восстанавливают записи через `OmnitronNodes.reconcileNodeMetrics` на контроллере. По умолчанию выполняется инспекция. Передайте `restore: true` для восстановления. Контроллер привязывает каждый пакет к своему аутентифицированному подключению узла. Все роли чтения Консоли и аутентифицированная машина могут вызывать `getSyncStatus`.
+Методы `drainBuffer` и `readUnverifiedMetrics` доступны администраторам и аутентифицированным машинам. Только `service_role` может подтвердить выгруженный пакет или закрыть исторические подтверждающие данные. Администраторы проверяют и восстанавливают записи через `OmnitronNodes.reconcileNodeMetrics` на контроллере. По умолчанию выполняется только проверка; для восстановления передайте `restore: true`. Контроллер привязывает каждый пакет к его аутентифицированному подключению узла. Все роли чтения Console и аутентифицированная машина могут вызывать `getSyncStatus`.
 
-Продакшн-репликация использует аутентифицированное mesh-подключение мастера для
-вытягивания пакетов `drainBuffer` с каждого ведомого узла. Мастер принимает
-пакет перед вызовом `ackDrained`; ожидающие записи остаются доступными для
-повторной попытки до подтверждения. Отклонённые записи остаются в ожидании.
-Окончательно отброшенные записи записываются в журнал как ошибки и
-подтверждаются явно.
+Продакшен-репликация использует аутентифицированное mesh-соединение мастера для получения пакетов `drainBuffer` от каждого подчинённого узла. Мастер принимает пакет до вызова `ackDrained`; ожидающие записи остаются доступными для повторной попытки до тех пор, пока не будут подтверждены. Отклонённые записи остаются в ожидании. Окончательно отброшенные записи регистрируются в журнале как ошибки и подтверждаются явно.
 
-При диагностике репликации проверяйте ожидающие записи, последнее
-подтверждение, доступность узлов и журналы mesh-сети. Недоступное показание
-означает неизвестное состояние, а не пустую очередь.
+При диагностике репликации проверяйте ожидающие записи, последнее подтверждение, доступность узла и журналы mesh-сети. Недоступное показание означает неизвестное состояние, а не пустую очередь.
 
 ### `OmnitronSystemInfo` — `system-info.rpc-service.ts` {#omnitronsysteminfo--system-inforpc-servicets}
 
-Инвентаризация хоста.
+Инвентарь хоста.
 
 | Метод | Действие |
 | ------ | -------- |
-| `getSnapshot({ fresh? }?)` | ЦП хоста, память, точки монтирования, внешние интерфейсы, контейнеры и запущенный демон. Запрос свежего снимка ожидает одного общего сбора данных, если кэшированный снимок устарел. |
+| `getSnapshot({ fresh? }?)` | ЦП, память, точки монтирования, внешние интерфейсы, контейнеры хоста и запущенный демон. При запросе свежего снимка операция ожидает завершения одного общего сбора, если кэшированный снимок устарел. |
 
 Веб-приложение использует этот метод для карточки информации о хосте.
 
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
-`getRelayStats()` возвращает статистику ретрансляции авторизованным читателям и машинным узлам на мастере. Воркеры используют аутентифицированный протокол `OmnitronSync` для репликации журналов и метрик. Контроллер подтверждает зафиксированные данные. См. [свидетельства репликации](./cluster.md).
+`getRelayStats()` возвращает статистику ретрансляции авторизованным читателям и машинным узлам на мастере. Воркеры используют аутентифицированный протокол `OmnitronSync` для репликации журналов и метрик. Контроллер подтверждает зафиксированные данные. См. [подтверждения репликации](./cluster.md).
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 
@@ -520,15 +487,11 @@ CRUD-операции с шифрованными секретами.
 
 | Метод | Действие |
 | --- | --- |
-| `getClusterState()` | Полномочия, причина, устойчивая эпоха, свежесть аренды, наблюдаемый лидер и число пиров |
-| `stepDown()` | Понизить локальный статус и освободить эпоху этого контроллера |
-| `isLeader()` | Удерживает ли этот узел подтверждённую свежую аренду |
+| `getClusterState()` | Полномочия, причина, устойчивая эпоха, актуальность аренды, наблюдаемый лидер и число узлов |
+| `stepDown()` | Локально сложить полномочия и освободить эпоху этого контроллера |
+| `isLeader()` | Удерживает ли этот узел подтверждённую актуальную аренду |
 
-Все операции чтения требуют роли viewer/operator/admin или сервисную
-идентичность плоскости управления. Понижение статуса требует прав
-администратора. Прежние анонимные методы голосования и пульса (heartbeat)
-удалены. Наблюдение аренды не является барьером изоляции (fencing) для
-удалённых эффектов; см. [координацию кластера](./cluster.md).
+Все операции чтения требуют роль `viewer`/`operator`/`admin` или сервисный идентификатор плоскости управления. Сложение полномочий требует прав администратора. Прежние анонимные методы голосования и пульса (heartbeat) удалены. Наблюдение аренды не является барьером (fence) для удалённых эффектов; см. [координацию кластера](./cluster.md).
 
 ### `OmnitronTraces` — `trace-collector.rpc-service.ts` {#omnitrontraces--trace-collectorrpc-servicets}
 
@@ -537,28 +500,23 @@ CRUD-операции с шифрованными секретами.
 | Метод | Действие |
 | ------ | -------- |
 | `ingestSpan(span)` | Отправить один спан |
-| `ingestBatch({spans})` | Отправить пакет спанов |
-| `getTrace({traceId})` | Одна трассировка |
-| `queryTraces(filter)` | Фильтрация по сервису / длительности / статусу / временному диапазону |
+| `ingestBatch({spans})` | Отправить несколько спанов |
+| `getTrace({traceId})` | Получить одну трассировку |
+| `queryTraces(filter)` | Фильтрация по сервису / длительности / статусу / интервалу времени |
 | `getServiceMap()` | Выведенная топология вызовов сервисов |
 
 ## Сводка по ролям авторизации {#auth-role-recap}
 
 | Роль | Участники | Типичные возможности |
 | ----------- | ---------------------------------- | ------------------ |
-| `viewer` | `viewer`, `operator`, `admin` | Инспекция только на чтение |
+| `viewer` | `viewer`, `operator`, `admin` | Инспекция только для чтения |
 | `operator` | `operator`, `admin` | Жизненный цикл и масштабирование |
-| `admin` | только `admin` | Произвольное выполнение, автоматизация, SSH, выключение, секреты, смена ролей |
-| анонимный | любой пользователь с доступом к сокету | `ping` и публичные конечные точки входа и сеансов |
+| `admin` | только `admin` | Произвольное выполнение, автоматизация, SSH, завершение работы, секреты, изменение ролей |
+| анонимный | любой пользователь с доступом к сокету | `ping` и публичные конечные точки входа/сессии |
 
 Методы одного и того же сервиса могут требовать разные роли:
-- `OmnitronAuth.signIn` является анонимным;
-  `OmnitronAuth.getActiveSessions` требует любого аутентифицированного вызывающего
-  (`@Public({ auth: true })`), работая с собственной идентичностью вызывающего
-  — доступ не ограничен администраторами.
-- `OmnitronProject.listProjects` требует `viewer`;
-  `OmnitronProject.startStack` — `operator`; `OmnitronProject.deleteStack`
-  — `admin`.
+- `OmnitronAuth.signIn` доступен анонимно; `OmnitronAuth.getActiveSessions` требует любого аутентифицированного вызывающего (`@Public({ auth: true })`) и работает с собственной идентификацией вызывающего — без ограничения только для `admin`.
+- `OmnitronProject.listProjects` требует роль `viewer`; `OmnitronProject.startStack` — `operator`; `OmnitronProject.deleteStack` — `admin`.
 
 ## Запрос к сервису из вашего кода {#querying-a-service-from-your-code}
 
@@ -584,62 +542,54 @@ const deploy = await peer.queryInterface('OmnitronDeploy');
 const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit: 20 });
 ```
 
-Тот же самый код работает и с удалённым демоном — достаточно заменить URL
+Тот же код работает и с удалённым демоном — достаточно заменить URL
 (`tcp://server:9700`).
+
+### Декларации начальной загрузки только для запросов — `defineRequestOnly` {#define-request-only}
+
+Если запечатанный артефакт начальной загрузки должен принимать запросы со смещением порта и при этом откладывать фоновые задачи с побочными эффектами до явной проверки, экспортируйте его определение с помощью `defineRequestOnly(input, spec)` из `@omnitron-dev/omnitron` (`RequestOnlyDefinition`, `RequestOnlySpec`). Эта функция отфильтровывает модули, предназначенные только для фоновой работы (без портов прослушивания или открытой топологии), применяет `spec.portOffset` и запечатывает хуки жизненного цикла, чтобы читатели метаданных и обычные владельцы процессов не могли случайно запустить отложенные воркеры.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Вызов мутирующих методов через публичную плоскость TCP без
-  RBAC.** Методы операторского уровня изменяют состояние приложения — открывайте к ним доступ только
-  после надлежащей аутентификации.
-- **Длительные вызовы по RPC.** Некоторые методы (развёртывание, восстановление из
-  резервной копии) могут выполняться несколько минут — вместо длительного удержания RPC-соединения
-  используйте паттерн «запустить и забыть» (запустите выполнение и опрашивайте статус).
-- **Отправка неаутентифицированной телеметрии демону.** Управляемые воркеры сохраняют записи репликации в своём исходящем буфере (outbox). Отслеживайте доставку через зарегистрированный узел и его квитанции о сохранении.
-- **Использование `OmnitronSync` как публичного API.** Это внутренний механизм взаимодействия между
-  демонами. Его структура может меняться между релизами без
-  предварительного уведомления.
+- **Вызов изменяющих методов через публичную плоскость TCP без RBAC.** Методы операторского уровня изменяют состояние приложения — открывайте к ним доступ только при наличии надлежащей аутентификации и авторизации.
+- **Длительные вызовы по RPC.** Некоторые методы (развёртывание, восстановление из резервной копии) могут выполняться несколько минут — вместо длительного удержания RPC-соединения используйте паттерн «запустил и забыл» (запустите выполнение и опрашивайте статус).
+- **Отправка неаутентифицированной телеметрии демону.** Управляемые воркеры сохраняют записи репликации в своей исходящей очереди. Отслеживайте доставку через зарегистрированный узел и его квитанции о сохранении.
+- **Использование `OmnitronSync` как публичного API.** Это внутренний механизм взаимодействия между демонами. Его структура может меняться между релизами без предварительного уведомления.
 
 ## Сервисы релизов и аудита {#release-and-audit-services}
 
 `OmnitronRelease` предоставляет методы `preflight`, `list`, `get`, `getLog`, `builds`,
 `getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode` и
-`deployments`. Операторы могут использовать `previewTests`, чтобы просмотреть выборку тестов для
-запрашиваемой ревизии проекта перед запуском сборки. Выполнение сборки и состояние артефактов отделены от истории
-развёртываний. Подробнее о рабочем процессе см. [Релизы и верификация](./releases.md).
+`deployments`. Операторы могут использовать `previewTests`, чтобы просмотреть выборку тестов для запрашиваемой ревизии проекта перед запуском сборки. Выполнение сборки и состояние артефактов отделены от истории развёртываний. Подробнее о рабочем процессе см. в разделе [Релизы и проверка](./releases.md).
 
-`OmnitronAudit` предоставляет методы `available` и `list`, оба доступны только администраторам.
-Проверяйте доступность аудита, прежде чем интерпретировать пустой результат как доказательство того, что
-операций не было. Журнал аудита фиксирует, кто запрашивал изменения в плоскости управления,
-и их результаты.
+`OmnitronAudit` предоставляет методы `available` и `list`, оба доступны только администраторам. Проверяйте доступность перед тем, как интерпретировать пустой результат как доказательство того, что никаких операций не выполнялось. Журнал аудита фиксирует, кто запрашивал изменения в плоскости управления и каковы были их результаты.
 
 ## Администрирование Console и SSH {#console-administration-and-ssh}
 
-`OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. Подробнее о транзакциях, аудите и отзыве доступа см. [Доступ к Console](./access.md).
+`OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. Подробнее о транзакциях, аудите и отзыве сессий см. в разделе [Доступ к Console](./access.md).
 
-`OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. Подробнее о владении сессией, проверке хоста и ограниченном двоичном вводе-выводе см. [Рабочее пространство SSH](./terminal.md). Оба сервиса регистрируются на мастер-узле; они не являются API для управления пользователями приложений.
+`OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. Подробнее о владении, проверке хоста и ограниченном двоичном вводе-выводе см. в разделе [Рабочая область SSH](./terminal.md). Оба сервиса регистрируются на мастере и не являются API для управления пользователями приложения.
 
 
-## Сервисы файлового рабочего пространства {#file-workspace-services}
+## Сервисы файловой рабочей области {#file-workspace-services}
 
-| Файл | ID сервиса | Методы | Ограничение по роли |
+| Файл | Идентификатор сервиса | Методы | Ограничение по роли |
 | --- | --- | --- | --- |
 | `files/files.rpc-service.ts` | `OmnitronFiles` | 22 | администратор + активная пользовательская сессия / доверенный локальный CLI |
 | `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | аутентифицированная сервисная идентичность mesh-сети |
 
-`OmnitronFiles` — это администраторский API, работающий только на мастер-узле: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Каждый вызов повторно проверяет полномочия пользователя; мутации и чтение содержимого требуют указания цели для аудита.
+`OmnitronFiles` — это административный API, доступный только на мастере: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. При каждом вызове повторно проверяются полномочия пользователя; операции изменения и чтения содержимого требуют указания цели для аудита.
 
-`OmnitronFileNode.invoke` выполняется на каждом узле и принимает типизированный файловый протокол v1 только от аутентифицированных сервисных узлов плоскости управления. Он реализует доступ на уровне ОС, приватную промежуточную область (staging) и надёжные квитанции о записи. Это не RPC-прокси для браузера или приложений. См. [Файловое рабочее пространство](./files.md).
+`OmnitronFileNode.invoke` выполняется на каждом узле и принимает типизированный файловый протокол v1 только от аутентифицированных сервисных пиров плоскости управления. Он реализует доступ на уровне ОС, приватную промежуточную область и надёжные квитанции о записи. Это не RPC-прокси для браузера или приложения. См. [Файловая рабочая область](./files.md).
 
 
 Операции остановки, возобновления, маршрутизации и передачи управления на стороне получателя в `OmnitronProject` принимают только аутентифицированные машинные учётные данные.
-`stopStack` и `resumeInstalledStack` координируют их от имени оператора.
-Узлы проверяют владение и допуск перед применением изменений. Их надёжные
-квитанции доступны контроллеру после разрыва транспортного соединения.
+`stopStack` и `resumeInstalledStack` координируют их выполнение от имени оператора.
+Узлы проверяют владение и допуск перед применением изменений. Их надёжные квитанции доступны контроллеру после прерывания транспортного соединения.
 
 ## См. также {#see-also}
 
 - [Демон](./daemon.md) — сервис `OmnitronDaemon` и модель аутентификации
-- [Архитектура](./architecture.md) — где располагаются эти сервисы
+- [Архитектура](./architecture.md) — где размещены эти сервисы
 - [CLI](./cli.md) — большинство команд напрямую соответствуют одному из описанных здесь методов
-- [Console](./console.md) — веб-приложение использует те же самые сервисы
+- [Console](./console.md) — веб-приложение использует те же сервисы

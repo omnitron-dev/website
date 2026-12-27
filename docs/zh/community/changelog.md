@@ -6,7 +6,7 @@ title: "发布说明"
 description: "Omnitron 的版本发布内容、对应源码查找方式以及升级规划指南。"
 locale: "zh"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # 发布说明 {#release-notes}
@@ -77,7 +77,7 @@ canonicalSha256: "270e13247ee784de"
 | 排查节点发出存储告警的原因 | 在 Console 中检查上报问题的 Linux 节点的 RAID 与 NVMe 观测数据。[主机存储健康状态](../omnitron/diagnostics.md#host-storage-health) |
 | 构建文档站点 | Lumen 在并行渲染期间会在页面之间主动让出调度权，并且无需加载渲染器即可直接提供已发布的版本内容。[大规模语料渲染](../lumen/architecture.md#rendering-a-large-corpus) |
 
-该版本还涵盖控制器更新、版本保留策略、Netron React 以及 Prism。如需查看完整列表及更早版本，请阅读[仓库变更日志](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md)。
+该版本还涵盖控制器更新、版本保留策略、Netron React 以及 Prism。如需查看完整列表及更早版本，请阅读[仓库变更日志](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md)。
 
 ## 将安装环境与源码版本对应 {#versioning-policy}
 

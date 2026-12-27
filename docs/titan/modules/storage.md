@@ -69,6 +69,66 @@ stream with content metadata and supports byte ranges and conditional reads.
 carry an ETag and may carry a backend version ID. Do not infer versioning from
 an optional result field.
 
+### Streaming read/write and signed URLs {#streaming-and-signed-urls}
+
+```typescript
+import { Readable } from 'node:stream';
+import type { StorageAdapter } from '@omnitron-dev/titan-storage';
+
+export async function storeAndDownload(storage: StorageAdapter, key: string) {
+  const { etag } = await storage.put(key, Readable.from([Buffer.from('report')]), {
+    contentType: 'text/plain; charset=utf-8',
+    cacheControl: 'private, max-age=60',
+    metadata: { source: 'worker' },
+  });
+
+  const result = await storage.get(key, { range: { start: 0, end: 5 } });
+  const downloadUrl = await storage.getSignedUrl(key, 300); // 5-minute TTL
+  return { etag, contentLength: result.contentLength, downloadUrl, stream: result.body };
+}
+```
+
+### Multipart upload flow {#multipart-upload-flow}
+
+```typescript
+import type { StorageAdapter } from '@omnitron-dev/titan-storage';
+
+export async function uploadLargeObject(
+  storage: StorageAdapter,
+  key: string,
+  chunks: Buffer[],
+) {
+  const { uploadId } = await storage.createMultipartUpload({
+    key,
+    contentType: 'application/octet-stream',
+  });
+
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      const body = chunks[i]!;
+      await storage.uploadPart({
+        uploadId,
+        key,
+        partNumber: i + 1,
+        body,
+        contentLength: body.length,
+      });
+    }
+
+    // Read authoritative part numbers and ETags back from the backend before finalizing.
+    const uploaded = await storage.listParts(uploadId, key);
+    return await storage.completeMultipartUpload(
+      uploadId,
+      key,
+      uploaded.map(({ partNumber, etag }) => ({ partNumber, etag })),
+    );
+  } catch (error) {
+    await storage.abortMultipartUpload(uploadId, key);
+    throw error;
+  }
+}
+```
+
 For local storage, give the service exclusive write access to its root.
 Object operations reject paths that escape the root and symbolic links below
 it. The `.uploads` directory and `.meta.json` sidecars belong to the adapter.

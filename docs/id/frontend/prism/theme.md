@@ -3,15 +3,18 @@ sidebar_position: 7
 id: "id/frontend/prism/theme"
 slug: "/id/docs/frontend/prism/theme"
 title: "Tema"
-description: "Palet, tipografi, bayangan, mode gelap, preset."
+description: "Palet, tipografi, bayangan, mode gelap, dan preset."
 locale: "id"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "0b0d9e12ae050b04"
+canonicalSha256: "89a34b634b855a88"
 ---
 
 # Tema {#theme}
 
-Tema Prism merupakan tema MUI v9 beserta ekstensinya (bayangan kustom, token kerapatan, preset merek, serta penimpaan warna primer saat runtime). Factory-nya adalah `createPrismTheme` — fungsi ini membangun tema MUI yang lengkap dari sekumpulan kecil opsi tingkat tinggi.
+Tema Prism adalah tema MUI v9 + ekstensi (bayangan kustom,
+token kepadatan, preset merek, penimpaan warna utama saat runtime).
+Factory-nya adalah `createPrismTheme` — ia membangun tema MUI yang lengkap dari
+sekumpulan kecil opsi tingkat tinggi.
 
 ```tsx
 import { createPrismTheme } from '@omnitron-dev/prism/theme';
@@ -25,11 +28,16 @@ const theme = createPrismTheme({
 });
 ```
 
-> Sebagian besar aplikasi tidak pernah memanggil `createPrismTheme` secara langsung — `<PrismProvider>` membangun tema tersebut dari store pengaturan untuk Anda. Gunakan factory ini saat Anda membutuhkan tema di luar React (SSR, Storybook, pengujian).
+> Sebagian besar aplikasi tidak pernah memanggil `createPrismTheme` secara langsung — `<PrismProvider>`
+> membangun tema dari store pengaturan untuk Anda. Gunakan factory ini
+> saat Anda memerlukan tema di luar React (SSR, Storybook, pengujian).
 
 ## Palet {#palette}
 
-`createPrismTheme` tidak menerima objek `palette` MUI mentah. Sebaliknya, Anda memilih `preset` dan (secara opsional) `primaryColor`, lalu Prism akan membangun palet lengkap — termasuk skema warna terang/gelap dan varian channel — untuk Anda. `theme.palette` yang dihasilkan adalah palet MUI standar:
+`createPrismTheme` tidak menerima objek `palette` MUI mentah. Sebagai gantinya Anda
+memilih `preset` dan (secara opsional) `primaryColor`, lalu Prism membangun
+palet lengkap — termasuk skema warna light/dark dan varian channel —
+untuk Anda. `theme.palette` yang dihasilkan adalah palet MUI standar:
 
 ```typescript
 theme.palette = {
@@ -44,26 +52,45 @@ theme.palette = {
 }
 ```
 
-Untuk mengatur warna merek, berikan `primaryColor: '#7c4dff'` — Prism menurunkan nuansa terang/gelap serta teks kontras secara otomatis. Untuk kustomisasi lebih mendalam, teruskan opsi MUI mentah melalui opsi `overrides` (`createPrismTheme({ overrides: { palette: { … } } })`).
+Untuk mengatur warna merek, berikan `primaryColor: '#7c4dff'` — Prism menurunkan
+corak light/dark dan teks kontrasnya. Untuk kustomisasi lebih lanjut, teruskan
+opsi MUI mentah melalui opsi `overrides`
+(`createPrismTheme({ overrides: { palette: { … } } })`).
 
 ### Token warna semantik {#semantic-colour-tokens}
 
-Hindari kode heksadesimal di dalam kode aplikasi — gunakan token tema:
+Hindari kode heksadesimal dalam kode aplikasi — gunakan token tema:
 
 ```tsx
 <Box sx={{ color: 'primary.main', bgcolor: 'background.paper' }} />
 <Typography color="text.secondary">…</Typography>
 ```
 
-Hal ini menjaga mode gelap tetap bekerja secara otomatis dan memungkinkan Anda mengganti tampilan tanpa menyentuh kode komponen.
+Hal ini menjaga mode gelap tetap berfungsi secara otomatis dan memungkinkan Anda mengganti tampilan
+tanpa menyentuh kode komponen.
 
 ### Permukaan status yang mudah dibaca {#readable-status-surfaces}
 
-Alert standar dan soft, chip soft, serta label soft berbagi satu kebijakan kontras yang sama. Prism membandingkan nada warna semantik terhadap isian translusennya yang dikompositkan di atas `background.paper`, lalu memilih nada dengan kontras minimal 4,5:1 jika tersedia. Mekanisme ini mempertahankan token warna dan menghasilkan kedua aturan skema, sehingga prefiks variabel CSS kustom dan peralihan terang/gelap secara langsung tetap berfungsi. Hal ini juga mencakup `Alert` dan `Chip` MUI yang digunakan langsung di bawah `PrismProvider` atau `createPrismTheme`.
+Alert standar dan soft, chip soft, serta label soft berbagi satu kebijakan
+kontras. Prism membandingkan nada warna semantik terhadap isian
+transparan yang dikomposisikan di atas `background.paper`, lalu memilih nada dengan kontras minimal
+4.5:1 bila tersedia. Ia mempertahankan token warna dan menghasilkan kedua
+aturan skema, sehingga prefiks variabel CSS kustom dan pergantian light/dark secara langsung
+tetap berfungsi. Ini juga mencakup `Alert` dan `Chip` MUI yang digunakan langsung di bawah
+`PrismProvider` atau `createPrismTheme`.
 
-Palet kustom dapat menggunakan peran tonal MUI biasa atau skala gelap terbalik milik Prism. Jika tidak ada nada yang disediakan dapat dibaca dengan baik, atau suatu warna hanya dapat diselesaikan oleh browser, Prism menggunakan `text.primary`. Label terbalik menggunakan fallback permukaan putih dan teks abu-abu dari tema. Warna yang diselesaikan browser, latar belakang induk kustom, dan penimpaan `sx` aplikasi tetap memerlukan pemeriksaan kontras pada UI akhir; perhitungannya mengasumsikan `background.paper` yang buram di bawah isian translusen.
+Palet kustom dapat menggunakan peran tonal MUI biasa atau skala gelap terbalik
+milik Prism. Ketika tidak ada nada yang diberikan yang mudah dibaca, atau suatu warna hanya
+dapat diselesaikan oleh browser, Prism menggunakan `text.primary`. Label terbalik
+menggunakan permukaan putih tema dan teks abu-abu cadangan. Warna yang diselesaikan browser,
+latar belakang induk kustom, dan penimpaan `sx` aplikasi tetap
+memerlukan pemeriksaan kontras pada UI akhir; penghitungan mengasumsikan `background.paper`
+yang tidak transparan di bawah isian transparan.
 
-`color` pada alert menimpa tampilannya; `severity` tetap menentukan makna dan ikonnya. Sebagai contoh, `<Alert severity="warning" color="error">` menggunakan palet error dengan ikon warning. Gunakan teks selain warna untuk menjelaskan status.
+Properti `color` pada alert menimpa tampilannya; `severity` tetap menentukan
+makna dan ikonnya. Misalnya, `<Alert severity="warning" color="error">`
+menggunakan palet error dengan ikon peringatan. Gunakan teks sekaligus warna
+untuk menjelaskan status.
 
 ## Tipografi {#typography}
 
@@ -99,18 +126,22 @@ Terapkan melalui `<Typography>` atau `sx`:
 
 ## Spasi {#spacing}
 
-`spacing: 8` berarti `theme.spacing(N) === 8 × N` piksel. Singkatan `sx` menafsirkan angka dalam satuan spasi:
+`spacing: 8` berarti `theme.spacing(N) === 8 × N` piksel. Singkatan
+`sx` menafsirkan angka dalam satuan spasi:
 
 ```tsx
 <Box sx={{ p: 2, mt: 4, gap: 1 }} />
 // padding: 16px, margin-top: 32px, gap: 8px
 ```
 
-Konvensi: gunakan satuan spasi (`p: 2`) bukan nilai piksel (`p: '16px'`) — menjaga ritme tata letak tetap konsisten dan mudah disesuaikan.
+Konvensi: gunakan satuan spasi (`p: 2`), bukan nilai piksel
+(`p: '16px'`) — menjaga ritme tetap konsisten dan mudah disesuaikan.
 
 ## Bentuk & bayangan {#shape--shadows}
 
-Atur radius dasar melalui opsi `borderRadius` (angka dalam px) — `createPrismTheme({ borderRadius: 8 })`. Nilai tersebut muncul sebagai `theme.shape.borderRadius` pada tema MUI yang dihasilkan. Bayangan dibuat secara otomatis untuk Anda:
+Atur radius dasar melalui opsi `borderRadius` (angka dalam px) —
+`createPrismTheme({ borderRadius: 8 })`. Nilai tersebut muncul sebagai `theme.shape.borderRadius`
+pada tema MUI yang dihasilkan. Bayangan dibuatkan untuk Anda:
 
 ```typescript
 shadows: [
@@ -134,21 +165,27 @@ customShadows: {
 }
 ```
 
-Gunakan `<Paper elevation={N}>` untuk `shadows`; gunakan `boxShadow: 'customShadows.z4'` melalui `sx` untuk varian kustom.
+Gunakan `<Paper elevation={N}>` untuk `shadows`; `boxShadow:
+'customShadows.z4'` melalui `sx` untuk varian kustom.
 
 ## Mode gelap {#dark-mode}
 
-Prism mengompilasi kedua skema warna MUI. Komponen menggunakan variabel CSS untuk warna dan `theme.applyStyles('dark', styles)` untuk aturan khusus skema; komponen sebaiknya tidak memilih gaya yang dirender menggunakan `theme.palette.mode`.
+Prism mengompilasi kedua skema warna MUI. Sebuah komponen menggunakan variabel CSS untuk
+warna dan `theme.applyStyles('dark', styles)` untuk aturan khusus skema;
+komponen sebaiknya tidak memilih gaya yang dirender menggunakan `theme.palette.mode`.
 
 `PrismProvider` mendukung tiga model kepemilikan eksplisit:
 
 | Pemilik | Konfigurasi provider | Memperbarui preferensi |
 | --- | --- | --- |
 | Pengaturan aplikasi | Tanpa prop mode | `usePrismContext().setMode()` atau store pengaturan |
-| Komponen induk | `mode` dan `onModeChange` | Induk memperbarui prop terkontrol |
+| Komponen induk | `mode` dan `onModeChange` | Induk memperbarui prop yang dikontrol |
 | Preferensi situs web | `modeStorageKey` dan `defaultMode` opsional | `usePrismContext().setMode()`; MUI bawaan menyimpan dan menyinkronkannya |
 
-Jangan menggabungkan `mode` dengan `modeStorageKey`. Pemilihan terkontrol tidak pernah menulis ke store pengaturan Prism global. Preferensinya berupa `light`, `dark`, atau `system`; `theme.palette.mode` adalah palet yang telah diselesaikan. `toggleMode()` memilih palet terselesaikan yang berlawanan, sedangkan `setMode('system')` memulihkan pelacakan sistem operasi.
+Jangan gabungkan `mode` dengan `modeStorageKey`. Pemilihan terkontrol tidak pernah menulis
+ke store pengaturan Prism global. Preferensinya adalah `light`, `dark`, atau `system`;
+`theme.palette.mode` adalah palet yang telah diselesaikan. `toggleMode()` memilih palet
+lawan dari hasil penyelesaian, sedangkan `setMode('system')` memulihkan pelacakan sistem operasi.
 
 ```tsx
 import { PrismProvider, usePrismContext } from '@omnitron-dev/prism/core';
@@ -171,15 +208,22 @@ export function App() {
 
 ### Pratinjau perubahan sebelum menyimpan {#preview-before-saving}
 
-Prism 0.4.13 menambahkan prop `appearance` ke `PrismProvider`. Gunakan prop ini untuk formulir saat pengguna ingin melihat perubahan warna, kontras, preset, atau ukuran font sebelum memilih **Save**. Simpan draf di dalam formulir. Teruskan hanya bidang yang sedang dipratinjau, dan teruskan `mode` secara terpisah saat mempratinjau mode terang atau gelap. **Cancel** menghapus draf dan memulihkan tampilan yang tersimpan. Memuat ulang halaman juga membuang draf.
+`PrismProvider` menerima prop `appearance` untuk formulir tempat pengguna ingin
+melihat perubahan warna, kontras, preset, atau ukuran font sebelum memilih **Save**. Simpan
+draf di dalam formulir. Teruskan hanya bidang yang sedang dipratinjau, dan teruskan `mode`
+secara terpisah saat mempratinjau mode terang atau gelap. **Cancel** menghapus draf dan
+memulihkan tampilan yang tersimpan. Memuat ulang halaman juga membuang draf.
 
-Untuk menyimpan preferensi jarak jauh, tunggu server menerima draf tersebut, lalu terapkan nilai yang telah dikonfirmasi dengan `useSettingsStore.getState().updateSettings(values)`. Jika penyimpanan gagal, pertahankan draf agar tersedia untuk dicoba lagi. `mode` terkontrol dan `appearance` keduanya tersedia di paket Prism 0.4.13 yang dipublikasikan. [Implementasi provider](https://github.com/omnitron-dev/omni/blob/4b113978b5f41a7a4702823cfa313930923439ee/packages/prism/src/core/provider.tsx)
+Untuk menyimpan preferensi jarak jauh, tunggu hingga server menerima draf, lalu
+terapkan nilai yang dikonfirmasi dengan `useSettingsStore.getState().updateSettings(values)`.
+Jika penyimpanan gagal, biarkan draf tetap tersedia untuk dicoba lagi. [Implementasi provider](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
 
-### Pencegahan flash tema yang salah (SSR) {#flash-of-wrong-theme-prevention-ssr}
+### Pencegahan flash-of-wrong-theme (SSR) {#flash-of-wrong-theme-prevention-ssr}
 
-Paket Prism 0.4.12 yang dipublikasikan menyertakan `PrismThemeScript` maupun `modeStorageKey`.
-
-Gunakan konfigurasi provider yang sama di layout server dan pohon klien. Render `PrismThemeScript` sebelum konten yang terlihat. Komponen ini menggunakan `InitColorSchemeScript` milik MUI dan selektor aktual milik provider; jangan menambahkan bootstrap situs, listener penyimpanan, atau palet CSS terpisah.
+Gunakan konfigurasi `PrismProvider` yang sama (`modeStorageKey` dan `defaultMode`)
+di tata letak server dan pohon klien, lalu render `PrismThemeScript` sebelum
+konten yang terlihat. Skrip ini menggunakan `InitColorSchemeScript` milik MUI dan selektor
+aktual provider; jangan tambahkan bootstrap situs terpisah, listener penyimpanan, atau palet CSS lain.
 
 ```tsx
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
@@ -195,13 +239,28 @@ export function SiteTheme({ children }: { children: ReactNode }) {
 }
 ```
 
-Kedua palet sudah ada di dalam HTML statis. Skrip awal berukuran kecil memilih preferensi yang tersimpan sebelum React dimuat. Nilai bawaan `system` yang eksplisit juga memancarkan fallback media CSS bagi pembaca tanpa JavaScript atau akses penyimpanan. Preferensi terang/gelap yang eksplisit dan mode paksa lebih diprioritaskan. Skrip ini menerima `nonce` CSP; saat dirender di luar provider, teruskan `attribute` yang sesuai.
+Kedua palet sudah ada di dalam HTML statis. Skrip awal yang kecil memilih
+preferensi tersimpan sebelum React dimuat. Default `system` yang eksplisit juga menghasilkan
+cadangan media CSS untuk pembaca tanpa JavaScript atau akses penyimpanan. Preferensi
+light/dark eksplisit dan mode paksa memiliki prioritas lebih tinggi. Skrip ini menerima
+CSP `nonce`; saat dirender di luar provider, teruskan `attribute` yang sesuai.
 
-Pada renderer pengumpul seperti Lumen, Prism juga menyediakan aturan kanvas berprioritas rendah untuk selektor kelas atau atribut data standar. Dengan latar belakang palet literal, browser dapat menggambar mode yang tersimpan sebelum CSS eksternal tiba. Latar belakang yang dinyatakan sebagai variabel CSS tetap membutuhkan definisinya. Izinkan nonce yang sama pada kebijakan skrip dan gaya. Gaya milik situs itu sendiri tetap menjadi prioritas utama.
+Pada renderer pengumpul seperti Lumen, Prism juga menyediakan aturan kanvas prioritas rendah
+untuk kelas standar atau selektor atribut data. Dengan latar belakang palet literal,
+browser dapat melukis mode tersimpan sebelum CSS eksternal tiba.
+Latar belakang yang dinyatakan sebagai variabel CSS tetap memerlukan definisinya.
+Izinkan nonce yang sama pada kebijakan skrip maupun gaya. Gaya milik situs itu sendiri
+tetap memiliki prioritas lebih tinggi.
 
-Untuk memverifikasi lukisan pertama (first paint), pilih Dark pada sistem yang menggunakan Light, tunda pemuatan CSS eksternal, lalu muat ulang. Periksa latar belakang dokumen sebelum modul klien pertama dijalankan. Ulangi dengan preferensi terbalik dan dengan opsi System dipilih.
+Untuk memverifikasi lukisan pertama, pilih Dark pada sistem yang menggunakan Light, tunda CSS eksternal,
+lalu muat ulang. Periksa latar belakang dokumen sebelum modul klien pertama
+berjalan. Ulangi dengan preferensi terbalik dan dengan System yang dipilih.
 
-Untuk palet aplikasi, teruskan `themeOverrides={({ mode }) => ({ palette: ... })}`. Factory mengevaluasi callback tersebut untuk **kedua** mode konkret, tidak pernah `system`. Jaga agar tipografi umum dan definisi komponen tidak bergantung pada mode callback tersebut. Gaya komponen menggunakan `theme.vars` dan `theme.applyStyles()` sehingga markup awal di server dan klien tetap stabil.
+Untuk palet aplikasi, teruskan `themeOverrides={({ mode }) => ({ palette: ... })}`.
+Factory mengevaluasi callback tersebut untuk **kedua** mode konkret, tidak pernah `system`.
+Jaga agar tipografi umum dan definisi komponen tetap independen dari mode callback
+tersebut. Gaya komponen menggunakan `theme.vars` dan `theme.applyStyles()` sehingga markup
+awal server dan klien tetap stabil.
 
 ```tsx
 <Box sx={theme => ({
@@ -214,28 +273,35 @@ Untuk palet aplikasi, teruskan `themeOverrides={({ mode }) => ({ palette: ... })
 
 ## Preset {#presets}
 
-Palet yang telah disetel sebelumnya untuk berbagai estetika umum. Pilih salah satunya berdasarkan nama melalui opsi `preset`:
+Palet yang telah disetel sebelumnya untuk estetika umum. Pilih satu berdasarkan nama melalui
+opsi `preset`:
 
 ```tsx
 const theme = createPrismTheme({ preset: 'luxury' });
 ```
 
-Preset yang tersedia (`PRESET_NAMES`): `default-light`, `default-dark`, `luxury`, `arctic`, `nature`, `ember`, `dracula`, `midnight`, `retro`, `minimal`. Setiap preset menyediakan pasangan palet terang dan gelap. Identitas visualnya tidak menggantikan mode yang dipilih. Pilih sebuah preset, lalu lapisi `primaryColor`, `borderRadius`, dan `density` di atasnya.
+Preset yang tersedia (`PRESET_NAMES`): `default-light`, `default-dark`,
+`luxury`, `arctic`, `nature`, `ember`, `dracula`, `midnight`, `retro`,
+`minimal`. Setiap preset menyediakan palet light dan dark berpasangan. Identitas
+visualnya tidak menggantikan mode yang dipilih. Pilih sebuah preset, lalu lapisi
+`primaryColor`, `borderRadius`, dan `density` di atasnya.
 
-## Kerapatan {#density}
+## Kepadatan {#density}
 
-Tiga tingkat kerapatan menyesuaikan spasi + tipografi + ukuran kontrol:
+Tiga kepadatan menyesuaikan spasi + tipografi + ukuran kontrol:
 
 ```tsx
 useSettingsStore.getState().setDensity('compact');
 // 'compact' | 'standard' | 'comfortable'
 ```
 
-Tabel, daftar, formulir, dan dialog merespons secara otomatis. Berguna untuk antarmuka admin yang padat informasi.
+Tabel, daftar, formulir, dan dialog merespons secara otomatis. Berguna untuk
+antarmuka admin yang padat informasi.
 
 ## Mixin {#mixins}
 
-Helper gaya yang dapat digunakan ulang (sebagian besar berupa fungsi yang mengembalikan `CSSObject` untuk disebarkan ke dalam `sx`):
+Pembantu gaya yang dapat digunakan ulang (sebagian besar berupa fungsi yang mengembalikan `CSSObject` yang Anda
+sebarkan ke `sx`):
 
 ```tsx
 import { mixins } from '@omnitron-dev/prism/theme';
@@ -249,15 +315,17 @@ Mixin bawaan (kunci pada objek `mixins`):
 
 | Mixin | Efek |
 | ----- | ------ |
-| `textGradient(direction, ...colors)` | Isian teks gradien |
+| `textGradient(direction, ...colors)` | Pengisian teks gradien |
 | `bgGradient({ direction, colors, ... })` | Latar belakang gradien linear |
-| `bgBlur({ blur, color })` | Blur latar belakang (backdrop blur) |
-| `borderGradient({ color, borderWidth, borderRadius })` | Batas gradien |
+| `bgBlur({ blur, color })` | Blur latar belakang |
+| `borderGradient({ color, borderWidth, borderRadius })` | Border gradien |
 | `maxLine({ lines, lineHeight })` | Pemotongan multi-baris dengan elipsis |
 | `scrollbarStyles(theme, { autoHide: true })` | Scrollbar bertema bawaan; muncul saat hover/fokus pada pointer presisi |
-| `hideScrollX` / `hideScrollY` | Kontainer dengan scrollbar tersembunyi (objek) |
+| `hideScrollX` / `hideScrollY` | Wadah dengan scrollbar tersembunyi (objek) |
 
-(Helper scrollbar/elipsis mandiri juga diekspor berdasarkan nama: `customScrollbarMixin`, `hideScrollbarMixin`, `textEllipsisMixin`, `multiLineEllipsisMixin`, `glassMixin`, `focusRingMixin`.)
+(Pembantu scrollbar/elipsis mandiri juga diekspor berdasarkan nama:
+`customScrollbarMixin`, `hideScrollbarMixin`, `textEllipsisMixin`,
+`multiLineEllipsisMixin`, `glassMixin`, `focusRingMixin`.)
 
 ## Penimpaan tema komponen {#components-theme-overrides}
 
@@ -281,13 +349,17 @@ createPrismTheme({
 });
 ```
 
-Berguna untuk menegakkan konvensi di seluruh proyek (misalnya, "semua tombol bertipe contained, tanpa huruf kapital semua").
+Berguna untuk menegakkan konvensi di seluruh proyek (misalnya, "semua
+tombol berbentuk contained, tanpa huruf kapital semua").
 
 ## Ekspor variabel CSS {#css-variables-export}
 
-Untuk komponen dan CSS di sekitar provider Prism, gunakan variabel yang dipancarkan oleh MUI, seperti `var(--prism-palette-primary-main)`. Variabel tersebut mengikuti skema warna aktif dan prefiks yang dikonfigurasi tanpa generator tema lain.
+Untuk komponen dan CSS di sekitar provider Prism, gunakan variabel yang dihasilkan oleh
+MUI, seperti `var(--prism-palette-primary-main)`. Variabel tersebut mengikuti skema warna
+aktif dan prefiks yang dikonfigurasi tanpa generator tema lain.
 
-`generateCssVariables(theme, config)` memproyeksikan satu palet yang telah diselesaikan ke dalam kamus variabel terpisah untuk konsumen non-MUI:
+`generateCssVariables(theme, config)` memproyeksikan satu palet yang telah diselesaikan ke dalam
+kamus variabel terpisah untuk konsumen non-MUI:
 
 ```tsx
 import { createPrismTheme, generateCssVariables } from '@omnitron-dev/prism/theme';
@@ -299,21 +371,82 @@ const variables = generateCssVariables(theme, {
 // variables['--embedded-primary'] is the resolved primary colour.
 ```
 
-Hasilnya berupa objek, bukan string stylesheet. Di browser, API ini juga memasang proyeksi tersebut ke dalam dokumen. API ini tidak menyediakan skema SSR berpasangan ataupun menggantikan `PrismThemeScript`; jangan menjalankannya sebagai pemilik mode kedua di samping provider.
+Hasilnya berupa objek, bukan string stylesheet. Di browser, API ini juga
+memasang proyeksi tersebut ke dalam dokumen. API ini tidak menyediakan skema SSR berpasangan
+atau menggantikan `PrismThemeScript`; jangan jalankan sebagai pemilik mode kedua di samping
+provider.
 
 ## Anti-pola {#anti-patterns}
 
-- **Kode warna heksadesimal hard-coded di dalam komponen.** Gunakan `theme.palette.X` / `sx={{ color: 'primary.main' }}` agar mode gelap + pergantian tema tetap bekerja.
-- **`px` di mana-mana.** Gunakan satuan spasi; gunakan `rem` relatif untuk tipografi.
-- **Banyak `<ThemeProvider>` dalam pohon komponen.** Pewarisan menjadi membingungkan dan menimbulkan duplikasi host snackbar.
-- **`styled()` per komponen untuk warna sekali pakai.** Utamakan `sx` untuk penggunaan sekali pakai; gunakan `styled()` untuk pola yang berulang.
-- **Pemilik mode yang saling bersaing.** Pilih store pengaturan, induk terkontrol, atau persistensi situs web bawaan; jangan menambahkan listener penyimpanan/media per situs.
-- **Selektor saudara `:not(:first-of-type)` / `:nth-of-type` di dalam `styleOverrides`.** MUI v9 menghapus pola of-type lama dan beralih ke kelas posisi eksplisit (`firstButton` / `middleButton` / `lastButton` pada `ToggleButtonGroup`, dan penanda serupa pada komponen berkelompok lainnya). Bentuk of-type diam-diam gagal saat konsumen menambahkan elemen pembungkus atau fragmen; posisi anak (`:first-child` / `:last-child` / `:nth-child`) adalah pengganti umum saat tidak ada kelas posisi yang tersedia.
-- **Pembungkus `forwardRef` di dalam kode komponen.** React 19 meneruskan `ref` melalui props secara otomatis — cukup deklarasikan `ref?: Ref<HTMLElement>` pada antarmuka props dan gunakan secara langsung. Tanpa `forwardRef`, tanpa tindak lanjut `displayName`.
+- **Warna heksadesimal hard-coded di komponen.** Gunakan
+  `theme.palette.X` / `sx={{ color: 'primary.main' }}` agar mode gelap
+  + pergantian tema tetap berfungsi.
+- **`px` di mana-mana.** Gunakan satuan spasi; `rem` relatif untuk
+  tipografi.
+- **Banyak `<ThemeProvider>` di dalam pohon komponen.** Pewarisan menjadi
+  membingungkan, host snackbar terduplikasi.
+- **`styled()` per komponen untuk warna sekali pakai.** Utamakan `sx`
+  untuk sekali pakai; `styled()` untuk pola berulang.
+- **Pemilik mode yang saling bersaing.** Pilih store pengaturan, induk terkontrol,
+  atau persistensi situs web bawaan; jangan tambahkan listener penyimpanan/media per situs.
+- **Selektor saudara `:not(:first-of-type)` / `:nth-of-type`
+  di `styleOverrides`.** MUI v9 meninggalkan pola of-type lama
+  dan beralih ke kelas posisi eksplisit
+  (`firstButton` / `middleButton` / `lastButton` pada
+  `ToggleButtonGroup`, tag serupa pada komponen berkelompok
+  lainnya). Bentuk of-type gagal secara diam-diam begitu
+  konsumen menambahkan elemen pembungkus atau fragmen; posisi anak
+  (`:first-child` / `:last-child` / `:nth-child`) adalah
+  pengganti umum ketika tidak ada kelas posisi.
+- **Pembungkus `forwardRef` dalam kode komponen.** React 19
+  meneruskan `ref` melalui props secara otomatis — deklarasikan
+  `ref?: Ref<HTMLElement>` pada antarmuka props dan gunakan
+  secara langsung. Tanpa `forwardRef`, tanpa tindak lanjut `displayName`.
+
+## Identitas bersama Omnitron — `@omnitron-dev/prism/identity` {#omnitron-identity}
+
+Baik Omnitron Console maupun situs dokumentasi ini berbagi token palet,
+penimpaan tema MUI, dan marka merek vektor mereka melalui `@omnitron-dev/prism/identity`:
+
+```tsx
+import { PrismProvider } from '@omnitron-dev/prism/core';
+import {
+  omnitronTheme,
+  OmnitronBrand,
+  OmnitronMark,
+  OmnitronSplash,
+  omnitronTokens,
+  omnitronCssVariables,
+} from '@omnitron-dev/prism/identity';
+import type { ReactNode } from 'react';
+
+export function BrandedShell({ children }: { children: ReactNode }) {
+  return (
+    <PrismProvider themeOverrides={omnitronTheme}>
+      <OmnitronBrand size={28} />
+      <OmnitronMark size={24} state="loading" label="Syncing" />
+      {children}
+    </PrismProvider>
+  );
+}
+```
+
+| Ekspor | Tujuan |
+| --- | --- |
+| `omnitronTheme({ mode })` | Callback `PrismProvider.themeOverrides` yang mengembalikan penimpaan MUI light/dark berpasangan dan variabel CSS `--omni-*` |
+| `omnitronTokens` / `omnitronCssVariables(mode)` | Token warna, font, dan radius mentah serta peta variabel CSS (`OmnitronColorMode`: `'light' \| 'dark'`) |
+| `OmnitronMark` / `OmnitronBrand` | Marka SVG yang aksesibel dengan dukungan `state: 'idle' \| 'loading' \| 'success' \| 'error'` (menjeda animasi saat di luar layar atau di bawah `prefers-reduced-motion`) dan lockup merek berpasangan |
+| `OmnitronSplash` | Layar splash pemuatan permukaan penuh yang dibangun di sekitar `OmnitronMark` |
+| `omnitronMarkGeometry` / `omnitronMarkSvg` | Geometri path SVG mentah dan markup SVG statis untuk favicon atau shell SSR |
 
 ## Keluarga ikon aplikasi {#application-icon-families}
 
-`PrismIconProvider` dari `@omnitron-dev/prism/icons` menyediakan sekumpulan ikon semantik untuk layout, editor, grafik, dan slot MUI, termasuk portal. Prop `icons`-nya menerima `PrismIconSet` parsial; slot yang kosong mempertahankan ikon induk atau ikon bawaan paket. Gunakan `Record<PrismIconName, PrismIconComponent>` untuk cakupan waktu kompilasi pada setiap slot, dan `prismIconNames` untuk mendaftar semuanya. Komponen yang diberikan menerima `SvgIconProps`, meneruskan ref SVG, dan mempertahankan semantik aksesibilitas MUI.
+`PrismIconProvider` dari `@omnitron-dev/prism/icons` menyediakan sekumpulan ikon semantik
+untuk tata letak, editor, grafik, dan slot MUI, termasuk portal. Prop `icons`-nya
+menerima `PrismIconSet` parsial; slot yang tidak diisi tetap mempertahankan ikon induk atau ikon bawaan.
+Gunakan `Record<PrismIconName, PrismIconComponent>` untuk cakupan waktu kompilasi pada setiap
+slot, dan `prismIconNames` untuk mencacahnya. Komponen yang diberikan menerima
+`SvgIconProps`, meneruskan ref SVG, dan mempertahankan semantik aksesibilitas MUI.
 
 ```tsx
 import { PrismIconProvider, type PrismIconSet } from '@omnitron-dev/prism/icons';
@@ -324,11 +457,13 @@ const icons = { search: ApplicationSearchIcon } satisfies PrismIconSet;
 </PrismIconProvider>;
 ```
 
-Aplikasi menyediakan dan melisensikan karya seninya sendiri. Provider tidak mengambil ikon dari jaringan atau mengganti DOM yang sudah dirender. Slot MUI tingkat komponen dan prop ikon eksplisit memiliki prioritas lebih tinggi; provider bersarang mewarisi kumpulan ikon dari provider luar.
+Aplikasi menyediakan dan melisensikan karya seninya sendiri. Penyedia ini tidak mengambil
+ikon maupun mengganti DOM yang sudah dirender. Slot MUI tingkat komponen dan prop ikon eksplisit
+memiliki prioritas lebih tinggi; penyedia bersarang mewarisi kumpulan ikon dari penyedia luarnya.
 
 ## Lihat juga {#see-also}
 
-- [Katalog komponen](./components.md) — komponen yang diberi tema melalui token ini
-- [Layout](./layouts.md) — `<DashboardLayout>` membaca pengaturan kerapatan
-- [Katalog hooks](./hooks-catalog.md) — `useSettingsStore`, hook yang sadar tema
+- [Katalog komponen](./components.md) — komponen yang diberi tema melalui token-token ini
+- [Tata letak](./layouts.md) — `<DashboardLayout>` membaca kepadatan
+- [Katalog hook](./hooks-catalog.md) — `useSettingsStore`, hook yang sadar tema
 - [Dokumentasi theming MUI v9](https://mui.com/material-ui/customization/theming/) — fondasi yang mendasarinya

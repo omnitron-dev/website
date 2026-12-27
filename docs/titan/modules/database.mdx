@@ -523,6 +523,18 @@ SQL contents; `transactionMode: 'batch'` makes an entire operation atomic where
 the dialect supports it. Preserve existing history and lock identities when
 adopting the engine. See [guarantees and migration examples](../../omnitron/migrations.md).
 
+### Focused subpath entry points {#focused-subpath-entry-points}
+
+When a package needs only migrations, plugins, dialect helpers or RLS utilities
+without pulling in the full Titan DI module, import the dedicated subpath:
+
+| Entry point | Key exports |
+| --- | --- |
+| `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
+| `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
+| `@omnitron-dev/titan-database/dialects` | `getAdapter`, `createDialectAdapter`, `registerAdapter`, `postgresAdapter`, `mysqlAdapter`, `sqliteAdapter`, `parseConnectionUrl`, `buildConnectionUrl`, `escapeIdentifier`, `getTables`, `getTableColumns`, `tableExists`, `truncateAllTables`, `isUniqueConstraintError`, `isForeignKeyError`, `isNotNullError` |
+| `@omnitron-dev/titan-database/rls` | `defineRLSSchema`, `rlsPlugin`, `allow`, `deny`, `filter`, `Policy`, `Allow`, `Deny`, `Filter`, `BypassRLS`, `createRLSContext`, `withRLSContext`, `withRLSContextAsync`, `mapAuthToRLSContext`, `withAuthRLSContext`, `withSystemRLSContext`, `RequireRlsContext`, `RlsGuardError` |
+
 ### Transaction context {#transaction-context-1}
 
 `runInTransaction` and `getExecutor` propagate only the transaction belonging to

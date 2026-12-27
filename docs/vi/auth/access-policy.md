@@ -2,46 +2,34 @@
 id: "vi/auth/access-policy"
 slug: "/vi/docs/auth/access-policy"
 title: "Chính sách truy cập dùng chung"
-description: "Các vai trò và quyền hạn nhỏ gọn, có tính di động cao, được chia sẻ giữa các bên cấp phát, máy chủ và giao diện."
+description: "Các vai trò và quyền gọn nhẹ, linh hoạt được chia sẻ giữa bên cấp phát, máy chủ và giao diện."
 locale: "vi"
 canonicalId: "auth/access-policy"
-canonicalSha256: "0fe572dc00beb837"
+canonicalSha256: "d0a2dde153e8d4b2"
 ---
 
 # Chính sách truy cập dùng chung {#shared-access-policy}
 
-`@omnitron-dev/access` là lõi chính sách đã được triển khai, không có dependency ngoài. Nó chạy được trên trình duyệt, máy chủ và worker. Bạn có thể sử dụng bộ từ vựng vai trò và danh mục quyền hạn riêng của mình, hoặc import preset nền tảng tùy chọn. Xác thực, lưu trữ bền vững, quyền sở hữu tài nguyên và hạ tầng vẫn là các lựa chọn tách biệt.
+`@omnitron-dev/access` là phần lõi chính sách đã được triển khai và không có phụ thuộc ngoài. Nó chạy trên trình duyệt, máy chủ và worker. Bạn có thể dùng bộ từ vựng vai trò và danh mục quyền của riêng mình, hoặc import preset nền tảng tùy chọn. Xác thực, lưu trữ bền vững, quyền sở hữu tài nguyên và hạ tầng vẫn là những lựa chọn tách biệt.
 
-Hướng dẫn này bám sát workspace mã nguồn hiện tại. Đối với bản phát hành trên registry có bao gồm gói này, hãy cài đặt như bình thường:
+Cài đặt từ [registry gói Omnitron](../getting-started/package-registry.md):
 
 ```bash
 pnpm add @omnitron-dev/access
 ```
 
-Trước khi có bản phát hành đó, hãy build và đóng gói nó từ workspace của framework, sau đó thêm tệp lưu trữ thu được vào ứng dụng của bạn và commit tệp lockfile:
+## Chọn chính xác phần bạn cần {#choose-exactly-what-you-need}
 
-```bash
-pnpm --filter @omnitron-dev/access build
-pnpm --filter @omnitron-dev/access pack --pack-destination /tmp/access-package
-# In the consuming application:
-mkdir -p vendor
-cp /tmp/access-package/omnitron-dev-access-0.3.1.tgz vendor/
-pnpm add ./vendor/omnitron-dev-access-0.3.1.tgz
-```
-
-Để đảm bảo khả năng tái lập khi checkout, hãy sao chép tệp lưu trữ vào thư mục `vendor/` của ứng dụng và sử dụng dependency tương đối `file:vendor/...tgz`. Workspace của framework và phiên bản registry đã cài đặt có thể khác nhau; hãy kiểm tra `exports` của gói đã cài đặt trước khi áp dụng một entry point mới.
-
-## Chọn chính xác những gì bạn cần {#choose-exactly-what-you-need}
-
-| Entry point | Bao gồm |
+| Điểm đầu vào | Bao gồm |
 | --- | --- |
-| `@omnitron-dev/access` | Factory vai trò và các thành phần nguyên thủy về quyền hạn |
+| `@omnitron-dev/access` | Factory vai trò và các thành phần nguyên thủy về quyền |
 | `@omnitron-dev/access/roles` | `createRoleHierarchy`, `RoleDefinition`, `RoleHierarchy` |
-| `@omnitron-dev/access/permissions` | Khớp quyền, kiểm tra đã biên dịch, các hàm hỗ trợ danh mục và kiểu dữ liệu |
-| `@omnitron-dev/access/platform` | Preset tùy chọn từ `user` → `superadmin` |
-| `@omnitron-dev/titan-auth/access` | Facade tương thích cho lõi và preset nền tảng |
+| `@omnitron-dev/access/permissions` | So khớp, kiểm tra đã biên dịch, hàm hỗ trợ danh mục và kiểu dữ liệu |
+| `@omnitron-dev/access/platform` | Preset tùy chọn `user` → `superadmin` |
+| `@omnitron-dev/access/session-policy` | `evaluateSessionPolicy`, `SessionPolicy`, `SessionFacts`, `SessionPolicyDecision` |
+| `@omnitron-dev/titan-auth/access` | Facade tương thích cho phần lõi và preset nền tảng |
 
-Gói này phân phối mã ESM và các tệp khai báo kiểu với `sideEffects: false`. Nó không import bất kỳ module tích hợp nào của Node, thư viện JWT, Titan container, React hay network client nào. Cả các import thu hẹp lẫn named import từ gói gốc đều hỗ trợ tree shaking. Việc import các hàm hỗ trợ quyền hạn sẽ không khởi tạo hệ phân cấp của nền tảng.
+Gói phát hành dưới dạng ESM và file khai báo kiểu với `sideEffects: false`. Nó không import bất kỳ module tích hợp nào của Node, thư viện JWT, Titan container, React hay network client. Cả import hẹp theo subpath lẫn named import từ root đều hỗ trợ tree shaking. Việc import các hàm hỗ trợ quyền không khởi tạo hệ thống phân cấp của nền tảng.
 
 ## Định nghĩa chính sách vai trò {#define-a-role-policy}
 
@@ -63,24 +51,24 @@ rolePolicy.assignableRolesFor(['owner'], ['reader', 'editor', 'owner']);
 // ['reader', 'editor']; nonassignable roles stay out of selection lists
 ```
 
-Thứ bậc (rank) và tính kế thừa trả lời những câu hỏi khác nhau. `level` sắp xếp thứ tự về khả năng hiển thị, kiểm duyệt và gán vai trò. `inherits` bổ sung năng lực một cách tường minh. Một người đánh giá (reviewer) có thứ bậc cao hơn tác giả (author) nhưng không kế thừa quyền tác giả. Các vai trò nghiên cứu và khách hàng có cùng thứ bậc vẫn có thể giữ tính độc lập. Cây kế thừa phải không có chu trình; các vai trò cha không xác định, thứ bậc không hợp lệ và định nghĩa rỗng sẽ gây lỗi ngay trong quá trình khởi tạo.
+Thứ bậc và kế thừa trả lời hai câu hỏi khác nhau. `level` sắp xếp thứ tự hiển thị, kiểm duyệt và gán vai trò. `inherits` bổ sung tường minh các năng lực. Một người duyệt bài có thứ bậc cao hơn tác giả nhưng không kế thừa quyền tác giả. Các vai trò nghiên cứu và khách hàng có cùng thứ bậc vẫn có thể độc lập với nhau. Quan hệ kế thừa phải không có chu trình; parent không xác định, thứ bậc không hợp lệ và định nghĩa rỗng sẽ báo lỗi ngay trong lúc khởi tạo.
 
-Các định nghĩa được sao chép và các phép mở rộng được tính toán trước. Các mảng trả về không thể làm biến đổi chính sách. Các ứng dụng độc lập có thể tái sử dụng tên vai trò mà không cần cấu hình toàn cục hay trạng thái dùng chung.
+Các định nghĩa được sao chép và các phép mở rộng kế thừa được tính toán trước. Mảng trả về không thể làm biến đổi chính sách. Các ứng dụng độc lập có thể tái sử dụng tên vai trò mà không cần cấu hình toàn cục hay trạng thái dùng chung.
 
 | Thao tác | Quy ước |
 | --- | --- |
-| `rolePriority(role)` | Thứ bậc đã biết; trả về `-1` nếu không xác định, null hoặc undefined |
-| `effectiveLevel(roles)` | Thứ bậc được nhận diện cao nhất; trả về `-1` khi không có vai trò nào |
-| `canSeeRole(actorRoles, targetRole)` | Vai trò đích đã biết có thứ bậc bằng hoặc thấp hơn thứ bậc của chủ thể |
-| `canModerateRole(actorRoles, targetRole)` | Vai trò đích đã biết có thứ bậc thấp hơn hẳn thứ bậc của chủ thể |
-| `visibleRolesFor(actorRoles, candidates)` | Lọc các ứng viên dựa trên khả năng hiển thị |
-| `assignableRolesFor(actorRoles, candidates, currentRole?)` | Các ứng viên đã biết, có thể gán trong phạm vi thứ bậc; loại trừ vai trò hiện tại được cung cấp |
-| `expandRoles(role)` / `expandRoleSet(roles)` | Mở rộng kế thừa ổn định và đã loại bỏ trùng lặp |
-| `priorities` | Bảng tra cứu bị đóng băng (frozen), không có prototype dành cho các adapter như sinh câu lệnh SQL |
+| `rolePriority(role)` | Thứ bậc đã biết; `-1` nếu không xác định, null hoặc undefined |
+| `effectiveLevel(roles)` | Thứ bậc cao nhất được công nhận; `-1` nếu không có vai trò nào hợp lệ |
+| `canSeeRole(actorRoles, targetRole)` | Vai trò đích đã biết có thứ bậc bằng hoặc thấp hơn vai trò của chủ thể |
+| `canModerateRole(actorRoles, targetRole)` | Vai trò đích đã biết có thứ bậc thấp hơn hẳn vai trò của chủ thể |
+| `visibleRolesFor(actorRoles, candidates)` | Lọc danh sách ứng viên theo quyền hiển thị |
+| `assignableRolesFor(actorRoles, candidates, currentRole?)` | Các ứng viên đã biết, có thể gán trong phạm vi thứ bậc; loại trừ vai trò hiện tại được truyền vào |
+| `expandRoles(role)` / `expandRoleSet(roles)` | Mở rộng kế thừa ổn định và khử trùng lặp |
+| `priorities` | Bảng tra cứu đóng băng, không có prototype dùng cho các adapter như sinh câu lệnh SQL |
 
-Các vai trò không xác định không bao giờ trở thành đối tượng của khả năng hiển thị, kiểm duyệt hoặc gán vai trò. Phép mở rộng giữ nguyên các claim không xác định cho những ứng dụng có các vai trò độc lập; việc giữ lại một chuỗi không đồng nghĩa với việc xác lập thẩm quyền cho nó. Hãy xác thực chủ thể (principal) trước khi gọi chính sách và kiểm tra tính hợp lệ của các quyền đã lưu trữ dựa trên danh mục của bạn.
+Các vai trò không xác định không bao giờ trở thành đối tượng hiển thị, kiểm duyệt hoặc gán vai trò. Phép mở rộng vẫn giữ lại các claim không xác định cho những ứng dụng dùng vai trò độc lập; việc giữ lại một chuỗi không đồng nghĩa với việc xác lập thẩm quyền cho chuỗi đó. Hãy xác thực chủ thể trước khi gọi chính sách và kiểm tra tính hợp lệ của các quyền đã lưu dựa trên danh mục của bạn.
 
-## Chia sẻ danh mục quyền hạn {#share-a-permission-catalog}
+## Chia sẻ danh mục quyền {#share-a-permission-catalog}
 
 ```ts
 import {
@@ -101,48 +89,78 @@ resolvePermissions(['workspace.documents.*'], catalog, 'explicit');
 // ['workspace.documents.read', 'workspace.documents.edit']
 ```
 
-`PermissionDefinition<Scope>` bảo toàn bộ từ vựng phạm vi (scope) của một ứng dụng. `domain`, `category`, `label`, `description` và `risk` hỗ trợ cho các giao diện quản trị; chúng không làm thay đổi cơ chế khớp quyền. Hãy giới hạn danh mục về phạm vi phù hợp trước khi kiểm tra tính hợp lệ của một quyền cấp mới. Validator chấp nhận `*`, vì vậy hãy thực thi riêng việc ai được phép ủy quyền ký tự này.
+`PermissionDefinition<Scope>` bảo toàn bộ từ vựng phạm vi của ứng dụng. `domain`, `category`, `label`, `description` và `risk` phục vụ cho giao diện quản trị; chúng không làm thay đổi cơ chế so khớp. Hãy giới hạn danh mục trong phạm vi liên quan trước khi kiểm tra tính hợp lệ của một quyền cấp mới. `*` được trình kiểm tra chấp nhận, vì vậy hãy kiểm soát riêng xem ai được phép ủy quyền ký tự đại diện này.
 
-## Chọn ngữ nghĩa khớp quyền một cách tường minh {#select-matching-semantics-explicitly}
+## Chọn ngữ nghĩa so khớp một cách tường minh {#select-matching-semantics-explicitly}
 
-| Quyền được cấp → quyền yêu cầu | `explicit` | `hierarchical` (mặc định) |
+| Quyền được cấp → yêu cầu | `explicit` | `hierarchical` (mặc định) |
 | --- | --- | --- |
 | `documents.read` → `documents.read` | true | true |
 | `documents` → `documents.read` | false | true |
 | `documents.*` → `documents.read` | true | true |
 | `documents.*` → `documents` | false | false |
-| `documents.*` → `documents.` | true, tương thích tầng truyền tải | false |
+| `documents.*` → `documents.` | true, tương thích truyền tải | false |
 | `document` → `documents.read` | false | false |
 | `research` → `research:read` | false | false |
-| `*` → mọi khóa bất kỳ | true | true |
+| `*` → bất kỳ khóa nào | true | true |
 
-Dấu chấm định nghĩa cấu trúc phân cấp; dấu hai chấm là ký tự thuần túy. Không có ngôn ngữ glob hay regex tổng quát nào. Chỉ có `*` toàn phần và hậu tố `.*` mang ý nghĩa ký tự đại diện (wildcard). Nên ưu tiên các khóa cụ thể, không rỗng và đã được kiểm tra hợp lệ trong danh mục của ứng dụng.
+Dấu chấm định nghĩa phân cấp; dấu hai chấm là ký tự nguyên văn. Không có ngôn ngữ glob hay regex tổng quát nào ở đây. Chỉ có `*` đứng riêng lẻ và hậu tố `.*` mang ý nghĩa ký tự đại diện. Hãy ưu tiên sử dụng các khóa cụ thể, không rỗng và đã được kiểm tra hợp lệ trong danh mục của ứng dụng.
 
-`permissionGrants` so sánh một quyền được cấp. `hasPermission` quét qua một danh sách để tìm một khóa yêu cầu. `createPermissionChecker` chụp nhanh (snapshot) các quyền được cấp một lần, sử dụng tra cứu Set chính xác và dò theo các ranh giới dấu chấm của khóa yêu cầu. Do đó, các lần kiểm tra lặp lại không phải quét toàn bộ danh sách quyền được cấp. Hãy khởi tạo lại checker sau khi thay đổi chủ thể hoặc các quyền được cấp; không giữ một checker toàn cục xuyên suốt các request.
+`permissionGrants` so sánh một quyền được cấp đơn lẻ. `hasPermission` duyệt qua một danh sách để kiểm tra một khóa yêu cầu. `createPermissionChecker` tạo bản chụp các quyền được cấp một lần, sử dụng phép tra cứu Set chính xác và dò theo các ranh giới dấu chấm của khóa yêu cầu. Nhờ vậy, các lần kiểm tra lặp lại không phải duyệt toàn bộ mọi quyền được cấp. Hãy khởi tạo lại checker sau khi thay đổi chủ thể hoặc các quyền được cấp; không giữ một checker toàn cục xuyên suốt nhiều request.
 
-`hasAllPermissions` và `hasAnyPermission` biên dịch một lần cho mỗi lần gọi. Danh sách yêu cầu rỗng sẽ thỏa mãn điều kiện tất cả (`all-of`) và thất bại ở điều kiện bất kỳ (`any-of`). `resolvePermissions` trả về các khóa hiệu lực được nhận diện theo thứ tự danh mục. `expandWildcards` là một hàm hỗ trợ tương thích: nó mở rộng các ký tự đại diện nhưng giữ nguyên từng chữ các quyền cụ thể được cấp, kể cả những quyền chưa đăng ký.
+`hasAllPermissions` và `hasAnyPermission` biên dịch một lần cho mỗi lần gọi. Danh sách yêu cầu rỗng sẽ thỏa mãn điều kiện tất cả và không thỏa mãn điều kiện bất kỳ. `resolvePermissions` trả về các khóa hiệu lực được công nhận theo đúng thứ tự trong danh mục. `expandWildcards` là hàm hỗ trợ tương thích: nó mở rộng các ký tự đại diện nhưng giữ nguyên văn các quyền cụ thể, kể cả những quyền chưa đăng ký trong danh mục.
 
-## Kết hợp xác thực và thực thi {#compose-authentication-and-enforcement}
+## Kết hợp xác thực và thực thi quyền {#compose-authentication-and-enforcement}
 
-- Với opaque session, hãy tải tài khoản và các quyền được cấp từ session adapter của bạn, sau đó đánh giá chính sách thuần túy. Không cần đến JWT và Titan Auth.
-- Với [preset shared-session](../titan/modules/shared-session.md), hãy truyền `roleExpander: rolePolicy.expandRoleSet`. Sử dụng cùng một định nghĩa trong quá trình cấp phát và xác minh token. Giữ thông tin bên cấp phát (issuer), namespace phiên và chính sách thu hồi trong authentication adapter.
-- Với cổng `@Auth` của Netron, việc khớp quyền vẫn giữ ở chế độ **tường minh (explicit)**. Các hàm hỗ trợ hiện có của nó nay ủy thác cho lõi này mà không làm thay đổi quy ước truyền tải đó.
-- Trong giao diện người dùng (UI), hãy sử dụng cùng một danh mục và bộ khớp quyền để quyết định những hành động nào được hiển thị. Mọi thao tác thay đổi dữ liệu vẫn bắt buộc phải có quyết định từ máy chủ đối chiếu với thẩm quyền hiện tại.
+- Với session mờ, hãy tải tài khoản và các quyền được cấp từ session adapter của bạn, sau đó đánh giá chính sách thuần. Không cần đến JWT và Titan Auth.
+- Với [preset shared-session](../titan/modules/shared-session.md), hãy truyền `roleExpander: rolePolicy.expandRoleSet`. Sử dụng cùng một định nghĩa trong cả quá trình cấp phát và xác minh token. Giữ chính sách về bên cấp phát, namespace của session và thu hồi token trong adapter xác thực.
+- Với gate `@Auth` của Netron, phép so khớp quyền vẫn giữ chế độ **explicit**. Các hàm hỗ trợ hiện có của nó giờ ủy quyền cho phần lõi này mà không làm thay đổi giao ước truyền tải đó.
+- Trong giao diện người dùng, hãy dùng cùng danh mục và bộ so khớp để quyết định hiển thị hành động nào. Mọi thao tác thay đổi dữ liệu vẫn bắt buộc phải có quyết định từ máy chủ đối chiếu với thẩm quyền hiện tại.
 
-Trước khi gán một vai trò, hãy kiểm tra xem chủ thể có được phép kiểm duyệt vai trò hiện tại của đối tượng đích hay không, xác thực vai trò được yêu cầu dựa trên các lựa chọn cho phép, đồng thời thực thi các quy tắc tự chỉnh sửa và quy tắc theo tenant. Chỉ riêng danh sách lựa chọn trong một dropdown không phải là cổng kiểm soát truy cập. Đối với việc lọc bằng SQL, hãy loại bỏ các thứ bậc đích không xác định trước khi so sánh cấp độ: chỉ riêng phép so sánh `-1 <= 3` sẽ vô tình làm lộ các vai trò không xác định. Khi tra cứu chính sách thất bại, hãy từ chối truy cập; một danh sách loại trừ rỗng đồng nghĩa với việc cấp quyền không giới hạn.
+Trước khi gán một vai trò, hãy kiểm tra xem chủ thể có quyền kiểm duyệt vai trò hiện tại của đối tượng đích hay không, xác thực vai trò được yêu cầu đối chiếu với các lựa chọn cho phép, và thực thi các quy tắc tự chỉnh sửa cũng như quy tắc theo tenant. Riêng danh sách lựa chọn trong một dropdown không phải là cổng kiểm soát truy cập. Đối với lọc bằng SQL, hãy loại bỏ các thứ bậc đích không xác định trước khi so sánh cấp độ: chỉ dùng `-1 <= 3` sẽ làm lộ nhầm các vai trò không xác định. Khi tra cứu chính sách thất bại, hãy từ chối truy cập; một danh sách loại trừ rỗng tương đương với việc cấp quyền không giới hạn.
 
-Danh tính dịch vụ (service identity) tách biệt với thứ bậc vai trò của con người. Một claim có tên `service_role` tự thân nó không xác thực cho một máy chủ hay vượt qua được chính sách tài nguyên. Chỉ một ranh giới xác thực đáng tin cậy mới có thể thiết lập danh tính đó.
+Danh tính dịch vụ tách biệt với thứ bậc vai trò của con người. Một claim có tên `service_role` tự nó không xác thực cho một máy hay bỏ qua chính sách tài nguyên. Chỉ một ranh giới xác thực đáng tin cậy mới có thể xác lập danh tính đó.
 
-## Bộ cấu hình nền tảng tùy chọn và quá trình chuyển đổi {#optional-platform-preset-and-migration}
+## Đánh giá các ràng buộc chính sách phiên {#evaluate-session-policy}
+
+Sử dụng `@omnitron-dev/access/session-policy` để thực thi các ràng buộc độc lập với tầng truyền tải và lưu trữ trên một session đã được xác thực:
+
+```typescript
+import {
+  evaluateSessionPolicy,
+  type SessionPolicy,
+  type SessionFacts,
+} from '@omnitron-dev/access/session-policy';
+
+const policy: SessionPolicy = {
+  requireMfa: true,
+  maxSessionDuration: 480, // absolute age in minutes; token refresh does not reset it
+  timeWindows: [
+    { days: [1, 2, 3, 4, 5], startHour: 8, endHour: 20, timezone: 'UTC' },
+  ],
+};
+
+const facts: SessionFacts = {
+  hasMfa: true,
+  createdAt: Date.now() - 60_000,
+};
+
+const decision = evaluateSessionPolicy(policy, facts);
+// { allowed: true } or { allowed: false, reason: 'invalid_policy' | 'mfa_required' | 'session_expired' | 'outside_time_window' }
+```
+
+`evaluateSessionPolicy` áp dụng cơ chế fail-closed đối với khóa không xác định, thời lượng không hợp lệ, khung thời gian sai định dạng (tối đa 64 khung, tên múi giờ IANA hợp lệ), hoặc mốc thời gian `createdAt` nằm trong tương lai. Các khung thời gian qua đêm (`startHour > endHour`) kéo dài từ `startHour` của mỗi ngày được liệt kê cho đến `endHour` của ngày hôm sau theo múi giờ của khung đó. Truyền `null` sẽ cho phép session một cách tường minh mà không kèm ràng buộc bổ sung.
+
+## Preset nền tảng tùy chọn và lộ trình di chuyển {#optional-platform-preset-and-migration}
 
 Preset này export `PLATFORM_ROLES`, `PlatformRole`, `ROLE_PRIORITY`, `rolePriority`, `effectiveLevel`, `canSeeUserWithRole`, `canModerateUserWithRole`, `visibleRolesFor`, `assignableRolesFor`, `expandRoles` và `expandRoleSet`.
 
-Thứ bậc của nó gồm `user: 0`, `moderator: 1`, `security: 2`, `admin: 3`, `superadmin: 4`. Security chỉ kế thừa user; admin kết hợp cả moderation và security. Claim `boss` đã ngừng sử dụng được mở rộng thành `user` để tương thích nhưng không có thứ bậc độc lập hay khả năng được gán. Các claim không xác định đi qua phép mở rộng mà không trở thành vai trò nền tảng có thể gán.
+Các thứ bậc của nó gồm `user: 0`, `moderator: 1`, `security: 2`, `admin: 3`, `superadmin: 4`. Vai trò security chỉ kế thừa user; admin kết hợp cả quyền kiểm duyệt và bảo mật. Claim `boss` đã ngừng sử dụng được mở rộng thành `user` để tương thích nhưng không có thứ bậc độc lập hay khả năng được gán. Các claim không xác định đi qua phép mở rộng mà không trở thành vai trò nền tảng có thể gán.
 
-Các lệnh import `titan-auth/access` hiện có vẫn tiếp tục được hỗ trợ. Chính sách dùng chung mới giữa UI và máy chủ nên import trực tiếp `access/permissions` và `access/roles` hoặc `access/platform`. Điểm siết chặt đáng chú ý là các vai trò đích không xác định sẽ bị từ chối. Các vai trò nền tảng hợp lệ hiện có và các mẫu quyền hạn vẫn giữ nguyên hành vi. Hãy chủ đích duy trì chế độ tường minh của Netron và chế độ phân cấp của ứng dụng khi thực hiện chuyển đổi.
+Các đường dẫn import `titan-auth/access` hiện có vẫn tiếp tục được hỗ trợ. Các chính sách dùng chung mới giữa UI/server nên import trực tiếp `access/permissions` cùng với `access/roles` hoặc `access/platform`. Điểm siết chặt đáng chú ý là các vai trò đích không xác định đều bị từ chối. Các vai trò nền tảng hợp lệ và mẫu quyền hiện có vẫn giữ nguyên hành vi. Hãy chủ động giữ nguyên chế độ explicit của Netron và chế độ hierarchical của ứng dụng khi thực hiện di chuyển.
 
-## Kiểm chứng và ngân sách bản dựng {#verification-and-build-budget}
+## Kiểm chứng và ngân sách build {#verification-and-build-budget}
 
-Chạy `pnpm --filter @omnitron-dev/access test` và `pnpm --filter @omnitron-dev/access check:bundle` trong workspace mã nguồn. Bước kiểm tra bundle sẽ biên dịch ESM cho trình duyệt, từ chối các module runtime bên ngoài và các preset vai trò không mong muốn, đồng thời áp đặt ngân sách tối đa 8 KiB sau khi minify cho mỗi entry được kiểm thử. Với esbuild 0.28.2, fixture của permission-checker có kích thước 328 byte sau minify / 242 byte gzip; fixture của role-factory là 1.651 / 797 byte. Đây là các fixture độc lập, không phải kích thước bundle của toàn bộ ứng dụng hay số đo độ trễ.
+Chạy `pnpm --filter @omnitron-dev/access test` và `pnpm --filter @omnitron-dev/access check:bundle` trong workspace mã nguồn. Lệnh kiểm tra bundle sẽ biên dịch ESM cho trình duyệt, từ chối các module runtime bên ngoài và các preset vai trò không mong muốn, đồng thời áp đặt ngân sách 8 KiB sau minify cho mỗi điểm đầu vào được kiểm tra. Với esbuild 0.28.2, fixture kiểm tra quyền có kích thước 328 byte sau minify / 242 byte gzip; fixture role-factory là 1.651 / 797 byte. Đây là các fixture độc lập, không phải kích thước bundle của toàn ứng dụng hay số đo độ trễ.
 
-Bộ kiểm thử hồi quy bao phủ các hệ phân cấp độc lập, chu trình, tên có dạng prototype, vai trò không xác định, snapshot bất biến và sự đồng nhất toàn diện giữa cơ chế khớp quyền đã biên dịch và khớp đơn lẻ ở cả hai chế độ. Các bài kiểm thử ở phía ứng dụng sử dụng cũng phải bao phủ quyền sở hữu theo tenant, thu hồi token/session và thực thi ở tầng cơ sở dữ liệu.
+Bộ kiểm thử hồi quy bao quát các hệ thống phân cấp độc lập, chu trình, tên mang hình dạng prototype, vai trò không xác định, bản chụp bất biến và sự thống nhất toàn diện giữa cơ chế so khớp đã biên dịch và so khớp quyền đơn lẻ ở cả hai chế độ. Kiểm thử ở phía ứng dụng tiêu thụ cũng phải bao gồm quyền sở hữu tenant, thu hồi token/session và thực thi ở tầng cơ sở dữ liệu.

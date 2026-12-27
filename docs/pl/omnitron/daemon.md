@@ -6,7 +6,7 @@ title: "Demon"
 description: "Długo działający proces nadzorujący — jego cykl życia, stan oraz interfejs RPC."
 locale: "pl"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "2e8efff8783b4d77"
+canonicalSha256: "b30f0cebbd1a4b26"
 ---
 
 # Demon {#daemon}
@@ -169,7 +169,7 @@ Bramka Console nadpisuje nagłówki `X-Forwarded-For` oraz `X-Real-IP` w protoko
 
 Demon rejestruje `@Service({ name: 'OmnitronDaemon' })` na
 magistrali Netron. Zweryfikowano na podstawie
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Demon sprawdza następujące role dla każdego żądania.
 

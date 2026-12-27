@@ -1,46 +1,46 @@
 ---
 id: "tr/lumen/overview"
 slug: "/tr/docs/lumen/overview"
-title: "Lumen Genel Bakış"
-description: "Lumen ile statik bir dokümantasyon sitesi oluşturun ve yayının ihtiyaç duyduğu paketleri seçin."
+title: "Lumen'e Genel Bakış"
+description: "Lumen ile statik bir dokümantasyon sitesi oluşturun ve yayınınızın ihtiyaç duyduğu paketleri seçin."
 locale: "tr"
 canonicalId: "lumen/overview"
-canonicalSha256: "f783a66df9128c92"
+canonicalSha256: "b495f1ddf145d77c"
 ---
 
 # Lumen {#lumen}
 
-Lumen, Omnitron'un belge derleyicisi ve yayınlama sistemidir. Markdown ve PDX belgelerinden oluşan bir külliyatı statik HTML'e, yerel bir arama dizinine, Markdown yansılarına ve ajanlar tarafından okunabilir dışa aktarımlara dönüştürür. Tiplenmiş bir belge ağacı ve bir külliyat grafiği bu çıktıları rotalara, başlıklara, referanslara ve erişim meta verilerine bağlar.
+Lumen, Omnitron'un belge derleyicisi ve yayınlama sistemidir. Markdown ve PDX belgelerinden oluşan bir derlemi statik HTML'e, yerel bir arama dizinine, Markdown yansımalarına ve ajanlar tarafından okunabilir dışa aktarımlara dönüştürür. Tipli bir belge ağacı ve bir derlem grafiği bu çıktıları rotalara, başlıklara, referanslara ve erişim üst verilerine bağlar.
 
-Hem okunabilir sayfalara hem de yapılandırılmış yeniden kullanıma ihtiyaç duyan bir ürün dokümantasyon sitesi, bir mühendislik bilgi tabanı veya teknik bir yayın için kullanın. React adaları, faydalı oldukları yerlerde etkileşimli örnekler ekler. Bu web sitesi bu yaklaşımı Prism bileşenleriyle kullanır; sıradan bir belge, etkileşimli kontrolleri yüklenmeden önce de okunabilir kalır.
+Bunu bir ürün dokümantasyon sitesi, bir mühendislik bilgi tabanı ya da hem okunabilir sayfalara hem de yapılandırılmış yeniden kullanıma ihtiyaç duyan bir teknik yayın için kullanabilirsiniz. React adacıkları yararlı oldukları yerlere etkileşimli örnekler ekler. Bu web sitesi Prism bileşenleriyle bu yolu izler; sıradan bir belge, etkileşimli denetimleri yüklenmeden önce de okunabilir kalır.
 
-## Yanıtlamanız gereken soruyla başlayın {#start-with-the-question-you-need-to-answer}
+## Yanıtlamak istediğiniz soruyla başlayın {#start-with-the-question-you-need-to-answer}
 
 | Soru | Sıradaki okuma |
 | --- | --- |
-| Kaynak dosya ile tarayıcı arasında neler olur? | [Mimari](./architecture.md), ayrıştırma, kontroller, projeksiyon, işleme ve etkinleştirme adımlarını izler |
-| Hangi bölümler hazır, hangileri uygulama geliştirme çalışması gerektiriyor? | [Kullanım senaryoları](./use-cases.md), statik yayınlamayı kimlik doğrulamalı servislerden ayırır |
-| Diğer dokümantasyon araçlarıyla nasıl karşılaştırılır? | [Mühendislik karşılaştırması](./comparison.md), işleme, yazım, arama ve işletim maliyetlerini inceler |
+| Kaynak dosya ile tarayıcı arasında neler olur? | [Mimari](./architecture.md), ayrıştırma, kontroller, projeksiyon, işleme (rendering) ve etkinleştirme aşamalarını izler |
+| Hangi parçalar hazır, hangileri uygulama çalışması gerektirir? | [Kullanım senaryoları](./use-cases.md), statik yayıncılığı kimlik doğrulamalı servislerden ayırır |
+| Diğer dokümantasyon araçlarıyla nasıl karşılaştırılır? | [Mühendislik karşılaştırması](./comparison.md), işleme, yazım, arama ve işletme maliyetlerini inceler |
 | Gerçekte nelerle etkileşime girebilirim? | [Vitrin](./showcase.md), çalışan örnekler içerir ve yürütme sınırlarını açıklar |
-| Nasıl sayfa yazarım? | [Sayfa yazımı](./authoring.md), yönergeleri, tiplenmiş örnekleri, matematiği ve oyun alanlarını kapsar |
+| Bir sayfayı nasıl yazarım? | [Sayfa yazımı](./authoring.md), yönergeleri, tipli örnekleri, matematiği ve deneme alanlarını kapsar |
 
-## Sınırı seçin {#choose-the-boundary}
+## Sınırı belirleyin {#choose-the-boundary}
 
 | Paket | Sorumluluk |
 | --- | --- |
-| `@omnitron-dev/lumen-ast` | Markdown/PDX ayrıştırma, tiplenmiş düğümler, HTML/Markdown/Typst dönüşümleri, sözdizimi vurgulama, matematik ve diyagram desteği |
-| `@omnitron-dev/lumen` | Külliyat grafiği, doğrulama kapıları, statik üretim ve CLI |
-| `@omnitron-dev/lumen-ui` | Dokümantasyon düzenleri, yerel arama arayüzü ve seçici olarak etkinleştirilen adalar için paylaşılan bir React bağlamı |
+| `@omnitron-dev/lumen-ast` | Markdown/PDX ayrıştırma, tipli düğümler, HTML/Markdown/Typst dönüşümleri, sözdizimi vurgulama, matematik ve diyagram desteği |
+| `@omnitron-dev/lumen` | Derlem grafiği, doğrulama kapıları, statik üretim ve CLI |
+| `@omnitron-dev/lumen-ui` | Dokümantasyon düzenleri, yerel arama arayüzü ve seçici olarak etkinleştirilen adacıklar için paylaşılan bir React bağlamı |
 | [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Bir Titan uygulamasında Netron üzerinden sunulan belge servisleri, erişim projeksiyonu, revizyon farkındalıklı düzenleme ve bir HTTP MCP bağdaştırıcısı |
 | `@omnitron-dev/lumen-migrate` | Docusaurus içerik dönüştürme ve rota/çapa karşılaştırması |
 
-Prism, React bileşen sistemini, tasarım belirteçlerini ve araştırma/belge kontrollerini sağlar; Lumen ise belge ve yayın yaşam döngüsünü sağlar. Rolleri birbirini tamamlar.
+Prism; React bileşen sistemini, tasarım belirteçlerini (design tokens) ve araştırma/belge denetimlerini sağlar; Lumen ise belge ve yayın yaşam döngüsünü sağlar. Rolleri birbirini tamamlayıcıdır.
 
-Statik bir derleme Titan sunucusuna ihtiyaç duymaz. Titan-Lumen'i yalnızca uygulamanın kimlik doğrulamalı belge servislerine ihtiyaç duyduğu durumlarda ekleyin. Herkese açık statik bir yapı çıktısı, dosyalarını alan herkes tarafından okunabilir; ayrıcalıklı derlemeler buna karşılık gelen bir barındırma sınırı gerektirir.
+Statik bir derleme Titan sunucusu gerektirmez. Titan-Lumen'i yalnızca uygulamanın kimlik doğrulamalı belge servislerine ihtiyacı olduğunda ekleyin. Herkese açık statik bir derleme çıktısı, dosyalarını alan herkes tarafından okunabilir; ayrıcalıklı derlemeler buna uygun bir barındırma sınırı gerektirir.
 
-## Belge sitesi oluşturun {#build-a-document-site}
+## Bir belge sitesi oluşturun {#build-a-document-site}
 
-Tek bir belge ve tek bir yapılandırma dosyasıyla başlayın. Kaynak dizin belge rotalarını belirler. Varsayılan rota kurallarıyla `docs/intro.md`, `/docs/intro` olur.
+Bir belge ve bir yapılandırma dosyası ile başlayın. Kaynak dizin belge rotalarını belirler. Varsayılan rota kurallarıyla `docs/intro.md`, `/docs/intro` olur.
 
 :::filetree{title="Mühendislik el kitabı"}
 - `docs/` — herkese açık belge kaynakları
@@ -48,7 +48,7 @@ Tek bir belge ve tek bir yapılandırma dosyasıyla başlayın. Kaynak dizin bel
 - `lumen.config.ts` — derleme yapılandırması
 :::
 
-Giriş ve çıkış dizinlerini açıkça ayarlayın:
+Girdi ve çıktı dizinlerini açıkça belirleyin:
 
 ```typescript
 import { defineLumenConfig } from '@omnitron-dev/lumen';
@@ -68,15 +68,15 @@ lumen build
 lumen serve --host 127.0.0.1 --port 4173
 ```
 
-`build`, çıktısını yayınlamadan önce geçersiz rotaları ve bozuk dahili bağlantıları reddeder. `serve` mevcut derlemeyi önizler; bir arka uç başlatmaz veya siteyi dağıtmaz. `dev` izlenen içeriği yeniden derler ve yerel önizlemeyi yeniden yükler. Derleme yapılandırmasını değiştirdikten sonra onu yeniden başlatın.
+`build`, çıktısını yayınlamadan önce geçersiz rotaları ve kırık dahili bağlantıları reddeder. `serve`, mevcut derlemenin önizlemesini sunar; bir arka uç başlatmaz veya siteyi dağıtmaz. `dev`, izlenen içeriği yeniden derler ve yerel önizlemeyi yeniler. Derleme yapılandırmasını değiştirdikten sonra yeniden başlatın.
 
-## Külliyatı okuyun ve yeniden kullanın {#read-and-reuse-the-corpus}
+## Derlemi okuyun ve yeniden kullanın {#read-and-reuse-the-corpus}
 
-Herkese açık her belgenin bir Markdown yansısı vardır. [Markdown olarak bu sayfa](/tr/docs/lumen/overview.md), [ajan dizini](https://omnitron.dev/llms.txt) ve [tam herkese açık külliyat](https://omnitron.dev/llms-full.txt), siteyle aynı herkese açık projeksiyondan üretilir.
+Her herkese açık belgenin bir Markdown yansıması vardır. [Markdown olarak bu sayfa](/tr/docs/lumen/overview.md), [ajan dizini](https://omnitron.dev/llms.txt) ve [tam kamusal derlem](https://omnitron.dev/llms-full.txt), siteyle aynı kamusal projeksiyondan üretilir.
 
-HTML sayfasının yanında Markdown yansısını açın ve başlıkları karşılaştırın. Ajan dizini tek tek belgelere bağlantı verir. Tam külliyat ise tek bir indirme işlemine ihtiyaç duyan istemciler için bunları birleştirir.
+HTML sayfasının yanında Markdown yansımasını açın ve başlıkları karşılaştırın. Ajan dizini tekil belgelere bağlantı verir. Tam derlem ise tek seferde indirmeye ihtiyaç duyan istemciler için bunları birleştirir.
 
-Varsayılan statik hedef kitle anonimdir. Kısıtlanmış belgeler ve bölümler, HTML, arama veya ajan dışa aktarımları üretilmeden önce projeksiyon dışına çıkarılır. Herkese açık içeriğe veya istemci prop'larına gizli bilgiler koymayın.
+Varsayılan statik hedef kitle anonimdir. Kısıtlı belgeler ve bölümler; HTML, arama veya ajan dışa aktarımları üretilmeden önce projeksiyon dışı bırakılır. Herkese açık içeriğe veya istemci prop'larına gizli bilgi koymayın.
 
 ## Yerel MCP erişimi {#local-mcp-access}
 
@@ -84,22 +84,86 @@ Varsayılan statik hedef kitle anonimdir. Kısıtlanmış belgeler ve bölümler
 lumen mcp --stdio --root .
 ```
 
-Resmi MCP SDK'sı `search_corpus`, `get_document` ve `lumen_inspect_ast` araçlarını sunar. Kaynak yolları külliyata görelidir; örneğin `lumen://corpus/docs/intro.md`. Yerel uç nokta yalnızca anonim projeksiyonu açığa çıkarır: kısıtlanmış belgeler ve bölümler arama, kaynaklar ve AST çıktısında yer almaz. Başlangıçta eksik veya geçersiz külliyatları reddeder.
+Resmi MCP SDK'sı `search_corpus`, `get_document` ve
+`lumen_inspect_ast` araçlarını sunar. Kaynak yolları derleme görelidir; örneğin
+`lumen://corpus/docs/intro.md`. Yerel uç nokta yalnızca anonim projeksiyonu açar:
+kısıtlı belgeler ve bölümler aramada, kaynaklarda ve AST çıktısında yer almaz.
+Başlangıçta eksik veya geçersiz derlemleri reddeder.
 
-Başlatan süreç bu yerel güven sınırının sahibidir. Çağrı yapan tarafından sağlanan roller erişim hakkı vermez. Netron üzerinden kimlik doğrulamalı canlı çağrılar için Titan-Lumen'in bağdaştırıcısını kullanın. Her iki bağdaştırıcı da yalnızca Node'a özgü izole `lumen-ast/mcp` sözleşmesini paylaşır; AST kökü ve tarayıcı giriş noktası sunucu SDK'sını içe aktarmaz. Tanılama çıktıları stderr'e gider ve aktarım katmanı, yeni satır gelmeden önce bile 1 MiB arabellek sınırını aşan bir girdiyi kapatır.
+Bu yerel güven sınırının sahibi başlatan süreçtir. Çağıran tarafından sağlanan
+roller erişim yetkisi vermez. Netron üzerinden kimlik doğrulamalı canlı çağrılar
+için Titan-Lumen'in bağdaştırıcısını kullanın. Her iki bağdaştırıcı da yalnızca
+Node ortamına özgü yalıtılmış `@omnitron-dev/lumen-ast/mcp` giriş noktasını
+(`createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`,
+`LumenMcpSearchResult`) paylaşır; AST kök girişi ve tarayıcı girişi sunucu
+SDK'sını içe aktarmaz. Tanılama çıktıları stderr'e yazılır ve aktarım katmanı,
+1 MiB arabellek sınırını aşan bir girdiyi daha yeni satır gelmeden kapatır.
+
+## Programatik derlem ve derleme API'si {#programmatic-corpus-and-build-api}
+
+Lumen'i doğrudan gömen siteler ve araçlar; derlem grafiğini, doğrulama
+kapılarını, statik derleyiciyi ve CLI çalıştırıcısını programatik olarak
+çağırabilir:
+
+| Giriş noktası | Temel dışa aktarımlar |
+| --- | --- |
+| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
+| `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
+| `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
+
+```typescript
+import {
+  CorpusGraph,
+  defineCorpusGate,
+  runCorpusGates,
+  linksGate,
+  anchorsGate,
+  projectCorpus,
+  type LumenConfig,
+} from '@omnitron-dev/lumen';
+
+const customGate = defineCorpusGate({
+  name: 'require-description',
+  run: (ctx) => ({
+    name: 'require-description',
+    passed: true,
+    diagnostics: ctx.documents
+      .filter((doc) => !doc.frontmatter?.['description'])
+      .map((doc) => ({
+        code: 'MISSING_DESCRIPTION',
+        severity: 'warning' as const,
+        message: 'Add a frontmatter description',
+        file: doc.path,
+      })),
+  }),
+});
+
+export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig) {
+  const publicGraph = projectCorpus(graph, { roles: ['anonymous'] });
+  return runCorpusGates(
+    {
+      documents: publicGraph.getAllDocuments(),
+      graph: publicGraph,
+      config,
+      reportDiagnostic: () => {},
+    },
+    [linksGate, anchorsGate, customGate],
+  );
+}
+```
 
 ## Mevcut sınırlar {#current-boundaries}
 
-CLI; çalışan statik üretim, külliyat kontrolleri, herkese açık dışa aktarımlar, yerel MCP, PDF dışa aktarma ve üretilmiş tanımlayıcı tiplerine sahiptir. Daha zengin servisler ayrı entegrasyonlardır: Titan-Lumen bir uygulama içinde yapılandırılmalıdır ve bir düzenleyici bileşeni tek başına bir kalıcılık servisi oluşturmaz.
+CLI; çalışan statik üretim, derlem kontrolleri, kamusal dışa aktarımlar, yerel MCP, PDF dışa aktarımı ve üretilmiş tanımlayıcı tiplerine sahiptir. Daha zengin servisler ayrı entegrasyonlardır: Titan-Lumen bir uygulama içinde yapılandırılmalıdır ve bir düzenleyici bileşeni tek başına bir kalıcılık servisi oluşturmaz.
 
-Yerel ayar meta verileri, çeviri güncelliği kontrolleri ve yerel ayara özgü Pagefind dizinleme yerleşik olarak gelir (yerel ayara özgü başlık dizinleri ve ICU Japonca bölümlemesi mevcut olduğunda doğrulanmış bir Japonca bölümleme tablosu dahil); buna karşın çeviri yazım iş akışları, yerel ayar seçici arayüz öğeleri ve dokümantasyon sürümleme site düzeyinde entegrasyonlar olarak kalır. Çok dilli erişimi açıkça doğrulayın. Benzer şekilde, bir kod bloğu test edilmiş bir program değildir: `codeExamplesGate` boş üst düzey örnekleri kontrol ederken, Twoslash yalnızca açıkça işaretlenmiş kod bloklarını analiz eder. Bkz. [doğrulama sınırları](./architecture.md#what-checks-prove).
+Yerel ayar üst verileri, çeviri güncelliği kontrolleri ve yerel ayara göre Pagefind dizinleme yerleşiktir (ICU Japonca bölümlemesi mevcut olduğunda yerel ayara göre başlık dizinleri ve doğrulanmış bir Japonca bölümleme tablosu dahil); buna karşılık çeviri yazım iş akışları, yerel ayar değiştirici arayüz öğeleri ve dokümantasyon sürümleme site düzeyinde entegrasyonlar olarak kalır. Çok dilli erişimi açıkça doğrulayın. Benzer şekilde, bir kod bloğu test edilmiş bir program değildir: `codeExamplesGate` boş üst düzey örnekleri denetlerken Twoslash yalnızca açıkça işaretlenmiş kod bloklarını analiz eder. Bkz. [doğrulama sınırları](./architecture.md#what-checks-prove).
 
-## Ayrıca bkz. {#continue}
+## Ayrıca bakınız {#continue}
 
 - [Mimari ve doğrulama](./architecture.md)
 - [Dağıtım seçenekleri ve kullanım senaryoları](./use-cases.md)
 - [Mühendislik karşılaştırması](./comparison.md)
 - [Çalışan vitrin](./showcase.md)
-- [Yazım referansı](./authoring.md)
+- [Sayfa yazımı başvuru kılavuzu](./authoring.md)
 - [Bu sitenin derlemesi](./this-site.md)
-- [Tam herkese açık paket dışa aktarımları](../reference/api-index.mdx)
+- [Tam kamusal paket dışa aktarımları](../reference/api-index.mdx)

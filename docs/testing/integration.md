@@ -121,67 +121,104 @@ afterAll(()  => server.close());
 [`msw`](https://mswjs.io/) intercepts at the network layer
 without changing app code.
 
-## Transaction-rollback in detail {#transaction-rollback-in-detail}
+## Database isolation and cleanup {#transaction-rollback-in-detail}
+
+Use `DatabaseTestingModule.forTest(...)` and `DatabaseTestingService` from
+`@omnitron-dev/testing/titan` when a suite needs repeatable schema cleanup,
+seeding or per-suite isolated schemas:
 
 ```typescript
-app = await createTestApp({
-  database: 'rollback',                  // implies wrapping
-  modules:  [AppModule],
+import {
+  createTestModule,
+  DatabaseTestingModule,
+  DATABASE_TESTING_SERVICE,
+  type DatabaseTestingService,
+} from '@omnitron-dev/testing/titan';
+import { AppModule } from '../src/app.module.js';
+
+const mod = createTestModule({
+  modules: [
+    DatabaseTestingModule.forTest({
+      connection: { dialect: 'postgres', connection: process.env.TEST_POSTGRES_URL! },
+      autoClean: true,
+      preserveTables: ['migrations'],
+    }),
+    AppModule,
+  ],
 });
+
+const dbTesting = mod.getContainer().resolve(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
+await dbTesting.initialize();
 ```
 
-Behind the scenes:
+Call `await dbTesting.beforeEach()` and `await dbTesting.afterEach()` in your
+test hooks to clean and optionally re-seed tables between tests, and call
+`await dbTesting.afterAll()` in teardown. When a test wraps its own PostgreSQL
+queries inside a transaction, `dbTesting.createSavepoint('sp1')` and
+`dbTesting.rollbackToSavepoint('sp1')` roll back nested changes without
+truncating the whole database, while `assertDatabaseHas`,
+`assertDatabaseMissing` and `assertDatabaseCount` verify stored rows directly.
 
-```typescript
-// Pseudo:
-beforeEach: await db.exec('BEGIN');
-afterEach:  await db.exec('ROLLBACK');
-```
-
-- Every test starts with a clean DB state.
-- No `TRUNCATE` between tests — orders of magnitude faster.
-- Test isolation is real (the transaction sees only the seed
-  data, then its own writes).
-
-**Caveat**: tests that span multiple connections won't see each
-other's writes (different transactions). Move those to E2E.
+**Caveat**: transaction-scoped isolation only covers queries on that same
+connection; tests that span multiple connections won't see uncommitted writes
+across transactions. Move those to E2E or use `DatabaseTestingModule.createIsolatedModule()`.
 
 ## Lifecycle test {#lifecycle-test}
 
 ```typescript
-it('runs onStart hooks in dependency order', async () => {
+import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Module } from '@omnitron-dev/titan/decorators';
+import type { IModule } from '@omnitron-dev/titan/nexus';
+
+it('runs lifecycle hooks in module order', async () => {
   const calls: string[] = [];
 
-  class AModule implements OnStart {
+  @Module({ providers: [] })
+  class AModule implements IModule {
+    readonly name = 'A';
     async onStart() { calls.push('A'); }
   }
-  class BModule implements OnStart {
+
+  @Module({ imports: [AModule], providers: [] })
+  class BModule implements IModule {
+    readonly name = 'B';
     async onStart() { calls.push('B'); }
   }
 
-  const app = await createTestApp({
-    modules: [
-      { provide: 'A', useClass: AModule },
-      { provide: 'B', useClass: BModule, dependencies: ['A'] },
-    ],
-  });
+  const mod = createTestModule({ modules: [new AModule(), new BModule()] });
+  const app = await mod.createApplication();
   await app.start();
 
   expect(calls).toEqual(['A', 'B']);
-  await app.dispose();
+  await mod.cleanup();
 });
 ```
 
-Asserts lifecycle ordering, hook firing, error propagation.
+Asserts lifecycle ordering, hook firing, and cleanup disposal.
 
 ## Database integration {#database-integration}
 
 ### In-memory SQLite {#in-memory-sqlite}
 
+Use `createTestDatabase` or `withTestDatabase` from `@omnitron-dev/testing/titan`
+with `forceSqlite: true` when you want fast, dependency-free in-memory SQLite:
+
 ```typescript
-app = await createTestApp({
-  database: 'memory',                    // sqlite :memory:
-  modules:  [AppModule],
+import { withTestDatabase, DatabaseTestingModule, createTestModule } from '@omnitron-dev/testing/titan';
+import { AppModule } from '../src/app.module.js';
+
+await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => {
+  const mod = createTestModule({
+    modules: [
+      DatabaseTestingModule.forTest({ connection: ctx.connection, autoClean: true }),
+      AppModule,
+    ],
+  });
+  try {
+    // Run assertions against ctx.connection
+  } finally {
+    await mod.cleanup();
+  }
 });
 ```
 
@@ -189,6 +226,11 @@ Use when:
 - Tests are read-heavy and Postgres-specific features aren't
   exercised.
 - Speed > realism.
+
+Without `forceSqlite: true`, `createTestDatabase({ dialect: 'postgres' })`
+automatically starts a Docker container when Docker is available and falls back
+to in-memory SQLite otherwise (pass `requireDocker: true` to fail instead of
+falling back).
 
 ### Real Postgres {#real-postgres}
 
@@ -307,7 +349,7 @@ Custom routes alongside RPC need their own tests:
 ```typescript
 it('serves images via /render/image/*', async () => {
   await app.start();
-  const port = app.netron.getPort('http');
+  const port = app.netron.transportServers.get('http')!.port!;
 
   const r = await fetch(`http://localhost:${port}/render/image/bucket-1/photo.jpg?width=200`);
   expect(r.status).toBe(200);
@@ -370,7 +412,7 @@ one — split the test or push to E2E.
 ## See also {#see-also}
 
 - [Testing overview](./index.md)
-- [Testing package](./testing-package.md) — `createTestApp` API
+- [Testing package](./testing-package.md) — `createTestModule` and database testing API
 - [React component testing](./react.md)
 - [Cross-runtime testing](./cross-runtime.md)
 - [Titan / Testing / DI overrides](../titan/testing/di-overrides.md)

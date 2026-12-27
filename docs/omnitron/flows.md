@@ -9,8 +9,8 @@ description: Observe a host, model decisions and dispatch a notification, a revi
 
 A flow turns an observation into a decision on the controller that owns the workspace. An administrator can draw it in **Flows**. A Studio lead can propose the same graph in a team room. Both open in the same editor, with the same component catalog, validator and sample-event preview.
 
-:::info{title="Availability"}
-Omnitron 0.4.15 ships the editor and controller runtime. Try the disk monitor below with a sample event before activating it on a host.
+:::info{title="Interactive preview"}
+Try the disk monitor below with a sample event before activating a flow on a host.
 :::
 
 The public `@omnitron-dev/omnitron/flows` entry point exposes the graph types, validation, registry and preview evaluator used by the editor. A preview computes visited nodes and proposed effects. Activation authorizes the controller to deliver them. [API index](../reference/api-index.mdx)
@@ -77,3 +77,51 @@ To let a second controller own a manual notification flow, send it an inactive d
 Each component declares its version, fields and output ports. Developers can install a bounded JSON component pack at `$OMNITRON_HOME/flow-components.json` and load it at controller startup. Compose the built-in field transformations and an optional final decision. The resulting component appears in the human editor and the lead's MCP catalog. Its fingerprint contributes to the reviewed flow revision.
 
 For example, a **Disk reserve** component can select `freeBytes` and apply a threshold with operator-defined floor and recovery values. It exposes the same **low** and **recovered** ports in every project. A malformed pack produces a diagnostic while the built-in components remain available. The versioned registry is also available to custom hosts through `@omnitron-dev/omnitron/flows`. [Work with a Studio team](./studio.md#team-room)
+
+## Programmatic flow API — `@omnitron-dev/omnitron/flows` {#programmatic-flow-api}
+
+Validate, compile and preview flows offline without starting a daemon using
+`@omnitron-dev/omnitron/flows` (graphs support up to `maxFlowNodes` = `64`
+acyclic nodes and `128` edges):
+
+```typescript
+import {
+  diskSpaceFlow,
+  validateFlow,
+  compileFlow,
+  evaluateFlow,
+  validateFlowEvent,
+  isNativeFlowEvent,
+  defaultFlowRegistry,
+  flowCatalog,
+  checkFlowConfig,
+  maxFlowNodes,
+  type FlowEvent,
+} from '@omnitron-dev/omnitron/flows';
+
+const GiB = 1024 ** 3;
+const flow = diskSpaceFlow('/', 10 * GiB, 12 * GiB, 60_000);
+validateFlow(flow, defaultFlowRegistry);
+
+const run = compileFlow(flow, defaultFlowRegistry);
+const sample: FlowEvent = {
+  id: 'sample-1',
+  source: 'disk',
+  type: 'host.disk.sample',
+  data: { freeBytes: 8 * GiB, totalBytes: 100 * GiB },
+};
+validateFlowEvent(sample);
+
+const preview = run(sample);
+// preview.visited -> ['disk', 'threshold', 'low']
+// preview.effects -> [{ nodeId: 'low', kind: 'notification', ... }]
+// evaluateFlow(flow, sample, preview.state) evaluates one-shot with carried state.
+```
+
+| Export | Role |
+| --- | --- |
+| `diskSpaceFlow(path, below, rearmAt, intervalMs?)` | Builds the standard four-node disk monitor (`host.disk@1` → `logic.threshold@1` → two `output.notify@1` branches) |
+| `validateFlow(value, registry?)` / `checkFlowConfig(component, value)` | Validates structure, node limit (`maxFlowNodes = 64`), acyclicity and per-component field schemas |
+| `compileFlow(definition, registry?)` / `evaluateFlow(definition, event, state?, registry?)` | Compiles an adjacency index once or runs a single-shot preview returning `{ state, visited, traversed, effects }` |
+| `validateFlowEvent(event)` / `isNativeFlowEvent(type)` | Validates event identity/scalar data bounds (max 32 keys, 16 KiB) and checks reserved daemon event types (`host.disk.sample`, `mesh.disk.sample`, `stack.started`, `stack.stopped`, `flow.source.unavailable`, `flow.source.resumed`) |
+| `FlowRegistry` / `defaultFlowRegistry` / `flowCatalog` | Register custom versioned components (`name@version`) and inspect available node descriptors (`FlowNodeDescriptor`) |

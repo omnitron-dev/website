@@ -2,22 +2,22 @@
 id: "vi/titan/modules/database"
 slug: "/vi/docs/titan/modules/database"
 title: "Cơ sở dữ liệu Titan (titan-database)"
-description: "Cấu hình truy cập cơ sở dữ liệu, migration và ranh giới transaction trong ứng dụng Titan."
+description: "Cấu hình truy cập cơ sở dữ liệu, migration và phạm vi giao dịch trong ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/modules/database"
-canonicalSha256: "fd3f8270451acad9"
+canonicalSha256: "ab7a3b69efa1a755"
 ---
 
-# titan-database {#titan-database}
+# Mô-đun titan-database {#titan-database}
 
-<span class="module-badge">chính thức · @omnitron-dev/titan-database</span>
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
 
 Trình tạo truy vấn có kiểu dữ liệu dựa trên Kysely với cấu hình repository
-điều khiển bằng decorator, migration khai báo, bảo mật cấp hàng (row-level security),
-hệ thống plugin (xóa mềm / dấu thời gian / kiểm toán), đa dialect (Postgres /
-MySQL / SQLite), và ngữ cảnh transaction dựa trên `AsyncLocalStorage` giúp
-các lời gọi lồng nhau tham gia vào transaction đang hoạt động mà không cần
-truyền tham số qua từng lớp.
+thông qua decorator, migration khai báo, bảo mật cấp dòng (row-level security),
+hệ thống plugin (soft-delete / timestamps / audit), đa phương ngữ (Postgres /
+MySQL / SQLite) và ngữ cảnh giao dịch dựa trên `AsyncLocalStorage` để các lời
+gọi lồng nhau tự động tham gia vào giao dịch đang hoạt động mà không cần truyền
+tham số qua từng tầng.
 
 ```bash
 pnpm add @omnitron-dev/titan-database
@@ -48,10 +48,10 @@ class AppModule {}
 
 ### SQLite {#sqlite}
 
-Cài đặt peer dependency tùy chọn `better-sqlite3` khi sử dụng dialect SQLite.
-`DatabaseModule` mở SQLite ở kết nối đầu tiên. Đối với một journal cục bộ
-riêng biệt, entry point `@omnitron-dev/titan-database/sqlite` cung cấp trực tiếp
-cùng driver đã được kiểm tra đó.
+Hãy cài đặt gói peer tùy chọn `better-sqlite3` khi sử dụng phương ngữ SQLite.
+`DatabaseModule` sẽ mở SQLite ở kết nối đầu tiên. Đối với nhật ký cục bộ
+chuyên biệt, điểm truy cập `@omnitron-dev/titan-database/sqlite` cung cấp trực
+tiếp cùng một driver đã được kiểm tra.
 
 ```ts
 import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
@@ -65,19 +65,19 @@ try {
 }
 ```
 
-Đối với journal Kysely lưu trên tệp, hãy import `WorkerSqliteDialect` từ
+Đối với nhật ký Kysely lưu trữ trên tệp, hãy import `WorkerSqliteDialect` từ
 `@omnitron-dev/titan-database/sqlite-worker`. Truyền tên tệp cơ sở dữ liệu vào
-dialect và gọi `destroy()` trên thực thể Kysely khi tắt ứng dụng. Worker
-sẽ sở hữu kết nối và thực hiện các thao tác đọc, ghi native cũng như chờ khóa
-tách khỏi event loop của bên gọi. Các transaction vẫn được tuần tự hóa trên kết nối đó.
-Hãy dùng driver trực tiếp ở trên khi cần truy cập đồng bộ vào cơ sở dữ liệu cục bộ.
+dialect và gọi `destroy()` trên thực thể Kysely khi tắt ứng dụng. Worker sẽ sở
+hữu kết nối và thực hiện các thao tác đọc, ghi native và chờ khóa bên ngoài
+event loop của bên gọi. Các giao dịch vẫn được tuần tự hóa trên kết nối đó.
+Hãy sử dụng driver trực tiếp ở trên để truy cập đồng bộ vào cơ sở dữ liệu cục bộ.
 
-Native binding yêu cầu Node-API 10. Omnitron cần khả năng này cho trạng thái
-bền vững và nhật ký của mình. Trên một runtime Node không tương thích, việc mở SQLite
-sẽ ném ra lỗi JavaScript trước khi nạp binding. Người dùng PostgreSQL và MySQL
-có thể sử dụng driver riêng của họ một cách độc lập.
+Liên kết native yêu cầu Node-API 10. Omnitron cần khả năng này cho trạng thái
+bền vững và nhật ký của mình. Trên môi trường chạy Node không tương thích, việc
+mở SQLite sẽ ném ra một lỗi JavaScript trước khi tải liên kết. Người dùng
+PostgreSQL và MySQL có thể sử dụng độc lập driver của riêng họ.
 
-### Nhiều kết nối đặt tên {#multiple-named-connections}
+### Nhiều kết nối có tên {#multiple-named-connections}
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -101,8 +101,8 @@ TitanDatabaseModule.forRoot({
 class UsersModule {}
 ```
 
-`forFeature` đăng ký các lớp repository, kết nối chúng vào container
-dưới các token theo từng repo, và đảm bảo các plugin điều khiển bằng decorator
+`forFeature` đăng ký các lớp repository, kết nối chúng vào container theo từng
+token riêng cho mỗi repository, và đảm bảo các plugin dựa trên decorator
 (soft-delete, timestamps, audit) được liên kết chính xác khi khởi động.
 
 ### Cấu hình bất đồng bộ {#async-configuration}
@@ -121,25 +121,26 @@ TitanDatabaseModule.forRootAsync({
 })
 ```
 
-## Sẵn sàng schema chỉ đọc cho component {#read-only-component-schema-readiness}
+## Kiểm tra sẵn sàng schema chỉ đọc cho thành phần {#read-only-component-schema-readiness}
 
-Sử dụng `@omnitron-dev/titan-database/readiness` khi một component cần xác minh
-schema PostgreSQL mà nó sử dụng trước khi tiếp nhận lưu lượng. Entry tùy chọn
-này export `requirePostgresSchema`, `SchemaReadinessError`, `requiredColumn`,
-`nullableColumn` cùng các kiểu hợp đồng của chúng. Nó mượn một pool hiện có,
-thực hiện các bước kiểm tra catalog trong một **transaction chỉ đọc, repeatable-read**,
-rồi giải phóng kết nối. Việc import entry này không tạo pool, không nạp driver
-PostgreSQL, không dựng DI container hay chạy migration.
+Hãy sử dụng `@omnitron-dev/titan-database/readiness` khi một thành phần phải xác
+minh schema PostgreSQL mà nó sử dụng trước khi tiếp nhận lưu lượng. Điểm truy
+cập tùy chọn này xuất `requirePostgresSchema`, `SchemaReadinessError`,
+`requiredColumn`, `nullableColumn` cùng các kiểu hợp đồng tương ứng của chúng.
+Nó mượn một pool hiện có, thực hiện kiểm tra catalog trong một **giao dịch chỉ
+đọc, mức cô lập repeatable-read**, rồi giải phóng kết nối. Việc import nó
+không tạo pool, không tải driver PostgreSQL, không dựng DI container và cũng
+không chạy migration.
 
 Các ứng dụng Omnitron có thể import API giống hệt thông qua
 `@omnitron-dev/omnitron/readiness`; chúng không cần phụ thuộc vào Kysera hay
-can thiệp vào phần nội bộ của Titan. Hãy chọn public entry phù hợp với tầng
-mà ứng dụng của bạn sử dụng.
+can thiệp vào phần nội bộ của Titan. Hãy chọn điểm truy cập công khai phù hợp
+với tầng mà ứng dụng của bạn sử dụng.
 
-### Khai báo những gì component này yêu cầu {#declare-what-this-component-requires}
+### Khai báo yêu cầu của thành phần {#declare-what-this-component-requires}
 
-Ứng dụng sở hữu driver và pool của riêng mình. Ví dụ này sử dụng `pg`; hãy cài đặt
-driver đó nếu nó chưa có sẵn trong dependency của ứng dụng.
+Ứng dụng tự sở hữu driver và pool của mình. Ví dụ này sử dụng `pg`; hãy cài đặt
+driver đó nếu nó chưa có sẵn trong các gói phụ thuộc của ứng dụng.
 
 ```typescript
 import { Pool } from 'pg';
@@ -186,127 +187,133 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 }
 ```
 
-Gọi hàm này trong quá trình khởi động bình thường của component, sau
+Hãy gọi hàm này trong quá trình khởi động bình thường của thành phần, sau
 [giai đoạn migration do stack sở hữu](../../omnitron/migrations.md#stack-owned-migrations)
-và trước khi phục vụ request hoặc nhận công việc. Tiếp tục sử dụng pool được trả về;
-ứng dụng sẽ đóng pool này khi tắt. Bản thân bộ kiểm tra giữ nguyên trạng thái mở
-cho pool đã mượn. Tránh khởi chạy bản sao riêng của component cho một migration
-registry dùng chung: một migration sau này không liên quan không được phép ép
-một worker cũ vẫn tương thích trở thành bên ghi schema.
+và trước khi phục vụ yêu cầu hoặc xử lý công việc. Tiếp tục sử dụng pool được
+trả về; ứng dụng sẽ đóng pool đó khi tắt. Bản thân bộ kiểm tra giữ cho pool
+được mượn ở trạng thái mở. Tránh khởi chạy bản sao riêng của một registry
+migration dùng chung trong thành phần: một migration sau đó không liên quan
+không được ép một worker cũ hơn nhưng vẫn tương thích trở thành bên ghi schema.
 
 ### Hợp đồng tương thích {#compatibility-contract}
 
-`PostgresSchemaRequirement` định danh một component, một schema tùy chọn cùng các bảng
-và routine mà nó cần. Nếu không có `schema`, hàm `current_schema()` của PostgreSQL
-trên kết nối đã mượn sẽ chọn namespace. Hãy khai báo tập con cần thiết thay vì
-toàn bộ snapshot lịch sử của cơ sở dữ liệu.
+`PostgresSchemaRequirement` đặt tên cho một thành phần, một schema tùy chọn cùng
+các bảng và routine mà nó cần. Nếu không có `schema`, `current_schema()` của
+PostgreSQL trên kết nối được mượn sẽ chọn namespace. Hãy khai báo tập con bắt
+buộc thay vì toàn bộ ảnh chụp nhanh lịch sử của cơ sở dữ liệu.
 
 | Hợp đồng | Nội dung được kiểm tra |
 | --- | --- |
-| `PostgresTableRequirement.columns` | Bảng vật lý bắt buộc và cấu trúc cột khai báo chính xác; view và foreign table không thỏa mãn yêu cầu này |
-| `PostgresColumnRequirement.type` / `nullable` | Tên kiểu catalog PostgreSQL và trạng thái nullability chính xác; các helper sẽ thiết lập cờ nullability |
+| `PostgresTableRequirement.columns` | Bảng vật lý bắt buộc và cấu trúc cột được khai báo chính xác; view và foreign table không đáp ứng điều kiện này |
+| `PostgresColumnRequirement.type` / `nullable` | Tên kiểu trong catalog của PostgreSQL và tính chất nullability chính xác; các hàm trợ giúp sẽ thiết lập cờ nullability |
 | `typeSchema` | Namespace của kiểu; mặc định là `pg_catalog`, và có thể chỉ định một schema chứa enum hoặc domain |
-| `formattedType` | Cách viết `format_type` chính xác tùy chọn, chẳng hạn như `numeric(12,2)` hoặc `character varying(80)` |
-| `default` / `defaultExpression` | Sự hiện diện của giá trị mặc định, hoặc biểu thức `pg_get_expr` chính xác của nó khi ý nghĩa của biểu thức quan trọng |
-| `generated` | `false` yêu cầu một cột có thể ghi; một chuỗi yêu cầu biểu thức generated chính xác |
-| `insert: true` | Các cột đã khai báo phải có thể ghi trừ khi một biểu thức được yêu cầu rõ ràng; các cột non-null bổ sung phải cung cấp giá trị mặc định, identity hoặc generated |
-| `unique` | Các cột khóa unique của toàn bảng theo đúng thứ tự, được thực thi tức thì bởi một unique index hợp lệ; ràng buộc primary/unique và index độc lập dùng chung kiểm tra này |
-| `foreignKeys` | Các cột cục bộ/tham chiếu theo đúng thứ tự, bảng tham chiếu nằm trong schema được kiểm tra, và các hành động delete/update chính xác; mặc định là `no action` |
+| `formattedType` | Cách biểu diễn `format_type` chính xác (tùy chọn), chẳng hạn như `numeric(12,2)` hoặc `character varying(80)` |
+| `default` / `defaultExpression` | Sự hiện diện của giá trị mặc định, hoặc biểu thức `pg_get_expr` chính xác khi ngữ nghĩa của nó quan trọng |
+| `generated` | `false` yêu cầu một cột có thể ghi; một chuỗi yêu cầu biểu thức sinh (generated expression) chính xác |
+| `insert: true` | Các cột được khai báo phải có thể ghi trừ khi một biểu thức được yêu cầu rõ ràng; các cột non-null bổ sung phải cung cấp giá trị mặc định, identity hoặc giá trị được sinh tự động |
+| `unique` | Các cột khóa duy nhất theo đúng thứ tự trên toàn bảng, được thực thi ngay lập tức bởi một chỉ mục duy nhất hợp lệ; ràng buộc primary/unique và chỉ mục độc lập dùng chung phép kiểm tra này |
+| `foreignKeys` | Các cột cục bộ/được tham chiếu theo đúng thứ tự, bảng được tham chiếu nằm trong schema đang kiểm tra, và các hành động xóa/cập nhật chính xác; mặc định là `no action` |
 
-Các bảng bổ sung tương thích và các cột nullable/có giá trị mặc định đều được
-cho phép. Một projection chỉ đọc có thể bỏ qua phân biệt `generated`; các hợp đồng
-insert mặc định yêu cầu các cột đã khai báo không phải cột generated.
+Các bảng bổ sung tương thích và các cột cho phép null hoặc có giá trị mặc định
+đều được chấp nhận. Một projection chỉ đọc có thể bỏ qua sự phân biệt
+`generated`; các hợp đồng chèn (insert) mặc định áp dụng cho các cột được khai
+báo không phải là cột sinh tự động.
 
-Một lệnh `CREATE UNIQUE INDEX` độc lập có thể thực thi cùng khóa như một ràng buộc
-primary/unique và có thể hỗ trợ khóa ngoại. Bộ kiểm tra readiness kiểm tra index
-thực thi đó trong catalog của PostgreSQL: nó phải là unique, valid, ready, live và
-immediate, không có vị từ (predicate) hay biểu thức. Các cột `INCLUDE` mang dữ liệu
-bổ sung và được loại trừ khỏi khóa có thứ tự. Các index dạng partial, invalid,
-chưa hoàn tất, đang xóa hoặc deferrable không thỏa mãn `unique`. Khóa ngoại được
-kiểm tra độc lập. Điều này không yêu cầu sửa đổi các migration để biến một index
-hợp lệ hiện có thành ràng buộc.
-Xem [siêu dữ liệu index của PostgreSQL](https://www.postgresql.org/docs/current/catalog-pg-index.html).
+Một câu lệnh `CREATE UNIQUE INDEX` độc lập có thể thực thi cùng một khóa như
+ràng buộc primary/unique và có thể hỗ trợ khóa ngoại. Bộ kiểm tra sẵn sàng xem
+xét chỉ mục thực thi đó trong catalog của PostgreSQL: nó phải là duy nhất, hợp
+lệ, sẵn sàng, đang hoạt động và thực thi ngay lập tức (immediate), không có
+mệnh đề lọc (predicate) hay biểu thức. Các cột `INCLUDE` mang dữ liệu tải kèm
+và được loại trừ khỏi khóa có thứ tự. Các chỉ mục cục bộ (partial), không hợp
+lệ, chưa hoàn tất, đang xóa hoặc có thể trì hoãn (deferrable) đều không đáp
+ứng `unique`. Khóa ngoại được kiểm tra độc lập. Điều này không yêu cầu phải sửa
+migration để biến một chỉ mục hợp lệ hiện có thành ràng buộc. Xem thêm
+[siêu dữ liệu chỉ mục của PostgreSQL](https://www.postgresql.org/docs/current/catalog-pg-index.html).
 
-Các bước kiểm tra này không chứng minh các check constraint tùy ý, hiệu năng index,
-quyền truy vấn, chính sách cấp hàng (row-level policy) hoặc mọi bất biến có thể có
-của PostgreSQL.
+Các phép kiểm tra này không chứng minh cho các ràng buộc `CHECK` tùy ý, hiệu
+năng chỉ mục, quyền truy vấn, chính sách cấp dòng (row-level policies) hay mọi
+bất biến khả dĩ khác của PostgreSQL.
 
 ### Routine và trigger {#routines-and-triggers}
 
-`routines` ràng buộc mỗi hàm vô hướng thông thường với `argumentTypes` theo đúng
-thứ tự (mặc định không có đối số), mã băm SHA-256 của `pg_proc.prosrc`, ngôn ngữ
-(`sql` hoặc `plpgsql`), độ biến động (`i`, `s` hoặc `v`) và bảo mật invoker.
-Các hàm variadic, có đối số mặc định và hàm trả về tập hợp không thể thỏa mãn hợp
-đồng này. Một overload không liên quan sẽ không được tính. Trường tùy chọn
-`returnType` sử dụng `format_type`: ví dụ `bigint`, trong khi `type` trong
-catalog của cột là `int8`.
+`routines` ràng buộc mỗi hàm vô hướng thông thường với `argumentTypes` theo
+đúng thứ tự (mặc định không có tham số), mã băm SHA-256 của `pg_proc.prosrc`,
+ngôn ngữ (`sql` hoặc `plpgsql`), độ biến động (`i`, `s` hoặc `v`) và bảo mật
+kiểu invoker. Các hàm variadic, hàm có tham số mặc định và hàm trả về tập hợp
+(set-returning) không thể đáp ứng hợp đồng này. Một overload không liên quan sẽ
+không được tính. `returnType` tùy chọn sử dụng `format_type`: ví dụ `bigint`,
+trong khi `type` trong catalog của một cột lại là `int8`.
 
-`triggers` của bảng ràng buộc tên hàm, mã băm phần thân đã được rà soát và bitmask
-`tgtype` của PostgreSQL. Trigger phải được bật để thực thi bình thường, áp dụng
-không có mệnh đề `WHEN` hay bộ lọc cột, không có đối số trigger và gọi một hàm
-PL/pgSQL dùng invoker-security trong schema đang kiểm tra có kiểu trả về là `trigger`.
-Dạng viết tắt `immutable` khai báo cấu trúc trigger cấp hàng `BEFORE UPDATE OR DELETE`
-(`type: 27`); phần thân hàm đã được rà soát của nó quyết định hành vi từ chối thực tế.
+`triggers` của bảng ràng buộc tên hàm, mã băm phần thân đã được rà soát và
+bitmask `tgtype` của PostgreSQL. Trigger phải được bật cho việc thực thi thông
+thường, áp dụng mà không có mệnh đề `WHEN` hoặc bộ lọc cột, không có tham số
+trigger và gọi một hàm PL/pgSQL bảo mật kiểu invoker trong schema đang kiểm tra
+trả về `trigger`. Ký hiệu rút gọn `immutable` khai báo dạng trigger cấp dòng
+`BEFORE UPDATE OR DELETE` (`type: 27`); phần thân hàm đã được rà soát của nó sẽ
+quyết định hành vi từ chối thực tế.
 
-Tính `bodySha256` từ phần thân hàm chính xác được cung cấp bởi mã nguồn migration
-đã rà soát. Không suy xuất mã băm kỳ vọng từ hàm đang chạy trực tiếp được kiểm tra:
-làm vậy sẽ chấp nhận sự sai lệch (drift) mà hợp đồng này vốn dùng để phát hiện.
-Bộ kiểm tra đối chiếu các thuộc tính và byte; nó không phân tích ngữ nghĩa SQL tùy ý.
+Hãy tính `bodySha256` từ chính xác phần thân hàm được cung cấp bởi mã nguồn
+migration đã qua rà soát. Không lấy mã băm kỳ vọng từ hàm đang chạy trực tiếp
+khi kiểm tra: làm vậy sẽ chấp nhận chính sự sai lệch (drift) mà hợp đồng này
+nhằm phát hiện. Bộ kiểm tra so sánh các thuộc tính và byte; nó không phân tích
+ngữ nghĩa SQL tùy ý.
 
-Đối với các routine và hàm trigger, `configuration` là tập hợp chính xác các thiết lập
-`pg_proc.proconfig`, mặc định là rỗng. `schemaSearchPath: true` yêu cầu bổ sung
-`pg_catalog, <checked schema>, pg_temp` sử dụng cách trích dẫn định danh của
-PostgreSQL. Các thiết lập có chủ đích khác vẫn phải được khai báo. Điều này gắn
-việc phân giải tên với namespace của component mà không phụ thuộc vào search path
-có thể thay đổi của bên gọi; đây không phải là bằng chứng bảo mật SQL tổng quát.
+Đối với các routine và hàm trigger, `configuration` là tập hợp chính xác các
+thiết lập `pg_proc.proconfig`, mặc định là rỗng. `schemaSearchPath: true` yêu
+cầu bổ sung `pg_catalog, <checked schema>, pg_temp` sử dụng quy tắc trích dẫn
+định danh của PostgreSQL. Các thiết lập có chủ đích khác vẫn phải được khai
+báo. Điều này gắn việc phân giải tên vào namespace của thành phần mà không tin
+tưởng vào `search_path` có thể thay đổi của bên gọi; đây không phải là một bằng
+chứng bảo mật SQL tổng quát.
 
 ### Thời hạn và báo cáo lỗi {#deadlines-and-failure-reporting}
 
-Đối số thứ ba tùy chọn là `PostgresReadinessOptions`:
+Tham số thứ ba tùy chọn là `PostgresReadinessOptions`:
 
-| Tùy chọn | Mặc định | Phạm vi giới hạn |
+| Tùy chọn | Mặc định | Phạm vi |
 | --- | --- | --- |
-| `statementTimeoutMs` | 10,000 ms | Từng câu lệnh PostgreSQL |
-| `lockTimeoutMs` | 1,000 ms | Từng lần chờ khóa PostgreSQL |
+| `statementTimeoutMs` | 10,000 ms | Mỗi câu lệnh PostgreSQL |
+| `lockTimeoutMs` | 1,000 ms | Mỗi lần chờ khóa PostgreSQL |
 
-Cả hai đều nhận số nguyên dương theo mili-giây trong phạm vi PostgreSQL hỗ trợ.
-Các thiết lập này chỉ có phạm vi cục bộ trong transaction và được khôi phục sau đó.
-Chúng **không** phải là thời hạn tổng cho toàn bộ thao tác. Hãy đặt riêng thời gian
-chờ lấy kết nối từ pool hữu hạn, chẳng hạn `connectionTimeoutMillis` của `pg`;
-bên sở hữu pool kiểm soát việc lấy kết nối.
+Cả hai đều nhận giá trị mili-giây là số nguyên dương nằm trong phạm vi được
+PostgreSQL hỗ trợ. Các thiết lập này chỉ có hiệu lực trong phạm vi giao dịch
+và được khôi phục sau đó. Chúng **không** phải là thời hạn tổng cho toàn bộ
+thao tác. Hãy đặt riêng thời gian chờ lấy kết nối hữu hạn cho pool, chẳng hạn
+như `connectionTimeoutMillis` của `pg`; bên sở hữu pool kiểm soát quá trình
+lấy kết nối.
 
-Sự không khớp schema sẽ ném ra `SchemaReadinessError` với `code: 'database_schema_incompatible'`
-ổn định, tên component và từng `violations` riêng lẻ. Các lỗi xác thực, kết nối
-và timeout từ PostgreSQL vẫn giữ nguyên lỗi gốc của chúng. Hãy báo cáo lỗi thực tế
-đó qua luồng kiểm tra sức khỏe/chẩn đoán bình thường của ứng dụng; đừng diễn giải
-một cơ sở dữ liệu không khả dụng thành “schema tương thích”. Quá trình kiểm tra
-không áp dụng DDL, không ghi vào nhật ký migration và không bao giờ tự động sửa
-chữa schema.
+Sự không khớp schema sẽ ném ra `SchemaReadinessError` với mã ổn định
+`code: 'database_schema_incompatible'`, tên thành phần và từng `violations` cụ
+thể. Lỗi xác thực, lỗi kết nối và lỗi quá thời gian của PostgreSQL vẫn giữ
+nguyên lỗi gốc của chúng. Hãy báo cáo lỗi thực tế đó thông qua đường dẫn kiểm
+tra sức khỏe/chẩn đoán bình thường của ứng dụng; đừng diễn giải một cơ sở dữ
+liệu không khả dụng thành “schema tương thích”. Phép kiểm tra không áp dụng DDL,
+không ghi nhật ký migration và không bao giờ tự động sửa chữa schema.
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
 | Tùy chọn       | Kiểu                                                                 |
 | -------------- | -------------------------------------------------------------------- |
 | `connection`   | `DatabaseConnection` — kết nối đơn                                   |
-| `connections`  | `Record<string, DatabaseConnection>` — nhiều kết nối đặt tên         |
+| `connections`  | `Record<string, DatabaseConnection>` — nhiều kết nối có tên          |
 | `kysera`       | `{ core?, repository?, plugins? }` — cấu hình tích hợp Kysera        |
 | `plugins`      | `PluginsConfiguration` — soft-delete / timestamps / audit toàn cục   |
 
 ## `DatabaseConnection` {#databaseconnection}
 
-| Trường            | Kiểu                                                                           |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `name?`           | `string`                                                                       |
-| `dialect`         | `'postgres' \| 'mysql' \| 'sqlite'`                                            |
-| `connection`      | `string \| ConnectionConfig` — URL hoặc đối tượng cấu hình                     |
-| `pool?`           | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }`                        |
-| `debug?`          | `boolean`                                                                      |
-| `plugins?`        | `string[]` — tên các plugin                                                    |
-| `migrationsPath?` | `string`                                                                       |
-| `seedsPath?`      | `string`                                                                       |
-| `coerceBigint?`   | `boolean` — phân tích PG `BIGINT` thành JS `number` nếu an toàn (mặc định `true` cho PG) |
+| Trường            | Kiểu                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `name?`           | `string`                                                          |
+| `dialect`         | `'postgres' \| 'mysql' \| 'sqlite'`                               |
+| `connection`      | `string \| ConnectionConfig` — URL hoặc đối tượng cấu hình        |
+| `pool?`           | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }`           |
+| `debug?`          | `boolean`                                                         |
+| `plugins?`        | `string[]` — tên các plugin                                       |
+| `migrationsPath?` | `string`                                                          |
+| `seedsPath?`      | `string`                                                          |
+| `coerceBigint?`   | `boolean` — chuyển `BIGINT` của PG thành `number` trong JS nếu an toàn (mặc định `true` cho PG) |
 
-## Mẫu Repository — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
+## Mô hình Repository — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
 
 ```typescript
 import { Repository, SoftDelete, Timestamps, Audit } from '@omnitron-dev/titan-database';
@@ -332,27 +339,27 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 
 ### Các phương thức kế thừa {#inherited-methods}
 
-| Phương thức                                     | Mục đích                                      |
-| ----------------------------------------------- | --------------------------------------------- |
-| `findById(id)`                                  | Lấy theo khóa chính (`null` nếu không tồn tại) |
-| `findByIds(ids[])`                              | Lấy nhiều bản ghi theo khóa chính             |
-| `create(data)` / `createMany(data[])`          | Chèn một / nhiều bản ghi (trả về các hàng đã chèn) |
-| `update(id, data)`                              | Cập nhật theo id (trả về hàng hoặc `null`)    |
-| `delete(id)`                                    | Xóa cứng theo id (trả về `boolean`)           |
-| `softDelete(id)` / `restore(id)`               | Xóa mềm / khôi phục (yêu cầu `@SoftDelete`)   |
-| `list(options?)`                                | Danh sách phân trang theo offset → `OffsetPaginatedResult` |
-| `findWhere(where, options?)`                    | Mệnh đề `WHERE` động (qua các toán tử của `@kysera/repository`) |
-| `findOneWhere(where)` / `countWhere(where)`     | Khớp một bản ghi / đếm theo `WHERE`           |
-| `updateWhere(where, data)` / `deleteWhere(where)` | Cập nhật / xóa hàng loạt theo `WHERE` (trả về số lượng) |
-| `exists(id)` / `count()`                        | Kiểm tra tồn tại / đếm số hàng                |
-| `upsert(data, options)` / `upsertMany(data[], options)` | Chèn hoặc cập nhật                     |
+| Phương thức                                     | Mục đích                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------- |
+| `findById(id)`                                  | Truy xuất theo khóa chính (`null` nếu không tồn tại)        |
+| `findByIds(ids[])`                              | Truy xuất nhiều bản ghi theo khóa chính                     |
+| `create(data)` / `createMany(data[])`          | Chèn một / nhiều bản ghi (trả về các hàng đã chèn)          |
+| `update(id, data)`                              | Cập nhật theo id (trả về hàng hoặc `null`)                  |
+| `delete(id)`                                    | Xóa cứng theo id (trả về `boolean`)                         |
+| `softDelete(id)` / `restore(id)`               | Xóa mềm / khôi phục (yêu cầu `@SoftDelete`)                 |
+| `list(options?)`                                | Danh sách phân trang theo offset → `OffsetPaginatedResult`  |
+| `findWhere(where, options?)`                    | Mệnh đề `WHERE` động (qua các toán tử `@kysera/repository`) |
+| `findOneWhere(where)` / `countWhere(where)`     | Tìm một bản ghi khớp / đếm theo `WHERE`                     |
+| `updateWhere(where, data)` / `deleteWhere(where)` | Cập nhật / xóa hàng loạt theo `WHERE` (trả về số lượng)   |
+| `exists(id)` / `count()`                        | Kiểm tra tồn tại / đếm số hàng                              |
+| `upsert(data, options)` / `upsertMany(data[], options)` | Chèn hoặc cập nhật                                    |
 
-### Các thuộc tính truy cập protected {#protected-accessors}
+### Các accessor được bảo vệ {#protected-accessors}
 
 | Thành phần                     | Mục đích                                               |
 | ------------------------------ | ------------------------------------------------------ |
-| `executor`                     | Executor hiện tại — nhận biết transaction              |
-| `inTransaction`                | `true` nếu đang chạy bên trong ngữ cảnh transaction    |
+| `executor`                     | Executor hiện tại — nhận biết ngữ cảnh transaction     |
+| `inTransaction`                | `true` nếu đang chạy bên trong một ngữ cảnh transaction |
 | `transaction`                  | `Transaction<DB>` hiện tại nếu có                      |
 | `hasSoftDelete`                | Cờ plugin (được thiết lập bởi `@SoftDelete`)           |
 | `softDeleteColumn`             | Tên cột (mặc định `'deletedAt'`)                       |
@@ -383,23 +390,23 @@ class ReportsService {
 }
 ```
 
-| Phương thức                                     | Mục đích                                             |
-| ----------------------------------------------- | ---------------------------------------------------- |
-| `getConnection(name?)`                          | `async` — `Kysely<unknown>` có tên hoặc mặc định, nhận biết plugin |
-| `getExecutor(name?, plugins?)`                  | `async` — Kysera executor nhận biết plugin           |
-| `getPool(name?)` / `getPoolMetrics(name?)`      | Pool driver thô / các chỉ số thống kê của pool       |
-| `isConnected(name?)` / `getConnectionNames()`   | Trạng thái kết nối / các tên đã đăng ký              |
-| `close(name?)` / `closeAll()`                   | Dọn dẹp bất đồng bộ một / mọi kết nối (khi tắt ứng dụng) |
+| Phương thức                                     | Mục đích                                                  |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| `getConnection(name?)`                          | `async` — `Kysely<unknown>` theo tên hoặc mặc định có nhận biết plugin |
+| `getExecutor(name?, plugins?)`                  | `async` — Kysera executor có nhận biết plugin             |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | Pool driver thô / số liệu thống kê pool                   |
+| `isConnected(name?)` / `getConnectionNames()`   | Trạng thái kết nối / các tên đã đăng ký                   |
+| `close(name?)` / `closeAll()`                   | Dọn dẹp bất đồng bộ một / toàn bộ kết nối (khi tắt ứng dụng) |
 
 Các transaction được chạy thông qua hàm trợ giúp độc lập `runInTransaction(conn, fn, options?)`
-(bên dưới), **không phải** một phương thức trên manager — hãy truyền cho nó một kết nối từ
+(bên dưới), **không phải** một phương thức trên manager — hãy truyền vào một kết nối từ
 `getConnection()`.
 
 ## Ngữ cảnh transaction {#transaction-context}
 
 Module sử dụng `AsyncLocalStorage` để theo dõi transaction đang hoạt động
-trên mỗi request. Các lời gọi repository bên trong `runInTransaction` sẽ tự động
-sử dụng transaction đó; không cần truyền nối thủ công.
+trên mỗi yêu cầu. Các lời gọi repository bên trong `runInTransaction` tự động
+sử dụng transaction đó; không cần truyền tay qua lại.
 
 ```typescript
 import {
@@ -417,12 +424,12 @@ await runInTransaction(db, async () => {
 
 ### Các hàm trợ giúp {#helpers}
 
-| Hàm                                       | Mục đích                                                |
-| ----------------------------------------- | ------------------------------------------------------- |
-| `runInTransaction(db, fn, options?)`      | Mở một transaction mới và chạy `fn` bên trong nó        |
-| `getExecutor(db)`                         | Trả về transaction hiện tại hoặc kết nối cơ sở          |
-| `getCurrentTransaction()`                 | Transaction hiện tại hoặc `undefined`                   |
-| `isInTransactionContext()`                | Kiểm tra kiểu boolean                                   |
+| Hàm                                       | Mục đích                                                 |
+| ----------------------------------------- | -------------------------------------------------------- |
+| `runInTransaction(db, fn, options?)`      | Mở một transaction mới và chạy `fn` bên trong nó         |
+| `getExecutor(db)`                         | Trả về transaction hiện tại hoặc kết nối cơ sở           |
+| `getCurrentTransaction()`                 | Transaction hiện tại hoặc `undefined`                    |
+| `isInTransactionContext()`                | Kiểm tra boolean                                         |
 | `getTransactionContext()`                 | Toàn bộ ngữ cảnh: độ sâu, thời điểm bắt đầu, tên, tên kết nối |
 
 ## Các decorator {#decorators}
@@ -438,11 +445,11 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 | -------------------------------------- | ---------------------------------------------------------- |
 | `@Repository(table \| config)`         | Đánh dấu một class là repository; config: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (RLS được cấu hình riêng qua `@Policy`) |
 | `@SoftDelete({ column?, includeDeleted?, tables? })` | Hành vi xóa mềm — cột mặc định là `'deletedAt'` |
-| `@Timestamps({ createdAt?, updatedAt? })` | Các cột timestamp được tự động quản lý                  |
-| `@Audit({ table?, captureOldValues?, captureNewValues? })` | Ghi nhật ký audit ở cấp độ hàng         |
+| `@Timestamps({ createdAt?, updatedAt? })` | Tự động quản lý các cột dấu thời gian                  |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | Ghi nhật ký kiểm toán ở cấp độ hàng      |
 | `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | Đánh dấu một class là migration |
 
-### Bảo mật cấp hàng (Row-level security) {#row-level-security}
+### Bảo mật cấp độ hàng {#row-level-security}
 
 ```typescript
 import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
@@ -474,11 +481,11 @@ class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
 }
 ```
 
-### Tiêm phụ thuộc (Injection) {#injection}
+### Tiêm phụ thuộc {#injection}
 
 | Decorator                                | Tác dụng                                |
 | ---------------------------------------- | --------------------------------------- |
-| `@InjectConnection(name?)`               | Tiêm một kết nối có tên                 |
+| `@InjectConnection(name?)`               | Tiêm một kết nối theo tên               |
 | `@InjectDatabaseManager()`               | Tiêm `DatabaseManager`                  |
 | `@InjectRepository(RepoClass)`           | Tiêm một instance repository            |
 
@@ -503,68 +510,79 @@ export class CreateUsersTable {
 }
 ```
 
-`@Migration` ghi lại metadata của class. Module không tự động phát hiện hay thực thi
-các migration khi DI khởi động; `migrationsPath` không lên lịch chạy chúng.
+`@Migration` ghi lại metadata của class. Module không tự động khám phá hoặc thực thi
+các migration khi khởi động DI; `migrationsPath` cũng không lên lịch chạy chúng.
 Hãy chọn một registry và lệnh triển khai tường minh. Các ứng dụng Omnitron sử dụng
 [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md); các ứng dụng
 Titan độc lập sử dụng `@omnitron-dev/titan-database/migration`.
 
-### Một engine thực thi duy nhất {#one-execution-engine}
+### Một engine thực thi thống nhất {#one-execution-engine}
 
-Kysera đảm nhận việc thực thi, ghim kết nối, khóa (locking), lịch sử và checksum.
-Điểm vào migration tinh gọn của Titan tái xuất engine đó và bổ sung các driver
-adapter. Không có bản triển khai transaction hay journal thứ hai nào.
+Kysera phụ trách việc thực thi, gắn kết nối, khóa (locking), lịch sử và checksum.
+Entry point migration thu gọn của Titan xuất lại (re-export) engine đó và bổ sung
+các driver adapter. Không có bản triển khai transaction hay journal thứ hai nào.
 
-`createHardenedRunner` giữ nguyên journal gốc của Titan (`migrations` cùng với
+`createHardenedRunner` giữ nguyên journal Titan ban đầu (`migrations` cùng
 `migration_checksums`), advisory lock và định dạng checksum từ mã nguồn hàm.
-Mặc định, nó chạy transaction theo từng migration và báo lỗi ngay khi có tranh chấp khóa;
-hãy đặt `lockTimeoutMs` để chờ. Phần thân migration, journal và checksum được commit cùng nhau.
-Các checksum cũ được điền bổ sung (backfill) khi ghi theo chính sách tương thích của nó;
-việc kiểm tra chỉ đọc sẽ báo cáo các checksum bị thiếu là chưa được xác minh. Giá trị `checksum`
-tường minh sẽ ghi đè lên cơ chế băm mã nguồn hàm.
+Mặc định nó sử dụng transaction cho từng migration và báo lỗi ngay khi có tranh chấp khóa;
+thiết lập `lockTimeoutMs` nếu muốn chờ. Phần thân migration, journal và checksum được commit cùng nhau.
+Các checksum cũ được điền bù (backfill) khi ghi theo chính sách tương thích; việc kiểm tra chỉ đọc
+sẽ báo cáo các checksum bị thiếu là chưa được xác minh. Giá trị `checksum` tường minh
+sẽ ghi đè việc băm mã nguồn hàm.
 
-Đối với các ứng dụng mới, `createMigrationRunner` của Omnitron sử dụng các giá trị mặc định
-tường minh và một checksum journal nội tuyến kèm thứ tự thực thi. `defineSqlMigration` băm
-nội dung SQL; `transactionMode: 'batch'` làm cho toàn bộ thao tác mang tính nguyên tử ở những nơi
-dialect hỗ trợ tính năng này. Hãy giữ nguyên lịch sử và danh tính khóa hiện có khi áp dụng
-engine này. Xem [các đảm bảo và ví dụ về migration](../../omnitron/migrations.md).
+Đối với các ứng dụng mới, `createMigrationRunner` của Omnitron sử dụng các giá trị mặc định tường minh
+và một checksum journal nội tuyến kèm thứ tự thực thi. `defineSqlMigration` băm nội dung SQL;
+`transactionMode: 'batch'` giúp toàn bộ thao tác trở nên nguyên tử (atomic) ở những nơi
+dialect hỗ trợ. Hãy giữ nguyên lịch sử và danh tính khóa hiện có khi áp dụng engine này. Xem [các đảm bảo và ví dụ migration](../../omnitron/migrations.md).
+
+### Các entry point subpath chuyên biệt {#focused-subpath-entry-points}
+
+Khi một package chỉ cần migration, plugin, các hàm trợ giúp dialect hoặc tiện ích RLS
+mà không muốn kéo theo toàn bộ module Titan DI, hãy import subpath chuyên dụng:
+
+| Entry point | Các thành phần xuất chính |
+| --- | --- |
+| `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
+| `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
+| `@omnitron-dev/titan-database/dialects` | `getAdapter`, `createDialectAdapter`, `registerAdapter`, `postgresAdapter`, `mysqlAdapter`, `sqliteAdapter`, `parseConnectionUrl`, `buildConnectionUrl`, `escapeIdentifier`, `getTables`, `getTableColumns`, `tableExists`, `truncateAllTables`, `isUniqueConstraintError`, `isForeignKeyError`, `isNotNullError` |
+| `@omnitron-dev/titan-database/rls` | `defineRLSSchema`, `rlsPlugin`, `allow`, `deny`, `filter`, `Policy`, `Allow`, `Deny`, `Filter`, `BypassRLS`, `createRLSContext`, `withRLSContext`, `withRLSContextAsync`, `mapAuthToRLSContext`, `withAuthRLSContext`, `withSystemRLSContext`, `RequireRlsContext`, `RlsGuardError` |
 
 ### Ngữ cảnh transaction {#transaction-context-1}
 
 `runInTransaction` và `getExecutor` chỉ lan truyền transaction thuộc về
 cơ sở dữ liệu được yêu cầu. Các tác vụ lồng nhau sử dụng savepoint của Kysera DAL; một cơ sở dữ liệu thứ hai
 sẽ nhận được một transaction độc lập. Việc thử lại toàn bộ transaction sử dụng Kysera Infra và
-ở chế độ opt-in. Rollback thất bại sẽ bảo toàn cả hai nguyên nhân lỗi. Tác vụ xuyên cơ sở dữ liệu không phải là
+ở chế độ tự nguyện kích hoạt (opt-in). Một lần rollback thất bại sẽ bảo toàn cả hai nguyên nhân lỗi. Tác vụ xuyên cơ sở dữ liệu không phải là
 một transaction phân tán: bên gọi phải tự thiết kế cơ chế bù trừ (compensation) một cách tường minh.
 
-## Những thành phần được tái xuất từ `@kysera/*` {#what-comes-through-from-kysera}
+## Những gì được xuất lại từ `@kysera/*` {#what-comes-through-from-kysera}
 
-Gói này tái xuất khoảng sáu mươi biểu tượng từ họ `@kysera`, nhờ đó chúng
-có thể được import từ `@omnitron-dev/titan-database` và người đọc không cần phải
-đoán xem có gói thứ hai nào liên quan hay không. Chúng được liệt kê ở đây theo nguồn gốc
-thay vì mô tả chi tiết — tài liệu riêng của chúng mới là nguồn chuẩn xác, và việc sao chép
-lại ở đây sẽ dễ bị lỗi thời.
+Gói này xuất lại (re-export) khoảng sáu mươi ký hiệu từ họ `@kysera`, để chúng
+có thể được import từ `@omnitron-dev/titan-database` mà người đọc không cần phải
+đoán xem có gói thứ hai nào liên quan hay không. Chúng được liệt kê ở đây theo
+nguồn gốc thay vì mô tả chi tiết — tài liệu riêng của chúng mới là nguồn chuẩn
+xác, và việc sao chép vào đây sẽ nhanh chóng trở nên lỗi thời.
 
 | Từ                    | Thành phần                                                           |
 | --------------------- | -------------------------------------------------------------------- |
 | `@kysera/core`        | ánh xạ lỗi (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), phân trang (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
-| `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (cũng được xuất dưới tên `BaseRepository`), và các hàm trợ giúp toán tử `WHERE` |
+| `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (cũng được export với tên `BaseRepository`), và các hàm trợ giúp toán tử `WHERE` |
 | `@kysera/infra`       | `withRetry`, `withTransactionRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` |
-| `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`            |
+| `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`             |
 | `@kysera/dialects`    | `getAdapter`, `createDialectAdapter`, và các adapter theo từng dialect |
-| plugins               | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                |
-| `kysely`              | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (các kiểu) |
+| plugins               | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                 |
+| `kysely`              | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (các kiểu dữ liệu) |
 
-Ba lớp lỗi của kysera được đổi tên khi đi qua gói này:
-`DatabaseError`, `NotFoundError` và `BadRequestError` được xuất dưới tên
-`KyseraDatabaseError`, `KyseraNotFoundError` và `KyseraBadRequestError`. Các tên
-không có tiền tố KHÔNG hề được xuất từ gói này — nếu bạn cố import
-`NotFoundError` từ đây, lệnh import sẽ thất bại thay vì phân giải nhầm sang thứ gì đó
-chỉ có vẻ giống vậy, và đó chính là kết quả mong muốn: những cái tên đó thuộc về
-hệ thống phân cấp lỗi của riêng ứng dụng bạn hoặc của Titan, còn phiên bản từ driver
-cơ sở dữ liệu là một kiểu khác.
+Ba lớp lỗi của kysera được đổi tên khi xuất qua gói này:
+`DatabaseError`, `NotFoundError` và `BadRequestError` được export dưới tên
+`KyseraDatabaseError`, `KyseraNotFoundError` và `KyseraBadRequestError`. Các
+tên không có tiền tố KHÔNG được export từ gói này — nếu bạn cố dùng
+`NotFoundError` ở đây, câu lệnh import sẽ thất bại thay vì phân giải nhầm sang
+một thứ chỉ trông có vẻ đúng, và đó chính là kết quả mong muốn: những tên đó
+thuộc về hệ thống phân cấp lỗi riêng của ứng dụng hoặc của Titan, còn phiên bản
+từ database driver là một kiểu khác.
 
-## Thứ tự vòng đời plugin {#plugin-lifecycle-ordering}
+## Thứ tự vòng đời của plugin {#plugin-lifecycle-ordering}
 
 ```mermaid
 flowchart LR
@@ -576,9 +594,9 @@ flowchart LR
   SQL --> Done[Return inserted row]
 ```
 
-Đối với thao tác xóa, soft-delete sẽ chặn trước: nó phát hành một câu lệnh UPDATE để
-gán `deleted_at` thay vì DELETE; plugin audit sẽ ghi lại trạng thái
-trước và sau.
+Đối với thao tác xóa, soft-delete sẽ chặn trước: nó phát hành một câu lệnh UPDATE
+gán `deleted_at` thay cho DELETE; sau đó audit plugin sẽ ghi lại trạng thái
+trước và sau khi thay đổi.
 
 ## Các token {#tokens}
 
@@ -587,25 +605,24 @@ trước và sau.
 | `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
 | `DATABASE_MODULE_OPTIONS`              | Gói tùy chọn đã phân giải                              |
 | `DATABASE_CONNECTION`                  | `Kysely<unknown>` mặc định                             |
-| `DATABASE_HEALTH_INDICATOR`            | Chỉ báo sức khỏe cho `titan-health`                    |
+| `DATABASE_HEALTH_INDICATOR`            | Health indicator cho `titan-health`                    |
 | `getDatabaseConnectionToken(name?)`    | Token cho một kết nối có tên                           |
-| `getRepositoryToken(RepoClass)`        | Token cho một instance repository cụ thể               |
+| `getRepositoryToken(RepoClass)`        | Token cho một thể hiện repository cụ thể               |
 
 ## Vòng đời {#lifecycle}
 
 `TitanDatabaseModule` triển khai:
 
-- `async onStop(app)` — `manager.closeAll()` để giải phóng mọi
-  kết nối. Rất quan trọng trong quá trình phát triển có file watcher — nếu không có bước này,
-  việc khởi động lại nhanh liên tục sẽ làm cạn kiệt các slot kết nối PG.
+- `async onStop(app)` — gọi `manager.closeAll()` để giải phóng mọi kết nối.
+  Điều này cực kỳ quan trọng trong quá trình dev khi dùng file watcher — nếu
+  không có nó, các lần khởi động lại liên tiếp sẽ làm cạn kiệt các slot kết nối PG.
 
-## Thêm plugin kysera của riêng bạn {#adding-your-own-kysera-plugins}
+## Thêm các kysera plugin của riêng bạn {#adding-your-own-kysera-plugins}
 
-Các plugin được gắn vào CONNECTION, thông qua `kysera.plugins`. Chúng
-được áp dụng khi executor được khởi tạo, vì vậy mọi truy vấn trên
-kết nối đó đều đi qua chúng — bao gồm cả Kysely viết tay,
-đây là cách các ứng dụng không sử dụng lớp repository cơ sở
-vẫn được áp dụng plugin:
+Các plugin được gắn vào KẾT NỐI, thông qua `kysera.plugins`. Chúng được áp dụng
+khi executor được khởi tạo, nên mọi truy vấn trên kết nối đó đều đi qua chúng —
+bao gồm cả các câu lệnh Kysely viết tay, giúp các ứng dụng không sử dụng lớp
+base repository vẫn được bao phủ:
 
 ```typescript
 TitanDatabaseModule.forRootAsync({
@@ -618,53 +635,52 @@ TitanDatabaseModule.forRootAsync({
 });
 ```
 
-`kysera.plugins` và khối `plugins` tích hợp sẵn được HỢP NHẤT với nhau, không phải
-là các lựa chọn thay thế — việc cấu hình một trong hai không âm thầm loại bỏ
-cái còn lại.
+`kysera.plugins` và khối `plugins` tích hợp sẵn được HỢP NHẤT với nhau chứ
+không loại trừ lẫn nhau — cấu hình một bên sẽ không âm thầm bỏ qua bên còn lại.
 
-:::warning{title="Đã loại bỏ: registerTablePlugins"}
-Trước đây từng có một registry theo từng bảng được ghi chú tại đây, được khuyến nghị
-cho chính trường hợp nêu trên. Các plugin đăng ký qua đó luôn
-bị bỏ qua: `DATABASE_CONNECTION` vốn đã phân giải thành một kysera
-executor, và reader từ chối một cách hợp lý việc bọc lại một kết nối
-đã nhận biết plugin — vì thế reader của chính registry đó
-về mặt cấu trúc là không thể chạm tới được. Nó đã bị xóa thay vì sửa,
-bởi vì `kysera.plugins` mới là con đường hoạt động đúng. Nếu bạn đang
-làm theo một bản sao cũ hơn của trang này, hãy chuyển danh sách plugin vào
-tùy chọn module như hướng dẫn ở trên.
+:::warning{title="Đã gỡ bỏ: registerTablePlugins"}
+Trước đây tài liệu này từng đề cập đến một registry theo từng bảng, được khuyến
+nghị cho chính trường hợp trên. Tuy nhiên, các plugin đăng ký qua đó luôn bị
+bỏ qua: `DATABASE_CONNECTION` vốn đã phân giải thành một kysera executor, và
+trình đọc từ chối bọc thêm một kết nối đã hỗ trợ plugin — nên bản thân trình
+đọc của registry đó không thể nào được chạm tới theo thiết kế. Nó đã bị xóa bỏ
+thay vì sửa, vì `kysera.plugins` mới là cơ chế hoạt động đúng. Nếu bạn đang làm
+theo một bản sao cũ hơn của trang này, hãy chuyển danh sách plugin vào tùy chọn
+module như ở trên.
 :::
 
-## Các mẫu thiết kế cần tránh {#anti-patterns}
+## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Truyền transaction thủ công.** Đừng truyền `tx` làm tham số
-  qua từng tầng một. Hãy dùng `runInTransaction`; các lời gọi repository
-  sẽ tự động nhận transaction từ async context.
-- **Dùng DELETE trần trên bảng soft-delete.** Hãy dùng `delete()` của repo
-  — plugin sẽ biến đổi nó thành câu lệnh UPDATE để đặt `deleted_at`.
-- **Quên `migrationsPath`.** Nếu thiếu nó, trình chạy migration
-  sẽ không có gì để tìm kiếm.
-- **Dùng `@BypassRLS` một cách tùy tiện.** Nó chỉ dành cho các luồng hệ thống
-  (tác vụ dọn dẹp chạy theo cron, script quản trị) — mọi trường hợp sử dụng đều cần
-  lý do giải trình rõ ràng bằng văn bản.
-- **Dùng chung một kết nối cho các khối lượng công việc rất khác nhau.** Lưu lượng OLTP
-  và phân tích (analytics) trên cùng một pool sẽ tranh chấp tài nguyên và làm nghẽn lẫn nhau. Hãy dùng
-  nhiều kết nối được đặt tên riêng.
+- **Truyền transaction thủ công qua từng tầng.** Đừng truyền `tx` làm tham số
+  qua mọi lớp. Hãy dùng `runInTransaction`; các lời gọi repository sẽ tự động lấy
+  transaction từ async context.
+- **Dùng DELETE trần trên các bảng soft-delete.** Hãy dùng `delete()` của repo
+  — plugin sẽ chuyển đổi nó thành câu lệnh UPDATE để gán `deleted_at`.
+- **Quên `migrationsPath`.** Nếu thiếu nó, trình chạy migration sẽ không có gì
+  để tìm kiếm.
+- **Lạm dụng `@BypassRLS` tùy tiện.** Decorator này tồn tại cho các luồng hệ
+  thống (dọn dẹp theo cron, script quản trị) — mỗi trường hợp sử dụng đều cần
+  có lý do giải trình bằng văn bản.
+- **Dùng chung một kết nối cho các khối lượng công việc rất khác nhau.** Lưu
+  lượng OLTP và phân tích trên cùng một pool sẽ tranh giành tài nguyên của
+  nhau. Hãy sử dụng nhiều kết nối có tên riêng.
 
 ## Phụ thuộc liên module {#inter-module-dependencies}
 
 - Sử dụng [`@kysera/*`](https://github.com/kysera) — core / repository
   / rls / soft-delete / timestamps / audit / executor / infra /
   migrations.
-- Các peer dependency cho driver bạn sử dụng: `pg`, `mysql2`, `better-sqlite3`.
-- Bộ chỉ báo sức khỏe tùy chọn tích hợp với [`titan-health`](./health.mdx).
+- Các peer dependency cho những driver bạn sử dụng: `pg`, `mysql2`, `better-sqlite3`.
+- Health indicator tùy chọn tích hợp với [`titan-health`](./health.mdx).
 
 ## Lease điều phối trên PostgreSQL {#postgresql-coordination-leases}
 
-Điểm đầu vào tùy chọn `@omnitron-dev/titan-database/coordination` xuất ra
+Entry point tùy chọn `@omnitron-dev/titan-database/coordination` export
 `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`,
-`LeaseGrant` và `LeaseStore`. Nó import Kysely mà không khởi động Titan DI, Redis hay
-một dịch vụ bầu chọn nào. Hãy áp dụng schema của nó thông qua migration facade do ứng dụng của bạn
-sở hữu; việc khởi tạo một store không bao giờ làm thay đổi schema.
+`LeaseGrant` và `LeaseStore`. Nó import Kysely mà không cần khởi động Titan DI,
+Redis hay một dịch vụ bầu chọn. Hãy áp dụng schema của nó thông qua migration
+facade do ứng dụng của bạn quản lý; việc khởi tạo store không bao giờ làm thay
+đổi schema.
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -698,20 +714,24 @@ async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: 
 }
 ```
 
-Hãy dùng một incarnation duy nhất trong suốt vòng đời của controller. Việc lặp lại yêu cầu chiếm giữ với
-cùng một identity sẽ đối soát lại phản hồi bị thất lạc khi epoch vẫn còn hiệu lực. `renew` trả về
-`null` sau khi hết hạn hoặc bị thay thế; nó không bao giờ cấp một epoch mới. `read` chỉ báo cáo
-một quan sát cơ sở dữ liệu chưa hết hạn. Thao tác giải phóng (release) vẫn giữ lại hàng dữ liệu và epoch.
+Sử dụng một incarnation duy nhất cho suốt vòng đời của controller. Việc lặp lại
+yêu cầu chiếm giữ với cùng một danh tính sẽ đối soát lại phản hồi bị thất lạc
+trong khi epoch vẫn còn hiệu lực. `renew` trả về `null` sau khi hết hạn hoặc bị
+thay thế; nó không bao giờ cấp một epoch mới. `read` chỉ báo cáo kết quả quan
+sát từ cơ sở dữ liệu khi chưa hết hạn. Thao tác giải phóng vẫn giữ lại dòng dữ
+liệu và epoch.
 
-Tất cả các bên tranh chấp đều cần cùng một thực thể PostgreSQL chính có quyền ghi; quá trình failover của nó phải
-bảo toàn được các epoch đã commit. Các thao tác ghi yêu cầu synchronous commit. Thời gian chờ khóa (lock wait) được
-giới hạn ở mức hai giây và câu lệnh SQL ở mức năm giây; hãy cấu hình thêm thời gian chờ lấy kết nối (connection-acquisition timeout)
-hữu hạn trên pool. Các callback được bảo vệ (fenced callback) phải bị giới hạn thời gian
-và thực hiện công việc cơ sở dữ liệu thông qua transaction được cung cấp. I/O bên ngoài không
-được rollback hay ngăn chặn (fence) bởi một SQL transaction: phía nhận nó cần có một hợp đồng tiếp nhận
-nhận biết được epoch (epoch-aware admission contract). Tuyệt đối không xóa các hàng lease để đặt lại quyền sở hữu.
+Tất cả các bên tranh chấp cần trỏ tới cùng một PostgreSQL chính có quyền ghi;
+quá trình failover của nó phải bảo toàn được các epoch đã commit. Các thao tác
+ghi đều yêu cầu synchronous commit. Thời gian chờ khóa được giới hạn ở mức hai
+giây và câu lệnh SQL ở mức năm giây; hãy cấu hình thêm thời gian chờ lấy kết
+nối hữu hạn trên pool. Các fenced callback phải có giới hạn thời gian và thực
+hiện công việc cơ sở dữ liệu thông qua transaction được cung cấp. I/O bên ngoài
+không bị rollback hay ngăn chặn bởi một SQL transaction: phía tiếp nhận nó cần
+có hợp đồng tiếp nhận nhận biết epoch. Không bao giờ xóa các dòng lease để đặt
+lại quyền sở hữu.
 
 ## Xem thêm {#see-also}
 
-- [`titan-health`](./health.mdx) — `DatabaseHealthIndicator` được xuất ra bởi module này
-- [Thực hành tốt nhất / Hiệu năng](../best-practices/performance.md) — N+1, projection, đánh chỉ mục (indexing)
+- [`titan-health`](./health.mdx) — `DatabaseHealthIndicator` được export bởi module này
+- [Thực hành tốt nhất / Hiệu năng](../best-practices/performance.md) — N+1, projection, đánh chỉ mục

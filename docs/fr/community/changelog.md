@@ -6,7 +6,7 @@ title: "Notes de version"
 description: "Ce qui a été livré dans Omnitron, où trouver les sources correspondantes et comment planifier une mise à niveau."
 locale: "fr"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Notes de version {#release-notes}
@@ -79,7 +79,7 @@ Pour consulter chaque version, reportez-vous au [journal des modifications compl
 | Découvrir pourquoi un nœud a déclenché une alerte de stockage | Inspectez les observations RAID et NVMe du nœud Linux signalant dans Console. [Santé du stockage hôte](../omnitron/diagnostics.md#host-storage-health) |
 | Construire un site de documentation | Lumen rend la main entre les pages pendant le rendu parallèle et peut servir une génération publiée sans charger son moteur de rendu. [Rendu d'un corpus volumineux](../lumen/architecture.md#rendering-a-large-corpus) |
 
-La version couvre également les mises à jour de contrôleur, la rétention des versions, Netron React et Prism. Pour la liste complète et les versions antérieures, consultez le [journal des modifications du dépôt](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+La version couvre également les mises à jour de contrôleur, la rétention des versions, Netron React et Prism. Pour la liste complète et les versions antérieures, consultez le [journal des modifications du dépôt](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Associer une installation à sa source {#versioning-policy}
 

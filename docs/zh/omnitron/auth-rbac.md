@@ -6,7 +6,7 @@ title: "认证与 RBAC"
 description: "身份认证、会话、JWT、RBAC 角色与 RLS 上下文传播。"
 locale: "zh"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "b0f1ee78095de57d"
+canonicalSha256: "9c26c97a05c68721"
 ---
 
 # 认证与 RBAC {#auth-rbac}
@@ -349,7 +349,7 @@ Console 目前尚未提供 MFA 注册或验证流程。存储的 `totpEnabled` /
 
 在失去访问权限之前，请先完成安装调试（commission）、配对应用账户，并在 Console 中注册所有者。请将离线恢复码与通行密钥分开保管。恢复功能仅适用于该特定安装实例及已配对账户。
 
-在恢复过程中，所有者需在 Console 中核对账户及操作信息，并使用通行密钥与一个未使用的恢复码进行确认。应用会接收替换密码、吊销该账户的现有会话，并在同一事务中记录结果。若响应丢失，应用副本可读取原始操作的签名回执。取消操作时必须考虑应用已经提交的变更。[应用集成](../titan/modules/auth.mdx#owner-recovery-protocol) · [调试与恢复协议](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+在恢复过程中，所有者需在 Console 中核对账户及操作信息，并使用通行密钥与一个未使用的恢复码进行确认。应用会接收替换密码、吊销该账户的现有会话，并在同一事务中记录结果。若响应丢失，应用副本可读取原始操作的签名回执。取消操作时必须考虑应用已经提交的变更。[应用集成](../titan/modules/auth.mdx#owner-recovery-protocol) · [调试与恢复协议](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket 中的认证 {#auth-in-websockets}
 

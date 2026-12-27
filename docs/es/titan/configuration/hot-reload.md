@@ -6,7 +6,7 @@ title: "Recarga en caliente de la configuración"
 description: "Cambia la configuración sin reiniciar: cuándo hacerlo, cómo y qué tener en cuenta."
 locale: "es"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "df4e2fbfcafd0310"
+canonicalSha256: "46185e8ef954d897"
 ---
 
 # Recarga en caliente de la configuración {#configuration-hot-reload}
@@ -19,7 +19,7 @@ El modelo es deliberadamente sencillo, y conviene conocer su funcionamiento ante
 - El observador utiliza `fs.watch` de Node; **no** existen opciones de sondeo (*polling*) ni de antirrebote (*debounce*).
 - Un cambio de archivo vuelve a cargar y revalidar **toda** la configuración y emite **un solo** evento — no hay comparación (*diffing*) por cada clave hoja.
 
-El resto de esta página explica cada uno de estos puntos en detalle, con referencias al código fuente en [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/main/packages/titan/src/modules/config).
+El resto de esta página explica cada uno de estos puntos en detalle, con referencias al código fuente en [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.40/packages/titan/src/modules/config).
 
 ## Cuándo la recarga en caliente es la herramienta adecuada {#when-hot-reload-is-the-right-tool}
 

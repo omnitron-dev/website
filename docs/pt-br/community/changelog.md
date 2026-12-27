@@ -6,7 +6,7 @@ title: "Notas de lançamento"
 description: "O que foi entregue no Omnitron, onde encontrar o código-fonte correspondente e como planejar uma atualização."
 locale: "pt-br"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Notas de lançamento {#release-notes}
@@ -84,7 +84,7 @@ Para todas as versões, consulte o [changelog completo](https://github.com/omnit
 | Descobrir por que um nó emitiu um alerta de armazenamento | Inspecione as observações de RAID e NVMe do nó Linux relator no Console. [Saúde do armazenamento do host](../omnitron/diagnostics.md#host-storage-health) |
 | Construir um site de documentação | O Lumen cede execução entre páginas durante a renderização paralela e pode servir uma geração publicada sem carregar seu renderizador. [Renderizando um corpus grande](../lumen/architecture.md#rendering-a-large-corpus) |
 
-O lançamento também abrange atualizações do controlador, retenção de releases, Netron React e Prism. Para a lista completa e lançamentos anteriores, leia o [changelog do repositório](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+O lançamento também abrange atualizações do controlador, retenção de releases, Netron React e Prism. Para a lista completa e lançamentos anteriores, leia o [changelog do repositório](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Corresponder uma instalação ao seu código-fonte {#versioning-policy}
 

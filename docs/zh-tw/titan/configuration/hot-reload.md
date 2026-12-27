@@ -6,7 +6,7 @@ title: "設定熱重載"
 description: "無須重新啟動即可變更設定 — 使用時機、設定方式與注意事項。"
 locale: "zh-tw"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "df4e2fbfcafd0310"
+canonicalSha256: "46185e8ef954d897"
 ---
 
 # 設定熱重載 {#configuration-hot-reload}
@@ -19,7 +19,7 @@ canonicalSha256: "df4e2fbfcafd0310"
 - 監看器使用 Node 的 `fs.watch`；**沒有**輪詢（polling）或防抖動（debounce）選項。
 - 檔案變更會重新載入並重新驗證**整份**設定，並觸發**單一**事件 — 不會針對個別葉節點鍵（leaf key）進行差異比對。
 
-本頁其餘內容將詳細介紹上述各項機制，並附上 [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/main/packages/titan/src/modules/config) 的原始碼參考。
+本頁其餘內容將詳細介紹上述各項機制，並附上 [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.40/packages/titan/src/modules/config) 的原始碼參考。
 
 ## 何時適合使用熱重載 {#when-hot-reload-is-the-right-tool}
 

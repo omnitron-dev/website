@@ -2,11 +2,11 @@
 sidebar_position: 5
 id: "id/utilities/msgpack"
 slug: "/id/docs/utilities/msgpack"
-title: "Serialisasi msgpack"
-description: "Menyandikan nilai RPC biner, mendaftarkan tipe JavaScript, dan membaca frame MessagePack."
+title: "Utilitas msgpack"
+description: "Enkode nilai RPC biner, daftarkan tipe JavaScript, dan baca frame MessagePack."
 locale: "id"
 canonicalId: "utilities/msgpack"
-canonicalSha256: "c69910eff62db047"
+canonicalSha256: "d6ee5bd6278b38d0"
 ---
 
 # @omnitron-dev/msgpack {#omnitron-dev-msgpack}
@@ -15,11 +15,16 @@ canonicalSha256: "c69910eff62db047"
 pnpm add @omnitron-dev/msgpack
 ```
 
-Netron menggunakan paket ini untuk menyandikan argumen dan hasil RPC. Serializer bawaan menangani data biasa dan menyediakan codec ekstensi untuk nilai JavaScript seperti `Date`, `Map`, `Set`, dan `BigInt`.
+Netron menggunakan paket ini untuk mengenkode argumen dan hasil RPC. Serializer
+default menangani data polos serta menyediakan codec ekstensi untuk nilai
+JavaScript seperti `Date`, `Map`, `Set`, dan `BigInt`.
 
 ## Memilih format wire {#why-messagepack-not-json}
 
-Gunakan MessagePack ketika peer mengharapkan payload biner atau kedua peer berbagi codec ekstensi. JSON praktis untuk konfigurasi yang mudah dibaca manusia, log, dan klien HTTP. Untuk batas lintas bahasa, sepakati representasi tanggal, bilangan bulat, dan nilai ekstensi dengan endpoint lainnya.
+Gunakan MessagePack ketika peer mengharapkan payload biner atau kedua peer
+berbagi codec ekstensi yang sama. JSON praktis untuk konfigurasi yang mudah
+dibaca manusia, log, dan klien HTTP. Untuk batas lintas bahasa, sepakati
+representasi tanggal, integer, dan nilai ekstensi dengan endpoint lainnya.
 
 ## Mulai cepat {#quick-start}
 
@@ -43,26 +48,31 @@ result.roles instanceof Map;               // true
 typeof result.amount === 'bigint';         // true
 ```
 
-Serializer bawaan mendaftarkan tipe ekstensi yang digunakan dalam contoh ini.
+Serializer default mendaftarkan tipe ekstensi yang digunakan dalam contoh ini.
 
-## Tipe bawaan native {#built-in-native-types}
+## Tipe bawaan {#built-in-native-types}
 
-| Tipe | Ext id | Catatan |
+| Tipe | Id ekstensi | Catatan |
 | ---- | ------ | ----- |
-| `Error` (termasuk subkelas) | 126 | name + stack + message + own-fields kustom |
+| `Error` (termasuk subkelas) | 126 | name + stack + message + field milik sendiri kustom |
 | `Date` | 125 | epoch ms uint64 |
-| `Map<K, V>` | 124 | Kunci dapat berupa tipe apa pun yang dapat disandikan |
+| `Map<K, V>` | 124 | Kunci dapat berupa tipe apa pun yang dapat dienkode |
 | `Set<T>` | 123 | |
 | `RegExp` | 121 | Sumber + flag |
-| `BigInt` | 120 | Presisi arbitrer (disandikan sebagai string) |
+| `BigInt` | 120 | Presisi sembarang (dienkode sebagai string) |
 | `Long` | 119 | Integer 64-bit melalui pustaka `long` |
-| `Buffer` | format bin | Input biner ke encoder. Decoder juga membaca byte tersandi dari view `Uint8Array`. |
+| `Buffer` | format bin | Input biner ke enkoder. Dekoder juga membaca byte yang dienkode dari view `Uint8Array`. |
 
-Didaftarkan oleh `registerCommonTypesFor()` pada `serializer` bawaan saat waktu impor, sehingga `encode`/`decode` langsung menanganinya tanpa konfigurasi tambahan.
+Didaftarkan oleh `registerCommonTypesFor()` pada `serializer` default saat
+waktu impor, sehingga `encode`/`decode` menanganinya secara langsung.
 
 ## Ekstensi kustom {#custom-extensions}
 
-Daftarkan tipe Anda sendiri pada `Serializer` dengan ID unik. Tipe pengguna menggunakan **1–99** (100–109 dicadangkan untuk Netron, 110–118 untuk tipe internal, 119–126 untuk tipe bawaan di atas; rentang yang valid adalah 0–127). Callback `encode` **menulis ke buffer yang disediakan**; `decode` membaca darinya:
+Daftarkan tipe Anda sendiri pada sebuah `Serializer` dengan id yang unik. Tipe
+pengguna menggunakan **1–99** (100–109 dicadangkan untuk Netron, 110–118 untuk
+tipe internal, 119–126 untuk tipe bawaan di atas; rentang yang valid adalah
+0–127). Callback `encode` **menulis ke dalam buffer yang disediakan**;
+`decode` membaca darinya:
 
 ```typescript
 import { Serializer, registerCommonTypesFor } from '@omnitron-dev/msgpack';
@@ -92,13 +102,19 @@ const data = serializer.encode(new GeoPoint(51.5, -0.12));   // Uint8Array
 const point = serializer.decode(data);   // GeoPoint { lat: 51.5, lng: -0.12 }
 ```
 
-`new Serializer()` kosong dimulai tanpa tipe apa pun — panggil `registerCommonTypesFor` jika Anda juga memerlukan tipe native. Penerima memerlukan pendaftaran yang sama untuk mendekode tipe tersebut dengan benar.
+Pemanggilan `new Serializer()` polos dimulai dalam keadaan kosong — panggil
+`registerCommonTypesFor` jika Anda juga membutuhkan tipe bawaan. Penerima
+memerlukan pendaftaran yang sama untuk mendekode tipe tersebut dengan benar.
 
 ## Membaca pesan {#safe-decoding--trydecode}
 
-`tryDecode` membaca nilai pertama. Fungsi ini mengembalikan `null` untuk input yang tidak lengkap dan untuk galat dekode. Gunakan `decode` saat Anda memerlukan galat untuk satu frame lengkap. Pemanggil memiliki buffer input di antara pemanggilan.
-
-Pada `main`, `bytesConsumed` adalah panjang nilai pertama yang disandikan. Pemanggil dapat menyimpan sisa byte untuk pembacaan berikutnya. Contoh ini menggunakan dua pesan lengkap agar batasnya terlihat jelas.
+`tryDecode` membaca nilai pertama dan mengembalikan `{ value, bytesConsumed }`
+di mana `bytesConsumed` adalah panjang byte tepat dari nilai yang dienkode
+tersebut. Fungsi ini mengembalikan `null` untuk input yang tidak lengkap atau
+error dekode. Gunakan `decode` ketika Anda memerlukan error yang dilempar untuk
+sebuah frame lengkap. Pemanggil memiliki buffer input di antara pemanggilan dan
+dapat memotong sisa byte dengan `subarray(message.bytesConsumed)`. Contoh ini
+menggunakan dua pesan lengkap agar batasnya terlihat jelas.
 
 ```typescript
 import { encode, tryDecode } from '@omnitron-dev/msgpack';
@@ -117,22 +133,30 @@ if (message) {
 }
 ```
 
-Pada npm `0.4.12`, berikan `tryDecode` satu frame lengkap dalam satu waktu. Rilis tersebut melaporkan panjang buffer yang diberikan. Pada `main`, helper tingkat atas juga memperhatikan offset baca `SmartBuffer` saat ini. Gunakan `serializer.decode(cursor)` untuk memajukan kursor saat Anda membaca.
+Helper tingkat atas `decode` dan `tryDecode` juga menghormati offset baca saat
+ini milik `SmartBuffer`. Gunakan `serializer.decode(cursor)` ketika Anda ingin
+memajukan kursor `SmartBuffer` secara langsung di tempat saat membaca.
 
 ## Mengukur performa {#performance}
 
-Lakukan benchmark pada payload dan runtime yang Anda deploy. Permintaan RPC singkat, koleksi besar, dan ekstensi terdaftar menguji jalur eksekusi yang berbeda. Paket ini membandingkan penyandian dan pendekodean secara terpisah. Dari checkout Omni yang sudah di-build, jalankan
+Lakukan benchmark terhadap payload dan runtime yang Anda deploy. Permintaan RPC
+yang singkat, koleksi yang besar, dan ekstensi yang terdaftar menguji jalur yang
+berbeda. Paket ini membandingkan enkoding dan dekoding secara terpisah. Dari
+checkout Omni yang sudah di-build, jalankan
 
 ```sh
 node packages/msgpack/bench/mixed-workload.js
 node packages/msgpack/bench/large-arrays.js
 ```
 
-Pengukuran dekode pada `main` menggunakan input yang telah disandikan sebelumnya. Catat versi Node, beban kerja, dan ukuran output saat membandingkan dua revisi.
+Pengukuran dekode menggunakan input yang telah dienkode sebelumnya. Catat versi
+Node, beban kerja, dan ukuran output saat membandingkan dua revisi.
 
-## Round-trip galat {#error-round-trips}
+## Round-trip error {#error-round-trips}
 
-`Error` (dan subkelas standarnya) disandikan oleh handler ext-type 126 bawaan — `name`, `message`, `stack`, dan setiap field **own** kustom semuanya tetap dipertahankan:
+`Error` (beserta subkelas standarnya) dienkode oleh handler bawaan ext-type 126
+— `name`, `message`, `stack`, serta semua field **milik sendiri** kustom tetap
+bertahan:
 
 ```typescript
 const err = new TypeError('must be a valid email');
@@ -147,11 +171,18 @@ decoded.field;                  // 'email' — custom field preserved
 decoded.stack;                  // original server-side stack string
 ```
 
-String stack di sisi server dipertahankan — berguna untuk debugging terdistribusi. Perhatikan bahwa konstruktor dicocokkan dengan tabel kecil kelas galat **bawaan** (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `EvalError`, `URIError`); `class FooError extends Error` kustom mempertahankan data dan `.name` miliknya dalam round-trip, tetapi didekode kembali sebagai `Error` biasa, bukan sebagai `FooError`. Tidak ada metode `registerError` pada `Serializer`.
+String stack sisi server dipertahankan — berguna untuk debugging terdistribusi.
+Perhatikan bahwa konstruktor dicocokkan terhadap tabel kecil kelas error
+**bawaan** (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`,
+`EvalError`, `URIError`); sebuah `class FooError extends Error` kustom melakukan
+round-trip terhadap data dan `.name`-nya, tetapi didekode kembali sebagai
+`Error` biasa, bukan sebagai `FooError`. Tidak ada metode `registerError` pada
+`Serializer`.
 
 ## SmartBuffer {#smartbuffer}
 
-Buffer-builder internal yang membesar otomatis, diekspor dari subjalur `./smart-buffer`:
+Builder buffer internal yang bertumbuh otomatis, diekspor dari subjalur
+`./smart-buffer`:
 
 ```typescript
 import { SmartBuffer } from '@omnitron-dev/msgpack/smart-buffer';
@@ -171,43 +202,57 @@ const reader = SmartBuffer.wrap(out);
 reader.readUInt32BE();                // 0xdeadbeef
 ```
 
-Menyediakan metode bertipe `writeXxx` / `readXxx` (UInt8/Int8, 16/32-bit BE, 64-bit BE melalui `long`, float/double) ditambah `toBuffer()`, `getRemainingBuffer()`, serta konstruktor statis `SmartBuffer.wrap()` / `SmartBuffer.fromBuffer()`. Membesar secara otomatis; tidak perlu menentukan ukuran di awal.
+Menyediakan metode bertipe `writeXxx` / `readXxx` (UInt8/Int8, 16/32-bit BE,
+64-bit BE melalui `long`, float/double) ditambah `toBuffer()`,
+`getRemainingBuffer()`, serta konstruktor statis `SmartBuffer.wrap()` /
+`SmartBuffer.fromBuffer()`. Bertumbuh otomatis; tidak perlu menentukan ukuran
+di awal.
 
 ## Permukaan API {#api-surface}
 
 | Ekspor | Kegunaan |
 | --- | --- |
-| `encode(value)` | Menyandikan satu nilai dengan serializer bawaan bersama. |
-| `decode(bytes)` | Membaca nilai atau melempar galat dekode. |
-| `tryDecode(bytes)` | Membaca nilai beserta panjang byte yang dikonsumsi, atau mengembalikan `null`. Lihat [Membaca pesan](#safe-decoding--trydecode) untuk pembingkaian khusus rilis. |
-| `serializer` | Mengakses serializer bersama beserta ekstensi yang terdaftar di dalamnya. |
+| `encode(value)` | Mengenkode satu nilai dengan serializer default bersama. |
+| `decode(bytes)` | Membaca nilai atau melempar error dekode. |
+| `tryDecode(bytes)` | Membaca nilai dan `bytesConsumed` tepatnya, atau mengembalikan `null`. Lihat [Membaca pesan](#safe-decoding--trydecode). |
+| `serializer` | Mengakses serializer bersama dan ekstensi yang terdaftar di dalamnya. |
 | `Serializer` | Membuat registri codec independen dengan ekspor bernama ini. |
-| `registerCommonTypesFor(instance)` | Mendaftarkan ekstensi JavaScript umum milik paket pada suatu instans. |
+| `registerCommonTypesFor(instance)` | Mendaftarkan ekstensi JavaScript umum milik paket ini pada sebuah instans. |
 | `SmartBuffer` | Membangun atau membaca urutan byte. Impor dari `@omnitron-dev/msgpack/smart-buffer`. |
 
-## Tempat penggunaannya {#where-its-used-in-the-stack}
+## Di mana paket ini digunakan {#where-its-used-in-the-stack}
 
-Serializer paket Netron milik Titan dan klien browser Netron masing-masing mengonfigurasi sebuah `Serializer` dengan codec yang dibagikan oleh peer mereka. Lapisan paket juga mendefinisikan referensi layanan dan galat bertipe. [Serialisasi Netron](../titan/netron/serialization.md)
+Serializer paket Netron milik Titan dan klien browser Netron masing-masing
+mengonfigurasi sebuah `Serializer` dengan codec yang dibagikan oleh peer mereka.
+Lapisan paket juga mendefinisikan referensi layanan dan error bertipe.
+[Serialisasi Netron](../titan/netron/serialization.md)
 
 ## Kompatibilitas wire {#spec-compliance}
 
-Objek biasa menyandikan kunci string enumerable miliknya sendiri. Pada `main`, hingga 15 pasangan menggunakan `fixmap`, 16 hingga 65.535 menggunakan `map16`, dan objek yang lebih besar menggunakan `map32`. Pengujian dua arah mencakup 65.535, 65.536, dan 70.000 pasangan dengan `@msgpack/msgpack`. Setiap peer Omnitron yang mengirim atau menerima map di atas 65.535 pasangan memerlukan perbaikan dari `main`. [Format map MessagePack](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
+Objek polos mengenkode kunci string enumerable miliknya sendiri: hingga 15
+pasangan menggunakan `fixmap`, 16 hingga 65.535 menggunakan `map16`, dan objek
+yang lebih besar menggunakan `map32`. Pengujian dua arah mencakup 65.535,
+65.536, dan 70.000 pasangan dengan `@msgpack/msgpack`.
+[Format map MessagePack](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
 
-`Map` JavaScript menggunakan ekstensi 124 dan mempertahankan tipe kuncinya. Peer yang menggunakan implementasi lain memerlukan codec yang sesuai untuk nilai ekstensi Omnitron.
+Sebuah `Map` JavaScript menggunakan ekstensi 124 dan mempertahankan tipe
+kuncinya. Peer yang menggunakan implementasi lain memerlukan codec yang cocok
+untuk nilai ekstensi Omnitron.
 
-## Kapan menggunakan MessagePack vs JSON {#when-to-use-vs-json}
+## Kapan menggunakan MessagePack dibanding JSON {#when-to-use-vs-json}
 
 | Gunakan MessagePack | Gunakan JSON |
 | --------------- | -------- |
-| RPC yang membutuhkan tipe tetap utuh saat round-trip | API HTTP yang mudah di-debug di browser |
-| Penyimpanan yang memprioritaskan ukuran | Berkas konfigurasi |
-| Payload yang didominasi data biner | Log yang mudah dibaca manusia |
+| RPC di mana tipe harus melalui round-trip | API HTTP yang dapat di-debug di browser |
+| Penyimpanan di mana ukuran menjadi pertimbangan | File konfigurasi |
+| Payload yang dominan biner | Log yang mudah dibaca manusia |
 | Lintas bahasa dengan menjaga struktur | Standar web (REST, GraphQL) |
 
-Untuk Omnitron sendiri: MessagePack digunakan untuk wire, JSON untuk lapisan konfigurasi / inspeksi manusia.
+Untuk Omnitron sendiri: MessagePack untuk lapisan wire, JSON untuk lapisan
+konfigurasi / inspeksi manusia.
 
 ## Lihat juga {#see-also}
 
-- [Transpor Netron](../frontend/netron/transports.md) — menggunakan paket ini sebagai format wire bawaan
+- [Transport Netron](../frontend/netron/transports.md) — menggunakan ini sebagai format wire default
 - [common](./common.md) — utilitas sejenis
-- [eventemitter](./eventemitter.md) — digunakan bersama di titan-events
+- [eventemitter](./eventemitter.md) — digunakan bersama dalam titan-events

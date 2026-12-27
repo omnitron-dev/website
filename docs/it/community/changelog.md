@@ -6,7 +6,7 @@ title: "Note di rilascio"
 description: "Le novità introdotte in Omnitron, dove trovare il codice sorgente corrispondente e come pianificare un aggiornamento."
 locale: "it"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Note di rilascio {#release-notes}
@@ -80,7 +80,7 @@ Per ogni versione, consulta il [changelog completo](https://github.com/omnitron-
 | Scoprire perché un nodo ha generato un avviso di storage | Esamina nella Console le osservazioni RAID e NVMe del nodo Linux che ha inviato la segnalazione. [Integrità dello storage dell'host](../omnitron/diagnostics.md#host-storage-health) |
 | Creare un sito di documentazione | Lumen cede il controllo tra una pagina e l'altra durante il rendering parallelo e può servire una generazione pubblicata senza caricare il proprio renderer. [Rendering di un corpus esteso](../lumen/architecture.md#rendering-a-large-corpus) |
 
-La release include inoltre aggiornamenti del controller, conservazione delle release, Netron React e Prism. Per l'elenco completo e le versioni precedenti, consulta il [changelog del repository](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+La release include inoltre aggiornamenti del controller, conservazione delle release, Netron React e Prism. Per l'elenco completo e le versioni precedenti, consulta il [changelog del repository](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Associare un'installazione al relativo sorgente {#versioning-policy}
 

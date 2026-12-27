@@ -105,13 +105,12 @@ registration to decode the type correctly.
 
 ## Reading a message {#safe-decoding--trydecode}
 
-`tryDecode` reads the first value. It returns `null` for incomplete input and
-for a decoding error. Use `decode` when you need the error for a complete
-frame. The caller owns the input buffer between calls.
-
-On `main`, `bytesConsumed` is the length of the first encoded value. A caller
-can keep the remaining bytes for its next read. This example uses two complete
-messages so the boundary is visible.
+`tryDecode` reads the first value and returns `{ value, bytesConsumed }` where
+`bytesConsumed` is the exact byte length of that encoded value. It returns
+`null` for incomplete input or a decoding error. Use `decode` when you need the
+thrown error for a complete frame. The caller owns the input buffer between
+calls and can slice remaining bytes with `subarray(message.bytesConsumed)`.
+This example uses two complete messages so the boundary is visible.
 
 ```typescript
 import { encode, tryDecode } from '@omnitron-dev/msgpack';
@@ -130,10 +129,9 @@ if (message) {
 }
 ```
 
-With npm `0.4.12`, give `tryDecode` one complete frame at a time. That release
-reports the length of the supplied buffer. On `main` the top-level helpers
-also respect a `SmartBuffer`’s current read offset. Use
-`serializer.decode(cursor)` to advance the cursor as you read.
+The top-level `decode` and `tryDecode` helpers also respect a `SmartBuffer`'s
+current read offset. Use `serializer.decode(cursor)` when you want to advance
+the `SmartBuffer` cursor in place as you read.
 
 ## Measuring performance {#performance}
 
@@ -146,7 +144,7 @@ node packages/msgpack/bench/mixed-workload.js
 node packages/msgpack/bench/large-arrays.js
 ```
 
-Decode measurements on `main` use pre-encoded input. Record the Node version,
+Decode measurements use pre-encoded input. Record the Node version,
 workload and output size when comparing two revisions.
 
 ## Error round-trips {#error-round-trips}
@@ -211,7 +209,7 @@ sizing needed.
 | --- | --- |
 | `encode(value)` | Encode one value with the shared default serializer. |
 | `decode(bytes)` | Read a value or throw a decoding error. |
-| `tryDecode(bytes)` | Read a value and its consumed length, or return `null`. See [Reading a message](#safe-decoding--trydecode) for release-specific framing. |
+| `tryDecode(bytes)` | Read a value and its exact `bytesConsumed`, or return `null`. See [Reading a message](#safe-decoding--trydecode). |
 | `serializer` | Access the shared serializer and its registered extensions. |
 | `Serializer` | Create an independent codec registry with this named export. |
 | `registerCommonTypesFor(instance)` | Register the package's common JavaScript extensions on an instance. |
@@ -225,11 +223,10 @@ service references and typed errors. [Netron serialization](../titan/netron/seri
 
 ## Wire compatibility {#spec-compliance}
 
-Plain objects encode their own enumerable string keys. On `main`, up to 15
-pairs use `fixmap`, 16 through 65,535 use `map16`, and larger objects use
-`map32`. Bidirectional tests cover 65,535, 65,536 and 70,000 pairs with
-`@msgpack/msgpack`. Each Omnitron peer that sends or receives a map above
-65,535 pairs needs the fix from `main`. [MessagePack map formats](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
+Plain objects encode their own enumerable string keys: up to 15 pairs use
+`fixmap`, 16 through 65,535 use `map16`, and larger objects use `map32`.
+Bidirectional tests cover 65,535, 65,536 and 70,000 pairs with
+`@msgpack/msgpack`. [MessagePack map formats](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
 
 A JavaScript `Map` uses extension 124 and preserves the types of its keys.
 Peers using another implementation need matching codecs for Omnitron's

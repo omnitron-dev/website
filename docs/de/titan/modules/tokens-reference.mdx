@@ -6,7 +6,7 @@ title: "Token- und RPC-Referenz"
 description: "Alle Injection-Tokens und bereitgestellten RPC-Services über alle Module hinweg."
 locale: "de"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "dd7cc2b773ed85bc"
+canonicalSha256: "86b650dd88cb4455"
 ---
 
 # Token- und RPC-Referenz {#tokens-rpc-reference}
@@ -319,7 +319,7 @@ nach außen frei oder schalten Sie eine Auth-Only-Middleware davor).
 
 ## Health-RPC-Methoden {#health-rpc-surface--health100}
 
-Fragen Sie `Health@1.0.0` für einen vollständigen Bericht, Liveness oder Readiness ab. Die [Service-Implementierung](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) legt fest, welche Methoden anonyme Aufrufe akzeptieren.
+Fragen Sie `Health@1.0.0` für einen vollständigen Bericht, Liveness oder Readiness ab. Die [Service-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan-health/src/health.rpc-service.ts) legt fest, welche Methoden anonyme Aufrufe akzeptieren.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

@@ -317,7 +317,7 @@ port externally, or front it with auth-only middleware).
 
 ## Health RPC methods {#health-rpc-surface--health100}
 
-Query `Health@1.0.0` for a full report, liveness or readiness. The [service implementation](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts) declares which methods accept anonymous calls.
+Query `Health@1.0.0` for a full report, liveness or readiness. The [service implementation](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan-health/src/health.rpc-service.ts) declares which methods accept anonymous calls.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

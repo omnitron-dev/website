@@ -2,10 +2,10 @@
 id: "it/titan/modules/auth"
 slug: "/it/docs/titan/modules/auth"
 title: "Modulo titan-auth"
-description: "Configura la verifica JWT e collega l'identità autenticata alle chiamate di servizio Titan."
+description: "Configura la verifica JWT e collega l'identità autenticata alle chiamate ai servizi Titan."
 locale: "it"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "3f4a9f8559ab509e"
+canonicalSha256: "293dbae06444425b"
 ---
 
 # titan-auth {#titan-auth}
@@ -13,38 +13,66 @@ canonicalSha256: "3f4a9f8559ab509e"
 <span class="module-badge">ufficiale · @omnitron-dev/titan-auth</span>
 
 :::info
-Questa pagina illustra la verifica JWT, la selezione delle chiavi, il caching e i token di risorsa firmati. Il login generale dell'account e l'emissione delle sessioni spettano a un'applicazione o a un preset. Per la superficie di **autorizzazione** (permessi, ruoli, ABAC, override per singolo utente, bridge RLS, audit), inizia dalla sezione [Autenticazione e Autorizzazione](../../auth/index.md) — `titan-auth` è la base su cui si poggia.
+Questa pagina tratta la verifica JWT, la selezione delle chiavi, il caching e i token firmati per le risorse. Il login generale degli account e l'emissione delle sessioni appartengono a un'applicazione o a un preset. Per la superficie di **autorizzazione** (permessi, ruoli, ABAC, override per utente, bridge RLS, audit), inizia dalla sezione [Autenticazione e Autorizzazione](../../auth/index.md) — `titan-auth` è la base su cui si poggia.
 
-Per la migrazione da un deployment precedente al claim `pv`, consulta la [guida alla migrazione Auth v1 → v2](../migrations/auth-1-to-2.md).
+Per eseguire la migrazione da un deployment precedente al claim `pv`, consulta la [guida alla migrazione Auth v1 → v2](../migrations/auth-1-to-2.md).
 :::
 
-Autenticazione JWT con supporto per HS256 / RS256 / ES256, JWKS remoto,
-rotazione multi-chiave tramite l'header `kid`, una cache LRU per i token, servizio
-di URL firmati e middleware Bearer/API-key. La verifica e i token di risorsa firmati utilizzano `jose`. La mappa delle chiavi di verifica
-accetta più segreti HS256; è l'applicazione a fornire le chiavi e la policy di rotazione.
+Autenticazione JWT con supporto HS256 / RS256 / ES256, JWKS remoti, rotazione multi-chiave tramite header `kid`, una cache LRU per i token, servizio di URL firmati e middleware per Bearer/API-key. La verifica e i token firmati per le risorse utilizzano `jose`. La mappa delle chiavi di verifica accetta più segreti HS256; l'applicazione fornisce le chiavi e la policy di rotazione.
 
 ```bash
 pnpm add @omnitron-dev/titan-auth
 ```
 
-## Quando serve {#when-you-need-it}
+## Quando ti serve {#when-you-need-it}
 
-- **Autenticazione API in ingresso.** Valida i token Bearer o le API key a ogni
-  chiamata RPC senza ripetere la decodifica sul percorso critico.
-- **Comunicazione interna service-to-service.** Usa il percorso con chiave di servizio per
-  client macchina attendibili.
-- **URL firmati.** URL di download o webhook firmati e a validità limitata nel tempo che
-  non richiedono una ricerca della sessione lato server.
-- **Rotazione delle chiavi senza downtime.** Ruota le chiavi di firma senza forzare
-  un nuovo login tramite il registro dell'header `kid`.
+- **Autenticazione API in ingresso.** Valida i token Bearer o le API key a ogni chiamata RPC senza ripetere la decodifica sul percorso critico.
+- **Comunicazione interna service-to-service.** Usa il percorso basato su service-key per i client machine-to-machine attendibili.
+- **URL firmati.** URL di download o webhook firmati e a validità temporale limitata che non richiedono una ricerca della sessione lato server.
+- **Rotazione delle chiavi senza downtime.** Sostituisci le chiavi di firma senza forzare un nuovo login tramite il registro degli header `kid`.
 
 ## Ripristino del proprietario per un'applicazione associata {#owner-recovery-protocol}
 
-Usa i tipi del protocollo firmato e le funzioni di verifica di `@omnitron-dev/titan-auth/owner-recovery` quando integri un'applicazione con un controller configurato. Un `RecoveryIntent` identifica l'installazione, l'applicazione, l'account e l'operazione. Verifica la concessione rispetto all'autorità associata, all'intent originale e alla revisione corrente delle credenziali dell'account.
+Usa i tipi di protocollo firmati e le funzioni di verifica di `@omnitron-dev/titan-auth/owner-recovery` quando integri un'applicazione con un controller commissionato. Un `RecoveryIntent` identifica l'installazione, l'applicazione, l'account e l'operazione (con `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'` e una finestra massima di `RECOVERY_LIFETIME_MS`, pari a 5 minuti). Verifica la concessione rispetto all'autorità associata, all'intent originale e alla revisione corrente delle credenziali dell'account.
 
-Mantieni l'aggiornamento delle credenziali, la revoca della sessione e la ricevuta finale in un'unica transazione di database condivisa da tutte le repliche dell'applicazione. Quando una risposta va persa, cerca la ricevuta utilizzando l'operazione originale. Netron omette i payload di ripristino dal proprio audit trail. Gli handler esposti al browser possono usare `readRequestOrigin` da `@omnitron-dev/titan/netron/auth` per verificare l'origine effettiva della richiesta. [Flusso di lavoro del proprietario](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocollo e criteri di accettazione](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+```typescript
+import {
+  RECOVERY_METHOD,
+  RECOVERY_LIFETIME_MS,
+  parseRecoveryIntent,
+  recoveryIntentDigest,
+  signRecoveryEnvelope,
+  verifyRecoveryEnvelope,
+  parseRecoveryReceipt,
+  type RecoveryGrant,
+  type RecoveryReceipt,
+} from '@omnitron-dev/titan-auth/owner-recovery';
 
-## Guida rapida {#quickstart}
+export function verifyPairedGrant(
+  rawEnvelope: unknown,
+  controllerPublicKeyPem: string,
+  expectedRevision: number,
+) {
+  const grant = verifyRecoveryEnvelope<RecoveryGrant>('grant', rawEnvelope, controllerPublicKeyPem);
+  const intent = parseRecoveryIntent(grant.intent);
+  const digest = recoveryIntentDigest(intent);
+  if (grant.digest !== digest || intent.credentialRevision !== expectedRevision) {
+    throw new Error('Recovery grant mismatch');
+  }
+  return { intent, digest, method: RECOVERY_METHOD, maxLifetimeMs: RECOVERY_LIFETIME_MS };
+}
+```
+
+| Export | Scopo |
+| --- | --- |
+| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | Valore letterale del metodo di protocollo e finestra massima di validità di 5 minuti (`300_000` ms) |
+| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | Valida un `RecoveryIntent` e ne calcola il digest esadecimale canonico SHA-256 |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Firma e verifica Ed25519 con separazione di dominio tra i valori di `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, ecc.) |
+| `parseRecoveryReceipt(value, intent)` | Verifica una `RecoveryReceipt` persistente `'applied' \| 'fenced'` rispetto al `RecoveryIntent` di origine |
+
+Mantieni l'aggiornamento delle credenziali, la revoca delle sessioni e la ricevuta finale in un'unica transazione di database condivisa da tutte le repliche dell'applicazione. Quando una risposta va persa, recupera la ricevuta utilizzando l'operazione originale. Netron omette i payload di ripristino dal proprio audit trail. Gli handler esposti al browser possono usare `readRequestOrigin` da `@omnitron-dev/titan/netron/auth` per verificare l'origine effettiva della richiesta. [Flusso di lavoro del proprietario](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocollo e criteri di accettazione](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## Avvio rapido {#quickstart}
 
 ### HS256 (simmetrico — il più semplice) {#hs256-symmetric--simplest}
 
@@ -67,7 +95,7 @@ import { TitanAuthModule } from '@omnitron-dev/titan-auth';
 class AppModule {}
 ```
 
-### RS256 / ES256 con JWKS (IdP esterno) {#rs256--es256-with-jwks-external-idp}
+### RS256 / ES256 con JWKS (IDP esterno) {#rs256--es256-with-jwks-external-idp}
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -78,7 +106,7 @@ TitanAuthModule.forRoot({
 })
 ```
 
-Il JWKS viene recuperato in modo lazy alla prima verifica e salvato in cache.
+Il JWKS viene recuperato in modo lazy alla prima verifica e memorizzato in cache.
 
 ### Configurazione asincrona {#async-configuration}
 
@@ -111,13 +139,12 @@ TitanAuthModule.forRootAsync({
 | `cacheEnabled`      | `boolean`                             | `true`        |
 | `cacheMaxSize`      | `number`                              | `1_000`       |
 | `cacheTTL`          | `number` (ms)                         | `300_000`     |
-| `urlSigningKey`     | `string` (ricade su `jwtSecret`)      | —             |
+| `urlSigningKey`     | `string` (usa `jwtSecret` come fallback) | —          |
 | `isGlobal`          | `boolean`                             | `false`       |
 
 ## `JWTService` {#jwtservice}
 
-Il servizio iniettato per la verifica, la creazione del contesto e l'emissione di
-URL firmati.
+Il servizio iniettato per la verifica, la creazione del contesto e l'emissione di URL firmati.
 
 ```typescript
 import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
@@ -137,9 +164,9 @@ class AdminService {
 
 | Metodo                          | Restituisce                         | Note                                           |
 | ------------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `verify(token)`                 | `Promise<IJWTPayload>`              | Cache-first; lancia `TokenExpiredError` / `InvalidTokenError` |
-| `createContext(token)`          | `Promise<IAuthContext>`             | Metodo di comodo — verifica e incapsula nel contesto di autenticazione |
-| `clearCache()`                  | `void`                              | Scarta tutti i token in cache                  |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Cache-first; solleva `TokenExpiredError` / `InvalidTokenError` |
+| `createContext(token)`          | `Promise<IAuthContext>`             | Scorciatoia — verifica e incapsula nel contesto di autenticazione |
+| `clearCache()`                  | `void`                              | Svuota tutti i token in cache                  |
 | `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
 
 ### URL firmati {#signed-urls}
@@ -160,8 +187,7 @@ const url = `https://api.example.com/files/${fileId}?token=${token}`;
 
 ## `AuthMiddleware` {#authmiddleware}
 
-Estrae le credenziali da una richiesta in ingresso, le valida e
-restituisce un `IAuthContext`.
+Estrae le credenziali da una richiesta in ingresso, le valida e restituisce un `IAuthContext`.
 
 ```typescript
 import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
@@ -184,13 +210,12 @@ class UsersService {
 
 | Metodo                                 | Restituisce                          | Note                                                   |
 | -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| `authenticate(request)`                | `Promise<IAuthContext>`              | Ricade su anonimo se non sono presenti credenziali     |
-| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Lancia `UnauthorizedError` in assenza di credenziali valide |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | Ricade su anonimo se non sono presenti credenziali       |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Solleva `UnauthorizedError` se mancano credenziali valide |
 | `extractToken(request)`                | `string \| null`                     | Estrae il token Bearer dagli header                    |
-| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Confronto a tempo costante — protegge dagli attacchi timing |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Confronto a tempo costante — protegge dai timing attack |
 
-La catena di autenticazione: token Bearer (JWT) → API key service-key → API key
-anon-key → contesto anonimo.
+La catena di autenticazione: token Bearer (JWT) → API key service-key → API key anon-key → contesto anonimo.
 
 ## Decoratori {#decorators}
 
@@ -220,23 +245,20 @@ async deleteUser(request: IRequestLike, userId: string) {
 | `allowAnonymous` | `boolean`  | `false`         |
 | `message`        | `string`   | (401 predefinito) |
 
-Il decoratore cerca il middleware sull'istanza sotto
-`__authMiddleware__`; iniettalo lì. Dopo un'autenticazione riuscita, il
-contesto risolto viene memorizzato sull'istanza come `__authContext__`.
+Il decoratore cerca il middleware sull'istanza sotto `__authMiddleware__`; iniettalo lì. Dopo un'autenticazione riuscita, il contesto risolto viene memorizzato sull'istanza come `__authContext__`.
 
 ### Scorciatoie {#shorthands}
 
-| Decoratore                  | Equivalente                                             |
-| --------------------------- | ------------------------------------------------------- |
-| `@RequireServiceAuth()`     | `@RequireAuth({ roles: ['service_role'] })`             |
-| `@RequireAdminAuth()`       | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
-| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`                 |
-| `@Public()`                 | Salta l'autenticazione su questo metodo o classe        |
+| Decoratore                | Equivalente                                             |
+| ------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`               |
+| `@Public()`               | Salta l'autenticazione su questo metodo o classe        |
 
 ## Rotazione multi-chiave (HS256) {#multi-key-rotation-hs256}
 
-Ruota i segreti di firma senza forzare un nuovo login registrando
-più chiavi indicizzate per `kid`:
+Esegui la rotazione dei segreti di firma senza forzare un nuovo login registrando più chiavi indicizzate per `kid`:
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -250,16 +272,13 @@ TitanAuthModule.forRoot({
 })
 ```
 
-Ordine di risoluzione durante la verifica:
+Ordine di risoluzione in fase di verifica:
 
 1. RS256/ES256 tramite JWKS se `jwksUrl` è configurato.
-2. HS256 con header `kid` → cerca in `verificationKeys`. Un `kid`
-   sconosciuto viene rifiutato.
-3. HS256 senza `kid` → percorso legacy con segreto singolo, a meno che
-   `requireKid: true`.
+2. HS256 con header `kid` → cerca in `verificationKeys`. Un `kid` sconosciuto viene rifiutato.
+3. HS256 senza `kid` → percorso legacy a segreto singolo, a meno che `requireKid: true`.
 
-Dopo la scadenza di tutti i token attivi, rimuovi la chiave dismessa da
-`verificationKeys` per completare la rotazione.
+Dopo la scadenza di tutti i token attivi, rimuovi la chiave dismessa da `verificationKeys` per completare la rotazione.
 
 ## Flusso di autenticazione {#auth-flow}
 
@@ -281,46 +300,33 @@ flowchart LR
 
 ## Token {#tokens}
 
-| Token                       | Scopo                                            |
-| --------------------------- | ------------------------------------------------ |
-| `JWT_SERVICE_TOKEN`         | `JWTService`                                     |
-| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                                 |
+| Token                       | Scopo                                         |
+| --------------------------- | --------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                  |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                              |
 | `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (stessa istanza, interfaccia più ristretta) |
-| `AUTH_OPTIONS_TOKEN`        | Bundle delle opzioni risolte                     |
+| `AUTH_OPTIONS_TOKEN`        | Pacchetto di opzioni risolto                  |
 
 ## Ciclo di vita {#lifecycle}
 
-Nessuno dei due servizi implementa hook espliciti per il ciclo di vita. Il JWKS viene
-caricato in modo lazy; la cache dei token è in memoria e si ridimensiona automaticamente tramite
-eviction LRU.
+Nessuno dei due servizi implementa hook espliciti del ciclo di vita. Il JWKS viene caricato in modo lazy; la cache dei token è in memoria e si ridimensiona automaticamente tramite eviction LRU.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Presumere che la scadenza della cache equivalga alla revoca.** La verifica JWT semplice non dispone di
-  alcun archivio delle revoche: svuotare la cache continua ad accettare un token firmato valido. Usa
-  il preset shared-session oppure una verifica esplicita presso l'autorità per la revoca.
-- **Leggere `jwtSecret` da una configurazione inclusa nel repository.** Iniettalo sempre
-  tramite variabili d'ambiente o un secret manager.
-- **Omettere i claim `issuer` e `audience`.** Senza di essi, un token
-  emesso per un tenant risulta valido anche per un altro. Fissa sempre entrambi.
-- **Usare `serviceKey` dal browser.** La chiave di servizio aggira
-  le policy con ambito utente. Riservata esclusivamente ai client macchina attendibili.
+- **Dare per scontato che la scadenza della cache equivalga alla revoca.** La semplice verifica JWT non dispone di uno store delle revoche: svuotare la cache continua comunque ad accettare un token firmato valido. Usa il preset per sessioni condivise o una verifica esplicita presso l'autorità per gestire la revoca.
+- **Leggere `jwtSecret` da una configurazione committata nel repository.** Iniettalo sempre tramite variabili d'ambiente o un secret manager.
+- **Omettere i claim `issuer` e `audience`.** Senza di essi, un token emesso per un tenant risulta valido anche per un altro. Vincolali sempre entrambi.
+- **Usare `serviceKey` da un browser.** La chiave di servizio aggira le policy con ambito utente. Riservane l'uso ai client machine-to-machine attendibili.
 
 ## Sessioni condivise tra backend {#shared-sessions-across-backends}
 
-Il [preset shared-session](./shared-session.md) fornito configura la validazione dei
-claim JWT, i controlli sul registro delle sessioni e un fallback opzionale su un archivio canonico.
-Leggilo prima di comporre un sistema di autenticazione multi-backend.
+Il [preset per sessioni condivise](./shared-session.md) incluso configura la validazione dei claim JWT, i controlli sul registro delle sessioni e un fallback opzionale allo store canonico. Leggilo prima di comporre un sistema di autenticazione multi-backend.
 
-## Policy portabile di ruoli e permessi {#portable-role-and-permission-policy}
+## Policy portabile per ruoli e permessi {#portable-role-and-permission-policy}
 
-Usa [`@omnitron-dev/access`](../../auth/access-policy.md) per policy condivise tra browser e server
-senza installare infrastruttura JWT. `titan-auth/access` rimane una
-facade di compatibilità. Il modulo JWT e il preset shared-session sono adattatori opzionali.
+Usa [`@omnitron-dev/access`](../../auth/access-policy.md) per una policy condivisa tra browser e server senza dover installare l'infrastruttura JWT. `titan-auth/access` rimane una facciata di compatibilità. Il modulo JWT e il preset per sessioni condivise sono adattatori opzionali.
 
 ## Vedi anche {#see-also}
 
-- [Autenticazione Netron](../netron/authentication.md) — il framework di policy
-  (`BuiltInPolicies`, `PolicyEngine`) per un'autorizzazione granulare
-- [`@RequireAuth`](#requireauthoptions) — rispetto a `@Public({ auth: …  })`
-  (la forma inline su `@Public`)
+- [Autenticazione Netron](../netron/authentication.md) — il framework di policy (`BuiltInPolicies`, `PolicyEngine`) per l'autorizzazione granulare
+- [`@RequireAuth`](#requireauthoptions) — rispetto a `@Public({ auth: …  })` (la forma inline su `@Public`)

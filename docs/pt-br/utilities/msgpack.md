@@ -2,11 +2,11 @@
 sidebar_position: 5
 id: "pt-br/utilities/msgpack"
 slug: "/pt-br/docs/utilities/msgpack"
-title: "Utilitário msgpack"
-description: "Codifique valores RPC binários, registre tipos JavaScript e leia frames MessagePack."
+title: "Pacote msgpack"
+description: "Codifique valores RPC binários, registre tipos JavaScript e leia quadros MessagePack."
 locale: "pt-br"
 canonicalId: "utilities/msgpack"
-canonicalSha256: "c69910eff62db047"
+canonicalSha256: "d6ee5bd6278b38d0"
 ---
 
 # @omnitron-dev/msgpack {#omnitron-dev-msgpack}
@@ -21,11 +21,11 @@ valores JavaScript como `Date`, `Map`, `Set` e `BigInt`.
 
 ## Escolhendo um formato de transmissão {#why-messagepack-not-json}
 
-Use MessagePack quando um par esperar payloads binários ou ambos os pares
-compartilharem codecs de extensão. JSON é conveniente para configurações legíveis
-por humanos, logs e clientes HTTP. Em integrações entre linguagens diferentes,
-alinhe com o outro endpoint a representação de datas, inteiros e valores de
-extensão.
+Use MessagePack quando um peer esperar payloads binários ou quando ambos os
+peers compartilharem codecs de extensão. JSON é conveniente para configurações
+legíveis por humanos, logs e clientes HTTP. Em uma fronteira entre linguagens,
+alinhe a representação de datas, inteiros e valores de extensão com o outro
+endpoint.
 
 ## Início rápido {#quick-start}
 
@@ -53,27 +53,27 @@ O serializador padrão registra os tipos de extensão usados neste exemplo.
 
 ## Tipos nativos integrados {#built-in-native-types}
 
-| Tipo | ID da ext | Notas |
-| ---- | --------- | ----- |
+| Tipo | ID de ext. | Observações |
+| ---- | ------ | ----- |
 | `Error` (incl. subclasses) | 126 | name + stack + message + campos próprios personalizados |
-| `Date` | 125 | epoch em ms uint64 |
+| `Date` | 125 | época em ms uint64 |
 | `Map<K, V>` | 124 | As chaves podem ser de qualquer tipo codificável |
 | `Set<T>` | 123 | |
-| `RegExp` | 121 | Padrão (source) + flags |
+| `RegExp` | 121 | Expressão fonte + flags |
 | `BigInt` | 120 | Precisão arbitrária (codificado como string) |
 | `Long` | 119 | Inteiros de 64 bits via biblioteca `long` |
 | `Buffer` | formato bin | Entrada binária para o codificador. O decodificador também lê bytes codificados a partir de uma visualização `Uint8Array`. |
 
-Registrados por `registerCommonTypesFor()` no `serializer` padrão no momento
-da importação, portanto `encode`/`decode` lidam com eles imediatamente.
+Registrados por `registerCommonTypesFor()` no `serializer` padrão
+no momento da importação, portanto `encode`/`decode` lidam com eles automaticamente.
 
 ## Extensões personalizadas {#custom-extensions}
 
 Registre seu próprio tipo em um `Serializer` com um ID exclusivo. Tipos de
-usuário usam **1–99** (100–109 são reservados para o Netron, 110–118 para tipos
-internos e 119–126 para os tipos integrados acima; o intervalo válido é de
-0–127). O callback `encode` **escreve no buffer fornecido**; `decode` lê a
-partir dele:
+usuário usam **1–99** (100–109 são reservados para o Netron, 110–118 para
+tipos internos, 119–126 para os tipos integrados acima; o intervalo válido é
+0–127). O callback `encode` **escreve no buffer fornecido**;
+`decode` lê a partir dele:
 
 ```typescript
 import { Serializer, registerCommonTypesFor } from '@omnitron-dev/msgpack';
@@ -103,19 +103,18 @@ const data = serializer.encode(new GeoPoint(51.5, -0.12));   // Uint8Array
 const point = serializer.decode(data);   // GeoPoint { lat: 51.5, lng: -0.12 }
 ```
 
-Um `new Serializer()` puro começa vazio — chame `registerCommonTypesFor` se
-você também precisar dos tipos nativos. O receptor precisa do mesmo registro
-para decodificar o tipo corretamente.
+Um `new Serializer()` vazio não traz codecs registrados — chame `registerCommonTypesFor`
+se você também precisar dos tipos nativos. O receptor precisa do mesmo
+registro para decodificar o tipo corretamente.
 
 ## Lendo uma mensagem {#safe-decoding--trydecode}
 
-`tryDecode` lê o primeiro valor. Ele retorna `null` para entradas incompletas e
-para erros de decodificação. Use `decode` quando precisar do erro de um frame
-completo. O chamador mantém a posse do buffer de entrada entre as chamadas.
-
-Na branch `main`, `bytesConsumed` é o tamanho do primeiro valor codificado. O
-chamador pode guardar os bytes restantes para a próxima leitura. Este exemplo
-usa duas mensagens completas para que o limite entre elas fique visível.
+`tryDecode` lê o primeiro valor e retorna `{ value, bytesConsumed }`, onde
+`bytesConsumed` é o tamanho exato em bytes desse valor codificado. Ele retorna
+`null` para entrada incompleta ou erro de decodificação. Use `decode` quando você precisar do
+erro lançado para um quadro completo. O chamador mantém a posse do buffer de entrada entre
+chamadas e pode fatiar os bytes restantes com `subarray(message.bytesConsumed)`.
+Este exemplo usa duas mensagens completas para que a fronteira fique visível.
 
 ```typescript
 import { encode, tryDecode } from '@omnitron-dev/msgpack';
@@ -134,29 +133,25 @@ if (message) {
 }
 ```
 
-Com a versão `0.4.12` do npm, forneça a `tryDecode` um frame completo por vez.
-Essa versão relata o tamanho do buffer fornecido. Na `main`, os helpers de
-nível superior também respeitam o deslocamento (offset) de leitura atual de um
-`SmartBuffer`. Use `serializer.decode(cursor)` para avançar o cursor conforme
-você lê.
+Os helpers de nível superior `decode` e `tryDecode` também respeitam o deslocamento
+de leitura atual de um `SmartBuffer`. Use `serializer.decode(cursor)` quando quiser avançar
+o cursor do `SmartBuffer` diretamente no local conforme lê.
 
-## Medindo o desempenho {#performance}
+## Medindo desempenho {#performance}
 
-Faça benchmark do payload e do runtime que você implanta. Uma requisição RPC
-curta, uma coleção grande e uma extensão registrada exercitam caminhos
-diferentes. O pacote compara a codificação e a decodificação separadamente. A
-partir de um checkout compilado do Omni, execute
+Faça benchmark do payload e do runtime que você implanta. Uma requisição RPC curta, uma coleção
+grande e uma extensão registrada exercitam caminhos diferentes. O pacote
+compara a codificação e a decodificação separadamente. A partir de um checkout compilado do Omni, execute
 
 ```sh
 node packages/msgpack/bench/mixed-workload.js
 node packages/msgpack/bench/large-arrays.js
 ```
 
-As medições de decodificação na `main` usam entradas pré-codificadas. Registre a
-versão do Node, a carga de trabalho e o tamanho da saída ao comparar duas
-revisões.
+As medições de decodificação usam entrada pré-codificada. Registre a versão do Node,
+a carga de trabalho e o tamanho da saída ao comparar duas revisões.
 
-## Round-trips de erros {#error-round-trips}
+## Ida e volta de erros {#error-round-trips}
 
 `Error` (e suas subclasses padrão) são codificados pelo manipulador integrado do
 tipo de extensão 126 — `name`, `message`, `stack` e quaisquer campos
@@ -176,16 +171,16 @@ decoded.stack;                  // original server-side stack string
 ```
 
 A string de stack do lado do servidor é preservada — útil para depuração
-distribuída. Observe que o construtor é comparado com uma pequena tabela de
+distribuída. Observe que o construtor é correspondido a uma pequena tabela de
 classes de erro **integradas** (`Error`, `TypeError`, `RangeError`,
-`SyntaxError`, `ReferenceError`, `EvalError`, `URIError`); uma classe
-personalizada `class FooError extends Error` preserva seus dados e `.name` na
-ida e volta, mas é decodificada como um `Error` simples, e não como `FooError`.
-Não existe um método `registerError` em `Serializer`.
+`SyntaxError`, `ReferenceError`, `EvalError`, `URIError`); uma classe personalizada
+`class FooError extends Error` preserva seus dados e `.name` na ida e volta, mas
+é decodificada de volta como um `Error` comum, não como `FooError`. Não há um
+método `registerError` em `Serializer`.
 
 ## SmartBuffer {#smartbuffer}
 
-Construtor de buffer interno com crescimento automático, exportado a partir do
+Construtor interno de buffer com crescimento automático, exportado pelo
 subcaminho `./smart-buffer`:
 
 ```typescript
@@ -206,11 +201,11 @@ const reader = SmartBuffer.wrap(out);
 reader.readUInt32BE();                // 0xdeadbeef
 ```
 
-Fornece métodos tipados `writeXxx` / `readXxx` (UInt8/Int8, 16/32 bits BE,
-64 bits BE via `long`, float/double), além de `toBuffer()`,
+Fornece métodos tipados `writeXxx` / `readXxx` (UInt8/Int8,
+16/32 bits BE, 64 bits BE via `long`, float/double), além de `toBuffer()`,
 `getRemainingBuffer()` e os construtores estáticos `SmartBuffer.wrap()` /
-`SmartBuffer.fromBuffer()`. Cresce automaticamente; nenhum dimensionamento
-prévio é necessário.
+`SmartBuffer.fromBuffer()`. Cresce automaticamente; não requer
+dimensionamento prévio.
 
 ## Superfície da API {#api-surface}
 
@@ -218,7 +213,7 @@ prévio é necessário.
 | --- | --- |
 | `encode(value)` | Codifica um valor com o serializador padrão compartilhado. |
 | `decode(bytes)` | Lê um valor ou lança um erro de decodificação. |
-| `tryDecode(bytes)` | Lê um valor e o tamanho consumido, ou retorna `null`. Consulte [Lendo uma mensagem](#safe-decoding--trydecode) para detalhes de enquadramento específicos da versão. |
+| `tryDecode(bytes)` | Lê um valor e seu `bytesConsumed` exato, ou retorna `null`. Veja [Lendo uma mensagem](#safe-decoding--trydecode). |
 | `serializer` | Acessa o serializador compartilhado e suas extensões registradas. |
 | `Serializer` | Cria um registro de codecs independente com esta exportação nomeada. |
 | `registerCommonTypesFor(instance)` | Registra as extensões JavaScript comuns do pacote em uma instância. |
@@ -226,35 +221,32 @@ prévio é necessário.
 
 ## Onde é usado {#where-its-used-in-the-stack}
 
-O serializador de pacotes Netron do Titan e o cliente de navegador do Netron
-configuram cada um um `Serializer` com os codecs que seus pares compartilham. A
-camada de pacotes também define referências de serviço e erros tipados.
-[Serialização do Netron](../titan/netron/serialization.md)
+O serializador de pacotes do Netron no Titan e o cliente de navegador do Netron configuram, cada um, um
+`Serializer` com os codecs compartilhados por seus peers. A camada de pacotes também define
+referências de serviço e erros tipados. [Serialização do Netron](../titan/netron/serialization.md)
 
-## Compatibilidade de protocolo {#spec-compliance}
+## Compatibilidade de transmissão {#spec-compliance}
 
-Objetos simples codificam suas próprias chaves de string enumeráveis. Na
-`main`, até 15 pares usam `fixmap`, de 16 a 65.535 usam `map16` e objetos
-maiores usam `map32`. Testes bidirecionais cobrem 65.535, 65.536 e 70.000 pares
-com `@msgpack/msgpack`. Cada par do Omnitron que envia ou recebe um mapa com
-mais de 65.535 pares precisa da correção da `main`.
-[Formatos de mapa do MessagePack](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
+Objetos simples codificam suas próprias chaves de string enumeráveis: até 15 pares usam
+`fixmap`, de 16 a 65.535 usam `map16` e objetos maiores usam `map32`.
+Testes bidirecionais cobrem 65.535, 65.536 e 70.000 pares com
+`@msgpack/msgpack`. [Formatos de mapa do MessagePack](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
 
-Um `Map` do JavaScript usa a extensão 124 e preserva os tipos de suas chaves.
-Pares que usam outra implementação precisam de codecs correspondentes para os
-valores de extensão do Omnitron.
+Um `Map` JavaScript usa a extensão 124 e preserva os tipos de suas chaves.
+Peers que usam outra implementação precisam de codecs correspondentes para os valores
+de extensão do Omnitron.
 
 ## Quando usar em vez de JSON {#when-to-use-vs-json}
 
 | Use MessagePack | Use JSON |
 | --------------- | -------- |
-| RPC em que os tipos precisam ser preservados na ida e volta | APIs HTTP depuráveis no navegador |
+| RPC onde os tipos precisam ir e voltar preservados | APIs HTTP depuráveis no navegador |
 | Armazenamento onde o tamanho importa | Arquivos de configuração |
 | Payloads com muitos dados binários | Logs legíveis por humanos |
-| Comunicação entre linguagens preservando a estrutura | Padrões web (REST, GraphQL) |
+| Entre linguagens preservando a estrutura | Padrões web (REST, GraphQL) |
 
-Para o próprio Omnitron: MessagePack para a transmissão em rede, JSON para a
-camada de configuração e inspeção humana.
+Para o próprio Omnitron: MessagePack na camada de transmissão e JSON na
+camada de configuração / inspeção humana.
 
 ## Veja também {#see-also}
 

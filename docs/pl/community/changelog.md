@@ -6,7 +6,7 @@ title: "Informacje o wydaniach"
 description: "Co trafiło do Omnitron, gdzie znaleźć odpowiadający kod źródłowy oraz jak zaplanować aktualizację."
 locale: "pl"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Informacje o wydaniach {#release-notes}
@@ -84,7 +84,7 @@ Pełną historię wszystkich wydań zawiera [kompletny dziennik zmian](https://g
 | Ustalić, dlaczego węzeł zgłosił alert magazynu | Sprawdź w Console odczyty macierzy RAID i dysków NVMe raportującego węzła Linux. [Kondycja magazynu hosta](../omnitron/diagnostics.md#host-storage-health) |
 | Zbudować witrynę dokumentacji | Lumen oddaje sterowanie między stronami podczas równoległego renderowania i potrafi serwować opublikowaną generację bez ładowania swojego renderera. [Renderowanie dużej kolekcji dokumentów](../lumen/architecture.md#rendering-a-large-corpus) |
 
-To wydanie obejmuje również aktualizacje kontrolera, retencję wydań, Netron React oraz Prism. Pełną listę i starsze wydania znajdziesz w [dzienniku zmian repozytorium](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+To wydanie obejmuje również aktualizacje kontrolera, retencję wydań, Netron React oraz Prism. Pełną listę i starsze wydania znajdziesz w [dzienniku zmian repozytorium](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Dopasowanie instalacji do kodu źródłowego {#versioning-policy}
 

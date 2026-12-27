@@ -6,7 +6,7 @@ title: "Model Mental"
 description: "Cara memahami aplikasi Titan yang sedang berjalan."
 locale: "id"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "198c70793a38775c"
+canonicalSha256: "9e6be04ec635ceea"
 ---
 
 # Model Mental {#mental-model}
@@ -119,7 +119,7 @@ Framework menjamin:
 
 Ini adalah jaminan yang sama seperti yang disediakan oleh framework DI modern (Spring, Guice, Dagger).
 Implementasi state siklus hidup tersedia di
-+[repositori sumber](https://github.com/omnitron-dev/omni/blob/main/packages/titan/src/application/_internal/lifecycle-state.ts).
+[repositori sumber](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/application/_internal/lifecycle-state.ts).
 +File sumber tersebut bukan impor paket yang didukung; gunakan
 [API aplikasi dan siklus hidup](../../reference/api-index.mdx) publik.
 

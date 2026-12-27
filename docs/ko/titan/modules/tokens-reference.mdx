@@ -6,7 +6,7 @@ title: "토큰 및 RPC 레퍼런스"
 description: "모든 모듈의 주입 토큰과 노출된 RPC 서비스 전체 목록입니다."
 locale: "ko"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "dd7cc2b773ed85bc"
+canonicalSha256: "86b650dd88cb4455"
 ---
 
 # 토큰 및 RPC 레퍼런스 {#tokens-rpc-reference}
@@ -286,7 +286,7 @@ TitanHealthModule.forRoot({
 
 ## 헬스 RPC 메서드 {#health-rpc-surface--health100}
 
-전체 리포트, 라이브니스(liveness) 또는 레디니스(readiness)를 확인하려면 `Health@1.0.0`을 조회합니다. 익명 호출을 허용하는 메서드는 [서비스 구현](https://github.com/omnitron-dev/omni/blob/main/packages/titan-health/src/health.rpc-service.ts)에 선언되어 있습니다.
+전체 리포트, 라이브니스(liveness) 또는 레디니스(readiness)를 확인하려면 `Health@1.0.0`을 조회합니다. 익명 호출을 허용하는 메서드는 [서비스 구현](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan-health/src/health.rpc-service.ts)에 선언되어 있습니다.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

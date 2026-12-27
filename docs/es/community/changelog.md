@@ -6,7 +6,7 @@ title: "Notas de la versión"
 description: "Qué novedades incluye Omnitron, dónde encontrar el código fuente correspondiente y cómo planificar una actualización."
 locale: "es"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Notas de la versión {#release-notes}
@@ -84,7 +84,7 @@ Para consultar todas las versiones, consulta el [registro de cambios completo](h
 | Averiguar por qué un nodo generó una alerta de almacenamiento | Inspecciona las observaciones de RAID y NVMe del nodo Linux informante en Console. [Estado de almacenamiento del host](../omnitron/diagnostics.md#host-storage-health) |
 | Construir un sitio de documentación | Lumen cede el control entre páginas durante el renderizado en paralelo y puede servir una generación publicada sin cargar su motor de renderizado. [Renderizado de un corpus grande](../lumen/architecture.md#rendering-a-large-corpus) |
 
-La versión también incluye actualizaciones del controlador, retención de versiones, Netron React y Prism. Para consultar la lista completa y versiones anteriores, lee el [registro de cambios del repositorio](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+La versión también incluye actualizaciones del controlador, retención de versiones, Netron React y Prism. Para consultar la lista completa y versiones anteriores, lee el [registro de cambios del repositorio](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Hacer coincidir una instalación con su código fuente {#versioning-policy}
 

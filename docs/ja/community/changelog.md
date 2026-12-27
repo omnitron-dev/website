@@ -6,7 +6,7 @@ title: "リリースノート"
 description: "Omnitron のリリース内容、対応するソースの確認方法、およびアップグレード計画の立て方を説明します。"
 locale: "ja"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # リリースノート {#release-notes}
@@ -79,7 +79,7 @@ canonicalSha256: "270e13247ee784de"
 | ノードがストレージアラートを発生させた原因を調べる | 報告元の Linux ノードの RAID および NVMe の観測結果を Console で調査します。[ホストストレージの健全性](../omnitron/diagnostics.md#host-storage-health) |
 | ドキュメントサイトを構築する | Lumen は並列レンダリング中にページ間で制御を譲り（yield）、レンダラーを読み込むことなく公開済みの世代を配信できます。[大規模コーパスのレンダリング](../lumen/architecture.md#rendering-a-large-corpus) |
 
-このリリースには、コントローラーの更新、リリース保持、Netron React、および Prism の変更も含まれています。完全な一覧および過去のリリースについては、[リポジトリの変更履歴](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md)をお読みください。
+このリリースには、コントローラーの更新、リリース保持、Netron React、および Prism の変更も含まれています。完全な一覧および過去のリリースについては、[リポジトリの変更履歴](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md)をお読みください。
 
 ## インストール環境とソースコードを照合する {#versioning-policy}
 

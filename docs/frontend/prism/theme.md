@@ -205,27 +205,22 @@ export function App() {
 
 ### Preview a change before saving {#preview-before-saving}
 
-Prism 0.4.13 adds an `appearance` prop to `PrismProvider`. Use it for a
-form where someone wants to see a color, contrast, preset or font-size change
-before choosing **Save**. Keep the draft in the form. Pass only the fields
-being previewed, and pass `mode` separately when previewing light or dark.
-**Cancel** clears the draft and restores the saved appearance. Reloading the
-page also discards the draft.
+`PrismProvider` accepts an `appearance` prop for forms where someone wants to
+see a color, contrast, preset or font-size change before choosing **Save**. Keep
+the draft in the form. Pass only the fields being previewed, and pass `mode`
+separately when previewing light or dark. **Cancel** clears the draft and
+restores the saved appearance. Reloading the page also discards the draft.
 
 To save a remote preference, wait for the server to accept the draft, then
 apply the confirmed values with `useSettingsStore.getState().updateSettings(values)`.
-If saving fails, keep the draft available for retry. Controlled `mode` and
-`appearance` are both available in the published Prism 0.4.13 package. [Provider implementation](https://github.com/omnitron-dev/omni/blob/4b113978b5f41a7a4702823cfa313930923439ee/packages/prism/src/core/provider.tsx)
+If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
 
 ### Flash-of-wrong-theme prevention (SSR) {#flash-of-wrong-theme-prevention-ssr}
 
-The published Prism 0.4.12 package includes both `PrismThemeScript` and
-`modeStorageKey`.
-
-Use the same provider configuration in the server layout and the client tree.
-Render `PrismThemeScript` before visible content. It uses MUI's
-`InitColorSchemeScript` and the provider's actual selector; do not add a separate
-site bootstrap, storage listener or CSS palette.
+Use the same `PrismProvider` configuration (`modeStorageKey` and `defaultMode`)
+in the server layout and the client tree, and render `PrismThemeScript` before
+visible content. It uses MUI's `InitColorSchemeScript` and the provider's actual
+selector; do not add a separate site bootstrap, storage listener or CSS palette.
 
 ```tsx
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
@@ -404,6 +399,42 @@ provider.
   threads `ref` through props automatically — declare
   `ref?: Ref<HTMLElement>` on the props interface and use
   it directly. No `forwardRef`, no `displayName` follow-up.
+
+## Shared Omnitron identity — `@omnitron-dev/prism/identity` {#omnitron-identity}
+
+Both Omnitron Console and this documentation site share their palette tokens,
+MUI theme overrides and vector brand mark through `@omnitron-dev/prism/identity`:
+
+```tsx
+import { PrismProvider } from '@omnitron-dev/prism/core';
+import {
+  omnitronTheme,
+  OmnitronBrand,
+  OmnitronMark,
+  OmnitronSplash,
+  omnitronTokens,
+  omnitronCssVariables,
+} from '@omnitron-dev/prism/identity';
+import type { ReactNode } from 'react';
+
+export function BrandedShell({ children }: { children: ReactNode }) {
+  return (
+    <PrismProvider themeOverrides={omnitronTheme}>
+      <OmnitronBrand size={28} />
+      <OmnitronMark size={24} state="loading" label="Syncing" />
+      {children}
+    </PrismProvider>
+  );
+}
+```
+
+| Export | Purpose |
+| --- | --- |
+| `omnitronTheme({ mode })` | `PrismProvider.themeOverrides` callback returning paired light/dark MUI overrides and `--omni-*` CSS variables |
+| `omnitronTokens` / `omnitronCssVariables(mode)` | Raw color, font and radius tokens and CSS variable map (`OmnitronColorMode`: `'light' \| 'dark'`) |
+| `OmnitronMark` / `OmnitronBrand` | Accessible SVG mark supporting `state: 'idle' \| 'loading' \| 'success' \| 'error'` (pausing animations offscreen or under `prefers-reduced-motion`) and paired brand lockup |
+| `OmnitronSplash` | Full-surface loading splash built around `OmnitronMark` |
+| `omnitronMarkGeometry` / `omnitronMarkSvg` | Raw SVG path geometry and static SVG markup for favicons or SSR shells |
 
 ## Application icon families {#application-icon-families}
 

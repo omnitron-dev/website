@@ -6,7 +6,7 @@ title: "Контекстное внедрение"
 description: "Разрешение различных провайдеров на основе контекста времени выполнения — текущего пользователя, окружения, флагов функций и тенанта."
 locale: "ru"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "be347d9e8443c446"
+canonicalSha256: "32a1087d8b426eee"
 ---
 
 # Контекстное внедрение {#contextual-injection}
@@ -14,7 +14,7 @@ canonicalSha256: "be347d9e8443c446"
 Контекстное внедрение позволяет одному токену разрешаться в **различные провайдеры** в зависимости от контекста времени выполнения — текущего пользователя, активного тенанта, окружения или флага функции. Одна и та же зависимость, но разные реализации, выбираемые для каждого запроса или области видимости.
 
 Вся подсистема находится в
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/main/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/nexus/context.ts).
 Она состоит из четырёх ключевых компонентов:
 
 - **`ContextProvider`** — хранилище пар «ключ/значение» контекста

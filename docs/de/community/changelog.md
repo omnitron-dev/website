@@ -6,7 +6,7 @@ title: "Versionshinweise"
 description: "Was in Omnitron veröffentlicht wurde, wo Sie den passenden Quellcode finden und wie Sie ein Upgrade planen."
 locale: "de"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Versionshinweise {#release-notes}
@@ -80,7 +80,7 @@ Alle Releases finden Sie im [vollständigen Changelog](https://github.com/omnitr
 | herausfinden möchten, warum ein Knoten eine Speicherwarnung ausgelöst hat | Untersuchen Sie die RAID- und NVMe-Beobachtungen des meldenden Linux-Knotens in Console. [Speicherzustand des Hosts](../omnitron/diagnostics.md#host-storage-health) |
 | eine Dokumentations-Website erstellen möchten | Lumen gibt während des parallelen Renderings zwischen Seiten frei und kann eine veröffentlichte Generation ausliefern, ohne den Renderer zu laden. [Rendern eines großen Korpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Das Release umfasst außerdem Controller-Updates, Release-Aufbewahrung, Netron React und Prism. Die vollständige Liste und frühere Releases finden Sie im [Repository-Changelog](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+Das Release umfasst außerdem Controller-Updates, Release-Aufbewahrung, Netron React und Prism. Die vollständige Liste und frühere Releases finden Sie im [Repository-Changelog](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Eine Installation ihrem Quellcode zuordnen {#versioning-policy}
 

@@ -6,7 +6,7 @@ title: "Sürüm notları"
 description: "Omnitron'da neler yayınlandı, eşleşen kaynak koduna nereden ulaşılır ve yükseltme nasıl planlanır."
 locale: "tr"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Sürüm notları {#release-notes}
@@ -79,7 +79,7 @@ Tüm sürümler için [tam değişiklik günlüğüne](https://github.com/omnitr
 | Bir düğümün neden depolama uyarısı verdiğini öğrenmek | Raporlayan Linux düğümünün RAID ve NVMe gözlemlerini Console'da inceleyin. [Ana bilgisayar depolama sağlığı](../omnitron/diagnostics.md#host-storage-health) |
 | Bir dokümantasyon sitesi oluşturmak | Lumen, paralel işleme sırasında sayfalar arasında kontrolü devreder ve yayımlanmış bir nesli işleyicisini yüklemeden sunabilir. [Büyük bir derlemi işleme](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Bu sürüm ayrıca denetleyici güncellemelerini, sürüm saklamayı, Netron React'i ve Prism'i kapsar. Tam liste ve önceki sürümler için [depo değişiklik günlüğünü](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md) okuyun.
+Bu sürüm ayrıca denetleyici güncellemelerini, sürüm saklamayı, Netron React'i ve Prism'i kapsar. Tam liste ve önceki sürümler için [depo değişiklik günlüğünü](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md) okuyun.
 
 ## Kurulumu kaynak koduyla eşleştirme {#versioning-policy}
 

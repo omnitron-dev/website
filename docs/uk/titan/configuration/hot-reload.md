@@ -6,7 +6,7 @@ title: "Гаряче перезавантаження конфігурації"
 description: "Зміна конфігурації без перезапуску — коли застосовувати, як це працює та на що звернути увагу."
 locale: "uk"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "df4e2fbfcafd0310"
+canonicalSha256: "46185e8ef954d897"
 ---
 
 # Гаряче перезавантаження конфігурації {#configuration-hot-reload}
@@ -19,7 +19,7 @@ canonicalSha256: "df4e2fbfcafd0310"
 - Спостерігач використовує `fs.watch` з Node; параметрів опитування (polling) або усунення брязкоту (debounce) **немає**.
 - Зміна файлу перезавантажує та повторно валідує **всю** конфігурацію й генерує **одну** подію — порівняння змін для окремих кінцевих ключів не виконується.
 
-Далі на цій сторінці кожен із цих аспектів розглянуто докладно з посиланнями на вихідний код у [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/main/packages/titan/src/modules/config).
+Далі на цій сторінці кожен із цих аспектів розглянуто докладно з посиланнями на вихідний код у [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.40/packages/titan/src/modules/config).
 
 ## Коли гаряче перезавантаження є доречним інструментом {#when-hot-reload-is-the-right-tool}
 

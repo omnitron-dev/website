@@ -88,10 +88,63 @@ resources and AST output. It rejects missing or invalid corpora at startup.
 
 The spawning process owns this local trust boundary. Caller-supplied roles do
 not grant access. Use Titan-Lumen's adapter for authenticated live calls through
-Netron. Both adapters share the isolated Node-only `lumen-ast/mcp` contract;
-the AST root and browser entry do not import the server SDK. Diagnostics go to
-stderr, and the transport closes an input exceeding its 1 MiB buffer limit even
-before a newline arrives.
+Netron. Both adapters share the isolated Node-only `@omnitron-dev/lumen-ast/mcp`
+entry point (`createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`,
+`LumenMcpSearchResult`); the AST root and browser entry do not import the server
+SDK. Diagnostics go to stderr, and the transport closes an input exceeding its
+1 MiB buffer limit even before a newline arrives.
+
+## Programmatic corpus and build API {#programmatic-corpus-and-build-api}
+
+Sites and tooling that embed Lumen directly can invoke its corpus graph,
+verification gates, static builder and CLI runner programmatically:
+
+| Entry point | Key exports |
+| --- | --- |
+| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
+| `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
+| `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
+
+```typescript
+import {
+  CorpusGraph,
+  defineCorpusGate,
+  runCorpusGates,
+  linksGate,
+  anchorsGate,
+  projectCorpus,
+  type LumenConfig,
+} from '@omnitron-dev/lumen';
+
+const customGate = defineCorpusGate({
+  name: 'require-description',
+  run: (ctx) => ({
+    name: 'require-description',
+    passed: true,
+    diagnostics: ctx.documents
+      .filter((doc) => !doc.frontmatter?.['description'])
+      .map((doc) => ({
+        code: 'MISSING_DESCRIPTION',
+        severity: 'warning' as const,
+        message: 'Add a frontmatter description',
+        file: doc.path,
+      })),
+  }),
+});
+
+export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig) {
+  const publicGraph = projectCorpus(graph, { roles: ['anonymous'] });
+  return runCorpusGates(
+    {
+      documents: publicGraph.getAllDocuments(),
+      graph: publicGraph,
+      config,
+      reportDiagnostic: () => {},
+    },
+    [linksGate, anchorsGate, customGate],
+  );
+}
+```
 
 ## Current boundaries
 

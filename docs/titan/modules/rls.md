@@ -50,6 +50,49 @@ requires each group to pass. A trusted context with `auth.isSystem`
 The wrapper is asynchronous. Await guarded methods and test both accepted
 and rejected calls.
 
+## Bridging Netron auth to RLS context {#bridging-netron-auth-to-rls-context}
+
+`@omnitron-dev/titan/netron/auth` (and `@omnitron-dev/titan-database/rls`)
+exports the runtime helpers that map an authenticated Netron `AuthContext` into
+a `@kysera/rls` execution scope:
+
+```typescript
+import {
+  mapAuthToRLSContext,
+  withAuthRLSContext,
+  withSystemRLSContext,
+  getCurrentRLSAuthContext,
+  RlsGuardError,
+  type AuthContext,
+} from '@omnitron-dev/titan/netron/auth';
+
+export async function runTenantQuery<T>(
+  auth: AuthContext,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await withAuthRLSContext(auth, async () => {
+      const current = getCurrentRLSAuthContext();
+      if (!current) throw new Error('Missing RLS context');
+      return run();
+    });
+  } catch (error) {
+    if (error instanceof RlsGuardError) {
+      throw new Error(`RLS guard denied: ${error.message}`);
+    }
+    throw error;
+  }
+}
+
+// Explicit system scope for trusted background maintenance (bypasses RLS guards):
+export async function runSystemMaintenance<T>(run: () => Promise<T>, tenantId?: string) {
+  return withSystemRLSContext(run, tenantId);
+}
+```
+
+Use `mapAuthToRLSContext(auth, options?)` when you need the mapped `RLSContext`
+object directly, and restrict `withSystemRLSContext` to audited internal jobs.
+
 ## Three separate boundaries {#three-separate-boundaries}
 
 1. [RPC authentication](../netron/authentication.md) establishes identity.

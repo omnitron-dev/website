@@ -238,24 +238,39 @@ Non-owning node allocations never provision or migrate their controller's servic
 
 ### Preview and diagnosis {#preview-and-diagnosis}
 
+For a registered stack, migrations run through the daemon's `OmnitronProject`
+review and execution contract (`reviewStackMigrations`, `migrateStack`,
+`getStackMigration`):
+
 ```bash
-omnitron infra migrate --stack dev --dry-run
-omnitron infra migrate --stack dev
+# 1. Inspect resolved owners, migration bindings and review digest without DB writes:
+omnitron --json infra migrate --stack sample/dev --dry-run
+
+# 2. Stop applications while keeping database infrastructure online:
+omnitron --json stack stop sample dev --keep-infrastructure --dry-run
+omnitron --json stack stop sample dev --keep-infrastructure --review <stop-digest>
+
+# 3. Execute that exact reviewed plan with a fresh operation UUID:
+omnitron --json infra migrate --stack sample/dev \
+  --review <migration-digest> \
+  --request-id <operation-uuid>
+
+# 4. Inspect an existing operation receipt without executing or releasing it:
+omnitron --json infra migrate --stack sample/dev --status <operation-uuid>
 ```
 
-The standalone command uses the same declared targets and ordered configs. It reads
-the application's and stack's explicit environment, or the invoking environment;
-it does not invent connection defaults or retrieve a managed vault. An enrolled or
-remote stack requires the elected controller. If no database migration policy exists,
-the older explicitly invoked `infra migrate` path still runs workspace package
-`migrate` scripts in dependency order. An explicit false policy never falls through
-to those scripts.
+A bare `omnitron infra migrate --stack <project>/<stack>` without `--dry-run`,
+`--status`, or both `--review <sha256>` and `--request-id <uuid>` is refused
+before opening any database connection. Reusing an existing `--request-id` never
+replays a migration; inspect its state with `--status <uuid>` instead. Optional
+`[app]` narrows the review or execution to one application alias. `--status`
+exits nonzero whenever the receipt's `state` is not `succeeded`.
 
-In Omnitron 0.4.12 and 0.4.13, selecting a declared stack does not make the
-owner's resolved application environment available to this standalone command.
-If the database URL exists only in that managed environment, planning refuses
-before any migration SQL runs. The declared migration owner and the CLI's ability
-to resolve its connection are separate checks.
+Without `--stack`, on a standalone ecosystem with no registered stack migration
+policy, `omnitron infra migrate [app] [--dry-run]` resolves workspace packages
+with a `migrate` script and runs `pnpm run migrate` once per package in
+dependency order. An explicit `migrate: false` policy never falls through to
+workspace scripts.
 
 Console and CLI stack diagnosis show owners and program availability without executing
 configs or opening a database connection. Database access, schema compatibility and
@@ -300,6 +315,19 @@ A mismatch can identify unrecorded files, absent sources or changed checksums.
 Retain the original inventories and investigate the affected role.
 `reviewHistoricalMigrationScope` can explain the historical producer boundary
 for a supported packer. It grants no permission to deploy.
+
+The same `@omnitron-dev/omnitron/recovery-review` entry point also exports the
+handler-recovery and transcript verification helpers used during offline
+qualification:
+
+- `prepareHandlerRecovery(request)` and `stageHandlerRecoveryInputs(request, staging)`
+  validate and stage handler-change inputs across the three roles.
+- `reviewHandlerRecovery(request, proof)` checks the staged recovery plan
+  against captured replay evidence (`HandlerReplayEvidence`).
+- `reviewEsbuildInputs(request)` validates pinned esbuild profile inputs
+  (`EsbuildProfile`, `EsbuildPins`) across release artifacts.
+- `verifyRecoveryTranscript(input)` verifies a recorded recovery transcript
+  against expected qualification outcomes (`RecoveryQualificationExpected`).
 
 A successful source review still leaves a data compatibility question.
 Run the recovery qualification Pipeline in isolated QA, exercise the new

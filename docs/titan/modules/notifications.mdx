@@ -332,6 +332,43 @@ configured transport's queue, deduplication, retry and DLQ mechanisms. A missing
 consumer rejects delivery; broker acceptance is not recipient acknowledgement.
 See the [contract, module wiring and outbox bridge](../../omnitron/diagnostics.md).
 
+## Direct Rotif stream API — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
+
+Services that need direct Redis Streams fan-out, dead-letter queue management
+or custom retry middleware without the full `NotificationsModule` DI wrapper
+can import the Rotif transport primitives from
+`@omnitron-dev/titan-notifications/rotif`:
+
+| Export | Role |
+| --- | --- |
+| `NotificationManager` | Core Redis Streams pub/sub manager (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
+| `DLQManager` | Dead-letter queue inspection, replay and cleanup (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
+| `MiddlewareManager` | Ordered message middleware pipeline (`Middleware`, `MiddlewareContext`) |
+| `createRetryDelayFn` / `RetryStrategies` | Configurable backoff delay functions (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | Low-allocation Redis Stream field-array parsing and object pooling (`ParsedFields`) |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Cached glob-pattern matching and bounded batch concurrency helpers |
+
+```typescript
+import {
+  createRetryDelayFn,
+  RetryStrategies,
+  chunkArray,
+  processWithConcurrency,
+} from '@omnitron-dev/titan-notifications/rotif';
+
+const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
+const batches = chunkArray(['a', 'b', 'c', 'd'], 2);
+
+await processWithConcurrency(
+  batches,
+  async (batch) => {
+    void nextDelay(1, undefined);
+    return batch.length;
+  },
+  2,
+);
+```
+
 ## Tokens (selection) {#tokens-selection}
 
 | Token                                          |

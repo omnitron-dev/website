@@ -541,9 +541,19 @@ Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a re
 
 ### Traces {#traces}
 
-`/traces` — distributed trace viewer. Trace list with filters,
-single-trace waterfall, service-map view. Backed by
-`OmnitronTraces`.
+`/traces` is the system-scoped distributed trace viewer backed by
+`OmnitronTraces.queryTraces` and `OmnitronTraces.getServiceMap`. Both RPCs run
+in parallel via `Promise.allSettled` on a 15-second poll (with manual refresh
+via the toolbar button or `R`), so a failure in one endpoint surfaces a warning
+without blanking the other view.
+
+Filter the recent trace list (up to 50 matching traces, paginated through
+`AdminDataTable`) by **Service**, **Operation** and **Min duration (ms)**, or
+reset all filters in one click. Expanding a trace row opens its **SpanWaterfall**
+hierarchy showing each span's service, operation, relative timeline bar,
+duration and `ok` / `error` status chip. Beside the list, **Service Map**
+tabulates source-to-target call counts, average latency and error percentage
+(highlighted when error rate exceeds 5%).
 
 ### Nodes {#nodes}
 
@@ -589,8 +599,27 @@ do not verify destination reachability or prove restore readiness. Use
 
 ### Projects {#projects}
 
-`/projects` — registered project list. Add / scan / remove
-projects. The header switcher lists these projects.
+`/projects` is the system-scoped project registry, refreshed every 15 seconds
+while the tab is visible and mirrored by the header workspace switcher. Each
+card displays the project's display name and registry identifier, active versus
+total registered stack counts (separating primary and imported configuration
+sources), absolute directory path, enabled stacks and registration age; selecting
+the card opens that project's workspace.
+
+Available actions follow `OmnitronProject` permissions:
+
+- **Create project** (`reviewProjectCreation` and `createProject`) — scaffolds a
+  reviewed starter project.
+- **Add existing project** (`addProject`) — registers an existing repository
+  directory containing an Omnitron configuration (after previewing with
+  `omnitron init --existing --check`).
+- **Import stacks** (`importConfiguration`) — attaches subdirectory stack
+  configurations into the selected project.
+- **Project settings** (`updateProject`) — updates the registered repository
+  path and lists attached stack configurations.
+- **Remove project** (`removeProject`) — unregisters the project without
+  deleting any files on disk. Removal stays disabled whenever
+  `runningStacks > 0` until all running stacks in that project are stopped.
 
 ### System {#system}
 
@@ -616,8 +645,24 @@ With **Live** paused, selecting another data source or history window reads it o
 
 ### Settings {#settings}
 
-`/settings` — current account, change-password, system
-preferences.
+`/settings` uses four Prism tabs for the signed-in account and browser-local
+alert preferences:
+
+- **General** — displays the current account profile (username, display name,
+  role, user ID) alongside the **Backend runtime** card (`BackendRuntimeCard`).
+- **Security** — self-service password change validated client-side with
+  `consolePasswordError` before calling `OmnitronAuth.changePassword`.
+- **Sessions** — lists active sessions from `OmnitronAuth.getActiveSessions`,
+  marks the `current` session, revokes individual non-current sessions via
+  `OmnitronAuth.signOut` and provides **Revoke All Others** when more than one
+  other session is active.
+- **Notifications** — browser-local (`localStorage`) toggles for desktop
+  notifications (requesting browser `Notification` permission on enable), sound
+  alerts and the minimum severity threshold (`ALERT_SEVERITIES`: `info`,
+  `warning`, `critical`).
+
+Theme selection (**Light**, **Dark**, **Use system theme**) lives in the header
+**Account** menu rather than a separate Settings tab.
 
 ## Auth flow {#auth-flow}
 

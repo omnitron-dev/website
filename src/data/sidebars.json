@@ -497,6 +497,10 @@
       "id": "titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "Resilience",
       "items": [
@@ -1588,6 +1592,10 @@
     {
       "type": "doc",
       "id": "ru/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "ru/titan/identifiers"
     },
     {
       "type": "category",
@@ -2683,6 +2691,10 @@
       "id": "uk/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "uk/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "Відмовостійкість",
       "items": [
@@ -3774,6 +3786,10 @@
     {
       "type": "doc",
       "id": "es/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "es/titan/identifiers"
     },
     {
       "type": "category",
@@ -4869,6 +4885,10 @@
       "id": "fr/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "fr/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "Résilience",
       "items": [
@@ -5960,6 +5980,10 @@
     {
       "type": "doc",
       "id": "de/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "de/titan/identifiers"
     },
     {
       "type": "category",
@@ -7055,6 +7079,10 @@
       "id": "ja/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "ja/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "レジリエンス",
       "items": [
@@ -8146,6 +8174,10 @@
     {
       "type": "doc",
       "id": "zh/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "zh/titan/identifiers"
     },
     {
       "type": "category",
@@ -9241,6 +9273,10 @@
       "id": "pt-br/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "pt-br/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "Resiliência",
       "items": [
@@ -10332,6 +10368,10 @@
     {
       "type": "doc",
       "id": "ko/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "ko/titan/identifiers"
     },
     {
       "type": "category",
@@ -11427,6 +11467,10 @@
       "id": "zh-tw/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "zh-tw/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "容錯與韌性",
       "items": [
@@ -12518,6 +12562,10 @@
     {
       "type": "doc",
       "id": "pl/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "pl/titan/identifiers"
     },
     {
       "type": "category",
@@ -13613,6 +13661,10 @@
       "id": "it/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "it/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "Resilienza",
       "items": [
@@ -14704,6 +14756,10 @@
     {
       "type": "doc",
       "id": "tr/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "tr/titan/identifiers"
     },
     {
       "type": "category",
@@ -15799,6 +15855,10 @@
       "id": "vi/titan/tracing"
     },
     {
+      "type": "doc",
+      "id": "vi/titan/identifiers"
+    },
+    {
       "type": "category",
       "label": "Khả năng chịu lỗi",
       "items": [
@@ -16890,6 +16950,10 @@
     {
       "type": "doc",
       "id": "id/titan/tracing"
+    },
+    {
+      "type": "doc",
+      "id": "id/titan/identifiers"
     },
     {
       "type": "category",

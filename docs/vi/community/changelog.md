@@ -6,7 +6,7 @@ title: "Ghi chú phát hành"
 description: "Những thay đổi đã phát hành trong Omnitron, nơi tìm mã nguồn tương ứng và cách lập kế hoạch nâng cấp."
 locale: "vi"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Ghi chú phát hành {#release-notes}
@@ -84,7 +84,7 @@ Trang này nêu bật các thay đổi ảnh hưởng đến việc thiết lậ
 | Tìm hiểu lý do một node phát cảnh báo lưu trữ | Kiểm tra các quan sát RAID và NVMe của node Linux báo cáo lỗi trong Console. [Tình trạng lưu trữ máy chủ](../omnitron/diagnostics.md#host-storage-health) |
 | Xây dựng trang tài liệu | Lumen nhường quyền thực thi giữa các trang trong quá trình kết xuất song song và có thể phục vụ một thế hệ đã xuất bản mà không cần tải trình kết xuất của nó. [Kết xuất tập tài liệu lớn](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Bản phát hành này cũng bao gồm các cập nhật về controller, lưu giữ bản phát hành, Netron React và Prism. Để xem danh sách đầy đủ và các bản phát hành trước đó, hãy đọc [nhật ký thay đổi của kho lưu trữ](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+Bản phát hành này cũng bao gồm các cập nhật về controller, lưu giữ bản phát hành, Netron React và Prism. Để xem danh sách đầy đủ và các bản phát hành trước đó, hãy đọc [nhật ký thay đổi của kho lưu trữ](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Đối chiếu bản cài đặt với mã nguồn {#versioning-policy}
 

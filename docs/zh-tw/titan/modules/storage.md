@@ -1,19 +1,19 @@
 ---
 id: "zh-tw/titan/modules/storage"
 slug: "/zh-tw/docs/titan/modules/storage"
-title: "titan-storage 儲存模組"
-description: "在單一串流介面契約下提供本機與 S3 物件儲存。"
+title: "titan-storage 物件儲存"
+description: "透過單一串流介面卡合約提供本機與 S3 物件儲存服務。"
 locale: "zh-tw"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "3106ef0e10469399"
+canonicalSha256: "ef5a8cc8e212e2c4"
 ---
 
-# titan-storage 儲存模組 {#titan-storage}
+# titan-storage 物件儲存 {#titan-storage}
 
 `@omnitron-dev/titan-storage` 提供 `StorageAdapter`、`LocalAdapter`、
 `S3Adapter`、`StorageModule` 以及 `STORAGE_ADAPTER` 注入權杖（injection token）。
-它負責管理物件位元組與配接器（adapter）生命週期；至於帳號記錄、授權、
-租戶、配額、分享連結與應用程式中繼資料，則仍屬於應用程式程式碼的職責。
+它負責管理物件位元組資料與介面卡生命週期；帳號紀錄、授權驗證、
+租戶、配額、分享連結與應用程式中繼資料則仍屬於應用程式碼的職責範圍。
 
 ```ts
 import { StorageModule } from '@omnitron-dev/titan-storage';
@@ -22,72 +22,128 @@ const storage = StorageModule.forRoot({ backend: 'local' });
 // Include `storage` in the application's module imports.
 ```
 
-此模組會使用 Titan 的設定與日誌記錄器相依套件來註冊單一選定的配接器。
-該套件目前包含 S3 SDK 相依套件；選擇本機後端可避免初始化 S3 用戶端，
-但不會從安裝項目中移除這些套件。兩種配接器都實作了相同的伺服器端
-串流介面；這並非瀏覽器端的上傳用戶端。
+此模組會使用 Titan 的設定與日誌記錄器相依套件，註冊單一所選的介面卡。
+該套件目前包含 S3 SDK 相依套件；選擇本機後端可避免初始化 S3 用戶端，但不會從安裝中移除這些套件。
+兩種介面卡皆實作相同的伺服器端串流介面；這並非瀏覽器端上傳用戶端。
 
 ## 設定與生命週期 {#configuration-and-lifecycle}
 
-| 後端 | 設定 |
+| 後端 | 設定項目 |
 | --- | --- |
 | 本機 | `storage.local.basePath`；預設為 `./data/storage` |
-| S3 | `storage.s3`：`bucket`、`accessKeyId`、`secretAccessKey`；選填項目包含 `endpoint`、`region`、`forcePathStyle`、`maxSockets`、`connectionTimeout`、`socketTimeout` |
+| S3 | `storage.s3`：`bucket`、`accessKeyId`、`secretAccessKey`；選填 `endpoint`、`region`、`forcePathStyle`、`maxSockets`、`connectionTimeout`、`socketTimeout` |
 
 若未設定 `storage.s3`，S3 會從環境變數讀取 `S3_ENDPOINT`、`S3_ACCESS_KEY`、
-`S3_SECRET_KEY` 與 `S3_BUCKET`。請透過執行時期設定來提供憑證。本機初始化會根據
-應用程式的工作目錄解析設定路徑，而不會建立任何檔案。首次執行儲存操作時才會
-建立並驗證根目錄；並行操作會共用這項初始化作業。因此，當由其他提供者服務
-應用程式時，未使用的本機配接器不會對檔案系統造成任何更動。若初始化失敗，
-所有等待中的呼叫端都會收到錯誤，且在修復儲存問題後可重新嘗試。
+`S3_SECRET_KEY` 與 `S3_BUCKET`。請透過執行時期設定提供憑證。
+本機初始化會相對於應用程式的工作目錄解析所設定的路徑，而不會建立任何檔案。
+第一次儲存操作才會建立並驗證根目錄；並行操作會共用這項初始化作業。
+因此，當應用程式由其他提供者服務時，未使用的本機介面卡不會更動檔案系統。
+失敗的初始化結果會傳遞給所有等待中的呼叫端，並在儲存問題修復後可重新嘗試。
 
-S3 初始化會建立其用戶端，而卸除（teardown）則會銷毀它。當配接器註冊為模組
-提供者時，生命週期管理權歸屬於 Titan。若呼叫端直接建構配接器，則必須自行
-呼叫其生命週期方法。
+S3 初始化會建立其用戶端；拆解（teardown）則會將其銷毀。
+當介面卡註冊為模組提供者時，其生命週期歸屬於 Titan 管理。
+若呼叫端直接建構介面卡，則必須自行呼叫其生命週期方法。
 
-當物件不存在時，`exists()` 會回傳 `false`。權限錯誤、不安全的路徑以及損毀的
-中繼資料仍會視為錯誤拋出。計算使用量時，若遇到無法讀取的目錄將會失敗，
-而不會回傳看似完整的部分總計。請將持續性資料保存在已封裝的應用程式與
-執行擁有者（execution-owner）執行時期之外。
+當物件不存在時，`exists()` 會回傳 `false`。權限錯誤、不安全的路徑與損壞的中繼資料仍會視為錯誤。
+使用量計算若遇到無法讀取的目錄會直接失敗，而非回傳看似完整實則不完全的總計數值。
+請將永續性資料保存在已封裝的應用程式與執行擁有者（execution-owner）執行時期之外。
 
-## 操作方式 {#operations}
+## 操作 {#operations}
 
-執行複製操作時，請將原始物件金鑰（object key）傳遞給 S3 配接器。例如 `каталог/a b%20.png` 這類金鑰會同時保留其空格與字面上的 `%20`，配接器會負責對複製標頭（copy header）進行編碼。
+複製物件時，請將原始物件金鑰傳遞給 S3 介面卡。諸如 `каталог/a b%20.png` 這類金鑰會同時保留其中的空格與字面上的 `%20`，介面卡會自行對複製標頭進行編碼。
 
 | 功能面向 | 方法 |
 | --- | --- |
 | 物件位元組與中繼資料 | `put`、`get`、`head`、`exists` |
-| 清單查詢與複製 | `list`、`copy` |
-| 移除 | `delete`、`deleteMany`（包含個別金鑰失敗資訊） |
+| 列舉與複製 | `list`、`copy` |
+| 移除 | `delete`、`deleteMany`（包含個別金鑰的失敗資訊） |
 | 暫時性傳遞 | `getSignedUrl` |
 | 分段上傳 | `createMultipartUpload`、`uploadPart`、`listParts`、`completeMultipartUpload`、`abortMultipartUpload` |
 | 使用量 | `getStorageInfo` |
 
-`put` 接受 Node `Readable` 或 `Buffer` 以及 `PutOptions`；`get` 會回傳帶有內容
-中繼資料的串流，並支援位元組範圍（byte ranges）與條件式讀取。
-`list` 使用接續權杖（continuation tokens），並可將前綴（prefix）分組。複製與
-上傳結果皆帶有 ETag，且可能帶有後端版本 ID；請勿依據選填的結果欄位來推斷是否啟用版本控制。
+`put` 接受 Node `Readable` 或 `Buffer` 以及 `PutOptions`；`get` 會回傳帶有內容中繼資料的串流，並支援位元組範圍讀取與條件式讀取。
+`list` 使用接續權杖（continuation token），並可依前綴（prefix）分組。
+複製與上傳的結果會帶有 ETag，且可能帶有後端版本 ID。請勿僅依選填的結果欄位來推斷是否啟用版本控制。
 
-針對本機儲存，請賦予服務對其根目錄的獨佔寫入權限。物件操作會拒絕逸出根目錄的
-路徑，以及位於根目錄底下的符號連結。`.uploads` 目錄與 `.meta.json` 附屬檔案
-（sidecars）皆屬於配接器管理。清單游標（cursor）僅適用於核發該游標的特定前綴
-與分隔符號。單一分頁計算 `maxKeys` 時，會將物件與分組後的前綴一併計入。
+### 串流讀寫與簽章 URL {#streaming-and-signed-urls}
 
-分段上傳 ID（multipart upload ID）會與其原始物件金鑰綁定。完成階段
-（finalization）會驗證提供的分段編號與 ETag，並在替換原始內容之前於同一
-檔案系統上組裝物件。若發生錯誤的分段回執，先前的內容仍可維持存取，且已上傳的
-分段也會保留以供重試。
+```typescript
+import { Readable } from 'node:stream';
+import type { StorageAdapter } from '@omnitron-dev/titan-storage';
 
-在完成分段上傳前，請先使用 `listParts` 取得後端具權威性的分段編號與 ETag。
-本機分段上傳的追蹤記錄（bookkeeping）是儲存在記憶體中，會在處理程序重新啟動後
-遺失；若無法接受此限制，請改用具備持久性的後端。此外，本機配接器的簽章 URL
-行為亦需要應用程式提供 HTTP 傳遞路由。S3 的使用量回報採用快取機制，並非
-不可分割的（atomic）配額閘門（quota gate）。
+export async function storeAndDownload(storage: StorageAdapter, key: string) {
+  const { etag } = await storage.put(key, Readable.from([Buffer.from('report')]), {
+    contentType: 'text/plain; charset=utf-8',
+    cacheControl: 'private, max-age=60',
+    metadata: { source: 'worker' },
+  });
+
+  const result = await storage.get(key, { range: { start: 0, end: 5 } });
+  const downloadUrl = await storage.getSignedUrl(key, 300); // 5-minute TTL
+  return { etag, contentLength: result.contentLength, downloadUrl, stream: result.body };
+}
+```
+
+### 分段上傳流程 {#multipart-upload-flow}
+
+```typescript
+import type { StorageAdapter } from '@omnitron-dev/titan-storage';
+
+export async function uploadLargeObject(
+  storage: StorageAdapter,
+  key: string,
+  chunks: Buffer[],
+) {
+  const { uploadId } = await storage.createMultipartUpload({
+    key,
+    contentType: 'application/octet-stream',
+  });
+
+  try {
+    for (let i = 0; i < chunks.length; i++) {
+      const body = chunks[i]!;
+      await storage.uploadPart({
+        uploadId,
+        key,
+        partNumber: i + 1,
+        body,
+        contentLength: body.length,
+      });
+    }
+
+    // Read authoritative part numbers and ETags back from the backend before finalizing.
+    const uploaded = await storage.listParts(uploadId, key);
+    return await storage.completeMultipartUpload(
+      uploadId,
+      key,
+      uploaded.map(({ partNumber, etag }) => ({ partNumber, etag })),
+    );
+  } catch (error) {
+    await storage.abortMultipartUpload(uploadId, key);
+    throw error;
+  }
+}
+```
+
+針對本機儲存，請授予該服務對其根目錄的獨佔寫入權限。
+物件操作會拒絕逸出根目錄的路徑以及位於根目錄下方的符號連結。
+`.uploads` 目錄與 `.meta.json` 附屬檔案（sidecar）皆歸介面卡專有管理。
+列舉游標（cursor）僅適用於當初核發該游標的前綴與分隔符號。
+單一分頁計算 `maxKeys` 上限時，會同時計入物件與分組前綴。
+
+分段上傳 ID 會繫結至其原始物件金鑰。
+完成上傳程序（finalization）會驗證傳入的分段編號與 ETag，並在替換原有內容前先在同一個檔案系統上組裝物件。
+若收到無效的分段回執，原有內容仍保持可用，且已上傳的分段會保留以供重試。
+
+在完成分段上傳之前，請使用 `listParts` 從後端取得具權威性的分段編號與 ETag。
+本機分段上傳的記錄資訊儲存於記憶體中，會在處理程序重新啟動時遺失；若無法接受此限制，請改用具備永續性的後端。
+此外，本機介面卡的簽章 URL 行為也需要應用程式提供對應的 HTTP 傳遞路由。
+S3 使用量回報具有快取機制，並非不可分割的配額閘道（atomic quota gate）。
 
 ## 應用程式邊界 {#application-boundary}
 
-請在呼叫配接器前先解析並確認允許的物件金鑰。資源擁有權、存取原則、上傳限制
-以及交易式中繼資料變更，皆應在應用程式服務中強制執行。切勿僅因儲存操作成功
-就推斷授權通過。部分刪除錯誤必須保持對清理工作（cleanup jobs）可見。
+在呼叫介面卡之前，請先解析出經允許的物件金鑰。
+請在應用程式服務層中強制執行資源擁有權、存取原則、上傳限制與交易式（transactional）中繼資料變更。
+切勿僅因儲存操作成功即推論授權通過。部分刪除失敗的錯誤資訊必須保持對清理工作（cleanup job）可見。
 
-請參閱[組合邊界](../../foundations/composition.md)、[共用存取原則](../../auth/access-policy.md)與 [API 索引](../../reference/api-index.mdx)，以取得完整的匯出型別資訊。
+完整匯出型別請參閱[組合邊界](../../foundations/composition.md)、[共用存取原則](../../auth/access-policy.md)與[API 索引](../../reference/api-index.mdx)。

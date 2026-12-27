@@ -6,7 +6,7 @@ title: "Примітки до випусків"
 description: "Що увійшло до Omnitron, де знайти відповідний вихідний код і як спланувати оновлення."
 locale: "uk"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # Примітки до випусків {#release-notes}
@@ -84,7 +84,7 @@ canonicalSha256: "270e13247ee784de"
 | З'ясувати, чому вузол видав попередження про сховище | Перевірте спостереження RAID і NVMe відповідного вузла Linux у Console. [Стан сховища хоста](../omnitron/diagnostics.md#host-storage-health) |
 | Створити сайт документації | Lumen передає керування між сторінками під час паралельного рендерингу й може обслуговувати опубліковане покоління без завантаження свого рендерера. [Рендеринг великого корпусу](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Випуск також охоплює оновлення контролера, зберігання випусків, Netron React і Prism. Повний перелік і попередні випуски читайте в [журналі змін репозиторію](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md).
+Випуск також охоплює оновлення контролера, зберігання випусків, Netron React і Prism. Повний перелік і попередні випуски читайте в [журналі змін репозиторію](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
 
 ## Зіставлення інсталяції з її вихідним кодом {#versioning-policy}
 

@@ -12,29 +12,11 @@ in browsers, servers and workers. Use your own role vocabulary and permission
 catalog, or import the optional platform preset. Authentication, persistence,
 resource ownership and infrastructure remain separate choices.
 
-This guide follows the current source workspace. For a registry release that
-includes the package, install it normally:
+Install it from the [Omnitron package registry](../getting-started/package-registry.md):
 
 ```bash
 pnpm add @omnitron-dev/access
 ```
-
-Before that release, build and pack it from the framework workspace, then add
-the resulting archive to your application and commit its lockfile:
-
-```bash
-pnpm --filter @omnitron-dev/access build
-pnpm --filter @omnitron-dev/access pack --pack-destination /tmp/access-package
-# In the consuming application:
-mkdir -p vendor
-cp /tmp/access-package/omnitron-dev-access-0.3.1.tgz vendor/
-pnpm add ./vendor/omnitron-dev-access-0.3.1.tgz
-```
-
-For a reproducible checkout, copy the archive into the application's `vendor/`
-directory and use a relative `file:vendor/...tgz` dependency. The framework
-workspace and installed registry version can differ; verify the installed
-package's `exports` before adopting a new entry point.
 
 ## Choose exactly what you need {#choose-exactly-what-you-need}
 
@@ -44,6 +26,7 @@ package's `exports` before adopting a new entry point.
 | `@omnitron-dev/access/roles` | `createRoleHierarchy`, `RoleDefinition`, `RoleHierarchy` |
 | `@omnitron-dev/access/permissions` | Matching, compiled checks, catalog helpers and types |
 | `@omnitron-dev/access/platform` | Optional `user` → `superadmin` preset |
+| `@omnitron-dev/access/session-policy` | `evaluateSessionPolicy`, `SessionPolicy`, `SessionFacts`, `SessionPolicyDecision` |
 | `@omnitron-dev/titan-auth/access` | Compatibility facade for the core and platform preset |
 
 The package ships ESM and declarations with `sideEffects: false`. It imports no
@@ -175,6 +158,42 @@ access; an empty exclusion list is an unrestricted grant.
 Service identities are separate from human role rank. A claim named
 `service_role` does not itself authenticate a machine or bypass resource policy.
 Only a trusted authentication boundary can establish that identity.
+
+## Evaluate session policy constraints {#evaluate-session-policy}
+
+Use `@omnitron-dev/access/session-policy` to enforce transport- and
+storage-independent constraints on an already authenticated session:
+
+```typescript
+import {
+  evaluateSessionPolicy,
+  type SessionPolicy,
+  type SessionFacts,
+} from '@omnitron-dev/access/session-policy';
+
+const policy: SessionPolicy = {
+  requireMfa: true,
+  maxSessionDuration: 480, // absolute age in minutes; token refresh does not reset it
+  timeWindows: [
+    { days: [1, 2, 3, 4, 5], startHour: 8, endHour: 20, timezone: 'UTC' },
+  ],
+};
+
+const facts: SessionFacts = {
+  hasMfa: true,
+  createdAt: Date.now() - 60_000,
+};
+
+const decision = evaluateSessionPolicy(policy, facts);
+// { allowed: true } or { allowed: false, reason: 'invalid_policy' | 'mfa_required' | 'session_expired' | 'outside_time_window' }
+```
+
+`evaluateSessionPolicy` fails closed on unknown keys, invalid durations,
+malformed time windows (up to 64 windows, valid IANA timezone names), or
+future `createdAt` timestamps. Overnight windows (`startHour > endHour`) span
+from `startHour` on each listed day until `endHour` on the following day in that
+window's timezone. Passing `null` explicitly permits the session without extra
+constraints.
 
 ## Optional platform preset and migration {#optional-platform-preset-and-migration}
 

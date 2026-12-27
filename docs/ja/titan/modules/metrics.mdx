@@ -5,7 +5,7 @@ title: "Titan メトリクス（titan-metrics）"
 description: "Titan のカウンター、ゲージ、ヒストグラムを記録し、時系列データをクエリしてストレージバックエンドを選択します。"
 locale: "ja"
 canonicalId: "titan/modules/metrics"
-canonicalSha256: "40b2c83ad222aaae"
+canonicalSha256: "6bda4686c4c94ea8"
 ---
 
 # Titan メトリクス（titan-metrics） {#titan-metrics}
@@ -302,7 +302,7 @@ const text = await this.metrics.getPrometheusText();
 
 ## RPC サーフェス — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
-必要に応じて Netron 上で `MetricsRpcService` を明示的に公開してください。スタンドアロンサービスは [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/tree/main/packages/titan-metrics/src/rpc-service.ts) に定義されています。
+必要に応じて Netron 上で `MetricsRpcService` を明示的に公開してください。スタンドアロンサービスは [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan-metrics/src/rpc-service.ts) に定義されています。
 
 | メソッド | 戻り値 | 認証 |
 | ------------------------------ | ----------------------------- | ------------------- |

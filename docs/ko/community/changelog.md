@@ -6,7 +6,7 @@ title: "릴리스 노트"
 description: "Omnitron에 포함된 변경 사항, 일치하는 소스를 찾는 방법 및 업그레이드 계획 수립 방법을 안내합니다."
 locale: "ko"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # 릴리스 노트 {#release-notes}
@@ -84,7 +84,7 @@ canonicalSha256: "270e13247ee784de"
 | 노드에서 스토리지 경고가 발생한 이유 확인하기 | Console에서 보고한 Linux 노드의 RAID 및 NVMe 관찰 내역을 검사합니다. [호스트 스토리지 상태](../omnitron/diagnostics.md#host-storage-health) |
 | 문서 사이트 구축하기 | Lumen은 병렬 렌더링 중에 페이지 간에 제어권을 양보하며, 렌더러를 로드하지 않고도 게시된 세대를 제공할 수 있습니다. [대규모 코퍼스 렌더링](../lumen/architecture.md#rendering-a-large-corpus) |
 
-이 릴리스에는 컨트롤러 업데이트, 릴리스 보존, Netron React 및 Prism에 대한 변경 사항도 포함되어 있습니다. 전체 목록과 이전 릴리스는 [저장소 변경 로그](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md)에서 확인할 수 있습니다.
+이 릴리스에는 컨트롤러 업데이트, 릴리스 보존, Netron React 및 Prism에 대한 변경 사항도 포함되어 있습니다. 전체 목록과 이전 릴리스는 [저장소 변경 로그](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md)에서 확인할 수 있습니다.
 
 ## 설치를 해당 소스와 일치시키기 {#versioning-policy}
 

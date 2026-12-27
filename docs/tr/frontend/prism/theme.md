@@ -3,15 +3,18 @@ sidebar_position: 7
 id: "tr/frontend/prism/theme"
 slug: "/tr/docs/frontend/prism/theme"
 title: "Tema"
-description: "Palet, tipografi, gölgeler, karanlık mod, hazır temalar."
+description: "Palet, tipografi, gölgeler, karanlık mod, hazır ayarlar."
 locale: "tr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "0b0d9e12ae050b04"
+canonicalSha256: "89a34b634b855a88"
 ---
 
 # Tema {#theme}
 
-Prism'in teması, MUI v9 temasının üzerine eklenen uzantılardan oluşur (özel gölgeler, yoğunluk token'ları, marka hazır temaları, çalışma zamanı birincil renk geçersiz kılma). Üretici işlevi `createPrismTheme`'dir — az sayıda üst düzey seçenekten tam teşekküllü bir MUI teması oluşturur.
+Prism'in teması, MUI v9'un teması + uzantılardan (özel gölgeler,
+yoğunluk belirteçleri, marka hazır ayarları, çalışma zamanı birincil renk
+geçersiz kılma) oluşur. Fabrika fonksiyonu `createPrismTheme`'dir — küçük bir
+üst düzey seçenek kümesinden tam biçimlendirilmiş bir MUI teması oluşturur.
 
 ```tsx
 import { createPrismTheme } from '@omnitron-dev/prism/theme';
@@ -25,11 +28,17 @@ const theme = createPrismTheme({
 });
 ```
 
-> Çoğu uygulama `createPrismTheme`'i doğrudan çağırmaz — `<PrismProvider>` temayı sizin yerinize ayarlar deposundan (settings store) oluşturur. React dışında (SSR, Storybook, testler) bir temaya ihtiyaç duyduğunuzda üretici işlevi kullanın.
+> Çoğu uygulama `createPrismTheme`'i doğrudan çağırmaz — `<PrismProvider>`
+> temayı sizin için ayarlar deposundan (settings store) oluşturur. React
+> dışında (SSR, Storybook, testler) bir temaya ihtiyaç duyduğunuzda fabrikayı
+> kullanın.
 
 ## Palet {#palette}
 
-`createPrismTheme` ham bir MUI `palette` nesnesi almaz. Bunun yerine bir `preset` ve (isteğe bağlı olarak) bir `primaryColor` seçersiniz; Prism açık/koyu renk şemaları ve kanal varyantları dahil olmak üzere tüm paleti sizin için oluşturur. Ortaya çıkan `theme.palette` standart bir MUI paletidir:
+`createPrismTheme` ham bir MUI `palette` nesnesi almaz. Bunun yerine bir
+`preset` ve (isteğe bağlı olarak) bir `primaryColor` seçersiniz; Prism de
+açık/koyu renk şemaları ve kanal varyantları dahil olmak üzere tüm paleti
+sizin için oluşturur. Ortaya çıkan `theme.palette`, standart bir MUI paletidir:
 
 ```typescript
 theme.palette = {
@@ -44,26 +53,47 @@ theme.palette = {
 }
 ```
 
-Marka rengini ayarlamak için `primaryColor: '#7c4dff'` geçin — Prism açık/koyu tonları ve kontrast metin rengini türetir. Daha derin özelleştirmeler için ham MUI seçeneklerini `overrides` seçeneği üzerinden iletin (`createPrismTheme({ overrides: { palette: { … } } })`).
+Marka rengini ayarlamak için `primaryColor: '#7c4dff'` değerini geçin — Prism
+açık/koyu tonları ve kontrast metnini türetir. Daha derin özelleştirmeler için
+ham MUI seçeneklerini `overrides` seçeneği üzerinden iletin
+(`createPrismTheme({ overrides: { palette: { … } } })`).
 
-### Anlamsal renk token'ları {#semantic-colour-tokens}
+### Anlamsal renk belirteçleri {#semantic-colour-tokens}
 
-Uygulama kodunda hex kodları kullanmaktan kaçının — tema token'larını kullanın:
+Uygulama kodunda hex kodlarından kaçının — tema belirteçlerini kullanın:
 
 ```tsx
 <Box sx={{ color: 'primary.main', bgcolor: 'background.paper' }} />
 <Typography color="text.secondary">…</Typography>
 ```
 
-Bu yaklaşım karanlık modun otomatik olarak çalışmasını sağlar ve bileşen koduna dokunmadan temayı yenilemenize olanak tanır.
+Bu, karanlık modun otomatik olarak çalışmasını sağlar ve bileşen koduna
+dokunmadan görünümü yeniden tasarlamanıza olanak tanır.
 
 ### Okunabilir durum yüzeyleri {#readable-status-surfaces}
 
-Standart ve soft uyarılar (alerts), soft chip'ler ve soft etiketler tek bir kontrast politikasını paylaşır. Prism, anlamsal renk tonlarını `background.paper` üzerine bindirilmiş yarı saydam dolgularıyla karşılaştırır ve mümkün olduğunda en az 4.5:1 kontrast sağlayan bir ton seçer. Renk token'ını korur ve her iki şema kuralını da üretir; böylece özel CSS değişkeni önekleri ve canlı açık/koyu mod geçişleri çalışmaya devam eder. Bu davranış, doğrudan `PrismProvider` veya `createPrismTheme` altında kullanılan MUI `Alert` ve `Chip` bileşenlerini de kapsar.
+Standart ve yumuşak (soft) uyarılar, yumuşak çipler ve yumuşak etiketler tek
+bir kontrast politikasını paylaşır. Prism, anlamsal renk tonlarını
+`background.paper` üzerine birleştirilmiş yarı saydam dolgularıyla karşılaştırır
+ve mevcut olduğunda en az 4.5:1 kontrasta sahip bir ton seçer. Renk belirtecini
+korur ve her iki şema kuralını da yayar; böylece özel CSS değişkeni ön ekleri
+ve canlı açık/koyu mod geçişleri çalışmaya devam eder. Bu durum doğrudan
+`PrismProvider` veya `createPrismTheme` altında kullanılan MUI `Alert` ve
+`Chip` bileşenlerini de kapsar.
 
-Özel paletler, sıradan MUI ton rollerini veya Prism'in ters çevrilmiş koyu ölçeğini kullanabilir. Sağlanan tonların hiçbiri okunabilir olmadığında ya da bir renk yalnızca tarayıcı tarafından çözümlenebildiğinde Prism `text.primary` kullanır. Ters çevrilmiş etiketler, temanın beyaz yüzeyini ve gri metin yedeğini kullanır. Tarayıcı tarafından çözümlenen renkler, özel üst öğe arka planları ve uygulama `sx` geçersiz kılmaları için nihai kullanıcı arayüzünde yine kontrast kontrolleri yapılmalıdır; hesaplama, yarı saydam dolgunun altında opak bir `background.paper` olduğunu varsayar.
+Özel paletler sıradan MUI tonal rollerini ya da Prism'in ters çevrilmiş
+karanlık ölçeğini kullanabilir. Sağlanan tonların hiçbiri okunabilir değilse
+veya bir renk yalnızca tarayıcı tarafından çözümlenebiliyorsa Prism
+`text.primary` kullanır. Ters çevrilmiş etiketler temanın beyaz yüzeyini ve gri
+metin yedeğini kullanır. Tarayıcı tarafından çözümlenen renkler, özel üst
+bileşen arka planları ve uygulama `sx` geçersiz kılmaları için son kullanıcı
+arayüzünde yine de kontrast kontrolü gerekir; hesaplama, yarı saydam dolgunun
+altında opak bir `background.paper` olduğunu varsayar.
 
-Bir uyarının `color` özelliği görünümünü geçersiz kılar; `severity` ise anlamını ve simgesini seçmeye devam eder. Örneğin, `<Alert severity="warning" color="error">` uyarı simgesiyle birlikte hata paletini kullanır. Durumu açıklamak için rengin yanı sıra metin de kullanın.
+Bir uyarının `color` özelliği görünümünü geçersiz kılar; `severity` ise
+anlamını ve simgesini seçmeye devam eder. Örneğin,
+`<Alert severity="warning" color="error">` uyarı simgesiyle birlikte hata
+paletini kullanır. Durumu açıklamak için rengin yanı sıra metin de kullanın.
 
 ## Tipografi {#typography}
 
@@ -90,7 +120,7 @@ typography: {
 }
 ```
 
-`<Typography>` veya `sx` ile uygulayın:
+`<Typography>` veya `sx` üzerinden uygulayın:
 
 ```tsx
 <Typography variant="h3">Section title</Typography>
@@ -99,18 +129,23 @@ typography: {
 
 ## Boşluklandırma {#spacing}
 
-`spacing: 8`, `theme.spacing(N) === 8 × N` piksel anlamına gelir. `sx` kısayolu sayıları boşluk birimleri cinsinden yorumlar:
+`spacing: 8`, `theme.spacing(N) === 8 × N` piksel anlamına gelir. `sx`
+kısaltması sayıları boşluk birimi cinsinden yorumlar:
 
 ```tsx
 <Box sx={{ p: 2, mt: 4, gap: 1 }} />
 // padding: 16px, margin-top: 32px, gap: 8px
 ```
 
-Kural: piksel değerleri (`p: '16px'`) yerine boşluk birimini (`p: 2`) kullanın — bu, ritmi tutarlı ve ayarlanabilir tutar.
+Kural: piksel değerleri (`p: '16px'`) yerine boşluk birimini (`p: 2`)
+kullanın — ritmi tutarlı ve ayarlanabilir tutar.
 
 ## Şekil ve gölgeler {#shape--shadows}
 
-Taban köşe yarıçapını `borderRadius` seçeneğiyle (piksel cinsinden bir sayı) belirleyin — `createPrismTheme({ borderRadius: 8 })`. Bu değer, oluşan MUI temasında `theme.shape.borderRadius` olarak yer alır. Gölgeler sizin için otomatik oluşturulur:
+Temel köşe yarıçapını `borderRadius` seçeneğiyle (piksel cinsinden bir sayı)
+belirleyin — `createPrismTheme({ borderRadius: 8 })`. Bu değer, oluşan MUI
+temasında `theme.shape.borderRadius` olarak yer alır. Gölgeler sizin için
+otomatik oluşturulur:
 
 ```typescript
 shadows: [
@@ -134,11 +169,15 @@ customShadows: {
 }
 ```
 
-`shadows` için `<Paper elevation={N}>`, özel varyantlar için ise `sx` üzerinden `boxShadow: 'customShadows.z4'` kullanın.
+`shadows` için `<Paper elevation={N}>` kullanın; özel varyantlar için `sx`
+üzerinden `boxShadow: 'customShadows.z4'` kullanın.
 
 ## Karanlık mod {#dark-mode}
 
-Prism her iki MUI renk şemasını da derler. Bir bileşen renkler için CSS değişkenlerini ve şemaya özel kurallar için `theme.applyStyles('dark', styles)` yöntemini kullanır; render edilen stillerini `theme.palette.mode` ile seçmemelidir.
+Prism her iki MUI renk şemasını da derler. Bir bileşen, renkler için CSS
+değişkenlerini ve şemaya özel kurallar için `theme.applyStyles('dark', styles)`
+metodunu kullanır; render edilen stillerini `theme.palette.mode` ile
+seçmemelidir.
 
 `PrismProvider` üç açık sahiplik modelini destekler:
 
@@ -146,9 +185,13 @@ Prism her iki MUI renk şemasını da derler. Bir bileşen renkler için CSS de�
 | --- | --- | --- |
 | Uygulama ayarları | Mod prop'u yok | `usePrismContext().setMode()` veya ayarlar deposu |
 | Üst bileşen | `mode` ve `onModeChange` | Üst bileşen kontrollü prop'u günceller |
-| Web sitesi tercihi | `modeStorageKey` ve isteğe bağlı `defaultMode` | `usePrismContext().setMode()`; yerel MUI bunu kalıcı hale getirir ve senkronize eder |
+| Web sitesi tercihi | `modeStorageKey` ve isteğe bağlı `defaultMode` | `usePrismContext().setMode()`; yerel MUI bunu kalıcı kılar ve senkronize eder |
 
-`mode` ile `modeStorageKey` özelliklerini birlikte kullanmayın. Kontrollü seçim hiçbir zaman global Prism ayarlar deposuna yazmaz. Tercih `light`, `dark` veya `system` olabilir; `theme.palette.mode` ise çözümlenmiş palettir. `toggleMode()` çözümlenmiş karşıt paleti seçerken `setMode('system')` işletim sistemi takibini geri yükler.
+`mode` ile `modeStorageKey` özelliklerini birleştirmeyin. Kontrollü seçim
+asla genel Prism ayarlar deposuna yazmaz. Tercih `light`, `dark` veya `system`
+olur; `theme.palette.mode` ise çözümlenmiş palettir. `toggleMode()` karşıt
+çözümlenmiş paleti seçerken, `setMode('system')` işletim sistemi takibini geri
+yükler.
 
 ```tsx
 import { PrismProvider, usePrismContext } from '@omnitron-dev/prism/core';
@@ -171,15 +214,26 @@ export function App() {
 
 ### Kaydetmeden önce değişikliği önizleme {#preview-before-saving}
 
-Prism 0.4.13, `PrismProvider` bileşenine bir `appearance` prop'u ekler. Bunu, kullanıcının **Kaydet** seçeneğini seçmeden önce renk, kontrast, hazır tema veya yazı tipi boyutu değişikliğini görmek istediği formlar için kullanın. Taslağı formda tutun. Yalnızca önizlenen alanları geçin ve açık veya koyu modu önizlerken `mode` prop'unu ayrıca iletin. **İptal** taslağı temizler ve kayıtlı görünümü geri yükler. Sayfayı yenilemek de taslağı atar.
+`PrismProvider`, kullanıcının **Kaydet**'i seçmeden önce bir renk, kontrast,
+hazır ayar veya yazı tipi boyutu değişikliğini görmek istediği formlar için
+bir `appearance` prop'u kabul eder. Taslağı formda tutun. Yalnızca önizlenen
+alanları geçin ve açık veya koyu modu önizlerken `mode` değerini ayrıca
+iletin. **İptal**, taslağı temizler ve kaydedilmiş görünümü geri yükler.
+Sayfayı yenilemek de taslağı atar.
 
-Uzak bir tercihi kaydetmek için sunucunun taslağı kabul etmesini bekleyin, ardından onaylanan değerleri `useSettingsStore.getState().updateSettings(values)` ile uygulayın. Kaydetme başarısız olursa, yeniden denemek için taslağı saklayın. Kontrollü `mode` ve `appearance` özelliklerinin ikisi de yayımlanan Prism 0.4.13 paketinde mevcuttur. [Sağlayıcı uygulaması](https://github.com/omnitron-dev/omni/blob/4b113978b5f41a7a4702823cfa313930923439ee/packages/prism/src/core/provider.tsx)
+Uzak bir tercihi kaydetmek için sunucunun taslağı kabul etmesini bekleyin,
+ardından onaylanan değerleri
+`useSettingsStore.getState().updateSettings(values)` ile uygulayın. Kaydetme
+başarısız olursa, yeniden denemek için taslağı kullanılabilir durumda tutun.
+[Sağlayıcı uygulaması](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
 
 ### Yanlış tema parlamasını önleme (SSR) {#flash-of-wrong-theme-prevention-ssr}
 
-Yayımlanan Prism 0.4.12 paketi hem `PrismThemeScript` hem de `modeStorageKey` özelliklerini içerir.
-
-Sunucu düzeninde (layout) ve istemci ağacında aynı sağlayıcı yapılandırmasını kullanın. `PrismThemeScript` bileşenini görünür içerikten önce render edin. MUI'ın `InitColorSchemeScript` bileşenini ve sağlayıcının gerçek seçicisini kullanır; ayrı bir site önyükleme betiği, depolama dinleyicisi veya CSS paleti eklemeyin.
+Sunucu düzeninde (layout) ve istemci ağacında aynı `PrismProvider`
+yapılandırmasını (`modeStorageKey` ve `defaultMode`) kullanın ve görünür
+içerikten önce `PrismThemeScript`'i render edin. Bu bileşen MUI'nin
+`InitColorSchemeScript`'ini ve sağlayıcının gerçek seçicisini kullanır; ayrı
+bir site önyüklemesi, depolama dinleyicisi veya CSS paleti eklemeyin.
 
 ```tsx
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
@@ -195,13 +249,32 @@ export function SiteTheme({ children }: { children: ReactNode }) {
 }
 ```
 
-Her iki palet de statik HTML içinde bulunur. Küçük başlangıç betiği, React yüklenmeden önce kayıtlı tercihi seçer. Açıkça belirtilen bir `system` varsayılanı, JavaScript veya depolama erişimi olmayan bir okuyucu için bir CSS medya yedeği de üretir. Açıkça belirtilen light/dark tercihleri ve zorunlu modlar önceliklidir. Betik bir CSP `nonce` değeri kabul eder; bir sağlayıcı dışında render edildiğinde eşleşen `attribute` değerini geçin.
+Her iki palet de statik HTML'de mevcuttur. Küçük başlangıç betiği, React
+yüklenmeden önce kaydedilmiş tercihi seçer. Açık bir `system` varsayılanı,
+JavaScript veya depolama erişimi olmayan bir okuyucu için bir CSS medya
+yedeği de yayar. Açık `light`/`dark` tercihleri ve zorunlu modlar öncelikli
+olur. Betik bir CSP `nonce` kabul eder; bir sağlayıcı dışında render
+edildiğinde eşleşen `attribute` değerini geçin.
 
-Lumen gibi toplayıcı bir render motorunda Prism, standart sınıf veya veri özniteliği seçicisi için düşük öncelikli bir tuval (canvas) kuralı da sağlar. Sabit (literal) bir palet arka planıyla tarayıcı, harici CSS ulaşmadan önce kayıtlı modu boyayabilir. CSS değişkeni olarak ifade edilen bir arka planın yine de tanımına ihtiyacı vardır. Hem betik hem de stil politikalarında aynı nonce değerine izin verin. Sitenin kendi stilleri önceliklidir.
+Lumen gibi toplayıcı (collecting) bir render motorunda Prism, standart sınıf
+veya veri özniteliği seçicisi için düşük öncelikli bir tuval (canvas) kuralı
+da sağlar. Sabit (literal) bir palet arka planıyla tarayıcı, harici CSS
+gelmeden önce kaydedilmiş modu boyayabilir. CSS değişkeni olarak ifade edilen
+bir arka plan yine de kendi tanımına ihtiyaç duyar. Hem betik hem de stil
+politikalarında aynı nonce değerine izin verin. Sitenin kendi stilleri öncelik
+kazanır.
 
-İlk boyamayı doğrulamak için Light kullanan bir sistemde Dark seçeneğini seçin, harici CSS'i geciktirin ve sayfayı yenileyin. İlk istemci modülü çalışmadan önce belge arka planını inceleyin. Tercihleri tersine çevirerek ve System seçiliyken işlemi tekrarlayın.
+İlk boyamayı (first paint) doğrulamak için Light kullanan bir sistemde Dark'ı
+seçin, harici CSS'i geciktirin ve sayfayı yenileyin. İlk istemci modülü
+çalışmadan önce belge arka planını inceleyin. Tercihleri tersine çevirerek ve
+System seçiliyken işlemi tekrarlayın.
 
-Bir uygulama paleti için `themeOverrides={({ mode }) => ({ palette: ... })}` geçin. Üretici işlev bu geri çağrıyı yalnızca **her iki** somut mod için değerlendirir, asla `system` için çağırmaz. Ortak tipografi ve bileşen tanımlarını bu geri çağrının modundan bağımsız tutun. Bileşen stilleri `theme.vars` ve `theme.applyStyles()` kullanır; böylece başlangıçtaki sunucu ve istemci işaretlemesi kararlı kalır.
+Bir uygulama paleti için `themeOverrides={({ mode }) => ({ palette: ... })}`
+geçin. Fabrika bu geri çağrıyı (callback) hiçbir zaman `system` için değil,
+**her iki** somut mod için de değerlendirir. Ortak tipografi ve bileşen
+tanımlarını bu geri çağrının modundan bağımsız tutun. Bileşen stilleri,
+başlangıçtaki sunucu ve istemci işaretlemesinin kararlı kalması için
+`theme.vars` ve `theme.applyStyles()` kullanır.
 
 ```tsx
 <Box sx={theme => ({
@@ -212,15 +285,20 @@ Bir uygulama paleti için `themeOverrides={({ mode }) => ({ palette: ... })}` ge
 })} />
 ```
 
-## Hazır temalar {#presets}
+## Hazır ayarlar {#presets}
 
-Yaygın estetik anlayışlar için önceden ayarlanmış paletler. `preset` seçeneğiyle ada göre birini seçin:
+Yaygın estetikler için önceden ayarlanmış paletler. `preset` seçeneği
+üzerinden ada göre birini seçin:
 
 ```tsx
 const theme = createPrismTheme({ preset: 'luxury' });
 ```
 
-Kullanılabilir hazır temalar (`PRESET_NAMES`): `default-light`, `default-dark`, `luxury`, `arctic`, `nature`, `ember`, `dracula`, `midnight`, `retro`, `minimal`. Her hazır tema, eşleştirilmiş açık ve koyu paletler sunar. Görsel kimliği, seçilen modun yerine geçmez. Bir hazır tema seçin, ardından üzerine `primaryColor`, `borderRadius` ve `density` seçeneklerini katmanlayın.
+Kullanılabilir hazır ayarlar (`PRESET_NAMES`): `default-light`, `default-dark`,
+`luxury`, `arctic`, `nature`, `ember`, `dracula`, `midnight`, `retro`,
+`minimal`. Her hazır ayar eşleştirilmiş açık ve koyu paletler sunar. Görsel
+kimliği, seçili modun yerini almaz. Bir hazır ayar seçin, ardından üstüne
+`primaryColor`, `borderRadius` ve `density` katmanlarını ekleyin.
 
 ## Yoğunluk {#density}
 
@@ -231,11 +309,13 @@ useSettingsStore.getState().setDensity('compact');
 // 'compact' | 'standard' | 'comfortable'
 ```
 
-Tablolar, listeler, formlar ve iletişim kutuları otomatik olarak yanıt verir. Bilgi yoğunluğu yüksek yönetim arayüzleri için kullanışlıdır.
+Tablolar, listeler, formlar ve iletişim kutuları otomatik olarak yanıt verir.
+Bilgi yoğunluğu yüksek yönetim arayüzleri için kullanışlıdır.
 
 ## Mixin'ler {#mixins}
 
-Yeniden kullanılabilir stil yardımcıları (çoğu, `sx` içine yayacağınız bir `CSSObject` döndüren işlevlerdir):
+Yeniden kullanılabilir stil yardımcıları (çoğu `sx` içine yayacağınız bir
+`CSSObject` döndüren fonksiyonlardır):
 
 ```tsx
 import { mixins } from '@omnitron-dev/prism/theme';
@@ -245,19 +325,21 @@ import { mixins } from '@omnitron-dev/prism/theme';
 <Box sx={(theme) => mixins.scrollbarStyles(theme)}>Custom scrollbar</Box>
 ```
 
-Yerleşik mixin'ler (`mixins` nesnesi üzerindeki anahtarlar):
+Yerleşik mixin'ler (`mixins` nesnesindeki anahtarlar):
 
 | Mixin | Etki |
 | ----- | ---- |
-| `textGradient(direction, ...colors)` | Gradyan metin dolgusu |
-| `bgGradient({ direction, colors, ... })` | Doğrusal gradyan arka plan |
-| `bgBlur({ blur, color })` | Arka plan bulanıklığı |
-| `borderGradient({ color, borderWidth, borderRadius })` | Gradyan kenarlık |
-| `maxLine({ lines, lineHeight })` | Üç nokta ile çok satırlı kısaltma |
-| `scrollbarStyles(theme, { autoHide: true })` | Temalı yerel kaydırma çubuğu; hassas işaretçilerde hover/focus ile görünür |
-| `hideScrollX` / `hideScrollY` | Gizli kaydırma çubuklu kapsayıcılar (nesneler) |
+| `textGradient(direction, ...colors)` | Degrade metin dolgusu |
+| `bgGradient({ direction, colors, ... })` | Doğrusal degrade arka plan |
+| `bgBlur({ blur, color })` | Arka plan bulanıklaştırma |
+| `borderGradient({ color, borderWidth, borderRadius })` | Degrade kenarlık |
+| `maxLine({ lines, lineHeight })` | Üç nokta ile çok satırlı kırpma |
+| `scrollbarStyles(theme, { autoHide: true })` | Yerel temalı kaydırma çubuğu; hassas işaretçilerde üzerine gelme/odaklanmada görünür |
+| `hideScrollX` / `hideScrollY` | Gizli kaydırma çubuğu kapsayıcıları (nesneler) |
 
-(Bağımsız kaydırma çubuğu/üç nokta yardımcıları da adlarıyla dışa aktarılır: `customScrollbarMixin`, `hideScrollbarMixin`, `textEllipsisMixin`, `multiLineEllipsisMixin`, `glassMixin`, `focusRingMixin`.)
+(Tek başına kaydırma çubuğu/üç nokta yardımcıları da adlarıyla dışa aktarılır:
+`customScrollbarMixin`, `hideScrollbarMixin`, `textEllipsisMixin`,
+`multiLineEllipsisMixin`, `glassMixin`, `focusRingMixin`.)
 
 ## Bileşen tema geçersiz kılmaları {#components-theme-overrides}
 
@@ -281,13 +363,18 @@ createPrismTheme({
 });
 ```
 
-Proje genelindeki kuralları zorunlu kılmak için kullanışlıdır (ör. "tüm düğmeler contained olsun, büyük harf dönüşümü olmasın").
+Proje genelindeki kuralları zorunlu kılmak için kullanışlıdır (örneğin,
+"tüm düğmeler contained olsun, büyük harf olmasın").
 
 ## CSS değişkenleri dışa aktarımı {#css-variables-export}
 
-Bir Prism sağlayıcısının etrafındaki bileşenler ve CSS için `var(--prism-palette-primary-main)` gibi MUI tarafından üretilen değişkenleri kullanın. Bunlar, başka bir tema üreticisine gerek kalmadan etkin renk şemasını ve yapılandırılmış öneki takip eder.
+Bir Prism sağlayıcısının etrafındaki bileşenler ve CSS için,
+`var(--prism-palette-primary-main)` gibi MUI tarafından yayılan değişkenleri
+kullanın. Bunlar başka bir tema oluşturucuya gerek kalmadan etkin renk
+şemasını ve yapılandırılmış ön eki takip eder.
 
-`generateCssVariables(theme, config)` tek bir çözümlenmiş paleti, MUI dışındaki tüketiciler için ayrı bir değişken sözlüğüne yansıtır:
+`generateCssVariables(theme, config)` çözümlenmiş tek bir paleti MUI dışı
+tüketiciler için ayrı bir değişken sözlüğüne yansıtır:
 
 ```tsx
 import { createPrismTheme, generateCssVariables } from '@omnitron-dev/prism/theme';
@@ -299,21 +386,77 @@ const variables = generateCssVariables(theme, {
 // variables['--embedded-primary'] is the resolved primary colour.
 ```
 
-Sonuç bir stil sayfası dizesi değil, bir nesnedir. Tarayıcıda bu API ayrıca yansıtmayı belgeye yükler. Eşleştirilmiş SSR şemaları sağlamaz veya `PrismThemeScript` yerine geçmez; sağlayıcının yanında ikinci bir mod sahibi olarak çalıştırmayın.
+Sonuç bir stil sayfası dizesi değil, bir nesnedir. Tarayıcıda bu API
+yansıtmayı belgeye de yükler. Eşleştirilmiş SSR şemaları sağlamaz veya
+`PrismThemeScript` yerine geçmez; sağlayıcının yanında ikinci bir mod sahibi
+olarak çalıştırmayın.
 
 ## Anti-pattern'ler {#anti-patterns}
 
-- **Bileşenlerde sabit kodlanmış hex renkleri.** Karanlık mod + tema geçişlerinin çalışması için `theme.palette.X` / `sx={{ color: 'primary.main' }}` kullanın.
-- **Her yerde `px` kullanımı.** Boşluk birimlerini; tipografi için ise göreceli `rem` birimlerini kullanın.
-- **Ağaçta birden fazla `<ThemeProvider>`.** Karışık kalıtıma ve yinelenen snackbar barındırıcılarına yol açar.
-- **Tek seferlik renkler için bileşen bazında `styled()`.** Tek seferlik stiller için `sx`, tekrarlayan kalıplar için `styled()` tercih edin.
-- **Rekabet eden mod sahipleri.** Ayarlar deposunu, kontrollü bir üst bileşeni veya yerel web sitesi kalıcılığını seçin; site bazında ekstra depolama/medya dinleyicileri eklemeyin.
-- **`styleOverrides` içinde `:not(:first-of-type)` / `:nth-of-type` kardeş seçicileri.** MUI v9, eski of-type kalıbını kaldırarak açık konum sınıflarını (`ToggleButtonGroup` üzerinde `firstButton` / `middleButton` / `lastButton`, diğer gruplanmış bileşenlerde benzer etiketler) getirdi. Tüketiciler sarmalayıcı öğeler veya fragment'lar eklediğinde of-type biçimi sessizce yanlış çalışır; konum sınıfı olmadığında genel amaçlı karşılık olarak alt öğe konumu (`:first-child` / `:last-child` / `:nth-child`) kullanılmalıdır.
-- **Bileşen kodunda `forwardRef` sarmalayıcıları.** React 19 `ref` değerini props üzerinden otomatik olarak iletir — props arayüzünde `ref?: Ref<HTMLElement>` tanımlayın ve doğrudan kullanın. `forwardRef` gerekmez, ardından `displayName` eklemeye de ihtiyaç yoktur.
+- **Bileşenlerde sabit kodlanmış hex renkler.** Karanlık mod + tema
+  değişimlerinin çalışması için `theme.palette.X` /
+  `sx={{ color: 'primary.main' }}` kullanın.
+- **Her yerde `px`.** Boşluk birimlerini; tipografi için ise göreceli `rem`
+  kullanın.
+- **Ağaçta birden fazla `<ThemeProvider>`.** Karışık kalıtıma ve mükerrer
+  snackbar barındırıcılarına yol açar.
+- **Tek seferlik renkler için bileşen başına `styled()`.** Tek seferlikler
+  için `sx`; yinelenen kalıplar için `styled()` tercih edin.
+- **Rekabet eden mod sahipleri.** Ayarlar deposunu, kontrollü bir üst
+  bileşeni veya yerel web sitesi kalıcılığını seçin; site başına
+  depolama/medya dinleyicileri eklemeyin.
+- **`styleOverrides` içinde `:not(:first-of-type)` / `:nth-of-type` kardeş
+  seçicileri.** MUI v9, eski of-type kalıbını açık konum sınıfları lehine
+  bıraktı (`ToggleButtonGroup` üzerinde `firstButton` / `middleButton` /
+  `lastButton`, diğer gruplanmış bileşenlerde benzer etiketler). Tüketiciler
+  sarmalayıcı öğeler veya fragment'ler eklediğinde of-type biçimi sessizce
+  hatalı çalışır; konum sınıfı olmadığında genel amaçlı ikame alt öğe
+  konumudur (`:first-child` / `:last-child` / `:nth-child`).
+- **Bileşen kodunda `forwardRef` sarmalayıcıları.** React 19, `ref`
+  özelliğini prop'lar üzerinden otomatik olarak geçirir — prop arayüzünde
+  `ref?: Ref<HTMLElement>` bildirin ve doğrudan kullanın. `forwardRef` yok,
+  sonrasında `displayName` eklemek yok.
+
+## Paylaşılan Omnitron kimliği — `@omnitron-dev/prism/identity` {#omnitron-identity}
+
+Hem Omnitron Console hem de bu dokümantasyon sitesi palet belirteçlerini,
+MUI tema geçersiz kılmalarını ve vektör marka işaretini
+`@omnitron-dev/prism/identity` üzerinden paylaşır:
+
+```tsx
+import { PrismProvider } from '@omnitron-dev/prism/core';
+import {
+  omnitronTheme,
+  OmnitronBrand,
+  OmnitronMark,
+  OmnitronSplash,
+  omnitronTokens,
+  omnitronCssVariables,
+} from '@omnitron-dev/prism/identity';
+import type { ReactNode } from 'react';
+
+export function BrandedShell({ children }: { children: ReactNode }) {
+  return (
+    <PrismProvider themeOverrides={omnitronTheme}>
+      <OmnitronBrand size={28} />
+      <OmnitronMark size={24} state="loading" label="Syncing" />
+      {children}
+    </PrismProvider>
+  );
+}
+```
+
+| Dışa Aktarım | Amaç |
+| --- | --- |
+| `omnitronTheme({ mode })` | Eşleştirilmiş açık/koyu MUI geçersiz kılmaları ve `--omni-*` CSS değişkenleri döndüren `PrismProvider.themeOverrides` geri çağrısı |
+| `omnitronTokens` / `omnitronCssVariables(mode)` | Ham renk, yazı tipi ve köşe yarıçapı belirteçleri ile CSS değişken haritası (`OmnitronColorMode`: `'light' \| 'dark'`) |
+| `OmnitronMark` / `OmnitronBrand` | `state: 'idle' \| 'loading' \| 'success' \| 'error'` destekleyen (ekran dışındayken veya `prefers-reduced-motion` altında animasyonları duraklatan) erişilebilir SVG işareti ve eşleştirilmiş marka kilidi |
+| `OmnitronSplash` | `OmnitronMark` etrafında oluşturulmuş tam yüzey yükleme açılış ekranı |
+| `omnitronMarkGeometry` / `omnitronMarkSvg` | Favicon'lar veya SSR kabukları için ham SVG yol geometrisi ve statik SVG işaretlemesi |
 
 ## Uygulama simge aileleri {#application-icon-families}
 
-`@omnitron-dev/prism/icons` içindeki `PrismIconProvider`, portallar dahil olmak üzere düzenlere, düzenleyicilere, grafiklere ve MUI yuvalarına anlamsal bir simge kümesi sağlar. `icons` prop'u kısmi bir `PrismIconSet` kabul eder; eksik yuvalar üst sağlayıcıdaki veya yerleşik simgeyi korur. Her yuvanın derleme zamanında kapsanması için `Record<PrismIconName, PrismIconComponent>`, tümünü listelemek için ise `prismIconNames` kullanın. Sağlanan bileşenler `SvgIconProps` kabul eder, SVG ref'ini iletir ve MUI erişilebilirlik semantiğini korur.
+`@omnitron-dev/prism/icons` paketindeki `PrismIconProvider`, yerleşimlere, düzenleyicilere, grafiklere ve portallar da dahil olmak üzere MUI yuvalarına (slot) anlamsal bir simge kümesi sağlar. `icons` prop'u kısmi bir `PrismIconSet` kabul eder; eksik yuvalar üst sağlayıcıdaki veya paketle gelen simgeyi korur. Her yuvanın derleme zamanında kapsandığından emin olmak için `Record<PrismIconName, PrismIconComponent>` türünü, tüm yuvaları listelemek içinse `prismIconNames` dizisini kullanın. Sağlanan bileşenler `SvgIconProps` kabul eder, SVG ref'ini iletir ve MUI erişilebilirlik semantiğini korur.
 
 ```tsx
 import { PrismIconProvider, type PrismIconSet } from '@omnitron-dev/prism/icons';
@@ -324,11 +467,11 @@ const icons = { search: ApplicationSearchIcon } satisfies PrismIconSet;
 </PrismIconProvider>;
 ```
 
-Çizimlerin sağlanması ve lisanslanması uygulamaya aittir. Sağlayıcı simgeleri ağdan getirmez veya render edilen DOM'u değiştirmez. Bileşen düzeyindeki MUI yuvaları ve açıkça verilen simge prop'ları önceliklidir; iç içe sağlayıcılar dıştaki kümeyi devralır.
+Uygulama kendi simge görsellerini sağlar ve lisanslar. Sağlayıcı simgeleri ağdan getirmez veya işlenmiş DOM'u değiştirmez. Bileşen düzeyindeki MUI yuvaları ve açıkça belirtilen simge prop'ları önceliğe sahiptir; iç içe geçmiş sağlayıcılar dıştaki kümeyi devralır.
 
 ## Ayrıca bkz. {#see-also}
 
-- [Bileşen kataloğu](./components.md) — bu token'larla temalandırılmış bileşenler
-- [Düzenler](./layouts.md) — `<DashboardLayout>` yoğunluğu okur
-- [Hook kataloğu](./hooks-catalog.md) — `useSettingsStore`, tema duyarlı hook'lar
-- [MUI v9 tema belgeleri](https://mui.com/material-ui/customization/theming/) — altta yatan temel
+- [Bileşen kataloğu](./components.md) — bu token'lar aracılığıyla temalandırılan bileşenler
+- [Yerleşimler](./layouts.md) — `<DashboardLayout>` yoğunluğu okur
+- [Hook kataloğu](./hooks-catalog.md) — `useSettingsStore`, tema farkındalığına sahip hook'lar
+- [MUI v9 tema belgeleri](https://mui.com/material-ui/customization/theming/) — altta yatan temel yapı

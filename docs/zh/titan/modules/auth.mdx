@@ -1,24 +1,24 @@
 ---
 id: "zh/titan/modules/auth"
 slug: "/zh/docs/titan/modules/auth"
-title: "titan-auth 模块"
-description: "配置 JWT 验证并将已认证身份接入 Titan 服务调用。"
+title: "titan-auth 认证模块"
+description: "配置 JWT 验证并将已认证身份连接至 Titan 服务调用。"
 locale: "zh"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "3f4a9f8559ab509e"
+canonicalSha256: "293dbae06444425b"
 ---
 
-# titan-auth {#titan-auth}
+# titan-auth 认证模块 {#titan-auth}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-auth</span>
 
 :::info
-本页面介绍 JWT 验证、密钥选择、缓存以及签名资源令牌。通用的账户登录与会话签发属于具体应用或预设模块。如需了解**授权**相关能力（权限、角色、ABAC、逐用户覆盖、RLS 桥接、审计），请从[身份认证与授权](../../auth/index.md)章节开始——`titan-auth` 是其构建基础。
+本页介绍 JWT 验证、密钥选择、缓存以及签名资源令牌。常规账号登录与会话签发由应用程序或预设负责。如需了解**授权**相关能力（权限、角色、ABAC、按用户覆盖策略、RLS 桥接、审计），请从[身份认证与授权](../../auth/index.md)章节开始——`titan-auth` 是其构建基础。
 
-如需从不含 `pv` 声明的旧版部署迁移，请参阅 [Auth v1 → v2 迁移指南](../migrations/auth-1-to-2.md)。
+如需从无 `pv` 声明（claim）的旧版本部署迁移，请参阅 [Auth v1 → v2 迁移指南](../migrations/auth-1-to-2.md)。
 :::
 
-支持 HS256 / RS256 / ES256 的 JWT 认证，包含远程 JWKS、基于 `kid` 请求头的多密钥轮换、LRU 令牌缓存、签名 URL 服务以及 Bearer/API 密钥中间件。验证和签名资源令牌均基于 `jose` 实现。验证密钥映射支持多个 HS256 密钥；密钥和轮换策略由应用程序提供。
+支持 HS256 / RS256 / ES256 的 JWT 认证、远程 JWKS、基于 `kid` 请求头的多密钥轮换、LRU 令牌缓存、签名 URL 服务以及 Bearer/API 密钥中间件。验证和签名资源令牌基于 `jose` 实现。验证密钥映射表可接收多个 HS256 密钥；由应用程序提供密钥及轮换策略。
 
 ```bash
 pnpm add @omnitron-dev/titan-auth
@@ -26,16 +26,51 @@ pnpm add @omnitron-dev/titan-auth
 
 ## 适用场景 {#when-you-need-it}
 
-- **入站 API 认证。** 在每次 RPC 调用中验证 Bearer 令牌或 API 密钥，避免在热路径上重复解码。
-- **内部服务间通信。** 针对受信任的机器客户端使用服务密钥（service-key）路径。
-- **签名 URL。** 带有时效性的签名下载或 Webhook URL，无需在服务端查询会话。
-- **零停机密钥轮换。** 通过 `kid` 请求头注册表轮换签名密钥，无需强制用户重新登录。
+- **入站 API 认证。** 在每次 RPC 调用时验证 Bearer 令牌或 API 密钥，且无需在热路径上重复解码。
+- **内部服务间通信。** 为受信任的机器客户端使用服务密钥路径。
+- **签名 URL。** 带有时效限制的签名下载/Webhook URL，无需查询服务端会话。
+- **零停机密钥轮换。** 通过 `kid` 头部注册表滚动更新签名密钥，无需强制用户重新登录。
 
 ## 配对应用的所有者恢复 {#owner-recovery-protocol}
 
-在将应用程序与已部署的控制器集成时，请使用 `@omnitron-dev/titan-auth/owner-recovery` 提供的签名协议类型和验证函数。`RecoveryIntent` 用于标识安装实例、应用程序、账户及操作。请对照配对权限主体、原始意图以及账户当前的凭据修订版本来校验授权许可。
+将应用程序与已委托的控制器集成时，请使用 `@omnitron-dev/titan-auth/owner-recovery` 提供的签名协议类型与验证函数。`RecoveryIntent` 用于标识安装实例、应用程序、账号及操作（使用 `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'`，最大有效窗口为 `RECOVERY_LIFETIME_MS`，即 5 分钟）。请对照配对的权威机构、原始意图以及账号当前的凭据修订版本校验授权。
 
-将凭据更新、会话吊销与最终回执置于所有应用副本共享的同一个数据库事务中。若响应丢失，可使用原始操作来查询回执。Netron 会在其审计日志中省略恢复载荷。面向浏览器的处理程序可以使用 `@omnitron-dev/titan/netron/auth` 中的 `readRequestOrigin` 来检查实际请求来源。[所有者工作流](../../omnitron/auth-rbac.md#installation-owner-recovery) · [协议与验收标准](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+```typescript
+import {
+  RECOVERY_METHOD,
+  RECOVERY_LIFETIME_MS,
+  parseRecoveryIntent,
+  recoveryIntentDigest,
+  signRecoveryEnvelope,
+  verifyRecoveryEnvelope,
+  parseRecoveryReceipt,
+  type RecoveryGrant,
+  type RecoveryReceipt,
+} from '@omnitron-dev/titan-auth/owner-recovery';
+
+export function verifyPairedGrant(
+  rawEnvelope: unknown,
+  controllerPublicKeyPem: string,
+  expectedRevision: number,
+) {
+  const grant = verifyRecoveryEnvelope<RecoveryGrant>('grant', rawEnvelope, controllerPublicKeyPem);
+  const intent = parseRecoveryIntent(grant.intent);
+  const digest = recoveryIntentDigest(intent);
+  if (grant.digest !== digest || intent.credentialRevision !== expectedRevision) {
+    throw new Error('Recovery grant mismatch');
+  }
+  return { intent, digest, method: RECOVERY_METHOD, maxLifetimeMs: RECOVERY_LIFETIME_MS };
+}
+```
+
+| 导出项 | 用途 |
+| --- | --- |
+| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | 协议方法字面量及 5 分钟（`300_000` 毫秒）最大有效窗口 |
+| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | 验证 `RecoveryIntent` 并计算其规范化 SHA-256 十六进制摘要 |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | 跨 `RecoveryDomain` 值（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` 等）的域隔离 Ed25519 签名与验证 |
+| `parseRecoveryReceipt(value, intent)` | 对照原始 `RecoveryIntent` 验证持久化的 `'applied' \| 'fenced'` 状态 `RecoveryReceipt` |
+
+将凭据更新、会话吊销与最终回执放在所有应用副本共享的同一个数据库事务中。当响应丢失时，可使用原始操作查询回执。Netron 会从审计日志中省略恢复载荷。面向浏览器的处理程序可以使用 `@omnitron-dev/titan/netron/auth` 中的 `readRequestOrigin` 来检查实际请求来源。[所有者工作流](../../omnitron/auth-rbac.md#installation-owner-recovery) · [协议与验收标准](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## 快速开始 {#quickstart}
 
@@ -60,7 +95,7 @@ import { TitanAuthModule } from '@omnitron-dev/titan-auth';
 class AppModule {}
 ```
 
-### 配合 JWKS 使用 RS256 / ES256（外部身份提供商） {#rs256--es256-with-jwks-external-idp}
+### 结合 JWKS 的 RS256 / ES256（外部 IDP） {#rs256--es256-with-jwks-external-idp}
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -71,7 +106,7 @@ TitanAuthModule.forRoot({
 })
 ```
 
-JWKS 会在首次验证时按需拉取并缓存。
+JWKS 会在首次验证时延迟获取并缓存。
 
 ### 异步配置 {#async-configuration}
 
@@ -98,18 +133,18 @@ TitanAuthModule.forRootAsync({
 | `audience`          | `string`                              | —             |
 | `serviceKey`        | `string` — 服务级 API 密钥            | —             |
 | `anonKey`           | `string` — 匿名 API 密钥              | —             |
-| `verificationKeys`  | `Record<string, string>` — 用于 HS256 轮换的 kid → secret 注册表 | — |
-| `requireKid`        | `boolean` — 拒绝不带 `kid` 请求头的 HS256 令牌 | `false` |
+| `verificationKeys`  | `Record<string, string>` — 用于 HS256 轮换的 kid → 密钥注册表 | — |
+| `requireKid`        | `boolean` — 拒绝不含 `kid` 请求头的 HS256 令牌 | `false` |
 | `defaultTenantId`   | `string`                              | `'default'`   |
 | `cacheEnabled`      | `boolean`                             | `true`        |
 | `cacheMaxSize`      | `number`                              | `1_000`       |
 | `cacheTTL`          | `number`（毫秒）                      | `300_000`     |
-| `urlSigningKey`     | `string`（未设置时回退至 `jwtSecret`） | —             |
+| `urlSigningKey`     | `string`（回退使用 `jwtSecret`）      | —             |
 | `isGlobal`          | `boolean`                             | `false`       |
 
 ## `JWTService` {#jwtservice}
 
-用于令牌验证、上下文创建以及签名 URL 签发的注入服务。
+用于验证、上下文创建以及签名 URL 签发的注入服务。
 
 ```typescript
 import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
@@ -129,9 +164,9 @@ class AdminService {
 
 | 方法                            | 返回值                              | 说明                                           |
 | ------------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `verify(token)`                 | `Promise<IJWTPayload>`              | 优先读取缓存；失败时抛出 `TokenExpiredError` / `InvalidTokenError` |
-| `createContext(token)`          | `Promise<IAuthContext>`             | 便捷方法 — 验证令牌并封装为认证上下文          |
-| `clearCache()`                  | `void`                              | 清空所有已缓存的令牌                           |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | 缓存优先；校验失败时抛出 `TokenExpiredError` / `InvalidTokenError` |
+| `createContext(token)`          | `Promise<IAuthContext>`             | 便捷方法 — 验证并封装为认证上下文              |
+| `clearCache()`                  | `void`                              | 清除所有已缓存的令牌                           |
 | `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
 
 ### 签名 URL {#signed-urls}
@@ -152,7 +187,7 @@ const url = `https://api.example.com/files/${fileId}?token=${token}`;
 
 ## `AuthMiddleware` {#authmiddleware}
 
-从传入请求中提取凭据并验证，随后返回 `IAuthContext`。
+从入站请求中提取凭据、进行验证并返回 `IAuthContext`。
 
 ```typescript
 import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
@@ -175,12 +210,12 @@ class UsersService {
 
 | 方法                                   | 返回值                               | 说明                                                   |
 | -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| `authenticate(request)`                | `Promise<IAuthContext>`              | 若未提供凭据，则回退至匿名上下文                       |
-| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | 若无有效凭据，则抛出 `UnauthorizedError`               |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | 若无凭据则回退为匿名上下文                             |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | 若无有效凭据则抛出 `UnauthorizedError`                 |
 | `extractToken(request)`                | `string \| null`                     | 从请求头中提取 Bearer 令牌                             |
 | `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | 常量时间比较 — 防御时序攻击                            |
 
-认证链顺序：Bearer 令牌（JWT）→ 服务级 API 密钥 → 匿名 API 密钥 → 匿名上下文。
+认证链顺序：Bearer 令牌（JWT）→ 服务密钥 API 密钥 → 匿名密钥 API 密钥 → 匿名上下文。
 
 ## 装饰器 {#decorators}
 
@@ -210,11 +245,11 @@ async deleteUser(request: IRequestLike, userId: string) {
 | `allowAnonymous` | `boolean`  | `false`         |
 | `message`        | `string`   | （默认 401）    |
 
-该装饰器会在实例的 `__authMiddleware__` 属性上查找中间件，请将该中间件注入到此处。认证成功后，解析得到的上下文会保存在实例的 `__authContext__` 属性中。
+该装饰器会在实例的 `__authMiddleware__` 属性上查找中间件，请将中间件注入该位置。认证成功后，解析得到的上下文会保存在实例的 `__authContext__` 属性中。
 
-### 快捷装饰器 {#shorthands}
+### 简写装饰器 {#shorthands}
 
-| 装饰器                    | 等价写法                                                |
+| 装饰器                    | 等效形式                                                |
 | ------------------------- | ------------------------------------------------------- |
 | `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
 | `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
@@ -223,7 +258,7 @@ async deleteUser(request: IRequestLike, userId: string) {
 
 ## 多密钥轮换（HS256） {#multi-key-rotation-hs256}
 
-通过以 `kid` 为键注册多个密钥，实现在不强制用户重新登录的情况下轮换签名密钥：
+通过按 `kid` 注册多个密钥，可在不强制重新登录的情况下轮换签名密钥：
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -239,11 +274,11 @@ TitanAuthModule.forRoot({
 
 验证时的解析顺序：
 
-1. 若配置了 `jwksUrl`，则通过 JWKS 执行 RS256/ES256 验证。
-2. 带有 `kid` 请求头的 HS256 令牌 → 在 `verificationKeys` 中查找。遇到未知 `kid` 则拒绝。
-3. 不带 `kid` 请求头的 HS256 令牌 → 走传统的单密钥路径，除非设置了 `requireKid: true`。
+1. 若已配置 `jwksUrl`，则通过 JWKS 使用 RS256/ES256。
+2. 带有 `kid` 请求头的 HS256 → 查找 `verificationKeys`。未知的 `kid` 将被拒绝。
+3. 不带 `kid` 请求头的 HS256 → 走旧版单密钥路径，除非设置了 `requireKid: true`。
 
-待所有活跃令牌均过期后，从 `verificationKeys` 中移除已停用的密钥，即可完成轮换。
+待所有活跃令牌均过期后，从 `verificationKeys` 中移除已退役的密钥即可完成轮换。
 
 ## 认证流程 {#auth-flow}
 
@@ -263,35 +298,35 @@ flowchart LR
   AnonFallback -- required --> Err1
 ```
 
-## 注入令牌 {#tokens}
+## 依赖注入令牌 {#tokens}
 
 | 令牌                        | 用途                                          |
 | --------------------------- | --------------------------------------------- |
 | `JWT_SERVICE_TOKEN`         | `JWTService`                                  |
 | `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                              |
-| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService`（同一实例，接口范围更窄）        |
-| `AUTH_OPTIONS_TOKEN`        | 已解析的选项配置包                            |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService`（同一实例，更窄的接口）          |
+| `AUTH_OPTIONS_TOKEN`        | 已解析的选项集合                              |
 
 ## 生命周期 {#lifecycle}
 
-这两个服务均未实现显式的生命周期钩子。JWKS 采用延迟加载；令牌缓存保存在内存中，并通过 LRU 淘汰策略自动清理。
+这两个服务均未实现显式生命周期钩子。JWKS 采用延迟加载；令牌缓存保存在内存中并通过 LRU 淘汰策略自动修剪。
 
 ## 反模式 {#anti-patterns}
 
-- **误以为缓存过期等于吊销。** 纯 JWT 验证不包含吊销存储：即使清空缓存，仍会接受有效的已签名令牌。如需支持吊销，请使用共享会话预设或显式权限主体校验。
-- **从已签入代码库的配置文件读取 `jwtSecret`。** 务必通过环境变量或密钥管理器注入。
-- **跳过 `issuer` 和 `audience` 声明。** 若缺失这两项校验，为一个租户签发的令牌可能在另一个租户处通过验证。务必同时固定这两项配置。
-- **在浏览器中使用 `serviceKey`。** 服务密钥会绕过用户作用域策略，请仅将其用于受信任的机器客户端。
+- **将缓存过期误认为吊销。** 纯 JWT 验证没有吊销存储：清除缓存后仍然会接受有效的已签名令牌。如需吊销能力，请使用共享会话预设或显式权威检查。
+- **从已提交到代码库的配置中读取 `jwtSecret`。** 请务必通过环境变量或密钥管理器注入。
+- **跳过 `issuer` 和 `audience` 声明。** 若不校验这两项，为某个租户签发的令牌将能通过另一个租户的验证。请始终固定这两项。
+- **在浏览器中使用 `serviceKey`。** 服务密钥会绕过用户作用域策略。请仅将其保留给受信任的机器客户端。
 
 ## 跨后端共享会话 {#shared-sessions-across-backends}
 
-内置的[共享会话预设](./shared-session.md)用于配置 JWT 声明校验、会话注册表检查以及可选的规范存储回退策略。在构建多后端认证系统前，建议先阅读该文档。
+内置的[共享会话预设](./shared-session.md)配置了 JWT 声明验证、会话注册表检查以及可选的规范存储回退机制。在组合多后端认证系统之前，请先阅读该文档。
 
 ## 可移植的角色与权限策略 {#portable-role-and-permission-policy}
 
-如需在无需安装 JWT 基础设施的情况下于浏览器和服务端之间共享策略，请使用 [`@omnitron-dev/access`](../../auth/access-policy.md)。`titan-auth/access` 仍作为兼容外观层保留。JWT 模块与共享会话预设均为可选适配器。
+使用 [`@omnitron-dev/access`](../../auth/access-policy.md) 可在浏览器与服务端共享策略，而无需安装 JWT 基础设施。`titan-auth/access` 仍作为兼容性外观保留。JWT 模块与共享会话预设均为可选适配器。
 
 ## 另请参阅 {#see-also}
 
-- [Netron 认证](../netron/authentication.md) — 用于细粒度授权的策略框架（`BuiltInPolicies`、`PolicyEngine`）
-- [`@RequireAuth`](#requireauthoptions) — 与 `@Public({ auth: …  })`（`@Public` 的内联形式）的对比
+- [Netron 身份认证](../netron/authentication.md) — 用于细粒度授权的策略框架（`BuiltInPolicies`、`PolicyEngine`）
+- [`@RequireAuth`](#requireauthoptions) — 对比 `@Public({ auth: …  })`（`@Public` 的内联形式）

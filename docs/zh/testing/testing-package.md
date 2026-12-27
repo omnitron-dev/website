@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "zh/testing/testing-package"
 slug: "/zh/docs/testing/testing-package"
 title: "@omnitron-dev/testing 测试工具包"
-description: "跨运行时测试工具集 — 异步辅助函数、运行时适配器、Mock 类型。"
+description: "跨运行时测试工具——异步辅助函数、运行时适配器与 Mock 类型。"
 locale: "zh"
 canonicalId: "testing/testing-package"
-canonicalSha256: "bc20335163ff29cf"
+canonicalSha256: "d212061cef2802e7"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -15,15 +15,15 @@ canonicalSha256: "bc20335163ff29cf"
 pnpm add -D @omnitron-dev/testing
 ```
 
-跨运行时测试辅助工具库。同一份测试源码可同时在 **Vitest**（Node + Bun）和 **Deno test** 上运行，提供类型化的 Mock 原语、异步辅助函数、运行时检测以及 Titan 专用的测试粘合工具。
+跨运行时测试辅助工具。同一份测试源码可运行在 **Vitest**（Node + Bun）和 **Deno test** 上，提供类型化 Mock 原语、异步辅助函数、运行时检测以及 Titan 专用测试粘合工具。
 
-已依据 `packages/testing/src/` 验证。
+已对照 `packages/testing/src/` 验证。
 
-## 包含内容 {#whats-inside}
+## 内部结构 {#whats-inside}
 
 :::filetree{title="packages/testing/src/"}
-- `async/` — 用于测试的 Promise、定时器与事件辅助函数
-- `docker/` — 在测试中启动 Postgres / Redis 的辅助工具
+- `async/` — 用于测试的 Promise + 定时器 + 事件辅助函数
+- `docker/` — 用于在测试中启动 Postgres / Redis 的辅助工具
 - `helpers/` — 通用测试辅助函数
 - `performance/` — 基准测试与延迟测量工具
 - `runtime/` — 运行时适配器（vitest / jest / bun / deno）
@@ -45,9 +45,9 @@ adapter.test('my test', () => { /* ... */ });
 adapter.expect(actual).toBe(expected);
 ```
 
-对于 `describe`、`it`、`test`、`expect`、四个生命周期钩子以及 `fakeTimers`，同一条测试代码路径无需修改即可在 Node + Bun（通过 Vitest）和 Deno（通过 Deno 原生的 `Deno.test`）上运行——只要三个适配器之间出现偏差，包内的接口一致性测试就会失败。
+对于 `describe`、`it`、`test`、`expect`、四个生命周期钩子以及 `fakeTimers`，同一份测试代码路径无需修改即可运行在 Node + Bun（通过 Vitest）和 Deno（通过 Deno 原生 `Deno.test`）上——若三个适配器出现差异，包内的接口一致性测试将会失败。
 
-**Mock 功能是例外**：在 Node 和 Bun 上使用的是 `vi`，而在 Deno 上使用的是 `mockFn`。如果测试中使用了 Mock，该部分代码无法按原样跨运行时通用。
+**Mock 是唯一的例外**：在 Node 和 Bun 上使用 `vi`，而在 Deno 上使用 `mockFn`。如果你的测试用到了 Mock，该部分代码无法按原样跨运行时移植。
 
 ## 类型化 Mock 函数 {#typed-mock-function}
 
@@ -64,7 +64,7 @@ expect(fetchMock.mock.calls).toHaveLength(1);
 expect(fetchMock.mock.lastCall()).toEqual(['/api/foo']);
 ```
 
-`MockFunction<T>` 会保留 `T` 的类型信息，因此 `mock.calls[0]` 的类型是推导出的参数元组，而不是 `any[]`。
+`MockFunction<T>` 会保留 `T` 的类型，因此 `mock.calls[0]` 是推断出的参数元组类型，而不是 `any[]`。
 
 ## 异步辅助函数 — `@omnitron-dev/testing/async` {#async-helpers--omnitron-devtestingasync}
 
@@ -72,7 +72,7 @@ expect(fetchMock.mock.lastCall()).toEqual(['/api/foo']);
 
 ### `waitFor(condition, options?)` / `waitForCondition(condition, timeout?, interval?)` {#waitforcondition-options--waitforconditioncondition-timeout-interval}
 
-轮询等待断言条件变为 true，或在超时时抛出异常：
+轮询直至谓词返回真值，或在超时截止时抛出异常：
 
 ```typescript
 import { waitFor } from '@omnitron-dev/testing';
@@ -84,11 +84,11 @@ await waitFor(() => queue.size === 0, {
 });
 ```
 
-默认值：超时时间 5 秒，轮询间隔 50 毫秒，错误信息 `'Condition not met'`。`waitForCondition(fn, timeout, interval)` 执行相同的检查，只是采用位置参数传参。
+默认值：超时 5 秒、轮询间隔 50 毫秒、错误消息 `'Condition not met'`。`waitForCondition(fn, timeout, interval)` 执行相同的检查，只是采用位置参数形式。
 
 ### `waitForEvents(target, events, timeout?)` {#waitforeventstarget-events-timeout}
 
-同时等待事件发射器（emitter）上的多个事件，并按请求的顺序返回各自负载（payload）的数组：
+在事件发射器上同时等待多个事件，并按请求的顺序返回它们的负载数组：
 
 ```typescript
 import { waitForEvents } from '@omnitron-dev/testing';
@@ -99,7 +99,7 @@ expect(created.email).toBe('a@b.c');
 
 ### `createEventSpy(target, event)` 与 `EventCollector` {#createeventspytarget-event-and-eventcollector}
 
-`createEventSpy` 会记录单个事件的每一次负载，并返回 `{ events, clear }`。`EventCollector` 对多个事件执行相同操作，并额外提供了断言方法：
+`createEventSpy` 记录单个事件的每一次负载，并返回 `{ events, clear }`。`EventCollector` 对多个事件执行相同操作，并额外提供了断言方法：
 
 ```typescript
 import { EventCollector, createEventSpy } from '@omnitron-dev/testing';
@@ -118,7 +118,7 @@ collector.stop();
 
 ### `EventListenerTracker` {#eventlistenertracker}
 
-注册监听器，并在一次调用中全部移除——测试套件发生泄漏的常见原因就是存在未被注销的监听器：
+注册监听器，并在一次调用中移除所有已注册监听器——测试套件发生泄漏的常见原因就是存在未被解绑的监听器：
 
 ```typescript
 const tracker = new EventListenerTracker();
@@ -143,13 +143,13 @@ const result = await withTimeout(longRunning(), 3_000);  // throws TimeoutError
 const value = await retry(() => flakyCall(), { retries: 3, delay: 100, backoff: 2 });
 ```
 
-`RetryOptions` 的结构为 `{ retries?, delay?, backoff?, onRetry? }`。`retries` 默认值为 3，因此如果传入了不被识别的键，调用仍会执行 3 次并看起来像是正常生效了——本页此前曾错误地将配置项写为 `{ attempts: 3 }`，该字段实际上完全不会被读取。
+`RetryOptions` 的结构为 `{ retries?, delay?, backoff?, onRetry? }`。`retries` 默认值为 3，因此即使传入了未被识别的键，调用仍会执行三次并看似正常运作——本页此前曾错误地记录过 `{ attempts: 3 }`，该键根本不会被读取。
 
-`onRetry(error, attempt)` 会在两次尝试之间触发；当不稳定的测试不仅需要表明自己最终通过了，还需要说明“为什么”发生了重试时，就应当使用这个钩子。
+`onRetry(error, attempt)` 会在重试间隙触发；当不稳定的测试需要说明“为什么”重试，而不仅仅报告其最终通过时，应当使用这个钩子。
 
-### `createDeferred()` / `defer()` — 从外部解决的 Promise {#createdeferred--defer--a-promise-resolved-from-outside}
+### `createDeferred()` / `defer()` — 从外部解析的 Promise {#createdeferred--defer--a-promise-resolved-from-outside}
 
-同一思路的两种实现形式，区别在于返回的对象不同：
+同一思路的两种形态，区别在于返回值：
 
 ```typescript
 const d = defer<string>();          // { promise, resolve, reject } — a plain object
@@ -159,25 +159,25 @@ await d.promise;
 const p = createDeferred<string>(); // a DeferredPromise<T> instance
 ```
 
-`defer()` 返回一个纯对象 `Deferred<T>`——即 `{ promise, resolve, reject }`，不涉及类封装。`createDeferred()` 返回一个 `DeferredPromise<T>` 实例，额外增加了一项能力：`isSettled` getter。
+`defer()` 返回纯粹的 `Deferred<T>`——即 `{ promise, resolve, reject }`，不带类封装。`createDeferred()` 返回 `DeferredPromise<T>`，仅多了一项功能：`isSettled` getter。
 
-这就是二者的全部区别，这一点值得明确说明，因为直觉上的猜测往往是错误的。重复调用 `resolve` 在**两者**中都会被忽略——这是普通 Promise 的标准语义，并非类封装带来的特性。该类真正增加的能力是允许在不 await 该 Promise 的情况下**查询**它是否已经敲定（settled），当测试需要断言某件事“尚未发生”时就会用到这一特性。
+这就是全部区别，之所以需要明确指出，是因为按直觉猜测很容易出错。两者都会忽略第二次 `resolve` 调用——这是标准的 Promise 语义，并非类封装额外添加的行为。该类真正增加的能力是：无需 await 即可查询 Promise 是否已经落定（settled），当测试需要断言某事“尚未发生”时就会用到它。
 
-除非你需要查询这一状态，否则直接使用 `defer()` 即可。
+除非你需要查询这一状态，否则请使用 `defer()`。
 
-当测试必须等待某个由回调触发的信号时，这两个工具都是正确选择；而当条件本身可以直接轮询时，它们就不适用了——这种场景应当使用 `waitFor`，因为即使事件永远不会到达，它也不会留下悬而未决的 Promise。
+当测试必须等待某个由回调发出信号的事件时，这两者都是正确的选择；而当条件本身可以直接轮询时，使用它们就不合适了——`waitFor` 正是为此而生，且在事件始终未到达时不会留下悬空的 Promise。
 
 ### `collectEvents(target, event, condition, timeout?)` {#collecteventstarget-event-condition-timeout}
 
-持续收集同一事件的多次触发，直到 `condition(events)` 返回 true，然后以收集到的事件列表作为结果解决。前文的 `waitForEvents` 等待的是**每个**指定事件各触发一次；而该函数等待的是**同一个**事件按条件触发所需次数。
+收集单一事件的多次触发，直到 `condition(events)` 返回 true 后将其一并解析返回。前文的 `waitForEvents` 是等待每个具名事件各触发一次；而该函数是等待同一事件触发直到满足条件为止。
 
 ### `createMockTimer()` / `MockTimerController` {#createmocktimer--mocktimercontroller}
 
-确定性地推进时间，而无需真实休眠等待。
+以确定性方式推进时间，避免使用真实休眠等待。
 
 ## 错误类型 — `errors.ts` {#errors--errorsts}
 
-本包导出了自身的错误类型，由上述辅助函数抛出：
+本包导出自有错误类型，由上述辅助函数抛出：
 
 ```typescript
 import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron-dev/testing';
@@ -185,7 +185,7 @@ import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron
 await expect(withTimeout(hangs(), 100)).rejects.toBeInstanceOf(TimeoutError);
 ```
 
-如需断言某个调用会 reject，请使用 `@omnitron-dev/testing/helpers` 中的 `assertRejects`：
+如需断言某个调用被拒绝（reject），请使用 `@omnitron-dev/testing/helpers` 中的 `assertRejects`：
 
 ```typescript
 import { assertRejects } from '@omnitron-dev/testing/helpers';
@@ -199,7 +199,15 @@ await assertRejects(service.load('missing'), NotFoundError);
 ## 通用辅助函数 — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
 ```typescript
-import { createTempDir, cleanupTempDir, suppressConsole, withFixture } from '@omnitron-dev/testing/helpers';
+import {
+  createTempDir,
+  cleanupTempDir,
+  suppressConsole,
+  withFixture,
+  verifyFiniteTraces,
+  readTraceBounds,
+  recordTraceReceipt,
+} from '@omnitron-dev/testing/helpers';
 
 const dir = await createTempDir();
 afterEach(() => cleanupTempDir(dir));
@@ -210,11 +218,13 @@ restore();
 await withFixture(myFixture, async (instance) => { /* … */ });
 ```
 
-## Titan 专用测试粘合工具 — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
+针对穷举式状态机测试，`verifyFiniteTraces(model, subject, bounds)` 会对照 `FiniteTraceModel` 探索有界动作轨迹（`readTraceBounds()` 用于读取环境边界），而 `recordTraceReceipt(report)` 则用于写入可验证的轨迹回执。
+
+## Titan 专用粘合工具 — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
 
 ### `createTestModule(options)` / `testModule()` {#createtestmoduleoptions--testmodule}
 
-使用你的模块、Provider 和 Mock 构建容器，并可基于它创建 `Application`：
+使用你的模块、提供者和 Mock 构建容器，并可基于它创建 `Application`：
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -243,9 +253,9 @@ describe('users service', () => {
 });
 ```
 
-`resetMocks()`、`clearMocks()` 和 `restore()` 用于在测试之间管理 Mock 状态；当测试需要完整的生命周期时，`createApplication()` 会返回一个已启动的 `Application`。
+`resetMocks()`、`clearMocks()` 和 `restore()` 用于在测试之间管理 Mock 状态；当测试需要完整生命周期时，`createApplication()` 会返回一个已启动的 `Application`。
 
-`testModule()` 提供相同的功能，只是采用了流式构建器（fluent builder）风格：
+`testModule()` 提供相同的功能，但采用流式构建器（fluent builder）风格：
 
 ```typescript
 const mod = testModule()
@@ -257,7 +267,7 @@ const mod = testModule()
 
 ### `TestApplication` {#testapplication}
 
-当你只想操作 Application 本身时，可以使用这个更轻量的封装：
+当你只需要 Application 本身时，这是一个更轻量的包装器：
 
 ```typescript
 import { TestApplication } from '@omnitron-dev/testing/titan';
@@ -271,11 +281,25 @@ await app.close();
 
 ### 测试夹具 {#fixtures}
 
-`TestSchemas`、`TestConfigs`、`TestRedisConfigs`、`TestModules`、`TestData` 和 `TestTiming` 是针对常见数据结构的现成测试夹具——详见 `packages/testing/src/titan/test-fixtures.ts`。
+`TestSchemas`、`TestConfigs`、`TestRedisConfigs`、`TestModules`、`TestData` 和 `TestTiming` 是针对常见结构的现成测试夹具——详见 `packages/testing/src/titan/test-fixtures.ts`。
+
+### 数据库测试、Mock 与测试装置 {#database-testing-mocks-and-harnesses}
+
+`@omnitron-dev/testing/titan` 还导出了用于数据库、核心服务 Mock、进程管理器测试套件及 DI 容器检查的高级辅助工具：
+
+| 领域 | 导出内容 |
+| --- | --- |
+| **数据库测试** | `DatabaseTestingModule` (`forTest`, `createIsolatedModule`), `DatabaseTestingService`, `DATABASE_TESTING_SERVICE`, `createTestDatabase`, `withTestDatabase`, `createTestDatabaseConfigs`, `cleanupTestDatabaseConfigs`, `getRecommendedTestDatabase`, `isDockerAvailable` |
+| **服务 Mock** | `createMockLogger`, `createMockConfigService`, `createMockRedisManager`, `createMockRedisClient`, `createMockSchedulerService`, `createMockEventBus` |
+| **Redis 夹具** | `createRedisTestFixture`, `cleanupRedisTestFixture`, `waitForRedis`, `createMockRedis`, `resolveTestRedisEndpoint`, `RedisPerformanceTester` |
+| **进程管理器** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
+| **DI 测试装置与断言** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
+
+有关 `DatabaseTestingModule.forTest` 和 `withTestDatabase` 的具体示例，请参阅 [集成模式](./integration.md#database-integration)。
 
 ## Docker 辅助工具 — `@omnitron-dev/testing/docker` {#docker-helpers--omnitron-devtestingdocker}
 
-当集成测试需要真实服务时，可以使用数据库和 Redis 辅助工具。每个工厂函数都会返回一个 `DockerContainer`，其中包含分配到的端口以及一个 `cleanup()` 方法。
+当集成测试需要真实服务时，可使用数据库和 Redis 辅助工具。每个工厂函数都会返回一个 `DockerContainer`，其中包含已分配的端口和 `cleanup()` 方法。
 
 ```typescript
 import { RedisTestManager, DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
@@ -294,17 +318,17 @@ afterAll(async () => {
 });
 ```
 
-使用 `port: 'auto'` 时，可通过 `container.ports.get(6379)` 读取分配到的回环端口。PostgreSQL 和 MySQL 的就绪探针使用 TCP 检查，以避免临时初始化套接字过早将数据库标记为就绪。如果自定义的 `waitFor` 同时指定了 `port` 和 `healthcheck`，则会等待两个条件同时满足。
+使用 `port: 'auto'` 时，可通过 `container.ports.get(6379)` 读取分配的回环端口。PostgreSQL 和 MySQL 的就绪探测使用 TCP，因此临时初始化套接字不会将数据库误判为已就绪。如果自定义的 `waitFor` 同时指定了 `port` 和 `healthcheck`，则会等待这两个条件都满足。
 
-并行测试请使用不同的容器名称。在辅助工具接触现有容器之前，名称冲突就会直接失败。清理操作会精确定位该管理器创建的 Docker ID。你也可以通过名称将测试附加到现有网络中；该网络仍归其所有者管理。
+并行测试请选用不同的容器名称。名称冲突会在辅助工具接触现有容器之前直接失败。清理操作会根据管理器创建的 Docker ID 进行定位。你可以按名称将测试附加到已有网络，该网络仍归其所有者管理。
 
-在 Omnitron 仓库中，`pnpm test:ci` 会启动一个专用的 Compose 项目、运行工作区测试套件，并移除该项目的测试资源。如果启动、测试套件或清理阶段失败，都会返回非零退出状态码。在同一主机上同时运行两套测试时，请按照根目录 Compose 文件中的说明分配不同的测试端口。
+在 Omnitron 仓库中，`pnpm test:ci` 会启动一个专用的 Compose 项目、运行工作区测试套件，然后移除该项目的测试资源。如果启动、测试套件或清理失败，命令会返回非零退出状态码。在同一主机上运行两套测试时，请按照根 Compose 文件中的说明分配不同的测试端口。
 
-`RedisTestManager` 还能构建多节点拓扑——包括 `createRedisCluster()` 和 `createRedisSentinel()`——而 `DockerTestManager` 则是前两者底层使用的驱动程序。
+`RedisTestManager` 还能构建多节点拓扑——`createRedisCluster()` 和 `createRedisSentinel()`——而 `DockerTestManager` 是前两者底层使用的驱动程序。
 
-对于容器启动命令，请传入数组以保留字面参数（包括空字符串）：`command: ['redis-server', '--save', '']`。传入字符串会刻意通过 `sh -c` 执行，切勿将不可信的值插值拼接到这种形式中。Docker 启动过程是异步执行的，因此一个节点不会阻塞其他节点的就绪检查。如果集群创建失败，辅助工具会等待所有已发起的创建请求完成、清理所有已返回的节点，并移除自身创建的网络。启动失败与清理失败的信息都会一并保留并呈现。
+对于容器命令，请传入数组以保留字面参数（包括空字符串）：`command: ['redis-server', '--save', '']`。传入字符串会刻意经由 `sh -c` 执行；切勿将不受信任的值插值到该形式中。Docker 启动过程是异步运行的，因此一个节点不会阻塞另一个节点的就绪检查。如果集群创建失败，辅助工具会等待所有已发起的创建请求完成、清理所有返回的节点，并移除其自身创建的网络。启动失败与清理失败信息会一并保留并呈现。
 
-## 性能测试辅助工具 — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
+## 性能辅助工具 — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
 
 ```typescript
 import { PerfTimer, MemoryLeakDetector } from '@omnitron-dev/testing/performance';
@@ -318,11 +342,11 @@ expect(timer.measure('parse', 'start', 'end')).toBeLessThan(50);
 // Repeated runs: timer.getAverage('parse'), timer.getPercentile('parse', 95)
 ```
 
-在此类场景中，更有意义的指标是多次重复运行后的百分位数：用单次挂钟时间（wall-clock）测量结果去对比一个固定的毫秒阈值，往往反映的是机器本身的性能，而不只是代码性能。
+在此场景下，对多次运行计算百分位数才是有效的方式：将单次挂钟时间测量值与固定的毫秒阈值比较，测量出来的往往是机器性能而非代码本身。
 
 ## 环境变量辅助工具 — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
 
-测试技术栈的共享服务端点。端口号刻意与默认端口区分开，以防测试运行意外连接到开发者本机的 Redis 或 Postgres：
+测试技术栈的共享端点。端口号刻意与默认端口区分开来，以免测试运行误连到开发者本地的 Redis 或 Postgres：
 
 ```typescript
 import {
@@ -336,11 +360,11 @@ const url = testRedisUrl(5);            // …:16379/5
 const dbUrl = testPostgresUrl('other'); // …:15432/other
 ```
 
-每个值都可以通过对应的环境变量（`TEST_REDIS_HOST`、`TEST_REDIS_PORT`、`TEST_POSTGRES_*`）进行覆写。
+每个值都可以通过对应的环境变量（`TEST_REDIS_HOST`、`TEST_REDIS_PORT`、`TEST_POSTGRES_*`）进行覆盖。
 
-请在数据库测试中使用共享的 `TEST_POSTGRES_URL`，不要硬编码固定端口。显式设置的 `TEST_POSTGRES_URL` 优先级最高；现有的 `TEST_DATABASE_URL` CI 变量也仍可被共享解析器识别。`testPostgresUrl(name)` 仅修改数据库名称，并保留所选的服务器、凭据及查询参数。当该测试服务不可用时，Omnitron 的 PostgreSQL 集成探针会让 CI 失败；而在本地运行中，则会把受影响的测试套件标记为跳过（skipped），并提示如何启动测试基础设施。
+在数据库测试中请使用共享的 `TEST_POSTGRES_URL`，不要重复硬编码固定端口。显式设置的 `TEST_POSTGRES_URL` 具有最高优先级；共享解析器仍兼容现有的 `TEST_DATABASE_URL` CI 变量。`testPostgresUrl(name)` 仅更改数据库名称，同时保留所选的服务器、凭据和查询选项。当该测试服务不可用时，Omnitron 的 PostgreSQL 集成探测会在 CI 中报错失败；而本地运行则会将受影响的测试套件标记为跳过，并说明如何启动测试基础设施。
 
-工作区测试使用了 Turbo 的严格环境变量模式（strict environment mode）。已声明的 `TEST_*`、`OMNITRON_TEST_*`、`OMNITRON_HOME` 和 `USE_MOCK_REDIS` 配置会传递给测试进程，并影响其缓存键。Docker 连接配置和临时目录也会被显式透传。因此，无论是在单个包中直接运行测试，还是执行完整的工作区命令，自定义的测试端口都会选中相同的服务端点。
+工作区测试使用 Turbo 的严格环境变量模式。已声明的 `TEST_*`、`OMNITRON_TEST_*`、`OMNITRON_HOME` 和 `USE_MOCK_REDIS` 设置会传入测试进程，并影响其缓存键。Docker 连接设置和临时目录会显式透传。因此，自定义测试端口在单独的包测试和完整的工作区命令中都会选中相同的端点。
 
 ## Vitest 配置基线 {#vitest-configuration-baseline}
 
@@ -363,7 +387,7 @@ export default defineConfig({
 });
 ```
 
-当测试启用全局 API 时，请在 TypeScript 配置中声明 `"types": ["node", "vitest/globals"]`。包解析同时支持扁平提升（hoisted）和隔离（isolated）的依赖布局；而显式引入 `node_modules/vitest/globals.d.ts` 则假定了其中某一种布局。Omnitron 通过 `tsconfig.vitest.json` 共享这些配置项。请将测试的 `tsBuildInfoFile` 与构建缓存分开存放，避免增量检查复用来自不同文件集合的诊断信息。
+当测试启用全局 API 时，请在 TypeScript 配置中声明 `"types": ["node", "vitest/globals"]`。包解析同时支持提升式（hoisted）和隔离式（isolated）依赖布局；显式包含 `node_modules/vitest/globals.d.ts` 则假定了单一布局。Omnitron 通过 `tsconfig.vitest.json` 共享这些选项。请将测试的 `tsBuildInfoFile` 与构建缓存分开存放，以免增量类型检查复用来自不同文件集合的诊断信息。
 
 ## 跨运行时测试 — Node + Bun + Deno {#cross-runtime-tests--node--bun--deno}
 
@@ -390,23 +414,23 @@ deno test test/cross.test.ts             # Deno
 
 ## 最佳实践 {#best-practices}
 
-- **凡是涉及多个模块的测试，都使用 `createTestApp`** ——它能正确处理完整生命周期。
-- **在边界处进行覆写**，而不是在中间层。覆写邮件发送器（外部边界），不要覆写内部服务。
-- 偏向单元测试的模块测试使用 **`database: 'memory'`**；当行为依赖真实的 Postgres 语义（如 RLS、咨询锁、jsonb 查询）时使用 **`'rollback'`**。
-- 使用 **`waitForEvent`** 进行异步断言；避免使用 `setTimeout`。
-- **使用 `expectThrowsAsync`** 替代 `try/catch + expect.fail` ——可读性更好，也能捕获更完整的信息。
+- 对于涉及多个模块的任何测试，**使用 `createTestModule`（或 `TestApplication`）**——它会连接真实的 DI，并通过 `cleanup()` 彻底清理销毁。
+- **在边界处进行覆盖**，而不是在中间环节。应覆盖邮件发送器（外部边界），而不要覆盖内部服务。
+- **选择合适的数据库辅助工具：** 对于快速的 SQLite 测试，使用 `createTestDatabase({ forceSqlite: true })` 或 `withTestDatabase`；当行为依赖于真实的 Postgres 语义（RLS、咨询锁、jsonb）时，则使用针对 `TEST_POSTGRES_URL` 的 `DatabaseTestingModule.forTest` 或 `DatabaseTestManager.createPostgresContainer`。
+- 使用 **`waitForEvents` / `createEventSpy`** 进行事件断言；避免使用 `setTimeout`。
+- **使用 `assertRejects`（`@omnitron-dev/testing/helpers`）或 `assertThrows`（`@omnitron-dev/testing/titan`）** 替代 `try/catch + expect.fail` —— 可读性更高，且能捕获更多信息。
 
 ## 反模式 {#anti-patterns}
 
-- **通过休眠等待 Promise 解决。** 请使用 `flushPromises` 或 `eventually`。
-- **在多个测试之间共享 `Application`** 而不进行恰当重置。被修改的 DI 状态会发生泄漏。
-- **在单元测试中发起真实网络请求。** 请使用 Mock，将真实网络留给集成测试或端到端（E2E）测试。
-- **依赖执行顺序的测试。** Vitest 会并行执行测试，依赖顺序的测试日后必然成为不稳定（flaky）测试。
+- **通过休眠等待 Promise 解析。** 应使用 `flushPromises`、`waitFor` 或 `waitForCondition`。
+- **在多个测试之间共享 `Application`** 而未进行适当重置。被修改的 DI 状态会发生泄漏。
+- **在单元测试中使用真实网络。** 应使用模拟对象（mock）；仅在集成测试 / E2E 测试中使用真实网络。
+- **依赖执行顺序的测试。** Vitest 会并行执行测试；依赖顺序的测试日后必然成为不稳定测试。
 
 ## 另请参阅 {#see-also}
 
-- [测试概览](./index.md) — 测试金字塔与适用场景
-- [集成测试模式](./integration.md) — `Application.create` 实践方案
+- [测试概览](./index.md) — 测试金字塔与各工具适用场景
+- [集成测试模式](./integration.md) — `createTestModule` 与数据库配置方案
 - [跨运行时测试](./cross-runtime.md) — Node + Bun + Deno
-- [React 组件测试](./react.md) — `TestNetronProvider` 使用模式
-- [common — Promise 辅助函数](../utilities/common.md#promise-helpers) — `testing` 所依赖的基础构建块
+- [React 组件测试](./react.md) — `TestNetronProvider` 模式
+- [common — Promise 辅助函数](../utilities/common.md#promise-helpers) — `testing` 所依赖的基础构件

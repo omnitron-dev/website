@@ -6,7 +6,7 @@ title: "發行說明"
 description: "Omnitron 發布的新內容、對應原始碼的查詢位置，以及升級規劃方式。"
 locale: "zh-tw"
 canonicalId: "community/changelog"
-canonicalSha256: "270e13247ee784de"
+canonicalSha256: "8b146a36bbecab0d"
 ---
 
 # 發行說明 {#release-notes}
@@ -79,7 +79,7 @@ canonicalSha256: "270e13247ee784de"
 | 找出節點發出儲存警示的原因 | 在 Console 中檢視回報異常的 Linux 節點之 RAID 與 NVMe 觀測資料。[主機儲存健康狀況](../omnitron/diagnostics.md#host-storage-health) |
 | 建置文件網站 | Lumen 在平行算繪期間會在頁面之間讓出執行權，且無須載入算繪器即可提供已發布的世代版本。[算繪大型文件集](../lumen/architecture.md#rendering-a-large-corpus) |
 
-此發行版本亦涵蓋控制器更新、發行版本保留策略、Netron React 與 Prism。如需完整清單與更早的發行版本，請閱讀[儲存庫變更日誌](https://github.com/omnitron-dev/omni/blob/v0.4.15/CHANGELOG.md)。
+此發行版本亦涵蓋控制器更新、發行版本保留策略、Netron React 與 Prism。如需完整清單與更早的發行版本，請閱讀[儲存庫變更日誌](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md)。
 
 ## 將安裝版本對應至原始碼 {#versioning-policy}
 

@@ -43,9 +43,44 @@ pnpm add @omnitron-dev/titan-auth
 
 ## Owner recovery for a paired application {#owner-recovery-protocol}
 
-Use the signed protocol types and verification functions from `@omnitron-dev/titan-auth/owner-recovery` when integrating an application with a commissioned controller. A `RecoveryIntent` identifies the installation, application, account and operation. Check the grant against the paired authority, the original intent and the account's current credential revision.
+Use the signed protocol types and verification functions from `@omnitron-dev/titan-auth/owner-recovery` when integrating an application with a commissioned controller. A `RecoveryIntent` identifies the installation, application, account and operation (with `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'` and a maximum window of `RECOVERY_LIFETIME_MS`, 5 minutes). Check the grant against the paired authority, the original intent and the account's current credential revision.
 
-Keep the credential update, session revocation and final receipt in one database transaction shared by all application replicas. When a reply is lost, look up the receipt using the original operation. Netron omits recovery payloads from its audit trail. Browser-facing handlers can use `readRequestOrigin` from `@omnitron-dev/titan/netron/auth` to check the actual request origin. [Owner workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocol and acceptance criteria](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+```typescript
+import {
+  RECOVERY_METHOD,
+  RECOVERY_LIFETIME_MS,
+  parseRecoveryIntent,
+  recoveryIntentDigest,
+  signRecoveryEnvelope,
+  verifyRecoveryEnvelope,
+  parseRecoveryReceipt,
+  type RecoveryGrant,
+  type RecoveryReceipt,
+} from '@omnitron-dev/titan-auth/owner-recovery';
+
+export function verifyPairedGrant(
+  rawEnvelope: unknown,
+  controllerPublicKeyPem: string,
+  expectedRevision: number,
+) {
+  const grant = verifyRecoveryEnvelope<RecoveryGrant>('grant', rawEnvelope, controllerPublicKeyPem);
+  const intent = parseRecoveryIntent(grant.intent);
+  const digest = recoveryIntentDigest(intent);
+  if (grant.digest !== digest || intent.credentialRevision !== expectedRevision) {
+    throw new Error('Recovery grant mismatch');
+  }
+  return { intent, digest, method: RECOVERY_METHOD, maxLifetimeMs: RECOVERY_LIFETIME_MS };
+}
+```
+
+| Export | Purpose |
+| --- | --- |
+| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | Protocol method literal and 5-minute (`300_000` ms) maximum validity window |
+| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | Validate a `RecoveryIntent` and compute its canonical SHA-256 hex digest |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Domain-separated Ed25519 signing and verification across `RecoveryDomain` values (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, etc.) |
+| `parseRecoveryReceipt(value, intent)` | Verify a durable `'applied' \| 'fenced'` `RecoveryReceipt` against its originating `RecoveryIntent` |
+
+Keep the credential update, session revocation and final receipt in one database transaction shared by all application replicas. When a reply is lost, look up the receipt using the original operation. Netron omits recovery payloads from its audit trail. Browser-facing handlers can use `readRequestOrigin` from `@omnitron-dev/titan/netron/auth` to check the actual request origin. [Owner workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocol and acceptance criteria](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Quickstart {#quickstart}
 

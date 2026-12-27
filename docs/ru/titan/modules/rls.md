@@ -1,18 +1,18 @@
 ---
 id: "ru/titan/modules/rls"
 slug: "/ru/docs/titan/modules/rls"
-title: "Гарды контекста RLS"
-description: "Поставляемые декораторы-гарды контекста, семантика их обхода и граница с политиками базы данных."
+title: "Защита контекста RLS"
+description: "Поставляемые декораторы защиты контекста, семантика их обхода и разграничение с политиками базы данных."
 locale: "ru"
 canonicalId: "titan/modules/rls"
-canonicalSha256: "6810cb8b32351c96"
+canonicalSha256: "b14bb0622e52de14"
 ---
 
-# Гарды контекста RLS {#rls-context-guards}
+# Защита контекста RLS {#rls-context-guards}
 
 `@omnitron-dev/titan/module/rls` — это публичная точка входа для
-декораторов-гардов. Несмотря на путь, она не экспортирует `RlsModule` для регистрации.
-Декораторы напрямую считывают текущий контекст `@kysera/rls`.
+декораторов защиты. Несмотря на свой путь, этот модуль не экспортирует `RlsModule` для регистрации.
+Декораторы считывают текущий контекст `@kysera/rls` напрямую.
 
 ```typescript
 import { RequireRlsContext } from '@omnitron-dev/titan/module/rls';
@@ -26,44 +26,87 @@ class TenantReports {
 }
 ```
 
-Перед вызовом метода установите доверенный контекст. Контекст, сформированный
+Перед вызовом метода необходимо установить доверенный контекст. Контекст, переданный
 из непроверенных данных запроса, не является границей авторизации.
 
-## Гарды и поведение {#guards-and-behaviour}
+## Декораторы защиты и их поведение {#guards-and-behaviour}
 
 | Экспорт | Проверка |
 | --- | --- |
-| `RequireRlsContext(options?)` | Контекст существует, а также выполнены выбранные требования к пользователю, арендатору (tenant), ролям и разрешениям |
+| `RequireRlsContext(options?)` | Контекст существует, а также выполнены выбранные требования к пользователю, тенанту, ролям и разрешениям |
 | `RequireUser()` | В контексте присутствует пользователь |
-| `RequireTenant()` | В контексте присутствует арендатор (tenant) |
-| `RequireRole(role)` | В контексте есть пользователь с указанной ролью |
-| `RequirePermission(permission)` | В контексте есть пользователь с указанным разрешением |
-| `RequireAdmin()` | Контекст явно помечен флагом `auth.isSystem`; одной лишь строковой роли `admin` недостаточно |
+| `RequireTenant()` | В контексте присутствует тенант |
+| `RequireRole(role)` | В контексте присутствуют пользователь и указанная роль |
+| `RequirePermission(permission)` | В контексте присутствуют пользователь и указанное разрешение |
+| `RequireAdmin()` | Контекст явно помечен как `auth.isSystem`; одной только строковой роли `admin` недостаточно |
 | `RlsProtected(message?)` | Присутствует любой контекст RLS |
-| `getRlsGuardRequirements(target, key)` | Считывает объявленные метаданные гарда |
-| `RlsGuardError` | Ошибка, выбрасываемая при невыполнении требования гарда |
+| `getRlsGuardRequirements(target, key)` | Считывает объявленные метаданные защиты |
+| `RlsGuardError` | Ошибка, возникающая при невыполнении требования защиты |
 | `RLS_GUARD_METADATA_KEY` | Ключ метаданных, содержащий объявленные требования |
 
-`RequireRlsContextOptions` принимает параметры `requireUser`, `requireTenant`,
+`RequireRlsContextOptions` принимает `requireUser`, `requireTenant`,
 `roles`, `permissions` и `message`. Внутри `roles` и `permissions`
-реализация допускает **любое** совпадение. При передаче обеих групп
-требуется прохождение каждой из них. Доверенный контекст с `auth.isSystem`
+реализация принимает **любое** подходящее значение. Если переданы обе группы,
+проверку должна пройти каждая из них. Доверенный контекст с `auth.isSystem`
 **обходит эти проверки**.
 
-Обёртка является асинхронной. Выполняйте await для методов с гардами и тестируйте как разрешённые,
+Обёртка является асинхронной. Вызывайте защищённые методы с await и тестируйте как разрешённые,
 так и отклонённые вызовы.
 
-## Три раздельные границы {#three-separate-boundaries}
+## Связывание аутентификации Netron с контекстом RLS {#bridging-netron-auth-to-rls-context}
+
+`@omnitron-dev/titan/netron/auth` (и `@omnitron-dev/titan-database/rls`)
+экспортирует вспомогательные функции среды выполнения, которые преобразуют аутентифицированный Netron `AuthContext` в
+область выполнения `@kysera/rls`:
+
+```typescript
+import {
+  mapAuthToRLSContext,
+  withAuthRLSContext,
+  withSystemRLSContext,
+  getCurrentRLSAuthContext,
+  RlsGuardError,
+  type AuthContext,
+} from '@omnitron-dev/titan/netron/auth';
+
+export async function runTenantQuery<T>(
+  auth: AuthContext,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await withAuthRLSContext(auth, async () => {
+      const current = getCurrentRLSAuthContext();
+      if (!current) throw new Error('Missing RLS context');
+      return run();
+    });
+  } catch (error) {
+    if (error instanceof RlsGuardError) {
+      throw new Error(`RLS guard denied: ${error.message}`);
+    }
+    throw error;
+  }
+}
+
+// Explicit system scope for trusted background maintenance (bypasses RLS guards):
+export async function runSystemMaintenance<T>(run: () => Promise<T>, tenantId?: string) {
+  return withSystemRLSContext(run, tenantId);
+}
+```
+
+Используйте `mapAuthToRLSContext(auth, options?)`, когда вам нужен непосредственно преобразованный объект `RLSContext`,
+а `withSystemRLSContext` применяйте только для проверенных внутренних задач.
+
+## Три отдельные границы {#three-separate-boundaries}
 
 1. [Аутентификация RPC](../netron/authentication.md) устанавливает личность.
-2. Гард контекста определяет, может ли метод выполняться в этом контексте.
-3. [RLS на уровне базы данных](./database.mdx) ограничивает читаемые или записываемые строки.
+2. Защита контекста определяет, может ли метод выполняться в этом контексте.
+3. [RLS базы данных](./database.mdx) ограничивает чтение и запись строк.
 
-Сам по себе декоратор не устанавливает политики строк в базе данных, не открывает
-транзакцию и не передаёт идентификацию при удалённом вызове. Тестируйте изоляцию
-арендаторов на границе репозитория, включая случаи отсутствующего контекста и
+Сам по себе декоратор не устанавливает политики на уровне строк в базе данных, не запускает
+транзакцию и не передаёт данные о личности через удалённый вызов. Тестируйте изоляцию
+тенантов на границе репозитория, включая случаи отсутствующего контекста и
 межтенантного запроса.
 
 Более общий [мост RLS](../../auth/rls-bridge.md) представляет собой проектное предложение
 по композиции. Его расширения для версионирования разрешений и отслеживания активности
-отделены от этих поставляемых гардов.
+не входят в состав этих поставляемых механизмов защиты.

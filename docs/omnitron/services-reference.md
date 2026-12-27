@@ -229,6 +229,34 @@ live UI updates.
 
 All three methods admit viewers. Publication is internal to the daemon.
 
+Typed channel constants and event payloads are exported from
+`@omnitron-dev/omnitron/dto/events` (`APP_EVENTS`, `INFRA_EVENTS`,
+`ALERT_EVENTS`, `METRICS_EVENTS`, `PROJECT_EVENTS`, `STACK_EVENTS`,
+`NODE_EVENTS`, `DAEMON_EVENTS`, `ALL_EVENT_CHANNELS`, `DAEMON_EVENT_TASK` =
+`'omnitron:event'`, plus the `DaemonEvent<T>` and `EventChannel` types):
+
+```typescript
+import {
+  APP_EVENTS,
+  ALERT_EVENTS,
+  DAEMON_EVENT_TASK,
+  type DaemonEvent,
+  type EventChannel,
+} from '@omnitron-dev/omnitron/dto/events';
+
+const channels: EventChannel[] = [
+  APP_EVENTS.STARTED,
+  APP_EVENTS.CRASHED,
+  ALERT_EVENTS.FIRED,
+];
+
+function handleDaemonEvent(event: DaemonEvent) {
+  if (event.channel === ALERT_EVENTS.FIRED) {
+    console.warn(`[${DAEMON_EVENT_TASK}]`, event.data);
+  }
+}
+```
+
 ### `OmnitronFleet` — `fleet.rpc-service.ts` {#omnitronfleet--fleetrpc-servicets}
 
 Cross-node fleet operations: register nodes, drain, set roles.
@@ -573,6 +601,16 @@ const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit
 
 The same code works against a remote daemon by swapping the URL
 (`tcp://server:9700`).
+
+### Request-only bootstrap declarations — `defineRequestOnly` {#define-request-only}
+
+When a sealed bootstrap artifact must accept requests on a shifted port offset
+while deferring side-effecting background tasks until explicit verification,
+export its definition with `defineRequestOnly(input, spec)` from
+`@omnitron-dev/omnitron` (`RequestOnlyDefinition`, `RequestOnlySpec`). It
+filters out background-only modules without listener ports or exposed topology,
+applies `spec.portOffset`, and seals lifecycle hooks so metadata readers and
+ordinary process owners cannot accidentally start deferred workers.
 
 ## Anti-patterns {#anti-patterns}
 

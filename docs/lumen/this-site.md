@@ -134,6 +134,17 @@ Find public documents in the [agent index](https://omnitron.dev/llms.txt).
 
 The migration records the previous built site's route and anchor inventory in `migration/url-contract.json`. Validation compares the new output against that contract and checks internal links in the emitted HTML, including fragment targets. Content changes must retain externally useful anchors or provide an explicit reviewed redirect.
 
+### Layout, search and migration packages {#layout-search-and-migration-packages}
+
+This site composes its page shell and local search from `@omnitron-dev/lumen-ui`
+and preserves Docusaurus route parity with `@omnitron-dev/lumen-migrate`:
+
+| Entry point | Key exports |
+| --- | --- |
+| `@omnitron-dev/lumen-ui/layout` | `DocLayout`, `DocPagination`, `DocSectionNav`, `LumenNavbar`, `LumenFooter`, `staticPageLinkProps`, `enhanceCurrentPageLinks`, `preventCurrentPageNavigation` |
+| `@omnitron-dev/lumen-ui/search` | `LumenSearchDialog`, `LumenSearchDialogContent`, `PagefindAdapter`, `NetronAdapter`, `getLumenSearchMessages`, `parseSearchSnippet`, `sanitizeSearchResultUrl` |
+| `@omnitron-dev/lumen-migrate` & `./cli` | `runLumenMigrateCli`, `migrateMarkdownToPdx`, `transformCallouts`, `stripThemeImports`, `resolveLinks`, `convertDocusaurusConfig`, `convertDocusaurusSidebars`, `autogenerateSidebarForDir`, `extractKatexMacrosFromConfig`, `verifyUrlAndAnchorParity`, `compareDirectories`, `formatParityReport` |
+
 ## How the interactive guides work {#interactive-guides}
 
 The [HTTP walkthrough](../getting-started/quickstart.md#inside-the-call)

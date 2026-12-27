@@ -328,7 +328,38 @@ data drains on subsequent sweeps; the status also preserves evidence of any loss
 
 ### Reading connection, backlog and delivery separately {#reading-connection-backlog-and-delivery-separately}
 
-`omnitron node check <id>` and the Console node details use the same interpretation.
+`omnitron node check <id>` and the Console node details use the same interpretation
+via the browser-safe `@omnitron-dev/omnitron/sync-reading` entry point:
+
+```typescript
+import {
+  PULL_OVERDUE_MS,
+  syncFinding,
+  inSync,
+  syncSeverity,
+  syncWords,
+  syncProgressWords,
+  historyWords,
+  meshReading,
+} from '@omnitron-dev/omnitron/sync-reading';
+import type { IMeshNodeStatus } from '@omnitron-dev/omnitron/dto/services';
+
+export function summarizeNodeSync(mesh: IMeshNodeStatus) {
+  const reading = meshReading(mesh);
+  const finding = mesh.syncStatus ? syncFinding(mesh.syncStatus) : null;
+  return {
+    overdueMs: PULL_OVERDUE_MS, // 60_000 ms (four missed default 15s sweeps)
+    connection: reading.connection,
+    replication: reading.replication,
+    healthy: finding ? inSync(finding) : false,
+    severity: finding ? syncSeverity(finding) : 'warning',
+    summary: finding ? syncWords(finding) : reading.replication,
+    frontier: finding?.evidence ? syncProgressWords(finding.evidence) : null,
+    history: finding?.history?.map(historyWords) ?? [],
+  };
+}
+```
+
 A connected RPC channel proves reachability, not replication. A fresh status is
 required before the master reports progress. An empty queue is drained; a recent
 acknowledgement with a young queue is keeping up. Old pending data is catching up,

@@ -6,7 +6,7 @@ title: "Uwierzytelnianie i RBAC"
 description: "Uwierzytelnianie, sesje, JWT, role RBAC, propagacja kontekstu RLS."
 locale: "pl"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "b0f1ee78095de57d"
+canonicalSha256: "9c26c97a05c68721"
 ---
 
 # Uwierzytelnianie i RBAC {#auth-rbac}
@@ -443,7 +443,7 @@ Console nie ma obecnie przepływu rejestracji ani weryfikacji MFA. Przechowywane
 
 Zanim utracisz dostęp, oddaj instalację do użytku, powiąż konto aplikacji i zarejestruj właściciela w Console. Przechowuj kody odzyskiwania offline oddzielnie od klucza dostępu (passkey). Odzyskiwanie jest dostępne dla tej konkretnej instalacji oraz powiązanego konta.
 
-Podczas odzyskiwania właściciel sprawdza konto i operację w Console, a następnie potwierdza je kluczem dostępu oraz jednym nieużytym kodem. Aplikacja otrzymuje nowe hasło, unieważnia istniejące sesje konta i zapisuje wynik w tej samej transakcji. Po utraconej odpowiedzi repliki aplikacji mogą odczytać podpisane potwierdzenie pierwotnej operacji. Anulowanie musi uwzględniać zmianę, którą aplikacja już zatwierdziła. [Integracja aplikacji](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokół uruchomienia i odzyskiwania](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Podczas odzyskiwania właściciel sprawdza konto i operację w Console, a następnie potwierdza je kluczem dostępu oraz jednym nieużytym kodem. Aplikacja otrzymuje nowe hasło, unieważnia istniejące sesje konta i zapisuje wynik w tej samej transakcji. Po utraconej odpowiedzi repliki aplikacji mogą odczytać podpisane potwierdzenie pierwotnej operacji. Anulowanie musi uwzględniać zmianę, którą aplikacja już zatwierdziła. [Integracja aplikacji](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokół uruchomienia i odzyskiwania](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Uwierzytelnianie w połączeniach WebSocket {#auth-in-websockets}
 

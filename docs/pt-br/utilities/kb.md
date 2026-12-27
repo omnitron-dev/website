@@ -2,11 +2,11 @@
 sidebar_position: 6
 id: "pt-br/utilities/kb"
 slug: "/pt-br/docs/utilities/kb"
-title: "Base de conhecimento"
+title: "Base de conhecimento (kb)"
 description: "Framework de base de conhecimento — inteligência de código + busca semântica."
 locale: "pt-br"
 canonicalId: "utilities/kb"
-canonicalSha256: "ce92c5823ed286c1"
+canonicalSha256: "2ef79f704acf7e0d"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -21,18 +21,18 @@ Alimenta o servidor MCP do Omnitron (`omnitron kb mcp`) para que agentes possam
 raciocinar sobre a base de código usando as mesmas primitivas que o restante da
 stack utiliza.
 
-Verificado em `packages/kb/src/`.
+Verificado com base em `packages/kb/src/`.
 
-## O que faz {#what-it-does}
+## O que ele faz {#what-it-does}
 
 - **Extrai** conhecimento estruturado (símbolos, módulos, padrões,
-  armadilhas, docs) de pacotes TypeScript.
-- **Indexa** as extrações em um armazenamento híbrido de texto completo +
+  armadilhas conhecidas, documentos) de pacotes TypeScript.
+- **Indexa** os itens extraídos em um armazenamento híbrido de texto completo +
   semântico.
 - **Consulta** com perguntas em linguagem natural e buscas precisas por
   símbolos/padrões.
 
-De ponta a ponta: de arquivos `.ts` em disco até respostas do tipo "encontre a forma canônica
+De ponta a ponta: de arquivos `.ts` em disco a respostas de "encontre a forma canônica
 de fazer X" em milissegundos.
 
 ## Arquitetura {#architecture}
@@ -62,12 +62,12 @@ flowchart LR
 
 | Tipo | O que é | Exemplo |
 | ---- | ------- | ------- |
-| **Símbolo** | Classe, interface, tipo, função, enum | `TitanError`, `IUserService`, `cuid()` |
-| **Módulo** | Pacote ou módulo de funcionalidade | `titan-auth`, `omnitron/orchestrator` |
-| **Padrão** | Receita canônica de desenvolvimento | "service-rpc-module", "preset-infrastructure" |
-| **Armadilha** | Armadilha conhecida + aviso crítico | "Não use await dentro de @PostConstruct" |
-| **Especificação** | Documento de especificação | "Spec do motor de pagamentos v0.2" |
-| **Doc** | Markdown longo | README, CONTRIBUTING, docs de design |
+| **Symbol** | Classe, interface, tipo, função, enum | `TitanError`, `IUserService`, `cuid()` |
+| **Module** | Pacote ou módulo de funcionalidade | `titan-auth`, `omnitron/orchestrator` |
+| **Pattern** | Receita canônica de desenvolvimento | "service-rpc-module", "preset-infrastructure" |
+| **Gotcha** | Armadilha conhecida + aviso crítico | "Não use await dentro de @PostConstruct" |
+| **Spec** | Documento de especificação | "Payments engine spec v0.2" |
+| **Doc** | Markdown longo | README, CONTRIBUTING, documentos de design |
 
 Cada entrada possui: id, type, name, summary, body, related (referências
 cruzadas), source-location (arquivo + linha).
@@ -121,7 +121,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-→ A [página do Omnitron MCP](../omnitron/mcp.md) cobre a integração com
+→ [Página MCP do Omnitron](../omnitron/mcp.md) aborda a integração com
 agentes em detalhes.
 
 ## API programática {#programmatic-api}
@@ -155,18 +155,18 @@ await kb.close();
 ```
 
 Os formatos de retorno espelham as respostas das ferramentas MCP — veja
-[Omnitron MCP](../omnitron/mcp.md#kb-tools).
+[MCP do Omnitron](../omnitron/mcp.md#kb-tools).
 
 ## Backends de armazenamento {#store-backends}
 
 | Backend | Quando usar | Observações |
 | ------- | ----------- | ----------- |
-| **SurrealKV** (padrão) | Local para usuário único | Baseado em arquivos; persiste entre reinicializações |
-| **SurrealDB** (remoto) | Índice compartilhado pela equipe | Requer uma instância do SurrealDB em execução |
+| **SurrealKV** (padrão) | Local para usuário único | Baseado em arquivo; sobrevive a reinicializações |
+| **SurrealDB** (remoto) | Índice compartilhado pela equipe | Requer uma instância SurrealDB em execução |
 | **In-memory** | CI / testes | Volátil |
 
-A interface de armazenamento (`IKbStore`) é plugável — métodos de upsert
-específicos por tipo, além de uma `query` híbrida:
+A interface de armazenamento (`IKbStore`) é plugável — métodos de
+upsert específicos por tipo mais um `query` híbrido:
 
 ```typescript
 interface IKbStore {
@@ -192,26 +192,70 @@ interface IKbStore {
 
 `SurrealKbStore` (de `@omnitron-dev/kb/surreal`) é a única
 implementação fornecida; implemente `IKbStore` para apontar o kb para qualquer
-backend de armazenamento que você preferir.
+backend de armazenamento de sua preferência. `@omnitron-dev/kb/surreal` também exporta `KB_SCHEMA`
+e `getVectorIndexSchema(dimensions)` ao inicializar ou inspecionar o
+esquema do SurrealDB diretamente.
+
+## Integração com Titan DI e exportações de subcaminhos {#titan-di-and-subpaths}
+
+Aplicações executando no Titan podem registrar a base de conhecimento diretamente por meio de
+`@omnitron-dev/kb/titan`:
+
+```typescript
+import { Module } from '@omnitron-dev/titan/decorators';
+import {
+  KnowledgeBaseModule,
+  KnowledgeBaseService,
+  KB_SERVICE,
+  KB_STORE,
+  KB_CONFIG,
+} from '@omnitron-dev/kb/titan';
+
+@Module({
+  imports: [
+    KnowledgeBaseModule.forRoot({
+      dbPath: '~/.omnitron/kb.db',
+      root: process.cwd(),
+      autoIndex: true,
+    }),
+  ],
+})
+export class KbAppModule {}
+```
+
+`KnowledgeBaseModule.forRoot` registra `KB_CONFIG`, `KB_STORE` (com suporte de
+`SurrealKbStore`) e `KB_SERVICE` (`KnowledgeBaseService`) como singletons.
+
+Ferramentas de extração e especificação de nível mais baixo são expostas em
+subcaminhos dedicados:
+
+| Ponto de entrada | Principais exportações |
+| --- | --- |
+| `@omnitron-dev/kb/titan` | `KnowledgeBaseModule`, `KnowledgeBaseService`, `KB_CONFIG`, `KB_SERVICE`, `KB_STORE` |
+| `@omnitron-dev/kb/surreal` | `SurrealKbStore`, `SurrealKbStoreConfig`, `KB_SCHEMA`, `getVectorIndexSchema` |
+| `@omnitron-dev/kb/extractors` | `TsMorphExtractor`, `SymbolExtractor`, `DecoratorExtractor`, `DependencyExtractor`, `RepoMapGenerator` |
+| `@omnitron-dev/kb/specs` | `SpecsManager`, `SpecsParser`, `ISpecsCollection` |
+| `@omnitron-dev/kb/embeddings` | `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
 
 ## Busca híbrida {#hybrid-search}
 
 Dois índices por entrada:
 
 | Índice | Driver | Caso de uso |
-| ------ | ------ | ----------- |
-| **BM25 texto completo** | Nativo do SurrealKV | Correspondências exatas / parciais de nomes; consultas por palavras-chave |
+| ----- | ------ | -------- |
+| **Texto completo BM25** | Nativo do SurrealKV | Correspondências exatas / parciais de nomes; consultas por palavra-chave |
 | **Embeddings semânticos** | Opcional (depende do modelo configurado) | Perguntas abertas, paráfrases |
 
-A consulta padrão executa ambos e combina o ranqueamento. Consultas puramente por
-palavras-chave funcionam sem embeddings; consultas com consciência semântica exigem um
-modelo de embeddings conectado.
+A consulta padrão executa ambos e combina os rankings. Consultas
+puramente por palavra-chave funcionam sem embeddings; consultas com percepção semântica
+precisam de um modelo de embedding conectado.
 
 ### Configuração do modelo de embeddings {#embedding-model-setup}
 
 `KnowledgeBase` usa `NullEmbeddingProvider` por padrão (sem vetores
 semânticos). Para habilitar a busca semântica, passe um provedor real — os
-provedores de embeddings ficam no subcaminho `@omnitron-dev/kb/embeddings`:
+provedores de embeddings ficam no subcaminho
+`@omnitron-dev/kb/embeddings`:
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
@@ -225,10 +269,10 @@ const embeddings = new OllamaEmbeddingProvider({
 const kb = new KnowledgeBase({ store, root, embeddings });
 ```
 
-Provedores incluídos: `NullEmbeddingProvider` (padrão, também exportado
+Provedores fornecidos: `NullEmbeddingProvider` (padrão, também exportado
 da raiz do pacote), `OllamaEmbeddingProvider`,
 `OpenAIEmbeddingProvider` e `VoyageEmbeddingProvider`. Sem um
-provedor real, a busca semântica não faz nada — a busca por texto completo continua funcionando.
+provedor real, a busca semântica é um no-op — o texto completo continua funcionando.
 
 ## Descoberta {#discovery}
 
@@ -242,34 +286,34 @@ const sources   = await discovery.discover(process.cwd());
 
 `KnowledgeBase` executa isso internamente durante `reindex()`. O
 construtor recebe o caminho para as especificações transversais integradas; o
-método `discover(workspaceRoot)` encontra todos os `kb/kb.config.ts` no
+método `discover(workspaceRoot)` encontra cada `kb/kb.config.ts` no
 workspace sem que você precise listá-los manualmente.
 
-## Quando usar diretamente {#when-youd-use-this-directly}
+## Quando usar isto diretamente {#when-youd-use-this-directly}
 
 - **Construir um servidor MCP personalizado** com ferramentas específicas do projeto
   sobre a base padrão do kb.
-- **Gerar documentação** programaticamente a partir das entradas da KB.
-- **Interface de busca interna** — encaminhar consultas do kb para uma caixa de pesquisa.
-- **Relatórios arquiteturais** — consultar "o que depende de titan-auth"
-  para gerar grafos de dependências.
+- **Gerar documentação** programaticamente a partir de entradas da KB.
+- **UI de busca interna** — conectar consultas do kb a uma caixa de busca.
+- **Relatórios arquiteturais** — consultar "what depends on titan-auth"
+  para gerar grafos de dependência.
 
 Para a maioria dos usuários, a CLI `omnitron kb mcp` é suficiente.
 
 ## Desempenho {#performance}
 
 | Operação | Tempo |
-| -------- | ----- |
-| Indexar 1 000 arquivos-fonte (completa) | ~10–30 s |
+| -- | ---- |
+| Indexar 1 000 arquivos-fonte (completo) | ~10–30 s |
 | Reindexação incremental de 1 arquivo alterado | ~50–200 ms |
 | Consulta de texto completo | abaixo de 10 ms |
-| Consulta semântica (com embeddings) | ~50–200 ms a frio; abaixo de 50 ms a quente |
+| Consulta semântica (com embeddings) | ~50–200 ms a frio; abaixo de 50 ms aquecido |
 | Inicialização do servidor MCP (a frio) | ~1–3 s |
-| Chamada de ferramenta MCP (a quente) | ~10–50 ms |
+| Chamada de ferramenta MCP (aquecida) | ~10–50 ms |
 
-O modelo de embeddings é o custo dominante; o restante é praticamente gratuito.
+O modelo de embeddings é o custo dominante; o restante é quase gratuito.
 
-## Onde se encaixa na stack {#where-it-sits-in-the-stack}
+## Onde ele se encaixa na stack {#where-it-sits-in-the-stack}
 
 ```mermaid
 flowchart LR
@@ -282,13 +326,13 @@ flowchart LR
   CLI --> Operator[Operator at the terminal]
 ```
 
-O armazenamento é o mesmo artefato que atende tanto consultas humanas quanto de
-agentes — não há uma "API de agente" separada.
+O armazenamento é o mesmo artefato que atende tanto a consultas humanas quanto de
+agentes — nenhuma "API para agentes" separada.
 
 ## Veja também {#see-also}
 
 - [Omnitron / MCP](../omnitron/mcp.md) — integração com agentes
   construída sobre este pacote
-- [Omnitron / Base de conhecimento da CLI](../omnitron/cli.md#knowledge-base-mcp) —
+- [Omnitron / CLI knowledge base](../omnitron/cli.md#knowledge-base-mcp) —
   comandos `omnitron kb ...`
 - [common](./common.md) — primitivas utilitárias que o kb usa internamente

@@ -6,7 +6,7 @@ title: "인증 및 RBAC"
 description: "인증, 세션, JWT, RBAC 역할 및 RLS 컨텍스트 전파."
 locale: "ko"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "b0f1ee78095de57d"
+canonicalSha256: "9c26c97a05c68721"
 ---
 
 # 인증 및 RBAC {#auth-rbac}
@@ -346,7 +346,7 @@ WebAuthn / 패스키는 더 강력한 수단이지만 흐름의 형태는 동일
 
 접근 권한을 잃기 전에 설치를 커미셔닝하고, 애플리케이션 계정을 페어링한 뒤, Console에 소유자를 등록해 두십시오. 오프라인 복구 코드는 패스키와 별도로 보관하십시오. 복구는 해당 특정 설치 및 페어링된 계정에 대해서만 사용할 수 있습니다.
 
-복구 과정에서 소유자는 Console에서 계정과 작업을 검토한 뒤 패스키와 사용하지 않은 코드 하나로 확인합니다. 애플리케이션은 대체 비밀번호를 수신하고, 계정의 기존 세션을 취소하며, 동일한 트랜잭션 내에서 결과를 기록합니다. 응답이 유실된 경우 애플리케이션 복제본은 원래 작업에 대해 서명된 영수증을 읽을 수 있습니다. 취소 처리 시에는 애플리케이션이 이미 커밋한 변경 사항을 고려해야 합니다. [애플리케이션 연동](../titan/modules/auth.mdx#owner-recovery-protocol) · [커미셔닝 및 복구 프로토콜](https://github.com/omnitron-dev/omni/blob/v0.4.17/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+복구 과정에서 소유자는 Console에서 계정과 작업을 검토한 뒤 패스키와 사용하지 않은 코드 하나로 확인합니다. 애플리케이션은 대체 비밀번호를 수신하고, 계정의 기존 세션을 취소하며, 동일한 트랜잭션 내에서 결과를 기록합니다. 응답이 유실된 경우 애플리케이션 복제본은 원래 작업에 대해 서명된 영수증을 읽을 수 있습니다. 취소 처리 시에는 애플리케이션이 이미 커밋한 변경 사항을 고려해야 합니다. [애플리케이션 연동](../titan/modules/auth.mdx#owner-recovery-protocol) · [커미셔닝 및 복구 프로토콜](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket 인증 {#auth-in-websockets}
 

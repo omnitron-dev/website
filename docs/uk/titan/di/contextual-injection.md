@@ -6,7 +6,7 @@ title: "Контекстна ін'єкція"
 description: "Отримання різних провайдерів залежно від контексту виконання — поточного користувача, середовища, прапорців функціональності чи тенанта."
 locale: "uk"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "be347d9e8443c446"
+canonicalSha256: "32a1087d8b426eee"
 ---
 
 # Контекстна ін'єкція {#contextual-injection}
@@ -17,7 +17,7 @@ canonicalSha256: "be347d9e8443c446"
 але інша реалізація, що обирається для кожного запиту або області видимості.
 
 Уся підсистема розташована у
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/main/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/nexus/context.ts).
 Вона складається з чотирьох компонентів:
 
 - **`ContextProvider`** — сховище ключ/значення для параметрів контексту

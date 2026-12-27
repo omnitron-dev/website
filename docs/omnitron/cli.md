@@ -408,10 +408,12 @@ The backend-only step preserves the owner and applications; the subsequent local
 plan covers their restart and retains the upgraded backend for owner rollback.
 See [backend handoff](./backend-handoff.md) for its scope and recovery contract.
 
-Programmatic verifiers import `verifyRuntimeArtifact` or `inspectRuntimeArtifact`
-from `@omnitron-dev/omnitron/runtime-artifact`. The latter returns an
-`assertUnchanged()` check for a verified filesystem snapshot. A changed snapshot
-invalidates the proof; it is not a durable authorization to execute or activate.
+Programmatic verifiers import `verifyRuntimeArtifact`, `inspectRuntimeArtifact`,
+`sealRuntimeArtifact`, `readRuntimeManifest`, `runtimeArtifactDigest` or
+`runtimeDigestRecord` from `@omnitron-dev/omnitron/runtime-artifact`.
+`inspectRuntimeArtifact` returns an `assertUnchanged()` check for a verified
+filesystem snapshot (`RuntimeArtifact`). A changed snapshot invalidates the
+proof; it is not a durable authorization to execute or activate.
 
 ## Trace a deployment {#trace-a-deployment}
 
@@ -463,38 +465,58 @@ Foreground startup returns control to the daemon lifecycle, not to the CLI exit 
 
 ### `omnitron down` {#omnitron-down}
 
-Stop the daemon — gracefully stops every project, stack, and
-infrastructure container.
+Stop the daemon — gracefully stops every managed project, stack and
+infrastructure container owned by this standalone installation. Supports global
+`--json` and exits nonzero if shutdown fails or the daemon cannot be reached.
 
 ### `omnitron release preflight`
 
-Inspect tool availability, the configured builder capacity, active and queued jobs, and support for shared-store publication. Use `--json` in a pipeline.
+Inspect build-tool availability, configured builder capacity, active and queued
+jobs, and support for shared-store publication. Supports `--json` for CI or
+pipeline gates.
 
-### `omnitron release builds` {#omnitron-release-builds}
+### `omnitron release builds [project]` {#omnitron-release-builds}
 
-List controller jobs, optionally restricted to one project. Use `--json` in an agent or CI client.
+List controller build jobs, optionally restricted to one registered `[project]`.
+Supports `--json` for agent or CI clients.
 
-### `omnitron release job` {#omnitron-release-job}
+### `omnitron release job <id> [--follow]` {#omnitron-release-job}
 
-Read a single job by ID. Use `--follow` to observe phases until it settles.
+Read a single build job by ID, including its gates, progress and last error.
+Pass `--follow` to observe phase transitions until the job settles; supports
+`--json`.
 
-### `omnitron release stop-build` {#omnitron-release-stop-build}
+### `omnitron release stop-build <id>` {#omnitron-release-stop-build}
 
-Cancel the specified queued or executing job. Other projects retain their slots.
+Cancel one queued or executing build job by ID without disturbing slots held by
+other projects. Supports `--json`.
 
-### `omnitron stack check-release` {#omnitron-stack-check-release}
+### `omnitron stack check-release <project> <stack> <release>` {#omnitron-stack-check-release}
 
-Check admission for a specified project, stack and release ID. This uses the same read-only method as the Console deployment dialog. The exit status is nonzero on refusal.
+Read the deployment admission decision for a local or remote stack using the
+same read-only method as the Console deployment dialog. Supports `--json` and
+exits nonzero on refusal.
+
+| Option | Effect |
+| --- | --- |
+| `--infrastructure <mode>` | `preserve`: review an application restart on the same owner and retained containers |
+| `--prepared <digest>` | Recheck an exact prepared replacement source |
+| `--recovery-release <id>` | Review a return release qualified for writes on the migrated schema |
+| `--recovery-run <uuid>` | Native qualification run ID for the recovery release |
+| `--recovery-probe <commit>` | Full Git commit of the qualified application recovery probe |
+| `--first-write` | Inspect supervised applications and first-write admission for an additive migration |
+| `--verify-run <uuid>` | Re-read a native closed physical copy during first-write inspection |
 
 ### `omnitron ping` {#omnitron-ping}
 
-Probe whether the daemon is alive. Exit code `0` = up, non-zero =
-down.
+Probe whether the daemon answers on its socket. Exit code `0` means reachable;
+nonzero means the daemon is down or unreachable. Supports `--json`.
 
 ### `omnitron kill` {#omnitron-kill}
 
-Force-kill the daemon process. Use only when `down` doesn't
-respond.
+Force-kill the local daemon process when `omnitron down` does not respond. Does
+not perform graceful application draining; inspect running processes and owner
+receipts afterward.
 
 ### `omnitron service install|uninstall|status` {#omnitron-service-installuninstallstatus}
 
@@ -865,16 +887,23 @@ the source and node; an empty result does not establish that no request occurred
 
 ### `omnitron monit` {#omnitron-monit}
 
-Live TUI dashboard — terminal app showing per-process CPU /
-RSS / restart counts in real time. Quit with `q`.
+Interactive terminal dashboard showing live per-process status, CPU, RSS memory
+and restart counts. Press `q` to quit; rejects `--json`.
 
 ### `omnitron health [app]` {#omnitron-health-app}
 
-Composite health report from `titan-health` indicators.
+Composite daemon and application health report from `titan-health` indicators.
+Omit `[app]` for the full daemon summary; supports `--json` and exits nonzero
+when the overall status is degraded or unhealthy.
 
 ### `omnitron metrics [app]` {#omnitron-metrics-app}
 
-Snapshot of current CPU / memory / latency / RPC counters.
+Snapshot of current CPU, memory, latency, RPC counters and metrics storage
+confirmation (`storage.status`). Supports `--json`.
+
+| Option | Effect |
+| --- | --- |
+| `--local-postgres-waits` | Inspect aggregate waits and table counters using the local control-plane PostgreSQL profile |
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 
@@ -888,9 +917,9 @@ JSON output retains the individual checks and their reasons.
 
 ### `omnitron discover` {#omnitron-discover}
 
-Scan Docker + SSH on known hosts for Omnitron-managed processes
-not yet in the registry. Useful when migrating in an existing
-fleet.
+Scan local Docker containers and registered SSH hosts through
+`OmnitronDiscovery.scanAll` to surface Omnitron-managed processes and containers
+not yet tracked in the registry. Useful when adopting an existing fleet.
 
 ## Scaling {#scaling}
 
@@ -1023,8 +1052,13 @@ strings.
 
 ### `omnitron env <app>` {#omnitron-env-app}
 
-Show resolved environment variables for an app (after merging
-project / stack / per-app overrides).
+Show resolved environment variables for an application (after merging project,
+stack and per-app overrides) with secret values redacted by default. Supports
+`--json`.
+
+| Option | Effect |
+| --- | --- |
+| `--reveal` | Show secret values in clear text (`admin` only; calls `OmnitronDaemon.revealEnv` and records an entry in the audit trail) |
 
 ## Remote daemons {#remote-daemons}
 
@@ -1118,10 +1152,16 @@ with source commits, manifests and gates, use `omnitron release build`.
 
 ## Tor {#tor}
 
-### `omnitron tor` {#omnitron-tor}
+### `omnitron tor [project] [stack]` {#omnitron-tor}
 
-Show the Tor hidden-service onion addresses for the running
-stack. Top-level command; no flags.
+Show Tor hidden-service onion addresses for every Tor container on this machine,
+or narrow to a single `[project]` and `[stack]`. Supports global `--json`.
+
+```bash
+omnitron tor
+omnitron tor sample dev
+omnitron --json tor sample dev
+```
 
 ## Infrastructure {#infrastructure}
 
@@ -1136,7 +1176,7 @@ custom) provisioned per app's `omnitronConfig.infrastructure`.
 | `omnitron infra logs [service] [-f] [-n N]` | View logs for one or all infra services |
 | `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Open the local stack’s PostgreSQL shell or run SQL once. The command returns the client exit status. |
 | `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Open the local stack’s Redis shell or execute a Redis command in the selected database. |
-| `omnitron infra migrate [app] [--dry-run]` | In a standalone ecosystem, resolve the selected applications to package migration scripts and run each package once in dependency order. Preview the packages with `--dry-run`. A failing script stops the sequence and identifies its application. |
+| `omnitron infra migrate [app] [--stack <project>/<stack>] [--dry-run] [--review <sha256> --request-id <uuid>] [--status <uuid>]` | With `--stack`, review (`--dry-run`), execute (`--review` + `--request-id` after stopping apps with `--keep-infrastructure`) or inspect (`--status`) migrations through the registered stack owner (`OmnitronProject`). Without `--stack` on a standalone ecosystem, run workspace `pnpm run migrate` scripts in dependency order. See [Database migrations](./migrations.md#preview-and-diagnosis). |
 | `omnitron infra reset --yes` | Recreate owned containers using their existing volumes. |
 
 Direct infrastructure mutations require a standalone installation. For projects declaring named stacks, use the project and stack lifecycle to provision or remove containers. An enrolled node requires admission through the cluster lifecycle protocol. Direct container operations verify ownership and use the observed Docker ID before removal.
@@ -1358,6 +1398,13 @@ targets that may or may not run a daemon.
 | `omnitron node alert-drill <node> [--reconnect]` | Queue and verify a [marked test incident](./observability.md#alert-drill) from one enrolled worker. Requires an administrator. |
 
 Use `omnitron --json node list` for fleet automation. Each node includes its full ID, endpoints, runtime, tags and the most recent status. A null status means the controller has no observation yet. The same command works against older controllers.
+
+Browser and CLI tooling that interprets raw node-check results can import
+`omnitronFinding`, `NOT_RUNNING`, `NOT_INSTALLED` and the `OmnitronCheck` /
+`OmnitronFinding` types from `@omnitron-dev/omnitron/node-check`. It classifies
+every observation into `'running' | 'not-running' | 'not-installed' | 'unreachable' | 'unread'`
+so SSH timeouts or malformed output are never misread as `not-installed` or
+`not-running`.
 
 For SSH key authentication, the node registry keeps a file reference or an encrypted private key. Reading or editing a node shows **Keep stored key** for an inline key. Changing a node's host, port or SSH account requires an explicit credential choice. Existing inline keys move to the vault during startup. If the vault is unavailable, the original credential is retained for recovery and the controller reports the pending migration.
 

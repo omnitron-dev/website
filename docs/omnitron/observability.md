@@ -204,8 +204,12 @@ omnitron node check <node>
 ```
 
 The first command includes `storage.status` and the same summary/detail shown on
-the Console Metrics page. It distinguishes persistent, volatile and unknown
-storage, queued samples/bytes, completed writes, errors, retention failures and
+the Console Metrics page. Both CLI and Console interpret `MetricsStorageStatus`
+through `metricsStorageReading(status, now?)` from
+`@omnitron-dev/omnitron/metrics-storage-reading`, returning `{ severity, summary, detail }`.
+It distinguishes persistent, volatile and unknown
+storage, queued samples/bytes, completed writes, errors, retention failures (including
+deferred PostgreSQL vacuum/WAL/time-budget passes) and
 known losses. Collection/write counters describe the current MetricsService instance, including
 confirmed retries. Imported history and incoming replication commits have their own
 evidence; replication
@@ -389,6 +393,76 @@ The [diagnostics guide](./diagnostics.md) describes failure capture, recovery
 state in CLI and Console, and optional delivery through Titan notifications.
 The runtime indicator reports unresolved daemon failures independently of app
 process and infrastructure health.
+
+### Alert rule grammar and validation — `@omnitron-dev/omnitron/alerts` {#alert-rule-grammar}
+
+Daemon evaluation, Console rule forms and `omnitron doctor` share one
+dependency-free module, `@omnitron-dev/omnitron/alerts`, so rules that the
+evaluator cannot parse are rejected before creation rather than staying
+silently green.
+
+The five accepted expression forms (`ALERT_EXPRESSION_FORMS`, summarized in
+`ALERT_EXPRESSION_HELP`) are:
+
+| Expression form | Rule type (`alertRuleTypeOf`) | Meaning |
+| --- | --- | --- |
+| `app.<name\|*>.status != <status>` (or `==`) | `'health'` | Application process status check |
+| `app.<name\|*>.<cpu\|memory> <op> <number>` | `'metric'` | CPU or memory threshold (`>`, `<`, `>=`, `<=`) |
+| `infra.<name\|*>.health != <status>` (or `==`) | `'health'` | Infrastructure container health check |
+| `host.disk.free <op> <bytes>` | `'metric'` | Available host filesystem bytes (`>`, `<`, `>=`, `<=`) |
+| `host.storage.health == degraded` | `'health'` | Linux RAID / NVMe storage degradation |
+
+```typescript
+import {
+  ALERT_RULE_LIMITS,
+  ALERT_SEVERITIES,
+  alertRuleTypeOf,
+  isAlertExpressionParseable,
+  readAlertRuleFields,
+  severityRank,
+} from '@omnitron-dev/omnitron/alerts';
+
+isAlertExpressionParseable('app.api.cpu > 85'); // true
+alertRuleTypeOf('app.api.cpu > 85');            // 'metric'
+severityRank('warning');                        // 1 (info=0, warning=1, critical=2)
+
+const { fields, problems } = readAlertRuleFields(
+  {
+    name: 'High API CPU',
+    expression: 'app.api.cpu > 85',
+    severity: 'warning',
+    forDuration: 60,
+    summary: 'API CPU exceeded 85%',
+  },
+  false,
+);
+// problems is [] when valid; limits are enforced from ALERT_RULE_LIMITS
+// ({ name: 100, expression: 200, summary: 500, forDuration: 86_400 }).
+// ALERT_SEVERITIES is ['info', 'warning', 'critical'].
+```
+
+Pass `partial = true` to `readAlertRuleFields(input, true)` when validating a
+patch update (`OmnitronAlerts.updateRule`) so omitted fields remain absent.
+
+### Audit row outcomes — `@omnitron-dev/omnitron/audit-outcome` {#audit-row-outcomes}
+
+`omnitron audit` and the Console Audit view share
+`@omnitron-dev/omnitron/audit-outcome` to classify how an audited action ended
+without Node dependencies:
+
+```typescript
+import { outcomeOf, outcomeReason, type AuditOutcome } from '@omnitron-dev/omnitron/audit-outcome';
+
+const row = { action: 'stack.start', details: { outcome: 'partial', notUp: 'worker' } };
+const outcome: AuditOutcome | null = outcomeOf(row); // 'partial'
+const reason = outcomeReason(row);                   // { key: 'notUp', text: 'not up: worker' }
+```
+
+`outcomeOf` reads `details.outcome` (`'ok' | 'partial' | 'failed'`) or falls
+back to `'failed'` when `action` ends with `.failed` (returning `null` when
+neither is recorded). `outcomeReason` extracts `details.notUp` for `'partial'`
+rows and `details.error` / `details.message` for `'failed'` rows along with the
+source key so callers do not repeat it in the remaining detail fields.
 
 ### Verify alert delivery from one node {#alert-drill}
 

@@ -226,7 +226,15 @@ It accepts a string, a RegExp, or an error constructor.
 ## Generic helpers — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
 ```typescript
-import { createTempDir, cleanupTempDir, suppressConsole, withFixture } from '@omnitron-dev/testing/helpers';
+import {
+  createTempDir,
+  cleanupTempDir,
+  suppressConsole,
+  withFixture,
+  verifyFiniteTraces,
+  readTraceBounds,
+  recordTraceReceipt,
+} from '@omnitron-dev/testing/helpers';
 
 const dir = await createTempDir();
 afterEach(() => cleanupTempDir(dir));
@@ -236,6 +244,11 @@ restore();
 
 await withFixture(myFixture, async (instance) => { /* … */ });
 ```
+
+For exhaustive state-machine tests, `verifyFiniteTraces(model, subject, bounds)`
+explores bounded action traces against a `FiniteTraceModel` (`readTraceBounds()`
+reads environment bounds) and `recordTraceReceipt(report)` writes a verifiable
+trace receipt.
 
 ## Titan-specific glue — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
 
@@ -304,6 +317,22 @@ await app.close();
 `TestSchemas`, `TestConfigs`, `TestRedisConfigs`, `TestModules`,
 `TestData` and `TestTiming` are ready-made fixtures for the common
 shapes — see `packages/testing/src/titan/test-fixtures.ts`.
+
+### Database testing, mocks, and harnesses {#database-testing-mocks-and-harnesses}
+
+`@omnitron-dev/testing/titan` also exports higher-level helpers for databases,
+core service mocks, process-manager suites and DI container inspection:
+
+| Area | Exports |
+| --- | --- |
+| **Database testing** | `DatabaseTestingModule` (`forTest`, `createIsolatedModule`), `DatabaseTestingService`, `DATABASE_TESTING_SERVICE`, `createTestDatabase`, `withTestDatabase`, `createTestDatabaseConfigs`, `cleanupTestDatabaseConfigs`, `getRecommendedTestDatabase`, `isDockerAvailable` |
+| **Service mocks** | `createMockLogger`, `createMockConfigService`, `createMockRedisManager`, `createMockRedisClient`, `createMockSchedulerService`, `createMockEventBus` |
+| **Redis fixtures** | `createRedisTestFixture`, `cleanupRedisTestFixture`, `waitForRedis`, `createMockRedis`, `resolveTestRedisEndpoint`, `RedisPerformanceTester` |
+| **Process manager** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
+| **DI harnesses & assertions** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
+
+See [Integration patterns](./integration.md#database-integration) for concrete
+`DatabaseTestingModule.forTest` and `withTestDatabase` examples.
 
 ## Docker helpers — `@omnitron-dev/testing/docker` {#docker-helpers--omnitron-devtestingdocker}
 
@@ -450,22 +479,24 @@ Same source, three runtimes, identical assertions.
 
 ## Best practices {#best-practices}
 
-- **Use `createTestApp`** for any test that touches multiple
-  modules — it does the lifecycle right.
+- **Use `createTestModule` (or `TestApplication`)** for any test that touches
+  multiple modules — it wires real DI and tears down cleanly via `cleanup()`.
 - **Override at boundaries**, not in the middle. Override the
   mailer (external boundary), don't override an internal
   service.
-- **`database: 'memory'`** for unit-y module tests;
-  `'rollback'` when behaviour depends on real Postgres
-  semantics (RLS, advisory locks, jsonb queries).
-- **`waitForEvent`** for async assertions; avoid `setTimeout`.
-- **Use `expectThrowsAsync`** instead of `try/catch + expect.fail` —
+- **Choose the right database helper:** `createTestDatabase({ forceSqlite: true })`
+  or `withTestDatabase` for fast SQLite tests; `DatabaseTestingModule.forTest`
+  against `TEST_POSTGRES_URL` or `DatabaseTestManager.createPostgresContainer`
+  when behaviour depends on real Postgres semantics (RLS, advisory locks, jsonb).
+- **`waitForEvents` / `createEventSpy`** for event assertions; avoid `setTimeout`.
+- **Use `assertRejects` (`@omnitron-dev/testing/helpers`) or `assertThrows`
+  (`@omnitron-dev/testing/titan`)** instead of `try/catch + expect.fail` —
   more readable, captures more info.
 
 ## Anti-patterns {#anti-patterns}
 
-- **Sleeping for promises to resolve.** Use `flushPromises` or
-  `eventually`.
+- **Sleeping for promises to resolve.** Use `flushPromises`, `waitFor` or
+  `waitForCondition`.
 - **Shared `Application` across tests** without proper reset.
   Mutated DI state leaks.
 - **Real network in unit tests.** Use mocks; reserve real for
@@ -476,7 +507,7 @@ Same source, three runtimes, identical assertions.
 ## See also {#see-also}
 
 - [Testing overview](./index.md) — the pyramid + when to use what
-- [Integration patterns](./integration.md) — `Application.create` recipes
+- [Integration patterns](./integration.md) — `createTestModule` and database recipes
 - [Cross-runtime testing](./cross-runtime.md) — Node + Bun + Deno
 - [React component testing](./react.md) — `TestNetronProvider` patterns
 - [common — promise helpers](../utilities/common.md#promise-helpers) — building blocks `testing` builds on
