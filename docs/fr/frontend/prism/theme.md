@@ -6,7 +6,7 @@ title: "Thème"
 description: "Palette, typographie, ombres, mode sombre, préréglages."
 locale: "fr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "89a34b634b855a88"
+canonicalSha256: "fe387c90a8acd33d"
 ---
 
 # Thème {#theme}
@@ -173,7 +173,7 @@ export function App() {
 
 `PrismProvider` accepte une prop `appearance` pour les formulaires permettant de voir un changement de couleur, de contraste, de préréglage ou de taille de police avant de cliquer sur **Save**. Conservez le brouillon dans le formulaire. Ne transmettez que les champs en cours de prévisualisation, et passez `mode` séparément lors de la prévisualisation du mode clair ou sombre. **Cancel** efface le brouillon et rétablit l'apparence enregistrée. Recharger la page supprime également le brouillon.
 
-Pour enregistrer une préférence distante, attendez que le serveur accepte le brouillon, puis appliquez les valeurs confirmées avec `useSettingsStore.getState().updateSettings(values)`. Si l'enregistrement échoue, conservez le brouillon disponible pour une nouvelle tentative. [Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
+Pour enregistrer une préférence distante, attendez que le serveur accepte le brouillon, puis appliquez les valeurs confirmées avec `useSettingsStore.getState().updateSettings(values)`. Si l'enregistrement échoue, conservez le brouillon disponible pour une nouvelle tentative. [Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### Prévention du flash du mauvais thème (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

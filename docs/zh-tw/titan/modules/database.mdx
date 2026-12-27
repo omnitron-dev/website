@@ -1,18 +1,18 @@
 ---
 id: "zh-tw/titan/modules/database"
 slug: "/zh-tw/docs/titan/modules/database"
-title: "Titan 資料庫（titan-database）"
+title: "titan-database 資料庫模組"
 description: "在 Titan 應用程式中設定資料庫存取、遷移與交易邊界。"
 locale: "zh-tw"
 canonicalId: "titan/modules/database"
-canonicalSha256: "ab7a3b69efa1a755"
+canonicalSha256: "55c731ab1fec0794"
 ---
 
 # titan-database 資料庫模組 {#titan-database}
 
-<span class="module-badge">官方 · @omnitron-dev/titan-database</span>
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-基於 Kysely 的強型別查詢建構器，提供以裝飾器驅動的儲存庫設定、宣告式遷移、資料列層級安全性、外掛系統（軟刪除／時間戳記／稽核）、多方言支援（Postgres／MySQL／SQLite），以及基於 `AsyncLocalStorage` 的交易上下文，使巢狀呼叫無須傳遞參數即可參與作用中的交易。
+基於 Kysely 的強型別查詢建構器，具備以裝飾器驅動的 Repository 設定、宣告式遷移（Migration）、資料列層級安全性（Row-level Security）、外掛系統（軟刪除 / 時間戳記 / 稽核）、多方言支援（Postgres / MySQL / SQLite），以及基於 `AsyncLocalStorage` 的交易情境（Transaction Context），讓巢狀呼叫無須透過參數傳遞即可參與目前作用中的交易。
 
 ```bash
 pnpm add @omnitron-dev/titan-database
@@ -43,7 +43,7 @@ class AppModule {}
 
 ### SQLite {#sqlite}
 
-使用 SQLite 方言時，請安裝選用的同儕相依套件 `better-sqlite3`。`DatabaseModule` 會在首次連線時開啟 SQLite。若需要專用的本機日誌，`@omnitron-dev/titan-database/sqlite` 進入點會直接匯出相同的受檢驅動程式。
+使用 SQLite 方言時，請安裝選用的 `better-sqlite3` 同層相依套件（Peer Dependency）。`DatabaseModule` 會在第一次連線時開啟 SQLite。若需要專用的本機日誌（Journal），`@omnitron-dev/titan-database/sqlite` 進入點會直接公開相同的已檢查驅動程式。
 
 ```ts
 import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
@@ -57,9 +57,9 @@ try {
 }
 ```
 
-若要使用檔案支援的 Kysely 日誌，請從 `@omnitron-dev/titan-database/sqlite-worker` 匯入 `WorkerSqliteDialect`。將資料庫檔案名稱傳遞給該方言，並在關閉時於 Kysely 執行個體上呼叫 `destroy()`。Worker 會擁有該連線，並在呼叫端的事件迴圈之外執行原生讀取、寫入與鎖定等待。交易仍會在該連線依序執行。若要同步存取本機資料庫，請使用上方的直接驅動程式。
+若需要檔案型 Kysely 日誌，請從 `@omnitron-dev/titan-database/sqlite-worker` 匯入 `WorkerSqliteDialect`。將資料庫檔案名稱傳遞給該方言，並在關閉時於 Kysely 執行個體上呼叫 `destroy()`。Worker 會擁有該連線，並在呼叫端的事件迴圈之外執行原生讀取、寫入與鎖定等待。交易仍會在該連線依序執行。若要同步存取本機資料庫，請使用上述的直接驅動程式。
 
-原生繫結需要 Node-API 10。Omnitron 需要此功能來處理其持久狀態與日誌。在不相容的 Node 執行時期上，開啟 SQLite 會在載入繫結之前引發 JavaScript 錯誤。PostgreSQL 與 MySQL 使用者可獨立使用各自的驅動程式。
+此原生繫結需要 Node-API 10。Omnitron 需要此功能來處理其持久狀態與日誌。在不相容的 Node 執行時期中，開啟 SQLite 會在載入繫結之前引發 JavaScript 錯誤。PostgreSQL 與 MySQL 使用者可獨立使用各自的驅動程式。
 
 ### 多個具名連線 {#multiple-named-connections}
 
@@ -72,7 +72,7 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-### `forFeature` — 儲存庫註冊 {#forfeature--repository-registration}
+### `forFeature` — Repository 註冊 {#forfeature--repository-registration}
 
 ```typescript
 @Module({
@@ -85,7 +85,7 @@ TitanDatabaseModule.forRoot({
 class UsersModule {}
 ```
 
-`forFeature` 會註冊儲存庫類別，將其依個別儲存庫權杖連線至容器，並確保由裝飾器驅動的外掛（軟刪除、時間戳記、稽核）在啟動時正確繫結。
+`forFeature` 會註冊 Repository 類別，將其依個別 Repository 的 Token 連結至容器中，並確保以裝飾器驅動的外掛程式（軟刪除、時間戳記、稽核）在啟動時正確繫結。
 
 ### 非同步設定 {#async-configuration}
 
@@ -103,15 +103,15 @@ TitanDatabaseModule.forRootAsync({
 })
 ```
 
-## 唯讀元件結構描述就緒檢查 {#read-only-component-schema-readiness}
+## 唯讀元件結構描述就緒狀態檢查 {#read-only-component-schema-readiness}
 
-當元件必須在接受流量前驗證其使用的 PostgreSQL 結構描述時，請使用 `@omnitron-dev/titan-database/readiness`。此選用進入點會匯出 `requirePostgresSchema`、`SchemaReadinessError`、`requiredColumn`、`nullableColumn` 及其合約型別。它會借用現有的連線池，在**唯讀、可重複讀取的交易**中執行目錄檢查，然後釋放連線。匯入此模組不會建立連線池、載入 PostgreSQL 驅動程式、建置 DI 容器或執行遷移。
+當元件必須在接受流量前驗證其使用的 PostgreSQL 結構描述（Schema）時，請使用 `@omnitron-dev/titan-database/readiness`。此選用進入點會匯出 `requirePostgresSchema`、`SchemaReadinessError`、`requiredColumn`、`nullableColumn` 及其契約型別。它會借用現有的連線池，在**唯讀、可重複讀取交易（Repeatable-Read Transaction）**中執行目錄檢查，然後釋放連線。匯入此模組不會建立連線池、載入 PostgreSQL 驅動程式、建置 DI 容器或執行遷移。
 
-Omnitron 應用程式可透過 `@omnitron-dev/omnitron/readiness` 匯入完全相同的 API，無須相依於 Kysera 或存取 Titan 內部實作。請選擇符合您應用程式層級的公開進入點。
+Omnitron 應用程式可透過 `@omnitron-dev/omnitron/readiness` 匯入相同的 API；它們無須相依於 Kysera 或存取 Titan 內部實作。請為您的應用程式所使用的層級選擇對應的公開進入點。
 
-### 宣告此元件所需的項目 {#declare-what-this-component-requires}
+### 宣告此元件所需項目 {#declare-what-this-component-requires}
 
-應用程式擁有自己的驅動程式與連線池。此範例使用 `pg`；若該驅動程式尚未成為應用程式相依套件，請先行安裝。
+應用程式擁有自己的驅動程式與連線池。此範例使用 `pg`；若尚未成為應用程式相依套件，請安裝該驅動程式。
 
 ```typescript
 import { Pool } from 'pg';
@@ -158,39 +158,39 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 }
 ```
 
-請在元件正常啟動期間、於[堆疊所屬遷移階段](../../omnitron/migrations.md#stack-owned-migrations)之後且於開始服務請求或處理工作之前呼叫此函式。請繼續使用回傳的連線池；應用程式會在關閉時將其關閉。檢查器本身會讓借用的連線池保持開啟。請避免啟動元件自身複本的共用遷移登錄檔：後續不相關的遷移不應迫使較舊的相容 Worker 成為結構描述寫入者。
+請在元件的正常啟動期間呼叫此函式，時機應位於[堆疊擁有的遷移階段](../../omnitron/migrations.md#stack-owned-migrations)之後，且在提供請求服務或處理工作之前。請繼續使用傳回的連線池；應用程式會在關閉時將其關閉。檢查器本身會維持借用的連線池為開啟狀態。請避免啟動元件自身所擁有的共用遷移登錄檔複本：後續無關的遷移不應迫使較舊的相容 Worker 成為結構描述寫入者。
 
-### 相容性合約 {#compatibility-contract}
+### 相容性契約 {#compatibility-contract}
 
-`PostgresSchemaRequirement` 會指定元件、選用的結構描述以及其所需的資料表與常式。若未指定 `schema`，則由借用連線上 PostgreSQL 的 `current_schema()` 選取命名空間。請宣告所需的子集，而非整個歷史資料庫快照。
+`PostgresSchemaRequirement` 會指定元件、選用的結構描述，以及其所需的資料表與常式。若未指定 `schema`，借用連線上 PostgreSQL 的 `current_schema()` 會選取命名空間。請僅宣告所需的子集，而非整個歷史資料庫快照。
 
-| 合約 | 檢查內容 |
+| 契約 | 檢查項目 |
 | --- | --- |
-| `PostgresTableRequirement.columns` | 所需的實體資料表與確切的宣告資料行形狀；檢視表與外部資料表不符合條件 |
-| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL 目錄型別名稱與確切的可為空值性；輔助函式會設定可為空值旗標 |
-| `typeSchema` | 型別命名空間；預設為 `pg_catalog`，亦可指定包含列舉或網域的結構描述 |
+| `PostgresTableRequirement.columns` | 所需的實體資料表與確切的已宣告資料行形狀；檢視表（View）與外部資料表（Foreign Table）不符要求 |
+| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL 目錄型別名稱與確切的空值允許性（Nullability）；輔助函式會設定空值允許旗標 |
+| `typeSchema` | 型別命名空間；預設為 `pg_catalog`，亦可指定包含 Enum 或 Domain 的結構描述 |
 | `formattedType` | 選用的確切 `format_type` 拼寫，例如 `numeric(12,2)` 或 `character varying(80)` |
-| `default` / `defaultExpression` | 預設值的存在性，或其語意重要時確切的 `pg_get_expr` 表示式 |
-| `generated` | `false` 要求可寫入的資料行；字串則要求確切的產生運算式 |
-| `insert: true` | 除非明確要求運算式，否則宣告的資料行必須可寫入；額外的非空值資料行必須提供預設值、識別值或產生值 |
-| `unique` | 依序排列的全資料表唯一鍵資料行，由有效的唯一索引立即強制執行；主鍵／唯一條件約束與獨立索引共用此檢查 |
-| `foreignKeys` | 依序排列的本機／參照資料行、受檢結構描述中的參照資料表，以及確切的刪除／更新動作；預設為 `no action` |
+| `default` / `defaultExpression` | 是否存在預設值，或在語意重要時其確切的 `pg_get_expr` 表示式 |
+| `generated` | `false` 要求可寫入的資料行；字串則要求確切的產生運算式（Generated Expression） |
+| `insert: true` | 除非明確要求運算式，否則已宣告的資料行必須可寫入；額外的非空值資料行必須提供預設值、識別值（Identity）或產生值（Generated Value） |
+| `unique` | 依序排列的全資料表唯一鍵資料行，由有效的唯一索引立即強制執行；主鍵/唯一條件約束與獨立索引共用此檢查 |
+| `foreignKeys` | 依序排列的本機/參考資料行、所檢查結構描述中的參考資料表，以及確切的刪除/更新動作；預設為 `no action` |
 
-允許相容的額外資料表以及可為空值／具預設值的資料行。唯讀投影可省略 `generated` 區分；插入合約預設要求非產生的宣告資料行。
+允許相容的額外資料表以及可為空值或具預設值的資料行。唯讀投影可省略 `generated` 區分；插入契約預設為非產生的已宣告資料行。
 
-獨立的 `CREATE UNIQUE INDEX` 可強制執行與主鍵／唯一條件約束相同的鍵值，並可支援外部索引鍵。就緒檢查會在 PostgreSQL 的目錄中檢查該強制執行的索引：它必須是唯一、有效、就緒、作用中且立即生效（immediate），且不含述詞或運算式。`INCLUDE` 資料行用於承載酬載資料，會從有序鍵中排除。部分索引、無效索引、未完成索引、正在卸除或可延遲（deferrable）的索引均不符合 `unique`。外部索引鍵會獨立檢查。這不要求修改遷移以將現有的有效索引轉換為條件約束。請參閱 [PostgreSQL 索引中繼資料](https://www.postgresql.org/docs/current/catalog-pg-index.html)。
+獨立的 `CREATE UNIQUE INDEX` 可強制執行與主鍵/唯一條件約束相同的鍵，並支援外部索引鍵。就緒狀態檢查會在 PostgreSQL 的目錄中檢視該強制執行的索引：它必須是唯一、有效、就緒、作用中且立即生效（Immediate），且不含述詞（Predicate）或運算式。`INCLUDE` 資料行僅承載承載資料（Payload），不包含在有序鍵中。部分索引、無效索引、未完成索引、正在卸除的索引或可延遲（Deferrable）索引皆不符合 `unique` 要求。外部索引鍵會獨立檢查。這不需要修改遷移以將現有的有效索引轉換為條件約束。請參閱 [PostgreSQL 索引中繼資料](https://www.postgresql.org/docs/current/catalog-pg-index.html)。
 
-這些檢查無法證明任意檢查條件約束、索引效能、查詢權限、資料列層級原則或所有可能的 PostgreSQL 不變條件。
+這些檢查無法驗證任意的檢查條件約束（Check Constraint）、索引效能、查詢權限、資料列層級原則，或所有可能的 PostgreSQL 不變量。
 
 ### 常式與觸發程序 {#routines-and-triggers}
 
-`routines` 會將每個一般純量函式繫結至其確切有序的 `argumentTypes`（預設無引數）、`pg_proc.prosrc` 的 SHA-256、語言（`sql` 或 `plpgsql`）、變動性（`i`、`s` 或 `v`）以及呼叫端安全性（invoker security）。可變參數函式、預設引數函式與回傳集合的函式無法滿足此合約。不相關的多載函式不計入。選用的 `returnType` 使用 `format_type`：例如 `bigint`，而資料行的目錄 `type` 則為 `int8`。
+`routines` 會將每個一般純量函式繫結至其確切的有序 `argumentTypes`（預設無引數）、`pg_proc.prosrc` 的 SHA-256 雜湊值、語言（`sql` 或 `plpgsql`）、變動性（`i`、`s` 或 `v`）與呼叫者安全性（Invoker Security）。可變引數（Variadic）、具預設引數及傳回集合的函式無法滿足此契約。無關的多載（Overload）不列入計算。選用的 `returnType` 使用 `format_type`：例如 `bigint`，而資料行的目錄 `type` 則為 `int8`。
 
-資料表 `triggers` 會繫結函式名稱、經審查的主體雜湊以及 PostgreSQL `tgtype` 位元遮罩。觸發程序必須針對一般執行啟用、在沒有 `WHEN` 或資料行篩選條件的情況下套用、不帶觸發程序引數，並呼叫位於受檢結構描述中且回傳 `trigger` 的呼叫端安全性 PL/pgSQL 函式。`immutable` 速記形式會宣告資料列層級的 `BEFORE UPDATE OR DELETE` 觸發程序形狀（`type: 27`）；其實際拒絕行為由經審查的函式主體決定。
+資料表 `triggers` 會繫結函式名稱、經審查的函式主體雜湊值與 PostgreSQL 的 `tgtype` 位元遮罩。觸發程序必須為一般執行啟用狀態、在無 `WHEN` 或資料行篩選條件下套用、不具觸發程序引數，並呼叫所檢查結構描述中傳回 `trigger` 的呼叫者安全性 PL/pgSQL 函式。`immutable` 簡寫會宣告資料列層級的 `BEFORE UPDATE OR DELETE` 觸發程序形狀（`type: 27`）；其經審查的函式主體決定實際的拒絕行為。
 
-請從經審查的遷移來源所提供的確切函式主體衍生 `bodySha256`。請勿從正在檢查的線上函式衍生預期雜湊：那會接受此合約旨在偵測的結構漂移。檢查器僅比對屬性與位元組，不會分析任意 SQL 語意。
+請從經審查的遷移來源所提供的確切函式主體推導 `bodySha256`。請勿從受檢的即時函式推導預期雜湊值：這會接受此契約原本旨在偵測的結構偏移（Drift）。檢查器僅比較屬性與位元組；不會分析任意的 SQL 語意。
 
-對於常式與觸發程序函式，`configuration` 為確切的 `pg_proc.proconfig` 設定集合，預設為空。`schemaSearchPath: true` 會額外要求使用 PostgreSQL 識別字引號規則設定 `pg_catalog, <checked schema>, pg_temp`。其他刻意設定的項目仍須宣告。這能將名稱解析繫結至元件的命名空間，而不信任呼叫端的可變搜尋路徑；它並非通用的 SQL 安全性證明。
+對於常式與觸發程序函式，`configuration` 為 `pg_proc.proconfig` 設定的確切集合，預設為空。`schemaSearchPath: true` 會額外要求使用 PostgreSQL 識別碼引號格式設定 `pg_catalog, <checked schema>, pg_temp`。其他有意設定的項目仍必須宣告。這可將名稱解析繫結至元件的命名空間，而不信任呼叫端的可變搜尋路徑；這並非通用的 SQL 安全性證明。
 
 ### 期限與失敗回報 {#deadlines-and-failure-reporting}
 
@@ -201,32 +201,32 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 | `statementTimeoutMs` | 10,000 ms | 每個 PostgreSQL 陳述式 |
 | `lockTimeoutMs` | 1,000 ms | 每次 PostgreSQL 鎖定等待 |
 
-兩者皆接受 PostgreSQL 支援範圍內的正整數毫秒值。這些設定僅限於交易本機範圍，且事後會恢復原狀。它們**並非**整體操作的期限。請另外設定有限的連線池取得逾時，例如 `pg` 的 `connectionTimeoutMillis`；連線池擁有者負責控制取得連線。
+兩者皆接受 PostgreSQL 支援範圍內的正整數毫秒值。這些設定僅限於交易本機範圍（Transaction-local），且會在事後還原。它們**並非**總作業期限。請另外設定有限的連線池取得逾時，例如 `pg` 的 `connectionTimeoutMillis`；連線池擁有者控制連線取得。
 
-結構描述不符會擲出 `SchemaReadinessError`，並帶有穩定的 `code: 'database_schema_incompatible'`、元件名稱及個別的 `violations`。驗證、連線與 PostgreSQL 逾時失敗會保留各自的原始錯誤。請透過應用程式正常的健康狀況／診斷路徑回報實際失敗；切勿將無法連線的資料庫轉換為「結構描述相容」。此檢查不會套用任何 DDL、不會寫入遷移日誌，也永遠不會自動修復結構描述。
+結構描述不相符會擲出帶有穩定 `code: 'database_schema_incompatible'`、元件名稱與個別 `violations` 的 `SchemaReadinessError`。驗證、連線與 PostgreSQL 逾時失敗會保留其各自的錯誤。請透過應用程式正常的健康狀態/診斷路徑回報該實際失敗；切勿將無法使用的資料庫轉譯為「結構描述相容」。此檢查不會套用任何 DDL、不會寫入遷移日誌，也永遠不會自動修復結構描述。
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
-| 選項 | 型別 |
-| --- | --- |
-| `connection` | `DatabaseConnection` — 單一連線 |
-| `connections` | `Record<string, DatabaseConnection>` — 多個具名連線 |
-| `kysera` | `{ core?, repository?, plugins? }` — Kysera 整合設定 |
-| `plugins` | `PluginsConfiguration` — 全域軟刪除／時間戳記／稽核 |
+| 選項           | 型別                                                                 |
+| -------------- | -------------------------------------------------------------------- |
+| `connection`   | `DatabaseConnection` — 單一連線                                      |
+| `connections`  | `Record<string, DatabaseConnection>` — 多個具名連線                  |
+| `kysera`       | `{ core?, repository?, plugins? }` — Kysera 整合設定                 |
+| `plugins`      | `PluginsConfiguration` — 全域軟刪除 / 時間戳記 / 稽核                |
 
 ## `DatabaseConnection` {#databaseconnection}
 
-| 欄位 | 型別 |
-| --- | --- |
-| `name?` | `string` |
-| `dialect` | `'postgres' \| 'mysql' \| 'sqlite'` |
-| `connection` | `string \| ConnectionConfig` — URL 或設定物件 |
-| `pool?` | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }` |
-| `debug?` | `boolean` |
-| `plugins?` | `string[]` — 外掛名稱 |
-| `migrationsPath?` | `string` |
-| `seedsPath?` | `string` |
-| `coerceBigint?` | `boolean` — 若在安全範圍內，將 PG 的 `BIGINT` 解析為 JS `number`（PG 預設為 `true`） |
+| 欄位              | 型別                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `name?`           | `string`                                                          |
+| `dialect`         | `'postgres' \| 'mysql' \| 'sqlite'`                               |
+| `connection`      | `string \| ConnectionConfig` — URL 或設定物件                     |
+| `pool?`           | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }`           |
+| `debug?`          | `boolean`                                                         |
+| `plugins?`        | `string[]` — 外掛程式名稱                                         |
+| `migrationsPath?` | `string`                                                          |
+| `seedsPath?`      | `string`                                                          |
+| `coerceBigint?`   | `boolean` — 若在安全範圍內則將 PG `BIGINT` 解析為 JS `number`（PG 預設為 `true`） |
 
 ## Repository 模式 — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
 
@@ -254,30 +254,30 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 
 ### 繼承的方法 {#inherited-methods}
 
-| 方法                                            | 用途                                          |
+| 方法 | 用途 |
 | ----------------------------------------------- | --------------------------------------------- |
-| `findById(id)`                                  | 依主鍵查詢（若不存在則回傳 `null`）           |
-| `findByIds(ids[])`                              | 依主鍵批次查詢多筆資料                        |
-| `create(data)` / `createMany(data[])`           | 新增單筆 / 多筆資料（回傳已新增的資料列）     |
-| `update(id, data)`                              | 依 id 更新資料（回傳資料列或 `null`）         |
-| `delete(id)`                                    | 依 id 硬刪除資料（回傳 `boolean`）            |
-| `softDelete(id)` / `restore(id)`                | 軟刪除 / 還原（需搭配 `@SoftDelete`）         |
-| `list(options?)`                                | 偏移量分頁清單 → `OffsetPaginatedResult`      |
-| `findWhere(where, options?)`                    | 動態 `WHERE` 條件查詢（透過 `@kysera/repository` 運算子） |
-| `findOneWhere(where)` / `countWhere(where)`     | 依 `WHERE` 條件查詢單筆符合項目 / 計數        |
-| `updateWhere(where, data)` / `deleteWhere(where)` | 依 `WHERE` 條件批次更新 / 刪除（回傳筆數）  |
-| `exists(id)` / `count()`                        | 存在性檢查 / 資料列總數                       |
-| `upsert(data, options)` / `upsertMany(data[], options)` | 新增或更新                            |
+| `findById(id)` | 依主鍵擷取（若不存在則為 `null`） |
+| `findByIds(ids[])` | 依主鍵批次擷取多筆 |
+| `create(data)` / `createMany(data[])` | 插入單筆／多筆（回傳已插入的資料列） |
+| `update(id, data)` | 依 id 更新（回傳資料列或 `null`） |
+| `delete(id)` | 依 id 硬刪除（回傳 `boolean`） |
+| `softDelete(id)` / `restore(id)` | 軟刪除／還原（需要 `@SoftDelete`） |
+| `list(options?)` | 偏移分頁清單 → `OffsetPaginatedResult` |
+| `findWhere(where, options?)` | 動態 `WHERE`（透過 `@kysera/repository` 運算子） |
+| `findOneWhere(where)` / `countWhere(where)` | 依 `WHERE` 查詢單筆符合項目／計數 |
+| `updateWhere(where, data)` / `deleteWhere(where)` | 依 `WHERE` 批次更新／刪除（回傳影響筆數） |
+| `exists(id)` / `count()` | 存在性檢查／資料列計數 |
+| `upsert(data, options)` / `upsertMany(data[], options)` | 插入或更新 |
 
 ### 受保護的存取子 {#protected-accessors}
 
-| 成員                           | 用途                                                   |
+| 成員 | 用途 |
 | ------------------------------ | ------------------------------------------------------ |
-| `executor`                     | 目前的執行器——具交易感知能力                           |
-| `inTransaction`                | 若正在交易上下文內執行則為 `true`                      |
-| `transaction`                  | 目前的 `Transaction<DB>`（若有）                       |
-| `hasSoftDelete`                | 外掛程式旗標（由 `@SoftDelete` 設定）                  |
-| `softDeleteColumn`             | 欄位名稱（預設為 `'deletedAt'`）                       |
+| `executor` | 目前的執行器 — 可感知交易 |
+| `inTransaction` | 若正在交易上下文中執行則為 `true` |
+| `transaction` | 目前的 `Transaction<DB>`（若有） |
+| `hasSoftDelete` | 外掛程式旗標（由 `@SoftDelete` 設定） |
+| `softDeleteColumn` | 欄位名稱（預設為 `'deletedAt'`） |
 
 ## `DatabaseManager` {#databasemanager}
 
@@ -305,19 +305,19 @@ class ReportsService {
 }
 ```
 
-| 方法                                            | 用途                                                 |
+| 方法 | 用途 |
 | ----------------------------------------------- | ---------------------------------------------------- |
-| `getConnection(name?)`                          | `async` — 取得具名或預設且支援外掛程式的 `Kysely<unknown>` 連線 |
-| `getExecutor(name?, plugins?)`                  | `async` — 取得支援外掛程式的 Kysera 執行器           |
-| `getPool(name?)` / `getPoolMetrics(name?)`      | 原始驅動程式連線池 / 連線池統計資訊                  |
-| `isConnected(name?)` / `getConnectionNames()`   | 連線狀態 / 已註冊的連線名稱                          |
-| `close(name?)` / `closeAll()`                   | 非同步清理單一 / 所有連線（於關閉時執行）            |
+| `getConnection(name?)` | `async` — 具名或預設且可感知外掛程式的 `Kysely<unknown>` |
+| `getExecutor(name?, plugins?)` | `async` — 可感知外掛程式的 Kysera 執行器 |
+| `getPool(name?)` / `getPoolMetrics(name?)` | 原始驅動程式連線池／連線池統計資訊 |
+| `isConnected(name?)` / `getConnectionNames()` | 連線狀態／已註冊的名稱 |
+| `close(name?)` / `closeAll()` | 非同步清理單一／所有連線（於關閉時執行） |
 
-交易是透過下方的獨立 `runInTransaction(conn, fn, options?)` 輔助函式執行，**而非**透過管理器上的方法——請將來自 `getConnection()` 的連線傳遞給它。
+交易是透過獨立的 `runInTransaction(conn, fn, options?)` 輔助函式（如下）執行，**而非**管理器上的方法 — 請將來自 `getConnection()` 的連線傳入其中。
 
 ## 交易上下文 {#transaction-context}
 
-本模組使用 `AsyncLocalStorage` 追蹤每個請求中作用中的交易。在 `runInTransaction` 內部進行的 Repository 呼叫會自動使用該交易，無須額外手動傳遞。
+此模組使用 `AsyncLocalStorage` 來追蹤每個請求的作用中交易。在 `runInTransaction` 內的 Repository 呼叫會自動使用該交易，無需額外傳遞參數。
 
 ```typescript
 import {
@@ -335,29 +335,29 @@ await runInTransaction(db, async () => {
 
 ### 輔助函式 {#helpers}
 
-| 函式                                      | 用途                                                    |
+| 函式 | 用途 |
 | ----------------------------------------- | ------------------------------------------------------- |
-| `runInTransaction(db, fn, options?)`      | 開啟新交易並在其中執行 `fn`                             |
-| `getExecutor(db)`                         | 回傳目前的交易或基礎連線                                |
-| `getCurrentTransaction()`                 | 目前的交易或 `undefined`                                |
-| `isInTransactionContext()`                | 布林值檢查                                              |
-| `getTransactionContext()`                 | 完整上下文：巢狀深度、開始時間、名稱、連線名稱          |
+| `runInTransaction(db, fn, options?)` | 開啟新交易並在其中執行 `fn` |
+| `getExecutor(db)` | 回傳目前交易或基礎連線 |
+| `getCurrentTransaction()` | 目前的交易或 `undefined` |
+| `isInTransactionContext()` | 布林檢查 |
+| `getTransactionContext()` | 完整上下文：深度、開始時間、名稱、連線名稱 |
 
 ## 裝飾器 {#decorators}
 
-### Repository / 外掛程式 {#repository--plugins}
+### Repository／外掛程式 {#repository--plugins}
 
 ```typescript
 import { Repository, SoftDelete, Timestamps, Audit, Migration }
   from '@omnitron-dev/titan-database';
 ```
 
-| 裝飾器                                 | 效果                                                       |
+| 裝飾器 | 效果 |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)`         | 將類別標記為 Repository；設定為 `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }`（RLS 需另外透過 `@Policy` 設定） |
-| `@SoftDelete({ column?, includeDeleted?, tables? })` | 軟刪除行為——欄位預設為 `'deletedAt'`     |
-| `@Timestamps({ createdAt?, updatedAt? })` | 自動管理的時間戳記欄位                                  |
-| `@Audit({ table?, captureOldValues?, captureNewValues? })` | 資料列層級的稽核記錄                     |
+| `@Repository(table \| config)` | 將類別標記為 Repository；組態：`{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }`（RLS 需透過 `@Policy` 分開組態） |
+| `@SoftDelete({ column?, includeDeleted?, tables? })` | 軟刪除行為 — 欄位預設為 `'deletedAt'` |
+| `@Timestamps({ createdAt?, updatedAt? })` | 自動管理時間戳記欄位 |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | 資料列層級的稽核記錄 |
 | `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | 將類別標記為遷移 |
 
 ### 資料列層級安全性 {#row-level-security}
@@ -366,13 +366,13 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
 ```
 
-| 裝飾器                                                               | 效果                                            |
+| 裝飾器 | 效果 |
 | -------------------------------------------------------------------- | ----------------------------------------------- |
-| `@Policy({ table?, skipFor?, defaultPolicy? })`                      | 類別層級的 RLS 設定                             |
-| `@Allow({ operations: [...], priority?, name? })`                    | 針對所列操作的允許規則                          |
-| `@Deny({ operations: [...], priority?, name? })`                     | 拒絕規則（優先於允許規則評估）                  |
-| `@Filter({ operations?, name? })`                                    | 方法會回傳 WHERE 子句述詞                       |
-| `@BypassRLS()`                                                       | 略過 RLS（需要系統管理員 / 系統上下文）         |
+| `@Policy({ table?, skipFor?, defaultPolicy? })` | 類別層級的 RLS 組態 |
+| `@Allow({ operations: [...], priority?, name? })` | 針對所列操作的允許規則 |
+| `@Deny({ operations: [...], priority?, name? })` | 拒絕規則（評估順序早於允許規則） |
+| `@Filter({ operations?, name? })` | 方法會回傳 WHERE 子句述詞 |
+| `@BypassRLS()` | 略過 RLS（需要管理員／系統上下文） |
 
 範例：
 
@@ -394,11 +394,11 @@ class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
 
 ### 注入 {#injection}
 
-| 裝飾器                                   | 效果                                    |
+| 裝飾器 | 效果 |
 | ---------------------------------------- | --------------------------------------- |
-| `@InjectConnection(name?)`               | 注入具名連線                            |
-| `@InjectDatabaseManager()`               | 注入 `DatabaseManager`                  |
-| `@InjectRepository(RepoClass)`           | 注入 Repository 執行個體                |
+| `@InjectConnection(name?)` | 注入具名連線 |
+| `@InjectDatabaseManager()` | 注入 `DatabaseManager` |
+| `@InjectRepository(RepoClass)` | 注入 Repository 實例 |
 
 ## 遷移 {#migrations}
 
@@ -421,21 +421,65 @@ export class CreateUsersTable {
 }
 ```
 
-`@Migration` 會記錄類別的中繼資料。本模組不會在 DI 啟動時自動探索或執行遷移；`migrationsPath` 也不會排程執行這些遷移。請選擇明確的登錄機制與部署命令。Omnitron 應用程式使用 [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md)；獨立的 Titan 應用程式則使用 `@omnitron-dev/titan-database/migration`。
+`@Migration` 會記錄類別中繼資料。此模組不會在 DI 啟動時自動探索或執行遷移；`migrationsPath` 也不會排程執行它們。請選擇明確的登錄檔與部署命令。Omnitron 應用程式使用 [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md)；獨立的 Titan 應用程式則使用 `@omnitron-dev/titan-database/migration`。
 
 ### 單一執行引擎 {#one-execution-engine}
 
-Kysera 負責執行、連線釘選（connection pinning）、鎖定、歷史記錄與總和檢查碼（checksum）。Titan 精簡的遷移進入點會重新匯出該引擎並加上驅動程式配接器，並不存在第二套交易或日誌實作。
+Kysera 負責執行、連線釘選、鎖定、歷史記錄與總和檢查碼。Titan 的精簡遷移進入點會重新匯出該引擎並加上驅動程式配接器，不存在第二套交易或日誌實作。
 
-`createHardenedRunner` 保留了原始的 Titan 日誌（`migrations` 與 `migration_checksums`）、諮詢鎖定（advisory lock）以及函式原始碼總和檢查碼格式。它預設採用個別遷移交易，並在發生鎖定爭用時立即失敗；若需等待，請設定 `lockTimeoutMs`。遷移主體、日誌與總和檢查碼會一同認可（commit）。在其相容性原則下，舊版總和檢查碼會在寫入時自動回填；唯讀檢查則會將缺少的總和檢查碼回報為未驗證。明確指定的 `checksum` 會覆寫函式原始碼雜湊計算。
+`createHardenedRunner` 保留了原始的 Titan 日誌（`migrations` 與 `migration_checksums`）、諮詢鎖及函式原始碼總和檢查碼格式。它預設採用逐筆遷移交易，並在發生鎖定爭用時立即失敗；設定 `lockTimeoutMs` 可進行等待。呼叫 `runner.upTo(target)` 可套用包含目標在內的遷移前綴，同時仍會檢查整個登錄檔的完整性。主體、日誌與總和檢查碼會一起提交。在相容性原則下，寫入時會回填舊版總和檢查碼；唯讀檢查則會將缺少的總和檢查碼回報為未驗證。明確指定的 `checksum` 會覆寫函式原始碼雜湊。
 
-對於新的應用程式，Omnitron 的 `createMigrationRunner` 使用明確的預設值與具備執行順序的內嵌總和檢查碼日誌。`defineSqlMigration` 會對 SQL 內容進行雜湊；在資料庫方言支援的情況下，`transactionMode: 'batch'` 會使整個操作具備不可分割性（atomic）。採用該引擎時，請保留現有的歷史記錄與鎖定識別資訊。請參閱[保證機制與遷移範例](../../omnitron/migrations.md)。
+### 遷移後或遷移間的線上 PostgreSQL 作業 {#online-migration-hooks}
 
-### 專用子路徑進入點 {#focused-subpath-entry-points}
+`runMigrationCli` 接受 `afterMigration`（`MigrationCliHook`）與 `afterMigrationPrefix`（`MigrationCliPrefix`），用於必須在遷移交易之外執行、同時持有同一個工作階段諮詢鎖（`context.advisoryLockKey`）的 PostgreSQL 作業，例如 `CREATE INDEX CONCURRENTLY`：
 
-當套件僅需遷移、外掛程式、方言輔助工具或 RLS 公用程式，而不希望引入整個 Titan DI 模組時，請匯入專用的子路徑：
+```typescript
+import {
+  runMigrationCli,
+  type MigrationCliHook,
+  type MigrationCliPrefix,
+} from '@omnitron-dev/titan-database/migration';
 
-| 進入點 | 主要匯出項目 |
+const indexPhase: MigrationCliPrefix = {
+  through: '002_search',
+  async run({ client, db, advisoryLockKey }) {
+    // Both `client` (parameterized SQL) and `db` (borrowed Kysely) share the
+    // locked session and expire as soon as this callback settles.
+    void advisoryLockKey;
+    void db;
+    await client.query('SELECT 1');
+  },
+};
+
+const afterMigration: MigrationCliHook = async ({ command, client, status, readOnly }) => {
+  if (!readOnly && status.executed.some((row) => row.name === '002_search')) {
+    await client.query('SELECT 1');
+  }
+  void command;
+};
+
+export async function runMigrations() {
+  await runMigrationCli({
+    migrationsDir: new URL('./migrations', import.meta.url),
+    envPrefix: 'CATALOG__DATABASE',
+    defaultDatabase: 'catalog',
+    afterMigrationPrefix: indexPhase,
+    afterMigration,
+  });
+}
+```
+
+- 在 `up` 與非空 `redo` 時，`afterMigrationPrefix` 會先將截至 `through` 的缺少遷移提交，在相同工作階段鎖下於這些交易之外執行其勾點，重新驗證該鎖與未變更的歷史記錄，然後再套用剩餘的遷移，最後才叫用 `afterMigration`。
+- 在 `status` 與 `verify` 時，`afterMigration` 會在一個可重複讀取（repeatable-read）的唯讀交易內執行；`afterMigrationPrefix`、`down`、失敗的遷移與空的 `redo` 絕對不會叫用變更狀態的勾點，且當組態了勾點時會拒絕執行 `reset`。
+- 借用的 `context.client` 與 `context.db` 會拒絕交易、串流與回傳後的查詢；勾點失敗時會以結束碼 1 結束，而已提交的遷移仍保持已套用狀態，以便進行冪等檢查與重試。
+
+對於新應用程式，Omnitron 的 `createMigrationRunner` 會使用明確的預設值與包含執行順序的內嵌總和檢查碼日誌。`defineSqlMigration` 會對 SQL 內容進行雜湊；在方言支援的情況下，`transactionMode: 'batch'` 會讓整個操作具備原子性。採用此引擎時請保留現有的歷史記錄與鎖定識別身分。請參閱[保證與遷移範例](../../omnitron/migrations.md)。
+
+### 聚焦的子路徑進入點 {#focused-subpath-entry-points}
+
+當某個套件只需要遷移、外掛程式、方言輔助函式或 RLS 公用程式，而不想引入完整的 Titan DI 模組時，可匯入專用的子路徑：
+
+| 進入點 | 主要匯出 |
 | --- | --- |
 | `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
 | `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
@@ -444,25 +488,28 @@ Kysera 負責執行、連線釘選（connection pinning）、鎖定、歷史記�
 
 ### 交易上下文 {#transaction-context-1}
 
-`runInTransaction` 與 `getExecutor` 僅會傳播屬於所請求資料庫的交易。巢狀工作會使用 Kysera DAL 儲存點（savepoint）；第二個資料庫則會取得獨立的交易。整筆交易的重試會使用 Kysera Infra，且為選擇性啟用（opt-in）。失敗的回復（rollback）會同時保留雙方的錯誤原因。跨資料庫工作並非分散式交易：呼叫端必須明確設計補償機制。
+`runInTransaction` 與 `getExecutor` 只會傳播屬於所請求資料庫的交易。巢狀作業會使用 Kysera DAL 的儲存點；第二個資料庫則會取得獨立的交易。整筆交易的重試會使用 Kysera Infra 且為選擇性加入。失敗的回復會保留兩個原因。跨資料庫作業並非分散式交易：呼叫端必須明確設計補償機制。
 
-## 透過 `@kysera/*` 匯出的內容 {#what-comes-through-from-kysera}
+## 透過 `@kysera/*` 匯出的項目 {#what-comes-through-from-kysera}
 
-本套件從 `@kysera` 系列重新匯出了約六十個符號，因此你可以直接從 `@omnitron-dev/titan-database` 匯入它們，使用者無需猜測背後是否還牽涉到另一個套件。以下依照來源列出這些符號而非逐一說明——其各自的文件才是權威來源，複製到這裡反而容易過時失準。
+此套件從 `@kysera` 系列重新匯出了約六十個符號，因此可以直接從 `@omnitron-dev/titan-database` 匯入，讀者也無須猜測背後是否涉及第二個套件。以下依來源列出這些符號而非逐一說明——其各自的文件才是權威來源，將其複製至此反而會隨時間過時。
 
 | 來源                  | 內容                                                                 |
 | --------------------- | -------------------------------------------------------------------- |
 | `@kysera/core`        | 錯誤對應（`parseDatabaseError`、`ErrorCodes`、`UniqueConstraintError`、`ForeignKeyError`、`NotNullError`）、分頁（`paginate`、`paginateCursor`、`applyOffset`、`applyDateRange`、`executeCount`） |
-| `@kysera/repository`  | `upsert`、`upsertMany`、`atomicStatusTransition`、`ContextAwareRepository`（同時匯出為 `BaseRepository`），以及 `WHERE` 運算子輔助函式 |
+| `@kysera/repository`  | `upsert`、`upsertMany`、`atomicStatusTransition`、`ContextAwareRepository`（亦匯出為 `BaseRepository`），以及 `WHERE` 運算子輔助函式 |
 | `@kysera/infra`       | `withRetry`、`withTransactionRetry`、`CircuitBreaker`、`isTransientError`、`isSerializationError`、`HealthMonitor`、`checkDatabaseHealth` |
 | `@kysera/rls`         | `defineRLSSchema`、`allow`、`deny`、`filter`、`rlsPlugin`             |
 | `@kysera/dialects`    | `getAdapter`、`createDialectAdapter`，以及各資料庫方言配接器         |
-| 外掛                  | `softDeletePlugin`、`timestampsPlugin`、`auditPlugin`                 |
+| 外掛程式              | `softDeletePlugin`、`timestampsPlugin`、`auditPlugin`                 |
 | `kysely`              | `Kysely`、`Transaction`、`Selectable`、`Insertable`、`Updateable`（型別） |
 
-kysera 的三個錯誤類別在重新匯出時經過了重新命名：`DatabaseError`、`NotFoundError` 與 `BadRequestError` 會分別以 `KyseraDatabaseError`、`KyseraNotFoundError` 與 `KyseraBadRequestError` 匯出。不帶前綴的名稱完全不會從本套件匯出——若你在這裡嘗試匯入 `NotFoundError`，將會直接失敗，而不會解析成某個只是名稱相似的項目，這正是刻意設計的結果：這些名稱屬於你應用程式自身的錯誤階層或 Titan，而資料庫驅動程式版本則是不同的型別。
+在重新匯出時，kysera 的三個錯誤類別會進行重新命名：
+`DatabaseError`、`NotFoundError` 與 `BadRequestError` 會分別以
+`KyseraDatabaseError`、`KyseraNotFoundError` 與 `KyseraBadRequestError` 匯出。
+此套件完全不會匯出未加前綴的名稱——若在此處嘗試匯入 `NotFoundError`，將會直接失敗，而不會解析為表面上看似正確的型別，這正是設計的本意：這些名稱屬於您應用程式本身的錯誤階層或 Titan 的錯誤階層，而資料庫驅動程式版本的錯誤屬於不同的型別。
 
-## 外掛生命週期順序 {#plugin-lifecycle-ordering}
+## 外掛程式生命週期順序 {#plugin-lifecycle-ordering}
 
 ```mermaid
 flowchart LR
@@ -474,28 +521,28 @@ flowchart LR
   SQL --> Done[Return inserted row]
 ```
 
-進行刪除時，soft-delete 會優先攔截：它會發出設定 `deleted_at` 的 UPDATE 來取代 DELETE；而稽核外掛（audit plugin）則會擷取變更前後的狀態。
+對於刪除操作，軟刪除（soft-delete）會最先攔截：它會發出設定 `deleted_at` 的 UPDATE 而非 DELETE；接著稽核（audit）外掛程式會擷取變更前後的狀態。
 
 ## Token {#tokens}
 
 | Token                                  | 用途                                                   |
 | -------------------------------------- | ------------------------------------------------------ |
 | `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
-| `DATABASE_MODULE_OPTIONS`              | 解析後的選項組                                         |
+| `DATABASE_MODULE_OPTIONS`              | 解析後的選項組合                                       |
 | `DATABASE_CONNECTION`                  | 預設的 `Kysely<unknown>`                               |
-| `DATABASE_HEALTH_INDICATOR`            | 提供給 `titan-health` 的健康檢查指標                   |
+| `DATABASE_HEALTH_INDICATOR`            | 用於 `titan-health` 的健康檢查指標                     |
 | `getDatabaseConnectionToken(name?)`    | 具名連線的 Token                                       |
-| `getRepositoryToken(RepoClass)`        | 特定 Repository 實例的 Token                           |
+| `getRepositoryToken(RepoClass)`        | 特定儲存庫（Repository）執行個體的 Token               |
 
 ## 生命週期 {#lifecycle}
 
 `TitanDatabaseModule` 實作了：
 
-- `async onStop(app)` — 呼叫 `manager.closeAll()` 釋放所有連線。在搭配檔案監看器進行開發時這點至關重要——若缺乏此清理步驟，頻繁重啟將會耗盡 PostgreSQL 的連線數上限。
+- `async onStop(app)` — 呼叫 `manager.closeAll()` 以釋放所有連線。這在使用檔案監看器（file watcher）進行開發時至關重要——若無此步驟，快速重新啟動將會耗盡 PG 連線插槽。
 
-## 加入自訂的 kysera 外掛 {#adding-your-own-kysera-plugins}
+## 加入自訂的 kysera 外掛程式 {#adding-your-own-kysera-plugins}
 
-外掛是透過 `kysera.plugins` 掛載在連線（CONNECTION）上的。它們會在建立執行器（executor）時套用，因此該連線上的每筆查詢都會經過這些外掛——包括手寫的 Kysely 查詢，這正是未使用基礎 Repository 類別的應用程式也能受到外掛涵蓋的方式：
+外掛程式透過 `kysera.plugins` 套用至「連線（CONNECTION）」層級。它們會在建立執行器（executor）時一併套用，因此該連線上的每一筆查詢都會經過這些外掛程式——包括手寫的 Kysely 查詢；未使用基礎儲存庫類別的應用程式正是透過這種方式涵蓋所有查詢：
 
 ```typescript
 TitanDatabaseModule.forRootAsync({
@@ -508,29 +555,29 @@ TitanDatabaseModule.forRootAsync({
 });
 ```
 
-`kysera.plugins` 與內建的 `plugins` 區塊會進行合併（MERGED），而非彼此互斥——設定其中一個並不會無聲覆寫或丟棄另一個。
+`kysera.plugins` 與內建的 `plugins` 區塊會進行「合併（MERGED）」，而非互斥的替代方案——設定其中一項並不會無聲地忽略另一項。
 
 :::warning{title="已移除：registerTablePlugins"}
-過去這裡曾記載過一個針對個別資料表的登錄機制，專門建議用於上述情境。但透過該機制登錄的外掛總是會被略過：因為 `DATABASE_CONNECTION` 本身就已解析為 kysera 執行器，而讀取器（reader）會正確地拒絕包裝一個已經具備外掛感知能力的連線——因此該登錄機制自身的讀取器在結構上根本無法被觸及。我們選擇將其移除而非修補，因為 `kysera.plugins` 才是真正可行的途徑。如果你正參考此頁面的舊版內容，請如上方所示將外掛清單移至模組選項中。
+此處過去曾記載過一個依資料表註冊的登錄表（registry），並建議用於上述情境。然而，透過該方式註冊的外掛程式始終會被略過：因為 `DATABASE_CONNECTION` 解析後就已經是具備外掛程式感知能力的 kysera 執行器，而讀取器正確地拒絕再次包裝已具備外掛程式感知能力的連線——因此該登錄表自身的讀取器從架構上就無法觸及。我們選擇將其直接刪除而非修復，因為 `kysera.plugins` 才是實際可行的做法。若您正在參考此文件的舊版本，請如上所示將外掛程式清單移至模組選項中。
 :::
 
 ## 反模式 {#anti-patterns}
 
-- **手動層層傳遞交易。** 不要把 `tx` 作為參數在每一層之間傳遞。請改用 `runInTransaction`；Repository 呼叫會自動從非同步執行環境中取得該交易。
-- **對軟刪除資料表直接使用原生 DELETE。** 請使用 Repository 的 `delete()`——外掛會將其轉換為設定 `deleted_at` 的 UPDATE。
-- **忘記設定 `migrationsPath`。** 缺乏此設定時，遷移執行器（migration runner）將找不到任何遷移檔案。
-- **隨意使用 `@BypassRLS`。** 它僅供系統內部流程（例如排程清理工作、管理員腳本）使用——每個使用情境都應有明確的書面理由。
-- **在差異極大的工作負載之間共用單一連線。** OLTP 與分析查詢流量若共用同一個連線池，將會彼此搶佔資源。請改用多個具名連線。
+- **手動層層傳遞交易（transaction）。** 不要將 `tx` 作為參數在每一層之間傳遞。請改用 `runInTransaction`；儲存庫呼叫會自動從非同步內容（async context）中取得該交易。
+- **對啟用軟刪除的資料表直接執行 DELETE。** 請使用儲存庫的 `delete()` 方法——外掛程式會將其轉換為設定 `deleted_at` 的 UPDATE。
+- **遺漏 `migrationsPath`。** 缺少此設定時，遷移執行器（migration runner）將找不到任何遷移檔案。
+- **隨意使用 `@BypassRLS`。** 此裝飾器僅供系統流程（例如排程驅動的清理作業、管理腳本）使用——每一個使用情境都必須有書面的正當理由。
+- **在不同性質的工作負載之間共用同一個連線。** 若將 OLTP 與分析型流量放在同一個連線池中，彼此會互相搶佔資源。請改用多個具名連線。
 
 ## 模組間相依性 {#inter-module-dependencies}
 
 - 使用 [`@kysera/*`](https://github.com/kysera) — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations。
-- 依你使用的驅動程式決定同級相依套件（peer dependencies）：`pg`、`mysql2`、`better-sqlite3`。
-- 選用的健康檢查指標會與 [`titan-health`](./health.mdx) 整合。
+- 所使用資料庫驅動程式的對等相依套件（peer dependencies）：`pg`、`mysql2`、`better-sqlite3`。
+- 選用的健康檢查指標可與 [`titan-health`](./health.mdx) 整合。
 
 ## PostgreSQL 協調租約 {#postgresql-coordination-leases}
 
-選用的 `@omnitron-dev/titan-database/coordination` 進入點會匯出 `PostgresLeaseStore`、`LeaseLostError`、`POSTGRES_LEASE_SCHEMA_V1`、`LeaseIdentity`、`LeaseGrant` 與 `LeaseStore`。它僅匯入 Kysely，不會啟動 Titan DI、Redis 或任何選舉服務。請透過你應用程式擁有的遷移外觀（migration facade）套用其資料表結構描述（schema）；建構 Store 實例絕不會更動結構描述。
+選用的 `@omnitron-dev/titan-database/coordination` 進入點匯出了 `PostgresLeaseStore`、`LeaseLostError`、`POSTGRES_LEASE_SCHEMA_V1`、`LeaseIdentity`、`LeaseGrant` 與 `LeaseStore`。它僅匯入 Kysely，不會啟動 Titan DI、Redis 或任何選舉服務。請透過您應用程式所擁有的遷移門面（migration facade）套用其結構描述（schema）；建立 store 執行個體本身絕對不會變更結構描述。
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -564,11 +611,11 @@ async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: 
 }
 ```
 
-控制器在整個生命週期中應使用單一具現化（incarnation）。在 epoch 仍有效期間，以相同的身分重複進行取得（acquisition）操作，可協調並補救遺失的回應。在過期或遭取代後，`renew` 會回傳 `null`；它絕不會核發新的 epoch。`read` 僅會回報未過期的資料庫觀測結果。釋放（release）操作則會保留該資料列與 epoch。
+在控制器的整個生命週期內應使用單一化身（incarnation）。當 epoch 仍有效時，使用相同身分重複取得租約會協調並修復遺失的回應。在租約過期或被取代後，`renew` 會回傳 `null`；它絕不會核發新的 epoch。`read` 僅回報尚未過期的資料庫觀測結果。釋放（release）操作會保留該資料列與 epoch。
 
-所有競爭者都必須存取同一個可寫入的 PostgreSQL 權威節點；其容錯移轉（failover）必須保留已提交的 epoch。變更操作會要求同步提交（synchronous commit）。鎖定等待上限為兩秒，SQL 陳述式執行上限為五秒；同時也請在連線池上設定有限的連線取得逾時時間。受防護的回呼（fenced callback）必須有明確的執行時間邊界，並透過所提供的交易執行資料庫作業。外部 I/O 不會被 SQL 交易回復（roll back）或隔離防護：其接收端必須具備能感知 epoch 的准入契約。切勿透過刪除租約資料列來重設擁有權。
+所有競爭者都必須連線至同一個可寫入的 PostgreSQL 主授權節點；其容錯移轉必須保留已認可（committed）的 epoch。變更操作會請求同步認可（synchronous commit）。鎖定等待時間限制為兩秒，SQL 陳述式逾時限制為五秒；請同時為連線池設定有限的連線取得逾時。受防護（fenced）的回呼函式必須有執行時間上限，並透過傳入的交易執行資料庫作業。SQL 交易不會回復（roll back）或防護外部 I/O：外部 I/O 的接收端必須具備能感知 epoch 的准入契約（admission contract）。切勿透過刪除租約資料列來重設擁有權。
 
 ## 延伸閱讀 {#see-also}
 
-- [`titan-health`](./health.mdx) — 本模組匯出的 `DatabaseHealthIndicator`
-- [最佳實踐／效能](../best-practices/performance.md) — N+1、投影（projection）、索引
+- [`titan-health`](./health.mdx) — 由本模組匯出的 `DatabaseHealthIndicator`
+- [最佳實踐／效能](../best-practices/performance.md) — N+1 查詢、投影（projection）、索引建立

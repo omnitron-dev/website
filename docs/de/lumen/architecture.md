@@ -5,7 +5,7 @@ title: "Lumen-Architektur"
 description: "Begleiten Sie ein Dokument durch Parsing, Zugriffsprojektion, statisches Rendering, lokale Suche und Browser-Aktivierung."
 locale: "de"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Lumen-Architektur {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid ist ebenfalls eine eigene Browser-Arbeitslast: Seine eigentliche Engine 
 ### Einen großen Korpus rendern {#rendering-a-large-corpus}
 
 Ab Lumen 0.4.13 verarbeitet der Renderer standardmäßig vier Dokumente gleichzeitig. Setzen Sie `renderConcurrency` in `lumen.config.ts`, um eine andere positive Ganzzahl festzulegen. Das 30-Sekunden-Zeitlimit einer Seite beginnt, sobald ihr Rendering startet. Schlägt eine Seite fehl, bricht Lumen die aktiven Renderings ab und behält die zuvor publizierte Generation bei. Routen und Manifesteinträge folgen der Korpusreihenfolge, selbst wenn eine spätere Seite zuerst fertig wird. Der Renderer gibt zwischen den Seiten die Kontrolle ab, damit pausierte React-Vorschauen während eines parallelen Builds fertig geladen werden können. Für statische Builds mit einer einzigen unveränderlichen Prism-Identität deduplizieren `externalSsrStyles: true`, `cacheSsrThemes: true` (gestützt durch `createPrismSsrThemeScope()` aus `@omnitron-dev/prism/core`), `singleClientStylesheet: true` und `compactCodeLines: true` gemeinsame CSS- und Zeilen-Wrapper über Seiten hinweg. Programmatische Konsumenten kapseln Korpusladen, Prüfungen und Rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Statischer Renderer](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Statischer Renderer](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formate und Runtime-Einstiegspunkte {#formats-and-runtime-entry-points}
 

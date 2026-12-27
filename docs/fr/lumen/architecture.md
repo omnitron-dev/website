@@ -5,7 +5,7 @@ title: "Architecture de Lumen"
 description: "Suivez un document à travers l'analyse syntaxique, la projection d'accès, le rendu statique, la recherche locale et l'activation dans le navigateur."
 locale: "fr"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Architecture de Lumen {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid constitue également une charge de travail distincte dans le navigateur 
 ### Rendu d'un grand corpus {#rendering-a-large-corpus}
 
 À partir de Lumen 0.4.13, le moteur de rendu traite quatre documents à la fois par défaut. Définissez `renderConcurrency` dans `lumen.config.ts` pour choisir un autre entier positif. Le délai imparti de 30 secondes pour une page commence au début de son rendu. Si une page échoue, Lumen annule les rendus actifs et conserve la génération publiée précédente. Les routes et les entrées du manifeste suivent l'ordre du corpus même lorsqu'une page ultérieure se termine en premier. Le moteur de rendu cède la main entre les pages afin que les aperçus React suspendus puissent terminer leur chargement lors d'un build parallèle. Pour les builds statiques utilisant une identité Prism immuable unique, `externalSsrStyles: true`, `cacheSsrThemes: true` (appuyé par `createPrismSsrThemeScope()` depuis `@omnitron-dev/prism/core`), `singleClientStylesheet: true` et `compactCodeLines: true` dédupliquent le CSS commun et les wrappers de lignes entre les pages. Les consommateurs programmatiques encapsulent le chargement du corpus, les vérifications et le rendu dans `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Moteur de rendu statique](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Moteur de rendu statique](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats et points d'entrée d'exécution {#formats-and-runtime-entry-points}
 

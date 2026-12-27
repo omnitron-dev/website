@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palette, tipografia, ombre, modalità scura e preset."
 locale: "it"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "89a34b634b855a88"
+canonicalSha256: "fe387c90a8acd33d"
 ---
 
 # Tema {#theme}
@@ -173,7 +173,7 @@ export function App() {
 
 `PrismProvider` accetta una prop `appearance` per i form in cui l'utente vuole vedere in anteprima una modifica di colore, contrasto, preset o dimensione del font prima di scegliere **Save**. Mantieni la bozza nello stato del form. Passa soltanto i campi in anteprima e passa `mode` separatamente quando stai mostrando l'anteprima di chiaro o scuro. **Cancel** cancella la bozza e ripristina l'aspetto salvato. Anche il ricaricamento della pagina scarta la bozza.
 
-Per salvare una preferenza remota, attendi che il server accetti la bozza, quindi applica i valori confermati con `useSettingsStore.getState().updateSettings(values)`. Se il salvataggio fallisce, mantieni la bozza disponibile per poter riprovare. [Implementazione del provider](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
+Per salvare una preferenza remota, attendi che il server accetti la bozza, quindi applica i valori confermati con `useSettingsStore.getState().updateSettings(values)`. Se il salvataggio fallisce, mantieni la bozza disponibile per poter riprovare. [Implementazione del provider](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### Prevenzione del flash del tema errato (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

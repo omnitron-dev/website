@@ -6,7 +6,7 @@ title: "Giao diện (Theme)"
 description: "Bảng màu, kiểu chữ, đổ bóng, chế độ tối và bộ thiết lập sẵn."
 locale: "vi"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "89a34b634b855a88"
+canonicalSha256: "fe387c90a8acd33d"
 ---
 
 # Giao diện (Theme) {#theme}
@@ -173,7 +173,7 @@ export function App() {
 
 `PrismProvider` chấp nhận prop `appearance` cho các biểu mẫu nơi người dùng muốn xem trước thay đổi về màu sắc, độ tương phản, preset hoặc cỡ chữ trước khi chọn **Save**. Hãy giữ bản nháp trong biểu mẫu. Chỉ truyền các trường đang được xem trước, và truyền `mode` riêng khi xem trước chế độ sáng hoặc tối. **Cancel** xóa bản nháp và khôi phục giao diện đã lưu. Tải lại trang cũng hủy bỏ bản nháp.
 
-Để lưu tùy chọn từ xa, hãy đợi máy chủ chấp nhận bản nháp, sau đó áp dụng các giá trị đã xác nhận bằng `useSettingsStore.getState().updateSettings(values)`. Nếu lưu thất bại, hãy giữ lại bản nháp để thử lại. [Triển khai Provider](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
+Để lưu tùy chọn từ xa, hãy đợi máy chủ chấp nhận bản nháp, sau đó áp dụng các giá trị đã xác nhận bằng `useSettingsStore.getState().updateSettings(values)`. Nếu lưu thất bại, hãy giữ lại bản nháp để thử lại. [Triển khai Provider](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### Ngăn nháy giao diện sai khi tải (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

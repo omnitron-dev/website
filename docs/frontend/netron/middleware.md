@@ -271,8 +271,10 @@ client.use(
 );
 ```
 
-The `/middleware` subpath also exports the classification helpers `isAuthError(error)`
-and `isRateLimitError(error)`, plus the `AuthErrorEvents` event-name constants
+The `/middleware` subpath also exports the classification helpers
+`errorStatus(error)`, `isAuthError(error)` and `isRateLimitError(error)`
+(`errorStatus` and `isAuthError` are also re-exported from
+`@omnitron-dev/prism/netron`), plus the `AuthErrorEvents` event-name constants
 emitted when `emitEvents: true`.
 
 ### `createLoggingMiddleware` {#createloggingmiddleware}

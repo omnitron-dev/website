@@ -6,7 +6,7 @@ title: "Registre de paquets"
 description: "Installez les paquets publiés sans jeton, vérifiez la source des paquets et résolvez les erreurs de routage ou d’intégrité."
 locale: "fr"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "207734cf1ed549dc"
+canonicalSha256: "72490bf50c92bb86"
 ---
 
 # Se connecter au registre Omnitron {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "207734cf1ed549dc"
 Avant de modifier les paramètres d’un projet, vérifiez la version exacte de Titan utilisée dans le [démarrage rapide](./quickstart.md).
 
 ```bash
-npm view @omnitron-dev/titan@0.4.40 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.41 version --registry=https://registry.omnitron.dev/
 ```
 
-Vous devez obtenir `0.4.40`. Cette commande vérifie les métadonnées publiées d’un paquet spécifique. La racine du registre ou un simple ping ne suffit pas à confirmer que cette version est disponible.
+Vous devez obtenir `0.4.41`. Cette commande vérifie les métadonnées publiées d’un paquet spécifique. La racine du registre ou un simple ping ne suffit pas à confirmer que cette version est disponible.
 
 ## 2. Définir le registre du projet {#project}
 

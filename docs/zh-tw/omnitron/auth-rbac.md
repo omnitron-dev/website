@@ -6,7 +6,7 @@ title: "身分驗證與 RBAC"
 description: "身分驗證、工作階段、JWT、RBAC 角色與 RLS 上下文傳播。"
 locale: "zh-tw"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "9c26c97a05c68721"
+canonicalSha256: "bddece20149e2ca4"
 ---
 
 # 身分驗證與 RBAC {#auth-rbac}
@@ -346,7 +346,7 @@ Console 目前尚未提供 MFA 註冊或驗證流程。已儲存的 `totpEnabled
 
 在失去存取權之前，請先啟用安裝（commission）、配對應用程式帳號，並在 Console 中註冊擁有者。請將離線復原碼與通行金鑰分開保存。復原功能僅適用於該特定安裝與已配對的帳號。
 
-在復原期間，擁有者會在 Console 中檢視帳號與操作，並使用通行金鑰與一組未使用的復原碼進行確認。應用程式會接收替換密碼、撤銷該帳號現有的工作階段，並在同一個交易中記錄結果。若回覆遺失，應用程式副本可讀取原始操作的已簽章收據。取消操作時必須考量應用程式可能已提交的變更。[應用程式整合](../titan/modules/auth.mdx#owner-recovery-protocol) · [啟用與復原通訊協定](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+在復原期間，擁有者會在 Console 中檢視帳號與操作，並使用通行金鑰與一組未使用的復原碼進行確認。應用程式會接收替換密碼、撤銷該帳號現有的工作階段，並在同一個交易中記錄結果。若回覆遺失，應用程式副本可讀取原始操作的已簽章收據。取消操作時必須考量應用程式可能已提交的變更。[應用程式整合](../titan/modules/auth.mdx#owner-recovery-protocol) · [啟用與復原通訊協定](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket 中的驗證 {#auth-in-websockets}
 

@@ -6,7 +6,7 @@ title: "Contribuire"
 description: "Configura il repository dei sorgenti o della documentazione e verifica una modifica mirata."
 locale: "it"
 canonicalId: "community/contributing"
-canonicalSha256: "ef4db372a3b636be"
+canonicalSha256: "2bb8ee6922de33de"
 ---
 
 # Contribuire {#contributing}
@@ -201,7 +201,7 @@ Il producer compila e congela il proprio runtime una sola volta. Xec impacchetta
 una volta, aggiunge la provenienza esatta dei sorgenti, lo convalida e conserva il batch
 immutabile risultante prima dell'accettazione dei consumer. I controlli dei consumer leggono gli stessi identici
 byte dell'archivio; non impacchettano mai un sostituto. Questo contratto richiede Xec Ops
-pubblicati. Per Omnitron 0.4.40, il workspace e la CLI fissano pacchetti Xec
+pubblicati. Per Omnitron 0.4.41, il workspace e la CLI fissano pacchetti Xec
 compatibili in `^0.13.10`. Mantieni il lockfile committato.
 
 Se l'accettazione fallisce, ripeti `--prepare` dallo stesso commit pulito e dagli stessi input.

@@ -3,29 +3,29 @@ sidebar_position: 10
 id: "zh/titan/modules/lumen"
 slug: "/zh/docs/titan/modules/lumen"
 title: "titan-lumen 模块"
-description: "面向 Titan 应用的 Netron 暴露文档服务、访问投影、持久化修订校验编辑及 HTTP MCP 集成。"
+description: "面向 Titan 应用的 Netron 暴露文档服务、访问权限投影、带版本校验的持久化编辑及 HTTP MCP 集成。"
 locale: "zh"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "04b1cbde9da8ca79"
+canonicalSha256: "3d26e00aec19bbbb"
 ---
 
-# titan-lumen 模块 {#titan-lumen}
+# titan-lumen {#titan-lumen}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen` 用于在 Titan 应用中托管 Lumen 文档服务。它提供基于调用方权限投影的文档读取与搜索、TypeScript 符号契约提取、定理图谱抽取、经显式授权的 QuickJS 演练场执行、基于数据库并带修订校验的实时编辑，以及基于 Netron 的 HTTP MCP 适配器。
+`@omnitron-dev/titan-lumen` 用于在 Titan 应用中托管 Lumen 文档服务。它提供基于调用方权限投影的文档读取与检索、TypeScript 符号契约、定理图提取、显式授权的 QuickJS 演练场执行、基于数据库且带版本校验的实时编辑，以及基于 Netron 的 HTTP MCP 适配器。
 
 ## 安装 {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.40
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.41
 ```
 
-对等依赖（Peer dependency）：`@omnitron-dev/titan`。启用持久化 `liveEdit` 时，请添加 `@omnitron-dev/titan-database`（搭配 PostgreSQL 或基于文件的 SQLite）。
+对等依赖：`@omnitron-dev/titan`。启用持久化 `liveEdit` 时，请同时添加 `@omnitron-dev/titan-database`（搭配 PostgreSQL 或文件型 SQLite）。
 
 ## 注册模块 {#registering-the-module}
 
-使用 `forRoot` 或 `forRootAsync` 注册 `LumenModule`，然后将解析后的 `LumenService` 暴露到应用的 Netron 对等节点（peer）上：
+使用 `forRoot` 或 `forRootAsync` 注册 `LumenModule`，然后将解析得到的 `LumenService` 暴露在应用的 Netron 对等节点（peer）上：
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -48,48 +48,51 @@ if (peer) {
 }
 ```
 
-宿主应用负责管理自身的 HTTP/WebSocket 监听器和身份认证提供程序。`LumenService` 从当前活跃的 Netron 调用上下文（`getCurrentInvocationContext`）读取调用方角色与身份；在已准入调用之外进行的进程内直接读取将以匿名身份运行。空语料库会返回空结果；若配置的目录缺失，则会显式报错失败。
+宿主应用自行管理其 HTTP/WebSocket 监听器与认证提供程序。`LumenService` 从当前活跃的 Netron 调用上下文（`getCurrentInvocationContext`）读取调用方角色与身份信息；在未经准入的调用之外进行进程内直接读取时，将以匿名身份运行。空语料库会返回空结果；若配置的目录不存在，则会显式报错失败。
 
-## 配置项 {#options}
+## 配置选项 {#options}
 
 `LumenModuleOptions` 用于配置语料库根目录、访问策略、演练场执行以及可选的持久化编辑功能：
 
-| 配置项 | 默认值 | 作用 |
+| 选项 | 默认值 | 作用 |
 | --- | --- | --- |
-| `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | `.md`、`.mdx` 和 `.pdx` 语料库文件的根目录 |
+| `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | `.md`、`.mdx` 与 `.pdx` 语料库文件的根目录 |
 | `sourceDir` | — | 可选的 TypeScript 源码根目录，供 `getSymbolContract` 扫描 |
-| `sourceAccess` | `'internal'` | 调用 `getSymbolContract` 所需的最低访问级别；文件级规则只能收紧而不能放宽该限制 |
-| `knowledgeBaseAccess` | — | 查询已挂载的 `KnowledgeBase` 时应用的可选最低访问级别 |
-| `corpusLimits` | — | 限制完整语料库扫描的上限 `{ maxEntries?, maxBytes?, maxDepth? }`；超出上限时直接失败，而非返回部分输出 |
-| `knowledgeBase` / `kbEnabled` | — | 可选的 `@omnitron-dev/kb` 实例，集成到 `search` 中 |
+| `sourceAccess` | `'internal'` | 调用 `getSymbolContract` 所需的最低访问级别；文件级规则只能进一步收紧该限制 |
+| `knowledgeBaseAccess` | — | 查询附加 `KnowledgeBase` 时应用的可选访问级别下限 |
+| `corpusLimits` | — | 限制完整语料库扫描的边界 `{ maxEntries?, maxBytes?, maxDepth? }`；超出限制将直接失败，而非返回部分结果 |
+| `knowledgeBase` / `kbEnabled` | — | 集成到 `search` 中的可选 `@omnitron-dev/kb` 实例 |
 | `enablePlayground` | `false` | 启用在运行 QuickJS WASM 的受限工作线程中执行 `executePlayground` |
 | `accessFilter` | — | 传递给 `AccessFilterService` 的 `DocumentAccessOptions` |
 | `liveEdit` | — | 启用 `LiveEditService`（`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`） |
-| `global` | `false` | 全局注册模块导出 |
+| `global` | `false` | 全局注册模块导出项 |
 
 ## Netron RPC 接口（`Lumen`） {#netron-rpc-surface}
 
-`LumenService` 以 Netron 服务名 `Lumen` 进行注册，并实现 `LumenServiceContract`：
+`LumenService` 以 Netron 服务名 `Lumen` 进行注册，并暴露 **38** 个实现 `LumenServiceContract` 的 `@Public` RPC 方法：
 
-| 方法 | 授权要求 | 行为 |
+| 分组 | 方法 | 授权要求 |
 | --- | --- | --- |
-| `search(query, options?)` | 已准入调用方（允许匿名） | 搜索按调用方角色投影后的语料库文件（及可选知识库）；当前接受 `options.locale` 参数，但不会据此过滤结果 |
-| `getDocument(path)` | 已准入调用方（允许匿名） | 返回按调用方权限投影后的文档内容；若文档不存在或无权访问，则返回 `null` |
-| `getEditableDocument(path)` | `lumen.documents.write` | 仅当调用方有权编辑整个未投影文档时，返回 `{ docId, content, revision, hash, access }` |
-| `saveLiveEdit(payload)` | `lumen.documents.write` | 应用 `'append'`、`'replace'` 或 `'line-range'` 编辑，并对照 `baseRevision` 和 `baseHash` 进行校验 |
-| `getSymbolContract(symbol)` | 调用方角色对比 `sourceAccess` | 从 `sourceDir` 中提取导出的 TypeScript 类/接口签名 |
-| `getTheoremGraph()` | 已准入调用方（允许匿名） | 从允许访问的文档中提取数学对象及其依赖边 |
-| `executePlayground(code)` | `lumen.playground.execute` + `enablePlayground: true` | 在受限的 QuickJS WASM 工作线程中执行 JavaScript |
+| **读取、检索与契约** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | 已准入调用方（允许匿名；`getSymbolContract` 强制校验 `sourceAccess`） |
+| **演练场** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
+| **实时编辑与选区在线状态** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
+| **修订历史** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
+| **讨论与提及** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
+| **修改建议** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
+| **审阅工作流、路由与分析** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
+| **通知与个人收件箱** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-调用方传入的角色或额外参数永远不会授予 `lumen.documents.write` 或 `lumen.playground.execute` 权限；身份信息完全来自 Netron 的已准入调用上下文。
+`saveLiveEdit` 支持 `'append'`、`'replace'`、`'line-range'` 与 `'range'`（即 `LiveRangeEdit`，使用基于零的半开 UTF-16 `from`/`to` 偏移量以及幂等 `operationId`），并通过 `readLiveEdits` 返回可断点续传的游标分页结果。调用方传入的角色或额外参数永远不会授予 `lumen.documents.write` 或 `lumen.playground.execute` 权限；身份信息完全来自 Netron 已准入的调用上下文。
 
-## 持久化实时编辑 {#durable-live-editing}
+## 持久化实时编辑与协作工作流 {#durable-live-editing}
 
-未配置 `liveEdit` 时，`LumenService` 从 `docsDir` 提供只读文件并拒绝写入。要在重启后持久化保留编辑内容，请按以下步骤操作：
+未配置 `liveEdit` 时，`LumenService` 仅从 `docsDir` 提供只读文件并拒绝写入操作。若需在服务重启后持久化保存编辑记录、讨论、修改建议、审阅工作流以及个人收件箱状态：
 
-1. 使用 PostgreSQL 或基于文件的 SQLite 配置 `TitanDatabaseModule`。
-2. 通过应用的迁移工作流运行 `lumenAuthoringMigration`（`lumen_001_durable_authoring`，用于创建 `lumen_documents` 和 `lumen_document_revisions` 表）——`LiveEditService` 绝不会在运行时执行 DDL。
-3. 将 `liveEdit` 传递给 `LumenModule.forRoot`：
+1. 使用 PostgreSQL 或文件型 SQLite 配置 `TitanDatabaseModule`。
+2. 通过应用的数据库迁移工作流按顺序执行导出的 schema 迁移（`LiveEditService` 绝不会在运行时执行 DDL）：
+   - 核心创作与协作：`lumenAuthoringMigration`（`lumen_001_durable_authoring`）、`lumenCollaborationMigration`（`lumen_002_collaboration`）、`lumenRevisionHistoryMigration`（`lumen_003_revision_history`）、`lumenDiscussionMigration`（`lumen_004_discussions`）、`lumenSuggestionMigration`（`lumen_005_suggestions`）、`lumenNotificationMigration`（`lumen_006_notifications`）。
+   - 审阅工作流、路由、提醒与收件箱：`lumenWorkflowMigration`（`lumen_007_workflow`）、`lumenInboxMigration`（`lumen_008_inbox`）、`lumenStageMigration`（`lumen_009_stages`）、`lumenReminderMigration`（`lumen_010_reminders`）、`lumenEscalationMigration`（`lumen_011_escalations`）、`lumenRouteMigration`（`lumen_012_review_routes`）、`lumenReviewerLoadMigration`（`lumen_013_reviewer_load`）、`lumenRebalanceMigration`（`lumen_014_review_rebalance`）。
+3. 将 `liveEdit` 传入 `LumenModule.forRoot`：
 
 ```typescript
 import { LumenModule, DEFAULT_MAX_PATCH_BYTES, DEFAULT_MAX_DOCUMENT_BYTES } from '@omnitron-dev/titan-lumen';
@@ -105,13 +108,15 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId` 必须是稳定的标识符（长度为 1–128 个字符，匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`），由服务同一语料库的每个实例共享。数据库不可用或缺少迁移表时将显式失败，而不会回退到磁盘上的过期文件。
+`corpusId` 必须是稳定的标识符（长度为 1–128 个字符，匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`），由服务同一语料库的所有实例共享。当数据库不可用或缺少迁移表时，服务将显式报错失败，而不会回退读取磁盘上的陈旧文件。
 
-将 `getEditableDocument` 返回的原始 `content` 传递给 Prism 的 [`ResearchEditor`](../../frontend/prism/research.md)（`initialSource`），随后将 `snapshot.getSource()` 连同精确的 `baseRevision` 和 SHA-256 `baseHash` 提交给 `saveLiveEdit`。若校验不匹配，将返回 `{ success: false, conflict: true }`，而不会覆盖较新的编辑。`getDocument` 返回的投影 Markdown 仅用于阅读或导出，切勿用于覆盖源文档。
+对于多实例部署，请使用 `createRedisLiveEditBus`（以及 `liveEditChannels` 提供的通道命名）跨 Netron 实例同步实时编辑、选区在线状态与审阅概览更新。客户端通过 Netron 推送任务 `LIVE_EDIT_TASK`、`LIVE_INBOX_TASK` 和 `LIVE_REVIEW_OVERVIEW_TASK` 进行监听。当注册了 `titan-scheduler` 时，`LumenModule` 会自动解析可选的 `ReminderScheduler`，以调度面向各个审阅者的持久化审阅提醒与阶段升级任务。
+
+将 `getEditableDocument` 返回的原始 `content` 传入 Prism 的 [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)（`initialSource`），随后将 `snapshot.getSource()`（或通过 `createNetronResearchTransport` 生成的范围补丁）连同精确的 `baseRevision` 和 SHA-256 `baseHash` 一并提交至 `saveLiveEdit`。若发生版本不匹配，接口将返回 `{ success: false, conflict: true }`，而不会覆盖更新的编辑内容。来自 `getDocument` 的投影 Markdown 仅用于阅读或导出，绝不能用于覆盖源文档。
 
 ## HTTP MCP 适配器 {#http-mcp-adapter}
 
-`LumenMcpAdapter` 通过将每个请求直接转发到宿主的原生 Netron HTTP 处理器（`rpcPath`，默认为 `'/netron/invoke'`），经由 Streamable HTTP MCP（仅支持 `POST`）暴露 `search_corpus` 和 `get_document`：
+`LumenMcpAdapter` 通过 Streamable HTTP MCP（仅限 `POST` 请求）暴露 `search_corpus` 与 `get_document`，它会将每个请求直接转发至宿主的原生 Netron HTTP 处理器（`rpcPath`，默认为 `'/netron/invoke'`）：
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -127,23 +132,26 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-该适配器不会创建第二个 HTTP 监听器或独立的身份认证栈：传入的授权请求头会透传至 `http.handleRequest`，因此 Netron 的准入控制和 `AccessFilterService` 会强制执行与直接 RPC 调用相同的策略。默认情况下，`allowedHostnames` 和 `allowedOriginHostnames` 会将请求限制为 `localhost`、`127.0.0.1` 和 `[::1]`。
+该适配器不会创建第二个 HTTP 监听器或独立的认证栈：传入的授权请求头会直接通过 `http.handleRequest`，因此 Netron 的准入机制与 `AccessFilterService` 会执行与直接 RPC 调用相同的策略。默认情况下，`allowedHostnames` 和 `allowedOriginHostnames` 会将请求限制为 `localhost`、`127.0.0.1` 和 `[::1]`。
 
-## DI 令牌与导出 {#di-tokens}
+## 依赖注入令牌与导出项 {#di-tokens}
 
 | 导出项 | 类型 | 用途 |
 | --- | --- | --- |
 | `LUMEN_OPTIONS_TOKEN` | DI 令牌 | 已解析的 `LumenModuleOptions` |
 | `LumenService` | 服务 | Netron `@Service({ name: 'Lumen' })` 实现 |
-| `AccessFilterService` | 服务 | 文档与章节的访问投影 |
-| `LiveEditService` | 服务 | 带修订校验的编辑数据库持久化 |
-| `lumenAuthoringMigration` | 迁移 | 模式契约（`lumen_documents`、`lumen_document_revisions`） |
+| `AccessFilterService` | 服务 | 文档与章节访问权限投影 |
+| `LiveEditService` | 服务 | 带版本校验的编辑记录数据库持久化 |
+| `lumenAuthoringMigration` … `lumenRebalanceMigration` | 迁移定义（14 个） | 增量式数据库 schema 契约（`lumen_001`–`lumen_014`） |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | 常量 | 用于实时编辑、收件箱更新和审阅概览的 Netron WebSocket 推送任务名称 |
+| `createRedisLiveEditBus`, `liveEditChannels` | 函数 | 用于选区与实时创作事件的多实例 Redis 发布/订阅桥接器 |
+| `ReminderScheduler` | 类型 | 从 `SCHEDULER_SERVICE` 自动装配的可选调度器端口 |
 | `LumenMcpAdapter` | 类 | 委托给 Netron HTTP 的 Streamable HTTP MCP 适配器 |
 | `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | 常量 | 默认路径与字节数上限 |
 
 ## 另请参阅 {#see-also}
 
-- [Lumen 概述](../../lumen/overview.md) — 静态构建、CLI 与本地 MCP
+- [Lumen 概览](../../lumen/overview.md) — 静态构建、CLI 与本地 MCP
 - [Lumen 架构](../../lumen/architecture.md) — 解析、投影与验证门禁
 - [研究工作区](../../frontend/prism/research.md) — `ResearchDocument`、`ResearchEditor` 与 `KnowledgeGraph`
-- [令牌与 RPC 参考](./tokens-reference.mdx) — DI 令牌与在线暴露的 Titan 服务
+- [令牌与 RPC 参考](./tokens-reference.mdx) — 依赖注入令牌与网络暴露的 Titan 服务

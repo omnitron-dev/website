@@ -6,7 +6,7 @@ title: "3. Аутентификация"
 description: "Выпустите короткоживущий токен доступа, привяжите его к сессии в базе данных и примените проверку ролей при вызовах Netron."
 locale: "ru"
 canonicalId: "tutorial/auth"
-canonicalSha256: "2435aaaf64c57349"
+canonicalSha256: "08ebf6f0264dbdae"
 ---
 
 # Шаг 3 — Вход в систему и авторизация запросов {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ canonicalSha256: "2435aaaf64c57349"
 Из корня рабочего пространства установите верификатор, хешер паролей и издатель токенов в приложении API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.40 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.41 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

@@ -6,7 +6,7 @@ title: "5. Test"
 description: "Copertura unit, di modulo, di integrazione ed E2E per lo stack che hai costruito."
 locale: "it"
 canonicalId: "tutorial/tests"
-canonicalSha256: "646c7b98440d3dd4"
+canonicalSha256: "37be7f55b78409a3"
 ---
 
 # Passo 5 — Test {#step-5-tests}
@@ -19,7 +19,7 @@ Alla fine: l'app dispone di test a ogni livello della
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.40 @omnitron-dev/netron-browser@0.4.40
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.41 @omnitron-dev/netron-browser@0.4.41
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

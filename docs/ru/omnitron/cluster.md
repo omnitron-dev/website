@@ -6,7 +6,7 @@ title: "Кластер и флот"
 description: "Многоузловой Omnitron — выбор лидера, репликация состояния, операции с флотом."
 locale: "ru"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "13e5ec43749c907b"
+canonicalSha256: "e05efa324c78df8a"
 ---
 
 # Кластер и флот {#cluster-fleet}
@@ -372,7 +372,7 @@ export function summarizeNodeSync(mesh: IMeshNodeStatus) {
 
 На стороне получателя `omnitron service system-delivery` перед приёмом файлов проверяет зарегистрированную конечную точку, учётную запись и физический экземпляр. `omnitron service system-transition` контролирует проверенный переход пары systemd. Выверка на стороне хоста может инспектировать прерванную операцию. Прямая загрузка (forward boot) после внешней замены требует отдельного дайджеста `review-forward`. `omnitron service system-transition-worker` — это скрытый воркер, запускаемый механизмом перехода. Не вызывайте его вручную.
 
-См. [руководство по обновлению хоста для 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md), где описаны входные данные для квалификации, условия допуска и процедуры восстановления.
+См. [руководство по обновлению хоста для 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md), где описаны входные данные для квалификации, условия допуска и процедуры восстановления.
 
 ## Мультирегиональные схемы {#multi-region-patterns}
 

@@ -5,7 +5,7 @@ title: "Lumen アーキテクチャ"
 description: "パース、アクセス射影、静的レンダリング、ローカル検索、ブラウザーでの有効化を通じたドキュメントの流れを追います。"
 locale: "ja"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Lumen アーキテクチャ {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid も独立したブラウザー上のワークロードであり、有効
 ### 大規模コーパスのレンダリング {#rendering-a-large-corpus}
 
 Lumen 0.4.13 以降、レンダラーはデフォルトで一度に 4 つのドキュメントを処理します。別の正の整数を指定するには、`lumen.config.ts` で `renderConcurrency` を設定してください。各ページの 30 秒のタイムアウト期限は、そのレンダリングが開始された時点で計測が始まります。いずれかのページが失敗した場合、Lumen は実行中のレンダリングをキャンセルし、前回の公開世代を保持します。ルートとマニフェストエントリーはコーパス順に従います。後のページが先に完了した場合でも、並列ビルド中にサスペンドされた React プレビューの読み込みが完了できるよう、レンダラーはページ間で制御を譲ります（yield）。単一の不変な Prism アイデンティティを使用する静的ビルドでは、`externalSsrStyles: true`、`cacheSsrThemes: true`（`@omnitron-dev/prism/core` の `createPrismSsrThemeScope()` による裏付け）、`singleClientStylesheet: true`、および `compactCodeLines: true` によって、ページ間で共通の CSS と行ラッパーの重複が排除されます。プログラムから利用するコンシューマーは、コーパスの読み込み、チェック、およびレンダリングを `withLumenProject(root, async ({ config, build }) => { ... })` でラップします。
-[静的レンダラー](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[静的レンダラー](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## フォーマットとランタイムエントリーポイント {#formats-and-runtime-entry-points}
 

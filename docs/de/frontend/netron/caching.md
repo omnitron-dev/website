@@ -3,26 +3,26 @@ sidebar_position: 6
 id: "de/frontend/netron/caching"
 slug: "/de/docs/frontend/netron/caching"
 title: "Zwischenspeicherung (Caching)"
-description: "LRU-Cache, Stale-While-Revalidate und Tag-Invalidierung."
+description: "LRU-Cache, Stale-while-Revalidate und Tag-basierte Invalidierung."
 locale: "de"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "e41e5fa6d7a7bd78"
+canonicalSha256: "d8b21813dec01133"
 ---
 
 # Zwischenspeicherung (Caching) {#caching}
 
 netron-browser speichert HTTP-Antworten über seine **Fluent-HTTP-Schnittstelle** (`HttpCacheManager`) zwischen; netron-react legt darüber einen Query-Cache mit React-fähigen Subscriptions.
 
-## Zwei Cache-Ebenen {#two-cache-layers}
+## Zwei Cache-Schichten {#two-cache-layers}
 
-| Ebene | Wann verwenden |
-| ----- | -------------- |
+| Schicht | Wann verwenden |
+| ----- | ----------- |
 | **netron-browser Fluent-Cache** (`HttpCacheManager`) | Vanilla JS / Web Worker / Nicht-React-HTTP-Clients |
-| **netron-react QueryCache** | React-Apps — verwendet von `useQuery` |
+| **netron-react QueryCache** | React-Anwendungen — wird von `useQuery` verwendet |
 
-Beide teilen sich dieselbe Semantik für TTL, Stale-While-Revalidate und Tag-Invalidierung. Wählen Sie eine Ebene — cachen Sie nicht doppelt.
+Beide teilen dieselbe Semantik für TTL, Stale-while-Revalidate und Tag-Invalidierung. Wählen Sie eine Schicht — verwenden Sie kein doppeltes Caching.
 
-> Der Fluent-Cache ist pro Aufruf opt-in (`.cache(...)`) auf einem Service, der über `peer.queryFluentInterface(...)` bezogen wird. Der einfache `createClient()`- / `HttpClient`-Pfad speichert **nicht** zwischen — seine Optionen `http.caching` / `http.cacheTTL` sind derzeit wirkungslos.
+> Der Fluent-Cache ist pro Aufruf über `.cache(...)` auf einem Service optional aktivierbar, der über `peer.queryFluentInterface(...)` bezogen wird. Der einfache Pfad über `createClient()` / `HttpClient` speichert **nicht** zwischen — seine Optionen `http.caching` / `http.cacheTTL` sind derzeit ohne Wirkung.
 
 ## netron-react QueryCache {#netron-react-querycache}
 
@@ -38,19 +38,19 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 });
 ```
 
-| Option | Standardwert | Bedeutung |
-| ------ | ------------ | --------- |
-| `staleTime` | `0` | Daten sind N ms lang aktuell (fresh); solange sie aktuell sind, erfolgt beim Abonnieren kein Refetch |
-| `cacheTime` | `5 * 60_000` | Aus dem Cache entfernen, N ms nachdem der letzte Subscriber ausgehängt (unmounted) wurde |
-| `refetchOnMount` | `true` | Erneut abrufen, wenn eine Komponente eingehängt (mounted) wird, die diesen Key abonniert |
+| Option | Standard | Bedeutung |
+| ------ | ------- | ------- |
+| `staleTime` | `0` | Daten gelten für N ms als aktuell; solange sie aktuell sind, erfolgt beim Abonnieren kein Refetch |
+| `cacheTime` | `5 * 60_000` | Eintrag N ms nach dem Unmount des letzten Subscribers aus dem Cache entfernen |
+| `refetchOnMount` | `true` | Erneut abrufen, wenn eine Komponente gemountet wird, die diesen Key abonniert |
 | `refetchOnWindowFocus` | `false` | Erneut abrufen, wenn der Tab wieder den Fokus erhält |
-| `refetchOnReconnect` | `true` | Erneut abrufen, wenn die WS- oder Netzwerkverbindung wiederhergestellt wird |
+| `refetchOnReconnect` | `true` | Erneut abrufen, wenn WS / Netzwerk wieder verbunden werden |
 | `refetchInterval` | `false` | Periodischer Refetch in ms |
 | `enabled` | `true` | Query überspringen, wenn `false` |
-| `placeholderData` | — | Initialer Wert vor dem ersten Fetch |
+| `placeholderData` | — | Initialwert vor dem ersten Abruf |
 | `select` | — | `data` pro Subscription transformieren |
 
-### Cache-Schlüssel {#cache-key}
+### Cache-Key {#cache-key}
 
 Wird aus `[service, method, args]` generiert:
 
@@ -96,28 +96,39 @@ function CacheManager() {
 
 Die Filtermethoden im TanStack-Stil befinden sich auf dem **Client**; die Low-Level-Lese- und Schreibmethoden befinden sich auf dem **QueryCache** (`client.getQueryCache()`):
 
-| Methode | Befindet sich auf | Auswirkung |
-| ------- | ----------------- | ---------- |
+| Methode | Befindet sich auf | Wirkung |
+| ------ | -------- | ------ |
 | `getQueryCache().get(key)` | Cache | Zwischengespeicherte Daten ohne Subscription lesen |
-| `getQueryCache().set(key, data)` | Cache | Direkt in den Cache schreiben und laufende Lesevorgänge für diesen Key verdrängen |
-| `getQueryCache().setError(key, error)` | Cache | Einen expliziten Fehlerzustand auf dem Query-Eintrag vermerken |
-| `invalidateQueries(filters)` | Client | Passende reguläre und Infinite-Queries als veraltet (stale) markieren, während zwischengespeicherte Werte sichtbar bleiben; aktive Subscriber rufen neu ab (Infinite-Queries aktualisieren beibehaltene Seiten der Reihe nach und übernehmen sie gemeinsam) |
+| `getQueryCache().set(key, data)` | Cache | Direkt in den Cache schreiben und laufende Lesevorgänge für diesen Key ablösen |
+| `getQueryCache().setError(key, error)` | Cache | Einen expliziten Fehlerzustand für den Query-Eintrag festhalten |
+| `invalidateQueries(filters)` | Client | Passende reguläre und Infinite-Queries als veraltet markieren, während zwischengespeicherte Werte sichtbar bleiben; aktive Subscriber rufen neu ab (Infinite-Queries aktualisieren beibehaltene Seiten der Reihe nach und übernehmen sie gemeinsam) |
 | `removeQueries(filters)` | Client | Aus dem Cache entfernen |
 | `cancelQueries(filters)` | Client | Laufende Queries abbrechen, die dem Filter entsprechen |
 | `prefetchQuery(key, fetcher)` | Client | Cache ohne Rendering vorwärmen |
 | `clear()` | Client | Alles verwerfen |
 
-Direkte Schreibvorgänge (`set`) und Invalidierung verdrängen laufende Lesevorgänge und signalisieren einen Abbruch, sodass eine verspätete Antwort einer früheren Anfrage keinen neueren Zustand überschreiben kann. Reguläre Queries und Infinite-Queries speichern getrennte Cache-Einträge, während Client-Filtermethoden (`invalidateQueries`, `removeQueries`, `cancelQueries`) beide anhand derselben `QueryFilters` erfassen.
+Direkte Schreibvorgänge (`set`) und Invalidierungen lösen laufende Lesevorgänge ab und signalisieren einen Abbruch, sodass eine verspätete Antwort einer früheren Anfrage keinen neueren Zustand überschreiben kann. Reguläre Queries und Infinite-Queries speichern getrennte Cache-Einträge, während Client-Filtermethoden (`invalidateQueries`, `removeQueries`, `cancelQueries`) beide über dieselben `QueryFilters` erfassen.
 
 ### Konto- und Berechtigungsgrenzen {#account-and-permission-boundaries}
 
-Das Ändern von Authentifizierungsdaten auf einem bestehenden Transport partitioniert den `QueryCache` nicht automatisch. Um zu verhindern, dass zwischengespeicherte Lesevorgänge eines Kontos oder einer Rolle nach einem Benutzerwechsel oder dem Entzug von Zugriffsrechten erscheinen:
+Nachdem der Transport eine eventuelle Token-Aktualisierung abgeschlossen hat, löscht ein finales `401` oder `403` sowohl reguläre als auch Infinite-Einträge für genau diesen Query-Key (einschließlich beibehaltener Seiten und Cursor) und verwirft jede über `keepPreviousData` angezeigte Kopie. Ein vorübergehender Ausfall kann die letzte erfolgreiche Antwort sichtbar lassen, wohingegen nach einer Zugriffsverweigerung ein späterer Ausfall das Ergebnis leer hält.
 
-- Nehmen Sie den aktiven Konto- oder Berechtigungs-Scope in den Query-Key auf, wenn zwischengespeicherte Ansichten einen Identitätswechsel überdauern können.
+Wenn der Server vor dem nächsten Lesevorgang ein Ereignis über den Entzug von Berechtigungen sendet, markieren Sie den betroffenen Key sofort:
+
+```typescript
+const key = ['documents', workspaceId, documentId] as const;
+client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
+```
+
+`setError` bricht ausstehende Lesevorgänge für diesen Key ab, sodass eine verspätete Antwort ihn nicht erneut befüllen kann, und Observer ignorieren `initialData` sowie `placeholderData`, solange die Ablehnung zwischengespeichert ist, bis ein nachfolgender erfolgreicher Lesevorgang oder ein expliziter Schreibvorgang erfolgt.
+
+Das Ändern von Authentifizierungsdaten auf einem bestehenden Transport partitioniert `QueryCache` weiterhin nicht automatisch. Um zu verhindern, dass zwischengespeicherte Lesevorgänge eines Kontos oder einer Rolle nach einem Benutzerwechsel oder Berechtigungsentzug erscheinen:
+
+- Nehmen Sie das aktive Konto oder den Berechtigungs-Scope in den Query-Key auf, wenn zwischengespeicherte Ansichten einen Identitätswechsel überdauern können.
 - Deaktivieren Sie `keepPreviousData` über Workspace- oder Autorisierungsgrenzen hinweg.
 - Rufen Sie beim Abmelden oder Kontowechsel `client.clear()` auf, erstellen Sie einen neuen `NetronReactClient` oder mounten Sie `NetronProvider` / `MultiBackendProvider` mit einem neuen React-`key` neu.
 
-Um einen zwischengespeicherten Wert funktional zu aktualisieren, lesen Sie ihn zuerst und schreiben ihn dann zurück:
+Um einen zwischengespeicherten Wert funktional zu aktualisieren, lesen Sie ihn zunächst und schreiben ihn dann zurück:
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
@@ -126,7 +137,7 @@ cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 
 ### Filtermuster {#filter-patterns}
 
-Die Filtermethoden des Clients erwarten ein `QueryFilters`-Objekt — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` ist standardmäßig ein Präfixabgleich; fügen Sie `exact: true` für eine exakte Übereinstimmung hinzu.
+Die Filtermethoden des Clients erwarten ein `QueryFilters`-Objekt — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` führt standardmäßig einen Präfix-Abgleich durch; fügen Sie `exact: true` für eine exakte Übereinstimmung hinzu.
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -135,9 +146,9 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-Die funktionale `predicate`-Form ermöglicht Ihnen eine Invalidierung nach Alter, Zustand oder jeder beliebigen eigenen Bedingung.
+Die funktionale Variante `predicate` ermöglicht es Ihnen, nach Alter, Zustand oder einer beliebigen benutzerdefinierten Bedingung zu invalidieren.
 
-## Stale-While-Revalidate {#stale-while-revalidate}
+## Stale-while-revalidate {#stale-while-revalidate}
 
 ```tsx
 users.getUser.useQuery([userId], {
@@ -146,7 +157,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-Ablauf beim Mounten einer Komponente:
+Ablauf beim Mounten der Komponente:
 
 ```mermaid
 flowchart LR
@@ -158,7 +169,7 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-`isStale` wird im Ergebnis bereitgestellt — Komponenten können einen dezenten „Aktualisierung läuft“-Indikator anzeigen, während Stale-While-Revalidate ausgeführt wird.
+`isStale` wird im Ergebnis bereitgestellt — Komponenten können einen dezenten „Wird aktualisiert“-Indikator anzeigen, während Stale-while-Revalidate ausgeführt wird.
 
 ## Optimistische Updates {#optimistic-updates}
 
@@ -194,15 +205,15 @@ const updateProfile = users.updateProfile.useMutation({
 ```
 
 Muster:
-1. **Abbrechen (Cancel)**, um Race Conditions mit laufenden Fetches zu vermeiden.
-2. **Snapshot** für das Rollback.
-3. **Optimistisches Schreiben** für sofortiges UI-Feedback.
+1. **Abbrechen (Cancel)**, um Race-Conditions mit laufenden Abrufen zu vermeiden.
+2. **Snapshot** für ein Rollback.
+3. **Optimistisch schreiben** für sofortiges UI-Feedback.
 4. **Rollback bei Fehler** — Snapshot wiederherstellen.
-5. **Bei Abschluss invalidieren (settled)** — erneut mit dem Serverzustand synchronisieren.
+5. **Nach Abschluss invalidieren** — erneut mit dem Server-Zustand synchronisieren.
 
 ## Tag-basierte Invalidierung {#tag-based-invalidation}
 
-Für Nicht-React-HTTP-Clients hängen Sie einen `HttpCacheManager` an den Peer an und versehen Aufrufe über das Fluent-Interface `.cache({ tags })` mit Tags:
+Für Nicht-React-HTTP-Clients hängen Sie einen `HttpCacheManager` an den Peer an und versehen Aufrufe über die Fluent-API `.cache({ tags })` mit Tags:
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -232,12 +243,12 @@ cache.invalidate(['tier:pro']);
 
 Tags sind beliebige Strings — typische Muster:
 
-- `user:<id>` — Queries eines einzelnen Benutzers invalidieren
-- `tenant:<id>` — Queries eines einzelnen Mandanten invalidieren
-- `entity:<type>` — eine einzelne Collection invalidieren
-- `feature:<flag>` — invalidieren, wenn ein Feature-Flag umgeschaltet wird
+- `user:<id>` — Queries eines Benutzers invalidieren
+- `tenant:<id>` — Queries eines Mandanten invalidieren
+- `entity:<type>` — eine Collection invalidieren
+- `feature:<flag>` — invalidieren, wenn ein Flag umschaltet
 
-Ein einzelner Cache-Eintrag kann mehrere Tags tragen; das Invalidieren eines beliebigen Tags entfernt den Eintrag. `cache.invalidate()` akzeptiert zudem ein Key-`RegExp` oder einen `'prefix*'`-String für eine musterbasierte Invalidierung.
+Ein einzelner Cache-Eintrag kann mehrere Tags tragen; das Invalidieren eines beliebigen dieser Tags entfernt den Eintrag. `cache.invalidate()` akzeptiert außerdem ein Key-`RegExp` oder einen `'prefix*'`-String für eine musterbasierte Invalidierung.
 
 ## Prefetching {#prefetching}
 
@@ -263,11 +274,11 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-Wenn ein Benutzer über einen Link fährt, laden Sie die Daten des Ziels vorab, sodass die Zielansicht sofort gerendert wird.
+Wenn Benutzer den Mauszeiger über einen Link bewegen, rufen Sie die Daten des Ziels vorab ab, sodass die Zielseite sofort gerendert wird.
 
 ## Cache-Statistiken {#cache-stats}
 
-Der Fluent-`HttpCacheManager` stellt Hit-/Miss-Statistiken bereit:
+Der Fluent-`HttpCacheManager` stellt Treffer-/Fehlversuchs-Statistiken bereit:
 
 ```typescript
 const stats = cache.getStats();
@@ -275,32 +286,32 @@ const stats = cache.getStats();
 //   { entries, hits, misses, hitRate, sizeBytes, activeRevalidations }
 ```
 
-Stellen Sie diese in den DevTools oder einem Metrik-Dashboard dar.
+Diese lassen sich in DevTools oder einem Metrik-Dashboard anzeigen.
 
-## Parität zu React Query {#react-query-parity}
+## Parität mit React Query {#react-query-parity}
 
-Die QueryCache-API von netron-react ist auf hoher Ebene bewusst mit TanStack Query kompatibel — wenn Sie bereits React Query verwendet haben, lässt sich das mentale Modell direkt übertragen. Die Unterschiede:
+Die QueryCache-API von netron-react ist auf hoher Ebene bewusst kompatibel zu TanStack Query — wenn Sie bereits mit React Query gearbeitet haben, lässt sich das mentale Modell direkt übertragen. Die Unterschiede:
 
-- Der Cache-Key ist `[service, method, args]` und nicht frei wählbar.
-- Basiert auf netron-browser und nicht auf rohem fetch.
-- Abonniert über `useService`- / `useQuery`-Hooks; gleiches Format.
+- Der Cache-Key ist `[service, method, args]` und kein beliebiges Format.
+- Basiert auf netron-browser, nicht auf rohem `fetch`.
+- Subscriptions erfolgen über die Hooks `useService` / `useQuery`; identische Struktur.
 
-## Best Practices {#best-practices}
+## Bewährte Praktiken {#best-practices}
 
 - **`staleTime` ≥ 30 s** für die meisten Lese-Queries — spart unnötige Refetches.
-- **`refetchOnWindowFocus: true`** für Dashboards und Admin-Oberflächen — hält Daten aktuell, nachdem man zu einem Tab zurückkehrt.
-- **Optimistische Updates** für Mutationen mit schnellem Feedback — aber nach Abschluss (settled) immer invalidieren, um mit dem Serverzustand zu konvergieren.
-- **Nach Mutationen mit dem breitesten sinnvollen Key invalidieren** — das Invalidieren von `['users']` nach dem Erstellen eines Benutzers erfasst Aufrufer von `list` + `count` + `getUser`.
-- **Tags für Nicht-React-Clients verwenden** — leichter nachzuvollziehen als Key-Muster.
-- **Mutierende Aufrufe nicht cachen.** `delete` / `update` sollten niemals aus dem Cache lesen.
+- **`refetchOnWindowFocus: true`** für Dashboards und Admin-Oberflächen — hält Daten aktuell, wenn man zu einem Tab zurückkehrt.
+- **Optimistische Updates** für Mutationen mit schnellem Feedback — aber nach Abschluss immer invalidieren, um wieder mit dem Server-Zustand übereinzustimmen.
+- **Nach Mutationen mit dem breitesten sinnvollen Key invalidieren** — das Invalidieren von `['users']` nach dem Anlegen eines Benutzers erfasst Aufrufer von `list` + `count` + `getUser`.
+- **Tags für Nicht-React-Clients verwenden** — leichter nachvollziehbar als Key-Muster.
+- **Keine mutierenden Aufrufe cachen.** `delete` / `update` sollten niemals aus dem Cache lesen.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **`staleTime: 0` überall.** Macht Caching zunichte; jeder Mount löst einen Refetch aus.
-- **`cacheTime: Infinity`.** Der Cache wächst unbegrenzt; der erste Aufruf nach einem Neuladen der Seite ist ohnehin kalt.
-- **Manuelle Cache-Schreibvorgänge aus mehreren Komponenten.** Verwenden Sie Invalidierung; manuelle Schreibvorgänge driften auseinander.
-- **Paginierte Listen ohne seitenbewusste Keys cachen.** `[users, list, {page: 1}]` und `[users, list, {page: 2}]` müssen separate Keys sein.
-- **Nach jedem Tastenanschlag invalidieren.** Entprellen (Debounce) oder auf `onBlur` verschieben.
+- **Überall `staleTime: 0`.** Macht das Caching wirkungslos; jeder Mount löst einen Refetch aus.
+- **`cacheTime: Infinity`.** Der Cache wächst unbegrenzt; der erste Aufruf nach einem Seiten-Reload ist ohnehin kalt.
+- **Manuelle Cache-Schreibvorgänge aus mehreren Komponenten.** Verwenden Sie Invalidierung; manuelle Schreibvorgänge laufen auseinander.
+- **Paginierte Listen ohne seitenabhängige Keys cachen.** `[users, list, {page: 1}]` und `[users, list, {page: 2}]` müssen getrennte Keys sein.
+- **Nach jedem Tastenanschlag invalidieren.** Nutzen Sie Debouncing oder wechseln Sie zu `onBlur`.
 
 ## Siehe auch {#see-also}
 

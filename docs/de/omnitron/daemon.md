@@ -6,7 +6,7 @@ title: "Daemon-Dienst"
 description: "Der langlebige Supervisor – sein Lebenszyklus, Zustand und seine RPC-Schnittstelle."
 locale: "de"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "b30f0cebbd1a4b26"
+canonicalSha256: "6e0667d490a8d438"
 ---
 
 # Daemon-Dienst {#daemon}
@@ -244,7 +244,7 @@ Das Console-Gateway überschreibt `X-Forwarded-For` und `X-Real-IP` bei HTTP und
 
 Der Daemon registriert `@Service({ name: 'OmnitronDaemon' })` am
 Netron-Bus. Verifiziert anhand von
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Der Daemon prüft bei jeder Anfrage diese Rollen:
 

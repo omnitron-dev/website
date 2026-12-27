@@ -2,33 +2,29 @@
 sidebar_position: 6
 id: "vi/frontend/netron/caching"
 slug: "/vi/docs/frontend/netron/caching"
-title: "Bộ nhớ đệm"
-description: "Bộ nhớ đệm LRU, cơ chế stale-while-revalidate và vô hiệu hóa theo tag."
+title: "Bộ nhớ đệm (Caching)"
+description: "Bộ nhớ đệm LRU, stale-while-revalidate và vô hiệu hóa theo thẻ (tag invalidation)."
 locale: "vi"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "e41e5fa6d7a7bd78"
+canonicalSha256: "d8b21813dec01133"
 ---
 
-# Bộ nhớ đệm {#caching}
+# Bộ nhớ đệm (Caching) {#caching}
 
-netron-browser lưu cache các phản hồi HTTP thông qua **giao diện HTTP fluent** (`HttpCacheManager`); netron-react bổ sung thêm một tầng query cache ở phía trên với các subscription nhận biết React.
+netron-browser lưu đệm các phản hồi HTTP thông qua **fluent HTTP interface** (`HttpCacheManager`); netron-react bổ sung thêm một lớp bộ nhớ đệm truy vấn (query cache) ở phía trên với cơ chế đăng ký nhận cập nhật nhận biết được React.
 
-## Hai tầng cache {#two-cache-layers}
+## Hai lớp bộ nhớ đệm {#two-cache-layers}
 
-| Tầng | Khi nào sử dụng |
-| ----- | ----------- |
-| **Fluent cache của netron-browser** (`HttpCacheManager`) | Vanilla JS / web worker / các HTTP client không dùng React |
-| **QueryCache của netron-react** | Ứng dụng React — được sử dụng bởi `useQuery` |
+| Lớp | Khi nào sử dụng |
+| --- | --------------- |
+| **netron-browser fluent cache** (`HttpCacheManager`) | Vanilla JS / web workers / các HTTP client không dùng React |
+| **netron-react QueryCache** | Ứng dụng React — được sử dụng bởi `useQuery` |
 
-Cả hai đều dùng chung ngữ nghĩa về TTL / stale-while-revalidate / vô hiệu hóa theo tag. Chỉ chọn một tầng — không cache hai lần.
+Cả hai lớp đều dùng chung ngữ nghĩa về TTL / stale-while-revalidate / vô hiệu hóa theo thẻ (tag invalidation). Chỉ nên chọn một lớp — đừng lưu đệm hai lần (double-cache).
 
-> Fluent cache là tùy chọn bật theo từng lời gọi (`.cache(...)`) trên một
-> service lấy qua `peer.queryFluentInterface(...)`. Luồng cơ bản
-> `createClient()` / `HttpClient` **không** lưu cache —
-> các tùy chọn `http.caching` / `http.cacheTTL` của nó hiện tại
-> không có tác dụng.
+> Fluent cache là tùy chọn kích hoạt theo từng lời gọi (`.cache(...)`) trên một service lấy qua `peer.queryFluentInterface(...)`. Luồng `createClient()` / `HttpClient` cơ bản **không** thực hiện lưu đệm — các tùy chọn `http.caching` / `http.cacheTTL` của nó hiện chưa có tác dụng.
 
-## QueryCache của netron-react {#netron-react-querycache}
+## netron-react QueryCache {#netron-react-querycache}
 
 Được sử dụng tự động bởi mọi `useQuery` / `useService(...).x.useQuery`:
 
@@ -43,18 +39,18 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 ```
 
 | Tùy chọn | Mặc định | Ý nghĩa |
-| ------ | ------- | ------- |
-| `staleTime` | `0` | Dữ liệu được coi là mới (fresh) trong N ms; khi còn mới, sẽ không refetch lúc subscribe |
-| `cacheTime` | `5 * 60_000` | Xóa khỏi cache sau N ms kể từ khi subscriber cuối cùng unmount |
-| `refetchOnMount` | `true` | Refetch khi một component mount và subscribe vào key này |
-| `refetchOnWindowFocus` | `false` | Refetch khi tab lấy lại focus |
-| `refetchOnReconnect` | `true` | Refetch khi WS / mạng kết nối lại |
-| `refetchInterval` | `false` | Refetch định kỳ theo đơn vị ms |
-| `enabled` | `true` | Bỏ qua query khi giá trị là `false` |
-| `placeholderData` | — | Giá trị khởi tạo trước lần fetch đầu tiên |
-| `select` | — | Biến đổi `data` cho từng subscription |
+| -------- | -------- | ------- |
+| `staleTime` | `0` | Dữ liệu được coi là mới (fresh) trong N ms; khi còn mới, không tải lại (refetch) khi đăng ký theo dõi |
+| `cacheTime` | `5 * 60_000` | Xóa khỏi bộ nhớ đệm sau N ms kể từ khi subscriber cuối cùng hủy gắn kết (unmount) |
+| `refetchOnMount` | `true` | Tải lại khi một component được gắn kết (mount) và đăng ký theo dõi khóa này |
+| `refetchOnWindowFocus` | `false` | Tải lại khi tab lấy lại tiêu điểm (focus) |
+| `refetchOnReconnect` | `true` | Tải lại khi kết nối WS / mạng được khôi phục |
+| `refetchInterval` | `false` | Chu kỳ tải lại định kỳ tính bằng ms |
+| `enabled` | `true` | Bỏ qua truy vấn khi giá trị là `false` |
+| `placeholderData` | — | Giá trị ban đầu trước lần tải đầu tiên |
+| `select` | — | Biến đổi `data` cho từng lượt đăng ký |
 
-### Khóa cache {#cache-key}
+### Khóa bộ nhớ đệm (Cache key) {#cache-key}
 
 Được tạo từ `[service, method, args]`:
 
@@ -68,10 +64,9 @@ users.getUser.useQuery(['u_42']);
 users.getUser.useQuery(['u_43']);
 ```
 
-Các tham số args được so sánh bằng deep-equal — `{a:1, b:2}` và `{b:2, a:1}`
-khớp nhau.
+Các tham số `args` được so sánh bằng đẳng thức sâu (deep-equal) — `{a:1, b:2}` và `{b:2, a:1}` khớp với nhau.
 
-### Truy cập cache bằng code {#programmatic-cache-access}
+### Truy cập bộ nhớ đệm theo lập trình {#programmatic-cache-access}
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -99,47 +94,50 @@ function CacheManager() {
 }
 ```
 
-Các phương thức lọc theo phong cách TanStack nằm trên **client**; các
-phương thức đọc/ghi cấp thấp nằm trên **QueryCache**
-(`client.getQueryCache()`):
+Các phương thức lọc theo kiểu TanStack nằm trên **client**; các phương thức đọc/ghi cấp thấp nằm trên **QueryCache** (`client.getQueryCache()`):
 
 | Phương thức | Nằm trên | Tác dụng |
-| ------ | -------- | ------ |
-| `getQueryCache().get(key)` | cache | Đọc dữ liệu đã cache mà không cần subscribe |
-| `getQueryCache().set(key, data)` | cache | Ghi trực tiếp vào cache và thay thế các lượt đọc đang thực thi (in-flight) cho key đó |
-| `getQueryCache().setError(key, error)` | cache | Ghi nhận trạng thái lỗi tường minh trên mục query |
-| `invalidateQueries(filters)` | client | Đánh dấu các regular query và infinite query khớp bộ lọc là stale trong khi vẫn giữ hiển thị giá trị đã cache; các subscriber đang hoạt động sẽ refetch (infinite query làm mới các trang đang giữ theo thứ tự và commit cùng lúc) |
-| `removeQueries(filters)` | client | Xóa khỏi cache |
-| `cancelQueries(filters)` | client | Hủy các query đang thực thi (in-flight) khớp bộ lọc |
-| `prefetchQuery(key, fetcher)` | client | Làm ấm cache mà không cần render |
-| `clear()` | client | Xóa toàn bộ dữ liệu |
+| ----------- | -------- | -------- |
+| `getQueryCache().get(key)` | cache | Đọc dữ liệu đã lưu đệm mà không đăng ký theo dõi |
+| `getQueryCache().set(key, data)` | cache | Ghi trực tiếp vào bộ nhớ đệm và thay thế các lượt đọc đang thực thi (in-flight) cho khóa đó |
+| `getQueryCache().setError(key, error)` | cache | Ghi nhận một trạng thái lỗi rõ ràng trên mục truy vấn |
+| `invalidateQueries(filters)` | client | Đánh dấu các truy vấn thông thường và truy vấn vô hạn (infinite query) khớp bộ lọc là cũ (stale) trong khi vẫn giữ giá trị đã lưu đệm hiển thị; các subscriber đang hoạt động sẽ tải lại (truy vấn vô hạn làm mới các trang đang giữ theo đúng thứ tự và xác nhận cùng nhau) |
+| `removeQueries(filters)` | client | Xóa khỏi bộ nhớ đệm |
+| `cancelQueries(filters)` | client | Hủy bỏ các truy vấn đang thực thi khớp bộ lọc |
+| `prefetchQuery(key, fetcher)` | client | Làm nóng (warm) bộ nhớ đệm mà không cần render |
+| `clear()` | client | Xóa toàn bộ |
 
-Các thao tác ghi trực tiếp (`set`) và vô hiệu hóa sẽ thay thế các lượt đọc đang thực thi và phát tín hiệu hủy để phản hồi đến muộn từ một yêu cầu trước đó không thể ghi đè lên trạng thái mới hơn. Regular query và infinite query lưu trữ các mục cache riêng biệt, trong khi các phương thức lọc trên client (`invalidateQueries`, `removeQueries`, `cancelQueries`) đều khớp cả hai loại bằng cùng một `QueryFilters`.
+Các thao tác ghi trực tiếp (`set`) và vô hiệu hóa sẽ thay thế những lượt đọc đang thực thi và phát tín hiệu hủy để phản hồi đến muộn từ yêu cầu trước đó không thể ghi đè lên trạng thái mới hơn. Truy vấn thông thường và truy vấn vô hạn lưu các mục bộ nhớ đệm tách biệt, trong khi các phương thức lọc trên client (`invalidateQueries`, `removeQueries`, `cancelQueries`) đều khớp với cả hai bằng cùng một `QueryFilters`.
 
 ### Ranh giới tài khoản và quyền hạn {#account-and-permission-boundaries}
 
-Việc thay đổi thông tin xác thực trên một transport hiện có không
-tự động phân vùng `QueryCache`. Để ngăn dữ liệu đọc đã cache của một tài khoản hoặc vai trò xuất hiện sau khi chuyển đổi người dùng hoặc thu hồi quyền truy cập:
+Sau khi lớp truyền tải hoàn tất mọi thao tác làm mới token, mã trạng thái cuối cùng `401` hoặc `403` sẽ xóa cả mục thông thường lẫn mục vô hạn cho đúng khóa truy vấn đó (bao gồm các trang đang giữ và con trỏ) đồng thời loại bỏ mọi bản sao đang hiển thị qua `keepPreviousData`. Một sự cố gián đoạn tạm thời có thể vẫn giữ phản hồi thành công gần nhất hiển thị, trong khi một khi quyền truy cập đã bị từ chối thì sự cố gián đoạn sau đó sẽ giữ kết quả ở trạng thái trống.
 
-- Đưa thông tin tài khoản hoặc phạm vi quyền đang hoạt động vào query key khi các chế độ xem đã cache có thể tồn tại qua lần thay đổi danh tính.
-- Tắt `keepPreviousData` qua các ranh giới workspace hoặc phân quyền.
-- Gọi `client.clear()`, khởi tạo một `NetronReactClient` mới, hoặc remount
-  `NetronProvider` / `MultiBackendProvider` với một React `key` mới khi đăng xuất
-  hoặc chuyển đổi tài khoản.
+Khi máy chủ đẩy sự kiện thu hồi quyền truy cập trước lần đọc tiếp theo, hãy đánh dấu khóa bị ảnh hưởng ngay lập tức:
 
-Để cập nhật một giá trị đã cache theo hàm, hãy thực hiện đọc rồi ghi:
+```typescript
+const key = ['documents', workspaceId, documentId] as const;
+client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
+```
+
+`setError` sẽ hủy các lượt đọc đang chờ cho khóa đó để phản hồi đến muộn không thể điền lại dữ liệu vào bộ nhớ đệm, và các observer sẽ bỏ qua `initialData` và `placeholderData` trong suốt thời gian trạng thái từ chối được lưu đệm cho đến khi có một lượt đọc thành công tiếp theo hoặc thao tác ghi tường minh.
+
+Việc thay đổi thông tin xác thực trên một lớp truyền tải hiện có vẫn không tự động phân vùng `QueryCache`. Để ngăn dữ liệu đọc đã lưu đệm của một tài khoản hoặc vai trò này xuất hiện sau khi chuyển người dùng hoặc thu hồi quyền truy cập:
+
+- Đưa phạm vi tài khoản hoặc quyền hạn đang hoạt động vào khóa truy vấn khi các chế độ xem đã lưu đệm có thể tồn tại qua lần thay đổi danh tính.
+- Tắt `keepPreviousData` khi vượt qua ranh giới workspace hoặc phân quyền.
+- Gọi `client.clear()`, khởi tạo một `NetronReactClient` mới, hoặc gắn kết lại (remount) `NetronProvider` / `MultiBackendProvider` với một React `key` mới khi đăng xuất hoặc chuyển tài khoản.
+
+Để vá (patch) một giá trị đã lưu đệm theo kiểu hàm, hãy thực hiện đọc-rồi-ghi:
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
 cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 ```
 
-### Các mẫu bộ lọc {#filter-patterns}
+### Mẫu bộ lọc {#filter-patterns}
 
-Các phương thức lọc của client nhận vào một đối tượng `QueryFilters` —
-`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`.
-Mặc định `queryKey` khớp theo tiền tố; thêm `exact: true` để
-khớp chính xác.
+Các phương thức lọc của client nhận một đối tượng `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. Mặc định `queryKey` khớp theo tiền tố (prefix match); thêm `exact: true` để khớp chính xác hoàn toàn.
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -148,10 +146,9 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-Dạng hàm `predicate` cho phép bạn vô hiệu hóa theo tuổi dữ liệu,
-trạng thái hoặc bất kỳ điều kiện tùy chỉnh nào.
+Dạng hàm `predicate` cho phép bạn vô hiệu hóa theo độ tuổi dữ liệu, trạng thái hoặc bất kỳ điều kiện tùy chỉnh nào.
 
-## Cơ chế Stale-while-revalidate {#stale-while-revalidate}
+## Stale-while-revalidate {#stale-while-revalidate}
 
 ```tsx
 users.getUser.useQuery([userId], {
@@ -160,7 +157,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-Luồng xử lý khi component mount:
+Luồng xử lý khi component được gắn kết (mount):
 
 ```mermaid
 flowchart LR
@@ -172,9 +169,7 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-`isStale` được trả về trong kết quả — các component có thể hiển thị một
-chỉ báo "đang làm mới" nhẹ nhàng trong lúc stale-while-revalidate
-đang chạy.
+`isStale` được cung cấp trong kết quả — các component có thể hiển thị một chỉ báo "đang làm mới" nhẹ nhàng trong khi cơ chế stale-while-revalidate chạy ngầm.
 
 ## Cập nhật lạc quan (Optimistic updates) {#optimistic-updates}
 
@@ -209,17 +204,16 @@ const updateProfile = users.updateProfile.useMutation({
 });
 ```
 
-Quy trình mẫu:
-1. **Hủy (Cancel)** để tránh xung đột với các lượt fetch đang thực thi.
-2. **Chụp ảnh trạng thái (Snapshot)** để phục vụ rollback.
-3. **Ghi lạc quan (Optimistic write)** để phản hồi UI tức thì.
-4. **Rollback khi có lỗi** — khôi phục lại snapshot.
-5. **Vô hiệu hóa khi hoàn tất (Invalidate on settled)** — đồng bộ lại với dữ liệu chuẩn từ server.
+Quy trình chuẩn:
+1. **Hủy (Cancel)** để tránh xung đột (race condition) với các lượt tải đang thực thi.
+2. **Chụp ảnh trạng thái (Snapshot)** để khôi phục (rollback) khi cần.
+3. **Ghi lạc quan (Optimistic write)** để phản hồi giao diện tức thì.
+4. **Khôi phục khi lỗi (Rollback on error)** — phục hồi lại bản snapshot.
+5. **Vô hiệu hóa khi hoàn tất (Invalidate on settled)** — đồng bộ lại với dữ liệu chuẩn từ máy chủ.
 
-## Vô hiệu hóa theo tag {#tag-based-invalidation}
+## Vô hiệu hóa theo thẻ (Tag-based invalidation) {#tag-based-invalidation}
 
-Đối với các HTTP client không dùng React, hãy gắn một `HttpCacheManager` vào
-peer và gắn tag cho các lời gọi thông qua phương thức fluent `.cache({ tags })`:
+Đối với các HTTP client không dùng React, hãy gắn một `HttpCacheManager` vào peer và gắn thẻ cho các lời gọi thông qua phương thức fluent `.cache({ tags })`:
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -247,18 +241,16 @@ cache.invalidate(['user:u_42']);
 cache.invalidate(['tier:pro']);
 ```
 
-Tag là các chuỗi tùy ý — các mẫu phổ biến gồm:
+Thẻ (tag) là các chuỗi tùy ý — các mẫu phổ biến gồm:
 
-- `user:<id>` — vô hiệu hóa các query của một người dùng
-- `tenant:<id>` — vô hiệu hóa các query của một tenant
-- `entity:<type>` — vô hiệu hóa một collection
-- `feature:<flag>` — vô hiệu hóa khi một flag thay đổi trạng thái
+- `user:<id>` — vô hiệu hóa các truy vấn của một người dùng
+- `tenant:<id>` — vô hiệu hóa các truy vấn của một tenant
+- `entity:<type>` — vô hiệu hóa một tập hợp thực thể (collection)
+- `feature:<flag>` — vô hiệu hóa khi một cờ tính năng (flag) đổi trạng thái
 
-Một mục cache có thể mang nhiều tag; việc vô hiệu hóa bất kỳ tag nào
-cũng sẽ xóa mục đó. `cache.invalidate()` cũng chấp nhận một key dạng
-`RegExp` hoặc chuỗi `'prefix*'` để vô hiệu hóa theo mẫu.
+Một mục trong bộ nhớ đệm có thể mang nhiều thẻ; chỉ cần vô hiệu hóa bất kỳ thẻ nào trong số đó là mục sẽ bị xóa. `cache.invalidate()` cũng chấp nhận một khóa dạng `RegExp` hoặc chuỗi `'prefix*'` để vô hiệu hóa theo mẫu.
 
-## Nạp trước dữ liệu (Prefetching) {#prefetching}
+## Tải trước (Prefetching) {#prefetching}
 
 ```tsx
 import { useNetronClient, useService } from '@omnitron-dev/netron-react';
@@ -282,12 +274,11 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-Khi người dùng di chuột lên một liên kết, hãy prefetch dữ liệu của trang đích để
-trang đó render ngay lập tức.
+Khi người dùng di chuột qua một liên kết, hãy tải trước dữ liệu của trang đích để giao diện hiển thị tức thì.
 
-## Thống kê cache {#cache-stats}
+## Thống kê bộ nhớ đệm {#cache-stats}
 
-`HttpCacheManager` dạng fluent cung cấp các số liệu thống kê hit/miss:
+`HttpCacheManager` cung cấp các số liệu thống kê trúng/trượt (hit/miss):
 
 ```typescript
 const stats = cache.getStats();
@@ -295,49 +286,35 @@ const stats = cache.getStats();
 //   { entries, hits, misses, hitRate, sizeBytes, activeRevalidations }
 ```
 
-Hiển thị trong devtools hoặc một bảng điều khiển số liệu.
+Hiển thị các số liệu này trong devtools hoặc bảng điều khiển giám sát (metrics dashboard).
 
-## Tương thích với React Query {#react-query-parity}
+## Tương đồng với React Query {#react-query-parity}
 
-API QueryCache của netron-react được thiết kế có chủ đích để tương thích ở mức cao với
-TanStack Query — nếu bạn từng dùng React Query, mô hình tư duy sẽ hoàn toàn tương đồng. Những điểm khác biệt:
+API QueryCache của netron-react được thiết kế có chủ đích để tương thích với TanStack Query ở mức cao — nếu bạn đã từng dùng React Query, mô hình tư duy sẽ hoàn toàn giữ nguyên. Các điểm khác biệt gồm:
 
-- Cache key là `[service, method, args]` chứ không phải dạng tự do.
-- Được vận hành bởi netron-browser thay vì raw fetch.
-- Subscribe thông qua các hook `useService` / `useQuery`; cấu trúc trả về giống nhau.
+- Khóa bộ nhớ đệm là `[service, method, args]` chứ không phải dạng tự do.
+- Được hậu thuẫn bởi netron-browser, không phải `fetch` thuần.
+- Đăng ký theo dõi thông qua các hook `useService` / `useQuery`; cấu trúc trả về tương tự nhau.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **`staleTime` ≥ 30 s** cho hầu hết các query đọc dữ liệu — giúp tránh những lần
-  refetch không cần thiết.
-- **`refetchOnWindowFocus: true`** cho dashboard và các giao diện quản trị —
-  giữ dữ liệu luôn mới sau khi quay lại tab.
-- **Optimistic updates** cho các mutation cần phản hồi nhanh — nhưng
-  luôn vô hiệu hóa khi hoàn tất (on settled) để hội tụ về dữ liệu chuẩn trên server.
-- **Vô hiệu hóa theo key rộng nhất hợp lý** sau các mutation —
-  vô hiệu hóa `['users']` sau khi tạo người dùng sẽ bao phủ cả các bên gọi `list`
-  + `count` + `getUser`.
-- **Sử dụng tag cho các client không dùng React** — dễ suy luận và quản lý
-  hơn so với các mẫu key.
-- **Không cache các lời gọi thay đổi dữ liệu.** `delete` / `update` tuyệt đối
-  không được đọc từ cache.
+- **`staleTime` ≥ 30 giây** cho hầu hết các truy vấn đọc — tiết kiệm các lượt tải lại không cần thiết.
+- **`refetchOnWindowFocus: true`** cho các bảng điều khiển (dashboard) và giao diện quản trị — giữ dữ liệu luôn mới sau khi quay lại tab.
+- **Cập nhật lạc quan (Optimistic updates)** cho các mutation cần phản hồi nhanh — nhưng luôn vô hiệu hóa khi hoàn tất (on settled) để hội tụ về đúng trạng thái trên máy chủ.
+- **Vô hiệu hóa theo khóa rộng nhất hợp lý** sau các mutation — vô hiệu hóa `['users']` sau khi tạo người dùng sẽ bao phủ cả các nơi gọi `list` + `count` + `getUser`.
+- **Dùng thẻ (tag) cho các client không dùng React** — dễ suy luận và quản lý hơn so với các mẫu khóa.
+- **Không lưu đệm các lời gọi ghi/thay đổi dữ liệu.** `delete` / `update` không bao giờ được đọc từ bộ nhớ đệm.
 
 ## Các mẫu cần tránh (Anti-patterns) {#anti-patterns}
 
-- **Đặt `staleTime: 0` ở mọi nơi.** Làm mất tác dụng của cache; mỗi lần mount
-  đều refetch.
-- **Đặt `cacheTime: Infinity`.** Cache phình to không giới hạn; dù sao thì lần gọi
-  đầu tiên sau khi tải lại trang vẫn là cold fetch.
-- **Ghi cache thủ công từ nhiều component.** Hãy dùng
-  cơ chế vô hiệu hóa; ghi thủ công rất dễ bị lệch dữ liệu.
-- **Cache danh sách phân trang mà không có key theo trang.**
-  `[users, list, {page: 1}]` và `[users, list, {page: 2}]`
-  phải là các key riêng biệt.
-- **Vô hiệu hóa sau mỗi lần gõ phím.** Hãy debounce hoặc chuyển sang
-  `onBlur`.
+- **Đặt `staleTime: 0` ở mọi nơi.** Làm mất tác dụng của bộ nhớ đệm; mỗi lần mount đều tải lại.
+- **Đặt `cacheTime: Infinity`.** Bộ nhớ đệm phình to không giới hạn; trong khi lần gọi đầu tiên sau khi tải lại trang vẫn là trạng thái lạnh (cold).
+- **Ghi thủ công vào bộ nhớ đệm từ nhiều component.** Hãy dùng cơ chế vô hiệu hóa; ghi thủ công rất dễ gây lệch dữ liệu.
+- **Lưu đệm danh sách phân trang mà không có khóa theo trang.** `[users, list, {page: 1}]` và `[users, list, {page: 2}]` phải là các khóa tách biệt.
+- **Vô hiệu hóa sau mỗi lần nhấn phím.** Hãy debounce hoặc chuyển sang `onBlur`.
 
 ## Xem thêm {#see-also}
 
-- [Browser client](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — `HttpCacheManager` fluent / `.cache()`
+- [Trình khách trình duyệt (Browser client)](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — `HttpCacheManager` / `.cache()` theo giao diện fluent
 - [netron-react](./react.md) — `useQuery` / `useMutation`
-- [Multi-backend](./multi-backend.md) — dùng chung cache trên nhiều backend
+- [Đa backend (Multi-backend)](./multi-backend.md) — bộ nhớ đệm dùng chung giữa nhiều backend

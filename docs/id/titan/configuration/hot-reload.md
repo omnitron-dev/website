@@ -6,7 +6,7 @@ title: "Hot Reload Konfigurasi"
 description: "Ubah konfigurasi tanpa restart — kapan digunakan, cara kerjanya, dan hal-hal yang perlu diwaspadai."
 locale: "id"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "46185e8ef954d897"
+canonicalSha256: "af876682b7228e66"
 ---
 
 # Hot Reload Konfigurasi {#configuration-hot-reload}
@@ -20,7 +20,7 @@ Model ini sengaja dibuat sederhana, dan ada baiknya memahami bentuknya sebelum A
 - Perubahan file memuat ulang dan memvalidasi ulang **seluruh** konfigurasi serta memicu **satu** event — tidak ada diffing per kunci daun.
 
 Bagian selanjutnya pada halaman ini membahas masing-masing hal tersebut secara mendetail, dengan referensi sumber ke
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.40/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.41/packages/titan/src/modules/config).
 
 ## Kapan hot reload adalah alat yang tepat {#when-hot-reload-is-the-right-tool}
 

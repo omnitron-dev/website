@@ -5,7 +5,7 @@ title: "titan-auth Modülü"
 description: "JWT doğrulamasını yapılandırın ve kimliği doğrulanmış kimlik bilgilerini Titan servis çağrılarına bağlayın."
 locale: "tr"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "293dbae06444425b"
+canonicalSha256: "61cefa5ae222f323"
 ---
 
 # titan-auth {#titan-auth}
@@ -83,7 +83,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | `RecoveryDomain` değerleri (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` vb.) genelinde alan ayrımlı Ed25519 imzalama ve doğrulama |
 | `parseRecoveryReceipt(value, intent)` | Kalıcı bir `'applied' \| 'fenced'` `RecoveryReceipt` belgesini kaynak `RecoveryIntent` ile doğrular |
 
-Kimlik bilgisi güncellemesini, oturum iptalini ve son makbuzu (receipt) tüm uygulama replikaları tarafından paylaşılan tek bir veritabanı işleminde (transaction) tutun. Bir yanıt kaybolduğunda, özgün işlemi kullanarak makbuzu arayın. Netron, kurtarma yüklerini denetim izinden hariç tutar. Tarayıcıya bakan işleyiciler gerçek istek kaynağını kontrol etmek için `@omnitron-dev/titan/netron/auth` içindeki `readRequestOrigin` işlevini kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul ölçütleri](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Kimlik bilgisi güncellemesini, oturum iptalini ve son makbuzu (receipt) tüm uygulama replikaları tarafından paylaşılan tek bir veritabanı işleminde (transaction) tutun. Bir yanıt kaybolduğunda, özgün işlemi kullanarak makbuzu arayın. Netron, kurtarma yüklerini denetim izinden hariç tutar. Tarayıcıya bakan işleyiciler gerçek istek kaynağını kontrol etmek için `@omnitron-dev/titan/netron/auth` içindeki `readRequestOrigin` işlevini kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul ölçütleri](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Hızlı başlangıç {#quickstart}
 

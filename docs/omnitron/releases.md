@@ -1371,7 +1371,13 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+
+For additive PostgreSQL migrations that require staging a compatible same-SDK
+return release (`xec recovery-handlers`), verifying historical registry
+migration programs (`reviewRegistryCliRelease`) and coordinating an enrolled
+PostgreSQL data owner (`xec migrate-release`), see
+[Reviewed additive PostgreSQL migrations](./migrations.md#reviewed-additive-postgres-migrations).
 
 ### Verify the next daemon startup {#verify-daemon-startup}
 

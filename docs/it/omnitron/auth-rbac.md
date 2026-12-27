@@ -6,7 +6,7 @@ title: "Autenticazione e RBAC"
 description: "Autenticazione, sessioni, JWT, ruoli RBAC, propagazione del contesto RLS."
 locale: "it"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "9c26c97a05c68721"
+canonicalSha256: "bddece20149e2ca4"
 ---
 
 # Autenticazione e RBAC {#auth-rbac}
@@ -349,7 +349,7 @@ Console attualmente non dispone di un flusso di registrazione o verifica MFA. I 
 
 Prima che l'accesso vada perso, esegui il commissioning dell'installazione, associa l'account dell'applicazione e registra il proprietario in Console. Conserva i codici di recupero offline separatamente dalla passkey. Il recupero è disponibile per quella specifica installazione e per quell'account associato.
 
-Durante il recupero, il proprietario esamina l'account e l'operazione in Console e conferma con la passkey e un codice inutilizzato. L'applicazione riceve la password sostitutiva, revoca le sessioni esistenti dell'account e registra l'esito nella stessa transazione. Dopo una risposta persa, le repliche dell'applicazione possono leggere la ricevuta firmata relativa all'operazione originale. L'annullamento deve tenere conto di una modifica di cui l'applicazione ha già eseguito il commit. [Integrazione applicativa](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocollo di commissioning e recupero](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Durante il recupero, il proprietario esamina l'account e l'operazione in Console e conferma con la passkey e un codice inutilizzato. L'applicazione riceve la password sostitutiva, revoca le sessioni esistenti dell'account e registra l'esito nella stessa transazione. Dopo una risposta persa, le repliche dell'applicazione possono leggere la ricevuta firmata relativa all'operazione originale. L'annullamento deve tenere conto di una modifica di cui l'applicazione ha già eseguito il commit. [Integrazione applicativa](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocollo di commissioning e recupero](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Autenticazione in WebSocket {#auth-in-websockets}
 

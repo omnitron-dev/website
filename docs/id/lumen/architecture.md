@@ -5,7 +5,7 @@ title: "Arsitektur Lumen"
 description: "Ikuti alur dokumen melalui penguraian, proyeksi akses, rendering statis, pencarian lokal, dan aktivasi peramban."
 locale: "id"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Arsitektur Lumen {#lumen-architecture}
@@ -111,7 +111,7 @@ identitas Prism yang tidak dapat diubah, `externalSsrStyles: true`, `cacheSsrThe
 `singleClientStylesheet: true`, dan `compactCodeLines: true` menduplikasi ulang
 CSS umum dan pembungkus baris di seluruh halaman. Konsumen terprogram membungkus pemuatan korpus,
 pemeriksaan, dan rendering dalam `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderer statis](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderer statis](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Format dan titik masuk runtime {#formats-and-runtime-entry-points}
 

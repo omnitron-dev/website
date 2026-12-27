@@ -6,7 +6,7 @@ title: "6. Bereitstellung"
 description: "Paketieren Sie die Tutorial-API und das Portal, führen Sie Datenbankmigrationen aus und stellen Sie beides über einen gemeinsamen HTTPS-Origin bereit."
 locale: "de"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "a921a7a0092f38ca"
+canonicalSha256: "bc8f66debbbfd85c"
 ---
 
 # Schritt 6 — Deployment {#step-6-deploy}
@@ -21,7 +21,7 @@ Migrations-CLI als Runtime-Abhängigkeit der API, damit sie in das
 Deployment-Verzeichnis gelangt.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.40
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.41
 pnpm install
 ```
 

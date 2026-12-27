@@ -201,17 +201,39 @@ import {
   toHtmlSsr,
   toCleanMarkdown,
   toTypst,
+  projectTextRange,
+  type LumenTextNode,
 } from '@omnitron-dev/lumen-ast';
 
 const ast = await parseDocument('# Heading {#intro}\n\nInline $E = mc^2$.\n', 'docs/intro.md');
 const html = toHtmlSsr(ast);
 const markdown = toCleanMarkdown(ast);
 const typst = toTypst(ast);
+
+export function sliceRenderedRange(
+  input: string,
+  leaf: LumenTextNode,
+  renderedText: string,
+  from: number,
+  to: number,
+) {
+  const projected = projectTextRange(input, leaf, renderedText, 'text', { from, to });
+  return projected.kind === 'exact'
+    ? input.slice(projected.source.from, projected.source.to)
+    : undefined;
+}
 ```
+
+`projectTextRange(input, leaf, rendered, space, range)` maps zero-based
+half-open UTF-16 ranges (`LumenTextRange`) in either direction (`'text'` →
+`'source'` or `'source'` → `'text'`), admitting only CRLF/CR → LF line-ending
+normalization and returning `{ kind: 'unavailable', reason }` whenever positions
+are missing, text was transformed, bounds are invalid or a boundary splits a
+CRLF/surrogate pair.
 
 | Entry point | Key exports |
 | --- | --- |
-| `@omnitron-dev/lumen-ast` | `parseDocument`, `parseDocumentSync`, `toHtmlSsr`, `toHtmlTree`, `toCleanMarkdown`, `toTypst`, `buildTableOfContents`, `validateFrontmatter`, `createDocumentAccessPredicate`, `LumenMacroRegistry`, `LumenHighlighter` |
+| `@omnitron-dev/lumen-ast` | `parseDocument`, `parseDocumentSync`, `toHtmlSsr`, `toHtmlTree`, `toCleanMarkdown`, `toTypst`, `projectTextRange`, `buildTableOfContents`, `validateFrontmatter`, `createDocumentAccessPredicate`, `LumenMacroRegistry`, `LumenHighlighter` |
 | `@omnitron-dev/lumen-ast/execution` & `./execution/limits` | `evaluatePlayground`, `PLAYGROUND_LIMITS` (`codeBytes: 65_536`, `resultBytes: 65_536`, `memoryBytes: 16 MiB`, `timeoutMs: 1850`, `maxTimeoutMs: 5000`) |
 | `@omnitron-dev/lumen-ast/typst` | `compileTypst`, `PdfOptions` |
 | `@omnitron-dev/lumen-ast/islands` | `serializeIslandProps`, `parseIslandProps`, `parseHydrationTrigger`, `MAX_ISLAND_PROPS_BYTES`, `HydrationTrigger` |

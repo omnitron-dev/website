@@ -6,7 +6,7 @@ title: "Hızlı Başlangıç"
 description: "Bir Titan servisini derleyin, bir HTTP aktarımı bağlayın ve onu tipli bir istemciden çağırın."
 locale: "tr"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "decaeef9b71bf4f5"
+canonicalSha256: "174707079b24c189"
 ---
 
 # İlk servisiniz {#your-first-service}
@@ -20,7 +20,7 @@ Bu örnek veritabanı, Docker veya bir supervisor olmadan çalışır.
 ## Çağrının iç yapısı {#inside-the-call}
 
 İstemci `/netron/invoke` adresine bir `POST` isteği gönderir. Aşağıdaki her iki çağrı da
-aynı sunucuya ulaşmıştır. SDK 0.4.40'dan kaydedilen yanıtları karşılaştırmak için sürümleri
+aynı sunucuya ulaşmıştır. SDK 0.4.41'dan kaydedilen yanıtları karşılaştırmak için sürümleri
 değiştirin. Bu sayfa makinenize hiçbir istek göndermez.
 
 <RequestTrace hydrate="visible" locale="tr" />
@@ -38,7 +38,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.40 @omnitron-dev/netron-browser@0.4.40
+npm install --save-exact @omnitron-dev/titan@0.4.41 @omnitron-dev/netron-browser@0.4.41
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

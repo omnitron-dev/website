@@ -333,7 +333,71 @@ A successful source review still leaves a data compatibility question.
 Run the recovery qualification Pipeline in isolated QA, exercise the new
 writes and check the return release against those rows. Keep the successful
 run ID and probe commit. See the
-[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/README.md#check-three-issued-releases-offline).
+[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/README.md#check-three-issued-releases-offline).
+
+## Reviewed additive PostgreSQL migrations and data owner {#reviewed-additive-postgres-migrations}
+
+Ordinary `preserve` and `seamless` deployment checks reject additions to
+migration history. To apply a reviewed additive PostgreSQL migration across an
+immutable active release **A** (incumbent), a prepared candidate **B** and a
+distinct prepared return release **C** (sharing B's migration history and
+static files while able to serve data written by B), use `pnpm exec xec migrate-release`
+together with an independently installed PostgreSQL data owner on the recipient.
+
+### Prerequisites {#reviewed-additive-prerequisites}
+
+- Separate application and migration database logins with external control over
+  all writers.
+- A verified restore point and audit storage on the controller.
+- Isolated full and interrupted QA rehearsal evidence (including replay) produced
+  by a reviewed Pipeline definition and checked before enrollment.
+- Existing deployments keep their current migration policy until explicitly
+  enrolled; the CLI cannot register a data owner on a host.
+
+### Operator workflow {#reviewed-additive-workflow}
+
+1. **Stage a same-SDK return release (when needed):** use
+   `pnpm exec xec recovery-handlers --dry-run` (then `--review <digest>`) to
+   stage reviewed TypeScript handler replacements against commit B into a
+   private Git ref (`refs/omnitron/recovery/handlers-<review>`), export with
+   `xec recovery-export`, and issue with `xec recovery-issue`. Verify incumbent
+   historical migration programs independently with `reviewRegistryCliRelease`
+   from `@omnitron-dev/omnitron/recovery-review`.
+2. **Qualify the release set:** `pnpm exec xec migrate-release plan` writes a
+   manual Pipeline definition for releases A, B and C and the protocol-3 probe
+   commit (add `--approval` and `--approval-sha256` consistently across `plan`,
+   `enrollment`, `review` and `apply` when using a handler delta).
+3. **Export and compare enrollment inputs:** after the QA Pipeline succeeds,
+   `pnpm exec xec migrate-release enrollment` exports the qualification digest
+   and owner fingerprint (`deploymentAuthorized: false`) before binding the
+   host's data owner.
+4. **Review and apply:** run `pnpm exec xec migrate-release review`, inspect the
+   returned `digest`, then execute `pnpm exec xec migrate-release apply` with
+   `--review <digest>` and a fresh lowercase `--operation-id <uuid>`.
+
+| Disposition | Meaning |
+| --- | --- |
+| `accepted` | Candidate B passed verification and stable readiness (`3` consecutive healthy windows). |
+| `returned` | Incumbent A resumed on the original verified schema, or return release C passed verification on the advanced schema. |
+| `cancelled` | Initial writer fence was refused with proof of no change. |
+| `held` | No proven next action exists; preserve the reservation and inspect via `xec migrate-release status --operation-id <uuid>`. |
+
+### Data owner API — `@omnitron-dev/omnitron/recovery-review` {#data-owner-api}
+
+`@omnitron-dev/omnitron/recovery-review` exports the host-side PostgreSQL data
+owner primitives used by enrolled recipients (`OmnitronPreservedDataOwner` over
+a private `0600` Unix socket under `$OMNITRON_HOME/migration-owner/owner.sock`):
+
+| Export | Responsibility |
+| --- | --- |
+| `createPostgresDataOwner` / `serveMigrationDataOwner` | Bind an approved `MigrationContext` (`qualification`, `layout`), operation UUID, `MigrationDataHost` and `PostgresMigrationStore` to the local authenticated Netron owner socket |
+| `PostgresMigrationFence` / `readPostgresMigrationBarrier` | Fence PostgreSQL writer roles across databases and read barrier state |
+| `PostgresMigrationStore` / `observePostgresMigration` | Persist durable command receipts, verify monthly partitions and observe physical schema/history state |
+| `createPreservedMigrationRunner` / `migrationReviewDigest` | Execute reviewed preserved-migration transitions and compute canonical SHA-256 review digests |
+| `reviewRegistryCliRelease` | Verify historical registry-issued migration programs against source, SDK and lockfile pins (`RegistryCliReleaseRequest`) |
+
+See the [installed data owner contract](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/PRESERVED-MIGRATIONS.md)
+for failure modes, reconciliation rules and recovery boundaries.
 
 ## Programmatic use and responsibility boundaries {#programmatic-use-and-responsibility-boundaries}
 

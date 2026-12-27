@@ -6,7 +6,7 @@ title: "守護程式"
 description: "長期執行的監管程式——其生命週期、狀態與 RPC 介面。"
 locale: "zh-tw"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "b30f0cebbd1a4b26"
+canonicalSha256: "6e0667d490a8d438"
 ---
 
 # 守護程式 {#daemon}
@@ -168,7 +168,7 @@ Console 閘道會在 HTTP 與 WebSocket 上覆寫 `X-Forwarded-For` 與 `X-Real-
 ## RPC 介面 — `OmnitronDaemon` 服務 {#rpc-surface--omnitrondaemon-service}
 
 背景服務會在 Netron 匯流排上註冊 `@Service({ name: 'OmnitronDaemon' })`。已透過
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts) 驗證。
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts) 驗證。
 
 背景服務會對每個請求檢查下列角色：
 

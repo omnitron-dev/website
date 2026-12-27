@@ -6,7 +6,7 @@ title: "Kontextuelle Injection"
 description: "Lösen Sie unterschiedliche Provider basierend auf dem Runtime-Kontext auf – aktueller Benutzer, Umgebung, Feature-Flags, Mandant."
 locale: "de"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "32a1087d8b426eee"
+canonicalSha256: "68ab158a7c82f6ab"
 ---
 
 # Kontextuelle Injection {#contextual-injection}
@@ -14,7 +14,7 @@ canonicalSha256: "32a1087d8b426eee"
 Mit der kontextuellen Injection lässt sich ein einzelnes Token je nach Runtime-Kontext zu **unterschiedlichen Providern** auflösen – abhängig vom aktuellen Benutzer, dem aktiven Mandanten, der Umgebung oder einem Feature-Flag. Dieselbe Abhängigkeit, eine unterschiedliche Implementierung, ausgewählt pro Request oder pro Scope.
 
 Das gesamte Subsystem befindet sich in
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts).
 Es besteht aus vier Bausteinen:
 
 - **`ContextProvider`** – ein Key/Value-Speicher für Kontextwerte

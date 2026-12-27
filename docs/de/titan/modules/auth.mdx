@@ -5,7 +5,7 @@ title: "titan-auth – JWT-Authentifizierung"
 description: "JWT-Verifizierung konfigurieren und authentifizierte Identitäten mit Titan-Serviceaufrufen verbinden."
 locale: "de"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "293dbae06444425b"
+canonicalSha256: "61cefa5ae222f323"
 ---
 
 # titan-auth {#titan-auth}
@@ -82,7 +82,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Domänengetrennte Ed25519-Signierung und -Verifizierung über `RecoveryDomain`-Werte (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` usw.) |
 | `parseRecoveryReceipt(value, intent)` | Verifiziert einen dauerhaften `'applied' \| 'fenced'` `RecoveryReceipt` gegen den ursprünglichen `RecoveryIntent` |
 
-Halten Sie die Aktualisierung der Zugangsdaten, den Session-Widerruf und die abschließende Quittung in einer einzigen Datenbanktransaktion, die von allen Anwendungsreplikaten gemeinsam genutzt wird. Wenn eine Antwort verloren geht, schlagen Sie die Quittung anhand der ursprünglichen Operation nach. Netron lässt Wiederherstellungs-Payloads aus seinem Audit-Trail weg. Browser-seitige Handler können `readRequestOrigin` aus `@omnitron-dev/titan/netron/auth` verwenden, um den tatsächlichen Request-Origin zu prüfen. [Owner-Workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokoll und Akzeptanzkriterien](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Halten Sie die Aktualisierung der Zugangsdaten, den Session-Widerruf und die abschließende Quittung in einer einzigen Datenbanktransaktion, die von allen Anwendungsreplikaten gemeinsam genutzt wird. Wenn eine Antwort verloren geht, schlagen Sie die Quittung anhand der ursprünglichen Operation nach. Netron lässt Wiederherstellungs-Payloads aus seinem Audit-Trail weg. Browser-seitige Handler können `readRequestOrigin` aus `@omnitron-dev/titan/netron/auth` verwenden, um den tatsächlichen Request-Origin zu prüfen. [Owner-Workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokoll und Akzeptanzkriterien](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Schnellstart {#quickstart}
 

@@ -6,7 +6,7 @@ title: "Motyw"
 description: "Paleta, typografia, cienie, tryb ciemny, presety."
 locale: "pl"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "89a34b634b855a88"
+canonicalSha256: "fe387c90a8acd33d"
 ---
 
 # Motyw {#theme}
@@ -222,7 +222,7 @@ przywraca zapisany wygląd. Przeładowanie strony również odrzuca szkic.
 Aby zapisać zdalną preferencję, poczekaj, aż serwer zaakceptuje szkic, a
 następnie zastosuj potwierdzone wartości za pomocą
 `useSettingsStore.getState().updateSettings(values)`. Jeśli zapis się nie
-powiedzie, zachowaj szkic na potrzeby ponownej próby. [Implementacja dostawcy](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
+powiedzie, zachowaj szkic na potrzeby ponownej próby. [Implementacja dostawcy](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### Zapobieganie błyskowi niewłaściwego motywu (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

@@ -5,7 +5,7 @@ title: "Архитектура Lumen"
 description: "Проследите путь документа через разбор, проекцию доступа, статический рендеринг, локальный поиск и активацию в браузере."
 locale: "ru"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Архитектура Lumen {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid также представляет собой отдельную наг
 ### Рендеринг большого корпуса {#rendering-a-large-corpus}
 
 Начиная с Lumen 0.4.13, рендерер по умолчанию обрабатывает четыре документа одновременно. Укажите `renderConcurrency` в `lumen.config.ts`, чтобы выбрать другое положительное целое число. 30-секундный лимит времени страницы начинается с момента запуска её рендеринга. При сбое страницы Lumen отменяет активные задачи рендеринга и сохраняет предыдущее опубликованное поколение. Маршруты и записи манифеста следуют порядку корпуса, даже если более поздняя страница завершается первой. Рендерер передаёт управление между страницами, чтобы приостановленные предпросмотры React могли завершить загрузку во время параллельной сборки. Для статических сборок, использующих единую неизменяемую идентичность Prism, параметры `externalSsrStyles: true`, `cacheSsrThemes: true` (на базе `createPrismSsrThemeScope()` из `@omnitron-dev/prism/core`), `singleClientStylesheet: true` и `compactCodeLines: true` дедуплицируют общий CSS и обёртки строк между страницами. Программные потребители оборачивают загрузку корпуса, проверки и рендеринг в `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Статический рендерер](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Статический рендерер](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Форматы и точки входа среды выполнения {#formats-and-runtime-entry-points}
 

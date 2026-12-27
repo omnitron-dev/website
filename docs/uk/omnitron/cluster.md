@@ -6,7 +6,7 @@ title: "Кластер + флот"
 description: "Багатовузловий Omnitron — вибір лідера, реплікація стану, операції над флотом."
 locale: "uk"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "13e5ec43749c907b"
+canonicalSha256: "e05efa324c78df8a"
 ---
 
 # Кластер + флот {#cluster-fleet}
@@ -516,7 +516,7 @@ export function summarizeNodeSync(mesh: IMeshNodeStatus) {
 `omnitron service system-transition-worker` — це прихований воркер, який запускається
 механізмом переходу. Не викликайте його вручну.
 
-Див. [посібник з оновлення хостів версії 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md),
+Див. [посібник з оновлення хостів версії 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md),
 щоб дізнатися про вхідні дані кваліфікації, умови допуску та процедури відновлення.
 
 ## Багаторегіональні патерни {#multi-region-patterns}

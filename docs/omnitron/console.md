@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.40 Console](https://github.com/omnitron-dev/omni/tree/v0.4.40/apps/omnitron/webapp).
+This guide follows the [0.4.41 Console](https://github.com/omnitron-dev/omni/tree/v0.4.41/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
@@ -263,7 +263,7 @@ the error and offers **Retry**. Periodic polling pauses in a hidden tab.
 
 Open **Applications** in a project. Each row identifies one deployment and its stack, process state, observed health, instances, PID, uptime, CPU and memory. Search by application or stack name, or filter by process state. Clearing those filters restores the inventory within the selected stack.
 
-For a local application, **Overview** shows its process measurements and health checks. **Logs** shows its log entries and level filters. **Metrics** loads its history when opened. Operators with the corresponding permissions can start a stopped application, restart or stop a running one, or refresh the observations. Each row validates its qualified application handle and holds a synchronous per-handle in-flight lock so concurrent clicks on one process cannot duplicate commands while other rows stay responsive; errors stay scoped to that project, stack and handle. If a command times out or loses its RPC acknowledgement, Console advises checking the process before retrying and refreshes the inventory rather than reporting failure as certainty. Remote lifecycle actions belong to the target stack.
+For a local application, **Overview** shows its process measurements, declared process pools and health checks. **Logs** shows its log entries and level filters, opening directly for the selected runtime and preserving your previous list filters when you return. **Metrics** loads its history when opened. Operators with the corresponding permissions can start a stopped application, restart or stop a running one, or refresh the observations. Each row validates its qualified application handle and holds a synchronous per-handle in-flight lock so concurrent clicks on one process cannot duplicate commands while other rows stay responsive; errors stay scoped to that project, stack and handle. If a command times out or loses its RPC acknowledgement, Console advises checking the process before retrying and refreshes the inventory rather than reporting failure as certainty. Remote lifecycle actions belong to the target stack.
 
 ### Stacks {#stacks}
 
@@ -378,7 +378,7 @@ filter groups even while collapsed. Collapsing this panel does not reset the que
 Messages occupy a separate line on narrow screens and expand with Enter, Space or
 a pointer, including entries without structured metadata. Text and severity colors
 follow the active light or dark theme.
-Search matches literal message text in stored records. The level filter matches each selected level exactly in live and historical views. Choose `unknown` to find messages whose source supplied no recognizable severity. For the same selection on a remote node, use `omnitron logs <app> --node <node> --level unknown`. A ranked CLI filter such as `--level warn` also includes higher severities. Expand a row to inspect its source node and structured metadata.
+Search matches literal message text in stored records. The level filter matches each selected level exactly in live and historical views. Choose `unknown` to find messages whose source supplied no recognizable severity. For the same selection on a remote node, use `omnitron logs <app> --node <node> --level unknown`. A ranked CLI filter such as `--level warn` also includes higher severities. Expand a row to inspect its source node, structured metadata and—when a `traceId` is present—jump directly to that distributed trace in **Traces** without losing your log filters.
 
 The copy control provides `omnitron logs '<project>/<stack>/<app>' --node '<id>' -n 100`
 for the selected application/node scope. Search, level and time filters are not
@@ -397,7 +397,7 @@ and the node registry; a matching application name on another machine is not
 included. Application totals are the default; child-process lines are opt-in and
 must not be added to the parent totals.
 
-- Select a series chip with the pointer or keyboard to hide/show it.
+- Select a series chip with the pointer or keyboard to hide/show it, and compare labelled CPU and memory sources directly (including accessible compact readings on mobile viewports).
 - **Data** opens a keyboard-scrollable table of latest value, mean, peak, sample
   count and last sample time. Mean and peak describe returned buckets, not raw
   event-level extrema.
@@ -486,8 +486,10 @@ one request.
 
 The inventory shows observed status, image, health, published ports and scope.
 **Not reported** does not establish health. Inspect logs from a row. Start, stop,
-remove and log loading show progress on the affected container and prevent
-concurrent duplicate actions. After a lifecycle request, Console refreshes the
+remove and log loading bind each mutation to the reviewed container's exact
+Docker ID (`expectedContainerId`), show progress on the affected container and
+prevent concurrent duplicate actions so a stale click cannot act on a recreated
+container. After a lifecycle request, Console refreshes the
 observed inventory before enabling another action. A timeout or disconnected RPC
 means the acknowledgement is unavailable: the operation may already have completed.
 Console shows that uncertainty and never replays the mutation automatically. If
@@ -533,19 +535,30 @@ The active list shows up to the 100 most recent firing alerts, with their
 severity, message and firing time. An acknowledged alert remains in the list
 until it resolves. If the alerts clear before you open the link, the section
 shows that there are no active alerts. Acknowledging an alert and editing its
-rule each require the corresponding permission.
+rule each require the corresponding permission; rule updates and deletions pass
+an optimistic `expectedRevision` so concurrent edits fail cleanly instead of
+silently overwriting each other.
+
+A unified **Notifications** drawer (built with Prism's `NotificationCenter`)
+combines alert and flow notifications in one feed and synchronizes private
+per-account read receipts across tabs through `OmnitronAlerts.markNotificationsRead`,
+`OmnitronFlows.markNotificationsRead` and the `daemon.inbox_changed` push event.
+Review dialogs use Prism's `ReviewDialog` so headings and confirmation actions
+remain in view while scrolling long inventories.
 
 ### Pipelines {#pipelines}
 
-Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a recorded run. Since 0.4.13, the selected workspace filters definitions by their current targets and runs by the targets saved at admission. A definition with targets in several stacks appears in each matching workspace. A legacy receipt with only a project appears under **All stacks** for that project. From an interrupted run, use **Inspect remote receipts** to check the target or **Continue remaining steps** to resume the reviewed work.
+Open **Pipelines** to edit definitions and **Runs** to inspect the steps of a recorded run. The selected workspace filters definitions by their current targets and runs by the targets saved at admission; you can search runs directly and inspect each run's original automation name alongside its target scope. A definition with targets in several stacks appears in each matching workspace. A legacy receipt with only a project appears under **All stacks** for that project. From an interrupted run, use **Inspect remote receipts** to check the target or **Continue remaining steps** to resume the reviewed work.
 
 ### Traces {#traces}
 
 `/traces` is the system-scoped distributed trace viewer backed by
-`OmnitronTraces.queryTraces` and `OmnitronTraces.getServiceMap`. Both RPCs run
-in parallel via `Promise.allSettled` on a 15-second poll (with manual refresh
-via the toolbar button or `R`), so a failure in one endpoint surfaces a warning
-without blanking the other view.
+`OmnitronTraces.queryTraces`, `OmnitronTraces.getTrace` and
+`OmnitronTraces.getServiceMap`. Navigating from a log entry's `traceId` opens
+and loads matching traces directly in one query while preserving navigation
+context. Both list and service-map RPCs run in parallel via `Promise.allSettled`
+on a 15-second poll (with manual refresh via the toolbar button or `R`), so a
+failure in one endpoint surfaces a warning without blanking the other view.
 
 Filter the recent trace list (up to 50 matching traces, paginated through
 `AdminDataTable`) by **Service**, **Operation** and **Min duration (ms)**, or
@@ -565,7 +578,7 @@ tabulates source-to-target call counts, average latency and error percentage
 - SSH connectivity test.
 - Per-node actions: drain, remove, edit.
 - Editing a node's host, SSH port, user or authentication method clears any entered SSH credential draft and blocks **Save** until a listed key or password is explicitly selected for the new destination; discovered keys are never auto-selected. Renaming a node keeps its stored credentials. Replacing an encrypted key requires either a new passphrase or explicitly checking the option to remove the stored passphrase. Losing key-discovery access clears only the key and passphrase fields.
-- **Diagnose** reports cluster participation and the recipient operations advertised by that backend. Missing participation evidence from an older daemon is shown as unknown.
+- **Diagnose** reports cluster participation, unhealthy node applications (expiring stale readiness checks rather than presenting old passes as current) and the recipient operations advertised by that backend; unhealthy-node filters keep focus while investigating scoped diagnostics. Missing participation evidence from an older daemon is shown as unknown.
 
 In **Nodes → Managed backend updates**, an administrator chooses the build and
 server order. **Stage from controller catalog** distributes a matching sealed runtime
@@ -600,11 +613,13 @@ do not verify destination reachability or prove restore readiness. Use
 ### Projects {#projects}
 
 `/projects` is the system-scoped project registry, refreshed every 15 seconds
-while the tab is visible and mirrored by the header workspace switcher. Each
-card displays the project's display name and registry identifier, active versus
-total registered stack counts (separating primary and imported configuration
-sources), absolute directory path, enabled stacks and registration age; selecting
-the card opens that project's workspace.
+while the tab is visible and mirrored by the header workspace switcher. Search
+registered projects by name or path; each card displays the project's display
+name and registry identifier, active versus total registered stack counts
+(separating primary and imported configuration sources), absolute directory
+path, enabled stacks and registration age; selecting the card opens that
+project's workspace. Registration edits guard against stale reviews when project
+metadata changes concurrently.
 
 Available actions follow `OmnitronProject` permissions:
 
@@ -637,7 +652,9 @@ A partial snapshot names each missing collector and its reason. An unavailable p
 
 Open `/dashboard-builder`, select a dashboard, then choose **Edit layout**. **Add panel** lets you choose application counts and resource totals, retained CPU or memory history, failures and restarts, controller runtime, or firing alerts. Set the title, width and optional exact application name. An application panel follows the selected project and stack. Controller panels identify their scope explicitly.
 
-Use a panel’s options to edit it, move it earlier or later, or remove it. These actions work from the keyboard. Cards reflow to a single column on narrow screens. A chart’s **Data** action opens the exact observations behind it. Historical charts use retained samples with their original timestamps. Missing samples leave gaps. An unavailable source or missing permission appears on the affected panel. A failed alert request cannot turn into a zero count.
+Use a panel’s options to edit it, move it earlier or later (including direct
+keyboard moves with conflict protection against concurrent layout edits), or
+remove it. These actions work from the keyboard. Cards reflow to a single column on narrow screens. A chart’s **Data** action opens the exact observations behind it. Historical charts use retained samples with their original timestamps. Missing samples leave gaps. An unavailable source or missing permission appears on the affected panel. A failed alert request cannot turn into a zero count.
 
 With **Live** paused, selecting another data source or history window reads it once. **Refresh** requests another observation.
 

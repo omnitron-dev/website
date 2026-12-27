@@ -6,7 +6,7 @@ title: "テーマ"
 description: "パレット、タイポグラフィ、シャドウ、ダークモード、プリセット。"
 locale: "ja"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "89a34b634b855a88"
+canonicalSha256: "fe387c90a8acd33d"
 ---
 
 # テーマ {#theme}
@@ -173,7 +173,7 @@ export function App() {
 
 `PrismProvider` は、ユーザーが **Save** を選択する前に色、コントラスト、プリセット、またはフォントサイズの変更を確認したいフォーム向けに `appearance` prop を受け取ります。下書きはフォーム内に保持してください。プレビュー対象のフィールドのみを渡し、ライトまたはダークをプレビューする場合は `mode` を別途渡します。**Cancel** を選択すると下書きがクリアされ、保存済みの外観が復元されます。ページをリロードした場合も下書きは破棄されます。
 
-リモート設定を保存するには、サーバーが下書きを受け付けるのを待ってから、`useSettingsStore.getState().updateSettings(values)` で確定した値を適用します。保存に失敗した場合は、再試行できるよう下書きを保持したままにしてください。[プロバイダ実装](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
+リモート設定を保存するには、サーバーが下書きを受け付けるのを待ってから、`useSettingsStore.getState().updateSettings(values)` で確定した値を適用します。保存に失敗した場合は、再試行できるよう下書きを保持したままにしてください。[プロバイダ実装](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### テーマのちらつき（Flash of Wrong Theme）防止（SSR） {#flash-of-wrong-theme-prevention-ssr}
 

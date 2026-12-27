@@ -6,14 +6,14 @@ title: "上下文注入"
 description: "根據執行時期的上下文（目前使用者、環境、功能旗標、租戶）解析出不同的提供者。"
 locale: "zh-tw"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "32a1087d8b426eee"
+canonicalSha256: "68ab158a7c82f6ab"
 ---
 
 # 上下文注入 {#contextual-injection}
 
 上下文注入（Contextual Injection）能讓單一 Token 根據執行時期上下文（例如目前使用者、啟用的租戶、環境或功能旗標）解析為**不同的提供者**。相同的相依性、不同的實作，會依每個請求或每個作用域來挑選。
 
-整個子系統位於 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/nexus/context.ts)，包含四個核心部分：
+整個子系統位於 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts)，包含四個核心部分：
 
 - **`ContextProvider`** — 一個鍵／值形式的上下文資料集（`get`/`set`/`has`/…），支援透過父層鏈進行繼承。
 - **`ContextManager`** — 持有目前啟用的 `ContextProvider`（透過 `AsyncLocalStorage` 依非同步流程進行隔離）以及解析策略的註冊表。

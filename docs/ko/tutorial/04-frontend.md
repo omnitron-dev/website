@@ -6,7 +6,7 @@ title: "4. 프론트엔드"
 description: "엔드 투 엔드 타입을 지원하는 Vite + React + Prism + netron-react 구성입니다."
 locale: "ko"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "27f7c9f015b56f92"
+canonicalSha256: "434aa9efb477bff0"
 ---
 
 # 4단계 — 프론트엔드 {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json`에 의존성을 추가합니다.
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.40 @omnitron-dev/netron-react@0.4.40 @omnitron-dev/prism@0.4.40 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.41 @omnitron-dev/netron-react@0.4.41 @omnitron-dev/prism@0.4.41 react-router-dom@7
 cd ../..
 ```
 

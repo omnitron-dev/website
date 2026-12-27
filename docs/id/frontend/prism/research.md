@@ -3,46 +3,46 @@ sidebar_position: 12
 id: "id/frontend/prism/research"
 slug: "/id/docs/frontend/prism/research"
 title: "Ruang kerja riset"
-description: "Dokumen ilmiah, penyuntingan blok, dan graf pengetahuan bertipe dengan tema MUI bersama."
+description: "Dokumen ilmiah, pengeditan blok, dan grafik pengetahuan bertipe dengan tema MUI bersama."
 locale: "id"
 canonicalId: "frontend/prism/research"
-canonicalSha256: "4ec683dfd0b30f75"
+canonicalSha256: "bc6951a224bede46"
 ---
 
 # Ruang kerja riset {#research-workspaces}
 
 Prism menyediakan komponen yang dapat disusun secara independen untuk aplikasi riset:
 
-| Komponen | Impor | Tanggung jawab |
+| Komponen | Impor | Tanggung Jawab |
 | --- | --- | --- |
-| `ResearchDocument` | `@omnitron-dev/prism/components/research` | Merender Markdown, persamaan, diagram, metadata sumber, dan blok interaktif terdaftar |
-| `ResearchEditor` | `@omnitron-dev/prism/components/research-editor` | Menyunting blok ilmiah dan menghasilkan snapshot sumber yang persis |
-| `MathInput` | `@omnitron-dev/prism/components/research-editor` | Menyunting LaTeX secara visual di tempat, atau melalui bidang sumbernya |
-| `KnowledgeGraph` | `@omnitron-dev/prism/components/knowledge-graph` | Memeriksa entitas dan relasi bertipe melalui graf atau indeks yang dapat dicari |
+| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Merender Markdown, persamaan, diagram, artikel multi-halaman terindeks, perbandingan berhalaman, dan kutipan yang dipetakan secara tepat ke sumber (`createResearchArticle`, `createResearchQuoteMapper`) |
+| `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Mengedit blok ilmiah, tabel, dan persamaan LaTeX visual dengan kolaborasi langsung Netron (`ResearchCollaboration`, `createNetronResearchTransport`), draf luring yang tahan lama (`openResearchDraft`, `listResearchDrafts`), riwayat revisi, diskusi tertaut, dan saran |
+| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | Merancang rute peninjauan multi-tahap bersyarat (`createResearchRoute`, `researchRouteError`), memeriksa analitik dan tren peninjauan (`exportReviewOverview`, `researchReviewMetrics`), serta mengelola notifikasi kotak masuk pribadi |
+| `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | Memeriksa entitas, relasi bertipe, dan lingkungan bersarang dengan navigasi yang mempertahankan fokus dan port terbatas |
 
-Impor subpath `styles.css` yang sesuai untuk setiap komponen. Render komponen-komponen
-tersebut di bawah tema Prism aplikasi. Tombol, bidang pencarian, dialog penyisipan,
-dan menu blok menggunakan MUI, sehingga penimpaan komponen aplikasi dan pengaturan lokal
+Impor subjalur `styles.css` yang sesuai untuk setiap komponen. Render komponen-komponen tersebut
+di bawah tema Prism aplikasi. Tombol, kolom pencarian, dialog penyisipan,
+dan menu blok menggunakan MUI, sehingga penggantian komponen aplikasi dan pengaturan lokal
 juga berlaku di dalam ruang kerja.
 
-`parseResearchMarkdown` mengenali persamaan sebaris dan blok tanpa memuat
+`parseResearchMarkdown` mengenali persamaan sebaris (*inline*) dan blok tanpa memuat
 perender persamaan. Teruskan `sourceProfile="docusaurus"` ke `ResearchDocument` atau
-`parseResearchMarkdown` saat merender dokumen yang mendeklarasikan anchor heading `{#id}`
-eksplisit dan tautan `#fragment` dengan namespace (profil default `'research'`
-memperlakukan heading secara harfiah). Pembaca dan penyunting merender melalui dependensi KaTeX
+`parseResearchMarkdown` saat merender dokumen yang mendeklarasikan jangkar heading
+`{#id}` eksplisit dan tautan `#fragment` dengan namespace (profil default `'research'`
+memperlakukan heading secara harfiah). Pembaca dan editor merender melalui dependensi KaTeX
 yang dideklarasikan Prism; tokenizer Markdown disertakan bersama Prism. Konsumen tidak perlu
-menimpa versi perender kedua. Diagram dipusatkan hingga lebar alaminya
-dan menyusut hingga 75% pada layar sempit sebelum menggulir secara horizontal; perender kustom
-dapat berbagi ukuran yang sama melalui `diagramMediaStyle(viewBox, fit)` dan
+mengganti versi perender kedua. Diagram disejajarkan ke tengah hingga lebar alaminya
+dan menyusut menjadi 75% pada layar sempit sebelum menggulir secara horizontal; perender
+kustom dapat berbagi ukuran yang sama melalui `diagramMediaStyle(viewBox, fit)` dan
 `useDiagramFontRevision(fontFamily)` dari `@omnitron-dev/prism/components/doc-layout`.
 
 ## Satu sistem visual {#one-visual-system}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="id" />
 
-Warna berasal dari `theme.palette`; radius penyunting dan graf berasal dari
-`theme.shape.borderRadius`. Timpa nilai-nilai ini melalui
-[tema Prism](./theme.md), alih-alih menambahkan CSS `button` atau `input` global.
+Warna berasal dari `theme.palette`; radius editor dan grafik berasal dari
+`theme.shape.borderRadius`. Ganti nilai-nilai ini melalui
+[tema Prism](./theme.md), alih-alih menambahkan CSS global untuk `button` atau `input`.
 Komponen ilmiah juga mengekspos dua variabel CSS yang diwariskan:
 
 ```css
@@ -52,50 +52,50 @@ Komponen ilmiah juga mengekspos dua variabel CSS yang diwariskan:
 }
 ```
 
-Variabel pertama mengontrol batas struktural. Variabel kedua mengontrol fokus papan ketik
-dan indikator penyisipan penyunting. Pemilihan mengubah warna tanpa menggeser
-tata letak. Simpul, kontrol, sisi React Flow, dan indeks yang dapat dicari mewarisi
-palet yang sama. Kontrol kanvas asli tetap terlingkup pada graf.
+Yang pertama mengontrol batas struktural. Yang kedua mengontrol fokus keyboard
+dan indikator penyisipan editor. Seleksi mengubah warna tanpa menggeser
+tata letak. Node, kontrol, sisi (*edge*), dan indeks yang dapat dicari dari React Flow mewarisi
+palet yang sama. Kontrol kanvas bawaan tetap terlingkup pada grafik.
 
-`className` dan `sx` memungkinkan komposisi per instans. Label graf dan penyunting dapat
-dikonfigurasi; teruskan objek `labels` untuk melokalisasi kontrolnya. Slot `renderDetails`
-graf dapat berisi informasi revisi dan verifikasi khusus aplikasi
-tanpa menggandengkan Prism ke backend aplikasi tersebut.
+`className` dan `sx` memungkinkan komposisi per instans. Label grafik dan editor dapat
+dikonfigurasi; teruskan objek `labels` untuk melokalkan kontrolnya. Slot
+`renderDetails` pada grafik dapat berisi informasi revisi dan verifikasi spesifik aplikasi
+tanpa mengikat Prism ke backend aplikasi tersebut.
 
 ## Pisahkan semantik dokumen dan pengetahuan {#keep-document-and-knowledge-semantics-separate}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="id" />
 
 `ResearchEditor` menerima `initialSource`. Callback `onChange`-nya mengirimkan
-`ResearchSnapshot`; panggil `getSource()` untuk memperoleh sumber saat ini yang persis.
-Metode imperatif `ResearchEditorHandle.getSnapshot()` membaca status yang sama,
+`ResearchSnapshot`; panggil `getSource()` untuk mendapatkan sumber persis saat ini.
+`ResearchEditorHandle.getSnapshot()` imperatif membaca status yang sama,
 termasuk transaksi terakhir yang dikirimkan. Ganti kunci React saat memuat
-edisi yang berbeda, atau rekonsiliasikan draf yang ada secara eksplisit sebelum
-menggantinya. `readOnly` menonaktifkan penyuntingan pada permukaan contenteditable itu sendiri.
+edisi yang berbeda, atau rekonsiliasi draf yang ada secara eksplisit sebelum
+menggantinya. `readOnly` menonaktifkan pengeditan pada permukaan contenteditable itu sendiri.
 
-Widget ilmiah terdaftar menggunakan entri tipe/versi eksplisit. Dokumen
-tidak dapat mengotorisasi widget baru yang dapat dieksekusi. Blok sumber yang tidak didukung tetap
-dipertahankan, dan mengubah registri widget host tidak membuang draf.
+Widget ilmiah terdaftar menggunakan entri tipe/versi eksplisit. Sebuah dokumen
+tidak dapat mengotorisasi widget baru yang dapat dieksekusi. Blok sumber yang tidak didukung
+tetap dipertahankan, dan mengubah registri widget host tidak akan membuang draf.
 
 `KnowledgeGraph` menerima `KnowledgeGraphData` dengan identitas entitas dan relasi
-yang stabil. Relasi memiliki port input/output yang terurut: relasi tidak diratakan
-menjadi sisi berpasangan yang sembarang. Komponen memvalidasi referensi sebelum
+yang stabil. Relasi memiliki port input/output berurutan: relasi tidak diratakan
+menjadi sisi berpasangan sembarangan. Komponen memvalidasi referensi sebelum
 proyeksi dan membatasi lingkungan yang ditampilkan dengan `visibleBudget`.
 Relasi yang dihilangkan dihitung secara eksplisit. Menyeret mengubah koordinat visual
-melalui `onLayoutChange`; tindakan ini tidak mengubah relasi pengetahuan.
+melalui `onLayoutChange`; hal itu tidak mengubah relasi pengetahuan.
 
 Peran sisi diukur dan ditempatkan bersama-sama, dengan kotak label yang tidak saling tumpang tindih
-dan juga menghindari batas simpul. Garis penunjuk bertitik mempertahankan asosiasi dengan label
-yang bergeser; peran yang berulang tidak pernah digabungkan. `edgeLabelGap` dan `edgeLabelMaxWidth`
-mengonfigurasi jarak dan pembungkusan teks. Fit-to-view mencakup bentangan label. Mengklik
+dan juga menghindari batas node. Garis penunjuk bertitik mempertahankan asosiasi dengan label
+yang bergeser; peran berulang tidak pernah digabungkan. `edgeLabelGap` dan `edgeLabelMaxWidth`
+mengonfigurasi spasi dan pembungkusan teks. Fit-to-view mencakup area label. Mengklik
 garis akan memilih relasi; menyeret tetap hanya mengubah koordinat.
-Memperluas graf akan membuka dialog layar penuh yang nama aksesibelnya berasal dari
-judul graf yang terlihat (`labels.title`), dan menekan Escape atau Ciutkan
-mengembalikan fokus papan ketik ke tombol Perluas sebaris (`labels.expand` /
+Memperluas grafik membuka dialog layar penuh yang nama aksesibelnya berasal dari
+judul grafik yang terlihat (`labels.title`), dan menekan Escape atau Collapse
+mengembalikan fokus keyboard ke tombol Expand sebaris (`labels.expand` /
 `labels.collapse`).
 
 Host memiliki tanggung jawab atas persistensi, izin, pemilihan revisi, dan pemeriksaan bukti.
-Pilihan visual atau persamaan yang dirender bukanlah sertifikat bukti. Berikan
+Seleksi visual atau persamaan yang dirender bukanlah sertifikat bukti. Sediakan
 status terverifikasi dan diagnostik dari host melalui `renderDetails` dan
 komponen Prism biasa.
 
@@ -103,13 +103,13 @@ komponen Prism biasa.
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="id" />
 
-Persamaan sebaris dan tampilan terbuka di dalam dokumen. Klik sebuah persamaan, atau
-masuk ke persamaan sebaris yang berdekatan dengan tombol panah. `Ctrl/Command + Shift + M`
+Persamaan sebaris dan tampilan (*display*) terbuka di dalam dokumen. Klik sebuah persamaan, atau
+masuki persamaan sebaris yang berdekatan dengan tombol panah. `Ctrl/Command + Shift + M`
 menyisipkan persamaan sebaris. `Escape` atau `Enter` kembali ke dokumen;
-`Shift + Enter` tetap tersedia untuk MathLive. Panah batas bernavigasi keluar dari
+`Shift + Enter` tetap tersedia untuk MathLive. Panah batas menavigasi keluar dari
 rumus. Persamaan tampilan tanpa tetangga teks yang dapat dijangkau akan membuat satu
-paragraf yang dapat disunting saat keluar. Suntingan rumus berpartisipasi dalam riwayat
-undo/redo dokumen, termasuk suntingan dari bidang sumber LaTeX.
+paragraf yang dapat diedit saat keluar. Pengeditan rumus berpartisipasi dalam riwayat
+urung/ulangi (*undo/redo*) dokumen, termasuk pengeditan dari kolom sumber LaTeX.
 
 ```tsx
 <ResearchEditor
@@ -124,45 +124,81 @@ undo/redo dokumen, termasuk suntingan dari bidang sumber LaTeX.
 />
 ```
 
-`math.labels` melokalisasi kontrol host; `math.locale` memilih lokal
-MathLive. MathLive menggunakan lokal dan papan ketik virtual untuk seluruh dokumen. Penyunting pada
-satu halaman sebaiknya berbagi lokal aplikasi. Host dapat mengonfigurasi makro,
+`math.labels` melokalkan kontrol host; `math.locale` memilih lokal MathLive.
+MathLive menggunakan lokal dan keyboard virtual di seluruh dokumen. Editor pada
+satu halaman harus berbagi lokal aplikasi. Host dapat mengonfigurasi makro,
 pintasan sebaris, dan pengikatan tombol melalui `math.options`. Ini adalah pengaturan awal
-yang tepercaya: pasang ulang input untuk menggantinya. Teks dokumen yang diimpor
-tidak pernah memasok konfigurasi yang dapat dieksekusi.
+yang tepercaya: pasang ulang (*remount*) input untuk menggantinya. Teks dokumen yang diimpor
+tidak pernah menyediakan konfigurasi yang dapat dieksekusi.
 
 `MathInput` juga dapat digunakan secara independen. Berikan `value` dan
-`onChange` yang terkontrol; mengembalikan `false` akan menolak suntingan secara sinkron. `onExit` menyerahkan
-fokus kembali ke host, dan `onHistory` mendelegasikan undo/redo ke riwayat
-transaksinya. `readOnly`, label, dan nilai tetap reaktif. Host memiliki penyimpanan draf
+`onChange` yang terkontrol; mengembalikan `false` akan menolak pengeditan secara sinkron. `onExit` mengembalikan
+fokus ke host, dan `onHistory` mendelegasikan urung/ulangi ke riwayat transaksinya.
+`readOnly`, label, dan nilai tetap reaktif. Host memiliki penyimpanan draf
 dan resolusi konflik.
 
 Mesin visualnya adalah [MathLive](https://mathlive.io/mathfield/guides/integration/),
-yang dimuat saat penyuntingan pertama. Font dibundel secara lokal; komponen tidak memuat
-aset CDN, berkas suara, atau mesin komputasi. Kontrol MUI dan warna papan ketik
-mewarisi tema Prism. Pembersih (*sanitizer*) mempertahankan tata letak matematika, penampung input
-yang dapat disunting, dan ikon SVG lokal sambil menghapus markup aktif serta referensi
-sumber daya eksternal. Jika pemuatan visual gagal, bidang sumber LaTeX tetap dapat digunakan.
+yang dimuat pada pengeditan pertama. Font dibundel secara lokal; komponen tidak memuat
+aset CDN, berkas suara, atau mesin komputasi. Kontrol MUI dan warna keyboard
+mewarisi tema Prism. Pembersih (*sanitizer*) mempertahankan tata letak matematis, sink input
+yang dapat diedit, dan ikon SVG lokal sambil menghapus markup aktif serta referensi
+sumber daya eksternal. Jika pemuatan visual gagal, kolom sumber LaTeX tetap dapat digunakan.
 
-Blok yang tidak disentuh mempertahankan sumbernya yang persis, termasuk akhiran baris. Blok yang
-disunting diserialisasikan sebagai Markdown/LaTeX; blok tetangga yang tidak disentuh tetap
-identik secara bita. Metadata matematika yang tidak didukung tetap berada di penyunting blok yang
-mempertahankan sumber. Slot visual yang kosong disimpan secara eksplisit sebagai `\placeholder{}`. Kesalahan
-sintaksis tetap terlihat bersama sumbernya. Batasan input dan dokumen menolak
-perubahan secara atomik alih-alih menyimpan ekspresi yang terpotong.
+Blok yang tidak disentuh mempertahankan sumber persisnya, termasuk akhiran baris. Blok yang diedit
+diserialisasi sebagai Markdown/LaTeX; blok tetangga yang tidak disentuh tetap
+identik secara byte. Metadata matematika yang tidak didukung tetap berada di editor blok
+yang mempertahankan sumber. Slot visual yang kosong disimpan secara eksplisit sebagai `\placeholder{}`. Kesalahan
+sintaks tetap terlihat bersama sumbernya. Batas input dan dokumen menolak perubahan
+secara atomik alih-alih menyimpan ekspresi yang terpotong.
 
-Ini adalah penyuntingan notasi. Proses ini tidak menetapkan kesetaraan matematis,
-memvalidasi bukti, atau memberikan sertifikat; operasi tersebut merupakan milik layanan
-verifikasi host. Batasan panjang tidak menetapkan batas waktu untuk LaTeX
-sembarang atau makro tepercaya yang ditentukan pengguna.
+Ini adalah pengeditan notasi. Ini tidak menetapkan ekuivalensi matematis,
+memvalidasi bukti, atau memberikan sertifikat; operasi tersebut menjadi milik layanan
+verifikasi host. Batas panjang tidak menetapkan batas waktu untuk LaTeX arbitrer
+atau makro tepercaya yang ditentukan pengguna.
 
-### Lencana observasi pada graf pengetahuan {#observation-badges-in-knowledge-graphs}
+### Lencana observasi dalam grafik pengetahuan {#observation-badges-in-knowledge-graphs}
 
-`KnowledgeEntity` dan `KnowledgeRelation` menerima properti opsional `badges: readonly KnowledgeBadge[]`.
+`KnowledgeEntity` dan `KnowledgeRelation` menerima `badges: readonly KnowledgeBadge[]` opsional.
 Setiap lencana memiliki `label` dan `tone` MUI opsional (`default`, `info`, `success`, `warning`, `error`).
-Kanvas dan indeks merender chip MUI yang membungkus (*wrapping*) dengan cara yang sama; teks lencana berpartisipasi dalam pencarian indeks.
-Memperbarui observasi akan mempertahankan identitas objek, pilihan, dan struktur insidensi.
+Kanvas dan indeks merender chip MUI yang membungkus sama; teks lencana berpartisipasi dalam pencarian indeks.
+Memperbarui observasi mempertahankan identitas objek, seleksi, dan struktur insidensi.
 
-Lencana adalah observasi yang disediakan oleh host. Prism tidak menyimpulkan validitas bukti atau kebaruan dependensi
-dari warna, relasi, maupun tata letak yang berhasil. Pisahkan dimensi yang independen, misalnya
-`Judgment verified` dan `Review dependencies`, serta pertahankan identitas observasi yang persis di inspektor.
+Lencana adalah observasi yang disediakan host. Prism tidak menyimpulkan validitas bukti atau kemutakhiran dependensi
+dari warna, relasi, atau tata letak yang berhasil. Pisahkan dimensi independen, misalnya
+`Judgment verified` dan `Review dependencies`, dan pertahankan identitas observasi persisnya di inspektur.
+
+Gunakan `useKnowledgeNavigation` dari `@omnitron-dev/prism/components/knowledge-graph`
+saat menavigasi lingkungan bersarang (`KnowledgeLocation`,
+`KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) agar fokus dan batas port berulang
+tetap dapat diprediksi di seluruh transisi grafik.
+
+## Pengeditan kolaboratif, draf, dan alur kerja peninjauan {#collaborative-editing-and-reviews}
+
+Saat dipasangkan dengan [`@omnitron-dev/titan-lumen`](../../titan/modules/lumen.mdx),
+`@omnitron-dev/prism/components/research-editor` menyediakan primitif pengeditan kolaboratif
+dan peninjauan publikasi ujung-ke-ujung:
+
+- **Kolaborasi langsung & draf luring:** `CollaborativeResearchEditor` membungkus
+  `ResearchEditor` dengan `ResearchCollaboration` dan
+  `createNetronResearchTransport`, mengalirkan pengeditan rentang, seleksi rekan
+  (`ResearchPeerSelection`), riwayat revisi (`ResearchHistoryTransport`), dan
+  resolusi konflik tingkat wilayah (`ResearchMergePlan`), sambil menyimpan
+  draf luring yang tahan lama melalui `openResearchDraft` dan `listResearchDrafts`
+  (memunculkan `ResearchDraftConflictError` atau `ResearchDraftRevokedError` pada
+  sesi bersamaan atau yang dicabut).
+- **Artikel besar, tabel & matematika visual:** `createResearchArticle` /
+  `createResearchArticleAsync` mengindeks manuskrip ilmiah besar menjadi
+  halaman berposisi sumber (`ResearchArticle`, `ResearchComparison`,
+  `createResearchQuoteMapper`), sementara `ResearchEditor` mendukung pengeditan di seluruh
+  halaman artikel, merestrukturisasi tabel di TipTap, dan mempertahankan draf persamaan
+  selama pengindeksan ulang.
+- **Diskusi, saran & alur kerja:** `ResearchDiscussions`,
+  `ResearchSuggestions`, `ResearchWorkflow`, dan `ResearchNotifications` menghubungkan
+  utas bagian tertaut, sebutan `@`, perubahan yang diusulkan, dan status persetujuan
+  multi-tahap ke transport RPC Titan-Lumen.
+- **Rute peninjauan, analitik & kotak masuk:** `ResearchRouteBuilder` mengedit rute
+  persetujuan bersarang bersyarat dan tahap peninjau; `ResearchReviewDashboard` dan
+  `ResearchReviewInsights` memfilter jendela peninjauan langsung, menavigasi dari bilah tren
+  ke dokumen yang cocok, dan mengekspor laporan CSV/JSON resmi
+  (`exportReviewOverview`); `ResearchNotificationCenter` dan `ResearchInbox`
+  menampilkan item kotak masuk pribadi dan menyinkronkan tanda terima baca melalui Netron.

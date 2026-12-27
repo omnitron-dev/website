@@ -5,7 +5,7 @@ title: "Moduł titan-auth"
 description: "Skonfiguruj weryfikację JWT i powiąż uwierzytelnioną tożsamość z wywołaniami usług Titan."
 locale: "pl"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "293dbae06444425b"
+canonicalSha256: "61cefa5ae222f323"
 ---
 
 # titan-auth {#titan-auth}
@@ -82,7 +82,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Rozdzielone domenowo podpisywanie i weryfikacja Ed25519 dla wartości `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` itd.) |
 | `parseRecoveryReceipt(value, intent)` | Weryfikacja trwałego potwierdzenia `RecoveryReceipt` o statusie `'applied' \| 'fenced'` względem jego źródłowego `RecoveryIntent` |
 
-Umieść aktualizację poświadczeń, unieważnienie sesji oraz końcowe potwierdzenie w jednej transakcji bazodanowej współdzielonej przez wszystkie repliki aplikacji. W razie utraty odpowiedzi wyszukaj potwierdzenie na podstawie pierwotnej operacji. Netron pomija ładunki odzyskiwania dostępu w swoim dzienniku audytu. Handlery obsługujące ruch z przeglądarki mogą użyć funkcji `readRequestOrigin` z `@omnitron-dev/titan/netron/auth`, aby sprawdzić rzeczywiste pochodzenie żądania. [Przepływ pracy właściciela](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokół i kryteria akceptacji](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Umieść aktualizację poświadczeń, unieważnienie sesji oraz końcowe potwierdzenie w jednej transakcji bazodanowej współdzielonej przez wszystkie repliki aplikacji. W razie utraty odpowiedzi wyszukaj potwierdzenie na podstawie pierwotnej operacji. Netron pomija ładunki odzyskiwania dostępu w swoim dzienniku audytu. Handlery obsługujące ruch z przeglądarki mogą użyć funkcji `readRequestOrigin` z `@omnitron-dev/titan/netron/auth`, aby sprawdzić rzeczywiste pochodzenie żądania. [Przepływ pracy właściciela](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokół i kryteria akceptacji](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Szybki start {#quickstart}
 

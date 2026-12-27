@@ -103,7 +103,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.40"
+    "@omnitron-dev/titan": "0.4.41"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -184,7 +184,7 @@ to recompile edits; Node restarts when the emitted JavaScript changes.
 In another terminal, from the workspace root:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.40
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.41
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

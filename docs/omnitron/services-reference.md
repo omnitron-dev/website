@@ -27,7 +27,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | control-plane read (status); local Unix admin (control address and Console publication) |
 | `access.rpc-service.ts` | `OmnitronAccess` | 5 | viewer (effective permissions) + admin (accounts) |
 | `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + live human session / trusted local CLI |
-| `alert.rpc-service.ts` | `OmnitronAlerts` | 8 | viewer (read) + operator (mutate) |
+| `alert.rpc-service.ts` | `OmnitronAlerts` | 9 | viewer (read + own read receipts) + operator (mutate) |
 | `audit.rpc-service.ts` | `OmnitronAudit` | 2 | admin |
 | `auth.rpc-service.ts` | `OmnitronAuth` | 7 | mixed (5 allowAnonymous; 2 authenticated) |
 | `backup.rpc-service.ts` | `OmnitronBackups` | 17 | viewer (read) + admin (mutate) |
@@ -35,7 +35,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `discovery.rpc-service.ts` | `OmnitronDiscovery` | 3 | viewer |
 | `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer (subscribe, unsubscribe, stats) |
 | `fleet.rpc-service.ts` | `OmnitronFleet` | 7 | Viewer reads and operator inventory changes |
-| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 12 | Operators preview graphs and submit room proposals. Administrators manage activations and deliveries. |
+| `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | Operators preview graphs and submit room proposals. Administrators manage activations, deliveries and read receipts. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator prepares, invites, revokes, delivers and checks the receiving controller’s receipt. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Enrolled service identity and transfer admission for peer probe and receipt. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
@@ -45,7 +45,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 82 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, local gateway reloads and machine-credential recipient protocol |
+| `project.rpc-service.ts` | `OmnitronProject` | 88 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, local gateway reloads, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
 | `release.rpc-service.ts` | `OmnitronRelease` | 13 | Viewer inventory, operator test preview, logs, build and attestation, admin pruning and overrides |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Instance administrator over the private local Unix socket. |
 | `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Operator room actions, turn-scoped tools and locally connected adapters. |
@@ -125,11 +125,12 @@ exceeds value, app crashed N times, etc.).
 | ------ | ------ |
 | `getRules()` | All alert rules |
 | `createRule(...)` | Define a new rule |
-| `updateRule({id, updates})` | Patch a rule |
-| `deleteRule({id})` | Remove a rule |
+| `updateRule({id, expectedRevision?, ...})` | Patch a rule (optional `expectedRevision` guards concurrent edits) |
+| `deleteRule({id, expectedRevision?})` | Remove a rule (`AlertRuleTarget` with optional `expectedRevision`) |
 | `getEvents({ruleId?, status?, limit?})` | Fired-alert events |
 | `acknowledgeAlert({alertId, acknowledgedBy})` | Mark as acknowledged |
-| `getActiveAlerts()` | Currently firing, unresolved alerts |
+| `getActiveAlerts({limit?, inboxFor?})` | Currently firing, unresolved alerts (pass `inboxFor` to project per-user read state) |
+| `markNotificationsRead({inboxFor, ids})` | Persist per-user alert inbox read receipts (`viewer`+) |
 | `getSummary()` | Aggregate counts (open / acknowledged / resolved) |
 
 ### `OmnitronAuth` — `auth.rpc-service.ts` {#omnitronauth--authrpc-servicets}
@@ -232,7 +233,8 @@ All three methods admit viewers. Publication is internal to the daemon.
 Typed channel constants and event payloads are exported from
 `@omnitron-dev/omnitron/dto/events` (`APP_EVENTS`, `INFRA_EVENTS`,
 `ALERT_EVENTS`, `METRICS_EVENTS`, `PROJECT_EVENTS`, `STACK_EVENTS`,
-`NODE_EVENTS`, `DAEMON_EVENTS`, `ALL_EVENT_CHANNELS`, `DAEMON_EVENT_TASK` =
+`NODE_EVENTS`, `DAEMON_EVENTS` — including `DAEMON_EVENTS.INBOX_CHANGED` =
+`'daemon.inbox_changed'` — `ALL_EVENT_CHANNELS`, `DAEMON_EVENT_TASK` =
 `'omnitron:event'`, plus the `DaemonEvent<T>` and `EventChannel` types):
 
 ```typescript
@@ -661,6 +663,20 @@ The recipient stop, resume, routing and handoff operations in `OmnitronProject` 
 `stopStack` and `resumeInstalledStack` coordinate them on behalf of an operator.
 Nodes verify ownership and admission before applying an effect. Their durable
 receipts are available to the controller after a transport interruption.
+
+`OmnitronProject` also coordinates reviewed additive PostgreSQL migrations
+through six methods (`planPreservedMigration`, `preservedMigrationEnrollment`,
+`reviewPreservedMigration`, `applyPreservedMigration`,
+`preservedMigrationStatus`, `receivePreservedMigration`), delegating writer
+fencing and durable outcome persistence to the recipient's independent local
+Unix-socket `OmnitronPreservedDataOwner` service (`serveMigrationDataOwner`
+from `@omnitron-dev/omnitron/recovery-review`). `OmnitronFlows` additionally
+exposes `markNotificationsRead` (and `inboxFor` on `notifications`) alongside
+`OmnitronAlerts.markNotificationsRead` to synchronize private inbox read
+receipts over Netron (`daemon.inbox_changed`). Container mutations on
+`OmnitronInfra` accept `ManagedContainerTarget` (`expectedContainerId`) so a
+stale action cannot act on a recreated container. See
+[Reviewed additive PostgreSQL migrations](./migrations.md#reviewed-additive-postgres-migrations).
 
 ## See also {#see-also}
 

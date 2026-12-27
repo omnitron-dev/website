@@ -5,7 +5,7 @@ title: "Espaço de trabalho SSH"
 description: "Múltiplas abas SSH via Xec, com chaves de host fixadas, autorização em tempo real e sessões delimitadas compartilhadas com a CLI."
 locale: "pt-br"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "617715a42e65b091"
+canonicalSha256: "704306056661b673"
 ---
 
 # Espaço de trabalho SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ O serviço é executado em um master com autenticação e auditoria apoiadas por
 
 ## Limite de integração {#integration-boundary}
 
-A CLI publicada do Omnitron usa o `SSHClient` do Xec proveniente de `@xec-sh/ssh`. O [Omnitron 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/package.json) declara `^0.13.10` tanto para o pacote SSH quanto para o pacote principal do Xec. O [checklist de lançamento](./release-readiness.md) explica como qualificar uma atualização de runtime antes de ativá-la em um controlador.
+A CLI publicada do Omnitron usa o `SSHClient` do Xec proveniente de `@xec-sh/ssh`. O [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json) declara `^0.13.10` tanto para o pacote SSH quanto para o pacote principal do Xec. O [checklist de lançamento](./release-readiness.md) explica como qualificar uma atualização de runtime antes de ativá-la em um controlador.
 
 O driver de terminal usa as APIs de sondagem de chave de host, `connect` e
 `requestShell` do cliente compartilhado. Sua referência de conexão expõe eventos

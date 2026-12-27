@@ -107,7 +107,7 @@ immutable Prism identity, `externalSsrStyles: true`, `cacheSsrThemes: true`
 `singleClientStylesheet: true` and `compactCodeLines: true` deduplicate common
 CSS and line wrappers across pages. Programmatic consumers wrap corpus loading,
 checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats and runtime entry points
 

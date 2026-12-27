@@ -6,7 +6,7 @@ title: "Démon"
 description: "Le superviseur de longue durée — son cycle de vie, son état et sa surface RPC."
 locale: "fr"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "b30f0cebbd1a4b26"
+canonicalSha256: "6e0667d490a8d438"
 ---
 
 # Démon {#daemon}
@@ -244,7 +244,7 @@ La passerelle Console écrase `X-Forwarded-For` et `X-Real-IP` sur HTTP et WebSo
 
 Le daemon enregistre `@Service({ name: 'OmnitronDaemon' })` sur
 le bus Netron. Vérifié dans
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Le daemon vérifie ces rôles pour chaque requête.
 

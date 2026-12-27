@@ -6,7 +6,7 @@ title: "Тема"
 description: "Палітра, типографіка, тіні, темний режим, пресети."
 locale: "uk"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "89a34b634b855a88"
+canonicalSha256: "fe387c90a8acd33d"
 ---
 
 # Тема {#theme}
@@ -215,7 +215,7 @@ export function App() {
 
 Щоб зберегти віддалене налаштування, дочекайтеся, доки сервер прийме чернетку, а потім
 застосуйте підтверджені значення за допомогою `useSettingsStore.getState().updateSettings(values)`.
-Якщо збереження не вдалося, залиште чернетку доступною для повторної спроби. [Реалізація провайдера](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/prism/src/core/provider.tsx)
+Якщо збереження не вдалося, залиште чернетку доступною для повторної спроби. [Реалізація провайдера](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### Запобігання миготінню неправильної теми (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

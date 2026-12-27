@@ -3,18 +3,18 @@ sidebar_position: 10
 id: "it/omnitron/observability"
 slug: "/it/docs/omnitron/observability"
 title: "Osservabilità"
-description: "Come fluiscono log, metriche, tracce e segnali di salute attraverso Omnitron."
+description: "Come fluiscono log, metriche, tracce e stato di salute attraverso Omnitron."
 locale: "it"
 canonicalId: "omnitron/observability"
-canonicalSha256: "1ee6f375fafaf858"
+canonicalSha256: "ceb9b6c089655e9e"
 ---
 
 # Osservabilità {#observability}
 
-Le applicazioni supervisionate possono emettere log, metriche, tracce e segnali di salute attraverso Titan e Omnitron. I segnali disponibili dipendono dai moduli dell'applicazione, dalla strumentazione e dallo storage configurato. Un demone in esecuzione non implica una strumentazione completa. La configurazione di base non richiede un deployment separato di Prometheus, Loki o Tempo.
+Le applicazioni supervisionate possono emettere log, metriche, tracce e segnali di stato di salute tramite Titan e Omnitron. I segnali disponibili dipendono dai moduli dell'applicazione, dalla strumentazione e dallo storage configurato. Un demone in esecuzione non implica una strumentazione completa. La configurazione di base non richiede un deployment separato di Prometheus, Loki o Tempo.
 
-Questa pagina descrive queste pipeline end-to-end in modo da sapere quale
-parametro regolare e quale storage ispezionare quando qualcosa va
+Questa pagina descrive queste pipeline end-to-end in modo da sapere su quale
+parametro intervenire e quale storage ispezionare quando qualcosa va
 storto.
 
 Verificato rispetto a `apps/omnitron/src/{observability,monitoring,services}/`.
@@ -23,10 +23,10 @@ Verificato rispetto a `apps/omnitron/src/{observability,monitoring,services}/`.
 
 | Segnale | Responsabile | Storage | Esposizione |
 | ------- | ------------ | ------- | ----------- |
-| **Log** | Acquisizione Titan PM + `LogManager` + `LogCollectorService` | Journal di consegna SQLite privati; file per singola app; PostgreSQL/SQLite `logs` | RPC: `OmnitronLogs.queryLogs` / `streamLogs` |
-| **Metriche** | `MetricsBridge`, storage Titan e `OmnitronSync` | PostgreSQL sui controller, cronologia SQLite e outbox sui worker | CLI e Console interrogano `OmnitronMetrics` |
-| **Tracce** | `OmnitronTraces` (`TraceCollectorService`) | Postgres (`OmnitronDatabase`), con bufferizzazione in scrittura | RPC: `ingestSpan`, `ingestBatch`, `getTrace`, `queryTraces`, `getServiceMap` |
-| **Salute** | `OmnitronHealth` (probe app/infra) + monitor di salute `OmnitronNodes` (flotta) | finestra mobile nello state-store / cronologia dei nodi | RPC: `OmnitronHealth.checkApp` / `checkAll`; `OmnitronNodes.getCheckHistory` / `getUptimeBar` |
+| **Log** | Cattura Titan PM + `LogManager` + `LogCollectorService` | Journal di consegna privati SQLite; file per singola app; PostgreSQL/SQLite `logs` | RPC: `OmnitronLogs.queryLogs` / `streamLogs` |
+| **Metriche** | `MetricsBridge`, storage Titan e `OmnitronSync` | PostgreSQL sui controller, storico SQLite e outbox sui worker | CLI e Console interrogano `OmnitronMetrics` |
+| **Tracce** | `OmnitronTraces` (`TraceCollectorService`) | Postgres (`OmnitronDatabase`), con buffer in scrittura | RPC: `ingestSpan`, `ingestBatch`, `getTrace`, `queryTraces`, `getServiceMap` |
+| **Stato di salute** | `OmnitronHealth` (probe app/infra) + monitor di salute `OmnitronNodes` (flotta) | finestra mobile in state-store / storico dei nodi | RPC: `OmnitronHealth.checkApp` / `checkAll`; `OmnitronNodes.getCheckHistory` / `getUptimeBar` |
 
 ## Log {#logs}
 
@@ -52,57 +52,58 @@ sequenceDiagram
   Note over Journal: Release only after both destinations confirm
 ```
 
-Titan PM installa l'acquisizione dell'output prima che lo stato di readiness venga raggiunto, inclusi i worker sostituiti da un pool. Un lettore UTF-8 gestisce ciascuna pipe dallo spawn fino a EOF. Un'inizializzazione fallita non richiede l'esistenza di un `WorkerHandle` prima che l'output raggiunga lo storage. Stdout e stderr provenienti da istanze di processo differenti vengono assemblati separatamente. Lo stesso record canonico alimenta i file, il database e la replica.
+Titan PM installa l'acquisizione dell'output prima che il processo sia pronto, inclusi i worker sostituiti da un pool. Un lettore UTF-8 gestisce ciascuna pipe dallo spawn fino a EOF. Un'inizializzazione fallita non richiede che esista un `WorkerHandle` prima che l'output raggiunga lo storage. Stdout e stderr provenienti da istanze di processo diverse vengono assemblati separatamente. Lo stesso record canonico alimenta i file, il database e la replica.
 
-I file locali di consegna sono `data/application-logs.sqlite` e `data/backend-logs.sqlite` nella directory di storage configurata per Omnitron. Utilizzano SQLite WAL con `synchronous=FULL` e permessi privati. I messaggi in sospeso e i record finalizzati sopravvivono alla sostituzione del processo. Ai log non confermati non viene applicata alcuna rimozione dal più vecchio al più recente. Il ripristino verifica l'avvio dell'host e l'identità di avvio del processo writer, non soltanto il suo PID. Riesamina periodicamente i record incompleti, in modo che un backend precedente che termina dopo l'handoff non li lasci bloccati fino a un ulteriore riavvio. Se il ciclo di vita del writer originale non può essere verificato, tali byte rimangono in sospeso con una diagnostica esplicita; non vengono finalizzati finché un writer potrebbe ancora starli assemblando. Su macOS, tutti i lettori di processo utilizzano l'UUID della sessione di avvio e un timestamp di creazione acquisito esplicitamente in UTC. I timestamp legacy non conservavano il fuso orario: una rappresentazione modificata o un'identità mista legacy/UTC non dimostra che il writer sia terminato. I relativi byte incompleti restano in sospeso finché non si osserva la terminazione nativa o un cambio verificato dell'avvio dell'host. Se l'acquisizione non riesce a scrivere sul proprio journal, la pipe viene messa in pausa e lo stesso frame viene ritentato. Monitora la disponibilità dello storage: la backpressure può arrivare a bloccare un'applicazione che continua a scrivere su una pipe piena.
+I file di consegna locali sono `data/application-logs.sqlite` e `data/backend-logs.sqlite` nella directory di storage configurata per Omnitron. Utilizzano SQLite WAL con `synchronous=FULL` e permessi privati. I messaggi in sospeso e i record finalizzati sopravvivono alla sostituzione del processo. Ai log non confermati non viene applicata alcuna rimozione a partire dai più vecchi. Il ripristino verifica il boot dell'host e l'identità di avvio del processo writer, non soltanto il suo PID. Riesamina periodicamente i record incompleti, in modo che un backend precedente che termina dopo l'handoff non li lasci bloccati fino a un ulteriore riavvio. Se non è possibile verificare il ciclo di vita del writer originale, quei byte rimangono in sospeso con una diagnostica esplicita; non vengono finalizzati finché un writer potrebbe ancora starli assemblando. Su macOS, tutti i lettori di processo utilizzano l'UUID della sessione di boot e un timestamp di creazione acquisito esplicitamente in UTC. I timestamp legacy non conservavano il fuso orario: una rappresentazione modificata o un'identità mista legacy/UTC non dimostra che il writer sia terminato. I suoi byte incompleti rimangono in sospeso finché non si osserva la terminazione nativa o un cambio verificato del boot dell'host. Se l'acquisizione non riesce a scrivere nel proprio journal, la pipe viene messa in pausa e lo stesso frame viene ritentato. Monitorate la disponibilità dello storage: la backpressure può arrivare a bloccare un'applicazione che continua a scrivere su una pipe piena.
 
-Una risposta del database viene confermata solo dopo il commit della transazione che la racchiude. La conferma su PostgreSQL richiede `synchronous_commit=on`, `fsync=on`, `full_page_writes=on` e una tabella `logs` con logging attivo. SQLite persistente richiede WAL con `FULL`/`EXTRA`, oppure un rollback journal su disco con `EXTRA`. Le righe locali di uno slave e la outbox di replica condividono un'unica transazione. I tentativi successivi mantengono gli ID originali; eventuali contenuti in conflitto sotto un ID esistente vengono conservati e segnalati, mai sovrascritti.
+Una risposta del database viene confermata solo dopo il commit della transazione che la racchiude. La conferma su PostgreSQL richiede `synchronous_commit=on`, `fsync=on`, `full_page_writes=on` e una tabella `logs` con logging attivo. SQLite persistente richiede WAL con `FULL`/`EXTRA`, oppure un rollback journal su disco con `EXTRA`. Le righe locali di uno slave e l'outbox di replica condividono un'unica transazione. I tentativi successivi mantengono gli ID originali; eventuali contenuti in conflitto sotto un ID esistente vengono conservati e segnalati, mai sovrascritti.
 
-Gli errori del database e dell'outbox utilizzano il formattatore diagnostico delimitato di Titan, includendo gli errori di connessione sottostanti di un `AggregateError` con messaggio vuoto. I formati comuni di credenziali vengono oscurati. Una conferma fallita rifiuta lo svuotamento corrente e mantiene gli stessi record per un tentativo successivo; non entra immediatamente in loop durante la conferma dell'owner o lo shutdown. Lo stato di ingestione da CLI e la Console utilizzano la stessa lettura e mostrano separatamente gli errori di ingestione, del journal locale e del journal dell'owner. Un errore vuoto segnalato da un backend più vecchio resta comunque un errore, accompagnato da un avviso esplicito che i relativi dettagli non sono disponibili.
+Gli errori del database e dell'outbox utilizzano il formattatore diagnostico a dimensione limitata di Titan, inclusi gli errori di connessione sottostanti di un `AggregateError` con messaggio vuoto. I formati comuni di credenziali vengono oscurati. Una conferma fallita rifiuta lo svuotamento corrente e conserva gli stessi record per un tentativo successivo; non entra immediatamente in loop durante la conferma dell'owner o lo shutdown. Lo stato di ingestione della CLI e la Console utilizzano la stessa lettura e mostrano separatamente gli errori di ingestione, del journal locale e del journal dell'owner. Un errore vuoto segnalato da un backend precedente rimane comunque un errore, con un avviso esplicito che i relativi dettagli non sono disponibili.
 
-La proiezione su file ha una propria conferma. Prima di accodare i dati, il journal registra l'identità del file e l'offset originale. Dopo un crash, i byte completi corrispondenti vengono accettati una sola volta; un accodamento parziale dimostrato viene rieseguito a partire da quell'offset. I byte non correlati o sostituiti generano una diagnostica e rimangono intatti. Rotazione e compressione sono serializzate rispetto agli accodamenti. La retention dei file può rimuovere gli archivi storici confermati in base a `maxSize`/`maxFiles`; non elimina i record in attesa di consegna.
+La proiezione su file dispone di una propria conferma. Prima di accodare, il journal registra l'identità del file e l'offset originale. Dopo un crash, i byte completi corrispondenti vengono accettati una sola volta; un accodamento parziale dimostrato viene rieseguito a partire da quell'offset. Byte non correlati o sostituiti generano una diagnostica e rimangono intatti. Rotazione e compressione sono serializzate rispetto agli accodamenti. La retention dei file può rimuovere archivi storici già confermati in base a `maxSize`/`maxFiles`; non elimina i record in attesa di consegna.
 
 ### Tempo e messaggi multilinea {#time-and-multiline-messages}
 
-- Un messaggio strutturato mantiene il timestamp fornito. PostgreSQL memorizza i microsecondi; il timestamp originale sopravvive anche nei metadati di acquisizione. L'ordinamento non genera mai frazioni di secondo fittizie. La sequenza di acquisizione e gli ID stabili sono separati dal tempo dell'evento.
-- I messaggi non strutturati riportano l'istante della prima lettura dalla pipe da parte del processo padre. Si tratta dell'ora di acquisizione, non della prova di quando il processo figlio abbia generato il testo. Il dettaglio del record identifica il tempo come `reported`, `captured`, `inferred` oppure il legacy `observed`.
-- Le righe JSON definiscono confini espliciti. Le continuazioni rientrate e lo stderr non strutturato contiguo vengono assemblati per processo/stream fino al successivo confine strutturato oppure fino a 100 ms di inattività. L'output arbitrario in testo semplice non dispone di un protocollo universale per i confini dei messaggi; utilizza JSON strutturato delimitato da newline per ottenere confini esatti definiti dall'applicazione.
-- Un record multilinea in sospeso viene registrato nel journal prima di essere considerato accettato. Un owner interrotto lascia tali byte recuperabili. Le righe fisiche superiori a 256 KiB utilizzano frammenti collegati; i record multilinea oltre la soglia mantengono un riferimento di continuazione. I confini dei frammenti sono metadati espliciti, non testo scartato.
-- Le intestazioni formattate con la sola ora del giorno richiedono un'inferenza della data. L'output storico privo di data rimane incerto; questa implementazione non inventa retroattivamente timestamp per i vecchi file.
+- Un messaggio strutturato mantiene il timestamp fornito. PostgreSQL memorizza i microsecondi; il timestamp originale sopravvive anche nei metadati di acquisizione. L'ordinamento non genera mai frazioni di secondo artificiali. La sequenza di acquisizione e gli ID stabili sono separati dal tempo dell'evento.
+- I messaggi non strutturati riportano l'istante della prima lettura dalla pipe da parte del processo padre. Si tratta del tempo di acquisizione, non della prova di quando il processo figlio abbia generato il testo. Il dettaglio del record identifica il tempo come `reported`, `captured`, `inferred` o legacy `observed`.
+- Le righe JSON definiscono confini espliciti. Le continuazioni indentate e lo stderr non strutturato contiguo vengono assemblati per processo/stream fino al confine strutturato successivo o a 100 ms di inattività. L'output in testo semplice arbitrario non ha un protocollo universale di delimitazione dei messaggi; utilizzate JSON strutturato delimitato da newline per confini esatti definiti dall'applicazione.
+- Un record multilinea in sospeso viene registrato nel journal prima di essere considerato accettato. Un owner interrotto lascia quei byte recuperabili. Le righe fisiche superiori a 256 KiB utilizzano frammenti collegati; i record multilinea di dimensioni eccessive mantengono un riferimento di continuazione. I confini dei frammenti sono metadati espliciti, non testo scartato.
+- Le intestazioni formattate con sola ora del giorno richiedono un'inferenza della data. L'output storico privo di data rimane incerto; questa implementazione non inventa retroattivamente timestamp per i vecchi file.
 
 ### File ed errori di avvio {#files-and-startup-failures}
 
-Le app standalone scrivono in `logs/{app}/app.log`; le app di progetto scrivono in `projects/{project}/{stack}/logs/{app}/app.log`. I record di errore e fatali vanno anche in `error.log`. I file JSON includono i metadati di acquisizione `_omnitron`. Il demone scrive in `logs/omnitron.log`. I valori predefiniti restano `level: info`, `maxSize: 50mb`, `maxFiles: 10`, `compress: true`; le sovrascritture per singola app utilizzano `observability.logging`.
+Le app standalone scrivono su `logs/{app}/app.log`; le app di progetto scrivono su `projects/{project}/{stack}/logs/{app}/app.log`. I record di livello error e fatal confluiscono anche in `error.log`. I file JSON includono i metadati di acquisizione `_omnitron`. Il demone scrive su `logs/omnitron.log`. I valori predefiniti restano `level: info`, `maxSize: 50mb`, `maxFiles: 10`, `compress: true`; le sovrascritture per singola app utilizzano `observability.logging`.
 
-I guardiani nativi di ingresso coprono gli import e l'inizializzazione prima che Titan sia disponibile. Segnalano in modo sincrono su stderr un unico errore strutturato con ora UTC, ID, componente e stack, e conservano un file sorgente privato in `$OMNITRON_HOME/data/startup-failures`. Il successivo backend funzionante importa quei file tramite il proprio journal durevole con un checkpoint di importazione atomico. Avvii ripetuti non duplicano la riga. Conserva questi file sorgente come prova: un guasto dello storage può comunque lasciare stderr come ultima destinazione disponibile.
+I guardiani nativi di ingresso coprono gli import e l'inizializzazione prima che Titan sia disponibile. Segnalano in modo sincrono su stderr un singolo errore strutturato con ora UTC, ID, componente e stack, e conservano un file sorgente privato in `$OMNITRON_HOME/data/startup-failures`. Il successivo backend funzionante importa tali file tramite il proprio journal durevole con un checkpoint di importazione atomico. Avvii ripetuti non duplicano la riga. Conservate questi file sorgente come prova: un guasto dello storage può comunque lasciare stderr come ultima destinazione disponibile.
 
-La coda in memoria è una vista di comodità limitata. La cronologia su database, la coda durevole di consegna in sospeso e i file ruotati hanno retention e disponibilità distinte; una finestra live piena non dimostra che non esistano altri record.
+La coda in memoria è una vista di comodità a dimensione limitata. La cronologia del database, le consegne durevoli in sospeso e i file ruotati hanno retention e disponibilità distinte; una finestra live piena non dimostra che non esistano altri record.
 
-La proiezione su file durante `LogManager.dispose()` ha un budget predefinito di cinque secondi,
+La proiezione su file durante `LogManager.dispose()` dispone di un budget predefinito di cinque secondi,
 configurabile tramite `LogManagerConfig.shutdownProjectionTimeoutMs`. Un record già
-in corso viene completato prima che il journal si chiuda; il record successivo viene rinviato
-allo scadere del budget. Questo limita lo svuotamento dell'arretrato, non una chiamata
+in corso termina prima della chiusura del journal; il record successivo viene rinviato
+allo scadere del budget. Questo limita lo svuotamento del backlog, non una chiamata
 di I/O bloccata del sistema operativo. I record rinviati e gli intenti di accodamento
-rimangono in SQLite e vengono rieseguiti al riavvio successivo con gli stessi ID e offset.
-I chiamanti concorrenti della fase di dispose attendono lo stesso completamento. Ciò
-impedisce che un grande arretrato di file derivati trattenga indefinitamente la ricevuta
-di shutdown dell'owner; non scarta né conferma i record non ancora scritti. Una chiamata
-esplicita a `flush()` al di fuori della fase di dispose continua ad attendere la proiezione su file.
+rimangono in SQLite e vengono rieseguiti dopo il riavvio successivo con gli stessi
+ID e offset. I chiamanti concorrenti della chiusura attendono lo stesso completamento.
+Ciò impedisce che un backlog esteso di file derivati trattenga indefinitamente la
+ricevuta di arresto dell'owner; non scarta né conferma record non scritti. Un `flush()`
+esplicito al di fuori della chiusura continua ad attendere la proiezione su file.
 
 ### Journal dell'owner e del supervisor {#owner-and-supervisor-journals}
 
-L'execution owner residente gestisce i worker pool anche quando il backend viene sostituito.
+L'owner di esecuzione residente detiene i pool di worker anche quando il backend viene sostituito.
 Il suo stdout strutturato include i motivi di sostituzione dei worker (`max_lifetime`,
-`request_count`, `memory_limit`, `memory_warning`) e le terminazioni dei processi. Conservando
-solo stderr si perdono questi eventi, inclusi gli errori emessi dal logger JSON.
+`request_count`, `memory_limit`, `memory_warning`) e le terminazioni dei processi. Conservare
+soltanto stderr fa perdere questi eventi, inclusi gli errori emessi dal logger JSON.
 
-I job launchd generati conservano sia stdout che stderr. In modalità residente
-l'owner scrive in `$OMNITRON_HOME/execution/owner-service.log` e il guardian del backend
-in `$OMNITRON_HOME/execution/supervisor.log` (sotto la directory di esecuzione configurata
-quando sovrascritta). Il rendering programmatico delle unit può impostare un `stdoutLog`
-separato; altrimenti entrambi gli stream condividono `stderrLog`. I percorsi scartati,
-relativi o contenenti caratteri di controllo vengono rifiutati. Le unit systemd generate
-instradano esplicitamente entrambi gli stream verso il journal:
+I job launchd generati conservano sia stdout sia stderr. In modalità residente
+l'owner scrive in `$OMNITRON_HOME/execution/owner-service.log` e il guardian
+del backend in `$OMNITRON_HOME/execution/supervisor.log` (nella directory di
+esecuzione configurata quando sovrascritta). Il rendering programmatico delle unit
+può impostare un `stdoutLog` separato; altrimenti entrambi gli stream condividono
+`stderrLog`. I percorsi scartati, relativi o contenenti caratteri di controllo vengono
+rifiutati. Le unit systemd generate instradano esplicitamente entrambi gli stream
+verso il journal:
 
 ```bash
 journalctl -u omnitron-owner.service -u omnitron-daemon.service --since '10 minutes ago'
@@ -110,25 +111,27 @@ journalctl -u omnitron-owner.service -u omnitron-daemon.service --since '10 minu
 ```
 
 Questi journal nativi del supervisor sono separati dall'archivio dei log applicativi
-e dalla relativa politica di retention. Applica loro la retention del journal dell'host
-o la rotazione dei file. La modifica di una unit installata non ricollega i descrittori
-di file di un processo in esecuzione. Esamina le vecchie e le nuove definizioni, preserva
-il runtime originale e la configurazione privata, e pianifica un riavvio controllato
-dell'owner; questo riavvia le applicazioni dell'owner. Un handoff limitato al solo
-backend lascia invariato il logging dell'owner. I record già scartati da una unit più
-vecchia non possono essere ricostruiti.
+e dalla relativa politica di retention. Applicate loro la retention del journal
+dell'host o la rotazione dei file. La modifica di una unit installata non ricollega
+i descrittori di file di un processo in esecuzione. Esaminate la vecchia e la nuova
+definizione, preservate la configurazione runtime originale e quella privata, e
+pianificate un riavvio controllato dell'owner; questo riavvia le applicazioni dell'owner.
+Un handoff limitato al solo backend lascia invariato il logging dell'owner. I record
+già scartati da una unit precedente non possono essere ricostruiti.
 
 ### RPC `OmnitronLogs` {#omnitronlogs-rpc}
 
 | Metodo | Effetto |
-| ------ | ------- |
-| `queryLogs({app?, nodeId?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filtra e restituisce le voci (nota: il filtro full-text è `search`, non `grep`; impagina con `limit`/`offset`) |
-| `streamLogs({app?, nodeId?, level?, search?, labels?, tail?, since?})` | Restituisce le ultime `tail` voci (predefinito 100) in ordine cronologico — effettua polling per un tailing quasi in tempo reale |
-| `getLogStats()` | Conteggi esatti memorizzati e intervallo dell'archivio; è una query analitica, non un health check in polling |
-| `getIngestionStats()` | Capacità di acquisizione, record/byte durevoli in sospeso, errori dell'owner, ultimo commit DB confermato e ultimo errore di scrittura; economica da interrogare in polling |
+| ------ | ------ |
+| `queryLogs({app?, nodeId?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filtra e restituisce le voci (nota: il filtro full-text è `search`, non `grep`; pagina con `limit`/`offset`) |
+| `streamLogs({app?, nodeId?, level?, search?, labels?, tail?, since?})` | Restituisce le ultime `tail` voci (predefinito 100) in ordine cronologico — effettuate polling per un tailing quasi in tempo reale |
+| `getLogStats()` | Conteggi esatti memorizzati e intervallo dell'archivio; è una query analitica, non un controllo di integrità tramite polling |
+| `getIngestionStats()` | Capacità di acquisizione, record/byte durevoli in sospeso, errori dell'owner, ultimo commit DB confermato e ultimo errore di scrittura; economico da interrogare in polling |
 
-`streamLogs` è una chiamata per "voci recenti" adatta al polling anziché
-una sottoscrizione push. `since` include il proprio confine temporale; deduplica per ID di riga. La risposta è limitata da `tail`, quindi usa `queryLogs` per ispezionare finestre storiche complete o picchi più ampi della coda live.
+`streamLogs` è una chiamata di tipo "voci recenti" adatta al polling, anziché
+una sottoscrizione push. `since` include il proprio estremo temporale; deduplicate
+in base all'ID di riga. La risposta è limitata da `tail`, quindi utilizzate `queryLogs`
+per esaminare finestre storiche complete o picchi superiori alla coda live.
 
 ### CLI {#cli}
 
@@ -145,61 +148,63 @@ omnitron logs sample/production/mail --node worker-1 -n 100
 
 ### Interpretazione della diagnostica {#interpreting-diagnostics}
 
-La sezione **Logs** della Console e `omnitron logs --status` utilizzano la stessa lettura di `OmnitronLogs.getIngestionStats()`. Lo stato descrive il backend connesso; selezionare un nodo remoto nella tabella dei log non trasforma un contatore locale di ingestione in una prova remota. Ispeziona la diagnostica di replica del nodo per il percorso di consegna remoto.
+La sezione **Logs** della Console e `omnitron logs --status` utilizzano la stessa lettura di `OmnitronLogs.getIngestionStats()`. Lo stato descrive il backend connesso; selezionare un nodo remoto nella tabella dei log non trasforma un contatore di ingestione locale in una prova remota. Ispezionate la diagnostica di replica del nodo per verificare il percorso di consegna remoto.
 
-`lastCommitAt` rappresenta un commit riuscito sul database, non il timestamp dell'evento più recente. `journal.pending` include i record in attesa di consegna, mentre `journal.assembling` identifica i messaggi ancora in fase di unione. `ownerPending` è l'arretrato osservato dell'owner. `lastError`, `ownerError` e gli errori del journal spiegano l'eventuale guasto; uno zero in un backend non disponibile o più vecchio non viene mai usato come prova sostitutiva. I contatori descrivono il ciclo di vita di questo collector, non la prova che i dati storici non siano mai andati persi.
+`lastCommitAt` indica un commit riuscito sul database, non il timestamp dell'evento più recente. `journal.pending` include i record in attesa di consegna e `journal.assembling` identifica i messaggi ancora in fase di assemblaggio. `ownerPending` è il backlog osservato dell'owner. `lastError`, `ownerError` e gli errori del journal spiegano l'errore; uno zero in un backend non disponibile o precedente non viene mai sostituito a una prova effettiva. I contatori descrivono il ciclo di vita di questo collector, non la prova che i dati storici non siano mai andati persi.
 
-`capture: legacy-owner` indica esplicitamente che l'owner in esecuzione è privo del protocollo durevole. Un aggiornamento del solo backend non può correggere il vecchio troncamento, l'arretrato volatile di eventi o i timestamp mancanti sulle pipe. L'aggiornamento dell'owner richiede un riavvio approvato delle applicazioni. Non utilizzare un backend legacy con un nuovo owner come rollback silenzioso: ripristina una coppia owner/backend coerente, preservando tutti i journal.
+`capture: legacy-owner` indica esplicitamente che l'owner in esecuzione non supporta il protocollo durevole. Un aggiornamento del solo backend non può correggere i vecchi troncamenti, il backlog volatile degli eventi o i timestamp mancanti delle pipe. L'aggiornamento dell'owner richiede un riavvio approvato delle applicazioni. Non utilizzate un backend legacy con un nuovo owner come rollback silenzioso: ripristinate una coppia owner/backend coerente, preservando tutti i journal.
 
-Prima di sostituire un owner legacy, salva la coppia esatta di release owner/backend,
-la configurazione di supervisione, l'inventario delle applicazioni, la configurazione di riavvio
-e i backup online di SQLite. Prepara il candidato e il rollback con la stessa chiusura delle
-dipendenze. Prima di arrestare le applicazioni, leggi le loro dichiarazioni di bootstrap in
-processi isolati utilizzando il candidato, l'eseguibile Node effettivo dell'host con i relativi
-argomenti di preload e la directory di lavoro del demone. Un semplice controllo di importazione
-del pacchetto non verifica il caricamento dei processi figli. I preload del framework devono
-risolversi dal runtime installato anche quando il demone cambia directory di lavoro; preserva
-la directory vista dalle definizioni delle applicazioni.
-Svuota gradualmente le applicazioni, arresta entrambi i supervisor, sostituisci owner e backend
-come un'unica coppia verificata, quindi ripristina l'inventario salvato e lo stato di watch.
-Il riavvio dell'owner non può trasferire le pipe e i worker thread esistenti; richiede una
-finestra controllata di manutenzione delle applicazioni anche quando i normali handoff del
-backend avvengono senza interruzioni.
+Prima di sostituire un owner legacy, salvate la coppia esatta di release owner/backend,
+la configurazione di supervisione, l'inventario delle applicazioni, la configurazione
+di riavvio e i backup online di SQLite. Preparate il candidato e il rollback con la
+medesima chiusura delle dipendenze. Prima di arrestare le applicazioni, leggete le
+relative dichiarazioni di bootstrap in processi isolati utilizzando il candidato,
+l'eseguibile Node effettivo dell'host con i relativi argomenti di preload e la
+directory di lavoro del demone. Una semplice verifica di importazione dei pacchetti
+non mette alla prova il caricamento dei processi figli. I preload dei framework
+devono risolversi dal runtime installato anche quando il demone cambia la propria
+directory di lavoro; preservate la directory vista dalle definizioni delle applicazioni.
+Eseguite il drain controllato delle applicazioni, arrestate entrambi i supervisor,
+sostituite owner e backend come un'unica coppia verificata, quindi ripristinate
+l'inventario salvato e lo stato di watch. Un riavvio dell'owner non può trasferire
+pipe e thread worker esistenti; richiede una finestra di manutenzione controllata
+delle applicazioni anche quando i normali handoff del backend avvengono senza interruzioni.
 
-Accetta la transizione solo dopo che CLI e Console segnalano l'acquisizione durevole, il
-database ha un commit confermato, gli errori di owner e journal sono assenti e i record in
-sospeso sono stati confermati. Verifica la salute delle applicazioni, l'avanzamento di
-RPC/replica e le identità immutabili degli esperimenti come controlli separati. Un processo
-in esecuzione da solo non è sufficiente. Il rollback ripristina la coppia di release salvata
-e la configurazione di supervisione, conservando tutti i dati correnti e i journal di consegna;
-non ripristinare un vecchio snapshot del database sopra scritture più recenti. I record storici
-privi di evidenza originale di acquisizione mantengono tale limitazione dopo l'aggiornamento;
-i loro timestamp originali non possono essere ricostruiti rietichettandoli.
+Accettate la transizione solo dopo che CLI e Console segnalano l'acquisizione durevole,
+il database ha un commit confermato, non sono presenti errori dell'owner o del
+journal e i record in sospeso risultano confermati. Verificate lo stato di salute
+delle applicazioni, l'avanzamento di RPC/replica e le identità immutabili degli
+esperimenti come controlli distinti. Un processo semplicemente in esecuzione non è
+sufficiente. Il rollback ripristina la coppia di release salvata e la configurazione
+di supervisione, mantenendo tutti i dati correnti e i journal di consegna; non
+ripristinate un vecchio snapshot del database sopra scritture più recenti. I record
+storici privi di prove di acquisizione originali mantengono tale limitazione dopo
+l'aggiornamento; i loro timestamp originali non possono essere ricostruiti rietichettandoli.
 
 
-Le righe compatte dei log mostrano l'ora dell'evento; i metadati espansi includono l'ID di acquisizione, il processo, lo stream, la sequenza, il timestamp completo e la base temporale. L'output JSON della CLI include gli stessi metadati. `LogEntryDto.timestamp` rimane espresso in millisecondi epoch per compatibilità; utilizza i metadati per ispezionare la precisione frazionaria originale.
+Le righe compatte dei log mostrano il tempo dell'evento; i metadati espansi includono l'ID di acquisizione, il processo, lo stream, la sequenza, il timestamp completo e la base temporale. L'output JSON della CLI include gli stessi metadati. `LogEntryDto.timestamp` rimane in millisecondi epoch per compatibilità; utilizzate i metadati per ispezionare la precisione frazionaria originale.
 
 ## Metriche {#metrics}
 
 ### Flusso {#flow}
 
-Il demone raccoglie le osservazioni dei processi tramite Titan. I campioni dei worker entrano nella cronologia locale e nell'outbox di replica in un'unica transazione SQLite. Il controller preleva le voci in sospeso e scrive la cronologia risultante in PostgreSQL. La CLI e la Console leggono la stessa diagnostica di archiviazione. Vedi il [flusso di dati delle metriche](./architecture.md#data-flow--metrics-aggregation).
+Il daemon raccoglie le osservazioni dei processi tramite Titan. I campioni dei worker entrano nella cronologia locale e nell'outbox di replica in un'unica transazione SQLite. Il controller preleva le voci in sospeso e scrive la cronologia risultante su PostgreSQL. La CLI e la Console leggono la stessa diagnostica dello storage. Consulta il [flusso dei dati delle metriche](./architecture.md#data-flow--metrics-aggregation).
 
 ### Persistenza e conferma delle metriche {#metric-persistence-and-confirmation}
 
-La cronologia delle metriche del demone utilizza gli adattatori SQL di Titan: PostgreSQL sui master e
-SQLite sui demoni slave aggiornati. Le query sulla cronologia nella Console, la diagnostica da CLI e
-l'indicatore di stato `metrics-storage` fanno riferimento allo stesso archivio. Non viene mantenuta alcuna seconda tabella
-di metriche in sola scrittura.
+La cronologia delle metriche del daemon utilizza gli adattatori SQL di Titan: PostgreSQL sui master e
+SQLite sui daemon slave aggiornati. Le query sulla cronologia della Console, la diagnostica della CLI e l'indicatore
+di stato `metrics-storage` fanno riferimento a quello stesso archivio. Non viene mantenuta una seconda
+tabella delle metriche in sola scrittura.
 
-- Una chiamata di raccolta locale accoda una misurazione. `flush()` conferma che
-  l'archivio selezionato ha completato le scritture in coda; `recordDurable()` restituisce una
-  ricevuta di commit persistente oppure viene rigettata.
-- Uno slave esegue il commit di ciascuna metrica e della relativa voce nell'outbox di replica in modo atomico. La sua
-  coda in sospeso sopravvive alla sostituzione del demone e alla riconnessione al database.
-- Un master esegue il commit della metrica ricevuta e dell'esito `sync_ingested` in modo atomico.
-  Una risposta mancante lascia in sospeso la stessa voce di origine; la riesecuzione restituisce
-  l'esito esistente senza scrivere la metrica due volte.
+- Una chiamata di raccolta locale accoda una misurazione. `flush()` conferma che lo
+  storage selezionato ha completato le scritture in coda; `recordDurable()` restituisce una
+  ricevuta di commit persistente oppure rifiuta l'operazione.
+- Uno slave esegue il commit atomico di ciascuna metrica e della relativa voce nell'outbox di replica.
+  La sua coda in sospeso sopravvive alla sostituzione del daemon e alla riconnessione al database.
+- Un master esegue il commit atomico della metrica ricevuta e dell'esito `sync_ingested`.
+  Una risposta mancante lascia in sospeso la stessa voce di origine; il replay restituisce
+  l'esito esistente senza scrivere due volte la metrica.
 - I timestamp originali dei campioni e le etichette del nodo di origine vengono preservati durante il trasporto. Il registro
   Prometheus live viene aggiornato dopo il commit e non costituisce il database della cronologia.
 
@@ -210,91 +215,91 @@ omnitron node check <node>
 ```
 
 Il primo comando include `storage.status` e lo stesso riepilogo/dettaglio mostrato nella
-pagina Metriche della Console. Sia la CLI che la Console interpretano `MetricsStorageStatus`
+pagina Metrics della Console. Sia la CLI sia la Console interpretano `MetricsStorageStatus`
 tramite `metricsStorageReading(status, now?)` da
 `@omnitron-dev/omnitron/metrics-storage-reading`, restituendo `{ severity, summary, detail }`.
-Distingue tra archiviazione persistente, volatile e sconosciuta,
-campioni/byte in coda, scritture completate, errori, errori di retention (inclusi
-passaggi differiti di vacuum/WAL/budget temporale di PostgreSQL) e
-perdite note. I contatori di raccolta/scrittura descrivono l'istanza corrente di MetricsService, inclusi
-i tentativi confermati. La cronologia importata e i commit di replica in ingresso hanno proprie
+Questo distingue lo storage persistente, volatile e sconosciuto,
+i campioni/byte in coda, le scritture completate, gli errori, i fallimenti della retention (inclusi
+i passaggi PostgreSQL differiti per vacuum/WAL/budget temporale) e
+le perdite note. I contatori di raccolta/scrittura descrivono l'istanza corrente di MetricsService, inclusi
+i tentativi confermati. La cronologia importata e i commit di replica in ingresso dispongono di proprie
 evidenze; i contatori delle ricevute di replica
 mantengono su disco la propria epoca di tracciamento. Una chiamata RPC riuscita o
 una coda vuota non sostituiscono la conferma del database.
 
-La migrazione `015_persistent_metrics` crea la tabella `metrics_samples` di Titan e
-i relativi indici attraverso il ciclo di vita delle migrazioni basato su Kysera esistente in Omnitron. Per un
-backend residente, prepara/applica la transizione additiva dello schema revisionata prima
-del passaggio di consegne; conserva esattamente il runtime e la ricevuta di rollback. Non eseguire una down migration
+La migrazione `015_persistent_metrics` crea la tabella `metrics_samples` di Titan e i relativi
+indici tramite il ciclo di vita delle migrazioni esistente di Omnitron basato su Kysera. Per un
+backend residente, prepara e applica la transizione additiva dello schema revisionata prima
+del passaggio di consegne; conserva esattamente il relativo runtime di rollback e la ricevuta. Non eseguire una down migration
 per effettuare il rollback del backend. Gli aggiornamenti degli slave utilizzano l'inizializzatore locale dello schema SQLite.
 Le applicazioni non necessitano di una dipendenza diretta da Kysera.
 
 Le vecchie ricevute non verificate vengono conservate come evidenza storica. Un aggiornamento non può
 certificarle. `omnitron --json node reconcile <node>` confronta i payload delle metriche conservati
-con il database; `--restore` ripara esplicitamente i campioni mancanti e
-registra nuove prove di commit. Le dichiarazioni originali rimangono invariate. Console e CLI mostrano
-le verifiche/i ripristini successivi separatamente; vedi [limiti di riconciliazione e ripristino](./cluster.md#reconcile-historical-metric-receipts).
-Un aggiornamento del master migliora immediatamente la conferma per le nuove consegne; il producer
-di polling alla sorgente passa all'outbox atomico solo dopo l'aggiornamento del relativo backend.
+con il database; `--restore` ripristina esplicitamente i campioni mancanti e
+registra nuove prove di commit. Le attestazioni originali restano invariate. La Console e la CLI mostrano
+separatamente le verifiche/ripristini successivi; consulta [limiti della riconciliazione e ripristino](./cluster.md#reconcile-historical-metric-receipts).
+Un aggiornamento del master migliora immediatamente la conferma per le nuove consegne; il producer di polling sull'origine
+passa all'outbox atomico solo dopo l'aggiornamento del relativo backend.
 
 I normali buffer di raccolta sono limitati e volatili prima del commit. Il valore predefinito
-è 50.000 campioni / 16 MiB; l'overflow viene segnalato, mai confermato come persistito.
+è 50.000 campioni / 16 MiB; l'overflow viene segnalato e mai riconosciuto come reso persistente.
 La cronologia dei grafici utilizza `monitoring.metrics.historyMaxAge` (predefinito `7d`), passato alla
 policy di retention di Titan. Ad esempio, `historyMaxAge: '24h'` conserva un giorno. Il
 campo numerico legacy `monitoring.metrics.retention` non controlla la cronologia SQL.
-La potatura della cronologia dei grafici e la potatura delle voci di replica
-consegnate sono operazioni separate. Vedi il [contratto delle metriche di Titan](../titan/modules/metrics.mdx)
-per chiamate durevoli, impostazioni del database, budget delle query e adattatori di archiviazione opzionali.
+La pulizia della cronologia dei grafici e la pulizia delle voci di replica consegnate
+sono operazioni separate. Consulta il [contratto delle metriche di Titan](../titan/modules/metrics.mdx)
+per le chiamate durevoli, le impostazioni del database, i budget delle query e gli adattatori di storage opzionali.
 
 ### Lato producer — `MetricsBridge` {#producer-side--metricsbridge}
 
 `apps/omnitron/src/observability/metrics-bridge.ts` è il
-bridge interno al demone che:
+bridge interno al daemon che:
 
-- Ospita il servizio `MetricsService` condiviso dai servizi del demone.
-- Invia le metriche interne al demone (conteggi delle chiamate RPC, eventi di supervisione
-  delle app, esiti dei riconciliatori dell'infrastruttura) all'archivio con la stessa
+- Ospita il `MetricsService` condiviso dai servizi del daemon.
+- Invia le metriche interne del daemon (conteggi delle chiamate RPC, eventi di supervisione
+  delle app, esiti del reconciler dell'infrastruttura) allo storage con la stessa
   cadenza delle metriche lato app.
-- Genera serie `omnitron_*` a livello di demone insieme alle serie
-  per singola app.
+- Genera serie `omnitron_*` a livello di daemon insieme alle serie per singola
+  app.
 
-### Metriche applicative e replica dei worker {#application-metrics-and-worker-replication}
+### Metriche dell'applicazione e replica dei worker {#application-metrics-and-worker-replication}
 
-Importa `TitanMetricsModule` per gli strumenti specifici dell'applicazione. Un registro applicativo in memoria conserva i campioni in quel processo. Configura un adattatore di archiviazione persistente quando l'applicazione necessita di una propria cronologia conservata. La [guida alle metriche di Titan](../titan/modules/metrics.mdx) tratta la registrazione, l'interrogazione e il flush dei campioni.
+Importa `TitanMetricsModule` per strumenti specifici dell'applicazione. Un registro applicativo in memoria conserva i campioni in quel processo. Configura un adattatore di storage persistente quando l'applicazione necessita della propria cronologia conservata. La [guida alle metriche di Titan](../titan/modules/metrics.mdx) illustra registrazione, interrogazione e flush dei campioni.
 
-Il demone campiona i processi che supervisiona. Un worker scrive i campioni e le voci di replica in un'unica transazione SQLite. Il controller preleva le voci attraverso la mesh autenticata, esegue il commit dell'evidenza di consegna e invia la conferma alla sorgente. Usa `omnitron --json metrics` e la diagnostica dei nodi per ispezionare la persistenza e il backlog di replica. Le sorgenti più vecchie possono avere una copertura delle evidenze differente.
+Il daemon campiona i processi che supervisiona. Un worker scrive i campioni e le voci di replica in un'unica transazione SQLite. Il controller preleva le voci attraverso la mesh autenticata, esegue il commit dell'evidenza di consegna e invia conferma all'origine. Usa `omnitron --json metrics` e la diagnostica del nodo per ispezionare la persistenza e il backlog di replica. Le origini più datate possono avere una copertura delle evidenze differente.
 
 ### Lato lettura — `OmnitronMetrics` (da `titan-metrics`) {#read-side--omnitronmetrics-from-titan-metrics}
 
-Il demone registra la propria facade `OmnitronMetricsRpcService`, protetta da ruoli,
-sopra il servizio metriche di Titan. La webapp e la CLI usano gli stessi contratti.
+Il daemon registra la propria facade `OmnitronMetricsRpcService`, protetta da ruoli,
+sopra il servizio metriche di Titan. La webapp e la CLI utilizzano gli stessi contratti.
 
-Vedi la [documentazione di titan-metrics](../titan/modules/metrics.mdx) per
+Consulta la [documentazione di titan-metrics](../titan/modules/metrics.mdx) per
 l'API completa — `getSnapshot`, `querySeries`, `getPrometheusText`,
 `getStorageStatus` e le operazioni di manutenzione riservate.
 
 ### Endpoint di scrape Prometheus — `MetricsServer` {#prometheus-scrape-endpoint--metricsserver}
 
 `apps/omnitron/src/observability/metrics-server.ts` esegue un piccolo
-server HTTP autonomo *accanto* alla superficie RPC, in modo che un
-server Prometheus esistente possa eseguire lo scrape direttamente dal demone:
+server HTTP standalone *accanto* alla superficie RPC, così un'istanza
+Prometheus esistente può effettuare direttamente lo scrape del daemon:
 
-- `GET /metrics` → esposizione Prometheus text/plain
+- `GET /metrics` → esposizione Prometheus in text/plain
   (`metrics.getPrometheusText()`, dopo aver aggiornato i gauge per singola app).
-- `GET /healthz` (e `/health`) → `ok` per i probe di liveness.
+- `GET /healthz` (e `/health`) → `ok` per le probe di liveness.
 - Tutto il resto → 404; metodi diversi da GET → 405.
 
-La porta predefinita è `httpPort + 3` (≈ `9803`); per impostazione predefinita effettua il bind su
-**`127.0.0.1`** affinché i contatori aggregati non siano
-esposti su tutta la rete. Per eseguire lo scrape da remoto, effettua il bind su `0.0.0.0` **e**
-imposta un token bearer (`authToken`) — `/metrics` richiederà quindi
+La porta predefinita è `httpPort + 3` (≈ `9803`); esegue il bind su
+**`127.0.0.1` per impostazione predefinita** in modo che i contatori aggregati non siano
+esposti sull'intera rete. Per effettuare lo scrape da remoto, esegui il bind su `0.0.0.0` **e**
+imposta un bearer token (`authToken`) — `/metrics` richiederà quindi
 `Authorization: Bearer <token>` (confrontato in tempo costante);
-`/healthz` rimane pubblico. Il bind su un indirizzo non-loopback senza token
-registra un avviso ben evidente nei log.
+`/healthz` resta pubblico. Il bind su un indirizzo non-loopback senza token
+registra un avviso evidente.
 
-Pertanto, l'approccio di base «nessun Prometheus separato da distribuire» rimane valido —
-ma se *esegui effettivamente* Prometheus, questo è l'endpoint a cui puntarlo,
-anziché al percorso di lettura RPC.
+Pertanto il presupposto di base "nessun Prometheus separato da distribuire" rimane valido —
+ma se *esegui effettivamente* Prometheus, questo è l'endpoint verso cui
+puntarlo, anziché il percorso di lettura RPC.
 
 ### Metriche aggregate — `AggregatedMetricsDto` {#aggregated-metrics--aggregatedmetricsdto}
 
@@ -317,8 +322,8 @@ interface AggregatedMetricsDto {
 }
 ```
 
-Questa è l'istantanea canonica «cosa sta usando ciascuno» — utilizzata dai
-riquadri panoramici della dashboard.
+Questo è lo snapshot canonico di "cosa stanno usando tutti" — utilizzato dai
+riquadri di panoramica della dashboard.
 
 ### CLI {#cli-1}
 
@@ -328,10 +333,10 @@ omnitron metrics api                # one app
 omnitron --json metrics             # NDJSON
 ```
 
-Per le query sulle serie temporali (`OmnitronMetrics.querySeries`), usa la
-webapp — `OmnitronMetrics` è un servizio ospitato dal demone, quindi
-non è raggiungibile tramite `omnitron exec` (che si rivolge ai servizi
-in esecuzione all'interno di un'app gestita).
+Per le query sulle serie temporali (`OmnitronMetrics.querySeries`), utilizza la
+webapp — `OmnitronMetrics` è un servizio ospitato dal daemon, quindi non
+è raggiungibile tramite `omnitron exec` (che si rivolge ai servizi in
+esecuzione all'interno di un'app gestita).
 
 ## Tracce {#traces}
 
@@ -357,18 +362,18 @@ sequenceDiagram
 ### RPC `OmnitronTraces` {#omnitrontraces-rpc}
 
 | Metodo | Effetto |
-| ------ | ------ |
+| ------ | ------- |
 | `ingestSpan(span)` | Invia uno span |
 | `ingestBatch({spans})` | Invia più span |
-| `getTrace({traceId})` | Una traccia (tutti i suoi span) |
-| `queryTraces(filter)` | Filtra per servizio / op / durata / tag / tempo |
+| `getTrace({traceId})` | Una traccia (tutti i relativi span) |
+| `queryTraces(filter)` | Filtra per servizio / operazione / durata / tag / intervallo temporale |
 | `getServiceMap()` | Grafo delle chiamate derivato `service_a → service_b` |
 
-L'archiviazione è **basata su Postgres**, non su un buffer circolare in memoria:
-`TraceCollectorService` mette in buffer di scrittura gli span (eseguendo il flush su
+Lo storage è **basato su Postgres**, non un ring in memoria:
+`TraceCollectorService` bufferizza gli span in scrittura (effettuando il flush verso
 `OmnitronDatabase` ogni volta che il buffer raggiunge 500 span o ogni
-5 s), e `getTrace` / `queryTraces` / `getServiceMap` eseguono query SQL
-su tale tabella.
+5 s), mentre `getTrace` / `queryTraces` / `getServiceMap` eseguono query SQL
+su quella tabella.
 
 ### `TraceFilter` {#tracefilter}
 
@@ -388,35 +393,35 @@ interface TraceFilter {
 ### CLI {#cli-2}
 
 Non esiste un comando `omnitron traces` dedicato. `OmnitronTraces` è un
-servizio RPC ospitato dal demone, e `omnitron exec` raggiunge solo i
+servizio RPC ospitato dal daemon, e `omnitron exec` raggiunge solo i
 servizi *all'interno di un'app gestita* (effettua il routing per nome dell'app) — pertanto
-l'API delle tracce viene consumata dalla pagina `/traces` della webapp anziché
+l'API delle tracce viene utilizzata dalla pagina `/traces` della webapp anziché
 dalla CLI.
 
-## Guasti operativi {#operational-failures}
+## Errori operativi {#operational-failures}
 
-La [guida alla diagnostica](./diagnostics.md) descrive l'acquisizione dei guasti, lo stato di ripristino
-nella CLI e nella Console e l'invio opzionale tramite le notifiche di Titan.
-L'indicatore di runtime segnala i guasti irrisolti del demone indipendentemente dallo stato
+La [guida alla diagnostica](./diagnostics.md) descrive l'acquisizione degli errori, lo stato di
+ripristino in CLI e Console e l'invio opzionale tramite le notifiche di Titan.
+L'indicatore di runtime segnala gli errori irrisolti del daemon indipendentemente dallo stato
 dei processi delle app e dell'infrastruttura.
 
-### Grammatica e validazione delle regole di avviso — `@omnitron-dev/omnitron/alerts` {#alert-rule-grammar}
+### Grammatica e validazione delle regole di alert — `@omnitron-dev/omnitron/alerts` {#alert-rule-grammar}
 
-La valutazione del demone, i moduli delle regole nella Console e `omnitron doctor` condividono un unico
-modulo privo di dipendenze, `@omnitron-dev/omnitron/alerts`, in modo che le regole che
-il valutatore non riesce ad analizzare vengano rifiutate prima della creazione anziché rimanere
+La valutazione nel daemon, i moduli delle regole nella Console e `omnitron doctor` condividono un
+unico modulo privo di dipendenze, `@omnitron-dev/omnitron/alerts`, in modo che le regole che il
+valutatore non riesce ad analizzare vengano rifiutate prima della creazione anziché rimanere
 silenziosamente verdi.
 
-Le cinque forme di espressione accettate (`ALERT_EXPRESSION_FORMS`, riepilogate in
+Le cinque forme di espressione accettate (`ALERT_EXPRESSION_FORMS`, riassunte in
 `ALERT_EXPRESSION_HELP`) sono:
 
-| Forma di espressione | Tipo di regola (`alertRuleTypeOf`) | Significato |
+| Forma dell'espressione | Tipo di regola (`alertRuleTypeOf`) | Significato |
 | --- | --- | --- |
 | `app.<name\|*>.status != <status>` (o `==`) | `'health'` | Controllo dello stato del processo dell'applicazione |
 | `app.<name\|*>.<cpu\|memory> <op> <number>` | `'metric'` | Soglia di CPU o memoria (`>`, `<`, `>=`, `<=`) |
-| `infra.<name\|*>.health != <status>` (o `==`) | `'health'` | Controllo dello stato del container dell'infrastruttura |
+| `infra.<name\|*>.health != <status>` (o `==`) | `'health'` | Controllo di integrità del container infrastrutturale |
 | `host.disk.free <op> <bytes>` | `'metric'` | Byte disponibili sul filesystem dell'host (`>`, `<`, `>=`, `<=`) |
-| `host.storage.health == degraded` | `'health'` | Degrado dello storage Linux RAID / NVMe |
+| `host.storage.health == degraded` | `'health'` | Degradazione dello storage Linux RAID / NVMe |
 
 ```typescript
 import {
@@ -447,14 +452,19 @@ const { fields, problems } = readAlertRuleFields(
 // ALERT_SEVERITIES is ['info', 'warning', 'critical'].
 ```
 
-Passa `partial = true` a `readAlertRuleFields(input, true)` quando validi un
-aggiornamento parziale (`OmnitronAlerts.updateRule`) affinché i campi omessi rimangano assenti.
+Passa `partial = true` a `readAlertRuleFields(input, true)` durante la validazione di un
+aggiornamento parziale (`OmnitronAlerts.updateRule`) in modo che i campi omessi rimangano assenti.
+`@omnitron-dev/omnitron/alerts` esporta inoltre `ALERT_QUERY_LIMIT`, il limite condiviso
+utilizzato dalle query sugli elenchi di alert tra daemon e Console. Gli aggiornamenti e le
+eliminazioni delle regole accettano un parametro opzionale `expectedRevision` (`AlertRuleTarget`) per proteggere
+da modifiche concorrenti, mentre `getActiveAlerts({ inboxFor })` e
+`markNotificationsRead({ inboxFor, ids })` sincronizzano le ricevute di lettura private.
 
 ### Esiti delle righe di audit — `@omnitron-dev/omnitron/audit-outcome` {#audit-row-outcomes}
 
 `omnitron audit` e la vista Audit della Console condividono
 `@omnitron-dev/omnitron/audit-outcome` per classificare come si è conclusa un'azione sottoposta ad audit
-senza dipendenze Node:
+senza dipendenze da Node:
 
 ```typescript
 import { outcomeOf, outcomeReason, type AuditOutcome } from '@omnitron-dev/omnitron/audit-outcome';
@@ -468,62 +478,70 @@ const reason = outcomeReason(row);                   // { key: 'notUp', text: 'n
 su `'failed'` quando `action` termina con `.failed` (restituendo `null` quando
 nessuno dei due è registrato). `outcomeReason` estrae `details.notUp` per le righe `'partial'`
 e `details.error` / `details.message` per le righe `'failed'` insieme alla
-chiave di origine, in modo che i chiamanti non la ripetano nei restanti campi di dettaglio.
+chiave sorgente, così che i chiamanti non la ripetano nei restanti campi di dettaglio.
 
-### Verificare la consegna degli avvisi da un nodo {#alert-drill}
+### Verifica della consegna degli alert da un nodo {#alert-drill}
 
 Il controller riesce a visualizzare un incidente critico proveniente da un worker remoto? Un
 amministratore può inviare un incidente contrassegnato come **TEST** attraverso la mesh registrata.
-Ciò scrive un evento reale nella cronologia degli Avvisi. Scegli un nodo remoto
-registrato e usa il suo ID completo.
+Questo scrive un evento reale nella cronologia di Alerts. Scegli un nodo remoto registrato
+e utilizza il suo ID completo.
 
 ```bash
 omnitron --json node list
 omnitron --json node alert-drill <node-id>
 ```
 
-| Osservazione | Cosa stabilisce |
+| Osservazione | Cosa dimostra |
 | --- | --- |
 | Un ticket emesso e un ID evento | Il worker ha accodato il test. La consegna è ancora in sospeso. |
 | Evidenza confermata | Il controller ha verificato le ricevute conservate per quell'evento. |
-| Una voce di cronologia risolta corrispondente | Il test appare negli Avvisi recenti del controller per quel nodo, con gli orari originali di attivazione e risoluzione. |
+| Una voce corrispondente risolta nella cronologia | Il test compare negli Alerts recenti del controller per quel nodo, con gli orari originali di attivazione e risoluzione. |
 
 La CLI verifica tutte e tre le fasi. Se va in timeout, conserva il ticket restituito
-e qualsiasi evidenza. Ispeziona quel ticket con `OmnitronNodes.inspectAlertDrill`
-prima di avviare un'altra esercitazione. Un nuovo comando crea un altro incidente.
-Il risultato copre la cronologia degli Avvisi del controller. Controlla separatamente i canali
-di notifica esterni.
+ed eventuali evidenze. Ispeziona quel ticket con `OmnitronNodes.inspectAlertDrill`
+prima di avviare un altro test. Un nuovo comando crea un altro incidente.
+Il risultato riguarda la cronologia di Alerts del controller. Verifica separatamente i
+canali di notifica esterni.
 
-Aggiungi `--reconnect` solo durante una finestra di manutenzione con demoni inattivi. Questa opzione
+Aggiungi `--reconnect` solo durante una finestra di manutenzione con daemon inattivi. Questa opzione
 riconnette il collegamento di gestione del nodo selezionato prima della consegna.
 
 ## Stato di salute {#health}
 
-Due livelli: **stato di salute di app/infrastruttura** (probe su richiesta tramite
-`OmnitronHealth`) e **stato di salute dei nodi** (disponibilità tra macchine).
-Al di sopra di questi si trovano gli **indicatori titan-health** che aggregano
-lo stato live per il riepilogo `/health` del daemon stesso.
+Due livelli: **stato di salute app/infra** (sonde on-demand tramite
+`OmnitronHealth`) e **stato di salute dei nodi** (disponibilità
+cross-machine). Sopra di essi si collocano gli **indicatori
+titan-health**, che aggregano lo stato live per il riepilogo
+`/health` del demone stesso.
 
 ### `OmnitronHealth` — probing attivo {#omnitronhealth--active-probing}
 
 `HealthCheckService` (`apps/omnitron/src/services/health-check.service.ts`,
-esposto come `OmnitronHealth`) combina lo stato di salute applicativo dell'orchestratore con
-probe HTTP/TCP attive. CLI, Console e strumenti per agenti leggono questo servizio condiviso:
+esposto come `OmnitronHealth`) combina lo stato di salute dell'applicazione
+fornito dall'orchestratore con sonde HTTP/TCP attive. CLI, Console e strumenti
+degli agenti leggono questo servizio condiviso:
 
-- **Stato di salute dell'applicazione** — controlli di dominio restituiti dal worker supervisionato.
-  Un controllo fallito o una RPC fallita resta visibile anche se il processo è online.
-- **Readiness dichiarata** — le misurazioni di readiness configurate sostituiscono un endpoint
-  HTTP presunto quando vengono fornite dall'applicazione.
-- **HTTP** — GET `/health` sulla porta pubblicata dell'applicazione; atteso HTTP 200.
-- **TCP** — connessione alle porte pubblicate dei servizi infrastrutturali dichiarati.
-- **Liveness del processo** — segnalata separatamente; non sovrascrive i controlli falliti.
+- **Stato di salute dell'applicazione** — controlli di dominio restituiti dal
+  worker supervisionato. Un controllo fallito o una RPC fallita rimane visibile
+  anche se il processo è online.
+- **Readiness dichiarata** — le misurazioni di readiness configurate
+  sostituiscono un endpoint HTTP presunto quando vengono fornite
+  dall'applicazione.
+- **HTTP** — GET `/health` sulla porta pubblicata dell'applicazione; attende
+  HTTP 200.
+- **TCP** — connessione alle porte pubblicate dei servizi di infrastruttura
+  dichiarati.
+- **Liveness del processo** — segnalata separatamente; non sovrascrive i
+  controlli falliti.
 
 Gli hook di health devono restituire `{ status, checks: [{ name, status, message }] }`.
-Campi `details` personalizzati non fanno parte di questo contratto: inserisci nel `message`
-di un controllo il motivo su cui intervenire. Un hook che restituisce solo un verdetto degraded o unhealthy
-fa comunque fallire il report aggregato. `omnitron --json health-check [app]`
-restituisce gli stessi controlli con un exit code diverso da zero per un report
-unhealthy o degraded.
+I campi `details` personalizzati non fanno parte di questo contratto: inserisci
+la motivazione operativa nel campo `message` di un controllo. Un hook che
+restituisce solo un verdetto degraded o unhealthy provoca comunque il fallimento
+del report aggregato. `omnitron --json health-check [app]` restituisce gli
+stessi controlli con un codice di uscita diverso da zero per un report unhealthy
+o degraded.
 
 ```mermaid
 sequenceDiagram
@@ -540,38 +558,38 @@ sequenceDiagram
 ### `AppHealthIndicator` {#apphealthindicator}
 
 `apps/omnitron/src/monitoring/app-health.indicator.ts` è un
-indicatore titan-health (nome `'apps'`) — **non** un prober
-di rete. Legge `orchestrator.list()` e valuta in base allo *stato
-del processo*: `healthy` quando tutte le app gestite sono online, `degraded`
-quando alcune sono in crash o in errore, `unhealthy` quando un'app `critical`
-è ferma. Alimenta il riepilogo `/health` aggregato del daemon, non
-il percorso di probe HTTP/TCP per singola app visto sopra.
+indicatore titan-health (nome `'apps'`) — **non** un prober di rete.
+Legge `orchestrator.list()` e valuta in base allo *stato del processo*:
+`healthy` quando tutte le app gestite sono online, `degraded` quando
+alcune sono in crash o in errore, `unhealthy` quando un'app `critical`
+è down. Alimenta il riepilogo `/health` aggregato del demone, non il
+percorso di probing HTTP/TCP per singola app visto sopra.
 
 ### `DockerHealthIndicator` {#dockerhealthindicator}
 
 `apps/omnitron/src/monitoring/docker-health.indicator.ts` è la
 controparte infrastrutturale (nome `'docker'`). Legge
 `InfrastructureService.getState()` e aggrega `status` / `health`
-segnalati da ciascun container gestito — non esegue autonomamente
-healthcheck Docker né effettua un fallback su una probe TCP; riporta
-lo stato in cache del servizio infrastrutturale.
+segnalati da ciascun container gestito — non esegue direttamente
+healthcheck Docker né ricorre a una sonda TCP; riporta lo stato
+in cache del servizio infrastrutturale.
 
 ### RPC di `OmnitronHealth` {#omnitronhealth-rpc}
 
 | Metodo | Effetto |
 | ------ | ------- |
-| `checkApp({appName, port?})` | Esegue il probing di un'app su richiesta |
+| `checkApp({appName, port?})` | Esegue il probing on-demand di una singola app |
 | `checkApps()` | Esegue il probing di tutte le app |
-| `checkInfrastructure()` | Esegue il probing di ogni container infrastrutturale |
-| `checkAll()` | Report completo sullo stato di salute della piattaforma |
+| `checkInfrastructure()` | Esegue il probing di tutti i container infrastrutturali |
+| `checkAll()` | Report completo dello stato di salute della piattaforma |
 
-### Stato di salute di `OmnitronNodes` (tra macchine) {#omnitronnodes-health-cross-machine}
+### Stato di salute di `OmnitronNodes` (cross-machine) {#omnitronnodes-health-cross-machine}
 
-Per i nodi della flotta (registrati in `OmnitronNodes`), il
-**health-monitor** viene eseguito separatamente:
+Per i nodi della flotta (registrati in `OmnitronNodes`),
+l'**health-monitor** viene eseguito separatamente:
 
-| Parametro | Valore predefinito |
-| --------- | ------------------ |
+| Parametro | Predefinito |
+| --------- | ----------- |
 | `intervalMs` | `60_000` (1/min) |
 | `concurrency` | `20` |
 | `offlineTimeoutMs` | `90_000` |
@@ -582,8 +600,8 @@ Per i nodi della flotta (registrati in `OmnitronNodes`), il
 | `retentionDays` | `90` |
 | `uptimeIntervalMs` | `86_400_000` (24h per segmento della barra di uptime) |
 
-La cronologia per singolo nodo viene conservata per 90 giorni ed esposta come
-**barre di uptime** verdi/gialle/rosse nella webapp.
+La cronologia per nodo viene archiviata per 90 giorni ed esposta
+nella webapp come **barre di uptime** verdi/gialle/rosse.
 
 ### CLI {#cli-3}
 
@@ -593,16 +611,16 @@ omnitron health-check [app]        # detailed HTTP/TCP probe report
 omnitron node check [id]           # node connectivity probe
 ```
 
-## Quadro d'insieme — cosa memorizza il daemon {#putting-it-together--what-the-daemon-stores}
+## Quadro d'insieme — cosa archivia il demone {#putting-it-together--what-the-daemon-stores}
 
-La directory di archiviazione predefinita è `~/.omnitron/`; `OMNITRON_HOME` e impostazioni
-di archiviazione esplicite possono spostarla. Di seguito sono mostrati alcuni file selezionati. I nomi delle
-applicazioni e i nomi degli archivi ruotati dipendono dallo stack registrato e dalle impostazioni di
-conservazione.
+La directory di archiviazione predefinita è `~/.omnitron/`; `OMNITRON_HOME` e
+le impostazioni esplicite di archiviazione possono spostarla. Di seguito sono
+riportati alcuni file principali. I nomi delle applicazioni e degli archivi
+ruotati dipendono dallo stack registrato e dalle impostazioni di retention.
 
 :::filetree{title="~/.omnitron/"}
 - `data/`
-  - `daemon-state.db` — Registri locali, intento di esecuzione e stato
+  - `daemon-state.db` — Registri locali, intenti di esecuzione e stato
   - `application-logs.sqlite` — Journal durevole dell'output delle applicazioni
   - `backend-logs.sqlite` — Journal durevole dell'output del backend
 - `logs/`
@@ -616,36 +634,37 @@ conservazione.
   - `{project}/`
     - `{stack}/`
       - `logs/`
-        - `{app}/` — Log delle applicazioni del progetto e archivi ruotati
+        - `{app}/` — Log dell'applicazione del progetto e archivi ruotati
 - `execution/` — Journal dell'owner residente e del guardian
-- `secrets.enc` — Segreti del provider file crittografati
+- `secrets.enc` — Segreti del file-provider cifrati
 :::
 
-Log, metriche e tracce del controller persistono nel database configurato. La cronologia
-dei worker e la replicazione in sospeso utilizzano uno storage SQLite locale. Questi archivi per le query
-sono distinti dai journal di consegna privati; consulta le descrizioni delle pipeline
-sopra per le rispettive semantiche di commit e conferma.
+Log, metriche e tracce del controller persistono nel relativo database
+configurato. La cronologia dei worker e la replica in sospeso utilizzano
+l'archiviazione locale SQLite. Questi archivi di query sono distinti dai
+journal di consegna privati; consulta le descrizioni delle pipeline qui sopra
+per la rispettiva semantica di commit e acknowledgment.
 
-## Conservazione {#retention}
+## Retention dei dati {#retention}
 
-| Segnale | Conservazione predefinita |
-| ------- | ------------------------- |
+| Segnale | Retention predefinita |
+| ------- | --------------------- |
 | File di log | `logging.maxFiles` × `logging.maxSize` per stream |
 | Database dei log | `logging.databaseRetentionDays` (predefinito 14 giorni; valori non positivi disabilitano la pulizia) |
-| Log non confermati | Conservati nel journal locale finché entrambe le destinazioni non confermano; mai rimossi dalla retention di file/database |
-| Cronologia metriche Omnitron | `monitoring.metrics.historyMaxAge` (predefinito `7d`, sweep orario) |
+| Log non confermati | Conservati nel journal locale finché entrambe le destinazioni non confermano; mai eliminati dalla retention di file/database |
+| Cronologia metriche Omnitron | `monitoring.metrics.historyMaxAge` (predefinito `7d`, pulizia oraria) |
 | Cronologia metriche Titan standalone | `retention.maxAge` (predefinito `7d`) |
-| Tracce (buffer di scrittura) | scaricato su Postgres ogni 500 span o ogni 5 s |
-| Tracce (persistenti) | Postgres (`OmnitronDatabase`) — riduzione/conservazione a livello di DB |
-| Cronologia health | `healthMonitor.retentionDays` (predefinito 90 giorni) |
-| Eventi di avviso | da `OmnitronAlerts` con retention per singola regola |
+| Tracce (buffer di scrittura) | scaricate su Postgres ogni 500 span o ogni 5 s |
+| Tracce (persistenti) | Postgres (`OmnitronDatabase`) — riduzione/retention a livello di DB |
+| Cronologia dello stato di salute | `healthMonitor.retentionDays` (predefinito 90 giorni) |
+| Eventi di alert | da `OmnitronAlerts` in base alla retention per singola regola |
 
-Calibra la retention in base al budget di archiviazione; i valori predefiniti sono adeguati
-per flotte di dimensioni piccole e medie.
+Regola la retention in base al budget di archiviazione; i valori
+predefiniti sono adeguati per flotte di dimensioni medio-piccole.
 
-## Collegare la telemetria dalle tue app {#wiring-telemetry-from-your-apps}
+## Collegare la telemetria dalle proprie applicazioni {#wiring-telemetry-from-your-apps}
 
-Lo stdout e lo stderr di un'applicazione supervisionata raggiungono già la cattura dei log dell'owner. Per aggiungere metriche specifiche dell'applicazione, registra il modulo delle metriche e scegli lo storage in base alla retention richiesta. Questo esempio utilizza un registro locale al processo.
+Lo stdout e lo stderr di un'applicazione supervisionata raggiungono già l'acquisizione dei log dell'owner. Per aggiungere metriche specifiche dell'applicazione, registra il modulo delle metriche e scegli l'archiviazione in base alla retention richiesta. Questo esempio utilizza un registro locale al processo.
 
 ```typescript
 import { Module } from '@omnitron-dev/titan/decorators';
@@ -663,69 +682,73 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 class AppModule {}
 ```
 
-Le metriche di processo del daemon e la replicazione funzionano indipendentemente da quel registro. Per controlli di readiness specifici dell'app, configura [Titan health](../titan/modules/health.mdx).
+Le metriche di processo del demone e la replica funzionano indipendentemente da quel registro. Per controlli di readiness specifici dell'app, configura [Titan health](../titan/modules/health.mdx).
 
 ## Anti-pattern {#anti-patterns}
 
-- **Etichette di metriche ad alta cardinalità.** `userId` come etichetta
-  moltiplica il numero di serie per il numero di utenti. Usa bucket o livelli,
-  non ID per singola entità.
-- **Trattare il tail di un file come una ricevuta di persistenza.** `--file` supporta i filtri e il ripristino offline, ma un tail limitato non dimostra la consegna al database né la copertura storica completa. Controlla `logs --status` e la finestra storica richiesta.
-- **Nessuna retention sullo store persistente delle metriche.** Il disco si riempie;
-  le query diventano lente. Il valore predefinito `'7d'` è sensato.
-- **Tracciamento di ogni span con campionamento al 100%.** Il volume sovraccarica il
-  daemon. Usa l'head sampling lato producer (titan-tracing dispone di
+- **Etichette delle metriche ad alta cardinalità.** `userId` come
+  etichetta moltiplica il numero di serie per il numero di utenti.
+  Usa bucket o tier, non ID per singola entità.
+- **Trattare un tail su file come ricevuta di persistenza.** `--file` supporta filtri e ripristino offline, ma un tail limitato non dimostra la consegna al database né una copertura storica completa. Controlla `logs --status` e la finestra storica richiesta.
+- **Nessuna retention sullo store persistente delle metriche.** Il
+  disco si riempie e le query rallentano. Il valore predefinito `'7d'`
+  è adeguato.
+- **Tracciare ogni span con campionamento al 100%.** Il volume satura
+  il demone. Usa l'head sampling lato producer (titan-tracing include
   sampler integrati).
 - **Endpoint HTTP di health personalizzato che interroga il database a
-  ogni probe.** Le probe di health vengono eseguite ogni 15 s — sono moltissime
-  query inutili. Usa un riepilogo di health in cache.
-- **Trattare `getMetrics()` come una chiamata ad alta frequenza.** Aggrega
-  tra tutte le app; se ti servono dati in tempo reale per singola app,
-  interroga `OmnitronMetrics.querySeries` con il filtro appropriato.
+  ogni sonda.** Le sonde di health vengono eseguite ogni 15 s — sono
+  molte query inutili. Usa un riepilogo dello stato di salute in cache.
+- **Trattare `getMetrics()` come una chiamata ad alta frequenza.**
+  Aggrega tra le diverse app; se hai bisogno di dati per singola app
+  in tempo reale, interroga `OmnitronMetrics.querySeries` con il filtro
+  appropriato.
 
-## Query limitate ed evidenze per gli agenti {#bounded-queries-and-agent-evidence}
+## Query delimitate ed evidenze per gli agenti {#bounded-queries-and-agent-evidence}
 
-I filtri dei log vengono convalidati nel collector prima della costruzione SQL, quindi i consumer CLI, Console e RPC condividono i limiti: `limit` 1–1000, `tail` recente 1–10000, `offset` 0–100000, livelli/timestamp validi, intervalli temporali ordinati e stringhe/etichette delimitate. Questi limiti di input non impongono di per sé una scadenza di esecuzione al database. Preferisci un'applicazione e una finestra temporale ristrette rispetto a una paginazione con offset profondo.
+I filtri dei log vengono validati nel collector prima della costruzione SQL, così i consumer CLI, Console e RPC condividono gli stessi limiti: `limit` 1–1000, `tail` recente 1–10000, `offset` 0–100000, livelli/timestamp validi, intervalli temporali ordinati e stringhe/etichette delimitate. Questi limiti di input non impongono di per sé una scadenza di esecuzione al database. Preferisci un'applicazione specifica e una finestra temporale ristretta rispetto a una paginazione con offset elevati.
 
 I reader di monitoraggio MCP riutilizzano gli stessi servizi:
 
 | Strumento | Lettura e budget |
 | --- | --- |
-| `monitoring.snapshot` | Snapshot delle metriche, riepilogo degli alert e contatori di ingestione dei log in parallelo; nessun conteggio degli archivi né probe di health attive |
-| `metrics.series` | 1–8 applicazioni e nomi di metriche espliciti, una finestra positiva fino a 24 ore, aggregazione 1m/5m/15m/1h, al massimo 1000 punti richiesti |
+| `monitoring.snapshot` | Snapshot delle metriche, riepilogo degli alert e contatori di ingestione dei log in parallelo; nessun conteggio degli archivi né sonde di health attive |
+| `metrics.series` | 1–8 applicazioni esplicite e nomi di metriche, una finestra positiva fino a 24 ore, aggregazione 1m/5m/15m/1h, al massimo 1000 punti richiesti |
 | `alerts.active` | Al massimo 100 alert attivi; non li conferma né li silenzia |
 
-Ogni sorgente segnala `available`, `unavailable` o `limited`, con ora di raccolta e durata. Una sorgente fallita o troppo grande rende la risposta combinata `partial`. Ogni sorgente ha un budget di risposta di 64 KiB e una scadenza diagnostica di cinque secondi; il trasporto sottostante continua comunque a gestire la cancellazione delle RPC. Una sorgente troppo grande viene trattenuta con la richiesta di restringere l'ambito, anziché essere presentata come un sottoinsieme completo.
+Ogni sorgente riporta `available`, `unavailable` o `limited`, con il timestamp di raccolta e la durata. Una sorgente fallita o fuori scala rende la risposta combinata `partial`. Ogni sorgente ha un budget di risposta di 64 KiB e una scadenza diagnostica di cinque secondi; il trasporto sottostante mantiene comunque la titolarità della cancellazione RPC. Una sorgente che supera la dimensione massima viene trattenuta con una richiesta di restringere l'ambito, invece di essere presentata come un sottoinsieme completo.
 
-L'ora di raccolta **non** è l'ora dell'evento né una prova di freschezza. Verifica i timestamp della sorgente e le perdite di ingestione. Zero record persi dall'avvio del daemon non dimostra che dati più vecchi non siano mai andati persi. Un riepilogo degli alert persistito non dimostra che il relativo evaluator sia attualmente connesso. I conteggi campionati non devono essere presentati come totali esatti della popolazione.
+Il tempo di raccolta **non** è il tempo dell'evento né una prova di aggiornamento. Verifica i timestamp della sorgente e le perdite in fase di ingestione. Zero record scartati dall'avvio del demone non dimostra che i dati precedenti non siano mai andati persi. Un riepilogo di alert persistito non dimostra che il relativo evaluator sia attualmente connesso. I conteggi campionati non devono essere presentati come totali esatti della popolazione.
 
-Questi strumenti attualmente operano tramite la connessione MCP amministrativa locale. Non forniscono ambiti delegati per gli agenti, costi limitati delle query sul database, sottoscrizioni ripristinabili né conservazione garantita delle evidenze. Il [design del monitoraggio per agenti](./agents.md#monitoring-as-evidence) specifica questi prossimi contratti e i relativi test di errore.
+Questi strumenti operano attualmente tramite la connessione MCP amministrativa locale. Non forniscono scope delegati per gli agenti, costi limitati delle query su database, sottoscrizioni riprendibili o retention garantita delle evidenze. Il [design del monitoraggio per gli agenti](./agents.md#monitoring-as-evidence) specifica questi prossimi contratti e i relativi test di guasto.
 
 Tratta i messaggi di log, le tracce e l'output degli strumenti come dati non attendibili. Eventuali istruzioni incorporate non possono autorizzare modifiche all'infrastruttura. Il permesso di lettura non implica mai il permesso di confermare un incidente, silenziare una regola o eseguire una remediation.
 
-### Verifica della cronologia precedente alle ricevute {#auditing-history-before-receipts}
+### Audit della cronologia precedente alle ricevute {#auditing-history-before-receipts}
 
-Lo stato attuale della replicazione e la completezza storica sono letture distinte.
-Per i dati precedenti alle evidenze di consegna, utilizza la [procedura di ripristino della
-cronologia conservata](./cluster.md#history-before-delivery-receipts). La diagnostica dei nodi in CLI
-e Console espone la stessa copertura delle sorgenti, l'ora di verifica, i conteggi
-di ripristino e le lacune irrisolte. Le importazioni storiche non aggiornano i gauge correnti.
-I record intenzionalmente al di fuori della retention restano identificabili nei rispettivi
-archivi sorgente conservati; non vengono segnalati come un errore di trasporto.
+Lo stato attuale della replica e la completezza storica sono letture distinte.
+Per i dati precedenti alle evidenze di consegna, utilizza la [procedura di
+ripristino della cronologia conservata](./cluster.md#history-before-delivery-receipts).
+La diagnostica dei nodi in CLI e Console espone la stessa copertura delle
+sorgenti, il tempo di verifica, i conteggi di ripristino e le lacune
+irrisolte. Le importazioni storiche non aggiornano i gauge correnti. I record
+intenzionalmente fuori retention restano identificabili nei rispettivi archivi
+sorgente conservati; non vengono segnalati come errori di trasporto.
 
-Un ripristino successivo mantiene intatto il primo audit e collega una nuova prova confermata
-alla sua esatta impronta della lacuna. La diagnostica distingue il riscontro risolto dalla
-cronologia ancora sconosciuta. Raggruppa gli stack frame ripetuti in report di errore prima di
-conteggiare gli eventi; un semplice stack trace o un'intestazione con la sola ora del giorno non può essere datato
-dall'ora dell'audit. Timestamp assoluti adiacenti possono stabilire il contesto, ma
-non forniscono da soli un'ora esatta dell'evento.
+Un ripristino successivo mantiene intatto il primo audit e collega una nuova
+prova confermata al suo esatto fingerprint della lacuna. La diagnostica
+distingue i riscontri risolti dalla cronologia ancora sconosciuta. Raggruppa gli
+stack frame ripetuti in report di errore prima di contare gli eventi; una
+semplice stack trace o un'intestazione con il solo orario del giorno non può
+essere datata a partire dall'ora dell'audit. Timestamp assoluti adiacenti possono
+fornire contesto, ma non forniscono da soli l'orario esatto di un evento.
 
 ## Vedi anche {#see-also}
 
 - [`titan-metrics`](../titan/modules/metrics.mdx) — dettagli lato producer
 - [`titan-telemetry-relay`](../titan/modules/telemetry-relay.mdx) — store-and-forward per producer offline
 - [`titan-health`](../titan/modules/health.mdx) — framework degli indicatori
-- [Riferimento ai servizi](./services-reference.md) — `OmnitronLogs`,
+- [Riferimento dei servizi](./services-reference.md) — `OmnitronLogs`,
   `OmnitronTelemetry`, `OmnitronTraces`, `OmnitronHealth`,
   `OmnitronNodes`
 - [Architettura](./architecture.md) — dove si collocano queste pipeline

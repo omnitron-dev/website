@@ -512,10 +512,67 @@ adapters. There is no second transaction or journal implementation.
 `createHardenedRunner` preserves the original Titan journal (`migrations` plus
 `migration_checksums`), advisory lock and function-source checksum format.
 It defaults to per-migration transactions and fails promptly on lock contention;
-set `lockTimeoutMs` to wait. Body, journal and checksum commit together. Legacy
+set `lockTimeoutMs` to wait. Call `runner.upTo(target)` to apply an inclusive
+migration prefix while still checking integrity across the entire registry.
+Body, journal and checksum commit together. Legacy
 checksums are backfilled on writes under its compatibility policy; read-only
 inspection reports missing checksums as unverified. An explicit `checksum`
 overrides function-source hashing.
+
+### Online PostgreSQL work after or between migrations {#online-migration-hooks}
+
+`runMigrationCli` accepts `afterMigration` (`MigrationCliHook`) and
+`afterMigrationPrefix` (`MigrationCliPrefix`) for PostgreSQL work such as
+`CREATE INDEX CONCURRENTLY` that must execute outside the migration transaction
+while holding one session advisory lock (`context.advisoryLockKey`):
+
+```typescript
+import {
+  runMigrationCli,
+  type MigrationCliHook,
+  type MigrationCliPrefix,
+} from '@omnitron-dev/titan-database/migration';
+
+const indexPhase: MigrationCliPrefix = {
+  through: '002_search',
+  async run({ client, db, advisoryLockKey }) {
+    // Both `client` (parameterized SQL) and `db` (borrowed Kysely) share the
+    // locked session and expire as soon as this callback settles.
+    void advisoryLockKey;
+    void db;
+    await client.query('SELECT 1');
+  },
+};
+
+const afterMigration: MigrationCliHook = async ({ command, client, status, readOnly }) => {
+  if (!readOnly && status.executed.some((row) => row.name === '002_search')) {
+    await client.query('SELECT 1');
+  }
+  void command;
+};
+
+export async function runMigrations() {
+  await runMigrationCli({
+    migrationsDir: new URL('./migrations', import.meta.url),
+    envPrefix: 'CATALOG__DATABASE',
+    defaultDatabase: 'catalog',
+    afterMigrationPrefix: indexPhase,
+    afterMigration,
+  });
+}
+```
+
+- On `up` and nonempty `redo`, `afterMigrationPrefix` commits missing migrations
+  through `through`, runs its hook outside their transactions under the same
+  session lock, re-verifies the lock and unchanged history, then applies
+  remaining migrations before invoking `afterMigration`.
+- On `status` and `verify`, `afterMigration` runs inside one repeatable-read,
+  read-only transaction; `afterMigrationPrefix`, `down`, failed migrations and
+  empty `redo` never invoke mutating hooks, and `reset` is rejected when hooks
+  are configured.
+- Borrowed `context.client` and `context.db` reject transactions, streaming and
+  post-return queries; a hook failure exits with code 1 while committed
+  migrations remain applied for idempotent inspection and retry.
 
 For new applications, Omnitron's `createMigrationRunner` uses explicit defaults
 and an inline checksum journal with execution order. `defineSqlMigration` hashes

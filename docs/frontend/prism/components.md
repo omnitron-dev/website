@@ -129,6 +129,38 @@ form mounted behind the modal. Escape and backdrop clicks cannot dismiss
 it. The monitor never reloads the tab or retries a user operation.
 See how [Console handles a failed route](../../omnitron/console.md#publishing-console-updates).
 
+### `<NotificationCenter>` {#notification-center}
+
+`@omnitron-dev/prism/components/alert` also exports `<NotificationCenter>`, a
+keyboard-accessible notifications dialog used by Console and collaborative
+research workspaces. Opening the dialog never marks items read automatically;
+the host supplies the authorized, paginated `items: NotificationCenterItem[]`,
+`unreadCount`, `unreadOnly` filter state, `onOpenItem`, `onMarkRead` and
+optional `onMarkAllRead` callbacks.
+
+```tsx
+import { NotificationCenter, type NotificationCenterItem } from '@omnitron-dev/prism/components/alert';
+
+export function InboxDialog({ open, onClose, items }: {
+  open: boolean;
+  onClose: () => void;
+  items: NotificationCenterItem[];
+}) {
+  return (
+    <NotificationCenter
+      open={open}
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      unreadCount={items.filter((i) => !i.read).length}
+      unreadOnly={false}
+      onUnreadOnlyChange={() => {}}
+      items={items}
+      onOpenItem={() => {}}
+      onMarkRead={() => {}}
+    />
+  );
+}
+```
+
 ### `<Snackbar>` {#snackbar}
 
 <PrismExample example="snackbar" hydrate="visible" />
@@ -198,6 +230,35 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 
 `onConfirm` may be async — pass `loading` to show a spinner
 while it resolves. A `<DeleteDialog>` preset is also exported.
+
+For long operational reviews where the title and decision buttons must remain
+visible while scrolling evidence, `@omnitron-dev/prism/components/confirm-dialog`
+also exports `<ReviewDialog>`:
+
+```tsx
+import { ReviewDialog } from '@omnitron-dev/prism/components/confirm-dialog';
+import { Button } from '@omnitron-dev/prism/ui';
+
+export function StopReview({ open, onClose, onConfirm }: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <ReviewDialog
+      open={open}
+      title="Review stop plan"
+      onClose={onClose}
+      actions={<Button variant="contained" onClick={onConfirm}>Confirm</Button>}
+    >
+      <p>Inspect retained containers and digest before approving.</p>
+    </ReviewDialog>
+  );
+}
+```
+
+Omit `onClose` while a review cannot safely be dismissed; focus returns to the
+trigger after exit via `useOverlayFocusReturn`.
 
 ### `<Tooltip>` {#tooltip}
 
@@ -1818,7 +1879,10 @@ labels outside the node bounds; subsequent edits preserve the user's viewport.
 All admitted edges remain mounted so viewport culling cannot silently discard
 roles or change their placement. `visibleBudget` still limits the admitted
 incidence projection. Select a line to inspect its relation and its complete
-ordered port list; the searchable index remains a keyboard alternative.
+ordered port list; the searchable index remains a keyboard alternative. Use
+`useKnowledgeNavigation` from `@omnitron-dev/prism/components/knowledge-graph`
+to manage nested neighbourhood navigation (`KnowledgeLocation`,
+`KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) while preserving focus.
 
 ### Engine choices and scope {#engine-choices-and-scope}
 

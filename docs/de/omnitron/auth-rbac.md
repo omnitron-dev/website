@@ -6,7 +6,7 @@ title: "Authentifizierung & RBAC"
 description: "Authentifizierung, Sitzungen, JWT, RBAC-Rollen, RLS-Kontextweitergabe."
 locale: "de"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "9c26c97a05c68721"
+canonicalSha256: "bddece20149e2ca4"
 ---
 
 # Authentifizierung & RBAC {#auth-rbac}
@@ -432,7 +432,7 @@ Console verfügt derzeit über keinen MFA-Registrierungs- oder -Verifizierungsab
 
 Bevor der Zugriff verloren geht, nehmen Sie die Installation in Betrieb, verknüpfen das Anwendungskonto und registrieren den Inhaber in Console. Bewahren Sie die Offline-Wiederherstellungscodes getrennt vom Passkey auf. Die Wiederherstellung steht für diese spezifische Installation und das verknüpfte Konto zur Verfügung.
 
-Während der Wiederherstellung prüft der Inhaber das Konto und den Vorgang in Console und bestätigt mit dem Passkey sowie einem unbenutzten Code. Die Anwendung erhält das Ersatzpasswort, widerruft die bestehenden Sitzungen des Kontos und protokolliert das Ergebnis in derselben Transaktion. Nach einer verlorenen Antwort können Anwendungsreplikate die signierte Quittung für den ursprünglichen Vorgang lesen. Ein Abbruch muss eine Änderung berücksichtigen, die die Anwendung bereits festgeschrieben hat. [Anwendungsintegration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Inbetriebnahme- und Wiederherstellungsprotokoll](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Während der Wiederherstellung prüft der Inhaber das Konto und den Vorgang in Console und bestätigt mit dem Passkey sowie einem unbenutzten Code. Die Anwendung erhält das Ersatzpasswort, widerruft die bestehenden Sitzungen des Kontos und protokolliert das Ergebnis in derselben Transaktion. Nach einer verlorenen Antwort können Anwendungsreplikate die signierte Quittung für den ursprünglichen Vorgang lesen. Ein Abbruch muss eine Änderung berücksichtigen, die die Anwendung bereits festgeschrieben hat. [Anwendungsintegration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Inbetriebnahme- und Wiederherstellungsprotokoll](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Authentifizierung in WebSockets {#auth-in-websockets}
 

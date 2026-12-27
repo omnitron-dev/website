@@ -5,7 +5,7 @@ title: "Lumen 아키텍처"
 description: "파싱, 접근 프로젝션, 정적 렌더링, 로컬 검색, 브라우저 활성화를 거치는 문서의 전체 흐름을 살펴봅니다."
 locale: "ko"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Lumen 아키텍처 {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid 역시 별개의 브라우저 워크로드로, 실제 엔진이 활성�
 ### 대규모 코퍼스 렌더링 {#rendering-a-large-corpus}
 
 Lumen 0.4.13부터 렌더러는 기본적으로 한 번에 네 개의 문서를 처리합니다. 다른 양의 정수를 선택하려면 `lumen.config.ts`에서 `renderConcurrency`를 설정하세요. 페이지의 30초 제한 시간은 해당 페이지의 렌더링이 시작될 때부터 계산됩니다. 페이지 렌더링이 실패하면 Lumen은 활성 렌더링을 취소하고 이전에 게시된 세대를 유지합니다. 나중 페이지가 먼저 완료되더라도 라우트와 매니페스트 항목은 코퍼스 순서를 따릅니다. 병렬 빌드 중에 일시 중단된(suspended) React 미리보기가 로드를 마칠 수 있도록 렌더러는 페이지 사이마다 제어권을 양보합니다. 단일 불변 Prism ID를 사용하는 정적 빌드에서는 `externalSsrStyles: true`, `cacheSsrThemes: true`(`@omnitron-dev/prism/core`의 `createPrismSsrThemeScope()` 지원), `singleClientStylesheet: true` 및 `compactCodeLines: true`를 통해 여러 페이지에 걸친 공통 CSS와 줄 래퍼의 중복을 제거합니다. 프로그래밍 방식의 소비자는 코퍼스 로딩, 검사 및 렌더링을 `withLumenProject(root, async ({ config, build }) => { ... })`로 감싸 실행합니다.
-[정적 렌더러](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[정적 렌더러](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## 형식 및 런타임 진입점 {#formats-and-runtime-entry-points}
 

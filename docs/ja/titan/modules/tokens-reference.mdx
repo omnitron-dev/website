@@ -6,7 +6,7 @@ title: "トークンと RPC リファレンス"
 description: "各モジュールで提供されるすべてのインジェクション トークンと公開 RPC サービスの一覧です。"
 locale: "ja"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "86b650dd88cb4455"
+canonicalSha256: "cfd2ad5f6a7c0ae8"
 ---
 
 # トークンと RPC リファレンス {#tokens-rpc-reference}
@@ -289,7 +289,7 @@ TitanHealthModule.forRoot({
 
 ## ヘルス RPC メソッド {#health-rpc-surface--health100}
 
-詳細なレポート、Liveness、または Readiness を取得するには `Health@1.0.0` に問い合わせます。どのメソッドが匿名呼び出しを受け付けるかは、[サービス実装](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan-health/src/health.rpc-service.ts)で宣言されています。
+詳細なレポート、Liveness、または Readiness を取得するには `Health@1.0.0` に問い合わせます。どのメソッドが匿名呼び出しを受け付けるかは、[サービス実装](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts)で宣言されています。
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

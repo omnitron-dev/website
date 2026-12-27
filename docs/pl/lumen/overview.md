@@ -2,45 +2,45 @@
 id: "pl/lumen/overview"
 slug: "/pl/docs/lumen/overview"
 title: "Lumen — przegląd"
-description: "Zbuduj statyczną witrynę dokumentacji za pomocą Lumen i dobierz pakiety potrzebne Twojej publikacji."
+description: "Zbuduj statyczną witrynę dokumentacji za pomocą Lumen i wybierz pakiety potrzebne dla swojej publikacji."
 locale: "pl"
 canonicalId: "lumen/overview"
-canonicalSha256: "b495f1ddf145d77c"
+canonicalSha256: "ce555813282079a8"
 ---
 
 # Lumen {#lumen}
 
-Lumen to kompilator dokumentów i system publikacji platformy Omnitron. Przekształca korpus dokumentów Markdown i PDX w statyczny kod HTML, lokalny indeks wyszukiwania, lustrzane kopie Markdown oraz eksporty czytelne dla agentów. Typowane drzewo dokumentu i graf korpusu łączą te artefakty wyjściowe ze ścieżkami, nagłówkami, odnośnikami oraz metadanymi dostępu.
+Lumen to kompilator dokumentów i system publikacji w ramach platformy Omnitron. Przekształca korpus dokumentów Markdown i PDX w statyczny kod HTML, lokalny indeks wyszukiwania, lustrzane kopie Markdown oraz eksporty czytelne dla agentów. Typowane drzewo dokumentu oraz graf korpusu łączą te artefakty wyjściowe ze ścieżkami, nagłówkami, odwołaniami i metadanymi dostępu.
 
-Możesz używać go do tworzenia witryny dokumentacji produktu, inżynierskiej bazy wiedzy lub publikacji technicznej wymagającej zarówno czytelnych stron, jak i ustrukturyzowanego ponownego wykorzystania treści. Wyspy React dodają interaktywne przykłady tam, gdzie są przydatne. Ta witryna wykorzystuje to podejście z komponentami Prism; zwykły dokument pozostaje czytelny jeszcze przed załadowaniem kontrolek interaktywnych.
+Sprawdza się w witrynach z dokumentacją produktową, inżynierskich bazach wiedzy oraz publikacjach technicznych wymagających zarówno czytelnych stron, jak i ustrukturyzowanego ponownego wykorzystania treści. Wyspy Reacta dodają interaktywne przykłady tam, gdzie są przydatne. Ta witryna wykorzystuje to podejście wraz z komponentami Prism; zwykły dokument pozostaje czytelny jeszcze przed załadowaniem kontrolek interaktywnych.
 
 ## Zacznij od pytania, na które szukasz odpowiedzi {#start-with-the-question-you-need-to-answer}
 
 | Pytanie | Przeczytaj dalej |
 | --- | --- |
-| Co dzieje się między plikiem źródłowym a przeglądarką? | [Architektura](./architecture.md) omawia parsowanie, weryfikację, projekcję, renderowanie i aktywację |
-| Które elementy są gotowe od razu, a które wymagają pracy po stronie aplikacji? | [Przypadki użycia](./use-cases.md) oddziela publikację statyczną od uwierzytelnionych usług |
+| Co dzieje się między plikiem źródłowym a przeglądarką? | [Architektura](./architecture.md) omawia parsowanie, walidację, projekcję, renderowanie i aktywację |
+| Które elementy są gotowe, a które wymagają pracy po stronie aplikacji? | [Przypadki użycia](./use-cases.md) oddzielają publikację statyczną od uwierzytelnianych usług |
 | Jak wypada na tle innych narzędzi do dokumentacji? | [Porównanie inżynierskie](./comparison.md) analizuje renderowanie, tworzenie treści, wyszukiwanie i koszty utrzymania |
-| Z czym faktycznie mogę wchodzić w interakcję? | [Prezentacja możliwości](./showcase.md) zawiera działające przykłady i wyjaśnia ich granice wykonania |
-| Jak napisać stronę? | [Tworzenie treści](./authoring.md) opisuje dyrektywy, typowane przykłady, zapis matematyczny i środowiska testowe |
+| Z czym dokładnie można wchodzić w interakcję? | [Prezentacja możliwości](./showcase.md) zawiera działające przykłady i wyjaśnia ich granice wykonania |
+| Jak napisać stronę? | [Tworzenie treści](./authoring.md) opisuje dyrektywy, typowane przykłady, zapis matematyczny i interaktywne środowiska |
 
-## Wybierz granicę architektury {#choose-the-boundary}
+## Wybierz granicę odpowiedzialności {#choose-the-boundary}
 
 | Pakiet | Odpowiedzialność |
 | --- | --- |
-| `@omnitron-dev/lumen-ast` | Parsowanie Markdown/PDX, typowane węzły, transformacje do HTML/Markdown/Typst, podświetlanie składni oraz obsługa matematyki i diagramów |
+| `@omnitron-dev/lumen-ast` | Parsowanie Markdown/PDX, typowane węzły, transformacje HTML/Markdown/Typst, podświetlanie składni oraz obsługa matematyki i diagramów |
 | `@omnitron-dev/lumen` | Graf korpusu, bramki weryfikacyjne, generowanie statyczne i CLI |
-| `@omnitron-dev/lumen-ui` | Układy dokumentacji, interfejs lokalnego wyszukiwania oraz współdzielony kontekst React dla selektywnie aktywowanych wysp |
-| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Usługi dokumentów udostępniane przez Netron w aplikacji Titan, projekcja dostępu, edycja świadoma rewizji oraz adapter HTTP MCP |
-| `@omnitron-dev/lumen-migrate` | Konwersja treści z Docusaurus oraz porównywanie tras i kotwic |
+| `@omnitron-dev/lumen-ui` | Układy dokumentacji, interfejs lokalnego wyszukiwania oraz współdzielony kontekst Reacta dla selektywnie aktywowanych wysp |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Usługi dokumentowe udostępniane przez Netron w aplikacji Titan, projekcja dostępu, edycja świadoma wersji oraz adapter HTTP MCP |
+| `@omnitron-dev/lumen-migrate` | Konwersja treści z Docusaurusa oraz porównywanie tras i kotwic |
 
-Prism dostarcza system komponentów React, tokeny projektowe oraz kontrolki badawcze i dokumentowe; Lumen zapewnia cykl życia dokumentu i publikacji. Ich role wzajemnie się uzupełniają.
+Prism dostarcza system komponentów Reacta, tokeny projektowe oraz kontrolki badawcze i dokumentowe; Lumen odpowiada za cykl życia dokumentów i publikacji. Ich role wzajemnie się uzupełniają.
 
-Kompilacja statyczna nie wymaga serwera Titan. Dodaj Titan-Lumen tylko wtedy, gdy aplikacja potrzebuje uwierzytelnionych usług dokumentowych. Publiczny artefakt statyczny może odczytać każdy, kto otrzyma jego pliki; kompilacje uprzywilejowane wymagają odpowiedniej granicy hostingu.
+Statyczna kompilacja nie wymaga serwera Titan. Dodaj Titan-Lumen dopiero wtedy, gdy aplikacja potrzebuje uwierzytelnianych usług dokumentowych. Publiczny artefakt statyczny może odczytać każdy, kto otrzyma jego pliki; kompilacje uprzywilejowane wymagają odpowiedniej granicy po stronie hostingu.
 
-## Zbuduj witrynę dokumentacji {#build-a-document-site}
+## Budowanie witryny z dokumentacją {#build-a-document-site}
 
-Zacznij od jednego dokumentu i jednego pliku konfiguracyjnego. Katalog źródłowy wyznacza trasy dokumentów. Przy domyślnych regułach trasowania plik `docs/intro.md` staje się ścieżką `/docs/intro`.
+Zacznij od jednego dokumentu i jednego pliku konfiguracyjnego. Katalog źródłowy wyznacza ścieżki dokumentów. Przy domyślnych regułach routingu plik `docs/intro.md` staje się ścieżką `/docs/intro`.
 
 :::filetree{title="Podręcznik inżynierski"}
 - `docs/` — publiczne źródła dokumentów
@@ -48,7 +48,7 @@ Zacznij od jednego dokumentu i jednego pliku konfiguracyjnego. Katalog źródło
 - `lumen.config.ts` — konfiguracja kompilacji
 :::
 
-Jawnie określ katalogi wejściowy i wyjściowy:
+Jawnie wskaż katalogi wejściowy i wyjściowy:
 
 ```typescript
 import { defineLumenConfig } from '@omnitron-dev/lumen';
@@ -68,15 +68,15 @@ lumen build
 lumen serve --host 127.0.0.1 --port 4173
 ```
 
-`build` odrzuca nieprawidłowe trasy i uszkodzone linki wewnętrzne przed opublikowaniem wyników. `serve` uruchamia podgląd istniejącej kompilacji; nie uruchamia backendu ani nie wdraża witryny. `dev` przebudowuje obserwowane treści i przeładowuje lokalny podgląd. Uruchom go ponownie po zmianie konfiguracji kompilacji.
+Polecenie `build` odrzuca nieprawidłowe trasy i uszkodzone linki wewnętrzne przed opublikowaniem wyników. `serve` służy do podglądu istniejącej kompilacji — nie uruchamia backendu ani nie wdraża witryny. `dev` przebudowuje obserwowane treści i odświeża lokalny podgląd. Po zmianie konfiguracji kompilacji należy je zrestartować.
 
-## Czytaj i ponownie wykorzystuj korpus {#read-and-reuse-the-corpus}
+## Odczyt i ponowne wykorzystanie korpusu {#read-and-reuse-the-corpus}
 
-Każdy dokument publiczny ma swoją lustrzaną kopię w Markdown. [Ta strona jako Markdown](/pl/docs/lumen/overview.md), [indeks dla agentów](https://omnitron.dev/llms.txt) oraz [pełny korpus publiczny](https://omnitron.dev/llms-full.txt) powstają z tej samej publicznej projekcji co sama witryna.
+Każdy publiczny dokument ma swoją lustrzaną kopię w formacie Markdown. [Ta strona jako Markdown](/pl/docs/lumen/overview.md), [indeks dla agentów](https://omnitron.dev/llms.txt) oraz [kompletny korpus publiczny](https://omnitron.dev/llms-full.txt) są generowane z tej samej publicznej projekcji co sama witryna.
 
-Otwórz kopię Markdown obok strony HTML i porównaj nagłówki. Indeks dla agentów prowadzi do poszczególnych dokumentów. Pełny korpus łączy je w jeden plik dla klientów potrzebujących pojedynczego pobrania.
+Otwórz kopię Markdown obok strony HTML i porównaj nagłówki. Indeks dla agentów zawiera linki do poszczególnych dokumentów. Kompletny korpus łączy je w całość dla klientów potrzebujących pojedynczego pobrania.
 
-Domyślnym odbiorcą statycznym jest użytkownik anonimowy. Dokumenty i sekcje z ograniczeniami dostępu są usuwane na etapie projekcji przed wygenerowaniem kodu HTML, indeksu wyszukiwania lub eksportów dla agentów. Nie umieszczaj poufnych danych w treściach publicznych ani we właściwościach (props) przekazywanych do klienta.
+Domyślnym odbiorcą statycznej kompilacji jest użytkownik anonimowy. Dokumenty i sekcje z ograniczeniami dostępu są odfiltrowywane na etapie projekcji, zanim powstaną pliki HTML, indeks wyszukiwania czy eksporty dla agentów. Nie umieszczaj poufnych danych w treściach publicznych ani we właściwościach przekazywanych po stronie klienta.
 
 ## Lokalny dostęp MCP {#local-mcp-access}
 
@@ -84,13 +84,13 @@ Domyślnym odbiorcą statycznym jest użytkownik anonimowy. Dokumenty i sekcje z
 lumen mcp --stdio --root .
 ```
 
-Oficjalne SDK MCP obsługuje narzędzia `search_corpus`, `get_document` oraz `lumen_inspect_ast`. Ścieżki zasobów są względne wobec korpusu, na przykład `lumen://corpus/docs/intro.md`. Lokalny punkt końcowy udostępnia wyłącznie projekcję anonimową: dokumenty i sekcje z ograniczeniami dostępu są nieobecne w wynikach wyszukiwania, zasobach oraz danych wyjściowych AST. Brakujące lub nieprawidłowe korpusy są odrzucane przy starcie.
+Oficjalny pakiet MCP SDK udostępnia narzędzia `search_corpus`, `get_document` oraz `lumen_inspect_ast`. Ścieżki zasobów są względne względem korpusu, na przykład `lumen://corpus/docs/intro.md`. Lokalny punkt końcowy wystawia wyłącznie projekcję anonimową: dokumenty i sekcje z ograniczonym dostępem są nieobecne w wynikach wyszukiwania, zasobach oraz danych wyjściowych AST. Podczas uruchamiania brakujące lub nieprawidłowe korpusy są odrzucane.
 
-Proces uruchamiający jest właścicielem tej lokalnej granicy zaufania. Role przekazywane przez wywołującego nie nadają dostępu. Do uwierzytelnionych wywołań na żywo przez Netron użyj adaptera Titan-Lumen. Oba adaptery współdzielą odizolowany punkt wejścia `@omnitron-dev/lumen-ast/mcp` przeznaczony wyłącznie dla Node (`createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult`); główny punkt wejścia AST ani punkt wejścia dla przeglądarki nie importują SDK serwera. Diagnostyka trafia na stderr, a warstwa transportu zamyka wejście przekraczające limit bufora 1 MiB jeszcze przed pojawieniem się znaku nowej linii.
+Proces uruchamiający jest właścicielem tej lokalnej granicy zaufania. Role przekazywane przez wywołującego nie nadają uprawnień dostępu. Do uwierzytelnianych wywołań na żywo przez Netron należy użyć adaptera Titan-Lumen. Oba adaptery współdzielą odizolowany, przeznaczony wyłącznie dla Node punkt wejścia `@omnitron-dev/lumen-ast/mcp` (`createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult`); główny punkt wejścia AST oraz punkt wejścia dla przeglądarki nie importują serwerowego SDK. Komunikaty diagnostyczne trafiają na strumień stderr, a warstwa transportu zamyka wejście przekraczające limit bufora 1 MiB jeszcze przed pojawieniem się znaku nowej linii.
 
 ## Programowe API korpusu i kompilacji {#programmatic-corpus-and-build-api}
 
-Witryny i narzędzia osadzające Lumen bezpośrednio mogą wywoływać jego graf korpusu, bramki weryfikacyjne, statyczny generator oraz runner CLI programowo:
+Witryny i narzędzia bezpośrednio osadzające Lumen mogą wywoływać jego graf korpusu, bramki weryfikacyjne, statyczny generator oraz mechanizm CLI programowo:
 
 | Punkt wejścia | Kluczowe eksporty |
 | --- | --- |
@@ -139,18 +139,58 @@ export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig
 }
 ```
 
-## Obecne granice możliwości {#current-boundaries}
+### Publikacje matematyczne i warianty dowodów {#mathematical-publications}
 
-CLI oferuje działające generowanie statyczne, sprawdzanie korpusu, eksporty publiczne, lokalny serwer MCP, eksport do PDF oraz generowane typy identyfikatorów. Bardziej rozbudowane usługi stanowią osobne integracje: Titan-Lumen musi zostać skonfigurowany wewnątrz aplikacji, a sam komponent edytora nie tworzy usługi persystencji.
+Klasa `CorpusGraph` potrafi śledzić opublikowane twierdzenia matematyczne (`CorpusMathClaim`, `CorpusMathProof`, `CorpusMathPublication`, `CorpusMathOccurrence`, `CorpusMathSupport`) w różnych wydaniach i wersjach językowych oraz ponownie przeliczać uzasadnienie za każdym razem, gdy dokument źródłowy zostanie zastąpiony lub usunięty:
 
-Metadane ustawień regionalnych (locale), sprawdzanie nieaktualności tłumaczeń oraz indeksowanie Pagefind dla poszczególnych języków są wbudowane (w tym indeksy tytułów dla każdego języka oraz zweryfikowana tabela segmentacji języka japońskiego, gdy dostępna jest segmentacja japońska ICU), natomiast przepływy pracy tworzenia tłumaczeń, elementy interfejsu przełącznika języka oraz wersjonowanie dokumentacji pozostają integracjami na poziomie witryny. Jawnie waliduj wyszukiwanie wielojęzyczne. Podobnie blok kodu nie jest przetestowanym programem: `codeExamplesGate` wykrywa puste przykłady najwyższego poziomu, podczas gdy Twoslash analizuje wyłącznie jawnie oznaczone bloki. Zobacz [granice weryfikacji](./architecture.md#what-checks-prove).
+```typescript
+import { CorpusGraph, type CorpusMathClaim, type CorpusDocument } from '@omnitron-dev/lumen';
 
-## Zobacz także {#continue}
+const graph = new CorpusGraph();
+const bounded: CorpusMathClaim = { objectId: 'bounded', scope: 'real', fingerprint: 'closed-interval-v1' };
+const continuous: CorpusMathClaim = { objectId: 'continuous', scope: 'real', fingerprint: 'on-interval-v1' };
+const estimate: CorpusMathClaim = { objectId: 'estimate', scope: 'real', fingerprint: 'uniform-v1' };
+
+export function indexChapter(source: CorpusDocument) {
+  graph.addDocument({
+    ...source,
+    mathObjects: [{
+      id: 'bound',
+      type: 'theorem',
+      number: '1',
+      publication: {
+        claim: bounded,
+        edition: '2026',
+        span: { from: 120, to: 260 },
+        proofs: [
+          { id: 'compactness', premises: [continuous] },
+          { id: 'direct', premises: [estimate] },
+        ],
+      },
+    }],
+  });
+  return {
+    occurrences: graph.getMathOccurrences(bounded),
+    dependents: graph.getMathDependents(continuous),
+    support: graph.getMathSupport(bounded),
+  };
+}
+```
+
+Wywołaj `projectCorpus(graph, { roles })` przed sprawdzeniem `getMathSupport` dla odbiorców z ograniczonym dostępem, aby wykluczone źródła nie mogły dostarczać uzasadnień dowodowych; użyj `resolveMathRef(anchor, docId)`, gdy wiele wydań współdzieli tę samą kotwicę.
+
+## Aktualne granice możliwości {#current-boundaries}
+
+Narzędzie CLI obsługuje działające generowanie statyczne, kontrole korpusu, eksporty publiczne, lokalny serwer MCP, eksport do PDF oraz generowane typy identyfikatorów. Bardziej zaawansowane usługi stanowią osobne integracje: Titan-Lumen musi zostać skonfigurowany wewnątrz aplikacji, a sam komponent edytora nie tworzy usługi persystencji.
+
+Metadane ustawień regionalnych, kontrola aktualności tłumaczeń oraz indeksowanie Pagefind dla poszczególnych języków są wbudowane (w tym indeksy tytułów dla każdego języka oraz zweryfikowana tabela segmentacji języka japońskiego, gdy dostępna jest segmentacja ICU dla języka japońskiego), natomiast przepływy pracy nad tłumaczeniami, komponenty przełącznika języków oraz wersjonowanie dokumentacji pozostają integracjami na poziomie witryny. Wyszukiwanie wielojęzyczne należy weryfikować jawnie. Podobnie blok kodu nie jest przetestowanym programem: `codeExamplesGate` sprawdza puste przykłady najwyższego poziomu, podczas gdy Twoslash analizuje wyłącznie jawnie oznaczone bloki kodu. Zobacz [granice weryfikacji](./architecture.md#what-checks-prove).
+
+## Zobacz też {#continue}
 
 - [Architektura i weryfikacja](./architecture.md)
-- [Opcje wdrożenia i przypadki użycia](./use-cases.md)
+- [Wybór wdrożenia i przypadki użycia](./use-cases.md)
 - [Porównanie inżynierskie](./comparison.md)
-- [Działająca prezentacja](./showcase.md)
+- [Działające przykłady](./showcase.md)
 - [Dokumentacja tworzenia treści](./authoring.md)
 - [Kompilacja tej witryny](./this-site.md)
 - [Dokładne publiczne eksporty pakietów](../reference/api-index.mdx)

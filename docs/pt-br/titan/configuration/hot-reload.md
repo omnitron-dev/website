@@ -6,7 +6,7 @@ title: "Hot Reload de configuração"
 description: "Altere configurações sem reiniciar — quando usar, como configurar e os pontos de atenção."
 locale: "pt-br"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "46185e8ef954d897"
+canonicalSha256: "af876682b7228e66"
 ---
 
 # Hot Reload de configuração {#configuration-hot-reload}
@@ -19,7 +19,7 @@ O modelo é deliberadamente simples, e vale a pena conhecer sua estrutura antes 
 - O observador usa o `fs.watch` do Node; **não** há opções de polling ou debounce.
 - Uma alteração em arquivo recarrega e revalida **toda** a configuração e dispara **um único** evento — não há comparação (diff) por chave individual.
 
-O restante desta página detalha cada um desses pontos, com referências ao código-fonte em [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.40/packages/titan/src/modules/config).
+O restante desta página detalha cada um desses pontos, com referências ao código-fonte em [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.41/packages/titan/src/modules/config).
 
 ## Quando o hot reload é a ferramenta certa {#when-hot-reload-is-the-right-tool}
 

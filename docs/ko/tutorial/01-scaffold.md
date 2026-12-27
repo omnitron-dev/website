@@ -6,7 +6,7 @@ title: "1. 스캐폴딩"
 description: "빈 폴더에서 시작해 동작하는 모노레포와 \"hello world\" Titan 앱을 만듭니다."
 locale: "ko"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "ac3d51696c960279"
+canonicalSha256: "5fe265de179bdd4d"
 ---
 
 # 1단계 — 스캐폴딩 {#step-1-scaffold}
@@ -105,7 +105,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.40"
+    "@omnitron-dev/titan": "0.4.41"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -184,7 +184,7 @@ api ready on http://127.0.0.1:3001
 다른 터미널의 워크스페이스 루트에서 실행합니다:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.40
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.41
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

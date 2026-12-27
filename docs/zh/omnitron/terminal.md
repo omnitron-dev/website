@@ -5,7 +5,7 @@ title: "SSH 工作区"
 description: "通过 Xec 提供多标签页 SSH 终端，支持固定主机密钥、实时授权以及与 CLI 共享的受限会话。"
 locale: "zh"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "617715a42e65b091"
+canonicalSha256: "704306056661b673"
 ---
 
 # SSH 工作区 {#ssh-workspace}
@@ -16,7 +16,7 @@ canonicalSha256: "617715a42e65b091"
 
 ## 集成边界 {#integration-boundary}
 
-已发布的 Omnitron CLI 使用来自 `@xec-sh/ssh` 的 Xec `SSHClient`。[Omnitron 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/package.json) 为 SSH 和核心 Xec 包均声明了 `^0.13.10` 版本。[发布检查清单](./release-readiness.md)说明了如何在控制器上激活运行时更新之前对其完成资格验证。
+已发布的 Omnitron CLI 使用来自 `@xec-sh/ssh` 的 Xec `SSHClient`。[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json) 为 SSH 和核心 Xec 包均声明了 `^0.13.10` 版本。[发布检查清单](./release-readiness.md)说明了如何在控制器上激活运行时更新之前对其完成资格验证。
 
 终端驱动使用共享客户端的主机密钥探测、`connect` 和 `requestShell` API。其连接引用对外暴露生命周期事件，而底层传输执行保持私有。SSH 通道与 SFTP 契约归属于 `@xec-sh/ssh`。Omnitron 负责会话授权、目标选择、PTY 尺寸、输入定序与输出保留，不会新增第二个协议客户端，也不会重复实现 Xec 的身份验证与请求生命周期。
 

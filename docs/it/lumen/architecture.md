@@ -5,7 +5,7 @@ title: "Architettura di Lumen"
 description: "Segui un documento attraverso parsing, proiezione degli accessi, rendering statico, ricerca locale e attivazione nel browser."
 locale: "it"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Architettura di Lumen {#lumen-architecture}
@@ -100,7 +100,7 @@ Anche Mermaid è un carico di lavoro distinto nel browser: il suo motore vero e 
 ### Rendering di un corpus di grandi dimensioni {#rendering-a-large-corpus}
 
 A partire da Lumen 0.4.13, il renderer elabora quattro documenti alla volta per impostazione predefinita. Imposta `renderConcurrency` in `lumen.config.ts` per scegliere un diverso intero positivo. La scadenza di 30 secondi di una pagina inizia quando parte il relativo rendering. Se una pagina fallisce, Lumen annulla i rendering attivi e mantiene la generazione pubblicata precedente. Le rotte e le voci del manifest seguono l'ordine del corpus anche quando una pagina successiva termina prima. Il renderer cede il controllo tra una pagina e l'altra in modo che le anteprime React sospese possano completare il caricamento durante una build parallela. Per build statiche che usano un'unica identità Prism immutabile, `externalSsrStyles: true`, `cacheSsrThemes: true` (supportato da `createPrismSsrThemeScope()` di `@omnitron-dev/prism/core`), `singleClientStylesheet: true` e `compactCodeLines: true` deduplicano il CSS comune e i wrapper di riga tra le pagine. I consumer programmatici racchiudono il caricamento del corpus, i controlli e il rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderer statico](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderer statico](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formati e punti di ingresso di runtime {#formats-and-runtime-entry-points}
 

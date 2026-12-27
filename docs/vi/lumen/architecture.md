@@ -5,7 +5,7 @@ title: "Kiến trúc Lumen"
 description: "Theo dõi một tài liệu qua các bước phân tích cú pháp, phép chiếu truy cập, kết xuất tĩnh, tìm kiếm cục bộ và kích hoạt trên trình duyệt."
 locale: "vi"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Kiến trúc Lumen {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid cũng là một tác vụ chạy riêng trên trình duyệt: engine th�
 ### Kết xuất một kho tài liệu lớn {#rendering-a-large-corpus}
 
 Từ Lumen 0.4.13, trình kết xuất xử lý mặc định bốn tài liệu cùng một lúc. Đặt `renderConcurrency` trong `lumen.config.ts` để chọn một số nguyên dương khác. Thời hạn 30 giây của một trang bắt đầu khi quá trình kết xuất trang đó khởi chạy. Nếu một trang gặp lỗi, Lumen sẽ hủy các tác vụ kết xuất đang chạy và giữ nguyên thế hệ đã xuất bản trước đó. Các route và mục manifest tuân theo thứ tự trong kho tài liệu ngay cả khi một trang sau hoàn thành trước. Trình kết xuất nhường quyền điều khiển (yield) giữa các trang để các bản xem trước React đang ở trạng thái tạm dừng (suspended) có thể tải xong trong quá trình build song song. Đối với các bản build tĩnh sử dụng một định danh Prism bất biến duy nhất, `externalSsrStyles: true`, `cacheSsrThemes: true` (được hỗ trợ bởi `createPrismSsrThemeScope()` từ `@omnitron-dev/prism/core`), `singleClientStylesheet: true` và `compactCodeLines: true` giúp loại bỏ trùng lặp các lớp bọc dòng và CSS dùng chung giữa các trang. Các bên sử dụng theo phương thức lập trình sẽ bọc việc tải kho tài liệu, kiểm tra và kết xuất bên trong `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Trình kết xuất tĩnh](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Trình kết xuất tĩnh](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Các định dạng và điểm đầu vào runtime {#formats-and-runtime-entry-points}
 

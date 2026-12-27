@@ -6,7 +6,7 @@ title: "叢集與機群"
 description: "多節點 Omnitron —— 領導者選舉、狀態複寫與機群操作。"
 locale: "zh-tw"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "13e5ec43749c907b"
+canonicalSha256: "e05efa324c78df8a"
 ---
 
 # 叢集與機群 {#cluster-fleet}
@@ -384,7 +384,7 @@ operator 的回條，再考慮進行復原。重複送出另一項 apply 請求
 摘要。`omnitron service system-transition-worker` 是由轉換機制啟動的
 隱藏背景工作程式，請勿手動呼叫它。
 
-有關資格驗證輸入、准入條件與復原程序，請參閱 [0.4.40 主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)。
+有關資格驗證輸入、准入條件與復原程序，請參閱 [0.4.41 主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)。
 
 ## 多區域架構模式 {#multi-region-patterns}
 

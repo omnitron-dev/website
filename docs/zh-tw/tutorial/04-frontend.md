@@ -6,7 +6,7 @@ title: "4. 前端"
 description: "使用 Vite + React + Prism + netron-react 打造具備端對端型別的前端應用程式。"
 locale: "zh-tw"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "27f7c9f015b56f92"
+canonicalSha256: "434aa9efb477bff0"
 ---
 
 # 步驟 4 — 前端 {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — 新增相依套件：
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.40 @omnitron-dev/netron-react@0.4.40 @omnitron-dev/prism@0.4.40 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.41 @omnitron-dev/netron-react@0.4.41 @omnitron-dev/prism@0.4.41 react-router-dom@7
 cd ../..
 ```
 

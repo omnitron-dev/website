@@ -1,5 +1,5 @@
 {
-  "revision": "65ba1d300959d6d8d641477a95ad9ea77c62c109",
+  "revision": "a03af2d687e6e5e63994a548122ddad6e2df9bc2",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -4134,7 +4134,7 @@
       "name": "AnchorResolutionResult",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L55",
+      "source": "packages/lumen/src/corpus/types.ts#L93",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4314,7 +4314,7 @@
       "name": "CorpusDocument",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L39",
+      "source": "packages/lumen/src/corpus/types.ts#L77",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4326,7 +4326,7 @@
       "name": "CorpusDocumentRelations",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L32",
+      "source": "packages/lumen/src/corpus/types.ts#L70",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4350,7 +4350,7 @@
       "name": "CorpusGraph",
       "package": "@omnitron-dev/lumen",
       "kind": "class",
-      "source": "packages/lumen/src/corpus/graph.ts#L70",
+      "source": "packages/lumen/src/corpus/graph.ts#L81",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4362,7 +4362,19 @@
       "name": "CorpusHeader",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L26",
+      "source": "packages/lumen/src/corpus/types.ts#L64",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "CorpusMathClaim",
+      "package": "@omnitron-dev/lumen",
+      "kind": "interface",
+      "source": "packages/lumen/src/corpus/types.ts#L16",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4374,7 +4386,55 @@
       "name": "CorpusMathObject",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L15",
+      "source": "packages/lumen/src/corpus/types.ts#L52",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "CorpusMathOccurrence",
+      "package": "@omnitron-dev/lumen",
+      "kind": "interface",
+      "source": "packages/lumen/src/corpus/types.ts#L36",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "CorpusMathProof",
+      "package": "@omnitron-dev/lumen",
+      "kind": "interface",
+      "source": "packages/lumen/src/corpus/types.ts#L23",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "CorpusMathPublication",
+      "package": "@omnitron-dev/lumen",
+      "kind": "interface",
+      "source": "packages/lumen/src/corpus/types.ts#L28",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen",
+          "guide": "/docs/lumen/overview"
+        }
+      ]
+    },
+    {
+      "name": "CorpusMathSupport",
+      "package": "@omnitron-dev/lumen",
+      "kind": "interface",
+      "source": "packages/lumen/src/corpus/types.ts#L43",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4638,7 +4698,7 @@
       "name": "LinkResolutionResult",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L61",
+      "source": "packages/lumen/src/corpus/types.ts#L99",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -4882,7 +4942,7 @@
       "name": "OutdatedTranslation",
       "package": "@omnitron-dev/lumen",
       "kind": "interface",
-      "source": "packages/lumen/src/corpus/types.ts#L66",
+      "source": "packages/lumen/src/corpus/types.ts#L104",
       "imports": [
         {
           "path": "@omnitron-dev/lumen",
@@ -6163,6 +6223,30 @@
       ]
     },
     {
+      "name": "LumenTextProjection",
+      "package": "@omnitron-dev/lumen-ast",
+      "kind": "type",
+      "source": "packages/lumen-ast/src/ast/text-range.ts#L9",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen-ast",
+          "guide": "/docs/lumen/authoring"
+        }
+      ]
+    },
+    {
+      "name": "LumenTextRange",
+      "package": "@omnitron-dev/lumen-ast",
+      "kind": "interface",
+      "source": "packages/lumen-ast/src/ast/text-range.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen-ast",
+          "guide": "/docs/lumen/authoring"
+        }
+      ]
+    },
+    {
       "name": "LumenTocEntry",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "type",
@@ -6406,7 +6490,7 @@
       "name": "parseDocument",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
-      "source": "packages/lumen-ast/src/compiler/parser.ts#L149",
+      "source": "packages/lumen-ast/src/compiler/parser.ts#L150",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -6418,7 +6502,7 @@
       "name": "parseDocumentSync",
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
-      "source": "packages/lumen-ast/src/compiler/parser.ts#L154",
+      "source": "packages/lumen-ast/src/compiler/parser.ts#L155",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -6567,6 +6651,18 @@
       "package": "@omnitron-dev/lumen-ast",
       "kind": "function",
       "source": "packages/lumen-ast/src/ast/access.ts#L78",
+      "imports": [
+        {
+          "path": "@omnitron-dev/lumen-ast",
+          "guide": "/docs/lumen/authoring"
+        }
+      ]
+    },
+    {
+      "name": "projectTextRange",
+      "package": "@omnitron-dev/lumen-ast",
+      "kind": "function",
+      "source": "packages/lumen-ast/src/ast/text-range.ts#L32",
       "imports": [
         {
           "path": "@omnitron-dev/lumen-ast",
@@ -8994,7 +9090,7 @@
       "name": "AuthErrorEvents",
       "package": "@omnitron-dev/netron-browser",
       "kind": "value",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L434",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L432",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -9866,7 +9962,7 @@
       "name": "createSimpleAuthErrorMiddleware",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L417",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L415",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -10363,6 +10459,18 @@
         {
           "path": "@omnitron-dev/netron-browser/errors",
           "guide": "/docs/frontend/netron/errors"
+        }
+      ]
+    },
+    {
+      "name": "errorStatus",
+      "package": "@omnitron-dev/netron-browser",
+      "kind": "function",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L461",
+      "imports": [
+        {
+          "path": "@omnitron-dev/netron-browser/middleware",
+          "guide": "/docs/frontend/netron/middleware"
         }
       ]
     },
@@ -10926,7 +11034,7 @@
       "name": "isAuthError",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L444",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L442",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -11106,7 +11214,7 @@
       "name": "isRateLimitError",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L452",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L450",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -14614,7 +14722,7 @@
       "name": "DehydratedState",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L687",
+      "source": "packages/netron-react/src/core/types.ts#L689",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14650,7 +14758,7 @@
       "name": "EventHandler",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L678",
+      "source": "packages/netron-react/src/core/types.ts#L680",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15354,7 +15462,7 @@
       "name": "QueryCache",
       "package": "@omnitron-dev/netron-react",
       "kind": "class",
-      "source": "packages/netron-react/src/cache/query-cache.ts#L87",
+      "source": "packages/netron-react/src/cache/query-cache.ts#L89",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15370,7 +15478,7 @@
       "name": "QueryCacheConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/cache/query-cache.ts#L12",
+      "source": "packages/netron-react/src/cache/query-cache.ts#L13",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/cache",
@@ -15842,7 +15950,7 @@
       "name": "Unsubscribe",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L673",
+      "source": "packages/netron-react/src/core/types.ts#L675",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16230,7 +16338,7 @@
       "name": "useQueries",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L119",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L124",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16246,7 +16354,7 @@
       "name": "useQueriesDefault",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L119",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L124",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/hooks",
@@ -16394,7 +16502,7 @@
       "name": "ActiveAlert",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/alerts.ts#L127",
+      "source": "apps/omnitron/src/shared/dto/alerts.ts#L134",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -16482,6 +16590,18 @@
       "name": "ALERT_EXPRESSION_HELP",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L32",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/alerts",
+          "guide": "/docs/omnitron/observability"
+        }
+      ]
+    },
+    {
+      "name": "ALERT_QUERY_LIMIT",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "value",
       "source": "apps/omnitron/src/shared/alert-expression.ts#L29",
       "imports": [
         {
@@ -16494,7 +16614,7 @@
       "name": "ALERT_RULE_LIMITS",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L63",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L66",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -16506,7 +16626,7 @@
       "name": "ALERT_SEVERITIES",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L43",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L46",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -16530,7 +16650,7 @@
       "name": "AlertEvent",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/alerts.ts#L69",
+      "source": "apps/omnitron/src/shared/dto/alerts.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -16590,11 +16710,23 @@
       "name": "AlertRuleFields",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L65",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L68",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
           "guide": "/docs/omnitron/observability"
+        }
+      ]
+    },
+    {
+      "name": "AlertRuleTarget",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/alerts.ts#L108",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
         }
       ]
     },
@@ -16614,7 +16746,7 @@
       "name": "alertRuleTypeOf",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L56",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L59",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -16626,7 +16758,7 @@
       "name": "AlertSeverity",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L44",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L47",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -16642,7 +16774,7 @@
       "name": "AlertSummary",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/alerts.ts#L85",
+      "source": "apps/omnitron/src/shared/dto/alerts.ts#L87",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -16654,7 +16786,7 @@
       "name": "ALL_EVENT_CHANNELS",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/events.ts#L281",
+      "source": "apps/omnitron/src/shared/events.ts#L282",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/events",
@@ -16763,6 +16895,18 @@
         {
           "path": "@omnitron-dev/omnitron/operations",
           "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
+      "name": "ApplyPreservedMigration",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L37",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -16966,7 +17110,7 @@
       "name": "AttestStored",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1038",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1055",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17090,7 +17234,7 @@
       "name": "CheckoutGatewayReport",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L247",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L257",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17102,7 +17246,7 @@
       "name": "CheckoutGatewayRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L229",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L231",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17262,7 +17406,7 @@
       "name": "CreateAlertRuleInput",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/alerts.ts#L97",
+      "source": "apps/omnitron/src/shared/dto/alerts.ts#L99",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17286,7 +17430,7 @@
       "name": "createHardenedRunner",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/hardened-runner.ts#L135",
+      "source": "packages/titan-database/src/migration/hardened-runner.ts#L145",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -17346,7 +17490,7 @@
       "name": "createMigrationRunner",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/migration/index.ts#L43",
+      "source": "apps/omnitron/src/migration/index.ts#L44",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -17358,7 +17502,7 @@
       "name": "createMigrationRunnerWithPlugins",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/migration/index.ts#L47",
+      "source": "apps/omnitron/src/migration/index.ts#L48",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -17391,6 +17535,18 @@
       ]
     },
     {
+      "name": "createPostgresDataOwner",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/project/preserved-data-owner.ts#L73",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "createPostgresMigrationDatabase",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
@@ -17398,6 +17554,18 @@
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "createPreservedMigrationRunner",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/project/preserved-migration-runner.ts#L141",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
           "guide": "/docs/omnitron/migrations"
         }
       ]
@@ -17418,7 +17586,7 @@
       "name": "DAEMON_EVENT_TASK",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/events.ts#L299",
+      "source": "apps/omnitron/src/shared/events.ts#L300",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/events",
@@ -17454,7 +17622,7 @@
       "name": "DaemonEvent",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/events.ts#L302",
+      "source": "apps/omnitron/src/shared/events.ts#L303",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/events",
@@ -17491,6 +17659,18 @@
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "DataOwnerRegistration",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-owner.ts#L34",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -17566,7 +17746,7 @@
       "name": "defineMigrationConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/migration/index.ts#L66",
+      "source": "apps/omnitron/src/migration/index.ts#L67",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -17666,7 +17846,7 @@
       "name": "DeploymentRecoveryInput",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L537",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L594",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17950,7 +18130,7 @@
       "name": "EventChannel",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/events.ts#L292",
+      "source": "apps/omnitron/src/shared/events.ts#L293",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/events",
@@ -18854,7 +19034,7 @@
       "name": "HandlerApproval",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/recovery-review.ts#L164",
+      "source": "apps/omnitron/src/recovery-review.ts#L221",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -18878,7 +19058,7 @@
       "name": "HandlerRecoveryRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L178",
+      "source": "apps/omnitron/src/recovery-review.ts#L237",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -18890,7 +19070,7 @@
       "name": "HandlerRecoveryStaging",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L281",
+      "source": "apps/omnitron/src/recovery-review.ts#L359",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -18902,7 +19082,7 @@
       "name": "HandlerReplayEvidence",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/recovery-review.ts#L183",
+      "source": "apps/omnitron/src/recovery-review.ts#L242",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -18998,7 +19178,7 @@
       "name": "HistoricalScopeReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L100",
+      "source": "apps/omnitron/src/recovery-review.ts#L157",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -19034,7 +19214,7 @@
       "name": "HostStartupObservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L597",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L603",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19450,7 +19630,7 @@
       "name": "InspectedReleaseFile",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L19",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L25",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -19486,7 +19666,7 @@
       "name": "inspectReleaseArtifact",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L200",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L214",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -19498,7 +19678,7 @@
       "name": "InspectReleaseArtifactOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L60",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L66",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -19510,7 +19690,7 @@
       "name": "InspectReleaseFileRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L54",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L60",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -19555,6 +19735,18 @@
       ]
     },
     {
+      "name": "InstalledMigrationOwner",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-owner.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "InstalledReleaseCandidate",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
@@ -19594,7 +19786,7 @@
       "name": "InstalledStackResumeResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L342",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L399",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19630,7 +19822,7 @@
       "name": "IOmnitronAlertsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L544",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L549",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19642,7 +19834,7 @@
       "name": "IOmnitronAuditService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L763",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L780",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19678,7 +19870,7 @@
       "name": "IOmnitronBackupsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L708",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L725",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19690,7 +19882,7 @@
       "name": "IOmnitronDeployService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L568",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L574",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19702,7 +19894,7 @@
       "name": "IOmnitronDiscoveryService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L751",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L768",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19738,7 +19930,7 @@
       "name": "IOmnitronFleetService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L650",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L667",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19762,7 +19954,7 @@
       "name": "IOmnitronHealthService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L743",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L760",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19774,7 +19966,7 @@
       "name": "IOmnitronInfraService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L602",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L619",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19786,7 +19978,7 @@
       "name": "IOmnitronKubernetesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L730",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L747",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19810,7 +20002,7 @@
       "name": "IOmnitronMetricsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L947",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L964",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19822,7 +20014,7 @@
       "name": "IOmnitronNodesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L794",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L811",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19850,7 +20042,7 @@
       "name": "IOmnitronPipelinesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L666",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L683",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19866,7 +20058,7 @@
       "name": "IOmnitronReleaseService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1045",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1062",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19878,7 +20070,7 @@
       "name": "IOmnitronSecretsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L770",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L787",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19906,7 +20098,7 @@
       "name": "IOmnitronSystemInfoService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L694",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L711",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19918,7 +20110,7 @@
       "name": "IOmnitronTerminalService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1077",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1094",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19930,7 +20122,7 @@
       "name": "IOmnitronTracesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L685",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L702",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19974,7 +20166,7 @@
       "name": "IProjectAppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L905",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L962",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20010,7 +20202,7 @@
       "name": "IProjectRequirements",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L999",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1056",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20046,7 +20238,7 @@
       "name": "isAlertExpressionParseable",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L33",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L36",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -20230,7 +20422,7 @@
       "name": "IStackAppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L873",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L930",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20254,7 +20446,7 @@
       "name": "IStackInfo",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L698",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L755",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20266,7 +20458,7 @@
       "name": "IStackInfraStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L912",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L969",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20290,7 +20482,7 @@
       "name": "IStackNodeStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L757",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L814",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20326,7 +20518,7 @@
       "name": "ISyncStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L841",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L898",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20442,7 +20634,7 @@
       "name": "Kysely",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/migration/index.ts#L29",
+      "source": "apps/omnitron/src/migration/index.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -20550,7 +20742,7 @@
       "name": "loadMigrationFiles",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/cli.ts#L228",
+      "source": "packages/titan-database/src/migration/cli.ts#L306",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -20663,6 +20855,30 @@
         {
           "path": "@omnitron-dev/omnitron/operations",
           "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
+      "name": "ManagedContainer",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L608",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "ManagedContainerTarget",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L613",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
         }
       ]
     },
@@ -20863,10 +21079,10 @@
       ]
     },
     {
-      "name": "MigrationCliOptions",
+      "name": "MigrationCliContext",
       "package": "@omnitron-dev/omnitron",
-      "kind": "interface",
-      "source": "packages/titan-database/src/migration/cli.ts#L41",
+      "kind": "type",
+      "source": "packages/titan-database/src/migration/cli-session.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -20875,10 +21091,58 @@
       ]
     },
     {
+      "name": "MigrationCliHook",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "packages/titan-database/src/migration/cli-session.ts#L29",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationCliOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "packages/titan-database/src/migration/cli.ts#L46",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationCliPrefix",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "packages/titan-database/src/migration/cli-session.ts#L33",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationCommand",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L35",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "MigrationConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/migration/index.ts#L60",
+      "source": "apps/omnitron/src/migration/index.ts#L61",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -20890,10 +21154,46 @@
       "name": "MigrationConnection",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/migration/index.ts#L56",
+      "source": "apps/omnitron/src/migration/index.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationContext",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L89",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationDataHost",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-data-owner.ts#L17",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationEnrollment",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L42",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
           "guide": "/docs/omnitron/migrations"
         }
       ]
@@ -20983,6 +21283,18 @@
       ]
     },
     {
+      "name": "MigrationLayout",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L11",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "MigrationLockError",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
@@ -20998,7 +21310,7 @@
       "name": "migrationLockKey",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/cli.ts#L256",
+      "source": "packages/titan-database/src/migration/cli.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -21010,10 +21322,22 @@
       "name": "MigrationLockProvider",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/migration/index.ts#L26",
+      "source": "apps/omnitron/src/migration/index.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationObservation",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L45",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
           "guide": "/docs/omnitron/migrations"
         }
       ]
@@ -21034,10 +21358,34 @@
       "name": "MigrationPlugin",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/migration/index.ts#L26",
+      "source": "apps/omnitron/src/migration/index.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationPreview",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L51",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationReceipt",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L75",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
           "guide": "/docs/omnitron/migrations"
         }
       ]
@@ -21070,6 +21418,18 @@
       "name": "MigrationResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L76",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationResult",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
       "source": "apps/omnitron/src/migration/index.ts#L23",
       "imports": [
         {
@@ -21079,10 +21439,34 @@
       ]
     },
     {
+      "name": "migrationReviewDigest",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L171",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationRole",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L32",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "MigrationRunner",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/migration/index.ts#L26",
+      "source": "apps/omnitron/src/migration/index.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -21106,10 +21490,22 @@
       "name": "MigrationRunnerWithPluginsOptions",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/migration/index.ts#L26",
+      "source": "apps/omnitron/src/migration/index.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationSettlement",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L319",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
           "guide": "/docs/omnitron/migrations"
         }
       ]
@@ -21142,10 +21538,34 @@
       "name": "MigrationStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L85",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationStatus",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
       "source": "apps/omnitron/src/migration/index.ts#L23",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "MigrationStep",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/preserved-migration.ts#L33",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
           "guide": "/docs/omnitron/migrations"
         }
       ]
@@ -21331,6 +21751,18 @@
       ]
     },
     {
+      "name": "observePostgresMigration",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L303",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "observeStackStart",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
@@ -21507,6 +21939,18 @@
         {
           "path": "@omnitron-dev/omnitron/audit-outcome",
           "guide": "/docs/omnitron/observability"
+        }
+      ]
+    },
+    {
+      "name": "OwnerCall",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/preserved-owner.ts#L20",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -21791,6 +22235,18 @@
       ]
     },
     {
+      "name": "PlanPreservedMigration",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L35",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "planProvisioning",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
@@ -21851,6 +22307,54 @@
       ]
     },
     {
+      "name": "PostgresDataOwnerOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-data-owner.ts#L32",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresFenceDatabase",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-fence.ts#L9",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresFenceOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-fence.ts#L15",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresFenceSnapshot",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-fence.ts#L32",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "PostgresForeignKeyRequirement",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
@@ -21859,6 +22363,90 @@
         {
           "path": "@omnitron-dev/omnitron/readiness",
           "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
+      "name": "PostgresMigrationDeclaration",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresMigrationFence",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "class",
+      "source": "apps/omnitron/src/project/preserved-postgres-fence.ts#L130",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresMigrationInspector",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L45",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresMigrationObservation",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L31",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresMigrationPrefix",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L30",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresMigrationStore",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "class",
+      "source": "apps/omnitron/src/project/preserved-postgres-store.ts#L123",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PostgresProjection",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -21883,6 +22471,18 @@
         {
           "path": "@omnitron-dev/omnitron/readiness",
           "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
+      "name": "PostgresSnapshotReader",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-postgres-observation.ts#L42",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -21914,7 +22514,7 @@
       "name": "PreparedArtifactVolume",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L380",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L437",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -21926,7 +22526,7 @@
       "name": "prepareHandlerRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/recovery-review.ts#L277",
+      "source": "apps/omnitron/src/recovery-review.ts#L355",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -21967,6 +22567,42 @@
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "PreservedMigrationAuthority",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration-runner.ts#L37",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PreservedMigrationProfile",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-migration-runner.ts#L23",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "PreservedMigrationStatus",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L38",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -22070,7 +22706,7 @@
       "name": "ProjectDependency",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1032",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1089",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22142,7 +22778,7 @@
       "name": "ProjectTopology",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1044",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1101",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22154,7 +22790,7 @@
       "name": "ProvisioningServiceFailure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L586",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L592",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22226,7 +22862,7 @@
       "name": "readAlertRuleFields",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L82",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L85",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -22303,6 +22939,18 @@
         {
           "path": "@omnitron-dev/omnitron/source-layout",
           "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
+      "name": "readPostgresMigrationBarrier",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/project/preserved-migration-runner.ts#L114",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -22442,7 +23090,7 @@
       "name": "RecoveryReviewInput",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L24",
+      "source": "apps/omnitron/src/recovery-review.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22454,7 +23102,7 @@
       "name": "RecoveryReviewRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L28",
+      "source": "apps/omnitron/src/recovery-review.ts#L31",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22466,7 +23114,7 @@
       "name": "RecoverySourceReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L44",
+      "source": "apps/omnitron/src/recovery-review.ts#L47",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22535,6 +23183,78 @@
       ]
     },
     {
+      "name": "RegistryCliPin",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/recovery-registry-cli.ts#L14",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "RegistryCliPins",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/recovery-registry-cli.ts#L19",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "RegistryCliReleaseRequest",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/recovery-review.ts#L77",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "RegistryCliReleaseReview",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/recovery-review.ts#L82",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "RegistryIssuance",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L29",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "RegistryIssuerPin",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L14",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "RegistryPackage",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
@@ -22543,6 +23263,18 @@
         {
           "path": "@omnitron-dev/omnitron/source-layout",
           "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
+      "name": "RegistrySingleIssuance",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/project/recovery-registry-issuance.ts#L30",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
         }
       ]
     },
@@ -22574,7 +23306,7 @@
       "name": "ReleaseAdmission",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L492",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L549",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22610,7 +23342,7 @@
       "name": "ReleaseArtifactInspection",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/release/artifact-inspection.ts#L28",
+      "source": "apps/omnitron/src/release/artifact-inspection.ts#L34",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/release-archive",
@@ -22622,7 +23354,7 @@
       "name": "ReleaseDeploymentDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L991",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1008",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22694,7 +23426,7 @@
       "name": "ReleasePreflightDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L968",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L985",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22706,7 +23438,7 @@
       "name": "ReleasePruneAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1017",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1034",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22835,6 +23567,18 @@
       ]
     },
     {
+      "name": "RetainedStop",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/project/preserved-owner.ts#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "reviewedDeploymentRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
@@ -22850,7 +23594,7 @@
       "name": "ReviewedRecoveryRelease",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/recovery-review.ts#L38",
+      "source": "apps/omnitron/src/recovery-review.ts#L41",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22874,7 +23618,7 @@
       "name": "reviewHandlerRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/recovery-review.ts#L311",
+      "source": "apps/omnitron/src/recovery-review.ts#L389",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22886,7 +23630,7 @@
       "name": "reviewHistoricalMigrationScope",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/recovery-review.ts#L120",
+      "source": "apps/omnitron/src/recovery-review.ts#L177",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22898,7 +23642,31 @@
       "name": "reviewPostWriteRecovery",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/recovery-review.ts#L82",
+      "source": "apps/omnitron/src/recovery-review.ts#L139",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "ReviewPreservedMigration",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/preserved-migration.ts#L36",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
+      "name": "reviewRegistryCliRelease",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/recovery-review.ts#L95",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -22910,7 +23678,7 @@
       "name": "runMigrationCli",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/cli.ts#L67",
+      "source": "packages/titan-database/src/migration/cli.ts#L79",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -22922,7 +23690,7 @@
       "name": "runMigrations",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/migration/index.ts#L51",
+      "source": "apps/omnitron/src/migration/index.ts#L52",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -23175,6 +23943,18 @@
       ]
     },
     {
+      "name": "serveMigrationDataOwner",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/recovery-review.ts#L417",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/recovery-review",
+          "guide": "/docs/omnitron/migrations"
+        }
+      ]
+    },
+    {
       "name": "ServerInfoDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
@@ -23202,7 +23982,7 @@
       "name": "severityRank",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/alert-expression.ts#L46",
+      "source": "apps/omnitron/src/shared/alert-expression.ts#L49",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/alerts",
@@ -23274,7 +24054,7 @@
       "name": "sql",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/migration/index.ts#L28",
+      "source": "apps/omnitron/src/migration/index.ts#L29",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/migration",
@@ -23502,7 +24282,7 @@
       "name": "StackRuntime",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L962",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1019",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23550,7 +24330,7 @@
       "name": "StackStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L170",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L172",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23574,7 +24354,7 @@
       "name": "StackStopReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L324",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L381",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23610,7 +24390,7 @@
       "name": "stageHandlerRecoveryInputs",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/recovery-review.ts#L291",
+      "source": "apps/omnitron/src/recovery-review.ts#L369",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/recovery-review",
@@ -24494,7 +25274,7 @@
       "name": "TopologyMetadataRefresh",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1057",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1114",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24602,7 +25382,7 @@
       "name": "UpdateAlertRuleInput",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/alerts.ts#L107",
+      "source": "apps/omnitron/src/shared/dto/alerts.ts#L115",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -27983,6 +28763,30 @@
       ]
     },
     {
+      "name": "CollaborativeResearchEditor",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/collaborative-editor.tsx#L715",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "CollaborativeResearchEditorProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaborative-editor.tsx#L92",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "Collapse",
       "package": "@omnitron-dev/prism",
       "kind": "value",
@@ -29203,6 +30007,18 @@
       ]
     },
     {
+      "name": "createNetronResearchTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/live-transport.ts#L38",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "createNetronServiceHook",
       "package": "@omnitron-dev/prism",
       "kind": "function",
@@ -29399,6 +30215,54 @@
       ]
     },
     {
+      "name": "createResearchArticle",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research/article.ts#L360",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "createResearchArticleAsync",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research/article.ts#L369",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "createResearchQuoteMapper",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research/changes.ts#L62",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "createResearchRoute",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/route-design.ts#L65",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "createSchemaUtils",
       "package": "@omnitron-dev/prism",
       "kind": "function",
@@ -29462,7 +30326,7 @@
       "name": "createSimpleAuthErrorMiddleware",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L417",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L415",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30610,7 +31474,7 @@
       "name": "defaultKnowledgeGraphLabels",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L44",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L47",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -30719,10 +31583,22 @@
       ]
     },
     {
+      "name": "defaultResearchArticleLabels",
+      "package": "@omnitron-dev/prism",
+      "kind": "value",
+      "source": "packages/prism/src/components/research/article-view.tsx#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "defaultResearchEditorLabels",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L28",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L60",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -30734,7 +31610,7 @@
       "name": "defaultResearchLabels",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/research/document.tsx#L41",
+      "source": "packages/prism/src/components/research/document.tsx#L57",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -30774,7 +31650,7 @@
       "name": "defineResearchWidget",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research/document.tsx#L18",
+      "source": "packages/prism/src/components/research/document.tsx#L34",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -30786,7 +31662,7 @@
       "name": "DehydratedState",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L687",
+      "source": "packages/netron-react/src/core/types.ts#L689",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31151,6 +32027,18 @@
         {
           "path": "@omnitron-dev/prism/icons",
           "guide": "/docs/frontend/prism/theme"
+        }
+      ]
+    },
+    {
+      "name": "DraftStatus",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/draft-journal.ts#L3",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
         }
       ]
     },
@@ -31682,7 +32570,7 @@
       "name": "entityNodeId",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L100",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L177",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -31827,6 +32715,22 @@
       ]
     },
     {
+      "name": "errorStatus",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L461",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism",
+          "guide": "/docs/frontend/prism"
+        },
+        {
+          "path": "@omnitron-dev/prism/netron",
+          "guide": "/docs/frontend/netron/react"
+        }
+      ]
+    },
+    {
       "name": "escapeRegExp",
       "package": "@omnitron-dev/prism",
       "kind": "function",
@@ -31859,6 +32763,18 @@
         {
           "path": "@omnitron-dev/prism/blocks",
           "guide": "/docs/frontend/prism/blocks"
+        }
+      ]
+    },
+    {
+      "name": "exportReviewOverview",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/review-export.ts#L35",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
         }
       ]
     },
@@ -35142,7 +36058,7 @@
       "name": "incidenceGraph",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L102",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L179",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35395,6 +36311,22 @@
         {
           "path": "@omnitron-dev/prism",
           "guide": "/docs/frontend/prism"
+        }
+      ]
+    },
+    {
+      "name": "isAuthError",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L442",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism",
+          "guide": "/docs/frontend/prism"
+        },
+        {
+          "path": "@omnitron-dev/prism/netron",
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -35802,7 +36734,7 @@
       "name": "KnowledgeBadge",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L2",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L25",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35814,7 +36746,7 @@
       "name": "KnowledgeEntity",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L7",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35826,7 +36758,7 @@
       "name": "KnowledgeGraph",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L193",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L257",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35838,7 +36770,7 @@
       "name": "KnowledgeGraphData",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L27",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L54",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35850,7 +36782,7 @@
       "name": "KnowledgeGraphLabels",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L71",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L86",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35862,7 +36794,55 @@
       "name": "KnowledgeGraphProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L84",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L100",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "KnowledgeLocation",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "KnowledgeNavigation",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/knowledge-graph/navigation.ts#L30",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "KnowledgeNavigationOptions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/knowledge-graph/navigation.ts#L21",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "KnowledgeNeighborhoodRequest",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/knowledge-graph/navigation.ts#L13",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35874,7 +36854,7 @@
       "name": "KnowledgePort",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L14",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L40",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35886,7 +36866,7 @@
       "name": "KnowledgeProjection",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L32",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L59",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35898,7 +36878,7 @@
       "name": "KnowledgeRelation",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L18",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L44",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -35910,7 +36890,31 @@
       "name": "KnowledgeSelection",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L31",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L58",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "KnowledgeViewport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/knowledge-graph/viewport.ts#L5",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "KnowledgeViewportOptions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/knowledge-graph/viewport.ts#L11",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -36551,6 +37555,18 @@
         {
           "path": "@omnitron-dev/prism/ui",
           "guide": "/docs/frontend/prism/theme"
+        }
+      ]
+    },
+    {
+      "name": "listResearchDrafts",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L128",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
         }
       ]
     },
@@ -39315,6 +40331,18 @@
       ]
     },
     {
+      "name": "NetronResearchOptions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/live-transport.ts#L23",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "NetronRetryConfig",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
@@ -39367,6 +40395,54 @@
         {
           "path": "@omnitron-dev/prism",
           "guide": "/docs/frontend/prism"
+        }
+      ]
+    },
+    {
+      "name": "NotificationCenter",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/alert/notification-center.tsx#L97",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/alert",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "NotificationCenterItem",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/alert/notification-center.tsx#L17",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/alert",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "NotificationCenterLabels",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/alert/notification-center.tsx#L32",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/alert",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "NotificationCenterProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/alert/notification-center.tsx#L50",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/alert",
+          "guide": "/docs/frontend/prism/components"
         }
       ]
     },
@@ -39523,6 +40599,18 @@
         {
           "path": "@omnitron-dev/prism/identity",
           "guide": "/docs/frontend/prism/theme"
+        }
+      ]
+    },
+    {
+      "name": "openResearchDraft",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L148",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
         }
       ]
     },
@@ -39826,7 +40914,7 @@
       "name": "parseResearchMarkdown",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research/parse.ts#L31",
+      "source": "packages/prism/src/components/research/parse.ts#L142",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -40530,7 +41618,7 @@
       "name": "projectKnowledgeGraph",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L63",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L127",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -40650,7 +41738,7 @@
       "name": "QueryCache",
       "package": "@omnitron-dev/prism",
       "kind": "class",
-      "source": "packages/netron-react/src/cache/query-cache.ts#L87",
+      "source": "packages/netron-react/src/cache/query-cache.ts#L89",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -40950,7 +42038,7 @@
       "name": "registerTipTapNode",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L143",
+      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L142",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -41026,7 +42114,7 @@
       "name": "relationNodeId",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L101",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L178",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -41259,10 +42347,22 @@
       ]
     },
     {
-      "name": "ResearchDiagnostic",
+      "name": "ResearchAnchor",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research/parse.ts#L16",
+      "source": "packages/prism/src/components/research-editor/review-channel.ts#L12",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchArticle",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research/article-view.tsx#L130",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -41271,10 +42371,286 @@
       ]
     },
     {
+      "name": "ResearchArticleHeading",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/article.ts#L38",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchArticleIndex",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/article.ts#L46",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "researchArticleLimits",
+      "package": "@omnitron-dev/prism",
+      "kind": "value",
+      "source": "packages/prism/src/components/research/article.ts#L13",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchArticleOptions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/article.ts#L22",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchArticlePage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/article.ts#L29",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchArticleProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/article-view.tsx#L27",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchCapabilities",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L40",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchChange",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/changes.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchChoice",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/merge.ts#L20",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchCollaboration",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L210",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchCollaborationOptions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L140",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchCollaborationState",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L108",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchCommit",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L133",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchComparison",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research/comparison.tsx#L44",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchComparisonProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/comparison.tsx#L24",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchConflict",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/merge.ts#L12",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiagnostic",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/parse.ts#L17",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiscussionChange",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L42",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiscussionDetail",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L37",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiscussionPage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L34",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiscussionResult",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L48",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiscussions",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L99",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDiscussionTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L51",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "ResearchDocument",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research/document.tsx#L123",
+      "source": "packages/prism/src/components/research/document.tsx#L142",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -41286,7 +42662,19 @@
       "name": "ResearchDocumentData",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research/parse.ts#L20",
+      "source": "packages/prism/src/components/research/parse.ts#L21",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDocumentHandle",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/selection.tsx#L30",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -41298,7 +42686,7 @@
       "name": "ResearchDocumentProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research/document.tsx#L50",
+      "source": "packages/prism/src/components/research/document.tsx#L66",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -41307,10 +42695,130 @@
       ]
     },
     {
+      "name": "ResearchDraft",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/draft-snapshot.ts#L7",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDraftConflictError",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L41",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDraftInfo",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L12",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDraftRevokedError",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L34",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDraftScope",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchDraftStore",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/drafts.ts#L21",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchEdit",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L40",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchEditCursor",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L63",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchEditEvent",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L59",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchEditLimits",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L103",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "ResearchEditor",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L100",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L195",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -41322,7 +42830,7 @@
       "name": "ResearchEditorHandle",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L71",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L108",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -41334,7 +42842,7 @@
       "name": "ResearchEditorLabels",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L64",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L101",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -41346,7 +42854,139 @@
       "name": "ResearchEditorProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L75",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L114",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchEditRequest",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L47",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchEditTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/collaboration.ts#L71",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchFormulaCheckpoint",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/formula-source.ts#L63",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchFormulaState",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/formula-source.ts#L55",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchFormulaTarget",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/formula-source.ts#L46",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchHistoricalRevision",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/revisions.ts#L11",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchHistoryTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/revisions.ts#L24",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchInbox",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/research-inbox.ts#L59",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchInboxItem",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/research-inbox.ts#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchInboxPage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/research-inbox.ts#L30",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchInboxTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/research-inbox.ts#L35",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -41358,7 +42998,7 @@
       "name": "ResearchInsertion",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L65",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L102",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -41370,7 +43010,7 @@
       "name": "ResearchLabels",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research/document.tsx#L31",
+      "source": "packages/prism/src/components/research/document.tsx#L47",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -41382,10 +43022,34 @@
       "name": "researchLimits",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/research/parse.ts#L27",
+      "source": "packages/prism/src/components/research/parse.ts#L28",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchLivePeer",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/presence.ts#L19",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchLiveSelection",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/presence.ts#L9",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
           "guide": "/docs/frontend/prism/components"
         }
       ]
@@ -41403,10 +43067,814 @@
       ]
     },
     {
+      "name": "ResearchMention",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/notifications.ts#L3",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchMentionTargets",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/notifications.ts#L21",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchMergeDecisions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/merge.ts#L21",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchMergePlan",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/merge.ts#L26",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotification",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/notifications.ts#L8",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotificationCenter",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/inbox.tsx#L67",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotificationCenterProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/inbox.tsx#L61",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotificationLink",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/research-inbox.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotificationPage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/notifications.ts#L18",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotifications",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/notifications.ts#L54",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchNotificationTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/notifications.ts#L25",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchPeerSelection",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/presence.ts#L14",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchPublication",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L131",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReply",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReportFormat",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/review-export.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRestoreResult",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/revisions.ts#L37",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewAnalytics",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-analytics.ts#L31",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewBranch",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-branch.ts#L8",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewBucket",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-overview.ts#L46",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewCondition",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-branch.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewDashboard",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/analytics-panel.tsx#L116",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewDestination",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/review-trends.tsx#L46",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewDetail",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-documents.ts#L25",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewDetailQuery",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-documents.ts#L18",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewDetails",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-documents.ts#L47",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewerAssignment",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L49",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewerProposal",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L155",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewers",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L57",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewExplorerControls",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-trends.tsx#L47",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewInsights",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/analytics-panel.tsx#L200",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewMetric",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/review-documents.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "researchReviewMetrics",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/review-analytics.ts#L133",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewOverview",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-overview.ts#L50",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewOverviewFilter",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-overview.ts#L15",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewOverviewRequest",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-overview.ts#L25",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewPeriod",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-overview.ts#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewRound",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-analytics.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewSlot",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-route.ts#L5",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewStage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-route.ts#L12",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewStageTiming",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-analytics.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewTemplate",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-route.ts#L24",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchReviewTotals",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-overview.ts#L28",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRevision",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/changes.ts#L50",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRevisionInfo",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/revisions.ts#L2",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRevisionPage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/revisions.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteBuilder",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/route-builder.tsx#L24",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteBuilderProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/route-builder.tsx#L12",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteDefinition",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L85",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteDesigner",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L68",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "researchRouteError",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/research-editor/route-design.ts#L73",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteLabels",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/route-design.ts#L57",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteReceipt",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L91",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchRouteStage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L75",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSelection",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/presence.ts#L4",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSelectionOptions",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/selection.tsx#L17",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSignal",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/live-transport.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "ResearchSnapshot",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/source.ts#L211",
+      "source": "packages/prism/src/components/research-editor/source.ts#L317",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSourceRange",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research/selection.tsx#L26",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSubscription",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/live-transport.ts#L17",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestion",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L13",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestionChange",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L31",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestionPage",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L27",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestionResult",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L35",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestions",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L47",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestionStatus",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L12",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchSuggestionTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/suggestions.ts#L38",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchTextProjector",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research/selection.tsx#L9",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchThread",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/discussions.ts#L23",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -41418,10 +43886,130 @@
       "name": "ResearchWidgets",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/research/document.tsx#L17",
+      "source": "packages/prism/src/components/research/document.tsx#L33",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflow",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L289",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowAction",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L38",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowBranch",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/review-branch.ts#L15",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowCommand",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L138",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowEvent",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L114",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowHistory",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L126",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowReceipt",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L152",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowState",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L92",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowStatus",
+      "package": "@omnitron-dev/prism",
+      "kind": "type",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L39",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ResearchWorkflowTransport",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/research-editor/workflow.ts#L159",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/research-editor",
           "guide": "/docs/frontend/prism/components"
         }
       ]
@@ -41607,6 +44195,30 @@
         {
           "path": "@omnitron-dev/prism",
           "guide": "/docs/frontend/prism"
+        }
+      ]
+    },
+    {
+      "name": "ReviewDialog",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/confirm-dialog/review-dialog.tsx#L26",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/confirm-dialog",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
+      "name": "ReviewDialogProps",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/prism/src/components/confirm-dialog/review-dialog.tsx#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/confirm-dialog",
+          "guide": "/docs/frontend/prism/components"
         }
       ]
     },
@@ -42058,7 +44670,7 @@
       "name": "SearchInput",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/search-input/search-input.tsx#L74",
+      "source": "packages/prism/src/components/search-input/search-input.tsx#L75",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -42078,7 +44690,7 @@
       "name": "SearchInputProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/search-input/search-input.tsx#L37",
+      "source": "packages/prism/src/components/search-input/search-input.tsx#L38",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -44598,7 +47210,7 @@
       "name": "TipTapRenderer",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L599",
+      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L607",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -44614,7 +47226,7 @@
       "name": "TipTapRendererProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L581",
+      "source": "packages/prism/src/components/tiptap-renderer/tiptap-renderer.tsx#L589",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -46775,6 +49387,18 @@
       ]
     },
     {
+      "name": "useKnowledgeNavigation",
+      "package": "@omnitron-dev/prism",
+      "kind": "function",
+      "source": "packages/prism/src/components/knowledge-graph/navigation.ts#L60",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism/components/knowledge-graph",
+          "guide": "/docs/frontend/prism/components"
+        }
+      ]
+    },
+    {
       "name": "useLayoutConfig",
       "package": "@omnitron-dev/prism",
       "kind": "function",
@@ -48434,7 +51058,7 @@
       "name": "validateKnowledgeGraph",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/knowledge-graph/model.ts#L39",
+      "source": "packages/prism/src/components/knowledge-graph/model.ts#L82",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -65954,7 +68578,7 @@
       "name": "createHardenedRunner",
       "package": "@omnitron-dev/titan-database",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/hardened-runner.ts#L135",
+      "source": "packages/titan-database/src/migration/hardened-runner.ts#L145",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -68182,7 +70806,7 @@
       "name": "loadMigrationFiles",
       "package": "@omnitron-dev/titan-database",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/cli.ts#L228",
+      "source": "packages/titan-database/src/migration/cli.ts#L306",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -68259,10 +70883,58 @@
       ]
     },
     {
+      "name": "MigrationCliContext",
+      "package": "@omnitron-dev/titan-database",
+      "kind": "type",
+      "source": "packages/titan-database/src/migration/cli-session.ts#L22",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-database",
+          "guide": "/docs/titan/modules/database"
+        },
+        {
+          "path": "@omnitron-dev/titan-database/migration",
+          "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
+      "name": "MigrationCliHook",
+      "package": "@omnitron-dev/titan-database",
+      "kind": "type",
+      "source": "packages/titan-database/src/migration/cli-session.ts#L29",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-database",
+          "guide": "/docs/titan/modules/database"
+        },
+        {
+          "path": "@omnitron-dev/titan-database/migration",
+          "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
       "name": "MigrationCliOptions",
       "package": "@omnitron-dev/titan-database",
       "kind": "interface",
-      "source": "packages/titan-database/src/migration/cli.ts#L41",
+      "source": "packages/titan-database/src/migration/cli.ts#L46",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-database",
+          "guide": "/docs/titan/modules/database"
+        },
+        {
+          "path": "@omnitron-dev/titan-database/migration",
+          "guide": "/docs/titan/modules/database"
+        }
+      ]
+    },
+    {
+      "name": "MigrationCliPrefix",
+      "package": "@omnitron-dev/titan-database",
+      "kind": "interface",
+      "source": "packages/titan-database/src/migration/cli-session.ts#L33",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -68450,7 +71122,7 @@
       "name": "migrationLockKey",
       "package": "@omnitron-dev/titan-database",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/cli.ts#L256",
+      "source": "packages/titan-database/src/migration/cli.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -69706,7 +72378,7 @@
       "name": "runMigrationCli",
       "package": "@omnitron-dev/titan-database",
       "kind": "function",
-      "source": "packages/titan-database/src/migration/cli.ts#L67",
+      "source": "packages/titan-database/src/migration/cli.ts#L79",
       "imports": [
         {
           "path": "@omnitron-dev/titan-database",
@@ -72174,7 +74846,19 @@
       "name": "AccessFilterService",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "class",
-      "source": "packages/titan-lumen/src/access/access-filter.service.ts#L28",
+      "source": "packages/titan-lumen/src/access/access-filter.service.ts#L29",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "createRedisLiveEditBus",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "function",
+      "source": "packages/titan-lumen/src/live/redis-bus.ts#L56",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72198,7 +74882,7 @@
       "name": "DEFAULT_MAX_DOCUMENT_BYTES",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "value",
-      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L13",
+      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L48",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72210,7 +74894,7 @@
       "name": "DEFAULT_MAX_PATCH_BYTES",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "value",
-      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L12",
+      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L47",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72221,8 +74905,8 @@
     {
       "name": "DocumentRevision",
       "package": "@omnitron-dev/titan-lumen",
-      "kind": "type",
-      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L33",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/live/revisions.ts#L46",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72234,7 +74918,7 @@
       "name": "DocumentState",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L21",
+      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72246,7 +74930,7 @@
       "name": "extractDocumentAccess",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "function",
-      "source": "packages/titan-lumen/src/access/access-filter.service.ts#L24",
+      "source": "packages/titan-lumen/src/access/access-filter.service.ts#L25",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72258,7 +74942,115 @@
       "name": "extractDocumentMetadata",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "function",
-      "source": "packages/titan-lumen/src/access/access-filter.service.ts#L12",
+      "source": "packages/titan-lumen/src/access/access-filter.service.ts#L13",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LIVE_EDIT_TASK",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/subscriptions.ts#L19",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LIVE_INBOX_TASK",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/inbox-subscriptions.ts#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LIVE_REVIEW_OVERVIEW_TASK",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/overview-subscriptions.ts#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveDiscussion",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L565",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveDiscussionCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L519",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveDiscussionKey",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L526",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveDiscussionPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L561",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveDiscussionResult",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L587",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveDiscussionWrite",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L578",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72270,7 +75062,55 @@
       "name": "LiveEditActor",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L66",
+      "source": "packages/titan-lumen/src/types.ts#L685",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditBus",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L677",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditChange",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L83",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "liveEditChannels",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "function",
+      "source": "packages/titan-lumen/src/live/channels.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L76",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72282,7 +75122,19 @@
       "name": "LiveEditEvent",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L85",
+      "source": "packages/titan-lumen/src/types.ts#L712",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditLimits",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L688",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72303,10 +75155,34 @@
       ]
     },
     {
-      "name": "LiveEditPayload",
+      "name": "LiveEditNotice",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L647",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditPage",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L54",
+      "source": "packages/titan-lumen/src/types.ts#L93",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditPayload",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L70",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72318,7 +75194,7 @@
       "name": "LiveEditResult",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L76",
+      "source": "packages/titan-lumen/src/types.ts#L702",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72330,7 +75206,7 @@
       "name": "LiveEditService",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "class",
-      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L60",
+      "source": "packages/titan-lumen/src/live/live-edit.service.ts#L74",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72342,7 +75218,955 @@
       "name": "LiveEditServiceOptions",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L95",
+      "source": "packages/titan-lumen/src/types.ts#L724",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditSignal",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L653",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEditSubscription",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L628",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveEscalationResolver",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L266",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxBoundary",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L607",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L605",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxItem",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L609",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxKey",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L606",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxNotice",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L617",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L616",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveInboxReceipt",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L608",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveMention",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L590",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveMentionPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L592",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveMentionQuery",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L591",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveMentionResolver",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L622",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveNotification",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L595",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveNotificationCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L593",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveNotificationKey",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L594",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveNotificationPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L602",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRangeEdit",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L63",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReadReceipt",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L662",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReply",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L533",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewAnalytics",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L323",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewBranch",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L160",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewBucket",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L360",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewCondition",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L156",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewDetail",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L394",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewDetails",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L409",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewDetailsRequest",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L385",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewerCandidate",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L256",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewerPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L231",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewerProposal",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L251",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewerQuery",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L223",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewerResolver",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L260",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewerSelection",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L243",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewOverview",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L364",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewOverviewFilter",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L329",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewOverviewNotice",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L618",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewOverviewRequest",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L338",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewRebalance",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L271",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewRound",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L308",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewStage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L145",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewStageTiming",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L298",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewTemplate",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L175",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveReviewTotals",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L342",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRevision",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L131",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRevisionCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L101",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRevisionKey",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L126",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRevisionPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L118",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRevisionRestore",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L135",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRevisionSummary",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L108",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRouteCreate",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L191",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRouteDesigner",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L183",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveRouteReceipt",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L196",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSelection",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L634",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSelectionPeer",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L646",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSelectionResult",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L645",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSelectionSignal",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L665",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSelectionUpdate",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L641",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSuggestion",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L481",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSuggestionCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L474",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSuggestionPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L497",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSuggestionResult",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L515",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSuggestionStatus",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L472",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveSuggestionWrite",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L505",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveThread",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L541",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflow",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L414",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowAction",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L143",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowBranch",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L168",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowCursor",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L434",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowEvent",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L435",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowKey",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L297",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowOptions",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L279",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowPage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L451",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowResult",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L467",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowReviewer",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L197",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowStage",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L204",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowStatus",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "type",
+      "source": "packages/titan-lumen/src/types.ts#L144",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowTemplate",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L216",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "LiveWorkflowWrite",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L452",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72366,7 +76190,7 @@
       "name": "LumenAuthoringDatabase",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/live/schema.ts#L17",
+      "source": "packages/titan-lumen/src/live/schema.ts#L176",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72387,10 +76211,58 @@
       ]
     },
     {
+      "name": "lumenCollaborationMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/migration.ts#L47",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenDiscussionMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/migration.ts#L95",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
       "name": "LumenEditableDocument",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L68",
+      "source": "packages/titan-lumen/src/types.ts#L693",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenEscalationMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/reminder-escalation-migration.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenInboxMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/inbox-migration.ts#L16",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72426,7 +76298,7 @@
       "name": "LumenModule",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "class",
-      "source": "packages/titan-lumen/src/lumen.module.ts#L32",
+      "source": "packages/titan-lumen/src/lumen.module.ts#L39",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72438,7 +76310,7 @@
       "name": "LumenModuleAsyncOptions",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L120",
+      "source": "packages/titan-lumen/src/types.ts#L754",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72450,7 +76322,79 @@
       "name": "LumenModuleOptions",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L104",
+      "source": "packages/titan-lumen/src/types.ts#L738",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenNotificationMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/notification-migration.ts#L14",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenRebalanceMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/rebalance-migration.ts#L9",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenReminderMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/reminder-migration.ts#L15",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenReviewerLoadMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/reviewer-load-migration.ts#L10",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenRevisionHistoryMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/migration.ts#L72",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenRouteMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/route-migration.ts#L7",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72462,7 +76406,7 @@
       "name": "LumenService",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "class",
-      "source": "packages/titan-lumen/src/lumen.service.ts#L216",
+      "source": "packages/titan-lumen/src/lumen.service.ts#L266",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72474,7 +76418,43 @@
       "name": "LumenServiceContract",
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
-      "source": "packages/titan-lumen/src/types.ts#L128",
+      "source": "packages/titan-lumen/src/types.ts#L762",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenStageMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/stage-migration.ts#L6",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenSuggestionMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/suggestion-migration.ts#L14",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "lumenWorkflowMigration",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "value",
+      "source": "packages/titan-lumen/src/live/workflow-migration.ts#L18",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",
@@ -72487,6 +76467,54 @@
       "package": "@omnitron-dev/titan-lumen",
       "kind": "interface",
       "source": "packages/titan-lumen/src/types.ts#L18",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "PublishedDocument",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/types.ts#L470",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "RedisLiveEditBus",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/live/redis-bus.ts#L30",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "RedisLiveEditBusOptions",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/live/redis-bus.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-lumen",
+          "guide": "/docs/titan/modules/lumen"
+        }
+      ]
+    },
+    {
+      "name": "ReminderScheduler",
+      "package": "@omnitron-dev/titan-lumen",
+      "kind": "interface",
+      "source": "packages/titan-lumen/src/live/reminders.ts#L75",
       "imports": [
         {
           "path": "@omnitron-dev/titan-lumen",

@@ -19,7 +19,7 @@ Netron-backed HTTP MCP adapter.
 ## Installation {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.40
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.41
 ```
 
 Peer dependency: `@omnitron-dev/titan`. Add `@omnitron-dev/titan-database` (with
@@ -77,32 +77,38 @@ execution and optional durable editing:
 
 ## Netron RPC surface (`Lumen`) {#netron-rpc-surface}
 
-`LumenService` registers under the Netron service name `Lumen` and implements
-`LumenServiceContract`:
+`LumenService` registers under the Netron service name `Lumen` and exposes **38**
+`@Public` RPC methods implementing `LumenServiceContract`:
 
-| Method | Authorization | Behavior |
+| Group | Methods | Authorization |
 | --- | --- | --- |
-| `search(query, options?)` | Admitted caller (anonymous allowed) | Searches corpus files (and optional knowledge base) projected for the caller's roles; `options.locale` is currently accepted but does not filter results |
-| `getDocument(path)` | Admitted caller (anonymous allowed) | Returns caller-projected document content or `null` when absent or inaccessible |
-| `getEditableDocument(path)` | `lumen.documents.write` | Returns `{ docId, content, revision, hash, access }` only when the caller can edit the whole unprojected document |
-| `saveLiveEdit(payload)` | `lumen.documents.write` | Applies an `'append'`, `'replace'` or `'line-range'` edit checked against `baseRevision` and `baseHash` |
-| `getSymbolContract(symbol)` | Caller roles vs `sourceAccess` | Extracts exported TypeScript class/interface signatures from `sourceDir` |
-| `getTheoremGraph()` | Admitted caller (anonymous allowed) | Extracts mathematical objects and dependency edges from allowed documents |
-| `executePlayground(code)` | `lumen.playground.execute` + `enablePlayground: true` | Evaluates JavaScript in a bounded QuickJS WASM worker thread |
+| **Reads, search & contracts** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Admitted caller (anonymous allowed; `getSymbolContract` enforces `sourceAccess`) |
+| **Playground** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
+| **Live edits & selection presence** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
+| **Revision history** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
+| **Discussions & mentions** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
+| **Suggestions** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
+| **Review workflows, routes & analytics** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
+| **Notifications & personal inbox** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-Caller-supplied roles or extra arguments never grant `lumen.documents.write` or
-`lumen.playground.execute`; identity comes solely from Netron's admitted
-invocation context.
+`saveLiveEdit` supports `'append'`, `'replace'`, `'line-range'` and `'range'`
+(`LiveRangeEdit` with zero-based half-open UTF-16 `from`/`to` offsets and an
+idempotent `operationId`), returning resumable cursor pages through
+`readLiveEdits`. Caller-supplied roles or extra arguments never grant
+`lumen.documents.write` or `lumen.playground.execute`; identity comes solely
+from Netron's admitted invocation context.
 
-## Durable live editing {#durable-live-editing}
+## Durable live editing and collaborative workflows {#durable-live-editing}
 
 Without `liveEdit`, `LumenService` serves read-only files from `docsDir` and
-refuses writes. To persist edits durably across restarts:
+refuses writes. To persist edits, discussions, suggestions, review workflows
+and personal inbox state durably across restarts:
 
 1. Configure `TitanDatabaseModule` with PostgreSQL or file-backed SQLite.
-2. Run `lumenAuthoringMigration` (`lumen_001_durable_authoring`, which creates
-   `lumen_documents` and `lumen_document_revisions`) through your application's
-   migration workflow — `LiveEditService` never runs DDL at runtime.
+2. Apply the exported schema migrations in order through your application's
+   migration workflow (`LiveEditService` never runs DDL at runtime):
+   - Core authoring & collaboration: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
+   - Review workflows, routes, reminders & inbox: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
 3. Pass `liveEdit` to `LumenModule.forRoot`:
 
 ```typescript
@@ -124,9 +130,18 @@ const docs = LumenModule.forRoot({
 corpus. An unavailable database or missing migration table fails explicitly
 instead of falling back to stale disk files.
 
+For multi-instance deployments, synchronize live edits, selection presence and
+review-overview updates across Netron instances with `createRedisLiveEditBus`
+(and channel naming from `liveEditChannels`). Clients listen on Netron push
+tasks `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` and `LIVE_REVIEW_OVERVIEW_TASK`.
+When `titan-scheduler` is registered, `LumenModule` automatically resolves the
+optional `ReminderScheduler` to schedule durable per-reviewer review reminders
+and stage escalations.
+
 Pass the original `content` returned by `getEditableDocument` to Prism's
-[`ResearchEditor`](../../frontend/prism/research.md) (`initialSource`), then
-submit `snapshot.getSource()` to `saveLiveEdit` with the exact `baseRevision`
+[`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)
+(`initialSource`), then submit `snapshot.getSource()` (or range patches via
+`createNetronResearchTransport`) to `saveLiveEdit` with the exact `baseRevision`
 and SHA-256 `baseHash`. A mismatch returns `{ success: false, conflict: true }`
 rather than overwriting newer edits. Projected Markdown from `getDocument` is
 for reading or export, never for overwriting source documents.
@@ -165,7 +180,10 @@ By default, `allowedHostnames` and `allowedOriginHostnames` restrict requests to
 | `LumenService` | Service | Netron `@Service({ name: 'Lumen' })` implementation |
 | `AccessFilterService` | Service | Document and section access projection |
 | `LiveEditService` | Service | Revision-checked database persistence for edits |
-| `lumenAuthoringMigration` | Migration | Schema contract (`lumen_documents`, `lumen_document_revisions`) |
+| `lumenAuthoringMigration` … `lumenRebalanceMigration` | Migrations (14) | Additive database schema contracts (`lumen_001`–`lumen_014`) |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Constants | Netron WebSocket push task names for live edits, inbox updates and review overviews |
+| `createRedisLiveEditBus`, `liveEditChannels` | Functions | Multi-instance Redis pub/sub bridge for selections and live authoring events |
+| `ReminderScheduler` | Type | Optional scheduler port wired automatically from `SCHEDULER_SERVICE` |
 | `LumenMcpAdapter` | Class | Streamable HTTP MCP adapter delegating to Netron HTTP |
 | `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Constants | Default paths and byte ceilings |
 

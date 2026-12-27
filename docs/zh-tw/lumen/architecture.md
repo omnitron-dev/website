@@ -5,7 +5,7 @@ title: "Lumen 架構"
 description: "追蹤文件經過解析、存取投影、靜態算繪、本機搜尋與瀏覽器啟用的完整流程。"
 locale: "zh-tw"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Lumen 架構 {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid 同樣是獨立的瀏覽器工作負載：其實際引擎會在啟用後
 ### 算繪大型語料庫 {#rendering-a-large-corpus}
 
 自 Lumen 0.4.13 起，算繪器預設每次同時處理四份文件。在 `lumen.config.ts` 中設定 `renderConcurrency` 即可選擇不同的正整數。每個頁面的 30 秒期限會在其開始算繪時啟動。若某個頁面失敗，Lumen 會取消進行中的算繪並保留先前的已發佈世代。即使較後的頁面先完成，路由與清單項目仍會遵循語料庫順序。算繪器會在頁面之間讓出執行權，讓暫止的 React 預覽能在平行建置期間完成載入。對於使用單一不可變 Prism 識別身分的靜態建置，`externalSsrStyles: true`、`cacheSsrThemes: true`（底層由 `@omnitron-dev/prism/core` 的 `createPrismSsrThemeScope()` 支援）、`singleClientStylesheet: true` 與 `compactCodeLines: true` 會跨頁面去除重複的通用 CSS 與行包裝器。以程式設計方式使用的取用者可將語料庫載入、檢查與算繪包裝在 `withLumenProject(root, async ({ config, build }) => { ... })` 中。
-[靜態算繪器](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[靜態算繪器](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## 格式與執行時期進入點 {#formats-and-runtime-entry-points}
 

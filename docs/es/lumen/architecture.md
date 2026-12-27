@@ -5,7 +5,7 @@ title: "Arquitectura de Lumen"
 description: "Sigue un documento a través del análisis sintáctico, la proyección de acceso, el renderizado estático, la búsqueda local y la activación en el navegador."
 locale: "es"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Arquitectura de Lumen {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid también es una carga de trabajo diferenciada del navegador: su motor re
 ### Renderizado de un corpus grande {#rendering-a-large-corpus}
 
 A partir de Lumen 0.4.13, el renderizador procesa cuatro documentos a la vez de forma predeterminada. Establece `renderConcurrency` en `lumen.config.ts` para elegir un entero positivo diferente. El plazo límite de 30 segundos de una página comienza cuando inicia su renderizado. Si una página falla, Lumen cancela los renderizados activos y conserva la generación publicada anterior. Las rutas y las entradas del manifiesto siguen el orden del corpus incluso cuando una página posterior termina primero. El renderizador cede el control entre páginas para que las vistas previas de React suspendidas puedan terminar de cargarse durante una compilación en paralelo. Para compilaciones estáticas que usan una única identidad inmutable de Prism, `externalSsrStyles: true`, `cacheSsrThemes: true` (respaldado por `createPrismSsrThemeScope()` de `@omnitron-dev/prism/core`), `singleClientStylesheet: true` y `compactCodeLines: true` deduplican el CSS común y los envoltorios de línea entre páginas. Los consumidores programáticos envuelven la carga del corpus, las comprobaciones y el renderizado en `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderizador estático](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderizador estático](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formatos y puntos de entrada en tiempo de ejecución {#formats-and-runtime-entry-points}
 

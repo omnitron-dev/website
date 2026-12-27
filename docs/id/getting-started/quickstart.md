@@ -6,7 +6,7 @@ title: "Panduan Cepat"
 description: "Kompilasi layanan Titan, kaitkan transport HTTP, dan panggil dari klien bertipe."
 locale: "id"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "decaeef9b71bf4f5"
+canonicalSha256: "174707079b24c189"
 ---
 
 # Layanan pertama Anda {#your-first-service}
@@ -21,7 +21,7 @@ Contoh ini berjalan tanpa basis data, Docker, maupun supervisor.
 
 Klien mengirim permintaan `POST` ke `/netron/invoke`. Kedua pemanggilan di bawah ini mencapai
 server yang sama. Ganti versi untuk membandingkan balasan yang tercatat dari SDK
-0.4.40. Halaman ini tidak mengirim permintaan apa pun ke mesin Anda.
+0.4.41. Halaman ini tidak mengirim permintaan apa pun ke mesin Anda.
 
 <RequestTrace hydrate="visible" locale="id" />
 
@@ -38,7 +38,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.40 @omnitron-dev/netron-browser@0.4.40
+npm install --save-exact @omnitron-dev/titan@0.4.41 @omnitron-dev/netron-browser@0.4.41
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

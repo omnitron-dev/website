@@ -9,11 +9,22 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.40](https://github.com/omnitron-dev/omni/tree/v0.4.40).
+[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
 
-## What shipped in 0.4.40 {#where-to-find-release-notes}
+## What shipped in 0.4.41 {#where-to-find-release-notes}
+
+| Task | What to check |
+| --- | --- |
+| Rehearse an additive PostgreSQL migration with an independent data owner | [`xec migrate-release`](../omnitron/migrations.md#reviewed-additive-postgres-migrations) and `OmnitronProject` (`planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration`) verify incumbent, candidate and compatible return releases against a dedicated PostgreSQL data owner (`OmnitronPreservedDataOwner`) with writer fencing, monthly partition checks and durable recovery receipts. [`xec recovery-handlers`](../omnitron/migrations.md#reviewed-additive-postgres-migrations) stages a same-SDK handler return and `reviewRegistryCliRelease` verifies historical registry migration programs. |
+| Run online PostgreSQL work between committed migrations | [`runMigrationCli`](../titan/modules/database.mdx#online-migration-hooks) adds `afterMigration` and `afterMigrationPrefix` callbacks sharing one session advisory lock, borrowed `MigrationSqlClient`, borrowed Kysely `db` and `advisoryLockKey`; `HardenedMigrationRunner.upTo(target)` applies an inclusive prefix. |
+| Collaborate on live documents and structured review workflows | [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) expands `LumenService` to 38 RPC methods across 14 migrations (`lumen_001`–`lumen_014`): range edits with resumable cursors, revision history and restore, anchored discussions and mentions, suggestions, conditional review routes/stages/quorums/reminders/escalations/rebalancing, review overview/analytics streams, personal inbox read receipts and multi-instance Redis selection sync (`createRedisLiveEditBus`). [Prism research workspaces](../frontend/prism/research.md) add `CollaborativeResearchEditor`, `ResearchArticle`, `ResearchComparison`, `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox`, visual TipTap equations/tables and `useKnowledgeNavigation`. |
+| Map DOM selections to Markdown source and track mathematical proof alternatives | `@omnitron-dev/lumen-ast` adds `projectTextRange` for exact UTF-16 source-to-text projection ([Authoring](../lumen/authoring.md#programmatic-ast-and-ui)), and `@omnitron-dev/lumen` adds `CorpusGraph` mathematical publications and multi-proof support recomputation ([Lumen overview](../lumen/overview.md#mathematical-publications)). |
+| Clear stale cache on access revocation | [`@omnitron-dev/netron-react`](../frontend/netron/caching.md#account-and-permission-boundaries) clears both regular and infinite query entries and `keepPreviousData` on final 401/403 responses and cancels pending reads on `setError`; `@omnitron-dev/netron-browser/middleware` (and `@omnitron-dev/prism/netron`) export `errorStatus` alongside `isAuthError`. |
+| Triage alerts, flows, containers, traces and dashboards in [Console](../omnitron/console.md) | Unified alert and flow notifications inbox (`OmnitronAlerts.markNotificationsRead`, `OmnitronFlows.markNotificationsRead`, `daemon.inbox_changed`, Prism `NotificationCenter` and `ReviewDialog`), optimistic revision guards on alert rules (`expectedRevision`), `expectedContainerId` binding for container actions, Logs-to-Traces navigation, project and pipeline search, stale readiness expiry and keyboard dashboard editing. |
+
+## What shipped in 0.4.40 {#release-0-4-40}
 
 | Task | What to check |
 | --- | --- |
@@ -81,7 +92,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.40/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

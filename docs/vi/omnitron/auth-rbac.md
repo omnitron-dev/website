@@ -6,7 +6,7 @@ title: "Xác thực & RBAC"
 description: "Xác thực, phiên làm việc, JWT, vai trò RBAC và lan truyền ngữ cảnh RLS."
 locale: "vi"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "9c26c97a05c68721"
+canonicalSha256: "bddece20149e2ca4"
 ---
 
 # Xác thực & RBAC {#auth-rbac}
@@ -433,7 +433,7 @@ Hiện tại Console chưa có luồng đăng ký hoặc xác minh MFA. Các tr�
 
 Trước khi bị mất quyền truy cập, hãy thiết lập (commission) bản cài đặt, ghép nối tài khoản ứng dụng và đăng ký chủ sở hữu trong Console. Lưu giữ các mã khôi phục ngoại tuyến tách biệt với passkey. Tính năng khôi phục chỉ khả dụng cho bản cài đặt cụ thể đó và tài khoản đã ghép nối.
 
-Trong quá trình khôi phục, chủ sở hữu xem xét tài khoản và thao tác trong Console rồi xác nhận bằng passkey cùng một mã chưa sử dụng. Ứng dụng nhận mật khẩu thay thế, thu hồi các phiên hiện có của tài khoản và ghi nhận kết quả trong cùng một transaction. Sau khi bị mất phản hồi, các replica của ứng dụng có thể đọc biên nhận đã ký cho thao tác ban đầu. Việc hủy thao tác phải tính đến thay đổi mà ứng dụng đã commit trước đó. [Tích hợp ứng dụng](../titan/modules/auth.mdx#owner-recovery-protocol) · [Giao thức thiết lập và khôi phục](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Trong quá trình khôi phục, chủ sở hữu xem xét tài khoản và thao tác trong Console rồi xác nhận bằng passkey cùng một mã chưa sử dụng. Ứng dụng nhận mật khẩu thay thế, thu hồi các phiên hiện có của tài khoản và ghi nhận kết quả trong cùng một transaction. Sau khi bị mất phản hồi, các replica của ứng dụng có thể đọc biên nhận đã ký cho thao tác ban đầu. Việc hủy thao tác phải tính đến thay đổi mà ứng dụng đã commit trước đó. [Tích hợp ứng dụng](../titan/modules/auth.mdx#owner-recovery-protocol) · [Giao thức thiết lập và khôi phục](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Xác thực trong WebSockets {#auth-in-websockets}
 

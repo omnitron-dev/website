@@ -6,7 +6,7 @@ title: "Tiêm phụ thuộc theo ngữ cảnh"
 description: "Phân giải các provider khác nhau dựa trên ngữ cảnh runtime — người dùng hiện tại, môi trường, feature flag, tenant."
 locale: "vi"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "32a1087d8b426eee"
+canonicalSha256: "68ab158a7c82f6ab"
 ---
 
 # Tiêm phụ thuộc theo ngữ cảnh {#contextual-injection}
@@ -14,7 +14,7 @@ canonicalSha256: "32a1087d8b426eee"
 Tiêm phụ thuộc theo ngữ cảnh (contextual injection) cho phép một token duy nhất phân giải thành **các provider khác nhau** tùy thuộc vào ngữ cảnh runtime — người dùng hiện tại, tenant đang hoạt động, môi trường hoặc một feature flag. Cùng một dependency nhưng có cách triển khai khác nhau, được lựa chọn theo từng request hoặc theo từng scope.
 
 Toàn bộ phân hệ này nằm trong
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts).
 Nó bao gồm bốn thành phần chính:
 
 - **`ContextProvider`** — một túi chứa cặp khóa/giá trị cho các giá trị ngữ cảnh

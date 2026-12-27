@@ -443,6 +443,11 @@ const { fields, problems } = readAlertRuleFields(
 
 Pass `partial = true` to `readAlertRuleFields(input, true)` when validating a
 patch update (`OmnitronAlerts.updateRule`) so omitted fields remain absent.
+`@omnitron-dev/omnitron/alerts` also exports `ALERT_QUERY_LIMIT`, the shared
+bound used by alert list queries across daemon and Console. Rule updates and
+deletions accept an optional `expectedRevision` (`AlertRuleTarget`) to guard
+against concurrent edits, while `getActiveAlerts({ inboxFor })` and
+`markNotificationsRead({ inboxFor, ids })` synchronize private read receipts.
 
 ### Audit row outcomes — `@omnitron-dev/omnitron/audit-outcome` {#audit-row-outcomes}
 

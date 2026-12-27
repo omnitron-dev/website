@@ -5,7 +5,7 @@ title: "Arquitetura do Lumen"
 description: "Acompanhe um documento através de análise sintática, projeção de acesso, renderização estática, busca local e ativação no navegador."
 locale: "pt-br"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Arquitetura do Lumen {#lumen-architecture}
@@ -111,7 +111,7 @@ identidade imutável do Prism, `externalSsrStyles: true`, `cacheSsrThemes: true`
 `singleClientStylesheet: true` e `compactCodeLines: true` desduplicam CSS comum
 e wrappers de linha entre páginas. Consumidores programáticos envolvem o carregamento do corpus,
 as verificações e a renderização em `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderizador estático](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderizador estático](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formatos e pontos de entrada em tempo de execução {#formats-and-runtime-entry-points}
 

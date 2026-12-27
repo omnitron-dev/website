@@ -5,7 +5,7 @@ title: "Lumen mimarisi"
 description: "Bir belgeyi ayrıştırma, erişim projeksiyonu, statik işleme, yerel arama ve tarayıcı etkinleştirme aşamaları boyunca takip edin."
 locale: "tr"
 canonicalId: "lumen/architecture"
-canonicalSha256: "077b29ee4440dbe8"
+canonicalSha256: "adeac2dc5c5c9a84"
 ---
 
 # Lumen mimarisi {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid de ayrı bir tarayıcı iş yüküdür: asıl motoru, etkinleştirmeden 
 ### Büyük bir derlemi işleme {#rendering-a-large-corpus}
 
 Lumen 0.4.13 sürümünden itibaren işleyici, varsayılan olarak aynı anda dört belge işler. Farklı bir pozitif tam sayı seçmek için `lumen.config.ts` içinde `renderConcurrency` ayarını yapın. Bir sayfanın 30 saniyelik zaman sınırı, işlenmesi başladığında başlar. Bir sayfa başarısız olursa Lumen etkin işlemeleri iptal eder ve önceden yayınlanmış nesli korur. Sonraki bir sayfa daha önce tamamlansa bile rotalar ve bildirim (manifest) girdileri derlem sırasını izler. İşleyici, askıya alınmış React önizlemelerinin paralel bir derleme sırasında yüklemeyi tamamlayabilmesi için sayfalar arasında yürütmeyi devreder. Tek bir değişmez Prism kimliği kullanan statik derlemeler için `externalSsrStyles: true`, `cacheSsrThemes: true` (`@omnitron-dev/prism/core` içindeki `createPrismSsrThemeScope()` ile desteklenir), `singleClientStylesheet: true` ve `compactCodeLines: true` ayarları sayfalar arasında ortak CSS ve satır sarmalayıcılarını tekilleştirir. Programatik tüketiciler derlem yükleme, denetim ve işleme adımlarını `withLumenProject(root, async ({ config, build }) => { ... })` içine sarar.
-[Statik işleyici](https://github.com/omnitron-dev/omni/blob/v0.4.40/packages/lumen/src/ssg/ssg-engine.ts)
+[Statik işleyici](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Biçimler ve çalışma zamanı giriş noktaları {#formats-and-runtime-entry-points}
 

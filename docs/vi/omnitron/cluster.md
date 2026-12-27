@@ -6,7 +6,7 @@ title: "Cụm (Cluster) và Fleet"
 description: "Omnitron đa node — bầu chọn leader, nhân bản trạng thái, vận hành fleet."
 locale: "vi"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "13e5ec43749c907b"
+canonicalSha256: "e05efa324c78df8a"
 ---
 
 # Cụm (Cluster) và Fleet {#cluster-fleet}
@@ -479,7 +479,7 @@ Việc khởi động tiến (forward boot) sau khi thay thế từ bên ngoài 
 `review-forward` riêng biệt. `omnitron service system-transition-worker` là một worker ẩn
 được khởi chạy bởi cơ chế chuyển đổi. Không gọi thủ công worker này.
 
-Xem [hướng dẫn nâng cấp host 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)
+Xem [hướng dẫn nâng cấp host 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)
 để biết các đầu vào kiểm định, điều kiện tiếp nhận và quy trình khôi phục.
 
 ## Mô hình đa vùng {#multi-region-patterns}

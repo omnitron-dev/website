@@ -146,6 +146,51 @@ export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig
 }
 ```
 
+### Mathematical publications and proof alternatives {#mathematical-publications}
+
+`CorpusGraph` can track published mathematical claims (`CorpusMathClaim`,
+`CorpusMathProof`, `CorpusMathPublication`, `CorpusMathOccurrence`,
+`CorpusMathSupport`) across editions and locales and recompute support whenever
+a source document is replaced or removed:
+
+```typescript
+import { CorpusGraph, type CorpusMathClaim, type CorpusDocument } from '@omnitron-dev/lumen';
+
+const graph = new CorpusGraph();
+const bounded: CorpusMathClaim = { objectId: 'bounded', scope: 'real', fingerprint: 'closed-interval-v1' };
+const continuous: CorpusMathClaim = { objectId: 'continuous', scope: 'real', fingerprint: 'on-interval-v1' };
+const estimate: CorpusMathClaim = { objectId: 'estimate', scope: 'real', fingerprint: 'uniform-v1' };
+
+export function indexChapter(source: CorpusDocument) {
+  graph.addDocument({
+    ...source,
+    mathObjects: [{
+      id: 'bound',
+      type: 'theorem',
+      number: '1',
+      publication: {
+        claim: bounded,
+        edition: '2026',
+        span: { from: 120, to: 260 },
+        proofs: [
+          { id: 'compactness', premises: [continuous] },
+          { id: 'direct', premises: [estimate] },
+        ],
+      },
+    }],
+  });
+  return {
+    occurrences: graph.getMathOccurrences(bounded),
+    dependents: graph.getMathDependents(continuous),
+    support: graph.getMathSupport(bounded),
+  };
+}
+```
+
+Query `projectCorpus(graph, { roles })` before checking `getMathSupport` for a
+restricted audience so excluded sources cannot supply proof support; use
+`resolveMathRef(anchor, docId)` when multiple editions share the same anchor.
+
 ## Current boundaries
 
 The CLI has working static generation, corpus checks, public exports, local MCP, PDF export and generated identifier types. Richer services are separate integrations: Titan-Lumen must be configured inside an application, and an editor component does not create a persistence service by itself.

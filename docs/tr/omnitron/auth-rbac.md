@@ -6,7 +6,7 @@ title: "Kimlik Doğrulama ve RBAC"
 description: "Kimlik doğrulama, oturumlar, JWT, RBAC rolleri ve RLS bağlam aktarımı."
 locale: "tr"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "9c26c97a05c68721"
+canonicalSha256: "bddece20149e2ca4"
 ---
 
 # Kimlik Doğrulama ve RBAC {#auth-rbac}
@@ -346,7 +346,7 @@ Console'da şu anda herhangi bir MFA kayıt veya doğrulama akışı bulunmamakt
 
 Erişim kaybedilmeden önce kurulumu devreye alın, uygulama hesabını eşleştirin ve sahibi Console'a kaydedin. Çevrimdışı kurtarma kodlarını passkey'den ayrı bir yerde saklayın. Kurtarma işlemi yalnızca söz konusu kurulum ve eşleştirilmiş hesap için kullanılabilir.
 
-Kurtarma sırasında sahip, Console'da hesabı ve işlemi inceler; ardından passkey ve kullanılmamış bir kurtarma kodu ile onaylar. Uygulama yeni parolayı alır, hesabın mevcut oturumlarını iptal eder ve sonucu aynı transaction içinde kaydeder. Yanıtın kaybolması durumunda, uygulama replikaları özgün işlem için imzalı makbuzu (signed receipt) okuyabilir. İptal işlemi, uygulamanın halihazırda kalıcı hale getirdiği (commit ettiği) bir değişikliği hesaba katmalıdır. [Uygulama entegrasyonu](../titan/modules/auth.mdx#owner-recovery-protocol) · [Devreye alma ve kurtarma protokolü](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Kurtarma sırasında sahip, Console'da hesabı ve işlemi inceler; ardından passkey ve kullanılmamış bir kurtarma kodu ile onaylar. Uygulama yeni parolayı alır, hesabın mevcut oturumlarını iptal eder ve sonucu aynı transaction içinde kaydeder. Yanıtın kaybolması durumunda, uygulama replikaları özgün işlem için imzalı makbuzu (signed receipt) okuyabilir. İptal işlemi, uygulamanın halihazırda kalıcı hale getirdiği (commit ettiği) bir değişikliği hesaba katmalıdır. [Uygulama entegrasyonu](../titan/modules/auth.mdx#owner-recovery-protocol) · [Devreye alma ve kurtarma protokolü](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket'lerde kimlik doğrulama {#auth-in-websockets}
 

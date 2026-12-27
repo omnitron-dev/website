@@ -12,10 +12,10 @@ Prism supplies independently composable components for research applications:
 
 | Component | Import | Responsibility |
 | --- | --- | --- |
-| `ResearchDocument` | `@omnitron-dev/prism/components/research` | Render Markdown, equations, diagrams, source metadata and registered interactive blocks |
-| `ResearchEditor` | `@omnitron-dev/prism/components/research-editor` | Edit scientific blocks and deliver an exact source snapshot |
-| `MathInput` | `@omnitron-dev/prism/components/research-editor` | Edit LaTeX visually in place, or through its source field |
-| `KnowledgeGraph` | `@omnitron-dev/prism/components/knowledge-graph` | Inspect entities and typed relations through a graph or searchable index |
+| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Render Markdown, equations, diagrams, indexed multi-page articles, paged comparisons and exact source-mapped quotes (`createResearchArticle`, `createResearchQuoteMapper`) |
+| `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Edit scientific blocks, tables and visual LaTeX equations with live Netron collaboration (`ResearchCollaboration`, `createNetronResearchTransport`), durable offline drafts (`openResearchDraft`, `listResearchDrafts`), revision history, anchored discussions and suggestions |
+| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | Design conditional multi-stage review routes (`createResearchRoute`, `researchRouteError`), inspect review analytics and trends (`exportReviewOverview`, `researchReviewMetrics`), and manage personal inbox notifications |
+| `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | Inspect entities, typed relations and nested neighbourhoods with focus-preserving navigation and bounded ports |
 
 Import the corresponding `styles.css` subpath for each component. Render them
 under the application's Prism theme. Buttons, search fields, insertion dialogs
@@ -163,3 +163,39 @@ Updating observations preserves object identity, selection and the incidence str
 Badges are host-supplied observations. Prism does not infer proof validity or dependency currency
 from a colour, a relation or a successful layout. Keep independent dimensions separate, for example
 `Judgment verified` and `Review dependencies`, and retain the exact observation identity in the inspector.
+
+Use `useKnowledgeNavigation` from `@omnitron-dev/prism/components/knowledge-graph`
+when navigating nested neighbourhoods (`KnowledgeLocation`,
+`KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) so focus and repeated-port
+bounds stay predictable across graph transitions.
+
+## Collaborative editing, drafts and review workflows {#collaborative-editing-and-reviews}
+
+When paired with [`@omnitron-dev/titan-lumen`](../../titan/modules/lumen.mdx),
+`@omnitron-dev/prism/components/research-editor` provides end-to-end
+collaborative editing and publication review primitives:
+
+- **Live collaboration & offline drafts:** `CollaborativeResearchEditor` wraps
+  `ResearchEditor` with `ResearchCollaboration` and
+  `createNetronResearchTransport`, streaming range edits, peer selections
+  (`ResearchPeerSelection`), revision history (`ResearchHistoryTransport`) and
+  region-level conflict resolution (`ResearchMergePlan`), while persisting
+  durable offline drafts via `openResearchDraft` and `listResearchDrafts`
+  (raising `ResearchDraftConflictError` or `ResearchDraftRevokedError` on
+  concurrent or revoked sessions).
+- **Large articles, tables & visual math:** `createResearchArticle` /
+  `createResearchArticleAsync` index large scientific manuscripts into
+  source-positioned pages (`ResearchArticle`, `ResearchComparison`,
+  `createResearchQuoteMapper`), while `ResearchEditor` supports editing across
+  article pages, restructuring tables in TipTap and retaining equation drafts
+  across reindexing.
+- **Discussions, suggestions & workflows:** `ResearchDiscussions`,
+  `ResearchSuggestions`, `ResearchWorkflow` and `ResearchNotifications` connect
+  anchored passage threads, `@`-mentions, proposed changes and multi-stage
+  approval states to Titan-Lumen RPC transports.
+- **Review routes, analytics & inbox:** `ResearchRouteBuilder` edits conditional
+  nested approval routes and reviewer stages; `ResearchReviewDashboard` and
+  `ResearchReviewInsights` filter live review windows, navigate from trend bars
+  to matching documents and export authorized CSV/JSON reports
+  (`exportReviewOverview`); `ResearchNotificationCenter` and `ResearchInbox`
+  display personal inbox items and synchronize read receipts over Netron.

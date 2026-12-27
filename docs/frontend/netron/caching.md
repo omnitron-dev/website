@@ -122,7 +122,25 @@ match both by the same `QueryFilters`.
 
 ### Account and permission boundaries {#account-and-permission-boundaries}
 
-Changing authentication credentials on an existing transport does not
+After the transport finishes any token refresh, a final `401` or `403` clears
+both regular and infinite entries for that exact query key (including retained
+pages and cursors) and drops any copy shown via `keepPreviousData`. A transient
+outage can leave the last successful response visible, whereas once access has
+been refused a later outage keeps the result empty.
+
+When the server pushes an access-revoked event before the next read, mark the
+affected key immediately:
+
+```typescript
+const key = ['documents', workspaceId, documentId] as const;
+client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
+```
+
+`setError` cancels pending reads for that key so a late response cannot
+repopulate it, and observers ignore `initialData` and `placeholderData` while
+the refusal is cached until a subsequent successful read or explicit write.
+
+Changing authentication credentials on an existing transport still does not
 automatically partition `QueryCache`. To prevent one account's or role's cached
 reads from appearing after switching users or revoking access:
 

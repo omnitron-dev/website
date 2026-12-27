@@ -6,7 +6,7 @@ title: "Cluster + Frota"
 description: "Omnitron multinó — eleição de líder, replicação de estado e operações de frota."
 locale: "pt-br"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "13e5ec43749c907b"
+canonicalSha256: "e05efa324c78df8a"
 ---
 
 # Cluster + frota {#cluster-fleet}
@@ -552,7 +552,7 @@ digest `review-forward` separado. `omnitron service system-transition-worker`
 é um worker oculto iniciado pelo mecanismo de transição. Não o invoque
 manualmente.
 
-Consulte o [guia de atualização de host 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/HOST-UPGRADES.md)
+Consulte o [guia de atualização de host 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)
 para obter as entradas de qualificação, as condições de admissão e os procedimentos
 de recuperação.
 

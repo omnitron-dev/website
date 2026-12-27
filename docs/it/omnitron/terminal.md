@@ -5,7 +5,7 @@ title: "Workspace SSH"
 description: "Schede SSH multiple tramite Xec, con chiavi host vincolate, autorizzazione attiva e sessioni delimitate condivise con la CLI."
 locale: "it"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "617715a42e65b091"
+canonicalSha256: "704306056661b673"
 ---
 
 # Workspace SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ Il servizio viene eseguito su un master con autenticazione e audit basati su Pos
 
 ## Confine di integrazione {#integration-boundary}
 
-La CLI pubblicata di Omnitron utilizza `SSHClient` di Xec da `@xec-sh/ssh`. [Omnitron 0.4.40](https://github.com/omnitron-dev/omni/blob/v0.4.40/apps/omnitron/package.json) dichiara `^0.13.10` sia per il pacchetto SSH che per il pacchetto core di Xec. La [checklist di rilascio](./release-readiness.md) spiega come qualificare un aggiornamento del runtime prima di attivarlo su un controller.
+La CLI pubblicata di Omnitron utilizza `SSHClient` di Xec da `@xec-sh/ssh`. [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json) dichiara `^0.13.10` sia per il pacchetto SSH che per il pacchetto core di Xec. La [checklist di rilascio](./release-readiness.md) spiega come qualificare un aggiornamento del runtime prima di attivarlo su un controller.
 
 Il driver del terminale utilizza le API di rilevamento della chiave host, `connect` e `requestShell` del client condiviso. Il riferimento alla connessione espone gli eventi del ciclo di vita; l'esecuzione del trasporto raw rimane privata. I contratti dei canali SSH e SFTP appartengono a `@xec-sh/ssh`. Omnitron gestisce l'autorizzazione della sessione, la selezione della destinazione, le dimensioni del PTY, il sequenziamento dell'input e la conservazione dell'output. Non aggiunge un secondo client di protocollo né duplica l'autenticazione e il ciclo di vita delle richieste di Xec.
 

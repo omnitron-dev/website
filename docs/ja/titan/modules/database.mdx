@@ -2,17 +2,17 @@
 id: "ja/titan/modules/database"
 slug: "/ja/docs/titan/modules/database"
 title: "titan-database モジュール"
-description: "Titan アプリケーションにおけるデータベースアクセス、マイグレーション、トランザクション境界を設定します。"
+description: "Titan アプリケーションにおけるデータベースアクセス、マイグレーション、およびトランザクション境界を設定します。"
 locale: "ja"
 canonicalId: "titan/modules/database"
-canonicalSha256: "ab7a3b69efa1a755"
+canonicalSha256: "55c731ab1fec0794"
 ---
 
 # titan-database {#titan-database}
 
-<span class="module-badge">公式 · @omnitron-dev/titan-database</span>
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-デコレーター駆動のリポジトリ設定、宣言的マイグレーション、行レベルセキュリティ（RLS）、プラグインシステム（論理削除 / タイムスタンプ / 監査ログ）、マルチダイアレクト（Postgres / MySQL / SQLite）、および引数の受け渡しなしでネストされた呼び出しをアクティブなトランザクションに参加させる `AsyncLocalStorage` ベースのトランザクションコンテキストを備えた、Kysely ベースの型付きクエリビルダーです。
+Kysely ベースの型付きクエリビルダーです。デコレーター駆動のリポジトリ設定、宣言的なマイグレーション、行レベルセキュリティ（RLS）、プラグインシステム（論理削除 / タイムスタンプ / 監査）、マルチダイアレクト（Postgres / MySQL / SQLite）に加え、`AsyncLocalStorage` ベースのトランザクションコンテキストを備えており、ネストされた呼び出しでもパラメーターを引き回すことなくアクティブなトランザクションに参加できます。
 
 ```bash
 pnpm add @omnitron-dev/titan-database
@@ -43,8 +43,7 @@ class AppModule {}
 
 ### SQLite {#sqlite}
 
-SQLite ダイアレクトを使用する場合は、オプションのピアー依存関係である `better-sqlite3` をインストールしてください。
-`DatabaseModule` は最初の接続時に SQLite を開きます。専用のローカルジャーナルを使用する場合、`@omnitron-dev/titan-database/sqlite` エントリーポイントからチェック済みの同一ドライバーを直接利用できます。
+SQLite ダイアレクトを使用する場合は、オプションのピア依存関係 `better-sqlite3` をインストールしてください。`DatabaseModule` は最初の接続時に SQLite を開きます。専用のローカルジャーナルを使用する場合、`@omnitron-dev/titan-database/sqlite` エントリーポイントから同じ検証済みドライバーを直接利用できます。
 
 ```ts
 import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
@@ -58,9 +57,9 @@ try {
 }
 ```
 
-ファイルベースの Kysely ジャーナルには、`@omnitron-dev/titan-database/sqlite-worker` から `WorkerSqliteDialect` をインポートしてください。データベースのファイル名をダイアレクトに渡し、シャットダウン時に Kysely インスタンスの `destroy()` を呼び出します。ワーカーが接続を所有し、呼び出し元のイベントループ外でネイティブの読み取り、書き込み、およびロック待機を実行します。トランザクションはその接続上で引き続き直列化されます。ローカルデータベースへの同期アクセスには、上記の直接ドライバーを使用してください。
+ファイルベースの Kysely ジャーナルを使用する場合は、`@omnitron-dev/titan-database/sqlite-worker` から `WorkerSqliteDialect` をインポートしてください。データベースのファイル名をダイアレクトに渡し、シャットダウン時に Kysely インスタンスの `destroy()` を呼び出します。ワーカーが接続を所有し、ネイティブの読み取り・書き込み・ロック待機を呼び出し元のイベントループ外で実行します。トランザクションはその接続上で引き続き直列化されます。ローカルデータベースへの同期アクセスには、上記の直接ドライバーを使用してください。
 
-ネイティブバインディングには Node-API 10 が必要です。Omnitron は永続的な状態とログのためにこの機能を必要とします。互換性のない Node ランタイムでは、SQLite を開くとバインディングを読み込む前に JavaScript エラーが発生します。PostgreSQL および MySQL のユーザーは、それぞれのドライバーを独立して使用できます。
+ネイティブバインディングには Node-API 10 が必要です。Omnitron は永続的な状態とログのためにこの機能を必要とします。非互換の Node ランタイムでは、バインディングを読み込む前に SQLite を開こうとすると JavaScript エラーが発生します。PostgreSQL および MySQL のユーザーは、それぞれのドライバーを独立して使用できます。
 
 ### 複数の名前付き接続 {#multiple-named-connections}
 
@@ -86,7 +85,7 @@ TitanDatabaseModule.forRoot({
 class UsersModule {}
 ```
 
-`forFeature` はリポジトリクラスを登録し、リポジトリごとのトークンでコンテナにワイヤリングし、デコレーター駆動のプラグイン（論理削除、タイムスタンプ、監査ログ）が起動時に正しくバインドされるようにします。
+`forFeature` はリポジトリクラスを登録し、リポジトリごとのトークンでコンテナに接続するとともに、デコレーター駆動のプラグイン（論理削除、タイムスタンプ、監査）が起動時に正しくバインドされるようにします。
 
 ### 非同期設定 {#async-configuration}
 
@@ -106,13 +105,13 @@ TitanDatabaseModule.forRootAsync({
 
 ## 読み取り専用コンポーネントのスキーマ準備確認 {#read-only-component-schema-readiness}
 
-コンポーネントがトラフィックを受け入れる前に、利用する PostgreSQL スキーマを検証する必要がある場合は、`@omnitron-dev/titan-database/readiness` を使用してください。このオプションのエントリーポイントは `requirePostgresSchema`、`SchemaReadinessError`、`requiredColumn`、`nullableColumn` およびそれらのコントラクト型をエクスポートします。既存のプールを借用し、**読み取り専用の `REPEATABLE READ` トランザクション**内でカタログチェックを実行した後、接続を解放します。これをインポートしても、プールの作成、PostgreSQL ドライバーの読み込み、DI コンテナの構築、マイグレーションの実行は行われません。
+トラフィックを受け入れる前にコンポーネントが利用する PostgreSQL スキーマを検証する必要がある場合は、`@omnitron-dev/titan-database/readiness` を使用してください。このオプションのエントリーポイントは、`requirePostgresSchema`、`SchemaReadinessError`、`requiredColumn`、`nullableColumn` およびそれらのコントラクト型をエクスポートします。既存のプールを借用し、**読み取り専用かつリピータブルリードのトランザクション**内でカタログチェックを実行した後、接続を解放します。これをインポートしても、プールの作成、PostgreSQL ドライバーの読み込み、DI コンテナの構築、マイグレーションの実行は行われません。
 
-Omnitron アプリケーションでは、`@omnitron-dev/omnitron/readiness` を通じて同一の API をインポートできます。Kysera に依存したり、Titan の内部構造にアクセスしたりする必要はありません。アプリケーションが使用するレイヤーに対応する公開エントリーポイントを選択してください。
+Omnitron アプリケーションでは、`@omnitron-dev/omnitron/readiness` を通じて同一の API をインポートできます。Kysera に依存したり、Titan の内部にアクセスしたりする必要はありません。アプリケーションが使用するレイヤーに応じたパブリックエントリーを選択してください。
 
-### このコンポーネントの要件を宣言する {#declare-what-this-component-requires}
+### コンポーネントの要件を宣言する {#declare-what-this-component-requires}
 
-アプリケーションは独自のドライバーとプールを所有します。この例では `pg` を使用しています。まだアプリケーションの依存関係に含まれていない場合は、そのドライバーをインストールしてください。
+ドライバーとプールはアプリケーション側で所有します。この例では `pg` を使用しているため、アプリケーションの依存関係にまだ含まれていない場合はインストールしてください。
 
 ```typescript
 import { Pool } from 'pg';
@@ -159,72 +158,72 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 }
 ```
 
-これはコンポーネントの通常の起動時、[スタック所有のマイグレーションフェーズ](../../omnitron/migrations.md#stack-owned-migrations)の後、かつリクエストの提供やジョブの消費を開始する前に呼び出してください。返されたプールはそのまま使用し続け、シャットダウン時にアプリケーション側でクローズします。チェッカー自体は借用したプールを開いたままにします。共有マイグレーションレジストリのコンポーネント独自のコピーを起動することは避けてください。後から追加された無関係なマイグレーションによって、互換性のある古いワーカーが強制的にスキーマの書き込み役になってしまうのを防ぐためです。
+これはコンポーネントの通常の起動中、[スタック所有のマイグレーションフェーズ](../../omnitron/migrations.md#stack-owned-migrations)の後、かつリクエストの提供やジョブの消費を開始する前に呼び出してください。返されたプールはそのまま使用し、シャットダウン時にアプリケーション側でクローズします。チェッカー自体は借用したプールを開いたままにします。共有マイグレーションレジストリのコンポーネント独自のコピーを起動することは避けてください。後から追加された無関係なマイグレーションによって、古い互換ワーカーがスキーマの書き込み担当になってしまうのを防ぐためです。
 
 ### 互換性コントラクト {#compatibility-contract}
 
-`PostgresSchemaRequirement` は、コンポーネント名、オプションのスキーマ名、および必要なテーブルとルーチンを指定します。`schema` を省略した場合、借用した接続上の PostgreSQL の `current_schema()` によって名前空間が選択されます。過去のデータベーススナップショット全体ではなく、必要なサブセットのみを宣言してください。
+`PostgresSchemaRequirement` は、コンポーネント名、オプションのスキーマ名、および必要なテーブルとルーチンを指定します。`schema` を省略した場合、借用した接続上の PostgreSQL の `current_schema()` によって名前空間が選択されます。過去のデータベース全体のスナップショットではなく、必要なサブセットを宣言してください。
 
 | コントラクト | チェック内容 |
 | --- | --- |
-| `PostgresTableRequirement.columns` | 必須の物理テーブルと宣言された正確なカラム形状。ビューや外部テーブルは要件を満たしません |
-| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL カタログの型名と厳密な NULL 許容性。ヘルパー関数が NULL 許容性フラグを設定します |
-| `typeSchema` | 型の名前空間。デフォルトは `pg_catalog` であり、enum やドメインを含むスキーマ名を指定できます |
-| `formattedType` | `numeric(12,2)` や `character varying(80)` などの厳密な `format_type` 表記（任意） |
-| `default` / `defaultExpression` | デフォルト値の有無、または意味が重要となる場合の厳密な `pg_get_expr` 表現 |
-| `generated` | `false` は書き込み可能なカラムを要求し、文字列は厳密な生成式を要求します |
-| `insert: true` | 式が明示的に要求されない限り、宣言されたカラムは書き込み可能である必要があります。追加の NOT NULL カラムにはデフォルト値、ID（identity）、または生成値が必要です |
-| `unique` | 有効な一意インデックスによって即座に強制される、テーブル全体の順序付き一意キーカラム。主キー制約・一意制約およびスタンドアロンインデックスがこのチェックを共有します |
-| `foreignKeys` | 順序付きのローカルカラムおよび参照先カラム、チェック対象スキーマ内の参照先テーブル、および厳密な削除・更新アクション（デフォルトは `no action`） |
+| `PostgresTableRequirement.columns` | 必須の物理テーブルおよび宣言された正確なカラム形状。ビューや外部テーブルは要件を満たしません |
+| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL カタログの型名と厳密な NULL 許容性。ヘルパーが NULL 許容フラグを設定します |
+| `typeSchema` | 型の名前空間。デフォルトは `pg_catalog` で、enum やドメインを含むスキーマ名を指定できます |
+| `formattedType` | オプションの厳密な `format_type` 表記（`numeric(12,2)` や `character varying(80)` など） |
+| `default` / `defaultExpression` | デフォルト値の有無、またはその意味が重要な場合は厳密な `pg_get_expr` 文字列表現 |
+| `generated` | `false` は書き込み可能なカラムを要求し、文字列はその生成式との完全一致を要求します |
+| `insert: true` | 式が明示的に要求されている場合を除き、宣言されたカラムは書き込み可能である必要があります。宣言外の NOT NULL カラムにはデフォルト値、IDENTITY、または生成値が設定されている必要があります |
+| `unique` | テーブル全体に対する順序付き一意キーカラム。有効な一意インデックスによって即座に強制されます。主キー/一意制約および独立したインデックスがこのチェックを共有します |
+| `foreignKeys` | 順序付きのローカル/参照カラム、チェック対象スキーマ内の参照先テーブル、および厳密な DELETE/UPDATE アクション（デフォルトは `no action`） |
 
-互換性のある追加テーブルおよび NULL 許容またはデフォルト値付きカラムは許可されます。読み取り専用プロジェクションでは `generated` の区別を省略できます。挿入コントラクトのデフォルトは、非生成の宣言カラムです。
+互換性のある追加のテーブルや、NULL 許容またはデフォルト値付きのカラムは許可されます。読み取り専用のプロジェクションでは `generated` の区別を省略できます。挿入コントラクトでは、デフォルトで宣言されたカラムが非生成カラムであることが想定されます。
 
-スタンドアロンの `CREATE UNIQUE INDEX` は、主キー制約や一意制約と同じキーを強制でき、外部キーをサポートすることもできます。準備確認は PostgreSQL のカタログ内でその強制インデックスを検査します。インデックスは一意、有効（valid）、準備完了（ready）、ライブ（live）、かつ即時適用（immediate）であり、述語や式を含まない必要があります。`INCLUDE` カラムはペイロードを保持するものであり、順序付きキーからは除外されます。部分インデックス、無効なインデックス、未完了のインデックス、削除中のインデックス、または遅延可能（deferrable）なインデックスは `unique` の要件を満たしません。外部キーは独立してチェックされます。これにより、既存の有効なインデックスを制約に変換するためにマイグレーションを変更する必要がなくなります。[PostgreSQL インデックスメタデータ](https://www.postgresql.org/docs/current/catalog-pg-index.html)を参照してください。
+独立した `CREATE UNIQUE INDEX` でも主キーや一意制約と同じキーを強制でき、外部キーをサポートできます。Readiness は PostgreSQL のカタログ内でその強制インデックスを検査します。インデックスは一意、有効（valid）、準備完了（ready）、ライブ（live）、かつ即時適用（immediate）でなければならず、述語（predicate）や式を含んでいてはなりません。`INCLUDE` カラムはペイロードを保持するものであり、順序付きキーからは除外されます。部分インデックス、無効なインデックス、未完了、削除中、または遅延可能（deferrable）なインデックスは `unique` の要件を満たしません。外部キーは独立してチェックされます。このため、既存の有効なインデックスを制約に変換するためにマイグレーションを変更する必要はありません。詳しくは [PostgreSQL インデックスメタデータ](https://www.postgresql.org/docs/current/catalog-pg-index.html) を参照してください。
 
-これらのチェックは、任意の CHECK 制約、インデックスのパフォーマンス、クエリ権限、行レベルポリシー、または考えられるすべての PostgreSQL の不変条件を証明するものではありません。
+これらのチェックは、任意の CHECK 制約、インデックスのパフォーマンス、クエリ権限、行レベルポリシー、あるいは PostgreSQL のあらゆる不変条件を証明するものではありません。
 
 ### ルーチンとトリガー {#routines-and-triggers}
 
-`routines` は、通常のスカラー関数を、その厳密な順序付き `argumentTypes`（デフォルトは引数なし）、`pg_proc.prosrc` の SHA-256 ハッシュ、言語（`sql` または `plpgsql`）、揮発性（`i`、`s`、または `v`）、および呼び出し元権限（invoker security）にバインドします。可変長引数関数（variadic）、デフォルト引数を持つ関数、および集合を返す関数はこのコントラクトを満たすことができません。無関係なオーバーロードは対象になりません。オプションの `returnType` には `format_type` を使用します（例：カラムのカタログ `type` は `int8` ですが、`returnType` では `bigint` となります）。
+`routines` は、各通常のスカラー関数を、その厳密な順序付き `argumentTypes`（デフォルトは引数なし）、`pg_proc.prosrc` の SHA-256 ハッシュ、言語（`sql` または `plpgsql`）、揮発性（`i`、`s`、または `v`）、および呼び出し元権限（invoker security）に紐づけます。可変長引数（VARIADIC）、デフォルト引数、集合を返す関数はこのコントラクトを満たすことができません。無関係なオーバーロードは対象外です。オプションの `returnType` は `format_type` を使用します。たとえば、カラムのカタログ `type` が `int8` であるのに対し、こちらは `bigint` となります。
 
-テーブルの `triggers` は、関数名、レビュー済みの本体ハッシュ、および PostgreSQL の `tgtype` ビットマスクをバインドします。トリガーは通常実行向けに有効化されており、`WHEN` 句やカラムフィルターなしで適用され、トリガー引数を持たず、チェック対象スキーマ内で `trigger` を返す呼び出し元権限の PL/pgSQL 関数を呼び出す必要があります。`immutable` ショートハンドは行レベルの `BEFORE UPDATE OR DELETE` トリガー形状（`type: 27`）を宣言し、レビュー済みの関数本体によって実際の拒否動作が決まります。
+テーブルの `triggers` は、関数名、レビュー済みの関数本体ハッシュ、および PostgreSQL の `tgtype` ビットマスクを紐づけます。トリガーは通常の実行に対して有効であり、`WHEN` 条件やカラムフィルターなしで適用され、トリガー引数を持たず、チェック対象スキーマ内の `trigger` を返す呼び出し元権限（invoker-security）の PL/pgSQL 関数を呼び出す必要があります。`immutable` 短縮表記は行レベルの `BEFORE UPDATE OR DELETE` トリガー形状（`type: 27`）を宣言します。実際の拒否動作は、レビュー済みの関数本体によって決まります。
 
-`bodySha256` は、レビュー済みのマイグレーションソースから提供される厳密な関数本体から導出してください。チェック対象の稼働中関数から期待ハッシュを導出してはいけません。そうすると、このコントラクトが検出すべきドリフト（差異）を受け入れてしまうことになります。チェッカーはプロパティとバイト列を比較するだけで、任意の SQL セマンティクスを解析するわけではありません。
+`bodySha256` は、レビュー済みのマイグレーションソースから提供された厳密な関数本体から算出してください。チェック対象のライブ関数から期待されるハッシュを算出してはいけません。そうすると、このコントラクトが検出しようとしているドリフトを許容してしまうためです。チェッカーはプロパティとバイト列を比較するものであり、任意の SQL セマンティクスを解析するわけではありません。
 
-ルーチンおよびトリガー関数において、`configuration` は `pg_proc.proconfig` 設定の厳密なセットであり、デフォルトでは空です。`schemaSearchPath: true` を指定すると、PostgreSQL の識別子クォートを使用した `pg_catalog, <checked schema>, pg_temp` が追加で要求されます。その他の意図的な設定も引き続き宣言する必要があります。これにより、呼び出し元の変更可能な `search_path` に依存することなく、名前解決がコンポーネントの名前空間にバインドされます。ただし、これは一般的な SQL セキュリティの証明ではありません。
+ルーチンおよびトリガー関数において、`configuration` は `pg_proc.proconfig` 設定の厳密なセットであり、デフォルトでは空です。`schemaSearchPath: true` を指定すると、PostgreSQL の識別子クォートを用いた `pg_catalog, <checked schema>, pg_temp` が追加で要求されます。その他に意図した設定がある場合は、引き続き明示的に宣言する必要があります。これにより、呼び出し元の変更可能な検索パスに依存することなく、名前解決をコンポーネントの名前空間に固定できます。ただし、これは一般的な SQL セキュリティの証明ではありません。
 
-### 期限とエラー報告 {#deadlines-and-failure-reporting}
+### デッドラインと失敗報告 {#deadlines-and-failure-reporting}
 
-オプションの第 3 引数は `PostgresReadinessOptions` です：
+オプションの第 3 引数は `PostgresReadinessOptions` です。
 
 | オプション | デフォルト | 境界 |
 | --- | --- | --- |
 | `statementTimeoutMs` | 10,000 ms | 各 PostgreSQL ステートメント |
 | `lockTimeoutMs` | 1,000 ms | 各 PostgreSQL ロック待機 |
 
-どちらも PostgreSQL がサポートする範囲内の正の整数（ミリ秒）を受け付けます。これらの設定はトランザクションローカルであり、処理後に復元されます。これらは**操作全体の期限ではありません**。`pg` の `connectionTimeoutMillis` などの有限のプール取得タイムアウトは別途設定してください。プール所有者が取得を制御します。
+どちらも PostgreSQL がサポートする範囲内の正の整数（ミリ秒）を受け付けます。これらの設定はトランザクションローカルであり、終了後に元の値に復元されます。これらは操作全体のデッドライン**ではありません**。`pg` の `connectionTimeoutMillis` など、有限のプール取得タイムアウトを別途設定してください。取得の制御はプールの所有者が行います。
 
-スキーマの不一致があると、安定した `code: 'database_schema_incompatible'`、コンポーネント名、および個別の `violations` を持つ `SchemaReadinessError` がスローされます。認証、接続、および PostgreSQL のタイムアウトエラーは独自のエラーを保持します。その実際の障害はアプリケーションの通常のヘルス／診断パスを通じて報告してください。利用できないデータベースを「スキーマは互換性がある」と解釈してはいけません。このチェックは DDL を適用せず、マイグレーションジャーナルへの書き込みも行わず、スキーマを自動的に修復することもありません。
+スキーマの不一致が発生すると、安定した `code: 'database_schema_incompatible'`、コンポーネント名、および個別の `violations` を持つ `SchemaReadinessError` がスローされます。認証エラー、接続エラー、および PostgreSQL のタイムアウトエラーはそれぞれの元のエラーを保持します。実際の障害はアプリケーションの通常のヘルスチェックまたは診断経路を通じて報告し、利用不能なデータベースを「スキーマに互換性あり」と誤認して変換しないでください。このチェックは DDL を一切適用せず、マイグレーションジャーナルへの書き込みも行わず、スキーマを自動的に修復することもありません。
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
 | オプション | 型 |
-| -------------- | -------------------------------------------------------------------- |
+| --- | --- |
 | `connection` | `DatabaseConnection` — 単一接続 |
 | `connections` | `Record<string, DatabaseConnection>` — 複数の名前付き接続 |
 | `kysera` | `{ core?, repository?, plugins? }` — Kysera 統合設定 |
-| `plugins` | `PluginsConfiguration` — グローバルな論理削除 / タイムスタンプ / 監査ログ |
+| `plugins` | `PluginsConfiguration` — グローバルな論理削除 / タイムスタンプ / 監査設定 |
 
 ## `DatabaseConnection` {#databaseconnection}
 
 | フィールド | 型 |
-| ----------------- | ----------------------------------------------------------------- |
+| --- | --- |
 | `name?` | `string` |
 | `dialect` | `'postgres' \| 'mysql' \| 'sqlite'` |
 | `connection` | `string \| ConnectionConfig` — URL または設定オブジェクト |
 | `pool?` | `{ min, max, acquireTimeoutMillis, idleTimeoutMillis }` |
 | `debug?` | `boolean` |
-| `plugins?` | `string[]` — プラグイン名 |
+| `plugins?` | `string[]` — プラグイン名の一覧 |
 | `migrationsPath?` | `string` |
 | `seedsPath?` | `string` |
 | `coerceBigint?` | `boolean` — 安全な場合に PG の `BIGINT` を JS の `number` としてパース（PG のデフォルトは `true`） |
@@ -255,30 +254,30 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 
 ### 継承メソッド {#inherited-methods}
 
-| メソッド | 用途 |
-| ----------------------------------------------- | --------------------------------------------- |
-| `findById(id)` | 主キーで取得します（存在しない場合は `null`） |
-| `findByIds(ids[])` | 主キーで複数件を取得します |
-| `create(data)` / `createMany(data[])` | 1件 / 複数件を挿入します（挿入された行を返します） |
-| `update(id, data)` | ID で更新します（行または `null` を返します） |
-| `delete(id)` | ID で物理削除します（`boolean` を返します） |
-| `softDelete(id)` / `restore(id)` | 論理削除 / 復元を行います（`@SoftDelete` が必要です） |
-| `list(options?)` | オフセットページネーション付きの一覧を取得します → `OffsetPaginatedResult` |
-| `findWhere(where, options?)` | 動的な `WHERE` 条件で検索します（`@kysera/repository` の演算子を使用） |
-| `findOneWhere(where)` / `countWhere(where)` | `WHERE` 条件による単一件取得 / 件数カウント |
-| `updateWhere(where, data)` / `deleteWhere(where)` | `WHERE` 条件による一括更新 / 削除（件数を返します） |
-| `exists(id)` / `count()` | 存在チェック / 行数カウント |
-| `upsert(data, options)` / `upsertMany(data[], options)` | 挿入または更新を行います |
+| メソッド                                         | 用途                                               |
+| ----------------------------------------------- | -------------------------------------------------- |
+| `findById(id)`                                  | 主キーで取得します（存在しない場合は `null`）      |
+| `findByIds(ids[])`                              | 主キーで複数件を取得します                         |
+| `create(data)` / `createMany(data[])`          | 1件または複数件を挿入します（挿入された行を返します） |
+| `update(id, data)`                              | IDを指定して更新します（行または `null` を返します） |
+| `delete(id)`                                    | IDを指定して物理削除します（`boolean` を返します） |
+| `softDelete(id)` / `restore(id)`               | 論理削除および復元を行います（`@SoftDelete` が必要です） |
+| `list(options?)`                                | オフセットベースのページネーション一覧を取得します → `OffsetPaginatedResult` |
+| `findWhere(where, options?)`                    | 動的な `WHERE` 条件で検索します（`@kysera/repository` の演算子を使用） |
+| `findOneWhere(where)` / `countWhere(where)`     | `WHERE` 条件による単一件取得・件数カウントを行います |
+| `updateWhere(where, data)` / `deleteWhere(where)` | `WHERE` 条件による一括更新・一括削除を行います（件数を返します） |
+| `exists(id)` / `count()`                        | 存在確認・行数のカウントを行います                 |
+| `upsert(data, options)` / `upsertMany(data[], options)` | 挿入または更新（Upsert）を行います                 |
 
-### プロテクテッドアクセサ {#protected-accessors}
+### protected アクセサ {#protected-accessors}
 
-| メンバー | 用途 |
-| ------------------------------ | ------------------------------------------------------ |
-| `executor` | 現在のエグゼキュータ（トランザクション対応） |
-| `inTransaction` | トランザクションコンテキスト内で実行中の場合は `true` |
-| `transaction` | 現在の `Transaction<DB>`（存在する場合） |
-| `hasSoftDelete` | プラグインフラグ（`@SoftDelete` によって設定されます） |
-| `softDeleteColumn` | カラム名（デフォルトは `'deletedAt'`） |
+| メンバー                       | 用途                                                     |
+| ------------------------------ | -------------------------------------------------------- |
+| `executor`                     | 現在のエグゼキューター（トランザクション対応）           |
+| `inTransaction`                | トランザクションコンテキスト内で実行中の場合 `true`      |
+| `transaction`                  | 現在の `Transaction<DB>`（存在する場合）                 |
+| `hasSoftDelete`                | プラグインフラグ（`@SoftDelete` によって設定されます）   |
+| `softDeleteColumn`             | カラム名（デフォルトは `'deletedAt'`）                   |
 
 ## `DatabaseManager` {#databasemanager}
 
@@ -306,19 +305,23 @@ class ReportsService {
 }
 ```
 
-| メソッド | 用途 |
+| メソッド                                        | 用途                                                 |
 | ----------------------------------------------- | ---------------------------------------------------- |
-| `getConnection(name?)` | `async` — 名前付きまたはデフォルトのプラグイン対応 `Kysely<unknown>` |
-| `getExecutor(name?, plugins?)` | `async` — プラグイン対応の Kysera エグゼキュータ |
-| `getPool(name?)` / `getPoolMetrics(name?)` | 生のドライバープール / プール統計情報 |
-| `isConnected(name?)` / `getConnectionNames()` | 接続状態 / 登録済み接続名 |
-| `close(name?)` / `closeAll()` | 単一 / すべての接続の非同期クリーンアップ（シャットダウン時） |
+| `getConnection(name?)`                          | `async` — 名前付きまたはデフォルトのプラグイン対応 `Kysely<unknown>` を取得します |
+| `getExecutor(name?, plugins?)`                  | `async` — プラグイン対応の Kysera エグゼキューターを取得します |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | 生のドライバープール / プール統計を取得します        |
+| `isConnected(name?)` / `getConnectionNames()`   | 接続状態 / 登録済みの接続名を取得します              |
+| `close(name?)` / `closeAll()`                   | 単一またはすべての接続を非同期でクリーンアップします（シャットダウン時） |
 
-トランザクションはマネージャのメソッド**ではなく**、スタンドアロンの `runInTransaction(conn, fn, options?)` ヘルパー（後述）を通じて実行します。引数には `getConnection()` から取得した接続を渡してください。
+トランザクションはマネージャーのメソッド**ではなく**、スタンドアロンの
+`runInTransaction(conn, fn, options?)` ヘルパー（下記）を通じて実行します。
+`getConnection()` から取得した接続を渡してください。
 
 ## トランザクションコンテキスト {#transaction-context}
 
-このモジュールは `AsyncLocalStorage` を使用してリクエストごとのアクティブなトランザクションを追跡します。`runInTransaction` 内のリポジトリ呼び出しは自動的にそのトランザクションを使用するため、明示的な引き回しは不要です。
+このモジュールは `AsyncLocalStorage` を使用して、リクエストごとにアクティブな
+トランザクションを追跡します。`runInTransaction` 内のリポジトリ呼び出しは
+自動的にそのトランザクションを使用するため、手動での引き回しは不要です。
 
 ```typescript
 import {
@@ -334,17 +337,17 @@ await runInTransaction(db, async () => {
 }, { name: 'signup' });
 ```
 
-### ヘルパー {#helpers}
+### ヘルパー関数 {#helpers}
 
-| 関数 | 用途 |
-| ----------------------------------------- | ------------------------------------------------------- |
-| `runInTransaction(db, fn, options?)` | 新しいトランザクションを開始し、その中で `fn` を実行します |
-| `getExecutor(db)` | 現在のトランザクションまたはベース接続のいずれかを返します |
-| `getCurrentTransaction()` | 現在のトランザクション、または `undefined` |
-| `isInTransactionContext()` | トランザクションコンテキスト内かどうかの真偽値チェック |
-| `getTransactionContext()` | 完全なコンテキスト情報（ネスト深度、開始時刻、名前、接続名） |
+| 関数                                      | 用途                                                       |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `runInTransaction(db, fn, options?)`      | 新しいトランザクションを開始し、その中で `fn` を実行します |
+| `getExecutor(db)`                         | 現在のトランザクションまたはベース接続のいずれかを返します |
+| `getCurrentTransaction()`                 | 現在のトランザクションまたは `undefined` を返します        |
+| `isInTransactionContext()`                | トランザクションコンテキスト内かどうかの真偽値を返します   |
+| `getTransactionContext()`                 | 完全なコンテキスト（深度、開始時刻、名前、接続名）を返します |
 
-## デコレータ {#decorators}
+## デコレーター {#decorators}
 
 ### リポジトリ / プラグイン {#repository--plugins}
 
@@ -353,12 +356,12 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
   from '@omnitron-dev/titan-database';
 ```
 
-| デコレータ | 効果 |
+| デコレーター                           | 効果                                                       |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)` | クラスをリポジトリとしてマークします。config: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }`（RLS は `@Policy` で別途設定します） |
+| `@Repository(table \| config)`         | クラスをリポジトリとしてマークします。設定: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }`（RLS は `@Policy` で別途設定します） |
 | `@SoftDelete({ column?, includeDeleted?, tables? })` | 論理削除の動作を有効にします（カラムのデフォルトは `'deletedAt'`） |
-| `@Timestamps({ createdAt?, updatedAt? })` | タイムスタンプカラムを自動管理します |
-| `@Audit({ table?, captureOldValues?, captureNewValues? })` | 行レベルの監査ログを有効にします |
+| `@Timestamps({ createdAt?, updatedAt? })` | タイムスタンプカラムを自動管理します                     |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | 行レベルの監査ログを記録します           |
 | `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | クラスをマイグレーションとしてマークします |
 
 ### 行レベルセキュリティ {#row-level-security}
@@ -367,15 +370,15 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
 ```
 
-| デコレータ | 効果 |
-| -------------------------------------------------------------------- | ------------------------------------------- |
-| `@Policy({ table?, skipFor?, defaultPolicy? })` | クラスレベルの RLS 設定 |
-| `@Allow({ operations: [...], priority?, name? })` | 指定した操作に対する許可ルール |
-| `@Deny({ operations: [...], priority?, name? })` | 拒否ルール（許可ルールより先に評価されます） |
-| `@Filter({ operations?, name? })` | メソッドが `WHERE` 句の述語を返します |
-| `@BypassRLS()` | RLS をスキップします（管理者 / システムコンテキストが必要です） |
+| デコレーター                                                         | 効果                                            |
+| -------------------------------------------------------------------- | ----------------------------------------------- |
+| `@Policy({ table?, skipFor?, defaultPolicy? })`                      | クラスレベルの RLS 設定を行います               |
+| `@Allow({ operations: [...], priority?, name? })`                    | 指定した操作に対する許可ルールを定義します      |
+| `@Deny({ operations: [...], priority?, name? })`                     | 拒否ルールを定義します（許可ルールより先に評価されます） |
+| `@Filter({ operations?, name? })`                                    | WHERE 句の述語を返すメソッドを定義します        |
+| `@BypassRLS()`                                                       | RLS をスキップします（admin / system コンテキストが必要です） |
 
-例：
+例:
 
 ```typescript
 @Repository('orders')
@@ -395,11 +398,11 @@ class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
 
 ### インジェクション {#injection}
 
-| デコレータ | 効果 |
+| デコレーター                             | 効果                                    |
 | ---------------------------------------- | --------------------------------------- |
-| `@InjectConnection(name?)` | 名前付き接続をインジェクトします |
-| `@InjectDatabaseManager()` | `DatabaseManager` をインジェクトします |
-| `@InjectRepository(RepoClass)` | リポジトリインスタンスをインジェクトします |
+| `@InjectConnection(name?)`               | 名前付き接続を注入します                |
+| `@InjectDatabaseManager()`               | `DatabaseManager` を注入します          |
+| `@InjectRepository(RepoClass)`           | リポジトリインスタンスを注入します      |
 
 ## マイグレーション {#migrations}
 
@@ -422,21 +425,99 @@ export class CreateUsersTable {
 }
 ```
 
-`@Migration` はクラスのメタデータを記録します。このモジュールは DI 起動時にマイグレーションを自動検出したり自動実行したりしません。また、`migrationsPath` もマイグレーションのスケジュール実行を行いません。明示的なレジストリとデプロイコマンドを選択してください。Omnitron アプリケーションでは [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md) を、スタンドアロンの Titan アプリケーションでは `@omnitron-dev/titan-database/migration` を使用します。
+`@Migration` はクラスのメタデータを記録します。このモジュールは DI の起動時に
+マイグレーションを自動的に検出・実行しません。`migrationsPath` を指定しても
+実行はスケジュールされません。明示的なレジストリとデプロイコマンドを選択してください。
+Omnitron アプリケーションでは [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md) を、
+スタンドアロンの Titan アプリケーションでは `@omnitron-dev/titan-database/migration` を使用します。
 
 ### 単一の実行エンジン {#one-execution-engine}
 
-実行、接続の固定（pinning）、ロック、履歴、およびチェックサムは Kysera が担います。Titan の限定されたマイグレーションエントリポイントはそのエンジンを再エクスポートし、ドライバーアダプタを追加します。第 2 のトランザクション実装やジャーナル実装は存在しません。
+実行、接続のピン留め、ロック、履歴、およびチェックサムは Kysera が担います。
+Titan の限定されたマイグレーションエントリーポイントは、そのエンジンを
+再エクスポートし、ドライバーアダプターを追加します。第 2 のトランザクション実装や
+ジャーナル実装は存在しません。
 
-`createHardenedRunner` は従来の Titan ジャーナル（`migrations` および `migration_checksums`）、アドバイザリロック、および関数ソースベースのチェックサム形式を保持します。デフォルトではマイグレーション単位のトランザクションを使用し、ロック競合時には即座に失敗します（待機させるには `lockTimeoutMs` を設定してください）。本体、ジャーナル、チェックサムは一体としてコミットされます。レガシーチェックサムは互換性ポリシーのもとで書き込み時にバックフィルされ、読み取り専用の検査ではチェックサムが欠落している項目を未検証として報告します。明示的な `checksum` を指定すると、関数ソースのハッシュ計算が上書きされます。
+`createHardenedRunner` は、オリジナルの Titan ジャーナル（`migrations` および
+`migration_checksums`）、アドバイザリロック、および関数ソースのチェックサム形式を維持します。
+デフォルトではマイグレーションごとのトランザクションを使用し、ロック競合時には
+即座に失敗します（待機するには `lockTimeoutMs` を設定してください）。
+`runner.upTo(target)` を呼び出すと、レジストリ全体の整合性を検証しつつ、
+指定したターゲットまでのマイグレーションプレフィックス（ターゲットを含む）を適用します。
+本体、ジャーナル、およびチェックサムは同時にコミットされます。レガシーチェックサムは
+互換性ポリシーに従って書き込み時にバックフィルされ、読み取り専用の検査では
+チェックサムが欠落しているものを未検証として報告します。明示的な `checksum` を指定すると、
+関数ソースのハッシュ計算が上書きされます。
 
-新しいアプリケーション向けには、Omnitron の `createMigrationRunner` が明示的なデフォルト設定と実行順序を含むインラインチェックサムジャーナルを使用します。`defineSqlMigration` は SQL の内容をハッシュ化し、`transactionMode: 'batch'` を指定すると方言がサポートしている場合に操作全体をアトミックに実行します。エンジンを導入する際は、既存の履歴とロック ID を保持してください。詳細は[保証とマイグレーションの例](../../omnitron/migrations.md)を参照してください。
+### マイグレーション後またはマイグレーション間のオンライン PostgreSQL 作業 {#online-migration-hooks}
 
-### 用途別サブパスエントリポイント {#focused-subpath-entry-points}
+`runMigrationCli` は、`CREATE INDEX CONCURRENTLY` のように 1 つのセッション
+アドバイザリロック（`context.advisoryLockKey`）を保持したままマイグレーションの
+トランザクション外で実行する必要がある PostgreSQL 作業のために、
+`afterMigration`（`MigrationCliHook`）および `afterMigrationPrefix`（`MigrationCliPrefix`）を受け付けます。
 
-完全な Titan DI モジュールを取り込まずに、マイグレーション、プラグイン、方言ヘルパー、または RLS ユーティリティのみがパッケージに必要な場合は、専用のサブパスをインポートしてください。
+```typescript
+import {
+  runMigrationCli,
+  type MigrationCliHook,
+  type MigrationCliPrefix,
+} from '@omnitron-dev/titan-database/migration';
 
-| エントリポイント | 主なエクスポート |
+const indexPhase: MigrationCliPrefix = {
+  through: '002_search',
+  async run({ client, db, advisoryLockKey }) {
+    // Both `client` (parameterized SQL) and `db` (borrowed Kysely) share the
+    // locked session and expire as soon as this callback settles.
+    void advisoryLockKey;
+    void db;
+    await client.query('SELECT 1');
+  },
+};
+
+const afterMigration: MigrationCliHook = async ({ command, client, status, readOnly }) => {
+  if (!readOnly && status.executed.some((row) => row.name === '002_search')) {
+    await client.query('SELECT 1');
+  }
+  void command;
+};
+
+export async function runMigrations() {
+  await runMigrationCli({
+    migrationsDir: new URL('./migrations', import.meta.url),
+    envPrefix: 'CATALOG__DATABASE',
+    defaultDatabase: 'catalog',
+    afterMigrationPrefix: indexPhase,
+    afterMigration,
+  });
+}
+```
+
+- `up` および空でない `redo` では、`afterMigrationPrefix` が `through` までの
+  未適用マイグレーションをコミットし、同じセッションロック下でトランザクション外にて
+  フックを実行し、ロックと履歴に変更がないことを再検証したうえで、残りのマイグレーションを
+  適用してから `afterMigration` を呼び出します。
+- `status` および `verify` では、`afterMigration` は 1 つの repeatable-read かつ
+  読み取り専用のトランザクション内で実行されます。`afterMigrationPrefix`、`down`、
+  失敗したマイグレーション、および空の `redo` では変更を行うフックは一切呼び出されず、
+  フックが設定されている場合は `reset` が拒否されます。
+- 借用された `context.client` および `context.db` は、トランザクション、
+  ストリーミング、および返却後のクエリを拒否します。フックが失敗した場合は
+  終了コード 1 で終了しますが、コミット済みのマイグレーションはべき等な検査および
+  再試行のために適用されたまま残ります。
+
+新しいアプリケーションでは、Omnitron の `createMigrationRunner` が明示的な
+デフォルト設定と、実行順序付きのインラインチェックサムジャーナルを使用します。
+`defineSqlMigration` は SQL の内容をハッシュ化し、`transactionMode: 'batch'` は
+方言がサポートしている場合に操作全体をアトミックにします。エンジンを導入する際は、
+既存の履歴とロックの識別子を維持してください。詳細は
+[保証とマイグレーションの例](../../omnitron/migrations.md)を参照してください。
+
+### 機能別のサブパスエントリーポイント {#focused-subpath-entry-points}
+
+完全な Titan DI モジュールを取り込まずに、マイグレーション、プラグイン、方言ヘルパー、
+または RLS ユーティリティのみがパッケージで必要な場合は、専用のサブパスをインポートしてください。
+
+| エントリーポイント | 主なエクスポート |
 | --- | --- |
 | `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
 | `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
@@ -445,23 +526,28 @@ export class CreateUsersTable {
 
 ### トランザクションコンテキスト {#transaction-context-1}
 
-`runInTransaction` と `getExecutor` は、要求されたデータベースに属するトランザクションのみを伝播します。ネストされた処理には Kysera DAL のセーブポイントが使用され、2 つ目のデータベースには独立したトランザクションが割り当てられます。トランザクション全体のリトライは Kysera Infra を使用するオプトイン機能です。ロールバックが失敗した場合は両方の原因が保持されます。クロスデータベース処理は分散トランザクションではないため、呼び出し側で明示的に補償処理を設計する必要があります。
+`runInTransaction` および `getExecutor` は、要求されたデータベースに属する
+トランザクションのみを伝播します。ネストされた処理には Kysera DAL のセーブポイントが
+使用され、別のデータベースには独立したトランザクションが割り当てられます。
+トランザクション全体のリトライは Kysera Infra を使用し、オプトイン方式となっています。
+ロールバックに失敗した場合は、両方の原因が保持されます。複数データベースをまたぐ処理は
+分散トランザクションではないため、呼び出し側で明示的に補償処理を設計する必要があります。
 
-## `@kysera/*` から再エクスポートされる機能 {#what-comes-through-from-kysera}
+## `@kysera/*` から公開される機能 {#what-comes-through-from-kysera}
 
-このパッケージは `@kysera` ファミリーから約 60 個のシンボルを再エクスポートしているため、`@omnitron-dev/titan-database` からインポートでき、別のパッケージが関与していることを意識する必要はありません。ここでは各シンボルの詳細を説明するのではなく、提供元ごとに一覧として記載します。詳細な仕様はそれぞれの公式ドキュメントが一次情報であり、ここに転記すると内容が古くなる恐れがあるためです。
+このパッケージは `@kysera` ファミリーから約 60 個のシンボルを再エクスポートしているため、`@omnitron-dev/titan-database` から直接インポートでき、別のパッケージが関与していることを意識する必要はありません。ここでは各シンボルの詳細な説明ではなく、提供元のパッケージごとに一覧を示します。公式ドキュメントが一次情報であり、ここに内容を転記すると情報が陳腐化するおそれがあるためです。
 
 | 提供元                | 内容                                                                 |
 | --------------------- | -------------------------------------------------------------------- |
 | `@kysera/core`        | エラーマッピング（`parseDatabaseError`、`ErrorCodes`、`UniqueConstraintError`、`ForeignKeyError`、`NotNullError`）、ページネーション（`paginate`、`paginateCursor`、`applyOffset`、`applyDateRange`、`executeCount`） |
-| `@kysera/repository`  | `upsert`、`upsertMany`、`atomicStatusTransition`、`ContextAwareRepository`（`BaseRepository` としてもエクスポート）、および `WHERE` 演算子ヘルパー群 |
+| `@kysera/repository`  | `upsert`、`upsertMany`、`atomicStatusTransition`、`ContextAwareRepository`（`BaseRepository` としてもエクスポート）、および `WHERE` 演算子ヘルパー |
 | `@kysera/infra`       | `withRetry`、`withTransactionRetry`、`CircuitBreaker`、`isTransientError`、`isSerializationError`、`HealthMonitor`、`checkDatabaseHealth` |
 | `@kysera/rls`         | `defineRLSSchema`、`allow`、`deny`、`filter`、`rlsPlugin`             |
-| `@kysera/dialects`    | `getAdapter`、`createDialectAdapter`、および各ダイアレクト用アダプター |
-| プラグイン            | `softDeletePlugin`、`timestampsPlugin`、`auditPlugin`                 |
-| `kysely`              | `Kysely`、`Transaction`、`Selectable`、`Insertable`、`Updateable`（型） |
+| `@kysera/dialects`    | `getAdapter`、`createDialectAdapter`、および各ダイアレクト向けアダプター |
+| plugins               | `softDeletePlugin`、`timestampsPlugin`、`auditPlugin`                 |
+| `kysely`              | `Kysely`、`Transaction`、`Selectable`、`Insertable`、`Updateable`（型定義） |
 
-kysera のエラークラスのうち 3 つは、再エクスポート時に名前が変更されています。`DatabaseError`、`NotFoundError`、および `BadRequestError` は、それぞれ `KyseraDatabaseError`、`KyseraNotFoundError`、`KyseraBadRequestError` としてエクスポートされます。プレフィックスのない名前はこのパッケージからは一切エクスポートされません。ここで `NotFoundError` を指定しても、それらしく見える別の型に解決されるのではなくインポート自体が失敗します。これは意図された設計です。これらの名前はアプリケーション独自のエラー階層や Titan のエラー階層に属するものであり、データベースドライバー側の同名エラーとは異なる型であるためです。
+kysera のエラークラスのうち 3 つは再エクスポート時に名前が変更されています。`DatabaseError`、`NotFoundError`、`BadRequestError` は、それぞれ `KyseraDatabaseError`、`KyseraNotFoundError`、`KyseraBadRequestError` としてエクスポートされます。プレフィックスのない元の名前はこのパッケージからは一切エクスポートされません。そのため、ここで `NotFoundError` をインポートしようとすると、一見正しそうな別の型に解決されるのではなく、インポート自体が失敗します。これは意図された設計です。プレフィックスのないエラー名はアプリケーション独自のエラー階層や Titan のエラー階層に属するものであり、データベースドライバー側の同名のエラーとは異なる型だからです。
 
 ## プラグインのライフサイクル順序 {#plugin-lifecycle-ordering}
 
@@ -475,28 +561,28 @@ flowchart LR
   SQL --> Done[Return inserted row]
 ```
 
-削除処理では、論理削除（soft-delete）が最初にインターセプトし、`DELETE` の代わりに `deleted_at` を設定する `UPDATE` を発行します。その後、監査（audit）プラグインが変更前後の状態を記録します。
+削除操作では、まず論理削除（soft-delete）が処理をインターセプトし、DELETE の代わりに `deleted_at` を設定する UPDATE を発行します。その後、監査プラグイン（audit plugin）が変更前後の状態を記録します。
 
 ## トークン {#tokens}
 
 | トークン                               | 用途                                                   |
 | -------------------------------------- | ------------------------------------------------------ |
 | `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
-| `DATABASE_MODULE_OPTIONS`              | 解決済みのオプションバンドル                           |
+| `DATABASE_MODULE_OPTIONS`              | 解決済みオプションバンドル                             |
 | `DATABASE_CONNECTION`                  | デフォルトの `Kysely<unknown>`                         |
 | `DATABASE_HEALTH_INDICATOR`            | `titan-health` 用のヘルスインジケーター                |
-| `getDatabaseConnectionToken(name?)`    | 名前付き接続のトークン                                 |
-| `getRepositoryToken(RepoClass)`        | 特定のリポジトリインスタンスのトークン                 |
+| `getDatabaseConnectionToken(name?)`    | 名前付き接続用のトークン                               |
+| `getRepositoryToken(RepoClass)`        | 特定のリポジトリインスタンス用のトークン               |
 
 ## ライフサイクル {#lifecycle}
 
 `TitanDatabaseModule` は以下を実装しています。
 
-- `async onStop(app)` — `manager.closeAll()` を呼び出してすべての接続を解放します。ファイルウォッチャーを用いた開発時には特に重要であり、これがないと頻繁な再起動によって PostgreSQL の接続スロットが枯渇してしまいます。
+- `async onStop(app)` — `manager.closeAll()` を呼び出してすべての接続を解放します。ファイルウォッチャーを使用した開発環境では特に重要であり、これがないと頻繁な再起動によって PostgreSQL の接続スロットが枯渇します。
 
-## 独自の kysera プラグインの追加 {#adding-your-own-kysera-plugins}
+## 独自の kysera プラグインを追加する {#adding-your-own-kysera-plugins}
 
-プラグインは `kysera.plugins` を通じて**接続（CONNECTION）**単位で設定します。これらはエグゼキューターの構築時に適用されるため、その接続上で実行されるすべてのクエリ（手書きの Kysely クエリを含む）がプラグインを通過します。これにより、基底リポジトリクラスを使用しないアプリケーションでもプラグインの恩恵を受けることができます。
+プラグインは `kysera.plugins` を通じて**接続（CONNECTION）**単位で登録します。これらはエグゼキューターの構築時に適用されるため、その接続上で実行されるすべてのクエリ（手書きの Kysely クエリを含む）がプラグインを通過します。これにより、ベースリポジトリクラスを使用しないアプリケーションでもプラグインの適用対象になります。
 
 ```typescript
 TitanDatabaseModule.forRootAsync({
@@ -509,29 +595,29 @@ TitanDatabaseModule.forRootAsync({
 });
 ```
 
-`kysera.plugins` と組み込みの `plugins` ブロックは排他的な選択肢ではなく**マージ**されるため、一方を設定しても他方が暗黙的に無視されることはありません。
+`kysera.plugins` と組み込みの `plugins` ブロックは排他的な選択肢ではなく**マージ**されます。一方を設定しても、もう一方が暗黙的に無効になることはありません。
 
-:::warning{title="廃止済み: registerTablePlugins"}
-以前は、まさに上記のユースケース向けにテーブル単位のレジストリがドキュメントに記載され、推奨されていました。しかし、このレジストリ経由で登録されたプラグインは常にスキップされていました。`DATABASE_CONNECTION` はすでに kysera エグゼキューターに解決されており、リーダーがプラグイン対応済みの接続を二重にラップしないよう正しく拒否するため、構造上レジストリ自身のリーダーに到達できなかったためです。実際に機能する手段は `kysera.plugins` であるため、この機能は修正ではなく削除されました。古いバージョンのドキュメントを参照している場合は、上記のようにプラグイン一覧をモジュールオプションへ移動してください。
+:::warning{title="削除済み: registerTablePlugins"}
+以前は、まさに上記のようなケース向けにテーブル単位のレジストリがここに記載されていました。しかし、そのレジストリ経由で登録されたプラグインは常にスキップされていました。`DATABASE_CONNECTION` はすでに kysera エグゼキューターに解決されており、リーダーはすでにプラグインが組み込まれている接続を再ラップしないよう正しく設計されているため、レジストリ側のリーダーには構造上到達できなかったのです。動作する正しい手段は `kysera.plugins` であるため、修正するのではなく削除されました。このページの古い版を参照している場合は、上記のとおりモジュールオプションへプラグインのリストを移行してください。
 :::
 
 ## アンチパターン {#anti-patterns}
 
-- **トランザクションの手動引き回し**: すべてのレイヤーに `tx` を引数として渡さないでください。`runInTransaction` を使用すれば、リポジトリ呼び出しが非同期コンテキストから自動的にトランザクションを取得します。
-- **論理削除テーブルに対する直接的な `DELETE`**: リポジトリの `delete()` を使用してください。プラグインによって `deleted_at` を設定する `UPDATE` に変換されます。
-- **`migrationsPath` の設定漏れ**: これがないと、マイグレーションランナーがマイグレーションファイルを検出できません。
-- **`@BypassRLS` の安易な使用**: このデコレーターはシステムフロー（cron によるクリーンアップ、管理スクリプトなど）のために存在します。使用する場合は、すべてのユースケースについて文書化された正当な理由が必要です。
-- **大きく異なるワークロード間での単一接続の共有**: OLTP と分析トラフィックを 1 つのプールに混在させると、互いにリソースを奪い合います。複数の名前付き接続を使用してください。
+- **トランザクションの手動引き回し。** `tx` をあらゆるレイヤーの引数として渡さないでください。`runInTransaction` を使用すれば、リポジトリ呼び出しが非同期コンテキストからトランザクションを自動的に取得します。
+- **論理削除テーブルに対する直接の DELETE。** リポジトリの `delete()` を使用してください。プラグインが `deleted_at` を設定する UPDATE に変換します。
+- **`migrationsPath` の設定忘れ。** これがないと、マイグレーションランナーは対象ファイルを検出できません。
+- **`@BypassRLS` の安易な使用。** これはシステムフロー（cron によるクリーンアップや管理スクリプトなど）のために用意されています。使用する場合は、すべてのユースケースについて文書化された正当な理由が必要です。
+- **性質が大きく異なるワークロード間での単一接続の共有。** 同一プール上で OLTP と分析トラフィックを混在させると、互いにリソースを奪い合ってしまいます。複数の名前付き接続を使用してください。
 
 ## モジュール間の依存関係 {#inter-module-dependencies}
 
-- [`@kysera/*`](https://github.com/kysera) を使用 — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations。
-- 使用するドライバーに応じたピアー依存関係: `pg`、`mysql2`、`better-sqlite3`。
+- [`@kysera/*`](https://github.com/kysera)（core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations）を使用します。
+- 使用するドライバーに対するピア依存関係: `pg`、`mysql2`、`better-sqlite3`。
 - オプションのヘルスインジケーターは [`titan-health`](./health.mdx) と連携します。
 
 ## PostgreSQL コーディネーションリース {#postgresql-coordination-leases}
 
-オプションのエントリポイントである `@omnitron-dev/titan-database/coordination` は、`PostgresLeaseStore`、`LeaseLostError`、`POSTGRES_LEASE_SCHEMA_V1`、`LeaseIdentity`、`LeaseGrant`、および `LeaseStore` をエクスポートします。Titan DI、Redis、またはリーダー選出サービスを起動することなく Kysely をインポートします。スキーマの適用はアプリケーション側が管理するマイグレーションファサード経由で行ってください。ストアのインスタンス化によってスキーマが変更されることはありません。
+オプションの `@omnitron-dev/titan-database/coordination` エントリーポイントは、`PostgresLeaseStore`、`LeaseLostError`、`POSTGRES_LEASE_SCHEMA_V1`、`LeaseIdentity`、`LeaseGrant`、`LeaseStore` をエクスポートします。Titan DI、Redis、またはリーダー選出サービスを起動することなく Kysely をインポートします。このスキーマはアプリケーションが管理するマイグレーションファサードを通じて適用してください。ストアのインスタンス化によってスキーマが変更されることはありません。
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -565,11 +651,11 @@ async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: 
 }
 ```
 
-コントローラーのライフタイム全体を通じて 1 つのインカーネーション（incarnation）を使用してください。同一の ID で取得を再試行すると、エポックが有効な間は失われた応答の整合が取られます。`renew` は有効期限切れまたは別の所有者に置き換わった後に `null` を返し、新しいエポックを発行することはありません。`read` は有効期限内のデータベース観測結果のみを報告します。解放（release）後も行とエポックは保持されます。
+コントローラーのライフタイム全体を通じて 1 つのインカーネーション（incarnation）を使用してください。エポックが有効な間に同じ ID で取得を再試行すると、失われた応答が調整（reconcile）されます。`renew` は有効期限切れまたは置き換え後に `null` を返し、新しいエポックを付与することはありません。`read` は期限切れでないデータベースの観測結果のみを報告します。解放（Release）を行っても、行とエポックは保持されます。
 
-すべての競合ノード（contender）は同一の書き込み可能な PostgreSQL オーソリティを参照する必要があり、フェイルオーバー時もコミット済みのエポックが保持される必要があります。変更操作では同期コミット（synchronous commit）が要求されます。ロック待機は 2 秒、SQL ステートメントは 5 秒に制限されています。接続プール側にも有限の接続取得タイムアウトを設定してください。フェンスされたコールバック（fenced callback）は処理時間を有界にし、提供されたトランザクションを通じてデータベース操作を実行する必要があります。外部 I/O は SQL トランザクションによってロールバックやフェンスが行われないため、送信先にはエポックを意識したアドミッション契約（epoch-aware admission contract）が必要です。所有権をリセットする目的でリース行を削除しないでください。
+すべての競合ノードは同じ書き込み可能な PostgreSQL オーソリティを参照する必要があり、フェイルオーバー時にはコミット済みのエポックが保持される必要があります。変更操作では同期コミット（synchronous commit）が要求されます。ロック待機は 2 秒、SQL ステートメントは 5 秒に制限されているため、プール側でも有限の接続取得タイムアウトを設定してください。フェンスされたコールバックは時間制限を設けた上で、渡されたトランザクション経由でデータベース処理を実行する必要があります。外部 I/O は SQL トランザクションによってロールバックやフェンスが行われないため、受信側でエポックを認識するアドミッションコントラクトが必要です。所有権をリセットする目的でリース行を削除しないでください。
 
 ## 関連項目 {#see-also}
 
-- [`titan-health`](./health.mdx) — このモジュールからエクスポートされる `DatabaseHealthIndicator`
+- [`titan-health`](./health.mdx) — このモジュールがエクスポートする `DatabaseHealthIndicator`
 - [ベストプラクティス / パフォーマンス](../best-practices/performance.md) — N+1、プロジェクション、インデックス設計
