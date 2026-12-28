@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ResearchEditor } from '@omnitron-dev/prism/components/research-editor';
 import { Button, Stack } from '@omnitron-dev/prism/ui';
-import '@omnitron-dev/prism/components/research-editor/styles.css';
+// In your client entry, import '@omnitron-dev/prism/components/research-editor/styles.css';
 
 const initialSource = '## Observation\n\nThe warm run completed in 21 ms.';
 

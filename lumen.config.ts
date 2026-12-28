@@ -23,6 +23,7 @@ export default defineLumenConfig({
   // The shared Prism identity is immutable for this build. Reuse its
   // generated rules across pages and keep ordinary code lines compact.
   externalSsrStyles: true,
+  singleClientStylesheet: true,
   cacheSsrThemes: true,
   compactCodeLines: true,
   islands: documentIslands,

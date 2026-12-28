@@ -2,7 +2,7 @@ import React from 'react';
 import { Map, MapMarker } from '@omnitron-dev/prism/components/map';
 import { Button } from '@omnitron-dev/prism/ui';
 import { initialViewport, transectStyle, workerUrl } from './map';
-import '@omnitron-dev/prism/components/map/styles.css';
+// In your client entry, import '@omnitron-dev/prism/components/map/styles.css';
 
 export default function MapMarkerExample() {
   return <Map styleUrl={transectStyle} workerUrl={workerUrl} initialViewport={initialViewport} style={{ height: 260 }}>

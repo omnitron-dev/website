@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Map, MapCoverageLayer, type CoveragePoint } from '@omnitron-dev/prism/components/map';
 import { Button, Stack } from '@omnitron-dev/prism/ui';
 import { initialViewport, transectStyle, workerUrl } from './map';
-import '@omnitron-dev/prism/components/map/styles.css';
+// In your client entry, import '@omnitron-dev/prism/components/map/styles.css';
 
 const stations: CoveragePoint[] = [
   { id: 'sample-a', longitude: -0.017, latitude: 51.494, label: 'Station A', status: 'active' },

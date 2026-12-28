@@ -4,10 +4,10 @@ import { renderCodeBlockHtml } from '@omnitron-dev/lumen-ast';
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
 import { Link } from '@omnitron-dev/prism/ui';
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
-import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
+import { DocSidebar, useDocSidebarPrepaint, type DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
 import { OmnitronBrand, omnitronTheme } from '@omnitron-dev/prism/identity';
 import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
-import { DocLayout, DocSectionNav, DocPagination } from '@omnitron-dev/lumen-ui';
+import { DocLayout, DocSectionNav, DocPagination } from '@omnitron-dev/lumen-ui/layout';
 import type { LumenPageLayoutProps, LumenSidebarItem } from '@omnitron-dev/lumen';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
 import { highlightedVersions, versionLiterals } from './version-literals.tsx';
@@ -181,6 +181,32 @@ function buildFooterGroups(locale: SiteLocale): readonly FooterGroup[] {
 
 const LOCALE_SIDEBAR_PREFIX_RE = /^(?:pt-br|zh-tw|ru|uk|es|fr|de|ja|zh|ko|pl|it|tr|vi|id)-/;
 
+// Keep the native rail outside the island tree. A click, keyboard focus or
+// disclosure change made while the entry script loads belongs to the reader.
+function SectionIndex({ items, activeId, title, locale }: {
+  items: DocSidebarItem[]; activeId: string; title: string; locale: SiteLocale;
+}) {
+  const prepaint = useDocSidebarPrepaint({ title, firstItem: items[0]?.id });
+  function renderRows(rows: DocSidebarItem[]): React.ReactNode {
+    return rows.map(({ id, label, href, children }) => {
+      if (children && !href) {
+        return <details key={id} open>
+          <summary>{label}</summary>
+          {renderRows(children)}
+        </details>;
+      }
+      if (!href || children) throw new Error('Invalid documentation navigation entry: ' + id);
+      return <a key={id} {...staticPageLinkProps(href, id === activeId ? 'page' : undefined, {
+        trailingSlash: 'ignore', fallback: 'label',
+      })}>{label}</a>;
+    });
+  }
+  return <nav {...prepaint} id="section-index" aria-label={SITE_STRINGS[locale].docSectionsAria}>
+    <strong>{title}</strong>
+    {renderRows(items)}
+  </nav>;
+}
+
 export function SiteLayout({ children, document: doc, documents, config }: LumenPageLayoutProps) {
   if (!doc.routePath) throw new Error(`Page document has no public route: ${doc.id}`);
   const locale = resolveLocale(doc.locale ?? localeFromRoute(doc.routePath));
@@ -265,9 +291,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
       <a className="skip-link" href="#main-content">{strings.skipToContent}</a>
       <header className="site-header">
         <a {...staticPageLinkProps(pageHref(homeHref), home ? 'page' : undefined, { trailingSlash: 'ignore', fallback: 'label' })} className="brand" aria-label={strings.homeAria}>
-          <PortalIslandHost islandId="site-brand" component="SiteBrand" hydrate="load" props={{ size: 30 }}>
-            <OmnitronBrand size={30} />
-          </PortalIslandHost>
+          <OmnitronBrand size={30} />
         </a>
         <MainNavigation {...location} />
         <div className="header-actions">
@@ -281,7 +305,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
             <ThemeSelectorPlaceholder locale={locale} />
           </PortalIslandHost>
           <div className="mobile-nav">
-            <PortalIslandHost islandId="site-navigation" component="MobileNavigation" hydrate="load" props={location}>
+            <PortalIslandHost islandId="site-navigation" component="MobileNavigation" hydrate="visible" props={location}>
               <MobileNavigation {...location} disabled />
             </PortalIslandHost>
           </div>
@@ -299,10 +323,10 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
         <Breadcrumbs className="document-context" links={[...breadcrumbLinks, { name: doc.title }]}
           slotProps={{ breadcrumbs: { 'aria-label': strings.breadcrumbAria, maxItems: breadcrumbLinks.length + 1 } }} />
         <DocLayout className={items.length ? undefined : 'document-standalone'}
-          sidebar={items.length ? <nav aria-label={siteStrings.docSectionsAria}><PortalIslandHost islandId="documentation-navigation" component="DocSidebar" hydrate="load" props={{ items: navigation, activeId: doc.id, title: navigationTitle }}><DocSidebar items={navigation} activeId={doc.id} title={navigationTitle} /></PortalIslandHost></nav> : undefined}
-          sectionNav={<>{headings.length > 0 && <><p className="sidebar-label">{strings.onThisPage}</p><PortalIslandHost islandId="page-sections" component="DocSectionNav" hydrate="load" props={{ headings, ariaLabel: strings.tocAria }}><DocSectionNav headings={headings} ariaLabel={strings.tocAria} /></PortalIslandHost></>}{pageExports}</>}>
+          sidebar={items.length ? <SectionIndex {...sidebarProps} /> : undefined}
+          sectionNav={<>{headings.length > 0 && <><p className="sidebar-label">{strings.onThisPage}</p><PortalIslandHost islandId="page-sections" component="DocSectionNav" hydrate="visible" props={{ headings, ariaLabel: strings.tocAria }}><DocSectionNav headings={headings} ariaLabel={strings.tocAria} /></PortalIslandHost></>}{pageExports}</>}>
           <div className="document-tools">
-            {items.length > 0 && <div className="mobile-document-nav"><PortalIslandHost islandId="section-navigation" component="SectionNavigation" hydrate="load" props={sidebarProps}><SectionNavigation {...sidebarProps} disabled /></PortalIslandHost><noscript><details className="static-section"><summary>{siteStrings.inThisSection}</summary><nav aria-label={siteStrings.mobileDocNavAria}><DocSidebar items={navigation} activeId={doc.id} title={navigationTitle} /></nav></details></noscript></div>}
+            {items.length > 0 && <div className="mobile-document-nav"><PortalIslandHost islandId="section-navigation" component="SectionNavigation" hydrate="visible" props={sidebarProps}><SectionNavigation {...sidebarProps} disabled /></PortalIslandHost><noscript><details className="static-section"><summary>{siteStrings.inThisSection}</summary><nav aria-label={siteStrings.mobileDocNavAria}><DocSidebar items={navigation} activeId={doc.id} title={navigationTitle} /></nav></details></noscript></div>}
             <details className="page-outline">
               <summary>{headings.length ? strings.onThisPage : strings.pageOptions}</summary>
               <div className="page-outline-body">

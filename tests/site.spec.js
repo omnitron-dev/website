@@ -637,18 +637,55 @@ test('shared sidebar preserves current links and keyboard-operated category stat
     const active = sidebar.locator('a[aria-current=page]');
     await expect(active).toHaveCount(1);
     await expect(active).toBeInViewport({ ratio: 1 });
-    await expect(active).toHaveClass(/MuiListItemButton-root/);
+    await expect(sidebar).toHaveAttribute('data-prism-doc-sidebar', '');
     await expect(active).toHaveAttribute('href', route);
     await active.focus(); await expect(active).toBeFocused();
-    const category = sidebar.getByRole('button').first();
-    await expect(category).toHaveAttribute('aria-expanded', 'true');
-    await category.focus(); await page.keyboard.press('Enter');
-    await expect(category).toHaveAttribute('aria-expanded', 'false');
+    const category = sidebar.locator('details').first();
+    await expect(category).toHaveJSProperty('open', true);
+    await category.locator(':scope > summary').press('Enter');
+    await expect(category).toHaveJSProperty('open', false);
     await page.keyboard.press('Space');
-    await expect(category).toHaveAttribute('aria-expanded', 'true');
+    await expect(category).toHaveJSProperty('open', true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   }
   await page.screenshot({ path: testInfo.outputPath('shared-sidebar-1440.png') });
+});
+
+test('late client startup keeps the rendered section tree, focus and reading frame', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 750 });
+  let allowStartup;
+  const gate = new Promise(resolve => { allowStartup = resolve; });
+  await page.route('**/assets/client.*.js', async route => { await gate; await route.continue(); });
+  const rail = page.locator('.lumen-doc-sidebar');
+  const current = rail.locator('a[aria-current="page"]');
+  const group = rail.locator('details').first();
+  const measure = () => page.evaluate(() => {
+    const box = selector => {
+      const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    return [scrollY, document.querySelector('.lumen-doc-sidebar').scrollTop,
+      ...box('.site-header'), ...box('#main-content h1'), ...box('#section-index summary')];
+  });
+  let before, first;
+  try {
+    await page.goto('/docs/intro', { waitUntil: 'commit' });
+    await expect(current).toHaveAttribute('data-lumen-href', '/docs/intro');
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(1);
+    await page.evaluate(() => document.fonts.ready);
+    first = await current.elementHandle();
+    await group.locator(':scope > summary').press('Enter');
+    await expect(group).toHaveJSProperty('open', false);
+    before = await measure();
+  } finally {
+    allowStartup();
+  }
+  await expect(current).toHaveAttribute('href', '/docs/intro');
+  await expect(page.getByRole('button', { name: /^Color theme:/ })).toBeEnabled();
+  expect(await current.evaluate((node, original) => node === original, first)).toBe(true);
+  await expect(group).toHaveJSProperty('open', false);
+  await expect(group.locator(':scope > summary')).toBeFocused();
+  expect(await measure()).toEqual(before);
 });
 
 test('desktop documentation links retain the reader’s sidebar position across reload and history', async ({ page }, testInfo) => {

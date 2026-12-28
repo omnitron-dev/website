@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MapPointPicker, type MapPointPickerValue, type MapStyle } from '@omnitron-dev/prism/components/map';
-import '@omnitron-dev/prism/components/map/styles.css';
+// In your client entry, import '@omnitron-dev/prism/components/map/styles.css';
 
 // Include the MapLibre worker in the browser build alongside the local GeoJSON source.
 export const workerUrl = new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href;

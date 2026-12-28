@@ -5,7 +5,7 @@
 .omnitron-site :where(:target, #main-content [id], #main-content :focus-visible){scroll-margin-block-start:6rem}
 body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:inherit}button,summary{cursor:pointer}:focus-visible{outline:var(--omni-focus-ring,2px solid currentColor);outline-offset:4px}
 .omnitron-site{--site-width:1440px;--site-gutter:64px;--lumen-bg:var(--omni-bg);--lumen-surface:var(--omni-surface);--lumen-fg:var(--omni-text);--lumen-muted:var(--omni-text-muted);--lumen-border:var(--omni-border);--lumen-accent:var(--omni-accent);--lumen-code-bg:var(--omni-surface);--lumen-font-sans:var(--omni-font-sans);--lumen-font-mono:var(--omni-font-mono);background:var(--omni-bg);color:var(--omni-text);font:1rem/1.65 var(--omni-font-sans);min-height:100vh;letter-spacing:-.01em}
-.site-header{height:76px;border-bottom:1px solid var(--omni-border);display:flex;align-items:center;gap:24px;padding-block:0;padding-inline:max(var(--site-gutter),calc((100% - var(--site-width))/2 + var(--site-gutter)));background:var(--omni-bg);position:sticky;top:0;z-index:30}.brand{display:flex;align-items:center;text-decoration:none;flex:none}.brand>.lumen-portal-island{display:flex;align-items:center}.site-header>.main-navigation{margin-inline-start:auto}.main-navigation{display:flex;gap:4px}.header-actions{display:flex;gap:4px;align-items:center}kbd{font:11px var(--omni-font-mono);color:var(--omni-text-muted);border:1px solid var(--omni-border);border-radius:3px;padding:0 5px}.mobile-nav{display:none}.skip-link{position:fixed;top:-80px;left:20px;padding:12px;background:var(--omni-accent);color:var(--omni-on-accent);z-index:100}.skip-link:focus{top:12px}
+.site-header{height:76px;border-bottom:1px solid var(--omni-border);display:flex;align-items:center;gap:24px;padding-block:0;padding-inline:max(var(--site-gutter),calc((100% - var(--site-width))/2 + var(--site-gutter)));background:var(--omni-bg);position:sticky;top:0;z-index:30}.brand{display:flex;align-items:center;text-decoration:none;flex:none}.site-header>.main-navigation{margin-inline-start:auto}.main-navigation{display:flex;gap:4px}.header-actions{display:flex;gap:4px;align-items:center}kbd{font:11px var(--omni-font-mono);color:var(--omni-text-muted);border:1px solid var(--omni-border);border-radius:3px;padding:0 5px}.mobile-nav{display:none}.skip-link{position:fixed;top:-80px;left:20px;padding:12px;background:var(--omni-accent);color:var(--omni-on-accent);z-index:100}.skip-link:focus{top:12px}
 .home { max-width: var(--site-width); margin: auto; }
 .home-hero { padding: 0 var(--site-gutter); }
 .hero-grid {
@@ -251,6 +251,34 @@ body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:i
 .lumen-doc-main :is(h1,h2,h3):target { text-decoration: underline; text-underline-offset: .25em; text-decoration-color: var(--omni-accent); text-decoration-thickness: 2px; }
 .page-pagination > a:is(:hover,:focus-visible) { border-color: var(--omni-accent); background-color: var(--omni-surface); }
 .lumen-doc-sidebar, .lumen-doc-toc, .page-outline-body nav { overscroll-behavior: contain; }
+.lumen-doc-sidebar { overflow-anchor: none; scrollbar-gutter: stable; }
+#section-index { font-size: .875rem; line-height: 1.45; }
+#section-index :is(a, summary, strong) {
+  display: block;
+  padding: 7px 9px;
+  overflow-wrap: anywhere;
+  border-radius: var(--omni-radius);
+  text-decoration: none;
+}
+#section-index strong {
+  margin-bottom: .6rem;
+  font: 600 .75rem/1.45 var(--omni-font-mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--omni-text-muted);
+}
+#section-index summary { display: list-item; font-weight: 600; list-style-position: inside; }
+#section-index summary::marker { color: var(--omni-text-muted); font-size: .8em; }
+#section-index details { margin-block-start: 4px; }
+#section-index details > :not(summary) { margin-inline-start: .75rem; }
+#section-index a { color: var(--omni-text-muted); }
+#section-index :is(a, summary):hover { color: var(--omni-text); background: var(--omni-surface); }
+#section-index a[aria-current="page"] {
+  font-weight: 600;
+  color: var(--omni-accent);
+  background: color-mix(in srgb, var(--omni-accent) 10%, transparent);
+  box-shadow: inset 2px 0 var(--omni-accent);
+}
 @media (max-width: 900px) {
   .site-header .header-actions button { min-inline-size: 36px; min-block-size: 36px; }
   .site-header .header-actions { gap: 2px; }

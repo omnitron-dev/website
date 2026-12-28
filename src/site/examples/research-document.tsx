@@ -1,6 +1,6 @@
 import React from 'react';
 import { ResearchDocument } from '@omnitron-dev/prism/components/research';
-import '@omnitron-dev/prism/components/research/styles.css';
+// In your client entry, import '@omnitron-dev/prism/components/research/styles.css';
 
 const source = `## Sampling window
 

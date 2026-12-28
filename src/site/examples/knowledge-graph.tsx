@@ -1,6 +1,6 @@
 import React from 'react';
 import { KnowledgeGraph, type KnowledgeGraphData } from '@omnitron-dev/prism/components/knowledge-graph';
-import '@omnitron-dev/prism/components/knowledge-graph/styles.css';
+// In your client entry, import '@omnitron-dev/prism/components/knowledge-graph/styles.css';
 
 const graph: KnowledgeGraphData = {
   entities: [
