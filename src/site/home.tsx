@@ -43,6 +43,7 @@ export function Home({
   const l = (route: string) => localizeRoute(route, locale);
 
   return <main id="main-content" className="home" tabIndex={-1}>
+    <span id="content-start" hidden />
     <header className="home-hero">
       <div className="hero-grid">
         <div>

@@ -44,6 +44,9 @@
   font-weight: 400;
 }
 *{box-sizing:border-box}:root{scroll-behavior:auto}
+/* Match Prism's canvas even while the parser is still reading the outer
+   Lumen shell. A partial document must not expose its default dark palette. */
+html body, html body > .lumen-shell { background-color: var(--omni-bg, transparent); }
 /* Offset document targets, leaving controls in the sticky header at their current scroll position. */
 .omnitron-site :where(:target, #main-content [id], #main-content :focus-visible){scroll-margin-block-start:6rem}
 body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:inherit}button,summary{cursor:pointer}:focus-visible{outline:var(--omni-focus-ring,2px solid currentColor);outline-offset:4px}
@@ -329,7 +332,7 @@ body{margin:0}button,a,summary{-webkit-tap-highlight-color:transparent}a{color:i
 @media (max-width: 420px) {
   .omnitron-site { --site-gutter: 12px; }
   .site-header { gap: 4px; }
-  .brand { max-width: 118px; overflow: hidden; }
+  .site-header .brand > .MuiBox-root { gap: 6px; }
   .site-header .header-actions button { min-inline-size: 32px; min-block-size: 36px; padding-inline: 5px; }
   .site-header .locale-selector-button { font-size: .7rem; padding-inline: 6px; }
 }

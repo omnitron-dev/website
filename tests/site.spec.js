@@ -456,6 +456,8 @@ for (const [saved, system, expected, background, text] of [
           window.__firstThemePaint = {
             mode: document.documentElement.dataset.prismColorScheme,
             background: getComputedStyle(document.querySelector('.omnitron-site')).backgroundColor,
+            shell: getComputedStyle(document.querySelector('body > .lumen-shell')).backgroundColor,
+            body: getComputedStyle(document.body).backgroundColor,
             text: getComputedStyle(document.querySelector('.brand .MuiTypography-root')).color,
           };
         }
@@ -475,7 +477,9 @@ for (const [saved, system, expected, background, text] of [
     } finally {
       css.resolve();
     }
-    await expect.poll(() => page.evaluate(() => window.__firstThemePaint)).toEqual({ mode: expected, background, text });
+    await expect.poll(() => page.evaluate(() => window.__firstThemePaint)).toEqual({ mode: expected, background, shell: background, body: background, text });
+    await expect(page.locator('head link[rel="expect"][blocking="render"][href="#content-start"]')).toHaveCount(1);
+    await expect(page.locator('#main-content > #content-start:first-child')).toHaveCount(1);
     await expect(page.locator('h1')).toBeVisible();
   });
 }
@@ -786,6 +790,14 @@ for (const width of [320, 768, 1440, 1920]) {
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', mode);
       await page.evaluate(() => document.fonts.ready);
+      const wordmark = page.locator('.brand .MuiTypography-root');
+      await expect(wordmark).toBeVisible();
+      expect(await wordmark.evaluate(element => {
+        const end = element.getBoundingClientRect().right;
+        const link = element.closest('.brand').getBoundingClientRect();
+        const actions = document.querySelector('.header-actions').getBoundingClientRect();
+        return end <= link.right + 0.5 && end < actions.left;
+      })).toBe(true);
       const box = locator => locator.evaluate(element => {
         const rect = element.getBoundingClientRect();
         const style = getComputedStyle(element);

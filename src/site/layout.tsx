@@ -277,6 +277,8 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
   const alternateUrl = (path: string) => siteUrl + path;
 
   return <PrismProvider modeStorageKey="omnitron-theme" themeOverrides={omnitronTheme}>
+    {/* Release the first paint at the article opening, even for streamed long pages. */}
+    <link rel="expect" href="#content-start" blocking="render" />
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
     <meta property="og:site_name" content="Omnitron" />
     <meta property="og:url" content={alternateUrl(hrefs[locale])} />
@@ -338,7 +340,10 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               </div>
             </details>
           </div>
-          <div id="main-content" tabIndex={-1}>{versionLiterals(children)}</div>
+          <div id="main-content" tabIndex={-1}>
+            <span id="content-start" hidden />
+            {versionLiterals(children)}
+          </div>
           {(pagination.prev || pagination.next) && <div id={pagination.next ? 'next' : undefined}>
             <DocPagination className="page-pagination" {...pagination} />
           </div>}
