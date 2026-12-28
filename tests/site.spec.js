@@ -409,6 +409,27 @@ test('theme menu supports keyboard selection, escape and mobile focus return', a
   expect(await button.evaluate(element => getComputedStyle(element).outlineStyle)).not.toBe('none');
 });
 
+test('home keeps the original links and article while the recorded request becomes interactive', async ({ page }) => {
+  const gate = Promise.withResolvers();
+  await page.route(/\/assets\/client\.[\w-]+\.js$/, async route => { await gate.promise; await route.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  const card = page.locator('.start-paths > a').first();
+  const button = page.locator('.trace-controls button').last();
+  try {
+    await expect(card).toBeVisible();
+    await expect(button).toBeDisabled();
+    await card.focus();
+    await page.evaluate(() => {
+      window.homeNodes = ['main', '.contract-grid', '.start-paths > a'].map(selector => document.querySelector(selector));
+    });
+  } finally { gate.resolve(); }
+  await expect(button).toBeEnabled();
+  await expect(card).toBeFocused();
+  await button.click();
+  await expect(page.locator('.request-trace')).toHaveAttribute('data-result', 'missing');
+  expect(await page.evaluate(() => window.homeNodes.every(node => node?.isConnected))).toBe(true);
+});
+
 test('home topology explains platform boundaries without a second brand mark', async ({ page }) => {
   await page.goto('/');
   const topology = page.getByRole('complementary', { name: 'How the pieces connect' });

@@ -322,14 +322,14 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
           <MainNavigation {...location} />
         </details>
       </noscript>
-      {homeProps ? <PortalIslandHost islandId="site-home" component="Home" hydrate="load" props={homeProps}><Home {...homeProps} /></PortalIslandHost> : <>
+      {homeProps ? <Home {...homeProps} /> : <>
         <Breadcrumbs className="document-context" links={[...breadcrumbLinks, { name: doc.title }]}
           slotProps={{ breadcrumbs: { 'aria-label': strings.breadcrumbAria, maxItems: breadcrumbLinks.length + 1 } }} />
         <DocLayout className={items.length ? undefined : 'document-standalone'}
           sidebar={items.length ? <SectionIndex {...sidebarProps} /> : undefined}
           sectionNav={<>{headings.length > 0 && <><p className="sidebar-label">{strings.onThisPage}</p><PortalIslandHost islandId="page-sections" component="DocSectionNav" hydrate="visible" props={{ headings, ariaLabel: strings.tocAria }}><DocSectionNav headings={headings} ariaLabel={strings.tocAria} /></PortalIslandHost></>}{pageExports}</>}>
           <div className="document-tools">
-            {items.length > 0 && <div className="mobile-document-nav"><PortalIslandHost islandId="section-navigation" component="SectionNavigation" hydrate="visible" props={sidebarProps}><SectionNavigation {...sidebarProps} disabled /></PortalIslandHost><noscript><details className="static-section"><summary>{siteStrings.inThisSection}</summary><nav aria-label={siteStrings.mobileDocNavAria}><DocSidebar items={navigation} activeId={doc.id} title={navigationTitle} /></nav></details></noscript></div>}
+            {items.length > 0 && <div className="mobile-document-nav"><PortalIslandHost islandId="section-navigation" component="SectionNavigation" hydrate="load" props={sidebarProps}><SectionNavigation {...sidebarProps} disabled /></PortalIslandHost><noscript><details className="static-section"><summary>{siteStrings.inThisSection}</summary><nav aria-label={siteStrings.mobileDocNavAria}><DocSidebar items={navigation} activeId={doc.id} title={navigationTitle} /></nav></details></noscript></div>}
             <details className="page-outline">
               <summary>{headings.length ? strings.onThisPage : strings.pageOptions}</summary>
               <div className="page-outline-body">

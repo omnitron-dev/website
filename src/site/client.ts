@@ -36,7 +36,7 @@ function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
   return React.createElement(SearchTrigger, { full: true, locale });
 }
 
-// Keep the initial route independent of the gallery, examples and home page.
+// Keep the initial route independent of the gallery and examples.
 // Lumen retains their rendered HTML until the requested module is ready.
 const documents = {
   PrismExample: lazy(() => import('./prism-example.tsx').then(m => ({ default: m.PrismExample }))),
@@ -49,7 +49,6 @@ const documents = {
 
 const islands = {
   ...documents,
-  Home: lazy(() => import('./home.tsx').then(m => ({ default: m.Home }))),
   MobileNavigation,
   SectionNavigation,
   DocSectionNav,

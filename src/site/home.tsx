@@ -1,4 +1,5 @@
 import React from 'react';
+import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
 import { RequestTrace } from './request-trace.tsx';
 import { ConsoleGuide } from './console-guide.tsx';
 import { Button, CardActionArea, Link } from '@omnitron-dev/prism/ui';
@@ -63,7 +64,9 @@ export function Home({
         </div>
         <aside className="system-diagram" aria-labelledby="system-topology-title">
           <h2 id="system-topology-title">{copy.topologyTitle}</h2>
-          <RequestTrace overview locale={locale} />
+          <PortalIslandHost islandId="home-trace" component="RequestTrace" hydrate="load" props={{ overview: true, locale }}>
+            <RequestTrace overview locale={locale} />
+          </PortalIslandHost>
           <div className="system-tools">
             <CardActionArea component="a" href={l('/docs/lumen/overview')}>
               <strong>Lumen</strong><span>{copy.toolLumenDesc}</span>
