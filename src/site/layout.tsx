@@ -284,8 +284,11 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
       <link key={loc} rel="alternate" hrefLang={LOCALE_INFO[loc].hrefLang} href={alternateUrl(hrefs[loc])} />
     ))}
     <link rel="alternate" hrefLang="x-default" href={alternateUrl(hrefs.en)} />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-400.woff2" crossOrigin="anonymous" />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-600.woff2" crossOrigin="anonymous" />
+    {/* Start decoding the variable faces in the shared CSS before the first
+        text layout. No waiting, visibility change or dependency on hydration. */}
+    <script dangerouslySetInnerHTML={{ __html: locale === 'ru' || locale === 'uk'
+      ? "document.fonts?.load?.('600 16px Inter','AЯ').catch(()=>{});"
+      : "document.fonts?.load?.('600 16px Inter','A').catch(()=>{});" }} />
     <PrismThemeScript modeStorageKey="omnitron-theme" />
     <div className="omnitron-site" data-locale={locale}>
       <a className="skip-link" href="#main-content">{strings.skipToContent}</a>

@@ -580,9 +580,19 @@ test('the current section follows native anchors and the final short section bel
   const toc = page.locator('.lumen-doc-toc').getByRole('navigation', { name: 'Table of contents' });
   await expect(toc.locator('[aria-current=location]')).toHaveAttribute('href', '#single-app-layout');
   const link = toc.getByRole('link', { name: 'Sharing service types', exact: true });
+  const typography = () => toc.locator('li > a').evaluateAll(links => links.map(anchor => {
+    const text = document.createRange();
+    text.selectNodeContents(anchor);
+    const { width, height } = text.getBoundingClientRect();
+    const { fontFamily, fontWeight } = getComputedStyle(anchor);
+    return [fontFamily, fontWeight, width, height];
+  }));
+  await page.evaluate(() => document.fonts.ready);
+  const initial = await typography();
   await link.focus(); await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#sharing-service-types$/);
   await expect(link).toHaveAttribute('aria-current', 'location');
+  expect(await typography()).toEqual(initial);
   expect((await page.locator('#sharing-service-types').boundingBox()).y).toBeGreaterThanOrEqual((await page.locator('.site-header').boundingBox()).height);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(toc.locator('[aria-current=location]')).toHaveAttribute('href', '#conventions');
