@@ -9,11 +9,18 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41).
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
-## What shipped in 0.4.41 {#where-to-find-release-notes}
+## What shipped in 0.4.42 {#where-to-find-release-notes}
+
+- Lumen applies server-rendered styles before shared components initialize their caches. Interactive examples still load on demand.
+- Netron React and Prism can share concurrent reads within an explicit access scope. Titan reports admission counters and observes retry windows.
+- Administrators can reset metrics and operational logs separately in the CLI or Console. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- Review a local gateway change after a cold start without launching applications. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## What shipped in 0.4.41 {#release-0-4-41}
 
 | Task | What to check |
 | --- | --- |
@@ -92,7 +99,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

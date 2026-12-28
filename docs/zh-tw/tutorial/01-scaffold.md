@@ -6,7 +6,7 @@ title: "1. 建立專案骨架"
 description: "空資料夾 → 可運作的 Monorepo → 「hello world」Titan 應用程式。"
 locale: "zh-tw"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "5fe265de179bdd4d"
+canonicalSha256: "0065eb584a2c9e0b"
 ---
 
 # 步驟 1 — 建立專案骨架 {#step-1-scaffold}
@@ -105,7 +105,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.41"
+    "@omnitron-dev/titan": "0.4.42"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -184,7 +184,7 @@ api ready on http://127.0.0.1:3001
 在另一個終端機中，從工作區根目錄執行：
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.41
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.42
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

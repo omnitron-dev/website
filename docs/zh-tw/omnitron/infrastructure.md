@@ -6,7 +6,7 @@ title: "基礎設施"
 description: "Postgres / Redis / S3 / 自訂容器的宣告式佈建。"
 locale: "zh-tw"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # 基礎設施 {#infrastructure}
@@ -660,7 +660,7 @@ omnitron --json infra ingress configure host.json
 | `omnitron --json infra ingress rollback-takeover <manifest>` | 在任何第二個租戶加入前，回溯初始序號為 1 的舊版來源交接 |
 | `omnitron --json infra ingress recover` | 在發生當機後，完成或回溯中斷的發佈或接管日誌 |
 
-若要在部署期間將單一租戶置於維護模式而不干擾其他租戶，請保留其網域、TLS 與 `reservedPorts`，並將其 locations 替換為 `[{ "path": "/", "deny": 503 }]`（會回應 `503`、`Retry-After: 60`、`Cache-Control: no-store`）。若要從應用程式擁有的主機網路來源進行初始遷移，請在第一次 `validate`/`apply` 時提供 `takeover` 描述子（`containerId`、`containerName`、`expectedLabels` 以及鎖定的分葉 DER `certificateSha256` 探針）；`stack start --infrastructure preserve --dry-run` 會在 `retainedIngress` 下追蹤已驗證的前身。請參閱 [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md)。
+若要在部署期間將單一租戶置於維護模式而不干擾其他租戶，請保留其網域、TLS 與 `reservedPorts`，並將其 locations 替換為 `[{ "path": "/", "deny": 503 }]`（會回應 `503`、`Retry-After: 60`、`Cache-Control: no-store`）。若要從應用程式擁有的主機網路來源進行初始遷移，請在第一次 `validate`/`apply` 時提供 `takeover` 描述子（`containerId`、`containerName`、`expectedLabels` 以及鎖定的分葉 DER `certificateSha256` 探針）；`stack start --infrastructure preserve --dry-run` 會在 `retainedIngress` 下追蹤已驗證的前身。請參閱 [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md)。
 
 ## 保留的基礎設施繫結 {#retained-infrastructure-bindings}
 

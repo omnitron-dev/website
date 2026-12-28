@@ -6,7 +6,7 @@ title: "Riferimento token e RPC"
 description: "Tutti i token di iniezione e i servizi RPC esposti da ciascun modulo."
 locale: "it"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "a1737dff369ac0c4"
+canonicalSha256: "6579ad86c739b8a4"
 ---
 
 # Riferimento token e RPC {#tokens-rpc-reference}
@@ -334,7 +334,7 @@ Netron all'esterno, oppure proteggila con un middleware riservato alle chiamate 
 
 ## Metodi RPC di Health {#health-rpc-surface--health100}
 
-Interroga `Health@1.0.0` per ottenere un report completo o verificare liveness e readiness. L'[implementazione del servizio](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts) dichiara quali metodi accettano chiamate anonime.
+Interroga `Health@1.0.0` per ottenere un report completo o verificare liveness e readiness. L'[implementazione del servizio](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan-health/src/health.rpc-service.ts) dichiara quali metodi accettano chiamate anonime.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

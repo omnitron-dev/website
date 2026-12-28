@@ -6,16 +6,23 @@ title: "リリースノート"
 description: "Omnitronでリリースされた機能、対応するソースの確認場所、およびアップグレードの計画方法について説明します。"
 locale: "ja"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # リリースノート {#release-notes}
 
-[APIインデックス](../reference/api-index.mdx)では、[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41)に含まれる35のパッケージを網羅しています。
+[APIインデックス](../reference/api-index.mdx)では、[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42)に含まれる35のパッケージを網羅しています。
 このページでは、セットアップ、アプリケーションコード、および運用に影響する主な変更点をまとめています。
-すべてのリリース内容については、[完全な変更履歴](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md)をご覧ください。
+すべてのリリース内容については、[完全な変更履歴](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md)をご覧ください。
 
-## 0.4.41のリリース内容 {#where-to-find-release-notes}
+## 0.4.42のリリース内容 {#where-to-find-release-notes}
+
+- Lumen は共有コンポーネントがキャッシュを初期化する前にサーバーのスタイルを適用します。対話型のサンプルは必要に応じて読み込まれます。
+- Netron React と Prism は、明示したアクセス範囲内で同時に発生した読み取り要求をまとめられます。Titan は要求の受け入れ状況をカウンターで示し、再試行までの待機時間を守ります。
+- 管理者は CLI または Console でメトリクスと運用ログを個別に消去できます。 [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- コールドスタート後にアプリを起動せずにローカルゲートウェイの変更を確認できます。 [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## 0.4.41のリリース内容 {#release-0-4-41}
 
 | タスク | 確認事項 |
 | --- | --- |
@@ -90,7 +97,7 @@ canonicalSha256: "df3989a300d0c400"
 | ノードがストレージアラートを発生させた原因を調べる | Consoleで、アラートを報告したLinuxノードのRAIDおよびNVMeの観測情報を確認します。[ホストストレージの健全性](../omnitron/diagnostics.md#host-storage-health) |
 | ドキュメントサイトを構築する | Lumenは並列レンダリング中にページ間で処理を一時譲渡し、レンダラーを読み込むことなく公開済みの世代を提供できます。[大規模コーパスのレンダリング](../lumen/architecture.md#rendering-a-large-corpus) |
 
-本リリースには、コントローラーの更新、リリース保持、Netron React、およびPrismに関する変更も含まれます。完全な一覧および過去のリリースについては、[リポジトリのCHANGELOG](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md)をご覧ください。
+本リリースには、コントローラーの更新、リリース保持、Netron React、およびPrismに関する変更も含まれます。完全な一覧および過去のリリースについては、[リポジトリのCHANGELOG](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md)をご覧ください。
 
 ## インストール環境とソースの対応を確認する {#versioning-policy}
 

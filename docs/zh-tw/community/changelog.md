@@ -6,17 +6,24 @@ title: "版本發行說明"
 description: "Omnitron 的更新內容、對應原始碼位置，以及如何規劃升級。"
 locale: "zh-tw"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # 版本發行說明 {#release-notes}
 
 [API 索引](../reference/api-index.mdx)涵蓋了
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41) 中的 35 個套件。
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42) 中的 35 個套件。
 本頁重點介紹會影響設定、應用程式碼與維運的變更。
-如需查看每個版本的完整記錄，請參閱[完整變更日誌](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md)。
+如需查看每個版本的完整記錄，請參閱[完整變更日誌](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md)。
 
-## 0.4.41 更新內容 {#where-to-find-release-notes}
+## 0.4.42 更新內容 {#where-to-find-release-notes}
+
+- Lumen 會在共用元件初始化快取之前套用伺服器端樣式。互動式範例仍會視需要載入。
+- Netron React 和 Prism 可以在明確指定的存取範圍內合併同時發出的讀取要求。Titan 提供要求准入計數，並遵守重試等候時間。
+- 管理員可透過 CLI 或 Console 分別清除指標和作業記錄。 [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- 冷啟動後，無須啟動應用程式即可檢查本機閘道器的變更。 [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## 0.4.41 更新內容 {#release-0-4-41}
 
 | 任務 | 檢查項目 |
 | --- | --- |
@@ -91,7 +98,7 @@ canonicalSha256: "df3989a300d0c400"
 | 找出節點發出儲存警報的原因 | 在 Console 中檢視回報該問題的 Linux 節點之 RAID 與 NVMe 觀測資料。[主機儲存健康狀態](../omnitron/diagnostics.md#host-storage-health) |
 | 建置說明文件網站 | Lumen 在平行算繪期間會在各頁面之間讓出執行權，並可在不載入算繪器的情況下提供已發佈的世代版本。[算繪大型語料庫](../lumen/architecture.md#rendering-a-large-corpus) |
 
-此版本亦涵蓋控制器更新、版本保留、Netron React 與 Prism 的變更。如需完整清單與較早版本資訊，請參閱[儲存庫變更日誌](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md)。
+此版本亦涵蓋控制器更新、版本保留、Netron React 與 Prism 的變更。如需完整清單與較早版本資訊，請參閱[儲存庫變更日誌](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md)。
 
 ## 將安裝項目對應至其原始碼 {#versioning-policy}
 

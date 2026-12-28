@@ -6,7 +6,7 @@ title: "6. Dağıtım"
 description: "Öğretici API'yi ve portalı paketleyin, veritabanı geçişlerini uygulayın ve her ikisini de tek bir HTTPS kaynağı üzerinden sunun."
 locale: "tr"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "bc8f66debbbfd85c"
+canonicalSha256: "7aeae3294305b529"
 ---
 
 # Adım 6 — Dağıtım {#step-6-deploy}
@@ -19,7 +19,7 @@ API'yi ve portalı tek bir ana makinede çalıştırın. Caddy, TLS'i sonlandır
 `pnpm-workspace.yaml` dosyasında `injectWorkspacePackages: true` ayarını yapın. Dağıtım dizinine ulaşabilmesi için geçiş CLI'ını API'nin çalışma zamanı bağımlılığı olarak kurun.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.41
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.42
 pnpm install
 ```
 

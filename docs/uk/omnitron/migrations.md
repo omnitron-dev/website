@@ -5,7 +5,7 @@ title: "Міграції баз даних"
 description: "Визначайте, перевіряйте та виконуйте міграції баз даних через спільний API та CLI Omnitron."
 locale: "uk"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "2151783160b26999"
+canonicalSha256: "41c9c274754ecbd0"
 ---
 
 # Міграції баз даних {#database-migrations}
@@ -340,7 +340,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 Запустіть Pipeline кваліфікації відновлення в ізольованому QA, відпрацюйте
 нові записи та перевірте зворотний реліз на цих рядках. Збережіть ідентифікатор
 успішного запуску та коміт проби. Дивіться
-[вимоги до доказів релізу](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/README.md#check-three-issued-releases-offline).
+[вимоги до доказів релізу](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Перевірені адитивні міграції PostgreSQL і власник даних {#reviewed-additive-postgres-migrations}
 
@@ -408,7 +408,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Виконують перевірені переходи зі збереженням міграцій і обчислюють канонічні дайджести перевірки SHA-256 |
 | `reviewRegistryCliRelease` | Перевіряють історичні програми міграцій, випущені з реєстру, за зафіксованими даними вихідного коду, SDK та lockfile (`RegistryCliReleaseRequest`) |
 
-Дивіться [контракт встановленого власника даних](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/PRESERVED-MIGRATIONS.md),
+Дивіться [контракт встановленого власника даних](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md),
 щоб дізнатися про режими відмов, правила узгодження та межі відновлення.
 
 ## Програмне використання та межі відповідальності {#programmatic-use-and-responsibility-boundaries}

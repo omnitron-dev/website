@@ -5,7 +5,7 @@ title: "Робочий простір SSH"
 description: "Кілька вкладок SSH через Xec із закріпленими ключами хоста, актуальною авторизацією та обмеженими сесіями, спільними з CLI."
 locale: "uk"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "c350a530cfc25523"
+canonicalSha256: "4391ff912bf6ab06"
 ---
 
 # Робочий простір SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ canonicalSha256: "c350a530cfc25523"
 
 ## Межа інтеграції {#integration-boundary}
 
-Опублікований Omnitron CLI використовує `SSHClient` із пакета `@xec-sh/ssh` від Xec. [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json) оголошує версію `^0.13.10` як для SSH-пакета, так і для основного пакета Xec. [Контрольний список релізу](./release-readiness.md) пояснює, як кваліфікувати оновлення середовища виконання перед його активацією на контролері.
+Опублікований Omnitron CLI використовує `SSHClient` із пакета `@xec-sh/ssh` від Xec. [Omnitron 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/package.json) оголошує версію `^0.13.10` як для SSH-пакета, так і для основного пакета Xec. [Контрольний список релізу](./release-readiness.md) пояснює, як кваліфікувати оновлення середовища виконання перед його активацією на контролері.
 
 Драйвер термінала використовує API спільного клієнта для перевірки ключа хоста, `connect` і
 `requestShell`. Його посилання на з’єднання надає події життєвого циклу; безпосереднє

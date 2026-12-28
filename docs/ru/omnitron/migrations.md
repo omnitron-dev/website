@@ -5,7 +5,7 @@ title: "Миграции баз данных"
 description: "Определяйте, проверяйте и выполняйте миграции баз данных через общий API и CLI Omnitron."
 locale: "ru"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "2151783160b26999"
+canonicalSha256: "41c9c274754ecbd0"
 ---
 
 # Миграции баз данных {#database-migrations}
@@ -315,7 +315,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` проверяет закреплённые параметры профиля esbuild (`EsbuildProfile`, `EsbuildPins`) во всех артефактах релиза.
 - `verifyRecoveryTranscript(input)` сверяет записанную стенограмму восстановления с ожидаемыми результатами квалификации (`RecoveryQualificationExpected`).
 
-Даже успешный аудит исходного кода не отменяет необходимости убедиться в совместимости на уровне данных. Запустите квалификационный Pipeline восстановления в изолированной среде QA, выполните новые операции записи и проверьте работу возвратного релиза с этими строками. Сохраните идентификатор успешного запуска и пробный коммит. Подробнее см. в [требованиях к свидетельствам релиза](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/README.md#check-three-issued-releases-offline).
+Даже успешный аудит исходного кода не отменяет необходимости убедиться в совместимости на уровне данных. Запустите квалификационный Pipeline восстановления в изолированной среде QA, выполните новые операции записи и проверьте работу возвратного релиза с этими строками. Сохраните идентификатор успешного запуска и пробный коммит. Подробнее см. в [требованиях к свидетельствам релиза](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Рецензируемые аддитивные миграции PostgreSQL и владелец данных {#reviewed-additive-postgres-migrations}
 
@@ -354,7 +354,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Выполняет рецензированные переходы сохраняемых миграций и вычисляет канонические SHA-256-дайджесты рецензирования |
 | `reviewRegistryCliRelease` | Проверяет исторические программы миграций, выпущенные из реестра, на соответствие исходникам, SDK и закреплениям lock-файла (`RegistryCliReleaseRequest`) |
 
-Режимы сбоев, правила согласования и границы восстановления описаны в [контракте установленного владельца данных](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/PRESERVED-MIGRATIONS.md).
+Режимы сбоев, правила согласования и границы восстановления описаны в [контракте установленного владельца данных](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md).
 
 ## Программное использование и границы ответственности {#programmatic-use-and-responsibility-boundaries}
 

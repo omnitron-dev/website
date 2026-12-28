@@ -6,7 +6,7 @@ title: "Thème"
 description: "Palette, typographie, ombres, mode sombre, préréglages."
 locale: "fr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "f22ea63bcdecddf8"
+canonicalSha256: "aca94719b72c0a84"
 ---
 
 # Thème {#theme}
@@ -222,7 +222,7 @@ enregistrée. Le rechargement de la page supprime également le brouillon.
 Pour enregistrer une préférence distante, attendez que le serveur accepte le
 brouillon, puis appliquez les valeurs confirmées avec
 `useSettingsStore.getState().updateSettings(values)`. Si l'enregistrement
-échoue, conservez le brouillon disponible pour réessayer. [Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+échoue, conservez le brouillon disponible pour réessayer. [Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/prism/src/core/provider.tsx)
 
 ### Prévention du flash de mauvais thème (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

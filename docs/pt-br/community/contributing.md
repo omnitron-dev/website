@@ -6,7 +6,7 @@ title: "Como contribuir"
 description: "Configure o repositório de código-fonte ou de documentação e verifique uma alteração específica."
 locale: "pt-br"
 canonicalId: "community/contributing"
-canonicalSha256: "2bb8ee6922de33de"
+canonicalSha256: "a826583711d6ed51"
 ---
 
 # Como contribuir {#contributing}
@@ -277,7 +277,7 @@ pnpm exec xec release <version> --prepare
 
 Esse comando confirma versões públicas sincronizadas, compila e verifica os pacotes compactados em uma exportação isolada do código-fonte e cria uma tag anotada local após a aceitação de consumo. A publicação utiliza esses pacotes aceitos. A comparação independente de builds, a CI e a transição/reversão nativa pertencem à qualificação de runtime separada descrita abaixo; a publicação no npm não exige essa qualificação nem ativa uma instalação.
 
-O produtor compila e congela seu runtime uma única vez. O Xec empacota cada pacote público uma vez, adiciona a proveniência exata do código-fonte, valida o resultado e retém o lote imutável antes da aceitação de consumo. As verificações de consumo leem exatamente esses mesmos bytes de arquivo; elas nunca geram um pacote substituto. Esse contrato exige o Xec Ops publicado. Para o Omnitron 0.4.41, o workspace e a CLI fixam pacotes Xec compatíveis em `^0.13.10`. Mantenha o lockfile versionado.
+O produtor compila e congela seu runtime uma única vez. O Xec empacota cada pacote público uma vez, adiciona a proveniência exata do código-fonte, valida o resultado e retém o lote imutável antes da aceitação de consumo. As verificações de consumo leem exatamente esses mesmos bytes de arquivo; elas nunca geram um pacote substituto. Esse contrato exige o Xec Ops publicado. Para o Omnitron 0.4.42, o workspace e a CLI fixam pacotes Xec compatíveis em `^0.13.10`. Mantenha o lockfile versionado.
 
 Se a aceitação falhar, repita `--prepare` a partir do mesmo commit limpo e das mesmas entradas. O Xec verifica `producer.json` e todos os arquivos compactados e, em seguida, executa a aceitação em um snapshot limpo contendo apenas o código-fonte. Ele instala as ferramentas de verificação, mas não recompila o produtor. O `release.json` final só é gravado após o sucesso da aceitação e da limpeza. Uma entrada alterada ou um arquivo corrompido resulta em uma recusa explícita, e não em uma falha de cache que inicia outra compilação silenciosamente.
 

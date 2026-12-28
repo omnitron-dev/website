@@ -6,7 +6,7 @@ title: "CLI 參考"
 description: "依任務查詢命令、檢視審查所授權的內容，並尋找對應的操作人員指南。"
 locale: "zh-tw"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # CLI 參考 {#cli-reference}
@@ -80,7 +80,7 @@ omnitron stack status reports dev --wait-healthy 60
 | **堆疊** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **應用程式生命週期與監看** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **資訊與系統** | `list`（別名 `ls`）, `status`, `config`, `init`, `system`, `audit` |
-| **監控** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **監控** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **擴縮** | `scale` |
 | **診斷** | `doctor`, `inspect`, `exec`, `env` |
 | **資料庫結構描述** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -390,6 +390,7 @@ SDK 監看使用 Xec Loader 進行檔案系統觀測。從 Omnitron 0.4.9 開始
 | `omnitron stack diagnose <project> <stack>` | 啟動前的唯讀先決條件檢查與規劃變更 |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | 管理員預覽或確認[保留的容器觀測結果](#revalidate-local)。會依現況維持應用程式停止或執行。 |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | 管理員在具有保留容器的執行中本機工作樹（working-tree）堆疊上，預覽或確認[本機閘道器 Lua 重新載入](#reload-local-gateway)（`--revalidate` 會在 Docker 重新啟動後進行檢查）。 |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [冷啟動後，無須啟動應用程式即可檢查本機閘道器的變更。](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | 從已設定的存放區擷取遺失的版本、檢查目標准入（admission），並在本機或遠端堆疊上暫存封存檔 |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | 啟動堆疊。明確指定的版本會成為持久化的本機選擇，後續啟動會重複使用該版本。 |
 | `omnitron stack start <project> <stack> --working-tree` | 從已註冊的原始碼啟動已停止的本機堆疊並清除其版本選擇。僅限版本的堆疊會拒絕此選項。 |
@@ -439,6 +440,8 @@ omnitron --json stack reload-gateway sample dev \
 ```
 
 重新載入會測試 OpenResty 組態、在 `~/.omnitron/gateway-reloads/<container-id>/checkout.json` 下記錄私密意圖收據、傳送一次 `HUP` 訊號、等待同一 master 下的替換背景工作程序（worker），並僅在 `launch` 為 `renew` 時續期已儲存的啟動核准。如果確認期間遺失 RPC 確認回應，CLI 會以非零狀態結束並回傳 `outcome: "unknown"`，且不會自動重試；在採取其他動作前，請先檢查堆疊並再次預覽。
+
+若本機堆疊已停用，請在 `--retained-stop <uuid>` 指定透過 `--keep-infrastructure` 完成且仍有效的停止作業 UUID。請勿同時使用 `--revalidate`。核對所有保留容器的 ID 和啟動時間，以及 Lua 雜湊值。確認時保留相同的提交和停止作業 UUID，並加上 `--review <digest>`。應用程式仍維持停止狀態。閘道器回執不授予移轉 SDK 或資料庫的權限。
 
 ### 使用保留的基礎設施重新啟動 {#restart-with-preserved-infrastructure}
 
@@ -577,6 +580,18 @@ omnitron --json logs sample/production/api --node worker-1 --grep 'auth\.login'
 | 選項 | 效果 |
 | --- | --- |
 | `--local-postgres-waits` | 使用本機控制平面 PostgreSQL 設定檔檢查彙總等待時間與資料表計數器 |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+管理員可透過 CLI 或 Console 分別清除指標和作業記錄。
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+管理員可使用預設選項 `--dry-run` 查看所選歷程記錄的大小。`--scope` 可設為 `metrics`、`logs` 或 `both`。重設會永久刪除控制器 PostgreSQL 資料庫中所有應用程式的所選歷程記錄，包含同步副本。稽核記錄、檔案與遠端資料庫均會保留。重設後仍可能出現佇列中的記錄和新記錄。
+
+請在兩分鐘內使用相同的工作階段與範圍，透過 `--review <uuid>` 確認一次。若未收到回應，請使用相同範圍與 `--receipt <uuid>` 查詢回執。請勿重新執行重設。
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

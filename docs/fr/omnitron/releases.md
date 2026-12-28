@@ -5,7 +5,7 @@ title: "Versions et vérification"
 description: "Construisez à partir de commits de projet et de runtime épinglés, vérifiez les artefacts, attestez sur une stack et conservez un chemin de récupération."
 locale: "fr"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Versions et vérification {#releases-and-verification}
@@ -1111,7 +1111,7 @@ Pour une stack locale sur arborescence de travail avec des conteneurs préservé
 
 `omnitron fleet publish-assets` conserve séparément les actifs publics immuables. Choisissez un identifiant de nœud ou `--local` et fournissez `--request` avec le propriétaire et les inventaires sources figés. Le reçu rapporte les fichiers ajoutés et réutilisés. Cela permet de maintenir les anciens segments hachés accessibles aux navigateurs lors d'un basculement.
 
-Le protocole de déploiement utilise des commandes destinataires masquées exécutées en tant que compte de service enrôlé avec des descripteurs d'archive privés `0600` (`O_CREAT|O_EXCL|O_NOFOLLOW`, limite de 512 Mio) et des vérifications d'identité de descripteur avant publication : `omnitron fleet verify-published` vérifie les deux arborescences applicatives installées et la preuve du propriétaire, `omnitron fleet probe-static` vérifie le compte de service et le répertoire de verrouillage privé, `omnitron fleet receive-static` diffuse et valide l'archive sur l'entrée standard, `omnitron fleet review-static` inspecte la preuve de refus en lecture seule, `omnitron fleet select-static` vérifie ou bascule le sélecteur direct, et `omnitron fleet gateway-operation` gère une publication approuvée. Exécutez le workflow de déploiement examiné plutôt que d'appeler ces workers manuellement. Consultez le [guide de mise à niveau d'hôte](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+Le protocole de déploiement utilise des commandes destinataires masquées exécutées en tant que compte de service enrôlé avec des descripteurs d'archive privés `0600` (`O_CREAT|O_EXCL|O_NOFOLLOW`, limite de 512 Mio) et des vérifications d'identité de descripteur avant publication : `omnitron fleet verify-published` vérifie les deux arborescences applicatives installées et la preuve du propriétaire, `omnitron fleet probe-static` vérifie le compte de service et le répertoire de verrouillage privé, `omnitron fleet receive-static` diffuse et valide l'archive sur l'entrée standard, `omnitron fleet review-static` inspecte la preuve de refus en lecture seule, `omnitron fleet select-static` vérifie ou bascule le sélecteur direct, et `omnitron fleet gateway-operation` gère une publication approuvée. Exécutez le workflow de déploiement examiné plutôt que d'appeler ces workers manuellement. Consultez le [guide de mise à niveau d'hôte](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Pour les migrations PostgreSQL additives nécessitant la mise en attente d'une version de retour compatible avec le même SDK (`xec recovery-handlers`), la vérification des programmes de migration historiques du registre (`reviewRegistryCliRelease`) et la coordination d'un propriétaire de données PostgreSQL enrôlé (`xec migrate-release`), consultez [Migrations PostgreSQL additives examinées](./migrations.md#reviewed-additive-postgres-migrations).
 

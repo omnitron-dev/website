@@ -6,7 +6,7 @@ title: "CLI 레퍼런스"
 description: "작업별로 명령을 찾아보고, 검토에서 승인되는 항목을 확인하며, 해당하는 운영자 가이드를 찾습니다."
 locale: "ko"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # CLI 레퍼런스 {#cli-reference}
@@ -80,7 +80,7 @@ omnitron stack status reports dev --wait-healthy 60
 | **스택** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **앱 수명 주기 및 감시** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **정보 및 시스템** | `list` (별칭 `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **모니터링** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **모니터링** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **스케일링** | `scale` |
 | **진단** | `doctor`, `inspect`, `exec`, `env` |
 | **데이터베이스 스키마** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -391,6 +391,7 @@ SDK 감시는 파일 시스템 관찰을 위해 Xec Loader를 사용합니다. O
 | `omnitron stack diagnose <project> <stack>` | 시작 전 읽기 전용 사전 요구 사항 점검 및 계획된 변경 사항 확인 |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | [보존된 컨테이너 관측 결과](#revalidate-local)에 대한 관리자 미리보기 또는 확정. 애플리케이션은 확인된 상태 그대로 중지되거나 실행 중으로 유지됩니다. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | 보존된 컨테이너가 있는 실행 중인 로컬 작업 트리 스택에서 [로컬 게이트웨이 Lua 다시 로드](#reload-local-gateway)에 대한 관리자 미리보기 또는 확정(`--revalidate`는 Docker 재시작 이후에 확인합니다). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [콜드 스타트 후 애플리케이션을 실행하지 않고 로컬 게이트웨이 변경 사항을 검토합니다.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | 구성된 저장소에서 누락된 릴리스를 가져오고, 대상 허용 여부를 확인하며, 로컬 또는 원격 스택에 아카이브를 스테이징합니다 |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | 스택을 시작합니다. 명시적 릴리스는 지속적인 로컬 선택 항목이 되며, 이후 시작 시 이를 재사용합니다. |
 | `omnitron stack start <project> <stack> --working-tree` | 등록된 소스에서 중지된 로컬 스택을 시작하고 릴리스 선택을 지웁니다. 릴리스 전용 스택에서는 이 옵션을 거부합니다. |
@@ -440,6 +441,8 @@ omnitron --json stack reload-gateway sample dev \
 ```
 
 다시 로드는 OpenResty 구성을 테스트하고, `~/.omnitron/gateway-reloads/<container-id>/checkout.json` 아래에 비공개 의도 영수증(intent receipt)을 기록하며, `HUP` 시그널을 한 번 전송하고, 동일한 마스터 프로세스 아래에서 교체 워커를 기다린 뒤, `launch`가 `renew`일 때만 저장된 시작 승인을 갱신합니다. 확정 중 RPC 승인 응답이 유실되면 CLI는 `outcome: "unknown"`과 함께 0이 아닌 종료 코드로 종료되며 자동으로 재시도하지 않습니다. 다른 조치를 취하기 전에 스택을 검사하고 미리보기를 다시 실행하세요.
+
+비활성화된 로컬 스택에서는 `--keep-infrastructure`로 완료한 유효한 중지 작업의 UUID를 `--retained-stop <uuid>`에 지정합니다. `--revalidate`는 함께 사용할 수 없습니다. 보존한 모든 컨테이너의 ID와 시작 시각, Lua 해시를 확인하세요. 같은 커밋과 중지 UUID에 `--review <digest>`를 추가해 확정합니다. 애플리케이션은 중지 상태로 유지됩니다. 게이트웨이 처리 내역으로 SDK 또는 데이터베이스 마이그레이션을 승인할 수 없습니다.
 
 ### 보존된 인프라로 재시작 {#restart-with-preserved-infrastructure}
 
@@ -578,6 +581,18 @@ omnitron --json logs sample/production/api --node worker-1 --grep 'auth\.login'
 | 옵션 | 동작 |
 | --- | --- |
 | `--local-postgres-waits` | 로컬 컨트롤 플레인 PostgreSQL 프로파일을 사용하여 집계된 대기(waits) 및 테이블 카운터 검사 |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+관리자는 CLI 또는 Console에서 메트릭과 운영 로그를 따로 지울 수 있습니다.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+관리자는 기본 옵션인 `--dry-run`으로 선택한 기록의 크기를 확인할 수 있습니다. `--scope`에는 `metrics`, `logs`, `both` 중 하나를 지정합니다. 초기화하면 동기화된 사본을 포함해 컨트롤러의 PostgreSQL 데이터베이스에 있는 모든 애플리케이션의 해당 기록이 영구적으로 삭제됩니다. 감사 기록, 파일, 원격 데이터베이스는 유지됩니다. 초기화 후 대기열에 있던 항목과 새 항목이 나타날 수 있습니다.
+
+같은 세션과 범위에서 2분 안에 `--review <uuid>`로 한 번만 확정하세요. 응답을 받지 못했다면 같은 범위로 `--receipt <uuid>`를 사용해 처리 내역을 확인하세요. 초기화를 반복하지 마세요.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

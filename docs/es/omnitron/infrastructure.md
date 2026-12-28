@@ -6,7 +6,7 @@ title: "Infraestructura"
 description: "Aprovisionamiento declarativo de Postgres / Redis / S3 / contenedores personalizados."
 locale: "es"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Infraestructura {#infrastructure}
@@ -773,7 +773,7 @@ gestionado por la aplicación, proporciona un descriptor `takeover` (`containerI
 `expectedLabels` y sonda de `certificateSha256` DER de hoja fijada) en el primer
 `validate`/`apply`; `stack start --infrastructure preserve --dry-run` registra
 el predecesor verificado bajo `retainedIngress`. Consulta
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Enlaces de infraestructura retenidos {#retained-infrastructure-bindings}
 

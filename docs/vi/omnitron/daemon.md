@@ -6,7 +6,7 @@ title: "Tiến trình nền (Daemon)"
 description: "Trình giám sát chạy dài hạn — vòng đời, trạng thái và bề mặt RPC của nó."
 locale: "vi"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "b3b1ebe167fa0d69"
+canonicalSha256: "ab14056d2b8b2099"
 ---
 
 # Tiến trình nền Daemon {#daemon}
@@ -255,7 +255,7 @@ Cổng Console ghi đè `X-Forwarded-For` và `X-Real-IP` trên HTTP và WebSock
 
 Daemon đăng ký `@Service({ name: 'OmnitronDaemon' })` trên
 bus Netron. Đã được xác minh từ
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Daemon kiểm tra các vai trò sau cho mỗi yêu cầu.
 

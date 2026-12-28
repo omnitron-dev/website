@@ -5,7 +5,7 @@ title: "Releases und Verifizierung"
 description: "Aus fixierten Projekt- und Runtime-Commits bauen, Artefakte verifizieren, auf einem Stack attestieren und einen Wiederherstellungspfad bewahren."
 locale: "de"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Releases und Verifizierung {#releases-and-verification}
@@ -1217,7 +1217,7 @@ Für einen lokalen Working-Tree-Stack mit erhaltenen Containern siehe [`omnitron
 `omnitron fleet publish-assets` bewahrt separat unveränderliche öffentliche Assets auf. Wählen Sie eine Node-ID oder `--local` und geben Sie `--request` mit dem Owner und den fixierten Quell-Inventaren an. Der Beleg meldet hinzugefügte und wiederverwendete Dateien. So bleiben alte gehashte Chunks für Browser über ein Umschalten hinweg verfügbar.
 
 Das Deployment-Protokoll verwendet versteckte Empfängerbefehle, die als registriertes Dienstkonto mit privaten `0600`-Archiv-Deskriptoren (`O_CREAT|O_EXCL|O_NOFOLLOW`, 512 MiB-Limit) und Deskriptor-Identitätsprüfungen vor der Veröffentlichung ausgeführt werden:
-`omnitron fleet verify-published` verifiziert beide installierten Anwendungsbäume und den Owner-Nachweis, `omnitron fleet probe-static` prüft das Dienstkonto und das private Sperrverzeichnis, `omnitron fleet receive-static` streamt und validiert das Archiv über stdin, `omnitron fleet review-static` inspiziert den Ablehnungsnachweis schreibgeschützt, `omnitron fleet select-static` prüft oder schaltet den direkten Selektor um, und `omnitron fleet gateway-operation` wickelt eine genehmigte Veröffentlichung ab. Führen Sie den geprüften Deployment-Workflow aus, anstatt diese Worker manuell aufzurufen. Siehe den [Host-Upgrade-Leitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+`omnitron fleet verify-published` verifiziert beide installierten Anwendungsbäume und den Owner-Nachweis, `omnitron fleet probe-static` prüft das Dienstkonto und das private Sperrverzeichnis, `omnitron fleet receive-static` streamt und validiert das Archiv über stdin, `omnitron fleet review-static` inspiziert den Ablehnungsnachweis schreibgeschützt, `omnitron fleet select-static` prüft oder schaltet den direkten Selektor um, und `omnitron fleet gateway-operation` wickelt eine genehmigte Veröffentlichung ab. Führen Sie den geprüften Deployment-Workflow aus, anstatt diese Worker manuell aufzurufen. Siehe den [Host-Upgrade-Leitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Für additive PostgreSQL-Migrationen, die das Staging eines kompatiblen Same-SDK-Rückkehr-Releases (`xec recovery-handlers`), die Verifizierung historischer Registry-Migrationsprogramme (`reviewRegistryCliRelease`) und die Koordination eines registrierten PostgreSQL-Daten-Owners (`xec migrate-release`) erfordern, siehe [Geprüfte additive PostgreSQL-Migrationen](./migrations.md#reviewed-additive-postgres-migrations).
 

@@ -6,7 +6,7 @@ title: "3. Kimlik Doğrulama"
 description: "Kısa ömürlü bir erişim token'ı üretin, bir veritabanı oturumuna bağlayın ve Netron çağrılarında rolleri zorunlu kılın."
 locale: "tr"
 canonicalId: "tutorial/auth"
-canonicalSha256: "08ebf6f0264dbdae"
+canonicalSha256: "05bdd792bc0665ff"
 ---
 
 # Adım 3 — Oturum açma ve istekleri yetkilendirme {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Kullanıcı bir kez oturum açar ve sonraki isteklerde bir bearer token sunar. O
 Çalışma alanı kök dizininden, doğrulayıcıyı, parola hash aracını ve token üreticisini API uygulamasına kurun.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.41 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.42 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

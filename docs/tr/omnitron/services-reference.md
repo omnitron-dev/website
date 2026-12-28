@@ -6,7 +6,7 @@ title: "Servisler referansı"
 description: "Daemon tarafından sunulan tüm RPC servisleri — adlar, metotlar ve roller."
 locale: "tr"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Servisler referansı {#services-reference}
@@ -54,7 +54,7 @@ Bu kontrol, daemon'dan ve içe aktarılan Titan sağlık servisinden her servis 
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Kontrol düzlemi okumaları, kısıtlı onarım ve yalnızca makineye özgü tatbikat işlemleri |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Kimlik doğrulamalı aktarıcı istatistikleri |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (okuma); operator/admin (veri alımı) |
 
 Küme katılımı denetleyicilerde, çalışan düğümlerde ve tek başına çalışan daemon'larda sunulur:
@@ -464,6 +464,8 @@ Web uygulaması bunu ana makine bilgi kartı (host-info card) için kullanır.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()`, aktarım (relay) istatistiklerini master üzerindeki yetkili okuyuculara ve makine eşlerine döndürür. Worker'lar, günlük ve metrik çoğaltması için kimliği doğrulanmış `OmnitronSync` protokolünü kullanır. Bir denetleyici, işlenmiş (committed) verileri onaylar. Bkz. [çoğaltma kanıtları](./cluster.md).
+
+Yöneticiler `previewReset({ scope })` ile etkilenecek tabloları inceler ve `resetHistory({ scope, review })` ile onaylar. Denetleyici makbuzu aynı işlemde kaydeder. Makbuzu `resetReceipt({ scope, review })` ile alın. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

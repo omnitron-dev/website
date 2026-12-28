@@ -6,7 +6,7 @@ title: "Infrastruktur"
 description: "Deklarative Bereitstellung von Postgres-, Redis-, S3- und benutzerdefinierten Containern."
 locale: "de"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Infrastruktur {#infrastructure}
@@ -693,7 +693,7 @@ Host-Netzwerk-Origin einen `takeover`-Deskriptor (`containerId`, `containerName`
 `expectedLabels` sowie die fixierte Leaf-DER-`certificateSha256`-Probe) beim ersten
 `validate`/`apply` an; `stack start --infrastructure preserve --dry-run` erfasst
 den verifizierten Vorgänger unter `retainedIngress`. Siehe
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Beibehaltene Infrastruktur-Bindings {#retained-infrastructure-bindings}
 

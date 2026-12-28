@@ -5,7 +5,7 @@ title: "Архитектура Lumen"
 description: "Проследите путь документа через разбор, проекцию доступа, статический рендеринг, локальный поиск и активацию в браузере."
 locale: "ru"
 canonicalId: "lumen/architecture"
-canonicalSha256: "e282d011c24b0fc5"
+canonicalSha256: "07df836c21569793"
 ---
 
 # Архитектура Lumen {#lumen-architecture}
@@ -111,7 +111,7 @@ Mermaid также является отдельной нагрузкой в б�
 `singleClientStylesheet: true` и `compactCodeLines: true` дедуплицируют общие
 CSS и обёртки строк между страницами. Программные потребители оборачивают загрузку корпуса,
 проверки и рендеринг в `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Статический рендерер](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
+[Статический рендерер](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Форматы и точки входа среды выполнения {#formats-and-runtime-entry-points}
 

@@ -6,7 +6,7 @@ title: "Webkonsole"
 description: "Finden Sie die richtige Anwendung, werten Sie Readiness und Metriken gemeinsam aus und vergleichen Sie eine Console-Ansicht mit einer schreibgeschützten CLI-Prüfung."
 locale: "de"
 canonicalId: "omnitron/console"
-canonicalSha256: "9387b667b80ddd36"
+canonicalSha256: "1f83bd3986707b61"
 ---
 
 # Webkonsole {#web-console}
@@ -20,7 +20,7 @@ Console läuft, öffnen Sie die URL aus diesem Bericht und melden Sie sich an. D
 `omnitron webapp open` kann zudem eine temporäre Console starten, falls sie angehalten ist.
 Verwenden Sie den Status-Befehl für eine schreibgeschützte Prüfung.
 
-Dieser Leitfaden bezieht sich auf [Console 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41/apps/omnitron/webapp).
+Dieser Leitfaden bezieht sich auf [Console 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp).
 Console nutzt dieselben Netron-RPC-Services wie die CLI. Der ausgewählte Workspace
 und Ihre Berechtigungen bestimmen, welche Daten und Aktionen verfügbar sind.
 

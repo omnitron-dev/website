@@ -6,7 +6,7 @@ title: "3. 認証"
 description: "有効期間の短いアクセストークンを発行し、データベースセッションに紐づけて、Netron 呼び出しでロールを強制します。"
 locale: "ja"
 canonicalId: "tutorial/auth"
-canonicalSha256: "08ebf6f0264dbdae"
+canonicalSha256: "05bdd792bc0665ff"
 ---
 
 # ステップ 3 — サインインとリクエストの認可 {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ canonicalSha256: "08ebf6f0264dbdae"
 ワークスペースルートから、API アプリケーションに検証モジュール、パスワードハッシャー、トークン発行モジュールをインストールします。
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.41 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.42 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

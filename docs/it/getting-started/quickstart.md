@@ -6,7 +6,7 @@ title: "Guida rapida"
 description: "Compila un servizio Titan, associa un trasporto HTTP e chiamalo da un client tipizzato."
 locale: "it"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "174707079b24c189"
+canonicalSha256: "de6ed0de276dcccf"
 ---
 
 # Il tuo primo servizio {#your-first-service}
@@ -38,7 +38,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.41 @omnitron-dev/netron-browser@0.4.41
+npm install --save-exact @omnitron-dev/titan@0.4.42 @omnitron-dev/netron-browser@0.4.42
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

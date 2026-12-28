@@ -6,7 +6,7 @@ title: "Демон"
 description: "Долгоживущий супервизор — его жизненный цикл, состояние и интерфейс RPC."
 locale: "ru"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "b3b1ebe167fa0d69"
+canonicalSha256: "ab14056d2b8b2099"
 ---
 
 # Демон {#daemon}
@@ -263,7 +263,7 @@ SQLite в режиме WAL устраняют риск частичной зап
 ## RPC-интерфейс — сервис `OmnitronDaemon` {#rpc-surface--omnitrondaemon-service}
 
 Демон регистрирует `@Service({ name: 'OmnitronDaemon' })` на шине Netron. Проверено по
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Демон проверяет эти роли для каждого запроса.
 

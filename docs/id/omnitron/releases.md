@@ -5,7 +5,7 @@ title: "Rilis dan verifikasi"
 description: "Bangun dari commit proyek dan runtime yang disematkan, verifikasi artefak, lakukan atestasi pada stack, dan pertahankan jalur pemulihan."
 locale: "id"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Rilis dan verifikasi {#releases-and-verification}
@@ -1212,7 +1212,7 @@ arsip melalui stdin, `omnitron fleet review-static` memeriksa bukti penolakan
 secara baca-saja, `omnitron fleet select-static` memeriksa atau mengalihkan pemilih langsung,
 dan `omnitron fleet gateway-operation` menangani penerbitan yang disetujui. Jalankan alur kerja
 deployment yang ditinjau alih-alih memanggil worker ini secara manual. Lihat
-[panduan pemutakhiran host](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+[panduan pemutakhiran host](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Untuk migrasi PostgreSQL aditif yang memerlukan penahapan rilis pengembalian SDK yang sama dan kompatibel (`xec recovery-handlers`), memverifikasi program migrasi CLI registri historis (`reviewRegistryCliRelease`), dan mengoordinasikan pemilik data PostgreSQL terdaftar (`xec migrate-release`), lihat
 [Migrasi PostgreSQL aditif yang ditinjau](./migrations.md#reviewed-additive-postgres-migrations).

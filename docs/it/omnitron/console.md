@@ -6,7 +6,7 @@ title: "Console web"
 description: "Individua l'applicazione corretta, interpreta insieme readiness e metriche e confronta una vista della Console con una verifica CLI in sola lettura."
 locale: "it"
 canonicalId: "omnitron/console"
-canonicalSha256: "9387b667b80ddd36"
+canonicalSha256: "1f83bd3986707b61"
 ---
 
 # Console web {#web-console}
@@ -20,7 +20,7 @@ la Console è in esecuzione, apri l'URL indicato nel report ed effettua l'access
 `omnitron webapp open` può anche avviare una Console temporanea se è arrestata.
 Usa il comando `status` per una verifica in sola lettura.
 
-Questa guida segue la [Console 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41/apps/omnitron/webapp).
+Questa guida segue la [Console 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp).
 Utilizza gli stessi servizi RPC Netron della CLI. Il workspace selezionato
 e i tuoi permessi determinano quali dati e azioni sono disponibili.
 

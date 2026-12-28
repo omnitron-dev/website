@@ -5,7 +5,7 @@ title: "Релізи та верифікація"
 description: "Збирайте із зафіксованих комітів проєкту та середовища виконання, перевіряйте артефакти, атестуйте на стеку й зберігайте шлях відновлення."
 locale: "uk"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Релізи та верифікація {#releases-and-verification}
@@ -1127,7 +1127,7 @@ pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --
 `omnitron fleet publish-assets` окремо зберігає незмінні публічні ресурси. Виберіть один ідентифікатор вузла або `--local` і передайте `--request` із власником та закріпленими інвентарями джерел. У квитанції зазначаються додані та повторно використані файли. Це дає змогу зберігати старі хешовані чанки доступними для браузерів під час перемикання.
 
 Протокол розгортання використовує приховані команди отримувача, які запускаються від імені зареєстрованого сервісного облікового запису з приватними дескрипторами архіву `0600` (`O_CREAT|O_EXCL|O_NOFOLLOW`, ліміт 512 МіБ) і перевіркою ідентичності дескриптора перед публікацією:
-`omnitron fleet verify-published` перевіряє обидва встановлені дерева застосунків і підтвердження власника, `omnitron fleet probe-static` перевіряє сервісний обліковий запис і приватний каталог блокувань, `omnitron fleet receive-static` передає потоком і валідує архів через stdin, `omnitron fleet review-static` переглядає докази відмови в режимі лише для читання, `omnitron fleet select-static` перевіряє або перемикає прямий селектор, а `omnitron fleet gateway-operation` обробляє схвалену публікацію. Запускайте перевірений робочий процес розгортання замість ручного виклику цих обробників. Див. [посібник з оновлення хоста](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+`omnitron fleet verify-published` перевіряє обидва встановлені дерева застосунків і підтвердження власника, `omnitron fleet probe-static` перевіряє сервісний обліковий запис і приватний каталог блокувань, `omnitron fleet receive-static` передає потоком і валідує архів через stdin, `omnitron fleet review-static` переглядає докази відмови в режимі лише для читання, `omnitron fleet select-static` перевіряє або перемикає прямий селектор, а `omnitron fleet gateway-operation` обробляє схвалену публікацію. Запускайте перевірений робочий процес розгортання замість ручного виклику цих обробників. Див. [посібник з оновлення хоста](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Для адитивних міграцій PostgreSQL, які вимагають проміжної підготовки сумісного зворотного релізу з тим самим SDK (`xec recovery-handlers`), перевірки історичних програм міграції реєстру (`reviewRegistryCliRelease`) та координації зареєстрованого власника даних PostgreSQL (`xec migrate-release`), див. [Перевірені адитивні міграції PostgreSQL](./migrations.md#reviewed-additive-postgres-migrations).
 

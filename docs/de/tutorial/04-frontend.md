@@ -6,7 +6,7 @@ title: "4. Frontend-Anwendung"
 description: "Vite + React + Prism + netron-react mit durchgängiger Typisierung."
 locale: "de"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "434aa9efb477bff0"
+canonicalSha256: "aaef39bce0571220"
 ---
 
 # Schritt 4 — Frontend {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — Abhängigkeiten hinzufügen:
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.41 @omnitron-dev/netron-react@0.4.41 @omnitron-dev/prism@0.4.41 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.42 @omnitron-dev/netron-react@0.4.42 @omnitron-dev/prism@0.4.42 react-router-dom@7
 cd ../..
 ```
 

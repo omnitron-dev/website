@@ -6,7 +6,7 @@ title: "CLI リファレンス"
 description: "タスク別にコマンドを検索し、レビューで何が承認されるかを確認して、対応するオペレーターガイドを見つけます。"
 locale: "ja"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # CLI リファレンス {#cli-reference}
@@ -80,7 +80,7 @@ JSON 対応と宣言されているコマンドが結果を返さずに終了し
 | **スタック** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **アプリライフサイクルと監視** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **情報とシステム** | `list` (エイリアス `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **モニタリング** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **モニタリング** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **スケーリング** | `scale` |
 | **診断** | `doctor`, `inspect`, `exec`, `env` |
 | **データベーススキーマ** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -390,6 +390,7 @@ SDK の監視にはファイルシステム監視用の Xec Loader が使用さ�
 | `omnitron stack diagnose <project> <stack>` | 起動前の読み取り専用の前提条件チェックと予定されている変更の確認 |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | 管理者による[保持されたコンテナの観測結果](#revalidate-local)のプレビューまたは確認。アプリケーションの停止・実行状態は検出時のまま維持されます。 |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | 保持されたコンテナを持つ実行中のローカル作業ツリースタックに対する、管理者による[ローカルゲートウェイのLua再読み込み](#reload-local-gateway)のプレビューまたは確認（`--revalidate` は Docker 再起動後に確認を行います）。 |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [コールドスタート後にアプリを起動せずにローカルゲートウェイの変更を確認できます。](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | 設定済みストアから不足しているリリースを取得し、ターゲットの受け入れ可否を確認したうえで、ローカルまたはリモートスタックにアーカイブをステージングします |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | スタックを起動します。明示的なリリース指定は永続的なローカル選択となり、以降の起動でも再利用されます。 |
 | `omnitron stack start <project> <stack> --working-tree` | 停止中のローカルスタックを登録済みソースから起動し、リリース選択をクリアします。リリース専用スタックではこのオプションは拒否されます。 |
@@ -439,6 +440,8 @@ omnitron --json stack reload-gateway sample dev \
 ```
 
 再読み込みは OpenResty 設定をテストし、`~/.omnitron/gateway-reloads/<container-id>/checkout.json` の下にプライベートのインテントレシートを記録し、`HUP` シグナルを 1 回送信し、同じマスター配下でワーカーが置き換わるのを待機して、`launch` が `renew` の場合にのみ保存されている起動承認を更新します。確認中に RPC の確認応答が失われた場合、CLI は `outcome: "unknown"` とともにゼロ以外の終了コードで終了し、自動リトライは行いません。次のアクションを取る前に、スタックとプレビューを再度確認してください。
+
+無効化されたローカルスタックでは、`--keep-infrastructure` で完了した有効な停止操作の UUID を `--retained-stop <uuid>` に指定します。`--revalidate` は併用できません。保持した全コンテナの ID と起動時刻、Lua のハッシュを確認します。同じコミットと停止 UUID を使い、`--review <digest>` を追加して確定します。アプリは停止したままです。ゲートウェイの処理記録は SDK やデータベースの移行を許可しません。
 
 ### インフラストラクチャを保持したまま再起動する {#restart-with-preserved-infrastructure}
 
@@ -577,6 +580,18 @@ omnitron --json logs sample/production/api --node worker-1 --grep 'auth\.login'
 | オプション | 効果 |
 | --- | --- |
 | `--local-postgres-waits` | ローカルのコントロールプレーン PostgreSQL プロファイルを使用して、集約された待機イベントとテーブルカウンターを検査します |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+管理者は CLI または Console でメトリクスと運用ログを個別に消去できます。
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+管理者は `--dry-run`（既定）で対象の履歴のサイズを確認できます。`--scope` には `metrics`、`logs`、`both` のいずれかを指定します。リセットすると、コントローラーの PostgreSQL にある全アプリの対象履歴が同期コピーも含めて完全に削除されます。監査記録、ファイル、リモートデータベースは保持されます。リセット後にキュー内の項目や新しい項目が表示されることがあります。
+
+同じセッションと範囲で、2 分以内に `--review <uuid>` を使って一度だけ確定してください。応答が失われた場合は同じ範囲で `--receipt <uuid>` を使い、処理記録を確認します。リセットは繰り返さないでください。
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

@@ -5,7 +5,7 @@ title: "發行與驗證"
 description: "從鎖定的專案與執行時期提交進行建置、驗證產物、在堆疊上進行認證，並保留復原路徑。"
 locale: "zh-tw"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # 發行與驗證 {#releases-and-verification}
@@ -712,7 +712,7 @@ pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --
 
 `omnitron fleet publish-assets` 會另行保留不可變的公開資產。請選擇一個節點 ID 或 `--local`，並透過 `--request` 提供擁有者與已固定的來源清冊。收據會回報新增與重複使用的檔案。這能讓舊的雜湊區塊在切換後仍可供瀏覽器使用。
 
-部署協定會使用以已納管服務帳戶執行的隱藏接收端命令，並在發佈前搭配私有 `0600` 封存描述元（`O_CREAT|O_EXCL|O_NOFOLLOW`，512 MiB 上限）與描述元身分檢查：`omnitron fleet verify-published` 會驗證兩個已安裝的應用程式樹狀結構與擁有者證據；`omnitron fleet probe-static` 會檢查服務帳戶與私有鎖定目錄；`omnitron fleet receive-static` 會透過 stdin 串流並驗證封存檔；`omnitron fleet review-static` 會以唯讀方式檢查拒絕證據；`omnitron fleet select-static` 會檢查或切換直接選取器；而 `omnitron fleet gateway-operation` 則會處理已核准的發佈。請執行經過檢閱的部署工作流程，而非手動呼叫這些背景工作程式。請參閱[主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)。
+部署協定會使用以已納管服務帳戶執行的隱藏接收端命令，並在發佈前搭配私有 `0600` 封存描述元（`O_CREAT|O_EXCL|O_NOFOLLOW`，512 MiB 上限）與描述元身分檢查：`omnitron fleet verify-published` 會驗證兩個已安裝的應用程式樹狀結構與擁有者證據；`omnitron fleet probe-static` 會檢查服務帳戶與私有鎖定目錄；`omnitron fleet receive-static` 會透過 stdin 串流並驗證封存檔；`omnitron fleet review-static` 會以唯讀方式檢查拒絕證據；`omnitron fleet select-static` 會檢查或切換直接選取器；而 `omnitron fleet gateway-operation` 則會處理已核准的發佈。請執行經過檢閱的部署工作流程，而非手動呼叫這些背景工作程式。請參閱[主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)。
 
 對於需要暫存相容相同 SDK 退回發佈版本（`xec recovery-handlers`）、驗證歷史登錄檔遷移程式（`reviewRegistryCliRelease`）以及協調已納管 PostgreSQL 資料擁有者（`xec migrate-release`）的擴充式 PostgreSQL 遷移，請參閱[經檢閱的擴充式 PostgreSQL 遷移](./migrations.md#reviewed-additive-postgres-migrations)。
 

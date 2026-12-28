@@ -5,7 +5,7 @@ title: "Mô-đun titan-auth"
 description: "Cấu hình xác thực JWT và kết nối danh tính đã xác thực vào các lời gọi dịch vụ Titan."
 locale: "vi"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "27172cfa7a032e5e"
+canonicalSha256: "814e368c35e0c0b5"
 ---
 
 # Mô-đun titan-auth {#titan-auth}
@@ -70,7 +70,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Ký và xác thực Ed25519 phân tách theo miền (domain-separated) trên các giá trị `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, v.v.) |
 | `parseRecoveryReceipt(value, intent)` | Xác thực một `RecoveryReceipt` bền vững ở trạng thái `'applied' \| 'fenced'` đối với `RecoveryIntent` gốc của nó |
 
-Giữ việc cập nhật thông tin xác thực, thu hồi phiên và biên nhận (receipt) cuối cùng trong cùng một giao dịch cơ sở dữ liệu được chia sẻ bởi tất cả các bản sao (replica) của ứng dụng. Khi phản hồi bị thất lạc, hãy tra cứu biên nhận bằng thao tác gốc. Netron lược bỏ các payload khôi phục khỏi nhật ký kiểm toán của nó. Các handler giao tiếp với trình duyệt có thể sử dụng `readRequestOrigin` từ `@omnitron-dev/titan/netron/auth` để kiểm tra nguồn gốc (origin) thực tế của yêu cầu. [Quy trình chủ sở hữu](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Giao thức và tiêu chí chấp nhận](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Giữ việc cập nhật thông tin xác thực, thu hồi phiên và biên nhận (receipt) cuối cùng trong cùng một giao dịch cơ sở dữ liệu được chia sẻ bởi tất cả các bản sao (replica) của ứng dụng. Khi phản hồi bị thất lạc, hãy tra cứu biên nhận bằng thao tác gốc. Netron lược bỏ các payload khôi phục khỏi nhật ký kiểm toán của nó. Các handler giao tiếp với trình duyệt có thể sử dụng `readRequestOrigin` từ `@omnitron-dev/titan/netron/auth` để kiểm tra nguồn gốc (origin) thực tế của yêu cầu. [Quy trình chủ sở hữu](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Giao thức và tiêu chí chấp nhận](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Bắt đầu nhanh {#quickstart}
 

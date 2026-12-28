@@ -6,7 +6,7 @@ title: "Infrastruktura"
 description: "Deklaratywny provisioning usług Postgres / Redis / S3 oraz niestandardowych kontenerów."
 locale: "pl"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Infrastruktura {#infrastructure}
@@ -865,7 +865,7 @@ przekaż deskryptor `takeover` (`containerId`, `containerName`,
 `expectedLabels` oraz przypiętą sondę `certificateSha256` w formacie DER certyfikatu końcowego) przy pierwszym
 wywołaniu `validate`/`apply`; `stack start --infrastructure preserve --dry-run` śledzi
 zweryfikowanego poprzednika w ramach `retainedIngress`. Zobacz
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Zachowane powiązania infrastruktury {#retained-infrastructure-bindings}
 

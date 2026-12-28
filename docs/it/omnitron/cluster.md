@@ -6,7 +6,7 @@ title: "Cluster e fleet"
 description: "Omnitron multi-nodo — elezione del leader, replicazione dello stato, operazioni sul fleet."
 locale: "it"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "055ccf3782ad1d41"
+canonicalSha256: "77271699e9f22892"
 ---
 
 # Cluster e fleet {#cluster-fleet}
@@ -553,7 +553,7 @@ interrotta. L'avvio in avanti dopo una sostituzione esterna richiede un digest
 worker nascosto avviato dal meccanismo di transizione. Non invocarlo
 manualmente.
 
-Consulta la [guida all'aggiornamento host 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)
+Consulta la [guida all'aggiornamento host 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)
 per gli input di qualificazione, le condizioni di ammissione e le procedure di
 ripristino.
 

@@ -6,7 +6,7 @@ title: "Інфраструктура"
 description: "Декларативне розгортання Postgres / Redis / S3 / користувацьких контейнерів."
 locale: "uk"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Інфраструктура {#infrastructure}
@@ -772,7 +772,7 @@ TLS SNI відхиляються.
 `expectedLabels` та закріплений зонд кінцевого DER-сертифіката `certificateSha256`) під час першого
 `validate`/`apply`; `stack start --infrastructure preserve --dry-run` відстежує
 перевіреного попередника в `retainedIngress`. Дивіться
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Збережені прив'язки інфраструктури {#retained-infrastructure-bindings}
 

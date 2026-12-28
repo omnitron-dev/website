@@ -6,7 +6,7 @@ title: "Справочник CLI"
 description: "Находите команды по задачам, проверяйте, что разрешает согласование, и переходите к нужному руководству оператора."
 locale: "ru"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # Справочник CLI {#cli-reference}
@@ -102,7 +102,7 @@ CLI проверяет поколение, PID и счётчик перезап�
 | **Стек** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **Жизненный цикл и отслеживание приложений** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Информация и система** | `list` (псевдоним `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **Мониторинг** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **Мониторинг** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Масштабирование** | `scale` |
 | **Диагностика** | `doctor`, `inspect`, `exec`, `env` |
 | **Схема базы данных** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -649,6 +649,7 @@ Turbo; входные данные Turbo определяют, требует л
 | `omnitron stack diagnose <project> <stack>` | Предварительные проверки только для чтения и планируемые изменения перед запуском |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Предпросмотр администратором или подтверждение [наблюдений за сохранёнными контейнерами](#revalidate-local). Оставляет приложения остановленными или запущенными в том состоянии, в котором они найдены. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Предпросмотр администратором или подтверждение [перезагрузки локального Lua-модуля шлюза](#reload-local-gateway) на работающем локальном стеке из рабочего дерева с сохранёнными контейнерами (`--revalidate` проверяет после перезапуска Docker). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Проверяйте изменения локального шлюза после холодного старта без запуска приложений.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Загрузить отсутствующий релиз из настроенного хранилища, проверить допуск целевого окружения и подготовить архивы в локальном или удалённом стеке |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Запустить стек. Явно указанный релиз становится долговременным локальным выбором. Последующие запуски используют его повторно. |
 | `omnitron stack start <project> <stack> --working-tree` | Запустить остановленный локальный стек из его зарегистрированного исходного кода и очистить выбор релиза. Стеки, работающие только с релизами, отклоняют этот параметр. |
@@ -698,6 +699,8 @@ omnitron --json stack reload-gateway sample dev \
 ```
 
 Перезагрузка тестирует конфигурацию OpenResty, записывает закрытую квитанцию о намерении в `~/.omnitron/gateway-reloads/<container-id>/checkout.json`, отправляет один сигнал `HUP`, ожидает замены рабочих процессов под тем же главным процессом и обновляет сохранённое одобрение запуска только в том случае, если `launch` имеет значение `renew`. Если подтверждение RPC потеряно во время выполнения команды, CLI завершается с ненулевым кодом и `outcome: "unknown"` и не повторяет попытку автоматически; проверьте состояние стека и выполните предпросмотр снова, прежде чем предпринимать дальнейшие действия.
+
+Для отключённого локального стека укажите в `--retained-stop <uuid>` идентификатор последней действующей остановки с `--keep-infrastructure`. Исключите `--revalidate`. Сверьте идентификаторы и время запуска всех сохранённых контейнеров, а также хеши Lua. Для подтверждения добавьте `--review <digest>`, сохранив те же коммиты и UUID остановки. Приложения останутся остановленными. Квитанция шлюза не разрешает миграцию SDK или базы данных.
 
 ### Перезапуск с сохранённой инфраструктурой {#restart-with-preserved-infrastructure}
 
@@ -836,6 +839,18 @@ omnitron --json logs sample/production/api --node worker-1 --grep 'auth\.login'
 | Параметр | Действие |
 | --- | --- |
 | `--local-postgres-waits` | Проверить агрегированные ожидания и счётчики таблиц с использованием локального профиля PostgreSQL плоскости управления |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Администраторы могут раздельно очищать метрики и рабочие журналы через CLI или Console.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Администратор может посмотреть объём выбранной истории в режиме `--dry-run` (по умолчанию). Параметр `--scope` принимает `metrics`, `logs` или `both`. Сброс безвозвратно удаляет эту историю для всех приложений в PostgreSQL контроллера, включая синхронизированные копии. Записи аудита, файлы и удалённые базы сохраняются. После сброса могут появиться новые записи и записи из очереди.
+
+Подтвердите сброс однократно через `--review <uuid>` в течение двух минут в том же сеансе и с тем же значением `--scope`. Если ответ потерян, проверьте квитанцию через `--receipt <uuid>` с прежней областью. Не повторяйте сброс.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

@@ -6,7 +6,7 @@ title: "Cluster + Flotte"
 description: "Omnitron multi-nœuds — élection du leader, réplication d'état et opérations sur la flotte."
 locale: "fr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "055ccf3782ad1d41"
+canonicalSha256: "77271699e9f22892"
 ---
 
 # Cluster + flotte {#cluster-fleet}
@@ -534,7 +534,7 @@ Il s'agit des noms de commandes. Utilisez l'option `--help` de la CLI épinglée
 
 Sur le destinataire, `omnitron service system-delivery` vérifie le point de terminaison inscrit, le compte et l'instance physique avant de recevoir les fichiers. `omnitron service system-transition` supervise une transition de paire systemd révisée. La réconciliation côté hôte permet d'inspecter une opération interrompue. Le démarrage vers l'avant après un remplacement externe nécessite une empreinte `review-forward` distincte. `omnitron service system-transition-worker` est un worker caché lancé par le mécanisme de transition. Ne l'invoquez pas manuellement.
 
-Consultez le [guide de mise à niveau d'hôte 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md) pour connaître les entrées de qualification, les conditions d'admission et les procédures de récupération.
+Consultez le [guide de mise à niveau d'hôte 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md) pour connaître les entrées de qualification, les conditions d'admission et les procédures de récupération.
 
 ## Modèles multirégions {#multi-region-patterns}
 

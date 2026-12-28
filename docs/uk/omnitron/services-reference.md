@@ -6,7 +6,7 @@ title: "Довідник сервісів"
 description: "Усі RPC-сервіси, які надає демон — назви, методи, ролі."
 locale: "uk"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Довідник сервісів {#services-reference}
@@ -55,7 +55,7 @@ node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Читання площини керування, обмежене відновлення та суто машинні операції навчань |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Автентифікована статистика ретрансляції |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (читання); operator/admin (надходження даних) |
 
 Участь у кластері доступна на контролерах, воркерах і автономних демонах:
@@ -532,6 +532,8 @@ CRUD-операції над зашифрованими секретами.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` повертає статистику ретрансляції авторизованим читачам та машинним вузлам на майстрі. Воркери використовують автентифікований протокол `OmnitronSync` для реплікації журналів і метрик. Контролер підтверджує зафіксовані дані. Див. [докази реплікації](./cluster.md).
+
+Адміністратор перевіряє перелік таблиць через `previewReset({ scope })` і підтверджує очищення через `resetHistory({ scope, review })`. Контролер записує квитанцію в тій самій транзакції. Отримайте її через `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

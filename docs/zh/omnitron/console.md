@@ -6,7 +6,7 @@ title: "Web 控制台"
 description: "查找目标应用，结合就绪状态与指标数据综合判断，并将控制台视图与只读 CLI 检查进行对比。"
 locale: "zh"
 canonicalId: "omnitron/console"
-canonicalSha256: "9387b667b80ddd36"
+canonicalSha256: "1f83bd3986707b61"
 ---
 
 # Web 控制台 {#web-console}
@@ -15,7 +15,7 @@ canonicalSha256: "9387b667b80ddd36"
 
 在你运维的实例上，请先运行 `omnitron webapp status`。当控制台正在运行时，打开该报告中的 URL 并登录。如果控制台处于停止状态，快捷命令 `omnitron webapp open` 也可以启动一个临时的控制台。如需只读检查，请使用 status 命令。
 
-本指南基于 [0.4.41 版本控制台](https://github.com/omnitron-dev/omni/tree/v0.4.41/apps/omnitron/webapp) 编写。它与 CLI 使用相同的 Netron RPC 服务。当前所选的工作区及你的权限决定了可用的数据与操作。
+本指南基于 [0.4.42 版本控制台](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp) 编写。它与 CLI 使用相同的 Netron RPC 服务。当前所选的工作区及你的权限决定了可用的数据与操作。
 
 ## 解读告警 {#read-a-warning}
 

@@ -6,17 +6,24 @@ title: "Sürüm notları"
 description: "Omnitron'da neler yayınlandı, ilgili kaynak kod nerede bulunur ve yükseltme nasıl planlanır."
 locale: "tr"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # Sürüm notları {#release-notes}
 
-[API dizini](../reference/api-index.mdx), [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41)
+[API dizini](../reference/api-index.mdx), [Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42)
 sürümündeki 35 paketi kapsar.
 Bu sayfa kurulumu, uygulama kodunu ve operasyonları etkileyen değişiklikleri öne çıkarır.
-Tüm sürümler için [tam değişiklik günlüğüne](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md) bakın.
+Tüm sürümler için [tam değişiklik günlüğüne](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md) bakın.
 
-## 0.4.41 sürümünde neler yayınlandı {#where-to-find-release-notes}
+## 0.4.42 sürümünde neler yayınlandı {#where-to-find-release-notes}
+
+- Lumen, paylaşılan bileşenler önbelleklerini başlatmadan önce sunucudan gelen stilleri uygular. Etkileşimli örnekler gerektiğinde yüklenir.
+- Netron React ve Prism, açıkça tanımlanmış bir erişim kapsamında eşzamanlı okumaları birleştirebilir. Titan, istek kabul sayaçları sunar ve yeniden deneme sürelerine uyar.
+- Yöneticiler metrikleri ve işlem günlüklerini CLI veya Console üzerinden ayrı ayrı temizleyebilir. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- Soğuk başlatmadan sonra uygulamaları çalıştırmadan yerel ağ geçidindeki değişiklikleri inceleyin. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## 0.4.41 sürümünde neler yayınlandı {#release-0-4-41}
 
 | Görev | Kontrol edilecekler |
 | --- | --- |
@@ -95,7 +102,7 @@ Tüm sürümler için [tam değişiklik günlüğüne](https://github.com/omnitr
 | Bir düğümün neden depolama uyarısı verdiğini öğrenmek | Raporlayan Linux düğümünün RAID ve NVMe gözlemlerini Console'da inceleyin. [Ana makine depolama sağlığı](../omnitron/diagnostics.md#host-storage-health) |
 | Bir dokümantasyon sitesi oluşturmak | Lumen, paralel işleme sırasında sayfalar arasında işlemci zamanı bırakır ve işleyicisini yüklemeden yayınlanmış bir nesli sunabilir. [Büyük bir derlemi işleme](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Bu sürüm ayrıca denetleyici güncellemelerini, sürüm saklamayı, Netron React ve Prism'i de kapsar. Tam liste ve önceki sürümler için [depo değişiklik günlüğünü](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md) okuyun.
+Bu sürüm ayrıca denetleyici güncellemelerini, sürüm saklamayı, Netron React ve Prism'i de kapsar. Tam liste ve önceki sürümler için [depo değişiklik günlüğünü](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md) okuyun.
 
 ## Bir kurulumu kaynağıyla eşleştirme {#versioning-policy}
 

@@ -5,7 +5,7 @@ title: "Wydania i weryfikacja"
 description: "Buduj z przypiętych commitów projektu i środowiska uruchomieniowego, weryfikuj artefakty, potwierdzaj je na stosie i zachowuj ścieżkę odzyskiwania."
 locale: "pl"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Wydania i weryfikacja {#releases-and-verification}
@@ -1452,7 +1452,7 @@ odrzucenia w trybie tylko do odczytu, `omnitron fleet select-static` sprawdza
 lub przełącza bezpośredni selektor, a `omnitron fleet gateway-operation`
 obsługuje zatwierdzoną publikację. Uruchamiaj zweryfikowany przepływ pracy
 wdrożenia zamiast ręcznie wywoływać te polecenia robocze. Zobacz
-[przewodnik aktualizacji hosta](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+[przewodnik aktualizacji hosta](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Informacje o addytywnych migracjach PostgreSQL wymagających przygotowania
 zgodnego wydania powrotnego na tym samym SDK (`xec recovery-handlers`),

@@ -6,7 +6,7 @@ title: "서비스 레퍼런스"
 description: "데몬이 노출하는 모든 RPC 서비스 — 이름, 메서드, 역할."
 locale: "ko"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # 서비스 레퍼런스 {#services-reference}
@@ -54,7 +54,7 @@ node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | 컨트롤 플레인 읽기, 제한된 복구 및 머신 전용 훈련 작업 |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | 인증된 릴레이 통계 |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer(읽기); operator/admin(수집) |
 
 클러스터 참여는 컨트롤러, 워커 및 독립형 데몬에서 노출됩니다:
@@ -462,6 +462,8 @@ Console, CLI 및 로컬 MCP가 공유하는 Xec 및 셸 자동화 서비스입�
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()`는 마스터에서 권한이 있는 읽기 사용자와 머신 피어에게 릴레이 통계를 반환합니다. 워커는 로그 및 메트릭 복제를 위해 인증된 `OmnitronSync` 프로토콜을 사용합니다. 컨트롤러는 커밋된 데이터를 확인 응답합니다. [복제 증적](./cluster.md)을 참고하세요.
+
+관리자는 `previewReset({ scope })`로 대상 테이블을 확인하고 `resetHistory({ scope, review })`로 확정합니다. 컨트롤러는 같은 트랜잭션에서 처리 내역을 저장합니다. `resetReceipt({ scope, review })`로 조회할 수 있습니다. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

@@ -5,7 +5,7 @@ title: "SSH 워크스페이스"
 description: "고정된 호스트 키, 실시간 권한 검증, CLI와 공유되는 제한된 세션을 바탕으로 Xec를 통해 여러 SSH 탭을 제공합니다."
 locale: "ko"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "c350a530cfc25523"
+canonicalSha256: "4391ff912bf6ab06"
 ---
 
 # SSH 워크스페이스 {#ssh-workspace}
@@ -16,7 +16,7 @@ canonicalSha256: "c350a530cfc25523"
 
 ## 통합 경계 {#integration-boundary}
 
-배포된 Omnitron CLI는 `@xec-sh/ssh`의 Xec `SSHClient`를 사용합니다. [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json)은 SSH 및 코어 Xec 패키지 모두에 `^0.13.10`을 선언합니다. 컨트롤러에 런타임 업데이트를 활성화하기 전에 검증하는 방법은 [릴리스 체크리스트](./release-readiness.md)에서 설명합니다.
+배포된 Omnitron CLI는 `@xec-sh/ssh`의 Xec `SSHClient`를 사용합니다. [Omnitron 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/package.json)은 SSH 및 코어 Xec 패키지 모두에 `^0.13.10`을 선언합니다. 컨트롤러에 런타임 업데이트를 활성화하기 전에 검증하는 방법은 [릴리스 체크리스트](./release-readiness.md)에서 설명합니다.
 
 터미널 드라이버는 공유 클라이언트의 호스트 키 프로브, `connect` 및 `requestShell` API를 사용합니다. 연결 참조는 수명 주기 이벤트를 노출하며, 원시 전송 실행은 비공개로 유지됩니다. SSH 채널과 SFTP 계약은 `@xec-sh/ssh`에 속합니다. Omnitron은 세션 권한 부여, 대상 선택, PTY 크기, 입력 시퀀싱 및 출력 보존을 담당합니다. 두 번째 프로토콜 클라이언트를 추가하거나 Xec의 인증 및 요청 수명 주기를 중복 구현하지 않습니다.
 

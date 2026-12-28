@@ -14,7 +14,7 @@ active tenant, the environment, or a feature flag. Same dependency,
 different implementation, chosen per request or per scope.
 
 The whole subsystem lives in
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts).
 It has four moving parts:
 
 - **`ContextProvider`** — a key/value bag of context values

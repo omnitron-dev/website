@@ -5,7 +5,7 @@ title: "Migracje baz danych"
 description: "Definiuj, sprawdzaj i wykonuj migracje baz danych za pomocą wspólnego API i CLI platformy Omnitron."
 locale: "pl"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "2151783160b26999"
+canonicalSha256: "41c9c274754ecbd0"
 ---
 
 # Migracje baz danych {#database-migrations}
@@ -348,7 +348,7 @@ Ten sam punkt wejścia `@omnitron-dev/omnitron/recovery-review` eksportuje równ
 - `reviewEsbuildInputs(request)` waliduje przypięte dane wejściowe profilu esbuild (`EsbuildProfile`, `EsbuildPins`) w obrębie artefaktów wydania.
 - `verifyRecoveryTranscript(input)` weryfikuje zapisany transkrypt odzyskiwania względem oczekiwanych wyników kwalifikacji (`RecoveryQualificationExpected`).
 
-Pomyślny przegląd źródeł wciąż pozostawia otwartą kwestię zgodności danych. Uruchom Pipeline kwalifikacji odzyskiwania w izolowanym środowisku QA, przetestuj nowe zapisy i sprawdź działanie wydania powrotnego na tych wierszach. Zachowaj identyfikator pomyślnego uruchomienia oraz commit sondy. Zobacz [wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/README.md#check-three-issued-releases-offline).
+Pomyślny przegląd źródeł wciąż pozostawia otwartą kwestię zgodności danych. Uruchom Pipeline kwalifikacji odzyskiwania w izolowanym środowisku QA, przetestuj nowe zapisy i sprawdź działanie wydania powrotnego na tych wierszach. Zachowaj identyfikator pomyślnego uruchomienia oraz commit sondy. Zobacz [wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Przejrzane addytywne migracje PostgreSQL i właściciel danych {#reviewed-additive-postgres-migrations}
 
@@ -387,7 +387,7 @@ Standardowe kontrole wdrożeń `preserve` oraz `seamless` odrzucają dopisywanie
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Wykonuje przejrzane przejścia zachowanych migracji i oblicza kanoniczne skróty przeglądu SHA-256 |
 | `reviewRegistryCliRelease` | Weryfikuje historyczne programy migracji wydane przez rejestr względem źródeł, SDK i przypięć pliku blokady (`RegistryCliReleaseRequest`) |
 
-Zobacz [kontrakt zainstalowanego właściciela danych](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/PRESERVED-MIGRATIONS.md), aby poznać tryby awarii, reguły uzgadniania oraz granice odzyskiwania.
+Zobacz [kontrakt zainstalowanego właściciela danych](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md), aby poznać tryby awarii, reguły uzgadniania oraz granice odzyskiwania.
 
 ## Użycie programistyczne i granice odpowiedzialności {#programmatic-use-and-responsibility-boundaries}
 

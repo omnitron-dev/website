@@ -5,7 +5,7 @@ title: "Phát hành và xác minh"
 description: "Build từ các commit dự án và runtime đã ghim, xác minh tạo phẩm, chứng thực trên stack và duy trì đường dẫn khôi phục."
 locale: "vi"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Phát hành và xác minh {#releases-and-verification}
@@ -903,7 +903,7 @@ Bỏ qua `--stage-direct-gateway` và `--stage-gateway-lua` khi rà soát và th
 `omnitron fleet publish-assets` giữ lại riêng biệt các tài nguyên công khai bất biến. Chọn một ID node hoặc `--local` và cung cấp `--request` kèm thông tin chủ sở hữu và danh mục nguồn đã ghim. Biên nhận báo cáo các tệp đã thêm và đã tái sử dụng. Điều này có thể giữ cho các đoạn mã (chunk) đã băm cũ luôn khả dụng cho trình duyệt xuyên suốt quá trình chuyển đổi.
 
 Giao thức triển khai sử dụng các lệnh ẩn trên bên nhận chạy dưới tài khoản dịch vụ đã đăng ký với các bộ mô tả tệp lưu trữ riêng tư `0600` (`O_CREAT|O_EXCL|O_NOFOLLOW`, giới hạn 512 MiB) và kiểm tra danh tính bộ mô tả trước khi công bố:
-`omnitron fleet verify-published` xác minh cả hai cây ứng dụng đã cài đặt và bằng chứng chủ sở hữu, `omnitron fleet probe-static` kiểm tra tài khoản dịch vụ và thư mục khóa riêng tư, `omnitron fleet receive-static` truyền luồng (stream) và xác thực tệp lưu trữ qua stdin, `omnitron fleet review-static` kiểm tra bằng chứng từ chối ở chế độ chỉ đọc, `omnitron fleet select-static` kiểm tra hoặc chuyển đổi bộ chọn trực tiếp, và `omnitron fleet gateway-operation` xử lý một lượt công bố đã được phê duyệt. Hãy chạy quy trình triển khai đã được rà soát thay vì gọi thủ công các lệnh thực thi này. Xem [hướng dẫn nâng cấp máy chủ](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+`omnitron fleet verify-published` xác minh cả hai cây ứng dụng đã cài đặt và bằng chứng chủ sở hữu, `omnitron fleet probe-static` kiểm tra tài khoản dịch vụ và thư mục khóa riêng tư, `omnitron fleet receive-static` truyền luồng (stream) và xác thực tệp lưu trữ qua stdin, `omnitron fleet review-static` kiểm tra bằng chứng từ chối ở chế độ chỉ đọc, `omnitron fleet select-static` kiểm tra hoặc chuyển đổi bộ chọn trực tiếp, và `omnitron fleet gateway-operation` xử lý một lượt công bố đã được phê duyệt. Hãy chạy quy trình triển khai đã được rà soát thay vì gọi thủ công các lệnh thực thi này. Xem [hướng dẫn nâng cấp máy chủ](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Đối với các bước di chuyển PostgreSQL bổ sung đòi hỏi dàn dựng một bản phát hành hoàn trả cùng SDK tương thích (`xec recovery-handlers`), xác minh các chương trình di chuyển registry lịch sử (`reviewRegistryCliRelease`) và điều phối một chủ sở hữu dữ liệu PostgreSQL đã đăng ký (`xec migrate-release`), hãy xem [Các bước di chuyển PostgreSQL bổ sung đã được rà soát](./migrations.md#reviewed-additive-postgres-migrations).
 

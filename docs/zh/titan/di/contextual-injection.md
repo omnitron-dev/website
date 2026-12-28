@@ -6,7 +6,7 @@ title: "上下文注入"
 description: "根据运行时上下文（当前用户、环境、功能开关、租户）解析不同的提供者。"
 locale: "zh"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "68ab158a7c82f6ab"
+canonicalSha256: "63f8779fbc989251"
 ---
 
 # 上下文注入 {#contextual-injection}
@@ -14,7 +14,7 @@ canonicalSha256: "68ab158a7c82f6ab"
 上下文注入允许单个令牌（token）根据运行时上下文——当前用户、当前租户、运行环境或功能开关——解析为**不同的提供者**。相同的依赖，不同的实现，按请求或按作用域进行选择。
 
 整个子系统位于
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts)。
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts)。
 它包含四个核心部分：
 
 - **`ContextProvider`** —— 存储上下文值的键值对容器（`get`/`set`/`has`/…），支持基于父级链的继承。

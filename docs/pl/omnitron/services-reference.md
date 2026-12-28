@@ -6,7 +6,7 @@ title: "Wykaz usług"
 description: "Wszystkie usługi RPC udostępniane przez demona — nazwy, metody i role."
 locale: "pl"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Wykaz usług {#services-reference}
@@ -55,7 +55,7 @@ Sprawdzenie odczytuje każdą klasę usługi i jej własne metody `@Public` z de
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Odczyty płaszczyzny sterowania, ograniczona naprawa i operacje ćwiczeń wyłącznie dla maszyn |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Uwierzytelnione statystyki przekaźnika |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (odczyt); operator/admin (przyjmowanie danych) |
 
 Uczestnictwo w klastrze jest udostępniane na kontrolerach, workerach i samodzielnych demonach:
@@ -487,6 +487,8 @@ Aplikacja webowa wykorzystuje tę metodę w karcie informacji o hoście.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` zwraca statystyki przekazywania (relay) uprawnionym czytelnikom oraz równorzędnym węzłom maszynowym na węźle master. Workery używają uwierzytelnionego protokołu `OmnitronSync` do replikacji logów i metryk. Kontroler potwierdza zatwierdzone dane. Zobacz [dowody replikacji](./cluster.md).
+
+Administrator sprawdza listę tabel za pomocą `previewReset({ scope })` i potwierdza czyszczenie przez `resetHistory({ scope, review })`. Kontroler zapisuje potwierdzenie w tej samej transakcji. Odczytaj je przez `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

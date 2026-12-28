@@ -6,7 +6,7 @@ title: "빠른 시작"
 description: "Titan 서비스를 컴파일하고 HTTP 트랜스포트를 바인딩한 뒤 타입이 지정된 클라이언트에서 호출합니다."
 locale: "ko"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "174707079b24c189"
+canonicalSha256: "de6ed0de276dcccf"
 ---
 
 # 첫 번째 서비스 {#your-first-service}
@@ -36,7 +36,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.41 @omnitron-dev/netron-browser@0.4.41
+npm install --save-exact @omnitron-dev/titan@0.4.42 @omnitron-dev/netron-browser@0.4.42
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

@@ -6,7 +6,7 @@ title: "인프라"
 description: "Postgres / Redis / S3 / 커스텀 컨테이너의 선언적 프로비저닝."
 locale: "ko"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # 인프라 {#infrastructure}
@@ -660,7 +660,7 @@ omnitron --json infra ingress configure host.json
 | `omnitron --json infra ingress rollback-takeover <manifest>` | 두 번째 테넌트가 합류하기 전에 초기 시퀀스-1 레거시 오리진 인계(handoff)를 롤백 |
 | `omnitron --json infra ingress recover` | 크래시 이후 중단된 게시 또는 인계(takeover) 저널을 완료하거나 롤백 |
 
-배포 중에 다른 테넌트에 영향을 주지 않고 특정 테넌트만 유지보수 모드로 전환하려면, 해당 테넌트의 도메인, TLS 및 `reservedPorts`는 그대로 유지하고 locations를 `[{ "path": "/", "deny": 503 }]`로 교체하세요(`503`, `Retry-After: 60`, `Cache-Control: no-store` 응답 제공). 앱이 소유한 호스트 네트워크 오리진에서 처음 마이그레이션하는 경우, 첫 번째 `validate`/`apply` 실행 시 `takeover` 디스크립터(`containerId`, `containerName`, `expectedLabels`, 고정된 리프 DER `certificateSha256` 프로브)를 제공하세요. `stack start --infrastructure preserve --dry-run`은 검증된 이전 대상을 `retainedIngress` 아래에서 추적합니다. 자세한 내용은 [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md)를 참고하세요.
+배포 중에 다른 테넌트에 영향을 주지 않고 특정 테넌트만 유지보수 모드로 전환하려면, 해당 테넌트의 도메인, TLS 및 `reservedPorts`는 그대로 유지하고 locations를 `[{ "path": "/", "deny": 503 }]`로 교체하세요(`503`, `Retry-After: 60`, `Cache-Control: no-store` 응답 제공). 앱이 소유한 호스트 네트워크 오리진에서 처음 마이그레이션하는 경우, 첫 번째 `validate`/`apply` 실행 시 `takeover` 디스크립터(`containerId`, `containerName`, `expectedLabels`, 고정된 리프 DER `certificateSha256` 프로브)를 제공하세요. `stack start --infrastructure preserve --dry-run`은 검증된 이전 대상을 `retainedIngress` 아래에서 추적합니다. 자세한 내용은 [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md)를 참고하세요.
 
 ## 보존된 인프라 바인딩 {#retained-infrastructure-bindings}
 

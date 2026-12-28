@@ -6,17 +6,24 @@ title: "Notas de la versión"
 description: "Qué se incluyó en Omnitron, dónde encontrar el código fuente correspondiente y cómo planificar una actualización."
 locale: "es"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # Notas de la versión {#release-notes}
 
 El [índice de API](../reference/api-index.mdx) cubre los 35 paquetes de
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41).
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42).
 Esta página destaca los cambios que afectan a la configuración, el código de las aplicaciones y las operaciones.
-Para consultar cada versión, véase el [registro de cambios completo](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Para consultar cada versión, véase el [registro de cambios completo](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
-## Novedades en 0.4.41 {#where-to-find-release-notes}
+## Novedades en 0.4.42 {#where-to-find-release-notes}
+
+- Lumen aplica los estilos del servidor antes de que los componentes compartidos inicialicen sus cachés. Los ejemplos interactivos siguen cargándose bajo demanda.
+- Netron React y Prism pueden agrupar lecturas simultáneas en un ámbito de acceso explícito. Titan expone contadores de admisión y respeta los intervalos de reintento.
+- Los administradores pueden borrar por separado las métricas y los registros operativos desde la CLI o la Console. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- Revise los cambios de la puerta de enlace local después de un arranque en frío sin iniciar las aplicaciones. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## Novedades en 0.4.41 {#release-0-4-41}
 
 | Tarea | Qué revisar |
 | --- | --- |
@@ -91,7 +98,7 @@ Para consultar cada versión, véase el [registro de cambios completo](https://g
 | Averiguar por qué un nodo generó una alerta de almacenamiento | Inspecciona las observaciones de RAID y NVMe del nodo Linux informante en Console. [Estado del almacenamiento del host](../omnitron/diagnostics.md#host-storage-health) |
 | Construir un sitio de documentación | Lumen cede el control entre páginas durante el renderizado paralelo y puede servir una generación publicada sin cargar su renderizador. [Renderizado de un gran corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-La versión también incluye actualizaciones del controlador, retención de versiones, Netron React y Prism. Para la lista completa y versiones anteriores, lee el [registro de cambios del repositorio](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+La versión también incluye actualizaciones del controlador, retención de versiones, Netron React y Prism. Para la lista completa y versiones anteriores, lee el [registro de cambios del repositorio](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
 ## Asociar una instalación con su código fuente {#versioning-policy}
 

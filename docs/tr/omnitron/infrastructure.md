@@ -6,7 +6,7 @@ title: "Altyapı"
 description: "Postgres / Redis / S3 / özel konteynerlerin bildirimsel olarak sağlanması."
 locale: "tr"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Altyapı {#infrastructure}
@@ -693,7 +693,7 @@ ilk geçiş için, ilk `validate`/`apply` çağrısında bir `takeover` tanımla
 (`containerId`, `containerName`, `expectedLabels` ve sabitlenmiş yaprak DER `certificateSha256` yoklaması)
 sağlayın; `stack start --infrastructure preserve --dry-run` doğrulanmış önceki örneği
 `retainedIngress` altında izler. Bkz.
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Korunan altyapı bağlamaları {#retained-infrastructure-bindings}
 

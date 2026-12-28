@@ -6,14 +6,14 @@ title: "Bağlamsal Enjeksiyon"
 description: "Çalışma zamanı bağlamına — mevcut kullanıcı, ortam, özellik bayrakları, kiracı — göre farklı sağlayıcıları çözümleyin."
 locale: "tr"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "68ab158a7c82f6ab"
+canonicalSha256: "63f8779fbc989251"
 ---
 
 # Bağlamsal Enjeksiyon {#contextual-injection}
 
 Bağlamsal enjeksiyon, tek bir belirtecin (token) çalışma zamanı bağlamına — mevcut kullanıcı, etkin kiracı (tenant), ortam veya bir özellik bayrağı — bağlı olarak **farklı sağlayıcılara** çözümlenmesini sağlar. Aynı bağımlılık, istek veya kapsam başına seçilen farklı bir uygulamayla sunulur.
 
-Tüm alt sistem [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts) dosyasında yer alır. Dört temel bileşenden oluşur:
+Tüm alt sistem [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts) dosyasında yer alır. Dört temel bileşenden oluşur:
 
 - **`ContextProvider`** — üst zincirli kalıtıma (parent-chained inheritance) sahip, bağlam değerlerini tutan bir anahtar/değer torbasıdır (`get`/`set`/`has`/…).
 - **`ContextManager`** — etkin `ContextProvider` örneğinin (`AsyncLocalStorage` aracılığıyla asenkron akış başına yalıtılmış) ve çözümleme stratejileri kaydının sahibidir.

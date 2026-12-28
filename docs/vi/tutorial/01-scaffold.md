@@ -6,7 +6,7 @@ title: "1. Khởi tạo cấu trúc dự án"
 description: "Từ thư mục trống → monorepo hoạt động → ứng dụng Titan \"hello world\"."
 locale: "vi"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "5fe265de179bdd4d"
+canonicalSha256: "0065eb584a2c9e0b"
 ---
 
 # Bước 1 — Khởi tạo cấu trúc dự án {#step-1-scaffold}
@@ -105,7 +105,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.41"
+    "@omnitron-dev/titan": "0.4.42"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -184,7 +184,7 @@ Lệnh phát triển sẽ biên dịch các decorator cùng metadata của chún
 Trong một cửa sổ terminal khác, từ thư mục gốc của workspace:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.41
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.42
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

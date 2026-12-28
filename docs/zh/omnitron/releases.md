@@ -5,7 +5,7 @@ title: "发布与验证"
 description: "基于锁定的项目与运行时提交进行构建，验证制品、在应用栈上完成认证，并保留恢复路径。"
 locale: "zh"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # 发布与验证 {#releases-and-verification}
@@ -707,7 +707,7 @@ pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --
 
 `omnitron fleet publish-assets` 会单独保留不可变公共资源。请选择一个节点 ID 或 `--local`，并通过 `--request` 提供所有者以及固定源清单。回执会报告新增和复用的文件数量。这可以让旧的带哈希代码块在版本切换期间持续对浏览器可用。
 
-部署协议使用以已注册服务账户身份运行的隐藏接收端命令，在发布前采用私有 `0600` 归档描述符（`O_CREAT|O_EXCL|O_NOFOLLOW`，512 MiB 上限）及描述符身份检查：`omnitron fleet verify-published` 验证两个已安装的应用树及所有者证据，`omnitron fleet probe-static` 检查服务账户与私有锁目录，`omnitron fleet receive-static` 通过标准输入流式接收并校验归档，`omnitron fleet review-static` 以只读方式检查拒绝证据，`omnitron fleet select-static` 检查或切换直连选择器，而 `omnitron fleet gateway-operation` 处理已批准的发布。请运行经过评审的部署工作流，而不是手动调用这些工作命令。请参阅[主机升级指南](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)。
+部署协议使用以已注册服务账户身份运行的隐藏接收端命令，在发布前采用私有 `0600` 归档描述符（`O_CREAT|O_EXCL|O_NOFOLLOW`，512 MiB 上限）及描述符身份检查：`omnitron fleet verify-published` 验证两个已安装的应用树及所有者证据，`omnitron fleet probe-static` 检查服务账户与私有锁目录，`omnitron fleet receive-static` 通过标准输入流式接收并校验归档，`omnitron fleet review-static` 以只读方式检查拒绝证据，`omnitron fleet select-static` 检查或切换直连选择器，而 `omnitron fleet gateway-operation` 处理已批准的发布。请运行经过评审的部署工作流，而不是手动调用这些工作命令。请参阅[主机升级指南](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)。
 
 对于需要暂存兼容同 SDK 回切版本（`xec recovery-handlers`）、验证历史注册表迁移程序（`reviewRegistryCliRelease`）以及协调已注册 PostgreSQL 数据所有者（`xec migrate-release`）的增量 PostgreSQL 迁移，请参阅[经过评审的增量 PostgreSQL 迁移](./migrations.md#reviewed-additive-postgres-migrations)。
 

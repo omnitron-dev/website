@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palet, tipografi, gölgeler, karanlık mod, hazır ayarlar."
 locale: "tr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "f22ea63bcdecddf8"
+canonicalSha256: "aca94719b72c0a84"
 ---
 
 # Tema {#theme}
@@ -216,7 +216,7 @@ yükler. Sayfanın yenilenmesi de taslağı atar.
 Uzak bir tercihi kaydetmek için sunucunun taslağı kabul etmesini bekleyin,
 ardından onaylanan değerleri `useSettingsStore.getState().updateSettings(values)`
 ile uygulayın. Kaydetme başarısız olursa, yeniden denemek için taslağı
-kullanılabilir tutun. [Sağlayıcı implementasyonu](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+kullanılabilir tutun. [Sağlayıcı implementasyonu](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/prism/src/core/provider.tsx)
 
 ### Yanlış tema parlamasını önleme (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

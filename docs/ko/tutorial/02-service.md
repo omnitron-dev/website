@@ -6,7 +6,7 @@ title: "2. 데이터베이스를 사용하는 서비스"
 description: "hello 서비스를 Postgres 기반의 실제 서비스로 교체합니다."
 locale: "ko"
 canonicalId: "tutorial/service"
-canonicalSha256: "2d63255579597531"
+canonicalSha256: "85115429bea1fbfb"
 ---
 
 # 2단계 — 실제 서비스 구현 {#step-2-a-real-service}
@@ -17,7 +17,7 @@ canonicalSha256: "2d63255579597531"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.41 @omnitron-dev/cuid@0.4.41 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.42 @omnitron-dev/cuid@0.4.42 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

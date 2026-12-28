@@ -6,7 +6,7 @@ title: "Design-Theme"
 description: "Farbpalette, Typografie, Schatten, Dark Mode und Presets."
 locale: "de"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "f22ea63bcdecddf8"
+canonicalSha256: "aca94719b72c0a84"
 ---
 
 # Design-Theme {#theme}
@@ -157,7 +157,7 @@ export function App() {
 
 `PrismProvider` akzeptiert ein `appearance`-Prop für Formulare, in denen Benutzer eine Änderung an Farbe, Kontrast, Preset oder Schriftgröße vor dem Klick auf **Save** in der Vorschau sehen möchten. Halten Sie den Entwurf im Formular. Übergeben Sie nur die Felder, die in der Vorschau angezeigt werden sollen, und übergeben Sie `mode` separat, wenn Hell oder Dunkel getestet wird. **Cancel** verwirft den Entwurf und stellt das gespeicherte Erscheinungsbild wieder her. Ein Neuladen der Seite verwirft den Entwurf ebenfalls.
 
-Um eine Remote-Präferenz zu speichern, warten Sie, bis der Server den Entwurf akzeptiert hat, und übernehmen Sie dann die bestätigten Werte mit `useSettingsStore.getState().updateSettings(values)`. Schlägt das Speichern fehl, halten Sie den Entwurf für einen erneuten Versuch bereit. [Provider-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+Um eine Remote-Präferenz zu speichern, warten Sie, bis der Server den Entwurf akzeptiert hat, und übernehmen Sie dann die bestätigten Werte mit `useSettingsStore.getState().updateSettings(values)`. Schlägt das Speichern fehl, halten Sie den Entwurf für einen erneuten Versuch bereit. [Provider-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/prism/src/core/provider.tsx)
 
 ### Vermeidung von Flash-of-Wrong-Theme (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

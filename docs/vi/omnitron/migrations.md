@@ -5,7 +5,7 @@ title: "Di chuyển cơ sở dữ liệu"
 description: "Định nghĩa, kiểm tra và thực thi các migration cơ sở dữ liệu thông qua API và CLI dùng chung của Omnitron."
 locale: "vi"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "2151783160b26999"
+canonicalSha256: "41c9c274754ecbd0"
 ---
 
 # Di chuyển cơ sở dữ liệu {#database-migrations}
@@ -351,7 +351,7 @@ Chính điểm vào `@omnitron-dev/omnitron/recovery-review` đó cũng xuất k
 - `reviewEsbuildInputs(request)` xác thực các đầu vào cấu hình esbuild đã ghim (`EsbuildProfile`, `EsbuildPins`) trên các artifact của bản phát hành.
 - `verifyRecoveryTranscript(input)` xác minh một bản ghi khôi phục đã lưu dựa trên các kết quả thẩm định kỳ vọng (`RecoveryQualificationExpected`).
 
-Việc rà soát mã nguồn thành công vẫn để ngỏ câu hỏi về tính tương thích dữ liệu. Hãy chạy Pipeline thẩm định khôi phục trong môi trường QA cô lập, thực thi các thao tác ghi mới và kiểm tra bản phát hành hoàn nguyên trên các hàng dữ liệu đó. Lưu lại ID lần chạy thành công và commit thăm dò. Xem thêm tại [yêu cầu về bằng chứng phát hành](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/README.md#check-three-issued-releases-offline).
+Việc rà soát mã nguồn thành công vẫn để ngỏ câu hỏi về tính tương thích dữ liệu. Hãy chạy Pipeline thẩm định khôi phục trong môi trường QA cô lập, thực thi các thao tác ghi mới và kiểm tra bản phát hành hoàn nguyên trên các hàng dữ liệu đó. Lưu lại ID lần chạy thành công và commit thăm dò. Xem thêm tại [yêu cầu về bằng chứng phát hành](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migration PostgreSQL bổ sung đã qua rà soát và chủ sở hữu dữ liệu {#reviewed-additive-postgres-migrations}
 
@@ -390,7 +390,7 @@ Các kiểm tra triển khai `preserve` và `seamless` thông thường sẽ t�
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Thực thi các chuyển đổi migration bảo toàn đã qua rà soát và tính toán mã băm rà soát SHA-256 chuẩn hóa |
 | `reviewRegistryCliRelease` | Xác minh các chương trình migration lịch sử do registry cấp phát dựa trên mã nguồn, SDK và các bản ghim lockfile (`RegistryCliReleaseRequest`) |
 
-Xem [hợp đồng chủ sở hữu dữ liệu đã cài đặt](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/PRESERVED-MIGRATIONS.md) để biết các chế độ lỗi, quy tắc đối soát và ranh giới khôi phục.
+Xem [hợp đồng chủ sở hữu dữ liệu đã cài đặt](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md) để biết các chế độ lỗi, quy tắc đối soát và ranh giới khôi phục.
 
 ## Sử dụng theo chương trình và ranh giới trách nhiệm {#programmatic-use-and-responsibility-boundaries}
 

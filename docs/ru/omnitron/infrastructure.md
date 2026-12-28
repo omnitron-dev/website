@@ -6,7 +6,7 @@ title: "Инфраструктура"
 description: "Декларативное развёртывание Postgres / Redis / S3 / пользовательских контейнеров."
 locale: "ru"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Инфраструктура {#infrastructure}
@@ -747,7 +747,7 @@ omnitron --json infra ingress configure host.json
 | `omnitron --json infra ingress rollback-takeover <manifest>` | Откат первоначальной передачи устаревшего origin с последовательностью 1 до присоединения второго арендатора |
 | `omnitron --json infra ingress recover` | Завершение или откат прерванного журнала публикации или перехвата после сбоя |
 
-Чтобы перевести одного арендатора в режим обслуживания во время развёртывания, не затрагивая других арендаторов, сохраните его домены, TLS и `reservedPorts`, а его маршруты замените на `[{ "path": "/", "deny": 503 }]` (возвращает `503`, `Retry-After: 60`, `Cache-Control: no-store`). Для первоначальной миграции с origin в сети хоста, принадлежащего приложению, передайте дескриптор `takeover` (`containerId`, `containerName`, `expectedLabels` и закреплённую пробу конечного DER-сертификата `certificateSha256`) при первом вызове `validate`/`apply`; `stack start --infrastructure preserve --dry-run` отслеживает проверенного предшественника в разделе `retainedIngress`. См. [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+Чтобы перевести одного арендатора в режим обслуживания во время развёртывания, не затрагивая других арендаторов, сохраните его домены, TLS и `reservedPorts`, а его маршруты замените на `[{ "path": "/", "deny": 503 }]` (возвращает `503`, `Retry-After: 60`, `Cache-Control: no-store`). Для первоначальной миграции с origin в сети хоста, принадлежащего приложению, передайте дескриптор `takeover` (`containerId`, `containerName`, `expectedLabels` и закреплённую пробу конечного DER-сертификата `certificateSha256`) при первом вызове `validate`/`apply`; `stack start --infrastructure preserve --dry-run` отслеживает проверенного предшественника в разделе `retainedIngress`. См. [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Сохранённые привязки инфраструктуры {#retained-infrastructure-bindings}
 

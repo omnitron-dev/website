@@ -5,7 +5,7 @@ title: "Sürümler ve doğrulama"
 description: "Sabitlenmiş proje ve çalışma zamanı commit'lerinden derleyin, artefaktları doğrulayın, bir yığın üzerinde kanıtlayın ve bir kurtarma yolunu koruyun."
 locale: "tr"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # Sürümler ve doğrulama {#releases-and-verification}
@@ -1133,7 +1133,7 @@ Korunmuş kapsayıcılara sahip yerel bir çalışma ağacı yığını için, y
 
 `omnitron fleet publish-assets`, değişmez genel varlıkları ayrıca saklar. Bir düğüm kimliği veya `--local` seçin ve `--request` ile sahibi ve sabitlenmiş kaynak envanterlerini sağlayın. Makbuz, eklenen ve yeniden kullanılan dosyaları raporlar. Bu, bir geçiş boyunca eski karma değerli parçaların tarayıcılar için erişilebilir kalmasını sağlayabilir.
 
-Dağıtım protokolü, yayınlamadan önce özel `0600` arşiv tanımlayıcıları (`O_CREAT|O_EXCL|O_NOFOLLOW`, 512 MiB sınırı) ve tanımlayıcı-kimlik denetimleriyle kayıtlı hizmet hesabı olarak çalıştırılan gizli alıcı komutları kullanır: `omnitron fleet verify-published` her iki kurulu uygulama ağacını ve sahip kanıtını doğrular, `omnitron fleet probe-static` hizmet hesabını ve özel kilit dizinini denetler, `omnitron fleet receive-static` arşivi stdin üzerinden aktarır ve doğrular, `omnitron fleet review-static` ret kanıtını salt okunur olarak inceler, `omnitron fleet select-static` doğrudan seçiciyi denetler veya değiştirir ve `omnitron fleet gateway-operation` onaylı bir yayınlamayı yürütür. Bu çalışanları elle çağırmak yerine incelenen dağıtım iş akışını çalıştırın. Bkz. [konak yükseltme kılavuzu](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+Dağıtım protokolü, yayınlamadan önce özel `0600` arşiv tanımlayıcıları (`O_CREAT|O_EXCL|O_NOFOLLOW`, 512 MiB sınırı) ve tanımlayıcı-kimlik denetimleriyle kayıtlı hizmet hesabı olarak çalıştırılan gizli alıcı komutları kullanır: `omnitron fleet verify-published` her iki kurulu uygulama ağacını ve sahip kanıtını doğrular, `omnitron fleet probe-static` hizmet hesabını ve özel kilit dizinini denetler, `omnitron fleet receive-static` arşivi stdin üzerinden aktarır ve doğrular, `omnitron fleet review-static` ret kanıtını salt okunur olarak inceler, `omnitron fleet select-static` doğrudan seçiciyi denetler veya değiştirir ve `omnitron fleet gateway-operation` onaylı bir yayınlamayı yürütür. Bu çalışanları elle çağırmak yerine incelenen dağıtım iş akışını çalıştırın. Bkz. [konak yükseltme kılavuzu](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 Uyumlu aynı-SDK geri dönüş sürümü hazırlamayı (`xec recovery-handlers`), geçmiş kayıt defteri göç programlarını doğrulamayı (`reviewRegistryCliRelease`) ve kayıtlı bir PostgreSQL veri sahibini koordine etmeyi (`xec migrate-release`) gerektiren eklemeli PostgreSQL göçleri için bkz. [İncelenmiş eklemeli PostgreSQL göçleri](./migrations.md#reviewed-additive-postgres-migrations).
 

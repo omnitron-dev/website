@@ -6,7 +6,7 @@ title: "Web コンソール"
 description: "目的のアプリケーションを見つけ、Readiness とメトリクスを併せて読み取り、Console の表示と読み取り専用の CLI チェックを比較します。"
 locale: "ja"
 canonicalId: "omnitron/console"
-canonicalSha256: "9387b667b80ddd36"
+canonicalSha256: "1f83bd3986707b61"
 ---
 
 # Web コンソール {#web-console}
@@ -20,7 +20,7 @@ Readiness チェックと最新の観測結果を確認してください。
 `omnitron webapp open` は、停止している場合に一時的な Console を起動することもできます。
 読み取り専用の確認には status コマンドを使用してください。
 
-このガイドは [0.4.41 Console](https://github.com/omnitron-dev/omni/tree/v0.4.41/apps/omnitron/webapp) に準拠しています。
+このガイドは [0.4.42 Console](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp) に準拠しています。
 CLI と同じ Netron RPC サービスを使用しています。選択したワークスペースと
 お客様の権限によって、利用可能なデータやアクションが決まります。
 

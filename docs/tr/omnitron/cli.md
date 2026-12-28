@@ -6,7 +6,7 @@ title: "CLI referansı"
 description: "Komutları göreve göre arayın, bir incelemenin nelere yetki verdiğini inceleyin ve ilgili operatör kılavuzunu bulun."
 locale: "tr"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # CLI referansı {#cli-reference}
@@ -80,7 +80,7 @@ Bildirilen bir JSON komutu sonuç döndürmeden sonlanırsa `JSON_OUTPUT_CONTRAC
 | **Yığın** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **Uygulama yaşam döngüsü ve izleme** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Bilgi ve sistem** | `list` (takma ad `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **İzleme** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **İzleme** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Ölçeklendirme** | `scale` |
 | **Tanılama** | `doctor`, `inspect`, `exec`, `env` |
 | **Veritabanı şeması** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -409,6 +409,7 @@ Bir *yığın* (stack), bir proje içindeki adlandırılmış bir ortamdır (tip
 | `omnitron stack diagnose <project> <stack>` | Başlatma öncesinde salt okunur ön koşul kontrolleri ve planlanan değişiklikler |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | [Korunan konteyner gözlemleri](#revalidate-local) için yönetici önizlemesi veya onayı. Uygulamaları bulunduğu gibi durdurulmuş veya çalışır durumda bırakır. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Korunan konteynerlere sahip çalışan bir yerel çalışma ağacı yığınında [yerel ağ geçidi Lua yeniden yüklemesi](#reload-local-gateway) için yönetici önizlemesi veya onayı (`--revalidate` bir Docker yeniden başlatmasından sonra kontrol eder). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Soğuk başlatmadan sonra uygulamaları çalıştırmadan yerel ağ geçidindeki değişiklikleri inceleyin.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Yapılandırılmış depodan eksik bir sürümü getirin, hedef kabulünü kontrol edin ve arşivleri yerel veya uzak bir yığında hazırlayın |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Yığını başlatın. Açıkça belirtilen bir sürüm kalıcı yerel seçim haline gelir. Sonraki başlatmalar bunu yeniden kullanır. |
 | `omnitron stack start <project> <stack> --working-tree` | Durdurulmuş bir yerel yığını kayıtlı kaynağından başlatın ve sürüm seçimini temizleyin. Yalnızca sürüm yığınları bu seçeneği reddeder. |
@@ -458,6 +459,8 @@ omnitron --json stack reload-gateway sample dev \
 ```
 
 Yeniden yükleme, OpenResty yapılandırmasını test eder, `~/.omnitron/gateway-reloads/<container-id>/checkout.json` altında özel bir niyet alındısı kaydeder, bir `HUP` sinyali gönderir, aynı ana süreç altında yedek çalışanların hazır olmasını bekler ve kaydedilen başlatma onayını yalnızca `launch` değeri `renew` olduğunda yeniler. Onay sırasında RPC onayı kaybolursa, CLI `outcome: "unknown"` ile sıfır olmayan çıkış kodu verir ve otomatik olarak yeniden denemez; başka bir işlem yapmadan önce yığını ve önizlemeyi yeniden inceleyin.
+
+Devre dışı yerel yığın için `--retained-stop <uuid>` seçeneğine `--keep-infrastructure` ile tamamlanmış ve hâlâ geçerli olan durdurma işleminin UUID değerini girin. `--revalidate` kullanmayın. Korunan tüm konteynerlerin kimliklerini, başlatma zamanlarını ve Lua özetlerini doğrulayın. Aynı commit’ler ve durdurma UUID’siyle `--review <digest>` ekleyerek onaylayın. Uygulamalar durdurulmuş halde kalır. Ağ geçidi makbuzu SDK veya veritabanı geçişi için yetki vermez.
 
 ### Korunan altyapı ile yeniden başlatma {#restart-with-preserved-infrastructure}
 
@@ -619,6 +622,18 @@ Anlık CPU, bellek, gecikme, RPC sayaçları ve metrik depolama onayının
 | Seçenek | Etki |
 | --- | --- |
 | `--local-postgres-waits` | Yerel kontrol düzlemi PostgreSQL profilini kullanarak toplu beklemeleri ve tablo sayaçlarını inceler |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Yöneticiler metrikleri ve işlem günlüklerini CLI veya Console üzerinden ayrı ayrı temizleyebilir.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Yöneticiler `--dry-run` (varsayılan) ile seçilen geçmişin boyutunu görebilir. `--scope`, `metrics`, `logs` veya `both` değerini kabul eder. Temizleme, eşitlenmiş kopyalar dahil bu geçmişi denetleyicinin PostgreSQL veritabanındaki tüm uygulamalar için kalıcı olarak siler. Denetim kayıtları, dosyalar ve uzak veritabanları korunur. Daha sonra yeni kayıtlar ve kuyruktaki kayıtlar görünebilir.
+
+İki dakika içinde aynı oturum ve kapsamda `--review <uuid>` ile yalnızca bir kez onaylayın. Yanıt kaybolursa aynı kapsamda `--receipt <uuid>` ile işlem makbuzunu kontrol edin. Temizlemeyi tekrarlamayın.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

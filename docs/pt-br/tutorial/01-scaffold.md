@@ -6,7 +6,7 @@ title: "1. Estrutura inicial"
 description: "Pasta vazia → monorepo funcional → aplicação Titan \"hello world\"."
 locale: "pt-br"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "5fe265de179bdd4d"
+canonicalSha256: "0065eb584a2c9e0b"
 ---
 
 # Passo 1 — Estrutura inicial {#step-1-scaffold}
@@ -105,7 +105,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.41"
+    "@omnitron-dev/titan": "0.4.42"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -184,7 +184,7 @@ O comando de desenvolvimento compila os decorators com seus metadados antes de i
 Em outro terminal, a partir da raiz do workspace:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.41
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.42
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

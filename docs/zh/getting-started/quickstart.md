@@ -6,7 +6,7 @@ title: "快速入门"
 description: "编译 Titan 服务，绑定 HTTP 传输层，并通过类型安全的客户端进行调用。"
 locale: "zh"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "174707079b24c189"
+canonicalSha256: "de6ed0de276dcccf"
 ---
 
 # 第一个服务 {#your-first-service}
@@ -36,7 +36,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.41 @omnitron-dev/netron-browser@0.4.41
+npm install --save-exact @omnitron-dev/titan@0.4.42 @omnitron-dev/netron-browser@0.4.42
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

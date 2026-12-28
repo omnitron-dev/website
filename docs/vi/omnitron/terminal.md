@@ -5,7 +5,7 @@ title: "Không gian làm việc SSH"
 description: "Nhiều tab SSH thông qua Xec, với khóa máy chủ được ghim, phân quyền trực tiếp và các phiên có giới hạn dùng chung với CLI."
 locale: "vi"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "c350a530cfc25523"
+canonicalSha256: "4391ff912bf6ab06"
 ---
 
 # Không gian làm việc SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ Dịch vụ chạy trên một master với xác thực và nhật ký kiểm to
 
 ## Ranh giới tích hợp {#integration-boundary}
 
-Phiên bản Omnitron CLI đã phát hành sử dụng `SSHClient` của Xec từ `@xec-sh/ssh`. [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json) khai báo `^0.13.10` cho cả hai gói SSH và Xec lõi. [Danh sách kiểm tra phát hành](./release-readiness.md) giải thích cách đánh giá đạt chuẩn một bản cập nhật runtime trước khi kích hoạt trên bộ điều khiển.
+Phiên bản Omnitron CLI đã phát hành sử dụng `SSHClient` của Xec từ `@xec-sh/ssh`. [Omnitron 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/package.json) khai báo `^0.13.10` cho cả hai gói SSH và Xec lõi. [Danh sách kiểm tra phát hành](./release-readiness.md) giải thích cách đánh giá đạt chuẩn một bản cập nhật runtime trước khi kích hoạt trên bộ điều khiển.
 
 Trình điều khiển terminal sử dụng các API dò khóa máy chủ (host-key probe), `connect` và `requestShell` của client dùng chung. Tham chiếu kết nối của nó công khai các sự kiện vòng đời; việc thực thi truyền tải thô vẫn được giữ ở mức nội bộ. Các hợp đồng kênh SSH và SFTP thuộc về `@xec-sh/ssh`. Omnitron chịu trách nhiệm phân quyền phiên, chọn đích, kích thước PTY, sắp xếp thứ tự đầu vào và lưu giữ đầu ra. Nó không thêm một protocol client thứ hai hay sao chép lại quy trình xác thực và vòng đời yêu cầu của Xec.
 

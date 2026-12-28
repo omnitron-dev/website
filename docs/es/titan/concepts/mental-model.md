@@ -6,7 +6,7 @@ title: "Modelo mental"
 description: "Cómo pensar sobre una aplicación Titan en ejecución."
 locale: "es"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "e084eb3bdf15b500"
+canonicalSha256: "98a1714eb0fb7fa5"
 ---
 
 # Modelo mental {#mental-model}
@@ -121,7 +121,7 @@ El framework garantiza que:
 
 Esta es la misma garantía que ofrecen los frameworks modernos de DI (Spring,
 Guice, Dagger). La implementación del estado del ciclo de vida está disponible
-en el [repositorio de código fuente](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/application/_internal/lifecycle-state.ts).
+en el [repositorio de código fuente](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/application/_internal/lifecycle-state.ts).
 Ese archivo fuente no es una importación de paquete compatible; usa las
 [API públicas de aplicación y ciclo de vida](../../reference/api-index.mdx).
 

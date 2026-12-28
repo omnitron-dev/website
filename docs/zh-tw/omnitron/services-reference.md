@@ -6,7 +6,7 @@ title: "服務參考"
 description: "常駐程式所公開的每項 RPC 服務——名稱、方法與角色。"
 locale: "zh-tw"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # 服務參考 {#services-reference}
@@ -55,7 +55,7 @@ node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | 控制平面讀取、受限修復與僅限機器的演練操作 |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | 已驗證的中繼統計資料 |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer（讀取）；operator／admin（擷取寫入） |
 
 叢集參與功能會在控制器、工作節點與獨立常駐程式上公開：
@@ -450,6 +450,8 @@ Web 應用程式會使用此方法來顯示主機資訊卡片。
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` 會將中繼統計資料傳回給主節點上經過授權的讀取者與機器對等節點。工作者使用經過驗證的 `OmnitronSync` 通訊協定進行日誌與指標複寫。控制器會確認已提交的資料。請參閱[複寫證據](./cluster.md)。
+
+管理員透過 `previewReset({ scope })` 檢視受影響的資料表，並以 `resetHistory({ scope, review })` 確認。控制器會在同一筆交易中儲存回執。可使用 `resetReceipt({ scope, review })` 查詢回執。 [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

@@ -6,7 +6,7 @@ title: "Автентифікація та RBAC"
 description: "Автентифікація, сесії, JWT, ролі RBAC, передавання контексту RLS."
 locale: "uk"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "d8ef9c175d1aee3d"
+canonicalSha256: "1f84eb822b5eb50e"
 ---
 
 # Автентифікація та RBAC {#auth-rbac}
@@ -493,7 +493,7 @@ Unix-сокета недостатньо для підтвердження ці�
    `status`, `receipt` та `fence` (`cancel` закриває лише незатребувані операції;
    повторна спроба не може повторно видати повноваження лише за ідентифікатором операції).
 
-[Інтеграція із застосунком](../titan/modules/auth.mdx#owner-recovery-protocol) · [Протокол введення в експлуатацію та відновлення](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Інтеграція із застосунком](../titan/modules/auth.mdx#owner-recovery-protocol) · [Протокол введення в експлуатацію та відновлення](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Автентифікація у WebSockets {#auth-in-websockets}
 

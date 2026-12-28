@@ -6,7 +6,7 @@ title: "Giao diện"
 description: "Bảng màu, kiểu chữ, đổ bóng, chế độ tối và bộ cài sẵn."
 locale: "vi"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "f22ea63bcdecddf8"
+canonicalSha256: "aca94719b72c0a84"
 ---
 
 # Giao diện {#theme}
@@ -204,7 +204,7 @@ khôi phục giao diện đã lưu. Tải lại trang cũng sẽ hủy bản nh�
 
 Để lưu tùy chọn từ xa, hãy đợi máy chủ chấp nhận bản nháp, sau đó
 áp dụng các giá trị đã xác nhận bằng `useSettingsStore.getState().updateSettings(values)`.
-Nếu lưu thất bại, hãy giữ lại bản nháp để thử lại. [Mã nguồn Provider](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+Nếu lưu thất bại, hãy giữ lại bản nháp để thử lại. [Mã nguồn Provider](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/prism/src/core/provider.tsx)
 
 ### Ngăn chặn nhấp nháy sai giao diện (SSR) {#flash-of-wrong-theme-prevention-ssr}
 

@@ -6,7 +6,7 @@ title: "2. 搭配資料庫的服務"
 description: "將 hello 服務替換為由 Postgres 支援的真實服務。"
 locale: "zh-tw"
 canonicalId: "tutorial/service"
-canonicalSha256: "2d63255579597531"
+canonicalSha256: "85115429bea1fbfb"
 ---
 
 # 步驟 2 — 真實服務 {#step-2-a-real-service}
@@ -17,7 +17,7 @@ canonicalSha256: "2d63255579597531"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.41 @omnitron-dev/cuid@0.4.41 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.42 @omnitron-dev/cuid@0.4.42 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

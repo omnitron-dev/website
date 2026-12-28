@@ -6,7 +6,7 @@ title: "Справочник сервисов"
 description: "Все RPC-сервисы, предоставляемые демоном: имена, методы и роли."
 locale: "ru"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Справочник сервисов {#services-reference}
@@ -55,7 +55,7 @@ node scripts/check-services-reference.mjs "/absolute/path/to/omni-source"
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Чтение плоскости управления, ограниченное восстановление и операции учений только для машин |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Аутентифицированная статистика ретрансляции |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (чтение); operator/admin (приём данных) |
 
 Участие в кластере предоставляется на контроллерах, воркерах и автономных демонах:
@@ -512,6 +512,8 @@ CRUD-операции для зашифрованных секретов.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` возвращает статистику ретрансляции авторизованным читателям и машинным узлам-партнёрам на мастере. Воркеры используют аутентифицированный протокол `OmnitronSync` для репликации журналов и метрик. Контроллер подтверждает зафиксированные данные. См. [доказательства репликации](./cluster.md).
+
+Администратор проверяет затрагиваемые таблицы через `previewReset({ scope })` и подтверждает сброс через `resetHistory({ scope, review })`. Контроллер записывает квитанцию в той же транзакции. Получить её можно через `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

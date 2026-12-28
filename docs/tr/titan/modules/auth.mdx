@@ -5,7 +5,7 @@ title: "titan-auth Kimlik Doğrulama"
 description: "JWT doğrulamasını yapılandırın ve doğrulanmış kimliği Titan servis çağrılarına bağlayın."
 locale: "tr"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "27172cfa7a032e5e"
+canonicalSha256: "814e368c35e0c0b5"
 ---
 
 # titan-auth {#titan-auth}
@@ -82,7 +82,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | `RecoveryDomain` değerleri (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` vb.) genelinde alan ayrımlı (domain-separated) Ed25519 imzalama ve doğrulama |
 | `parseRecoveryReceipt(value, intent)` | Kalıcı bir `'applied' \| 'fenced'` `RecoveryReceipt` makbuzunu kaynak `RecoveryIntent` ile doğrulayın |
 
-Kimlik bilgisi güncellemesini, oturum iptalini ve son makbuzu tüm uygulama kopyaları (replica) tarafından paylaşılan tek bir veritabanı işleminde (transaction) tutun. Bir yanıt kaybolduğunda, makbuzu özgün işlemi kullanarak arayın. Netron, kurtarma yüklerini (payload) denetim izinden hariç tutar. Tarayıcıya bakan işleyiciler, gerçek istek kaynağını kontrol etmek için `@omnitron-dev/titan/netron/auth` içindeki `readRequestOrigin` fonksiyonunu kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul kriterleri](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Kimlik bilgisi güncellemesini, oturum iptalini ve son makbuzu tüm uygulama kopyaları (replica) tarafından paylaşılan tek bir veritabanı işleminde (transaction) tutun. Bir yanıt kaybolduğunda, makbuzu özgün işlemi kullanarak arayın. Netron, kurtarma yüklerini (payload) denetim izinden hariç tutar. Tarayıcıya bakan işleyiciler, gerçek istek kaynağını kontrol etmek için `@omnitron-dev/titan/netron/auth` içindeki `readRequestOrigin` fonksiyonunu kullanabilir. [Sahip iş akışı](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol ve kabul kriterleri](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Hızlı başlangıç {#quickstart}
 

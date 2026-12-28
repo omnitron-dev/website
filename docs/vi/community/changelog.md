@@ -6,17 +6,24 @@ title: "Ghi chú phát hành"
 description: "Những tính năng đã phát hành trong Omnitron, nơi tìm mã nguồn tương ứng và cách lập kế hoạch nâng cấp."
 locale: "vi"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # Ghi chú phát hành {#release-notes}
 
 [Chỉ mục API](../reference/api-index.mdx) bao quát 35 gói trong
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41).
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42).
 Trang này nêu bật các thay đổi ảnh hưởng đến việc thiết lập, mã ứng dụng và vận hành.
-Để xem mọi bản phát hành, hãy xem [nhật ký thay đổi đầy đủ](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Để xem mọi bản phát hành, hãy xem [nhật ký thay đổi đầy đủ](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
-## Những gì đã phát hành trong 0.4.41 {#where-to-find-release-notes}
+## Những gì đã phát hành trong 0.4.42 {#where-to-find-release-notes}
+
+- Lumen áp dụng kiểu hiển thị từ máy chủ trước khi các thành phần dùng chung khởi tạo bộ nhớ đệm. Các ví dụ tương tác vẫn chỉ tải khi cần.
+- Netron React và Prism có thể gộp các yêu cầu đọc đồng thời trong phạm vi truy cập được chỉ định rõ. Titan cung cấp bộ đếm tiếp nhận yêu cầu và tuân thủ khoảng chờ trước khi thử lại.
+- Quản trị viên có thể xóa riêng số liệu và nhật ký vận hành qua CLI hoặc Console. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- Kiểm tra thay đổi của cổng cục bộ sau khi khởi động nguội mà không chạy ứng dụng. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## Những gì đã phát hành trong 0.4.41 {#release-0-4-41}
 
 | Tác vụ | Nội dung cần kiểm tra |
 | --- | --- |
@@ -95,7 +102,7 @@ Trang này nêu bật các thay đổi ảnh hưởng đến việc thiết lậ
 | Tìm hiểu lý do một node phát sinh cảnh báo lưu trữ | Kiểm tra các quan sát RAID và NVMe của node Linux báo cáo lỗi trong Console. [Tình trạng lưu trữ máy chủ](../omnitron/diagnostics.md#host-storage-health) |
 | Xây dựng trang tài liệu | Lumen nhường luồng giữa các trang trong quá trình kết xuất song song và có thể phục vụ một thế hệ đã xuất bản mà không cần nạp trình kết xuất của nó. [Kết xuất kho ngữ liệu lớn](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Bản phát hành cũng bao gồm các bản cập nhật bộ điều khiển, lưu giữ bản phát hành, Netron React và Prism. Để xem danh sách đầy đủ và các bản phát hành trước đó, hãy đọc [nhật ký thay đổi kho lưu trữ](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Bản phát hành cũng bao gồm các bản cập nhật bộ điều khiển, lưu giữ bản phát hành, Netron React và Prism. Để xem danh sách đầy đủ và các bản phát hành trước đó, hãy đọc [nhật ký thay đổi kho lưu trữ](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
 ## Đối chiếu bản cài đặt với mã nguồn {#versioning-policy}
 

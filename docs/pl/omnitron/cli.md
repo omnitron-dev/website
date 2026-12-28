@@ -6,7 +6,7 @@ title: "Dokumentacja CLI"
 description: "Wyszukuj polecenia według zadania, sprawdzaj, co autoryzuje przegląd, i znajduj odpowiedni przewodnik operatora."
 locale: "pl"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # Dokumentacja CLI {#cli-reference}
@@ -103,7 +103,7 @@ Sprawdzaj zarówno wynik JSON, jak i kod wyjścia.
 | **Stos** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **Cykl życia aplikacji i obserwowanie** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Informacje i system** | `list` (alias `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **Monitorowanie** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **Monitorowanie** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Skalowanie** | `scale` |
 | **Diagnostyka** | `doctor`, `inspect`, `exec`, `env` |
 | **Schemat bazy danych** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -604,6 +604,7 @@ infrastruktury do podzbioru aplikacji projektu.
 | `omnitron stack diagnose <project> <stack>` | Kontrole wymagań wstępnych tylko do odczytu oraz planowane zmiany przed uruchomieniem |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Podgląd lub potwierdzenie przez administratora [zachowanych obserwacji kontenerów](#revalidate-local). Pozostawia aplikacje zatrzymane lub uruchomione w zastanym stanie. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Podgląd lub potwierdzenie przez administratora [lokalnego przeładowania modułu Lua bramy](#reload-local-gateway) na działającym lokalnym stosie z drzewa roboczego z zachowanymi kontenerami (flaga `--revalidate` wykonuje sprawdzenie po restarcie Dockera). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Sprawdź zmiany lokalnej bramy po zimnym starcie bez uruchamiania aplikacji.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Pobranie brakującego wydania ze skonfigurowanego magazynu, sprawdzenie dopuszczenia na celu i przygotowanie archiwów na lokalnym lub zdalnym stosie |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Uruchomienie stosu. Jawnie wskazane wydanie staje się trwałym wyborem lokalnym. Kolejne uruchomienia używają go ponownie. |
 | `omnitron stack start <project> <stack> --working-tree` | Uruchomienie zatrzymanego lokalnego stosu z jego wpisanego źródła i wyczyszczenie wyboru wydania. Stosy oparte wyłącznie na wydaniach odrzucają tę opcję. |
@@ -687,6 +688,8 @@ zostanie utracone potwierdzenie RPC, CLI kończy działanie niezerowym kodem
 wyjścia z wynikiem `outcome: "unknown"` i nie ponawia próby automatycznie;
 przed podjęciem kolejnego działania sprawdź stan stosu i ponownie wykonaj
 podgląd.
+
+Dla wyłączonego stosu lokalnego podaj w `--retained-stop <uuid>` identyfikator UUID nadal ważnego, zakończonego zatrzymania z `--keep-infrastructure`. Pomiń `--revalidate`. Sprawdź identyfikatory i czasy uruchomienia wszystkich zachowanych kontenerów oraz skróty Lua. Aby potwierdzić, dodaj `--review <digest>` z tymi samymi commitami i UUID zatrzymania. Aplikacje pozostają zatrzymane. Potwierdzenie bramy nie uprawnia do migracji SDK ani bazy danych.
 
 ### Ponowne uruchomienie z zachowaną infrastrukturą {#restart-with-preserved-infrastructure}
 
@@ -881,6 +884,18 @@ zapisu metryk (`storage.status`). Obsługuje `--json`.
 | Opcja | Efekt |
 | --- | --- |
 | `--local-postgres-waits` | Sprawdza zagregowane oczekiwania i liczniki tabel za pomocą lokalnego profilu PostgreSQL płaszczyzny sterowania |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Administratorzy mogą osobno usuwać metryki i dzienniki operacyjne w CLI lub Console.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Opcja `--dry-run` (domyślna) pozwala administratorowi sprawdzić rozmiar wybranej historii. `--scope` przyjmuje `metrics`, `logs` lub `both`. Czyszczenie trwale usuwa tę historię dla wszystkich aplikacji w bazie PostgreSQL kontrolera, w tym zsynchronizowane kopie. Wpisy audytu, pliki i zdalne bazy pozostają bez zmian. Później mogą pojawić się nowe i zakolejkowane wpisy.
+
+Potwierdź tylko raz za pomocą `--review <uuid>` w ciągu dwóch minut w tej samej sesji i z tym samym zakresem. W razie utraty odpowiedzi odczytaj potwierdzenie za pomocą `--receipt <uuid>` z tym samym zakresem. Nie ponawiaj czyszczenia.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

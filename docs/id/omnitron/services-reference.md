@@ -6,7 +6,7 @@ title: "Referensi layanan"
 description: "Setiap layanan RPC yang diekspos oleh daemon — nama, metode, dan peran."
 locale: "id"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Referensi layanan {#services-reference}
@@ -55,7 +55,7 @@ Pemeriksaan ini membaca setiap kelas layanan beserta metode `@Public` miliknya s
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Pembacaan control-plane, perbaikan terbatas, dan operasi latihan khusus mesin |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Statistik relai terautentikasi |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (baca); operator/admin (ingesti) |
 
 Partisipasi klaster diekspos pada pengendali, worker, dan daemon mandiri:
@@ -492,6 +492,8 @@ Aplikasi web menggunakan metode ini untuk kartu info host.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` mengembalikan statistik relay kepada pembaca yang berwenang dan rekan mesin di master. Worker menggunakan protokol `OmnitronSync` yang terautentikasi untuk replikasi log dan metrik. Controller mengakui data yang telah di-commit. Lihat [bukti replikasi](./cluster.md).
+
+Administrator memeriksa tabel yang terpengaruh dengan `previewReset({ scope })` dan mengonfirmasi dengan `resetHistory({ scope, review })`. Pengontrol menyimpan tanda terima dalam transaksi yang sama. Ambil tanda terima dengan `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

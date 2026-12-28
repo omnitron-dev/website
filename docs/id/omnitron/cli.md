@@ -6,7 +6,7 @@ title: "Referensi CLI"
 description: "Cari perintah berdasarkan tugas, periksa apa yang diotorisasi oleh peninjauan, dan temukan panduan operator yang sesuai."
 locale: "id"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # Referensi CLI {#cli-reference}
@@ -102,7 +102,7 @@ saat dialirkan melalui pipe ke proses lain. Periksa hasil JSON maupun status kel
 | **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **Siklus hidup aplikasi & watch** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Informasi & sistem** | `list` (alias `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **Pemantauan** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **Pemantauan** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Penskalaan** | `scale` |
 | **Diagnostik** | `doctor`, `inspect`, `exec`, `env` |
 | **Skema basis data** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -554,6 +554,7 @@ Alias: `omnitron proj` berfungsi sama dengan `omnitron project`.
 | `omnitron stack diagnose <project> <stack>` | Pemeriksaan prasyarat baca-saja dan perubahan yang direncanakan sebelum mulai |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Pratinjau atau konfirmasi administrator atas [observasi kontainer yang dipertahankan](#revalidate-local). Membiarkan aplikasi tetap berhenti atau berjalan sesuai kondisi yang ditemukan. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Pratinjau atau konfirmasi administrator untuk [muat ulang Lua gateway lokal](#reload-local-gateway) pada stack working-tree lokal yang sedang berjalan dengan kontainer yang dipertahankan (`--revalidate` memeriksa setelah restart Docker). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Tinjau perubahan gateway lokal setelah proses mulai dingin tanpa menjalankan aplikasi.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Ambil rilis yang hilang dari penyimpanan terkonfigurasi, periksa admisi target, dan siapkan arsip pada stack lokal atau jarak jauh |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Jalankan stack. Rilis eksplisit menjadi pilihan lokal yang persisten. Eksekusi start berikutnya akan menggunakannya kembali. |
 | `omnitron stack start <project> <stack> --working-tree` | Jalankan stack lokal yang dihentikan dari sumber terdaftarnya dan hapus pilihan rilisnya. Stack khusus rilis menolak opsi ini. |
@@ -613,6 +614,8 @@ menunggu worker pengganti di bawah master yang sama, dan memperbarui persetujuan
 hanya jika `launch` bernilai `renew`. Jika pengakuan RPC hilang saat konfirmasi,
 CLI keluar dengan nilai bukan nol disertai `outcome: "unknown"` dan tidak
 mencoba ulang secara otomatis; periksa stack dan tinjau ulang pratinjau sebelum mengambil tindakan lain.
+
+Untuk stack lokal yang dinonaktifkan, gunakan `--retained-stop <uuid>` dengan UUID penghentian yang masih berlaku dan telah selesai menggunakan `--keep-infrastructure`. Jangan sertakan `--revalidate`. Periksa ID dan waktu mulai semua kontainer yang dipertahankan serta hash Lua. Untuk mengonfirmasi, tambahkan `--review <digest>` dengan commit dan UUID penghentian yang sama. Aplikasi tetap berhenti. Tanda terima gateway tidak mengizinkan migrasi SDK atau basis data.
 
 ### Restart dengan infrastruktur yang dipertahankan {#restart-with-preserved-infrastructure}
 
@@ -797,6 +800,18 @@ penyimpanan metrik (`storage.status`). Mendukung `--json`.
 | Opsi | Efek |
 | ---- | ---- |
 | `--local-postgres-waits` | Periksa agregat wait dan penghitung tabel menggunakan profil PostgreSQL control-plane lokal |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Administrator dapat menghapus metrik dan log operasional secara terpisah melalui CLI atau Console.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Administrator dapat memeriksa ukuran riwayat yang dipilih dengan `--dry-run` (bawaan). `--scope` menerima `metrics`, `logs`, atau `both`. Penghapusan menghilangkan riwayat tersebut secara permanen untuk semua aplikasi dalam basis data PostgreSQL pengontrol, termasuk salinan yang disinkronkan. Catatan audit, berkas, dan basis data jarak jauh tetap utuh. Entri baru dan entri dalam antrean dapat muncul setelahnya.
+
+Konfirmasikan sekali dengan `--review <uuid>` dalam dua menit menggunakan sesi dan cakupan yang sama. Jika respons hilang, periksa tanda terima dengan `--receipt <uuid>` dan cakupan yang sama. Jangan ulangi penghapusan.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

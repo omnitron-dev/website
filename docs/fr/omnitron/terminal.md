@@ -5,7 +5,7 @@ title: "Espace de travail SSH"
 description: "Onglets SSH multiples via Xec, avec clés d'hôte épinglées, autorisation en temps réel et sessions bornées partagées avec la CLI."
 locale: "fr"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "c350a530cfc25523"
+canonicalSha256: "4391ff912bf6ab06"
 ---
 
 # Espace de travail SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ Le service s'exécute sur un nœud maître avec une authentification et un audit
 
 ## Frontière d'intégration {#integration-boundary}
 
-La CLI Omnitron publiée utilise `SSHClient` de Xec issu de `@xec-sh/ssh`. [Omnitron 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/package.json) déclare `^0.13.10` pour les paquets SSH et cœur de Xec. La [liste de vérification de publication](./release-readiness.md) explique comment qualifier une mise à jour du runtime avant de l'activer sur un contrôleur.
+La CLI Omnitron publiée utilise `SSHClient` de Xec issu de `@xec-sh/ssh`. [Omnitron 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/package.json) déclare `^0.13.10` pour les paquets SSH et cœur de Xec. La [liste de vérification de publication](./release-readiness.md) explique comment qualifier une mise à jour du runtime avant de l'activer sur un contrôleur.
 
 Le pilote de terminal utilise les API de sonde de clé d'hôte, `connect` et `requestShell` du client partagé. Sa référence de connexion expose des événements de cycle de vie ; l'exécution brute du transport reste privée. Les contrats de canal SSH et SFTP appartiennent à `@xec-sh/ssh`. Omnitron gère l'autorisation des sessions, la sélection de la cible, la taille du PTY, le séquençage des entrées et la rétention des sorties. Il n'ajoute pas de second client protocolaire et ne duplique pas le cycle de vie d'authentification et de requêtes de Xec.
 

@@ -6,7 +6,7 @@ title: "SSS + Sorun Giderme"
 description: "Yığın genelinde sık sorulan sorular ve karşılaşılan engeller."
 locale: "tr"
 canonicalId: "troubleshooting"
-canonicalSha256: "b1d38886133b66ca"
+canonicalSha256: "e10f8617cef223ef"
 ---
 
 # SSS + Sorun Giderme {#faq-troubleshooting}
@@ -53,7 +53,7 @@ Omnitron arka plan servisi Node.js üzerinde çalışır. Bazı kütüphane pake
 
 ### Fiyatlandırma / lisanslama nasıl işliyor? {#how-does-pricing--licensing-work}
 
-Herkese açık Omnitron deposu MIT lisanslıdır. Lisansı, kodu kullanma ve dağıtma koşullarını sağlar. Barındırma, alan adları ve etkinleştirdiğiniz tüm harici servisler ayrı maliyetlerdir. [Lisans](https://github.com/omnitron-dev/omni/blob/v0.4.41/LICENSE)
+Herkese açık Omnitron deposu MIT lisanslıdır. Lisansı, kodu kullanma ve dağıtma koşullarını sağlar. Barındırma, alan adları ve etkinleştirdiğiniz tüm harici servisler ayrı maliyetlerdir. [Lisans](https://github.com/omnitron-dev/omni/blob/v0.4.42/LICENSE)
 
 ### Bu yığını NE ZAMAN kullanmamalıyım? {#when-should-i-not-use-this-stack}
 

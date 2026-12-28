@@ -6,7 +6,7 @@ title: "FAQ i rozwiązywanie problemów"
 description: "Najczęstsze pytania i typowe problemy w całym stosie technologicznym."
 locale: "pl"
 canonicalId: "troubleshooting"
-canonicalSha256: "b1d38886133b66ca"
+canonicalSha256: "e10f8617cef223ef"
 ---
 
 # FAQ i rozwiązywanie problemów {#faq-troubleshooting}
@@ -53,7 +53,7 @@ Daemon Omnitron działa na Node.js. Część pakietów bibliotecznych testuje r�
 
 ### Jak działa cennik i licencjonowanie? {#how-does-pricing--licensing-work}
 
-Publiczne repozytorium Omnitron jest udostępniane na licencji MIT. Licencja określa warunki korzystania z kodu i jego dystrybucji. Hosting, domeny oraz wszelkie zewnętrzne usługi, które włączysz, stanowią osobne koszty. [Licencja](https://github.com/omnitron-dev/omni/blob/v0.4.41/LICENSE)
+Publiczne repozytorium Omnitron jest udostępniane na licencji MIT. Licencja określa warunki korzystania z kodu i jego dystrybucji. Hosting, domeny oraz wszelkie zewnętrzne usługi, które włączysz, stanowią osobne koszty. [Licencja](https://github.com/omnitron-dev/omni/blob/v0.4.42/LICENSE)
 
 ### Kiedy NIE używać tego stosu? {#when-should-i-not-use-this-stack}
 

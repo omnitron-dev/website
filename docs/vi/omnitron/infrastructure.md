@@ -6,7 +6,7 @@ title: "Hạ tầng"
 description: "Cấp phát khai báo cho Postgres / Redis / S3 / container tùy chỉnh."
 locale: "vi"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Hạ tầng {#infrastructure}
@@ -660,7 +660,7 @@ Các ứng dụng phát hành route thông qua cơ chế compare-and-swap theo t
 | `omnitron --json infra ingress rollback-takeover <manifest>` | Hoàn tác quá trình bàn giao origin kế thừa sequence-1 ban đầu trước khi có bất kỳ tenant thứ hai nào tham gia |
 | `omnitron --json infra ingress recover` | Hoàn tất hoặc hoàn tác nhật ký phát hành hoặc tiếp quản bị gián đoạn sau sự cố |
 
-Để đưa một tenant vào chế độ bảo trì trong quá trình triển khai mà không làm gián đoạn các tenant khác, hãy giữ nguyên tên miền, TLS và `reservedPorts` của tenant đó rồi thay thế các location bằng `[{ "path": "/", "deny": 503 }]` (trả về `503`, `Retry-After: 60`, `Cache-Control: no-store`). Đối với lần chuyển đổi ban đầu từ origin dùng host-network do ứng dụng sở hữu, hãy cung cấp bộ mô tả `takeover` (`containerId`, `containerName`, `expectedLabels` và probe `certificateSha256` dạng leaf DER đã ghim) trong lần chạy `validate`/`apply` đầu tiên; lệnh `stack start --infrastructure preserve --dry-run` theo dõi bản tiền nhiệm đã xác minh dưới mục `retainedIngress`. Xem [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+Để đưa một tenant vào chế độ bảo trì trong quá trình triển khai mà không làm gián đoạn các tenant khác, hãy giữ nguyên tên miền, TLS và `reservedPorts` của tenant đó rồi thay thế các location bằng `[{ "path": "/", "deny": 503 }]` (trả về `503`, `Retry-After: 60`, `Cache-Control: no-store`). Đối với lần chuyển đổi ban đầu từ origin dùng host-network do ứng dụng sở hữu, hãy cung cấp bộ mô tả `takeover` (`containerId`, `containerName`, `expectedLabels` và probe `certificateSha256` dạng leaf DER đã ghim) trong lần chạy `validate`/`apply` đầu tiên; lệnh `stack start --infrastructure preserve --dry-run` theo dõi bản tiền nhiệm đã xác minh dưới mục `retainedIngress`. Xem [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Liên kết hạ tầng được giữ lại {#retained-infrastructure-bindings}
 

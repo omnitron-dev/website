@@ -6,7 +6,7 @@ title: "Довідник токенів та RPC"
 description: "Усі токени впровадження та відкриті RPC-сервіси кожного модуля."
 locale: "uk"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "a1737dff369ac0c4"
+canonicalSha256: "6579ad86c739b8a4"
 ---
 
 # Довідник токенів та RPC {#tokens-rpc-reference}
@@ -334,7 +334,7 @@ TitanHealthModule.forRoot({
 
 ## Методи Health RPC {#health-rpc-surface--health100}
 
-Звертайтеся до `Health@1.0.0`, щоб отримати повний звіт, перевірку життєздатності (liveness) або готовності (readiness). [Реалізація сервісу](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts) визначає, які методи приймають анонімні виклики.
+Звертайтеся до `Health@1.0.0`, щоб отримати повний звіт, перевірку життєздатності (liveness) або готовності (readiness). [Реалізація сервісу](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan-health/src/health.rpc-service.ts) визначає, які методи приймають анонімні виклики.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

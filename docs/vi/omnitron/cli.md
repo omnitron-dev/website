@@ -6,7 +6,7 @@ title: "Tài liệu tham khảo CLI"
 description: "Tra cứu lệnh theo tác vụ, kiểm tra phạm vi được phê duyệt trong một bản rà soát và tìm hướng dẫn vận hành tương ứng."
 locale: "vi"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # Tài liệu tham khảo CLI {#cli-reference}
@@ -102,7 +102,7 @@ khi truyền qua pipe sang tiến trình khác. Hãy kiểm tra cả kết quả
 | **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **Vòng đời ứng dụng & theo dõi** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Thông tin & hệ thống** | `list` (bí danh `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **Giám sát** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **Giám sát** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Mở rộng quy mô** | `scale` |
 | **Chẩn đoán** | `doctor`, `inspect`, `exec`, `env` |
 | **Lược đồ cơ sở dữ liệu** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -540,6 +540,7 @@ hạ tầng cho một tập con các ứng dụng của project.
 | `omnitron stack diagnose <project> <stack>` | Kiểm tra điều kiện tiên quyết ở chế độ chỉ đọc và các thay đổi dự kiến trước khi khởi động |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Xem trước hoặc xác nhận bởi quản trị viên đối với [các quan sát container được bảo toàn](#revalidate-local). Giữ nguyên trạng thái đang dừng hoặc đang chạy của các ứng dụng như hiện tại. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Xem trước hoặc xác nhận bởi quản trị viên cho thao tác [tải lại Lua của gateway cục bộ](#reload-local-gateway) trên một stack working-tree cục bộ đang chạy với các container được bảo toàn (`--revalidate` kiểm tra sau khi khởi động lại Docker). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Kiểm tra thay đổi của cổng cục bộ sau khi khởi động nguội mà không chạy ứng dụng.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Tải một release còn thiếu từ kho lưu trữ đã cấu hình, kiểm tra điều kiện tiếp nhận của đích và chuẩn bị các bản lưu trữ (archive) trên một stack cục bộ hoặc từ xa |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Khởi động stack. Một release được chỉ định tường minh sẽ trở thành lựa chọn cục bộ bền vững. Các lần khởi động sau sẽ tái sử dụng nó. |
 | `omnitron stack start <project> <stack> --working-tree` | Khởi động một stack cục bộ đang dừng từ mã nguồn đã đăng ký và xóa lựa chọn release của nó. Các stack chỉ dùng release sẽ từ chối tùy chọn này. |
@@ -616,6 +617,8 @@ chờ các worker thay thế khởi động dưới cùng tiến trình master v
 khởi động đã lưu khi `launch` là `renew`. Nếu xác nhận phản hồi RPC bị mất
 trong quá trình xác nhận, CLI sẽ thoát với mã khác 0 cùng `outcome: "unknown"` và không
 tự động thử lại; hãy kiểm tra stack và xem trước lại trước khi thực hiện hành động khác.
+
+Với ngăn xếp cục bộ đã tắt, truyền cho `--retained-stop <uuid>` UUID của lần dừng đã hoàn tất bằng `--keep-infrastructure` và vẫn còn hiệu lực. Bỏ qua `--revalidate`. Kiểm tra ID và thời điểm khởi chạy của mọi vùng chứa được giữ lại cùng các giá trị băm Lua. Thêm `--review <digest>` để xác nhận với cùng các commit và UUID lần dừng. Các ứng dụng vẫn dừng. Biên nhận của cổng không cấp quyền di chuyển SDK hay cơ sở dữ liệu.
 
 ### Khởi động lại với hạ tầng được bảo toàn {#restart-with-preserved-infrastructure}
 
@@ -781,6 +784,18 @@ Báo cáo sức khỏe tổng hợp của daemon và ứng dụng từ các ch�
 | Tùy chọn | Tác dụng |
 | --- | --- |
 | `--local-postgres-waits` | Kiểm tra các điểm chờ tổng hợp và bộ đếm bảng bằng hồ sơ PostgreSQL control-plane cục bộ |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Quản trị viên có thể xóa riêng số liệu và nhật ký vận hành qua CLI hoặc Console.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Quản trị viên dùng `--dry-run` (mặc định) để xem dung lượng lịch sử đã chọn. `--scope` nhận `metrics`, `logs` hoặc `both`. Thao tác này xóa vĩnh viễn lịch sử đã chọn của tất cả ứng dụng trong cơ sở dữ liệu PostgreSQL của bộ điều khiển, kể cả các bản sao đồng bộ. Bản ghi kiểm toán, tệp và cơ sở dữ liệu từ xa vẫn được giữ nguyên. Các mục mới và mục đang chờ có thể xuất hiện sau đó.
+
+Xác nhận một lần bằng `--review <uuid>` trong vòng hai phút với cùng phiên và phạm vi. Nếu mất phản hồi, hãy kiểm tra biên nhận bằng `--receipt <uuid>` với cùng phạm vi. Không lặp lại thao tác xóa.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

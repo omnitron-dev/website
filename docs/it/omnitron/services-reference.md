@@ -6,7 +6,7 @@ title: "Riferimento ai servizi"
 description: "Ogni servizio RPC esposto dal demone — nomi, metodi, ruoli."
 locale: "it"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Riferimento ai servizi {#services-reference}
@@ -55,7 +55,7 @@ Il controllo legge ciascuna classe di servizio e i relativi metodi `@Public` dal
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Letture del control-plane, riparazione ristretta e operazioni di esercitazione solo macchina |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Statistiche di relay autenticate |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (lettura); operator/admin (ingestione) |
 
 La partecipazione al cluster è esposta su controller, worker e demoni standalone:
@@ -495,6 +495,8 @@ La webapp utilizza questo metodo per la scheda delle informazioni sull'host.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` restituisce le statistiche del relay ai lettori autorizzati e ai peer macchina sul master. I worker utilizzano il protocollo autenticato `OmnitronSync` per la replica di log e metriche. Un controller conferma i dati committati. Consulta [evidenze di replica](./cluster.md).
+
+Gli amministratori verificano le tabelle interessate con `previewReset({ scope })` e confermano con `resetHistory({ scope, review })`. Il controller salva la ricevuta nella stessa transazione. Per leggerla usa `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

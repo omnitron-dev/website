@@ -1,5 +1,5 @@
 {
-  "revision": "a03af2d687e6e5e63994a548122ddad6e2df9bc2",
+  "revision": "d19b01584539c0e8395bedb2eefc4bdd8663e0d0",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -9078,7 +9078,7 @@
       "name": "AuthenticationClient",
       "package": "@omnitron-dev/netron-browser",
       "kind": "class",
-      "source": "packages/netron-browser/src/auth/client.ts#L94",
+      "source": "packages/netron-browser/src/auth/client.ts#L105",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -9090,7 +9090,7 @@
       "name": "AuthErrorEvents",
       "package": "@omnitron-dev/netron-browser",
       "kind": "value",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L432",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L438",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -9238,7 +9238,7 @@
       "name": "BackendPool",
       "package": "@omnitron-dev/netron-browser",
       "kind": "class",
-      "source": "packages/netron-browser/src/client/backend-pool.ts#L98",
+      "source": "packages/netron-browser/src/client/backend-pool.ts#L99",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -9254,7 +9254,7 @@
       "name": "BackendPoolEntry",
       "package": "@omnitron-dev/netron-browser",
       "kind": "interface",
-      "source": "packages/netron-browser/src/types/multi-backend.ts#L514",
+      "source": "packages/netron-browser/src/types/multi-backend.ts#L517",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -9270,7 +9270,7 @@
       "name": "BackendPoolOptions",
       "package": "@omnitron-dev/netron-browser",
       "kind": "interface",
-      "source": "packages/netron-browser/src/client/backend-pool.ts#L23",
+      "source": "packages/netron-browser/src/client/backend-pool.ts#L24",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -9878,7 +9878,7 @@
       "name": "createMultiBackendClient",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/client/multi-backend-client.ts#L425",
+      "source": "packages/netron-browser/src/client/multi-backend-client.ts#L433",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -9962,7 +9962,7 @@
       "name": "createSimpleAuthErrorMiddleware",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L415",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L421",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -10466,7 +10466,7 @@
       "name": "errorStatus",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L461",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L467",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -10690,7 +10690,7 @@
       "name": "HttpClient",
       "package": "@omnitron-dev/netron-browser",
       "kind": "class",
-      "source": "packages/netron-browser/src/client/http-client.ts#L152",
+      "source": "packages/netron-browser/src/client/http-client.ts#L165",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -11034,7 +11034,7 @@
       "name": "isAuthError",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L442",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L448",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -11214,7 +11214,7 @@
       "name": "isRateLimitError",
       "package": "@omnitron-dev/netron-browser",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L450",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L456",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser/middleware",
@@ -12194,7 +12194,7 @@
       "name": "ParsedServiceName",
       "package": "@omnitron-dev/netron-browser",
       "kind": "interface",
-      "source": "packages/netron-browser/src/types/multi-backend.ts#L499",
+      "source": "packages/netron-browser/src/types/multi-backend.ts#L502",
       "imports": [
         {
           "path": "@omnitron-dev/netron-browser",
@@ -13375,6 +13375,18 @@
       ]
     },
     {
+      "name": "watchAuthScope",
+      "package": "@omnitron-dev/netron-browser",
+      "kind": "function",
+      "source": "packages/netron-browser/src/auth/access-scope.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/netron-browser",
+          "guide": "/docs/frontend/netron/browser"
+        }
+      ]
+    },
+    {
       "name": "WebSocketBackendOptions",
       "package": "@omnitron-dev/netron-browser",
       "kind": "interface",
@@ -14334,7 +14346,7 @@
       "name": "AuthConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L515",
+      "source": "packages/netron-react/src/core/types.ts#L518",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14526,7 +14538,7 @@
       "name": "CacheConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L437",
+      "source": "packages/netron-react/src/core/types.ts#L440",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14550,7 +14562,7 @@
       "name": "ConnectionAware",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/core/provider.tsx#L279",
+      "source": "packages/netron-react/src/core/provider.tsx#L289",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14562,7 +14574,7 @@
       "name": "ConnectionAwareProps",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/provider.tsx#L264",
+      "source": "packages/netron-react/src/core/provider.tsx#L274",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14622,7 +14634,7 @@
       "name": "createNetronClient",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/core/client.ts#L526",
+      "source": "packages/netron-react/src/core/client.ts#L527",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14698,7 +14710,7 @@
       "name": "DefaultOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L505",
+      "source": "packages/netron-react/src/core/types.ts#L508",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14722,7 +14734,7 @@
       "name": "DehydratedState",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L689",
+      "source": "packages/netron-react/src/core/types.ts#L692",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14734,7 +14746,7 @@
       "name": "DevToolsConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L476",
+      "source": "packages/netron-react/src/core/types.ts#L479",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14758,7 +14770,7 @@
       "name": "EventHandler",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L680",
+      "source": "packages/netron-react/src/core/types.ts#L683",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14930,7 +14942,7 @@
       "name": "InfiniteData",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L344",
+      "source": "packages/netron-react/src/core/types.ts#L347",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14946,7 +14958,7 @@
       "name": "InfiniteQueryFunctionContext",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L336",
+      "source": "packages/netron-react/src/core/types.ts#L339",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14962,7 +14974,7 @@
       "name": "InfiniteQueryOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L354",
+      "source": "packages/netron-react/src/core/types.ts#L357",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -14978,7 +14990,7 @@
       "name": "InfiniteQueryResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L392",
+      "source": "packages/netron-react/src/core/types.ts#L395",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15058,7 +15070,7 @@
       "name": "Middleware",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L581",
+      "source": "packages/netron-react/src/core/types.ts#L584",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15070,7 +15082,7 @@
       "name": "MiddlewareContext",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L586",
+      "source": "packages/netron-react/src/core/types.ts#L589",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15178,7 +15190,7 @@
       "name": "MultiBackendProvider",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/provider.tsx#L61",
+      "source": "packages/netron-react/src/multi-backend/provider.tsx#L62",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15190,7 +15202,7 @@
       "name": "MultiBackendProviderProps",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/multi-backend/types.ts#L34",
+      "source": "packages/netron-react/src/multi-backend/types.ts#L35",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15230,7 +15242,7 @@
       "name": "MutationOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L143",
+      "source": "packages/netron-react/src/core/types.ts#L146",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15246,7 +15258,7 @@
       "name": "MutationResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L172",
+      "source": "packages/netron-react/src/core/types.ts#L175",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15262,7 +15274,7 @@
       "name": "MutationStatus",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L24",
+      "source": "packages/netron-react/src/core/types.ts#L25",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15326,7 +15338,7 @@
       "name": "NetronReactClient",
       "package": "@omnitron-dev/netron-react",
       "kind": "class",
-      "source": "packages/netron-react/src/core/client.ts#L53",
+      "source": "packages/netron-react/src/core/client.ts#L54",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15338,7 +15350,7 @@
       "name": "NetronReactClientConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L533",
+      "source": "packages/netron-react/src/core/types.ts#L536",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15434,7 +15446,7 @@
       "name": "QueriesOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L21",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15450,7 +15462,7 @@
       "name": "Query",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L650",
+      "source": "packages/netron-react/src/core/types.ts#L653",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15462,7 +15474,7 @@
       "name": "QueryCache",
       "package": "@omnitron-dev/netron-react",
       "kind": "class",
-      "source": "packages/netron-react/src/cache/query-cache.ts#L89",
+      "source": "packages/netron-react/src/cache/query-cache.ts#L91",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15478,8 +15490,24 @@
       "name": "QueryCacheConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/cache/query-cache.ts#L13",
+      "source": "packages/netron-react/src/cache/query-cache.ts#L14",
       "imports": [
+        {
+          "path": "@omnitron-dev/netron-react/cache",
+          "guide": "/docs/frontend/netron/caching"
+        }
+      ]
+    },
+    {
+      "name": "QueryCapacityError",
+      "package": "@omnitron-dev/netron-react",
+      "kind": "class",
+      "source": "packages/netron-react/src/cache/query-scheduler.ts#L9",
+      "imports": [
+        {
+          "path": "@omnitron-dev/netron-react",
+          "guide": "/docs/frontend/netron/react"
+        },
         {
           "path": "@omnitron-dev/netron-react/cache",
           "guide": "/docs/frontend/netron/caching"
@@ -15490,7 +15518,7 @@
       "name": "QueryFilters",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L632",
+      "source": "packages/netron-react/src/core/types.ts#L635",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15502,7 +15530,7 @@
       "name": "QueryFunctionContext",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L93",
+      "source": "packages/netron-react/src/core/types.ts#L96",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15518,7 +15546,7 @@
       "name": "QueryKey",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L14",
+      "source": "packages/netron-react/src/core/types.ts#L15",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15531,10 +15559,26 @@
       ]
     },
     {
+      "name": "QueryLimits",
+      "package": "@omnitron-dev/netron-react",
+      "kind": "interface",
+      "source": "packages/netron-react/src/cache/query-scheduler.ts#L2",
+      "imports": [
+        {
+          "path": "@omnitron-dev/netron-react",
+          "guide": "/docs/frontend/netron/react"
+        },
+        {
+          "path": "@omnitron-dev/netron-react/cache",
+          "guide": "/docs/frontend/netron/caching"
+        }
+      ]
+    },
+    {
       "name": "QueryObserverResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L16",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L17",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15550,7 +15594,7 @@
       "name": "QueryOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L45",
+      "source": "packages/netron-react/src/core/types.ts#L46",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15566,7 +15610,7 @@
       "name": "QueryResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L102",
+      "source": "packages/netron-react/src/core/types.ts#L105",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15582,7 +15626,7 @@
       "name": "QueryStatus",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L19",
+      "source": "packages/netron-react/src/core/types.ts#L20",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15646,7 +15690,7 @@
       "name": "RequireConnection",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/core/provider.tsx#L306",
+      "source": "packages/netron-react/src/core/provider.tsx#L316",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15658,7 +15702,7 @@
       "name": "RetryConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L29",
+      "source": "packages/netron-react/src/core/types.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15718,7 +15762,7 @@
       "name": "ServiceMethodHooks",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L605",
+      "source": "packages/netron-react/src/core/types.ts#L608",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15730,7 +15774,7 @@
       "name": "ServiceOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L567",
+      "source": "packages/netron-react/src/core/types.ts#L570",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15778,7 +15822,7 @@
       "name": "SSRConfig",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L490",
+      "source": "packages/netron-react/src/core/types.ts#L493",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15790,7 +15834,7 @@
       "name": "StreamOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L284",
+      "source": "packages/netron-react/src/core/types.ts#L287",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15806,7 +15850,7 @@
       "name": "StreamResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L305",
+      "source": "packages/netron-react/src/core/types.ts#L308",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15834,7 +15878,7 @@
       "name": "SubscriptionOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L206",
+      "source": "packages/netron-react/src/core/types.ts#L209",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15850,7 +15894,7 @@
       "name": "SubscriptionResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L234",
+      "source": "packages/netron-react/src/core/types.ts#L237",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15926,7 +15970,7 @@
       "name": "TransportType",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L432",
+      "source": "packages/netron-react/src/core/types.ts#L435",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15938,7 +15982,7 @@
       "name": "TypedServiceProxy",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L619",
+      "source": "packages/netron-react/src/core/types.ts#L622",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15950,7 +15994,7 @@
       "name": "Unsubscribe",
       "package": "@omnitron-dev/netron-react",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L675",
+      "source": "packages/netron-react/src/core/types.ts#L678",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15962,7 +16006,7 @@
       "name": "useAllBackendsConnected",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L411",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L412",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15974,7 +16018,7 @@
       "name": "useAnyBackendConnected",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L425",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L426",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -15986,7 +16030,7 @@
       "name": "useAuth",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L309",
+      "source": "packages/netron-react/src/auth/context.tsx#L316",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/auth",
@@ -15998,7 +16042,7 @@
       "name": "useAuthRequired",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L320",
+      "source": "packages/netron-react/src/auth/context.tsx#L327",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/auth",
@@ -16022,7 +16066,7 @@
       "name": "useBackendConnectionState",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L378",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L379",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16034,7 +16078,7 @@
       "name": "useBackendMutation",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L333",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16058,7 +16102,7 @@
       "name": "useBackendQuery",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L269",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L270",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16082,7 +16126,7 @@
       "name": "useBackendService",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L148",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L149",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16166,7 +16210,7 @@
       "name": "UseInfiniteQueryOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L354",
+      "source": "packages/netron-react/src/core/types.ts#L357",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/hooks",
@@ -16178,7 +16222,7 @@
       "name": "UseInfiniteQueryResult",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L392",
+      "source": "packages/netron-react/src/core/types.ts#L395",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/hooks",
@@ -16190,7 +16234,7 @@
       "name": "useIsAuthenticated",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L339",
+      "source": "packages/netron-react/src/auth/context.tsx#L346",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/auth",
@@ -16338,7 +16382,7 @@
       "name": "useQueries",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L124",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L125",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16354,7 +16398,7 @@
       "name": "useQueriesDefault",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L124",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L125",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/hooks",
@@ -16366,7 +16410,7 @@
       "name": "UseQueriesOptions",
       "package": "@omnitron-dev/netron-react",
       "kind": "interface",
-      "source": "packages/netron-react/src/hooks/useQueries.ts#L26",
+      "source": "packages/netron-react/src/hooks/useQueries.ts#L27",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16382,7 +16426,7 @@
       "name": "useQuery",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQuery.ts#L27",
+      "source": "packages/netron-react/src/hooks/useQuery.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react",
@@ -16398,7 +16442,7 @@
       "name": "useQueryDefault",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQuery.ts#L27",
+      "source": "packages/netron-react/src/hooks/useQuery.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/hooks",
@@ -16478,7 +16522,7 @@
       "name": "useUser",
       "package": "@omnitron-dev/netron-react",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L331",
+      "source": "packages/netron-react/src/auth/context.tsx#L338",
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/auth",
@@ -17110,7 +17154,7 @@
       "name": "AttestStored",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1055",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1056",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17234,7 +17278,7 @@
       "name": "CheckoutGatewayReport",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L257",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L262",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17846,7 +17890,7 @@
       "name": "DeploymentRecoveryInput",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L594",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L612",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -17882,7 +17926,7 @@
       "name": "DeployProgressRecord",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L371",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L372",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -18514,7 +18558,7 @@
       "name": "FleetStatusDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L307",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L308",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19214,7 +19258,7 @@
       "name": "HostStartupObservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L603",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L604",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19302,7 +19346,7 @@
       "name": "IDaemonService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L100",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L101",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19386,7 +19430,7 @@
       "name": "IInfraService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L313",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L314",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19786,7 +19830,7 @@
       "name": "InstalledStackResumeResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L399",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L415",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19822,7 +19866,7 @@
       "name": "IOmnitronAlertsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L549",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L550",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19834,7 +19878,7 @@
       "name": "IOmnitronAuditService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L780",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L781",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19846,7 +19890,7 @@
       "name": "IOmnitronAuthService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L216",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L217",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19870,7 +19914,7 @@
       "name": "IOmnitronBackupsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L725",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L726",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19882,7 +19926,7 @@
       "name": "IOmnitronDeployService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L574",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L575",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19894,7 +19938,7 @@
       "name": "IOmnitronDiscoveryService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L768",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L769",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19930,7 +19974,7 @@
       "name": "IOmnitronFleetService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L667",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L668",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19954,7 +19998,7 @@
       "name": "IOmnitronHealthService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L760",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L761",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19966,7 +20010,7 @@
       "name": "IOmnitronInfraService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L619",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L620",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19978,7 +20022,7 @@
       "name": "IOmnitronKubernetesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L747",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L748",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -19990,7 +20034,7 @@
       "name": "IOmnitronLogsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L261",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L262",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20002,7 +20046,7 @@
       "name": "IOmnitronMetricsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L964",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L965",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20014,7 +20058,7 @@
       "name": "IOmnitronNodesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L811",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L812",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20042,7 +20086,7 @@
       "name": "IOmnitronPipelinesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L683",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L684",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20058,7 +20102,7 @@
       "name": "IOmnitronReleaseService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1062",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1063",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20070,7 +20114,7 @@
       "name": "IOmnitronSecretsService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L787",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L788",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20098,7 +20142,7 @@
       "name": "IOmnitronSystemInfoService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L711",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L712",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20110,7 +20154,7 @@
       "name": "IOmnitronTerminalService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1094",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1095",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20122,7 +20166,7 @@
       "name": "IOmnitronTracesService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L702",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L703",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20166,7 +20210,7 @@
       "name": "IProjectAppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L962",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L980",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20202,7 +20246,7 @@
       "name": "IProjectRequirements",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1056",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1074",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20214,7 +20258,7 @@
       "name": "IProjectRpcService",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L390",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L391",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20322,7 +20366,7 @@
       "name": "isLostRpcAcknowledgement",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L88",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L89",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20422,7 +20466,7 @@
       "name": "IStackAppStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L930",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L948",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20446,7 +20490,7 @@
       "name": "IStackInfo",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L755",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L773",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20458,7 +20502,7 @@
       "name": "IStackInfraStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L969",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L987",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20482,7 +20526,7 @@
       "name": "IStackNodeStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L814",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L832",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20503,6 +20547,54 @@
       ]
     },
     {
+      "name": "isTelemetryResetPreview",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L66",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "isTelemetryResetResult",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L71",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "isTelemetryResetScope",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L28",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "isTelemetryReview",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L36",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
       "name": "ISyncConfig",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
@@ -20518,7 +20610,19 @@
       "name": "ISyncStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L898",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L916",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "ITelemetryResetService",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20846,7 +20950,7 @@
       "name": "LONG_REQUEST_TIMEOUT",
       "package": "@omnitron-dev/omnitron",
       "kind": "value",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L48",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L49",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20862,7 +20966,7 @@
       "name": "ManagedContainer",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L608",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L609",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -20874,7 +20978,7 @@
       "name": "ManagedContainerTarget",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L613",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L614",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22514,7 +22618,7 @@
       "name": "PreparedArtifactVolume",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L437",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L455",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22706,7 +22810,7 @@
       "name": "ProjectDependency",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1089",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1107",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22778,7 +22882,7 @@
       "name": "ProjectTopology",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1101",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1119",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -22790,7 +22894,7 @@
       "name": "ProvisioningServiceFailure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L592",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L593",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23306,7 +23410,7 @@
       "name": "ReleaseAdmission",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L549",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L567",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23354,7 +23458,7 @@
       "name": "ReleaseDeploymentDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1008",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1009",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23426,7 +23530,7 @@
       "name": "ReleasePreflightDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L985",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L986",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23438,7 +23542,7 @@
       "name": "ReleasePruneAnswer",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L1034",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L1035",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23558,7 +23662,7 @@
       "name": "ResumeSourceWatch",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L79",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L80",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -23958,7 +24062,7 @@
       "name": "ServerInfoDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L298",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L299",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24006,7 +24110,7 @@
       "name": "SourceChangeRequest",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L58",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L59",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24018,7 +24122,7 @@
       "name": "SourceRefreshReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L82",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L83",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24030,7 +24134,7 @@
       "name": "SourceWatchObservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L70",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24042,7 +24146,7 @@
       "name": "SourceWatchReceipt",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L61",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L62",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24282,7 +24386,7 @@
       "name": "StackRuntime",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1019",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1037",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -24354,7 +24458,7 @@
       "name": "StackStopReview",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L381",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L396",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25094,7 +25198,7 @@
       "name": "SuspendSourceWatch",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L78",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L79",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25167,6 +25271,66 @@
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
       "source": "apps/omnitron/src/shared/dto/system-info.ts#L27",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "TelemetryResetKind",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L3",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "telemetryResetKinds",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L32",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "TelemetryResetPreview",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L11",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "TelemetryResetResult",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L17",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/dto/services",
+          "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "TelemetryResetScope",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "type",
+      "source": "apps/omnitron/src/shared/dto/telemetry-reset.ts#L2",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25274,7 +25438,7 @@
       "name": "TopologyMetadataRefresh",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/project.ts#L1114",
+      "source": "apps/omnitron/src/shared/dto/project.ts#L1132",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25534,7 +25698,7 @@
       "name": "WatchedApplication",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/services.ts#L51",
+      "source": "apps/omnitron/src/shared/dto/services.ts#L52",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -26406,7 +26570,7 @@
       "name": "AuthConfig",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L515",
+      "source": "packages/netron-react/src/core/types.ts#L518",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26434,7 +26598,7 @@
       "name": "AuthenticationClient",
       "package": "@omnitron-dev/prism",
       "kind": "class",
-      "source": "packages/netron-browser/src/auth/client.ts#L94",
+      "source": "packages/netron-browser/src/auth/client.ts#L105",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -27714,7 +27878,7 @@
       "name": "CacheConfig",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L437",
+      "source": "packages/netron-react/src/core/types.ts#L440",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -28766,7 +28930,7 @@
       "name": "CollaborativeResearchEditor",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research-editor/collaborative-editor.tsx#L715",
+      "source": "packages/prism/src/components/research-editor/collaborative-editor.tsx#L716",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -28778,7 +28942,7 @@
       "name": "CollaborativeResearchEditorProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/collaborative-editor.tsx#L92",
+      "source": "packages/prism/src/components/research-editor/collaborative-editor.tsx#L93",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -29206,7 +29370,7 @@
       "name": "ConnectionAware",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/core/provider.tsx#L279",
+      "source": "packages/netron-react/src/core/provider.tsx#L289",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29222,7 +29386,7 @@
       "name": "ConnectionAwareProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/provider.tsx#L264",
+      "source": "packages/netron-react/src/core/provider.tsx#L274",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29978,7 +30142,7 @@
       "name": "createMultiBackendClient",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-browser/src/client/multi-backend-client.ts#L425",
+      "source": "packages/netron-browser/src/client/multi-backend-client.ts#L433",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29994,7 +30158,7 @@
       "name": "createNetronClient",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/core/client.ts#L526",
+      "source": "packages/netron-react/src/core/client.ts#L527",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30066,7 +30230,7 @@
       "name": "createPersistedStore",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/state/create-store.ts#L172",
+      "source": "packages/prism/src/state/create-store.ts#L175",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30110,7 +30274,7 @@
       "name": "createPrismStore",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/state/create-store.ts#L74",
+      "source": "packages/prism/src/state/create-store.ts#L77",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30278,7 +30442,7 @@
       "name": "createSelectors",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/state/create-store.ts#L262",
+      "source": "packages/prism/src/state/create-store.ts#L265",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30326,7 +30490,7 @@
       "name": "createSimpleAuthErrorMiddleware",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L415",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L421",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30342,7 +30506,7 @@
       "name": "CreateStoreOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/state/create-store.ts#L19",
+      "source": "packages/prism/src/state/create-store.ts#L22",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -30414,7 +30578,7 @@
       "name": "createUIStore",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/state/create-store.ts#L113",
+      "source": "packages/prism/src/state/create-store.ts#L116",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31474,7 +31638,7 @@
       "name": "defaultKnowledgeGraphLabels",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L47",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L48",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -31530,7 +31694,7 @@
       "name": "DefaultOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L505",
+      "source": "packages/netron-react/src/core/types.ts#L508",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -31598,7 +31762,7 @@
       "name": "defaultResearchEditorLabels",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L60",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L61",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -31610,7 +31774,7 @@
       "name": "defaultResearchLabels",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/research/document.tsx#L57",
+      "source": "packages/prism/src/components/research/document.tsx#L58",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -31650,7 +31814,7 @@
       "name": "defineResearchWidget",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research/document.tsx#L34",
+      "source": "packages/prism/src/components/research/document.tsx#L35",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -31662,7 +31826,7 @@
       "name": "DehydratedState",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L689",
+      "source": "packages/netron-react/src/core/types.ts#L692",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -32718,7 +32882,7 @@
       "name": "errorStatus",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L461",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L467",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -33894,7 +34058,7 @@
       "name": "FilterToolbar",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L172",
+      "source": "packages/prism/src/components/admin-filters/filter-toolbar.tsx#L176",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -36318,7 +36482,7 @@
       "name": "isAuthError",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L442",
+      "source": "packages/netron-browser/src/middleware/built-in/auth-error-handler.ts#L448",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -36758,7 +36922,7 @@
       "name": "KnowledgeGraph",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L257",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L258",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -36782,7 +36946,7 @@
       "name": "KnowledgeGraphLabels",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L86",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L87",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -36794,7 +36958,7 @@
       "name": "KnowledgeGraphProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L100",
+      "source": "packages/prism/src/components/knowledge-graph/graph.tsx#L101",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/knowledge-graph",
@@ -37906,7 +38070,7 @@
       "name": "Map",
       "package": "@omnitron-dev/prism",
       "kind": "value",
-      "source": "packages/prism/src/components/map/Map.tsx#L58",
+      "source": "packages/prism/src/components/map/Map.tsx#L59",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38034,7 +38198,7 @@
       "name": "MapMessages",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/map/Map.tsx#L28",
+      "source": "packages/prism/src/components/map/Map.tsx#L29",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38242,7 +38406,7 @@
       "name": "MapProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/map/Map.tsx#L40",
+      "source": "packages/prism/src/components/map/Map.tsx#L41",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38302,7 +38466,7 @@
       "name": "MapStyle",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/map/Map.tsx#L27",
+      "source": "packages/prism/src/components/map/Map.tsx#L28",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38322,7 +38486,7 @@
       "name": "MapViewport",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/map/Map.tsx#L20",
+      "source": "packages/prism/src/components/map/Map.tsx#L21",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38342,7 +38506,7 @@
       "name": "Markdown",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/content-renderer/markdown.tsx#L97",
+      "source": "packages/prism/src/components/content-renderer/markdown.tsx#L98",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38362,7 +38526,7 @@
       "name": "MarkdownProps",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/content-renderer/markdown.tsx#L25",
+      "source": "packages/prism/src/components/content-renderer/markdown.tsx#L26",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38978,7 +39142,7 @@
       "name": "Middleware",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L581",
+      "source": "packages/netron-react/src/core/types.ts#L584",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -38994,7 +39158,7 @@
       "name": "MiddlewareContext",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L586",
+      "source": "packages/netron-react/src/core/types.ts#L589",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39238,7 +39402,7 @@
       "name": "MultiBackendProvider",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/provider.tsx#L61",
+      "source": "packages/netron-react/src/multi-backend/provider.tsx#L62",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39254,7 +39418,7 @@
       "name": "MultiBackendProviderProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/multi-backend/types.ts#L34",
+      "source": "packages/netron-react/src/multi-backend/types.ts#L35",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39350,7 +39514,7 @@
       "name": "MutationOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L143",
+      "source": "packages/netron-react/src/core/types.ts#L146",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39366,7 +39530,7 @@
       "name": "MutationResult",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L172",
+      "source": "packages/netron-react/src/core/types.ts#L175",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -39398,7 +39562,7 @@
       "name": "MutationStatus",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L24",
+      "source": "packages/netron-react/src/core/types.ts#L25",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -40302,7 +40466,7 @@
       "name": "NetronReactClient",
       "package": "@omnitron-dev/prism",
       "kind": "class",
-      "source": "packages/netron-react/src/core/client.ts#L53",
+      "source": "packages/netron-react/src/core/client.ts#L54",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -40318,7 +40482,7 @@
       "name": "NetronReactClientConfig",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L533",
+      "source": "packages/netron-react/src/core/types.ts#L536",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -40346,7 +40510,7 @@
       "name": "NetronRetryConfig",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L29",
+      "source": "packages/netron-react/src/core/types.ts#L30",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -41738,7 +41902,23 @@
       "name": "QueryCache",
       "package": "@omnitron-dev/prism",
       "kind": "class",
-      "source": "packages/netron-react/src/cache/query-cache.ts#L89",
+      "source": "packages/netron-react/src/cache/query-cache.ts#L91",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism",
+          "guide": "/docs/frontend/prism"
+        },
+        {
+          "path": "@omnitron-dev/prism/netron",
+          "guide": "/docs/frontend/netron/react"
+        }
+      ]
+    },
+    {
+      "name": "QueryCapacityError",
+      "package": "@omnitron-dev/prism",
+      "kind": "class",
+      "source": "packages/netron-react/src/cache/query-scheduler.ts#L9",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -41754,7 +41934,23 @@
       "name": "QueryKey",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L14",
+      "source": "packages/netron-react/src/core/types.ts#L15",
+      "imports": [
+        {
+          "path": "@omnitron-dev/prism",
+          "guide": "/docs/frontend/prism"
+        },
+        {
+          "path": "@omnitron-dev/prism/netron",
+          "guide": "/docs/frontend/netron/react"
+        }
+      ]
+    },
+    {
+      "name": "QueryLimits",
+      "package": "@omnitron-dev/prism",
+      "kind": "interface",
+      "source": "packages/netron-react/src/cache/query-scheduler.ts#L2",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -41770,7 +41966,7 @@
       "name": "QueryOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L45",
+      "source": "packages/netron-react/src/core/types.ts#L46",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -41786,7 +41982,7 @@
       "name": "QueryResult",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L102",
+      "source": "packages/netron-react/src/core/types.ts#L105",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -41802,7 +41998,7 @@
       "name": "QueryStatus",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L19",
+      "source": "packages/netron-react/src/core/types.ts#L20",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -42334,7 +42530,7 @@
       "name": "RequireConnection",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/core/provider.tsx#L306",
+      "source": "packages/netron-react/src/core/provider.tsx#L316",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -42650,7 +42846,7 @@
       "name": "ResearchDocument",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research/document.tsx#L142",
+      "source": "packages/prism/src/components/research/document.tsx#L143",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -42686,7 +42882,7 @@
       "name": "ResearchDocumentProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research/document.tsx#L66",
+      "source": "packages/prism/src/components/research/document.tsx#L67",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -42818,7 +43014,7 @@
       "name": "ResearchEditor",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L195",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L196",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -42830,7 +43026,7 @@
       "name": "ResearchEditorHandle",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L108",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L109",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -42842,7 +43038,7 @@
       "name": "ResearchEditorLabels",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L101",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L102",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -42854,7 +43050,7 @@
       "name": "ResearchEditorProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L114",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L115",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -42998,7 +43194,7 @@
       "name": "ResearchInsertion",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research-editor/editor.tsx#L102",
+      "source": "packages/prism/src/components/research-editor/editor.tsx#L103",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research-editor",
@@ -43010,7 +43206,7 @@
       "name": "ResearchLabels",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/research/document.tsx#L47",
+      "source": "packages/prism/src/components/research/document.tsx#L48",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -43886,7 +44082,7 @@
       "name": "ResearchWidgets",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/components/research/document.tsx#L33",
+      "source": "packages/prism/src/components/research/document.tsx#L34",
       "imports": [
         {
           "path": "@omnitron-dev/prism/components/research",
@@ -44746,7 +44942,7 @@
       "name": "ServiceMethodHooks",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L605",
+      "source": "packages/netron-react/src/core/types.ts#L608",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -44762,7 +44958,7 @@
       "name": "ServiceOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L567",
+      "source": "packages/netron-react/src/core/types.ts#L570",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -46194,7 +46390,7 @@
       "name": "StoreSelector",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/prism/src/state/create-store.ts#L251",
+      "source": "packages/prism/src/state/create-store.ts#L254",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -46246,7 +46442,7 @@
       "name": "SubscriptionOptions",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L206",
+      "source": "packages/netron-react/src/core/types.ts#L209",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -46262,7 +46458,7 @@
       "name": "SubscriptionResult",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/netron-react/src/core/types.ts#L234",
+      "source": "packages/netron-react/src/core/types.ts#L237",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -47570,7 +47766,7 @@
       "name": "TransportType",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L432",
+      "source": "packages/netron-react/src/core/types.ts#L435",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -47598,7 +47794,7 @@
       "name": "TypedServiceProxy",
       "package": "@omnitron-dev/prism",
       "kind": "type",
-      "source": "packages/netron-react/src/core/types.ts#L619",
+      "source": "packages/netron-react/src/core/types.ts#L622",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -47946,7 +48142,7 @@
       "name": "useAllBackendsConnected",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L411",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L412",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -47962,7 +48158,7 @@
       "name": "useAnyBackendConnected",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L425",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L426",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48090,7 +48286,7 @@
       "name": "useAuth",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L309",
+      "source": "packages/netron-react/src/auth/context.tsx#L316",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48122,7 +48318,7 @@
       "name": "useAuthRequired",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L320",
+      "source": "packages/netron-react/src/auth/context.tsx#L327",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48170,7 +48366,7 @@
       "name": "useBackendConnectionState",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L378",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L379",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48186,7 +48382,7 @@
       "name": "useBackendMutation",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L333",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L334",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48202,7 +48398,7 @@
       "name": "useBackendQuery",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L269",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L270",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -48218,7 +48414,7 @@
       "name": "useBackendService",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/multi-backend/hooks.ts#L148",
+      "source": "packages/netron-react/src/multi-backend/hooks.ts#L149",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -49306,7 +49502,7 @@
       "name": "useIsAuthenticated",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L339",
+      "source": "packages/netron-react/src/auth/context.tsx#L346",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -49910,7 +50106,7 @@
       "name": "useNetronQuery",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/hooks/useQuery.ts#L27",
+      "source": "packages/netron-react/src/hooks/useQuery.ts#L57",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -50986,7 +51182,7 @@
       "name": "useUser",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/netron-react/src/auth/context.tsx#L331",
+      "source": "packages/netron-react/src/auth/context.tsx#L338",
       "imports": [
         {
           "path": "@omnitron-dev/prism",

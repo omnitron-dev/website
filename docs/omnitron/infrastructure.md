@@ -862,7 +862,7 @@ origin, supply a `takeover` descriptor (`containerId`, `containerName`,
 `expectedLabels`, and pinned leaf DER `certificateSha256` probe) on the first
 `validate`/`apply`; `stack start --infrastructure preserve --dry-run` tracks
 the verified predecessor under `retainedIngress`. See
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Retained infrastructure bindings {#retained-infrastructure-bindings}
 

@@ -6,7 +6,7 @@ title: "Cluster und Fleet"
 description: "Omnitron auf mehreren Knoten — Leader-Wahl, Zustandsreplikation und Fleet-Operationen."
 locale: "de"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "055ccf3782ad1d41"
+canonicalSha256: "77271699e9f22892"
 ---
 
 # Cluster und Fleet {#cluster-fleet}
@@ -424,7 +424,7 @@ versteckter Worker, der von der Übergangsmechanik gestartet wird. Rufen Sie ihn
 nicht manuell auf.
 
 Informationen zu Qualifikationseingaben, Zulassungsbedingungen und
-Wiederherstellungsverfahren finden Sie im [Host-Upgrade-Leitfaden für 0.4.41](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md).
+Wiederherstellungsverfahren finden Sie im [Host-Upgrade-Leitfaden für 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
 
 ## Multi-Region-Muster {#multi-region-patterns}
 

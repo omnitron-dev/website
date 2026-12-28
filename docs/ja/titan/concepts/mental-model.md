@@ -6,7 +6,7 @@ title: "メンタルモデル"
 description: "実行中の Titan アプリケーションの捉え方。"
 locale: "ja"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "e084eb3bdf15b500"
+canonicalSha256: "98a1714eb0fb7fa5"
 ---
 
 # メンタルモデル {#mental-model}
@@ -93,7 +93,7 @@ Topological order for onStop (reverse):
 - `onInit` 中に障害が発生すると起動全体が中止され、部分的に初期化されたプロバイダーについてはクリーンアップ時に `onStop` が呼び出されます。
 - `onStop` 中に障害が発生してもシャットダウンは中止されず、障害がログに記録された後、次のプロバイダーの `onStop` が実行されます。
 
-これは、最新の DI フレームワーク（Spring、Guice、Dagger）が提供するのと同じ保証です。ライフサイクル状態の実装は[ソースリポジトリ](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/application/_internal/lifecycle-state.ts)で確認できます。このソースファイルはサポートされたパッケージインポートではないため、公開されている[アプリケーションおよびライフサイクル API](../../reference/api-index.mdx) を使用してください。
+これは、最新の DI フレームワーク（Spring、Guice、Dagger）が提供するのと同じ保証です。ライフサイクル状態の実装は[ソースリポジトリ](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/application/_internal/lifecycle-state.ts)で確認できます。このソースファイルはサポートされたパッケージインポートではないため、公開されている[アプリケーションおよびライフサイクル API](../../reference/api-index.mdx) を使用してください。
 
 ## 押さえておくべき 3 つのポイント {#three-things-to-internalise}
 

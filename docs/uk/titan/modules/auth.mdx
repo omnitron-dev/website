@@ -5,7 +5,7 @@ title: "Модуль titan-auth"
 description: "Налаштуйте перевірку JWT та підключіть автентифіковану ідентичність до викликів сервісів Titan."
 locale: "uk"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "27172cfa7a032e5e"
+canonicalSha256: "814e368c35e0c0b5"
 ---
 
 # titan-auth {#titan-auth}
@@ -70,7 +70,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Підпис і перевірка Ed25519 із розділенням за доменами для значень `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` тощо) |
 | `parseRecoveryReceipt(value, intent)` | Перевірка довготривалої квитанції `RecoveryReceipt` зі статусом `'applied' \| 'fenced'` відносно вихідного `RecoveryIntent` |
 
-Зберігайте оновлення облікових даних, відкликання сесій та фінальну квитанцію в одній транзакції бази даних, спільній для всіх реплік застосунку. Якщо відповідь втрачено, знайдіть квитанцію за вихідною операцією. Netron не включає корисне навантаження відновлення до свого журналу аудиту. Обробники, орієнтовані на браузер, можуть використовувати `readRequestOrigin` з `@omnitron-dev/titan/netron/auth` для перевірки фактичного джерела (`origin`) запиту. [Робочий процес власника](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Протокол і критерії приймання](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Зберігайте оновлення облікових даних, відкликання сесій та фінальну квитанцію в одній транзакції бази даних, спільній для всіх реплік застосунку. Якщо відповідь втрачено, знайдіть квитанцію за вихідною операцією. Netron не включає корисне навантаження відновлення до свого журналу аудиту. Обробники, орієнтовані на браузер, можуть використовувати `readRequestOrigin` з `@omnitron-dev/titan/netron/auth` для перевірки фактичного джерела (`origin`) запиту. [Робочий процес власника](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Протокол і критерії приймання](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Швидкий старт {#quickstart}
 

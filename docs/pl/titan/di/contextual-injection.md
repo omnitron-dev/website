@@ -6,7 +6,7 @@ title: "Wstrzykiwanie kontekstowe"
 description: "Rozwiązywanie różnych dostawców na podstawie kontekstu uruchomieniowego — bieżącego użytkownika, środowiska, flag funkcji czy tenanta."
 locale: "pl"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "68ab158a7c82f6ab"
+canonicalSha256: "63f8779fbc989251"
 ---
 
 # Wstrzykiwanie kontekstowe {#contextual-injection}
@@ -17,7 +17,7 @@ aktywnego tenanta, środowiska lub flagi funkcji. Ta sama zależność,
 inna implementacja, wybierana na poziomie żądania lub zakresu.
 
 Cały podsystem znajduje się w pliku
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts).
 Składa się z czterech ruchomych części:
 
 - **`ContextProvider`** — kontener par klucz/wartość dla wartości kontekstu

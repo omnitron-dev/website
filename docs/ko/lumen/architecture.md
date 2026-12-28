@@ -5,7 +5,7 @@ title: "Lumen 아키텍처"
 description: "파싱, 접근 프로젝션, 정적 렌더링, 로컬 검색, 브라우저 활성화에 이르는 문서의 처리 과정을 따라가 봅니다."
 locale: "ko"
 canonicalId: "lumen/architecture"
-canonicalSha256: "e282d011c24b0fc5"
+canonicalSha256: "07df836c21569793"
 ---
 
 # Lumen 아키텍처 {#lumen-architecture}
@@ -112,7 +112,7 @@ Lumen은 활성 렌더링을 취소하고 이전에 퍼블리싱된 세대를 �
 공통 CSS와 줄 래퍼를 중복 제거합니다. 프로그래밍 방식의 소비자는 코퍼스 로딩,
 검사 및 렌더링을 `withLumenProject(root, async ({ config, build }) => { ... })`로
 감쌉니다.
-[정적 렌더러](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/lumen/src/ssg/ssg-engine.ts)
+[정적 렌더러](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## 형식 및 런타임 진입점 {#formats-and-runtime-entry-points}
 

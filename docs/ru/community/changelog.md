@@ -6,17 +6,24 @@ title: "Примечания к выпуску"
 description: "Что вошло в Omnitron, где найти соответствующий исходный код и как спланировать обновление."
 locale: "ru"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # Примечания к выпуску {#release-notes}
 
 [Индекс API](../reference/api-index.mdx) охватывает 35 пакетов в составе
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41).
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42).
 На этой странице выделены изменения, влияющие на настройку, код приложений и эксплуатацию.
-Полный список изменений для каждого выпуска смотрите в [полном журнале изменений](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Полный список изменений для каждого выпуска смотрите в [полном журнале изменений](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
-## Что вошло в 0.4.41 {#where-to-find-release-notes}
+## Что вошло в 0.4.42 {#where-to-find-release-notes}
+
+- Lumen применяет серверные стили до инициализации кешей общих компонентов. Интерактивные примеры по-прежнему загружаются по запросу.
+- Netron React и Prism могут объединять одновременные запросы на чтение в явно заданной области доступа. Titan показывает счётчики допуска и учитывает интервалы повторных запросов.
+- Администраторы могут раздельно очищать метрики и рабочие журналы через CLI или Console. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- Проверяйте изменения локального шлюза после холодного старта без запуска приложений. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## Что вошло в 0.4.41 {#release-0-4-41}
 
 | Задача | Что проверить |
 | --- | --- |
@@ -95,7 +102,7 @@ canonicalSha256: "df3989a300d0c400"
 | Выяснить, почему узел выдал оповещение о хранилище | Изучите показания RAID и NVMe отчитывающегося узла Linux в Console. [Состояние хранилища хоста](../omnitron/diagnostics.md#host-storage-health) |
 | Построить сайт документации | Lumen уступает выполнение между страницами во время параллельной отрисовки и может обслуживать опубликованное поколение без загрузки своего рендерера. [Отрисовка крупного корпуса](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Выпуск также охватывает обновления контроллера, хранение выпусков, Netron React и Prism. Полный список и более ранние выпуски читайте в [журнале изменений репозитория](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Выпуск также охватывает обновления контроллера, хранение выпусков, Netron React и Prism. Полный список и более ранние выпуски читайте в [журнале изменений репозитория](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
 ## Сопоставьте установку с исходным кодом {#versioning-policy}
 

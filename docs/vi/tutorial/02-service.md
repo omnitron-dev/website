@@ -6,7 +6,7 @@ title: "2. Dịch vụ kết nối cơ sở dữ liệu"
 description: "Thay thế dịch vụ hello bằng một dịch vụ thực tế sử dụng Postgres."
 locale: "vi"
 canonicalId: "tutorial/service"
-canonicalSha256: "2d63255579597531"
+canonicalSha256: "85115429bea1fbfb"
 ---
 
 # Bước 2 — Xây dựng một dịch vụ thực tế {#step-2-a-real-service}
@@ -17,7 +17,7 @@ Mục tiêu cuối bước này: một `UsersService` với các phương thức
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.41 @omnitron-dev/cuid@0.4.41 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.42 @omnitron-dev/cuid@0.4.42 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

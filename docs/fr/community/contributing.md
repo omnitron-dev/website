@@ -6,7 +6,7 @@ title: "Contribuer"
 description: "Configurer le dépôt source ou de documentation et vérifier une modification ciblée."
 locale: "fr"
 canonicalId: "community/contributing"
-canonicalSha256: "2bb8ee6922de33de"
+canonicalSha256: "a826583711d6ed51"
 ---
 
 # Contribuer {#contributing}
@@ -347,7 +347,7 @@ Le producteur compile et fige son environnement d'exécution une seule fois. Xec
 public une seule fois, y ajoute sa provenance source exacte, le valide et conserve le lot immuable
 résultant avant l'acceptation côté consommateur. Les vérifications consommateur lisent ces mêmes
 octets d'archive ; elles n'empaquettent jamais de substitut. Ce contrat nécessite Xec Ops publié.
-Pour Omnitron 0.4.41, l'espace de travail et la CLI épinglent des paquets Xec compatibles
+Pour Omnitron 0.4.42, l'espace de travail et la CLI épinglent des paquets Xec compatibles
 dans `^0.13.10`. Conservez le fichier de verrouillage versionné.
 
 Si l'acceptation échoue, relancez `--prepare` depuis le même commit propre et les mêmes entrées.

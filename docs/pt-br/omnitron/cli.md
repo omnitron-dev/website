@@ -6,7 +6,7 @@ title: "Referência da CLI"
 description: "Consulte comandos por tarefa, inspecione o que uma revisão autoriza e encontre o guia de operação correspondente."
 locale: "pt-br"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # Referência da CLI {#cli-reference}
@@ -102,7 +102,7 @@ quando redirecionadas por pipe para outro processo. Verifique tanto o resultado 
 | **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **Ciclo de vida e watch de apps** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Informações e sistema** | `list` (alias `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **Monitoramento** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **Monitoramento** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Escalonamento** | `scale` |
 | **Diagnóstico** | `doctor`, `inspect`, `exec`, `env` |
 | **Esquema de banco de dados** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -674,6 +674,7 @@ infraestrutura a um subconjunto das aplicações do projeto.
 | `omnitron stack diagnose <project> <stack>` | Verificações somente leitura de pré-requisitos e alterações planejadas antes da inicialização |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Prévia ou confirmação de administrador de [observações de contêineres preservados](#revalidate-local). Mantém as aplicações interrompidas ou em execução como foram encontradas. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Prévia ou confirmação de administrador de uma [recarga local de Lua do gateway](#reload-local-gateway) em uma stack local de working tree em execução com contêineres preservados (`--revalidate` verifica após uma reinicialização do Docker). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Revise as alterações no gateway local após uma inicialização a frio sem iniciar as aplicações.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Obtém uma release ausente do armazenamento configurado, verifica a admissão de destino e prepara os arquivos compactados em uma stack local ou remota |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Inicia a stack. Uma release explícita torna-se a seleção local durável. Inicializações posteriores a reutilizam. |
 | `omnitron stack start <project> <stack> --working-tree` | Inicia uma stack local interrompida a partir da sua origem registrada e limpa a seleção de release. Stacks exclusivas de release recusam esta opção. |
@@ -751,6 +752,8 @@ aprovação de inicialização salva somente quando `launch` for `renew`. Se o r
 for perdido durante a confirmação, a CLI encerra com código diferente de zero e `outcome: "unknown"`
 e não tenta novamente de forma automática; inspecione a stack e gere uma nova prévia antes de
 tomar outra ação.
+
+Para uma pilha local desativada, use `--retained-stop <uuid>` com o UUID da parada vigente concluída com `--keep-infrastructure`. Omita `--revalidate`. Confira os IDs e horários de início de todos os contêineres preservados e os hashes do Lua. Para confirmar, acrescente `--review <digest>` mantendo os mesmos commits e o UUID da parada. As aplicações continuam paradas. O comprovante do gateway não autoriza migrações do SDK ou do banco.
 
 ### Reiniciar com infraestrutura preservada {#restart-with-preserved-infrastructure}
 
@@ -939,6 +942,18 @@ armazenamento de métricas (`storage.status`). Oferece suporte a `--json`.
 | Opção | Efeito |
 | --- | --- |
 | `--local-postgres-waits` | Inspeciona esperas agregadas e contadores de tabela usando o perfil local de PostgreSQL do plano de controle |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Administradores podem limpar métricas e logs operacionais separadamente pela CLI ou pelo Console.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Com `--dry-run` (padrão), o administrador confere o tamanho do histórico selecionado. `--scope` aceita `metrics`, `logs` ou `both`. A limpeza exclui permanentemente esse histórico de todas as aplicações no banco PostgreSQL do controlador, incluindo cópias sincronizadas. Os registros de auditoria, os arquivos e os bancos remotos permanecem intactos. Novos registros e itens na fila podem aparecer depois.
+
+Confirme apenas uma vez com `--review <uuid>` em até dois minutos, na mesma sessão e com o mesmo escopo. Se perder a resposta, consulte o comprovante com `--receipt <uuid>` e o mesmo escopo. Não repita a limpeza.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

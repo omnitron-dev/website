@@ -6,7 +6,7 @@ title: "Referência de serviços"
 description: "Todos os serviços RPC expostos pelo daemon — nomes, métodos e papéis."
 locale: "pt-br"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Referência de serviços {#services-reference}
@@ -55,7 +55,7 @@ A verificação lê cada classe de serviço e seus próprios métodos `@Public` 
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Leituras do plano de controle, reparos restritos e operações de simulação exclusivas para máquina |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Estatísticas autenticadas de relay |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (leitura); operator/admin (ingestão) |
 
 A participação no cluster é exposta em controladores, workers e daemons independentes:
@@ -487,6 +487,8 @@ O aplicativo web usa isso para o cartão de informações do host.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` retorna estatísticas de relay para leitores autorizados e pares de máquina no master. Os workers usam o protocolo autenticado `OmnitronSync` para replicação de logs e métricas. Um controlador confirma os dados efetivamente gravados. Consulte [evidências de replicação](./cluster.md).
+
+Administradores conferem as tabelas afetadas com `previewReset({ scope })` e confirmam com `resetHistory({ scope, review })`. O controlador grava o comprovante na mesma transação. Consulte-o com `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

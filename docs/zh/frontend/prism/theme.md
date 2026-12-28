@@ -6,7 +6,7 @@ title: "主题"
 description: "调色板、排版、阴影、深色模式与预设。"
 locale: "zh"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "f22ea63bcdecddf8"
+canonicalSha256: "aca94719b72c0a84"
 ---
 
 # 主题 {#theme}
@@ -155,7 +155,7 @@ export function App() {
 
 `PrismProvider` 接受一个 `appearance` prop，适用于用户希望在选择 **Save** 之前先预览颜色、对比度、预设或字体大小更改的表单。请将草稿保留在表单中。仅传入正在预览的字段，预览浅色或深色模式时请单独传入 `mode`。**Cancel** 会清除草稿并恢复已保存的外观。重新加载页面也会丢弃草稿。
 
-若要保存远程偏好设置，请等待服务器接受草稿后，再通过 `useSettingsStore.getState().updateSettings(values)` 应用已确认的值。如果保存失败，请保留草稿以便重试。[Provider 实现](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+若要保存远程偏好设置，请等待服务器接受草稿后，再通过 `useSettingsStore.getState().updateSettings(values)` 应用已确认的值。如果保存失败，请保留草稿以便重试。[Provider 实现](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/prism/src/core/provider.tsx)
 
 ### 防止主题闪烁（SSR） {#flash-of-wrong-theme-prevention-ssr}
 

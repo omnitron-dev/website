@@ -6,7 +6,7 @@ title: "インフラストラクチャ"
 description: "Postgres / Redis / S3 / カスタムコンテナの宣言的プロビジョニング。"
 locale: "ja"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # インフラストラクチャ {#infrastructure}
@@ -660,7 +660,7 @@ omnitron --json infra ingress configure host.json
 | `omnitron --json infra ingress rollback-takeover <manifest>` | 2 番目のテナントが参加する前に、初期シーケンス 1 のレガシーオリジン引き継ぎをロールバック |
 | `omnitron --json infra ingress recover` | クラッシュ後に中断された公開または引き継ぎジャーナルを完了またはロールバック |
 
-デプロイ中に他のテナントを妨げることなく 1 つのテナントをメンテナンス状態にするには、そのドメイン、TLS、および `reservedPorts` を保持したまま、ロケーションを `[{ "path": "/", "deny": 503 }]` に置き換えます（`503`、`Retry-After: 60`、`Cache-Control: no-store` を返します）。アプリ所有のホストネットワークオリジンから初期移行を行う場合は、最初の `validate`/`apply` 時に `takeover` 記述子（`containerId`、`containerName`、`expectedLabels`、および固定されたリーフ DER `certificateSha256` プローブ）を指定してください。`stack start --infrastructure preserve --dry-run` は、検証済みの先行コンテナを `retainedIngress` の下で追跡します。詳細は [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md) を参照してください。
+デプロイ中に他のテナントを妨げることなく 1 つのテナントをメンテナンス状態にするには、そのドメイン、TLS、および `reservedPorts` を保持したまま、ロケーションを `[{ "path": "/", "deny": 503 }]` に置き換えます（`503`、`Retry-After: 60`、`Cache-Control: no-store` を返します）。アプリ所有のホストネットワークオリジンから初期移行を行う場合は、最初の `validate`/`apply` 時に `takeover` 記述子（`containerId`、`containerName`、`expectedLabels`、および固定されたリーフ DER `certificateSha256` プローブ）を指定してください。`stack start --infrastructure preserve --dry-run` は、検証済みの先行コンテナを `retainedIngress` の下で追跡します。詳細は [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md) を参照してください。
 
 ## 保持されたインフラストラクチャバインディング {#retained-infrastructure-bindings}
 

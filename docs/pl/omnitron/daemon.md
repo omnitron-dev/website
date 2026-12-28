@@ -6,7 +6,7 @@ title: "Demon"
 description: "Długo działający nadzorca — jego cykl życia, stan oraz interfejs RPC."
 locale: "pl"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "b3b1ebe167fa0d69"
+canonicalSha256: "ab14056d2b8b2099"
 ---
 
 # Demon {#daemon}
@@ -277,7 +277,7 @@ administracyjne gniazdo Unix ma własną granicę dostępu systemu operacyjnego.
 
 Demon rejestruje `@Service({ name: 'OmnitronDaemon' })` na
 szynie Netron. Zweryfikowano na podstawie
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 Dla każdego żądania demon sprawdza następujące role.
 

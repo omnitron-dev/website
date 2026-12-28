@@ -6,7 +6,7 @@ title: "3. Authentifizierung"
 description: "Stellen Sie ein kurzlebiges Access-Token aus, binden Sie es an eine Datenbanksitzung und erzwingen Sie Rollen bei Netron-Aufrufen."
 locale: "de"
 canonicalId: "tutorial/auth"
-canonicalSha256: "08ebf6f0264dbdae"
+canonicalSha256: "05bdd792bc0665ff"
 ---
 
 # Schritt 3 — Anmelden und Anfragen autorisieren {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Ein Benutzer meldet sich einmal an und sendet bei nachfolgenden Anfragen ein Bea
 Installieren Sie vom Workspace-Root aus den Verifier, den Passwort-Hasher und den Token-Issuer in der API-Anwendung.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.41 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.42 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

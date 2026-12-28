@@ -6,7 +6,7 @@ title: "CLI 参考"
 description: "按任务查找命令、查看审查所授权的操作并找到对应的运维指南。"
 locale: "zh"
 canonicalId: "omnitron/cli"
-canonicalSha256: "a94337661d2eb9ef"
+canonicalSha256: "34a13716b7d844b9"
 ---
 
 # CLI 参考 {#cli-reference}
@@ -80,7 +80,7 @@ omnitron stack status reports dev --wait-healthy 60
 | **栈** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **应用生命周期与监听** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **信息与系统** | `list`（别名 `ls`）, `status`, `config`, `init`, `system`, `audit` |
-| **监控** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **监控** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **扩缩容** | `scale` |
 | **诊断** | `doctor`, `inspect`, `exec`, `env` |
 | **数据库 Schema** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -391,6 +391,7 @@ SDK 监听使用 Xec Loader 进行文件系统监测。从 Omnitron 0.4.9 开始
 | `omnitron stack diagnose <project> <stack>` | 启动前执行的只读前置条件检查与计划变更 |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | 管理员预览或确认[保留容器的观测结果](#revalidate-local)。保持应用原有的停止或运行状态不变。 |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | 管理员在带有保留容器、正在运行的本地工作树堆栈上预览或确认[本地网关 Lua 重载](#reload-local-gateway)（`--revalidate` 用于在 Docker 重启后进行检查）。 |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [冷启动后，无需启动应用即可检查本地网关的变更。](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | 从已配置的存储中获取缺失的发布版本，检查目标准入并在本地或远程堆栈上暂存归档文件 |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | 启动堆栈。显式指定的发布版本将成为持久化的本地选择，后续启动将复用该版本。 |
 | `omnitron stack start <project> <stack> --working-tree` | 从已注册的源码启动已停止的本地堆栈并清除其发布版本选择。仅限发布版本的堆栈将拒绝此选项。 |
@@ -440,6 +441,8 @@ omnitron --json stack reload-gateway sample dev \
 ```
 
 重载操作会测试 OpenResty 配置，在 `~/.omnitron/gateway-reloads/<container-id>/checkout.json` 下记录一条私有意图回执，发送一次 `HUP` 信号，等待同一主进程下的替换工作进程就绪，并仅在 `launch` 为 `renew` 时续期已保存的启动审批。如果在确认期间丢失 RPC 确认，CLI 将返回 `outcome: "unknown"` 并以非零状态码退出，且不会自动重试；请在采取其他操作前检查堆栈并重新预览。
+
+对于已禁用的本地堆栈，请在 `--retained-stop <uuid>` 中指定已通过 `--keep-infrastructure` 完成且仍有效的停止操作 UUID。不能同时使用 `--revalidate`。核对所有保留容器的 ID 和启动时间以及 Lua 哈希值。确认时保持提交和停止操作 UUID 不变，并添加 `--review <digest>`。应用仍处于停止状态。网关回执不授予迁移 SDK 或数据库的权限。
 
 ### 使用保留的基础设施重启 {#restart-with-preserved-infrastructure}
 
@@ -578,6 +581,18 @@ omnitron --json logs sample/production/api --node worker-1 --grep 'auth\.login'
 | 选项 | 作用 |
 | ---- | ---- |
 | `--local-postgres-waits` | 使用本地控制平面 PostgreSQL 配置文件检查聚合等待与表计数器 |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+管理员可通过 CLI 或 Console 分别清除指标和运行日志。
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+管理员可使用默认选项 `--dry-run` 查看所选历史记录的大小。`--scope` 可设为 `metrics`、`logs` 或 `both`。重置会永久删除控制器 PostgreSQL 数据库中所有应用的所选历史记录，包括同步副本。审计记录、文件和远程数据库保持不变。重置后仍可能出现队列中的记录和新记录。
+
+请在两分钟内使用同一会话和范围，通过 `--review <uuid>` 确认一次。如果未收到响应，请使用相同范围和 `--receipt <uuid>` 查询回执。请勿重复重置。
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

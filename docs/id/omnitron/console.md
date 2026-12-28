@@ -6,7 +6,7 @@ title: "Konsol web"
 description: "Temukan aplikasi yang tepat, baca status kesiapan dan metrik secara bersamaan, serta bandingkan tampilan Console dengan pemeriksaan CLI baca-saja."
 locale: "id"
 canonicalId: "omnitron/console"
-canonicalSha256: "9387b667b80ddd36"
+canonicalSha256: "1f83bd3986707b61"
 ---
 
 # Konsol web {#web-console}
@@ -20,7 +20,7 @@ Console sedang berjalan, buka URL pada laporan tersebut lalu masuk. Pintasan
 `omnitron webapp open` juga dapat memulai Console sementara jika sedang berhenti.
 Gunakan perintah status untuk pemeriksaan baca-saja.
 
-Panduan ini mengacu pada [Console 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41/apps/omnitron/webapp).
+Panduan ini mengacu pada [Console 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp).
 Console menggunakan layanan RPC Netron yang sama dengan CLI. Ruang kerja yang dipilih
 dan izin Anda menentukan data serta aksi apa saja yang tersedia.
 

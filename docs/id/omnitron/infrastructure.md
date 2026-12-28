@@ -6,7 +6,7 @@ title: "Infrastruktur"
 description: "Penyediaan deklaratif untuk Postgres / Redis / S3 / kontainer kustom."
 locale: "id"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Infrastruktur {#infrastructure}
@@ -830,7 +830,7 @@ Aplikasi mempublikasikan rute melalui generasi compare-and-swap yang dikunci ber
 | `omnitron --json infra ingress rollback-takeover <manifest>` | Mengembalikan serah terima origin legacy sequence-1 awal sebelum tenant kedua bergabung |
 | `omnitron --json infra ingress recover` | Menyelesaikan atau mengembalikan publikasi yang terputus atau jurnal takeover setelah crash |
 
-Untuk menempatkan satu tenant ke mode pemeliharaan selama deployment tanpa mengganggu tenant lain, pertahankan domain, TLS, dan `reservedPorts` miliknya lalu ganti lokasinya dengan `[{ "path": "/", "deny": 503 }]` (menyajikan `503`, `Retry-After: 60`, `Cache-Control: no-store`). Untuk migrasi awal dari origin jaringan host milik aplikasi, sertakan deskriptor `takeover` (`containerId`, `containerName`, `expectedLabels`, dan probe leaf DER `certificateSha256` yang disematkan) pada `validate`/`apply` pertama; `stack start --infrastructure preserve --dry-run` melacak pendahulu terverifikasi di bawah `retainedIngress`. Lihat [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+Untuk menempatkan satu tenant ke mode pemeliharaan selama deployment tanpa mengganggu tenant lain, pertahankan domain, TLS, dan `reservedPorts` miliknya lalu ganti lokasinya dengan `[{ "path": "/", "deny": 503 }]` (menyajikan `503`, `Retry-After: 60`, `Cache-Control: no-store`). Untuk migrasi awal dari origin jaringan host milik aplikasi, sertakan deskriptor `takeover` (`containerId`, `containerName`, `expectedLabels`, dan probe leaf DER `certificateSha256` yang disematkan) pada `validate`/`apply` pertama; `stack start --infrastructure preserve --dry-run` melacak pendahulu terverifikasi di bawah `retainedIngress`. Lihat [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Binding infrastruktur yang dipertahankan {#retained-infrastructure-bindings}
 

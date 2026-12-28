@@ -5,7 +5,7 @@ title: "Migrações de banco de dados"
 description: "Defina, inspecione e execute migrações de banco de dados por meio da API compartilhada e da CLI do Omnitron."
 locale: "pt-br"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "2151783160b26999"
+canonicalSha256: "41c9c274754ecbd0"
 ---
 
 # Migrações de banco de dados {#database-migrations}
@@ -238,7 +238,7 @@ compatibilidade de dados. Execute o Pipeline de qualificação de recuperação 
 QA isolado, exercite as novas escritas e verifique a versão de retorno em
 relação a essas linhas. Guarde o ID da execução bem-sucedida e o commit de
 sondagem. Consulte os
-[requisitos de evidência de versão](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/README.md#check-three-issued-releases-offline).
+[requisitos de evidência de versão](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrações PostgreSQL aditivas revisadas e proprietário de dados {#reviewed-additive-postgres-migrations}
 
@@ -311,7 +311,7 @@ dados PostgreSQL do lado do host usadas por destinatários registrados
 | `reviewRegistryCliRelease` | Verificar programas de migração históricos emitidos pelo registro em relação aos pinos de fonte, SDK e lockfile (`RegistryCliReleaseRequest`) |
 
 Consulte o
-[contrato do proprietário de dados instalado](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/PRESERVED-MIGRATIONS.md)
+[contrato do proprietário de dados instalado](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md)
 para modos de falha, regras de reconciliação e limites de recuperação.
 
 ## Uso programático e limites de responsabilidade {#programmatic-use-and-responsibility-boundaries}

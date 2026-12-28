@@ -6,17 +6,24 @@ title: "Catatan rilis"
 description: "Apa saja yang dirilis di Omnitron, di mana menemukan sumber yang sesuai, dan cara merencanakan peningkatan versi."
 locale: "id"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # Catatan rilis {#release-notes}
 
 [Indeks API](../reference/api-index.mdx) mencakup 35 paket dalam
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41).
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42).
 Halaman ini menyoroti perubahan yang memengaruhi penyiapan, kode aplikasi, dan operasional.
-Untuk setiap rilis, lihat [changelog lengkap](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Untuk setiap rilis, lihat [changelog lengkap](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
-## Apa yang dirilis di 0.4.41 {#where-to-find-release-notes}
+## Apa yang dirilis di 0.4.42 {#where-to-find-release-notes}
+
+- Lumen menerapkan gaya dari server sebelum komponen bersama menyiapkan cache. Contoh interaktif tetap dimuat saat dibutuhkan.
+- Netron React dan Prism dapat menggabungkan permintaan baca serentak dalam cakupan akses yang eksplisit. Titan menyediakan penghitung penerimaan permintaan dan mematuhi jeda percobaan ulang.
+- Administrator dapat menghapus metrik dan log operasional secara terpisah melalui CLI atau Console. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- Tinjau perubahan gateway lokal setelah proses mulai dingin tanpa menjalankan aplikasi. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## Apa yang dirilis di 0.4.41 {#release-0-4-41}
 
 | Tugas | Yang perlu diperiksa |
 | --- | --- |
@@ -95,7 +102,7 @@ Untuk setiap rilis, lihat [changelog lengkap](https://github.com/omnitron-dev/om
 | Mengetahui mengapa suatu node memicu peringatan penyimpanan | Periksa pengamatan RAID dan NVMe node Linux yang melaporkan di Console. [Kesehatan penyimpanan host](../omnitron/diagnostics.md#host-storage-health) |
 | Membangun situs dokumentasi | Lumen memberi jeda antarhalaman selama rendering paralel dan dapat menyajikan generasi yang telah diterbitkan tanpa memuat renderer-nya. [Merender korpus besar](../lumen/architecture.md#rendering-a-large-corpus) |
 
-Rilis ini juga mencakup pembaruan pengontrol, retensi rilis, Netron React, dan Prism. Untuk daftar lengkap dan rilis sebelumnya, baca [changelog repositori](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md).
+Rilis ini juga mencakup pembaruan pengontrol, retensi rilis, Netron React, dan Prism. Untuk daftar lengkap dan rilis sebelumnya, baca [changelog repositori](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
 
 ## Mencocokkan instalasi dengan sumbernya {#versioning-policy}
 

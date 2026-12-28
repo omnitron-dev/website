@@ -6,7 +6,7 @@ title: "인증 및 RBAC"
 description: "인증, 세션, JWT, RBAC 역할, RLS 컨텍스트 전파."
 locale: "ko"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "d8ef9c175d1aee3d"
+canonicalSha256: "1f84eb822b5eb50e"
 ---
 
 # 인증 및 RBAC {#auth-rbac}
@@ -452,7 +452,7 @@ Console에는 현재 MFA 등록 또는 검증 흐름이 없습니다. 저장된 
 4. **청구 및 적용(Claim & apply):** 소유자가 애플리케이션 오리진에서 새 비밀번호를 입력하면, 애플리케이션은 `claim`을 호출해 도메인이 분리된 승인(grant)을 획득하고 `ApplicationOwnerRecovery@1.replaceOwnPassword`를 실행하여 단일 트랜잭션 내에서 비밀번호 검증기를 갱신하고, 세션 폐기 에포크(epoch)를 진행시키며, 서명된 영수증을 기록합니다.
 5. **확인 / 조정(Acknowledge / reconcile):** 애플리케이션은 서명된 영수증을 `acknowledge`로 전달합니다. `claim` 이후 응답이 유실되면 복제본은 `status`, `receipt` 및 `fence`를 통해 조정합니다(`cancel`은 청구되지 않은 작업만 닫으며, 작업 ID만으로 재시도하더라도 권한이 재발급되지 않습니다).
 
-[애플리케이션 연동](../titan/modules/auth.mdx#owner-recovery-protocol) · [커미셔닝 및 복구 프로토콜](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[애플리케이션 연동](../titan/modules/auth.mdx#owner-recovery-protocol) · [커미셔닝 및 복구 프로토콜](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket에서의 인증 {#auth-in-websockets}
 

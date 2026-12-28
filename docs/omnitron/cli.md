@@ -99,7 +99,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **App lifecycle & watch** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Information & system** | `list` (alias `ls`), `status`, `config`, `init`, `system`, `audit` |
-| **Monitoring** | `logs`, `monit`, `health`, `metrics`, `health-check`, `discover` |
+| **Monitoring** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Scaling** | `scale` |
 | **Diagnostics** | `doctor`, `inspect`, `exec`, `env` |
 | **Database schema** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
@@ -655,6 +655,7 @@ infrastructure to a subset of the project's apps.
 | `omnitron stack diagnose <project> <stack>` | Read-only prerequisite checks and planned changes before start |
 | `omnitron stack revalidate <project> <stack> [--review <digest>]` | Administrator preview or confirmation of [preserved container observations](#revalidate-local). Leaves applications stopped or running as found. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Administrator preview or confirmation of a [local gateway Lua reload](#reload-local-gateway) on a running local working-tree stack with preserved containers (`--revalidate` checks after a Docker restart). |
+| `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Review a local gateway change after a cold start without launching applications.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Fetch a missing release from the configured store, check target admission and stage archives on a local or remote stack |
 | `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Start the stack. An explicit release becomes the durable local selection. Later starts reuse it. |
 | `omnitron stack start <project> <stack> --working-tree` | Start a stopped local stack from its registered source and clear its release selection. Release-only stacks refuse this option. |
@@ -732,6 +733,8 @@ start approval only when `launch` is `renew`. If the RPC acknowledgement is lost
 during confirmation, the CLI exits nonzero with `outcome: "unknown"` and does not
 retry automatically; inspect the stack and preview again before taking another
 action.
+
+For a disabled local stack, use `--retained-stop <uuid>` with the current completed `--keep-infrastructure` stop. Omit `--revalidate`. Check every retained container ID, start time and Lua hash. Keep the same commits and stop UUID when adding `--review <digest>`. Applications stay stopped. The gateway receipt does not authorize an SDK or database migration.
 
 ### Restart with preserved infrastructure {#restart-with-preserved-infrastructure}
 
@@ -916,6 +919,18 @@ confirmation (`storage.status`). Supports `--json`.
 | Option | Effect |
 | --- | --- |
 | `--local-postgres-waits` | Inspect aggregate waits and table counters using the local control-plane PostgreSQL profile |
+
+### `omnitron telemetry reset` {#telemetry-reset}
+
+Administrators can reset metrics and operational logs separately in the CLI or Console.
+
+```bash
+omnitron telemetry reset --scope metrics --dry-run
+```
+
+Administrators can preview the size of the selected history with `--dry-run` (the default). `--scope` accepts `metrics`, `logs` or `both`. A reset permanently deletes that history for all applications in the controller’s PostgreSQL database, including synchronized copies. Audit records, files and remote databases remain intact. Queued or new entries may appear after the reset.
+
+Confirm once with `--review <uuid>` in the same session and scope within two minutes. If the response is lost, check `--receipt <uuid>` with the same scope. Do not repeat the reset.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 

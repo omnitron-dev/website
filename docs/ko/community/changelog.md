@@ -6,17 +6,24 @@ title: "릴리스 노트"
 description: "Omnitron에 출시된 변경 사항, 해당 소스 코드 위치, 업그레이드 계획 방법을 안내합니다."
 locale: "ko"
 canonicalId: "community/changelog"
-canonicalSha256: "df3989a300d0c400"
+canonicalSha256: "2f44954f8293062d"
 ---
 
 # 릴리스 노트 {#release-notes}
 
 [API 인덱스](../reference/api-index.mdx)는
-[Omnitron 0.4.41](https://github.com/omnitron-dev/omni/tree/v0.4.41)에 포함된 35개 패키지를 다룹니다.
+[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42)에 포함된 35개 패키지를 다룹니다.
 이 페이지에서는 설정, 애플리케이션 코드, 운영에 영향을 미치는 변경 사항을 중점적으로 소개합니다.
-모든 릴리스 내역은 [전체 변경 로그](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md)에서 확인할 수 있습니다.
+모든 릴리스 내역은 [전체 변경 로그](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md)에서 확인할 수 있습니다.
 
-## 0.4.41 출시 내용 {#where-to-find-release-notes}
+## 0.4.42 출시 내용 {#where-to-find-release-notes}
+
+- Lumen은 공유 구성 요소가 캐시를 초기화하기 전에 서버 스타일을 적용합니다. 대화형 예제는 계속 필요할 때만 불러옵니다.
+- Netron React와 Prism은 명시한 접근 범위 안에서 동시 읽기 요청을 합칠 수 있습니다. Titan은 요청 수락 통계를 제공하고 재시도 대기 시간을 지킵니다.
+- 관리자는 CLI 또는 Console에서 메트릭과 운영 로그를 따로 지울 수 있습니다. [`omnitron telemetry reset`](../omnitron/cli.md#telemetry-reset)
+- 콜드 스타트 후 애플리케이션을 실행하지 않고 로컬 게이트웨이 변경 사항을 검토합니다. [`omnitron stack reload-gateway`](../omnitron/cli.md#reload-local-gateway)
+
+## 0.4.41 출시 내용 {#release-0-4-41}
 
 | 작업 | 확인할 사항 |
 | --- | --- |
@@ -95,7 +102,7 @@ canonicalSha256: "df3989a300d0c400"
 | 노드에서 스토리지 경고가 발생한 원인 파악 | Console에서 보고 중인 Linux 노드의 RAID 및 NVMe 관측 결과를 검사합니다. [호스트 스토리지 상태](../omnitron/diagnostics.md#host-storage-health) |
 | 문서 사이트 구축 | Lumen은 병렬 렌더링 중에 페이지 간 양보(yield)를 수행하며 렌더러를 로드하지 않고도 게시된 세대(generation)를 제공할 수 있습니다. [대규모 코퍼스 렌더링](../lumen/architecture.md#rendering-a-large-corpus) |
 
-이 릴리스에는 컨트롤러 업데이트, 릴리스 보존, Netron React, Prism 관련 내용도 포함됩니다. 전체 목록과 이전 릴리스 내역은 [저장소 변경 로그](https://github.com/omnitron-dev/omni/blob/v0.4.41/CHANGELOG.md)에서 확인할 수 있습니다.
+이 릴리스에는 컨트롤러 업데이트, 릴리스 보존, Netron React, Prism 관련 내용도 포함됩니다. 전체 목록과 이전 릴리스 내역은 [저장소 변경 로그](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md)에서 확인할 수 있습니다.
 
 ## 설치 버전을 소스와 대조하기 {#versioning-policy}
 

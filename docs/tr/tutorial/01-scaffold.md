@@ -6,7 +6,7 @@ title: "1. İskelet Oluşturma"
 description: "Boş klasör → çalışan monorepo → \"hello world\" Titan uygulaması."
 locale: "tr"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "5fe265de179bdd4d"
+canonicalSha256: "0065eb584a2c9e0b"
 ---
 
 # Adım 1 — İskelet Oluşturma {#step-1-scaffold}
@@ -106,7 +106,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.41"
+    "@omnitron-dev/titan": "0.4.42"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -187,7 +187,7 @@ derler. İkinci bir terminalde düzenlemeleri yeniden derlemek için
 Başka bir terminalde, çalışma alanı kök dizininden:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.41
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.42
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

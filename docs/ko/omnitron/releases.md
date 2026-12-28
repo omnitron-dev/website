@@ -5,7 +5,7 @@ title: "릴리스 및 검증"
 description: "고정된 프로젝트 및 런타임 커밋에서 빌드하고, 아티팩트를 검증하며, 스택에서 증명(attest)하고 복구 경로를 유지합니다."
 locale: "ko"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # 릴리스 및 검증 {#releases-and-verification}
@@ -815,7 +815,7 @@ pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --
 `omnitron fleet publish-assets`는 불변 공개 에셋을 별도로 유지합니다. 하나의 노드 ID 또는 `--local`을 선택하고 소유자와 고정된 소스 인벤토리가 포함된 `--request`를 제공하십시오. 영수증에는 추가된 파일과 재사용된 파일이 보고됩니다. 이를 통해 전환 전후로 브라우저가 이전 해시 청크를 계속 사용할 수 있습니다.
 
 배포 프로토콜은 게시 전에 비공개 `0600` 아카이브 디스크립터(`O_CREAT|O_EXCL|O_NOFOLLOW`, 512 MiB 제한) 및 디스크립터 식별자 검사와 함께 등록된 서비스 계정으로 실행되는 숨겨진 수신자 명령을 사용합니다:
-`omnitron fleet verify-published`는 설치된 두 애플리케이션 트리와 소유자 증거를 검증하고, `omnitron fleet probe-static`은 서비스 계정과 비공개 잠금 디렉터리를 확인하며, `omnitron fleet receive-static`은 stdin을 통해 아카이브를 스트리밍하고 검증하며, `omnitron fleet review-static`은 거부 증거를 읽기 전용으로 검사하고, `omnitron fleet select-static`은 직접 선택기를 확인하거나 전환하며, `omnitron fleet gateway-operation`은 승인된 게시를 처리합니다. 이러한 워커를 수동으로 호출하는 대신 검토된 배포 워크플로를 실행하십시오. [호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)를 참조하십시오.
+`omnitron fleet verify-published`는 설치된 두 애플리케이션 트리와 소유자 증거를 검증하고, `omnitron fleet probe-static`은 서비스 계정과 비공개 잠금 디렉터리를 확인하며, `omnitron fleet receive-static`은 stdin을 통해 아카이브를 스트리밍하고 검증하며, `omnitron fleet review-static`은 거부 증거를 읽기 전용으로 검사하고, `omnitron fleet select-static`은 직접 선택기를 확인하거나 전환하며, `omnitron fleet gateway-operation`은 승인된 게시를 처리합니다. 이러한 워커를 수동으로 호출하는 대신 검토된 배포 워크플로를 실행하십시오. [호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)를 참조하십시오.
 
 호환되는 동일 SDK 복귀 릴리스 스테이징(`xec recovery-handlers`), 과거 레지스트리 마이그레이션 프로그램 검증(`reviewRegistryCliRelease`), 그리고 등록된 PostgreSQL 데이터 소유자 조정(`xec migrate-release`)이 필요한 추가적(additive) PostgreSQL 마이그레이션에 대해서는 [검토된 추가적 PostgreSQL 마이그레이션](./migrations.md#reviewed-additive-postgres-migrations)을 참조하십시오.
 

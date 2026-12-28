@@ -5,7 +5,7 @@ title: "リリースと検証"
 description: "固定されたプロジェクトコミットとランタイムコミットからビルドし、アーティファクトを検証してスタック上でアテストを行い、復旧経路を保持します。"
 locale: "ja"
 canonicalId: "omnitron/releases"
-canonicalSha256: "a23cd19decdfe9c2"
+canonicalSha256: "5f0f087436352d88"
 ---
 
 # リリースと検証 {#releases-and-verification}
@@ -708,7 +708,7 @@ pnpm exec xec update stack-auto /private/operator/policy.json --until prepare --
 
 `omnitron fleet publish-assets` は、不変な公開アセットを別途保持します。1 つのノード ID または `--local` を選択し、オーナーと固定されたソースインベントリを含む `--request` を指定してください。レシートには追加および再利用されたファイルが報告されます。これにより、切り替えをまたいでも古いハッシュ付きチャンクをブラウザーから利用可能な状態に保てます。
 
-デプロイメントプロトコルでは、登録済みサービスアカウントとして実行される隠し受信側コマンドを使用し、公開前にプライベートな `0600` アーカイブディスクリプタ（`O_CREAT|O_EXCL|O_NOFOLLOW`、512 MiB 上限）とディスクリプタのアイデンティティチェックを行います。`omnitron fleet verify-published` はインストールされた両方のアプリケーションツリーとオーナー証跡を検証し、`omnitron fleet probe-static` はサービスアカウントとプライベートロックディレクトリをチェックし、`omnitron fleet receive-static` は標準入力経由でアーカイブをストリーミングして検証し、`omnitron fleet review-static` は拒否証跡を読み取り専用で検査し、`omnitron fleet select-static` はダイレクトセレクターをチェックまたは切り替え、`omnitron fleet gateway-operation` は承認済みの公開を処理します。これらのワーカーを手動で呼び出すのではなく、レビュー済みのデプロイメントワークフローを実行してください。[ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-UPGRADES.md)も参照してください。
+デプロイメントプロトコルでは、登録済みサービスアカウントとして実行される隠し受信側コマンドを使用し、公開前にプライベートな `0600` アーカイブディスクリプタ（`O_CREAT|O_EXCL|O_NOFOLLOW`、512 MiB 上限）とディスクリプタのアイデンティティチェックを行います。`omnitron fleet verify-published` はインストールされた両方のアプリケーションツリーとオーナー証跡を検証し、`omnitron fleet probe-static` はサービスアカウントとプライベートロックディレクトリをチェックし、`omnitron fleet receive-static` は標準入力経由でアーカイブをストリーミングして検証し、`omnitron fleet review-static` は拒否証跡を読み取り専用で検査し、`omnitron fleet select-static` はダイレクトセレクターをチェックまたは切り替え、`omnitron fleet gateway-operation` は承認済みの公開を処理します。これらのワーカーを手動で呼び出すのではなく、レビュー済みのデプロイメントワークフローを実行してください。[ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)も参照してください。
 
 互換性のある同一 SDK の切り戻し用リリース（`xec recovery-handlers`）のステージング、過去のレジストリマイグレーションプログラムの検証（`reviewRegistryCliRelease`）、および登録済み PostgreSQL データオーナーとの連携（`xec migrate-release`）を必要とする追加的 PostgreSQL マイグレーションについては、[レビュー済みの追加的 PostgreSQL マイグレーション](./migrations.md#reviewed-additive-postgres-migrations)を参照してください。
 

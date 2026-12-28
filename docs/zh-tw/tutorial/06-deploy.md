@@ -6,7 +6,7 @@ title: "6. 部署"
 description: "封裝教學用的 API 與入口網站、套用資料庫遷移，並透過單一 HTTPS 來源同時提供服務。"
 locale: "zh-tw"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "bc8f66debbbfd85c"
+canonicalSha256: "7aeae3294305b529"
 ---
 
 # 步驟 6 — 部署 {#step-6-deploy}
@@ -18,7 +18,7 @@ canonicalSha256: "bc8f66debbbfd85c"
 沿用[步驟 1](./01-scaffold.md#create-the-monorepo) 所設定的套件管理器。在 `pnpm-workspace.yaml` 中設定 `injectWorkspacePackages: true`。將遷移 CLI 安裝為 API 的執行時期相依套件，使其能夠被納入部署目錄中。
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.41
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.42
 pnpm install
 ```
 

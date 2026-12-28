@@ -6,7 +6,7 @@ title: "4. Фронтенд"
 description: "Vite + React + Prism + netron-react із наскрізною типізацією."
 locale: "uk"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "434aa9efb477bff0"
+canonicalSha256: "aaef39bce0571220"
 ---
 
 # Крок 4 — Фронтенд {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — додайте залежності:
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.41 @omnitron-dev/netron-react@0.4.41 @omnitron-dev/prism@0.4.41 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.42 @omnitron-dev/netron-react@0.4.42 @omnitron-dev/prism@0.4.42 react-router-dom@7
 cd ../..
 ```
 

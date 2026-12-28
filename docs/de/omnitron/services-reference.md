@@ -6,7 +6,7 @@ title: "Service-Referenz"
 description: "Jeder vom Daemon bereitgestellte RPC-Service — Namen, Methoden, Rollen."
 locale: "de"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Service-Referenz {#services-reference}
@@ -53,7 +53,7 @@ Die Prüfung liest jede Service-Klasse und ihre eigenen `@Public`-Methoden aus d
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | Admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Control-Plane-Lesezugriffe, eingeschränkte Reparatur- und rein maschinelle Übungsoperationen |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | Viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Authentifizierte Relay-Statistiken |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | Viewer (Lesen); Operator/Admin (Ingestion) |
 
 Die Cluster-Teilnahme wird auf Controllern, Workern und eigenständigen Daemons bereitgestellt:
@@ -437,6 +437,8 @@ Die Webapp nutzt dies für die Host-Info-Karte.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` gibt Relay-Statistiken an autorisierte Leser und Maschinen-Peers auf dem Master zurück. Worker verwenden das authentifizierte `OmnitronSync`-Protokoll für die Log- und Metrikreplikation. Ein Controller bestätigt übernommene Daten. Siehe [Replikationsnachweise](./cluster.md).
+
+Administratoren prüfen mit `previewReset({ scope })` die betroffenen Tabellen und bestätigen mit `resetHistory({ scope, review })`. Der Controller speichert den Beleg in derselben Transaktion. `resetReceipt({ scope, review })` ruft ihn ab. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

@@ -6,7 +6,7 @@ title: "身份认证与 RBAC"
 description: "身份认证、会话、JWT、RBAC 角色以及 RLS 上下文传播。"
 locale: "zh"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "d8ef9c175d1aee3d"
+canonicalSha256: "1f84eb822b5eb50e"
 ---
 
 # 身份认证与 RBAC {#auth-rbac}
@@ -373,7 +373,7 @@ Console 目前没有 MFA 注册或验证流程。已存储的 `totpEnabled` / `p
 4. **认领并应用（Claim & apply）：** 所有者在应用源上输入新密码；应用调用 `claim` 获取域隔离授权，并运行 `ApplicationOwnerRecovery@1.replaceOwnPassword`，在单个事务中更新密码验证器、推进会话吊销纪元并写入已签名回执。
 5. **确认 / 对账（Acknowledge / reconcile）：** 应用将已签名回执递交至 `acknowledge`。如果回复在 `claim` 之后丢失，副本可通过 `status`、`receipt` 和 `fence` 进行对账（`cancel` 仅关闭未被认领的操作；重试无法仅凭操作 ID 重新签发授权）。
 
-[应用集成](../titan/modules/auth.mdx#owner-recovery-protocol) · [授权部署与恢复协议](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[应用集成](../titan/modules/auth.mdx#owner-recovery-protocol) · [授权部署与恢复协议](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket 中的认证 {#auth-in-websockets}
 

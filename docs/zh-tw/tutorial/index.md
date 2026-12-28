@@ -6,12 +6,12 @@ title: "總覽"
 description: "6 步驟教學課程 — 從空資料夾到完整部署的應用程式。"
 locale: "zh-tw"
 canonicalId: "tutorial/index"
-canonicalSha256: "cc2edbfd92e0470b"
+canonicalSha256: "ecb33579c0d8c688"
 ---
 
 # 教學課程 — 從零開始到正式部署 {#tutorial-from-zero-to-deployed}
 
-接續[首次 HTTP 呼叫](../getting-started/quickstart.md#inside-the-call)的基礎進一步開發。每個步驟都會新增一層架構，並在進入下一步前提供驗證檢查。整個工作區請使用相同的 Omnitron SDK 發行版本，以下範例皆以 0.4.41 版為目標。
+接續[首次 HTTP 呼叫](../getting-started/quickstart.md#inside-the-call)的基礎進一步開發。每個步驟都會新增一層架構，並在進入下一步前提供驗證檢查。整個工作區請使用相同的 Omnitron SDK 發行版本，以下範例皆以 0.4.42 版為目標。
 
 完成後你將擁有：
 - 具備驗證機制與資料庫的 Titan 後端。

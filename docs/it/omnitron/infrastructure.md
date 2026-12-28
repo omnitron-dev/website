@@ -6,7 +6,7 @@ title: "Infrastruttura"
 description: "Provisioning dichiarativo di Postgres / Redis / S3 / container personalizzati."
 locale: "it"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "bbe9d29340ced1b6"
+canonicalSha256: "e480dc93dd20f4b7"
 ---
 
 # Infrastruttura {#infrastructure}
@@ -740,7 +740,7 @@ Le applicazioni pubblicano le rotte tramite generazioni compare-and-swap identif
 | `omnitron --json infra ingress rollback-takeover <manifest>` | Ripristina il passaggio di consegne iniziale legacy di sequenza 1 prima che si aggiunga un secondo tenant |
 | `omnitron --json infra ingress recover` | Completa o annulla un journal di pubblicazione o takeover interrotto in seguito a un crash |
 
-Per mettere in manutenzione un tenant durante un deployment senza disturbare gli altri tenant, mantieni i suoi domini, il TLS e `reservedPorts`, e sostituisci le sue location con `[{ "path": "/", "deny": 503 }]` (restituisce `503`, `Retry-After: 60`, `Cache-Control: no-store`). Per la migrazione iniziale da un'origine su rete host gestita dall'app, fornisci un descrittore `takeover` (`containerId`, `containerName`, `expectedLabels` e la probe DER del certificato foglia fissato `certificateSha256`) al primo `validate`/`apply`; `stack start --infrastructure preserve --dry-run` traccia il predecessore verificato sotto `retainedIngress`. Consulta [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+Per mettere in manutenzione un tenant durante un deployment senza disturbare gli altri tenant, mantieni i suoi domini, il TLS e `reservedPorts`, e sostituisci le sue location con `[{ "path": "/", "deny": 503 }]` (restituisce `503`, `Retry-After: 60`, `Cache-Control: no-store`). Per la migrazione iniziale da un'origine su rete host gestita dall'app, fornisci un descrittore `takeover` (`containerId`, `containerName`, `expectedLabels` e la probe DER del certificato foglia fissato `certificateSha256`) al primo `validate`/`apply`; `stack start --infrastructure preserve --dry-run` traccia il predecessore verificato sotto `retainedIngress`. Consulta [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
 
 ## Binding infrastrutturali mantenuti {#retained-infrastructure-bindings}
 

@@ -6,7 +6,7 @@ title: "Xác thực & RBAC"
 description: "Xác thực, phiên đăng nhập, JWT, vai trò RBAC và lan truyền ngữ cảnh RLS."
 locale: "vi"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "d8ef9c175d1aee3d"
+canonicalSha256: "1f84eb822b5eb50e"
 ---
 
 # Xác thực & RBAC {#auth-rbac}
@@ -456,7 +456,7 @@ Console hiện tại chưa có luồng đăng ký hoặc xác minh MFA. Các tr�
 4. **Claim & apply:** chủ sở hữu nhập mật khẩu mới trên origin của ứng dụng; ứng dụng gọi `claim` để nhận một quyền cấp tách biệt theo miền (domain-separated grant) và chạy `ApplicationOwnerRecovery@1.replaceOwnPassword`, cập nhật trình xác minh mật khẩu, tăng epoch thu hồi phiên và ghi lại biên lai đã ký trong một giao dịch duy nhất.
 5. **Acknowledge / reconcile:** ứng dụng gửi biên lai đã ký tới `acknowledge`. Nếu phản hồi bị mất sau bước `claim`, các bản sao (replica) đối soát thông qua `status`, `receipt` và `fence` (`cancel` chỉ đóng các thao tác chưa được `claim`; việc thử lại không thể cấp lại thẩm quyền chỉ từ một operation ID).
 
-[Tích hợp ứng dụng](../titan/modules/auth.mdx#owner-recovery-protocol) · [Giao thức khởi tạo ủy quyền và khôi phục](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Tích hợp ứng dụng](../titan/modules/auth.mdx#owner-recovery-protocol) · [Giao thức khởi tạo ủy quyền và khôi phục](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Xác thực trong WebSocket {#auth-in-websockets}
 

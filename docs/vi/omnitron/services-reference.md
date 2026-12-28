@@ -6,7 +6,7 @@ title: "Tham chiếu dịch vụ"
 description: "Mọi dịch vụ RPC được daemon cung cấp — tên, phương thức và vai trò."
 locale: "vi"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "d716c953788adec5"
+canonicalSha256: "6779cee7f73337f9"
 ---
 
 # Tham chiếu dịch vụ {#services-reference}
@@ -55,7 +55,7 @@ Quá trình kiểm tra đọc từng lớp dịch vụ cùng các phương thứ
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Đọc mặt phẳng điều khiển, sửa chữa bị hạn chế và các thao tác diễn tập chỉ dành cho máy |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
-| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 1 | Thống kê relay đã xác thực |
+| `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (đọc); operator/admin (nạp dữ liệu) |
 
 Việc tham gia cụm (cluster) được cung cấp trên các controller, worker và daemon độc lập:
@@ -492,6 +492,8 @@ Kiểm kê máy chủ.
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
 `getRelayStats()` trả về số liệu thống kê chuyển tiếp cho người đọc được ủy quyền và các nút ngang hàng máy trên master. Các worker sử dụng giao thức `OmnitronSync` đã xác thực để sao chép nhật ký và chỉ số. Một controller sẽ xác nhận dữ liệu đã được ghi nhận bền vững. Xem [bằng chứng sao chép](./cluster.md).
+
+Quản trị viên kiểm tra các bảng bị ảnh hưởng bằng `previewReset({ scope })` và xác nhận bằng `resetHistory({ scope, review })`. Bộ điều khiển ghi biên nhận trong cùng giao dịch. Đọc biên nhận bằng `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 
