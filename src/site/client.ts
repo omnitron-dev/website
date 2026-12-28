@@ -6,7 +6,8 @@ import '@omnitron-dev/prism/components/knowledge-graph/styles.css';
 import '@omnitron-dev/prism/components/map/styles.css';
 import './site.css';
 import './request-trace.css';
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import './api-explorer.css';
+import React, { lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DocSectionNav } from '@omnitron-dev/lumen-ui/layout';
 import { LumenShell } from '@omnitron-dev/lumen-ui/runtime';
@@ -19,18 +20,8 @@ import { ThemeSelector } from './theme-selector.tsx';
 import { LocaleSelector } from './locale-selector.tsx';
 import { useDocSidebarScroll } from '@omnitron-dev/prism/components/doc-layout';
 import { MobileNavigation, SectionNavigation } from './navigation.tsx';
-import { resolveLocale, SITE_STRINGS, type SiteLocale } from './i18n.ts';
+import { resolveLocale, type SiteLocale } from './i18n.ts';
 import { SEARCH_MESSAGE_OVERRIDES } from './search-locales.ts';
-
-const ApiExplorer = lazy(() => import('./api-explorer.tsx'));
-function ApiExplorerIsland({ locale: rawLocale = 'en' }: { locale?: SiteLocale }) {
-  const locale = resolveLocale(rawLocale);
-  return React.createElement(
-    Suspense,
-    { fallback: React.createElement('p', { role: 'status' }, SITE_STRINGS[locale].loadingApiInventory) },
-    React.createElement(ApiExplorer, { locale }),
-  );
-}
 
 function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
   return React.createElement(SearchTrigger, { full: true, locale });
@@ -39,6 +30,7 @@ function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
 // Keep the initial route independent of the gallery and examples.
 // Lumen retains their rendered HTML until the requested module is ready.
 const documents = {
+  ApiExplorer: lazy(() => import('./api-explorer.tsx')),
   PrismExample: lazy(() => import('./prism-example.tsx').then(m => ({ default: m.PrismExample }))),
   RuntimeArchitecture: lazy(() => import('./runtime-architecture.tsx').then(m => ({ default: m.RuntimeArchitecture }))),
   DiskFlowTrace: lazy(() => import('./disk-flow-trace.tsx').then(m => ({ default: m.DiskFlowTrace }))),
@@ -56,7 +48,6 @@ const islands = {
   ThemeSelector,
   LocaleSelector,
   SearchTrigger,
-  ApiExplorer: ApiExplorerIsland,
   SearchPage,
   Playground: lazy(() => import('@omnitron-dev/lumen-ui').then(m => ({ default: m.NetronPlayground }))),
 };

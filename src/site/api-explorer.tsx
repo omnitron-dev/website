@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useIsClient } from '@omnitron-dev/prism/core';
 import { Button, Link, TextField } from '@omnitron-dev/prism/ui';
 import { ArrowLeftIcon, ArrowRightIcon } from '@omnitron-dev/prism/icons';
 import data from '../data/api-index.json';
-import styles from '../components/ApiExplorer/styles.module.css';
 import { localizeRoute, resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS } from './island-locales.ts';
 
@@ -19,6 +19,7 @@ const sourceBase = `https://github.com/omnitron-dev/omni/blob/${data.revision}/`
 export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: SiteLocale }) {
   const locale = resolveLocale(rawLocale);
   const t = ISLAND_STRINGS[locale].api;
+  const interactive = useIsClient();
   const formatNum = (n: number) => n.toLocaleString(locale === 'en' ? 'en' : locale);
   const [query, setQuery] = useState('');
   const [pkg, setPackage] = useState('');
@@ -55,22 +56,22 @@ export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: Sit
   const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
 
   return (
-    <section className={styles.explorer} aria-label={t.regionAria}>
-      <p className={styles.inventory}>
+    <section className="api-explorer" aria-label={t.regionAria}>
+      <p className="api-inventory">
         <Link href={`https://github.com/omnitron-dev/omni/tree/${data.revision}`}>{t.sourceCommit} {data.revision.slice(0, 9)}</Link>
         {' · '}{data.packages.length} {t.packagesUnit} · {data.entryPoints.length} {t.entryPointsUnit} · {formatNum(data.symbols.length)} {t.exportsUnit}
       </p>
-      <div className={styles.filters}>
-        <TextField className={styles.search} inputRef={search} type="search" label={t.searchLabel}
+      <div className="api-filters">
+        <TextField className="api-search" inputRef={search} type="search" label={t.searchLabel} disabled={!interactive}
           size="small" placeholder={t.searchPlaceholder} value={query}
           onChange={event => { setQuery(event.target.value); setPage(0); }} />
-        <TextField select label={t.packageLabel} size="small" value={pkg} id="api-package"
+        <TextField select label={t.packageLabel} size="small" value={pkg} id="api-package" disabled={!interactive}
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
           onChange={event => { setPackage(event.target.value); setPage(0); }}>
           <option value="">{t.allPackages}</option>
           {data.packages.map(name => <option key={name} value={name}>{name.replace('@omnitron-dev/', '')}</option>)}
         </TextField>
-        <TextField select label={t.kindLabel} size="small" value={kind} id="api-export-kind"
+        <TextField select label={t.kindLabel} size="small" value={kind} id="api-export-kind" disabled={!interactive}
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
           onChange={event => { setKind(event.target.value); setPage(0); }}>
           <option value="">{t.allExports}</option>
@@ -79,20 +80,20 @@ export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: Sit
         </TextField>
         <Button size="small" disabled={!query && !kind && !pkg} onClick={clearFilters}>{t.clearFilters}</Button>
       </div>
-      <p className={styles.results} ref={summary} tabIndex={-1} role="status" aria-atomic="true">
+      <p className="api-results" ref={summary} tabIndex={-1} role="status" aria-atomic="true">
         {formatNum(matches.length)} {matches.length === 1 ? t.resultSingular : t.resultPlural}
         {matches.length > 0 && ` · ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matches.length)}`}
       </p>
       {visible.length ? (
-        <ul className={styles.list}>
+        <ul className="api-list">
           {visible.map((row, index) => (
             <li key={`${row.package}:${row.name}:${index}`}>
-              <div className={styles.symbol}>
+              <div className="api-symbol">
                 <code>{row.name}</code>
                 <span>{row.kind}</span>
-                {row.source && <Link target="_blank" rel="noopener noreferrer" href={sourceBase + row.source} aria-label={t.sourceFor(row.name)} className={styles.source}>{t.sourceLink}</Link>}
+                {row.source && <Link target="_blank" rel="noopener noreferrer" href={sourceBase + row.source} aria-label={t.sourceFor(row.name)} className="api-source">{t.sourceLink}</Link>}
               </div>
-              <div className={styles.imports}>
+              <div className="api-imports">
                 {row.imports.map(item => (
                   <div key={item.path}>
                     <code>{item.path}</code>
@@ -105,13 +106,13 @@ export default function ApiExplorer({ locale: rawLocale = 'en' }: { locale?: Sit
         </ul>
       ) : <p>{t.noMatches}</p>}
       {pageCount > 1 && (
-        <nav className={styles.pagination} aria-label={t.paginationAria}>
+        <nav className="api-pagination" aria-label={t.paginationAria}>
           <Button startIcon={<ArrowLeftIcon />} disabled={page === 0} onClick={() => changePage(page - 1)}>{t.previous}</Button>
           <span>{t.pageOf(page + 1, pageCount)}</span>
-          <Button endIcon={<ArrowRightIcon />} disabled={page + 1 === pageCount} onClick={() => changePage(page + 1)}>{t.next}</Button>
+          <Button endIcon={<ArrowRightIcon />} disabled={!interactive || page + 1 === pageCount} onClick={() => changePage(page + 1)}>{t.next}</Button>
         </nav>
       )}
-      <details className={styles.entries}>
+      <details className="api-entries">
         <summary>{t.browseEntryPoints}</summary>
         <ul>
           {data.entryPoints.map(entry => (

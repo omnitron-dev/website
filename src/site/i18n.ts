@@ -134,7 +134,6 @@ export interface SiteStrings {
   themeSystem: string;
   themeCurrent: string;
   localeAria: string;
-  loadingApiInventory: string;
 }
 
 export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
@@ -156,7 +155,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'System',
     themeCurrent: 'current',
     localeAria: 'Language',
-    loadingApiInventory: 'Loading public API inventory…',
   },
   ru: {
     mainNavAria: 'Основная навигация',
@@ -176,7 +174,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Системная',
     themeCurrent: 'текущая',
     localeAria: 'Язык интерфейса',
-    loadingApiInventory: 'Загрузка каталога публичных API…',
   },
   uk: {
     mainNavAria: 'Основна навігація',
@@ -196,7 +193,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Системна',
     themeCurrent: 'поточна',
     localeAria: 'Мова інтерфейсу',
-    loadingApiInventory: 'Завантаження каталогу публічних API…',
   },
   es: {
     mainNavAria: 'Navegación principal',
@@ -216,7 +212,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Sistema',
     themeCurrent: 'actual',
     localeAria: 'Idioma',
-    loadingApiInventory: 'Cargando catálogo de API pública…',
   },
   fr: {
     mainNavAria: 'Navigation principale',
@@ -236,7 +231,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Système',
     themeCurrent: 'actuel',
     localeAria: 'Langue',
-    loadingApiInventory: 'Chargement de l’inventaire des API publiques…',
   },
   de: {
     mainNavAria: 'Hauptnavigation',
@@ -256,7 +250,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'System',
     themeCurrent: 'aktuell',
     localeAria: 'Sprache',
-    loadingApiInventory: 'Öffentliches API-Verzeichnis wird geladen…',
   },
   ja: {
     mainNavAria: 'メインナビゲーション',
@@ -276,7 +269,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'システム',
     themeCurrent: '現在',
     localeAria: '言語',
-    loadingApiInventory: '公開 API 一覧を読み込み中…',
   },
   zh: {
     mainNavAria: '主导航',
@@ -296,7 +288,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: '跟随系统',
     themeCurrent: '当前',
     localeAria: '语言',
-    loadingApiInventory: '正在加载公开 API 清单…',
   },
   'pt-br': {
     mainNavAria: 'Navegação principal',
@@ -316,7 +307,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Sistema',
     themeCurrent: 'atual',
     localeAria: 'Idioma',
-    loadingApiInventory: 'Carregando inventário da API pública…',
   },
   ko: {
     mainNavAria: '주 탐색',
@@ -336,7 +326,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: '시스템',
     themeCurrent: '현재',
     localeAria: '언어',
-    loadingApiInventory: '공개 API 목록을 불러오는 중…',
   },
   'zh-tw': {
     mainNavAria: '主導覽',
@@ -356,7 +345,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: '跟隨系統',
     themeCurrent: '目前',
     localeAria: '語言',
-    loadingApiInventory: '正在載入公開 API 清單…',
   },
   pl: {
     mainNavAria: 'Nawigacja główna',
@@ -376,7 +364,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Systemowy',
     themeCurrent: 'bieżący',
     localeAria: 'Język',
-    loadingApiInventory: 'Wczytywanie wykazu publicznego API…',
   },
   it: {
     mainNavAria: 'Navigazione principale',
@@ -396,7 +383,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Sistema',
     themeCurrent: 'attuale',
     localeAria: 'Lingua',
-    loadingApiInventory: 'Caricamento inventario API pubbliche…',
   },
   tr: {
     mainNavAria: 'Ana gezinme',
@@ -416,7 +402,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Sistem',
     themeCurrent: 'geçerli',
     localeAria: 'Dil',
-    loadingApiInventory: 'Genel API envanteri yükleniyor…',
   },
   vi: {
     mainNavAria: 'Điều hướng chính',
@@ -436,7 +421,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Hệ thống',
     themeCurrent: 'hiện tại',
     localeAria: 'Ngôn ngữ',
-    loadingApiInventory: 'Đang tải danh mục API công khai…',
   },
   id: {
     mainNavAria: 'Navigasi utama',
@@ -456,7 +440,6 @@ export const SITE_STRINGS: Record<SiteLocale, SiteStrings> = {
     themeSystem: 'Sistem',
     themeCurrent: 'saat ini',
     localeAria: 'Bahasa',
-    loadingApiInventory: 'Memuat inventaris API publik…',
   },
 };
 

@@ -94,6 +94,75 @@ test('Pagefind queries the generated local index and follows a real document', a
   await expect(page.locator('h1')).toBeVisible();
 });
 
+for (const prefix of ['', '/ru']) {
+  test(`API results and document links stay in place while the search module loads (${prefix || 'en'})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 840 });
+    let release;
+    const paused = new Promise(resolve => { release = resolve; });
+    const requested = page.waitForRequest('**/assets/api-explorer*.js');
+    await page.route('**/assets/api-explorer*.js', async route => {
+      await paused;
+      await route.continue();
+    });
+    const explorer = page.locator('.api-explorer');
+    const search = explorer.getByRole('searchbox');
+    const geometry = () => page.evaluate(() => ['.api-explorer', '.api-list li', '#next', '.site-footer'].map(selector => {
+      const { top, height } = document.querySelector(selector).getBoundingClientRect();
+      return [top, height];
+    }));
+    await page.addInitScript(() => {
+      window.apiShifts = [];
+      new PerformanceObserver(list => {
+        for (const shift of list.getEntries()) {
+          if (!shift.hadRecentInput && shift.sources.some(source => document.querySelector('main')?.contains(source.node))) {
+            window.apiShifts.push(shift.value);
+          }
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    try {
+      await page.goto(prefix + '/docs/reference/api-index', { waitUntil: 'domcontentloaded' });
+      await requested;
+      await page.evaluate(() => document.fonts.ready);
+      await expect(search).toBeDisabled();
+      await expect(explorer.locator('select:disabled')).toHaveCount(2);
+      await expect(explorer.locator('.api-pagination button:disabled')).toHaveCount(2);
+      await expect(explorer.locator('.api-list > li')).toHaveCount(40);
+      const before = await geometry();
+      release();
+      await expect(search).toBeEnabled();
+      await expect(explorer.locator('.api-pagination button').last()).toBeEnabled();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(await page.evaluate(() => window.apiShifts)).toEqual([]);
+      expect(await geometry()).toEqual(before);
+      await search.fill('WorkerSqliteDialect');
+      await expect(explorer.locator('.api-list > li')).toHaveCount(1);
+      await expect(explorer.locator('.api-pagination')).toHaveCount(0);
+      const [[top, height], , [next, nextHeight], [footer]] = await geometry();
+      expect(next).toBeGreaterThanOrEqual(top + height);
+      expect(next - top - height).toBeLessThan(100);
+      expect(footer).toBeGreaterThanOrEqual(next + nextHeight);
+      expect(footer - next).toBeLessThan(300);
+      expect(footer).toBeLessThan(2 * 840);
+    } finally { release(); }
+  });
+}
+
+test('API index exposes sources and entry points without scripts at 320px', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 760 } });
+  try {
+    await page.goto('/docs/reference/api-index');
+    const explorer = page.getByRole('region', { name: 'Public API explorer' });
+    await expect(explorer.getByRole('searchbox')).toBeDisabled();
+    await expect(explorer.locator('.api-list > li')).toHaveCount(40);
+    await expect(explorer.locator('.api-source').first()).toHaveAttribute('href', new RegExp('/blob/' + apiIndex.revision));
+    await explorer.locator('summary').click();
+    await expect(explorer.locator('details li')).toHaveCount(apiIndex.entryPoints.length);
+    await expect(explorer.locator('details a').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  } finally { await page.close(); }
+});
+
 test('API search identifies the source, ranks exact matches and recovers from empty filters', async ({ page }) => {
   await page.goto('/docs/reference/api-index');
   const explorer = page.getByRole('region', { name: 'Public API explorer' });
