@@ -234,7 +234,7 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
         { field: 'status', headerName: 'Status',
           renderCell: (p) => <StatusChip status={p.value} /> },
         { field: 'createdAt', headerName: 'Created',
-          renderCell: (p) => <DateCell value={p.value} /> },
+          renderCell: (p) => <span>{fDate(p.value)}</span> },
       ]}
       onRowClick={(params) => navigate(`/users/${params.id}`)}
       rowActions={[
@@ -268,7 +268,9 @@ Columns are standard MUI X `GridColDef`s — `field`, `headerName`,
 `flex` / `width`, `sortable`, `renderCell`, `valueGetter`, etc.
 (Not a bespoke `ColumnDef`.) Column visibility is controlled via
 `columnVisibilityModel` / `onColumnVisibilityChange`, or the
-toolbar's `columnVisibility` toggler.
+toolbar's `columnVisibility` toggler. Custom toolbar or slot children inside
+`<DataGridBlock>` can read grid state via `useDataGridBlockContext()` from
+`@omnitron-dev/prism/blocks`.
 
 ### Row actions {#row-actions}
 

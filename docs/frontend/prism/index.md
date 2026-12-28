@@ -71,7 +71,7 @@ Pick the level that matches your need:
   density, dark mode.
 - [**Forms**](./forms.md) — schema-aware forms with `<Field>` +
   `SchemaProvider`.
-- [**Hooks catalog**](./hooks-catalog.md) — all 48 React hooks.
+- [**Hooks catalog**](./hooks-catalog.md) — all 55 React hooks.
 - [**Maps**](./maps.md) — self-hosted MapLibre map, markers,
   point picker and coverage layer.
 
@@ -101,22 +101,25 @@ the size depends on selected components, peers and route boundaries.
 | Subpath | What it exports |
 | ------- | --------------- |
 | `@omnitron-dev/prism` | Named imports across the public API; unused modules are discarded |
-| `@omnitron-dev/prism/theme` | `createPrismTheme()`, palette, typography, shadows, presets |
-| `@omnitron-dev/prism/core` | `<PrismProvider>`, `<ProviderStack>`, context primitives |
+| `@omnitron-dev/prism/ui` | Curated MUI v9 primitives, `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `Scrollbar`, and `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
+| `@omnitron-dev/prism/theme` | `createPrismTheme()`, palette, typography, shadows, presets, color utilities |
+| `@omnitron-dev/prism/identity` | Shared Omnitron brand theme overrides (`omnitronTheme`), tokens and `<OmnitronMark>` / `<OmnitronBrand>` / `<OmnitronSplash>` |
+| `@omnitron-dev/prism/icons` | `PrismIconProvider`, `ThemeModeIcon`, `createPrismIcon`, `DuotoneIcon` and 45+ semantic icons |
+| `@omnitron-dev/prism/core` | `<PrismProvider>`, `<ProviderStack>`, provider combinators (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), ARIA helpers (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
 | `@omnitron-dev/prism/layouts` | `<DashboardLayout>`, `<AuthCenteredLayout>` / `<AuthSplitLayout>` / `<AuthSimpleLayout>`, `<LayoutProvider>` |
-| `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>` |
-| `@omnitron-dev/prism/components` | Named imports from the component catalog |
+| `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext` |
+| `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 30 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and side-effectful `styles.css` subpaths for `chart`, `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
 | `@omnitron-dev/prism/components/card` | `Card`, `CardSection`, `StatCard` |
-| `@omnitron-dev/prism/components/table` | `Table`, `useTable` |
-| `@omnitron-dev/prism/components/map` | MapLibre map, markers, layers and place search |
+| `@omnitron-dev/prism/components/table` | `Table`, `useTable`, `CursorPagination` |
+| `@omnitron-dev/prism/components/map` | MapLibre map, markers, layers (`MapSource`, `MapLayer`, `MapPopup`, `useMap`) and place search |
 | `@omnitron-dev/prism/components/editor` | `<Editor>` alone, as its own chunk |
 | `@omnitron-dev/prism/components/emoji-picker` | `<EmojiPicker>` alone — the dataset is ~80 kB gz |
-| `@omnitron-dev/prism/forms` | Schema-aware form helpers |
-| `@omnitron-dev/prism/hooks` | 48 React hooks |
-| `@omnitron-dev/prism/state` | Zustand-based store factory |
+| `@omnitron-dev/prism/forms` | Schema-aware form helpers (`schemaUtils`, `testSchema`) |
+| `@omnitron-dev/prism/hooks` | All 55 React hooks |
+| `@omnitron-dev/prism/state` | Zustand-based store factory (`createPrismStore`, `createPersistedStore`, `createSelectors`) |
 | `@omnitron-dev/prism/accessibility` | Vision simulation provider and controls |
-| `@omnitron-dev/prism/netron` | Pre-wired Netron auth/UI bindings |
-| `@omnitron-dev/prism/http` | HTTP fetcher helpers |
+| `@omnitron-dev/prism/netron` | Unified Netron RPC, auth guards, connection UI (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), token transports and hooks |
+| `@omnitron-dev/prism/http` | HTTP fetcher helpers (`createHttpClient`, `HttpClient`) |
 | `@omnitron-dev/prism/cli` | CLI helpers (used by `prism` bin) |
 
 Tree-shaking works on every subpath — import the smallest scope
@@ -157,12 +160,18 @@ configuration. `createPrismTheme()` is exported for building a
 theme outside the provider (a standalone MUI tree, a snapshot
 test), not for feeding one back in.
 
-Beyond the theme, the provider sets up MUI's `ThemeProvider`,
-`CssBaseline`, the snackbar host, the icon registry, and the
-localization context (`dateAdapterLocale`, `dateLocaleText`).
+Beyond the theme, the provider sets up Emotion's `CacheProvider`, MUI's
+`ThemeProvider`, `PrismContext`, the dayjs `LocalizationProvider`
+(`dateAdapterLocale`, `dateLocaleText`), vision-filter global styles, and
+`CssBaseline`. It does **not** mount `<SnackbarProvider>` or
+`<PrismIconProvider>` — mount `<SnackbarProvider>` explicitly when calling
+`useSnackbar()`, and `<PrismIconProvider>` when overriding the semantic icon
+family.
 
-For more sophisticated apps, use `<ProviderStack>` to layer
-multiple providers cleanly:
+For more sophisticated apps, use `<ProviderStack>` (or `composeProviders`,
+`createProviderStack`, `conditionalProvider`, `filterProviders`,
+`withProviderProps` from `@omnitron-dev/prism/core`) to layer multiple
+providers cleanly:
 
 ```tsx
 <ProviderStack
@@ -273,9 +282,17 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-The bindings re-export `@omnitron-dev/netron-react` hooks —
-see [netron/react](../netron/react.md) for the full hook
-reference.
+The `@omnitron-dev/prism/netron` entry point also re-exports connection-state
+and authorization UI components (`ConnectionAware`, `RequireConnection`,
+`BackendConnectionAware`, `RequireBackendConnection`,
+`MultiBackendConnectionAware`, `RequireAllBackends`, `RequireAnyBackend`,
+`BackendStatus`, `AuthProvider`, `AuthGuard`, `RoleGuard`, `PermissionGuard`,
+`GuestGuard`, `Show`, `Hide`), client token transports (`BearerClientTokenTransport`,
+`CookieClientTokenTransport`, `HybridClientTokenTransport`, `SessionTokenStorage`,
+`NoopTokenStorage`), auth error middleware (`createAuthErrorMiddleware`,
+`createSimpleAuthErrorMiddleware`, `isAuthError`, `errorStatus`,
+`createCsrfMiddleware`), and all `@omnitron-dev/netron-react` hooks — see
+[netron/react](../netron/react.md) for the full hook reference.
 
 ## CLI — `prism` binary {#cli--prism-binary}
 
@@ -296,7 +313,7 @@ component metadata.
   you to its prop API. Drop to [`<DashboardLayout>`](./layouts.md)
   + components when you need flexibility.
 - **One `<PrismProvider>` per app.** Multiple providers create
-  duplicate snackbar hosts and confused theme contexts.
+  conflicting theme contexts and duplicate `CssBaseline` rules.
 - **Use declared entry points.** Consult the [API index](../../reference/api-index.mdx);
   arbitrary per-component paths are not published.
 - **Use schema-driven forms.** [`<Field>` +

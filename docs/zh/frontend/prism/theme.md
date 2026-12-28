@@ -6,12 +6,12 @@ title: "主题"
 description: "调色板、排版、阴影、深色模式与预设。"
 locale: "zh"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "fe387c90a8acd33d"
+canonicalSha256: "f22ea63bcdecddf8"
 ---
 
 # 主题 {#theme}
 
-Prism 的主题基于 MUI v9 主题并进行了扩展（包括自定义阴影、密度令牌、品牌预设以及运行时主色覆盖）。其工厂函数为 `createPrismTheme`——它通过一组精简的高层选项构建出完整的 MUI 主题。
+Prism 的主题基于 MUI v9 主题并添加了扩展（自定义阴影、密度令牌、品牌预设、运行时主色覆盖）。工厂函数是 `createPrismTheme`，它通过少量高层选项即可构建完整的 MUI 主题。
 
 ```tsx
 import { createPrismTheme } from '@omnitron-dev/prism/theme';
@@ -25,11 +25,11 @@ const theme = createPrismTheme({
 });
 ```
 
-> 大多数应用从不直接调用 `createPrismTheme`——`<PrismProvider>` 会自动根据设置存储为你构建主题。仅当需要在 React 之外（如 SSR、Storybook 或测试）使用主题时，才需要调用该工厂函数。
+> 大多数应用从不直接调用 `createPrismTheme`——`<PrismProvider>` 会根据设置存储（settings store）为你构建主题。仅当需要在 React 外部使用主题时（如 SSR、Storybook、测试），才需要调用该工厂函数。
 
 ## 调色板 {#palette}
 
-`createPrismTheme` 不接受原始的 MUI `palette` 对象。相反，你需要选择一个 `preset` 并（可选地）指定一个 `primaryColor`，Prism 会为你构建完整的调色板——包括浅色/深色配色方案以及通道变体。生成的 `theme.palette` 是一个标准的 MUI 调色板：
+`createPrismTheme` 不接受原始的 MUI `palette` 对象。相反，只需选择一个 `preset` 和（可选的）`primaryColor`，Prism 就会为你构建完整的调色板——包括浅色/深色配色方案以及通道（channel）变体。生成的 `theme.palette` 是标准的 MUI 调色板：
 
 ```typescript
 theme.palette = {
@@ -44,50 +44,47 @@ theme.palette = {
 }
 ```
 
-要设置品牌颜色，请传入 `primaryColor: '#7c4dff'`——Prism 会自动派生浅色/深色色阶及对比度文本颜色。如需更深度的定制，可通过 `overrides` 选项传入原始 MUI 选项（`createPrismTheme({ overrides: { palette: { … } } })`）。
+要设置品牌色，可传入 `primaryColor: '#7c4dff'`——Prism 会自动推导出浅色/深色色阶及对比文本色。若需更深入的定制，可通过 `overrides` 选项透传原始 MUI 选项（`createPrismTheme({ overrides: { palette: { … } } })`）。
 
-### 语义颜色令牌 {#semantic-colour-tokens}
+### 语义化颜色令牌 {#semantic-colour-tokens}
 
-请避免在应用代码中使用十六进制颜色值——应使用主题令牌：
+避免在应用代码中硬编码十六进制颜色——请使用主题令牌：
 
 ```tsx
 <Box sx={{ color: 'primary.main', bgcolor: 'background.paper' }} />
 <Typography color="text.secondary">…</Typography>
 ```
 
-这样可以确保深色模式自动生效，并让你无需修改组件代码即可更换主题外观。
+这样既能确保深色模式自动生效，又能在不修改组件代码的情况下切换皮肤。
 
-### 可读状态表面 {#readable-status-surfaces}
+### 可读的状态表面 {#readable-status-surfaces}
 
-标准提示框（alert）、柔和提示框（soft alert）、柔和标签（soft chip）和柔和徽标（soft label）共用同一套对比度策略。Prism 会将语义色调与其叠加在 `background.paper` 上的半透明填充色进行比较，在可用时选择对比度至少为 4.5:1 的色调。它会保留颜色令牌并同时生成两套配色方案规则，因此自定义 CSS 变量前缀与实时浅色/深色切换仍可正常工作。这也涵盖在 `PrismProvider` 或 `createPrismTheme` 下直接使用的 MUI `Alert` 和 `Chip`。
+标准和柔和（soft）风格的提示框、柔和标签片（chip）以及柔和标签共用同一套对比度策略。Prism 会将语义化色调与叠加在 `background.paper` 上的半透明填充背景进行比较，并在可用时选择对比度至少为 4.5:1 的色调。该策略保留颜色令牌并同时生成浅色与深色两套配色规则，因此自定义 CSS 变量前缀和实时浅色/深色切换均可继续正常工作。这也涵盖了直接在 `PrismProvider` 或 `createPrismTheme` 下使用的 MUI `Alert` 和 `Chip`。
 
-自定义调色板既可以使用普通的 MUI 色调角色，也可以使用 Prism 的反转深色色阶。当提供的所有色调都不可读，或某种颜色只能由浏览器解析时，Prism 会使用 `text.primary`。反转标签会使用主题的白色表面和灰色文本作为回退方案。由浏览器解析的颜色、自定义父级背景以及应用层的 `sx` 覆盖仍需在最终界面中进行对比度检查；该计算假设半透明填充下方为不透明的 `background.paper`。
+自定义调色板既可以使用普通的 MUI 色调角色，也可以使用 Prism 的反转深色色阶。当提供的色调均不可读，或颜色只能由浏览器解析时，Prism 会使用 `text.primary`。反转标签则使用主题的白色表面和灰色文本作为回退方案。对于浏览器解析的颜色、自定义父级背景以及应用层通过 `sx` 进行的覆盖，仍需在最终 UI 中检查对比度；上述计算假定半透明填充下方是不透明的 `background.paper`。
 
-提示框的 `color` 会覆盖其外观样式；`severity` 仍用于决定其语义和图标。例如，`<Alert severity="warning" color="error">` 会使用错误调色板并搭配警告图标。除了颜色之外，还应使用文本来清晰说明状态。
+提示框的 `color` 会覆盖其外观样式；`severity` 仍用于决定其语义和图标。例如，`<Alert severity="warning" color="error">` 会使用错误调色板搭配警告图标。请结合文字和颜色共同说明状态。
 
 ## 排版 {#typography}
 
-```typescript
-typography: {
-  fontFamily:     '"Inter", "Roboto", sans-serif',
-  fontSize:       14,            // base px
-  htmlFontSize:   16,            // for rem conversion
-  fontWeightLight:     300,
-  fontWeightRegular:   400,
-  fontWeightMedium:    500,
-  fontWeightBold:      700,
+Prism 定义了三种字体族（位于 `@omnitron-dev/prism/theme` 中的 `typography.fontFamily`），并将 `CreatePrismThemeOptions.fontSize` 默认设为 **`16`** px（限制在 `12–20` 范围内）：
 
-  h1: { fontSize: '2.5rem', fontWeight: 700, lineHeight: 1.2 },
-  h2: { fontSize: '2rem',   fontWeight: 700, lineHeight: 1.25 },
-  // … h3, h4, h5, h6
-  subtitle1: { fontSize: '1rem',     fontWeight: 600, lineHeight: 1.5 },
-  subtitle2: { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.5 },
-  body1:     { fontSize: '1rem',     fontWeight: 400, lineHeight: 1.5 },
-  body2:     { fontSize: '0.875rem', fontWeight: 400, lineHeight: 1.5 },
-  caption:   { fontSize: '0.75rem',  fontWeight: 400, lineHeight: 1.4 },
-  overline:  { fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' },
-  button:    { fontWeight: 600, textTransform: 'none' },     // Prism default: no SHOUTY buttons
-}
+- **`primary`**（正文与 UI）：`'"Nunito Sans Variable", "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'`
+- **`secondary`**（标题 `h1`–`h6`）：`'"Exo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'`
+- **`mono`**（代码与表格数据）：`'"JetBrains Mono", "Fira Code", Consolas, Monaco, monospace'`
+
+```typescript
+// Key defaults from packages/prism/src/theme/typography.ts:
+// fontSize: 16 (base px), htmlFontSize: 16
+// h1: { fontSize: '3rem',    fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.025em' }
+// h2: { fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.25 }
+// subtitle1: { fontSize: '1rem',     fontWeight: 500, lineHeight: 1.5 }
+// subtitle2: { fontSize: '0.875rem', fontWeight: 500, lineHeight: 1.5 }
+// body1:     { fontSize: '1rem',     fontWeight: 400, lineHeight: 1.625 }
+// body2:     { fontSize: '0.875rem', fontWeight: 400, lineHeight: 1.625 }
+// caption:   { fontSize: '0.75rem',  fontWeight: 400, lineHeight: 1.5 }
+// overline:  { fontSize: '0.75rem',  fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }
+// button:    { fontWeight: 600, textTransform: 'none' }
 ```
 
 通过 `<Typography>` 或 `sx` 应用：
@@ -106,49 +103,34 @@ typography: {
 // padding: 16px, margin-top: 32px, gap: 8px
 ```
 
-约定：请使用间距单位（`p: 2`）而非像素值（`p: '16px'`）——这样可以保持整体视觉节奏的一致性与可调性。
+约定：使用间距单位（`p: 2`）而非像素值（`p: '16px'`），以保持节奏一致且易于调整。
 
 ## 形状与阴影 {#shape--shadows}
 
-通过 `borderRadius` 选项（以 px 为单位的数值）设置基础圆角半径——`createPrismTheme({ borderRadius: 8 })`。它会在生成的 MUI 主题上体现为 `theme.shape.borderRadius`。阴影会为你自动生成：
+通过 `borderRadius` 选项（单位为 px 的数字）设置基础圆角——`createPrismTheme({ borderRadius: 8 })`。它会作为 `theme.shape.borderRadius` 暴露在生成的 MUI 主题上。阴影使用由 `createShadows(primaryColor?, opacityMultiplier?)` 生成的标准 25 级 MUI `shadows` 元组（以及用于深色表面的 `darkShadow`；`PrismTheme` **不会**附加 `customShadows` 对象）：
 
 ```typescript
-shadows: [
-  'none',
-  '0 1px 2px rgba(0,0,0,0.05)',
-  '0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.06)',
-  // … 24 steps
-]
-
-customShadows: {
-  z1:   '...',     // softer cards
-  z4:   '...',     // floating panels
-  z8:   '...',     // modals
-  z16:  '...',     // popovers
-  primary:   '...', // primary-tinted shadow
-  secondary: '...',
-  error: '...',
-  warning: '...',
-  info: '...',
-  success: '...',
-}
+// shadows[0..24] generated by createShadows():
+// shadows[0] = 'none'
+// shadows[1] = '0px 1px 2px 0px rgba(0, 0, 0, 0.05)'
+// shadows[2] = '0px 1px 3px 0px rgba(0, 0, 0, 0.1), 0px 1px 2px -1px rgba(0, 0, 0, 0.1)'
 ```
 
-使用 `<Paper elevation={N}>` 应用 `shadows`；通过 `sx` 中的 `boxShadow: 'customShadows.z4'` 应用自定义阴影变体。
+使用 `<Paper elevation={N}>` 或 `sx={{ boxShadow: 2 }}` 从 `theme.shadows` 中选取对应层级。`@omnitron-dev/prism/theme` 还导出了颜色与混入（mixin）辅助函数，包括 `generateColorScale`、`invertColorScale`、`getContrastRatio`、`getContrastText`、`lighten`、`darken`、`mix`、`hexToRgbChannel`、`cssVarRgba`、`PRESET_INHERENT_MODE`、`PRESET_DISPLAY_NAMES`、`getPresetDisplayName`、`syntaxHighlightStyles`，以及动画关键帧（`spinKeyframes`、`pulseKeyframes`、`shimmerKeyframes`、`fadeInKeyframes`、`slideUpKeyframes`）。
 
 ## 深色模式 {#dark-mode}
 
-Prism 会同时编译两套 MUI 配色方案。组件使用 CSS 变量表示颜色，并使用 `theme.applyStyles('dark', styles)` 编写特定于配色方案的样式规则；不应通过 `theme.palette.mode` 来选择渲染样式。
+Prism 会同时编译两种 MUI 配色方案。组件使用 CSS 变量表示颜色，并使用 `theme.applyStyles('dark', styles)` 编写特定配色方案的规则；不应通过 `theme.palette.mode` 来选择渲染样式。
 
-`PrismProvider` 支持三种显式的模式所有权模型：
+`PrismProvider` 支持三种显式的所有权模型：
 
 | 所有者 | Provider 配置 | 更新偏好设置 |
 | --- | --- | --- |
-| 应用设置 | 不传入模式属性 | `usePrismContext().setMode()` 或设置存储 |
-| 父组件 | `mode` 和 `onModeChange` | 由父组件更新受控属性 |
-| 网站偏好 | `modeStorageKey` 与可选的 `defaultMode` | `usePrismContext().setMode()`；原生 MUI 会持久化并同步该设置 |
+| 应用设置 | 不传 mode 相关 props | `usePrismContext().setMode()` 或设置存储 |
+| 父组件 | `mode` 与 `onModeChange` | 父组件更新受控 prop |
+| 站点偏好 | `modeStorageKey` 与可选的 `defaultMode` | `usePrismContext().setMode()`；原生 MUI 负责持久化并同步 |
 
-请勿将 `mode` 与 `modeStorageKey` 组合使用。受控选择永远不会写入全局 Prism 设置存储。偏好设置可以是 `light`、`dark` 或 `system`；`theme.palette.mode` 则是解析后的调色板模式。`toggleMode()` 会切换到当前解析结果的相反调色板，而 `setMode('system')` 会恢复跟随操作系统设置。
+请勿将 `mode` 与 `modeStorageKey` 组合使用。受控模式下的选择永远不会写入全局 Prism 设置存储。偏好值为 `light`、`dark` 或 `system`；`theme.palette.mode` 则是解析后的实际调色板模式。`toggleMode()` 会切换到相反的已解析调色板模式，而 `setMode('system')` 会恢复跟随操作系统设置。
 
 ```tsx
 import { PrismProvider, usePrismContext } from '@omnitron-dev/prism/core';
@@ -171,13 +153,13 @@ export function App() {
 
 ### 保存前预览更改 {#preview-before-saving}
 
-`PrismProvider` 接受一个 `appearance` 属性，适用于用户在点击**保存（Save）**前希望预览颜色、对比度、预设或字号更改的表单场景。请将草稿状态保留在表单中，仅传入正在预览的字段；当预览浅色或深色模式时，请单独传入 `mode`。点击**取消（Cancel）**会清除草稿并恢复已保存的外观。重新加载页面同样会丢弃草稿。
+`PrismProvider` 接受一个 `appearance` prop，适用于用户希望在选择 **Save** 之前先预览颜色、对比度、预设或字体大小更改的表单。请将草稿保留在表单中。仅传入正在预览的字段，预览浅色或深色模式时请单独传入 `mode`。**Cancel** 会清除草稿并恢复已保存的外观。重新加载页面也会丢弃草稿。
 
-如需保存远程偏好设置，请等待服务器接受草稿后，再使用 `useSettingsStore.getState().updateSettings(values)` 应用已确认的值。若保存失败，请保留草稿以便重试。[Provider 实现](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+若要保存远程偏好设置，请等待服务器接受草稿后，再通过 `useSettingsStore.getState().updateSettings(values)` 应用已确认的值。如果保存失败，请保留草稿以便重试。[Provider 实现](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
 ### 防止主题闪烁（SSR） {#flash-of-wrong-theme-prevention-ssr}
 
-在服务端布局和客户端组件树中使用相同的 `PrismProvider` 配置（`modeStorageKey` 和 `defaultMode`），并在可见内容之前渲染 `PrismThemeScript`。它使用 MUI 的 `InitColorSchemeScript` 以及 Provider 实际使用的选择器；请勿额外添加独立的站点引导脚本、存储监听器或 CSS 调色板。
+在服务端布局和客户端组件树中使用相同的 `PrismProvider` 配置（`modeStorageKey` 和 `defaultMode`），并在可见内容之前渲染 `PrismThemeScript`。它使用 MUI 的 `InitColorSchemeScript` 和 Provider 的实际选择器；请勿额外添加独立的站点引导脚本、存储监听器或 CSS 调色板。
 
 ```tsx
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
@@ -193,13 +175,13 @@ export function SiteTheme({ children }: { children: ReactNode }) {
 }
 ```
 
-两套调色板均已包含在静态 HTML 中。精简的初始化脚本会在 React 加载前选择已保存的偏好设置。显式的 `system` 默认值还会生成一段 CSS 媒体查询回退规则，以照顾禁用 JavaScript 或无法访问存储的访问者。显式的浅色/深色偏好以及强制模式具有更高优先级。该脚本接受 CSP `nonce`；在 Provider 外部渲染时，请传入匹配的 `attribute`。
+两套调色板均存在于静态 HTML 中。精简的初始化脚本会在 React 加载前选定已保存的偏好。显式指定 `system` 默认值还会生成一个 CSS 媒体查询回退规则，以便在读者未启用 JavaScript 或无存储访问权限时使用。显式的浅色/深色偏好以及强制模式优先级更高。该脚本接受 CSP `nonce`；在 Provider 外部渲染时，请传入匹配的 `attribute`。
 
-在像 Lumen 这样的收集式渲染器中，Prism 还会为标准的类选择器或数据属性选择器提供一条低优先级的画布规则。配合字面量调色板背景，浏览器可以在外部 CSS 到达之前绘制出已保存的模式。以 CSS 变量形式表示的背景仍需等待其变量定义加载。请在脚本策略和样式策略中同时允许相同的 `nonce`。站点自身的样式具有更高优先级。
+在诸如 Lumen 等收集式渲染器中，Prism 还会为标准的类选择器或 data 属性选择器提供一条低优先级的画布背景规则。只要采用字面量调色板背景色，浏览器就能在外部 CSS 到达前绘制出已保存的模式。以 CSS 变量表示的背景仍需要其变量定义。请在脚本策略和样式策略中允许相同的 nonce。站点自身的样式具有更高优先级。
 
-要验证首屏绘制效果，请在设置为浅色模式的系统上选择深色模式，延迟外部 CSS 加载并重新刷新页面。在首个客户端模块运行前检查文档背景色。随后反转偏好设置并测试选中“跟随系统（System）”的情况。
+要验证首屏绘制效果，可在采用浅色模式的系统上选择深色模式，延迟外部 CSS 加载并刷新页面，在首个客户端模块运行前检查文档背景。随后将偏好反向设置以及选择跟随系统（System）分别重复验证。
 
-对于应用级调色板，请传入 `themeOverrides={({ mode }) => ({ palette: ... })}`。工厂函数会针对**两种**具体模式分别求值该回调函数，永远不会传入 `system`。请保持通用排版和组件定义与该回调的 `mode` 参数无关。组件样式应使用 `theme.vars` 和 `theme.applyStyles()`，以确保初始服务端与客户端标记保持一致。
+对于应用调色板，请传入 `themeOverrides={({ mode }) => ({ palette: ... })}`。主题工厂会对**两种**具体模式分别求值该回调，绝不会传入 `system`。请保持通用排版和组件定义独立于该回调的 `mode`。组件样式使用 `theme.vars` 和 `theme.applyStyles()`，以确保服务端与客户端的初始标记保持一致。
 
 ```tsx
 <Box sx={theme => ({
@@ -212,28 +194,28 @@ export function SiteTheme({ children }: { children: ReactNode }) {
 
 ## 预设 {#presets}
 
-针对常见视觉风格预先调优的调色板。通过 `preset` 选项按名称选择：
+针对常见审美风格预先调优的调色板。可通过 `preset` 选项按名称选择：
 
 ```tsx
 const theme = createPrismTheme({ preset: 'luxury' });
 ```
 
-可用预设（`PRESET_NAMES`）：`default-light`、`default-dark`、`luxury`、`arctic`、`nature`、`ember`、`dracula`、`midnight`、`retro`、`minimal`。每个预设都提供成对的浅色和深色调色板。其视觉风格不会取代所选的明暗模式。你可以先选定一个预设，再在其上叠加 `primaryColor`、`borderRadius` 和 `density`。
+可用预设（`PRESET_NAMES`）：`default-light`、`default-dark`、`luxury`、`arctic`、`nature`、`ember`、`dracula`、`midnight`、`retro`、`minimal`。每个预设都提供成对的浅色和深色调色板，其视觉风格不会替代所选模式。先选择一个预设，然后再在其上叠加 `primaryColor`、`borderRadius` 和 `density`。
 
 ## 密度 {#density}
 
-三种密度会同步调整间距、排版与控件尺寸：
+三种密度级别用于调节间距、排版与控件尺寸：
 
 ```tsx
 useSettingsStore.getState().setDensity('compact');
 // 'compact' | 'standard' | 'comfortable'
 ```
 
-表格、列表、表单和对话框会自动响应密度变化，非常适合信息密集型的管理后台界面。
+表格、列表、表单和对话框会自动响应。适用于信息密集的管理后台界面。
 
 ## 混入（Mixins） {#mixins}
 
-可复用的样式辅助工具（大多数是返回 `CSSObject` 的函数，可直接展开到 `sx` 中）：
+可复用的样式辅助工具（大多数为返回 `CSSObject` 的函数，可直接展开到 `sx` 中）：
 
 ```tsx
 import { mixins } from '@omnitron-dev/prism/theme';
@@ -246,20 +228,20 @@ import { mixins } from '@omnitron-dev/prism/theme';
 内置混入（`mixins` 对象上的键）：
 
 | 混入 | 效果 |
-| --- | --- |
+| ----- | ------ |
 | `textGradient(direction, ...colors)` | 渐变文字填充 |
 | `bgGradient({ direction, colors, ... })` | 线性渐变背景 |
-| `bgBlur({ blur, color })` | 背景毛玻璃模糊 |
+| `bgBlur({ blur, color })` | 背景模糊 |
 | `borderGradient({ color, borderWidth, borderRadius })` | 渐变边框 |
-| `maxLine({ lines, lineHeight })` | 多行文本截断并显示省略号 |
-| `scrollbarStyles(theme, { autoHide: true })` | 原生主题化滚动条；在精细指针设备上悬停或聚焦时显示 |
-| `hideScrollX` / `hideScrollY` | 隐藏滚动条的容器（样式对象） |
+| `maxLine({ lines, lineHeight })` | 多行截断并显示省略号 |
+| `scrollbarStyles(theme, { autoHide: true })` | 原生主题化滚动条；精细指针设备上悬停/聚焦时显示 |
+| `hideScrollX` / `hideScrollY` | 隐藏滚动条的容器（对象） |
 
-（独立的滚动条/省略号辅助函数也已按名称导出：`customScrollbarMixin`、`hideScrollbarMixin`、`textEllipsisMixin`、`multiLineEllipsisMixin`、`glassMixin`、`focusRingMixin`。）
+（同时还按名称导出了独立的滚动条/省略号辅助函数：`customScrollbarMixin`、`hideScrollbarMixin`、`textEllipsisMixin`、`multiLineEllipsisMixin`、`glassMixin`、`focusRingMixin`。）
 
 ## 组件主题覆盖 {#components-theme-overrides}
 
-通过 `overrides` 选项传入原始的 MUI 组件覆盖配置：
+通过 `overrides` 选项传入原始 MUI 组件覆盖配置：
 
 ```typescript
 createPrismTheme({
@@ -279,13 +261,13 @@ createPrismTheme({
 });
 ```
 
-适用于强制推行项目级规范（例如“所有按钮均采用实心填充样式，禁止字母全大写”）。
+适用于强制执行项目级约定（例如“所有按钮均为实心填充风格，且不使用全大写”）。
 
 ## CSS 变量导出 {#css-variables-export}
 
-对于 Prism Provider 周围的组件和 CSS，请使用 MUI 生成的变量，例如 `var(--prism-palette-primary-main)`。它们会自动跟随当前配色方案以及配置的前缀，无需额外的主题生成器。
+对于 Prism Provider 周围的组件和 CSS，请使用 MUI 生成的变量，例如 `var(--prism-palette-primary-main)`。它们会自动跟随当前激活的配色方案以及所配置的前缀，无需额外的主题生成器。
 
-`generateCssVariables(theme, config)` 可将单个已解析的调色板映射为独立的变量字典，供非 MUI 使用方消费：
+`generateCssVariables(theme, config)` 会将单个已解析的调色板投影为一份独立的变量字典，供非 MUI 使用方消费：
 
 ```tsx
 import { createPrismTheme, generateCssVariables } from '@omnitron-dev/prism/theme';
@@ -297,21 +279,21 @@ const variables = generateCssVariables(theme, {
 // variables['--embedded-primary'] is the resolved primary colour.
 ```
 
-其返回值是一个普通对象，而非样式表字符串。在浏览器环境中，该 API 还会将映射结果注入到文档中。它不提供成对的 SSR 配色方案，也不能替代 `PrismThemeScript`；切勿将其作为 Provider 之外的第二套模式所有者来运行。
+其返回值是一个对象，而非样式表字符串。在浏览器环境中，该 API 还会将这组变量投影挂载到文档中。它不提供成对的 SSR 配色方案，也不能替代 `PrismThemeScript`；切勿将其作为 Provider 之外的第二个模式所有者来运行。
 
 ## 反模式 {#anti-patterns}
 
-- **在组件中硬编码十六进制颜色。** 请使用 `theme.palette.X` / `sx={{ color: 'primary.main' }}`，以确保深色模式和主题切换正常生效。
+- **在组件中硬编码十六进制颜色。** 请使用 `theme.palette.X` / `sx={{ color: 'primary.main' }}`，以确保深色模式和主题切换正常工作。
 - **到处使用 `px`。** 请使用间距单位；排版字号请使用相对单位 `rem`。
-- **在组件树中嵌套多个 `<ThemeProvider>`。** 这会导致继承关系混乱，并产生重复的 snackbar 容器。
-- **为一次性颜色样式按组件编写 `styled()`。** 一次性样式优先使用 `sx`；复用模式再使用 `styled()`。
-- **相互竞争的模式所有者。** 请在设置存储、受控父组件或原生网站持久化之间三选一；不要在站点侧额外添加存储或媒体查询监听器。
-- **在 `styleOverrides` 中使用 `:not(:first-of-type)` / `:nth-of-type` 兄弟选择器。** MUI v9 已弃用旧式的 of-type 模式，转而采用显式的位置类名（例如 `ToggleButtonGroup` 上的 `firstButton` / `middleButton` / `lastButton`，以及其他分组组件上的类似标记）。一旦使用方引入包装元素或 Fragment，of-type 形式就会静默失效；当不存在位置类名时，子元素位置选择器（`:first-child` / `:last-child` / `:nth-child`）才是通用的替代方案。
-- **在组件代码中包裹 `forwardRef`。** React 19 会自动通过 props 传递 `ref`——只需在 props 接口上声明 `ref?: Ref<HTMLElement>` 并直接使用即可。无需 `forwardRef`，也无需后续补充 `displayName`。
+- **组件树中存在多个 `<ThemeProvider>`。** 这会导致继承混乱以及重复生成 `CssBaseline` 规则。
+- **为一次性颜色使用组件级 `styled()`。** 一次性样式优先使用 `sx`；可复用模式再使用 `styled()`。
+- **互相冲突的模式所有者。** 请在设置存储、受控父组件或站点原生持久化之间三选一；不要按站点额外添加存储或媒体查询监听器。
+- **在 `styleOverrides` 中使用 `:not(:first-of-type)` / `:nth-of-type` 兄弟选择器。** MUI v9 已弃用旧版 of-type 模式，转而使用显式位置类名（如 `ToggleButtonGroup` 上的 `firstButton` / `middleButton` / `lastButton`，其他分组组件也有类似类名）。一旦使用方添加包装元素或片段，of-type 选择器就会静默失效；在没有显式位置类名时，应改用通用替代方案——子元素位置选择器（`:first-child` / `:last-child` / `:nth-child`）。
+- **在组件代码中使用 `forwardRef` 包装器。** React 19 会自动通过 props 传递 `ref`——只需在 props 接口上声明 `ref?: Ref<HTMLElement>` 并直接使用即可。无需 `forwardRef`，也无需后续补写 `displayName`。
 
-## 共享的 Omnitron 品牌标识 — `@omnitron-dev/prism/identity` {#omnitron-identity}
+## 共享 Omnitron 品牌标识 — `@omnitron-dev/prism/identity` {#omnitron-identity}
 
-Omnitron Console 与本文档站点均通过 `@omnitron-dev/prism/identity` 共享同一套调色板令牌、MUI 主题覆盖和矢量品牌标识：
+Omnitron Console 和本文档站点均通过 `@omnitron-dev/prism/identity` 共享其调色板令牌、MUI 主题覆盖配置和矢量品牌标识：
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -338,18 +320,23 @@ export function BrandedShell({ children }: { children: ReactNode }) {
 
 | 导出项 | 用途 |
 | --- | --- |
-| `omnitronTheme({ mode })` | `PrismProvider.themeOverrides` 回调函数，返回成对的浅色/深色 MUI 覆盖配置及 `--omni-*` CSS 变量 |
-| `omnitronTokens` / `omnitronCssVariables(mode)` | 原始颜色、字体与圆角令牌以及 CSS 变量映射（`OmnitronColorMode`：`'light' \| 'dark'`） |
-| `OmnitronMark` / `OmnitronBrand` | 无障碍 SVG 标识，支持 `state: 'idle' \| 'loading' \| 'success' \| 'error'`（在屏幕外或开启 `prefers-reduced-motion` 时暂停动画）以及成对的品牌组合徽标 |
+| `omnitronTheme({ mode })` | `PrismProvider.themeOverrides` 回调，返回成对的浅色/深色 MUI 覆盖配置及 `--omni-*` CSS 变量 |
+| `omnitronTokens` / `omnitronCssVariables(mode)` | 原始颜色、字体与圆角令牌，以及 CSS 变量映射表（`OmnitronColorMode`：`'light' \| 'dark'`） |
+| `OmnitronMark` / `OmnitronBrand` | 支持无障碍访问的 SVG 标识（支持 `state: 'idle' \| 'loading' \| 'success' \| 'error'`，并在离屏或启用 `prefers-reduced-motion` 时暂停动画）及配套的品牌组合徽标 |
 | `OmnitronSplash` | 基于 `OmnitronMark` 构建的全屏加载启动画面 |
-| `omnitronMarkGeometry` / `omnitronMarkSvg` | 原始 SVG 路径几何数据及用于站点图标（favicon）或 SSR 外壳的静态 SVG 标记 |
+| `omnitronMarkGeometry` / `omnitronMarkSvg` | 用于网站图标（favicon）或 SSR 外壳的原始 SVG 路径几何数据与静态 SVG 标记 |
 
-## 应用图标家族 {#application-icon-families}
+## 精选 UI 原语 — `@omnitron-dev/prism/ui` {#prism-ui-subpath}
 
-来自 `@omnitron-dev/prism/icons` 的 `PrismIconProvider` 为布局、编辑器、图谱以及包括 Portal 在内的 MUI 插槽提供语义化图标集。其 `icons` 属性接受部分 `PrismIconSet`；未指定的插槽会保留父级或内置图标。使用 `Record<PrismIconName, PrismIconComponent>` 可在编译时确保覆盖每个插槽，使用 `prismIconNames` 则可枚举所有插槽名称。传入的组件需接受 `SvgIconProps`、转发 SVG ref，并保留 MUI 的无障碍语义。
+`@omnitron-dev/prism/ui` 是 Prism 的轻量级 MUI v9 入口点（共 116 个导出项），适合希望使用主题化原语而又不想引入庞大组件包的消费方：它导出了 `PrismThemeProvider`、`useTheme`、`useMediaQuery`、`PrismIconProvider`、`Scrollbar`、核心 MUI 表面与输入组件（`Box`、`Stack`、`Paper`、`Button`、`IconButton`、`Typography`、`Dialog`、`Menu`、`Tooltip` 等），以及本地化日期/时间输入组件（`PrismDatePicker`、`PrismTimePicker`、`PrismDateTimePicker`、`datePickerEnUS`、`datePickerRuRU`）。
+
+## 应用图标族 {#application-icon-families}
+
+来自 `@omnitron-dev/prism/icons` 的 `PrismIconProvider` 为布局、编辑器、图表以及包括传送门（Portal）在内的 MUI 插槽提供语义化图标集（`@omnitron-dev/prism/icons` 还导出了 `createPrismIcon`、`DuotoneIcon` 以及超过 45 个具名语义图标，例如 `AddIcon`、`SearchIcon` 和 `PanelCollapseIcon`）。其 `icons` 属性接受部分定义的 `PrismIconSet`；未提供的插槽将保留父级或内置图标。使用 `Record<PrismIconName, PrismIconComponent>` 可在编译时确保覆盖每个插槽，并可通过 `prismIconNames` 枚举所有图标名称。传入的组件需接受 `SvgIconProps`、转发 SVG ref 并保留 MUI 的无障碍语义。
 
 ```tsx
 import { PrismIconProvider, type PrismIconSet } from '@omnitron-dev/prism/icons';
+import { PrismThemeProvider } from '@omnitron-dev/prism/ui';
 
 const icons = { search: ApplicationSearchIcon } satisfies PrismIconSet;
 <PrismIconProvider icons={icons}>
@@ -357,11 +344,11 @@ const icons = { search: ApplicationSearchIcon } satisfies PrismIconSet;
 </PrismIconProvider>;
 ```
 
-应用需自行提供图标素材并负责其授权许可。该 Provider 不会远程拉取图标，也不会替换已渲染的 DOM。组件级 MUI 插槽与显式图标属性具有更高优先级；嵌套的 Provider 会继承外层的图标集。
+应用程序需自行提供并确保其图标素材的授权合规。该 Provider 不会远程拉取图标或替换已渲染的 DOM。组件级 MUI 插槽及显式传入的图标属性具有更高优先级；嵌套的 Provider 会继承外层的图标集合。
 
 ## 另请参阅 {#see-also}
 
-- [组件目录](./components.md) — 基于这些设计令牌进行主题定制的组件
+- [组件目录](./components.md) — 使用这些令牌进行主题化的组件
 - [布局](./layouts.md) — `<DashboardLayout>` 会读取密度设置
-- [Hooks 目录](./hooks-catalog.md) — `useSettingsStore` 与主题感知 Hook
-- [MUI v9 主题文档](https://mui.com/material-ui/customization/theming/) — 底层实现基础
+- [Hooks 目录](./hooks-catalog.md) — `useSettingsStore` 与主题感知 Hooks
+- [MUI v9 主题文档](https://mui.com/material-ui/customization/theming/) — 底层主题基础

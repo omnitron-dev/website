@@ -160,19 +160,23 @@ automatic class-name binding.
 
 ## Per-request child loggers {#per-request-child-loggers}
 
-For request-scoped context (trace IDs, user IDs):
+For request-scoped context (trace IDs, user IDs, request IDs), read
+`getCurrentInvocationContext()` from `@omnitron-dev/titan/netron` and
+`currentTrace()` from `@omnitron-dev/titan/tracing`:
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const log = this.logger.child({
-    traceId:   ctx.traceId,
-    userId:    ctx.auth?.userId,
-    requestId: ctx.requestId,
-  });
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
 
-  log.info({ id }, 'findById');
-  return this.repo.findById(id);
+export function requestChildLogger(logger: ILogger): ILogger {
+  const inv = getCurrentInvocationContext();
+  const trace = currentTrace();
+  return logger.child({
+    traceId:   trace?.traceId,
+    spanId:    trace?.spanId,
+    userId:    inv?.auth?.userId,
+    requestId: inv?.requestId,
+  });
 }
 ```
 

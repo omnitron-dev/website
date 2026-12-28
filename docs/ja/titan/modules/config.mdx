@@ -5,7 +5,7 @@ title: "ConfigModule（設定モジュール）"
 description: "組み込みの ConfigModule を使用して、設定ソースの読み込み、値のバリデーション、変更の管理を行います。"
 locale: "ja"
 canonicalId: "titan/modules/config"
-canonicalSha256: "18c917c1798867c5"
+canonicalSha256: "21c397267e85d9e3"
 ---
 
 # ConfigModule {#configmodule}
@@ -307,12 +307,14 @@ interface ConfigValidationError {
 運用担当者にとって分かりやすい起動時診断メッセージを出力するには、次のようにキャッチして整形します。
 
 ```typescript
+import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+
 try {
   await Application.create({ modules: [AppModule] });
 } catch (e) {
-  if (e?.code === 'BAD_REQUEST' && e.details?.errors) {
+  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
     console.error('Configuration is invalid:');
-    for (const err of e.details.errors) {
+    for (const err of e.details.errors as ConfigValidationError[]) {
       console.error(`  ${err.path}: ${err.message}`
         + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
     }

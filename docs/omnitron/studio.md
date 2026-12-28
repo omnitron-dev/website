@@ -32,6 +32,39 @@ A lead can inspect connected model catalogs and ask the controller to enlist a q
 
 Teammates can read explicitly shared turns and notes. Local subscriptions, provider conversations and the operator session stay private. To hand a proposal to a different administrator, choose **Submit for administrator review** in the room and copy the review link. It opens the shared graph in the project workspace. The administrator can inspect its parameters and sample effects before activation. [Build a disk-space flow](./flows.md)
 
+### Local connector CLI, model policy and custom adapters {#studio-cli-and-model-policy}
+
+Inspect installed provider CLIs and connect a local subscription adapter from
+the controller host:
+
+```bash
+omnitron studio doctor [--provider <name>] [--binary <path>]
+omnitron studio connect [project] \
+  --account <id> --provider <name> \
+  [--planning] [--binary <path>] [--model-policy policy.json] [--jobs 2]
+```
+
+- **Concurrency and payload bounds:** `--jobs` accepts `1–8` concurrent turns
+  (default `1` active, `16` queued). Individual messages and attached text
+  snippets are bounded to `32 KiB`. Interrupted turns expose explicit controls:
+  **Stop turn**, **Retry same request** and **Withdraw request**.
+- **Responsibilities and model-selection policy:** every Studio assignment
+  declares one responsibility — `analyst` (`general`/`reasoning`), `engineer`
+  (`code`), `reviewer` (`reasoning`/`code`), or `operator` (`general`/`reasoning`).
+  These determine the expected deliverable (`analysis`, `patch`, `review`,
+  `runbook`) and never replace Omnitron RBAC. The shared browser-safe helpers
+  (`assertStudioAssignment`, `selectStudioModel`, `studioRoleRequirements`,
+  `studioCatalogFromListing`, `createStudioProviderInput`, `studioUsageReport`)
+  require an explicit `maxPrice` or `maxCostTier` ceiling for automatic
+  selection, break ties by model ID in code-point order, preserve missing token
+  or charge counters as `null` (never `0`), and refuse silent fallback on retry.
+- **Custom provider adapters:** a local administrator process connects over
+  `UnixSocketTransport`, advertises up to `32` catalogs per account under a
+  namespaced provider ID (such as `example.org/research`), and runs the
+  `connectAdapter` → `nextTurn` → `heartbeat` → `finishTurn` →
+  `disconnectAdapter` loop on `OmnitronStudio`, serving turn-scoped tools via
+  `openStudioMcp` → `OmnitronStudio.teamTool`.
+
 ## Try Agent Studio {#try-agent-studio}
 
 1. Open **Workspace → Agent Studio** as an operator or administrator. Select Codex or Antigravity. Under **Connection details**, copy the connection command and run it on the daemon host as the OS user who owns the subscription. Leave that process running.

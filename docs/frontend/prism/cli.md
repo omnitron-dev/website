@@ -30,7 +30,7 @@ intermediate subcommand.
 | --- | --- | --- |
 | `init` | Initialise project configuration | `--defaults`, `--yes`, `--cwd` |
 | `list` | Inspect available items | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Copy selected items | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | Copy selected items | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | Compare local items with the registry | `--cwd` |
 | `update [components...]` | Update copied items | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | Remove installed items | `--force`, `--yes`, `--cwd` |

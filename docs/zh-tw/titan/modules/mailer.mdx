@@ -2,17 +2,17 @@
 id: "zh-tw/titan/modules/mailer"
 slug: "/zh-tw/docs/titan/modules/mailer"
 title: "titan-mailer 郵件模組"
-description: "連接郵件傳輸器、發送交易式郵件並檢查傳遞失敗。"
+description: "連接郵件傳輸服務、發送交易型郵件，並檢視傳遞失敗狀態。"
 locale: "zh-tw"
 canonicalId: "titan/modules/mailer"
-canonicalSha256: "9c33226a313d8f67"
+canonicalSha256: "5ceb459a2fde0701"
 ---
 
 # titan-mailer 郵件模組 {#titan-mailer}
 
-<span class="module-badge">official · @omnitron-dev/titan-mailer</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-mailer</span>
 
-Titan 的交易式電子郵件解決方案：提供受生命週期管理的 Nodemailer SMTP 連線池、型別化範本、具體的電子郵件通知通道，以及使用 Titan Notifications 的持久化寄件匣（Outbox）消費者。
+適用於 Titan 的交易型電子郵件方案：提供受生命週期管理的 Nodemailer SMTP 連線池、強型別範本、具體的電子郵件通知通道，以及使用 Titan Notifications 的持久化發件匣（outbox）消費者。
 
 ## 應用程式模組 {#application-module}
 
@@ -28,11 +28,24 @@ const mailModule = MailerModule.forRoot({
 // Import mailModule in your Titan @Module; inject MailerService or MAILER.
 ```
 
-`forRootAsync({ imports, inject, useFactory })` 會透過 Nexus 解析組態設定。設定 `verifyOnStart: true` 會在建立提供者（provider）時執行 SMTP 驗證；否則可從就緒探測（readiness probe）呼叫 `verify()`，該方法不會發送任何電子郵件。當 Titan 進行資源釋放（disposal）時，會呼叫 `onDestroy()` 停止接收新請求、排空已受理的操作並關閉連線池。SMTP 逾時設定與 `maxPending` 會限制等待中的工作數量，而准入（admission）與重試策略則由呼叫端自行掌控。
+`forRootAsync({ imports, inject, useFactory })` 會透過 Nexus 解析設定。若設定 `verifyOnStart: true`，則會在建立提供者（provider）時執行 SMTP 驗證；否則可從就緒探測（readiness probe）中呼叫 `verify()`，該方法不會實際寄出郵件。Titan 釋放資源時會呼叫 `onDestroy()`，停止接收新的寄送請求、排空已接受的操作並關閉連線池。SMTP 逾時設定與 `maxPending` 會限制等待中的工作量，而請求准入與重試策略則由呼叫端負責控制。
 
-`send()` 僅接受**單一信封收件者**、明確的 UTF-8 純文字內容、可選的 HTML 內容、記憶體支援的附件以及穩定的 Message-ID。其回傳值代表 SMTP 已受理，而非保證已送達收件匣。扇出（fan-out）發送會為每位收件者建立獨立的持久化傳遞作業，以避免部分收件者成功或意外洩漏電子郵件位址的問題。系統不會轉傳任意 SMTP 信封、檔案系統路徑、URL 附件、原始 MIME 內容或安全性覆寫設定。
+| `MailerOptions` 欄位 | 型別／預設值 | 說明 |
+| --- | --- | --- |
+| `smtp` | `string \| SmtpOptions` | `smtps://...:465` 或搭配 STARTTLS 的 `smtp://...:587`（`smtpOptions(...)` 可解析 URL） |
+| `from` | `string` | 預設寄件者位址 |
+| `replyTo` | `string` | 選用的預設 `Reply-To` 標頭 |
+| `pool` | `{ maxConnections?, maxMessages?: 100 }` | 受管理的 Nodemailer 連線池 |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | 各階段的 SMTP 截止時間（毫秒） |
+| `allowInsecureLocalhost` | `boolean`（預設 `false`） | 僅允許在迴環（loopback）主機上使用明文傳輸 |
+| `verifyOnStart` | `boolean`（預設 `false`） | 在提供者初始化期間進行 SMTP 驗證 |
+| `maxPending` | `number`（預設 `1_000`） | 有上限的進行中寄送佇列 |
 
-系統強制要求 TLS 憑證驗證與 TLS 1.2 以上版本；僅在設定 `allowInsecureLocalhost: true` 且主機為迴環位址（loopback）時才允許明文傳輸。SMTP URL 查詢選項會被拒絕。公開錯誤僅包含錯誤分類，絕不包含憑證、伺服器通訊紀錄或郵件內文。`MailDeliveryError.retryable` 用於區分暫時性失敗與無效／組態錯誤／永久性失敗。Nodemailer 隱藏的連線池重新排隊機制已停用：僅由單一佇列統一負責重試。
+套件根目錄的其他匯出項目包含 `MAILER` 與 `MAILER_OPTIONS` 相依性注入（DI）權杖、用於在持久化前驗證 `RenderedMail` 的 `validateRenderedMail(mail)`，以及將傳輸錯誤分類為 `MailDeliveryError` 的 `mailFailure(error)`。
+
+`send()` 接受**單一信封收件者**、明確的 UTF-8 純文字內容、選用的 HTML、記憶體內附件，以及穩定的 Message-ID。其回傳值代表 SMTP 伺服器已受理，而非已送達收件匣。群發（fan-out）會為每位收件者建立獨立的持久化傳遞作業，以避免部分收件者成功或意外洩漏他人郵件位址。系統不會轉傳任意 SMTP 信封、檔案系統路徑、URL 附件、原始 MIME 或安全性覆寫設定。
+
+系統強制要求 TLS 憑證驗證與 TLS 1.2 以上版本；僅當設定 `allowInsecureLocalhost: true` 且為迴環主機時才可使用明文傳輸。SMTP URL 的查詢參數選項會被拒絕。公開的錯誤物件僅包含錯誤分類，絕不洩漏憑證、伺服器通訊紀錄或郵件內容。`MailDeliveryError.retryable` 用於區分暫時性失敗與無效／設定／永久性失敗。Nodemailer 內建的隱藏連線池重新入佇列機制已被停用：所有重試均由單一佇列統一掌控。
 
 ## 範本 {#templates}
 
@@ -48,46 +61,58 @@ const templates = new MailTemplates<{ welcome: { name: string } }>({
 const rendered = templates.render('welcome', { name: 'Ada' });
 ```
 
-範本登錄機制不相依於特定算繪器（renderer）：Handlebars、MJML 或一般函式皆可回傳相同的 `RenderedMail` 契約。請使用經跳脫處理的資料來算繪受信任的範本，接著將算繪結果持久化保存於應用程式的業務交易中。算繪過程絕不會發起任何網路請求。純文字內容為必填項目；本模組不會透過剝除任意 HTML 的方式來自行生成純文字。
+範本登錄表與轉譯器無關：無論是 Handlebars、MJML 或一般函式，都能回傳相同的 `RenderedMail` 合約物件。請使用經過跳脫處理的資料來轉譯受信任的範本，接著將轉譯結果持久化至應用程式的業務交易中。轉譯過程絕不會發出任何網路請求。純文字內容為必填項目；此模組不會透過剝除任意複雜的 HTML 來自動產生純文字內容。
 
-## Redis 通知工作程式 {#redis-notification-workers}
+## Redis 通知背景工作程序 {#redis-notification-workers}
 
-請使用 `NotificationsModule.forRoot({ redis })`，注入 `NOTIFICATIONS_TRANSPORT`，並使用該事件匯流排、`MailOutbox`、`MailerService` 以及 `{ channel, group }`，從 `@omnitron-dev/titan-mailer/notifications` 建立 `MailDeliveryWorker`。請在受監管的工作程序（worker process）中啟動它，並務必在銷毀其資料庫、郵件服務（mailer）與傳輸層**之前**先行停止它。此工作程式並不擁有注入的相依元件；這些元件將由 Titan 容器負責釋放。
+請使用 `NotificationsModule.forRoot({ redis })`，注入 `NOTIFICATIONS_TRANSPORT`，並使用該匯流排、一個 `MailOutbox`、`MailerService` 與 `{ channel, group }`，從 `@omnitron-dev/titan-mailer/notifications` 建立 `MailDeliveryWorker`。請在受監督的背景工作程序（worker process）中啟動它，並務必在銷毀其資料庫、郵件服務與傳輸層**之前**先將其停止。背景工作程序不擁有注入的相依物件，這些物件統一由 Titan 容器負責釋放。
 
 `MailOutbox` 是應用程式的持久化交易邊界：
 
-- `pending(limit)` 會列出已到期的不透明 ID（opaque ID），不包含郵件內文或憑證。
-- `deliver(id, send)` 會鎖定並認領一筆已到期的資料列；對於已完成或已取消的 ID，此操作是無害的。
-- SMTP 受理狀態與刪除／完成紀錄會在同一個資料庫交易中寫入。
-- 嘗試失敗時，系統會以退避（backoff）策略保留郵件，或明確記錄為終端失敗（terminal failure）。
-- 權杖過期或被取代時，會取消其排隊中的郵件。若資料庫發生失敗，操作將會拒絕（reject），且不會對 Redis 發送 ACK 確認。
+- `pending(limit)` 會列出已到期且不透明的識別碼（opaque ID），不包含郵件內容或憑證。
+- `deliver(id, send)` 會鎖定並領取一筆已到期的資料列；對於已完成或已取消的識別碼則安全忽略。
+- SMTP 受理結果與刪除／完成狀態會在同一個資料庫交易中記錄。
+- 傳遞失敗時會以退避延遲保留該訊息以待重試，或記錄明確的終止失敗狀態。
+- 已過期或遭替換的權杖會取消其排隊中的郵件。若資料庫操作失敗則拒絕處理，且不會向 Redis 回傳 ACK。
 
-僅有 ID 會透過 Redis 傳遞。輪詢協調（polling reconciliation）機制會在喚醒訊號遺失或被截斷後重新發布已到期的 ID，並受 `batchSize`、`intervalMs` 與 `maxConcurrent` 限制。並行消費者會共用同一個群組。工作程式的健康狀態涵蓋傳輸連線狀態與失敗的協調／傳遞紀錄。傳遞失敗的處理策略與管理端重新驅動（re-drive）機制皆保留於持久化儲存中。
+只有識別碼會透過 Redis 傳遞。輪詢協調（polling reconciliation）機制會在喚醒訊號遺失或遭截斷後重新發布已到期的識別碼，並受 `batchSize`、`intervalMs` 與 `maxConcurrent` 的上限約束。並行消費者會共享同一個群組。背景工作程序的健康狀態涵蓋傳輸連線能力以及失敗的協調／傳遞作業。失敗傳遞的處理策略與管理端重新驅動（re-drive）則保留在持久化儲存區中。
 
 ### PostgreSQL 傳遞儲存區 {#postgresql-delivery-store}
 
-`@omnitron-dev/titan-mailer/postgres` 匯出了 `PostgresMailOutbox`、資料庫連接埠介面以及 `POSTGRES_MAIL_OUTBOX_SCHEMA`。請在應用程式的資料庫遷移（migration）中套用此結構定義（schema），並傳入現有的連線池或交易執行器（executor）；此配接器絕不會建立第二個連線池。現有的 Titan 資料庫交易亦可提供此執行器。使用較舊郵件資料表結構的應用程式，必須在啟用工作程式前明確遷移其欄位。
+`@omnitron-dev/titan-mailer/postgres` 會匯出 `PostgresMailOutbox`、資料庫連接埠（port）、`POSTGRES_MAIL_OUTBOX_SCHEMA` 以及 `POSTGRES_MAIL_OUTBOX_REQUIREMENTS`（請將後者傳入 `@omnitron-dev/titan-database/readiness` 的 `requirePostgresSchema`，以在啟動時驗證發件匣資料表）。請在應用程式的資料庫遷移中套用該結構定義，並傳入現有的連線池或交易執行器；此配接器絕不會建立第二個連線池。現有的 Titan 資料庫交易即可提供此執行器。使用舊版郵件結構定義的應用程式，必須在啟用背景工作程序之前明確遷移其資料表欄位。
 
 ```typescript
-const outbox = new PostgresMailOutbox(database, {
-  messageIdDomain: 'example.org',
-  maxAttempts: 6,
-  retrySeconds: 30,
-  maxRetrySeconds: 3600,
-});
+import {
+  PostgresMailOutbox,
+  POSTGRES_MAIL_OUTBOX_REQUIREMENTS,
+  type MailSqlDatabase,
+} from '@omnitron-dev/titan-mailer/postgres';
+import { requirePostgresSchema } from '@omnitron-dev/titan-database/readiness';
+
+type Pool = Parameters<typeof requirePostgresSchema>[0];
+
+export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase) {
+  await requirePostgresSchema(pool, POSTGRES_MAIL_OUTBOX_REQUIREMENTS);
+  return new PostgresMailOutbox(database, {
+    messageIdDomain: 'example.org',
+    maxAttempts: 6,
+    retrySeconds: 30,
+    maxRetrySeconds: 3600,
+  });
+}
 ```
 
-請在**與業務操作相同的交易內**，將收件者、主旨、`body`（純文字）、可選的 HTML 內容以及過期時間寫入 `mail_outbox`。應用程式可加上外鍵約束，以便在帳號或一次性憑證遭到刪除時自動取消排隊中的郵件。請勿將 SMTP 憑證儲存於寄件匣中。
+請在**與業務操作相同的資料庫交易**中，將收件者、主旨、`body`（純文字）、選用的 HTML 以及過期時間寫入 `mail_outbox`。應用程式可加上外鍵約束，以便在帳號或一次性憑證遭到刪除時自動取消排隊中的郵件。切勿在發件匣中儲存 SMTP 憑證。
 
-`status(id)` 可區分排隊中（queued）、重試中（retrying）、已受理（accepted）、失敗（failed）與已過期（expired）狀態。`failed(limit)` 與 `health()` 會回傳受數量限制的維運資訊，且不包含電子郵件位址或郵件內容。即使 Redis 回報已連線，`health().oldestDueSeconds` 仍可用來識別積壓逾時的佇列。在修復終端失敗後，`retry(id)` 會重設重試額度、保留穩定的 Message-ID 與累計嘗試次數，並拒絕處理已完成或已過期的郵件。`pruneReceipts(days)` 僅會移除不再有任何排隊中酬載（payload）的舊收據紀錄。系統絕不會靜默丟棄任何失敗的郵件酬載。請務必保留資料庫備份，並監控失敗與逾時的郵件。
+`status(id)` 用於區分已排隊（queued）、重試中（retrying）、已受理（accepted）、已失敗（failed）與已過期（expired）等狀態。`failed(limit)` 與 `health()` 會回傳有上限限制的維運資訊，且不包含任何郵件位址或訊息內容。即使 Redis 回報已連線，`health().oldestDueSeconds` 仍能識別出逾時未處理的佇列。修復終止失敗後，`retry(id)` 會重設其重試配額、保留穩定的 Message-ID 與累計嘗試次數，並拒絕處理已完成或已過期的訊息。`pruneReceipts(days)` 僅會移除不再留有任何排隊酬載的舊收據；任何失敗的酬載都不會被無聲丟棄。請務必保留資料庫備份，並持續監控失敗與逾期的郵件。
 
-本模組的傳遞保證契約為**至少一次（at-least-once）**，前提是具備持久化儲存、最終復原能力以及對保留失敗項目的重試機制。SMTP 伺服器有可能在工作程式失去其資料庫交易前就已受理該郵件。穩定的 Message-ID 有助於關聯追蹤，但無法讓 SMTP 與 SQL 操作具備原子性，且郵件用戶端亦不一定會進行去重。切勿將此機制視為「恰好一次（exactly-once）」。請為持久化傳遞事件使用專用的 Redis 資料庫與 ACL、有限制的串流（bounded streams）以及資料保留策略。
+在具備持久化儲存、最終復原與保留失敗重試機制的前提下，此傳遞合約保證為**至少一次（at least once）**。SMTP 伺服器可能會在背景工作程序遺失其資料庫交易之前就先受理該封郵件；穩定的 Message-ID 有助於關聯追蹤，但無法讓 SMTP 與 SQL 成為原子操作，且郵件用戶端也不一定會據此進行去重。切勿將此機制稱為「精確一次（exactly once）」。請針對持久化傳遞事件使用專用的 Redis 資料庫／ACL、有上限的串流與適當的保留策略。
 
-`MailerEmailChannel` 將此服務配接至標準的通知通道登錄系統。它會共用所注入的 MailerService，且不會將其關閉。關鍵的安全性通知訊息應使用持久化寄件匣路徑，而非套用可選的行銷通知偏好設定。
+`MailerEmailChannel` 會將此服務配接至標準通知通道登錄表。它會共用所注入的 MailerService，且不會將其關閉。關鍵的安全性訊息應走持久化發件匣路徑，而非套用選用性的行銷通知偏好設定。
 
 ## 傳遞診斷 {#delivery-diagnostics}
 
-使用 `PostgresMailOutbox` 的 `onDelivery` 選項，將已提交的傳遞結果轉發至 Titan Logger，進而呈現於 Omnitron 的 Console 與 CLI 中：
+透過 `PostgresMailOutbox` 的 `onDelivery` 選項，可將已提交的傳遞結果轉送至 Titan Logger，進而同步顯示於 Omnitron 的 Console 與 CLI：
 
 ```ts
 const outbox = new PostgresMailOutbox(database, {
@@ -103,14 +128,14 @@ const outbox = new PostgresMailOutbox(database, {
 });
 ```
 
-`MailDeliveryEvent` 包含 `deliveryId`、`state`、目前重試週期中的 `attempts` 次數以及 `errorKind`，不包含收件者、郵件內文、憑證或伺服器回應。此回呼僅會在交易提交後執行，並支援非同步回呼；即使觀察者函式拋出例外或遭到拒絕（rejected），也無法改變已提交的結果或觸發另一次發送。這些紀錄屬於盡力而為（best-effort）的維運日誌，而非第二個持久化事件佇列：若程序在記錄日誌前結束，仍以 `status(id)` 與 SQL 收據紀錄為權威依據。
+`MailDeliveryEvent` 包含 `deliveryId`、`state`、目前重試週期中的 `attempts` 次數以及 `errorKind`，不包含收件者、郵件內容、憑證或伺服器回應。此回呼函式僅會在交易提交後執行，並支援非同步回呼；即使觀察者函式拋出例外或遭拒絕，也無法改變已提交的結果或觸發另一次寄送。這些屬於盡力而為（best-effort）的維運日誌，並非第二個持久化事件佇列：若程序在寫入日誌前結束，仍以 `status(id)` 與 SQL 收據為準。
 
-`MailDeliveryWorker.onError(stage, code)` 會回報 `outbox_read_failed`、`notification_publish_failed`、`outbox_delivery_failed` 或 `notification_ack_failed`，且絕不會傳遞原始例外物件。已記錄的 SMTP 拒收屬於寄件匣的執行結果，而非未提交的工作程式錯誤。除了傳輸連線狀態外，也請在應用程式的標準健康檢查中回報佇列數量與 `oldestDueSeconds`；僅憑執行中的程序或已連線的 Redis 並不足以代表系統健康。
+`MailDeliveryWorker.onError(stage, code)` 會回報 `outbox_read_failed`、`notification_publish_failed`、`outbox_delivery_failed` 或 `notification_ack_failed`，且絕不傳遞原始例外物件。已記錄的 SMTP 拒收屬於發件匣的傳遞結果，而非未提交的背景工作程序錯誤。除了傳輸連線狀態外，也應在應用程式的標準健康檢查中回報佇列數量與 `oldestDueSeconds`；僅憑程序運行中或 Redis 已連線並不足以代表系統健康。
 
-針對驗證類郵件，請在**交易提交後**於應用程式中記錄該請求的 `queued` 或 `skipped` 決策及其不透明傳遞 ID。對於不存在、已停用及現有的帳號，對外應回傳一致的帳號復原回應內容。請使用經金鑰雜湊且具備網域隔離（domain-separated）的主體參照（subject reference）供維運人員關聯追蹤，切勿使用原始電子郵件位址或未加金鑰的電子郵件雜湊。未知帳號不會產生任何郵件；`queued` 僅代表 SQL 交易已提交；`accepted` 僅代表 SMTP 已受理該郵件；這些狀態皆不代表郵件已送達收件者的收件匣。
+針對身分驗證郵件，請在**交易提交後**於應用程式中記錄該請求的 `queued` 或 `skipped` 決策及其不透明傳遞識別碼。對於不存在、已停用與現有的帳號，對外的帳號復原回應應保持一致。請使用帶有金鑰且具備網域隔離的主體參考值（subject reference）供維運人員關聯追蹤，切勿使用原始電子郵件位址或無金鑰的電子郵件雜湊值。未知帳號不會產生郵件；`queued` 代表 SQL 已提交；`accepted` 代表 SMTP 已受理該封郵件；但這些狀態皆不代表郵件已送達收件者的收件匣。
 
 ## 驗證 {#verification}
 
-`pnpm test` 使用真實的本機 SMTP 伺服器與獨立的 MIME 解析器，測試項目涵蓋 STARTTLS 拒絕、回覆／標頭注入（injection）、混合內容、被拒收件者、佇列容量以及實際的 Titan DI 資源釋放。工作程式契約測試涵蓋喚醒訊號遺失、交易提交失敗、毒藥信封（poison envelopes）與排空流程。另有獨立的消費者測試會透過競爭的多個工作程式執行完整的 PostgreSQL → Redis → SMTP 路徑，並驗證產生的 Mailpit 郵件內容。
+`pnpm test` 會使用真實的本機 SMTP 伺服器與獨立的 MIME 解析器，測試 STARTTLS 拒收、回覆／標頭注入防護、混合內容、被拒收的收件者、佇列容量以及實際的 Titan DI 資源釋放。背景工作程序合約測試則涵蓋喚醒訊號遺失、交易提交失敗、異常信封（poison envelope）與排空機制。此外，還有一個獨立的消費者測試會透過多個競爭中的背景工作程序，演練完整的 PostgreSQL → Redis → SMTP 路徑，並檢查最終產生的 Mailpit 郵件。
 
 相依套件文件：[Nodemailer SMTP](https://nodemailer.com/smtp) 與[連線池生命週期](https://nodemailer.com/smtp/pooled)。

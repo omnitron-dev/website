@@ -67,7 +67,9 @@ After hydration:
 - Mutation state isn't dehydrated (it's request-local).
 
 ```tsx
-useQuery(['users','list', { filter: 'active' }], {
+useQuery({
+  queryKey: ['users', 'list', { filter: 'active' }],
+  queryFn: () => users.list.call({ filter: 'active' }),
   staleTime: 30_000,
   // Server-fetched + dehydrated; client mount won't refetch unless > 30s stale.
 });
@@ -75,22 +77,22 @@ useQuery(['users','list', { filter: 'active' }], {
 
 ## `useHydration` {#usehydration}
 
-When client-side rendering needs to **branch** on whether
-hydration has completed:
+`useHydration()` returns `{ isHydrating, markHydrated }` (`HydrationContextValue`),
+not a boolean. When client-side rendering needs to **branch** on whether
+hydration has completed, destructure `isHydrating`:
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
 
 function ColorMode() {
-  const isHydrated = useHydration();
+  const { isHydrating } = useHydration();
 
-  // Avoid a hydration mismatch by deferring browser-only state entirely.
-  // Reading it above this line would run it on the server too, where
-  // `window` does not exist.
-  if (!isHydrated) return null;
+  // Avoid a hydration mismatch by deferring browser-only state while hydrating
+  // (or on the server, where `window` does not exist).
+  if (isHydrating || typeof window === 'undefined') return null;
 
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  return <Icon name={dark ? 'sun' : 'moon'} />;
+  return <span>{dark ? 'dark' : 'light'}</span>;
 }
 ```
 

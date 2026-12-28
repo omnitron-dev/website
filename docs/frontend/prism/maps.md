@@ -144,6 +144,13 @@ The host should propagate aborts to its transport when supported.
 
 <PrismExample example="map-place-search" deferred="true" hydrate="visible" />
 
+## Custom MapLibre layers and coordinate helpers {#custom-maplibre-layers}
+
+`@omnitron-dev/prism/components/map` also re-exports `useMap`, `MapSource`,
+`MapLayer` and `MapPopup` for building custom GeoJSON/vector overlays inside
+`<Map>`, alongside coordinate validation helpers `isMapPoint(value)` and
+`normalizeMapPoint(point)`.
+
 ## Related {#related}
 
 - [Components catalog](./components.md) — the rest of the widget set.

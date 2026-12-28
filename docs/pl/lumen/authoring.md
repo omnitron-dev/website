@@ -2,17 +2,17 @@
 id: "pl/lumen/authoring"
 slug: "/pl/docs/lumen/authoring"
 title: "Tworzenie dokumentacji w Lumen"
-description: "Napisz stronę Lumen z odnośnikami, kartami, uruchamialnymi przykładami, wzorami matematycznymi oraz diagramami."
+description: "Napisz stronę Lumen z odnośnikami, kartami, uruchamialnymi przykładami, wzorami matematycznymi i diagramami."
 locale: "pl"
 canonicalId: "lumen/authoring"
-canonicalSha256: "335686912b764c63"
+canonicalSha256: "9970072231ae2dae"
 ---
 
 # Tworzenie dokumentacji w Lumen {#authoring-with-lumen}
 
-Dbaj o to, aby dokument był użyteczny już jako statyczny HTML. Wyspę dodawaj tam, gdzie interaktywność pomaga czytelnikowi przeanalizować wynik.
+Zadbaj o to, aby dokument był użyteczny jako statyczny kod HTML. Dodaj wyspę tam, gdzie interakcja pomaga czytelnikowi przeanalizować wynik.
 
-## Stabilne trasy i nagłówki {#stable-routes-and-headings}
+## Stabilne ścieżki i nagłówki {#stable-routes-and-headings}
 
 ```markdown
 ---
@@ -26,14 +26,35 @@ slug: /manual/connections
 Close the client after the last request.
 ```
 
-Wiodący ukośnik sprawia, że `slug` staje się bezwzględną trasą witryny. Względny `slug` jest rozwiązywany względem katalogu dokumentu. Plik `index.md` korzysta ze swojej trasy nadrzędnej. Pole `id` nazywa dokument w korpusie i pasku bocznym; jest ono niezależne od publicznej trasy.
+Początkowy ukośnik sprawia, że `slug` staje się bezwzględną ścieżką w witrynie. Względny `slug` jest rozwiązywany względem katalogu dokumentu. Plik `index.md` używa ścieżki nadrzędnej. Pole `id` nazywa dokument w korpusie i panelu bocznym; jest niezależne od ścieżki publicznej.
 
-Stosuj jawne identyfikatory nagłówków, gdy inne strony lub zewnętrzni odbiorcy polegają na danym odnośniku. Powtarzające się automatyczne nagłówki otrzymują unikatowe przyrostki liczbowe. Zduplikowane jawne identyfikatory powodują błąd.
+Używaj jawnych identyfikatorów nagłówków, gdy inne strony lub zewnętrzni czytelnicy polegają na danym odnośniku. Powtarzające się automatyczne nagłówki otrzymują unikalne przyrostki liczbowe. Zduplikowane jawne identyfikatory powodują błędy.
+
+### Schemat metadanych frontmatter i projekcja dostępu {#frontmatter-and-access}
+
+`LumenFrontmatterSchema` (`@omnitron-dev/lumen-ast`, ze sztywnymi limitami
+`MAX_DOCUMENT_BYTES` = `10 MiB` oraz `MAX_FRONTMATTER_BYTES` = `64 KiB`)
+waliduje pola `id`, `title`, `description`, `status`, `version`, `tags`,
+`relations` (`dependsOn`, `proves`, `seeAlso`, `relatesTo`), `access`
+(`'public' | 'internal' | 'confidential'`), `sidebar_position`,
+`sidebar_label`, `paper`, `authors`, `abstract`, `keywords`,
+`hide_table_of_contents`, `slug`, `custom_edit_url` oraz `locale`.
+
+Projekcja dostępu wykorzystuje `defaultDocRoleHierarchy` (`anonymous` `0` < `staff` `10`
+< `security_officer` `20` < `admin` `30`) oraz `defaultRoleGrants`
+(`docs.read.public`, `docs.read.internal`, `docs.read.*`, `*`), działając w trybie
+fail-closed z błędem `FRONTMATTER_INVALID_ACCESS` dla nierozpoznanych wartości. Możesz
+również ograniczyć dostęp do pojedynczego nagłówka lub bloku za pomocą atrybutu `access` /
+`data-access` — ograniczenie nagłówka usuwa całą jego sekcję wraz z zagnieżdżonymi
+podsekcjami przed eksportem do HTML, indeksu wyszukiwania lub Markdown.
 
 ## Jedno źródło, wielu odbiorców {#one-source-multiple-readers}
 
-:::note{title="Dbaj o widoczność kontraktu"}
-Określaj własność stanu, wymagania wstępne, zachowanie w przypadku błędów oraz sprzątanie bezpośrednio obok przykładu. Wyszukiwarka i eksporty dla agentów widzą to samo publiczne drzewo dokumentów.
+Lumen obsługuje sześć wbudowanych rodzajów bloków informacyjnych (`ADMONITION_KINDS`: `note`, `tip`,
+`warning`, `danger`, `info`, `caution`) w składni `:::<kind>{title="..."}`:
+
+:::note{title="Utrzymuj kontrakt w widocznym miejscu"}
+Określ własność stanu, wymagania wstępne, zachowanie w razie błędu oraz procedurę czyszczenia bezpośrednio przy przykładzie. Wyszukiwarka i eksporty dla agentów widzą to samo publiczne drzewo dokumentu.
 :::
 
 ```markdown
@@ -50,13 +71,20 @@ flowchart LR
   AST --> Markdown[Markdown mirror]
 ```
 
-Otwórz **Diagram source** poniżej rysunku, aby zobaczyć jego źródło Mermaid. Jest to dokładnie ten sam kod wejściowy, który renderuje przeglądarka.
+Otwórz **Diagram source** pod rysunkiem, aby zobaczyć jego źródło Mermaid. Jest to dokładnie ten sam kod wejściowy, który renderuje przeglądarka.
 
-Diagramy Mermaid korzystają z rzeczywistego silnika przeglądarki, w tym z układów ELK. Statyczny HTML zachowuje czytelne źródło diagramu. Klient rejestruje `MermaidDiagram` i ładuje silnik, gdy wyspa staje się widoczna; niepoprawne diagramy wyświetlają komunikat o błędzie i zachowują swoje źródło. Współdzielony helper jest dostępny w `@omnitron-dev/lumen-ast/diagrams`. Wymaga on modelu DOM przeglądarki do renderowania SVG; eksporty PDF i Markdown zachowują obecnie źródło diagramu. Etykiety zawierające znaki interpunkcyjne ujmuj w cudzysłów, na przykład `A["Infrastructure (Docker / bare-metal)"]`. Sekwencje ucieczki Mermaid używają `#quot;` lub `#40;`, bez prefiksu HTML `&`. Na wąskich ekranach przewijaj diagram w poziomie lub rozwiń jego źródło.
+Diagramy Mermaid korzystają z rzeczywistego silnika w przeglądarce, w tym z układów ELK. Statyczny
+kod HTML zachowuje czytelne źródło diagramu. Klient rejestruje komponent `MermaidDiagram` i
+ładuje silnik, gdy wyspa staje się widoczna; nieprawidłowe diagramy wyświetlają błąd
+i zachowują swoje źródło. Współdzielony moduł pomocniczy jest dostępny w
+`@omnitron-dev/lumen-ast/diagrams`. Do renderowania SVG wymaga on drzewa DOM przeglądarki;
+eksporty PDF i Markdown obecnie zachowują źródło diagramu. Etykiety zawierające znaki interpunkcyjne należy ujmować w cudzysłów, na przykład `A["Infrastructure (Docker / bare-metal)"]`. Sekwencje ucieczki Mermaid używają `#quot;` lub `#40;` bez prefiksu HTML `&`. Na wąskich ekranach przewijaj diagram w poziomie lub rozwiń jego źródło.
 
 ## Drzewa plików {#file-trees}
 
-Do prezentacji struktury katalogów używaj wbudowanego bloku drzewa plików. Nazwy plików zapisuj w kodzie śródliniowym, a opisy w zwykłym Markdownie. Od wersji Lumen 0.4.8 foldery zawierające elementy podrzędne używają natywnych kontrolek rozwijania dostępnych z klawiatury i są domyślnie rozwinięte.
+Do prezentacji struktury katalogów używaj wbudowanego bloku drzewa plików. Nazwy plików zapisuj jako
+kod śródliniowy, a opisy w zwykłym Markdownie. Od wersji Lumen 0.4.8 foldery posiadające
+elementy podrzędne używają natywnych kontrolek rozwijania obsługiwanych z klawiatury i są domyślnie rozwinięte.
 
 :::filetree{title="my-service/"}
 - `src/` — kod źródłowy aplikacji
@@ -66,7 +94,7 @@ Do prezentacji struktury katalogów używaj wbudowanego bloku drzewa plików. Na
 - `package.json` — zależności i polecenia
 :::
 
-Skopiuj poniższy Markdown, aby odtworzyć to drzewo:
+Skopiuj ten kod Markdown, aby odtworzyć drzewo:
 
 ```markdown
 :::filetree{title="my-service/"}
@@ -78,23 +106,33 @@ Skopiuj poniższy Markdown, aby odtworzyć to drzewo:
 :::
 ```
 
-Blok renderuje się jako statyczny HTML. Zagnieżdżone listy, nazwy plików i adnotacje pozostają czytelne w wynikach wyszukiwania oraz eksportach Markdown i PDF; pliki nie udają odnośników. Jest to dyrektywa budowania Lumen. Prism ResearchEditor zachowuje ją jako nieprzetworzone źródło; samodzielny czytnik ResearchDocument zgłasza nieznaną dyrektywę zamiast renderować drzewo plików.
+Blok renderuje się jako statyczny kod HTML. Zagnieżdżone listy, nazwy plików i adnotacje pozostają
+czytelne w wynikach wyszukiwania oraz w eksportach Markdown i PDF; pliki nie udają odnośników.
+Jest to dyrektywa budowania Lumen. Edytor Prism ResearchEditor zachowuje ją jako nieprzetworzone
+źródło; samodzielny czytnik ResearchDocument zgłasza nieznaną dyrektywę
+zamiast renderować drzewo plików.
 
 ## Selektywne wyspy React {#selective-react-islands}
 
-Widżet PDX deklaruje literałowe właściwości (`props`). Punkt wejścia klienta witryny rejestruje jego komponent React w `LumenShell`, a współdzielone środowisko uruchomieniowe portalu aktywuje go przy zadeklarowanym wyzwalaczu.
+Widżet PDX deklaruje literałowe właściwości (props). Punkt wejścia klienta witryny rejestruje jego komponent React w `LumenShell`; współdzielone środowisko uruchomieniowe portalu aktywuje go przy zadeklarowanym wyzwalaczu.
 
 ```jsx
 <ApiExplorer hydrate="load" />
 ```
 
-[Eksplorator API](../reference/api-index.mdx) tej witryny jest działającą wyspą opartą na wygenerowanym spisie publicznych eksportów. Pozostała część dokumentu jest renderowana po stronie serwera i pozostaje czytelna bez JavaScriptu.
+[Eksplorator API](../reference/api-index.mdx) tej witryny to działająca wyspa oparta na wygenerowanym publicznym rejestrze eksportów. Pozostała część dokumentu jest renderowana po stronie serwera i pozostaje czytelna bez JavaScriptu.
 
-Obsługiwane wyzwalacze aktywacji to `load`, `idle`, `visible` oraz `interaction`. Właściwości przekraczają ścisłą granicę JSON współdzieloną między SSR i przeglądarką za pośrednictwem `@omnitron-dev/lumen-ast/islands`. Nieobsługiwane wartości, cykle i zbyt duże właściwości powodują jawny błąd — nie są po cichu konwertowane na inne wartości. Dowolne wyrażenia w dokumencie nie są kodem aplikacji. Importuj i rejestruj komponenty aplikacji w zaufanym punkcie wejścia klienta.
+Obsługiwane wyzwalacze aktywacji to `load`, `idle`, `visible`, `interaction` oraz
+niestandardowe wyzwalacze zdarzeń DOM (`on<event>`, np. `onopen-inspector`, obsługiwane przez
+`setupEventTrigger`).
+Właściwości przekraczają ścisłą granicę JSON współdzieloną między SSR a przeglądarką za pośrednictwem
+`@omnitron-dev/lumen-ast/islands` (`MAX_ISLAND_PROPS_BYTES` = `256 KiB`, maksymalnie
+`64` poziomy zagnieżdżenia). Nieobsługiwane wartości, cykle i zbyt duże właściwości
+kończą się jawnym błędem; nie są po cichu konwertowane na inne wartości. Dowolne wyrażenia w dokumencie nie są kodem aplikacji. Importuj i rejestruj komponenty aplikacji w zaufanym punkcie wejścia klienta.
 
-## Kod źródłowy komponentu {#component-source}
+## Źródło komponentu {#component-source}
 
-Użyj `ComponentExample` z `@omnitron-dev/lumen-ui/blocks`, aby umieścić zaufany podgląd React bezpośrednio obok dokładnego modułu, który go implementuje:
+Użyj `ComponentExample` z `@omnitron-dev/lumen-ui/blocks`, aby umieścić zaufany podgląd React obok dokładnego modułu, który go implementuje:
 
 ```tsx
 import { ComponentExample } from '@omnitron-dev/lumen-ui/blocks';
@@ -107,51 +145,73 @@ import source from './counter.tsx?raw';
 ```
 
 :::note{title="Wymagania dotyczące wersji"}
-`ComponentExample`, jego natywna sekcja rozwijana Source oraz kontrolka Reset są dostępne od wersji Lumen 0.4.8. Izolacja błędów podglądu, progresywne podświetlanie składni oraz punkt wejścia `@omnitron-dev/lumen-ast/highlight` wymagają wersji Lumen 0.4.9 lub nowszej.
+`ComponentExample`, jego natywna kontrolka rozwijania Source oraz przycisk Reset są dostępne od wersji Lumen 0.4.8. Izolacja błędów podglądu, progresywne podświetlanie składni oraz punkt wejścia `@omnitron-dev/lumen-ast/highlight` wymagają wersji Lumen 0.4.9 lub nowszej.
 :::
 
-Kontrolka Source używa natywnego mechanizmu rozwijania i pozostaje czytelna jeszcze przed hydracją. Kontrolka Reset ponownie montuje podgląd przy zachowaniu otwartego źródła; błąd renderowania po stronie klienta pozostaje wewnątrz podglądu, dzięki czemu przyciski Source i Reset nadal są dostępne. Przycisk kopiowania zachowuje oryginalny tekst, komentarze oraz znaki nowej linii. Z tej samej ramki korzysta [katalog Prism](../frontend/prism/components.md).
+Sekcja Source korzysta z natywnego elementu rozwijanego i pozostaje czytelna przed hydracją. Przycisk Reset ponownie montuje podgląd, pozostawiając źródło otwarte; błąd renderowania po stronie klienta jest zatrzymywany wewnątrz podglądu, dzięki czemu Source i Reset pozostają dostępne. Kontrolka kopiowania zachowuje oryginalny tekst, komentarze i znaki nowej linii. [Katalog Prism](../frontend/prism/components.md) korzysta z tej samej ramki.
 
-`CodeBlock` dodaje jasne i ciemne kolory składni w momencie, gdy jego kod źródłowy staje się widoczny. Korzysta z bezpiecznego dla przeglądarki punktu wejścia `@omnitron-dev/lumen-ast/highlight`, który eksportuje `highlightCode` oraz literałowe typy tokenów i ładuje żądaną gramatykę języka na żądanie. Kompilator TypeScript oraz Twoslash pozostają poza pakietem klienta. Nieznane języki pozostają zwykłym tekstem, a nieudane pobranie gramatyki wyświetla komunikat stanu obok kompletnego kodu źródłowego.
+Komponent `CodeBlock` dodaje kolory składni dla motywu jasnego i ciemnego, gdy jego źródło staje się widoczne. Korzysta z bezpiecznego dla przeglądarki punktu wejścia `@omnitron-dev/lumen-ast/highlight`, który eksportuje `highlightCode` oraz literałowe typy tokenów i ładuje żądaną gramatykę języka na żądanie. Kompilator TypeScript i Twoslash pozostają poza paczką kliencką. Nieznane języki pozostają zwykłym tekstem; nieudane pobranie gramatyki wyświetla status obok pełnego kodu źródłowego.
 
-Od wersji 0.4.12 kolorowanie składni jest niezależne od obciążenia maszyny. Tokenizacja wykorzystuje deterministyczny budżet wejściowy: do 2 500 wierszy (pierwsze 400 w przypadku większych bloków), 2 048 znaków na wiersz oraz 131 072 znaków łącznie. Zatrzymuje się przed pierwszym wierszem przekraczającym budżet, pozostawiając ten wiersz oraz cały dalszy kod jako zwykły tekst. Kopiowanie zawsze zachowuje pełne oryginalne źródło oraz końce wierszy.
+Od wersji 0.4.12 kolorowanie składni jest niezależne od obciążenia maszyny. Tokenizacja korzysta z deterministycznego budżetu wejściowego: maksymalnie 2500 linii (pierwsze 400 dla większych bloków), 2048 znaków na linię oraz 131 072 znaki łącznie. Zatrzymuje się przed pierwszą linią przekraczającą budżet i pozostawia tę linię oraz cały dalszy kod jako zwykły tekst. Kopiowanie zawsze zachowuje pełne oryginalne źródło i końce linii.
+
+Bloki kodu obsługują również specjalne komentarze liniowe (`parseCodeDirectives` w
+`@omnitron-dev/lumen-ast`): `[!code highlight]`, `[!code ++]` (linia dodana w diffie),
+`[!code --]` (linia usunięta w diffie) oraz `[!code focus]` w komentarzach `//`, `#` lub `/* */`.
 
 ## Inspekcja wywnioskowanych typów {#inspect-inferred-types}
 
-Blok `typescript twoslash` zleca analizę rzeczywistej usłudze językowej TypeScript. Symbol karety wskazuje na identyfikator w poprzednim wierszu:
+Blok kodu `typescript twoslash` zleca analizę rzeczywistej usłudze językowej TypeScript. Daszek wskazuje symbol w poprzedniej linii:
 
 ```typescript twoslash
 const doubled = [1, 2, 3].map(value => value * 2);
 //    ^?
 ```
 
-Powyższa adnotacja jest generowana podczas budowania tej witryny. Nie jest to ręcznie wpisana etykieta typu. Analiza korzysta ze standardowych bibliotek dostarczanych z kompilatorem w odizolowanym pliku wirtualnym; nie wykonuje kodu ani nie importuje zależności przestrzeni roboczej tej witryny.
+Powyższa adnotacja jest generowana podczas budowania tej witryny. Nie jest to ręcznie wpisana etykieta typu. Analiza wykorzystuje standardowe biblioteki dostarczane z kompilatorem w izolowanym pliku wirtualnym; nie wykonuje kodu ani nie importuje zależności przestrzeni roboczej tej witryny.
 
 ## Dokumenty matematyczne {#mathematical-documents}
 
-Wzory śródliniowe, takie jak $E = mc^2$, oraz równania blokowe używają KaTeX:
+Matematyka śródliniowa, taka jak $E = mc^2$, oraz równania blokowe korzystają z KaTeX:
 
 $$
 \sum_{i=1}^{n} i = \frac{n(n+1)}{2}
 $$
 
-Punkt wejścia klienta tej witryny importuje `@omnitron-dev/prism/components/research/styles.css`, dzięki czemu Vite publikuje współdzielony arkusz stylów matematycznych i jego czcionki wraz z pozostałymi zasobami lokalnymi. Zewnętrzny CDN z czcionkami nie jest wymagany.
+Punkt wejścia klienta tej witryny importuje `@omnitron-dev/prism/components/research/styles.css`, dzięki czemu Vite publikuje współdzielony arkusz stylów matematycznych oraz jego fonty razem z pozostałymi zasobami lokalnymi. Zewnętrzny CDN fontów nie jest wymagany.
 
-Aby wygenerować publikację, ustaw `pdf.paperSections` na wybrane identyfikatory dokumentów lub ścieżki źródłowe, a następnie uruchom:
+### Formalne środowiska matematyczne i inteligentne odsyłacze {#formal-math-and-smart-refs}
+
+`@omnitron-dev/lumen-ast` obsługuje dziesięć formalnych typów środowisk matematycznych
+(`FORMAL_MATH_ENV_TYPES`: `axiom`, `definition`, `theorem`, `lemma`,
+`proposition`, `corollary`, `proof`, `remark`, `example`, `hypothesis`) z
+atrybutami `id`, `title`, `status` (`MATH_STATUS_VALUES`: `verified`, `draft`,
+`axiom`, `deprecated`), `dependsOn`, `proves`, `number`, `unnumbered`,
+`of`/`for` oraz `access`. `MathNumberingEngine`, `resolveProofLink`,
+`generateMathAnchor` i `QED_SYMBOL` odpowiadają za automatyczną numerację oraz łączenie
+dowodów pomiędzy dokumentami.
+
+Śródliniowe **inteligentne odsyłacze** (`@<domain>:<target>`, takie jak
+`@thm:spectral-decomp` czy `@api:CorpusGraph#resolveAnchor`) są parsowane przez
+`parseSmartRef` oraz `splitTextWithSmartRefs` (`SMART_REF_PATTERN`) i rozwiązywane
+względem grafu korpusu.
+
+W przypadku publikacji naukowej ustaw `pdf.paperSections` na wybrane identyfikatory dokumentów lub ścieżki źródłowe, a następnie uruchom:
 
 ```bash
 lumen pdf --outDir papers
 ```
 
-Polecenie zapisuje jeden plik PDF na każdy wybrany dokument publiczny za pomocą kompilatora Typst działającego offline. Katalog wyjściowy jest wymagany; pusty wybór dokumentów publicznych lub nieznany wpis w `pdf.paperSections` kończy się błędem jeszcze przed kompilacją. Identyfikatory dokumentów określają nazwy plików PDF w tym katalogu; ścieżki bezwzględne oraz próby wyjścia poza katalog są odrzucane. Nieobsługiwane polecenia matematyczne zgłaszają jawny błąd. Makra HTML `katexMacros` nie definiują makr PDF; bloki diagramów w plikach PDF zachowują swoje źródło.
+Polecenie zapisuje jeden plik PDF dla każdego wybranego dokumentu publicznego przy użyciu działającego offline kompilatora Typst (`compileTypst(ast, options)` z `@omnitron-dev/lumen-ast/typst`). `PdfOptions` / `TypstOptions` konfigurują `paperSize` (domyślnie `'a4'`), `title`, `author`, `date`, `lang`, `fonts`, `abstract`, niestandardowe `fontData` (do `16` plików / `32 MiB`), `timeoutMs` (domyślnie `30_000`, maksymalnie `120_000`) oraz `signal`. Dołączone fonty offline to `NewCM10-*`, `NewCMMath-Regular.otf` i `DejaVuSansMono.ttf`; sztywne limity ograniczają kod źródłowy Typst do `2 MiB`, wygenerowany PDF do `64 MiB`, pojedyncze równania do `32 KiB` oraz współbieżność do `4` workerów. Katalog wyjściowy jest wymagany; pusty wybór dokumentów publicznych lub nieznany wpis w `pdf.paperSections` powoduje błąd jeszcze przed kompilacją. Identyfikatory dokumentów wyznaczają nazwy plików PDF w tym katalogu; ścieżki bezwzględne i próby przejścia w górę katalogu (traversal) są odrzucane. Nieobsługiwane polecenia matematyczne kończą się jawnym błędem. Makra `katexMacros` z HTML nie definiują makr PDF; bloki diagramów zachowują w wyjściowym pliku PDF swoje źródło.
 
-Użyj `lumen types --outDir generated`, aby wyeksportować unie TypeScript dla identyfikatorów dokumentów publicznych, tras oraz identyfikatorów obiektów matematycznych. Celowo pusty korpus tworzy unie typu `never`. Oba polecenia eksportu odrzucają błędy parsowania i zastępują całą poprzednią generację za pośrednictwem zweryfikowanego mechanizmu publikacji Lumen. Nieudana kompilacja zachowuje poprzednie wyniki. Dla każdego eksportu używaj osobnego katalogu, niezależnego od katalogu wyjściowego witryny statycznej oraz jego katalogów nadrzędnych i podrzędnych.
+Użyj polecenia `lumen types --outDir generated`, aby wyeksportować unie TypeScript identyfikatorów dokumentów publicznych, ścieżek oraz identyfikatorów obiektów matematycznych. Celowo pusty korpus generuje unie `never`. Oba polecenia eksportu odrzucają błędy parsowania i zastępują całą poprzednią generację poprzez zweryfikowanego publikatora Lumen. Nieudana kompilacja zachowuje poprzedni wynik. Dla każdego eksportu używaj dedykowanego katalogu, odseparowanego od katalogu wyjściowego witryny statycznej oraz jego katalogów nadrzędnych i podrzędnych.
 
-Skonfigurowany katalog źródłowy (domyślnie `docs`) musi istnieć. Może być pusty, również w przypadku witryny zawierającej treść wyłącznie w `pagesDir`; jawnie skonfigurowany katalog stron również musi istnieć. Brakujący katalog jest traktowany jako błąd, a nie pusty korpus.
+Skonfigurowany katalog źródłowy (domyślnie `docs`) musi istnieć. Może być pusty, również w przypadku witryny zawierającej treść wyłącznie w `pagesDir`; jawnie skonfigurowany katalog stron również musi istnieć. Brakujący katalog jest błędem, a nie pustym korpusem.
 
-## Uruchamianie odizolowanego przykładu {#run-an-isolated-example}
+## Uruchomienie odizolowanego przykładu {#run-an-isolated-example}
 
-Ten fragment kodu JavaScript wykonuje się wewnątrz dedykowanego wątku roboczego przeglądarki (worker) w pozbawionym uprawnień środowisku uruchomieniowym QuickJS. Nie ma dostępu do sieci, drzewa DOM, systemu plików ani poświadczeń hosta. Edycja kodu zmienia wyłącznie ten lokalny przykład i nie wywołuje żadnej usługi Omnitron.
+Ten fragment kodu JavaScript działa w dedykowanym workerze przeglądarki z pozbawionym
+uprawnień środowiskiem uruchomieniowym QuickJS. Nie ma dostępu do sieci, drzewa DOM, systemu plików ani poświadczeń hosta. Edycja tego
+fragmentu zmienia wyłącznie ten lokalny przykład; nie wywołuje żadnej usługi Omnitron.
 
 <Playground hydrate="visible" code="return [1, 2, 3].map(value => value * 2)" />
 
@@ -161,21 +221,31 @@ Powyższy edytor uruchamia się z literałową wartością `code` pochodzącą z
 <Playground hydrate="visible" code="return [1, 2, 3].map(value => value * 2)" />
 ```
 
-Uruchom początkowe wyrażenie, aby otrzymać `[2, 4, 6]`. Zmień mnożnik i uruchom je ponownie. Wyrażenie zresetujesz, przeładowując stronę. Przekroczenie limitu czasu lub nieprawidłowe wyrażenie pojawia się w obszarze wyników; kolejne uruchomienie rozpoczyna nowe wykonanie od zera.
+Uruchom początkowe wyrażenie, aby uzyskać `[2, 4, 6]`. Zmień mnożnik i uruchom je ponownie. Zresetuj wyrażenie, odświeżając stronę. Przekroczenie limitu czasu lub nieprawidłowe wyrażenie pojawia się w obszarze wyników; kolejne uruchomienie rozpoczyna wykonanie na świeżo.
+
+Aplikacje osadzające własny interaktywny playground mogą korzystać z `NetronPlayground`
+oraz `executeSandboxedCode` z `@omnitron-dev/lumen-ui` (`mode: 'local' | 'server'`,
+`execute`, `timeoutMs`, `readOnly`, `snapshot`, `onExecute`).
 
 ## Czytanie szerokiej treści {#reading-wide-content}
 
-Bloki kodu, tabele, diagramy oraz lista symboli API zachowują własne natywne przewijanie. Wewnętrzne paski przewijania pozostają cienkie i pojawiają się po najechaniu kursorem lub ustawieniu fokusu klawiaturą bez zmiany układu strony. Tryby dotykowe oraz wysokiego kontrastu zachowują natywną widoczność pasków. Użyj klawisza Tab, aby przejść do bloku kodu, tabeli lub diagramu, a następnie strzałek do przewijania; drzewa plików korzystają z istniejących kontrolek rozwijania. Statyczny HTML pozostaje użyteczny bez JavaScriptu po stronie klienta.
+Kod, tabele, diagramy oraz lista symboli API zachowują własne natywne przewijanie.
+Wewnętrzne paski przewijania pozostają cienkie i pojawiają się po najechaniu kursorem lub po przeniesieniu fokusu klawiatury bez
+zmiany układu strony. Tryby dotykowe i wysokiego kontrastu zachowują natywną widoczność.
+Użyj klawisza Tab, aby przejść do bloku kodu, tabeli lub diagramu, a następnie klawiszy strzałek do przewijania; drzewa
+plików korzystają ze swoich dotychczasowych kontrolek rozwijania. Statyczny kod HTML pozostaje użyteczny
+bez JavaScriptu po stronie klienta.
 
-W tabeli Markdown wiersz myślników wyznacza nagłówki kolumn. Dodaj dwukropek na końcu, aby wyrównać kolumnę liczbową do prawej, lub po obu stronach, aby ją wyśrodkować. Niniejszy podręcznik zawiera poprawkę renderera Lumen, która zachowuje te ustawienia w HTML oraz PDF. Jego lustrzana wersja Markdown utrzymuje pierwotne wyrównanie. Przykładową tabelę możesz zobaczyć w [wykazie pakietów](../reference/packages.md).
+W tabeli Markdown linia myślników wyznacza nagłówki kolumn. Dodaj dwukropek na końcu, aby wyrównać kolumnę liczbową do prawej, lub po obu stronach, aby ją wyśrodkować. Niniejszy podręcznik zawiera poprawkę renderera Lumen, która zachowuje te ustawienia w HTML i PDF. Jego lustrzana wersja Markdown zachowuje oryginalne wyrównanie. Tabelę możesz obejrzeć na [liście pakietów](../reference/packages.md).
 
 ## Weryfikacja wyniku {#verify-the-result}
 
-Podczas pisania uruchamiaj `lumen check`, a następnie zbuduj witrynę i sprawdź rzeczywisty wynik. To, że parser akceptuje widżet, nie potwierdza jeszcze, że powiązany element React został wczytany — przetestuj go w podglądzie produkcyjnym. Sprawdź także fokus klawiatury, wąskie ekrany oraz oba motywy kolorystyczne.
+Uruchamiaj `lumen check` podczas pisania, a następnie zbuduj witrynę i zweryfikuj rzeczywisty wynik. Akceptacja widżetu przez parser nie świadczy o załadowaniu powiązanego komponentu — przetestuj go w podglądzie produkcyjnym. Sprawdź fokus klawiatury, wąskie ekrany oraz oba motywy kolorystyczne.
 
 ## Programowe punkty wejścia AST i UI {#programmatic-ast-and-ui}
 
-Niestandardowe narzędzia budowania, edytory oraz interaktywne wyspy mogą korzystać bezpośrednio z bazowego kompilatora AST i prymitywów UI bez wywoływania CLI w podprocesie:
+Niestandardowe narzędzia budowania, edytory oraz interaktywne wyspy mogą korzystać
+bezpośrednio z bazowego kompilatora AST i prymitywów UI bez uruchamiania CLI w osobnych procesach:
 
 ```typescript
 import {
@@ -206,12 +276,17 @@ export function sliceRenderedRange(
 }
 ```
 
-`projectTextRange(input, leaf, rendered, space, range)` odwzorowuje indeksowane od zera, prawostronnie otwarte zakresy UTF-16 (`LumenTextRange`) w obu kierunkach (`'text'` → `'source'` lub `'source'` → `'text'`), dopuszczając wyłącznie normalizację końców wierszy CRLF/CR → LF i zwracając `{ kind: 'unavailable', reason }`, gdy brakuje pozycji, tekst został przekształcony, granice są nieprawidłowe lub granica dzieli parę CRLF/surogatową.
+`projectTextRange(input, leaf, rendered, space, range)` mapuje indeksowane od zera,
+półotwarte zakresy UTF-16 (`LumenTextRange`) w obu kierunkach (`'text'` →
+`'source'` lub `'source'` → `'text'`), dopuszczając wyłącznie normalizację końców
+linii CRLF/CR → LF i zwracając `{ kind: 'unavailable', reason }`, gdy brakuje
+pozycji, tekst został przekształcony, granice są nieprawidłowe lub granica
+rozdziela parę CRLF albo parę surogatową.
 
 | Punkt wejścia | Kluczowe eksporty |
 | --- | --- |
 | `@omnitron-dev/lumen-ast` | `parseDocument`, `parseDocumentSync`, `toHtmlSsr`, `toHtmlTree`, `toCleanMarkdown`, `toTypst`, `projectTextRange`, `buildTableOfContents`, `validateFrontmatter`, `createDocumentAccessPredicate`, `LumenMacroRegistry`, `LumenHighlighter` |
-| `@omnitron-dev/lumen-ast/execution` & `./execution/limits` | `evaluatePlayground`, `PLAYGROUND_LIMITS` (`codeBytes: 65_536`, `resultBytes: 65_536`, `memoryBytes: 16 MiB`, `timeoutMs: 1850`, `maxTimeoutMs: 5000`) |
+| `@omnitron-dev/lumen-ast/execution` i `./execution/limits` | `evaluatePlayground`, `PLAYGROUND_LIMITS` (`codeBytes: 65_536`, `resultBytes: 65_536`, `memoryBytes: 16 MiB`, `timeoutMs: 1850`, `maxTimeoutMs: 5000`) |
 | `@omnitron-dev/lumen-ast/typst` | `compileTypst`, `PdfOptions` |
 | `@omnitron-dev/lumen-ast/islands` | `serializeIslandProps`, `parseIslandProps`, `parseHydrationTrigger`, `MAX_ISLAND_PROPS_BYTES`, `HydrationTrigger` |
 | `@omnitron-dev/lumen-ast/diagrams` | `validateDiagramSource`, `renderDiagramHtml`, `renderDiagramSvg`, `DIAGRAM_LIMITS` |

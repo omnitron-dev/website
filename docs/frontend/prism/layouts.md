@@ -191,12 +191,14 @@ For terminals, editors and infrastructure consoles, set `contentMode="workspace"
 | `navData` | `LayoutNavData` | — | Navigation tree — `LayoutNavSection[]` (see below) |
 | `headerSlots` | `HeaderSlots` | — | Header content per slot (`leftArea` / `centerArea` / `rightArea` / `topArea` / `bottomArea`) |
 | `logo` | `ReactNode` | — | Logo shown in the sidenav (and as the mobile header left slot) |
+| `compactLogo` | `ReactNode` | — | Compact logo shown in collapsed / mini navigation rails |
+| `labels` | `Partial<DashboardLabels>` | — | Localized accessible labels for shell navigation controls |
 | `footer` | `ReactNode` | — | Rendered at the bottom of the main column |
 | `sidenavFooter` | `ReactNode` | — | Footer content pinned inside the sidenav |
 | `layoutQuery` | `Breakpoint` | `'lg'` | Breakpoint at/above which the desktop sidenav shows and the mobile drawer/menu-button hides |
 | `initialConfig` | `Partial<LayoutConfig>` | — | Initial layout config (nav type, sidenav variant, nav color, …) |
 | `persistKey` | `string` | — | When set, sidenav collapsed state persists to `localStorage` under this key. Use a unique key per layout (e.g. `'main'`, `'admin'`) |
-| `slotProps` | `{ header?, main? }` | — | `header` forwards to `HeaderSection`; `main` accepts `{ sx, disablePadding, maxWidth }` |
+| `slotProps` | `{ header?, main? }` | — | `header` forwards to `HeaderSection`; `main` accepts `{ id, className, sx, disablePadding, maxWidth }` |
 
 There is **no** `brand` / `navItems` / `topRight` / `topLeft` /
 `sidebarWidth` / `defaultCollapsed` / `persistCollapse` /

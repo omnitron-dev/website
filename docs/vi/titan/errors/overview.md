@@ -2,24 +2,22 @@
 sidebar_position: 1
 id: "vi/titan/errors/overview"
 slug: "/vi/docs/titan/errors/overview"
-title: "Hệ thống lỗi"
-description: "Hệ thống lỗi định kiểu được xây dựng trên TitanError, mã trạng thái HTTP và các factory dựa trên ErrorCode."
+title: "Lỗi"
+description: "Hệ thống lỗi định kiểu chặt chẽ được xây dựng trên TitanError, mã trạng thái HTTP và các factory điều khiển bởi ErrorCode."
 locale: "vi"
 canonicalId: "titan/errors/overview"
-canonicalSha256: "2eb8ab0a1d2d954c"
+canonicalSha256: "419fef0b16e1975e"
 ---
 
-# Hệ thống lỗi {#errors}
+# Lỗi {#errors}
 
-Lỗi trong Titan là các **giá trị** — thực thể của `TitanError` (hoặc một trong các lớp con chuyên biệt của nó) mang theo mã lỗi, trạng thái theo chuẩn HTTP, thông điệp và một đối tượng `details` có cấu trúc. Chúng được tuần tự hóa qua Netron mà vẫn bảo toàn nguyên vẹn định danh.
+Lỗi trong Titan là **các giá trị** — những thực thể của `TitanError` (hoặc một trong các lớp con chuyên biệt của nó) mang theo một mã lỗi, một mã trạng thái kiểu HTTP, một thông báo và một đối tượng `details` có cấu trúc. Chúng được tuần tự hóa qua Netron mà vẫn giữ nguyên danh tính.
 
 Trang này là điểm khởi đầu. Xem chi tiết tại:
 
-- [Phân cấp lớp](./hierarchy.md) — mọi lớp lỗi.
-- [Các factory](./factories.md) — các namespace `Errors`, `NetronErrors`,
-  `HttpErrors`, `AuthErrors`.
-- [Phân loại](./classification.md) — phân nhóm lỗi phục vụ cho
-  telemetry và khả năng phục hồi.
+- [Phân cấp lỗi](./hierarchy.md) — toàn bộ các lớp lỗi.
+- [Các factory](./factories.md) — các namespace `Errors`, `NetronErrors`, `HttpErrors`, `AuthErrors`.
+- [Phân loại](./classification.md) — phân nhóm lỗi phục vụ thu thập dữ liệu đo lường (telemetry) và khả năng phục hồi.
 
 ## Lớp cơ sở — `TitanError` {#the-base-class--titanerror}
 
@@ -40,11 +38,11 @@ class TitanError extends Error {
 }
 ```
 
-Ba lý do khiến nó kế thừa từ `Error` nguyên bản:
+Ba lý do lớp này kế thừa từ `Error` gốc:
 
-- `instanceof Error` giúp tương thích tốt với các công cụ bên thứ ba.
+- `instanceof Error` giúp các công cụ bên thứ ba hoạt động trơn tru.
 - Thuộc tính `stack` được bảo toàn.
-- Async stack trace trong Node hiện đại gắn kết một cách tự nhiên.
+- Stack trace bất đồng bộ trong Node hiện đại được gắn kết một cách tự nhiên.
 
 Khởi tạo trực tiếp khi không có factory nào phù hợp:
 
@@ -58,15 +56,14 @@ throw new TitanError({
 });
 ```
 
-## `ErrorCode` — bộ từ vựng chung {#errorcode--the-universal-vocabulary}
+## `ErrorCode` — từ vựng chung {#errorcode--the-universal-vocabulary}
 
-`ErrorCode` là enum mà framework sử dụng để phân loại lỗi. Mỗi mã
-ánh xạ tới:
+`ErrorCode` là enum mà framework sử dụng để phân loại lỗi. Mỗi mã ánh xạ tới:
 
-- Một trạng thái HTTP (400, 401, 404, 422, 429, 500, 503, …).
-- Một `ErrorCategory` (lỗi client so với lỗi server so với lỗi tạm thời).
-- Một thông điệp mặc định.
-- Một gợi ý về chính sách thử lại.
+- Một mã trạng thái HTTP (400, 401, 404, 422, 429, 500, 503, …).
+- Một `ErrorCategory` (lỗi phía client, lỗi phía server hoặc lỗi tạm thời).
+- Một thông báo mặc định.
+- Một gợi ý về chính sách thử lại (retry).
 
 ```typescript
 import { ErrorCode } from '@omnitron-dev/titan/errors';
@@ -85,8 +82,7 @@ ErrorCode.SERVICE_UNAVAILABLE  // 503
 
 ## Ném đúng loại lỗi {#throwing-the-right-error}
 
-Cách chuẩn mực để ném lỗi là thông qua namespace `Errors` — các
-phương thức factory ngắn gọn tạo ra `TitanError` được định kiểu chuẩn xác:
+Cách chuẩn mực để ném lỗi là thông qua namespace `Errors` — các phương thức factory ngắn gọn tạo ra `TitanError` được định kiểu chính xác:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -107,43 +103,36 @@ async create(input: CreateInput) {
 }
 ```
 
-Namespace `Errors` có sẵn các phương thức cho mọi trường hợp phổ biến:
+Namespace `Errors` có các phương thức cho mọi trường hợp phổ biến:
 
-| Factory                      | Trạng thái | Mã lỗi                |
-| ---------------------------- | ---------- | --------------------- |
-| `Errors.badRequest(msg, …)`  | 400        | `BAD_REQUEST`         |
-| `Errors.unauthorized(...)`   | 401        | `UNAUTHORIZED`        |
-| `Errors.forbidden(...)`      | 403        | `FORBIDDEN`           |
-| `Errors.notFound(resource, id?)` | 404    | `NOT_FOUND`           |
-| `Errors.conflict(msg, …)`    | 409        | `CONFLICT`            |
-| `Errors.alreadyExists(resource, id?)` | 409 | `CONFLICT`          |
-| `Errors.validation(fields, opts?)` | 422  | `VALIDATION_ERROR`    |
+| Factory | Trạng thái | Mã lỗi |
+| --- | --- | --- |
+| `Errors.badRequest(msg, …)` | 400 | `BAD_REQUEST` |
+| `Errors.unauthorized(...)` | 401 | `UNAUTHORIZED` |
+| `Errors.forbidden(...)` | 403 | `FORBIDDEN` |
+| `Errors.notFound(resource, id?)` | 404 | `NOT_FOUND` |
+| `Errors.conflict(msg, …)` | 409 | `CONFLICT` |
+| `Errors.alreadyExists(resource, id?)` | 409 | `CONFLICT` |
+| `Errors.validation(fields, opts?)` | 422 | `VALIDATION_ERROR` |
 | `Errors.tooManyRequests(retryAfter?)` | 429 | `TOO_MANY_REQUESTS` |
-| `Errors.internal(msg, ...)`  | 500        | `INTERNAL_ERROR`      |
-| `Errors.unavailable(...)`    | 503        | `SERVICE_UNAVAILABLE` |
+| `Errors.internal(msg, ...)` | 500 | `INTERNAL_ERROR` |
+| `Errors.unavailable(...)` | 503 | `SERVICE_UNAVAILABLE` |
 
 Các namespace khác:
 
-- **`NetronErrors`** — đặc thù cho tầng truyền tải (`serviceNotFound`,
-  `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
-- **`HttpErrors`** — khi bạn muốn sử dụng đích danh một lớp con `HttpError`.
-- **`AuthErrors`** — dành cho các lớp con `AuthError` / `PermissionError` /
-  `RateLimitError`.
+- **`NetronErrors`** — theo tầng truyền tải (`serviceNotFound`, `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
+- **`HttpErrors`** — khi bạn muốn dùng riêng một lớp con `HttpError`.
+- **`AuthErrors`** — dành cho các lớp con `AuthError` / `PermissionError` / `RateLimitError`.
 
 Xem [Các factory](./factories.md) để biết toàn bộ API.
 
-## Mã trạng thái HTTP là chuẩn chung {#the-http-status-code-is-universal}
+## Mã trạng thái HTTP mang tính phổ quát {#the-http-status-code-is-universal}
 
-Mã trạng thái là cầu nối giữa mọi tầng truyền tải và mọi framework.
-Ngay cả khi bạn phục vụ qua WebSocket, lỗi của bạn vẫn mang theo mã
-trạng thái theo chuẩn HTTP để client (hoặc bất kỳ middleware nào)
-có thể định tuyến dựa trên đó.
+Mã trạng thái là cầu nối giữa mọi tầng truyền tải và mọi framework. Ngay cả khi bạn phục vụ qua WebSocket, lỗi của bạn vẫn mang theo một mã trạng thái kiểu HTTP để client (hoặc bất kỳ middleware nào) có thể định tuyến dựa trên đó.
 
 ## Ở phía client {#on-the-client}
 
-Netron bảo toàn mã lỗi, trạng thái và chi tiết xuyên suốt đường truyền.
-Client nhận về một `TitanError` (hoặc lớp con tương ứng) với cùng
-payload đó:
+Netron bảo toàn mã lỗi, trạng thái và chi tiết lỗi qua đường truyền mạng. Client nhận được một `TitanError` (hoặc lớp con tương ứng) với cùng payload:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -157,49 +146,29 @@ try {
 }
 ```
 
-Để phân biệt theo lớp, hãy kiểm tra với các lớp lỗi hẹp hơn
-(`HttpError`, `AuthError`, `PermissionError`, `RateLimitError`,
-`AggregateError`, `DomainError`) — xem [Phân cấp lớp](./hierarchy.md).
+Để phân biệt theo lớp, hãy kiểm tra với các lớp lỗi chuyên biệt hơn (`HttpError`, `AuthError`, `PermissionError`, `RateLimitError`, `AggregateError`, `DomainError`) — xem [Phân cấp lỗi](./hierarchy.md).
 
-## Lỗi nội bộ so với lỗi miền nghiệp vụ {#internal-vs-domain-errors}
+## Lỗi nội bộ và lỗi nghiệp vụ {#internal-vs-domain-errors}
 
 Framework phân biệt hai nhóm lỗi:
 
-- **Lỗi miền nghiệp vụ** — thực thể của `TitanError` (hoặc các lớp con
-  của nó) được ném ra từ logic nghiệp vụ của bạn. Hiển thị cho client.
-  Client nhận được lỗi có kiểu dữ liệu rõ ràng với nguyên vẹn mã lỗi,
-  trạng thái và chi tiết.
-- **Lỗi nội bộ** — các thực thể `Error` nguyên bản nổi lên từ mã
-  dịch vụ của bạn. Framework bọc chúng thành `INTERNAL_ERROR`
-  (trạng thái 500), ghi log lỗi gốc kèm đầy đủ stack trace và gửi
-  một thông điệp chung chung cho client. Client không bao giờ nhìn
-  thấy stack trace hay tên lớp nội bộ của bạn.
+- **Lỗi nghiệp vụ (Domain errors)** — các thực thể của `TitanError` (hoặc các lớp con của nó) được ném ra từ logic nghiệp vụ của bạn. Hiển thị tới client. Client nhận được lỗi đã định kiểu với đầy đủ mã lỗi, trạng thái và chi tiết nguyên vẹn.
+- **Lỗi nội bộ (Internal errors)** — các thực thể `Error` gốc nổi lên từ mã dịch vụ của bạn. Framework bọc chúng thành `INTERNAL_ERROR` (trạng thái 500), ghi log lỗi gốc kèm toàn bộ stack trace, và gửi một thông báo chung chung tới client. Client không bao giờ thấy stack trace hay tên lớp nội bộ của bạn.
 
-**Luôn ném `TitanError` (thông qua một factory) cho các lỗi cần hiển
-thị tới client.** Lệnh `throw new Error('user not found')` thuần túy
-sẽ biến thành lỗi 500 đối với bên gọi, không có cấu trúc nào để họ
-xử lý tiếp.
+**Luôn ném `TitanError` (thông qua một factory) đối với các lỗi cần hiển thị cho client.** Việc viết đơn thuần `throw new Error('user not found')` sẽ biến thành lỗi 500 đối với phía gọi, không có cấu trúc để họ xử lý.
 
 ## Lỗi trong các lifecycle hook {#errors-in-lifecycle-hooks}
 
-Một lifecycle hook ném lỗi sẽ hủy bỏ pha tương ứng. Lỗi được ghi
-log kèm tên của provider gặp sự cố và được ném lại từ
-`Application.start()` (đối với `onInit` / `onStart`) hoặc được ghi
-log và cô lập (đối với `onStop` / `onDestroy`).
+Một lifecycle hook ném lỗi sẽ hủy bỏ pha tương ứng. Lỗi được ghi log kèm tên của provider gặp sự cố và được ném lại từ `Application.start()` (đối với `onInit` / `onStart`) hoặc được ghi log và cô lập (đối với `onStop` / `onDestroy`).
 
-Đối với các điều kiện có thể thử lại trong `onStart`, hãy dùng hàm
-trợ giúp `computeBackoff` trong `@omnitron-dev/titan/utils/backoff`
-cùng vòng lặp thử lại của riêng bạn. Đừng để một sự cố tạm thời làm
-sập toàn bộ quá trình khởi động.
+Đối với các tình huống có thể thử lại trong `onStart`, hãy dùng hàm hỗ trợ `computeBackoff` trong `@omnitron-dev/titan/utils` cùng vòng lặp thử lại của riêng bạn. Đừng để một lỗi tạm thời làm sập toàn bộ quá trình khởi động.
 
-## Các hàm trợ giúp {#helper-functions}
+## Các hàm hỗ trợ {#helper-functions}
 
-- `createError(options)` — dựng một `TitanError` từ
-  `{ code, message, details, ... }`.
-- `isErrorCode(error, code)` — kiểm tra thu hẹp kiểu cho một mã lỗi cụ thể.
-- `ensureError(value)` — ép kiểu bất kỳ giá trị nào được ném ra thành
-  `TitanError`. Hữu ích cho các adapter bắt các giá trị không xác định.
-- `toTitanError(error)` — chuyển đổi một `Error` nguyên bản (hoặc một
-  lớp lỗi khác) thành `TitanError`.
-- `assert(condition, errorOrMessage)` — ném `TitanError` nếu điều kiện
-  là falsy. Thu hẹp kiểu của giá trị.
+- `createError(options)` — tạo một `TitanError` từ `{ code, message, details, ... }`.
+- `isErrorCode(error, code)` — kiểm tra thu hẹp kiểu (type-narrow) cho một mã lỗi cụ thể.
+- `ensureError(value)` — ép kiểu bất kỳ giá trị nào được ném ra thành `TitanError`. Hữu ích cho các adapter bắt những giá trị chưa rõ kiểu.
+- `toTitanError(error)` — chuyển đổi một `Error` gốc (hoặc một lớp lỗi khác) thành `TitanError`.
+- `assert(condition, errorOrMessage)` — ném một `TitanError` nếu điều kiện là falsy. Tự động thu hẹp kiểu của giá trị.
+
+Để báo cáo lỗi vận hành có cấu trúc và đã che thông tin nhạy cảm bên ngoài các phản hồi RPC, `@omnitron-dev/titan/diagnostics` xuất `describeError`, `redactDiagnosticText` và `sanitizeDiagnostic` cùng với giao ước `DiagnosticEvent` / `DiagnosticSink`. Xem [Chẩn đoán vận hành](../../omnitron/diagnostics.md#one-transport-independent-contract).

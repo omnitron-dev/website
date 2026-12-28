@@ -2,29 +2,26 @@
 sidebar_position: 3
 id: "tr/titan/application/shutdown"
 slug: "/tr/docs/titan/application/shutdown"
-title: "Zarif Kapatma"
-description: "Zorunlu çıkış garantili aşamalı kapatma."
+title: "Kontrollü Kapanma"
+description: "Zorunlu çıkış garantili aşamalı kapanma."
 locale: "tr"
 canonicalId: "titan/application/shutdown"
-canonicalSha256: "62ecab78fe7b508c"
+canonicalSha256: "f99875d408b51cd2"
 ---
 
-# Zarif Kapatma {#graceful-shutdown}
+# Kontrollü Kapanma {#graceful-shutdown}
 
-Üretim sistemlerinin üç koşul altında temiz bir şekilde kapatılması gerekir:
+Üretim sistemleri üç koşul altında temiz bir şekilde kapanmalıdır:
 
-1. Orkestratör `SIGTERM` gönderir (dağıtım, ölçek küçültme, yeniden başlatma).
-2. Operatör Ctrl-C tuşlarına basar (`SIGINT`).
-3. Süreç yöneticisi yeniden yükleme sinyali gönderir (`SIGHUP`).
+1. Orkestratör `SIGTERM` sinyali gönderir (dağıtım, ölçek küçültme, yeniden başlatma).
+2. Operatör Ctrl-C (`SIGINT`) tuşlarına basar.
+3. Süreç denetleyicisi yeniden yükleme sinyali (`SIGHUP`) gönderir.
 
-Titan, devam eden işlerden bağımsız olarak `gracefulShutdownTimeout` süresi
-içinde zorunlu çıkış garantisi veren aşamalı bir kapatma koordinatörü ile
-bu üç durumu da yönetir.
+Titan, devam eden işlerden bağımsız olarak `gracefulShutdownTimeout` süresi içinde zorunlu çıkış garantisi veren aşamalı bir kapanma koordinatörüyle bu üç durumu da yönetir.
 
-## Hook tabanlı kapatma {#hook-driven-shutdown}
+## Kanca tabanlı kapanma {#hook-driven-shutdown}
 
-Çoğu sağlayıcı için kapatma görevlerini doğrudan kaydetmezsiniz; bunun yerine
-`OnStop` ve/veya `OnDestroy` arayüzlerini uygularsınız:
+Çoğu sağlayıcı için kapanma görevlerini doğrudan kaydetmezsiniz — `OnStop` ve/veya `OnDestroy` arayüzlerini uygularsınız:
 
 ```typescript
 @Service({ name: 'Orders' })
@@ -34,28 +31,26 @@ export class OrdersService implements OnStop, OnDestroy {
 }
 ```
 
-Kapatma koordinatörü önce `onStop` kancalarını ters bağımlılık sırasıyla,
-ardından `onDestroy` kancalarını aynı sırayla çalıştırır ve son olarak
-zorunlu çıkış garantisini devreye alır.
+Kapanma koordinatörü önce ters bağımlılık sırasıyla `onStop`, ardından aynı sırayla `onDestroy` yöntemlerini çalıştırır ve son olarak zorunlu çıkış garantisini uygular.
 
-## Kapatmayı tetikleme {#triggering-shutdown}
+## Kapanmayı tetikleme {#triggering-shutdown}
 
-| Kaynak                     | Etki                                                        |
-| -------------------------- | ----------------------------------------------------------- |
-| `await app.stop()`         | Programatik; reason = `ShutdownReason.Manual`               |
-| `SIGTERM`                  | Standart orkestratör durdurması; reason = `SIGTERM`         |
-| `SIGINT`                   | Ctrl-C; reason = `SIGINT`                                   |
-| `SIGHUP`                   | Yeniden yükleme; reason = `SIGHUP`                          |
-| Yakalanmamış istisna       | reason = `UncaughtException`                                |
-| İşlenmemiş Promise reddi   | reason = `UnhandledRejection`                               |
+| Kaynak                     | Etki                                                      |
+| -------------------------- | --------------------------------------------------------- |
+| `await app.stop()`         | Programatik; neden = `ShutdownReason.Manual`              |
+| `SIGTERM`                  | Standart orkestratör durdurması; neden = `SIGTERM`        |
+| `SIGINT`                   | Ctrl-C; neden = `SIGINT`                                  |
+| `SIGHUP`                   | Yeniden yükleme; neden = `SIGHUP`                         |
+| Yakalanmayan istisna       | neden = `UncaughtException`                               |
+| İşlenmeyen Promise reddi   | neden = `UnhandledRejection`                              |
 
-Nedenler (`ShutdownReason` enum'ından): `Manual`, `SIGTERM`, `SIGINT`,
+Nedenler (`ShutdownReason` enum'undan): `Manual`, `SIGTERM`, `SIGINT`,
 `SIGHUP`, `Signal`, `UncaughtException`, `UnhandledRejection`,
 `Timeout`, `Error`, `Reload`, `Upgrade`, `Maintenance`.
 
 ## `app.stop()` seçenekleri {#appstop-options}
 
-`IShutdownOptions` yapısı `{ timeout?, force?, graceful?, signal? }` şeklindedir:
+`IShutdownOptions`, `{ timeout?, force?, graceful?, signal? }` yapısındadır:
 
 ```typescript
 await app.stop({
@@ -65,51 +60,21 @@ await app.stop({
 });
 ```
 
-Doğrudan bir `app.stop()` çağrısı, kapatma görevi işleyicilerine ve
-`ShutdownComplete` olayına her zaman `ShutdownReason.Manual` bildirir. Diğer neden
-varyantları (`SIGTERM`, `Maintenance`, …), `stop()` üzerindeki bir `reason`
-alanından değil, dahili `shutdown(reason)` giriş noktasını çağıran sinyal veya
-programatik akıştan gelir.
+Doğrudan bir `app.stop()` çağrısı, kapanma görevi işleyicilerine ve `ShutdownComplete` olayına her zaman `ShutdownReason.Manual` bildirir. Neden varyantları (`SIGTERM`, `Maintenance`, …), `stop()` üzerindeki bir `reason` alanından değil, dahili `shutdown(reason)` giriş noktasını çağıran sinyal/programatik yoldan gelir.
 
-Sonlu ve pozitif bir `timeout` değeri ile `force` ayarlanmamış veya `false` iken
-doğrudan `app.stop({ timeout })` çağrıldığında Titan tek bir monotonik son tarih
-(`performance.now() + timeout`) hesaplar ve kalan bütçeyi tüm zarif durdurma
-aşamaları arasında paylaştırır: gelen Netron işlerinin boşaltılması, ters sıradaki
-durdurma hook'ları (`Math.min(remaining, hook.timeout)` ile sınırlı), kullanıcı
-kapatma görevleri, DI örneklerinin sonlandırılması, modül `onStop` ve `onDestroy`
-kancaları, Netron aktarım katmanının durdurulması, temizleme işleyicileri ve son
-günlük (logger) boşaltma turu. Olay döngüsünü (event loop) tıkayıp son tarihi
-tüketen senkron engellemeler kontrol geri döner dönmez tespit edilir; kapsayıcı
-imhası, modül sonlandırma, Netron durdurma veya temizleme sırasındaki zaman aşımı
-hataları yutulmak yerine dışarı fırlatılır ve sonraki temizleme işleyicileri
-başlatılmaz. `force: true` geçilmesi, her adım için en iyi çaba (best-effort)
-zaman aşımlarını korur. Sinyal tabanlı kapatma ise `gracefulShutdownTimeout`
-değerini (varsayılan `30_000` ms) kullanmaya devam eder.
+`app.stop({ timeout })` doğrudan sonlu pozitif bir `timeout` değeriyle ve `force` ayarlanmadan ya da `false` olarak çağrıldığında Titan tek bir monotonik son teslim zamanı (`performance.now() + timeout`) hesaplar ve bu kalan bütçeyi tüm kontrollü durdurma aşamaları arasında paylaştırır: gelen Netron işlerinin boşaltılması, ters sırada durdurma kancaları (`Math.min(remaining, hook.timeout)` ile sınırlandırılmış), kullanıcı kapanma görevleri, DI örneklerinin sonlandırılması, modül `onStop` ve `onDestroy` çağrıları, Netron aktarım katmanının durdurulması, temizleme işleyicileri ve son günlük (logger) boşaltma turu. Son teslim zamanını tüketen eşzamanlı olay döngüsü (event-loop) bloklamaları, kontrol geri döndüğü anda tespit edilir; kapsayıcı (container) imhası, modül sonlandırma, Netron durdurma veya temizleme sırasındaki süre aşımı hataları yutulmak yerine dışarı iletilir ve sonraki temizleme işleyicileri başlatılmaz. `force: true` geçilmesi, adım başına en iyi çaba (best-effort) zaman aşımlarını korur. Sinyal odaklı kapanma ise `gracefulShutdownTimeout` değerini (varsayılan `30_000` ms) kullanmaya devam eder.
 
 ## Netron işlerini boşaltma {#draining-netron-work}
 
-Sağlayıcı sonlandırmasından önce, gelen istek kapısı yeni çağrıları, özellik
-okuma/yazma işlemlerini ve Netron görevlerini `SHUTTING_DOWN` hatasıyla reddeder.
-Halihazırda kabul edilmiş işler, sonuçları veya hataları aktarım katmanına
-yazılana kadar sayılmaya devam eder. Boşaltma işleminin bir zaman sınırı vardır;
-kapatma süresini aşan bir işlemin tamamlanmasını garanti edemez.
+Sağlayıcı sonlandırılmadan önce, gelen istek kapısı yeni çağrıları, özellik okuma/yazma işlemlerini ve Netron görevlerini `SHUTTING_DOWN` ile reddeder. Halihazırda kabul edilmiş işler, sonuçları veya hataları aktarım katmanına yazılana kadar sayılmaya devam eder. Boşaltma işleminin bir son teslim zamanı vardır; kapanma süresini aşan bir işlemin tamamlanacağını garanti edemez.
 
-Bağlantı daha önce koparsa, bekleyen çağırıcılar istek zaman aşımını beklemek
-yerine paket kimliğiyle birlikte `TransportLostError` alır. Kaybolan bir yanıt,
-bir mutasyonun işlenip işlenmediğini göstermez. Netron bunu otomatik olarak
-yeniden yürütmez. İşlem kimliği veya durum üzerinden mutabakat sağlayın ve
-yalnızca uygulama tarafından tanımlanan bir idempotency sözleşmesi altında
-yeniden deneyin.
+Bağlantı daha önce koparsa, bekleyen çağırıcılar istek zaman aşımını beklemek yerine paket kimliğiyle birlikte `TransportLostError` alır. Kayıp bir yanıt, bir mutasyonun işlenip işlenmediğini göstermez. Netron bunu otomatik olarak yeniden oynatmaz. İşlem kimliğine veya duruma göre mutabakat sağlayın ve yalnızca uygulama tarafından tanımlanan bir idempotency (eşgüçlülük) sözleşmesi kapsamında yeniden deneyin.
 
-Netron'un durdurulması ayrıca tamamlanmamış el sıkışmaları (handshake) ve
-yeniden bağlanma zamanlayıcılarını da iptal eder. Uzun ömürlü akışlar ve olay
-abonelikleri kendi orijinal bağlantılarına aittir ve açıkça yeniden açılmalıdır;
-mesajların o bağlantıdan sonra da korunması gerekiyorsa kalıcı bir günlük
-(journal) veya outbox kullanın.
+Netron'ı durdurmak ayrıca tamamlanmamış el sıkışmaları ve yeniden bağlanma zamanlayıcılarını da iptal eder. Uzun ömürlü akışlar ve olay abonelikleri özgün bağlantılarına aittir ve açıkça yeniden açılmalıdır; mesajların o bağlantıdan bağımsız olarak kalıcı olması gerektiğinde dayanıklı bir günlük (journal) veya outbox kullanın.
 
-## Özel kapatma görevleri {#custom-shutdown-tasks}
+## Özel kapanma görevleri {#custom-shutdown-tasks}
 
-Tek bir sağlayıcıya ait olmayan görevleri doğrudan uygulamaya kaydedin:
+Tek bir sağlayıcıya ait olmayan görevler için bunları doğrudan uygulamaya kaydedin:
 
 ```typescript
 import { ShutdownPriority } from '@omnitron-dev/titan';
@@ -128,64 +93,77 @@ app.registerShutdownTask({
 app.unregisterShutdownTask('audit.flush');
 ```
 
-`ShutdownPriority` sayısal bir enum'dır (düşük değer = önce çalışır):
+`ShutdownPriority` sayısal bir enum'dur (düşük = önce çalışır):
 `First (0)`, `VeryHigh (10)`, `High (20)`, `AboveNormal (30)`,
 `Normal (50)`, `BelowNormal (70)`, `Low (80)`, `VeryLow (90)`,
 `Last (100)`.
 
-### Tamamlanma ve zaman sınırları {#completion-and-deadlines}
+### Tamamlanma ve son teslim zamanları {#completion-and-deadlines}
 
-Reddedilen (reject) bir kapatma işleyicisi tamamlanmış sayılır. Kritik değilse
-Titan hatayı kaydeder ve temizlemeye devam eder. Zaman sınırı dolan bir işleyici
-ise hala yazma yapıyor veya bağımlılıkları kullanıyor olabilir. Bu sonuç,
-`critical` değeri `false` olsa bile tamamlanmamış kapatma olarak kabul edilir:
-sonraki görevler ve imha aşamaları başlatılmaz ve kapatma işlemi
-`LifecycleTimeoutError` ile reddedilir. Bağımsız bir denetleyici sıfır olmayan
-bir çıkış koduyla sonlanır. Başarısız aşamalar `phase-finish` olayı yayımlamaz.
+Promise'i reddeden bir kapanma işleyicisi tamamlanmış sayılır. Kritik değilse Titan hatayı kaydeder ve temizlemeye devam eder. Son teslim zamanı dolan bir işleyici ise hâlâ yazma işlemi yapıyor veya bağımlılıkları kullanıyor olabilir. `critical` değeri `false` olsa bile bu sonuç eksik kapanmadır: sonraki görevler ve imha aşamaları başlamaz ve kapanma `LifecycleTimeoutError` ile reddedilir. Bağımsız bir denetleyici sıfır olmayan bir çıkış koduyla sonlanır. Başarısız aşamalar `phase-finish` olayı yaymaz.
 
-Halihazırda kabul edilmiş paralel görevler aşama bütçesi içinde birleştirilir.
-Sıralı görevler, monotonik `performance.now()` zamanlaması kullanılarak kalan
-aşama bütçesini doğrudan alır (varsa daha kısa bir görev zaman aşımıyla
-sınırlanır); bir sıralı görev başlamadan önce aşama bütçesi dolarsa,
-`LifecycleController` `taskName` olmadan `phase-timeout` yayar ve
-`LifecycleTimeoutError` fırlatır; bir görevin sınırını aşan senkron engellemeler
-de sonuçlanma anında aynı şekilde raporlanır. Kritik hatalar kök nedenlerini
-korur; birden fazla hata bir araya getirilir. Application, ikinci bir zamanlayıcı
-veya telemetri olaylarından çıkarım yapmadan aynı denetleyici sonucunu kullanır.
-Çağırıcılar, ister bağımsız denetleyiciyi ister Application kapatma görevlerini
-kullansınlar aynı tamamlanma sözleşmesini alır.
+Halihazırda kabul edilmiş paralel görevler aşama bütçesi içinde beklenir. Sıralı görevler, monotonik `performance.now()` zamanlaması kullanılarak kalan aşama bütçesini doğrudan alır (daha kısa bir görev zaman aşımı varsa onunla sınırlandırılır); sıralı bir görev başlamadan önce aşama bütçesi dolarsa `LifecycleController`, `taskName` olmadan `phase-timeout` yayar ve `LifecycleTimeoutError` fırlatır; bir görevin sınırını aşan eşzamanlı bloklama da tamamlanma anında aynı şekilde raporlanır. Kritik hatalar nedenlerini korur; birden fazla hata birleştirilir. Application, ikinci bir zamanlayıcı veya telemetri olaylarından çıkarım yapmadan aynı denetleyici sonucunu kullanır. Çağırıcılar ister bağımsız denetleyiciyi ister Application kapanma görevlerini kullansın, aynı tamamlanma sözleşmesini alır.
 
-Bir zaman sınırı keyfi JavaScript yürütmesini sonlandıramaz veya uzak bir yazma
-işlemini geri alamaz. Gömülü barındırıcılar (embedded host) tamamlanmamış
-kapatmayı bir hata olarak ele almalı ve tamamlanmamış işlerin hala erişebileceği
-kaynakları yeniden kullanmaktan veya imha etmekten kaçınmalıdır. Açık zorunlu
-durdurma politikası zarif tamamlanmadan ayrıdır. Alıcı kanıtı veya bir
-idempotency sözleşmesi olmadan zaman aşımına uğramış bir iş etkisini yeniden
-denemeyin.
+Bir son teslim zamanı rastgele JavaScript kodunu sonlandıramaz veya uzak bir yazma işlemini geri alamaz. Gömülü ana ortamlar (embedded hosts), eksik kapanmayı bir hata olarak değerlendirmeli ve tamamlanmamış işlerin hâlâ erişebileceği kaynakları yeniden kullanmaktan ya da imha etmekten kaçınmalıdır. Açık zorunlu durdurma politikası kontrollü tamamlanmadan ayrıdır. Zaman aşımına uğramış bir iş etkisini, alıcı kanıtı veya bir idempotency sözleşmesi olmadan yeniden denemeyin.
+
+## Bağımsız `LifecycleController` (`@omnitron-dev/titan/lifecycle`) {#standalone-lifecycle-controller}
+
+Tam bir Titan `Application` başlatmayan betikler ve worker süreçleri, aynı aşamalı kapanma koordinatörünü doğrudan `@omnitron-dev/titan/lifecycle` paketinden (`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecycleControllerOptions`, `LifecyclePhase`, `LifecyclePhaseEvent`) kullanabilir:
+
+```typescript
+import {
+  LifecycleController,
+  LifecycleTimeoutError,
+  bucketOf,
+} from '@omnitron-dev/titan/lifecycle';
+
+const lifecycle = new LifecycleController({
+  bucketTimeoutMs: 10_000,
+  totalTimeoutMs: 30_000,
+  onPhaseEvent: (ev) => {
+    console.info(ev.phase, ev.kind);
+  },
+});
+
+const drainPhase = bucketOf(20); // maps numeric priority to its LifecyclePhase bucket
+lifecycle.register({
+  id: 'drain-worker',
+  name: `drain-worker (${drainPhase})`,
+  priority: 20,
+  handler: async () => {
+    // flush buffers and close connections
+  },
+});
+
+lifecycle.installSignalHandlers();
+
+export async function stopWorker() {
+  try {
+    await lifecycle.shutdown('manual');
+  } catch (err) {
+    if (err instanceof LifecycleTimeoutError) throw err;
+    throw err;
+  }
+}
+```
+
+Testlerde `LifecycleController`'ın test çalıştırıcı sürecini sonlandırmak yerine çıkış kodunu raporlaması için `setExitOverride(fn)` kullanın.
 
 ## Zorunlu çıkış garantisi {#the-hard-exit-guarantee}
 
-Koordinatör, tüm kapatma süreci için bir bekçi (watchdog) zamanlayıcısı çalıştırır:
+Koordinatör, tüm kapanma süreci için bir gözcü (watchdog) zamanlayıcısı çalıştırır:
 
 ```typescript
 gracefulShutdownTimeout: 30_000  // default
 ```
 
-Kapatma tamamlanmadan zamanlayıcı tetiklenirse süreç sıfır olmayan bir çıkış
-koduyla sonlanır. Hatalı davranan bir işleyici süreci sonsuza dek ayakta tutamaz.
+Zamanlayıcı, kapanma tamamlanmadan tetiklenirse süreç sıfır olmayan bir çıkış koduyla sonlanır. Hatalı davranan bir işleyici süreci sonsuza kadar ayakta tutamaz.
 
-> **Bu neden önemlidir.** Yarı kapalı bir bağlantı nedeniyle askıda kalan tek bir
-> `await db.disconnect()` çağrısı tüm süreci kilitleyebilir. Üretim ortamında bu,
-> orkestratörün yeniden başlatma döngüsünün takılması, dağıtımın askıda kalması ve
-> nöbetçi ekibe çağrı gitmesi anlamına gelir. Zorunlu çıkış kesinlikle daha iyidir:
-> zorla kapatma kurtarılabilir bir durumdur, ancak süresiz bir kilitlenme değildir.
+> **Bu neden önemlidir.** Bağlantının yarı kapalı olması nedeniyle askıda kalan tek bir `await db.disconnect()` çağrısı tüm süreci kilitleyebilir. Üretimde bu, orkestratörün yeniden başlatma döngüsünün durması, dağıtımın takılı kalması ve nöbetçi ekibe çağrı gitmesi anlamına gelir. Zorunlu çıkış kesinlikle daha iyidir: zorunlu çıkış telafi edilebilir, belirsiz süreli askıda kalma ise edilemez.
 
-## Otomatik bağlamayı devre dışı bırakma {#disabling-auto-binding}
+## Otomatik sinyal bağlamayı devre dışı bırakma {#disabling-auto-binding}
 
-Titan'ı daha büyük bir Node.js süreci içine (test koşucusu, başka bir framework,
-bir Electron renderer) gömüyorsanız `disableGracefulShutdown: true` ayarlayın.
-Titan sinyal işleyicilerini bağlamayacaktır; `app.stop()` çağrısını kendiniz
-yaparsınız.
+Titan'ı daha büyük bir Node.js sürecinin (test çerçevesi, başka bir framework, bir Electron renderer) içine gömerseniz `disableGracefulShutdown: true` ayarlayın. Titan sinyal işleyicilerini bağlamaz; `app.stop()` çağrısını kendiniz yaparsınız.
 
 ```typescript
 const app = await Application.create({
@@ -196,20 +174,17 @@ const app = await Application.create({
 
 ## Gözlemlenebilirlik {#observability}
 
-Kapatma koordinatörü, Application olay veri yolu üzerinden şu olayları yayımlar:
+Kapanma koordinatörü Application olay veriyolu (event bus) üzerinden şu olayları yayar:
 
-| Olay                                    | Yük (Payload)                                 |
-| --------------------------------------- | --------------------------------------------- |
-| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`                         |
-| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                                    |
-| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`                             |
-| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`                         |
-| `ApplicationEvent.ShutdownError`        | `{ reason, error }`                           |
+| Olay                                    | Yük                        |
+| --------------------------------------- | -------------------------- |
+| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`      |
+| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                 |
+| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`          |
+| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`      |
+| `ApplicationEvent.ShutdownError`        | `{ reason, error }`        |
 
-Aşama bazlı zamanlama bilgileri `ApplicationEvent.LifecyclePhaseEvent` (`phase`,
-`kind` ve zamanlama alanlarına sahip bir `LifecyclePhaseEvent`) üzerinden akar;
-süre histogramlarının eklenmesi gereken yer burasıdır. Üretimde kapatma
-sonuçlarını kaydetmek için abone olun:
+Aşama başına zamanlama verileri, süre histogramlarının ait olduğu yer olan `ApplicationEvent.LifecyclePhaseEvent` (içinde `phase`, `kind` ve zamanlama alanları bulunan bir `LifecyclePhaseEvent`) üzerinden akar. Kapanma sonuçlarını kaydetmek için üretimde buna abone olun:
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
@@ -219,16 +194,7 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
 
 ## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **`onStop`/`onDestroy` dışında uzun süren işler.** Kapatma sırasında
-  temizlenmesi gereken her şey `setTimeout` ile başlatılmak yerine yaşam döngüsü
-  arayüzleri aracılığıyla bağlanmalıdır.
-- **Kapatma görevlerinde hataları yakalayıp devam etmek.** Başarısız olan bir
-  görev sessizce hatayı yutmak yerine başarısız olmalıdır (ve koordinatörün devam
-  etmesine veya durumu üst seviyeye taşımasına izin vermelidir). Koordinatör
-  hataları zaten izole eder.
-- **Kapatma sırasında yeni asenkron işler başlatmak.** Framework, döndürmediğiniz
-  promise'leri bekleyemez. Kapatma sırasında `setTimeout` ile bir iş başlatırsanız
-  zorunlu çıkışta sonlandırılır.
-- **Uzun süreli engelleyici senkron kod.** Koordinatör yalnızca asenkron işleri
-  zaman aşımına uğratabilir. 30 saniyelik senkron bir CPU döngüsü kesintiye
-  uğratılamaz.
+- **`onStop`/`onDestroy` dışında uzun süren işler çalıştırmak.** Kapanma sırasında temizlenmesi gereken her şey `setTimeout` ile başlatılmak yerine yaşam döngüsü arayüzleri aracılığıyla bağlanmalıdır.
+- **Kapanma görevlerinde hataları yakalayıp devam etmek.** Başarısız olan bir görev hatayı sessizce yutmak yerine başarısız olmalıdır (böylece koordinatör devam edebilir veya hatayı yukarı iletebilir). Koordinatör hataları zaten izole eder.
+- **Kapanma sırasında yeni eşzamansız işler başlatmak.** Çerçeve, döndürmediğiniz Promise'leri bekleyemez. Kapanma sırasında `setTimeout` ile bir iş başlatırsanız zorunlu çıkışta sonlandırılır.
+- **Uzun süre bloklayan eşzamanlı kod.** Koordinatör yalnızca eşzamansız işleri zaman aşımına uğratabilir. 30 saniyelik eşzamanlı bir CPU döngüsü kesintiye uğratılmaz.

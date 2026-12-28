@@ -6,7 +6,7 @@ title: "Clúster + Flota"
 description: "Omnitron multinodo: elección de líder, replicación de estado y operaciones de flota."
 locale: "es"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Clúster + flota {#cluster-fleet}
@@ -597,7 +597,7 @@ los recibos del nodo antes de reintentar una operación parcial.
   por lotes con una cadencia nominal de extracción del maestro de 15 s. Para coordinación
   entre daemons en tiempo real, usa RPC directo hacia el servicio
   correspondiente.
-- **Editar el `state.json` de un esclavo esperando que se propague.**
+- **Editar el `data/daemon-state.db` de un esclavo esperando que se propague.**
   Los esclavos dependen de la configuración del maestro. Las ediciones se sobrescriben en la
   siguiente sincronización.
 

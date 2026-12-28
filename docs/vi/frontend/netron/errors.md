@@ -6,7 +6,7 @@ title: "Xử lý lỗi"
 description: "Lỗi định kiểu qua đường truyền, phân loại thử lại, các mẫu khôi phục."
 locale: "vi"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Xử lý lỗi {#error-handling}
@@ -336,7 +336,7 @@ sẽ đi qua luồng `error` tiêu chuẩn của `useQuery`.
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -395,7 +395,7 @@ chúng không phải là lỗi phần mềm (bug).
   con người đọc; mã lỗi mới ổn định.
 - **Hiển thị lỗi cấp trường ngay cạnh trường đó**; lỗi cấp biểu mẫu
   ở phía trên biểu mẫu; lỗi tạm thời/chạy nền trong toast.
-- **Gắn `SentryMiddleware` một lần** để báo cáo toàn cục; để
+- **Gắn `sentryMiddleware` một lần** để báo cáo toàn cục; để
   từng nơi gọi tự xử lý giao diện.
 - **Kết hợp thử lại với circuit breaker.** Cấu hình
   `RetryManager` kèm `circuitBreaker` để việc thử lại không khuếch đại

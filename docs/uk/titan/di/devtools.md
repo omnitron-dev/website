@@ -6,7 +6,7 @@ title: "Інструменти розробника DevTools"
 description: "Інспектування контейнера під час виконання — граф залежностей, продуктивність, знімки стану."
 locale: "uk"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # Інтроспекція контейнера {#container-introspection}
@@ -75,7 +75,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

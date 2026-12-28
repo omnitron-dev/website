@@ -45,7 +45,11 @@ function SelectionLabel() {
 ```
 
 Outside React, use the returned store's `getState()` and `subscribe()`.
-Call the unsubscribe function when the consumer is disposed.
+Call the unsubscribe function when the consumer is disposed. Wrap any store
+with `createSelectors(store)` to generate typed `.use.<field>()` selector hooks
+automatically. `createPrismStore` prefixes persistence keys as `prism-${name}`
+automatically; use `PersistedStore.initializeDefaults(defaults)` and
+`getDefaultSettings()` when bootstrapping settings defaults.
 
 ## Built-in stores {#built-in-stores}
 

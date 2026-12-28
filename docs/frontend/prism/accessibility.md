@@ -9,9 +9,12 @@ description: Vision simulation, keyboard interaction and accessible composition 
 
 Prism's accessibility subpath exports **vision simulation** tools:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` and
-`VISION_MODE_OPTIONS`. It does not export a general ARIA utility library.
-Component accessibility also depends on the labels, semantics and focus
-behaviour supplied by the application.
+`VISION_MODE_OPTIONS`. General ARIA, skip-link, focus and keyboard helpers
+live on `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
+`announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
+`combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown`, and
+`useOverlayFocusReturn`). Component accessibility also depends on the labels,
+semantics and focus behaviour supplied by the application.
 
 ## Simulate colour perception {#simulate-colour-perception}
 

@@ -3,47 +3,47 @@ sidebar_position: 1
 id: "pl/frontend/prism/index"
 slug: "/pl/docs/frontend/prism"
 title: "Przegląd"
-description: "System projektowy dla produkcyjnych frontendów React — MUI v9 + Prism."
+description: "System projektowania dla produkcyjnych frontendów React — MUI v9 + Prism."
 locale: "pl"
 canonicalId: "frontend/prism/index"
-canonicalSha256: "7fb0161d9c03dbd3"
+canonicalSha256: "cfd1734b680c39f6"
 ---
 
 # Prism {#prism}
 
-<code>@omnitron-dev/prism</code> to system projektowy. Gotowe, świadome motywu
-komponenty oraz całe bloki interfejsu użytkownika do budowania produkcyjnych
-frontendów React — oparty na **MUI v9** + **React 19**, zintegrowany z
-**react-hook-form + zod** i gotowy do pracy z **Vite / Next / Remix** od razu
-po zainstalowaniu.
+<code>@omnitron-dev/prism</code> to nasz system projektowania. Gotowe,
+świadome motywu komponenty oraz całe bloki UI do budowania
+produkcyjnych frontendów w React — oparte na **MUI v9** + **React 19**,
+zintegrowane z **react-hook-form + zod** i gotowe do użycia od razu w **Vite /
+Next / Remix**.
 
 ```bash
 pnpm add @omnitron-dev/prism
 ```
 
-W przypadku React Server Components umieść providery oraz interaktywne komponenty
-Prism na granicy klienta. Opublikowane punkty wejścia UI deklarują dyrektywę
-`"use client"`. Do wywołań HTTP po stronie serwera zaimportuj bezpośrednio
-`@omnitron-dev/prism/http`.
+W przypadku React Server Components umieść providery oraz interaktywne komponenty Prism
+na granicy klienta. Opublikowane punkty wejścia UI deklarują `"use client"`.
+Do wywołań HTTP po stronie serwera zaimportuj bezpośrednio `@omnitron-dev/prism/http`.
 
 :::tip{title="Idiomy React 19 + MUI v9"}
-Prism wykorzystuje najnowsze wzorce obu bibliotek bazowych:
+Prism wykorzystuje najnowsze wzorce z obu projektów nadrzędnych:
 
-- **Brak `forwardRef`** — React 19 przekazuje `ref` bezpośrednio przez
-  propsy, dlatego każdy komponent przyjmuje `ref` jako zwykły prop.
-- **API `slotProps`** — następca w v9 dla przestarzałych rodzin propsów
+- **Brak `forwardRef`** — React 19 przekazuje `ref` bezpośrednio przez propsy,
+  więc każdy komponent przyjmuje `ref` jako zwykły prop.
+- **API `slotProps`** — następca w v9 dla starszych rodzin propsów
   `InputProps={...}` / `MenuProps={...}` / `TabIndicatorProps={...}` /
   `BackdropProps={...}` / `componentsProps={...}`.
-- **Zunifikowany `<Grid>` z `size={{ xs, sm, md }}`** — skrócona składnia
-  `<Grid item xs={...}>` z v1 została usunięta.
-- **Klasy pozycyjne dla zgrupowanych kontrolek** — `ToggleButtonGroup` oraz
-  `ButtonGroup` oznaczają komponenty potomne klasami `firstButton` /
-  `middleButton` / `lastButton`; nadpisania motywu kierują się na te klasy
-  zamiast przestarzałego selektora sąsiada `:not(:first-of-type)`.
+- **Ujednolicony `<Grid>` z `size={{ xs, sm, md }}`** — skrótowy zapis
+  `<Grid item xs={...}>` z v1 został usunięty.
+- **Klasy pozycyjne dla grupowanych kontrolek** —
+  `ToggleButtonGroup` oraz `ButtonGroup` oznaczają elementy potomne klasami
+  `firstButton` / `middleButton` / `lastButton`; nadpisania motywu
+  odwołują się do tych klas zamiast przestarzałego selektora sąsiadów
+  `:not(:first-of-type)`.
 
 Zobacz [Komponenty → Referencje (React 19)](./components.md#refs-react-19)
-oraz [Komponenty → Propsy slotów MUI v9](./components.md#mui-v9-slot-props),
-aby zapoznać się ze ściągawką migracyjną po stronie konsumenta.
+oraz [Komponenty → Właściwości slotów w MUI v9](./components.md#mui-v9-slot-props),
+aby skorzystać ze ściągawki migracyjnej po stronie konsumenta.
 :::
 
 ## Trzy warstwy API {#three-layers-of-api}
@@ -64,66 +64,67 @@ flowchart LR
 
 Wybierz poziom dopasowany do swoich potrzeb:
 
-- [**Bloki**](./blocks.md) — skopiuj `<DashboardBlock>`, wypełnij sloty
-  i wdróż gotowy ekran.
-- [**Układy**](./layouts.md) — zachowaj pełną kontrolę nad routingiem; użyj
+- [**Bloki**](./blocks.md) — skopiuj `<DashboardBlock>`, wypełnij
+  sloty i wdróż ekran.
+- [**Układy**](./layouts.md) — zarządzaj routingiem samodzielnie; użyj
   `<DashboardLayout>` jako szkieletu aplikacji.
 - [**Komponenty**](./components.md) — składaj interfejs z `<Card>` /
   `<Table>` / `<Drawer>`.
-- [**Motyw**](./theme.md) — paleta, typografia, cienie, gęstość oraz tryb
-  ciemny.
-- [**Formularze**](./forms.md) — formularze oparte na schematach z użyciem
-  `<Field>` + `SchemaProvider`.
-- [**Katalog hooków**](./hooks-catalog.md) — wszystkie 48 hooków Reacta.
+- [**Motyw**](./theme.md) — paleta, typografia, cienie,
+  gęstość i tryb ciemny.
+- [**Formularze**](./forms.md) — formularze świadome schematu z `<Field>` +
+  `SchemaProvider`.
+- [**Katalog hooków**](./hooks-catalog.md) — wszystkie 55 hooków React.
 - [**Mapy**](./maps.md) — samodzielnie hostowana mapa MapLibre, znaczniki,
-  selektor punktów oraz warstwa zasięgu.
+  selektor punktów i warstwa zasięgu.
 
 ## Eksporty podścieżek {#subpath-exports}
 
 Publiczne podścieżki są jawnymi eksportami pakietu z odpowiadającymi im
-deklaracjami JavaScript i TypeScript. Dostępne są na przykład
-`./components/card`, `./components/table`, `./components/tabs`,
-`./components/chart` oraz `./components/map`. Sam katalog źródłowy nie tworzy
-publicznej ścieżki importu; nie ma eksportów wieloznacznych (wildcard) dla
-komponentów.
+deklaracjami JavaScript i TypeScript. Dostępne są na przykład `./components/card`,
+`./components/table`, `./components/tabs`, `./components/chart` oraz
+`./components/map`. Sam katalog źródłowy nie tworzy publicznej ścieżki importu;
+nie ma eksportów komponentów z użyciem symboli wieloznacznych (wildcard).
 
-Nazwane importy z głównego punktu wejścia lub `./components` odrzucają
-nieużywane moduły komponentów. Zaimportowanie `Card` nie zatrzymuje w paczce
-edytora, map ani silników wykresów. Wybierz publiczną podścieżkę, gdy poprawia
-to przejrzystość granicy leniwego ładowania (lazy-loading) trasy. Edytory,
-mapy, dokumenty badawcze oraz selektory emoji powinny ładować się wraz z
-trasami, które z nich korzystają.
+Nazwane importy z katalogu głównego lub z `./components` odrzucają nieużywane
+moduły komponentów. Zaimportowanie `Card` nie dołącza do paczki edytora, map ani
+silników wykresów. Wybierz publiczną podścieżkę wtedy, gdy poprawia to czytelność
+granicy leniwego ładowania (lazy loading) dla danej trasy. Edytory, mapy,
+dokumenty badawcze oraz selektory emoji powinny ładować się razem z trasami,
+które z nich korzystają.
 
-Jawnie importuj udokumentowane wpisy `styles.css` dla komponentów wymagających
-CSS; style te zachowują efekty uboczne (side-effects) i przetrwają optymalizację
-produkcyjną. Rejestracja ustawień regionalnych kalendarza pozostaje przy jego
-komponencie. CI buduje aplikacje konsumenckie z rzeczywistego archiwum pakietu
-i weryfikuje zarówno usuwanie nieużywanych zależności, jak i zachowanie
-zależności kalendarza, map oraz arkuszy stylów. Uruchom `pnpm check:packages`
-po zbudowaniu przestrzeni roboczej, aby powtórzyć tę weryfikację. Rozmiar
-końcowych chunków aplikacji mierz osobno: zależy on od wybranych komponentów,
-zależności równorzędnych (peers) oraz granic tras.
+Importuj udokumentowane wpisy `styles.css` jawnie w przypadku komponentów,
+które wymagają CSS; style te zachowują efekty uboczne i przetrwają optymalizację
+produkcyjną. Rejestracja lokalizacji kalendarza pozostaje przy powiązanym z nią
+komponencie. CI buduje konsumentów z rzeczywistego archiwum pakietu i weryfikuje
+zarówno usuwanie nieużywanych zależności, jak i zachowanie zależności kalendarza,
+mapy oraz arkuszy stylów. Uruchom `pnpm check:packages` po zbudowaniu przestrzeni
+roboczej, aby powtórzyć tę kontrolę. Rozmiar docelowych chunków aplikacji mierz
+oddzielnie — zależy on od wybranych komponentów, zależności peer oraz granic tras.
 
 
 | Podścieżka | Co eksportuje |
 | ---------- | ------------- |
 | `@omnitron-dev/prism` | Nazwane importy z całego publicznego API; nieużywane moduły są odrzucane |
-| `@omnitron-dev/prism/theme` | `createPrismTheme()`, paleta, typografia, cienie, presety |
-| `@omnitron-dev/prism/core` | `<PrismProvider>`, `<ProviderStack>`, prymitywy kontekstu |
+| `@omnitron-dev/prism/ui` | Wyselekcjonowane prymitywy MUI v9, `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `Scrollbar` oraz `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
+| `@omnitron-dev/prism/theme` | `createPrismTheme()`, paleta, typografia, cienie, presety i narzędzia do obsługi kolorów |
+| `@omnitron-dev/prism/identity` | Współdzielone nadpisania motywu marki Omnitron (`omnitronTheme`), tokeny oraz `<OmnitronMark>` / `<OmnitronBrand>` / `<OmnitronSplash>` |
+| `@omnitron-dev/prism/icons` | `PrismIconProvider`, `ThemeModeIcon`, `createPrismIcon`, `DuotoneIcon` oraz ponad 45 ikon semantycznych |
+| `@omnitron-dev/prism/core` | `<PrismProvider>`, `<ProviderStack>`, kombinatory providerów (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), pomocniki ARIA (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
 | `@omnitron-dev/prism/layouts` | `<DashboardLayout>`, `<AuthCenteredLayout>` / `<AuthSplitLayout>` / `<AuthSimpleLayout>`, `<LayoutProvider>` |
-| `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>` |
-| `@omnitron-dev/prism/components` | Nazwane importy z katalogu komponentów |
+| `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext` |
+| `@omnitron-dev/prism/components` | Nazwane importy z katalogu komponentów (oraz 30 podścieżek dla pojedynczych komponentów w `/components/*` — zobacz [Katalog komponentów](./components.md#opt-in-component-imports) — a także podścieżki `styles.css` z efektami ubocznymi dla `chart`, `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
 | `@omnitron-dev/prism/components/card` | `Card`, `CardSection`, `StatCard` |
-| `@omnitron-dev/prism/components/table` | `Table`, `useTable` |
-| `@omnitron-dev/prism/components/map` | Mapa MapLibre, znaczniki, warstwy i wyszukiwanie miejsc |
-| `@omnitron-dev/prism/components/editor` | Sam `<Editor>`, jako osobny chunk |
-| `@omnitron-dev/prism/components/emoji-picker` | Sam `<EmojiPicker>` — zbiór danych ma ~80 kB gz |
-| `@omnitron-dev/prism/forms` | Pomocniki formularzy opartych na schematach |
-| `@omnitron-dev/prism/hooks` | 48 hooków Reacta |
-| `@omnitron-dev/prism/state` | Fabryka magazynów oparta na Zustand |
-| `@omnitron-dev/prism/accessibility` | Provider symulacji wzroku oraz kontrolki |
-| `@omnitron-dev/prism/netron` | Wstępnie skonfigurowane powiązania uwierzytelniania i UI dla Netron |
-| `@omnitron-dev/prism/http` | Pomocniki zapytań HTTP |
+| `@omnitron-dev/prism/components/table` | `Table`, `useTable`, `CursorPagination` |
+| `@omnitron-dev/prism/components/map` | Mapa MapLibre, znaczniki, warstwy (`MapSource`, `MapLayer`, `MapPopup`, `useMap`) oraz wyszukiwanie miejsc |
+| `@omnitron-dev/prism/components/editor` | Sam komponent `<Editor>`, wydzielony jako osobny chunk |
+| `@omnitron-dev/prism/components/emoji-picker` | Sam komponent `<EmojiPicker>` — zbiór danych ma ~80 kB po gzip |
+| `@omnitron-dev/prism/forms` | Pomocniki do formularzy świadomych schematu (`schemaUtils`, `testSchema`) |
+| `@omnitron-dev/prism/hooks` | Wszystkie 55 hooków React |
+| `@omnitron-dev/prism/state` | Fabryka magazynów stanu oparta na Zustand (`createPrismStore`, `createPersistedStore`, `createSelectors`) |
+| `@omnitron-dev/prism/accessibility` | Provider symulacji wad wzroku oraz kontrolki |
+| `@omnitron-dev/prism/netron` | Ujednolicony klient RPC Netron, strażnicy uwierzytelniania, UI połączenia (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), transporty tokenów i hooki |
+| `@omnitron-dev/prism/http` | Pomocniki do zapytań HTTP (`createHttpClient`, `HttpClient`) |
 | `@omnitron-dev/prism/cli` | Pomocniki CLI (używane przez plik binarny `prism`) |
 
 Tree-shaking działa na każdej podścieżce — importuj najmniejszy zakres,
@@ -147,29 +148,35 @@ function App() {
 }
 ```
 
-`<PrismProvider>` sam buduje motyw — nie wywołujesz `createPrismTheme()` i nie
-przekazujesz go ręcznie, nie ma też propa `theme`, do którego można by go
-przekazać. Provider odczytuje magazyn ustawień (utrwalony, więc wybory
-użytkownika przetrwają przeładowanie strony), dla nieustawionych opcji sięga po
-`defaultSettings`, rozwiązuje `mode: 'system'` względem preferencji systemu
-operacyjnego i wywołuje `createPrismTheme()` z uzyskanym wynikiem. Konsola
-Omnitron dostarcza `mode`, `preset` oraz `direction` przez ten interfejs
-ustawień.
+`<PrismProvider>` sam buduje motyw — nie wywołujesz
+`createPrismTheme()` i nie przekazujesz wyniku dalej, ani nie ma propa
+`theme`, do którego można by go podać. Provider odczytuje magazyn ustawień
+(utrwalony, dzięki czemu własne wybory użytkownika przetrwają przeładowanie),
+dla nieustawionych wartości sięga do `defaultSettings`, rozwiązuje
+`mode: 'system'` względem preferencji systemu operacyjnego i wywołuje
+`createPrismTheme()` z otrzymanym wynikiem. Konsola Omnitron dostarcza
+`mode`, `preset` oraz `direction` poprzez ten interfejs ustawień.
 
-`defaultSettings` przyjmuje `mode`, `preset`, `direction`, `primaryColor`,
-`contrast`, `fontSize`, `fontFamily` oraz `navLayout`. Do bezpośrednich
-modyfikacji na poziomie MUI użyj `themeOverrides`, które jest łączone z
-wygenerowanym motywem; `config` przenosi konfigurację niezwiązaną z motywem.
-`createPrismTheme()` jest eksportowane do budowania motywu poza providerem
-(samodzielne drzewo MUI, test migawkowy), a nie do przekazywania go z powrotem
-do providera.
+`defaultSettings` akceptuje `mode`, `preset`, `direction`,
+`primaryColor`, `contrast`, `fontSize`, `fontFamily` oraz
+`navLayout`. W przypadku potrzeby obejścia ustawień na poziomie MUI użyj
+`themeOverrides`, które jest scalane z wygenerowanym motywem; `config`
+przenosi konfigurację niezwiązaną z motywem. Funkcja `createPrismTheme()`
+jest eksportowana do budowania motywu poza providerem (samodzielne drzewo MUI,
+test migawkowy), a nie do przekazywania go z powrotem do providera.
 
-Poza samym motywem provider konfiguruje `ThemeProvider` z MUI, `CssBaseline`,
-host powiadomień (snackbar), rejestr ikon oraz kontekst lokalizacji
-(`dateAdapterLocale`, `dateLocaleText`).
+Poza samym motywem provider konfiguruje `CacheProvider` z Emotion,
+`ThemeProvider` z MUI, `PrismContext`, `LocalizationProvider` z dayjs
+(`dateAdapterLocale`, `dateLocaleText`), globalne style filtrów wad wzroku
+oraz `CssBaseline`. **Nie** montuje on natomiast `<SnackbarProvider>` ani
+`<PrismIconProvider>` — zamontuj `<SnackbarProvider>` jawnie, gdy wywołujesz
+`useSnackbar()`, a `<PrismIconProvider>`, gdy nadpisujesz rodzinę ikon
+semantycznych.
 
-W bardziej rozbudowanych aplikacjach użyj `<ProviderStack>`, aby czysto
-ułożyć wiele providerów warstwowo:
+W bardziej rozbudowanych aplikacjach użyj `<ProviderStack>` (lub
+`composeProviders`, `createProviderStack`, `conditionalProvider`,
+`filterProviders`, `withProviderProps` z `@omnitron-dev/prism/core`), aby
+czysto układać wiele providerów warstwowo:
 
 ```tsx
 <ProviderStack
@@ -186,10 +193,10 @@ ułożyć wiele providerów warstwowo:
 
 ## Zarządzanie stanem — `createPrismStore` / `createPersistedStore` {#state-management--createprismstore--createpersistedstore}
 
-Prism dostarcza fabryki magazynów oparte na Zustand (z wbudowanymi Immer +
-DevTools + opcjonalną persystencją w localStorage). Użyj `createPrismStore`
-do ogólnego stanu oraz `createPersistedStore` do stanu utrwalanego z obsługą
-migracji wersji:
+Prism dostarcza fabryki magazynów oparte na Zustand (z wbudowanym Immer +
+DevTools + opcjonalną persystencją w localStorage). Użyj
+`createPrismStore` dla ogólnego stanu oraz `createPersistedStore`
+dla stanu utrwalonego z migracjami świadomymi wersji:
 
 ```tsx
 import { createPrismStore } from '@omnitron-dev/prism/state';
@@ -228,21 +235,21 @@ export const useSettings = createPersistedStore<SettingsState>(
 );
 ```
 
-Gdy podbijesz `version`, utrwalony stan ze starszych wersji przechodzi przez
-`migrate` przed jego załadowaniem. (Zobacz też pomocniki wersjonowanych
-ustawień w `@omnitron-dev/prism/state`.)
+Gdy zwiększysz `version`, utrwalony stan ze starszych wersji
+zostanie przepuszczony przez `migrate` przed przyjęciem do magazynu. (Zobacz
+także pomocniki ustawień wersjonowanych w `@omnitron-dev/prism/state`.)
 
 ## Dostępność {#accessibility}
 
 `@omnitron-dev/prism/accessibility` eksportuje symulację wad wzroku poprzez
 `VisionModeProvider`, `useVisionMode`, `VISION_MODE_OPTIONS` oraz
 `getVisionModeStyles`. Zobacz [Dostępność](./accessibility.md), aby poznać
-rzeczywisty interfejs i proces weryfikacji na poziomie aplikacji.
+rzeczywistą powierzchnię API oraz proces weryfikacji na poziomie aplikacji.
 
 ## Integracja z Netron — `@omnitron-dev/prism/netron` {#netron-integration--omnitron-devprismnetron}
 
-Wstępnie skonfigurowane powiązania uwierzytelniania i UI dla aplikacji
-komunikujących się z backendem Titan przez Netron:
+Gotowe powiązania uwierzytelniania + UI dla aplikacji komunikujących się z
+backendem Titan przez Netron:
 
 ```tsx
 import { NetronProvider, createNetronClient }
@@ -259,7 +266,7 @@ function App() {
 }
 ```
 
-Dla konfiguracji wielobackendowych:
+Dla konfiguracji z wieloma backendami:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -280,8 +287,18 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-Powiązania reeksportują hooki `@omnitron-dev/netron-react` — pełną dokumentację
-hooków znajdziesz w [netron/react](../netron/react.md).
+Punkt wejścia `@omnitron-dev/prism/netron` reeksportuje także komponenty UI
+stanu połączenia i autoryzacji (`ConnectionAware`, `RequireConnection`,
+`BackendConnectionAware`, `RequireBackendConnection`,
+`MultiBackendConnectionAware`, `RequireAllBackends`, `RequireAnyBackend`,
+`BackendStatus`, `AuthProvider`, `AuthGuard`, `RoleGuard`, `PermissionGuard`,
+`GuestGuard`, `Show`, `Hide`), transporty tokenów po stronie klienta
+(`BearerClientTokenTransport`, `CookieClientTokenTransport`,
+`HybridClientTokenTransport`, `SessionTokenStorage`, `NoopTokenStorage`),
+middleware błędów uwierzytelniania (`createAuthErrorMiddleware`,
+`createSimpleAuthErrorMiddleware`, `isAuthError`, `errorStatus`,
+`createCsrfMiddleware`) oraz wszystkie hooki `@omnitron-dev/netron-react` — zobacz
+[netron/react](../netron/react.md), aby zapoznać się z pełną dokumentacją hooków.
 
 ## CLI — plik binarny `prism` {#cli--prism-binary}
 
@@ -291,45 +308,47 @@ prism add card   # generate boilerplate using registered template
 prism list --components      # show available components
 ```
 
-CLI korzysta z szablonów z `templates/` (dostarczanych z pakietem) oraz ze
-schematu w `registry.json` zawierającego metadane dostępnych komponentów.
+CLI korzysta z szablonów w katalogu `templates/` (dostarczanym razem z
+pakietem) oraz ze schematu w `registry.json` zawierającego metadane
+dostępnych komponentów.
 
 ## Dobre praktyki {#best-practices}
 
-- **Wybieraj najmniejszą warstwę.** [`<DashboardBlock>`](./blocks.md) jest
-  szybszy niż składanie widoku z 12 komponentów, ale ogranicza Cię do swojego
-  API propsów. Zejdź do [`<DashboardLayout>`](./layouts.md) + komponenty,
-  gdy potrzebujesz większej elastyczności.
-- **Jeden `<PrismProvider>` na aplikację.** Wiele providerów tworzy
-  zduplikowane hosty powiadomień (snackbar) i niespójne konteksty motywu.
-- **Korzystaj z zadeklarowanych punktów wejścia.** Sprawdź [indeks API](../../reference/api-index.mdx);
-  dowolne ścieżki do pojedynczych komponentów nie są publikowane.
-- **Używaj formularzy sterowanych schematem.** [`<Field>` + `SchemaProvider`](./forms.md)
-  zapewniają spójny UX bez powtarzalnego kodu dla każdego pola.
-- **Wyświetlaj błędy formularza bezpośrednio przez `<FormAlert>`**; toasty
+- **Wybieraj najmniejszą warstwę.** [`<DashboardBlock>`](./blocks.md)
+  jest szybszy niż składanie widoku z 12 komponentów, ale ogranicza Cię do
+  swojego API propsów. Zejdź do [`<DashboardLayout>`](./layouts.md) +
+  komponentów, gdy potrzebujesz elastyczności.
+- **Jeden `<PrismProvider>` na aplikację.** Wielokrotne providery tworzą
+  konfliktujące konteksty motywu i duplikują reguły `CssBaseline`.
+- **Korzystaj z zadeklarowanych punktów wejścia.** Sprawdź
+  [Indeks API](../../reference/api-index.mdx); dowolne ścieżki dla
+  pojedynczych komponentów nie są publikowane.
+- **Stosuj formularze sterowane schematem.** [`<Field>` +
+  `SchemaProvider`](./forms.md) zapewnia spójny UX bez nadmiarowego kodu
+  powtarzanego dla każdego pola.
+- **Błędy formularzy prezentuj w treści za pomocą `<FormAlert>`**; toasty
   (`<Snackbar>`) zarezerwuj dla ulotnych zdarzeń w tle.
-- **`createPrismStore` / `createPersistedStore` zamiast surowego Zustand**
-  dla każdego utrwalanego stanu — pomocniki wersjonowanych ustawień obsługują
-  migracje.
+- **Wybieraj `createPrismStore` / `createPersistedStore` zamiast surowego
+  Zustand** dla każdego utrwalanego stanu — pomocniki ustawień wersjonowanych
+  obsługują migracje.
 
 ### Dalsze przewodniki {#further-guides}
 
-- [Stan i persystencja](./state.md) — magazyny, hydracja i migracje.
+- [Stan i trwałość](./state.md) — magazyny, hydracja i migracje.
 - [Klient HTTP](./http.md) — żądania REST, anulowanie i interceptory.
-- [CLI komponentów](./cli.md) — kopiowanie i utrzymywanie lokalnego kodu
-  źródłowego komponentów.
-- [Indeks API](../../reference/api-index.mdx) — każdy zadeklarowany publiczny
-  eksport.
+- [CLI komponentów](./cli.md) — kopiowanie i utrzymywanie lokalnego kodu źródłowego komponentów.
+- [Indeks API](../../reference/api-index.mdx) — każdy zadeklarowany eksport publiczny.
 
 ## Zobacz także {#see-also}
 
-- [Katalog komponentów](./components.md) — ponad 50 widżetów z propsami i
-  przykładami
-- [Bloki](./blocks.md) — `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`
+- [Katalog komponentów](./components.md) — ponad 50 widżetów z
+  propsami i przykładami
+- [Bloki](./blocks.md) — `<AuthBlock>`, `<DashboardBlock>`,
+  `<DataGridBlock>`
 - [Układy](./layouts.md) — trzy szkielety aplikacji
 - [Motyw](./theme.md) — paleta, typografia, tryb ciemny
-- [Formularze](./forms.md) — wzorce formularzy opartych na schematach
-- [Katalog hooków](./hooks-catalog.md) — hooki Reacta
+- [Formularze](./forms.md) — wzorce formularzy świadomych schematu
+- [Katalog hooków](./hooks-catalog.md) — hooki React
 - [netron-browser](../netron/browser.md) — klient RPC
-- [netron-react](../netron/react.md) — hooki Reacta dla RPC
+- [netron-react](../netron/react.md) — hooki React dla RPC
 - [Przegląd frontendu](../overview.md) — obraz wszystkich trzech pakietów

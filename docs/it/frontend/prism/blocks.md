@@ -3,29 +3,29 @@ sidebar_position: 3
 id: "it/frontend/prism/blocks"
 slug: "/it/docs/frontend/prism/blocks"
 title: "Blocchi"
-description: "Componenti compositi a pagina intera: inseriscili, riempi gli slot e pubblica una schermata."
+description: "Compositi a pagina intera: inseriscine uno, riempi gli slot e rilascia una schermata."
 locale: "it"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "776a5541088ddb55"
+canonicalSha256: "22d600e497139bb6"
 ---
 
 # Blocchi {#blocks}
 
 I blocchi si collocano un livello sopra i [layout](./layouts.md) e i componenti.
-Sono elementi compositi di livello superiore — moduli di autenticazione + guardie,
-un pannello dashboard comprimibile, una data-grid completa — da inserire
-in una rotta, collegare alle proprie callback per i dati e pubblicare.
+Sono componenti compositi di livello più alto — form di autenticazione + guard, un
+pannello dashboard comprimibile, una data-grid completa — che puoi inserire
+in una route, collegare alle tue callback per i dati e rilasciare.
 
 Importa `AuthBlock`, `DashboardBlock` e `DataGridBlock` da `@omnitron-dev/prism/blocks`.
 
-## `AuthBlock` — moduli di autenticazione e guardie di rotta {#authblock}
+## `AuthBlock` — form di autenticazione + route guard {#authblock}
 
-`AuthBlock` è un **namespace** di moduli di autenticazione pronti all'uso —
+`AuthBlock` è un **namespace** di form di autenticazione pronti all'uso —
 `AuthBlock.Login`, `AuthBlock.Register`, `AuthBlock.ForgotPassword`,
 `AuthBlock.ResetPassword`, `AuthBlock.VerifyCode` (gli stessi
 componenti sono esportati anche singolarmente come `LoginForm`,
-`RegisterForm`, ecc.). Non esiste un unico componente `<AuthBlock mode="…">`:
-renderizza il modulo di cui hai bisogno e collega il suo `onSubmit`:
+`RegisterForm`, ecc.). Non esiste un singolo componente `<AuthBlock mode="…">`:
+renderizza il form di cui hai bisogno e collega il suo `onSubmit`:
 
 ```tsx
 import { AuthBlock } from '@omnitron-dev/prism/blocks';
@@ -52,7 +52,7 @@ function SignInPage() {
 
 <PrismExample example="auth-login" deferred="true" hydrate="visible" locale="it" />
 
-### I moduli {#the-forms}
+### I form {#the-forms}
 
 | Membro (namespace) | Export singolo | Payload di invio |
 | ------------------ | -------------- | ---------------- |
@@ -62,57 +62,57 @@ function SignInPage() {
 | `AuthBlock.ResetPassword` | `ResetPasswordForm` | `ResetPasswordFormData` |
 | `AuthBlock.VerifyCode` | `VerifyCodeForm` | `{ code }` |
 
-### Prop comuni dei moduli {#common-form-props}
+### Prop comuni dei form {#common-form-props}
 
 | Prop | Tipo | Note |
 | ---- | ---- | ---- |
-| `onSubmit` | `(data) => Promise<void> \| void` | Gestore di invio per il modulo |
-| `loading` | `boolean` | Disabilita e mostra l'indicatore di avanzamento. Opzionale — vedi sotto |
-| `disabled` | `boolean` | Disabilita il modulo |
-| `schema` | `z.ZodSchema` | Sostituisce la validazione Zod integrata |
+| `onSubmit` | `(data) => Promise<void> \| void` | Handler di invio per il form |
+| `loading` | `boolean` | Disabilita i controlli e mostra l'avanzamento. Opzionale — vedi sotto |
+| `disabled` | `boolean` | Disabilita il form |
+| `schema` | `z.ZodSchema` | Sovrascrive la validazione Zod integrata |
 | `labels` | override delle etichette per singolo campo | Personalizzazione i18n / testi |
-| `sx` | `SxProps<Theme>` | Stili per il wrapper del modulo |
+| `sx` | `SxProps<Theme>` | Stili per il wrapper del form |
 | `slotProps` | `{ wrapper, submitButton, textField }` | Override degli slot MUI |
 
-I moduli utilizzano internamente react-hook-form + Zod: ottieni gratuitamente
-la validazione delle email e gli errori a livello di campo.
+I form usano internamente react-hook-form + Zod: ottieni gratuitamente la
+validazione delle email e gli errori a livello di campo.
 
-**Non è necessario passare `loading` per impedire un doppio invio.**
-Il modulo attende il tuo `onSubmit` e si affida al flag `isSubmitting`
+**Non devi passare `loading` per evitare un doppio invio.**
+Il form attende il tuo `onSubmit` e si affida al flag `isSubmitting`
 di react-hook-form, quindi ogni controllo rimane disabilitato finché la
-promise è in sospeso. Passa `loading` quando il *genitore* gestisce uno stato
-di attesa che il modulo non può vedere — ad esempio un reindirizzamento eseguito
-dopo l'accesso, in cui il pulsante deve restare disabilitato anche dopo la
-risoluzione di `onSubmit`.
+promise è in corso. Passa `loading` quando il *genitore* gestisce uno stato
+di attesa che il form non può vedere — ad esempio un reindirizzamento eseguito
+dopo l'accesso, in cui il pulsante deve rimanere disabilitato oltre la risoluzione di
+`onSubmit`.
 
-**I messaggi di errore provenienti da `onSubmit` vengono mostrati dopo sanitizzazione.**
-Un rifiuto della promise viene catturato e il relativo messaggio viene renderizzato sopra
-il modulo, a meno che non sembri qualcosa di interno — uno stack frame, un errno, un frammento
-SQL, un percorso di file o il valore di una credenziale trapelata. La verifica avviene sul *valore*,
-quindi messaggi come "Password must contain at least 2 digits" e "Reset token expired"
+**I messaggi di errore provenienti da `onSubmit` vengono mostrati, previa sanitizzazione.** Un rejection
+viene intercettato e il suo messaggio viene renderizzato sopra il form, a meno che non sembri
+qualcosa di interno — uno stack frame, un errno, un frammento SQL, un
+percorso di file o il valore di una credenziale esposta. Il controllo riguarda il *valore*, quindi
+"Password must contain at least 2 digits" e "Reset token expired"
 raggiungono l'utente; `password=hunter2` e un JWT no.
 
-### Prop per singolo modulo {#per-form-props}
+### Prop per singolo form {#per-form-props}
 
-| Modulo | Prop | Note |
-| ------ | ---- | ---- |
+| Form | Prop | Note |
+| ---- | ---- | ---- |
 | Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
 | Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | |
 | Register / ResetPassword | `minPasswordLength` | Alimenta lo schema integrato |
 | ForgotPassword | `onBackToLogin` | |
 | VerifyCode | `codeLength` | Predefinito 6 |
-| VerifyCode | `onResendCode`, `resendCooldown` | Secondi prima della riabilitazione di Resend (predefinito 60) |
+| VerifyCode | `onResendCode`, `resendCooldown` | Secondi prima che il nuovo invio si riabiliti (predefinito 60) |
 
-Il nuovo invio è protetto da un secondo clic mentre la prima richiesta è
-ancora aperta, quindi un doppio clic invia un solo codice anziché due — aspetto
-fondamentale su un endpoint soggetto a rate limiting, dove il secondo tentativo è
-ciò che blocca l'utente fuori dal flusso che sta completando.
+Il nuovo invio è protetto contro un secondo clic mentre la prima richiesta è
+ancora aperta, quindi un doppio clic invia un solo codice anziché due — un aspetto
+importante su un endpoint con rate limiting, dove il secondo tentativo è ciò che
+blocca l'utente fuori dal flusso che sta completando.
 
-### Guardie di rotta {#route-guards}
+### Route guard {#route-guards}
 
-Il blocco esporta anche guardie di rotta componibili (ciascuna accetta un
-hook `useAuth` così da poter collegare il proprio store di autenticazione):
+Il blocco esporta anche route guard componibili (ciascuna accetta un
+hook `useAuth` per consentirti di collegare il tuo auth store):
 
 ```tsx
 import { AuthGuard, GuestGuard, RoleBasedGuard }
@@ -137,7 +137,7 @@ sono esportati per i controlli inline.
 
 ## `<DashboardBlock>` — pannello di contenuto comprimibile {#dashboardblock--collapsible-content-panel}
 
-Usa `DashboardBlock` per una sezione con titolo che si carica, fallisce o si comprime indipendentemente dai suoi vicini. Fornisci il contenuto e inserisci i comandi secondari in `actions`.
+Usa `DashboardBlock` per una sezione con titolo che si carica, fallisce o si comprime indipendentemente dalle sezioni adiacenti. Fornisci il contenuto e inserisci i comandi secondari in `actions`.
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -167,7 +167,7 @@ function RequestsPanel({ count, loading, onRefresh }: {
 | Prop | Tipo | Scopo |
 | ---- | ---- | ----- |
 | `title` / `subtitle` | `string` | Testo dell'intestazione |
-| `icon` | `ReactNode` | Icona iniziale dell'intestazione |
+| `icon` | `ReactNode` | Icona iniziale nell'intestazione |
 | `actions` | `ReactNode` | Slot in alto a destra nell'intestazione |
 | `children` | `ReactNode` | Corpo del pannello |
 | `footer` | `ReactNode` | Slot del piè di pagina |
@@ -177,25 +177,25 @@ function RequestsPanel({ count, loading, onRefresh }: {
 | `collapsible` | `boolean` | Abilita i controlli di compressione; predefinito `false` |
 | `defaultCollapsed` | `boolean` | Stato iniziale per un blocco non controllato |
 | `mountOnEnter` | `boolean` | Monta alla prima espansione e mantiene lo stato nelle compressioni successive |
-| `slotProps.header.headingComponent` | `h1` fino a `h6` | Sceglie il livello semantico dell'intestazione indipendentemente dalla sua dimensione visiva |
+| `slotProps.header.headingComponent` | da `h1` a `h6` | Sceglie il livello semantico del titolo indipendentemente dalla dimensione visiva |
 | `collapsed` / `onCollapseChange` | `boolean` / callback | Stato controllato e modifiche richieste |
 
-A partire da Prism 0.4.13, il titolo e il chevron formano un unico pulsante. Fai clic su uno dei due, tocca la riga dell'intestazione oppure sposta il focus su di essa con Tab e premi Invio o Spazio. Tab passa quindi alle azioni secondarie come **Refresh**, che mantengono il pannello nel suo stato attuale. Gli screen reader annunciano il titolo e lo stato di espansione. La stessa versione introduce `mountOnEnter` e `slotProps.header.headingComponent`.
+A partire da Prism 0.4.13, il titolo e il chevron formano un unico pulsante. Fai clic su uno dei due, tocca la riga dell'intestazione oppure spostati su di essa con Tab e premi Invio o Spazio. Tab passa poi alle azioni secondarie come **Refresh**, che mantengono il pannello nel suo stato attuale. Gli screen reader annunciano il titolo e lo stato di espansione. La stessa versione aggiunge `mountOnEnter` e `slotProps.header.headingComponent`.
 
 `DashboardBlockHeader`, `DashboardBlockContent` e
 `DashboardBlockFooter` sono esportati per una composizione completamente personalizzata,
-e `useDashboardBlock` gestisce lo stato di compressione e caricamento.
+e `useDashboardBlock` gestisce lo stato di compressione/caricamento.
 
 Capacità e stato sono separati: senza `collapsible`, il blocco rimane
 espanso, non renderizza alcun pulsante di compressione e ignora le azioni di compressione del contesto, anche
-se è stato fornito uno stato `collapsed`. Le intestazioni personalizzate leggono lo stesso flag
-`collapsible` da `useDashboardBlockContext`. Un blocco abilitato comprime il proprio corpo
-completo, inclusi gli stati di caricamento, errore e vuoto; la sua intestazione rimane disponibile.
+se è stato fornito uno stato compresso. Le intestazioni personalizzate leggono lo stesso flag `collapsible`
+da `useDashboardBlockContext`. Un blocco abilitato comprime l'intero
+corpo, inclusi gli stati di caricamento, errore e vuoto; la sua intestazione rimane disponibile.
 
-Usa `defaultCollapsed` per lo stato interno, oppure abbina `collapsed` a
-`onCollapseChange` per lo stato gestito dal chiamante. La callback segnala le modifiche
-richieste in entrambe le modalità. L'hook pubblico fornisce le prop di stato, quindi abilita
-esplicitamente la capacità quando le espandi con lo spread:
+Usa `defaultCollapsed` per lo stato interno, oppure abbina `collapsed` con
+`onCollapseChange` per uno stato gestito dal chiamante. La callback segnala le modifiche richieste
+in entrambe le modalità. L'hook pubblico fornisce le prop di stato, quindi abilita
+esplicitamente la capacità quando le applichi tramite spread:
 
 ```tsx
 import { DashboardBlock, useDashboardBlock } from '@omnitron-dev/prism/blocks';
@@ -213,10 +213,10 @@ function ActivityPanel() {
 I controlli esterni possono usare `actions.expand()`, `actions.collapse()` e
 `actions.toggleCollapse()` dell'hook per aggiornare quello stesso stato controllato.
 
-## `<DataGridBlock>` — tabella filtrabile / ordinabile / impaginata {#datagridblock--filterable--sortable--paginated-table}
+## `<DataGridBlock>` — tabella filtrabile / ordinabile / paginata {#datagridblock--filterable--sortable--paginated-table}
 
-Il blocco più utilizzato. Avvolge **MUI X DataGrid** e aggiunge una
-barra degli strumenti, azioni di riga, selezione e stati vuoto/errore dietro
+Il blocco più usato. Incapsula **MUI X DataGrid** e aggiunge una
+toolbar, azioni di riga, selezione e stati vuoto/errore dietro
 un'unica API di prop. Le colonne sono `GridColDef` di MUI e le righe vengono passate
 direttamente tramite la prop `rows`:
 
@@ -237,7 +237,7 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
         { field: 'status', headerName: 'Status',
           renderCell: (p) => <StatusChip status={p.value} /> },
         { field: 'createdAt', headerName: 'Created',
-          renderCell: (p) => <DateCell value={p.value} /> },
+          renderCell: (p) => <span>{fDate(p.value)}</span> },
       ]}
       onRowClick={(params) => navigate(`/users/${params.id}`)}
       rowActions={[
@@ -269,13 +269,15 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
 
 Le colonne sono normali `GridColDef` di MUI X — `field`, `headerName`,
 `flex` / `width`, `sortable`, `renderCell`, `valueGetter`, ecc.
-(Non un `ColumnDef` personalizzato.) La visibilità delle colonne si controlla tramite
-`columnVisibilityModel` / `onColumnVisibilityChange`, oppure tramite il selettore
-`columnVisibility` della barra degli strumenti.
+(Non un `ColumnDef` personalizzato.) La visibilità delle colonne è controllata tramite
+`columnVisibilityModel` / `onColumnVisibilityChange`, oppure tramite il
+selettore `columnVisibility` della toolbar. I figli della toolbar personalizzata o degli slot all'interno di
+`<DataGridBlock>` possono leggere lo stato della griglia tramite `useDataGridBlockContext()` da
+`@omnitron-dev/prism/blocks`.
 
 ### Azioni di riga {#row-actions}
 
-`rowActions` vengono renderizzate in un menu per singola riga — ciascuna ha una chiave e riceve
+`rowActions` renderizza un menu per ogni riga — ciascuna azione ha una chiave e riceve
 la riga + l'evento:
 
 ```tsx
@@ -291,10 +293,10 @@ rowActions={[
 ```
 
 Le azioni supportano `disabled` / `hidden` (booleano o `(row) =>
-boolean`), `color` e un `divider`. (Non esiste un campo integrato
-`confirm`: apri il tuo `<ConfirmDialog>` da `onClick`.)
+boolean`), `color` e un `divider`. (Non esiste un campo
+`confirm` integrato — apri il tuo `<ConfirmDialog>` da `onClick`.)
 
-### Selezione e operazioni in blocco {#selection--bulk-operations}
+### Selezione e operazioni massive {#selection--bulk-operations}
 
 ```tsx
 <DataGridBlock
@@ -304,10 +306,10 @@ boolean`), `color` e un `divider`. (Non esiste un campo integrato
 />
 ```
 
-`onSelectionChange` segnala il `GridRowSelectionModel` di MUI; gestisci
-la tua barra delle azioni in blocco a partire da quella selezione.
+`onSelectionChange` riporta il `GridRowSelectionModel` di MUI; pilota
+la tua barra delle azioni massive a partire da quella selezione.
 
-### Configurazione della barra degli strumenti {#toolbar-config}
+### Configurazione della toolbar {#toolbar-config}
 
 ```typescript
 interface DataGridToolbarConfig {
@@ -324,8 +326,8 @@ interface DataGridToolbarConfig {
 
 ### Dati lato server — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
-Per paginazione, ordinamento e filtraggio guidati dal server, usa l'hook
-`useDataGridBlock`: passa un `fetcher` e applica con lo spread il suo valore restituito
+Per paginazione/ordinamento/filtro guidati dal server, usa l'hook
+`useDataGridBlock`: passa un `fetcher` e applica tramite spread il valore restituito
 sul blocco (modalità di paginazione server):
 
 ```tsx
@@ -357,41 +359,41 @@ function UsersPage() {
 }
 ```
 
-La barra degli strumenti applica i termini di ricerca separati da spazi a
-`filterModel.quickFilterValues`. Le griglie client filtrano le proprie righe immediatamente
+La toolbar applica i termini di ricerca separati da spazi a
+`filterModel.quickFilterValues`. Le griglie client filtrano le proprie righe subito
 dopo la finestra di debounce. Le griglie server passano gli stessi termini al fetcher,
-con `quickFilterValue` disponibile come testo unito. Inoltra il
-`signal` della richiesta al tuo client HTTP per annullare il lavoro superato. La griglia mostra
-solo l'ultima risposta, anche quando il server completa in ritardo una richiesta precedente.
-Esc cancella la ricerca. Passa `toolbar={{ show: false }}` per ometterla.
+con `quickFilterValue` disponibile come testo concatenato. Inoltra il
+`signal` della richiesta al tuo client HTTP per annullare le operazioni superate. La griglia mostra
+solo la risposta più recente, anche quando il server completa una richiesta precedente
+in ritardo. Esc cancella la ricerca. Passa `toolbar={{ show: false }}` per ometterla.
 
-L'hook restituisce anche `refresh()` e `reset()`. Per i dati lato client,
-passa semplicemente l'array `rows` completo e usa la modalità di paginazione
-predefinita (`'client'`).
+L'hook restituisce anche `refresh()` e `reset()`. Per dati lato client,
+passa semplicemente l'array completo `rows` e usa la modalità di paginazione predefinita
+(`'client'`).
 
-## Quando usare un blocco e quando comporre in autonomia {#when-to-use-a-block-vs-compose-your-own}
+## Quando usare un blocco rispetto alla composizione manuale {#when-to-use-a-block-vs-compose-your-own}
 
 | Scegli un blocco quando… | Componi i componenti quando… |
 | ------------------------ | ---------------------------- |
-| La schermata segue un pattern standard | Il layout si discosta dal modello |
+| La schermata segue un pattern standard | Il layout differisce dal template |
 | Vuoi coerenza tra molte schermate simili | La schermata è unica |
 | La velocità di iterazione conta più del controllo | La precisione al pixel conta più della velocità |
 | Stai costruendo interfacce admin / per operatori | Stai costruendo una pagina marketing / vetrina |
 
 I blocchi sono composizioni di componenti pubblici + hook, quindi
-uscirne ha un costo minimo. Se `<DataGridBlock>` ti sta stretto, passa
-direttamente a `<DataGrid>` di MUI X (oppure a `<FilterToolbar>` + `<Table>`
-di Prism) senza modificare il resto della pagina.
+uscirne è economico. Se `<DataGridBlock>` ti sta stretto, scendi direttamente
+a `<DataGrid>` di MUI X (o `<FilterToolbar>` + `<Table>` di Prism)
+senza modificare il resto della pagina.
 
-## Importazioni di sottopercorsi {#subpath-imports}
+## Importazione tramite subpath {#subpath-imports}
 
 ```tsx
 import { AuthBlock, DashboardBlock, DataGridBlock } from '@omnitron-dev/prism/blocks';
 ```
 
-## Entry point per sole guardie {#guard-only-entry-point}
+## Entry point solo per le guard {#guard-only-entry-point}
 
-Usa `@omnitron-dev/prism/auth` quando hai bisogno delle guardie senza dipendenze da moduli o layout:
+Usa `@omnitron-dev/prism/auth` quando ti servono le guard senza dipendenze da form o layout:
 
 ```tsx
 import { RoleBasedGuard, hasPermission, type AuthState } from '@omnitron-dev/prism/auth';
@@ -407,7 +409,7 @@ function TerminalArea() {
 }
 ```
 
-L'entry point esporta `AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender` e i relativi tipi. Le guardie sono indipendenti dal router. Fornisci un hook di autenticazione supportato dalla sessione dell'applicazione e dalla policy server corrente. `RoleBasedGuard` valuta le autorizzazioni durante il rendering, quindi i componenti figli revocati non possono apparire in un render stantio mentre un effect aggiorna lo stato. Le guardie UI non sostituiscono mai l'autorizzazione lato backend.
+Questo entry point esporta `AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender` e i relativi tipi. Le guard sono indipendenti dal router. Fornisci un hook di autenticazione basato sulla sessione dell'applicazione e sulla policy server corrente. `RoleBasedGuard` valuta i permessi durante il rendering, quindi eventuali figli revocati non possono apparire in un render obsoleto mentre un effetto aggiorna lo stato. Le guard UI non sostituiscono mai l'autorizzazione lato backend.
 
 Omnitron usa questo entry point con le [funzionalità derivate da RPC](../../omnitron/access.md), preservando la stessa policy dei ruoli in Console e CLI.
 
@@ -415,5 +417,5 @@ Omnitron usa questo entry point con le [funzionalità derivate da RPC](../../omn
 
 - [Catalogo dei componenti](./components.md) — di cosa sono composti
   i blocchi
-- [Layout](./layouts.md) — i contenitori che ospitano i blocchi
-- [Moduli](./forms.md) — `<AuthBlock>` usa queste primitive
+- [Layout](./layouts.md) — contenitori che ospitano i blocchi
+- [Form](./forms.md) — `<AuthBlock>` usa queste primitive

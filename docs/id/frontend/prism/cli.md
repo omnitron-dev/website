@@ -5,7 +5,7 @@ title: "CLI Komponen"
 description: "Menginisialisasi, memeriksa, menyalin, dan memelihara komponen Prism dengan CLI bawaan."
 locale: "id"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # CLI Komponen {#component-cli}
@@ -33,7 +33,7 @@ merupakan subperintah perantara.
 | --- | --- | --- |
 | `init` | Menginisialisasi konfigurasi proyek | `--defaults`, `--yes`, `--cwd` |
 | `list` | Memeriksa item yang tersedia | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Menyalin item terpilih | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | Menyalin item terpilih | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | Membandingkan item lokal dengan registri | `--cwd` |
 | `update [components...]` | Memperbarui item yang disalin | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | Menghapus item terpasang | `--force`, `--yes`, `--cwd` |

@@ -6,7 +6,7 @@ title: "Fehlerbehandlung"
 description: "Typisierte Fehler bei der Übertragung, Retry-Klassifizierung, Wiederherstellungsmuster."
 locale: "de"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Fehlerbehandlung {#error-handling}
@@ -285,7 +285,7 @@ Die Boundary fängt nur **Render-Time**-Fehler ab – asynchrone Fehler durchlau
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ Rauschen herausfiltern – melden Sie keine `NOT_FOUND`- oder `UNAUTHORIZED`-Feh
 
 - **Verzweigen Sie anhand von `code`, nicht `message`.** Meldungen sind für Menschen lesbar; Codes sind stabil.
 - **Zeigen Sie feldspezifische Fehler direkt neben den Feldern**; formularweite Fehler oberhalb des Formulars; transiente/Hintergrundfehler in Toasts.
-- **Binden Sie `SentryMiddleware` einmalig ein** für das globale Reporting; überlassen Sie die UI den jeweiligen Aufrufstellen.
+- **Binden Sie `sentryMiddleware` einmalig ein** für das globale Reporting; überlassen Sie die UI den jeweiligen Aufrufstellen.
 - **Kombinieren Sie Retry mit einem Circuit Breaker.** Konfigurieren Sie den `RetryManager` mit `circuitBreaker`, damit Retries die Fehlerlast auf ein angeschlagenes Backend nicht noch verstärken.
 - **Markieren Sie idempotente Aufrufe mit `idempotent: true`.** Der standardmäßige Fluent-Retry wiederholt mehrdeutige Fehler (5xx / Reset / Timeout) nur bei idempotenten Aufrufen – Mutationen bleiben sicher.
 - **Berücksichtigen Sie `Retry-After`** bei `TOO_MANY_REQUESTS` – der Fluent-`RetryManager` liest diesen automatisch aus; tun Sie dies manuell, wenn Sie Ihre eigene Retry-Schleife schreiben.

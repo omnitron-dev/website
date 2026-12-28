@@ -6,7 +6,7 @@ title: "クラスターとフリート"
 description: "マルチノードのOmnitron — リーダー選出、状態レプリケーション、フリート操作。"
 locale: "ja"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # クラスターとフリート {#cluster-fleet}
@@ -432,7 +432,7 @@ SQLite 証拠は、Titan と Kysera によって支えられるパブリック�
 - **`OmnitronSync` を低遅延 RPC として扱うこと。** これは公称 15 秒のマスタープル間隔を
   持つバッチレプリケーションです。リアルタイムのデーモン間調整には、関連サービスへの直接 RPC を
   使用してください。
-- **スレーブの `state.json` を編集して伝播を期待すること。** スレーブはマスター設定の
+- **スレーブの `data/daemon-state.db` を編集して伝播を期待すること。** スレーブはマスター設定の
   下流にあります。編集内容は次回の同期時に上書きされます。
 
 ## 関連項目 {#see-also}

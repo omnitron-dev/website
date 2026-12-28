@@ -6,21 +6,21 @@ title: "Konfiguration"
 description: "Jedes Feld von omnitron.config.ts, defineEcosystem() und defineSystem()."
 locale: "de"
 canonicalId: "omnitron/configuration"
-canonicalSha256: "d550fb0ea68e9e97"
+canonicalSha256: "6a0f66d625da390d"
 ---
 
 # Konfiguration {#configuration}
 
-Ein Repository entspricht einem [Projekt mit vielen Stacks](./projects.md). Verwenden Sie die Root-Konfiguration für gemeinsam genutzte Anwendungsdefinitionen; zusätzliche Konfigurationen können benannte Stacks beisteuern, ohne weitere Projekte anzulegen.
+Ein Repository entspricht einem [Projekt mit vielen Stacks](./projects.md). Verwenden Sie die Root-Konfiguration für gemeinsame Anwendungsdefinitionen; zusätzliche Konfigurationen können benannte Stacks beisteuern, ohne weitere Projekte anzulegen.
 
 Omnitron wird über zwei Dateien gesteuert:
 
 | Datei | Zweck | Importe |
 | ----- | ----- | ------- |
-| `omnitron.config.ts` (Repository-Root) | **Ecosystem** — welche Apps existieren, Stacks, Infrastruktur | `defineEcosystem({ ... })` |
+| `omnitron.config.ts` (Repo-Root) | **Ecosystem** — welche Apps existieren, Stacks, Infrastruktur | `defineEcosystem({ ... })` |
 | `apps/<name>/src/bootstrap.ts` (pro App) | **System** — welche Prozesse die App ausführt | `defineSystem({ ... })` |
 
-Das Ecosystem exportiert Daten oder eine Factory als `default`; die Bootstrap-Datei exportiert ihre Systemdefinition. Der Ecosystem-Loader prüft das ausgewählte Projektverzeichnis auf `omnitron.config.ts`, danach auf `.js` und anschließend auf `.mjs`. Mit `loadEcosystemConfigFile` lässt sich eine explizite Datei auswählen. Der Daemon liest beim Start die Bootstrap-Datei jeder App ein.
+Das Ecosystem exportiert Daten oder eine Factory als `default`; der Bootstrap exportiert seine Systemdefinition. Der Ecosystem-Loader prüft das ausgewählte Projektverzeichnis zuerst auf `omnitron.config.ts`, dann `.js` und dann `.mjs`. Eine explizite Datei lässt sich mit `loadEcosystemConfigFile` auswählen. Der Daemon liest beim Start den Bootstrap jeder App ein.
 
 Verifiziert gegen `apps/omnitron/src/config/` (types.ts, define-ecosystem.ts, define-system.ts, defaults.ts).
 
@@ -40,7 +40,7 @@ export default defineEcosystem({
 });
 ```
 
-Supervisor, Monitoring und Logging verwenden ihre Standardwerte, wenn ihre jeweiligen Konfigurationsabschnitte ausgelassen werden.
+Supervisor, Monitoring und Logging verwenden ihre Standardwerte, wenn die jeweiligen Konfigurationsabschnitte ausgelassen werden.
 
 ### Factories und frische Konfigurationslesevorgänge {#factories-and-fresh-configuration-reads}
 
@@ -63,11 +63,11 @@ export default async ({ phase }: { phase: EcosystemPhase }) => defineEcosystem({
 });
 ```
 
-`runtime` ist die Standardphase. Der reguläre Release-Builder übergibt `release`; er muss das Token aus dem Beispiel nicht auslesen. Die ausgewählte Anwendung des Beispiels muss dennoch eine Bootstrap-Datei, ein Skript oder eine exakte Release-Referenz deklarieren. Build-Eingaben und importierte Registrierungen nehmen an der [Quellcode-Zulassung](./releases.md) teil.
+`runtime` ist die Standardphase. Der reguläre Release-Builder übergibt `release`; er muss das Token aus dem Beispiel nicht lesen. Die im Beispiel ausgewählte Anwendung muss dennoch einen Bootstrap, ein Skript oder eine exakte Release-Referenz deklarieren. Build-Eingaben und importierte Registrierungen nehmen an der [Source-Admission](./releases.md) teil.
 
-Jeder Lesevorgang wertet die eigentliche Datei und ihren vollständigen nativen Import-Graphen in einem neuen, kurzlebigen Prozess aus. Änderungen an einem transitiven Import greifen beim nächsten Neuladen; es bleibt kein ESM- oder CommonJS-Cache aus einer früheren Auswahl erhalten. TypeScript, `import.meta.url`, `createRequire`, das aufrufende Arbeitsverzeichnis und die aktuelle Umgebung behalten ihre normale Bedeutung. Relative App-Pfade werden anschließend am Konfigurationsverzeichnis verankert; ein explizites absolutes `cwd` bleibt erhalten.
+Jeder Lesevorgang wertet die tatsächliche Datei und ihren vollständigen nativen Import-Graphen in einem neuen, kurzlebigen Prozess aus. Eine Änderung an einem transitiven Import wird beim nächsten Reload wirksam; es bleibt kein ESM- oder CommonJS-Cache aus einer früheren Auswahl erhalten. TypeScript, `import.meta.url`, `createRequire`, das aufrufende Arbeitsverzeichnis und die aktuelle Umgebung behalten ihre normale Bedeutung. Relative App-Pfade werden anschließend am Konfigurationsverzeichnis verankert; ein expliziter absoluter `cwd`-Wert bleibt erhalten.
 
-Die Factory gibt einfache deklarative Objekte, Arrays und endliche primitive Werte zurück. Optionale `undefined`-Werte bleiben erhalten. Funktionen im Ergebnis, Accessors, Klasseninstanzen, Zyklen, Symbols und `bigint`-Werte werden abgelehnt, anstatt stillschweigend entfernt oder umgewandelt zu werden. Platzieren Sie ausführbare Lifecycle-Hooks in `defineSystem`, nicht im Ergebnis des Ecosystems. Eine Factory darf keine Services starten und sich nicht darauf verlassen, die `process.env` des Controllers zu verändern: ihr Prozess wird nach dem Einlesen beendet. Konfiguration bleibt vertrauenswürdiger ausführbarer Code mit Dateisystem- und Netzwerkzugriff; diese Isolation steuert Aktualität und Lebensdauer, nicht Berechtigungen.
+Die Factory gibt einfache deklarative Objekte, Arrays und endliche primitive Werte zurück. Optionale `undefined`-Werte bleiben erhalten. Funktionen innerhalb des Ergebnisses, Accessors, Klasseninstanzen, Zyklen, Symbole und BigInt-Werte werden zurückgewiesen, statt stillschweigend entfernt oder umgewandelt zu werden. Platzieren Sie ausführbare Lifecycle-Hooks in `defineSystem` und nicht im Ergebnis des Ecosystems. Eine Factory darf keine Dienste starten und sich nicht darauf verlassen, `process.env` des Controllers zu ändern: Ihr Prozess beendet sich nach dem Lesevorgang. Die Konfiguration bleibt vertrauenswürdiger ausführbarer Code mit Dateisystem- und Netzwerkzugriff; diese Isolierung steuert Aktualität und Lebensdauer, nicht Berechtigungen.
 
 ```typescript
 import { loadEcosystemConfig, loadEcosystemConfigFile } from '@omnitron-dev/omnitron/config';
@@ -76,20 +76,20 @@ const config = await loadEcosystemConfig(projectDirectory, 'runtime', { timeoutM
 const build = await loadEcosystemConfigFile(configFile, 'release', { timeoutMs: 30_000 });
 ```
 
-`EcosystemLoadOptions.timeoutMs` beträgt standardmäßig 60 Sekunden und akzeptiert einen positiven Wert bis zu zehn Minuten. Definitions- und Ecosystem-Lesevorgänge nutzen denselben Kindprozess-Lifecycle: Der Aufrufer wartet auf das Ergebnis und das Beenden des Prozesses, ein Zeitlimit beendet den Reader, und ein Verbindungsabbruch des Elternprozesses beendet einen ausstehenden asynchronen Lesevorgang. Die Ausgabe ist privat und auf 1 MiB begrenzt; die zurückgegebenen Daten sind auf 16 MiB begrenzt. Fehler behalten eine begrenzte, von Zugangsdaten bereinigte Begründung und Ursache. Import-Ausgaben verunreinigen das CLI-JSON nicht.
+`EcosystemLoadOptions.timeoutMs` beträgt standardmäßig 60 Sekunden und akzeptiert einen positiven Wert bis zu zehn Minuten. Definitions- und Ecosystem-Lesevorgänge nutzen denselben Kindprozess-Lifecycle: Der Aufrufer wartet auf das Ergebnis und das Prozessende, eine Frist beendet den Reader, und eine Trennung des Elternprozesses bricht einen ausstehenden asynchronen Lesevorgang ab. Die Ausgabe ist privat und auf 1 MiB begrenzt; die zurückgegebenen Daten sind auf 16 MiB begrenzt. Fehler behalten eine begrenzte, von Zugangsdaten bereinigte Begründung und Ursache bei. Import-Ausgaben verunreinigen kein CLI-JSON.
 
 ### Felder auf oberster Ebene — `IEcosystemConfig` {#top-level-fields--iecosystemconfig}
 
-| Feld             | Typ                                                        | Erforderlich | Standardwert                                   |
-| ---------------- | ---------------------------------------------------------- | :----------: | ---------------------------------------------- |
-| `project`        | `string`                                                   |              | —                                              |
-| `apps`           | `IEcosystemAppEntry[]`                                     |      ✓       | —                                              |
-| `stacks`         | `Record<StackName, IStackConfig>`                          |              | —                                              |
-| `infrastructure` | `InfrastructureConfig`                                     |              | —                                              |
-| `gateway`        | `{ port?, configDir?, image? }`                            |              | Port `8080`, Image `openresty/openresty:alpine`|
-| `supervision`    | `{ strategy, maxRestarts, window, backoff }`               |      ✓       | one_for_one / 5 / 60 000 ms / expo             |
-| `monitoring`     | `{ healthCheck, metrics }`                                 |      ✓       | 15 s / 5 s                                     |
-| `logging`        | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |      ✓       | info / 50 MB / 10 / true / 14 Tage             |
+| Feld             | Typ                                                        | Erforderlich | Standardwert                         |
+| ---------------- | ---------------------------------------------------------- | :----------: | ------------------------------------ |
+| `project`        | `string`                                                   |              | —                                    |
+| `apps`           | `IEcosystemAppEntry[]`                                     |      ✓       | —                                    |
+| `stacks`         | `Record<StackName, IStackConfig>`                          |              | —                                    |
+| `infrastructure` | `InfrastructureConfig`                                     |              | —                                    |
+| `gateway`        | `{ port?, configDir?, image? }`                            |              | Port `8080`, Image `openresty/openresty:alpine` |
+| `supervision`    | `{ strategy, maxRestarts, window, backoff }`               |      ✓       | one_for_one / 5 / 60 000 ms / expo   |
+| `monitoring`     | `{ healthCheck, metrics }`                                 |      ✓       | 15 s / 5 s                           |
+| `logging`        | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |  ✓       | info / 50 MB / 10 / true / 14 Tage   |
 
 `StackName` ist `'dev' | 'test' | 'staging' | 'prod' | string`.
 
@@ -102,37 +102,39 @@ interface IEcosystemAppEntry {
   name:           string;
   bootstrap?:     string;      // bootstrap mode (preferred)
   script?:        string;      // classic mode (legacy)
+  releaseFrom?:   { project: string; stack?: string; app?: string }; // imported producer release reference
   enabled?:       boolean;     // default true
   critical?:      boolean;     // daemon shuts down if this crashes past maxRestarts
   dependsOn?:     string[];    // start order
   env?:           Record<string, string>;
   cwd?:           string;      // auto-stamped to project dir
-  restartPolicy?: IRestartPolicy;
+  restartPolicy?: IRestartPolicy; // supports afterExhaustion: 'manual' | 'retry'
   startupTimeout?: number;
   watch?:         string | IWatchConfig | false;
   readiness?:     AppReadinessConfig;
 }
 ```
 
-| Feld            | Zweck                                                                                |
-| --------------- | ------------------------------------------------------------------------------------ |
-| `name`          | Eindeutige App-ID — wird von jedem CLI-Befehl verwendet                              |
-| `bootstrap`     | Pfad zur Quell- oder kompilierten Bootstrap-Datei, relativ zu `cwd` oder absolut     |
-| `script`        | Pfad zu einer klassischen `main.ts` (Legacy-Einzelprozess-Apps)                      |
-| `enabled`       | `false` überspringt die App bei `startAll`                                           |
-| `critical`      | Ein Absturz über `maxRestarts` hinaus fährt den **Daemon** herunter                  |
-| `dependsOn`     | Wartet vor dem Start dieser App, bis die genannten Apps als gesund gemeldet werden   |
-| `env`           | App-spezifische Umgebungsvariablen, die über die Prozessumgebung gelegt werden       |
+| Feld            | Zweck                                                                       |
+| --------------- | --------------------------------------------------------------------------- |
+| `name`          | Eindeutige App-ID — wird von jedem CLI-Befehl verwendet                     |
+| `bootstrap`     | Quell- oder kompilierter Bootstrap-Pfad, relativ zu `cwd` oder absolut      |
+| `script`        | Pfad zu einer klassischen `main.ts` (Legacy-Single-Process-Apps)            |
+| `enabled`       | `false` überspringt die App bei `startAll`                                  |
+| `critical`      | Ein Absturz über `maxRestarts` hinaus fährt den **Daemon** herunter         |
+| `dependsOn`     | Wartet vor dem Start dieser App, bis diese Apps sich als gesund melden      |
+| `env`           | App-spezifische Umgebungsvariablen, die über die Prozessumgebung gemergt werden |
 | `cwd`           | Basis für relative Pfade; wird automatisch auf das Konfigurationsverzeichnis gesetzt |
-| `restartPolicy` | App-spezifische Überschreibung von `supervision` des Ecosystems                      |
-| `startupTimeout`| Maximale ms für den Ready-Handshake, bevor der Start als fehlgeschlagen gilt         |
-| `watch`         | Dateiüberwachung im Dev-Modus: String = Verzeichnis; vollständige Konfiguration; oder `false` |
+| `restartPolicy` | App-spezifische Überschreibung von Ecosystem-`supervision` (einschließlich `afterExhaustion: 'manual' \| 'retry'`) |
+| `releaseFrom`   | Importiert ein verifiziertes Release-Artefakt aus einem anderen registrierten Producer-Projekt/Stack |
+| `startupTimeout`| Maximale ms für den Ready-Handshake, bevor der Start als fehlgeschlagen gilt |
+| `watch`         | Dateiüberwachung im Entwicklungsmodus: String=Verzeichnis; vollständige Konfiguration; oder `false` |
 
-Ein Ecosystem-Eintrag beschreibt eine Anwendung. Deklarieren Sie Replikatanzahlen in den einzelnen `defineSystem`-Prozesseinträgen mit `processes[].instances`; ein klassischer `script`-Eintrag startet einen Prozess. Es gibt keine anwendungsweite `instances`-Überschreibung. Ein Multiplikator ungleich eins in einer bestehenden Konfiguration wird vor Lifecycle-Änderungen abgelehnt, anstatt stillschweigend weniger Prozesse als angefordert zu starten. Die Skalierung von Pools zur Laufzeit erfolgt über `omnitron scale <app> <count> --process <pool>` und schreibt die deklarierte Topologie nicht um.
+Ein Ecosystem-Eintrag beschreibt eine Anwendung. Deklarieren Sie Replikat-Anzahlen bei den einzelnen `defineSystem`-Prozesseinträgen über `processes[].instances`; ein klassischer `script`-Eintrag startet einen Prozess. Es gibt keine anwendungsweite `instances`-Überschreibung. Ein Multiplikator ungleich eins in einer bestehenden Konfiguration wird vor Lifecycle-Änderungen zurückgewiesen, statt stillschweigend weniger Prozesse als angefordert zu starten. Die Größenänderung von Pools zur Laufzeit verwendet `omnitron scale <app> <count> --process <pool>` und schreibt die deklarierte Topologie nicht um.
 
 ### `AppReadinessConfig` {#appreadinessconfig}
 
-`probes` enthält 1–16 eindeutig benannte Prüfungen. `intervalMs` (1–300 Sekunden, Standardwert 5 Sekunden) begrenzt die Wiederverwendung von Ergebnissen; `timeoutMs` (100 ms–10 Sekunden, Standardwert 3 Sekunden) begrenzt jede HTTP-Prüfung. HTTP-Probes deklarieren `url`, einen optionalen erfolgreichen `expectedStatus` und ein optionales `expect` mit 1–16 exakten skalaren JSON-Feldern. Eine Heartbeat-Probe pro klassischer Anwendung deklariert `file` relativ zu `cwd` und `maxAgeMs` (1 Sekunde–24 Stunden). Fassen Sie mehrere fachliche Prüfungen in diesem Bericht zusammen. Bootstrap-Anwendungen melden abgeschlossene Arbeit über `hooks.onHealthCheck`. Siehe [Beispiele für Readiness und Heartbeat](./diagnostics.md#classic-services-and-completed-work).
+`probes` enthält 1–16 eindeutig benannte Prüfungen. `intervalMs` (1–300 Sekunden, Standardwert 5 Sekunden) begrenzt die Wiederverwendung von Ergebnissen; `timeoutMs` (100 ms–10 Sekunden, Standardwert 3 Sekunden) begrenzt jede HTTP-Prüfung. HTTP-Probes deklarieren `url`, einen optionalen erfolgreichen `expectedStatus` sowie optional `expect` mit 1–16 exakten skalaren JSON-Feldern. Eine Heartbeat-Probe pro klassischer Anwendung deklariert `file` relativ zu `cwd` und `maxAgeMs` (1 Sekunde–24 Stunden). Kombinieren Sie mehrere fachliche Prüfungen in diesem Bericht. Bootstrap-Anwendungen melden abgeschlossene Arbeit über `hooks.onHealthCheck`. Siehe [Beispiele für Readiness und Heartbeat](./diagnostics.md#classic-services-and-completed-work).
 
 ### `IWatchConfig` {#iwatchconfig}
 
@@ -145,24 +147,25 @@ interface IWatchConfig {
 }
 ```
 
-Der Dateisystem-Watcher vergleicht vollständige Pfadsegmente: `['test']` schließt ein Testverzeichnis aus; `['test/**']` ist kein Glob und trifft auf kein Segment zu. Die Standardwerte umfassen `node_modules`, `dist`, `.git` und Testverzeichnisse. Änderungen an Bootstrap-Quellen nutzen den Import-Graphen des Compilers einschließlich Workspace-Bibliotheken. Informationen zu beiden Watcher-Modi finden Sie im [Entwicklungsrezept](./recipes.md).
+Der Dateisystem-Watcher vergleicht vollständige Pfadsegmente: `['test']` schließt ein Testverzeichnis aus; `['test/**']` ist kein Glob und trifft auf kein Segment zu. Zu den Standardwerten gehören `node_modules`, `dist`, `.git` und Testverzeichnisse. Änderungen an Bootstrap-Quellen nutzen den Import-Graphen des Compilers einschließlich der Workspace-Bibliotheken. Siehe das [Entwicklungsrezept](./recipes.md) für beide Watcher-Modi.
 
-Watch ist eine Anwendungsrichtlinie innerhalb eines gemeinsam genutzten Owners. Installierte Releases sind sowohl von Watchern als auch von der Quellcode-Kompilierung ausgeschlossen, selbst wenn andere Anwendungen den Entwicklungsmodus nutzen. Ihr `releaseRoot` markiert die installierte Ausführungsgrenze; Startquittungen und Integritätsprüfungen authentifizieren deren Dateien weiterhin. Fügen Sie `releaseRoot` keinem Quelleintrag hinzu, um die Release-Zulassung zu umgehen.
+Watch ist eine Anwendungsrichtlinie innerhalb eines gemeinsamen Owners. Installierte Releases sind sowohl von Watchern als auch von der Quellkompilierung ausgenommen, selbst wenn andere Anwendungen den Entwicklungsmodus verwenden. Ihr `releaseRoot` markiert die installierte Ausführungsgrenze; Startbelege und Integritätsprüfungen authentifizieren dessen Dateien weiterhin. Fügen Sie einem Quelleintrag kein `releaseRoot` hinzu, um die Release-Admission zu umgehen.
 
-`watch: false` unterdrückt automatisches Neukompilieren und Neustarten für einen Quelleintrag; ein expliziter Neustart kompiliert dennoch dessen aktuelle TypeScript-Quellen. Das Deaktivieren von Watch wartet auf die Freigabe des Watchers und bricht eingereihte automatische Neustarts ab. Das erneute Aktivieren gleicht Änderungen ab, die vorgenommen wurden, während Watch deaktiviert war, ohne dass eine weitere Bearbeitung erforderlich ist.
+`watch: false` unterdrückt das automatische Neu-Erstellen und Neustarten für einen Quelleintrag; ein expliziter Neustart kompiliert dennoch dessen aktuelle TypeScript-Quellen. Das Deaktivieren von Watch wartet auf die Freigabe des Watchers und bricht eingereihte automatische Neustarts ab. Das Aktivieren gleicht Änderungen ab, die während der Deaktivierung vorgenommen wurden, ohne eine weitere Bearbeitung zu erfordern.
 
-Wenn eine Anwendung explizit neu definiert wird, während ein Neustart sie bereits stoppt, wird die frühere Neustartanforderung abgebrochen – einschließlich einer identischen Neudefinition. Die Anwendung bleibt mit ihrer aktuellen Definition gestoppt; prüfen Sie sie und starten Sie sie explizit. Das alleinige Deaktivieren des globalen Watch lässt einen bereits zugelassenen Neustart abschließen, wenn die Definition der Anwendung unverändert ist.
+Wird eine Anwendung explizit neu definiert, während ein Neustart sie bereits stoppt, wird die frühere Neustartanfrage abgebrochen – einschließlich einer identischen Neudefinition. Die Anwendung bleibt mit ihrer aktuellen Definition gestoppt; prüfen Sie sie und starten Sie sie explizit. Das alleinige Deaktivieren des globalen Watch lässt einen bereits zugelassenen Neustart zu Ende laufen, wenn die Definition der Anwendung unverändert ist.
 
-Das Stoppen und Fortsetzen eines installierten Stacks behält dessen verifiziertes Release unabhängig von dieser Watch-Richtlinie bei. Diese Garantien erfordern einen aktualisierten Execution-Owner; das Aktualisieren allein des Controllers kann den bereits in einem älteren Owner geladenen Watcher nicht ändern.
+Das Stoppen und Fortsetzen eines installierten Stacks behält sein verifiziertes Release unabhängig von dieser Watch-Richtlinie bei. Diese Garantien erfordern einen aktualisierten Execution-Owner; eine Aktualisierung nur des Controllers kann den bereits in einem älteren Owner geladenen Watcher nicht ändern.
 
 ### `IStackConfig` {#istackconfig}
 
-Ein Stack grenzt eine Umgebung innerhalb eines Projekts ab. Boot und automatische Wiederherstellung lassen aktivierte Stacks unabhängig voneinander zu: Die lokale Docker-Verfügbarkeit blockiert weder Remote-Anbindungen noch Stacks mit externer Infrastruktur. Provisioning-Fehler bleiben an den betroffenen Stack gebunden, der mit seinem eigenen exponentiellen Backoff von einer bis fünfzehn Minuten erneut versucht wird. Laufende und beeinträchtigte Stacks bleiben unter Anwendungs-Supervision; die Wiederherstellung startet sie nicht pauschal neu.
+Ein Stack grenzt eine Umgebung innerhalb eines Projekts ab. Startvorgang und automatische Wiederherstellung lassen aktivierte Stacks unabhängig voneinander zu: Die lokale Docker-Verfügbarkeit blockiert weder Remote-Anbindungen noch Stacks mit externer Infrastruktur. Provisionierungsfehler bleiben dem betroffenen Stack zugeordnet, der weitere Versuche mit eigenem exponentiellem Backoff von einer bis fünfzehn Minuten durchführt. Laufende und beeinträchtigte Stacks bleiben unter Anwendungs-Supervision; die Wiederherstellung startet sie nicht pauschal komplett neu.
 
 ```typescript
 interface IStackConfig {
   infrastructureOwnership?: 'stack' | 'controller' | 'external';
   managedOrigin?:      { project: string; stack: string };
+  installedHandoff?:   ManagedHandoff;
   type:               'local' | 'remote' | 'cluster';
   watch?:             boolean;
   nodes?:             IStackNode[];
@@ -171,52 +174,61 @@ interface IStackConfig {
   apps?:              string[] | 'all';
   portRange?:         { start: number; end: number };
   serviceOverrides?:  Record<string, IServiceOverride>;
+  release?:           StackReleaseRequirements;
 }
 ```
 
-| Feld                      | Wirkung                                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `type`                    | `local` — einzelner Host; `remote` — einzelner Remote-Host; `cluster` — mehrere Nodes               |
-| `infrastructureOwnership` | `stack` (Standardwert) besitzt Provisioning/Migrationen; `controller` ist eine generierte, nicht-besitzende Node-Zuweisung; `external` nutzt explizit konfigurierte bestehende Services |
-| `managedOrigin`           | Erforderliche Quell-Projekt-/Stack-Bindung für `controller`-Zuweisungen; wird niemals aus dem Basisnamen eines Projekts abgeleitet |
-| `watch`                   | Standardmäßig `true` für verwaltete Quell-Apps; bei Bedarf explizit deaktivieren                    |
-| `nodes`                   | Für `remote`/`cluster`: Liste der beteiligten `IStackNode`-Einträge                                 |
-| `infrastructure`          | Stack-spezifische Überschreibung von `infrastructure` des Ecosystems                                |
-| `settings`                | Container-Präfix, Port-Offsets, Umgebungsvariablen, Log-Level                                       |
-| `apps`                    | `'all'` oder explizite Liste — welche Ecosystem-Apps in diesem Stack laufen                         |
-| `portRange`               | Automatische Port-Zuweisung für Stack-Services innerhalb dieses Bereichs                            |
-| `serviceOverrides`        | Service-spezifische Überschreibung deklarierter Infrastruktur (Verweis auf externen Host usw.)       |
+| Feld              | Wirkung                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `type`            | `local` — einzelner Host; `remote` — einzelner Remote-Host; `cluster` — mehrere Nodes |
+| `infrastructureOwnership` | `stack` (Standard) verantwortet Provisionierung/Migrationen; `controller` ist eine generierte nicht-besitzende Node-Zuweisung; `external` nutzt explizit konfigurierte bestehende Dienste |
+| `managedOrigin`   | Erforderliche Quell-Projekt-/Stack-Bindung für `controller`-Zuweisungen; wird niemals aus einem Projekt-Basisnamen abgeleitet |
+| `watch`           | Standard `true` für verwaltete Quell-Apps; bei Bedarf explizit deaktivieren         |
+| `nodes`           | Für `remote`/`cluster`: Liste der `IStackNode`-Teilnehmer                           |
+| `infrastructure`  | Stack-spezifische Überschreibung von Ecosystem-`infrastructure`                      |
+| `settings`        | Container-Präfix, Port-Offsets, Umgebungsvariablen, Log-Level                       |
+| `apps`            | `'all'` oder explizite Liste — welche Ecosystem-Apps in diesem Stack laufen         |
+| `portRange`       | Automatische Port-Zuweisung für Stack-Dienste innerhalb dieses Bereichs             |
+| `serviceOverrides`| Dienstspezifische Überschreibung der deklarierten Infrastruktur (Verweis auf externen Host usw.) |
+| `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote` |
+| `installedHandoff`| Empfängerlokale Zeiger auf verifizierte Release-Installationen (werden niemals über Handoff-RPC übermittelt) |
 
-Nicht-besitzende Modi gelten nur für lokale Anwendungszuweisungen. Sie behalten explizite Verbindungseinstellungen der Anwendung bei, lehnen Infrastrukturdeklarationen auf Stack-Ebene sowie `serviceOverrides` ab und ignorieren Infrastruktur-Standardwerte des Ecosystems, die zu anderen Stacks gehören können. Die Anforderungsermittlung berechtigt einen Node nicht dazu, Ersatz-Services anzulegen oder deren Migrationen auszuführen. Siehe [Infrastruktur-Eigentümerschaft](./infrastructure.md#infrastructure-ownership).
+Nicht-besitzende Modi gelten nur für lokale Anwendungszuweisungen. Sie behalten explizite Verbindungseinstellungen der Anwendung bei, weisen Infrastruktur-Deklarationen auf Stack-Ebene sowie `serviceOverrides` zurück und ignorieren Standardwerte der Ecosystem-Infrastruktur, die möglicherweise zu anderen Stacks gehören. Die Anforderungsermittlung berechtigt einen Node nicht dazu, Ersatzdienste zu erstellen oder deren Migrationen auszuführen. Siehe [Infrastruktur-Eigentümerschaft](./infrastructure.md#infrastructure-ownership).
 
 ### `IStackNode` {#istacknode}
 
 ```typescript
 interface IStackNode {
-  host:   string;
-  port?:  number;                                  // daemon port; default 9700
-  role:   'app' | 'database' | 'cache' | 'gateway' | 'worker' | 'master';
-  apps?:  string[];                                // default 'all'
-  ssh?:   { user?; privateKey?; port? };
-  label?: string;
+  nodeId?: string;                                 // registered node ID; required for clustered lifecycle effects
+  host:    string;
+  port?:   number;                                 // daemon port; default 9700
+  role:    'app' | 'database' | 'cache' | 'gateway' | 'worker' | 'master';
+  apps?:   string[];                               // default 'all'
+  ssh?:    { user?; privateKey?; port? };
+  label?:  string;
 }
 ```
 
-Jeder Remote-Node führt seinen eigenen Omnitron-Daemon aus (typischerweise als **Slave**). Der Master-Daemon koordiniert die Zustandsreplikation über den `OmnitronSync`-Service.
+Jeder Remote-Node betreibt seinen eigenen Omnitron-Daemon (typischerweise als **Slave**). Der Master-Daemon koordiniert die Zustandsreplikation über den `OmnitronSync`-Service.
 
 ### `IStackSettings` {#istacksettings}
 
 ```typescript
+type StackEnvValue = string | { readonly secret: string };
+
 interface IStackSettings {
-  redisDbOffset?:    number;   // stack gets non-overlapping Redis DB range
-  containerPrefix?: string;    // default `${project}-${stack}`
-  env?:             Record<string, string>;
-  logLevel?:        'fatal'|'error'|'warn'|'info'|'debug'|'trace';
-  portOffsets?:     { postgres?, redis?, minio? };
+  redisDbOffset?:              number;   // stack gets non-overlapping Redis DB range
+  containerPrefix?:            string;   // default `${project}-${stack}`
+  env?:                        Record<string, StackEnvValue>;
+  appEnv?:                     Record<string, Record<string, StackEnvValue>>; // per-app env/secret overrides
+  logLevel?:                   'fatal'|'error'|'warn'|'info'|'debug'|'trace';
+  portOffsets?:                { postgres?, redis?, minio? };
+  deploymentLeaseWaitSeconds?: number;
+  maintenance?:                { noticeSeconds?: number; etaSeconds?: number; disabled?: boolean };
 }
 ```
 
-Port-Offsets ermöglichen es Ihnen, `dev`- und `staging`-Stacks parallel auf demselben Host zu betreiben:
+Mit Port-Offsets können Sie `dev`- und `staging`-Stacks parallel auf demselben Host betreiben:
 
 ```typescript
 stacks: {
@@ -225,7 +237,7 @@ stacks: {
 }
 ```
 
-### `supervision` — Neustart-Richtlinie {#supervision--restart-policy}
+### `supervision` — Neustartrichtlinie {#supervision--restart-policy}
 
 ```typescript
 supervision: {
@@ -236,13 +248,14 @@ supervision: {
 }
 ```
 
-| Strategie       | Verhalten                                                                   |
-| --------------- | --------------------------------------------------------------------------- |
-| `one_for_one`   | Nur die abgestürzte App neu starten; andere laufen weiter                   |
-| `one_for_all`   | Alle Apps neu starten, wenn eine abstürzt (atomarer Stack-Neustart)         |
-| `rest_for_one`  | Die abgestürzte App + jede danach gestartete App neu starten (Kaskaden-Fix) |
+| Strategie       | Verhalten                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `one_for_one`   | Nur die abgestürzte App neu starten; andere laufen weiter                                   |
+| `one_for_all`   | Alle Apps neu starten, wenn eine abstürzt (atomarer Stack-Neustart)                         |
+| `rest_for_one`  | Die abgestürzte App + jede danach gestartete App neu starten (Kaskaden-Korrektur)           |
 
-Standardwerte: `one_for_one` / `5` Neustarts / `60 000` ms Zeitfenster / exponentielles Backoff `{ initial: 1 000, max: 30 000, factor: 2 }`.
+Standardwerte: `one_for_one` / `5` Neustarts / `60 000` ms Zeitfenster /
+exponentielles Backoff `{ initial: 1 000, max: 30 000, factor: 2 }`.
 
 ### `monitoring` {#monitoring}
 
@@ -253,13 +266,13 @@ monitoring: {
 }
 ```
 
-| Feld                      | Wirkung                                                                                 |
-| ------------------------- | --------------------------------------------------------------------------------------- |
-| `healthCheck.interval`    | Wie oft Probes ausgeführt werden (Standard 15 s)                                        |
-| `healthCheck.timeout`     | Zeitlimit pro Probe (Standard 5 s)                                                      |
-| `metrics.interval`        | Abtastintervall (Standard 5 s)                                                          |
-| `metrics.historyMaxAge`   | Dauer der persistenten Historie (standardmäßig `7d`); Titan validiert die Dauer        |
-| `metrics.retention`       | Veraltete numerische Einstellung; steuert nicht den persistenten Store                  |
+| Feld                      | Wirkung                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `healthCheck.interval`    | Wie oft Probes ausgeführt werden (Standard: 15 s)                                    |
+| `healthCheck.timeout`     | Zeitlimit pro Probe (Standard: 5 s)                                                  |
+| `metrics.interval`        | Abtastintervall (Standard: 5 s)                                                      |
+| `metrics.historyMaxAge`   | Aufbewahrungsdauer der persistenten Historie (Standard: `7d`); Titan validiert die Dauer |
+| `metrics.retention`       | Veraltete numerische Einstellung; steuert nicht den persistenten Speicher            |
 
 ### `logging` {#logging}
 
@@ -273,14 +286,29 @@ logging: {
 }
 ```
 
-`maxSize` und `maxFiles` begrenzen die rotierten **Dateien** auf der Festplatte.
-`databaseRetentionDays` begrenzt die **Tabelle** — ein anderer Speicher mit einem anderen Fehlerbild, und bis zu ihrer Einführung hatte die Tabelle überhaupt keine Obergrenze: Der Entwicklungs-Host erreichte 13 GB an `logs`. Zwei Wochen sind lang genug, um einen Vorfall vom Wochenende zu untersuchen, und kurz genug, damit die Tabelle nicht länger das Größte auf der Festplatte ist.
+`maxSize` und `maxFiles` begrenzen die rotierten **Dateien** auf dem Datenträger.
+`databaseRetentionDays` begrenzt die **Tabelle** — einen anderen Speicher mit einem
+anderen Fehlermodus, und bis es diese Option gab, hatte die Tabelle überhaupt keine
+Begrenzung: Der Entwicklungs-Host erreichte 13 GB an `logs`. Zwei Wochen sind lang genug,
+um einen Vorfall vom Wochenende zu untersuchen, und kurz genug, damit die Tabelle
+nicht länger das größte Objekt auf dem Datenträger ist.
 
-Die Aufbewahrungsrichtlinie (Retention) löscht Zeilen; sie verkleinert nicht die Datei. Postgres behält die freigegebenen Seiten innerhalb der Tabelle und verwendet sie wieder, sodass eine Tabelle, die einmal groß war, auf der Festplatte groß bleibt — `doctor` meldet dies gesondert als `db.bloated` und weist Sie an, den Speicherplatz mit `VACUUM FULL` oder `pg_repack` zurückzugewinnen. Eine `logs`-Tabelle, die weit größer ist als ihre aktive Zeilenanzahl, bedeutet, dass die Retention funktioniert und der Speicherplatz lediglich nicht freigegeben wird.
+Retention löscht Zeilen; sie verkleinert nicht die Datei. Postgres behält die
+freigegebenen Pages innerhalb der Tabelle und verwendet sie wieder, sodass eine
+Tabelle, die einmal groß war, auf dem Datenträger groß bleibt — `doctor` meldet das
+separat als `db.bloated` und weist Sie an, den Speicherplatz mit `VACUUM FULL` oder
+`pg_repack` zurückzugewinnen. Eine `logs`-Tabelle, die weitaus größer ist als die
+Anzahl ihrer aktiven Zeilen, bedeutet, dass die Retention funktioniert und der
+Speicherplatz schlicht nicht zurückgegeben wird.
 
-Der Daemon schaltet die Retention **aus**, wenn der Schlüssel in der empfangenen Konfiguration fehlt — ein falsch gewählter Standardwert im Collector würde sonst eine Historie löschen, um deren Löschung niemand gebeten hat. Auf regulärem Weg geladene Konfigurationen enthalten den obigen Standardwert; eine von Hand zusammengestellte nicht.
+Der Daemon schaltet die Retention **aus**, wenn der Schlüssel in der empfangenen
+Konfiguration fehlt — ein falsch gewählter Standardwert innerhalb des Collectors würde
+Historie löschen, um deren Löschung niemand gebeten hat. Auf regulärem Wege geladene
+Konfigurationen enthalten den obigen Standardwert; eine von Hand zusammengestellte
+Konfiguration hingegen nicht.
 
-App-spezifische Überschreibungen befinden sich in `IAppDefinition.observability.logging` (siehe `defineSystem` weiter unten).
+App-spezifische Überschreibungen befinden sich in `IAppDefinition.observability.logging`
+(siehe `defineSystem` weiter unten).
 
 ### `gateway` {#gateway}
 
@@ -292,9 +320,11 @@ gateway: {
 }
 ```
 
-Wenn konfiguriert, provisioniert Omnitron einen OpenResty/Lua-Gateway-Container pro Stack — Reverse-Proxy, Wartungsmodus (gesteuert über Redis), Rate-Limiting und künftig ein PoW-Captcha.
+Sofern konfiguriert, stellt Omnitron einen OpenResty/Lua-Gateway-Container pro Stack
+bereit — Reverse-Proxy, Wartungsmodus (über Redis gesteuert), Rate-Limiting,
+zukünftiges PoW-Captcha.
 
-## `defineSystem(definition)` — App-spezifische `bootstrap.ts` {#definesystemdefinition--per-app-bootstrapts}
+## `defineSystem(definition)` — anwendungsspezifische `bootstrap.ts` {#definesystemdefinition--per-app-bootstrapts}
 
 ```typescript
 import { defineSystem } from '@omnitron-dev/omnitron';
@@ -320,26 +350,27 @@ export default defineSystem({
 });
 ```
 
-### Top-Level-Felder — `IAppDefinition` {#top-level-fields--iappdefinition}
+### Felder auf oberster Ebene — `IAppDefinition` {#top-level-fields--iappdefinition}
 
 | Feld             | Typ                                                                                                                                 | Erforderlich |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | :----------: |
 | `name`           | `string`                                                                                                                            |      ✓       |
 | `version`        | `string`                                                                                                                            |      ✓       |
-| `processes`      | `IProcessEntry[]` — muss ≥ 1 enthalten                                                                                              |      ✓       |
-| `requires`       | `IAppRequirements` *(veraltet; verwenden Sie `omnitronConfig.infrastructure` in `config/default.json`)*                            |              |
+| `processes`      | `IProcessEntry[]` — muss ≥ 1 Eintrag enthalten                                                                                      |      ✓       |
+| `requires`       | `IAppRequirements` *(veraltet; verwenden Sie `omnitronConfig.infrastructure` in `config/default.json`)*                             |              |
 | `auth`           | Auth-Manager / JWT-Konfiguration auf App-Ebene                                                                                      |              |
 | `config`         | `{ sources?, envPrefix? }`                                                                                                          |              |
-| `shutdown`       | `{ timeout?, priority?, drainConnections? }`                                                                                       |              |
+| `shutdown`       | `{ timeout?, priority?, drainConnections? }`                                                                                        |              |
 | `hooks`          | `beforeCreate`, `afterCreate`, `beforeStart`, `afterStart`, `beforeStop`, `afterStop`, `onHealthCheck`                              |              |
-| `omnitronConfig` | `OmnitronAppConfig` — deklarative Infrastruktur (Datenbank, Redis, S3, benutzerdefinierte Services)                                |              |
+| `omnitronConfig` | `OmnitronAppConfig` — deklarative Infrastruktur (Datenbank, Redis, S3, benutzerdefinierte Services)                                 |              |
 | `env`            | `Record<string, string>`                                                                                                            |              |
 | `cwd`            | `string`                                                                                                                            |              |
 | `observability`  | `{ metrics?, tracing?, logging? }`                                                                                                  |              |
 
 ### `IProcessEntry` — das Herzstück von `defineSystem` {#iprocessentry--the-heart-of-definesystem}
 
-Jeder Eintrag wird zu genau einem Fork (oder einem Pool aus N Forks bei `instances > 1`).
+Jeder Eintrag wird zu genau einem Fork (oder einem Pool aus N Forks, wenn
+`instances > 1`).
 
 ```typescript
 interface IProcessEntry {
@@ -349,6 +380,7 @@ interface IProcessEntry {
   instances?:      number;     // > 1 = PM pool with load balancing
   topology?:       { expose?: boolean; access?: string[] };
   transports?:     { http?: IHttpTransportConfig; websocket?: IWebSocketTransportConfig };
+  rateLimit?:      ProcessRateLimit; // shared HTTP + WS TransportRequestLimiter per worker
   auth?:           IAppDefinition['auth'] | false;
   health?:         { enabled?, interval?, timeout?, retries? };
   startupTimeout?: number;     // default 30_000
@@ -361,7 +393,7 @@ interface IProcessEntry {
 }
 ```
 
-#### Topologie — prozessübergreifendes Service-Mesh {#topology--cross-process-service-mesh}
+#### Topologie — prozessübergreifendes Service Mesh {#topology--cross-process-service-mesh}
 
 ```typescript
 processes: [
@@ -375,12 +407,21 @@ processes: [
 ]
 ```
 
-- `expose: true` — Omnitron erkennt `@Service`-Metadaten aus diesem Prozess automatisch und registriert einen Proxy im privaten Netron-Kontext der Anwendung. Pools verwenden ein Load-Balancing-Dispatch; Singletons folgen ihrem aktuellen Kindprozess.
-- `access: [...]` — Liste der Netron-Servicenamen, die dieser Prozess benötigt. Bootstrap injiziert Proxies unter `createToken('topology:{ServiceName}')` in die DI.
+- `expose: true` — Omnitron erkennt `@Service`-Metadaten
+  aus diesem Prozess automatisch und registriert einen Proxy im privaten
+  Netron-Kontext der Anwendung. Pools verwenden ein Load-Balanced-Dispatching;
+  Singletons folgen ihrem aktuellen Kindprozess.
+- `access: [...]` — Liste der Netron-Servicenamen, die dieser Prozess
+  benötigt. Bootstrap injiziert Proxys unter
+  `createToken('topology:{ServiceName}')` in die DI.
 
-Servicenamen werden innerhalb eines Anwendungsstarts aufgelöst. Identische Namen in einem anderen Projekt oder Stack sind unabhängig; doppelte Provider innerhalb einer Anwendung lassen den Start fehlschlagen. Siehe [Anwendungs-Service-Isolation](./topology.md#application-service-isolation).
+Servicenamen werden innerhalb eines Anwendungsstarts aufgelöst. Identische Namen in
+einem anderen Projekt oder Stack sind unabhängig; doppelte Provider innerhalb einer
+Anwendung lassen den Start fehlschlagen. Siehe [Service-Isolation auf Anwendungsebene](./topology.md#application-service-isolation).
 
-`access` deklariert injizierte Geschwister-Proxies. Prozesse innerhalb einer Anwendung teilen sich deren privaten Service-Namespace. Es schafft weder eine OS-Isolation noch eine Autorisierung pro Methode zwischen diesen Geschwisterprozessen.
+`access` deklariert injizierte Geschwister-Proxys. Prozesse innerhalb einer Anwendung
+teilen sich deren privaten Service-Namespace. Es schafft keine OS-Isolation und keine
+Autorisierung pro Methode zwischen diesen Geschwisterprozessen.
 
 #### Transporte {#transports}
 
@@ -400,7 +441,8 @@ interface IWebSocketTransportConfig {
 }
 ```
 
-Setzen Sie `transports.http.port` oder `.websocket.port`, um Netron über diese Protokolle aus diesem spezifischen Prozess heraus bereitzustellen.
+Setzen Sie `transports.http.port` oder `.websocket.port`, um Netron
+über diese Protokolle von genau diesem Prozess aus bereitzustellen.
 
 #### Skalierung (Pool-Modus, `instances > 1`) {#scaling-pool-mode-instances--1}
 
@@ -415,7 +457,9 @@ scaling: {
 }
 ```
 
-Die Strategie `auto` verwendet den `titan-pm`-Autoscaler — der Orchestrator fügt Worker basierend auf den Zielwerten hinzu oder entfernt sie. `fixed` behält die deklarierte Anzahl an `instances` unabhängig von der Last bei.
+Die Strategie `auto` nutzt den Autoscaler von `titan-pm` — der Orchestrator
+fügt Worker basierend auf den Zielwerten hinzu oder entfernt sie. `fixed` behält
+die deklarierte Anzahl an `instances` unabhängig von der Last bei.
 
 #### Prozessspezifische Authentifizierung {#per-process-auth}
 
@@ -431,11 +475,13 @@ processes: [
 ]
 ```
 
-`auth: false` deaktiviert sie explizit; bei Auslassung wird die Authentifizierung der App geerbt.
+`auth: false` deaktiviert sie explizit; bei Weglassen wird die Authentifizierung
+der App geerbt.
 
-### `OmnitronAppConfig` — deklarative Infrastruktur (App-spezifische `config/default.json`) {#omnitronappconfig--declarative-infrastructure-per-app-configdefaultjson}
+### `OmnitronAppConfig` — deklarative Infrastruktur (anwendungsspezifische `config/default.json`) {#omnitronappconfig--declarative-infrastructure-per-app-configdefaultjson}
 
-Befindet sich in `config/default.json` unter dem Schlüssel `omnitron` (nicht in `bootstrap.ts`):
+Befindet sich in `config/default.json` unter dem Schlüssel `omnitron` (nicht in
+`bootstrap.ts`):
 
 ```json
 {
@@ -459,31 +505,37 @@ Befindet sich in `config/default.json` unter dem Schlüssel `omnitron` (nicht in
 }
 ```
 
-| Feld              | Typ                                                                       |
-| ----------------- | ------------------------------------------------------------------------- |
-| `database`        | `boolean \| { dialect?, pool?, extensions?, dedicated? }`                 |
-| `redis`           | `boolean \| { prefix?, dedicated? }`                                      |
-| `s3`              | `boolean \| { bucket?, quota? }`                                          |
-| `services`        | `{ discovery?, notifications?, quotes? }`                                 |
-| `infrastructure`  | `Record<string, IServiceRequirement>` — benutzerdefinierte Container      |
+| Feld              | Typ                                                           |
+| ----------------- | ------------------------------------------------------------- |
+| `database`        | `boolean \| { dialect?, pool?, extensions?, dedicated? }` (`dedicated` wird nicht ausgewertet; jede App erhält ihre eigene Datenbank im gemeinsamen PostgreSQL-Container des Stacks) |
+| `redis`           | `boolean \| { prefix?, dedicated? }` (`dedicated` wird nicht ausgewertet; jede App teilt sich den Redis-Container des Stacks mit einem zugewiesenen DB-Index) |
+| `s3`              | `boolean \| { bucket?, quota? }`                              |
+| `services`        | `{ discovery?, notifications?, pricing? }`                    |
+| `infrastructure`  | `Record<string, IServiceRequirement>` — benutzerdefinierte Container |
 
-`services` aktiviert gemeinsam genutzte Fähigkeiten, die der Daemon für Sie verdrahtet, anstatt Infrastruktur zu provisionieren:
+`services` schaltet gemeinsam genutzte Fähigkeiten ein, die der Daemon für Sie
+verdrahtet, statt Infrastruktur, die er bereitstellt:
 
 | Flag | Was verdrahtet wird |
 | ---- | ------------------- |
 | `discovery` | Registriert die App bei der Service Discovery |
-| `notifications` | Verbindet die App mit der Redis-Datenbank für Benachrichtigungen |
-| `quotes` | Injiziert `quotesRedis` — Host, Port, Passwort und den **eigenen Redis-Datenbankindex der Quotes-App** —, sodass diese App Preisdaten direkt an der Quelle lesen kann, anstatt sie über RPC bei Quotes abzufragen |
+| `notifications` | Verbindet die App mit der Notifications-Redis-Datenbank |
+| `pricing` | Injiziert `pricingRedis` — Host, Port, Passwort und den **eigenen Redis-Datenbankindex der Pricing-App** —, sodass diese App Preisdaten direkt an der Quelle lesen kann, anstatt sie über RPC abzufragen |
 
-`quotes` sollte man besonders kennen: Es ist konzeptionell App-übergreifend angelegt, der Datenbankindex wird vom Daemon zugewiesen, statt von Ihnen festgelegt zu werden, und nichts anderes verschafft einer App eine Verbindung in das Redis einer anderen App.
+Dass `pricing` existiert, sollte man wissen: Es ist konzeptionell app-übergreifend,
+der Datenbankindex wird vom Daemon zugewiesen und nicht von Ihnen eingetragen, und
+nichts anderes verschafft einer App eine Verbindung in das Redis einer anderen App.
 
-Omnitron liest diese Angaben aus, provisioniert fehlende Infrastruktur und injiziert aufgelöste Umgebungsvariablen (`DATABASE_URL`, `REDIS_URL`, `SEARCH_URL`) beim Start in die App. Die App kodiert Infrastrukturadressen niemals fest ein.
+Omnitron liest diese Angaben, stellt fehlende Infrastruktur bereit und
+injiziert aufgelöste Umgebungsvariablen (`DATABASE_URL`, `REDIS_URL`,
+`SEARCH_URL`) beim Start in die App. Die App kodiert niemals
+Infrastrukturadressen fest.
 
 → Vollständige Referenz: [Infrastruktur](./infrastructure.md).
 
 ### Lifecycle-Hooks {#lifecycle-hooks}
 
-`hooks` auf App- und Prozessebene haben dieselbe Struktur:
+Hooks auf App- und Prozessebene haben dieselbe Struktur:
 
 ```typescript
 hooks: {
@@ -500,7 +552,12 @@ hooks: {
 }
 ```
 
-Hooks auf Prozessebene überschreiben die auf App-Ebene. Verwenden Sie `beforeStart` für Schema-Plausibilitätsprüfungen, `afterStart` zum Aufwärmen von Caches und `onHealthCheck`, um benutzerdefinierte Prüfungen an die Health-Probe zu melden. Geben Sie benannte `checks` mit umsetzbaren `message`-Werten zurück: Beliebige Felder wie `details` sind nicht Teil des Process-Health-Contracts. Der Daemon bewahrt Check-Namen und Meldungen sowohl für das CLI als auch für die Console. Siehe [Domain-Bereitschaft](./diagnostics.md#domain-readiness).
+Hooks auf Prozessebene überschreiben solche auf App-Ebene. Verwenden Sie `beforeStart`
+für Schema-Plausibilitätsprüfungen, `afterStart` für das Vorwärmen des Caches und
+`onHealthCheck`, um benutzerdefinierte Prüfungen für die Health-Probe bereitzustellen.
+Geben Sie benannte `checks` mit umsetzbaren `message`-Werten zurück: Beliebige Felder
+wie `details` sind nicht Teil des Process-Health-Vertrags. Der Daemon behält Check-Namen
+und Meldungen sowohl für CLI als auch für Console bei. Siehe [Domain-Readiness](./diagnostics.md#domain-readiness).
 
 ### Benutzerdefinierte Routen {#custom-routes}
 
@@ -518,14 +575,15 @@ processes: [{
 }]
 ```
 
-Benutzerdefinierte Routen laufen neben den über Netron bereitgestellten Services auf demselben HTTP-Transport.
+Benutzerdefinierte Routen stehen auf demselben HTTP-Transport direkt neben den über
+Netron bereitgestellten Services.
 
 ## Daemon-Konfiguration — `IDaemonConfig` (keine Projektkonfiguration) {#daemon-config--idaemonconfig-not-project-config}
 
 Die eigene Konfiguration des Daemons — Pfade, Ports, Rolle, Cluster, Secrets,
 Health-Monitor — befindet sich **nicht** in `omnitron.config.ts`. Standardwerte
-sind fest einprogrammiert (siehe [Daemon / Konfigurations-Standardwerte](./daemon.md#daemon-configuration)).
-Speichern Sie unterstützte Instanzrichtlinien dauerhaft in `~/.omnitron/config.json` (oder im ausgewählten
+sind fest einprogrammiert (siehe [Daemon / Konfigurationsstandards](./daemon.md#daemon-configuration)).
+Persistieren Sie unterstützte Instanzrichtlinien in `~/.omnitron/config.json` (oder dem gewählten
 `OMNITRON_HOME`). CLI-Flags und Umgebungsvariablen überschreiben nur die Einstellungen,
 die sie explizit bereitstellen. Dabei handelt es sich um Starteinstellungen, nicht um Live-Mutationen.
 
@@ -533,10 +591,12 @@ die sie explizit bereitstellen. Dabei handelt es sich um Starteinstellungen, nic
 interface IDaemonConfig {
   socketPath:  string;     // ~/.omnitron/daemon.sock
   port:        number;     // TCP, default 9700
-  host:        string;     // bind address; default 127.0.0.1
+  host:        string;     // bind address; effectiveBindHost() defaults to 127.0.0.1 on master, 0.0.0.0 on slave when omitted
+  advertiseHost?: string;  // advertised cluster host when different from bind address
   httpPort:    number;     // default 9800
+  consoleBindHost?: string; // bind address for Console HTTP/WS listener
   pidFile:     string;     // ~/.omnitron/daemon.pid
-  stateFile:   string;     // ~/.omnitron/state.json
+  stateFile:   string;     // ~/.omnitron/state.json (legacy import path; live state is data/daemon-state.db)
   logDir:      string;     // ~/.omnitron/logs
   role:        'master' | 'slave';
   master?:     { host: string; port: number };
@@ -544,13 +604,22 @@ interface IDaemonConfig {
   cluster?:    { enabled, discovery?: 'postgres', clusterId?, leaseTtlMs?, heartbeatInterval? };
   secrets?:    { provider: 'file'|'env'; path?; passphrase? };
   auth?:       { jwtSecret? };
-  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, ...retentionDays? };
+  ownerRecovery?: { authorityFile?: string }; // path to mode-0600 commissioned owner-recovery authority JSON (master only)
+  requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? };
+  httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? }; // legacy alias
+  releaseStore?:     { root?: string; retention?: { keepPerStack?: number; maxAgeDays?: number } };
+  releaseBuildConcurrency?: number;
+  executionHost?:    { mode?: 'coupled' | 'resident'; socketPath?: string };
+  files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean }> };
+  webapp?:           { enabled?: boolean; distDir?: string };
+  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? };
   applicationReadiness?: Record<string, AppReadinessConfig>; // qualified app names, HTTP fallback
   backups?: { databaseTimeoutMs?: number; scheduledDatabaseExclusions?: string[] };
+  terminal?: Partial<TerminalPolicy>; // programmatic IDaemonConfig startup policy
 }
 ```
 
-### Richtlinie für Datenbank-Backups {#database-backup-policy}
+### Datenbank-Backup-Richtlinie {#database-backup-policy}
 
 Fügen Sie dieses Feld in die bestehende `config.json` des Daemons ein und behalten Sie dabei die übrigen
 Einstellungen sowie die privaten Dateiberechtigungen bei:
@@ -564,27 +633,27 @@ Einstellungen sowie die privaten Dateiberechtigungen bei:
 ```
 
 Der Wert ist eine positive Ganzzahl in Millisekunden, höchstens `86400000` (24 Stunden).
-Bei Auslassung werden 30 Minuten gewählt. Dasselbe Zeitbudget gilt für jeden lokalen oder Docker-basierten
+Bei Weglassen werden 30 Minuten gewählt. Dasselbe Zeitbudget gilt für jeden lokalen oder Docker-basierten
 PostgreSQL-Dump und jede Wiederherstellung, einschließlich Streams, Komprimierung und dauerhafter
-Dateiveröffentlichung. Ungültige Werte verhindern den Start, bevor Backup-RPC und Zeitpläne
-verfügbar werden. S3-Objektübertragungen und Tor-Archive verwenden diese Einstellung nicht.
+Dateibereitstellung. Ungültige Werte verhindern den Start, bevor Backup-RPC und Zeitpläne verfügbar
+werden. S3-Objektübertragungen und Tor-Archive verwenden diese Einstellung nicht.
 
 Laden Sie eine geänderte Richtlinie über einen geplanten Neustart oder einen geprüften
-[Backend-Austausch](./backend-handoff.md). Lesen Sie das effektive
+[Backend-Austausch](./backend-handoff.md). Lesen Sie den effektiven Wert von
 `databaseTimeoutMs` und den letzten geplanten Durchlauf mit
-`omnitron backup schedules --json` aus. Das Zeitlimit umfasst auch die Zeit für das Schreiben eines
-wachsenden Archivs. Bei Ablauf meldet die Diagnose die Phase und die verarbeiteten Archiv-Bytes.
-Bei einem gzip-Dump entspricht dieser Zähler den komprimierten Bytes. PostgreSQL meldet
+`omnitron backup schedules --json` aus. Die Frist umfasst die Zeit, die für das Schreiben eines
+wachsenden Archivs benötigt wird. Bei Ablauf meldet die Diagnose die Phase und die verarbeiteten
+Archiv-Bytes. Bei einem gzip-Dump entspricht diese Zahl den komprimierten Bytes. PostgreSQL meldet
 den unkomprimierten Übertragungsfortschritt separat. Stellen Sie sicher, dass der Speicherplatz für
-das gesamte Archiv ausreicht, wenn Sie das Zeitbudget erhöhen. SQL-Anweisungen, die vor dem Ablauf
-einer Wiederherstellung ausgeführt wurden, können in der Datenbank verbleiben. Siehe [Backup und Wiederherstellung](./cli.md#backups).
+das gesamte Archiv ausreicht, wenn Sie das Zeitbudget erhöhen. SQL, das vor Ablauf einer Wiederherstellung
+angewendet wurde, kann in der Datenbank verbleiben. Siehe [Backup und Wiederherstellung](./cli.md#backups).
 
 #### Lokale Datenbanken von geplanten Dumps ausschließen {#scheduled-database-exclusions}
 
-Die Version 0.4.13 fügt `backups.scheduledDatabaseExclusions` zur
-`config.json` des Daemons hinzu. Setzen Sie den Wert auf eine Liste exakter
+Der Quellcode ab Version 0.4.13 ergänzt `backups.scheduledDatabaseExclusions` in der
+`config.json` des Daemons. Setzen Sie diesen Wert auf eine Liste exakter
 `project/stack/database`-Ziele. Ein Eintrag, der `project/stack` benennt, deckt jede
-PostgreSQL-Datenbank in diesem Stack auf diesem Host ab. Beispielsweise kann ein Entwickler
+PostgreSQL-Datenbank in diesem Stack auf diesem Host ab. So kann beispielsweise ein Entwickler
 einen reproduzierbaren Cache und eine Scratch-Umgebung ausschließen, während der bestehende stündliche
 Zeitplan weiterhin die übrigen Datenbanken schützt.
 
@@ -596,20 +665,20 @@ Zeitplan weiterhin die übrigen Datenbanken schützt.
 }
 ```
 
-Eine ausgelassene oder leere Liste schließt jede infrage kommende Datenbank ein. Der Daemon wendet
+Eine weggelassene oder leere Liste schließt jede infrage kommende Datenbank ein. Der Daemon wendet
 die Richtlinie beim Start auf geplante `all`-, `full`- und Einzeldatenbank-Durchläufe an.
 Control-Plane-, Daemon-State- und andere Ressourcen-Backups behalten ihren normalen Umfang bei.
 Nach einem geprüften Neustart oder Backend-Austausch zeigt `omnitron backup schedules --json`
-die geladenen Ausschlüsse, die von ihnen abgedeckten erreichbaren Datenbanken sowie die von
-jedem Durchlauf protokollierten Ausschlüsse an. Manuelle Backups und Wiederherstellungen verwenden weiterhin den protokollierten Datenbank-Ursprung.
-Die geplante Rotation behält Archive, die zu einer ausgeschlossenen Datenbank gehören. Sie
-bewahrt zudem ältere Archive auf, wenn deren protokollierter Ursprung einem Ausschluss entsprechen könnte.
+die geladenen Ausschlüsse, die von ihnen abgedeckten erreichbaren Datenbanken und die bei jedem Durchlauf
+protokollierten Ausschlüsse an. Manuelle Backups und Wiederherstellungen verwenden weiterhin den protokollierten
+Datenbankursprung. Die geplante Rotation behält Archive, die zu einer ausgeschlossenen Datenbank gehören. Sie
+bewahrt auch ältere Archive auf, wenn deren protokollierter Ursprung auf einen Ausschluss zutreffen könnte.
 Andere Datenbanken behalten ihre normale Rotation bei.
 
-## Runtime-DTOs (über RPC zurückgegeben) {#runtime-dtos-returned-by-rpc}
+## Runtime-DTOs (per RPC zurückgegeben) {#runtime-dtos-returned-by-rpc}
 
-Diese Strukturen erscheinen in der JSON-Ausgabe von `omnitron status` und in den
-Webapp-Daten.
+Diese Strukturen erscheinen in der JSON-Ausgabe von `omnitron status` sowie in
+den Webapp-Daten.
 
 ### `ProcessInfoDto` {#processinfodto}
 
@@ -645,40 +714,40 @@ interface DaemonStatusDto {
 
 ### `AggregatedMetricsDto`, `AggregatedHealthDto`, `LogEntryDto`, `AppDiagnosticsDto` {#aggregatedmetricsdto-aggregatedhealthdto-logentrydto-appdiagnosticsdto}
 
-Definiert in `src/config/types.ts` — schlagen Sie dort die exakten Feldstrukturen
-nach. Das CLI und die Webapp nutzen sie direkt über den
+Definiert in `src/config/types.ts` — schlagen Sie dort die genauen Feldstrukturen
+nach. Die CLI und die Webapp konsumieren sie direkt über den
 typisierten `DaemonClient`.
 
 ## Validierung {#validation}
 
 `defineSystem()` validiert synchron beim Laden des Moduls:
 
-| Prüfung                                       | Wirft                                           |
+| Prüfung                                         | Wirft                                          |
 | --------------------------------------------- | ----------------------------------------------- |
-| `name` fehlt oder ist kein String             | `DefineSystemError`                             |
-| `processes` leer                              | `DefineSystemError('At least one process must be defined')` |
-| Prozess ohne `name`                           | `DefineSystemError('Every process must have a name')` |
-| Prozess ohne `module`                         | `DefineSystemError('Process X must have a module path')` |
-| Doppelter Prozessname                         | `DefineSystemError('Duplicate process name X')` |
-| HTTP-Port keine Ganzzahl 1–65535              | `DefineSystemError('Process X has invalid HTTP port N')` |
-| WebSocket-Port keine Ganzzahl 1–65535         | `DefineSystemError('Process X has invalid WebSocket port N')` |
+| `name` fehlt oder ist kein String                  | `DefineSystemError`                             |
+| `processes` ist leer                             | `DefineSystemError('At least one process must be defined')` |
+| Prozess ohne `name`                        | `DefineSystemError('Every process must have a name')` |
+| Prozess ohne `module`                      | `DefineSystemError('Process X must have a module path')` |
+| Doppelter Prozessname                        | `DefineSystemError('Duplicate process name X')` |
+| HTTP-Port keine Ganzzahl zwischen 1–65535                 | `DefineSystemError('Process X has invalid HTTP port N')` |
+| WebSocket-Port keine Ganzzahl zwischen 1–65535            | `DefineSystemError('Process X has invalid WebSocket port N')` |
 
 Ungültige Konfigurationen schlagen bei `import('bootstrap.js')` fehl — der Daemon
-meldet den Fehler und markiert die App als `errored`.
+gibt den Fehler aus und markiert die App als `errored`.
 
 ## Verhalten des Loaders {#loader-behaviour}
 
-`loader.ts` erkennt `omnitron.config.ts` automatisch vom CWD aufwärts,
-wenn das CLI ausgeführt wird. Auflösungsreihenfolge:
+`loader.ts` erkennt `omnitron.config.ts` automatisch vom aktuellen Arbeitsverzeichnis (CWD) aufwärts,
+wenn die CLI ausgeführt wird. Reihenfolge der Auflösung:
 
 1. Explizites `--config <path>` bei `omnitron up`.
-2. `omnitron.config.ts` im CWD.
+2. `omnitron.config.ts` im aktuellen Arbeitsverzeichnis (CWD).
 3. `omnitron.config.ts` beim Durchlaufen der übergeordneten Verzeichnisse bis zum Dateisystem-Root.
 
-`cwd` auf `IEcosystemAppEntry` wird automatisch auf das Verzeichnis der
+`cwd` in `IEcosystemAppEntry` wird automatisch auf das Verzeichnis der
 Konfiguration gesetzt, die die App deklariert hat — relative Pfade innerhalb des App-Eintrags
-werden relativ zum Projektstamm aufgelöst, nicht zum Arbeitsverzeichnis
-des Daemons. Eine manuelle Überschreibung ist selten erforderlich.
+werden relativ zum Projekt-Root aufgelöst, nicht zum Arbeitsverzeichnis
+des Daemons. Ein manuelles Überschreiben ist nur selten erforderlich.
 
 ## Empfohlene Verzeichnisstruktur {#recommended-layout}
 
@@ -700,36 +769,36 @@ des Daemons. Eine manuelle Überschreibung ist selten erforderlich.
 ## Anti-Patterns {#anti-patterns}
 
 - **Secrets in `omnitron.config.ts` ablegen.** Die Datei wird
-  committet. Verwenden Sie `omnitron secret set` und lesen Sie sie über `process.env`
-  innerhalb der App aus.
-- **`bootstrap` und `script` bei derselben App mischen.** Entscheiden Sie sich für eines:
+  eingecheckt. Verwenden Sie `omnitron secret set` und lesen Sie die Werte innerhalb der App
+  über `process.env` aus.
+- **`bootstrap` und `script` bei derselben App mischen.** Entscheiden Sie sich für eine Variante:
   `bootstrap` für neuen Code, `script` nur für klassische Legacy-Apps.
-- **Portnummern über Stacks hinweg hart codieren.** Verwenden Sie `portOffsets`, damit
-  Dev / Staging auf demselben Host koexistieren können.
+- **Portnummern über Stacks hinweg fest kodieren.** Verwenden Sie `portOffsets`, damit
+  Dev und Staging auf demselben Host koexistieren können.
 - **`instances > 1` ohne `topology.expose`.** Pool-Worker
-  sind ohne `expose` für Geschwisterprozesse unsichtbar. Fügen Sie es hinzu oder
-  entfernen Sie den Pool.
+  sind ohne `expose` für Geschwisterprozesse unsichtbar. Fügen Sie es entweder hinzu oder
+  verzichten Sie auf den Pool.
 - **`critical: true` überall setzen.** Dann bringt jeder Absturz den
-  Daemon zu Fall. Reservieren Sie `critical` für die eine App, deren Ausfall
+  Daemon zum Erliegen. Reservieren Sie `critical` für die eine App, deren Ausfall
   das Deployment tatsächlich unbrauchbar macht.
-- **`config/default.json` manuell bearbeiten, um Infrastruktur hinzuzufügen**,
-  anstatt `OmnitronAppConfig` zu verwenden. Das Schema wird
+- **`config/default.json` von Hand bearbeiten, um Infrastruktur hinzuzufügen**,
+  statt `OmnitronAppConfig` zu verwenden. Das Schema wird
   validiert — der deklarative Weg ist der richtige.
 
 ## Richtlinie für interaktives SSH {#interactive-ssh-policy}
 
-`daemon.terminal` akzeptiert `enabled`, `maxSessions`, `maxSessionsPerOwner`, `idleTimeoutMs`, `absoluteTimeoutMs` und `disconnectTimeoutMs`. Siehe die [SSH-Richtlinientabelle und das Beispiel](./terminal.md#session-lifetime-and-limits). Dies ist eine vom Daemon durchgesetzte Startrichtlinie, unabhängig von Browser-Einstellungen.
+`IDaemonConfig.terminal` akzeptiert `enabled`, `maxSessions`, `maxSessionsPerOwner`, `idleTimeoutMs`, `absoluteTimeoutMs` und `disconnectTimeoutMs` beim programmatischen Erstellen oder Starten eines Daemons (`DaemonStartOptions`). Diese Einstellung wird nicht aus `omnitron.config.ts` gelesen. Siehe [Tabelle der SSH-Richtlinien und Standardwerte](./terminal.md#session-lifetime-and-limits).
 
 
-## Exporte des Datei-Workspace {#file-workspace-exports}
+## Datei-Workspace-Exporte {#file-workspace-exports}
 
-`files` in `~/.omnitron/config.json` konfiguriert den Administrator-Dateizugriff pro Node; es ist keine Einstellung für das Projekt-Ökosystem. Bei Auslassung wird das `/`-Dateisystem im Rahmen der OS-Berechtigungen des Daemons freigegeben. Setzen Sie `enabled: false` oder `roots: []`, um Exporte zu deaktivieren. Ein explizites `roots`-Array ersetzt den Standard durch `{ id, label, path, readOnly? }`-Einträge. Siehe [Datei-Workspace](./files.md#configure-access-per-node) für Konfigurationsbeispiele und Grenzen.
+`files` in `~/.omnitron/config.json` konfiguriert den Dateizugriff für Administratoren pro Node; es ist keine Einstellung des Projekt-Ökosystems. Bei Weglassen wird das `/`-Dateisystem im Rahmen der OS-Berechtigungen des Daemons freigegeben. Setzen Sie `enabled: false` oder `roots: []`, um Exporte zu deaktivieren. Ein explizites `roots`-Array ersetzt den Standard durch `{ id, label, path, readOnly? }`-Einträge. Siehe [Datei-Workspace](./files.md#configure-access-per-node) für Konfigurationsbeispiele und Grenzen.
 
 ## Siehe auch {#see-also}
 
 - [Architektur](./architecture.md) — was diese Konfigurationen steuern
 - [Daemon](./daemon.md) — eigene Konfiguration und Lebenszyklus
-- [Orchestrator](./orchestrator.md) — was aus `defineSystem`
-  beim Start wird
+- [Orchestrator](./orchestrator.md) — was aus `defineSystem` beim Start
+  wird
 - [Infrastruktur](./infrastructure.md) — detaillierter Einblick in `OmnitronAppConfig`
 - [CLI](./cli.md) — Befehle, die diese Konfiguration lesen

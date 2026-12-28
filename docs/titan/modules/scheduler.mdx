@@ -81,6 +81,9 @@ registers them with the scheduler.
 ### Async configuration {#async-configuration}
 
 ```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+import { RedisPersistenceProvider } from '@omnitron-dev/titan-scheduler/persistence';
+
 SchedulerModule.forRootAsync({
   imports: [ConfigModule],
   useFactory: (config: ConfigService) => ({
@@ -91,6 +94,11 @@ SchedulerModule.forRootAsync({
   inject: [ConfigService],
 })
 ```
+
+Persistence providers live under `@omnitron-dev/titan-scheduler/persistence`.
+The package root also exports `SchedulerMetricsService`, `SCHEDULER_EVENTS` and
+`DEFAULT_SCHEDULER_CONFIG` for integrating scheduler telemetry and event
+listeners.
 
 For distributed (multi-node) scheduling, also supply a `lockProvider` —
 see [Distributed coordination](#distributed-coordination) below.

@@ -142,6 +142,53 @@ disposing resources that unfinished work may still access. Explicit force-stop
 policy is separate from graceful completion. Do not retry a timed-out business
 effect without receiver evidence or an idempotency contract.
 
+## Standalone `LifecycleController` (`@omnitron-dev/titan/lifecycle`) {#standalone-lifecycle-controller}
+
+Scripts and worker processes that do not boot a full Titan `Application` can use
+the same phased shutdown coordinator directly from `@omnitron-dev/titan/lifecycle`
+(`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecycleControllerOptions`,
+`LifecyclePhase`, `LifecyclePhaseEvent`):
+
+```typescript
+import {
+  LifecycleController,
+  LifecycleTimeoutError,
+  bucketOf,
+} from '@omnitron-dev/titan/lifecycle';
+
+const lifecycle = new LifecycleController({
+  bucketTimeoutMs: 10_000,
+  totalTimeoutMs: 30_000,
+  onPhaseEvent: (ev) => {
+    console.info(ev.phase, ev.kind);
+  },
+});
+
+const drainPhase = bucketOf(20); // maps numeric priority to its LifecyclePhase bucket
+lifecycle.register({
+  id: 'drain-worker',
+  name: `drain-worker (${drainPhase})`,
+  priority: 20,
+  handler: async () => {
+    // flush buffers and close connections
+  },
+});
+
+lifecycle.installSignalHandlers();
+
+export async function stopWorker() {
+  try {
+    await lifecycle.shutdown('manual');
+  } catch (err) {
+    if (err instanceof LifecycleTimeoutError) throw err;
+    throw err;
+  }
+}
+```
+
+Use `setExitOverride(fn)` in tests so `LifecycleController` reports its exit
+code instead of terminating the test runner process.
+
 ## The hard-exit guarantee {#the-hard-exit-guarantee}
 
 The coordinator runs a watchdog timer for the whole shutdown:

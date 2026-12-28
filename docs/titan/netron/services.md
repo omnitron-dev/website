@@ -106,6 +106,40 @@ const peer = app.netron?.getLocalPeer();   // app.netron may be undefined before
 const names = peer?.getServiceNames();      // qualified names of exposed services
 ```
 
+### Shared typed contracts — `ServiceDescriptor.of<T>` {#shared-service-descriptor}
+
+Instead of repeating string names and client-side generics on both ends, define
+one shared `ServiceDescriptor` in a contract package using
+`@omnitron-dev/netron-protocol` and pass it to `@Service(...)` on the server
+and `client.service(...)` / `client.invoke(...)` on browser and React clients:
+
+```typescript
+import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
+import { Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+
+export interface CatalogContract {
+  read(id: string): Promise<{ id: string; caller?: string }>;
+}
+
+export const CatalogServiceDesc = ServiceDescriptor.of<CatalogContract>('Catalog', '1.0.0');
+
+@Service(CatalogServiceDesc)
+export class CatalogService implements CatalogContract {
+  @Public()
+  async read(id: string) {
+    const inv = getCurrentInvocationContext();
+    return { id, caller: inv?.auth?.userId };
+  }
+}
+```
+
+Inside any `@Public()` handler, call `getCurrentInvocationContext()` from
+`@omnitron-dev/titan/netron` to inspect the active `serviceName`, `methodName`,
+`requestId`, `peerId`, `transport` and verified `auth` context without
+inventing parameter decorators.
+
 The Omnitron console exposes the same metadata via the operator
 service.
 

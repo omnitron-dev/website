@@ -3,55 +3,55 @@ sidebar_position: 14
 id: "de/omnitron/auth-rbac"
 slug: "/de/docs/omnitron/auth-rbac"
 title: "Authentifizierung & RBAC"
-description: "Authentifizierung, Sitzungen, JWT, RBAC-Rollen, RLS-Kontextweitergabe."
+description: "Authentifizierung, Sessions, JWT, RBAC-Rollen, RLS-Kontext-Propagierung."
 locale: "de"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "bddece20149e2ca4"
+canonicalSha256: "d8ef9c175d1aee3d"
 ---
 
 # Authentifizierung & RBAC {#auth-rbac}
 
 :::info
-Diese Seite behandelt die **operatororientierte** Auth-Oberfläche
+Diese Seite behandelt die **operatororientierte** Authentifizierungsoberfläche
 (CLI, Webapp, MCP, Service-to-Service). Für die frameworkunabhängigen
-Autorisierungsprimitive (Berechtigungsgrammatik, benutzerspezifische
-Überschreibungen, ABAC-Bedingungen, RLS-Bridge, Audit-Trail) beginnen Sie
-bei [Authentifizierung & Autorisierung](../auth/index.md).
+Autorisierungs-Primitiven (Berechtigungsgrammatik, benutzerspezifische
+Überschreibungen, ABAC-Bedingungen, RLS-Bridge, Audit-Trail) beginnen Sie bei
+[Authentifizierung & Autorisierung](../auth/index.md).
 :::
 
-Omnitron authentifiziert menschliche Operatoren und Maschinenidentitäten auf der Control Plane. [Console-Zugriff](./access.md) dokumentiert den implementierten Kontoverwaltungsablauf, den Webapp und CLI gemeinsam nutzen. Die folgenden Beispiele zur Endbenutzeridentität sind Anwendungs-Integrationsmuster; sie stellen keine zusätzlichen Console-Anmeldemethoden dar.
+Omnitron authentifiziert menschliche Operatoren und Maschinenidentitäten auf der Control Plane. [Console-Zugriff](./access.md) dokumentiert den implementierten Kontoverwaltungs-Flow, der von Webapp und CLI gemeinsam genutzt wird. Die folgenden Beispiele zur Endbenutzer-Identität sind Integrationsmuster für Anwendungen; es handelt sich dabei nicht um zusätzliche Console-Anmeldemethoden.
 
 ## Drei Identitätsoberflächen {#three-identity-surfaces}
 
-| Oberfläche | Vertrauensquelle | Auth-Ablauf |
-| ---------- | ---------------- | ----------- |
-| Lokale CLI | Dateiberechtigung auf Betriebssystemebene (Unix-Socket `0o600`) | Impliziter Admin — kein JWT erforderlich |
+| Oberfläche | Vertrauensquelle | Auth-Flow |
+| ---------- | ---------------- | --------- |
+| Lokale CLI | Dateiberechtigung auf OS-Ebene (Unix-Socket `0o600`) | Impliziter Admin – kein JWT erforderlich |
 | Webapp / Remote-CLI | Von `OmnitronAuth.signIn` ausgestelltes JWT | Token-gestützter Peer; aktuelle Berechtigung wird bei jedem Aufruf geprüft |
 | Service-to-Service (Cluster, Fleet, Sync) | Knotenspezifisches Signatur-Secret, das über die registrierte SSH-Verbindung erreicht wird | Kurzlebiges `service_role`-JWT auf einem authentifizierten Peer |
 
-Apps in Ihrem Ökosystem fügen eine **vierte** Oberfläche hinzu — Endbenutzer,
-die sich bei einer Ihrer Apps authentifizieren. Das empfohlene
-Muster (das von der Produktionsreferenz verwendet wird) ist:
+Apps in Ihrem Ökosystem fügen eine **vierte** Oberfläche hinzu – Endbenutzer,
+die sich gegenüber einer Ihrer Apps authentifizieren. Das empfohlene Muster
+(das auch von der Produktionsreferenz verwendet wird) lautet:
 
-| Ihre Oberfläche | Vertrauensquelle | Auth-Ablauf |
-| --------------- | ---------------- | ----------- |
-| HTTP-/WS-Aufrufe von Endbenutzern | JWT, das von *Ihrer* Identity-App ausgestellt wurde | Dasselbe JWT wird von jeder App im Fan-out verifiziert |
+| Ihre Oberfläche | Vertrauensquelle | Auth-Flow |
+| --------------- | ---------------- | --------- |
+| HTTP-/WS-Aufrufe von Endbenutzern | Von *Ihrer* Identity-App ausgestelltes JWT | Dasselbe JWT wird von jeder App im Fan-out verifiziert |
 
 ## Drei RBAC-Rollen {#three-rbac-roles}
 
-| Rolle | Erbt von | Was sie darf |
-| ----- | -------- | ------------ |
-| `viewer` | — | Nur Lesen: list / inspect / status / metrics / health / logs |
+| Rolle | Erbt von | Zulässige Aktionen |
+| ----- | -------- | ------------------ |
+| `viewer` | — | Nur lesend: list / inspect / status / metrics / health / logs |
 | `operator` | `viewer` | Viewer + Lebenszyklus: start / stop / restart / reload / scale |
 | `admin` | `operator`, `viewer` | Operator + beliebige Ausführung, SSH, Automatisierung, shutdown / reloadConfig / secrets / setMetricsEnabled |
 
 Replikations-Ingestion und Outbox-Bestätigungen erfordern Administrator- oder
-Service-Berechtigung. Operatoren können Diagnosedaten einsehen, aber keine
-Persistenzbelege fälschen oder eingereihte Datensätze freigeben.
+Service-Berechtigungen. Operatoren können Diagnosedaten einsehen, aber keine
+Persistenz-Nachweise fälschen oder gepufferte Datensätze freigeben.
 
-Methoden deklarieren explizite Rollenlisten über `VIEWER_ROLES`, `OPERATOR_ROLES` und `ADMIN_ROLES`. Die gemeinsame Hierarchie in `@omnitron-dev/access/roles` unterstützt zudem Live-Principal-Prüfungen an Konto- und Terminalgrenzen. Unbekannte Rollen erhalten keine impliziten Berechtigungen.
+Methoden deklarieren explizite Rollenlisten über `VIEWER_ROLES`, `OPERATOR_ROLES` und `ADMIN_ROLES`. Die gemeinsame Hierarchie in `@omnitron-dev/access/roles` unterstützt außerdem Live-Principal-Prüfungen an Konto- und Terminal-Grenzen. Unbekannte Rollen erhalten keine impliziten Berechtigungen.
 
-Die Validierung menschlicher Tokens auf dem Master liest die aktuelle Kontorolle aus PostgreSQL. Ein veralteter JWT-Rollen-Claim kann eine herabgestufte Rolle nicht aufrechterhalten. `OmnitronAccess.describe()` leitet den UI-Katalog aus den Decorators der laufenden Dienste und den Titan-Autorisierungsregeln ab. Siehe [Widerrufsverhalten](./access.md#change-roles-and-revoke-sessions).
+Die Validierung menschlicher Token auf dem Master liest die aktuelle Kontorolle aus PostgreSQL. Ein veralteter JWT-Rollen-Claim kann eine herabgestufte Rolle nicht aufrechterhalten. `OmnitronAccess.describe()` leitet den UI-Katalog aus den Decorators der laufenden Services und den Titan-Autorisierungsregeln ab. Siehe [Widerrufsverhalten](./access.md#change-roles-and-revoke-sessions).
 
 ```typescript
 // From the daemon RPC service:
@@ -69,14 +69,15 @@ async ping() { /* ... */ }
 ```
 
 → Siehe [Daemon-/RPC-Oberfläche](./daemon.md#rpc-surface--omnitrondaemon-service)
-für die vollständige Rollenzuordnung nach Methode.
+für die vollständige Methoden-zu-Rollen-Zuordnung.
 
 ## Gemeinsames JWT über Fan-out-Apps hinweg {#shared-jwt-across-fan-out-apps}
 
-Ein Identity-Owner stellt Benutzer-Tokens aus; jedes Backend verifiziert deren Signatur
-und fragt den Owner nach der aktuellen Sitzung und den Berechtigungen. Die Signaturgültigkeit allein
-begründet keine aktuelle Berechtigung. Halten Sie menschliche und Service-Anmeldeinformationen unter
-expliziter Ausstellerkontrolle und isolieren Sie Signatur-Anmeldeinformationen nach Vertrauensgrenze.
+Ein Identity-Owner stellt Benutzer-Token aus; jedes Backend verifiziert deren
+Signatur und fragt beim Owner die aktuelle Session sowie die Berechtigungen ab.
+Die Gültigkeit der Signatur allein begründet noch keine aktuelle Berechtigung.
+Halten Sie Benutzer- und Service-Zugangsdaten unter expliziter Ausstellerkontrolle
+und isolieren Sie Signatur-Zugangsdaten nach Vertrauensgrenzen.
 
 ```mermaid
 sequenceDiagram
@@ -97,110 +98,121 @@ sequenceDiagram
 ## Gemeinsames Auth-Factory-Muster {#shared-auth-factory-pattern}
 
 Verwenden Sie das mitgelieferte [Shared-Session-Preset](../titan/modules/shared-session.md)
-und stellen Sie einen anwendungseigenen `sessionAuthority(sessionId, userId)`-Adapter bereit.
-Der Owner liest direkt aus seiner Datenbank; andere Backends rufen den geschützten
-`SessionAuthority`-Dienst auf. Teilen Sie die Bootstrap-Verdrahtung in einem Workspace-Paket,
-während Policy-Definitionen im browser-sicheren Access-Layer verbleiben.
+und stellen Sie einen anwendungseigenen `sessionAuthority(sessionId, userId)`-Adapter
+bereit. Der Owner liest direkt aus seiner Datenbank; andere Backends rufen den
+geschützten `SessionAuthority`-Service auf. Teilen Sie die Bootstrap-Verdrahtung
+in einem Workspace-Paket, während die Policy-Definitionen in der browser-sicheren
+Access-Schicht verbleiben.
 
-Der Registry-Kompatibilitätsmodus unterstützt `sessionRedis` und `sessionLookup`, stellt
-Cache-Einträge jedoch niemals automatisch wieder her. Cache-Wiederherstellung und Widerruf
-müssen sich ein Serialisierungsprotokoll teilen. Ein Redis-Treffer beweist nicht, dass ein neuerer
-Datenbankwiderruf oder eine Berechtigungsänderung propagiert wurde.
+Der Registry-Kompatibilitätsmodus unterstützt `sessionRedis` und `sessionLookup`,
+stellt Cache-Einträge jedoch niemals automatisch wieder her. Cache-Wiederherstellung
+und Widerruf müssen ein gemeinsames Serialisierungsprotokoll verwenden. Ein
+Redis-Treffer beweist nicht, dass ein neuerer Datenbank-Widerruf oder eine
+Berechtigungsänderung bereits propagiert wurde.
 
 ## Anwendungsautorität ohne doppelte Policy-Engines {#application-authority-without-duplicate-policy-engines}
 
 Halten Sie drei Verantwortlichkeiten getrennt:
 
-- **Access** wertet Berechtigungsschlüssel, Systemrollen-Hierarchie und Sitzungs-Policies aus.
-- **Titan / Titan Auth** validieren Anmeldeinformationen, lösen die aktuelle Berechtigung auf, isolieren
-  den Aufrufkontext und setzen die Transport-/Methodenzulassung durch.
-- **Die Anwendung** besitzt ihre Konto-, Zuweisungs- und Ressourcendatensätze. Ihr
-  kanonischer Adapter liest einen konsistenten Datenbank-Snapshot und verwendet die gemeinsamen
-  Prädikate; CLI- und Browser-Steuerelemente nutzen diese Autorität.
+- **Access** wertet Berechtigungsschlüssel, die Systemrollen-Hierarchie und Session-Policies aus.
+- **Titan / Titan Auth** validieren Zugangsdaten, lösen die aktuelle Berechtigung auf, isolieren den Aufrufkontext und setzen die Transport-/Methodenzulassung durch.
+- **Die Anwendung** besitzt ihre Konto-, Zuweisungs- und Ressourcendatensätze. Ihr kanonischer Adapter liest einen konsistenten Datenbank-Snapshot und nutzt die gemeinsamen Prädikate; CLI- und Browser-Steuerelemente konsumieren diese Autorität.
 
-Eine wiederverwendbare Anwendungsberechtigungsrolle sollte auf eine Definition verweisen, anstatt
-deren Berechtigungen in jedes Konto zu kopieren. Trennen Sie den Systemrang von solchen Definitionen:
-Das Umbenennen einer benutzerdefinierten Rolle darf keine Service-Identität oder administrative Stufe erzeugen.
-Bilden Sie die Vereinigungsmenge der zutreffenden Berechtigungen, verlangen Sie jedoch **alle** zutreffenden Sitzungs-Policies. Fehlende
-zugewiesene Definitionen müssen den Zugriff verweigern, anstatt Einschränkungen stillschweigend aufzuheben.
+Eine wiederverwendbare Anwendungs-Berechtigungsrolle sollte auf eine Definition
+verweisen, statt deren Berechtigungen in jedes Konto zu kopieren. Halten Sie den
+Systemrang von solchen Definitionen getrennt: Das Umbenennen einer
+benutzerdefinierten Rolle darf keine Service-Identität und keine administrative
+Stufe erzeugen. Bilden Sie die Vereinigungsmenge zutreffender Berechtigungen,
+erzwingen Sie aber **alle** zutreffenden Session-Policies. Fehlende zugewiesene
+Definitionen müssen den Zugriff verweigern, statt Einschränkungen stillschweigend
+aufzuheben.
 
-Serialisieren Sie sensible Zuweisungsänderungen mit dem aktuellen Akteur, Ziel und den Rollendefinitionen.
-Prüfen Sie die Delegations-Obergrenze und schreiben Sie den Audit-Datensatz in derselben
-[Titan-Datenbanktransaktion](../titan/modules/database.mdx). Ein Formular sollte
-die Version oder die bearbeiteten Zuweisungen mitführen, sodass gleichzeitige Änderungen einen
-Konflikt zurückgeben, anstatt die Arbeit eines anderen Administrators zu überschreiben.
+Serialisieren Sie sensible Zuweisungsänderungen mit dem aktuellen Akteur, dem
+Ziel und den Rollendefinitionen. Prüfen Sie die Delegations-Obergrenze und
+committen Sie den Audit-Datensatz in derselben [Titan-Datenbanktransaktion](../titan/modules/database.mdx).
+Ein Formular sollte die bearbeitete Version oder die bearbeiteten Zuweisungen
+mitführen, sodass gleichzeitige Änderungen einen Konflikt zurückgeben, anstatt
+die Arbeit eines anderen Administrators zu überschreiben.
 
-Refresh-Token-Rotation, Sitzungsverlängerung und Access-Token-Ausstellung gehören ebenfalls
-in eine einzige Transaktion. Ein Fehler beim Signieren oder im Authority-Store muss das
-vorgelegte Refresh-Credential bewahren. Repositories treten dem Transaktionskontext von Titan bei,
-der das Transaktions-/Savepoint-Verhalten an Kysera delegiert; sie dürfen innerhalb des Vorgangs keine
-unabhängige Transaktion starten. Aktualisieren Sie Kompatibilitäts-Caches nach dem
-Commit und halten Sie sie aus Autorisierungsentscheidungen heraus.
+Refresh-Token-Rotation, Session-Verlängerung und Access-Token-Ausstellung
+gehören ebenfalls in eine einzige Transaktion. Ein Fehler beim Signieren oder im
+Authority-Store muss das vorgelegte Refresh-Credential erhalten. Repositories
+treten dem Transaktionskontext von Titan bei, der das Transaktions-/Savepoint-Verhalten
+an Kysera delegiert; sie dürfen innerhalb der Operation keine unabhängige
+Transaktion starten. Aktualisieren Sie Kompatibilitäts-Caches erst nach dem Commit
+und halten Sie sie aus Autorisierungsentscheidungen heraus.
 
 Dies sind Anforderungen an die Anwendungsintegration. Das Shared-Session-Preset
-erstellt weder das Rollenzuweisungs-Schema einer Anwendung noch einen Refresh-Token-Store oder Editor.
+erstellt weder das Rollenzuweisungs-Schema einer Anwendung noch einen
+Refresh-Token-Store oder einen Editor.
 
-## Ein Autorisierungsupdate aktivieren {#activate-an-authorization-update}
+## Autorisierungs-Update aktivieren {#activate-an-authorization-update}
 
-Behandeln Sie den Controller, den residenten Execution-Owner und die Anwendungs-Runtimes als
-getrennte Artefakte. Ein erfolgreiches Backend-Handoff aktualisiert den Controller; es
-ersetzt keinen Code, der bereits vom Owner oder von einer Anwendung geladen wurde. Prüfen Sie jedes
-Artefakt, bevor Sie einen Sicherheits-Rollout als abgeschlossen erklären. Ein Neustart des Owners
-erfordert ein Anwendungs-Wartungsfenster; leiten Sie aus `handoffSupported` kein unterbrechungsfreies
-Owner-Upgrade ab.
+Behandeln Sie den Controller, den residenten Execution Owner und die
+Anwendungs-Runtimes als getrennte Artefakte. Ein erfolgreicher Backend-Handoff
+aktualisiert den Controller; er ersetzt keinen Code, der bereits vom Owner oder
+von einer Anwendung geladen wurde. Prüfen Sie jedes Artefakt, bevor Sie einen
+Sicherheits-Rollout als abgeschlossen erklären. Ein Neustart des Owners erfordert
+ein Wartungsfenster für die Anwendung; leiten Sie aus `handoffSupported` kein
+unterbrechungsfreies Owner-Upgrade ab.
 
-Wenden Sie bei einer gemeinsamen Session-Autorität zuerst kompatible additive Schema-Änderungen an
-und aktualisieren Sie dann die Autorität, ihre Konsumenten und die Kontoverwaltungs-UI. Konfigurieren Sie
-den Authority-Endpunkt explizit. Geben Sie gleichzeitigen Netron-Clients eindeutige
-Routing-Identitäten; ein gemeinsames Diagnose-Label ist keine Identität. Prüfen Sie vor dem Start
-eines Artefakts, dass dessen Bootstrap-Adapter und die Anwendung dieselbe Titan-Runtime auflösen.
+Wenden Sie bei einer gemeinsamen Session-Autorität zuerst kompatible additive
+Schema-Änderungen an und aktualisieren Sie anschließend die Autorität, ihre
+Konsumenten und die Kontoverwaltungs-UI. Konfigurieren Sie den
+Authority-Endpoint explizit. Geben Sie gleichzeitigen Netron-Clients eindeutige
+Routing-Identitäten; ein gemeinsames Diagnose-Label ist keine Identität. Prüfen
+Sie vor dem Start eines Artefakts, ob dessen Bootstrap-Adapter und die Anwendung
+dieselbe Titan-Runtime auflösen.
 
-Vergleichen Sie `omnitron access show --json` mit Console **Access**, berücksichtigen Sie dabei aber
-deren Identitäten: Der lokale Socket nur für den Owner gewährt lokale administrative
-Autorität, während der Browser die Rolle des angemeldeten Kontos besitzt. Verifizieren Sie einen Viewer
-und einen Operator über den echten Token-Transport, einschließlich direkter Aufrufe
-verweigerter Methoden. Das bloße Ausblenden eines Navigationselements ist keine Berechtigungsprüfung. Ändern Sie
-die Rolle des Testkontos während einer bestehenden Verbindung und verifizieren Sie den Sitzungswiderruf; entfernen Sie
-das temporäre Konto und seine Sitzungen nach der Prüfung.
+Vergleichen Sie `omnitron access show --json` mit Console **Access**,
+berücksichtigen Sie dabei aber deren Identitäten: Der nur für den Owner
+zugängliche lokale Socket gewährt lokale administrative Autorität, während der
+Browser die Rolle des angemeldeten Kontos hat. Verifizieren Sie einen Viewer und
+einen Operator über den echten Token-Transport, einschließlich direkter Aufrufe
+abgelehnter Methoden. Das bloße Ausblenden eines Navigationselements ist keine
+Berechtigungsprüfung. Ändern Sie die Rolle des Testkontos während einer
+bestehenden Verbindung und überprüfen Sie den Session-Widerruf; entfernen Sie
+das temporäre Konto und seine Sessions nach der Prüfung.
 
-Behalten Sie additive Spalten während eines Code-Rollbacks bei. Sobald neue Berechtigungszuweisungen oder
-Sitzungseinschränkungen verwendet werden, ist ein älteres Artefakt, das diese ignoriert, kein sicheres
-Rollback-Ziel, selbst wenn es das Schema lesen kann. Prüfen Sie sowohl die Datenkompatibilität als auch die
-Autorisierungssemantik, bevor Sie es wiederherstellen.
+Behalten Sie additive Spalten während eines Code-Rollbacks bei. Sobald neue
+Berechtigungszuweisungen oder Session-Einschränkungen verwendet werden, ist ein
+älteres Artefakt, das diese ignoriert, kein sicheres Rollback-Ziel, selbst wenn
+es das Schema lesen kann. Prüfen Sie vor der Wiederherstellung sowohl die
+Datenkompatibilität als auch die Autorisierungssemantik.
 
 ## Token-Cache {#token-cache}
 
-Das Shared-Session-Preset und der Omnitron-Daemon deaktivieren das Caching von Authentifizierungsergebnissen.
-Die Signaturverifizierung kann unabhängig gecacht werden. Netron revalidiert
-persistente token-gestützte Peers vor jedem Aufruf, sodass eine Live-Rollenänderung
-das Methoden-Gate ohne erneute Verbindung erreicht. Der Ablaufzeitpunkt begrenzt zudem gecachte Ergebnisse,
+Das Shared-Session-Preset und der Omnitron-Daemon deaktivieren das Caching von
+Authentifizierungsergebnissen. Die Signaturverifizierung kann unabhängig davon
+gecacht werden. Netron revalidiert persistente token-gestützte Peers vor jedem
+Aufruf, sodass eine Live-Rollenänderung das Methoden-Gate ohne erneute
+Verbindung erreicht. Eine Ablaufzeit begrenzt gecachte Ergebnisse auch dann,
 wenn eine andere Anwendung das Caching explizit aktiviert.
 
-Fehler des Authority-Stores liefern weiterhin 503. Sie erlauben keine veraltete Autorisierung.
-Laufende Operationen behalten den Kontext, mit dem sie zugelassen wurden; kritische
-Mutationen müssen zusätzlich Eigentümer- und Berechtigungsprüfungen auf Transaktionsebene verwenden.
+Fehler des Authority-Stores bleiben 503. Sie erlauben keine veraltete
+Autorisierung. Laufende Operationen behalten den Kontext bei, mit dem sie
+zugelassen wurden; kritische Mutationen müssen zusätzlich Eigentums- und
+Autoritätsprüfungen auf Transaktionsebene verwenden.
 
 ## Token-Bindung über `cnf.fp` {#token-binding-via-cnffp}
 
-Standard-JWT-Auth hat eine Schwäche: Ein gestohlenes kurzlebiges Token
-funktioniert bis zu seinem Ablauf. **`cnf.fp` bindet das JWT an eine Refresh-Kette** —
-rotiert die Kette oder wird sie widerrufen, wird das JWT
-sofort und noch vor Ablauf ungültig.
+Die Standard-JWT-Authentifizierung hat eine Schwachstelle: Ein gestohlenes
+kurzlebiges Token funktioniert, bis es abläuft. **`cnf.fp` bindet das JWT an
+eine Refresh-Kette** – wenn die Kette rotiert oder widerrufen wird, wird das JWT
+sofort ungültig, noch vor seinem Ablauf.
 
 So funktioniert es:
 
-1. Die Identity-App stellt ein Refresh-Token aus und zeichnet dessen ID `rtid` auf.
-2. Beim Ausstellen des Access-JWT prägt sie
-   `cnf.fp = HMAC(secret, rtid)` in die JWT-Claims ein.
-3. Jedes Backend tut nach der Verifizierung von Signatur + Sitzung zusätzlich Folgendes:
-   a. Es schlägt die **aktuell aktive** Refresh-Token-ID der Sitzung
-      im kanonischen Authority-Snapshot nach.
+1. Die Identity-App stellt ein Refresh-Token aus und speichert dessen ID `rtid`.
+2. Beim Prägen des Access-JWT schreibt sie `cnf.fp = HMAC(secret, rtid)` in die JWT-Claims.
+3. Jedes Backend führt nach der Verifizierung von Signatur und Session zusätzlich Folgendes aus:
+   a. Es schlägt die **aktuell aktive** Refresh-Token-ID der Session im kanonischen Authority-Snapshot nach.
    b. Es berechnet `HMAC(secret, currentRtid)`.
    c. Wenn `cnf.fp` nicht übereinstimmt → Ablehnung mit 401.
 
 Ergebnis: Wenn die Refresh-Kette rotiert (Benutzer hat sich anderswo angemeldet)
-oder widerrufen wird (Benutzer hat das Passwort geändert), funktioniert das JWT sofort nicht
-mehr, ohne auf `exp` zu warten.
+oder widerrufen wird (Benutzer hat das Passwort geändert), funktioniert das JWT
+sofort nicht mehr, ohne auf `exp` zu warten.
 
 ```typescript
 createJwtAuthManager({
@@ -209,8 +221,8 @@ createJwtAuthManager({
 });
 ```
 
-Das HMAC-Secret ist konventionell derselbe Schlüssel wie der JWT-Signaturschlüssel —
-eine einzige Rotationsoberfläche, die durch den `kid`-Mechanismus gehandhabt wird.
+Das HMAC-Secret ist konventionell derselbe Schlüssel wie der JWT-Signaturschlüssel –
+eine einzige Rotationsfläche, die über den `kid`-Mechanismus verwaltet wird.
 
 ## Refresh-Token-Rotation {#refresh-token-rotation}
 
@@ -234,11 +246,11 @@ sequenceDiagram
   Note over Auth: stolen JWT carries cnf.fp(rtid_1)<br/>session's<br/>currently-active is rtid_2 → mismatch → 401
 ```
 
-Refresh-Tokens sind **einmalig verwendbar** — die Verwendung von `rtid_N` macht es ungültig
-und erzeugt `rtid_N+1`. Die Wiederverwendung eines alten Refresh-Tokens ist ein
-starkes Signal für Token-Diebstahl.
+Refresh-Token sind **zur einmaligen Verwendung** bestimmt – die Nutzung von
+`rtid_N` macht es ungültig und erzeugt `rtid_N+1`. Die Wiederverwendung eines
+alten Refresh-Tokens ist ein starkes Indiz für Token-Diebstahl.
 
-## Multi-Key-JWT-Verifizierung (Rotation ohne Ausfallzeit) {#multi-key-jwt-verification-rotation-without-downtime}
+## Multi-Key-JWT-Verifizierung (Rotation ohne Downtime) {#multi-key-jwt-verification-rotation-without-downtime}
 
 ```typescript
 JwtModule.forRoot({
@@ -252,21 +264,21 @@ JwtModule.forRoot({
 });
 ```
 
-Setzen Sie bei der Ausstellung `kid: 'k2025-04'` im JWT-Header. Verifizierer
+Setzen Sie bei der Ausstellung `kid: 'k2025-04'` in den JWT-Header. Verifizierer
 wählen den passenden Schlüssel anhand von `kid`. Rotieren Sie wie folgt:
 
-1. Fügen Sie einen neuen Schlüssel unter einer neuen `kid` hinzu.
-2. Beginnen Sie mit der Signierung mit der neuen `kid` (überall — koordiniertes Deployment).
-3. Warten Sie, bis alle Tokens mit dem alten Schlüssel ablaufen (`exp`).
+1. Fügen Sie den neuen Schlüssel unter einer neuen `kid` hinzu.
+2. Beginnen Sie mit der Signatur mit der neuen `kid` (überall – koordiniertes Deployment).
+3. Warten Sie, bis alle Token mit dem alten Schlüssel abgelaufen sind (`exp`).
 4. Entfernen Sie den alten Schlüssel aus `verificationKeys`.
 
-Keine Ausfallzeit, keine erzwungenen Abmeldungen.
+Keine Downtime, keine erzwungenen Abmeldungen.
 
-## RLS-Kontextweitergabe {#rls-context-propagation}
+## RLS-Kontext-Propagierung {#rls-context-propagation}
 
-Der Netron-Auth-Manager füllt `authContext` in den Aufruf-Metadaten;
-der **Aufruf-Wrapper** bildet dies in einen kysera-RLS-Scope ab,
-sodass Postgres-Policies die richtigen Sitzungsvariablen sehen.
+Der Netron-Auth-Manager befüllt `authContext` in den Aufruf-Metadaten; der
+**Aufruf-Wrapper** bildet dies auf einen Kysera-RLS-Scope ab, sodass
+Postgres-Policies die richtigen Session-Variablen sehen.
 
 ```typescript
 // Shared wrapper:
@@ -291,21 +303,23 @@ const auth = {
 };
 ```
 
-Ein authentifizierter Aufruf installiert seinen RLS-Kontext für die Dauer des Aufrufs. Repositories, die mit dem Kysera-RLS-Plugin konfiguriert sind, lesen diesen Kontext. Dieser Wrapper leitet Aufrufe ohne Authentifizierungskontext an die öffentlichen Methoden- und Datenbank-Policies der Anwendung weiter.
+Ein authentifizierter Aufruf installiert seinen RLS-Kontext für die Dauer des
+Aufrufs. Repositories, die mit dem Kysera-RLS-Plugin konfiguriert sind, lesen
+diesen Kontext aus. Dieser Wrapper leitet Aufrufe ohne Authentifizierungskontext
+an die öffentlichen Methoden- und Datenbank-Policies der Anwendung weiter.
 
-:::note{title="Ein Wrapper, zwei Stellen, die ihn anwenden"}
-`transport/http/server.ts` wendet ihn pro Request an. Jeder Socket-Transport —
-WebSocket, TCP, Unix — verteilt über
-`remote-peer.ts`, das ihn pro Aufruf im `CALL`-Zweig anwendet
-und eine Metadaten-Map derselben Form erstellt, sodass ein für
-HTTP geschriebener Wrapper unverändert funktioniert.
+:::note{title="Ein Wrapper, zwei Stellen, an denen er angewendet wird"}
+`transport/http/server.ts` wendet ihn pro Request an. Jeder Socket-Transport –
+WebSocket, TCP, Unix – leitet über `remote-peer.ts` weiter, das ihn pro Aufruf
+im `CALL`-Zweig anwendet und eine Metadaten-Map derselben Struktur aufbaut,
+sodass ein für HTTP geschriebener Wrapper unverändert funktioniert.
 
 Bis vor Kurzem existierte nur die HTTP-Hälfte, und ein über WebSocket
-eingehender Aufruf lief **ohne RLS-Kontext**. Das schlug geschlossen
-statt offen fehl — kysera gibt `SELECT` ein unmögliches Prädikat
-und lässt `UPDATE` / `DELETE` keine Zeilen berühren —, sodass es sich als
-Realtime-Seite äußerte, die einfach leer war, weshalb es unbemerkt blieb:
-Die falsche Antwort sah eher nach fehlenden Daten als nach einem Fehler aus.
+eingehender Aufruf lief **ohne RLS-Kontext**. Das schlug geschlossen statt
+offen fehl – Kysera gibt `SELECT` ein unmögliches Prädikat und lässt `UPDATE` /
+`DELETE` keine Zeilen verändern –, sodass es sich als schlicht leere
+Realtime-Seite bemerkbar machte, weshalb es so lange unbemerkt blieb: Die falsche
+Antwort sah nach keinen Daten aus und nicht nach einem Fehler.
 :::
 
 ## Rollenhierarchie-Muster für Endbenutzer-RBAC {#role-hierarchy-patterns-for-end-user-rbac}
@@ -347,7 +361,7 @@ Zentralisierte Hierarchie = keine Ad-hoc-Prüfungen pro Feature. Abgestufte
 Sichtbarkeit (Suchergebnisse, Profilansichten) und abgestufte Moderation
 (wer wen sperren darf) setzen sich aus diesen Primitiven zusammen.
 
-## Anonyme und Service-to-Service-Endpunkte {#anonymous-and-service-to-service-endpoints}
+## Anonyme und Service-zu-Service-Endpunkte {#anonymous-and-service-to-service-endpoints}
 
 Drei Authentifizierungsformen pro Methode:
 
@@ -365,9 +379,9 @@ async getProfile() { /* ... */ }
 async prepareNodeStackStop(data: NodeStackStopRequest) { /* ... */ }
 ```
 
-Der Master-to-Node-Pfad ist in `cluster/mesh-link.ts` und `cluster/slave-connector.ts` implementiert. Er nutzt die registrierte SSH-Verbindung des Nodes, um das Signier-Secret dieses Nodes abzurufen, stellt ein HS256-JWT mit dem Aussteller `omnitron` und der Rolle `service_role` aus (Standard-Gültigkeitsdauer von fünf Minuten) und authentifiziert anschließend den persistenten Peer. Jeder RPC muss diese Identität explizit zulassen. `CONTROL_PLANE_ROLES` und `CONTROL_PLANE_READ_ROLES` machen diese Unterscheidung wiederverwendbar.
+Der Master-zu-Node-Pfad ist in `cluster/mesh-link.ts` und `cluster/slave-connector.ts` implementiert. Er nutzt die registrierte SSH-Verbindung des Nodes, um das Signatur-Secret dieses Nodes abzurufen, stellt ein HS256-JWT mit dem Aussteller `omnitron` und der Rolle `service_role` aus (Standardlebensdauer fünf Minuten) und authentifiziert anschließend den persistenten Peer. Jeder RPC muss diese Identität explizit zulassen. `CONTROL_PLANE_ROLES` und `CONTROL_PLANE_READ_ROLES` machen diese Unterscheidung wiederverwendbar.
 
-Die Maschinenidentität steht außerhalb der menschlichen Rollenhierarchie. Sie gewährt weder Kontoverwaltung noch interaktives SSH. Legen Sie kein menschliches Konto mit `service_role` an, verwenden Sie keine Console-Sitzung als Maschinen-Credential weiter und leiten Sie keinen Maschinenzugriff aus einem Rollenrang ab.
+Die Maschinenidentität steht außerhalb der menschlichen Rollenhierarchie. Sie gewährt weder Kontoverwaltung noch interaktives SSH. Erstellen Sie kein menschliches Konto mit `service_role`, verwenden Sie keine Console-Sitzung als Maschinen-Credential weiter und leiten Sie Maschinenzugriffe nicht aus einem Rollenrang ab.
 
 ## API-Key-Muster (für Headless-Integrationen) {#api-key-pattern-for-headless-integrations}
 
@@ -403,9 +417,9 @@ if (token.startsWith('pk_')) return verifyApiKey(token);
 return verifyJwt(token);
 ```
 
-API-Keys tragen ihre eigene Scope-Liste — enger gefasst als JWT-Rollen — sodass ein kompromittierter Key nur die Türen öffnet, die Sie ihm freigegeben haben.
+API-Keys tragen ihre eigene Scope-Liste — enger gefasst als JWT-Rollen —, sodass ein kompromittierter Key nur die Türen öffnet, die Sie ihm freigegeben haben.
 
-## TOTP / WebAuthn als zweiter Faktor {#totp--webauthn-second-factor}
+## Zweiter Faktor über TOTP / WebAuthn {#totp--webauthn-second-factor}
 
 Verlangen Sie bei menschlichen Benutzern (insbesondere Admins) bei der Anmeldung einen zweiten Faktor:
 
@@ -424,19 +438,42 @@ async signIn({ email, password, totpCode }) {
 }
 ```
 
-WebAuthn / Passkeys sind stärker; derselbe Ablauf.
+WebAuthn / Passkeys sind stärker, folgen aber demselben Ablaufmuster.
 
-Console verfügt derzeit über keinen MFA-Registrierungs- oder -Verifizierungsablauf. Die gespeicherten Felder `totpEnabled` / `pgpEnabled` implementieren keinen solchen Ablauf. `requiresMfa` ist keine durchgesetzte Titan-RPC-Option. Ein künftiges Second-Factor-Gate muss den Nachweis serverseitig verifizieren, ihn an die aktuelle Sitzung binden und im gemeinsamen Autorisierungspfad durchsetzen, bevor eine UI dies anbieten darf.
+Console verfügt derzeit über keinen MFA-Registrierungs- oder Verifizierungsablauf. Die gespeicherten Felder `totpEnabled` / `pgpEnabled` implementieren keinen solchen Ablauf. `requiresMfa` ist keine durchgesetzte Titan-RPC-Option. Ein zukünftiges Zweitfaktor-Gate muss den Nachweis serverseitig verifizieren, an die aktuelle Sitzung binden und im gemeinsamen Autorisierungspfad durchsetzen, bevor eine UI ihn anbieten kann.
 
-## Verknüpftes Konto als Installationsinhaber wiederherstellen {#installation-owner-recovery}
+## Gekoppeltes Konto als Installationsinhaber wiederherstellen {#installation-owner-recovery}
 
-Bevor der Zugriff verloren geht, nehmen Sie die Installation in Betrieb, verknüpfen das Anwendungskonto und registrieren den Inhaber in Console. Bewahren Sie die Offline-Wiederherstellungscodes getrennt vom Passkey auf. Die Wiederherstellung steht für diese spezifische Installation und das verknüpfte Konto zur Verfügung.
+*Protokoll v1 (Omnitron 0.4.17+).* Ein vorab registrierter Installationsinhaber kann das Passwort eines gekoppelten Kontos in einer teilnehmenden Anwendung ersetzen, nachdem der Anwendungszugriff verloren gegangen ist. Anders als bei gewöhnlichen Passwortänderungen können eine Daemon-Rolle oder ein lokaler Unix-Socket allein diese Identität nicht herstellen.
 
-Während der Wiederherstellung prüft der Inhaber das Konto und den Vorgang in Console und bestätigt mit dem Passkey sowie einem unbenutzten Code. Die Anwendung erhält das Ersatzpasswort, widerruft die bestehenden Sitzungen des Kontos und protokolliert das Ergebnis in derselben Transaktion. Nach einer verlorenen Antwort können Anwendungsreplikate die signierte Quittung für den ursprünglichen Vorgang lesen. Ein Abbruch muss eine Änderung berücksichtigen, die die Anwendung bereits festgeschrieben hat. [Anwendungsintegration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Inbetriebnahme- und Wiederherstellungsprotokoll](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+### Eine Installation in Betrieb nehmen {#commissioning-owner-recovery}
+
+1. **Inhaber-Passkey erstellen:** Öffnen Sie `/auth/owner-recovery/enroll` auf der HTTPS-Origin der Console, um einen benutzerverifizierenden ES256-Passkey zu erstellen, und exportieren Sie `id`, `publicKey` (SPKI PEM) sowie `userHandle`. Belassen Sie den Offline-Ed25519-Inbetriebnahmeschlüssel auf dem Provisioning-Host.
+2. **Manifest offline signieren:** Legen Sie unveränderliche Installations-, Inhaber- und Subjekt-IDs, positive Generationen, exakte HTTPS-Origins, öffentliche Schlüssel von Controller und Empfänger, den exportierten Passkey-Deskriptor sowie `enrollmentTokenHash` fest (kleingeschriebener SHA-256-Hash eines zufälligen 32-Byte-base64url-Registrierungstokens, das dem Inhaber vertraulich übergeben wird):
+
+   ```bash
+   omnitron access sign-owner-recovery manifest.json \
+     --key-file offline-key.pem \
+     --output signed-manifest.json
+   ```
+
+3. **Unabhängige Dual-Stores bereitstellen:** Erstellen Sie zwei leere reguläre Dateien mit den Rechten `0600` im Besitz des Daemons (`databasePath` und `continuityPath`) in getrennten `0700`-Verzeichnissen mit unabhängigen Backup- und Restore-Richtlinien. SQLite verwendet ein Rollback-Super-Journal über beide Dateien hinweg, um einen Snapshot-Rollback eines einzelnen Stores zu erkennen.
+4. **Controller konfigurieren:** Schreiben Sie eine Authority-JSON-Datei mit den Rechten `0600` im Besitz des Daemons, die `commissioningPublicKey`, `signingPrivateKey` (PKCS#8 PEM), `databasePath`, `continuityPath` und `commission` (das signierte Manifest) enthält, und setzen Sie `ownerRecovery.authorityFile` in der Master-Konfiguration `~/.omnitron/config.json`. Slaves stellen den Authority-Dienst niemals bereit.
+5. **Im angemeldeten Zustand koppeln:** Der Inhaber startet die Kopplung aus seiner aktiven Anwendungssitzung heraus, übermittelt das Registrierungstoken in Console und verifiziert den Passkey. `OmnitronOwnerRecovery.enroll` gibt einmalig **8 einmalig verwendbare 128-Bit-Offline-Wiederherstellungscodes** zurück — bewahren Sie diese getrennt vom Authenticator auf. Die Authority begrenzt ausstehende Prüfungen auf `64` und limitiert Versuche mit Offline-Codes auf `8` pro 5 Minuten.
+
+### Fünfstufiges Runtime-Wiederherstellungsprotokoll {#owner-recovery-runtime-protocol}
+
+1. **Begin:** Das Anwendungs-Backend ruft `OmnitronOwnerRecovery@1.0.0.begin` über authentifiziertes Netron auf und bindet einen Intent-Digest sowie eine 5-Minuten-Frist an eine private, ablaufende Browser-Sitzung.
+2. **Approve:** Auf der registrierten HTTPS-Origin des Controllers (`/auth/owner-recovery`) verifiziert der Inhaber die WebAuthn-Assertion und übermittelt einen Offline-Code an `approve`, wodurch der Code atomar verbraucht und die Subjekt-Sperre erworben wird.
+3. **Return:** Der Controller gibt eine kurzlebige, einmalig verwendbare Continuation ausschließlich an den nachweisenden Browser frei, der über dessen Same-Browser-Sitzungsprüfung an den registrierten HTTPS-Callback der Anwendung zurücksendet.
+4. **Claim & apply:** Der Inhaber gibt das neue Passwort auf der Anwendungs-Origin ein; die Anwendung ruft `claim` auf, um ein domänengetrenntes Grant zu erhalten, und führt `ApplicationOwnerRecovery@1.replaceOwnPassword` aus, wodurch der Passwort-Verifier aktualisiert, die Sitzungswiderrufsepoche erhöht und ein signierter Beleg in einer Transaktion geschrieben werden.
+5. **Acknowledge / reconcile:** Die Anwendung übermittelt den signierten Beleg an `acknowledge`. Geht nach `claim` eine Antwort verloren, gleichen sich Replikate über `status`, `receipt` und `fence` ab (`cancel` schließt nur nicht beanspruchte Vorgänge; ein erneuter Versuch kann aus einer Vorgangs-ID allein keine Autorität erneut ausstellen).
+
+[Anwendungsintegration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Inbetriebnahme- und Wiederherstellungsprotokoll](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Authentifizierung in WebSockets {#auth-in-websockets}
 
-Die WS-Authentifizierung wird nur beim **Upgrade-Request** verifiziert:
+Die WS-Authentifizierung wird ausschließlich bei der **Upgrade-Anfrage** geprüft:
 
 ```typescript
 ws.on('upgrade', async (req) => {
@@ -447,41 +484,41 @@ ws.on('upgrade', async (req) => {
 });
 ```
 
-Nach dem Upgrade behält Netron das Credential privat ein und validiert dessen Berechtigung vor jedem Aufruf erneut. Geänderte Rollen erreichen das Methoden-Gate; widerrufene oder abgelaufene Credentials werden abgewiesen. Authentifizierungs-Credentials werden im serialisierten Kontext niemals offengelegt.
+Nach dem Upgrade bewahrt Netron das Credential privat auf und validiert dessen Berechtigung vor jedem Aufruf erneut. Geänderte Rollen erreichen das Methoden-Gate; widerrufene oder abgelaufene Credentials werden abgewiesen. Authentifizierungs-Credentials werden niemals im serialisierten Kontext offengelegt.
 
-Für die Token-Rotation bei geöffnetem Socket: Der Client erhält einen `token.expiring-soon`-Push, aktualisiert das Token per HTTP und verbindet WS neu. Die Anwendung kann auch einen explizit aktivierten Authentifizierungs-Task nutzen; Anwendungen, die ausschließlich HTTP-Cookies verwenden, sollten ihren etablierten Refresh-Ablauf beibehalten.
+Für die Token-Rotation bei geöffnetem Socket: Der Client erhält ein `token.expiring-soon`-Push-Ereignis, aktualisiert das Token per HTTP und baut die WS-Verbindung neu auf. Die Anwendung kann auch einen explizit aktivierten Authentifizierungs-Task verwenden; reine HTTP-Cookie-Anwendungen sollten ihren etablierten Refresh-Ablauf beibehalten.
 
 ## Privater Runtime-Speicher {#private-runtime-storage}
 
-Auf POSIX-Systemen werden Runtime-Verzeichnisse auf `0700` und Status-, Backup- sowie Journal-Dateien auf `0600` versiegelt. Beim Versiegeln wird das Ziel geöffnet, ohne einem Blatt-Symlink zu folgen, dessen Typ und Eigentümer geprüft, die Berechtigungen dieser geöffneten Datei geändert und das Ergebnis verifiziert. Gemeinsam genutzte Hardlink-Dateien und inkompatible Eigentümer werden abgelehnt. Eine fehlgeschlagene Berechtigungsänderung gilt als fehlgeschlagene Operation und nicht als erfolgreiches unsicheres Backup.
+Auf POSIX-Systemen werden Runtime-Verzeichnisse auf `0700` und Zustands-, Backup- sowie Journal-Dateien auf `0600` versiegelt. Beim Versiegeln wird das Ziel geöffnet, ohne einem Blatt-Symlink zu folgen; Typ und Eigentümer werden geprüft, die Berechtigungen auf dieser geöffneten Datei geändert und das Ergebnis verifiziert. Gemeinsam genutzte Hard-Link-Dateien und inkompatible Eigentümer werden abgewiesen. Eine fehlgeschlagene Berechtigungsänderung führt zum Fehlschlag des Vorgangs und nicht zu einem erfolgreichen unsicheren Backup.
 
-Die Hauptdatei muss existieren. Fehlende optionale SQLite-Begleitdateien `-wal`/`-shm` sind zulässig; andere Zugriffsfehler werden weitergereicht. Verwenden Sie keine Symlinks als Ersatz für private Runtime-Dateien. Diese Prüfungen sind POSIX-spezifisch; Windows-Deployments benötigen eine gleichwertige Owner-only-ACL-Richtlinie. Sie machen ein beschreibbares übergeordnetes Verzeichnis nicht zu einer Sandbox gegen einen privilegierten lokalen Prozess.
+Die Hauptdatei muss vorhanden sein. Fehlende optionale SQLite-Begleitdateien `-wal`/`-shm` sind zulässig; andere Zugriffsfehler werden weitergereicht. Verwenden Sie keine Symlinks als Ersatz für private Runtime-Dateien. Diese Prüfungen sind POSIX-spezifisch; Windows-Deployments benötigen eine gleichwertige Owner-only-ACL-Richtlinie. Sie machen ein beschreibbares übergeordnetes Verzeichnis nicht zu einer Sandbox gegen einen privilegierten lokalen Prozess.
 
-## Audit-Logging {#audit-logging}
+## Audit-Protokollierung {#audit-logging}
 
-Der Daemon speichert Control-Plane-Ereignisse über `AuditService`. Die aktuellen Wire-Felder sind `action`, `resourceType`, `resourceId` und `details`; die Akteur-Identität stammt aus dem Request-Kontext. Lesen Sie Ereignisse über die Seite **Audit** in Console oder mit `omnitron audit`.
+Der Daemon speichert Control-Plane-Ereignisse über `AuditService`. Die aktuellen Wire-Felder sind `action`, `resourceType`, `resourceId` und `details`; die Akteuridentität stammt aus dem Request-Kontext. Lesen Sie Ereignisse über die **Audit**-Seite in Console oder über `omnitron audit`.
 
-Kontoerstellung, Rollenänderungen und Sitzungswiderruf schreiben ihre Audit-Zeilen in derselben PostgreSQL-Transaktion wie die Mutation. Ein Audit-Fehler setzt sie zurück (Rollback). Interaktives SSH erfordert einen erfolgreichen Audit-Schreibvorgang vor Änderungen am Host-Trust oder dem Öffnen einer Sitzung; der Abschluss des Lebenszyklus erfolgt nach dem Best-Effort-Prinzip. Viele ältere Betriebspfade nutzen noch Best-Effort-Auditing, um die Verfügbarkeit zu wahren. Diese Garantien unterscheiden sich und dürfen nicht als universelle Fail-Closed-Audit-Richtlinie dargestellt werden.
+Kontoerstellung, Rollenänderungen und Sitzungswiderrufe schreiben ihre Audit-Zeilen in derselben PostgreSQL-Transaktion wie die Mutation. Ein Audit-Fehler macht sie rückgängig. Interaktives SSH erfordert einen erfolgreichen Audit-Schreibvorgang vor Änderungen am Host-Trust oder dem Öffnen einer Sitzung; der Lebenszyklus-Abschluss erfolgt nach Best-Effort-Prinzip. Viele ältere Betriebspfade nutzen weiterhin Best-Effort-Auditing, um die Verfügbarkeit zu wahren. Diese Garantien unterscheiden sich und dürfen nicht als universelle Fail-Closed-Audit-Richtlinie dargestellt werden.
 
-Tokens, Passwörter, SSH-Keys, Befehle und Terminal-Transkripte sind aus den neuen Konto-/Terminal-Audit-Details ausgeschlossen. Das Datenbank-Protokoll ist kein manipulationssicheres externes Archiv; Deployments, die diese Eigenschaft benötigen, brauchen ein separat kontrolliertes Audit-Ziel.
+Tokens, Passwörter, SSH-Schlüssel, Befehle und Terminal-Transkripte sind aus den neuen Konto-/Terminal-Audit-Details ausgeschlossen. Das Datenbank-Protokoll ist kein manipulationssicheres externes Archiv; Deployments, die diese Eigenschaft benötigen, erfordern einen getrennt kontrollierten Audit-Sink.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Eine Auth-Prüfung in benutzerdefinierten HTTP-Routen, die schwächer ist als die RPC-Oberfläche.** Rufen Sie in beiden Pfaden stets dasselbe Zugriffsprädikat (`assertAccess`, `requireRole`) auf.
-- **Tokens in URLs.** Sie erscheinen in Proxy-Logs, im Browser-Verlauf und in Referer-Headern. Verwenden Sie immer `Authorization: Bearer`.
+- **Schwächere Auth-Prüfung in eigenen HTTP-Routen als auf der RPC-Oberfläche.** Rufen Sie aus beiden Pfaden stets dasselbe Zugriffsprädikat (`assertAccess`, `requireRole`) auf.
+- **Tokens in URLs.** Sie tauchen in Proxy-Logs, im Browser-Verlauf und in Referer-Headern auf. Verwenden Sie immer `Authorization: Bearer`.
 - **Kein `cnf.fp` bei kritischen Operationen.** Ein 15-Minuten-JWT ist für Lese-APIs in Ordnung; bevorzugen Sie bei destruktiven Aktionen Token-Binding, damit eine Rotation sofort invalidiert.
-- **Überspringen von RLS für „interne“ Services.** Interne Aufrufer bringen ihren eigenen AuthContext mit; selbst die eigenen Abfragen der Identitäts-App profitieren von RLS als Defense-in-Depth.
-- **API-Keys ohne Scopes.** Ein API-Key ohne Scope ist ein getarntes Vollmacht-Credential. Verlangen Sie immer eine Scope-Liste.
-- **Ein Key für alles.** Trennen Sie Keys pro Integration, damit Rotation und Widerruf granular möglich sind.
-- **Protokollieren von Tokens.** Selbst auf Debug-Ebene ermöglichen JWTs in Logs jedem mit Log-Zugriff, sich als Benutzer auszugeben. Protokollieren Sie bei Fehlern `kid` + `code`, niemals das vollständige Token.
-- **`allowAnonymous: true` bei einem mutierenden Endpunkt.** Seien Sie explizit; schreibgeschütztes Auto-Discovery ist in Ordnung, aber alles, was Zustand schreibt, sollte eine Authentifizierung erfordern.
+- **RLS für „interne“ Dienste überspringen.** Interne Aufrufer führen ihren eigenen AuthContext mit; selbst die eigenen Abfragen der Identitäts-App profitieren von RLS als Defense-in-Depth.
+- **API-Keys ohne Scopes.** Ein API-Key ohne Scopes ist ein verdecktes Credential mit vollen Rechten. Verlangen Sie immer eine Scope-Liste.
+- **Ein Key für alles.** Trennen Sie Keys je Integration, damit Rotation und Widerruf granular möglich bleiben.
+- **Tokens protokollieren.** Selbst auf Debug-Ebene ermöglichen JWTs in Logs jedem mit Log-Zugriff, sich als Benutzer auszugeben. Protokollieren Sie bei Fehlern `kid` + `code`, niemals das vollständige Token.
+- **`allowAnonymous: true` auf einem schreibenden Endpunkt.** Seien Sie explizit; schreibgeschütztes Auto-Discovery ist in Ordnung, aber alles, was Zustand schreibt, sollte Authentifizierung verlangen.
 
 ## Siehe auch {#see-also}
 
-- [Daemon / Auth-Flow](./daemon.md#auth-flow) — die eigene Authentifizierung des Daemons
+- [Daemon / Auth-Ablauf](./daemon.md#auth-flow) — die eigene Authentifizierung des Daemons
 - [Console-Zugriff](./access.md) — Kontoverwaltung und effektive Berechtigungen
 - [SSH-Arbeitsbereich](./terminal.md) — angeheftete Terminals und Eigentümerschaft
-- [Services-Referenz](./services-reference.md) — `OmnitronAuth`, `OmnitronAccess` und Terminal-Methoden
+- [Dienst-Referenz](./services-reference.md) — `OmnitronAuth`, `OmnitronAccess` und Terminal-Methoden
 - [Best Practices / Gemeinsame Authentifizierung](./best-practices.md#shared-authentication-across-apps)
 - [`titan-auth`](../titan/modules/auth.mdx) — Referenz zum JWT-Modul
 - [`titan-database`](../titan/modules/database.mdx) — RLS-Plugin

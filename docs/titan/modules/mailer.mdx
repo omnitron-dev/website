@@ -33,6 +33,21 @@ call `verify()` from a readiness probe; it sends no email. Titan disposal calls
 `onDestroy()`, which stops new submissions, drains accepted operations and closes the pool.
 SMTP timeouts and `maxPending` bound waiting work. The caller owns admission/retry policy.
 
+| `MailerOptions` field | Type / Default | Notes |
+| --- | --- | --- |
+| `smtp` | `string \| SmtpOptions` | `smtps://...:465` or `smtp://...:587` with STARTTLS (`smtpOptions(...)` parses URLs) |
+| `from` | `string` | Default sender address |
+| `replyTo` | `string` | Optional default `Reply-To` header |
+| `pool` | `{ maxConnections?, maxMessages?: 100 }` | Managed Nodemailer connection pool |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Per-phase SMTP deadlines (ms) |
+| `allowInsecureLocalhost` | `boolean` (default `false`) | Cleartext allowed only on loopback hosts |
+| `verifyOnStart` | `boolean` (default `false`) | Authenticate SMTP during provider init |
+| `maxPending` | `number` (default `1_000`) | Bounded in-flight send queue |
+
+Other package-root exports include `MAILER` and `MAILER_OPTIONS` DI tokens,
+`validateRenderedMail(mail)` for validating `RenderedMail` before persistence,
+and `mailFailure(error)` for classifying transport errors into `MailDeliveryError`.
+
 `send()` accepts **one envelope recipient**, explicit UTF-8 plaintext, optional HTML,
 memory-backed attachments and a stable Message-ID. It returns SMTP acceptance, not inbox
 delivery. Fan-out creates a separate durable delivery for each recipient, avoiding partial
@@ -88,18 +103,32 @@ delivery. Failed delivery policy and administrative re-drive remain in the durab
 ### PostgreSQL delivery store {#postgresql-delivery-store}
 
 `@omnitron-dev/titan-mailer/postgres` exports `PostgresMailOutbox`, the database port,
-and `POSTGRES_MAIL_OUTBOX_SCHEMA`. Apply the schema in your application migration and
+`POSTGRES_MAIL_OUTBOX_SCHEMA`, and `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` (pass the
+latter to `requirePostgresSchema` from `@omnitron-dev/titan-database/readiness`
+to verify outbox tables at startup). Apply the schema in your application migration and
 pass an existing pool/transaction executor; the adapter never creates a second connection pool.
 An existing Titan database transaction can supply this executor. Applications with an older
 mail schema must migrate its columns explicitly before enabling the worker.
 
 ```typescript
-const outbox = new PostgresMailOutbox(database, {
-  messageIdDomain: 'example.org',
-  maxAttempts: 6,
-  retrySeconds: 30,
-  maxRetrySeconds: 3600,
-});
+import {
+  PostgresMailOutbox,
+  POSTGRES_MAIL_OUTBOX_REQUIREMENTS,
+  type MailSqlDatabase,
+} from '@omnitron-dev/titan-mailer/postgres';
+import { requirePostgresSchema } from '@omnitron-dev/titan-database/readiness';
+
+type Pool = Parameters<typeof requirePostgresSchema>[0];
+
+export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase) {
+  await requirePostgresSchema(pool, POSTGRES_MAIL_OUTBOX_REQUIREMENTS);
+  return new PostgresMailOutbox(database, {
+    messageIdDomain: 'example.org',
+    maxAttempts: 6,
+    retrySeconds: 30,
+    maxRetrySeconds: 3600,
+  });
+}
 ```
 
 Insert the recipient, subject, `body` (plain text), optional HTML and expiry into `mail_outbox`

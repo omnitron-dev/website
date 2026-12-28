@@ -2,24 +2,24 @@
 sidebar_position: 13
 id: "zh-tw/omnitron/recipes"
 slug: "/zh-tw/docs/omnitron/recipes"
-title: "實戰範本"
-description: "常見多程序模式的逐步解決方案。"
+title: "實戰範例"
+description: "常見多程序架構模式的逐步實作解決方案。"
 locale: "zh-tw"
 canonicalId: "omnitron/recipes"
-canonicalSha256: "fd7e9ee1228310f4"
+canonicalSha256: "39e272ea559e8a45"
 ---
 
-# 實戰範本 {#recipes}
+# 實戰範例 {#recipes}
 
-針對正式環境中反覆出現的維運架構，提供可複製並調整套用的模式。每個範本都會說明拓撲結構、具現化該拓撲的 `defineSystem` 寫法，以及值得注意的潛在陷阱。
+可複製並依需求調整的架構模式，適用於正式環境中反覆出現的各種維運形態。每個範例都會展示拓撲結構、將其實現的 `defineSystem` 結構，以及值得留意的潛在陷阱。
 
-全文皆使用通用範例名稱：請替換為符合您業務領域的名稱。
+全文皆使用通用範例名稱：請替換為符合您領域需求的名稱。
 
-## 1. 基於串流的扇入（擷取 → 彙總 → 服務） {#1-stream-based-fan-in-ingest--aggregate--serve}
+## 1. 基於串流的扇入架構（擷取 → 彙整 → 提供服務） {#1-stream-based-fan-in-ingest--aggregate--serve}
 
-**適用時機：** 即時資料從多個外部來源（交易所 WebSocket、物聯網感測器、合作夥伴 API）湧入，並在儲存及提供服務前需要進行彙總處理。
+**適用時機：** 即時資料從多個外部來源（交易所 WebSocket、IoT 感測器、合作夥伴 API）湧入，且在儲存與提供服務之前需要進行彙整。
 
-### 拓撲 {#topology}
+### 拓撲結構 {#topology}
 
 ```mermaid
 flowchart LR
@@ -50,12 +50,12 @@ flowchart LR
   H -- read --> Cache
 ```
 
-四個 `IProcessEntry`，各自負責明確的任務：
+四個 `IProcessEntry`，各自負責明確的工作：
 
-- **`collector`** — 由單一程序持有所有外部 WS 連線，並將原始 tick 資料發布至 Redis stream。採用單一執行個體（您不會希望 N 個 Pod 各自開啟相同的交易所 WS 連線）。
-- **`stream-aggregator`** — 消費串流、計算 VWAP / 各交易對彙總資料，並寫入 Postgres 與快取。搭配消費者群組（consumer group）的單一執行個體，能讓您日後透過增加執行個體輕鬆水平擴展。
-- **`ohlcv-aggregator`** — CPU 密集型的 K 線產生作業（5m / 1h / 1d）。由 N 個工作程序組成池，並採用 P2C 負載平衡。
-- **`http`** — 對外讀取 API，外加透過 `topology.access` 將工作分派給 ohlcv 程序池的 `@Cron` 觸發器。
+- **`collector`** — 單一程序負責維持所有外部 WS 連線，並將原始 tick 資料發布至 Redis stream。採用單一執行個體（您不會希望 N 個 pod 各自對同一個交易所開啟重複的 WS 連線）。
+- **`stream-aggregator`** — 消費串流資料、計算 VWAP / 各交易對（per-symbol）的彙總數據，並寫入 Postgres 與快取。搭配 consumer group 的單一執行個體，能讓您日後透過新增更多執行個體進行水平擴展。
+- **`ohlcv-aggregator`** — CPU 密集型的 K 線（candle）產生作業（5m / 1h / 1d）。採用具有 P2C 負載平衡的 N 個 worker 集區。
+- **`http`** — 對外公開的讀取 API，加上透過 `topology.access` 將工作派發至 ohlcv 集區的 `@Cron` 觸發器。
 
 ### `defineSystem` {#definesystem}
 
@@ -93,27 +93,27 @@ export default defineSystem({
 });
 ```
 
-依相依性的反向順序排空（drain）：http 先停止接收請求，接著 ohlcv 完成處理中的 K 線，然後 aggregator 排空串流，最後 collector 關閉 WS 連線。
+會依照反向相依順序進行排空（drain）：http 首先停止接收請求，接著 ohlcv 完成處理中的 K 線，再由 aggregator 排空串流，最後由 collector 關閉 WS 連線。
 
-### 為什麼選擇 Redis Streams（而非 pub/sub）？ {#why-redis-streams-not-pubsub}
+### 為何選擇 Redis Streams（而非 pub/sub）？ {#why-redis-streams-not-pubsub}
 
-- **持久性** — XADD 會持久化資料；訂閱者斷線後可從最後已確認（ack）的 ID 恢復讀取。
-- **消費者群組** — 多個 aggregator Pod 可分攤工作，並具備至少一次（at-least-once）傳遞保證。
-- **重播能力** — 可透過從較早的 stream ID 重新執行 aggregator 來進行除錯。
+- **持久性（Durability）** — XADD 會持久化資料；訂閱者斷線後，可從最後一次 ack 的 id 繼續處理。
+- **Consumer group** — 多個 aggregator pod 可共同分擔工作，並提供至少一次（at-least-once）的傳遞保證。
+- **重播（Replay）** — 除錯時可從較早的 stream id 重新執行 aggregator。
 
-Pub/sub 屬於射後不理（fire-and-forget）機制——適合用於快取失效通知，但不適合不能遺失的原始資料。
+Pub/sub 屬於射後不理（fire-and-forget）模式——用於快取失效沒有問題，但並不適合無法承受遺失風險的原始資料。
 
-### 注意事項 {#gotchas}
+### 常見陷阱 {#gotchas}
 
-- **單一 collector 程序。** 若將 collector 擴展為 `instances: 2`，兩個執行個體都會連線至同一間交易所——您可能會觸發速率限制，或是收到重複的 tick 資料。
-- **串流積壓。** 若 aggregator 處理落後，XADD 最終會失敗，或導致串流無限膨脹。請監控串流長度（`XLEN`），並在生產端設定 `MAXLEN ~` 修剪上限。
-- **滾動重啟時的消費者群組 ID 衝突。** 請使用穩定的消費者 ID，以確保重新平衡（rebalancing）能順利進行。Omnitron 會在每個受管程序中注入 `OMNITRON_APP_NAME`（在 stack 模式下還會注入 `OMNITRON_PROJECT` / `OMNITRON_STACK`）——請從這些環境變數推導消費者 ID，而非使用每次啟動隨機產生的值。（目前沒有逐執行個體的 `OMNITRON_INSTANCE_ID`；無法透過環境變數個別定址程序池執行個體，這也是此處建議讓串流消費者維持單一執行個體的另一個原因。）
+- **單一 collector 程序。** 若您將 collector 擴展為 `instances: 2`，兩個執行個體都會連線至同一個交易所——這會導致觸發速率限制，或是收到重複的 tick 資料。
+- **串流積壓（Stream backlog）。** 若 aggregator 處理速度落後，XADD 最終會失敗或使串流無止境地成長。請監控串流長度（`XLEN`），並在生產端設定 `MAXLEN ~` 修剪上限。
+- **滾動重啟時的 consumer-group ID 衝突。** 請使用穩定的 consumer ID，以確保重新平衡（rebalancing）能順利進行。Omnitron 會將 `OMNITRON_APP_NAME`（在 stack 模式下還會包含 `OMNITRON_PROJECT` / `OMNITRON_STACK`）注入每個受管理的程序中——請從這些環境變數推導出 consumer id，而不要使用每次啟動隨機產生的數值。（環境變數中沒有單一執行個體層級的 `OMNITRON_INSTANCE_ID`；集區執行個體無法透過環境變數個別定址，這也是此處將串流消費者維持為單一執行個體的另一個原因。）
 
-## 2. 搭配 P2C 負載平衡的 CPU 密集型工作程序池 {#2-cpu-bound-worker-pool-with-p2c-balancing}
+## 2. 採用 P2C 負載平衡的 CPU 密集型 Worker 集區 {#2-cpu-bound-worker-pool-with-p2c-balancing}
 
-**適用時機：** 請求路徑需要執行高耗費的 CPU 運算（影像轉換、視訊轉碼、ZK 證明產生、ML 推論、K 線彙總）。
+**適用時機：** 請求路徑需要執行昂貴的 CPU 運算（圖片轉換、影片轉碼、ZK 證明產生、ML 推論、K 線彙整）。
 
-### 拓撲 {#topology-1}
+### 拓撲結構 {#topology-1}
 
 ```mermaid
 flowchart LR
@@ -151,9 +151,9 @@ processes: [
 ]
 ```
 
-協調器的負載平衡器採用 **power-of-two-choices（P2C）**：隨機挑選 2 個工作程序，將任務分派給負載較輕的那一個。計算成本低且接近最佳平衡——在負載偏斜的情況下表現優於輪詢（round-robin）。
+協調器（orchestrator）的負載平衡器採用**二選一冪次法則（power-of-two-choices）**：隨機挑選 2 個 worker，並將請求派發給負載較低的那一個。計算成本低廉且能達到趨近最佳的平衡效果——在負載分布不均的情況下優於輪詢（round-robin）。
 
-### 呼叫工作程序池 {#calling-the-pool}
+### 呼叫集區 {#calling-the-pool}
 
 ```typescript
 import { createToken } from '@omnitron-dev/titan/nexus';
@@ -170,19 +170,19 @@ class ImageService {
 }
 ```
 
-### 注意事項 {#gotchas-1}
+### 常見陷阱 {#gotchas-1}
 
-- **工作程序在跨呼叫之間必須無狀態（stateless）。** 程序池分派會挑選任一工作程序——若請求將狀態儲存在工作程序記憶體中供下次請求使用，將會導致資料不一致。
-- **每個工作程序的啟動負擔較重。** N 個 fork 代表任何程序內模組（Sharp / Tensorflow 等）都會有 N 份複本，記憶體消耗將等比例增加。請妥善設定 `instances` 數量。
-- **`topology.access` 為必填項目。** 若未設定，針對工作程序服務呼叫 `queryInterface` 將不會回傳任何結果——http 程序會默默退回至程序內執行，讓您納悶為何程序池始終處於閒置狀態。
+- **Worker 在跨呼叫之間必須保持無狀態（stateless）。** 集區派發會隨機挑選任何 worker——如果某個請求將狀態儲存在 worker 記憶體中供下一個請求使用，將會導致資料不一致。
+- **每個 worker 的啟動成本較高。** Fork N 個程序代表 Sharp / Tensorflow 等程序內模組也會有 N 份複本，記憶體消耗會成等比例增加。請合理設定 `instances` 數量。
+- **`topology.access` 為必填設定。** 若未設定，在 worker 服務上呼叫 `queryInterface` 將不會回傳任何結果——http 程序會悄無聲息地退回程序內執行，讓您納悶為何整個集區都處於閒置狀態。
 
-## 3. 由排程器觸發並分派至工作程序池的工作 {#3-scheduler-triggered-work-dispatched-to-a-pool}
+## 3. 由排程器觸發並派發至集區的工作 {#3-scheduler-triggered-work-dispatched-to-a-pool}
 
-**適用時機：** 週期性的 CPU 作業（夜間 K 線產生、報表彙總、快取預熱）。
+**適用時機：** 週期性的 CPU 運算工作（夜間 K 線產生、報表彙總、快取預熱）。
 
-### 拓撲 {#topology-2}
+### 拓撲結構 {#topology-2}
 
-排程器在 http 程序（或任何常駐程序）中執行；並透過 `topology` 將工作分派給同級的工作程序池。
+排程器會執行於 http 程序（或任何常駐程序中）；並透過 `topology` 將工作派發至同層級的集區。
 
 ```typescript
 // In the http process (which holds the scheduler):
@@ -203,20 +203,20 @@ class MarketService {
 }
 ```
 
-`@Cron` 是從 `@omnitron-dev/titan-scheduler` 匯入（與核心 `@omnitron-dev/titan` 裝飾器分屬不同套件）。此處展示的 6 欄位格式包含前導的秒數欄位；標準 5 欄位格式同樣適用。
+`@Cron` 是從 `@omnitron-dev/titan-scheduler` 匯入（與核心 `@omnitron-dev/titan` 裝飾器分屬不同的套件）。此處展示的 6 欄位格式在開頭包含秒數欄位；標準的 5 欄位格式同樣適用。
 
-模式核心：**由常駐程序維護排程，由工作程序池實際執行作業。** 這能讓 http 事件迴圈保持靈敏（僅負責分派），同時讓工作程序池與一般請求流量隔離。
+架構原則：**由常駐程序維護排程；由集區執行實際工作。** 這能讓 http 的事件迴圈保持高回應性（僅負責派發任務），同時將集區與一般請求流量隔離。
 
-### 注意事項 — 排程器主機上的 `instances > 1` {#gotcha--instances--1-on-the-scheduler-host}
+### 常見陷阱 — 排程器主機上的 `instances > 1` {#gotcha--instances--1-on-the-scheduler-host}
 
-如果 http 程序本身也以程序池形式運行（`instances: 4`），`@Cron` 在每個時間點會觸發 4 次。解決方式如下（擇一）：
+如果 http 程序本身以集區模式執行（`instances: 4`），`@Cron` 每次觸發時會執行 4 次。您有以下兩種解決方案：
 
 - 在專用的單一執行個體程序中執行排程器，或
-- 使用 `titan-scheduler.persistence` 搭配分散式鎖，確保每個時間點只有一個執行個體觸發。
+- 搭配分散式鎖使用 `titan-scheduler.persistence`，確保每次觸發僅由一個執行個體執行。
 
-## 4. 與 HTTP RPC 並行的 WebSocket 即時應用程式 {#4-websocket-realtime-app-alongside-http-rpc}
+## 4. 結合 HTTP RPC 與 WebSocket 的即時應用程式 {#4-websocket-realtime-app-alongside-http-rpc}
 
-**適用時機：** 任何同時提供請求／回應式 RPC 與即時推播（聊天室、通知、儀表板）的應用程式。
+**適用時機：** 任何同時提供請求／回應式 RPC 與即時推送功能（聊天室、通知、儀表板）的應用程式。
 
 ### `defineSystem` {#definesystem-2}
 
@@ -241,7 +241,7 @@ processes: [{
 }],
 ```
 
-單一程序同時提供兩種傳輸協定；用戶端可依其工作階段模式選用適合的協定。閘道器會將 `/api/realtime/` 路由至 `:3005`，並將 `/ws/` 路由至 `:3006`。
+單一程序即可同時提供兩種傳輸協定服務；用戶端可依自身的工作階段（session）模式選用合適的協定。閘道器會將 `/api/realtime/` 路由至 `:3005`，並將 `/ws/` 路由至 `:3006`。
 
 ### 閘道器設定片段 {#gateway-snippet}
 
@@ -262,19 +262,19 @@ location /ws/ {
 }
 ```
 
-`proxy_read_timeout 7d` 可讓長連線在閘道器閒置期間保持存活。
+`proxy_read_timeout 7d` 可讓長連線在閘道器閒置期間依然保持存活。
 
-### 注意事項 {#gotchas-2}
+### 常見陷阱 {#gotchas-2}
 
-- **WS 上的驗證**僅會在 **upgrade 請求**時執行。權杖輪替後關閉並重新開啟 WS 是最安全的模式——切勿嘗試對運作中的 socket 重新驗證。
-- **將 realtime 擴展至多個 Pod 時需使用 Sticky Session**。請使用具黏滯性的負載平衡器，或依據 user-id 雜湊進行路由。
-- **不要跨 Pod 共用 `realtime` 與 `http` 連接埠。** WS 必須連線到實際持有該使用者 socket 的同一個 Pod。
+- **WS 驗證**僅會在 **upgrade 請求**時執行。權杖輪換（token rotation）後最安全的做法是關閉並重新開啟 WS 連線——切勿嘗試對已建立的連線進行重新驗證。
+- **擴展至多個 pod 時需要黏性工作階段（Sticky session）。** 將 realtime 擴展至多個 pod 時，請使用黏性負載平衡或依據 user-id 雜湊進行路由。
+- **切勿跨 pod 共用 `realtime` 與 `http` 連接埠。** WS 連線必須導向持有該使用者 socket 的同一個 pod。
 
-## 5. 多步驟儲值／結算管線 {#5-multi-step-deposit--settlement-pipeline}
+## 5. 多步驟入金／結算管線 {#5-multi-step-deposit--settlement-pipeline}
 
-**適用時機：** 橫跨多個程序／外部系統的工作流程（金流處理、供應鏈步驟、多階段 ML 管線）。
+**適用時機：** 跨越多個程序或外部系統的工作流程（金流處理、供應鏈流程、多階段 ML 管線）。
 
-### 拓撲 {#topology-3}
+### 拓撲結構 {#topology-3}
 
 ```mermaid
 flowchart LR
@@ -320,19 +320,19 @@ processes: [
 shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
 ```
 
-工作程序設為 `critical: false`——即使它暫時中斷也不會拖垮整個守護程序。失敗的儲值會透過指標呈現，並在下次輪詢時重試。
+Worker 設定為 `critical: false`——即使它暫時無法運作，也不會導致整個背景服務（daemon）中止。失敗的入金會透過指標呈現，並在下次輪詢時重試。
 
-### 為什麼要獨立的工作程序？ {#why-a-separate-worker-process}
+### 為何要獨立拆分為 Worker 程序？ {#why-a-separate-worker-process}
 
-- **崩潰隔離。** 異常的 mempool 項目只會使工作程序崩潰，而不會影響 http 服務介面。
-- **獨立的可觀測性。** 工作程序的日誌可單獨篩選；指標也會依工作程序標記標籤。
-- **重啟自由度。** 執行 `omnitron restart deposit-worker` 即可重啟工作程序，無須中斷 API 服務。
+- **崩潰隔離。** 異常的 mempool 項目只會讓 worker 中止，不會影響對外提供服務的 http 介面。
+- **獨立的可觀測性。** Worker 的日誌可單獨進行篩選；指標也會依據各個 worker 加上標籤。
+- **重啟自由度。** 透過 `omnitron restart deposit-worker` 即可重啟 worker，而無需中斷 API 服務。
 
-## 6. 搭配影像轉換的物件儲存 {#6-object-storage-with-image-transforms}
+## 6. 支援圖片轉換的物件儲存服務 {#6-object-storage-with-image-transforms}
 
-**適用時機：** 任何提供使用者上傳媒體檔案，並套用即時轉換（調整大小、格式轉換、浮水印）的服務。
+**適用時機：** 任何提供使用者上傳媒體檔案，並套用即時轉換（調整大小、格式轉換、加浮水印）的服務。
 
-### 拓撲 {#topology-4}
+### 拓撲結構 {#topology-4}
 
 ```mermaid
 flowchart LR
@@ -347,7 +347,7 @@ flowchart LR
   CDN --> Browser
 ```
 
-### 與 RPC 並行的自訂路由 {#custom-route-alongside-rpc}
+### 與 RPC 並存的自訂路由 {#custom-route-alongside-rpc}
 
 ```typescript
 processes: [{
@@ -393,17 +393,17 @@ processes: [{
 }]
 ```
 
-### 注意事項 {#gotchas-3}
+### 常見陷阱 {#gotchas-3}
 
-- **自訂路由可能會繞過 RPC 驗證。** 上述範例明確呼叫了 `assertAccess('read')`。切勿省略這一步——歷史上有太多「公開預覽」路由因此洩漏了私有資料。
-- **`maxRequestSize: '10gb'`** 是少數 Node 預設值不符實際需求的地方之一。請務必明確設定。
-- **串流輸出回應。** 請勿將轉換後的影像緩衝至記憶體中；請直接管線傳輸（pipe）至 `Response.body`。
+- **自訂路由可能會繞過 RPC 驗證。** 上述範例明確呼叫了 `assertAccess('read')`。切勿遺漏此檢查——過去有太多「公開預覽」路由因而洩漏了私人資料。
+- **`maxRequestSize: '10gb'`** 是少數 Node 預設值不符實際需求的設定之一，請明確進行設定。
+- **以串流方式回傳回應。** 切勿將轉換後的圖片完整緩衝至記憶體中；請直接管線（pipe）輸出至 `Response.body`。
 
-## 7. 透過 RLS 實現每租戶資料隔離 {#7-per-tenant-data-isolation-via-rls}
+## 7. 透過 RLS 實現多租戶資料隔離 {#7-per-tenant-data-isolation-via-rls}
 
-**適用時機：** 多租戶 SaaS，由單一 Postgres 執行個體儲存多個租戶的資料，並由應用程式強制執行隔離。
+**適用時機：** 多租戶 SaaS 系統，由單一 Postgres 執行個體儲存多個租戶的資料，並由應用程式層強制執行隔離。
 
-### 模式 {#pattern}
+### 架構模式 {#pattern}
 
 ```typescript
 import { defineRLSSchema, filter } from '@kysera/rls';   // re-exported by @omnitron-dev/titan-database
@@ -438,9 +438,9 @@ class UserRepository {
 }
 ```
 
-您扇出架構中的每個後端都使用**相同的**呼叫包裝器——因此無論呼叫來自 http、websocket 或服務對服務之間，原則都會一致地強制執行。
+在您的扇出架構中，每個後端都使用**相同的**呼叫包裝函式——因此無論請求來自 http、websocket 或服務對服務呼叫，都能套用一致的隔離原則。
 
-### 針對管理員操作略過 RLS {#bypassing-rls-for-admin-operations}
+### 在管理員操作中繞過 RLS {#bypassing-rls-for-admin-operations}
 
 ```typescript
 @Public({ auth: { roles: ['admin'] } })
@@ -450,11 +450,11 @@ async listAllUsersAcrossTenants() {
 }
 ```
 
-`@BypassRLS()` 刻意設計得相當醒目——它會出現在程式碼審查的差異比較（diff）中。稽核時請搜尋此裝飾器。
+`@BypassRLS()` 在設計上刻意十分醒目——會在程式碼審查（code review）的 diff 中清楚顯現。進行稽核時請直接搜尋此裝飾器。
 
-## 8. 可熱重載的維護模式 {#8-hot-reloadable-maintenance-mode}
+## 8. 支援熱重載的維護模式 {#8-hot-reloadable-maintenance-mode}
 
-**適用時機：** 排程停機維護、緊急應變或優雅降級（graceful degradation）。
+**適用時機：** 排定停機維護、緊急應變或優雅降級。
 
 ```mermaid
 flowchart LR
@@ -466,20 +466,23 @@ flowchart LR
   Flag -->|No| Backend["Pass through to backends"]
 ```
 
-閘道器的 Lua 區塊（參閱[最佳實務](./best-practices.md#reverse-proxy-with-maintenance-mode-flag-in-redis)）會在每次請求時讀取 Redis 旗標，並快取 1 秒。可從任何維運介面切換該旗標——CLI、Web 應用程式或直接透過 `redis-cli`。
+若為 stack 管理的維護時段，請使用內建的 stack maintenance 指令（或透過[主機擁有的公開入口](./infrastructure.md#host-owned-public-ingress)發布 `[{ "path": "/", "deny": 503 }]`，在不影響其他租戶的情況下僅對單一租戶啟用維護模式）：
 
 ```bash
-# Enable maintenance
+# Built-in stack maintenance window
+omnitron stack maintenance my-project prod on --minutes 15
+omnitron stack maintenance my-project prod off
+
+# Or flip a custom gateway Lua Redis flag directly
 redis-cli SET platform:maintenance 1
-# Disable
 redis-cli DEL platform:maintenance
 ```
 
-無須重啟守護程序、無須重新設定負載平衡器，即可即時切換。
+無需重啟背景服務、無需重新設定負載平衡器，即可即時切換。
 
-## 9. Onion 路由的操作員主控台 {#9-onion-routed-operator-console}
+## 9. 透過 Onion 路由存取的維運主控台 {#9-onion-routed-operator-console}
 
-**適用時機：** 不應暴露於公開 DNS / TLS 的敏感維運介面（管理員 Web 應用程式、事件應變儀表板）。
+**適用時機：** 不應暴露於公開 DNS / TLS 的敏感維運介面（管理員網頁應用程式、事件儀表板）。
 
 ```typescript
 infrastructure: {
@@ -498,38 +501,43 @@ infrastructure: {
 },
 ```
 
-待 Tor 容器完成啟動（通常需要 30–90 秒）後，`omnitron tor` 會印出 `.onion` 位址。金鑰儲存在持久化磁碟區中；重啟後仍會保留相同位址。
+`omnitron tor` 會在 tor 容器完成引導（bootstrap，通常需 30–90 秒）後印出 `.onion` 位址。金鑰儲存在持久化磁碟區（persistent volume）中；重啟後仍會保留相同的位址。
 
-這屬於縱深防禦——雖不能取代 RBAC，但能徹底將維運介面從公開掃描的目標中移除。
+這是縱深防禦（defence in depth）的一環——雖不能取代 RBAC，但能徹底將維運介面從公開網路掃描中隱藏。
 
-## 10. 透過拓撲實現跨應用程式服務網格 {#10-cross-app-service-mesh-via-topology}
+## 10. 透過 Topology 建構應用程式內部程序網格 {#10-cross-app-service-mesh-via-topology}
 
-**適用時機：** 應用程式需要直接呼叫其他應用程式中的服務，而不僅僅透過共用的基礎架構（資料庫、佇列）溝通。
+**適用時機：** 將單一應用程式拆分為專職程序（例如一個 HTTP 閘道程序與一個可擴展的 worker 集區），讓彼此在不需手動指定 URL 或連接埠的情況下互相呼叫對方的 Netron 服務。
 
 ```typescript
-// app: ledger
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { access: ['PriceFeed'] },        // ← from a different app
-  // ...
-}]
-
-// app: market — exposes PriceFeed
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { expose: true },                  // ledger can now resolve it
-}]
+// apps/trading/src/bootstrap.ts — one defineSystem({ ... })
+processes: [
+  // Worker pool exposes PriceFeed inside this application's private Netron bus:
+  {
+    name: 'market-worker',
+    module: './market.module.js',
+    instances: 2,
+    topology: { expose: true },
+  },
+  // Sibling HTTP process receives a load-balanced proxy via DI:
+  {
+    name: 'http',
+    module: './http.module.js',
+    transports: { http: { port: 3000 } },
+    topology: { access: ['PriceFeed'] },
+  },
+]
 ```
 
-在幕後，當 `market` 啟動時，Omnitron 會將 `PriceFeed` 註冊到守護程序的 Netron 匯流排上。Ledger 的 `http` 程序則會透過 DI 在 `createToken('topology:PriceFeed')` 下取得注入的負載平衡代理程式。
+Omnitron 會在底層為此次應用程式啟動建立私有的 Netron 命名空間與 Unix socket（`rpc.sock`）。`http` 程序會透過 DI 在 `createToken('topology:PriceFeed')` 下取得一個具備負載平衡功能的代理（proxy）。
 
-無須 URL、無須服務探索程式碼、無須 DNS——完全採用宣告式配置。
+:::note{title="應用程式邊界"}
+`topology.expose` 與 `topology.access` 僅會在**單一應用程式啟動範圍內**解析（`ApplicationTopology` 會隔離每個應用程式的匯流排——請參閱[應用程式服務隔離](./topology.md#application-service-isolation)）。若要呼叫由*另一個*應用程式所託管的服務，請透過其設定的 Netron HTTP/WebSocket 端點明確連線（`netron.connect(...)`），或透過基礎設施共用資料。
+:::
 
-## 11. 共用基礎架構下的每應用程式獨立資料庫 {#11-per-app-database-with-shared-infrastructure}
+## 11. 共用基礎設施下的個別應用程式資料庫 {#11-per-app-database-with-shared-infrastructure}
 
-**適用時機：** 需要資料隔離但不想讓基礎架構過度擴張的應用程式。
+**適用時機：** 需要資料隔離，但又不想造成基礎設施過度膨脹的應用程式。
 
 ```jsonc
 // apps/ledger/config/default.json
@@ -551,15 +559,15 @@ processes: [{
 }
 ```
 
-Omnitron 會讀取這兩處 `database: true` 宣告，佈建單一 Postgres 容器，在其中建立 `ledger` 資料庫與 `media` 資料庫，並為各應用程式注入帶有正確資料庫名稱的 `DATABASE_URL`。
+Omnitron 在偵測到兩筆 `database: true` 宣告後，只會佈建一個 Postgres 容器，在其中分別建立 `ledger` 與 `media` 兩個資料庫，並為各個應用程式注入對應資料庫名稱的 `DATABASE_URL`。
 
-每個應用程式各自從環境變數讀取自己的 `DATABASE_URL`，完全不知道另一個應用程式的存在。備份時也可以只針對單一資料庫進行，不會影響另一個資料庫。
+每個應用程式各自從環境變數讀取自己的 `DATABASE_URL`，完全不知道彼此的存在。執行備份時也能針對單一資料庫進行，完全不會影響另一個資料庫。
 
-## 12. 搭配共用工作區相依性的開發熱重載 {#12-dev-hot-reload-with-shared-workspace-deps}
+## 12. 搭配共用工作區相依套件進行開發熱重載 {#12-dev-hot-reload-with-shared-workspace-deps}
 
-**適用時機：** Monorepo 中的應用程式與共用程式庫需要同時從原始碼進行開發。
+**適用時機：** 應用程式與共用程式庫同時從原始碼進行開發的 monorepo 專案。
 
-使用相對於專案組態路徑的原始碼進入點：
+使用相對於專案設定檔路徑的原始碼進入點：
 
 ```typescript
 // omnitron.config.ts
@@ -580,17 +588,17 @@ omnitron stack diagnose media-platform dev
 omnitron stack start media-platform dev --working-tree
 ```
 
-啟動編譯器與應用程式打包工具必須使用相同的套件解析策略。TypeScript 工作區進入點屬於編譯後的匯入圖譜，包含其相對匯入與裝飾器。已編譯的套件與 Node 內建模組則維持為外部相依。接著 Esbuild 會觀察已匯入工作區原始碼的變更並重新建置受影響的應用程式；對於匯出原始碼的套件，不需要額外的第二個程式庫監看器。
+啟動載入（bootstrap）編譯器與應用程式打包工具必須使用相同的套件解析原則。TypeScript 工作區進入點（包含其相對匯入與裝飾器）屬於編譯後的匯入圖譜。已編譯的套件與 Node 內建模組則維持為外部相依（external）。Esbuild 會觀察已匯入工作區原始碼的變更，並重建受影響的應用程式；對於匯出原始碼的套件，不需要第二個程式庫監看器。
 
-共用程式庫保有對自身相依性的擁有權。如果它匯入了僅在該程式庫中宣告的已編譯套件，執行時期建置必須保留該確切的解析結果與版本。應用程式不應僅為了讓打包後的開發進入點能夠載入而重複宣告這些相依性。產生的本機建置會隨工作區安裝一併移動；發行封存檔則使用各自獨立驗證的相依性閉包。
+共用程式庫保留其相依套件的所有權。如果它匯入了僅在該程式庫中宣告的已編譯套件，執行時期建置必須保留該確切的解析結果與版本。應用程式不應該僅為了讓打包後的開發進入點能夠載入而重複宣告這些相依套件。產生的本機建置會隨工作區安裝環境移動；發行封存檔則使用各自獨立驗證的相依性閉包。
 
-啟動式（bootstrap）應用程式使用此匯入圖譜。`watch.directory`、`watch.include` 與 `watch.ignore` 用於設定命令式應用程式的檔案系統監看器；在此處新增目錄並不會擴展啟動式應用程式的匯入圖譜。僅匯出 `dist` 的套件屬於已編譯相依性：編輯其未被匯入的 `src` 並不會自動重新建置取用方。
+啟動載入應用程式會使用此匯入圖譜。`watch.directory`、`watch.include` 與 `watch.ignore` 用於設定命令式應用程式的檔案系統監看器；在該處新增目錄並不會擴展啟動載入應用程式的匯入圖譜。僅匯出 `dist` 的套件屬於已編譯相依套件：編輯其未被匯入的 `src` 並無法自動重建取用端。
 
-在驗收開發設定之前，請先在隔離的測試夾具（fixture）中變更共用程式庫，並驗證是否能重新讀取定義檔以及重新建置應用程式。僅有成功的發行建置並無法驗證此原始碼路徑。在後端升級之後，較舊的常駐擁有者（resident owner）仍可能使用不相容的定義編譯器。請檢查 `omnitron backend status` 並驗證該擁有者的原始碼路徑；僅透過會保留其他工作負載的已審查轉換流程來替換它。
+在接受開發設定之前，請在隔離的測試情境（fixture）中變更共用程式庫，並驗證定義檔的重新讀取與應用程式重建。單靠成功的發行建置並無法驗證此原始碼路徑。後端升級後，較舊的常駐擁有者仍可能使用不相容的定義編譯器。請檢查 `omnitron backend status` 並驗證該擁有者的原始碼路徑；僅透過經審查的轉換流程來替換它，以保留其他工作負載。
 
-## 13. 每個堆疊雙資料庫部署 {#13-two-database-deploy-per-stack}
+## 13. 每個堆疊部署兩個資料庫 {#13-two-database-deploy-per-stack}
 
-**適用時機：** 在同一台主機上同時執行 dev 與 staging 且不發生衝突。
+**適用時機：** 在同一台主機上同時執行開發（dev）與預備（staging）環境而不發生衝突。
 
 ```typescript
 stacks: {
@@ -613,11 +621,11 @@ stacks: {
 }
 ```
 
-兩個堆疊會並排執行。`omnitron stack start <project> dev` 會執行 dev 堆疊；staging 亦同。兩者不共用任何狀態。
+兩個堆疊會並存執行。`omnitron stack start <project> dev` 會執行開發堆疊；預備堆疊亦同。兩者不共用任何狀態。
 
-## 14. 搭配 RPC 並行的 Webhook 接收器 {#14-webhook-receiver-alongside-rpc}
+## 14. 與 RPC 並行的 Webhook 接收端 {#14-webhook-receiver-alongside-rpc}
 
-**適用時機：** 與推送事件的第三方服務整合（金流供應商、Git 平台、SaaS 通知）。
+**適用時機：** 與推送事件的第三方服務整合（例如付款服務供應商、Git 平台、SaaS 通知）。
 
 ```typescript
 processes: [{
@@ -647,11 +655,11 @@ processes: [{
 }]
 ```
 
-模式：**快速確認，非同步處理。** 第三方 Webhook 傳送方的逾時設定通常很嚴格（常為 5 秒）；在幾毫秒內回應 `200 OK` 可避免進入其重試清單。
+模式：**快速確認，非同步處理。** 第三方 Webhook 發送端通常設有嚴格的逾時限制（常為 5 秒）；在數毫秒內回應 `200 OK`，可避免您的服務被列入其重試清單。
 
 ## 延伸閱讀 {#see-also}
 
-- [最佳實踐](./best-practices.md) — 貫穿所有實戰範例的常見模式
-- [組態設定](./configuration.md) — 此處使用的每個選項
-- [基礎設施](./infrastructure.md) — 宣告式佈建
+- [最佳實務](./best-practices.md) — 貫穿所有應用範例的通用模式
+- [組態設定](./configuration.md) — 此處使用的所有選項
+- [基礎架構](./infrastructure.md) — 宣告式資源佈建
 - [協調器](./orchestrator.md) — 協調器如何運作這一切

@@ -3,26 +3,21 @@ sidebar_position: 3
 id: "zh-tw/frontend/prism/blocks"
 slug: "/zh-tw/docs/frontend/prism/blocks"
 title: "區塊"
-description: "完整頁面複合元件 — 直接放入、填入插槽，即可交付畫面。"
+description: "全頁複合元件——直接放入、填入插槽，即可交付畫面。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "776a5541088ddb55"
+canonicalSha256: "22d600e497139bb6"
 ---
 
 # 區塊 {#blocks}
 
-區塊位於[版面配置](./layouts.md)與元件的上一層。
-它們是更高層級的複合元件（包含驗證表單與路由守衛、可收合的儀表板面板、完整的資料格線），讓你直接放入路由、連接資料回呼函式即可交付功能。
+區塊位於[版面配置](./layouts.md)與元件之上的一層。它們是更高階的複合元件——包含驗證表單與守衛、可收合的儀表板面板、完整的資料表格——只要放進路由中、接上資料回呼函式即可交付使用。
 
 從 `@omnitron-dev/prism/blocks` 匯入 `AuthBlock`、`DashboardBlock` 與 `DataGridBlock`。
 
 ## `AuthBlock` — 驗證表單與路由守衛 {#authblock}
 
-`AuthBlock` 是一個包含現成驗證表單的**命名空間（namespace）** —
-`AuthBlock.Login`、`AuthBlock.Register`、`AuthBlock.ForgotPassword`、
-`AuthBlock.ResetPassword`、`AuthBlock.VerifyCode`（這些元件也分別以 `LoginForm`、
-`RegisterForm` 等名稱單獨匯出）。這裡沒有單一的 `<AuthBlock mode="…">`
-元件 — 請直接渲染你需要的表單並連接它的 `onSubmit`：
+`AuthBlock` 是現成驗證表單的**命名空間**——包含 `AuthBlock.Login`、`AuthBlock.Register`、`AuthBlock.ForgotPassword`、`AuthBlock.ResetPassword`、`AuthBlock.VerifyCode`（這些元件也以 `LoginForm`、`RegisterForm` 等名稱個別匯出）。並沒有單一的 `<AuthBlock mode="…">` 元件——請直接繪製所需的表單並接上其 `onSubmit`：
 
 ```tsx
 import { AuthBlock } from '@omnitron-dev/prism/blocks';
@@ -51,8 +46,8 @@ function SignInPage() {
 
 ### 表單類型 {#the-forms}
 
-| 成員（命名空間） | 獨立匯出 | 送出酬載（payload） |
-| ------------------ | ----------------- | -------------- |
+| 成員（命名空間） | 獨立匯出 | 提交酬載 |
+| ------------------ | -------- | -------- |
 | `AuthBlock.Login` | `LoginForm` | `{ email, password, rememberMe? }` |
 | `AuthBlock.Register` | `RegisterForm` | `RegisterFormData` |
 | `AuthBlock.ForgotPassword` | `ForgotPasswordForm` | `{ email }` |
@@ -62,39 +57,38 @@ function SignInPage() {
 ### 通用表單屬性 {#common-form-props}
 
 | 屬性 | 型別 | 說明 |
-| ---- | ---- | ----- |
-| `onSubmit` | `(data) => Promise<void> \| void` | 表單的送出處理函式 |
-| `loading` | `boolean` | 停用表單並顯示進度。選填 — 詳見下方說明 |
+| ---- | ---- | ---- |
+| `onSubmit` | `(data) => Promise<void> \| void` | 表單的提交處理函式 |
+| `loading` | `boolean` | 停用表單並顯示進度。選填——請見下文 |
 | `disabled` | `boolean` | 停用表單 |
 | `schema` | `z.ZodSchema` | 覆寫內建的 Zod 驗證規則 |
-| `labels` | 各欄位標籤覆寫物件 | 國際化（i18n）或文案自訂 |
+| `labels` | 各欄位標籤覆寫物件 | 國際化（i18n）／文案自訂 |
 | `sx` | `SxProps<Theme>` | 表單外層容器的樣式 |
-| `slotProps` | `{ wrapper, submitButton, textField }` | MUI 插槽（slot）覆寫設定 |
+| `slotProps` | `{ wrapper, submitButton, textField }` | MUI 插槽覆寫設定 |
 
-這些表單內部使用 react-hook-form + Zod — 你可以免費獲得電子郵件驗證與欄位層級的錯誤提示。
+這些表單內部採用 react-hook-form 搭配 Zod，因此內建即提供電子郵件驗證與欄位層級的錯誤訊息。
 
-**你不需要為了防止重複送出而傳入 `loading`。**
-表單會等待你的 `onSubmit` 執行完成，並自動回退使用 react-hook-form 自身的 `isSubmitting` 狀態，因此在 Promise 尚未完成期間，所有控制項都會維持停用。只有當*父層元件*擁有表單看不見的等待狀態時才需要傳入 `loading` — 例如登入後執行的頁面重新導向，需要在 `onSubmit` 解析完成後仍維持按鈕停用狀態。
+**你不需要為了防止重複提交而傳入 `loading`。**表單會等待你的 `onSubmit` 執行完成，並退回使用 react-hook-form 自身的 `isSubmitting`，因此在 Promise 處於待處理（pending）期間所有控制項都會保持停用。只有當*父元件*持有表單無法察覺的待處理狀態時——例如登入後執行的重新導向，需要在 `onSubmit` 解析完成後仍維持按鈕停用——才需傳入 `loading`。
 
-**來自 `onSubmit` 的錯誤訊息會經過淨化處理後顯示。** Promise 被拒絕（rejection）時會被攔截，並將其錯誤訊息渲染在表單上方，除非該訊息看起來像是內部資訊 — 例如堆疊追蹤框架（stack frame）、errno 錯誤碼、SQL 片段、檔案路徑或外洩的憑證值。檢查機制比對的是*實際的值*，因此「Password must contain at least 2 digits」與「Reset token expired」會正常顯示給使用者；而 `password=hunter2` 與 JWT 則不會外洩。
+**來自 `onSubmit` 的錯誤訊息會經過淨化處理後再顯示。**若發生拒絕（rejection），系統會擷取其訊息並繪製於表單上方，但若看起來屬於內部資訊——例如堆疊框架、errno 錯誤碼、SQL 片段、檔案路徑或外洩的憑證值——則會加以過濾。此機制比對的是*值本身*，因此「Password must contain at least 2 digits」與「Reset token expired」會呈現給使用者，而 `password=hunter2` 與 JWT 則不會。
 
-### 各表單專屬屬性 {#per-form-props}
+### 個別表單屬性 {#per-form-props}
 
 | 表單 | 屬性 | 說明 |
-| ---- | ---- | ----- |
+| ---- | ---- | ---- |
 | Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
 | Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | |
-| Register / ResetPassword | `minPasswordLength` | 傳遞給內建的驗證結構（schema） |
+| Register / ResetPassword | `minPasswordLength` | 套用至內建的驗證結構描述（schema） |
 | ForgotPassword | `onBackToLogin` | |
 | VerifyCode | `codeLength` | 預設為 6 |
-| VerifyCode | `onResendCode`, `resendCooldown` | 重新啟用重寄按鈕前的冷卻秒數（預設為 60） |
+| VerifyCode | `onResendCode`, `resendCooldown` | 重新啟用「重新傳送」按鈕前的等待秒數（預設為 60） |
 
-當第一個重寄請求仍在進行中時，系統會防止使用者再次點擊重寄，因此連按兩下只會寄出一組驗證碼而非兩組 — 這在設有速率限制（rate-limited）的端點上尤為重要，因為第二次嘗試往往會導致使用者在完成流程前就被鎖定。
+當第一次請求尚未完成時，系統會防護「重新傳送」不被再次點擊，因此連點兩下只會寄出一個驗證碼而非兩個——這在設有速率限制的端點上尤為重要，避免第二次嘗試導致使用者在完成流程時遭到鎖定。
 
 ### 路由守衛 {#route-guards}
 
-此區塊也匯出可組合的路由守衛（每個守衛都會接收一個 `useAuth` hook，讓你接入自己的驗證狀態儲存區）：
+此區塊亦匯出可組合的路由守衛（每個守衛都會接收一個 `useAuth` Hook，方便你串接自己的驗證狀態儲存區）：
 
 ```tsx
 import { AuthGuard, GuestGuard, RoleBasedGuard }
@@ -114,11 +108,11 @@ import { AuthGuard, GuestGuard, RoleBasedGuard }
 </RoleBasedGuard>
 ```
 
-另外也匯出 `hasRole` / `hasPermission` / `createConditionalRender` 輔助函式，供行內條件檢查使用。
+同時也匯出 `hasRole` / `hasPermission` / `createConditionalRender` 輔助函式，供行內權限檢查使用。
 
-## `<DashboardBlock>` — 可收合的內容面板 {#dashboardblock--collapsible-content-panel}
+## `<DashboardBlock>` — 可收合內容面板 {#dashboardblock--collapsible-content-panel}
 
-當你需要一個能獨立於相鄰區塊進行載入、顯示錯誤或收合的帶標題區塊時，請使用 `DashboardBlock`。只要提供內容，並將次要指令放入 `actions` 即可。
+當需要一個具備標題、可獨立於相鄰區塊進行載入、顯示錯誤或摺疊的區段時，請使用 `DashboardBlock`。請提供主體內容，並將次要指令放入 `actions`。
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -146,28 +140,28 @@ function RequestsPanel({ count, loading, onRefresh }: {
 <PrismExample example="dashboard-block" deferred="true" hydrate="visible" locale="zh-tw" />
 
 | 屬性 | 型別 | 用途 |
-| ---- | ---- | ------- |
+| ---- | ---- | ---- |
 | `title` / `subtitle` | `string` | 標頭文字 |
 | `icon` | `ReactNode` | 標頭前置圖示 |
 | `actions` | `ReactNode` | 標頭右上角插槽 |
-| `children` | `ReactNode` | 面板主體內容 |
+| `children` | `ReactNode` | 面板主體 |
 | `footer` | `ReactNode` | 頁尾插槽 |
 | `variant` / `size` | `DashboardBlockVariant` / `…Size` | 視覺樣式 |
-| `loading` | `boolean` | 顯示載入骨架畫面（skeleton） |
+| `loading` | `boolean` | 顯示載入骨架（skeleton） |
 | `error` | `boolean` | 顯示錯誤狀態（`errorConfig`） |
 | `collapsible` | `boolean` | 啟用收合控制項；預設為 `false` |
 | `defaultCollapsed` | `boolean` | 非受控區塊的初始狀態 |
-| `mountOnEnter` | `boolean` | 首次展開時掛載內容，並在後續收合時保留狀態 |
-| `slotProps.header.headingComponent` | `h1` 至 `h6` | 獨立於視覺大小之外，選擇語意化的標題層級 |
-| `collapsed` / `onCollapseChange` | `boolean` / 回呼函式 | 受控狀態與請求變更的事件回呼 |
+| `mountOnEnter` | `boolean` | 首次展開時才掛載，並在後續收合時保留狀態 |
+| `slotProps.header.headingComponent` | `h1` 至 `h6` | 獨立於視覺尺寸指定語意化的標題層級 |
+| `collapsed` / `onCollapseChange` | `boolean` / 回呼函式 | 受控狀態與狀態變更請求回呼 |
 
-自 Prism 0.4.13 起，標題與展開箭頭（chevron）合併為單一按鈕。你可以點擊兩者任一處、輕觸標題列，或使用 Tab 鍵聚焦後按下 Enter 或空白鍵。接著按 Tab 鍵會移動至次要操作（例如**重新整理（Refresh）**），這些操作會讓面板維持在目前的狀態。螢幕報讀器（screen reader）會播報標題與展開狀態。同一個版本也新增了 `mountOnEnter` 與 `slotProps.header.headingComponent`。
+自 Prism 0.4.13 起，標題與展開箭頭圖示合併為單一按鈕。可點擊其中任一處、輕觸標題列，或使用 Tab 鍵聚焦後按下 Enter 或 Space 鍵。接著按 Tab 會移至例如**重新整理**等次要動作，這些動作會維持面板當前的展開或收合狀態。螢幕閱讀器會播報標題與展開狀態。同一版本亦新增了 `mountOnEnter` 與 `slotProps.header.headingComponent`。
 
-套件也匯出 `DashboardBlockHeader`、`DashboardBlockContent` 與 `DashboardBlockFooter` 供完全自訂組合使用，並由 `useDashboardBlock` 驅動收合與載入狀態。
+為了支援完全自訂的組合方式，套件亦匯出了 `DashboardBlockHeader`、`DashboardBlockContent` 與 `DashboardBlockFooter`，並可透過 `useDashboardBlock` 驅動收合與載入狀態。
 
-能力（capability）與狀態（state）是分開的：若未設定 `collapsible`，即使傳入了收合狀態，區塊仍會保持展開、不渲染收合按鈕，並忽略來自 context 的收合動作。自訂標頭會從 `useDashboardBlockContext` 讀取相同的 `collapsible` 旗標。啟用收合功能的區塊會收合其完整主體，包含載入、錯誤與空狀態；標頭則會維持可用狀態。
+能力與狀態是分開的：若未設定 `collapsible`，即使傳入了收合狀態，區塊仍會保持展開、不會繪製收合按鈕，且會忽略來自上下文（context）的收合動作。自訂標頭會從 `useDashboardBlockContext` 讀取相同的 `collapsible` 旗標。啟用收合功能後，區塊會收合整個主體內容（包含載入、錯誤與空白狀態），而標頭則維持可用。
 
-若要使用內部狀態請設定 `defaultCollapsed`，若要由呼叫端控制狀態，則請搭配 `collapsed` 與 `onCollapseChange`。在兩種模式下，此回呼函式都會回報請求的狀態變更。公開的 hook 會提供狀態屬性，因此在展開（spread）這些屬性時請明確啟用收合能力：
+若由元件內部管理狀態請使用 `defaultCollapsed`，若由呼叫端持有狀態則請搭配使用 `collapsed` 與 `onCollapseChange`。在這兩種模式下，該回呼都會回報請求的狀態變更。公開 Hook 會提供狀態屬性，因此在展開傳入這些屬性時請明確啟用收合能力：
 
 ```tsx
 import { DashboardBlock, useDashboardBlock } from '@omnitron-dev/prism/blocks';
@@ -182,11 +176,11 @@ function ActivityPanel() {
 }
 ```
 
-外部控制項可以使用該 hook 的 `actions.expand()`、`actions.collapse()` 與 `actions.toggleCollapse()` 來更新同一份受控狀態。
+外部控制項可使用該 Hook 的 `actions.expand()`、`actions.collapse()` 與 `actions.toggleCollapse()` 來更新同一份受控狀態。
 
-## `<DataGridBlock>` — 可篩選 / 排序 / 分頁的資料表 {#datagridblock--filterable--sortable--paginated-table}
+## `<DataGridBlock>` — 可篩選 / 可排序 / 可分頁表格 {#datagridblock--filterable--sortable--paginated-table}
 
-最常使用的區塊。它封裝了 **MUI X DataGrid**，並在單一屬性 API 背後加入了工具列、資料列操作（row actions）、選取功能，以及空狀態／錯誤狀態。欄位定義採用 MUI `GridColDef`，資料列則直接透過 `rows` 屬性傳入：
+最常使用的區塊。它封裝了 **MUI X DataGrid**，並在單一屬性 API 背後整合了工具列、資料列動作、選取功能以及空白／錯誤狀態。欄位採用 MUI 的 `GridColDef`，資料列則直接透過 `rows` 屬性傳入：
 
 ```tsx
 import { DataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -205,7 +199,7 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
         { field: 'status', headerName: 'Status',
           renderCell: (p) => <StatusChip status={p.value} /> },
         { field: 'createdAt', headerName: 'Created',
-          renderCell: (p) => <DateCell value={p.value} /> },
+          renderCell: (p) => <span>{fDate(p.value)}</span> },
       ]}
       onRowClick={(params) => navigate(`/users/${params.id}`)}
       rowActions={[
@@ -233,15 +227,13 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
 
 <PrismExample example="data-grid-block" deferred="true" hydrate="visible" locale="zh-tw" />
 
-### 欄位設定 {#columns}
+### 欄位 {#columns}
 
-欄位採用標準的 MUI X `GridColDef` — `field`、`headerName`、
-`flex` / `width`、`sortable`、`renderCell`、`valueGetter` 等
-（而非自訂的 `ColumnDef`）。欄位顯示與否可透過 `columnVisibilityModel` / `onColumnVisibilityChange`，或透過工具列的 `columnVisibility` 切換器來控制。
+欄位為標準的 MUI X `GridColDef`——支援 `field`、`headerName`、`flex` / `width`、`sortable`、`renderCell`、`valueGetter` 等屬性（並非自訂的 `ColumnDef`）。欄位顯示與否可透過 `columnVisibilityModel` / `onColumnVisibilityChange` 或工具列的 `columnVisibility` 切換器控制。`<DataGridBlock>` 內部的自訂工具列或插槽子元件可透過 `@omnitron-dev/prism/blocks` 匯出的 `useDataGridBlockContext()` 讀取表格狀態。
 
-### 資料列操作 {#row-actions}
+### 資料列動作 {#row-actions}
 
-`rowActions` 會渲染在每列專屬的選單中 — 每個項目都設有鍵值（key），並會接收到該列資料與事件物件：
+`rowActions` 會繪製於每一資料列的操作選單中——每個動作都具備鍵值，並會接收到該筆資料列與事件物件：
 
 ```tsx
 rowActions={[
@@ -255,7 +247,7 @@ rowActions={[
 ]}
 ```
 
-操作項目支援 `disabled` / `hidden`（布林值或 `(row) => boolean`）、`color` 以及 `divider`。（這裡沒有內建的 `confirm` 欄位 — 請在 `onClick` 中自行開啟 `<ConfirmDialog>`。）
+動作支援 `disabled` / `hidden`（布林值或 `(row) => boolean`）、`color` 與 `divider`。（沒有內建的 `confirm` 欄位——請在 `onClick` 中自行開啟 `<ConfirmDialog>`。）
 
 ### 選取與批次操作 {#selection--bulk-operations}
 
@@ -286,7 +278,7 @@ interface DataGridToolbarConfig {
 
 ### 伺服器端資料 — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
-針對由伺服器驅動的分頁、排序與篩選，請使用 `useDataGridBlock` hook：傳入一個 `fetcher` 函式，並將其回傳值展開傳遞給區塊（伺服器分頁模式）：
+針對由伺服器端驅動的分頁／排序／篩選，請使用 `useDataGridBlock` Hook：傳入一個 `fetcher` 並將其回傳值展開傳遞給區塊（伺服器端分頁模式）：
 
 ```tsx
 import { DataGridBlock, useDataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -317,20 +309,20 @@ function UsersPage() {
 }
 ```
 
-工具列會將以空白分隔的搜尋詞彙套用至 `filterModel.quickFilterValues`。用戶端資料格線會在防抖（debounce）視窗結束後立即篩選資料列；伺服器端資料格線則會將相同的詞彙傳遞給 fetcher，同時也會以合併文字的形式提供 `quickFilterValue`。請將請求的 `signal` 轉發至你的 HTTP 用戶端，以取消已被取代的舊工作。即使伺服器較晚完成舊的請求，資料格線也只會顯示最新的回應。按下 Escape 鍵可清除搜尋內容。傳入 `toolbar={{ show: false }}` 即可省略工具列。
+工具列會將以空白分隔的搜尋關鍵字套用至 `filterModel.quickFilterValues`。用戶端表格會在防抖（debounce）視窗結束後立即篩選資料列；伺服器端表格則會將相同的關鍵字傳遞給 fetcher，並可透過 `quickFilterValue` 取得串接後的文字。請將請求的 `signal` 轉傳給你的 HTTP 用戶端，以取消已被取代的舊請求。即使伺服器較晚完成舊的請求，表格仍只會顯示最新一次的回應結果。按下 Escape 鍵可清除搜尋。若要省略工具列，請傳入 `toolbar={{ show: false }}`。
 
-該 hook 也會回傳 `refresh()` 與 `reset()`。若為用戶端資料，只需傳入完整的 `rows` 陣列並使用預設的（`'client'`）分頁模式即可。
+該 Hook 亦會回傳 `refresh()` 與 `reset()`。若為用戶端資料，只需直接傳入完整的 `rows` 陣列，並使用預設的 `'client'` 分頁模式即可。
 
-## 何時使用區塊 vs 自行組合元件 {#when-to-use-a-block-vs-compose-your-own}
+## 何時使用區塊，何時自行組合 {#when-to-use-a-block-vs-compose-your-own}
 
-| 適合使用區塊的情況… | 適合自行組合元件的情況… |
-| ----------------------- | ------------------------ |
+| 何時適合直接採用區塊 | 何時適合自行組合元件 |
+| -------------------- | -------------------- |
 | 畫面符合標準模式 | 版面配置與範本不同 |
-| 你希望多個相似畫面保持一致 | 該畫面具有獨特性 |
-| 迭代速度比細部控制更重要 | 像素級精準度比開發速度更重要 |
-| 你正在建置管理後台／操作員介面 | 你正在建置行銷／宣傳簡介頁面 |
+| 希望在多個相似畫面間保持一致性 | 該畫面具有獨特性 |
+| 迭代速度比細部控制更重要 | 像素級精準控制比開發速度更重要 |
+| 正在建置管理後台／操作員介面 | 正在建置行銷／宣傳頁面 |
 
-區塊是由公開的元件與 hooks 組合而成，因此拆開改用底層元件的成本很低。當 `<DataGridBlock>` 無法滿足進階需求時，你可以直接改用 MUI X `<DataGrid>`（或是 `<FilterToolbar>` 搭配 Prism `<Table>`），而無須更動頁面的其餘部分。
+這些區塊皆由公開元件與 Hook 組合而成，因此抽換或改寫的成本很低。當 `<DataGridBlock>` 不敷使用時，可以直接改用 MUI X 的 `<DataGrid>`（或 `<FilterToolbar>` 搭配 Prism 的 `<Table>`），而無需更動頁面的其餘部分。
 
 ## 子路徑匯入 {#subpath-imports}
 
@@ -340,7 +332,7 @@ import { AuthBlock, DashboardBlock, DataGridBlock } from '@omnitron-dev/prism/bl
 
 ## 僅含守衛的進入點 {#guard-only-entry-point}
 
-當你只需要守衛而不希望引入表單或版面配置相依套件時，請使用 `@omnitron-dev/prism/auth`：
+當你只需要守衛功能而不需要表單或版面配置相依套件時，請使用 `@omnitron-dev/prism/auth`：
 
 ```tsx
 import { RoleBasedGuard, hasPermission, type AuthState } from '@omnitron-dev/prism/auth';
@@ -356,12 +348,12 @@ function TerminalArea() {
 }
 ```
 
-此進入點會匯出 `AuthGuard`、`GuestGuard`、`RoleBasedGuard`、`hasRole`、`hasPermission`、`createConditionalRender` 及其型別。守衛與路由器（router）無關。請提供一個由應用程式工作階段（session）與目前伺服器政策支援的驗證 hook。`RoleBasedGuard` 會在渲染期間評估授權，因此當 effect 正在更新狀態時，被撤銷權限的子元件不會因過時渲染（stale render）而短暫出現。UI 守衛永遠無法取代後端授權。
+此進入點匯出了 `AuthGuard`、`GuestGuard`、`RoleBasedGuard`、`hasRole`、`hasPermission`、`createConditionalRender` 及其相關型別。守衛本身不依賴特定路由器。請提供一個由應用程式工作階段（session）與當前伺服器原則所支援的驗證 Hook。`RoleBasedGuard` 會在繪製期間評估授權，因此當 effect 正在更新狀態時，已遭撤銷權限的子元件不會因過時繪製（stale render）而短暫出現。UI 守衛永遠無法取代後端授權。
 
-Omnitron 會將此進入點搭配[源自 RPC 的權能](../../omnitron/access.md)使用，藉此在 Console 與 CLI 中維持一致的角色政策。
+Omnitron 將此進入點與[RPC 衍生的權限能力](../../omnitron/access.md)搭配使用，在 Console 與 CLI 中維持一致的角色原則。
 
 ## 延伸閱讀 {#see-also}
 
-- [元件目錄](./components.md) — 區塊所組成的基礎元件
-- [版面配置](./layouts.md) — 容納區塊的頁面外殼
-- [表單](./forms.md) — `<AuthBlock>` 所使用的基礎原語
+- [元件目錄](./components.md) — 區塊是由哪些元件組成的
+- [版面配置](./layouts.md) — 承載區塊的外框容器
+- [表單](./forms.md) — `<AuthBlock>` 內部所使用的基礎元件

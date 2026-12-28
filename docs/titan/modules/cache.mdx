@@ -325,6 +325,19 @@ const stats = users.getStats();
 Per-cache and global. Reset with `resetStats()` after a warmup or
 deployment.
 
+## Health indicators, concurrency and adapters {#health-indicators-and-adapters}
+
+`@omnitron-dev/titan-cache` also exports production helpers for health probes,
+stampede suppression, custom L2 backends and serialization:
+
+| Export | Role |
+| --- | --- |
+| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | Build `titan-health` indicators reporting hit rate, size and L2 availability |
+| `Singleflight` / `AsyncMutex` | Deduplicate concurrent cache-miss loaders per key and serialize critical sections |
+| `MemoryL2Adapter` / `LFUCache` | In-process L2 adapter (useful in multi-tier tests) and LFU eviction strategy |
+| `createMessagePackSerializer` | Compact MessagePack serializer for L2 storage |
+| `WheelTimer` / `HierarchicalWheelTimer` | Low-overhead TTL expiration wheels |
+
 ## Anti-patterns {#anti-patterns}
 
 - **Caching everything.** Adds invalidation surface for no benefit on

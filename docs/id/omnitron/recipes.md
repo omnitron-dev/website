@@ -6,18 +6,24 @@ title: "Resep"
 description: "Solusi langkah demi langkah untuk pola multi-proses yang umum."
 locale: "id"
 canonicalId: "omnitron/recipes"
-canonicalSha256: "fd7e9ee1228310f4"
+canonicalSha256: "39e272ea559e8a45"
 ---
 
 # Resep {#recipes}
 
-Pola siap salin-dan-sesuaikan untuk bentuk operasional yang sering muncul di produksi. Setiap resep menampilkan topologi, struktur `defineSystem` yang mewujudkannya, serta jebakan (*gotcha*) yang perlu Anda ketahui.
+Pola siap salin dan adaptasi untuk bentuk operasional yang
+sering berulang di produksi. Setiap resep menampilkan topologi, bentuk
+`defineSystem` yang mewujudkannya, serta hal-hal yang
+perlu diperhatikan.
 
-Nama contoh yang digunakan bersifat umum di seluruh dokumen: sesuaikan dengan domain Anda.
+Nama contoh di seluruh bagian bersifat generik: sesuaikan dengan
+domain Anda.
 
-## 1. Fan-in berbasis stream (ingest → agregasi → penyajian) {#1-stream-based-fan-in-ingest--aggregate--serve}
+## 1. Fan-in berbasis stream (ingest → aggregate → serve) {#1-stream-based-fan-in-ingest--aggregate--serve}
 
-**Kapan digunakan:** data real-time mengalir masuk dari banyak sumber eksternal (WebSocket bursa, sensor IoT, API mitra); memerlukan agregasi sebelum disimpan dan disajikan.
+**Kapan digunakan:** data real-time mengalir masuk dari banyak sumber
+eksternal (websocket bursa, sensor IoT, API mitra);
+membutuhkan agregasi sebelum disimpan dan disajikan.
 
 ### Topologi {#topology}
 
@@ -52,10 +58,17 @@ flowchart LR
 
 Empat `IProcessEntry`, masing-masing dengan tugas yang berbeda:
 
-- **`collector`** — satu proses memegang seluruh koneksi WS eksternal dan menerbitkan *raw tick* ke stream Redis. Berupa *single instance* (Anda tidak ingin N pod masing-masing membuka WS bursa yang sama).
-- **`stream-aggregator`** — mengonsumsi stream, menghitung VWAP / *roll-up* per simbol, lalu menulis ke Postgres + cache. *Single instance* dengan *consumer group* memungkinkan Anda melakukan penskalaan horizontal nanti dengan menambahkan lebih banyak instans.
-- **`ohlcv-aggregator`** — pembuatan *candle* yang terikat CPU (5m / 1h / 1d). Pool berisi N worker dengan *load balancing* P2C.
-- **`http`** — API baca publik + pemicu `@Cron` yang mengirimkan pekerjaan ke pool ohlcv melalui `topology.access`.
+- **`collector`** — satu proses menampung seluruh koneksi WS eksternal
+  dan menerbitkan tick mentah ke Redis stream. Instans tunggal
+  (Anda tidak ingin N pod masing-masing membuka WS bursa yang sama).
+- **`stream-aggregator`** — mengonsumsi stream, menghitung VWAP /
+  roll-up per simbol, lalu menulis ke Postgres + cache. Instans
+  tunggal dengan consumer group memungkinkan Anda melakukan penskalaan horizontal
+  nanti dengan menambahkan lebih banyak instans.
+- **`ohlcv-aggregator`** — pembuatan candle yang terikat CPU
+  (5m / 1h / 1d). Pool berisi N worker dengan penyeimbangan beban P2C.
+- **`http`** — API baca publik + pemicu `@Cron` yang mengirimkan
+  pekerjaan ke pool ohlcv melalui `topology.access`.
 
 ### `defineSystem` {#definesystem}
 
@@ -93,25 +106,44 @@ export default defineSystem({
 });
 ```
 
-Melakukan pengurasan (*drain*) dalam urutan ketergantungan terbalik: http berhenti menerima permintaan terlebih dahulu, lalu ohlcv menyelesaikan *candle* yang sedang berjalan (*in-flight*), kemudian aggregator menguras stream, dan terakhir collector menutup koneksi WS.
+Melakukan drain dalam urutan dependensi terbalik: http berhenti menerima permintaan
+terlebih dahulu, lalu ohlcv menyelesaikan candle yang sedang diproses, kemudian aggregator
+menguras stream, dan terakhir collector menutup koneksi WS.
 
 ### Mengapa Redis stream (bukan pub/sub)? {#why-redis-streams-not-pubsub}
 
-- **Durabilitas** — XADD menyimpan secara persisten; *subscriber* dapat terputus dan melanjutkan dari ID terakhir yang di-ack.
-- **Consumer group** — beberapa pod aggregator dapat membagi pekerjaan dengan jaminan pengiriman *at-least-once*.
-- **Replay** — lakukan *debug* dengan menjalankan ulang aggregator dari ID stream sebelumnya.
+- **Durabilitas** — XADD bersifat persisten; subscriber dapat terputus dan
+  melanjutkan dari id terakhir yang telah di-ack.
+- **Consumer group** — beberapa pod aggregator dapat membagi pekerjaan
+  dengan pengiriman minimal satu kali (at-least-once delivery).
+- **Replay** — lakukan debug dengan menjalankan ulang aggregator dari
+  id stream sebelumnya.
 
-Pub/sub bersifat *fire-and-forget* — cocok untuk invalidasi cache, tetapi salah untuk data mentah yang tidak boleh hilang.
+Pub/sub bersifat fire-and-forget — cocok untuk invalidasi cache, tetapi keliru
+untuk data mentah yang tidak boleh hilang.
 
-### Hal yang perlu diwaspadai {#gotchas}
+### Hal yang perlu diperhatikan {#gotchas}
 
-- **Proses collector tunggal.** Jika Anda menskalakan collector ke `instances: 2`, keduanya akan menghubungi bursa yang sama — Anda akan terkena batas laju (*rate limit*) atau mendapatkan *tick* duplikat.
-- **Penumpukan stream (*backlog*).** Jika aggregator tertinggal, XADD pada akhirnya akan gagal atau stream tumbuh tanpa batas. Pantau panjang stream (`XLEN`) dan tetapkan batas pemangkasan `MAXLEN ~` pada produsen.
-- **Konflik ID consumer-group saat rolling restart.** Gunakan ID konsumen yang stabil agar *rebalancing* berjalan bersih. Omnitron menyuntikkan `OMNITRON_APP_NAME` (ditambah `OMNITRON_PROJECT` / `OMNITRON_STACK` dalam mode stack) ke setiap proses yang dikelola — turunkan ID konsumen dari nilai tersebut alih-alih nilai acak per boot. (Tidak ada `OMNITRON_INSTANCE_ID` per instans; instans pool tidak dapat dialamatkan satu per satu via env, yang menjadi alasan lain untuk menjaga konsumen stream tetap *single-instance* di sini.)
+- **Proses collector tunggal.** Jika Anda menskalakan collector menjadi `instances: 2`,
+  keduanya akan menghubungi bursa yang sama — Anda akan terkena batas laju (rate limit)
+  atau mendapatkan tick duplikat.
+- **Penumpukan stream (backlog).** Jika aggregator tertinggal, XADD pada akhirnya
+  akan gagal atau stream membengkak tanpa batas. Pantau panjang stream
+  (`XLEN`) dan tetapkan batas pemangkasan `MAXLEN ~` pada produsen.
+- **Konflik ID consumer-group saat rolling restart.** Gunakan ID
+  consumer yang stabil agar rebalancing berjalan bersih. Omnitron menyuntikkan
+  `OMNITRON_APP_NAME` (ditambah `OMNITRON_PROJECT` / `OMNITRON_STACK`
+  dalam mode stack) ke setiap proses yang dikelola — turunkan ID consumer
+  dari variabel tersebut alih-alih nilai acak per boot. (Tidak ada
+  `OMNITRON_INSTANCE_ID` per instans; instans pool tidak dapat
+  dialamatkan secara individual melalui env, yang menjadi alasan lain untuk
+  tetap menjaga consumer stream sebagai instans tunggal di sini.)
 
 ## 2. Worker pool terikat CPU dengan penyeimbangan P2C {#2-cpu-bound-worker-pool-with-p2c-balancing}
 
-**Kapan digunakan:** jalur permintaan yang membutuhkan pekerjaan CPU berat (transformasi gambar, transcoding video, pembuatan bukti ZK, inferensi ML, agregasi *candle*).
+**Kapan digunakan:** jalur permintaan yang membutuhkan pekerjaan CPU berat
+(transformasi gambar, transcoding video, pembuatan bukti ZK,
+inferensi ML, agregasi candle).
 
 ### Topologi {#topology-1}
 
@@ -151,7 +183,10 @@ processes: [
 ]
 ```
 
-*Load balancer* orkestrator menggunakan **power-of-two-choices**: pilih 2 worker secara acak, lalu kirimkan ke yang bebannya lebih rendah. Murah untuk dihitung, keseimbangannya mendekati optimal — mengungguli *round-robin* di bawah beban yang miring.
+Penyeimbang beban orkestrator menggunakan **power-of-two-choices**:
+memilih 2 worker secara acak, lalu mengirimkan ke worker yang bebannya lebih ringan. Murah untuk
+dikomputasi, keseimbangannya mendekati optimal — mengungguli round-robin saat beban
+tidak merata.
 
 ### Memanggil pool {#calling-the-pool}
 
@@ -170,19 +205,28 @@ class ImageService {
 }
 ```
 
-### Hal yang perlu diwaspadai {#gotchas-1}
+### Hal yang perlu diperhatikan {#gotchas-1}
 
-- **Worker harus bersifat stateless antar panggilan.** Pengiriman pool memilih worker mana saja — jika sebuah permintaan menyimpan state di memori worker untuk permintaan berikutnya, hasilnya akan tidak konsisten.
-- **Boot berat per worker.** N *fork* berarti N salinan dari modul dalam proses apa pun — Sharp / Tensorflow / dll. memakan RAM secara proporsional. Sesuaikan ukuran `instances` dengan tepat.
-- **`topology.access` wajib ada.** Tanpa itu, `queryInterface` pada layanan worker tidak mengembalikan apa pun — proses http secara diam-diam kembali ke pekerjaan *in-process* dan Anda akan bertanya-tanya mengapa pool tetap menganggur.
+- **Worker harus stateless antar panggilan.** Pengiriman ke pool
+  memilih worker mana saja — jika suatu permintaan menyimpan state di memori worker
+  untuk permintaan berikutnya, hasilnya akan tidak konsisten.
+- **Boot yang berat per worker.** N fork berarti N salinan dari setiap
+  modul dalam proses — Sharp / Tensorflow / dll. memakan RAM
+  secara proporsional. Tentukan ukuran `instances` secara tepat.
+- **`topology.access` bersifat wajib.** Tanpanya, `queryInterface`
+  pada layanan worker tidak mengembalikan apa pun — proses http
+  secara diam-diam beralih ke pengerjaan di dalam prosesnya sendiri dan Anda akan heran mengapa
+  pool tetap menganggur.
 
-## 3. Pekerjaan berbasis penjadwal yang dikirim ke pool {#3-scheduler-triggered-work-dispatched-to-a-pool}
+## 3. Pekerjaan yang dipicu scheduler dan dikirim ke pool {#3-scheduler-triggered-work-dispatched-to-a-pool}
 
-**Kapan digunakan:** pekerjaan CPU berkala (pembuatan *candle* malam hari, *rollup* laporan, *prewarming* cache).
+**Kapan digunakan:** pekerjaan CPU berkala (pembuatan candle malam hari,
+rollup laporan, pemanasan awal cache).
 
 ### Topologi {#topology-2}
 
-Penjadwal berjalan di proses http (atau proses apa pun yang selalu aktif); ia mengirimkan pekerjaan ke pool saudara melalui `topology`.
+Scheduler berjalan di proses http (atau proses apa pun yang selalu
+aktif); scheduler mengirimkan pekerjaan ke pool saudara melalui `topology`.
 
 ```typescript
 // In the http process (which holds the scheduler):
@@ -203,20 +247,28 @@ class MarketService {
 }
 ```
 
-`@Cron` diimpor dari `@omnitron-dev/titan-scheduler` (paket terpisah dari dekorator inti `@omnitron-dev/titan`). Bentuk 6-field yang ditampilkan di sini menyertakan field detik di awal; bentuk standar 5-field juga berfungsi.
+`@Cron` diimpor dari `@omnitron-dev/titan-scheduler` (paket
+terpisah dari dekorator inti `@omnitron-dev/titan`).
+Bentuk 6-kolom yang ditampilkan di sini mencakup kolom detik di bagian awal;
+bentuk standar 5-kolom juga dapat digunakan.
 
-Polanya: **proses yang selalu aktif memegang jadwal; pool mengeksekusi pekerjaan.** Menjaga *event loop* http tetap responsif (ia hanya mengirim) dan pool terisolasi dari lalu lintas permintaan.
+Polanya: **proses yang selalu aktif memegang jadwal; pool mengeksekusi
+pekerjaan.** Menjaga event loop http tetap responsif (proses ini hanya
+mengirimkan tugas) dan pool tetap terisolasi dari lalu lintas permintaan.
 
-### Jebakan — `instances > 1` pada host penjadwal {#gotcha--instances--1-on-the-scheduler-host}
+### Hal yang perlu diperhatikan — `instances > 1` pada host scheduler {#gotcha--instances--1-on-the-scheduler-host}
 
-Jika proses http berjalan sebagai pool juga (`instances: 4`), `@Cron` akan terpicu 4× per tick. Pilih salah satu:
+Jika proses http sendiri berjalan sebagai pool (`instances: 4`),
+`@Cron` akan terpicu 4× per tick. Pilih salah satu:
 
-- Jalankan penjadwal di proses *single-instance* khusus, atau
-- Gunakan `titan-scheduler.persistence` dengan kunci terdistribusi (*distributed lock*) sehingga hanya satu instans yang terpicu per tick.
+- Jalankan scheduler dalam proses instans tunggal khusus, atau
+- Gunakan `titan-scheduler.persistence` dengan kunci terdistribusi sehingga hanya
+  satu instans yang terpicu per tick.
 
-## 4. Aplikasi realtime WebSocket berdampingan dengan HTTP RPC {#4-websocket-realtime-app-alongside-http-rpc}
+## 4. Aplikasi WebSocket realtime berdampingan dengan HTTP RPC {#4-websocket-realtime-app-alongside-http-rpc}
 
-**Kapan digunakan:** aplikasi apa pun yang melayani RPC permintaan/respons sekaligus *live push* (obrolan, notifikasi, dasbor).
+**Kapan digunakan:** aplikasi apa pun yang melayani RPC request/response
+sekaligus push langsung (chat, notifikasi, dasbor).
 
 ### `defineSystem` {#definesystem-2}
 
@@ -241,9 +293,11 @@ processes: [{
 }],
 ```
 
-Satu proses melayani kedua transport; klien dapat menggunakan mana yang sesuai dengan pola sesinya. Gateway merutekan `/api/realtime/` ke `:3005` dan `/ws/` ke `:3006`.
+Satu proses melayani kedua transport; klien dapat menggunakan mana saja
+yang sesuai dengan pola sesinya. Gateway merutekan `/api/realtime/`
+ke `:3005` dan `/ws/` ke `:3006`.
 
-### Cuplikan gateway {#gateway-snippet}
+### Cuplikan konfigurasi gateway {#gateway-snippet}
 
 ```nginx
 upstream realtime_backend { server ${UPSTREAM_REALTIME_HOST}:${UPSTREAM_REALTIME_PORT}; }
@@ -262,17 +316,24 @@ location /ws/ {
 }
 ```
 
-`proxy_read_timeout 7d` memungkinkan koneksi berumur panjang bertahan dari kondisi idle gateway.
+`proxy_read_timeout 7d` memungkinkan koneksi berumur panjang bertahan
+saat gateway idle.
 
-### Hal yang perlu diwaspadai {#gotchas-2}
+### Hal yang perlu diperhatikan {#gotchas-2}
 
-- **Autentikasi pada WS** hanya berjalan pada **permintaan upgrade**. Menutup dan membuka kembali WS setelah rotasi token adalah pola teraman — jangan mencoba melakukan autentikasi ulang pada soket yang sedang aktif.
-- **Sticky session** saat menskalakan realtime ke beberapa pod. Gunakan *sticky* LB atau rutekan berdasarkan hash user-id.
-- **Jangan berbagi port `realtime` dan `http` antar pod.** WS harus mendarat di pod yang memegang soket pengguna.
+- **Autentikasi pada WS** hanya berjalan pada **permintaan upgrade**. Menutup
+  dan membuka kembali WS setelah rotasi token adalah pola yang paling aman —
+  jangan mencoba melakukan autentikasi ulang pada socket yang sedang aktif.
+- **Sticky session** saat menskalakan realtime ke beberapa pod.
+  Gunakan sticky LB atau rutekan berdasarkan hash user-id.
+- **Jangan berbagi port `realtime` dan `http` antar pod.** WS
+  harus mendarat di pod yang memegang socket pengguna tersebut.
 
 ## 5. Pipeline deposit / settlement multi-langkah {#5-multi-step-deposit--settlement-pipeline}
 
-**Kapan digunakan:** alur kerja yang menjangkau beberapa proses / sistem eksternal (pemrosesan pembayaran, langkah rantai pasok, pipeline ML multi-tahap).
+**Kapan digunakan:** alur kerja yang menjangkau beberapa proses /
+sistem eksternal (pemrosesan pembayaran, langkah rantai pasok,
+pipeline ML multi-tahap).
 
 ### Topologi {#topology-3}
 
@@ -320,17 +381,24 @@ processes: [
 shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
 ```
 
-Worker bersifat `critical: false` — ketidakhadirannya tidak menjatuhkan daemon. Deposit yang gagal muncul melalui metrik dan dicoba ulang pada *polling* berikutnya.
+Worker bersifat `critical: false` — ketidakhadirannya tidak menjatuhkan
+daemon. Deposit yang gagal muncul melalui metrik dan dicoba ulang pada polling
+berikutnya.
 
-### Mengapa proses worker terpisah? {#why-a-separate-worker-process}
+### Mengapa memisahkan proses worker? {#why-a-separate-worker-process}
 
-- **Isolasi crash.** Entri mempool yang buruk mematikan worker, bukan permukaan http.
-- **Observabilitas independen.** Log worker dapat difilter secara terpisah; metrik diberi tag per worker.
-- **Kebebasan restart.** `omnitron restart deposit-worker` me-restart worker tanpa mematikan API.
+- **Isolasi crash.** Entri mempool yang bermasalah hanya mematikan worker,
+  bukan permukaan http.
+- **Observabilitas independen.** Log worker dapat difilter secara
+  terpisah; metrik diberi tag per worker.
+- **Kebebasan restart.** `omnitron restart deposit-worker` me-restart
+  worker tanpa menurunkan API.
 
 ## 6. Penyimpanan objek dengan transformasi gambar {#6-object-storage-with-image-transforms}
 
-**Kapan digunakan:** layanan apa pun yang menyajikan media unggahan pengguna dan menerapkan transformasi sesuai permintaan (ubah ukuran, konversi format, *watermarking*).
+**Kapan digunakan:** layanan apa pun yang menyajikan media unggahan pengguna,
+dan menerapkan transformasi sesuai permintaan (ubah ukuran, konversi format,
+watermark).
 
 ### Topologi {#topology-4}
 
@@ -393,15 +461,22 @@ processes: [{
 }]
 ```
 
-### Hal yang perlu diwaspadai {#gotchas-3}
+### Hal yang perlu diperhatikan {#gotchas-3}
 
-- **Rute kustom dapat melewati autentikasi RPC.** Contoh di atas secara eksplisit memanggil `assertAccess('read')`. Jangan lewatkan ini — sejarah penuh dengan rute "pratinjau publik" yang membocorkan data pribadi.
-- **`maxRequestSize: '10gb'`** adalah salah satu dari sedikit tempat di mana nilai bawaan Node tidak realistis. Tetapkan secara eksplisit.
-- **Stream responsnya.** Jangan melakukan *buffer* gambar hasil transformasi ke memori; alirkan (*pipe*) langsung ke `Response.body`.
+- **Rute kustom dapat melewati autentikasi RPC.** Contoh di atas
+  secara eksplisit memanggil `assertAccess('read')`. Jangan abaikan hal ini —
+  sejarah penuh dengan rute "pratinjau publik" yang membocorkan
+  data pribadi.
+- **`maxRequestSize: '10gb'`** adalah salah satu dari sedikit tempat di mana
+  nilai default Node tidak realistis. Tetapkan secara eksplisit.
+- **Streaming responsnya.** Jangan melakukan buffer gambar hasil transformasi ke
+  memori; alirkan (pipe) langsung ke `Response.body`.
 
-## 7. Isolasi data per tenant melalui RLS {#7-per-tenant-data-isolation-via-rls}
+## 7. Isolasi data per-tenant melalui RLS {#7-per-tenant-data-isolation-via-rls}
 
-**Kapan digunakan:** SaaS multi-tenant di mana satu instans Postgres menyimpan data untuk banyak tenant dan aplikasi menegakkan isolasi.
+**Kapan digunakan:** SaaS multi-tenant di mana satu instans Postgres
+menyimpan data untuk banyak tenant dan aplikasi menegakkan
+isolasi.
 
 ### Pola {#pattern}
 
@@ -438,7 +513,9 @@ class UserRepository {
 }
 ```
 
-Setiap backend dalam *fan-out* Anda menggunakan pembungkus pemanggilan (*invocation wrapper*) yang **sama** — sehingga kebijakan ditegakkan secara seragam baik panggilan datang melalui http, websocket, maupun antar-layanan (*service-to-service*).
+Setiap backend dalam fan-out Anda menggunakan pembungkus pemanggilan yang **sama**
+— sehingga kebijakan diterapkan secara seragam baik panggilan
+datang melalui http, websocket, maupun antar-layanan.
 
 ### Melewati RLS untuk operasi admin {#bypassing-rls-for-admin-operations}
 
@@ -450,11 +527,13 @@ async listAllUsersAcrossTenants() {
 }
 ```
 
-`@BypassRLS()` dibuat mencolok secara sengaja — ia muncul dalam *diff* tinjauan kode. Cari ini saat melakukan audit.
+`@BypassRLS()` sengaja dibuat mencolok — dekorator ini terlihat jelas dalam diff
+tinjauan kode. Cari dekorator ini saat melakukan audit.
 
-## 8. Mode pemeliharaan yang dapat dimuat ulang secara langsung {#8-hot-reloadable-maintenance-mode}
+## 8. Mode pemeliharaan dengan hot-reload {#8-hot-reloadable-maintenance-mode}
 
-**Kapan digunakan:** waktu henti terjadwal (*scheduled downtime*), respons darurat, atau degradasi bertahap (*graceful degradation*).
+**Kapan digunakan:** waktu henti terjadwal, respons darurat, atau
+degradasi bertahap.
 
 ```mermaid
 flowchart LR
@@ -466,20 +545,27 @@ flowchart LR
   Flag -->|No| Backend["Pass through to backends"]
 ```
 
-Blok Lua pada gateway (lihat [Praktik Terbaik](./best-practices.md#reverse-proxy-with-maintenance-mode-flag-in-redis)) membaca flag Redis pada setiap permintaan, di-cache selama 1 dtk. Ubah flag dari permukaan operator mana pun — CLI, webapp, atau langsung melalui `redis-cli`.
+Untuk jendela pemeliharaan yang dikelola stack, gunakan perintah pemeliharaan stack
+bawaan (atau terbitkan `[{ "path": "/", "deny": 503 }]` melalui
+[ingress publik milik host](./infrastructure.md#host-owned-public-ingress) untuk
+menahan satu tenant tanpa menyentuh tenant lainnya):
 
 ```bash
-# Enable maintenance
+# Built-in stack maintenance window
+omnitron stack maintenance my-project prod on --minutes 15
+omnitron stack maintenance my-project prod off
+
+# Or flip a custom gateway Lua Redis flag directly
 redis-cli SET platform:maintenance 1
-# Disable
 redis-cli DEL platform:maintenance
 ```
 
-Tanpa restart daemon, tanpa konfigurasi ulang LB, pergantian instan.
+Tanpa restart daemon, tanpa konfigurasi ulang LB, perubahan berlaku seketika.
 
-## 9. Konsol operator dengan perutean Onion {#9-onion-routed-operator-console}
+## 9. Konsol operator melalui perutean onion {#9-onion-routed-operator-console}
 
-**Kapan digunakan:** permukaan operator yang sensitif (webapp admin, dasbor insiden) yang sebaiknya tidak memiliki DNS / TLS publik.
+**Kapan digunakan:** permukaan operator sensitif (aplikasi web admin,
+dasbor insiden) yang tidak boleh memiliki DNS publik / TLS.
 
 ```typescript
 infrastructure: {
@@ -498,38 +584,56 @@ infrastructure: {
 },
 ```
 
-`omnitron tor` mencetak alamat `.onion` setelah kontainer tor selesai melakukan bootstrap (biasanya 30–90 dtk). Kunci berada di volume persisten; alamat yang sama tetap bertahan setelah restart.
+`omnitron tor` mencetak alamat `.onion` setelah kontainer
+tor selesai bootstrap (biasanya 30–90 detik). Kunci disimpan dalam
+volume persisten; alamat yang sama tetap bertahan setelah restart.
 
-Pertahanan berlapis (*defence in depth*) — bukan pengganti RBAC, tetapi menghapus permukaan operator dari pemindaian publik sepenuhnya.
+Pertahanan berlapis — bukan pengganti RBAC, namun sepenuhnya menghilangkan
+permukaan operator dari pemindaian publik.
 
-## 10. Service mesh lintas aplikasi melalui topologi {#10-cross-app-service-mesh-via-topology}
+## 10. Mesh proses intra-aplikasi melalui topologi {#10-cross-app-service-mesh-via-topology}
 
-**Kapan digunakan:** aplikasi yang perlu memanggil layanan di aplikasi lain secara langsung, bukan hanya melalui infrastruktur bersama (database, antrean).
+**Kapan digunakan:** memecah satu aplikasi menjadi proses-proses khusus (misalnya,
+proses gateway HTTP dan worker pool yang diskalakan) yang saling memanggil
+layanan Netron tanpa URL atau port manual.
 
 ```typescript
-// app: ledger
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { access: ['PriceFeed'] },        // ← from a different app
-  // ...
-}]
-
-// app: market — exposes PriceFeed
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { expose: true },                  // ledger can now resolve it
-}]
+// apps/trading/src/bootstrap.ts — one defineSystem({ ... })
+processes: [
+  // Worker pool exposes PriceFeed inside this application's private Netron bus:
+  {
+    name: 'market-worker',
+    module: './market.module.js',
+    instances: 2,
+    topology: { expose: true },
+  },
+  // Sibling HTTP process receives a load-balanced proxy via DI:
+  {
+    name: 'http',
+    module: './http.module.js',
+    transports: { http: { port: 3000 } },
+    topology: { access: ['PriceFeed'] },
+  },
+]
 ```
 
-Di balik layar Omnitron mendaftarkan `PriceFeed` pada bus Netron milik daemon saat `market` melakukan boot. Proses `http` milik Ledger mendapatkan proxy yang diseimbangkan bebannya dan disuntikkan melalui DI di bawah `createToken('topology:PriceFeed')`.
+Di balik layar, Omnitron membuat namespace Netron privat dan socket Unix
+(`rpc.sock`) untuk peluncuran aplikasi ini. Proses `http` mendapatkan
+proxy dengan penyeimbangan beban yang disuntikkan melalui DI di bawah `createToken('topology:PriceFeed')`.
 
-Tanpa URL, tanpa kode *service discovery*, tanpa DNS — murni deklaratif.
+:::note{title="Batasan aplikasi"}
+`topology.expose` dan `topology.access` hanya me-resolve **di dalam satu
+peluncuran aplikasi** (`ApplicationTopology` mengisolasi bus masing-masing aplikasi —
+lihat [isolasi layanan aplikasi](./topology.md#application-service-isolation)).
+Untuk memanggil layanan yang di-host oleh aplikasi *berbeda*, hubungkan secara eksplisit melalui
+endpoint HTTP/WebSocket Netron yang dikonfigurasi (`netron.connect(...)`) atau bagikan
+data melalui infrastruktur.
+:::
 
-## 11. Database per aplikasi dengan infrastruktur bersama {#11-per-app-database-with-shared-infrastructure}
+## 11. Basis data per-aplikasi dengan infrastruktur bersama {#11-per-app-database-with-shared-infrastructure}
 
-**Kapan digunakan:** aplikasi yang membutuhkan isolasi data tanpa penyebaran infrastruktur berlebih (*infra sprawl*).
+**Kapan digunakan:** aplikasi yang membutuhkan isolasi data tanpa
+pembengkakan infrastruktur.
 
 ```jsonc
 // apps/ledger/config/default.json
@@ -551,16 +655,21 @@ Tanpa URL, tanpa kode *service discovery*, tanpa DNS — murni deklaratif.
 }
 ```
 
-Omnitron melihat kedua deklarasi `database: true`, menyediakan satu kontainer Postgres, membuat database `ledger` dan database `media` di dalamnya, lalu menyuntikkan `DATABASE_URL` per aplikasi dengan nama database yang tepat.
+Omnitron melihat kedua deklarasi `database: true`, menyediakan
+satu kontainer Postgres, membuat basis data `ledger` dan basis data `media`
+di dalamnya, lalu menyuntikkan `DATABASE_URL` per-aplikasi dengan
+nama basis data yang tepat.
 
-Setiap aplikasi membaca `DATABASE_URL`-nya dari env dan tidak tahu-menahu tentang keberadaan aplikasi lain. Pencadangan (*backup*) dapat menargetkan satu database tanpa menyentuh yang lain.
+Setiap aplikasi membaca `DATABASE_URL` miliknya dari env dan tidak tahu bahwa aplikasi
+lainnya ada. Pencadangan dapat menargetkan satu basis data tanpa menyentuh
+basis data lainnya.
 
 ## 12. Hot-reload pengembangan dengan dependensi workspace bersama {#12-dev-hot-reload-with-shared-workspace-deps}
 
 **Kapan digunakan:** monorepo yang aplikasi dan pustaka bersamanya dikembangkan
-dari kode sumber secara bersamaan.
+dari source secara bersamaan.
 
-Gunakan titik masuk sumber, dengan jalur yang relatif terhadap konfigurasi proyek:
+Gunakan titik masuk source, dengan jalur relatif terhadap konfigurasi proyek:
 
 ```typescript
 // omnitron.config.ts
@@ -581,37 +690,40 @@ omnitron stack diagnose media-platform dev
 omnitron stack start media-platform dev --working-tree
 ```
 
-Kompilator bootstrap dan bundler aplikasi harus menggunakan kebijakan resolusi paket
-yang sama. Titik masuk workspace TypeScript termasuk dalam graf impor
-terkompilasi, beserta impor relatif dan dekoratornya. Paket yang telah dikompilasi
-dan modul bawaan Node tetap bersifat eksternal. Esbuild kemudian memantau perubahan pada sumber
-workspace yang diimpor dan membangun ulang aplikasi yang terdampak; tidak diperlukan pemantau pustaka
-kedua untuk paket yang mengekspor sumber.
+Kompiler bootstrap dan bundler aplikasi harus menggunakan kebijakan resolusi paket
+yang sama. Titik masuk workspace TypeScript termasuk dalam graf impor yang
+dikompilasi, termasuk impor relatif dan dekoratornya. Paket yang telah dikompilasi
+dan modul bawaan Node tetap bersifat eksternal. Esbuild kemudian memantau perubahan
+pada source workspace yang diimpor dan membangun ulang aplikasi yang terdampak;
+tidak diperlukan watcher pustaka kedua untuk paket yang mengekspor source.
 
-Pustaka bersama tetap memegang kepemilikan atas dependensinya. Jika pustaka tersebut mengimpor paket
-terkompilasi yang hanya dideklarasikan di pustaka itu, build runtime harus mempertahankan resolusi
-dan versi yang tepat tersebut. Aplikasi tidak boleh mengulang dependensi tersebut sekadar
-agar entri pengembangan yang dibundel dapat dimuat. Build lokal yang dihasilkan bergerak bersama
-instalasi workspace; arsip rilis menggunakan penutupan dependensi yang diverifikasi secara
+Pustaka bersama tetap memegang kepemilikan atas dependensinya. Jika pustaka
+tersebut mengimpor paket terkompilasi yang hanya dideklarasikan di pustaka itu,
+build runtime harus mempertahankan resolusi dan versi yang persis sama. Aplikasi
+tidak perlu mengulang dependensi tersebut hanya agar entry pengembangan yang
+di-bundle dapat dimuat. Build lokal yang dihasilkan berpindah bersama instalasi
+workspace; arsip rilis menggunakan dependency closure yang diverifikasi secara
 independen.
 
 Aplikasi bootstrap menggunakan graf impor ini. `watch.directory`, `watch.include`,
-dan `watch.ignore` mengonfigurasi pemantau sistem berkas untuk aplikasi berbasis
+dan `watch.ignore` mengonfigurasi watcher sistem berkas untuk aplikasi berbasis
 perintah; menambahkan direktori di sana tidak memperluas graf impor aplikasi
-bootstrap. Paket yang hanya mengekspor `dist` adalah dependensi terkompilasi: menyunting
-`src`-nya yang tidak diimpor tidak dapat membangun ulang konsumen secara otomatis.
+bootstrap. Paket yang hanya mengekspor `dist` adalah dependensi terkompilasi:
+mengedit `src`-nya yang tidak diimpor tidak dapat secara otomatis membangun ulang
+konsumennya.
 
-Sebelum menerima konfigurasi pengembangan, ubah pustaka bersama pada fixture
-terisolasi dan verifikasi pembacaan definisi baru maupun pembangunan ulang aplikasi. Build
-rilis yang berhasil saja tidak memverifikasi jalur sumber ini. Pemilik residen yang lebih lama
-masih dapat menggunakan kompilator definisi yang tidak kompatibel setelah peningkatan
-backend. Periksa `omnitron backend status` dan kualifikasi jalur sumber pemilik tersebut;
-ganti hanya melalui transisi yang ditinjau yang tetap menjaga beban kerja lainnya.
+Sebelum menyetujui penyiapan pengembangan, ubah pustaka bersama dalam fixture
+terisolasi dan verifikasi pembacaan definisi baru sekaligus pembangunan ulang
+aplikasi. Build rilis yang berhasil saja tidak memverifikasi jalur source ini.
+Owner residen yang lebih lama masih dapat menggunakan kompiler definisi yang tidak
+kompatibel setelah pemutakhiran backend. Periksa `omnitron backend status` dan
+kualifikasikan jalur source owner tersebut; ganti hanya melalui transisi yang
+telah ditinjau yang mempertahankan beban kerja lainnya.
 
-## 13. Penerapan dua basis data per stack {#13-two-database-deploy-per-stack}
+## 13. Deploy dua basis data per stack {#13-two-database-deploy-per-stack}
 
-**Kapan digunakan:** menjalankan dev + staging di host yang sama tanpa
-tabrakan.
+**Kapan digunakan:** menjalankan dev + staging pada host yang sama tanpa
+bentrok.
 
 ```typescript
 stacks: {
@@ -637,9 +749,9 @@ stacks: {
 Kedua stack berjalan berdampingan. `omnitron stack start <project> dev`
 menjalankan stack dev; hal yang sama berlaku untuk staging. Keduanya tidak berbagi state.
 
-## 14. Penerima webhook di samping RPC {#14-webhook-receiver-alongside-rpc}
+## 14. Penerima webhook bersama RPC {#14-webhook-receiver-alongside-rpc}
 
-**Kapan digunakan:** berintegrasi dengan layanan pihak ketiga yang mendorong
+**Kapan digunakan:** berintegrasi dengan layanan pihak ketiga yang mengirimkan
 event (penyedia pembayaran, platform git, notifikasi SaaS).
 
 ```typescript
@@ -670,14 +782,14 @@ processes: [{
 }]
 ```
 
-Pola: **akui cepat, kerjakan secara asinkron.** Pengirim webhook pihak ketiga
-memiliki timeout yang agresif (sering kali 5 dtk); merespons `200 OK`
+Pola: **akui dengan cepat, kerjakan secara asinkron.** Pengirim webhook pihak
+ketiga melakukan timeout secara agresif (sering kali 5 dtk); merespons `200 OK`
 dalam hitungan milidetik membuat Anda terhindar dari daftar percobaan ulang mereka.
 
 ## Lihat juga {#see-also}
 
 - [Praktik terbaik](./best-practices.md) — pola yang muncul
-  di seluruh resep
+  di semua resep
 - [Konfigurasi](./configuration.md) — setiap opsi yang digunakan di sini
-- [Infrastruktur](./infrastructure.md) — penyediaan deklaratif
+- [Infrastruktur](./infrastructure.md) — provisi deklaratif
 - [Orkestrator](./orchestrator.md) — cara orkestrator menjalankan semua ini

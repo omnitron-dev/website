@@ -6,18 +6,18 @@ title: "エラー"
 description: "TitanError、HTTP ステータスコード、および ErrorCode 駆動のファクトリを基盤とした型付きエラーシステムです。"
 locale: "ja"
 canonicalId: "titan/errors/overview"
-canonicalSha256: "2eb8ab0a1d2d954c"
+canonicalSha256: "419fef0b16e1975e"
 ---
 
 # エラー {#errors}
 
-Titan のエラーは、コード、HTTP 形式のステータス、メッセージ、および構造化された `details` オブジェクトを保持する**値**（`TitanError` またはその限定的なサブクラスのインスタンス）です。これらは自身の識別情報を保持したまま Netron 経由でシリアライズされます。
+Titan のエラーは**値**です。コード、HTTP 形式のステータス、メッセージ、および構造化された `details` オブジェクトを保持する `TitanError`（またはその限定的なサブクラス）のインスタンスであり、自身のアイデンティティを保ったまま Netron を経由してシリアライズされます。
 
-このページはエントリーポイントです。詳細は以下を参照してください。
+このページは入門ガイドです。詳細については以下を参照してください。
 
 - [階層](./hierarchy.md) — すべてのエラークラス。
 - [ファクトリ](./factories.md) — `Errors`、`NetronErrors`、`HttpErrors`、`AuthErrors` 名前空間。
-- [分類](./classification.md) — テレメトリやレジリエンスのためのエラー分類。
+- [分類](./classification.md) — テレメトリとレジリエンスのためのエラーの区分。
 
 ## 基底クラス — `TitanError` {#the-base-class--titanerror}
 
@@ -38,13 +38,13 @@ class TitanError extends Error {
 }
 ```
 
-ネイティブの `Error` を継承している理由は 3 つあります。
+ネイティブの `Error` を継承しているのには 3 つの理由があります。
 
-- `instanceof Error` が成立するため、サードパーティ製ツールと問題なく連携できます。
+- `instanceof Error` により、サードパーティ製ツールが問題なく動作します。
 - `stack` プロパティが保持されます。
-- 最新の Node における非同期スタックトレースが自然に付与されます。
+- モダンな Node における非同期スタックトレースが自然にアタッチされます。
 
-適切なファクトリがない場合は、直接コンストラクタから生成します。
+適切なファクトリがない場合は、直接コンストラクタを呼び出して構築します。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -56,12 +56,12 @@ throw new TitanError({
 });
 ```
 
-## `ErrorCode` — 共通の語彙 {#errorcode--the-universal-vocabulary}
+## `ErrorCode` — 共通語彙 {#errorcode--the-universal-vocabulary}
 
-`ErrorCode` は、フレームワークがエラーを分類するために使用する列挙型です。各コードは以下にマッピングされます。
+`ErrorCode` は、フレームワークがエラーを分類するために使用する enum です。各コードは以下にマッピングされます。
 
-- HTTP ステータス（400、401、404、422、429、500、503 など）。
-- `ErrorCategory`（クライアントエラー、サーバーエラー、一時的エラー）。
+- HTTP ステータス（400、401、404、422、429、500、503、…）。
+- `ErrorCategory`（クライアントエラー、サーバーエラー、一時的エラーの区別）。
 - デフォルトメッセージ。
 - リトライポリシーのヒント。
 
@@ -82,7 +82,7 @@ ErrorCode.SERVICE_UNAVAILABLE  // 503
 
 ## 適切なエラーのスロー {#throwing-the-right-error}
 
-慣用的なスロー方法は、`Errors` 名前空間を使用することです。適切な型を持つ `TitanError` を生成する短いファクトリメソッドが用意されています。
+慣用的なスロー方法は、`Errors` 名前空間を使用することです。適切な型を持つ `TitanError` を生成する簡潔なファクトリメソッドが用意されています。
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -103,7 +103,7 @@ async create(input: CreateInput) {
 }
 ```
 
-`Errors` 名前空間には、一般的なあらゆるケースに対応するメソッドが揃っています。
+`Errors` 名前空間には、一般的なケースを網羅するメソッドが揃っています。
 
 | ファクトリ                           | ステータス | コード                |
 | ------------------------------------ | ---------- | --------------------- |
@@ -118,21 +118,21 @@ async create(input: CreateInput) {
 | `Errors.internal(msg, ...)`          | 500        | `INTERNAL_ERROR`      |
 | `Errors.unavailable(...)`            | 503        | `SERVICE_UNAVAILABLE` |
 
-その他の名前空間：
+その他の名前空間は以下のとおりです。
 
-- **`NetronErrors`** — トランスポート固有のエラー（`serviceNotFound`、`methodNotFound`、`connectionFailed`、`rpcTimeout` など）。
-- **`HttpErrors`** — `HttpError` サブクラスが明示的に必要な場合に使用します。
+- **`NetronErrors`** — トランスポート固有のエラー（`serviceNotFound`、`methodNotFound`、`connectionFailed`、`rpcTimeout`、…）。
+- **`HttpErrors`** — 特に `HttpError` サブクラスが必要な場合に使用します。
 - **`AuthErrors`** — `AuthError` / `PermissionError` / `RateLimitError` サブクラス用です。
 
-全一覧については[ファクトリ](./factories.md)を参照してください。
+全一覧については、[ファクトリ](./factories.md)を参照してください。
 
-## 汎用的な HTTP ステータスコード {#the-http-status-code-is-universal}
+## HTTP ステータスコードは共通 {#the-http-status-code-is-universal}
 
-ステータスコードは、あらゆるトランスポートとあらゆるフレームワークをつなぐ架け橋です。WebSocket 経由でサービスを提供している場合でも、エラーには HTTP 形式のステータスコードが付与されるため、クライアント（または任意のミドルウェア）はそれに基づいてルーティングできます。
+ステータスコードは、あらゆるトランスポートとフレームワークを結ぶ架け橋です。WebSocket 経由でサービスを提供している場合でも、エラーは HTTP 形式のステータスコードを保持するため、クライアント（または任意のミドルウェア）はそれに基づいてルーティングできます。
 
 ## クライアント側での扱い {#on-the-client}
 
-Netron は通信経路を通じてエラーコード、ステータス、詳細情報を保持します。クライアントは同じペイロードを持つ `TitanError`（または対応するサブクラス）を受け取ります。
+Netron は通信経路全体でエラーコード、ステータス、および詳細情報を保持します。クライアントは同じペイロードを持つ `TitanError`（または一致するサブクラス）を受け取ります。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -146,27 +146,29 @@ try {
 }
 ```
 
-クラスベースで判別する場合は、より限定的なエラークラス（`HttpError`、`AuthError`、`PermissionError`、`RateLimitError`、`AggregateError`、`DomainError`）に対してチェックしてください。詳細は[階層](./hierarchy.md)を参照してください。
+クラスベースの判別を行う場合は、より限定的なエラークラス（`HttpError`、`AuthError`、`PermissionError`、`RateLimitError`、`AggregateError`、`DomainError`）でチェックしてください。[階層](./hierarchy.md)を参照してください。
 
 ## 内部エラーとドメインエラー {#internal-vs-domain-errors}
 
-フレームワークは次の 2 つのカテゴリを区別します。
+フレームワークは 2 つのカテゴリを区別します。
 
-- **ドメインエラー** — ビジネスロジックからスローされる `TitanError`（またはそのサブクラス）のインスタンスです。クライアントに公開され、クライアントはコード、ステータス、詳細情報がそのまま保たれた型付きエラーを受け取ります。
-- **内部エラー** — サービスコードから上位へ送出されるネイティブの `Error` インスタンスです。フレームワークはこれを `INTERNAL_ERROR`（ステータス 500）としてラップし、元のエラーを完全なスタックとともにログへ記録したうえで、クライアントには一般的なメッセージを返します。スタックトレースや内部クラス名がクライアントに露出することはありません。
+- **ドメインエラー** — ビジネスロジックからスローされる `TitanError`（またはそのサブクラス）のインスタンスです。クライアントに公開されます。クライアントはコード、ステータス、詳細情報がそのまま維持された型付きエラーを受け取ります。
+- **内部エラー** — サービスコードから送出されるネイティブの `Error` インスタンスです。フレームワークはこれらを `INTERNAL_ERROR`（ステータス 500）としてラップし、元のエラーを完全なスタックとともにログに記録して、クライアントには汎用的なメッセージを送信します。スタックトレースや内部クラス名がクライアントに露出することはありません。
 
-**クライアントへ公開すべき失敗には、必ず（ファクトリ経由で）`TitanError` をスローしてください。** 単なる `throw new Error('user not found')` は呼び出し元に対して 500 になり、クライアントが対処できる構造化情報が含まれません。
+**クライアントに公開する失敗については、必ず（ファクトリ経由で）`TitanError` をスローしてください。** 通常の `throw new Error('user not found')` は呼び出し元に対して 500 エラーとなり、呼び出し側が対処できる構造化情報が含まれません。
 
 ## ライフサイクルフック内のエラー {#errors-in-lifecycle-hooks}
 
-ライフサイクルフックがエラーをスローすると、対応するフェーズが中断されます。エラーは失敗したプロバイダー名とともにログに記録され、`onInit` / `onStart` の場合は `Application.start()` から再スローされ、`onStop` / `onDestroy` の場合はログに記録されたうえで分離されます。
+ライフサイクルフックがエラーをスローすると、対応するフェーズが中止されます。エラーは失敗したプロバイダー名とともにログに記録され、`Application.start()` から再スローされるか（`onInit` / `onStart` の場合）、ログに記録されて分離されます（`onStop` / `onDestroy` の場合）。
 
-`onStart` におけるリトライ可能な状況では、`@omnitron-dev/titan/utils/backoff` の `computeBackoff` ヘルパーを独自のリトライループと組み合わせて使用してください。一時的な障害によって起動全体がクラッシュしないように注意してください。
+`onStart` 内のリトライ可能な条件には、独自のリトライループと組み合わせて `@omnitron-dev/titan/utils` の `computeBackoff` ヘルパーを使用してください。一時的な障害によって起動全体がクラッシュしないようにしてください。
 
 ## ヘルパー関数 {#helper-functions}
 
 - `createError(options)` — `{ code, message, details, ... }` から `TitanError` を構築します。
 - `isErrorCode(error, code)` — 特定のコードに対する型絞り込みチェックを行います。
 - `ensureError(value)` — スローされた任意の値を `TitanError` に変換します。未知の値をキャッチするアダプターで便利です。
-- `toTitanError(error)` — ネイティブの `Error`（または他のエラークラス）を `TitanError` に変換します。
+- `toTitanError(error)` — ネイティブの `Error`（または別のエラークラス）を `TitanError` に変換します。
 - `assert(condition, errorOrMessage)` — 条件が falsy の場合に `TitanError` をスローします。値の型を絞り込みます。
+
+RPC レスポンス以外での、認証情報がマスクされた構造化運用エラーレポートについては、`@omnitron-dev/titan/diagnostics` が `DiagnosticEvent` / `DiagnosticSink` コントラクトとあわせて `describeError`、`redactDiagnosticText`、および `sanitizeDiagnostic` をエクスポートしています。[運用診断](../../omnitron/diagnostics.md#one-transport-independent-contract)を参照してください。

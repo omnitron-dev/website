@@ -51,7 +51,7 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 | `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | Drives icon + colour |
 | `title` | `ReactNode` | — | Bold leading line |
 | `onClose` | `() => void` | — | Renders dismiss button |
-| `variant` | `'standard' \| 'filled' \| 'outlined'` | `'standard'` | Visual weight |
+| `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Visual weight |
 | `icon` | `ReactNode \| false` | (derived) | Override (or `false` to hide) |
 | `closable` | `boolean` | `false` | Show the dismiss button |
 
@@ -165,11 +165,14 @@ export function InboxDialog({ open, onClose, items }: {
 
 <PrismExample example="snackbar" hydrate="visible" />
 
-Transient global notifications. Mounted once by `<PrismProvider>`;
-fire from anywhere:
+Transient global notifications. `<PrismProvider>` does **not** mount a
+snackbar host automatically — wrap your app with `<SnackbarProvider>` (from
+`@omnitron-dev/prism/components/snackbar` or `@omnitron-dev/prism`) before
+calling `useSnackbar()`:
 
 ```tsx
-import { useSnackbar } from '@omnitron-dev/prism';
+import { SnackbarProvider, useSnackbar } from '@omnitron-dev/prism/components/snackbar';
+import { Button } from '@omnitron-dev/prism/ui';
 
 function CopyButton({ text }: { text: string }) {
   const { show } = useSnackbar();
@@ -180,6 +183,14 @@ function CopyButton({ text }: { text: string }) {
     }}>
       Copy
     </Button>
+  );
+}
+
+export function CopyPanel({ text }: { text: string }) {
+  return (
+    <SnackbarProvider maxSnackbars={3} defaultDuration={4_000}>
+      <CopyButton text={text} />
+    </SnackbarProvider>
   );
 }
 ```
@@ -194,8 +205,8 @@ function CopyButton({ text }: { text: string }) {
 | `key` | `string \| number` | — |
 
 `useSnackbar()` also exposes `success` / `error` / `warning` /
-`info` / `close` shortcuts. Max-stack is configured at the
-provider level (`maxSnackbars`).
+`info` / `close` shortcuts. Configure `defaultDuration`, `defaultPosition`,
+`maxSnackbars` and `sx` on `<SnackbarProvider>`.
 
 ### `<ConfirmDialog>` {#confirmdialog}
 
@@ -1153,7 +1164,7 @@ import { SearchInput } from '@omnitron-dev/prism/components/search-input';
 
 When `debounce > 0`, `onChange` fires that many ms after the
 user stops typing (it receives the raw string) — saves you
-wiring `useDebouncedValue` per call site. A clear button is
+wiring `useDebounce` per call site. A clear button is
 built in. `aria-label` names the input independently of its placeholder;
 `clearTooltip` names the clear button.
 
@@ -1570,11 +1581,12 @@ import { ChangelogTimeline, ChangelogEntry }
 Every interactive component:
 
 - **Focus management** — `useFocusTrap` in modals/drawers,
-  `useReturnFocus` on close.
+  `useOverlayFocusReturn` (`@omnitron-dev/prism/core`) on close.
 - **Keyboard navigation** — full-featured for menus, tabs,
   steppers, command palette, lightbox.
 - **ARIA roles** — correct `role` / `aria-*` attributes.
-- **Screen-reader text** — `<VisuallyHidden>` for icon-only
+- **Screen-reader text** — `srOnly` style helper, `SkipLink` and
+  `announceToScreenReader` (`@omnitron-dev/prism/core`) for icon-only
   buttons and stateful indicators.
 - **Reduced motion** — animations respect `prefers-reduced-motion`.
 
@@ -1915,6 +1927,20 @@ movement, narrow dark layouts, accessibility and exact serialized source snapsho
 A separate 2000-block typing sample records beforeinput-to-animation-frame timings;
 these are local diagnostic measurements, not field INP or a fastest-editor claim.
 
+### Additional exported components {#additional-exported-components}
+
+| Component / helper | Entry point | Purpose |
+| --- | --- | --- |
+| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Searchable emoji selector (~80 kB gz dataset; import via its subpath to keep it route-scoped) |
+| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Accessible opaque-cursor pagination bar (`first`, `previous`, `next`, `pending`, `labels`, `status`) with focus preservation |
+| `<Rail>` | `@omnitron-dev/prism/components` | CSS scroll-snapped horizontal item rail with responsive `itemWidth` and hover-aware scroll arrows |
+| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Locale-aware countdown status chip transitioning across `later` → `soon` → `urgent` → `overdue` with a `<time>` tooltip |
+| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Collapsible `tile`/`banner`/`compact` placement slot with layout-preserving loading state |
+| `useAccordion` | `@omnitron-dev/prism/components` | Controlled/uncontrolled accordion state helper |
+| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Imperative boundary trigger and stack-frame parsing helpers |
+| `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Markdown spoiler plugin and HTML↔Markdown conversion helpers |
+| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Customizable TipTap toolbar primitives and extensions |
+
 ## Opt-in component imports {#opt-in-component-imports}
 
 Console imports its components through dedicated package entry points. Each entry has both JavaScript and declarations in the published build, so applications can use navigation, feedback and data tables without loading maps or rich-text editors.
@@ -1928,14 +1954,14 @@ import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 
 The following component groups are independently importable:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`.
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs` (plus dedicated `*/styles.css` stylesheet subpaths for `chart`, `content-renderer`, `knowledge-graph`, `map`, `research` and `research-editor`).
 
-Use `@omnitron-dev/prism/core` for `PrismProvider` and its core hooks, `@omnitron-dev/prism/layouts` for layout composition, `@omnitron-dev/prism/state` for stores and `@omnitron-dev/prism/auth` for guards. Maps and editors retain their existing explicit subpaths and can be loaded only on the routes that need them. The root barrel remains compatible, but opt-in imports give a consumer tighter control of its dependency graph.
+Use `@omnitron-dev/prism/core` for `PrismProvider` and its core hooks, `@omnitron-dev/prism/ui` for lightweight MUI v9 primitives and `PrismDatePicker`, `@omnitron-dev/prism/layouts` for layout composition, `@omnitron-dev/prism/state` for stores and `@omnitron-dev/prism/netron` for RPC and auth guards. The root barrel remains compatible, but opt-in imports give a consumer tighter control of its dependency graph.
 
 ## See also {#see-also}
 
 - [Blocks](./blocks.md) — full-page composites built from components
 - [Layouts](./layouts.md) — shell components
 - [Forms](./forms.md) — `<Field>` + schema-driven forms
-- [Hooks catalog](./hooks-catalog.md) — 25+ React hooks
+- [Hooks catalog](./hooks-catalog.md) — all 55 React hooks
 - [Theme](./theme.md) — colours, typography, dark mode

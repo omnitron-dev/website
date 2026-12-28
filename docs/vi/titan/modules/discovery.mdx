@@ -2,27 +2,27 @@
 id: "vi/titan/modules/discovery"
 slug: "/vi/docs/titan/modules/discovery"
 title: "Mô-đun titan-discovery"
-description: "Đăng ký các service instance và khám phá các endpoint khả dụng thông qua registry trên Redis."
+description: "Đăng ký các instance dịch vụ và khám phá các endpoint khả dụng thông qua registry dùng Redis."
 locale: "vi"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "0027d0d2c8185125"
+canonicalSha256: "f7cbc8875812b657"
 ---
 
 # titan-discovery {#titan-discovery}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-discovery</span>
 
-Khám phá dịch vụ (service discovery) dựa trên Redis với heartbeat theo TTL, phát sự kiện qua pub/sub, tích hợp Netron tự động để client có thể phân giải dịch vụ mà không cần hard-code URL, đăng ký nguyên tử (atomic) bằng Lua script nhằm tránh race condition, và thử lại theo cơ chế exponential backoff khi heartbeat thất bại.
+Hệ thống service discovery dựa trên Redis với heartbeat theo TTL, phát sự kiện qua pub/sub, tích hợp Netron tự động giúp client phân giải dịch vụ mà không cần hard-code URL, đăng ký nguyên tử bằng Lua script để tránh race condition, và cơ chế retry theo exponential backoff khi heartbeat gặp lỗi.
 
 ```bash
 pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
 ```
 
-## Khi nào cần dùng {#when-you-need-it}
+## Khi nào bạn cần dùng {#when-you-need-it}
 
-- **Topology dịch vụ động.** Các pod liên tục được tạo mới và dừng (autoscaling, rolling deploy); service discovery giúp bảng định tuyến luôn được cập nhật.
-- **Phân giải giữa các dịch vụ (service-to-service).** Bên gọi truy vấn `users@1.0.0` mà không cần biết pod nào đang chạy dịch vụ đó.
-- **Định tuyến theo trạng thái sức khỏe.** Các node không còn khỏe mạnh sẽ tự động bị loại khỏi registry khi heartbeat ngừng gửi và TTL hết hạn.
+- **Cấu trúc dịch vụ động (Dynamic service topology).** Các pod liên tục được tạo mới hoặc dừng lại (autoscaling, rolling deploy); service discovery giúp giữ cho bảng định tuyến (routing table) luôn được cập nhật.
+- **Phân giải service-to-service.** Bên gọi (caller) truy vấn `users@1.0.0` mà không cần biết pod nào đang host dịch vụ đó.
+- **Định tuyến nhận biết trạng thái sức khỏe (Health-aware routing).** Các node không khỏe mạnh sẽ tự động bị loại khỏi registry khi heartbeat ngừng lại và TTL hết hạn.
 
 ## Bắt đầu nhanh {#quickstart}
 
@@ -51,25 +51,26 @@ class AppModule {}
 
 ## `DiscoveryModuleOptions` {#discoverymoduleoptions}
 
-`forRoot()` nhận vào `DiscoveryModuleOptions`, kế thừa `DiscoveryOptions` (các trường heartbeat / pub-sub) cùng với ba trường kết nối mô-đun (`redisUrl`, `redisOptions`, `enableNetronIntegration`).
+`forRoot()` nhận vào `DiscoveryModuleOptions`, kiểu này mở rộng từ `DiscoveryOptions` (các trường cấu hình heartbeat / pub-sub) với ba trường kết nối module (`redisUrl`, `redisOptions`, `enableNetronIntegration`).
 
-| Tùy chọn                     | Kiểu                                  | Mặc định                           |
-| ---------------------------- | ------------------------------------- | ---------------------------------- |
-| `heartbeatInterval`          | `number` (ms)                         | `5_000`                            |
-| `heartbeatTTL`               | `number` (ms)                         | `15_000`                           |
-| `pubSubEnabled`              | `boolean`                             | `false`                            |
-| `pubSubChannel`              | `string`                              | `'titan:discovery:events'`         |
-| `clientMode`                 | `boolean` (không đăng ký, chỉ tiêu thụ) | `false`                          |
-| `redisPrefix`                | `string`                              | `'titan:discovery'`                |
-| `maxRetries`                 | `number`                              | `3`                                |
-| `retryDelay`                 | `number` (ms)                         | `1_000`                            |
-| `redisUrl`                   | `string`                              | —                                  |
-| `redisOptions`               | `any`                                 | —                                  |
-| `enableNetronIntegration`    | `boolean`                             | `true`                             |
+| Tùy chọn                     | Kiểu                                           | Mặc định                           |
+| ---------------------------- | ---------------------------------------------- | ---------------------------------- |
+| `heartbeatInterval`          | `number` (ms)                                  | `5_000`                            |
+| `heartbeatTTL`               | `number` (ms)                                  | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                                      | `false`                            |
+| `pubSubChannel`              | `string`                                       | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean` (không đăng ký, chỉ sử dụng/consume) | `false`                            |
+| `redisPrefix`                | `string`                                       | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                                       | `3`                                |
+| `retryDelay`                 | `number` (ms)                                  | `1_000`                            |
+| `redisUrl`                   | `string`                                       | —                                  |
+| `redisOptions`               | `any`                                          | —                                  |
+| `enableNetronIntegration`    | `boolean`                                      | `true`                             |
+| `registerExisting`           | `boolean` — đăng ký các dịch vụ đã được expose sẵn trên Netron trong lúc khởi động | `true` |
 
-> `heartbeatTTL` phải ≥ `3 × heartbeatInterval`. Ngưỡng cho phép bỏ lỡ
-> tối đa 3 nhịp heartbeat giúp cân bằng giữa việc loại bỏ nhầm quá sớm
-> (`TTL < 2×`) và thời gian phục hồi chậm (`TTL > 5×`).
+Hãy dùng `createDiscoveryModule(options)` hoặc `DiscoveryModuleToken` khi cấu thành hoặc inject dynamic module bằng code.
+
+> `heartbeatTTL` phải ≥ `3 × heartbeatInterval`. Ngưỡng chịu lỗi 3 lần lỡ heartbeat giúp cân bằng giữa việc loại bỏ quá sớm (`TTL < 2×`) và phục hồi chậm (`TTL > 5×`).
 
 ## `DiscoveryService` — API {#discoveryservice--the-api}
 
@@ -90,28 +91,28 @@ class AdminService {
 
 ### Đăng ký {#registration}
 
-| Phương thức                                                                       | Mục đích                                         |
-| --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `registerNode(nodeId, address, services)`                                         | Đăng ký thủ công node này                        |
-| `deregisterNode(nodeId)`                                                          | Hủy đăng ký thủ công                             |
-| `registerService(service)`                                                        | Thông báo một dịch vụ mới mà node này đang host  |
-| `unregisterService(serviceName)`                                                  | Gỡ bỏ một dịch vụ khỏi node này                  |
-| `updateNodeAddress(nodeId, address)`                                              | Thay đổi URL có thể kết nối tới                  |
-| `updateNodeServices(nodeId, services)`                                            | Thay thế danh sách dịch vụ                       |
-| `updateAddress(address)`                                                          | Tự cập nhật địa chỉ (sử dụng `this.nodeId`)      |
-| `updateServices(services)`                                                        | Tự cập nhật danh sách dịch vụ                    |
+| Phương thức                                                                       | Mục đích                                                |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `registerNode(nodeId, address, services)`                                         | Đăng ký thủ công node này                               |
+| `deregisterNode(nodeId)`                                                          | Hủy đăng ký thủ công                                    |
+| `registerService(service)`                                                        | Thông báo một dịch vụ mới mà node này đang host         |
+| `unregisterService(serviceName)`                                                  | Gỡ một dịch vụ khỏi node này                            |
+| `updateNodeAddress(nodeId, address)`                                              | Thay đổi URL có thể truy cập                            |
+| `updateNodeServices(nodeId, services)`                                            | Thay thế danh sách dịch vụ                              |
+| `updateAddress(address)`                                                          | Tự cập nhật địa chỉ (dùng `this.nodeId`)                |
+| `updateServices(services)`                                                        | Tự cập nhật danh sách dịch vụ                           |
 
-### Khám phá {#discovery}
+### Khám phá dịch vụ {#discovery}
 
-| Phương thức                                  | Giá trị trả về                                |
-| -------------------------------------------- | --------------------------------------------- |
-| `getActiveNodes()`                           | `Promise<NodeInfo[]>`                         |
-| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`                         |
-| `findNodes()`                                | `Promise<NodeInfo[]>` (đã lọc)                |
-| `getAllNodes()`                              | `Promise<NodeInfo[]>` (bao gồm cả node hết hạn) |
-| `isNodeActive(nodeId)`                       | `Promise<boolean>`                            |
-| `nodeExists(nodeId)`                         | `Promise<boolean>`                            |
-| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`                   |
+| Phương thức                                  | Giá trị trả về                        |
+| -------------------------------------------- | ------------------------------------- |
+| `getActiveNodes()`                           | `Promise<NodeInfo[]>`                 |
+| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`                 |
+| `findNodes()`                                | `Promise<NodeInfo[]>` (đã lọc)        |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (gồm cả hết hạn) |
+| `isNodeActive(nodeId)`                       | `Promise<boolean>`                    |
+| `nodeExists(nodeId)`                         | `Promise<boolean>`                    |
+| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`           |
 
 ### Sự kiện {#events}
 
@@ -123,22 +124,22 @@ this.disco.onEvent((event) => {
 this.disco.offEvent(handler);
 ```
 
-Khi `pubSubEnabled: true`, các sự kiện đăng ký / cập nhật được lan truyền **ngay lập tức** qua Redis pub/sub. Nếu tắt pub/sub, các peer chỉ thấy được thay đổi ở lần gọi `getActiveNodes` / `findNodesByService` tiếp theo — phù hợp cho đồng bộ định kỳ, nhưng quá chậm cho chuyển đổi dự phòng nhanh (fast failover).
+Khi `pubSubEnabled: true`, các sự kiện đăng ký / cập nhật được lan truyền **ngay lập tức** qua Redis pub/sub. Nếu tắt pub/sub, các peer chỉ thấy thay đổi ở lần gọi `getActiveNodes` / `findNodesByService` tiếp theo — phù hợp cho đồng bộ định kỳ, nhưng quá chậm nếu cần failover nhanh.
 
-## Cấu trúc key trong Redis {#redis-key-layout}
+## Bố cục Redis key {#redis-key-layout}
 
-Mô-đun quản lý bốn namespace dưới `redisPrefix` (mặc định là `titan:discovery`):
+Module sở hữu bốn namespace dưới `redisPrefix` (mặc định `titan:discovery`):
 
-| Key                                      | Kiểu   | Mục đích                                                        |
-| ---------------------------------------- | ------ | --------------------------------------------------------------- |
-| `titan:discovery:nodes:{nodeId}`         | Hash   | Siêu dữ liệu của node: địa chỉ, danh sách dịch vụ, timestamp    |
-| `titan:discovery:heartbeat:{nodeId}`     | String | Cờ đánh dấu có TTL — sự tồn tại của nó đồng nghĩa "node đang sống" |
-| `titan:discovery:index:nodes`            | Set    | Chỉ mục của tất cả các `nodeId` đã biết (được dọn dẹp khi hết hạn) |
-| `titan:discovery:events` (pub/sub)       | —      | Kênh thông báo khi `pubSubEnabled: true`                        |
+| Key                                      | Kiểu   | Mục đích                                                               |
+| ---------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| `titan:discovery:nodes:{nodeId}`         | Hash   | Metadata của node: địa chỉ, danh sách dịch vụ, timestamp               |
+| `titan:discovery:heartbeat:{nodeId}`     | String | Cờ đánh dấu có TTL — sự tồn tại của key đồng nghĩa với "node còn sống" |
+| `titan:discovery:index:nodes`            | Set    | Chỉ mục tất cả `nodeId` đã biết (được dọn dẹp khi hết hạn)             |
+| `titan:discovery:events` (pub/sub)       | —      | Kênh thông báo khi `pubSubEnabled: true`                               |
 
-Một node được coi là đang hoạt động khi và chỉ khi key `heartbeat:{nodeId}` của nó vẫn còn tồn tại. Lua script dùng để gửi heartbeat sẽ làm mới đồng thời cả hash của node lẫn cờ đánh dấu heartbeat một cách nguyên tử với cùng một TTL — không có trạng thái nửa vời.
+Một node được coi là đang hoạt động khi và chỉ khi key `heartbeat:{nodeId}` của nó vẫn còn tồn tại. Lua script dùng để gửi heartbeat sẽ làm mới đồng thời cả node hash lẫn key đánh dấu heartbeat một cách nguyên tử với cùng một giá trị TTL — không bao giờ xảy ra trạng thái nửa vời.
 
-## Cơ chế hoạt động {#how-it-works}
+## Cách hoạt động {#how-it-works}
 
 ```mermaid
 sequenceDiagram
@@ -165,13 +166,11 @@ sequenceDiagram
   Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
 ```
 
-Lua script đảm bảo thao tác đăng ký có tính nguyên tử:
-`HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes`
-cùng thành công hoặc cùng thất bại. **Không bao giờ có trạng thái dở dang trong registry.**
+Lua script giúp việc đăng ký trở nên nguyên tử: `HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes` hoặc thành công cùng nhau, hoặc không thực hiện gì cả. **Không có trạng thái dở dang trong registry.**
 
-## Cơ chế thử lại heartbeat {#heartbeat-retry-behaviour}
+## Cơ chế retry khi heartbeat lỗi {#heartbeat-retry-behaviour}
 
-Khi một lần gửi heartbeat thất bại (Redis bị gián đoạn thoáng qua, rớt mạng tạm thời), dịch vụ sẽ thử lại theo cơ chế exponential backoff:
+Khi heartbeat thất bại (Redis chập chờn, mạng gián đoạn thoáng qua), service sẽ thử lại theo cơ chế exponential backoff:
 
 | Lần thử | Thời gian chờ trước khi thử lại            |
 | ------- | ------------------------------------------ |
@@ -180,25 +179,25 @@ Khi một lần gửi heartbeat thất bại (Redis bị gián đoạn thoáng q
 | 3       | `retryDelay × 4` (4 s)                     |
 | ...     | `retryDelay × 2^(attempt-1)`               |
 
-Sau khi dùng hết số lần `maxRetries`, lần heartbeat đó bị hủy bỏ và một cảnh báo được ghi vào log. Nhịp định kỳ tiếp theo (mặc định sau 5 s) sẽ thử lại — do đó nếu Redis gặp sự cố kéo dài, node sẽ bị loại bỏ ngay khi TTL hết hạn mà không được làm mới thành công.
+Sau khi dùng hết `maxRetries` lần thử, heartbeat đó bị bỏ qua và một cảnh báo sẽ được ghi log. Nhịp định kỳ tiếp theo (mặc định 5 giây sau) sẽ thử lại — do đó sự cố Redis kéo dài sẽ khiến node bị loại bỏ ngay khi TTL hết hạn mà không được làm mới thành công.
 
 ## Hướng dẫn tinh chỉnh TTL {#ttl-tuning-guide}
 
-| Kịch bản                                   | `heartbeatInterval` | `heartbeatTTL` | Lý do                                                                      |
-| ------------------------------------------ | :-----------------: | :------------: | -------------------------------------------------------------------------- |
-| Mặc định (sử dụng thông thường)            | 5 s                 | 15 s           | Phát hiện pod chết trong vòng 15 s                                         |
-| Chuyển đổi dự phòng nhanh (vd: giao dịch)  | 1 s                 | 3 s            | Loại bỏ sau 3 s; ~3× số thao tác Redis/s/pod                               |
-| Cụm IoT ít biến động                       | 30 s                | 120 s          | Chịu được mạng chậm; phát hiện mất node mất 2 phút                         |
-| Autoscaling tích cực                       | 2 s                 | 6 s            | Quyết định scale-down phản ánh topology sau 6 s                            |
-| Managed Redis phản hồi chậm (p99 cao)      | 10 s                | 60 s           | Vượt qua các đợt tăng độ trễ đột biến của Redis mà không bị loại bỏ        |
+| Kịch bản                              | `heartbeatInterval` | `heartbeatTTL` | Lý do                                                     |
+| ------------------------------------- | :-----------------: | :------------: | --------------------------------------------------------- |
+| Mặc định (sử dụng thông thường)       | 5 s                 | 15 s           | Phát hiện pod chết trong vòng 15 s                        |
+| Failover nhanh (ví dụ: giao dịch)     | 1 s                 | 3 s            | Loại bỏ sau 3 s; ~3× số thao tác Redis/s/pod              |
+| Hệ thống IoT ít biến động             | 30 s                | 120 s          | Chịu được mạng chậm; mất 2 phút để phát hiện mất node     |
+| Autoscaling dồn dập                   | 2 s                 | 6 s            | Quyết định scale-down phản ánh vào topology sau 6 s       |
+| Managed Redis chậm (p99 cao)          | 10 s                | 60 s           | Chịu được các đợt tăng độ trễ Redis mà không bị loại nhầm |
 
-Các quy tắc chung:
+Các quy tắc kinh nghiệm:
 
-- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — bất kỳ thiết lập nào chặt hơn sẽ loại bỏ nhầm các node khỏe mạnh chỉ sau một trục trặc nhỏ của Redis.
-- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — bất kỳ thiết lập nào lỏng hơn hầu như không tốt hơn việc không có heartbeat.
-- **Số pod × `1 / heartbeatInterval` = số thao tác Redis/s cơ sở.** Với 100 pod ở chu kỳ 5 s, con số là 20 ops/s — hoàn toàn không đáng kể. Với 100 pod ở chu kỳ 1 s, con số là 100 ops/s — vẫn khá rẻ nhưng cần tính toán kích thước Redis.
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — cấu hình chặt hơn mức này sẽ dễ loại bỏ nhầm các node khỏe mạnh chỉ sau một lần Redis chập chờn.
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — cấu hình lỏng hơn mức này thì hầu như chẳng khác gì không dùng heartbeat.
+- **Số pod × `1 / heartbeatInterval` = số thao tác Redis/s cơ bản.** Với 100 pod ở chu kỳ 5 s, lượng tải là 20 ops/s — hoàn toàn không đáng kể. Với 100 pod ở chu kỳ 1 s, mức tải là 100 ops/s — vẫn khá rẻ nhưng cần tính toán khi định cỡ (sizing) Redis.
 
-## Topology đa vùng (Multi-region) {#multi-region-topology}
+## Kiến trúc đa vùng (Multi-region) {#multi-region-topology}
 
 ```mermaid
 flowchart LR
@@ -219,16 +218,16 @@ flowchart LR
   R_EU -. cross-region replication .-> R_US
 ```
 
-Đối với mô hình đa vùng, có hai kiến trúc hiệu quả:
+Đối với mô hình đa vùng (multi-region), có hai mô hình hoạt động hiệu quả:
 
-1. **Mỗi vùng một Redis, không sao chép chéo.** Mỗi vùng có registry khám phá riêng. Các client trong một vùng chỉ nhìn thấy các dịch vụ cục bộ. Các lời gọi xuyên vùng đi qua một ingress tường minh, không qua discovery. Đơn giản hơn, độ trễ thấp hơn, phạm vi ảnh hưởng sự cố nhỏ hơn.
-2. **Redis sao chép xuyên vùng (hoặc Redis Global được quản lý).** Mọi vùng đều nhìn thấy mọi node. Cần lưu ý độ lệch đồng hồ (clock skew) — `timestamp` trên `NodeInfo` sẽ không còn chính xác tuyệt đối giữa các vùng; hãy dùng `findNodesByService` thay vì sắp xếp kiểu "mới nhất trước".
+1. **Mỗi region một Redis riêng, không sao chép chéo (cross-replication).** Mỗi region có discovery registry riêng. Các client trong một region chỉ nhìn thấy dịch vụ cục bộ. Các lời gọi liên region đi qua một ingress tường minh, không qua discovery. Cách này đơn giản hơn, độ trễ thấp hơn và thu hẹp phạm vi ảnh hưởng khi có sự cố (blast radius).
+2. **Redis sao chép liên region (hoặc managed Redis Global).** Mọi region đều nhìn thấy mọi node. Cần lưu ý độ lệch đồng hồ (clock skew) — `timestamp` trên `NodeInfo` không còn chính xác tuyệt đối giữa các region; hãy dùng `findNodesByService` thay vì sắp xếp theo thứ tự "mới nhất trước".
 
-Mô hình (1) hầu như luôn là lựa chọn đúng đắn, trừ khi bạn có lý do chính đáng để cần một góc nhìn toàn cục duy nhất.
+Mô hình (1) hầu như luôn là lựa chọn đúng đắn trừ khi bạn có lý do đủ mạnh để cần một góc nhìn toàn cục duy nhất.
 
-## Chế độ Sentinel / Cluster {#sentinel--cluster-mode}
+## Chế độ Sentinel / cluster {#sentinel--cluster-mode}
 
-`titan-discovery` sử dụng bất kỳ `Redis` client nào do `titan-redis` cung cấp — các chế độ sentinel và cluster hoạt động hoàn toàn minh bạch. Lua script và kênh pub/sub định tuyến chính xác trong chế độ cluster vì cả bốn key/kênh đều dùng chung tiền tố (`titan:discovery:*`) và do đó nằm trên cùng một hash slot khi sử dụng hashtag.
+`titan-discovery` sử dụng bất kỳ `Redis` client nào mà `titan-redis` cung cấp — chế độ sentinel và cluster hoạt động hoàn toàn xuyên suốt. Lua script và kênh pub/sub định tuyến chính xác trong chế độ cluster vì cả bốn key/kênh đều dùng chung tiền tố (`titan:discovery:*`), do đó nằm cùng một hash slot khi sử dụng hashtag.
 
 Nếu bạn vận hành ở chế độ cluster, hãy cấu hình `redisPrefix` với cặp ngoặc hash-tag:
 
@@ -238,18 +237,18 @@ DiscoveryModule.forRoot({
 });
 ```
 
-Điều này đảm bảo tính nguyên tử đa key của Lua script được giữ nguyên trong chế độ cluster.
+Cách này đảm bảo tính nguyên tử đa key của Lua script được giữ nguyên trong chế độ cluster.
 
 ## Tích hợp Netron {#netron-integration}
 
-Khi `enableNetronIntegration: true` (mặc định), mô-đun sẽ đăng ký một dịch vụ `NetronDiscoveryIntegration` theo dõi hai sự kiện của Netron:
+Khi `enableNetronIntegration: true` (mặc định), module sẽ đăng ký dịch vụ `NetronDiscoveryIntegration` để lắng nghe hai sự kiện từ Netron:
 
-| Sự kiện Netron                | Hành động Discovery                            |
-| ----------------------------- | ---------------------------------------------- |
-| `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
-| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`          |
+| Sự kiện Netron                  | Hành động trên Discovery                       |
+| ------------------------------- | ---------------------------------------------- |
+| `NETRON_EVENT_SERVICE_EXPOSE`   | `discovery.registerService({ name, version })` |
+| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`            |
 
-Điều này có nghĩa là **bạn không cần gọi `registerService` thủ công** trong các ứng dụng thông thường — việc expose một `@Service` qua Netron sẽ tự động thông báo nó.
+Điều này có nghĩa là **bạn không cần gọi `registerService` thủ công** trong các ứng dụng thông thường — việc expose một `@Service` qua Netron sẽ tự động thông báo dịch vụ đó.
 
 ```typescript
 @Service('users@1.0.0')
@@ -264,11 +263,11 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-Tích hợp này cũng tự động đăng ký lại các dịch vụ hiện có khi chính nó khởi động (`registerExisting: true`, mặc định).
+Bộ tích hợp cũng tự động đăng ký lại các dịch vụ hiện có khi chính nó khởi động (`registerExisting: true`, mặc định).
 
-## Chế độ Client {#client-mode}
+## Chế độ client {#client-mode}
 
-Đối với các pod chỉ tiêu thụ dữ liệu từ registry (không host dịch vụ — như gateway, giao diện quản trị, bộ lập lịch):
+Đối với các pod chỉ dùng để tra cứu registry (không host dịch vụ — như gateway, giao diện admin, scheduler):
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -278,24 +277,24 @@ DiscoveryModule.forRoot({
 ```
 
 Ở chế độ client:
-- Không gửi heartbeat; pod sẽ không bao giờ xuất hiện trong registry.
-- Bộ lắng nghe pub/sub vẫn chạy — các sự kiện vẫn được nhận như bình thường.
-- Các truy vấn tra cứu (`findNodesByService`, `getActiveNodes`) hoạt động như bình thường.
-- `registerNode` / `registerService` không phát sinh lỗi nhưng cũng không tạo ra tác động nào mà các peer có thể quan sát thấy.
+- Không phát heartbeat; pod không bao giờ xuất hiện trong registry.
+- Subscriber pub/sub vẫn chạy — các sự kiện vẫn được nhận bình thường.
+- Các thao tác tra cứu (`findNodesByService`, `getActiveNodes`) hoạt động bình thường.
+- `registerNode` / `registerService` không báo lỗi nhưng cũng không tạo ra thay đổi nào mà các peer khác có thể thấy.
 
-## Các kịch bản lỗi — điều gì xảy ra và cần cảnh báo gì {#failure-scenarios--what-happens-what-to-alert-on}
+## Các kịch bản lỗi — điều gì xảy ra, cần cảnh báo gì {#failure-scenarios--what-happens-what-to-alert-on}
 
-| Kịch bản                              | Hành vi của discovery                                   | Cần cảnh báo gì                        |
-| ------------------------------------- | ------------------------------------------------------- | -------------------------------------- |
-| Pod bị crash                          | Heartbeat dừng lại; TTL hết hạn sau `heartbeatTTL`; cuối cùng bị loại bỏ | Thông báo loại bỏ trong log `cleanupInactiveNodes` |
-| Pod bị treo (không có vòng lặp gửi heartbeat) | Tương tự như khi bị crash                               | Liveness probe ở mức tiến trình        |
-| Redis tạm thời không khả dụng         | Heartbeat thử lại với backoff; thường tự phục hồi       | Các cảnh báo `heartbeat failed` kéo dài |
-| Redis ngừng hoạt động kéo dài > TTL   | Tất cả các pod bị loại bỏ khỏi góc nhìn của nhau        | Sự kiện cảnh báo khẩn cấp (critical pager) |
-| Tách cụm (phân vùng mạng)             | Mỗi bên loại bỏ bên kia; tự phục hồi khi phân vùng mạng được khắc phục | Kích thước registry giảm đột ngột      |
-| Kênh pub/sub bị cấu hình sai          | Các sự kiện không được truyền đi; discovery vẫn hoạt động qua cơ chế polling | Sự không khớp của `pubSubEnabled` trong cấu hình |
-| Nhiều pod, `heartbeatInterval` chậm   | Registry bị cũ; các pod mới mất nhiều thời gian để được nhìn thấy | Đặt `heartbeatInterval` < `5_000`      |
+| Kịch bản                                       | Hành vi của discovery                                            | Cần cảnh báo gì                              |
+| ---------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------- |
+| Pod bị sập (crash)                             | Heartbeat dừng; TTL hết hạn sau `heartbeatTTL`; cuối cùng bị loại bỏ | Sự kiện loại bỏ trong log `cleanupInactiveNodes` |
+| Pod bị treo (không có vòng lặp xử lý heartbeat) | Tương tự như bị sập                                              | Liveness probe ở cấp tiến trình              |
+| Redis tạm thời không khả dụng                  | Heartbeat thử lại với cơ chế backoff; thường tự khôi phục        | Các cảnh báo `heartbeat failed` kéo dài      |
+| Redis ngừng hoạt động kéo dài > TTL            | Tất cả các pod đều bị loại khỏi góc nhìn của nhau                | Sự kiện pager mức độ nghiêm trọng            |
+| Phân tách cụm (chia cắt mạng)                  | Mỗi bên loại bỏ bên kia; tự khôi phục khi chia cắt mạng hết      | Kích thước registry giảm đột ngột            |
+| Kênh pub/sub cấu hình sai                      | Các sự kiện không lan truyền; discovery vẫn hoạt động qua polling | Sai lệch cấu hình `pubSubEnabled`            |
+| Nhiều pod, `heartbeatInterval` chậm            | Registry bị cũ; pod mới mất nhiều thời gian để được nhìn thấy    | Đặt `heartbeatInterval` < `5_000`            |
 
-## Các token {#tokens}
+## Token {#tokens}
 
 | Token                                  |
 | -------------------------------------- |
@@ -304,69 +303,70 @@ DiscoveryModule.forRoot({
 | `REDIS_TOKEN` (được re-export)         |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   |
 
-> Việc re-export `LOGGER_TOKEN` từ `discovery/types.ts` chỉ dành cho
-> **nội bộ (internal-only)** để tránh phụ thuộc vòng tròn. Luôn import
-> `LOGGER_TOKEN` từ `@omnitron-dev/titan/module/logger`.
+> Việc re-export `LOGGER_TOKEN` từ `discovery/types.ts` là **chỉ dành cho
+> nội bộ (internal-only)** để tránh phụ thuộc vòng (circular deps). Luôn
+> import `LOGGER_TOKEN` từ `@omnitron-dev/titan/module/logger`.
 
 ## Vòng đời {#lifecycle}
 
 `DiscoveryModule` triển khai:
 
 - `async onStart(app)` — `DiscoveryService.onStart()` mở pub/sub nếu
-  được bật, đăng ký node này và khởi động heartbeat;
-  `NetronDiscoveryIntegration` gắn kết với các sự kiện của Netron.
+  được bật, đăng ký node này, khởi chạy heartbeat;
+  `NetronDiscoveryIntegration` gắn với các sự kiện của Netron.
 - `async onStop(app)` — `DiscoveryService.onStop()` dừng heartbeat,
-  hủy đăng ký node này (best-effort) và đóng pub/sub.
+  hủy đăng ký node này (best-effort), đóng pub/sub.
 
-Các hook ở mức service (chạy theo thứ tự phụ thuộc từ các hook của module):
+Các hook ở cấp service (chạy theo thứ tự phụ thuộc từ các hook của module):
 
 - `onInit()` — phân giải các dependency, chuẩn bị các script.
-- `onStart()` — mở pub/sub, đăng ký node, khởi động bộ đếm thời gian heartbeat.
-- `onStop()` — tắt máy mượt mà (graceful shutdown): dừng bộ đếm thời gian, thử hủy đăng ký, hủy đăng ký nhận kênh (unsubscribe).
+- `onStart()` — mở pub/sub, đăng ký node, khởi chạy bộ đếm thời gian heartbeat.
+- `onStop()` — tắt máy êm ái (graceful shutdown): dừng bộ đếm thời gian,
+  thử hủy đăng ký, hủy đăng ký nhận (unsubscribe).
 - `onDestroy()` — dọn dẹp lần cuối.
 
-Trong chế độ `clientMode: true`, `onStart` vẫn mở pub/sub (để các sự kiện
-đến được) nhưng bỏ qua việc đăng ký và gửi heartbeat.
+Khi `clientMode: true`, `onStart` vẫn mở pub/sub (để nhận sự kiện)
+nhưng bỏ qua việc đăng ký và heartbeat.
 
 ## Lưu ý về hiệu năng {#performance-notes}
 
-- **Chi phí heartbeat.** Một lệnh EVAL Lua script cho mỗi pod sau mỗi
+- **Chi phí heartbeat.** Một lệnh EVAL Lua script cho mỗi pod theo mỗi
   `heartbeatInterval`. Ở mức mặc định 5 giây, 100 pod → 20 EVAL/giây
-  trên toàn cụm. Mỗi script chạm vào ba key.
-- **Chi phí tra cứu.** `findNodesByService` đọc `index:nodes` (SMEMBERS),
+  trên toàn cụm. Mỗi script chạm tới ba key.
+- **Chi phí tra cứu.** `findNodesByService` đọc `index:nodes` (SMEMBERS)
   sau đó gọi `getNodeInfo` cho từng node (HGETALL). Hãy cache kết quả ở
   phía client nếu bạn gọi nó trên hot path — registry không thay đổi
   theo từng request.
 - **Chi phí pub/sub.** Mỗi sự kiện đăng ký/cập nhật là một lệnh PUBLISH
-  + N callback SUBSCRIBE, trong đó N là số lượng pod đang subscribe.
-  Chi phí này không đáng kể ở quy mô vài trăm pod.
+  + N callback SUBSCRIBE trong đó N là số pod đã đăng ký nhận. Chi phí
+  này không đáng kể ở quy mô hàng trăm pod.
 
 ## Các anti-pattern {#anti-patterns}
 
-- **`heartbeatInterval` quá dài.** Làm chậm việc phát hiện mất node. Hãy
-  chọn các khoảng thời gian sao cho `heartbeatTTL = 3 × heartbeatInterval`.
-- **Đặt trạng thái nghiệp vụ vào `services`.** Danh sách `ServiceInfo`
+- **`heartbeatInterval` quá dài.** Phát hiện mất node chậm. Hãy chọn
+  khoảng thời gian sao cho `heartbeatTTL = 3 × heartbeatInterval`.
+- **Đưa trạng thái nghiệp vụ vào `services`.** Danh sách `ServiceInfo`
   là metadata về định danh / phiên bản. Đừng nhồi nhét số lượng request,
   feature flag hay metadata theo từng request vào đó.
-- **Coi discovery là nguồn chân lý duy nhất cho việc định tuyến.** Discovery
-  cho bạn biết *ai đang tồn tại*; load balancer / client multi-backend
-  mới quyết định *gọi tới đâu*. Hãy kết hợp với
+- **Coi discovery là nguồn quyết định cho việc định tuyến (routing).**
+  Discovery cho bạn biết *ai đang tồn tại*; load balancer / multi-backend
+  client mới quyết định *gọi tới ai*. Hãy kết hợp với
   [Netron multi-backend](../netron/multi-backend.md).
 - **Gọi `registerNode` thủ công từ mã ứng dụng.** Tích hợp Netron đã
-  xử lý việc đó. Đăng ký thủ công chỉ dành cho các cấu trúc liên kết
-  (topology) đặc biệt (sidecar registrant, các node qua trung gian gateway).
-- **Dùng chung Redis với các keyspace không liên quan có độ phân mảnh cao.**
-  Discovery chỉ thao tác trên một tập hợp nhỏ cố định các key. Nếu Redis
-  chính của ứng dụng đang chịu tải cao, hãy dành riêng một DB index tách
-  biệt cho discovery để giữ cho keyspace luôn gọn gàng.
-- **Đặt `heartbeatTTL` nhỏ hơn 2 × interval.** Chỉ một sự cố thoáng qua
-  của Redis cũng sẽ loại bỏ các node khỏe mạnh — đúng vào thời điểm ứng
-  dụng của bạn cần registry nhất.
+  xử lý việc này. Đăng ký thủ công chỉ dành cho các cấu trúc liên kết
+  đặc biệt (sidecar registrant, các node qua trung gian gateway).
+- **Dùng chung Redis với các keyspace không liên quan có số lượng key lớn.**
+  Discovery chỉ chạm tới một tập nhỏ các key cố định. Nếu Redis chính
+  của ứng dụng có tải cao, hãy dành riêng một DB index tách biệt cho
+  discovery để giữ keyspace gọn sạch.
+- **Đặt `heartbeatTTL` nhỏ hơn 2 × interval.** Chỉ một sự cố chớp nhoáng
+  của Redis sẽ loại bỏ các node khỏe mạnh — đúng vào thời điểm ứng dụng
+  của bạn cần registry nhất.
 
 ## Xem thêm {#see-also}
 
 - [Netron / Multi-backend](../netron/multi-backend.md) — kết hợp cùng discovery
-- [`titan-redis`](./redis.mdx) — kho lưu trữ nền tảng
-- [`titan-health`](./health.mdx) — kiểm tra sức khỏe thúc đẩy heartbeat
+- [`titan-redis`](./redis.mdx) — kho lưu trữ nền
+- [`titan-health`](./health.mdx) — health điều khiển heartbeat
 - [Bản đồ module](./module-map.mdx#where-redis-sits) — khuyến nghị tách Redis DB
 - [Ma trận khả năng quan sát](./observability-matrix.mdx#titan-discovery) — những gì discovery phát ra và ghi log

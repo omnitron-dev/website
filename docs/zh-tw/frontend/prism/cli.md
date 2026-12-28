@@ -5,7 +5,7 @@ title: "元件 CLI"
 description: "使用隨附的 CLI 初始化、檢視、複製與維護 Prism 元件。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # 元件 CLI {#component-cli}
@@ -29,7 +29,7 @@ pnpm exec prism doctor
 | --- | --- | --- |
 | `init` | 初始化專案設定 | `--defaults`, `--yes`, `--cwd` |
 | `list` | 檢視可用項目 | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | 複製選取的項目 | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | 複製選取的項目 | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | 比較本地項目與登錄庫的差異 | `--cwd` |
 | `update [components...]` | 更新已複製的項目 | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | 移除已安裝的項目 | `--force`, `--yes`, `--cwd` |

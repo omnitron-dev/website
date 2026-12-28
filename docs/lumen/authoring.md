@@ -26,7 +26,28 @@ A leading slash makes `slug` an absolute site route. A relative slug is resolved
 
 Use explicit heading IDs when other pages or external readers depend on a link. Repeated automatic headings receive unique numeric suffixes. Duplicate explicit IDs are errors.
 
+### Frontmatter schema and access projection {#frontmatter-and-access}
+
+`LumenFrontmatterSchema` (`@omnitron-dev/lumen-ast`, with hard bounds
+`MAX_DOCUMENT_BYTES` = `10 MiB` and `MAX_FRONTMATTER_BYTES` = `64 KiB`)
+validates `id`, `title`, `description`, `status`, `version`, `tags`,
+`relations` (`dependsOn`, `proves`, `seeAlso`, `relatesTo`), `access`
+(`'public' | 'internal' | 'confidential'`), `sidebar_position`,
+`sidebar_label`, `paper`, `authors`, `abstract`, `keywords`,
+`hide_table_of_contents`, `slug`, `custom_edit_url`, and `locale`.
+
+Access projection uses `defaultDocRoleHierarchy` (`anonymous` `0` < `staff` `10`
+< `security_officer` `20` < `admin` `30`) and `defaultRoleGrants`
+(`docs.read.public`, `docs.read.internal`, `docs.read.*`, `*`), failing closed
+with `FRONTMATTER_INVALID_ACCESS` on unrecognized values. You can also restrict
+an individual heading or block with an `access` / `data-access` attribute —
+restricting a heading strips its entire section and nested subsections before
+HTML, search or Markdown export.
+
 ## One source, multiple readers
+
+Lumen supports six built-in admonition kinds (`ADMONITION_KINDS`: `note`, `tip`,
+`warning`, `danger`, `info`, `caution`) using `:::<kind>{title="..."}` syntax:
 
 :::note{title="Keep the contract visible"}
 State ownership, prerequisites, failure behavior and cleanup next to the example. Search and agent exports see the same public document tree.
@@ -97,9 +118,12 @@ A PDX widget declares literal props. The site's client entry registers its React
 
 This site's [API explorer](../reference/api-index.mdx) is a working island backed by a generated public export inventory. The rest of the document remains server-rendered and readable without JavaScript.
 
-Supported activation triggers are `load`, `idle`, `visible` and `interaction`.
+Supported activation triggers are `load`, `idle`, `visible`, `interaction`, and
+custom DOM event triggers (`on<event>`, e.g. `onopen-inspector`, backed by
+`setupEventTrigger`).
 Props cross a strict JSON boundary shared by SSR and the browser through
-`@omnitron-dev/lumen-ast/islands`. Unsupported values, cycles and oversized props
+`@omnitron-dev/lumen-ast/islands` (`MAX_ISLAND_PROPS_BYTES` = `256 KiB`, max
+`64` levels of nesting). Unsupported values, cycles and oversized props
 fail explicitly; they are not silently converted to different values. Arbitrary document expressions are not application code. Import and register application components in the trusted client entry.
 
 ## Component source
@@ -126,6 +150,11 @@ Source uses a native disclosure and remains readable before hydration. Reset rem
 
 From 0.4.12, syntax colors are independent of machine load. Tokenization uses a deterministic input budget: up to 2,500 lines (the first 400 for larger blocks), 2,048 characters per line, and 131,072 characters in total. It stops before the first line that exceeds the budget and keeps that line and all following source as plain text. Copying always retains the full original source and line endings.
 
+Code blocks also support magic line comments (`parseCodeDirectives` in
+`@omnitron-dev/lumen-ast`): `[!code highlight]`, `[!code ++]` (diff added),
+`[!code --]` (diff removed), and `[!code focus]` in `//`, `#`, or `/* */`
+comments.
+
 ## Inspect inferred types
 
 A `typescript twoslash` fence requests analysis from the actual TypeScript language service. The caret points to the symbol on the preceding line:
@@ -147,13 +176,29 @@ $$
 
 This site's client entry imports `@omnitron-dev/prism/components/research/styles.css`, so Vite publishes the shared math stylesheet and its fonts with the other local assets. No font CDN is required.
 
+### Formal mathematical environments and smart cross-references {#formal-math-and-smart-refs}
+
+`@omnitron-dev/lumen-ast` supports ten formal mathematical environment types
+(`FORMAL_MATH_ENV_TYPES`: `axiom`, `definition`, `theorem`, `lemma`,
+`proposition`, `corollary`, `proof`, `remark`, `example`, `hypothesis`) with
+attributes `id`, `title`, `status` (`MATH_STATUS_VALUES`: `verified`, `draft`,
+`axiom`, `deprecated`), `dependsOn`, `proves`, `number`, `unnumbered`,
+`of`/`for` and `access`. `MathNumberingEngine`, `resolveProofLink`,
+`generateMathAnchor` and `QED_SYMBOL` drive automatic numbering and proof
+linking across documents.
+
+Inline **smart cross-references** (`@<domain>:<target>`, such as
+`@thm:spectral-decomp` or `@api:CorpusGraph#resolveAnchor`) are parsed by
+`parseSmartRef` and `splitTextWithSmartRefs` (`SMART_REF_PATTERN`) and resolved
+against the corpus graph.
+
 For a paper, set `pdf.paperSections` to the document IDs or source paths you want, then run:
 
 ```bash
 lumen pdf --outDir papers
 ```
 
-The command writes one PDF per selected public document using the offline Typst compiler. The output directory is required; an empty public selection or an unknown `pdf.paperSections` entry fails before compilation. Document IDs determine PDF filenames within that directory; absolute paths and traversal are rejected. Unsupported mathematical commands fail explicitly. HTML `katexMacros` do not define PDF macros; diagram blocks retain their source in PDF output.
+The command writes one PDF per selected public document using the offline Typst compiler (`compileTypst(ast, options)` from `@omnitron-dev/lumen-ast/typst`). `PdfOptions` / `TypstOptions` configure `paperSize` (default `'a4'`), `title`, `author`, `date`, `lang`, `fonts`, `abstract`, custom `fontData` (up to `16` files / `32 MiB`), `timeoutMs` (default `30_000`, max `120_000`) and `signal`. Bundled offline fonts are `NewCM10-*`, `NewCMMath-Regular.otf` and `DejaVuSansMono.ttf`; hard limits cap Typst source at `2 MiB`, emitted PDF at `64 MiB`, individual equations at `32 KiB` and concurrency at `4` workers. The output directory is required; an empty public selection or an unknown `pdf.paperSections` entry fails before compilation. Document IDs determine PDF filenames within that directory; absolute paths and traversal are rejected. Unsupported mathematical commands fail explicitly. HTML `katexMacros` do not define PDF macros; diagram blocks retain their source in PDF output.
 
 Use `lumen types --outDir generated` to export TypeScript unions of public document IDs, routes and mathematical object IDs. An intentionally empty corpus produces `never` unions. Both export commands reject parsing errors and replace their complete previous generation through Lumen's verified publisher. A failed compilation preserves the previous output. Use a dedicated directory for each export, separate from the static site's output and its ancestors or descendants.
 
@@ -174,6 +219,10 @@ The editor above starts with the literal `code` value from this PDX widget:
 ```
 
 Run the initial expression to produce `[2, 4, 6]`. Change the multiplier and run it again. Reset the expression by reloading the page. A timeout or invalid expression appears in the result area; a subsequent run starts a fresh execution.
+
+Applications embedding their own interactive playground can use `NetronPlayground`
+and `executeSandboxedCode` from `@omnitron-dev/lumen-ui` (`mode: 'local' | 'server'`,
+`execute`, `timeoutMs`, `readOnly`, `snapshot`, `onExecute`).
 
 ## Reading wide content
 

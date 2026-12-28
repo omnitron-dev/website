@@ -3,25 +3,22 @@ sidebar_position: 3
 id: "zh-tw/frontend/netron/browser"
 slug: "/zh-tw/docs/frontend/netron/browser"
 title: "netron-browser 瀏覽器端用戶端"
-description: "專為瀏覽器最佳化的 Netron RPC 用戶端 — 支援 HTTP / WebSocket / 多後端。"
+description: "專為瀏覽器最佳化的 Netron RPC 用戶端 — 支援 HTTP、WebSocket 與多後端架構。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "af0dd6a4989e9318"
+canonicalSha256: "467472481e7dc56a"
 ---
 
-# netron-browser {#netron-browser}
+# netron-browser 瀏覽器端用戶端 {#netron-browser}
 
-`@omnitron-dev/netron-browser` 是為 Titan 服務打造的**跨框架瀏覽器端 RPC 用戶端**。提供雙傳輸層（HTTP + WebSocket）、型別安全的服務代理（Service Proxy）、中介軟體管線（身分驗證／日誌／計時／錯誤轉換／CSRF）、用於快取／重試／斷路器的選用流暢式 HTTP 介面（Fluent HTTP Interface）、支援跨分頁同步的 `AuthenticationClient`，以及在連線至多個 Netron 伺服器時使用的多後端連線池。
+`@omnitron-dev/netron-browser` 是專為 Titan 服務打造的**跨框架瀏覽器 RPC 用戶端**。支援雙傳輸協定（HTTP + WebSocket）、型別安全的服務代理、中介軟體管線（驗證 / 記錄 / 計時 / 錯誤轉換 / CSRF）、可選的 Fluent HTTP 介面（提供快取 / 重試 / 斷路器）、具備跨分頁同步功能的 `AuthenticationClient`，以及在連線至多台 Netron 伺服器時使用的多後端集區（multi-backend pool）。
 
-> **適用於任何前端框架。** Vanilla JS、Vue、Svelte、Solid、
-> Angular、Lit、React、Web Workers、Electron 渲染程序 —
-> 只要能 `import` ES 模組的地方皆可使用，不綁定於 React。
-> 若需 React 專用的 Hook／Provider／快取整合，請參閱
-> [netron-react](./react.md) — 它是建構於本套件之上的**選用**層。
+> **適用於任何前端環境。** Vanilla JS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron 轉譯程序 — 只要能 `import` ES 模組的地方皆可使用，並不綁定於 React。
+> 若需 React 專用的 hooks / providers / 快取整合，請參閱 [netron-react](./react.md) — 這是建立於本套件之上的**可選**層。
 >
-> **伺服端**位於 Titan 的 `@omnitron-dev/titan/netron`（包含所有四種傳輸層）。請將此用戶端與該伺服端搭配使用。
+> **伺服器端**位於 Titan 的 `@omnitron-dev/titan/netron` 中（支援全部四種傳輸協定）。請將此用戶端與該伺服器搭配使用。
 
-已依據 `packages/netron-browser/src/` 驗證。
+已根據 `packages/netron-browser/src/` 驗證。
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -58,7 +55,7 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> 快取、更豐富的重試機制與斷路器並**不在**呼叫管線中 — 它們位於透過 `peer.queryFluentInterface(...)` 存取的選用[流暢式 HTTP 介面](#fluent-http-interface--caching-retry-circuit-breaking)中。
+> 快取、進階重試與斷路器並**不在**呼叫管線（invocation pipeline）中 — 它們位於可選的 [Fluent HTTP 介面](#fluent-http-interface--caching-retry-circuit-breaking)中，可透過 `peer.queryFluentInterface(...)` 取得。
 
 ## 快速開始 {#quick-start}
 
@@ -116,9 +113,9 @@ interface NetronClientOptions {
 }
 ```
 
-## 傳輸層 {#transports}
+## 傳輸協定 {#transports}
 
-`createClient` 預設選擇 HTTP。若為二進位 Netron 監聽器，請選擇 `'websocket'`。無論哪種情況，皆須提供絕對基底 URL。
+`createClient` 預設選擇 HTTP。若要連線至二進位 Netron 接聽器（listener），請選擇 `'websocket'`。兩種情況下皆需提供完整的絕對基礎 URL。
 
 ```typescript
 const client = createClient({
@@ -131,14 +128,14 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-直接使用的 HTTP 用戶端僅在用戶端啟用重試且該次呼叫宣告 `idempotent: true` 時，才會對網路失敗進行重試。取消呼叫與期限屆滿會終止該次呼叫。WebSocket 重新連線會開啟新的連線；在已關閉的 Socket 上仍處於等待狀態的呼叫將會被拒絕（reject）。
+直接使用的 HTTP 用戶端只有在用戶端啟用重試且該次呼叫宣告 `idempotent: true` 時，才會在網路失敗時重試。取消（cancellation）與期限（deadline）到期會終止該次呼叫。WebSocket 重新連線會建立新的連線；尚未完成而仍擱置於已關閉 Socket 上的呼叫將會 reject。
 
 ```typescript
 const state = client.getState();
 const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetrics();
 ```
 
-關於連線格式、交握（handshake）、重新連線事件與重試策略，請參閱[傳輸層](./transports.md)。關於每次讀取的快取與去重複（deduplication），請參閱[流暢式 HTTP 介面](#fluent-http-interface--caching-retry-circuit-breaking)。
+有關線格式（wire format）、交握（handshake）、重連事件與重試策略，請參閱[傳輸協定](./transports.md)。有關單次讀取快取與去重（deduplication），請參閱 [Fluent HTTP 介面](#fluent-http-interface--caching-retry-circuit-breaking)。
 
 ## 服務代理 — 型別安全 RPC {#service-proxies--typed-rpc}
 
@@ -160,7 +157,26 @@ for await (const evt of users.subscribe({ tier: 'pro' })) {
 }
 ```
 
-該代理是一個 `Proxy`，會將任何屬性存取解析為對指定服務的 RPC 呼叫。無需程式碼產生 — 只要您共用的 `.d.ts` 型別定義檔即可。
+服務代理是一個 `Proxy`，會將任何屬性存取解析為對指定服務的 RPC 呼叫。無需產生程式碼 — 僅需共用的 `.d.ts` 即可。
+
+為避免在伺服器與用戶端之間重複撰寫字串形式的服務名稱與泛型參數，可直接將來自 `@omnitron-dev/netron-protocol` 的共用 `ServiceDescriptor.of<T>(name, version?)` 傳遞給 `client.service(desc)` 或 `client.invoke(desc, method, args)`：
+
+```typescript
+import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
+import { createClient } from '@omnitron-dev/netron-browser';
+
+interface Catalog {
+  read(id: string): Promise<string>;
+}
+
+const CatalogDesc = ServiceDescriptor.of<Catalog>('Catalog', '1.0.0');
+
+export async function readCatalogItem(url: string, id: string) {
+  const client = createClient({ url, transport: 'http' });
+  await client.connect();
+  return client.service(CatalogDesc).read(id);
+}
+```
 
 ### 服務描述子 {#service-descriptor}
 
@@ -169,11 +185,11 @@ const desc = await client.getServiceDescriptor('users');
 // desc.methods, desc.subscriptions, desc.types, ...
 ```
 
-非常適合用來建構在執行時期檢查服務的通用型 UI。
+適合用於建構會在執行時期檢查服務的通用 UI。
 
 ## 中介軟體管線 {#middleware-pipeline}
 
-中介軟體會在每次呼叫前後執行，分為三個階段：
+中介軟體會圍繞每次呼叫執行，分為三個階段：
 
 ```mermaid
 flowchart LR
@@ -185,7 +201,7 @@ flowchart LR
   Err --> Out
 ```
 
-每個中介軟體都有一個 `priority` — 在同一階段中，數值較低者會先執行。
+每個中介軟體都有一個 `priority` — 同一階段中數值較小者會先執行。
 
 ### 內建中介軟體 {#built-in-middleware}
 
@@ -194,34 +210,42 @@ flowchart LR
 | 中介軟體 | 階段 | 用途 |
 | ---------- | ----- | ------- |
 | `createAuthMiddleware` | pre | 從權杖提供者附加 `Authorization: Bearer ...` |
-| `createLoggingMiddleware` | pre + post + error | 結構化請求／回應日誌記錄 |
-| `createTimingMiddleware` | pre + post | 每次呼叫的耗時指標 |
-| `createErrorTransformMiddleware` | error | 將傳輸層錯誤正規化為一致的格式 |
+| `createLoggingMiddleware` | pre + post + error | 結構化請求與回應記錄 |
+| `createTimingMiddleware` | pre + post | 單次呼叫耗時指標 |
+| `createErrorTransformMiddleware` | error | 將傳輸錯誤正規化為一致的結構 |
 | `createCsrfMiddleware` | pre | 附加 CSRF 雙重提交標頭（Cookie 模式） |
 
-> 這裡**沒有**重試、快取或斷路器中介軟體。
-> 重試是 `HttpClient` 的選項；快取與斷路器則位於[流暢式 HTTP 介面](#fluent-http-interface--caching-retry-circuit-breaking)中。
-> 請參閱[中介軟體 → 非中介軟體](./middleware.md#not-middleware)。
+> 並**沒有**重試、快取或斷路器中介軟體。
+> 重試是 `HttpClient` 的選項；快取與斷路器則位於 [Fluent HTTP 介面](#fluent-http-interface--caching-retry-circuit-breaking)中。
+> 請參閱[中介軟體 → 非中介軟體項目](./middleware.md#not-middleware)。
+
+> `createClient(...)` 回傳的是 `NetronClient`，並不提供 `.use()`。
+> 請直接在 `HttpClient` 或 `WebSocketClient` 上註冊中介軟體。
 
 ```typescript
 import {
+  HttpClient,
   createAuthMiddleware,
   createLoggingMiddleware,
 } from '@omnitron-dev/netron-browser';
 
-client.use(createAuthMiddleware({ tokenProvider: { getToken: () => localStorage.getItem('token') } }));
-client.use(createLoggingMiddleware({ logRequestPayload: false }));
+const http = new HttpClient({ url: 'https://api.example.com' });
+http.use(createAuthMiddleware({ tokenProvider: { getToken: () => localStorage.getItem('token') } }));
+http.use(createLoggingMiddleware({ logRequestPayload: false }));
 ```
 
 ### 自訂中介軟體 {#custom-middleware}
 
-中介軟體是一個單純的 `(ctx, next) => Promise<void>` 函式；透過 `client.use(fn, config?, stage?)` 進行註冊：
+中介軟體是一個單純的 `(ctx, next) => Promise<void>` 函式；可透過 `http.use(fn, config?, stage?)`（或 `ws.use(...)`）進行註冊：
 
 ```typescript
 import {
+  HttpClient,
   type MiddlewareFunction,
   MiddlewareStage,
 } from '@omnitron-dev/netron-browser';
+
+const http = new HttpClient({ url: 'https://api.example.com' });
 
 const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
   const start = performance.now();
@@ -232,14 +256,14 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
   }
 };
 
-client.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
+http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
-關於完整的 Context 結構、階段與註冊規則，請參閱[中介軟體](./middleware.md)。
+完整的上下文（context）結構、階段與註冊規則，請參閱[中介軟體](./middleware.md)。
 
-## 流暢式 HTTP 介面 — 快取、重試、斷路器 {#fluent-http-interface--caching-retry-circuit-breaking}
+## Fluent HTTP 介面 — 快取、重試與斷路器 {#fluent-http-interface--caching-retry-circuit-breaking}
 
-針對 HTTP 傳輸層的呼叫，您可以選擇使用**流暢式介面（Fluent Interface）**，在不更動中介軟體管線的情況下，為每次呼叫加上快取、重試、去重複、逾時等機制。它是透過 HTTP 對等節點（peer）的 `queryFluentInterface<T>(...)` 來存取（僅限 HTTP 傳輸層；WebSocket 無法使用）：
+針對 HTTP 傳輸呼叫，您可以選擇使用 **Fluent 介面**，在不更動中介軟體管線的情況下，為單次呼叫加入快取、重試、去重、逾時等功能。可透過 HTTP peer 的 `queryFluentInterface<T>(...)` 取得（僅限 HTTP 傳輸；WebSocket 並不支援）：
 
 ```typescript
 import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
@@ -255,13 +279,13 @@ const user = await users
   .api.findById('u_42');
 ```
 
-每個可鏈式呼叫的方法（`.cache()`、`.retry()`、`.timeout()`、`.priority()`、`.dedupe()`、`.transform()`、`.fallback()` 等）都會回傳一個可設定的代理；透過 `.api` 存取方法（或直接在代理上呼叫）即可執行。這些設定僅套用至該次呼叫。
+每個可鏈式呼叫的方法（`.cache()`、`.retry()`、`.timeout()`、`.priority()`、`.dedupe()`、`.transform()`、`.fallback()` 等）都會回傳一個可設定的代理；透過 `.api` 存取方法（或直接在代理上呼叫）即可執行。設定僅套用於該次呼叫。
 
-> 流暢式介面的基礎原語（`FluentInterface`、`HttpCacheManager`、`RetryManager`、`QueryBuilder`、`CircuitBreakerOptions`、`CacheOptions`、`RetryOptions`）皆從套件根路徑重新匯出，並與 `@omnitron-dev/netron-http-core` 共用。
+> Fluent 原語（`FluentInterface`、`HttpCacheManager`、`RetryManager`、`QueryBuilder`、`CircuitBreakerOptions`、`CacheOptions`、`RetryOptions`）皆會從套件根目錄重新匯出，並與 `@omnitron-dev/netron-http-core` 共用。
 
 ### 快取 {#caching}
 
-快取是由流暢式介面的 `HttpCacheManager` 提供，而非透過中介軟體。使用 `.cache(...)` 為每次呼叫設定快取：
+快取由 Fluent 介面的 `HttpCacheManager` 提供，而非透過中介軟體實作。請使用 `.cache(...)` 為每次呼叫設定快取：
 
 ```typescript
 // CacheOptions:
@@ -279,7 +303,7 @@ users.invalidate('user:u_42*');
 users.clearCache();
 ```
 
-您可以將共用的 `HttpCacheManager` 附加至對等節點，使其建立的每個流暢式介面都使用相同的快取與統計資料 — 如此您便能依**標籤（tag）**使快取失效（陣列形式的 `invalidate()` 會比對標籤，而非鍵值）：
+可以將共用的 `HttpCacheManager` 附加到 peer 上，讓其建立的每個 Fluent 介面都使用相同的快取與統計資訊 — 並讓您可以依**標籤（tag）**失效快取（`invalidate()` 的陣列形式是比對標籤，而非鍵值）：
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -291,13 +315,13 @@ peer.setCacheManager(cache);
 cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
-> **注意：** `createClient` 的 `http.caching` / `http.cacheTTL` 選項目前沒有作用 — 基本的 `HttpClient` 不會進行快取。若要快取回應，請使用流暢式介面（或 netron-react 的查詢快取 — 請參閱[快取](./caching.md)）。
+> **注意：**`createClient` 的 `http.caching` / `http.cacheTTL` 選項目前尚未啟用 — 基礎 `HttpClient` 不會進行快取。若要快取回應，請使用 Fluent 介面（或 netron-react 的查詢快取 — 請參閱[快取](./caching.md)）。
 
 `LRUCache`（來自 `@omnitron-dev/netron-browser/utils`）是一個通用的有界快取公用程式 — 並非請求快取中介軟體。
 
 ### 重試與斷路器 {#retry--circuit-breaking}
 
-流暢式介面的 `.retry(...)` 接受一個 `RetryOptions`：
+Fluent 的 `.retry(...)` 接受一個 `RetryOptions`：
 
 ```typescript
 // RetryOptions:
@@ -315,7 +339,7 @@ const user = await users
   .api.findById('u_42');
 ```
 
-斷路器是透過 `CircuitBreakerOptions` 在 `RetryManager` 上設定，並附加至對等節點：
+斷路器可透過 `CircuitBreakerOptions` 在 `RetryManager` 上設定，並附加至 peer：
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -333,11 +357,11 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-當斷路器處於開啟（open）狀態時，呼叫會立即失敗並拋出 `TitanError`（`code: ErrorCode.SERVICE_UNAVAILABLE`，訊息為 `"Circuit breaker is open"`），直到冷卻時間（cooldown）結束；冷卻時間結束後會執行一次探測（probe），若成功則關閉斷路器。這裡沒有 `CircuitOpenError` 類別 — 請檢查 `e.code === ErrorCode.SERVICE_UNAVAILABLE`。
+當斷路器處於開啟（open）狀態時，呼叫會快速失敗並拋出 `TitanError`（`code: ErrorCode.SERVICE_UNAVAILABLE`，訊息為 `"Circuit breaker is open"`），直到冷卻時間（cooldown）結束；冷卻結束後會執行一次探測（probe），若成功則關閉斷路器。並沒有 `CircuitOpenError` 類別 — 請檢查 `e.code === ErrorCode.SERVICE_UNAVAILABLE`。
 
-## 身分驗證 {#authentication}
+## 驗證 {#authentication}
 
-實際的類別是 **`AuthenticationClient`**（來自 `@omnitron-dev/netron-browser`）— 並沒有 `AuthManager`。建構一個實例，將其附加至傳輸層用戶端，接著使用 `setAuth()` / `clearAuth()` / `logout()` 來驅動它：
+實際的類別為 **`AuthenticationClient`**（來自 `@omnitron-dev/netron-browser`）— 並沒有 `AuthManager`。請建立一個執行個體、將其附加到傳輸用戶端，然後透過 `setAuth()` / `clearAuth()` / `logout()` 進行控制：
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -361,19 +385,19 @@ await auth.logout();   // POSTs logoutConfig.endpoint if set, then clears state
 auth.clearAuth();      // local-only clear (no server call)
 ```
 
-`AuthenticationClient` 的功能：
+`AuthenticationClient` 功能特性：
 
-- **權杖儲存（Token storage）** — `LocalTokenStorage` / `SessionTokenStorage` / `MemoryTokenStorage`（預設）／ `NoopTokenStorage`（Cookie 模式）。
-- **自動重新整理（Auto-refresh）** — 透過 `refreshConfig` 在權杖過期前排程重新整理；`refreshToken()` 會合併同時發生的並行呼叫。
-- **跨分頁同步（Cross-tab sync）** — 在任一分頁登入／登出時，會同步至所有開啟的分頁（透過 `storage` 事件）。
-- **閒置逾時（Inactivity timeout）** — 在無活動達 N 毫秒後自動執行 `clearAuth()`（`inactivityConfig`）。
-- **事件（Events）** — `auth.on('authenticated' | 'token-refreshed' | 'unauthenticated' | 'error' | 'inactivity', cb)`。
+- **權杖儲存空間** — `LocalTokenStorage` / `SessionTokenStorage` / `MemoryTokenStorage`（預設） / `NoopTokenStorage`（Cookie 模式）。
+- **自動更新（Auto-refresh）** — 透過 `refreshConfig` 在到期前排程更新；`refreshToken()` 會合併同時發生的並行呼叫。
+- **跨分頁同步** — 在單一分頁登入或登出時，會同步傳播至所有已開啟的分頁（透過 `storage` 事件）。
+- **閒置逾時** — 在指定毫秒數無任何操作後自動執行 `clearAuth()`（`inactivityConfig`）。
+- **事件** — `auth.on('authenticated' | 'token-refreshed' | 'unauthenticated' | 'error' | 'inactivity', cb)`。
 
-使用 `auth.getToken()`（同步方法，回傳 `string | undefined`）讀取目前的權杖，並使用 `auth.isAuthenticated()` 檢查狀態。如需完整參考 — 包括儲存後端、權杖傳輸、Cookie 模式 — 請參閱[身分驗證](./auth.md)。
+使用 `auth.getToken()`（同步方法，回傳 `string | undefined`）讀取目前的權杖，並使用 `auth.isAuthenticated()` 檢查驗證狀態。完整參考資料（儲存後端、權杖傳輸方式、Cookie 模式）請參閱[驗證](./auth.md)。
 
 ## 多後端用戶端 {#multi-backend-client}
 
-當應用程式需要與多個 Netron 伺服器通訊時 — 例如一個處理身分驗證、一個處理媒體、一個處理數據分析 — 請將每個後端封裝在 `BackendClient` 中並放入連線池：
+當應用程式需要與多個 Netron 伺服器通訊時 — 例如一個負責身分驗證、一個負責媒體、一個負責分析 — 請將每個伺服器包裝成 `BackendClient` 並將它們放入集區中：
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -402,17 +426,17 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-字串模式是依前綴比對，而非 glob 模式；若需更複雜的比對請使用 `RegExp`。不符合任何規則的呼叫將會導向 `defaultBackend`，而不會拋出錯誤。
+字串模式（pattern）會依前綴（prefix）比對，而非 glob；若需要更複雜的比對規則，請使用 `RegExp`。未符合任何規則的呼叫將會導向 `defaultBackend`，而不會拋出錯誤。
 
 ### 健康檢查 {#health-checks}
 
-`enableHealthChecks`（預設為關閉）與 `healthCheckInterval`（30 秒）會讓連線池定期輪詢其後端。系統不會將流量重新導向離開不健康的後端 — 沒有容錯移轉（failover）對應表，也沒有 `onUnhealthy` 策略；對已停機後端的呼叫會像任何其他呼叫一樣失敗。
+`enableHealthChecks`（預設關閉）與 `healthCheckInterval`（30 秒）會讓集區定期輪詢其後端。系統不會將流量重新導向離開不健康的後端 — 並沒有故障轉移對應表（failover map）或 `onUnhealthy` 策略；發往已停機後端的呼叫會與其他呼叫一樣失敗。
 
-→ 關於路由規則、個別後端驗證與 React Provider，請參閱[多後端](./multi-backend.md)。
+→ 關於路由、各後端驗證以及 React provider，請參閱[多後端](./multi-backend.md)。
 
 ## 錯誤處理 {#errors}
 
-伺服端的 `TitanError` 子類別在用戶端會以相同的類別呈現 — 連線格式會保留建構子名稱與 `code`：
+伺服器端的 `TitanError` 子類別在用戶端會以相同類別接收 — 線格式會保留建構函式名稱與 `code`：
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -431,68 +455,68 @@ try {
 }
 ```
 
-→ 完整的錯誤代碼參考請參閱 [Titan / 錯誤目錄](../../titan/modules/errors-catalog.mdx)。
+→ 完整錯誤碼參考請參閱 [Titan / 錯誤目錄](../../titan/modules/errors-catalog.mdx)。
 
-## 子路徑匯入 {#subpaths}
+## 子路徑 {#subpaths}
 
 | 子路徑 | 內容 |
 | ------- | -------- |
-| `@omnitron-dev/netron-browser` | 完整匯出，包含 `AuthenticationClient` 以及權杖儲存與傳輸層輔助程式 |
+| `@omnitron-dev/netron-browser` | 完整功能，包含 `AuthenticationClient` 以及權杖儲存與傳輸輔助工具 |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`、`HttpClient`、`WebSocketClient`、`BackendPool` |
-| `@omnitron-dev/netron-browser/client/http` | 僅 `HttpClient` |
-| `@omnitron-dev/netron-browser/client/websocket` | 僅 `WebSocketClient` |
+| `@omnitron-dev/netron-browser/client/http` | 僅包含 `HttpClient` |
+| `@omnitron-dev/netron-browser/client/websocket` | 僅包含 `WebSocketClient` |
 | `@omnitron-dev/netron-browser/middleware` | 所有內建中介軟體 |
-| `@omnitron-dev/netron-browser/packet` | 連線格式輔助程式（極少直接使用） |
-| `@omnitron-dev/netron-browser/errors` | `TitanError` 階層鏡像 |
+| `@omnitron-dev/netron-browser/packet` | 線格式輔助工具（很少直接使用） |
+| `@omnitron-dev/netron-browser/errors` | `TitanError` 階層架構鏡像 |
 | `@omnitron-dev/netron-browser/utils` | URL 解析、標頭正規化、`LRUCache` |
 | `@omnitron-dev/netron-browser/types` | 所有公開型別 |
 
-套件中並沒有 `/core`、`/core-tasks`、`/transport` 或 `/routing` 子路徑 — 那些項目描述的是該套件並不存在的結構，依照這些路徑匯入將會解析失敗。它們所指稱的項目皆位於根路徑或 `/client` 之下。同樣地，`AuthenticationClient` 位於根路徑，而非 `/auth` 子路徑之下。
+此套件並不提供 `/core`、`/core-tasks`、`/transport` 或 `/routing` 子路徑 — 那些項目描述的並非本套件實際擁有的結構，引用其中任何一個都會解析失敗。這些名稱對應的功能位於根路徑或 `/client` 之下。同樣地，`AuthenticationClient` 也位於根路徑，而非 `/auth` 子路徑之下。
 
 ## 效能特性 {#performance-characteristics}
 
-| 操作 | 耗時 |
+| 操作 | 成本 |
 | --------- | ---- |
-| 區域網路下的 HTTP RPC | 0.5–2 ms |
-| 連線建立後的 WebSocket RPC | 0.1–0.5 ms |
-| WebSocket 從冷啟動重新連線 | 100 ms – 1 s（視退避策略而定） |
-| 快取呼叫（LRU 命中） | ~0.01 ms（無網路請求） |
-| 每次呼叫的中介軟體額外負擔 | 每個已註冊的中介軟體約 ~0.05 ms |
-| 代理存取 | 每次屬性讀取約 ~0.01 ms |
+| 區域網路（LAN）上的 HTTP RPC | 0.5–2 ms |
+| 連線後的 WebSocket RPC | 0.1–0.5 ms |
+| WS 冷啟動重連 | 100 ms – 1 s（視退避策略而定） |
+| 已快取呼叫（LRU 命中） | 約 0.01 ms（無網路傳輸） |
+| 每次呼叫的中介軟體額外負擔 | 每個已註冊的中介軟體約 0.05 ms |
+| 代理存取 | 每次屬性讀取約 0.01 ms |
 
-套件大小（Bundle）：根路徑匯入經過 gzip 壓縮後約 20–30 kB。使用子路徑匯入可僅打包您實際使用的傳輸層（僅 HTTP 時約 12 kB）。
+套件大小（Bundle）：根匯入經 gzip 壓縮後約 20–30 kB。使用子路徑匯入可僅打包您用到的傳輸協定（僅 HTTP：約 12 kB）。
 
 ## 範例 {#examples}
 
-本套件在 `packages/netron-browser/examples/` 隨附了可執行的範例，涵蓋：
+本套件在 `packages/netron-browser/examples/` 提供可執行的範例，涵蓋：
 
 - 基本 HTTP 用法
 - WebSocket 訂閱
-- 身分驗證流程
+- 驗證流程
 - 多後端路由
 - 自訂中介軟體
 
-## 最佳實踐 {#best-practices}
+## 最佳實務 {#best-practices}
 
-- **使用服務代理，而非原始 `invoke`。** 型別可一路貫穿；重構也更安全。
-- **每個後端建立單一用戶端。** 不要在每次渲染時重新建立 — 請將用戶端視為長生命週期的單例（singleton）。
-- **僅連線設定 `AuthenticationClient` 一次。** 跨分頁同步需要單一實例透過 `storage` 事件共用狀態。
-- **快取冪等的讀取操作，而非寫入操作。** 異動（Mutation）操作應依標籤使快取失效，而非進行快取。
-- **斷路器優先於重試。** 設定了 `circuitBreaker` 的 `RetryManager` 會在每次嘗試前先檢查斷路器，因此已觸發跳脫的斷路器可防止重試迴圈持續衝擊已失效的後端。
-- **明確設定 `timeout`。** 瀏覽器的 fetch 預設幾乎等同於無逾時限制；將逾時表面化為 `TimeoutError` 以提供乾淨的用戶端使用者體驗。
-- **限制重新連線次數。** `maxReconnectAttempts` 可防止分頁在永久性服務中斷後無限期地嘗試連線。
+- **使用服務代理，而非原始 `invoke`。** 型別資訊會完整傳遞，重構時也能維持安全。
+- **每個後端僅建立一個用戶端。** 不要在每次轉譯（render）時重新建立 — 請將用戶端視為長生命週期的單例（singleton）。
+- **僅串接一次 `AuthenticationClient`。** 跨分頁同步需要單一執行個體透過 `storage` 事件共用狀態。
+- **僅快取具冪等性（idempotent）的讀取操作，不要快取寫入操作。** 變更操作（mutation）應依標籤失效快取，而非寫入快取。
+- **斷路器優先於重試。** 設定了 `circuitBreaker` 的 `RetryManager` 會在每次嘗試前先檢查斷路器，讓跳閘（tripped）的斷路器能防止重試迴圈持續衝擊已停機的後端。
+- **明確設定 `timeout`。** 瀏覽器 `fetch` 預設幾乎等同於無逾時限制；將逾時呈現為 `TimeoutError` 能提供更清晰的用戶端使用體驗。
+- **限制重連次數。** `maxReconnectAttempts` 可防止分頁在伺服器永久中斷時無限期地嘗試連線。
 
 ## 反模式 {#anti-patterns}
 
-- **同時將權杖儲存在 Cookie 與 localStorage。** 請擇一使用。跨站情境較適合使用 HttpOnly Cookie；同站應用程式則較適合使用 localStorage + `AuthenticationClient`。
-- **每次呼叫都建立新的用戶端。** 這會讓快取失效、破壞 WebSocket 重新連線，並浪費網路連線資源。
-- **籠統地捕捉 `Error`。** 這會遺失具型別的 `code`；請務必檢查 `instanceof TitanError`。
-- **將 `HttpClient` 的 `retry` 選項與流暢式 `.retry(...)` 疊加使用。** 雙重重試會放大失敗時的負載；請只選擇其中一層。
-- **`maxReconnectAttempts: Infinity`。** 若伺服器真正停機，這會導致每個分頁永遠維持開啟連線嘗試。
+- **同時將權杖儲存在 Cookie 與 localStorage 中。** 請擇一使用。跨網站情境較適合使用 HttpOnly Cookie；同網站應用程式則較適合使用 localStorage 搭配 `AuthenticationClient`。
+- **每次呼叫都建立新的用戶端。** 這會讓快取失效、破壞 WS 重連機制，並浪費連線資源。
+- **泛用性地捕捉 `Error`。** 這會遺失具型別的 `code`；請務必檢查 `instanceof TitanError`。
+- **將 `HttpClient` 的 `retry` 選項與 Fluent `.retry(...)` 疊加使用。** 雙重重試會放大失敗時的負載；請僅選擇其中一層。
+- **`maxReconnectAttempts: Infinity`。** 若伺服器真的停機，所有分頁將會永遠保留開啟的連線嘗試。
 
 ## 延伸閱讀 {#see-also}
 
-- [netron-react](./react.md) — 建構於此用戶端之上的 React Hooks
-- [Titan / Netron](../../titan/netron.md) — 伺服端實作
-- [Titan / 錯誤目錄](../../titan/modules/errors-catalog.mdx) — 具型別的錯誤定義
+- [netron-react](./react.md) — 建構於此用戶端上的 React Hooks
+- [Titan / Netron](../../titan/netron.md) — 伺服器端
+- [Titan / 錯誤目錄](../../titan/modules/errors-catalog.mdx) — 型別化錯誤
 - [Prism](../prism/index.md) — 與此用戶端搭配使用的 UI 元件

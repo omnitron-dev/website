@@ -104,6 +104,7 @@ tokens are generated from the repository class name. See the
 | `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
 | `REDIS_TOKEN` (module-local)           | `Redis`                       |
+| `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
 > `titan-discovery` exports its **own** `REDIS_TOKEN`
 > (`createToken('TitanDiscovery:Redis')`) — it is not the same
@@ -121,11 +122,11 @@ tokens are generated from the repository class name. See the
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
+| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_METADATA_SERVICE_TOKEN` and `EVENT_DISCOVERY_SERVICE_TOKEN`
-> exist internally but are **not** re-exported from the package
-> barrel — their backing services are module-private. The seven
-> tokens above are the public DI surface.
+> `EVENT_DISCOVERY_SERVICE_TOKEN` exists internally but is **not**
+> re-exported from the package barrel. The eight tokens above are the
+> public DI surface.
 
 ### `titan-health` {#titan-health}
 
@@ -146,6 +147,7 @@ tokens are generated from the repository class name. See the
 | -------------------------------- | ----------------------------- |
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient` (named Redis override) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -158,6 +160,19 @@ tokens are generated from the repository class name. See the
 
 `LumenService`, `AccessFilterService` and `LiveEditService` are registered by
 class token in `LumenModule`. See [`titan-lumen`](./lumen.mdx).
+
+### `titan-mailer` {#titan-mailer}
+
+| Token            | Type            |
+| ---------------- | --------------- |
+| `MAILER`         | `MailerService` |
+| `MAILER_OPTIONS` | `MailerOptions` |
+
+### `titan-storage` {#titan-storage}
+
+| Token             | Type             |
+| ----------------- | ---------------- |
+| `STORAGE_ADAPTER` | `StorageAdapter` |
 
 ### `titan-metrics` {#titan-metrics}
 

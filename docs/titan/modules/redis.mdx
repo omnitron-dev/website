@@ -145,7 +145,7 @@ RedisModule.forRootAsync({
 | `connectTimeout`        | `number` (ms)                                                     | `10_000`      |
 | `commandTimeout`        | `number` (ms)                                                     | —             |
 | `keepAlive`             | `number` (ms)                                                     | —             |
-| `maxRetriesPerRequest`  | `number`                                                          | `20`          |
+| `maxRetriesPerRequest`  | `number`                                                          | `3`           |
 | `retryStrategy`         | `(times) => number \| null`                                       | exponential   |
 | `cluster`               | `IRedisClusterOptions`                                            | —             |
 | `sentinels`             | `Array<{ host, port }>`                                           | —             |
@@ -175,7 +175,7 @@ class CartService {
 | Method                                              | Purpose                                          |
 | --------------------------------------------------- | ------------------------------------------------ |
 | `getClient(namespace?)`                             | Get client by namespace                          |
-| `getOrThrow(namespace?)`                            | Get client or throw `NotFoundError`              |
+| `getOrThrow(namespace?)`                            | Get client or throw `TitanError` (`ErrorCode.NOT_FOUND`) |
 | `getOrNil(namespace?)`                              | Get client or return `null`                      |
 | `ping(namespace?)`                                  | Health check; returns `boolean`                  |
 | `isReady(namespace?)`                               | Synchronous ready check                          |
@@ -217,6 +217,19 @@ const allowed = await this.redis.runScript<number>('limit', ['rate:42'], [100]);
 Scripts declared in `RedisModule.forRoot({ scripts: [...] })` are
 preloaded at startup; `runScript()` re-loads automatically if Redis
 evicts the SHA (NOSCRIPT error).
+
+### Operational utilities {#operational-utilities}
+
+`@omnitron-dev/titan-redis` also exports helper functions for safe key
+iteration, pipeline validation and connection checks:
+
+| Export | Purpose |
+| --- | --- |
+| `scanRedisKeys(client, pattern, count?)` | Non-blocking cursor `SCAN` helper (safe replacement for `KEYS`) |
+| `escapeRedisGlob(literal)` | Escape glob metacharacters (`*`, `?`, `[`, `]`, `\`) before constructing a `SCAN` pattern |
+| `assertRedisPipelineResults(results)` | Assert every command in an `ioredis` `pipeline.exec()` / `multi.exec()` batch succeeded and unwrap values |
+| `waitForConnection(client, timeoutMs?)` | Await `'ready'` status with an explicit deadline |
+| `isClientReady` / `isClientAlive` / `isClientConnecting` / `getClientStatus` / `isCluster` | Synchronous connection and topology guards |
 
 ## `RedisManager` — low-level API {#redismanager--low-level-api}
 

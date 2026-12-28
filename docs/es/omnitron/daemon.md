@@ -3,29 +3,29 @@ sidebar_position: 4
 id: "es/omnitron/daemon"
 slug: "/es/docs/omnitron/daemon"
 title: "Demonio"
-description: "El supervisor de ejecución prolongada: su ciclo de vida, estado y superficie RPC."
+description: "El supervisor de larga duración: su ciclo de vida, estado y superficie RPC."
 locale: "es"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "6e0667d490a8d438"
+canonicalSha256: "b3b1ebe167fa0d69"
 ---
 
 # Demonio {#daemon}
 
-El backend da servicio a la CLI, a Console y a la malla. En el modo acoplado predeterminado también es propietario de los procesos de las aplicaciones. La ejecución residente opcional mantiene esos procesos en un propietario independiente para que el backend pueda reemplazarse sin reiniciarlos. Consulta [reemplazo del backend](./backend-handoff.md) para conocer la ventana de mantenimiento inicial, los entornos compatibles, la validación de artefactos y la recuperación.
+El backend da servicio a la CLI, a la Console y a la malla. En el modo acoplado predeterminado también es propietario de los procesos de las aplicaciones. La ejecución residente opcional mantiene esos procesos en un propietario independiente para poder reemplazar el backend sin reiniciarlos. Consulta [reemplazo del backend](./backend-handoff.md) para ver la ventana de mantenimiento inicial, los entornos compatibles, la validación de artefactos y la recuperación.
 
-El ciclo de vida descrito a continuación corresponde al modo acoplado. En el modo residente, la retirada del backend preserva al propietario; un apagado explícito sigue deteniendo las aplicaciones.
+El ciclo de vida siguiente describe el modo acoplado. En el modo residente, la retirada del backend preserva al propietario; un apagado explícito sigue deteniendo las aplicaciones.
 
 Verificado frente a `src/daemon/`:
 
 :::filetree{title="daemon/"}
 - `daemon.ts` — clase principal del demonio
-- `daemon.rpc-service.ts` — servicio expuesto hacia Netron
+- `daemon.rpc-service.ts` — servicio expuesto a Netron
 - `daemon.module.ts` — cableado del módulo de Titan
 - `daemon-client.ts` — cliente RPC tipado (usado por la CLI)
 - `daemon-entry.ts` — punto de entrada independiente
 - `daemon-scheduler.ts` — planificador de tareas periódicas
-- `pid-manager.ts` — bloqueo mediante archivo PID + barrido de actividad
-- `daemon-state-store.service.ts` — almacenamiento de estado transaccional en SQLite
+- `pid-manager.ts` — bloqueo de archivo PID + barrido de actividad
+- `daemon-state-store.service.ts` — almacenamiento transaccional de estado en SQLite
 - `state-store.ts` — instantáneas de aplicaciones e intención de ejecución
 - `execution-owner.ts` — propietario independiente de aplicaciones
 - `backend-supervisor.ts` — guardián del backend
@@ -69,115 +69,118 @@ sequenceDiagram
 
 ## Arranque y diagnóstico de nodos {#startup-and-node-diagnostics}
 
-Un nodo maestro prepara su base de datos del plano de control antes de que Titan inicialice de forma temprana los proveedores. La CLI en primer plano, la CLI desacoplada y la supervisión nativa comparten esta ruta. Una variable `OMNITRON_DATABASE_URL` configurada utiliza la base de datos proporcionada sin crear un contenedor PostgreSQL local. `--no-infra` omite el aprovisionamiento con Docker, pero aun así inicializa el esquema del maestro mediante el ejecutor compartido de migraciones de Kysera. Un nodo esclavo mantiene su ciclo de vida SQLite y no se conecta a PostgreSQL.
+Un nodo maestro prepara su base de datos del plano de control antes de que Titan inicialice los proveedores de forma temprana. La CLI en primer plano, la CLI desacoplada y la supervisión nativa comparten esta ruta. Una variable `OMNITRON_DATABASE_URL` configurada utiliza la base de datos proporcionada sin crear un contenedor local de PostgreSQL. `--no-infra` omite el aprovisionamiento con Docker, pero aun así inicializa el esquema maestro mediante el ejecutor de migraciones compartido de Kysera. Un nodo esclavo mantiene su ciclo de vida con SQLite y no se conecta a PostgreSQL.
 
-Durante el traspaso del backend, esta etapa solo verifica la compatibilidad del esquema; no aprovisiona ni migra. Los fallos de base de datos o de migración detienen el arranque antes de reclamar al propietario residente o publicar los escuchadores, conservando la causa concreta en el diagnóstico de arranque. Prepara los cambios de esquema antes de reemplazar un backend.
+Durante el traspaso del backend, esta etapa solo verifica la compatibilidad del esquema; no aprovisiona ni migra. Los fallos de base de datos o de migración detienen el arranque antes de reclamar al propietario residente o publicar listeners, conservando la causa concreta en el diagnóstico de arranque. Prepara los cambios de esquema antes de reemplazar un backend.
 
-`omnitron up` lanza un demonio desacoplado y libera tanto las referencias del proceso hijo como las del bucle de eventos IPC. La CLI finaliza tras sus comprobaciones de disponibilidad mientras el demonio sigue ejecutándose. La salida `stderr` del arranque se añade al registro de arranque informado por el comando, incluidos los fallos previos a que el RPC esté disponible.
+`omnitron up` inicia un demonio desacoplado y libera tanto las referencias del proceso hijo como las del bucle de eventos de IPC. La CLI finaliza tras sus comprobaciones de disponibilidad mientras el demonio sigue ejecutándose. La salida stderr de arranque se añade al registro de arranque notificado por el comando, incluidos los fallos previos a que el RPC esté disponible.
 
-La API de Nodes expone `getNodeDaemonStatus`, `getNodeDaemonHealth` y `getNodeDaemonMetrics` para cada nodo registrado. Las solicitudes locales utilizan los mismos lectores en vivo del demonio que la CLI; las solicitudes remotas utilizan la malla autenticada. `reachable: false` incluye el motivo del fallo y ninguna respuesta. No es un veredicto de salud, y un fallo remoto nunca recurre a los datos del nodo local.
+La API de Nodes expone `getNodeDaemonStatus`, `getNodeDaemonHealth` y `getNodeDaemonMetrics` para cada nodo registrado. Las solicitudes locales utilizan los mismos lectores del demonio en vivo que la CLI; las solicitudes remotas utilizan la malla autenticada. `reachable: false` incluye el motivo del fallo y ninguna respuesta. No es un veredicto de salud, y un fallo remoto nunca recurre a los datos del nodo local.
 
 ### Apagado durante el arranque {#shutdown-during-startup}
 
-El demonio registra la limpieza antes de que Titan instale sus manejadores de señales. Si llega `SIGTERM` o `SIGINT` durante el arranque, deja de iniciar nuevas fases de arranque y pilas habilitadas. La primera tarea de apagado de Titan espera a que finalice la operación de arranque actual y cualquier generación o reinicio del monitor de salud en curso antes de que la limpieza cierre sus recursos. El plazo límite de apagado existente de Titan sigue aplicándose: una operación que no puede finalizar se informa como un fallo de apagado, no como una limpieza exitosa.
+El demonio registra la limpieza antes de que Titan instale sus manejadores de señales. Si llega `SIGTERM` o `SIGINT` durante el arranque, deja de iniciar nuevas fases de arranque y pilas habilitadas. La primera tarea de apagado de Titan espera a que la operación de arranque actual y cualquier creación o reinicio en curso del monitor de salud finalicen antes de que la limpieza cierre sus recursos. El plazo límite de apagado existente de Titan sigue aplicándose: una operación que no puede finalizar se notifica como un fallo de apagado, no como una limpieza exitosa.
 
-Un arranque interrumpido no anuncia `daemon.started` ni la disponibilidad de un backend de reemplazo. El diagnóstico de arranque sigue siendo un error si una operación real falló mientras el apagado estaba pendiente. Las aplicaciones de un propietario residente siguen ejecutándose cuando solo termina su backend; `omnitron down` explícito sigue solicitando el apagado de las aplicaciones. La monitorización del bucle de eventos y el manejador de señales de recarga se desechan junto con el backend.
+Un arranque interrumpido no anuncia `daemon.started` ni la disponibilidad de un backend de reemplazo. El diagnóstico de arranque sigue siendo un error si una operación real falló mientras el apagado estaba pendiente. Las aplicaciones de un propietario residente continúan ejecutándose cuando solo termina su backend; un `omnitron down` explícito sigue solicitando el apagado de las aplicaciones. La monitorización del bucle de eventos y el manejador de la señal de recarga se desechan junto con el backend.
 
 ## Gestor de PID — `pid-manager.ts` {#pid-manager--pid-managerts}
 
 Es propietario del archivo de bloqueo del demonio `~/.omnitron/daemon.pid`. Responsabilidades:
 
-- **Adquirir** al arrancar: escribir `process.pid` en el archivo con una apertura exclusiva. Si el archivo existe y el PID que contiene sigue vivo, abortar.
-- **Verificación de firma.** El archivo contiene una firma de inicio de proceso (PID + huella de hora de inicio). Un PID obsoleto con el mismo valor numérico que un nuevo proceso reciclado se detecta y se trata como muerto.
-- **Barrido de actividad.** Una comprobación periódica garantiza que el propietario del bloqueo siga vivo; lo reclama si el titular se ha bloqueado sin liberarlo.
+- **Adquirir** al arrancar: escribe `process.pid` en el archivo con una apertura exclusiva. Si el archivo existe y el PID en su interior sigue vivo, aborta.
+- **Verificación de firma.** El archivo contiene una firma de inicio de proceso (huella de PID + hora de inicio). Un PID obsoleto con el mismo valor numérico que un nuevo proceso reciclado se detecta y se trata como muerto.
+- **Barrido de actividad.** Una comprobación periódica asegura que el propietario del bloqueo sigue vivo; lo reclama si el titular ha fallado sin liberarlo.
 - **Liberar** ante `SIGTERM` / `SIGINT` / salida normal.
 
 Cuando `omnitron up` informa "daemon already running", esta es la comprobación que se ha disparado.
 
 ## Almacén de estado — `state-store.ts` {#state-store--state-storets}
 
-Persiste la intención del demonio en una fila clave/valor **respaldada por SQLite** (`DaemonStateStore`, clave `state_kv` `orchestrator:persisted-state`) ubicada junto con las demás superficies de estado del demonio (bloqueo PID, registro de proyectos, registro de nodos, índice de copias de seguridad). Las transacciones en modo WAL de SQLite eliminan el riesgo de escritura parcial frente al cual protegía la receta heredada de JSON con `fsync` + renombrado atómico. Las escrituras se serializan mediante una cadena de promesas interna para que las llamadas consecutivas a `save()` nunca se intercalen; los llamadores utilizan una API síncrona y la escritura real se espera en segundo plano.
+Persiste la intención del demonio en una fila clave/valor **respaldada por SQLite** (`DaemonStateStore`, clave `orchestrator:persisted-state` en `state_kv`) ubicada junto con las demás superficies de estado del demonio (bloqueo de PID, registro de proyectos, registro de nodos, índice de copias de seguridad). Las transacciones en modo WAL de SQLite eliminan el riesgo de escritura parcial contra el que protegía la receta heredada de JSON con `fsync` + renombrado atómico. Las escrituras se serializan mediante una cadena de promesas interna para que las llamadas consecutivas a `save()` nunca se intercalen; los invocadores usan una API síncrona y la escritura real se espera en segundo plano.
 
 Cada entrada de aplicación persistida registra `name`, `pid`, `status`, `mode` (`classic` | `bootstrap`), `startedAt`, `restarts` y `port`:
 
-| Modo        | Cuándo                                                                  | Disposición                                         |
-| ----------- | ----------------------------------------------------------------------- | --------------------------------------------------- |
-| `classic`   | La aplicación se lanzó mediante el lanzador clásico (bifurcación única) | Un PID + estado por aplicación                      |
-| `bootstrap` | La aplicación se lanzó mediante el supervisor PM (por proceso)          | PID + estado por proceso; la aplicación padre agrega |
+| Modo        | Cuándo                                                    | Disposición                                            |
+| ----------- | ------------------------------------------------------- | ------------------------------------------------------ |
+| `classic`   | La aplicación se inició mediante el lanzador clásico (fork único) | Un PID + estado por aplicación                       |
+| `bootstrap` | La aplicación se inició mediante el supervisor PM (por proceso) | PID + estado por proceso, la aplicación padre agrega  |
 
-**Migración heredada.** En el primer arranque del código respaldado por SQLite, si existe un antiguo `~/.omnitron/state.json` se lee una sola vez, se migra a la fila de SQLite y se desvincula. Después de eso, el archivo JSON no vuelve a aparecer nunca.
+**Migración heredada.** En el primer arranque del código respaldado por SQLite, si existe un antiguo `~/.omnitron/state.json`, se lee una vez, se migra a la fila de SQLite y se desvincula. Después de eso, el archivo JSON no vuelve a aparecer.
 
-El estado se persiste en cada transición de estado (arranque, detención, fallo inesperado, reinicio). Una caída del propio demonio deja la fila en un estado coherente: en el siguiente arranque, el demonio se rehidrata y relanza lo que estuviera ejecutándose.
+El estado se persiste en cada transición de estado (inicio, detención, fallo, reinicio). Una caída del propio demonio deja la fila en un estado coherente; en el siguiente arranque, el demonio se rehidrata y relanza lo que estuviera ejecutándose.
 
-### Permisos de archivos y bloqueos de SQLite {#file-permissions-and-sqlite-locks}
+### Permisos de archivo y bloqueos de SQLite {#file-permissions-and-sqlite-locks}
 
-El estado, los certificados de recuperación y el diario de registros usan directorios (`0700`) y archivos (`0600`) exclusivos del propietario en sistemas POSIX. Las comprobaciones de permisos sobre una base de datos SQLite abierta inspeccionan los metadatos sin abrir ni cerrar otro descriptor. Cerrar cualquier descriptor para el mismo inodo puede cancelar los bloqueos SQLite del proceso, incluso cuando el descriptor se abrió únicamente para restringir permisos ([guía sobre bloqueos de SQLite](https://www.sqlite.org/howtocorrupt.html#_posix_advisory_locks_canceled_by_a_separate_thread_doing_close_)).
+El estado, los certificados de recuperación y el diario de registros utilizan directorios solo para el propietario (`0700`) y archivos (`0600`) en sistemas POSIX. Las comprobaciones de permisos sobre una base de datos SQLite abierta inspeccionan los metadatos sin abrir ni cerrar otro descriptor. Cerrar cualquier descriptor para el mismo inodo puede cancelar los bloqueos SQLite del proceso, incluso cuando el descriptor se abrió únicamente para restringir permisos ([guía de bloqueo de SQLite](https://www.sqlite.org/howtocorrupt.html#_posix_advisory_locks_canceled_by_a_separate_thread_doing_close_)).
 
-Si es necesario reparar permisos existentes, Omnitron realiza la operación sin seguimiento de enlaces y con comprobación de propietario en un proceso Node independiente de corta duración y verifica el resultado. Las bases de datos que ya son privadas no necesitan ningún subproceso. Los enlaces simbólicos y los enlaces duros adicionales se rechazan. La protección equivalente en Windows depende de las ACL del sistema operativo; los modos POSIX no establecen el control de acceso en Windows.
+Si es necesario reparar los permisos existentes, Omnitron realiza la operación sin seguimiento de enlaces y con comprobación de propietario en un proceso Node independiente de corta duración y verifica el resultado. Las bases de datos que ya son privadas no necesitan un subproceso. Los enlaces simbólicos y los enlaces duros adicionales son rechazados. La protección equivalente en Windows depende de las ACL del sistema operativo; los modos POSIX no establecen el control de acceso en Windows.
 
-Utiliza la API de copia de seguridad en línea de SQLite para bases de datos activas. No copies, reemplaces ni elimines los archivos WAL/SHM de una base de datos activa. Un estado de recuperación mantenido en memoria no es prueba suficiente para la activación: las transiciones de esquema requieren un certificado actual y legible de forma duradera que identifique al backend y al propietario en ejecución. `pnpm --filter @omnitron-dev/omnitron test:private-storage` comprueba la exclusión de escritores entre procesos, los lectores repetidos, la visibilidad confirmada y los permisos de archivos frente al entorno de ejecución compilado; la compilación de CI lo ejecuta antes de aceptar cambios.
+Utiliza la API de copia de seguridad en línea de SQLite para bases de datos en vivo. No copies, reemplaces ni elimines los archivos WAL/SHM de una base de datos en vivo. Un estado de recuperación mantenido en memoria no es evidencia suficiente para la activación: las transiciones de esquema requieren un certificado actual y legible de forma duradera que identifique al backend y al propietario en ejecución. `pnpm --filter @omnitron-dev/omnitron test:private-storage` comprueba la exclusión de escritores entre procesos, los lectores repetidos, la visibilidad confirmada y los permisos de archivo frente al tiempo de ejecución compilado; la compilación de CI lo ejecuta antes de aceptar cambios.
 
 ## Planificador del demonio — `daemon-scheduler.ts` {#daemon-scheduler--daemon-schedulerts}
 
 Un pequeño conjunto de trabajos periódicos registrados en `titan-scheduler` y vinculados al ciclo de vida del demonio. `registerDaemonJobs()` conecta:
 
-| Trabajo              | Cadencia                                                | Notas                                                                      |
-| -------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `metrics-collection` | `monitoring.metrics.interval` (predeterminado 5 s)      | Sondea el estado de las aplicaciones y lo registra mediante `titan-metrics` |
-| `log-rotation`       | 60 s                                                    | `LogManager.checkRotation`                                                 |
-| `session-cleanup`    | 5 min                                                   | Solo maestro (requiere el servicio de autenticación / PG)                  |
-| `alert-evaluation`   | `monitoring.healthCheck.interval` (predeterminado 15 s) | Solo maestro (requiere PG)                                                 |
-| `fleet-heartbeat`    | `monitoring.healthCheck.interval` (predeterminado 15 s) | Solo maestro (requiere PG)                                                 |
+| Trabajo              | Cadencia                                                       | Notas                                                             |
+| -------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `metrics-collection` | `monitoring.metrics.interval` (predeterminado 5 s)             | Sondea el estado de las aplicaciones, registra mediante `titan-metrics` |
+| `log-rotation`       | 60 s                                                           | `LogManager.checkRotation`                                        |
+| `session-cleanup`    | 5 min                                                          | Solo maestro (requiere el servicio de autenticación / PG)         |
+| `alert-evaluation`   | `monitoring.healthCheck.interval` (predeterminado 15 s)        | Solo maestro (requiere PG)                                        |
+| `fleet-heartbeat`    | `monitoring.healthCheck.interval` (predeterminado 15 s)        | Solo maestro (requiere PG)                                        |
 
 Los trabajos exclusivos del maestro se omiten en una configuración independiente de un solo nodo donde los servicios de autenticación / alertas / flota no están conectados.
 
 ## Configuración del demonio {#daemon-configuration}
 
-La propia configuración del demonio (no la configuración del proyecto / ecosistema) reside en el objeto `DEFAULT_DAEMON_CONFIG` — la mayoría de los operadores nunca la tocan. Valores:
+La configuración propia del demonio (no la configuración del proyecto o del ecosistema) reside en el objeto `DEFAULT_DAEMON_CONFIG`; la mayoría de los operadores nunca la modifican. Valores:
 
-| Campo                                | Predeterminado                                  |
-| ------------------------------------ | ----------------------------------------------- |
-| `socketPath`                         | `~/.omnitron/daemon.sock`                       |
-| `port` (TCP)                         | `9700`                                          |
-| `host` (TCP)                         | `127.0.0.1`                                     |
-| `httpPort`                           | `9800`                                          |
-| `pidFile`                            | `~/.omnitron/daemon.pid`                        |
-| `stateFile`                          | `~/.omnitron/state.json`                        |
-| `logDir`                             | `~/.omnitron/logs`                              |
-| `role`                               | `master`                                        |
-| `cluster.enabled`                    | `false`                                         |
-| `cluster.discovery`                  | `postgres`                                      |
-| `cluster.leaseTtlMs`                 | `15 000 ms`                                     |
-| `cluster.heartbeatInterval`          | `2 000 ms`                                      |
-| `secrets.provider`                   | `file`                                          |
-| `secrets.path`                       | `~/.omnitron/secrets.enc`                       |
-| `healthMonitor.intervalMs`           | `60 000` (1/min)                                |
-| `healthMonitor.concurrency`          | `20`                                            |
-| `healthMonitor.offlineTimeoutMs`     | `90 000`                                        |
-| `healthMonitor.retentionDays`        | `90` (historial de disponibilidad)              |
-| `healthMonitor.uptimeIntervalMs`     | `86 400 000` (24 h por segmento de barra)       |
+| Campo                                | Valor predeterminado                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------- |
+| `socketPath`                         | `~/.omnitron/daemon.sock`                                                  |
+| `port` (TCP)                         | `9700`                                                                     |
+| `host` (TCP)                         | `127.0.0.1`                                                                |
+| `httpPort`                           | `9800`                                                                     |
+| `pidFile`                            | `~/.omnitron/daemon.pid`                                                   |
+| `stateFile`                          | `~/.omnitron/state.json`                                                   |
+| `logDir`                             | `~/.omnitron/logs`                                                         |
+| `role`                               | `master`                                                                   |
+| `cluster.enabled`                    | `false`                                                                    |
+| `cluster.discovery`                  | `postgres`                                                                 |
+| `cluster.clusterId`                  | `'default'`                                                                |
+| `cluster.leaseTtlMs`                 | `15 000 ms`                                                                |
+| `cluster.heartbeatInterval`          | `2 000 ms`                                                                 |
+| `secrets.provider`                   | `file` (bóveda en vivo en SQLite `daemon-state.db`)                        |
+| `secrets.path`                       | `~/.omnitron/secrets.enc` (ruta de importación heredada)                   |
+| `healthMonitor.intervalMs`           | `60 000` (1/min)                                                           |
+| `healthMonitor.concurrency`          | `20`                                                                       |
+| `healthMonitor.offlineTimeoutMs`     | `90 000`                                                                   |
+| `healthMonitor.startupTimeoutMs`     | `120 000`                                                                  |
+| `healthMonitor.pingEnabled`          | `true` (`pingTimeout` `5 000`, `sshTimeout` `10 000`, `omnitronCheckTimeout` `15 000`) |
+| `healthMonitor.retentionDays`        | `90` (historial de disponibilidad)                                         |
+| `healthMonitor.uptimeIntervalMs`     | `86 400 000` (24 h por segmento de barra)                                  |
 
-Anúlalo mediante marcas de la CLI en `omnitron up` o mediante el archivo de configuración del demonio (avanzado — no forma parte de la configuración del ecosistema del proyecto).
+Anula estos valores mediante opciones de CLI en `omnitron up` o mediante el archivo de configuración del demonio (avanzado; no forma parte de la configuración del ecosistema del proyecto).
 
-### Límites de solicitudes de Console {#console-request-limits}
+### Límites de solicitudes de la Console {#console-request-limits}
 
-El demonio comparte un limitador de Netron entre HTTP y WebSocket. Configura `requestRateLimit` en los ajustes del demonio. Sus valores predeterminados son 3 000 solicitudes por cliente y 6 000 en total por ventana de 60 segundos. Cambiar de transporte o abrir otra pestaña consume la misma asignación. El ajuste heredado `httpRateLimit` cubre ambos escuchadores. Si existen ambos ajustes, `requestRateLimit` tiene prioridad.
+El demonio comparte un único limitador de Netron entre HTTP y WebSocket. Configura `requestRateLimit` en los ajustes del demonio. Sus valores predeterminados son 3000 solicitudes por cliente y 6000 en total por ventana de 60 segundos. Cambiar de transporte o abrir otra pestaña consume la misma cuota. El ajuste heredado `httpRateLimit` cubre ambos listeners. Si existen ambos ajustes, `requestRateLimit` tiene prioridad.
 
-La puerta de enlace de Console sobrescribe `X-Forwarded-For` y `X-Real-IP` en HTTP y WebSocket. Con el valor predeterminado `trustProxy: false`, los clientes detrás del mismo proxy comparten la asignación de su dirección de socket. Establece `trustProxy: true` solo cuando el acceso a los escuchadores aguas arriba esté restringido a ese proxy de confianza. El socket Unix administrativo local tiene su propio límite de acceso del sistema operativo. [Presupuestos de solicitudes de Netron](../titan/netron/transports.md#share-a-request-budget-across-http-and-websocket)
+La pasarela de la Console sobrescribe `X-Forwarded-For` y `X-Real-IP` en HTTP y WebSocket. Con el valor predeterminado `trustProxy: false`, los clientes detrás del mismo proxy comparten la cuota de su dirección de socket. Establece `trustProxy: true` solo cuando el acceso a los listeners de origen esté restringido a ese proxy de confianza. El socket Unix administrativo local tiene su propio límite de acceso del sistema operativo. [Presupuestos de solicitudes de Netron](../titan/netron/transports.md#share-a-request-budget-across-http-and-websocket)
 
 ## Superficie RPC — servicio `OmnitronDaemon` {#rpc-surface--omnitrondaemon-service}
 
 El daemon registra `@Service({ name: 'OmnitronDaemon' })` en
-el bus de Netron. Verificado a partir de
+el bus de Netron. Verificado en
 [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
-El daemon comprueba estos roles en cada solicitud.
+El daemon comprueba estos roles para cada solicitud.
 
-| Rol          | Miembros                             | Métodos                                                                 |
+| Rol         | Miembros                              | Métodos                                                                 |
 | ------------ | ------------------------------------ | ----------------------------------------------------------------------- |
-| Lectura del plano de control | `viewer`, `operator`, `admin`, `service_role` autenticado | `list`, `getApp`, `status`, `getMetrics`, `getHealth`, `getLogs`, `inspect`, `inspectInstalledArtifacts`, `getDependencyGraph`, `getWatchStatus` |
+| Lectura del plano de control | `viewer`, `operator`, `admin`, `service_role` autenticado | `list`, `getApp`, `status`, `getMetrics`, `getHealth`, `getLogs`, `inspect`, `inspectInstalledArtifacts`, `getDependencyGraph`, `getWatchStatus`, `inspectSourceWatch` |
 | Operación del plano de control | `operator`, `admin`, `service_role` autenticado | `getEnv` (valores censurados), `attestApplicationOwner` |
-| `operator`   | `operator`, `admin`                  | `startApp`, `startAll`, `stopApp`, `stopAll`, `restartApp`, `restartAfterChange`, `restartAll`, `reloadApp`, `scale`, `enableWatch`, `disableWatch` |
+| `operator`   | `operator`, `admin`                  | `startApp`, `startAll`, `stopApp`, `stopAll`, `restartApp`, `restartAfterChange`, `restartAll`, `reloadApp`, `scale`, `enableWatch`, `disableWatch`, `suspendSourceWatch`, `resumeSourceWatch` |
 | `admin`      | solo `admin`                         | `shutdown`, `reloadConfig`, `setMetricsEnabled`, `exec`, `revealEnv` |
 | anónimo      | cualquiera con acceso al socket      | `ping` (allowAnonymous) |
 
@@ -195,25 +198,25 @@ El daemon comprueba estos roles en cada solicitud.
 | `restartAfterChange({ name, generation, definitionRevision })`   | `SourceRefreshReceipt`           |
 | `restartAll()`                                                  | `ProcessInfoDto[]`               |
 | `reloadApp({ name })`                                           | `ProcessInfoDto`                 |
-| `scale({ name, process, instances })`                                    | `ProcessInfoDto`                 |
+| `scale({ name, process, instances })`                           | `ProcessInfoDto`                 |
 
 `scale` requiere un proceso de pool declarado explícitamente y un entero seguro positivo.
-Devuelve el `ProcessInfoDto` existente; lee `processes` para consultar las
-`instances` observadas del pool seleccionado y `declaredInstances` sin cambios. El redimensionamiento dura hasta
-el reinicio y deja habilitado el escalado automático. El propietario aplica los límites
-configurados del pool y debe anunciar `processPoolResize@1`; un propietario anterior
+Devuelve el `ProcessInfoDto` existente; lee `processes` para consultar las `instances`
+observadas del pool seleccionado y `declaredInstances` sin cambios. El redimensionamiento dura hasta el
+reinicio y deja habilitado el escalado automático. El propietario aplica los límites configurados
+del pool y debe anunciar `processPoolResize@1`; un propietario más antiguo
 rechaza la operación antes de realizar mutaciones. Esta capacidad opcional no impide una actualización
 del backend cuando el propietario permanece sin cambios.
 
-`restartAfterChange` es la operación automática de actualización de código fuente usada por el modo
-de observación del SDK. Proporciona el nombre canónico de la aplicación, la generación y la revisión
-de declaración observadas en `getWatchStatus()`. El propietario de ejecución debe anunciar
-`sourceRefresh@1`; rechaza vinculaciones obsoletas, observaciones deshabilitadas y aplicaciones de versión
-fijada antes de reiniciar. La respuesta es el `SourceRefreshReceipt` exacto del propietario:
+`restartAfterChange` es la operación automática de actualización de código fuente utilizada por el modo
+de vigilancia del SDK. Proporciona el nombre canónico de la aplicación, la generación y la revisión de declaración
+observadas en `getWatchStatus()`. El propietario de ejecución debe anunciar
+`sourceRefresh@1`; rechaza enlaces obsoletos, vigilancia deshabilitada y aplicaciones de lanzamiento
+fijado antes de reiniciar. La respuesta es el `SourceRefreshReceipt` exacto del propietario:
 `{ process, source }`. `process` confirma una nueva generación en línea;
-`source` incluye esa misma generación con su `name`, `directory` y
-`definitionRevision`. No debe sustituirse esta confirmación por una lectura posterior del
-inventario. Una compilación exitosa por sí sola no demuestra que una aplicación
+`source` transporta esa misma generación con su `name`, `directory` y
+`definitionRevision`. Una lectura posterior del inventario no debe sustituir a este
+acuse de recibo. Una compilación exitosa por sí sola no demuestra que una aplicación
 la haya cargado. Las sondas de salud de la aplicación permanecen separadas del recibo de actualización.
 
 #### Inspección (`viewer`) {#inspection-viewer}
@@ -232,24 +235,24 @@ la haya cargado. Las sondas de salud de la aplicación permanecen separadas del 
 | `inspectSourceWatch({ name })` | La observación de código fuente actual de la aplicación y el último recibo del propietario |
 | `getWatchStatus()`                                              | `{ enabled, watching, apps: WatchedApplication[] }` |
 
-#### Inspección del propietario y del entorno {#owner-and-environment-inspection}
+#### Inspección de propietario y entorno {#owner-and-environment-inspection}
 
 `attestApplicationOwner({ owner: { id, pid, startedAt }, epoch })` devuelve la
-marca de compilación limpia del propietario observado. El nodo comprueba su concesión activa de
-controlador. Para un propietario heredado, verifica el proceso supervisado y el entorno de ejecución sellado
-antes de volver a comprobar la concesión. El sondeo normal de estado no realiza ningún escaneo en disco.
-Consulta [admisión de versiones de la aplicación](./releases.md#build-and-inspect).
+marca de compilación limpia del propietario observado. El nodo comprueba su concesión activa
+de controlador. Para un propietario heredado, verifica el proceso supervisado y el entorno de ejecución sellado
+antes de comprobar la concesión de nuevo. El sondeo de estado normal no realiza ningún escaneo de disco.
+Consulta [admisión de lanzamientos de aplicaciones](./releases.md#build-and-inspect).
 
 `getEnv({ name })` devuelve valores de entorno censurados. `revealEnv({ name })`
-requiere un administrador y entrega los valores en claro únicamente después de que la base de datos de auditoría
+requiere un administrador y libera los valores en claro solo después de que la base de datos de auditoría
 confirme la escritura. Un nodo sin almacenamiento de auditoría aún puede devolver valores censurados.
 
-#### Control de observación (`operator`) {#watch-control-operator}
+#### Control de vigilancia (`operator`) {#watch-control-operator}
 
 | Método                                                          | Devuelve                         |
 | --------------------------------------------------------------- | -------------------------------- |
 | `enableWatch({ apps? })`                                        | `{ watching: WatchedApplication[] }` |
-| `suspendSourceWatch` | Suspende la observación de una aplicación y devuelve su recibo |
+| `suspendSourceWatch` | Retiene la observación para una aplicación y devuelve su recibo |
 | `resumeSourceWatch` | Restaura el registro identificado por ese recibo |
 | `disableWatch()`                                                | `{ success: boolean }`           |
 
@@ -273,13 +276,13 @@ confirme la escritura. Un nodo sin almacenamiento de auditoría aún puede devol
 | --------------------------------------------------------------- | -------------------------------- |
 | `exec({ name, service, method, args })`                         | `unknown` (lo que devuelva el método invocado) |
 
-`exec` es la vía por la que se enruta `omnitron exec api users findById u_42`.
+`exec` es aquello a través de lo cual se enruta `omnitron exec api users findById u_42`.
 Está **restringido a administradores** — invocar métodos arbitrarios en una
 aplicación gestionada es una operación privilegiada.
 
 ## Flujo de autenticación {#auth-flow}
 
-La autenticación se divide intencionadamente entre transportes:
+La autenticación se divide intencionalmente entre transportes:
 
 ```mermaid
 flowchart LR
@@ -298,8 +301,8 @@ flowchart LR
 ```
 
 La omisión de autenticación en el socket Unix es **deliberada**: el modo de archivo `0o600`
-significa que solo el UID del daemon puede abrirlo. Si el sistema operativo confía en que
-puedas escribir en el socket, el daemon confía en la solicitud. TCP y HTTP
+significa que solo el UID del daemon puede abrirlo. Si el sistema operativo confía en ti para
+escribir en el socket, el daemon confía en la solicitud. TCP y HTTP
 siempre requieren JWT.
 
 ## Cliente del daemon — `daemon-client.ts` {#daemon-client--daemon-clientts}
@@ -324,167 +327,173 @@ try {
 ```
 
 Los clientes TCP locales y de flota comparten la gestión del ciclo de vida de la conexión. Las llamadas
-concurrentes comparten un mismo intento de conexión; los identificadores de servicio retenidos se reconectan tras
-el reemplazo del backend. La conexión, la accesibilidad y el cierre tienen límites separados.
-Una respuesta perdida en tránsito rechaza la llamada sin reintentarla. Consulta
+concurrentes comparten un único intento de conexión; los manejadores de servicio retenidos se reconectan tras
+el reemplazo del backend. La conexión, la accesibilidad y el desmontaje tienen límites separados.
+Una respuesta perdida en tránsito rechaza la llamada sin reproducirla. Consulta
 [clientes RPC de larga duración](./backend-handoff.md#long-lived-rpc-clients) antes de
-actualizar una aplicación que retenga un cliente entre reemplazos del backend.
+actualizar una aplicación que retiene un cliente entre reemplazos de backend.
 
-## Reinicio automático y retroceso {#auto-restart-and-backoff}
+## Reinicio automático y espera exponencial {#auto-restart-and-backoff}
 
-Las aplicaciones heredan la configuración de `supervision` del ecosistema. Sobrescríbela para
-una aplicación con `apps[].restartPolicy`. De forma predeterminada, pueden iniciarse hasta cinco reinicios
-automáticos en una ventana móvil de 60 segundos. El primer reintento espera 1 s. Los reintentos
-posteriores en la misma ventana usan retroceso exponencial de hasta 30 s.
+Las aplicaciones heredan la configuración de `supervision` del ecosistema. Anúlala para
+una aplicación con `apps[].restartPolicy`. Por defecto, pueden iniciarse hasta cinco reinicios automáticos
+en una ventana móvil de 60 segundos. El primer reintento espera 1 s. Los reintentos
+posteriores en la misma ventana utilizan espera exponencial de hasta 30 s.
 Establece `maxRestarts: 0` o `enabled: false` en la política de reinicio de la aplicación para
 deshabilitar los reintentos automáticos.
 
 Si un script clásico agota sus reintentos y vuelve a fallar, el propietario lo marca como
 `crashed`, emite `app:escalated` y espera diez minutos antes de intentarlo de nuevo
-con un presupuesto renovado. En el caso de hijos supervisados por Titan, un presupuesto agotado
+con un presupuesto renovado. Para los procesos hijos supervisados por Titan, un presupuesto agotado
 finaliza la recuperación automática de ese hijo. Un fallo crítico de un hijo escala
-hasta su supervisor.
+a su supervisor.
 
-Usa `omnitron stop <app>` durante el retroceso o el enfriamiento para cancelar el lanzamiento
+Usa `omnitron stop <app>` durante la espera o el enfriamiento para cancelar el lanzamiento
 pendiente. La aplicación permanece detenida hasta que se solicite un nuevo inicio. Cuando estés listo, ejecuta
 `omnitron start <app>`. Para una pila detenida, usa
-`omnitron stack start <project> <stack>` para restaurar sus aplicaciones en conjunto.
+`omnitron stack start <project> <stack>` para restaurar sus aplicaciones conjuntamente.
 
 ## Escenarios de fallo {#failure-scenarios}
 
-| Escenario                                 | Qué hace el daemon                                                |
+| Escenario                                  | Qué hace el daemon                                              |
 | ----------------------------------------- | ----------------------------------------------------------------- |
-| La aplicación clásica finaliza durante una detención solicitada | Marca la aplicación como detenida            |
-| La aplicación clásica finaliza inesperadamente | Registra la salida y aplica la política de reinicio configurada |
-| El proceso hijo se bloquea (sin latido)   | La sonda de salud falla; reinicia tras el período de gracia       |
-| El propio daemon falla                    | systemd / launchd lo reinicia; el estado persistido en SQLite se rehidrata |
-| El PID del archivo de bloqueo sigue vivo pero el daemon está bloqueado | `omnitron kill` elimina el bloqueo de forma forzada |
-| Dos `omnitron up` compiten entre sí       | El segundo pierde el bloqueo de PID; finaliza con error           |
-| Fallo de almacenamiento al persistir el estado | Registra a nivel de error; el estado en memoria continúa; el siguiente volcado reintenta |
-| Disco lleno                               | La persistencia del estado y los registros fallan de forma explícita |
-| División del clúster (cluster.enabled)    | Ambos lados pueden elegir un líder; un `step-down` manual lo resuelve |
+| La aplicación clásica sale durante una detención solicitada | Marca la aplicación como detenida                                            |
+| La aplicación clásica sale inesperadamente            | Registra la salida y aplica la política de reinicio configurada           |
+| El proceso hijo se cuelga (sin latido)        | La sonda de salud falla; reinicia tras el período de gracia                    |
+| El propio daemon se bloquea                     | systemd / launchd lo relanza; el estado persistido en SQLite se rehidrata     |
+| El PID del archivo de bloqueo está vivo pero el daemon se colgó    | `omnitron kill` elimina a la fuerza el bloqueo                            |
+| Dos `omnitron up` compiten                    | El segundo pierde el bloqueo PID; sale con error                       |
+| Fallo de almacenamiento al persistir el estado          | Registra a nivel de error; el estado en memoria continúa; el siguiente volcado reintenta      |
+| Disco lleno                                 | La persistencia del estado y los registros fallan ruidosamente                              |
+| División de clúster (cluster.enabled)           | Ambos lados pueden elegir un líder; `step-down` manual lo resuelve        |
 
-## Manual de operaciones {#operating-runbook}
+## Guía operativa {#operating-runbook}
 
-| Objetivo                              | Comando                                          |
-| ------------------------------------- | ------------------------------------------------ |
-| ¿Está activo el daemon?               | `omnitron ping`                                  |
-| ¿Qué se está ejecutando en este momento? | `omnitron status` / `omnitron --json status`  |
-| Forzar el apagado                     | `omnitron down` (ordenado) o `omnitron kill` (forzado) |
-| Aplicar una política de inicio modificada del daemon | Prepara y revisa un [reemplazo del backend](./backend-handoff.md), o programa un reinicio |
-| Ver el titular del bloqueo            | `cat ~/.omnitron/daemon.pid`                     |
+| Objetivo                                  | Comando                                          |
+| ----------------------------------------- | ------------------------------------------------ |
+| ¿Está activo el daemon?                   | `omnitron ping`                                  |
+| ¿Qué se está ejecutando en este momento?  | `omnitron status` / `omnitron --json status`     |
+| Forzar el apagado                         | `omnitron down` (ordenado) u `omnitron kill` (forzado) |
+| Aplicar una política de inicio del daemon modificada | Prepara y revisa un [reemplazo del backend](./backend-handoff.md), o programa un reinicio |
+| Ver el titular del bloqueo                | `cat ~/.omnitron/daemon.pid`                     |
 | Inspeccionar el estado de reemplazo/recuperación | `omnitron backend status` |
 
-No elimines `daemon-state.db` para restablecer un proceso: también almacena los
-registros de proyectos y nodos, la intención de ejecución y el índice de copias de
-seguridad. Eliminar `secrets.enc` destruye el almacén cifrado del proveedor de
-archivos. Recupera estos almacenes únicamente a partir de una copia de seguridad
-verificada con un plan revisado de pérdida de datos y reversión. Utiliza los
-comandos normales del ciclo de vida de aplicaciones y stacks para realizar cambios
-en los procesos.
+No elimines `daemon-state.db` para restablecer un proceso: contiene los
+registros de proyectos y nodos, la bóveda de secretos cifrada (`state_kv`),
+la intención de ejecución y el índice de copias de seguridad (cualquier archivo
+heredado `secrets.enc` se importa en `daemon-state.db` y se elimina en la
+primera carga). Recupera estos almacenes únicamente a partir de una copia de
+seguridad verificada con un plan revisado de pérdida de datos y reversión.
+Utiliza los comandos habituales del ciclo de vida de aplicaciones y stacks para
+realizar cambios en los procesos.
 
 ## Antipatrones {#anti-patterns}
 
 - **Editar manualmente la base de datos de estado del daemon.** El estado
-  persistente reside en una base de datos SQLite (`~/.omnitron/data/daemon-state.db`),
-  no en un archivo JSON editable a mano. El esquema puede evolucionar; si lo
-  modificas directamente, corres el riesgo de romper el siguiente reinicio. Utiliza
-  preferiblemente la CLI para gestionar los cambios de estado.
-- **Ejecutar dos daemons sobre el mismo `~/.omnitron/`.** Competirán por el
-  bloqueo. Múltiples daemons requieren directorios principales diferentes.
-- **Exponer el puerto TCP sin un secreto JWT.** Cualquiera que acceda al puerto
-  puede inspeccionar como mínimo, y operar o administrar con los roles
+  persistente reside en una base de datos SQLite
+  (`~/.omnitron/data/daemon-state.db`), no en un archivo JSON editable a mano.
+  El esquema puede evolucionar; si lo manipulas directamente, te arriesgas a
+  que el siguiente reinicio falle. Es preferible usar la CLI para gestionar los
+  cambios de estado.
+- **Ejecutar dos daemons contra el mismo directorio `~/.omnitron/`.** Competirán
+  por el bloqueo. Varios daemons requieren directorios home distintos.
+- **Exponer el puerto TCP sin un secreto JWT.** Cualquiera que alcance el
+  puerto podrá inspeccionar como mínimo, y operar o administrar con los roles
   predeterminados. Configura la autenticación antes de abrir el puerto `9700`.
-- **Tratar `kill` como algo rutinario.** La terminación forzada omite el apagado
-  ordenado: se pueden perder los registros pendientes y los procesos hijos pueden
-  quedar reasignados a init. Utiliza `down` primero.
-- **Eliminar el archivo de bloqueo mientras el daemon está en ejecución.** Provoca
-  un estado inconsistente en el que pueden iniciarse dos daemons posteriormente.
+- **Tratar `kill` como una operación rutinaria.** La terminación forzada omite
+  el apagado ordenado: se pueden perder los registros pendientes y los procesos
+  hijos pueden quedar reasignados a init. Utiliza `down` primero.
+- **Eliminar el archivo de bloqueo mientras el daemon está en ejecución.**
+  Provoca un estado inconsistente en el que posteriormente pueden iniciarse dos
+  daemons.
 
-## Actualización de un entorno de ejecución desde el código fuente {#updating-a-source-runtime}
+## Actualización de un entorno de ejecución desde código fuente {#updating-a-source-runtime}
 
-En modo acoplado, el daemon supervisa directamente los procesos de las
+En el modo acoplado, el daemon supervisa directamente los procesos de las
 aplicaciones. Reemplazarlo requiere una ventana de mantenimiento controlada. Un
-propietario residente puede mantener las aplicaciones en ejecución durante una
+propietario residente puede conservar las aplicaciones en ejecución durante una
 actualización del backend. Comprueba el modo de ejecución reportado antes de
 elegir el [procedimiento de traspaso](./backend-handoff.md).
 
 1. Registra la compilación activa, los stacks habilitados, los estados de las
-   aplicaciones y los ID de proceso de los nodos remotos. Guarda la configuración
-   del daemon, la base de datos de cuentas, el registro de proyectos, las
-   dependencias de ejecución y las compilaciones necesarias para una reversión.
-   Conserva los volúmenes de datos persistentes y los registros de experimentos
-   existentes.
-2. Compila y valida la revisión de destino por separado. Utiliza la versión exacta
-   de `packageManager` del repositorio y prueba las dependencias nativas con el
-   ejecutable de Node usado por el servicio instalado. Mantén el gestor de paquetes
-   en una ruta permanente disponible para ese servicio.
-3. Descarga el supervisor del sistema operativo antes de reemplazar una copia de
-   trabajo supervisada. Espera a que se detengan los procesos de las aplicaciones
-   de su propiedad. Haz fast-forward en las copias de trabajo limpias e instala
-   desde los archivos de bloqueo verificados; conserva las demás ramas y la
+   aplicaciones y los IDs de proceso de los nodos remotos. Guarda la
+   configuración del daemon, la base de datos de cuentas, el registro de
+   proyectos, las dependencias de ejecución y las compilaciones necesarias para
+   la reversión. Conserva los volúmenes de datos persistentes y los registros de
+   experimentos existentes.
+2. Compila y valida la revisión de destino por separado. Utiliza la versión
+   exacta de `packageManager` del repositorio y prueba las dependencias nativas
+   con el ejecutable de Node utilizado por el servicio instalado. Mantén el
+   gestor de paquetes en una ruta permanente accesible para ese servicio.
+3. Descarga el supervisor del sistema operativo antes de reemplazar una copia
+   de trabajo supervisada. Espera a que se detengan los procesos de aplicación
+   propios. Haz fast-forward de las copias de trabajo limpias e instala desde
+   los archivos de bloqueo verificados; conserva las demás ramas y la
    configuración local.
-4. Instala el adaptador y Titan de cada aplicación desde el código fuente a partir
+4. Instala el adaptador de cada aplicación desde código fuente y Titan a partir
    de su archivo de bloqueo congelado. Deben resolver un único paquete físico de
    Titan. El daemon puede usar su propio SDK. Comprueba las capacidades del
    propietario activo al actualizar una instalación anterior. Los despliegues
-   publicados usan sus artefactos de framework fijados.
-5. Compila el daemon y la Console a partir de la misma revisión y, a
-   continuación, restaura la supervisión del sistema operativo. Comprueba cada
-   stack habilitado y sus procesos hijos frente a la línea base guardada. Que un
-   daemon responda no significa que sus aplicaciones hayan terminado de iniciarse.
-6. Vuelve a cargar la Console y verifica los [controles de acceso](./access.md),
-   la [identidad del host y las sesiones SSH](./terminal.md), el estado de salud
-   de las aplicaciones y los registros de auditoría. Confirma que los procesos de
-   los nodos remotos permanecen sin cambios en una actualización local.
+   publicados utilizan sus artefactos de framework fijados.
+5. Compila el daemon y la Console a partir de la misma revisión y luego
+   restaura la supervisión del sistema operativo. Comprueba cada stack
+   habilitado y sus procesos hijos frente a la línea base guardada. Que el
+   daemon responda no significa que sus aplicaciones hayan terminado de
+   iniciarse.
+6. Recarga la Console y verifica los [controles de acceso](./access.md), la
+   [identidad del host SSH y las sesiones](./terminal.md), el estado de salud de
+   las aplicaciones y los registros de auditoría. Confirma que los procesos de
+   los nodos remotos permanezcan sin cambios en una actualización local.
 
-Mantén intactos los manifiestos de experimentos inmutables cuando sus árboles de
-paquetes registrados no estén disponibles. Recupera el entorno original o crea
-un experimento registrado por separado; cambiar hashes antiguos invalidaría su
-reproducibilidad.
+Mantén intactos los manifiestos de experimentos inmutables cuando sus árboles
+de paquetes registrados no estén disponibles. Recupera el entorno original o
+crea un experimento registrado por separado; modificar hashes antiguos
+invalidaría su reproducibilidad.
 
 
 ### Traspaso de ejecución: límite arquitectónico {#execution-handoff-architecture-boundary}
 
-En modo acoplado, el daemon de control es propietario de los supervisores de
+En el modo acoplado, el daemon de control es propietario de los supervisores de
 Titan PM, los canales IPC de fork, los hilos de trabajo y el enrutamiento de
-aplicaciones. Los workers de fork terminan cuando se desconecta el proceso
-padre; el watchdog de muerte del padre y el proceso de limpieza en frío aplican
-esa propiedad. Simplemente deshabilitar `stopAll` o reutilizar los PID provocaría
-la pérdida de workers en proceso o la creación de procesos no gestionados.
+aplicaciones. Los workers fork finalizan al desconectarse del proceso padre; el
+watchdog de muerte del proceso padre y el proceso de limpieza de arranque en
+frío hacen cumplir esa propiedad. Deshabilitar simplemente `stopAll` o
+reutilizar PIDs haría que se perdieran los workers en proceso o que se crearan
+procesos no gestionados.
 
-En modo residente, un propietario de ejecución supervisado por separado utiliza
-Titan PM para gestionar los procesos de las aplicaciones, los hilos, la política
-de reinicio, la captura de registros, las métricas y el registro de procesos hijos
-entre reemplazos del backend. Omnitron conserva la orquestación de proyectos y el
-RBAC, comunicándose a través de Netron RPC local autenticado. Se debe verificar
-un socket privado y una identidad de host persistente antes de que un controlador
-pueda conectarse; la mera existencia de un PID no es prueba de identidad.
+En el modo residente, un propietario de ejecución supervisado de forma
+independiente utiliza Titan PM para gestionar los procesos de aplicación, los
+hilos, la política de reinicio, la captura de registros, las métricas y el
+registro de hijos a través de los reemplazos del backend. Omnitron conserva la
+orquestación de proyectos y el RBAC, comunicándose mediante Netron RPC local
+autenticado. Se debe verificar un socket privado y una identidad de host
+persistente antes de que un controlador pueda adjuntarse; la mera existencia de
+un PID no constituye una prueba de identidad.
 
-La transferencia de propiedad requiere una época de aislamiento monótona (fencing
-epoch) y un único escritor activo. Prepara el nuevo controlador, concilia su
-configuración deseada con el registro real del host y luego transfiere de forma
-atómica el arrendamiento del escritor. Los comandos llevan la época y la identidad
-de la operación; el host rechaza los escritores antiguos y deduplica los
-reintentos. Una interrupción del controlador deja el trabajo existente
-supervisado, mientras que las nuevas mutaciones se detienen hasta que puedan
-verificarse la autorización y la propiedad. La telemetría dispone de un búfer
-acotado y observable, y se reanuda con confirmaciones en lugar de pérdidas
-silenciosas.
+La transferencia de propiedad requiere una época de fencing monótona y un único
+escritor activo. Prepara el nuevo controlador, reconcilia su configuración
+deseada con el registro real del host y, a continuación, transfiere de forma
+atómica el arrendamiento de escritor. Los comandos llevan la época y la
+identidad de la operación; el host rechaza los escritores antiguos y
+deduplica los reintentos. Una interrupción del controlador deja el trabajo
+existente bajo supervisión, mientras que las nuevas mutaciones se detienen
+hasta que se puedan verificar la autorización y la propiedad. La telemetría
+dispone de un búfer acotado y observable, y se reanuda con confirmaciones en
+lugar de sufrir pérdidas silenciosas.
 
 Utiliza el [procedimiento de traspaso del backend](./backend-handoff.md) para
-inspeccionar las capacidades, preparar el candidato, cambiar los controladores y
-verificar la reversión. La migración de workers acoplados existentes necesita un
-reinicio controlado; solo los workers que ya pertenecen al host de ejecución
-pueden sobrevivir a actualizaciones posteriores del daemon de control. Los
-entornos de ejecución inmutables de las aplicaciones y los registros de
-experimentos deben mantenerse separados de las actualizaciones del controlador.
+inspeccionar capacidades, preparar el candidato, cambiar de controlador y
+verificar la reversión. La migración de los workers acoplados existentes
+requiere un reinicio controlado; solo los workers que ya son propiedad del host
+de ejecución pueden sobrevivir a actualizaciones posteriores del daemon de
+control. Los entornos de ejecución de aplicaciones inmutables y los registros
+de experimentos deben mantenerse separados de las actualizaciones del
+controlador.
 
-## Consulta también {#see-also}
+## Véase también {#see-also}
 
 - [Arquitectura](./architecture.md) — dónde encaja el daemon en el panorama
   general
-- [Orquestador](./orchestrator.md) — a qué componente entrega el daemon las
-  aplicaciones
-- [Referencia de servicios](./services-reference.md) — los 19 servicios RPC
-- [CLI](./cli.md) — todos los comandos que se comunican con este daemon
+- [Orquestador](./orchestrator.md) — a qué delega el daemon las aplicaciones
+- [Referencia de servicios](./services-reference.md) — los 35 servicios RPC del daemon (36 incluyendo el servicio importado `Health`, más `OmnitronPreservedDataOwner` local del host)
+- [CLI](./cli.md) — cada comando que se comunica con este daemon

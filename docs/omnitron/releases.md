@@ -1072,7 +1072,7 @@ original receipt and retry the read as the registry index updates.
 
 ```sh
 registry='https://registry.omnitron.dev/'
-package='@xec-sh/core@0.13.3'
+package='@xec-sh/core@0.13.10'
 scratch=$(mktemp -d)
 npm view "$package" dist.integrity --registry="$registry" --prefer-online
 npm pack "$package" --registry="$registry" --ignore-scripts --cache "$scratch/cache" --pack-destination "$scratch"
@@ -1306,6 +1306,51 @@ ran. Inspect its receipt before making another decision.
 This mode excludes `--watch`. Omit `publishedSource` to follow the local
 branch. For a backend handoff, separately verify any
 [historical mount receipts](./backend-handoff.md#historical-mounts).
+
+### Selective tests, issuer builds and offline bundles {#selective-tests-and-issuer-builds}
+
+- **Selective test preview and execution:** preview which test gates a build
+  would run at a pinned revision before starting it:
+  `omnitron release build <project> --for <stack> --preview-tests --tests affected|all|none [--test-base <sha>]`
+  (passing the returned `--test-scope <digest>` binds the build to that exact
+  selection; note that shallow clones without `--test-base` history cannot prove
+  an affected set). Projects implementing selective gates expose
+  `scripts/gates.mjs --only=...`. Stacks importing producer artifacts can also
+  enforce `release.requiredProducerGates` in `StackReleaseRequirements`.
+- **Issuer builds and offline registry bundles:** delegate release building to
+  an enrolled issuer node with `omnitron release build ... --issuer <node-id> --run-id <uuid>`
+  (or inspect the build plan with `omnitron release plan-build ... --capture-for --workflow --issuer ...`).
+  For Linux x64 issuer builds without live registry access, supply a verified
+  offline mirror via `--registry-bundle <absolute-dir> --registry-bundle-sha256 <digest>`.
+- **Offline web subtree and native `sourceStamp` verification:**
+  `inspectReleaseArtifact` verifies both `subtree: { directory, manifestSha256, artifactSha256 }`
+  for static web builds and `sourceStamp: { path: 'dist/native/asset.json', manifestSha256, artifactSha256 }`
+  (`outputsSha256`) for native artifacts.
+- **Vendored SDK adoption and rollback prep:** vendor a clean Omnitron revision
+  with `pnpm exec xec vendored-sdk --from-main --revision <commit> --out <dir>`
+  and adopt it via `pnpm exec xec adopt-sdk --project ... --qualification ... --revision ... --manifest ... --scratch ... [--managed-registry] [--dry-run]`.
+  Before switching a consumer stack to a new registry SDK release, prepare its
+  rollback snapshot with `omnitron sdk registry --prepare <candidate> --previous <checkout> --check`.
+
+### Immutable static asset pools {#immutable-static-asset-pools}
+
+To prevent `ChunkLoadError` when users hold open tabs across frontend
+deployments, retain prior hashed assets in the host's immutable asset pool at
+`/opt/omnitron/stack-static/assets/<project>/<stack>/<app>/public`:
+
+```bash
+# Publish to an enrolled remote node or locally on the host
+omnitron --json fleet publish-assets <node-id> --request assets.json
+omnitron --json fleet publish-assets --local --request assets.json
+```
+
+Each request declares the `(project, stack, app)` owner and a complete-directory
+SHA-256 manifest. Publication refuses URL collisions with different bytes,
+records a durable pending manifest for crash recovery, and serves genuine `404`
+responses with `Cache-Control: no-store` for absent assets (never an SPA HTML
+fallback). Server-side deployment scripts can use `RemoteDeployer.carryPreviousBuildForward`
+(owner-scoped), `immutableAssetsRoot(owner)` and `publishLocalAssets` from
+`@omnitron-dev/omnitron/operations`.
 
 ### Stage a gateway while the old site serves traffic {#prepare-gateway}
 

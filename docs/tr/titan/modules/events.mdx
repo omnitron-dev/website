@@ -1,24 +1,23 @@
 ---
 id: "tr/titan/modules/events"
 slug: "/tr/docs/titan/modules/events"
-title: "titan-events Modülü"
-description: "Titan olay veri yolu ile tiplendirilmiş uygulama olaylarını yayınlayın ve işleyin."
+title: "titan-events Olay Veriyolu"
+description: "Titan olay veriyolu ile tipli uygulama olaylarını yayınlayın ve işleyin."
 locale: "tr"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b1c50d35b8ae50d2"
+canonicalSha256: "d0d5e403e16c06e3"
 ---
 
-# titan-events {#titan-events}
+# titan-events Olay Veriyolu {#titan-events}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-events</span>
 
-Joker karakter / ad alanı (namespace) desenleri, dekoratör tabanlı
-dinleyiciler, asenkron / sıralı / indirgeyici (reduce) yayınlama modları,
-yeniden oynatma (replay) destekli olay geçmişi, işlemler (transactions),
-şema doğrulama, gecikmeli ve cron zamanlamalı olaylar ile süreç içi
-istatistikler sunan tiplendirilmiş olay veri yolu (event bus). Olay
-geçmişi ve zamanlanmış olay durumu geçicidir (volatile); veritabanı destekli
-yeniden oynatma veya harici metrik dışa aktarıcısı bulunmaz.
+Joker (wildcard) / ad alanı desenleri, dekoratör tabanlı dinleyiciler,
+asenkron / seri / indirgeme (reduce) yayınlama modları, yeniden oynatmalı
+olay geçmişi, işlemler (transactions), şema doğrulama, gecikmeli ve
+cron ile zamanlanmış olaylar ile süreç içi istatistikler sunan tipli olay
+veriyolu. Geçmiş ve zamanlanmış olay durumu geçicidir (volatile);
+veritabanı destekli yeniden oynatma veya harici bir metrik dışa aktarıcısı yoktur.
 
 ```bash
 pnpm add @omnitron-dev/titan-events
@@ -26,20 +25,18 @@ pnpm add @omnitron-dev/titan-events
 
 ## Ne zaman ihtiyacınız olur? {#when-you-need-it}
 
-- **Süreç içi alan (domain) olayları.** Doğrudan çağrılar yapmadan
-  birbirine tepki vermesi gereken servisleri (ör. `user.created` → hoş
-  geldiniz e-postası gönder → analitikleri güncelle) birbirinden ayrıştırın.
-- **Joker karakterli dağıtım (fan-out).** Sipariş yaşam döngüsündeki her
-  olayı tek bir işleyici (handler) ile yakalamak için `order.*` desenine
-  abone olun.
-- **Modüller arası orkestrasyon.** Bir iş akışı, hiçbir modülün doğrudan
-  bağımlılığı haline gelmeden birden fazla modülün olaylarını dinler.
-- **Pub/sub tarzı yeniden oynatma.** Sisteme sonradan katılan bir tüketici,
-  yakın tarihli olay geçmişini çekerek aradaki farkı kapatır.
+- **Süreç içi alan (domain) olayları.** Birbirine tepki vermesi gereken
+  servisleri (ör. `user.created` → hoş geldiniz e-postası gönder →
+  analitiği güncelle) doğrudan çağrılar olmadan ayrıştırın.
+- **Joker (wildcard) dağıtımı (fan-out).** Tek bir işleyiciyle tüm sipariş
+  yaşam döngüsü olaylarını yakalamak için `order.*` desenine abone olun.
+- **Modüller arası orkestrasyon.** Bir iş akışı, hiçbirine sıkı bağımlılık
+  oluşturmadan birden fazla modülün olaylarını dinler.
+- **Pub/sub tarzı yeniden oynatma.** Geç katılan bir tüketici, son olay
+  geçmişini çekerek durumu yakalar.
 
-> Süreçler arası teslimat için Rotif veya gerçek bir mesaj aracısı
-> üzerinden [`titan-notifications`](./notifications.mdx) kullanın.
-> `titan-events` süreç içi çalışır.
+> Süreçler arası teslimat için Rotif veya gerçek bir mesaj aracısı (message broker)
+> üzerinden [`titan-notifications`](./notifications.mdx) kullanın. `titan-events` süreç içidir.
 
 ## Hızlı başlangıç {#quickstart}
 
@@ -88,7 +85,7 @@ class WelcomeMailer {
 
 ## `IEventsModuleOptions` {#ieventsmoduleoptions}
 
-| Seçenek             | Tür                                                               | Varsayılan    |
+| Seçenek             | Tip                                                               | Varsayılan    |
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — `*` / `**` desenlerini etkinleştir                    | `true`        |
 | `delimiter`         | `string` — ad alanı ayırıcısı                                     | `'.'`         |
@@ -98,14 +95,14 @@ class WelcomeMailer {
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError`           | `(error, event, data) => void`                                    | —             |
 | `schemas`           | `Record<string, ZodSchema>` — olay yükü (payload) şemaları        | —             |
-| `concurrency`       | `number` — maksimum eşzamanlı asenkron işleyici                   | `10`          |
+| `concurrency`       | `number` — en fazla eşzamanlı asenkron işleyici                   | `10`          |
 | `isGlobal`          | `boolean`                                                         | `true`        |
 
-Ayrıca dışa aktarılır: `forRootAsync({ useFactory, inject? })`.
+Ayrıca dışa aktarılanlar: `forRootAsync({ useFactory, inject? })`.
 
 ## `EventsService` — API {#eventsservice--the-api}
 
-### Yayınlama modları {#emit-modes}
+### Yayınlama (emit) modları {#emit-modes}
 
 ```typescript
 // Sync — fire-and-forget; returns true if any listener accepted
@@ -121,32 +118,32 @@ const serialResults = await this.events.emitSerial('user.created', payload);
 const final = await this.events.emitReduce('user.transform', input, initialValue);
 ```
 
-| Metot                                                   | Dönüş Değeri                                     |
-| ------------------------------------------------------- | ------------------------------------------------ |
-| `emit<T>(event, data?, options?)`                       | `boolean`                                        |
-| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — işleyici dönüş değerleri      |
-| `emitAcknowledged<T>(event, data, { metadata }?)`       | Kabul edilen yerel teslimattan sonra `Promise<void>` (0.4.38+) |
-| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                 |
-| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                     |
+| Metot                                                   | Dönüş Değeri                                             |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| `emit<T>(event, data?, options?)`                       | `boolean`                                                |
+| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — işleyici dönüş değerleri              |
+| `emitAcknowledged<T>(event, data, { metadata }?)` | Kabul edilen yerel teslimat sonrasında `Promise<void>` (0.4.38+) |
+| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                         |
+| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                             |
 
-`emitAsync`, senkron fırlatmalar dahil olmak üzere normal ve joker karakterli
-işleyicilerden gelen hataları yukarı iletir. Birden fazla başarısız grup
-`AggregateError` üretir. İşleyici hata politikaları yine de geçerlidir.
-Bu promise'i işlem sınırında bekleyin (await) ve ele alın; olay teslimatı,
-işlenmiş alan etkilerini geri almaz.
+`emitAsync`, senkron fırlatmalar dahil olmak üzere normal ve joker
+işleyicilerden gelen hataları iletir. Birden fazla başarısız grup `AggregateError`
+üretir. İşleyici hata politikaları uygulanmaya devam eder. Bu promise'i işlem
+sınırında bekleyin (`await`) ve ele alın; olay teslimatı, kesinleşmiş alan
+(domain) etkilerini geri almaz.
 
 ### Üretici bir olayı ne zaman onaylayabilir? {#acknowledged-delivery}
 
 0.4.38 sürümünden itibaren, bir outbox satırının işlenmesi yerel bir
-tüketicinin tamamlanmasını gerektiriyorsa `emitAcknowledged` kullanın.
-Eşleşen anlık (immediate) işleyicileri en yüksek öncelikten başlayarak
-tek tek bekler. Eşleşen joker karakter abonelikleri ve keşfedilen
-dekoratörler de sürece dahil olur.
+tüketicinin tamamlanmasını gerektirdiğinde `emitAcknowledged` kullanın.
+Eşleşen anlık işleyicileri, en yüksek öncelikli olandan başlayarak teker
+teker bekler. Eşleşen joker abonelikler ve keşfedilen dekoratörler de
+sürece katılır.
 
-Aşağıdaki örnek tamamen tek bir süreç içinde çalışır.
-`@omnitron-dev/titan-events` ve `@omnitron-dev/eventemitter` paketlerinin
-uyumlu sürümlerini kurun. Bir Titan uygulamasında, hızlı başlangıçtaki
-enjekte edilmiş `EventsService` servisini kullanın.
+Aşağıdaki örnek tamamen tek bir süreç içinde çalışır. `@omnitron-dev/titan-events`
+ve `@omnitron-dev/eventemitter` paketlerinin eşleşen sürümlerini kurun. Bir
+Titan uygulamasında, hızlı başlangıçtaki enjekte edilmiş `EventsService`
+örneğini kullanın.
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -166,24 +163,24 @@ console.log(completed.has('report-42')); // true
 await events.onDestroy();
 ```
 
-| Ne olur? | Üretici ne gözlemler? |
+| Ne olur | Üretici ne gözlemler |
 | --- | --- |
-| En az bir dinleyici olayı kabul eder ve tümü tamamlanır | Promise çözümlenir (resolve). Üretici satırı koşullu olarak onaylayabilir. |
-| Hiçbir dinleyici eşleşmez veya tüm filtreler olayı atlar | Promise reddedilir (reject). Kurtarma için satırı erişilebilir tutun. |
-| Eşleşen bir işleyici başarısız olur | Kalan dinleyiciler yine de çalışır. Tümü sonuçlandıktan sonra promise reddedilir. Birden fazla hata `AggregateError` üretir. |
-| Teslimat toplu işleme (batching), hız sınırlama (throttling), geciktirme (debouncing), zamanlı dinleyicilere veya kabarcıklanmaya (bubbling) bağlıdır | Onaylama reddedilir. Bu yol için anlık işleyiciler kullanın. |
+| En az bir dinleyici olayı kabul eder ve tümü tamamlanır | Promise çözümlenir. Üretici satırı koşullu olarak onaylayabilir. |
+| Hiçbir dinleyici eşleşmez veya her filtre olayı atlar | Promise reddedilir. Satırı kurtarma için kullanılabilir tutun. |
+| Eşleşen bir işleyici başarısız olur | Kalan dinleyiciler yine de çalışır. Hepsi sonuçlandıktan sonra promise reddedilir. Birden fazla hata bir `AggregateError` üretir. |
+| Teslimat toplu işleme (batching), hız sınırlama (throttling), geciktirme (debouncing), zamanlı dinleyiciler veya kabarcıklanmaya (bubbling) bağlıdır | Onay reddedilir. Bu yol için anlık işleyiciler kullanın. |
 
-Kalıcı (durable) bir outbox yapısında satır kilidini, veritabanı etkilerini
-ve koşullu onayı tek bir veritabanı işlemi (transaction) içinde tutun. Tam
-olarak bir satırın değiştiğini doğrulayın. Yeniden denemelerin yönetimini
-outbox'a bırakın ve aynı `metadata.id` değerini yeniden kullanın. Harici bir
-çağrıdan sonra yaşanacak bir çökme başka bir denemeye yol açabileceğinden,
-alıcı sistemin bu kimliği tekilleştirmesi (deduplicate) gerekir.
+Kalıcı bir outbox yapısında satır kilidini, veritabanı etkilerini ve
+koşullu onayı tek bir veritabanı işleminde (transaction) tutun. Tam olarak
+bir satırın değiştiğini doğrulayın. Yeniden denemeleri outbox'ın yönetmesine
+izin verin ve aynı `metadata.id` değerini yeniden kullanın. Harici bir
+çağrıdan sonra yaşanan bir çökme başka bir denemeye yol açabilir; bu nedenle
+alıcı sistem bu kimliği tekilleştirmelidir (deduplicate).
 
-Hassas veri yükleri (payload) için `history: { enabled: true, metadataOnly: true }`
-yapılandırmasını kullanın. Bu ayar konuyu (topic), olay kimliğini, zamanlamayı
-ve hata durumunu saklar. Veri yükleri, ek üst veriler (metadata) ve hata
-metinleri hariç tutulur. Bu kayıtlar yeniden oynatılamaz.
+Hassas yükler (payload) için `history: { enabled: true, metadataOnly: true }`
+yapılandırın. Bu ayar konu başlığını, olay kimliğini, zamanlamayı ve hata
+durumunu korur. Yükler, ek meta veriler ve hata metinleri hariç tutulur.
+Bu kayıtlar yeniden oynatılamaz.
 
 ### Abone olma / abonelikten çıkma {#subscribe--unsubscribe}
 
@@ -197,14 +194,14 @@ metinleri hariç tutulur. Bu kayıtlar yeniden oynatılamaz.
 | `unsubscribeAll()`                                                  | `void`                           |
 | `waitFor<T>(event, timeout?, filter?)`                              | `Promise<T>`                     |
 
-### İçgörü (Introspection) / desenler {#introspection--patterns}
+### İçgörü (introspection) / desenler {#introspection--patterns}
 
 | Metot                                   | Amaç                                                    |
 | --------------------------------------- | ------------------------------------------------------- |
 | `getListenerCount(event)`               | Bir olaydaki dinleyici sayısı                           |
 | `getEventNames()`                       | Bilinen tüm olay adları                                 |
 | `hasListeners(event)`                   | Varlık kontrolü                                         |
-| `getStatistics(event?)`                 | Olay bazlı veya tüm veri yolu istatistikleri            |
+| `getStatistics(event?)`                 | Olay bazında veya tüm veriyolu istatistikleri           |
 | `getEventsInNamespace(namespace)`       | `namespace.*` altındaki olaylar                         |
 | `filterEventsByPattern(pattern)`        | Olayları bir glob deseniyle eşleştirme                  |
 | `getListenersByPattern(pattern)`        | Bir desenle eşleşen dinleyiciler                        |
@@ -213,10 +210,10 @@ metinleri hariç tutulur. Bu kayıtlar yeniden oynatılamaz.
 
 ### İşlemler (Transactions) {#transactions}
 
-**0.4.39** sürümünde `beginTransaction()` tek kullanımlık, bellek içi bir
-toplu iş (batch) oluşturur. Bir sonraki olayın kendisinden öncekinin
-[onaylı teslimatına](#acknowledged-delivery) bağlı olduğu durumlarda kullanın.
-Toplu işi onaylamadan (commit) önce dinleyicileri kaydedin.
+**0.4.39** sürümünde `beginTransaction()`, tek kullanımlık, bellek içi
+bir toplu işlem (batch) oluşturur. Sonraki bir olayın, kendisinden önceki
+olayın [onaylı teslimatına](#acknowledged-delivery) bağlı olduğu durumlarda
+kullanın. Toplu işlemi kesinleştirmeden (commit) önce dinleyicileri kaydedin.
 
 ```typescript
 import type { EventsService } from '@omnitron-dev/titan-events';
@@ -232,30 +229,30 @@ export async function announceReport(events: EventsService, approved: boolean) {
 }
 ```
 
-`emit`, her veri yükünü ve seçeneklerini referans olarak sıraya alır.
-Teslimat tamamlanana kadar ikisini de değiştirmeyin. Seçeneklerde yalnızca
-`metadata` kabul edilir. Çözümlenmiş bir `emit`, öğenin kuyruğa alındığı
-anlamına gelir. Henüz hiçbir işleyici çalışmamıştır.
+`emit`, her yükü ve seçeneklerini referans olarak beklemeye alır.
+Teslimat tamamlanana kadar her ikisini de değiştirmeden koruyun.
+Seçeneklerde yalnızca `metadata` kabul edilir. Çözümlenen bir `emit`,
+öğenin kuyruğa alındığı anlamına gelir. Henüz hiçbir işleyici çalışmamıştır.
 
-| Karar veya sonuç | Ne çalışır? | Çağıran ne yapabilir? |
+| Karar veya sonuç | Ne çalışır | Çağıran ne yapabilir |
 | --- | --- | --- |
-| Onay reddedildi | `rollback()` her üç olayı da iptal eder | Daha sonra yeni bir toplu iş başlatın. |
-| Her olay onaylandı | `commit()` üç olayı sırayla teslim eder | Promise çözümlendiğinde devam edin. |
-| İkinci olayın tüketicisi yok veya bir işleyici başarısız oluyor | İlk olay tamamlandı. İkincinin kısmi etkileri olabilir. Üçüncü hiç başlamaz. | Reddi ele alın ve tamamlanan işi uzlaştırın (reconcile). |
+| Onay reddedildi | `rollback()` üç olayı da iptal eder | Daha sonra yeni bir toplu işlem başlatın. |
+| Her olay onaylandı | `commit()` üç olayı sırayla teslim eder | Promise çözümlendikten sonra devam edin. |
+| İkinci olayın tüketicisi yok veya bir işleyici başarısız oldu | İlk olay tamamlandı. İkincinin kısmi etkileri olabilir. Üçüncü hiç başlamaz. | Reddedilmeyi ele alın ve tamamlanan işi uzlaştırın (reconcile). |
 
-Hem `commit` hem de `rollback`, bir dinleyici geri çağrı yapamadan önce
-bile toplu işi hemen kapatır. Başarısız bir `commit` sonrasında yapılacak
-başka bir `commit`, `rollback` veya `emit` çağrısı reddedilir. Önceki
-etkiler geri alınmaz. Yeniden başlatmalar arasında kurtarma sağlamak için
+Hem `commit` hem de `rollback`, bir dinleyici geri çağrıda bulunamadan bile
+toplu işlemi hemen kapatır. Başarısız bir kesinleştirme (commit) sonrasında
+başka bir `commit`, `rollback` veya `emit` çağrısı reddedilir. Önceki etkiler
+için geri alma (undo) yoktur. Yeniden başlatmalar arasında kurtarma için
 olayları işlemsel (transactional) bir outbox'ta saklayın ve her tüketicide
 olay kimliğine göre tekilleştirme yapın.
 
-**0.4.38 sürümünden yükseltme.** Önceki arabellek (buffer), kuyruğa aldıktan
-sonra doğrusal (truthy) bir `fail` alanına sahip veri yükünü reddedebiliyordu.
-O sürümdeki `commit` sıradan `emit` kullanıyor, arabelleği olduğu gibi
-bırakıyor ve asenkron teslimatı beklemiyordu. Yeni davranışı benimsemeden
-önce tekrarlanan `commit` çağrılarını kaldırın ve sıraya alınan her olayın
-anlık bir tüketicisi olduğundan emin olun.
+**0.4.38 sürümünden yükseltme.** Önceki arabellek (buffer), doğruluk değeri
+taşıyan bir `fail` alanına sahip yükü kuyruğa aldıktan sonra reddedebiliyordu.
+`commit` işlemi sıradan `emit` kullanıyor, arabelleği olduğu gibi bırakıyor
+ve asenkron teslimatı beklemiyordu. Yeni davranışı benimsemeden önce
+tekrarlanan `commit` çağrılarını kaldırın ve beklemeye alınan her olayın
+anlık bir tüketicisi olduğunu doğrulayın.
 
 ## Dekoratörler {#decorators}
 
@@ -275,16 +272,16 @@ anlık bir tüketicisi olduğundan emin olun.
 async onUserChange(data: UserEvent) { /* … */ }
 ```
 
-### `@OnceEvent(options)` — bir kez tetiklen, sonra abonelikten çık {#onceeventoptions--fire-once-then-unsubscribe}
+### `@OnceEvent(options)` — bir kez tetikle ve abonelikten çık {#onceeventoptions--fire-once-then-unsubscribe}
 
 ```typescript
 @OnceEvent({ event: 'app.ready' })
 async warmCaches() { /* … */ }
 ```
 
-### `@OnAnyEvent()` — tüm olayları yakalayan joker karakter {#onanyevent--wildcard-catch-all}
+### `@OnAnyEvent()` — tüm olayları yakalayan joker dinleyici {#onanyevent--wildcard-catch-all}
 
-### `@EmitEvent(options)` — bir metot çalıştığında yayınla {#emiteventoptions--emit-when-a-method-runs}
+### `@EmitEvent(options)` — metot çalıştığında olay yayınla {#emiteventoptions--emit-when-a-method-runs}
 
 ```typescript
 @EmitEvent({
@@ -299,23 +296,20 @@ Kesici (interceptor) metottan **sonra** çalışır: başarı durumunda
 `<event>.success` yayınlar (sağlanmışsa yük = `mapResult(result)`, aksi
 halde ham sonuç); hata fırlatıldığında `<event>.error` yayınlar
 (sağlanmışsa yük = `mapError(error)`, aksi halde hata) ve hatayı yeniden
-fırlatır. Seçenekler yalnızca `event`, `mapResult?` ve `mapError?` ile
-sınırlıdır.
+fırlatır. Seçenekler yalnızca `event`, `mapResult?`, `mapError?` şeklindedir.
 
-Bu konuda geliştiricileri şaşırtan iki durum vardır ve ikisi de sessizce
-gerçekleşir.
+Bununla ilgili iki nokta şaşırtıcıdır ve her ikisi de sessiz çalışır.
 
 **Aboneler son ekli adları kullanmalıdır.** `event: 'user.created'` hiçbir
-zaman doğrudan `user.created` yayınlamaz; bu yalın ada abone olan
-dinleyiciler hiçbir şey almaz.
+zaman `user.created` yayınlamaz; bu yalın ada abone olmak hiçbir şey almaz.
 
-**Yayınlayıcı (emitter) enjekte edilmez, adlandırma kuralıyla bulunur.**
+**Yayıncı (emitter) enjeksiyonla değil, uzlaşımla (convention) bulunur.**
 Dekoratör önce `this.__eventEmitter__`, ardından `this.eventEmitter`
-özelliğini okur. İkisinin de bulunmadığı bir örnekte metodu çalıştırır
-ancak hiçbir şey yayınlamaz — uyarı veya hata vermez. Örneğin yayınlayıcıyı
-`events` olarak saklayan bir servis, bu dekoratör aracılığıyla yayın
-yapmaz. Özelliği `eventEmitter` veya `__eventEmitter__` olarak dışa açın;
-özellik adı sözleşmenin bir parçasıdır.
+özelliğini okur. İkisinin de bulunmadığı bir örnekte metodu çalıştırır ve
+hiçbir şey yayınlamaz — uyarı yok, hata yok. Örneğin yayıncıyı `events`
+olarak saklayan bir servis bu dekoratör üzerinden yayın yapmaz. Onu
+`eventEmitter` veya `__eventEmitter__` olarak dışa açın; özellik adı
+sözleşmenin bir parçasıdır.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
@@ -327,22 +321,23 @@ async welcomeFollowup() { /* … */ }
 async dailyReport() { /* … */ }
 ```
 
-Seçenekler: `event` (zorunlu), ayrıca `delay` (ms), `cron` veya `at`
-(`Date` nesnesi) seçeneklerinden biri.
+Seçenekler: `event` (zorunlu) ve buna ek olarak `delay` (ms), `cron` veya
+`at` (bir `Date`) seçeneklerinden biri.
 
 ### `@BatchEvents(options)` {#batcheventsoptions}
 
-Çok sayıda yayını tek bir teslimatta birleştirir — aksi halde sıkı bir
-döngünün binlerce özdeş olay tetikleyeceği durumlarda kullanışlıdır.
-`event`, `maxSize` ve `maxWait` (ms) seçeneklerinin tümü zorunludur.
+Birden fazla yayınlamayı tek bir teslimatta birleştirir — sıkı bir
+döngünün aksi halde binlerce özdeş olay tetikleyeceği durumlarda
+kullanışlıdır. `event`, `maxSize` ve `maxWait` (ms) seçeneklerinin tümü
+zorunludur.
 
-### `@OnModuleEvent({ event, filter? })` — çerçeve modül olaylarını dinle {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — framework modül olaylarını dinle {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter(namespace?)` — sınıf düzeyinde yayınlayıcı bağlama {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter(namespace?)` — sınıf düzeyinde yayıncı (emitter) bağlama {#eventemitternamespace--class-level-emitter-binding}
 
-## Joker karakter (wildcard) semantiği {#wildcard-semantics}
+## Joker (wildcard) semantiği {#wildcard-semantics}
 
-`wildcard: true` etkinleştirildiğinde:
+`wildcard: true` ile:
 
 ```typescript
 @OnEvent({ event: 'user.*' })       // user.created, user.deleted (one segment)
@@ -350,40 +345,40 @@ döngünün binlerce özdeş olay tetikleyeceği durumlarda kullanışlıdır.
 @OnEvent({ event: 'order.*.shipped' })  // order.{id}.shipped
 ```
 
-Desen araması desteklenen yerlerde önbelleğe alınır; ancak teslimat süresi
-yine de eşleşen aboneliklerin sayısına ve işleyicilerin yaptığı işe
-bağlıdır. Sabit zamanda (constant-time) uçtan uca yayınlama garantisi
-yoktur.
+Desen araması desteklenen yerlerde önbelleğe alınır, ancak teslimat
+yine de eşleşen abonelik sayısına ve işleyicinin yaptığı işe bağlıdır.
+Sabit zamanlı uçtan uca yayınlama garantisi yoktur.
 
 ## Sunulan diğer servisler {#other-services-exposed}
 
-| Servis                        | Token                                | Amaç                                   |
-| ----------------------------- | ------------------------------------ | -------------------------------------- |
-| `EventsService`               | `EVENTS_SERVICE_TOKEN`               | Ana API (yukarıdaki)                   |
-| `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Modüller arası veri yolu               |
-| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Geçmiş sorgulama + yeniden oynatma     |
-| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Gecikmeli / cron zamanlama             |
-| `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Şema doğrulama                         |
-| `EVENT_EMITTER_TOKEN`         | —                                    | Temel ham yayıcı                       |
-| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Üst veri yayılımı                      |
-| `EVENT_DISCOVERY_SERVICE_TOKEN`| —                                   | Dekoratör keşfi                        |
+| Servis                         | Token                                | Amaç                                   |
+| ------------------------------ | ------------------------------------ | -------------------------------------- |
+| `EventsService`                | `EVENTS_SERVICE_TOKEN`               | Ana API (yukarıda)                     |
+| `EventBusService`              | `EVENT_BUS_SERVICE_TOKEN`            | Modüller arası veri yolu (bus)         |
+| `EventHistoryService`          | `EVENT_HISTORY_SERVICE_TOKEN`        | Geçmiş sorgulama + yeniden oynatma     |
+| `EventSchedulerService`        | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Gecikmeli / cron zamanlama             |
+| `EventValidationService`       | `EVENT_VALIDATION_SERVICE_TOKEN`     | Şema doğrulama                         |
+| `EVENT_EMITTER_TOKEN`          | —                                    | Alttaki ham emitter                    |
+| `EVENT_METADATA_SERVICE_TOKEN` | —                                    | Üstveri (metadata) yayılımı            |
+| `EventsHealthIndicator`        | —                                    | Sağlık göstergesi (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`) |
 
 `EventValidationService.registerSchema(name, schema)` metodu Zod şemalarını,
-JSON Schema tanımlarını ve özel `ISchemaValidator` uygulamalarını kabul eder. Dinamik
-`forRoot` / `forRootAsync` yayıcı fabrikaları şu anda bildirilen
-`schemas` seçeneğini uygulamaz; şemaları açıkça kaydedin ve seçtiğiniz yolda
-doğrulamayı çağırın. `forFeature({ events, schemas })`, mevcut
-keşif/doğrulama servislerinin tüketmediği değerleri kaydeder. Zod nesnelerini
-doğrudan geçin; servis, bunların ayrıştırma sonuçlarını kendi doğrulama sözleşmesine uyarlar.
-`validateData(name, payload)` bir boolean döndürür; `validate(name, payload)`
-ise alan hataları da dahil olmak üzere doğrulama sonucunu döndürür.
+JSON Schema'yı ve özel `ISchemaValidator` implementasyonlarını kabul eder. Dinamik
+`forRoot` / `forRootAsync` emitter fabrikaları şu anda bildirilen `schemas`
+seçeneğini uygulamaz; şemaları açıkça kaydedin ve doğrulamayı seçtiğiniz
+akışta çağırın. `forFeature({ events, schemas })` mevcut keşif/doğrulama
+servislerinin tüketmediği değerleri kaydeder. Zod nesnelerini doğrudan geçirin;
+servis bunların ayrıştırma (parse) sonuçlarını kendi doğrulama sözleşmesine
+uyarlar. `validateData(name, payload)` bir boolean döner; `validate(name, payload)`
+ise alan hataları dahil doğrulama sonucunu döner.
 
 ## Yaşam döngüsü {#lifecycle}
 
-`EventsService`; `onInit`, `onStart`, `onStop` ve
-`onDestroy` yöntemlerini uygular. `onStart` ve `onStop` yalnızca günlük kaydı tutar; devam eden
-işleyicilerin tamamlanmasını beklemez. `onDestroy`, abonelikleri ve bellek içi durumu temizler. Konteyner
-sonlandırılmadan önce üreticileri durdurun ve başlattığınız işlerin tamamlanmasını bekleyin.
+`EventsService`, `onInit`, `onStart`, `onStop`, `onDestroy` kancalarını
+implemente eder. `onStart` ve `onStop` yalnızca günlük (log) kaydı tutar;
+halihazırda çalışan işleyicilerin tamamlanmasını beklemez. `onDestroy`
+abonelikleri ve bellek içi durumu temizler. Konteyner kapatılmadan (teardown)
+önce üreticileri durdurun ve başlattığınız işlerin tamamlanmasını bekleyin.
 
 ```mermaid
 flowchart LR
@@ -397,24 +392,26 @@ flowchart LR
   Bus --> Sched[EventSchedulerService<br/>for delayed/cron]
 ```
 
-## Kaçınılması gereken pratikler {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Süreç içi olayları kalıcı olarak ele almak.** Kalıcı değildirler. Yeniden başlatma →
-  devam eden işleyiciler kaybolur. En az bir kez teslimat için
-  Rotif üzerinde `titan-notifications` kullanın.
-- **Senkron `emit` içinde ağır işler yapmak.** Senkron yayın yayıncıyı bloke eder.
-  G/Ç bağımlı işleyiciler için `emitAsync` kullanın; senkron yayını
-  yalnızca metrik/denetim tarzı yan etkiler için ayırın.
-- **Büyük ölçekte şemasız olaylar kullanmak.** Olay adındaki bir yazım hatası dinleyicinin
-  sessizce göz ardı edilmesine yol açar. Üretim açısından kritik olaylar için
-  `schemas` seçeneğini kullanın.
-- **Analitik için `subscribeAll` kullanmak.** Süreçteki her olayı
-  yakalar — çalışır durumda unutulması ve dinleyici bütçesini aşması kolaydır.
-  Belirli bir kapsama sahip desenleri tercih edin.
+- **Süreç içi (in-process) olayları kalıcı (durable) gibi ele almak.** Öyle
+  değillerdir. Yeniden başlatma → çalışmakta olan işleyiciler kaybolur.
+  En az bir kez teslimat (at-least-once delivery) için Rotif üzerinden
+  `titan-notifications` kullanın.
+- **Senkron `emit` içinde ağır işler yapmak.** Senkron `emit` yayıncıyı bloklar.
+  G/Ç (I/O) ağırlıklı işleyiciler için `emitAsync` kullanın; senkron çağrıları
+  yalnızca metrik/denetim (audit) tarzı yan etkiler için ayırın.
+- **Büyük ölçekte şemasız olaylar kullanmak.** Olay adındaki bir yazım hatası
+  dinleyiciyi sessizce devre dışı bırakır. Üretim için kritik olay şemalarını
+  `EventValidationService.registerSchema(name, schema)` ile kaydedin ve
+  yayımlamadan önce doğrulayın.
+- **Analitik için `subscribeAll` kullanmak.** Süreçteki her olayı yakalar —
+  açık unutulması kolaydır ve dinleyici bütçesini aşabilir.
+  Kapsamı daraltılmış desenleri tercih edin.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [`titan-notifications`](./notifications.mdx) — süreçler arası
   kalıcı teslimat için
-- [`titan-scheduler`](./scheduler.mdx) — tam cron/aralık
-  semantiği için (events modülü daha hafif zamanlanmış yayın sunar)
+- [`titan-scheduler`](./scheduler.mdx) — tam cron/aralık (interval)
+  semantiği için (events modülü daha hafif bir zamanlanmış yayınlama sunar)

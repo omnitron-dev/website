@@ -1,41 +1,31 @@
 ---
 id: "ko/titan/modules/events"
 slug: "/ko/docs/titan/modules/events"
-title: "titan-events 모듈"
-description: "Titan 이벤트 버스를 사용하여 타입이 지정된 애플리케이션 이벤트를 발행하고 처리합니다."
+title: "titan-events 이벤트 버스"
+description: "Titan 이벤트 버스를 사용해 타입이 지정된 애플리케이션 이벤트를 발행하고 처리합니다."
 locale: "ko"
 canonicalId: "titan/modules/events"
-canonicalSha256: "b1c50d35b8ae50d2"
+canonicalSha256: "d0d5e403e16c06e3"
 ---
 
-# titan-events {#titan-events}
+# titan-events 이벤트 버스 {#titan-events}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-events</span>
 
-와일드카드 및 네임스페이스 패턴, 데코레이터 기반 리스너,
-비동기 / 순차 / 리듀스(reduce) 발행 모드, 재실행(replay)을 지원하는 이벤트 이력,
-트랜잭션, 스키마 검증, 지연 및 cron 스케줄 이벤트, 인프로세스 통계를 제공하는
-타입이 지정된 이벤트 버스입니다. 이벤트 이력과 예약된 이벤트 상태는 휘발성이며,
-데이터베이스 기반 재실행이나 외부 메트릭 내보내기(exporter)는 제공되지 않습니다.
+와일드카드 및 네임스페이스 패턴, 데코레이터 기반 리스너, 비동기(async) / 순차(serial) / 리듀스(reduce) 발행 모드, 재생(replay) 기능을 포함한 이벤트 히스토리, 트랜잭션, 스키마 검증, 지연 및 cron 스케줄링 이벤트, 그리고 프로세스 내 통계를 제공하는 타입 지정 이벤트 버스입니다. 히스토리와 예약된 이벤트 상태는 휘발성(volatile)이며, 데이터베이스 기반 재생이나 외부 메트릭 내보내기(exporter)는 지원하지 않습니다.
 
 ```bash
 pnpm add @omnitron-dev/titan-events
 ```
 
-## 필요한 경우 {#when-you-need-it}
+## 언제 사용하나요 {#when-you-need-it}
 
-- **인프로세스 도메인 이벤트.** 직접 호출 없이 서로 반응해야 하는
-  서비스들(예: `user.created` → 환영 이메일 발송 → 분석 데이터 업데이트)의
-  결합도를 낮춥니다.
-- **와일드카드 팬아웃(fan-out).** `order.*`를 구독하여 하나의 핸들러로
-  모든 주문 생명주기 이벤트를 수신합니다.
-- **모듈 간 오케스트레이션.** 워크플로가 어느 모듈에도 강하게 의존하지
-  않으면서 여러 모듈의 이벤트를 수신합니다.
-- **Pub/Sub 방식의 재실행.** 늦게 참여한 컨슈머가 최근 이벤트 이력을
-  가져와 상태를 따라잡습니다.
+- **프로세스 내 도메인 이벤트.** 직접 호출 없이 서로 반응해야 하는 서비스들을 분리합니다(예: `user.created` → 환영 이메일 발송 → 애널리틱스 업데이트).
+- **와일드카드 팬아웃(fan-out).** `order.*`를 구독하여 단 하나의 핸들러로 모든 주문 수명 주기 이벤트를 포착합니다.
+- **모듈 간 오케스트레이션.** 워크플로가 여러 모듈에 강한 의존성(hard dependency)을 갖지 않으면서도 각 모듈의 이벤트를 수신할 수 있습니다.
+- **Pub/sub 방식의 재생(replay).** 늦게 합류한 컨슈머가 최근 이벤트 히스토리를 가져와 누락된 상태를 따라잡을 수 있습니다.
 
-> 프로세스 간 전달에는 Rotif 또는 실제 메시지 브로커 위에서 동작하는
-> [`titan-notifications`](./notifications.mdx)를 사용하시기 바랍니다. `titan-events`는 인프로세스 전용입니다.
+> 프로세스 간 전달이 필요한 경우 Rotif 또는 실제 메시지 브로커 위에서 동작하는 [`titan-notifications`](./notifications.mdx)를 사용하세요. `titan-events`는 단일 프로세스 내에서만 동작합니다.
 
 ## 빠른 시작 {#quickstart}
 
@@ -84,20 +74,20 @@ class WelcomeMailer {
 
 ## `IEventsModuleOptions` {#ieventsmoduleoptions}
 
-| 옵션                | 타입                                                              | 기본값        |
-| ------------------- | ----------------------------------------------------------------- | ------------- |
-| `wildcard`          | `boolean` — `*` / `**` 패턴 활성화 여부                           | `true`        |
-| `delimiter`         | `string` — 네임스페이스 구분자                                    | `'.'`         |
-| `maxListeners`      | `number`                                                          | `100`         |
-| `verboseMemoryLeak` | `boolean`                                                         | —             |
-| `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
-| `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error, event, data) => void`                                    | —             |
-| `schemas`           | `Record<string, ZodSchema>` — 이벤트 페이로드 스키마              | —             |
-| `concurrency`       | `number` — 최대 동시 실행 비동기 핸들러 수                        | `10`          |
-| `isGlobal`          | `boolean`                                                         | `true`        |
+| 옵션 | 타입 | 기본값 |
+| --- | --- | --- |
+| `wildcard` | `boolean` — `*` / `**` 패턴 활성화 | `true` |
+| `delimiter` | `string` — 네임스페이스 구분자 | `'.'` |
+| `maxListeners` | `number` | `100` |
+| `verboseMemoryLeak` | `boolean` | — |
+| `history` | `{ enabled, maxSize?, ttl?, metadataOnly? }` | `maxSize: 1_000` |
+| `metrics` | `{ enabled, slowThreshold?, sampleRate? }` | `slowThreshold: 100ms`, `sampleRate: 1.0` |
+| `onError` | `(error, event, data) => void` | — |
+| `schemas` | `Record<string, ZodSchema>` — 이벤트 페이로드 스키마 | — |
+| `concurrency` | `number` — 최대 동시 실행 비동기 핸들러 수 | `10` |
+| `isGlobal` | `boolean` | `true` |
 
-`forRootAsync({ useFactory, inject? })`도 함께 내보냅니다.
+`forRootAsync({ useFactory, inject? })`도 함께 내보냅니다(export).
 
 ## `EventsService` — API {#eventsservice--the-api}
 
@@ -117,31 +107,21 @@ const serialResults = await this.events.emitSerial('user.created', payload);
 const final = await this.events.emitReduce('user.transform', input, initialValue);
 ```
 
-| 메서드                                                  | 반환값                                           |
-| ------------------------------------------------------- | ------------------------------------------------ |
-| `emit<T>(event, data?, options?)`                       | `boolean`                                        |
-| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — 핸들러 반환값 배열            |
+| 메서드 | 반환값 |
+| --- | --- |
+| `emit<T>(event, data?, options?)` | `boolean` |
+| `emitAsync<T>(event, data?, options?)` | `Promise<any[]>` — 핸들러 반환값 배열 |
 | `emitAcknowledged<T>(event, data, { metadata }?)` | 로컬 전달 수락 후 `Promise<void>` (0.4.38+) |
-| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                 |
-| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                     |
+| `emitSerial<T>(event, data?, options?)` | `Promise<any[]>` |
+| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>` |
 
-`emitAsync`는 동기적 예외(`throw`)를 포함하여 일반 핸들러와 와일드카드
-핸들러에서 발생한 실패를 전파합니다. 여러 그룹이 실패하면 `AggregateError`를
-생성합니다. 핸들러 오류 정책은 여전히 적용됩니다. 작업 경계에서 이 프로미스를
-`await`하여 처리해야 합니다. 이벤트 전달은 이미 커밋된 도메인 부수 효과를
-롤백하지 않습니다.
+`emitAsync`는 동기식 예외(throw)를 포함하여 일반 핸들러와 와일드카드 핸들러에서 발생한 실패를 전파합니다. 여러 그룹에서 실패가 발생하면 `AggregateError`를 생성합니다. 핸들러 오류 정책은 여전히 적용됩니다. 작업 경계(operation boundary)에서 이 프로미스를 `await`하여 처리하세요. 이벤트 전달은 이미 커밋된 도메인 부수 효과(domain effects)를 롤백하지 않습니다.
 
-### 프로듀서가 이벤트를 확인 응답(acknowledge)할 수 있는 시점 {#acknowledged-delivery}
+### 프로듀서가 이벤트를 언제 수신 확인(acknowledge)할 수 있나요? {#acknowledged-delivery}
 
-0.4.38 버전부터는 아웃박스(outbox) 행을 처리할 때 로컬 컨슈머의 완료가
-필요한 경우 `emitAcknowledged`를 사용합니다. 이 메서드는 일치하는
-즉시(immediate) 핸들러들을 우선순위가 높은 순서대로 하나씩 대기합니다.
-일치하는 와일드카드 구독과 탐색된 데코레이터도 함께 참여합니다.
+0.4.38 버전부터 아웃박스(outbox) 행을 처리할 때 로컬 컨슈머의 완료가 필요한 경우 `emitAcknowledged`를 사용하세요. 이 메서드는 일치하는 즉시 실행(immediate) 핸들러들을 우선순위가 높은 순서대로 한 번에 하나씩 기다립니다. 일치하는 와일드카드 구독과 탐색된(discovered) 데코레이터도 모두 참여합니다.
 
-다음 예제는 전적으로 단일 프로세스 내에서 실행됩니다. 호환되는 버전의
-`@omnitron-dev/titan-events`와 `@omnitron-dev/eventemitter`를 설치하십시오.
-Titan 애플리케이션에서는 빠른 시작에서 다룬 것처럼 주입된 `EventsService`를
-사용합니다.
+다음 예제는 전체가 하나의 프로세스 내에서 실행됩니다. 호환되는 버전의 `@omnitron-dev/titan-events`와 `@omnitron-dev/eventemitter`를 설치하세요. Titan 애플리케이션에서는 빠른 시작(Quickstart)에서처럼 주입된 `EventsService`를 사용합니다.
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -161,55 +141,46 @@ console.log(completed.has('report-42')); // true
 await events.onDestroy();
 ```
 
-| 발생하는 상황 | 프로듀서가 관찰하는 결과 |
+| 발생 상황 | 프로듀서가 관찰하는 결과 |
 | --- | --- |
-| 하나 이상의 리스너가 이벤트를 수락하고 모두 완료됨 | 프로미스가 이행(resolve)됩니다. 프로듀서는 조건부로 해당 행을 확인 응답(acknowledge)할 수 있습니다. |
-| 일치하는 리스너가 없거나 모든 필터가 이벤트를 건너뜀 | 프로미스가 거부(reject)됩니다. 복구를 위해 해당 행을 유지해야 합니다. |
-| 일치하는 핸들러 중 하나가 실패함 | 나머지 리스너들은 계속 실행됩니다. 모든 리스너가 종료(settle)된 후 프로미스가 거부됩니다. 여러 건이 실패하면 `AggregateError`가 발생합니다. |
-| 전달이 배칭(batching), 스로틀링(throttling), 디바운싱(debouncing), 시간 제한 리스너 또는 버블링(bubbling)에 의존함 | 확인 응답이 거부됩니다. 이 경로에는 즉시 핸들러를 사용해야 합니다. |
+| 최소 하나 이상의 리스너가 이벤트를 수락하고 모두 완료됨 | 프로미스가 resolve됩니다. 프로듀서는 조건부로 행을 수신 확인(acknowledge)할 수 있습니다. |
+| 일치하는 리스너가 없거나 모든 필터가 이벤트를 건너뜀 | 프로미스가 reject됩니다. 복구할 수 있도록 행을 그대로 유지하세요. |
+| 일치하는 핸들러 중 하나가 실패함 | 나머지 리스너들은 계속 실행됩니다. 모든 리스너가 종료(settle)된 후 프로미스가 reject됩니다. 여러 실패가 발생하면 `AggregateError`를 생성합니다. |
+| 전달이 배치 처리(batching), 스로틀링(throttling), 디바운싱(debouncing), 시간 제한 리스너 또는 버블링(bubbling)에 의존함 | 수신 확인(acknowledgement)이 reject됩니다. 이 경로에서는 즉시 실행 핸들러를 사용하세요. |
 
-영속적인 아웃박스 패턴에서는 행 잠금, 데이터베이스 작업 효과, 조건부
-확인 응답을 하나의 데이터베이스 트랜잭션 안에 두어야 합니다. 정확히 한 행만
-변경되었는지 확인하십시오. 재시도는 아웃박스가 담당하도록 하고 동일한
-`metadata.id`를 재사용합니다. 외부 호출 이후에 크래시가 발생하면 재시도가
-일어날 수 있으므로, 수신 시스템은 해당 ID를 기준으로 중복을 제거해야 합니다.
+영속적인(durable) 아웃박스에서는 행 잠금(row lock), 데이터베이스 부수 효과, 그리고 조건부 수신 확인을 하나의 데이터베이스 트랜잭션으로 묶어 유지하세요. 정확히 하나의 행만 변경되었는지 확인해야 합니다. 재시도(retry)는 아웃박스가 담당하도록 하고 동일한 `metadata.id`를 재사용하세요. 외부 호출 이후 충돌(crash)이 발생하면 재시도가 일어날 수 있으므로, 수신 시스템은 해당 ID를 기준으로 중복 제거(deduplicate)를 수행해야 합니다.
 
-민감한 페이로드의 경우 `history: { enabled: true, metadataOnly: true }`를
-설정하십시오. 이 옵션을 사용하면 토픽, 이벤트 ID, 타이밍 및 실패 상태만
-유지됩니다. 페이로드, 추가 메타데이터 및 오류 텍스트는 생략됩니다.
-이러한 레코드는 재실행(replay)할 수 없습니다.
+민감한 페이로드의 경우 `history: { enabled: true, metadataOnly: true }`로 설정하세요. 이렇게 하면 토픽(topic), 이벤트 ID, 타이밍 및 실패 상태만 유지되며, 페이로드, 추가 메타데이터, 오류 텍스트는 생략됩니다. 이러한 레코드는 재생(replay)할 수 없습니다.
 
 ### 구독 및 구독 해제 {#subscribe--unsubscribe}
 
-| 메서드                                                              | 반환값                           |
-| ------------------------------------------------------------------- | -------------------------------- |
-| `subscribe(event, handler, options?)`                               | `IEventSubscription`             |
-| `once(event, handler, options?)`                                    | `IEventSubscription`             |
-| `subscribeMany(events[], handler, options?)`                        | `IEventSubscription[]`           |
-| `subscribeAll(handler, options?)`                                   | `IEventSubscription`             |
-| `unsubscribe(event, handler?)`                                      | `void`                           |
-| `unsubscribeAll()`                                                  | `void`                           |
-| `waitFor<T>(event, timeout?, filter?)`                              | `Promise<T>`                     |
+| 메서드 | 반환값 |
+| --- | --- |
+| `subscribe(event, handler, options?)` | `IEventSubscription` |
+| `once(event, handler, options?)` | `IEventSubscription` |
+| `subscribeMany(events[], handler, options?)` | `IEventSubscription[]` |
+| `subscribeAll(handler, options?)` | `IEventSubscription` |
+| `unsubscribe(event, handler?)` | `void` |
+| `unsubscribeAll()` | `void` |
+| `waitFor<T>(event, timeout?, filter?)` | `Promise<T>` |
 
-### 인트로스펙션 및 패턴 {#introspection--patterns}
+### 인트로스펙션 및 패턴 조회 {#introspection--patterns}
 
-| 메서드                                  | 용도                                                    |
-| --------------------------------------- | ------------------------------------------------------- |
-| `getListenerCount(event)`               | 특정 이벤트의 리스너 수                                 |
-| `getEventNames()`                       | 알려진 모든 이벤트 이름                                 |
-| `hasListeners(event)`                   | 리스너 존재 여부 확인                                   |
-| `getStatistics(event?)`                 | 이벤트별 또는 전체 버스 통계                            |
-| `getEventsInNamespace(namespace)`       | `namespace.*` 하위의 이벤트 목록                        |
-| `filterEventsByPattern(pattern)`        | 글롭(glob) 패턴과 일치하는 이벤트 조회                  |
-| `getListenersByPattern(pattern)`        | 패턴과 일치하는 리스너 조회                             |
-| `emitToPattern<T>(pattern, data?, options?)` | 패턴과 일치하는 모든 이벤트에 발행                 |
-| `removeListenersByPattern(pattern)`     | 패턴 기준 일괄 구독 해제                                |
+| 메서드 | 용도 |
+| --- | --- |
+| `getListenerCount(event)` | 특정 이벤트의 리스너 수 |
+| `getEventNames()` | 알려진 모든 이벤트 이름 목록 |
+| `hasListeners(event)` | 리스너 존재 여부 확인 |
+| `getStatistics(event?)` | 이벤트별 또는 전체 버스 통계 |
+| `getEventsInNamespace(namespace)` | `namespace.*` 하위의 이벤트 목록 |
+| `filterEventsByPattern(pattern)` | glob 패턴과 일치하는 이벤트 필터링 |
+| `getListenersByPattern(pattern)` | 패턴과 일치하는 리스너 목록 |
+| `emitToPattern<T>(pattern, data?, options?)` | 패턴과 일치하는 모든 이벤트에 발행 |
+| `removeListenersByPattern(pattern)` | 패턴 기준으로 일괄 구독 해제 |
 
 ### 트랜잭션 {#transactions}
 
-**0.4.39** 버전에서 `beginTransaction()`은 일회성 인메모리 배치를 생성합니다.
-후속 이벤트가 선행 이벤트의 [확인 응답 전달](#acknowledged-delivery)에 의존할 때
-사용합니다. 배치를 커밋하기 전에 리스너를 등록하십시오.
+**0.4.39** 버전에서 도입된 `beginTransaction()`은 일회성 인메모리 배치(batch)를 생성합니다. 후속 이벤트가 이전 이벤트의 [수신 확인 전달](#acknowledged-delivery)에 의존할 때 사용하세요. 배치를 커밋하기 전에 리스너를 등록해야 합니다.
 
 ```typescript
 import type { EventsService } from '@omnitron-dev/titan-events';
@@ -225,27 +196,17 @@ export async function announceReport(events: EventsService, approved: boolean) {
 }
 ```
 
-`emit`은 각 페이로드와 해당 옵션을 참조로 스테이징합니다. 전달이 완료될 때까지
-둘 다 변경하지 말고 유지하십시오. 옵션에는 `metadata`만 허용됩니다. 이행(resolve)된
-`emit`은 항목이 대기열에 추가되었음을 의미하며, 아직 어떤 핸들러도 실행되지 않은 상태입니다.
+`emit`은 각 페이로드와 옵션을 참조(by reference)로 스테이징합니다. 전달이 완료될 때까지 두 값을 변경하지 마세요. 옵션에서는 `metadata`만 허용됩니다. `emit`이 resolve되었다는 것은 항목이 큐에 들어갔다는 의미이며, 아직 어떤 핸들러도 실행되지 않은 상태입니다.
 
-| 결정 또는 결과 | 실행되는 작업 | 호출자가 수행할 수 있는 작업 |
+| 결정 또는 결과 | 실행되는 작업 | 호출자가 할 수 있는 작업 |
 | --- | --- | --- |
 | 승인 거절됨 | `rollback()`이 세 이벤트를 모두 폐기합니다 | 나중에 새 배치를 시작할 수 있습니다. |
-| 모든 이벤트가 확인 응답됨 | `commit()`이 세 이벤트를 순서대로 전달합니다 | 프로미스가 이행되면 다음 작업을 계속 진행합니다. |
-| 두 번째 이벤트에 컨슈머가 없거나 핸들러가 실패함 | 첫 번째 이벤트는 완료되었습니다. 두 번째 이벤트는 부분적인 효과를 남겼을 수 있습니다. 세 번째 이벤트는 시작되지 않습니다. | 거부를 처리하고 완료된 작업을 정합성에 맞게 조정(reconcile)합니다. |
+| 모든 이벤트가 수신 확인됨 | `commit()`이 세 이벤트를 순서대로 전달합니다 | 프로미스가 resolve되면 다음 작업을 계속합니다. |
+| 두 번째 이벤트에 컨슈머가 없거나 핸들러가 실패함 | 첫 번째 이벤트는 완료되었습니다. 두 번째 이벤트는 부분적인 부수 효과를 남겼을 수 있습니다. 세 번째 이벤트는 시작되지 않습니다. | reject를 처리하고 이미 완료된 작업을 보정(reconcile)하세요. |
 
-`commit`과 `rollback`은 모두 리스너가 다시 배치로 콜백하기 전이라도 즉시
-배치를 닫습니다. 커밋이 실패한 이후에 또 다른 `commit`, `rollback` 또는
-`emit`을 호출하면 거부됩니다. 이미 발생한 효과에 대한 실행 취소(undo)는
-없습니다. 재시작 이후에도 복구할 수 있어야 한다면 트랜잭셔널 아웃박스에
-이벤트를 저장하고 각 컨슈머에서 이벤트 ID 기준으로 중복을 제거하십시오.
+`commit`과 `rollback`은 모두 리스너가 콜백을 통해 다시 접근하기 전에 즉시 배치를 닫습니다. 커밋이 실패한 이후에는 추가적인 `commit`, `rollback` 또는 `emit` 호출이 모두 reject됩니다. 이전 부수 효과를 자동으로 되돌리는(undo) 기능은 없습니다. 재시작을 가로지르는 복구가 필요하다면 이벤트를 트랜잭션 아웃박스에 저장하고 각 컨슈머에서 이벤트 ID 기준으로 중복을 제거하세요.
 
-**0.4.38에서의 업그레이드.** 이전 버전의 버퍼는 페이로드를 대기열에 넣은 후
-`fail` 필드가 truthy인 페이로드를 거부할 수 있었습니다. 또한 이전 `commit`은
-일반 `emit`을 사용하여 버퍼를 그대로 남겼고 비동기 전달을 기다리지 않았습니다.
-새로운 동작을 도입하기 전에 중복된 커밋 호출을 제거하고, 스테이징된 각
-이벤트에 즉시(immediate) 컨슈머가 있는지 확인하십시오.
+**0.4.38에서 업그레이드할 때 주의사항.** 이전 버전의 버퍼는 큐에 넣은 후 truthy `fail` 필드가 있는 페이로드를 reject할 수 있었습니다. 또한 당시의 `commit`은 일반 `emit`을 사용했고, 버퍼를 그대로 남겨두었으며, 비동기 전달을 기다리지 않았습니다. 새로운 동작을 적용하기 전에 반복적인 커밋 코드를 제거하고 스테이징된 각 이벤트에 즉시 실행 컨슈머가 있는지 확인하세요.
 
 ## 데코레이터 {#decorators}
 
@@ -272,7 +233,7 @@ async onUserChange(data: UserEvent) { /* … */ }
 async warmCaches() { /* … */ }
 ```
 
-### `@OnAnyEvent()` — 모든 이벤트 와일드카드 수신 {#onanyevent--wildcard-catch-all}
+### `@OnAnyEvent()` — 와일드카드 전체 수신 {#onanyevent--wildcard-catch-all}
 
 ### `@EmitEvent(options)` — 메서드 실행 시 이벤트 발행 {#emiteventoptions--emit-when-a-method-runs}
 
@@ -285,23 +246,13 @@ async warmCaches() { /* … */ }
 async create(input: CreateInput) { /* … */ }
 ```
 
-인터셉터는 메서드 실행 **이후**에 동작합니다. 성공 시에는 `<event>.success`를
-발행하며(페이로드는 `mapResult(result)`가 제공된 경우 해당 반환값, 아니면
-원본 결과), 예외 발생 시에는 `<event>.error`를 발행한 뒤(페이로드는
-`mapError(error)`가 제공된 경우 해당 반환값, 아니면 원본 오류) 예외를
-다시 던집니다. 사용할 수 있는 옵션은 `event`, `mapResult?`, `mapError?`뿐입니다.
+인터셉터는 메서드가 실행된 **후에** 동작합니다. 성공 시 `<event>.success`를 발행하고(`mapResult`가 제공되면 페이로드 = `mapResult(result)`, 아니면 원본 결과), 예외가 발생하면 `<event>.error`를 발행한 뒤(`mapError`가 제공되면 페이로드 = `mapError(error)`, 아니면 해당 오류) 예외를 다시 던집니다(re-throw). 옵션으로는 `event`, `mapResult?`, `mapError?`만 사용할 수 있습니다.
 
-이 데코레이터에는 주의해야 할 두 가지 특성이 있으며, 둘 다 별도의 경고 없이 조용히 동작합니다.
+이 데코레이터에는 개발자들이 자주 놀라는 두 가지 특성이 있으며, 둘 다 조용히(오류 없이) 동작합니다.
 
-**구독자는 반드시 접미사가 붙은 이름을 사용해야 합니다.** `event: 'user.created'`는
-결코 `user.created`를 발행하지 않으므로, 접미사 없는 원래 이름만 구독하면 아무것도 수신하지 못합니다.
+**구독자는 반드시 접미사가 붙은 이름을 사용해야 합니다.** `event: 'user.created'`로 설정해도 `user.created` 자체는 절대 발행되지 않으므로, 접미사 없는 이름으로 구독하면 아무것도 수신하지 못합니다.
 
-**이미터는 주입되는 것이 아니라 관례(convention)로 탐색됩니다.** 데코레이터는
-먼저 `this.__eventEmitter__`를 읽고, 그다음 `this.eventEmitter`를 읽습니다.
-둘 다 없는 인스턴스에서는 메서드만 실행하고 아무 이벤트도 발행하지 않으며,
-경고나 오류도 발생하지 않습니다. 예를 들어 이미터를 `events`라는 프로퍼티로
-저장하는 서비스는 이 데코레이터를 통해 이벤트를 발행하지 못합니다. 반드시
-`eventEmitter` 또는 `__eventEmitter__`로 노출해야 하며, 이 프로퍼티 이름은 계약의 일부입니다.
+**이미터는 주입(inject)되지 않고 관례(convention)에 따라 탐색됩니다.** 데코레이터는 먼저 `this.__eventEmitter__`를 읽고, 그다음 `this.eventEmitter`를 읽습니다. 둘 다 없는 인스턴스에서는 메서드만 실행하고 이벤트는 아무것도 발행하지 않으며, 경고나 오류도 발생시키지 않습니다. 예를 들어 이미터를 `events`라는 속성에 저장하는 서비스는 이 데코레이터를 통해 이벤트를 발행하지 못합니다. 반드시 `eventEmitter` 또는 `__eventEmitter__`로 노출해야 합니다. 이 속성 이름은 계약의 일부입니다.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
@@ -317,15 +268,13 @@ async dailyReport() { /* … */ }
 
 ### `@BatchEvents(options)` {#batcheventsoptions}
 
-여러 번의 발행을 하나의 전달로 병합(coalesce)합니다. 촘촘한 루프에서
-동일한 이벤트가 수천 번 발생할 수 있는 상황에 유용합니다. 옵션인
-`event`, `maxSize`, `maxWait`(ms)는 모두 필수입니다.
+수많은 발행을 하나의 전달로 병합(coalesce)합니다. 좁은 루프(tight loop)에서 동일한 이벤트가 수천 번 발생할 수 있는 상황에 유용합니다. 옵션인 `event`, `maxSize`, `maxWait`(ms)는 모두 필수입니다.
 
 ### `@OnModuleEvent({ event, filter? })` — 프레임워크 모듈 이벤트 수신 {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
 ### `@EventEmitter(namespace?)` — 클래스 수준 이미터 바인딩 {#eventemitternamespace--class-level-emitter-binding}
 
-## 와일드카드 시맨틱 {#wildcard-semantics}
+## 와일드카드 동작 방식 {#wildcard-semantics}
 
 `wildcard: true`가 설정된 경우:
 
@@ -335,28 +284,26 @@ async dailyReport() { /* … */ }
 @OnEvent({ event: 'order.*.shipped' })  // order.{id}.shipped
 ```
 
-지원되는 환경에서는 패턴 조회가 캐시되지만, 실제 전달 성능은 여전히 일치하는
-구독 수와 핸들러 작업량에 따라 달라집니다. 종단 간(end-to-end) 상수 시간
-발행은 보장되지 않습니다.
+지원되는 환경에서는 패턴 조회가 캐시되지만, 실제 전달 시간은 여전히 일치하는 구독 수와 핸들러의 작업량에 따라 달라집니다. 종단 간(end-to-end) 발행에 대해 상수 시간(constant-time)을 보장하지는 않습니다.
 
 ## 노출되는 기타 서비스 {#other-services-exposed}
 
-| 서비스 | 토큰 | 용도 |
-| ----------------------------- | ------------------------------------ | -------------------------------------- |
-| `EventsService` | `EVENTS_SERVICE_TOKEN` | 기본 API (위 참고) |
-| `EventBusService` | `EVENT_BUS_SERVICE_TOKEN` | 모듈 간 버스 |
-| `EventHistoryService` | `EVENT_HISTORY_SERVICE_TOKEN` | 이력 조회 및 재생 |
-| `EventSchedulerService` | `EVENT_SCHEDULER_SERVICE_TOKEN` | 지연 / cron 스케줄링 |
-| `EventValidationService` | `EVENT_VALIDATION_SERVICE_TOKEN` | 스키마 검증 |
-| `EVENT_EMITTER_TOKEN` | — | 내부 원시 이미터 |
-| `EVENT_METADATA_SERVICE_TOKEN` | — | 메타데이터 전파 |
-| `EVENT_DISCOVERY_SERVICE_TOKEN` | — | 데코레이터 탐색 |
+| 서비스                        | 토큰                                 | 용도                                                                                  |
+| ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| `EventsService`               | `EVENTS_SERVICE_TOKEN`               | 메인 API (상단 참고)                                                                  |
+| `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | 모듈 간 버스                                                                          |
+| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | 이력 조회 및 재실행                                                                   |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | 지연 / cron 스케줄링                                                                  |
+| `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | 스키마 검증                                                                           |
+| `EVENT_EMITTER_TOKEN`         | —                                    | 하위 원시 이미터                                                                      |
+| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | 메타데이터 전파                                                                       |
+| `EventsHealthIndicator`       | —                                    | 헬스 인디케이터 (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`)    |
 
-`EventValidationService.registerSchema(name, schema)`는 Zod 스키마, JSON Schema 및 커스텀 `ISchemaValidator` 구현을 지원합니다. 동적 `forRoot` / `forRootAsync` 이미터 팩토리는 현재 선언된 `schemas` 옵션을 적용하지 않으므로, 스키마를 명시적으로 등록하고 원하는 경로에서 검증을 호출하세요. `forFeature({ events, schemas })`는 현재 탐색/검증 서비스에서 소비하지 않는 값들을 등록합니다. Zod 객체를 직접 전달하면 서비스가 파싱 결과를 자체 검증 규약에 맞게 어댑팅합니다. `validateData(name, payload)`는 불리언 값을 반환하며, `validate(name, payload)`는 필드 오류를 포함한 검증 결과를 반환합니다.
+`EventValidationService.registerSchema(name, schema)`는 Zod 스키마, JSON Schema 및 커스텀 `ISchemaValidator` 구현을 지원합니다. 동적 `forRoot` / `forRootAsync` 이미터 팩토리는 현재 선언된 `schemas` 옵션을 적용하지 않으므로, 스키마를 명시적으로 등록하고 원하는 경로에서 검증을 호출하세요. `forFeature({ events, schemas })`는 현재 탐색(discovery)/검증 서비스에서 사용하지 않는 값을 등록합니다. Zod 객체는 직접 전달하면 되며, 서비스가 해당 파싱 결과를 자체 검증 계약에 맞게 변환합니다. `validateData(name, payload)`는 불리언을 반환하고, `validate(name, payload)`는 필드 오류를 포함한 검증 결과를 반환합니다.
 
-## 생명주기 {#lifecycle}
+## 라이프사이클 {#lifecycle}
 
-`EventsService`는 `onInit`, `onStart`, `onStop`, `onDestroy`를 구현합니다. `onStart`와 `onStop`은 로그만 남기며, 진행 중인(in-flight) 핸들러가 완료될 때까지 대기(drain)하지 않습니다. `onDestroy`는 구독과 인메모리 상태를 초기화합니다. 컨테이너가 종료(teardown)되기 전에 프로듀서를 중지하고 시작한 작업이 끝날 때까지 `await`하세요.
+`EventsService`는 `onInit`, `onStart`, `onStop`, `onDestroy`를 구현합니다. `onStart`와 `onStop`은 로그만 기록하며, 실행 중인 핸들러가 완료될 때까지 드레인(drain)하지 않습니다. `onDestroy`는 구독과 인메모리 상태를 초기화합니다. 컨테이너를 종료하기 전에 프로듀서를 중지하고 시작한 작업이 완료될 때까지 대기하세요.
 
 ```mermaid
 flowchart LR
@@ -370,14 +317,14 @@ flowchart LR
   Bus --> Sched[EventSchedulerService<br/>for delayed/cron]
 ```
 
-## 안티 패턴 {#anti-patterns}
+## 안티패턴 {#anti-patterns}
 
-- **프로세스 내 이벤트를 영속적인(durable) 것으로 취급하는 경우.** 그렇지 않습니다. 재시작되면 진행 중인 핸들러는 사라집니다. 최소 1회 전달(at-least-once delivery)이 필요하다면 Rotif 기반의 `titan-notifications`를 사용하세요.
-- **동기 `emit`에서 무거운 작업을 수행하는 경우.** 동기 emit은 발행자(publisher)를 블로킹합니다. I/O 바운드 핸들러에는 `emitAsync`를 사용하고, 동기 호출은 메트릭이나 감사(audit) 성격의 부수 효과에만 제한적으로 사용하세요.
-- **대규모 환경에서 스키마 없이 이벤트를 사용하는 경우.** 이벤트 이름에 오타가 발생하면 리스너가 조용히 누락됩니다. 프로덕션에서 중요한 이벤트에는 `schemas` 옵션을 사용하세요.
-- **분석 목적으로 `subscribeAll`을 사용하는 경우.** 프로세스 내의 모든 이벤트를 캡처하므로 실행 상태로 방치하기 쉽고 리스너 할당량(budget)을 초과할 수 있습니다. 범위가 지정된 패턴을 사용하는 것이 좋습니다.
+- **프로세스 내 이벤트를 영구적인 것으로 취급하기.** 그렇지 않습니다. 재시작하면 실행 중인 핸들러는 사라집니다. 최소 한 번(at-least-once) 전달이 필요하다면 Rotif 기반의 `titan-notifications`를 사용하세요.
+- **동기 `emit`에서 무거운 작업 수행하기.** 동기 emit은 발행자(publisher)를 블로킹합니다. I/O 바운드 핸들러에는 `emitAsync`를 사용하고, 동기는 메트릭이나 감사(audit) 성격의 부수 효과에만 제한적으로 사용하세요.
+- **대규모 환경에서 스키마 없이 이벤트 사용하기.** 이벤트 이름의 오타 하나로 리스너가 조용히 누락될 수 있습니다. 프로덕션에서 중요한 이벤트 스키마는 `EventValidationService.registerSchema(name, schema)`로 등록하고 발행 전에 검증하세요.
+- **분석 목적으로 `subscribeAll` 사용하기.** 프로세스 내 모든 이벤트를 캡처하므로 실행 상태로 방치하기 쉽고 리스너 할당량을 초과할 수 있습니다. 범위가 지정된 패턴을 사용하는 것이 좋습니다.
 
-## 참고 항목 {#see-also}
+## 함께 보기 {#see-also}
 
-- [`titan-notifications`](./notifications.mdx) — 프로세스 간 영속적 전달이 필요한 경우
-- [`titan-scheduler`](./scheduler.mdx) — 완전한 cron/interval 시맨틱이 필요한 경우(events 모듈은 보다 가벼운 스케줄 발행을 제공합니다)
+- [`titan-notifications`](./notifications.mdx) — 프로세스 간 영구 전달용
+- [`titan-scheduler`](./scheduler.mdx) — 완전한 cron/interval 시맨틱용 (이벤트 모듈은 더 가벼운 예약 발행 기능을 제공합니다)

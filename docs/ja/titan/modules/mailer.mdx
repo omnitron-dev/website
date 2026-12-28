@@ -2,17 +2,17 @@
 id: "ja/titan/modules/mailer"
 slug: "/ja/docs/titan/modules/mailer"
 title: "titan-mailer モジュール"
-description: "メールトランスポートを接続し、トランザクションメールを送信して配信失敗を検査します。"
+description: "メールトランスポートの接続、トランザクションメッセージの送信、および配信失敗の確認を行います。"
 locale: "ja"
 canonicalId: "titan/modules/mailer"
-canonicalSha256: "9c33226a313d8f67"
+canonicalSha256: "5ceb459a2fde0701"
 ---
 
-# titan-mailer {#titan-mailer}
+# titan-mailer モジュール {#titan-mailer}
 
 <span class="module-badge">official · @omnitron-dev/titan-mailer</span>
 
-Titan 向けのトランザクションメールモジュールです。ライフサイクル管理された Nodemailer SMTP プール、型付きテンプレート、具象のメール通知チャネル、および Titan Notifications を利用した永続的なアウトボックスコンシューマーを提供します。
+Titan 向けのトランザクションメールモジュールです。ライフサイクルが管理された Nodemailer SMTP プール、型付きテンプレート、具体的なメール通知チャネル、および Titan Notifications を使用した永続的なアウトボックスコンシューマーを提供します。
 
 ## アプリケーションモジュール {#application-module}
 
@@ -28,11 +28,24 @@ const mailModule = MailerModule.forRoot({
 // Import mailModule in your Titan @Module; inject MailerService or MAILER.
 ```
 
-`forRootAsync({ imports, inject, useFactory })` は Nexus を通じて設定を解決します。`verifyOnStart: true` を指定すると、プロバイダーの作成時に SMTP 認証を実行します。それ以外の場合は、readiness probe から `verify()` を呼び出してください（メールは送信されません）。Titan の破棄処理では `onDestroy()` が呼び出され、新規の送信受付を停止し、受理済みの処理をドレインしてからプールを閉じます。SMTP タイムアウトと `maxPending` によって待機中の処理量が制限されます。アドミッションおよびリトライのポリシーは呼び出し側が管理します。
+`forRootAsync({ imports, inject, useFactory })` は Nexus を通じて設定を解決します。`verifyOnStart: true` を指定すると、プロバイダーの作成時に SMTP 認証を実行します。それ以外の場合は、レディネスプローブから `verify()` を呼び出してください（この呼び出しではメールは送信されません）。Titan の破棄時には `onDestroy()` が呼び出され、新規の送信受付を停止し、受理済みの処理をドレインしてからプールをクローズします。待機中の処理は SMTP タイムアウトと `maxPending` によって上限が設定されます。受け入れおよびリトライのポリシーは呼び出し側が管理します。
 
-`send()` は **1 件のエンベロープ受信者**、明示的な UTF-8 プレーンテキスト、任意の HTML、メモリ上の添付ファイル、および安定した Message-ID を受け取ります。返されるのは受信トレイへの到達ではなく、SMTP サーバーによる受理結果です。ファンアウトでは受信者ごとに個別の永続配信が作成されるため、一部受信者のみ成功する状態や意図しないメールアドレスの露出を防ぎます。任意の SMTP エンベロープ、ファイルシステムパス、URL 添付ファイル、生の MIME、およびセキュリティ設定の上書きは転送されません。
+| `MailerOptions` フィールド | 型 / デフォルト値 | 備考 |
+| --- | --- | --- |
+| `smtp` | `string \| SmtpOptions` | `smtps://...:465` または STARTTLS 付き `smtp://...:587`（`smtpOptions(...)` で URL を解析します） |
+| `from` | `string` | デフォルトの送信元アドレス |
+| `replyTo` | `string` | 任意のデフォルト `Reply-To` ヘッダー |
+| `pool` | `{ maxConnections?, maxMessages?: 100 }` | マネージド Nodemailer コネクションプール |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | フェーズごとの SMTP デッドライン（ミリ秒） |
+| `allowInsecureLocalhost` | `boolean`（デフォルト `false`） | ループバックホストでのみ平文通信を許可します |
+| `verifyOnStart` | `boolean`（デフォルト `false`） | プロバイダー初期化時に SMTP 認証を実行します |
+| `maxPending` | `number`（デフォルト `1_000`） | 処理中の送信キューの上限 |
 
-TLS 証明書の検証と TLS 1.2 以上が必須です。平文通信は `allowInsecureLocalhost: true` かつループバックホストの場合にのみ利用できます。SMTP URL のクエリオプションは拒否されます。公開されるエラーには分類のみが含まれ、認証情報、サーバーとの通信ログ、本文が含まれることはありません。`MailDeliveryError.retryable` により、一時的な障害と不正な入力・設定エラー・恒久的な障害を区別できます。Nodemailer の隠れたプール再キューは無効化されており、リトライは単一のキューが管理します。
+パッケージルートからのその他のエクスポートには、`MAILER` および `MAILER_OPTIONS` DI トークン、永続化前に `RenderedMail` を検証するための `validateRenderedMail(mail)`、およびトランスポートエラーを `MailDeliveryError` に分類するための `mailFailure(error)` が含まれます。
+
+`send()` は、**単一のエンベロープ受信者**、明示的な UTF-8 プレーンテキスト、任意の HTML、メモリ上に保持された添付ファイル、および安定した Message-ID を受け取ります。戻り値は受信トレイへの到達ではなく、SMTP による受理を示します。ファンアウトでは受信者ごとに個別の永続配信を作成するため、一部の受信者だけ成功する問題や意図しないメールアドレスの露出を防ぎます。任意の SMTP エンベロープ、ファイルシステムパス、URL 添付ファイル、生の MIME、およびセキュリティ設定の上書きは転送されません。
+
+TLS 証明書の検証と TLS 1.2 以上が必須です。平文通信は `allowInsecureLocalhost: true` かつループバックホストの場合にのみ利用できます。SMTP URL のクエリオプションは拒否されます。公開されるエラーには分類情報のみが含まれ、認証情報、サーバーとの通信ログ、本文は決して含まれません。`MailDeliveryError.retryable` により、一時的な失敗と不正な入力・設定ミス・恒久的な失敗を区別します。Nodemailer の隠れたプール再キューイングは無効化されており、単一のキューがリトライを管理します。
 
 ## テンプレート {#templates}
 
@@ -48,46 +61,58 @@ const templates = new MailTemplates<{ welcome: { name: string } }>({
 const rendered = templates.render('welcome', { name: 'Ada' });
 ```
 
-レジストリはレンダラーに依存しません。Handlebars、MJML、または任意の関数から同じ `RenderedMail` コントラクトを返すことができます。信頼できるテンプレートをエスケープ済みのデータでレンダリングし、その結果をアプリケーションの業務トランザクション内で永続化してください。レンダリング処理でネットワークリクエストが発生することはありません。プレーンテキストは必須であり、本モジュールが任意の HTML からタグを除去して自動生成することはありません。
+レジストリはレンダラーに依存しません。Handlebars、MJML、または単なる関数のいずれでも、同じ `RenderedMail` コントラクトを返すことができます。エスケープ済みのデータを使用して信頼されたテンプレートをレンダリングし、その結果をアプリケーションのビジネストランザクション内で永続化してください。レンダリング処理でネットワークリクエストが発生することはありません。プレーンテキストは必須であり、このモジュールは任意の HTML からタグを機械的に除去してプレーンテキストを自動生成することはしません。
 
 ## Redis 通知ワーカー {#redis-notification-workers}
 
-`NotificationsModule.forRoot({ redis })` を使用して `NOTIFICATIONS_TRANSPORT` をインジェクトし、そのバス、`MailOutbox`、`MailerService`、および `{ channel, group }` を指定して `@omnitron-dev/titan-mailer/notifications` から `MailDeliveryWorker` を作成します。監視対象のワーカープロセスで起動し、データベース、メーラー、トランスポートを破棄する **前に** 停止してください。ワーカーはインジェクトされた依存関係の所有権を持たず、Titan コンテナがそれらを破棄します。
+`NotificationsModule.forRoot({ redis })` を使用し、`NOTIFICATIONS_TRANSPORT` をインジェクトして、そのバス、`MailOutbox`、`MailerService`、および `{ channel, group }` とともに `@omnitron-dev/titan-mailer/notifications` から `MailDeliveryWorker` を作成します。ワーカーは監視対象のワーカープロセス内で起動し、データベース、メーラー、トランスポートを破棄する**前に**停止してください。ワーカーはインジェクトされた依存関係を所有せず、Titan コンテナがそれらを破棄します。
 
-`MailOutbox` はアプリケーションの永続的なトランザクション境界です。
+`MailOutbox` はアプリケーションの永続トランザクション境界です。
 
-- `pending(limit)` は、メッセージ本文や認証情報を含めず、期限を迎えた不透明な ID の一覧を取得します。
-- `deliver(id, send)` は、期限を迎えた 1 行をロックおよび取得（claim）します。完了済みまたはキャンセル済みの ID が渡されても問題ありません。
-- SMTP による受理と削除・完了状態は、同じデータベーストランザクション内で記録されます。
-- 失敗した試行ではバックオフ付きでメッセージを保持するか、明示的な終了失敗（terminal failure）として記録します。
-- 期限切れまたは置き換えられたトークンは、キューに入っているメールをキャンセルします。データベース障害時は処理が拒否され、Redis への ACK は行われません。
+- `pending(limit)` は、メッセージ本文や認証情報を含めず、期限が到来した不透明な ID の一覧を返します。
+- `deliver(id, send)` は、期限が到来した 1 つの行をロック／取得します。完了済みまたはキャンセル済みの ID に対しては無害に動作します。
+- SMTP の受理と削除・完了処理は、同じデータベーストランザクション内で記録されます。
+- 失敗した試行では、バックオフ付きでメッセージを保持するか、明示的な終端エラーを記録します。
+- 有効期限切れまたは置き換えられたトークンは、キューに入っているメールをキャンセルします。データベース処理が失敗した場合はリジェクトされ、Redis には ACK を返しません。
 
-Redis を経由して送信されるのは ID のみです。ポーリングによるリコンシリエーションは、ウェイクアップが失われた場合やトリムされた場合に期限を迎えた ID を再公開します。これは `batchSize`、`intervalMs`、`maxConcurrent` によって制限されます。複数の並行コンシューマーは同一のグループを共有します。ワーカーのヘルスチェックは、トランスポートの接続性および失敗したリコンシリエーション・配信を対象とします。失敗した配信のポリシーと管理上の再実行（re-drive）は永続ストア側に残ります。
+Redis を経由するのは ID のみです。ポーリングによるリコンシリエーションは、ウェイクアップが失われたりトリムされたりした後に期限到来の ID を再発行します。これは `batchSize`、`intervalMs`、`maxConcurrent` によって上限が制御されます。複数の並行コンシューマーで 1 つのグループを共有します。ワーカーのヘルスチェックでは、トランスポートの接続性とリコンシリエーション／配信の失敗を監視します。配信失敗時のポリシーや管理者による再実行（リドライブ）は永続ストア側で管理します。
 
 ### PostgreSQL 配信ストア {#postgresql-delivery-store}
 
-`@omnitron-dev/titan-mailer/postgres` は `PostgresMailOutbox`、データベースポート、および `POSTGRES_MAIL_OUTBOX_SCHEMA` をエクスポートします。アプリケーションのマイグレーションでスキーマを適用し、既存のプールまたはトランザクションエグゼキューターを渡してください。このアダプターが 2 つ目のコネクションプールを作成することはありません。既存の Titan データベーストランザクションからこのエグゼキューターを提供することもできます。古いメールスキーマを使用しているアプリケーションは、ワーカーを有効化する前にカラムを明示的にマイグレーションする必要があります。
+`@omnitron-dev/titan-mailer/postgres` は、`PostgresMailOutbox`、データベースポート、`POSTGRES_MAIL_OUTBOX_SCHEMA`、および `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` をエクスポートします（起動時にアウトボックステーブルを検証するには、`POSTGRES_MAIL_OUTBOX_REQUIREMENTS` を `@omnitron-dev/titan-database/readiness` の `requirePostgresSchema` に渡してください）。アプリケーションのマイグレーションでスキーマを適用し、既存のプール／トランザクションエグゼキューターを渡してください。このアダプターが 2 つ目のコネクションプールを作成することはありません。既存の Titan データベーストランザクションからこのエグゼキューターを提供することも可能です。古いメールスキーマを使用しているアプリケーションでは、ワーカーを有効化する前にそのカラムを明示的にマイグレーションする必要があります。
 
 ```typescript
-const outbox = new PostgresMailOutbox(database, {
-  messageIdDomain: 'example.org',
-  maxAttempts: 6,
-  retrySeconds: 30,
-  maxRetrySeconds: 3600,
-});
+import {
+  PostgresMailOutbox,
+  POSTGRES_MAIL_OUTBOX_REQUIREMENTS,
+  type MailSqlDatabase,
+} from '@omnitron-dev/titan-mailer/postgres';
+import { requirePostgresSchema } from '@omnitron-dev/titan-database/readiness';
+
+type Pool = Parameters<typeof requirePostgresSchema>[0];
+
+export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase) {
+  await requirePostgresSchema(pool, POSTGRES_MAIL_OUTBOX_REQUIREMENTS);
+  return new PostgresMailOutbox(database, {
+    messageIdDomain: 'example.org',
+    maxAttempts: 6,
+    retrySeconds: 30,
+    maxRetrySeconds: 3600,
+  });
+}
 ```
 
-受信者、件名、`body`（プレーンテキスト）、任意の HTML、および有効期限を、**業務処理と同じトランザクション内で** `mail_outbox` に挿入します。アプリケーション側で外部キーを追加し、アカウントやワンタイム認証情報が削除された際にキュー内のメールをキャンセルすることもできます。SMTP 認証情報をアウトボックスに保存しないでください。
+受信者、件名、`body`（プレーンテキスト）、任意の HTML、および有効期限を、**ビジネス処理と同じトランザクション内**で `mail_outbox` に挿入します。アプリケーション側で外部キーを追加し、アカウントやワンタイム認証情報が削除された際にキュー済みのメールをキャンセルすることもできます。SMTP の認証情報はアウトボックスに保存しないでください。
 
-`status(id)` は queued、retrying、accepted、failed、expired を区別します。`failed(limit)` と `health()` は、メールアドレスやメッセージ内容を含まない制限付きの運用情報を返します。`health().oldestDueSeconds` は、Redis が接続済みと報告している場合でも、期限を過ぎたキューが存在することを特定します。終了失敗（terminal failure）を修復した後、`retry(id)` はリトライ予算をリセットし、安定した Message-ID と累積試行回数を保持したまま再試行可能にします（完了済みまたは期限切れのメッセージは拒否されます）。`pruneReceipts(days)` は、キューに残っているペイロードがない古いレシートのみを削除します。失敗したペイロードが黙って破棄されることはありません。データベースのバックアップを保持し、失敗したメールや遅延しているメールを監視してください。
+`status(id)` は、キュー待ち（queued）、リトライ中（retrying）、受理済み（accepted）、失敗（failed）、期限切れ（expired）を区別します。`failed(limit)` と `health()` は、メールアドレスやメッセージ内容を含まない制限付きの運用情報を返します。`health().oldestDueSeconds` は、Redis が接続済みと報告している場合でも、遅延しているキューを特定します。終端エラーを修復した後、`retry(id)` はリトライ予算をリセットし、安定した Message-ID と累積試行回数を保持したまま再試行可能にしますが、完了済みまたは期限切れのメッセージは拒否します。`pruneReceipts(days)` は、キューに残っているペイロードがない古いレシートのみを削除します。失敗したペイロードが黙って破棄されることはありません。データベースのバックアップを維持し、失敗したメールや遅延しているメールを監視してください。
 
-配信コントラクトは **at least once（少なくとも 1 回）** であり、永続ストレージ、最終的な復旧、および保持された失敗のリトライを前提としています。ワーカーがデータベーストランザクションを失う前に、SMTP サーバーがメッセージを受理する場合があります。安定した Message-ID は相関追跡に役立ちますが、SMTP と SQL をアトミックにすることはできず、メールクライアント側での重複排除も保証されません。これを exactly once（厳密に 1 回）とは呼ばないでください。永続的な配信イベントには、専用の Redis データベースおよび ACL、サイズ制限されたストリーム、および適切な保持期間を使用してください。
+配信コントラクトは **at-least-once（少なくとも 1 回）** であり、永続ストレージ、最終的な復旧、および保持された失敗のリトライを前提としています。ワーカーがデータベーストランザクションを失う前に SMTP サーバーがメッセージを受理してしまう場合があります。安定した Message-ID は相関追跡に役立ちますが、SMTP と SQL をアトミックにすることはできず、メールクライアント側での重複排除も保証されません。これを exactly-once（厳密に 1 回）とは呼ばないでください。永続配信イベントには、専用の Redis データベース／ACL、サイズ制限されたストリーム、および適切な保持期間を設定してください。
 
-`MailerEmailChannel` は、このサービスを標準の通知チャネルレジストリに適合させます。インジェクトされた `MailerService` を共有し、自身でクローズすることはありません。重要なセキュリティメッセージには、任意設定のマーケティング通知設定ではなく、永続的なアウトボックス経路を使用してください。
+`MailerEmailChannel` は、このサービスを標準の通知チャネルレジストリに適合させます。インジェクトされた `MailerService` を共有しますが、クローズはしません。重要なセキュリティメッセージには、任意設定のマーケティング通知プリファレンスではなく、永続アウトボックスの経路を使用してください。
 
 ## 配信診断 {#delivery-diagnostics}
 
-`PostgresMailOutbox` のオプション `onDelivery` を使用して、コミットされた結果を Titan Logger、ひいては Omnitron の Console および CLI に転送できます。
+`PostgresMailOutbox` の `onDelivery` オプションを使用すると、コミットされた結果を Titan Logger に転送し、その結果として Omnitron の Console や CLI で確認できるようになります。
 
 ```ts
 const outbox = new PostgresMailOutbox(database, {
@@ -103,14 +128,14 @@ const outbox = new PostgresMailOutbox(database, {
 });
 ```
 
-`MailDeliveryEvent` には `deliveryId`、`state`、現在のリトライサイクルにおける `attempts`、および `errorKind` が含まれます。受信者、本文、認証情報、サーバー応答は含まれません。コールバックはトランザクションのコミット後にのみ実行されます。非同期コールバックもサポートされており、例外をスローしたり reject されたりしたオブザーバーが、コミット済みの結果を変更したり別の送信をトリガーしたりすることはありません。これらはベストエフォートの運用ログであり、2 つ目の永続イベントキューではありません。ログ記録前にプロセスが終了した場合は、`status(id)` と SQL レシートが引き続き正規の情報源となります。
+`MailDeliveryEvent` には、`deliveryId`、`state`、現在のリトライサイクルでの `attempts`、および `errorKind` が含まれます。受信者、本文、認証情報、サーバーレスポンスは含まれません。このコールバックはトランザクションのコミット後にのみ実行されます。非同期コールバックもサポートされていますが、オブザーバーが例外を投げたりリジェクトされたりしても、コミット済みの結果が変更されたり再送信がトリガーされたりすることはありません。これらはベストエフォートの運用ログであり、2 つ目の永続イベントキューではありません。ログ出力前にプロセスが終了した場合でも、`status(id)` と SQL のレシートが信頼できる唯一の情報源（Single Source of Truth）となります。
 
-`MailDeliveryWorker.onError(stage, code)` は `outbox_read_failed`、`notification_publish_failed`、`outbox_delivery_failed`、または `notification_ack_failed` を報告します。生の例外オブジェクトが渡されることはありません。記録された SMTP 拒否はアウトボックスの実行結果に属するものであり、未コミットのワーカーエラーではありません。アプリケーションの標準ヘルスチェックでは、トランスポートの接続性に加えてキュー件数と `oldestDueSeconds` を報告してください。プロセスが稼働していることや Redis に接続されていることだけでは不十分です。
+`MailDeliveryWorker.onError(stage, code)` は、`outbox_read_failed`、`notification_publish_failed`、`outbox_delivery_failed`、または `notification_ack_failed` を報告します。生の例外オブジェクトを渡すことはありません。記録された SMTP 拒否はアウトボックスの結果に属するものであり、未コミットのワーカーエラーではありません。アプリケーションの標準ヘルスチェックでは、トランスポートの接続性だけでなく、キュー件数と `oldestDueSeconds` も報告してください。プロセスが稼働していることや Redis に接続されていることだけでは不十分です。
 
-認証メールについては、リクエストの `queued` または `skipped` の判定を、不透明な配信 ID とともに **コミット後に** アプリケーション側で記録してください。存在しないアカウント、無効化されたアカウント、および既存のアカウントに対して、公開されるリカバリレスポンスは均一に保ってください。運用者の相関追跡には、生のメールアドレスや鍵なしのメールアドレスハッシュではなく、鍵付きでドメイン分離されたサブジェクト参照（keyed, domain-separated subject reference）を使用してください。未知のアカウントではメールは生成されず、`queued` は SQL がコミットされたことを意味し、`accepted` は SMTP がメッセージを受理したことを意味します。これらのいずれも受信者の受信トレイへの到達を保証するものではありません。
+認証メールについては、リクエストに対する `queued` または `skipped` の判定結果を、**コミット後**に不透明な配信 ID とともにアプリケーション側で記録してください。アカウントが存在しない場合、無効化されている場合、および有効である場合のいずれについても、公開するリカバリーレスポンスは均一に保ってください。運用者の相関追跡には、生のメールアドレスやキーなしのメールアドレスハッシュではなく、キー付きかつドメイン分離されたサブジェクト参照を使用してください。不明なアカウントではメールは生成されません。`queued` は SQL がコミットされたことを意味し、`accepted` は SMTP がメッセージを受理したことを意味します。これらはいずれも受信者の受信トレイへの到達を証明するものではありません。
 
 ## 検証 {#verification}
 
-`pnpm test` は実際のローカル SMTP サーバーと独立した MIME パーサーを使用し、STARTTLS 拒否、Reply・ヘッダーインジェクション、混在コンテンツ、拒否された受信者、キュー容量、および実際の Titan DI 破棄処理をテストします。ワーカーのコントラクトテストでは、失われたウェイクアップ、コミット失敗、ポイズンエンベロープ、およびドレイン処理を検証します。さらに、独立したコンシューマーが競合するワーカーを用いて PostgreSQL → Redis → SMTP の完全な経路を実行し、生成された Mailpit メッセージを検証します。
+`pnpm test` は実際のローカル SMTP サーバーと独立した MIME パーサーを使用し、STARTTLS の拒否、Reply／ヘッダーインジェクション、混合コンテンツ、受信者拒否、キュー容量、および実際の Titan DI 破棄をテストします。ワーカーのコントラクトテストでは、ウェイクアップの喪失、コミットの失敗、ポイズンエンベロープ、およびドレイン処理をカバーしています。さらに、独立したコンシューマーが競合するワーカーを用いて PostgreSQL → Redis → SMTP の完全なパスを実行し、生成された Mailpit メッセージを検証します。
 
 依存ライブラリのドキュメント: [Nodemailer SMTP](https://nodemailer.com/smtp) および [pool lifecycle](https://nodemailer.com/smtp/pooled)。

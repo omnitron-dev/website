@@ -44,7 +44,9 @@ Start with one document and one configuration file. The source directory determi
 - `lumen.config.ts` — build configuration
 :::
 
-Set the input and output directories explicitly:
+Set the input and output directories explicitly (`defineLumenConfig` defaults
+`outDir` to `'dist'`, `url` to `'http://localhost:3000'`, `baseUrl` to `'/'`,
+`trailingSlash` to `false`, and `theme.defaultMode` to `'dark'`):
 
 ```typescript
 import { defineLumenConfig } from '@omnitron-dev/lumen';
@@ -52,17 +54,30 @@ import { defineLumenConfig } from '@omnitron-dev/lumen';
 export default defineLumenConfig({
   title: 'Engineering manual',
   srcDir: 'docs',
-  outDir: 'build',
+  outDir: 'dist',
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
 });
 ```
 
 ```bash
-lumen check
-lumen build
-lumen serve --host 127.0.0.1 --port 4173
+lumen check [--root <dir>] [--json | --format json] [--strict] [--gates <names>]
+lumen build [--root <dir>] [--outDir <dir>]
+lumen dev   [--root <dir>] [--outDir <dir>] [--host 127.0.0.1] [--port 4173]
+lumen serve [--root <dir>] [--outDir <dir>] [--host 127.0.0.1] [--port 4173]
+lumen pdf   --outDir <dir> [--root <dir>]
+lumen types --outDir <dir> [--root <dir>]   # emits lumen-corpus.d.ts (LumenDocumentId, LumenRoutePath, LumenMathObjectId)
+lumen mcp   --stdio [--root <dir>]
 ```
+
+Key `lumen.config.ts` options (`LumenUserConfigSchema`): `title`, `tagline`,
+`url`, `baseUrl`, `trailingSlash`, `srcDir`, `outDir`, `pagesDir`, `publicDir`,
+`clientEntry`, `documentIndex`, `islands`, `examples` (`sources`, `language`,
+`labels`), `stylesheets`, `sidebars` (`doc`/`link`/`category` with `collapsed`/
+`href`), `katexMacros`, `locales`, `defaultLocale`, `theme` (`defaultMode`,
+`layout`), `gates`, `renderConcurrency`, `externalSsrStyles`,
+`singleClientStylesheet`, `compactCodeLines`, `cacheSsrThemes`, and
+`pdf: { paperSections }`.
 
 `build` rejects invalid routes and broken internal links before publishing its output. `serve` previews the existing build; it does not start a backend or deploy the site. `dev` rebuilds watched content and reloads the local preview. Restart it after changing the build configuration.
 
@@ -101,7 +116,7 @@ verification gates, static builder and CLI runner programmatically:
 
 | Entry point | Key exports |
 | --- | --- |
-| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
+| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `AssetManifestSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
 | `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
 | `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
 

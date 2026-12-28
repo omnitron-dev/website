@@ -5,7 +5,7 @@ title: "컴포넌트 CLI"
 description: "기본 제공되는 CLI를 사용하여 Prism 컴포넌트를 초기화, 검사, 복사 및 유지 관리합니다."
 locale: "ko"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # 컴포넌트 CLI {#component-cli}
@@ -32,7 +32,7 @@ pnpm exec prism doctor
 | --- | --- | --- |
 | `init` | 프로젝트 설정 초기화 | `--defaults`, `--yes`, `--cwd` |
 | `list` | 사용 가능한 항목 검사 | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | 선택한 항목 복사 | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | 선택한 항목 복사 | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | 로컬 항목과 레지스트리 비교 | `--cwd` |
 | `update [components...]` | 복사된 항목 업데이트 | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | 설치된 항목 제거 | `--force`, `--yes`, `--cwd` |

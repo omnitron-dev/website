@@ -2,23 +2,19 @@
 sidebar_position: 4
 id: "tr/frontend/prism/layouts"
 slug: "/tr/docs/frontend/prism/layouts"
-title: "Düzenler"
-description: "DashboardLayout + üç kimlik doğrulama düzeni + çekirdek düzen temel bileşenleri."
+title: "Yerleşimler"
+description: "DashboardLayout + üç kimlik doğrulama yerleşimi + temel yerleşim yapı taşları."
 locale: "tr"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "e72c28bc12391b0b"
+canonicalSha256: "7caf170d516dcb5d"
 ---
 
-# Düzenler {#layouts}
+# Yerleşimler {#layouts}
 
-Düzenler (layouts), sayfa kabuğu bileşenleridir — dış çerçeveyi (kenar çubuğu,
-üst bilgi, alt bilgi) yönetir ve rota içeriğinizi (genellikle bir
-react-router `<Outlet />` bileşeni) ilgili alana yerleştirir.
+Yerleşimler sayfa kabuğu (page-shell) bileşenleridir — dış çerçeveyi (kenar çubuğu, üst bilgi, alt bilgi) yönetir ve rota içeriğinizi (genellikle bir react-router `<Outlet />` bileşeni) ilgili alana yerleştirirler.
 
-Her şey **tek bir** alt yol altında bulunur: `@omnitron-dev/prism/layouts`.
-`/layouts/dashboard`, `/layouts/auth` veya `/layouts/core` gibi derin içe aktarma
-yolları **yoktur** — paket `exports` haritası yalnızca `./layouts` yolunu
-tanımladığından derin içe aktarmalar çözümlenmez.
+Her şey **tek bir** alt yol olan `@omnitron-dev/prism/layouts` altında bulunur.
+`/layouts/dashboard`, `/layouts/auth` veya `/layouts/core` gibi derin içe aktarımlar (deep import) **yoktur** — paketin `exports` haritası yalnızca `./layouts` yolunu tanımlar, bu nedenle derin içe aktarımlar çözümlenmez.
 
 ```tsx
 import {
@@ -41,34 +37,35 @@ import {
 } from '@omnitron-dev/prism/layouts';
 ```
 
-| Dışa Aktarım | Ne İşe Yarar |
+| Dışa Aktarım | Açıklama |
 | ------ | ---------- |
-| `DashboardLayout` | Tam uygulama kabuğu — kenar çubuğu / üst gezinme çubuğu / birleşik yapı + üst bilgi + içerik |
+| `DashboardLayout` | Tam uygulama kabuğu — yan gezinme / üst gezinme / birleşik gezinme + üst bilgi + içerik |
 | `DashboardContent` | Pano `<main>` alanı içinde kullanılmak üzere dolgulu (padded) içerik sarmalayıcısı |
-| `PanelLayout` / `SidebarToggle` | Bağımsız daraltma durumuna ve paylaşılan bir kenar denetimine sahip iç içe gezinme |
+| `PanelLayout` / `SidebarToggle` | Bağımsız daraltma durumuna ve paylaşılan kenar denetimine sahip iç içe gezinme |
 | `Sidenav` / `MobileSidenav` | Masaüstü / mobil kenar çubuğu (`DashboardLayout` tarafından render edilir) |
-| `AuthCenteredLayout` | Kart merkezli kimlik doğrulama kabuğu (oturum açma / kayıt olma / sıfırlama) |
+| `AuthCenteredLayout` | Kart merkezli kimlik doğrulama kabuğu (oturum açma / kayıt olma / parola sıfırlama) |
 | `AuthSplitLayout` | Bölünmüş ekranlı kimlik doğrulama kabuğu (görsel + form) |
 | `AuthSimpleLayout` | Minimal kimlik doğrulama / hata / bakım kabuğu |
-| `LayoutProvider` | Düzen yapılandırmasını ve gezinme durumunu tutan context sağlayıcısı |
+| `LayoutProvider` | Yerleşim yapılandırmasını ve gezinme durumunu tutan bağlam sağlayıcısı (context provider) |
 | `LayoutSection` / `MainSection` | Özel kabuklar için yapısal temel bileşenler |
-| `HeaderSection` / `HeaderToolbar` | Yuva (slot) tabanlı yapışkan (sticky) üst bilgi |
-| `UserMenu` | Üst bilginin `rightArea` yuvası için avatar tetikleyicili hesap açılır menüsü |
+| `HeaderSection` / `HeaderToolbar` | Yuva (slot) tabanlı yapışkan üst bilgi |
+| `UserMenu` | Üst bilginin `rightArea` alanı için avatar tetikleyicili hesap açılır menüsü |
 
-Tek bir `<AuthLayout>` bileşeni **yoktur** (yalnızca `AuthLayoutProps` /
-`AuthLayoutVariant` _türleri_ vardır) ve `<CoreLayout>` da **yoktur** —
-minimal kabuk, `LayoutSection` + `HeaderSection` bileşenlerinden oluşturulur
-veya doğrudan `AuthSimpleLayout` kullanılır.
+Tek bir `<AuthLayout>` bileşeni **yoktur** (yalnızca bir
+`AuthLayoutProps` / `AuthLayoutVariant` _türü_ vardır) ve
+`<CoreLayout>` da **yoktur** — minimal kabuk `LayoutSection` +
+`HeaderSection` bileşenlerinden oluşturulur veya doğrudan `AuthSimpleLayout` kullanılır.
 
 ## `<PanelLayout>` ile ikincil gezinme {#secondary-navigation-with-panellayout}
 
-Tek bir uygulama `DashboardLayout` bileşeni kullanın ve içine korpus içerikleri,
-belge gezinmesi, grafik dizinleri veya yönetim araçları için `PanelLayout`
-yerleştirin. Her panel bağımsız olarak daraltılabilir. Bir panel daraltıldığında
-veya mobil çekmecesi açıldığında ana düzenleyici bağlı (mounted) kalmaya devam
-eder. Aynı bileşeni ve durumunu koruyarak kompakt bir gezinme sunmak için
-paneli bir işlev olarak render edin. Düz bir React düğümü (node) daraltıldığında
-bağlı kalır ancak gizlenir. Mobil çekmeceler açılışlar arasında gövdelerini korur.
+Tek bir uygulama `DashboardLayout` bileşeni kullanın ve korpus içerikleri,
+belge gezinmesi, grafik dizinleri veya yönetim araçları için bunun içine
+`PanelLayout` yerleştirin. Her panel bağımsız olarak daraltılabilir. Bir panel
+daraltıldığında veya mobil çekmecesi açıldığında ana düzenleyici mount edilmiş
+olarak kalır. Aynı bileşeni ve durumunu koruyarak kompakt gezinme sağlamak
+için paneli bir fonksiyon olarak render edin. Düz bir React düğümü (node),
+daraltıldığında gizlense bile mount edilmiş olarak kalır. Mobil çekmeceler
+açılışlar arasında gövdelerini korur.
 
 ```tsx
 import { PanelLayout } from '@omnitron-dev/prism/layouts';
@@ -86,45 +83,45 @@ import { PanelLayout } from '@omnitron-dev/prism/layouts';
 
 `PanelLayout` bir yönlendirici (router) gerektirmez. `navigationKey`, ana
 bileşen seçimi değiştirdikten sonra mobil çekmeceyi kapatır; rota tabanlı
-uygulamalar `useLocation().key` değerini geçebilir. Bu işlem masaüstü
-tercihini sıfırlamaz. Uygulama kenar çubuğu ve her bir iç içe panel türü için
-farklı `persistKey` değerleri kullanın. Varsayılan masaüstü kırılma noktası
-`md`, genişletilmiş genişlik 264 px ve yapışkan kaydırma (sticky offset) değeri
-88 px'tir. Kompakt şerit (compact rail) 64 px genişliğindedir. Yüksekliği her
-iki modda da aynıdır: varsayılan olarak `calc(100dvh - (offset + 24px))`. Grafik
+uygulamalar `useLocation().key` değerini geçebilir. Masaüstü tercihini
+sıfırlamaz. Uygulama kenar çubuğu ve her iç içe panel türü için farklı
+`persistKey` değerleri kullanın. Varsayılan masaüstü kesme noktası (breakpoint)
+`md`, genişletilmiş genişlik 264 px ve yapışkan (sticky) kaydırma mesafesi
+88 px'dir. Kompakt şerit (rail) 64 px genişliğindedir. Yüksekliği her iki
+modda da aynıdır: varsayılan olarak `calc(100dvh - (offset + 24px))`. Grafik
 gibi gömülü yüzeyler için `height` değerini; gerektiğinde de `collapsedWidth`,
-`layoutQuery`, `width`, `offset` ve `sx` özelliklerini geçersiz kılın.
-`DocSidebar`; `compact` modunu, tam araç ipucu/erişilebilirlik etiketlerini,
-etkin hedef kimliğini ve isteğe bağlı öğe `shortLabel` değerlerini destekler.
-Girdi durumunu korumak önemli olduğunda yardımcı arama denetimlerini DOM'dan
-kaldırmak (unmount) yerine gizleyin. Pano ve iç içe paneller `SidebarToggle` ile
-temalı `Scrollbar` bileşenlerini paylaşır; kaydırma çubuğu stilleri Prism'in CSS
-temeli (baseline) aracılığıyla iç içe taşma (overflow) bölgelerine de uygulanır.
-Hassas işaretçide (fine pointer), kaydırma çubuğu başparmakları bölge içinde
-üzerine gelindiğinde veya klavye odağı alındığında düzeni değiştirmeden görünür.
-Dokunmatik giriş yerel denetimleri görünür tutar; zorunlu renkler
-(forced-colors) modu ise yerel renkleri ve boyutları korur.
+`layoutQuery`, `width`, `offset` ve `sx` değerlerini geçersiz kılın. `DocSidebar`,
+`compact` modunu, tam ipucu/erişilebilirlik etiketlerini, etkin hedef kimliğini
+ve isteğe bağlı öğe `shortLabel` değerlerini destekler. Girdi durumlarını
+korumak önemli olduğunda yardımcı arama denetimlerini unmount etmek yerine
+gizleyin. Pano ve iç içe paneller `SidebarToggle` bileşenini ve temalı
+`Scrollbar` bileşenini paylaşır; kaydırma çubuğu stilleri Prism'in CSS
+temeli aracılığıyla iç içe taşma (overflow) bölgelerine de uygulanır. Hassas
+işaretçilerde (fine pointer), kaydırma çubuğu tutamaçları bölge üzerinde
+fareyle gezinildiğinde veya klavyeyle odaklanıldığında yerleşimi değiştirmeden
+görünür hale gelir. Dokunmatik giriş yerel denetimleri görünür tutar; zorunlu
+renkler (forced-colors) modu yerel renkleri ve boyutları korur.
 
-Yerel MUI denetimlerini ve depolama hatası geri dönüşü (fallback) dahil olmak
-üzere paylaşılan Prism ayar deposunu kullanır. Mobil kırılma noktası
-geçildiğinde panel gövdesi yeniden bağlanabilir (remount); kalıcı taslakları ve
-arama durumunu sahip olan özelliğe (feature) taşıyın.
+Depolama hatası geri dönüşü (storage-failure fallback) dahil olmak üzere yerel
+MUI denetimlerini ve paylaşılan Prism ayarlar deposunu kullanır. Mobil kesme
+noktası geçildiğinde panel gövdesi yeniden mount edilebilir; kalıcı taslakları
+ve arama durumunu sahip olan özelliğe (owning feature) taşıyın.
 
-`DashboardLayout.labels`; gezinmeyi açma/kapatma, daraltma/genişletme, ana
-bölge (main landmark) ve atlama bağlantısı (skip link) metinlerini yerelleştirir.
+`DashboardLayout.labels`, gezinmeyi açma/kapama, daraltma/genişletme, ana
+bölge işareti (main landmark) ve atlama bağlantısını (skip link) yerelleştirir.
 `slotProps.main.id` ve `className`, uygulamanın odak ve parça (fragment)
-gezinmesiyle entegre olur. Mobil çekmece gerçek bir yönlendirici gezinmesinde
-kapanır; daraltılmış hedefler erişilebilir adlarını ve `aria-current`
-değerlerini korur. Tam uygulamayı sınırlandırılmış bir pazarlama kapsayıcısının
-içine yerleştirmek yerine, herkese açık bir web sitesi ve çalışma alanı için
-ayrı kabuklar render edilmelidir.
+gezinmesiyle bütünleşir. Mobil çekmecesi gerçek yönlendirici gezinmesinde
+kapanır; daraltılmış hedefler erişilebilir adları ve `aria-current`
+değerlerini korur. Herkese açık bir web sitesi ile bir çalışma alanı, tam
+uygulamayı sınırlandırılmış bir pazarlama kapsayıcısının içine yerleştirmek
+yerine ayrı kabuklar render etmelidir.
 
 ## `<DashboardLayout>` {#dashboardlayout}
 
-Yönetici / operatör konsolu kabuğudur. Alt öğelerini bir
+Yönetici / operatör konsolu kabuğu. Alt öğelerini bir
 [`LayoutProvider`](#layoutprovider) içine sarar ve `initialConfig.navigationMenuType`
-(varsayılan olarak `'sidenav'`) ayarına bağlı olarak bir üst bilginin yanında
-bir kenar çubuğu, bir üst gezinme çubuğu veya her ikisini birden render eder.
+(varsayılan olarak `'sidenav'`) tarafından yönlendirilen şekilde bir üst bilgi
+ile birlikte bir yan gezinme, bir üst gezinme veya her ikisini birden render eder.
 
 ```tsx
 import { DashboardLayout, UserMenu } from '@omnitron-dev/prism/layouts';
@@ -189,43 +186,38 @@ function ConsoleShell() {
 
 ### Sınırlandırılmış çalışma alanları {#bounded-workspaces}
 
-Terminaller, düzenleyiciler ve altyapı konsolları için `contentMode="workspace"`
-olarak ayarlayın. Kabuk `100dvh` kullanır, üst ve alt bilgisini kullanılabilir
-yükseklik içinde tutar ve ana bölgeye `minHeight: 0` ile gizli taşma (hidden
-overflow) verir. Alt öğeler `minHeight: 0` ve `minWidth: 0` ile esnek (flex)
-boyutlandırma kullanmalıdır; kaydırmayı kaydırmanın sahibi olan panele koyun.
-Aynı kabuk içinde sıradan sayfaları kaydırmak için
-`slotProps={{ main: { sx: { overflowY: 'auto' } } }}` kullanın. Varsayılan
-`document` modu diğer uygulamalar için normal sayfa kaydırmasını korur.
+Terminaller, düzenleyiciler ve altyapı konsolları için `contentMode="workspace"` ayarını yapın. Kabuk `100dvh` kullanır, üst bilgisini ve alt bilgisini kullanılabilir yükseklik içinde tutar ve ana bölgeye `minHeight: 0` ile gizli taşma (hidden overflow) verir. Alt öğeler `minHeight: 0` ve `minWidth: 0` ile esnek boyutlandırma (flex sizing) kullanmalıdır; kaydırmayı ise buna sahip olan panelin üzerine koyun. Aynı kabuk içinde sıradan sayfaları kaydırmak için `slotProps={{ main: { sx: { overflowY: 'auto' } } }}` kullanın. Varsayılan `document` modu, diğer uygulamalar için normal sayfa kaydırmasını korur.
 
 ### Proplar {#props}
 
 | Prop | Tür | Varsayılan | Notlar |
 | ---- | ---- | ------- | ----- |
 | `children` | `ReactNode` | — | Sayfa içeriği (`<Outlet />` bileşeniniz) |
-| `contentMode` | `'document' \| 'workspace'` | `'document'` | Belge akışı ya da kaydırmayı panellerinin yönettiği, görünüm alanıyla (viewport) sınırlandırılmış bir kabuk |
+| `contentMode` | `'document' \| 'workspace'` | `'document'` | Belge akışı veya kaydırmayı panellerin yönettiği görünüm alanı (viewport) sınırlı kabuk |
 | `navData` | `LayoutNavData` | — | Gezinme ağacı — `LayoutNavSection[]` (aşağıya bakın) |
 | `headerSlots` | `HeaderSlots` | — | Yuva başına üst bilgi içeriği (`leftArea` / `centerArea` / `rightArea` / `topArea` / `bottomArea`) |
-| `logo` | `ReactNode` | — | Kenar çubuğunda (ve mobil üst bilginin sol yuvasında) gösterilen logo |
-| `footer` | `ReactNode` | — | Ana sütunun en altında render edilir |
-| `sidenavFooter` | `ReactNode` | — | Kenar çubuğunun içine sabitlenmiş alt bilgi içeriği |
-| `layoutQuery` | `Breakpoint` | `'lg'` | Masaüstü kenar çubuğunun göründüğü ve mobil çekmecenin/menü düğmesinin gizlendiği kırılma noktası (ve üzeri) |
-| `initialConfig` | `Partial<LayoutConfig>` | — | Başlangıç düzen yapılandırması (gezinme türü, kenar çubuğu varyantı, gezinme rengi, …) |
-| `persistKey` | `string` | — | Ayarlandığında, kenar çubuğu daraltma durumu bu anahtar altında `localStorage` içinde kalıcı olarak saklanır. Her düzen için benzersiz bir anahtar kullanın (örn. `'main'`, `'admin'`) |
-| `slotProps` | `{ header?, main? }` | — | `header` doğrudan `HeaderSection` bileşenine iletilir; `main` ise `{ sx, disablePadding, maxWidth }` kabul eder |
+| `logo` | `ReactNode` | — | Yan gezinmede (ve mobil üst bilginin sol yuvasında) gösterilen logo |
+| `compactLogo` | `ReactNode` | — | Daraltılmış / mini gezinme şeritlerinde gösterilen kompakt logo |
+| `labels` | `Partial<DashboardLabels>` | — | Kabuk gezinme denetimleri için yerelleştirilmiş erişilebilir etiketler |
+| `footer` | `ReactNode` | — | Ana sütunun altında render edilir |
+| `sidenavFooter` | `ReactNode` | — | Yan gezinmenin içine sabitlenen alt bilgi içeriği |
+| `layoutQuery` | `Breakpoint` | `'lg'` | Masaüstü yan gezinmenin görüneceği ve mobil çekmece/menü düğmesinin gizleneceği kesme noktası (bu nokta ve üzerinde) |
+| `initialConfig` | `Partial<LayoutConfig>` | — | Başlangıç yerleşim yapılandırması (gezinme türü, yan gezinme varyantı, gezinme rengi, …) |
+| `persistKey` | `string` | — | Ayarlandığında, yan gezinmenin daraltılmış durumu bu anahtar altında `localStorage` içine kaydedilir. Her yerleşim için benzersiz bir anahtar kullanın (örn. `'main'`, `'admin'`) |
+| `slotProps` | `{ header?, main? }` | — | `header`, `HeaderSection` bileşenine iletilir; `main`, `{ id, className, sx, disablePadding, maxWidth }` kabul eder |
 
-`brand` / `navItems` / `topRight` / `topLeft` / `sidebarWidth` /
-`defaultCollapsed` / `persistCollapse` / `showBreadcrumbs` / `userRoles`
-propları **yoktur**. Üst bilgi `headerSlots` aracılığıyla oluşturulur; logo
-`logo` üzerinden verilir; gezinme `navData` kullanır ve gezinme öğesi
-görünürlüğü öğe bazında `allowedRoles` / `allowedPermissions` ile ifade
-edilir (bkz. [`LayoutNavItem`](#layoutnavitem)).
+`brand` / `navItems` / `topRight` / `topLeft` /
+`sidebarWidth` / `defaultCollapsed` / `persistCollapse` /
+`showBreadcrumbs` / `userRoles` adında proplar **yoktur**. Üst bilgi
+`headerSlots` aracılığıyla oluşturulur; logo `logo` üzerinden geçilir;
+gezinme `navData` kullanır ve gezinme öğelerinin görünürlüğü öğe bazında
+`allowedRoles` / `allowedPermissions` ile ifade edilir (bkz. [`LayoutNavItem`](#layoutnavitem)).
 
 :::note{title="Mobil menü düğmesi otomatiktir"}
-Bir kenar çubuğu etkin olduğunda, `DashboardLayout`, `layoutQuery` altında
-üst bilginin `leftArea` yuvasına otomatik olarak bir hamburger `<IconButton>`
-ekler (mobil çekmeceyi açıp kapatır). Bunu kendiniz eklemenize gerek yoktur —
-`headerSlots.leftArea` içine geçtiğiniz her şey ondan **sonra** render edilir.
+Bir yan gezinme etkin olduğunda `DashboardLayout`, `layoutQuery` altında
+üst bilginin `leftArea` alanına bir hamburger `<IconButton>` ekler (bu düğme
+mobil çekmeceyi açıp kapatır). Bunu kendiniz eklemenize gerek yoktur —
+`headerSlots.leftArea` içinde geçtiğiniz her şey bunun **ardından** render edilir.
 :::
 
 ### `LayoutNavData` {#layoutnavdata}
@@ -264,43 +256,38 @@ interface LayoutNavItem {
 }
 ```
 
-Kenar çubuğu ve üst gezinme, geçerli yol adı (pathname) için ilgili bölümü
-vurgular. Prism 0.4.15 sürümünden itibaren, bir dahili bağlantı bir filtre veya
-parça (fragment) taşıyabilir ve yine de bölümünü etkin olarak işaretleyebilir.
-Örneğin, `/projects/reports/apps?stack=dev` bağlantısı
-`/projects/reports/apps/dev/api` yolunda vurgulu kalır.
+Kenar çubuğu ve üst gezinme, geçerli yol adı (pathname) için ilgili bölümü vurgular. Prism 0.4.15'ten itibaren dahili bir bağlantı bir filtre veya parça (fragment) taşıyabilir ve yine de bölümünü etkin olarak işaretleyebilir. Örneğin `/projects/reports/apps?stack=dev` bağlantısı `/projects/reports/apps/dev/api` üzerinde vurgulu kalır.
 
-- **Tam eşleşme (Exact match)**, sorguyu, parçayı ve sondaki eğik çizgiyi kaldırdıktan sonra yol segmentlerini karşılaştırır.
+- **Tam eşleşme (Exact match)** sorguyu, parçayı ve sondaki eğik çizgiyi kaldırdıktan sonra yol segmentlerini karşılaştırır.
 - **`deepMatch`** varsayılan olarak alt yolları da eşleştirir. Bir alt bölümü açtığınızda vurgunun oraya taşınması için çalışma alanı genel bakışında `deepMatch: false` kullanın.
-- **`selectionPrefix`**, alternatif bir URL için birebir (literal) bir önek ekler. `/communities` adresindeki bir girdi, `/c/opensource` üzerinde etkin kalmak için `selectionPrefix: '/c/'` kullanabilir. Sondaki eğik çizgi bu öneki `/calendar` yolundan ayırt eder.
+- **`selectionPrefix`** alternatif bir URL için düz metin (literal) bir önek ekler. `/communities` adresindeki bir girdi, `/c/opensource` üzerinde etkin kalmak için `selectionPrefix: '/c/'` kullanabilir. Sondaki eğik çizgi bu öneki `/calendar` yolundan ayırır.
 
-`children` içeren öğeler satır içi genişletilebilir gruplar olarak render
-edilir; alt öğelerinden biri etkin olduğunda üst öğe vurgulu kalır.
+`children` içeren öğeler satır içi genişletilebilir gruplar olarak render edilir;
+alt öğelerinden biri etkin olduğunda üst öğe vurgulu kalır.
 
 ### Davranış {#behaviour}
 
-- **Gezinme türü** — `initialConfig.navigationMenuType` ayarı `'sidenav'`
-  (varsayılan), `'topnav'` veya `'combo'` (her ikisi) seçeneklerinden birini
-  seçer. Sidenav ve combo, `Sidenav` + `MobileSidenav` bileşenlerini; topnav
-  ve combo ise `Topnav` çubuğunu render eder.
-- **Kenar çubuğu varyantları** — `initialConfig.sidenavVariant` değeri
-  `'default'`, `'mini'` veya `'stacked'` olabilir; genişlikler `DRAWER_WIDTHS`
+- **Gezinme türü** — `initialConfig.navigationMenuType`; `'sidenav'`
+  (varsayılan), `'topnav'` veya `'combo'` (her ikisi) seçeneklerini belirler.
+  Sidenav ve combo `Sidenav` + `MobileSidenav` bileşenlerini; topnav ve combo
+  ise `Topnav` çubuğunu render eder.
+- **Yan gezinme varyantları** — `initialConfig.sidenavVariant`; `'default'`,
+  `'mini'` veya `'stacked'` değerlerini alır; genişlikler `DRAWER_WIDTHS`
   sabitinden gelir (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
   `stackedCollapsed: 72`).
-- **Duyarlı (Responsive) davranış** — `layoutQuery` ve üzerinde masaüstü
-  `Sidenav` gösterilir ve ana içerik çekmece genişliği kadar kaydırılır;
-  altında ise kenar çubuğu, eklenen üst bilgi menü düğmesiyle açılıp kapanan bir
-  `MobileSidenav` çekmecesine dönüşür. `MobileSidenav`, kırılma noktalarını
-  `useTheme()` üzerinden çözümler (hem özel bir temayla hem de varsayılan MUI
-  temasıyla çalışır) ve görünüm alanı `layoutQuery` genişliğine çıktığında ya da
-  rota değiştiğinde açık olan çekmeceyi anında kapatır (`transitionDuration: 0`,
-  modal odak tuzağını ve gövde kaydırma kilidini serbest bırakarak).
-- **Daraltma kalıcılığı** — Daraltma durumunu değiştirmek, bunu `persistKey`
-  altındaki ayar deposuna kaydeder (ve bileşen bağlandığında geri yükler).
-  `persistKey` olmadan daraltma durumu yalnızca bellekte tutulur.
+- **Duyarlılık (Responsive)** — `layoutQuery` ve üzerinde masaüstü `Sidenav`
+  görünür ve ana içerik çekmece genişliği kadar kaydırılır; altında ise kenar
+  çubuğu, üst bilgiye eklenen menü düğmesiyle açılıp kapatılan bir `MobileSidenav`
+  çekmecesine dönüşür. `MobileSidenav`, kesme noktalarını `useTheme()` üzerinden
+  çözümler (özel bir temayla veya varsayılan MUI temasıyla çalışır) ve görünüm
+  alanı `layoutQuery` genişliğine ulaştığında ya da rota değiştiğinde açık
+  olan çekmeceyi hemen kapatır (`transitionDuration: 0`, modal odak tuzağını
+  ve gövde kaydırma kilidini serbest bırakarak).
+- **Daraltma kalıcılığı** — daraltma durumunu değiştirmek `persistKey` altında
+  ayarlar deposuna kaydedilir (ve mount sırasında geri yüklenir). `persistKey`
+  olmadan daraltma yalnızca bellek içinde tutulur.
 - **Erişilebilirlik** — `#main-content` hedefine giden bir `SkipLink`, bir
-  `role="main"` bölgesi (landmark) ve üst bilgi / gezinme için ARIA etiketleri
-  render eder.
+  `role="main"` bölge işareti ve üst bilgi / gezinme için ARIA etiketleri render eder.
 
 ### `DashboardContent` {#dashboardcontent}
 
@@ -323,9 +310,9 @@ import { DashboardContent } from '@omnitron-dev/prism/layouts';
 | `maxWidth` | `Breakpoint \| false` | — |
 | `sx` | `SxProps<Theme>` | — |
 
-### Düzen yoğunluğu {#layout-density}
+### Yerleşim yoğunluğu {#layout-density}
 
-Yoğunluk bir düzen prop'u değil, Prism'in ayar deposundaki bir ayardır —
+Yoğunluk bir yerleşim prop'u değil, Prism'in ayarlar deposundaki bir ayardır —
 `useSettingsStore` ile okuyup yazabilirsiniz:
 
 ```tsx
@@ -345,16 +332,16 @@ function DensityToggle() {
 ```
 
 `ComponentDensity` türü `'compact' | 'standard' | 'comfortable'` değerlerinden
-oluşur. Tablolar, listeler ve formlar tema boşluk belirteçleri (spacing
-tokens) aracılığıyla bu ayara yanıt verir.
+oluşur. Tablolar, listeler ve formlar buna tema boşluk belirteçleri (spacing
+tokens) aracılığıyla yanıt verir.
 
 ## Kimlik doğrulama düzenleri {#auth-layouts}
 
-Üç adet kimlik doğrulama kabuğu bulunur. Yardım bağlantılı üst bilgi kalıbını paylaşırlar ancak formun çerçevelenme biçimi bakımından farklılık gösterirler. Hiçbiri `LayoutProvider` gerektirmez.
+Üç adet kimlik doğrulama kabuğu (auth shell) bulunur. Bunlar ortak bir yardım bağlantısı üstbilgisi desenini paylaşır ancak formun çerçevelenme biçiminde farklılık gösterir. Hiçbiri `LayoutProvider` gerektirmez.
 
 ### `<AuthCenteredLayout>` {#authcenteredlayout}
 
-Hafif bir gradyan üzerinde kart merkezli form — oturum açma / kayıt olma / sıfırlama / doğrulama için varsayılandır.
+Hafif bir gradyan üzerinde kart merkezli form — oturum açma, kayıt olma, parola sıfırlama ve doğrulama ekranları için varsayılandır.
 
 ```tsx
 import { AuthCenteredLayout } from '@omnitron-dev/prism/layouts';
@@ -375,11 +362,11 @@ function SignInPage() {
 | `maxWidth` | `number \| string` | `420` |
 | `sx` | `SxProps<Theme>` | — |
 
-Eşlik eden bileşen: `AuthCenteredContent` — kendi ortalanmış kabuğunuzu oluşturmak için tek başına kullanılabilen bir kart sarmalayıcısı (`children`, `maxWidth = 420`, `sx`).
+Tamamlayıcı bileşen: `AuthCenteredContent` — kendi ortalanmış kabuğunuzu oluşturmak için tek başına kullanılabilen kart sarmalayıcısı (`children`, `maxWidth = 420`, `sx`).
 
 ### `<AuthSplitLayout>` {#authsplitlayout}
 
-Bölünmüş ekran: solda markalı illüstrasyon bölmesi (`md` altında gizlenir), sağda form. Üst bilgide yerleşik bir yardım bağlantısı içerir.
+Bölünmüş ekran: solda markalı illüstrasyon bölmesi (`md` kırılma noktasının altında gizlenir), sağda form yer alır. Üstbilgide yerleşik bir yardım bağlantısı içerir.
 
 ```tsx
 import { AuthSplitLayout } from '@omnitron-dev/prism/layouts';
@@ -413,11 +400,11 @@ function SignInPage() {
 | `illustrationSx` | `SxProps<Theme>` | — |
 | `sx` | `SxProps<Theme>` | — |
 
-İllüstrasyon bölmesi `md` kırılma noktasının altında gizlenir; form bu durumda tam genişliği kaplar. Eşlik eden `AuthSplitIllustration` (`title` / `subtitle` / `illustration` / `sx`) ve `AuthSplitContent` (`children` / `maxWidth` / `sx`) bileşenleri özel bir bölünmüş düzen oluşturmanıza olanak tanır.
+İllüstrasyon bölmesi `md` kırılma noktasının altında gizlenir; bu durumda form tüm genişliği kaplar. Tamamlayıcı bileşenler olan `AuthSplitIllustration` (`title` / `subtitle` / `illustration` / `sx`) ve `AuthSplitContent` (`children` / `maxWidth` / `sx`), özel bir bölünmüş düzen kurmanıza olanak tanır.
 
 ### `<AuthSimpleLayout>` {#authsimplelayout}
 
-Yalnızca yardım bağlantılı bir üst bilgi içeren minimal kabuk — hata sayfaları (404 / 500), bakım sayfaları veya kompakt kimlik doğrulama formları için.
+Yalnızca bir yardım bağlantısı üstbilgisine sahip minimal kabuk — hata sayfaları (404 / 500), bakım sayfaları veya kompakt kimlik doğrulama formları için uygundur.
 
 ```tsx
 import { AuthSimpleLayout } from '@omnitron-dev/prism/layouts';
@@ -443,11 +430,11 @@ function NotFoundPage() {
 | `maxWidth` | `Breakpoint \| false` | `'lg'` |
 | `sx` | `SxProps<Theme>` | — |
 
-`compact` ile içerik `448px` genişliğinde bir sütunda ortalanır; aksi durumda bir `<Container maxWidth={maxWidth}>` bileşenini doldurur. Eşlik eden bileşen: yalnızca kompakt sarmalayıcı için `SimpleCompactContent` (`children` / `sx`).
+`compact` etkinleştirildiğinde içerik `448px` genişliğinde bir sütunda ortalanır; aksi halde `<Container maxWidth={maxWidth}>` alanını doldurur. Tamamlayıcı bileşen: yalnızca kompakt sarmalayıcı için `SimpleCompactContent` (`children` / `sx`).
 
 ## `<LayoutProvider>` {#layoutprovider}
 
-`DashboardLayout`, sizin yerinize bir `LayoutProvider` bağlar. Doğrudan yalnızca temel yapı taşlarından özel bir kontrol paneli tarzı kabuk oluşturduğunuzda ve düzen yapılandırması ile gezinme durumuna erişmeniz gerektiğinde kullanın.
+`DashboardLayout` sizin yerinize bir `LayoutProvider` bağlar. Bunu yalnızca çekirdek yapı taşlarından özel bir kontrol paneli benzeri kabuk oluştururken ve düzen yapılandırması ile gezinme durumuna erişmeniz gerektiğinde doğrudan kullanın.
 
 ```tsx
 import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
@@ -467,13 +454,13 @@ import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
 
 ### Hook'lar {#hooks}
 
-| Hook | Döndürdüğü |
-| ---- | ---------- |
+| Hook | Dönüş Değeri |
+| ---- | ------------ |
 | `useLayoutContext()` | Tam bağlam: `config`, `isMobile`, `setConfig`, `toggleDrawer`, `toggleSidenavCollapse`, `setNavigationMenuType`, `setSidenavVariant`, `setNavColor`, `openItems` / `toggleItem` / `isItemOpen`, `isNavItemActive`, `isNestedItemActive`. Bir `LayoutProvider` dışında çağrıldığında hata fırlatır. |
-| `useLayoutConfig()` | Yalnızca geçerli `LayoutConfig`. |
+| `useLayoutConfig()` | Yalnızca mevcut `LayoutConfig`. |
 | `useSidenavVisible()` | `'sidenav'` / `'combo'` için `true`. |
 | `useTopnavVisible()` | `'topnav'` / `'combo'` için `true`. |
-| `useNavActive(pathname)` | Verilen bir pathname için `{ isItemActive, isNestedActive }` (yönlendiricinizden `useLocation().pathname` değerini geçin). |
+| `useNavActive(pathname)` | Belirtilen `pathname` için `{ isItemActive, isNestedActive }` (yönlendiricinizden `useLocation().pathname` değerini geçin). |
 
 ```tsx
 import { useLayoutContext } from '@omnitron-dev/prism/layouts';
@@ -488,11 +475,11 @@ function CollapseToggle() {
 }
 ```
 
-## Temel yapı taşları (özel kabuklar) {#core-primitives-custom-shells}
+## Çekirdek yapı taşları (özel kabuklar) {#core-primitives-custom-shells}
 
 <PrismExample example="doc-layout" hydrate="visible" locale="tr" />
 
-Önceden oluşturulmuş kabukların hiçbiri uymadığında, kendi kabuğunuzu temel yapı taşlarından oluşturun. Bir `<CoreLayout>` yoktur — `LayoutSection` kök kapsayıcıdır, `HeaderSection` slot tabanlı üst bilgidir ve `MainSection` dolgulu bir `<main>` öğesidir.
+Hazır kabukların hiçbiri ihtiyacınızı karşılamadığında, çekirdek yapı taşlarından kendi düzeninizi oluşturun. `<CoreLayout>` diye bir bileşen yoktur — `LayoutSection` kök kapsayıcı, `HeaderSection` slot tabanlı üstbilgi ve `MainSection` iç boşluklu (padded) bir `<main>` öğesidir.
 
 ```tsx
 import {
@@ -526,34 +513,34 @@ function CustomShell() {
 | Prop | Tür | Notlar |
 | ---- | --- | ------ |
 | `headerSection` | `ReactNode` | En üstte render edilir |
-| `sidebarSection` | `ReactNode` | Mevcut olduğunda esnek bir kenar çubuğu+ana içerik satırı render eder |
+| `sidebarSection` | `ReactNode` | Mevcut olduğunda esnek (flex) kenar çubuğu + ana satır render eder |
 | `footerSection` | `ReactNode` | Ana sütunun en altında render edilir |
 | `children` | `ReactNode` | Ana içerik |
 | `cssVars` | `Record<string, string \| number>` | Düzen CSS değişkenlerini geçersiz kılar |
 | `sx` | `SxProps<Theme>` | — |
 
-`MainSection` yalnızca `children` + `sx` alır (dolgulu `<main>` esnek sütun).
+`MainSection` yalnızca `children` + `sx` alır (iç boşluklu `<main>` esnek sütun).
 
 ### `HeaderSection` {#headersection}
 
-Kaydırma bulanıklığı/yükseltme efektine sahip yapışkan, slot tabanlı bir `AppBar`. Kontrol paneli ve bölünmüş/basit kimlik doğrulama düzenleri tarafından dahili olarak kullanılır; tek başına da kullanılabilir.
+Kaydırmada bulanıklaştırma/yükseltme (scroll blur/elevation) efektine sahip, yapışkan (sticky) ve slot tabanlı bir `AppBar`. Dashboard düzenleri ile bölünmüş/basit kimlik doğrulama düzenleri tarafından dahili olarak kullanılır; tek başına da kullanılabilir.
 
 | Prop | Tür | Varsayılan | Notlar |
 | ---- | --- | ---------- | ------ |
 | `slots` | `HeaderSlots` | — | `topArea` / `leftArea` / `centerArea` / `rightArea` / `bottomArea` |
-| `slotProps` | slot başına `SxProps` + `container` | — | Her slotu stillendirin |
-| `disableSticky` | `boolean` | `false` | `position="static"` kullanın |
-| `disableOffset` | `boolean` | `false` | Kaydırma bulanıklığı arka plan katmanını devre dışı bırakın |
-| `disableElevation` | `boolean` | `false` | Kaydırma gölgesini devre dışı bırakın |
-| `containerized` | `boolean` | `false` | Araç çubuğunu maksimum genişlikli bir `Container` içine sarın |
-| `maxWidth` | `Breakpoint \| false` | `'lg'` | `containerized` etkin olduğunda kapsayıcı genişliği |
+| `slotProps` | slot başına `SxProps` + `container` | — | Her slotu stillendirir |
+| `disableSticky` | `boolean` | `false` | `position="static"` kullanır |
+| `disableOffset` | `boolean` | `false` | Kaydırma bulanıklaştırma arka plan katmanını devre dışı bırakır |
+| `disableElevation` | `boolean` | `false` | Kaydırma gölgesini devre dışı bırakır |
+| `containerized` | `boolean` | `false` | Araç çubuğunu maksimum genişlikli bir `Container` içine sarar |
+| `maxWidth` | `Breakpoint \| false` | `'lg'` | `containerized` etkinken kapsayıcı genişliği |
 | `sx` | `SxProps<Theme>` | — | — |
 
-Eşlik eden `HeaderToolbar` (`children` / `sx`), `AppBar` sarmalayıcısı olmayan yalın araç çubuğudur.
+Tamamlayıcı `HeaderToolbar` (`children` / `sx`), `AppBar` sarmalayıcısı olmadan yalın araç çubuğunu sağlar.
 
 ### `UserMenu` {#usermenu}
 
-Üst bilginin `rightArea` alanı için tasarlanmış, avatar tetiklemeli hesap açılır menüsü.
+Üstbilginin `rightArea` alanı için tasarlanmış, avatar ile tetiklenen hesap açılır menüsü.
 
 ```tsx
 import { UserMenu } from '@omnitron-dev/prism/layouts';
@@ -579,11 +566,11 @@ import { UserMenu } from '@omnitron-dev/prism/layouts';
 | `sx` / `popoverSx` | `SxProps<Theme>` | — |
 | `onOpen` / `onClose` | `() => void` | — |
 
-Her `UserMenuItem` şu yapıdadır: `{ key, label, icon?, onClick?, destructive?, disabled?, dividerAfter? }`.
+Her `UserMenuItem` nesnesi `{ key, label, icon?, onClick?, destructive?, disabled?, dividerAfter? }` biçimindedir.
 
-## Tek uygulamada düzenleri bir arada kullanma {#mixing-layouts-in-one-app}
+## Tek bir uygulamada düzenleri bir arada kullanma {#mixing-layouts-in-one-app}
 
-Düzenler yalnızca rota öğesi sarmalayıcılarıdır — gerisini react-router 7 halleder:
+Düzenler yalnızca rota öğesi sarmalayıcılarıdır — geri kalanını react-router 7 halleder:
 
 ```tsx
 <Routes>
@@ -608,6 +595,6 @@ Düzenler yalnızca rota öğesi sarmalayıcılarıdır — gerisini react-route
 
 ## Ayrıca bakınız {#see-also}
 
-- [Bloklar](./blocks.md) — düzenlerin içinde sıklıkla yer alan bileşik yapılar
+- [Bloklar](./blocks.md) — düzenlerin içinde sıkça yer alan bileşik yapılar
 - [Bileşen kataloğu](./components.md) — özel düzenlerde kullanılan bileşenler
-- [Tema](./theme.md) — yoğunluk / boşluk belirteçleri
+- [Tema](./theme.md) — yoğunluk / boşluk token'ları

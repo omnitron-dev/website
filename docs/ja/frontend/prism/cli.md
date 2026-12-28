@@ -5,7 +5,7 @@ title: "コンポーネント CLI"
 description: "同梱の CLI を使用して、Prism コンポーネントの初期化、検査、コピー、および保守を行います。"
 locale: "ja"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # コンポーネント CLI {#component-cli}
@@ -29,7 +29,7 @@ pnpm exec prism doctor
 | --- | --- | --- |
 | `init` | プロジェクト設定を初期化する | `--defaults`, `--yes`, `--cwd` |
 | `list` | 利用可能な項目を確認する | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | 選択した項目をコピーする | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | 選択した項目をコピーする | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | ローカル項目とレジストリを比較する | `--cwd` |
 | `update [components...]` | コピー済みの項目を更新する | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | インストール済みの項目を削除する | `--force`, `--yes`, `--cwd` |

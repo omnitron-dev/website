@@ -82,8 +82,11 @@ const remove = api.addRequestInterceptor((config) => ({
 remove();
 ```
 
-Retry configuration accepts `maxRetries`, `retryDelay` and
-`retryCondition(error, attempt)`. Set retry policy explicitly for the
+Retry configuration accepts `maxRetries` (default `0`), `retryDelay`
+(default exponential backoff `Math.min(1000 * 2 ** attempt, 30_000)` ms) and
+`retryCondition(error, attempt)` (default retries network errors, `5xx` and
+`429`, while never retrying cancelled or timed-out requests). The default
+request `timeout` is `30_000` ms. Set retry policy explicitly for the
 operation: replaying a payment or creation request may duplicate a side
 effect. An idempotency key and server support are needed before such a
 request is safe to retry.

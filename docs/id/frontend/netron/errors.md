@@ -6,7 +6,7 @@ title: "Penanganan error"
 description: "Error bertipe melalui jaringan, klasifikasi percobaan ulang, pola pemulihan."
 locale: "id"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Penanganan error {#error-handling}
@@ -336,7 +336,7 @@ melalui alur `error` `useQuery` standar.
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -395,7 +395,7 @@ keduanya bukan bug.
   agar mudah dibaca manusia; kode bersifat stabil.
 - **Tampilkan error tingkat field di sebelah field**; error tingkat
   formulir di atas formulir; error sementara/latar belakang di dalam toast.
-- **Pasang `SentryMiddleware` satu kali** untuk pelaporan global; biarkan
+- **Pasang `sentryMiddleware` satu kali** untuk pelaporan global; biarkan
   titik pemanggilan menangani UI.
 - **Pasangkan retry dengan circuit breaker.** Konfigurasikan
   `RetryManager` dengan `circuitBreaker` agar percobaan ulang tidak memperbesar

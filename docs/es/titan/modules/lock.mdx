@@ -2,39 +2,39 @@
 id: "es/titan/modules/lock"
 slug: "/es/docs/titan/modules/lock"
 title: "Módulo titan-lock"
-description: "Adquiera, renueve y libere un bloqueo respaldado por Redis y gestione la pérdida de titularidad."
+description: "Adquiere, renueva y libera un bloqueo respaldado por Redis y gestiona la pérdida de propiedad."
 locale: "es"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "402eadc4b531037a"
+canonicalSha256: "a5ce1986af8d49d5"
 ---
 
 # titan-lock {#titan-lock}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-lock</span>
 
-Bloqueos distribuidos sobre Redis con titularidad mediante UUIDv7, liberación
-atómica de comparación y eliminación basada en scripts de Lua, concesión con TTL
-y extensión automática, reintentos configurables con retroceso exponencial y
+Bloqueos distribuidos sobre Redis con propiedad basada en UUIDv7, liberación
+atómica de tipo compare-and-delete mediante scripts Lua, concesión por TTL con
+extensión automática, reintentos configurables con retroceso exponencial y
 seguimiento de fallos por operación para evitar el exceso de registros bajo
 contención sostenida.
 
-Requiere [`titan-redis`](./redis.mdx) (dependencia peer).
+Requiere [`titan-redis`](./redis.mdx) (dependencia entre pares).
 
 ```bash
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-Una concesión en Redis puede expirar durante una pausa o partición. La renovación
-y la titularidad por UUID evitan algunas condiciones de carrera, pero no aíslan
-las escrituras externas ni garantizan efectos exactamente una vez. Utilice
-idempotencia transaccional o aislamiento de almacenamiento (*storage fencing*)
-para esos requisitos. No existe ningún gancho (*hook*) de cierre del módulo que
-libere todos los bloqueos pendientes.
+Una concesión de Redis puede expirar durante una pausa o partición. La
+renovación y la propiedad mediante UUID evitan algunas condiciones de carrera,
+pero no protegen las escrituras externas con mecanismos de fencing ni garantizan
+efectos exactly-once. Utiliza idempotencia transaccional o fencing en el
+almacenamiento para esos requisitos. No existe ningún hook de apagado del módulo
+que libere todos los bloqueos pendientes.
 
-## Cuándo se necesita {#when-you-need-it}
+## Cuándo lo necesitas {#when-you-need-it}
 
-- **Trabajos coordinados por concesión en una flota** — múltiples pods
-  ejecutan el mismo planificador; solo uno debe ejecutar una ejecución determinada.
+- **Tareas coordinadas por concesión en una flota** — múltiples pods ejecutan
+  el mismo planificador; solo uno debe ejecutar una instancia determinada.
 - **Secciones críticas entre procesos** — registrar un pago, vaciar una cola,
   asignar un recurso único.
 - **Migraciones coordinadas** — solo un pod ejecuta la actualización del esquema.
@@ -103,13 +103,13 @@ class BillingService {
 
 ### Bajo nivel — adquisición y liberación explícitas {#low-level--explicit-acquire--release}
 
-| Método                           | Valor devuelto   | Propósito                                                     |
-| -------------------------------- | ---------------- | ------------------------------------------------------------- |
-| `acquireLock(key, ttlMs)`        | `string \| null` | ID del bloqueo (UUIDv7) si tiene éxito; `null` si está ocupado |
-| `releaseLock(key, lockId)`       | `boolean`        | `true` si se liberó; `false` si no es el titular              |
-| `extendLock(key, lockId, ttlMs)` | `boolean`        | `true` si se extendió; `false` si no es el titular            |
-| `isLocked(key)`                  | `boolean`        | Indica si la clave está retenida actualmente por alguien      |
-| `getLockTtl(key)`                | `number` (ms)    | TTL restante; `-1` sin expiración, `-2` no existe             |
+| Método                                              | Devuelve              | Propósito                                                            |
+| --------------------------------------------------- | --------------------- | -------------------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`                           | `string \| null`      | ID del bloqueo (UUIDv7) si tiene éxito; `null` si está ocupado       |
+| `releaseLock(key, lockId)`                          | `boolean`             | `true` si se liberó; `false` si no es el propietario                 |
+| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` si se extendió; `false` si no es el propietario               |
+| `isLocked(key)`                                     | `boolean`             | ¿La clave está actualmente retenida por alguien?                     |
+| `getLockTtl(key)`                                   | `number` (ms)         | TTL restante; `-1` sin expiración, `-2` no existe                    |
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -161,16 +161,15 @@ if (result === undefined) {
 De forma predeterminada (`autoRenew: true`), `withLock` intenta extender la
 concesión cada `ttl / 3` mientras se ejecuta `fn`. Un bucle de eventos bloqueado
 o un fallo de Redis o de red aún puede permitir que expire. Perder la concesión
-detiene la renovación, pero no cancela `fn` ni aísla sus escrituras externas.
-Utilice idempotencia o aislamiento (*fencing*) cuando la ejecución simultánea no
-sea segura.
+detiene la renovación, pero no cancela `fn` ni protege sus escrituras externas.
+Utiliza idempotencia o fencing cuando la ejecución superpuesta no sea segura.
 
 ## Decorador `@WithDistributedLock` {#withdistributedlock-decorator}
 
 Envuelve un método con adquisición y liberación. Devuelve `undefined` cuando
-falla la adquisición, incluidos los casos de contención y errores de Redis. A
-diferencia de `withLock`, el decorador no renueva la concesión. Impide la
-entrada superpuesta solo mientras dicha concesión siga siendo válida; un
+falla la adquisición, incluidas las situaciones de contención y los errores de
+Redis. A diferencia de `withLock`, el decorador no renueva la concesión. Impide
+la entrada superpuesta solo mientras dicha concesión siga siendo válida; un
 invocador posterior puede ejecutarse tras la liberación dentro del mismo
 intervalo de planificación.
 
@@ -193,12 +192,12 @@ class ScheduledTasksService {
 }
 ```
 
-> **Requisito de conexión.** El decorador busca el servicio de bloqueo en la
-> instancia bajo el nombre de propiedad `__lockService__`. Inyéctelo allí. De
-> forma opcional, inyecte `loggerModule` o `logger` para obtener salida de
+> **Requisito de cableado.** El decorador busca el servicio de bloqueo en la
+> instancia bajo el nombre de propiedad `__lockService__`. Inyéctalo allí.
+> Opcionalmente, inyecta `loggerModule` o `logger` para la salida de
 > depuración; de lo contrario, el decorador recurre a la consola.
 
-`Lock` se exporta como un alias de `WithDistributedLock`.
+`Lock` se exporta como alias de `WithDistributedLock`.
 
 ## Semántica de los bloqueos {#lock-semantics}
 
@@ -219,10 +218,10 @@ sequenceDiagram
   R-->>B: OK   (acquired)
 ```
 
-### Scripts de Lua integrados {#embedded-lua-scripts}
+### Scripts Lua integrados {#embedded-lua-scripts}
 
 `releaseLock` y `extendLock` utilizan Lua para hacer atómicas las operaciones
-«comprobar y eliminar» y «comprobar y extender»:
+«comprobar y luego eliminar» / «comprobar y luego extender»:
 
 ```lua
 -- release: only delete if I own the lock
@@ -242,50 +241,51 @@ else
 end
 ```
 
-El ID del bloqueo es un UUIDv7 generado en cada adquisición. La titularidad no
+El ID del bloqueo es un UUIDv7 generado en cada adquisición. La propiedad no
 puede falsificarse. Si un titular falla antes de liberar el bloqueo, el TTL hace
-expirar la clave y otro solicitante toma el relevo.
+que la clave expire y otro solicitante toma el relevo.
 
 ## Seguimiento de fallos {#failure-tracking}
 
-Cada operación tiene su propio `FailureTracker` (uno para `acquireLock`, uno para
-`releaseLock`, uno para `extendLock` y uno compartido por las lecturas de estado
-`isLocked` / `getLockTtl`), indexado por nombre de bloqueo (`acquire:<key>`,
-`release:<key>`, …). El rastreador clasifica el flujo de fallos (primero /
-continuo / persistente / suprimido / recuperación) y solo registra en el nivel
-correspondiente. Resultado: un único bloqueo ruidoso bajo contención no inunda
-los registros con miles de advertencias idénticas.
+Cada operación tiene su propio `FailureTracker` (uno para `acquireLock`, uno
+para `releaseLock`, uno para `extendLock` y uno compartido por las lecturas de
+estado `isLocked` / `getLockTtl`), indexado por nombre de bloqueo
+(`acquire:<key>`, `release:<key>`, …). El rastreador clasifica un flujo de
+fallos (primero / continuo / persistente / suprimido / recuperación) y solo
+registra en el nivel correspondiente. Resultado: un único bloqueo ruidoso bajo
+contención no inunda tus registros con miles de advertencias idénticas.
 
 ## Tokens {#tokens}
 
-| Token                              |
-| ---------------------------------- |
-| `LOCK_SERVICE_TOKEN`               |
-| `LOCK_OPTIONS_TOKEN`               |
-| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+| Token                                                                                   |
+| --------------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                                    |
+| `LOCK_OPTIONS_TOKEN`                                                                    |
+| `LOCK_REDIS_TOKEN` (se utiliza al conectar un cliente de Redis con nombre mediante `redisClientName`) |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                      |
 
 ## Antipatrones {#anti-patterns}
 
-- **Usar bloqueos donde bastaría la idempotencia.** Un bloqueo es estado de
-  coordinación. Si el trabajo es idempotente (escritura con restricción única,
-  `upsert`, etc.), prefiera eso frente a un bloqueo.
-- **Bloqueos prolongados durante E/S lenta.** Un bloqueo de 60 s alrededor de una
-  llamada de red supone una ventana de 60 s de obsolescencia. Extienda el
-  bloqueo periódicamente (`extendLock`) o divida el trabajo en transacciones más
-  pequeñas.
+- **Usar bloqueos cuando bastaría con la idempotencia.** Un bloqueo es estado
+  de coordinación. Si tu trabajo es idempotente (escritura con restricción de
+  unicidad, upsert, etc.), prefiere eso frente a un bloqueo.
+- **Bloqueos retenidos durante mucho tiempo en operaciones de E/S lentas.** Un
+  bloqueo de 60 s alrededor de una llamada de red supone una ventana de 60 s de
+  datos obsoletos. Extiéndelo periódicamente (`extendLock`) o divide el trabajo
+  en transacciones más pequeñas.
 - **Olvidar `try/finally` con la adquisición manual.** Un fallo entre
   `acquireLock` y `releaseLock` deja el bloqueo retenido hasta que venza el TTL.
-  Utilice `withLock` siempre que sea posible.
+  Usa `withLock` siempre que puedas.
 - **TTL demasiado corto para el trabajo.** El bloqueo expira a mitad de la
-  tarea; otro proceso lo toma; ambos se ejecutan y se rompe la exclusión mutua.
-  Elija un TTL = (duración máxima esperada × 2) y extiéndalo si es necesario.
+  tarea; otro proceso la recoge; ambos se ejecutan; has roto la exclusión
+  mutua. Elige un TTL = (duración máxima esperada × 2) y extiéndelo si es
+  necesario.
 - **TTL demasiado largo.** Un titular caído deja el trabajo bloqueado hasta que
-  expire el TTL. Mantenga un TTL corto y extiéndalo mediante latido
-  (*heartbeat*).
+  expira el TTL. Mantén un TTL reducido; extiéndelo mediante heartbeat.
 
 ## Véase también {#see-also}
 
-- [`titan-scheduler`](./scheduler.mdx) — combinar con `@WithDistributedLock`
+- [`titan-scheduler`](./scheduler.mdx) — combínalo con `@WithDistributedLock`
 - [`titan-redis`](./redis.mdx) — el cliente subyacente
-- [Resiliencia / Cortacircuitos (Circuit Breaker)](../resilience/circuit-breaker.md) —
-  combinar con bloqueos cuando el trabajo protegido accede a un backend inestable
+- [Resiliencia / Circuit Breaker](../resilience/circuit-breaker.md) — combínalo
+  con bloqueos cuando el trabajo bloqueado interactúa con un backend inestable

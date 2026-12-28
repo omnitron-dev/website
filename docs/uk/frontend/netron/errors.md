@@ -6,7 +6,7 @@ title: "Обробка помилок"
 description: "Типізовані помилки по мережі, класифікація повторних спроб, патерни відновлення."
 locale: "uk"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Обробка помилок {#error-handling}
@@ -336,7 +336,7 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -395,7 +395,7 @@ client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.
   для людей; коди є стабільними.
 - **Показуйте помилки рівня поля поруч із полями**; помилки рівня
   форми — над формою; тимчасові/фонові помилки — у toast-сповіщеннях.
-- **Підключіть `SentryMiddleware` один раз** для глобальної звітності; нехай
+- **Підключіть `sentryMiddleware` один раз** для глобальної звітності; нехай
   місця викликів відповідають за інтерфейс.
 - **Поєднуйте повторні спроби з автоматичним вимикачем.** Налаштовуйте
   `RetryManager` із `circuitBreaker`, щоб повторні спроби не підсилювали

@@ -133,10 +133,13 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(timingMiddleware, { name: 'timing', priority: 5 }, MiddlewareStage.PRE_INVOKE);
 ```
 
-Titan also ships ready-made factories on `NetronBuiltinMiddleware`
-(metrics, logging, circuit-breaker, retry, caching, …) and
-`HttpBuiltinMiddleware` (CORS, compression, body parsing, security
-headers).
+Titan also ships ready-made middleware factories on `NetronBuiltinMiddleware`
+and `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
+
+| Namespace | Ready-made middleware helpers |
+| --- | --- |
+| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware` |
+| `HttpBuiltinMiddleware` | `cors`, `compression`, `bodyParserMiddleware`, `securityHeadersMiddleware`, `requestIdMiddleware`, `requestLoggingMiddleware` |
 
 ## Per-method policy via decorators {#per-method-policy-via-decorators}
 
@@ -221,12 +224,14 @@ Dispatch errors surface as a throw from `next()` (and are also set on
 `ctx.error`). Common pattern:
 
 ```typescript
+import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+
 const mapErrors: MiddlewareFunction = async (ctx, next) => {
   try {
     await next();
   } catch (e) {
-    if (e instanceof NotFoundError) {
-      // Convert framework error to project-specific shape.
+    if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
+      // Convert framework NOT_FOUND error to project-specific shape.
       throw new ProjectNotFoundError(e.message, { /* … */ });
     }
     throw e;

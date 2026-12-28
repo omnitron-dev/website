@@ -72,7 +72,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

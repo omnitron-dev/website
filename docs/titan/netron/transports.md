@@ -30,8 +30,9 @@ startup**. `registerTransportServer` stores a server configuration;
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
-// WebSocket / TCP / Unix transports auto-register in Node; HTTP must be
-// registered explicitly.
+// WebSocket / TCP / Unix transports auto-register in Node (and are also
+// directly importable from `@omnitron-dev/titan/netron/transport/websocket`,
+// `/transport/tcp`, and `/transport/unix`). HTTP must be registered explicitly.
 
 const app = await Application.create(AppModule);
 const netron = app.netron!;

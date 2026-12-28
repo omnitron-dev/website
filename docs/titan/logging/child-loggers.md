@@ -31,86 +31,101 @@ The child carries the bound fields forever. Pass it down to
 helpers, into other services, into queue handlers — every log line
 through it has the same context.
 
-## Per-service binding (automatic) {#per-service-binding-automatic}
+## Per-service binding {#per-service-binding-automatic}
 
-Every `LoggerService` injected into a `@Service` class is
-automatically a child bound to `service: <ClassName>`:
+Inject `ILogger` via `LOGGER_TOKEN` (not `LoggerService`, which is the
+`ILoggerModule` factory exposing `create`, `child`, `setLevel` and `logger`)
+and bind a service child once in your constructor — there is no automatic
+class-name binding:
 
 ```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Service('users@1.0.0')
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
-  // logger.info('hello') → {"service":"UsersService","msg":"hello"}
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+  // this.log.info('hello') → {"service":"UsersService","msg":"hello"}
 }
 ```
 
-You don't need to set this; the framework wires it.
+## Per-call binding via invocation and trace context {#per-call-binding-via-context}
 
-## Per-call binding via context {#per-call-binding-via-context}
+Inside any Netron `@Public()` handler, read the active call context from
+`getCurrentInvocationContext()` (`@omnitron-dev/titan/netron`) and the active
+span from `currentTrace()` (`@omnitron-dev/titan/tracing`) to create a
+per-request child logger:
 
-For Netron calls, a request-scoped logger is available in the
-`NetronContext`. It is already bound to:
-
-| Field           | From                                    |
+| Field           | Source                                  |
 | --------------- | --------------------------------------- |
-| `service`       | The service identifier                  |
-| `method`        | The method being called                 |
-| `traceId`       | The trace context                       |
-| `spanId`        | The trace context                       |
-| `requestId`     | Generated per call                      |
-| `userId`        | The auth context (if authenticated)     |
-
-Use it via `@Context()`:
+| `serviceName`   | `invocation?.serviceName`               |
+| `methodName`    | `invocation?.methodName`                |
+| `requestId`     | `invocation?.requestId`                 |
+| `peerId`        | `invocation?.peerId`                    |
+| `userId`        | `invocation?.auth?.userId`              |
+| `traceId`       | `currentTrace()?.traceId`               |
+| `spanId`        | `currentTrace()?.spanId`                |
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  ctx.logger.debug({ id }, 'looking up user');
-  return this.repo.findById(id);
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
+
+@Service('users@1.0.0')
+class UsersService {
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+
+  private requestLogger(): ILogger {
+    const inv = getCurrentInvocationContext();
+    const trace = currentTrace();
+    return this.log.child({
+      requestId: inv?.requestId,
+      userId: inv?.auth?.userId,
+      traceId: trace?.traceId,
+      spanId: trace?.spanId,
+    });
+  }
+
+  @Public()
+  async findById(id: string) {
+    const log = this.requestLogger();
+    log.debug({ id }, 'looking up user');
+    return { id };
+  }
 }
 ```
-
-Every log line from this method carries the request context — no
-manual passing.
 
 ## Across async boundaries {#across-async-boundaries}
 
-Child loggers cross async boundaries by *passing the reference*. They
-do not propagate via `AsyncLocalStorage` automatically (unlike trace
-context). If you spawn a background task, pass the logger:
+Child loggers cross background async boundaries by *passing the reference*.
+If you fire off a background task outside the request lifecycle, capture the
+bound child and pass it in:
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const logger = ctx.logger;        // capture
-  void this.warmCache(id, logger);  // pass into the task
-  return this.repo.findById(id);
-}
-
-private async warmCache(id: string, logger: ILogger) {
-  logger.debug({ id }, 'warming cache');
-  // …
-}
+const log = this.requestLogger();
+void this.warmCache(id, log);
 ```
 
-For propagation through deep call chains where passing is awkward,
-use the trace integration — log lines automatically carry `traceId`
-and `spanId` from the active trace context.
+For synchronous-looking call chains within one request, `currentTrace()` and
+`getCurrentInvocationContext()` propagate automatically via `AsyncLocalStorage`.
 
-## Don't pass the parent logger {#dont-pass-the-parent-logger}
+## Don't log with the unbound root logger {#dont-pass-the-parent-logger}
 
-A common mistake:
-
-```typescript
-// Wrong — uses the unbound parent.
-@Public()
-async findById(id: string) {
-  this.logger.info({ id }, 'looking up');   // no requestId, no traceId
-}
-```
-
-Inject `@Context()` and use `ctx.logger` instead. The parent
-`this.logger` has no per-call context.
+A common mistake is logging directly on the root `ILogger` without binding
+service or request fields — the resulting entries carry no `service`,
+`requestId` or `userId`, making incident triage slow. Bind a service child in
+the constructor and derive a request child via `getCurrentInvocationContext()`
+and `currentTrace()` at the entry point.
 
 ## Performance {#performance}
 
@@ -122,7 +137,7 @@ A common pattern in tight loops:
 
 ```typescript
 // Bind once outside the loop.
-const itemLogger = ctx.logger.child({ batch: 'b_42' });
+const itemLogger = log.child({ batch: 'b_42' });
 
 for (const item of items) {
   itemLogger.debug({ id: item.id }, 'processing item');
@@ -133,9 +148,9 @@ The child is created once; each log is normal cost.
 
 ## Anti-patterns {#anti-patterns}
 
-- **Recreating the same child per call.** If you find yourself
-  writing `this.logger.child({ service: 'X' })` everywhere, that's
-  what `@Context()` already gives you.
+- **Recreating the same static child on every call.** Bind
+  `this.log = logger.child({ service: 'X' })` once in the constructor rather
+  than rebuilding it per method call.
 - **Mutating bound fields after binding.** Child loggers' fields
   are frozen at creation. To change context, create a new child.
 - **Logging via `console.log`.** Bypasses the framework — no

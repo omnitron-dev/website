@@ -5,15 +5,15 @@ title: "Klien HTTP"
 description: "Permintaan REST bertipe, pembatalan, interceptor, dan percobaan ulang eksplisit."
 locale: "id"
 canonicalId: "frontend/prism/http"
-canonicalSha256: "428a0fce9842bb7c"
+canonicalSha256: "249a24d7607e2dd4"
 ---
 
 # Klien HTTP {#http-client}
 
-`@omnitron-dev/prism/http` menyediakan `createHttpClient` dan instance bersama
-`http` untuk API HTTP biasa. Ini terpisah dari klien RPC Netron. Gunakan
-untuk endpoint REST dan unduhan; gunakan
-[ikatan Netron Prism](./index.md#netron-integration--omnitron-devprismnetron)
+`@omnitron-dev/prism/http` menyediakan `createHttpClient` dan instance `http`
+bersama untuk API HTTP biasa. Modul ini terpisah dari klien RPC Netron.
+Gunakan untuk endpoint REST dan unduhan; gunakan
+[binding Netron milik Prism](./index.md#netron-integration--omnitron-devprismnetron)
 untuk layanan RPC bernama.
 
 ## Membuat permintaan {#make-a-request}
@@ -33,9 +33,9 @@ console.log(response.data.displayName, response.status);
 ```
 
 Hasilnya adalah `HttpResponse<T>` dengan `data`, `status`, `statusText`,
-`headers`, dan `config` asli. Tipe generik mendeskripsikan payload yang
-diharapkan; tipe tersebut tidak memvalidasi JSON pada waktu proses. Validasi
-payload yang tidak tepercaya pada batas aplikasi.
+`headers`, dan `config` asli. Generik tersebut mendeskripsikan payload
+yang diharapkan; ia tidak memvalidasi JSON saat runtime. Validasi payload
+yang tidak tepercaya di batas aplikasi.
 
 ## Permukaan permintaan {#request-surface}
 
@@ -52,7 +52,7 @@ dan `responseType` untuk `json`, `text`, `blob`, atau `arraybuffer`.
 `withCredentials` mengontrol kredensial cookie; konfigurasikan juga kebijakan
 CORS dan CSRF server saat kredensial melintasi origin.
 
-## Membatalkan pekerjaan saat pembersihan {#cancel-work-on-disposal}
+## Membatalkan pekerjaan saat disposal {#cancel-work-on-disposal}
 
 ```typescript
 const controller = new AbortController();
@@ -67,15 +67,15 @@ try {
 ```
 
 `HttpError` mengekspos field opsional `status`, `data`, `headers`, `cancelled`,
-dan `timeout`, beserta `config` permintaan. Kegagalan jaringan mungkin tidak
-memiliki status HTTP. Persempit tipe nilai yang tertangkap sebelum membaca
-properti tersebut.
+dan `timeout`, ditambah `config` permintaan. Kegagalan jaringan mungkin tidak
+memiliki status HTTP. Persempit tipe (narrow) nilai yang tertangkap sebelum
+membaca properti-properti tersebut.
 
 ## Interceptor dan percobaan ulang {#interceptors-and-retries}
 
 `addRequestInterceptor`, `addResponseInterceptor`, dan `addErrorInterceptor`
-mengembalikan fungsi penghapusan. Pasang interceptor jangka panjang sekali;
-hapus interceptor sementara saat pemiliknya dibersihkan.
+mengembalikan fungsi penghapusan. Pasang interceptor berumur panjang sekali saja;
+hapus interceptor sementara saat pemiliknya di-dispose.
 
 ```typescript
 const remove = api.addRequestInterceptor((config) => ({
@@ -86,12 +86,16 @@ const remove = api.addRequestInterceptor((config) => ({
 remove();
 ```
 
-Konfigurasi percobaan ulang menerima `maxRetries`, `retryDelay`, dan
-`retryCondition(error, attempt)`. Tetapkan kebijakan percobaan ulang secara
-eksplisit untuk operasi tersebut: mengulang permintaan pembayaran atau pembuatan
-data dapat menduplikasi efek samping. Kunci idempotensi dan dukungan server
-diperlukan sebelum permintaan semacam itu aman untuk dicoba ulang.
+Konfigurasi percobaan ulang menerima `maxRetries` (default `0`), `retryDelay`
+(default backoff eksponensial `Math.min(1000 * 2 ** attempt, 30_000)` ms),
+dan `retryCondition(error, attempt)` (default mencoba ulang error jaringan,
+`5xx`, dan `429`, sementara tidak pernah mencoba ulang permintaan yang
+dibatalkan atau mengalami timeout). `timeout` permintaan default adalah
+`30_000` ms. Tetapkan kebijakan percobaan ulang secara eksplisit untuk
+operasi terkait: memutar ulang permintaan pembayaran atau pembuatan dapat
+menduplikasi efek samping. Kunci idempotensi dan dukungan server diperlukan
+sebelum permintaan semacam itu aman untuk dicoba ulang.
 
 Klien ini menyediakan mekanisme transport, bukan cache React. Gunakan
 [hook kueri Netron](../netron/react.md) untuk state server Netron, atau biarkan
-aplikasi pengonsumsi mengelola caching dan invalidasi untuk API REST.
+aplikasi pengguna yang mengelola caching dan invalidasi untuk API REST.

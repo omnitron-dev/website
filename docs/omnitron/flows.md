@@ -74,9 +74,34 @@ To let a second controller own a manual notification flow, send it an inactive d
 
 ## Extend a controller {#components}
 
-Each component declares its version, fields and output ports. Developers can install a bounded JSON component pack at `$OMNITRON_HOME/flow-components.json` and load it at controller startup. Compose the built-in field transformations and an optional final decision. The resulting component appears in the human editor and the lead's MCP catalog. Its fingerprint contributes to the reviewed flow revision.
+Each component declares its version, fields and output ports. Developers can install a bounded JSON component pack at `$OMNITRON_HOME/flow-components.json` (owned by the daemon account with no group or world write permissions; up to `64` components) and load it at controller startup:
 
-For example, a **Disk reserve** component can select `freeBytes` and apply a threshold with operator-defined floor and recovery values. It exposes the same **low** and **recovered** ports in every project. A malformed pack produces a diagnostic while the built-in components remain available. The versioned registry is also available to custom hosts through `@omnitron-dev/omnitron/flows`. [Work with a Studio team](./studio.md#team-room)
+```json
+{
+  "version": 1,
+  "components": [
+    {
+      "name": "disk.reserve",
+      "version": 1,
+      "title": "Disk reserve",
+      "fields": [
+        { "name": "below", "type": "number", "required": true },
+        { "name": "rearmAt", "type": "number", "required": true }
+      ],
+      "steps": [
+        { "use": "transform.pick@1", "bind": { "fields": ["freeBytes"] } },
+        { "use": "logic.threshold@1", "bind": { "field": "freeBytes", "below": "$field:below", "rearmAt": "$field:rearmAt" } }
+      ]
+    }
+  ]
+}
+```
+
+Compose the built-in field transformations and an optional final decision. The resulting component appears in the human editor and the lead's MCP catalog. Its fingerprint contributes to the reviewed flow revision.
+
+For example, the **Disk reserve** component above selects `freeBytes` and applies a threshold with operator-defined floor and recovery values. It exposes the same **low** and **recovered** ports in every project. A malformed pack produces a diagnostic while the built-in components remain available. The versioned registry is also available to custom hosts through `@omnitron-dev/omnitron/flows`.
+
+Over RPC, `OmnitronFlows` exposes `submitProposal({ project, threadId, proposalId })` for handing Studio proposals to project administrators, cursor-paginated `list`, and `markNotificationsRead` (with `inboxFor` on `notifications`) to sync per-user read receipts alongside `OmnitronAlerts`. When rolling a controller back to an older sealed release, ensure active flow transfers and newer journal records are compatible with the target runtime first. [Work with a Studio team](./studio.md#team-room)
 
 ## Programmatic flow API — `@omnitron-dev/omnitron/flows` {#programmatic-flow-api}
 

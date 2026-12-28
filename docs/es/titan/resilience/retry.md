@@ -6,16 +6,16 @@ title: "Reintentos"
 description: "La función retry(), el decorador @Retry y los helpers de backoff."
 locale: "es"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "29ac66d39ac77f95"
+canonicalSha256: "6e53d1c69345ab35"
 ---
 
 # Reintentos {#retry}
 
-Tres interfaces de reintento, de la más simple a la más flexible.
+Tres interfaces de reintento, de la más sencilla a la más flexible.
 
-## El decorador `@Retry` (el más simple) {#the-retry-decorator-simplest}
+## El decorador `@Retry` (la opción más sencilla) {#the-retry-decorator-simplest}
 
-Reintento con retardo fijo en un método. Tres intentos por defecto, 1000 ms
+Reintento con retardo fijo en un método. Tres intentos por defecto, con 1000 ms
 entre ellos.
 
 ```typescript
@@ -27,14 +27,14 @@ async fetchUpstream() {
 }
 ```
 
-| Opción     | Valor por defecto | Efecto                                         |
-| ---------- | ----------------- | ---------------------------------------------- |
-| `attempts` | `3`               | Total de intentos (incluido el primer intento) |
-| `delay`    | `1000`            | ms entre intentos                              |
+| Opción     | Por defecto | Efecto                                        |
+| ---------- | ----------- | --------------------------------------------- |
+| `attempts` | `3`         | Intentos totales (incluido el primer intento) |
+| `delay`    | `1000`      | ms entre intentos                             |
 
-`@Retry` reintenta ante **cualquier** error lanzado; no hay ningún clasificador
+`@Retry` reintenta ante **cualquier** error lanzado — no existe un clasificador
 en el decorador. Si necesitas reintentar solo ante errores específicos
-(transitorios), envuelve el trabajo tú mismo con la función `retry()`
+(transitorios), envuelve la operación tú mismo con la función `retry()`
 descrita a continuación.
 
 ## La función `retry()` (flexible) {#the-retry-function-flexible}
@@ -61,20 +61,20 @@ await retry(
 ```
 
 La estructura real de `RetryOptions` se encuentra en `utils/resilience.ts`. Opciones
-comunes (ten en cuenta los nombres exactos de los campos):
+habituales (ten en cuenta los nombres exactos de los campos):
 
-- `maxRetries` — máximo de intentos de reintento (además del primer intento). Valor predeterminado `3`.
-- `initialDelay` / `maxDelay` — límites (ms). Valores predeterminados `100` / `30_000`.
-- `backoffMultiplier` — multiplicador para el backoff exponencial. Valor predeterminado `2`.
-- `jitterFactor` — variación aleatoria `0..1` aplicada al retardo. Valor predeterminado `0.1`.
+- `maxRetries` — número máximo de reintentos (adicionales al primer intento). Por defecto `3`.
+- `initialDelay` / `maxDelay` — límites (ms). Por defecto `100` / `30_000`.
+- `backoffMultiplier` — multiplicador para el backoff exponencial. Por defecto `2`.
+- `jitterFactor` — variación aleatoria `0..1` aplicada al retardo. Por defecto `0.1`.
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
-  .ExponentialWithJitter`. Valor predeterminado `.Exponential`.
-- `shouldRetry(error, attempt)` — predicado clasificador; por defecto reintenta todo.
-- `onRetry(error, attempt, delay)` — callback por cada intento.
+  .ExponentialWithJitter`. Por defecto `.Exponential`.
+- `shouldRetry(error, attempt)` — predicado clasificador; por defecto lo reintenta todo.
+- `onRetry(error, attempt, delay)` — callback ejecutado en cada intento.
 
 ## El helper `computeBackoff` {#the-computebackoff-helper}
 
-Para bucles de reintento personalizados donde `retry()` no encaja:
+Para bucles de reintento personalizados donde `retry()` no se adapta:
 
 ```typescript
 import { computeBackoff } from '@omnitron-dev/titan/utils';
@@ -97,12 +97,12 @@ while (true) {
 }
 ```
 
-`IBackoffOptions` cubre el backoff exponencial con jitter: el mismo
-cálculo que `retry()` usa internamente.
+`IBackoffOptions` cubre el backoff exponencial con jitter — la misma
+fórmula matemática que `retry()` utiliza internamente.
 
 ## Registro de estrategias de reintento {#retry-strategies-registry}
 
-`utils/retry.ts` expone una familia más rica de estrategias con nombre:
+`utils/retry.ts` expone una familia más amplia de estrategias con nombre:
 
 ```typescript
 import {
@@ -115,23 +115,25 @@ import {
 ```
 
 `RetryStrategies` es un registro de funciones de retardo con nombre
-(exponencial, lineal, fijo, fibonacci, personalizado). Úsalo cuando quieras
+(exponencial, lineal, fija, fibonacci, personalizada). Úsalo cuando quieras
 conectar una estrategia por nombre desde la configuración.
 
 ## Cuándo NO reintentar {#when-not-to-retry}
 
 - **Fallos de validación.** Volverán a fallar al reintentar.
 - **Fallos de autenticación (401, 403).** No cambiarán al reintentar.
-- **Operaciones no seguras en idempotencia.** Un POST que crea un recurso
-  no debe reintentarse a menos que tengas una clave de idempotencia.
+- **Operaciones no seguras respecto a la idempotencia.** Un POST que crea un recurso
+  no debe reintentarse a menos que dispongas de una clave de idempotencia.
 
-El valor predeterminado `shouldRetry: (e) => isOperationalError(e)` maneja los
-dos primeros casos. El tercero es tu responsabilidad: envuelve las llamadas sensibles
-a la idempotencia con una clave de idempotencia que tu backend respete.
+Por defecto, `retry()` establece `shouldRetry = () => true`, por lo que reintenta **todo**
+error lanzado a menos que pases un predicado. Pasa siempre
+`shouldRetry: isOperationalError` (desde `@omnitron-dev/titan/utils`) para detenerte
+de inmediato ante fallos de validación y autenticación, y protege las escrituras
+sensibles a la idempotencia con una clave de idempotencia que tu backend respete.
 
-## Composición con un interruptor de circuito {#compose-with-a-circuit-breaker}
+## Composición con un circuit breaker {#compose-with-a-circuit-breaker}
 
-Un reintento sin interruptor de circuito puede saturar un backend que está fallando:
+Un reintento sin un circuit breaker puede saturar un backend que está fallando:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -143,16 +145,17 @@ await breaker.execute(() =>
 );
 ```
 
-Cuando el circuito está abierto, los reintentos fallan rápido: nunca llaman al
-backend, por lo que no hay acumulación exponencial.
+Cuando el circuito está abierto, los reintentos fallan rápido — nunca llegan a llamar
+al backend, evitando así una acumulación exponencial.
 
 ## Antipatrones {#anti-patterns}
 
-- **Reintentos ilimitados.** Limita siempre con `maxRetries`.
-- **Reintentar ante cualquier error.** Usa un predicado `shouldRetry`
-  (`isOperationalError` es el valor predeterminado seguro).
-- **Sin backoff.** Un reintento inmediato genera una estampida (thundering herd). Usa una de
-  las estrategias con nombre.
-- **Sin jitter.** Los reintentos sincronizados de muchos clientes crean
-  ráfagas. Establece un `jitterFactor` distinto de cero (p. ej., `0.3`), o usa
+- **Reintentos ilimitados.** Acota siempre con `maxRetries`.
+- **Reintentar ante cualquier error.** Proporciona siempre un predicado `shouldRetry`
+  (`isOperationalError` es la opción recomendada, ya que el comportamiento por defecto
+  reintenta todos los errores).
+- **Sin backoff.** El reintento inmediato provoca un efecto de estampida (thundering herd). Usa una
+  de las estrategias con nombre.
+- **Sin jitter.** Los reintentos sincronizados desde múltiples clientes crean
+  ráfagas de tráfico. Establece un `jitterFactor` distinto de cero (por ejemplo, `0.3`), o usa
   `BackoffStrategy.ExponentialWithJitter`.

@@ -2,18 +2,17 @@
 id: "es/titan/modules/mailer"
 slug: "/es/docs/titan/modules/mailer"
 title: "Módulo titan-mailer"
-description: "Conecta un transporte de correo, envía mensajes transaccionales e inspecciona fallos de entrega."
+description: "Conecta un transporte de correo, envía mensajes transaccionales e inspecciona los fallos de entrega."
 locale: "es"
 canonicalId: "titan/modules/mailer"
-canonicalSha256: "9c33226a313d8f67"
+canonicalSha256: "5ceb459a2fde0701"
 ---
 
 # Módulo titan-mailer {#titan-mailer}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-mailer</span>
 
-Correo transaccional para Titan: pools SMTP de Nodemailer con ciclo de vida gestionado, plantillas tipadas,
-un canal concreto de notificaciones por correo y un consumidor de outbox durable mediante Titan Notifications.
+Correo electrónico transaccional para Titan: grupos de conexiones SMTP de Nodemailer con ciclo de vida gestionado, plantillas tipadas, un canal concreto de notificación por correo electrónico y un consumidor durable de bandeja de salida (outbox) mediante Titan Notifications.
 
 ## Módulo de aplicación {#application-module}
 
@@ -31,21 +30,36 @@ const mailModule = MailerModule.forRoot({
 
 `forRootAsync({ imports, inject, useFactory })` resuelve la configuración a través de Nexus.
 `verifyOnStart: true` realiza la autenticación SMTP durante la creación del proveedor. De lo contrario,
-llama a `verify()` desde una sonda de disponibilidad; no envía ningún correo. La eliminación de Titan llama a
-`onDestroy()`, que detiene nuevos envíos, drena las operaciones aceptadas y cierra el pool.
-Los tiempos de espera SMTP y `maxPending` limitan el trabajo en espera. El llamador es responsable de la política de admisión y reintentos.
+llama a `verify()` desde una sonda de disponibilidad; no envía ningún correo electrónico. La destrucción de Titan invoca
+`onDestroy()`, que detiene nuevos envíos, drena las operaciones aceptadas y cierra el grupo de conexiones.
+Los tiempos de espera SMTP y `maxPending` acotan el trabajo en espera. Quien realiza la llamada gestiona la política de admisión y reintentos.
 
-`send()` acepta **un único destinatario de sobre**, texto plano UTF-8 explícito, HTML opcional,
-adjuntos respaldados en memoria y un Message-ID estable. Devuelve la aceptación SMTP, no la entrega en la bandeja
-de entrada. La distribución múltiple (*fan-out*) crea una entrega durable separada para cada destinatario, evitando el éxito
-parcial de destinatarios y la divulgación accidental de direcciones. No se reenvían sobres SMTP arbitrarios, rutas del sistema
-de archivos, adjuntos por URL, MIME sin procesar ni anulaciones de seguridad.
+| Campo de `MailerOptions` | Tipo / Valor predeterminado | Notas |
+| --- | --- | --- |
+| `smtp` | `string \| SmtpOptions` | `smtps://...:465` o `smtp://...:587` con STARTTLS (`smtpOptions(...)` analiza las URLs) |
+| `from` | `string` | Dirección del remitente predeterminada |
+| `replyTo` | `string` | Encabezado `Reply-To` predeterminado opcional |
+| `pool` | `{ maxConnections?, maxMessages?: 100 }` | Grupo de conexiones de Nodemailer gestionado |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Plazos límite SMTP por fase (ms) |
+| `allowInsecureLocalhost` | `boolean` (predeterminado `false`) | Texto plano permitido solo en hosts de bucle invertido (loopback) |
+| `verifyOnStart` | `boolean` (predeterminado `false`) | Autenticar SMTP durante la inicialización del proveedor |
+| `maxPending` | `number` (predeterminado `1_000`) | Cola acotada de envíos en curso |
 
-La verificación de certificados TLS y TLS 1.2+ son obligatorios. El texto sin cifrar solo está disponible con
-`allowInsecureLocalhost: true` y un host de bucle local (*loopback*). Las opciones de consulta en URLs SMTP son rechazadas.
-Los errores públicos contienen una clasificación, nunca credenciales, transcripciones del servidor ni cuerpos.
-`MailDeliveryError.retryable` distingue los fallos temporales de los fallos por invalidez, configuración o
-permanentes. La reencolación oculta del pool de Nodemailer está deshabilitada: una sola cola gestiona los reintentos.
+Otras exportaciones en la raíz del paquete incluyen los tokens de inyección de dependencias (DI) `MAILER` y `MAILER_OPTIONS`,
+`validateRenderedMail(mail)` para validar `RenderedMail` antes de la persistencia,
+y `mailFailure(error)` para clasificar errores de transporte en `MailDeliveryError`.
+
+`send()` acepta **un destinatario de sobre**, texto plano UTF-8 explícito, HTML opcional,
+adjuntos respaldados en memoria y un Message-ID estable. Devuelve la aceptación SMTP, no la entrega
+en la bandeja de entrada. La distribución múltiple (fan-out) crea una entrega durable independiente para cada destinatario, evitando el
+éxito parcial de destinatarios y la divulgación accidental de direcciones. No se reenvían sobres SMTP arbitrarios,
+rutas del sistema de archivos, adjuntos por URL, MIME sin procesar ni anulaciones de seguridad.
+
+La verificación de certificados TLS y TLS 1.2+ son obligatorios. El envío en texto plano solo está disponible con
+`allowInsecureLocalhost: true` y un host de bucle invertido. Las opciones de consulta en la URL SMTP se rechazan.
+Los errores públicos contienen una clasificación, nunca credenciales, transcripciones del servidor ni cuerpos de mensajes.
+`MailDeliveryError.retryable` distingue los fallos temporales de los fallos por invalidez, configuración
+o causas permanentes. La reincorporación oculta a la cola del grupo de Nodemailer está deshabilitada: una única cola gestiona los reintentos.
 
 ## Plantillas {#templates}
 
@@ -61,75 +75,89 @@ const templates = new MailTemplates<{ welcome: { name: string } }>({
 const rendered = templates.render('welcome', { name: 'Ada' });
 ```
 
-El registro es independiente del motor de renderizado: Handlebars, MJML o una función pueden devolver el mismo
+El registro es independiente del renderizador: Handlebars, MJML o una función pueden devolver el mismo
 contrato `RenderedMail`. Renderiza plantillas de confianza con datos escapados y luego persiste ese
-resultado en la transacción de negocio de la aplicación. El renderizado nunca realiza peticiones de red.
-El texto plano es obligatorio; el módulo no lo genera eliminando HTML científico arbitrario.
+resultado en la transacción de negocio de la aplicación. El renderizado nunca realiza una solicitud de red.
+El texto plano es obligatorio; el módulo no lo inventa eliminando etiquetas de HTML científico arbitrario.
 
-## Workers de notificaciones con Redis {#redis-notification-workers}
+## Workers de notificación con Redis {#redis-notification-workers}
 
 Usa `NotificationsModule.forRoot({ redis })`, inyecta `NOTIFICATIONS_TRANSPORT` y crea
 `MailDeliveryWorker` desde `@omnitron-dev/titan-mailer/notifications` con ese bus,
 un `MailOutbox`, `MailerService` y `{ channel, group }`. Inícialo en el proceso
-worker supervisado y deténlo **antes** de destruir su base de datos, servicio de correo y transporte.
-El worker no es propietario de las dependencias inyectadas; el contenedor de Titan las elimina.
+worker supervisado y detenlo **antes** de destruir su base de datos, el servicio de correo y el transporte.
+El worker no es propietario de las dependencias inyectadas; el contenedor de Titan las libera.
 
 `MailOutbox` es el límite transaccional durable de la aplicación:
 
-- `pending(limit)` lista los IDs opacos vencidos, sin cuerpos de mensaje ni credenciales.
-- `deliver(id, send)` bloquea/reclama una fila vencida. Los IDs completados o cancelados son inofensivos.
-- La aceptación SMTP y la eliminación/completado se registran en la misma transacción de base de datos.
-- Un intento fallido retiene el mensaje con espera progresiva (*backoff*), o registra un fallo terminal explícito.
-- Los tokens expirados o reemplazados cancelan su correo en cola. Un fallo de base de datos rechaza la operación; Redis no recibe ACK.
+- `pending(limit)` lista los ID opacos vencidos, sin cuerpos de mensajes ni credenciales.
+- `deliver(id, send)` bloquea o reclama una fila vencida. Los ID completados o cancelados son inofensivos.
+- La aceptación SMTP y la eliminación o finalización se registran en la misma transacción de base de datos.
+- Un intento fallido retiene el mensaje con espera exponencial (backoff) o registra un fallo terminal explícito.
+- Los tokens expirados o reemplazados cancelan su correo en cola. Un fallo de base de datos provoca rechazo; Redis no recibe ACK.
 
-Solo un ID viaja a través de Redis. La reconciliación por sondeo republica los IDs vencidos tras reactivaciones perdidas o
+Solo un ID viaja a través de Redis. La reconciliación mediante sondeo vuelve a publicar los ID vencidos tras activaciones perdidas o
 recortadas; está acotada por `batchSize`, `intervalMs` y `maxConcurrent`. Los consumidores concurrentes
-comparten un grupo. La salud del worker cubre la conectividad del transporte y los fallos de reconciliación o
-entrega. La política de entregas fallidas y el reenvío administrativo permanecen en el almacén durable.
+comparten un grupo. La salud del worker cubre la conectividad del transporte y la reconciliación o
+entrega fallida. La política de entregas fallidas y el reenvío administrativo permanecen en el almacén durable.
 
 ### Almacén de entregas en PostgreSQL {#postgresql-delivery-store}
 
-`@omnitron-dev/titan-mailer/postgres` exporta `PostgresMailOutbox`, el puerto de base de datos
-y `POSTGRES_MAIL_OUTBOX_SCHEMA`. Aplica el esquema en la migración de tu aplicación y
-pasa un pool o ejecutor de transacciones existente; el adaptador nunca crea un segundo pool de conexiones.
-Una transacción de base de datos de Titan existente puede proporcionar este ejecutor. Las aplicaciones con un esquema
-de correo anterior deben migrar sus columnas explícitamente antes de habilitar el worker.
+`@omnitron-dev/titan-mailer/postgres` exporta `PostgresMailOutbox`, el puerto de base de datos,
+`POSTGRES_MAIL_OUTBOX_SCHEMA` y `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` (pasa este
+último a `requirePostgresSchema` desde `@omnitron-dev/titan-database/readiness`
+para verificar las tablas de la bandeja de salida al iniciar). Aplica el esquema en la migración de tu aplicación y
+pasa un ejecutor de grupo de conexiones o transacción existente; el adaptador nunca crea un segundo grupo de conexiones.
+Una transacción existente de la base de datos de Titan puede suministrar este ejecutor. Las aplicaciones con un esquema de
+correo anterior deben migrar sus columnas explícitamente antes de habilitar el worker.
 
 ```typescript
-const outbox = new PostgresMailOutbox(database, {
-  messageIdDomain: 'example.org',
-  maxAttempts: 6,
-  retrySeconds: 30,
-  maxRetrySeconds: 3600,
-});
+import {
+  PostgresMailOutbox,
+  POSTGRES_MAIL_OUTBOX_REQUIREMENTS,
+  type MailSqlDatabase,
+} from '@omnitron-dev/titan-mailer/postgres';
+import { requirePostgresSchema } from '@omnitron-dev/titan-database/readiness';
+
+type Pool = Parameters<typeof requirePostgresSchema>[0];
+
+export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase) {
+  await requirePostgresSchema(pool, POSTGRES_MAIL_OUTBOX_REQUIREMENTS);
+  return new PostgresMailOutbox(database, {
+    messageIdDomain: 'example.org',
+    maxAttempts: 6,
+    retrySeconds: 30,
+    maxRetrySeconds: 3600,
+  });
+}
 ```
 
 Inserta el destinatario, el asunto, `body` (texto plano), el HTML opcional y la expiración en `mail_outbox`
 dentro de la **misma transacción que la operación de negocio**. La aplicación puede añadir claves
-foráneas para cancelar mensajes en cola cuando se elimina una cuenta o una credencial de un solo uso. No
-almacenes credenciales SMTP en el outbox.
+foráneas para cancelar los mensajes en cola cuando se elimine una cuenta o una credencial de un solo uso. No
+almacenes credenciales SMTP en la bandeja de salida.
 
 `status(id)` distingue entre en cola, reintentando, aceptado, fallido y expirado. `failed(limit)`
-y `health()` devuelven información operativa acotada sin direcciones ni contenido de mensajes.
+y `health()` devuelven información operativa acotada sin direcciones ni contenido del mensaje.
 `health().oldestDueSeconds` identifica una cola atrasada incluso cuando Redis informa estar conectado.
-Tras reparar un fallo terminal, `retry(id)` restablece su presupuesto de reintentos, conserva el
-Message-ID estable y el recuento acumulado de intentos, y rechaza mensajes completados o expirados.
+Tras reparar un fallo terminal, `retry(id)` restablece su presupuesto de reintentos, conserva el Message-ID
+estable y el recuento acumulado de intentos, y rechaza mensajes completados o expirados.
 `pruneReceipts(days)` elimina únicamente recibos antiguos sin carga útil en cola restante.
 Ninguna carga útil fallida se descarta silenciosamente. Mantén copias de seguridad de la base de datos y monitoriza el correo fallido o atrasado.
 
-El contrato de entrega es **al menos una vez**, asumiendo almacenamiento durable, recuperación eventual y reintento de los fallos retenidos. Un servidor SMTP puede aceptar un mensaje antes de que un worker
+El contrato de entrega es **al menos una vez**, asumiendo almacenamiento durable, recuperación eventual y reintento de fallos retenidos. Un servidor SMTP puede aceptar un mensaje antes de que un worker
 pierda su transacción de base de datos. Un Message-ID estable ayuda a la correlación, pero no puede hacer atómicos a SMTP
-y SQL, y los clientes de correo no están obligados a deduplicarlo. No lo llames exactamente una vez.
-Usa una base de datos/ACL de Redis dedicada, flujos acotados y retención para los eventos de entrega durables.
+y SQL, y los clientes de correo no tienen por qué deduplicarlo. No lo llames exactamente una vez.
+Usa una base de datos/ACL de Redis dedicada, flujos acotados y retención para eventos de entrega durables.
 
 `MailerEmailChannel` adapta el servicio al registro estándar de canales de notificación.
-Comparte, y no cierra, su MailerService inyectado. Los mensajes críticos de seguridad utilizan
-la ruta de outbox durable, no las preferencias opcionales de notificaciones de marketing.
+Comparte, y no cierra, su `MailerService` inyectado. Los mensajes críticos de seguridad usan
+la ruta durable de la bandeja de salida, no las preferencias opcionales de notificación de marketing.
 
-## Diagnóstico de entregas {#delivery-diagnostics}
+## Diagnósticos de entrega {#delivery-diagnostics}
 
-Usa la opción `onDelivery` de `PostgresMailOutbox` para reenviar resultados confirmados al
-Titan Logger y, por tanto, a la Consola y CLI de Omnitron:
+Usa la opción `onDelivery` de `PostgresMailOutbox` para reenviar los resultados confirmados a
+Titan Logger y, por lo tanto, a la Console y la CLI de Omnitron:
 
 ```ts
 const outbox = new PostgresMailOutbox(database, {
@@ -146,33 +174,33 @@ const outbox = new PostgresMailOutbox(database, {
 ```
 
 `MailDeliveryEvent` contiene `deliveryId`, `state`, `attempts` en el ciclo de reintentos
-actual y `errorKind`. No contiene destinatario, cuerpo, credencial ni respuesta del servidor.
-El callback se ejecuta solo después de confirmar la transacción. Se admiten callbacks asíncronos;
-un observador que lance una excepción o sea rechazado no puede cambiar un resultado confirmado ni provocar otro
+actual y `errorKind`. No contiene destinatario, cuerpo, credenciales ni respuesta del servidor.
+La devolución de llamada se ejecuta solo después de confirmar la transacción. Se admiten devoluciones de llamada asíncronas;
+un observador que lance un error o sea rechazado no puede cambiar un resultado confirmado ni desencadenar otro
 envío. Estos son registros operativos de mejor esfuerzo, no una segunda cola de eventos durable:
-`status(id)` y el recibo SQL siguen siendo la fuente autoritativa si el proceso finaliza antes de registrar el log.
+`status(id)` y el recibo SQL siguen siendo la fuente autoritativa si el proceso finaliza antes de registrar el evento.
 
 `MailDeliveryWorker.onError(stage, code)` informa `outbox_read_failed`,
 `notification_publish_failed`, `outbox_delivery_failed` o `notification_ack_failed`.
-Nunca pasa la excepción sin procesar. Un rechazo SMTP registrado pertenece al resultado del outbox;
-no es un error de worker no confirmado. Informa los recuentos de cola y
-`oldestDueSeconds` en las comprobaciones de salud estándar de una aplicación, así como la conectividad
-del transporte; un proceso en ejecución o Redis conectado por sí solos son insuficientes.
+Nunca pasa la excepción sin procesar. Un rechazo SMTP registrado pertenece al resultado de la bandeja de salida;
+no es un error de worker sin confirmar. Informa los recuentos de la cola y
+`oldestDueSeconds` en las comprobaciones de salud estándar de la aplicación, así como la conectividad del
+transporte; un proceso en ejecución o Redis conectado por sí solo es insuficiente.
 
-Para correos de autenticación, registra la decisión `queued` o `skipped` de la solicitud en la
-aplicación **después del commit**, con su ID de entrega opaco. Mantén uniforme la respuesta pública
-de recuperación para cuentas inexistentes, deshabilitadas y existentes. Usa una referencia de sujeto
-con clave y separación de dominio para la correlación de operadores, no un correo sin procesar ni un hash de correo sin clave.
-Una cuenta desconocida no produce correo; `queued` significa que SQL hizo commit; `accepted` significa
-que SMTP aceptó el mensaje; ninguno de estos establece la llegada a la bandeja de entrada del destinatario.
+Para el correo de autenticación, registra la decisión `queued` o `skipped` de la solicitud en la
+aplicación **después de la confirmación**, con su ID de entrega opaco. Mantén uniforme la respuesta pública de recuperación
+para cuentas inexistentes, deshabilitadas y existentes. Usa una referencia de sujeto con clave y separación
+de dominio para la correlación por parte del operador, no un correo electrónico sin procesar ni un hash de correo sin clave.
+Una cuenta desconocida no produce ningún correo; `queued` significa que SQL confirmó la transacción; `accepted` significa
+que SMTP aceptó el mensaje; ninguno de estos garantiza la llegada a la bandeja de entrada del destinatario.
 
 ## Verificación {#verification}
 
-`pnpm test` utiliza un servidor SMTP local real y un analizador MIME independiente, prueba el rechazo de
-STARTTLS, la inyección de respuesta/cabecera, contenido mixto, destinatarios rechazados, capacidad de la cola y
-la eliminación real de DI de Titan. Las pruebas de contrato del worker cubren reactivaciones perdidas, commits fallidos,
-sobres venenosos (*poison envelopes*) y drenado. Un consumidor independiente también ejercita la ruta completa PostgreSQL → Redis → SMTP
-con workers competidores y verifica los mensajes resultantes en Mailpit.
+`pnpm test` utiliza un servidor SMTP local real y un analizador MIME independiente; prueba el rechazo de STARTTLS,
+la inyección de encabezados/respuestas, contenido mixto, destinatarios rechazados, capacidad de la cola y
+la destrucción real de DI en Titan. Las pruebas de contrato del worker cubren activaciones perdidas, confirmaciones fallidas, sobres
+corruptos y drenado. Un consumidor independiente también ejercita la ruta completa PostgreSQL → Redis → SMTP
+con workers competidores y comprueba los mensajes resultantes en Mailpit.
 
-Documentación de dependencias: [SMTP de Nodemailer](https://nodemailer.com/smtp) y
-[ciclo de vida del pool](https://nodemailer.com/smtp/pooled).
+Documentación de dependencias: [Nodemailer SMTP](https://nodemailer.com/smtp) y
+[ciclo de vida del grupo de conexiones](https://nodemailer.com/smtp/pooled).

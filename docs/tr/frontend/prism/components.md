@@ -3,35 +3,37 @@ sidebar_position: 2
 id: "tr/frontend/prism/components"
 slug: "/tr/docs/frontend/prism/components"
 title: "Bileşen kataloğu"
-description: "Prism içindeki widget'lar için bileşen bazlı başvuru kılavuzu."
+description: "Prism içindeki arayüz bileşenleri için bileşen bazlı başvuru kılavuzu."
 locale: "tr"
 canonicalId: "frontend/prism/components"
-canonicalSha256: "88dd242d3d87f241"
+canonicalSha256: "5bbfee8e7783f50d"
 ---
 
 # Bileşen kataloğu {#components-catalog}
 
-Bir görev seçin, örneği deneyin ve TypeScript kodunu incelemek için **Source code** bölümünü açın.
-Başvuru dokümanı, JavaScript devre dışı bırakıldığında da kullanılabilir kalır.
+Bir görev seçin, örneği deneyin ve TypeScript kodunu incelemek için **Kaynak kodu** bölümünü açın.
+Başvuru belgeleri JavaScript devre dışıyken de erişilebilir kalır.
 
-| Görev | Git |
+| Görev | İlgili bölüm |
 | --- | --- |
-| Bir hatayı açıklamak veya ilerlemeyi göstermek | [Durum ve geri bildirim](#status--feedback) |
+| Bir hatayı açıklamak veya ilerleme durumunu göstermek | [Durum ve geri bildirim](#status--feedback) |
 | Taslağı kaybetmeden yeniden yükleme sunmak | [Güncelleme bildirimleri](#update-notices) |
 | Kayıtları sunmak | [Veri görüntüleme](#data-display) |
-| Ekranlar arasında geçiş yapmak | [Gezinme](#navigation) |
+| Ekranlar arasında gezinmek | [Gezinme](#navigation) |
 | Girdi toplamak | [Formlar](#input--form) |
 | Bir sayfayı düzenlemek | [Yerleşim yardımcıları](#layout--utility) veya [sayfa yerleşimleri](./layouts.md) |
 | Bir belge çalışma alanı oluşturmak | [Belge yerleşimi](#doclayout) veya [araştırma çalışma alanları](./research.md) |
 
-Tam ekran bölümleri için [bloklar](./blocks.md) bölümünü kullanın.
-Bir bileşeni entegre etmeden önce [içe aktarma yollarını](#per-component-subpaths) ve [klavye davranışını](#accessibility--across-the-catalog) kontrol edin.
+Tam ekran bölümleri için [blokları](./blocks.md) kullanın.
+Bir bileşeni entegre etmeden önce [içe aktarmaları](#per-component-subpaths) ve [klavye davranışını](#accessibility--across-the-catalog)
+kontrol edin.
 
 ## Durum ve geri bildirim {#status--feedback}
 
 ### `<Alert>` / `<FormAlert>` {#alert--formalert}
 
-Bu örnek geçerli bir durumda başlar. `FormAlert` bileşenini incelemek için **Show validation error** seçeneğini seçin; mesaj bu örneğe aittir.
+Bu örnek geçerli bir durumla başlar. `FormAlert` bileşenini incelemek için
+**Doğrulama hatasını göster** seçeneğini seçin; mesaj bu örneğe aittir.
 
 <PrismExample example="alert" hydrate="visible" locale="tr" />
 
@@ -49,14 +51,17 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 
 | Prop | Tür | Varsayılan | Notlar |
 | ---- | ---- | ------- | ----- |
-| `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | Simgeyi ve rengi belirler |
-| `title` | `ReactNode` | — | Kalın başlangıç satırı |
+| `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | Simge ve rengi belirler |
+| `title` | `ReactNode` | — | Kalın başlık satırı |
 | `onClose` | `() => void` | — | Kapatma düğmesini oluşturur |
-| `variant` | `'standard' \| 'filled' \| 'outlined'` | `'standard'` | Görsel ağırlık |
-| `icon` | `ReactNode \| false` | (türetilir) | Özel simge (veya gizlemek için `false`) |
+| `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Görsel ağırlık |
+| `icon` | `ReactNode \| false` | (türetilir) | Geçersiz kılma (veya gizlemek için `false`) |
 | `closable` | `boolean` | `false` | Kapatma düğmesini gösterir |
 
-**`<FormAlert>`**, **satır içi** form hataları için standart yüzeydir — toast/snackbar geçici arka plan olayları için ayrılmıştır. Varsayılan olarak `severity="error"` değerini alır; mesajı **children** olarak iletin (`error` prop'u yoktur). `react-hook-form` ile eşleştirin:
+**`<FormAlert>`**, **satır içi** form hataları için standart yüzeydir —
+toast/snackbar geçici arka plan olayları için ayrılmıştır. Varsayılan olarak
+`severity="error"` kullanır; mesajı **children** olarak geçirin
+(`error` prop'u yoktur). `react-hook-form` ile birlikte kullanın:
 
 ```tsx
 const { formState, register } = useForm();
@@ -71,7 +76,11 @@ const { formState, register } = useForm();
 
 ### Güncelleme bildirimleri {#update-notices}
 
-Yeni bir derleme geldiğinde düzenleyiciyi bağlı (mounted) tutun. Uygulama başına bir izleyici oluşturun ve bildirimini yönlendiricinin (router) üstünde işleyin. Okuyucu (reader) uygulamanıza aittir. Bu örnekte sunucu `/build.json` adresinde `{ "version": "…" }` yayınlar ve HTML eşleşen bir `<meta name="build">` etiketi içerir.
+Yeni bir derleme geldiğinde düzenleyiciyi bağlı (mounted) tutun. Uygulama
+başına bir izleyici oluşturun ve bildirimini yönlendiricinin (router) üzerinde
+işleyin. Okuyucu uygulamanıza aittir. Bu örnekte sunucu `/build.json`
+adresinde `{ "version": "…" }` yayınlar ve HTML eşleşen bir
+`<meta name="build">` etiketi içerir.
 
 ```tsx
 import {
@@ -103,31 +112,39 @@ export function BuildBanner() {
 }
 ```
 
-Yukarıdaki okuyucu yalnızca derleme kimliklerini karşılaştırır. Bakım için, bekletmeyi (hold) açıkça yetkilendiren veya sonlandıran güvenilir bir durum uç noktası kullanın. Engelleyici bir yanıtı etkinleştirmeden önce her durumun nasıl görüntüleneceğine karar verin.
+Yukarıdaki okuyucu yalnızca derleme kimliklerini karşılaştırır. Bakım için,
+bekletmeyi (hold) açıkça yetkilendiren veya sonlandıran güvenilir bir durum
+uç noktası kullanın. Engelleyici bir yanıtı etkinleştirmeden önce her
+durumun nasıl görüntüleneceğine karar verin.
 
-| Anlık Görüntü | Kullanıcının gördüğü | Ne zaman değişir |
+| Anlık durum | Kullanıcının gördüğü | Ne zaman değişir |
 | --- | --- | --- |
-| `current` | Bildirim yok | İlk okumadan önceki başlangıç sunucu anlık görüntüsü de budur. |
-| `scheduled` | Engelleyici olmayan bir duyuru | Epoch milisaniyesi cinsinden isteğe bağlı `checkAt` başka bir okuma ister. Bu zamana ulaşılması bekletmeyi başlatamaz. |
-| `holding` | Zorunlu `title` alanına sahip bir modal | Doğrulanmış bir durum veya kimliği doğrulanmış bir bakım reddinin ardından `updates.hold(data)` çağrısı. |
-| `unconfirmed` | Engelleyici bildirim açık kalır | Bekletme sırasında bir okuma başarısız oldu veya bağlantı kesildi. `updates.refresh()` sunun. |
-| `available` / `load-error` | Sağladığınız eylemi içeren engelleyici olmayan bir bildirim | Farklı bir derleme veya Vite ön yükleme hatası. Tek başına bir kaynak hatası güncellemeyi kanıtlayamaz. |
+| `current` | Bildirim yok | İlk okumadan önceki başlangıç sunucu anlık durumu da budur. |
+| `scheduled` | Engelleyici olmayan bir duyuru | İsteğe bağlı milisaniye cinsinden epoch `checkAt` değeri yeni bir okuma ister. Bu zamana ulaşılması bir bekletme başlatamaz. |
+| `holding` | Zorunlu bir `title` içeren modal | Doğrulanmış bir durum veya kimliği doğrulanmış bir bakım reddinden sonra `updates.hold(data)` çağrısı. |
+| `unconfirmed` | Engelleyici bildirim açık kalır | Bekletme sırasında bir okuma başarısız oldu veya bağlantı kesildi. `updates.refresh()` seçeneğini sunun. |
+| `available` / `load-error` | Sizin sağladığınız eylemi içeren engelleyici olmayan bir bildirim | Farklı bir derleme veya bir Vite ön yükleme hatası. Tek başına bir kaynak hatası bir güncellemeyi kanıtlayamaz. |
 
-`useUpdateMonitor`, gözlemciyi kendi bileşeniyle birlikte başlatır ve serbest bırakır.
-Varsayılan aralıklar normalde 60 saniye, engellendiğinde ise 5 saniyedir.
-Okumalar 5 saniye sonra zaman aşımına uğrar. Gizli veya çevrimdışı sekmeler yoklamayı durdurur ve
-geri dönüldüğünde tekrar kontrol eder. Başarısız bir okuma tek başına bekletmeyi kaldıramaz. Formu
-modalın arkasında bağlı (mounted) tutun. Escape tuşu ve arka plan tıklamaları modalı kapatamaz.
-İzleyici hiçbir zaman sekmeyi yeniden yüklemez veya bir kullanıcı işlemini yeniden denemez.
-[Console'un başarısız bir rotayı nasıl ele aldığını](../../omnitron/console.md#publishing-console-updates) inceleyin.
+`useUpdateMonitor`, gözlemciyi kendi bileşeniyle birlikte başlatır ve
+serbest bırakır. Varsayılan aralıklar normalde 60 saniye, engellendiğinde
+ise 5 saniyedir. Okumalar 5 saniye sonra zaman aşımına uğrar. Gizli veya
+çevrimdışı sekmeler yoklamayı durdurur ve geri dönüldüğünde yeniden
+kontrol eder. Tek başına başarısız bir okuma bir bekletmeyi temizleyemez.
+Formu modalın arkasında bağlı tutun. Escape tuşu ve arka plan tıklamaları
+modalı kapatamaz. İzleyici hiçbir zaman sekmeyi yeniden yüklemez veya bir
+kullanıcı işlemini yeniden denemez.
+[Console'ın başarısız bir rotayı nasıl ele aldığını](../../omnitron/console.md#publishing-console-updates) inceleyin.
 
 ### `<NotificationCenter>` {#notification-center}
 
-`@omnitron-dev/prism/components/alert` ayrıca Console ve iş birlikçi
-araştırma çalışma alanları tarafından kullanılan, klavye erişilebilirliğine sahip bir bildirim iletişim kutusu olan `<NotificationCenter>` bileşenini dışa aktarır. İletişim kutusunun açılması öğeleri hiçbir zaman otomatik olarak okundu olarak işaretlemez;
-ana uygulama (host) yetkilendirilmiş, sayfalandırılmış `items: NotificationCenterItem[]`,
-`unreadCount`, `unreadOnly` filtre durumunu, `onOpenItem`, `onMarkRead` ve
-isteğe bağlı `onMarkAllRead` geri çağırmalarını sağlar.
+`@omnitron-dev/prism/components/alert` ayrıca Console ve ortak çalışma
+araştırma çalışma alanları tarafından kullanılan, klavye ile erişilebilir bir
+bildirim iletişim kutusu olan `<NotificationCenter>` bileşenini de dışa
+aktarır. İletişim kutusunu açmak öğeleri hiçbir zaman otomatik olarak
+okundu şeklinde işaretlemez; ana uygulama yetkilendirilmiş, sayfalandırılmış
+`items: NotificationCenterItem[]`, `unreadCount`, `unreadOnly` filtre durumu,
+`onOpenItem`, `onMarkRead` ve isteğe bağlı `onMarkAllRead` geri çağırmalarını
+sağlar.
 
 ```tsx
 import { NotificationCenter, type NotificationCenterItem } from '@omnitron-dev/prism/components/alert';
@@ -156,11 +173,14 @@ export function InboxDialog({ open, onClose, items }: {
 
 <PrismExample example="snackbar" hydrate="visible" locale="tr" />
 
-Geçici genel bildirimler. `<PrismProvider>` tarafından bir kez bağlanır;
-her yerden tetiklenebilir:
+Geçici genel bildirimler. `<PrismProvider>` bir snackbar barındırıcısını
+otomatik olarak **bağlamaz** — `useSnackbar()` işlevini çağırmadan önce
+uygulamanızı (`@omnitron-dev/prism/components/snackbar` veya
+`@omnitron-dev/prism` içinden) `<SnackbarProvider>` ile sarmalayın:
 
 ```tsx
-import { useSnackbar } from '@omnitron-dev/prism';
+import { SnackbarProvider, useSnackbar } from '@omnitron-dev/prism/components/snackbar';
+import { Button } from '@omnitron-dev/prism/ui';
 
 function CopyButton({ text }: { text: string }) {
   const { show } = useSnackbar();
@@ -171,6 +191,14 @@ function CopyButton({ text }: { text: string }) {
     }}>
       Copy
     </Button>
+  );
+}
+
+export function CopyPanel({ text }: { text: string }) {
+  return (
+    <SnackbarProvider maxSnackbars={3} defaultDuration={4_000}>
+      <CopyButton text={text} />
+    </SnackbarProvider>
   );
 }
 ```
@@ -185,8 +213,9 @@ function CopyButton({ text }: { text: string }) {
 | `key` | `string \| number` | — |
 
 `useSnackbar()` ayrıca `success` / `error` / `warning` /
-`info` / `close` kısayollarını da sunar. Maksimum yığın sayısı
-sağlayıcı düzeyinde (`maxSnackbars`) yapılandırılır.
+`info` / `close` kısayollarını da dışa açar. `<SnackbarProvider>` üzerinde
+`defaultDuration`, `defaultPosition`, `maxSnackbars` ve `sx` değerlerini
+yapılandırın.
 
 ### `<ConfirmDialog>` {#confirmdialog}
 
@@ -219,12 +248,14 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 }
 ```
 
-`onConfirm` asenkron olabilir — çözümlenirken bir yükleme göstergesi göstermek için
-`loading` iletin. Ayrıca bir `<DeleteDialog>` ön ayarı da dışa aktarılır.
+`onConfirm` asenkron olabilir — çözümlenirken bir döndürücü (spinner)
+göstermek için `loading` geçirin. Bir `<DeleteDialog>` ön ayarı da dışa
+aktarılır.
 
-Kanıtları kaydırırken başlığın ve karar düğmelerinin görünür kalması gereken
-uzun operasyonel incelemeler için `@omnitron-dev/prism/components/confirm-dialog`
-ayrıca `<ReviewDialog>` bileşenini dışa aktarır:
+Kanıtlar arasında gezinirken başlığın ve karar düğmelerinin görünür
+kalması gereken uzun operasyonel incelemeler için
+`@omnitron-dev/prism/components/confirm-dialog` ayrıca `<ReviewDialog>`
+bileşenini de dışa aktarır:
 
 ```tsx
 import { ReviewDialog } from '@omnitron-dev/prism/components/confirm-dialog';
@@ -248,8 +279,9 @@ export function StopReview({ open, onClose, onConfirm }: {
 }
 ```
 
-Bir inceleme güvenli bir şekilde kapatılamadığında `onClose` prop'unu atlayın; odak,
-kapanış sonrasında `useOverlayFocusReturn` aracılığıyla tetikleyiciye geri döner.
+Bir inceleme güvenli bir şekilde kapatılamıyorken `onClose` prop'unu
+atlayın; çıkıştan sonra odak `useOverlayFocusReturn` aracılığıyla
+tetikleyiciye geri döner.
 
 ### `<Tooltip>` {#tooltip}
 
@@ -265,14 +297,15 @@ import { Tooltip } from '@omnitron-dev/prism';
 </Tooltip>
 ```
 
-Prism tema entegrasyonuna sahip standart MUI ipucu (tooltip) bileşeni. Tek bir
-alt öğeyi (fragment değil) sarmalayın.
+Prism tema entegrasyonuna sahip standart MUI araç ipucu. Tek bir alt
+öğeyi (fragment değil) sarmalayın.
 
 ### `<LoadingScreen>` {#loadingscreen}
 
 <PrismExample example="loading-screen" hydrate="visible" locale="tr" />
 
-Tam görünüm alanı yükleme çubuğu — tipik kullanımı Suspense fallback'idir:
+Tam görünüm alanı (viewport) yükleme çubuğu — tipik kullanımı Suspense
+yedek (fallback) bileşenidir:
 
 ```tsx
 import { LoadingScreen } from '@omnitron-dev/prism';
@@ -282,16 +315,16 @@ import { LoadingScreen } from '@omnitron-dev/prism';
 </Suspense>
 ```
 
-Bir portal üzerinden işlemek için `portal` iletin veya
-`slots.progress` / `slotProps.progress` aracılığıyla ilerleme göstergesini geçersiz kılın.
-`SplashScreen` (markalı tam ekran) ve `Spinner` (satır içi) bileşenleri de
-dışa aktarılır.
+Bir portal üzerinden işlemek için `portal` geçirin veya ilerleme
+göstergesini `slots.progress` / `slotProps.progress` aracılığıyla
+geçersiz kılın. `SplashScreen` (markalı tam ekran) ve `Spinner`
+(satır içi) bileşenleri de dışa aktarılır.
 
 ### `<Skeleton>` {#skeleton}
 
 <PrismExample example="skeleton" hydrate="visible" locale="tr" />
 
-Veri yüklenirken animasyonlu yer tutucu.
+Veriler yüklenirken animasyonlu yer tutucu.
 
 ```tsx
 import { Skeleton, CardSkeleton, TableSkeleton }
@@ -325,17 +358,16 @@ import { EmptyContent } from '@omnitron-dev/prism';
 )}
 ```
 
-`illustration` ve `icon` prop'larının her ikisi de `ReactNode` alır (yerleşik
-adlandırılmış illüstrasyonlar yoktur). `icon`, dairesel renkli bir
-sarmalayıcı içinde işlenir; `illustration` olduğu gibi işlenir.
-`SearchEmptyContent` ve `LoadingEmptyContent` hazır
-varyantlardır.
+`illustration` ve `icon` prop'larının her ikisi de `ReactNode` alır
+(yerleşik adlandırılmış illüstrasyonlar yoktur). `icon` dairesel renkli
+bir sarmalayıcı içinde işlenir; `illustration` ise olduğu gibi işlenir.
+`SearchEmptyContent` ve `LoadingEmptyContent` hazır varyantlardır.
 
 ### `<ErrorBoundary>` {#errorboundary}
 
 <PrismExample example="error-boundary" hydrate="visible" locale="tr" />
 
-`fallback`, tek bir `FallbackProps` nesnesi alır
+`fallback` tek bir `FallbackProps` nesnesi alır
 (`{ error, errorInfo, parsedStack, resetErrorBoundary }`):
 
 ```tsx
@@ -351,16 +383,16 @@ import { ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-Senkron işleme hatalarını yakalar. Asenkron / olay işleyici
+Senkron işleme (render) hatalarını yakalar. Asenkron / olay işleyici
 hatalarını yakalamaz — bunlar genel pencere hata işleyicilerinden geçer.
-Yerleşik hata ekranını (geliştirici modu yığın ayrıntılarıyla birlikte)
-kullanmak için `fallback` prop'unu atlayın.
+Yerleşik hata ekranını (geliştirme modu yığın ayrıntılarıyla) kullanmak
+için `fallback` prop'unu atlayın.
 
 Outlet çevresine bir rota sınırı yerleştirin ve kalıcı düzenleyicileri
-bunun dışında tutun. Yeni bir `resetKeys` değeri hataya neden olursa, sınır
-fallback'i bir kez gösterir. Anahtarlardaki sonraki bir değişiklik, halihazırda
-görünür olan fallback'i sıfırlar. Bu, aynı güncelleme sırasında başarısız rotanın
-yeniden denenmesini önler.
+bunun dışında tutun. Yeni bir `resetKeys` değeri hataya neden olursa,
+sınır yedek (fallback) görünümü bir kez gösterir. Anahtarlardaki sonraki
+bir değişiklik, halihazırda görünür olan bir yedeği sıfırlar. Bu, aynı
+güncelleme sırasında başarısız olan rotanın yeniden denenmesini önler.
 
 ### `<LinearProgress>` / `<CircularProgress>` / `<ProgressBar>` / `<CountdownRing>` {#linearprogress--circularprogress--progressbar--countdownring}
 
@@ -378,16 +410,17 @@ import { LinearProgress, CircularProgress, ProgressBar, CountdownRing }
 </>
 ```
 
-Doğrusal ve dairesel varyantlar; belirli ve belirsiz
-modlar. (Tek bir `<Progress>` dışa aktarımı yoktur — ilgili
-bileşeni seçin.)
+Doğrusal ve dairesel varyantlar; belirli (determinate) ve belirsiz
+(indeterminate) modlar. (Tek bir `<Progress>` dışa aktarımı yoktur —
+belirli bileşeni seçin.)
 
-`CountdownRing` bir süre için değil, bir **bitiş zamanına** (`Date` veya ISO
-dizesi) göre geri sayar: yeniden bağlamada (remount) ve
-arka plana alınan sekmede hayatta kalır; süre tabanlı bir zamanlayıcı her iki durumda da hatalı sonuç verir.
-`totalMs` yalnızca dolu kesir için paydadır — atlanırsa
-halka dolu olarak başlar. `warningThresholdMs` altında `warningColor` rengine,
-bitiş zamanı geçildiğinde ise `expiredColor` rengine geçer.
+`CountdownRing`, bir süre boyunca değil bir **son teslim tarihine**
+(`Date` veya ISO dizesi) doğru geri sayar: bir süre zamanlayıcısının
+yanlış yönettiği yeniden bağlama (remount) ve arka plana atılmış sekme
+durumlarının her ikisinde de doğru çalışmayı sürdürür. `totalMs` yalnızca
+doldurulan kısım için paydadır — bunu atlarsanız halka dolu başlar.
+`warningThresholdMs` değerinin altında `warningColor` rengine, son teslim
+tarihini geçtikten sonra ise `expiredColor` rengine geçer.
 
 ## Veri görüntüleme {#data-display}
 
@@ -415,28 +448,28 @@ import { Card, StatCard } from '@omnitron-dev/prism';
 <StatCard label="Revenue" value="$48,200" change={12.5} />
 ```
 
-`StatCard`, `label` ve `value` (ikisi de zorunludur) ile birlikte
-`change` (yön göstergesiyle oluşturulan bir yüzde değeri), `icon`,
-`color`, `subtitle` ve `loading` prop'larını alır.
-`Omit<CardProps, 'children'>` arayüzünü genişletir; dolayısıyla `title`
-geçerli bir prop'tur — `Card` bileşeninden miras alınır — ancak bu prop
-istatistik değerini değil *kart üst bilgisini* ifade eder. `title` ve
-`total` verilen bir kart, altında boş bir istatistik alanı olan bir üst
-bilgi oluşturur; bu nedenle yanlış prop çifti ilk bakışta bozuk görünmez.
+`StatCard`, `label` ve `value` (her ikisi de zorunlu) özelliklerinin yanı sıra
+`change` (yön göstergesiyle birlikte render edilen bir yüzde), `icon`,
+`color`, `subtitle` ve `loading` özelliklerini alır.
+`Omit<CardProps, 'children'>` türünü genişlettiği için `title` da `Card`
+bileşeninden miras alınan geçerli bir özelliktir — ancak istatistik değeri
+değil *kart başlığı*dır. `title` ve `total` verilen bir kart, altında boş
+bir istatistik alanı bulunan bir başlık render eder; bu yüzden yanlış özellik
+çifti ilk bakışta bozuk görünmez.
 
-| Prop | Tür | Varsayılan | Notlar |
-| ---- | --- | ---------- | ------ |
-| `variant` | `'elevation' \| 'outlined' \| 'soft'` | `'elevation'` | Görsel vurgu |
+| Özellik | Tür | Varsayılan | Notlar |
+| ------- | --- | ---------- | ------ |
+| `variant` | `'elevation' \| 'outlined' \| 'soft'` | `'elevation'` | Görsel ağırlık |
 | `title` | `ReactNode` | — | Kart üst bilgi başlığı |
 | `subheader` | `ReactNode` | — | Kart üst bilgi alt başlığı |
-| `headerAction` | `ReactNode` | — | Sağ üst bilgi alanı |
-| `actions` | `ReactNode` | — | Alt bilgi eylemler satırı |
-| `disablePadding` | `boolean` | `false` | İçerik dolgusunu kaldır |
+| `headerAction` | `ReactNode` | — | Sağ üst başlık yuvası |
+| `actions` | `ReactNode` | — | Alt bilgi eylem satırı |
+| `disablePadding` | `boolean` | `false` | İçerik dolgusunu kaldırır |
 
-Card, MUI'nin `Card` bileşenini genişletir; bu nedenle MUI prop'ları (`onClick`, `elevation`,
-`sx`, …) doğrudan aktarılır. `CardSection` ve `StatCard` da dışa
-aktarılır. Kartlar genellikle bir `<Grid>` içinde düzenlenir — `<Card>`
-tek başına yerleşim yönetmez.
+Card, MUI'nin `Card` bileşenini genişletir; bu nedenle MUI özellikleri
+(`onClick`, `elevation`, `sx`, …) doğrudan aktarılır. `CardSection` ve
+`StatCard` da dışa aktarılır. Kartlar genellikle bir `<Grid>` içinde
+düzenlenir — `<Card>` tek başına yerleşim düzenini yönetmez.
 
 ### `<Avatar>` {#avatar}
 
@@ -453,28 +486,28 @@ import { Avatar, CustomAvatarGroup } from '@omnitron-dev/prism';
 />
 ```
 
-| Prop | Tür | Varsayılan | Notlar |
-| ---- | --- | ---------- | ------ |
-| `src` | `string` | — | Görsel URL'si; yoksa baş harflere düşer |
-| `name` | `string` | — | Baş harfler + `alt` metni için kullanılır |
+| Özellik | Tür | Varsayılan | Notlar |
+| ------- | --- | ---------- | ------ |
+| `src` | `string` | — | Görsel URL'si; başarısız olursa baş harflere döner |
+| `name` | `string` | — | Baş harfler ve alt metni için kullanılır |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | |
 | `online` / `offline` | `boolean` | — | Durum göstergesi noktası |
 | `badge` | `ReactNode` | — | Köşe rozeti (ör. sayaç) |
 | `badgeColor` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'error' \| 'info'` | — | |
 | `shape` | `'circular' \| 'rounded' \| 'square'` | `'circular'` | |
 
-Geri dönüş davranışı **belirlenimcidir** — aynı ad her zaman
-aynı renk ve baş harfleri üretir, böylece kullanıcılar fotoğrafları
-olmasa bile görsel olarak ayırt edilebilir.
+Yedek görünüm **belirleyicidir** — aynı ad her zaman aynı renk + baş
+harfleri üretir, böylece kullanıcılar fotoğrafları olmadan da görsel
+olarak ayırt edilebilir.
 
 ### `<Badge>` {#badge}
 
 <PrismExample example="badge" hydrate="visible" locale="tr" />
 
-`<Badge>`, MUI Badge bileşenini sarmalar (`badgeContent` / `variant="dot"` kullanın).
-Sayı göstergesi için `<CountBadge>` yardımcısı (`count` /
-`max` ile) daha ergonomiktir; `<StatusDot>` ise bağımsız bir
-durum noktası oluşturur:
+`<Badge>`, MUI Badge bileşenini sarmalar (`badgeContent` / `variant="dot"`
+kullanın). Sayı bindirmesi için `<CountBadge>` yardımcısı (`count` / `max`
+ile) daha ergonomiktir; `<StatusDot>` ise tek başına bir durum noktası
+render eder:
 
 ```tsx
 import { Badge, CountBadge, StatusDot }
@@ -495,21 +528,21 @@ import { Badge, CountBadge, StatusDot }
 <StatusDot status="online" pulse />
 ```
 
-`max`, görüntülenen değeri `+` sonekiyle (`99+`) sınırlar;
-`variant="dot"` ise sayı olmadan yalnızca renkli bir nokta gösterir.
+`max`, görüntülenen değeri `+` son ekiyle sınırlar (`99+`);
+`variant="dot"` ise sayı olmadan renkli bir nokta gösterir.
 
 ### `<Table>` {#table}
 
 <PrismExample example="table" hydrate="visible" locale="tr" />
 
-Düşük seviyeli tablo bileşenidir. Çoğu uygulama tablosu için filtreleme, sıralama,
-sayfalama ve satır eylemleri ekleyen
+Düşük seviyeli tablo bileşenidir. Çoğu uygulama tablosu için filtreleme,
+sıralama, sayfalama ve satır eylemleri ekleyen
 [`<DataGridBlock>`](./blocks.md#datagridblock--filterable--sortable--paginated-table) veya
-`<AdminDataTable>` (`components/admin-filters` altından yeniden dışa aktarılır)
-bileşenlerini tercih edin.
+(`components/admin-filters` içinden yeniden dışa aktarılan) `<AdminDataTable>`
+bileşenini tercih edin.
 
-`<Table>` yapılandırma tabanlıdır — `columns` + `data` geçin (MUI tarzı
-`<TableRow>` / `<TableCell>` bileşiminden oluşmaz):
+`<Table>` yapılandırma odaklıdır — `columns` + `data` geçin
+(`<TableRow>` / `<TableCell>` kullanan MUI tarzı bir bileşim değildir):
 
 ```tsx
 import { Table } from '@omnitron-dev/prism';
@@ -529,20 +562,21 @@ declare const users: UserRow[];
 />
 ```
 
-Prism 0.4.13 sürümünden itibaren, her kaydı tanımlayan sütunda `rowHeader: true` ayarlayın. Bu sütunun hücreleri yerel satır başlıklarına dönüşür; böylece ekran okuyucu başka bir sütundaki ölçümü okurken kaydı da tanımlayabilir.
-Bileşen ayrıca `selectable`, `sortable`, `paginated` ve `loading` prop'larını
-destekler (bkz. `TableProps`). Hem `Table` hem de `AdminDataTable`,
-yerelleştirilebilir bir `scrollLabel` ile sınırlandırılmış, klavyeyle odaklanabilen bir
-`TableViewport` kullanır. Sayfalama, kaydırma bölgesinin dışında kalır ve
-kapsayıcı genişliğine uyum sağlar; `maxHeight` ise satırları sınırlar. Yapışkan
-üst bilgi hücreleri opak bir tema yüzeyi kullanır. `onRowClick` tanımlı
-satırlar, satırın kendisi odaklandığında Enter ve Boşluk tuşlarını kabul eder;
-iç içe geçmiş kontrollerden gelen klavye olayları özgün davranışlarını korur.
+Prism 0.4.13 sürümünden itibaren, her kaydı tanımlayan sütunda `rowHeader: true` ayarlayın. Bu sütunun hücreleri yerel satır başlıklarına dönüşür; böylece ekran okuyucu başka bir sütundaki ölçümü okurken kaydı tanımlayabilir.
+Bileşen ayrıca `selectable`, `sortable`, `paginated` ve `loading` özelliklerini
+destekler (`TableProps` türüne bakın). Hem `Table` hem de `AdminDataTable`,
+yerelleştirilebilir bir `scrollLabel` özelliğine sahip, sınırlandırılmış ve
+klavyeyle odaklanabilen bir `TableViewport` kullanır. Sayfalama kaydırma
+bölgesinin dışında kalır ve kapsayıcı genişliğine uyum sağlar; `maxHeight`
+satırları sınırlar. Yapışkan üst bilgi hücreleri opak bir tema yüzeyi
+kullanır. `onRowClick` tanımlı satırlar, satırın kendisi odaktayken Enter ve
+Space tuşlarını kabul eder; iç içe geçmiş kontrollerden gelen klavye olayları
+özgün davranışlarını korur.
 
-Okunabilir sütunlar için `TableColumn.minWidth` veya tablonun `sx` prop'unu kullanın.
-`AdminDataTable`, tablo için `minWidth` ve tekil sütunlar için `ColumnDef.minWidth`
-kabul eder. Bileştirilmiş bir MUI tablosu için aynı viewport bileşenini
-doğrudan yeniden kullanın:
+Okunabilir sütunlar için `TableColumn.minWidth` veya tablonun `sx`
+özelliğini kullanın. `AdminDataTable`, tablo için `minWidth` ve tekil
+sütunlar için `ColumnDef.minWidth` özelliklerini kabul eder. Bileşenlerden
+oluşan bir MUI tablosu için aynı görünüm alanını doğrudan yeniden kullanın:
 
 ```tsx
 import { TableViewport } from '@omnitron-dev/prism/components/table';
@@ -553,7 +587,9 @@ import MuiTable from '@mui/material/Table';
 </TableViewport>
 ```
 
-Sayfalamayı `TableViewport` dışında tutun. `TableViewport` yalnızca kaydırma bölgesini sağlar; satır verisi, sıralama veya ikinci bir sayfalama uygulaması sunmaz.
+Sayfalamayı `TableViewport` dışında tutun. Bu bileşen satır verisi,
+sıralama veya ikinci bir sayfalama uygulaması değil, yalnızca kaydırma
+bölgesini sağlar.
 
 ### `<Chart>` {#chart}
 
@@ -576,25 +612,26 @@ function CpuChart({ series }: { series: TimeSeries[] }) {
 }
 ```
 
-`useChart`, geçersiz kıldığınız ayarları Prism temalı varsayılanlarla
-(renkler, kılavuz çizgileri, ipuçları, yazı tipleri) birleştirir. Ham
-ApexCharts seçeneklerini doğrudan iletmek yerine her zaman bu kancayı
-kullanın — tema tutarlılığını korur.
+`useChart`, geçersiz kılmalarınızı Prism temalı varsayılanlarla (renkler,
+kılavuz çizgileri, ipuçları, yazı tipleri) birleştirir. Ham ApexCharts
+seçeneklerini doğrudan geçmek yerine her zaman bunu kullanın — tema
+tutarlılığını korur.
 
 Bağımsız `components/chart` giriş noktası, grafikleri uygulamanın ana
-bileşen barrel dosyasının dışında tutar. Çizim kütüphanesi tembel olarak
-yüklenir. Sayısal yükseklik değerleri yükleme sırasında grafik alanını ayırır;
-sarmalayıcı flex/grid çalışma alanları içinde küçülebilir. İpuçları ve
-göstergeler, özel CSS değişkeni önekleri dahil olmak üzere etkin
-temayı miras alır. `prefers-reduced-motion`, çağıran taraf animasyonları
+bileşen barrel dosyasının dışında tutar. Grafik çizim kütüphanesi tembel
+olarak yüklenir. Sayısal yükseklikler, yükleme sırasında grafiğin alanını
+rezerve eder; sarmalayıcı flex/grid çalışma alanları içinde küçülebilir.
+İpuçları ve göstergeler, özel CSS değişkeni önekleri dahil olmak üzere etkin
+temayı devralır. `prefers-reduced-motion`, çağıran taraf animasyonları
 etkinleştirse bile animasyonları devre dışı bırakır.
 
-Operasyonel zaman serileri için düz çizgiler, açık birimler ve yerel/UTC zaman
-etiketleri kullanın. `{ x, y: null }` eksik örnekleri temsil eder; yerine sıfır
-koymayın veya uzun boşlukları birleştirmeyin. Erişilebilir bir ad (`role="img"`,
-`aria-label`) ve kesin değerler önemli olduğunda tablo biçiminde bir alternatif
-sağlayın. Seçim kontrolleri, görselin dışında yer alan sıradan, klavyeyle
-kullanılabilir düğmeler olmalıdır. `ChartLegends` uzun etiketleri alt satıra kaydırır.
+Operasyonel zaman serileri için düz çizgiler, açık birimler ve yerel/UTC
+zaman etiketleri kullanın. `{ x, y: null }` eksik örnekleri temsil eder;
+bunun yerine sıfır koymayın veya uzun boşlukları birleştirmeyin. Kesin
+değerlerin önemli olduğu durumlarda erişilebilir bir ad (`role="img"`,
+`aria-label`) ve tablo biçiminde bir alternatif sunun. Seçim kontrolleri,
+görselin dışında yer alan ve klavyeyle kullanılabilen olağan düğmeler
+olmalıdır. `ChartLegends` uzun etiketleri alt satıra sarar.
 
 Desteklenen `type` değerleri: `line`, `area`, `bar`, `pie`, `donut`,
 `radialBar`, `scatter`, `bubble`, `heatmap`, `candlestick`,
@@ -605,7 +642,7 @@ Desteklenen `type` değerleri: `line`, `area`, `bar`, `pie`, `donut`,
 
 <PrismExample example="carousel" deferred="true" hydrate="visible" locale="tr" />
 
-Slaytlar (`slides` dizi prop'u olarak değil) **children** olarak geçirilir:
+Slaytlar **children** olarak geçirilir (`slides` dizi özelliği olarak değil):
 
 ```tsx
 import { Carousel } from '@omnitron-dev/prism';
@@ -615,8 +652,8 @@ import { Carousel } from '@omnitron-dev/prism';
 </Carousel>
 ```
 
-| Prop | Tür | Varsayılan |
-| ---- | --- | ---------- |
+| Özellik | Tür | Varsayılan |
+| ------- | --- | ---------- |
 | `children` | `ReactNode` (slaytlar) | — |
 | `autoplay` | `boolean` | `false` |
 | `autoplayInterval` | `number` (ms) | — |
@@ -632,9 +669,9 @@ import { Carousel } from '@omnitron-dev/prism';
 
 <PrismExample example="lightbox" deferred="true" hydrate="visible" locale="tr" />
 
-Açık olma ve indeks durumunu `useLightbox` ile yönetin, ardından
-`getLightboxProps()` sonucunu `<Lightbox>` bileşenine yayın — bu bileşen bir `slides`
-dizisi alır. `controller` prop'u yoktur:
+Açık/kapalı ve indeks durumunu `useLightbox` ile yönetin, ardından
+`getLightboxProps()` çıktısını (`slides` dizisi alan) `<Lightbox>`
+bileşenine yayın. `controller` özelliği yoktur:
 
 ```tsx
 import { Lightbox, useLightbox } from '@omnitron-dev/prism';
@@ -653,8 +690,8 @@ function Gallery({ images }: { images: string[] }) {
 }
 ```
 
-Klavye gezinmesi (ok tuşları, Esc), yakınlaştırma kontrolleri, küçük resimler,
-sayaç ve isteğe bağlı indirme/paylaşma düğmeleri sunar.
+Klavye gezinimi (ok tuşları, Esc), yakınlaştırma kontrolleri, küçük
+resimler, sayaç ve isteğe bağlı indirme/paylaşım düğmeleri sunar.
 
 ### Harita nokta seçici {#map-point-picker}
 
@@ -678,11 +715,11 @@ import { Image } from '@omnitron-dev/prism';
 />
 ```
 
-Ekledikleri: `ratio` ile en-boy oranı kapsayıcısı (düzen kayması olmadan),
-hata durumunda geri dönüş (`fallbackSrc` URL'si veya bir `fallback` ReactNode),
-varsayılan olarak tembel yükleme (`disableLazy` ile devre dışı bırakılabilir) ve
-isteğe bağlı yükleme `placeholder` alanı. (Prop adı `ratio` şeklindedir —
-`aspectRatio` değildir.)
+Eklenen özellikler: `ratio` ile en-boy oranı kapsayıcısı (düzen kayması
+olmaz), hata durumunda yedek görünüm (`fallbackSrc` URL'si veya bir
+`fallback` ReactNode), varsayılan olarak tembel yükleme (`disableLazy` ile
+devre dışı bırakılabilir) ve isteğe bağlı bir yükleme `placeholder` alanı.
+(Özellik adı `aspectRatio` değil `ratio` şeklindedir.)
 
 ### `<TagCloud>` {#tagcloud}
 
@@ -702,9 +739,10 @@ import { TagCloud } from '@omnitron-dev/prism';
 />
 ```
 
-Her etiket `{ id, name, slug, postCount, … }` biçimindedir; bulut,
-etiketleri `postCount` değeriyle orantılı olarak boyutlandırır. `variant="list"` bunun yerine
-sıralı bir liste oluşturur. `onTagClick`, tam etiket nesnesini alır.
+Her etiket `{ id, name, slug, postCount, … }` yapısındadır; bulut,
+etiketleri `postCount` değeriyle orantılı olarak boyutlandırır.
+`variant="list"` bunun yerine sıralı bir liste render eder. `onTagClick`,
+tam etiket nesnesini alır.
 
 ## Gezinme {#navigation}
 
@@ -727,22 +765,22 @@ import { Breadcrumbs } from '@omnitron-dev/prism';
 
 | Prop | Tür | Varsayılan | Notlar |
 | ---- | ---- | ------- | ----- |
-| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Gezinme yolu öğeleri |
-| `heading` | `string` | — | Gezinme yolunun üstündeki sayfa başlığı |
+| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Gezinme izi |
+| `heading` | `string` | — | İzin üzerindeki sayfa başlığı |
 | `activeLast` | `boolean` | `false` | Son öğeyi tıklanabilir tutar |
-| `backHref` | `string` | — | Başlığın önünde geri oku gösterir |
+| `backHref` | `string` | — | Başlıktan önce bir geri oku gösterir |
 | `action` | `ReactNode` | — | Sağ taraftaki eylem alanı |
 | `linkComponent` | `ElementType` | — | İstemci tarafı gezinme için yönlendirici `Link` bileşeni |
 
-Breadcrumb bağlantılarını istemci tarafında tutmak için `linkComponent` (ör. react-router'ın `Link` bileşeni) geçirin. Üst düzey öğelere gerçek hedefler verin ve geçerli sayfayı `href` olmadan bırakın. Geçerli sayfa `aria-current="page"` ile duyurulur. Bu site, hidrasyon öncesinde etkin temada her iki düzeyin de okunabilir kalmasını sağlayan Prism düzeltmesini içerir.
+İçerik izi bağlantılarını istemci tarafında tutmak için `linkComponent` (örneğin react-router'ın `Link` bileşeni) geçirin. Üst öğelere gerçek hedefler verin ve mevcut sayfayı `href` olmadan bırakın. Mevcut sayfa `aria-current="page"` ile duyurulur. Bu site, hidrasyon öncesinde aktif temada her iki seviyenin de okunabilir kalmasını sağlayan Prism düzeltmesini içerir.
 
 ### `<Menu>` {#menu}
 
 <PrismExample example="menu" hydrate="visible" locale="tr" />
 
-Açılır menü. `<IconButton>` veya herhangi bir tetikleyici ile eşleşir:
+Açılır menü. `<IconButton>` veya herhangi bir tetikleyici ile birlikte kullanılır:
 
-`<Menu>` yapılandırma odaklıdır — `items` (bir `MenuItemDef[]`) geçirin ve açık/çapa (open/anchor) durumunu `useMenu` hook'u ile yönetin. `<MenuItem>` / `<MenuDivider>` alt bileşenleri yoktur:
+`<Menu>` yapılandırma odaklıdır — `items` (`MenuItemDef[]`) geçirin ve açık/bağlantı (open/anchor) durumunu `useMenu` hook'u ile yönetin. `<MenuItem>` / `<MenuDivider>` alt bileşenleri yoktur:
 
 ```tsx
 import { Menu, useMenu } from '@omnitron-dev/prism';
@@ -767,13 +805,13 @@ function UserMenu() {
 ```
 
 Öğe yapısı: `{ key, label, icon?, onClick?, danger?, shortcut?, type? }`.
-Sağ tıklama menüleri için bir `<ContextMenu>` varyantı da dışa aktarılır.
+Sağ tık menüleri için bir `<ContextMenu>` varyantı da dışa aktarılır.
 
 ### `<MegaMenu>` {#megamenu}
 
 <PrismExample example="mega-menu" hydrate="visible" locale="tr" />
 
-Derin gezinme yapısına sahip siteler için çok sütunlu açılır menü. Yapılandırma odaklıdır — bir `data` dizisi geçirin (`<MegaMenuColumn>` alt bileşeni yoktur). `MegaMenu` (otomatik) veya açıkça `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile` varyantlarını kullanın:
+Derin gezinme yapısına sahip siteler için çok sütunlu açılır menü. Yapılandırma odaklıdır — bir `data` dizisi geçirin (`<MegaMenuColumn>` alt bileşeni yoktur). `MegaMenu` (otomatik) veya açık `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile` varyantlarını kullanın:
 
 ```tsx
 import { MegaMenu } from '@omnitron-dev/prism';
@@ -802,8 +840,7 @@ import { MegaMenu } from '@omnitron-dev/prism';
 
 <PrismExample example="nav-card" hydrate="visible" locale="tr" />
 
-Gezinme merkezleri için kompakt kartlar. `<NavCard>`, `to` + `linkComponent` aracılığıyla gezinir (`href` değil); `icon` bir `ReactNode`'dur.
-`<NavCardGrid>`, sabit bir `columns` sayısı yerine `minTileWidth` değerine göre otomatik olarak satır kaydırır:
+Gezinme merkezleri için kompakt kartlar. `<NavCard>`, (`href` ile değil) `to` + `linkComponent` aracılığıyla gezinir; `icon` bir `ReactNode`'dur. `<NavCardGrid>`, (sabit bir `columns` sayısına göre değil) `minTileWidth` değerine göre otomatik olarak satıra sığdırır:
 
 ```tsx
 import { Link as RouterLink } from 'react-router-dom';
@@ -821,7 +858,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 Kenar çubuğu gezinme oluşturucusu. `<DashboardLayout>` bunu dahili olarak kullanır; tek başına da kullanabilirsiniz:
 
-Bir `data` prop'u ile yönlendirilir — her biri isteğe bağlı bir `subheader` ve bir `items` dizisi içeren bölümler dizisi (etkin durum yönlendiriciden otomatik olarak türetilir):
+İsteğe bağlı bir `subheader` ve bir `items` dizisi içeren bölümlerden oluşan `data` prop'u ile yönetilir (aktif durum yönlendiriciden otomatik olarak türetilir):
 
 ```tsx
 <NavSection
@@ -845,13 +882,13 @@ Bir `data` prop'u ile yönlendirilir — her biri isteğe bağlı bir `subheader
 />
 ```
 
-`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini` açık yerleşim varyantlarıdır.
+`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini` açık düzen varyantlarıdır.
 
 ### `<NavigationProgress>` {#navigationprogress}
 
 <PrismExample example="navigation-progress" deferred="true" hydrate="visible" locale="tr" />
 
-Sayfanın üst kısmındaki yükleme çubuğu — rota geçişleri sırasında gösterilir. Yönlendiriciden geçerli `pathname` (ve isteğe bağlı olarak `search`) değerini iletin; bunlar değiştiğinde tamamlanır:
+Sayfa üstü yükleme çubuğu — rota geçişleri sırasında gösterilir. Yönlendiriciden mevcut `pathname` (ve isteğe bağlı olarak `search`) değerini verin; bunlar değiştiğinde tamamlanır:
 
 ```tsx
 import { NavigationProgress } from '@omnitron-dev/prism';
@@ -862,7 +899,7 @@ const { pathname, search } = useLocation();
 <NavigationProgress pathname={pathname} search={search} />
 ```
 
-`delay` (varsayılan 100ms), hızlı geçişlerde anlık parlamaları önler.
+`delay` (varsayılan 100ms) hızlı geçişlerde çubuğun anlık yanıp sönmesini önler.
 
 ### `<Stepper>` {#stepper}
 
@@ -886,13 +923,13 @@ const [activeStep, setActiveStep] = useState(0);
 />
 ```
 
-Varsayılan olarak yataydır; yan adım göstergesi için `orientation="vertical"` geçirin. `StepperActions` + `useStepper`, ileri/geri/sıfırla bağlantılarını kapsar.
+Varsayılan olarak yataydır; yan adım göstergesi için `orientation="vertical"` geçirin. `StepperActions` + `useStepper` ileri/geri/sıfırlama bağlantılarını karşılar.
 
 ### `<Tabs>` / `<TabPanel>` {#tabs--tabpanel}
 
 <PrismExample example="tabs" hydrate="visible" locale="tr" />
 
-Ayrı bir `<Tab>` bileşeni yoktur. Ya `{ value, label, content }` biçiminde bir `tabs` dizisi geçirin ya da `<TabPanel>` alt bileşenlerini bir araya getirin — `<Tabs>`, sekme şeridini her panelin `value` / `label` değerinden oluşturur ve etkin olanı işler. `onChange` doğrudan yeni değeri alır.
+Ayrı bir `<Tab>` bileşeni yoktur. Ya `{ value, label, content }` nesnelerinden oluşan bir `tabs` dizisi geçirin ya da `<TabPanel>` alt bileşenlerini birleştirin — `<Tabs>`, her panelin `value` / `label` değerinden sekme şeridini oluşturur ve aktif olanı işler (render eder). `onChange` doğrudan yeni değeri alır.
 
 ```tsx
 import { Tabs, TabPanel } from '@omnitron-dev/prism';
@@ -914,11 +951,11 @@ const composedTabs = <Tabs defaultValue="overview">
 </Tabs>
 ```
 
-Bileşen dışında ihtiyaç duyduğunuzda `useTabs` hook'u etkin değer durumunu sizin için yönetir.
+Bileşen dışında ihtiyaç duyduğunuzda `useTabs` hook'u aktif değer durumunu sizin yerinize yönetir.
 
-Kontrolsüz sekmeler etkin bir öğeyi seçer. Tüm öğeler devre dışıysa etkin bir panel olmaz. Salt okunur bir önizleme veya hidrasyon bekleyen bir görünüm için seçimi kontrollü `value` ve `onChange` durumunda tutun. `disabled` girişi engellerken seçili içerik okunabilir kalır; sekmeleri etkinleştirmek bu seçimi korur.
+Kontrolsüz sekmeler etkin bir öğeyi seçer. Tüm öğeler devre dışıysa aktif bir panel olmaz. Salt okunur bir önizleme veya hidrasyon bekleyen bir görünüm için seçimi kontrollü `value` ve `onChange` durumunda tutun. `disabled` girdi alımını engellerken seçili içerik okunabilir kalır; sekmeler etkinleştirildiğinde ise bu seçim korunur.
 
-Tek tek kapatılabilir sekmeler için her öğede `closable: true` ayarlayın ve `onClose(value)` sağlayın. Kapatma simgesi o sekmenin bir parçasıdır ve sekme odaktayken **Delete** tuşu kapatma isteği gönderir. Kapatmaya tıklamak etkin olmayan bir sekmeyi seçmez. `closeDisabled`, seçimi kullanılabilir bırakırken kapatmayı askıya alır; `closeLabel` yerelleştirilmiş bir erişilebilir ad sağlar. Aynı seçenekler `TabPanel` alt bileşenlerinde de çalışır. Kapatma bir istektir: onaylama ve kaldırma işlemlerinin yanı sıra kontrollü modda seçimi de çağıran taraf yönetir. Kaldırıldıktan sonra odak bir sonraki kullanılabilir sekmeye veya son sekme kapatıldığında bir önceki sekmeye geçer. Tüm sekmeler kaldırıldığında, çağıran taraf odağı oluşturma denetimine veya başka bir mantıksal sonraki eyleme taşımalıdır. Varsayılan sekmeler kapatılamaz olarak kalır.
+Tek tek kapatılabilir sekmeler için her öğede `closable: true` ayarlayın ve `onClose(value)` sağlayın. Kapatma simgesi o sekmenin bir parçasıdır ve sekme odaklandığında **Delete** tuşu kapatma isteği gönderir. Kapatmaya tıklamak aktif olmayan bir sekmeyi seçmez. `closeDisabled`, seçimi kullanılabilir bırakırken kapatmayı askıya alır; `closeLabel` yerelleştirilmiş bir erişilebilir ad sağlar. Aynı seçenekler `TabPanel` alt bileşenlerinde de çalışır. Kapatma bir istektir: onaylama ve kaldırma işlemlerinin yanı sıra kontrollü modda seçimin yönetimi de çağırana aittir. Kaldırma işleminden sonra odak bir sonraki kullanılabilir sekmeye, son sekme kapatıldığında ise bir önceki sekmeye geçer. Tüm sekmeler kaldırıldığında çağıran, oluşturma denetimine veya mantıksal bir sonraki eyleme odaklanmalıdır. Varsayılan sekmeler kapatılamaz olarak kalır.
 
 ```tsx
 import { Tabs } from '@omnitron-dev/prism/components/tabs';
@@ -943,7 +980,7 @@ import { Tabs } from '@omnitron-dev/prism/components/tabs';
 
 <PrismExample example="scroll-spy" hydrate="visible" locale="tr" />
 
-İçeriği `<ScrollSpyProvider>` içine sarın, izlenen her bölgeyi `<ScrollSpySection id="…">` ile işaretleyin ve kendi gezinme menünüzü yönlendirmek için görünümdeki bölümü `useScrollSpy()` hook'undan (`activeId`) okuyun. Hepsi bir arada bir `<ScrollSpy items={…}>` gezinme bileşeni yoktur:
+İçeriği `<ScrollSpyProvider>` içine sarın, izlenen her bölgeyi `<ScrollSpySection id="…">` ile işaretleyin ve kendi gezinmenizi yönlendirmek için `useScrollSpy()` hook'undan görünümdeki bölümü (`activeId`) okuyun. Hepsi bir arada bir `<ScrollSpy items={…}>` gezinme bileşeni yoktur:
 
 ```tsx
 import { ScrollSpyProvider, ScrollSpySection, useScrollSpy }
@@ -970,13 +1007,13 @@ function Toc() {
 </ScrollSpyProvider>
 ```
 
-Hangi bölümün görünümde olduğunu `activeId` aracılığıyla izler. Belge sayfaları tarafından kullanılır.
+`activeId` aracılığıyla hangi bölümün görünümde olduğunu izler. Dokümantasyon sayfaları tarafından kullanılır.
 
 ### `<ScrollToTop>` {#scrolltotop}
 
 <PrismExample example="scroll-to-top" deferred="true" hydrate="visible" locale="tr" />
 
-Rota her değiştiğinde pencereyi tekrar en üste kaydırır — yönlendiriciden geçerli `pathname` değerini geçirin:
+Rota her değiştiğinde pencereyi en üste kaydırır — yönlendiriciden mevcut `pathname` değerini geçirin:
 
 ```tsx
 import { ScrollToTop } from '@omnitron-dev/prism';
@@ -999,9 +1036,9 @@ import { Scrollbar } from '@omnitron-dev/prism';
 </Scrollbar>
 ```
 
-Yerel kaydırmanın tarayıcılar arası stillendirilmesi. Hassas işaretçilerde (fine pointer) kaydırma tutamacı boştayken saydamdır ve kapsayıcı üzerine gelindiğinde veya içeride klavye odağı olduğunda görünür. Görünürlük, kaydırma alanının (scrollport) boyutunu değiştirmez. Dokunmatik giriş ve zorunlu renkler (forced-colors) modu yerel denetimleri keşfedilebilir tutar.
+Yerel kaydırmanın tarayıcılar arası stillendirilmesi. Hassas işaretçide (fine pointer) kaydırma tutamacı boştayken saydamdır ve kapsayıcı üzerine gelindiğinde veya içeride klavye odağı olduğunda görünür. Görünürlük, kaydırma alanının (scrollport) boyutunu değiştirmez. Dokunmatik giriş ve zorunlu renkler (forced-colors) modu yerel denetimleri keşfedilebilir tutar.
 
-`autoHide` varsayılan olarak `true`'dur; kalıcı bir tutamaç için `autoHide={false}` ayarlayın. `hideScrollbar`, kaydırmayı korurken çubuğu yine de açıkça gizler. Paylaşılan CSS temel stili, iç içe taşma (overflow) bölgelerine aynı davranışı kazandırır.
+`autoHide` varsayılan olarak `true` değerindedir; kalıcı bir tutamaç için `autoHide={false}` ayarlayın. `hideScrollbar`, kaydırmayı korurken çubuğu açıkça gizlemeye devam eder. Paylaşılan CSS temeli, iç içe taşma (overflow) bölgelerine de aynı davranışı kazandırır.
 
 ## Girdi ve form {#input--form}
 
@@ -1009,10 +1046,10 @@ Yerel kaydırmanın tarayıcılar arası stillendirilmesi. Hassas işaretçilerd
 
 <PrismExample example="field" hydrate="visible" locale="tr" />
 
-`Field`, react-hook-form ile entegre girdilerden oluşan bir **ad alanıdır** —
-tek bir polimorfik `<Field>` öğesi yerine `<Field.Text>`, `<Field.Select>`,
-`<Field.Number>` vb. bileşenleri kullanırsınız. Her alan, `name` üzerinden
-kendisini çevreleyen react-hook-form `FormProvider`'ından veri okur:
+`Field`, react-hook-form ile entegre girdilerden oluşan bir **ad alanıdır (namespace)** —
+tek bir polimorfik `<Field>` öğesi yerine `<Field.Text>`, `<Field.Select>`, `<Field.Number>` vb.
+kullanırsınız. Her alan, çevresindeki react-hook-form `FormProvider`'dan `name` aracılığıyla
+okuma yapar:
 
 ```tsx
 import { Field } from '@omnitron-dev/prism';
@@ -1038,24 +1075,24 @@ Kullanılabilir üyeler arasında `Field.Text`, `Field.Select`,
 `Field.DateTimePicker`, `Field.Code`, `Field.Upload`,
 `Field.Phone`, `Field.CountrySelect`, `Field.Editor` ve daha fazlası yer alır.
 
-Her metin alanı MUI'ın `TextField` prop'larını genişletir ve şunları ekler:
+Her metin alanı MUI'nin `TextField` prop'larını genişletir ve şunları ekler:
 
 | Prop | Tür | Notlar |
 | ---- | ---- | ----- |
-| `name` | `string` | react-hook-form alanına eşlenir (zorunlu) |
+| `name` | `string` | react-hook-form alanıyla eşleşir (zorunlu) |
 | `rules` | `RegisterOptions` | Alan bazında react-hook-form doğrulama kuralları |
-| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | MUI `TextField` bileşeninden devralınır |
+| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | MUI `TextField`'dan devralınır |
 
-Formu [`<SchemaProvider>`](./forms.md) ile sardığınızda, Zod
-şema mesajları alanlara aktarılır (i18n uyumlu); `rules` ise
-alan bazında bunu geçersiz kılar.
+Formu [`<SchemaProvider>`](./forms.md) ile sarmaladığınızda Zod
+şema mesajları alanlara aktarılır (i18n uyumludur); `rules` ise
+alan bazında geçersiz kılar.
 
 ### `<Label>` {#label}
 
 <PrismExample example="label" hydrate="visible" locale="tr" />
 
 Küçük bir durum/kategori etiketi (HTML form `<label>` öğesi değildir). Durum
-hapları için `color` + `variant` kullanın; `StatusLabel` ve
+etiketleri için `color` + `variant` kullanın; `StatusLabel` ve
 `BooleanLabel` hazır ayarlardır:
 
 ```tsx
@@ -1068,18 +1105,19 @@ import { Label, StatusLabel, BooleanLabel }
 ```
 
 Yalıtılmış giriş noktası `@omnitron-dev/prism/components/label` şeklindedir. Varyantlar
-`soft` (varsayılan), `filled`, `outlined` ve `inverted` olarak sunulur. Renkli yumuşak etiketler,
-yalnızca kağıt rengi yerine temanın kağıt yüzeyi üzerine birleştirilmiş yarı saydam
-dolgularına göre kontrastı ölçer. Gerektiğinde Prism'in genişletilmiş ton ölçeğini
-kullanarak küçük metinler için en az 4.5:1 kontrast sağlayan bir ton seçerler. Bu durum,
-ters çevrilmiş karanlık mod ton rollerine sahip hazır ayarları da kapsar. Ters çevrilmiş
-etiketler karşılaştırma için kendi beyaz yüzeylerini kullanır.
+`soft` (varsayılan), `filled`, `outlined` ve `inverted` olarak sunulur. Renkli soft
+etiketler, kontrastı yalnızca paper rengine göre değil, temanın paper yüzeyi üzerine
+birleştirilmiş yarı saydam dolgularına göre ölçer. Küçük metinler için en az 4.5:1
+kontrast sağlayan bir ton seçerler ve gerektiğinde Prism'in genişletilmiş ton ölçeğini
+kullanırlar. Bu, ters çevrilmiş karanlık mod ton rollerine sahip hazır ayarları da kapsar.
+Ters çevrilmiş (`inverted`) etiketler karşılaştırma için beyaz yüzeylerini kullanır.
 
-Renkler temanın CSS değişkenlerine ve özel öneke bağlı kalır. Uygun bir tona sahip
-olmayan düz MUI paletleri veya yalnızca tarayıcı tarafından çözümlenebilen marka renkleri,
-anlamsal metne geri döner. `sx` sunumu geçersiz kılabilir; yüzey veya metin rengini
-değiştirirken ortaya çıkan kontrastı kontrol edin. Rengin yanında yazılı bir durum
-tutun ve ölçeklenmiş görselleştirmelerin içinde okunabilir metin boyutları kullanın.
+Renkler temanın CSS değişkenlerine ve özel ön ekine bağlı kalır. Uygun bir tonu
+olmayan düz MUI paletleri veya yalnızca tarayıcı tarafından çözümlenebilen marka
+renkleri, anlamsal metin rengine geri döner. `sx` sunumu geçersiz kılabilir;
+yüzey veya metin rengini değiştirirken ortaya çıkan kontrastı kontrol edin. Rengin
+yanında yazılı bir durum bilgisi bulundurun ve ölçeklenmiş görselleştirmelerin içinde
+okunaklı metin boyutları kullanın.
 
 ### `<SearchInput>` {#searchinput}
 
@@ -1099,19 +1137,18 @@ import { SearchInput } from '@omnitron-dev/prism/components/search-input';
 />
 ```
 
-`debounce > 0` olduğunda `onChange`, kullanıcı yazmayı bıraktıktan belirtilen
-milisaniye sonra tetiklenir (ham dizeyi alır) — her çağrı noktasında
-`useDebouncedValue` bağlama zahmetinden kurtarır. Yerleşik bir temizleme düğmesi
-bulunur. `aria-label` girdiyi yer tutucusundan (placeholder) bağımsız olarak adlandırır;
-`clearTooltip` ise temizleme düğmesini adlandırır.
+`debounce > 0` olduğunda `onChange`, kullanıcı yazmayı bıraktıktan o kadar ms
+sonra tetiklenir (ham dizeyi alır) — her çağrı noktasında `useDebounce`
+bağlama zahmetinden kurtarır. Yerleşik bir temizleme düğmesi bulunur. `aria-label`
+girdiyi yer tutucusundan bağımsız olarak adlandırır; `clearTooltip` ise temizleme
+düğmesini adlandırır.
 
 ### `<DateRangePicker>` {#daterangepicker}
 
 <PrismExample example="date-range" hydrate="visible" locale="tr" />
 
-`<DateRangePicker>`, `useDateRangePicker` hook'u tarafından yönlendirilen
-bir iletişim kutusudur — hook'un dönüş değerini üzerine yayın
-(tarihler Day.js değerleridir):
+`<DateRangePicker>`, `useDateRangePicker` hook'u tarafından yönlendirilen bir
+iletişim kutusudur — hook'un dönüş değerini üzerine yayın (tarihler Day.js değerleridir):
 
 ```tsx
 import { DateRangePicker, useDateRangePicker }
@@ -1128,16 +1165,16 @@ function Filter() {
 }
 ```
 
-`variant`, `'input'` (varsayılan) veya `'calendar'` değerini alır; iletişim
-kutusunu yerelleştirmek için `translations` geçin. Ayrıca bir `<DateRangeInput>`
-(iki alanlı satır içi form) da dışa aktarılır.
+`variant` değeri `'input'` (varsayılan) veya `'calendar'` olabilir; iletişim
+kutusunu yerelleştirmek için `translations` geçin. `<DateRangeInput>` (iki
+alanlı satır içi form) da dışa aktarılır.
 
 ### `<DurationPicker>` {#durationpicker}
 
 <PrismExample example="duration" hydrate="visible" locale="tr" />
 
-"Ne kadar süre" girdileri için (TTL'ler, zaman aşımları). Değer
-**saniye cinsinden** bir süredir (`null` = kalıcı/süresiz):
+"Ne kadar süre" girdileri içindir (TTL'ler, zaman aşımları). Değer **saniye cinsinden**
+bir süredir (`null` = kalıcı/süresiz):
 
 ```tsx
 <DurationPicker
@@ -1146,17 +1183,16 @@ kutusunu yerelleştirmek için `translations` geçin. Ayrıca bir `<DateRangeInp
 />
 ```
 
-`onChange`, `number | null` (saniye) alır. Birim dizelerini
-yerelleştirmek için `labels` geçin.
+`onChange` bir `number | null` (saniye) alır. Birim dizelerini yerelleştirmek
+için `labels` geçin.
 
 ### `<CountrySelect>` {#countryselect}
 
 <PrismExample example="country" hydrate="visible" locale="tr" />
 
-Bayraklar ve arama içeren ISO 3166 ülke açılır listesi.
-**Varlık içermez (asset-free)** — tüketici `options` listesini (ve
-isteğe bağlı olarak bir `getFlagSrc` çözümleyicisini) sağlar; Prism hiçbir
-ülke verisi paketlemez:
+Bayraklı ve aramalı ISO 3166 ülke açılır listesi. **Varlık içermez (asset-free)** —
+tüketici `options` listesini (ve isteğe bağlı olarak bir `getFlagSrc` çözümleyicisini)
+sağlar; Prism herhangi bir ülke verisi paketlemez:
 
 ```tsx
 <CountrySelect
@@ -1167,16 +1203,16 @@ isteğe bağlı olarak bir `getFlagSrc` çözümleyicisini) sağlar; Prism hiçb
 />
 ```
 
-Değer / değişiklik, küçük harfli ISO 3166-1 alpha-2 kodudur.
+Değer ve değişiklik olayı küçük harfli ISO 3166-1 alpha-2 kodudur.
 
 ### `<Editor>` + `<TipTapRenderer>` {#editor--tiptaprenderer}
 
 <PrismExample example="editor" deferred="true" hydrate="visible" locale="tr" />
 
 TipTap tabanlı zengin metin düzenleyici ve salt okunur işleyici.
-`toolbar` prop'u salt bir dizi değil, bir **hazır ayar** (`'full' | 'standard' |
-'compact' | 'minimal' | 'chat' | 'inline'`) veya açık bir
-`{ items: [...] }` yapılandırması alır:
+`toolbar` prop'u yalın bir dizi değil, bir **hazır ayar** (`'full' | 'standard' |
+'compact' | 'minimal' | 'chat' | 'inline'`) veya açık bir `{ items: [...] }`
+yapılandırması alır:
 
 ```tsx
 import { Editor } from '@omnitron-dev/prism/components/editor';
@@ -1195,17 +1231,21 @@ import { TipTapRenderer } from '@omnitron-dev/prism';
 <TipTapRenderer content={post.content} />
 ```
 
-Değişiklikler düzenleyici işlemi (transaction) sırasında eşzamanlı olarak iletilir; yetkili taslağı değil, konaktaki maliyetli kalıcılık işlemlerini veya önizlemeleri geciktirin (debounce).
+Değişiklikler düzenleyici işlemi (transaction) sırasında eşzamanlı olarak iletilir;
+maliyetli kalıcılaştırma veya önizleme işlemlerini yetkili taslakta değil, barındırıcı (host)
+uygulamada geciktirin (debounce).
 
-Depolama biçimi TipTap'in JSON belgesidir — düzenleme/görüntüleme
-arasında taşınabilir, tam metin araması için indekslenebilir ve ham HTML'den daha güvenlidir.
-(İşleyici dışa aktarımı `TipTapRenderer` şeklindedir — büyük T harfine dikkat edin.)
+Depolama biçimi TipTap'in JSON belgesidir — düzenleme/görüntüleme arasında taşınabilir,
+tam metin araması için dizinlenebilir ve ham HTML'den daha güvenlidir.
+(İşleyici dışa aktarımı `TipTapRenderer` biçimindedir — büyük T harfine dikkat edin.)
 
 ### `<ContentRenderer>` {#contentrenderer}
 
 <PrismExample example="content" hydrate="visible" locale="tr" />
 
-Kaydedilmiş TipTap belgelerini, Markdown veya HTML içeriğini görüntülemek için özel giriş noktasını kullanın. İçerik sözdizimi vurgulanmış kod içeriyorsa stil sayfasını uygulama girişinde bir kez içe aktarın. İşleyici, aldığı içeriğe göre biçimi seçer.
+Kaydedilmiş TipTap belgelerini, Markdown'ı veya HTML'yi görüntülemek için özel giriş
+noktasını kullanın. İçerik vurgulanmış kod içeriyorsa stil sayfasını uygulama giriş
+noktasında bir kez içe aktarın. İşleyici, aldığı içeriğe göre biçimi otomatik seçer.
 
 ```tsx
 import { ContentRenderer } from '@omnitron-dev/prism/components/content-renderer';
@@ -1215,16 +1255,15 @@ import '@omnitron-dev/prism/components/content-renderer/styles.css';
 ```
 
 Prop'lar: `content`, `compact`, `className`, `sx`,
-`markdownComponents` ve `routerLinkComponent` (dahili bağlantıları
-istemci tarafında tutmak için yönlendirici uyumlu bir `Link` geçin).
+`markdownComponents` ve `routerLinkComponent` (dahili bağlantıları istemci
+tarafında tutmak için yönlendirici uyumlu bir `Link` geçin).
 
 ### `<CommandPalette>` {#commandpalette}
 
 <PrismExample example="commands" hydrate="visible" locale="tr" />
 
-`Cmd+K` tarzı komut paleti. Açık durumunu `triggerKey` (varsayılan
-`'k'` + platform meta tuşu) aracılığıyla kendi yönetir — yalnızca
-`actions` geçmeniz yeterlidir:
+`Cmd+K` tarzı komut paleti. Açık durumunu `triggerKey` (varsayılan `'k'` +
+platform meta tuşu) aracılığıyla kendi yönetir — yalnızca `actions` geçmeniz yeterlidir:
 
 ```tsx
 import { CommandPalette }
@@ -1245,20 +1284,18 @@ function App() {
 }
 ```
 
-Her eylem `{ id, title, subtitle?, group?, keywords?, icon?,
-shortcut?, onSelect }` şeklindedir. Başlık + anahtar kelimelere göre bulanık
-eşleştirme (fuzzy-match) yapar; ok tuşları + Enter ile gezinilir; Esc kapatır.
-Kontrollü mod için `open` / `onOpenChange` geçin.
+Her eylem `{ id, title, subtitle?, group?, keywords?, icon?, shortcut?, onSelect }`
+yapısındadır. Başlık + anahtar sözcükler üzerinden bulanık eşleştirme yapar; ok tuşları +
+Enter ile gezinilir; Esc ile kapanır. Kontrollü mod için `open` / `onOpenChange` geçin.
 
 ### `<FilterToolbar>` {#filtertoolbar}
 
 <PrismExample example="filters" hydrate="visible" locale="tr" />
 
-Yönetici tablolarının üzerindeki filtre araç çubuğu — `search`, `select`,
-`multi-select`, `date-range`, `boolean`, `number-range` filtre
-türlerini destekler. Durum merkezileştirilmiştir: `filters` (bir
-`FilterConfig[]`) bildirin, tek bir `values` nesnesi tutun ve tek bir
-`onChange` üzerinden güncelleyin:
+Yönetim tablolarının üzerindeki filtre araç çubuğu — `search`, `select`,
+`multi-select`, `date-range`, `boolean`, `number-range` filtre türlerini destekler.
+Durum merkezîdir: `filters` (`FilterConfig[]`) bildirin, tek bir `values` nesnesi
+tutun ve tek bir `onChange` üzerinden güncelleyin:
 
 ```tsx
 import { FilterToolbar } from '@omnitron-dev/prism';
@@ -1280,19 +1317,20 @@ const [values, setValues] = useState({});
 />
 ```
 
-Her filtre `{ key, type, label, options?, … }` şeklindedir. Modül
-ayrıca yönetici tablo yüzeyleri için `AdminDataTable`, `StatusChip` ve `AmountCell`
-bileşenlerini dışa aktarır. (`<AdminFilters>` dışa aktarımı ve yerleşik bir
-görünüm olarak kaydetme özelliği yoktur.) Kontroller kullanılabilir genişlik içinde alt satıra kayar. Bir `search`
-filtresi boş alanı kullanmak için büyür; seçim ve aralık kontrolleri taşmadan
-önce küçülür. Araç çubuğu başına bir adet gecikmeli arama alanı kullanın.
+Her filtre `{ key, type, label, options?, … }` şeklindedir. Modül ayrıca yönetim
+tablosu yüzeyleri için `AdminDataTable`, `StatusChip` ve `AmountCell` bileşenlerini
+de dışa aktarır. (`<AdminFilters>` dışa aktarımı ve yerleşik bir görünüm olarak
+kaydetme özelliği yoktur.) Denetimler kullanılabilir genişlik içinde alt satıra sarılır.
+`search` filtresi boş alanı kullanmak üzere genişler; select ve aralık denetimleri ise
+taşmadan önce daralır. Araç çubuğu başına bir adet gecikmeli (debounced) arama alanı kullanın.
 
-Tarih aralıkları `<key>From` ve `<key>To` değerlerini saklar; sayısal aralıklar `<key>Min` ve
-`<key>Max` değerlerini saklar. Bir tarih aralığını güncellemek her iki ucu tek bir `onChange` içinde yayar ve
-diğer filtre değerlerini korur. Sayısal sıfır dahil olmak üzere kısmi bir aralık etkin sayılır
-ve sıfırlanabilir. `onReset`, konağın kendi varsayılanlarını geri yüklemesine olanak tanır.
+Tarih aralıkları `<key>From` ve `<key>To` değerlerini; sayısal aralıklar ise
+`<key>Min` ve `<key>Max` değerlerini saklar. Bir tarih aralığını güncellemek, diğer filtre
+değerlerini koruyarak her iki ucu tek bir `onChange` çağrısında yayınlar. Sayısal sıfır
+dahil olmak üzere kısmi bir aralık etkin sayılır ve sıfırlanabilir. `onReset`, barındırıcının
+kendi varsayılanlarını geri yüklemesine olanak tanır.
 
-## Düzen ve yardımcı araçlar {#layout--utility}
+## Yerleşim ve yardımcı araçlar {#layout--utility}
 
 ### `<Drawer>` {#drawer}
 
@@ -1318,8 +1356,8 @@ const [open, setOpen] = useState(false);
 </Drawer>
 ```
 
-Sol/sağ sabitlemeler için `width`, üst/alt için `height` kullanın
-(hazır bir `size` prop'u yoktur). `variant` prop'u üzerinden varyantlar:
+Sol/sağ konumlandırmalar için `width`, üst/alt konumlandırmalar için `height`
+kullanın (hazır ayar `size` prop'u yoktur). `variant` prop'u ile varyantlar:
 - `temporary` (varsayılan) — üzerine biner, arka plana tıklandığında kapanır
 - `persistent` — içeriği iter
 - `permanent` — her zaman görünür
@@ -1328,11 +1366,11 @@ Sol/sağ sabitlemeler için `width`, üst/alt için `height` kullanın
 
 <PrismExample example="page-content" hydrate="visible" locale="tr" />
 
-Dikey yığın içerik sarmalayıcısı (tutarlı bölüm `gap` boşluğu,
-isteğe bağlı `fill`). Bir başlık/içerik haritası (breadcrumb) üst bilgisi
-**işlemez** — üzerine `<Breadcrumbs>` + bir başlık bileşeni yerleştirin
-veya bir düzen kullanın. İçerik haritaları için (yukarıdaki) bağımsız
-`<Breadcrumbs>` bileşenini kullanın:
+Dikey yığın içerik sarmalayıcısı (tutarlı bölüm `gap` değeri,
+isteğe bağlı `fill`). Başlık/içerik haritası (breadcrumb) üstbilgisi **oluşturmaz** —
+üzerine `<Breadcrumbs>` + bir başlık bileşeni yerleştirin veya bir yerleşim
+kullanın. İçerik haritaları için bağımsız `<Breadcrumbs>` bileşenini (yukarıda)
+kullanın:
 
 ```tsx
 <PageContent gap={3}>
@@ -1345,10 +1383,10 @@ veya bir düzen kullanın. İçerik haritaları için (yukarıdaki) bağımsız
 
 <PrismExample example="doc-layout" hydrate="visible" locale="tr" />
 
-Sayfalar için `DocSidebar`, geçerli sayfa içindeki başlıklar için ise `DocSectionNav`
-kullanın. Her sayfaya başka bir sekmede açılabilmesi için kararlı bir ID ve bir `href` verin.
-Geçerli sayfa ID'sini `activeId` olarak geçin. Yalnızca konuları gruplayan bir bölüm için
-`children` sağlayın ve `href` değerini atlayın.
+Sayfalar için `DocSidebar`, geçerli sayfa içindeki başlıklar için `DocSectionNav`
+kullanın. Başka bir sekmede açılabilmesi için her sayfaya kararlı bir ID ve `href`
+verin. Geçerli sayfa ID'sini `activeId` olarak geçin. Yalnızca konuları gruplayan
+bir bölüm için `children` sağlayın ve `href` alanını atlayın.
 
 ```tsx
 import { DocLayout, DocSidebar, DocSectionNav }
@@ -1362,12 +1400,12 @@ import { DocLayout, DocSidebar, DocSectionNav }
 </DocLayout>
 ```
 
-#### Etkinleştirmeden önce geçerli sayfayı geri yükleyin {#sidebar-position}
+#### Etkinleştirmeden önce geçerli sayfayı geri yükleme {#sidebar-position}
 
-Statik bir Lumen düzeninde `DocSidebar`, geçerli sayfa için başlatıcıyı otomatik
-olarak kaydeder. Özel bir dizin de aynı davranışı kullanabilir.
-Kökünü kaydırılabilir bir `nav` veya `aside` öğesinin **içine** yerleştirin. Sunucu
-ve istemci tarafında kararlı bir başlık ve ilk öğe ID'si kullanın.
+Statik bir Lumen yerleşiminde `DocSidebar`, geçerli sayfa için başlatıcıyı
+otomatik olarak kaydeder. Özel bir dizin de aynı davranışı kullanabilir.
+Kökünü kaydırılabilir bir `nav` veya `aside` öğesinin **içine** yerleştirin.
+Sunucuda ve istemcide kararlı bir başlık ve ilk öğe ID'si kullanın.
 
 ```tsx
 import { useRef } from 'react';
@@ -1398,18 +1436,19 @@ export function HandbookIndex({ activeId }: { activeId: string }) {
 }
 ```
 
-Lumen belge başına bir başlatıcı toplar. Klavye odağına, kenar çubuğu
-içindeki parça (fragment) hedeflerine ve okuyucunun manuel kaydırmasına saygı duyar.
-Sunucu hook'u, toplayıcı bir işleyici olmadığında veya devre dışı bırakıldığında boş bir nesne
-döndürür. Betikler devre dışı bırakıldığında geçerli bağlantı işaretli ve kullanılabilir kalır.
+Lumen belge başına bir başlatıcı toplar. Klavye odağına, kenar çubuğu içindeki
+parça (fragment) hedeflerine ve okuyucunun manuel kaydırma konumuna saygı gösterir.
+Sunucu hook'u, toplayıcı bir işleyici olmadığında veya devre dışı bırakıldığında
+boş bir nesne döndürür. Betikler devre dışı bırakıldığında geçerli bağlantı
+işaretli ve kullanılabilir kalır.
 
 ### `<Accordion>` {#accordion}
 
 <PrismExample example="accordion" hydrate="visible" locale="tr" />
 
-`<Accordion>` yapılandırma odaklıdır — bir `items` dizisi geçin
-(`<Accordion.Item>` alt bileşeni yoktur). Varsayılan olarak tek panel açılır;
-birden fazla panelin açık kalmasına izin vermek için `multiple` geçin:
+`<Accordion>` yapılandırma odaklıdır — bir `items` dizisi geçin (`<Accordion.Item>`
+alt bileşeni yoktur). Varsayılan olarak tekli açılır; birden fazla panelin açık
+olmasına izin vermek için `multiple` geçin:
 
 ```tsx
 import { Accordion } from '@omnitron-dev/prism';
@@ -1423,16 +1462,16 @@ import { Accordion } from '@omnitron-dev/prism';
 />
 ```
 
-Öğe yapısı: `{ id, title, subtitle?, content, icon?, disabled? }`.
-Bir `<SimpleAccordion>` kolaylık sarmalayıcısı da dışa aktarılır.
+Öğe biçimi: `{ id, title, subtitle?, content, icon?, disabled? }`.
+`<SimpleAccordion>` kolaylık sarmalayıcısı da dışa aktarılır.
 
 ### `<AnimateBorder>` / `<MotionLazy>` {#animateborder--motionlazy}
 
 <PrismExample example="motion" deferred="true" hydrate="visible" locale="tr" />
 
 `animate` modülü, animasyonlu gradyan kenarlığa sahip bir `Box` olan
-`AnimateBorder` bileşenini ve framer-motion özelliklerini tembel yükleyen (lazy-load)
-bir sağlayıcı olan `MotionLazy` bileşenini dışa aktarır (genel bir
+`AnimateBorder` ve framer-motion özelliklerini tembel yükleyen (lazy-load) bir
+sağlayıcı olan `MotionLazy` bileşenlerini dışa aktarır (genel bir
 `<Animate type="fade-up">` giriş sarmalayıcısı yoktur):
 
 ```tsx
@@ -1454,9 +1493,9 @@ import { AnimateBorder, MotionLazy }
 
 <PrismExample example="svg" hydrate="visible" locale="tr" />
 
-Bir SVG'yi satır içi olarak ekler ve CSS maskesi aracılığıyla bir renk uygular
-(varsayılan olarak `currentColor` kullanır — herhangi bir CSS rengi geçin,
-örneğin `sx` üzerinden bir tema belirteci):
+Bir SVG'yi satır içi yerleştirir ve CSS maskesi aracılığıyla renk uygular (varsayılan
+olarak `currentColor` kullanır — herhangi bir CSS rengi geçebilirsiniz, örn. `sx`
+üzerinden bir tema belirteci):
 
 ```tsx
 <SvgColor src="/icons/star.svg" sx={{ color: 'primary.main' }} size={20} />
@@ -1468,9 +1507,9 @@ Her renk için ayrı kopyalar dışa aktarmadan simgeleri renklendirmenizi sağl
 
 <PrismExample example="settings" deferred="true" hydrate="visible" locale="tr" />
 
-Uygulama içi ayarlar çekmecesi (tema modu, düzen, renk hazır ayarı).
-Uygulamayı `<SettingsProvider>` ile sarın, `<SettingsDrawer>` bileşenini
-bir kez bağlayın ve `useSettingsDrawer` hook'u aracılığıyla açın —
+Uygulama içi ayarlar çekmecesi (tema modu, yerleşim, renk hazır ayarı).
+Uygulamayı `<SettingsProvider>` ile sarmalayın, `<SettingsDrawer>` bileşenini
+bir kez bağlayın (mount) ve `useSettingsDrawer` hook'u aracılığıyla açın —
 `open`/`onClose` prop'larına sahip tek bir `<Settings>` bileşeni yoktur:
 
 ```tsx
@@ -1488,16 +1527,15 @@ function Header() {
 </SettingsProvider>
 ```
 
-Durum, Prism ayarlar deposu (`@omnitron-dev/prism/state` içinden
-`useSettingsStore`) tarafından desteklenir — localStorage üzerinde kalıcı olarak saklanır.
+Durum, Prism ayar deposu (`@omnitron-dev/prism/state` içindeki `useSettingsStore`)
+tarafından desteklenir ve localStorage'da kalıcı olarak saklanır.
 
 ### Değişiklik günlüğü — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
 
 <PrismExample example="changelog" hydrate="visible" locale="tr" />
 
-Bir değişiklik akışı işler (tek bir `<Changelog>` bileşeni yoktur —
-`<ChangelogEntry>` alt bileşenlerinden oluşan bir `<ChangelogTimeline>`
-oluşturun):
+Değişiklik akışını işler (tek bir `<Changelog>` bileşeni yoktur —
+`<ChangelogEntry>` alt bileşenlerinden oluşan bir `<ChangelogTimeline>` oluşturun):
 
 ```tsx
 import { ChangelogTimeline, ChangelogEntry }
@@ -1513,28 +1551,29 @@ import { ChangelogTimeline, ChangelogEntry }
 </ChangelogTimeline>
 ```
 
-## Erişilebilirlik — katalog genelinde {#accessibility--across-the-catalog}
+## Katalog genelinde erişilebilirlik {#accessibility--across-the-catalog}
 
 Her etkileşimli bileşen:
 
 - **Odak yönetimi** — modallarda/çekmecelerde `useFocusTrap`,
-  kapanışta `useReturnFocus`.
-- **Klavye gezinmesi** — menüler, sekmeler, adım göstergeleri (steppers),
-  komut paleti ve lightbox için tam özellikli.
+  kapanışta `useOverlayFocusReturn` (`@omnitron-dev/prism/core`).
+- **Klavye gezinimi** — menüler, sekmeler, adım göstergeleri (stepper),
+  komut paleti ve lightbox için tam kapsamlı destek.
 - **ARIA rolleri** — doğru `role` / `aria-*` öznitelikleri.
-- **Ekran okuyucu metni** — yalnızca simgeden oluşan düğmeler
-  ve durum bildiren göstergeler için `<VisuallyHidden>`.
-- **Azaltılmış hareket** — animasyonlar `prefers-reduced-motion` tercihine saygı duyar.
+- **Ekran okuyucu metni** — yalnızca simge içeren düğmeler ve durum göstergeleri
+  için `srOnly` stil yardımcısı, `SkipLink` ve `announceToScreenReader`
+  (`@omnitron-dev/prism/core`).
+- **Azaltılmış hareket** — animasyonlar `prefers-reduced-motion` ayarına uyar.
 
-Düğmeler / girdiler / seçimler MUI v9'un erişilebilirlik
-temelini devralır; bu da kutudan çıktığı haliyle WCAG 2.1 AA uyumludur.
+Düğmeler / girdiler / seçimler MUI v9'un erişilebilirlik temelini
+devralır; bu temel kutudan çıktığı haliyle WCAG 2.1 AA uyumludur.
 
 ## Ref'ler (React 19) {#refs-react-19}
 
-Her Prism bileşeni temel aldığı DOM öğesini standart `ref` prop'u üzerinden
-dışa açar. React 19, `ref` prop'unu doğrudan prop'lar üzerinden yönlendirir —
-katmanlanacak **bir `forwardRef` sarmalayıcısı yoktur** ve tüketici çağrı
-noktalarının da `React.forwardRef` kullanması gerekmez.
+Her Prism bileşeni temelindeki DOM öğesini standart `ref` prop'u
+aracılığıyla dışa açar. React 19, `ref` prop'unu doğrudan prop'lar
+üzerinden yönlendirir — içinden geçilecek bir **`forwardRef` sarmalayıcısı yoktur**
+ve tüketici çağrı noktalarının da `React.forwardRef` kullanmasına gerek kalmaz.
 
 ```tsx
 import { useRef, useEffect } from 'react';
@@ -1551,19 +1590,19 @@ function ScrollIntoViewExample() {
 }
 ```
 
-Bir zorunlu tutamaç (imperative handle) dışa açan bileşenler, tutamaç
-türünü prop arayüzlerindeki bir `ref?: Ref<HandleType>` alanı üzerinden bağlar
-— aynı çağrı noktası ergonomisi, tüketici tarafında `useImperativeHandle`
-seremonisi yok.
+Buyruksal bir tutamaç (imperative handle) dışa açan bileşenler, tutamaç türünü
+prop arayüzlerindeki `ref?: Ref<HandleType>` alanı üzerinden bağlar —
+çağrı noktasında aynı ergonomi, tüketici tarafında `useImperativeHandle`
+formalitesi olmadan sağlanır.
 
 ## MUI v9 slot prop'ları {#mui-v9-slot-props}
 
-Slot barındıran bileşenler (`<TextField>`, `<Select>`,
+Slot destekleyen bileşenler (`<TextField>`, `<Select>`,
 `<Autocomplete>`, …) için prism, MUI v9'un `slotProps` API'sini yeniden dışa aktarır.
 Eski `InputProps={…}` / `InputLabelProps={…}` / `MenuProps={…}`
-biçimleri geriye dönük uyumluluk için hâlâ çalışır ancak MUI v9 geliştirme modunda
-kullanımdan kaldırma uyarısı üretir — her tüketiciye dokunduğunuzda
-`slotProps={{ input: { … } }}` vb. kullanıma geçirin.
+biçimleri geriye dönük uyumluluk için hâlâ çalışır ancak MUI v9 geliştirme
+modunda kullanımdan kaldırma uyarısı üretir; her tüketiciye dokunduğunuzda
+`slotProps={{ input: { … } }}` ve benzeri yapıya geçirin.
 
 ```tsx
 // ❌ Legacy (deprecated in MUI v9)
@@ -1586,9 +1625,9 @@ Aynı geçiş Tabs (`TabIndicatorProps` →
 (`BackdropProps` → `slotProps.backdrop`) ve Autocomplete
 (`componentsProps` → `slotProps`) için de geçerlidir.
 
-## Bileşen içe aktarmaları {#per-component-subpaths}
+## Bileşen içe aktarımları {#per-component-subpaths}
 
-Aşağıdaki kontroller için bileşen barrel dosyasını kullanın. [Paket dizini](../../reference/api-index.mdx), harita ve araştırma düzenleyicisi gibi daha büyük özellikler için ayrılmış giriş noktalarını listeler.
+Aşağıdaki kontroller için bileşen barrel dosyasını kullanın. [Paket dizini](../../reference/api-index.mdx), harita ve araştırma düzenleyicisi gibi daha büyük özellikler için özel giriş noktalarını listeler.
 
 ```tsx
 import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
@@ -1596,23 +1635,23 @@ import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
 
 ## Ayrıca dışa aktarılanlar {#also-exported}
 
-Bunlar `@omnitron-dev/prism/components` tarafından dışa aktarılır ve burada
-girişleri yoktu. Uydurma örnekler yerine gerçek imzalarıyla listelenmiştir —
-eksik olan tek şey var olduklarının belirtilmesiydi.
+Bunlar `@omnitron-dev/prism/components` altından dışa aktarılır ve burada henüz
+bir başlığı yoktu. Uydurma örnekler yerine gerçek imzalarıyla listelenmiştir — eksik
+olan şey yalnızca var olduklarının bilinmesiydi.
 
 ### Listeler ve yerleşim {#lists-and-layout}
 
 | Bileşen | İmza | Ne işe yarar |
-| ------- | ---- | ------------ |
-| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight? }` | `@tanstack/react-virtual` üzerinde pencereli liste. Satırları mount edilirken ölçer; bu nedenle **değişken yükseklikler çalışır** ve bir satır kaydırmayı bozmadan genişleyebilir. `getKey` kararlı olmalıdır — yeniden sıralamada korunan şey budur. Üst öğe yükseklikle sınırlandırılmadığında (ör. bir Dialog içinde) `maxHeight` ayarlayın |
+| --------- | --------- | ---------- |
+| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight? }` | `@tanstack/react-virtual` üzerinde pencereli liste. Satırları mount edildikçe ölçer; bu nedenle **değişken yükseklikler çalışır** ve bir satır kaydırmayı bozmadan genişleyebilir. `getKey` kararlı olmalıdır — yeniden sıralamada korunan değer budur. Üst öğe yükseklikle sınırlandırılmadığında (ör. bir Dialog içinde) `maxHeight` ayarlayın |
 | `CardGrid` | `{ children, columns = 2, gap, sx }` | Her doğrudan alt öğeyi bir ızgara hücresine sarar |
-| `ContentRoot` | styled `div` | İçerik oluşturucunun içine çizim yaptığı tipografik kapsayıcı |
-| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | İsteğe bağlı kompakt şerit içeren [Belge gezinmesi](#doclayout) |
+| `ContentRoot` | stil verilmiş `div` | İçerik oluşturucunun içine çizim yaptığı tipografik kapsayıcı |
+| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | İsteğe bağlı kompakt şerit içeren [belge gezinmesi](#doclayout) |
 
 ### İçerik {#content}
 
 | Bileşen | İmza | Ne işe yarar |
-| ------- | ---- | ------------ |
+| --------- | --------- | ---------- |
 | `Markdown` | `{ children, className, … }` | İçerik sayfaları tarafından kullanılan Markdown oluşturucu |
 | `Emoji` | `{ native, set = 'twitter', size, alt }` | Seçicinin veri kümesini yüklemeden bir setten tek bir emoji |
 | `FlagIcon` | `{ code, … }` | `Field.CountrySelect` tarafından kullanılan ülke bayrağı |
@@ -1621,39 +1660,39 @@ eksik olan tek şey var olduklarının belirtilmesiydi.
 ### Geri bildirim ve katmanlar {#feedback-and-overlays}
 
 | Bileşen | İmza | Ne işe yarar |
-| ------- | ---- | ------------ |
-| `InlineAlert` | `{ severity = 'info', message, icon }` | Sayfa kenarı yerine akış içindeki uyarı. Form hataları için [Formlar](./forms.md) içindeki politikaya bakın |
-| `SimpleSnackbar` | `{ … }` | Sağlayıcısız snackbar — üzerinde `<PrismProvider>` bulunmayan bir yüzey için |
+| --------- | --------- | ---------- |
+| `InlineAlert` | `{ severity = 'info', message, icon }` | Sayfa kenarı yerine akış içindeki uyarı. Form hataları için [Formlar](./forms.md) sayfasındaki politikaya bakın |
+| `SimpleSnackbar` | `{ … }` | Sağlayıcı olmadan Snackbar — üzerinde `<PrismProvider>` bulunmayan bir yüzey için |
 | `CustomPopover` | `{ … }` | `usePopover()` kancasının kendisi için geliştirildiği açılır pencere |
-| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Taşma sayacıyla üst üste binen avatarlar |
+| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Taşma sayacına sahip üst üste binen avatarlar |
 
 ### Grafikler {#charts}
 
 | Bileşen | İmza | Ne işe yarar |
-| ------- | ---- | ------------ |
-| `ChartLegends` | `{ … }` | Grafiklerden bağımsız olarak kullanılabilen gösterge satırları |
-| `ChartLoading` | `{ sx, className, type }` | Grafik şeklinde iskelet |
+| --------- | --------- | ---------- |
+| `ChartLegends` | `{ … }` | Bir grafikten bağımsız olarak kullanılabilen gösterge satırları |
+| `ChartLoading` | `{ sx, className, type }` | Grafik biçimli iskelet yükleyici |
 
 ### Gezinme iç bileşenleri {#navigation-internals}
 
 `NavSection`, `NavSectionVertical`, `NavSectionHorizontal` ve `NavSectionMini`
-gezinme API'sidir ve yukarıda belgelenmiştir. Bunları oluşturan parçalar —
-`Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`,
+gezinme API'sidir ve yukarıda belgelenmiştir. Bunları oluşturan
+parçalar — `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`,
 `NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader` — bir
-projenin dört ön ayarın kapsamadığı bir gezinme yapısı oluşturabilmesi için
-dışa aktarılır. Yalnızca o durumda bunlara başvurun; erişilebilirlik davranışını
-ön ayarlar taşır.
+projenin dört hazır ayarın kapsamadığı bir gezinme yapısı oluşturabilmesi için
+dışa aktarılır. Yalnızca böyle bir durumda bunlara başvurun; erişilebilirlik
+davranışını hazır ayarlar taşır.
 
-### Diğer yerler {#elsewhere}
+### Başka sayfalarda {#elsewhere}
 
-`Map`, `MapMarker`, `MapPointPicker` ve `MapCoverageLayer` kendi sayfalarına
-sahiptir: [Haritalar](./maps.md). `Field.*` girdileri [Formlar](./forms.md) sayfasındadır.
+`Map`, `MapMarker`, `MapPointPicker` ve `MapCoverageLayer` bileşenlerinin kendi
+sayfası vardır: [Haritalar](./maps.md). `Field.*` girdileri [Formlar](./forms.md) sayfasındadır.
 
 ## Araştırma belgeleri {#research-documents}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="tr" />
 
-`@omnitron-dev/prism/components/research`, kaynağı koruyan bir Markdown → tipli belge → React yolu ekler. `@omnitron-dev/prism/components/research/styles.css` dosyasını bir kez içe aktarın. GFM, kararlı Unicode başlık çapaları, uyarı kutuları, sekmeler, KaTeX ve katı Mermaid diyagramlarını destekler. `parseResearchMarkdown(source, documentId)` belge ağacını, başlık ana hatlarını ve tanılamaları döndürür; düğüm öznitelikleri kaynak konumlarını korur.
+`@omnitron-dev/prism/components/research`, kaynağı koruyan bir Markdown → tipli belge → React hattı ekler. `@omnitron-dev/prism/components/research/styles.css` dosyasını bir kez içe aktarın. GFM, kararlı Unicode başlık bağlantıları, uyarı kutuları, sekmeler, KaTeX ve katı Mermaid diyagramlarını destekler. `parseResearchMarkdown(source, documentId)` belge ağacını, başlık ana hattını ve tanılama bilgilerini döndürür; düğüm öznitelikleri kaynak konumlarını korur.
 
 ```tsx
 import { ResearchDocument, defineResearchWidget } from '@omnitron-dev/prism/components/research';
@@ -1668,16 +1707,16 @@ const widgets = {
 <ResearchDocument source={markdown} documentId="paper-overview" widgets={widgets} contents />;
 ```
 
-Matematik için `$...$` / `$$...$$`, diyagramlar için bir `mermaid` kod bloğu ve kayıtlı bir widget için `{"type":"quantity","version":1,"props":{"value":3}}` içeren bir `prism` kod bloğu kullanın. `:::note`, `:::warning` ve iç içe `:::tab{label="..."}` ile `:::tabs`, yönerge sözdizimini kullanır. Özel widget'lar, açık ve sürümlü prop doğrulamasına sahip sıradan, barındırıcı sahipliğindeki React bileşenleridir. Kaynak JavaScript içe aktaramaz, bileşen kaydedemez veya erişim izni veremez. Kayıt defterleri süreç geneli duruma değil, her bir belgeye aittir. `TipTapRenderer` ayrıca `nodeRenderers` ve `inheritRegisteredNodes` özelliklerini de sunar; mevcut genel kayıtlar varsayılan olarak desteklenmeye devam ederken `ResearchDocument` kalıtımı devre dışı bırakır.
+Matematik ifadeleri için `$...$` / `$$...$$`, diyagramlar için bir `mermaid` kod bloğu ve kayıtlı bir widget için `{"type":"quantity","version":1,"props":{"value":3}}` içeren bir `prism` kod bloğu kullanın. `:::note`, `:::warning` ve iç içe `:::tab{label="..."}` içeren `:::tabs` yapıları yönerge sözdizimini kullanır. Özel widget'lar, açık ve sürümlendirilmiş prop doğrulamasına sahip sıradan, ana uygulama sahipliğindeki React bileşenleridir. Kaynak metin JavaScript içe aktaramaz, bileşen kaydedemez veya erişim izni veremez. Kayıt defterleri süreç genelindeki duruma değil, her belgeye ayrı ayrı aittir. `TipTapRenderer` ayrıca `nodeRenderers` ve `inheritRegisteredNodes` prop'larını da sunar; mevcut genel kayıtlar varsayılan olarak desteklenmeye devam ederken `ResearchDocument` kalıtımı devre dışı bırakır.
 
-Ham HTML ve desteklenmeyen yapılar kaynak tanılamalarıyla birlikte etkisiz kalır. Desteklenmeyen diyagram motorları kaynaklarını korur; Pintora, Mermaid olarak yorumlanmaz. TeX, güven devre dışı bırakılmış ve genişletme/boyut sınırlarıyla çalışır. Mermaid kaynağı oluşturucu yapılandırmasını değiştiremez; oluşturulan SVG temizlenir ve sayfaya belge tarafından kontrol edilen CSS eklemeden düzen stillerini koruyarak yalıtılmış bir SVG görüntüsü olarak gösterilir. Etkin öğeler ve bağlantılar kaldırılır; tarayıcı görüntü sınırı betik çalıştırmayı ve harici kaynakları devre dışı bırakır. Tema değişiklikleri serileştirilir. Diyagramlar doğal genişliklerine kadar ortalanır ve yatay kaydırmadan önce dar ekranlarda %75 oranında küçülür; özel oluşturucular `@omnitron-dev/prism/components/doc-layout` içinden `diagramMediaStyle(viewBox, fit)` ve `useDiagramFontRevision(fontFamily)` işlevlerini yeniden kullanabilir. Açık `{#id}` başlık çapaları ve ad alanlı parça bağlantıları kullanan içerikleri oluştururken `sourceProfile="docusaurus"` geçirin. Güvenilmeyen veya özel ileti oluşturma için `@omnitron-dev/prism/components/content-renderer` içindeki `Markdown`, normal bağlantıları tıklanabilir tutarken görüntü açıklamalarını göstermek üzere `embeddedMedia="text"` seçeneğini destekler. Kaynak/AST/blok/kenar sınırları kabul edilen girdiyi sınırlar, **yürütme süresini değil**: Mermaid tarayıcının ana iş parçacığında çalışır. Barındırıcı sahipliğindeki widget'lar, barındırıcının erişilebilirlik, kaynak, ağ ve izin politikalarına bağımsız olarak uymalıdır. Bu oluşturucu sunum sağlar; kanıt denetimi veya alana özgü kanıt anlambilimi sağlamaz. Barındırıcı; değişmez revizyon kimliğine, özet doğrulamasına, yetkilendirmeye ve yayımlamaya sahiptir. Bilinmeyen veya başarısız bloklar, başarılı doğrulama gibi görünmek yerine kaynağı korur.
+Ham HTML ve desteklenmeyen yapılar kaynak tanılama bilgileriyle birlikte etkisiz kalır. Desteklenmeyen diyagram motorları kaynaklarını korur; Pintora, Mermaid olarak yorumlanmaz. TeX, güven modu devre dışı ve genişletme/boyut sınırlarıyla çalışır. Mermaid kaynağı oluşturucu yapılandırmasını değiştiremez; oluşturulan SVG temizlenir ve sayfaya belge kontrollü CSS eklemeden yerleşim stillerini koruyarak yalıtılmış bir SVG görseli olarak görüntülenir. Etkin öğeler ve bağlantılar kaldırılır; tarayıcının görsel sınırı betik çalıştırmayı ve harici kaynakları devre dışı bırakır. Tema değişiklikleri sıraya alınır. Diyagramlar doğal genişliklerine kadar ortalanır ve dar ekranlarda yatay kaydırmadan önce %75 oranında küçülür; özel oluşturucular `@omnitron-dev/prism/components/doc-layout` modülünden `diagramMediaStyle(viewBox, fit)` ve `useDiagramFontRevision(fontFamily)` yardımcılarını yeniden kullanabilir. Açık `{#id}` başlık bağlantıları ve ad alanlı parça bağlantıları kullanan içerikleri oluştururken `sourceProfile="docusaurus"` geçirin. Güvenilmeyen veya özel mesaj oluşturma için `@omnitron-dev/prism/components/content-renderer` içindeki `Markdown`, sıradan bağlantıları tıklanabilir tutarken görsel açıklamalarını görüntülemek üzere `embeddedMedia="text"` seçeneğini destekler. Kaynak/AST/blok/kenar sınırları kabul edilen girdiyi sınırlar, **yürütme süresini değil**: Mermaid tarayıcının ana iş parçacığında çalışır. Ana uygulama sahipliğindeki widget'lar, ana uygulamanın erişilebilirlik, kaynak, ağ ve izin politikalarına bağımsız olarak uymalıdır. Bu oluşturucu yalnızca sunum sağlar; ispat denetimi veya alana özgü ispat semantiği sunmaz. Değişmez revizyon kimliği, özet doğrulaması, yetkilendirme ve yayımlama ana uygulamaya aittir. Bilinmeyen veya başarısız olan bloklar başarılı bir doğrulama gibi görünmek yerine kaynağı korur.
 
 ### `<ResearchEditor>` {#researcheditor}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="tr" />
 
-Tiptap/ProseMirror ile `ResearchDocument` ile aynı Markdown, matematik, diyagram
-ve widget sözleşmesini kullanan blok odaklı bir bilimsel düzenleyici.
+Tiptap/ProseMirror kullanan ve `ResearchDocument` ile aynı Markdown, matematik,
+diyagram ve widget sözleşmesini paylaşan blok tabanlı bilimsel düzenleyici.
 
 ```tsx
 import { useRef, useState } from 'react';
@@ -1700,66 +1739,66 @@ function PaperEditor({ edition, source, save }) {
 }
 ```
 
-`initialSource` kasıtlı olarak başlangıç değeridir; her tuş vuruşunda denetlenen bir
-dize değildir. Başka bir sürümü yüklerken veya bir çakışmayı açıkça uzlaştırırken
-React `key` değerini değiştirin. `onChange`, eşzamanlı ve değişmez bir
+`initialSource` bilinçli olarak yalnızca başlangıç değeridir; her tuş vuruşunda
+denetlenen bir dize değildir. Başka bir sürümü yüklerken veya bir çakışmayı açıkça
+çözerken React `key` değerini değiştirin. `onChange` eşzamanlı ve değişmez bir
 `ResearchSnapshot` (`format`, `blocks`, `getSource()`) alır; kaydetme işlemi
-geciktirilmiş bir güncellemeyi beklemez. Dahili ProseMirror JSON'unu değil,
-döndürülen Markdown'ı kalıcı olarak saklayın. Barındırıcı; revizyonlara,
-yetkilendirmeye, kaydetme isteklerine, çakışmalara ve işbirliğine sahiptir.
+gecikmeli bir güncellemeyi beklemez. Dahili ProseMirror JSON'ını değil, döndürülen
+Markdown'ı kalıcı olarak saklayın. Revizyonlar, yetkilendirme, kaydetme istekleri,
+çakışmalar ve iş birliği ana uygulamaya aittir.
 
 | Prop | Amaç |
-| ---- | ---- |
-| `initialSource` | Başlangıç Markdown'ı. Değişmeyen bloklar için özgün kaynak korunur. |
-| `onChange` | İşlem anlık görüntüsü; tüm uygulamayı yeniden oluşturmaktan kaçınmak için en son anlık görüntüyü bir ref içinde saklayın. |
+| ---- | ------- |
+| `initialSource` | Başlangıç Markdown metni. Değiştirilmemiş bloklar için özgün kaynak korunur. |
+| `onChange` | İşlem anlık görüntüsü; tüm uygulamanın yeniden oluşturulmasını önlemek için en son anlık görüntüyü bir ref içinde saklayın. |
 | `ref` | `getSnapshot()` ve `focus()`. |
 | `readOnly` | Hem kontrolleri hem de düzenlenebilir yüzeyi kilitler. |
-| `maxSourceLength` | Araştırma ayrıştırıcısının genel sınırıyla kısıtlanmış, UTF-16 kod birimi cinsinden kaynak uzunluğu sınırı. |
+| `maxSourceLength` | Araştırma ayrıştırıcısının genel sınırıyla kısıtlı, UTF-16 kod birimi cinsinden kaynak uzunluk sınırı. |
 | `labels`, `previewLabels` | Düzenleyici kontrolleri ve paylaşılan bilimsel önizleme etiketleri. |
-| `widgets` | Açık, kapsamlandırılmış `ResearchWidgets` kayıt defteri. |
-| `insertions` | Barındırıcı tarafından sağlanan ek `{ id, label, source, keywords? }` blok tarifleri. |
-| `blockControls` | Tek bir bağlamsal blok kenar boşluğu göster (varsayılan `true`). Gizlendiğinde klavye komutları kullanılabilir kalır. |
-| `className`, `sx` | Temayla uyumlu sunum özelleştirmesi. |
+| `widgets` | Açık ve kapsamı belirlenmiş `ResearchWidgets` kayıt defteri. |
+| `insertions` | Ana uygulama tarafından sağlanan ek `{ id, label, source, keywords? }` blok tarifleri. |
+| `blockControls` | Tek bir bağlamsal blok kenar boşluğu (gutter) gösterir (varsayılan `true`). Gizlendiğinde klavye komutları kullanılabilir kalır. |
+| `className`, `sx` | Tema uyumlu sunum özelleştirmesi. |
 
 Ekleme paletini açmak için boş bir paragrafta `/` yazın. Başlıklar, listeler,
-görev listeleri, kod, satır içi denklemler ve düz GFM tabloları düzenlenebilir
-yapıya sahiptir. Blok denklemleri, diyagramlar, kayıtlı widget'lar ve
-desteklenmeyen sözdizimi, bilimsel bir önizleme ve bir kaynak iletişim kutusuyla
-atomik bloklar olarak kaynağı korur. Bağlamsal kenar boşluğu, üzerine gelinen
-veya seçilen blokta ekleme ve blok menüsü sunar. Yeniden sıralamak için tutamacı
-sürükleyin; dokunmatik cihazlarda menüyü kullanın. Ctrl/Command + Alt + Yukarı/Aşağı,
+görev listeleri, kod, satır içi denklemler ve düz GFM tabloları düzenlenebilir yapıya
+sahiptir. Blok denklemleri, diyagramlar, kayıtlı widget'lar ve desteklenmeyen
+sözdizimi, bilimsel bir önizleme ve bir kaynak iletişim kutusuyla birlikte kaynağı
+atomik bloklar olarak korur. Bağlamsal kenar boşluğu, üzerine gelinen veya seçilen
+blokta ekleme seçeneği ve bir blok menüsü sunar. Yeniden sıralamak için tutamacı
+sürükleyin; dokunmatik cihazlarda menüyü kullanın. Ctrl/Command + Alt + Up/Down,
 işaretçi olmadan geçerli bloğu taşır. Her üç yol da kimlik tabanlı ProseMirror
-işlemlerini paylaşır, bayat kimlikleri reddeder ve imleci taşınan paragraf içinde
-korur. Her ayrık blok işlemi, bitişik yazma işleminden ayrılmış bağımsız bir geri
-alma adımıdır. `blockMenu` ve `dragBlock` etiketleri yerelleştirilebilir. Belge için
-yalnızca bir kenar boşluğu bağlanır; bilimsel içerik ikinci bir düzenlenebilir DOM
-ağacına kopyalanmaz. Tüm belge ve blok kaynağı düzenlemeleri açık işlemlerdir.
-`readOnly` moduna geçmek açık düzenleme iletişim kutularını kapatır ve işlem
-komutlarını kilitler. Desteklenmeyen tablo birleştirmeleri ve bütçeyi aşan işlemler
-sessizce düzleştirilmez veya kırpılmaz; reddedilir.
+işlemlerini paylaşır, bayat kimlikleri reddeder ve taşınan bir paragrafın içindeki
+imleci korur. Her ayrı blok işlemi, bitişik yazma işlemlerinden ayrılmış bağımsız bir
+geri alma adımıdır. `blockMenu` ve `dragBlock` etiketleri yerelleştirilebilir. Belge
+için yalnızca tek bir kenar boşluğu mount edilir; bilimsel içerik ikinci bir
+düzenlenebilir DOM ağacına kopyalanmaz. Tüm belge ve blok kaynağı düzenlemeleri açık
+işlemlerdir. `readOnly` moduna geçmek açık düzenleme iletişim kutularını kapatır ve
+işlem komutlarını kilitler. Desteklenmeyen tablo birleştirmeleri ve bütçe aşan
+işlemler sessizce düzleştirilmek veya kesilmek yerine reddedilir.
 
-Dokunulmayan bloklar özgün satır sonlarını ve sözdizimini korur. Düzenlenen
+Dokunulmamış bloklar özgün satır sonlarını ve sözdizimini korur. Düzenlenen
 desteklenen bloklar Markdown kaçış kurallarıyla serileştirilir. Bu, her
-düzenlemeden sonra kesin bayt korunumu iddiası **değildir**: HTML pano aktarımı
+düzenlemeden sonra birebir bayt koruma iddiası **değildir**: HTML pano aktarımı
 sıradan Markdown'ı kurallı biçime dönüştürebilir. Formül atomları, opak bilimsel
-kaynak ve desteklenen biçimlendirme korunur. Başvuru tarzı bağlantılar, hizalanmış
-tablolar ve bilinmeyen yapılar yıkıcı biçimde yaklaşıksanmak yerine kaynak blokları
-olarak kalır. Oturum blok kimlikleri kararlı yayımlama veya alıntı kimlikleri
-değildir; değişmez sürüm kimliğini ve kaynak konum belirleyicilerini uygulamanın
+kaynak ve desteklenen biçimlendirme korunur. Başvuru tarzı bağlantılar,
+hizalanmış tablolar ve bilinmeyen yapılar yıkıcı biçimde yakınsanmak yerine kaynak
+blok olarak kalır. Oturum blok kimlikleri kararlı yayın veya alıntı kimlikleri
+değildir; değişmez sürüm kimliğini ve kaynak konumlandırıcılarını uygulamanın
 modelinde tutun.
 
-Bilimsel önizlemeler görünüm alanı yakınında etkinleştirilir. React her işlem
-için üst belgeyi yeniden oluşturmaz; değişmeyen blok serileştirmesi değişmez
-ProseMirror düğümü tarafından önbelleğe alınır. Serileştirme ve yapısal doğrulama
-yine de belgeyle orantılı maliyetlere sahiptir ve React düğüm görünümlerinin bir
-maliyeti vardır. Tarayıcı giriş gecikmesini ayrıştırma veya serileştirmeden ayrı
-ölçün; sabit zamanlı düzenleme veya keyfi belge boyutu garantisi verilmez.
+Bilimsel önizlemeler görüntü alanına yaklaştığında etkinleştirilir. React her işlem
+için üst belgeyi yeniden oluşturmaz; değişmemiş blokların serileştirilmesi değişmez
+ProseMirror düğümüne göre önbelleğe alınır. Serileştirme ve yapısal doğrulama yine de
+belgeyle orantılı maliyetlere sahiptir ve React düğüm görünümlerinin de bir maliyeti
+vardır. Tarayıcı girdi gecikmesini ayrıştırma veya serileştirmeden ayrı ölçün; sabit
+zamanlı düzenleme veya sınırsız belge boyutu garantisi verilmez.
 
 ### `<KnowledgeGraph>` {#knowledgegraph}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="tr" />
 
-Tiplendirilmiş bilgi ilişkileri için yapılandırılabilir bir React Flow yüzeyi. Veri modeli, React Flow düğüm koordinatlarından bağımsızdır. Bir ilişki; sıralı, adlandırılmış girdi ve çıktı görünümlerine sahip birinci sınıf bir düğümdür; birbiriyle ilgisiz ikili kenarlara düzleştirilmez.
+Tiplendirilmiş bilgi ilişkileri için yapılandırılabilir bir React Flow yüzeyi. Veri modeli, React Flow düğüm koordinatlarından bağımsızdır. Bir ilişki, sıralı ve adlandırılmış girdi ile çıktı görünümlerine sahip birinci sınıf bir düğümdür; birbiriyle ilgisiz ikili kenarlara düzleştirilmez.
 
 ```tsx
 import { KnowledgeGraph } from '@omnitron-dev/prism/components/knowledge-graph';
@@ -1782,39 +1821,53 @@ const knowledge = {
   renderDetails={selection => <ObjectDetails selection={selection} />} />;
 ```
 
-Bileşen ilişkiyi doğrulamaz. İlişkinin bir atıf, hipotez, türetim veya başka bir ilişkiyi temsil edip etmediğini barındırıcı (host) belirler. Farklı rollerdeki yinelenen katılımcılar korunur ve döngülere izin verilir. Girdi doğrulaması yinelenen kimlikleri ve askıda kalan referansları reddeder. Varlık ve ilişki kimlikleri bağımsız ad alanlarına sahiptir.
+Bileşen ilişkiyi doğrulamaz. İlişkinin bir atıf, hipotez, türetim veya başka bir ilişkiyi temsil edip etmediğini barındırıcı uygulama belirler. Farklı rollerde tekrarlanan katılımcılar korunur ve döngülere izin verilir. Girdi doğrulaması yinelenen kimlikleri ve askıda kalan referansları reddeder. Varlık ve ilişki kimlikleri bağımsız ad alanlarına sahiptir.
 
 | Prop | Amaç |
 | ---- | ---- |
-| `data` | Varlıklar ve ilişkiler içeren `KnowledgeGraphData`. |
+| `data` | Varlıkları ve ilişkileri içeren `KnowledgeGraphData`. |
 | `visibleBudget` | Görünür maksimum varlık + ilişki düğümü sayısı; varsayılan 300. |
-| `labels` | Yerelleştirilmiş kontroller, yönergeler ve tanılama mesajları. |
-| `onSelect` | Seçimi temizleme dahil varlık veya ilişki seçimi. |
+| `labels` | Yerelleştirilmiş denetimler, yönergeler ve tanı bilgileri. |
+| `onSelect` | Temizleme dahil olmak üzere varlık veya ilişki seçimi. |
 | `layout` | Bir `KnowledgeProjection` için barındırıcı tarafından sağlanan koordinatlar. |
-| `onLayoutChange` | Sürükleme sonrasındaki görsel koordinatlar; anlamsal bir graf mutasyonu değildir. |
+| `onLayoutChange` | Sürükleme sonrasındaki görsel koordinatlar; anlamsal bir grafik mutasyonu değildir. |
 | `renderDetails` | Seçili nesne için barındırıcı denetçisi. |
-| `height` | Harita yüksekliği; varsayılan 560px. |
+| `height` | Harita yüksekliği, varsayılan 560px. |
 | `edgeLabelGap` | Ölçülen rol etiketleri ile düğümler arasındaki minimum tuval alanı boşluğu; varsayılan 8. |
-| `edgeLabelMaxWidth` | Satır kaydırmadan önceki maksimum etiket genişliği (tuval birimi cinsinden); varsayılan 240. |
+| `edgeLabelMaxWidth` | Tuval birimi cinsinden satır kaydırma öncesi maksimum etiket genişliği; varsayılan 240. |
 | `className`, `sx` | Stil ve tema entegrasyonu. |
 
-Aranabilir dizin ve harita aynı seçimi paylaşır. Genişletme denetimi, seçimi ve yerleşimi korurken iletişim kutusunun erişilebilir adını görünür graf başlığından (`aria-labelledby`) alan erişilebilir bir tam ekran çalışma alanı açar; Escape tuşu veya Daralt denetimi iletişim kutusunu kapatır ve klavye odağını genişletme düğmesine geri döndürür (`labels.title`, `labels.expand` ve `labels.collapse` bu denetimleri yerelleştirir). Klavyeyle erişilebilen dizin denetimleri ve bir liste görünümü, uzamsal gezinmeye alternatif sunar. Sınırlı bir komşuluk, bir ilişkiyi yalnızca tüm uç noktalarıyla birlikte kabul eder. Kullanıcı arayüzü, hariç tutulan ilişkileri açıkça bildirir. Büyük bir graf, kullanıcının bir komşuluk seçebileceği bir dizinle başlar; bu görünümde bir kenarın bulunmaması, ilişkinin olmadığı anlamına gelmez. Yalnızca yetkilendirilmiş verileri aktarın: bu sunum bütçesi bir erişim kontrolü, depolama sınırı veya sunucu tarafı sayfalama yerine geçen bir mekanizma değildir. Varsayılan ızgara deterministik bir başlangıç yerleşimidir, nedensel bir sıralama değildir. Koordinatları sağlarken `entityNodeId` ve `relationNodeId` kullanın.
+Aranabilir dizin ve harita seçimi paylaşır. Genişletme denetimi, seçimi ve yerleşimi korurken iletişim kutusunun erişilebilir adını görünür grafik başlığından (`aria-labelledby`) alan erişilebilir bir tam ekran çalışma alanı açar; Escape veya Daralt iletişim kutusunu kapatır ve klavye odağını genişletme düğmesine geri yükler (`labels.title`, `labels.expand` ve `labels.collapse` bu denetimleri yerelleştirir). Klavyeyle erişilebilen dizin denetimleri ve bir liste görünümü, uzamsal gezinmeye alternatif sunar. Sınırlı bir komşuluk, bir ilişkiyi yalnızca tüm uç noktalarıyla birlikte kabul eder. Kullanıcı arayüzü dışarıda bırakılan ilişkileri açıkça bildirir. Büyük bir grafik, kullanıcının bir komşuluk seçtiği bir dizinle başlar; bu görünümde eksik olan bir kenar, ilişkinin olmadığı anlamına gelmez. Yalnızca yetkili verileri iletin: bu sunum bütçesi bir erişim kontrolü, depolama sınırı veya sunucu taraflı sayfalamanın yerini tutan bir mekanizma değildir. Varsayılan ızgara deterministik bir başlangıç yerleşimidir, nedensel bir sıralama değildir. Koordinatları sağlarken `entityNodeId` ve `relationNodeId` kullanın.
 
-Rol etiketleri tek bir ölçümlü yerleşim katmanını paylaşır. Yinelenen katılımcılar da dahil olmak üzere her sıralı görünüm tam metnini ve kimliğini korur. Prism, işlenen etiket kutusunu ölçer, uzun rolleri satırlara böler ve kutuları diğer etiketlerden ve düğümlerden uzak olacak şekilde yerleştirir. Kaydırılan etiketlerde, kendi yollarının orta noktasına uzanan noktalı bir kılavuz çizgi bulunur. Yerleşim, ölçülen geometri için deterministiktir; küresel olarak minimal bir düzen iddiasında bulunmaz veya konum aracılığıyla anlamsal öncelik kodlamaz.
+Rol etiketleri tek bir ölçümlenmiş yerleşim katmanını paylaşır. Tekrarlanan katılımcılar dahil her sıralı görünüm tam metnini ve kimliğini korur. Prism işlenen etiket kutusunu ölçer, uzun rolleri satıra kaydırır ve kutuları diğer etiketlerden ve düğümlerden uzak tutacak şekilde yerleştirir. Kaydırılan etiketlerin kendi yol orta noktalarına uzanan noktalı bir kılavuz çizgisi bulunur. Yerleşim, ölçülen geometri için deterministiktir; küresel olarak minimal bir yerleşim iddiasında bulunmaz veya konum üzerinden anlamsal öncelik kodlamaz.
 
-Yollar, metin, yazı tipleri veya düğüm boyutları değiştiğinde bileşen yerleşimi yeniden hesaplar. Kaydırma ve yakınlaştırma aynı dünya geometrisini dönüştürür. Sığdır denetimi düğüm sınırları dışındaki etiketleri de kapsar; sonraki düzenlemeler kullanıcının görünüm penceresini korur. Görünüm penceresi kırpmasının rolleri sessizce atmaması veya yerleşimlerini değiştirmemesi için kabul edilen tüm kenarlar bağlı (mounted) kalır. `visibleBudget` ise kabul edilen insidans projeksiyonunu sınırlamaya devam eder. İlişkisini ve eksiksiz sıralı port listesini incelemek için bir çizgi seçin; aranabilir dizin klavye alternatifi olarak kalır. Odağı koruyarak iç içe komşuluk gezinmesini (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) yönetmek için `@omnitron-dev/prism/components/knowledge-graph` içindeki `useKnowledgeNavigation` kancasını kullanın.
+Bileşen; yollar, metin, yazı tipleri veya düğüm boyutları değiştiğinde yerleşimi yeniden hesaplar. Kaydırma ve yakınlaştırma aynı dünya geometrisini dönüştürür. Sığdır denetimi düğüm sınırlarının dışındaki etiketleri de kapsar; sonraki düzenlemeler kullanıcının görünüm penceresini korur. Kabul edilen tüm kenarlar bağlı kalır, böylece görünüm penceresi kırpması rolleri sessizce atamaz veya yerleşimlerini değiştiremez. `visibleBudget` kabul edilen insidans izdüşümünü sınırlamaya devam eder. İlişkisini ve eksiksiz sıralı port listesini incelemek için bir çizgi seçin; aranabilir dizin klavye alternatifi olmaya devam eder. Odağı koruyarak iç içe komşuluk gezinmesini (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) yönetmek için `@omnitron-dev/prism/components/knowledge-graph` içindeki `useKnowledgeNavigation` kancasını kullanın.
 
 ### Motor seçimleri ve kapsam {#engine-choices-and-scope}
 
-Bilimsel düzenleyici, uyumsuz ikinci bir belge modelinden kaçınarak mevcut Tiptap/ProseMirror yığınını genişletir. BlockNote, ProseMirror üzerinde hazır bir blok deneyimi sunar; Lexical başka bir düzenleyici durumu ve eklenti sistemi sağlar; Slate/Plate, Milkdown, Editor.js ve Quill ise farklı entegrasyon sözleşmeleri sunar. Bu iş yükü için hiçbiri otomatik olarak daha hızlı değildir. Seçilen yol, Prism'in barındırıcıya ait MUI tasarımını, Markdown korumasını ve bilimsel işlemeyi tek bir sözleşme altında tutar. Tiptap'ın [performans rehberi](https://tiptap.dev/docs/guides/performance), işlem (transaction) aboneliklerine ve yalıtılmış React işlemesine ışık tutmuştur.
+Bilimsel düzenleyici, uyumsuz ikinci bir belge modelinden kaçınarak mevcut Tiptap/ProseMirror yığınını genişletir. BlockNote, ProseMirror üzerinde hazır bir blok deneyimi sunar; Lexical başka bir düzenleyici durumu ve eklenti sistemi sağlar; Slate/Plate, Milkdown, Editor.js ve Quill farklı entegrasyon sözleşmeleri sunar. Bu iş yükü için hiçbiri otomatik olarak daha hızlı değildir. Seçilen yol, Prism'in barındırıcıya ait MUI tasarımını, Markdown korumasını ve bilimsel işlemeyi tek bir sözleşme altında tutar. Tiptap'ın [performans rehberi](https://tiptap.dev/docs/guides/performance), işlem aboneliklerini ve izole React işlemesini şekillendirmiştir.
 
-İncelenebilir etkileşimli ilişki diyagramları için React Flow kullanılır. React Flow'un [performans rehberi](https://reactflow.dev/learn/advanced-use/performance); kararlı düğüm bileşenleri, önbelleğe alınmış (memoized) projeksiyonlar ve sınırlı görünümler için yol gösterir. Gerçek ölçek ölçüldükten sonra toplu genel bakışlar için Cytoscape veya Sigma gibi Canvas veya WebGL işleyicileri olası barındırıcı düzeyi seçimler olmaya devam etmektedir. Mevcut bileşen, sınırsız bir milyon düğümlü tuval veya anlamsal bir çıkarım motoru değildir. Her iki bileşen de uygulamaya ait etiketleri, verileri, politikaları ve uzantı kayıt defterlerini destekler; hiçbiri belirli bir alan arka ucu gerektirmez.
+Denetlenebilir etkileşimli ilişki diyagramları için React Flow kullanılır. [Performans rehberi](https://reactflow.dev/learn/advanced-use/performance), kararlı düğüm bileşenlerini, önbelleğe alınmış (memoized) izdüşümleri ve sınırlı görünümleri şekillendirir. Cytoscape veya Sigma gibi Canvas ya da WebGL işleyicileri, gerçek ölçek ölçüldükten sonra toplu genel bakışlar için barındırıcı düzeyinde olası seçimler olarak kalır. Mevcut bileşen, sınırsız bir milyon düğümlü tuval veya anlamsal bir çıkarım motoru değildir. Her iki bileşen de uygulamaya ait etiketleri, verileri, politikaları ve uzantı kayıtlarını destekler; hiçbiri belirli bir alan arka ucu gerektirmez.
 
-Prism araştırma düzenleyicisi, açık kaynaklı Tiptap/ProseMirror çekirdeği üzerine bağımsız olarak geliştirilmiş bir arayüzdür. Ücretli Tiptap Notion şablonunu içermez. Blok etkileşim stili bir depolama biçimi veya kanıt modeli değildir. Gerçek zamanlı iş birliği, kalıcı blok kimlikleri, çevrimdışı taslaklar, alana özgü anlamsal komutlar ve kanıt denetimi açık barındırıcı protokolleri gerektirir ve blok kontrolleri tarafından ima edilmez. Tarayıcı kabul paketi; gerçek sürükleme, klavye hareketi, dar koyu yerleşimler, erişilebilirlik ve birebir serileştirilmiş kaynak anlık görüntülerini kapsar. Ayrı bir 2000 blokluk yazma örneği, beforeinput ile animasyon karesi arasındaki zamanlamaları kaydeder; bunlar saha INP ölçümü veya en hızlı düzenleyici iddiası değil, yerel tanılama ölçümleridir.
+Prism araştırma düzenleyicisi, açık kaynaklı Tiptap/ProseMirror çekirdeği üzerinde bağımsız olarak geliştirilmiş bir arayüzdür. Ücretli Tiptap Notion şablonunu içermez. Blok etkileşim stili bir depolama biçimi veya kanıt modeli değildir. Gerçek zamanlı iş birliği, kalıcı blok kimlikleri, çevrimdışı taslaklar, alana özgü anlamsal komutlar ve kanıt denetimi açık barındırıcı protokolleri gerektirir ve blok denetimleri tarafından ima edilmez. Tarayıcı kabul paketi; gerçek sürükleme, klavyeyle hareket, dar koyu yerleşimler, erişilebilirlik ve birebir serileştirilmiş kaynak anlık görüntülerini kapsar. Ayrı bir 2000 blokluk yazma örneği, beforeinput ile animasyon karesi arasındaki zamanlamaları kaydeder; bunlar yerel tanı ölçümleridir, saha INP değeri veya en hızlı düzenleyici iddiası değildir.
+
+### Dışa aktarılan ek bileşenler {#additional-exported-components}
+
+| Bileşen / yardımcı | Giriş noktası | Amaç |
+| --- | --- | --- |
+| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Aranabilir emoji seçici (~80 kB gz veri kümesi; rota kapsamında tutmak için alt yolu üzerinden içe aktarın) |
+| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Odak korumalı, erişilebilir opak imleçli sayfalama çubuğu (`first`, `previous`, `next`, `pending`, `labels`, `status`) |
+| `<Rail>` | `@omnitron-dev/prism/components` | Duyarlı `itemWidth` ve üzerine gelmeye duyarlı kaydırma oklarına sahip, CSS scroll-snap destekli yatay öğe rayı |
+| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | `<time>` ipucuyla birlikte `later` → `soon` → `urgent` → `overdue` durumları arasında geçiş yapan yerel ayar duyarlı geri sayım durum çipi |
+| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Yerleşimi koruyan yükleme durumuna sahip, daraltılabilir `tile`/`banner`/`compact` yerleşim yuvası |
+| `useAccordion` | `@omnitron-dev/prism/components` | Kontrollü/kontrolsüz akordeon durum yardımcısı |
+| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Zorunlu sınır tetikleyicisi ve yığın çerçevesi ayrıştırma yardımcıları |
+| `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Markdown spoiler eklentisi ve HTML↔Markdown dönüştürme yardımcıları |
+| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Özelleştirilebilir TipTap araç çubuğu temel bileşenleri ve uzantıları |
 
 ## İsteğe bağlı bileşen içe aktarımları {#opt-in-component-imports}
 
-Console, bileşenlerini özel paket giriş noktaları üzerinden içe aktarır. Yayınlanan derlemede her girişin hem JavaScript hem de tür bildirim dosyaları bulunur; böylece uygulamalar haritaları veya zengin metin düzenleyicilerini yüklemeden gezinme, geri bildirim ve veri tablolarını kullanabilir.
+Console, bileşenlerini özel paket giriş noktaları aracılığıyla içe aktarır. Yayınlanan derlemede her giriş noktası hem JavaScript hem de tür bildirimleri içerir; böylece uygulamalar haritaları veya zengin metin düzenleyicilerini yüklemeden gezinme, geri bildirim ve veri tablolarını kullanabilir.
 
 ```tsx
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
@@ -1825,14 +1878,14 @@ import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 
 Aşağıdaki bileşen grupları bağımsız olarak içe aktarılabilir:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`.
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs` (ayrıca `chart`, `content-renderer`, `knowledge-graph`, `map`, `research` ve `research-editor` için özel `*/styles.css` stil sayfası alt yolları).
 
-`PrismProvider` ve temel kancaları için `@omnitron-dev/prism/core`, yerleşim kompozisyonu için `@omnitron-dev/prism/layouts`, depolar (stores) için `@omnitron-dev/prism/state` ve korumalar (guards) için `@omnitron-dev/prism/auth` kullanın. Haritalar ve düzenleyiciler mevcut açık alt yollarını korur ve yalnızca bunlara ihtiyaç duyan rotalarda yüklenebilir. Kök dışa aktarım (root barrel) uyumlu kalmaya devam eder, ancak isteğe bağlı içe aktarımlar tüketiciye bağımlılık grafiği üzerinde daha sıkı kontrol sağlar.
+`PrismProvider` ve çekirdek kancaları için `@omnitron-dev/prism/core`, hafif MUI v9 temel bileşenleri ve `PrismDatePicker` için `@omnitron-dev/prism/ui`, yerleşim kompozisyonu için `@omnitron-dev/prism/layouts`, depolar için `@omnitron-dev/prism/state` ve RPC ile kimlik doğrulama korumaları için `@omnitron-dev/prism/netron` kullanın. Kök varil dosyası uyumlu kalmaya devam eder, ancak isteğe bağlı içe aktarımlar tüketiciye bağımlılık grafiği üzerinde daha sıkı kontrol sağlar.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Bloklar](./blocks.md) — bileşenlerden oluşturulan tam sayfa bileşimler
+- [Bloklar](./blocks.md) — bileşenlerden oluşturulmuş tam sayfa bileşimleri
 - [Yerleşimler](./layouts.md) — kabuk bileşenleri
-- [Formlar](./forms.md) — `<Field>` + şema tabanlı formlar
-- [Kancalar kataloğu](./hooks-catalog.md) — 25'ten fazla React kancası
+- [Formlar](./forms.md) — `<Field>` + şema güdümlü formlar
+- [Kancalar kataloğu](./hooks-catalog.md) — tüm 55 React kancası
 - [Tema](./theme.md) — renkler, tipografi, koyu mod

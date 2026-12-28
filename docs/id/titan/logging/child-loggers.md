@@ -2,20 +2,23 @@
 sidebar_position: 4
 id: "id/titan/logging/child-loggers"
 slug: "/id/docs/titan/logging/child-loggers"
-title: "Logger Turunan"
-description: "Mengikat konteks ke instance logger — layanan, permintaan, trace."
+title: "Child Logger"
+description: "Mengikat konteks ke instance logger — layanan, permintaan, jejak."
 locale: "id"
 canonicalId: "titan/logging/child-loggers"
-canonicalSha256: "eeb70c0f00aab10e"
+canonicalSha256: "067bdcc641444399"
 ---
 
-# Logger Turunan {#child-loggers}
+# Child Logger {#child-loggers}
 
-Logger turunan (*child logger*) adalah logger dengan konteks tambahan yang terikat padanya. Setiap baris log yang ditulis melalui logger turunan secara otomatis membawa field yang telah diikat tersebut.
+Child logger adalah logger dengan konteks tambahan yang terikat padanya.
+Setiap baris log yang ditulis melalui child secara otomatis membawa field
+yang terikat tersebut.
 
-Ini adalah cara yang tepat untuk menambahkan field per panggilan atau per permintaan tanpa harus mengulanginya di setiap lokasi pemanggilan.
+Ini adalah cara yang tepat untuk menambahkan field per panggilan atau per
+permintaan tanpa mengulanginya di setiap titik pemanggilan.
 
-## Membuat logger turunan {#creating-a-child}
+## Membuat child {#creating-a-child}
 
 ```typescript
 const child = this.logger.child({ requestId: 'r_42', userId: 'u_91' });
@@ -28,102 +31,135 @@ child.error({ reason: 'db timeout' }, 'oops');
 // → {"level":"error","requestId":"r_42","userId":"u_91","reason":"db timeout","msg":"oops", …}
 ```
 
-Logger turunan membawa field yang terikat tersebut selamanya. Teruskan ke fungsi pembantu (*helper*), ke layanan lain, atau ke penangan antrean (*queue handler*) — setiap baris log melaluinya akan memiliki konteks yang sama.
+Child tersebut membawa field yang terikat selamanya. Teruskan ke helper,
+ke layanan lain, ke handler antrean — setiap baris log melaluinya memiliki
+konteks yang sama.
 
-## Pengikatan per layanan (otomatis) {#per-service-binding-automatic}
+## Pengikatan per layanan {#per-service-binding-automatic}
 
-Setiap `LoggerService` yang disuntikkan (*injected*) ke dalam kelas `@Service` secara otomatis merupakan logger turunan yang terikat pada `service: <ClassName>`:
+Suntikkan `ILogger` melalui `LOGGER_TOKEN` (bukan `LoggerService`, yang merupakan
+factory `ILoggerModule` yang mengekspos `create`, `child`, `setLevel`, dan
+`logger`) dan ikat child layanan sekali di konstruktor Anda — tidak ada
+pengikatan nama kelas secara otomatis:
 
 ```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Service('users@1.0.0')
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
-  // logger.info('hello') → {"service":"UsersService","msg":"hello"}
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+  // this.log.info('hello') → {"service":"UsersService","msg":"hello"}
 }
 ```
 
-Anda tidak perlu mengaturnya; framework akan menghubungkannya secara otomatis.
+## Pengikatan per panggilan melalui konteks pemanggilan dan jejak {#per-call-binding-via-context}
 
-## Pengikatan per panggilan melalui konteks {#per-call-binding-via-context}
+Di dalam handler `@Public()` Netron mana pun, baca konteks panggilan aktif dari
+`getCurrentInvocationContext()` (`@omnitron-dev/titan/netron`) dan span aktif
+dari `currentTrace()` (`@omnitron-dev/titan/tracing`) untuk membuat child
+logger per permintaan:
 
-Untuk panggilan Netron, logger dengan cakupan permintaan (*request-scoped*) tersedia di dalam `NetronContext`. Logger tersebut sudah terikat pada:
-
-| Field           | Sumber                                         |
-| --------------- | ---------------------------------------------- |
-| `service`       | Pengidentifikasi layanan                       |
-| `method`        | Metode yang sedang dipanggil                   |
-| `traceId`       | Konteks trace                                  |
-| `spanId`        | Konteks trace                                  |
-| `requestId`     | Dihasilkan per panggilan                       |
-| `userId`        | Konteks autentikasi (jika terautentikasi)      |
-
-Gunakan melalui `@Context()`:
+| Field           | Sumber                                  |
+| --------------- | --------------------------------------- |
+| `serviceName`   | `invocation?.serviceName`               |
+| `methodName`    | `invocation?.methodName`                |
+| `requestId`     | `invocation?.requestId`                 |
+| `peerId`        | `invocation?.peerId`                    |
+| `userId`        | `invocation?.auth?.userId`              |
+| `traceId`       | `currentTrace()?.traceId`               |
+| `spanId`        | `currentTrace()?.spanId`                |
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  ctx.logger.debug({ id }, 'looking up user');
-  return this.repo.findById(id);
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
+
+@Service('users@1.0.0')
+class UsersService {
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+
+  private requestLogger(): ILogger {
+    const inv = getCurrentInvocationContext();
+    const trace = currentTrace();
+    return this.log.child({
+      requestId: inv?.requestId,
+      userId: inv?.auth?.userId,
+      traceId: trace?.traceId,
+      spanId: trace?.spanId,
+    });
+  }
+
+  @Public()
+  async findById(id: string) {
+    const log = this.requestLogger();
+    log.debug({ id }, 'looking up user');
+    return { id };
+  }
 }
 ```
-
-Setiap baris log dari metode ini membawa konteks permintaan — tanpa perlu meneruskannya secara manual.
 
 ## Melintasi batas asinkron {#across-async-boundaries}
 
-Logger turunan melintasi batas asinkron dengan *meneruskan referensinya*. Logger ini tidak menyebar melalui `AsyncLocalStorage` secara otomatis (tidak seperti konteks trace). Jika Anda menjalankan tugas latar belakang (*background task*), teruskan logger tersebut:
+Child logger melintasi batas asinkron latar belakang dengan *meneruskan referensinya*.
+Jika Anda menjalankan tugas latar belakang di luar siklus hidup permintaan,
+tangkap child yang terikat dan teruskan ke dalamnya:
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const logger = ctx.logger;        // capture
-  void this.warmCache(id, logger);  // pass into the task
-  return this.repo.findById(id);
-}
-
-private async warmCache(id: string, logger: ILogger) {
-  logger.debug({ id }, 'warming cache');
-  // …
-}
+const log = this.requestLogger();
+void this.warmCache(id, log);
 ```
 
-Untuk penyebaran melalui rantai pemanggilan yang dalam ketika meneruskan logger terasa merepotkan, gunakan integrasi trace — baris log akan secara otomatis membawa `traceId` dan `spanId` dari konteks trace yang aktif.
+Untuk rantai panggilan yang tampak sinkron dalam satu permintaan,
+`currentTrace()` dan `getCurrentInvocationContext()` merambat secara otomatis
+melalui `AsyncLocalStorage`.
 
-## Jangan meneruskan logger induk {#dont-pass-the-parent-logger}
+## Jangan melakukan logging dengan root logger yang tidak terikat {#dont-pass-the-parent-logger}
 
-Kesalahan yang umum terjadi:
-
-```typescript
-// Wrong — uses the unbound parent.
-@Public()
-async findById(id: string) {
-  this.logger.info({ id }, 'looking up');   // no requestId, no traceId
-}
-```
-
-Suntikkan `@Context()` dan gunakan `ctx.logger` sebagai gantinya. `this.logger` induk tidak memiliki konteks per panggilan.
+Kesalahan umum adalah melakukan logging langsung pada root `ILogger` tanpa
+mengikat field layanan atau permintaan — entri yang dihasilkan tidak membawa
+`service`, `requestId`, atau `userId`, sehingga memperlambat triase insiden.
+Ikat child layanan di konstruktor dan turunkan child permintaan melalui
+`getCurrentInvocationContext()` dan `currentTrace()` di titik masuk.
 
 ## Performa {#performance}
 
-Membuat logger turunan itu ringan (ini merupakan salinan dangkal/*shallow clone* dari field yang terikat pada induknya). Mencatat log melalui logger turunan memiliki biaya yang sama dengan mencatat log melalui induknya.
+Membuat child sangat ringan (ini adalah salinan dangkal dari field terikat milik
+induknya). Melakukan logging melalui child memiliki biaya yang sama dengan
+melakukan logging melalui induknya.
 
-Pola umum dalam loop yang ketat (*tight loop*):
+Pola umum dalam loop yang ketat:
 
 ```typescript
 // Bind once outside the loop.
-const itemLogger = ctx.logger.child({ batch: 'b_42' });
+const itemLogger = log.child({ batch: 'b_42' });
 
 for (const item of items) {
   itemLogger.debug({ id: item.id }, 'processing item');
 }
 ```
 
-Logger turunan dibuat sekali; setiap pencatatan log memiliki biaya normal.
+Child dibuat sekali; setiap log berbiaya normal.
 
 ## Anti-pola {#anti-patterns}
 
-- **Membuat ulang logger turunan yang sama di setiap panggilan.** Jika Anda mendapati diri Anda menulis `this.logger.child({ service: 'X' })` di mana-mana, itulah yang sudah disediakan oleh `@Context()`.
-- **Mengubah field yang terikat setelah pengikatan.** Field pada logger turunan dibekukan (*frozen*) saat pembuatan. Untuk mengubah konteks, buatlah logger turunan baru.
-- **Mencatat log melalui `console.log`.** Cara ini melewati framework — tanpa konteks, tanpa level, tanpa perutean transport. Selalu gunakan logger yang disuntikkan.
+- **Membuat ulang child statis yang sama pada setiap panggilan.** Ikat
+  `this.log = logger.child({ service: 'X' })` sekali di konstruktor daripada
+  membangunnya kembali per pemanggilan metode.
+- **Mengubah field terikat setelah pengikatan.** Field milik child logger
+  dibekukan saat pembuatan. Untuk mengubah konteks, buat child baru.
+- **Melakukan logging melalui `console.log`.** Melewati framework — tanpa
+  konteks, tanpa level, tanpa perutean transport. Selalu gunakan logger yang
+  disuntikkan.
 
-→ Kembali ke [Ringkasan Logging](./overview.md).
+→ Kembali ke [Ikhtisar Logging](./overview.md).

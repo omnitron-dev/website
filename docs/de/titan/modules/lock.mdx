@@ -5,17 +5,18 @@ title: "titan-lock – Verteilte Locks"
 description: "Einen Redis-gestützten Lock anfordern, verlängern und freigeben sowie den Verlust der Eigentümerschaft behandeln."
 locale: "de"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "402eadc4b531037a"
+canonicalSha256: "a5ce1986af8d49d5"
 ---
 
 # titan-lock {#titan-lock}
 
 <span class="module-badge">offiziell · @omnitron-dev/titan-lock</span>
 
-Verteilte Locks über Redis mit UUIDv7-Eigentümerschaft, Lua-Skript-basierter
-atomarer Compare-and-Delete-Freigabe, TTL-Leasing mit automatischer Verlängerung,
-konfigurierbaren Wiederholungsversuchen mit exponentiellem Backoff sowie
-operationsspezifischer Fehlerverfolgung, um Log-Spam bei anhaltenden Konkurrenzzugriffen zu unterdrücken.
+Verteilte Locks über Redis mit UUIDv7-Eigentümerschaft, atomarer
+Compare-and-Delete-Freigabe auf Basis von Lua-Skripten, TTL-Leasing
+mit automatischer Verlängerung, konfigurierbaren Wiederholungsversuchen
+mit exponentiellem Backoff sowie Fehler-Tracking pro Operation, um
+Log-Spam bei anhaltender Contention zu unterdrücken.
 
 Erfordert [`titan-redis`](./redis.mdx) (Peer-Dependency).
 
@@ -23,17 +24,19 @@ Erfordert [`titan-redis`](./redis.mdx) (Peer-Dependency).
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-Ein Redis-Lease kann während einer Pause oder Netzwerkpartition ablaufen. Verlängerung und UUID-Eigentümerschaft
-verhindern zwar einige Race Conditions, schotten jedoch keine externen Schreibvorgänge ab (Fencing) und garantieren keine
-Exactly-once-Ausführung. Verwenden Sie für solche Anforderungen transaktionale Idempotenz oder Storage-Fencing.
-Es gibt keinen Shutdown-Hook des Moduls, der jeden ausstehenden Lock freigibt.
+Ein Redis-Lease kann während einer Pause oder Netzwerkpartition ablaufen.
+Verlängerung und UUID-Eigentümerschaft verhindern einige Race-Conditions,
+grenzen jedoch keine externen Schreibvorgänge ab (Fencing) und garantieren
+keine Exactly-Once-Effekte. Verwenden Sie für solche Anforderungen
+transaktionale Idempotenz oder Storage-Fencing. Es gibt keinen
+Modul-Shutdown-Hook, der alle ausstehenden Locks freigibt.
 
 ## Wann Sie es benötigen {#when-you-need-it}
 
-- **Lease-gesteuerte Jobs über eine Flotte hinweg** — mehrere Pods führen
-  denselben Scheduler aus; nur einer soll einen bestimmten Durchlauf ausführen.
-- **Kritische Abschnitte über Prozessgrenzen hinweg** — eine Zahlung verbuchen, eine
-  Queue leeren, eine eindeutige Ressource zuweisen.
+- **Lease-koordinierte Jobs über eine Flotte hinweg** — mehrere Pods führen
+  denselben Scheduler aus; nur einer davon soll einen bestimmten Durchlauf ausführen.
+- **Kritische Abschnitte über Prozessgrenzen hinweg** — eine Zahlung verbuchen,
+  eine Queue leeren, eine eindeutige Ressource zuweisen.
 - **Koordinierte Migrationen** — nur ein Pod führt das Schema-Upgrade aus.
 
 ## Schnellstart {#quickstart}
@@ -100,13 +103,13 @@ class BillingService {
 
 ### Low-Level — explizites Anfordern / Freigeben {#low-level--explicit-acquire--release}
 
-| Methode                          | Rückgabewert     | Zweck                                                               |
-| -------------------------------- | ---------------- | ------------------------------------------------------------------- |
-| `acquireLock(key, ttlMs)`        | `string \| null` | Lock-ID (UUIDv7) bei Erfolg; `null`, wenn belegt                    |
-| `releaseLock(key, lockId)`       | `boolean`        | `true` bei Freigabe; `false`, wenn nicht Eigentümer                 |
-| `extendLock(key, lockId, ttlMs)` | `boolean`        | `true` bei Verlängerung; `false`, wenn nicht Eigentümer             |
-| `isLocked(key)`                  | `boolean`        | Ist der Schlüssel aktuell von jemandem gesperrt?                    |
-| `getLockTtl(key)`                | `number` (ms)    | Verbleibende TTL; `-1` kein Ablauf, `-2` existiert nicht            |
+| Methode                          | Rückgabewert     | Zweck                                                           |
+| -------------------------------- | ---------------- | --------------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`        | `string \| null` | Lock-ID (UUIDv7) bei Erfolg; `null`, falls bereits belegt       |
+| `releaseLock(key, lockId)`       | `boolean`        | `true` bei Freigabe; `false`, falls nicht der Eigentümer        |
+| `extendLock(key, lockId, ttlMs)` | `boolean`        | `true` bei Verlängerung; `false`, falls nicht der Eigentümer    |
+| `isLocked(key)`                  | `boolean`        | Ist der Key aktuell durch jemanden gesperrt?                    |
+| `getLockTtl(key)`                | `number` (ms)    | Verbleibende TTL; `-1` ohne Ablaufzeit, `-2` existiert nicht    |
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -155,17 +158,21 @@ if (result === undefined) {
 }
 ```
 
-Standardmäßig (`autoRenew: true`) versucht `withLock`, den Lease alle
-`ttl / 3` zu verlängern, während `fn` ausgeführt wird. Eine blockierte Event-Loop oder ein Redis-/Netzwerkfehler kann dennoch
-zum Ablauf führen. Der Verlust des Leases stoppt die Verlängerung, bricht `fn` jedoch nicht ab und schottet dessen
-externe Schreibvorgänge nicht ab. Verwenden Sie Idempotenz oder Fencing überall dort, wo überlappende Arbeit unsicher ist.
+Standardmäßig (`autoRenew: true`) versucht `withLock`, das Lease alle
+`ttl / 3` zu verlängern, während `fn` läuft. Eine blockierte Event-Loop
+oder ein Redis- bzw. Netzwerkausfall kann dennoch zum Ablauf führen. Der
+Verlust des Leases stoppt die Verlängerung, bricht `fn` jedoch nicht ab
+und grenzt dessen externe Schreibvorgänge nicht ab (Fencing). Verwenden
+Sie Idempotenz oder Fencing, wo überlappende Arbeit unsicher ist.
 
-## Der Decorator `@WithDistributedLock` {#withdistributedlock-decorator}
+## `@WithDistributedLock`-Decorator {#withdistributedlock-decorator}
 
-Umschließt eine Methode mit Anforderung und Freigabe. Gibt `undefined` zurück, wenn die Anforderung fehlschlägt,
-einschließlich Konkurrenzzugriffen und Redis-Fehlern. Anders als `withLock` verlängert der Decorator
-den Lease nicht. Er verhindert überlappende Ausführungen nur, solange dieser Lease gültig bleibt;
-ein späterer Aufrufer kann nach der Freigabe noch im selben Scheduling-Intervall ausgeführt werden.
+Umschließt eine Methode mit Anfordern/Freigeben. Gibt `undefined` zurück,
+wenn das Anfordern fehlschlägt, einschließlich bei Contention und Redis-Fehlern.
+Im Gegensatz zu `withLock` verlängert der Decorator das Lease nicht. Er
+verhindert einen überlappenden Eintritt nur, solange dieses Lease gültig
+bleibt; ein späterer Aufrufer kann nach der Freigabe im selben
+Scheduling-Intervall ausgeführt werden.
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -187,9 +194,9 @@ class ScheduledTasksService {
 ```
 
 > **Verdrahtungsanforderung.** Der Decorator sucht den Lock-Service auf
-> der Instanz unter dem Eigenschaftsnamen `__lockService__`. Injizieren Sie ihn
-> dort. Optional können Sie `loggerModule` oder `logger` für Debug-Ausgaben
-> injizieren; andernfalls fällt der Decorator auf die Konsole zurück.
+> der Instanz unter dem Property-Namen `__lockService__`. Injizieren Sie
+> ihn dort. Injizieren Sie optional `loggerModule` oder `logger` für
+> Debug-Ausgaben; andernfalls greift der Decorator auf die Konsole zurück.
 
 `Lock` wird als Alias für `WithDistributedLock` exportiert.
 
@@ -214,8 +221,8 @@ sequenceDiagram
 
 ### Eingebettete Lua-Skripte {#embedded-lua-scripts}
 
-`releaseLock` und `extendLock` verwenden Lua, um das
-„Check-then-Delete“ bzw. „Check-then-Extend“ atomar zu machen:
+`releaseLock` und `extendLock` verwenden Lua, um „Check-then-Delete“ bzw.
+„Check-then-Extend“ atomar auszuführen:
 
 ```lua
 -- release: only delete if I own the lock
@@ -235,49 +242,54 @@ else
 end
 ```
 
-Die Lock-ID ist eine UUIDv7, die bei jeder Anforderung generiert wird. Die Eigentümerschaft lässt sich nicht
-fälschen. Wenn ein Halter vor der Freigabe abstürzt, lässt die TTL den Schlüssel ablaufen
-und ein anderer Anforderer übernimmt.
+Die Lock-ID ist eine pro Anforderung generierte UUIDv7. Die
+Eigentümerschaft kann nicht gefälscht werden. Fällt ein Eigentümer vor
+der Freigabe aus, lässt die TTL den Key ablaufen und ein anderer
+Anforderer übernimmt.
 
-## Fehlerverfolgung {#failure-tracking}
+## Fehler-Tracking {#failure-tracking}
 
-Jede Operation hat ihren eigenen `FailureTracker` (einen für `acquireLock`,
-einen für `releaseLock`, einen für `extendLock` und einen gemeinsamen für die
-Statusabfragen `isLocked` / `getLockTtl`), jeweils aufgeschlüsselt nach Lock-Namen
-(`acquire:<key>`, `release:<key>`, …). Der Tracker kategorisiert einen
-Strom von Fehlern (first / continuing / persistent / suppress /
-recovery) und protokolliert nur auf der jeweils passenden Stufe. Ergebnis: Ein einzelner
-unruhiger Lock unter hoher Konkurrenz überflutet Ihre Logs nicht mit Tausenden
-identischer Warnungen.
+Jede Operation verfügt über einen eigenen `FailureTracker` (einen für
+`acquireLock`, einen für `releaseLock`, einen für `extendLock` und einen
+gemeinsamen für die Statusabfragen `isLocked` / `getLockTtl`),
+aufgeschlüsselt nach Lock-Namen (`acquire:<key>`, `release:<key>`, …).
+Der Tracker kategorisiert einen Strom von Fehlern (first / continuing /
+persistent / suppress / recovery) und protokolliert nur auf dem passenden
+Level. Ergebnis: Ein einzelner stark umkämpfter Lock flutet Ihre Logs
+nicht mit Tausenden identischer Warnungen.
 
 ## Tokens {#tokens}
 
-| Token                              |
-| ---------------------------------- |
-| `LOCK_SERVICE_TOKEN`               |
-| `LOCK_OPTIONS_TOKEN`               |
-| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+| Token                                                                                          |
+| ---------------------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                                           |
+| `LOCK_OPTIONS_TOKEN`                                                                           |
+| `LOCK_REDIS_TOKEN` (wird verwendet, wenn ein benannter Redis-Client über `redisClientName` verdrahtet wird) |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                             |
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Locks verwenden, wo Idempotenz ausreichen würde.** Ein Lock ist Koordinationszustand.
-  Wenn Ihre Arbeit idempotent ist (Schreiben mit Unique-Constraint,
-  Upsert usw.), ziehen Sie dies einem Lock vor.
-- **Lang gehaltene Locks über langsames I/O hinweg.** Ein 60-s-Lock um einen Netzwerkaufruf
-  herum bedeutet ein 60-s-Zeitfenster für veraltete Zustände. Verlängern Sie entweder periodisch
-  (`extendLock`) oder teilen Sie die Arbeit in kleinere Transaktionen auf.
-- **`try/finally` bei manueller Anforderung vergessen.** Ein Absturz zwischen
-  `acquireLock` und `releaseLock` lässt den Lock bis zum Ablauf der TTL bestehen.
-  Verwenden Sie nach Möglichkeit immer `withLock`.
-- **Zu kurze TTL für die Arbeit.** Der Lock läuft mitten im Job ab; ein anderer
-  Prozess übernimmt ihn; beide laufen gleichzeitig; der gegenseitige Ausschluss ist verletzt.
-  Wählen Sie TTL = (maximal erwartete Dauer × 2) und verlängern Sie bei Bedarf.
-- **Zu lange TTL.** Ein abgestürzter Halter lässt die Arbeit blockiert, bis die
-  TTL abläuft. Halten Sie die TTL klein; verlängern Sie per Heartbeat.
+- **Locks verwenden, wo Idempotenz ausreichen würde.** Ein Lock ist
+  Koordinationszustand. Wenn Ihre Arbeit idempotent ist (Schreiben mit
+  Unique-Constraint, Upsert usw.), ziehen Sie dies einem Lock vor.
+- **Lang gehaltene Locks über langsame I/O hinweg.** Ein 60-s-Lock um
+  einen Netzwerkaufruf bedeutet ein 60-s-Fenster für veraltete Zustände.
+  Verlängern Sie entweder regelmäßig (`extendLock`) oder teilen Sie die
+  Arbeit in kleinere Transaktionen auf.
+- **`try/finally` beim manuellen Anfordern vergessen.** Ein Absturz
+  zwischen `acquireLock` und `releaseLock` lässt den Lock bis zum Ablauf
+  der TTL bestehen. Verwenden Sie `withLock`, wann immer möglich.
+- **Zu kurze TTL für die Aufgabe.** Der Lock läuft mitten im Job ab; ein
+  anderer Prozess übernimmt ihn; beide laufen gleichzeitig; der
+  gegenseitige Ausschluss ist verletzt. Wählen Sie TTL = (maximal erwartete
+  Dauer × 2) und verlängern Sie bei Bedarf.
+- **Zu lange TTL.** Ein abgestürzter Eigentümer lässt die Arbeit
+  blockiert, bis die TTL abläuft. Halten Sie die TTL klein und verlängern
+  Sie per Heartbeat.
 
 ## Siehe auch {#see-also}
 
-- [`titan-scheduler`](./scheduler.mdx) — kombinieren mit `@WithDistributedLock`
+- [`titan-scheduler`](./scheduler.mdx) — mit `@WithDistributedLock` kombinieren
 - [`titan-redis`](./redis.mdx) — der zugrunde liegende Client
-- [Resilience / Circuit Breaker](../resilience/circuit-breaker.md) —
+- [Resilienz / Circuit Breaker](../resilience/circuit-breaker.md) —
   mit Locks kombinieren, wenn die gesperrte Arbeit auf ein instabiles Backend zugreift

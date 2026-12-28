@@ -1,23 +1,23 @@
 ---
 id: "fr/titan/modules/database"
 slug: "/fr/docs/titan/modules/database"
-title: "titan-database — Base de données"
-description: "Configurez l'accès aux bases de données, les migrations et les périmètres de transaction dans une application Titan."
+title: "Base de données Titan"
+description: "Configurez l'accès aux bases de données, les migrations et les limites de transaction dans une application Titan."
 locale: "fr"
 canonicalId: "titan/modules/database"
-canonicalSha256: "55c731ab1fec0794"
+canonicalSha256: "f749c25fe7490a23"
 ---
 
-# titan-database {#titan-database}
+# Base de données Titan {#titan-database}
 
 <span class="module-badge">officiel · @omnitron-dev/titan-database</span>
 
-Générateur de requêtes typées basé sur Kysely avec configuration de dépôts
-pilotée par décorateurs, migrations déclaratives, sécurité au niveau des lignes
-(RLS), système de plugins (suppression logique / horodatages / audit), support
-multidialecte (Postgres / MySQL / SQLite) et contexte transactionnel basé sur
+Générateur de requêtes typées basé sur Kysely avec configuration de dépôts par
+décorateurs, migrations déclaratives, sécurité au niveau des lignes, système de
+plugins (suppression logique / horodatage / audit), support multi-dialectes
+(Postgres / MySQL / SQLite) et contexte de transaction basé sur
 `AsyncLocalStorage` afin que les appels imbriqués participent à la transaction
-active sans passage de paramètres.
+active sans passage explicite de paramètres.
 
 ```bash
 pnpm add @omnitron-dev/titan-database
@@ -48,9 +48,9 @@ class AppModule {}
 
 ### SQLite {#sqlite}
 
-Installez la dépendance optionnelle `better-sqlite3` lorsque vous utilisez le
-dialecte SQLite. `DatabaseModule` ouvre SQLite dès la première connexion. Pour un
-journal local dédié, le point d'entrée `@omnitron-dev/titan-database/sqlite`
+Installez la dépendance paire optionnelle `better-sqlite3` lorsque vous utilisez
+le dialecte SQLite. `DatabaseModule` ouvre SQLite lors de la première connexion.
+Pour un journal local dédié, le point d'entrée `@omnitron-dev/titan-database/sqlite`
 expose directement le même pilote vérifié.
 
 ```ts
@@ -65,19 +65,19 @@ try {
 }
 ```
 
-Pour un journal Kysely stocké sur fichier, importez `WorkerSqliteDialect` depuis
-`@omnitron-dev/titan-database/sqlite-worker`. Passez le nom du fichier de base de
-données au dialecte et appelez `destroy()` sur l'instance Kysely lors de l'arrêt.
-Le worker détient la connexion et exécute les lectures natives, les écritures et
-les attentes de verrous en dehors de la boucle d'événements de l'appelant. Les
-transactions restent sérialisées sur cette connexion. Utilisez le pilote direct
-ci-dessus pour un accès synchrone à une base de données locale.
+Pour un journal Kysely stocké dans un fichier, importez `WorkerSqliteDialect`
+depuis `@omnitron-dev/titan-database/sqlite-worker`. Passez le nom du fichier de
+base de données au dialecte et appelez `destroy()` sur l'instance Kysely à
+l'arrêt. Le worker possède la connexion et exécute les lectures natives, les
+écritures et les attentes de verrous en dehors de la boucle d'événements de
+l'appelant. Les transactions restent sérialisées sur cette connexion. Utilisez
+le pilote direct ci-dessus pour un accès synchrone à une base de données locale.
 
-Le binding natif requiert Node-API 10. Omnitron a besoin de cette capacité pour
+La liaison native nécessite Node-API 10. Omnitron a besoin de cette capacité pour
 son état durable et ses journaux. Sur un environnement d'exécution Node
 incompatible, l'ouverture de SQLite lève une erreur JavaScript avant même de
-charger le binding. Les utilisateurs de PostgreSQL et de MySQL peuvent utiliser
-leurs propres pilotes indépendamment.
+charger la liaison. Les utilisateurs de PostgreSQL et MySQL peuvent utiliser leurs
+propres pilotes indépendamment.
 
 ### Connexions nommées multiples {#multiple-named-connections}
 
@@ -103,9 +103,9 @@ TitanDatabaseModule.forRoot({
 class UsersModule {}
 ```
 
-`forFeature` enregistre les classes de dépôts, les raccorde au conteneur sous
+`forFeature` enregistre les classes de dépôt, les câble dans le conteneur sous
 des jetons propres à chaque dépôt et garantit que les plugins pilotés par
-décorateurs (suppression logique, horodatages, audit) sont correctement liés au
+décorateurs (suppression logique, horodatage, audit) se lient correctement au
 démarrage.
 
 ### Configuration asynchrone {#async-configuration}
@@ -126,25 +126,26 @@ TitanDatabaseModule.forRootAsync({
 
 ## Vérification de conformité du schéma en lecture seule {#read-only-component-schema-readiness}
 
-Utilisez `@omnitron-dev/titan-database/readiness` lorsqu'un composant doit
-vérifier le schéma PostgreSQL qu'il consomme avant d'accepter du trafic. Ce point
+Utilisez `@omnitron-dev/titan-database/readiness` lorsqu'un composant doit vérifier
+le schéma PostgreSQL qu'il consomme avant d'accepter du trafic. Ce point
 d'entrée optionnel exporte `requirePostgresSchema`, `SchemaReadinessError`,
 `requiredColumn`, `nullableColumn` ainsi que leurs types de contrat. Il emprunte
-un pool existant, effectue les vérifications du catalogue dans une
-**transaction en lecture seule avec niveau d'isolement `repeatable-read`**, puis
-libère sa connexion. Son importation ne crée aucun pool, ne charge aucun pilote
-PostgreSQL, ne construit aucun conteneur d'injection de dépendances et n'exécute
-aucune migration.
+un pool existant, effectue des vérifications du catalogue dans une **transaction
+en lecture seule avec niveau d'isolation repeatable-read**, puis libère sa
+connexion. Son importation ne crée pas de pool, ne charge pas de pilote
+PostgreSQL, ne construit pas de conteneur d'injection de dépendances et
+n'exécute pas de migrations.
 
-Les applications Omnitron peuvent importer exactement la même API via
-`@omnitron-dev/omnitron/readiness` ; elles n'ont pas besoin de dépendre de
-Kysera ni d'accéder aux composants internes de Titan. Choisissez le point
-d'entrée public correspondant à la couche utilisée par votre application.
+Les applications Omnitron peuvent importer l'API identique via
+`@omnitron-dev/omnitron/readiness` ; elles n'ont pas besoin de dépendre de Kysera
+ni d'accéder aux composants internes de Titan. Choisissez le point d'entrée
+public correspondant à la couche utilisée par votre application.
 
 ### Déclarer les prérequis du composant {#declare-what-this-component-requires}
 
-L'application possède son propre pilote et son pool. Cet exemple utilise `pg` ;
-installez ce pilote s'il ne figure pas déjà dans les dépendances de l'application.
+L'application possède son propre pilote et son propre pool. Cet exemple utilise
+`pg` ; installez ce pilote s'il ne fait pas déjà partie des dépendances de
+votre application.
 
 ```typescript
 import { Pool } from 'pg';
@@ -192,112 +193,112 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 ```
 
 Appelez cette fonction lors du démarrage normal du composant, après la
-[phase de migration gérée par la stack](../../omnitron/migrations.md#stack-owned-migrations)
-et avant de servir des requêtes ou de traiter des tâches. Continuez d'utiliser
-le pool retourné ; l'application le fermera à l'arrêt. Le vérificateur lui-même
-laisse ouvert le pool emprunté. Évitez de démarrer la propre copie d'un registre
-de migrations partagé au sein du composant : une migration ultérieure sans
-rapport ne doit pas forcer un worker plus ancien mais toujours compatible à
-devenir rédacteur de schéma.
+[phase de migration gérée par la pile](../../omnitron/migrations.md#stack-owned-migrations)
+et avant de servir des requêtes ou de traiter des tâches. Continuez à utiliser
+le pool retourné ; l'application le ferme à l'arrêt. Le vérificateur lui-même
+laisse le pool emprunté ouvert. Évitez de démarrer une copie propre au composant
+d'un registre de migrations partagé : une migration ultérieure sans rapport ne
+doit pas forcer un worker plus ancien mais compatible à modifier le schéma.
 
 ### Contrat de compatibilité {#compatibility-contract}
 
 `PostgresSchemaRequirement` nomme un composant, un schéma optionnel ainsi que
-les tables et routines dont il a besoin. Sans `schema`, la fonction PostgreSQL
-`current_schema()` sur la connexion empruntée sélectionne l'espace de noms.
-Déclarez le sous-ensemble requis plutôt qu'un instantané historique complet de
-la base de données.
+les tables et routines dont il a besoin. Sans `schema`, la fonction
+`current_schema()` de PostgreSQL sur la connexion empruntée sélectionne
+l'espace de noms. Déclarez le sous-ensemble requis plutôt qu'un instantané
+historique complet de la base de données.
 
-| Contrat | Élément vérifié |
+| Contrat | Ce qui est vérifié |
 | --- | --- |
-| `PostgresTableRequirement.columns` | Table physique requise et formes exactes des colonnes déclarées ; les vues et tables distantes (foreign tables) ne satisfont pas ce critère |
-| `PostgresColumnRequirement.type` / `nullable` | Nom du type dans le catalogue PostgreSQL et nullabilité exacte ; les helpers définissent l'indicateur de nullabilité |
+| `PostgresTableRequirement.columns` | Table physique requise et formes exactes des colonnes déclarées ; les vues et les tables distantes ne satisfont pas cette exigence |
+| `PostgresColumnRequirement.type` / `nullable` | Nom du type dans le catalogue PostgreSQL et nullabilité exacte ; les assistants définissent l'indicateur de nullabilité |
 | `typeSchema` | Espace de noms du type ; vaut `pg_catalog` par défaut et peut désigner un schéma contenant un type énuméré ou un domaine |
 | `formattedType` | Orthographe exacte optionnelle de `format_type`, telle que `numeric(12,2)` ou `character varying(80)` |
-| `default` / `defaultExpression` | Présence d'une valeur par défaut, ou sa représentation exacte via `pg_get_expr` lorsque sa sémantique importe |
-| `generated` | `false` exige une colonne modifiable en écriture ; une chaîne exige l'expression générée exacte |
-| `insert: true` | Les colonnes déclarées doivent être modifiables en écriture sauf si une expression est explicitement requise ; les colonnes non nulles supplémentaires doivent fournir une valeur par défaut, une identité ou une valeur générée |
-| `unique` | Colonnes de clé unique ordonnées sur toute la table, appliquées immédiatement par un index unique valide ; les contraintes primaires/uniques et les index autonomes partagent cette vérification |
-| `foreignKeys` | Colonnes locales et référencées ordonnées, table référencée dans le schéma vérifié et actions exactes de suppression/mise à jour ; les valeurs par défaut sont `no action` |
+| `default` / `defaultExpression` | Présence d'une valeur par défaut, ou sa représentation exacte issue de `pg_get_expr` lorsque sa sémantique importe |
+| `generated` | `false` exige une colonne modifiable ; une chaîne de caractères exige l'expression générée exacte |
+| `insert: true` | Les colonnes déclarées doivent être modifiables, sauf si une expression est explicitement requise ; les colonnes non nulles supplémentaires doivent fournir une valeur par défaut, d'identité ou générée |
+| `unique` | Colonnes ordonnées d'une clé unique sur toute la table, appliquée immédiatement par un index unique valide ; les contraintes primaires/uniques et les index autonomes partagent cette vérification |
+| `foreignKeys` | Colonnes locales/référencées ordonnées, table référencée dans le schéma vérifié et actions exactes de suppression/mise à jour ; les valeurs par défaut sont `no action` |
 
-Les tables supplémentaires compatibles ainsi que les colonnes nullables ou
-dotées d'une valeur par défaut sont autorisées. Une projection en lecture seule
-peut omettre la distinction `generated` ; les contrats d'insertion exigent par
-défaut des colonnes déclarées non générées.
+Les tables supplémentaires compatibles et les colonnes acceptant NULL ou dotées
+d'une valeur par défaut sont autorisées. Une projection en lecture seule peut
+omettre la distinction `generated` ; les contrats d'insertion exigent par défaut
+des colonnes déclarées non générées.
 
 Un `CREATE UNIQUE INDEX` autonome peut appliquer la même clé qu'une contrainte
-primaire ou d'unicité et servir de support à une clé étrangère. La vérification
-de conformité inspecte cet index d'application dans le catalogue PostgreSQL : il
-doit être unique, valide, prêt (`ready`), actif (`live`) et immédiat, sans
-prédicat ni expression. Les colonnes `INCLUDE` transportent des données utiles
-et sont exclues de la clé ordonnée. Les index partiels, invalides, inachevés, en
-cours de suppression ou différables ne satisfont pas `unique`. Les clés
-étrangères sont vérifiées indépendamment. Cela ne nécessite pas de modifier les
-migrations pour transformer un index valide existant en contrainte. Consultez les
+primaire ou unique et servir de support à une clé étrangère. La vérification de
+conformité inspecte cet index d'application dans le catalogue PostgreSQL : il
+doit être unique, valide, prêt, actif et immédiat, sans prédicat ni expression.
+Les colonnes `INCLUDE` transportent des données complémentaires et sont exclues
+de la clé ordonnée. Les index partiels, invalides, inachevés, en cours de
+suppression ou différables ne satisfont pas `unique`. Les clés étrangères sont
+vérifiées indépendamment. Cela n'impose pas de modifier les migrations pour
+transformer un index valide existant en contrainte. Consultez les
 [métadonnées d'index PostgreSQL](https://www.postgresql.org/docs/current/catalog-pg-index.html).
 
-Ces vérifications ne garantissent pas les contraintes `CHECK` arbitraires, les
-performances des index, les permissions de requête, les politiques de sécurité au
-niveau des lignes ni tous les invariants PostgreSQL possibles.
+Ces vérifications ne prouvent pas les contraintes de vérification arbitraires,
+les performances des index, les permissions de requête, les politiques au niveau
+des lignes ni tous les invariants PostgreSQL possibles.
 
 ### Routines et déclencheurs {#routines-and-triggers}
 
-`routines` lie chaque fonction scalaire ordinaire à ses `argumentTypes` exacts
-et ordonnés (aucun argument par défaut), au SHA-256 de `pg_proc.prosrc`, à son
-langage (`sql` ou `plpgsql`), à sa volatilité (`i`, `s` ou `v`) et à la sécurité
-de l'appelant (`SECURITY INVOKER`). Les fonctions variadiques, à arguments par
-défaut ou retournant un ensemble (`SETOF`) ne peuvent pas satisfaire ce contrat.
-Une surcharge sans rapport n'est pas prise en compte. Le champ optionnel
-`returnType` utilise `format_type` : par exemple `bigint`, alors que le `type`
-d'une colonne dans le catalogue est `int8`.
+`routines` associe chaque fonction scalaire ordinaire à ses `argumentTypes`
+ordonnés exacts (aucun argument par défaut), au SHA-256 de `pg_proc.prosrc`, au
+langage (`sql` ou `plpgsql`), à la volatilité (`i`, `s` ou `v`) et au mode de
+sécurité de l'appelant. Les fonctions variadiques, à arguments par défaut ou
+retournant des ensembles ne peuvent pas satisfaire ce contrat. Une surcharge sans
+rapport n'est pas prise en compte. Le champ optionnel `returnType` utilise
+`format_type` : par exemple, `bigint`, alors que le `type` d'une colonne dans le
+catalogue est `int8`.
 
-Les `triggers` de table lient le nom de la fonction, le condensat vérifié du
-corps de la fonction et le masque binaire `tgtype` de PostgreSQL. Le
-déclencheur doit être activé pour une exécution ordinaire, s'appliquer sans
-clause `WHEN` ni filtre de colonne, ne comporter aucun argument de déclencheur
-et invoquer une fonction PL/pgSQL de sécurité appelant (`SECURITY INVOKER`) dans
-le schéma vérifié retournant `trigger`. Le raccourci `immutable` déclare la
-forme d'un déclencheur par ligne `BEFORE UPDATE OR DELETE` (`type: 27`) ; le
-comportement réel de rejet dépend du corps de fonction vérifié.
+Les `triggers` de table lient le nom de la fonction, le hachage du corps audité
+et le masque de bits `tgtype` de PostgreSQL. Le déclencheur doit être activé
+pour une exécution ordinaire, s'appliquer sans clause `WHEN` ni filtre de
+colonne, ne comporter aucun argument de déclencheur et invoquer une fonction
+PL/pgSQL avec sécurité de l'appelant dans le schéma vérifié retournant
+`trigger`. Le raccourci `immutable` déclare la forme de déclencheur au niveau de
+la ligne `BEFORE UPDATE OR DELETE` (`type: 27`) ; son corps de fonction audité
+détermine le comportement réel de rejet.
 
-Dérivez `bodySha256` à partir du corps exact de la fonction fourni par la source
-de migration vérifiée. Ne dérivez pas un condensat attendu depuis la fonction en
-production en cours de vérification : cela reviendrait à accepter la dérive que
-ce contrat vise précisément à détecter. Le vérificateur compare des propriétés et
-des octets ; il n'analyse pas la sémantique SQL arbitraire.
+Dérivez `bodySha256` à partir du corps de fonction exact fourni par la source de
+migration auditée. Ne dérivez pas un hachage attendu à partir de la fonction en
+production en cours de vérification : cela accepterait la dérive que ce contrat
+est censé détecter. Le vérificateur compare les propriétés et les octets ; il
+n'analyse pas la sémantique SQL arbitraire.
 
-Pour les routines et les fonctions de déclencheur, `configuration` correspond à
+Pour les routines et les fonctions de déclencheur, `configuration` est
 l'ensemble exact des paramètres `pg_proc.proconfig`, vide par défaut.
 `schemaSearchPath: true` exige en outre `pg_catalog, <checked schema>, pg_temp`
-en utilisant le guillemettage d'identifiant PostgreSQL. Les autres paramètres
-intentionnels doivent tout de même être déclarés. Cela lie la résolution de noms
-à l'espace de noms du composant sans faire confiance au chemin de recherche
-mutable d'un appelant ; il ne s'agit pas d'une preuve générale de sécurité SQL.
+en utilisant la mise entre guillemets des identifiants PostgreSQL. Les autres
+paramètres intentionnels doivent toujours être déclarés. Cela lie la résolution
+des noms à l'espace de noms du composant sans faire confiance au chemin de
+recherche mutable d'un appelant ; ce n'est pas une preuve générale de sécurité
+SQL.
 
-### Délais d'expiration et signalement des erreurs {#deadlines-and-failure-reporting}
+### Délais limites et signalement des échecs {#deadlines-and-failure-reporting}
 
 Le troisième argument optionnel est `PostgresReadinessOptions` :
 
-| Option | Valeur par défaut | Périmètre |
+| Option | Valeur par défaut | Limite d'application |
 | --- | --- | --- |
 | `statementTimeoutMs` | 10 000 ms | Chaque instruction PostgreSQL |
 | `lockTimeoutMs` | 1 000 ms | Chaque attente de verrou PostgreSQL |
 
-Les deux acceptent un nombre entier positif de millisecondes dans la plage prise
-en charge par PostgreSQL. Ces paramètres sont locaux à la transaction et sont
-restaurés ensuite. Ils ne constituent **pas** un délai global pour l'ensemble
-de l'opération. Définissez séparément un délai fini d'acquisition de connexion
-au pool, tel que `connectionTimeoutMillis` de `pg` ; le propriétaire du pool
-contrôle l'acquisition.
+Les deux options acceptent des millisecondes entières positives dans la plage
+prise en charge par PostgreSQL. Ces paramètres sont locaux à la transaction et
+sont restaurés ensuite. Ils ne constituent **pas** un délai limite global pour
+l'opération. Définissez séparément un délai fini d'acquisition du pool, tel que
+`connectionTimeoutMillis` de `pg` ; le propriétaire du pool contrôle
+l'acquisition.
 
 Une incompatibilité de schéma lève `SchemaReadinessError` avec le code stable
-`code: 'database_schema_incompatible'`, le nom du composant et les
-`violations` individuelles. Les échecs d'authentification, de connexion et les
-expirations de délai PostgreSQL conservent leurs propres erreurs. Signalez
-l'échec réel via le circuit habituel de santé et de diagnostic de
-l'application ; ne traduisez pas une base de données indisponible en « le schéma
-est compatible ». La vérification n'applique aucun DDL, n'écrit dans aucun
-journal de migration et ne répare jamais le schéma automatiquement.
+`code: 'database_schema_incompatible'`, le nom du composant et les `violations`
+individuelles. Les échecs d'authentification, de connexion et de dépassement de
+délai PostgreSQL conservent leurs propres erreurs. Signalez cette défaillance
+réelle via le chemin normal de santé et de diagnostic de l'application ; ne
+traduisez pas une base de données indisponible en « le schéma est compatible ». La
+vérification n'applique aucun DDL, n'écrit dans aucun journal de migration et ne
+répare jamais le schéma automatiquement.
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
@@ -306,7 +307,7 @@ journal de migration et ne répare jamais le schéma automatiquement.
 | `connection`   | `DatabaseConnection` — connexion unique                              |
 | `connections`  | `Record<string, DatabaseConnection>` — connexions nommées multiples  |
 | `kysera`       | `{ core?, repository?, plugins? }` — configuration d'intégration Kysera |
-| `plugins`      | `PluginsConfiguration` — configuration globale suppression logique / horodatages / audit |
+| `plugins`      | `PluginsConfiguration` — suppression logique / horodatage / audit globaux |
 
 ## `DatabaseConnection` {#databaseconnection}
 
@@ -320,7 +321,7 @@ journal de migration et ne répare jamais le schéma automatiquement.
 | `plugins?`        | `string[]` — noms des plugins                                     |
 | `migrationsPath?` | `string`                                                          |
 | `seedsPath?`      | `string`                                                          |
-| `coerceBigint?`   | `boolean` — analyse les `BIGINT` PG en `number` JS si sûr (`true` par défaut pour PG) |
+| `coerceBigint?`   | `boolean` — analyser le `BIGINT` PG en `number` JS si sûr (`true` par défaut pour PG) |
 
 ## Modèle Repository — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
 
@@ -348,30 +349,30 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 
 ### Méthodes héritées {#inherited-methods}
 
-| Méthode                                         | Rôle                                                       |
-| ----------------------------------------------- | ---------------------------------------------------------- |
-| `findById(id)`                                  | Récupère par clé primaire (`null` si absente)              |
-| `findByIds(ids[])`                              | Récupère plusieurs lignes par clé primaire                 |
-| `create(data)` / `createMany(data[])`           | Insère une ou plusieurs lignes (retourne les lignes insérées) |
-| `update(id, data)`                              | Met à jour par identifiant (retourne la ligne ou `null`)   |
-| `delete(id)`                                    | Suppression définitive par identifiant (retourne `boolean`) |
-| `softDelete(id)` / `restore(id)`                | Suppression logique / restauration (nécessite `@SoftDelete`) |
-| `list(options?)`                                | Liste paginée par décalage → `OffsetPaginatedResult`       |
-| `findWhere(where, options?)`                    | Clause `WHERE` dynamique (via les opérateurs de `@kysera/repository`) |
-| `findOneWhere(where)` / `countWhere(where)`     | Correspondance unique / comptage par `WHERE`               |
-| `updateWhere(where, data)` / `deleteWhere(where)` | Mise à jour / suppression en masse par `WHERE` (retourne le nombre de lignes) |
-| `exists(id)` / `count()`                        | Vérification d'existence / comptage de lignes              |
-| `upsert(data, options)` / `upsertMany(data[], options)` | Insertion ou mise à jour                           |
+| Méthode                                         | Rôle                                                     |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| `findById(id)`                                  | Récupère par clé primaire (`null` si absent)             |
+| `findByIds(ids[])`                              | Récupère plusieurs entrées par clé primaire              |
+| `create(data)` / `createMany(data[])`          | Insère une / plusieurs entrées (renvoie les lignes insérées) |
+| `update(id, data)`                              | Met à jour par identifiant (renvoie la ligne ou `null`)  |
+| `delete(id)`                                    | Suppression définitive par identifiant (renvoie `boolean`) |
+| `softDelete(id)` / `restore(id)`               | Suppression logique / restauration (nécessite `@SoftDelete`) |
+| `list(options?)`                                | Liste paginée par décalage → `OffsetPaginatedResult`     |
+| `findWhere(where, options?)`                    | Clause `WHERE` dynamique (via les opérateurs `@kysera/repository`) |
+| `findOneWhere(where)` / `countWhere(where)`     | Correspondance unique / comptage selon `WHERE`           |
+| `updateWhere(where, data)` / `deleteWhere(where)` | Mise à jour / suppression en masse selon `WHERE` (renvoie le nombre d'entrées) |
+| `exists(id)` / `count()`                        | Vérification d'existence / nombre de lignes              |
+| `upsert(data, options)` / `upsertMany(data[], options)` | Insertion ou mise à jour                         |
 
 ### Accesseurs protégés {#protected-accessors}
 
-| Membre                         | Rôle                                                   |
-| ------------------------------ | ------------------------------------------------------ |
-| `executor`                     | Exécuteur courant — sensible aux transactions          |
-| `inTransaction`                | `true` si l'exécution se déroule dans un contexte transactionnel |
-| `transaction`                  | Instance `Transaction<DB>` courante le cas échéant     |
-| `hasSoftDelete`                | Indicateur de plugin (défini par `@SoftDelete`)        |
-| `softDeleteColumn`             | Nom de la colonne (`'deletedAt'` par défaut)           |
+| Membre                         | Rôle                                                    |
+| ------------------------------ | ------------------------------------------------------- |
+| `executor`                     | Exécuteur courant — sensible au contexte transactionnel |
+| `inTransaction`                | `true` si l'exécution se fait dans un contexte transactionnel |
+| `transaction`                  | Instance `Transaction<DB>` courante le cas échéant      |
+| `hasSoftDelete`                | Indicateur de plugin (défini par `@SoftDelete`)         |
+| `softDeleteColumn`             | Nom de la colonne (`'deletedAt'` par défaut)            |
 
 ## `DatabaseManager` {#databasemanager}
 
@@ -401,21 +402,21 @@ class ReportsService {
 
 | Méthode                                         | Rôle                                                 |
 | ----------------------------------------------- | ---------------------------------------------------- |
-| `getConnection(name?)`                          | `async` — instance `Kysely<unknown>` nommée ou par défaut, compatible avec les plugins |
-| `getExecutor(name?, plugins?)`                  | `async` — exécuteur Kysera compatible avec les plugins |
-| `getPool(name?)` / `getPoolMetrics(name?)`      | Pool brut du pilote / statistiques du pool           |
+| `getConnection(name?)`                          | `async` — instance `Kysely<unknown>` nommée ou par défaut prenant en charge les plugins |
+| `getExecutor(name?, plugins?)`                  | `async` — exécuteur Kysera prenant en charge les plugins |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | Pool de pilote brut / métriques du pool              |
 | `isConnected(name?)` / `getConnectionNames()`   | État de connexion / noms enregistrés                 |
-| `close(name?)` / `closeAll()`                   | Nettoyage asynchrone d'une ou de toutes les connexions (à l'arrêt) |
+| `close(name?)` / `closeAll()`                   | Nettoyage asynchrone d'une / de toutes les connexions (à l'arrêt) |
 
-Les transactions s'exécutent via l'utilitaire autonome `runInTransaction(conn, fn, options?)`
-(ci-dessous), et **non** via une méthode du gestionnaire — passez-lui une connexion issue de
+Les transactions sont exécutées via la fonction utilitaire autonome `runInTransaction(conn, fn, options?)`
+(ci-dessous), et **non** via une méthode du gestionnaire — passez-lui une connexion obtenue avec
 `getConnection()`.
 
 ## Contexte de transaction {#transaction-context}
 
 Le module s'appuie sur `AsyncLocalStorage` pour suivre la transaction active
-par requête. Les appels aux repositories effectués dans `runInTransaction` utilisent automatiquement
-la transaction, sans configuration supplémentaire.
+pour chaque requête. Les appels au repository effectués dans `runInTransaction` utilisent
+automatiquement la transaction, sans aucun câblage supplémentaire.
 
 ```typescript
 import {
@@ -431,12 +432,12 @@ await runInTransaction(db, async () => {
 }, { name: 'signup' });
 ```
 
-### Utilitaires {#helpers}
+### Fonctions utilitaires {#helpers}
 
 | Fonction                                  | Rôle                                                    |
 | ----------------------------------------- | ------------------------------------------------------- |
 | `runInTransaction(db, fn, options?)`      | Ouvre une nouvelle transaction et y exécute `fn`        |
-| `getExecutor(db)`                         | Retourne la transaction courante ou la connexion de base |
+| `getExecutor(db)`                         | Renvoie la transaction courante ou la connexion de base |
 | `getCurrentTransaction()`                 | Transaction courante ou `undefined`                     |
 | `isInTransactionContext()`                | Vérification booléenne                                  |
 | `getTransactionContext()`                 | Contexte complet : profondeur, horodatage de début, nom, nom de connexion |
@@ -452,13 +453,13 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 
 | Décorateur                             | Effet                                                      |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)`         | Marque une classe comme repository ; configuration : `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (la RLS se configure séparément via `@Policy`) |
+| `@Repository(table \| config)`         | Marque une classe comme repository ; configuration : `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (la RLS est configurée séparément via `@Policy`) |
 | `@SoftDelete({ column?, includeDeleted?, tables? })` | Comportement de suppression logique — la colonne vaut `'deletedAt'` par défaut |
 | `@Timestamps({ createdAt?, updatedAt? })` | Colonnes d'horodatage gérées automatiquement            |
 | `@Audit({ table?, captureOldValues?, captureNewValues? })` | Journalisation d'audit au niveau des lignes |
 | `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | Marque une classe comme migration |
 
-### Sécurité au niveau des lignes (RLS) {#row-level-security}
+### Sécurité au niveau des lignes {#row-level-security}
 
 ```typescript
 import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
@@ -468,9 +469,9 @@ import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-data
 | -------------------------------------------------------------------- | ----------------------------------------------- |
 | `@Policy({ table?, skipFor?, defaultPolicy? })`                      | Configuration RLS au niveau de la classe        |
 | `@Allow({ operations: [...], priority?, name? })`                    | Règle d'autorisation pour les opérations listées |
-| `@Deny({ operations: [...], priority?, name? })`                     | Règle de refus (évaluée avant les autorisations) |
-| `@Filter({ operations?, name? })`                                    | La méthode retourne un prédicat de clause WHERE |
-| `@BypassRLS()`                                                       | Contourne la RLS (nécessite un contexte administrateur / système) |
+| `@Deny({ operations: [...], priority?, name? })`                     | Règle de refus (évaluée avant l'autorisation)   |
+| `@Filter({ operations?, name? })`                                    | La méthode renvoie un prédicat de clause WHERE  |
+| `@BypassRLS()`                                                       | Ignore la RLS (nécessite un contexte administrateur / système) |
 
 Exemple :
 
@@ -519,34 +520,17 @@ export class CreateUsersTable {
 }
 ```
 
-`@Migration` enregistre les métadonnées de la classe. Le module ne découvre ni n'exécute
-les migrations automatiquement au démarrage de l'injection de dépendances ; `migrationsPath` ne les planifie pas.
-Choisissez un registre et une commande de déploiement explicites. Les applications Omnitron utilisent
-[`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md) ; les applications
-Titan autonomes utilisent `@omnitron-dev/titan-database/migration`.
+`@Migration` enregistre les métadonnées de classe. Le module ne découvre ni n'exécute automatiquement les migrations au démarrage de l'injection de dépendances ; `migrationsPath` ne les planifie pas. Choisissez un registre et une commande de déploiement explicites. Les applications Omnitron utilisent [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md) ; les applications Titan autonomes utilisent `@omnitron-dev/titan-database/migration`.
 
 ### Un seul moteur d'exécution {#one-execution-engine}
 
-Kysera gère l'exécution, l'ancrage des connexions, le verrouillage, l'historique et les sommes de contrôle.
-Le point d'entrée restreint dédié aux migrations de Titan réexporte ce moteur et y ajoute des adaptateurs
-de pilotes. Il n'existe pas de seconde implémentation de transaction ni de journal.
+Kysera gère l'exécution, l'épinglage de connexion, le verrouillage, l'historique et les sommes de contrôle. Le point d'entrée de migration ciblé de Titan réexporte ce moteur et y ajoute des adaptateurs de pilotes. Il n'existe pas de seconde implémentation de transaction ou de journal.
 
-`createHardenedRunner` préserve le journal Titan d'origine (`migrations` ainsi que
-`migration_checksums`), le verrou consultatif et le format de somme de contrôle basé sur le code source des fonctions.
-Il utilise par défaut une transaction par migration et échoue rapidement en cas de contention de verrou ;
-définissez `lockTimeoutMs` pour attendre. Appelez `runner.upTo(target)` pour appliquer un préfixe inclusif
-de migrations tout en continuant de vérifier l'intégrité de l'ensemble du registre.
-Le corps, le journal et la somme de contrôle sont validés ensemble. Les sommes de contrôle
-héritées sont complétées rétroactivement lors des écritures selon sa politique de compatibilité ; l'inspection
-en lecture seule signale les sommes de contrôle manquantes comme non vérifiées. Une propriété `checksum` explicite
-remplace le hachage du code source de la fonction.
+`createHardenedRunner` préserve le journal Titan d'origine (`migrations` plus `migration_checksums`), le verrou consultatif et le format de somme de contrôle basé sur le code source de la fonction. Il utilise par défaut des transactions par migration et échoue rapidement en cas de contention de verrou ; définissez `lockTimeoutMs` pour attendre. Appelez `runner.upTo(target)` pour appliquer un préfixe inclusif de migrations tout en vérifiant l'intégrité sur l'ensemble du registre. Le corps, le journal et la somme de contrôle sont validés ensemble. Les sommes de contrôle héritées sont complétées rétroactivement lors des écritures selon sa politique de compatibilité ; l'inspection en lecture seule signale les sommes de contrôle manquantes comme non vérifiées. Une propriété `checksum` explicite remplace le hachage du code source de la fonction.
 
 ### Opérations PostgreSQL en ligne après ou entre les migrations {#online-migration-hooks}
 
-`runMigrationCli` accepte `afterMigration` (`MigrationCliHook`) et
-`afterMigrationPrefix` (`MigrationCliPrefix`) pour les opérations PostgreSQL telles que
-`CREATE INDEX CONCURRENTLY` qui doivent s'exécuter en dehors de la transaction de migration
-tout en conservant un verrou consultatif de session (`context.advisoryLockKey`) :
+`runMigrationCli` accepte `afterMigration` (`MigrationCliHook`) et `afterMigrationPrefix` (`MigrationCliPrefix`) pour les opérations PostgreSQL telles que `CREATE INDEX CONCURRENTLY`, qui doivent s'exécuter en dehors de la transaction de migration tout en conservant un verrou consultatif de session (`context.advisoryLockKey`) :
 
 ```typescript
 import {
@@ -584,71 +568,50 @@ export async function runMigrations() {
 }
 ```
 
-- Avec `up` et un `redo` non vide, `afterMigrationPrefix` valide les migrations manquantes
-  jusqu'à `through`, exécute son hook en dehors de leurs transactions sous le même
-  verrou de session, revérifie le verrou et l'intégrité inchangée de l'historique, puis applique
-  les migrations restantes avant d'invoquer `afterMigration`.
-- Avec `status` et `verify`, `afterMigration` s'exécute dans une transaction en lecture seule
-  de niveau repeatable-read ; `afterMigrationPrefix`, `down`, les migrations en échec et
-  les `redo` vides n'invoquent jamais de hooks mutateurs, et `reset` est rejeté lorsque des hooks
-  sont configurés.
-- Les objets empruntés `context.client` et `context.db` rejettent les transactions, le streaming et
-  les requêtes postérieures au retour ; l'échec d'un hook se termine avec le code 1 tandis que les
-  migrations validées restent appliquées pour permettre une inspection et une nouvelle tentative idempotentes.
+- Sur `up` et `redo` non vide, `afterMigrationPrefix` valide les migrations manquantes jusqu'à `through`, exécute son hook en dehors de leurs transactions sous le même verrou de session, revérifie le verrou et l'historique inchangé, puis applique les migrations restantes avant d'invoquer `afterMigration`.
+- Sur `status` et `verify`, `afterMigration` s'exécute dans une transaction en lecture seule de niveau repeatable-read ; `afterMigrationPrefix`, `down`, les migrations échouées et `redo` vide n'invoquent jamais de hooks mutateurs, et `reset` est rejeté lorsque des hooks sont configurés.
+- Les objets empruntés `context.client` et `context.db` rejettent les transactions, le streaming et les requêtes après retour ; l'échec d'un hook se termine avec le code 1 tandis que les migrations validées restent appliquées pour permettre une inspection et une nouvelle tentative idempotentes.
 
-Pour les nouvelles applications, `createMigrationRunner` d'Omnitron utilise des valeurs par défaut explicites
-et un journal de sommes de contrôle en ligne avec ordre d'exécution. `defineSqlMigration` calcule le hachage
-du contenu SQL ; `transactionMode: 'batch'` rend une opération complète atomique lorsque
-le dialecte le prend en charge. Préservez l'historique existant et les identités de verrou lors de
-l'adoption du moteur. Consultez [les garanties et exemples de migration](../../omnitron/migrations.md).
+Pour les nouvelles applications, `createMigrationRunner` d'Omnitron utilise des valeurs par défaut explicites et un journal à somme de contrôle en ligne avec ordre d'exécution. `defineSqlMigration` hache le contenu SQL ; `transactionMode: 'batch'` rend l'ensemble d'une opération atomique lorsque le dialecte le permet. Préservez l'historique existant et les identités de verrou lors de l'adoption du moteur. Consultez [les garanties et exemples de migration](../../omnitron/migrations.md).
 
 ### Points d'entrée de sous-chemins ciblés {#focused-subpath-entry-points}
 
-Lorsqu'un package n'a besoin que des migrations, des plugins, des utilitaires de dialecte ou des outils RLS
-sans importer l'ensemble du module d'injection de dépendances Titan, importez le sous-chemin dédié :
+Lorsqu'un package n'a besoin que des migrations, des plugins, des assistants de dialecte ou des utilitaires RLS sans embarquer l'intégralité du module DI Titan, importez le sous-chemin dédié :
 
-| Point d'entrée | Exports clés |
+| Point d'entrée | Exportations principales |
 | --- | --- |
-| `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
+| `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `resilientPgClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
+| `@omnitron-dev/titan-database/transaction` | `withPostgresClientTransaction` (session PostgreSQL distincte avec `isolationLevel` et `finish: 'commit' \| 'release-locks'`), `AutoTransactional`, `runWithTransaction`, `runInTransaction`, `getExecutor`, `getCurrentTransaction` |
+| `@omnitron-dev/titan-database/repository` | `TransactionAwareRepository`, `BaseRepository`, `ContextAwareRepository` |
+| `@omnitron-dev/titan-database/kysera` | Classes d'erreurs core/repository/infra `@kysera/*` réexportées (`KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`, `CheckConstraintError`, `AuditError`), `createORM`, `detectDialect`, assistants de pagination et `WHERE` |
 | `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
 | `@omnitron-dev/titan-database/dialects` | `getAdapter`, `createDialectAdapter`, `registerAdapter`, `postgresAdapter`, `mysqlAdapter`, `sqliteAdapter`, `parseConnectionUrl`, `buildConnectionUrl`, `escapeIdentifier`, `getTables`, `getTableColumns`, `tableExists`, `truncateAllTables`, `isUniqueConstraintError`, `isForeignKeyError`, `isNotNullError` |
 | `@omnitron-dev/titan-database/rls` | `defineRLSSchema`, `rlsPlugin`, `allow`, `deny`, `filter`, `Policy`, `Allow`, `Deny`, `Filter`, `BypassRLS`, `createRLSContext`, `withRLSContext`, `withRLSContextAsync`, `mapAuthToRLSContext`, `withAuthRLSContext`, `withSystemRLSContext`, `RequireRlsContext`, `RlsGuardError` |
+| `@omnitron-dev/titan-database/readiness` | `requirePostgresSchema`, `requiredColumn`, `nullableColumn`, `SchemaReadinessError` |
+| `@omnitron-dev/titan-database/coordination` | `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1` |
+| `@omnitron-dev/titan-database/sqlite` & `/sqlite-worker` | `openSqliteDatabase`, `WorkerSqliteDialect` |
+
+Pour les clés primaires UUIDv7 sous PostgreSQL, `@omnitron-dev/titan-database` exporte également `createUuidV7Function`, `dropUuidV7Function` et `UUID_V7_DEFAULT` pour les définitions de migration.
 
 ### Contexte de transaction {#transaction-context-1}
 
-`runInTransaction` et `getExecutor` ne propagent que la transaction appartenant à
-la base de données demandée. Les travaux imbriqués utilisent les points de sauvegarde Kysera DAL ; une seconde base de données
-reçoit une transaction indépendante. Les nouvelles tentatives sur une transaction complète reposent sur Kysera Infra et
-sont activées sur demande. Un échec de rollback préserve les deux causes. Le travail inter-bases ne constitue pas
-une transaction distribuée : les appelants doivent concevoir explicitement la compensation.
+`runInTransaction` et `getExecutor` ne propagent que la transaction appartenant à la base de données demandée. Les opérations imbriquées utilisent les points de sauvegarde (savepoints) du DAL Kysera ; une seconde base de données obtient une transaction indépendante. Les nouvelles tentatives sur l'ensemble d'une transaction utilisent Kysera Infra et sont optionnelles. Un rollback échoué préserve les deux causes. Les opérations inter-bases ne constituent pas une transaction distribuée : les appelants doivent concevoir explicitement la compensation.
 
 ## Ce qui est réexporté depuis `@kysera/*` {#what-comes-through-from-kysera}
 
-Ce paquet réexporte environ soixante symboles de la famille `@kysera`, afin
-qu'ils puissent être importés directement depuis `@omnitron-dev/titan-database`
-sans qu'un lecteur ait à deviner qu'un second paquet est impliqué. Ils sont
-listés ici par origine plutôt que décrits en détail : leur propre documentation
-fait foi, et la copier ici finirait par devenir obsolète.
+Ce package réexporte environ soixante symboles de la famille `@kysera`, afin qu'ils soient importables depuis `@omnitron-dev/titan-database` et que le lecteur n'ait pas à deviner qu'un second package est impliqué. Ils sont listés ici par origine plutôt que décrits en détail — leur propre documentation fait autorité, et la recopier ici finirait par devenir obsolète.
 
-| Origine               | Contenu                                                              |
-| --------------------- | -------------------------------------------------------------------- |
-| `@kysera/core`        | mappage d'erreurs (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), pagination (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
-| `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (également exporté sous le nom `BaseRepository`), ainsi que les helpers d'opérateurs `WHERE` |
-| `@kysera/infra`       | `withRetry`, `withTransactionRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` |
-| `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`             |
-| `@kysera/dialects`    | `getAdapter`, `createDialectAdapter`, et les adaptateurs par dialecte |
-| plugins               | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                 |
-| `kysely`              | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (types) |
+| Provenance | Contenu |
+| --- | --- |
+| `@kysera/core` | mappage d'erreurs (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), pagination (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
+| `@kysera/repository` | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (également exporté sous le nom `BaseRepository`), et les assistants d'opérateurs `WHERE` |
+| `@kysera/infra` | `withRetry`, `withTransactionRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` |
+| `@kysera/rls` | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin` |
+| `@kysera/dialects` | `getAdapter`, `createDialectAdapter`, et les adaptateurs spécifiques à chaque dialecte |
+| plugins | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin` |
+| `kysely` | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (types) |
 
-Trois des classes d'erreur de kysera sont renommées au passage :
-`DatabaseError`, `NotFoundError` et `BadRequestError` sont exportées sous les
-noms `KyseraDatabaseError`, `KyseraNotFoundError` et `KyseraBadRequestError`.
-Les noms sans préfixe ne sont PAS exportés du tout par ce paquet : si vous
-tentez d'importer `NotFoundError` ici, l'import échoue au lieu de pointer vers
-quelque chose qui en aurait seulement l'apparence, ce qui est exactement le
-comportement voulu. Ces noms appartiennent à la hiérarchie d'erreurs de votre
-propre application ou à celle de Titan, et la version fournie par un pilote de
-base de données est d'un autre type.
+Trois des classes d'erreurs de kysera sont renommées lors de leur réexportation : `DatabaseError`, `NotFoundError` et `BadRequestError` sont exportées sous les noms `KyseraDatabaseError`, `KyseraNotFoundError` et `KyseraBadRequestError`. Les noms sans préfixe ne sont PAS exportés du tout depuis ce package — si vous tentez d'importer `NotFoundError` ici, l'import échoue plutôt que de se résoudre vers quelque chose qui semble simplement correct, ce qui est l'effet recherché : ces noms appartiennent à la hiérarchie d'erreurs de votre propre application ou à celle de Titan, et la version d'un pilote de base de données constitue un type différent.
 
 ## Ordre du cycle de vie des plugins {#plugin-lifecycle-ordering}
 
@@ -662,36 +625,28 @@ flowchart LR
   SQL --> Done[Return inserted row]
 ```
 
-Pour les suppressions, la suppression logique (soft-delete) intercepte en
-premier : elle émet un UPDATE qui définit `deleted_at` au lieu d'un DELETE ;
-le plugin d'audit capture l'état avant/après.
+Pour les suppressions, la suppression logique (soft-delete) intercepte en premier : elle émet un UPDATE qui définit `deleted_at` au lieu d'un DELETE ; le plugin d'audit capture l'état avant/après.
 
 ## Jetons {#tokens}
 
-| Jeton                                  | Rôle                                                   |
-| -------------------------------------- | ------------------------------------------------------ |
-| `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
-| `DATABASE_MODULE_OPTIONS`              | Ensemble d'options résolu                              |
-| `DATABASE_CONNECTION`                  | `Kysely<unknown>` par défaut                           |
-| `DATABASE_HEALTH_INDICATOR`            | Indicateur de santé pour `titan-health`                |
-| `getDatabaseConnectionToken(name?)`    | Jeton pour une connexion nommée                        |
-| `getRepositoryToken(RepoClass)`        | Jeton pour une instance de dépôt spécifique            |
+| Jeton | Rôle |
+| --- | --- |
+| `DATABASE_MANAGER` | `DatabaseManager` |
+| `DATABASE_MODULE_OPTIONS` | Ensemble d'options résolu |
+| `DATABASE_CONNECTION` | `Kysely<unknown>` par défaut |
+| `DATABASE_HEALTH_INDICATOR` | Indicateur de santé pour `titan-health` |
+| `getDatabaseConnectionToken(name?)` | Jeton pour une connexion nommée |
+| `getRepositoryToken(RepoClass)` | Jeton pour une instance de dépôt spécifique |
 
 ## Cycle de vie {#lifecycle}
 
 `TitanDatabaseModule` implémente :
 
-- `async onStop(app)` — appelle `manager.closeAll()` pour libérer chaque
-  connexion. Essentiel en développement avec des observateurs de fichiers :
-  sans cela, les redémarrages rapides épuisent les emplacements de connexion PG.
+- `async onStop(app)` — `manager.closeAll()` pour libérer chaque connexion. Essentiel en développement avec les observateurs de fichiers — sans cela, des redémarrages rapides épuisent les emplacements de connexion PG.
 
 ## Ajouter vos propres plugins kysera {#adding-your-own-kysera-plugins}
 
-Les plugins sont attachés à la CONNEXION, via `kysera.plugins`. Ils sont
-appliqués lors de la construction de l'exécuteur, si bien que chaque requête sur
-cette connexion passe par eux — y compris les requêtes Kysely écrites à la
-main, ce qui permet de couvrir les applications qui n'utilisent pas la classe
-de dépôt de base :
+Les plugins s'appliquent sur la CONNEXION, via `kysera.plugins`. Ils sont appliqués lors de la construction de l'exécuteur, de sorte que chaque requête sur cette connexion passe par eux — y compris le Kysely écrit à la main, ce qui permet aux applications qui n'utilisent pas la classe de dépôt de base d'être couvertes :
 
 ```typescript
 TitanDatabaseModule.forRootAsync({
@@ -704,54 +659,33 @@ TitanDatabaseModule.forRootAsync({
 });
 ```
 
-`kysera.plugins` et le bloc intégré `plugins` sont FUSIONNÉS, et non
-mutuellement exclusifs : configurer l'un n'écarte pas silencieusement l'autre.
+`kysera.plugins` et le bloc intégré `plugins` sont FUSIONNÉS, ce ne sont pas des alternatives — configurer l'un n'ignore pas silencieusement l'autre.
 
 :::warning{title="Supprimé : registerTablePlugins"}
-Un registre par table était auparavant documenté ici et recommandé précisément
-pour le cas ci-dessus. Les plugins enregistrés via celui-ci étaient
-systématiquement ignorés : `DATABASE_CONNECTION` résout déjà vers un exécuteur
-kysera, et le lecteur refuse à juste titre d'encapsuler une connexion qui
-prend déjà en charge les plugins — le lecteur du registre lui-même était donc
-inatteignable par construction. Il a été supprimé plutôt que corrigé, car
-`kysera.plugins` est l'approche qui fonctionne. Si vous suivez une ancienne
-copie de cette page, déplacez la liste des plugins dans les options du module
-comme indiqué ci-dessus.
+Il existait auparavant un registre par table documenté ici, recommandé précisément pour le cas ci-dessus. Les plugins enregistrés par ce biais étaient toujours ignorés : `DATABASE_CONNECTION` se résout déjà vers un exécuteur kysera, et le lecteur refuse à juste titre d'envelopper une connexion qui prend déjà en charge les plugins — le propre lecteur du registre était donc inaccessible par construction. Il a été supprimé plutôt que corrigé, car `kysera.plugins` est la voie qui fonctionne. Si vous suivez une ancienne copie de cette page, déplacez la liste des plugins dans les options du module comme indiqué ci-dessus.
 :::
 
-## Anti-patrons {#anti-patterns}
+## Pratiques à éviter {#anti-patterns}
 
-- **Propagation manuelle des transactions.** Ne passez pas `tx` en paramètre à
-  travers chaque couche. Utilisez `runInTransaction` ; les appels aux dépôts
-  récupèrent automatiquement la transaction depuis le contexte asynchrone.
-- **DELETE brut sur les tables à suppression logique.** Utilisez la méthode
-  `delete()` du dépôt : le plugin la transforme en un UPDATE définissant
-  `deleted_at`.
-- **Oublier `migrationsPath`.** Sans cette option, le moteur de migration n'a
-  rien à découvrir.
-- **Utiliser `@BypassRLS` à la légère.** Il existe pour les flux système
-  (nettoyages planifiés par cron, scripts d'administration) : chaque cas
-  d'usage nécessite une justification écrite.
-- **Partager une même connexion entre des charges de travail très
-  différentes.** Les trafics OLTP et analytiques sur un même pool se privent
-  mutuellement de ressources. Utilisez plusieurs connexions nommées.
+- **Passage manuel des transactions.** Ne passez pas `tx` en paramètre à travers chaque couche. Utilisez `runInTransaction` ; les appels aux dépôts récupèrent la transaction depuis le contexte asynchrone.
+- **DELETE nu sur les tables à suppression logique.** Utilisez la méthode `delete()` du dépôt — le plugin la transforme en un UPDATE définissant `deleted_at`.
+- **Oublier `migrationsPath`.** Sans cela, l'exécuteur de migrations n'a rien à découvrir.
+- **Utiliser `@BypassRLS` à la légère.** Il existe pour les flux système (nettoyages planifiés par cron, scripts d'administration) — chaque cas d'utilisation nécessite une justification écrite.
+- **Partager une même connexion entre des charges de travail très différentes.** Le trafic OLTP et le trafic analytique sur un même pool s'affament mutuellement. Utilisez plusieurs connexions nommées.
 
 ## Dépendances inter-modules {#inter-module-dependencies}
 
-- Utilise [`@kysera/*`](https://github.com/kysera) — core / repository /
-  rls / soft-delete / timestamps / audit / executor / infra / migrations.
-- Dépendances paires (peer dependencies) pour les pilotes que vous utilisez :
-  `pg`, `mysql2`, `better-sqlite3`.
+- Utilise [`@kysera/*`](https://github.com/kysera) — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations.
+- Dépendances paires (peer dependencies) sur les pilotes que vous utilisez : `pg`, `mysql2`, `better-sqlite3`.
 - L'indicateur de santé optionnel s'intègre avec [`titan-health`](./health.mdx).
 
 ## Baux de coordination PostgreSQL {#postgresql-coordination-leases}
 
 Le point d'entrée optionnel `@omnitron-dev/titan-database/coordination` exporte
 `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`,
-`LeaseGrant` et `LeaseStore`. Il importe Kysely sans démarrer l'injection de
-dépendances de Titan, Redis ni un service d'élection. Appliquez son schéma via
-la façade de migration appartenant à votre application ; la construction d'un
-store ne modifie jamais le schéma.
+`LeaseGrant` et `LeaseStore`. Il importe Kysely sans démarrer Titan DI, Redis ni
+de service d'élection. Appliquez son schéma via la façade de migration détenue par votre
+application ; la construction d'un store ne modifie jamais le schéma.
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -785,26 +719,20 @@ async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: 
 }
 ```
 
-Utilisez une seule incarnation pour toute la durée de vie d'un contrôleur.
-Répéter une acquisition avec la même identité réconcilie une réponse perdue
-tant que l'époque est valide. `renew` renvoie `null` après expiration ou
-remplacement ; il n'accorde jamais de nouvelle époque. `read` ne rapporte
-qu'une observation en base de données non expirée. La libération (release)
-conserve la ligne et l'époque.
+Utilisez une seule incarnation pendant toute la durée de vie d'un contrôleur. Répéter une acquisition avec la
+même identité réconcilie une réponse perdue tant que l'époque est valide. `renew` renvoie
+`null` après expiration ou remplacement ; il n'accorde jamais de nouvelle époque. `read` signale uniquement
+une observation en base de données non expirée. La libération conserve la ligne et l'époque.
 
-Tous les prétendants doivent pointer vers la même autorité PostgreSQL
-accessible en écriture ; son basculement (failover) doit préserver les époques
-validées. Les mutations demandent une validation synchrone. Les attentes de
-verrou sont bornées à deux secondes et les requêtes SQL à cinq secondes ;
-configurez également un délai d'attente fini pour l'acquisition de connexion
-sur le pool. Les callbacks protégés par barrière (fenced) doivent être bornés
-et effectuer leur travail en base de données via la transaction fournie. Les
-entrées/sorties externes ne sont ni annulées ni protégées par une transaction
-SQL : leur destinataire doit disposer d'un contrat d'admission tenant compte de
-l'époque. Ne supprimez jamais de lignes de bail pour réinitialiser la
-propriété.
+Tous les prétendants doivent s'appuyer sur la même autorité PostgreSQL accessible en écriture ; son basculement doit
+préserver les époques validées. Les mutations demandent une validation synchrone. Les attentes de verrou sont
+bornées à deux secondes et les instructions SQL à cinq secondes ; configurez également un délai d'attente fini
+pour l'acquisition de connexion sur le pool. Les rappels cloisonnés doivent être bornés
+et effectuer le travail en base de données via la transaction fournie. Les E/S externes ne sont ni
+annulées ni cloisonnées par une transaction SQL : leur destinataire nécessite un contrat d'admission
+prenant en compte l'époque. Ne supprimez jamais de lignes de bail pour réinitialiser la propriété.
 
 ## Voir aussi {#see-also}
 
 - [`titan-health`](./health.mdx) — `DatabaseHealthIndicator` exporté par ce module
-- [Bonnes pratiques / Performance](../best-practices/performance.md) — N+1, projection, indexation
+- [Bonnes pratiques / Performances](../best-practices/performance.md) — N+1, projection, indexation

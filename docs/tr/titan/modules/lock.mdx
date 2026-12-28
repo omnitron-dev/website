@@ -2,20 +2,22 @@
 id: "tr/titan/modules/lock"
 slug: "/tr/docs/titan/modules/lock"
 title: "titan-lock — Dağıtık Kilit"
-description: "Redis destekli bir kilit edinin, yenileyin, serbest bırakın ve sahiplik kaybını yönetin."
+description: "Redis tabanlı bir kilidi edinin, yenileyin, serbest bırakın ve sahiplik kaybını yönetin."
 locale: "tr"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "402eadc4b531037a"
+canonicalSha256: "a5ce1986af8d49d5"
 ---
 
 # titan-lock {#titan-lock}
 
 <span class="module-badge">resmî · @omnitron-dev/titan-lock</span>
 
-UUIDv7 sahipliği, Lua betiği tabanlı atomik karşılaştır-ve-sil (compare-and-delete)
-serbest bırakma, otomatik uzatmalı TTL kiralama, üstel geri çekilmeli (exponential backoff)
-yapılandırılabilir yeniden denemeler ve sürekli çekişme altında günlük (log) kirliliğini
-önlemek için işlem başına hata takibi sunan Redis tabanlı dağıtık kilitler.
+UUIDv7 sahipliği, Lua betiği tabanlı atomik karşılaştır-ve-sil
+(compare-and-delete) serbest bırakma mekanizması, otomatik uzatmalı TTL
+kiralama, üstel geri çekilme (exponential backoff) ile yapılandırılabilir
+yeniden denemeler ve sürekli çekişme (contention) altında günlük
+kirliliğini önlemek için işlem bazlı hata takibi sunan Redis tabanlı
+dağıtık kilitler.
 
 [`titan-redis`](./redis.mdx) gerektirir (eş bağımlılık / peer dependency).
 
@@ -23,22 +25,23 @@ yapılandırılabilir yeniden denemeler ve sürekli çekişme altında günlük 
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-Bir Redis kirası (lease), bir duraklama veya ağ bölünmesi sırasında sona erebilir.
-Yenileme ve UUID sahipliği bazı yarış durumlarını (race condition) önler ancak
-dış yazmaları izole etmez (fence) veya tam olarak bir kez (exactly-once) etkiyi
-garanti etmez. Bu gereksinimler için işlemsel eşgüçlülük (idempotency) veya
-depolama düzeyinde çitleme (storage fencing) kullanın. Bekleyen her kilidi
-serbest bırakan bir modül kapatma kancası (shutdown hook) bulunmamaktadır.
+Bir duraklama veya ağ bölünmesi sırasında Redis kiralamasının süresi
+dolabilir. Yenileme ve UUID sahipliği bazı yarış koşullarını (race
+condition) önler ancak harici yazmaları izole etmez (fencing) veya
+tam olarak bir kez (exactly-once) yürütme garantisi vermez. Bu tür
+gereksinimler için işlemsel idempotency veya depolama katmanı fencing
+mekanizmaları kullanın. Bekleyen tüm kilitleri serbest bırakan bir modül
+kapatma kancası (shutdown hook) yoktur.
 
-## Ne zaman ihtiyacınız olur {#when-you-need-it}
+## Ne zaman gerekir {#when-you-need-it}
 
-- **Filo genelinde kira ile koordine edilen işler** — aynı zamanlayıcıyı
-  çalıştıran birden fazla pod; belirli bir çalıştırmayı yalnızca birinin
-  yürütmesi gerekir.
-- **Süreçler arası kritik bölümler** — bir ödeme yazma, bir kuyruğu
+- **Filo genelinde kiralama (lease) ile koordine edilen işler** — aynı
+  zamanlayıcıyı çalıştıran birden fazla pod olduğunda belirli bir çalıştırmayı
+  yalnızca bir podun yürütmesi gerekir.
+- **Süreçler arası kritik bölümler** — bir ödeme kaydı yazma, bir kuyruğu
   boşaltma, benzersiz bir kaynak tahsis etme.
-- **Koordineli şema geçişleri (migration)** — şema yükseltmesini yalnızca
-  tek bir pod çalıştırır.
+- **Koordine edilmiş şema geçişleri (migrations)** — şema yükseltmesini
+  yalnızca tek bir pod çalıştırır.
 
 ## Hızlı başlangıç {#quickstart}
 
@@ -102,15 +105,15 @@ class BillingService {
 }
 ```
 
-### Düşük seviye — açık edinme / serbest bırakma {#low-level--explicit-acquire--release}
+### Düşük seviye — açık kilitleme / serbest bırakma {#low-level--explicit-acquire--release}
 
-| Yöntem                                              | Dönüş Değeri          | Amaç                                                            |
-| --------------------------------------------------- | --------------------- | --------------------------------------------------------------- |
-| `acquireLock(key, ttlMs)`                           | `string \| null`      | Başarılı olursa kilit kimliği (UUIDv7); tutuluyorsa `null`      |
-| `releaseLock(key, lockId)`                          | `boolean`             | Serbest bırakıldıysa `true`; sahip değilse `false`              |
-| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | Uzatıldıysa `true`; sahip değilse `false`                       |
-| `isLocked(key)`                                     | `boolean`             | Anahtar şu anda herhangi biri tarafından tutuluyor mu?          |
-| `getLockTtl(key)`                                   | `number` (ms)         | Kalan TTL; süre sonu yoksa `-1`, mevcut değilse `-2`            |
+| Yöntem                                              | Dönüş Değeri          | Amaç                                                |
+| --------------------------------------------------- | --------------------- | --------------------------------------------------- |
+| `acquireLock(key, ttlMs)`                           | `string \| null`      | Başarılıysa Kilit Kimliği (UUIDv7); tutuluyorsa `null` |
+| `releaseLock(key, lockId)`                          | `boolean`             | Serbest bırakıldıysa `true`; sahibi değilse `false` |
+| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | Uzatıldıysa `true`; sahibi değilse `false`          |
+| `isLocked(key)`                                     | `boolean`             | Anahtar şu anda herhangi biri tarafından tutuluyor mu? |
+| `getLockTtl(key)`                                   | `number` (ms)         | Kalan TTL; `-1` süre sınırı yok, `-2` mevcut değil  |
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -159,20 +162,22 @@ if (result === undefined) {
 }
 ```
 
-Varsayılan olarak (`autoRenew: true`) `withLock`, `fn` çalışırken her `ttl / 3`
-sürede bir kirayı uzatmayı dener. Tıkanmış bir olay döngüsü (event loop) veya
-Redis/ağ hatası yine de sürenin dolmasına yol açabilir. Kiranın kaybedilmesi
-yenilemeyi durdurur ancak `fn` işlevini iptal etmez veya dış yazmalarını
-engellemez. Çakışan çalışmanın güvenli olmadığı durumlarda eşgüçlülük
-(idempotency) veya çitleme (fencing) kullanın.
+Varsayılan olarak (`autoRenew: true`) `withLock`, `fn` çalışırken her
+`ttl / 3` sürede bir kiralamayı uzatmayı dener. Bloklanmış bir olay
+döngüsü (event loop) veya Redis/ağ arızası yine de sürenin dolmasına
+neden olabilir. Kiralamanın kaybedilmesi yenilemeyi durdurur ancak `fn`
+işlevini iptal etmez veya harici yazmalarını engellemez (fencing).
+Çakışan işlemlerin güvenli olmadığı durumlarda idempotency veya fencing
+kullanın.
 
 ## `@WithDistributedLock` dekoratörü {#withdistributedlock-decorator}
 
-Bir yöntemi edinme/serbest bırakma ile sarmalar. Çekişme ve Redis hataları dahil
-olmak üzere edinme başarısız olduğunda `undefined` döndürür. `withLock`'tan farklı
-olarak bu dekoratör kirayı yenilemez. Yalnızca o kira geçerli kaldığı sürece
-çakışan girişi önler; daha sonraki bir çağrı aynı zamanlama aralığında serbest
-bırakma sonrasında çalışabilir.
+Bir metodu kilitleme/serbest bırakma ile sarmalar. Çekişme ve Redis
+hataları dahil olmak üzere kilit alma başarısız olduğunda `undefined`
+döndürür. `withLock` işlevinden farklı olarak bu dekoratör kiralamayı
+otomatik yenilemez. Yalnızca kiralama geçerli olduğu sürece çakışan
+girişleri engeller; daha sonraki bir çağırıcı, aynı zamanlama aralığı
+içinde serbest bırakma işleminden sonra çalışabilir.
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -193,11 +198,11 @@ class ScheduledTasksService {
 }
 ```
 
-> **Bağlantı gereksinimi.** Dekoratör, kilit servisini örnek üzerinde
-> `__lockService__` özellik adıyla arar. Servisi oraya enjekte edin.
-> İsteğe bağlı olarak hata ayıklama çıktısı için `loggerModule` veya
-> `logger` enjekte edebilirsiniz; aksi durumda dekoratör console'a
-> geri döner.
+> **Bağlama (wiring) gereksinimi.** Dekoratör, kilit servisini örnek
+> (instance) üzerinde `__lockService__` özellik adı altında arar.
+> Servisi oraya enjekte edin. Hata ayıklama çıktısı için isteğe bağlı
+> olarak `loggerModule` veya `logger` enjekte edebilirsiniz; aksi
+> durumda dekoratör `console` çıktısına geri döner.
 
 `Lock`, `WithDistributedLock` için bir takma ad (alias) olarak dışa aktarılır.
 
@@ -222,8 +227,9 @@ sequenceDiagram
 
 ### Gömülü Lua betikleri {#embedded-lua-scripts}
 
-`releaseLock` ve `extendLock`, "kontrol-et-sonra-sil" / "kontrol-et-sonra-uzat"
-işlemlerini atomik hâle getirmek için Lua kullanır:
+`releaseLock` ve `extendLock`, "kontrol-et-sonra-sil" /
+"kontrol-et-sonra-uzat" işlemlerini atomik hale getirmek için Lua
+kullanır:
 
 ```lua
 -- release: only delete if I own the lock
@@ -243,48 +249,53 @@ else
 end
 ```
 
-Kilit kimliği, her edinme işleminde üretilen bir UUIDv7 değeridir. Sahiplik
-taklit edilemez. Bir sahip kilidi serbest bırakmadan çökerse, TTL anahtarın
-süresini doldurur ve başka bir edinici devralır.
+Kilit kimliği, her kilit alma işleminde üretilen bir UUIDv7 değeridir.
+Sahiplik taklit edilemez. Bir kilit sahibi serbest bırakmadan önce çökerse,
+TTL süresi anahtarı sonlandırır ve başka bir alıcı kilidi devralır.
 
 ## Hata takibi {#failure-tracking}
 
-Her işlemin, kilit adına göre anahtarlanmış (`acquire:<key>`, `release:<key>`, …)
-kendi `FailureTracker` örneği vardır (`acquireLock` için bir tane, `releaseLock`
-için bir tane, `extendLock` için bir tane ve `isLocked` / `getLockTtl` durum
-okumaları tarafından paylaşılan bir tane). Takipçi bir hata akışını sınıflandırır
-(ilk / devam eden / kalıcı / bastırma / kurtarma) ve yalnızca eşleşen düzeyde
-günlük kaydı yazar. Sonuç: çekişme altındaki tek bir gürültülü kilit,
-günlüklerinizi binlerce aynı uyarıyla doldurmaz.
+Her işlemin kendi `FailureTracker` örneği vardır (`acquireLock` için bir
+tane, `releaseLock` için bir tane, `extendLock` için bir tane ve durum
+okumaları `isLocked` / `getLockTtl` tarafından paylaşılan bir tane) ve
+bunlar kilit adına göre anahtarlanır (`acquire:<key>`, `release:<key>`, …).
+Takipçi, bir hata akışını (ilk / devam eden / kalıcı / bastırılan /
+kurtarma) sınıflandırır ve yalnızca eşleşen seviyede günlük kaydı tutar.
+Sonuç: Çekişme altındaki tek bir gürültülü kilit, günlüklerinizi binlerce
+özdeş uyarıyla doldurmaz.
 
 ## Token'lar {#tokens}
 
-| Token                              |
-| ---------------------------------- |
-| `LOCK_SERVICE_TOKEN`               |
-| `LOCK_OPTIONS_TOKEN`               |
-| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+| Token                                                                              |
+| ---------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                               |
+| `LOCK_OPTIONS_TOKEN`                                                               |
+| `LOCK_REDIS_TOKEN` (`redisClientName` aracılığıyla adlandırılmış bir Redis istemcisi bağlarken kullanılır) |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                 |
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Eşgüçlülüğün (idempotency) yeterli olduğu yerde kilit kullanmak.** Kilit
-  bir koordinasyon durumudur. İşiniz eşgüçlüyse (benzersiz kısıtlı yazma,
-  upsert vb.), kilit yerine onu tercih edin.
-- **Yavaş G/Ç (I/O) boyunca uzun süre tutulan kilitler.** Bir ağ çağrısı
-  etrafındaki 60 saniyelik bir kilit, bayatlama için 60 saniyelik bir penceredir.
-  Ya periyodik olarak uzatın (`extendLock`) ya da işi daha küçük işlemlere bölün.
-- **Manuel edinmede `try/finally` bloğunu unutmak.** `acquireLock` ile
-  `releaseLock` arasında yaşanan bir çökme, kilidi TTL dolana kadar
-  tutulmuş hâlde bırakır. Mümkün olan her yerde `withLock` kullanın.
-- **İş için çok kısa TTL.** Kilit işin ortasında sona erer; başka bir süreç
-  işi devralır; ikisi birden çalışır ve karşılıklı dışlamayı (mutual exclusion)
-  bozmuş olursunuz. TTL = (beklenen maksimum süre × 2) seçin ve gerekirse uzatın.
-- **Çok uzun TTL.** Çöken bir sahip, TTL sona erene kadar işi bloke hâlde
-  bırakır. TTL'yi kısa tutun; kalp atışı (heartbeat) üzerinde uzatın.
+- **Idempotency ile çözülebilecek yerlerde kilit kullanmak.** Kilit bir
+  koordinasyon durumudur. İşiniz idempotent ise (benzersiz kısıtlamayla
+  yazma, upsert vb.), kilit yerine bunu tercih edin.
+- **Yavaş G/Ç işlemleri boyunca uzun süre tutulan kilitler.** Bir ağ
+  çağrısını kapsayan 60 saniyelik bir kilit, bayatlama (staleness) için
+  60 saniyelik bir pencere açar. Ya periyodik olarak uzatın (`extendLock`)
+  ya da işi daha küçük işlemlere bölün.
+- **Manuel kilit almada `try/finally` kullanmayı unutmak.** `acquireLock`
+  ve `releaseLock` arasında bir çökme meydana gelirse, kilit TTL süresi
+  dolana kadar tutulur. Mümkün olan her yerde `withLock` kullanın.
+- **Yapılan iş için çok kısa TTL seçmek.** Kilit işin ortasında sona
+  erer; başka bir süreç işi devralır; ikisi birden çalışır ve karşılıklı
+  dışlamayı (mutual exclusion) bozmuş olursunuz. TTL = (beklenen azami
+  süre × 2) seçin ve gerekirse uzatın.
+- **Çok uzun TTL seçmek.** Çöken bir kilit sahibi, TTL süresi dolana
+  kadar işin engellenmesine yol açar. TTL süresini kısa tutun ve
+  kalp atışıyla (heartbeat) uzatın.
 
 ## Ayrıca bakınız {#see-also}
 
 - [`titan-scheduler`](./scheduler.mdx) — `@WithDistributedLock` ile birlikte kullanın
 - [`titan-redis`](./redis.mdx) — altta yatan istemci
-- [Dayanıklılık / Devre Kesici](../resilience/circuit-breaker.md) —
-  kilitlenen iş kararsız bir arka uca (backend) dokunduğunda kilitlerle birlikte kullanın
+- [Dayanıklılık / Devre Kesici (Circuit Breaker)](../resilience/circuit-breaker.md) —
+  kilitlenen iş kararsız bir arka uca dokunduğunda kilitlerle eşleştirin

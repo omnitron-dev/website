@@ -6,7 +6,7 @@ title: "Outils de développement"
 description: "Inspectez le conteneur à l'exécution — graphe de dépendances, performances et instantanés d'état."
 locale: "fr"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # Introspection du conteneur {#container-introspection}
@@ -58,7 +58,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

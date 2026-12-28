@@ -167,7 +167,10 @@ from a colour, a relation or a successful layout. Keep independent dimensions se
 Use `useKnowledgeNavigation` from `@omnitron-dev/prism/components/knowledge-graph`
 when navigating nested neighbourhoods (`KnowledgeLocation`,
 `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) so focus and repeated-port
-bounds stay predictable across graph transitions.
+bounds stay predictable across graph transitions. The same subpath exports
+graph-model utilities `validateKnowledgeGraph`, `projectKnowledgeGraph`,
+`incidenceGraph` and `defaultKnowledgeGraphLabels` for validating and projecting
+bounded views outside React.
 
 ## Collaborative editing, drafts and review workflows {#collaborative-editing-and-reviews}
 
@@ -186,16 +189,57 @@ collaborative editing and publication review primitives:
 - **Large articles, tables & visual math:** `createResearchArticle` /
   `createResearchArticleAsync` index large scientific manuscripts into
   source-positioned pages (`ResearchArticle`, `ResearchComparison`,
-  `createResearchQuoteMapper`), while `ResearchEditor` supports editing across
-  article pages, restructuring tables in TipTap and retaining equation drafts
-  across reindexing.
+  `createResearchQuoteMapper`, `researchArticleLimits`, `researchLimits`),
+  while `ResearchEditor` supports editing across article pages, restructuring
+  tables in TipTap and retaining equation drafts across reindexing.
 - **Discussions, suggestions & workflows:** `ResearchDiscussions`,
   `ResearchSuggestions`, `ResearchWorkflow` and `ResearchNotifications` connect
   anchored passage threads, `@`-mentions, proposed changes and multi-stage
   approval states to Titan-Lumen RPC transports.
 - **Review routes, analytics & inbox:** `ResearchRouteBuilder` edits conditional
-  nested approval routes and reviewer stages; `ResearchReviewDashboard` and
-  `ResearchReviewInsights` filter live review windows, navigate from trend bars
-  to matching documents and export authorized CSV/JSON reports
-  (`exportReviewOverview`); `ResearchNotificationCenter` and `ResearchInbox`
+  nested approval routes and reviewer stages (`createResearchRoute`,
+  `researchRouteError`); `ResearchReviewDashboard` and `ResearchReviewInsights`
+  filter live review windows, navigate from trend bars to matching documents and
+  export authorized CSV/JSON reports (`exportReviewOverview`,
+  `researchReviewMetrics`); `ResearchNotificationCenter` and `ResearchInbox`
   display personal inbox items and synchronize read receipts over Netron.
+
+```tsx
+import {
+  createResearchArticle,
+  createResearchQuoteMapper,
+  type ResearchChange,
+  type ResearchRevision,
+} from '@omnitron-dev/prism/components/research';
+import {
+  openResearchDraft,
+  ResearchDraftConflictError,
+  createResearchRoute,
+  type ResearchDraftScope,
+  type ResearchRouteDesigner,
+} from '@omnitron-dev/prism/components/research-editor';
+import { validateKnowledgeGraph, type KnowledgeGraphData } from '@omnitron-dev/prism/components/knowledge-graph';
+
+export function inspectManuscript(
+  base: ResearchRevision,
+  next: ResearchRevision,
+  changes: readonly ResearchChange[],
+  designer: ResearchRouteDesigner,
+  graph: KnowledgeGraphData,
+) {
+  const article = createResearchArticle(next.source, { documentId: 'paper-1' });
+  const quoteMapper = createResearchQuoteMapper(base, next, changes);
+  const route = createResearchRoute(designer);
+  validateKnowledgeGraph(graph); // throws on invalid entities or relation references
+  return { pages: article.pages.length, quoteMapper, route };
+}
+
+export async function loadOfflineDraft(scope: ResearchDraftScope) {
+  try {
+    return await openResearchDraft(scope);
+  } catch (err) {
+    if (err instanceof ResearchDraftConflictError) return null;
+    throw err;
+  }
+}
+```

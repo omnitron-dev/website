@@ -6,7 +6,7 @@ title: "Obsługa błędów"
 description: "Typowane błędy w komunikacji sieciowej, klasyfikacja ponowień, wzorce odzyskiwania."
 locale: "pl"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Obsługa błędów {#error-handling}
@@ -285,7 +285,7 @@ Granica błędów przechwytuje wyłącznie błędy **czasu renderowania** — b�
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ Filtruj szum — nie raportuj błędów `NOT_FOUND` ani `UNAUTHORIZED`, to nie s
 
 - **Rozgałęziaj po `code`, nie po `message`.** Komunikaty są przeznaczone dla ludzi; kody są stabilne.
 - **Wyświetlaj błędy na poziomie pól obok samych pól**; błędy na poziomie formularza nad formularzem; przejściowe błędy i błędy w tle w toastach.
-- **Podłącz `SentryMiddleware` raz** do globalnego raportowania; obsługę UI pozostaw miejscom wywołania.
+- **Podłącz `sentryMiddleware` raz** do globalnego raportowania; obsługę UI pozostaw miejscom wywołania.
 - **Łącz mechanizm retry z circuit breakerem.** Konfiguruj `RetryManager` z opcją `circuitBreaker`, aby ponowienia nie potęgowały obciążenia awariami na przeciążonym backendzie.
 - **Oznaczaj wywołania idempotentne przez `idempotent: true`.** Domyślny mechanizm ponowień w płynnym interfejsie powtarza niejednoznaczne awarie (5xx / zerwanie połączenia / timeout) tylko dla wywołań idempotentnych — mutacje pozostają bezpieczne.
 - **Respektuj `Retry-After`** przy `TOO_MANY_REQUESTS` — płynny `RetryManager` odczytuje ten nagłówek automatycznie; jeśli piszesz własną pętlę ponowień, zaimplementuj to ręcznie.

@@ -2,20 +2,20 @@
 id: "de/titan/modules/scheduler"
 slug: "/de/docs/titan/modules/scheduler"
 title: "titan-scheduler – Aufgabenplanung"
-description: "Planen Sie Cron-, Intervall- und einmalige Jobs und prüfen Sie, wie diese ausgeführt und gestoppt werden."
+description: "Planen Sie Cron-, Intervall- und einmalige Jobs und überwachen Sie deren Ausführung und Beendigung."
 locale: "de"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "6a45e2e5458d6875"
+canonicalSha256: "8303376d483c0053"
 ---
 
 # titan-scheduler {#titan-scheduler}
 
 <span class="module-badge">offiziell · @omnitron-dev/titan-scheduler</span>
 
-Cron-, Intervall- und Timeout-Job-Planung mit Auto-Discovery dekorierter
-Methoden, austauschbarer Persistenz (Memory / Redis / Datenbank),
-optionaler verteilter Koordination, Retry/Backoff pro Job,
-Parallelitätslimits, Listener-Muster und lebenszyklusbewusstem Graceful Shutdown.
+Planung von Cron-, Intervall- und Timeout-Jobs mit automatischer Erkennung
+dekorierter Methoden, austauschbarer Persistenz (In-Memory / Redis / Datenbank),
+optionaler verteilter Koordination, job-spezifischem Retry/Backoff, Parallelitätslimits,
+Listener-Muster und lebenszyklusbewusstem Graceful Shutdown.
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
@@ -23,14 +23,14 @@ pnpm add @omnitron-dev/titan-scheduler
 
 ## Wann Sie es benötigen {#when-you-need-it}
 
-- **Periodische Hintergrundaufgaben.** Bereinigungen im Cron-Stil, stündliche
-  Berichte, nächtliche Aggregationen.
-- **Intervall-Polling.** Ein externes System alle N Sekunden abfragen.
-- **Verzögerte Aktionen.** Einen einmaligen Timer N ms nach der
-  Registrierung planen.
-- **Verteilte Jobs.** Multi-Pod-Flotte, bei der eine genau einmalige
-  Ausführung erforderlich ist (kombinierbar mit [`titan-lock`](./lock.mdx) oder
-  der integrierten verteilten Koordination).
+- **Periodische Hintergrundaufgaben.** Bereinigungen im Cron-Stil, stündliche Berichte,
+  nächtliche Aggregationen.
+- **Intervall-Polling.** Abfragen eines externen Systems alle N Sekunden.
+- **Verzögerte Aktionen.** Planen eines einmaligen Timers N ms nach der
+  Registrierung.
+- **Verteilte Jobs.** Multi-Pod-Flotten, in denen eine Exactly-Once-Ausführung
+  erforderlich ist (kombinierbar mit [`titan-lock`](./lock.mdx) oder der integrierten
+  verteilten Koordination).
 
 ## Schnellstart {#quickstart}
 
@@ -83,6 +83,9 @@ registriert sie beim Scheduler.
 ### Asynchrone Konfiguration {#async-configuration}
 
 ```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+import { RedisPersistenceProvider } from '@omnitron-dev/titan-scheduler/persistence';
+
 SchedulerModule.forRootAsync({
   imports: [ConfigModule],
   useFactory: (config: ConfigService) => ({
@@ -94,8 +97,13 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-Für verteiltes (Multi-Node-)Scheduling geben Sie zusätzlich einen `lockProvider`
-an — siehe [Verteilte Koordination](#distributed-coordination) weiter unten.
+Persistenz-Provider befinden sich unter `@omnitron-dev/titan-scheduler/persistence`.
+Der Paket-Root exportiert außerdem `SchedulerMetricsService`, `SCHEDULER_EVENTS` und
+`DEFAULT_SCHEDULER_CONFIG` für die Integration von Scheduler-Telemetrie und
+Event-Listenern.
+
+Für verteiltes Scheduling (Multi-Node) geben Sie zusätzlich einen `lockProvider` an –
+siehe [Verteilte Koordination](#distributed-coordination) weiter unten.
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
 
@@ -106,24 +114,23 @@ an — siehe [Verteilte Koordination](#distributed-coordination) weiter unten.
 | `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
 | `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
 | `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
-| `retry`             | `IRetryOptions` — globale Retry-Richtlinie                                    | —             |
+| `retry`             | `IRetryOptions` – globale Retry-Richtlinie                                    | —             |
 | `maxConcurrent`     | `number`                                                                      | —             |
 | `queueSize`         | `number`                                                                      | —             |
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `debug`             | `boolean`                                                                     | —             |
-| `shutdownTimeout`   | `number` (ms) — Kulanzzeitfenster                                             | `30_000`      |
+| `shutdownTimeout`   | `number` (ms) – Kulanzzeitfenster                                             | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | —             |
-| `listeners`         | `IJobListener[]` — globale Listener                                           | —             |
-| `lockProvider`      | `ISchedulerLockProvider` — erforderlich bei `distributed.enabled` (SC-1)      | —             |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — überschreibt die integrierten Provider | —             |
+| `listeners`         | `IJobListener[]` – globale Listener                                           | —             |
+| `lockProvider`      | `ISchedulerLockProvider` – erforderlich bei `distributed.enabled` (SC-1)      | —             |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` – integrierte Provider überschreiben | —             |
 
-Während des Shutdowns gibt der Scheduler keine Ticks mehr aus und signalisiert
-laufende Jobs. In der Warteschlange stehende Jobs und ausstehende Retries werden
-abgeschlossen, ohne einen neuen Handler zu starten. Handler, die abgebaut werden
-müssen, erhalten die verbleibende Zeit von `shutdownTimeout`. Wählen Sie null
-für eine sofortige Rückkehr. Ein Handler, der den Abbruch ignoriert, läuft
-möglicherweise noch, wenn diese Frist abläuft. Sowohl `maxConcurrent` als auch
-`queueSize` begrenzen die Annahme; eine volle Warteschlange weist neue Arbeit ab.
+Während des Shutdowns gibt der Scheduler keine weiteren Ticks mehr aus und signalisiert laufenden Jobs den Abbruch.
+Jobs in der Warteschlange sowie ausstehende Retries werden abgeschlossen, ohne einen neuen Handler zu starten.
+Handler, die abgewickelt werden müssen, erhalten die verbleibende Zeit von `shutdownTimeout`.
+Wählen Sie null für eine sofortige Rückkehr. Ein Handler, der die Stornierung ignoriert, läuft möglicherweise
+auch nach Ablauf dieser Frist noch weiter. Sowohl `maxConcurrent` als auch
+`queueSize` begrenzen die Annahme; eine volle Warteschlange lehnt neue Arbeit ab.
 
 ## Dekoratoren {#decorators}
 
@@ -139,14 +146,14 @@ async refresh() { /* … */ }
 
 Optionen:
 
-| Feld            | Typ                                           |
-| --------------- | --------------------------------------------- |
-| `timezone?`     | `string`                                      |
-| `utcOffset?`    | `number`                                      |
-| `startTime?`    | `Date \| string`                              |
-| `endTime?`      | `Date \| string`                              |
-| `immediate?`    | `boolean` — einmalig beim Start ausführen     |
-| (und `IBaseJobOptions` — siehe unten) | |
+| Feld            | Typ                               |
+| --------------- | --------------------------------- |
+| `timezone?`     | `string`                          |
+| `utcOffset?`    | `number`                          |
+| `startTime?`    | `Date \| string`                  |
+| `endTime?`      | `Date \| string`                  |
+| `immediate?`    | `boolean` – einmalig beim Start ausführen |
+| (und `IBaseJobOptions` – siehe unten) | |
 
 ### `@Interval(ms, options?)` {#intervalms-options}
 
@@ -164,43 +171,41 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-Marker auf Klassenebene; optional, aber aus Gründen der Übersichtlichkeit
-empfohlen. Der Discovery-Service findet `@Cron`/`@Interval`/`@Timeout`-Methoden
-auf jeder `@Injectable()`-Klasse.
+Markierung auf Klassenebene; optional, aber zur Klarheit empfohlen. Der
+Discovery-Service findet `@Cron`/`@Interval`/`@Timeout`-Methoden in
+jeder `@Injectable()`-Klasse.
 
-### `IBaseJobOptions` — gemeinsam für alle Job-Typen {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` – für alle Job-Typen gemeinsam {#ibasejoboptions--shared-across-all-job-types}
 
-| Feld              | Typ                                                                       |
-| ----------------- | ------------------------------------------------------------------------- |
-| `name?`           | `string` — expliziter Job-Name                                            |
-| `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`               |
-| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`                 |
-| `onError?`        | `(error: Error) => void \| Promise<void>`                                 |
-| `onSuccess?`      | `(result: any) => void \| Promise<void>`                                  |
-| `disabled?`       | `boolean` — nicht automatisch starten                                     |
-| `timeout?`        | `number` (ms) — maximale Ausführungszeit                                  |
-| `persist?`        | `boolean` — im Persistenz-Provider speichern                              |
-| `metadata?`       | `Record<string, any>`                                                     |
-| `preventOverlap?` | `boolean` — gleichzeitige Ausführungen desselben Jobs ablehnen            |
+| Feld              | Typ                                                                   |
+| ----------------- | --------------------------------------------------------------------- |
+| `name?`           | `string` – expliziter Job-Name                                        |
+| `priority?`       | `JobPriority` – `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
+| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
+| `onError?`        | `(error: Error) => void \| Promise<void>`                             |
+| `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
+| `disabled?`       | `boolean` – nicht automatisch starten                                 |
+| `timeout?`        | `number` (ms) – maximale Ausführungszeit                              |
+| `persist?`        | `boolean` – im Persistenz-Provider speichern                          |
+| `metadata?`       | `Record<string, any>`                                                 |
+| `preventOverlap?` | `boolean` – gleichzeitige Ausführungen desselben Jobs ablehnen        |
 
 ### Ein Job, dessen Registrierung fehlschlägt, stoppt den Start {#a-job-that-fails-to-register-stops-the-boot}
 
-`disabled: true` ist die einzige Möglichkeit, wie ein Job stillschweigend
-fehlt — und er fehlt stillschweigend, weil Sie es so angegeben haben.
+`disabled: true` ist die einzige Möglichkeit, wie ein Job stillschweigend fehlt, und er fehlt stillschweigend,
+weil Sie es so angefordert haben.
 
-Jeder andere Registrierungsfehler löst nun beim Start eine Exception aus,
-anstatt den Job zu verwerfen. Der typische Fall ist eine Namenskollision: Zwei
-Definitionen, die denselben Namen beanspruchen, führen dazu, dass `registerJob`
-einen Konflikt auslöst — `Job with this name already exists: <name>` — während
-der Unterlegene früher ohne jede Protokollierung verworfen wurde; die Anwendung
-meldete einen erfolgreichen Start, und das erste Anzeichen war eine nächtliche
-Aufgabe, die nicht gelaufen war. Vergeben Sie eindeutige `name`-Werte für Jobs
-oder lassen Sie `name` weg, damit er automatisch abgeleitet wird.
+Jeder andere Registrierungsfehler löst nun beim Start eine Ausnahme aus, anstatt den
+Job zu verwerfen. Der realistische Fall ist eine Namenskollision: Zwei Definitionen, die denselben
+Namen beanspruchen, führen dazu, dass `registerJob` einen Konflikt auslöst – `Job with this name already
+exists: <name>` – während zuvor der Verlierer ohne jegliche Protokollierung verworfen wurde:
+Die Anwendung meldete einen erfolgreichen Start, und der erste Hinweis war eine nächtliche Aufgabe,
+die nicht ausgeführt wurde. Vergeben Sie für Jobs eindeutige `name`-Werte oder lassen Sie `name` weg,
+damit er automatisch abgeleitet wird.
 
-Dies entspricht dem Verhalten des Moduls an anderen Stellen bei
-Konfigurationen, die sonst unbemerkt fehlerhaft wären: `onStart` verweigert den
-verteilten Modus ohne Lock-Provider, anstatt jede Instanz jeden Job ausführen
-zu lassen.
+Dies entspricht dem Verhalten des Moduls an anderer Stelle bei Konfigurationen, die
+sonst stillschweigend fehlerhaft wären: `onStart` verweigert den verteilten Modus ohne einen
+Lock-Provider, anstatt jede Instanz jeden Job ausführen zu lassen.
 
 ## Enum `CronExpression` {#cronexpression-enum}
 
@@ -219,11 +224,10 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 ## `SchedulerService` {#schedulerservice}
 
-Die meisten Jobs werden deklarativ mit den oben genannten Dekoratoren
-registriert. Um einen Job **dynamisch** zur Runtime zu registrieren, injizieren
-Sie den Service und verwenden Sie `addCronJob` / `addInterval` / `addTimeout` —
-jede Methode erwartet einen `name`, das Muster, einen Handler und optionale
-Job-Optionen:
+Die meisten Jobs werden deklarativ mit den obigen Dekoratoren registriert. Um
+einen Job **dynamisch** zur Laufzeit zu registrieren, injizieren Sie den Service und verwenden
+`addCronJob` / `addInterval` / `addTimeout` – jede Methode erwartet einen `name`, das
+Muster, einen Handler und optionale Job-Optionen:
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -244,34 +248,33 @@ class JobsService {
 }
 ```
 
-| Methode                                                      | Zweck                                                         |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `addCronJob(name, expression, handler, options?)`            | Cron-Job dynamisch registrieren + planen                      |
-| `addInterval(name, ms, handler, options?)`                   | Intervall-Job registrieren + planen                           |
-| `addTimeout(name, ms, handler, options?)`                    | Einmaligen Timeout-Job registrieren + planen                  |
-| `triggerJob(name)`                                           | Job sofort ausführen (umgeht verteilten Lock)                 |
-| `stopJob(name)` / `startJob(name)`                           | Job anhand des Namens stoppen (pausieren) / neu planen        |
-| `deleteJob(name)`                                            | Job stoppen + entfernen (inklusive seines persistierten Datensatzes) |
-| `getJob(name)`                                               | Einzelnen Job anhand des Namens nachschlagen                  |
-| `getAllJobs()`                                               | Alle registrierten Jobs                                       |
-| `findJobs(filter)`                                           | Jobs filtern (`IJobFilterOptions`)                            |
-| `getMetrics()`                                               | Scheduler-Metriken (`ISchedulerMetrics \| null`)              |
-| `isRunning()`                                                | Ob der Scheduler gestartet wurde                              |
+| Methode                                                      | Zweck                                                    |
+| ------------------------------------------------------------ | -------------------------------------------------------- |
+| `addCronJob(name, expression, handler, options?)`            | Cron-Job dynamisch registrieren und planen               |
+| `addInterval(name, ms, handler, options?)`                   | Intervall-Job registrieren und planen                    |
+| `addTimeout(name, ms, handler, options?)`                    | Einmaligen Timeout-Job registrieren und planen           |
+| `triggerJob(name)`                                           | Job sofort ausführen (umgeht den verteilten Lock)        |
+| `stopJob(name)` / `startJob(name)`                           | Job anhand des Namens stoppen (pausieren) / neu planen   |
+| `deleteJob(name)`                                            | Job stoppen und entfernen (inkl. persistiertem Datensatz)|
+| `getJob(name)`                                               | Einzelnen Job anhand des Namens abrufen                  |
+| `getAllJobs()`                                               | Alle registrierten Jobs                                  |
+| `findJobs(filter)`                                           | Jobs filtern (`IJobFilterOptions`)                       |
+| `getMetrics()`                                               | Scheduler-Metriken (`ISchedulerMetrics \| null`)         |
+| `isRunning()`                                                | Ob der Scheduler gestartet wurde                         |
 
-> Jobs werden über ihren **Namen** adressiert, nicht über eine opake ID. Der
-> Lebenszyklus (`onInit` / `onStart` / `onStop`) wird vom Framework gesteuert —
-> bei über Dekoratoren definierten Jobs rufen Sie diese Methoden selten selbst
-> auf.
+> Jobs werden über ihren **Namen** (`name`) indiziert, nicht über eine opake ID. Der Lebenszyklus (`onInit` /
+> `onStart` / `onStop`) wird vom Framework gesteuert – bei per Dekorator definierten Jobs
+> rufen Sie diese Methoden nur selten selbst auf.
 
 ## Persistenz-Provider {#persistence-providers}
 
-| Provider-Klasse                 | Persistenz                                                    |
-| ------------------------------- | ------------------------------------------------------------- |
-| `InMemoryPersistenceProvider`   | Standard — behält die letzten 100 Ausführungen pro Job im Arbeitsspeicher |
-| `RedisPersistenceProvider`      | Redis-basierte Job- + Ausführungsspeicherung; übersteht Neustarts |
-| `DatabasePersistenceProvider`   | SQL-basiert; dauerhafte, transaktionale Historie              |
+| Provider-Klasse                 | Persistenz                                                   |
+| ------------------------------- | ------------------------------------------------------------ |
+| `InMemoryPersistenceProvider`   | Standard – behält die letzten 100 Ausführungen pro Job im Speicher |
+| `RedisPersistenceProvider`      | Redis-gestützte Job- und Ausführungsspeicherung; übersteht Neustarts |
+| `DatabasePersistenceProvider`   | SQL-gestützt; dauerhafte, transaktionale Historie            |
 
-`IPersistenceProvider` implementieren:
+Implementieren Sie `IPersistenceProvider`:
 
 ```typescript
 interface IPersistenceProvider {
@@ -287,23 +290,22 @@ interface IPersistenceProvider {
 
 ## Verteilte Koordination {#distributed-coordination}
 
-Für Multi-Pod-Deployments stehen zwei Wege zur Verfügung:
+Für Multi-Pod-Deployments gibt es zwei Wege:
 
 ### A) Verteilte Konfiguration auf Modulebene (SC-1) {#a-module-level-distributed-config-sc-1}
 
-Wenn `distributed.enabled` auf `true` steht, erwirbt der Scheduler vor jeder
-geplanten Auslösung einen Lock pro Ausführungsfenster, sodass eine bestimmte
-Auslösung auf **genau einem** Node läuft; die anderen Nodes überspringen sie.
-Dies erfordert einen **Lock-Provider** — ein Objekt, das
-`ISchedulerLockProvider` (`acquireLock(key, ttlMs)` /
-`releaseLock(key, lockId)`) implementiert. Übergeben Sie es als Moduloption
-`lockProvider` (oder registrieren Sie es unter `SCHEDULER_LOCK_TOKEN`). Der
-`DistributedLockService` von titan-lock ist strukturell kompatibel und kann
-direkt verwendet werden.
+Wenn `distributed.enabled` auf `true` steht, erwirbt der Scheduler vor jedem geplanten
+Auslösezeitpunkt einen Lock pro Ausführungsfenster, sodass eine gegebene Auslösung auf
+**genau einem** Node ausgeführt wird; die anderen Nodes überspringen sie. Dies erfordert einen
+**Lock-Provider** – ein Objekt, das `ISchedulerLockProvider` implementiert
+(`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`). Übergeben Sie ihn als
+Moduloption `lockProvider` (oder registrieren Sie ihn unter
+`SCHEDULER_LOCK_TOKEN`). Der `DistributedLockService` von titan-lock ist
+strukturell kompatibel und kann direkt verwendet werden.
 
-> **Fail-Fast.** Wenn `distributed.enabled` auf `true` gesetzt ist, aber kein
-> Lock-Provider verdrahtet wurde, wirft der Scheduler beim Start einen Fehler,
-> anstatt stillschweigend jeden Job auf jedem Node auszuführen.
+> **Fail-Fast.** Wenn `distributed.enabled` auf `true` gesetzt ist, aber kein Lock-Provider
+> eingebunden wurde, wirft der Scheduler beim Start eine Ausnahme, anstatt stillschweigend
+> jeden Job auf jedem Node auszuführen.
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -322,14 +324,14 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-Das Feld `distributed.lockProvider?: 'redis' | 'database'` ist lediglich ein
-hinweisendes Label, das die Art des Backing-Stores beschreibt; die eigentliche
-Koordination übernimmt die von Ihnen bereitgestellte `lockProvider`-Instanz.
-Der Scheduler hält jeden Pro-Ausführung-Lock für die gesamte `lockTTL` und gibt
-ihn nicht vorzeitig frei (sodass ein durch Clock-Skew verspäteter Node dieselbe
-Auslösung nicht erneut ausführen kann).
+Das Feld `distributed.lockProvider?: 'redis' | 'database'` ist nur eine
+hinweisende Bezeichnung, die die Art des zugrunde liegenden Speichers beschreibt; die eigentliche
+Koordination übernimmt die von Ihnen bereitgestellte `lockProvider`-Instanz. Der
+Scheduler hält jeden Lock pro Auslösung für die gesamte `lockTTL` und gibt
+ihn nicht vorzeitig frei (sodass ein Node mit nachgehender Uhrzeit dieselbe
+Auslösung nicht erneut starten kann).
 
-### B) `@WithDistributedLock` pro Job {#b-per-job-withdistributedlock}
+### B) Pro Job mit `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
 ```typescript
 import { WithDistributedLock } from '@omnitron-dev/titan-lock';
@@ -339,10 +341,10 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-Das Locking pro Job gibt Ihnen eine feinere Kontrolle (nur die dekorierten
-Jobs werden koordiniert, und der Lock wird freigegeben, sobald die Methode
-zurückkehrt); die Koordination auf Modulebene (A) deckt **jeden** Job auf
-einmal ab und hält den Lock jeder Auslösung für die gesamte `lockTTL`.
+Das Sperren pro Job bietet Ihnen eine feinere Kontrolle (nur die dekorierten Jobs werden
+koordiniert, und der Lock wird freigegeben, sobald die Methode zurückkehrt);
+die Koordination auf Modulebene (A) deckt **jeden** Job auf einmal ab und hält
+den Lock jeder Auslösung für die gesamte `lockTTL`.
 
 ## Listener {#listeners}
 
@@ -358,10 +360,10 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-Verwenden Sie Listener für eine einheitliche Observability (Metriken, Alerting,
-Audit-Trails), ohne den Rumpf jedes Jobs an Telemetrie-Belange zu koppeln.
+Verwenden Sie Listener für eine einheitliche Observability (Metriken, Alerting, Audit-Trails),
+ohne den Rumpf jedes Jobs mit Telemetrie-Logik zu koppeln.
 
-## Status- / Prioritäts-Enums {#status--priority-enums}
+## Status- und Prioritäts-Enums {#status--priority-enums}
 
 ```typescript
 // JobStatus is a const-object string union:
@@ -384,12 +386,12 @@ enum JobPriority {
 
 `SchedulerService` implementiert:
 
-- `async onInit()` — persistierte Jobs laden, Discovery für dekorierte Methoden
-  ausführen, automatisch starten, falls `enabled: true`.
-- `async onStart()` — alle registrierten Jobs aktivieren, `SCHEDULER_STARTED`
-  emittieren.
-- `async onStop()` — Intervalle / Cron stoppen, bis zu `shutdownTimeout` auf
-  den Abschluss laufender Jobs warten, Zustand persistieren.
+- `async onInit()` – lädt persistierte Jobs, führt die Discovery für dekorierte
+  Methoden durch und startet automatisch, sofern `enabled: true`.
+- `async onStart()` – aktiviert alle registrierten Jobs und emittiert
+  `SCHEDULER_STARTED`.
+- `async onStop()` – stoppt Intervalle / Cron-Jobs, wartet bis zu
+  `shutdownTimeout` auf den Abschluss laufender Jobs und persistiert den Zustand.
 
 ```mermaid
 stateDiagram-v2
@@ -423,20 +425,20 @@ stateDiagram-v2
 ## Anti-Patterns {#anti-patterns}
 
 - **Langlaufende Jobs mit kurzen Intervallen.** `@Interval(1_000)`
-  mit einem 5-s-Body staut sich auf. Setzen Sie `preventOverlap: true` oder verkürzen
-  Sie den Body.
-- **Cron-basiertes Polling für Trigger mit niedriger Latenz.** Cron hat eine
-  Auflösung von ≥ 1 s. Für Reaktionen im Subsekundenbereich verwenden Sie `titan-events` oder eine
+  mit einer 5s dauernden Ausführung staut sich auf. Setzen Sie `preventOverlap: true` oder verkürzen
+  Sie die Ausführung.
+- **Cron-basiertes Polling für Trigger mit geringer Latenz.** Cron hat eine Auflösung von ≥1s.
+  Verwenden Sie für Reaktionen im Subsekundenbereich `titan-events` oder eine
   Message Queue.
-- **Persistenz in der Produktion vergessen.** Ohne Persistenz
-  gehen Jobs bei einem Neustart verloren. Verwenden Sie `RedisPersistenceProvider` oder
+- **Vergessen der Persistenz in der Produktion.** Ohne Persistenz gehen
+  Jobs bei einem Neustart verloren. Verwenden Sie `RedisPersistenceProvider` oder
   `DatabasePersistenceProvider`.
 - **Verteilte Koordination ohne Anpassung der Lock-TTL.** Die Lock-TTL muss
-  die Worst-Case-Laufzeit des Jobs überschreiten, da sonst ein anderer Pod ihn
-  während der Ausführung übernimmt.
+  die Worst-Case-Laufzeit des Jobs überschreiten, da ihn sonst ein anderer Pod
+  mitten in der Ausführung übernimmt.
 
 ## Siehe auch {#see-also}
 
-- [`titan-lock`](./lock.mdx) — mit `@WithDistributedLock` pro Job kombinieren
+- [`titan-lock`](./lock.mdx) — pro Job mit `@WithDistributedLock` kombinieren
 - [`titan-metrics`](./metrics.mdx) — erfasst Scheduler-Metriken, wenn beide Module geladen sind
 - [`titan-health`](./health.mdx) — stellt `SchedulerHealthIndicator` bereit

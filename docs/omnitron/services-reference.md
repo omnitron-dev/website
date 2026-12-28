@@ -298,9 +298,9 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | `listContainers()` | All managed containers |
 | `getConnectionInfo({service})` | Resolved host / port / creds for a logical service |
 | `getContainerLogs({container, tail?})` | Tail one container's logs |
-| `startContainer({container})` | Start a managed container |
-| `stopContainer({container})` | Stop a managed container |
-| `removeContainer({container})` | Remove a managed container |
+| `startContainer({container, expectedContainerId?})` | Start a managed container (`ManagedContainerTarget`) |
+| `stopContainer({container, expectedContainerId?})` | Stop a managed container (`ManagedContainerTarget`) |
+| `removeContainer({container, expectedContainerId?})` | Remove a managed container (`ManagedContainerTarget`) |
 | `reviewStack` | Inspect an existing stack infrastructure for preservation without reconciling it |
 | `provisionStack` / `inspectHostServices` | Reconcile or inspect infrastructure on the executing host |
 | `observeHostStartup` | Poll selected host units without reading command lines, logs or credentials |
@@ -345,6 +345,7 @@ Log query + streaming.
 | `getLogStats()` | Per-app log size + rotation stats |
 | `getIngestionStats()` | Ingested / dropped totals and buffer depth |
 | `streamLogs({app?, level?, search?, tail?, since?})` | Last `tail` entries, oldest-first (default 100) |
+| `readLocalLaunchLogs({app, ...})` | Read local stdout/stderr launch files (`service_role`) |
 
 `omnitron logs` calls `queryLogs` or `streamLogs`. Note the
 full-text filter is `search`, not `grep`, and `streamLogs` is a
@@ -394,6 +395,7 @@ Xec and shell automation, shared by Console, CLI and local MCP. From Omnitron 0.
 | `cancelRun({runId})` | Request cancellation and await the owned execution |
 | `getRunStatus({runId})` | One run with bounded per-step output and diagnostics |
 | `listRuns({pipelineId?, limit?})` | Bounded history summaries; excludes step output and parameters |
+| `inspectPhysicalRestore({project, stack, ...})` | Inspect a physical PostgreSQL restore rehearsal and its recorded evidence |
 
 See [Xec automation](./automation.md) for execution limits, revision review, cancellation and failure recovery. A `kind: "release"` step carries a `PipelineReleaseTarget`: registered project, stack, app, producer artifact identity and package-relative compiled entry. The verified resident owner supplies the executable. Per-attempt `PipelineReleaseExecution` records keep observed installation and owner evidence separate from the saved definition. See [pinned release steps](./automation.md#execute-a-pinned-release). A child process is not a sandbox for untrusted agent code.
 
@@ -431,7 +433,7 @@ The project and stack registry exposes release checks, account operations, infra
 | Recipient routing and handoff | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
 | Placement | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
 | Release preparation | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
-| Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations` |
+| Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
 | Deployment | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
 `reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, review? })`
@@ -488,6 +490,8 @@ Encrypted secret CRUD.
 | `set({key, value})` | Encrypt and store |
 | `delete({key})` | Remove |
 | `list()` | List keys (values hidden) |
+| `generate({key, bytes?, encoding?})` | Generate and store a random secret without returning its plaintext |
+| `copy({from, to})` | Copy a secret between vault keys without exposing its plaintext |
 
 Always gated by `admin` role.
 
@@ -645,6 +649,19 @@ changes and their outcomes.
 `OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. See [Console access](./access.md) for transactions, audit and revocation.
 
 `OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. See [SSH workspace](./terminal.md) for ownership, host verification and bounded binary I/O. Both services are registered on a master; they are not application user-management APIs.
+
+## Additional daemon service methods {#additional-daemon-service-methods}
+
+| Service | Public methods |
+| --- | --- |
+| `OmnitronBackend` (3) | `status`, `controlAddress`, `startConsole` |
+| `OmnitronMetrics` (7) | `getSnapshot`, `querySeries`, `getPrometheusText`, `getStorageStatus`, `flush`, `cleanup`, `evictApp` |
+| `OmnitronOwnerRecovery` (9) | `enrollmentChallenge`, `enroll`, `begin`, `getChallenge`, `approve`, `claim`, `acknowledge`, `status`, `cancel` |
+| `OmnitronRetainedBindings` (4) | `identity`, `approve`, `apply`, `revoke` |
+| `OmnitronFlows` (13) | `catalog`, `preview`, `list`, `get`, `save`, `submitProposal`, `activate`, `deactivate`, `submitEvent`, `history`, `retryDelivery`, `notifications`, `markNotificationsRead` |
+| `OmnitronFlowReviews` (5) | `prepare`, `invite`, `revoke`, `incomingReceipt`, `deliver` |
+| `OmnitronFlowReviewPeer` (2) | `probe`, `receive` |
+| `OmnitronStudio` (18) | `list`, `thread`, `send`, `createTeam`, `configureTeam`, `addMember`, `retireMember`, `post`, `writeNote`, `flowProposal`, `teamTool`, `cancel`, `adapters`, `connectAdapter`, `nextTurn`, `heartbeat`, `finishTurn`, `disconnectAdapter` |
 
 
 ## File workspace services {#file-workspace-services}

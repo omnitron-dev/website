@@ -2,23 +2,23 @@
 id: "tr/frontend/prism/state"
 slug: "/tr/docs/frontend/prism/state"
 title: "Durum ve kalıcılık"
-description: "Yerel arayüz store'ları, kalıcı tercihler, geçişler (migrations) ve sunucu durumuyla olan sınır."
+description: "Yerel arayüz store'ları, kalıcı tercihler, geçişler ve sunucu durumu arasındaki sınır."
 locale: "tr"
 canonicalId: "frontend/prism/state"
-canonicalSha256: "98573e8437ba6b5e"
+canonicalSha256: "abd74771073f6eff"
 ---
 
 # Durum ve kalıcılık {#state-and-persistence}
 
-Store fabrikalarını `@omnitron-dev/prism/state` üzerinden içe aktarın. Bunlar Zustand'ı Immer güncellemeleri, isteğe bağlı kalıcılık (persistence) ve DevTools entegrasyonuyla sarmalar. Bu store'ları yerel arayüz durumu için kullanın. Uzak sorgu sonuçlarını ise yenileme ve geçersiz kılma kurallarının sahibi olan [Netron sorgu önbelleğinde](../netron/caching.md) tutun.
+Store fabrikalarını `@omnitron-dev/prism/state` alt yolundan içe aktarın. Bu fabrikalar Zustand'ı Immer güncellemeleri, isteğe bağlı kalıcılık ve DevTools entegrasyonuyla sarmalar. Bu store'ları yerel arayüz durumu için kullanın. Uzak sorgu sonuçlarını, yenileme ve geçersiz kılma kurallarının sahibi olan [Netron sorgu önbelleğinde](../netron/caching.md) tutun.
 
-## Store seçimi {#choose-a-store}
+## Bir store seçin {#choose-a-store}
 
-| Fabrika | Kullanım amacı | Kalıcılık |
+| Fabrika | Kullanım alanı | Kalıcılık |
 | --- | --- | --- |
-| `createUIStore(initializer, name)` | Paneller, seçimler ve geçici kontroller | Devre dışı |
-| `createPrismStore(initializer, options)` | Açık ara katman (middleware) seçimleri içeren store | `options.persist` üzerinden isteğe bağlı |
-| `createPersistedStore(initializer, name, persistOptions?)` | Sayfa yenilemelerinde korunan tercihler | Etkin; `persist` API'sini sunar |
+| `createUIStore(initializer, name)` | Paneller, seçim ve geçici kontroller | Devre dışı |
+| `createPrismStore(initializer, options)` | Açık middleware seçeneklerine sahip bir store | `options.persist` üzerinden isteğe bağlı etkinleştirme |
+| `createPersistedStore(initializer, name, persistOptions?)` | Sayfa yenilemelerinde korunan tercihler | Etkin; `persist` API'sini dışa açar |
 
 ```typescript
 import { createUIStore } from '@omnitron-dev/prism/state';
@@ -34,7 +34,7 @@ export const useSelection = createUIStore<Selection>((set) => ({
 }), 'selection');
 ```
 
-Bir bileşende mümkün olan en küçük dilimi (slice) okuyun:
+Bir bileşende mümkün olan en küçük dilimi okuyun:
 
 ```tsx
 function SelectionLabel() {
@@ -43,7 +43,7 @@ function SelectionLabel() {
 }
 ```
 
-React dışında, döndürülen store'un `getState()` ve `subscribe()` yöntemlerini kullanın. Tüketici sonlandırıldığında aboneliği sonlandırma (unsubscribe) fonksiyonunu çağırın.
+React dışında, döndürülen store'un `getState()` ve `subscribe()` yöntemlerini kullanın. Tüketici sonlandırıldığında aboneliği iptal etme işlevini çağırın. Tipli `.use.<field>()` seçici hook'larını otomatik olarak oluşturmak için herhangi bir store'u `createSelectors(store)` ile sarmalayın. `createPrismStore`, kalıcılık anahtarlarına otomatik olarak `prism-${name}` ön ekini ekler; varsayılan ayarları başlatırken `PersistedStore.initializeDefaults(defaults)` ve `getDefaultSettings()` kullanın.
 
 ## Yerleşik store'lar {#built-in-stores}
 
@@ -54,9 +54,9 @@ React dışında, döndürülen store'un `getState()` ve `subscribe()` yöntemle
 | `useUIStore` | Paylaşılan arayüz durumu |
 | `useAuthStore` | Yerel kimlik doğrulama sunum durumu |
 
-Her biri ayrıca hook olmayan bir takma ad da dışa aktarır: `settingsStore`, `themeStore`, `uiStore` ve `authStore`. Provider destekli bir uygulama için [tema kılavuzunu](./theme.md) izleyin ve `useSettingsStore` üzerinden güncelleme yapın. Tarayıcı store'undaki kimlik doğrulama durumu sunucu erişimini zorunlu kılmaz; RPC oturumları için [Netron kimlik doğrulama sağlayıcısını](../netron/auth.md) kullanın.
+Her biri ayrıca hook olmayan bir takma ad da dışa aktarır: `settingsStore`, `themeStore`, `uiStore` ve `authStore`. Sağlayıcı destekli bir uygulama için [tema kılavuzunu](./theme.md) izleyin ve `useSettingsStore` store'unu güncelleyin. Tarayıcı store'undaki kimlik doğrulama durumu sunucu erişimini zorunlu kılmaz; RPC oturumları için [Netron kimlik doğrulama sağlayıcısını](../netron/auth.md) kullanın.
 
-## Tercihleri bilinçli şekilde kalıcı hale getirme {#persist-preferences-deliberately}
+## Tercihleri bilinçli olarak kalıcı hale getirin {#persist-preferences-deliberately}
 
 ```typescript
 import { createPersistedStore } from '@omnitron-dev/prism/state';
@@ -76,14 +76,14 @@ export const usePreferences = createPersistedStore<Preferences>(
 );
 ```
 
-Kalıcı store fabrikası, erişilemeyen depolama hatalarını yakalar. Varsayılan geçiş (migration) mekanizması, adları ve temel yapıları hâlâ güncel varsayılanlarla eşleşen alanları korur. Değişen bir alan modeli açık bir geçiş gerektirir: ilkel tiplerin eşleşmesi anlamsal uyumluluğu garanti etmez.
+Kalıcı store fabrikası, kullanılamayan depolama hatalarını yakalar. Varsayılan geçişi, adları ve temel yapıları hâlâ güncel varsayılanlarla eşleşen alanları korur. Değişen bir alan modeli açık bir geçiş gerektirir: ilkel tiplerin eşleşmesi anlamsal uyumluluğu garanti etmez.
 
-`persist` yüzeyi `hasHydrated`, `rehydrate`, `clearStorage`, `onHydrate`, `onFinishHydration`, `getOptions` ve `setOptions` yöntemlerini içerir. Tercihe bağlı bir ekranı işlemeden önce hidrasyonun (hydration) tamamlandığını kontrol edin; bileşen kaldırıldığında (unmount) hidrasyon dinleyicilerini temizleyin.
+`persist` arayüzü `hasHydrated`, `rehydrate`, `clearStorage`, `onHydrate`, `onFinishHydration`, `getOptions` ve `setOptions` üyelerini içerir. Tercihe bağlı bir ekranı işlemeden önce hidrasyonu kontrol edin; bileşen kaldırıldığında hidrasyon dinleyicilerini temizleyin.
 
-Yapılandırılmış geçişler için aynı alt yol; `runMigrations`, `createVersionedStorage`, `createVersionedPersistOptions`, `createMigration`, `createRenameMigration`, `createAddFieldMigration`, `createRemoveFieldMigration` ve `createTransformMigration` öğelerini dışa aktarır. `validateMigrations` ve `getMigrationInfo`, bir geçiş zincirini incelemeye yardımcı olur. `exportSettings`, `importSettings`, `checkSettingsVersion`, `clearSettings` ve `createSettingsValidator` ise tercihlerin içe aktarılmasını ve kurtarılmasını destekler. Güncel imzalar için [API dizinine](../../reference/api-index.mdx) başvurun.
+Yapılandırılmış geçişler için aynı alt yol `runMigrations`, `createVersionedStorage`, `createVersionedPersistOptions`, `createMigration`, `createRenameMigration`, `createAddFieldMigration`, `createRemoveFieldMigration` ve `createTransformMigration` işlevlerini dışa aktarır. `validateMigrations` ve `getMigrationInfo`, bir geçiş zincirini incelemeye yardımcı olur. `exportSettings`, `importSettings`, `checkSettingsVersion`, `clearSettings` ve `createSettingsValidator` tercih içe aktarma ve kurtarma işlemlerini destekler. Her birinin güncel imzası için [API dizinine](../../reference/api-index.mdx) başvurun.
 
-## Sunucu taraflı işleme ve testler {#server-rendering-and-tests}
+## Sunucu tarafında işleme ve testler {#server-rendering-and-tests}
 
-Sunucu tarafında isteğe özel store'lar oluşturun; aksi takdirde modül düzeyinde değiştirilebilir bir store, kullanıcı durumunu istekler arasında paylaşabilir. Tarayıcı kalıcılığı yalnızca hidrasyondan sonra kullanılabilir olur. Her iki tarafta da kararlı bir başlangıç durumu işleyin, ardından kalıcı tercihleri uygulayın.
+Sunucu tarafında isteğe özel store'lar oluşturun; aksi takdirde modül düzeyinde değiştirilebilir bir store, istekler arasında kullanıcı durumunu paylaşabilir. Tarayıcı kalıcılığı yalnızca hidrasyon sonrasında kullanılabilir. Her iki tarafta da kararlı bir başlangıç durumu işleyin, ardından kalıcı tercihleri uygulayın.
 
-Başlangıç durumunu, eylemleri, sayfa yenilemeyi, sürüm yükseltmesini ve erişilemeyen depolama senaryolarını test edin. İzole depolama anahtarları kullanın ve testler arasında store'ları sıfırlayın. Kalıcı bir arayüz store'una asla parola, özel anahtar veya yetkili bir izin kararı koymayın.
+Başlangıç durumunu, eylemleri, yeniden yüklemeyi, sürüm yükseltmeyi ve kullanılamayan depolama durumunu test edin. İzole edilmiş depolama anahtarları kullanın ve testler arasında store'ları sıfırlayın. Kalıcı bir arayüz store'una asla parola, özel anahtar veya yetkili bir izin kararı koymayın.

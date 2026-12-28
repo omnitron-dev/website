@@ -6,7 +6,7 @@ title: "오류 처리"
 description: "네트워크 전반의 타입화된 오류, 재시도 분류 및 복구 패턴입니다."
 locale: "ko"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # 오류 처리 {#error-handling}
@@ -285,7 +285,7 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.
 
 - **`message`가 아니라 `code`로 분기하세요.** 메시지는 사람이 읽을 수 있도록 작성된 것이고, 코드는 안정적입니다.
 - **필드 수준 오류는 필드 옆에**, 폼 수준 오류는 폼 위에, 일시적/백그라운드 오류는 토스트로 표시하세요.
-- **전역 보고를 위해 `SentryMiddleware`를 한 번만 연결**하고, UI 처리는 호출 지점에 맡기세요.
+- **전역 보고를 위해 `sentryMiddleware`를 한 번만 연결**하고, UI 처리는 호출 지점에 맡기세요.
 - **재시도와 서킷 브레이커를 함께 사용하세요.** 문제가 있는 백엔드에 재시도가 실패 부하를 증폭시키지 않도록 `RetryManager`에 `circuitBreaker`를 구성하세요.
 - **멱등성 호출에는 `idempotent: true`를 표시하세요.** 기본 플루언트 재시도는 멱등성 호출에 대해서만 모호한 실패(5xx / 연결 재설정 / 타임아웃)를 재시도하므로 뮤테이션이 안전하게 유지됩니다.
 - **`TOO_MANY_REQUESTS`에서 `Retry-After`를 준수하세요.** 플루언트 `RetryManager`는 이를 자동으로 읽으며, 직접 재시도 루프를 작성하는 경우에는 수동으로 처리해야 합니다.

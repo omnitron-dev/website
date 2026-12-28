@@ -5,7 +5,7 @@ title: "Bileşen CLI"
 description: "Birlikte gelen CLI ile Prism bileşenlerini başlatın, inceleyin, kopyalayın ve bakımını yapın."
 locale: "tr"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # Bileşen CLI {#component-cli}
@@ -29,7 +29,7 @@ Komutlar `init`, `add`, `remove`, `list`, `diff`, `update` ve `doctor` şeklinde
 | --- | --- | --- |
 | `init` | Proje yapılandırmasını başlatır | `--defaults`, `--yes`, `--cwd` |
 | `list` | Kullanılabilir öğeleri inceler | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Seçilen öğeleri kopyalar | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | Seçilen öğeleri kopyalar | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | Yerel öğeleri kayıt defteriyle karşılaştırır | `--cwd` |
 | `update [components...]` | Kopyalanan öğeleri günceller | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | Kurulu öğeleri kaldırır | `--force`, `--yes`, `--cwd` |

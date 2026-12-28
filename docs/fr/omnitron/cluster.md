@@ -6,7 +6,7 @@ title: "Cluster + Flotte"
 description: "Omnitron multi-nœuds — élection du leader, réplication d'état et opérations sur la flotte."
 locale: "fr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Cluster + flotte {#cluster-fleet}
@@ -566,7 +566,7 @@ Un contrôleur partitionné perd son autorité utilisable lorsque le renouvellem
 - **Supprimer les lignes de bail expirées.** Cela réinitialise les époques de cloisonnement ; libérez la propriété sans supprimer son historique.
 - **Attentes de pool ou de verrou sans limite.** Configurez des délais finis d'acquisition de pool ; les opérations de bail bornent déjà les requêtes SQL et les attentes de verrou.
 - **Traiter `OmnitronSync` comme un RPC à faible latence.** Il s'agit d'une réplication par lots avec une cadence nominale d'extraction depuis le maître de 15 s. Pour une coordination inter-démons en temps réel, utilisez un RPC direct vers le service concerné.
-- **Modifier le fichier `state.json` d'un esclave en s'attendant à ce qu'il se propage.** Les esclaves dépendent en aval de la configuration du maître. Les modifications sont écrasées lors de la synchronisation suivante.
+- **Modifier le fichier `data/daemon-state.db` d'un esclave en s'attendant à ce qu'il se propage.** Les esclaves dépendent en aval de la configuration du maître. Les modifications sont écrasées lors de la synchronisation suivante.
 
 ## Voir aussi {#see-also}
 

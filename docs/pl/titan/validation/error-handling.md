@@ -3,19 +3,24 @@ sidebar_position: 3
 id: "pl/titan/validation/error-handling"
 slug: "/pl/docs/titan/validation/error-handling"
 title: "Obsługa błędów walidacji"
-description: "Co widzą klienci po nieudanej walidacji — i jak kształtować zwracany błąd."
+description: "Co widzą klienci, gdy walidacja zakończy się niepowodzeniem — oraz jak kształtować zwracane błędy."
 locale: "pl"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "5739b2e9c6766fe3"
+canonicalSha256: "48a521823c61380a"
 ---
 
 # Obsługa błędów walidacji {#validation-error-handling}
 
-Gdy walidacja zakończy się niepowodzeniem, framework rzuca wyjątek `ValidationError`. Klient otrzymuje przez sieć tę samą klasę z tym samym ładunkiem. Na tej stronie opisano zawartość tego błędu oraz sposoby dostosowywania postaci zwracanej klientowi.
+Gdy walidacja zakończy się niepowodzeniem, framework rzuca wyjątek `ValidationError`.
+Klient otrzymuje przez sieć tę samą klasę wraz z tym samym ładunkiem danych.
+Na tej stronie opisano zawartość błędu oraz sposoby dostosowywania struktury zwracanej klientowi.
 
-## Domyślna postać błędu {#default-error-shape}
+## Domyślna struktura błędu {#default-error-shape}
 
-Kanoniczny błąd `ValidationError` (z pakietu `@omnitron-dev/titan/errors`) dziedziczy po `TitanError`, więc podobnie jak inne błędy zawiera pola `code`, `httpStatus` i `details`. Poszczególne problemy walidacji znajdują się w `details.errors`, a lokalizację każdego z nich określa **`path` w postaci ciągu rozdzielonego kropkami**:
+Kanoniczna klasa `ValidationError` (z `@omnitron-dev/titan/errors`)
+dziedziczy po `TitanError`, dzięki czemu — tak jak każdy inny błąd — zawiera pola `code`, `httpStatus` i `details`.
+Problemy walidacji znajdują się w tablicy `details.errors`, a lokalizacja każdego z nich
+jest zapisana jako **łańcuch `path` rozdzielany kropkami**:
 
 ```typescript
 {
@@ -33,9 +38,16 @@ Kanoniczny błąd `ValidationError` (z pakietu `@omnitron-dev/titan/errors`) dzi
 }
 ```
 
-> Lekki błąd `ValidationError` z `@omnitron-dev/titan/validation` (używany przez `ValidationEngine`) różni się pod tym względem: w jego przypadku `code` ma wartość ciągu znaków `'VALIDATION_ERROR'`, `statusCode` wynosi `422`, a metoda `toJSON()` zwraca `{ code, message, errors }`. Oba warianty udostępniają problemy w tablicy `errors`, a nie `fields`.
+> Lekka klasa `ValidationError` z
+> `@omnitron-dev/titan/validation` (używana przez `ValidationEngine`)
+> różni się tym, że jej pole `code` to łańcuch `'VALIDATION_ERROR'`,
+> `statusCode` ma wartość `422`, a metoda `toJSON()` zwraca `{ code, message,
+> errors }`. Obie klasy udostępniają błędy w tablicy `errors`, a nie
+> `fields`.
 
-Kod statusu `422` jest zgodny z konwencją REST oznaczającą żądanie „poprawne składniowo, ale błędne semantycznie”. W przypadku żądań, których w ogóle nie da się sparsować (uszkodzony format msgpack, nieznana usługa), framework zwraca kod `400`.
+Kod statusu `422` jest zgodny z konwencją REST oznaczającą „poprawne składniowo, ale
+błędne semantycznie”. W przypadku żądań, których w ogóle nie udało się sparsować (uszkodzony
+format msgpack, nieznana usługa), framework zwraca `400`.
 
 ## Po stronie klienta {#on-the-client-side}
 
@@ -53,21 +65,36 @@ try {
 }
 ```
 
-Błąd jest zachowywany podczas przesyłania przez sieć — Netron serializuje `TitanError` i odtwarza go po stronie klienta jako tę samą klasę (hierarchia klas jest współdzielona poprzez `@omnitron-dev/netron-protocol`), dzięki czemu pola `code`, `httpStatus` oraz `details` docierają w nienaruszonej postaci.
+Błąd jest zachowywany podczas przesyłania przez sieć — Netron serializuje
+`TitanError` i odtwarza go jako instancję tej samej klasy (hierarchia jest
+współdzielona poprzez `@omnitron-dev/netron-protocol`), dzięki czemu pola `code`, `httpStatus`
+i `details` pozostają nienaruszone.
+
+:::caution{title="Pułapka dwóch klas w tym samym procesie"}
+Podczas przechwytywania błędów walidacji **wewnątrz procesu** (poza deserializacją sieciową Netron)
+`ValidationEngine`, `@Validate` oraz `@Contract` rzucają
+lekką klasę `ValidationError` z `@omnitron-dev/titan/validation` — **nie**
+podklasę `TitanError` z `@omnitron-dev/titan/errors`. Sprawdzenie
+`e instanceof ValidationError` względem klasy z `/errors` zwróci `false`
+wewnątrz procesu; należy zaimportować właściwą klasę `ValidationError` z
+`@omnitron-dev/titan/validation` albo sprawdzić warunek
+`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
+:::
 
 ## Ustrukturyzowane błędy pól {#structured-field-errors}
 
 Każdy wpis w `validationErrors` (odzwierciedlony w `details.errors`):
 
-| Pole       | Typ        | Znaczenie                                                |
-| ---------- | ---------- | -------------------------------------------------------- |
-| `path`     | `string`   | Ścieżka z kropkami do błędnego pola (`'address.zip'`)    |
-| `message`  | `string`   | Czytelny komunikat (z Zod lub nadpisany)                 |
-| `code`     | `string`   | Kod problemu Zod (`invalid_format`, `too_small`)         |
-| `expected` | `unknown?` | Oczekiwana wartość (gdy ma zastosowanie)                 |
-| `received` | `unknown?` | Otrzymana wartość (gdy ma zastosowanie)                  |
+| Pole       | Typ        | Znaczenie                                                      |
+| ---------- | ---------- | -------------------------------------------------------------- |
+| `path`     | `string`   | Ścieżka z kropkami do błędnego pola (`'address.zip'`)          |
+| `message`  | `string`   | Czytelny komunikat dla użytkownika (z Zod lub nadpisany)       |
+| `code`     | `string`   | Kod problemu Zod (`invalid_format`, `too_small`)               |
+| `expected` | `unknown?` | Oczekiwana wartość (jeśli ma zastosowanie)                     |
+| `received` | `unknown?` | Otrzymana wartość (jeśli ma zastosowanie)                      |
 
-Pole `path` powstaje przez połączenie elementów ścieżki błędu Zod znakiem `.` — zagnieżdżone pola mają więc postać np. `'address.zip'`. Formularze frontendowe mogą korzystać z niej bezpośrednio:
+Pole `path` powstaje przez połączenie ścieżki problemu z Zod za pomocą `.` — dlatego zagnieżdżone
+pola mają postać np. `'address.zip'`. Formularze po stronie frontendu mogą używać go bezpośrednio:
 
 ```typescript
 catch (e) {
@@ -90,7 +117,7 @@ const Schema = z.object({
 });
 ```
 
-Lub globalnie poprzez własną mapę błędów:
+Lub globalnie za pomocą niestandardowej mapy błędów:
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -106,9 +133,10 @@ z.setErrorMap((issue) => {
 });
 ```
 
-## Konwersja do formatów klienckich {#translating-to-client-formats}
+## Konwersja na formaty klienckie {#translating-to-client-formats}
 
-Kanoniczny błąd `ValidationError` udostępnia metody pomocnicze dla popularnych formatów oraz zapytań dotyczących konkretnych pól:
+Kanoniczna klasa `ValidationError` udostępnia metody pomocnicze dla typowych
+formatów oraz zapytań dotyczących poszczególnych pól:
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -123,16 +151,23 @@ e.hasFieldError('email');   // boolean
 e.getFieldErrors('email');  // [{ message, code }, …]
 ```
 
-(`getSimpleFormat` i `getDetailedFormat` dobrze sprawdzają się także jako zawartość ciała odpowiedzi API.)
+(`getSimpleFormat` / `getDetailedFormat` świetnie sprawdzają się również jako
+zawartość ciała odpowiedzi API.)
 
 ## Błędy walidacji a błędy domenowe {#validation-vs-domain-errors}
 
-Łatwo pomylić ze sobą dwie kategorie błędów:
+Dwie kategorie błędów łatwo ze sobą pomylić:
 
-- **`ValidationError`** — dane wejściowe nie pasują do schematu. Status 422. Klient powinien poprawić dane wejściowe.
-- **Błąd konfliktu / domenowy** — dane wejściowe pasują do schematu, ale nie można ich zastosować (adres e-mail jest już zajęty, zamówienie zostało już wysłane). Status 409, rzucany za pomocą `Errors.conflict(...)` (błąd `TitanError` z kodem `ErrorCode.CONFLICT`) lub klasy `DomainError`. Klient powinien ponowić próbę z innymi danymi lub wyświetlić komunikat domenowy.
+- **`ValidationError`** — dane wejściowe nie są zgodne ze schematem. Status
+  422. Klient powinien poprawić dane wejściowe.
+- **Konflikt / błąd domenowy** — dane wejściowe są zgodne ze schematem, ale
+  operacji nie można wykonać (adres e-mail jest już zajęty, zamówienie zostało już wysłane).
+  Status 409, rzucany za pomocą `Errors.conflict(...)` (obiekt `TitanError` z kodem
+  `ErrorCode.CONFLICT`) lub klasy `DomainError`. Klient powinien ponowić próbę z
+  innymi danymi albo wyświetlić komunikat domenowy.
 
-Wybieraj właściwy rodzaj błędu. Rzucenie `ValidationError` w sytuacji, gdy „adres e-mail jest już zajęty”, informuje klienta, że „Twój adres e-mail ma nieprawidłowy format”, co jest błędne.
+Wybierz właściwy typ błędu. Rzucenie `ValidationError` dla komunikatu „adres e-mail jest już
+zajęty” informuje klienta, że „Twój adres e-mail ma niepoprawny format”, co mija się z prawdą.
 
 ```typescript
 @Public()
@@ -146,14 +181,29 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 
 ## Antywzorce {#anti-patterns}
 
-- **Przechwytywanie `ValidationError` i ponowne rzucanie jako `Error`.** Powoduje utratę ustrukturyzowanych szczegółów; klient otrzymuje niejasny błąd 500.
-- **Ręczna walidacja w ciele metody.** Niweczy zysk wydajnościowy prekompilowanego walidatora i duplikuje schemat. Używaj `@Validate` lub `@Contract`.
-- **Zwracanie błędów walidacji jako wartości sukcesu.** Odpowiedź 200 z tablicą `errors` zmusza klienta do sprawdzania zarówno statusu HTTP, jak i ciała odpowiedzi. Rzuć błąd; pozwól frameworkowi zasygnalizować niepowodzenie.
+- **Przechwytywanie `ValidationError` i ponowne rzucanie jako `Error`.** Usuwa
+  ustrukturyzowane szczegóły; klient widzi niejasny błąd 500.
+- **Ręczna walidacja w ciele metody.** Niweczy zysk wydajnościowy
+  prekompilowanego walidatora i duplikuje
+  schemat. Użyj `@Validate` lub `@Contract`.
+- **Zwracanie błędów walidacji jako poprawnych wyników.** Odpowiedź 200
+  z tablicą `errors` zmusza klienta do sprawdzania zarówno statusu HTTP,
+  jak i ciała odpowiedzi. Rzuć błąd; pozwól frameworkowi zasygnalizować niepowodzenie.
 
 → Powrót do [Przeglądu walidacji](./overview.md).
 
-## Odrzucone przesyłanie danych HTTP {#rejected-http-uploads}
+## Odrzucone przesyłanie danych przez HTTP {#rejected-http-uploads}
 
-Natywny transport HTTP dla Node zwraca skorelowany kod `413` jeszcze przed wywołaniem usługi, gdy zadeklarowana długość lub strumieniowane ciało żądania przekracza `maxRequestSize`. Odrzuca przy tym pozostałe dane wejściowe bez przechowywania ich fragmentów. Natychmiastowe zamknięcie gniazda po wysłaniu odmowy może przerwać wciąż trwające przesyłanie danych, przez co klient zobaczy błąd `EPIPE` lub `ECONNRESET` zamiast odpowiedzi HTTP. Dlatego transport pozwala na zakończenie zarówno kierunku odpowiedzi, jak i żądania przed żądanym zamknięciem połączenia.
+Natywny transport HTTP w Node zwraca skorelowaną odpowiedź `413` jeszcze przed wywołaniem
+usługi, gdy zadeklarowana długość żądania albo strumieniowane ciało przekraczają
+`maxRequestSize`. Pozostałe dane wejściowe są odrzucane bez buforowania ich fragmentów.
+Natychmiastowe zamknięcie gniazda po wysłaniu odmowy mogłoby przerwać wciąż trwające
+przesyłanie danych, przez co klient zobaczyłby `EPIPE` lub `ECONNRESET` zamiast odpowiedzi
+HTTP. Dlatego transport pozwala na zakończenie zarówno strumienia odpowiedzi, jak i żądania
+przed wykonaniem żądanego zamknięcia połączenia.
 
-Odrzucone przesyłania danych nadal podlegają limitowi czasu `requestTimeout`; jeśli przy zwykłym wykonywaniu żądań ten limit został jawnie wyłączony, standardowy domyślny limit 30 sekund wciąż ogranicza czas usuwania odrzuconego ciała żądania. Klient, który nigdy nie dokończy wysyłania, nie może utrzymywać odrzuconego żądania przy życiu w nieskończoność. Limity przyjmowania żądań i walidacja po stronie usługi pozostają od siebie niezależne.
+Odrzucone przesyłania danych nadal podlegają ograniczeniu `requestTimeout`; jeśli podczas zwykłego wykonywania
+żądań ten limit czasu został jawnie wyłączony, standardowy domyślny limit 30 sekund
+nadal ogranicza czas opróżniania odrzuconego ciała żądania. Klient, który nigdy nie dokończy
+przesyłania, nie może utrzymywać odrzuconego żądania przy życiu w nieskończoność. Limity przyjęć
+oraz walidacja w usłudze pozostają niezależne.

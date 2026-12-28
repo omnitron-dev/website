@@ -2,24 +2,30 @@
 sidebar_position: 13
 id: "vi/omnitron/recipes"
 slug: "/vi/docs/omnitron/recipes"
-title: "Công thức mẫu"
-description: "Các giải pháp từng bước cho những mô hình đa tiến trình phổ biến."
+title: "Các công thức mẫu"
+description: "Giải pháp từng bước cho các mô hình đa tiến trình phổ biến."
 locale: "vi"
 canonicalId: "omnitron/recipes"
-canonicalSha256: "fd7e9ee1228310f4"
+canonicalSha256: "39e272ea559e8a45"
 ---
 
-# Công thức mẫu {#recipes}
+# Các công thức mẫu {#recipes}
 
-Các mẫu thiết kế sẵn dùng để sao chép và tùy chỉnh cho những mô hình vận hành thường gặp trong môi trường production. Mỗi công thức trình bày cấu trúc liên kết, cấu hình `defineSystem` hiện thực hóa mô hình đó và những điểm cần lưu ý.
+Các mẫu thiết kế có thể sao chép và điều chỉnh cho những hình thái vận hành
+thường xuyên lặp lại trong môi trường production. Mỗi công thức trình bày
+topology, cấu trúc `defineSystem` để hiện thực hóa nó và những điểm cần lưu ý
+quan trọng.
 
-Tên gọi trong các ví dụ đều mang tính tổng quát: hãy thay thế bằng tên phù hợp với nghiệp vụ của bạn.
+Tên ví dụ được đặt tổng quát xuyên suốt tài liệu: hãy thay thế cho phù hợp với
+nghiệp vụ của bạn.
 
 ## 1. Fan-in dựa trên stream (thu thập → tổng hợp → phục vụ) {#1-stream-based-fan-in-ingest--aggregate--serve}
 
-**Khi nào nên dùng:** dữ liệu thời gian thực đổ về liên tục từ nhiều nguồn bên ngoài (websocket sàn giao dịch, cảm biến IoT, API đối tác); cần được tổng hợp trước khi lưu trữ và phục vụ.
+**Khi nào nên dùng:** dữ liệu thời gian thực đổ về từ nhiều nguồn bên ngoài
+(websocket sàn giao dịch, cảm biến IoT, API đối tác); cần tổng hợp trước khi
+lưu trữ và phục vụ.
 
-### Cấu trúc liên kết {#topology}
+### Mô hình topology {#topology}
 
 ```mermaid
 flowchart LR
@@ -50,12 +56,19 @@ flowchart LR
   H -- read --> Cache
 ```
 
-Bốn `IProcessEntry`, mỗi thành phần đảm nhiệm một vai trò riêng biệt:
+Bốn `IProcessEntry`, mỗi thành phần đảm nhiệm một công việc riêng biệt:
 
-- **`collector`** — một tiến trình duy nhất giữ toàn bộ các kết nối WS ra bên ngoài và đẩy các raw tick vào một Redis stream. Chạy đơn thực thể (bạn không muốn N pod cùng mở kết nối WS tới một sàn giao dịch giống nhau).
-- **`stream-aggregator`** — đọc dữ liệu từ stream, tính toán VWAP / tổng hợp theo từng mã giao dịch, ghi vào Postgres + cache. Chạy đơn thực thể kèm consumer group giúp bạn dễ dàng mở rộng theo chiều ngang sau này bằng cách thêm thực thể.
-- **`ohlcv-aggregator`** — tạo nến giao dịch tốn nhiều CPU (5m / 1h / 1d). Cụm gồm N worker với cơ chế cân bằng tải P2C.
-- **`http`** — API đọc công khai + các trigger `@Cron` điều phối công việc tới cụm ohlcv thông qua `topology.access`.
+- **`collector`** — một tiến trình duy nhất giữ toàn bộ kết nối WS bên ngoài
+  và đẩy các tick thô vào một Redis stream. Chạy đơn thực thể (single instance)
+  (bạn không muốn N pod cùng mở kết nối WS tới cùng một sàn giao dịch).
+- **`stream-aggregator`** — tiêu thụ stream, tính toán VWAP / tổng hợp theo
+  từng mã (per-symbol roll-ups), ghi vào Postgres + cache. Dùng một thực thể
+  với consumer group cho phép bạn mở rộng theo chiều ngang về sau bằng cách
+  thêm thực thể mới.
+- **`ohlcv-aggregator`** — tạo nến (5m / 1h / 1d) tiêu tốn nhiều CPU. Nhóm
+  gồm N worker sử dụng cân bằng tải P2C.
+- **`http`** — API đọc công khai + các trigger `@Cron` điều phối công việc
+  tới pool ohlcv thông qua `topology.access`.
 
 ### `defineSystem` {#definesystem}
 
@@ -93,27 +106,46 @@ export default defineSystem({
 });
 ```
 
-Quá trình dừng (drain) diễn ra theo thứ tự ngược lại của quan hệ phụ thuộc: http ngừng nhận request trước, sau đó ohlcv hoàn tất các nến đang xử lý, tiếp theo các aggregator xử lý nốt dữ liệu còn tồn trong stream, cuối cùng collector đóng các kết nối WS.
+Quá trình rút tải (drain) diễn ra theo thứ tự phụ thuộc ngược: http ngừng nhận
+request trước, tiếp theo ohlcv hoàn tất các nến đang xử lý dở, sau đó các
+aggregator xử lý cạn stream, và cuối cùng collector đóng các kết nối WS.
 
 ### Tại sao dùng Redis streams (thay vì pub/sub)? {#why-redis-streams-not-pubsub}
 
-- **Độ bền vững** — XADD lưu trữ bền vững; các subscriber có thể ngắt kết nối và tiếp tục đọc từ ID đã ack gần nhất.
-- **Consumer groups** — nhiều pod aggregator có thể chia nhau xử lý công việc với đảm bảo giao nhận ít nhất một lần (at-least-once).
-- **Phát lại (Replay)** — dễ dàng gỡ lỗi bằng cách chạy lại aggregator từ một stream ID trước đó.
+- **Độ bền (Durability)** — XADD lưu bền vững; các subscriber có thể ngắt kết
+  nối và tiếp tục đọc lại từ id đã ack gần nhất.
+- **Consumer groups** — nhiều pod aggregator có thể chia sẻ công việc với cơ
+  chế giao nhận ít nhất một lần (at-least-once delivery).
+- **Phát lại (Replay)** — gỡ lỗi bằng cách chạy lại một aggregator từ một
+  stream id trước đó.
 
-Pub/sub hoạt động theo kiểu bắn-rồi-quên (fire-and-forget) — phù hợp để làm mới cache, nhưng không phù hợp cho dữ liệu thô mà bạn không thể để mất.
+Pub/sub hoạt động theo kiểu bắn-và-quên (fire-and-forget) — phù hợp để làm mới
+cache (cache invalidation), nhưng không phù hợp cho dữ liệu thô mà bạn không
+thể để mất.
 
 ### Những điểm cần lưu ý {#gotchas}
 
-- **Tiến trình collector đơn lẻ.** Nếu bạn mở rộng collector lên `instances: 2`, cả hai sẽ cùng kết nối tới một sàn giao dịch — kết quả là bạn sẽ chạm giới hạn tần suất (rate limit) hoặc nhận về các tick trùng lặp.
-- **Tồn đọng stream.** Nếu aggregator xử lý không kịp, XADD cuối cùng sẽ thất bại hoặc stream phình to không kiểm soát. Hãy giám sát độ dài stream (`XLEN`) và đặt giới hạn cắt bớt `MAXLEN ~` ở phía producer.
-- **Xung đột consumer-group ID khi rolling restart.** Hãy sử dụng consumer ID ổn định để quá trình cân bằng lại (rebalancing) diễn ra suôn sẻ. Omnitron tự động truyền `OMNITRON_APP_NAME` (cùng với `OMNITRON_PROJECT` / `OMNITRON_STACK` trong chế độ stack) vào mọi tiến trình được quản lý — hãy tạo consumer ID từ các biến này thay vì một giá trị ngẫu nhiên mỗi lần khởi động. (Không có biến `OMNITRON_INSTANCE_ID` cho từng thực thể; các thực thể trong pool không thể định danh riêng lẻ qua biến môi trường, đó cũng là một lý do khác để giữ các stream consumer ở dạng đơn thực thể tại đây.)
+- **Tiến trình collector đơn lẻ.** Nếu bạn scale collector lên `instances: 2`,
+  cả hai sẽ kết nối tới cùng một sàn giao dịch — bạn sẽ chạm giới hạn tần suất
+  (rate limit) hoặc nhận về các tick trùng lặp.
+- **Tồn đọng trên stream (Stream backlog).** Nếu aggregator xử lý không kịp,
+  XADD cuối cùng sẽ thất bại hoặc stream sẽ phình to không kiểm soát. Hãy giám
+  sát độ dài stream (`XLEN`) và đặt ngưỡng cắt `MAXLEN ~` ở phía producer.
+- **Xung đột ID consumer-group khi rolling restart.** Hãy sử dụng consumer ID
+  ổn định để quá trình cân bằng lại (rebalancing) diễn ra trơn tru. Omnitron
+  tiêm `OMNITRON_APP_NAME` (cùng `OMNITRON_PROJECT` / `OMNITRON_STACK` ở chế
+  độ stack) vào mọi tiến trình được quản lý — hãy suy xuất consumer id từ các
+  biến này thay vì dùng giá trị ngẫu nhiên mỗi lần khởi động. (Không có biến
+  `OMNITRON_INSTANCE_ID` riêng cho từng instance; các instance trong pool không
+  thể định danh riêng lẻ qua biến môi trường, đây cũng là một lý do khác để giữ
+  các consumer đọc stream ở dạng single-instance tại đây.)
 
-## 2. Worker pool xử lý CPU-bound với cân bằng tải P2C {#2-cpu-bound-worker-pool-with-p2c-balancing}
+## 2. Worker pool hướng CPU với cân bằng tải P2C {#2-cpu-bound-worker-pool-with-p2c-balancing}
 
-**Khi nào nên dùng:** các luồng request cần thực hiện tác vụ tốn nhiều CPU (biến đổi hình ảnh, chuyển mã video, tạo bằng chứng ZK, suy luận ML, tổng hợp nến).
+**Khi nào nên dùng:** các luồng request cần xử lý CPU nặng (biến đổi ảnh,
+chuyển mã video, tạo bằng chứng ZK, suy luận ML, tổng hợp nến).
 
-### Cấu trúc liên kết {#topology-1}
+### Mô hình topology {#topology-1}
 
 ```mermaid
 flowchart LR
@@ -151,9 +183,12 @@ processes: [
 ]
 ```
 
-Bộ cân bằng tải của trình điều phối sử dụng thuật toán **power-of-two-choices**: chọn ngẫu nhiên 2 worker và điều phối tới worker ít tải hơn. Chi phí tính toán thấp, độ cân bằng gần như tối ưu — vượt trội hơn hẳn round-robin khi tải phân bố không đều.
+Bộ cân bằng tải của orchestrator sử dụng thuật toán **power-of-two-choices**:
+chọn ngẫu nhiên 2 worker và điều phối tới worker ít tải hơn. Chi phí tính
+toán thấp nhưng đạt độ cân bằng gần tối ưu — vượt trội hơn round-robin khi tải
+bị lệch.
 
-### Gọi đến pool {#calling-the-pool}
+### Gọi tới pool {#calling-the-pool}
 
 ```typescript
 import { createToken } from '@omnitron-dev/titan/nexus';
@@ -172,17 +207,26 @@ class ImageService {
 
 ### Những điểm cần lưu ý {#gotchas-1}
 
-- **Các worker phải không lưu trạng thái (stateless) giữa các lần gọi.** Cơ chế điều phối của pool chọn bất kỳ worker nào — nếu một request lưu trạng thái trong bộ nhớ của worker để dùng cho request kế tiếp, dữ liệu sẽ bị sai lệch.
-- **Chi phí khởi động nặng trên mỗi worker.** N tiến trình fork đồng nghĩa với N bản sao của mọi module nội bộ — Sharp / Tensorflow / v.v. sẽ tiêu tốn RAM theo tỷ lệ thuận. Hãy chọn giá trị `instances` phù hợp.
-- **`topology.access` là bắt buộc.** Nếu thiếu nó, `queryInterface` trên worker service sẽ không trả về gì — tiến trình http sẽ âm thầm quay về xử lý ngay trong chính tiến trình đó và khiến bạn thắc mắc tại sao pool luôn nhàn rỗi.
+- **Worker phải phi trạng thái (stateless) giữa các lần gọi.** Việc điều phối
+  tới pool sẽ chọn bất kỳ worker nào — nếu một request lưu trạng thái trong bộ
+  nhớ của worker cho request tiếp theo, dữ liệu sẽ bị mất nhất quán.
+- **Khởi động nặng trên mỗi worker.** N tiến trình fork đồng nghĩa với N bản
+  sao của mọi module nội tiến trình — Sharp / Tensorflow / v.v. tiêu tốn RAM tỷ
+  lệ thuận theo số lượng. Hãy chọn `instances` với kích thước phù hợp.
+- **`topology.access` là bắt buộc.** Nếu thiếu nó, `queryInterface` tới
+  service của worker sẽ không trả về gì — tiến trình http âm thầm quay về xử
+  lý ngay trong tiến trình của mình và bạn sẽ tự hỏi tại sao cả pool lại nằm
+  nhàn rỗi.
 
-## 3. Tác vụ kích hoạt theo lịch được điều phối tới pool {#3-scheduler-triggered-work-dispatched-to-a-pool}
+## 3. Tác vụ kích hoạt theo lịch điều phối tới pool {#3-scheduler-triggered-work-dispatched-to-a-pool}
 
-**Khi nào nên dùng:** tác vụ CPU định kỳ (tạo nến hàng đêm, tổng hợp báo cáo, làm ấm cache trước).
+**Khi nào nên dùng:** các tác vụ CPU định kỳ (tạo nến hằng đêm, tổng hợp báo
+cáo, làm ấm cache trước).
 
-### Cấu trúc liên kết {#topology-2}
+### Mô hình topology {#topology-2}
 
-Bộ lập lịch chạy trong tiến trình http (hoặc bất kỳ tiến trình luôn bật nào); nó điều phối công việc tới một pool ngang hàng thông qua `topology`.
+Scheduler chạy trong tiến trình http (hoặc bất kỳ tiến trình luôn bật nào);
+nó điều phối công việc tới một pool đồng cấp thông qua `topology`.
 
 ```typescript
 // In the http process (which holds the scheduler):
@@ -203,20 +247,28 @@ class MarketService {
 }
 ```
 
-`@Cron` được import từ `@omnitron-dev/titan-scheduler` (một package tách biệt với các decorator lõi của `@omnitron-dev/titan`). Dạng 6 trường được minh họa ở đây có thêm trường giây ở đầu; dạng 5 trường tiêu chuẩn cũng hoạt động bình thường.
+`@Cron` được import từ `@omnitron-dev/titan-scheduler` (một package riêng biệt
+với các decorator lõi của `@omnitron-dev/titan`). Dạng 6 trường hiển thị ở
+đây bao gồm trường giây ở đầu; dạng 5 trường tiêu chuẩn cũng hoạt động bình
+thường.
 
-Mô hình: **tiến trình luôn chạy giữ lịch biểu; pool thực thi công việc.** Cách này giúp event loop của http luôn phản hồi nhanh (nó chỉ điều phối) và cô lập pool khỏi lưu lượng request trực tiếp.
+Mô hình: **các tiến trình luôn bật giữ lịch chạy; các pool thực thi công việc.**
+Giữ cho event loop của http luôn phản hồi nhanh (vì nó chỉ điều phối) và cô
+lập pool khỏi lưu lượng request trực tiếp.
 
-### Lưu ý — `instances > 1` trên máy chủ chạy bộ lập lịch {#gotcha--instances--1-on-the-scheduler-host}
+### Lưu ý — `instances > 1` trên host chạy scheduler {#gotcha--instances--1-on-the-scheduler-host}
 
-Nếu chính tiến trình http cũng chạy dưới dạng một pool (`instances: 4`), `@Cron` sẽ kích hoạt 4 lần cho mỗi nhịp. Hãy chọn một trong hai cách sau:
+Nếu chính tiến trình http cũng chạy dưới dạng pool (`instances: 4`), `@Cron` sẽ
+kích hoạt 4× cho mỗi nhịp (tick). Hãy chọn một trong hai cách:
 
-- Chạy bộ lập lịch trong một tiến trình đơn thực thể riêng biệt, hoặc
-- Dùng `titan-scheduler.persistence` kèm khóa phân tán để chỉ một thực thể duy nhất kích hoạt mỗi nhịp.
+- Chạy scheduler trong một tiến trình single-instance chuyên biệt, hoặc
+- Dùng `titan-scheduler.persistence` kèm khóa phân tán (distributed lock) để
+  chỉ có một instance thực thi mỗi nhịp.
 
 ## 4. Ứng dụng WebSocket thời gian thực song song với HTTP RPC {#4-websocket-realtime-app-alongside-http-rpc}
 
-**Khi nào nên dùng:** bất kỳ ứng dụng nào phục vụ đồng thời cả RPC dạng request/response lẫn đẩy dữ liệu trực tiếp (chat, thông báo, bảng điều khiển).
+**Khi nào nên dùng:** bất kỳ ứng dụng nào vừa phục vụ RPC dạng
+request/response vừa đẩy dữ liệu trực tiếp (chat, thông báo, dashboard).
 
 ### `defineSystem` {#definesystem-2}
 
@@ -241,9 +293,11 @@ processes: [{
 }],
 ```
 
-Một tiến trình phục vụ cả hai giao thức truyền tải; client có thể dùng giao thức phù hợp với phiên làm việc của mình. Gateway sẽ định tuyến `/api/realtime/` tới `:3005` và `/ws/` tới `:3006`.
+Một tiến trình phục vụ cả hai giao thức truyền tải; client có thể dùng giao
+thức nào phù hợp với mô hình phiên của mình. Gateway định tuyến `/api/realtime/`
+tới `:3005` và `/ws/` tới `:3006`.
 
-### Đoạn cấu hình Gateway {#gateway-snippet}
+### Đoạn cấu hình gateway {#gateway-snippet}
 
 ```nginx
 upstream realtime_backend { server ${UPSTREAM_REALTIME_HOST}:${UPSTREAM_REALTIME_PORT}; }
@@ -262,19 +316,26 @@ location /ws/ {
 }
 ```
 
-`proxy_read_timeout 7d` giúp các kết nối dài hạn tồn tại qua khoảng thời gian nhàn rỗi của gateway.
+`proxy_read_timeout 7d` giúp các kết nối tồn tại lâu không bị ngắt khi gateway
+ở trạng thái nhàn rỗi.
 
 ### Những điểm cần lưu ý {#gotchas-2}
 
-- **Xác thực trên WS** chỉ chạy trên **request upgrade** ban đầu. Đóng và mở lại kết nối WS sau khi xoay vòng token là cách an toàn nhất — đừng cố xác thực lại trên một socket đang mở.
-- **Sticky session** khi mở rộng realtime ra nhiều pod. Hãy dùng sticky LB hoặc định tuyến theo giá trị băm của user-id.
-- **Không dùng chung cổng `realtime` và `http` giữa các pod.** Kết nối WS bắt buộc phải đi đúng vào pod đang giữ socket của người dùng đó.
+- **Xác thực trên WS** chỉ chạy ở **request nâng cấp kết nối (upgrade request)**.
+  Đóng và mở lại kết nối WS sau khi xoay vòng token (token rotation) là mô
+  hình an toàn nhất — đừng cố gắng xác thực lại trên một socket đang sống.
+- **Sticky session** khi mở rộng realtime ra nhiều pod. Hãy sử dụng sticky LB
+  hoặc định tuyến theo giá trị băm của user-id.
+- **Không dùng chung cổng `realtime` và `http` giữa các pod.** WS cần đi đúng
+  tới pod đang giữ socket của người dùng.
 
-## 5. Pipeline nạp tiền / tất toán nhiều bước {#5-multi-step-deposit--settlement-pipeline}
+## 5. Pipeline nạp tiền / thanh toán nhiều bước {#5-multi-step-deposit--settlement-pipeline}
 
-**Khi nào nên dùng:** các luồng xử lý trải qua nhiều tiến trình / hệ thống bên ngoài (xử lý thanh toán, các bước chuỗi cung ứng, pipeline ML nhiều giai đoạn).
+**Khi nào nên dùng:** các quy trình trải dài qua nhiều tiến trình / hệ thống
+bên ngoài (xử lý thanh toán, các bước chuỗi cung ứng, pipeline ML nhiều giai
+đoạn).
 
-### Cấu trúc liên kết {#topology-3}
+### Mô hình topology {#topology-3}
 
 ```mermaid
 flowchart LR
@@ -320,19 +381,26 @@ processes: [
 shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
 ```
 
-Worker được đặt `critical: false` — sự vắng mặt của nó không làm sập toàn bộ daemon. Các giao dịch nạp thất bại được ghi nhận qua metrics và thử lại ở lượt kiểm tra tiếp theo.
+Worker được cấu hình `critical: false` — sự vắng mặt của nó không làm sập
+daemon. Các giao dịch nạp lỗi sẽ lộ diện qua metrics và được thử lại ở lần
+poll tiếp theo.
 
-### Tại sao cần tiến trình worker riêng biệt? {#why-a-separate-worker-process}
+### Tại sao cần một tiến trình worker riêng? {#why-a-separate-worker-process}
 
-- **Cô lập sự cố.** Một bản ghi mempool lỗi chỉ làm sập worker chứ không làm gián đoạn giao diện http.
-- **Khả năng quan sát độc lập.** Log của worker có thể lọc riêng biệt; các metric được gắn nhãn theo từng worker.
-- **Tự do khởi động lại.** Lệnh `omnitron restart deposit-worker` khởi động lại riêng worker mà không làm gián đoạn API.
+- **Cô lập sự cố (Crash isolation).** Một bản ghi mempool lỗi chỉ làm sập
+  worker, không ảnh hưởng tới bề mặt http.
+- **Khả năng quan sát độc lập.** Log của worker có thể lọc riêng biệt; metrics
+  được gắn thẻ theo từng worker.
+- **Tự do khởi động lại.** Lệnh `omnitron restart deposit-worker` khởi động lại
+  worker mà không làm gián đoạn API.
 
-## 6. Lưu trữ đối tượng kèm biến đổi hình ảnh {#6-object-storage-with-image-transforms}
+## 6. Lưu trữ đối tượng kết hợp xử lý biến đổi ảnh {#6-object-storage-with-image-transforms}
 
-**Khi nào nên dùng:** bất kỳ dịch vụ nào phục vụ tệp phương tiện do người dùng tải lên và áp dụng các phép biến đổi theo yêu cầu (thay đổi kích thước, chuyển đổi định dạng, đóng dấu bản quyền).
+**Khi nào nên dùng:** bất kỳ service nào phục vụ media do người dùng tải lên,
+áp dụng các phép biến đổi theo yêu cầu (thay đổi kích thước, chuyển đổi định
+dạng, đóng watermark).
 
-### Cấu trúc liên kết {#topology-4}
+### Mô hình topology {#topology-4}
 
 ```mermaid
 flowchart LR
@@ -395,15 +463,22 @@ processes: [{
 
 ### Những điểm cần lưu ý {#gotchas-3}
 
-- **Các route tùy chỉnh có thể đi vòng qua cơ chế xác thực RPC.** Ví dụ trên gọi tường minh `assertAccess('read')`. Đừng bỏ sót bước này — thực tế từng có rất nhiều route "xem trước công khai" làm rò rỉ dữ liệu riêng tư.
-- **`maxRequestSize: '10gb'`** là một trong số ít chỗ mà giá trị mặc định của Node không thực tế. Hãy cấu hình tường minh giá trị này.
-- **Stream dữ liệu phản hồi.** Không nạp đệm ảnh đã biến đổi vào bộ nhớ; hãy pipe trực tiếp vào `Response.body`.
+- **Các route tùy chỉnh có thể bỏ qua xác thực RPC.** Ví dụ trên gọi tường
+  minh `assertAccess('read')`. Đừng bỏ sót bước này — lịch sử có đầy rẫy
+  những route "xem trước công khai" (public preview) làm rò rỉ dữ liệu riêng
+  tư.
+- **`maxRequestSize: '10gb'`** là một trong số ít chỗ mà giá trị mặc định của
+  Node không thực tế. Hãy thiết lập nó một cách tường minh.
+- **Stream dữ liệu phản hồi.** Đừng đệm toàn bộ ảnh đã biến đổi vào bộ nhớ;
+  hãy pipe trực tiếp vào `Response.body`.
 
 ## 7. Cô lập dữ liệu theo từng tenant qua RLS {#7-per-tenant-data-isolation-via-rls}
 
-**Khi nào nên dùng:** hệ thống SaaS đa tenant, trong đó một thực thể Postgres duy nhất lưu dữ liệu cho nhiều tenant và ứng dụng tự thực thi việc cô lập.
+**Khi nào nên dùng:** ứng dụng SaaS đa người thuê (multi-tenant) nơi một
+instance Postgres chứa dữ liệu cho nhiều tenant và tầng ứng dụng thực thi
+việc cô lập.
 
-### Mô hình {#pattern}
+### Mô hình triển khai {#pattern}
 
 ```typescript
 import { defineRLSSchema, filter } from '@kysera/rls';   // re-exported by @omnitron-dev/titan-database
@@ -438,9 +513,11 @@ class UserRepository {
 }
 ```
 
-Mọi backend trong kiến trúc fan-out của bạn đều dùng **cùng một** wrapper thực thi — nhờ đó chính sách được áp dụng đồng nhất dù lời gọi đến qua http, websocket hay giao tiếp giữa các service.
+Mọi backend trong mô hình fan-out của bạn đều dùng **cùng một** lớp bọc lời
+gọi (invocation wrapper) — nhờ đó chính sách được thực thi đồng nhất bất kể
+lời gọi đi qua http, websocket hay giữa các service với nhau.
 
-### Bỏ qua RLS cho các thao tác quản trị {#bypassing-rls-for-admin-operations}
+### Bỏ qua RLS cho các tác vụ quản trị {#bypassing-rls-for-admin-operations}
 
 ```typescript
 @Public({ auth: { roles: ['admin'] } })
@@ -450,11 +527,13 @@ async listAllUsersAcrossTenants() {
 }
 ```
 
-`@BypassRLS()` được thiết kế để gây chú ý rõ ràng — nó nổi bật trong các bản diff khi review code. Hãy tìm kiếm decorator này khi thực hiện kiểm toán bảo mật.
+`@BypassRLS()` được thiết kế để nổi bật — nó hiện rõ trong các bản diff khi
+review code. Hãy tìm kiếm nó trong quá trình kiểm toán (audit).
 
 ## 8. Chế độ bảo trì tải lại nóng (hot-reload) {#8-hot-reloadable-maintenance-mode}
 
-**Khi nào nên dùng:** lịch bảo trì định kỳ, ứng phó sự cố khẩn cấp hoặc giảm tải có kiểm soát.
+**Khi nào nên dùng:** thời gian ngừng hoạt động theo lịch, ứng phó sự cố khẩn
+cấp hoặc giảm tải có kiểm soát (graceful degradation).
 
 ```mermaid
 flowchart LR
@@ -466,20 +545,28 @@ flowchart LR
   Flag -->|No| Backend["Pass through to backends"]
 ```
 
-Khối Lua của gateway (xem [Thực hành tốt nhất](./best-practices.md#reverse-proxy-with-maintenance-mode-flag-in-redis)) đọc một cờ trong Redis ở mỗi request, được lưu đệm trong 1 giây. Bật/tắt cờ này từ bất kỳ giao diện vận hành nào — CLI, ứng dụng web, hoặc trực tiếp qua `redis-cli`.
+Đối với các khung giờ bảo trì do stack quản lý, hãy dùng lệnh bảo trì tích hợp
+của stack (hoặc xuất bản `[{ "path": "/", "deny": 503 }]` thông qua
+[public ingress do host quản lý](./infrastructure.md#host-owned-public-ingress)
+để tạm giữ một tenant mà không ảnh hưởng tới các tenant khác):
 
 ```bash
-# Enable maintenance
+# Built-in stack maintenance window
+omnitron stack maintenance my-project prod on --minutes 15
+omnitron stack maintenance my-project prod off
+
+# Or flip a custom gateway Lua Redis flag directly
 redis-cli SET platform:maintenance 1
-# Disable
 redis-cli DEL platform:maintenance
 ```
 
-Không cần khởi động lại daemon, không cần cấu hình lại LB, chuyển đổi tức thì.
+Không cần khởi động lại daemon, không cần cấu hình lại LB, chuyển trạng thái
+tức thì.
 
-## 9. Bảng điều khiển vận hành định tuyến qua Onion {#9-onion-routed-operator-console}
+## 9. Console vận hành định tuyến qua mạng Onion {#9-onion-routed-operator-console}
 
-**Khi nào nên dùng:** các giao diện vận hành nhạy cảm (ứng dụng web quản trị, bảng điều khiển xử lý sự cố) không nên có DNS / TLS công khai.
+**Khi nào nên dùng:** các giao diện vận hành nhạy cảm (ứng dụng web quản trị,
+dashboard xử lý sự cố) không nên có DNS công khai / TLS.
 
 ```typescript
 infrastructure: {
@@ -498,38 +585,57 @@ infrastructure: {
 },
 ```
 
-`omnitron tor` in ra các địa chỉ `.onion` sau khi container tor khởi động xong (thường mất 30–90 giây). Các khóa được lưu trong một persistent volume; cùng một địa chỉ sẽ được giữ nguyên sau khi khởi động lại.
+`omnitron tor` in ra các địa chỉ `.onion` sau khi container tor khởi tạo xong
+(thường mất 30–90 giây). Các khóa nằm trong một persistent volume; cùng một
+địa chỉ sẽ được giữ nguyên sau khi khởi động lại.
 
-Phòng thủ theo chiều sâu — không thể thay thế cho RBAC, nhưng giúp loại bỏ hoàn toàn bề mặt vận hành khỏi tầm quét công khai.
+Phòng thủ theo chiều sâu — không thay thế cho RBAC, nhưng nó loại bỏ hoàn
+toàn bề mặt vận hành khỏi tầm quét công khai.
 
-## 10. Service mesh liên ứng dụng qua topology {#10-cross-app-service-mesh-via-topology}
+## 10. Mạng lưới tiến trình nội bộ ứng dụng qua topology {#10-cross-app-service-mesh-via-topology}
 
-**Khi nào nên dùng:** các ứng dụng cần gọi trực tiếp các service trong ứng dụng khác, thay vì chỉ giao tiếp qua hạ tầng dùng chung (cơ sở dữ liệu, hàng đợi).
+**Khi nào nên dùng:** chia tách một ứng dụng thành các tiến trình chuyên biệt
+(ví dụ: một tiến trình HTTP gateway và một worker pool có khả năng scale) để
+chúng gọi tới các service Netron của nhau mà không cần cấu hình URL hay cổng
+thủ công.
 
 ```typescript
-// app: ledger
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { access: ['PriceFeed'] },        // ← from a different app
-  // ...
-}]
-
-// app: market — exposes PriceFeed
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { expose: true },                  // ledger can now resolve it
-}]
+// apps/trading/src/bootstrap.ts — one defineSystem({ ... })
+processes: [
+  // Worker pool exposes PriceFeed inside this application's private Netron bus:
+  {
+    name: 'market-worker',
+    module: './market.module.js',
+    instances: 2,
+    topology: { expose: true },
+  },
+  // Sibling HTTP process receives a load-balanced proxy via DI:
+  {
+    name: 'http',
+    module: './http.module.js',
+    transports: { http: { port: 3000 } },
+    topology: { access: ['PriceFeed'] },
+  },
+]
 ```
 
-Ở tầng dưới, Omnitron đăng ký `PriceFeed` trên Netron bus của daemon khi `market` khởi động. Tiến trình `http` của Ledger nhận được một proxy có cân bằng tải được inject thông qua DI dưới token `createToken('topology:PriceFeed')`.
+Ở phía sau, Omnitron tạo một namespace Netron riêng và một Unix socket
+(`rpc.sock`) cho lần khởi chạy ứng dụng này. Tiến trình `http` nhận được một
+proxy cân bằng tải được tiêm qua DI dưới token `createToken('topology:PriceFeed')`.
 
-Không cần URL, không cần code service discovery, không cần DNS — hoàn toàn mang tính khai báo.
+:::note{title="Ranh giới ứng dụng"}
+`topology.expose` và `topology.access` chỉ phân giải **bên trong một lần khởi
+chạy ứng dụng duy nhất** (`ApplicationTopology` cô lập bus của từng ứng dụng —
+xem [cô lập dịch vụ theo ứng dụng](./topology.md#application-service-isolation)).
+Để gọi một service được host bởi một ứng dụng *khác*, hãy kết nối tường minh
+qua endpoint Netron HTTP/WebSocket đã cấu hình của nó (`netron.connect(...)`)
+hoặc chia sẻ dữ liệu thông qua hạ tầng.
+:::
 
-## 11. Cơ sở dữ liệu riêng cho từng ứng dụng với hạ tầng dùng chung {#11-per-app-database-with-shared-infrastructure}
+## 11. Cơ sở dữ liệu riêng cho từng ứng dụng trên hạ tầng dùng chung {#11-per-app-database-with-shared-infrastructure}
 
-**Khi nào nên dùng:** các ứng dụng cần cô lập dữ liệu mà không làm phình to hạ tầng.
+**Khi nào nên dùng:** các ứng dụng cần cô lập dữ liệu mà không muốn phát sinh
+quá nhiều hạ tầng riêng lẻ.
 
 ```jsonc
 // apps/ledger/config/default.json
@@ -551,16 +657,21 @@ Không cần URL, không cần code service discovery, không cần DNS — hoà
 }
 ```
 
-Omnitron nhận thấy cả hai khai báo `database: true`, khởi tạo một container Postgres duy nhất, tạo cơ sở dữ liệu `ledger` và cơ sở dữ liệu `media` bên trong đó, rồi truyền biến `DATABASE_URL` riêng cho từng ứng dụng với đúng tên cơ sở dữ liệu tương ứng.
+Omnitron nhận thấy cả hai khai báo `database: true`, khởi tạo một container
+Postgres duy nhất, tạo bên trong đó một cơ sở dữ liệu `ledger` và một cơ sở
+dữ liệu `media`, rồi tiêm `DATABASE_URL` riêng cho từng ứng dụng với đúng tên
+cơ sở dữ liệu tương ứng.
 
-Mỗi ứng dụng đọc `DATABASE_URL` từ biến môi trường và hoàn toàn không biết đến sự tồn tại của ứng dụng kia. Việc sao lưu có thể nhắm vào một cơ sở dữ liệu mà không ảnh hưởng đến cơ sở dữ liệu còn lại.
+Mỗi ứng dụng đọc `DATABASE_URL` từ biến môi trường và hoàn toàn không biết
+tới sự tồn tại của ứng dụng kia. Việc sao lưu (backup) có thể nhắm vào một cơ
+sở dữ liệu mà không chạm tới cơ sở dữ liệu còn lại.
 
-## 12. Hot-reload dev với các dependency workspace dùng chung {#12-dev-hot-reload-with-shared-workspace-deps}
+## 12. Hot-reload dev với các workspace dependency dùng chung {#12-dev-hot-reload-with-shared-workspace-deps}
 
-**Khi nào nên dùng:** một monorepo trong đó các ứng dụng và thư viện dùng chung được phát triển
+**Khi nào sử dụng:** một monorepo nơi các ứng dụng và thư viện dùng chung được phát triển
 cùng nhau từ mã nguồn.
 
-Sử dụng các entry point mã nguồn với đường dẫn tương đối so với cấu hình dự án:
+Sử dụng các điểm vào mã nguồn, với đường dẫn tương đối so với cấu hình dự án:
 
 ```typescript
 // omnitron.config.ts
@@ -582,35 +693,36 @@ omnitron stack start media-platform dev --working-tree
 ```
 
 Trình biên dịch bootstrap và trình đóng gói ứng dụng phải sử dụng cùng một chính sách
-phân giải gói. Các entry point TypeScript trong workspace thuộc về đồ thị import đã biên dịch,
-bao gồm cả các import tương đối và decorator của chúng. Các gói đã biên dịch trước
-và module tích hợp sẵn của Node vẫn là external. Sau đó, Esbuild theo dõi các thay đổi
-trong mã nguồn workspace được import và build lại ứng dụng bị ảnh hưởng; không cần thêm
-trình theo dõi thư viện thứ hai cho các gói export trực tiếp từ mã nguồn.
+phân giải gói. Các điểm vào workspace TypeScript thuộc về đồ thị import đã biên dịch,
+bao gồm cả các import tương đối và decorator của chúng. Các gói đã biên dịch và các
+mô-đun tích hợp sẵn của Node vẫn được giữ ở bên ngoài (external). Khi đó Esbuild sẽ
+theo dõi các thay đổi đối với mã nguồn workspace được import và build lại ứng dụng bị
+ảnh hưởng; không cần trình theo dõi thư viện thứ hai cho các gói xuất mã nguồn.
 
-Một thư viện dùng chung giữ quyền sở hữu đối với các dependency của chính nó. Nếu nó import
-một gói đã biên dịch chỉ được khai báo trong thư viện đó, bản build runtime phải giữ nguyên
-đúng cách phân giải và phiên bản đó. Các ứng dụng không nên lặp lại các dependency đó chỉ
-để làm cho entry point phát triển được đóng gói tải lên được. Các bản build cục bộ được tạo ra
-sẽ di chuyển theo bản cài đặt workspace; các bản lưu trữ phát hành sử dụng bao đóng dependency
-đã được xác minh độc lập của riêng chúng.
+Một thư viện dùng chung giữ quyền sở hữu đối với các dependency của nó. Nếu nó import
+một gói đã biên dịch chỉ được khai báo trong thư viện đó, bản build runtime phải giữ
+nguyên đúng cách phân giải và phiên bản đó. Các ứng dụng không nên lặp lại các dependency
+đó chỉ để làm cho một điểm vào dev đã đóng gói có thể nạp được. Các bản build cục bộ
+được tạo ra sẽ di chuyển cùng bản cài đặt workspace; các gói lưu hành bản phát hành
+sử dụng bao đóng dependency đã được xác minh độc lập của chúng.
 
 Các ứng dụng bootstrap sử dụng đồ thị import này. `watch.directory`, `watch.include`
 và `watch.ignore` cấu hình trình theo dõi hệ thống tệp cho các ứng dụng dựa trên lệnh;
-việc thêm thư mục vào đó không mở rộng đồ thị import của một ứng dụng bootstrap. Một gói chỉ
-export `dist` là một dependency đã biên dịch: chỉnh sửa `src` không được import của nó
-không thể tự động build lại ứng dụng tiêu thụ.
+việc thêm thư mục ở đó không mở rộng đồ thị import của một ứng dụng bootstrap. Một gói
+chỉ xuất `dist` là một dependency đã biên dịch: việc chỉnh sửa phần `src` không được
+import của nó không thể tự động build lại bên tiêu thụ.
 
-Trước khi chấp nhận một thiết lập phát triển, hãy thay đổi một thư viện dùng chung trong một
-fixture cô lập và xác minh cả việc đọc định nghĩa mới lẫn quá trình build lại ứng dụng. Một
-bản build phát hành thành công tự nó không xác minh được đường dẫn mã nguồn này. Một owner
-thường trú cũ hơn vẫn có thể dùng trình biên dịch định nghĩa không tương thích sau khi nâng cấp
-backend. Hãy kiểm tra `omnitron backend status` và đánh giá đường dẫn mã nguồn của owner đó;
-chỉ thay thế nó thông qua một quá trình chuyển đổi đã được rà soát nhằm bảo toàn các workload khác.
+Trước khi chấp nhận một thiết lập phát triển, hãy thay đổi một thư viện dùng chung trong
+một fixture cô lập và xác minh cả việc đọc định nghĩa mới lẫn việc build lại ứng dụng.
+Chỉ một bản build phát hành thành công thôi là chưa đủ để xác minh đường dẫn mã nguồn này.
+Một tiến trình chủ thường trú cũ hơn vẫn có thể dùng trình biên dịch định nghĩa không tương
+thích sau khi nâng cấp backend. Hãy kiểm tra `omnitron backend status` và thẩm định đường
+dẫn mã nguồn của tiến trình chủ đó; chỉ thay thế nó thông qua một quá trình chuyển đổi được
+rà soát nhằm bảo toàn các workload khác.
 
 ## 13. Triển khai hai cơ sở dữ liệu cho mỗi stack {#13-two-database-deploy-per-stack}
 
-**Khi nào nên dùng:** chạy môi trường dev + staging trên cùng một máy chủ mà không
+**Khi nào sử dụng:** chạy dev + staging trên cùng một máy chủ mà không
 bị xung đột.
 
 ```typescript
@@ -635,12 +747,12 @@ stacks: {
 ```
 
 Cả hai stack chạy song song với nhau. `omnitron stack start <project> dev`
-chạy stack dev; tương tự cho staging. Chúng không chia sẻ trạng thái nào với nhau.
+chạy stack dev; tương tự cho staging. Chúng không chia sẻ trạng thái với nhau.
 
 ## 14. Bộ nhận webhook song song với RPC {#14-webhook-receiver-alongside-rpc}
 
-**Khi nào nên dùng:** tích hợp với các dịch vụ bên thứ ba gửi đẩy
-sự kiện (nhà cung cấp thanh toán, nền tảng git, thông báo SaaS).
+**Khi nào sử dụng:** tích hợp với các dịch vụ bên thứ ba đẩy sự kiện
+(nhà cung cấp thanh toán, nền tảng git, thông báo SaaS).
 
 ```typescript
 processes: [{
@@ -671,13 +783,13 @@ processes: [{
 ```
 
 Mẫu thiết kế: **xác nhận nhanh, xử lý bất đồng bộ.** Các bên gửi webhook bên thứ ba
-thường hết thời gian chờ rất nhanh (thường là 5 giây); phản hồi `200 OK`
-trong vài mili-giây giúp bạn không bị đưa vào danh sách thử lại của họ.
+thường timeout rất gắt (thường là 5 giây); phản hồi `200 OK` trong vài mili-giây
+giúp bạn không bị đưa vào danh sách thử lại của họ.
 
 ## Xem thêm {#see-also}
 
-- [Thực hành tốt nhất](./best-practices.md) — các mẫu thiết kế xuất hiện
+- [Thực hành tốt nhất](./best-practices.md) — các mẫu xuất hiện
   xuyên suốt mọi công thức
 - [Cấu hình](./configuration.md) — mọi tùy chọn được sử dụng tại đây
-- [Hạ tầng](./infrastructure.md) — cấp phát khai báo
-- [Bộ điều phối](./orchestrator.md) — cách bộ điều phối vận hành tất cả những điều này
+- [Hạ tầng](./infrastructure.md) — cấp phát tài nguyên theo khai báo
+- [Trình điều phối](./orchestrator.md) — cách trình điều phối vận hành toàn bộ quy trình này

@@ -6,7 +6,7 @@ title: "エラーハンドリング"
 description: "ネットワーク越しの型付きエラー、リトライの分類、およびリカバリパターンについて説明します。"
 locale: "ja"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # エラーハンドリング {#error-handling}
@@ -285,7 +285,7 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.
 
 - **`message` ではなく `code` で分岐してください。** メッセージは人間が読むためのものであり、コードが安定した識別子です。
 - **フィールド単位のエラーはフィールドの隣に表示**し、フォーム全体のエラーはフォームの上部に、一時的またはバックグラウンドのエラーはトーストで表示してください。
-- **グローバルな報告のために `SentryMiddleware` を一度だけ組み込み**、UI の制御は呼び出し元に任せてください。
+- **グローバルな報告のために `sentryMiddleware` を一度だけ組み込み**、UI の制御は呼び出し元に任せてください。
 - **リトライとサーキットブレーカーを組み合わせてください。** 不調なバックエンドへの障害負荷をリトライが増幅しないよう、`RetryManager` に `circuitBreaker` を設定してください。
 - **べき等な呼び出しには `idempotent: true` を指定してください。** デフォルトの Fluent リトライは、曖昧な失敗（5xx / リセット / タイムアウト）についてべき等な呼び出しのみをリトライするため、ミューテーションの安全性が保たれます。
 - **`TOO_MANY_REQUESTS` の `Retry-After` を尊重してください。** Fluent な `RetryManager` はこれを自動的に読み取りますが、独自のリトライループを書く場合は手動で対応してください。

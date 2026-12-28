@@ -335,12 +335,14 @@ interface ConfigValidationError {
 For operator-friendly boot diagnostics, catch and format:
 
 ```typescript
+import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+
 try {
   await Application.create({ modules: [AppModule] });
 } catch (e) {
-  if (e?.code === 'BAD_REQUEST' && e.details?.errors) {
+  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
     console.error('Configuration is invalid:');
-    for (const err of e.details.errors) {
+    for (const err of e.details.errors as ConfigValidationError[]) {
       console.error(`  ${err.path}: ${err.message}`
         + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
     }

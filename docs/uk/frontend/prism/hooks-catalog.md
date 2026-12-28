@@ -3,17 +3,17 @@ sidebar_position: 6
 id: "uk/frontend/prism/hooks-catalog"
 slug: "/uk/docs/frontend/prism/hooks-catalog"
 title: "Каталог хуків"
-description: "48 React-хуків, які експортуються з @omnitron-dev/prism/hooks."
+description: "55 React-хуків, які експортуються з @omnitron-dev/prism/hooks."
 locale: "uk"
 canonicalId: "frontend/prism/hooks-catalog"
-canonicalSha256: "36c23d1e6d1058b1"
+canonicalSha256: "99fae4d7b3473d0f"
 ---
 
 # Каталог хуків {#hooks-catalog}
 
-`@omnitron-dev/prism/hooks` містить хуки, які використовуються компонентами
-внутрішньо та відкриті для вашого коду. Усі вони безпечні для SSR завдяки
-`useIsomorphicLayoutEffect` там, де це потрібно.
+`@omnitron-dev/prism/hooks` постачає хуки, які внутрішньо використовуються
+компонентами та відкриті для вашого коду. Усі вони безпечні для SSR завдяки
+`useIsomorphicLayoutEffect`, де це потрібно.
 
 ```tsx
 import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hooks';
@@ -23,7 +23,7 @@ import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hoo
 
 ### `useArray<T>` {#usearrayt}
 
-Реактивні операції з масивами без ручного виклику setState:
+Реактивні операції з масивами без ручного setState:
 
 ```tsx
 const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
@@ -34,33 +34,33 @@ const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
 <Button onClick={clear}>Clear</Button>
 ```
 
-Поточний масив — це `value` (а не `items`). Повертає:
+Поточним масивом є `value` (не `items`). Повертає:
 
-| Елемент | Дія |
+| Елемент | Ефект |
 | ------ | ------ |
 | `value` | Поточний масив |
 | `setValue(items)` | Замінити весь масив |
 | `push(item)` | Додати в кінець |
-| `pushMany(items)` | Додати кілька елементів у кінець |
-| `remove(itemOrPredicate)` | Видалити перше відповідне значення або елемент за предикатом |
+| `pushMany(items)` | Додати кілька елементів |
+| `remove(itemOrPredicate)` | Видалити перший збіг за значенням або предикатом |
 | `removeAt(index)` | Видалити за індексом |
 | `removeWhere(pred)` | Видалити всі елементи, що відповідають предикату |
-| `updateAt(index, item)` | Замінити елемент за індексом |
-| `updateAtPartial(index, partial)` | Об'єднати часткові зміни за індексом |
+| `updateAt(index, item)` | Замінити за індексом |
+| `updateAtPartial(index, partial)` | Об’єднати часткове оновлення за індексом |
 | `updateWhere(pred, update)` | Оновити всі елементи, що відповідають предикату |
 | `insertAt(index, item)` | Вставити за індексом |
 | `move(from, to)` | Змінити порядок |
 | `swap(a, b)` | Поміняти місцями два індекси |
 | `clear()` | Скинути до `[]` |
 | `reset()` | Скинути до початкового значення |
-| `reverse()` / `sort(cmp?)` | Перевпорядкувати на місці |
+| `reverse()` / `sort(cmp?)` | Змінити порядок на місці |
 
-Також доступні немутуючі допоміжні методи (`filter`, `find`, `findIndex`, `includes`) та
+А також немутуючі допоміжні методи (`filter`, `find`, `findIndex`, `includes`) та
 обчислювані властивості (`length`, `isEmpty`, `first`, `last`).
 
 ### `useAsync<T>` {#useasynct}
 
-Асинхронний стан, безпечний щодо життєвого циклу — коректно обробляє розмонтування під час запиту.
+Асинхронний стан, безпечний до життєвого циклу — обробляє розмонтування під час виконання запиту.
 
 ```tsx
 const { data, loading, error, execute, reset } = useAsync(
@@ -76,9 +76,9 @@ return <UserCard user={data!} />;
 ```
 
 Повертає `{ data, loading, error, execute, reset, setData, setError }`.
-Параметри: `{ initialData, immediate, onSuccess, onError }`. Якщо компонент
-розмонтовано до завершення промісу, стан не оновлюється (без попереджень про витоки). Для
-варіанту «запустив і забув» без відстеження даних дивіться `useAsyncFn`
+Параметри: `{ initialData, immediate, onSuccess, onError }`. Розмонтування
+до завершення → стан ніколи не оновлюється (без попереджень про витік пам’яті). Для
+варіанта «запустив і забув» без відстеження даних дивіться `useAsyncFn`
 (`{ execute, loading, error }`).
 
 ### `useUpdateEffect` {#useupdateeffect}
@@ -94,8 +94,7 @@ useUpdateEffect(() => {
 
 ### `useSessionStorage<T>` / `useCookies` {#usesessionstoraget--usecookies}
 
-Реактивні дзеркала сховищ. Обидва хуки повертають об'єкт (а не кортеж
-`[value, setValue]`):
+Реактивні дзеркала сховищ. Обидва повертають об’єкт (а не кортеж `[value, setValue]`):
 
 ```tsx
 const { state: draft, setState: setDraft, remove } =
@@ -109,7 +108,7 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 ```
 
 `useSessionStorage` повертає `{ state, setState, remove, hasValue }` і
-зберігає дані між перезавантаженнями в межах сесії вкладки. `useCookies(key, initialState,
+зберігається між перезавантаженнями в межах сесії вкладки. `useCookies(key, initialState,
 options)` повертає `{ state, setState, setField, resetState }` — він керує
 одним ключем cookie, а не списком. Працює в парі з `useLocalStorage` (реекспортується
 з `@omnitron-dev/prism/hooks`).
@@ -117,7 +116,8 @@ options)` повертає `{ state, setState, setField, resetState }` — ві�
 ### `useConfigFromQuery` {#useconfigfromquery}
 
 Синхронізує **конфігурацію теми** (preset / mode / primary / direction /
-density / contrast) із query-параметрами URL — для посилань на демо чи попередній перегляд, якими можна ділитися. Це не універсальний хук для стану запиту на основі схеми.
+density / contrast) із параметрами URL-запиту — для посилань на демо/перегляд,
+якими можна ділитися. Це не універсальний хук для стану запиту на основі схеми.
 
 ```tsx
 const {
@@ -136,14 +136,14 @@ const {
 const shareUrl = generateUrl({ preset: 'luxury', mode: 'dark' });
 ```
 
-Кнопки «Назад» і «Вперед» у браузері оновлюють `configFromUrl`. Щоб відображати зміни, внесені через
-панель налаштувань, передайте `{ syncToUrl: true, values: currentSettings }`. Вхідне
+Кнопки браузера «Назад» і «Вперед» оновлюють `configFromUrl`. Щоб відображати зміни, зроблені в
+панелі налаштувань, передайте `{ syncToUrl: true, values: currentSettings }`. Вхідне
 посилання, яким поділилися, має пріоритет під час монтування. Зміни зберігають інші
-query-параметри, фрагмент URL і стан історії маршрутизатора.
+параметри запиту, фрагмент URL і стан історії маршрутизатора.
 
 Розпізнавані параметри: `preset`, `mode`, `primary` (hex), `dir`, `density`,
 `contrast` (перейменування через параметр `paramNames`). Для довільного типізованого
-стану query-параметрів розбирайте `URLSearchParams` самостійно або використовуйте завантажувач маршрутизатора.
+стану запиту розбирайте `URLSearchParams` самостійно або використовуйте завантажувач маршрутизатора.
 
 ## Таймери та життєвий цикл {#timers--lifecycle}
 
@@ -158,24 +158,24 @@ const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
 `useCountdownDate(date, placeholder?)` веде зворотний відлік до певної
-мітки часу, оновлюючись щосекунди та повертаючи двозначні рядки.
+часової мітки, оновлюючись щосекунди та повертаючи двоцифрові рядки.
 `useCountdownSeconds(n)` — це зворотний відлік із ручним запуском (ідеально підходить для таймерів
-повторного надсилання OTP): він залишається на значенні `n`, доки ви не викличете `start()`.
+повторного надсилання OTP) — він залишається на значенні `n`, доки ви не викличете `start()`.
 
 ### `useThrottle<T>` {#usethrottlet}
 
-Обмежує частоту оновлення значення, що швидко змінюється, щонайбільше одним оновленням за `ms`:
+Обмежує частоту оновлення швидко змінюваного значення щонайбільше до одного оновлення за `ms`:
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
 ```
 
-Відрізняється від debounce — throttle видає початкове значення на вході, а потім
-щонайбільше одне значення за часове вікно.
+Відрізняється від debounce — throttle видає початкове значення (leading edge), а потім
+щонайбільше одне за часове вікно.
 
 ### `useOnlineStatus` {#useonlinestatus}
 
-Реактивний `navigator.onLine`. Повертає об'єкт, а не просте булеве значення:
+Реактивний `navigator.onLine`. Повертає об’єкт, а не просте булеве значення:
 
 ```tsx
 const { isOnline, isOffline, lastChanged } = useOnlineStatus();
@@ -185,11 +185,11 @@ if (isOffline) return <OfflineBanner />;
 Слухає події `online` + `offline` (безпечний для SSR через
 `useSyncExternalStore`).
 
-## Розмітка та розміри {#layout--sizing}
+## Макет і розміри {#layout--sizing}
 
 ### `useClientRect` {#useclientrect}
 
-Обмежувальний прямокутник + розміри прокрутки. Хук сам надає ref:
+Обмежувальний прямокутник + розміри прокручування. Хук надає `ref`:
 
 ```tsx
 const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>();
@@ -197,7 +197,7 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-Значення за замовчуванням дорівнюють `0` (ніколи не бувають null) й оновлюються при зміні розміру або прокрутці.
+Значення за замовчуванням дорівнюють `0` (ніколи не бувають null) і оновлюються під час зміни розміру / прокручування.
 
 ### `useWindowSize` {#usewindowsize}
 
@@ -205,7 +205,7 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 const { width, height, isMobile, isTablet, isDesktop } = useWindowSize();
 ```
 
-Внутрішньо застосовує debounce (100 мс за замовчуванням), щоб уникнути зайвих перерендерів, і
+Має внутрішній debounce (100 мс за замовчуванням), щоб уникнути зайвих перерендерів, і
 надає булеві прапорці контрольних точок, узгоджені з MUI.
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
@@ -217,16 +217,16 @@ const { offsetTop } = useScrollOffsetTop(200);   // offsetTop is the boolean
 <TopBar elevation={offsetTop ? 4 : 0} />
 ```
 
-`useScrollPosition` повертає координати прокрутки `x` / `y` (не `scrollX` / `scrollY`),
-а також напрямок і прапорці досягнення країв. `useScrollOffsetTop(defaultValue)` повертає
-`{ offsetTop, elementRef }` — прикріпіть `elementRef`, щоб відстежувати відступ елемента
-замість фіксованого значення в пікселях.
+`useScrollPosition` повертає координати прокручування `x` / `y` (не `scrollX` / `scrollY`),
+а також напрямок + прапорці меж. `useScrollOffsetTop(defaultValue)` повертає
+`{ offsetTop, elementRef }` — прикріпіть `elementRef`, щоб відстежувати зміщення
+елемента замість фіксованого значення в пікселях.
 
 ### `useBackToTop` {#usebacktotop}
 
-Повертає стан видимості + обробник прокрутки догори. Поріг передається як
-позиційний аргумент — рядок `'NN%'` (прогрес прокрутки) або число в пікселях
-(відстань від нижнього краю); за замовчуванням `'90%'`:
+Повертає стан видимості + обробник прокручування вгору. Поріг є
+позиційним аргументом — рядок `'NN%'` (прогрес прокручування) або число в пікселях
+(відстань від низу); за замовчуванням `'90%'`:
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -244,7 +244,7 @@ const { dimensions, loading, error } = useImageDimensions(src);
 
 ### `useIntersectionObserver` {#useintersectionobserver}
 
-Хук повертає callback `ref` для прикріплення (він не приймає ref як аргумент):
+Хук повертає колбек `ref` для прикріплення (він не приймає аргумент `ref`):
 
 ```tsx
 const { ref, isIntersecting } = useIntersectionObserver({
@@ -281,8 +281,9 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 ```
 
 Функція завантаження повертає `{ items, pageInfo: { hasNextPage, endCursor } }`;
-хук об'єднує сторінки в плоский список `items` та автоматично завантажує наступну порцію, коли `sentinelRef`
-перетинає область видимості. Використовуйте обережно — для більшості застосунків звичайна пагінація зручніша за нескінченну прокрутку.
+хук об’єднує сторінки в `items` і автоматично довантажує дані, коли `sentinelRef`
+перетинає область видимості. Використовуйте помірно — для більшості застосунків пагінація
+зручніша за нескінченне прокручування.
 
 ### `useFocusTrap` {#usefocustrap}
 
@@ -305,7 +306,7 @@ const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
 
 ### `useKeyboardShortcut` {#usekeyboardshortcut}
 
-Комбінація клавіш задається об'єктом-дескриптором `{ key, ctrl?, shift?, alt?, meta? }`
+Комбінація клавіш задається об’єктом-дескриптором `{ key, ctrl?, shift?, alt?, meta? }`
 (по одному на виклик), а не рядком `'cmd+k'` чи масивом:
 
 ```tsx
@@ -317,17 +318,17 @@ useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
 useKeyboardShortcut({ key: '?', shift: true }, () => helpDrawer.open());
 ```
 
-`ctrl: true` відповідає клавіші Ctrl або Cmd. Установіть `ignoreInputs: true`, щоб вимкнути
-гарячу клавішу, коли фокус перебуває в полі input / textarea / contenteditable
-(за замовчуванням вимкнено); `enabled` повністю вмикає або вимикає слухач.
+`ctrl: true` відповідає Ctrl або Cmd. Установіть `ignoreInputs: true`, щоб пригнічувати
+спрацьовування комбінації, поки фокус перебуває в input / textarea / contenteditable
+(вимкнено за замовчуванням); `enabled` повністю перемикає слухач.
 
 ## Взаємодія {#interaction}
 
 ### `useDoubleClick` {#usedoubleclick}
 
-Розрізняє одинарний і подвійний клік (вбудована затримка, завдяки якій одинарні
+Розрізняє одинарне та подвійне натискання (вбудована затримка, тому одинарні
 кліки спрацьовують лише після завершення вікна подвійного кліку). Параметри: `click`,
-`doubleClick`, `timeout`; хук повертає єдиний обробник кліку:
+`doubleClick`, `timeout`; хук повертає один обробник кліку:
 
 ```tsx
 const handleClick = useDoubleClick({
@@ -342,7 +343,7 @@ const handleClick = useDoubleClick({
 ### `useLazyQuery` {#uselazyquery}
 
 Запускає запит на вимогу, а не під час монтування. Передайте функцію запиту;
-викликайте `query(variables)` для його виконання:
+викличте `query(variables)` для його виконання:
 
 ```tsx
 const { query, data, isLoading, isSuccess } = useLazyQuery(
@@ -358,10 +359,10 @@ const { query, data, isLoading, isSuccess } = useLazyQuery(
 ```
 
 Повертає `{ data, error, isLoading, isSuccess, isError, isCalled,
-isFetching, isRefetching, query, refetch, reset, setData }` з необов'язковими
-параметрами `cacheTime` / `staleTime` / `retry`.
+isFetching, isRefetching, query, refetch, reset, setData }` із необов’язковими параметрами
+`cacheTime` / `staleTime` / `retry`.
 
-### `useMutation` (від Prism) {#usemutation-prisms}
+### `useMutation` (у Prism) {#usemutation-prisms}
 
 ```tsx
 // useMutation(mutationFn, options) — mutationFn is the first positional arg.
@@ -379,17 +380,18 @@ const save = useMutation(
 </Button>
 ```
 
-`useMutation` із Prism повертає `{ mutate, isLoading, isSuccess, isError,
-isIdle, data, error, reset }` — оптимістичні оновлення виконуйте в `onMutate`, а відкочуйте
-їх в `onError` (окремих параметрів `optimistic`/`rollback` немає).
+`useMutation` у Prism повертає `{ mutate, isLoading, isSuccess, isError,
+isIdle, data, error, reset }` — оптимістичні оновлення виконуйте в `onMutate`, а відкат —
+в `onError` (окремих параметрів `optimistic`/`rollback` немає).
 
-Для RPC-мутацій краще використовувати `useMutation` із
+Для RPC-мутацій віддавайте перевагу `useMutation` з
 `@omnitron-dev/netron-react` — він інтегрується з кешем.
 Версія з Prism призначена для не-RPC операцій.
 
 ### `usePopoverHover` {#usepopoverhover}
 
-Стан відкриття спливаючого вікна, керований наведенням курсора. Повертає ref тригера + обробники відкриття/закриття + якірний елемент (без готових наборів `triggerProps` / `popoverProps`):
+Керований наведенням стан відкриття спливного вікна (popover). Повертає `ref` тригера + обробники відкриття/закриття
++ якірний елемент (без наборів `triggerProps` / `popoverProps`):
 
 ```tsx
 const { open, anchorEl, onOpen, onClose, elementRef } =
@@ -406,7 +408,7 @@ const { open, anchorEl, onOpen, onClose, elementRef } =
 ### `usePasswordVisibility` {#usepasswordvisibility}
 
 Повертає `{ visible, toggle, show, hide, type }` (стан + допоміжні функції, а не
-готову кнопку). Підключіть `type` та `toggle` до власного елемента керування в полі вводу:
+готову кнопку). Підключіть `type` і `toggle` до власного декоративного елемента поля введення:
 
 ```tsx
 const { type, visible, toggle } = usePasswordVisibility();
@@ -438,19 +440,19 @@ useIsomorphicLayoutEffect(() => {
 }, [deps]);
 ```
 
-Використовуйте щоразу, коли ваш ефект потребує синхронного виконання після рендера
-за наявності SSR.
+Використовуйте щоразу, коли вашому ефекту потрібне синхронне виконання після рендерингу
+і ви застосовуєте SSR.
 
 ## Хуки, що використовуються компонентами внутрішньо {#hooks-used-internally-by-components}
 
-Вони експортуються, але зазвичай застосовуються через відповідний
+Ці хуки експортуються, але зазвичай використовуються через відповідний
 компонент:
 
 | Хук | Компонент / область |
 | ---- | --------- |
 | `useMenu` | `<Menu>` (з `@omnitron-dev/prism`) |
 | `useSnackbar` | `<Snackbar>` |
-| `useLightbox` | `<Lightbox>` — лише стан відкриття та індекс; масштабуванням керує сам компонент |
+| `useLightbox` | `<Lightbox>` — лише відкриття та індекс; керування масштабом належить самому компоненту |
 | `useChart` | `<Chart>` |
 | `usePrismContext` | `<PrismProvider>` (з `/core`) |
 | `useSettingsStore` | налаштування / режим теми / щільність (з `/state`) |
@@ -459,12 +461,12 @@ useIsomorphicLayoutEffect(() => {
 `useCarousel` навмисно відсутній у цій таблиці. Він експортує
 стан каруселі — індекс, межі, автовідтворення — для слайдера, який ви рендерите
 самостійно, і **не** керує `<Carousel>`: цей компонент зберігає
-власну копію того самого стану та не приймає контрольованих пропсів, тому жодні
-дії з хуком не зможуть ним керувати. Використовуйте або одне, або інше.
+власну копію того самого стану й не приймає контрольованих пропсів, тому жодні ваші дії
+з хуком не зможуть його перемістити. Використовуйте або одне, або інше.
 
 Темний режим керується через `useSettingsStore` (`mode`, `setMode`,
-`toggleMode`) — хука `useColorMode` не існує. `<ConfirmDialog>` та
-`<CommandPalette>` існують лише як компоненти (без парного хука `use*`).
+`toggleMode`) — хука `useColorMode` не існує. `<ConfirmDialog>` і
+`<CommandPalette>` доступні лише як компоненти (без парного хука `use*`).
 
 ## Патерни композиції {#composition-patterns}
 
@@ -496,66 +498,66 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 
 ## Також експортуються {#also-exported}
 
-Іще двадцять один хук експортується з `@omnitron-dev/prism/hooks` і не мав
-окремого опису вище. Тут наведено їхні реальні сигнатури замість вигаданих
-прикладів — мета цього розділу в тому, щоб показати, що вони існують і їх
-можна знайти, адже саме цього й бракувало.
+Інші хуки, що експортуються з `@omnitron-dev/prism/hooks`, наведені нижче разом
+із їхніми сигнатурами, щоб кожен експортований хук можна було знайти безпосередньо.
 
 ### Стан {#state}
 
-| Хук | Сигнатура | Що робить |
-| ---- | --------- | ------------ |
-| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Булеве значення з `setTrue` / `setFalse` / `toggle` — для стану відкриття й закриття, який потрібен кожному діалоговому вікну |
-| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` із частковими оновленнями, як у класового компонента |
-| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Стан множинного вибору — вибрати, зняти вибір, перемкнути, вибрати все |
-| `usePrevious` | `<T>(value: T): T \| undefined` | Значення з попереднього рендера |
-| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Копіювання з прапорцем `copied`, який скидається автоматично |
+| Хук | Сигнатура | Призначення |
+| --- | --------- | ----------- |
+| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Логічне значення з методами `setTrue` / `setFalse` / `toggle` — для стану відкриття/закриття, потрібного кожному діалоговому вікну |
+| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` із частковими оновленнями, як у класовому компоненті |
+| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Стан множинного вибору — вибір, скасування вибору, перемикання, вибір усіх елементів |
+| `usePrevious` | `<T>(value: T): T \| undefined` | Значення з попереднього рендеру |
+| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Копіювання з прапорцем `copied`, який автоматично скидається |
 
 ### Таймери та життєвий цикл {#timers-and-lifecycle}
 
-| Хук | Сигнатура | Що робить |
-| ---- | --------- | ------------ |
+| Хук | Сигнатура | Призначення |
+| --- | --------- | ----------- |
 | `useCountdown` | `(options: UseCountdownOptions)` | Зворотний відлік від заданої тривалості; див. також `useCountdownDate` / `useCountdownSeconds` вище |
-| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout`, що витримує зміну функції зворотного виклику та очищається під час розмонтування |
-| `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Застосовує debounce до виклику, тоді як `useDebounce` застосовує debounce до значення |
-| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number)` | Аналог `useThrottle` для функцій зворотного виклику |
-| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval`, що витримує зміну функції зворотного виклику; **`null` призупиняє його**, щоб не доводилося робити умовний виклик хука |
-| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Додає слухач подій і видаляє його під час розмонтування, типізований за назвою події |
-| `useIsClient` | `(): UseIsClientReturn` | `false` під час SSR і першого рендера, `true` надалі — захист для гідратації |
-| `useMounted` | `(): UseMountedReturn` | Показує, чи компонент досі змонтований — для перевірки перед завершенням асинхронних операцій |
-| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect`, що пропускає перший рендер |
+| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout`, який коректно обробляє зміну колбеку та очищується при розмонтуванні |
+| `useDebounce` | `<T>(value: T, delay = 500): T` | Усуває деренчання реактивного значення й передає його лише після `delay` мс тиші |
+| `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Застосовує debounce до виклику функції, тоді як `useDebounce` — до значення |
+| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number)` | Аналог `useThrottle` для колбеків |
+| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval`, який коректно обробляє зміну колбеку; **`null` призупиняє його**, тож не доводиться використовувати умовний хук |
+| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Додає слухач подій і видаляє його при розмонтуванні, типізований за назвою події |
+| `useIsClient` | `(): UseIsClientReturn` | Повертає `false` під час SSR і першого рендеру, а потім `true` — захист для гідратації |
+| `useMounted` | `(): UseMountedReturn` | Показує, чи компонент усе ще змонтований — для перевірки перед завершенням асинхронних операцій |
+| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect`, який пропускає перший рендер |
 
 ### Макет і розміри {#layout-and-sizing}
 
-| Хук | Сигнатура | Що робить |
-| ---- | --------- | ------------ |
+| Хук | Сигнатура | Призначення |
+| --- | --------- | ----------- |
 | `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Поточна контрольна точка (breakpoint) як одне значення |
-| `useBreakpoints` | `(): UseBreakpointsReturn` | Стан усіх контрольних точок одразу — використовуйте його, коли компонент розгалужується за кількома з них |
+| `useBreakpoints` | `(): UseBreakpointsReturn` | Стан усіх контрольних точок одразу — використовуйте, коли компонент розгалужується за кількома з них |
 | `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Те саме, але у вигляді набору булевих прапорців для розгалуження |
-| `useMediaQuery` | `(query: string): boolean` | Один медіазапит |
-| `useResponsiveQuery` | `(query: string): UseResponsiveQueryReturn` | Медіазапит із деталізованим станом збігу |
-| `useScrollLock` | `(): { lock, unlock, isLocked }` | Блокує прокручування `body` — те, що потрібно для модального вікна |
-| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop`, а також ознака того, чи варто показувати кнопку |
+| `useMediaQuery` | `(query: string): boolean` | Один медіа-запит |
+| `useResponsiveQuery` | `(query: string): UseResponsiveQueryReturn` | Медіа-запит із розкладеним станом збігу |
+| `useScrollLock` | `(): { lock, unlock, isLocked }` | Блокує прокручування body — те, що потрібно модальному вікну |
+| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` плюс індикатор того, чи слід показувати кнопку |
 | `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Розміри кількох зображень одночасно |
 
 ### Вказівник і клавіатура {#pointer-and-keyboard}
 
-| Хук | Сигнатура | Що робить |
-| ---- | --------- | ------------ |
-| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void)` | Спрацьовує, коли клік відбувається поза межами повернутого `ref` |
-| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Прив'язка (anchor) і стан відкриття для спливного блоку (popover) без окремого компонента |
-| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Клавіша Enter поверх `useKeyboardShortcut` |
-| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Клавіша Escape поверх `useKeyboardShortcut` |
+| Хук | Сигнатура | Призначення |
+| --- | --------- | ----------- |
+| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void)` | Спрацьовує, коли клік відбувається поза межами поверненого ref |
+| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Прив'язка (anchor) та стан відкриття для спливаючого вікна (popover) без окремого компонента |
+| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Натискання Enter поверх `useKeyboardShortcut` |
+| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Натискання Escape поверх `useKeyboardShortcut` |
 
 Хуки, згадані на інших сторінках — `useSnackbar`, `useLightbox`, `useCarousel`,
-`useChart`, `useMenu`, `usePrismContext`, `useLayoutContext`,
-`useSettingsStore` — експортуються з `/components`, `/core`, `/layouts` та
-`/state`, а не з `/hooks`, тому їх немає в цьому списку.
+`useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
+`useLayoutContext`, `useSettingsStore` — експортуються з `/components`,
+`/core`, `/layouts` та `/state`, а не з `/hooks`, тому їх
+немає в цьому переліку.
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
-- [Каталог компонентів](./components.md) — компоненти, що поєднуються
-  з цими хуками
-- [Форми](./forms.md) — хуки, що використовуються в патернах форм
-- [Хуки netron-react](../netron/react.md) — RPC-специфічні хуки
-  (використовуйте саме їх, а не ці, для отримання даних із бекенда Titan)
+- [Каталог компонентів](./components.md) — компоненти, що використовуються
+  разом із цими хуками
+- [Форми](./forms.md) — хуки, що застосовуються в патернах форм
+- [Хуки netron-react](../netron/react.md) — спеціалізовані хуки для RPC
+  (використовуйте саме їх, а не ці, для отримання даних із бекенду Titan)

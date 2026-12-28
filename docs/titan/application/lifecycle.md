@@ -183,7 +183,10 @@ single module (e.g. binding a third-party SDK).
 - **Throwing for retryable conditions.** A thrown error aborts
   startup. If a database is briefly unavailable at boot, you want
   `onStart` to retry with backoff (use the `computeBackoff` helper
-  in `utils/backoff`), not crash the process.
+  in `@omnitron-dev/titan/utils`), not crash the process.
+- **Standalone shutdown coordination.** When running workers outside `Application`,
+  use `LifecycleController` from `@omnitron-dev/titan/lifecycle` directly — see
+  [Graceful Shutdown](./shutdown.md#standalone-lifecycle-controller).
 - **Forgetting `onStop`.** Anything you opened in `onStart` must be
   closed in `onStop`. The framework cannot release file descriptors,
   sockets, or timer handles for you.

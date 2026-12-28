@@ -3,10 +3,10 @@ sidebar_position: 3
 id: "it/titan/application/shutdown"
 slug: "/it/docs/titan/application/shutdown"
 title: "Arresto controllato"
-description: "Arresto a fasi con garanzie di terminazione forzata."
+description: "Arresto a fasi con garanzie di uscita forzata."
 locale: "it"
 canonicalId: "titan/application/shutdown"
-canonicalSha256: "62ecab78fe7b508c"
+canonicalSha256: "f99875d408b51cd2"
 ---
 
 # Arresto controllato {#graceful-shutdown}
@@ -15,9 +15,9 @@ I sistemi in produzione devono arrestarsi in modo pulito in tre condizioni:
 
 1. L'orchestratore invia `SIGTERM` (deploy, scale-down, riavvio).
 2. L'operatore ha premuto Ctrl-C (`SIGINT`).
-3. Il supervisore dei processi segnala un ricaricamento (`SIGHUP`).
+3. Il supervisore di processo segnala un ricaricamento (`SIGHUP`).
 
-Titan gestisce tutte e tre le condizioni tramite un coordinatore di arresto a fasi che garantisce una terminazione forzata entro `gracefulShutdownTimeout`, indipendentemente dal lavoro in corso.
+Titan gestisce tutte e tre le condizioni con un coordinatore di arresto a fasi che garantisce un'uscita forzata entro `gracefulShutdownTimeout`, indipendentemente dal lavoro in corso.
 
 ## Arresto guidato dagli hook {#hook-driven-shutdown}
 
@@ -31,20 +31,22 @@ export class OrdersService implements OnStop, OnDestroy {
 }
 ```
 
-Il coordinatore di arresto esegue `onStop` nell'ordine inverso delle dipendenze, poi `onDestroy` nello stesso ordine e infine applica la garanzia finale di terminazione forzata.
+Il coordinatore di arresto esegue `onStop` in ordine inverso rispetto alle dipendenze, poi `onDestroy` nello stesso ordine, e infine attiva la garanzia finale di uscita forzata.
 
 ## Attivazione dell'arresto {#triggering-shutdown}
 
 | Origine                    | Effetto                                                     |
 | -------------------------- | ----------------------------------------------------------- |
-| `await app.stop()`         | Programmatico; reason = `ShutdownReason.Manual`             |
-| `SIGTERM`                  | Arresto standard dall'orchestratore; reason = `SIGTERM`     |
-| `SIGINT`                   | Ctrl-C; reason = `SIGINT`                                   |
-| `SIGHUP`                   | Ricaricamento; reason = `SIGHUP`                            |
-| Eccezione non catturata    | reason = `UncaughtException`                                |
-| Rejection non gestita      | reason = `UnhandledRejection`                               |
+| `await app.stop()`         | Programmatico; motivo = `ShutdownReason.Manual`             |
+| `SIGTERM`                  | Arresto standard dell'orchestratore; motivo = `SIGTERM`     |
+| `SIGINT`                   | Ctrl-C; motivo = `SIGINT`                                   |
+| `SIGHUP`                   | Ricaricamento; motivo = `SIGHUP`                            |
+| Eccezione non catturata    | motivo = `UncaughtException`                                |
+| Rejection non gestita      | motivo = `UnhandledRejection`                               |
 
-Motivi (dall'enum `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`, `SIGHUP`, `Signal`, `UncaughtException`, `UnhandledRejection`, `Timeout`, `Error`, `Reload`, `Upgrade`, `Maintenance`.
+Motivi (dall'enum `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`,
+`SIGHUP`, `Signal`, `UncaughtException`, `UnhandledRejection`,
+`Timeout`, `Error`, `Reload`, `Upgrade`, `Maintenance`.
 
 ## Opzioni di `app.stop()` {#appstop-options}
 
@@ -58,21 +60,40 @@ await app.stop({
 });
 ```
 
-Una chiamata diretta a `app.stop()` segnala sempre `ShutdownReason.Manual` agli handler dei task di arresto e all'evento `ShutdownComplete`. Le altre varianti del motivo (`SIGTERM`, `Maintenance`, …) provengono dal percorso basato su segnali o dal percorso programmatico che invoca il punto di ingresso interno `shutdown(reason)`, non da un campo `reason` su `stop()`.
+Una chiamata diretta a `app.stop()` segnala sempre `ShutdownReason.Manual`
+agli handler dei task di arresto e all'evento `ShutdownComplete`. Le varianti
+del motivo (`SIGTERM`, `Maintenance`, …) provengono dal percorso di segnale o
+programmatico che invoca l'entry point interno `shutdown(reason)`, non da un
+campo `reason` su `stop()`.
 
-Quando si chiama direttamente `app.stop({ timeout })` con un valore `timeout` finito positivo e con `force` non impostato o `false`, Titan calcola una singola scadenza monotonica (`performance.now() + timeout`) e condivide questo budget residuo tra tutte le fasi di arresto controllato: drenaggio del traffico Netron in ingresso, hook `onStop` in ordine inverso (limitati a `Math.min(remaining, hook.timeout)`), task di arresto dell'utente, teardown delle istanze DI, `onStop` e `onDestroy` dei moduli, arresto del trasporto Netron, handler di pulizia e turno finale di flush del logger. Un blocco sincrono dell'event loop che esaurisce la scadenza viene rilevato non appena il controllo ritorna; gli errori di scadenza durante il rilascio del container, il teardown dei moduli, l'arresto di Netron o la pulizia si propagano invece di essere ignorati, e gli handler di pulizia successivi non vengono avviati. Passando `force: true` si mantengono invece i timeout best-effort per singolo passaggio. L'arresto attivato da segnali continua a utilizzare `gracefulShutdownTimeout` (valore predefinito `30_000` ms).
+Quando si chiama `app.stop({ timeout })` direttamente con un `timeout` finito
+e positivo e `force` non impostato o `false`, Titan calcola una singola scadenza
+monotonica (`performance.now() + timeout`) e condivide il budget rimanente tra
+tutte le fasi dell'arresto controllato: drenaggio delle richieste Netron in
+ingresso, hook di arresto in ordine inverso (limitati a
+`Math.min(remaining, hook.timeout)`), task di arresto utente, smontaggio delle
+istanze DI, `onStop` e `onDestroy` dei moduli, arresto del trasporto Netron,
+handler di pulizia e turno finale di flush del logger. Un blocco sincrono
+dell'event loop che esaurisce la scadenza viene rilevato non appena il controllo
+ritorna; gli errori di scadenza durante la dismissione del container, lo
+smontaggio dei moduli, l'arresto di Netron o la pulizia vengono propagati anziché
+essere soppressi, e gli handler di pulizia successivi non vengono avviati.
+Passando `force: true` si mantengono i timeout best-effort per singolo passaggio.
+L'arresto guidato da segnali continua a utilizzare `gracefulShutdownTimeout`
+(predefinito `30_000` ms).
 
-## Drenaggio del lavoro di Netron {#draining-netron-work}
+## Drenaggio del lavoro Netron {#draining-netron-work}
 
-Prima del teardown dei provider, il gate in ingresso rifiuta nuove chiamate, letture/scritture di proprietà e task Netron con `SHUTTING_DOWN`. Il lavoro già ammesso rimane conteggiato fino a quando il relativo risultato o errore non è stato scritto sul trasporto. Il drenaggio ha una scadenza: non può garantire il completamento di un'operazione che si protrae oltre l'arresto.
+Prima dello smontaggio dei provider, il gate in ingresso rifiuta nuove chiamate, letture/scritture di proprietà e task Netron con `SHUTTING_DOWN`. Il lavoro già ammesso rimane conteggiato finché il suo risultato o errore non è stato scritto sul trasporto. Il drenaggio ha una scadenza; non può garantire il completamento di un'operazione che si protrae oltre l'arresto.
 
-Se una connessione si interrompe prima, i chiamanti in attesa ricevono `TransportLostError` con l'ID del pacchetto invece di attendere il timeout della richiesta. Una risposta persa non rivela se una mutazione sia stata confermata. Netron non la riesegue automaticamente: riconciliate tramite ID dell'operazione o stato e ritentate solo in base a un contratto di idempotenza definito dall'applicazione.
+Se una connessione cade prima, i chiamanti in attesa ricevono `TransportLostError` con l'ID del pacchetto invece di attendere il timeout della richiesta. Una risposta persa non rivela se una mutazione sia stata confermata. Netron non la riesegue automaticamente. Riconciliate tramite ID operazione o stato e ritentate solo secondo un contratto di idempotenza definito dall'applicazione.
 
-L'arresto di Netron annulla inoltre gli handshake non completati e i timer di riconnessione. Gli stream di lunga durata e le sottoscrizioni agli eventi appartengono alla connessione originale e devono essere riaperti esplicitamente; utilizzate un journal durevole o un outbox quando i messaggi devono sopravvivere a quella connessione.
+L'arresto di Netron annulla inoltre gli handshake incompleti e i timer di riconnessione. Gli stream di lunga durata e le sottoscrizioni agli eventi appartengono alla propria connessione originale e devono essere riaperti esplicitamente; usate un journal durevole o un outbox quando i messaggi devono sopravvivere a quella connessione.
 
 ## Task di arresto personalizzati {#custom-shutdown-tasks}
 
-Per i task che non appartengono a un singolo provider, registrateli direttamente sull'applicazione:
+Per i task che non appartengono a un singolo provider, registrateli
+direttamente sull'applicazione:
 
 ```typescript
 import { ShutdownPriority } from '@omnitron-dev/titan';
@@ -91,17 +112,90 @@ app.registerShutdownTask({
 app.unregisterShutdownTask('audit.flush');
 ```
 
-`ShutdownPriority` è un enum numerico (valore inferiore = esecuzione prioritaria): `First (0)`, `VeryHigh (10)`, `High (20)`, `AboveNormal (30)`, `Normal (50)`, `BelowNormal (70)`, `Low (80)`, `VeryLow (90)`, `Last (100)`.
+`ShutdownPriority` è un enum numerico (valore minore = eseguito prima):
+`First (0)`, `VeryHigh (10)`, `High (20)`, `AboveNormal (30)`,
+`Normal (50)`, `BelowNormal (70)`, `Low (80)`, `VeryLow (90)`,
+`Last (100)`.
 
 ### Completamento e scadenze {#completion-and-deadlines}
 
-Un handler di arresto che restituisce una rejection ha terminato la propria esecuzione. Se non è critico, Titan registra il fallimento e prosegue con la pulizia. Un handler la cui scadenza si esaurisce potrebbe invece star ancora scrivendo o utilizzando delle dipendenze. Tale esito costituisce un arresto incompleto, anche quando `critical` è `false`: i task successivi e le fasi di rilascio non vengono avviati e l'arresto fallisce con `LifecycleTimeoutError`. Un controller standalone termina con un codice diverso da zero. Le fasi fallite non emettono `phase-finish`.
+Un handler di arresto che effettua una reject ha terminato. Se non è critico,
+Titan registra il suo fallimento e prosegue la pulizia. Un handler la cui
+scadenza spira potrebbe star ancora scrivendo o usando le dipendenze. Tale
+esito costituisce un arresto incompleto, anche quando `critical` è false: i
+task successivi e le fasi di dismissione non vengono avviati e l'arresto viene
+rifiutato con `LifecycleTimeoutError`. Un controller standalone termina con un
+codice diverso da zero. Le fasi fallite non emettono `phase-finish`.
 
-I task paralleli già ammessi vengono attesi entro il budget della fase. I task sequenziali ricevono direttamente il budget residuo della fase (limitato dall'eventuale timeout più breve del task) utilizzando una temporizzazione monotonica tramite `performance.now()`; se il budget della fase scade prima dell'inizio di un task sequenziale, `LifecycleController` emette `phase-timeout` senza `taskName` e lancia `LifecycleTimeoutError`, e anche un blocco sincrono che supera il limite di un task viene segnalato al momento della risoluzione. I fallimenti critici preservano le proprie cause; più fallimenti vengono aggregati. Application utilizza lo stesso risultato del controller, senza un secondo timer né inferenze dagli eventi di telemetria. I chiamanti ricevono lo stesso contratto di completamento sia che usino il controller standalone sia che usino i task di arresto di Application.
+I task paralleli già ammessi vengono attesi entro il budget della fase. I task
+sequenziali ricevono direttamente il budget residuo della fase (limitato da
+eventuali timeout di task più brevi) utilizzando una temporizzazione monotonica
+`performance.now()`; se il budget della fase scade prima che inizi un task
+sequenziale, `LifecycleController` emette `phase-timeout` senza `taskName` e
+lancia `LifecycleTimeoutError`, e anche un blocco sincrono oltre il limite di un
+task viene segnalato alla risoluzione. I fallimenti critici preservano le
+proprie cause; i fallimenti multipli vengono aggregati. Application utilizza lo
+stesso risultato del controller, senza un secondo timer né deduzioni dagli
+eventi di telemetria. I chiamanti ricevono lo stesso contratto di completamento
+sia che usino il controller standalone sia i task di arresto di Application.
 
-Una scadenza non può terminare codice JavaScript arbitrario né annullare una scrittura remota. Gli host embedded devono trattare un arresto incompleto come un fallimento ed evitare di riutilizzare o rilasciare risorse a cui il lavoro non terminato potrebbe ancora accedere. La policy esplicita di arresto forzato è separata dal completamento controllato. Non ritentate un effetto applicativo andato in timeout senza evidenza da parte del destinatario o un contratto di idempotenza.
+Una scadenza non può terminare codice JavaScript arbitrario né annullare una
+scrittura remota. Gli host embedded devono trattare un arresto incompleto come un
+fallimento ed evitare di riutilizzare o dismettere risorse a cui il lavoro non
+ancora terminato potrebbe ancora accedere. La policy esplicita di arresto
+forzato è separata dal completamento controllato. Non ritentate un effetto di
+business andato in timeout senza evidenza lato ricevente o un contratto di
+idempotenza.
 
-## La garanzia di terminazione forzata {#the-hard-exit-guarantee}
+## `LifecycleController` standalone (`@omnitron-dev/titan/lifecycle`) {#standalone-lifecycle-controller}
+
+Gli script e i processi worker che non avviano una `Application` Titan completa
+possono utilizzare direttamente lo stesso coordinatore di arresto a fasi da
+`@omnitron-dev/titan/lifecycle` (`LifecycleController`, `LifecycleTimeoutError`,
+`bucketOf`, `LifecycleControllerOptions`, `LifecyclePhase`,
+`LifecyclePhaseEvent`):
+
+```typescript
+import {
+  LifecycleController,
+  LifecycleTimeoutError,
+  bucketOf,
+} from '@omnitron-dev/titan/lifecycle';
+
+const lifecycle = new LifecycleController({
+  bucketTimeoutMs: 10_000,
+  totalTimeoutMs: 30_000,
+  onPhaseEvent: (ev) => {
+    console.info(ev.phase, ev.kind);
+  },
+});
+
+const drainPhase = bucketOf(20); // maps numeric priority to its LifecyclePhase bucket
+lifecycle.register({
+  id: 'drain-worker',
+  name: `drain-worker (${drainPhase})`,
+  priority: 20,
+  handler: async () => {
+    // flush buffers and close connections
+  },
+});
+
+lifecycle.installSignalHandlers();
+
+export async function stopWorker() {
+  try {
+    await lifecycle.shutdown('manual');
+  } catch (err) {
+    if (err instanceof LifecycleTimeoutError) throw err;
+    throw err;
+  }
+}
+```
+
+Usate `setExitOverride(fn)` nei test affinché `LifecycleController` segnali il
+proprio codice di uscita invece di terminare il processo del test runner.
+
+## La garanzia di uscita forzata {#the-hard-exit-guarantee}
 
 Il coordinatore esegue un timer watchdog per l'intero arresto:
 
@@ -109,13 +203,23 @@ Il coordinatore esegue un timer watchdog per l'intero arresto:
 gracefulShutdownTimeout: 30_000  // default
 ```
 
-Se il timer scatta prima che l'arresto sia completato, il processo termina con un codice diverso da zero. Un handler che si comporta in modo anomalo non può mantenere il processo in vita indefinitamente.
+Se il timer scade prima che l'arresto sia completato, il processo termina
+con un codice diverso da zero. Un handler che si comporta in modo anomalo non
+può mantenere vivo il processo all'infinito.
 
-> **Perché è importante.** Una singola chiamata `await db.disconnect()` che rimane bloccata perché la connessione è semichiusa può mandare in deadlock l'intero processo. In produzione questo significa che il ciclo di riavvio dell'orchestratore si blocca, il deploy resta appeso e il reperibile viene allertato. La terminazione forzata è nettamente preferibile: un'uscita forzata è recuperabile, un blocco indefinito no.
+> **Perché è importante.** Un singolo `await db.disconnect()` che rimane
+> bloccato perché la connessione è semi-chiusa può mandare in deadlock l'intero
+> processo. In produzione ciò significa che il ciclo di riavvio
+> dell'orchestratore si blocca, il deploy rimane appeso e chi è di turno viene
+> allertato. L'uscita forzata è nettamente preferibile: un'uscita forzata è
+> recuperabile, un blocco indefinito no.
 
-## Disabilitazione del binding automatico {#disabling-auto-binding}
+## Disabilitare il binding automatico {#disabling-auto-binding}
 
-Se incorporate Titan all'interno di un processo Node.js più ampio (harness di test, un altro framework, un renderer Electron), impostate `disableGracefulShutdown: true`. Titan non registrerà i gestori dei segnali e dovrete chiamare `app.stop()` manualmente.
+Se incorporate Titan all'interno di un processo Node.js più ampio (test harness,
+un altro framework, un renderer Electron), impostate
+`disableGracefulShutdown: true`. Titan non registrerà i gestori dei segnali;
+sarete voi a chiamare `app.stop()`.
 
 ```typescript
 const app = await Application.create({
@@ -126,17 +230,21 @@ const app = await Application.create({
 
 ## Osservabilità {#observability}
 
-Il coordinatore di arresto emette questi eventi attraverso l'event bus di Application:
+Il coordinatore di arresto emette questi eventi attraverso l'event bus di
+Application:
 
-| Evento                                  | Payload                   |
-| --------------------------------------- | ------------------------- |
-| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`     |
-| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                |
-| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`         |
-| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`     |
-| `ApplicationEvent.ShutdownError`        | `{ reason, error }`       |
+| Evento                                  | Payload                                       |
+| --------------------------------------- | --------------------------------------------- |
+| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`                         |
+| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                                    |
+| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`                             |
+| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`                         |
+| `ApplicationEvent.ShutdownError`        | `{ reason, error }`                           |
 
-I tempi per singola fase transitano attraverso `ApplicationEvent.LifecyclePhaseEvent` (un `LifecyclePhaseEvent` con `phase`, `kind` e i campi di temporizzazione), che è il punto corretto in cui raccogliere gli istogrammi di durata. Sottoscrivetevi in produzione per registrare gli esiti dell'arresto:
+La temporizzazione per fase passa attraverso `ApplicationEvent.LifecyclePhaseEvent`
+(un `LifecyclePhaseEvent` con `phase`, `kind` e i campi di temporizzazione), che
+è il punto in cui vanno registrati gli istogrammi delle durate. Sottoscrivetevi
+in produzione per registrare gli esiti dell'arresto:
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
@@ -146,7 +254,15 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
 
 ## Anti-pattern {#anti-patterns}
 
-- **Lavoro di lunga durata al di fuori di `onStop`/`onDestroy`.** Tutto ciò che deve eseguire operazioni di pulizia all'arresto deve essere collegato tramite le interfacce del ciclo di vita, non avviato con `setTimeout`.
-- **Catturare gli errori nei task di arresto e proseguire.** Un task fallito deve fallire (lasciando che il coordinatore prosegua o effettui l'escalation), non ignorare silenziosamente l'errore. Il coordinatore isola già i fallimenti.
-- **Avviare nuovo lavoro asincrono durante l'arresto.** Il framework non può attendere promise che non vengono restituite. Se avviate qualcosa con `setTimeout` durante l'arresto, verrà interrotto alla terminazione forzata.
-- **Codice sincrono bloccante di lunga durata.** Il coordinatore può applicare timeout solo al lavoro asincrono. Un ciclo CPU sincrono da 30 s non verrà interrotto.
+- **Lavoro di lunga durata al di fuori di `onStop`/`onDestroy`.** Tutto ciò che
+  deve essere ripulito all'arresto deve essere collegato tramite le interfacce
+  di lifecycle, non avviato con `setTimeout`.
+- **Catturare gli errori nei task di arresto e continuare.** Un task fallito
+  deve fallire (e lasciare che il coordinatore prosegua o effettui l'escalation),
+  non essere soppresso silenziosamente. Il coordinatore isola già i fallimenti.
+- **Avviare nuovo lavoro asincrono durante l'arresto.** Il framework non può
+  attendere promise che non vengono restituite. Se eseguite un `setTimeout`
+  durante l'arresto, verrà interrotto all'uscita forzata.
+- **Codice sincrono bloccante di lunga durata.** Il coordinatore può applicare
+  timeout solo al lavoro asincrono. Un ciclo CPU sincrono di 30 s non verrà
+  interrotto.

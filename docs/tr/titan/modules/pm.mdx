@@ -1,39 +1,39 @@
 ---
 id: "tr/titan/modules/pm"
 slug: "/tr/docs/titan/modules/pm"
-title: "titan-pm — Süreç Yönetimi"
+title: "titan-pm Modülü"
 description: "Uygulama worker'larını denetleyin, süreçler arası iletişim kurun ve worker yaşam döngülerini yönetin."
 locale: "tr"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "79e4b7c3f56546a8"
+canonicalSha256: "1ef85425a1c9f785"
 ---
 
 # titan-pm {#titan-pm}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-pm</span>
 
-Worker havuzları, IPC (Unix / TCP / WebSocket), supervisor örüntüleri,
-üstel geri çekilme (exponential backoff) destekli yeniden başlatma politikaları,
+Worker havuzları, IPC (Unix / TCP / WebSocket), supervisor kalıpları,
+üstel geri çekilmeli (exponential backoff) yeniden başlatma politikaları,
 yapılandırılabilir başlatma (spawn) kaynakları, metrik ve sağlık API'leri,
 her sürecin yerel bir Netron servisi gibi davranmasını sağlayan şeffaf bir
-servis vekili (service proxy) ve süreç içi iş akışları ile dayanıklılık için
-dekoratörler sunan süreç denetimi.
+servis proxy'si ve süreç içi iş akışları ile dayanıklılık için dekoratörler
+sunan süreç denetimi (process supervision) modülü.
 
 ```bash
 pnpm add @omnitron-dev/titan-pm
 ```
 
-## Ne zaman ihtiyacınız olur {#when-you-need-it}
+## Ne zaman ihtiyacınız olur? {#when-you-need-it}
 
 - **CPU yoğun işler.** Görüntü işleme, ML çıkarımı (inference), ayrıştırma —
   ana olay döngüsünden (event loop) izole edin.
-- **Çökme izolasyonu.** Bir worker'ın çökmesi tüm uygulamayı düşürmemelidir.
-  Supervisor'lar geri çekilme (backoff) ve belirlenen politika doğrultusunda yeniden başlatır.
-- **Worker havuzları.** Yük dengeleme ile CPU'lar arasında çok sayıda paralel
-  worker çalıştırın.
-- **Çok adımlı işler.** Açık telafi (compensation) mekanizmalı, bağımlılık sırasına sahip aşamalar.
-  İş akışı durumu bellekte tutulur; süreç veya ana makine kaybı durumunda harici bir kalıcı (durable)
-  işlem/kurtarma sözleşmesi gerekir.
+- **Çökme izolasyonu.** Bir worker çökmesi tüm uygulamayı
+  düşürmemelidir. Supervisor'lar geri çekilme (backoff) ve politikalarla yeniden başlatır.
+- **Worker havuzları.** Yük dengelemeli olarak CPU'lar genelinde çok sayıda
+  paralel worker çalıştırın.
+- **Çok adımlı işler.** Açık telafi (compensation) adımlarıyla bağımlılık sıralı aşamalar.
+  İş akışı durumu bellekte tutulur; süreç veya ana makine kaybı harici bir kalıcı
+  işlem/kurtarma sözleşmesi gerektirir.
 
 ## Hızlı Başlangıç {#quickstart}
 
@@ -68,28 +68,28 @@ import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
 class AppModule {}
 ```
 
-`forRootAsync({ useFactory, inject?, useExisting? })` üzerinden asenkron yapılandırma.
+`forRootAsync({ useFactory, inject?, useExisting? })` aracılığıyla asenkron yapılandırma.
 
 ## `IProcessManagerConfig` {#iprocessmanagerconfig}
 
 | Seçenek           | Tür                                                                                                 |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | `isolation`       | `'none' \| 'worker' \| 'child'` — varsayılan `'worker'`                                             |
-| `transport`       | `'unix' \| 'tcp' \| 'ws'` — varsayılan `'unix'`                                                     |
+| `transport`       | `'unix' \| 'tcp' \| 'ws'` — varsayılan `'unix'`                                                    |
 | `restartPolicy`   | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }`               |
 | `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
 | `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
 | `testing`         | `{ useMockSpawner }`                                                                                |
 | `advanced`        | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }`                              |
 
-Varsayılan değerler `DEFAULT_PM_CONFIG` üzerinden alınır. `resources.maxCpu` tanımlanmış
-ve varsayılan bir değere atanmıştır ancak çalışma zamanında bir tüketicisi yoktur; CPU kotası uygulamaz.
+Varsayılan değerler `DEFAULT_PM_CONFIG` üzerinden alınır. `resources.maxCpu` tanımlanmıştır
+ve varsayılan değere sahiptir ancak çalışma zamanında tüketicisi yoktur; bir CPU kotası uygulamaz.
 Seçilen spawner ve ana makine için geçerli kaynak kontrollerini doğrulayın.
 
-Yöneticinin (manager) bir Titan kapatma kancası (shutdown hook) yoktur. Sahip (owner) temizliği
+Yöneticinin bir Titan kapatma kancası (shutdown hook) yoktur. Sahip temizliği (owner cleanup)
 sırasında uygulama üreticilerini durdurun ve `ProcessManager.shutdown()` çağrısını açıkça
-`await` ile bekleyin. `advanced.handleSignals` varsayılan olarak `false` değerindedir; modülü
-içe aktarmak sinyal işleyicileri kurmaz.
+`await` ile bekleyin. `advanced.handleSignals` varsayılan olarak false değerindedir;
+modülü içe aktarmak sinyal işleyicileri kurmaz.
 
 ## `ProcessManager` — API {#processmanager--the-api}
 
@@ -125,28 +125,27 @@ class MediaService {
 }
 ```
 
-`spawn()`, bir süreç **sınıfı** ya da bir **modül yolu dizesi (string)** kabul eder
-(worker'ın ayrı bir modülde çalıştığı fork/süreç izolasyonu için).
+`spawn()` bir süreç **sınıfı** ya da bir **modül yolu dizesi**
+(worker'ın ayrı bir modülde çalıştığı fork/süreç izolasyonu için) kabul eder.
 
-Süreç seçenekleri, yöneticiden yerel spawner üzerinden worker'a kadar tek bir sözleşme
-kullanır. `cwd`, ortam değişkenleri, günlükleme (logging), başlatma ve kapatma süre bütçeleri,
-RPC `requestTimeout` ve açık metot görünürlüğü korunur. `allMethodsPublic: true` olmadan,
-dekoratörsüz metotlara RPC üzerinden erişilemez.
+Süreç seçenekleri yöneticiden yerel spawner'a ve worker'a kadar tek bir sözleşme kullanır.
+`cwd`, ortam değişkenleri, günlükleme (logging), başlatma ve kapatma bütçeleri, RPC
+`requestTimeout` değeri ve açık metot görünürlüğü korunur. `allMethodsPublic: true`
+olmadığı sürece, dekoratörsüz metotlar RPC üzerinden erişilemez kalır.
 
 Uygulamaya özel bir çalışma dizini için alt süreç (child-process) izolasyonuyla birlikte
-`cwd` kullanın. Worker thread'ler üst sürecin dizinini paylaşır ve farklı bir `cwd` değerini
-reddeder; üst sürecin dizinini hiçbir zaman değiştirmezler. Havuzlar ortak `spawnOptions`
-ayarlarını devralır; `spawnOptionsFactory(index)` her worker için ayrı geçersiz kılmalar
-(override) sağlar. Değişken uygulama durumunu mühürlenmiş çalışma zamanı dizinlerinin dışında tutun.
+`cwd` kullanın. Worker iş parçacıkları üst sürecin dizinini paylaşır ve farklı bir `cwd`
+değerini reddeder; üst sürecin dizinini asla değiştirmezler. Havuzlar ortak `spawnOptions`
+ayarlarını devralır; `spawnOptionsFactory(index)` ise worker bazlı geçersiz kılmalar (override) sağlar.
+Değişebilir (mutable) uygulama durumunu mühürlü çalışma zamanı dizinlerinin dışında tutun.
 
-Başlatılmadan önce kurulu bir çalıştırılabilir dosyayı doğrulamak gibi asenkron üst süreç
-(parent-side) kabul kontrolleri için `beforeSpawn` kullanın. Yönetici, supervisor yeniden
+Başlatılmadan önce kurulu bir yürütülebilir dosyanın doğrulanması gibi eşzamansız (asenkron)
+üst süreç tarafı kabul kontrolleri için `beforeSpawn` kullanın. Yönetici, supervisor yeniden
 başlatmaları ve havuz değiştirmeleri dahil olmak üzere bir süreci kaydetmeden veya başlatmadan
-(spawn) önce bu kancayı bekler. Bir reddetme (rejection), ilgili başlatmayı engeller; fonksiyon
-hiçbir zaman worker'a serileştirilmez. Havuz ayrıca kabulden sonra kapatma niyetini yeniden
-kontrol eder; böylece bekleyen bir kontrol, boşaltma (draining) başladıktan sonra yeni bir
-worker oluşturamaz. Bu kanca uygulama hazırlık (readiness) kontrolünün yerine geçmez veya sürecin
-sonrasında sağlıklı kaldığını kanıtlamaz.
+önce bunu `await` ile bekler. Bir reddetme (rejection) o başlatmayı engeller; işlev asla worker'a
+serileştirilmez. Havuz ayrıca kabul kontrolünden sonra kapatma niyetini yeniden kontrol eder;
+böylece bekleyen bir kontrol, boşaltma (draining) başladıktan sonra bir worker oluşturamaz.
+Bu kanca uygulama hazırlığının (readiness) yerini almaz veya sürecin sonrasında sağlıklı kaldığını kanıtlamaz.
 
 | Metot                                                                   | Dönüş Değeri                                  |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
@@ -162,7 +161,7 @@ sonrasında sağlıklı kaldığını kanıtlamaz.
 | `getHealth(processId)`                                                  | `Promise<IHealthStatus \| null>`              |
 
 `spawn()` tarafından döndürülen `ServiceProxy`, süreç sınıfının her `@Public`
-metodunu tipli bir uzak çağrı olarak sunar — aktarım (transport)
+metodunu tiplenmiş bir uzak çağrı olarak dışa sunar — aktarım (transport)
 ayrıntıları gizlenir.
 
 ### Worker havuzları {#worker-pools}
@@ -175,31 +174,34 @@ const pool = await this.pm.pool(ImageWorker, {
 const result = await pool.execute('resize', input, width);
 ```
 
-Havuz çağrıyı boşta olan bir worker'a yönlendirir, tüm worker'lar meşgulse
+Havuz, çağrıyı boşta olan bir worker'a yönlendirir, tüm worker'lar meşgulse
 kuyruğa alır ve havuzun yük dengeleme politikasına uyar. `pool()` tarafından
-döndürülen vekil (proxy), `@Public` metotlarını doğrudan çağırmanıza da olanak
+döndürülen proxy ayrıca `@Public` metotlarını doğrudan çağırmanıza olanak
 tanır (`pool.resize(input, width)`).
 
-`membershipChanging`, havuzun worker başlatma, değiştirme, emekliye ayırma veya boşaltma
-(draining) sürecinde olup olmadığını bildirir. `pool:membership-settled`, başarısız bir
-girişim dahil olmak üzere bir yeniden boyutlandırma veya değiştirme girişimi yaşam döngüsü
-kuyruğundan çıktıktan sonra gözlemcileri bilgilendirir. Bu olayı işlerken güncel bayrağı ve
-worker kimliklerini okuyun: kuyruktaki bir halef halihazırda çalışıyor olabilir. Bu olay,
-istenen boyuta ulaşıldığı veya her worker'ın sağlıklı olduğu anlamına gelmez.
+`membershipChanging`, havuzun worker başlatma, değiştirme, emekliye ayırma
+veya boşaltma durumunda olup olmadığını bildirir. `pool:membership-settled` ise
+bir yeniden boyutlandırma veya değiştirme girişimi yaşam döngüsü kuyruğundan
+ayrıldıktan sonra (başarısız bir girişim dahil) gözlemcileri bilgilendirir.
+Bunu işlerken güncel bayrağı ve worker kimliklerini okuyun: kuyruktaki bir ardıl
+halihazırda çalışıyor olabilir. Bu olay, istenen boyuta ulaşıldığı veya her
+worker'ın sağlıklı olduğu anlamına gelmez.
 
-Worker emekliye ayırma işlemi, sonlandırma başlamadan önce eski vekili (proxy) hem doğrudan
-hem de kuyruktaki isteklerden dışlar. Önce bir yedek worker hazır hale gelir; halihazırda
-kabul edilmiş çağrılar `requestTimeout` süresi içinde tamamlanır (devre dışı bırakıldığında
-30 saniye). Planlanan bir boşaltma (drain) tamamlanamazsa reddedilir ve yeniden deneme için
-worker sahipliği korunur. Açık havuz imhası, kendi sınırlı kapatma politikasını korur.
-Başarısız bir sonlandırma eski vekili asla yeniden etkinleştirmez. Bilinmeyen bir sonuç
-uygulama durumunu halihazırda değiştirmiş olabileceğinden, istekler otomatik olarak yeniden
-oynatılmaz (replay).
+Worker emekliye ayırma işlemi, sonlandırma başlamadan önce eski proxy'yi hem
+doğrudan hem de kuyruğa alınmış isteklerden hariç tutar. Önce bir yedek hazır
+hale gelir; halihazırda kabul edilmiş çağrılar `requestTimeout` (devre dışı
+bırakıldığında 30 saniye) içinde tamamlanır. Planlı bir boşaltma (drain)
+tamamlanamazsa reddeder ve yeniden deneme için worker'ı sahipliğinde tutar.
+Açık havuz imhası sınırlı kapatma politikasını korur. Başarısız bir sonlandırma
+eski proxy'yi asla yeniden etkinleştirmez. İstekler otomatik olarak yeniden
+oynatılmaz (replay), çünkü bilinmeyen bir sonuç uygulama durumunu zaten
+değiştirmiş olabilir.
 
-Yalnızca sağlıklı ve boşta olan worker'lar yeni çağrıları kabul eder. Her worker meşgul,
-sağlıksız veya emekliye ayrılıyorken istekler sınırlı kuyrukta bekler ve kapasite ya da
-sağlık durumu düzeldiğinde devam eder. Normal geri dönüşüm (recycling), uygulamayı yeniden
-başlatmadan veya topoloji uç noktasını değiştirmeden worker PID'lerini değiştirebilir.
+Yalnızca sağlıklı ve boşta olan worker'lar yeni çağrıları kabul eder. Her worker
+meşgul, sağlıksız veya emekliye ayrılıyor iken istekler sınırlı kuyrukta bekler
+ve kapasite ya da sağlık düzeldiğinde devam eder. Normal geri dönüşüm (recycling),
+uygulamayı yeniden başlatmadan veya topoloji uç noktasını değiştirmeden worker
+PID'lerini değiştirebilir.
 
 ### Supervisor'lar {#supervisors}
 
@@ -207,7 +209,7 @@ başlatmadan veya topoloji uç noktasını değiştirmeden worker PID'lerini de�
 const supervisor = this.pm.createSupervisor(ParentProcess);
 ```
 
-Supervisor'ı oluşturun, gözlemcileri bağlayın, ardından `await supervisor.start()` çağrısını yapın:
+Supervisor'ı oluşturun, gözlemcileri ekleyin, ardından `await supervisor.start()` çağrısını yapın:
 
 ```typescript
 const supervisor = pm.createSupervisor({
@@ -222,55 +224,54 @@ supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, er
 await supervisor.start();
 ```
 
-`SupervisionStrategy` öğesini `@omnitron-dev/titan-pm` paketinden içe aktarın. Hem kritik olmayan ilk başlatma hataları hem de çökme sonrası yeniden başlatma sırasındaki hatalar, yapılandırılan aynı yeniden deneme bütçesini ve geri çekilme (backoff) süresini tüketir. `maxRestarts: 0` otomatik yeniden denemeleri devre dışı bırakır. Zorunlu bir kritik alt süreç (child) ilk supervisor başlatmasını yine de hemen başarısız kılar; supervisor çalışmaya başladıktan sonra kurtarma süreci politikaya göre yürütülür.
+`SupervisionStrategy` yapısını `@omnitron-dev/titan-pm` paketinden içe aktarın. Hem kritik olmayan ilk başlangıç hataları hem de bir çökme sonrası yeniden başlatma sırasındaki hatalar aynı yapılandırılmış yeniden deneme bütçesini ve geri çekilmeyi (backoff) tüketir. `maxRestarts: 0` otomatik yeniden denemeleri devre dışı bırakır. Gerekli bir kritik alt süreç (critical child) yine de ilk supervisor başlatmasını anında başarısız kılar; supervisor çalışmaya başladıktan sonra kurtarma işlemi politikayı izler.
 
-Kurtarma işlemi supervisor başına sıralı (serialized) yürütülür. `ONE_FOR_ONE` etkilenmeyen kardeş süreçleri korur; `ONE_FOR_ALL` ve `REST_FOR_ONE` önceki başlatması başarısız olan alt süreçler dahil olmak üzere bildirim sırasını korur. `stop()` bekleyen yeniden denemeleri iptal eder ve sonucunu durdurmadan önce halihazırda devam eden başlatmaları (spawn) bekler. Gecikmeli hiçbir yeniden başlatma, durdurulmuş bir supervisor'ı yeniden ayağa kaldıramaz.
+Kurtarma işlemi supervisor bazında serileştirilir. `ONE_FOR_ONE` etkilenmeyen kardeş süreçleri korur; `ONE_FOR_ALL` ve `REST_FOR_ONE` önceki başlatması başarısız olan alt süreçler dahil bildirim sırasını korur. `stop()` bekleyen yeniden denemeleri iptal eder ve sonucunu durdurmadan önce halihazırda devam eden başlatma (spawn) işlemlerine katılır (join). Hiçbir gecikmeli yeniden başlatma, durdurulmuş bir supervisor'ı yeniden diriltemez.
 
-Asıl neden için `child:start-failed`, denemeler için `child:restart` ve hazırlık durumu için `child:started` olaylarını kullanın. `child:recovery-stopped`, politikanın daha fazla denemeyi reddettiği veya kendisinin başarısız olduğu anlamına gelir; kritik bütçe tükenmesi `escalate` olayını yayar. Açıkça çağrılan `restartChild(name)`, başarısız olmuş bir bildirimi yeniden deneyebilir. Omnitron, tüm uygulama çevrimiçi olana kadar son hatayı korur ve politika kurtarmayı durdurduğunda bunu raporlar.
+Asıl neden için `child:start-failed`, denemeler için `child:restart` ve hazırlık (readiness) için `child:started` olaylarını kullanın. `child:recovery-stopped`, politikanın başka denemeleri reddettiği veya kendisinin başarısız olduğu anlamına gelir; kritik tükenme `escalate` yayar. Açık `restartChild(name)` çağrısı başarısız bir bildirimi yeniden deneyebilir. Omnitron tüm uygulama çevrimiçi olana kadar son hatayı saklar ve politikanın kurtarmayı ne zaman durdurduğunu bildirir.
 
 ## Dekoratörler {#decorators}
 
-Zengin dekoratör kümesi, süreçlerin yerel servisler gibi hissedilmesini
-sağlar. Dekoratörlerle işaretlenmiş süreçler yaşam döngüsünü,
-gözlemlenebilirliği, dayanıklılığı ve iş akışı telafisini bildirimsel
-(declarative) olarak tanımlayabilir.
+Zengin dekoratör seti, süreçlerin yerel servisler gibi hissedilmesini sağlayan şeydir.
+Dekoratörlerle işaretlenmiş süreçler yaşam döngüsünü, gözlemlenebilirliği, dayanıklılığı
+ve iş akışı telafisini (compensation) bildirimsel (declarative) olarak tanımlayabilir.
 
-### Sınıf düzeyinde {#class-level}
+### Sınıf düzeyi {#class-level}
 
-| Dekoratör            | Amaç                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `@Process(opts?)`    | Bir sınıfı çalıştırılabilir bir süreç olarak işaretler                                    |
-| `@Workflow()`        | Bağımlılık sırasına sahip süreç içi iş akışı                                              |
-| `@Actor()`           | Yalnızca uyumluluk meta verisi; actor çalışma zamanı veya seri posta kutusu (serial mailbox) yoktur |
-| `@Supervisor(opts?)` | Alt süreçler için supervisor                                                              |
+| Dekoratör            | Amaç                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `@Process(opts?)`    | Bir sınıfı çalıştırılabilir bir süreç olarak işaretler                               |
+| `@Workflow()`        | Bağımlılık sıralı süreç içi iş akışı                                                 |
+| `@Actor()`           | Yalnızca uyumluluk metaverisi; aktör çalışma zamanı veya seri posta kutusu yoktur    |
+| `@Supervisor(opts?)` | Alt süreçler için supervisor                                                         |
 
-### Metot düzeyinde — dışa aktarım ve yaşam döngüsü {#method-level--exposure-and-lifecycle}
+### Metot düzeyi — dışa sunum ve yaşam döngüsü {#method-level--exposure-and-lifecycle}
 
-| Dekoratör            | Amaç                                                                   |
-| -------------------- | ---------------------------------------------------------------------- |
-| `@Public()`          | Metodu IPC üzerinden dışa açar                                         |
-| `@Stage()`           | İş akışı aşaması                                                       |
-| `@Compensate(stage)` | Bilinen bir iş akışı hatasından sonra tamamlanmış bir aşamayı telafi eder |
-| `@HealthCheck()`     | Metodu sağlık kontrolü (health check) olarak işaretler                 |
-| `@OnShutdown()`      | Süreç çıkmadan önce çalışan temizleme kancası                          |
-| `@Child()`           | Supervisor: denetlenen bir alt süreç bildirir                          |
+| Dekoratör            | Amaç                                                                           |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `@Public()`          | Metodu IPC üzerinden dışa sunar                                                |
+| `@Stage()`           | İş akışı aşaması                                                               |
+| `@Compensate(stage)` | Bilinen bir iş akışı hatasından sonra tamamlanmış bir aşamayı telafi eder      |
+| `@HealthCheck()`     | Metodu sağlık kontrolü olarak işaretler                                        |
+| `@OnShutdown()`      | Süreç çıkmadan önceki temizlik kancası                                         |
+| `@Child()`           | Supervisor: denetlenen bir alt süreç bildirir                                  |
 
-### Metot düzeyinde — gözlemlenebilirlik {#method-level--observability}
+### Metot düzeyi — gözlemlenebilirlik {#method-level--observability}
 
-| Dekoratör            | Amaç                                                                       |
-| -------------------- | -------------------------------------------------------------------------- |
-| `@Trace()`           | Dağıtık izleme (distributed tracing) span'i                                |
-| `@Metric(name?)`     | Otomatik metrik enstrümantasyonu (metodu metrik toplama için işaretler)    |
-| `@Validate(options)` | Girdiyi doğrular (`{ schema?, validator? }`)                               |
-| `@Cache(options?)`   | Sonucu önbelleğe alır (`{ ttl?, key?, condition? }`)                       |
+| Dekoratör                | Amaç                                                                     |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `@Trace()`               | Dağıtık izleme (tracing) span'ı                                          |
+| `@Metric(name?)`         | Otomatik metrik enstrümantasyonu (metodu metrik toplama için işaretler) |
+| `@Validate(options)`     | Girdiyi doğrular (`{ schema?, validator? }`)                             |
+| `@Cache(options?)`       | Sonucu önbelleğe alır (`{ ttl?, key?, condition? }`)                    |
 
-### Metot düzeyinde — dayanıklılık {#method-level--resilience}
+### Metot düzeyi — dayanıklılık {#method-level--resilience}
 
-| Dekoratör               | Amaç                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `@CircuitBreaker(opts)` | Metot için devre kesici uygular (`{ threshold?, timeout?, fallback? }`)                                 |
-| `@RateLimit(opts)`      | Metot için hız sınırı uygular (`{ rps?, burst?, strategy?, key? }`)                                     |
-| `@Idempotent(opts)`     | Anahtara göre tekilleştirir (`{ key, ttl? }` — `key` argüman alanını belirtir, `ttl` `'1h'` gibi bir süre dizesidir) |
+| Dekoratör                | Amaç                                                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@CircuitBreaker(opts)`  | Metot için devre kesici uygular (`{ threshold?, timeout?, fallback? }`)                                                                                               |
+| `@RateLimit(opts)`       | Metoda hız sınırı uygular (`{ rps?, burst?, strategy?, key? }`)                                                                                                       |
+| `@Idempotent(opts)`      | Anahtara göre süreç içi tekilleştirme yapar (`{ key, ttl? }` — `key` bir nesne argümanında `args[0][key]` değerini okur; `ttl` yalnızca `s`/`m`/`h`/`d` kabul eder ve `ms` değerini reddeder) |
 
 ### Birleşik örnek — bir worker sınıfı {#combined-example--a-worker-class}
 
@@ -280,6 +281,12 @@ import {
   Trace, Metric, CircuitBreaker, Idempotent,
 } from '@omnitron-dev/titan-pm';
 
+interface ResizeJob {
+  requestId: string;
+  input: Buffer;
+  width: number;
+}
+
 @Process({ name: 'image-worker' })
 class ImageWorker {
   @Public()
@@ -287,8 +294,8 @@ class ImageWorker {
   @Metric('images.resized')
   @CircuitBreaker({ threshold: 5, timeout: 30_000 })
   @Idempotent({ key: 'requestId', ttl: '1h' })
-  async resize(input: Buffer, width: number): Promise<Buffer> {
-    return sharp(input).resize(width).toBuffer();
+  async resize(job: ResizeJob): Promise<Buffer> {
+    return sharp(job.input).resize(job.width).toBuffer();
   }
 
   @HealthCheck()
@@ -302,6 +309,19 @@ class ImageWorker {
   }
 }
 ```
+
+## Operasyonel ve gözetim ilkelleri {#operational-and-supervision-primitives}
+
+`ProcessManager` ve `ProcessSupervisor` dışında `@omnitron-dev/titan-pm`, Omnitron'un
+kalıcı yürütme sahipliği için kullandığı düşük seviyeli ilkeleri dışa aktarır:
+
+| Dışa Aktarım | Rol |
+| --- | --- |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Denetleyiciler arasında monotonik dönem korumalı (epoch-fenced) yürütme sahibi devri |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | Açık öncelikli kesme destekli, süreç bazlı sıralı başlatma/durdurma/yeniden başlatma kuyruğu |
+| `OutputCapture` / `RestartWindow` | Sınırlı stdout/stderr halka yakalama ve kayan çökme penceresi hesaplaması |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | PID kimliği doğrulanmış süreç denetimi ve sonlandırma (PID yeniden kullanımına karşı koruma sağlar) |
+| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | Tiplenmiş ebeveyn↔çocuk IPC mesaj koruyucuları (`ChildReadyMessage`, `ParentDrainMessage` vb.) ve nabız (heartbeat) sabitleri |
 
 ## Mimari {#architecture}
 
@@ -322,10 +342,10 @@ flowchart TB
   Sweep -- detect dead PID --> Sup
 ```
 
-**Canlılık taraması (liveness sweep)** derinlemesine savunma sağlar: bir süreç
-çıkış sinyalini tetiklemeden sonlansa bile tarama ölü PID'yi algılar
-(her `livenessSweepIntervalMs` sürede bir, varsayılan 30 sn) ve supervisor'a
-politika doğrultusunda yeniden başlatma talimatı verir.
+**Canlılık taraması (liveness sweep)** derinlemesine savunma sağlar: Bir süreç
+çıkış sinyalini tetiklemeden sonlansa bile tarama ölü PID'yi tespit eder
+(her `livenessSweepIntervalMs` sürede bir, varsayılan 30 sn) ve gözetmene
+politikaya göre yeniden başlatma talimatı verir.
 
 ## Token'lar {#tokens}
 
@@ -338,127 +358,124 @@ politika doğrultusunda yeniden başlatma talimatı verir.
 | `PM_METRICS_TOKEN`      |
 | `PM_HEALTH_TOKEN`       |
 
-## Yaşam Döngüsü {#lifecycle}
+## Yaşam döngüsü {#lifecycle}
 
-`ProcessManager` bir tekil (singleton) servis olarak kaydedilir. Uygulama
-kapatılırken, başlatılan her işlemi ve havuzu düzgün bir şekilde sonlandırmak
-için `shutdown({ timeout?, force? })` çalıştırılır (`gracefulShutdownTimeout`
+`ProcessManager` tekil (singleton) bir servis olarak kaydedilir. Uygulama
+kapatılırken, başlatılan her süreci ve havuzu zarifçe sonlandırmak için
+`shutdown({ timeout?, force? })` çalışır (`gracefulShutdownTimeout`
 değerine uyar).
 
-Yönetici kapatması nihaidir: yeni işlem/havuz kabulünü derhal kapatır ve
-halihazırda devam eden başlatma süreçlerinin sahipliğini üstlenir. Eşzamanlı
-ve yinelenen çağrılar aynı promise'i ve sonucu paylaşır; sonraki bir `force`
-argümanı ilk çağrının ilkesinin yerine geçmez. Zaman aşımı süresi içinde her
-havuz ve worker temizliği denenir; hatalar gizlenmek yerine toplanır. Süre
-aşımı veya başarısız boşaltma/sonlandırma durumunda işlem reddedilir ve bir
-worker daha sonra çıkış yapsa bile reddedilmiş olarak kalır. Kurtarma
-işleminden önce elde tutulan sahipliği ve yerel işlem kanıtlarını inceleyin;
-yeni bir `shutdown()` çağrısı temiz bir çıkışın kanıtı değildir.
+Yönetici kapatması nihaidir: yeni süreç/havuz kabulünü derhal kapatır ve
+halihazırda devam eden başlatma işlemlerini devralır. Eşzamanlı ve tekrarlanan
+çağrılar aynı promise'i ve sonucu paylaşır; sonradan verilen bir `force`
+argümanı ilk çağrının politikasını değiştirmez. Zaman aşımı içinde her havuz
+ve worker temizliği denenir; hatalar gizlenmek yerine toplanır. Süre dolumu
+veya başarısız boşaltma/sonlandırma işlemi reddedilir (reject) ve bir worker
+daha sonra çıkış yapsa bile reddedilmiş olarak kalır. Kurtarma öncesinde
+elde tutulan sahipliği ve yerel süreç kanıtlarını inceleyin; başka bir
+`shutdown()` çağrısı temiz bir çıkışın kanıtı değildir.
 
-Omnitron'un uygulama `stopAll` işlemi ayrı ve geri döndürülebilir bir
-operasyondur: uygulama tanıtıcılarını (handle) durdurur ve yöneticiyi daha
-sonra açıkça başlatılmaya hazır tutarken toplu hataları raporlar. Nihai
-yönetici kapatması, yerleşik yürütme sahibine (execution owner) veya Titan'ın
-uygulama yaşam döngüsüne aittir.
+Omnitron'un uygulama düzeyindeki `stopAll` işlemi ayrı ve geri döndürülebilir
+bir operasyondur: yöneticiyi daha sonraki açık bir başlatma için hazır tutarken
+uygulama tutamaçlarını durdurur ve toplu hataları raporlar. Nihai yönetici
+kapatması, kalıcı yürütme sahibine veya Titan'ın uygulama yaşam döngüsüne aittir.
 
-## İzolasyon Modları {#isolation-modes}
+## İzolasyon modları {#isolation-modes}
 
-| İzolasyon | Altyapı              | En uygun kullanım                                                             |
-| --------- | -------------------- | ----------------------------------------------------------------------------- |
+| İzolasyon | Altyapısı            | En uygun kullanım alanı                                                     |
+| --------- | -------------------- | --------------------------------------------------------------------------- |
 | `worker`  | `worker_threads`     | CPU yoğun işler, düşük IPC gecikmesi; paylaşımlı bellek seçeneği (varsayılan) |
-| `child`   | `child_process.fork` | Güçlü izolasyon, eşlerini (peer) çökertmeden çökebilme                        |
-| `none`    | Çağıran işlem        | Testler. Worker için Netron yönetim istemcisi oluşturulmaz.                   |
+| `child`   | `child_process.fork` | Güçlü izolasyon, eşlerini düşürmeden çökebilme yeteneği                      |
+| `none`    | Çağıran süreç        | Testler. Worker için Netron yönetim istemcisi oluşturulmaz.                 |
 
-`execArgv`, `isolation` değeri `'worker'` olsa bile `child` modunu zorlar:
+`execArgv`, `isolation` değeri `'worker'` olsa bile `child` modunu zorunlu kılar:
 worker thread'ler Node CLI bayraklarını kabul etmez.
 
-Sandbox kullanımı, başlatma sırasında verilen ayrı bir seçenek olan
-`security.isolation` (`'none' | 'vm' | 'container'`) ile belirlenir. Başlatma
-stratejisini seçmez. Ne `'vm'` ne de `'container'` uygulanmıştır — her ikisi de
-üst işlemin dosya sistemini ve ağını paylaşan sıradan bir alt işlem (child
-process) başlatır ve bunu başlatma sırasında bir uyarıyla bildirir. İkisini de
-güvenlik sınırı olarak kullanmayın.
+Korumalı alan (sandboxing), bir başlatma üzerindeki ayrı bir seçenek olan
+`security.isolation` (`'none' | 'vm' | 'container'`) ile yapılandırılır. Bir
+başlatma stratejisi seçmez. Ne `'vm'` ne de `'container'` uygulanmıştır — her
+ikisi de ebeveynin dosya sistemini ve ağını paylaşan sıradan bir alt süreç
+başlatır ve başlatma sırasında bunu bir uyarıyla bildirir. Hiçbirine bir
+güvenlik sınırı olarak güvenmeyin.
 
-## Aktarım Seçimi {#transport-choice}
+## Aktarım seçimi {#transport-choice}
 
-| Aktarım | En uygun kullanım                                                 |
-| ------- | ----------------------------------------------------------------- |
-| `unix`  | Yerel IPC; aynı ana bilgisayarda en düşük gecikme                 |
-| `tcp`   | Ana bilgisayarlar arası worker'lar; gerekirse TLS ile şifreleyin  |
-| `ws`    | Bir proxy arkasındaki uzun ömürlü worker'lar                      |
+| Aktarım     | En uygun kullanım alanı                                      |
+| ----------- | ------------------------------------------------------------ |
+| `unix`      | Yerel IPC; aynı ana makinede en düşük gecikme                |
+| `tcp`       | Ana makineler arası worker'lar; gerekirse TLS ile şifreleyin |
+| `ws`        | Bir proxy arkasındaki uzun ömürlü worker'lar                 |
 
-## Kaçınılması Gereken Pratikler {#anti-patterns}
+## Kaçınılması gerekenler {#anti-patterns}
 
-- **`child` izolasyonunda çok küçük görevler.** İşlem dallandırmanın (fork)
-  ~50 ms başlatma maliyeti vardır. Uzun ömürlü işler veya önceden ısıtılmış
-  havuzlar için ayırın.
-- **Yeniden başlatma politikasının olmaması.** Çöken bir worker,
-  `restartPolicy: { backoff }` olmadan tam hızda yeniden başlatılmaya
-  devam eder. Her zaman üst sınırlı üstel geri çekilme (exponential backoff)
-  ayarlayın.
+- **`child` izolasyonunda küçük görevler.** Süreç çatallamanın ~50 ms
+  başlatma maliyeti vardır. Bunu uzun ömürlü işler veya önceden
+  ısıtılmış havuzlar için ayırın.
+- **Yeniden başlatma politikası olmaması.** `restartPolicy: { backoff }`
+  olmadan çöken bir worker tam hızda yeniden başlatılmaya devam eder. Her
+  zaman üst sınırı olan üstel geri çekilme (exponential backoff) ayarlayın.
 - **`@OnShutdown` olmaması.** Görev ortasında sonlandırılan worker'lar
-  işlenmekte olan işleri kaybeder. Kapatma kancasında (hook) kuyrukları
-  boşaltın.
-- **IPC üzerinden değiştirilebilir (mutable) durum paylaşımı.** IPC
-  paylaşılan değiştirilebilir durum için değil, mesajlar içindir. Paylaşılan
-  duruma ihtiyacınız varsa bunu Redis'e veya bir veritabanına koyun.
+  devam eden işleri kaybeder. Kapatma kancasında kuyrukları boşaltın.
+- **IPC üzerinden değişebilir durum paylaşımı.** IPC, değişebilir ortak
+  durum için değil mesajlar içindir. Paylaşılan duruma ihtiyacınız varsa
+  bunu Redis'e veya bir veritabanına koyun.
 
-## İş Akışı Hataları ve Kurtarma {#workflow-failure-and-recovery}
+## İş akışı hatası ve kurtarma {#workflow-failure-and-recovery}
 
 `@Workflow()`, `@Stage({ dependsOn, timeout, retries })` ve `@Compensate(stageName)`
 Titan PM tarafından yürütülür. Bağımlılık doğrulaması, Omnitron uygulama
-başlatmada da kullanılan Titan'ın paylaşımlı `dependencyBatches` yardımcı aracını
-kullanır. Eksik ön koşullar, yinelenen aşama adları ve döngüler, etkiler
+başlatma sürecinde de kullanılan Titan'ın ortak `dependencyBatches` yardımcı
+aracını kullanır. Eksik önkoşullar, yinelenen aşama adları ve döngüler etkiler
 başlamadan önce reddedilir. Telafi (compensation) bildirim sırası önemli
-değildir; alt sınıf üst verisi (metadata) üst iş akışını değiştirmez.
+değildir; alt sınıf üst verisi üst iş akışını değiştirmez.
 
-Bir örnek (instance) aynı anda yalnızca bir kez çalışır. Bağımsız eşzamanlı
-çalıştırmalar için ayrı örnekler kullanın. Sonraki her çalıştırma yeni bir
-çalıştırma kimliği (run ID) ve sıfırdan aşama sonuçları alır. Başarısız olan
-paralel bir aşama, tamamlanmış aşamaları ters bağımlılık sırasıyla telafi
-etmeden önce etkin kardeş aşamalarının sonuçlanmasını bekler. Telafi sonuçları
-`getContext().stages` içinde görünür; başarısız telafi, hem özgün hatayı hem
-de kurtarma hatalarını içeren bir `AggregateError` döndürür ve o örneğin
-yeniden kullanılmasını engeller.
+Bir örnek aynı anda yalnızca bir kez çalışır. Bağımsız eşzamanlı çalıştırmalar
+için ayrı örnekler kullanın. Sonraki her çalıştırma yeni bir çalıştırma
+kimliği (run ID) ve temiz aşama sonuçları alır. Başarısız olan bir paralel
+aşama, tamamlanan aşamaları ters bağımlılık sırasıyla telafi etmeden önce
+etkin kardeş aşamalarının sonuçlanmasını bekler. Telafi sonuçları
+`getContext().stages` içinde görünür; başarısız telafi hem özgün hatayı hem
+de kurtarma hatalarını içeren bir `AggregateError` döndürür ve söz konusu
+örneğin yeniden kullanılmasını engeller.
 
-Zaman aşımı, keyfi bir JavaScript işleyicisini (handler) iptal etmez. Titan,
-`WorkflowStageUncertainError` (`@omnitron-dev/titan-pm` tarafından dışa aktarılır)
-ve `unknown` aşama durumunu raporlar, ardından otomatik yeniden denemeyi,
-telafiyi ve örneğin yeniden kullanımını engeller. İşleyici dışarıda hala
-tamamlanabilir. Yeni bir iş akışı başlatmadan önce gerçek etkilerini uzlaştırın
-(reconcile). Sıradan hatalardan sonraki açık yeniden denemeler, eşgüçlü
-(idempotent) veya yeniden denemeye güvenli işleyiciler gerektirir. Geçersiz
-zaman aşımı/yeniden deneme ayarları yürütmeden önce reddedilir.
+Zaman aşımı rastgele bir JavaScript işleyicisini iptal etmez. Titan,
+`@omnitron-dev/titan-pm` tarafından dışa aktarılan `WorkflowStageUncertainError`
+hatasını ve `unknown` aşama durumunu raporlar, ardından otomatik yeniden
+denemeyi, telafiyi ve örnek yeniden kullanımını engeller. İşleyici dışarıda
+tamamlanmaya devam edebilir. Yeni bir iş akışı başlatmadan önce gerçek
+etkilerini mutabakatla doğrulayın. Olağan hatalardan sonra yapılan açık
+yeniden denemeler, idempotent veya yeniden denemeye güvenli işleyiciler
+gerektirir. Geçersiz zaman aşımı/yeniden deneme ayarları yürütme öncesinde
+reddedilir.
 
-Bu, kalıcı iş akışı yürütme veya tam olarak bir kez (exactly-once) dış etki
-mekanizması değildir. Altyapı işlemleri için [dayanıklı kontrol düzlemi
-tasarımı](../../omnitron/resilient-control-plane.md) belgesindeki günlük
-(journal), etki makbuzları (effect receipts) ve uzlaştırma sözleşmelerini
-kullanın. `@Actor()` uyumluluk dekoratörü yalnızca üst veri kaydeder; bir
-aktör posta kutusu oluşturmaz, mesajları sıralamaz veya dağıtık aktör
-denetimi sağlamaz.
+Bu, kalıcı (persistent) bir iş akışı yürütmesi veya tam olarak bir kez
+(exactly-once) dış etki garantisi değildir. Altyapı operasyonları için
+[dayanıklı kontrol düzlemi tasarımındaki](../../omnitron/resilient-control-plane.md)
+günlük, etki makbuzu ve mutabakat sözleşmelerini kullanın. `@Actor()`
+uyumluluk dekoratörü yalnızca üst veri kaydeder; bir aktör posta kutusu
+oluşturmaz, mesajları serileştirmez veya dağıtık aktör gözetimi sağlamaz.
 
-## Onaylanmış İşlem Sonlandırma {#confirmed-process-termination}
+## Onaylanmış süreç sonlandırma {#confirmed-process-termination}
 
-`kill()`, sonlandırma ve temizlik sonrasında `true` ile, yalnızca işlem kayıtlı
-değilse `false` ile çözülür. Onaylanmamış bir çıkış reddedilir ve yeniden deneme
-için worker tanıtıcısını elinde tutar. Sinyal göndermek, kapalı bir IPC kanalı
-veya sürenin dolması çıkışın kanıtı değildir. `SIGKILL` anında zorla kapatmayı
-seçer; isteğe bağlı `shutdownTimeout` parametresi supervisor alt işlemleri için
-aynı yönetici temizlik yoluna ulaşır.
+`kill()`, sonlandırma ve temizlik tamamlandıktan sonra `true` ile sonuçlanır;
+yalnızca süreç kayıtlı değilse `false` döndürür. Onaylanmamış bir çıkış
+reddedilir ve yeniden deneme için worker tutamacını korur. Sinyal göndermek,
+kapalı bir IPC kanalı veya sürenin dolması çıkış kanıtı değildir. `SIGKILL`
+anında zorla kapatmayı seçer; isteğe bağlı `shutdownTimeout` ise gözetmen
+alt süreçleri için aynı yönetici temizlik yoluna ulaşır.
 
-Supervisor durdurma ve havuz yok etme işlemleri sahip olunan her alt işlemi
-dener ve toplu hataları raporlar. Başarıyla durdurulan alt işlemler sahiplikten
-çıkarılır; ayakta kalanlar ise sökme (teardown) sırasında otomatik kurtarma
-devre dışı bırakılmış halde kayıtlı kalır. Havuz yok etme işlemi halihazırda
-kabul edilmiş başlatmaları da bekleyerek (join) geç gelen worker'ların
-durdurmadan kaçmasını engeller. Bildirilen nedeni çözdükten sonra işlemi
-yeniden deneyin; bir zaman aşımını onaylanmamış bir işlemin üzerine yenisini
-başlatma izni olarak yorumlamayın.
+Gözetmen durdurma ve havuz imhası, sahip olunan her alt süreci sonlandırmayı
+dener ve toplu hataları raporlar. Başarıyla durdurulan alt süreçler
+sahiplikten kaldırılır; hayatta kalanlar ise kapatma sırasında otomatik
+kurtarma devre dışı bırakılmış şekilde kayıtlı kalır. Havuz imhası ayrıca
+halihazırda kabul edilmiş başlatmaları da bekleyip birleştirir; böylece geç
+kalan worker'ların durdurma işleminden kaçmasını önler. Raporlanan nedeni
+çözdükten sonra işlemi yeniden deneyin; bir zaman aşımını, onaylanmamış bir
+sürecin üzerine yenisini başlatma izni olarak yorumlamayın.
 
-## Ayrıca Bakınız {#see-also}
+## Ayrıca bkz. {#see-also}
 
-- [Dayanıklılık / Yeniden Deneme (Retry)](../resilience/retry.md), [Devre Kesici (Circuit Breaker)](../resilience/circuit-breaker.md)
-- [`titan-metrics`](./metrics.mdx) — `monitoring.metrics: true` olduğunda
-  işlem metriklerini toplar
-- [`titan-events`](./events.mdx) — işlemler arası olay iletimi
+- [Dayanıklılık / Yeniden Deneme](../resilience/retry.md), [Devre Kesici](../resilience/circuit-breaker.md)
+- [`titan-metrics`](./metrics.mdx) — `monitoring.metrics: true` olduğunda süreç
+  metriklerini toplar
+- [`titan-events`](./events.mdx) — süreçler arası olay iletimi

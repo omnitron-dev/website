@@ -2,27 +2,27 @@
 id: "id/frontend/prism/state"
 slug: "/id/docs/frontend/prism/state"
 title: "State dan persistensi"
-description: "Store UI lokal, preferensi yang dipersistensikan, migrasi, dan batasannya dengan state server."
+description: "Store UI lokal, preferensi yang dipersistensikan, migrasi, dan batasan dengan state server."
 locale: "id"
 canonicalId: "frontend/prism/state"
-canonicalSha256: "98573e8437ba6b5e"
+canonicalSha256: "abd74771073f6eff"
 ---
 
 # State dan persistensi {#state-and-persistence}
 
-Impor factory store dari `@omnitron-dev/prism/state`. Factory tersebut
-membungkus Zustand dengan pembaruan Immer, persistensi opsional, dan integrasi
-DevTools. Gunakan store ini untuk state antarmuka lokal. Simpan hasil kueri
-jarak jauh di [cache kueri Netron](../netron/caching.md), yang memiliki aturan
-penyegaran dan invalidasinya sendiri.
+Impor factory store dari `@omnitron-dev/prism/state`. Factory ini membungkus Zustand
+dengan pembaruan Immer, persistensi opsional, dan integrasi DevTools. Gunakan
+store ini untuk state antarmuka lokal. Simpan hasil kueri jarak jauh di
+[cache kueri Netron](../netron/caching.md), yang memiliki aturan refresh dan
+invalidasinya sendiri.
 
 ## Memilih store {#choose-a-store}
 
-| Factory | Kegunaan | Persistensi |
+| Factory | Gunakan untuk | Persistensi |
 | --- | --- | --- |
 | `createUIStore(initializer, name)` | Panel, seleksi, dan kontrol sementara | Dinonaktifkan |
-| `createPrismStore(initializer, options)` | Store dengan pilihan middleware eksplisit | Opt-in melalui `options.persist` |
-| `createPersistedStore(initializer, name, persistOptions?)` | Preferensi yang bertahan saat muat ulang | Diaktifkan; mengekspos API `persist` |
+| `createPrismStore(initializer, options)` | Store dengan pilihan middleware eksplisit | Opsional (opt-in) melalui `options.persist` |
+| `createPersistedStore(initializer, name, persistOptions?)` | Preferensi yang bertahan saat halaman dimuat ulang | Diaktifkan; mengekspos API `persist` |
 
 ```typescript
 import { createUIStore } from '@omnitron-dev/prism/state';
@@ -38,7 +38,7 @@ export const useSelection = createUIStore<Selection>((set) => ({
 }), 'selection');
 ```
 
-Baca irisan terkecil di dalam komponen:
+Baca slice terkecil di dalam komponen:
 
 ```tsx
 function SelectionLabel() {
@@ -47,8 +47,12 @@ function SelectionLabel() {
 }
 ```
 
-Di luar React, gunakan `getState()` dan `subscribe()` dari store yang
-dikembalikan. Panggil fungsi unsubscribe saat konsumen dibersihkan.
+Di luar React, gunakan `getState()` dan `subscribe()` dari store yang dikembalikan.
+Panggil fungsi unsubscribe saat consumer dibuang. Bungkus store apa pun
+dengan `createSelectors(store)` untuk menghasilkan hook selektor bertipe `.use.<field>()`
+secara otomatis. `createPrismStore` menambahkan prefiks kunci persistensi `prism-${name}`
+secara otomatis; gunakan `PersistedStore.initializeDefaults(defaults)` dan
+`getDefaultSettings()` saat menginisialisasi pengaturan default.
 
 ## Store bawaan {#built-in-stores}
 
@@ -61,11 +65,11 @@ dikembalikan. Panggil fungsi unsubscribe saat konsumen dibersihkan.
 
 Masing-masing juga mengekspor alias non-hook: `settingsStore`, `themeStore`,
 `uiStore`, dan `authStore`. Untuk aplikasi yang didukung provider, ikuti
-[panduan tema](./theme.md) dan perbarui `useSettingsStore`. State autentikasi
-di dalam store browser tidak memberlakukan akses server; gunakan
-[penyedia autentikasi Netron](../netron/auth.md) untuk sesi RPC.
+[panduan tema](./theme.md) dan perbarui `useSettingsStore`.
+State autentikasi di store peramban tidak menegakkan akses server;
+gunakan [provider autentikasi Netron](../netron/auth.md) untuk sesi RPC.
 
-## Mempersistensikan preferensi secara sengaja {#persist-preferences-deliberately}
+## Mempersistensikan preferensi secara terencana {#persist-preferences-deliberately}
 
 ```typescript
 import { createPersistedStore } from '@omnitron-dev/prism/state';
@@ -85,34 +89,34 @@ export const usePreferences = createPersistedStore<Preferences>(
 );
 ```
 
-Factory yang dipersistensikan menangkap error penyimpanan yang tidak tersedia.
-Migrasi bawaannya mempertahankan field yang nama dan bentuk dasarnya masih
-sesuai dengan nilai default saat ini. Model domain yang berubah memerlukan
-migrasi eksplisit: kesesuaian tipe primitif tidak menjamin kompatibilitas
-semantik.
+Factory yang dipersistensikan menangkap galat penyimpanan yang tidak tersedia. Migrasi
+default-nya mempertahankan field yang nama dan bentuk dasarnya masih cocok dengan
+default saat ini. Model domain yang berubah memerlukan migrasi eksplisit:
+kecocokan tipe primitif tidak menjamin kompatibilitas semantik.
 
-Permukaan `persist` mencakup `hasHydrated`, `rehydrate`, `clearStorage`,
+Antarmuka `persist` mencakup `hasHydrated`, `rehydrate`, `clearStorage`,
 `onHydrate`, `onFinishHydration`, `getOptions`, dan `setOptions`. Periksa
-hidrasi sebelum merender layar yang bergantung pada preferensi; bersihkan
+status hidrasi sebelum merender layar yang bergantung pada preferensi; bersihkan
 listener hidrasi saat unmount.
 
-Untuk migrasi terstruktur, subjalur yang sama mengekspor `runMigrations`,
-`createVersionedStorage`, `createVersionedPersistOptions`, `createMigration`,
-`createRenameMigration`, `createAddFieldMigration`, `createRemoveFieldMigration`,
-dan `createTransformMigration`. `validateMigrations` dan `getMigrationInfo`
-membantu memeriksa rantai migrasi. `exportSettings`, `importSettings`,
-`checkSettingsVersion`, `clearSettings`, dan `createSettingsValidator`
-mendukung impor serta pemulihan preferensi. Lihat
-[indeks API](../../reference/api-index.mdx) untuk setiap signature saat ini.
+Untuk migrasi terstruktur, subpath yang sama mengekspor `runMigrations`,
+`createVersionedStorage`, `createVersionedPersistOptions`,
+`createMigration`, `createRenameMigration`, `createAddFieldMigration`,
+`createRemoveFieldMigration`, dan `createTransformMigration`.
+`validateMigrations` dan `getMigrationInfo` membantu memeriksa rantai migrasi.
+`exportSettings`, `importSettings`, `checkSettingsVersion`,
+`clearSettings`, dan `createSettingsValidator` mendukung impor dan pemulihan
+preferensi. Lihat [indeks API](../../reference/api-index.mdx)
+untuk setiap signature terbaru.
 
 ## Rendering server dan pengujian {#server-rendering-and-tests}
 
-Buat store khusus per permintaan di server; jika tidak, store yang dapat
-diubah di tingkat modul dapat membagikan state pengguna antar permintaan.
-Persistensi browser hanya tersedia setelah hidrasi. Render state awal yang
-stabil di kedua sisi, lalu terapkan preferensi yang dipersistensikan.
+Buat store khusus permintaan di server; jika tidak, store mutable tingkat modul
+dapat membagikan state pengguna antar-permintaan. Persistensi peramban hanya
+tersedia setelah hidrasi. Render state awal yang stabil di kedua
+sisi, lalu terapkan preferensi yang dipersistensikan.
 
-Uji state awal, aksi, muat ulang, peningkatan versi, dan kondisi penyimpanan
-yang tidak tersedia. Gunakan kunci penyimpanan yang terisolasi dan atur ulang
-store di antara pengujian. Jangan pernah menyimpan kata sandi, kunci privat,
-atau keputusan izin otoritatif di dalam store UI yang dipersistensikan.
+Uji state awal, aksi, muat ulang, peningkatan versi, dan penyimpanan yang
+tidak tersedia. Gunakan kunci penyimpanan yang terisolasi dan reset store di antara pengujian.
+Jangan pernah menyimpan kata sandi, kunci privat, atau keputusan izin otoritatif
+di dalam store UI yang dipersistensikan.

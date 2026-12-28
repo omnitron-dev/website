@@ -6,7 +6,7 @@ title: "開發者工具（DevTools）"
 description: "在執行時期檢查容器 — 相依性圖表、效能與狀態快照。"
 locale: "zh-tw"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # 容器內省 {#container-introspection}
@@ -58,7 +58,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

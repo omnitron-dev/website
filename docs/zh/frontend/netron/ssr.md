@@ -3,15 +3,15 @@ sidebar_position: 11
 id: "zh/frontend/netron/ssr"
 slug: "/zh/docs/frontend/netron/ssr"
 title: "服务端渲染（SSR）"
-description: "服务端渲染——状态脱水（dehydrate）/ 水合（hydrate）与水合安全性。"
+description: "服务端渲染 — dehydrate / hydrate 与水合安全性。"
 locale: "zh"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "01184e44694e36b9"
+canonicalSha256: "5b6dee634960657b"
 ---
 
 # 服务端渲染（SSR） {#ssr}
 
-netron-react 通过在服务端序列化 QueryCache 并在客户端重新水合（rehydrate）来支持服务端渲染。
+netron-react 通过在服务端序列化 QueryCache 并在客户端重新水合，来提供服务端渲染支持。
 
 ## 模式 — Next.js / Remix 风格 {#pattern--nextjs--remix-style}
 
@@ -55,17 +55,19 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-服务端的 `dehydrate()` 会（同步地，无需 `await`）返回缓存的普通对象快照。客户端的 `hydrate()` 方法则使用该快照填充全新的客户端缓存。
+服务端的 `dehydrate()` 会同步返回一个缓存的纯对象快照（无需 `await`）。客户端的 `hydrate()` 方法则利用该快照填充新建客户端的缓存。
 
 ## 水合语义 {#hydration-semantics}
 
 水合完成后：
-- 来自服务端的缓存查询在挂载时**不会**重新请求（直到根据 `staleTime` 过期）。
-- 订阅不会继承——它们会在客户端重新订阅。
-- 变更（mutation）状态不会被脱水（它是请求局部的）。
+- 来自服务端的已缓存查询在挂载时**不会**重新请求（直到根据 `staleTime` 过期为止）。
+- 订阅状态不会延续——它们会在客户端重新订阅。
+- 变更（Mutation）状态不会被脱水（它仅限当前请求局部有效）。
 
 ```tsx
-useQuery(['users','list', { filter: 'active' }], {
+useQuery({
+  queryKey: ['users', 'list', { filter: 'active' }],
+  queryFn: () => users.list.call({ filter: 'active' }),
   staleTime: 30_000,
   // Server-fetched + dehydrated; client mount won't refetch unless > 30s stale.
 });
@@ -73,25 +75,24 @@ useQuery(['users','list', { filter: 'active' }], {
 
 ## `useHydration` {#usehydration}
 
-当客户端渲染需要根据水合是否完成进行**分支判断**时：
+`useHydration()` 返回 `{ isHydrating, markHydrated }`（`HydrationContextValue`），而非布尔值。当客户端渲染需要根据水合是否完成来进行**分支判断**时，请解构 `isHydrating`：
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
 
 function ColorMode() {
-  const isHydrated = useHydration();
+  const { isHydrating } = useHydration();
 
-  // Avoid a hydration mismatch by deferring browser-only state entirely.
-  // Reading it above this line would run it on the server too, where
-  // `window` does not exist.
-  if (!isHydrated) return null;
+  // Avoid a hydration mismatch by deferring browser-only state while hydrating
+  // (or on the server, where `window` does not exist).
+  if (isHydrating || typeof window === 'undefined') return null;
 
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  return <Icon name={dark ? 'sun' : 'moon'} />;
+  return <span>{dark ? 'dark' : 'light'}</span>;
 }
 ```
 
-这对于任何依赖仅限浏览器可用的状态（如 localStorage、`window.matchMedia` 等）的 UI 非常有用——在水合完成前渲染 `null`，以避免 SSR 与客户端之间出现不一致。
+这适用于任何依赖仅限浏览器状态（如 localStorage、`window.matchMedia` 等）的 UI——在水合完成前先渲染 `null`，以避免服务端渲染与客户端输出不一致。
 
 ## 流式 SSR {#streaming-ssr}
 
@@ -104,11 +105,11 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-对于流式渲染，建议在绑定数据的区块外包裹 `<Suspense>` 边界；向 `useQuery` 传入 `{ suspense: true }` 即可顺畅集成。
+在流式渲染场景下，建议在绑定数据的区块外层使用 `<Suspense>` 边界；只需向 `useQuery` 传入 `{ suspense: true }`，即可实现无缝集成。
 
 ## 按用户脱水 {#per-user-dehydration}
 
-对于需要身份验证的数据，请使用请求作用域的缓存。如果上游服务接受 Bearer 凭据，请将令牌配置在发起调用的 HTTP 客户端上，并将上游基础 URL 保存在受信任的服务端配置中。
+对于需要身份认证的数据，请使用请求作用域的缓存。如果上游服务接受 Bearer 凭据，请将令牌配置在发起调用的 HTTP 客户端上，并将上游基础 URL 保存在受信任的服务端配置中。
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -133,11 +134,11 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-页面中仅包含当前请求用户有权接收的数据。
+仅在页面中包含当前请求用户有权接收的数据。
 
 ## 从脱水中排除查询 {#excluding-queries-from-dehydration}
 
-`dehydrate()` 不接受任何参数——它会自动只对**成功**的查询进行脱水。出错或正在进行中的查询会被跳过，以便客户端重新发起请求；变更状态则是请求局部的。若要将敏感条目排除在快照之外，请在脱水前将其从缓存中移除：
+`dehydrate()` 不接受任何参数——它会自动仅脱水**成功**的查询。出错或进行中的查询会被跳过，以便客户端重新发起请求，而变更状态仅限请求局部有效。若要将敏感条目排除在快照之外，请在脱水前将其从缓存中移除：
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -147,31 +148,31 @@ client.removeQueries({ queryKey: ['tokens'] });
 const dehydratedState = client.dehydrate();
 ```
 
-## 打包体积考量 {#bundle-size-considerations}
+## 包体积考量 {#bundle-size-considerations}
 
-浏览器端和 SSR 使用相同的包入口点。选择 `transport: 'http'` 会执行 HTTP 路径，从而避免在服务端打开套接字（socket）。最终的打包体积取决于具体的导入内容与打包器输出。
+浏览器端与 SSR 使用相同的包入口点。选择 `transport: 'http'` 会走 HTTP 路径，从而避免在服务端打开 Socket 连接。最终的包体积取决于实际的导入内容与打包器输出。
 
 ## 注意事项 {#caveats}
 
-- **订阅不会持久保留。** 服务端不会发起订阅，将由客户端接管。
-- **脱水时正在进行的乐观更新（optimistic mutation）** 会丢失——请先等待其完成。
-- **时间敏感数据**（如时钟、“X 分钟前”）需要在外层元素上添加 `suppressHydrationWarning`，或使用基于 `useHydration` 的条件渲染。
+- **订阅状态不会保留。** 服务端不会发起订阅，由客户端接管并建立订阅。
+- 在脱水时仍处于进行中的**乐观变更（Optimistic mutations）**将会丢失——请先等待其完成。
+- **时间敏感数据**（如时钟、“X 分钟前”）需要在包裹元素上设置 `suppressHydrationWarning`，或使用受 `useHydration` 门控的渲染方式。
 
 ## 最佳实践 {#best-practices}
 
-- **预取首屏数据。** 不要对整个应用进行脱水——只选择用于填充初始渲染的查询。
-- **按用户创建客户端实例。** 不要跨请求复用服务端客户端。
-- **为脱水查询设置 `staleTime > 0`。** 否则客户端会在挂载后立即重新请求，使 SSR 失去意义。
-- **对仅限浏览器的 UI 使用 `useHydration`。** 例如主题切换、地理位置、特性开关等，均应受其门控。
+- **预取首屏数据。** 不要对整个应用进行脱水——仅挑选用于填充初始渲染的查询。
+- **为每个用户创建独立的客户端。** 不要在多个请求之间复用同一个服务端客户端实例。
+- **为脱水查询设置 `staleTime > 0`。** 否则客户端会立即重新请求，使 SSR 失去意义。
+- **使用 `useHydration` 控制仅限浏览器的 UI。** 如主题切换、地理位置、特性开关等，均应进行门控处理。
 
 ## 反模式 {#anti-patterns}
 
-- **跨用户共享脱水后的缓存。** 这会导致数据泄露。
-- **在服务端使用流式 WebSocket。** WebSocket 在水合前无法工作；缓存会重新水合，但实时订阅是在客户端启动的。
-- **在没有对应服务端预取的情况下调用 `client.hydrate()`。** 此时缓存为空，只是平添复杂度而无实际收益。
+- **在用户之间共享脱水缓存。** 这会导致数据泄露。
+- **在服务端使用流式 WebSocket。** WebSocket 在水合前无法工作；缓存会完成重新水合，但实时订阅会在客户端启动。
+- **调用 `client.hydrate()` 却没有对应的服务端预取。** 此时缓存为空，只会白白增加复杂度。
 
 ## 另请参阅 {#see-also}
 
 - [缓存](./caching.md) — `dehydrate` / `prefetchQuery`
-- [netron-react](./react.md) — `useQuery` 的 SSR 语义
-- [传输层](./transports.md) — 适用于边缘运行时的 HTTP 传输
+- [netron-react](./react.md) — `useQuery` SSR 语义
+- [传输层](./transports.md) — 面向边缘运行时的 HTTP 传输

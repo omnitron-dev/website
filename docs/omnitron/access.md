@@ -76,7 +76,7 @@ Revocation ends sessions; it does not disable an account or change its password.
 
 Console roles govern infrastructure administration. Application users, organization memberships and tenant-specific policies belong to the application's access layer; see [Authentication and authorization](../auth/index.md). Selecting a project in Console filters the workspace and is **not** a tenant security boundary.
 
-This release manages the three fixed daemon roles. It does not add custom role editing, per-project grants, invitations, account suspension, SSO, passkeys or MFA enrollment. The database's second-factor fields alone do not enable those flows. Add such features through the shared access policy and server authorization before exposing controls in Console.
+This release manages the three fixed daemon roles. It does not add custom role editing, per-project grants, invitations, account suspension, SSO, general Console user sign-in passkeys or MFA enrollment (installation-owner recovery uses a separate commissioned passkey ceremony under `/auth/owner-recovery/enroll`; see [Installation owner recovery](./auth-rbac.md#installation-owner-recovery)). The database's second-factor fields alone do not enable those flows. Add such features through the shared access policy and server authorization before exposing controls in Console.
 
 ## Activation {#activation}
 

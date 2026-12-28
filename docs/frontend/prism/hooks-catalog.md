@@ -3,7 +3,7 @@ id: "frontend/prism/hooks-catalog"
 slug: "/docs/frontend/prism/hooks-catalog"
 sidebar_position: 6
 title: Hooks catalog
-description: The 48 React hooks exported from @omnitron-dev/prism/hooks.
+description: The 55 React hooks exported from @omnitron-dev/prism/hooks.
 ---
 
 # Hooks catalog
@@ -496,10 +496,8 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 
 ## Also exported {#also-exported}
 
-Twenty-one further hooks are exported from `@omnitron-dev/prism/hooks` and had
-no entry here. They are listed with their real signatures rather than written
-up with invented examples — the point of this section is that they exist and
-can be found, which is what was missing.
+Further hooks exported from `@omnitron-dev/prism/hooks` are listed below with
+their signatures so every exported hook can be found directly.
 
 ### State {#state}
 
@@ -517,6 +515,7 @@ can be found, which is what was missing.
 | ---- | --------- | ------------ |
 | `useCountdown` | `(options: UseCountdownOptions)` | Countdown from a duration; see also `useCountdownDate` / `useCountdownSeconds` above |
 | `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout` that survives a changing callback and clears on unmount |
+| `useDebounce` | `<T>(value: T, delay = 500): T` | Debounces a reactive value and emits only after `delay` ms of quiet |
 | `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Debounces the call, where `useDebounce` debounces the value |
 | `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number)` | The callback counterpart of `useThrottle` |
 | `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval` that survives a changing callback; **`null` pauses it** rather than requiring a conditional hook |
@@ -548,9 +547,10 @@ can be found, which is what was missing.
 | `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Escape, over `useKeyboardShortcut` |
 
 Hooks named on other pages — `useSnackbar`, `useLightbox`, `useCarousel`,
-`useChart`, `useMenu`, `usePrismContext`, `useLayoutContext`,
-`useSettingsStore` — are exported from `/components`, `/core`, `/layouts` and
-`/state` rather than from `/hooks`, which is why they are not in this list.
+`useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
+`useLayoutContext`, `useSettingsStore` — are exported from `/components`,
+`/core`, `/layouts` and `/state` rather than from `/hooks`, which is why they
+are not in this list.
 
 ## See also {#see-also}
 

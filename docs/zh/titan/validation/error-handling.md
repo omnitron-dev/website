@@ -2,20 +2,20 @@
 sidebar_position: 3
 id: "zh/titan/validation/error-handling"
 slug: "/zh/docs/titan/validation/error-handling"
-title: "验证错误处理"
-description: "验证失败时客户端会看到什么——以及如何定制其结构。"
+title: "校验错误处理"
+description: "校验失败时客户端会收到什么——以及如何自定义其格式。"
 locale: "zh"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "5739b2e9c6766fe3"
+canonicalSha256: "48a521823c61380a"
 ---
 
-# 验证错误处理 {#validation-error-handling}
+# 校验错误处理 {#validation-error-handling}
 
-当验证失败时，框架会抛出 `ValidationError`。客户端通过网络会接收到携带相同载荷的同名错误类。本页介绍该错误中包含的内容，以及如何自定义面向客户端的错误结构。
+当校验失败时，框架会抛出一个 `ValidationError`。客户端通过网络会收到带有相同负载的同一个错误类。本页介绍该错误包含的内容，以及如何自定义面向客户端的错误格式。
 
 ## 默认错误结构 {#default-error-shape}
 
-来自 `@omnitron-dev/titan/errors` 的标准 `ValidationError` 继承自 `TitanError`，因此与其他错误一样携带 `code`、`httpStatus` 和 `details`。验证问题存放在 `details.errors` 中，每个问题的位置均由**点分字符串 `path`** 表示：
+标准 `ValidationError`（来自 `@omnitron-dev/titan/errors`）继承自 `TitanError`，因此像其他错误一样带有 `code` / `httpStatus` / `details`。校验问题保存在 `details.errors` 中，每个问题的位置是一个**点分字符串 `path`**：
 
 ```typescript
 {
@@ -33,11 +33,11 @@ canonicalSha256: "5739b2e9c6766fe3"
 }
 ```
 
-> 来自 `@omnitron-dev/titan/validation`（由 `ValidationEngine` 使用）的轻量级 `ValidationError` 有所不同：其中的 `code` 为字符串 `'VALIDATION_ERROR'`，`statusCode` 为 `422`，且其 `toJSON()` 返回 `{ code, message, errors }`。两者都将问题暴露在 `errors` 数组中，而不是 `fields`。
+> 来自 `@omnitron-dev/titan/validation` 的轻量级 `ValidationError`（由 `ValidationEngine` 使用）有所不同：其中的 `code` 为字符串 `'VALIDATION_ERROR'`，`statusCode` 为 `422`，其 `toJSON()` 输出 `{ code, message, errors }`。两者都将问题暴露在 `errors` 数组中，而不是 `fields`。
 
-状态码 `422` 遵循 REST 惯例，表示“语法正确但语义有误”。对于完全无法解析的请求（格式错误的 msgpack、未知服务），框架则使用 `400`。
+状态码 `422` 遵循 REST 惯例，表示“语法有效但语义错误”。对于完全无法解析的请求（格式错误的 msgpack、未知服务），框架使用 `400`。
 
-## 在客户端 {#on-the-client-side}
+## 客户端侧 {#on-the-client-side}
 
 ```typescript
 import { ValidationError } from '@omnitron-dev/titan/errors';
@@ -53,21 +53,25 @@ try {
 }
 ```
 
-该错误在网络传输过程中会被完整保留——Netron 会序列化 `TitanError` 并将其重新还原为相同的类（类层次结构通过 `@omnitron-dev/netron-protocol` 共享），因此 `code`、`httpStatus` 和 `details` 都会完好无损地保留下来。
+该错误在网络传输中会保持原样——Netron 会序列化 `TitanError` 并将其重新还原为同一个类（该继承层次结构通过 `@omnitron-dev/netron-protocol` 共享），因此 `code`、`httpStatus` 和 `details` 都会完整保留。
+
+:::caution{title="进程内双类陷阱"}
+在**进程内**（Netron 网络传输反序列化之外）捕获校验错误时，`ValidationEngine`、`@Validate` 和 `@Contract` 抛出的是来自 `@omnitron-dev/titan/validation` 的轻量级 `ValidationError`——**而不是**来自 `@omnitron-dev/titan/errors` 的 `TitanError` 子类。在进程内使用来自 `/errors` 的类测试 `e instanceof ValidationError` 会返回 `false`；请从 `@omnitron-dev/titan/validation` 导入对应的 `ValidationError`，或检查 `e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`。
+:::
 
 ## 结构化字段错误 {#structured-field-errors}
 
-`validationErrors`（与 `details.errors` 中的内容一致）中的每一项都包含以下字段：
+`validationErrors` 中的每一项（同样镜像于 `details.errors`）：
 
-| 字段       | 类型       | 含义                                          |
+| 字段 | 类型 | 含义 |
 | ---------- | ---------- | --------------------------------------------- |
-| `path`     | `string`   | 出错字段的点分路径（`'address.zip'`）         |
-| `message`  | `string`   | 人类可读的错误消息（来自 Zod 或自定义覆盖）   |
-| `code`     | `string`   | Zod 问题代码（`invalid_format`、`too_small`） |
-| `expected` | `unknown?` | 期望的类型或值（适用时提供）                  |
-| `received` | `unknown?` | 实际收到的类型或值（适用时提供）              |
+| `path` | `string` | 指向错误字段的点分路径（`'address.zip'`） |
+| `message` | `string` | 人类可读的消息（来自 Zod 或自定义覆盖） |
+| `code` | `string` | Zod 问题代码（`invalid_format`、`too_small`） |
+| `expected` | `unknown?` | 期望的值（适用时） |
+| `received` | `unknown?` | 实际收到的值（适用时） |
 
-`path` 是通过用 `.` 连接 Zod 问题路径生成的——因此嵌套字段会表示为 `'address.zip'`。前端表单可以直接使用它：
+`path` 是通过用 `.` 连接 Zod 问题路径构建的——因此嵌套字段的格式类似于 `'address.zip'`。前端表单可以直接使用它：
 
 ```typescript
 catch (e) {
@@ -81,7 +85,7 @@ catch (e) {
 
 ## 自定义错误消息 {#customising-messages}
 
-通过 Zod 为单个字段设置消息：
+通过 Zod 设置单字段消息：
 
 ```typescript
 const Schema = z.object({
@@ -90,7 +94,7 @@ const Schema = z.object({
 });
 ```
 
-或者通过自定义错误映射（error map）进行全局设置：
+或者通过自定义错误映射进行全局设置：
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -108,7 +112,7 @@ z.setErrorMap((issue) => {
 
 ## 转换为客户端格式 {#translating-to-client-formats}
 
-标准 `ValidationError` 提供了用于常见格式转换和按字段查询的辅助方法：
+标准 `ValidationError` 提供了用于常见格式和按字段查询的辅助方法：
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -125,14 +129,14 @@ e.getFieldErrors('email');  // [{ message, code }, …]
 
 （`getSimpleFormat` / `getDetailedFormat` 也非常适合直接放入 API 响应体中。）
 
-## 验证错误与领域错误 {#validation-vs-domain-errors}
+## 校验错误与领域错误 {#validation-vs-domain-errors}
 
 有两类错误很容易混淆：
 
-- **`ValidationError`** —— 输入不符合 schema 约束。状态码为 422。客户端应修正输入内容。
-- **冲突 / 领域错误** —— 输入符合 schema 约束但无法执行（例如邮箱已被占用、订单已发货）。状态码为 409，通过 `Errors.conflict(...)`（带有 `ErrorCode.CONFLICT` 的 `TitanError`）或 `DomainError` 抛出。客户端应更换输入重试或展示业务提示信息。
+- **`ValidationError`** — 输入不符合 schema。状态码为 422。客户端应修正输入。
+- **冲突 / 领域错误** — 输入符合 schema 但无法应用（邮箱已被占用、订单已发货）。状态码为 409，通过 `Errors.conflict(...)`（带有 `ErrorCode.CONFLICT` 的 `TitanError`）或 `DomainError` 抛出。客户端应使用不同的输入重试，或展示领域提示信息。
 
-请务必使用正确的错误类型。针对“邮箱已被占用”抛出 `ValidationError` 会向客户端传达“你的邮箱格式不正确”的错误信号，这是不恰当的。
+请使用正确的错误类型。因“邮箱已被占用”而抛出 `ValidationError` 会向客户端传达“你的邮箱格式有误”，这是不正确的。
 
 ```typescript
 @Public()
@@ -146,14 +150,14 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 
 ## 反模式 {#anti-patterns}
 
-- **捕获 `ValidationError` 并重新抛出为 `Error`。** 这会剥离结构化的错误详情，导致客户端只看到一个不透明的 500 错误。
-- **在方法体中手动进行验证。** 这会抵消预编译验证器带来的性能优势，并导致 schema 重复定义。请使用 `@Validate` 或 `@Contract`。
-- **将验证错误作为成功结果返回。** 带有 `errors` 数组的 200 响应会迫使客户端同时检查 HTTP 状态码和响应体。请直接抛出错误，由框架来标识请求失败。
+- **捕获 `ValidationError` 后再作为 `Error` 重新抛出。** 这会剥离结构化详细信息；客户端只会看到一个不透明的 500 错误。
+- **在方法体中手动校验。** 这会抵消预编译校验器带来的性能优势，并导致 schema 重复。请使用 `@Validate` 或 `@Contract`。
+- **将校验错误作为成功值返回。** 带有 `errors` 数组的 200 响应会迫使客户端同时检查 HTTP 状态码和响应体。请直接抛出错误，由框架负责标识失败。
 
-→ 返回 [验证概述](./overview.md)。
+→ 返回[校验概览](./overview.md)。
 
 ## 被拒绝的 HTTP 上传 {#rejected-http-uploads}
 
-当声明的内容长度或流式请求体超过 `maxRequestSize` 时，原生 Node HTTP 传输层会在调用服务之前返回对应的 `413` 响应，并丢弃剩余的输入数据而不会保留其数据块。如果在发送拒绝响应后立即关闭套接字，可能会重置仍在传输中的上传连接，从而导致客户端看到 `EPIPE` 或 `ECONNRESET` 而不是 HTTP 响应结果。因此，传输层会等待响应和请求两个方向都完成后，再执行所请求的关闭操作。
+当声明长度或流式请求体超过 `maxRequestSize` 时，原生 Node HTTP 传输层会在调用服务之前返回一个带关联信息的 `413`。它会丢弃剩余输入而不会保留其数据块。发送拒绝响应后立即关闭套接字可能会重置仍在传输中的上传，导致客户端收到 `EPIPE` 或 `ECONNRESET`，而不是 HTTP 响应结果。因此，传输层会在执行请求的关闭操作前允许响应和请求方向完成传输。
 
-被拒绝的上传请求仍受 `requestTimeout` 限制；即使普通请求执行阶段显式禁用了该超时设置，常规的 30 秒默认值仍会限制被拒绝请求体的清理时长。永不完成上传的客户端无法使该被拒绝的请求无限期保持存活。准入限制与服务验证之间依然保持独立。
+被拒绝的上传仍受 `requestTimeout` 的限制；如果普通请求执行已显式禁用该超时，常规的 30 秒默认值仍会限制对被拒绝请求体的清理时间。永远不完成上传的客户端无法无限期地使该被拒绝的请求保持存活。准入限制与服务校验保持相互独立。

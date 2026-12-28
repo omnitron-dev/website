@@ -5,7 +5,7 @@ title: "CLI cho component"
 description: "Khởi tạo, kiểm tra, sao chép và bảo trì các component của Prism bằng CLI đi kèm."
 locale: "vi"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # CLI cho component {#component-cli}
@@ -34,7 +34,7 @@ một lệnh con trung gian.
 | --- | --- | --- |
 | `init` | Khởi tạo cấu hình dự án | `--defaults`, `--yes`, `--cwd` |
 | `list` | Kiểm tra các mục khả dụng | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Sao chép các mục đã chọn | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | Sao chép các mục đã chọn | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | So sánh các mục cục bộ với registry | `--cwd` |
 | `update [components...]` | Cập nhật các mục đã sao chép | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | Xóa các mục đã cài đặt | `--force`, `--yes`, `--cwd` |

@@ -1,18 +1,18 @@
 ---
 id: "zh-tw/titan/modules/lock"
 slug: "/zh-tw/docs/titan/modules/lock"
-title: "titan-lock 分散式鎖定"
-description: "取得、續約並釋放以 Redis 為後端的鎖定，並處理擁有權遺失的情況。"
+title: "titan-lock 分散式鎖"
+description: "取得、續約與釋放由 Redis 支援的鎖，並處理擁有權遺失的情況。"
 locale: "zh-tw"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "402eadc4b531037a"
+canonicalSha256: "a5ce1986af8d49d5"
 ---
 
 # titan-lock {#titan-lock}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-lock</span>
 
-基於 Redis 的分散式鎖定，具備 UUIDv7 擁有權識別、以 Lua 腳本實作的原子性比較並刪除（compare-and-delete）釋放機制、支援自動延長的 TTL 租約、可設定的指數退避重試機制，以及依操作區分的失敗追蹤，避免在持續競爭下產生大量重複日誌。
+以 Redis 為基礎的分散式鎖，具備 UUIDv7 擁有權識別、基於 Lua 腳本的原子性比較並刪除（compare-and-delete）釋放機制、支援自動延長的 TTL 租約、可設定的指數退避重試，以及依操作劃分的失敗追蹤，可在持續競爭下抑制大量重複的日誌訊息。
 
 需要 [`titan-redis`](./redis.mdx)（同級相依套件）。
 
@@ -20,15 +20,15 @@ canonicalSha256: "402eadc4b531037a"
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-在程序暫停或網路分區期間，Redis 租約仍可能過期。續約與 UUID 擁有權可防止部分競爭狀況，但無法為外部寫入提供柵欄保護，也無法保證恰好一次（exactly-once）的執行效果。若有此類需求，請使用具交易性的冪等性設計或儲存層柵欄機制。此模組並未提供在關閉時釋放所有未完成鎖定的 shutdown hook。
+Redis 租約在程序暫停或網路分割期間仍可能過期。續約與 UUID 擁有權可防止部分競爭條件，但無法隔離外部寫入，也無法保證恰好一次（exactly-once）的執行效果。若有此類需求，請使用交易冪等性（transactional idempotency）或儲存層隔離（storage fencing）。本模組未提供在關閉時自動釋放所有尚未結束鎖的勾點。
 
-## 何時需要使用 {#when-you-need-it}
+## 適用情境 {#when-you-need-it}
 
-- **跨機群以租約協調工作** — 多個 Pod 執行相同的排程器時，應只允許其中一個執行特定批次任務。
-- **跨程序臨界區段** — 寫入付款紀錄、排空佇列或配置唯一資源。
-- **協調式資料庫遷移** — 只讓單一 Pod 執行結構升級。
+- **跨機群的租約協調工作** — 多個 Pod 執行相同的排程器時，僅能由其中一個執行特定的工作實例。
+- **跨程序的臨界區段** — 寫入付款紀錄、清空佇列、配置唯一資源。
+- **協調式資料庫遷移** — 僅由單一 Pod 執行資料庫結構（schema）升級。
 
-## 快速開始 {#quickstart}
+## 快速入門 {#quickstart}
 
 ```typescript
 import { TitanLockModule } from '@omnitron-dev/titan-lock';
@@ -63,14 +63,14 @@ TitanLockModule.forRootAsync({
 
 ## `ILockModuleOptions` {#ilockmoduleoptions}
 
-| 選項                | 型別           | 預設值      |
-| ------------------- | -------------- | ----------- |
-| `defaultTtl`        | `number`（毫秒） | `30_000`  |
-| `keyPrefix`         | `string`       | `'lock'`    |
-| `defaultRetries`    | `number`       | `3`         |
-| `defaultRetryDelay` | `number`（毫秒） | `100`     |
-| `redisClientName`   | `string`       | —           |
-| `isGlobal`          | `boolean`      | `false`     |
+| 選項                | 型別           | 預設值   |
+| ------------------- | -------------- | -------- |
+| `defaultTtl`        | `number`（毫秒） | `30_000` |
+| `keyPrefix`         | `string`       | `'lock'` |
+| `defaultRetries`    | `number`       | `3`      |
+| `defaultRetryDelay` | `number`（毫秒） | `100`    |
+| `redisClientName`   | `string`       | —        |
+| `isGlobal`          | `boolean`      | `false`  |
 
 ## `DistributedLockService` — API 介面 {#distributedlockservice--the-api}
 
@@ -90,15 +90,15 @@ class BillingService {
 }
 ```
 
-### 低階介面 — 明確取得／釋放鎖定 {#low-level--explicit-acquire--release}
+### 底層介面 — 明確取得 / 釋放 {#low-level--explicit-acquire--release}
 
-| 方法                                                | 回傳值                | 用途                                               |
-| --------------------------------------------------- | --------------------- | -------------------------------------------------- |
-| `acquireLock(key, ttlMs)`                           | `string \| null`      | 成功時回傳鎖定 ID（UUIDv7）；若已被持有則回傳 `null` |
-| `releaseLock(key, lockId)`                          | `boolean`             | 成功釋放時回傳 `true`；若非擁有者則回傳 `false`      |
-| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | 成功延長時回傳 `true`；若非擁有者則回傳 `false`      |
-| `isLocked(key)`                                     | `boolean`             | 目前是否有任何程序持有該鍵的鎖定？                   |
-| `getLockTtl(key)`                                   | `number`（毫秒）       | 剩餘 TTL；`-1` 表示永不過期，`-2` 表示鍵不存在       |
+| 方法                               | 回傳值           | 用途                                               |
+| ---------------------------------- | ---------------- | -------------------------------------------------- |
+| `acquireLock(key, ttlMs)`          | `string \| null` | 成功時回傳鎖 ID（UUIDv7）；若已被持有則回傳 `null` |
+| `releaseLock(key, lockId)`         | `boolean`        | 若成功釋放則回傳 `true`；若非擁有者則回傳 `false`  |
+| `extendLock(key, lockId, ttlMs)`   | `boolean`        | 若成功延長則回傳 `true`；若非擁有者則回傳 `false`  |
+| `isLocked(key)`                    | `boolean`        | 目前是否有任何程序持有該鍵的鎖？                   |
+| `getLockTtl(key)`                  | `number`（毫秒） | 剩餘 TTL；`-1` 表示無過期時間，`-2` 表示不存在     |
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -147,11 +147,11 @@ if (result === undefined) {
 }
 ```
 
-預設情況下（`autoRenew: true`），`withLock` 會在 `fn` 執行期間每隔 `ttl / 3` 嘗試延長租約。若事件迴圈遭到阻塞，或發生 Redis／網路故障，租約仍可能過期。遺失租約會停止續約，但不會中止 `fn` 的執行，也無法為其外部寫入加上柵欄保護。若重疊執行會造成風險，請搭配冪等性設計或柵欄機制使用。
+預設情況下（`autoRenew: true`），`withLock` 會在 `fn` 執行期間每隔 `ttl / 3` 嘗試延長租約。然而，事件迴圈阻塞或 Redis／網路故障仍可能導致租約過期。失去租約會停止續約，但不會中止 `fn` 或隔離其外部寫入。在重疊執行不安全的場景中，請搭配冪等性或隔離機制使用。
 
 ## `@WithDistributedLock` 裝飾器 {#withdistributedlock-decorator}
 
-使用取得／釋放鎖定的機制包裝方法。當取得鎖定失敗時（包含競爭失敗與 Redis 錯誤），會回傳 `undefined`。與 `withLock` 不同，此裝飾器不會自動續約。它僅在該租約維持有效的期間內防止重疊進入；在鎖定釋放後，後續呼叫者仍可能於同一個排程區間內執行。
+以取得／釋放鎖的邏輯包裝方法。當取得鎖失敗（包含發生競爭與 Redis 錯誤）時，會回傳 `undefined`。與 `withLock` 不同，此裝飾器不會自動續約租約。它僅在該租約仍有效的期間內防止重疊進入；在相同排程區間內，若有鎖於執行後釋放，後續呼叫者仍可執行。
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -172,11 +172,14 @@ class ScheduledTasksService {
 }
 ```
 
-> **接線需求：** 裝飾器會在執行個體上尋找名稱為 `__lockService__` 的屬性來取得鎖定服務，請將服務注入該屬性。您也可以選擇注入 `loggerModule` 或 `logger` 以輸出除錯訊息；否則裝飾器將退回使用 console。
+> **接線需求（Wiring requirement）。** 裝飾器會在實例上透過
+> `__lockService__` 屬性名稱尋找鎖服務，請將其注入於該屬性。
+> 您也可以選擇性注入 `loggerModule` 或 `logger` 以輸出除錯訊息；
+> 否則裝飾器將退回使用 console。
 
-`Lock` 為 `WithDistributedLock` 的匯出別名。
+`Lock` 亦作為 `WithDistributedLock` 的別名匯出。
 
-## 鎖定語意 {#lock-semantics}
+## 鎖語意 {#lock-semantics}
 
 ```mermaid
 sequenceDiagram
@@ -197,7 +200,7 @@ sequenceDiagram
 
 ### 內嵌 Lua 腳本 {#embedded-lua-scripts}
 
-`releaseLock` 與 `extendLock` 使用 Lua 讓「檢查後刪除」與「檢查後延長」操作具備原子性：
+`releaseLock` 與 `extendLock` 使用 Lua 腳本，使「檢查後刪除」與「檢查後延長」的操作具備原子性：
 
 ```lua
 -- release: only delete if I own the lock
@@ -217,30 +220,31 @@ else
 end
 ```
 
-鎖定 ID 為每次取得鎖定時產生的 UUIDv7，擁有權無法被偽造。若持有者在釋放鎖定前當機，TTL 到期後該鍵會自動過期，其他取得者即可接手。
+鎖 ID 是在每次取得鎖時產生的 UUIDv7，擁有權無法偽造。若持有者在釋放鎖之前當機終止，TTL 到期後該鍵便會過期，讓其他取得者得以接手。
 
 ## 失敗追蹤 {#failure-tracking}
 
-每個操作都有各自的 `FailureTracker`（`acquireLock`、`releaseLock`、`extendLock` 各一個，狀態讀取 `isLocked`／`getLockTtl` 共用一個），並依鎖定名稱區分鍵值（`acquire:<key>`、`release:<key>` 等）。追蹤器會將一連串失敗事件分類（首次／持續／長期／抑制／恢復），並僅在對應層級記錄日誌。如此一來，單一高競爭的噪音鎖定就不會以數千筆相同警告洗版日誌。
+每項操作都有專屬的 `FailureTracker`（`acquireLock`、`releaseLock`、`extendLock` 各有一個，另有一個由狀態讀取方法 `isLocked` / `getLockTtl` 共用），並以鎖名稱作為鍵值區分（`acquire:<key>`、`release:<key>` 等）。追蹤器會將一連串的失敗歸類為不同階段（首次／持續／長期／抑制／恢復），並僅在對應的層級記錄日誌。如此一來，單一處於高度競爭狀態的高雜訊鎖，就不會在您的日誌中灌入數千筆重複的警告。
 
-## Token {#tokens}
+## 權杖 {#tokens}
 
-| Token                            |
-| -------------------------------- |
-| `LOCK_SERVICE_TOKEN`             |
-| `LOCK_OPTIONS_TOKEN`             |
-| `DEFAULT_LOCK_PREFIX`（= `'lock'`） |
+| 權杖                                                                 |
+| -------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                 |
+| `LOCK_OPTIONS_TOKEN`                                                 |
+| `LOCK_REDIS_TOKEN`（透過 `redisClientName` 接線具名 Redis 用戶端時使用） |
+| `DEFAULT_LOCK_PREFIX`（= `'lock'`）                                  |
 
 ## 反模式 {#anti-patterns}
 
-- **在冪等性即可解決的場景使用鎖定。** 鎖定本身是一種協調狀態。如果工作本身具備冪等性（例如透過唯一約束寫入、upsert 等），應優先採用冪等性而非鎖定。
-- **跨越緩慢 I/O 長時間持有鎖定。** 在網路呼叫外層包裹 60 秒的鎖定，意味著存在 60 秒的陳舊狀態風險視窗。請定期延長租約（`extendLock`），或將工作拆分為較小的交易。
-- **手動取得鎖定時忘記使用 `try/finally`。** 若在 `acquireLock` 與 `releaseLock` 之間發生當機，鎖定會一直被佔用直到 TTL 到期。請盡可能使用 `withLock`。
-- **TTL 相對於工作時間過短。** 鎖定在任務執行中途過期，導致另一個程序接手，兩者同時執行並破壞互斥性。建議將 TTL 設為（預期最長執行時間 × 2），並在需要時進行延長。
-- **TTL 過長。** 當持有者當機時，工作會一直受阻直到 TTL 到期。請保持較短的 TTL，並透過心跳（heartbeat）定期延長。
+- **在只需冪等性即可解決的地方使用鎖。** 鎖是一種協調狀態。如果您的操作本身具備冪等性（例如帶有唯一性約束的寫入、upsert 等），請優先採用冪等設計而非加鎖。
+- **在慢速 I/O 操作期間長時間持有鎖。** 在網路呼叫周圍加上 60 秒的鎖，代表存在長達 60 秒的過時狀態風險視窗。請定期延長租約（`extendLock`），或將工作拆分為更小的交易單元。
+- **手動取得鎖時忘記使用 `try/finally`。** 若在 `acquireLock` 與 `releaseLock` 之間發生當機，鎖將會一直處於被持有狀態，直到 TTL 過期為止。請盡可能使用 `withLock`。
+- **TTL 相對於工作時間過短。** 鎖在任務執行中途過期，導致另一個程序接手執行，最終兩個程序同時運作而破壞互斥性。請將 TTL 設為（預期最大執行時間 × 2），並在需要時進行延長。
+- **TTL 過長。** 當機的持有者會讓後續工作一路受阻，直到 TTL 過期。請保持較短的 TTL，並透過心跳（heartbeat）機制延長租約。
 
 ## 延伸閱讀 {#see-also}
 
 - [`titan-scheduler`](./scheduler.mdx) — 與 `@WithDistributedLock` 搭配使用
-- [`titan-redis`](./redis.mdx) — 底層用戶端
-- [彈性機制／斷路器](../resilience/circuit-breaker.md) — 當鎖定保護的工作會存取不穩定的後端服務時，建議與鎖定搭配使用
+- [`titan-redis`](./redis.mdx) — 底層用戶端套件
+- [韌性 / 斷路器](../resilience/circuit-breaker.md) — 當受鎖保護的工作會接觸不穩定的後端服務時，可與鎖搭配使用

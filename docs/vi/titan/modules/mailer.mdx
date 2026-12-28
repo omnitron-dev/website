@@ -2,17 +2,17 @@
 id: "vi/titan/modules/mailer"
 slug: "/vi/docs/titan/modules/mailer"
 title: "Mô-đun titan-mailer"
-description: "Kết nối bộ truyền tải thư, gửi thông điệp giao dịch và kiểm tra các lỗi gửi thư."
+description: "Kết nối trình truyền tải mail, gửi email giao dịch và kiểm tra lỗi gửi thất bại."
 locale: "vi"
 canonicalId: "titan/modules/mailer"
-canonicalSha256: "9c33226a313d8f67"
+canonicalSha256: "5ceb459a2fde0701"
 ---
 
 # Mô-đun titan-mailer {#titan-mailer}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-mailer</span>
 
-Email giao dịch cho Titan: các pool SMTP Nodemailer được quản lý vòng đời, mẫu thư định kiểu chặt chẽ, một kênh thông báo email cụ thể và một consumer hộp thư đi bền vững sử dụng Titan Notifications.
+Email giao dịch cho Titan: pool kết nối SMTP của Nodemailer được quản lý vòng đời, các template định kiểu chặt chẽ, kênh thông báo email cụ thể và consumer outbox bền vững sử dụng Titan Notifications.
 
 ## Mô-đun ứng dụng {#application-module}
 
@@ -29,20 +29,34 @@ const mailModule = MailerModule.forRoot({
 ```
 
 `forRootAsync({ imports, inject, useFactory })` phân giải cấu hình thông qua Nexus.
-`verifyOnStart: true` thực hiện xác thực SMTP trong quá trình khởi tạo provider. Nếu không dùng tùy chọn này, hãy
-gọi `verify()` từ một readiness probe; hàm này không gửi email nào. Quá trình thu hồi tài nguyên của Titan sẽ gọi
-`onDestroy()`, giúp dừng các yêu cầu gửi mới, xử lý cạn các tác vụ đã tiếp nhận và đóng pool kết nối.
-Thời gian chờ SMTP và `maxPending` giới hạn lượng công việc đang chờ. Bên gọi tự nắm giữ chính sách tiếp nhận/thử lại.
+`verifyOnStart: true` thực hiện xác thực SMTP trong quá trình khởi tạo provider. Nếu không, hãy gọi `verify()` từ readiness probe; phương thức này không gửi email nào. Quá trình giải phóng tài nguyên của Titan sẽ gọi `onDestroy()`, giúp dừng tiếp nhận yêu cầu gửi mới, xử lý cạn các tác vụ đã chấp nhận và đóng pool kết nối.
+Các giá trị timeout của SMTP và `maxPending` giới hạn lượng công việc đang chờ. Bên gọi tự chịu trách nhiệm về chính sách tiếp nhận và thử lại.
 
-`send()` chấp nhận **một người nhận trên phong bì thư**, văn bản thuần UTF-8 tường minh, nội dung HTML tùy chọn,
-tệp đính kèm lưu trên bộ nhớ và một Message-ID ổn định. Hàm trả về trạng thái chấp nhận của SMTP, chứ không phải việc thư đã vào hộp thư đến. Cơ chế phân phát (fan-out) tạo một lượt gửi bền vững riêng cho từng người nhận, tránh tình trạng gửi thành công một phần và vô tình làm lộ địa chỉ. Phong bì SMTP tùy ý, đường dẫn hệ thống tệp, tệp đính kèm qua URL, MIME thô và các cấu hình ghi đè bảo mật đều không được chuyển tiếp.
+| Trường `MailerOptions` | Kiểu / Giá trị mặc định | Ghi chú |
+| --- | --- | --- |
+| `smtp` | `string \| SmtpOptions` | `smtps://...:465` hoặc `smtp://...:587` với STARTTLS (`smtpOptions(...)` phân tích cú pháp URL) |
+| `from` | `string` | Địa chỉ người gửi mặc định |
+| `replyTo` | `string` | Header `Reply-To` mặc định tùy chọn |
+| `pool` | `{ maxConnections?, maxMessages?: 100 }` | Pool kết nối Nodemailer được quản lý |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Thời hạn SMTP theo từng giai đoạn (ms) |
+| `allowInsecureLocalhost` | `boolean` (mặc định `false`) | Chỉ cho phép kết nối cleartext trên các host loopback |
+| `verifyOnStart` | `boolean` (mặc định `false`) | Xác thực SMTP trong quá trình khởi tạo provider |
+| `maxPending` | `number` (mặc định `1_000`) | Hàng đợi gửi đang xử lý có giới hạn kích thước |
 
-Việc xác minh chứng chỉ TLS và TLS 1.2+ là bắt buộc. Truyền tải không mã hóa (cleartext) chỉ khả dụng với
-`allowInsecureLocalhost: true` và một host loopback. Các tùy chọn truy vấn trên URL SMTP sẽ bị từ chối.
-Lỗi công khai chỉ chứa thông tin phân loại, tuyệt đối không chứa thông tin xác thực, nhật ký trao đổi của máy chủ hay nội dung thư.
-`MailDeliveryError.retryable` phân biệt các lỗi tạm thời với các lỗi không hợp lệ/cấu hình sai/vĩnh viễn. Cơ chế tự đưa lại vào hàng đợi ẩn của pool Nodemailer bị tắt: chỉ một hàng đợi duy nhất quản lý việc thử lại.
+Các thành phần khác được export từ gốc package bao gồm các DI token `MAILER` và `MAILER_OPTIONS`,
+`validateRenderedMail(mail)` để xác thực `RenderedMail` trước khi lưu trữ bền vững,
+và `mailFailure(error)` để phân loại lỗi truyền tải thành `MailDeliveryError`.
 
-## Mẫu thư {#templates}
+`send()` chỉ chấp nhận **một người nhận trên phong bì**, nội dung văn bản thuần UTF-8 rõ ràng, HTML tùy chọn,
+tệp đính kèm lưu trong bộ nhớ và một Message-ID ổn định. Phương thức này trả về trạng thái SMTP đã tiếp nhận, không phải việc đã đến hộp thư đến. Cơ chế fan-out tạo một lượt gửi bền vững riêng biệt cho từng người nhận, tránh tình trạng thành công một phần và vô tình làm lộ địa chỉ email của nhau. Các phong bì SMTP tùy ý, đường dẫn hệ thống tệp, tệp đính kèm qua URL, dữ liệu MIME thô và các tùy chọn ghi đè bảo mật sẽ không được chuyển tiếp.
+
+Việc xác minh chứng chỉ TLS và sử dụng TLS 1.2+ là bắt buộc. Kết nối không mã hóa (cleartext) chỉ khả dụng khi đặt
+`allowInsecureLocalhost: true` và sử dụng host loopback. Các tham số truy vấn trên URL SMTP sẽ bị từ chối.
+Các lỗi công khai chỉ chứa thông tin phân loại, tuyệt đối không chứa thông tin xác thực, bản ghi giao tiếp máy chủ hay nội dung email.
+`MailDeliveryError.retryable` giúp phân biệt lỗi tạm thời với lỗi dữ liệu không hợp lệ, lỗi cấu hình hoặc
+lỗi vĩnh viễn. Cơ chế xếp hàng lại ẩn của Nodemailer đã bị tắt: chỉ một hàng đợi duy nhất kiểm soát việc thử lại.
+
+## Template email {#templates}
 
 ```ts
 import { MailTemplates, escapeMailHtml } from '@omnitron-dev/titan-mailer';
@@ -56,72 +70,83 @@ const templates = new MailTemplates<{ welcome: { name: string } }>({
 const rendered = templates.render('welcome', { name: 'Ada' });
 ```
 
-Bộ đăng ký (registry) độc lập với trình kết xuất: Handlebars, MJML hoặc một hàm đều có thể trả về cùng một
-giao ước `RenderedMail`. Hãy kết xuất các mẫu tin cậy với dữ liệu đã được thoát ký tự (escaped), sau đó lưu kết quả đó
-vào giao dịch nghiệp vụ của ứng dụng. Quá trình kết xuất không bao giờ thực hiện yêu cầu mạng.
-Văn bản thuần là bắt buộc; mô-đun này không tự tạo ra nó bằng cách lọc bỏ các thẻ HTML phức tạp tùy ý.
+Registry hoạt động độc lập với công cụ render: Handlebars, MJML hoặc một hàm thông thường đều có thể trả về cùng một giao ước `RenderedMail`. Hãy render các template đáng tin cậy với dữ liệu đã được escape, sau đó lưu kết quả đó trong transaction nghiệp vụ của ứng dụng. Quá trình render không bao giờ thực hiện yêu cầu mạng.
+Nội dung văn bản thuần là bắt buộc; mô-đun này không tự tạo ra nó bằng cách cắt bỏ thẻ từ mã HTML khoa học tùy ý.
 
 ## Worker thông báo Redis {#redis-notification-workers}
 
-Sử dụng `NotificationsModule.forRoot({ redis })`, inject `NOTIFICATIONS_TRANSPORT`, và khởi tạo
-`MailDeliveryWorker` từ `@omnitron-dev/titan-mailer/notifications` với bus đó, cùng
-một `MailOutbox`, `MailerService` và `{ channel, group }`. Hãy khởi chạy nó trong tiến trình worker được giám sát
-và dừng nó **trước** khi hủy cơ sở dữ liệu, mailer và transport của nó.
-Worker không sở hữu các dependency được inject; Titan container sẽ chịu trách nhiệm hủy chúng.
+Sử dụng `NotificationsModule.forRoot({ redis })`, inject `NOTIFICATIONS_TRANSPORT`, rồi khởi tạo
+`MailDeliveryWorker` từ `@omnitron-dev/titan-mailer/notifications` cùng với bus đó,
+một `MailOutbox`, `MailerService` và `{ channel, group }`. Khởi chạy worker trong tiến trình
+worker được giám sát và dừng nó **trước khi** giải phóng cơ sở dữ liệu, mailer và transport của nó.
+Worker không sở hữu các dependency được inject; Titan container sẽ chịu trách nhiệm giải phóng chúng.
 
-`MailOutbox` là ranh giới giao dịch bền vững của ứng dụng:
+`MailOutbox` là ranh giới transaction bền vững của ứng dụng:
 
-- `pending(limit)` liệt kê các ID mờ (opaque ID) đã đến hạn, không kèm theo nội dung thư hay thông tin xác thực.
-- `deliver(id, send)` khóa/nhận xử lý một hàng đã đến hạn. Các ID đã hoàn tất hoặc đã hủy không gây ảnh hưởng.
-- Trạng thái chấp nhận của SMTP và việc xóa/hoàn tất được ghi nhận trong cùng một giao dịch cơ sở dữ liệu.
-- Một lần thử thất bại sẽ giữ lại thư kèm thời gian chờ tăng dần (backoff), hoặc ghi nhận một lỗi kết thúc tường minh.
-- Các token đã hết hạn/được thay thế sẽ hủy các thư đang nằm trong hàng đợi của chúng. Lỗi cơ sở dữ liệu sẽ trả về từ chối; Redis sẽ không được gửi ACK.
+- `pending(limit)` liệt kê các ID mờ đã đến hạn mà không kèm theo nội dung email hay thông tin xác thực.
+- `deliver(id, send)` khóa và nhận xử lý một bản ghi đã đến hạn. Các ID đã hoàn tất hoặc đã hủy sẽ được bỏ qua an toàn.
+- Trạng thái SMTP tiếp nhận và việc xóa hoặc đánh dấu hoàn tất được ghi nhận trong cùng một transaction cơ sở dữ liệu.
+- Lần gửi thất bại sẽ giữ lại email kèm thời gian chờ tăng dần (backoff), hoặc ghi nhận trạng thái thất bại cuối cùng rõ ràng.
+- Các token đã hết hạn hoặc bị thay thế sẽ hủy email đang chờ tương ứng. Lỗi cơ sở dữ liệu sẽ bị từ chối (reject); không gửi ACK về Redis.
 
-Chỉ có ID đi qua Redis. Cơ chế đối soát định kỳ (polling reconciliation) sẽ phát hành lại các ID đến hạn sau khi các tín hiệu đánh thức bị mất hoặc bị cắt tỉa; nó được giới hạn bởi `batchSize`, `intervalMs` và `maxConcurrent`. Các consumer chạy đồng thời dùng chung một group. Trạng thái sức khỏe của worker bao gồm khả năng kết nối transport và các lỗi đối soát/gửi thư. Chính sách xử lý thư gửi thất bại và việc kích hoạt gửi lại bởi quản trị viên vẫn nằm trong kho lưu trữ bền vững.
+Chỉ có ID được truyền qua Redis. Cơ chế đối soát định kỳ (polling reconciliation) sẽ phát lại các ID đã đến hạn sau khi sự kiện đánh thức bị mất hoặc bị cắt bớt; cơ chế này được giới hạn bởi `batchSize`, `intervalMs` và `maxConcurrent`. Các consumer chạy đồng thời sẽ dùng chung một group. Trạng thái sức khỏe của worker bao gồm kết nối tới transport và các lỗi đối soát hoặc gửi thất bại. Chính sách xử lý lỗi gửi và thao tác kích hoạt gửi lại từ quản trị viên vẫn nằm trong kho lưu trữ bền vững.
 
-### Kho lưu trữ gửi thư PostgreSQL {#postgresql-delivery-store}
+### Kho lưu trữ gửi mail PostgreSQL {#postgresql-delivery-store}
 
-`@omnitron-dev/titan-mailer/postgres` xuất ra `PostgresMailOutbox`, cổng cơ sở dữ liệu,
-và `POSTGRES_MAIL_OUTBOX_SCHEMA`. Hãy áp dụng schema này trong migration của ứng dụng và
-truyền vào một pool/bộ thực thi giao dịch có sẵn; adapter không bao giờ tạo thêm pool kết nối thứ hai.
-Một giao dịch cơ sở dữ liệu Titan đang tồn tại có thể cung cấp bộ thực thi này. Các ứng dụng dùng schema thư cũ hơn
-phải migrate các cột của nó một cách tường minh trước khi bật worker.
+`@omnitron-dev/titan-mailer/postgres` export `PostgresMailOutbox`, database port,
+`POSTGRES_MAIL_OUTBOX_SCHEMA` và `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` (truyền hằng số
+sau vào `requirePostgresSchema` từ `@omnitron-dev/titan-database/readiness`
+để kiểm tra các bảng outbox khi khởi động). Hãy áp dụng schema này trong migration của ứng dụng và
+truyền vào một pool hoặc transaction executor có sẵn; adapter sẽ không bao giờ tạo thêm connection pool thứ hai.
+Một transaction cơ sở dữ liệu Titan đang có sẵn hoàn toàn có thể cung cấp executor này. Các ứng dụng đang dùng schema mail cũ hơn phải migrate các cột một cách tường minh trước khi kích hoạt worker.
 
 ```typescript
-const outbox = new PostgresMailOutbox(database, {
-  messageIdDomain: 'example.org',
-  maxAttempts: 6,
-  retrySeconds: 30,
-  maxRetrySeconds: 3600,
-});
+import {
+  PostgresMailOutbox,
+  POSTGRES_MAIL_OUTBOX_REQUIREMENTS,
+  type MailSqlDatabase,
+} from '@omnitron-dev/titan-mailer/postgres';
+import { requirePostgresSchema } from '@omnitron-dev/titan-database/readiness';
+
+type Pool = Parameters<typeof requirePostgresSchema>[0];
+
+export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase) {
+  await requirePostgresSchema(pool, POSTGRES_MAIL_OUTBOX_REQUIREMENTS);
+  return new PostgresMailOutbox(database, {
+    messageIdDomain: 'example.org',
+    maxAttempts: 6,
+    retrySeconds: 30,
+    maxRetrySeconds: 3600,
+  });
+}
 ```
 
-Chèn người nhận, tiêu đề, `body` (văn bản thuần), nội dung HTML tùy chọn và thời hạn vào `mail_outbox`
-bên trong **cùng một giao dịch với tác vụ nghiệp vụ**. Ứng dụng có thể thêm các khóa ngoại
-để hủy các thư đang chờ trong hàng đợi khi một tài khoản hoặc thông tin xác thực dùng một lần bị xóa. Không
-lưu trữ thông tin xác thực SMTP trong hộp thư đi (outbox).
+Chèn người nhận, tiêu đề, `body` (văn bản thuần), HTML tùy chọn và thời hạn hết hiệu lực vào `mail_outbox`
+trong **cùng một transaction với thao tác nghiệp vụ**. Ứng dụng có thể thêm các khóa ngoại
+để tự động hủy các email đang chờ khi tài khoản hoặc thông tin xác thực dùng một lần bị xóa. Không
+lưu trữ thông tin xác thực SMTP trong bảng outbox.
 
-`status(id)` phân biệt các trạng thái: đang chờ (queued), đang thử lại (retrying), đã chấp nhận (accepted), thất bại (failed) và hết hạn (expired). `failed(limit)`
-và `health()` trả về thông tin vận hành có giới hạn mà không kèm địa chỉ hay nội dung thư.
-`health().oldestDueSeconds` xác định hàng đợi bị quá hạn ngay cả khi Redis báo đang kết nối.
-Sau khi khắc phục một lỗi kết thúc, `retry(id)` đặt lại hạn mức thử lại, giữ nguyên
-Message-ID ổn định cùng số lần thử tích lũy, và từ chối các thư đã hoàn tất hoặc hết hạn.
-`pruneReceipts(days)` chỉ xóa các biên nhận cũ không còn dữ liệu thư đang chờ trong hàng đợi.
-Không có dữ liệu thư thất bại nào bị âm thầm loại bỏ. Hãy duy trì sao lưu cơ sở dữ liệu và giám sát các thư thất bại/quá hạn.
+`status(id)` phân biệt các trạng thái đang chờ (queued), đang thử lại (retrying), đã tiếp nhận (accepted), thất bại (failed) và hết hạn (expired). `failed(limit)`
+và `health()` trả về thông tin vận hành có giới hạn kích thước mà không chứa địa chỉ email hay nội dung thư.
+`health().oldestDueSeconds` giúp phát hiện hàng đợi bị quá hạn ngay cả khi Redis vẫn báo đang kết nối.
+Sau khi khắc phục lỗi cuối cùng, `retry(id)` sẽ đặt lại hạn mức thử lại, giữ nguyên
+Message-ID ổn định cùng tổng số lần thử tích lũy, và từ chối các email đã hoàn tất hoặc đã hết hạn.
+`pruneReceipts(days)` chỉ xóa các biên nhận cũ không còn payload đang chờ trong hàng đợi.
+Không có payload thất bại nào bị âm thầm loại bỏ. Hãy duy trì sao lưu cơ sở dữ liệu và giám sát các email bị lỗi hoặc quá hạn.
 
-Giao ước gửi thư là **ít nhất một lần (at least once)**, với giả định có lưu trữ bền vững, khả năng khôi phục sau cùng và thử lại các lỗi được giữ lại. Một máy chủ SMTP có thể chấp nhận thư trước khi một worker
-bị mất giao dịch cơ sở dữ liệu của nó. Một Message-ID ổn định hỗ trợ việc đối chiếu nhưng không thể biến SMTP
-và SQL thành nguyên tử (atomic), và các trình duyệt thư cũng không bắt buộc phải khử trùng lặp theo nó. Đừng gọi đây là gửi chính xác một lần (exactly once).
-Hãy sử dụng cơ sở dữ liệu/ACL Redis riêng biệt, các stream giới hạn dung lượng và chính sách lưu giữ cho các sự kiện gửi thư bền vững.
+Giao ước gửi thư là **ít nhất một lần (at least once)**, với giả định có lưu trữ bền vững, khả năng khôi phục và thử lại các bản ghi thất bại được giữ lại. Máy chủ SMTP có thể đã tiếp nhận một email trước khi worker
+bị mất transaction cơ sở dữ liệu. Một Message-ID ổn định hỗ trợ đối chiếu nhưng không thể biến SMTP
+và SQL thành thao tác nguyên tử, và ứng dụng đọc mail cũng không bắt buộc phải khử trùng lặp theo đó. Không nên gọi cơ chế này là chính xác một lần (exactly once).
+Hãy sử dụng cơ sở dữ liệu Redis/ACL riêng biệt, giới hạn kích thước stream và chính sách lưu giữ cho các sự kiện gửi bền vững.
 
-`MailerEmailChannel` chuyển đổi dịch vụ này để phù hợp với bộ đăng ký kênh thông báo tiêu chuẩn.
-Nó dùng chung, và không đóng, MailerService được inject vào. Các thông điệp bảo mật quan trọng sử dụng
-luồng hộp thư đi bền vững, không sử dụng các tùy chọn thông báo tiếp thị không bắt buộc.
+`MailerEmailChannel` điều chỉnh service này để tương thích với registry kênh thông báo tiêu chuẩn.
+Nó dùng chung và không đóng MailerService được inject vào. Các thông báo bảo mật quan trọng phải sử dụng
+luồng outbox bền vững, không phụ thuộc vào tùy chọn nhận thông báo tiếp thị của người dùng.
 
-## Chẩn đoán quá trình gửi thư {#delivery-diagnostics}
+## Chẩn đoán quá trình gửi {#delivery-diagnostics}
 
 Sử dụng tùy chọn `onDelivery` của `PostgresMailOutbox` để chuyển tiếp các kết quả đã commit tới
-Titan Logger và qua đó hiển thị trên Console và CLI của Omnitron:
+Titan Logger, qua đó hiển thị trên Console và CLI của Omnitron:
 
 ```ts
 const outbox = new PostgresMailOutbox(database, {
@@ -138,33 +163,26 @@ const outbox = new PostgresMailOutbox(database, {
 ```
 
 `MailDeliveryEvent` chứa `deliveryId`, `state`, `attempts` trong chu kỳ thử lại hiện tại
-và `errorKind`. Nó không chứa người nhận, nội dung thư, thông tin xác thực hay phản hồi từ máy chủ.
-Callback chỉ chạy sau khi giao dịch được commit. Các callback bất đồng bộ được hỗ trợ;
-một observer ném ngoại lệ hoặc bị reject không thể làm thay đổi kết quả đã commit hay kích hoạt một lần
-gửi khác. Đây chỉ là các bản ghi vận hành nỗ lực tối đa (best-effort), không phải một hàng đợi sự kiện bền vững thứ hai:
-`status(id)` và biên nhận SQL vẫn là nguồn dữ liệu có thẩm quyền nếu tiến trình thoát trước khi kịp ghi log.
+và `errorKind`. Sự kiện này không chứa người nhận, nội dung, thông tin xác thực hay phản hồi từ máy chủ.
+Callback chỉ chạy sau khi transaction đã commit thành công. Hỗ trợ các callback bất đồng bộ;
+một observer ném ngoại lệ hoặc trả về promise bị từ chối không thể làm thay đổi kết quả đã commit hay kích hoạt lại một lần gửi khác. Đây là các log vận hành theo cơ chế cố gắng tốt nhất (best-effort), không phải một hàng đợi sự kiện bền vững thứ hai:
+`status(id)` và biên nhận trong SQL vẫn là nguồn dữ liệu chuẩn xác nếu tiến trình thoát trước khi kịp ghi log.
 
-`MailDeliveryWorker.onError(stage, code)` báo cáo `outbox_read_failed`,
+`MailDeliveryWorker.onError(stage, code)` báo cáo các mã `outbox_read_failed`,
 `notification_publish_failed`, `outbox_delivery_failed` hoặc `notification_ack_failed`.
-Nó không bao giờ truyền ngoại lệ thô. Một phản hồi từ chối của SMTP đã được ghi nhận thuộc về kết quả của outbox;
-đó không phải là một lỗi worker chưa commit. Hãy báo cáo số lượng hàng đợi và
-`oldestDueSeconds` trong các kiểm tra sức khỏe tiêu chuẩn của ứng dụng bên cạnh khả năng kết nối
-transport; chỉ một tiến trình đang chạy hoặc Redis đã kết nối thôi là chưa đủ.
+Phương thức này không bao giờ truyền ngoại lệ thô ra ngoài. Một lỗi từ chối từ SMTP đã được ghi nhận thuộc về kết quả của outbox; đó không phải lỗi worker chưa commit. Hãy báo cáo số lượng bản ghi trong hàng đợi và
+`oldestDueSeconds` trong các bước kiểm tra sức khỏe tiêu chuẩn của ứng dụng bên cạnh trạng thái kết nối transport; chỉ dựa vào việc tiến trình đang chạy hoặc Redis đang kết nối là chưa đủ.
 
-Đối với thư xác thực, hãy ghi lại quyết định `queued` hoặc `skipped` của yêu cầu trong
-ứng dụng **sau khi commit**, kèm theo ID gửi thư mờ (opaque delivery ID) của nó. Giữ phản hồi khôi phục công khai
-đồng nhất cho cả tài khoản không tồn tại, bị vô hiệu hóa và đang tồn tại. Sử dụng tham chiếu chủ thể
-có khóa và tách miền (keyed, domain-separated subject reference) để người vận hành đối chiếu, thay vì email thô hoặc hàm băm email không khóa.
-Một tài khoản không xác định không tạo ra thư nào; `queued` nghĩa là SQL đã commit; `accepted` nghĩa là
-SMTP đã chấp nhận thông điệp; không trạng thái nào trong số này chứng minh thư đã đến hộp thư đến của người nhận.
+Đối với email xác thực, hãy ghi nhận quyết định `queued` hoặc `skipped` của yêu cầu trong
+ứng dụng **sau khi commit**, kèm theo ID gửi mờ của nó. Giữ phản hồi khôi phục tài khoản công khai đồng nhất cho cả trường hợp tài khoản không tồn tại, bị vô hiệu hóa hoặc đang hoạt động. Sử dụng mã tham chiếu chủ thể có khóa và tách biệt miền để người vận hành đối chiếu, không dùng email thô hay mã băm email không có khóa.
+Tài khoản không xác định sẽ không tạo ra email nào; `queued` nghĩa là SQL đã commit; `accepted` nghĩa là
+SMTP đã tiếp nhận thông điệp; không trạng thái nào trong số này khẳng định email đã vào tới hộp thư đến của người nhận.
 
 ## Kiểm chứng {#verification}
 
-`pnpm test` sử dụng một máy chủ SMTP cục bộ thực tế và trình phân tích MIME độc lập, kiểm thử tình huống từ chối STARTTLS,
-chèn reply/header, nội dung hỗn hợp, người nhận bị từ chối, sức chứa hàng đợi và
-quá trình thu hồi Titan DI thực tế. Các bài kiểm thử giao ước worker bao phủ tình huống mất tín hiệu đánh thức, commit thất bại, phong bì độc hại (poison envelopes)
-và xử lý cạn hàng đợi. Một consumer độc lập cũng kiểm tra toàn bộ luồng PostgreSQL → Redis → SMTP
-với các worker cạnh tranh nhau và đối chiếu các thư kết quả trong Mailpit.
+`pnpm test` sử dụng máy chủ SMTP cục bộ thực tế cùng bộ phân tích MIME độc lập để kiểm thử các tình huống từ chối STARTTLS, chèn header/reply giả mạo, nội dung hỗn hợp, người nhận bị từ chối, giới hạn dung lượng hàng đợi và
+quá trình giải phóng tài nguyên Titan DI thực tế. Bộ kiểm thử giao ước worker bao phủ các tình huống mất sự kiện đánh thức, commit thất bại, phong bì lỗi độc hại và xử lý cạn hàng đợi. Một consumer độc lập cũng thực thi toàn bộ luồng PostgreSQL → Redis → SMTP
+với nhiều worker cạnh tranh nhau và kiểm tra các email thu được trong Mailpit.
 
 Tài liệu các thư viện phụ thuộc: [Nodemailer SMTP](https://nodemailer.com/smtp) và
 [vòng đời pool](https://nodemailer.com/smtp/pooled).

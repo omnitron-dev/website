@@ -188,7 +188,7 @@ error is logged with the failing provider's name and re-thrown from
 isolated (for `onStop` / `onDestroy`).
 
 For retryable conditions in `onStart`, use the `computeBackoff`
-helper in `@omnitron-dev/titan/utils/backoff` with your own retry
+helper in `@omnitron-dev/titan/utils` with your own retry
 loop. Do not let a transient failure crash the whole boot.
 
 ## Helper functions {#helper-functions}
@@ -203,3 +203,9 @@ loop. Do not let a transient failure crash the whole boot.
   error class) into a `TitanError`.
 - `assert(condition, errorOrMessage)` — throw a `TitanError` if the
   condition is falsy. Type-narrows the value.
+
+For structured, credential-redacted operational error reporting outside RPC
+responses, `@omnitron-dev/titan/diagnostics` exports `describeError`,
+`redactDiagnosticText` and `sanitizeDiagnostic` alongside the
+`DiagnosticEvent` / `DiagnosticSink` contract. See
+[Operational diagnostics](../../omnitron/diagnostics.md#one-transport-independent-contract).

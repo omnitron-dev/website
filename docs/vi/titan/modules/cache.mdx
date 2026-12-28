@@ -2,17 +2,20 @@
 id: "vi/titan/modules/cache"
 slug: "/vi/docs/titan/modules/cache"
 title: "Bộ nhớ đệm titan-cache"
-description: "Chọn kho lưu trữ bộ nhớ đệm và kiểm tra thời hạn khóa, cơ chế loại bỏ cũng như vô hiệu hóa trong Titan."
+description: "Chọn kho lưu trữ bộ nhớ đệm và kiểm tra thời hạn key, cơ chế eviction và vô hiệu hóa trong Titan."
 locale: "vi"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "8ac72da7d8237f84"
+canonicalSha256: "891cd944a08864c7"
 ---
 
 # titan-cache {#titan-cache}
 
-<span class="module-badge">official · @omnitron-dev/titan-cache</span>
+<span class="module-badge">chính thức · @omnitron-dev/titan-cache</span>
 
-Các bộ nhớ đệm trong bộ nhớ theo thuật toán LRU/LFU và bộ nhớ đệm đa tầng với bộ điều hợp L2 do bên gọi cung cấp, hỗ trợ TTL, thẻ (tags), tùy chọn nén và các khung nhìn phân vùng. Các trình trợ giúp single-flight gộp các tác vụ đồng thời trong phạm vi một tiến trình; chúng không phải là cơ chế lũy đẳng phân tán hay ranh giới giao dịch.
+Các bộ nhớ đệm in-memory LRU/LFU và bộ nhớ đệm đa tầng với L2 adapter do bên
+gọi cung cấp, hỗ trợ TTL, tag, tùy chọn nén và chế độ xem phân vùng (partition
+view). Các helper single-flight gộp các tác vụ đồng thời trong cùng một tiến
+trình; chúng không phải là cơ chế idempotency phân tán hay ranh giới giao dịch.
 
 ```bash
 pnpm add @omnitron-dev/titan-cache
@@ -20,15 +23,19 @@ pnpm add @omnitron-dev/titan-cache
 
 ## Khi nào bạn cần dùng {#when-you-need-it}
 
-- Lưu đệm các lượt đọc tốn kém bằng LRU hoặc LFU có giới hạn kích thước trên từng tiến trình.
-- Chia sẻ các giá trị đã lưu thông qua một bộ điều hợp L2 được cấu hình tường minh.
-- Giảm các lượt đọc đồng thời lặp lại bằng `createCacheGetOrSet` hoặc `getOrSet` của bộ nhớ đệm đa tầng. Sự điều phối này chỉ cục bộ trong một thực thể, không xuyên suốt giữa các pod.
+- Lưu đệm các thao tác đọc tốn kém với LRU hoặc LFU giới hạn kích thước trên mỗi tiến trình.
+- Chia sẻ giá trị đã lưu thông qua một L2 adapter được cấu hình tường minh.
+- Giảm các lượt đọc lặp lại đồng thời bằng `createCacheGetOrSet` hoặc phương thức
+  `getOrSet` của bộ nhớ đệm đa tầng. Sự điều phối này chỉ mang tính cục bộ
+  trên một instance, không áp dụng xuyên suốt các pod.
 
-Hãy đo lường tỷ lệ trúng (hit ratio) và tải cơ sở dữ liệu cho khối lượng công việc của bạn; mô-đun này không hứa hẹn mức tăng tốc cố định nào. Trượt bộ nhớ đệm (cache miss), loại bỏ mục (eviction) và gián đoạn ở tầng lưu trữ phía sau đều là những trường hợp bình thường.
+Hãy đo lường tỷ lệ trúng đệm (hit ratio) và tải cơ sở dữ liệu cho workload của
+bạn; mô-đun không cam kết một mức tăng tốc cố định nào. Cache miss, eviction
+và sự cố backend là các trường hợp bình thường.
 
 ## Bắt đầu nhanh {#quickstart}
 
-### Bộ nhớ đệm một tầng trong bộ nhớ {#single-tier-in-memory}
+### Bộ nhớ đệm một tầng trong bộ nhớ (in-memory) {#single-tier-in-memory}
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -46,7 +53,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 class AppModule {}
 ```
 
-### Bộ nhớ đệm đa tầng với bộ điều hợp L2 {#multi-tier-l1-in-memory--l2-redis}
+### Bộ nhớ đệm đa tầng với L2 adapter {#multi-tier-l1-in-memory--l2-redis}
 
 ```typescript
 import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
@@ -62,9 +69,17 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 }
 ```
 
-Triển khai hợp đồng L2 (`get`, `set`, `mget`, `mset`, `delete`, `exists`, `keys`, `ttl`, `flush`, v.v.) bao bọc quanh hệ thống lưu trữ phía sau đã chọn. Một kết nối Redis thô không phải là hợp đồng đó. Khi không có L2 client, hàm khởi tạo đa tầng sẽ sử dụng L2 trong bộ nhớ. Ngoài ra, việc vô hiệu hóa phát sóng (broadcast invalidation) còn cần các phương thức tùy chọn `publishInvalidation` và `subscribeInvalidation` của bộ điều hợp.
+Hãy triển khai giao ước L2 (`get`, `set`, `mget`, `mset`, `delete`, `exists`,
+`keys`, `ttl`, `flush`, v.v.) bao quanh backend đã chọn. Một kết nối Redis thô
+không phải là giao ước đó. Khi không có L2 client, hàm tạo đa tầng sẽ sử dụng
+một L2 trong bộ nhớ. Ngoài ra, tính năng vô hiệu hóa phát quảng bá (broadcast
+invalidation) cần thêm các phương thức tùy chọn `publishInvalidation` và
+`subscribeInvalidation` của adapter.
 
-Các lượt đọc đi qua L1 xuống L2 và có thể nạp ngược lại (backfill) L1; các bộ nhớ đệm do mô-đun tạo ra sẽ ghi xuyên suốt cả hai tầng. Đây không phải là tính nhất quán có tính giao dịch giữa các pod: lỗi L2 có thể được xử lý như trường hợp trượt bộ nhớ đệm hoặc bị bỏ qua bởi các thao tác thay đổi dữ liệu.
+Thao tác đọc sẽ đi từ L1 xuống L2 và có thể nạp ngược lại (backfill) L1; các
+cache do mô-đun tạo sẽ ghi xuyên qua (write-through) cả hai tầng. Đây không
+phải là tính nhất quán giao dịch xuyên pod: lỗi từ L2 có thể được xem như cache
+miss hoặc bị bỏ qua bởi các thao tác thay đổi dữ liệu.
 
 ### Cấu hình bất đồng bộ {#async-configuration}
 
@@ -81,30 +96,31 @@ TitanCacheModule.forRootAsync({
 
 ## `ICacheModuleOptions` {#icachemoduleoptions}
 
-| Tùy chọn                | Kiểu                                                                                         | Mặc định |
-| ----------------------- | -------------------------------------------------------------------------------------------- | -------- |
-| `multiTier`             | `boolean`                                                                                    | `false`  |
-| `l1`                    | `{ maxSize, ttl }`                                                                           | —        |
-| `l2`                    | `{ client, ttl, prefix }`                                                                    | —        |
-| `defaultTtl`            | `number` (giây)                                                                              | `300`    |
-| `maxSize`               | `number`                                                                                     | `1_000`  |
-| `evictionPolicy`        | `'lru' \| 'lfu'` được triển khai; các giá trị được khai báo khác chọn LRU                    | `'lru'`  |
-| `enableStats`           | `boolean`                                                                                    | `true`   |
-| `statsInterval`         | `number` (ms)                                                                                | —        |
-| `partitions`            | `ICachePartition[]`                                                                          | —        |
-| `warmingStrategies`     | `ICacheWarmingStrategy[]` — tùy chọn được khai báo; không tự động chạy                       | —        |
-| `useWeakRef`            | `boolean`                                                                                    | `false`  |
-| `compressionThreshold`  | `number` (byte)                                                                              | `1_024`  |
-| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; giá trị `lz4` được khai báo hiện dùng deflate   | `'none'` |
-| `ttlCleanupInterval`    | `number` (ms — kích thước bucket của bộ định thời vòng xoay)                                 | —        |
-| `wheelTimerBuckets`     | `number`                                                                                     | —        |
-| `staleWhileRevalidate`  | `number` — được khai báo nhưng chưa được sử dụng                                             | —        |
-| `backgroundRefresh`     | `boolean` — được khai báo nhưng chưa được sử dụng                                            | —        |
-| `isGlobal`              | `boolean`                                                                                    | `false`  |
+| Tùy chọn                | Kiểu dữ liệu                                                                          | Mặc định      |
+| ----------------------- | ------------------------------------------------------------------------------------- | ------------- |
+| `multiTier`             | `boolean`                                                                             | `false`       |
+| `l1`                    | `{ maxSize, ttl }`                                                                    | —             |
+| `l2`                    | `{ client, ttl, prefix }`                                                             | —             |
+| `defaultTtl`            | `number` (giây)                                                                       | `300`         |
+| `maxSize`               | `number`                                                                              | `1_000`       |
+| `evictionPolicy`        | `'lru' \| 'lfu'` đã được triển khai; các giá trị được khai báo khác sẽ chọn LRU       | `'lru'`       |
+| `enableStats`           | `boolean`                                                                             | `true`        |
+| `statsInterval`         | `number` (ms)                                                                         | —             |
+| `partitions`            | `ICachePartition[]`                                                                   | —             |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` — tùy chọn đã khai báo; không tự động chạy                  | —             |
+| `useWeakRef`            | `boolean`                                                                             | `false`       |
+| `compressionThreshold`  | `number` (byte)                                                                       | `1_024`       |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; giá trị `lz4` được khai báo hiện dùng deflate | `'none'`      |
+| `ttlCleanupInterval`    | `number` (ms — kích thước bucket của wheel-timer)                                     | —             |
+| `wheelTimerBuckets`     | `number`                                                                              | —             |
+| `staleWhileRevalidate`  | `number` — đã khai báo nhưng chưa được sử dụng                                        | —             |
+| `backgroundRefresh`     | `boolean` — đã khai báo nhưng chưa được sử dụng                                       | —             |
+| `isGlobal`              | `boolean`                                                                             | `false`       |
 
 ## `CacheService` {#cacheservice}
 
-Dịch vụ cấp cao nhất được cung cấp thông qua DI. Phân giải các bộ nhớ đệm có tên; tạo mới các bộ nhớ đệm tức thời khi chạy; phát / lắng nghe các sự kiện vòng đời.
+Service cấp cao nhất được cung cấp qua DI. Phân giải các cache có tên; tạo các
+cache tạm thời (ad-hoc) tại thời điểm chạy; phát / lắng nghe các sự kiện vòng đời.
 
 ```typescript
 import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
@@ -115,18 +131,18 @@ class UsersService {
 }
 ```
 
-| Phương thức                                    | Mục đích                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------- |
-| `getCache<T>(name?)`                           | Lấy bộ nhớ đệm theo tên (mặc định: `'default'`)             |
-| `createCache<T>(name, options?)`               | Tạo một bộ nhớ đệm có tên mới                               |
-| `getOrCreateCache<T>(name, options?)`          | Lấy hoặc tạo một cách nguyên tử                             |
-| `listCaches()`                                 | Tất cả tên bộ nhớ đệm                                       |
-| `deleteCache(name)`                            | Xóa một bộ nhớ đệm                                          |
-| `getGlobalStats()`                             | Thống kê tổng hợp trên mọi bộ nhớ đệm                       |
-| `on(event, listener)` / `off(event, listener)` | Đăng ký / hủy đăng ký lắng nghe sự kiện                     |
-| `dispose()`                                    | Dọn dẹp bất đồng bộ tất cả bộ nhớ đệm                       |
+| Phương thức                                             | Mục đích                                                |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| `getCache<T>(name?)`                                    | Lấy cache theo tên (mặc định: `'default'`)              |
+| `createCache<T>(name, options?)`                        | Tạo một cache có tên mới                                |
+| `getOrCreateCache<T>(name, options?)`                   | Lấy hoặc tạo một cách nguyên tử (atomic)                |
+| `listCaches()`                                          | Tất cả tên cache                                        |
+| `deleteCache(name)`                                     | Xóa một cache                                           |
+| `getGlobalStats()`                                      | Thống kê tổng hợp trên mọi cache                        |
+| `on(event, listener)` / `off(event, listener)`          | Đăng ký / hủy đăng ký sự kiện                           |
+| `dispose()`                                             | Dọn dẹp bất đồng bộ toàn bộ các cache                   |
 
-## `ICache<T>` — giao diện cho từng bộ nhớ đệm {#icachet--the-per-cache-surface}
+## `ICache<T>` — giao diện cho từng cache {#icachet--the-per-cache-surface}
 
 ```typescript
 import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
@@ -136,26 +152,31 @@ const getUser = createCacheGetOrSet(users); // create once; reuse its single-fli
 const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
 ```
 
-| Phương thức                                   | Mục đích                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `get(key, options?)`                          | Đọc; trả về `undefined` khi trượt                                                     |
-| `set(key, value, options?)`                   | Ghi kèm TTL / thẻ / nén tùy chọn                                                      |
-| `has(key)`                                    | Kiểm tra tồn tại — **xem lưu ý TOCTOU bên dưới**                                      |
-| `getOrSet(key, factory, options?)`            | Tùy chọn trên `ICache`; được triển khai bởi `MultiTierCache`, không có ở LRU/LFU      |
-| `delete(key)`                                 | Xóa một khóa                                                                          |
-| `clear(pattern?)`                             | Xóa tất cả hoặc theo mẫu chuỗi / RegExp                                               |
-| `invalidateByTags(tags[])`                    | Xóa mọi mục được gắn bất kỳ thẻ nào trong danh sách này                               |
-| `getMany(keys[])` / `setMany(map, options?)`  | Đọc / ghi hàng loạt                                                                   |
-| `getStats()` / `resetStats()`                 | Thống kê theo từng bộ nhớ đệm                                                         |
-| `getEntry(key)`                               | Đọc giá trị + siêu dữ liệu (thời điểm tạo, lượt trúng, thẻ)                           |
-| `keys(pattern?)` / `size()`                   | Liệt kê / đếm                                                                         |
-| `warm(strategies?)`                           | Tải trước từ các chiến lược làm nóng đã cấu hình                                      |
-| `partition(name)`                             | Lấy khung nhìn phân vùng (không gian tên khóa biệt lập)                               |
-| `dispose()`                                   | Dọn dẹp bất đồng bộ theo từng bộ nhớ đệm                                              |
+| Phương thức                                         | Mục đích                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------- |
+| `get(key, options?)`                                | Đọc; trả về `undefined` khi miss                                        |
+| `set(key, value, options?)`                         | Ghi kèm tùy chọn TTL / tags / nén                                       |
+| `has(key)`                                          | Kiểm tra tồn tại — **xem lưu ý TOCTOU bên dưới**                        |
+| `getOrSet(key, factory, options?)`                  | Tùy chọn trên `ICache`; được triển khai bởi `MultiTierCache`, không có ở LRU/LFU |
+| `delete(key)`                                       | Xóa một key                                                             |
+| `clear(pattern?)`                                   | Xóa tất cả hoặc theo chuỗi / mẫu RegExp                                 |
+| `invalidateByTags(tags[])`                          | Xóa mọi mục được gắn bất kỳ tag nào trong danh sách này                 |
+| `getMany(keys[])` / `setMany(map, options?)`        | Đọc / ghi hàng loạt                                                     |
+| `getStats()` / `resetStats()`                       | Thống kê cho từng cache                                                 |
+| `getEntry(key)`                                     | Đọc giá trị + metadata (thời điểm tạo, số lượt truy cập, tags)          |
+| `keys(pattern?)` / `size()`                         | Liệt kê / đếm số lượng                                                  |
+| `warm(strategies?)`                                 | Nạp trước từ các chiến lược làm nóng (warming) đã cấu hình              |
+| `partition(name)`                                   | Lấy chế độ xem phân vùng (không gian tên key cô lập)                    |
+| `dispose()`                                         | Dọn dẹp bất đồng bộ cho từng cache                                      |
 
-### Lưu ý về TOCTOU đối với `has()` {#toctou-note-on-has}
+### Lưu ý TOCTOU với `has()` {#toctou-note-on-has}
 
-Một khóa có thể hết hạn hoặc bị loại bỏ giữa thời điểm gọi `has` và `get`. Hãy đọc bằng `get` và xử lý `undefined`, hoặc tái sử dụng trình bao bọc `createCacheGetOrSet(cache)` cho cơ chế single-flight cục bộ. `ICache.getOrSet` là tùy chọn: các thực thể LRU/LFU được trả về bởi `CacheService` một tầng không triển khai phương thức này. Không có phương thức bộ nhớ đệm nào đảm bảo rằng một tác dụng phụ chỉ chạy đúng một lần trên nhiều tiến trình.
+Một key có thể hết hạn hoặc bị loại bỏ (evict) giữa thời điểm gọi `has` và
+`get`. Hãy đọc bằng `get` và xử lý giá trị `undefined`, hoặc dùng lại wrapper
+`createCacheGetOrSet(cache)` để có single-flight cục bộ. `ICache.getOrSet` là tùy
+chọn: các instance LRU/LFU do `CacheService` một tầng trả về không triển khai
+phương thức này. Không có phương thức cache nào đảm bảo rằng một tác dụng phụ
+(side effect) chỉ chạy đúng một lần xuyên suốt các tiến trình.
 
 ## API đa tầng — `IMultiTierCache<T>` kế thừa `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
 
@@ -171,17 +192,17 @@ flowchart LR
 
 Các phương thức bổ sung trên bộ nhớ đệm đa tầng:
 
-| Phương thức             | Tác dụng                                                             |
-| ----------------------- | -------------------------------------------------------------------- |
-| `getL1()` / `getL2()`   | Truy cập bộ nhớ đệm từng tầng cho các thao tác nâng cao              |
-| `promote(key)`          | Ép đưa mục vào L1 (tải trước sau khi bị loại bỏ)                     |
-| `demote(key)`           | Ép đẩy mục ra khỏi L1 (chỉ giữ lại ở L2)                             |
-| `sync()`                | Đẩy bộ đệm ghi trễ (write-back buffer) xuống L2                      |
-| `getTierStats(tier)`    | Thống kê theo từng tầng — hữu ích cho việc tinh chỉnh tỷ lệ trúng    |
+| Phương thức                  | Tác dụng                                                    |
+| ---------------------------- | ----------------------------------------------------------- |
+| `getL1()` / `getL2()`        | Truy cập cache theo từng tầng cho các thao tác nâng cao     |
+| `promote(key)`               | Đưa mục vào L1 (nạp trước sau khi bị eviction)              |
+| `demote(key)`                | Đưa mục ra khỏi L1 (chỉ giữ lại ở L2)                       |
+| `sync()`                     | Đẩy bộ đệm ghi trễ (write-back buffer) xuống L2             |
+| `getTierStats(tier)`         | Thống kê theo từng tầng — hữu ích để tinh chỉnh tỷ lệ hit   |
 
-## Decorator {#decorators}
+## Các Decorator {#decorators}
 
-### `@Cacheable(options)` — bộ nhớ đệm đọc xuyên suốt (read-through) {#cacheableoptions--read-through-cache}
+### `@Cacheable(options)` — read-through cache {#cacheableoptions--read-through-cache}
 
 ```typescript
 import { Cacheable, CacheKey } from '@omnitron-dev/titan-cache';
@@ -193,51 +214,54 @@ async findById(@CacheKey() id: string): Promise<User> {
 }
 ```
 
-| Trường          | Kiểu                                                    |
-| --------------- | ------------------------------------------------------- |
-| `cacheName?`    | `string` — bộ nhớ đệm nào sẽ sử dụng                    |
-| `keyPrefix?`    | `string`                                                |
-| `keyGenerator?` | `(...args) => string`                                   |
-| `ttl?`          | `number` (giây)                                         |
-| `tags?`         | `string[] \| ((...args) => string[])`                   |
-| `condition?`    | `(...args) => boolean` — bỏ qua lưu đệm nếu là `false`  |
-| `unless?`       | `(result) => boolean` — không lưu đệm một số kết quả    |
-| `compress?`     | `boolean` — ép buộc nén bất kể kích thước               |
+| Trường           | Kiểu dữ liệu                                                       |
+| ---------------- | ------------------------------------------------------------------ |
+| `cacheName?`     | `string` — cache nào sẽ được sử dụng                               |
+| `keyPrefix?`     | `string`                                                           |
+| `keyGenerator?`  | `(...args) => string`                                              |
+| `ttl?`           | `number` (giây)                                                    |
+| `tags?`          | `string[] \| ((...args) => string[])`                              |
+| `condition?`     | `(...args) => boolean` — bỏ qua việc lưu cache nếu trả về `false`  |
+| `unless?`        | `(result) => boolean` — không lưu cache với một số kết quả nhất định |
+| `compress?`      | `boolean` — buộc nén bất kể kích thước                             |
 
-### `@CacheInvalidate(options)` — xóa khi thay đổi dữ liệu {#cacheinvalidateoptions--bust-on-mutation}
+### `@CacheInvalidate(options)` — xóa cache khi thay đổi dữ liệu {#cacheinvalidateoptions--bust-on-mutation}
 
 ```typescript
 @CacheInvalidate({ cacheName: 'users', tags: ['users'] })
 async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
 ```
 
-| Trường              | Kiểu                                                                     |
-| ------------------- | ------------------------------------------------------------------------ |
-| `cacheName?`        | `string`                                                                 |
-| `keyPattern?`       | `string` — hỗ trợ thay thế phần giữ chỗ `{0}`, `{1}`                     |
-| `tags?`             | `string[] \| ((...args) => string[])`                                    |
-| `allEntries?`       | `boolean` — xóa sạch toàn bộ bộ nhớ đệm                                  |
-| `beforeInvocation?` | `boolean` — vô hiệu hóa trước khi gọi phương thức (mặc định: sau khi gọi) |
-| `keyGenerator?`     | `(...args) => string[]`                                                  |
+| Trường              | Kiểu dữ liệu                                                          |
+| ------------------- | --------------------------------------------------------------------- |
+| `cacheName?`        | `string`                                                              |
+| `keyPattern?`       | `string` — hỗ trợ thay thế placeholder `{0}`, `{1}`                   |
+| `tags?`             | `string[] \| ((...args) => string[])`                                 |
+| `allEntries?`       | `boolean` — xóa sạch toàn bộ cache                                    |
+| `beforeInvocation?` | `boolean` — vô hiệu hóa trước khi chạy phương thức (mặc định: sau)    |
+| `keyGenerator?`     | `(...args) => string[]`                                               |
 
-### `@CachePut(options)` — bộ nhớ đệm ghi xuyên suốt (write-through) {#cacheputoptions--write-through-cache}
+### `@CachePut(options)` — write-through cache {#cacheputoptions--write-through-cache}
 
-Kế thừa các tùy chọn của `@Cacheable`; chạy phương thức trước rồi ghi giá trị trả về vào bộ nhớ đệm. Được dùng khi bản thân phương thức là nguồn dữ liệu chuẩn xác.
+Mở rộng các tùy chọn của `@Cacheable`; chạy phương thức trước rồi ghi giá trị
+trả về vào cache. Dùng khi chính phương thức đó là nguồn dữ liệu chuẩn xác nhất.
 
 ### `@CacheKey()` — đánh dấu tham số {#cachekey--parameter-marker}
 
-Khi **bất kỳ** tham số nào được đánh dấu `@CacheKey()`, chỉ những tham số được đánh dấu mới tham gia vào khóa được tạo tự động. Hữu ích khi phương thức có các đối số phụ trợ (logger, span) mà bạn không muốn đưa vào khóa.
+Khi **bất kỳ** tham số nào được đánh dấu `@CacheKey()`, chỉ các tham số được
+đánh dấu mới tham gia vào key được tạo tự động. Hữu ích khi phương thức có các
+đối số phụ trợ (logger, span) mà bạn không muốn đưa vào key.
 
-### Trình hỗ trợ chèn thuộc tính {#property-injection-helpers}
+### Trình hỗ trợ inject thuộc tính {#property-injection-helpers}
 
-| Decorator               | Tác dụng                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| `@InjectCacheService()` | Decorator thuộc tính — đánh dấu thuộc tính là dịch vụ bộ nhớ đệm để các decorator khác khám phá |
-| `@InjectCacheLogger()`  | Decorator thuộc tính — đánh dấu thuộc tính là logger để báo cáo lỗi               |
+| Decorator                  | Tác dụng                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `@InjectCacheService()`    | Property decorator — đánh dấu thuộc tính là cache service để phát hiện decorator |
+| `@InjectCacheLogger()`     | Property decorator — đánh dấu thuộc tính là logger để báo lỗi                  |
 
-## Vô hiệu hóa dựa trên thẻ (tags) {#tags-based-invalidation}
+## Vô hiệu hóa theo tag {#tags-based-invalidation}
 
-Thẻ là cấu trúc nguyên thủy phù hợp cho thao tác "xóa mọi thứ liên quan đến người dùng `u_42`":
+Tag là thành phần nguyên thủy phù hợp để "xóa mọi thứ liên quan đến người dùng `u_42`":
 
 ```typescript
 @Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
@@ -247,11 +271,16 @@ async findById(id: string) { /* … */ }
 async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
-`invalidateByTags(['user:u_42'])` xóa các mục khớp ở cục bộ. Để xóa ở L2, hãy bật `trackL2Tags`; chỉ mục thẻ chỉ biết những khóa được ghi bởi thực thể bộ nhớ đệm đó. Để vô hiệu hóa L1 ở các tiến trình khác, hãy bật thêm `broadcastInvalidations` và cung cấp các phương thức pub/sub của bộ điều hợp. Các thẻ không được lưu trữ bền vững dưới dạng một chỉ mục L2 toàn cục, và lỗi hoặc mất kết nối có thể để lại các bản sao cũ cho đến khi TTL của chúng hết hạn.
+`invalidateByTags(['user:u_42'])` xóa các mục khớp ở cục bộ. Để xóa trên L2,
+hãy bật `trackL2Tags`; chỉ mục tag chỉ biết các key được ghi bởi chính cache
+instance đó. Để vô hiệu hóa L1 của các tiến trình khác, hãy bật thêm
+`broadcastInvalidations` và cung cấp các phương thức pub/sub của adapter. Tag
+không được lưu bền vững như một chỉ mục L2 toàn cục, và lỗi hoặc ngắt kết nối
+có thể để lại các bản sao cũ cho đến khi TTL của chúng hết hạn.
 
 ## Nén dữ liệu {#compression}
 
-Thuật toán nén được chọn cho từng bộ nhớ đệm bằng `compressionAlgorithm` và `compressionThreshold`. LRU/LFU tuần tự hóa dưới dạng JSON và chỉ giữ lại các byte đã nén khi kích thước nhỏ hơn đủ đáng kể. Sử dụng `gzip`, `deflate` hoặc `brotli` khi phù hợp.
+Cơ chế nén được chọn riêng cho từng cache thông qua `compressionAlgorithm` và `compressionThreshold`. LRU/LFU tuần tự hóa dữ liệu dưới dạng JSON và chỉ giữ lại các byte đã nén khi kích thước nhỏ hơn đáng kể. Hãy sử dụng `gzip`, `deflate` hoặc `brotli` khi phù hợp.
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -261,7 +290,7 @@ TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4
 
 Kiểu dữ liệu có chấp nhận `lz4`, nhưng bản triển khai hiện tại mã hóa bằng deflate và giải mã bằng inflate. Nó không tạo ra dữ liệu LZ4. Tùy chọn `compress` của decorator được chuyển tiếp nhưng không được LRU/LFU áp dụng như một ghi đè cho từng lần ghi.
 
-## Làm nóng bộ nhớ đệm {#warming}
+## Làm nóng cache {#warming}
 
 Gọi `warm(strategies)` một cách tường minh:
 
@@ -273,11 +302,11 @@ await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 're
 await cache.dispose();
 ```
 
-Tùy chọn `warmingStrategies` của module không được gắn kết với quá trình khởi động hay thực thi cron. Gọi `warm()` không có đối số sẽ không làm gì cả. Hãy sử dụng bộ lập lịch hoặc application hook để định thời. Phương thức `warm` đa tầng chỉ nạp dữ liệu vào L1.
+Tùy chọn `warmingStrategies` của module không được nối sẵn với quá trình khởi động hay thực thi cron. Gọi `warm()` không có tham số sẽ không làm gì cả. Hãy dùng scheduler hoặc hook của ứng dụng để định thời điểm chạy. Ở chế độ multi-tier, `warm` chỉ nạp dữ liệu vào L1.
 
 ## Phân vùng {#partitions}
 
-Các view phân vùng thêm tiền tố vào các thao tác khóa thông thường. Chúng không phải là ranh giới phân quyền hay cô lập tenant hoàn toàn: việc vô hiệu hóa theo tag, thống kê và làm nóng bộ nhớ đệm được chia sẻ chung với bộ nhớ đệm cha. Phương thức `partition()` đa tầng chỉ trả về một view L1:
+Các view phân vùng thêm tiền tố vào các thao tác key thông thường. Chúng không phải là ranh giới phân quyền hay cô lập tenant hoàn toàn: việc vô hiệu hóa theo tag, số liệu thống kê và làm nóng cache vẫn dùng chung với cache cha. Ở chế độ multi-tier, `partition()` chỉ trả về một view của L1:
 
 ```typescript
 const users = this.cache.getCache('users');
@@ -292,37 +321,49 @@ const stats = users.getStats();
 // { hits, misses, hitRate, size, bytes, evictions, ... }
 ```
 
-Theo từng bộ nhớ đệm và toàn cục. Đặt lại bằng `resetStats()` sau khi làm nóng bộ nhớ đệm hoặc triển khai.
+Áp dụng cho từng cache và toàn cục. Đặt lại bằng `resetStats()` sau khi làm nóng cache hoặc triển khai phiên bản mới.
 
-## Các mẫu cần tránh {#anti-patterns}
+## Chỉ báo sức khỏe, đồng thời và adapter {#health-indicators-and-adapters}
 
-- **Lưu đệm mọi thứ.** Làm tăng bề mặt cần vô hiệu hóa mà không mang lại lợi ích cho các đường dẫn ít dùng. Chỉ lưu đệm những gì bạn đã đo lường là thường xuyên truy cập.
-- **Mẫu `has + get`.** Hãy xử lý trường hợp miss từ `get`, hoặc dùng wrapper dùng chung `createCacheGetOrSet` thay vì mặc định mọi bộ nhớ đệm đều có phương thức đó.
-- **Bỏ qua `tags` và phụ thuộc vào `clear()`.** `clear()` xóa sạch toàn bộ — còn `tags` chỉ nhắm đúng vào những mục bạn thực sự muốn loại bỏ.
-- **Đặt các khóa phạm vi `Request` vào bộ nhớ đệm `Singleton`.** Dữ liệu theo từng người dùng cần khóa theo từng người dùng (`user:${id}`), không phải khóa theo từng tiến trình.
-- **Quên cấu hình `defaultTtl`.** Các mục không giới hạn sẽ phình to cho đến khi chính sách loại bỏ được kích hoạt. Luôn thiết lập TTL phù hợp với mức độ biến động của dữ liệu.
+`@omnitron-dev/titan-cache` cũng export các helper cho môi trường production để kiểm tra tình trạng (health probe), chống tràn truy vấn đồng thời (stampede), tạo backend L2 tùy chỉnh và tuần tự hóa dữ liệu:
+
+| Export | Vai trò |
+| --- | --- |
+| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | Xây dựng các chỉ báo `titan-health` báo cáo tỷ lệ hit, kích thước và mức độ sẵn sàng của L2 |
+| `Singleflight` / `AsyncMutex` | Khử trùng lặp các hàm tải khi cache-miss đồng thời theo từng key và tuần tự hóa các vùng găng (critical section) |
+| `MemoryL2Adapter` / `LFUCache` | Adapter L2 trong bộ nhớ tiến trình (hữu ích khi kiểm thử multi-tier) và chiến lược loại bỏ LFU |
+| `createMessagePackSerializer` | Bộ tuần tự hóa MessagePack gọn nhẹ cho lưu trữ L2 |
+| `WheelTimer` / `HierarchicalWheelTimer` | Bộ định thời hết hạn TTL chi phí thấp dạng bánh xe (wheel timer) |
+
+## Anti-pattern {#anti-patterns}
+
+- **Cache mọi thứ.** Làm tăng phạm vi cần vô hiệu hóa mà không mang lại lợi ích trên các luồng ít truy cập (cold path). Chỉ cache những gì bạn đã đo đạc là thực sự nóng (hot).
+- **Mẫu `has + get`.** Hãy xử lý cache miss trực tiếp từ `get`, hoặc dùng wrapper dùng chung `createCacheGetOrSet` thay vì giả định mọi cache đều có phương thức đó.
+- **Bỏ qua `tags` và dựa vào `clear()`.** `clear()` xóa sạch toàn bộ — còn `tags` chỉ nhắm đúng vào những gì bạn thực sự muốn loại bỏ.
+- **Đưa key có phạm vi `Request` vào cache `Singleton`.** Dữ liệu theo từng người dùng cần key theo từng người dùng (`user:${id}`), chứ không phải key dùng chung theo tiến trình.
+- **Quên cấu hình `defaultTtl`.** Các mục không giới hạn thời gian sống sẽ phình to cho đến khi chính sách loại bỏ (eviction policy) kích hoạt. Luôn đặt TTL phù hợp với mức độ biến động của dữ liệu.
 
 ## Token {#tokens}
 
-| Token | Mục đích |
-| --- | --- |
-| `CACHE_SERVICE_TOKEN` | Phân giải `ICacheService` |
-| `CACHE_DEFAULT_TOKEN` | Phân giải trực tiếp instance `ICache` mặc định |
-| `CACHE_OPTIONS_TOKEN` | Gói tùy chọn đã phân giải |
-| `getCacheToken(name)` | Token cho bộ nhớ đệm có tên (injection nâng cao) |
+| Token                          | Mục đích                                         |
+| ------------------------------ | ------------------------------------------------ |
+| `CACHE_SERVICE_TOKEN`          | Phân giải `ICacheService`                        |
+| `CACHE_DEFAULT_TOKEN`          | Phân giải trực tiếp instance `ICache` mặc định   |
+| `CACHE_OPTIONS_TOKEN`          | Gói tùy chọn đã được phân giải                   |
+| `getCacheToken(name)`          | Token cho một cache có tên (DI nâng cao)         |
 
 ## Vòng đời {#lifecycle}
 
-`CacheService` không triển khai tường minh `OnInit` / `OnDestroy` — việc dọn dẹp chạy thông qua phương thức bất đồng bộ `dispose()`, được framework gọi trong quá trình giải phóng container. Nếu bạn tạo các bộ nhớ đệm một cách linh động, hãy gọi `deleteCache(name)` khi dùng xong.
+`CacheService` không triển khai tường minh `OnInit` / `OnDestroy` — việc dọn dẹp chạy thông qua phương thức bất đồng bộ `dispose()`, được framework gọi khi hủy container. Nếu bạn tạo cache động, hãy gọi `deleteCache(name)` khi dùng xong.
 
 ## Phụ thuộc liên module {#inter-module-dependencies}
 
-- Sử dụng `@omnitron-dev/eventemitter` cho các sự kiện vòng đời bộ nhớ đệm.
-- L2 tùy chọn thường sử dụng bộ điều hợp được xây dựng trên [`titan-redis`](./redis.mdx); bản thân module bộ nhớ đệm không phụ thuộc cứng vào Redis.
-- Nén dữ liệu bằng `zlib` của Node (tích hợp sẵn) hoặc bộ điều hợp có thể cắm thêm.
+- Sử dụng `@omnitron-dev/eventemitter` cho các sự kiện vòng đời của cache.
+- L2 tùy chọn thường sử dụng adapter xây dựng trên [`titan-redis`](./redis.mdx); bản thân module cache không phụ thuộc cứng vào Redis.
+- Nén dữ liệu bằng `zlib` (tích hợp sẵn của Node) hoặc một adapter có thể cắm thêm.
 
 ## Xem thêm {#see-also}
 
-- [`titan-redis`](./redis.mdx) — lớp lưu trữ L2 điển hình
-- [`titan-lock`](./lock.mdx) — ngăn chặn ghi đồng loạt (thundering-herd) bên ngoài `getOrSet`
+- [`titan-redis`](./redis.mdx) — lớp lưu trữ L2 tiêu biểu
+- [`titan-lock`](./lock.mdx) — ngăn chặn ghi đồng loạt (thundering herd) bên ngoài `getOrSet`
 - [Thực hành tốt nhất / Hiệu năng](../best-practices/performance.md)

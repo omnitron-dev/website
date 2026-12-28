@@ -68,6 +68,17 @@ The error is preserved across the wire — Netron serialises the
 shared via `@omnitron-dev/netron-protocol`), so `code`, `httpStatus`,
 and `details` survive intact.
 
+:::caution{title="In-process dual-class trap"}
+When catching validation errors **in-process** (outside Netron wire
+deserialization), `ValidationEngine`, `@Validate` and `@Contract` throw the
+lightweight `ValidationError` from `@omnitron-dev/titan/validation` — **not**
+the `TitanError` subclass from `@omnitron-dev/titan/errors`. Testing
+`e instanceof ValidationError` against the `/errors` class returns `false`
+in-process; import the matching `ValidationError` from
+`@omnitron-dev/titan/validation` or check
+`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
+:::
+
 ## Structured field errors {#structured-field-errors}
 
 Each entry in `validationErrors` (mirrored at `details.errors`):

@@ -146,7 +146,7 @@ class ChargesService {
   async charge(userId: string, amount: number) {
     const result = await this.rate.consume(`charge:${userId}`, { tier: 'pro' });
     if (!result.allowed) {
-      throw Errors.tooManyRequests('too many charge attempts', { retryAfter: result.retryAfter });
+      throw Errors.tooManyRequests(result.retryAfter);
     }
     // proceed
   }
@@ -229,6 +229,46 @@ from `@omnitron-dev/titan-ratelimit` — wraps the method and enforces, and take
 Netron's authorization layer to read, and takes `window`. The import path is
 the whole difference, and the field names are the tell.
 
+### Caller identity wiring — `setRateLimitIdentityResolver` {#caller-identity-wiring}
+
+By default, `@RateLimit` without a custom `keyGenerator` derives its bucket key
+from `String(args[0])`. If `args[0]` is an object (`"[object Object]"`),
+`undefined`, or a client-controlled rotating ID, every caller either shares one
+bucket or bypasses limits entirely. Register an ambient identity resolver at
+bootstrap using `getCurrentInvocationContext()` from `@omnitron-dev/titan/netron`:
+
+```typescript
+import { setRateLimitIdentityResolver } from '@omnitron-dev/titan-ratelimit';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+
+setRateLimitIdentityResolver(() => {
+  const inv = getCurrentInvocationContext();
+  return inv?.auth?.userId ?? inv?.peerId ?? 'anonymous';
+});
+```
+
+Inspect or override the ambient service/resolver with
+`getRateLimitIdentityResolver`, `setAmbientRateLimitService` and
+`getAmbientRateLimitService`.
+
+### Netron HTTP middleware & algorithms {#netron-http-middleware}
+
+To apply rate limits at the transport boundary (and automatically populate
+`X-RateLimit-*` / `Retry-After` headers and context metadata readable via
+`getRateLimitFromContext(ctx)`), wire `createRateLimitMiddleware` (configured
+with `RATE_LIMIT_MIDDLEWARE_CONFIG`):
+
+```typescript
+import {
+  createRateLimitMiddleware,
+  getRateLimitFromContext,
+  createAlgorithm,
+} from '@omnitron-dev/titan-ratelimit';
+
+// Standalone algorithm factories: FixedWindowAlgorithm, SlidingWindowAlgorithm, TokenBucketAlgorithm
+const algo = createAlgorithm('sliding-window');
+```
+
 ### `@Throttle(rps)` — convenience {#throttlerps--convenience}
 
 ```typescript
@@ -260,10 +300,28 @@ interface IRateLimitStorage {
   set(key: string, value: number, ttl?: number): Promise<void>;
   delete(key: string): Promise<void>;
 
-  // Sliding window primitives
+  // Atomic fixed-window primitive
+  checkAndConsume(key: string, limit: number, ttl?: number): Promise<{ allowed: boolean; count: number; ttlMs: number }>;
+
+  // Sliding-window & token-bucket primitives
   addToSortedSet(key: string, score: number, member: string, ttl?: number): Promise<void>;
   removeFromSortedSetByScore(key: string, min: number, max: number): Promise<void>;
   countSortedSet(key: string): Promise<number>;
+  oldestScoreInSortedSet(key: string): Promise<number | null>;
+  checkAndConsumeSlidingWindow(
+    key: string,
+    limit: number,
+    windowMs: number,
+    now: number,
+    member: string,
+  ): Promise<{ allowed: boolean; count: number; oldestScore: number | null }>;
+  checkAndConsumeTokenBucket(
+    key: string,
+    capacity: number,
+    refillRate: number,
+    now: number,
+    tokens?: number,
+  ): Promise<{ allowed: boolean; remaining: number; resetAt: number }>;
 }
 ```
 
@@ -349,11 +407,10 @@ no cross-key coordination — desired for rate limiting.
 
 ```typescript
 @Public()
-@RateLimit({ limit: 60, windowMs: 60_000 })
-async search(q: string, @Context() ctx: RequestContext) {
-  const ip = ctx.headers['x-forwarded-for']?.split(',')[0]?.trim()
-           ?? ctx.peerAddress;
-  await this.rate.enforce(`ip:${ip}`);
+async search(q: string) {
+  const inv = getCurrentInvocationContext();
+  const key = inv?.auth?.userId ?? inv?.peerId ?? 'anonymous';
+  await this.rate.enforce(`caller:${key}`);
   return this.searchEngine.run(q);
 }
 ```
@@ -365,17 +422,19 @@ async search(q: string, @Context() ctx: RequestContext) {
 ### Per-user, tier-aware {#per-user-tier-aware}
 
 ```typescript
-async getReport(@Auth() user: AuthContext) {
-  const tier = user.plan ?? 'free';
-  const result = await this.rate.consume(`reports:${user.id}`, { tier });
+@Public({ auth: true })
+async getReport() {
+  const auth = getCurrentInvocationContext()?.auth;
+  if (!auth?.userId) throw Errors.unauthorized();
+  const tier = (auth.metadata?.plan as string | undefined) ?? 'free';
+  const result = await this.rate.consume(`reports:${auth.userId}`, { tier });
 
   if (!result.allowed) {
-    throw Errors.tooManyRequests(
-      `Report quota exceeded on ${tier} plan`,
-      { retryAfter: result.retryAfter, upgrade: `https://app/upgrade?from=${tier}` },
-    );
+    // Errors.tooManyRequests(retryAfter?: number) takes seconds;
+    // use RateLimitError when attaching structured metadata.
+    throw Errors.tooManyRequests(result.retryAfter);
   }
-  return this.reports.generate(user.id);
+  return this.reports.generate(auth.userId);
 }
 ```
 
@@ -399,10 +458,11 @@ slower than consumption and starts rejecting.
 ### Per-endpoint compound key {#per-endpoint-compound-key}
 
 ```typescript
+// Requires setRateLimitIdentityResolver(...) registered at bootstrap
+@Public({ auth: true })
 @RateLimit({ limit: 5, windowMs: 60_000 })
-async resetPassword(@Auth() user: AuthContext) {
-  // Effective key under the hood: `ratelimit:resetPassword:${user.id}`
-  // (the decorator builds compound keys from method name + auth context)
+async resetPassword(input: { currentPassword: string; newPassword: string }) {
+  // Effective key uses method name + identity returned by setRateLimitIdentityResolver
 }
 ```
 

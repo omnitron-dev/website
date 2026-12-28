@@ -73,6 +73,10 @@ class AppModule {}
 | `redisUrl`                   | `string`                              | —                                  |
 | `redisOptions`               | `any`                                 | —                                  |
 | `enableNetronIntegration`    | `boolean`                             | `true`                             |
+| `registerExisting`           | `boolean` — register services already exposed on Netron during startup | `true` |
+
+Use `createDiscoveryModule(options)` or `DiscoveryModuleToken` when composing
+or injecting the dynamic module programmatically.
 
 > `heartbeatTTL` must be ≥ `3 × heartbeatInterval`. A missed-
 > heartbeat ratio of 3 strikes balance between premature ejection

@@ -542,15 +542,18 @@ flowchart LR
   Flag -->|No| Backend["Pass through to backends"]
 ```
 
-The gateway's Lua block (see [Best Practices](./best-practices.md#reverse-proxy-with-maintenance-mode-flag-in-redis))
-reads a Redis flag on every request, cached for 1 s. Flip the
-flag from any operator surface — CLI, webapp, or directly via
-`redis-cli`.
+For stack-managed maintenance windows, use the built-in stack maintenance
+command (or publish `[{ "path": "/", "deny": 503 }]` through
+[host-owned public ingress](./infrastructure.md#host-owned-public-ingress) to
+hold one tenant without touching other tenants):
 
 ```bash
-# Enable maintenance
+# Built-in stack maintenance window
+omnitron stack maintenance my-project prod on --minutes 15
+omnitron stack maintenance my-project prod off
+
+# Or flip a custom gateway Lua Redis flag directly
 redis-cli SET platform:maintenance 1
-# Disable
 redis-cli DEL platform:maintenance
 ```
 
@@ -585,35 +588,44 @@ persistent volume; same address survives restart.
 Defence in depth — not a substitute for RBAC, but it removes
 the operator surface from public scanning entirely.
 
-## 10. Cross-app service mesh via topology {#10-cross-app-service-mesh-via-topology}
+## 10. Intra-app process mesh via topology {#10-cross-app-service-mesh-via-topology}
 
-**When to use:** apps that need to call services in other
-apps directly, not just via shared infrastructure (database,
-queue).
+**When to use:** splitting one application into specialized processes (for
+example, an HTTP gateway process and a scaled worker pool) that call each
+other's Netron services without manual URLs or ports.
 
 ```typescript
-// app: ledger
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { access: ['PriceFeed'] },        // ← from a different app
-  // ...
-}]
-
-// app: market — exposes PriceFeed
-processes: [{
-  name: 'http',
-  module: './app.module.js',
-  topology: { expose: true },                  // ledger can now resolve it
-}]
+// apps/trading/src/bootstrap.ts — one defineSystem({ ... })
+processes: [
+  // Worker pool exposes PriceFeed inside this application's private Netron bus:
+  {
+    name: 'market-worker',
+    module: './market.module.js',
+    instances: 2,
+    topology: { expose: true },
+  },
+  // Sibling HTTP process receives a load-balanced proxy via DI:
+  {
+    name: 'http',
+    module: './http.module.js',
+    transports: { http: { port: 3000 } },
+    topology: { access: ['PriceFeed'] },
+  },
+]
 ```
 
-Behind the scenes Omnitron registers `PriceFeed` on the daemon's
-Netron bus when `market` boots. Ledger's `http` process gets a
-load-balanced proxy injected via DI under
-`createToken('topology:PriceFeed')`.
+Behind the scenes Omnitron creates a private Netron namespace and Unix socket
+(`rpc.sock`) for this application launch. The `http` process gets a
+load-balanced proxy injected via DI under `createToken('topology:PriceFeed')`.
 
-No URLs, no service discovery code, no DNS — purely declarative.
+:::note{title="Application boundary"}
+`topology.expose` and `topology.access` resolve only **within a single
+application launch** (`ApplicationTopology` isolates each application's bus —
+see [application service isolation](./topology.md#application-service-isolation)).
+To call a service hosted by a *different* application, connect explicitly over
+its configured Netron HTTP/WebSocket endpoint (`netron.connect(...)`) or share
+data through infrastructure.
+:::
 
 ## 11. Per-app database with shared infrastructure {#11-per-app-database-with-shared-infrastructure}
 

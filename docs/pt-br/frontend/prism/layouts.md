@@ -3,17 +3,17 @@ sidebar_position: 4
 id: "pt-br/frontend/prism/layouts"
 slug: "/pt-br/docs/frontend/prism/layouts"
 title: "Layouts de página"
-description: "DashboardLayout, os três layouts de autenticação e as primitivas centrais de layout."
+description: "DashboardLayout + os três layouts de autenticação + as primitivas principais de layout."
 locale: "pt-br"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "e72c28bc12391b0b"
+canonicalSha256: "7caf170d516dcb5d"
 ---
 
 # Layouts de página {#layouts}
 
-Layouts são componentes de shell de página — eles controlam a estrutura ao redor (barra lateral, cabeçalho, rodapé) e inserem o conteúdo da sua rota (normalmente um `<Outlet />` do react-router).
+Layouts são componentes de estrutura base da página (*page-shell*) — eles controlam a moldura da interface (barra lateral, cabeçalho, rodapé) e encaixam o conteúdo da sua rota (normalmente um `<Outlet />` do react-router).
 
-Tudo fica sob um **único** subcaminho, `@omnitron-dev/prism/layouts`. **Não** existem importações diretas `/layouts/dashboard`, `/layouts/auth` ou `/layouts/core` — o mapa `exports` do pacote declara apenas `./layouts`, portanto importações profundas não serão resolvidas.
+Tudo reside em um **único** subcaminho, `@omnitron-dev/prism/layouts`. **Não** há importações profundas `/layouts/dashboard`, `/layouts/auth` ou `/layouts/core` — o mapa `exports` do pacote declara apenas `./layouts`, portanto importações profundas não serão resolvidas.
 
 ```tsx
 import {
@@ -38,23 +38,23 @@ import {
 
 | Exportação | O que é |
 | ---------- | ------- |
-| `DashboardLayout` | Shell completo de aplicação — sidenav / topnav / combo + cabeçalho + conteúdo |
-| `DashboardContent` | Wrapper de conteúdo com espaçamento para uso dentro do `<main>` do dashboard |
-| `PanelLayout` / `SidebarToggle` | Navegação aninhada com estado de recolhimento independente e controle de borda compartilhado |
-| `Sidenav` / `MobileSidenav` | Barra lateral para desktop / dispositivos móveis (renderizada por `DashboardLayout`) |
-| `AuthCenteredLayout` | Shell de autenticação com cartão centralizado (login / cadastro / redefinição) |
-| `AuthSplitLayout` | Shell de autenticação em tela dividida (ilustração + formulário) |
-| `AuthSimpleLayout` | Shell minimalista de autenticação / erro / manutenção |
-| `LayoutProvider` | Provedor de contexto que mantém a configuração do layout e o estado de navegação |
-| `LayoutSection` / `MainSection` | Primitivas estruturais para shells personalizados |
+| `DashboardLayout` | Estrutura completa da aplicação — barra lateral / barra superior / combinação + cabeçalho + conteúdo |
+| `DashboardContent` | Wrapper de conteúdo com preenchimento (*padding*) para uso dentro do `<main>` do painel |
+| `PanelLayout` / `SidebarToggle` | Navegação aninhada com estado de recolhimento independente e um controle de borda compartilhado |
+| `Sidenav` / `MobileSidenav` | A barra lateral para desktop / dispositivos móveis (renderizada por `DashboardLayout`) |
+| `AuthCenteredLayout` | Estrutura de autenticação com cartão centralizado (login / cadastro / redefinição) |
+| `AuthSplitLayout` | Estrutura de autenticação em tela dividida (ilustração + formulário) |
+| `AuthSimpleLayout` | Estrutura minimalista de autenticação/erro/manutenção |
+| `LayoutProvider` | Provedor de contexto que mantém a configuração de layout + estado de navegação |
+| `LayoutSection` / `MainSection` | Primitivas estruturais para estruturas personalizadas |
 | `HeaderSection` / `HeaderToolbar` | Cabeçalho fixo baseado em slots |
-| `UserMenu` | Menu suspenso de conta acionado por avatar para a `rightArea` do cabeçalho |
+| `UserMenu` | Menu suspenso da conta acionado por avatar para a `rightArea` do cabeçalho |
 
-**Não** há um componente único `<AuthLayout>` (apenas os _tipos_ `AuthLayoutProps` / `AuthLayoutVariant`), e **não** há um `<CoreLayout>` — o shell mínimo é composto por `LayoutSection` + `HeaderSection`, ou você pode usar `AuthSimpleLayout`.
+Não há **nenhum** componente único `<AuthLayout>` (apenas um _tipo_ `AuthLayoutProps` / `AuthLayoutVariant`), e não há **nenhum** `<CoreLayout>` — a estrutura minimalista é composta por `LayoutSection` + `HeaderSection`, ou você pode recorrer a `AuthSimpleLayout`.
 
 ## Navegação secundária com `<PanelLayout>` {#secondary-navigation-with-panellayout}
 
-Use um único `DashboardLayout` na aplicação e coloque `PanelLayout` dentro dele para conteúdo de corpus, navegação de documentos, índices de grafos ou ferramentas de administração. Cada painel pode ser recolhido de forma independente. O editor principal permanece montado quando um painel é recolhido ou quando sua gaveta móvel é aberta. Renderize o painel como uma função para oferecer uma navegação compacta mantendo o mesmo componente e seu estado. Um nó React comum permanece montado, porém oculto, quando recolhido. As gavetas móveis mantêm seu corpo entre aberturas.
+Use um `DashboardLayout` da aplicação e posicione `PanelLayout` dentro dele para conteúdos de corpus, navegação de documentos, índices de grafos ou ferramentas de administração. Cada painel pode ser recolhido de forma independente. O editor principal permanece montado quando um painel é recolhido ou sua gaveta móvel é aberta. Renderize o painel como uma função para fornecer navegação compacta mantendo o mesmo componente e seu estado. Um nó React comum permanece montado, porém oculto quando recolhido. As gavetas móveis mantêm seu corpo entre aberturas.
 
 ```tsx
 import { PanelLayout } from '@omnitron-dev/prism/layouts';
@@ -70,15 +70,15 @@ import { PanelLayout } from '@omnitron-dev/prism/layouts';
 </PanelLayout>
 ```
 
-`PanelLayout` não exige um roteador. `navigationKey` fecha a gaveta móvel após o host alterar a seleção; aplicações baseadas em rotas podem passar `useLocation().key`. Ele não redefine a preferência de desktop. Use valores de `persistKey` distintos para a barra lateral da aplicação e para cada tipo de painel aninhado. O breakpoint padrão de desktop é `md`, a largura expandida é 264 px e o deslocamento fixo é 88 px. A barra compacta tem 64 px de largura. Sua altura é idêntica em ambos os modos: por padrão `calc(100dvh - (offset + 24px))`. Substitua `height` para superfícies incorporadas, como um grafo, e ajuste `collapsedWidth`, `layoutQuery`, `width`, `offset` e `sx` conforme necessário. `DocSidebar` oferece suporte a `compact`, rótulos completos de tooltip/acessibilidade, identidade de destino ativo e valores opcionais de `shortLabel` por item. Oculte controles auxiliares de pesquisa em vez de desmontá-los quando for importante preservar o estado de entrada. O dashboard e os painéis aninhados compartilham `SidebarToggle` e o `Scrollbar` tematizado; a estilização da barra de rolagem também se aplica a regiões aninhadas com overflow por meio da linha de base de CSS do Prism. Em dispositivos com ponteiro fino, os indicadores de rolagem são revelados ao passar o mouse ou ao receber foco de teclado dentro da região, sem alterar o layout. A entrada por toque mantém os controles nativos visíveis; o modo de cores forçadas mantém as cores e dimensões nativas.
+`PanelLayout` não requer um roteador. `navigationKey` fecha a gaveta móvel após o host alterar a seleção; aplicações baseadas em rotas podem passar `useLocation().key`. Ele não redefine a preferência de desktop. Use valores distintos de `persistKey` para a barra lateral da aplicação e para cada tipo de painel aninhado. O breakpoint padrão de desktop é `md`, a largura expandida é 264 px e o deslocamento fixo (*sticky offset*) é 88 px. O trilho compacto tem 64 px de largura. Sua altura é idêntica em ambos os modos: por padrão `calc(100dvh - (offset + 24px))`. Sobrescreva `height` para superfícies incorporadas, como um grafo, e `collapsedWidth`, `layoutQuery`, `width`, `offset` e `sx` conforme necessário. `DocSidebar` oferece suporte a `compact`, rótulos completos de dica de ferramenta/acessibilidade, identidade do destino ativo e valores opcionais de `shortLabel` nos itens. Oculte controles auxiliares de busca em vez de desmontá-los quando for importante manter o estado de entrada. O painel e os painéis aninhados compartilham `SidebarToggle` e o `Scrollbar` tematizado; a estilização da barra de rolagem também se aplica a regiões com overflow aninhadas por meio da linha de base CSS do Prism. Em dispositivos com ponteiro preciso (*fine pointer*), os controles de rolagem aparecem ao passar o mouse ou ao receber foco de teclado dentro da região sem alterar o layout. A entrada por toque mantém os controles nativos visíveis; o modo de cores forçadas mantém as cores e dimensões nativas.
 
-Ele utiliza controles nativos do MUI e o armazenamento compartilhado de configurações do Prism, incluindo seu fallback em caso de falha de armazenamento. O corpo do painel pode ser remontado ao cruzar o breakpoint móvel; eleve rascunhos duráveis e o estado de pesquisa para a funcionalidade proprietária.
+Ele usa controles nativos do MUI e o armazenamento de configurações compartilhado do Prism, incluindo seu fallback para falhas de armazenamento. O corpo do painel pode ser remontado ao cruzar o breakpoint móvel; eleve rascunhos duráveis e o estado de busca para o recurso proprietário.
 
-`DashboardLayout.labels` localiza as ações de abrir/fechar navegação, recolher/expandir, o marco principal e o link de pular conteúdo. `slotProps.main.id` e `className` integram-se à navegação de foco e fragmentos da aplicação. Sua gaveta móvel fecha na navegação real do roteador; destinos recolhidos mantêm nomes acessíveis e valores `aria-current`. Um site público e um workspace devem renderizar shells separados, em vez de colocar a aplicação completa dentro de um contêiner de marketing delimitado.
+`DashboardLayout.labels` localiza a abertura/fechamento da navegação, recolhimento/expansão, marco principal (*main landmark*) e link para pular para o conteúdo. `slotProps.main.id` e `className` integram-se com o foco e a navegação por fragmentos da aplicação. Sua gaveta móvel fecha na navegação real do roteador; destinos recolhidos mantêm nomes acessíveis e valores `aria-current`. Um site público e um espaço de trabalho devem renderizar estruturas separadas, em vez de colocar toda a aplicação dentro de um contêiner delimitado de marketing.
 
 ## `<DashboardLayout>` {#dashboardlayout}
 
-Shell de console administrativo / de operador. Ele envolve seus filhos em um [`LayoutProvider`](#layoutprovider) e renderiza um cabeçalho mais uma sidenav, uma topnav ou ambas — controlado por `initialConfig.navigationMenuType` (`'sidenav'` por padrão).
+Estrutura de console administrativo / de operador. Ele envolve seus filhos em um [`LayoutProvider`](#layoutprovider) e renderiza um cabeçalho mais uma barra lateral, uma barra superior ou ambas — controladas por `initialConfig.navigationMenuType` (`'sidenav'` por padrão).
 
 ```tsx
 import { DashboardLayout, UserMenu } from '@omnitron-dev/prism/layouts';
@@ -141,30 +141,32 @@ function ConsoleShell() {
 }
 ```
 
-### Workspaces delimitados {#bounded-workspaces}
+### Espaços de trabalho delimitados {#bounded-workspaces}
 
-Para terminais, editores e consoles de infraestrutura, defina `contentMode="workspace"`. O shell usa `100dvh`, mantém seu cabeçalho e rodapé dentro da altura disponível e dá à região principal `minHeight: 0` e overflow oculto. Os filhos devem usar dimensionamento flex com `minHeight: 0` e `minWidth: 0`; coloque a rolagem no painel responsável por ela. Para rolar páginas comuns dentro do mesmo shell, use `slotProps={{ main: { sx: { overflowY: 'auto' } } }}`. O modo padrão `document` mantém a rolagem normal de página para outras aplicações.
+Para terminais, editores e consoles de infraestrutura, defina `contentMode="workspace"`. A estrutura usa `100dvh`, mantém seu cabeçalho e rodapé dentro da altura disponível e atribui à região principal `minHeight: 0` e overflow oculto. Os filhos devem usar dimensionamento flex com `minHeight: 0` e `minWidth: 0`; coloque a rolagem no painel que a detém. Para rolar páginas comuns dentro da mesma estrutura, use `slotProps={{ main: { sx: { overflowY: 'auto' } } }}`. O modo padrão `document` mantém a rolagem normal da página para outras aplicações.
 
-### Props {#props}
+### Propriedades {#props}
 
 | Prop | Tipo | Padrão | Observações |
 | ---- | ---- | ------ | ----------- |
 | `children` | `ReactNode` | — | Conteúdo da página (seu `<Outlet />`) |
-| `contentMode` | `'document' \| 'workspace'` | `'document'` | Fluxo de documento ou um shell limitado à viewport cujos painéis controlam a própria rolagem |
+| `contentMode` | `'document' \| 'workspace'` | `'document'` | Fluxo de documento ou uma estrutura delimitada pela viewport cujos painéis gerenciam a própria rolagem |
 | `navData` | `LayoutNavData` | — | Árvore de navegação — `LayoutNavSection[]` (veja abaixo) |
 | `headerSlots` | `HeaderSlots` | — | Conteúdo do cabeçalho por slot (`leftArea` / `centerArea` / `rightArea` / `topArea` / `bottomArea`) |
-| `logo` | `ReactNode` | — | Logotipo exibido na sidenav (e como o slot esquerdo do cabeçalho móvel) |
+| `logo` | `ReactNode` | — | Logotipo exibido na barra lateral (e como o slot esquerdo do cabeçalho móvel) |
+| `compactLogo` | `ReactNode` | — | Logotipo compacto exibido em trilhos de navegação recolhidos / mini |
+| `labels` | `Partial<DashboardLabels>` | — | Rótulos acessíveis localizados para os controles de navegação da estrutura |
 | `footer` | `ReactNode` | — | Renderizado na parte inferior da coluna principal |
-| `sidenavFooter` | `ReactNode` | — | Conteúdo de rodapé fixado dentro da sidenav |
-| `layoutQuery` | `Breakpoint` | `'lg'` | Breakpoint a partir do qual a sidenav de desktop é exibida e a gaveta móvel/botão de menu é ocultado |
-| `initialConfig` | `Partial<LayoutConfig>` | — | Configuração inicial do layout (tipo de navegação, variante da sidenav, cor da navegação, …) |
-| `persistKey` | `string` | — | Quando definido, o estado recolhido da sidenav é persistido em `localStorage` sob essa chave. Use uma chave exclusiva por layout (por exemplo, `'main'`, `'admin'`) |
-| `slotProps` | `{ header?, main? }` | — | `header` é repassado para `HeaderSection`; `main` aceita `{ sx, disablePadding, maxWidth }` |
+| `sidenavFooter` | `ReactNode` | — | Conteúdo de rodapé fixado dentro da barra lateral |
+| `layoutQuery` | `Breakpoint` | `'lg'` | Breakpoint no qual/acima do qual a barra lateral de desktop é exibida e a gaveta móvel/botão de menu ficam ocultos |
+| `initialConfig` | `Partial<LayoutConfig>` | — | Configuração inicial de layout (tipo de navegação, variante da barra lateral, cor da navegação, …) |
+| `persistKey` | `string` | — | Quando definido, o estado recolhido da barra lateral é persistido no `localStorage` sob esta chave. Use uma chave exclusiva por layout (ex.: `'main'`, `'admin'`) |
+| `slotProps` | `{ header?, main? }` | — | `header` repassa para `HeaderSection`; `main` aceita `{ id, className, sx, disablePadding, maxWidth }` |
 
-**Não** existem props `brand` / `navItems` / `topRight` / `topLeft` / `sidebarWidth` / `defaultCollapsed` / `persistCollapse` / `showBreadcrumbs` / `userRoles`. O cabeçalho é composto via `headerSlots`; o logotipo é passado via `logo`; a navegação usa `navData`; e a visibilidade dos itens de navegação é expressa por item com `allowedRoles` / `allowedPermissions` (veja [`LayoutNavItem`](#layoutnavitem)).
+Não há **nenhuma** prop `brand` / `navItems` / `topRight` / `topLeft` / `sidebarWidth` / `defaultCollapsed` / `persistCollapse` / `showBreadcrumbs` / `userRoles`. O cabeçalho é composto via `headerSlots`; o logotipo vai por `logo`; a navegação usa `navData`; e a visibilidade de itens de navegação é expressa por item com `allowedRoles` / `allowedPermissions` (veja [`LayoutNavItem`](#layoutnavitem)).
 
 :::note{title="O botão de menu móvel é automático"}
-Quando uma sidenav está ativa, `DashboardLayout` injeta um `<IconButton>` de menu hambúrguer em `leftArea` do cabeçalho abaixo de `layoutQuery` (ele alterna a gaveta móvel). Você não precisa adicionar um manualmente — qualquer coisa que você passar em `headerSlots.leftArea` é renderizada **depois** dele.
+Quando uma barra lateral está ativa, `DashboardLayout` injeta um `<IconButton>` hambúrguer na `leftArea` do cabeçalho abaixo de `layoutQuery` (ele alterna a gaveta móvel). Você não precisa adicionar um por conta própria — qualquer coisa que você passar em `headerSlots.leftArea` é renderizada **depois** dele.
 :::
 
 ### `LayoutNavData` {#layoutnavdata}
@@ -202,10 +204,10 @@ interface LayoutNavItem {
 }
 ```
 
-A barra lateral e a navegação superior destacam a seção referente ao pathname atual. A partir do Prism 0.4.15, um link interno pode conter um filtro ou fragmento e ainda assim marcar sua seção como ativa. Por exemplo, um link para `/projects/reports/apps?stack=dev` permanece destacado em `/projects/reports/apps/dev/api`.
+A barra lateral e a navegação superior destacam a seção para o pathname atual. A partir do Prism 0.4.15, um link interno pode carregar um filtro ou fragmento e ainda marcar sua seção como ativa. Por exemplo, um link para `/projects/reports/apps?stack=dev` permanece destacado em `/projects/reports/apps/dev/api`.
 
 - **Correspondência exata** compara os segmentos de caminho após remover a query, o fragmento e a barra final.
-- **`deepMatch`** também corresponde a caminhos filhos por padrão. Use `deepMatch: false` na visão geral de um workspace para que a abertura de uma seção filha mova o destaque para ela.
+- **`deepMatch`** também corresponde a caminhos filhos por padrão. Use `deepMatch: false` em uma visão geral de espaço de trabalho para que a abertura de uma seção filha mova o destaque para lá.
 - **`selectionPrefix`** adiciona um prefixo literal para uma URL alternativa. Uma entrada em `/communities` pode usar `selectionPrefix: '/c/'` para permanecer ativa em `/c/opensource`. A barra final distingue esse prefixo de `/calendar`.
 
 Itens com `children` são renderizados como grupos expansíveis em linha; um item pai permanece destacado quando um de seus descendentes está ativo.
@@ -213,14 +215,14 @@ Itens com `children` são renderizados como grupos expansíveis em linha; um ite
 ### Comportamento {#behaviour}
 
 - **Tipo de navegação** — `initialConfig.navigationMenuType` seleciona `'sidenav'` (padrão), `'topnav'` ou `'combo'` (ambos). Sidenav e combo renderizam `Sidenav` + `MobileSidenav`; topnav e combo renderizam a barra `Topnav`.
-- **Variantes da sidenav** — `initialConfig.sidenavVariant` aceita `'default'`, `'mini'` ou `'stacked'`; as larguras vêm de `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`).
-- **Responsividade** — em `layoutQuery` ou acima dele, a `Sidenav` de desktop é exibida e o conteúdo principal é deslocado pela largura da gaveta; abaixo desse breakpoint, a barra lateral se torna uma gaveta `MobileSidenav` alternada pelo botão de menu injetado no cabeçalho. `MobileSidenav` resolve breakpoints via `useTheme()` (funcionando tanto com um tema personalizado quanto com o tema padrão do MUI) e fecha imediatamente qualquer gaveta aberta (`transitionDuration: 0`, liberando a captura de foco modal e o bloqueio de rolagem do body) quando a viewport se alarga para `layoutQuery` ou a rota muda.
-- **Persistência de recolhimento** — alternar o recolhimento persiste o estado no armazenamento de configurações sob `persistKey` (e é restaurado na montagem). Sem `persistKey`, o recolhimento fica apenas em memória.
+- **Variantes da barra lateral** — `initialConfig.sidenavVariant` é `'default'`, `'mini'` ou `'stacked'`; as larguras vêm de `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`).
+- **Responsivo** — em/acima de `layoutQuery`, o `Sidenav` de desktop é exibido e o conteúdo principal é deslocado pela largura da gaveta; abaixo dele, a barra lateral se torna uma gaveta `MobileSidenav` alternada pelo botão de menu injetado no cabeçalho. `MobileSidenav` resolve breakpoints via `useTheme()` (funcionando tanto com um tema personalizado quanto com o tema padrão do MUI) e fecha imediatamente qualquer gaveta aberta (`transitionDuration: 0`, liberando seu focus trap modal e o bloqueio de rolagem do body) quando a viewport se amplia para `layoutQuery` ou a rota muda.
+- **Persistência do recolhimento** — alternar o recolhimento persiste no armazenamento de configurações sob `persistKey` (e é restaurado na montagem). Sem `persistKey`, o recolhimento fica apenas em memória.
 - **Acessibilidade** — renderiza um `SkipLink` para `#main-content`, um marco `role="main"` e rótulos ARIA para o cabeçalho / navegação.
 
 ### `DashboardContent` {#dashboardcontent}
 
-Wrapper opcional com espaçamento interno para conteúdo renderizado dentro do `<main>` do dashboard (útil quando você não passa `slotProps.main`):
+Wrapper opcional com preenchimento para conteúdo renderizado dentro do `<main>` do painel (útil quando você não passa `slotProps.main`):
 
 ```tsx
 import { DashboardContent } from '@omnitron-dev/prism/layouts';
@@ -240,7 +242,7 @@ import { DashboardContent } from '@omnitron-dev/prism/layouts';
 
 ### Densidade do layout {#layout-density}
 
-A densidade é uma configuração no armazenamento de configurações do Prism, não uma prop de layout — leia/grave-a com `useSettingsStore`:
+A densidade é uma configuração no armazenamento de configurações do Prism, não uma prop de layout — leia/escreva com `useSettingsStore`:
 
 ```tsx
 import { useSettingsStore } from '@omnitron-dev/prism';
@@ -262,13 +264,11 @@ function DensityToggle() {
 
 ## Layouts de autenticação {#auth-layouts}
 
-Existem três shells de autenticação. Eles compartilham um padrão de cabeçalho com link de ajuda, mas
-diferem na forma como o formulário é enquadrado. Nenhum deles exige um `LayoutProvider`.
+Existem três shells de autenticação. Eles compartilham um padrão de cabeçalho com link de ajuda, mas diferem na forma como o formulário é enquadrado. Nenhum deles exige um `LayoutProvider`.
 
 ### `<AuthCenteredLayout>` {#authcenteredlayout}
 
-Formulário centralizado em um cartão sobre um gradiente sutil — o padrão para login /
-cadastro / redefinição / verificação.
+Formulário centralizado em card sobre um gradiente sutil — o padrão para login, cadastro, redefinição de senha e verificação.
 
 ```tsx
 import { AuthCenteredLayout } from '@omnitron-dev/prism/layouts';
@@ -289,13 +289,11 @@ function SignInPage() {
 | `maxWidth` | `number \| string` | `420` |
 | `sx` | `SxProps<Theme>` | — |
 
-Componente complementar: `AuthCenteredContent` — um wrapper de cartão independente
-(`children`, `maxWidth = 420`, `sx`) para compor seu próprio shell centralizado.
+Acompanha: `AuthCenteredContent` — um wrapper de card independente (`children`, `maxWidth = 420`, `sx`) para compor seu próprio shell centralizado.
 
 ### `<AuthSplitLayout>` {#authsplitlayout}
 
-Tela dividida: painel de ilustração com a marca à esquerda (oculto abaixo de `md`),
-formulário à direita. Inclui um link de ajuda integrado no cabeçalho.
+Tela dividida: painel com ilustração da marca à esquerda (oculto abaixo de `md`) e formulário à direita. Inclui um link de ajuda integrado no cabeçalho.
 
 ```tsx
 import { AuthSplitLayout } from '@omnitron-dev/prism/layouts';
@@ -329,15 +327,11 @@ function SignInPage() {
 | `illustrationSx` | `SxProps<Theme>` | — |
 | `sx` | `SxProps<Theme>` | — |
 
-O painel de ilustração fica oculto abaixo do breakpoint `md`; o formulário
-então ocupa toda a largura. Os componentes complementares `AuthSplitIllustration`
-(`title` / `subtitle` / `illustration` / `sx`) e `AuthSplitContent`
-(`children` / `maxWidth` / `sx`) permitem montar uma divisão personalizada.
+O painel de ilustração fica oculto abaixo do breakpoint `md`; nesse caso, o formulário ocupa toda a largura. Os componentes auxiliares `AuthSplitIllustration` (`title` / `subtitle` / `illustration` / `sx`) e `AuthSplitContent` (`children` / `maxWidth` / `sx`) permitem montar um layout dividido personalizado.
 
 ### `<AuthSimpleLayout>` {#authsimplelayout}
 
-Shell minimalista apenas com um cabeçalho de link de ajuda — para páginas de erro (404 /
-500), páginas de manutenção ou formulários de autenticação compactos.
+Shell minimalista apenas com um cabeçalho com link de ajuda — ideal para páginas de erro (404 / 500), páginas de manutenção ou formulários de autenticação compactos.
 
 ```tsx
 import { AuthSimpleLayout } from '@omnitron-dev/prism/layouts';
@@ -363,15 +357,11 @@ function NotFoundPage() {
 | `maxWidth` | `Breakpoint \| false` | `'lg'` |
 | `sx` | `SxProps<Theme>` | — |
 
-Com `compact`, o conteúdo é centralizado em uma coluna de `448px`; caso contrário, ele
-preenche um `<Container maxWidth={maxWidth}>`. Componente complementar:
-`SimpleCompactContent` (`children` / `sx`) apenas para o wrapper compacto.
+Com `compact`, o conteúdo é centralizado em uma coluna de `448px`; caso contrário, preenche um `<Container maxWidth={maxWidth}>`. Acompanha: `SimpleCompactContent` (`children` / `sx`) para usar apenas o wrapper compacto.
 
 ## `<LayoutProvider>` {#layoutprovider}
 
-`DashboardLayout` monta um `LayoutProvider` automaticamente para você. Use-o diretamente
-apenas quando construir um shell personalizado no estilo dashboard a partir das primitivas
-e precisar de acesso à configuração de layout e ao estado de navegação.
+`DashboardLayout` monta um `LayoutProvider` automaticamente para você. Use-o diretamente apenas quando construir um shell personalizado no estilo de dashboard a partir das primitivas e precisar acessar a configuração de layout e o estado da navegação.
 
 ```tsx
 import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
@@ -387,17 +377,14 @@ import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
 | `initialConfig` | `Partial<LayoutConfig>` | — |
 | `persistKey` | `string` | — |
 
-`LayoutConfig` armazena: `navigationMenuType` (`'sidenav' \| 'topnav' \| 'combo'`),
-`sidenavVariant` (`'default' \| 'mini' \| 'stacked'`), `sidenavCollapsed`,
-`topnavVariant`, `navColor` (`'default' \| 'vibrant' \| 'integrate'`),
-`drawerOpen`, `drawerWidth` e `compactLayout`.
+`LayoutConfig` armazena: `navigationMenuType` (`'sidenav' \| 'topnav' \| 'combo'`), `sidenavVariant` (`'default' \| 'mini' \| 'stacked'`), `sidenavCollapsed`, `topnavVariant`, `navColor` (`'default' \| 'vibrant' \| 'integrate'`), `drawerOpen`, `drawerWidth` e `compactLayout`.
 
 ### Hooks {#hooks}
 
-| Hook | Retorna |
+| Hook | Retorno |
 | ---- | ------- |
-| `useLayoutContext()` | Contexto completo: `config`, `isMobile`, `setConfig`, `toggleDrawer`, `toggleSidenavCollapse`, `setNavigationMenuType`, `setSidenavVariant`, `setNavColor`, `openItems` / `toggleItem` / `isItemOpen`, `isNavItemActive`, `isNestedItemActive`. Lança uma exceção fora de um `LayoutProvider`. |
-| `useLayoutConfig()` | Apenas a `LayoutConfig` atual. |
+| `useLayoutContext()` | Contexto completo: `config`, `isMobile`, `setConfig`, `toggleDrawer`, `toggleSidenavCollapse`, `setNavigationMenuType`, `setSidenavVariant`, `setNavColor`, `openItems` / `toggleItem` / `isItemOpen`, `isNavItemActive`, `isNestedItemActive`. Lança um erro fora de um `LayoutProvider`. |
+| `useLayoutConfig()` | Apenas o `LayoutConfig` atual. |
 | `useSidenavVisible()` | `true` para `'sidenav'` / `'combo'`. |
 | `useTopnavVisible()` | `true` para `'topnav'` / `'combo'`. |
 | `useNavActive(pathname)` | `{ isItemActive, isNestedActive }` para um determinado pathname (passe `useLocation().pathname` do seu roteador). |
@@ -419,10 +406,7 @@ function CollapseToggle() {
 
 <PrismExample example="doc-layout" hydrate="visible" locale="pt-br" />
 
-Quando nenhum dos shells pré-construídos atender às suas necessidades, componha o seu próprio a partir das primitivas
-principais. Não existe `<CoreLayout>` — `LayoutSection` é o contêiner
-raiz, `HeaderSection` é o cabeçalho baseado em slots e `MainSection` é um
-`<main>` com preenchimento interno.
+Quando nenhum dos shells prontos atender ao caso de uso, componha o seu próprio a partir das primitivas principais. Não existe um `<CoreLayout>` — `LayoutSection` é o contêiner raiz, `HeaderSection` é o cabeçalho baseado em slots e `MainSection` é um `<main>` com espaçamento interno.
 
 ```tsx
 import {
@@ -462,13 +446,11 @@ function CustomShell() {
 | `cssVars` | `Record<string, string \| number>` | Sobrescreve variáveis CSS do layout |
 | `sx` | `SxProps<Theme>` | — |
 
-`MainSection` recebe apenas `children` + `sx` (coluna flex `<main>` com preenchimento interno).
+`MainSection` aceita apenas `children` + `sx` (coluna flex `<main>` com preenchimento).
 
 ### `HeaderSection` {#headersection}
 
-Uma `AppBar` fixa (sticky) baseada em slots com efeito de desfoque/elevação ao rolar. Usada
-internamente pelos layouts de dashboard e de autenticação dividido/simples; também pode ser usada
-de forma independente.
+Um `AppBar` fixo (sticky) baseado em slots com efeito de desfoque/elevação ao rolar. Usado internamente pelos layouts de dashboard e de autenticação dividido/simples; também pode ser usado de forma independente.
 
 | Prop | Tipo | Padrão | Observações |
 | ---- | ---- | ------ | ----------- |
@@ -481,8 +463,7 @@ de forma independente.
 | `maxWidth` | `Breakpoint \| false` | `'lg'` | Largura do contêiner quando `containerized` estiver ativo |
 | `sx` | `SxProps<Theme>` | — | — |
 
-O componente complementar `HeaderToolbar` (`children` / `sx`) é a barra de ferramentas simples
-sem o wrapper `AppBar`.
+O componente auxiliar `HeaderToolbar` (`children` / `sx`) é a barra de ferramentas pura, sem o wrapper `AppBar`.
 
 ### `UserMenu` {#usermenu}
 
@@ -503,7 +484,7 @@ import { UserMenu } from '@omnitron-dev/prism/layouts';
 
 | Prop | Tipo | Padrão |
 | ---- | ---- | ------ |
-| `user` | `UserMenuUser` (`{ name; email?; avatarUrl?; role? }`) | — (obrigatório) |
+| `user` | `UserMenuUser` (`{ name; email?; avatarUrl?; role? }`) | — (obrigatória) |
 | `menuItems` | `UserMenuItem[]` | — |
 | `header` / `footer` | `ReactNode` | — |
 | `avatarSize` | `'small' \| 'medium' \| 'large'` | `'medium'` |
@@ -514,9 +495,9 @@ import { UserMenu } from '@omnitron-dev/prism/layouts';
 
 Cada `UserMenuItem` tem o formato `{ key, label, icon?, onClick?, destructive?, disabled?, dividerAfter? }`.
 
-## Combinando layouts em um único aplicativo {#mixing-layouts-in-one-app}
+## Combinando layouts em uma mesma aplicação {#mixing-layouts-in-one-app}
 
-Layouts são apenas wrappers de elementos de rota — o react-router 7 cuida do resto:
+Os layouts são apenas wrappers de elemento de rota — o react-router 7 cuida do resto:
 
 ```tsx
 <Routes>
@@ -537,11 +518,10 @@ Layouts são apenas wrappers de elementos de rota — o react-router 7 cuida do 
 </Routes>
 ```
 
-(`ConsoleShell` é o wrapper de `DashboardLayout` mostrado no topo
-desta página; ele renderiza `<Outlet />` para as rotas filhas correspondentes.)
+(`ConsoleShell` é o wrapper de `DashboardLayout` mostrado no topo desta página; ele renderiza `<Outlet />` para as rotas filhas correspondentes.)
 
 ## Veja também {#see-also}
 
 - [Blocos](./blocks.md) — compostos que frequentemente ficam dentro de layouts
 - [Catálogo de componentes](./components.md) — componentes usados em layouts personalizados
-- [Tema](./theme.md) — tokens de densidade / espaçamento
+- [Tema](./theme.md) — tokens de densidade e espaçamento

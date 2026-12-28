@@ -2,28 +2,28 @@
 id: "zh-tw/titan/modules/logger"
 slug: "/zh-tw/docs/titan/modules/logger"
 title: "LoggerModule 日誌模組"
-description: "設定結構化應用程式日誌、子上下文以及接收日誌紀錄的傳輸器。"
+description: "設定結構化應用程式日誌記錄、子上下文以及接收紀錄的傳輸器。"
 locale: "zh-tw"
 canonicalId: "titan/modules/logger"
-canonicalSha256: "81916da8f352f498"
+canonicalSha256: "6cccc09d381f46ee"
 ---
 
 # LoggerModule 日誌模組 {#loggermodule}
 
 <span class="module-badge">內建 · @omnitron-dev/titan · /module/logger</span>
 
-基於 pino 的結構化日誌記錄功能，具備六個日誌層級、帶有繫結上下文（context）的子日誌器、處理器（processor）管線（轉換 / 捨棄）、pino 原生遮罩（redaction）、原始串流與 `ITransport` 扇出（fan-out）、選用的美化輸出（pretty-print）、自動依服務繫結、基於裝飾器的屬性注入，以及方法層級的自動儀表化（auto-instrumentation）。每個 Titan 應用程式都會將其作為核心模組**自動載入**（除非設定了 `disableCoreModules: true`）。不需額外安裝——已內建於 `@omnitron-dev/titan` 套件中。
+基於 pino 的結構化日誌記錄模組，提供六個日誌層級、具備綁定上下文的子日誌器、處理器管線（轉換 / 丟棄）、pino 原生遮罩、原始串流與 `ITransport` 分發、選用的美化輸出（pretty-print）、自動依服務綁定、基於裝飾器的屬性注入，以及方法層級的自動檢測。每個 Titan 應用程式都會將其作為核心模組**自動載入**（除非設定了 `disableCoreModules: true`）。不需額外安裝套件——直接內含於 `@omnitron-dev/titan` 中。
 
-預設情況下，日誌器會將**結構化 JSON**（每行一筆紀錄）寫入非同步標準輸出（stdout）目的地（或透過 pino `multistream` 同時輸出至 stdout 與您提供的任何額外 `destinations` / `transports`）。在開發環境中設定 `prettyPrint` 即可啟用彩色、易於人類閱讀的輸出格式。其底層建構於 [pino](https://getpino.io) 之上，產生的 JSON 格式完全符合日誌收集器（Loki、ELK、Datadog）的預期。
+預設情況下，日誌器會將**結構化 JSON**（每行一筆紀錄）寫入非同步 stdout 輸出目標（或是結合 stdout 與你所提供之任何額外 `destinations`/`transports` 的 pino `multistream`）。在開發環境中可設定 `prettyPrint` 以輸出著色且易於閱讀的格式。它建構於 [pino](https://getpino.io) 之上；其產出的 JSON 格式正是日誌收集器（Loki、ELK、Datadog）所預期的標準格式。
 
 ## 適用情境 {#when-you-need-it}
 
-- **每個後端服務。** 結構化日誌器是正式環境不可或缺的基礎設施。
-- **每次呼叫的上下文傳遞。** 透過子日誌器自動將 Trace ID、Request ID、User ID 附加到每一行日誌中。
-- **多重輸出目的地。** 使用非同步 stdout 供日誌收集器擷取，同時搭配額外的 `destinations` 原始串流與／或 `ITransport` 輸出端（檔案、Socket、ClickHouse / Loki / OTLP 輸出端）。
-- **轉換 / 捨棄管線。** 透過 `processors` 管線（於熱路徑上執行，並由子日誌器繼承）豐富每一行日誌的內容，或捨棄雜訊紀錄。
-- **選擇性遮罩。** 在日誌寫入輸出前，透過 pino 原生的 `redact`（或 `RedactionProcessor`）移除驗證標頭與個人識別資訊（PII）。
-- **開發環境美化輸出。** 本機開發時使用 `prettyPrint` 取得彩色、易讀的輸出行；正式環境則輸出結構化 JSON。
+- **每個後端服務。** 結構化日誌器是正式環境中不可或缺的基礎設施。
+- **單次呼叫的上下文傳遞。** 透過子日誌器自動將 Trace ID、Request ID、User ID 附加到每一行日誌中。
+- **多重輸出目標。** 使用非同步 stdout 進行日誌擷取，並搭配額外的 `destinations` 原始串流與／或 `ITransport` 接收端（檔案、socket、ClickHouse / Loki / OTLP 接收端）。
+- **轉換 / 丟棄管線。** 透過 `processors` 管線豐富每一行日誌的內容，或丟棄雜訊紀錄（此管線於熱路徑上執行，並會由子日誌器繼承）。
+- **選擇性遮罩。** 在資料輸出前，透過 pino 原生的 `redact`（或 `RedactionProcessor`）移除驗證標頭與個人識別資訊（PII）。
+- **開發環境美化輸出。** 在本機使用 `prettyPrint` 輸出著色且易於閱讀的格式；在正式環境則維持結構化 JSON 輸出。
 
 ## 快速開始 {#quickstart}
 
@@ -55,11 +55,11 @@ import { LoggerModule, RedactionProcessor } from '@omnitron-dev/titan/module/log
 class AppModule {}
 ```
 
-> **美化輸出、處理器與傳輸器皆可運作。** 設定 `prettyPrint` 可在開發環境中啟用彩色輸出（透過 pino-pretty）；正式環境則保持關閉以輸出結構化 JSON。`processors` 會在每一行日誌上執行，可轉換或捨棄紀錄；`transports` 則會在熱路徑之外接收每一筆已解析的紀錄。上方的 `RedactionProcessor` 確實會執行遮罩——不過若是單純的路徑遮罩，使用 `redact` 選項會更簡潔且經過 pino 最佳化。請參閱下方的[處理器（Processor）](#redaction-and-enrichment)與[額外輸出端](#extra-sinks-destinations-and-transports)。
+> **美化輸出、處理器與傳輸器皆可正常運作。** 設定 `prettyPrint` 可在開發環境中獲得著色輸出（透過 pino-pretty）；在正式環境中請保持關閉以輸出結構化 JSON。`processors` 會在每一行日誌上執行，並可轉換或丟棄紀錄；`transports` 則會在熱路徑之外接收每筆經過剖析的紀錄。上方的 `RedactionProcessor` 會實際執行遮罩——不過對於單純的路徑遮罩，使用 `redact` 選項會更簡單且經過 pino 最佳化。請參閱下方的[遮罩與資料豐富化](#redaction-and-enrichment)與[額外接收端](#extra-sinks-destinations-and-transports)。
 
 ## `ILogger` 介面 {#the-ilogger-interface}
 
-採用 Pino 風格、**物件優先（object-first）**的簽章（繫結物件放在第一位，接著才是選用的訊息字串）。支援六個層級，以及層級內省（introspection）與計時輔助函式：
+採用 Pino 風格、**物件優先（object-first）**的函式簽章（綁定的物件放在第一個參數，接著是選用的訊息）。提供六個日誌層級，以及層級內省與計時輔助函式：
 
 ```typescript
 interface ILogger {
@@ -92,12 +92,12 @@ interface ILogger {
 }
 ```
 
-> **物件優先呼叫方式。** 由於簽章採用 Pino 風格，請將結構化上下文作為第一個引數傳入，訊息作為第二個引數：
-> `logger.error({ err, userId }, 'repo failed')`。單一字串引數的形式 `logger.info('done')` 亦可使用。
+> **物件優先呼叫方式。** 由於函式簽章採用 Pino 風格，請將結構化上下文作為第一個引數傳入，訊息作為第二個引數：
+> `logger.error({ err, userId }, 'repo failed')`。單一引數的字串形式 `logger.info('done')` 同樣可用。
 
 ## 在服務中使用 {#usage-in-a-service}
 
-透過 `LOGGER_TOKEN`（模組從根日誌器衍生出的便利別名）注入 **`ILogger`**，或使用下方介紹的 `@Logger()` 屬性裝飾器。透過 DI 注入的 `LoggerService` 是*模組*本身（`ILoggerModule`：包含 `create` / `child` / `setLevel` 等方法），而非 `ILogger`；請透過 `loggerService.logger` 或 `loggerService.create(name)` 取得日誌器。
+透過 `LOGGER_TOKEN`（模組從根日誌器衍生出的便利別名）注入 **`ILogger`**——或者使用 `@Logger()` 屬性裝飾器（如下所述）。透過 DI 注入的 `LoggerService` 是*模組*本身（`ILoggerModule`：`create` / `child` / `setLevel` / …），而非 `ILogger`；請透過 `loggerService.logger` 或 `loggerService.create(name)` 來取得日誌器。
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -121,27 +121,29 @@ class UsersService {
 }
 ```
 
-若要為每個服務加上標籤，請使用子日誌器來繫結（`this.logger.child({ service: 'UsersService' })`）——目前沒有自動依類別名稱繫結的機制。
+若要為每個服務加上標籤，請使用子日誌器來綁定（`this.logger.child({ service: 'UsersService' })`）——模組不會自動綁定類別名稱。
 
-## 每個請求專屬的子日誌器 {#per-request-child-loggers}
+## 單次請求子日誌器 {#per-request-child-loggers}
 
-用於請求範圍（request-scoped）的上下文（例如 Trace ID、User ID）：
+若要取得請求範圍的上下文（Trace ID、User ID、Request ID），請從 `@omnitron-dev/titan/netron` 讀取 `getCurrentInvocationContext()`，並從 `@omnitron-dev/titan/tracing` 讀取 `currentTrace()`：
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const log = this.logger.child({
-    traceId:   ctx.traceId,
-    userId:    ctx.auth?.userId,
-    requestId: ctx.requestId,
-  });
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
 
-  log.info({ id }, 'findById');
-  return this.repo.findById(id);
+export function requestChildLogger(logger: ILogger): ILogger {
+  const inv = getCurrentInvocationContext();
+  const trace = currentTrace();
+  return logger.child({
+    traceId:   trace?.traceId,
+    spanId:    trace?.spanId,
+    userId:    inv?.auth?.userId,
+    requestId: inv?.requestId,
+  });
 }
 ```
 
-→ 完整參考請參閱[日誌 / 子日誌器](../logging/child-loggers.md)。
+→ 完整參考請參閱 [日誌記錄 / 子日誌器](../logging/child-loggers.md)。
 
 ## 裝飾器 {#decorators}
 
@@ -175,9 +177,9 @@ async findById(id: string) { /* … */ }
 async create(input: CreateInput) { /* … */ }
 ```
 
-選項包含：`level`（`'trace'|'debug'|'info'|'warn'|'error'`）、`includeArgs`、`includeResult`、`message`。該方法所屬的實例必須公開一個日誌器（即具備 `logger` / `_logger` / `log` 屬性），否則裝飾器會靜默略過不執行任何動作。
+選項包含：`level`（`'trace'|'debug'|'info'|'warn'|'error'`）、`includeArgs`、`includeResult`、`message`。該方法的執行個體必須公開日誌器（`logger` / `_logger` / `log` 屬性），否則此裝飾器將會靜默不執行任何動作。
 
-### `@Monitor()` — 效能監測儀表化 {#monitor--performance-instrumentation}
+### `@Monitor()` — 效能檢測 {#monitor--performance-instrumentation}
 
 ```typescript
 @Public()
@@ -187,19 +189,19 @@ async heavyComputation(input: Input) { /* … */ }
 
 ## 服務與輔助函式 {#services-and-helpers}
 
-| 符號                  | 用途                                                   |
+| 符號 | 用途 |
 | --------------------- | ------------------------------------------------------ |
-| `LoggerService`       | 透過 DI 注入的日誌器管理員（`ILoggerModule`）：提供 `create` / `child` / `setLevel` 與 `logger` getter |
-| `ConsoleTransport`    | 隨附的範例 `ITransport`；建構函式接受選用的 `ILogger`（位置引數）。透過 `transports` 註冊後，其 `write()` 會在熱路徑之外接收每一筆已解析的紀錄 |
-| `RedactionProcessor`  | 內建 `ILogProcessor`；遮罩點分隔路徑（位置引數 `string[]`）。與所有處理器一樣於熱路徑上執行；對於單純的路徑遮罩，`redact` 選項更簡潔且經過 pino 最佳化 |
-| `createNullLogger()`  | 回傳一個會捨棄所有輸出的 `ILogger`（適用於測試）       |
-| `isLogger(value)`     | 型別防護（Type guard）                                 |
+| `LoggerService` | 透過 DI 注入的日誌器管理員（`ILoggerModule`）：`create` / `child` / `setLevel` / `logger` getter |
+| `ConsoleTransport` | 隨附的範例 `ITransport`；建構函式接受選用的 `ILogger`（位置參數）。透過 `transports` 註冊後，其 `write()` 會在熱路徑之外接收每筆經過剖析的紀錄 |
+| `RedactionProcessor` | 內建的 `ILogProcessor`；對以點分隔的路徑進行遮罩（位置參數 `string[]`）。與任何處理器一樣於熱路徑上執行；對於單純的路徑遮罩，`redact` 選項更簡單且經過 pino 最佳化 |
+| `createNullLogger()` | 傳回會捨棄所有內容的 `ILogger`（測試用） |
+| `isLogger(value)` | 型別守衛（Type guard） |
 
-## 額外輸出端（sink）：`destinations` 與 `transports` {#extra-sinks-destinations-and-transports}
+## 額外接收端：`destinations` 與 `transports` {#extra-sinks-destinations-and-transports}
 
-提供兩種互補的方式，將日誌紀錄扇出至 stdout 以外的目的地。
+兩種互補的方式，可將紀錄分發至 stdout 以外的輸出位置。
 
-**`destinations` — 原始 Pino 串流。** 每個目的地會以資料區塊（chunk）形式接收序列化後的 JSON 行，並直接接續至 Pino 的 `multistream`。stdout 永遠是第一個串流，且每個使用者提供的串流都會經過非同步包裝，以免緩慢的消費者拖慢熱路徑（`LoggerService.initialize` 的串流選擇分支以及 `wrapAsyncStream`）：
+**`destinations` — 原始 Pino 串流。** 每個串流會將序列化後的 JSON 行作為資料區塊接收，並直接接入 Pino 的 `multistream`。stdout 永遠是第一個串流，且每個使用者串流都會經過非同步包裝，因此較慢的消費者不會阻塞熱路徑（即 `LoggerService.initialize` 的串流選擇分支，加上 `wrapAsyncStream`）：
 
 ```typescript
 import { Writable } from 'node:stream';
@@ -218,7 +220,7 @@ LoggerModule.forRoot({
 })
 ```
 
-**`transports` — 接收物件的輸出端。** 已註冊的 `ITransport` 其 `write(record)` **會在每一行日誌時被呼叫**，並在經過處理器管線之後（且僅針對通過層級過濾的日誌）接收**還原解析回物件**的完整序列化紀錄。傳遞動作會延後一個巨集任務（macrotask，脫離 Pino 的熱路徑），且每個傳輸器都會被隔離在 try/catch 中，因此緩慢或拋出例外的傳輸器不會阻塞或中斷日誌記錄。`flush()` 會由 `LoggerService.flush()` 等待完成（`LoggerService.createTransportFanout` 與 `LoggerService.flush`）：
+**`transports` — 接收物件的接收端。** 已註冊的 `ITransport` 之 `write(record)` 方法**會針對每一行日誌呼叫**，在通過處理器管線之後，且僅針對通過層級篩選的日誌，接收**重新剖析回物件**的完整序列化紀錄。傳遞會延遲一個 macrotask（在 Pino 熱路徑之外執行），且每個傳輸器都會被隔離在 try/catch 中，因此速度緩慢或擲出例外的傳輸器不會阻塞或中斷日誌記錄。`LoggerService.flush()` 會等待 `flush()` 完成（`LoggerService.createTransportFanout` 與 `LoggerService.flush`）：
 
 ```typescript
 import type { ITransport } from '@omnitron-dev/titan/module/logger';
@@ -242,23 +244,23 @@ LoggerModule.forRoot({
 })
 ```
 
-> **請於 `forRoot` 設定傳輸器。** 驅動 `ITransport.write()` 的扇出串流是在初始化階段建立的，且僅在當時至少註冊了一個傳輸器時才會建立（`LoggerService.initialize` 的 multistream 分支）。因此，在初始化後呼叫 `addTransport()`，**只有在**日誌器啟動時已有 ≥1 個傳輸器的情況下才會傳遞紀錄；若初始化時沒有任何傳輸器，便不會建立扇出串流，後續透過 `addTransport()` 新增的傳輸器其 `write()` 將不會收到紀錄（但其 `flush()` 仍會執行）。請預先註冊傳輸器以確保紀錄能確實傳遞。
+> **請在 `forRoot` 中設定傳輸器。** 驅動 `ITransport.write()` 的分發串流是在初始化時建立的，而且僅在當時至少註冊了一個傳輸器時才會建立（即 `LoggerService.initialize` 的 multistream 分支）。因此，在初始化之後呼叫 `addTransport()`，**只有當**日誌器啟動時已具備 ≥1 個傳輸器才會收到紀錄；若初始化時傳輸器數量為零，則不會建立分發串流，後續透過 `addTransport()` 加入之傳輸器的 `write()` 將不會收到紀錄（不過其 `flush()` 仍會執行）。請預先註冊傳輸器以確保能確實接收紀錄。
 
-當需要原始位元組輸出端（檔案、Socket、OS 層級收集器）時請使用 **`destinations`**；當您需要已解析的紀錄物件、熱路徑隔離或 `flush()` 生命週期管理時，請使用 **`transports`**。系統中**沒有 `FileTransport`**，也沒有內建的日誌輪替（rotation）——請改用支援輪替的 `destinations` 串流，或透過 OS 層級的日誌收集器傳送 stdout。
+當你需要原始位元組接收端（檔案、socket、作業系統層級的日誌收集器）時請使用 **`destinations`**；當你需要已剖析的紀錄物件、熱路徑隔離或 `flush()` 生命週期時請使用 **`transports`**。模組**沒有提供 `FileTransport`**，也沒有內建輪替機制——請改用支援輪替的 `destinations` 串流，或透過作業系統層級的日誌收集器來傳送 stdout。
 
-→ 請參閱[日誌 / 傳輸器](../logging/transports.md)。
+→ 請參閱 [日誌記錄 / 傳輸器](../logging/transports.md)。
 
-## 傳遞失敗與有界輸出 {#delivery-failures-and-bounded-output}
+## 傳送失敗與有界輸出 {#delivery-failures-and-bounded-output}
 
-每一個原始目的地（包含 stdout）都具備獨立的失敗邊界。`ENOSPC`、同步寫入例外、回呼錯誤或發出的串流錯誤，皆無法中斷向健康目的地的傳遞，也不會逸出日誌呼叫之外。即使同時設定了持久性日誌（durable journal），JSON stdout 仍使用 Pino 的非同步目的地。每個轉發佇列的上限為 1 MiB；stdout 的原生緩衝區亦獨立限制為 1 MiB。容量溢位會被計數記錄，而不會讓不可用的輸出端消耗無上限的程序記憶體。
+包含 stdout 在內的每一個原始輸出目標，都具有獨立的失敗邊界。發生 `ENOSPC`、同步寫入例外、回呼錯誤或串流發出的錯誤，皆無法中斷向其他健康輸出目標的傳送，也不會逸出日誌呼叫之外。即使同時設定了持久性日誌（durable journal），JSON stdout 仍會使用 Pino 的非同步輸出目標。每個轉發佇列的容量上限皆為 1 MiB；stdout 的原生緩衝區亦另外限制為 1 MiB。容量溢位會被計數，而不會讓無法使用的輸出端消耗無上限的處理程序記憶體。
 
-`LoggerService.getSinkHealth()` 會回傳每個輸出端的待處理位元組數、失敗寫入次數、未確認位元組數、已捨棄位元組數以及目前的錯誤資訊。後續紀錄的重試嘗試會從 1 秒退避（backoff）至 30 秒。若一次寫入在 30 秒內未獲得確認，該筆寫入將維持為不確定狀態；在原始操作確定結束前，不會再允許新的寫入進入該底層輸出端。已關閉的目的地必須由其擁有者替換。`ITransport` 呼叫具有 5 秒的觀察預算（observation budget）；逾時的呼叫會維持在執行中狀態，且不會重複發送。其他傳輸器仍會獨立接收該筆紀錄。
+`LoggerService.getSinkHealth()` 會傳回每個接收端的待處理位元組數、失敗寫入次數、未確認位元組數、丟棄位元組數以及目前的錯誤。後續紀錄的重試間隔會從 1 秒退避（back off）至 30 秒。若寫入在 30 秒內未獲確認，將維持在「未確定」狀態；在原始操作確定結束前，不會再允許向該底層接收端進行寫入。已關閉的輸出目標必須由其擁有者進行替換。`ITransport` 呼叫具有 5 秒的觀察預算（observation budget）；逾時的呼叫會維持在執行中（in flight）狀態，且不會重複執行。其他傳輸器仍會各自獨立接收該紀錄。
 
-防護機制不會重播部分傳遞狀態未知的紀錄。恢復後的輸出端可以接收未來的紀錄，同時保留其歷史缺口計數器。`flush()` 會等待所有健康的目的地完成並彙總傳遞失敗；當任何輸出端存在未解決或歷史上的未確認／捨棄缺口時，它將會拒絕（reject）。這代表傳遞狀態的佐證，而非宣稱每個可寫串流皆有執行 `fsync`。同步持久性日誌目的地會在日誌呼叫返回前被呼叫；即使該輸出端失敗，失敗隔離機制仍能讓應用程式繼續運作。在需要確保傳遞的場合，請檢視傳遞佐證並等待 `flush()` 完成。應用程式關閉程式碼不應將被拒絕的 flush 誤判為已成功持久化。
+此防護機制不會重播部分傳送狀態不明的紀錄。已復原的接收端可以接受未來的紀錄，同時保留其歷史缺口計數器。`flush()` 會等待健康的輸出目標並彙整傳送失敗；當任何接收端存在未解決或歷史性的未確認／丟棄缺口時，它將會拒絕（reject）。這是傳送證據，而非保證每個可寫入串流都有執行 `fsync`。同步持久性日誌輸出目標會在日誌呼叫傳回之前被調用；即使該接收端失敗，失敗隔離仍可讓應用程式繼續執行。在需要確認的場合，請檢查傳送證據並等待 `flush()` 完成。關閉程式的程式碼不應將被拒絕的 flush 視為已成功持久化。
 
 ## 遮罩與資料豐富化 {#redaction-and-enrichment}
 
-遮罩功能有兩條可行的路徑。對於**單純的路徑遮罩**，建議優先使用 **pino 原生的 `redact` 選項**——`LoggerService` 會在建立根日誌器時將其直接轉發給 pino（`LoggerService.initialize` 中的 `redact: config.redact || []`）。它在 pino 的序列化階段於熱路徑上執行，適用於包含子日誌器在內的每一行日誌；它針對 pino 進行了最佳化，支援 pino 路徑語法（`*` 萬用字元、中括號表示法）以及用於自訂遮罩字串的物件形式：
+遮罩共有兩種運作路徑。對於**單純的路徑遮罩**，建議優先使用 **pino 原生的 `redact` 選項**——`LoggerService` 會在建置根日誌器時直接將其轉發給 pino（`LoggerService.initialize` 中的 `redact: config.redact || []`）。它會在 pino 的序列化過程中、於熱路徑上針對每一行日誌（包含子日誌器）執行；它經過 pino 最佳化，支援 pino 路徑語法（`*` 萬用字元、中括號表示法）以及用於自訂審查字元（censor）的物件格式：
 
 ```typescript
 LoggerModule.forRoot({
@@ -266,9 +268,9 @@ LoggerModule.forRoot({
 })
 ```
 
-此清單亦可從 `ConfigService` 的 `logger.redact` 取得（於啟動時在 `getConfiguration` 中讀取）。Titan 預設不遮罩任何欄位（`redact: config.redact || []`）——請依各應用程式需求設定清單。
+該清單也可以從 `ConfigService` 的 `logger.redact` 取得（於啟動時在 `getConfiguration` 中讀取）。Titan 預設不會進行任何遮罩（`redact: config.redact || []`）——請依各應用程式需求自行設定清單。
 
-對於**任意的轉換／捨棄邏輯**（條件式遮罩、跨欄位規則、計算值或捨棄整筆紀錄），請使用 `processors` 管線——它會在熱路徑上執行並由子日誌器繼承。隨附的 `RedactionProcessor` 涵蓋簡單的點分隔路徑情境，且在註冊後確實會執行遮罩：
+對於**任意轉換／丟棄邏輯**（條件式遮罩、跨欄位規則、計算值或丟棄紀錄），請使用 `processors` 管線——它會在熱路徑上執行並由子日誌器繼承。隨附的 `RedactionProcessor` 涵蓋了簡單的點分隔路徑情境，並在註冊後實際執行遮罩：
 
 ```typescript
 import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
@@ -278,14 +280,14 @@ LoggerModule.forRoot({ processors: [new RedactionProcessor(['ssn', 'creditCard']
 
 針對其他的資料塑形（shaping）需求：
 
-- **每一行都包含的靜態欄位** → 使用 `base`（`forRoot({ base: { region, version } })`）或 `setContext(...)`，兩者都會進入 pino 的 bindings 中（比處理器更輕量）。
-- **每個請求專屬的上下文**（Trace ID、User ID）→ 使用**子日誌器**——請參閱[每個請求專屬的子日誌器](#per-request-child-loggers)。這是附加各個範圍欄位的慣用做法。
-- **依每行轉換或捨棄紀錄** → 使用 `processors` 項目。每個處理器都會在每次日誌呼叫時執行，並回傳修改後的紀錄，或回傳 `null`／`undefined` 以將其捨棄（`LoggerService.runProcessors`）。
-- **依層級過濾** → 設定日誌層級（`forRoot({ level })` 或 `setLevel`）；pino 會在序列化之前直接捨棄低於門檻的紀錄（對於純粹的層級過濾而言，這比透過處理器捨棄更省資源）。
+- **每行日誌的靜態欄位** → 使用 `base`（`forRoot({ base: { region, version } })`）或 `setContext(...)`，兩者都會進入 pino 的綁定中（儀式感比處理器更低）。
+- **單次請求上下文**（Trace ID、User ID）→ 使用**子日誌器**——請參閱[單次請求子日誌器](#per-request-child-loggers)。這是附加特定範圍欄位的慣用方式。
+- **依行轉換或丟棄** → 使用 `processors` 項目。每個項目都會在每次日誌呼叫時執行，並傳回修改後的紀錄，或傳回 `null`／`undefined` 以丟棄該紀錄（`LoggerService.runProcessors`）。
+- **依層級篩選** → 設定日誌層級（`forRoot({ level })` 或 `setLevel`）；pino 會在序列化之前丟棄低於門檻的紀錄（對於純粹的層級篩選，這比使用會丟棄紀錄的處理器更節省效能）。
 
-→ 請參閱[日誌 / 處理器](../logging/processors.md)。
+→ 請參閱 [日誌記錄 / 處理器](../logging/processors.md)。
 
-## 管線架構 {#pipeline}
+## 處理管線 {#pipeline}
 
 ```mermaid
 flowchart LR
@@ -300,28 +302,28 @@ flowchart LR
   Fan --> T1[ITransport.write parsed record]
 ```
 
-`processors` 管線會最先執行（透過 pino 的 `logMethod` 掛鉤，由子日誌器繼承），並可捨棄紀錄。扇出機制由 pino 的 `multistream` 負責，涵蓋 stdout（JSON 格式，或在設定 `prettyPrint` 時為 pino-pretty 格式），再加上任何 `destinations` 串流，以及一個在熱路徑之外驅動 `ITransport` 輸出端的扇出串流。遮罩則會在 pino 序列化內部（`redact`）與／或作為處理器來執行。
+`processors` 管線會最先執行（透過 pino 的 `logMethod` 勾點，並由子日誌器繼承），且可丟棄紀錄。分發機制是 pino 的 `multistream`，會輸出至 stdout（JSON 格式，或在設定 `prettyPrint` 時以 pino-pretty 輸出），外加任何 `destinations` 串流，以及一個在熱路徑之外驅動 `ITransport` 接收端的分發串流。遮罩則是在 pino 的序列化內部（`redact`）及／或作為處理器來執行。
 
-## 權杖（Token） {#tokens}
+## 權杖（Tokens） {#tokens}
 
-| 權杖                        | 用途                                 |
+| 權杖 | 用途 |
 | --------------------------- | ------------------------------------ |
-| `LOGGER_TOKEN`              | 預設 `ILogger`                       |
-| `LOGGER_SERVICE_TOKEN`      | `LoggerService` 包裝器               |
-| `LOGGER_OPTIONS_TOKEN`      | 已解析的選項                         |
-| `LOGGER_TRANSPORTS_TOKEN`   | 已註冊的傳輸器                       |
-| `LOGGER_PROCESSORS_TOKEN`   | 已註冊的處理器                       |
+| `LOGGER_TOKEN` | 預設 `ILogger` |
+| `LOGGER_SERVICE_TOKEN` | `LoggerService` 包裝器 |
+| `LOGGER_OPTIONS_TOKEN` | 解析後的選項 |
+| `LOGGER_TRANSPORTS_TOKEN` | 已註冊的傳輸器 |
+| `LOGGER_PROCESSORS_TOKEN` | 已註冊的處理器 |
 
-## 從設定／執行時期設定等級 {#setting-the-level-from-config--at-runtime}
+## 從組態或在執行時期設定層級 {#setting-the-level-from-config--at-runtime}
 
-當載入 ConfigModule 時，日誌記錄器會在**建構時一次性**從 `logger.*` 命名空間讀取其初始設定——包括 `logger.level`、`logger.prettyPrint`、`logger.redact`、`logger.base` 等（`LoggerService.getConfiguration`）：
+當載入 ConfigModule 時，記錄器會在**建構時讀取一次** `logger.*` 命名空間中的初始設定 — 包含 `logger.level`、`logger.prettyPrint`、`logger.redact`、`logger.base` 等等（`LoggerService.getConfiguration`）：
 
 ```yaml
 logger:
   level: debug
 ```
 
-**沒有即時的 `config:changed` 訂閱機制**——在執行時期編輯設定檔並不會重新調整已建構完成之日誌記錄器的等級。若要變更執行中行程的等級，請直接對 `LoggerService`（或任何 `ILogger`）命令式地呼叫 `setLevel()`：
+這部分**沒有即時的 `config:changed` 訂閱機制** — 在執行時期編輯檔案並不會重新調整已建構之記錄器的層級。若要在執行中的處理程序變更層級，請在 `LoggerService`（或任何 `ILogger`）上命令式呼叫 `setLevel()`：
 
 ```typescript
 loggerService.setLevel('debug');   // or: logger.setLevel('debug')
@@ -329,17 +331,17 @@ loggerService.setLevel('debug');   // or: logger.setLevel('debug')
 
 ## 反模式 {#anti-patterns}
 
-- **在服務中使用 `console.log`。**這會繞過框架——沒有個別服務的上下文、沒有等級區分，也沒有 JSON 格式化。請一律使用注入的日誌記錄器。
-- **在緊密迴圈中記錄日誌。**在 10 萬次迭代的迴圈內寫入 `debug` 日誌，即使訊息最終會被過濾掉仍會淹沒輸出。請將日誌移至迴圈外部，或調高等級。
-- **日誌中包含未遮罩的個人識別資訊（PII）。**對於任何會傳送至主機外部的日誌，請設定 `redact` 選項（pino 原生功能，最適合簡單的欄位路徑遮罩），或使用 `RedactionProcessor`／自訂處理器來處理條件式邏輯。
-- **在初始化後才新增第一個 `ITransport`。**扇出（fan-out）串流僅會在 `forRoot` 執行時且當時已註冊至少 1 個傳輸器（≥1）的情況下建立；對於起始時沒有任何傳輸器的日誌記錄器，之後再呼叫 `addTransport()` 並不會派送 `write()`。請預先註冊傳輸器。
-- **在 `processor.process()` 中執行繁重工作。**它會在每一行日誌（通過等級過濾後）上執行。請保持其開銷低廉；將耗時的傳送作業卸載至在熱路徑（hot path）之外執行的 `ITransport`。
-- **同步的 `destinations` 串流阻塞事件迴圈。**每個使用者串流皆經過非同步包裝，但在 `_write` 中執行阻塞式系統呼叫（syscall）的串流仍會造成停滯；請保持額外接收端（sink）為非同步／非阻塞。
+- **在服務中使用 `console.log`。** 這會繞過框架 — 沒有各服務專屬的上下文、沒有層級、也沒有 JSON 格式化。請一律使用注入的記錄器。
+- **在緊密迴圈中記錄日誌。** 在執行 10 萬次迭代的迴圈中放入 `debug` 日誌，即使最後被過濾掉，仍會充斥輸出。請將日誌移至迴圈外，或提高層級。
+- **日誌中包含未遮罩的 PII（個人識別資訊）。** 對於任何要傳送到主機外部的日誌，請設定 `redact` 選項（pino 原生功能，最適合路徑遮罩）— 或使用 `RedactionProcessor`／自訂處理器來處理條件式遮罩邏輯。
+- **在初始化之後才加入第一個 `ITransport`。** 只有當 `forRoot` 執行時已註冊 ≥1 個傳輸器，才會建立扇出串流（fan-out stream）；若記錄器啟動時沒有任何傳輸器，後續才呼叫 `addTransport()` 將不會傳遞 `write()`。請預先註冊傳輸器。
+- **在 `processor.process()` 中執行繁重工作。** 它會在每一行日誌（通過層級篩選後）上執行。請保持其輕量化；將耗時的傳送作業卸載至在熱路徑之外執行的 `ITransport`。
+- **同步的 `destinations` 串流阻塞事件迴圈。** 每個使用者串流都經過非同步包裝，但在 `_write` 中執行阻塞式系統呼叫（syscall）的串流仍然會造成停滯；請保持額外的接收端（sink）為非同步／非阻塞。
 
 ## 延伸閱讀 {#see-also}
 
 - [日誌記錄 / 概觀](../logging/overview.md) — 概念指南
-- [日誌記錄 / 傳輸器](../logging/transports.md) — 非同步標準輸出、`destinations`、`ITransport` 接收端
-- [日誌記錄 / 處理器](../logging/processors.md) — 轉換／捨棄管線與遮罩處理
-- [日誌記錄 / 子日誌記錄器](../logging/child-loggers.md) — 繫結上下文
-- [追蹤](../tracing.md) — 與日誌行的自動關聯
+- [日誌記錄 / 傳輸器（Transports）](../logging/transports.md) — 非同步 stdout、`destinations`、`ITransport` 接收端
+- [日誌記錄 / 處理器（Processors）](../logging/processors.md) — 轉換／捨棄管線與遮罩機制
+- [日誌記錄 / 子記錄器（Child Loggers）](../logging/child-loggers.md) — 繫結上下文
+- [追蹤（Tracing）](../tracing.md) — 與日誌行自動關聯

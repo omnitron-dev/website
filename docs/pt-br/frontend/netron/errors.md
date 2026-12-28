@@ -6,7 +6,7 @@ title: "Tratamento de erros"
 description: "Erros tipados pela rede, classificação de novas tentativas e padrões de recuperação."
 locale: "pt-br"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Tratamento de erros {#error-handling}
@@ -285,7 +285,7 @@ O boundary captura apenas erros **em tempo de renderização** — falhas assín
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ Filtre o ruído — não reporte `NOT_FOUND` ou `UNAUTHORIZED`, pois não são b
 
 - **Faça `switch` em `code`, não em `message`.** Mensagens são voltadas para leitura humana; códigos são estáveis.
 - **Exiba erros de campo ao lado dos respectivos campos**; erros de formulário acima do formulário; erros transitórios ou em segundo plano em toasts.
-- **Conecte `SentryMiddleware` uma única vez** para relato global; deixe os locais de chamada cuidarem da UI.
+- **Conecte `sentryMiddleware` uma única vez** para relato global; deixe os locais de chamada cuidarem da UI.
 - **Combine novas tentativas com circuit breaker.** Configure o `RetryManager` com `circuitBreaker` para que novas tentativas não amplifiquem a carga de falhas em um backend sobrecarregado.
 - **Marque chamadas idempotentes com `idempotent: true`.** A lógica padrão de novas tentativas da interface fluente só repete falhas ambíguas (5xx / reset / timeout) para chamadas idempotentes — mutações permanecem seguras.
 - **Respeite `Retry-After`** em `TOO_MANY_REQUESTS` — o `RetryManager` fluente faz a leitura automaticamente; faça isso manualmente se escrever seu próprio loop de novas tentativas.

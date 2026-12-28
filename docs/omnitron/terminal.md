@@ -109,20 +109,16 @@ Terminal listing and closing are limited to the caller's owner identity. Local C
 | Maximum input per RPC | 8 KiB |
 | Closed-session retention | 60 seconds |
 
-Configure policy in the daemon configuration:
+Customize `TerminalPolicy` programmatically via `IDaemonConfig.terminal` (for example in `DaemonStartOptions`; `terminal` is not read from `omnitron.config.ts` or `~/.omnitron/config.json`):
 
 ```typescript
-export default {
-  daemon: {
-    terminal: {
-      enabled: true,
-      maxSessions: 32,
-      maxSessionsPerOwner: 8,
-      idleTimeoutMs: 15 * 60_000,
-      absoluteTimeoutMs: 8 * 60 * 60_000,
-      disconnectTimeoutMs: 90_000,
-    },
-  },
+const terminalPolicy = {
+  enabled: true,
+  maxSessions: 32,
+  maxSessionsPerOwner: 8,
+  idleTimeoutMs: 15 * 60_000,
+  absoluteTimeoutMs: 8 * 60 * 60_000,
+  disconnectTimeoutMs: 90_000,
 };
 ```
 

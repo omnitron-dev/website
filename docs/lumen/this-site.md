@@ -145,6 +145,14 @@ and preserves Docusaurus route parity with `@omnitron-dev/lumen-migrate`:
 | `@omnitron-dev/lumen-ui/search` | `LumenSearchDialog`, `LumenSearchDialogContent`, `PagefindAdapter`, `NetronAdapter`, `getLumenSearchMessages`, `parseSearchSnippet`, `sanitizeSearchResultUrl` |
 | `@omnitron-dev/lumen-migrate` & `./cli` | `runLumenMigrateCli`, `migrateMarkdownToPdx`, `transformCallouts`, `stripThemeImports`, `resolveLinks`, `convertDocusaurusConfig`, `convertDocusaurusSidebars`, `autogenerateSidebarForDir`, `extractKatexMacrosFromConfig`, `verifyUrlAndAnchorParity`, `compareDirectories`, `formatParityReport` |
 
+Run `@omnitron-dev/lumen-migrate` from the command line to convert an existing
+Docusaurus corpus with atomic staging and verify exact route and anchor parity:
+
+```bash
+lumen-migrate docusaurus <sourceDir> <targetDir> [--json]
+lumen-migrate verify <source> <target> [--json]
+```
+
 ## How the interactive guides work {#interactive-guides}
 
 The [HTTP walkthrough](../getting-started/quickstart.md#inside-the-call)

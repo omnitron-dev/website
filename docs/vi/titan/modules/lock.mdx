@@ -2,17 +2,21 @@
 id: "vi/titan/modules/lock"
 slug: "/vi/docs/titan/modules/lock"
 title: "Mô-đun titan-lock"
-description: "Chiếm giữ, gia hạn và giải phóng khóa trên nền Redis đồng thời xử lý tình huống mất quyền sở hữu."
+description: "Chiếm giữ, gia hạn và giải phóng khóa dựa trên Redis, đồng thời xử lý tình huống mất quyền sở hữu."
 locale: "vi"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "402eadc4b531037a"
+canonicalSha256: "a5ce1986af8d49d5"
 ---
 
-# titan-lock {#titan-lock}
+# Mô-đun titan-lock {#titan-lock}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-lock</span>
 
-Khóa phân tán trên Redis với quyền sở hữu dùng UUIDv7, giải phóng nguyên tử kiểu so-sánh-rồi-xóa bằng Lua script, cơ chế thuê theo TTL hỗ trợ tự động gia hạn, số lần thử lại có thể cấu hình với thời gian chờ tăng theo hàm mũ (exponential backoff) và theo dõi lỗi theo từng thao tác nhằm hạn chế spam log khi có tranh chấp kéo dài.
+Khóa phân tán trên Redis với quyền sở hữu dạng UUIDv7, cơ chế giải phóng
+nguyên tử kiểu so sánh-và-xóa (compare-and-delete) bằng Lua script, cấp phát
+thời hạn thuê (TTL lease) có tự động gia hạn, cơ chế thử lại có thể cấu hình
+với thời gian chờ tăng theo cấp số nhân (exponential backoff), và theo dõi lỗi
+theo từng thao tác để tránh làm tràn log khi có tranh chấp kéo dài.
 
 Yêu cầu [`titan-redis`](./redis.mdx) (peer dependency).
 
@@ -20,13 +24,22 @@ Yêu cầu [`titan-redis`](./redis.mdx) (peer dependency).
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-Thời hạn thuê (lease) trên Redis có thể hết hạn trong lúc tiến trình bị tạm dừng hoặc khi xảy ra phân mảnh mạng. Việc gia hạn và kiểm tra quyền sở hữu bằng UUID giúp ngăn ngừa một số tình huống tranh chấp, nhưng không thể rào chắn các thao tác ghi ra bên ngoài hay đảm bảo ngữ nghĩa thực thi đúng một lần (exactly-once). Hãy sử dụng tính lũy đẳng giao dịch (transactional idempotency) hoặc cơ chế rào chắn ở tầng lưu trữ cho các yêu cầu đó. Mô-đun này cũng không có shutdown hook để giải phóng mọi khóa còn tồn đọng.
+Một lease trên Redis có thể hết hạn khi tiến trình bị tạm dừng hoặc khi xảy ra
+phân mảnh mạng. Việc gia hạn và quyền sở hữu bằng UUID giúp ngăn ngừa một số
+tình huống race condition nhưng không rào chắn (fence) các thao tác ghi ra bên
+ngoài hay đảm bảo hiệu ứng exactly-once. Hãy dùng tính bất biến giao dịch
+(transactional idempotency) hoặc cơ chế fencing ở tầng lưu trữ cho các yêu cầu
+đó. Mô-đun này không có shutdown hook để tự động giải phóng mọi khóa đang
+tồn đọng.
 
-## Khi nào cần dùng {#when-you-need-it}
+## Khi nào bạn cần dùng {#when-you-need-it}
 
-- **Các tác vụ điều phối theo lease trên toàn cụm** — nhiều pod cùng chạy một bộ lập lịch; chỉ một pod được phép thực thi một lượt chạy cụ thể.
-- **Các đoạn găng giữa nhiều tiến trình** — ghi giao dịch thanh toán, rút cạn hàng đợi, cấp phát tài nguyên duy nhất.
-- **Migration có điều phối** — chỉ một pod chạy bước nâng cấp schema.
+- **Tác vụ điều phối theo lease trên toàn cụm** — nhiều pod cùng chạy một
+  bộ lập lịch; chỉ một pod được phép thực thi một lượt chạy nhất định.
+- **Đoạn mã găng (critical section) giữa các tiến trình** — ghi giao dịch
+  thanh toán, rút cạn hàng đợi, hoặc cấp phát một tài nguyên duy nhất.
+- **Migration có điều phối** — chỉ một pod duy nhất thực hiện nâng cấp lược đồ
+  cơ sở dữ liệu.
 
 ## Bắt đầu nhanh {#quickstart}
 
@@ -63,14 +76,14 @@ TitanLockModule.forRootAsync({
 
 ## `ILockModuleOptions` {#ilockmoduleoptions}
 
-| Tùy chọn            | Kiểu          | Mặc định    |
-| ------------------- | ------------- | ----------- |
-| `defaultTtl`        | `number` (ms) | `30_000`    |
-| `keyPrefix`         | `string`      | `'lock'`    |
-| `defaultRetries`    | `number`      | `3`         |
-| `defaultRetryDelay` | `number` (ms) | `100`       |
-| `redisClientName`   | `string`      | —           |
-| `isGlobal`          | `boolean`     | `false`     |
+| Tùy chọn            | Kiểu          | Mặc định |
+| ------------------- | ------------- | -------- |
+| `defaultTtl`        | `number` (ms) | `30_000` |
+| `keyPrefix`         | `string`      | `'lock'` |
+| `defaultRetries`    | `number`      | `3`      |
+| `defaultRetryDelay` | `number` (ms) | `100`    |
+| `redisClientName`   | `string`      | —        |
+| `isGlobal`          | `boolean`     | `false`  |
 
 ## `DistributedLockService` — API {#distributedlockservice--the-api}
 
@@ -92,13 +105,13 @@ class BillingService {
 
 ### Cấp thấp — chiếm giữ / giải phóng tường minh {#low-level--explicit-acquire--release}
 
-| Phương thức                                         | Giá trị trả về        | Mục đích                                                    |
-| --------------------------------------------------- | --------------------- | ----------------------------------------------------------- |
-| `acquireLock(key, ttlMs)`                           | `string \| null`      | Lock ID (UUIDv7) nếu thành công; `null` nếu đang bị giữ     |
-| `releaseLock(key, lockId)`                          | `boolean`             | `true` nếu đã giải phóng; `false` nếu không phải chủ sở hữu |
-| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` nếu đã gia hạn; `false` nếu không phải chủ sở hữu    |
-| `isLocked(key)`                                     | `boolean`             | Khóa hiện có đang bị ai đó nắm giữ hay không?               |
-| `getLockTtl(key)`                                   | `number` (ms)         | TTL còn lại; `-1` nếu không hết hạn, `-2` nếu không tồn tại |
+| Phương thức                      | Giá trị trả về   | Mục đích                                                |
+| -------------------------------- | ---------------- | ------------------------------------------------------- |
+| `acquireLock(key, ttlMs)`        | `string \| null` | ID khóa (UUIDv7) nếu thành công; `null` nếu đang bị giữ |
+| `releaseLock(key, lockId)`       | `boolean`        | `true` nếu đã giải phóng; `false` nếu không phải chủ sở hữu |
+| `extendLock(key, lockId, ttlMs)` | `boolean`        | `true` nếu đã gia hạn; `false` nếu không phải chủ sở hữu |
+| `isLocked(key)`                  | `boolean`        | Khóa hiện có đang bị ai giữ hay không?                  |
+| `getLockTtl(key)`                | `number` (ms)    | TTL còn lại; `-1` nếu không hết hạn, `-2` nếu không tồn tại |
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -147,11 +160,20 @@ if (result === undefined) {
 }
 ```
 
-Mặc định (`autoRenew: true`), `withLock` sẽ cố gắng gia hạn lease sau mỗi khoảng `ttl / 3` trong khi `fn` đang chạy. Tuy nhiên, event loop bị nghẽn hoặc sự cố Redis/mạng vẫn có thể làm khóa hết hạn. Khi mất lease, quá trình gia hạn sẽ dừng lại nhưng không hủy `fn` hay rào chắn các thao tác ghi ra bên ngoài của nó. Hãy dùng tính lũy đẳng (idempotency) hoặc cơ chế rào chắn ở những nơi công việc chạy chồng chéo gây mất an toàn.
+Theo mặc định (`autoRenew: true`), `withLock` sẽ cố gắng gia hạn lease sau
+mỗi khoảng `ttl / 3` trong khi `fn` đang chạy. Tình trạng event loop bị nghẽn
+hoặc lỗi Redis/mạng vẫn có thể khiến lease hết hạn. Khi mất lease, quá trình
+gia hạn sẽ dừng lại nhưng `fn` không bị hủy và các thao tác ghi ra ngoài của nó
+cũng không bị rào chắn. Hãy sử dụng tính bất biến (idempotency) hoặc cơ chế
+fencing ở những nơi việc thực thi chồng chéo không an toàn.
 
 ## Decorator `@WithDistributedLock` {#withdistributedlock-decorator}
 
-Bọc một phương thức bằng thao tác chiếm giữ và giải phóng khóa. Trả về `undefined` khi việc chiếm giữ thất bại, bao gồm cả trường hợp tranh chấp khóa và lỗi Redis. Khác với `withLock`, decorator này không gia hạn lease. Nó chỉ ngăn các lời gọi chồng chéo khi lease đó còn hiệu lực; một lời gọi đến sau vẫn có thể chạy sau khi khóa được giải phóng trong cùng khoảng thời gian lập lịch.
+Bọc một phương thức với thao tác chiếm giữ và giải phóng khóa. Trả về
+`undefined` khi chiếm giữ thất bại, bao gồm cả trường hợp tranh chấp và lỗi
+Redis. Khác với `withLock`, decorator này không tự động gia hạn lease. Nó chỉ
+ngăn việc thực thi chồng chéo khi lease đó còn hiệu lực; một lời gọi đến sau
+vẫn có thể chạy sau khi khóa được giải phóng trong cùng khoảng lập lịch.
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -172,9 +194,12 @@ class ScheduledTasksService {
 }
 ```
 
-> **Yêu cầu kết nối (wiring).** Decorator tìm kiếm dịch vụ khóa trên instance thông qua tên thuộc tính `__lockService__`. Hãy inject dịch vụ vào thuộc tính đó. Bạn cũng có thể tùy chọn inject `loggerModule` hoặc `logger` để ghi log gỡ lỗi; nếu không có, decorator sẽ dùng console mặc định.
+> **Yêu cầu kết nối (wiring).** Decorator tìm kiếm dịch vụ khóa trên thực thể
+> thông qua tên thuộc tính `__lockService__`. Hãy inject dịch vụ vào thuộc tính
+> đó. Có thể inject thêm `loggerModule` hoặc `logger` để xuất log debug; nếu
+> không, decorator sẽ mặc định dùng console.
 
-`Lock` được export như một bí danh cho `WithDistributedLock`.
+`Lock` được export như một bí danh (alias) cho `WithDistributedLock`.
 
 ## Ngữ nghĩa của khóa {#lock-semantics}
 
@@ -195,9 +220,10 @@ sequenceDiagram
   R-->>B: OK   (acquired)
 ```
 
-### Các Lua script nhúng sẵn {#embedded-lua-scripts}
+### Script Lua nhúng {#embedded-lua-scripts}
 
-`releaseLock` và `extendLock` sử dụng Lua để đảm bảo thao tác "kiểm-tra-rồi-xóa" / "kiểm-tra-rồi-gia-hạn" diễn ra một cách nguyên tử:
+`releaseLock` và `extendLock` sử dụng Lua để biến thao tác
+"kiểm tra-rồi-xóa" / "kiểm tra-rồi-gia-hạn" thành thao tác nguyên tử:
 
 ```lua
 -- release: only delete if I own the lock
@@ -217,30 +243,51 @@ else
 end
 ```
 
-Lock ID là một UUIDv7 được tạo mới cho mỗi lần chiếm giữ khóa. Quyền sở hữu không thể bị giả mạo. Nếu bên giữ khóa bị dừng đột ngột trước khi kịp giải phóng, TTL sẽ làm key hết hạn và một bên khác sẽ tiếp quản khóa.
+ID khóa là một UUIDv7 được tạo mới cho mỗi lần chiếm giữ. Quyền sở hữu không
+thể bị giả mạo. Nếu bên giữ khóa gặp sự cố trước khi kịp giải phóng, TTL sẽ
+làm key hết hạn và một bên khác có thể tiếp quản khóa.
 
 ## Theo dõi lỗi {#failure-tracking}
 
-Mỗi thao tác đều có một `FailureTracker` riêng (một cho `acquireLock`, một cho `releaseLock`, một cho `extendLock` và một dùng chung cho các thao tác đọc trạng thái `isLocked` / `getLockTtl`), được phân khóa theo từng tên lock (`acquire:<key>`, `release:<key>`, …). Bộ theo dõi này phân loại chuỗi lỗi liên tiếp (lần đầu / tiếp diễn / dai dẳng / tạm ẩn / phục hồi) và chỉ ghi log ở mức độ tương ứng. Kết quả là một khóa gặp tranh chấp liên tục sẽ không làm tràn ngập log của bạn bằng hàng nghìn cảnh báo giống hệt nhau.
+Mỗi thao tác có một `FailureTracker` riêng (một cho `acquireLock`, một cho
+`releaseLock`, một cho `extendLock` và một dùng chung cho các hàm đọc trạng
+thái `isLocked` / `getLockTtl`), được phân khóa theo từng tên lock
+(`acquire:<key>`, `release:<key>`, …). Bộ theo dõi này phân loại chuỗi lỗi
+(lần đầu / tiếp diễn / dai dẳng / tạm ẩn / phục hồi) và chỉ ghi log ở mức độ
+tương ứng. Kết quả: một khóa hay xảy ra tranh chấp sẽ không làm tràn log của
+bạn với hàng nghìn cảnh báo giống hệt nhau.
 
 ## Token {#tokens}
 
-| Token                              |
-| ---------------------------------- |
-| `LOCK_SERVICE_TOKEN`               |
-| `LOCK_OPTIONS_TOKEN`               |
-| `DEFAULT_LOCK_PREFIX` (= `'lock'`) |
+| Token                                                                               |
+| ----------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`                                                                |
+| `LOCK_OPTIONS_TOKEN`                                                                |
+| `LOCK_REDIS_TOKEN` (dùng khi kết nối một Redis client có tên qua `redisClientName`) |
+| `DEFAULT_LOCK_PREFIX` (= `'lock'`)                                                  |
 
-## Các mẫu nên tránh (Anti-patterns) {#anti-patterns}
+## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Dùng khóa ở nơi chỉ cần tính lũy đẳng (idempotency).** Khóa là trạng thái điều phối. Nếu công việc của bạn vốn đã lũy đẳng (ghi với ràng buộc duy nhất, upsert, v.v.), hãy ưu tiên cách đó thay vì dùng khóa.
-- **Giữ khóa quá lâu qua các thao tác I/O chậm.** Một khóa kéo dài 60 giây bao quanh một lời gọi mạng đồng nghĩa với khoảng thời gian 60 giây tiềm ẩn dữ liệu lỗi thời. Hãy gia hạn định kỳ (`extendLock`) hoặc chia nhỏ công việc thành các giao dịch ngắn hơn.
-- **Quên dùng `try/finally` khi chiếm giữ thủ công.** Nếu xảy ra sự cố giữa `acquireLock` và `releaseLock`, khóa sẽ bị giữ cho đến khi hết TTL. Hãy dùng `withLock` bất cứ khi nào có thể.
-- **TTL quá ngắn so với thời gian xử lý.** Khóa hết hạn giữa chừng; tiến trình khác giành lấy nó; cả hai cùng chạy; tính loại trừ lẫn nhau bị phá vỡ. Hãy chọn TTL = (thời gian dự kiến tối đa × 2) và gia hạn thêm nếu cần.
-- **TTL quá dài.** Khi bên giữ khóa gặp sự cố sập tiến trình, công việc sẽ bị chặn cho đến khi TTL hết hạn. Hãy giữ TTL nhỏ và gia hạn định kỳ theo heartbeat.
+- **Dùng khóa ở nơi chỉ cần tính bất biến (idempotency).** Khóa là trạng thái
+  điều phối. Nếu tác vụ của bạn có tính bất biến (ghi với ràng buộc duy nhất,
+  upsert, v.v.), hãy ưu tiên cách đó thay vì dùng khóa.
+- **Giữ khóa quá lâu xuyên qua các thao tác I/O chậm.** Một khóa 60 giây bọc
+  quanh lời gọi mạng đồng nghĩa với khoảng thời gian 60 giây có nguy cơ dữ liệu
+  lỗi thời. Hãy gia hạn định kỳ (`extendLock`) hoặc chia nhỏ công việc thành
+  các giao dịch ngắn hơn.
+- **Quên `try/finally` khi chiếm giữ khóa thủ công.** Một sự cố xảy ra giữa
+  `acquireLock` và `releaseLock` sẽ khiến khóa bị giữ cho đến khi hết TTL. Hãy
+  dùng `withLock` bất cứ khi nào có thể.
+- **Đặt TTL quá ngắn so với thời lượng công việc.** Khóa hết hạn giữa chừng;
+  tiến trình khác nhận khóa; cả hai cùng chạy; tính loại trừ lẫn nhau bị phá
+  vỡ. Hãy chọn TTL = (thời lượng tối đa dự kiến × 2) và gia hạn nếu cần.
+- **Đặt TTL quá dài.** Khi bên giữ khóa bị sập, công việc sẽ bị chặn cho đến
+  khi hết TTL. Hãy giữ TTL nhỏ và gia hạn định kỳ theo nhịp kiểm tra
+  (heartbeat).
 
 ## Xem thêm {#see-also}
 
-- [`titan-scheduler`](./scheduler.mdx) — kết hợp với `@WithDistributedLock`
+- [`titan-scheduler`](./scheduler.mdx) — kết hợp cùng `@WithDistributedLock`
 - [`titan-redis`](./redis.mdx) — client nền tảng bên dưới
-- [Khả năng phục hồi / Circuit Breaker](../resilience/circuit-breaker.md) — kết hợp cùng khóa khi tác vụ được khóa tương tác với một backend không ổn định
+- [Khả năng phục hồi / Circuit Breaker](../resilience/circuit-breaker.md) —
+  kết hợp với khóa khi tác vụ được khóa tương tác với một backend không ổn định

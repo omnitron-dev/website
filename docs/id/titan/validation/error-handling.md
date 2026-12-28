@@ -6,20 +6,20 @@ title: "Penanganan Error Validasi"
 description: "Apa yang dilihat klien saat validasi gagal — dan cara membentuknya."
 locale: "id"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "5739b2e9c6766fe3"
+canonicalSha256: "48a521823c61380a"
 ---
 
 # Penanganan Error Validasi {#validation-error-handling}
 
-Saat validasi gagal, framework akan melempar `ValidationError`.
-Klien menerima kelas yang sama dengan payload yang sama melalui jaringan.
-Halaman ini membahas isi dari error tersebut dan cara menyesuaikan
-bentuk yang diterima klien.
+Saat validasi gagal, framework akan melempar `ValidationError`. Klien
+menerima kelas yang sama dengan payload yang sama melalui jaringan.
+Halaman ini membahas isi error tersebut dan cara menyesuaikan bentuknya
+untuk klien.
 
 ## Bentuk error default {#default-error-shape}
 
 `ValidationError` kanonis (dari `@omnitron-dev/titan/errors`)
-mewarisi `TitanError`, sehingga membawa `code` / `httpStatus` / `details`
+memperluas `TitanError`, sehingga membawa `code` / `httpStatus` / `details`
 seperti error lainnya. Masalah validasi berada di dalam `details.errors`, dan
 lokasi setiap masalah berupa **`path` string bertitik**:
 
@@ -42,12 +42,12 @@ lokasi setiap masalah berupa **`path` string bertitik**:
 > `ValidationError` ringan dari
 > `@omnitron-dev/titan/validation` (yang digunakan oleh `ValidationEngine`)
 > berbeda: di sana, `code` berupa string `'VALIDATION_ERROR'` dan
-> `statusCode` bernilai `422`, serta `toJSON()` miliknya menghasilkan `{ code, message,
-> errors }`. Keduanya mengekspos daftar masalah di bawah array `errors`, bukan
+> `statusCode` bernilai `422`, serta `toJSON()` menghasilkan `{ code, message,
+> errors }`. Keduanya mengekspos masalah di bawah array `errors`, bukan
 > `fields`.
 
-Kode status `422` mengikuti konvensi REST untuk "valid secara sintaks tetapi
-salah secara semantik". Untuk request yang gagal di-parse sama sekali (msgpack
+Kode status `422` mengikuti konvensi REST untuk "valid secara sintaksis tetapi
+salah secara semantik". Untuk permintaan yang gagal di-parse sama sekali (msgpack
 rusak, layanan tidak dikenal), framework menggunakan `400`.
 
 ## Di sisi klien {#on-the-client-side}
@@ -66,25 +66,36 @@ try {
 }
 ```
 
-Error tersebut dipertahankan saat melintasi jaringan — Netron melakukan serialisasi
+Error ini dipertahankan di seluruh jaringan — Netron melakukan serialisasi
 `TitanError` dan menghidrasi ulang sebagai kelas yang sama (hierarkinya
 dibagikan melalui `@omnitron-dev/netron-protocol`), sehingga `code`, `httpStatus`,
 dan `details` tetap utuh.
+
+:::caution{title="Jebakan dua kelas in-process"}
+Saat menangkap error validasi secara **in-process** (di luar deserialisasi jaringan
+Netron), `ValidationEngine`, `@Validate`, dan `@Contract` melempar
+`ValidationError` ringan dari `@omnitron-dev/titan/validation` — **bukan**
+subkelas `TitanError` dari `@omnitron-dev/titan/errors`. Menguji
+`e instanceof ValidationError` terhadap kelas `/errors` akan mengembalikan `false`
+secara in-process; impor `ValidationError` yang sesuai dari
+`@omnitron-dev/titan/validation` atau periksa
+`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
+:::
 
 ## Error field terstruktur {#structured-field-errors}
 
 Setiap entri dalam `validationErrors` (dicerminkan di `details.errors`):
 
-| Field      | Tipe       | Arti                                                     |
-| ---------- | ---------- | -------------------------------------------------------- |
-| `path`     | `string`   | Path bertitik ke field yang bermasalah (`'address.zip'`) |
-| `message`  | `string`   | Pesan yang mudah dibaca manusia (dari Zod atau override) |
-| `code`     | `string`   | Kode masalah Zod (`invalid_format`, `too_small`)         |
-| `expected` | `unknown?` | Apa yang diharapkan (bila berlaku)                       |
-| `received` | `unknown?` | Apa yang diterima (bila berlaku)                         |
+| Field      | Tipe       | Arti                                                      |
+| ---------- | ---------- | --------------------------------------------------------- |
+| `path`     | `string`   | Path bertitik menuju field yang bermasalah (`'address.zip'`) |
+| `message`  | `string`   | Pesan yang dapat dibaca manusia (dari Zod atau override)  |
+| `code`     | `string`   | Kode masalah Zod (`invalid_format`, `too_small`)          |
+| `expected` | `unknown?` | Nilai yang diharapkan (jika berlaku)                      |
+| `received` | `unknown?` | Nilai yang diterima (jika berlaku)                        |
 
-`path` dibangun dengan menggabungkan path masalah Zod menggunakan `.` — sehingga
-field bersarang terbaca seperti `'address.zip'`. Form frontend dapat menggunakannya secara langsung:
+`path` dibentuk dengan menggabungkan path masalah Zod menggunakan `.` — sehingga
+field bersarang terbaca seperti `'address.zip'`. Formulir frontend dapat menggunakannya secara langsung:
 
 ```typescript
 catch (e) {
@@ -125,8 +136,8 @@ z.setErrorMap((issue) => {
 
 ## Menerjemahkan ke format klien {#translating-to-client-formats}
 
-`ValidationError` kanonis memiliki metode helper untuk format umum
-dan kueri per field:
+`ValidationError` kanonis memiliki metode pembantu untuk format
+umum dan kueri per field:
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -148,16 +159,16 @@ dimasukkan ke dalam body respons API.)
 
 Dua kategori error yang mudah tertukar:
 
-- **`ValidationError`** — input tidak cocok dengan skema. Status
+- **`ValidationError`** — input tidak sesuai dengan skema. Status
   422. Klien harus memperbaiki input.
-- **Error konflik / domain** — input cocok dengan skema tetapi
+- **Error konflik / domain** — input sesuai dengan skema tetapi
   tidak dapat diterapkan (email sudah digunakan, pesanan sudah dikirim).
-  Status 409, dilempar melalui `Errors.conflict(...)` (sebuah `TitanError` dengan
+  Status 409, dilempar melalui `Errors.conflict(...)` (`TitanError` dengan
   `ErrorCode.CONFLICT`) atau `DomainError`. Klien harus mencoba lagi dengan
   input yang berbeda atau menampilkan pesan domain.
 
 Gunakan yang tepat. Melempar `ValidationError` untuk "email sudah
-digunakan" memberi tahu klien "email Anda salah format", yang merupakan informasi yang keliru.
+digunakan" memberi tahu klien "email Anda salah format", yang tidak tepat.
 
 ```typescript
 @Public()
@@ -169,31 +180,31 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 }
 ```
 
-## Anti-pattern {#anti-patterns}
+## Anti-pola {#anti-patterns}
 
-- **Menangkap `ValidationError` lalu melempar ulang sebagai `Error`.** Ini
-  menghilangkan detail terstruktur; klien hanya melihat 500 yang tidak jelas.
-- **Memvalidasi di dalam body metode secara manual.** Ini meniadakan
-  keunggulan performa validator yang telah dikompilasi sebelumnya dan menduplikasi
+- **Menangkap `ValidationError` lalu melemparnya kembali sebagai `Error`.** Menghapus
+  detail terstruktur; klien hanya melihat 500 yang tidak jelas.
+- **Melakukan validasi secara manual di dalam body metode.** Menghilangkan
+  keuntungan performa validator yang dikompilasi sebelumnya dan menduplikasi
   skema. Gunakan `@Validate` atau `@Contract`.
 - **Mengembalikan error validasi sebagai nilai sukses.** Respons 200
-  dengan array `errors` memaksa klien memeriksa status HTTP
-  sekaligus body-nya. Lempar error-nya; biarkan framework memberi sinyal kegagalan.
+  dengan array `errors` memaksa klien memeriksa status HTTP sekaligus
+  body-nya. Lempar error tersebut; biarkan framework yang memberi sinyal kegagalan.
 
 → Kembali ke [Ikhtisar Validasi](./overview.md).
 
-## Upload HTTP yang ditolak {#rejected-http-uploads}
+## Unggahan HTTP yang ditolak {#rejected-http-uploads}
 
-Transport HTTP Node native mengembalikan `413` yang berkorelasi sebelum memanggil
+Transpor HTTP Node bawaan mengembalikan `413` yang berkorelasi sebelum memanggil
 layanan ketika panjang yang dideklarasikan atau body yang di-stream melebihi
-`maxRequestSize`. Transport tersebut membuang sisa input tanpa menyimpan chunk-nya.
-Menutup socket segera setelah mengirim penolakan dapat mereset upload
-yang masih berlangsung, sehingga menyebabkan klien melihat `EPIPE` atau `ECONNRESET` alih-alih
-hasil HTTP. Oleh karena itu, transport membiarkan arah respons dan request
-selesai terlebih dahulu sebelum penutupan yang diminta dilakukan.
+`maxRequestSize`. Transpor ini membuang sisa input tanpa menyimpan chunk-nya.
+Menutup socket segera setelah mengirim penolakan dapat mereset unggahan
+yang masih berlangsung, menyebabkan klien melihat `EPIPE` atau `ECONNRESET` alih-alih
+hasil HTTP. Oleh karena itu, transpor membiarkan arah respons dan permintaan
+selesai sebelum penutupan yang diminta dilakukan.
 
-Upload yang ditolak tetap dibatasi oleh `requestTimeout`; jika eksekusi request
-biasa secara eksplisit menonaktifkan timeout tersebut, default normal 30 detik
+Unggahan yang ditolak tetap dibatasi oleh `requestTimeout`; jika eksekusi permintaan biasa
+secara eksplisit menonaktifkan timeout tersebut, default normal 30 detik
 tetap membatasi pembuangan body yang ditolak. Klien yang tidak pernah menyelesaikan
-upload tidak dapat mempertahankan request yang ditolak itu tetap hidup tanpa batas waktu. Batas admisi
-dan validasi layanan tetap independen.
+unggahan tidak dapat membuat permintaan yang ditolak tersebut tetap hidup tanpa batas waktu. Batas admisi
+dan validasi layanan tetap berdiri sendiri.

@@ -431,9 +431,66 @@ Console currently has no MFA enrollment or verification flow. The stored `totpEn
 
 ## Recover a paired account as the installation owner {#installation-owner-recovery}
 
-Before access is lost, commission the installation, pair the application account and enroll the owner in Console. Keep the offline recovery codes separate from the passkey. Recovery is available for that specific installation and paired account.
+*Protocol v1 (Omnitron 0.4.17+).* One pre-enrolled installation owner can replace
+the password of a paired account in a participating application after losing
+application access. Unlike ordinary password changes, a daemon role or local
+Unix socket alone cannot establish this identity.
 
-During recovery, the owner reviews the account and operation in Console and confirms with the passkey and one unused code. The application receives the replacement password, revokes the account's existing sessions and records the outcome in the same transaction. After a lost reply, application replicas can read the signed receipt for the original operation. Cancellation must account for a change the application has already committed. [Application integration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Commissioning and recovery protocol](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+### Commissioning an installation {#commissioning-owner-recovery}
+
+1. **Create the owner passkey:** open `/auth/owner-recovery/enroll` on the
+   Console HTTPS origin to create a user-verifying ES256 passkey and export
+   `id`, `publicKey` (SPKI PEM) and `userHandle`. Keep the offline Ed25519
+   commissioning key on the provisioning host.
+2. **Sign the manifest offline:** set immutable installation/owner/subject IDs,
+   positive generations, exact HTTPS origins, controller & recipient public keys,
+   the exported passkey descriptor, and `enrollmentTokenHash` (lowercase SHA-256
+   of a random 32-byte base64url enrollment token handed privately to the owner):
+
+   ```bash
+   omnitron access sign-owner-recovery manifest.json \
+     --key-file offline-key.pem \
+     --output signed-manifest.json
+   ```
+
+3. **Provision independent dual stores:** create two empty `0600` regular files
+   owned by the daemon (`databasePath` and `continuityPath`) in separate `0700`
+   directories with independent backup/restore policies. SQLite uses a rollback
+   super-journal across both files to detect single-store snapshot rollback.
+4. **Configure the controller:** write a daemon-owned `0600` authority JSON
+   containing `commissioningPublicKey`, `signingPrivateKey` (PKCS#8 PEM),
+   `databasePath`, `continuityPath` and `commission` (the signed manifest), and
+   set `ownerRecovery.authorityFile` in the master's `~/.omnitron/config.json`.
+   Slaves never expose the authority service.
+5. **Pair while still signed in:** the owner starts pairing from their active
+   application session, submits the enrollment token on Console and verifies the
+   passkey. `OmnitronOwnerRecovery.enroll` returns **8 single-use 128-bit
+   offline recovery codes** once — store them separately from the authenticator.
+   The authority bounds pending reviews to `64` and limits offline-code attempts
+   to `8` per 5 minutes.
+
+### Five-step runtime recovery protocol {#owner-recovery-runtime-protocol}
+
+1. **Begin:** the application backend calls `OmnitronOwnerRecovery@1.0.0.begin`
+   over authenticated Netron, binding an intent digest and a 5-minute deadline
+   to a private expiring browser session.
+2. **Approve:** on the controller's enrolled HTTPS origin (`/auth/owner-recovery`),
+   the owner verifies the WebAuthn assertion and submits one offline code to
+   `approve`, atomically spending the code and acquiring the subject lock.
+3. **Return:** the controller releases a short-lived, single-use continuation
+   only to the proving browser, which posts back to the application's registered
+   HTTPS callback with its same-browser session check.
+4. **Claim & apply:** the owner enters the new password on the application
+   origin; the application calls `claim` to obtain a domain-separated grant and
+   runs `ApplicationOwnerRecovery@1.replaceOwnPassword`, updating the password
+   verifier, advancing the session revocation epoch and writing a signed receipt
+   in one transaction.
+5. **Acknowledge / reconcile:** the application delivers the signed receipt to
+   `acknowledge`. If a reply is lost after `claim`, replicas reconcile via
+   `status`, `receipt` and `fence` (`cancel` only closes unclaimed operations;
+   retrying cannot reissue authority from an operation ID alone).
+
+[Application integration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Commissioning and recovery protocol](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Auth in WebSockets {#auth-in-websockets}
 

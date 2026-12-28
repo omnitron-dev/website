@@ -3,33 +3,33 @@ sidebar_position: 3
 id: "vi/titan/modules/tokens-reference"
 slug: "/vi/docs/titan/modules/tokens-reference"
 title: "Tham chiếu Token & RPC"
-description: "Toàn bộ các injection token và dịch vụ RPC được công khai trên mọi module."
+description: "Tất cả injection token và dịch vụ RPC được cung cấp trên mọi module."
 locale: "vi"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "cfd2ad5f6a7c0ae8"
+canonicalSha256: "a1737dff369ac0c4"
 ---
 
 # Tham chiếu Token & RPC {#tokens-rpc-reference}
 
-Trang tra cứu tổng hợp mọi DI token mà một module Titan export và
-mọi dịch vụ RPC Netron mà một module đăng ký. Hữu ích khi bạn không
-nhớ cần inject token nào, hoặc khi rà soát bề mặt RPC bên ngoài
-của một ứng dụng cho mục đích bảo mật/kiểm tra (audit).
+Trang tra cứu tập trung cho mọi DI token mà một module Titan xuất ra và
+mọi dịch vụ Netron RPC mà một module đăng ký. Hữu ích khi bạn không
+nhớ cần inject token nào, hoặc khi rà soát bề mặt RPC bên ngoài của một
+ứng dụng cho mục đích bảo mật/kiểm toán.
 
-Danh sách token được kiểm tra đối chiếu với các package bằng một script thay vì
-chỉ xác nhận thủ công. Từ thư mục gốc của repository trang web, hãy truyền
-đường dẫn tuyệt đối tới bản sao mã nguồn Omni mà bạn đã lấy riêng:
+Danh sách token được kiểm tra đối chiếu với các package bằng một script
+thay vì tự khẳng định đã được xác minh. Từ thư mục gốc của repository trang web,
+hãy truyền đường dẫn tuyệt đối tới bản checkout mã nguồn Omni mà bạn đã lấy riêng:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-Thay thế đường dẫn mẫu bằng đường dẫn của bạn; xem
-[hướng dẫn lấy mã nguồn](../../community/contributing.md#work-on-the-documentation).
+Thay đường dẫn mẫu bằng đường dẫn của bạn; xem thêm
+[hướng dẫn checkout mã nguồn](../../community/contributing.md#work-on-the-documentation).
 
-Script sẽ thoát với mã khác 0 nếu trang này liệt kê một token không được bất kỳ package Titan nào export.
+Script sẽ thoát với mã khác 0 nếu trang này nhắc tới một token không được bất kỳ package Titan nào xuất ra.
 
-## Token của module tích hợp sẵn {#built-in-module-tokens}
+## Token của các module tích hợp sẵn {#built-in-module-tokens}
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan</span>
 
@@ -54,7 +54,7 @@ Script sẽ thoát với mã khác 0 nếu trang này liệt kê một token kh�
 | `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                    |
 | `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                 |
 
-## Các token mô-đun chính thức {#official-module-tokens}
+## Các token của module chính thức {#official-module-tokens}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-*</span>
 
@@ -86,16 +86,16 @@ Script sẽ thoát với mã khác 0 nếu trang này liệt kê một token kh�
 | `DATABASE_CONNECTION`                   | `Kysely` (kết nối mặc định)   |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
 
-Các token là các symbol `Symbol.for('titan:…')`, nhưng `DatabaseManager`
+Các token là những symbol `Symbol.for('titan:…')`, nhưng `DatabaseManager`
 và `DatabaseHealthIndicator` cũng được đăng ký theo tham chiếu lớp
-của chúng, vì vậy bạn có thể inject theo một trong hai cách:
+của chúng, nên bạn có thể inject theo một trong hai cách:
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-Đối với việc đăng ký repository qua `forFeature(...)`, các token riêng
-cho từng repository được tạo từ tên lớp repository. Xem trang
+Đối với việc đăng ký repository bằng `forFeature(...)`, các token cho từng repository
+được tạo từ tên lớp repository. Xem trang
 [`titan-database`](./database.mdx) để biết các mẫu sử dụng `forFeature`.
 
 ### `titan-discovery` {#titan-discovery}
@@ -105,12 +105,13 @@ cho từng repository được tạo từ tên lớp repository. Xem trang
 | `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
 | `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
-| `REDIS_TOKEN` (cục bộ trong mô-đun)    | `Redis`                       |
+| `REDIS_TOKEN` (cục bộ theo module)     | `Redis`                       |
+| `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
 > `titan-discovery` export **riêng** `REDIS_TOKEN` của chính nó
-> (`createToken('TitanDiscovery:Redis')`) — đây không phải là cùng một
+> (`createToken('TitanDiscovery:Redis')`) — đây không phải là cùng
 > symbol với `REDIS_MANAGER` của `titan-redis`. Hãy cung cấp một client
-> cho token này, hoặc để mô-đun tự tạo một client từ các tùy chọn của nó.
+> cho token này, hoặc để module tự tạo một client từ các tùy chọn của nó.
 
 ### `titan-events` {#titan-events}
 
@@ -123,11 +124,11 @@ cho từng repository được tạo từ tên lớp repository. Xem trang
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
+| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_METADATA_SERVICE_TOKEN` và `EVENT_DISCOVERY_SERVICE_TOKEN`
-> tồn tại ở tầng nội bộ nhưng **không** được re-export từ barrel của
-> gói — các service đứng sau chúng là nội bộ của mô-đun. Bảy token ở
-> trên tạo thành bề mặt DI công khai.
+> `EVENT_DISCOVERY_SERVICE_TOKEN` tồn tại ở nội bộ nhưng **không**
+> được re-export từ barrel của package. Tám token ở trên là
+> bề mặt DI công khai.
 
 ### `titan-health` {#titan-health}
 
@@ -144,10 +145,11 @@ cho từng repository được tạo từ tên lớp repository. Xem trang
 
 ### `titan-lock` {#titan-lock}
 
-| Token                            | Kiểu                          |
-| -------------------------------- | ----------------------------- |
-| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
-| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
+| Token                            | Kiểu                                  |
+| -------------------------------- | ------------------------------------- |
+| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`             |
+| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`                  |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient` (ghi đè Redis theo tên) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -158,8 +160,21 @@ cho từng repository được tạo từ tên lớp repository. Xem trang
 | `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
 | `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
 
-`LumenService`, `AccessFilterService` và `LiveEditService` được đăng ký
-bằng token lớp trong `LumenModule`. Xem [`titan-lumen`](./lumen.mdx).
+`LumenService`, `AccessFilterService` và `LiveEditService` được đăng ký theo
+class token trong `LumenModule`. Xem [`titan-lumen`](./lumen.mdx).
+
+### `titan-mailer` {#titan-mailer}
+
+| Token            | Kiểu            |
+| ---------------- | --------------- |
+| `MAILER`         | `MailerService` |
+| `MAILER_OPTIONS` | `MailerOptions` |
+
+### `titan-storage` {#titan-storage}
+
+| Token             | Kiểu             |
+| ----------------- | ---------------- |
+| `STORAGE_ADAPTER` | `StorageAdapter` |
 
 ### `titan-metrics` {#titan-metrics}
 
@@ -171,8 +186,8 @@ bằng token lớp trong `LumenModule`. Xem [`titan-lumen`](./lumen.mdx).
 
 ### `titan-notifications` {#titan-notifications}
 
-Lưu ý rằng hậu tố `_TOKEN` ở cuối được **lược bỏ** trong quy ước đặt tên
-của gói này — các symbol là tên trần:
+Lưu ý hậu tố `_TOKEN` ở cuối được **lược bỏ** trong quy ước đặt tên của
+package này — các symbol đều ở dạng không có hậu tố:
 
 | Token                                       | Kiểu                                    |
 | ------------------------------------------- | --------------------------------------- |
@@ -213,18 +228,18 @@ của gói này — các symbol là tên trần:
 
 ### `titan-redis` {#titan-redis}
 
-| Symbol                                    | Kiểu                            |
-| ----------------------------------------- | ------------------------------- |
-| `REDIS_MANAGER`                           | `RedisManager`                  |
-| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`            |
-| factory `getRedisClientToken(namespace?)` | `IRedisClient` (instance có tên)|
+| Symbol                                          | Kiểu                           |
+| ----------------------------------------------- | ------------------------------ |
+| `REDIS_MANAGER`                                 | `RedisManager`                 |
+| `REDIS_MODULE_OPTIONS`                          | `RedisModuleOptions`           |
+| hàm factory `getRedisClientToken(namespace?)`   | `IRedisClient` (instance theo tên) |
 
 Client mặc định được inject bằng decorator `@InjectRedis()`;
 `getRedisClientToken(namespace)` là token theo từng namespace dùng cho
-các thiết lập nhiều client. (`titan-redis` không export `REDIS_TOKEN` nào —
-token manager của nó là `REDIS_MANAGER`. Lưu ý rằng `titan-discovery` *có*
-export một `REDIS_TOKEN` riêng cho client mà nó inject; hai token này
-không liên quan đến nhau, vì vậy hãy kiểm tra xem lệnh import xuất phát từ gói nào.)
+các cấu hình nhiều client. (`titan-redis` không export `REDIS_TOKEN` — token quản lý của nó là
+`REDIS_MANAGER`. Lưu ý rằng `titan-discovery` *có* export một
+`REDIS_TOKEN` của riêng nó cho client mà nó inject; hai token này
+không liên quan đến nhau, vì vậy hãy kiểm tra xem import đến từ package nào.)
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -250,13 +265,13 @@ import { getRedisClientToken, type IRedisClient }
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 `titan-telemetry-relay` **không** định nghĩa các DI token. Hãy khởi tạo
-trực tiếp `TelemetryRelayService` cùng cấu hình; đấu nối nó vào container
-như một provider `useValue` nếu bạn muốn inject theo kiểu DI.
+`TelemetryRelayService` trực tiếp với cấu hình; gắn nó vào
+container dưới dạng một provider `useValue` nếu bạn muốn inject theo kiểu DI.
 
-## Quy ước nhập token {#importing-tokens--the-convention}
+## Import token — quy ước {#importing-tokens--the-convention}
 
-Mỗi mô-đun đều export cả token lẫn kiểu của nó từ gốc gói để bạn có thể
-lấy cả hai chỉ trên một dòng:
+Mọi module đều export cả token lẫn kiểu của nó từ gốc package
+để bạn có thể import cả hai chỉ trên một dòng:
 
 ```typescript
 import {
@@ -271,38 +286,39 @@ class UsersService {
 }
 ```
 
-> **Tại sao dùng token có tên thay vì lớp?** Token giúp tách rời *giao ước*
-> khỏi *phần triển khai*. Mã kiểm thử có thể đăng ký một `CacheService`
-> giả lập vào cùng một token đó mà không cần kế thừa từ lớp production.
+> **Tại sao dùng token được đặt tên mà không dùng class?** Các token giúp tách biệt *contract* (giao ước)
+> khỏi *implementation* (phần triển khai). Mã kiểm thử có thể đăng ký một
+> `CacheService` giả lập cho cùng một token mà không cần kế thừa từ
+> class production.
 
-## Các dịch vụ RPC — những gì có thể truy cập từ mạng {#rpc-services--whats-reachable-from-the-wire}
+## Dịch vụ RPC — những gì có thể truy cập qua mạng {#rpc-services--whats-reachable-from-the-wire}
 
-Hầu hết các module chỉ cung cấp API của chúng thông qua DI trong cùng một tiến trình.
-Có ba module đi kèm lớp Netron `@Service` để Omnitron CLI,
-web console hoặc một peer từ xa khác có thể gọi chúng.
+Hầu hết các module chỉ cung cấp API thông qua DI bên trong cùng một tiến trình.
+Có ba module đi kèm lớp `@Service` của Netron để Omnitron CLI,
+web console hoặc một remote peer khác có thể gọi tới chúng.
 
 | Module                                  | Tên dịch vụ RPC       | Khi nào                                             |
 | --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` được **cung cấp bởi module** khi `enableRpcService: true` (mặc định) |
-| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` được **cung cấp bởi module** và công khai trên Netron peer của bạn bằng `await peer.exposeService(app.container.resolve(LumenService))` |
-| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` được **export, không tự động cung cấp** — tự đăng ký nếu cần (daemon của Omnitron có đăng ký) |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` được **module cung cấp** khi `enableRpcService: true` (mặc định) |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` được **module cung cấp** và công bố trên Netron peer của bạn bằng `await peer.exposeService(app.container.resolve(LumenService))` |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` được **export, không tự động cung cấp** — hãy tự đăng ký nó (Omnitron daemon làm việc này) |
 
-Tất cả các module còn lại (`titan-auth`, `titan-cache`, `titan-database`,
+Mọi module còn lại (`titan-auth`, `titan-cache`, `titan-database`,
 `titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`) **không tạo ra bề mặt RPC nào**. Chính các lớp `@Service`
-của riêng bạn mới sở hữu hợp đồng giao tiếp mạng; các module chỉ
-cung cấp hạ tầng được sử dụng thông qua DI.
+`titan-telemetry-relay`) **không đóng góp bề mặt RPC nào**. Chính các lớp
+`@Service` của riêng bạn mới sở hữu hợp đồng giao tiếp qua mạng; các module
+chỉ cung cấp hạ tầng được sử dụng thông qua DI.
 
-**Lưu ý về `titan-pm`** — module này không công khai dịch vụ `pm@…` nào; nó
+**Lưu ý về `titan-pm`** — module này không công bố dịch vụ `pm@…`; nó
 gọi `netron.peer.exposeService(...)` trên các worker instance của bạn khi
-chúng khởi động. Các dịch vụ được công khai chính là những dịch vụ do bạn viết.
+chúng khởi động. Các dịch vụ được công bố chính là những dịch vụ do bạn viết.
 
 **Lưu ý về `titan-discovery`** — phương thức `registerService` của nó là
 API nội bộ để thêm các mục vào Redis registry, không phải là một RPC
 endpoint. Việc tra cứu discovery diễn ra trong cùng tiến trình thông qua DI.
 
-**Tắt bề mặt RPC của health** — truyền `enableRpcService: false`:
+**Tắt bề mặt RPC kiểm tra sức khỏe** — truyền `enableRpcService: false`:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -311,14 +327,14 @@ TitanHealthModule.forRoot({
 ```
 
 `OmnitronMetrics` chỉ có thể truy cập được nếu bạn tự đăng ký
-`MetricsRpcService` — module này không có feature flag.
-Nếu bạn không muốn công khai nó qua mạng, chỉ cần không đăng ký (hoặc
-kiểm soát việc công khai ở tầng truyền tải: không mở cổng Netron
-ra bên ngoài, hoặc đặt lớp middleware chỉ cho phép truy cập đã xác thực phía trước).
+`MetricsRpcService` — nó không có feature flag ở cấp module.
+Nếu bạn không muốn công bố nó qua mạng, đơn giản là đừng đăng ký (hoặc
+kiểm soát việc công bố ở tầng transport: không mở cổng Netron
+ra bên ngoài, hoặc đặt middleware chỉ cho phép truy cập khi đã xác thực ở phía trước).
 
 ## Các phương thức RPC của Health {#health-rpc-surface--health100}
 
-Truy vấn `Health@1.0.0` để lấy báo cáo đầy đủ, liveness hoặc readiness. [Phần triển khai dịch vụ](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts) khai báo những phương thức nào chấp nhận lời gọi ẩn danh.
+Truy vấn `Health@1.0.0` để lấy báo cáo đầy đủ, liveness hoặc readiness. [Mã nguồn triển khai dịch vụ](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts) khai báo những phương thức nào chấp nhận lời gọi ẩn danh.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -332,18 +348,18 @@ await health.ready();   // readiness
 
 Trước khi mở cổng Netron ra bên ngoài cluster:
 
-- [ ] Cấu hình `titan-auth` với một JWT secret mạnh / endpoint JWKS.
-- [ ] Áp dụng `@Auth(...)` trên mọi phương thức `@Public()` có tác động đến trạng thái.
-- [ ] Đặt kết thúc TLS (TLS termination) phía trước cổng (qua các tùy chọn truyền tải).
-- [ ] Chạy middleware `titan-ratelimit` trên toàn cục cho Netron.
+- [ ] Cấu hình `titan-auth` với JWT secret mạnh / JWKS endpoint.
+- [ ] Áp dụng `@Auth(...)` trên mọi phương thức `@Public()` có thao tác với trạng thái.
+- [ ] Đặt kết thúc TLS (TLS termination) ở phía trước cổng (các tùy chọn transport).
+- [ ] Chạy middleware `titan-ratelimit` ở phạm vi toàn cục trên Netron.
 - [ ] Đặt `enableRpcService: false` trên `titan-health` nếu các probe được
       phục vụ qua các route HTTP thuần và bạn không muốn JSON
       endpoint có thể truy cập dưới dạng RPC.
-- [ ] Rà soát mọi `@Service` mà *bạn* đã viết — đó mới là
-      bề mặt tiếp xúc thực sự với bên ngoài.
+- [ ] Rà soát mọi `@Service` do *chính bạn* viết — đó mới là bề mặt
+      truy cập từ bên ngoài thực sự.
 
 ## Xem thêm {#see-also}
 
 - [Netron / Xác thực](../netron/authentication.md)
 - [Thực hành tốt nhất / Bảo mật](../best-practices/observability.md)
-- [Sơ đồ module](./module-map.mdx) — đồ thị phụ thuộc trực quan
+- [Bản đồ module](./module-map.mdx) — sơ đồ phụ thuộc trực quan

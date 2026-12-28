@@ -125,12 +125,13 @@ interface IEcosystemAppEntry {
   name:           string;
   bootstrap?:     string;      // bootstrap mode (preferred)
   script?:        string;      // classic mode (legacy)
+  releaseFrom?:   { project: string; stack?: string; app?: string }; // imported producer release reference
   enabled?:       boolean;     // default true
   critical?:      boolean;     // daemon shuts down if this crashes past maxRestarts
   dependsOn?:     string[];    // start order
   env?:           Record<string, string>;
   cwd?:           string;      // auto-stamped to project dir
-  restartPolicy?: IRestartPolicy;
+  restartPolicy?: IRestartPolicy; // supports afterExhaustion: 'manual' | 'retry'
   startupTimeout?: number;
   watch?:         string | IWatchConfig | false;
   readiness?:     AppReadinessConfig;
@@ -147,7 +148,8 @@ interface IEcosystemAppEntry {
 | `dependsOn`     | Wait until these apps report healthy before starting this one            |
 | `env`           | App-level env merged over process env                                    |
 | `cwd`           | Base for relative paths; auto-stamped to the config's directory          |
-| `restartPolicy` | Per-app override of ecosystem `supervision`                              |
+| `restartPolicy` | Per-app override of ecosystem `supervision` (including `afterExhaustion: 'manual' \| 'retry'`) |
+| `releaseFrom`   | Import a verified release artifact from another registered producer project/stack |
 | `startupTimeout`| Max ms for ready handshake before treated as failed                     |
 | `watch`         | Dev-mode file watching: string=directory; full config; or `false`        |
 
@@ -221,6 +223,7 @@ application supervision; recovery does not restart them wholesale.
 interface IStackConfig {
   infrastructureOwnership?: 'stack' | 'controller' | 'external';
   managedOrigin?:      { project: string; stack: string };
+  installedHandoff?:   ManagedHandoff;
   type:               'local' | 'remote' | 'cluster';
   watch?:             boolean;
   nodes?:             IStackNode[];
@@ -229,6 +232,7 @@ interface IStackConfig {
   apps?:              string[] | 'all';
   portRange?:         { start: number; end: number };
   serviceOverrides?:  Record<string, IServiceOverride>;
+  release?:           StackReleaseRequirements;
 }
 ```
 
@@ -244,6 +248,8 @@ interface IStackConfig {
 | `apps`            | `'all'` or explicit list — which ecosystem apps run in this stack                  |
 | `portRange`       | Auto-allocate ports for stack services within this window                          |
 | `serviceOverrides`| Per-service override of declared infrastructure (point at external host, etc.)     |
+| `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote` |
+| `installedHandoff`| Recipient-local verified release installation pointers (never supplied over handoff RPC) |
 
 Non-owning modes apply only to local application allocations. They retain explicit application connection settings, reject stack-level infrastructure declarations and `serviceOverrides`, and ignore ecosystem infrastructure defaults that may belong to other stacks. Requirement discovery does not authorize a node to create replacement services or run their migrations. See [infrastructure ownership](./infrastructure.md#infrastructure-ownership).
 
@@ -251,12 +257,13 @@ Non-owning modes apply only to local application allocations. They retain explic
 
 ```typescript
 interface IStackNode {
-  host:   string;
-  port?:  number;                                  // daemon port; default 9700
-  role:   'app' | 'database' | 'cache' | 'gateway' | 'worker' | 'master';
-  apps?:  string[];                                // default 'all'
-  ssh?:   { user?; privateKey?; port? };
-  label?: string;
+  nodeId?: string;                                 // registered node ID; required for clustered lifecycle effects
+  host:    string;
+  port?:   number;                                 // daemon port; default 9700
+  role:    'app' | 'database' | 'cache' | 'gateway' | 'worker' | 'master';
+  apps?:   string[];                               // default 'all'
+  ssh?:    { user?; privateKey?; port? };
+  label?:  string;
 }
 ```
 
@@ -267,12 +274,17 @@ the `OmnitronSync` service.
 ### `IStackSettings` {#istacksettings}
 
 ```typescript
+type StackEnvValue = string | { readonly secret: string };
+
 interface IStackSettings {
-  redisDbOffset?:    number;   // stack gets non-overlapping Redis DB range
-  containerPrefix?: string;    // default `${project}-${stack}`
-  env?:             Record<string, string>;
-  logLevel?:        'fatal'|'error'|'warn'|'info'|'debug'|'trace';
-  portOffsets?:     { postgres?, redis?, minio? };
+  redisDbOffset?:              number;   // stack gets non-overlapping Redis DB range
+  containerPrefix?:            string;   // default `${project}-${stack}`
+  env?:                        Record<string, StackEnvValue>;
+  appEnv?:                     Record<string, Record<string, StackEnvValue>>; // per-app env/secret overrides
+  logLevel?:                   'fatal'|'error'|'warn'|'info'|'debug'|'trace';
+  portOffsets?:                { postgres?, redis?, minio? };
+  deploymentLeaseWaitSeconds?: number;
+  maintenance?:                { noticeSeconds?: number; etaSeconds?: number; disabled?: boolean };
 }
 ```
 
@@ -427,6 +439,7 @@ interface IProcessEntry {
   instances?:      number;     // > 1 = PM pool with load balancing
   topology?:       { expose?: boolean; access?: string[] };
   transports?:     { http?: IHttpTransportConfig; websocket?: IWebSocketTransportConfig };
+  rateLimit?:      ProcessRateLimit; // shared HTTP + WS TransportRequestLimiter per worker
   auth?:           IAppDefinition['auth'] | false;
   health?:         { enabled?, interval?, timeout?, retries? };
   startupTimeout?: number;     // default 30_000
@@ -553,10 +566,10 @@ Lives in `config/default.json` under the `omnitron` key (not in
 
 | Field             | Type                                                          |
 | ----------------- | ------------------------------------------------------------- |
-| `database`        | `boolean \| { dialect?, pool?, extensions?, dedicated? }`     |
-| `redis`           | `boolean \| { prefix?, dedicated? }`                          |
+| `database`        | `boolean \| { dialect?, pool?, extensions?, dedicated? }` (`dedicated` is not read; every app gets its own database in the stack's shared PostgreSQL container) |
+| `redis`           | `boolean \| { prefix?, dedicated? }` (`dedicated` is not read; every app shares the stack's Redis container with an assigned DB index) |
 | `s3`              | `boolean \| { bucket?, quota? }`                              |
-| `services`        | `{ discovery?, notifications?, quotes? }`                 |
+| `services`        | `{ discovery?, notifications?, pricing? }`                    |
 | `infrastructure`  | `Record<string, IServiceRequirement>` — custom containers     |
 
 `services` switches on shared capabilities the daemon wires for you rather
@@ -566,9 +579,9 @@ than infrastructure it provisions:
 | ---- | ------------- |
 | `discovery` | Registers the app with service discovery |
 | `notifications` | Connects the app to the notifications Redis database |
-| `quotes` | Injects `quotesRedis` — host, port, password and the **quotes app's own Redis database index** — so this app can read price data at the source instead of asking quotes over RPC |
+| `pricing` | Injects `pricingRedis` — host, port, password and the **pricing app's own Redis database index** — so this app can read price data at the source instead of asking over RPC |
 
-`quotes` is the one worth knowing exists: it is cross-app by design, the
+`pricing` is the one worth knowing exists: it is cross-app by design, the
 database index is allocated by the daemon rather than written by you, and
 nothing else gives an app a connection into another app's Redis.
 
@@ -637,10 +650,12 @@ they explicitly expose. These are startup settings, not live mutations.
 interface IDaemonConfig {
   socketPath:  string;     // ~/.omnitron/daemon.sock
   port:        number;     // TCP, default 9700
-  host:        string;     // bind address; default 127.0.0.1
+  host:        string;     // bind address; effectiveBindHost() defaults to 127.0.0.1 on master, 0.0.0.0 on slave when omitted
+  advertiseHost?: string;  // advertised cluster host when different from bind address
   httpPort:    number;     // default 9800
+  consoleBindHost?: string; // bind address for Console HTTP/WS listener
   pidFile:     string;     // ~/.omnitron/daemon.pid
-  stateFile:   string;     // ~/.omnitron/state.json
+  stateFile:   string;     // ~/.omnitron/state.json (legacy import path; live state is data/daemon-state.db)
   logDir:      string;     // ~/.omnitron/logs
   role:        'master' | 'slave';
   master?:     { host: string; port: number };
@@ -648,9 +663,18 @@ interface IDaemonConfig {
   cluster?:    { enabled, discovery?: 'postgres', clusterId?, leaseTtlMs?, heartbeatInterval? };
   secrets?:    { provider: 'file'|'env'; path?; passphrase? };
   auth?:       { jwtSecret? };
-  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, ...retentionDays? };
+  ownerRecovery?: { authorityFile?: string }; // path to mode-0600 commissioned owner-recovery authority JSON (master only)
+  requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? };
+  httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? }; // legacy alias
+  releaseStore?:     { root?: string; retention?: { keepPerStack?: number; maxAgeDays?: number } };
+  releaseBuildConcurrency?: number;
+  executionHost?:    { mode?: 'coupled' | 'resident'; socketPath?: string };
+  files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean }> };
+  webapp?:           { enabled?: boolean; distDir?: string };
+  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? };
   applicationReadiness?: Record<string, AppReadinessConfig>; // qualified app names, HTTP fallback
   backups?: { databaseTimeoutMs?: number; scheduledDatabaseExclusions?: string[] };
+  terminal?: Partial<TerminalPolicy>; // programmatic IDaemonConfig startup policy
 }
 ```
 
@@ -823,7 +847,7 @@ directory. Manual override is rarely needed.
 
 ## Interactive SSH policy {#interactive-ssh-policy}
 
-`daemon.terminal` accepts `enabled`, `maxSessions`, `maxSessionsPerOwner`, `idleTimeoutMs`, `absoluteTimeoutMs` and `disconnectTimeoutMs`. See the [SSH policy table and example](./terminal.md#session-lifetime-and-limits). This is startup policy enforced by the daemon, independent of browser settings.
+`IDaemonConfig.terminal` accepts `enabled`, `maxSessions`, `maxSessionsPerOwner`, `idleTimeoutMs`, `absoluteTimeoutMs` and `disconnectTimeoutMs` when constructing or starting a daemon programmatically (`DaemonStartOptions`). It is not read from `omnitron.config.ts`. See the [SSH policy table and defaults](./terminal.md#session-lifetime-and-limits).
 
 
 ## File workspace exports {#file-workspace-exports}

@@ -3,32 +3,26 @@ sidebar_position: 6
 id: "pl/frontend/netron/caching"
 slug: "/pl/docs/frontend/netron/caching"
 title: "Buforowanie"
-description: "Pamięć podręczna LRU, strategia stale-while-revalidate, unieważnianie oparte na tagach."
+description: "Cache LRU, stale-while-revalidate, unieważnianie po tagach."
 locale: "pl"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "d8b21813dec01133"
+canonicalSha256: "a9a7d139dab3f450"
 ---
 
 # Buforowanie {#caching}
 
-`netron-browser` buforuje odpowiedzi HTTP za pośrednictwem swojego **płynnego interfejsu HTTP**
-(`HttpCacheManager`); `netron-react` dokłada na wierzchu pamięć podręczną zapytań
-z subskrypcjami świadomymi cyklu życia Reacta.
+netron-browser buforuje odpowiedzi HTTP za pośrednictwem swojego **interfejsu fluent HTTP** (`HttpCacheManager`); netron-react dokłada na to warstwę cache zapytań z subskrypcjami świadomymi cyklu życia Reacta.
 
-## Dwie warstwy buforowania {#two-cache-layers}
+## Dwie warstwy cache {#two-cache-layers}
 
 | Warstwa | Kiedy używać |
 | ------- | ------------ |
-| **Płynny cache `netron-browser`** (`HttpCacheManager`) | Vanilla JS / web workery / klienci HTTP bez Reacta |
-| **QueryCache `netron-react`** | Aplikacje React — używany przez `useQuery` |
+| **Cache fluent w netron-browser** (`HttpCacheManager`) | Czysty JS / Web Workery / klienci HTTP bez Reacta |
+| **QueryCache w netron-react** | Aplikacje React — używany przez `useQuery` |
 
-Obie warstwy współdzielą tę samą semantykę TTL / stale-while-revalidate /
-unieważniania opartego na tagach. Wybierz jedną — nie buforuj podwójnie.
+Obie warstwy współdzielą tę samą semantykę TTL / stale-while-revalidate / unieważniania po tagach. Wybierz jedną — nie buforuj podwójnie.
 
-> Płynny cache włącza się jawnie dla pojedynczego wywołania (`.cache(...)`) w usłudze
-> uzyskanej przez `peer.queryFluentInterface(...)`. Podstawowa ścieżka
-> `createClient()` / `HttpClient` **nie** buforuje — jej opcje
-> `http.caching` / `http.cacheTTL` są obecnie nieaktywne.
+> Cache fluent wymaga jawnego włączenia dla każdego wywołania (`.cache(...)`) w usłudze uzyskanej przez `peer.queryFluentInterface(...)`. Podstawowa ścieżka `createClient()` / `HttpClient` **nie** buforuje odpowiedzi — jej opcje `http.caching` / `http.cacheTTL` są obecnie nieaktywne.
 
 ## QueryCache w netron-react {#netron-react-querycache}
 
@@ -46,17 +40,17 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 
 | Opcja | Domyślnie | Znaczenie |
 | ----- | --------- | --------- |
-| `staleTime` | `0` | Dane są świeże przez N ms; dopóki są świeże, przy subskrypcji nie następuje ponowne pobranie |
-| `cacheTime` | `5 * 60_000` | Usuń z pamięci podręcznej po upływie N ms od odmontowania ostatniego subskrybenta |
-| `refetchOnMount` | `true` | Pobierz ponownie, gdy komponent montuje się z subskrypcją tego klucza |
-| `refetchOnWindowFocus` | `false` | Pobierz ponownie, gdy karta przeglądarki odzyska fokus |
-| `refetchOnReconnect` | `true` | Pobierz ponownie po ponownym połączeniu WS / sieci |
-| `refetchInterval` | `false` | Okresowe ponowne pobieranie w ms |
-| `enabled` | `true` | Pomiń zapytanie, gdy wartość wynosi `false` |
+| `staleTime` | `0` | Dane pozostają świeże przez N ms; dopóki są świeże, subskrypcja nie wyzwala ponownego pobrania |
+| `cacheTime` | `5 * 60_000` | Usuwa wpis z cache po upływie N ms od odmontowania ostatniego subskrybenta |
+| `refetchOnMount` | `true` | Pobiera ponownie przy montowaniu komponentu subskrybującego ten klucz |
+| `refetchOnWindowFocus` | `true` | Pobiera ponownie, gdy karta przeglądarki odzyskuje fokus |
+| `refetchOnReconnect` | `true` | Pobiera ponownie po odzyskaniu połączenia WS / sieciowego |
+| `refetchInterval` | `false` | Okresowe ponowne pobieranie co określoną liczbę ms |
+| `enabled` | `true` | Pomija wykonanie zapytania, gdy ma wartość `false` |
 | `placeholderData` | — | Wartość początkowa przed pierwszym pobraniem |
-| `select` | — | Przekształć `data` dla danej subskrypcji |
+| `select` | — | Transformuje `data` osobno dla każdej subskrypcji |
 
-### Klucz pamięci podręcznej {#cache-key}
+### Klucz cache {#cache-key}
 
 Generowany na podstawie `[service, method, args]`:
 
@@ -70,10 +64,9 @@ users.getUser.useQuery(['u_42']);
 users.getUser.useQuery(['u_43']);
 ```
 
-Argumenty są porównywane pod kątem głębokiej równości — `{a:1, b:2}` oraz `{b:2, a:1}`
-są dopasowywane jako ten sam klucz.
+Argumenty są porównywane przez głęboką równość (deep-equal) — `{a:1, b:2}` oraz `{b:2, a:1}` pasują do siebie. Niskopoziomowe funkcje pomocnicze do dopasowywania kluczy i grupowania aktualizacji (`hashQueryKey`, `matchQueryKey`, `matchQueryFilters`, `batchUpdates`, `deepEqual`, `calculateRetryDelay`, `createAbortSignal`) można też importować bezpośrednio z `@omnitron-dev/netron-react/cache`.
 
-### Programowy dostęp do pamięci podręcznej {#programmatic-cache-access}
+### Programowy dostęp do cache {#programmatic-cache-access}
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -101,59 +94,41 @@ function CacheManager() {
 }
 ```
 
-Metody filtrowania w stylu TanStack znajdują się w **kliencie**;
-niskopoziomowe metody odczytu i zapisu znajdują się w **QueryCache**
-(`client.getQueryCache()`):
+Metody filtrujące w stylu TanStack znajdują się na obiekcie **klienta**; niskopoziomowe metody odczytu i zapisu znajdują się w **QueryCache** (`client.getQueryCache()`):
 
-| Metoda | Gdzie się znajduje | Efekt |
-| ------ | ------------------ | ----- |
-| `getQueryCache().get(key)` | cache | Odczytaj zbuforowane dane bez subskrybowania |
-| `getQueryCache().set(key, data)` | cache | Zapisz bezpośrednio do pamięci podręcznej i unieważnij trwające odczyty dla tego klucza |
-| `getQueryCache().setError(key, error)` | cache | Zapisz jawny stan błędu dla wpisu zapytania |
-| `invalidateQueries(filters)` | klient | Oznacz pasujące zapytania zwykłe i nieskończone jako nieświeże, utrzymując widoczność zbuforowanych wartości; aktywni subskrybenci pobierają dane ponownie (zapytania nieskończone odświeżają zachowane strony po kolei i zatwierdzają je razem) |
-| `removeQueries(filters)` | klient | Usuń z pamięci podręcznej |
-| `cancelQueries(filters)` | klient | Przerwij trwające zapytania pasujące do filtra |
-| `prefetchQuery(key, fetcher)` | klient | Rozgrzej pamięć podręczną bez renderowania |
-| `clear()` | klient | Usuń wszystko |
+| Metoda | Obiekt docelowy | Działanie |
+| ------ | --------------- | --------- |
+| `getQueryCache().get(key)` | cache | Odczytuje zbuforowane dane bez tworzenia subskrypcji |
+| `getQueryCache().set(key, data)` | cache | Zapisuje bezpośrednio do cache i unieważnia trwające odczyty w locie dla tego klucza |
+| `getQueryCache().setError(key, error)` | cache | Zapisuje jawny stan błędu dla danego wpisu zapytania |
+| `invalidateQueries(filters)` | klient | Oznacza pasujące zwykłe i nieskończone (infinite) zapytania jako nieaktualne (stale), zachowując widoczność zbuforowanych wartości; aktywni subskrybenci pobierają dane ponownie (zapytania infinite odświeżają zachowane strony po kolei i zatwierdzają je razem) |
+| `removeQueries(filters)` | klient | Usuwa z cache |
+| `cancelQueries(filters)` | klient | Przerywa trwające zapytania pasujące do filtra |
+| `prefetchQuery(key, fetcher)` | klient | Wstępnie wypełnia cache bez renderowania |
+| `clear()` | klient | Usuwa wszystkie wpisy |
 
-Bezpośrednie zapisy (`set`) i unieważnianie zastępują trwające odczyty oraz sygnalizują
-anulowanie, dzięki czemu spóźniona odpowiedź z wcześniejszego żądania nie nadpisze nowszego
-stanu. Zwykłe zapytania i zapytania nieskończone przechowują osobne wpisy w pamięci podręcznej, podczas gdy
-metody filtrowania klienta (`invalidateQueries`, `removeQueries`, `cancelQueries`)
-dopasowują oba rodzaje według tego samego obiektu `QueryFilters`.
+Bezpośrednie zapisy (`set`) oraz unieważnianie zastępują trwające odczyty i sygnalizują ich anulowanie, dzięki czemu spóźniona odpowiedź z wcześniejszego żądania nie nadpisze nowszego stanu. Zwykłe zapytania i zapytania nieskończone (infinite) przechowują oddzielne wpisy w cache, natomiast metody filtrujące klienta (`invalidateQueries`, `removeQueries`, `cancelQueries`) dopasowują oba typy za pomocą tego samego obiektu `QueryFilters`.
 
-### Granice kont i uprawnień {#account-and-permission-boundaries}
+### Granice konta i uprawnień {#account-and-permission-boundaries}
 
-Po zakończeniu przez transport ewentualnego odświeżenia tokenu, końcowy kod `401` lub `403` czyści
-zarówno zwykłe, jak i nieskończone wpisy dla tego konkretnego klucza zapytania (w tym zachowane
-strony i kursory) oraz odrzuca każdą kopię wyświetlaną przez `keepPreviousData`. Przejściowa
-awaria może pozostawić widoczną ostatnią udaną odpowiedź, natomiast po odmowie dostępu
-późniejsza awaria utrzymuje wynik pusty.
+Po zakończeniu ewentualnego odświeżania tokena przez warstwę transportu końcowa odpowiedź `401` lub `403` czyści zarówno zwykłe, jak i nieskończone wpisy dla dokładnie tego klucza zapytania (łącznie z zachowanymi stronami i kursorami) oraz usuwa każdą kopię wyświetlaną przez `keepPreviousData`. Przejściowa awaria może pozostawić widoczną ostatnią udaną odpowiedź, natomiast po odmowie dostępu późniejsza awaria utrzymuje wynik pusty.
 
-Gdy serwer wyśle zdarzenie cofnięcia dostępu przed kolejnym odczytem, oznacz
-dotknięty klucz natychmiast:
+Gdy serwer wyśle zdarzenie cofnięcia dostępu przed kolejnym odczytem, oznacz od razu odpowiedni klucz:
 
 ```typescript
 const key = ['documents', workspaceId, documentId] as const;
 client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
 ```
 
-`setError` anuluje oczekujące odczyty dla tego klucza, więc spóźniona odpowiedź nie może
-go ponownie wypełnić, a obserwatory ignorują `initialData` oraz `placeholderData`, dopóki
-odmowa pozostaje zbuforowana — aż do kolejnego udanego odczytu lub jawnego zapisu.
+`setError` anuluje oczekujące odczyty dla tego klucza, aby spóźniona odpowiedź nie mogła go ponownie wypełnić, a obserwatory ignorują `initialData` i `placeholderData`, dopóki odmowa znajduje się w cache — aż do kolejnego udanego odczytu lub jawnego zapisu.
 
-Zmiana poświadczeń uwierzytelniania w istniejącym transporcie nadal nie
-partycjonuje automatycznie `QueryCache`. Aby zapobiec pojawieniu się zbuforowanych odczytów
-jednego konta lub roli po przełączeniu użytkowników bądź cofnięciu dostępu:
+Zmiana poświadczeń uwierzytelniania na istniejącym transporcie nadal nie powoduje automatycznego partycjonowania `QueryCache`. Aby zapobiec pojawianiu się zbuforowanych odczytów jednego konta lub roli po przełączeniu użytkownika bądź cofnięciu dostępu:
 
-- Uwzględnij aktywne konto lub zakres uprawnień w kluczu zapytania, gdy zbuforowane
-  widoki mogą przetrwać zmianę tożsamości.
-- Wyłącz `keepPreviousData` na granicach przestrzeni roboczych lub poziomów autoryzacji.
-- Wywołaj `client.clear()`, utwórz nową instancję `NetronReactClient` lub zamontuj ponownie
-  `NetronProvider` / `MultiBackendProvider` z nowym reactowym atrybutem `key` przy wylogowaniu
-  lub zmianie konta.
+- Dołącz aktywne konto lub zakres uprawnień do klucza zapytania, gdy zbuforowane widoki mogą przetrwać zmianę tożsamości.
+- Wyłącz `keepPreviousData` przy przekraczaniu granic przestrzeni roboczej (workspace) lub autoryzacji.
+- Wywołaj `client.clear()`, utwórz nową instancję `NetronReactClient` albo zamontuj ponownie `NetronProvider` / `MultiBackendProvider` z nowym atrybutem React `key` podczas wylogowania lub przełączania konta.
 
-Aby funkcyjnie zaktualizować zbuforowaną wartość, wykonaj odczyt, a następnie zapis:
+Aby zmodyfikować zbuforowaną wartość funkcyjnie, zastosuj odczyt i zapis:
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
@@ -162,10 +137,7 @@ cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 
 ### Wzorce filtrowania {#filter-patterns}
 
-Metody filtrowania klienta przyjmują obiekt `QueryFilters` —
-`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`.
-`queryKey` dopasowuje domyślnie po prefiksie; dodaj `exact: true`, aby uzyskać
-dopasowanie dokładne.
+Metody filtrujące klienta przyjmują obiekt `QueryFilters` — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` domyślnie dopasowuje prefiks; dodaj `exact: true`, aby wymusić dokładne dopasowanie.
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -174,8 +146,7 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-Funkcyjna postać `predicate` pozwala unieważniać wpisy według wieku,
-stanu lub dowolnego własnego warunku.
+Funkcyjna forma `predicate` pozwala unieważniać wpisy według wieku, stanu lub dowolnego własnego warunku.
 
 ## Stale-while-revalidate {#stale-while-revalidate}
 
@@ -186,7 +157,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-Przebieg po zamontowaniu komponentu:
+Przepływ podczas montowania komponentu:
 
 ```mermaid
 flowchart LR
@@ -198,10 +169,9 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-W wyniku udostępniana jest flaga `isStale` — komponenty mogą wyświetlać subtelny
-wskaźnik odświeżania w trakcie działania strategii stale-while-revalidate.
+Wartość `isStale` jest udostępniana w wyniku — komponenty mogą wyświetlać subtelny wskaźnik odświeżania w trakcie działania stale-while-revalidate.
 
-## Aktualizacje optymistyczne {#optimistic-updates}
+## Optymistyczne aktualizacje {#optimistic-updates}
 
 ```tsx
 const updateProfile = users.updateProfile.useMutation({
@@ -234,17 +204,16 @@ const updateProfile = users.updateProfile.useMutation({
 });
 ```
 
-Wzorzec postępowania:
-1. **Anuluj** (`cancel`), aby uniknąć wyścigu z trwającymi pobraniami.
-2. **Zrób migawkę** (`snapshot`) na potrzeby wycofania zmian.
-3. **Zapisz optymistycznie**, aby natychmiast zaktualizować interfejs.
-4. **Wycofaj przy błędzie** — przywróć migawkę.
-5. **Unieważnij po zakończeniu** (`onSettled`) — zsynchronizuj ponownie ze stanem na serwerze.
+Schemat działania:
+1. **Anulowanie** — aby uniknąć wyścigu z trwającymi pobieraniami.
+2. **Migawka (snapshot)** — na potrzeby wycofania zmian.
+3. **Zapis optymistyczny** — dla natychmiastowej reakcji interfejsu.
+4. **Wycofanie w razie błędu** — przywrócenie zapisanej migawki.
+5. **Unieważnienie po zakończeniu** — ponowna synchronizacja ze stanem po stronie serwera.
 
 ## Unieważnianie oparte na tagach {#tag-based-invalidation}
 
-W przypadku klientów HTTP bez Reacta podepnij `HttpCacheManager` do
-peera i oznaczaj wywołania tagami przez płynne `.cache({ tags })`:
+W przypadku klientów HTTP bez Reacta podepnij `HttpCacheManager` do peera i oznaczaj wywołania tagami za pomocą płynnej metody `.cache({ tags })`:
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -272,16 +241,14 @@ cache.invalidate(['user:u_42']);
 cache.invalidate(['tier:pro']);
 ```
 
-Tagi są dowolnymi ciągami znaków — typowe wzorce to:
+Tagi to dowolne ciągi znaków — typowe wzorce:
 
-- `user:<id>` — unieważnij zapytania jednego użytkownika
-- `tenant:<id>` — unieważnij zapytania jednego tenanta
-- `entity:<type>` — unieważnij jedną kolekcję
-- `feature:<flag>` — unieważnij po przełączeniu flagi funkcji
+- `user:<id>` — unieważnia zapytania jednego użytkownika
+- `tenant:<id>` — unieważnia zapytania jednego tenanta
+- `entity:<type>` — unieważnia jedną kolekcję
+- `feature:<flag>` — unieważnia po zmianie flagi funkcji
 
-Pojedynczy wpis w pamięci podręcznej może mieć wiele tagów; unieważnienie któregokolwiek
-z nich usuwa wpis. `cache.invalidate()` przyjmuje również wyrażenie regularne `RegExp`
-dla klucza lub ciąg `'prefix*'` do unieważniania opartego na wzorcu.
+Pojedynczy wpis w cache może mieć wiele tagów; unieważnienie któregokolwiek z nich usuwa wpis. `cache.invalidate()` akceptuje także wyrażenie regularne `RegExp` dla klucza lub ciąg znaków `'prefix*'` do unieważniania na podstawie wzorca.
 
 ## Wstępne pobieranie (prefetching) {#prefetching}
 
@@ -307,12 +274,11 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-Gdy użytkownik najedzie kursorem na link, pobierz wstępnie dane docelowe, aby
-widok po przejściu wyrenderował się natychmiast.
+Gdy użytkownik najedzie kursorem na link, pobierz wstępnie dane widoku docelowego, aby wyrenderował się natychmiast.
 
-## Statystyki pamięci podręcznej {#cache-stats}
+## Statystyki cache {#cache-stats}
 
-Płynny `HttpCacheManager` udostępnia statystyki trafień i chybień:
+Płynny interfejs `HttpCacheManager` udostępnia statystyki trafień i chybień (hit/miss):
 
 ```typescript
 const stats = cache.getStats();
@@ -320,49 +286,35 @@ const stats = cache.getStats();
 //   { entries, hits, misses, hitRate, sizeBytes, activeRevalidations }
 ```
 
-Możesz je prezentować w narzędziach deweloperskich lub na panelu metryk.
+Wyświetl je w narzędziach deweloperskich lub na panelu metryk.
 
 ## Zgodność z React Query {#react-query-parity}
 
-API `QueryCache` w `netron-react` jest na wysokim poziomie celowo zgodne z TanStack
-Query — jeśli znasz React Query, model mentalny przenosi się bezpośrednio. Różnice:
+API QueryCache w netron-react jest celowo zgodne na wysokim poziomie z TanStack Query — jeśli korzystałeś z React Query, model mentalny przenosi się bezpośrednio. Różnice:
 
-- Klucz pamięci podręcznej ma postać `[service, method, args]`, a nie dowolnego formatu.
-- Warstwa pod spodem korzysta z `netron-browser`, a nie z surowego `fetch`.
-- Subskrypcje działają przez hooki `useService` / `useQuery` o tym samym kształcie.
+- Klucz cache ma postać `[service, method, args]`, a nie dowolnej struktury.
+- Opiera się na netron-browser, a nie na surowym fetch.
+- Subskrypcja odbywa się przez hooki `useService` / `useQuery` o tym samym kształcie.
 
 ## Dobre praktyki {#best-practices}
 
-- **`staleTime` ≥ 30 s** dla większości zapytań odczytujących — ogranicza zbędne
-  ponowne pobrania.
-- **`refetchOnWindowFocus: true`** dla paneli i widoków administracyjnych —
-  utrzymuje świeżość danych po powrocie na kartę.
-- **Aktualizacje optymistyczne** dla mutacji wymagających szybkiej reakcji — ale
-  zawsze unieważniaj po zakończeniu (`settled`), aby zbiec ze stanem serwera.
-- **Unieważniaj najszerszym sensownym kluczem** po mutacjach —
-  unieważnienie `['users']` po utworzeniu użytkownika obejmuje wywołujących `list`
-  + `count` + `getUser`.
-- **Używaj tagów dla klientów bez Reacta** — łatwiej nad nimi zapanować
-  niż nad wzorcami kluczy.
-- **Nie buforuj wywołań mutujących.** `delete` / `update` nigdy nie powinny
-  odczytywać z pamięci podręcznej.
+- **`staleTime` ≥ 30 s** dla większości zapytań odczytu — pozwala uniknąć zbędnych ponownych pobrań.
+- **`refetchOnWindowFocus: true`** dla dashboardów i paneli administracyjnych — utrzymuje świeżość danych po powrocie do karty.
+- **Optymistyczne aktualizacje** dla mutacji wymagających szybkiej informacji zwrotnej — ale zawsze unieważniaj po zakończeniu, aby uzgodnić stan z serwerem.
+- **Unieważniaj możliwie najszerszym sensownym kluczem** po mutacjach — unieważnienie `['users']` po utworzeniu użytkownika obejmuje wywołania `list`, `count` i `getUser`.
+- **Używaj tagów dla klientów bez Reacta** — łatwiej nad nimi zapanować niż nad wzorcami kluczy.
+- **Nie buforuj wywołań mutujących.** Operacje `delete` / `update` nigdy nie powinny czytać z cache.
 
 ## Antywzorce {#anti-patterns}
 
-- **`staleTime: 0` wszędzie.** Niweczy sens buforowania; każde zamontowanie
-  ponownie pobiera dane.
-- **`cacheTime: Infinity`.** Pamięć podręczna rośnie bez ograniczeń; pierwsze wywołanie
-  po przeładowaniu strony i tak jest zimne.
-- **Ręczne zapisy do pamięci podręcznej z wielu komponentów.** Używaj
-  unieważniania; ręczne zapisy się rozjeżdżają.
-- **Buforowanie stronicowanych list bez kluczy uwzględniających stronę.**
-  `[users, list, {page: 1}]` oraz `[users, list, {page: 2}]`
-  muszą być osobnymi kluczami.
-- **Unieważnianie po każdym naciśnięciu klawisza.** Zastosuj debounce lub przenieś do
-  `onBlur`.
+- **`staleTime: 0` wszędzie.** Niweczy sens buforowania; każde zamontowanie pobiera dane od nowa.
+- **`cacheTime: Infinity`.** Cache rośnie bez ograniczeń, a pierwsze wywołanie po przeładowaniu strony i tak jest zimne.
+- **Ręczne zapisy do cache z wielu komponentów.** Używaj unieważniania; ręczne zapisy prowadzą do rozjazdów stanu.
+- **Buforowanie stronicowanych list bez uwzględnienia strony w kluczu.** `[users, list, {page: 1}]` i `[users, list, {page: 2}]` muszą być osobnymi kluczami.
+- **Unieważnianie po każdym naciśnięciu klawisza.** Zastosuj debounce lub przenieś je do `onBlur`.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
 - [Klient przeglądarkowy](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — płynny `HttpCacheManager` / `.cache()`
 - [netron-react](./react.md) — `useQuery` / `useMutation`
-- [Wiele backendów](./multi-backend.md) — współdzielona pamięć podręczna między backendami
+- [Obsługa wielu backendów](./multi-backend.md) — współdzielony cache między backendami

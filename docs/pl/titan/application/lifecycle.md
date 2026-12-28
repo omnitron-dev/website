@@ -3,26 +3,26 @@ sidebar_position: 2
 id: "pl/titan/application/lifecycle"
 slug: "/pl/docs/titan/application/lifecycle"
 title: "Cykl życia"
-description: "OnInit, OnStart, OnStop, OnDestroy — kiedy każde z nich jest wywoływane, w jakiej kolejności i co w nich umieszczać."
+description: "OnInit, OnStart, OnStop, OnDestroy — kiedy każdy z nich się uruchamia, w jakiej kolejności i co w nim umieścić."
 locale: "pl"
 canonicalId: "titan/application/lifecycle"
-canonicalSha256: "b5ea167e2bb3a0c1"
+canonicalSha256: "c0e808edbfef529f"
 ---
 
 # Cykl życia {#lifecycle}
 
-Każdy provider w kontenerze może uczestniczyć w cyklu życia aplikacji. Do dyspozycji są cztery interfejsy hooków o typowanych kontraktach, wywoływane w kolejności zależności.
+Każdy provider w kontenerze ma możliwość uczestniczenia w cyklu życia aplikacji. Cztery interfejsy hooków, wywoływane w kolejności zależności, z typowanymi kontraktami.
 
 ## Cztery hooki {#the-four-hooks}
 
-| Interfejs     | Metoda            | Kiedy się uruchamia                                                      |
-| ------------- | ----------------- | ------------------------------------------------------------------------ |
-| `OnInit`      | `onInit()`        | Po rozwiązaniu providera przez kontener; przed `onStart`                 |
-| `OnStart`     | `onStart()`       | Po zakończeniu wszystkich `onInit`; gdy aplikacja wchodzi w stan działania |
-| `OnStop`      | `onStop()`        | Gdy uruchamia się `app.stop()`; w **odwrotnej** kolejności zależności    |
-| `OnDestroy`   | `onDestroy()`     | Faza końcowego czyszczenia; po `onStop`                                  |
+| Interfejs   | Metoda        | Kiedy się uruchamia                                                            |
+| ----------- | ------------- | ------------------------------------------------------------------------------ |
+| `OnInit`    | `onInit()`    | Po rozwiązaniu providera przez kontener; przed `onStart`                       |
+| `OnStart`   | `onStart()`   | Po zakończeniu wszystkich `onInit`; gdy aplikacja przechodzi w stan działania  |
+| `OnStop`    | `onStop()`    | Gdy uruchamia się `app.stop()`; w **odwrotnej** kolejności zależności          |
+| `OnDestroy` | `onDestroy()` | Faza końcowego czyszczenia; po `onStop`                                        |
 
-Poniższy diagram przedstawia fazy hooków na osi publicznych stanów `ApplicationState` (`created → starting → started → stopping → stopped`, plus `failed`). Hook `onInit` uruchamia się w trakcie przejścia `starting` (głównie podczas inicjalizacji eager — zobacz [Bootstrap](./bootstrap.md)):
+Poniższy diagram przedstawia fazy hooków na tle publicznej osi `ApplicationState` (`created → starting → started → stopping → stopped`, plus `failed`). `onInit` wykonuje się w ramach przejścia `starting` (głównie podczas wczesnej inicjalizacji — zobacz [Uruchamianie (Bootstrap)](./bootstrap.md)):
 
 ```mermaid
 stateDiagram-v2
@@ -41,14 +41,14 @@ stateDiagram-v2
 import type { OnInit, OnStart, OnStop, OnDestroy } from '@omnitron-dev/titan/application';
 ```
 
-Implementuj tylko te, których potrzebujesz. Provider bez żadnych hooków jest całkowicie poprawny — zostaje utworzony i użyty, a żaden kod cyklu życia nie jest dla niego uruchamiany.
+Zaimplementuj tylko te, których potrzebujesz. Provider bez żadnych hooków jest całkowicie w porządku — jest tworzony i używany; nie jest dla niego uruchamiany żaden kod cyklu życia.
 
-## Kiedy którego używać {#when-to-use-which}
+## Kiedy używać którego {#when-to-use-which}
 
-- **`onInit`** — zadania tworzące stan, od którego zależą *konsumenci twojego konstruktora*. Rozgrzewanie pamięci podręcznej (cache warming), walidacja schematów, prekompilacja dekoderów. Uruchamia się zanim jakikolwiek serwis zależny od ciebie będzie mógł zakończyć *swój* `onInit`.
-- **`onStart`** — zadania otwierające zasoby zewnętrzne lub uruchamiające aktywność w tle. Pula połączeń z bazą danych, klient Redis, rejestracja zadań cyklicznych, obserwator plików.
-- **`onStop`** — zamykanie tego, co otworzyło `onStart`. Dokończenie zadań w toku. Anulowanie timerów.
-- **`onDestroy`** — końcowe czyszczenie. Opróżnienie buforów. Zapisanie ostatniego stanu na dysk. **Nie uruchamiaj tutaj nowych zadań.**
+- **`onInit`** — praca wytwarzająca stan, od którego zależą *konsumenci twojego konstruktora*. Rozgrzewanie pamięci podręcznej (cache), walidacja schematów, prekompilacja dekoderów. Uruchamia się, zanim jakikolwiek serwis zależny od ciebie będzie mógł zakończyć *swoje* `onInit`.
+- **`onStart`** — praca otwierająca zewnętrzne zasoby lub uruchamiająca aktywność w tle. Pula połączeń z bazą danych, klient Redis, rejestracja zadań cyklicznych, obserwator plików.
+- **`onStop`** — zamknij to, co otworzyło `onStart`. Dokończ trwające operacje (drain). Anuluj timery.
+- **`onDestroy`** — końcowe czyszczenie. Opróżnij bufory. Zapisz ostatni stan na dysk. **Nie rozpoczynaj tu nowej pracy.**
 
 ## Sygnatury hooków {#hook-signatures}
 
@@ -79,7 +79,7 @@ export class UsersService
 }
 ```
 
-Wszystkie cztery metody mogą być `async`. Framework oczekuje na zakończenie każdej z nich. Ich sygnatury to `() => void | Promise<void>`.
+Wszystkie cztery metody mogą być `async`. Framework czeka na zakończenie każdej z nich (`await`). Ich sygnatury to `() => void | Promise<void>`.
 
 ## Hooki oznaczane dekoratorami {#decorator-marked-hooks}
 
@@ -98,11 +98,11 @@ export class UsersService {
 }
 ```
 
-`@PostConstruct` jest odpowiednikiem `OnInit.onInit()`; `@PreDestroy` jest odpowiednikiem `OnDestroy.onDestroy()`. Dla `OnStart` i `OnStop` implementuj formę interfejsu — nie istnieją ich dekoratorowe odpowiedniki, co jest celowym rozwiązaniem (granica start/stop jest semantycznie odrębna, a interfejs wymusza świadomy wybór).
+`@PostConstruct` jest odpowiednikiem `OnInit.onInit()`; `@PreDestroy` jest odpowiednikiem `OnDestroy.onDestroy()`. Dla `OnStart` i `OnStop` należy zaimplementować postać interfejsową — nie mają one odpowiedników w formie dekoratorów, co jest zamierzone (granica start/stop jest semantycznie odrębna, a interfejs wymusza świadomy wybór).
 
 ## Gwarancje kolejności zależności {#dependency-order-guarantees}
 
-Załóżmy następujący układ:
+Załóżmy następującą strukturę:
 
 ```
 A   (no deps)
@@ -115,22 +115,22 @@ Kolejność cyklu życia jest następująca:
 
 | Faza        | Kolejność                                                                |
 | ----------- | ------------------------------------------------------------------------ |
-| `onInit`    | `A`, następnie `B` i `D` równolegle, a potem `C`                         |
+| `onInit`    | `A`, następnie `B` i `D` równolegle, następnie `C`                       |
 | `onStart`   | Taka sama jak `onInit`                                                   |
-| `onStop`    | `C`, następnie `B` i `D` równolegle, a potem `A`                         |
+| `onStop`    | `C`, następnie `B` i `D` równolegle, następnie `A`                       |
 | `onDestroy` | Odwrotna kolejność; koordynacja fazowa — zobacz [Zamykanie](./shutdown.md) |
 
-**Gwarancja.** Twój hook `onInit` nie zostanie wywołany, dopóki każdy provider, od którego zależy twój konstruktor, nie zakończy swojego `onInit`. Twój hook `onStop` zostanie wywołany przed wywołaniem `onStop` któregokolwiek z providerów, od których zależy twój konstruktor.
+**Gwarancja.** Twoje `onInit` nie zostanie wywołane, dopóki każdy provider, od którego zależy twój konstruktor, nie zakończy swojego `onInit`. Twoje `onStop` zostanie wywołane, zanim zostanie wywołane `onStop` któregokolwiek providera, od którego zależy twój konstruktor.
 
 ## Semantyka błędów {#failure-semantics}
 
-- **Błąd w `onInit` lub `onStart`** — uruchamianie jest przerywane. Moduły, które zdążyły już zakończyć `onStart`, są wycofywane poprzez ich `onStop` w odwrotnej kolejności, kontener zostaje usunięty, aplikacja przechodzi w stan `Failed`, a `start()` odrzuca obietnicę z oryginalnym błędem (błędy modułów są opakowane nazwą modułu oraz fazą, w której wystąpił błąd).
-- **Błąd w `onStop`** — zamykanie jest kontynuowane. Błąd jest logowany wraz z nazwą wadliwego providera; uruchamiany jest `onStop` kolejnego providera. Błąd w jednym `onStop` nie powinien pozostawiać niezwolnionych zasobów utrzymywanych przez inne providery.
-- **Błąd w `onDestroy`** — tak samo jak w `onStop`. Fazowe zamykanie ma niezależnie od tego twardy limit czasu; zobacz [Zamykanie](./shutdown.md).
+- **Błąd w `onInit` lub `onStart`** — uruchamianie zostaje przerwane. Moduły, które już ukończyły `onStart`, są wycofywane poprzez wywołanie ich `onStop` w odwrotnej kolejności, kontener jest zwalniany, aplikacja przechodzi do stanu `Failed`, a `start()` odrzuca obietnicę z pierwotnym błędem (błędy modułów są opakowane nazwą modułu oraz fazą, która zawiodła).
+- **Błąd w `onStop`** — zamykanie jest kontynuowane. Błąd jest logowany wraz z nazwą providera, który zawiódł; następnie uruchamia się `onStop` kolejnego providera. Błąd w `onStop` nie powinien pozostawiać zablokowanych zasobów należących do innych providerów.
+- **Błąd w `onDestroy`** — tak samo jak w `onStop`. Zamykanie fazowe ma niezależnie od tego twardy limit czasu (timeout); zobacz [Zamykanie](./shutdown.md).
 
 ## Hooki cyklu życia na poziomie aplikacji {#application-level-lifecycle-hooks}
 
-Interfejs `IApplication` udostępnia również proste metody rejestracji hooków ad-hoc (niepowiązanych z konkretnym providerem):
+Interfejs `IApplication` udostępnia również proste metody rejestracji dla hooków doraźnych (niepowiązanych z żadnym providerem):
 
 ```typescript
 app.onStart(async () => { /* runs during start */ });
@@ -138,11 +138,12 @@ app.onStop(async () => { /* runs during stop */ });
 app.onError((err) => { /* observe lifecycle errors */ });
 ```
 
-Są one przydatne przy konfiguracji na poziomie całej aplikacji, która nie należy do żadnego pojedynczego modułu (np. podpięcie zewnętrznego SDK).
+Są one przydatne do konfiguracji na poziomie całej aplikacji, która nie należy do żadnego pojedynczego modułu (np. podpinanie zewnętrznego SDK).
 
 ## Antywzorce {#anti-patterns}
 
-- **Pętle ze sleepem w hookach cyklu życia.** Jeśli łapiesz się na pisaniu `while (!this.ready) await sleep(100)`, odwracasz zależność. Spraw, aby komponent zapewniający gotowość był zależnością tego providera — framework sam zadba o odpowiednią kolejność.
-- **Stan współdzielony między providerami w `onInit`.** Odczytywanie stanu innego providera w trakcie `onInit` jest zachowaniem niezdefiniowanym — tamten provider mógł jeszcze nie zakończyć własnego `onInit`. Jeśli musisz korzystać ze stanu innego providera, użyj `onStart`.
-- **Rzucanie wyjątków dla błędów podlegających ponowieniu.** Rzucony błąd przerywa uruchamianie aplikacji. Jeśli baza danych jest chwilowo niedostępna przy starcie, `onStart` powinien ponawiać próby z narastającym opóźnieniem (użyj funkcji pomocniczej `computeBackoff` z `utils/backoff`), a nie doprowadzać do awarii procesu.
-- **Zapominanie o `onStop`.** Wszystko, co zostało otwarte w `onStart`, musi zostać zamknięte w `onStop`. Framework nie zwolni za ciebie deskryptorów plików, socketów ani uchwytów timerów.
+- **Pętle opóźnień (sleep loops) w hookach cyklu życia.** Jeśli łapiesz się na pisaniu `while (!this.ready) await sleep(100)`, odwracasz zależność. Spraw, aby to, co wytwarza gotowość, było zależnością tego providera — framework sam ustali odpowiednią kolejność.
+- **Współdzielenie stanu między providerami w `onInit`.** Odczytywanie stanu innego providera w trakcie `onInit` jest zachowaniem niezdefiniowanym — ten drugi provider mógł jeszcze nie zakończyć własnego `onInit`. Jeśli musisz odczytać stan innego providera, użyj `onStart`.
+- **Rzucanie wyjątków w przypadku błędów nadających się do ponowienia.** Rzucony błąd przerywa uruchamianie. Jeśli baza danych jest chwilowo niedostępna podczas rozruchu, `onStart` powinno ponawiać próbę z mechanizmem backoff (użyj funkcji pomocniczej `computeBackoff` z `@omnitron-dev/titan/utils`), zamiast powodować awarię procesu.
+- **Samodzielna koordynacja zamykania.** Podczas uruchamiania workerów poza `Application` użyj bezpośrednio `LifecycleController` z `@omnitron-dev/titan/lifecycle` — zobacz [Łagodne zamykanie](./shutdown.md#standalone-lifecycle-controller).
+- **Zapominanie o `onStop`.** Wszystko, co zostało otwarte w `onStart`, musi zostać zamknięte w `onStop`. Framework nie jest w stanie zwolnić za ciebie deskryptorów plików, gniazd (sockets) ani uchwytów timerów.

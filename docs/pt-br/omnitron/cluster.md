@@ -6,7 +6,7 @@ title: "Cluster + Frota"
 description: "Omnitron multinó — eleição de líder, replicação de estado e operações de frota."
 locale: "pt-br"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Cluster + frota {#cluster-fleet}
@@ -606,7 +606,7 @@ os recibos do nó antes de tentar novamente uma operação parcial.
 - **Tratar `OmnitronSync` como RPC de baixa latência.** Trata-se de replicação
   em lote com cadência nominal de pull do master de 15 s. Para coordenação em
   tempo real entre daemons, use RPC direto para o serviço relevante.
-- **Editar o `state.json` de um nó slave e esperar que ele se propague.**
+- **Editar o `data/daemon-state.db` de um nó slave e esperar que ele se propague.**
   Nós slave ficam downstream da configuração do master. As edições são
   sobrescritas na próxima sincronização.
 

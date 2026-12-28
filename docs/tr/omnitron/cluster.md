@@ -6,7 +6,7 @@ title: "Küme + Filo"
 description: "Çok düğümlü Omnitron — lider seçimi, durum çoğaltma, filo operasyonları."
 locale: "tr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Küme + filo {#cluster-fleet}
@@ -652,7 +652,7 @@ mevcut uygulama sahiplerini koruyun ve düğüm makbuzlarını inceleyin.
   15 saniyelik bir master çekme kadansına sahip toplu çoğaltmadır. Gerçek
   zamanlı daemon'lar arası koordinasyon için ilgili servise doğrudan RPC
   kullanın.
-- **Bir slave'in `state.json` dosyasını düzenleyip yayılmasını beklemek.**
+- **Bir slave'in `data/daemon-state.db` dosyasını düzenleyip yayılmasını beklemek.**
   Slave'ler, master yapılandırmasının alt akışındadır. Yapılan düzenlemeler
   bir sonraki senkronizasyonda üzerine yazılır.
 

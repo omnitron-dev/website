@@ -6,7 +6,7 @@ title: "Cụm (Cluster) và Fleet"
 description: "Omnitron đa node — bầu chọn leader, nhân bản trạng thái, vận hành fleet."
 locale: "vi"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Cụm (Cluster) và Fleet {#cluster-fleet}
@@ -530,7 +530,7 @@ biên nhận của node trước khi thử lại một thao tác còn dang dở.
   theo lô với chu kỳ pull từ master danh định là 15 giây. Đối với điều phối
   liên daemon theo thời gian thực, hãy sử dụng RPC trực tiếp tới
   service liên quan.
-- **Chỉnh sửa `state.json` của slave và kỳ vọng nó được lan truyền.**
+- **Chỉnh sửa `data/daemon-state.db` của slave và kỳ vọng nó được lan truyền.**
   Các slave nằm ở tuyến dưới của cấu hình master. Mọi chỉnh sửa sẽ bị ghi đè ở
   lần đồng bộ tiếp theo.
 

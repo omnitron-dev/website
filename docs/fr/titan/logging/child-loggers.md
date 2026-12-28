@@ -3,17 +3,19 @@ sidebar_position: 4
 id: "fr/titan/logging/child-loggers"
 slug: "/fr/docs/titan/logging/child-loggers"
 title: "Loggers enfants"
-description: "Liez un contexte à une instance de logger — service, requête, trace."
+description: "Liez du contexte à une instance de logger — service, requête, trace."
 locale: "fr"
 canonicalId: "titan/logging/child-loggers"
-canonicalSha256: "eeb70c0f00aab10e"
+canonicalSha256: "067bdcc641444399"
 ---
 
 # Loggers enfants {#child-loggers}
 
-Un logger enfant est un logger auquel un contexte supplémentaire est lié. Chaque ligne de log écrite via l'enfant inclut automatiquement les champs liés.
+Un logger enfant est un logger auquel un contexte supplémentaire est lié. Chaque ligne
+de journal écrite via cet enfant embarque automatiquement les champs liés.
 
-C'est la bonne manière d'ajouter des champs par appel ou par requête sans les répéter à chaque point d'appel.
+C'est la bonne approche pour ajouter des champs par appel ou par requête sans
+les répéter à chaque point d'appel.
 
 ## Créer un enfant {#creating-a-child}
 
@@ -28,102 +30,134 @@ child.error({ reason: 'db timeout' }, 'oops');
 // → {"level":"error","requestId":"r_42","userId":"u_91","reason":"db timeout","msg":"oops", …}
 ```
 
-L'enfant conserve les champs liés indéfiniment. Transmettez-le aux fonctions utilitaires, à d'autres services ou aux gestionnaires de file d'attente : chaque ligne de log émise via ce logger partage le même contexte.
+L'enfant conserve les champs liés de façon permanente. Transmettez-le aux
+fonctions utilitaires, à d'autres services ou aux gestionnaires de files d'attente : chaque ligne de journal
+qui passe par lui dispose du même contexte.
 
-## Liaison par service (automatique) {#per-service-binding-automatic}
+## Liaison par service {#per-service-binding-automatic}
 
-Chaque `LoggerService` injecté dans une classe `@Service` est automatiquement un enfant lié à `service: <ClassName>` :
+Injectez `ILogger` via `LOGGER_TOKEN` (et non `LoggerService`, qui est la
+fabrique `ILoggerModule` exposant `create`, `child`, `setLevel` et `logger`)
+et liez un enfant de service une seule fois dans votre constructeur — il n'existe pas de liaison
+automatique sur le nom de classe :
 
 ```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Service('users@1.0.0')
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
-  // logger.info('hello') → {"service":"UsersService","msg":"hello"}
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+  // this.log.info('hello') → {"service":"UsersService","msg":"hello"}
 }
 ```
 
-Vous n'avez rien à configurer ; le framework s'en charge.
+## Liaison par appel via le contexte d'invocation et de trace {#per-call-binding-via-context}
 
-## Liaison par appel via le contexte {#per-call-binding-via-context}
-
-Pour les appels Netron, un logger limité à la requête est disponible dans `NetronContext`. Il est déjà lié aux champs suivants :
+Dans tout gestionnaire Netron `@Public()`, lisez le contexte d'appel actif depuis
+`getCurrentInvocationContext()` (`@omnitron-dev/titan/netron`) et le span actif
+depuis `currentTrace()` (`@omnitron-dev/titan/tracing`) pour créer un
+logger enfant par requête :
 
 | Champ           | Source                                  |
 | --------------- | --------------------------------------- |
-| `service`       | L'identifiant du service                |
-| `method`        | La méthode appelée                      |
-| `traceId`       | Le contexte de trace                    |
-| `spanId`        | Le contexte de trace                    |
-| `requestId`     | Généré pour chaque appel                |
-| `userId`        | Le contexte d'authentification (si authentifié) |
-
-Utilisez-le via `@Context()` :
+| `serviceName`   | `invocation?.serviceName`               |
+| `methodName`    | `invocation?.methodName`                |
+| `requestId`     | `invocation?.requestId`                 |
+| `peerId`        | `invocation?.peerId`                    |
+| `userId`        | `invocation?.auth?.userId`              |
+| `traceId`       | `currentTrace()?.traceId`               |
+| `spanId`        | `currentTrace()?.spanId`                |
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  ctx.logger.debug({ id }, 'looking up user');
-  return this.repo.findById(id);
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
+
+@Service('users@1.0.0')
+class UsersService {
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+
+  private requestLogger(): ILogger {
+    const inv = getCurrentInvocationContext();
+    const trace = currentTrace();
+    return this.log.child({
+      requestId: inv?.requestId,
+      userId: inv?.auth?.userId,
+      traceId: trace?.traceId,
+      spanId: trace?.spanId,
+    });
+  }
+
+  @Public()
+  async findById(id: string) {
+    const log = this.requestLogger();
+    log.debug({ id }, 'looking up user');
+    return { id };
+  }
 }
 ```
-
-Chaque ligne de log issue de cette méthode contient le contexte de la requête, sans transmission manuelle.
 
 ## À travers les frontières asynchrones {#across-async-boundaries}
 
-Les loggers enfants traversent les frontières asynchrones par *passage de référence*. Ils ne se propagent pas automatiquement via `AsyncLocalStorage` (contrairement au contexte de trace). Si vous lancez une tâche en arrière-plan, passez-lui le logger :
+Les loggers enfants traversent les frontières asynchrones en arrière-plan par *transmission de référence*.
+Si vous lancez une tâche en arrière-plan en dehors du cycle de vie de la requête, capturez
+l'enfant lié et transmettez-le :
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const logger = ctx.logger;        // capture
-  void this.warmCache(id, logger);  // pass into the task
-  return this.repo.findById(id);
-}
-
-private async warmCache(id: string, logger: ILogger) {
-  logger.debug({ id }, 'warming cache');
-  // …
-}
+const log = this.requestLogger();
+void this.warmCache(id, log);
 ```
 
-Pour une propagation dans des chaînes d'appels profondes où le passage en paramètre est fastidieux, utilisez l'intégration de trace : les lignes de log incluent automatiquement `traceId` et `spanId` depuis le contexte de trace actif.
+Pour les chaînes d'appels d'apparence synchrone au sein d'une même requête, `currentTrace()` et
+`getCurrentInvocationContext()` se propagent automatiquement via `AsyncLocalStorage`.
 
-## Ne passez pas le logger parent {#dont-pass-the-parent-logger}
+## Ne journalisez pas avec le logger racine non lié {#dont-pass-the-parent-logger}
 
-Une erreur courante :
+Une erreur fréquente consiste à journaliser directement sur le logger racine `ILogger` sans lier
+les champs de service ou de requête — les entrées résultantes ne contiennent ni `service`,
+ni `requestId`, ni `userId`, ce qui ralentit le triage des incidents. Liez un enfant de service dans
+le constructeur et dérivez un enfant de requête via `getCurrentInvocationContext()`
+et `currentTrace()` au point d'entrée.
 
-```typescript
-// Wrong — uses the unbound parent.
-@Public()
-async findById(id: string) {
-  this.logger.info({ id }, 'looking up');   // no requestId, no traceId
-}
-```
+## Performances {#performance}
 
-Injectez plutôt `@Context()` et utilisez `ctx.logger`. Le parent `this.logger` ne possède aucun contexte par appel.
+La création d'un enfant est peu coûteuse (il s'agit d'un clonage superficiel des champs liés
+du parent). Journaliser via un enfant a le même coût que journaliser
+via le parent.
 
-## Performance {#performance}
-
-La création d'un enfant est peu coûteuse (il s'agit d'un clonage superficiel des champs liés du parent). Écrire un log via un enfant a le même coût que via le parent.
-
-Un modèle courant dans les boucles critiques :
+Un modèle courant dans les boucles serrées :
 
 ```typescript
 // Bind once outside the loop.
-const itemLogger = ctx.logger.child({ batch: 'b_42' });
+const itemLogger = log.child({ batch: 'b_42' });
 
 for (const item of items) {
   itemLogger.debug({ id: item.id }, 'processing item');
 }
 ```
 
-L'enfant est créé une seule fois ; chaque log conserve un coût normal.
+L'enfant est créé une seule fois ; chaque entrée de journal a un coût normal.
 
 ## Anti-modèles {#anti-patterns}
 
-- **Recréer le même enfant à chaque appel.** Si vous écrivez `this.logger.child({ service: 'X' })` partout, sachez que c'est précisément ce que `@Context()` vous fournit déjà.
-- **Muter les champs liés après la liaison.** Les champs d'un logger enfant sont figés à la création. Pour modifier le contexte, créez un nouvel enfant.
-- **Journaliser via `console.log`.** Cela contourne le framework : aucun contexte, aucun niveau de log, aucun routage vers les transports. Utilisez toujours le logger injecté.
+- **Recréer le même enfant statique à chaque appel.** Liez
+  `this.log = logger.child({ service: 'X' })` une seule fois dans le constructeur plutôt
+  que de le reconstruire à chaque appel de méthode.
+- **Modifier les champs liés après la liaison.** Les champs des loggers enfants
+  sont figés à la création. Pour changer de contexte, créez un nouvel enfant.
+- **Journaliser via `console.log`.** Contourne le framework — aucun
+  contexte, aucun niveau, aucun routage de transport. Utilisez toujours le
+  logger injecté.
 
 → Retour à la [Vue d'ensemble de la journalisation](./overview.md).

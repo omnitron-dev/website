@@ -138,6 +138,44 @@ check its recorded outcome before submitting it again. For events, the React
 subscription manager re-registers subscribed names after reconnect. Recover
 events missed during the outage using the service's cursor or a fresh snapshot.
 
+Direct client classes are also importable individually from
+`@omnitron-dev/netron-browser/client/http` and
+`@omnitron-dev/netron-browser/client/websocket`.
+
+### Multi-tab WebSocket leader election {#multi-tab-leader-election}
+
+To keep one shared WebSocket per browser profile across multiple open tabs, use
+`createLeaderElection` from `@omnitron-dev/netron-browser` (backed by
+`createWebLocksAdapter` and `createBroadcastChannelAdapter`, or injectable
+`ILeaderLock` / `ILeaderChannel` adapters in tests; throws
+`LeaderElectionUnavailableError` when neither Web Locks nor BroadcastChannel is
+present):
+
+```typescript
+import { createLeaderElection } from '@omnitron-dev/netron-browser';
+
+export function startTabElection(userId: string, onOpen: () => void, onClose: () => void) {
+  const election = createLeaderElection({
+    lockName: `ws:${userId}`,
+    channelName: `ws:${userId}:bus`,
+  });
+
+  election.onRoleChange((role) => {
+    if (role === 'leader') onOpen();
+    else onClose();
+  });
+
+  election.onMessage((data) => {
+    console.debug('broadcast event', data);
+  });
+
+  return election;
+}
+```
+
+When the leader tab closes or calls `dispose()`, the browser releases the Web
+Lock and promotes the next waiting tab automatically.
+
 ## React transport selection {#react-transport-selection}
 
 Use `transport: 'http'` for an HTTP-only API, including a React application

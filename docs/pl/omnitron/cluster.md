@@ -6,7 +6,7 @@ title: "Klaster i flota"
 description: "Wielowęzłowy Omnitron — wybór lidera, replikacja stanu, operacje na flocie."
 locale: "pl"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Klaster i flota {#cluster-fleet}
@@ -627,7 +627,7 @@ potwierdzenia węzłów przed ponowieniem częściowej operacji.
   wsadowa o nominalnym taktowaniu pobierania z instancji master co 15 s. Do
   koordynacji między demonami w czasie rzeczywistym używaj bezpośredniego RPC
   do odpowiedniej usługi.
-- **Edytowanie pliku `state.json` instancji slave z oczekiwaniem, że zmiany się
+- **Edytowanie pliku `data/daemon-state.db` instancji slave z oczekiwaniem, że zmiany się
   rozpropagują.** Instancje slave podlegają konfiguracji mastera. Zmiany zostaną
   nadpisane przy następnej synchronizacji.
 

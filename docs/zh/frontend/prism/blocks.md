@@ -3,21 +3,21 @@ sidebar_position: 3
 id: "zh/frontend/prism/blocks"
 slug: "/zh/docs/frontend/prism/blocks"
 title: "区块"
-description: "整页级组合组件 —— 放入路由、填充插槽，即可快速交付完整页面。"
+description: "整页级组合组件——直接引入、填充插槽，即可交付完整页面。"
 locale: "zh"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "776a5541088ddb55"
+canonicalSha256: "22d600e497139bb6"
 ---
 
 # 区块 {#blocks}
 
-区块（Block）位于[布局](./layouts.md)与基础组件之上一层。它们是更高层级的组合组件——包括认证表单与守卫、可折叠的仪表盘面板、完整的数据表格——只需将其放入路由、接入你的数据回调即可快速交付页面。
+区块位于[布局](./layouts.md)和组件之上。它们是更高层级的组合单元——包括身份验证表单与路由守卫、可折叠仪表盘面板、完整的数据表格——只需放入路由、连接数据回调即可交付页面。
 
 从 `@omnitron-dev/prism/blocks` 导入 `AuthBlock`、`DashboardBlock` 和 `DataGridBlock`。
 
-## `AuthBlock` — 认证表单与路由守卫 {#authblock}
+## `AuthBlock` — 身份验证表单 + 路由守卫 {#authblock}
 
-`AuthBlock` 是一个包含开箱即用认证表单的**命名空间**——包括 `AuthBlock.Login`、`AuthBlock.Register`、`AuthBlock.ForgotPassword`、`AuthBlock.ResetPassword`、`AuthBlock.VerifyCode`（这些组件同时也作为独立导出提供，如 `LoginForm`、`RegisterForm` 等）。并不存在单一的 `<AuthBlock mode="…">` 组件——只需按需渲染对应的表单并绑定其 `onSubmit`：
+`AuthBlock` 是一个包含现成身份验证表单的**命名空间**——包括 `AuthBlock.Login`、`AuthBlock.Register`、`AuthBlock.ForgotPassword`、`AuthBlock.ResetPassword` 和 `AuthBlock.VerifyCode`（这些组件也会作为 `LoginForm`、`RegisterForm` 等单独导出）。不存在单一的 `<AuthBlock mode="…">` 组件——只需按需渲染对应的表单并绑定其 `onSubmit`：
 
 ```tsx
 import { AuthBlock } from '@omnitron-dev/prism/blocks';
@@ -47,49 +47,48 @@ function SignInPage() {
 ### 表单列表 {#the-forms}
 
 | 成员（命名空间） | 独立导出 | 提交载荷 |
-| ---------------- | -------- | -------- |
+| ------------------ | ----------------- | -------------- |
 | `AuthBlock.Login` | `LoginForm` | `{ email, password, rememberMe? }` |
 | `AuthBlock.Register` | `RegisterForm` | `RegisterFormData` |
 | `AuthBlock.ForgotPassword` | `ForgotPasswordForm` | `{ email }` |
 | `AuthBlock.ResetPassword` | `ResetPasswordForm` | `ResetPasswordFormData` |
 | `AuthBlock.VerifyCode` | `VerifyCodeForm` | `{ code }` |
 
-### 通用表单 Props {#common-form-props}
+### 通用表单属性 {#common-form-props}
 
-| Prop | 类型 | 说明 |
-| ---- | ---- | ---- |
+| 属性 | 类型 | 说明 |
+| ---- | ---- | ----- |
 | `onSubmit` | `(data) => Promise<void> \| void` | 表单提交处理函数 |
-| `loading` | `boolean` | 禁用表单并显示加载进度。可选——见下文 |
+| `loading` | `boolean` | 禁用表单并显示进度指示。可选——详见下文 |
 | `disabled` | `boolean` | 禁用表单 |
 | `schema` | `z.ZodSchema` | 覆盖内置的 Zod 校验规则 |
-| `labels` | 按字段覆盖的标签 | 国际化（i18n）或文案自定义 |
+| `labels` | 按字段覆盖的标签映射 | 国际化 / 文案自定义 |
 | `sx` | `SxProps<Theme>` | 表单外层容器样式 |
 | `slotProps` | `{ wrapper, submitButton, textField }` | MUI 插槽属性覆盖 |
 
-这些表单内部基于 react-hook-form + Zod 构建——因此开箱即带有邮箱校验和字段级错误提示。
+这些表单内部使用 react-hook-form + Zod，因此开箱即带有邮箱格式校验和字段级错误提示。
 
-**你无需传入 `loading` 来防止重复提交。**
-表单会自动 `await` 你的 `onSubmit` 并回退使用 react-hook-form 自身的 `isSubmitting` 状态，因此在 Promise 处于待定（pending）状态期间所有控件都会被禁用。仅当*父组件*持有表单无法感知的待定状态时才需传入 `loading`——例如登录后触发跳转的场景，此时按钮需要在 `onSubmit` 完成之后仍保持禁用。
+**无需传入 `loading` 即可防止重复提交。**表单会等待你的 `onSubmit` 执行，并自动回退使用 react-hook-form 自身的 `isSubmitting` 状态，因此在 Promise 处于待定（pending）状态期间，所有控件都会保持禁用。仅当*父组件*持有表单无法感知的待定状态时才需要传入 `loading`——例如登录后执行页面跳转时，需要让按钮在 `onSubmit` 完成后继续保持禁用。
 
-**来自 `onSubmit` 的错误消息会经过脱敏处理后展示。** 异常（rejection）会被捕获并在表单上方渲染其错误消息，除非该消息看起来包含内部信息——例如堆栈帧、errno 错误码、SQL 片段、文件路径或泄露的凭据值。该检测针对*值*进行匹配，因此像“Password must contain at least 2 digits”和“Reset token expired”这样的提示会展示给用户；而 `password=hunter2` 或 JWT 令牌则会被拦截。
+**来自 `onSubmit` 的错误消息会经过脱敏处理后显示。**表单会捕获抛出的异常（rejection）并将其消息渲染在表单上方，除非消息看起来包含内部信息——如堆栈帧、errno 错误码、SQL 片段、文件路径或泄露的凭据值。该机制会匹配*具体的值*，因此“Password must contain at least 2 digits”和“Reset token expired”会展示给用户，而 `password=hunter2` 和 JWT 则会被过滤掉。
 
-### 各表单专属 Props {#per-form-props}
+### 各表单专属属性 {#per-form-props}
 
-| 表单 | Prop | 说明 |
-| ---- | ---- | ---- |
+| 表单 | 属性 | 说明 |
+| ---- | ---- | ----- |
 | Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
 | Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | |
 | Register / ResetPassword | `minPasswordLength` | 传入内置校验 schema |
 | ForgotPassword | `onBackToLogin` | |
-| VerifyCode | `codeLength` | 默认为 6 |
-| VerifyCode | `onResendCode`, `resendCooldown` | 重新发送按钮再次启用的冷却秒数（默认 60） |
+| VerifyCode | `codeLength` | 默认值为 6 |
+| VerifyCode | `onResendCode`, `resendCooldown` | 重新启用“重新发送”按钮前的等待秒数（默认 60） |
 
-在首个请求尚未完成时，重新发送操作会被保护以防止二次点击，因此双击只会发送一次验证码而非两次——这在存在限流保护的接口上尤为重要，因为第二次请求往往会导致用户正在完成的流程被锁定。
+“重新发送”按钮在首次请求尚未完成前会拦截二次点击，因此双击也只会发送一次验证码而非两次——这在存在限流（rate-limit）的接口上尤为重要，否则第二次请求很可能会直接锁定用户正在完成的验证流程。
 
 ### 路由守卫 {#route-guards}
 
-该区块还导出了可组合的路由守卫（每个守卫均接收一个 `useAuth` Hook，以便接入你自己的认证状态存储）：
+该区块还导出了可组合的路由守卫（每个守卫都接收一个 `useAuth` hook，便于你接入自己的身份验证状态管理）：
 
 ```tsx
 import { AuthGuard, GuestGuard, RoleBasedGuard }
@@ -109,11 +108,11 @@ import { AuthGuard, GuestGuard, RoleBasedGuard }
 </RoleBasedGuard>
 ```
 
-此外还导出了 `hasRole` / `hasPermission` / `createConditionalRender` 辅助函数，用于内联权限判断。
+同时还导出了 `hasRole` / `hasPermission` / `createConditionalRender` 辅助函数，用于内联权限判断。
 
 ## `<DashboardBlock>` — 可折叠内容面板 {#dashboardblock--collapsible-content-panel}
 
-当你需要一个独立于相邻区域进行加载、报错或折叠的带标题区块时，可以使用 `DashboardBlock`。只需传入主体内容，并将次要操作放入 `actions` 中即可。
+当需要一个独立于相邻区块进行加载、报错或折叠的带标题区域时，可使用 `DashboardBlock`。只需提供主体内容，并将次级操作放入 `actions` 插槽即可。
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -140,29 +139,29 @@ function RequestsPanel({ count, loading, onRefresh }: {
 
 <PrismExample example="dashboard-block" deferred="true" hydrate="visible" locale="zh" />
 
-| Prop | 类型 | 用途 |
-| ---- | ---- | ---- |
-| `title` / `subtitle` | `string` | 标题文本 |
+| 属性 | 类型 | 用途 |
+| ---- | ---- | ------- |
+| `title` / `subtitle` | `string` | 标题栏文本 |
 | `icon` | `ReactNode` | 标题前置图标 |
-| `actions` | `ReactNode` | 右上角标题栏操作插槽 |
+| `actions` | `ReactNode` | 标题栏右上角操作插槽 |
 | `children` | `ReactNode` | 面板主体内容 |
 | `footer` | `ReactNode` | 底部插槽 |
-| `variant` / `size` | `DashboardBlockVariant` / `…Size` | 视觉风格与尺寸 |
+| `variant` / `size` | `DashboardBlockVariant` / `…Size` | 视觉样式 |
 | `loading` | `boolean` | 显示加载骨架屏 |
 | `error` | `boolean` | 显示错误状态（`errorConfig`） |
 | `collapsible` | `boolean` | 启用折叠控制；默认为 `false` |
 | `defaultCollapsed` | `boolean` | 非受控区块的初始折叠状态 |
-| `mountOnEnter` | `boolean` | 首次展开时才挂载内容，并在后续折叠时保留其状态 |
-| `slotProps.header.headingComponent` | `h1` 至 `h6` | 独立于视觉尺寸选择语义化标题层级 |
-| `collapsed` / `onCollapseChange` | `boolean` / 回调函数 | 受控折叠状态及变更请求回调 |
+| `mountOnEnter` | `boolean` | 首次展开时才挂载内容，并在后续折叠时保留状态 |
+| `slotProps.header.headingComponent` | `h1` 到 `h6` | 独立于视觉尺寸指定语义化标题层级 |
+| `collapsed` / `onCollapseChange` | `boolean` / 回调函数 | 受控折叠状态与状态变更请求回调 |
 
-从 Prism 0.4.13 起，标题与折叠箭头共同组成一个按钮。点击任意一处、轻触标题行，或使用 Tab 键聚焦后按 Enter 或 Space 即可切换折叠。随后按 Tab 键将聚焦至诸如**刷新**等次要操作按钮，点击这些按钮会保持面板当前折叠状态不变。屏幕阅读器会播报标题与展开状态。同一版本还新增了 `mountOnEnter` 和 `slotProps.header.headingComponent`。
+从 Prism 0.4.13 起，标题与折叠箭头共同构成一个按钮。点击其中任意一处、轻触标题行，或通过 Tab 键聚焦后按 Enter 或 Space 均可切换折叠状态。继续按 Tab 键则会聚焦到次级操作（例如 **Refresh**），触发这些操作会保持面板当前的展开/折叠状态不变。屏幕阅读器会播报标题和当前的展开状态。同一版本还新增了 `mountOnEnter` 和 `slotProps.header.headingComponent`。
 
-同时导出了 `DashboardBlockHeader`、`DashboardBlockContent` 和 `DashboardBlockFooter` 用于完全自定义的组合，以及用于驱动折叠/加载状态的 `useDashboardBlock`。
+此外还导出了 `DashboardBlockHeader`、`DashboardBlockContent` 和 `DashboardBlockFooter` 用于完全自定义的组合，以及 `useDashboardBlock` 来驱动折叠与加载状态。
 
-能力（capability）与状态（state）相互独立：若未启用 `collapsible`，即便传入了折叠状态，区块仍会保持展开、不渲染折叠按钮且忽略上下文中的折叠操作。自定义头部组件通过 `useDashboardBlockContext` 读取同一个 `collapsible` 标志。启用折叠的区块会收起其完整的主体内容，包括加载中、错误及空状态；其标题栏则始终保持可用。
+折叠能力与折叠状态是相互独立的：如果不设置 `collapsible`，即使传入了折叠状态，区块仍会保持展开、不会渲染折叠按钮，并忽略来自上下文的折叠操作。自定义标题栏会从 `useDashboardBlockContext` 中读取相同的 `collapsible` 标志。启用折叠的区块会收起其完整的主体区域（包括加载、错误和空状态），而标题栏始终保持可见可用。
 
-使用 `defaultCollapsed` 管理内部状态，或将 `collapsed` 与 `onCollapseChange` 配对使用以由调用方控制状态。无论处于哪种模式，该回调都会上报折叠状态变更请求。公共 Hook 会返回状态 Props，因此展开透传这些 Props 时请显式开启折叠能力：
+使用 `defaultCollapsed` 可由组件内部管理状态；将 `collapsed` 与 `onCollapseChange` 配对使用则可将状态交由调用方管理。在这两种模式下，回调函数都会上报请求变更的状态。由于公共 hook 只提供状态属性，在展开传入这些属性时需显式启用折叠能力：
 
 ```tsx
 import { DashboardBlock, useDashboardBlock } from '@omnitron-dev/prism/blocks';
@@ -177,11 +176,11 @@ function ActivityPanel() {
 }
 ```
 
-外部控件可以调用该 Hook 提供的 `actions.expand()`、`actions.collapse()` 和 `actions.toggleCollapse()` 来更新同一个受控状态。
+外部控件可以调用该 hook 返回的 `actions.expand()`、`actions.collapse()` 和 `actions.toggleCollapse()` 来更新同一份受控状态。
 
 ## `<DataGridBlock>` — 可筛选 / 可排序 / 可分页表格 {#datagridblock--filterable--sortable--paginated-table}
 
-使用最广泛的区块。它封装了 **MUI X DataGrid**，并在统一的 Prop API 背后集成了工具栏、行操作、行选择以及空状态/错误状态。列配置采用标准的 MUI `GridColDef`，行数据则通过 `rows` Prop 直接传入：
+这是最常用的区块。它封装了 **MUI X DataGrid**，并在单一属性 API 背后集成了工具栏、行操作、行选择以及空状态/错误状态。列配置使用 MUI 的 `GridColDef`，行数据则直接通过 `rows` 属性传入：
 
 ```tsx
 import { DataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -200,7 +199,7 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
         { field: 'status', headerName: 'Status',
           renderCell: (p) => <StatusChip status={p.value} /> },
         { field: 'createdAt', headerName: 'Created',
-          renderCell: (p) => <DateCell value={p.value} /> },
+          renderCell: (p) => <span>{fDate(p.value)}</span> },
       ]}
       onRowClick={(params) => navigate(`/users/${params.id}`)}
       rowActions={[
@@ -228,13 +227,13 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
 
 <PrismExample example="data-grid-block" deferred="true" hydrate="visible" locale="zh" />
 
-### 列定义 {#columns}
+### 列配置 {#columns}
 
-列定义即为标准的 MUI X `GridColDef`——包含 `field`、`headerName`、`flex` / `width`、`sortable`、`renderCell`、`valueGetter` 等（而非自造的 `ColumnDef`）。列可见性可通过 `columnVisibilityModel` / `onColumnVisibilityChange` 或工具栏的 `columnVisibility` 切换器进行控制。
+列配置即标准的 MUI X `GridColDef`——支持 `field`、`headerName`、`flex` / `width`、`sortable`、`renderCell`、`valueGetter` 等属性（而非自定义的 `ColumnDef`）。列可见性可通过 `columnVisibilityModel` / `onColumnVisibilityChange` 受控管理，也可通过工具栏的 `columnVisibility` 切换器控制。`<DataGridBlock>` 内部的自定义工具栏或插槽子组件可以通过 `@omnitron-dev/prism/blocks` 中的 `useDataGridBlockContext()` 读取表格状态。
 
 ### 行操作 {#row-actions}
 
-`rowActions` 渲染在每行的操作菜单中——每一项带有唯一键，并在点击时接收当前行数据与事件对象：
+`rowActions` 会渲染为每行的操作菜单——每项都有唯一键值，并在回调中接收该行数据与事件对象：
 
 ```tsx
 rowActions={[
@@ -248,7 +247,7 @@ rowActions={[
 ]}
 ```
 
-操作项支持 `disabled` / `hidden`（布尔值或 `(row) => boolean`）、`color` 以及 `divider`。（没有内置的 `confirm` 字段——请在 `onClick` 中自行打开 `<ConfirmDialog>`。）
+操作项支持 `disabled` / `hidden`（布尔值或 `(row) => boolean`）、`color` 以及 `divider`。（没有内置的 `confirm` 字段——如需二次确认，请在 `onClick` 中自行打开 `<ConfirmDialog>`。）
 
 ### 选择与批量操作 {#selection--bulk-operations}
 
@@ -260,7 +259,7 @@ rowActions={[
 />
 ```
 
-`onSelectionChange` 会回调 MUI 的 `GridRowSelectionModel`；你可以基于该选中集合驱动自己的批量操作栏。
+`onSelectionChange` 会返回 MUI 的 `GridRowSelectionModel`；你可以基于该选中结果驱动自己的批量操作栏。
 
 ### 工具栏配置 {#toolbar-config}
 
@@ -279,7 +278,7 @@ interface DataGridToolbarConfig {
 
 ### 服务端数据 — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
-对于由服务端驱动的分页、排序与筛选，可使用 `useDataGridBlock` Hook：传入一个 `fetcher` 函数并将返回结果展开到区块组件上（服务端分页模式）：
+对于由服务端驱动的分页、排序与筛选，请使用 `useDataGridBlock` hook：传入一个 `fetcher`，并将其返回值展开到区块上（服务端分页模式）：
 
 ```tsx
 import { DataGridBlock, useDataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -310,20 +309,20 @@ function UsersPage() {
 }
 ```
 
-工具栏会将空格分隔的搜索词应用到 `filterModel.quickFilterValues`。客户端表格会在防抖窗口结束后立即对行数据进行过滤；服务端表格则会将相同的搜索词传递给 `fetcher`，同时提供拼接后的文本 `quickFilterValue`。请将请求的 `signal` 透传给你的 HTTP 客户端，以便取消已被取代的旧请求。即使服务端较晚才完成旧请求的响应，表格也只会展示最新一次请求的响应结果。按 Esc 键可清空搜索框。传入 `toolbar={{ show: false }}` 可隐藏工具栏。
+工具栏会将以空格分隔的搜索词应用到 `filterModel.quickFilterValues`。客户端表格会在防抖窗口结束后立即筛选行数据；服务端表格则会将相同的搜索词传递给 `fetcher`，同时提供拼接后的文本 `quickFilterValue`。请将请求的 `signal` 转发给你的 HTTP 客户端，以取消已被新请求替代的旧请求。即使旧请求在服务端较晚完成，表格也只会展示最新一次请求的结果。按 Escape 键可清空搜索。传入 `toolbar={{ show: false }}` 可隐藏工具栏。
 
-该 Hook 还会返回 `refresh()` 和 `reset()` 方法。对于客户端数据，只需传入完整的 `rows` 数组并使用默认的分页模式（`'client'`）即可。
+该 hook 还会返回 `refresh()` 和 `reset()`。对于客户端数据，只需传入完整的 `rows` 数组并使用默认的分页模式（`'client'`）即可。
 
 ## 何时使用区块 vs 自行组合组件 {#when-to-use-a-block-vs-compose-your-own}
 
-| 何时选用区块…… | 何时自行组合组件…… |
-| -------------- | ------------------ |
-| 页面符合标准交互模式 | 布局与标准模板不同 |
+| 适合使用区块的场景… | 适合自行组合组件的场景… |
+| ----------------------- | ------------------------ |
+| 页面符合标准交互模式 | 布局与模板存在差异 |
 | 希望在多个相似页面间保持一致性 | 页面具有高度独特性 |
-| 迭代速度比精细控制更重要 | 像素级精准控制比开发速度更重要 |
-| 正在构建管理后台 / 运维控制台界面 | 正在构建营销 / 产品宣传页面 |
+| 迭代速度比精细控制更重要 | 像素级控制比开发速度更重要 |
+| 正在构建管理后台 / 运维操作界面 | 正在构建营销页 / 宣传展示页 |
 
-区块本身就是基于公共组件与 Hook 组合而成的，因此退回底层组装的成本很低。如果 `<DataGridBlock>` 无法满足需求，你可以直接改用 MUI X `<DataGrid>`（或 `<FilterToolbar>` 搭配 Prism 的 `<Table>`），而无需改动页面的其余部分。
+区块本身就是由公共组件与 hook 组合而成的，因此退回到自定义组合的成本很低。如果 `<DataGridBlock>` 无法满足需求，你可以直接退回到 MUI X `<DataGrid>`（或 `<FilterToolbar>` + Prism `<Table>`），而无需改动页面的其余部分。
 
 ## 子路径导入 {#subpath-imports}
 
@@ -331,9 +330,9 @@ function UsersPage() {
 import { AuthBlock, DashboardBlock, DataGridBlock } from '@omnitron-dev/prism/blocks';
 ```
 
-## 仅含守卫的入口 {#guard-only-entry-point}
+## 仅含路由守卫的入口点 {#guard-only-entry-point}
 
-当你只需要路由守卫而不想引入表单或布局依赖时，请使用 `@omnitron-dev/prism/auth`：
+当你只需要路由守卫而不需要表单或布局依赖时，可以使用 `@omnitron-dev/prism/auth`：
 
 ```tsx
 import { RoleBasedGuard, hasPermission, type AuthState } from '@omnitron-dev/prism/auth';
@@ -349,12 +348,12 @@ function TerminalArea() {
 }
 ```
 
-该入口导出 `AuthGuard`、`GuestGuard`、`RoleBasedGuard`、`hasRole`、`hasPermission`、`createConditionalRender` 及其相关类型。这些守卫与路由实现无关，只需传入由应用会话与当前服务端策略支持的认证 Hook 即可。`RoleBasedGuard` 会在渲染期间评估权限，因此即使在 Effect 更新状态的过程中，权限已被撤销的子组件也不会在过期渲染中闪现。UI 守卫永远不能替代后端鉴权。
+该入口导出 `AuthGuard`、`GuestGuard`、`RoleBasedGuard`、`hasRole`、`hasPermission`、`createConditionalRender` 及其类型定义。路由守卫与路由库解耦。请提供一个由应用会话和当前服务端策略支持的身份验证 hook。`RoleBasedGuard` 会在渲染期间评估权限授予情况，从而避免在 effect 更新状态前的陈旧渲染中意外展示已被撤销权限的子组件。UI 守卫永远不能替代后端鉴权。
 
-Omnitron 将此入口与[基于 RPC 派生的能力（capabilities）](../../omnitron/access.md)配合使用，从而在 Console 与 CLI 中保持一致的角色策略。
+Omnitron 将此入口与[基于 RPC 派生的能力](../../omnitron/access.md)配合使用，从而在 Console 与 CLI 中保持一致的角色策略。
 
 ## 另请参阅 {#see-also}
 
-- [组件目录](./components.md) — 构成区块的基础组件
-- [布局](./layouts.md) — 承载区块的外壳容器
+- [组件目录](./components.md) — 区块的底层构成元素
+- [布局](./layouts.md) — 承载区块的页面外壳
 - [表单](./forms.md) — `<AuthBlock>` 所使用的底层原语

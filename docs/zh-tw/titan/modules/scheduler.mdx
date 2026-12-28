@@ -2,28 +2,28 @@
 id: "zh-tw/titan/modules/scheduler"
 slug: "/zh-tw/docs/titan/modules/scheduler"
 title: "titan-scheduler 排程器"
-description: "排程 Cron、固定間隔與一次性工作，並檢視其執行與停止狀態。"
+description: "排程 Cron、固定間隔與一次性工作，並檢視其執行與停止方式。"
 locale: "zh-tw"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "6a45e2e5458d6875"
+canonicalSha256: "8303376d483c0053"
 ---
 
 # titan-scheduler 排程器 {#titan-scheduler}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-scheduler</span>
 
-提供 Cron、固定間隔（interval）與逾時（timeout）工作排程功能，支援自動探索裝飾方法、可插拔的持久化層（記憶體 / Redis / 資料庫）、選用的分散式協調、個別工作的重試與退避機制、並行數量限制、監聽器模式，以及感知生命週期的優雅關機。
+支援自動探索裝飾器方法、可插拔持久化儲存（記憶體／Redis／資料庫）、選用分散式協調、個別工作重試與退避機制、並行數量限制、監聽器模式，以及具備生命週期感知的優雅關閉之 Cron、固定間隔與逾時工作排程系統。
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
 ```
 
-## 適用場景 {#when-you-need-it}
+## 適用情境 {#when-you-need-it}
 
-- **週期性背景作業。** Cron 風格的清理任務、每小時報表、夜間彙總計算。
-- **固定間隔輪詢。** 每 N 秒輪詢一次外部系統。
-- **延遲動作。** 在註冊後經過 N 毫秒執行一次性的計時器任務。
-- **分散式工作。** 需要「恰好執行一次」的多 Pod 叢集環境（可搭配 [`titan-lock`](./lock.mdx) 或內建的分散式協調機制）。
+- **週期性背景工作。** Cron 風格的清理任務、每小時報表、每日夜間彙總作業。
+- **固定間隔輪詢。** 每隔 N 秒輪詢一次外部系統。
+- **延遲動作。** 在註冊後延遲 N 毫秒排程一次性計時器。
+- **分散式工作。** 在多 Pod 叢集中需要確保「精確執行一次」（可搭配 [`titan-lock`](./lock.mdx) 或內建的分散式協調機制）。
 
 ## 快速開始 {#quickstart}
 
@@ -70,11 +70,14 @@ class TasksService {
 }
 ```
 
-探索服務會在 `onInit` 階段找出帶有裝飾器的方法，並將它們註冊至排程器。
+探索服務會在 `onInit` 階段找出帶有裝飾器的方法，並將其註冊到排程器中。
 
 ### 非同步設定 {#async-configuration}
 
 ```typescript
+import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
+import { RedisPersistenceProvider } from '@omnitron-dev/titan-scheduler/persistence';
+
 SchedulerModule.forRootAsync({
   imports: [ConfigModule],
   useFactory: (config: ConfigService) => ({
@@ -86,32 +89,35 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-若需要分散式（多節點）排程，請同時提供 `lockProvider` — 詳見下方的[分散式協調](#distributed-coordination)。
+持久化提供者位於 `@omnitron-dev/titan-scheduler/persistence` 底下。
+套件根目錄亦匯出了 `SchedulerMetricsService`、`SCHEDULER_EVENTS` 與 `DEFAULT_SCHEDULER_CONFIG`，用於整合排程器遙測與事件監聽器。
+
+若要進行分散式（多節點）排程，請一併提供 `lockProvider` —— 詳見下方的[分散式協調](#distributed-coordination)。
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
 
-| 選項                | 型別                                                                          | 預設值        |
-| ------------------- | ----------------------------------------------------------------------------- | ------------- |
-| `enabled`           | `boolean`                                                                     | `true`        |
-| `timezone`          | `string`                                                                      | —             |
-| `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
-| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
-| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
-| `retry`             | `IRetryOptions` — 全域重試策略                                                | —             |
-| `maxConcurrent`     | `number`                                                                      | —             |
-| `queueSize`         | `number`                                                                      | —             |
-| `queueTimeout`      | `number`（毫秒）                                                              | —             |
-| `debug`             | `boolean`                                                                     | —             |
-| `shutdownTimeout`   | `number`（毫秒）— 寬限時間視窗                                                | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }`                                                          | —             |
-| `listeners`         | `IJobListener[]` — 全域監聽器                                                 | —             |
-| `lockProvider`      | `ISchedulerLockProvider` — 當 `distributed.enabled` 啟用時必填（SC-1）        | —             |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 覆寫內建的提供者                    | —             |
+| 選項 | 型別 | 預設值 |
+| --- | --- | --- |
+| `enabled` | `boolean` | `true` |
+| `timezone` | `string` | — |
+| `persistence` | `{ enabled, provider?, options? }` | — |
+| `metrics` | `{ enabled, interval?, includeDetails? }` | — |
+| `distributed` | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }` | — |
+| `retry` | `IRetryOptions` — 全域重試策略 | — |
+| `maxConcurrent` | `number` | — |
+| `queueSize` | `number` | — |
+| `queueTimeout` | `number` (ms) | — |
+| `debug` | `boolean` | — |
+| `shutdownTimeout` | `number` (ms) — 寬限時間窗口 | `30_000` |
+| `healthCheck` | `{ enabled, path? }` | — |
+| `listeners` | `IJobListener[]` — 全域監聽器 | — |
+| `lockProvider` | `ISchedulerLockProvider` — 當 `distributed.enabled` 為真時必填（SC-1） | — |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 覆寫內建提供者 | — |
 
-在關機期間，排程器會停止發出觸發計時（tick），並向執行中的工作發送訊號。
-排隊中的工作與待處理的重試會在不啟動新處理常式的情況下結束。
-需要進行清理收尾的處理常式會獲得 `shutdownTimeout` 剩餘的時間。
-將其設為零則會立即返回。忽略取消訊號的處理常式，在該期限屆滿時可能仍處於執行狀態。`maxConcurrent` 與 `queueSize` 皆會限制接收量；當佇列已滿時，將會拒絕新的工作。
+在關閉期間，排程器會停止發出計時訊號，並通知執行中的工作。
+已排入佇列的工作與等待重試的任務會直接結算，不再啟動新的處理函式。
+需要進行清理收尾的處理函式會取得剩餘的 `shutdownTimeout` 時間。
+設為 0 則代表立即返回。若處理函式忽略取消訊號，在期限屆滿時可能仍在執行。`maxConcurrent` 與 `queueSize` 皆會限制任務准入；當佇列已滿時，將會拒絕新的工作。
 
 ## 裝飾器 {#decorators}
 
@@ -127,14 +133,14 @@ async refresh() { /* … */ }
 
 選項：
 
-| 欄位            | 型別                              |
-| --------------- | --------------------------------- |
-| `timezone?`     | `string`                          |
-| `utcOffset?`    | `number`                          |
-| `startTime?`    | `Date \| string`                  |
-| `endTime?`      | `Date \| string`                  |
-| `immediate?`    | `boolean` — 啟動時立即執行一次    |
-| （以及 `IBaseJobOptions` — 請見下方說明） | |
+| 欄位 | 型別 |
+| --- | --- |
+| `timezone?` | `string` |
+| `utcOffset?` | `number` |
+| `startTime?` | `Date \| string` |
+| `endTime?` | `Date \| string` |
+| `immediate?` | `boolean` — 啟動時立即執行一次 |
+| （以及 `IBaseJobOptions` — 詳見下方） | |
 
 ### `@Interval(ms, options?)` {#intervalms-options}
 
@@ -152,30 +158,30 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-類別層級的標記；為可選項，但建議加上以提升程式碼清晰度。探索服務會在任何帶有 `@Injectable()` 的類別上找出 `@Cron` / `@Interval` / `@Timeout` 方法。
+類別層級的標記裝飾器；為選用項目，但建議加上以維持程式碼清晰度。探索服務會在任何帶有 `@Injectable()` 的類別上尋找 `@Cron`／`@Interval`／`@Timeout` 方法。
 
-### `IBaseJobOptions` — 所有工作類型共用的選項 {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` — 所有工作類型共用選項 {#ibasejoboptions--shared-across-all-job-types}
 
-| 欄位              | 型別                                                                  |
-| ----------------- | --------------------------------------------------------------------- |
-| `name?`           | `string` — 明確指定工作名稱                                           |
-| `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
-| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
-| `onError?`        | `(error: Error) => void \| Promise<void>`                             |
-| `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
-| `disabled?`       | `boolean` — 不自動啟動                                                |
-| `timeout?`        | `number`（毫秒）— 最長執行時間                                        |
-| `persist?`        | `boolean` — 儲存至持久化提供者                                        |
-| `metadata?`       | `Record<string, any>`                                                 |
-| `preventOverlap?` | `boolean` — 拒絕同一工作的並行執行                                    |
+| 欄位 | 型別 |
+| --- | --- |
+| `name?` | `string` — 明確指定工作名稱 |
+| `priority?` | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE` |
+| `retry?` | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }` |
+| `onError?` | `(error: Error) => void \| Promise<void>` |
+| `onSuccess?` | `(result: any) => void \| Promise<void>` |
+| `disabled?` | `boolean` — 不自動啟動 |
+| `timeout?` | `number` (ms) — 最長執行時間 |
+| `persist?` | `boolean` — 儲存至持久化提供者 |
+| `metadata?` | `Record<string, any>` |
+| `preventOverlap?` | `boolean` — 拒絕同一工作的並行執行 |
 
-### 註冊失敗的工作會中止啟動 {#a-job-that-fails-to-register-stops-the-boot}
+### 註冊失敗的工作會中止啟動流程 {#a-job-that-fails-to-register-stops-the-boot}
 
-`disabled: true` 是讓工作悄然缺席的唯一方式，而它之所以悄然略過是因為您明確要求如此。
+`disabled: true` 是工作能無聲缺席的唯一方式，而它之所以無聲，是因為這是您明確要求的設定。
 
-其他所有註冊失敗現在都會在啟動時拋出例外，而非直接捨棄該工作。最常見的情況是名稱衝突：當兩個定義宣告相同的名稱時，`registerJob` 會拋出衝突錯誤 — `Job with this name already exists: <name>` — 過去失敗的一方會被直接丟棄且不留下任何紀錄，導致應用程式回報啟動成功，直到您發現某個夜間任務從未執行過才察覺異狀。請為工作指定不同的 `name`，或省略 `name` 讓系統自動推導。
+現在所有其他的註冊失敗都會在啟動時擲出錯誤，而不會默默捨棄該工作。最常見的情況是名稱衝突：當兩個定義宣告相同的名稱時，`registerJob` 會擲出衝突錯誤 —— `Job with this name already exists: <name>`；在過去，較後註冊的定義會被直接捨棄且不會記錄任何日誌，應用程式仍會回報啟動成功，直到您發現某項夜間排程任務根本沒執行時才察覺問題。請為工作指定不同的 `name`，或省略 `name` 讓系統自動推導。
 
-這與模組在其他地方處理「若不報錯就會悄然出錯」的組態方式一致：當未提供鎖定提供者時，`onStart` 會拒絕進入分散式模式，而不是放任每個執行個體都執行所有工作。
+這與此模組在其他地方處理「可能默默出錯的設定」之原則一致：`onStart` 在未提供鎖定提供者時會拒絕進入分散式模式，而不是放任每個執行個體重複觸發所有工作。
 
 ## `CronExpression` 列舉 {#cronexpression-enum}
 
@@ -194,7 +200,7 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 ## `SchedulerService` {#schedulerservice}
 
-大多數工作都是透過上述裝飾器以宣告式方式註冊。若要在執行時期**動態**註冊工作，請注入此服務並使用 `addCronJob` / `addInterval` / `addTimeout` — 每個方法都接收 `name`、排程模式、處理常式以及選用的工作選項：
+大多數工作都會透過上述的裝飾器以宣告方式註冊。若要在執行時期**動態**註冊工作，請注入此服務並使用 `addCronJob`／`addInterval`／`addTimeout` —— 每個方法皆接收 `name`、排程模式、處理函式以及選用的工作選項：
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -215,29 +221,29 @@ class JobsService {
 }
 ```
 
-| 方法                                                         | 用途                                             |
-| ------------------------------------------------------------ | ------------------------------------------------ |
-| `addCronJob(name, expression, handler, options?)`            | 動態註冊並排程 Cron 工作                         |
-| `addInterval(name, ms, handler, options?)`                   | 註冊並排程固定間隔工作                           |
-| `addTimeout(name, ms, handler, options?)`                    | 註冊並排程一次性逾時工作                         |
-| `triggerJob(name)`                                           | 立即執行工作（略過分散式鎖定）                   |
-| `stopJob(name)` / `startJob(name)`                           | 依名稱停止（暫停）／重新排程工作                 |
-| `deleteJob(name)`                                            | 停止並移除工作（及其持久化紀錄）                 |
-| `getJob(name)`                                               | 依名稱查詢單一工作                               |
-| `getAllJobs()`                                               | 取得所有已註冊的工作                             |
-| `findJobs(filter)`                                           | 篩選工作（`IJobFilterOptions`）                  |
-| `getMetrics()`                                               | 排程器指標（`ISchedulerMetrics \| null`）        |
-| `isRunning()`                                                | 排程器是否已啟動                                 |
+| 方法 | 用途 |
+| --- | --- |
+| `addCronJob(name, expression, handler, options?)` | 動態註冊並排程 Cron 工作 |
+| `addInterval(name, ms, handler, options?)` | 註冊並排程固定間隔工作 |
+| `addTimeout(name, ms, handler, options?)` | 註冊並排程一次性逾時工作 |
+| `triggerJob(name)` | 立即執行工作（略過分散式鎖定） |
+| `stopJob(name)` / `startJob(name)` | 依名稱停止（暫停）／重新排程工作 |
+| `deleteJob(name)` | 停止並移除工作（及其持久化紀錄） |
+| `getJob(name)` | 依名稱查詢單一工作 |
+| `getAllJobs()` | 取得所有已註冊的工作 |
+| `findJobs(filter)` | 篩選工作（`IJobFilterOptions`） |
+| `getMetrics()` | 取得排程器指標（`ISchedulerMetrics \| null`） |
+| `isRunning()` | 檢查排程器是否已啟動 |
 
-> 工作是以**名稱**（name）而非不透明 ID 作為鍵值。生命週期（`onInit` / `onStart` / `onStop`）是由框架驅動 — 對於以裝飾器定義的工作，您極少需要自行呼叫這些方法。
+> 工作是以**名稱（name）**作為鍵值，而非不透明 ID。生命週期（`onInit`／`onStart`／`onStop`）由框架自動驅動 —— 對於透過裝飾器定義的工作，您極少需要自行呼叫這些方法。
 
 ## 持久化提供者 {#persistence-providers}
 
-| 提供者類別                      | 持久化方式                                   |
-| ------------------------------- | -------------------------------------------- |
-| `InMemoryPersistenceProvider`   | 預設 — 在記憶體中保留每個工作最近 100 次執行紀錄 |
-| `RedisPersistenceProvider`      | 以 Redis 為基礎的工作與執行紀錄儲存；重啟後仍可保留 |
-| `DatabasePersistenceProvider`   | 以 SQL 為基礎；具耐久性與交易式的歷史紀錄    |
+| 提供者類別 | 持久化機制 |
+| --- | --- |
+| `InMemoryPersistenceProvider` | 預設值 —— 在記憶體中保留每個工作最近 100 次執行紀錄 |
+| `RedisPersistenceProvider` | 以 Redis 為後端的工作與執行紀錄儲存；重啟後仍可保留 |
+| `DatabasePersistenceProvider` | 以 SQL 為後端；具備持久性與交易式歷史紀錄 |
 
 實作 `IPersistenceProvider`：
 
@@ -255,13 +261,13 @@ interface IPersistenceProvider {
 
 ## 分散式協調 {#distributed-coordination}
 
-對於多 Pod 部署，有兩種做法：
+針對多 Pod 部署環境，提供兩種實作途徑：
 
 ### A) 模組層級分散式設定（SC-1） {#a-module-level-distributed-config-sc-1}
 
-當 `distributed.enabled` 為 `true` 時，排程器在每次排程觸發前都會取得一個針對該次觸發時間視窗的鎖定，使特定一次觸發**恰好只在一個**節點上執行；其他節點則會略過。這需要一個**鎖定提供者**（lock provider）— 也就是實作 `ISchedulerLockProvider`（`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`）的物件。請將其作為 `lockProvider` 模組選項傳入（或註冊至 `SCHEDULER_LOCK_TOKEN`）。`titan-lock` 的 `DistributedLockService` 在結構上相容，可直接搭配使用。
+當 `distributed.enabled` 為 `true` 時，排程器會在每次排程觸發前取得一個針對該觸發時間窗口的鎖定，使該次觸發只會在**單一節點**上執行，其餘節點則會略過。這需要一個**鎖定提供者** —— 即實作 `ISchedulerLockProvider`（`acquireLock(key, ttlMs)`／`releaseLock(key, lockId)`）的物件。請將其作為模組選項 `lockProvider` 傳入（或註冊至 `SCHEDULER_LOCK_TOKEN`）。titan-lock 的 `DistributedLockService` 在結構上完全相容，可直接搭配使用。
 
-> **快速失敗（Fail-fast）。** 若 `distributed.enabled` 為 true 但未接上任何鎖定提供者，排程器會在啟動時拋出例外，而非悄然讓每個節點都執行所有工作。
+> **快速失敗（Fail-fast）。** 若 `distributed.enabled` 為 true 但未設定任何鎖定提供者，排程器會在啟動時擲出錯誤，而不會默默讓每個節點都重複執行所有工作。
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -280,9 +286,9 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-`distributed.lockProvider?: 'redis' | 'database'` 欄位僅是一個提示性標籤，用來描述底層儲存的類型；實際的協調作業是由您提供的 `lockProvider` 執行個體負責。排程器會在整個 `lockTTL` 期間持有每次觸發的鎖定，且不會提早釋放（以免時鐘偏移較慢的節點重複執行同一次觸發）。
+`distributed.lockProvider?: 'redis' | 'database'` 欄位僅作為描述底層儲存類型的提示標籤；實際的協調作業是由您提供的 `lockProvider` 執行個體負責執行。排程器會在整個 `lockTTL` 期間內持有每次觸發的鎖定，且不會提前釋放（藉此避免因時鐘偏移而延遲的節點重新執行同一次觸發）。
 
-### B) 針對單一工作的 `@WithDistributedLock` {#b-per-job-withdistributedlock}
+### B) 單一工作層級 `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
 ```typescript
 import { WithDistributedLock } from '@omnitron-dev/titan-lock';
@@ -292,7 +298,7 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-針對單一工作的鎖定能提供更細緻的控制（僅受裝飾的工作會進行協調，且方法一返回便會立即釋放鎖定）；而模組層級的協調（A）則會一次涵蓋**所有**工作，並在整個 `lockTTL` 期間持有每次觸發的鎖定。
+單一工作層級的鎖定能提供更精細的控制（僅對套用裝飾器的工作進行協調，且方法一返回便會立即釋放鎖定）；而模組層級的協調（A）則會一次涵蓋**所有**工作，並在整個 `lockTTL` 期間內持有每次觸發的鎖定。
 
 ## 監聽器 {#listeners}
 
@@ -308,9 +314,9 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-適用於統一的可觀測性（指標、告警、稽核軌跡），無須將遙測相關邏輯耦合至每個工作的主體中。
+適用於統一的可觀測性整合（指標、告警、稽核軌跡），無需將各個工作主體與遙測邏輯耦合。
 
-## 狀態／優先順序列舉 {#status--priority-enums}
+## 狀態與優先順序列舉 {#status--priority-enums}
 
 ```typescript
 // JobStatus is a const-object string union:
@@ -333,9 +339,9 @@ enum JobPriority {
 
 `SchedulerService` 實作了以下生命週期方法：
 
-- `async onInit()` — 載入已持久化的工作、對裝飾方法執行探索，若 `enabled: true` 則自動啟動。
+- `async onInit()` — 載入已持久化的工作、對裝飾器方法執行探索，若 `enabled: true` 則自動啟動。
 - `async onStart()` — 啟用所有已註冊的工作，並發出 `SCHEDULER_STARTED` 事件。
-- `async onStop()` — 停止所有間隔／Cron 工作、最多等待 `shutdownTimeout` 讓執行中的工作完成，並將狀態持久化。
+- `async onStop()` — 停止固定間隔／Cron 排程、最多等待 `shutdownTimeout` 讓執行中的工作完成，並持久化狀態。
 
 ```mermaid
 stateDiagram-v2
@@ -352,29 +358,29 @@ stateDiagram-v2
   FAILED --> PENDING: startJob()
 ```
 
-## 權杖（Tokens） {#tokens}
+## 注入權杖（Tokens） {#tokens}
 
-| 權杖                                  |
-| ------------------------------------- |
-| `SCHEDULER_SERVICE_TOKEN`             |
-| `SCHEDULER_CONFIG_TOKEN`              |
-| `SCHEDULER_REGISTRY_TOKEN`            |
-| `SCHEDULER_EXECUTOR_TOKEN`            |
-| `SCHEDULER_PERSISTENCE_TOKEN`         |
-| `SCHEDULER_METRICS_TOKEN`             |
-| `SCHEDULER_DISCOVERY_TOKEN`           |
-| `SCHEDULER_LISTENERS_TOKEN`           |
-| `SCHEDULER_LOCK_TOKEN`                |
+| 權杖 |
+| --- |
+| `SCHEDULER_SERVICE_TOKEN` |
+| `SCHEDULER_CONFIG_TOKEN` |
+| `SCHEDULER_REGISTRY_TOKEN` |
+| `SCHEDULER_EXECUTOR_TOKEN` |
+| `SCHEDULER_PERSISTENCE_TOKEN` |
+| `SCHEDULER_METRICS_TOKEN` |
+| `SCHEDULER_DISCOVERY_TOKEN` |
+| `SCHEDULER_LISTENERS_TOKEN` |
+| `SCHEDULER_LOCK_TOKEN` |
 
 ## 反模式 {#anti-patterns}
 
-- **執行時間過長但間隔過短的任務。** 若 `@Interval(1_000)` 的任務主體需耗時 5 秒，將會導致任務堆積排隊。請設定 `preventOverlap: true` 或縮短任務主體的執行時間。
-- **使用 Cron 式輪詢來處理低延遲觸發。** Cron 的解析度 ≥1 秒。若需要亞秒級的反應速度，請改用 `titan-events` 或訊息佇列。
-- **在正式環境忘記啟用持久化。** 若未進行持久化，重啟後任務將會遺失。請使用 `RedisPersistenceProvider` 或 `DatabasePersistenceProvider`。
-- **使用分散式協調卻未調校鎖定 TTL。** 鎖定 TTL 必須大於任務最壞情況下的執行時間，否則其他 Pod 可能會在執行中途接手該任務。
+- **短間隔搭配長耗時作業。** `@Interval(1_000)` 若主體需執行 5 秒，將會造成作業排隊堆積。請設定 `preventOverlap: true` 或縮短作業主體的執行時間。
+- **將 Cron 式輪詢用於低延遲觸發。** Cron 的解析度為 ≥1 秒。若需要亞秒級的即時反應，請使用 `titan-events` 或訊息佇列。
+- **在正式環境中遺漏持久化設定。** 若未設定持久化，作業會在重新啟動後遺失。請使用 `RedisPersistenceProvider` 或 `DatabasePersistenceProvider`。
+- **分散式協調未調整鎖定 TTL。** 鎖定 TTL 必須大於作業在最壞情況下的執行時間，否則另一個 Pod 會在執行中途接手該作業。
 
-## 另請參閱 {#see-also}
+## 延伸閱讀 {#see-also}
 
-- [`titan-lock`](./lock.mdx) — 為每個任務搭配 `@WithDistributedLock` 使用
-- [`titan-metrics`](./metrics.mdx) — 若同時載入這兩個模組，會自動收集排程器指標
-- [`titan-health`](./health.mdx) — 提供 `SchedulerHealthIndicator` 進行健康檢查
+- [`titan-lock`](./lock.mdx) — 與 `@WithDistributedLock` 搭配用於每個作業
+- [`titan-metrics`](./metrics.mdx) — 若兩個模組皆已載入，將自動收集排程器指標
+- [`titan-health`](./health.mdx) — 提供 `SchedulerHealthIndicator`

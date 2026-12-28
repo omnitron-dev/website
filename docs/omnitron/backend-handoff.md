@@ -301,6 +301,35 @@ Run `omnitron backend recover` without a checkpoint to restore a crashed backend
 
 A crash during a mutation can leave recovery uncertified. A changed process inventory, including an application restart after the certificate, also requires reconciliation rather than automatic adoption. Use the reported reason and private journal to investigate; do not stop a living owner to make the check pass. If recovery itself is interrupted after preparing its grant, the runtime installation records the explicit handoff checkpoint for `omnitron backend recover /absolute/private/handoff-ID.json`.
 
+Additional targeted recovery and upgrade controls:
+
+- **Certified-candidate rollback:** if a candidate backend already published its
+  own recovery certificate before a final inventory check failed, preview and
+  apply rollback with
+  `omnitron backend recover <checkpoint> --certified-candidate --check` and
+  `--review <sha256>`.
+- **Cold current-state recovery:** after a reviewed writer exits under an
+  `unconfirmed` hold, inspect `omnitron backend installation --recovery`
+  (`userServiceBinding`) and review recovery with
+  `omnitron backend recover --current-state --check` followed by
+  `--review <digest>`.
+- **Guardian checkpoint & pre-checked upgrade:** prepare a guardian replacement
+  from an existing recovery checkpoint with
+  `omnitron backend guardian prepare <runtime> --recovery-checkpoint <file>`,
+  or execute an upgrade bound to a saved check file with
+  `omnitron backend upgrade <dist> --from-check <file>`.
+- **Progress reporting & automated local sync:** set
+  `OMNITRON_UPDATE_PROGRESS=1` to stream newline-delimited progress events on
+  stderr during `omnitron --json runtime update`. For an unchanged local
+  development scope, use `pnpm exec xec update local-auto --status` and
+  `pnpm exec xec update local-auto --commit <SHA> [--dry-run]` (or
+  `pnpm exec xec host-update` for host upgrades).
+- **Studio and Flows rollback compatibility:** before rolling a controller back
+  to an older sealed release, check `shared/controller-journal-formats.json`
+  (`studioProviders: 1`) and drain or fence active Studio team turns, concurrent
+  adapter sessions and peer flow transfers; an older controller that predates a
+  journal format cannot safely reopen newer room or flow transfer records.
+
 The journal does not itself install an OS supervisor or promise recovery from owner/host failure. The unmanaged mode still needs an operator or external controller to invoke recovery after proving the backend is dead.
 
 ## Independent OS supervision {#independent-os-supervision}

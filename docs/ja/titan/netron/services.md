@@ -3,15 +3,15 @@ sidebar_position: 1
 id: "ja/titan/netron/services"
 slug: "/ja/docs/titan/netron/services"
 title: "サービス"
-description: "@Service、@Public、サービス記述子、およびピア。"
+description: "@Service、@Public、サービスディスクリプター、およびピア。"
 locale: "ja"
 canonicalId: "titan/netron/services"
-canonicalSha256: "7f4d298b51d69b57"
+canonicalSha256: "f52fadc8dd30394e"
 ---
 
 # サービス {#services}
 
-Netron サービスは、フレームワークがワイヤ上の名前付きかつバージョン付きの識別子にバインドする TypeScript クラスです。
+Netron サービスは、フレームワークがワイヤ上の名前付き・バージョン付き識別子にバインドする TypeScript クラスです。
 
 ## `@Service('name@version')` {#servicenameversion}
 
@@ -22,9 +22,9 @@ class UsersService {
 }
 ```
 
-識別子は `name@semver` です。これらが一体となってサービスの*公開アイデンティティ*（クライアントが `queryInterface` に渡すもの）を形成します。
+識別子は `name@semver` の形式です。この組み合わせによってサービスの*公開 ID（public identity）*が形成され、クライアントはこれを `queryInterface` に渡します。
 
-バージョンは実装の詳細ではなく、アイデンティティの一部です。`users@1.0.0` と `users@2.0.0` は**別個のサービス**であり、同じアプリ上に共存し、異なるメソッドシグネチャを公開し、いずれかをピン留めしているクライアントから呼び出すことができます。
+バージョンは実装の詳細ではなく、識別子の一部です。`users@1.0.0` と `users@2.0.0` は**別個のサービス**であり、同じアプリケーション上で共存でき、異なるメソッドシグネチャを公開し、クライアントはどちらか一方を指定して呼び出すことができます。
 
 ```typescript
 @Service('users@1.0.0')
@@ -38,11 +38,11 @@ class UsersServiceV2 { /* new */ }
 class AppModule {}
 ```
 
-これが API バージョニングを行う標準的な方法です。クライアントは作成時に想定したバージョンにピン留めし、サーバーはクライアントが移行するまで複数のバージョンを並べて稼働させることができます。
+これが API バージョニングの標準的な方法です。クライアントは作成時に対象としたバージョンに固定し、サーバーはクライアントが移行するまで複数バージョンを並行して稼働させることができます。
 
-## `@Public()` — オプトイン公開 {#public--opt-in-exposure}
+## `@Public()` — オプトインによる公開 {#public--opt-in-exposure}
 
-メソッドはデフォルトでプロセス内部に対してプライベートです。`@Public()` を付けることで RPC 呼び出し可能としてマークします。
+デフォルトでは、メソッドはプロセス内部に対してプライベートです。`@Public()` を付けることで、RPC から呼び出し可能なメソッドとしてマークされます。
 
 ```typescript
 @Service('users@1.0.0')
@@ -57,11 +57,11 @@ class UsersService {
 }
 ```
 
-これは*意図的な*制約です。多くのフレームワークはすべてのパブリックメソッドを自動的に公開しますが、Netron はそうしません。プロセス内部では問題なく見えるメソッドであっても、公開すると危険になり得るためです（内部専用の操作、バリデーションをバイパスするヘルパーメソッド、非推奨のルートなど）。`@Public()` により、メソッドごとの明示的な判断が求められます。
+これは*意図的な*制約です。多くのフレームワークはすべてのパブリックメソッドを自動的に公開しますが、Netron はそうしません。プロセス内部では問題なく見えるメソッドであっても、外部に公開すると危険になり得るためです（内部専用操作、バリデーションをバイパスするヘルパーメソッド、非推奨のルートなど）。`@Public()` により、メソッドごとに明示的な判断が求められます。
 
-## サービス記述子 {#service-descriptors}
+## サービスディスクリプター {#service-descriptors}
 
-`@Service` クラスを登録すると、Netron は*サービスメタデータ*（`reflect-metadata` のデザイン型から構築されたレコード）を抽出します。
+`@Service` クラスを登録すると、Netron は*サービスメタデータ*を抽出します。これは `reflect-metadata` のデザイン型から構築されるレコードです。
 
 ```typescript
 {
@@ -78,37 +78,65 @@ class UsersService {
 }
 ```
 
-（リフレクションが記録するのは完全なスキーマではなく実行時の*型名*です — 例: `Promise`、`String`、`Object`。ジェネリック型引数は消去されます。）
+（リフレクションが記録するのは完全なスキーマではなく、実行時の*型名*です — 例: `Promise`、`String`、`Object`。ジェネリック型引数は消去されます。）
 
-このメタデータに対して `queryInterface<T>()` が解決を行います。ジェネリクス `<T>` はクライアント側で指定する TypeScript インターフェースであり、ワイヤ上では上記のメタデータがやり取りされます。
+このメタデータは、`queryInterface<T>()` が解決の際に参照する情報です。ジェネリック `<T>` はクライアント側で指定する TypeScript インターフェースであり、上記のメタデータがワイヤ上でやり取りされます。
 
-記述子メタデータは `@Service` デコレータによって（`reflect-metadata` 経由で）クラスに付与され、サービスが公開される際に読み出されます。ローカルピアには、実行中の `Netron` インスタンスからアクセスできます。
+ディスクリプターメタデータは `@Service` デコレーターによって（`reflect-metadata` 経由で）クラスに付与され、サービスの公開時に読み取られます。ローカルピアには実行中の `Netron` インスタンスを通じてアクセスできます。
 
 ```typescript
 const peer = app.netron?.getLocalPeer();   // app.netron may be undefined before start()
 const names = peer?.getServiceNames();      // qualified names of exposed services
 ```
 
-Omnitron コンソールも、オペレーターサービス経由で同じメタデータを公開しています。
+### 共有型コントラクト — `ServiceDescriptor.of<T>` {#shared-service-descriptor}
+
+両端で文字列の名前とクライアント側のジェネリックを重複して記述する代わりに、`@omnitron-dev/netron-protocol` を使用してコントラクトパッケージに共有の `ServiceDescriptor` を 1 つ定義し、サーバー側の `@Service(...)` や、ブラウザーおよび React クライアント側の `client.service(...)` / `client.invoke(...)` に渡します。
+
+```typescript
+import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
+import { Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+
+export interface CatalogContract {
+  read(id: string): Promise<{ id: string; caller?: string }>;
+}
+
+export const CatalogServiceDesc = ServiceDescriptor.of<CatalogContract>('Catalog', '1.0.0');
+
+@Service(CatalogServiceDesc)
+export class CatalogService implements CatalogContract {
+  @Public()
+  async read(id: string) {
+    const inv = getCurrentInvocationContext();
+    return { id, caller: inv?.auth?.userId };
+  }
+}
+```
+
+任意の `@Public()` ハンドラーの内部では、`@omnitron-dev/titan/netron` から `getCurrentInvocationContext()` を呼び出すことで、パラメーターデコレーターを自作することなく、アクティブな `serviceName`、`methodName`、`requestId`、`peerId`、`transport`、および検証済みの `auth` コンテキストを参照できます。
+
+Omnitron コンソールは、operator サービスを通じて同じメタデータを公開しています。
 
 ## サービスバージョンの選択 {#selecting-a-service-version}
 
-HTTP トランスポートと永続 Netron トランスポートは、名前をまったく同じ方法で解決します。呼び出し側が `orders` を要求した場合、`orders` のようなバージョンなしの完全一致公開が `orders@2.0.0` より優先されます。バージョンなしの公開が存在しない場合、バージョン指定のないリクエストは最も高い有効なセマンティックバージョンを選択します。`orders@1.0.0` に対する明示的なリクエストではその正確な公開が必要となり、別のバージョンにフォールバックすることはありません。登録順によってこの決定が変わることはありません。1 つの公開を削除しても、他のバージョンは利用可能なまま残ります。アプリケーションが特定のワイヤコントラクトに依存する場合は、明示的なバージョンを使用してください。
+HTTP トランスポートと永続的な Netron トランスポートは、サービス名をまったく同じ方法で解決します。呼び出し元が `orders` をリクエストした場合、`orders` のようなバージョンなしの完全一致公開が `orders@2.0.0` よりも優先されます。バージョンなしの公開が存在しない場合、バージョン指定のないリクエストは最も高い有効なセマンティックバージョンを選択します。`orders@1.0.0` のような明示的なリクエストではその正確な公開が必要となり、別のバージョンにフォールバックすることはありません。登録順序がこの判断に影響することはありません。1 つの公開を削除しても、他のバージョンは引き続き利用可能です。アプリケーションが特定のワイヤコントラクトに依存する場合は、明示的なバージョンを指定してください。
 
 ## ピア {#peers}
 
-Netron のランタイムモデルには 2 種類のピア型があります。
+Netron のランタイムモデルには 2 種類のピアがあります。
 
-- **`LocalPeer`** — 現在のプロセスを表します。登録されたサービスのセットを所有します。`Application` ごとに 1 つ存在します。
-- **`RemotePeer`** — 別のプロセスへのプロキシです。プロキシ上の呼び出しは RPC パケットとしてマーシャリングされます。
+- **`LocalPeer`** — 現在のプロセスを表します。登録されたサービス一式を所有します。`Application` ごとに 1 つ存在します。
+- **`RemotePeer`** — 別プロセスへのプロキシです。プロキシ上の呼び出しは RPC パケットとしてマーシャリングされます。
 
-アプリケーションの `LocalPeer` には `app.netron?.getLocalPeer()` からアクセスできます。直接操作することはほとんどなく、フレームワークが代わりにサービスを接続します。
+アプリケーションの `LocalPeer` には `app.netron?.getLocalPeer()` からアクセスできます。フレームワークが代わりにサービスのワイヤリングを行うため、直接操作することはほとんどありません。
 
-`RemotePeer` はクライアント側のビューです。`netron.connect(address)` がこれを返し、その `queryInterface<T>('name@version')` を通じて型付きプロキシを取得します。
+`RemotePeer` はクライアント側のビューです。`netron.connect(address)` が `RemotePeer` を返し、その `queryInterface<T>('name@version')` を通じて型付きプロキシを取得します。
 
-## ローカル呼び出しとリモート呼び出し — 同一のコード {#local-vs-remote-calls--the-same-code}
+## ローカル呼び出しとリモート呼び出し — 同じコード {#local-vs-remote-calls--the-same-code}
 
-同一プロセス内のサービスは通常のメソッドとして呼び出すことができ、RPC は介在しません。
+同じプロセス内のサービスは、RPC を介さず通常のメソッドとして呼び出すことができます。
 
 ```typescript
 @Service('orders@1.0.0')
@@ -124,19 +152,19 @@ class OrdersService {
 }
 ```
 
-フレームワークは `users` がローカルプロバイダであることを検出し、呼び出しを直接ルーティングします。シリアライズも、トランスポートも、ミドルウェアも通りません。プロセス外から同じコードを実行した場合はワイヤを経由します。
+フレームワークは `users` がローカルプロバイダーであることを検出し、呼び出しを直接ルーティングします。シリアライズも、トランスポートも、ミドルウェアも介しません。プロセス外からの同じコードは、ワイヤを経由します。
 
-つまり、**どこから呼び出されるかに関係なく同じようにサービスを書ける**ということです。ワイヤ経由かローカルかの最適化は透過的に行われます。
+つまり、**どこから呼び出されるかに関係なく、同じ方法でサービスを記述できます**。ワイヤ経由とローカル呼び出しの最適化は透過的です。
 
-## 1 つのクラスに複数のサービスを持てますか？ いいえ。 {#multiple-services-per-class-no}
+## 1 クラスに複数のサービスは持てるか？ いいえ。 {#multiple-services-per-class-no}
 
-1 クラス = 1 サービス = 1 識別子です。別のサービスに属するメソッドがクラスに含まれている場合は、2 つのクラスに分割してください。
+1 クラス = 1 サービス = 1 識別子です。1 つのクラスに異なるサービスに属するメソッドが含まれている場合は、2 つのクラスに分割してください。
 
 これは意図的な設計です。無関係なメソッドを 1 つのサービスにまとめると、ワイヤコントラクトの一貫性が損なわれ、バージョニングが複雑になります。
 
-## サービスレベルのデコレータ {#service-level-decorators}
+## サービスレベルのデコレーター {#service-level-decorators}
 
-メソッドレベルのデコレータに加えて、**クラス**レベルで `@Auth` を適用することもできます。これにより、そのクラス上のすべての `@Public` メソッドが対象になります。
+メソッドレベルのデコレーターに加えて、**クラス**レベルに `@Auth` を適用することもできます。この場合、そのクラスのすべての `@Public` メソッドに適用されます。
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -152,13 +180,13 @@ class OrdersService {
 }
 ```
 
-メソッドレベルの `@Auth` は、そのメソッドに対してクラスレベルの設定を**上書き**します（より細かい制御を行うには `AuthConfig` の `inherit` / `override` フラグを使用してください）。特定のメソッドで匿名アクセスを許可するには、`@Auth({ allowAnonymous: true })` を宣言します。
+メソッドレベルの `@Auth` は、そのメソッドに対するクラスレベルの設定を**上書き（オーバーライド）**します（より細かな制御には `AuthConfig` の `inherit` / `override` フラグを使用してください）。1 つのメソッドのみ匿名アクセスを許可するには、`@Auth({ allowAnonymous: true })` を宣言します。
 
-> クラスレベルでこのように組み合わされるデコレータは `@Auth` のみです。`@RateLimit`、`@Cache`、および `@Public` のその他のオプションはメソッドレベル専用です。
+> クラスレベルでこのように組み合わされるデコレーターは `@Auth` のみです。`@RateLimit`、`@Cache`、および `@Public` のその他のオプションはメソッドレベル専用です。
 
 ## アンチパターン {#anti-patterns}
 
-- **ミュータブルなサービス状態。** シングルトンサービスは呼び出し間で共有されます。`this` に保存された状態は共有状態となり、それに伴うあらゆる並行性の危険が生じます。サービスインスタンスの状態は参照（データベース、キャッシュ、設定）のみにとどめ、呼び出しごとの状態はメソッドのローカル変数または `Request` スコープのコンテキストに保持してください。
-- **プライベートメソッドに `@Public` を付けること。** プライベートメソッドは外部から呼び出されることを意図していません。パブリックなメソッドが必要な場合は、名前を変更してコントラクトの一部にしてください。
-- **1 つのクラスに複数のサービスアイデンティティを混在させること。** ヘルパーを共有している場合でも、「UsersService」と「AdminService」は 2 つのクラスに分けるべきです。ワイヤコントラクトはクラス単位です。
-- **バージョンを省略すること。** `@Service('users')` とするとバージョンは**空**になります（修飾名は `users@1.0.0` ではなく単なる `users` になります）。これは有効なアイデンティティではありますが、クライアントはバージョンをピン留めせずに `'users'` を解決することになります。常に明示的なバージョンを記述してください。
+- **可変なサービス状態。** シングルトンサービスは呼び出し間で共有されます。`this` に保存された状態は共有状態となり、それに伴うあらゆる並行性の問題を引き起こします。サービスインスタンスの状態は参照（データベース、キャッシュ、設定）のみに留め、呼び出しごとの状態はメソッド内のローカル変数や `Request` スコープのコンテキストに保持してください。
+- **プライベートメソッドへの `@Public` 付与。** プライベートメソッドは外部から呼び出されることを想定していません。公開メソッドが必要な場合は、名前を変更してコントラクトの一部にしてください。
+- **1 つのクラス内でのサービス ID の混在。** ヘルパーを共有していたとしても、"UsersService" と "AdminService" は 2 つのクラスに分けるべきです。ワイヤコントラクトはクラス単位で定義されます。
+- **バージョンの省略。** `@Service('users')` とするとバージョンが**空**になります（修飾名は `users@1.0.0` ではなく単なる `users` になります）。これ自体は有効な識別子ですが、クライアントがバージョン固定なしで `'users'` を解決することになります。常に明示的なバージョンを記述してください。

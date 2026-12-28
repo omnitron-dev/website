@@ -6,7 +6,7 @@ title: "Тестування"
 description: "Модульне, інтеграційне, наскрізне — патерни, що масштабуються."
 locale: "uk"
 canonicalId: "titan/testing/overview"
-canonicalSha256: "836b2d6cbcd45329"
+canonicalSha256: "f0078e4972846d42"
 ---
 
 # Тестування {#testing}
@@ -50,11 +50,13 @@ describe('UsersService', () => {
     expect(repo.findById).toHaveBeenCalledWith('u_1');
   });
 
-  it('throws NotFoundError when missing', async () => {
+  it('throws NOT_FOUND when missing', async () => {
     const repo   = { findById: vi.fn().mockResolvedValue(null) };
     const svc    = new UsersService(repo as any, { info: vi.fn() } as any);
 
-    await expect(svc.findById('missing')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(svc.findById('missing')).rejects.toMatchObject({
+      code: ErrorCode.NOT_FOUND,
+    });
   });
 });
 ```

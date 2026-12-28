@@ -6,7 +6,7 @@ title: "Narzędzia deweloperskie"
 description: "Inspekcja kontenera w czasie wykonywania — graf zależności, wydajność, migawki stanu."
 locale: "pl"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # Introspekcja kontenera {#container-introspection}
@@ -75,7 +75,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

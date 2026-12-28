@@ -178,12 +178,46 @@ invocation.
 
 ### Webapp shows ChunkLoadError after deploy {#webapp-shows-chunkloaderror-after-deploy}
 
-Old HTML cached in user's browser tries to fetch deleted JS chunks.
+Old HTML cached in a user's browser tries to fetch deleted JS chunks from the
+previous build.
 
-Fix: catch `ChunkLoadError` in the app shell (e.g. a global
-`error`/`unhandledrejection` listener or a React error boundary)
-and reload the page once per session so the browser fetches the
-new HTML and chunk manifest.
+Fixes (combine both):
+1. **Keep prior hashed chunks online across releases:** carry previous build
+   assets forward into the host's immutable static asset pool via
+   `omnitron --json fleet publish-assets` (or `carryPreviousBuildForward` /
+   `publishLocalAssets` — see [Immutable static asset pools](./omnitron/releases.md#immutable-static-asset-pools)),
+   and serve real `404` with `Cache-Control: no-store` for missing assets rather
+   than an SPA HTML fallback.
+2. **Recover cleanly in the browser:** use Prism's `useUpdateMonitor` /
+   `isChunkLoadError` (or a global `error`/`unhandledrejection` listener) to
+   reload the page once per session when an active bundle is superseded.
+
+### Host ingress stuck in `recoveryPending` or generation conflict {#host-ingress-recovery-pending}
+
+An interrupted `omnitron infra ingress apply`, `remove` or `takeover` leaves a
+durable publication journal, or another operator advanced the host ingress
+generation before your apply ran.
+
+- Inspect state first: `omnitron --json infra ingress status` (`generation`,
+  `observedGeneration`, `ownerRevisions`, `recoveryPending`).
+- If `recoveryPending` is true after a crash or failed reload, explicitly
+  reconcile the journal with `omnitron --json infra ingress recover` before
+  retrying any deployment.
+- On generation conflict, reread status, re-run `infra ingress validate` with
+  the new `expectedGeneration`, and apply only your `(project, stack, app)`
+  owner manifest. See [Host-owned public ingress](./omnitron/infrastructure.md#host-owned-public-ingress).
+
+### Backend upgrade or local gateway reload blocked after interruption {#backend-upgrade-recovery}
+
+- If a candidate backend failed after publishing its certificate or exited
+  under an `unconfirmed` hold, inspect the recovery plan with
+  `omnitron backend installation --recovery` and
+  `omnitron backend recover <checkpoint> --certified-candidate --check` (or
+  `omnitron backend recover --current-state --check`), then apply only the
+  matching review digest (`--review <digest>`). See
+  [Backend handoff](./omnitron/backend-handoff.md).
+- If a local Docker restart broke gateway upstream wiring, verify and reload
+  with `omnitron stack reload-gateway <project> <stack> --from <A> --to <B> --revalidate`.
 
 ### Redis "ECONNREFUSED" on dev boot {#redis-econnrefused-on-dev-boot}
 

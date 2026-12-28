@@ -6,7 +6,7 @@ title: "Manejo de errores"
 description: "Errores tipados en la comunicación por red, clasificación de reintentos y patrones de recuperación."
 locale: "es"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Manejo de errores {#error-handling}
@@ -336,7 +336,7 @@ pasan por el flujo estándar `error` de `useQuery`.
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -395,7 +395,7 @@ no son errores de programación.
   legibles para humanos; los códigos son estables.
 - **Muestra los errores a nivel de campo junto a los campos**; los errores a nivel de
   formulario encima del formulario; los errores transitorios o en segundo plano en toasts.
-- **Conecta `SentryMiddleware` una sola vez** para el reporte global; deja que
+- **Conecta `sentryMiddleware` una sola vez** para el reporte global; deja que
   los lugares de llamada manejen la UI.
 - **Combina los reintentos con un circuit breaker.** Configura el
   `RetryManager` con `circuitBreaker` para que los reintentos no amplifiquen

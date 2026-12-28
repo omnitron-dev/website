@@ -13,10 +13,28 @@ It owns object bytes and adapter lifecycle. Account records, authorization,
 tenants, quotas, sharing links and application metadata remain application code.
 
 ```ts
-import { StorageModule } from '@omnitron-dev/titan-storage';
+import { Module, Inject, Injectable } from '@omnitron-dev/titan';
+import {
+  StorageModule,
+  STORAGE_ADAPTER,
+  type StorageAdapter,
+} from '@omnitron-dev/titan-storage';
 
-const storage = StorageModule.forRoot({ backend: 'local' });
-// Include `storage` in the application's module imports.
+@Injectable()
+class ReportsStore {
+  constructor(@Inject(STORAGE_ADAPTER) private readonly storage: StorageAdapter) {}
+
+  async save(key: string, body: Buffer) {
+    return this.storage.put(key, body, { contentType: 'application/pdf' });
+  }
+}
+
+@Module({
+  imports: [StorageModule.forRoot({ backend: 'local' })],
+  providers: [ReportsStore],
+  exports: [ReportsStore],
+})
+export class ReportsModule {}
 ```
 
 The module registers one selected adapter using Titan's config and logger
@@ -68,6 +86,16 @@ stream with content metadata and supports byte ranges and conditional reads.
 `list` uses continuation tokens and can group prefixes. Copy and upload results
 carry an ETag and may carry a backend version ID. Do not infer versioning from
 an optional result field.
+
+| Option contract | Fields |
+| --- | --- |
+| `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
+| `GetOptions` | `range` (`{ start, end? }`), `ifNoneMatch`, `ifModifiedSince` |
+| `CopyOptions` | `metadataDirective` (`'COPY' \| 'REPLACE'`), `contentType`, `metadata` |
+| `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
+
+`S3Adapter` caches `getStorageInfo()` results for `60_000` ms (`STORAGE_INFO_CACHE_TTL`)
+and batches `deleteMany` calls in chunks of `1_000` keys (`S3_DELETE_BATCH`).
 
 ### Streaming read/write and signed URLs {#streaming-and-signed-urls}
 

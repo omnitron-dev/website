@@ -17,15 +17,39 @@ contract or diagnosing compatibility.
 
 | Export family | Purpose |
 | --- | --- |
+| `ServiceDescriptor`, `isServiceDescriptor`, `InterfaceOf`, `ServiceMethodName`, `ServiceArguments`, `ServiceResult` | Single-source-of-truth typed service contracts shared across `@Service(...)`, `netron-browser` and `netron-react` |
 | `Uid`, `uuid`, `MAX_UID_VALUE` | Identifier generation and its wire limit |
 | `Definition`, `Reference` | Service definitions and remote references |
 | `ServiceContract`, `ServiceMetadata`, `ArgumentInfo`, `MethodInfo`, `PropertyInfo` | Shared service-description types |
 | `Packet`, `createPacket`, `TYPE_*`, `StreamType` | Packet construction, operation codes and stream kinds |
-| `ErrorCode`, `ErrorCategory`, `ERROR_METADATA` | Error taxonomy shared by the two ends |
+| `ErrorCode`, `ErrorCategory`, `ERROR_METADATA`, `decodeHttpError` | Error taxonomy and HTTP error response decoding shared by both ends |
 | `TitanError`, `AggregateError`, `ErrorPool` | Structured failures |
 | `createError`, `ensureError`, `isErrorCode` | Error construction and narrowing |
 | `isClientError`, `isServerError`, `isRetryableError`, `getErrorCategory`, `toHttpStatus` | Classification for callers and transports |
 | `getErrorName`, `getDefaultMessage` | Stable names and fallback descriptions |
+
+```typescript
+import {
+  ServiceDescriptor,
+  Packet,
+  createPacket,
+  TYPE_CALL,
+  decodeHttpError,
+} from '@omnitron-dev/netron-protocol';
+
+interface Catalog {
+  read(id: string): Promise<string>;
+}
+
+export const CatalogDesc = ServiceDescriptor.of<Catalog>('Catalog', '1.0.0');
+export const callPacket = createPacket(
+  Packet.nextId(),
+  1, // PacketImpulse: 1 = request, 0 = response
+  TYPE_CALL,
+  { service: CatalogDesc.qualifiedName },
+);
+export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' });
+```
 
 The package has no runtime dependencies. It is more than a set of numeric
 constants: service definitions, packet shapes and the error hierarchy are

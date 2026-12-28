@@ -6,17 +6,17 @@ title: "Visão geral de operações"
 description: "Use o supervisor para executar projetos, gerenciar nós, automatizar tarefas e recuperar aplicações na infraestrutura que você controla."
 locale: "pt-br"
 canonicalId: "omnitron/overview"
-canonicalSha256: "23fc54915ed00f6c"
+canonicalSha256: "d710821fb1806973"
 ---
 
 # Operando com o Omnitron {#operating-with-omnitron}
 
-O supervisor do Omnitron gerencia projetos, processos, versões e infraestrutura em máquinas que você controla. A CLI, o Console e as integrações de agentes usam o mesmo plano de controle. Uma aplicação Titan também pode ser executada diretamente no Node.js. [Responsabilidades do runtime e do supervisor](../foundations/titan-vs-omnitron.md)
+O supervisor do Omnitron gerencia projetos, processos, releases e infraestrutura em máquinas que você controla. A CLI, o Console e as integrações de agentes usam o mesmo plano de controle. Uma aplicação Titan também pode ser executada diretamente no Node.js. [Responsabilidades do runtime e do supervisor](../foundations/titan-vs-omnitron.md)
 
-No modo residente, o backend, o proprietário e o guardião têm funções separadas. A
+No modo residente, backend, owner e guardian têm funções separadas. A
 [arquitetura ilustrada](./architecture.md) acompanha um comando através deles,
 explica os campos de execução do Console e mostra como os nós formam uma frota privada.
-O [guia de propriedade](../foundations/privacy.md) descreve os limites de dados.
+O [guia de propriedade](../foundations/privacy.md) descreve os limites dos dados.
 
 O [registro permite leituras públicas](../getting-started/package-registry.md#access). Para uma instalação global, passe o registro explicitamente.
 
@@ -28,7 +28,7 @@ omnitron --help
 Se você já tem um controlador em execução, comece com [verificações de status
 somente leitura](./cli.md#check-a-running-node). Em uma nova instalação, revise
 a configuração antes de executar `omnitron up`. Iniciar o daemon também pode
-iniciar as stacks configuradas.
+lançar as stacks configuradas.
 
 ```bash
 omnitron status
@@ -39,26 +39,26 @@ omnitron webapp status
 Quando o [console web](./console.md) estiver em execução, use `omnitron webapp open`
 para abri-lo. Para acompanhar novas entradas de log, adicione `--follow` ao comando de logs.
 
-## O que você obtém {#what-you-get}
+## O que você recebe {#what-you-get}
 
 | Camada | Responsabilidade |
 | ------ | ---------------- |
-| **CLI** | Um único ponto de entrada `omnitron` para aplicações, stacks, implantações, infraestrutura, diagnósticos e atualizações do backend. |
-| **Daemon** | Plano de controle tipado com Netron e estado local durável. O modo acoplado controla as aplicações diretamente; o modo residente as mantém em um proprietário independente. |
+| **CLI** | Um único ponto de entrada `omnitron` para aplicações, stacks, implantações, infraestrutura, diagnósticos e atualizações de backend. |
+| **Daemon** | Plano de controle Netron tipado com estado local durável. O modo acoplado controla as aplicações diretamente; o modo residente as mantém em um owner independente. |
 | **Orquestrador** | Pipeline de inicialização por aplicação: compilação TS / carregamento de módulo / fork de processo / conexão de DI / início do ciclo de vida / observação de arquivos em dev |
-| **Árvore de processos** | Um processo de SO por `IProcessEntry` que você declara; ≥ 1 instâncias por processo; reinicialização automática com backoff exponencial |
-| **Serviços** | RPC do daemon protegido por funções para autenticação, implantação, inventário da frota, segredos, infraestrutura e diagnósticos. A disponibilidade depende da função do daemon. |
-| **Agent Studio** | Conecte adaptadores a uma sala de projeto, atribua tarefas e mantenha notas compartilhadas. [Trabalhe com uma equipe](./studio.md#team-room) |
-| **Fluxos** | Visualize eventos, revise uma revisão do grafo e inspecione suas entregas. [Crie um monitor de espaço em disco](./flows.md#disk-space) |
+| **Árvore de processos** | Um processo de SO por `IProcessEntry` declarado por você; ≥ 1 instância por processo; reinicialização automática com backoff exponencial |
+| **Serviços** | RPC de daemon protegido por papel para autenticação, implantação, inventário de frota, segredos, infraestrutura e diagnósticos. A disponibilidade depende do papel do daemon. |
+| **Agent Studio** | Conecte adaptadores a uma sala de projeto, atribua tarefas e retenha notas compartilhadas. [Trabalhe em equipe](./studio.md#team-room) |
+| **Fluxos** | Visualize eventos, revise uma revisão de grafo e inspecione suas entregas. [Crie um monitor de espaço em disco](./flows.md#disk-space) |
 | **Webapp** | Console single-page em React + Vite — mesma superfície RPC; localizado em `apps/omnitron/webapp/` |
-| **Infraestrutura** | Provisiona Postgres / Redis / compatível com S3 / contêineres personalizados via Docker (dev) ou hooks bare-metal (prod) |
-| **MCP** | Superfície integrada do Model Context Protocol — permita que agentes (assistentes de IDE, bots de CI) leiam o estado e acionem operações |
+| **Infraestrutura** | Provisiona contêineres Postgres / Redis / compatíveis com S3 / personalizados via Docker (dev) ou hooks bare-metal (prod) |
+| **MCP** | Superfície integrada de Model Context Protocol — permite que agentes (assistentes de IDE, bots de CI) leiam o estado e acionem operações |
 
 ## Quando recorrer ao Omnitron {#when-you-reach-for-omnitron}
 
 - **Executar um projeto.** Registre um repositório, escolha suas aplicações e declare uma stack para cada ambiente. [Projetos e stacks](./projects.md)
-- **Gerenciar um nó ou uma frota.** Acompanhe um comando de ciclo de vida pelo backend e pelo proprietário e, depois, inspecione o host que realmente o executou. [Arquitetura de nós](./architecture.md)
-- **Delegar ou automatizar trabalho.** Atribua uma tarefa delimitada a uma equipe de projeto no [Studio](./studio.md#team-room) ou conecte um evento do host a um [fluxo](./flows.md) explicitamente revisado.
+- **Gerenciar um nó ou uma frota.** Acompanhe um comando de ciclo de vida pelo backend e pelo owner e, em seguida, inspecione o host que realmente o executou. [Arquitetura de nós](./architecture.md)
+- **Delegar ou automatizar trabalho.** Dê a uma equipe de projeto uma tarefa delimitada no [Studio](./studio.md#team-room), ou conecte um evento do host a um [fluxo](./flows.md) explicitamente revisado.
 - **Investigar uma falha.** [Rastreie um aviso de integridade no Console](./console.md#read-a-warning) e compare a aplicação com suas observações mais recentes. [Diagnósticos operacionais](./diagnostics.md)
 
 ## O modelo mental {#the-mental-model}
@@ -93,44 +93,44 @@ flowchart TB
   AppB -. Uses .-> S3
 ```
 
-O diagrama mostra o **modo residente**: o proprietário retém as aplicações enquanto o
-guardião substitui o backend. No modo acoplado padrão, o backend também é proprietário
-do ciclo de vida das aplicações. Mudar do modo acoplado para o modo residente exige uma
-reinicialização inicial das aplicações; trocas posteriores compatíveis de backend podem preservar
-esses processos. Consulte [substituição de backend](./backend-handoff.md).
+O diagrama mostra o **modo residente**: o owner retém as aplicações enquanto o
+guardian substitui o backend. No modo acoplado padrão, o backend também controla
+o ciclo de vida da aplicação. Migrar do modo acoplado para o modo residente exige
+uma reinicialização inicial das aplicações; transferências posteriores compatíveis
+de backend podem preservar esses processos. Consulte [substituição de backend](./backend-handoff.md).
 
-Invocações comuns da CLI são clientes RPC de curta duração. Comandos de acompanhamento e observação
+Invocações comuns da CLI são clientes RPC de curta duração. Comandos follow e watch
 mantêm sua conexão ou loop de polling pelo tempo que o operador precisar.
 
-## Layout do sistema de arquivos {#filesystem-layout}
+## Estrutura do sistema de arquivos {#filesystem-layout}
 
 Por padrão, o Omnitron armazena seus arquivos do plano de controle em `~/.omnitron/`.
-`OMNITRON_HOME` seleciona outro diretório de instância. Este é um layout representativo:
+`OMNITRON_HOME` seleciona outro diretório de instância. Esta é uma estrutura selecionada:
 
 :::filetree{title="~/.omnitron/"}
 - `daemon.sock` — Socket privado de gerenciamento
-- `daemon.pid` — Identidade do processo do backend
+- `daemon.pid` — Identidade do processo de backend
 - `data/`
-  - `daemon-state.db` — Registros, intenção de execução e estado persistido
-  - `application-logs.sqlite` — Diário de entrega de logs das aplicações
-  - `backend-logs.sqlite` — Diário de entrega de logs do backend
+  - `daemon-state.db` — Registros, cofre de segredos criptografado (`state_kv`), intenção de execução e estado persistido
+  - `application-logs.sqlite` — Diário de entrega de logs de aplicação
+  - `backend-logs.sqlite` — Diário de entrega de logs de backend
 - `runtime/`
-  - `releases/` — Runtimes do backend verificados e instalados
-- `execution/` — Arquivos de controle do proprietário residente e do guardião
-- `secrets.enc` — Segredos criptografados do provedor de arquivos
+  - `releases/` — Runtimes de backend verificados e instalados
+- `execution/` — Arquivos de controle do owner residente e do guardian
+- `secrets.enc` — Arquivo legado de importação única de segredos (migrado para `daemon-state.db` e desvinculado no primeiro carregamento)
 - `logs/`
   - `omnitron.log` — Log do backend
   - `omnitron.error.log` — Erros do backend
-- `projects/` — Estado de projetos e stacks, incluindo arquivos de log das aplicações
+- `projects/` — Estado de projetos e stacks, incluindo arquivos mortos de logs de aplicação
 - `backups/` — Dumps de banco de dados e arquivos de recursos capturados
 :::
 
-O armazenamento de estado atual usa SQLite; `state.json` é apenas uma fonte de importação para
-instalações mais antigas. Os backups usam `backups/` dentro do `OMNITRON_HOME` selecionado;
-não há uma configuração separada para o diretório de backup. Builds de projeto, volumes de contêiner
-e definições de serviços nativos têm seus próprios locais. O
-[guia de observabilidade](./observability.md#putting-it-together--what-the-daemon-stores)
-distingue o armazenamento de consultas dos diários de entrega e dos arquivos de log.
+O armazenamento de estado atual é SQLite; `state.json` é apenas uma fonte de
+importação para instalações mais antigas. Os backups usam `backups/` sob o
+`OMNITRON_HOME` selecionado; não há uma configuração separada de diretório de backup.
+Builds de projetos, volumes de contêineres e definições de serviços nativos têm
+seus próprios locais. O [guia de observabilidade](./observability.md#putting-it-together--what-the-daemon-stores)
+distingue o armazenamento de consulta dos diários de entrega e dos arquivos de log.
 
 ## Endpoints padrão {#default-endpoints}
 
@@ -138,10 +138,10 @@ distingue o armazenamento de consultas dos diários de entrega e dos arquivos de
 | ----- | -------- | ---------- |
 | Gerenciamento | `unix://~/.omnitron/daemon.sock` (modo `0o600`, somente proprietário) | CLI ↔ daemon — serviço `OmnitronDaemon` + o restante dos serviços integrados |
 | TCP | `tcp://127.0.0.1:9700` por padrão | RPC autenticado do daemon; configure o endereço de bind para acesso remoto |
-| Console | `http://localhost:9800` por padrão | Interface de navegador; a publicação e os endpoints do backend seguem o gateway configurado |
+| Console | `http://localhost:9800` por padrão | Interface de navegador; publicação e endpoints de backend seguem o gateway configurado |
 
-O socket Unix é o **limite de confiança** — permissões de arquivo somente para o proprietário
-tornam as chamadas locais da CLI implicitamente autenticadas. TCP e HTTP
+O socket Unix é o **limite de confiança** — permissões de arquivo somente para o
+proprietário tornam as chamadas locais da CLI autenticadas implicitamente. TCP e HTTP
 exigem JWT.
 
 ## Um `omnitron.config.ts` mínimo {#a-minimal-omnitronconfigts}
@@ -206,15 +206,15 @@ sequenceDiagram
   D-->>Op: { status: 'running', pid: 1234, ... }
 ```
 
-Cada `IProcessEntry` declarado em `defineSystem(...)` se torna
+Cada `IProcessEntry` declarado em `defineSystem(...)` torna-se
 exatamente um fork (ou um pool quando `instances > 1`). O processo filho
-importa **apenas** o arquivo daquele módulo — sem recarregar todo o bootstrap —
+importa **apenas** o arquivo daquele módulo — sem recarregar o bootstrap completo —
 para que as dependências permaneçam isoladas por processo.
 
-## Multiprojeto / multistack {#multi-project--multi-stack}
+## Múltiplos projetos / múltiplas stacks {#multi-project--multi-stack}
 
-Um **projeto** possui uma ou mais **stacks**. Cada stack seleciona a configuração
-das aplicações, a infraestrutura e o posicionamento para um ambiente:
+Um **projeto** possui uma ou mais **stacks**. Cada stack seleciona configuração
+de aplicação, infraestrutura e posicionamento para um ambiente:
 
 | Projeto | Stack | Aplicações |
 | --- | --- | --- |
@@ -223,10 +223,10 @@ das aplicações, a infraestrutura e o posicionamento para um ambiente:
 | `monorepo-A` | `prod` | `api`, `worker`, `batch`, `scheduler` |
 | `monorepo-B` | `prod` | `gateway`, `events` |
 
-Comandos com reconhecimento de stack (`omnitron stack status <project> <stack>`)
-operam nessa stack. Os ambientes podem compartilhar um nó ou apontar para nós
-diferentes; eles continuam sendo configurações do mesmo projeto. Consulte
-[projetos e stacks](./projects.md) para comandos de posicionamento e ciclo de vida.
+Comandos cientes de stack (`omnitron stack status <project> <stack>`)
+operam nessa stack. Ambientes podem compartilhar um nó ou apontar para nós
+diferentes; eles permanecem configurações do mesmo projeto. Consulte
+[projetos e stacks](./projects.md) para posicionamento e comandos de ciclo de vida.
 
 ## Observabilidade integrada {#built-in-observability}
 
@@ -235,33 +235,33 @@ instrumentação da aplicação e dos coletores configurados:
 
 | Sinal | Onde |
 | ----- | ---- |
-| Saída da aplicação e logs estruturados | Captura durável e arquivos rotacionados por aplicação; consulte [logs](./observability.md#logs) |
-| Métricas por processo | Agregadas pelo daemon, expostas via RPC + texto Prometheus |
+| Saída da aplicação e logs estruturados | Captura durável e arquivos rotacionados por aplicação; veja [logs](./observability.md#logs) |
+| Métricas por processo | agregadas pelo daemon, expostas via RPC + texto Prometheus |
 | Sondas de integridade | Verificações fornecidas pela aplicação e sondas de prontidão declaradas |
 | Rastreamento de falhas | Contagem de reinicializações, último erro, estado de backoff |
-| Traces distribuídos | Rastreamento configurado da aplicação e coletores |
+| Traces distribuídos | Rastreamento de aplicação e coletores configurados |
 
 Tanto a CLI quanto o webapp leem esses dados por meio do daemon — não há um
 agente de métricas separado para implantar.
 
 ## Webapp (Omnitron Console) {#webapp-omnitron-console}
 
-O console é uma SPA em React + Vite + MUI que fica em
-`apps/omnitron/webapp/` e se comunica com o daemon por meio da
-integração `@omnitron-dev/netron-react` e do cliente de navegador. Ele oferece a você:
+O console é uma SPA em React + Vite + MUI localizada em
+`apps/omnitron/webapp/` que se comunica com o daemon por meio da integração
+`@omnitron-dev/netron-react` e do cliente de navegador. Ele oferece a você:
 
-- Visão de projeto + stack com cartões de status por aplicação
-- Streams de log ao vivo com filtragem
-- Gráficos de métricas (CPU / RSS / lag do event-loop / latência RPC)
+- Visualização de projeto + stack com cartões de status por aplicação
+- Streams de logs ao vivo com filtragem
+- Gráficos de métricas (CPU / RSS / latência do event loop / latência de RPC)
 - Sondas de integridade e histórico de reinicializações
 - Inventário de infraestrutura (contêineres Docker)
 - Editor de segredos (contra o armazenamento criptografado do daemon)
-- Visão de frota entre daemons remotos
+- Visualização de frota entre daemons remotos
 
-O pacote publicado inclui os assets do Console. `omnitron webapp start`
+O pacote publicado inclui os ativos do Console. `omnitron webapp start`
 reconcilia o gateway de serviço; `omnitron webapp open` abre o endereço
-configurado. `omnitron webapp build` é usado em um checkout do código-fonte. Para desenvolvimento, execute `pnpm dev` em `apps/omnitron/webapp/`
-para iniciar um servidor de desenvolvimento Vite com HMR.
+configurado. `omnitron webapp build` é para um checkout do código-fonte. Para desenvolvimento, execute `pnpm dev` em `apps/omnitron/webapp/`
+para um servidor de desenvolvimento Vite com HMR.
 
 → Referência completa do webapp: [console](./console.md).
 
@@ -269,10 +269,10 @@ para iniciar um servidor de desenvolvimento Vite com HMR.
 
 | Componente | Requisito |
 | ---------- | --------- |
-| Node.js | Use um runtime compatível da [referência de compatibilidade](../reference/compatibility.md); dependências nativas são qualificadas para o Node e o SO de destino |
-| SO | macOS, Linux. O Windows funciona para a CLI + comandos sem supervisor; o daemon pressupõe sockets Unix |
+| Node.js | Use um runtime compatível da [referência de compatibilidade](../reference/compatibility.md); dependências nativas são qualificadas para o Node e SO de destino |
+| SO | macOS, Linux. O Windows funciona para comandos da CLI + não-supervisor; o daemon pressupõe sockets Unix |
 | Docker | Obrigatório para comandos `infra` (provisionamento de Postgres / Redis / etc.) |
-| Bun / Deno | As aplicações podem ser executadas em Bun/Deno individualmente, mas o daemon espera Node |
+| Bun / Deno | Aplicações podem rodar em Bun/Deno individualmente, mas o daemon espera Node |
 
 ## Para onde ir a seguir {#where-to-go-next}
 

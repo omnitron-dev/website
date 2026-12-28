@@ -47,7 +47,7 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 | `staleTime` | `0` | Data is fresh for N ms; while fresh, no refetch on subscribe |
 | `cacheTime` | `5 * 60_000` | Drop from cache N ms after last subscriber unmounts |
 | `refetchOnMount` | `true` | Refetch when a component mounts subscribing to this key |
-| `refetchOnWindowFocus` | `false` | Refetch when tab regains focus |
+| `refetchOnWindowFocus` | `true` | Refetch when tab regains focus |
 | `refetchOnReconnect` | `true` | Refetch when WS / network reconnects |
 | `refetchInterval` | `false` | Periodic refetch in ms |
 | `enabled` | `true` | Skip the query when `false` |
@@ -69,7 +69,10 @@ users.getUser.useQuery(['u_43']);
 ```
 
 Args are deep-equal-compared — `{a:1, b:2}` and `{b:2, a:1}`
-match.
+match. Low-level key matching and batching helpers (`hashQueryKey`,
+`matchQueryKey`, `matchQueryFilters`, `batchUpdates`, `deepEqual`,
+`calculateRetryDelay`, `createAbortSignal`) are also importable directly from
+`@omnitron-dev/netron-react/cache`.
 
 ### Programmatic cache access {#programmatic-cache-access}
 

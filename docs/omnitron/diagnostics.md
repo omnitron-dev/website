@@ -98,7 +98,19 @@ Stack detail preserves the application, physical node and failed or warning
 checks. A healthy replica cannot hide an unobserved replica on another node.
 Missing measurements and failed owner/node reads remain unknown. Concurrent local
 stack readers share one owner observation, and a process replaced during that read
-cannot inherit the previous process's health. CLI and Console use the same reading.
+cannot inherit the previous process's health. CLI and Console use the same reading
+via `stackHealthReading` and `healthLabel` from `@omnitron-dev/omnitron/stack-reading`.
+
+```typescript
+import { stackHealthReading, healthLabel } from '@omnitron-dev/omnitron/stack-reading';
+
+type StackHealthInput = Parameters<typeof stackHealthReading>[0];
+
+export function formatStackHealth(observation?: StackHealthInput) {
+  const reading = stackHealthReading(observation);
+  return `${healthLabel(reading.status)}: ${reading.detail}`;
+}
+```
 
 **Start prerequisites** (`stack diagnose`) is a separate, read-only preflight:
 it explains what starting would require or change. It does not start applications
@@ -154,7 +166,9 @@ unavailable, never as an empty queue. The slave's legacy `connected` field
 represents its optional push channel and is not evidence about master-driven
 replication. A failed status request is shown as **unavailable**, with its reason.
 
-The optional telemetry relay has its own explicit observation. A controller using
+The optional telemetry relay has its own explicit observation, interpreted
+identically by CLI and Console through `relayReading(data)` from
+`@omnitron-dev/omnitron/relay-reading`. A controller using
 a local database aggregator reports **local database** without requiring a remote
 transport. A stopped relay, missing destination, transport failure or dropped
 entries remain visible. Workers report **not applicable** because their logs and
@@ -162,6 +176,17 @@ metrics use the durable replication outbox; inspect its acknowledgement evidence
 above. This is an explicit node reply, never an inference from a missing service
 error. Older nodes without this contract, failed authentication and failed reads
 remain **unavailable** with a reason, without fabricated zero-loss counters.
+
+```typescript
+import { relayReading } from '@omnitron-dev/omnitron/relay-reading';
+
+type NodeRelayStats = Parameters<typeof relayReading>[0];
+
+export function summarizeRelay(stats: NodeRelayStats) {
+  const view = relayReading(stats);
+  return `[${view.state}] ${view.label} — ${view.detail}`;
+}
+```
 
 Netron disconnect events and heartbeat failures trigger reconnect with backoff
 from 5 seconds to 2 minutes. Peer and SSH tunnel cleanup run independently and
@@ -336,6 +361,44 @@ messages to `omnitron health <app>` and the Console's application health view.
 - Restore health only after the required work succeeds. Reconnecting a source
   may leave a data window incomplete for several minutes; retain that explanation
   until the window is usable. Do not erase failure evidence or invent missing data.
+
+To verify required PostgreSQL tables, columns and foreign keys during startup
+without pulling in the Omnitron daemon runtime, import the standalone schema
+checker from `@omnitron-dev/omnitron/readiness` (re-exported from
+`@omnitron-dev/titan-database/readiness`):
+
+```typescript
+import {
+  requirePostgresSchema,
+  requiredColumn,
+  nullableColumn,
+  SchemaReadinessError,
+  type PostgresSchemaRequirement,
+} from '@omnitron-dev/omnitron/readiness';
+
+type Pool = Parameters<typeof requirePostgresSchema>[0];
+
+const schema: PostgresSchemaRequirement = {
+  name: 'orders-service',
+  tables: {
+    orders: {
+      columns: {
+        id: requiredColumn('uuid'),
+        settled_at: nullableColumn('timestamptz'),
+      },
+    },
+  },
+};
+
+export async function assertSchema(pool: Pool) {
+  try {
+    await requirePostgresSchema(pool, schema);
+  } catch (err) {
+    if (err instanceof SchemaReadinessError) throw err;
+    throw err;
+  }
+}
+```
 
 For registered experiments, place diagnostic adapters outside immutable worker
 artifacts. Verify the pinned artifacts before and after activation, and restart

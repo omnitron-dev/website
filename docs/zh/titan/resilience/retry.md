@@ -6,16 +6,16 @@ title: "重试"
 description: "retry() 函数、@Retry 装饰器以及退避辅助工具。"
 locale: "zh"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "29ac66d39ac77f95"
+canonicalSha256: "6e53d1c69345ab35"
 ---
 
 # 重试 {#retry}
 
-提供三种重试方式，从最简单到最灵活依次递进。
+三种重试方式，从最简单到最灵活。
 
 ## `@Retry` 装饰器（最简单） {#the-retry-decorator-simplest}
 
-为方法提供固定延迟重试。默认尝试 3 次，每次间隔 1000 毫秒。
+对方法进行固定延迟重试。默认尝试 3 次，每次间隔 1000 毫秒。
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -26,14 +26,14 @@ async fetchUpstream() {
 }
 ```
 
-| 选项       | 默认值 | 作用                       |
-| ---------- | ------ | -------------------------- |
-| `attempts` | `3`    | 总尝试次数（包含首次尝试） |
-| `delay`    | `1000` | 两次尝试之间的间隔（毫秒） |
+| 选项       | 默认值 | 效果                           |
+| ---------- | ------ | ------------------------------ |
+| `attempts` | `3`    | 总尝试次数（包括首次尝试）     |
+| `delay`    | `1000` | 两次尝试之间的间隔时间（毫秒） |
 
-`@Retry` 会在抛出**任何**错误时进行重试——该装饰器内部不包含错误分类器。如果你只想针对特定（瞬时）错误进行重试，请使用下文介绍的 `retry()` 函数自行包裹操作。
+`@Retry` 会对**任何**抛出的错误进行重试——装饰器本身不包含错误分类器。如果你需要仅针对特定（瞬态）错误进行重试，请使用下文介绍的 `retry()` 函数自行封装操作。
 
-## `retry()` 函数（更灵活） {#the-retry-function-flexible}
+## `retry()` 函数（灵活） {#the-retry-function-flexible}
 
 来自 `@omnitron-dev/titan/utils`：
 
@@ -56,15 +56,16 @@ await retry(
 );
 ```
 
-`RetryOptions` 的实际类型定义位于 `utils/resilience.ts`。常用配置项如下（请注意准确字段名）：
+`RetryOptions` 的完整结构定义在 `utils/resilience.ts` 中。常用配置项（注意准确的字段名）：
 
-- `maxRetries` — 最大重试次数（不包含首次尝试）。默认为 `3`。
-- `initialDelay` / `maxDelay` — 延迟上下限（毫秒）。默认分别为 `100` / `30_000`。
-- `backoffMultiplier` — 指数退避的倍增系数。默认为 `2`。
-- `jitterFactor` — 应用于延迟时间的随机抖动比例（`0..1`）。默认为 `0.1`。
-- `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential | .ExponentialWithJitter`。默认为 `.Exponential`。
-- `shouldRetry(error, attempt)` — 错误分类谓词；默认对所有错误重试。
-- `onRetry(error, attempt, delay)` — 每次重试时触发的回调。
+- `maxRetries` — 最大重试次数（不含首次尝试）。默认为 `3`。
+- `initialDelay` / `maxDelay` — 延迟上下限（毫秒）。默认值为 `100` / `30_000`。
+- `backoffMultiplier` — 指数退避的乘数。默认为 `2`。
+- `jitterFactor` — 应用于延迟的 `0..1` 随机抖动系数。默认为 `0.1`。
+- `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
+  .ExponentialWithJitter`。默认为 `.Exponential`。
+- `shouldRetry(error, attempt)` — 错误分类谓词；默认重试所有错误。
+- `onRetry(error, attempt, delay)` — 每次重试时的回调函数。
 
 ## `computeBackoff` 辅助函数 {#the-computebackoff-helper}
 
@@ -91,11 +92,11 @@ while (true) {
 }
 ```
 
-`IBackoffOptions` 支持带抖动的指数退避——与 `retry()` 内部使用的计算逻辑完全相同。
+`IBackoffOptions` 涵盖了带抖动的指数退避——与 `retry()` 内部使用的算法相同。
 
 ## 重试策略注册表 {#retry-strategies-registry}
 
-`utils/retry.ts` 暴露了一组更丰富的命名策略：
+`utils/retry.ts` 提供了更丰富的命名策略系列：
 
 ```typescript
 import {
@@ -107,19 +108,19 @@ import {
 } from '@omnitron-dev/titan/utils';
 ```
 
-`RetryStrategies` 是一个命名延迟函数的注册表（包含 exponential、linear、fixed、fibonacci、custom）。当你需要根据配置中的名称动态接入策略时，可以使用它。
+`RetryStrategies` 是一个命名延迟函数的注册表（支持指数、线性、固定、斐波那契及自定义策略）。当你希望通过配置中的名称来动态接入策略时，可以使用它。
 
 ## 何时不应重试 {#when-not-to-retry}
 
-- **校验失败。** 即使重试也依然会失败。
-- **鉴权失败（401、403）。** 重试并不会改变鉴权结果。
-- **非幂等操作。** 创建资源的 POST 请求不应直接重试，除非你使用了幂等键（idempotency key）。
+- **校验失败。** 重试仍会再次失败。
+- **鉴权失败（401、403）。** 重试不会改变结果。
+- **非幂等操作。** 除非提供了幂等键（idempotency key），否则不应重试用于创建资源的 POST 请求。
 
-默认的 `shouldRetry: (e) => isOperationalError(e)` 会处理前两种情况。第三种情况需要由你自行保障——请为对幂等性敏感的调用传入后端能够识别的幂等键。
+默认情况下，`retry()` 将 `shouldRetry` 设为 `() => true`，因此除非你传入谓词函数，否则它会重试**所有**抛出的错误。请始终传入 `shouldRetry: isOperationalError`（来自 `@omnitron-dev/titan/utils`），以便在校验和鉴权失败时立即停止重试，并使用后端支持的幂等键来封装对幂等性敏感的写操作。
 
 ## 与熔断器组合使用 {#compose-with-a-circuit-breaker}
 
-没有熔断器保护的重试可能会持续冲击发生故障的后端：
+没有熔断器的重试可能会持续冲击处于故障状态的后端：
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -131,11 +132,11 @@ await breaker.execute(() =>
 );
 ```
 
-当熔断器处于打开状态时，重试会快速失败——根本不会调用后端，从而避免请求呈指数级积压。
+当熔断器处于打开（open）状态时，重试会快速失败——不会实际调用后端，从而避免请求呈指数级积压。
 
 ## 反模式 {#anti-patterns}
 
-- **无限重试。** 务必使用 `maxRetries` 限定重试上限。
-- **对所有错误都重试。** 请使用 `shouldRetry` 谓词（`isOperationalError` 是一个安全的默认值）。
-- **无退避延迟。** 立即重试会引发惊群效应（thundering herd）。请使用上述命名策略之一。
-- **无抖动（jitter）。** 众多客户端的同步重试会产生流量尖峰。请设置非零的 `jitterFactor`（例如 `0.3`），或使用 `BackoffStrategy.ExponentialWithJitter`。
+- **无限制重试。** 始终使用 `maxRetries` 限制重试次数。
+- **对所有错误进行重试。** 始终提供 `shouldRetry` 谓词（推荐使用 `isOperationalError`，因为内置默认行为会重试所有错误）。
+- **无退避延迟。** 立即重试会引发惊群效应（thundering herd）。请使用内置的命名策略之一。
+- **无抖动。** 多个客户端的同步重试会产生流量突发。请设置非零的 `jitterFactor`（例如 `0.3`），或使用 `BackoffStrategy.ExponentialWithJitter`。

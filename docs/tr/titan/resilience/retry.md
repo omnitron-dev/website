@@ -3,20 +3,19 @@ sidebar_position: 2
 id: "tr/titan/resilience/retry"
 slug: "/tr/docs/titan/resilience/retry"
 title: "Yeniden Deneme"
-description: "retry() fonksiyonu, @Retry dekoratörü ve bekleme artışı yardımcıları."
+description: "retry() fonksiyonu, @Retry dekoratörü ve geri çekilme yardımcıları."
 locale: "tr"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "29ac66d39ac77f95"
+canonicalSha256: "6e53d1c69345ab35"
 ---
 
 # Yeniden Deneme {#retry}
 
-En basitten en esneğe üç yeniden deneme yüzeyi.
+En basitinden en esneğine üç yeniden deneme yüzeyi.
 
 ## `@Retry` dekoratörü (en basit) {#the-retry-decorator-simplest}
 
-Bir metotta sabit gecikmeli yeniden deneme. Varsayılan olarak üç
-deneme, aralarında 1000 ms.
+Bir metot üzerinde sabit gecikmeli yeniden deneme. Varsayılan olarak üç deneme, aralarında 1000 ms bekleme süresi.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -27,19 +26,19 @@ async fetchUpstream() {
 }
 ```
 
-| Seçenek    | Varsayılan | Etki                                         |
-| ---------- | ---------- | -------------------------------------------- |
-| `attempts` | `3`        | Toplam deneme sayısı (ilk deneme dahil)      |
-| `delay`    | `1000`     | Denemeler arasındaki milisaniye              |
+| Seçenek    | Varsayılan | Etki                                          |
+| ---------- | ---------- | --------------------------------------------- |
+| `attempts` | `3`        | Toplam deneme sayısı (ilk deneme dahil)       |
+| `delay`    | `1000`     | Denemeler arasındaki ms cinsinden süre        |
 
-`@Retry` fırlatılan **herhangi bir** hatada yeniden dener — dekoratörde
-bir sınıflandırıcı yoktur. Yalnızca belirli hatalarda (geçici) yeniden
-denemeniz gerekiyorsa, işi aşağıda açıklanan `retry()` fonksiyonu ile
-kendiniz sarmalayın.
+`@Retry`, fırlatılan **herhangi bir** hatada yeniden dener — dekoratörde
+bir sınıflandırıcı yoktur. Yalnızca belirli hatalarda (geçici hatalar)
+yeniden denemek istiyorsanız, işi aşağıda açıklanan `retry()` fonksiyonu
+ile kendiniz sarmalayın.
 
 ## `retry()` fonksiyonu (esnek) {#the-retry-function-flexible}
 
-`@omnitron-dev/titan/utils` modülünden:
+`@omnitron-dev/titan/utils` içinden:
 
 ```typescript
 import { retry, BackoffStrategy } from '@omnitron-dev/titan/utils';
@@ -60,17 +59,17 @@ await retry(
 );
 ```
 
-`RetryOptions` yapısının gerçek tanımı `utils/resilience.ts`
-dosyasındadır. Yaygın seçenekler (tam alan adlarına dikkat edin):
+`RetryOptions` yapısının gerçek tanımı `utils/resilience.ts` dosyasında yer alır. Yaygın
+ayarlar (tam alan adlarına dikkat edin):
 
 - `maxRetries` — maksimum yeniden deneme sayısı (ilk denemeye ek olarak). Varsayılan `3`.
 - `initialDelay` / `maxDelay` — sınırlar (ms). Varsayılanlar `100` / `30_000`.
-- `backoffMultiplier` — üstel bekleme artışı için çarpan. Varsayılan `2`.
-- `jitterFactor` — gecikmeye uygulanan `0..1` arası rastgele sapma. Varsayılan `0.1`.
+- `backoffMultiplier` — üstel geri çekilme (exponential backoff) çarpanı. Varsayılan `2`.
+- `jitterFactor` — gecikmeye uygulanan `0..1` aralığında rastgele sapma. Varsayılan `0.1`.
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Varsayılan `.Exponential`.
-- `shouldRetry(error, attempt)` — sınıflandırıcı yüklemi; varsayılan olarak her şeyi yeniden dener.
-- `onRetry(error, attempt, delay)` — her denemede çağrılan geri çağırma.
+- `shouldRetry(error, attempt)` — sınıflandırıcı koşul fonksiyonu; varsayılan olarak her şeyi yeniden dener.
+- `onRetry(error, attempt, delay)` — her denemede çağrılan geri çağırım fonksiyonu.
 
 ## `computeBackoff` yardımcısı {#the-computebackoff-helper}
 
@@ -97,8 +96,8 @@ while (true) {
 }
 ```
 
-`IBackoffOptions` rastgele sapmalı (jitter) üstel bekleme artışını
-kapsar — `retry()` fonksiyonunun dahili olarak kullandığı aynı matematik.
+`IBackoffOptions`, titreşimli üstel geri çekilmeyi (exponential backoff with jitter) kapsar — `retry()`
+fonksiyonunun dahili olarak kullandığı matematiğin aynısıdır.
 
 ## Yeniden deneme stratejileri kayıt defteri {#retry-strategies-registry}
 
@@ -114,26 +113,27 @@ import {
 } from '@omnitron-dev/titan/utils';
 ```
 
-`RetryStrategies`, adlandırılmış gecikme fonksiyonlarının
-(exponential, linear, fixed, fibonacci, custom) bir kayıt defteridir.
-Yapılandırmadan ada göre bir strateji takmak istediğinizde kullanın.
+`RetryStrategies`, adlandırılmış gecikme fonksiyonlarından oluşan bir kayıt defteridir
+(exponential, linear, fixed, fibonacci, custom). Yapılandırmadan ada göre bir
+strateji takmak istediğinizde kullanın.
 
-## Ne zaman yeniden DENEMEMELİ {#when-not-to-retry}
+## Ne zaman yeniden DENENMEMELİ {#when-not-to-retry}
 
-- **Doğrulama hataları.** Yeniden denendiğinde tekrar başarısız olurlar.
-- **Yetkilendirme hataları (401, 403).** Yeniden denemeyle değişmezler.
-- **Eşgüçlülük (idempotency) açısından güvenli olmayan işlemler.** Bir
-  kaynak oluşturan POST isteği, bir eşgüçlülük anahtarınız (idempotency
-  key) olmadığı sürece yeniden denenmemelidir.
+- **Doğrulama hataları.** Yeniden denemede yine başarısız olurlar.
+- **Kimlik doğrulama ve yetkilendirme hataları (401, 403).** Yeniden denemeyle değişmezler.
+- **Idempotency açısından güvenli olmayan işlemler.** Bir kaynak oluşturan bir POST isteği,
+  bir idempotency anahtarınız yoksa yeniden denenmemelidir.
 
-Varsayılan `shouldRetry: (e) => isOperationalError(e)` ilk ikisini
-ele alır. Üçüncüsü sizin sorumluluğunuzdadır — eşgüçlülüğe duyarlı
-çağrıları, arka ucunuzun dikkate aldığı bir eşgüçlülük anahtarıyla
-sarmalayın.
+Varsayılan olarak `retry()`, `shouldRetry = () => true` ayarlar; bu nedenle bir koşul
+fonksiyonu geçirmediğiniz sürece fırlatılan **her** hatada yeniden dener. Doğrulama ve
+yetkilendirme hatalarında hemen durmak için her zaman
+`shouldRetry: isOperationalError` (`@omnitron-dev/titan/utils` içinden) geçirin ve
+idempotency'ye duyarlı yazma işlemlerini arka ucunuzun tanıdığı bir idempotency
+anahtarı ile sarmalayın.
 
 ## Devre kesici ile birleştirme {#compose-with-a-circuit-breaker}
 
-Devre kesicisi olmayan bir yeniden deneme, hata veren bir arka ucu boğabilir:
+Devre kesici (circuit breaker) olmadan yapılan yeniden denemeler, arızalı bir arka ucu boğabilir:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -145,17 +145,17 @@ await breaker.execute(() =>
 );
 ```
 
-Devre açıkken yeniden denemeler hızla başarısız olur — arka ucu asla
-çağırmazlar, bu nedenle üstel bir yığılma oluşmaz.
+Devre açık olduğunda, yeniden denemeler hızlı başarısız olur — arka ucu hiç
+çağırmazlar, dolayısıyla üstel yığılma yaşanmaz.
 
-## Anti-kalıplar {#anti-patterns}
+## Kaçınılması gereken kalıplar {#anti-patterns}
 
 - **Sınırsız yeniden denemeler.** Her zaman `maxRetries` ile sınırlandırın.
-- **Her hatada yeniden deneme.** Bir `shouldRetry` yüklemi kullanın
-  (`isOperationalError` güvenli varsayılandır).
-- **Bekleme artışı olmaması.** Anında yeniden deneme, izdiham (thundering
-  herd) etkisine yol açar. Adlandırılmış stratejilerden birini kullanın.
-- **Sapma (jitter) olmaması.** Birçok istemciden senkronize yeniden
-  denemeler ani yük patlamaları yaratır. Sıfır olmayan bir `jitterFactor`
-  ayarlayın (ör. `0.3`) veya `BackoffStrategy.ExponentialWithJitter`
-  kullanın.
+- **Her hatada yeniden deneme.** Her zaman bir `shouldRetry` koşul fonksiyonu
+  sağlayın (yerleşik varsayılan tüm hatalarda yeniden denediği için
+  `isOperationalError` önerilen tercihtir).
+- **Geri çekilme (backoff) olmaması.** Anında yeniden deneme bir izdiham (thundering herd) etkisine yol açar. Adlandırılmış
+  stratejilerden birini kullanın.
+- **Titreşim (jitter) olmaması.** Birçok istemciden gelen eşzamanlı yeniden denemeler
+  ani yük patlamaları yaratır. Sıfır olmayan bir `jitterFactor` (örneğin `0.3`) ayarlayın veya
+  `BackoffStrategy.ExponentialWithJitter` kullanın.

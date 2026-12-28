@@ -141,6 +141,7 @@ TitanAuthModule.forRootAsync({
 | `jwksUrl`           | `string`                              | —             |
 | `issuer`            | `string`                              | —             |
 | `audience`          | `string`                              | —             |
+| `clockTolerance`    | `number \| string` — JWT `nbf`/`exp` skew tolerance (seconds or duration string) | `0` |
 | `serviceKey`        | `string` — service-level API key      | —             |
 | `anonKey`           | `string` — anonymous API key          | —             |
 | `verificationKeys`  | `Record<string, string>` — kid → secret registry for HS256 rotation | — |
@@ -189,12 +190,18 @@ class AdminService {
 
 ```typescript
 const token = await this.jwt.createSignedToken(
-  { resource: `download/${fileId}`, userId },
-  3600,                              // 1 hour expiry
+  {
+    resourceId: bucketId,
+    resourcePath: fileId,
+    operation: 'read',
+  },
+  3600,                              // 1 hour expiry; stamps a unique `jti` UUID per call
 );
 
 const url = `https://api.example.com/files/${fileId}?token=${token}`;
 ```
+
+`ISignedTokenPayload` requires `{ resourceId, resourcePath, operation: 'read' | 'write', transform? }`. Each `createSignedToken` call assigns a unique `jti` UUID so callers can track or revoke individual signed links.
 
 ## `AuthMiddleware` {#authmiddleware}
 
@@ -228,7 +235,42 @@ class UsersService {
 | `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Constant-time comparison — defends against timing attacks |
 
 The auth chain: Bearer token (JWT) → service-key API key → anon-key
-API key → anonymous context.
+API key → anonymous context. For HTTP transport pipelines, wrap the middleware
+with `createHttpAuthMiddleware(authMiddleware)`.
+
+### Guards & cookie/composite token transports {#guards-and-token-transports}
+
+`@omnitron-dev/titan-auth` ships composable guards implementing `IGuard`
+(`canActivate(context: IGuardContext): Promise<IGuardResult>`) alongside
+cookie and composite Bearer+Cookie transports:
+
+| Export | Purpose |
+| --- | --- |
+| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Composable authentication, cumulative role, constant-time API-key, and multi-guard evaluators |
+| `createOmniCookieTransport(options)` | Cookie transport with automatic `__Host-` prefix and `CsrfManager` wiring (`OmniCookieTransportOptions`) |
+| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Accept either an HTTP-only session cookie (browser) or a `Bearer` header (CLI / mobile / service) |
+
+```typescript
+import {
+  AuthGuard,
+  RoleGuard,
+  CompositeGuard,
+  createOmniCompositeCookieBearer,
+  type IAuthMiddleware,
+} from '@omnitron-dev/titan-auth';
+
+export function buildAdminGuards(authMiddleware: IAuthMiddleware) {
+  const adminGuard = new CompositeGuard([
+    new AuthGuard(authMiddleware),
+    new RoleGuard(authMiddleware, ['admin']),
+  ]);
+  const transport = createOmniCompositeCookieBearer({
+    accessCookieName: 'session',
+    secure: true,
+  });
+  return { adminGuard, transport };
+}
+```
 
 ## Decorators {#decorators}
 

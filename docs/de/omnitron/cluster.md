@@ -6,7 +6,7 @@ title: "Cluster und Fleet"
 description: "Omnitron auf mehreren Knoten — Leader-Wahl, Zustandsreplikation und Fleet-Operationen."
 locale: "de"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Cluster und Fleet {#cluster-fleet}
@@ -475,7 +475,7 @@ eine unvollständige Operation erneut versuchen.
 - **`OmnitronSync` als Low-Latency-RPC behandeln.** Es handelt sich um
   Batch-Replikation mit einer nominalen Master-Pull-Kadenz von 15 s. Verwenden Sie
   für eine daemonübergreifende Echtzeit-Koordination direktes RPC an den jeweiligen Dienst.
-- **Die `state.json` eines Slaves bearbeiten und eine Weitergabe erwarten.**
+- **Die `data/daemon-state.db` eines Slaves bearbeiten und eine Weitergabe erwarten.**
   Slaves sind der Master-Konfiguration nachgelagert. Änderungen werden bei der
   nächsten Synchronisierung überschrieben.
 

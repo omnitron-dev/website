@@ -2,27 +2,27 @@
 sidebar_position: 1
 id: "id/omnitron/overview"
 slug: "/id/docs/omnitron/overview"
-title: "Ringkasan operasi"
-description: "Gunakan supervisor untuk menjalankan proyek, mengelola node, mengotomatiskan pekerjaan, dan memulihkan aplikasi pada infrastruktur yang Anda kendalikan."
+title: "Ikhtisar operasi"
+description: "Gunakan supervisor untuk menjalankan proyek, mengelola node, mengotomatiskan pekerjaan, dan memulihkan aplikasi di infrastruktur yang Anda kendalikan."
 locale: "id"
 canonicalId: "omnitron/overview"
-canonicalSha256: "23fc54915ed00f6c"
+canonicalSha256: "d710821fb1806973"
 ---
 
 # Beroperasi dengan Omnitron {#operating-with-omnitron}
 
-Supervisor Omnitron mengelola proyek, proses, rilis, dan infrastruktur di mesin yang Anda kendalikan. CLI, Console, dan integrasi agennya menggunakan control plane yang sama. Aplikasi Titan juga dapat berjalan langsung di bawah Node.js. [Tanggung jawab runtime dan supervisor](../foundations/titan-vs-omnitron.md)
+Supervisor Omnitron mengelola proyek, proses, rilis, dan infrastruktur pada mesin yang Anda kendalikan. CLI, Console, dan integrasi agennya menggunakan control plane yang sama. Aplikasi Titan juga dapat berjalan langsung di bawah Node.js. [Tanggung jawab runtime dan supervisor](../foundations/titan-vs-omnitron.md)
 
-Dalam mode resident, backend, owner, dan guardian memiliki tugas masing-masing. [Arsitektur berilustrasi](./architecture.md) menelusuri sebuah perintah melalui ketiganya, menjelaskan bidang eksekusi Console, dan menunjukkan bagaimana node membentuk fleet privat. [Panduan kepemilikan](../foundations/privacy.md) menjelaskan batas data.
+Dalam mode resident, backend, owner, dan guardian memiliki tugas yang terpisah. [Arsitektur berilustrasi](./architecture.md) menelusuri sebuah perintah melewati komponen-komponen tersebut, menjelaskan kolom eksekusi Console, dan menunjukkan bagaimana node membentuk armada privat. [Panduan kepemilikan](../foundations/privacy.md) menjelaskan batasan data.
 
-[Registri mengizinkan pembacaan publik](../getting-started/package-registry.md#access). Untuk instalasi global, berikan registri secara eksplisit.
+[Registry mengizinkan pembacaan publik](../getting-started/package-registry.md#access). Untuk instalasi global, sertakan registry secara eksplisit.
 
 ```bash
 npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
 omnitron --help
 ```
 
-Jika Anda sudah memiliki controller yang berjalan, mulailah dengan [pemeriksaan status read-only](./cli.md#check-a-running-node). Pada instalasi baru, tinjau konfigurasinya sebelum menjalankan `omnitron up`. Memulai daemon juga dapat meluncurkan stack yang telah dikonfigurasi.
+Jika Anda sudah memiliki controller yang berjalan, mulailah dengan [pemeriksaan status read-only](./cli.md#check-a-running-node). Pada instalasi baru, tinjau konfigurasinya sebelum menjalankan `omnitron up`. Menjalankan daemon juga dapat meluncurkan stack yang telah dikonfigurasi.
 
 ```bash
 omnitron status
@@ -30,29 +30,29 @@ omnitron logs --grep error
 omnitron webapp status
 ```
 
-Saat [konsol web](./console.md) sedang berjalan, gunakan `omnitron webapp open` untuk membukanya. Untuk memantau entri log baru, tambahkan `--follow` pada perintah logs.
+Saat [konsol web](./console.md) berjalan, gunakan `omnitron webapp open` untuk membukanya. Untuk memantau entri log baru, tambahkan `--follow` pada perintah logs.
 
-## Yang Anda dapatkan {#what-you-get}
+## Apa yang Anda dapatkan {#what-you-get}
 
 | Lapisan | Tanggung jawab |
 | ------- | -------------- |
 | **CLI** | Satu titik masuk `omnitron` untuk aplikasi, stack, deployment, infrastruktur, diagnostik, dan pembaruan backend. |
-| **Daemon** | Control plane Netron bertipe dengan status lokal yang tahan lama. Mode coupled memiliki aplikasi secara langsung; mode resident menyimpannya dalam owner independen. |
-| **Orchestrator** | Pipeline peluncuran per aplikasi: kompilasi TS / muat modul / fork proses / hubungkan DI / mulai siklus hidup / pantau berkas di mode dev |
-| **Process tree** | Satu proses OS per `IProcessEntry` yang Anda deklarasikan; ≥ 1 instans per proses; mulai ulang otomatis dengan exponential backoff |
-| **Services** | RPC daemon berpelindung peran untuk autentikasi, deployment, inventaris fleet, secret, infrastruktur, dan diagnostik. Ketersediaan bergantung pada peran daemon. |
+| **Daemon** | Control plane Netron bertipe dengan state lokal yang persisten. Mode coupled memiliki aplikasi secara langsung; mode resident menyimpannya dalam owner independen. |
+| **Orchestrator** | Pipeline peluncuran per aplikasi: kompilasi TS / muat modul / fork proses / hubungkan DI / mulai lifecycle / pantau file di dev |
+| **Pohon proses** | Satu proses OS per `IProcessEntry` yang Anda deklarasikan; ≥ 1 instance per proses; restart otomatis dengan exponential backoff |
+| **Layanan** | RPC daemon yang dilindungi peran untuk autentikasi, deployment, inventaris armada, secret, infrastruktur, dan diagnostik. Ketersediaan bergantung pada peran daemon. |
 | **Agent Studio** | Hubungkan adapter ke ruang proyek, tugaskan pekerjaan, dan simpan catatan bersama. [Bekerja dengan tim](./studio.md#team-room) |
-| **Flows** | Pratinjau event, tinjau revisi grafik, dan periksa pengirimannya. [Bangun pemantau ruang disk](./flows.md#disk-space) |
+| **Flows** | Pratinjau event, tinjau revisi graf, dan periksa pengirimannya. [Membangun pemantau ruang disk](./flows.md#disk-space) |
 | **Webapp** | Konsol single-page React + Vite — permukaan RPC yang sama; berada di `apps/omnitron/webapp/` |
-| **Infrastructure** | Menyediakan kontainer Postgres / Redis / kompatibel-S3 / kustom melalui Docker (dev) atau hook bare-metal (prod) |
-| **MCP** | Permukaan Model Context Protocol bawaan — memungkinkan agen (asisten IDE, bot CI) membaca status dan memicu operasi |
+| **Infrastruktur** | Menyediakan kontainer Postgres / Redis / kompatibel-S3 / kustom melalui Docker (dev) atau hook bare-metal (prod) |
+| **MCP** | Permukaan Model Context Protocol bawaan — memungkinkan agen (asisten IDE, bot CI) membaca state dan memicu operasi |
 
 ## Kapan menggunakan Omnitron {#when-you-reach-for-omnitron}
 
 - **Menjalankan proyek.** Daftarkan repositori, pilih aplikasinya, dan deklarasikan stack untuk setiap lingkungan. [Proyek dan stack](./projects.md)
-- **Mengelola node atau fleet.** Ikuti perintah siklus hidup melalui backend dan owner, lalu periksa host yang benar-benar menjalankannya. [Arsitektur node](./architecture.md)
-- **Mendelegasikan atau mengotomatiskan pekerjaan.** Berikan tugas berbatas kepada tim proyek di [Studio](./studio.md#team-room), atau hubungkan event host ke sebuah [flow](./flows.md) yang ditinjau secara eksplisit.
-- **Menyelidiki kegagalan.** [Lacak peringatan kesehatan di Console](./console.md#read-a-warning) dan bandingkan aplikasi dengan pengamatan terbarunya. [Diagnostik operasional](./diagnostics.md)
+- **Mengelola node atau armada.** Ikuti perintah lifecycle melewati backend dan owner, lalu periksa host yang benar-benar menjalankannya. [Arsitektur node](./architecture.md)
+- **Mendelegasikan atau mengotomatiskan pekerjaan.** Berikan tim proyek tugas dengan batasan jelas di [Studio](./studio.md#team-room), atau hubungkan event host ke [flow](./flows.md) yang ditinjau secara eksplisit.
+- **Menyelidiki kegagalan.** [Telusuri peringatan kesehatan di Console](./console.md#read-a-warning) dan bandingkan aplikasi dengan observasi terbarunya. [Diagnostik operasional](./diagnostics.md)
 
 ## Model mental {#the-mental-model}
 
@@ -86,47 +86,47 @@ flowchart TB
   AppB -. Uses .-> S3
 ```
 
-Diagram ini menunjukkan **mode resident**: owner mempertahankan aplikasi sementara guardian menggantikan backend. Dalam mode coupled bawaan, backend juga memiliki siklus hidup aplikasi. Berpindah dari mode coupled ke mode resident memerlukan restart aplikasi awal; serah terima backend yang kompatibel berikutnya dapat mempertahankan proses tersebut. Lihat [penggantian backend](./backend-handoff.md).
+Diagram tersebut menampilkan **mode resident**: owner mempertahankan aplikasi sementara guardian menggantikan backend. Dalam mode coupled bawaan, backend juga memegang lifecycle aplikasi. Berpindah dari mode coupled ke resident memerlukan restart aplikasi awal; handoff backend yang kompatibel berikutnya dapat mempertahankan proses-proses tersebut. Lihat [penggantian backend](./backend-handoff.md).
 
-Pemanggilan CLI biasa adalah klien RPC berumur pendek. Perintah follow dan watch menjaga koneksi atau loop polling selama operator membutuhkannya.
+Pemanggilan CLI biasa adalah klien RPC berumur pendek. Perintah follow dan watch menjaga koneksi atau loop polling selama dibutuhkan oleh operator.
 
-## Tata letak sistem berkas {#filesystem-layout}
+## Tata letak sistem file {#filesystem-layout}
 
-Secara bawaan, Omnitron menyimpan berkas control-plane di `~/.omnitron/`. `OMNITRON_HOME` memilih direktori instans lain. Berikut tata letak terpilih:
+Secara default, Omnitron menyimpan file control-plane miliknya di `~/.omnitron/`. `OMNITRON_HOME` memilih direktori instance lain. Berikut adalah tata letak pilihannya:
 
 :::filetree{title="~/.omnitron/"}
-- `daemon.sock` — Soket manajemen privat
+- `daemon.sock` — Socket manajemen privat
 - `daemon.pid` — Identitas proses backend
 - `data/`
-  - `daemon-state.db` — Registri, intensi eksekusi, dan status yang dipersistensikan
+  - `daemon-state.db` — Registry, brankas secret terenkripsi (`state_kv`), intensi eksekusi, dan state persisten
   - `application-logs.sqlite` — Jurnal pengiriman log aplikasi
   - `backend-logs.sqlite` — Jurnal pengiriman log backend
 - `runtime/`
-  - `releases/` — Runtime backend terverifikasi yang terpasang
-- `execution/` — Berkas kontrol resident owner dan guardian
-- `secrets.enc` — Secret file-provider terenkripsi
+  - `releases/` — Runtime backend terverifikasi dan terinstal
+- `execution/` — File kontrol owner resident dan guardian
+- `secrets.enc` — File impor secret sekali pakai warisan (dimigrasi ke `daemon-state.db` dan dihapus tautannya pada pemuatan pertama)
 - `logs/`
   - `omnitron.log` — Log backend
   - `omnitron.error.log` — Error backend
-- `projects/` — Status proyek dan stack, termasuk arsip log aplikasi
-- `backups/` — Dump basis data dan arsip sumber daya yang ditangkap
+- `projects/` — State proyek dan stack, termasuk arsip log aplikasi
+- `backups/` — Dump basis data dan arsip resource yang ditangkap
 :::
 
-Penyimpanan status saat ini adalah SQLite; `state.json` hanyalah sumber impor untuk instalasi lama. Pencadangan menggunakan `backups/` di bawah `OMNITRON_HOME` yang dipilih; tidak ada pengaturan direktori cadangan terpisah. Build proyek, volume kontainer, dan definisi layanan native memiliki lokasinya masing-masing. [Panduan observabilitas](./observability.md#putting-it-together--what-the-daemon-stores) membedakan penyimpanan kueri dari jurnal pengiriman dan arsip log.
+Penyimpanan state saat ini adalah SQLite; `state.json` hanya merupakan sumber impor untuk instalasi lama. Pencadangan menggunakan `backups/` di bawah `OMNITRON_HOME` yang dipilih; tidak ada pengaturan direktori cadangan terpisah. Build proyek, volume kontainer, dan definisi layanan native memiliki lokasinya masing-masing. [Panduan observabilitas](./observability.md#putting-it-together--what-the-daemon-stores) membedakan penyimpanan kueri dari jurnal pengiriman dan arsip log.
 
 ## Endpoint bawaan {#default-endpoints}
 
 | Plane | Endpoint | Tujuan |
 | ----- | -------- | ------ |
 | Manajemen | `unix://~/.omnitron/daemon.sock` (mode `0o600`, khusus pemilik) | CLI ↔ daemon — layanan `OmnitronDaemon` + layanan bawaan lainnya |
-| TCP | `tcp://127.0.0.1:9700` secara bawaan | RPC daemon terautentikasi; konfigurasikan alamat bind untuk akses jarak jauh |
-| Console | `http://localhost:9800` secara bawaan | Antarmuka peramban; endpoint publikasi dan backend mengikuti gateway yang dikonfigurasi |
+| TCP | `tcp://127.0.0.1:9700` secara default | RPC daemon terautentikasi; konfigurasikan alamat bind untuk akses jarak jauh |
+| Console | `http://localhost:9800` secara default | Antarmuka browser; endpoint publikasi dan backend mengikuti gateway yang dikonfigurasi |
 
-Soket Unix adalah **batas kepercayaan** — izin berkas khusus pemilik membuat panggilan CLI lokal melakukan autentikasi implisit. TCP dan HTTP memerlukan JWT.
+Unix socket adalah **batas kepercayaan (trust boundary)** — izin file khusus pemilik membuat panggilan CLI lokal menggunakan autentikasi implisit. TCP dan HTTP memerlukan JWT.
 
-## Berkas `omnitron.config.ts` minimal {#a-minimal-omnitronconfigts}
+## `omnitron.config.ts` minimal {#a-minimal-omnitronconfigts}
 
-Satu berkas konfigurasi di root repo:
+Satu-satunya file konfigurasi di root repo:
 
 ```typescript
 import { defineEcosystem } from '@omnitron-dev/omnitron';
@@ -158,7 +158,7 @@ export default defineEcosystem({
 });
 ```
 
-Berkas `bootstrap.ts` milik setiap aplikasi mengekspor `defineSystem(...)` yang mendeklarasikan **proses** (satu proses OS per `IProcessEntry`).
+File `bootstrap.ts` setiap aplikasi mengekspor `defineSystem(...)` yang mendeklarasikan **proses** (satu proses OS per `IProcessEntry`).
 
 ## Cara aplikasi diluncurkan {#how-an-app-launches}
 
@@ -185,7 +185,7 @@ sequenceDiagram
   D-->>Op: { status: 'running', pid: 1234, ... }
 ```
 
-Setiap `IProcessEntry` yang dideklarasikan di `defineSystem(...)` menjadi tepat satu fork (atau satu pool bila `instances > 1`). Proses anak mengimpor **hanya** berkas modul tersebut — tanpa memuat ulang bootstrap secara penuh — sehingga dependensi tetap terisolasi per proses.
+Setiap `IProcessEntry` yang dideklarasikan dalam `defineSystem(...)` menjadi tepat satu fork (atau sebuah pool ketika `instances > 1`). Child process **hanya** mengimpor file modul tersebut — tanpa memuat ulang bootstrap sepenuhnya — sehingga dependensi tetap terisolasi per proses.
 
 ## Multi-proyek / multi-stack {#multi-project--multi-stack}
 
@@ -198,35 +198,35 @@ Sebuah **proyek** memiliki satu atau lebih **stack**. Setiap stack memilih konfi
 | `monorepo-A` | `prod` | `api`, `worker`, `batch`, `scheduler` |
 | `monorepo-B` | `prod` | `gateway`, `events` |
 
-Perintah yang mengenali stack (`omnitron stack status <project> <stack>`) beroperasi pada stack tersebut. Lingkungan dapat berbagi satu node atau menargetkan node yang berbeda; semuanya tetap menjadi konfigurasi dari proyek yang sama. Lihat [proyek dan stack](./projects.md) untuk perintah penempatan dan siklus hidup.
+Perintah yang mengenali stack (`omnitron stack status <project> <stack>`) beroperasi pada stack tersebut. Lingkungan dapat berbagi node atau menargetkan node yang berbeda; semuanya tetap menjadi konfigurasi dari proyek yang sama. Lihat [proyek dan stack](./projects.md) untuk perintah penempatan dan lifecycle.
 
 ## Observabilitas bawaan {#built-in-observability}
 
-Supervisor menangkap status dan keluaran proses. Sinyal tambahan bergantung pada instrumentasi aplikasi dan kolektor yang dikonfigurasi:
+Supervisor menangkap state dan output proses. Sinyal tambahan bergantung pada instrumentasi aplikasi dan collector yang dikonfigurasi:
 
 | Sinyal | Lokasi |
 | ------ | ------ |
-| Keluaran aplikasi dan log terstruktur | Penangkapan tahan lama dan berkas per-aplikasi yang dirotasi; lihat [log](./observability.md#logs) |
+| Output aplikasi dan log terstruktur | Penangkapan persisten dan file terotasi per aplikasi; lihat [log](./observability.md#logs) |
 | Metrik per proses | diagregasi oleh daemon, diekspos melalui RPC + teks Prometheus |
-| Probe kesehatan | Pemeriksaan yang disediakan aplikasi dan readiness probe yang dideklarasikan |
+| Health probe | Pemeriksaan yang disediakan aplikasi dan readiness probe yang dideklarasikan |
 | Pelacakan crash | Jumlah restart, error terakhir, status backoff |
-| Trace terdistribusi | Pelacakan aplikasi dan kolektor yang dikonfigurasi |
+| Trace terdistribusi | Pelacakan aplikasi dan collector yang dikonfigurasi |
 
-Baik CLI maupun webapp membacanya melalui daemon — tidak ada agen metrik terpisah yang perlu di-deploy.
+Baik CLI maupun webapp membaca semuanya melalui daemon — tidak ada agen metrik terpisah yang perlu di-deploy.
 
-## Aplikasi web (Omnitron Console) {#webapp-omnitron-console}
+## Webapp (Omnitron Console) {#webapp-omnitron-console}
 
-Konsol ini merupakan SPA React + Vite + MUI yang berada di `apps/omnitron/webapp/` dan berkomunikasi dengan daemon melalui integrasi `@omnitron-dev/netron-react` dan klien peramban. Konsol ini memberi Anda:
+Console adalah SPA React + Vite + MUI yang berada di `apps/omnitron/webapp/` dan berkomunikasi dengan daemon melalui integrasi `@omnitron-dev/netron-react` serta klien browser. Fitur yang tersedia meliputi:
 
 - Tampilan proyek + stack dengan kartu status per aplikasi
-- Aliran log langsung dengan pemfilteran
-- Grafik metrik (CPU / RSS / lag event-loop / latensi RPC)
-- Probe kesehatan dan riwayat restart
+- Aliran log langsung dengan penyaringan
+- Grafik metrik (CPU / RSS / event-loop lag / latensi RPC)
+- Health probe dan riwayat restart
 - Inventaris infrastruktur (kontainer Docker)
 - Editor secret (terhadap penyimpanan terenkripsi daemon)
-- Tampilan fleet di seluruh daemon jarak jauh
+- Tampilan armada di seluruh daemon jarak jauh
 
-Paket yang dipublikasikan menyertakan aset Console. `omnitron webapp start` menyelaraskan gateway penyaji; `omnitron webapp open` membuka alamat yang dikonfigurasi. `omnitron webapp build` ditujukan untuk checkout sumber. Untuk pengembangan, jalankan `pnpm dev` di `apps/omnitron/webapp/` untuk server dev Vite dengan HMR.
+Paket yang dipublikasikan sudah menyertakan aset Console. `omnitron webapp start` merekonsiliasi gateway yang melayani; `omnitron webapp open` membuka alamat yang dikonfigurasi. `omnitron webapp build` ditujukan untuk checkout kode sumber. Untuk pengembangan, jalankan `pnpm dev` di `apps/omnitron/webapp/` untuk server pengembangan Vite dengan HMR.
 
 → Referensi webapp lengkap: [console](./console.md).
 
@@ -234,20 +234,16 @@ Paket yang dipublikasikan menyertakan aset Console. `omnitron webapp start` meny
 
 | Komponen | Persyaratan |
 | -------- | ----------- |
-| Node.js | Gunakan runtime yang didukung dari [referensi kompatibilitas](../reference/compatibility.md); dependensi native dikualifikasikan untuk Node dan OS target |
-| OS | macOS, Linux. Windows berfungsi untuk CLI + perintah non-supervisor; daemon mengasumsikan soket Unix |
-| Docker | Diperlukan untuk perintah `infra` (menyediakan Postgres / Redis / dll.) |
-| Bun / Deno | Aplikasi dapat berjalan di Bun/Deno secara individual, tetapi daemon mengharapkan Node |
+| Node.js | Gunakan runtime yang didukung dari [referensi kompatibilitas](../reference/compatibility.md); dependensi native dikualifikasi untuk Node dan OS target |
+| OS | macOS, Linux. Windows berfungsi untuk perintah CLI + non-supervisor; daemon mengasumsikan Unix socket |
+| Docker | Diperlukan untuk perintah `infra` (penyediaan Postgres / Redis / dll.) |
+| Bun / Deno | Aplikasi dapat berjalan di Bun/Deno secara terpisah, tetapi daemon mengharapkan Node |
 
 ## Langkah selanjutnya {#where-to-go-next}
 
-- **Pendalaman arsitektur:** [Arsitektur](./architecture.md) —
-  setiap komponen, setiap plane, setiap aliran data.
+- **Pendalaman arsitektur:** [Arsitektur](./architecture.md) — setiap komponen, setiap plane, setiap aliran data.
 - **Referensi CLI:** [CLI](./cli.md) — setiap perintah, setiap flag.
-- **Internal daemon:** [Daemon](./daemon.md) — PID, penyimpanan status,
-  penjadwal, siklus hidup.
-- **Orchestrator:** [Orchestrator](./orchestrator.md) —
-  bootstrap, pemantau berkas, penyelesai dependensi.
-- **Layanan RPC:** [Referensi layanan](./services-reference.md) —
-  semua layanan bawaan dan metodenya.
+- **Internal daemon:** [Daemon](./daemon.md) — PID, state-store, scheduler, lifecycle.
+- **Orchestrator:** [Orchestrator](./orchestrator.md) — bootstrap, file watcher, dependency resolver.
+- **Layanan RPC:** [Referensi layanan](./services-reference.md) — semua layanan bawaan dan metodenya.
 - **UI Console:** [Console](./console.md).

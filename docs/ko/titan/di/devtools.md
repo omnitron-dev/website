@@ -6,7 +6,7 @@ title: "개발자 도구"
 description: "런타임에서 컨테이너를 검사합니다 — 의존성 그래프, 성능, 상태 스냅샷."
 locale: "ko"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # 컨테이너 인트로스펙션 {#container-introspection}
@@ -58,7 +58,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

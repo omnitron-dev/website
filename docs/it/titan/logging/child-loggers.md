@@ -3,21 +3,19 @@ sidebar_position: 4
 id: "it/titan/logging/child-loggers"
 slug: "/it/docs/titan/logging/child-loggers"
 title: "Logger figli"
-description: "Associa un contesto a un'istanza del logger — servizio, richiesta, trace."
+description: "Associa il contesto a un'istanza di logger — servizio, richiesta, trace."
 locale: "it"
 canonicalId: "titan/logging/child-loggers"
-canonicalSha256: "eeb70c0f00aab10e"
+canonicalSha256: "067bdcc641444399"
 ---
 
 # Logger figli {#child-loggers}
 
-Un logger figlio è un logger con un contesto aggiuntivo associato. Ogni riga di log
-scritta tramite il logger figlio include automaticamente i campi associati.
+Un logger figlio è un logger a cui è associato del contesto aggiuntivo. Ogni riga di log scritta tramite il figlio riporta automaticamente i campi associati.
 
-Questo è il modo corretto per aggiungere campi per singola chiamata o per singola
-richiesta senza doverli ripetere in ogni punto di chiamata.
+È il modo corretto per aggiungere campi per singola chiamata o per singola richiesta senza ripeterli in ogni punto di chiamata.
 
-## Creazione di un logger figlio {#creating-a-child}
+## Creare un figlio {#creating-a-child}
 
 ```typescript
 const child = this.logger.child({ requestId: 'r_42', userId: 'u_91' });
@@ -30,120 +28,112 @@ child.error({ reason: 'db timeout' }, 'oops');
 // → {"level":"error","requestId":"r_42","userId":"u_91","reason":"db timeout","msg":"oops", …}
 ```
 
-Il logger figlio conserva i campi associati per tutto il suo ciclo di vita. Passalo
-alle funzioni helper, ad altri servizi o agli handler delle code: ogni riga di log
-scritta attraverso di esso avrà lo stesso contesto.
+Il figlio mantiene i campi associati per sempre. Passalo agli helper, ad altri servizi o agli handler delle code — ogni riga di log emessa tramite esso avrà lo stesso contesto.
 
-## Binding per servizio (automatico) {#per-service-binding-automatic}
+## Associazione per servizio {#per-service-binding-automatic}
 
-Ogni `LoggerService` iniettato in una classe `@Service` è automaticamente
-un logger figlio associato a `service: <ClassName>`:
+Inietta `ILogger` tramite `LOGGER_TOKEN` (non `LoggerService`, che è la factory di `ILoggerModule` che espone `create`, `child`, `setLevel` e `logger`) e associa una sola volta un figlio di servizio nel costruttore — non esiste alcuna associazione automatica del nome della classe:
 
 ```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Service('users@1.0.0')
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
-  // logger.info('hello') → {"service":"UsersService","msg":"hello"}
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+  // this.log.info('hello') → {"service":"UsersService","msg":"hello"}
 }
 ```
 
-Non devi configurarlo manualmente: è il framework a collegarlo.
+## Associazione per chiamata tramite contesto di invocazione e trace {#per-call-binding-via-context}
 
-## Binding per chiamata tramite contesto {#per-call-binding-via-context}
+All'interno di qualsiasi handler `@Public()` di Netron, leggi il contesto di chiamata attivo da `getCurrentInvocationContext()` (`@omnitron-dev/titan/netron`) e lo span attivo da `currentTrace()` (`@omnitron-dev/titan/tracing`) per creare un logger figlio per singola richiesta:
 
-Per le chiamate Netron, in `NetronContext` è disponibile un logger con scope
-legato alla richiesta. È già associato a:
-
-| Campo           | Origine                                         |
-| --------------- | ----------------------------------------------- |
-| `service`       | L'identificatore del servizio                   |
-| `method`        | Il metodo chiamato                              |
-| `traceId`       | Il contesto di trace                            |
-| `spanId`        | Il contesto di trace                            |
-| `requestId`     | Generato per ogni chiamata                      |
-| `userId`        | Il contesto di autenticazione (se autenticato)  |
-
-Usalo tramite `@Context()`:
+| Campo           | Sorgente                                |
+| --------------- | --------------------------------------- |
+| `serviceName`   | `invocation?.serviceName`               |
+| `methodName`    | `invocation?.methodName`                |
+| `requestId`     | `invocation?.requestId`                 |
+| `peerId`        | `invocation?.peerId`                    |
+| `userId`        | `invocation?.auth?.userId`              |
+| `traceId`       | `currentTrace()?.traceId`               |
+| `spanId`        | `currentTrace()?.spanId`                |
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  ctx.logger.debug({ id }, 'looking up user');
-  return this.repo.findById(id);
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
+
+@Service('users@1.0.0')
+class UsersService {
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+
+  private requestLogger(): ILogger {
+    const inv = getCurrentInvocationContext();
+    const trace = currentTrace();
+    return this.log.child({
+      requestId: inv?.requestId,
+      userId: inv?.auth?.userId,
+      traceId: trace?.traceId,
+      spanId: trace?.spanId,
+    });
+  }
+
+  @Public()
+  async findById(id: string) {
+    const log = this.requestLogger();
+    log.debug({ id }, 'looking up user');
+    return { id };
+  }
 }
 ```
 
-Ogni riga di log emessa da questo metodo include il contesto della richiesta,
-senza passaggi manuali.
+## Attraverso confini asincroni {#across-async-boundaries}
 
-## Attraverso i confini asincroni {#across-async-boundaries}
-
-I logger figli attraversano i confini asincroni *passando il riferimento*. Non si
-propagano automaticamente tramite `AsyncLocalStorage` (a differenza del contesto
-di trace). Se avvii un'attività in background, passa il logger:
+I logger figli attraversano i confini asincroni in background *passando il riferimento*. Se avvii un'attività in background al di fuori del ciclo di vita della richiesta, cattura il figlio associato e passalo all'interno:
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const logger = ctx.logger;        // capture
-  void this.warmCache(id, logger);  // pass into the task
-  return this.repo.findById(id);
-}
-
-private async warmCache(id: string, logger: ILogger) {
-  logger.debug({ id }, 'warming cache');
-  // …
-}
+const log = this.requestLogger();
+void this.warmCache(id, log);
 ```
 
-Per la propagazione attraverso catene di chiamate profonde in cui passare il
-riferimento risulta scomodo, usa l'integrazione con il tracing: le righe di log
-includono automaticamente `traceId` e `spanId` dal contesto di trace attivo.
+Per catene di chiamate dall'aspetto sincrono all'interno di una singola richiesta, `currentTrace()` e `getCurrentInvocationContext()` si propagano automaticamente tramite `AsyncLocalStorage`.
 
-## Non passare il logger padre {#dont-pass-the-parent-logger}
+## Non eseguire log con il logger radice non associato {#dont-pass-the-parent-logger}
 
-Un errore comune:
-
-```typescript
-// Wrong — uses the unbound parent.
-@Public()
-async findById(id: string) {
-  this.logger.info({ id }, 'looking up');   // no requestId, no traceId
-}
-```
-
-Inietta invece `@Context()` e usa `ctx.logger`. Il logger padre `this.logger`
-non contiene alcun contesto per chiamata.
+Un errore comune consiste nell'eseguire log direttamente sul root `ILogger` senza associare i campi del servizio o della richiesta — le voci risultanti non contengono né `service`, né `requestId` né `userId`, rallentando l'analisi degli incidenti. Associa un figlio di servizio nel costruttore e deriva un figlio di richiesta tramite `getCurrentInvocationContext()` e `currentTrace()` al punto di ingresso.
 
 ## Prestazioni {#performance}
 
-Creare un logger figlio è un'operazione leggera (è una copia superficiale dei
-campi associati al padre). Scrivere log tramite un logger figlio ha lo stesso
-costo che farlo tramite il padre.
+Creare un figlio è economico (è una copia superficiale dei campi associati del genitore). Eseguire log tramite un figlio ha lo stesso costo dell'eseguire log tramite il genitore.
 
 Un pattern comune nei cicli stretti:
 
 ```typescript
 // Bind once outside the loop.
-const itemLogger = ctx.logger.child({ batch: 'b_42' });
+const itemLogger = log.child({ batch: 'b_42' });
 
 for (const item of items) {
   itemLogger.debug({ id: item.id }, 'processing item');
 }
 ```
 
-Il logger figlio viene creato una sola volta; ogni operazione di log ha il costo normale.
+Il figlio viene creato una sola volta; ogni log ha un costo normale.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Ricreare lo stesso logger figlio a ogni chiamata.** Se ti ritrovi a
-  scrivere `this.logger.child({ service: 'X' })` ovunque, è proprio ciò che
-  `@Context()` ti fornisce già.
-- **Modificare i campi associati dopo il binding.** I campi dei logger figli
-  sono congelati al momento della creazione. Per cambiare contesto, crea un
-  nuovo logger figlio.
-- **Registrare i log tramite `console.log`.** Aggira il framework: niente
-  contesto, niente livello, niente instradamento dei transport. Usa sempre
-  il logger iniettato.
+- **Ricreare lo stesso figlio statico a ogni chiamata.** Associa `this.log = logger.child({ service: 'X' })` una sola volta nel costruttore anziché ricostruirlo a ogni chiamata di metodo.
+- **Mutare i campi associati dopo l'associazione.** I campi dei logger figli sono congelati alla creazione. Per cambiare contesto, crea un nuovo figlio.
+- **Eseguire log tramite `console.log`.** Aggira il framework — nessun contesto, nessun livello, nessun routing dei transport. Usa sempre il logger iniettato.
 
-→ Torna alla [Panoramica del logging](./overview.md).
+→ Torna alla [Panoramica sul Logging](./overview.md).

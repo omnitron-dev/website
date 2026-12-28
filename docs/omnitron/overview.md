@@ -108,13 +108,13 @@ By default, Omnitron stores its control-plane files in `~/.omnitron/`.
 - `daemon.sock` — Private management socket
 - `daemon.pid` — Backend process identity
 - `data/`
-  - `daemon-state.db` — Registries, execution intent and persisted state
+  - `daemon-state.db` — Registries, encrypted secrets vault (`state_kv`), execution intent and persisted state
   - `application-logs.sqlite` — Application log delivery journal
   - `backend-logs.sqlite` — Backend log delivery journal
 - `runtime/`
   - `releases/` — Verified, installed backend runtimes
 - `execution/` — Resident owner and guardian control files
-- `secrets.enc` — Encrypted file-provider secrets
+- `secrets.enc` — Legacy one-shot secrets import file (migrated into `daemon-state.db` and unlinked on first load)
 - `logs/`
   - `omnitron.log` — Backend log
   - `omnitron.error.log` — Backend errors

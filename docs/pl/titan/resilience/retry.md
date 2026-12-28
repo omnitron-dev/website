@@ -2,21 +2,20 @@
 sidebar_position: 2
 id: "pl/titan/resilience/retry"
 slug: "/pl/docs/titan/resilience/retry"
-title: "Ponawianie"
-description: "Funkcja retry(), dekorator @Retry oraz funkcje pomocnicze opóźniania (backoff)."
+title: "Ponawianie prób"
+description: "Funkcja retry(), dekorator @Retry oraz funkcje pomocnicze do obsługi opóźnień (backoff)."
 locale: "pl"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "29ac66d39ac77f95"
+canonicalSha256: "6e53d1c69345ab35"
 ---
 
-# Ponawianie {#retry}
+# Ponawianie prób {#retry}
 
-Trzy sposoby ponawiania operacji — od najprostszego do najbardziej elastycznego.
+Trzy mechanizmy ponawiania prób — od najprostszego do najbardziej elastycznego.
 
 ## Dekorator `@Retry` (najprostszy) {#the-retry-decorator-simplest}
 
-Ponawianie wywołania metody ze stałym opóźnieniem. Domyślnie trzy próby
-z przerwą 1000 ms między nimi.
+Ponawianie wywołania metody ze stałym opóźnieniem. Domyślnie trzy próby z przerwą 1000 ms między nimi.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -27,14 +26,12 @@ async fetchUpstream() {
 }
 ```
 
-| Opcja      | Domyślnie | Efekt                                         |
-| ---------- | --------- | --------------------------------------------- |
-| `attempts` | `3`       | Łączna liczba prób (wliczając pierwszą próbę) |
-| `delay`    | `1000`    | Czas w ms między próbami                      |
+| Opcja      | Domyślnie | Działanie                               |
+| ---------- | --------- | --------------------------------------- |
+| `attempts` | `3`       | Łączna liczba prób (wliczając pierwszą) |
+| `delay`    | `1000`    | Opóźnienie między próbami w ms          |
 
-`@Retry` ponawia operację przy **każdym** rzuconym błędzie — dekorator nie
-ma klasyfikatora. Jeśli chcesz ponawiać wyłącznie przy określonych błędach
-(przejściowych), opakuj operację samodzielnie opisaną poniżej funkcją `retry()`.
+Dekorator `@Retry` ponawia wykonanie przy **każdym** rzuconym błędzie — nie zawiera klasyfikatora błędów. Jeśli chcesz ponawiać wyłącznie przy określonych błędach (przejściowych), opakuj wywołanie ręcznie opisaną poniżej funkcją `retry()`.
 
 ## Funkcja `retry()` (elastyczna) {#the-retry-function-flexible}
 
@@ -59,21 +56,20 @@ await retry(
 );
 ```
 
-Rzeczywista struktura `RetryOptions` znajduje się w pliku `utils/resilience.ts`.
-Najczęstsze opcje (zwróć uwagę na dokładne nazwy pól):
+Dokładna definicja `RetryOptions` znajduje się w pliku `utils/resilience.ts`. Najczęstsze opcje konfiguracji (zwróć uwagę na dokładne nazwy pól):
 
-- `maxRetries` — maksymalna liczba ponownych prób (poza pierwszą próbą). Domyślnie `3`.
-- `initialDelay` / `maxDelay` — granice opóźnienia (ms). Domyślnie `100` / `30_000`.
-- `backoffMultiplier` — mnożnik dla opóźnienia wykładniczego. Domyślnie `2`.
-- `jitterFactor` — losowa wariancja `0..1` nakładana na opóźnienie. Domyślnie `0.1`.
+- `maxRetries` — maksymalna liczba ponowień (poza pierwszą próbą). Domyślnie `3`.
+- `initialDelay` / `maxDelay` — ograniczenia czasowe (ms). Domyślnie `100` / `30_000`.
+- `backoffMultiplier` — mnożnik dla opóźnienia wykładniczego (exponential backoff). Domyślnie `2`.
+- `jitterFactor` — losowa wariancja z zakresu `0..1` stosowana do opóźnienia. Domyślnie `0.1`.
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Domyślnie `.Exponential`.
-- `shouldRetry(error, attempt)` — predykat klasyfikujący; domyślnie ponawia wszystko.
-- `onRetry(error, attempt, delay)` — wywołanie zwrotne (callback) dla każdej próby.
+- `shouldRetry(error, attempt)` — predykat klasyfikujący; domyślnie ponawia dla każdego błędu.
+- `onRetry(error, attempt, delay)` — funkcja zwrotna (callback) wywoływana przy każdej próbie.
 
 ## Funkcja pomocnicza `computeBackoff` {#the-computebackoff-helper}
 
-Dla własnych pętli ponawiania, do których `retry()` nie pasuje:
+Do własnych pętli ponawiania, w których funkcja `retry()` nie spełnia wymagań:
 
 ```typescript
 import { computeBackoff } from '@omnitron-dev/titan/utils';
@@ -96,12 +92,11 @@ while (true) {
 }
 ```
 
-`IBackoffOptions` obejmuje wykładnicze opóźnienie z losowym rozrzutem (jitter) — tę samą
-matematykę, z której wewnętrznie korzysta `retry()`.
+Interfejs `IBackoffOptions` obsługuje wykładnicze wydłużanie opóźnienia z losowym rozrzutem (jitter) — tę samą logikę obliczeniową, z której wewnętrznie korzysta `retry()`.
 
 ## Rejestr strategii ponawiania {#retry-strategies-registry}
 
-`utils/retry.ts` udostępnia bogatszą rodzinę nazwanych strategii:
+Moduł `utils/retry.ts` udostępnia bogatszą rodzinę nazwanych strategii:
 
 ```typescript
 import {
@@ -113,24 +108,19 @@ import {
 } from '@omnitron-dev/titan/utils';
 ```
 
-`RetryStrategies` to rejestr nazwanych funkcji opóźnień
-(wykładnicza, liniowa, stała, Fibonacciego, własna). Użyj go, gdy chcesz
-podpiąć strategię po nazwie z konfiguracji.
+`RetryStrategies` to rejestr nazwanych funkcji opóźnienia (wykładniczej, liniowej, stałej, Fibonacciego, niestandardowej). Użyj go, gdy chcesz podpiąć strategię po nazwie z konfiguracji.
 
-## Kiedy NIE ponawiać {#when-not-to-retry}
+## Kiedy NIE ponawiać prób {#when-not-to-retry}
 
-- **Błędy walidacji.** Przy ponowieniu zawiodą ponownie.
-- **Błędy uwierzytelniania i autoryzacji (401, 403).** Ponowna próba nie zmieni wyniku.
-- **Operacje nieidempotentne.** Żądanie POST tworzące zasób nie powinno
-  być ponawiane, chyba że używasz klucza idempotencji.
+- **Błędy walidacji.** Ponowna próba również zakończy się niepowodzeniem.
+- **Błędy uwierzytelniania i autoryzacji (401, 403).** Ponowienie nic w tym zakresie nie zmieni.
+- **Operacje nieidempotentne.** Żądanie POST tworzące zasób nie powinno być ponawiane, chyba że używasz klucza idempotencji.
 
-Domyślne `shouldRetry: (e) => isOperationalError(e)` obsługuje pierwsze
-dwa przypadki. Trzeci należy do Ciebie — zabezpieczaj wywołania wrażliwe
-na idempotencję kluczem idempotencji respektowanym przez Twój backend.
+Domyślnie `retry()` ustawia `shouldRetry = () => true`, więc ponawia przy **każdym** rzuconym błędzie, o ile nie przekażesz własnego predykatu. Zawsze przekazuj `shouldRetry: isOperationalError` (z `@omnitron-dev/titan/utils`), aby natychmiast przerywać przy błędach walidacji oraz autoryzacji, a zapisy wrażliwe na idempotentność zabezpieczaj kluczem idempotencji obsługiwanym przez Twój backend.
 
-## Łączenie z wyłącznikiem obwodu {#compose-with-a-circuit-breaker}
+## Łączenie z bezpiecznikiem (circuit breaker) {#compose-with-a-circuit-breaker}
 
-Ponawianie bez wyłącznika obwodu może zasypać zapytaniami awaryjny backend:
+Ponawianie prób bez bezpiecznika (circuit breaker) może przeciążyć awaryjny backend:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -142,16 +132,11 @@ await breaker.execute(() =>
 );
 ```
 
-Gdy obwód jest otwarty, ponowienia kończą się natychmiastowym błędem — nigdy
-nie wywołują backendu, więc nie dochodzi do wykładniczego spiętrzenia ruchu.
+Gdy bezpiecznik jest otwarty, ponowienia zawodzą natychmiast (fail fast) — nigdy nie wywołują backendu, więc nie dochodzi do wykładniczego nawarstwiania się żądań.
 
 ## Antywzorce {#anti-patterns}
 
-- **Nielimitowane ponawianie.** Zawsze ograniczaj liczbę prób przez `maxRetries`.
-- **Ponawianie przy każdym błędzie.** Używaj predykatu `shouldRetry`
-  (bezpieczną wartością domyślną jest `isOperationalError`).
-- **Brak opóźnienia (backoff).** Natychmiastowe ponawianie wywołuje efekt
-  stada (thundering herd). Użyj jednej z nazwanych strategii.
-- **Brak rozrzutu losowego (jitter).** Zsynchronizowane ponowienia z wielu
-  klientów tworzą skoki obciążenia. Ustaw niezerowy `jitterFactor` (np. `0.3`)
-  lub użyj `BackoffStrategy.ExponentialWithJitter`.
+- **Nieograniczona liczba ponowień.** Zawsze nakładaj limit za pomocą `maxRetries`.
+- **Ponawianie przy każdym błędzie.** Zawsze podawaj predykat `shouldRetry` (zalecanym wyborem jest `isOperationalError`, ponieważ wbudowane zachowanie domyślne ponawia przy wszystkich błędach).
+- **Brak opóźnienia (backoff).** Natychmiastowe ponawianie wywołuje efekt stada (thundering herd). Użyj jednej z nazwanych strategii.
+- **Brak losowego rozrzutu (jitter).** Zsynchronizowane ponowienia z wielu klientów generują skoki obciążenia. Ustaw niezerową wartość `jitterFactor` (np. `0.3`) lub użyj `BackoffStrategy.ExponentialWithJitter`.

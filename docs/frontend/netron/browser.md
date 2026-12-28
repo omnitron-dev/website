@@ -179,6 +179,28 @@ The proxy is a `Proxy` that resolves any property access into an
 RPC call against the named service. No code generation required —
 your shared `.d.ts` is enough.
 
+To avoid repeating string service names and generics across server and client,
+pass a shared `ServiceDescriptor.of<T>(name, version?)` from
+`@omnitron-dev/netron-protocol` directly to `client.service(desc)` or
+`client.invoke(desc, method, args)`:
+
+```typescript
+import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
+import { createClient } from '@omnitron-dev/netron-browser';
+
+interface Catalog {
+  read(id: string): Promise<string>;
+}
+
+const CatalogDesc = ServiceDescriptor.of<Catalog>('Catalog', '1.0.0');
+
+export async function readCatalogItem(url: string, id: string) {
+  const client = createClient({ url, transport: 'http' });
+  await client.connect();
+  return client.service(CatalogDesc).read(id);
+}
+```
+
 ### Service descriptor {#service-descriptor}
 
 ```typescript
@@ -224,26 +246,34 @@ All built-in middleware are **factory functions** (`create*`):
 > interface](#fluent-http-interface--caching-retry-circuit-breaking).
 > See [Middleware → Not middleware](./middleware.md#not-middleware).
 
+> `createClient(...)` returns `NetronClient`, which does **not** expose `.use()`.
+> Register middleware directly on `HttpClient` or `WebSocketClient`.
+
 ```typescript
 import {
+  HttpClient,
   createAuthMiddleware,
   createLoggingMiddleware,
 } from '@omnitron-dev/netron-browser';
 
-client.use(createAuthMiddleware({ tokenProvider: { getToken: () => localStorage.getItem('token') } }));
-client.use(createLoggingMiddleware({ logRequestPayload: false }));
+const http = new HttpClient({ url: 'https://api.example.com' });
+http.use(createAuthMiddleware({ tokenProvider: { getToken: () => localStorage.getItem('token') } }));
+http.use(createLoggingMiddleware({ logRequestPayload: false }));
 ```
 
 ### Custom middleware {#custom-middleware}
 
 A middleware is a plain `(ctx, next) => Promise<void>` function;
-register it with `client.use(fn, config?, stage?)`:
+register it with `http.use(fn, config?, stage?)` (or `ws.use(...)`):
 
 ```typescript
 import {
+  HttpClient,
   type MiddlewareFunction,
   MiddlewareStage,
 } from '@omnitron-dev/netron-browser';
+
+const http = new HttpClient({ url: 'https://api.example.com' });
 
 const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
   const start = performance.now();
@@ -254,7 +284,7 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
   }
 };
 
-client.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
+http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
 See [Middleware](./middleware.md) for the full context shape,

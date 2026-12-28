@@ -2,22 +2,26 @@
 id: "pt-br/frontend/prism/state"
 slug: "/pt-br/docs/frontend/prism/state"
 title: "Estado e persistência"
-description: "Stores locais de UI, preferências persistidas, migrações e a fronteira com o estado do servidor."
+description: "Stores locais de interface, preferências persistidas, migrações e a fronteira com o estado de servidor."
 locale: "pt-br"
 canonicalId: "frontend/prism/state"
-canonicalSha256: "98573e8437ba6b5e"
+canonicalSha256: "abd74771073f6eff"
 ---
 
 # Estado e persistência {#state-and-persistence}
 
-Importe fábricas de stores de `@omnitron-dev/prism/state`. Elas encapsulam o Zustand com atualizações via Immer, persistência opcional e integração com DevTools. Use essas stores para o estado local da interface. Mantenha resultados de consultas remotas no [cache de consultas do Netron](../netron/caching.md), que é responsável pelas regras de atualização e invalidação.
+Importe as fábricas de store de `@omnitron-dev/prism/state`. Elas encapsulam o Zustand
+com atualizações via Immer, persistência opcional e integração com o DevTools. Use
+essas stores para estado local da interface. Mantenha os resultados de consultas remotas no
+[cache de consultas do Netron](../netron/caching.md), que detém as regras de atualização e
+invalidação deles.
 
-## Escolhendo uma store {#choose-a-store}
+## Escolha uma store {#choose-a-store}
 
-| Fábrica | Use para | Persistência |
+| Fábrica | Quando usar | Persistência |
 | --- | --- | --- |
 | `createUIStore(initializer, name)` | Painéis, seleção e controles transitórios | Desabilitada |
-| `createPrismStore(initializer, options)` | Uma store com escolhas explícitas de middleware | Opcional por meio de `options.persist` |
+| `createPrismStore(initializer, options)` | Uma store com escolhas explícitas de middleware | Opcional via `options.persist` |
 | `createPersistedStore(initializer, name, persistOptions?)` | Preferências que sobrevivem a recarregamentos | Habilitada; expõe a API `persist` |
 
 ```typescript
@@ -43,20 +47,29 @@ function SelectionLabel() {
 }
 ```
 
-Fora do React, use `getState()` e `subscribe()` da store retornada. Chame a função de cancelamento de inscrição quando o consumidor for descartado.
+Fora do React, use `getState()` e `subscribe()` da store retornada.
+Chame a função de cancelamento de inscrição quando o consumidor for descartado. Envolva qualquer store
+com `createSelectors(store)` para gerar hooks seletores tipados `.use.<field>()`
+automaticamente. `createPrismStore` prefixa chaves de persistência como `prism-${name}`
+automaticamente; use `PersistedStore.initializeDefaults(defaults)` e
+`getDefaultSettings()` ao inicializar os padrões de configurações.
 
 ## Stores integradas {#built-in-stores}
 
 | Hook | Responsabilidade |
 | --- | --- |
 | `useSettingsStore` | Preferências de tema, densidade, navegação e configurações da aplicação |
-| `useThemeStore` | A store de tema independente; não crie uma segunda fonte de verdade para uma árvore `PrismProvider` |
+| `useThemeStore` | A store de tema autônoma; não crie uma segunda fonte de verdade para uma árvore `PrismProvider` |
 | `useUIStore` | Estado compartilhado da interface |
-| `useAuthStore` | Estado local de apresentação da autenticação |
+| `useAuthStore` | Estado local de apresentação de autenticação |
 
-Cada uma também exporta um alias que não é hook: `settingsStore`, `themeStore`, `uiStore` e `authStore`. Para uma aplicação apoiada por provider, siga o [guia de temas](./theme.md) e atualize `useSettingsStore`. O estado de autenticação em uma store de navegador não impõe controle de acesso no servidor; use o [provedor de autenticação do Netron](../netron/auth.md) para sessões RPC.
+Cada uma também exporta um alias que não é hook: `settingsStore`, `themeStore`,
+`uiStore` e `authStore`. Para uma aplicação com provider, siga o
+[guia de temas](./theme.md) e atualize `useSettingsStore`.
+O estado de autenticação em uma store do navegador não impõe controle de acesso no servidor;
+use o [provedor de autenticação do Netron](../netron/auth.md) para sessões RPC.
 
-## Persistindo preferências deliberadamente {#persist-preferences-deliberately}
+## Persista preferências de forma deliberada {#persist-preferences-deliberately}
 
 ```typescript
 import { createPersistedStore } from '@omnitron-dev/prism/state';
@@ -76,14 +89,34 @@ export const usePreferences = createPersistedStore<Preferences>(
 );
 ```
 
-A fábrica persistida captura erros de armazenamento indisponível. Sua migração padrão mantém campos cujos nomes e formatos básicos ainda correspondem aos padrões atuais. Um modelo de domínio alterado exige uma migração explícita: tipos primitivos coincidentes não garantem compatibilidade semântica.
+A fábrica persistida captura erros de armazenamento indisponível. Sua migração
+padrão mantém campos cujos nomes e formatos básicos ainda correspondem aos
+padrões atuais. Um modelo de domínio alterado precisa de uma migração explícita:
+tipos primitivos correspondentes não garantem compatibilidade semântica.
 
-A superfície de `persist` inclui `hasHydrated`, `rehydrate`, `clearStorage`, `onHydrate`, `onFinishHydration`, `getOptions` e `setOptions`. Verifique a hidratação antes de renderizar uma tela dependente de preferências; descarte os listeners de hidratação ao desmontar.
+A superfície de `persist` inclui `hasHydrated`, `rehydrate`, `clearStorage`,
+`onHydrate`, `onFinishHydration`, `getOptions` e `setOptions`. Verifique a
+hidratação antes de renderizar uma tela dependente de preferências; descarte os
+listeners de hidratação na desmontagem.
 
-Para migrações estruturadas, o mesmo subcaminho exporta `runMigrations`, `createVersionedStorage`, `createVersionedPersistOptions`, `createMigration`, `createRenameMigration`, `createAddFieldMigration`, `createRemoveFieldMigration` e `createTransformMigration`. `validateMigrations` e `getMigrationInfo` ajudam a inspecionar uma cadeia de migrações. `exportSettings`, `importSettings`, `checkSettingsVersion`, `clearSettings` e `createSettingsValidator` oferecem suporte à importação e recuperação de preferências. Consulte o [índice da API](../../reference/api-index.mdx) para verificar cada assinatura atual.
+Para migrações estruturadas, o mesmo subcaminho exporta `runMigrations`,
+`createVersionedStorage`, `createVersionedPersistOptions`,
+`createMigration`, `createRenameMigration`, `createAddFieldMigration`,
+`createRemoveFieldMigration` e `createTransformMigration`.
+`validateMigrations` e `getMigrationInfo` ajudam a inspecionar uma cadeia de migrações.
+`exportSettings`, `importSettings`, `checkSettingsVersion`,
+`clearSettings` e `createSettingsValidator` dão suporte à importação e
+recuperação de preferências. Consulte o [índice da API](../../reference/api-index.mdx)
+para ver cada assinatura atual.
 
 ## Renderização no servidor e testes {#server-rendering-and-tests}
 
-Crie stores específicas por requisição no servidor; caso contrário, uma store mutável em nível de módulo pode compartilhar o estado de usuários entre requisições. A persistência no navegador fica disponível apenas após a hidratação. Renderize um estado inicial estável em ambos os lados e, em seguida, aplique as preferências persistidas.
+Crie stores específicas por requisição no servidor; caso contrário, uma store mutável em nível de módulo
+pode compartilhar estado de usuário entre requisições. A persistência no navegador fica
+disponível apenas após a hidratação. Renderize um estado inicial estável em ambos os
+lados e, em seguida, aplique as preferências persistidas.
 
-Teste o estado inicial, as ações, o recarregamento, uma atualização de versão e o armazenamento indisponível. Use chaves de armazenamento isoladas e reinicie as stores entre os testes. Nunca coloque senhas, chaves privadas ou decisões autoritativas de permissão em uma store de UI persistida.
+Teste o estado inicial, as ações, o recarregamento, uma atualização de versão e o armazenamento
+indisponível. Use chaves de armazenamento isoladas e redefina as stores entre os testes.
+Nunca coloque senhas, chaves privadas ou uma decisão autoritativa de permissão
+em uma store de UI persistida.

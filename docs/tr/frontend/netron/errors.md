@@ -6,7 +6,7 @@ title: "Hata yönetimi"
 description: "Hat üzerinden tipli hatalar, yeniden deneme sınıflandırması ve kurtarma desenleri."
 locale: "tr"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Hata yönetimi {#error-handling}
@@ -285,7 +285,7 @@ Sınır yalnızca **render sırasındaki** hataları yakalar — asenkron hatala
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ Gürültüyü filtreleyin — `NOT_FOUND` veya `UNAUTHORIZED` hatalarını rapor
 
 - **`message` üzerine değil, `code` üzerine dallanın.** Mesajlar insanlar tarafından okunabilir niteliktedir; kodlar kararlıdır.
 - **Alan düzeyindeki hataları alanların yanında gösterin**; form düzeyindeki hataları formun üstünde; geçici/arka plan hatalarını toast içinde gösterin.
-- **Genel raporlama için `SentryMiddleware`'i bir kez bağlayın**; çağrı noktalarının UI'ı yönetmesine izin verin.
+- **Genel raporlama için `sentryMiddleware`'i bir kez bağlayın**; çağrı noktalarının UI'ı yönetmesine izin verin.
 - **Yeniden denemeyi devre kesici ile eşleştirin.** Yeniden denemelerin sorunlu bir arka uç üzerindeki hata yükünü artırmaması için `RetryManager`'ı `circuitBreaker` ile yapılandırın.
 - **Idempotent çağrıları `idempotent: true` olarak işaretleyin.** Varsayılan akıcı yeniden deneme mekanizması belirsiz hataları (5xx / sıfırlama / zaman aşımı) yalnızca idempotent çağrılar için yeniden dener — mutasyonlar güvende kalır.
 - **`TOO_MANY_REQUESTS` üzerinde `Retry-After` başlığına uyun** — akıcı `RetryManager` bunu otomatik olarak okur; kendi yeniden deneme döngünüzü yazarsanız bunu manuel olarak yapın.

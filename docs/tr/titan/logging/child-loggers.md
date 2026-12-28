@@ -3,19 +3,19 @@ sidebar_position: 4
 id: "tr/titan/logging/child-loggers"
 slug: "/tr/docs/titan/logging/child-loggers"
 title: "Alt Logger'lar"
-description: "Bir logger örneğine bağlam bağlayın — servis, istek, trace."
+description: "Bir logger örneğine bağlam bağlayın — servis, istek, iz."
 locale: "tr"
 canonicalId: "titan/logging/child-loggers"
-canonicalSha256: "eeb70c0f00aab10e"
+canonicalSha256: "067bdcc641444399"
 ---
 
 # Alt Logger'lar {#child-loggers}
 
-Alt logger, kendisine ek bağlam (context) bağlanmış bir logger örneğidir. Alt
-logger üzerinden yazılan her log satırı, bağlı alanları otomatik olarak taşır.
+Alt logger, kendisine ek bağlam bağlanmış bir logger'dır. Bu alt logger
+üzerinden yazılan her log satırı, bağlı alanları otomatik olarak taşır.
 
-Her çağrı noktasında alanları tekrarlamadan çağrı bazlı veya istek bazlı alanlar
-eklemenin doğru yolu budur.
+Her çağrı noktasında alanları tekrarlamadan çağrı bazlı veya istek bazlı
+alanlar eklemenin doğru yolu budur.
 
 ## Alt logger oluşturma {#creating-a-child}
 
@@ -30,120 +30,137 @@ child.error({ reason: 'db timeout' }, 'oops');
 // → {"level":"error","requestId":"r_42","userId":"u_91","reason":"db timeout","msg":"oops", …}
 ```
 
-Alt logger, bağlı alanları kalıcı olarak taşır. Onu yardımcı fonksiyonlara,
-diğer servislere, kuyruk işleyicilerine iletin — üzerinden geçen her log
-satırı aynı bağlama sahip olur.
+Alt logger, bağlı alanları yaşam süresi boyunca taşır. Bunu yardımcı
+işlevlere, diğer servislere, kuyruk işleyicilerine aktarın — üzerinden
+yazılan her log satırı aynı bağlama sahip olur.
 
-## Servis bazlı bağlama (otomatik) {#per-service-binding-automatic}
+## Servis bazlı bağlama {#per-service-binding-automatic}
 
-Bir `@Service` sınıfına enjekte edilen her `LoggerService`, otomatik olarak
-`service: <ClassName>` alanına bağlı bir alt logger'dır:
+`ILogger` arayüzünü `LOGGER_TOKEN` aracılığıyla enjekte edin (`create`,
+`child`, `setLevel` ve `logger` üyelerini sunan `ILoggerModule` fabrikası
+olan `LoggerService`'i değil) ve yapıcı metotta servis alt logger'ını bir
+kez bağlayın — otomatik sınıf adı bağlaması yoktur:
 
 ```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Service('users@1.0.0')
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
-  // logger.info('hello') → {"service":"UsersService","msg":"hello"}
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+  // this.log.info('hello') → {"service":"UsersService","msg":"hello"}
 }
 ```
 
-Bunu ayarlamanıza gerek yoktur; çerçeve (framework) otomatik olarak bağlar.
+## Çağrı ve iz bağlamı üzerinden çağrı bazlı bağlama {#per-call-binding-via-context}
 
-## Bağlam üzerinden çağrı bazlı bağlama {#per-call-binding-via-context}
+Herhangi bir Netron `@Public()` işleyicisi içinde, istek bazlı bir alt
+logger oluşturmak için etkin çağrı bağlamını `getCurrentInvocationContext()`
+(`@omnitron-dev/titan/netron`) üzerinden ve etkin span'i `currentTrace()`
+(`@omnitron-dev/titan/tracing`) üzerinden okuyun:
 
-Netron çağrıları için `NetronContext` içinde istek kapsamlı (request-scoped)
-bir logger mevcuttur. Şu alanlar hâlihazırda bağlıdır:
-
-| Alan            | Kaynak                                      |
-| --------------- | ------------------------------------------- |
-| `service`       | Servis tanımlayıcısı                        |
-| `method`        | Çağrılan metot                              |
-| `traceId`       | Trace bağlamı                               |
-| `spanId`        | Trace bağlamı                               |
-| `requestId`     | Her çağrıda oluşturulur                     |
-| `userId`        | Kimlik doğrulama bağlamı (doğrulanmışsa)    |
-
-Bunu `@Context()` aracılığıyla kullanın:
+| Alan            | Kaynak                                  |
+| --------------- | --------------------------------------- |
+| `serviceName`   | `invocation?.serviceName`               |
+| `methodName`    | `invocation?.methodName`                |
+| `requestId`     | `invocation?.requestId`                 |
+| `peerId`        | `invocation?.peerId`                    |
+| `userId`        | `invocation?.auth?.userId`              |
+| `traceId`       | `currentTrace()?.traceId`               |
+| `spanId`        | `currentTrace()?.spanId`                |
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  ctx.logger.debug({ id }, 'looking up user');
-  return this.repo.findById(id);
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
+
+@Service('users@1.0.0')
+class UsersService {
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+
+  private requestLogger(): ILogger {
+    const inv = getCurrentInvocationContext();
+    const trace = currentTrace();
+    return this.log.child({
+      requestId: inv?.requestId,
+      userId: inv?.auth?.userId,
+      traceId: trace?.traceId,
+      spanId: trace?.spanId,
+    });
+  }
+
+  @Public()
+  async findById(id: string) {
+    const log = this.requestLogger();
+    log.debug({ id }, 'looking up user');
+    return { id };
+  }
 }
 ```
 
-Bu metottan çıkan her log satırı istek bağlamını taşır — manuel olarak
-iletmeniz gerekmez.
+## Asenkron sınırlar boyunca {#across-async-boundaries}
 
-## Asenkron sınırların ötesinde {#across-async-boundaries}
-
-Alt logger'lar asenkron sınırları *referans geçirilerek* aşar. Trace bağlamının
-aksine `AsyncLocalStorage` üzerinden otomatik olarak yayılmazlar. Bir arka plan
-görevi başlatırsanız logger'ı parametre olarak geçirin:
+Alt logger'lar arka plan asenkron sınırlarını *referansı aktararak* geçer.
+İstek yaşam döngüsü dışında bir arka plan görevi başlatırsanız, bağlı
+alt logger'ı yakalayıp içeri aktarın:
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const logger = ctx.logger;        // capture
-  void this.warmCache(id, logger);  // pass into the task
-  return this.repo.findById(id);
-}
-
-private async warmCache(id: string, logger: ILogger) {
-  logger.debug({ id }, 'warming cache');
-  // …
-}
+const log = this.requestLogger();
+void this.warmCache(id, log);
 ```
 
-Parametre geçirmenin zahmetli olduğu derin çağrı zincirlerinde yayılım için
-trace entegrasyonunu kullanın — log satırları aktif trace bağlamından `traceId`
-ve `spanId` değerlerini otomatik olarak taşır.
+Tek bir istek içindeki eşzamanlı görünümlü çağrı zincirlerinde
+`currentTrace()` ve `getCurrentInvocationContext()`, `AsyncLocalStorage`
+aracılığıyla otomatik olarak yayılır.
 
-## Üst logger'ı geçirmeyin {#dont-pass-the-parent-logger}
+## Bağlanmamış kök logger ile loglama yapmayın {#dont-pass-the-parent-logger}
 
-Yaygın bir hata:
-
-```typescript
-// Wrong — uses the unbound parent.
-@Public()
-async findById(id: string) {
-  this.logger.info({ id }, 'looking up');   // no requestId, no traceId
-}
-```
-
-Bunun yerine `@Context()` enjekte edin ve `ctx.logger` kullanın. Üst
-`this.logger` örneğinde çağrı bazlı bağlam bulunmaz.
+Yaygın bir hata, servis veya istek alanlarını bağlamadan doğrudan kök
+`ILogger` üzerinde loglama yapmaktır — oluşan kayıtlarda `service`,
+`requestId` veya `userId` bulunmaz ve bu da olay incelemesini yavaşlatır.
+Yapıcı metotta bir servis alt logger'ı bağlayın ve giriş noktasında
+`getCurrentInvocationContext()` ile `currentTrace()` kullanarak bir istek
+alt logger'ı türetin.
 
 ## Performans {#performance}
 
 Alt logger oluşturmak ucuzdur (üst logger'ın bağlı alanlarının sığ bir
-kopyasıdır). Bir alt logger üzerinden log yazmak, üst logger üzerinden log
-yazmakla aynı maliyete sahiptir.
+kopyasıdır). Alt logger üzerinden loglama yapmak, üst logger üzerinden
+loglama yapmakla aynı maliyete sahiptir.
 
-Sıkı döngülerde yaygın bir kalıp:
+Sıkı döngülerde yaygın kullanılan bir desen:
 
 ```typescript
 // Bind once outside the loop.
-const itemLogger = ctx.logger.child({ batch: 'b_42' });
+const itemLogger = log.child({ batch: 'b_42' });
 
 for (const item of items) {
   itemLogger.debug({ id: item.id }, 'processing item');
 }
 ```
 
-Alt logger bir kez oluşturulur; her log satırı normal maliyetle yazılır.
+Alt logger bir kez oluşturulur; her log normal maliyette çalışır.
 
-## Anti-pattern'ler {#anti-patterns}
+## Anti-desenler {#anti-patterns}
 
-- **Her çağrıda aynı alt logger'ı yeniden oluşturmak.** Her yerde
-  `this.logger.child({ service: 'X' })` yazdığınızı fark ederseniz,
-  `@Context()` zaten bunu sizin için sağlar.
-- **Bağlandıktan sonra bağlı alanları değiştirmek.** Alt logger'ların alanları
-  oluşturulma anında dondurulur. Bağlamı değiştirmek için yeni bir alt logger
-  oluşturun.
-- **`console.log` ile log yazmak.** Çerçeveyi (framework) atlar — bağlam yok,
-  seviye yok, transport yönlendirmesi yok. Her zaman enjekte edilen logger'ı
-  kullanın.
+- **Her çağrıda aynı statik alt logger'ı yeniden oluşturmak.** Metot
+  çağrısı başına yeniden kurmak yerine yapıcı metotta
+  `this.log = logger.child({ service: 'X' })` atamasını bir kez yapın.
+- **Bağlamadan sonra bağlı alanları değiştirmek.** Alt logger'ların
+  alanları oluşturulma anında dondurulur. Bağlamı değiştirmek için yeni
+  bir alt logger oluşturun.
+- **`console.log` ile loglama yapmak.** Çerçeveyi atlar — bağlam yok,
+  seviye yok, aktarım yönlendirmesi yok. Her zaman enjekte edilen
+  logger'ı kullanın.
 
 → [Loglamaya Genel Bakış](./overview.md) sayfasına dönün.

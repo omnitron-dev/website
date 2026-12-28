@@ -6,14 +6,17 @@ title: "Дочерние логгеры"
 description: "Привязка контекста к экземпляру логгера — сервис, запрос, трассировка."
 locale: "ru"
 canonicalId: "titan/logging/child-loggers"
-canonicalSha256: "eeb70c0f00aab10e"
+canonicalSha256: "067bdcc641444399"
 ---
 
 # Дочерние логгеры {#child-loggers}
 
-Дочерний логгер — это логгер с привязанным к нему дополнительным контекстом. Каждая строка лога, записанная через дочерний логгер, автоматически содержит привязанные поля.
+Дочерний логгер — это логгер с привязанным к нему дополнительным контекстом.
+Каждая строка лога, записанная через него, автоматически содержит
+привязанные поля.
 
-Это правильный способ добавлять поля уровня вызова или запроса без их повторения в каждом месте вызова.
+Это правильный способ добавлять поля уровня вызова или запроса, не
+повторяя их в каждой точке вызова.
 
 ## Создание дочернего логгера {#creating-a-child}
 
@@ -28,102 +31,137 @@ child.error({ reason: 'db timeout' }, 'oops');
 // → {"level":"error","requestId":"r_42","userId":"u_91","reason":"db timeout","msg":"oops", …}
 ```
 
-Дочерний логгер сохраняет привязанные поля навсегда. Передавайте его во вспомогательные функции, другие сервисы или обработчики очередей — каждая строка лога через него будет содержать тот же контекст.
+Дочерний логгер сохраняет привязанные поля навсегда. Передавайте его
+во вспомогательные функции, в другие сервисы, в обработчики очередей —
+каждая строка лога через него будет иметь тот же контекст.
 
-## Привязка на уровне сервиса (автоматически) {#per-service-binding-automatic}
+## Привязка на уровне сервиса {#per-service-binding-automatic}
 
-Каждый `LoggerService`, внедрённый в класс `@Service`, автоматически является дочерним логгером с привязкой `service: <ClassName>`:
+Внедряйте `ILogger` через `LOGGER_TOKEN` (а не `LoggerService`, который
+является фабрикой `ILoggerModule`, предоставляющей `create`, `child`,
+`setLevel` и `logger`) и привязывайте дочерний логгер сервиса один раз
+в конструкторе — автоматической привязки имени класса нет:
 
 ```typescript
+import { Service, Inject } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Service('users@1.0.0')
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
-  // logger.info('hello') → {"service":"UsersService","msg":"hello"}
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+  // this.log.info('hello') → {"service":"UsersService","msg":"hello"}
 }
 ```
 
-Вам не нужно настраивать это вручную — фреймворк связывает всё сам.
+## Привязка на уровне вызова через контекст вызова и трассировки {#per-call-binding-via-context}
 
-## Привязка на уровне вызова через контекст {#per-call-binding-via-context}
+Внутри любого обработчика Netron с декоратором `@Public()` читайте активный
+контекст вызова из `getCurrentInvocationContext()` (`@omnitron-dev/titan/netron`)
+и активный спан из `currentTrace()` (`@omnitron-dev/titan/tracing`), чтобы
+создать дочерний логгер для конкретного запроса:
 
-Для вызовов Netron логгер уровня запроса доступен в `NetronContext`. К нему уже привязаны:
-
-| Поле            | Источник                                         |
-| --------------- | ------------------------------------------------ |
-| `service`       | Идентификатор сервиса                            |
-| `method`        | Вызываемый метод                                 |
-| `traceId`       | Контекст трассировки                             |
-| `spanId`        | Контекст трассировки                             |
-| `requestId`     | Генерируется для каждого вызова                  |
-| `userId`        | Контекст аутентификации (если аутентифицирован)  |
-
-Используйте его через `@Context()`:
+| Поле            | Источник                                |
+| --------------- | --------------------------------------- |
+| `serviceName`   | `invocation?.serviceName`               |
+| `methodName`    | `invocation?.methodName`                |
+| `requestId`     | `invocation?.requestId`                 |
+| `peerId`        | `invocation?.peerId`                    |
+| `userId`        | `invocation?.auth?.userId`              |
+| `traceId`       | `currentTrace()?.traceId`               |
+| `spanId`        | `currentTrace()?.spanId`                |
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  ctx.logger.debug({ id }, 'looking up user');
-  return this.repo.findById(id);
+import { Service, Inject } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { getCurrentInvocationContext } from '@omnitron-dev/titan/netron';
+import { currentTrace } from '@omnitron-dev/titan/tracing';
+
+@Service('users@1.0.0')
+class UsersService {
+  private readonly log: ILogger;
+
+  constructor(@Inject(LOGGER_TOKEN) logger: ILogger) {
+    this.log = logger.child({ service: 'UsersService' });
+  }
+
+  private requestLogger(): ILogger {
+    const inv = getCurrentInvocationContext();
+    const trace = currentTrace();
+    return this.log.child({
+      requestId: inv?.requestId,
+      userId: inv?.auth?.userId,
+      traceId: trace?.traceId,
+      spanId: trace?.spanId,
+    });
+  }
+
+  @Public()
+  async findById(id: string) {
+    const log = this.requestLogger();
+    log.debug({ id }, 'looking up user');
+    return { id };
+  }
 }
 ```
-
-Каждая строка лога из этого метода содержит контекст запроса — без ручной передачи.
 
 ## Передача через асинхронные границы {#across-async-boundaries}
 
-Дочерние логгеры пересекают асинхронные границы путём *передачи ссылки*. Они не распространяются автоматически через `AsyncLocalStorage` (в отличие от контекста трассировки). Если вы запускаете фоновую задачу, передайте ей логгер:
+Дочерние логгеры пересекают фоновые асинхронные границы *путём передачи
+ссылки*. Если вы запускаете фоновую задачу вне жизненного цикла запроса,
+захватите привязанный дочерний логгер и передайте его внутрь:
 
 ```typescript
-@Public()
-async findById(id: string, @Context() ctx: NetronContext) {
-  const logger = ctx.logger;        // capture
-  void this.warmCache(id, logger);  // pass into the task
-  return this.repo.findById(id);
-}
-
-private async warmCache(id: string, logger: ILogger) {
-  logger.debug({ id }, 'warming cache');
-  // …
-}
+const log = this.requestLogger();
+void this.warmCache(id, log);
 ```
 
-Для распространения через глубокие цепочки вызовов, где явная передача неудобна, используйте интеграцию трассировки — строки логов автоматически получают `traceId` и `spanId` из активного контекста трассировки.
+Для цепочек вызовов в рамках одного запроса, выглядящих как синхронные,
+`currentTrace()` и `getCurrentInvocationContext()` распространяются
+автоматически через `AsyncLocalStorage`.
 
-## Не передавайте родительский логгер {#dont-pass-the-parent-logger}
+## Не используйте непривязанный корневой логгер {#dont-pass-the-parent-logger}
 
-Распространённая ошибка:
-
-```typescript
-// Wrong — uses the unbound parent.
-@Public()
-async findById(id: string) {
-  this.logger.info({ id }, 'looking up');   // no requestId, no traceId
-}
-```
-
-Вместо этого внедрите `@Context()` и используйте `ctx.logger`. У родительского `this.logger` нет контекста конкретного вызова.
+Распространённая ошибка — логирование напрямую через корневой `ILogger`
+без привязки полей сервиса или запроса: в итоговых записях отсутствуют
+`service`, `requestId` и `userId`, что замедляет разбор инцидентов.
+Привязывайте дочерний логгер сервиса в конструкторе и создавайте дочерний
+логгер запроса через `getCurrentInvocationContext()` и `currentTrace()`
+в точке входа.
 
 ## Производительность {#performance}
 
-Создание дочернего логгера обходится дёшево (это поверхностное клонирование привязанных полей родителя). Запись логов через дочерний логгер имеет ту же стоимость, что и через родительский.
+Создание дочернего логгера — дешёвая операция (это поверхностное копирование
+привязанных полей родителя). Логирование через дочерний логгер стоит столько же,
+сколько и через родительский.
 
-Типичный паттерн в плотных циклах:
+Типичный шаблон в плотных циклах:
 
 ```typescript
 // Bind once outside the loop.
-const itemLogger = ctx.logger.child({ batch: 'b_42' });
+const itemLogger = log.child({ batch: 'b_42' });
 
 for (const item of items) {
   itemLogger.debug({ id: item.id }, 'processing item');
 }
 ```
 
-Дочерний логгер создаётся один раз; каждая запись лога стоит как обычно.
+Дочерний логгер создаётся один раз; каждая запись в лог имеет обычную стоимость.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Повторное создание одного и того же дочернего логгера при каждом вызове.** Если вы замечаете, что везде пишете `this.logger.child({ service: 'X' })`, помните, что `@Context()` уже предоставляет это.
-- **Изменение привязанных полей после привязки.** Поля дочерних логгеров фиксируются при создании. Чтобы изменить контекст, создайте новый дочерний логгер.
-- **Логирование через `console.log`.** Обходит фреймворк — нет контекста, уровня логирования и маршрутизации по транспортам. Всегда используйте внедрённый логгер.
+- **Повторное создание одного и того же статического дочернего логгера при
+  каждом вызове.** Привязывайте `this.log = logger.child({ service: 'X' })`
+  один раз в конструкторе, а не пересоздавайте его при каждом вызове метода.
+- **Изменение привязанных полей после привязки.** Поля дочернего логгера
+  замораживаются при создании. Чтобы изменить контекст, создайте новый
+  дочерний логгер.
+- **Логирование через `console.log`.** Обходит фреймворк — без контекста,
+  без уровня логирования и без маршрутизации транспортов. Всегда используйте
+  внедрённый логгер.
 
-→ Назад к [Обзору логирования](./overview.md).
+→ Назад к [обзору логирования](./overview.md).

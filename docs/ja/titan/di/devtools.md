@@ -6,7 +6,7 @@ title: "開発ツール（DevTools）"
 description: "依存関係グラフ、パフォーマンス、状態スナップショットなど、実行時のコンテナを検査します。"
 locale: "ja"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # コンテナのイントロスペクション {#container-introspection}
@@ -58,7 +58,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

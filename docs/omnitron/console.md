@@ -227,9 +227,9 @@ permissions and existing stacks before navigating.
 
 | Where | Sections | Example URLs |
 | --- | --- | --- |
-| System | Projects, Nodes, Backups, SSH workspace, Files, Traces, Alerts, Access, Audit, System and Settings | `/projects`, `/nodes`, `/backups`, `/audit` |
+| System | Projects, Nodes, Backups, SSH workspace, Files, Traces, Alerts, Access, Audit, System, Settings and Owner recovery | `/projects`, `/nodes`, `/backups`, `/audit`, `/auth/owner-recovery/enroll`, `/auth/owner-recovery` |
 | Project | Applications and Stacks | `/projects/reports/apps`, `/projects/reports/stacks/dev` |
-| Both | Overview, Agent Studio, Releases, Deployments, Pipelines, Logs, Metrics, Topology, Containers and Dashboard Builder | `/` and `/projects/reports`, `/metrics` and `/projects/reports/metrics?stack=dev` |
+| Both | Overview, Agent Studio, Flows, Releases, Deployments, Pipelines, Logs, Metrics, Topology, Containers and Dashboard Builder | `/` and `/projects/reports`, `/flows` and `/projects/reports/flows`, `/metrics` and `/projects/reports/metrics?stack=dev` |
 
 A local project application opens in its project's **Applications** section. A remote deployment opens the stack that reports it. A standalone process belongs to the controller and can be inspected from system **Overview**. An account's permission to inspect a process and its permission to start or stop it are checked separately.
 

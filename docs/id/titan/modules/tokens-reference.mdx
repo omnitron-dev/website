@@ -2,26 +2,32 @@
 sidebar_position: 3
 id: "id/titan/modules/tokens-reference"
 slug: "/id/docs/titan/modules/tokens-reference"
-title: "Referensi Token & RPC"
+title: "Referensi token & RPC"
 description: "Semua token injeksi dan layanan RPC yang diekspos di setiap modul."
 locale: "id"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "cfd2ad5f6a7c0ae8"
+canonicalSha256: "a1737dff369ac0c4"
 ---
 
-# Referensi Token & RPC {#tokens-rpc-reference}
+# Referensi token & RPC {#tokens-rpc-reference}
 
-Referensi satu halaman untuk setiap token DI yang diekspor oleh modul Titan dan setiap layanan RPC Netron yang didaftarkan oleh modul. Berguna saat Anda tidak ingat token mana yang perlu diinjeksi, atau saat meninjau permukaan RPC eksternal aplikasi untuk keperluan keamanan/audit.
+Referensi satu halaman untuk setiap token DI yang diekspor oleh modul Titan dan
+setiap layanan RPC Netron yang didaftarkan oleh modul. Berguna saat Anda tidak
+ingat token mana yang perlu diinjeksi, atau saat meninjau
+permukaan RPC eksternal suatu aplikasi untuk keperluan keamanan/audit.
 
-Daftar token diperiksa terhadap paket-paket oleh sebuah skrip, bukan sekadar diklaim telah diverifikasi. Dari root repositori situs web, berikan path absolut ke checkout sumber Omni Anda yang diperoleh secara terpisah:
+Daftar token diperiksa terhadap paket-paket oleh sebuah skrip, bukan
+sekadar diklaim telah terverifikasi. Dari root repositori situs web, teruskan
+path absolut ke checkout sumber Omni Anda yang diperoleh secara terpisah:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-Ganti path contoh dengan path milik Anda sendiri; lihat [petunjuk checkout sumber](../../community/contributing.md#work-on-the-documentation).
+Ganti path contoh dengan milik Anda; lihat
+[petunjuk checkout sumber](../../community/contributing.md#work-on-the-documentation).
 
-Skrip ini akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang tidak diekspor oleh paket Titan mana pun.
+Skrip akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang tidak diekspor oleh paket Titan mana pun.
 
 ## Token modul bawaan {#built-in-module-tokens}
 
@@ -63,13 +69,13 @@ Skrip ini akan keluar dengan kode non-nol jika halaman ini mencantumkan token ya
 
 ### `titan-cache` {#titan-cache}
 
-| Token                            | Tipe                                  |
-| -------------------------------- | ------------------------------------- |
-| `CACHE_SERVICE_TOKEN`            | `ICacheService`                       |
-| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`                 |
-| `CACHE_DEFAULT_TOKEN`            | `ICache` (instans cache default)      |
-| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                        |
-| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`                |
+| Token                            | Tipe                                |
+| -------------------------------- | ----------------------------------- |
+| `CACHE_SERVICE_TOKEN`            | `ICacheService`                     |
+| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`               |
+| `CACHE_DEFAULT_TOKEN`            | `ICache` (instans cache default)    |
+| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                      |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`              |
 
 ### `titan-database` {#titan-database}
 
@@ -80,16 +86,16 @@ Skrip ini akan keluar dengan kode non-nol jika halaman ini mencantumkan token ya
 | `DATABASE_CONNECTION`                   | `Kysely` (koneksi default)    |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
 
-Token-token tersebut adalah simbol `Symbol.for('titan:…')`, tetapi `DatabaseManager`
-dan `DatabaseHealthIndicator` juga didaftarkan terhadap referensi kelasnya,
-sehingga Anda dapat melakukan injeksi dengan kedua cara tersebut:
+Token-token tersebut berupa simbol `Symbol.for('titan:…')`, tetapi `DatabaseManager`
+dan `DatabaseHealthIndicator` juga didaftarkan terhadap referensi
+kelasnya, sehingga Anda dapat melakukan injeksi dengan kedua cara tersebut:
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-Untuk registrasi repositori `forFeature(...)`, token per repositori
-dihasilkan dari nama kelas repositori. Lihat halaman
+Untuk pendaftaran repositori `forFeature(...)`, token per-repositori
+dibuat dari nama kelas repositori. Lihat halaman
 [`titan-database`](./database.mdx) untuk pola `forFeature`.
 
 ### `titan-discovery` {#titan-discovery}
@@ -100,8 +106,9 @@ dihasilkan dari nama kelas repositori. Lihat halaman
 | `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
 | `REDIS_TOKEN` (lokal modul)            | `Redis`                       |
+| `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
-> `titan-discovery` mengekspor `REDIS_TOKEN` miliknya **sendiri**
+> `titan-discovery` mengekspor `REDIS_TOKEN` **miliknya sendiri**
 > (`createToken('TitanDiscovery:Redis')`) — simbol ini tidak sama
 > dengan `REDIS_MANAGER` milik `titan-redis`. Sediakan klien
 > untuk token ini, atau biarkan modul membuatnya dari opsinya.
@@ -117,11 +124,11 @@ dihasilkan dari nama kelas repositori. Lihat halaman
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
+| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_METADATA_SERVICE_TOKEN` dan `EVENT_DISCOVERY_SERVICE_TOKEN`
-> ada secara internal tetapi **tidak** diekspor ulang dari barrel
-> paket — layanan pendukungnya bersifat privat terhadap modul. Ketujuh
-> token di atas merupakan permukaan DI publik.
+> `EVENT_DISCOVERY_SERVICE_TOKEN` ada secara internal tetapi **tidak**
+> diekspor ulang dari barrel paket. Kedelapan token di atas merupakan
+> permukaan DI publik.
 
 ### `titan-health` {#titan-health}
 
@@ -138,10 +145,11 @@ dihasilkan dari nama kelas repositori. Lihat halaman
 
 ### `titan-lock` {#titan-lock}
 
-| Token                            | Tipe                          |
-| -------------------------------- | ----------------------------- |
-| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
-| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
+| Token                            | Tipe                                   |
+| -------------------------------- | -------------------------------------- |
+| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`              |
+| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`                   |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient` (penimpaan Redis bernama) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -155,6 +163,19 @@ dihasilkan dari nama kelas repositori. Lihat halaman
 `LumenService`, `AccessFilterService`, dan `LiveEditService` didaftarkan berdasarkan
 token kelas di `LumenModule`. Lihat [`titan-lumen`](./lumen.mdx).
 
+### `titan-mailer` {#titan-mailer}
+
+| Token            | Tipe            |
+| ---------------- | --------------- |
+| `MAILER`         | `MailerService` |
+| `MAILER_OPTIONS` | `MailerOptions` |
+
+### `titan-storage` {#titan-storage}
+
+| Token             | Tipe             |
+| ----------------- | ---------------- |
+| `STORAGE_ADAPTER` | `StorageAdapter` |
+
 ### `titan-metrics` {#titan-metrics}
 
 | Token                       | Tipe                          |
@@ -166,7 +187,7 @@ token kelas di `LumenModule`. Lihat [`titan-lumen`](./lumen.mdx).
 ### `titan-notifications` {#titan-notifications}
 
 Perhatikan bahwa akhiran `_TOKEN` **dihilangkan** dalam konvensi penamaan
-paket ini — simbol-simbolnya ditulis langsung tanpa akhiran tersebut:
+paket ini — simbolnya ditulis polos:
 
 | Token                                       | Tipe                                    |
 | ------------------------------------------- | --------------------------------------- |
@@ -207,18 +228,18 @@ paket ini — simbol-simbolnya ditulis langsung tanpa akhiran tersebut:
 
 ### `titan-redis` {#titan-redis}
 
-| Simbol                                    | Tipe                              |
-| ----------------------------------------- | --------------------------------- |
-| `REDIS_MANAGER`                           | `RedisManager`                    |
-| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`              |
-| factory `getRedisClientToken(namespace?)` | `IRedisClient` (instans bernama)  |
+| Simbol                                    | Tipe                            |
+| ----------------------------------------- | ------------------------------- |
+| `REDIS_MANAGER`                           | `RedisManager`                  |
+| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`            |
+| factory `getRedisClientToken(namespace?)` | `IRedisClient` (instans bernama) |
 
-Klien default diinjeksi dengan dekorator `@InjectRedis()`;
-`getRedisClientToken(namespace)` adalah token per namespace yang digunakan untuk
+Klien default diinjeksikan dengan dekorator `@InjectRedis()`;
+`getRedisClientToken(namespace)` adalah token per-namespace yang digunakan untuk
 pengaturan multi-klien. (`titan-redis` tidak mengekspor `REDIS_TOKEN` — token manajernya adalah
 `REDIS_MANAGER`. Perhatikan bahwa `titan-discovery` *memang* mengekspor
-`REDIS_TOKEN` miliknya sendiri untuk klien yang diinjeksikannya; keduanya tidak
-saling terkait, jadi periksa dari paket mana sebuah impor berasal.)
+`REDIS_TOKEN` miliknya sendiri, untuk klien yang diinjeksikannya; keduanya
+tidak saling terkait, jadi periksa dari paket mana sebuah impor berasal.)
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -245,12 +266,12 @@ import { getRedisClientToken, type IRedisClient }
 
 `titan-telemetry-relay` **tidak** mendefinisikan token DI. Buat instans
 `TelemetryRelayService` secara langsung dengan konfigurasi; hubungkan ke dalam
-kontainer sebagai provider `useValue` jika Anda menginginkan injeksi bergaya DI.
+kontainer sebagai penyedia `useValue` jika Anda menginginkan injeksi bergaya DI.
 
-## Mengimpor token — konvensinya {#importing-tokens--the-convention}
+## Mengimpor token — konvensi {#importing-tokens--the-convention}
 
-Setiap modul mengekspor token sekaligus tipenya dari root
-paket sehingga Anda dapat mengimpornya dalam satu baris:
+Setiap modul mengekspor token sekaligus tipenya dari akar
+paket sehingga Anda dapat mengimpor keduanya dalam satu baris:
 
 ```typescript
 import {
@@ -265,39 +286,39 @@ class UsersService {
 }
 ```
 
-> **Mengapa menggunakan token bernama, bukan kelas?** Token memisahkan *kontrak*
+> **Mengapa token bernama, bukan kelas?** Token memisahkan *kontrak*
 > dari *implementasi*. Kode pengujian dapat mendaftarkan
-> `CacheService` tiruan terhadap token yang sama tanpa membuat subkelas dari
+> `CacheService` tiruan terhadap token yang sama tanpa perlu membuat subkelas dari
 > kelas produksi.
 
-## Layanan RPC — apa yang dapat dijangkau melalui jaringan {#rpc-services--whats-reachable-from-the-wire}
+## Layanan RPC — apa yang dapat dijangkau dari jaringan {#rpc-services--whats-reachable-from-the-wire}
 
-Sebagian besar modul hanya mengekspos API-nya melalui DI di dalam proses yang sama.
+Sebagian besar modul mengekspos API-nya hanya melalui DI di dalam proses yang sama.
 Tiga modul menyertakan kelas `@Service` Netron sehingga Omnitron CLI,
 konsol web, atau peer jarak jauh lainnya dapat memanggilnya.
 
-| Modul                                   | Nama layanan RPC      | Kapan                                               |
-| --------------------------------------- | --------------------- | --------------------------------------------------- |
+| Modul                                   | Nama layanan RPC      | Kapan                                                |
+| --------------------------------------- | --------------------- | ---------------------------------------------------- |
 | [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` **disediakan oleh modul** ketika `enableRpcService: true` (default) |
 | [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` **disediakan oleh modul** dan diekspos pada peer Netron Anda dengan `await peer.exposeService(app.container.resolve(LumenService))` |
 | [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` **diekspor, tidak disediakan secara otomatis** — daftarkan sendiri (daemon Omnitron melakukannya) |
 
-Selain itu (`titan-auth`, `titan-cache`, `titan-database`,
+Semua modul lainnya (`titan-auth`, `titan-cache`, `titan-database`,
 `titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`) **tidak menambahkan permukaan RPC**. Kelas
-`@Service` milik Anda sendirilah yang menentukan kontrak jaringan; modul-modul tersebut
+`titan-telemetry-relay`) **tidak menyediakan antarmuka RPC**. Kelas
+`@Service` Anda sendirilah yang memiliki kontrak jaringan; modul-modul tersebut
 menyediakan infrastruktur yang dikonsumsi melalui DI.
 
-**Catatan tentang `titan-pm`** — modul ini tidak mengekspos layanan `pm@…`; ia
+**Catatan tentang `titan-pm`** — modul ini tidak mengekspos layanan `pm@…`; modul ini
 memanggil `netron.peer.exposeService(...)` pada instance worker Anda saat
 booting. Layanan yang diekspos adalah layanan yang Anda tulis sendiri.
 
-**Catatan tentang `titan-discovery`** — metode `registerService`-nya merupakan
-API internal untuk menambahkan entri ke registri Redis, bukan endpoint
-RPC. Pencarian discovery terjadi di dalam proses melalui DI.
+**Catatan tentang `titan-discovery`** — metode `registerService` miliknya adalah
+API internal untuk menambahkan entri ke registri Redis, bukan endpoint RPC.
+Pencarian discovery terjadi di dalam proses melalui DI.
 
-**Menonaktifkan permukaan RPC health** — berikan `enableRpcService: false`:
+**Menonaktifkan antarmuka RPC health** — teruskan `enableRpcService: false`:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -306,14 +327,14 @@ TitanHealthModule.forRoot({
 ```
 
 `OmnitronMetrics` hanya dapat dijangkau jika Anda mendaftarkan
-`MetricsRpcService` sendiri — modul ini tidak memiliki flag fitur.
-Jika Anda tidak menginginkannya di jaringan, cukup jangan daftarkannya (atau
+`MetricsRpcService` sendiri — modul ini tidak memiliki feature flag modul.
+Jika Anda tidak menginginkannya di jaringan, cukup jangan daftarkan (atau
 kendalikan eksposur pada lapisan transport: jangan ekspos port Netron
-secara eksternal, atau pasang middleware khusus autentikasi di depannya).
+secara eksternal, atau letakkan di belakang middleware khusus autentikasi).
 
 ## Metode RPC Health {#health-rpc-surface--health100}
 
-Lakukan kueri ke `Health@1.0.0` untuk laporan lengkap, liveness, atau readiness. [Implementasi layanan](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts) mendeklarasikan metode mana yang menerima panggilan anonim.
+Kueri `Health@1.0.0` untuk laporan lengkap, liveness, atau readiness. [Implementasi layanan](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/titan-health/src/health.rpc-service.ts) mendeklarasikan metode mana yang menerima panggilan anonim.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -327,14 +348,14 @@ await health.ready();   // readiness
 
 Sebelum mengekspos port Netron ke luar klaster:
 
-- [ ] Konfigurasikan `titan-auth` dengan secret JWT / endpoint JWKS yang kuat.
-- [ ] Terapkan `@Auth(...)` pada setiap metode `@Public()` yang mengubah state.
+- [ ] Konfigurasikan `titan-auth` dengan rahasia JWT yang kuat / endpoint JWKS.
+- [ ] Terapkan `@Auth(...)` pada setiap metode `@Public()` yang menyentuh state.
 - [ ] Lindungi port dengan terminasi TLS (opsi transport).
-- [ ] Jalankan middleware `titan-ratelimit` secara global pada Netron.
+- [ ] Jalankan middleware `titan-ratelimit` secara global di Netron.
 - [ ] Atur `enableRpcService: false` pada `titan-health` jika probe
-      dilayani melalui rute HTTP biasa dan Anda tidak ingin endpoint
-      JSON-nya dapat dijangkau sebagai RPC.
-- [ ] Tinjau setiap `@Service` yang *Anda* tulis — itulah permukaan
+      dilayani melalui rute HTTP biasa dan Anda tidak ingin endpoint JSON
+      dapat dijangkau sebagai RPC.
+- [ ] Tinjau setiap `@Service` yang *Anda* tulis — itulah antarmuka
       eksternal yang sebenarnya.
 
 ## Lihat juga {#see-also}

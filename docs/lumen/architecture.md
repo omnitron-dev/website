@@ -85,7 +85,7 @@ For a manual hosted at `/manual/`, point a custom `LumenSearchDialog` at `/manua
 
 ## Static HTML and selective React activation
 
-`@omnitron-dev/lumen-ui` exports `LumenShell`, island runtime primitives, navigation and search components. Islands share the shell's React provider context. Their `load`, `idle`, `visible` or `interaction` trigger controls activation timing. The runtime preserves the server preview until its replacement commits; source HTML remains available while deferred code loads.
+`@omnitron-dev/lumen-ui` exports `LumenShell`, island runtime primitives, navigation and search components. Islands share the shell's React provider context. Their `load`, `idle`, `visible`, `interaction`, or custom `on<event>` trigger controls activation timing (props cross a strict JSON boundary capped at `MAX_ISLAND_PROPS_BYTES` = `256 KiB` and `64` nesting levels). The runtime preserves the server preview until its replacement commits; source HTML remains available while deferred code loads.
 
 This manual supplies a site-wide client for its header, search and examples. For projects using the default layout and client, Lumen loads the client on pages containing document tabs, diagrams or widgets. A manual whose only control is a `:::tabs` group gets keyboard navigation, and plain Markdown pages in the same build need no client script. All panels remain readable before activation. During tab hydration, a panel that already contains keyboard focus takes priority over the URL fragment and propagates its value to matching `syncKey` groups, while `LumenShell` defers collapsing static tab panels until any active pointer press anywhere in the document finishes so links below a tab group do not shift under a click.
 

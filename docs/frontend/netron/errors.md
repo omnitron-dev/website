@@ -333,7 +333,7 @@ go through the standard `useQuery` `error` flow.
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -392,7 +392,7 @@ they're not bugs.
   human-readable; codes are stable.
 - **Show field-level errors next to fields**; form-level
   errors above the form; transient/background errors in toasts.
-- **Wire `SentryMiddleware` once** for global reporting; let
+- **Wire `sentryMiddleware` once** for global reporting; let
   call sites handle UI.
 - **Pair retry with circuit breaker.** Configure the
   `RetryManager` with `circuitBreaker` so retries don't amplify

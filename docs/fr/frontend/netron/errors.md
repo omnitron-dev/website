@@ -6,7 +6,7 @@ title: "Gestion des erreurs"
 description: "Erreurs typées sur le réseau, classification des nouvelles tentatives et modèles de récupération."
 locale: "fr"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # Gestion des erreurs {#error-handling}
@@ -285,7 +285,7 @@ Le périmètre d'erreur capture uniquement les erreurs **au moment du rendu** �
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ Filtrez le bruit — ne signalez ni `NOT_FOUND` ni `UNAUTHORIZED`, ce ne sont pa
 
 - **Aiguillez sur `code`, pas sur `message`.** Les messages sont destinés à la lecture humaine ; les codes sont stables.
 - **Affichez les erreurs de champ à côté des champs** ; les erreurs au niveau du formulaire au-dessus du formulaire ; les erreurs transitoires ou d'arrière-plan dans des toasts.
-- **Branchez `SentryMiddleware` une seule fois** pour le signalement global ; laissez les sites d'appel gérer l'interface utilisateur.
+- **Branchez `sentryMiddleware` une seule fois** pour le signalement global ; laissez les sites d'appel gérer l'interface utilisateur.
 - **Associez nouvelle tentative et disjoncteur.** Configurez `RetryManager` avec `circuitBreaker` afin que les nouvelles tentatives n'amplifient pas la charge d'échec sur un backend fragilisé.
 - **Marquez les appels idempotents avec `idempotent: true`.** Le mécanisme de nouvelle tentative fluide par défaut ne relance les échecs ambigus (5xx / réinitialisation / dépassement de délai) que pour les appels idempotents — les mutations restent protégées.
 - **Respectez `Retry-After`** sur `TOO_MANY_REQUESTS` — le `RetryManager` fluide le lit automatiquement ; faites-le manuellement si vous écrivez votre propre boucle de nouvelle tentative.

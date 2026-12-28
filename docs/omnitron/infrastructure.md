@@ -238,12 +238,12 @@ and produces the per-app env injection.
 | Declaration | Effect |
 | ----------- | ------ |
 | `"database": true` | Auto-create one database for this app in the shared Postgres; inject `DATABASE_URL` |
-| `"database": { "dedicated": true }` | Provision a dedicated Postgres container |
 | `"database": { "dialect": "mysql" }` | Dialect hint (the preset architecture supports alternatives; only `postgres` ships built-in today) |
-| `"redis": true` | Auto-assign a Redis DB index; inject `REDIS_URL` |
-| `"redis": { "dedicated": true }` | Dedicated Redis container |
-| `"s3": true` | Default bucket on the shared MinIO |
+| `"redis": true` | Auto-assign a Redis DB index in the shared Redis container; inject `REDIS_URL` |
+| `"s3": true` | Default bucket on the shared MinIO (built from the shipped MinIO Dockerfile unless pinned via `image` / `docker.image`) |
 | `"s3": { "bucket": "X", "quota": "10gb" }` | Named bucket with quota |
+
+`database.dedicated` and `redis.dedicated` exist on the TypeScript interface for future compatibility but are **not read** by the resolver — every app in a stack shares one PostgreSQL container (separate databases) and one Redis container (separate DB indexes). Use a separate stack or an explicit `serviceOverrides.external` host when an app requires an isolated server.
 
 ### Custom infrastructure {#custom-infrastructure}
 
@@ -535,6 +535,12 @@ that disables provisioning and just wires up the connection.
 ```typescript
 interface IBareMetalServiceConfig {
   apt?:             { latest: string[]; repository?: string };
+  binaryRelease?: {
+    name:        string;
+    version:     string;
+    executables: string[];
+    archives:    Record<string, { url: string; sha256: string; directory?: string }>;
+  };
   installCommand?:  string;   // install the service executable
   systemdUnit?:     string;   // systemd service name
   configFile?:      string;   // config path on the target machine
@@ -566,7 +572,9 @@ Declare host dependencies under the bare-metal variant that consumes them. For e
 
 The optional HTTPS repository selects its `<VERSION_CODENAME>/main` binary channel. Configure it on the node with a scoped `Signed-By` key. Without a repository, the host's APT policy selects the candidate. A systemd dependency such as `Requires=tor@default.service` orders services and carries no package version constraint.
 
-`omnitron infra inspect <project>/<stack>` reads local indices and reports installed and candidate versions, package holds and source mismatches. Administrators can read the same evidence under **Stacks → Diagnose → Inspect hosts** in Console. Stack provisioning refreshes the indices before resolving versions. The preview lists any new transitive dependencies. Provisioning checks the selection again and refuses removals, downgrades, changes to other installed packages or a changed dependency set. Package maintainer scripts can restart services, so review a live upgrade in a maintenance window. Package checks run on inspection and provisioning. Configure scheduled patch maintenance on the host when you need updates between deployments.
+`omnitron infra inspect <project>/<stack>` reads local indices and reports installed and candidate versions, package holds and source mismatches. Administrators can read the same evidence under **Stacks → Diagnose → Inspect hosts** in Console. Stack provisioning refreshes package lists in an unprivileged private `0700` APT state directory before resolving versions. The preview lists any new transitive dependencies. Provisioning checks the selection again and refuses removals, downgrades, changes to other installed packages or a changed dependency set. Package maintainer scripts can restart services, so review a live upgrade in a maintenance window. Package checks run on inspection and provisioning. Configure scheduled patch maintenance on the host when you need updates between deployments.
+
+For bare-metal services shipped as verified archives instead of distribution packages, declare `binaryRelease` (`name`, `version`, `executables`, and per-architecture `archives[arch]` with `url`, `sha256` and optional `directory`). Provisioning verifies the archive digest and extracts executables under `/opt/omnitron/binaries/<name>/<version>` using the host's Python 3.9+ verifier.
 
 The Docker `tor` preset has a separate package lifecycle. Its Alpine 3.24 entrypoint resolves Tor from the stable branch at startup, including when the container already has a package installed. Running processes keep their current binaries until restarted. Inspect the system proxy and the onion gateway independently.
 
@@ -801,7 +809,74 @@ flowchart LR
 
 This means your app process can move ports and the operator-
 written nginx config doesn't change — the generated upstream map
-always points at the current location.
+always points at the current location. Set `GATEWAY_UPSTREAM_TRANSPORT=unix`
+when routing to local Unix domain sockets; Omnitron only opens conditional
+host TCP firewall rules when TCP upstreams require them.
+
+## Host-owned public ingress {#host-owned-public-ingress}
+
+For multi-tenant production Linux hosts, `OmnitronInfra` owns one public
+OpenResty container independently of application stacks and daemon restarts.
+It carries dedicated `omnitron.host-ingress.*` labels and deliberately omits
+`omnitron.managed`, project and stack labels so stack teardowns and ordinary
+`infra down` never select it. State and private immutable certificate snapshots
+live in `~/.omnitron/host-ingress` (back up with restrictive permissions);
+publication uses `--pull never` against an image pinned by `@sha256:...` digest,
+a Linux `flock` lock, and bounded container limits (`1` worker, `1` CPU,
+`256 MiB` RAM, `64` PIDs, `64 MiB` tmpfs).
+
+Configure the host once (settings are immutable after configuration; the
+control listener binds only to `127.0.0.1`):
+
+```bash
+omnitron --json infra ingress configure host.json
+```
+
+`host.json` specifies `image` (`openresty/openresty@sha256:...`), `httpPort`,
+`httpsPort`, `controlPort`, `certificateRoot`, and `proxyPolicy`
+(`{ "mode": "cloudflare-only", "trustedCidrs": [...], "allowLoopbackProbes": false }`
+or `{ "mode": "direct", "trustedCidrs": [] }`). Unknown HTTP hosts and unknown
+TLS SNI are rejected.
+
+Applications publish routes through compare-and-swap generations keyed by the
+full `(project, stack, app)` owner tuple (`expectedGeneration: null` only on
+the first publication; upstreams are restricted to literal `127.0.0.1` or
+`::1`; `maxBodyBytes` defaults to `16 MiB` with `1–128 MiB` bounds):
+
+| Command | Effect |
+| ------- | ------ |
+| `omnitron --json infra ingress status` | Read-only status: `generation`, `observedGeneration`, `applications`, `ownerRevisions`, `recoveryPending` |
+| `omnitron --json infra ingress check <manifest>` | Read-only admission check (ownership, reserved ports, schema, cert SAN/key match; reports `nativeConfigValidated: false`) |
+| `omnitron --json infra ingress validate <manifest>` | Immutable staging + real `nginx -t` without mutating `current` (`nativeConfigValidated: true`, returns `ownerRevision`) |
+| `omnitron --json infra ingress apply <manifest>` | Atomic symlink publication + loopback generation acknowledgement (supports `preparedOwnerRevision` and initial legacy `takeover`) |
+| `omnitron --json infra ingress remove <manifest>` | Remove one `(project, stack, app)` owner while keeping other tenants intact |
+| `omnitron --json infra ingress restore <manifest>` | Roll back one owner to `fromGeneration` guarded by `expectedGeneration` + `expectedOwnerRevision` without affecting other tenants |
+| `omnitron --json infra ingress rollback-takeover <manifest>` | Roll back the initial sequence-1 legacy origin handoff before any second tenant joins |
+| `omnitron --json infra ingress recover` | Complete or roll back an interrupted publication or takeover journal after a crash |
+
+To place one tenant into maintenance during a deployment without disturbing
+other tenants, preserve its domains, TLS and `reservedPorts` and replace its
+locations with `[{ "path": "/", "deny": 503 }]` (serves `503`, `Retry-After: 60`,
+`Cache-Control: no-store`). For initial migration from an app-owned host-network
+origin, supply a `takeover` descriptor (`containerId`, `containerName`,
+`expectedLabels`, and pinned leaf DER `certificateSha256` probe) on the first
+`validate`/`apply`; `stack start --infrastructure preserve --dry-run` tracks
+the verified predecessor under `retainedIngress`. See
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+
+## Retained infrastructure bindings {#retained-infrastructure-bindings}
+
+When migrating a stack off legacy host-owned infrastructure (`postgres`,
+`minio`, `nominatim`), `OmnitronRetainedBindings` (`omnitron retained-bindings`)
+runs over the local Unix socket as an explicit custodian protocol using
+bilateral Ed25519 + X25519 ECDH-ES/A256GCM sealing:
+
+| Command | Effect |
+| ------- | ------ |
+| `omnitron retained-bindings identity` | Print the custodian public key identity for bilateral sealing |
+| `omnitron retained-bindings approve <ticket> --expect <sha> --declaration <file> [--comparison <file>] [--options <file>]` | Approve a reviewed legacy binding ticket against its exact declaration digest |
+| `omnitron retained-bindings apply <id> --expect <sha> (--source-approval <file> \| --capsule <file>) --out <new-file>` | Seal or apply an approved binding capsule to a new output file |
+| `omnitron retained-bindings revoke <id> --expect <sha>` | Revoke a previously approved binding ticket |
 
 ## CLI surface {#cli-surface}
 

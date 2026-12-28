@@ -670,7 +670,7 @@ the node receipts before retrying a partial operation.
   replication with a nominal 15 s master pull cadence. For real-time
   cross-daemon coordination, use direct RPC to the relevant
   service.
-- **Editing a slave's `state.json` and expecting it to propagate.**
+- **Editing a slave's `data/daemon-state.db` and expecting it to propagate.**
   Slaves are downstream of master config. Edits get overwritten on
   next sync.
 

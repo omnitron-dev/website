@@ -140,7 +140,7 @@ omnitron logs sample/production/mail --node worker-1 -n 100
 
 ### Interpreting diagnostics {#interpreting-diagnostics}
 
-Console **Logs** and `omnitron logs --status` use the same reading of `OmnitronLogs.getIngestionStats()`. The status describes the connected backend; selecting a remote node in the log table does not turn a local ingestion counter into remote evidence. Inspect node replication diagnostics for the remote delivery path.
+Console **Logs** and `omnitron logs --status` use the same reading of `OmnitronLogs.getIngestionStats()`. Local launch stdout/stderr files can also be read through `OmnitronLogs.readLocalLaunchLogs(...)`. The status describes the connected backend; selecting a remote node in the log table does not turn a local ingestion counter into remote evidence. Inspect node replication diagnostics for the remote delivery path.
 
 `lastCommitAt` is a successful database commit, not the newest event timestamp. `journal.pending` includes records awaiting delivery, and `journal.assembling` identifies messages still being joined. `ownerPending` is the observed owner backlog. `lastError`, `ownerError` and journal errors explain failure; a zero in an unavailable or older backend is never substituted for evidence. Counters describe this collector's lifetime, not proof that historical data was never lost.
 
@@ -317,9 +317,10 @@ the dashboard's overview tiles.
 ### CLI {#cli-1}
 
 ```bash
-omnitron metrics                    # all apps
-omnitron metrics api                # one app
-omnitron --json metrics             # NDJSON
+omnitron metrics                          # all apps
+omnitron metrics api                      # one app
+omnitron --json metrics                   # standard { "ok": true, "data": { totals, apps, storage } } JSON envelope
+omnitron --json metrics --local-postgres-waits  # include local PostgreSQL lock/wait observations
 ```
 
 For time-series queries (`OmnitronMetrics.querySeries`), use the
@@ -575,6 +576,7 @@ For fleet nodes (registered in `OmnitronNodes`), the
 | `intervalMs` | `60_000` (1/min) |
 | `concurrency` | `20` |
 | `offlineTimeoutMs` | `90_000` |
+| `startupTimeoutMs` | `120_000` |
 | `pingEnabled` | `true` (ICMP) |
 | `pingTimeout` | `5_000` |
 | `sshTimeout` | `10_000` |
@@ -602,7 +604,7 @@ settings.
 
 :::filetree{title="~/.omnitron/"}
 - `data/`
-  - `daemon-state.db` — Local registries, execution intent and state
+  - `daemon-state.db` — Local registries, encrypted secrets vault (`state_kv`), execution intent and state
   - `application-logs.sqlite` — Durable application output journal
   - `backend-logs.sqlite` — Durable backend output journal
 - `logs/`
@@ -618,7 +620,7 @@ settings.
       - `logs/`
         - `{app}/` — Project application logs and rotated archives
 - `execution/` — Resident owner and guardian journals
-- `secrets.enc` — Encrypted file-provider secrets
+- `secrets.enc` — Legacy one-shot import file (migrated into `daemon-state.db` and unlinked on first load)
 :::
 
 Controller logs, metrics and traces persist in its configured database. Worker

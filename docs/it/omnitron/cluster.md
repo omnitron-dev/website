@@ -6,7 +6,7 @@ title: "Cluster e fleet"
 description: "Omnitron multi-nodo — elezione del leader, replicazione dello stato, operazioni sul fleet."
 locale: "it"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Cluster e fleet {#cluster-fleet}
@@ -608,7 +608,7 @@ le ricevute dei nodi prima di ritentare un'operazione parziale.
   con una cadenza nominale di pull dal master di 15 s. Per il coordinamento
   cross-daemon in tempo reale, usa una chiamata RPC diretta verso il servizio
   pertinente.
-- **Modificare il file `state.json` di uno slave aspettandosi che si propaghi.**
+- **Modificare il file `data/daemon-state.db` di uno slave aspettandosi che si propaghi.**
   Gli slave dipendono dalla configurazione del master. Le modifiche vengono
   sovrascritte alla sincronizzazione successiva.
 

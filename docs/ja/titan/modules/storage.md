@@ -2,52 +2,80 @@
 id: "ja/titan/modules/storage"
 slug: "/ja/docs/titan/modules/storage"
 title: "titan-storage モジュール"
-description: "単一のストリーミングアダプター契約でローカルおよび S3 オブジェクトストレージを扱います。"
+description: "単一のストリーミングアダプターコントラクトの背後に、ローカルおよび S3 オブジェクトストレージを統合します。"
 locale: "ja"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "ef5a8cc8e212e2c4"
+canonicalSha256: "dbeb31d880c0a5bc"
 ---
 
 # titan-storage モジュール {#titan-storage}
 
-`@omnitron-dev/titan-storage` は、`StorageAdapter`、`LocalAdapter`、`S3Adapter`、`StorageModule`、および `STORAGE_ADAPTER` インジェクショントークンを提供します。オブジェクトのバイトデータおよびアダプターのライフサイクルを管理します。アカウントレコード、認可、テナント、クォータ、共有リンク、およびアプリケーションメタデータは引き続きアプリケーションコード側で管理します。
+`@omnitron-dev/titan-storage` は、`StorageAdapter`、`LocalAdapter`、`S3Adapter`、`StorageModule`、および `STORAGE_ADAPTER` インジェクショントークンを提供します。
+オブジェクトのバイトデータとアダプターのライフサイクルを管理します。アカウントレコード、認可、テナント、クォータ、共有リンク、およびアプリケーションメタデータは、引き続きアプリケーションコード側の責務となります。
 
 ```ts
-import { StorageModule } from '@omnitron-dev/titan-storage';
+import { Module, Inject, Injectable } from '@omnitron-dev/titan';
+import {
+  StorageModule,
+  STORAGE_ADAPTER,
+  type StorageAdapter,
+} from '@omnitron-dev/titan-storage';
 
-const storage = StorageModule.forRoot({ backend: 'local' });
-// Include `storage` in the application's module imports.
+@Injectable()
+class ReportsStore {
+  constructor(@Inject(STORAGE_ADAPTER) private readonly storage: StorageAdapter) {}
+
+  async save(key: string, body: Buffer) {
+    return this.storage.put(key, body, { contentType: 'application/pdf' });
+  }
+}
+
+@Module({
+  imports: [StorageModule.forRoot({ backend: 'local' })],
+  providers: [ReportsStore],
+  exports: [ReportsStore],
+})
+export class ReportsModule {}
 ```
 
-このモジュールは、Titan の設定およびロガー依存関係を使用して、選択された 1 つのアダプターを登録します。現在このパッケージには S3 SDK の依存関係が含まれています。ローカルバックエンドを選択すると S3 クライアントの初期化は回避されますが、これらのパッケージがインストールから除外されるわけではありません。どちらのアダプターも同じサーバーサイドのストリーミングインターフェースを実装しており、これはブラウザー用のアップロードクライアントではありません。
+このモジュールは、Titan の設定およびロガーの依存関係を使用して、選択された 1 つのアダプターを登録します。現在のパッケージには S3 SDK の依存関係が含まれており、ローカルバックエンドを選択した場合は S3 クライアントの初期化は回避されますが、それらのパッケージがインストールから除外されるわけではありません。どちらのアダプターも同じサーバーサイドのストリーミングインターフェースを実装しており、ブラウザ用のアップロードクライアントではありません。
 
 ## 設定とライフサイクル {#configuration-and-lifecycle}
 
 | バックエンド | 設定 |
 | --- | --- |
-| Local | `storage.local.basePath`（デフォルトは `./data/storage`） |
+| ローカル | `storage.local.basePath`。デフォルトは `./data/storage` |
 | S3 | `storage.s3`: `bucket`、`accessKeyId`、`secretAccessKey`。オプションで `endpoint`、`region`、`forcePathStyle`、`maxSockets`、`connectionTimeout`、`socketTimeout` |
 
-`storage.s3` が指定されていない場合、S3 は環境変数から `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`、`S3_BUCKET` を読み取ります。認証情報はランタイム設定を通じて指定してください。ローカルの初期化では、ファイルを作成せずにアプリケーションの作業ディレクトリを基準として設定パスを解決します。最初のストレージ操作でルートが作成・検証され、同時実行される操作はこの処理を共有します。そのため、別のプロバイダーがアプリケーションにサービスを提供している場合、未使用のローカルアダプターはファイルシステムに変更を加えません。初期化に失敗した場合は待機中のすべての呼び出し元に通知され、ストレージの問題が修復された後に再試行できます。
+`storage.s3` が指定されていない場合、S3 は環境変数から `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`、`S3_BUCKET` を読み込みます。認証情報はランタイム設定を通じて渡してください。ローカルの初期化では、ファイルを作成せずにアプリケーションの作業ディレクトリを基準として設定パスを解決します。最初のストレージ操作時にルートディレクトリの作成と検証が行われ、同時実行される操作はこの処理を共有します。したがって、別のプロバイダーがアプリケーションにサービスを提供している場合、未使用のローカルアダプターはファイルシステムを変更しません。初期化に失敗した場合は待機中のすべての呼び出し元に通知され、ストレージの問題を修復した後に再試行できます。
 
-S3 の初期化ではクライアントが作成され、ティアダウン時に破棄されます。アダプターがモジュールプロバイダーとして登録されている場合、ライフサイクルの所有権は Titan に属します。アダプターを直接構築する呼び出し元は、自身でそのライフサイクルを呼び出す必要があります。
+S3 の初期化ではクライアントを作成し、破棄（teardown）時にそれを終了します。アダプターがモジュールプロバイダーとして登録されている場合、ライフサイクルの所有権は Titan にあります。アダプターを直接インスタンス化する呼び出し元は、自身でそのライフサイクルメソッドを呼び出す必要があります。
 
-`exists()` はオブジェクトが存在しない場合に `false` を返します。権限エラー、安全でないパス、および破損したメタデータは引き続きエラーとして扱われます。使用量計算は、読み取り不可能なディレクトリに遭遇した際、一見完全に見える部分的な合計を返すのではなく失敗します。永続データは、密閉されたアプリケーションおよび実行オーナーのランタイムの外部に保持してください。
+存在しないオブジェクトに対して `exists()` は `false` を返します。権限エラー、安全でないパス、および破損したメタデータは引き続きエラーとなります。使用量の計算では、読み取り不可能なディレクトリがあった場合、不完全な合計値を一見完全な値であるかのように返すのではなく、エラーとして失敗します。永続データは、封印されたアプリケーションランタイムおよび実行オーナーランタイムの外部に配置してください。
 
 ## 操作 {#operations}
 
-コピー時には、元のオブジェクトキーを S3 アダプターに渡してください。`каталог/a b%20.png` のようなキーは、スペースとリテラルの `%20` の両方を保持します。アダプターがコピーヘッダーをエンコードします。
+コピー時には、元のオブジェクトキーをそのまま S3 アダプターに渡してください。`каталог/a b%20.png` のようなキーでは、スペースとリテラル文字列 `%20` の両方がそのまま保持されます。コピーヘッダーのエンコードはアダプターが行います。
 
-| 機能領域 | メソッド |
+| サーフェス | メソッド |
 | --- | --- |
 | オブジェクトのバイトデータとメタデータ | `put`、`get`、`head`、`exists` |
 | 一覧取得とコピー | `list`、`copy` |
-| 削除 | `delete`、キーごとの失敗情報を含む `deleteMany` |
-| 一時的な配信 | `getSignedUrl` |
+| 削除 | `delete`、キーごとの失敗情報を返す `deleteMany` |
+| 一時配信 | `getSignedUrl` |
 | マルチパートアップロード | `createMultipartUpload`、`uploadPart`、`listParts`、`completeMultipartUpload`、`abortMultipartUpload` |
 | 使用量 | `getStorageInfo` |
 
-`put` は Node の `Readable` または `Buffer` と `PutOptions` を受け取ります。`get` はコンテンツメタデータを含むストリームを返し、バイト範囲指定および条件付き読み取りをサポートします。`list` は継続トークンを使用し、プレフィックスのグループ化が可能です。コピーおよびアップロードの結果には ETag が含まれ、バックエンドのバージョン ID が含まれる場合があります。オプショナルな結果フィールドからバージョニングの有無を推論しないでください。
+`put` は Node の `Readable` または `Buffer` と `PutOptions` を受け取ります。`get` はコンテンツメタデータ付きのストリームを返し、バイト範囲指定および条件付き読み取りをサポートします。`list` は継続トークン（continuation token）を使用し、プレフィックスのグループ化が可能です。コピーおよびアップロードの結果には ETag が含まれ、バックエンドのバージョン ID が含まれる場合もあります。ただし、このオプショナルな結果フィールドの有無からバージョニング機能を推測しないでください。
+
+| オプションコントラクト | フィールド |
+| --- | --- |
+| `PutOptions` | `contentType`、`cacheControl`、`contentDisposition`、`contentEncoding`、`contentLength`、`checksumSHA256`、`metadata` |
+| `GetOptions` | `range`（`{ start, end? }`）、`ifNoneMatch`、`ifModifiedSince` |
+| `CopyOptions` | `metadataDirective`（`'COPY' \| 'REPLACE'`）、`contentType`、`metadata` |
+| `ListOptions` | `prefix`、`delimiter`、`maxKeys`、`continuationToken` |
+
+`S3Adapter` は `getStorageInfo()` の結果を `60_000` ミリ秒（`STORAGE_INFO_CACHE_TTL`）キャッシュし、`deleteMany` の呼び出しを `1_000` キー単位（`S3_DELETE_BATCH`）のチャンクに分割してバッチ処理します。
 
 ### ストリーミング読み書きと署名付き URL {#streaming-and-signed-urls}
 
@@ -68,7 +96,7 @@ export async function storeAndDownload(storage: StorageAdapter, key: string) {
 }
 ```
 
-### マルチパートアップロードのフロー {#multipart-upload-flow}
+### マルチパートアップロードの流れ {#multipart-upload-flow}
 
 ```typescript
 import type { StorageAdapter } from '@omnitron-dev/titan-storage';
@@ -109,14 +137,14 @@ export async function uploadLargeObject(
 }
 ```
 
-ローカルストレージの場合、サービスにそのルートへの排他的な書き込みアクセス権を与えてください。オブジェクト操作は、ルート外へエスケープするパスおよびルート配下のシンボリックリンクを拒否します。`.uploads` ディレクトリと `.meta.json` サイドカーファイルはアダプターが所有します。一覧取得のカーソルは、それを発行したプレフィックスおよび区切り文字に紐づきます。ページはオブジェクトとグループ化されたプレフィックスの両方を `maxKeys` にカウントします。
+ローカルストレージの場合、サービスにルートディレクトリへの排他的な書き込みアクセス権を与えてください。オブジェクト操作では、ルート外へエスケープするパスやルート配下のシンボリックリンクが拒否されます。`.uploads` ディレクトリと `.meta.json` サイドカーファイルはアダプターの管理対象です。一覧取得のカーソルは、それを発行したプレフィックスおよびデリミターに紐付きます。1 ページあたりの `maxKeys` には、オブジェクトとグループ化されたプレフィックスの両方がカウントされます。
 
-マルチパートアップロード ID は元のオブジェクトキーにバインドされます。完了処理では、指定されたパート番号と ETag を検証し、コンテンツを置き換える前に同じファイルシステム上でオブジェクトを組み立てます。不正なパートの受領情報があった場合、以前のコンテンツは利用可能なまま維持され、アップロードされたパートは再試行可能な状態で保持されます。
+マルチパートアップロード ID は、元のオブジェクトキーにバインドされます。完了処理（finalization）では、指定されたパート番号と ETag を検証し、内容を置き換える前に同じファイルシステム上でオブジェクトを組み立てます。不正なパートのレシートが渡された場合、以前の内容は引き続き利用可能なまま残り、アップロード済みのパートも再試行できる状態で保持されます。
 
-マルチパートアップロードを完了する前に、`listParts` を使用してバックエンドの信頼できるパート番号と ETag を取得してください。ローカルのマルチパート管理情報はメモリ上に保持されるため、プロセスの再起動時に失われます。その制約が許容できない場合は、永続的なバックエンドを使用してください。また、ローカルアダプターの署名付き URL の動作には、アプリケーション側の HTTP 配信ルートが必要です。S3 の使用量レポートはキャッシュされており、アトミックなクォータゲートではありません。
+マルチパートアップロードを完了する前に、`listParts` を使用してバックエンドが持つ正式なパート番号と ETag を取得してください。ローカルでのマルチパート管理情報はメモリ上に保持されるため、プロセスの再起動時に失われます。その制約を許容できない場合は、永続性のあるバックエンドを使用してください。また、ローカルアダプターの署名付き URL 機能には、アプリケーション側の HTTP 配信ルートも必要になります。S3 の使用量レポートはキャッシュされるため、厳密なアトミッククォータゲートとしては機能しません。
 
-## アプリケーション境界 {#application-boundary}
+## アプリケーションの境界 {#application-boundary}
 
-アダプターを呼び出す前に、許可されたオブジェクトキーを解決してください。リソースの所有権、アクセスポリシー、アップロード制限、およびトランザクションを伴うメタデータ変更はアプリケーションサービス内で強制してください。ストレージ操作の成功のみから認可を導き出してはなりません。部分的な削除エラーは、クリーンアップジョブから可視状態を保つ必要があります。
+アダプターを呼び出す前に、許可されたオブジェクトキーを解決してください。リソースの所有権、アクセスポリシー、アップロード上限、およびトランザクションを伴うメタデータ変更は、アプリケーションサービス側で強制してください。ストレージ操作が成功したことだけをもって認可済みと判断してはなりません。また、部分的な削除エラーはクリーンアップジョブから参照できるように維持する必要があります。
 
-エクスポートされる全型定義については、[構成境界](../../foundations/composition.md)、[共有アクセスポリシー](../../auth/access-policy.md)、および [API インデックス](../../reference/api-index.mdx) を参照してください。
+エクスポートされる型の全容については、[コンポジションの境界](../../foundations/composition.md)、[共有アクセスポリシー](../../auth/access-policy.md)、および [API インデックス](../../reference/api-index.mdx) を参照してください。

@@ -122,9 +122,11 @@ plug a strategy by name from configuration.
 - **Idempotency-unsafe operations.** A POST that creates a resource
   should not be retried unless you have an idempotency key.
 
-The default `shouldRetry: (e) => isOperationalError(e)` handles the
-first two. The third is your responsibility — wrap idempotency-
-sensitive calls with an idempotency key your backend honours.
+By default, `retry()` sets `shouldRetry = () => true`, so it retries **every**
+thrown error unless you pass a predicate. Always pass
+`shouldRetry: isOperationalError` (from `@omnitron-dev/titan/utils`) to stop
+immediately on validation and auth failures, and wrap idempotency-sensitive
+writes with an idempotency key your backend honours.
 
 ## Compose with a circuit breaker {#compose-with-a-circuit-breaker}
 
@@ -146,8 +148,9 @@ backend, so no exponential pile-up.
 ## Anti-patterns {#anti-patterns}
 
 - **Unlimited retries.** Always bound with `maxRetries`.
-- **Retry on every error.** Use a `shouldRetry` predicate
-  (`isOperationalError` is the safe default).
+- **Retry on every error.** Always supply a `shouldRetry` predicate
+  (`isOperationalError` is the recommended choice, since the built-in default
+  retries all errors).
 - **No backoff.** Immediate retry is a thundering herd. Use one of
   the named strategies.
 - **No jitter.** Synchronised retries from many clients create

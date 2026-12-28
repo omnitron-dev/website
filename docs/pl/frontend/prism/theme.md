@@ -6,15 +6,15 @@ title: "Motyw"
 description: "Paleta, typografia, cienie, tryb ciemny, presety."
 locale: "pl"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "fe387c90a8acd33d"
+canonicalSha256: "f22ea63bcdecddf8"
 ---
 
 # Motyw {#theme}
 
-Motyw Prism to motyw MUI v9 rozszerzony o dodatkowe możliwości (niestandardowe cienie,
-tokeny gęstości, presety marki, nadpisywanie koloru podstawowego w czasie działania).
-Funkcją fabrykującą jest `createPrismTheme` — buduje ona kompletny motyw MUI
-na podstawie niewielkiego zestawu wysokopoziomowych opcji.
+Motyw Prism to motyw MUI v9 wzbogacony o rozszerzenia (niestandardowe cienie,
+tokeny gęstości, presety marki, nadpisywanie koloru głównego w czasie działania).
+Funkcją fabrykującą jest `createPrismTheme` — tworzy ona kompletny motyw MUI na
+podstawie niewielkiego zestawu wysokopoziomowych opcji.
 
 ```tsx
 import { createPrismTheme } from '@omnitron-dev/prism/theme';
@@ -29,15 +29,15 @@ const theme = createPrismTheme({
 ```
 
 > Większość aplikacji nigdy nie wywołuje `createPrismTheme` bezpośrednio — `<PrismProvider>`
-> buduje motyw na podstawie magazynu ustawień. Po funkcję fabrykującą sięgnij,
-> gdy potrzebujesz motywu bez udziału Reacta (SSR, Storybook, testy).
+> buduje motyw na podstawie magazynu ustawień. Po funkcję fabrykującą sięgnij wtedy,
+> gdy motyw ma powstać poza kontekstem Reacta (SSR, Storybook, testy).
 
 ## Paleta {#palette}
 
 `createPrismTheme` nie przyjmuje surowego obiektu `palette` z MUI. Zamiast tego
-wybierasz `preset` i (opcjonalnie) `primaryColor`, a Prism buduje pełną
-paletę — wraz ze schematami kolorów jasnego/ciemnego i wariantami kanałów —
-dla Ciebie. Wynikowe `theme.palette` to standardowa paleta MUI:
+wybierasz `preset` oraz (opcjonalnie) `primaryColor`, a Prism buduje za Ciebie
+pełną paletę — wraz z jasnym i ciemnym schematem kolorów oraz wariantami
+kanałowymi. Wynikowe `theme.palette` jest standardową paletą MUI:
 
 ```typescript
 theme.palette = {
@@ -52,10 +52,10 @@ theme.palette = {
 }
 ```
 
-Aby ustawić kolor marki, przekaż `primaryColor: '#7c4dff'` — Prism wyznaczy
-odcienie jasny i ciemny oraz kolor tekstu zapewniający odpowiedni kontrast.
-Aby uzyskać głębszą personalizację, przekaż surowe opcje MUI poprzez opcję
-`overrides` (`createPrismTheme({ overrides: { palette: { … } } })`).
+Aby ustawić kolor marki, przekaż `primaryColor: '#7c4dff'` — Prism wyliczy
+odcienie jasne i ciemne oraz kolor tekstu zapewniający odpowiedni kontrast. Aby
+dostosować paletę głębiej, przekaż surowe opcje MUI poprzez `overrides`
+(`createPrismTheme({ overrides: { palette: { … } } })`).
 
 ### Semantyczne tokeny kolorów {#semantic-colour-tokens}
 
@@ -66,61 +66,59 @@ Unikaj kodów szesnastkowych (hex) w kodzie aplikacji — korzystaj z tokenów m
 <Typography color="text.secondary">…</Typography>
 ```
 
-Dzięki temu tryb ciemny działa automatycznie, a zmianę wyglądu można wprowadzić
+Dzięki temu tryb ciemny działa automatycznie, a zmianę wyglądu można przeprowadzić
 bez modyfikowania kodu komponentów.
 
 ### Czytelne powierzchnie statusów {#readable-status-surfaces}
 
 Standardowe i delikatne (soft) alerty, delikatne chipy oraz delikatne etykiety
-współdzielą jedną politykę kontrastu. Prism porównuje semantyczne odcienie kolorów
-z ich półprzezroczystym wypełnieniem nałożonym na `background.paper`, wybierając ton
-o kontraście co najmniej 4,5:1, gdy jest on dostępny. Zachowuje przy tym token
-koloru i emituje reguły dla obu schematów, dzięki czemu niestandardowe prefiksy
-zmiennych CSS oraz przełączanie między trybem jasnym a ciemnym na żywo nadal
-działają. Dotyczy to również komponentów MUI `Alert` i `Chip` używanych
+stosują wspólną politykę kontrastu. Prism porównuje semantyczne odcienie kolorów
+z ich półprzezroczystym wypełnieniem nałożonym na `background.paper`, wybierając
+odcień o kontraście co najmniej 4.5:1, gdy jest dostępny. Zachowuje przy tym
+token koloru i generuje reguły dla obu schematów, dzięki czemu niestandardowe
+prefiksy zmiennych CSS oraz przełączanie trybu jasnego i ciemnego na żywo nadal
+działają. Obejmuje to również komponenty `Alert` i `Chip` z MUI używane
 bezpośrednio w ramach `PrismProvider` lub `createPrismTheme`.
 
 Niestandardowe palety mogą korzystać ze zwykłych ról tonalnych MUI albo z
-odwróconej ciemnej skali Prism. Gdy żaden z dostarczonych tonów nie jest
-czytelny lub kolor może zostać rozwiązany wyłącznie przez przeglądarkę, Prism
+odwróconej ciemnej skali Prism. Gdy żaden z dostarczonych odcieni nie jest
+czytelny lub kolor może zostać rozwiązany dopiero przez przeglądarkę, Prism
 używa `text.primary`. Odwrócone etykiety korzystają z białej powierzchni motywu
-i szarego koloru tekstu jako wartości zapasowej. Kolory rozwiązywane przez
-przeglądarkę, niestandardowe tła komponentów nadrzędnych oraz nadpisania `sx` w
-aplikacji nadal wymagają sprawdzenia kontrastu w docelowym interfejsie;
-obliczenie zakłada nieprzezroczyste `background.paper` pod półprzezroczystym
-wypełnieniem.
+i szarego tekstu jako wartości zapasowej. Kolory rozwiązywane przez przeglądarkę,
+niestandardowe tła elementów nadrzędnych oraz nadpisania `sx` w aplikacji nadal
+wymagają weryfikacji kontrastu w docelowym interfejsie; obliczenia zakładają
+nieprzezroczyste `background.paper` pod półprzezroczystym wypełnieniem.
 
-Właściwość `color` alertu nadpisuje jego wygląd; `severity` nadal określa jego
-znaczenie oraz ikonę. Na przykład `<Alert severity="warning" color="error">`
-używa palety błędów wraz z ikoną ostrzeżenia. Do wyjaśnienia stanu wykorzystuj
-również tekst, nie tylko kolor.
+Właściwość `color` alertu nadpisuje jego wygląd, natomiast `severity` nadal
+określa znaczenie oraz ikonę. Na przykład `<Alert severity="warning" color="error">`
+używa palety błędu wraz z ikoną ostrzeżenia. Oprócz koloru używaj również tekstu,
+aby wyjaśnić stan.
 
 ## Typografia {#typography}
 
-```typescript
-typography: {
-  fontFamily:     '"Inter", "Roboto", sans-serif',
-  fontSize:       14,            // base px
-  htmlFontSize:   16,            // for rem conversion
-  fontWeightLight:     300,
-  fontWeightRegular:   400,
-  fontWeightMedium:    500,
-  fontWeightBold:      700,
+Prism definiuje trzy rodziny czcionek (`typography.fontFamily` w
+`@omnitron-dev/prism/theme`) i domyślnie ustawia `CreatePrismThemeOptions.fontSize`
+na **`16`** px (z ograniczeniem do zakresu `12–20`):
 
-  h1: { fontSize: '2.5rem', fontWeight: 700, lineHeight: 1.2 },
-  h2: { fontSize: '2rem',   fontWeight: 700, lineHeight: 1.25 },
-  // … h3, h4, h5, h6
-  subtitle1: { fontSize: '1rem',     fontWeight: 600, lineHeight: 1.5 },
-  subtitle2: { fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.5 },
-  body1:     { fontSize: '1rem',     fontWeight: 400, lineHeight: 1.5 },
-  body2:     { fontSize: '0.875rem', fontWeight: 400, lineHeight: 1.5 },
-  caption:   { fontSize: '0.75rem',  fontWeight: 400, lineHeight: 1.4 },
-  overline:  { fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' },
-  button:    { fontWeight: 600, textTransform: 'none' },     // Prism default: no SHOUTY buttons
-}
+- **`primary`** (treść główna i UI): `'"Nunito Sans Variable", "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'`
+- **`secondary`** (nagłówki `h1`–`h6`): `'"Exo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'`
+- **`mono`** (kod i dane tabelaryczne): `'"JetBrains Mono", "Fira Code", Consolas, Monaco, monospace'`
+
+```typescript
+// Key defaults from packages/prism/src/theme/typography.ts:
+// fontSize: 16 (base px), htmlFontSize: 16
+// h1: { fontSize: '3rem',    fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.025em' }
+// h2: { fontSize: '2.25rem', fontWeight: 700, lineHeight: 1.25 }
+// subtitle1: { fontSize: '1rem',     fontWeight: 500, lineHeight: 1.5 }
+// subtitle2: { fontSize: '0.875rem', fontWeight: 500, lineHeight: 1.5 }
+// body1:     { fontSize: '1rem',     fontWeight: 400, lineHeight: 1.625 }
+// body2:     { fontSize: '0.875rem', fontWeight: 400, lineHeight: 1.625 }
+// caption:   { fontSize: '0.75rem',  fontWeight: 400, lineHeight: 1.5 }
+// overline:  { fontSize: '0.75rem',  fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }
+// button:    { fontWeight: 600, textTransform: 'none' }
 ```
 
-Stosuj za pomocą komponentu `<Typography>` lub właściwości `sx`:
+Zastosowanie przez `<Typography>` lub `sx`:
 
 ```tsx
 <Typography variant="h3">Section title</Typography>
@@ -129,66 +127,59 @@ Stosuj za pomocą komponentu `<Typography>` lub właściwości `sx`:
 
 ## Odstępy {#spacing}
 
-`spacing: 8` oznacza, że `theme.spacing(N) === 8 × N` pikseli. Skrót
-`sx` interpretuje liczby w jednostkach odstępów:
+`spacing: 8` oznacza `theme.spacing(N) === 8 × N` pikseli. Skrócona składnia
+`sx` interpretuje liczby w jednostkach odstępu:
 
 ```tsx
 <Box sx={{ p: 2, mt: 4, gap: 1 }} />
 // padding: 16px, margin-top: 32px, gap: 8px
 ```
 
-Konwencja: używaj jednostek odstępów (`p: 2`) zamiast wartości w pikselach
-(`p: '16px'`) — pozwala to zachować spójny i łatwy do dostrojenia rytm interfejsu.
+Konwencja: używaj jednostek odstępu (`p: 2`), a nie wartości pikselowych
+(`p: '16px'`) — pozwala to utrzymać spójny rytm i łatwą konfigurację.
 
 ## Kształt i cienie {#shape--shadows}
 
-Bazowy promień zaokrąglenia ustawia się za pomocą opcji `borderRadius` (liczba w pikselach) —
-`createPrismTheme({ borderRadius: 8 })`. Jest on dostępny jako `theme.shape.borderRadius`
-w wynikowym motywie MUI. Cienie są generowane automatycznie:
+Bazowy promień zaokrąglenia ustawisz opcją `borderRadius` (liczba w pikselach) —
+`createPrismTheme({ borderRadius: 8 })`. Jest ona dostępna jako `theme.shape.borderRadius`
+w wynikowym motywie MUI. Cienie korzystają ze standardowej 25-stopniowej krotki MUI `shadows`
+generowanej przez `createShadows(primaryColor?, opacityMultiplier?)` (oraz
+`darkShadow` dla ciemnych powierzchni; `PrismTheme` **nie** dołącza obiektu
+`customShadows`):
 
 ```typescript
-shadows: [
-  'none',
-  '0 1px 2px rgba(0,0,0,0.05)',
-  '0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.06)',
-  // … 24 steps
-]
-
-customShadows: {
-  z1:   '...',     // softer cards
-  z4:   '...',     // floating panels
-  z8:   '...',     // modals
-  z16:  '...',     // popovers
-  primary:   '...', // primary-tinted shadow
-  secondary: '...',
-  error: '...',
-  warning: '...',
-  info: '...',
-  success: '...',
-}
+// shadows[0..24] generated by createShadows():
+// shadows[0] = 'none'
+// shadows[1] = '0px 1px 2px 0px rgba(0, 0, 0, 0.05)'
+// shadows[2] = '0px 1px 3px 0px rgba(0, 0, 0, 0.1), 0px 1px 2px -1px rgba(0, 0, 0, 0.1)'
 ```
 
-Używaj `<Paper elevation={N}>` dla `shadows`; dla niestandardowych wariantów
-stosuj `boxShadow: 'customShadows.z4'` poprzez `sx`.
+Użyj `<Paper elevation={N}>` lub `sx={{ boxShadow: 2 }}`, aby wybrać poziom z
+`theme.shadows`. `@omnitron-dev/prism/theme` eksportuje również funkcje pomocnicze
+do obsługi kolorów i miksinów, w tym `generateColorScale`, `invertColorScale`, `getContrastRatio`,
+`getContrastText`, `lighten`, `darken`, `mix`, `hexToRgbChannel`, `cssVarRgba`,
+`PRESET_INHERENT_MODE`, `PRESET_DISPLAY_NAMES`, `getPresetDisplayName`,
+`syntaxHighlightStyles` oraz klatki kluczowe animacji (`spinKeyframes`,
+`pulseKeyframes`, `shimmerKeyframes`, `fadeInKeyframes`, `slideUpKeyframes`).
 
 ## Tryb ciemny {#dark-mode}
 
-Prism kompiluje oba schematy kolorów MUI. Komponent używa zmiennych CSS dla
+Prism kompiluje oba schematy kolorów MUI. Komponent używa zmiennych CSS do
 kolorów oraz `theme.applyStyles('dark', styles)` dla reguł zależnych od schematu;
-nie powinien dobierać renderowanych stylów na podstawie `theme.palette.mode`.
+nie powinien wybierać renderowanych stylów na podstawie `theme.palette.mode`.
 
-`PrismProvider` obsługuje trzy jawne modele własności:
+`PrismProvider` obsługuje trzy jawne modele zarządzania trybem:
 
-| Właściciel | Konfiguracja dostawcy | Aktualizacja preferencji |
+| Właściciel | Konfiguracja providera | Aktualizacja preferencji |
 | --- | --- | --- |
 | Ustawienia aplikacji | Brak właściwości trybu | `usePrismContext().setMode()` lub magazyn ustawień |
-| Komponent nadrzędny | `mode` i `onModeChange` | Komponent nadrzędny aktualizuje kontrolowaną właściwość |
-| Preferencje witryny | `modeStorageKey` i opcjonalne `defaultMode` | `usePrismContext().setMode()`; natywny mechanizm MUI zapisuje i synchronizuje ją |
+| Komponent nadrzędny | `mode` oraz `onModeChange` | Rodzic aktualizuje kontrolowaną właściwość |
+| Preferencja witryny | `modeStorageKey` oraz opcjonalne `defaultMode` | `usePrismContext().setMode()`; natywne MUI zapisuje i synchronizuje ustawienie |
 
-Nie łącz `mode` z `modeStorageKey`. Kontrolowany wybór nigdy nie zapisuje wartości
-do globalnego magazynu ustawień Prism. Preferencja przyjmuje wartość `light`, `dark`
-lub `system`; `theme.palette.mode` to wynikowa paleta. `toggleMode()` wybiera
-przeciwną wynikową paletę, natomiast `setMode('system')` przywraca śledzenie
+Nie łącz `mode` z `modeStorageKey`. Kontrolowany wybór nigdy nie zapisuje do
+globalnego magazynu ustawień Prism. Preferencja przyjmuje wartość `light`, `dark`
+lub `system`; `theme.palette.mode` to wyliczona paleta. `toggleMode()` wybiera
+przeciwną wyliczoną paletę, natomiast `setMode('system')` przywraca śledzenie
 ustawień systemu operacyjnego.
 
 ```tsx
@@ -212,25 +203,24 @@ export function App() {
 
 ### Podgląd zmiany przed zapisaniem {#preview-before-saving}
 
-`PrismProvider` akceptuje właściwość `appearance` przeznaczoną dla formularzy,
-w których użytkownik chce zobaczyć zmianę koloru, kontrastu, presetu lub
-rozmiaru czcionki przed kliknięciem **Zapisz**. Szkic przechowuj w formularzu.
-Przekazuj wyłącznie pola poddawane podglądowi, a podczas podglądu trybu jasnego
-lub ciemnego przekazuj `mode` osobno. Przycisk **Anuluj** czyści szkic i
-przywraca zapisany wygląd. Przeładowanie strony również odrzuca szkic.
+`PrismProvider` przyjmuje właściwość `appearance` na potrzeby formularzy, w
+których użytkownik chce zobaczyć zmianę koloru, kontrastu, presetu lub rozmiaru
+czcionki przed kliknięciem **Zapisz**. Wersję roboczą przechowuj w formularzu.
+Przekazuj wyłącznie pola objęte podglądem, a przy podglądzie trybu jasnego lub
+ciemnego przekazuj `mode` osobno. **Anuluj** czyści wersję roboczą i przywraca
+zapisany wygląd. Przeładowanie strony również odrzuca wersję roboczą.
 
-Aby zapisać zdalną preferencję, poczekaj, aż serwer zaakceptuje szkic, a
-następnie zastosuj potwierdzone wartości za pomocą
-`useSettingsStore.getState().updateSettings(values)`. Jeśli zapis się nie
-powiedzie, zachowaj szkic na potrzeby ponownej próby. [Implementacja dostawcy](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
+Aby zapisać zdalną preferencję, poczekaj, aż serwer zaakceptuje wersję roboczą,
+a następnie zastosuj potwierdzone wartości za pomocą `useSettingsStore.getState().updateSettings(values)`.
+Jeśli zapis się nie powiedzie, zachowaj wersję roboczą, aby umożliwić ponowienie próby. [Implementacja providera](https://github.com/omnitron-dev/omni/blob/v0.4.41/packages/prism/src/core/provider.tsx)
 
-### Zapobieganie błyskowi niewłaściwego motywu (SSR) {#flash-of-wrong-theme-prevention-ssr}
+### Zapobieganie migotaniu niewłaściwego motywu (SSR) {#flash-of-wrong-theme-prevention-ssr}
 
-Użyj tej samej konfiguracji `PrismProvider` (`modeStorageKey` oraz `defaultMode`)
-w układzie serwerowym i w drzewie klienckim, a przed widoczną treścią wyrenderuj
-`PrismThemeScript`. Wykorzystuje on `InitColorSchemeScript` z MUI oraz rzeczywisty
-selektor dostawcy; nie dodawaj osobnego skryptu startowego witryny, nasłuchiwacza
-storage ani osobnej palety CSS.
+Użyj tej samej konfiguracji `PrismProvider` (`modeStorageKey` i `defaultMode`)
+w układzie serwerowym oraz w drzewie klienckim i wyrenderuj `PrismThemeScript`
+przed widoczną treścią. Wykorzystuje ono `InitColorSchemeScript` z MUI oraz
+rzeczywisty selektor providera; nie dodawaj osobnego skryptu startowego witryny,
+nasłuchiwacza magazynu ani palety CSS.
 
 ```tsx
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
@@ -246,32 +236,31 @@ export function SiteTheme({ children }: { children: ReactNode }) {
 }
 ```
 
-Obie palety są obecne w statycznym kodzie HTML. Niewielki skrypt początkowy
+Obie palety są obecne w statycznym kodzie HTML. Krótki skrypt inicjalizujący
 wybiera zapisaną preferencję przed załadowaniem Reacta. Jawna wartość domyślna
-`system` emituje również regułę zapasową CSS opartą na zapytaniu medialnym dla
-czytelników bez JavaScriptu lub bez dostępu do magazynu przeglądarki. Jawne
-preferencje jasnego/ciemnego motywu oraz wymuszone tryby mają pierwszeństwo.
-Skrypt akceptuje wartość CSP `nonce`; przy renderowaniu niezależnie od dostawcy
-przekaż odpowiadający mu atrybut `attribute`.
+`system` generuje również rezerwowe zapytanie medialne CSS dla odbiorców bez
+obsługi JavaScript lub dostępu do magazynu przeglądarki. Jawne preferencje
+jasnego/ciemnego trybu oraz tryby wymuszone mają pierwszeństwo. Skrypt przyjmuje
+`nonce` CSP; gdy jest renderowany poza providerem, przekaż pasujący `attribute`.
 
-W rendererze zbierającym style, takim jak Lumen, Prism dostarcza także regułę
+W rendererze zbierającym style, takim jak Lumen, Prism dostarcza również regułę
 tła o niskim priorytecie dla standardowego selektora klasy lub atrybutu danych.
-Przy dosłownej wartości tła palety przeglądarka może narysować zapisany tryb
-przed dotarciem zewnętrznego arkusza CSS. Tło wyrażone jako zmienna CSS nadal
-wymaga jej definicji. Zezwól na ten sam `nonce` zarówno w polityce dla skryptów,
-jak i dla stylów. Własne style witryny mają pierwszeństwo.
+Przy dosłownym tle palety przeglądarka może wyrenderować zapisany tryb przed
+nadejściem zewnętrznego arkusza CSS. Tło wyrażone jako zmienna CSS nadal wymaga
+swojej definicji. Zezwól na ten sam `nonce` zarówno w polityce skryptów, jak i stylów.
+Własne style witryny mają pierwszeństwo.
 
-Aby zweryfikować pierwsze renderowanie, wybierz tryb ciemny w systemie
-korzystającym z trybu jasnego, opóźnij ładowanie zewnętrznego CSS i przeładuj
-stronę. Sprawdź tło dokumentu przed uruchomieniem pierwszego modułu klienckiego.
-Powtórz test z odwróconymi preferencjami oraz z wybraną opcją systemową.
+Aby zweryfikować pierwsze malowanie, wybierz tryb ciemny w systemie używającym
+trybu jasnego, opóźnij ładowanie zewnętrznego CSS i przeładuj stronę. Sprawdź
+tło dokumentu przed uruchomieniem pierwszego modułu klienckiego. Powtórz test
+z odwróconymi preferencjami oraz z wybraną opcją systemową.
 
 Dla palety aplikacji przekaż `themeOverrides={({ mode }) => ({ palette: ... })}`.
-Funkcja fabrykująca wykonuje to wywołanie zwrotne dla **obu** konkretnych
-trybów, nigdy dla `system`. Utrzymuj wspólną typografię oraz definicje
-komponentów niezależnie od trybu w tym wywołaniu zwrotnym. Style komponentów
-używają `theme.vars` oraz `theme.applyStyles()`, dzięki czemu ich początkowy
-znacznik po stronie serwera i klienta pozostaje stabilny.
+Fabryka wywołuje to wywołanie zwrotne dla **obu** konkretnych trybów, nigdy dla
+`system`. Wspólne definicje typografii i komponentów utrzymuj niezależnie od trybu
+przekazywanego do tej funkcji zwrotnej. Style komponentów korzystają z `theme.vars`
+i `theme.applyStyles()`, dzięki czemu ich początkowy znacznik na serwerze i po
+stronie klienta pozostaje stabilny.
 
 ```tsx
 <Box sx={theme => ({
@@ -284,8 +273,8 @@ znacznik po stronie serwera i klienta pozostaje stabilny.
 
 ## Presety {#presets}
 
-Wstępnie dostrojone palety dla popularnych estetyk. Wybierz jeden z nich, podając
-nazwę w opcji `preset`:
+Wstępnie dostrojone palety dla popularnych stylistyk. Wybierz jedną po nazwie
+za pomocą opcji `preset`:
 
 ```tsx
 const theme = createPrismTheme({ preset: 'luxury' });
@@ -293,26 +282,26 @@ const theme = createPrismTheme({ preset: 'luxury' });
 
 Dostępne presety (`PRESET_NAMES`): `default-light`, `default-dark`,
 `luxury`, `arctic`, `nature`, `ember`, `dracula`, `midnight`, `retro`,
-`minimal`. Każdy preset dostarcza powiązaną parę palet: jasną i ciemną. Jego
-tożsamość wizualna nie zastępuje wybranego trybu. Wybierz preset, a następnie
-nałóż na niego `primaryColor`, `borderRadius` oraz `density`.
+`minimal`. Każdy preset dostarcza sparowane palety jasną i ciemną. Jego tożsamość
+wizualna nie zastępuje wybranego trybu. Wybierz preset, a następnie nałóż na
+niego `primaryColor`, `borderRadius` oraz `density`.
 
 ## Gęstość {#density}
 
-Trzy poziomy gęstości dostosowują odstępy, typografię i rozmiary kontrolek:
+Trzy poziomy gęstości dostosowują odstępy, typografię oraz rozmiary kontrolek:
 
 ```tsx
 useSettingsStore.getState().setDensity('compact');
 // 'compact' | 'standard' | 'comfortable'
 ```
 
-Tabele, listy, formularze i okna dialogowe dostosowują się automatycznie.
-Przydatne w bogatych w informacje panelach administracyjnych.
+Tabele, listy, formularze i okna dialogowe reagują automatycznie. Przydatne
+w panelach administracyjnych o dużym zagęszczeniu informacji.
 
-## Mixiny {#mixins}
+## Miksiny {#mixins}
 
-Pomocnicze funkcje stylów wielokrotnego użytku (większość to funkcje zwracające
-obiekt `CSSObject`, który rozpakowujesz w obiekcie `sx`):
+Funkcje pomocnicze wielokrotnego użytku do stylów (większość to funkcje zwracające
+`CSSObject`, które rozkładasz w `sx`):
 
 ```tsx
 import { mixins } from '@omnitron-dev/prism/theme';
@@ -322,23 +311,23 @@ import { mixins } from '@omnitron-dev/prism/theme';
 <Box sx={(theme) => mixins.scrollbarStyles(theme)}>Custom scrollbar</Box>
 ```
 
-Wbudowane mixiny (klucze w obiekcie `mixins`):
+Wbudowane miksiny (klucze w obiekcie `mixins`):
 
-| Mixin | Efekt |
-| ----- | ----- |
+| Miksin | Efekt |
+| ----- | ------ |
 | `textGradient(direction, ...colors)` | Gradientowe wypełnienie tekstu |
 | `bgGradient({ direction, colors, ... })` | Tło z gradientem liniowym |
 | `bgBlur({ blur, color })` | Rozmycie tła (backdrop blur) |
 | `borderGradient({ color, borderWidth, borderRadius })` | Gradientowe obramowanie |
-| `maxLine({ lines, lineHeight })` | Wielowierszowe przycinanie tekstu z wielokropkiem |
-| `scrollbarStyles(theme, { autoHide: true })` | Natywny pasek przewijania w stylu motywu; pokazywany po najechaniu lub fokusie na urządzeniach z precyzyjnym wskaźnikiem |
+| `maxLine({ lines, lineHeight })` | Wielowierszowe przycinanie z wielokropkiem |
+| `scrollbarStyles(theme, { autoHide: true })` | Natywny pasek przewijania zgodny z motywem; ujawniany przy najechaniu lub fokusie dla precyzyjnych wskaźników |
 | `hideScrollX` / `hideScrollY` | Kontenery z ukrytym paskiem przewijania (obiekty) |
 
-(Samodzielne funkcje pomocnicze dla pasków przewijania i wielokropka są również
-eksportowane pod własnymi nazwami: `customScrollbarMixin`, `hideScrollbarMixin`,
+(Samodzielne funkcje pomocnicze dla pasków przewijania i przycinania tekstu są
+również eksportowane imiennie: `customScrollbarMixin`, `hideScrollbarMixin`,
 `textEllipsisMixin`, `multiLineEllipsisMixin`, `glassMixin`, `focusRingMixin`.)
 
-## Nadpisywanie stylów komponentów w motywie {#components-theme-overrides}
+## Nadpisywanie motywu komponentów {#components-theme-overrides}
 
 Przekaż surowe nadpisania komponentów MUI poprzez opcję `overrides`:
 
@@ -360,17 +349,17 @@ createPrismTheme({
 });
 ```
 
-Przydatne do wymuszania konwencji w całym projekcie (np. „wszystkie przyciski
-są typu contained, bez wielkich liter”).
+Przydatne do egzekwowania konwencji w całym projekcie (np. „wszystkie przyciski
+mają wariant contained, bez wielkich liter”).
 
 ## Eksport zmiennych CSS {#css-variables-export}
 
-Dla komponentów i stylów CSS otaczających dostawcę Prism używaj zmiennych
-emitowanych przez MUI, takich jak `var(--prism-palette-primary-main)`. Podążają
-one za aktywnym schematem kolorów i skonfigurowanym prefiksem bez konieczności
-używania dodatkowego generatora motywu.
+Dla komponentów i kodu CSS wokół providera Prism używaj zmiennych generowanych
+przez MUI, takich jak `var(--prism-palette-primary-main)`. Podążają one za aktywnym
+schematem kolorów oraz skonfigurowanym prefiksem bez potrzeby stosowania kolejnego
+generatora motywu.
 
-`generateCssVariables(theme, config)` rzutuje pojedynczą wynikową paletę na
+`generateCssVariables(theme, config)` rzutuje pojedynczą wyliczoną paletę na
 osobny słownik zmiennych dla odbiorców niekorzystających z MUI:
 
 ```tsx
@@ -383,44 +372,41 @@ const variables = generateCssVariables(theme, {
 // variables['--embedded-primary'] is the resolved primary colour.
 ```
 
-Wynikiem jest obiekt, a nie ciąg znaków z arkuszem stylów. W przeglądarce to API
-instaluje również tę projekcję w dokumencie. Nie dostarcza ono par schematów SSR
-ani nie zastępuje `PrismThemeScript`; nie uruchamiaj go jako dodatkowego
-mechanizmu sterującego trybem obok dostawcy.
+Wynikiem jest obiekt, a nie łańcuch znaków arkusza stylów. W przeglądarce to API
+instaluje również tę projekcję w dokumencie. Nie dostarcza ono sparowanych schematów
+SSR ani nie zastępuje `PrismThemeScript`; nie uruchamiaj go jako drugiego właściciela
+trybu obok providera.
 
 ## Antywzorce {#anti-patterns}
 
-- **Zahardkodowane kolory szesnastkowe w komponentach.** Używaj
-  `theme.palette.X` / `sx={{ color: 'primary.main' }}`, aby tryb ciemny i
-  przełączanie motywów działały poprawnie.
-- **Jednostki `px` wszędzie.** Używaj jednostek odstępów; dla typografii
-  stosuj względne jednostki `rem`.
-- **Wiele instancji `<ThemeProvider>` w drzewie.** Prowadzi to do niejasnego
-  dziedziczenia i duplikowania hostów snackbarów.
-- **Osobne `styled()` na każdy komponent dla jednorazowych kolorów.** Dla
-  jednorazowych stylów preferuj `sx`; po `styled()` sięgaj przy powtarzalnych
-  wzorcach.
-- **Konkurujące ze sobą mechanizmy sterowania trybem.** Wybierz magazyn
-  ustawień, kontrolowany komponent nadrzędny albo natywną persystencję po
-  stronie witryny; nie dodawaj osobnych nasłuchiwaczy storage ani zapytań
-  medialnych dla pojedynczej witryny.
-- **Selektory rodzeństwa `:not(:first-of-type)` / `:nth-of-type` w `styleOverrides`.**
-  MUI v9 porzuciło starszy wzorzec of-type na rzecz jawnych klas pozycji
-  (`firstButton` / `middleButton` / `lastButton` w `ToggleButtonGroup` oraz
-  analogicznych klas w innych grupowanych komponentach). Forma of-type po
-  cichu zawodzi, gdy odbiorcy dodadzą elementy opakowujące lub fragmenty;
-  ogólnym zamiennikiem w przypadku braku klasy pozycji są selektory pozycji
-  dziecka (`:first-child` / `:last-child` / `:nth-child`).
-- **Opakowania `forwardRef` w kodzie komponentów.** React 19 automatycznie
-  przekazuje `ref` przez właściwości — zadeklaruj `ref?: Ref<HTMLElement>` w
-  interfejsie właściwości i używaj go bezpośrednio. Bez `forwardRef` i bez
-  dodatkowego ustawiania `displayName`.
+- **Zakodowane na stałe kolory hex w komponentach.** Używaj
+  `theme.palette.X` / `sx={{ color: 'primary.main' }}`, aby tryb
+  ciemny oraz przełączanie motywu działały poprawnie.
+- **`px` wszędzie.** Używaj jednostek odstępu, a dla typografii
+  względnych jednostek `rem`.
+- **Wiele `<ThemeProvider>` w drzewie komponentów.** Prowadzi to do
+  niejasnego dziedziczenia i zduplikowanych reguł `CssBaseline`.
+- **Używanie `styled()` na pojedynczych komponentach dla jednorazowych kolorów.**
+  Do jednorazowych stylów wybieraj `sx`, a `styled()` zachowaj dla powtarzalnych wzorców.
+- **Konkurujący właściciele trybu.** Wybierz magazyn ustawień, kontrolowany komponent
+  nadrzędny albo natywny zapis w witrynie; nie dodawaj osobnych nasłuchiwaczy magazynu ani zapytań medialnych.
+- **Selektory rodzeństwa `:not(:first-of-type)` / `:nth-of-type`
+  w `styleOverrides`.** MUI v9 porzuciło starszy wzorzec `of-type` na rzecz
+  jawnych klas pozycji (`firstButton` / `middleButton` / `lastButton` w
+  `ToggleButtonGroup` oraz podobnych znaczników w innych grupowanych
+  komponentach). Wersja `of-type` po cichu przestaje działać poprawnie, gdy
+  odbiorca doda elementy opakowujące lub fragmenty; pozycja dziecka
+  (`:first-child` / `:last-child` / `:nth-child`) stanowi ogólny zamiennik,
+  gdy nie ma klasy pozycji.
+- **Opakowania `forwardRef` w kodzie komponentów.** React 19 przekazuje
+  `ref` automatycznie przez propsy — zadeklaruj `ref?: Ref<HTMLElement>`
+  w interfejsie propsów i używaj go bezpośrednio. Bez `forwardRef` i bez
+  konieczności ustawiania `displayName`.
 
-## Wspólna tożsamość Omnitron — `@omnitron-dev/prism/identity` {#omnitron-identity}
+## Wspólna identyfikacja wizualna Omnitron — `@omnitron-dev/prism/identity` {#omnitron-identity}
 
-Zarówno Omnitron Console, jak i ta witryna dokumentacji współdzielą tokeny
-palety, nadpisania motywu MUI oraz wektorowy znak marki poprzez
-`@omnitron-dev/prism/identity`:
+Zarówno Omnitron Console, jak i ta witryna dokumentacji współdzielą tokeny palety,
+nadpisania motywu MUI oraz wektorowy znak marki poprzez `@omnitron-dev/prism/identity`:
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -447,24 +433,36 @@ export function BrandedShell({ children }: { children: ReactNode }) {
 
 | Eksport | Przeznaczenie |
 | --- | --- |
-| `omnitronTheme({ mode })` | Wywołanie zwrotne dla `PrismProvider.themeOverrides`, zwracające parę nadpisań MUI (jasne/ciemne) oraz zmienne CSS `--omni-*` |
-| `omnitronTokens` / `omnitronCssVariables(mode)` | Surowe tokeny kolorów, czcionek i promieni zaokrągleń oraz mapa zmiennych CSS (`OmnitronColorMode`: `'light' \| 'dark'`) |
-| `OmnitronMark` / `OmnitronBrand` | Dostępny znak SVG obsługujący `state: 'idle' \| 'loading' \| 'success' \| 'error'` (z wstrzymywaniem animacji poza ekranem lub przy `prefers-reduced-motion`) oraz powiązany zestaw znaku i nazwy marki (lockup) |
+| `omnitronTheme({ mode })` | Wywołanie zwrotne `PrismProvider.themeOverrides` zwracające sparowane nadpisania MUI dla trybu jasnego/ciemnego oraz zmienne CSS `--omni-*` |
+| `omnitronTokens` / `omnitronCssVariables(mode)` | Surowe tokeny kolorów, czcionek i zaokrągleń oraz mapa zmiennych CSS (`OmnitronColorMode`: `'light' \| 'dark'`) |
+| `OmnitronMark` / `OmnitronBrand` | Dostępny znak SVG obsługujący `state: 'idle' \| 'loading' \| 'success' \| 'error'` (wstrzymujący animacje poza ekranem lub przy `prefers-reduced-motion`) oraz sparowany lockup marki |
 | `OmnitronSplash` | Pełnopowierzchniowy ekran ładowania zbudowany wokół `OmnitronMark` |
-| `omnitronMarkGeometry` / `omnitronMarkSvg` | Surowa geometria ścieżek SVG oraz statyczny znacznik SVG dla faviconów lub powłok SSR |
+| `omnitronMarkGeometry` / `omnitronMarkSvg` | Surowa geometria ścieżek SVG oraz statyczny kod SVG dla ikon favicon lub powłok SSR |
+
+## Wyselekcjonowane prymitywy UI — `@omnitron-dev/prism/ui` {#prism-ui-subpath}
+
+`@omnitron-dev/prism/ui` to lekki punkt wejścia MUI v9 w Prism (116
+eksportów) dla odbiorców, którzy chcą korzystać z ostylowanych motywem prymitywów bez dołączania ciężkich
+paczek komponentów: eksportuje `PrismThemeProvider`, `useTheme`, `useMediaQuery`,
+`PrismIconProvider`, `Scrollbar`, podstawowe powierzchnie i pola wejściowe MUI (`Box`, `Stack`,
+`Paper`, `Button`, `IconButton`, `Typography`, `Dialog`, `Menu`, `Tooltip`, …)
+oraz zlokalizowane kontrolki daty i czasu (`PrismDatePicker`, `PrismTimePicker`,
+`PrismDateTimePicker`, `datePickerEnUS`, `datePickerRuRU`).
 
 ## Rodziny ikon aplikacji {#application-icon-families}
 
 `PrismIconProvider` z `@omnitron-dev/prism/icons` dostarcza semantyczny zestaw ikon
-układom, edytorom, grafom i slotom MUI, w tym portalom. Jego właściwość `icons`
-przyjmuje częściowy `PrismIconSet`; brakujące sloty zachowują ikonę nadrzędną lub
-wbudowaną. Użyj `Record<PrismIconName, PrismIconComponent>`, aby zapewnić pokrycie
-każdego slotu na etapie kompilacji, oraz `prismIconNames` do ich wyliczenia.
-Dostarczone komponenty przyjmują `SvgIconProps`, przekazują referencję SVG i zachowują
-semantykę dostępności MUI.
+do układów, edytorów, grafów i slotów MUI, w tym portali (`@omnitron-dev/prism/icons`
+eksportuje również `createPrismIcon`, `DuotoneIcon` oraz ponad 45 nazwanych ikon semantycznych, takich jak
+`AddIcon`, `SearchIcon` i `PanelCollapseIcon`). Właściwość `icons`
+przyjmuje częściowy typ `PrismIconSet`; brakujące sloty zachowują ikonę nadrzędną lub wbudowaną.
+Użyj `Record<PrismIconName, PrismIconComponent>`, aby zapewnić pokrycie każdego
+slotu na etapie kompilacji, oraz `prismIconNames`, aby je wyliczyć. Dostarczone komponenty przyjmują
+`SvgIconProps`, przekazują referencję SVG i zachowują semantykę dostępności MUI.
 
 ```tsx
 import { PrismIconProvider, type PrismIconSet } from '@omnitron-dev/prism/icons';
+import { PrismThemeProvider } from '@omnitron-dev/prism/ui';
 
 const icons = { search: ApplicationSearchIcon } satisfies PrismIconSet;
 <PrismIconProvider icons={icons}>
@@ -472,14 +470,13 @@ const icons = { search: ApplicationSearchIcon } satisfies PrismIconSet;
 </PrismIconProvider>;
 ```
 
-Aplikacja dostarcza i licencjonuje własne grafiki. Provider nie pobiera ikon ani
-nie zastępuje wyrenderowanego DOM. Sloty MUI na poziomie komponentu oraz jawne
-właściwości ikon mają pierwszeństwo; zagnieżdżone providery dziedziczą zestaw
-zewnętrzny.
+Aplikacja dostarcza i licencjonuje własne zasoby graficzne. Dostawca nie pobiera
+ikon ani nie zastępuje wyrenderowanego drzewa DOM. Pierwszeństwo mają sloty MUI na poziomie
+komponentu oraz jawnie przekazane właściwości ikon; zagnieżdżeni dostawcy dziedziczą zestaw zewnętrzny.
 
-## Zobacz również {#see-also}
+## Zobacz także {#see-also}
 
 - [Katalog komponentów](./components.md) — komponenty stylowane za pomocą tych tokenów
 - [Układy](./layouts.md) — `<DashboardLayout>` odczytuje gęstość
-- [Katalog hooków](./hooks-catalog.md) — `useSettingsStore`, hooki uwzględniające motyw
+- [Katalog hooków](./hooks-catalog.md) — `useSettingsStore`, hooki świadome motywu
 - [Dokumentacja motywów MUI v9](https://mui.com/material-ui/customization/theming/) — warstwa bazowa

@@ -6,7 +6,7 @@ title: "Công cụ phát triển (DevTools)"
 description: "Kiểm tra container trong thời gian chạy — đồ thị phụ thuộc, hiệu năng và ảnh chụp trạng thái."
 locale: "vi"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "4eab4b0ec2a7a95f"
+canonicalSha256: "b14f09195ff66a28"
 ---
 
 # Kiểm tra nội tại Container {#container-introspection}
@@ -75,7 +75,7 @@ import {
   LifecycleManager,
   AuditObserver,
   PerformanceObserver,
-  type LifecycleEvent,
+  LifecycleEvent,
   type LifecycleEventData,
   type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';

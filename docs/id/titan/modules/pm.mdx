@@ -5,7 +5,7 @@ title: "Modul titan-pm"
 description: "Awasi worker aplikasi, berkomunikasi lintas proses, dan kelola siklus hidup worker."
 locale: "id"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "79e4b7c3f56546a8"
+canonicalSha256: "1ef85425a1c9f785"
 ---
 
 # titan-pm {#titan-pm}
@@ -14,9 +14,9 @@ canonicalSha256: "79e4b7c3f56546a8"
 
 Supervisi proses dengan worker pool, IPC (Unix / TCP / WebSocket),
 pola supervisor, kebijakan restart dengan exponential backoff,
-resource spawn yang dapat dikonfigurasi, API metrik dan kesehatan, proksi layanan
+sumber daya spawn yang dapat dikonfigurasi, API metrik dan kesehatan, proksi layanan
 transparan yang membuat setiap proses berperilaku seperti layanan Netron lokal,
-serta dekorator untuk alur kerja (workflow) dalam proses dan ketahanan (resilience).
+serta dekorator untuk alur kerja dan ketahanan dalam proses.
 
 ```bash
 pnpm add @omnitron-dev/titan-pm
@@ -25,14 +25,14 @@ pnpm add @omnitron-dev/titan-pm
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
 - **Pekerjaan CPU-bound.** Pemrosesan gambar, inferensi ML, parsing —
-  pisahkan dari event loop utama.
-- **Isolasi crash.** Crash pada worker tidak boleh menjatuhkan seluruh
-  aplikasi. Supervisor melakukan restart dengan backoff dan kebijakan.
-- **Worker pool.** Banyak worker paralel di seluruh CPU dengan load
-  balancing.
+  isolasikan dari event loop utama.
+- **Isolasi crash.** Crash pada worker tidak boleh melumpuhkan seluruh
+  aplikasi. Supervisor melakukan restart sesuai kebijakan dan backoff.
+- **Worker pool.** Banyak worker paralel di seluruh CPU dengan
+  penyeimbangan beban.
 - **Pekerjaan multi-langkah.** Tahapan yang diurutkan berdasarkan dependensi dengan kompensasi eksplisit.
-  State alur kerja berada di memori; hilangnya proses atau host memerlukan kontrak
-  operasi/pemulihan tahan lama (durable) eksternal.
+  Status alur kerja disimpan di memori; hilangnya proses atau host memerlukan kontrak
+  operasi/pemulihan eksternal yang persisten.
 
 ## Mulai cepat {#quickstart}
 
@@ -73,21 +73,21 @@ Konfigurasi asinkron melalui `forRootAsync({ useFactory, inject?, useExisting? }
 
 | Opsi              | Tipe                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
-| `isolation`       | `'none' \| 'worker' \| 'child'` — default `'worker'`                                                |
-| `transport`       | `'unix' \| 'tcp' \| 'ws'` — default `'unix'`                                                        |
+| `isolation`       | `'none' \| 'worker' \| 'child'` — bawaan `'worker'`                                                 |
+| `transport`       | `'unix' \| 'tcp' \| 'ws'` — bawaan `'unix'`                                                         |
 | `restartPolicy`   | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }`               |
 | `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
 | `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
 | `testing`         | `{ useMockSpawner }`                                                                                |
 | `advanced`        | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }`                              |
 
-Nilai default diambil dari `DEFAULT_PM_CONFIG`. `resources.maxCpu` dideklarasikan
-dan memiliki nilai default tetapi tidak memiliki konsumen runtime; opsi ini tidak memberlakukan kuota CPU.
-Validasi kontrol resource yang efektif untuk spawner dan host yang dipilih.
+Nilai bawaan diambil dari `DEFAULT_PM_CONFIG`. `resources.maxCpu` dideklarasikan
+dan memiliki nilai bawaan, tetapi tidak memiliki konsumen runtime; opsi ini tidak memberlakukan kuota CPU.
+Validasi kontrol sumber daya yang efektif untuk spawner dan host yang dipilih.
 
-Manajer tidak memiliki hook shutdown Titan. Hentikan producer aplikasi dan secara eksplisit
-tunggu (`await`) `ProcessManager.shutdown()` selama pembersihan pemilik. `advanced.handleSignals`
-bernilai false secara default; mengimpor modul tidak memasang handler sinyal.
+Manajer tidak memiliki hook shutdown Titan. Hentikan producer aplikasi dan lakukan
+await secara eksplisit terhadap `ProcessManager.shutdown()` selama pembersihan pemiliknya. `advanced.handleSignals`
+bernilai false secara bawaan; mengimpor modul ini tidak memasang handler sinyal.
 
 ## `ProcessManager` — API {#processmanager--the-api}
 
@@ -123,29 +123,29 @@ class MediaService {
 }
 ```
 
-`spawn()` menerima baik **kelas** proses maupun **string path modul**
+`spawn()` menerima **kelas** proses maupun **string jalur modul**
 (untuk isolasi fork/proses tempat worker berjalan di modul terpisah).
 
-Opsi proses menggunakan satu kontrak dari manajer melalui spawner native hingga
-ke worker. `cwd`, lingkungan, logging, anggaran startup dan shutdown, `requestTimeout`
-RPC, serta visibilitas metode eksplisit tetap dipertahankan. Tanpa
+Opsi proses menggunakan satu kontrak yang sama dari manajer melalui native spawner hingga
+worker. `cwd`, lingkungan, pencatatan log, anggaran startup dan shutdown,
+`requestTimeout` RPC, serta visibilitas metode eksplisit tetap dipertahankan. Tanpa
 `allMethodsPublic: true`, metode tanpa dekorator tetap tidak tersedia melalui RPC.
 
-Gunakan `cwd` dengan isolasi child-process untuk direktori kerja spesifik aplikasi.
-Worker thread berbagi direktori induknya dan menolak `cwd` yang berbeda;
-keduanya tidak pernah mengubah direktori induk. Pool mewarisi `spawnOptions` umum;
-`spawnOptionsFactory(index)` menyediakan penimpaan (override) per worker.
-Simpan state aplikasi yang dapat diubah di luar direktori runtime yang disegel.
+Gunakan `cwd` dengan isolasi child-process untuk direktori kerja khusus
+aplikasi. Worker thread berbagi direktori induknya dan menolak `cwd` yang
+berbeda; mereka tidak pernah mengubah direktori induk. Pool mewarisi
+`spawnOptions` umum; `spawnOptionsFactory(index)` menyediakan penimpaan per worker.
+Simpan status aplikasi yang dapat berubah di luar direktori runtime yang disegel.
 
-Gunakan `beforeSpawn` untuk admisi sisi induk secara asinkron, seperti memverifikasi
+Gunakan `beforeSpawn` untuk admisi asinkron di sisi induk, seperti memverifikasi
 executable yang terpasang sebelum dimulai. Manajer menunggunya sebelum mendaftarkan
-atau men-spawn proses, termasuk saat restart supervisor dan penggantian pool. Penolakan
-mencegah spawn tersebut; fungsi tidak pernah diserialisasi ke worker.
+atau menjalankan spawn proses, termasuk restart supervisor dan penggantian pool.
+Penolakan mencegah spawn tersebut; fungsi ini tidak pernah diserialisasi ke worker.
 Pool juga memeriksa ulang niat shutdown setelah admisi, sehingga pemeriksaan yang tertunda tidak dapat
-membuat worker setelah proses draining dimulai. Hook ini tidak menggantikan kesiapan
-aplikasi maupun membuktikan bahwa proses tetap sehat setelahnya.
+membuat worker setelah proses pengurasan dimulai. Hook ini tidak menggantikan kesiapan
+aplikasi atau membuktikan bahwa proses tersebut tetap sehat setelahnya.
 
-| Metode                                                                  | Mengembalikan                                 |
+| Metode                                                                  | Nilai Kembalian                               |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
 | `spawn<T>(processClassOrPath, options?)`                                | `Promise<ServiceProxy<T>>`                    |
 | `pool<T>(processClassOrPath, options?)`                                 | `Promise<IProcessPool<T>>`                    |
@@ -159,8 +159,8 @@ aplikasi maupun membuktikan bahwa proses tetap sehat setelahnya.
 | `getHealth(processId)`                                                  | `Promise<IHealthStatus \| null>`              |
 
 `ServiceProxy` yang dikembalikan oleh `spawn()` mengekspos setiap metode `@Public`
-dari kelas proses sebagai panggilan jarak jauh bertipe — detail transport
-disembunyikan.
+pada kelas proses sebagai panggilan jarak jauh bertipe — detail
+transportasinya disembunyikan.
 
 ### Worker pool {#worker-pools}
 
@@ -172,28 +172,28 @@ const pool = await this.pm.pool(ImageWorker, {
 const result = await pool.execute('resize', input, width);
 ```
 
-Pool merutekan panggilan ke worker yang bebas, mengantrekannya jika semua worker
-sedang sibuk, dan mematuhi kebijakan load-balancing pool. Proksi
+Pool mengarahkan panggilan ke worker yang sedang bebas, mengantrekan jika semua worker
+sibuk, dan mematuhi kebijakan penyeimbangan beban pool. Proksi
 yang dikembalikan oleh `pool()` juga memungkinkan Anda memanggil metode `@Public` secara langsung
 (`pool.resize(input, width)`).
 
 `membershipChanging` melaporkan apakah pool sedang men-spawn, mengganti, memensiunkan,
-atau men-drain worker. `pool:membership-settled` memberi tahu observer setelah upaya pengubahan ukuran
+atau menguras worker. `pool:membership-settled` memberi tahu observer setelah upaya pengubahan ukuran
 atau penggantian keluar dari antrean siklus hidup, termasuk upaya yang gagal.
-Baca flag saat ini dan identitas worker saat menanganinya: penerus yang diantrekan
+Baca flag saat ini dan identitas worker saat menanganinya: penerus yang berada dalam antrean
 mungkin sudah berjalan. Event ini tidak berarti ukuran yang diminta telah tercapai
 atau setiap worker dalam kondisi sehat.
 
-Pensiunnya worker mengecualikan proksi lama baik dari panggilan langsung maupun yang diantrekan
+Pemensiunan worker mengecualikan proksi lama dari permintaan langsung maupun yang diantrekan
 sebelum terminasi dimulai. Pengganti menjadi siap terlebih dahulu; panggilan yang sudah diterima
-diselesaikan dalam `requestTimeout` (30 detik saat dinonaktifkan). Jika drain terencana
-tidak dapat diselesaikan, proses tersebut ditolak (reject) dan mempertahankan kepemilikan worker untuk dicoba ulang. Penghancuran
-pool eksplisit mempertahankan kebijakan shutdown terbatasnya. Terminasi yang gagal tidak pernah
-mengaktifkan kembali proksi lama. Permintaan tidak diputar ulang secara otomatis, karena hasil yang
-tidak diketahui mungkin sudah mengubah state aplikasi.
+diselesaikan dalam batas `requestTimeout` (30 detik jika dinonaktifkan). Jika pengurasan
+terencana tidak dapat diselesaikan, panggilan ditolak dan worker tetap dimiliki untuk dicoba ulang.
+Penghancuran pool secara eksplisit mempertahankan kebijakan shutdown berbatas waktu. Terminasi yang gagal
+tidak pernah mengaktifkan kembali proksi lama. Permintaan tidak diputar ulang secara otomatis, karena
+hasil yang tidak diketahui mungkin sudah mengubah status aplikasi.
 
-Hanya worker yang sehat dan menganggur (idle) yang menerima panggilan baru. Permintaan menunggu di antrean terbatas
-saat setiap worker sedang sibuk, tidak sehat, atau sedang dipensiunkan, dan dilanjutkan saat kapasitas atau
+Hanya worker yang sehat dan menganggur yang menerima panggilan baru. Permintaan menunggu di antrean berbatas
+selama semua worker sibuk, tidak sehat, atau sedang dipensiunkan, lalu dilanjutkan saat kapasitas atau
 kesehatan pulih. Daur ulang normal dapat mengubah PID worker tanpa me-restart
 aplikasi atau mengganti endpoint topologinya.
 
@@ -218,54 +218,54 @@ supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, er
 await supervisor.start();
 ```
 
-Impor `SupervisionStrategy` dari `@omnitron-dev/titan-pm`. Baik kegagalan startup awal nonkritis maupun kegagalan selama restart akibat crash menggunakan anggaran percobaan ulang dan backoff yang sama yang telah dikonfigurasi. `maxRestarts: 0` menonaktifkan percobaan ulang otomatis. Child kritis yang wajib ada tetap menggagalkan startup awal supervisor secara langsung; setelah supervisor berjalan, pemulihannya mengikuti kebijakan.
+Impor `SupervisionStrategy` dari `@omnitron-dev/titan-pm`. Baik kegagalan startup awal non-kritis maupun kegagalan selama restart akibat crash sama-sama menggunakan anggaran percobaan ulang dan backoff yang dikonfigurasi. `maxRestarts: 0` menonaktifkan percobaan ulang otomatis. Child kritis yang wajib tetap langsung menggagalkan startup awal supervisor; setelah supervisor berjalan, pemulihannya mengikuti kebijakan.
 
-Pemulihan diserialisasi per supervisor. `ONE_FOR_ONE` mempertahankan sibling yang tidak terpengaruh; `ONE_FOR_ALL` dan `REST_FOR_ONE` mempertahankan urutan deklarasi, termasuk child yang start sebelumnya gagal. `stop()` membatalkan percobaan ulang yang menunggu dan bergabung (join) dengan spawn yang sedang berlangsung sebelum menghentikan hasilnya. Tidak ada restart tertunda yang boleh membangkitkan kembali supervisor yang sudah dihentikan.
+Pemulihan diserialisasi per supervisor. `ONE_FOR_ONE` mempertahankan sibling yang tidak terdampak; `ONE_FOR_ALL` dan `REST_FOR_ONE` mempertahankan urutan deklarasi, termasuk child yang start sebelumnya gagal. `stop()` membatalkan percobaan ulang yang sedang menunggu dan menunggu spawn yang sudah berjalan sebelum menghentikan hasilnya. Tidak ada restart tertunda yang boleh menghidupkan kembali supervisor yang sudah dihentikan.
 
-Gunakan `child:start-failed` untuk penyebab asli, `child:restart` untuk percobaan, dan `child:started` untuk kesiapan. `child:recovery-stopped` berarti kebijakan menolak percobaan lebih lanjut atau gagal sendiri; habisnya percobaan ulang pada child kritis memancarkan `escalate`. `restartChild(name)` eksplisit dapat mencoba ulang deklarasi yang gagal. Omnitron menyimpan kegagalan terakhir hingga seluruh aplikasi online dan melaporkan saat kebijakan menghentikan pemulihan.
+Gunakan `child:start-failed` untuk penyebab asli, `child:restart` untuk percobaan, dan `child:started` untuk kesiapan. `child:recovery-stopped` berarti kebijakan menolak percobaan lebih lanjut atau gagal itu sendiri; habisnya percobaan pada child kritis memancarkan `escalate`. Pemanggilan eksplisit `restartChild(name)` dapat mencoba ulang deklarasi yang gagal. Omnitron menyimpan kegagalan terakhir hingga seluruh aplikasi online dan melaporkan ketika kebijakan menghentikan pemulihan.
 
 ## Dekorator {#decorators}
 
-Set dekorator yang kaya adalah hal yang membuat proses terasa seperti layanan
+Kumpulan dekorator yang kaya inilah yang membuat proses terasa seperti layanan
 lokal. Proses yang diberi anotasi dapat mendeklarasikan siklus hidup, observabilitas,
 ketahanan, dan kompensasi alur kerja secara deklaratif.
 
 ### Tingkat kelas {#class-level}
 
-| Dekorator         | Tujuan                                                                       |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `@Process(opts?)` | Menandai kelas sebagai proses yang dapat dijalankan                           |
-| `@Workflow()`     | Alur kerja dalam proses yang diurutkan berdasarkan dependensi                |
-| `@Actor()`        | Hanya metadata kompatibilitas; tidak ada runtime actor atau mailbox serial   |
-| `@Supervisor(opts?)`| Supervisor untuk child process                                             |
+| Dekorator         | Tujuan                                                                   |
+| ----------------- | ------------------------------------------------------------------------ |
+| `@Process(opts?)` | Menandai kelas sebagai proses yang dapat dijalankan                      |
+| `@Workflow()`     | Alur kerja dalam proses yang diurutkan berdasarkan dependensi            |
+| `@Actor()`        | Hanya metadata kompatibilitas; tidak ada runtime actor atau mailbox serial |
+| `@Supervisor(opts?)` | Supervisor untuk child process                                        |
 
 ### Tingkat metode — eksposur dan siklus hidup {#method-level--exposure-and-lifecycle}
 
-| Dekorator         | Tujuan                                                                       |
-| ----------------- | ---------------------------------------------------------------------------- |
-| `@Public()`       | Mengekspos metode melalui IPC                                                |
-| `@Stage()`        | Tahapan alur kerja                                                           |
-| `@Compensate(stage)` | Mengompensasi tahapan yang selesai setelah kegagalan alur kerja yang diketahui |
-| `@HealthCheck()`  | Menandai metode sebagai pemeriksaan kesehatan                                 |
-| `@OnShutdown()`   | Hook pembersihan sebelum proses keluar                                       |
-| `@Child()`        | Supervisor: mendeklarasikan child yang diawasi                               |
+| Dekorator            | Tujuan                                                                    |
+| -------------------- | ------------------------------------------------------------------------- |
+| `@Public()`          | Mengekspos metode melalui IPC                                             |
+| `@Stage()`           | Tahap alur kerja                                                          |
+| `@Compensate(stage)` | Mengompensasi tahap yang sudah selesai setelah kegagalan alur kerja yang diketahui |
+| `@HealthCheck()`     | Menandai metode sebagai pemeriksaan kesehatan                             |
+| `@OnShutdown()`      | Hook pembersihan sebelum proses keluar                                    |
+| `@Child()`           | Supervisor: mendeklarasikan child yang diawasi                            |
 
 ### Tingkat metode — observabilitas {#method-level--observability}
 
-| Dekorator                | Tujuan                                                                   |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `@Trace()`               | Span pelacakan terdistribusi                                             |
-| `@Metric(name?)`         | Metrik instrumentasi otomatis (menandai metode untuk pengumpulan metrik) |
-| `@Validate(options)`     | Memvalidasi input (`{ schema?, validator? }`)                            |
-| `@Cache(options?)`       | Melakukan cache pada hasil (`{ ttl?, key?, condition? }`)                |
+| Dekorator                | Tujuan                                                                    |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `@Trace()`               | Span pelacakan terdistribusi                                              |
+| `@Metric(name?)`         | Instrumentasi metrik otomatis (menandai metode untuk pengumpulan metrik)  |
+| `@Validate(options)`     | Memvalidasi input (`{ schema?, validator? }`)                             |
+| `@Cache(options?)`       | Menyimpan hasil ke cache (`{ ttl?, key?, condition? }`)                   |
 
 ### Tingkat metode — ketahanan {#method-level--resilience}
 
-| Dekorator                | Tujuan                                                                 |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `@CircuitBreaker(opts)`  | Menerapkan circuit breaker pada metode (`{ threshold?, timeout?, fallback? }`) |
-| `@RateLimit(opts)`       | Menerapkan rate limit pada metode (`{ rps?, burst?, strategy?, key? }`) |
-| `@Idempotent(opts)`      | Melakukan deduplikasi berdasarkan kunci (`{ key, ttl? }` — `key` menamai field argumen, `ttl` string durasi seperti `'1h'`) |
+| Dekorator                | Tujuan                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@CircuitBreaker(opts)`  | Memasang circuit breaker pada metode (`{ threshold?, timeout?, fallback? }`)                                                                                          |
+| `@RateLimit(opts)`       | Membatasi laju metode (`{ rps?, burst?, strategy?, key? }`)                                                                                                           |
+| `@Idempotent(opts)`      | Mendeduplikasi dalam proses berdasarkan kunci (`{ key, ttl? }` — `key` membaca `args[0][key]` pada argumen objek; `ttl` hanya menerima `s`/`m`/`h`/`d` dan menolak `ms`) |
 
 ### Contoh gabungan — kelas worker {#combined-example--a-worker-class}
 
@@ -275,6 +275,12 @@ import {
   Trace, Metric, CircuitBreaker, Idempotent,
 } from '@omnitron-dev/titan-pm';
 
+interface ResizeJob {
+  requestId: string;
+  input: Buffer;
+  width: number;
+}
+
 @Process({ name: 'image-worker' })
 class ImageWorker {
   @Public()
@@ -282,8 +288,8 @@ class ImageWorker {
   @Metric('images.resized')
   @CircuitBreaker({ threshold: 5, timeout: 30_000 })
   @Idempotent({ key: 'requestId', ttl: '1h' })
-  async resize(input: Buffer, width: number): Promise<Buffer> {
-    return sharp(input).resize(width).toBuffer();
+  async resize(job: ResizeJob): Promise<Buffer> {
+    return sharp(job.input).resize(job.width).toBuffer();
   }
 
   @HealthCheck()
@@ -297,6 +303,19 @@ class ImageWorker {
   }
 }
 ```
+
+## Primitif operasional dan supervisi {#operational-and-supervision-primitives}
+
+Selain `ProcessManager` dan `ProcessSupervisor`, `@omnitron-dev/titan-pm` mengekspor
+primitif tingkat rendah yang digunakan Omnitron untuk kepemilikan eksekusi residen:
+
+| Ekspor | Peran |
+| --- | --- |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Serah terima pemilik eksekusi berpagar epoch monotonik antar pengontrol |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | Antrean start/stop/restart berseri per proses dengan preempsi eksplisit |
+| `OutputCapture` / `RestartWindow` | Penangkapan ring `stdout`/`stderr` terbatas dan pencatatan jendela crash bergeser |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | Inspeksi dan terminasi proses yang terverifikasi identitas PID-nya (melindungi dari penggunaan ulang PID) |
+| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | Penjaga pesan IPC parent↔child bertipe (`ChildReadyMessage`, `ParentDrainMessage`, dll.) dan konstanta heartbeat |
 
 ## Arsitektur {#architecture}
 
@@ -317,10 +336,10 @@ flowchart TB
   Sweep -- detect dead PID --> Sup
 ```
 
-**Liveness sweep** adalah pertahanan berlapis (defense-in-depth): bahkan jika sebuah proses keluar
-tanpa memicu sinyal keluarnya, sweep mendeteksi PID yang mati
+**Liveness sweep** merupakan pertahanan berlapis (*defense-in-depth*): meskipun suatu proses keluar
+tanpa memicu sinyal keluarnya, pemindaian ini mendeteksi PID yang mati
 (setiap `livenessSweepIntervalMs`, default 30 dtk) dan memberi tahu
-supervisor untuk melakukan restart sesuai kebijakan.
+supervisor untuk me-restart sesuai kebijakan.
 
 ## Token {#tokens}
 
@@ -333,112 +352,112 @@ supervisor untuk melakukan restart sesuai kebijakan.
 | `PM_METRICS_TOKEN`      |
 | `PM_HEALTH_TOKEN`       |
 
-## Siklus Hidup {#lifecycle}
+## Siklus hidup {#lifecycle}
 
 `ProcessManager` didaftarkan sebagai layanan singleton. Saat
 aplikasi dimatikan, `shutdown({ timeout?, force? })` dijalankan untuk
-menghentikan setiap proses dan pool yang di-spawn secara graceful (mematuhi
+menghentikan setiap proses dan pool yang di-spawn secara halus (mematuhi
 `gracefulShutdownTimeout`).
 
-Shutdown manajer bersifat terminal: ia langsung menutup penerimaan proses/pool baru dan
-mengambil alih inisialisasi yang sedang berjalan. Pemanggilan yang berjalan bersamaan maupun berulang berbagi
-promise dan hasil yang sama; argumen `force` berikutnya tidak menggantikan kebijakan
-pemanggilan pertama. Pembersihan setiap pool dan worker diupayakan dalam batas waktu timeout, dengan
-error dikumpulkan alih-alih disembunyikan. Batas waktu yang terlewat atau kegagalan drain/terminasi akan me-reject
-dan tetap berstatus rejected meskipun worker berhenti setelahnya. Periksa kepemilikan yang masih bertahan dan
-bukti proses native sebelum melakukan pemulihan; pemanggilan `shutdown()` sekali lagi bukanlah bukti
-keluarnya proses secara bersih.
+Shutdown manajer bersifat terminal: ia segera menutup penerimaan proses/pool baru dan
+mengambil alih inisialisasi yang sudah berjalan. Pemanggilan bersamaan maupun berulang berbagi
+promise dan hasil yang sama; argumen `force` yang datang belakangan tidak menggantikan
+kebijakan pemanggilan pertama. Setiap pembersihan pool dan worker dicoba dalam batas waktu timeout, dengan
+error yang dikumpulkan alih-alih disembunyikan. Batas waktu yang terlewati atau drain/terminasi yang gagal
+akan me-reject dan tetap berstatus rejected meskipun worker keluar belakangan. Periksa kepemilikan yang tertahan dan
+bukti proses native sebelum pemulihan; pemanggilan `shutdown()` lainnya bukanlah bukti
+keluar yang bersih.
 
-`stopAll` pada aplikasi Omnitron adalah operasi terpisah yang dapat dibalik: ia menghentikan
+Operasi `stopAll` aplikasi Omnitron adalah operasi terpisah yang dapat dibalikkan: ia menghentikan
 handle aplikasi dan melaporkan kegagalan agregat sambil tetap menjaga manajer
-tersedia untuk start eksplisit di kemudian hari. Shutdown manajer secara terminal merupakan tanggung jawab
+tersedia untuk start eksplisit berikutnya. Shutdown manajer yang bersifat terminal dimiliki oleh
 pemilik eksekusi residen atau siklus hidup aplikasi Titan.
 
-## Mode Isolasi {#isolation-modes}
+## Mode isolasi {#isolation-modes}
 
-| Isolasi   | Didukung oleh        | Terbaik untuk                                                     |
-| --------- | -------------------- | ----------------------------------------------------------------- |
-| `worker`  | `worker_threads`     | Pekerjaan terikat CPU, latensi IPC rendah; opsi memori bersama (default) |
-| `child`   | `child_process.fork` | Isolasi kuat, dapat mengalami crash tanpa menjatuhkan peer lainnya |
-| `none`    | Proses pemanggil     | Pengujian. Tidak ada klien manajemen Netron yang dibuat untuk worker. |
+| Isolasi   | Didukung oleh        | Paling cocok untuk                                                     |
+| --------- | -------------------- | ---------------------------------------------------------------------- |
+| `worker`  | `worker_threads`     | Pekerjaan CPU-bound, latensi IPC rendah; opsi memori bersama (default) |
+| `child`   | `child_process.fork` | Isolasi kuat, kemampuan untuk crash tanpa menjatuhkan peer             |
+| `none`    | Proses pemanggil     | Pengujian. Tidak ada klien manajemen Netron yang dibuat untuk worker.  |
 
-`execArgv` memaksa `child` meskipun `isolation` bernilai `'worker'`: worker thread
+`execArgv` memaksa penggunaan `child` bahkan ketika `isolation` bernilai `'worker'`: worker thread
 tidak menerima flag CLI Node.
 
-Sandboxing adalah opsi terpisah, yaitu `security.isolation` pada saat spawn
+Sandboxing adalah opsi terpisah, yaitu `security.isolation` pada sebuah spawn
 (`'none' | 'vm' | 'container'`). Opsi ini tidak memilih strategi spawn. Baik
-`'vm'` maupun `'container'` belum diimplementasikan — keduanya menjalankan child process biasa
-yang berbagi filesystem dan jaringan milik parent, serta menyampaikan hal tersebut melalui peringatan saat
-spawn berlangsung. Jangan mengandalkan keduanya sebagai batas keamanan.
+`'vm'` maupun `'container'` belum diimplementasikan — keduanya men-spawn child process biasa
+yang berbagi sistem berkas dan jaringan dengan proses induk, dan menyatakan hal tersebut dalam peringatan saat
+spawn berlangsung. Jangan mengandalkan salah satunya sebagai batas keamanan.
 
-## Pemilihan Transport {#transport-choice}
+## Pemilihan transport {#transport-choice}
 
-| Transport   | Terbaik untuk                                           |
+| Transport   | Paling cocok untuk                                      |
 | ----------- | ------------------------------------------------------- |
 | `unix`      | IPC lokal; latensi terendah pada host yang sama         |
 | `tcp`       | Worker lintas host; enkripsi dengan TLS jika diperlukan |
 | `ws`        | Worker berumur panjang di balik proxy                   |
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **Tugas kecil dalam isolasi `child`.** Fork proses memiliki biaya startup
-  ~50 ms. Simpan mode ini untuk pekerjaan berumur panjang atau pool yang telah di-pre-warm.
-- **Tanpa kebijakan restart.** Worker yang mengalami crash akan terus di-respawn dengan
-  kecepatan penuh tanpa `restartPolicy: { backoff }`. Selalu tetapkan
-  exponential backoff dengan batas maksimum.
+- **Tugas kecil dalam isolasi `child`.** Fork proses memiliki biaya startup ~50 mdtk.
+  Simpan untuk pekerjaan berumur panjang atau pool yang sudah dipanaskan sebelumnya.
+- **Tanpa kebijakan restart.** Worker yang crash akan terus di-respawn dengan
+  kecepatan penuh tanpa `restartPolicy: { backoff }`. Selalu atur
+  exponential backoff dengan batas maksimum (cap).
 - **Tanpa `@OnShutdown`.** Worker yang dihentikan di tengah tugas akan kehilangan pekerjaan yang sedang berjalan.
-  Kuras antrean pada hook shutdown.
-- **Berbagi mutable state melalui IPC.** IPC ditujukan untuk pesan, bukan
-  mutable state bersama. Jika Anda memerlukan state bersama, simpan di Redis
+  Kuras (drain) antrean di dalam hook shutdown.
+- **Berbagi state yang dapat diubah melalui IPC.** IPC ditujukan untuk pesan, bukan
+  state yang dapat diubah bersama. Jika Anda memerlukan state bersama, simpan di Redis
   atau basis data.
 
-## Kegagalan dan pemulihan workflow {#workflow-failure-and-recovery}
+## Kegagalan dan pemulihan alur kerja {#workflow-failure-and-recovery}
 
-`@Workflow()`, `@Stage({ dependsOn, timeout, retries })`, dan `@Compensate(stageName)`
-dieksekusi oleh Titan PM. Validasi dependensi menggunakan utilitas bersama Titan
-`dependencyBatches`, yang juga digunakan saat startup aplikasi Omnitron. Prasyarat yang hilang,
+`@Workflow()`, `@Stage({ dependsOn, timeout, retries })` dan `@Compensate(stageName)`
+dieksekusi oleh Titan PM. Validasi dependensi menggunakan utilitas bersama
+`dependencyBatches` milik Titan, yang juga digunakan oleh startup aplikasi Omnitron. Prasyarat yang hilang,
 nama stage duplikat, dan siklus ditolak sebelum efek apa pun dimulai.
 Urutan deklarasi kompensasi tidak berpengaruh; metadata subkelas tidak memutasi
-workflow induknya.
+alur kerja induknya.
 
-Satu instans hanya berjalan satu kali pada satu waktu. Gunakan instans terpisah untuk eksekusi
-konkuren yang independen. Setiap eksekusi berikutnya menerima ID eksekusi baru dan hasil stage yang baru. Stage
-paralel yang gagal menunggu sibling-nya yang aktif selesai terlebih dahulu sebelum mengompensasi stage yang telah selesai
+Satu instans berjalan satu kali pada satu waktu. Gunakan instans terpisah untuk eksekusi bersamaan
+yang independen. Setiap eksekusi berikutnya menerima ID eksekusi baru dan hasil stage yang baru. Stage paralel
+yang gagal menunggu sibling aktifnya selesai sebelum mengompensasi stage yang sudah selesai
 dalam urutan dependensi terbalik. Hasil kompensasi terlihat di
-`getContext().stages`; kompensasi yang gagal mengembalikan `AggregateError` yang memuat
-kegagalan awal maupun kegagalan pemulihan, dan memblokir penggunaan ulang instans tersebut.
+`getContext().stages`; kompensasi yang gagal mengembalikan `AggregateError` yang berisi
+kegagalan asli maupun kegagalan pemulihan, dan memblokir penggunaan ulang instans tersebut.
 
 Timeout tidak membatalkan handler JavaScript sembarang. Titan melaporkan
 `WorkflowStageUncertainError` (diekspor oleh `@omnitron-dev/titan-pm`) dan status stage
-`unknown`, lalu memblokir percobaan ulang otomatis, kompensasi, dan penggunaan ulang instans. Handler
-tersebut mungkin masih selesai secara eksternal. Rekonsiliasikan efek aktualnya sebelum memulai
-workflow baru. Percobaan ulang eksplisit setelah kegagalan biasa memerlukan handler yang idempoten atau
-aman untuk diulang. Pengaturan timeout/retry yang tidak valid ditolak sebelum eksekusi.
+`unknown`, lalu memblokir percobaan ulang otomatis, kompensasi, dan penggunaan ulang instans. Handler tersebut
+masih dapat selesai secara eksternal. Rekonsiliasikan efek aktualnya sebelum memulai alur kerja
+baru. Percobaan ulang eksplisit setelah kegagalan biasa memerlukan handler yang idempoten atau
+aman untuk dicoba ulang. Pengaturan timeout/retry yang tidak valid ditolak sebelum eksekusi.
 
-Ini bukanlah eksekusi workflow persisten atau efek eksternal exactly-once. Untuk
-operasi infrastruktur, gunakan kontrak jurnal, tanda terima efek, dan rekonsiliasi
+Ini bukanlah eksekusi alur kerja persisten atau efek eksternal *exactly-once*. Untuk
+operasi infrastruktur, gunakan jurnal, tanda terima efek (*effect receipts*), dan kontrak rekonsiliasi
 dalam [desain control-plane yang tangguh](../../omnitron/resilient-control-plane.md).
 Dekorator kompatibilitas `@Actor()` hanya mencatat metadata; ia tidak membuat
-mailbox actor, melakukan serialisasi pesan, atau menyediakan supervisi actor terdistribusi.
+kotak surat aktor (*actor mailbox*), menserialisasikan pesan, atau menyediakan supervisi aktor terdistribusi.
 
-## Penghentian proses yang terkonfirmasi {#confirmed-process-termination}
+## Terminasi proses terkonfirmasi {#confirmed-process-termination}
 
-`kill()` menghasilkan `true` setelah terminasi dan pembersihan selesai, dan `false` hanya ketika
-proses tidak terdaftar. Keluarnya proses yang tidak terkonfirmasi akan me-reject dan mempertahankan handle
-worker untuk percobaan ulang. Mengirim sinyal, kanal IPC yang tertutup, atau batas waktu yang terlewati
-bukanlah bukti keluarnya proses. `SIGKILL` memilih penghentian paksa seketika; opsi opsional
-`shutdownTimeout` menuju jalur pembersihan manajer yang sama untuk child milik supervisor.
+`kill()` me-resolve `true` setelah terminasi dan pembersihan selesai, dan `false` hanya ketika
+proses tidak terdaftar. Proses keluar yang tidak terkonfirmasi akan me-reject dan mempertahankan handle worker
+untuk percobaan ulang. Mengirim sinyal, kanal IPC yang tertutup, atau batas waktu yang telah berlalu
+bukanlah bukti proses keluar. `SIGKILL` memilih shutdown paksa secara langsung;
+`shutdownTimeout` opsional mencapai jalur pembersihan manajer yang sama untuk child supervisor.
 
-Penghentian supervisor dan penghancuran pool mengupayakan penghentian setiap child yang dimiliki dan melaporkan
-kegagalan agregat. Child yang berhasil dihentikan dihapus dari kepemilikan; yang masih bertahan tetap
+Penghentian supervisor dan penghancuran pool mencoba menghentikan setiap child yang dimiliki dan melaporkan
+kegagalan agregat. Child yang berhasil dihentikan dihapus dari kepemilikan; child yang bertahan tetap
 terdaftar, dengan pemulihan otomatis dinonaktifkan selama teardown. Penghancuran pool
-juga menggabungkan spawn yang sudah diterima, mencegah worker yang terlambat lolos dari penghentian.
-Ulangi operasi setelah menyelesaikan penyebab yang dilaporkan; jangan menafsirkan timeout
+juga menunggu (join) spawn yang sudah diterima, mencegah worker yang terlambat lolos dari penghentian.
+Coba ulang operasi setelah menyelesaikan penyebab yang dilaporkan; jangan menafsirkan timeout
 sebagai izin untuk meluncurkan pengganti di atas proses yang belum terkonfirmasi.
 
 ## Lihat juga {#see-also}
 
-- [Ketahanan / Retry](../resilience/retry.md), [Circuit Breaker](../resilience/circuit-breaker.md)
+- [Resiliensi / Retry](../resilience/retry.md), [Circuit Breaker](../resilience/circuit-breaker.md)
 - [`titan-metrics`](./metrics.mdx) — mengumpulkan metrik proses
   ketika `monitoring.metrics: true`
-- [`titan-events`](./events.mdx) — pengiriman event antar-proses
+- [`titan-events`](./events.mdx) — pengiriman event antarproses

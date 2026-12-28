@@ -263,7 +263,7 @@ resilience and workflow compensation declaratively.
 | ------------------------ | ------------------------------------------------------------ |
 | `@CircuitBreaker(opts)`  | Circuit-break the method (`{ threshold?, timeout?, fallback? }`) |
 | `@RateLimit(opts)`       | Rate-limit the method (`{ rps?, burst?, strategy?, key? }`)  |
-| `@Idempotent(opts)`      | Deduplicate by key (`{ key, ttl? }` — `key` names the arg field, `ttl` a duration string like `'1h'`) |
+| `@Idempotent(opts)`      | Deduplicate in-process by key (`{ key, ttl? }` — `key` reads `args[0][key]` on an object argument; `ttl` accepts `s`/`m`/`h`/`d` only and rejects `ms`) |
 
 ### Combined example — a worker class {#combined-example--a-worker-class}
 
@@ -273,6 +273,12 @@ import {
   Trace, Metric, CircuitBreaker, Idempotent,
 } from '@omnitron-dev/titan-pm';
 
+interface ResizeJob {
+  requestId: string;
+  input: Buffer;
+  width: number;
+}
+
 @Process({ name: 'image-worker' })
 class ImageWorker {
   @Public()
@@ -280,8 +286,8 @@ class ImageWorker {
   @Metric('images.resized')
   @CircuitBreaker({ threshold: 5, timeout: 30_000 })
   @Idempotent({ key: 'requestId', ttl: '1h' })
-  async resize(input: Buffer, width: number): Promise<Buffer> {
-    return sharp(input).resize(width).toBuffer();
+  async resize(job: ResizeJob): Promise<Buffer> {
+    return sharp(job.input).resize(job.width).toBuffer();
   }
 
   @HealthCheck()
@@ -295,6 +301,19 @@ class ImageWorker {
   }
 }
 ```
+
+## Operational and supervision primitives {#operational-and-supervision-primitives}
+
+Beyond `ProcessManager` and `ProcessSupervisor`, `@omnitron-dev/titan-pm` exports
+the low-level primitives Omnitron uses for resident execution ownership:
+
+| Export | Role |
+| --- | --- |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Monotonic epoch-fenced execution-owner handoff between controllers |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | Per-process serialized start/stop/restart queue with explicit preemption |
+| `OutputCapture` / `RestartWindow` | Bounded stdout/stderr ring capture and sliding crash-window accounting |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | PID-identity-verified process inspection and termination (defends against PID reuse) |
+| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | Typed parent↔child IPC message guards (`ChildReadyMessage`, `ParentDrainMessage`, etc.) and heartbeat constants |
 
 ## Architecture {#architecture}
 

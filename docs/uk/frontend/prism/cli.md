@@ -5,7 +5,7 @@ title: "CLI компонентів"
 description: "Ініціалізуйте, перевіряйте, копіюйте та підтримуйте компоненти Prism за допомогою вбудованого CLI."
 locale: "uk"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # CLI компонентів {#component-cli}
@@ -29,7 +29,7 @@ pnpm exec prism doctor
 | --- | --- | --- |
 | `init` | Ініціалізація конфігурації проєкту | `--defaults`, `--yes`, `--cwd` |
 | `list` | Перегляд доступних елементів | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Копіювання вибраних елементів | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | Копіювання вибраних елементів | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | Порівняння локальних елементів із реєстром | `--cwd` |
 | `update [components...]` | Оновлення скопійованих елементів | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | Видалення встановлених елементів | `--force`, `--yes`, `--cwd` |

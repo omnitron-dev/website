@@ -6,7 +6,7 @@ title: "錯誤處理"
 description: "跨網路傳輸的具型別錯誤、重試分類與復原模式。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "d0570feaaf2e6127"
+canonicalSha256: "ebaf3bbaf26bf607"
 ---
 
 # 錯誤處理 {#error-handling}
@@ -285,7 +285,7 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 ```typescript
 client.on('error', (error, ctx) => {
   if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
-    auth.clear();
+    auth.clearAuth();
     navigate('/sign-in');
     return;
   }
@@ -332,7 +332,7 @@ client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.
 
 - **針對 `code` 而非 `message` 進行條件分支。** 訊息是供人類閱讀的；代碼才是穩定的。
 - **將欄位層級錯誤顯示在欄位旁**；表單層級錯誤顯示在表單上方；暫時性／背景錯誤則顯示於 toast 中。
-- **僅註冊一次 `SentryMiddleware`** 以進行全域回報；讓各呼叫端自行處理 UI。
+- **僅註冊一次 `sentryMiddleware`** 以進行全域回報；讓各呼叫端自行處理 UI。
 - **將重試與斷路器搭配使用。** 為 `RetryManager` 設定 `circuitBreaker`，避免重試在後端異常時放大失敗負載。
 - **將冪等（idempotent）呼叫標記為 `idempotent: true`。** 預設的流暢重試僅會針對冪等呼叫重試模糊失敗（5xx / 連線重設 / 逾時）——確保變更操作維持安全。
 - **在遇到 `TOO_MANY_REQUESTS` 時遵循 `Retry-After`** —— 流暢的 `RetryManager` 會自動讀取該標頭；若你自行撰寫重試迴圈，請手動實作此行為。

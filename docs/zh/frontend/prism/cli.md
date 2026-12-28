@@ -5,7 +5,7 @@ title: "组件 CLI"
 description: "使用随附的 CLI 初始化、检查、复制和维护 Prism 组件。"
 locale: "zh"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # 组件 CLI {#component-cli}

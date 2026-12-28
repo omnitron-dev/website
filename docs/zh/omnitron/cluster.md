@@ -6,7 +6,7 @@ title: "集群 + 节点群"
 description: "多节点 Omnitron —— 主节点选举、状态复制与节点群操作。"
 locale: "zh"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # 集群 + 节点群 {#cluster-fleet}
@@ -433,7 +433,7 @@ SQLite 证据使用由 Titan 和 Kysera 支撑的公共 Omnitron 迁移运行器
 - **删除过期的租约行。** 这会导致隔离（fencing）epoch 被重置；释放所有权时应保留其历史记录，切勿删除。
 - **无限制的连接池或锁等待。** 请配置有限的连接池获取截止时间；租约操作本身已对 SQL 语句和锁等待做了上限约束。
 - **将 `OmnitronSync` 视为低延迟 RPC。** 它是一种批量复制机制，标称的主节点拉取周期为 15 秒。如需跨守护进程的实时协调，请直接向相关服务发起 RPC 调用。
-- **修改从节点（slave）的 `state.json` 并期望其向外传播。** 从节点位于主节点配置的下游，任何本地修改都会在下次同步时被覆盖。
+- **修改从节点（slave）的 `data/daemon-state.db` 并期望其向外传播。** 从节点位于主节点配置的下游，任何本地修改都会在下次同步时被覆盖。
 
 ## 另请参阅 {#see-also}
 

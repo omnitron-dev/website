@@ -224,8 +224,23 @@ The context passed to `evaluate` is an `ExecutionContext`
 (`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`).
 Note there is **no** `context.args` (use `context.method?.args`) and
 **no** DI hook on the context — close over the dependencies your
-policy needs. The exact shapes live in `netron/auth/policy-engine.ts`
-and `netron/auth/types.ts`.
+policy needs. Inside any `@Public()` service method, read the current
+invocation's verified auth and request metadata via
+`getCurrentInvocationContext()` from `@omnitron-dev/titan/netron`.
+
+## Audit logging, sessions, origin checks and WebSocket auth {#audit-sessions-origin-and-ws-auth}
+
+Beyond the policy engine, `@omnitron-dev/titan/netron/auth` and
+`@omnitron-dev/titan/netron/transport/websocket` export companion security
+building blocks:
+
+| Export | Entry point | Role |
+| --- | --- | --- |
+| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Structured auth/RPC audit logging with file or in-memory sinks |
+| `SessionManager` | `@omnitron-dev/titan/netron/auth` | Server-side session tracking and revocation checks |
+| `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Exact `Origin` verification for cookie-authenticated browser requests |
+| `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Accept either HTTP-only cookies or `Authorization: Bearer` tokens |
+| `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Authenticate upgrade handshakes and revalidate per-invocation WS credentials |
 
 ## Class-level vs method-level {#class-level-vs-method-level}
 

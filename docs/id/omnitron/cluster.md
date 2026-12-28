@@ -6,7 +6,7 @@ title: "Klaster + Fleet"
 description: "Omnitron multi-node — pemilihan leader, replikasi state, operasi fleet."
 locale: "id"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "e05efa324c78df8a"
+canonicalSha256: "055ccf3782ad1d41"
 ---
 
 # Klaster + fleet {#cluster-fleet}
@@ -683,7 +683,7 @@ tanda terima node sebelum mencoba ulang operasi yang baru berjalan sebagian.
 - **Memperlakukan `OmnitronSync` sebagai RPC latensi rendah.** Ini adalah replikasi
   batch dengan irama penarikan master nominal 15 detik. Untuk koordinasi lintas daemon
   secara real-time, gunakan RPC langsung ke layanan yang relevan.
-- **Mengedit `state.json` milik slave dan berharap perubahannya menyebar.**
+- **Mengedit `data/daemon-state.db` milik slave dan berharap perubahannya menyebar.**
   Slave berada di hilir konfigurasi master. Suntingan akan ditimpa pada
   sinkronisasi berikutnya.
 

@@ -120,6 +120,10 @@ try {
 | ------------------------------ | ----------------------------------------------------------------- |
 | `MigrationLockError`           | Migrations can't acquire the advisory lock (another pod running) |
 | `MigrationChecksumError`       | A migration file's checksum doesn't match what was applied        |
+| `MigrationHookError`           | An online `afterMigration` / `afterMigrationPrefix` hook failed (`@omnitron-dev/titan-database/migration`) |
+| `SchemaReadinessError`         | `requirePostgresSchema` detected missing tables/columns/FKs (`@omnitron-dev/titan-database/readiness`) |
+| `LeaseLostError`               | `PostgresLeaseStore` observed lease expiry or preemption (`@omnitron-dev/titan-database/coordination`) |
+| `PluginValidationError`        | Kysera plugin configuration or execution rejected (`@omnitron-dev/titan-database/plugins`) |
 
 Both signal "don't proceed with the deploy" — the operator must
 investigate before retry.
@@ -131,6 +135,10 @@ investigate before retry.
 | Class                          | When thrown                                                       |
 | ------------------------------ | ----------------------------------------------------------------- |
 | `PoolBackpressureError`        | Pool queue is full; caller must back off                          |
+| `ControllerFencedError`        | Resident owner rejected a stale controller epoch                  |
+| `HandoffBusyError`             | Another execution-owner handoff is already in progress            |
+| `LifecyclePreempted`           | A queued process lifecycle transition was preempted               |
+| `WorkflowStageUncertainError`  | A workflow stage failed with an uncertain external effect         |
 
 > `PoolBackpressureError` is **not re-exported** from the
 > `@omnitron-dev/titan-pm` barrel, so you can't `instanceof` it from
@@ -139,7 +147,7 @@ investigate before retry.
 
 ```typescript
 try {
-  await pool.exec('compress', payload);
+  await pool.execute('compress', payload);
 } catch (e) {
   if (e instanceof Error && e.name === 'PoolBackpressureError') {
     await sleep(100);
@@ -148,6 +156,17 @@ try {
   throw e;
 }
 ```
+
+### Additional bespoke error classes {#additional-bespoke-error-classes}
+
+| Package / subpath | Error class | Meaning |
+| --- | --- | --- |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Shutdown or lifecycle phase exceeded its deadline |
+| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Authoritative session or identity store unreachable (`503`) |
+| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Missing or invalid row-level-security tenant context |
+| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Circular or unsatisfiable DI dependency graph |
+| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Classified SMTP/outbox failure (`retryable` boolean; redacted details) |
+| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Browser lacks Web Locks / BroadcastChannel for multi-tab election |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 

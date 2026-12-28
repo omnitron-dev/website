@@ -2,26 +2,26 @@
 sidebar_position: 3
 id: "tr/titan/validation/error-handling"
 slug: "/tr/docs/titan/validation/error-handling"
-title: "Doğrulama Hatası Yönetimi"
-description: "Doğrulama başarısız olduğunda istemcilerin gördükleri — ve bunların nasıl şekillendirileceği."
+title: "Doğrulama Hata Yönetimi"
+description: "Doğrulama başarısız olduğunda istemcilerin ne gördüğü ve bunun nasıl şekillendirileceği."
 locale: "tr"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "5739b2e9c6766fe3"
+canonicalSha256: "48a521823c61380a"
 ---
 
-# Doğrulama Hatası Yönetimi {#validation-error-handling}
+# Doğrulama Hata Yönetimi {#validation-error-handling}
 
-Doğrulama başarısız olduğunda, çatı bir `ValidationError` fırlatır. İstemci,
-ağ üzerinden aynı yük ile aynı sınıfı alır. Bu sayfa, hatanın neleri
-içerdiğini ve istemciye dönük yapının nasıl özelleştirileceğini kapsar.
+Doğrulama başarısız olduğunda framework bir `ValidationError` fırlatır.
+İstemci, ağ üzerinden aynı yük (payload) ile aynı sınıfı alır.
+Bu sayfa, hatanın içinde nelerin bulunduğunu ve istemciye dönen yapının
+nasıl özelleştirileceğini kapsar.
 
 ## Varsayılan hata yapısı {#default-error-shape}
 
-Kurallı (canonical) `ValidationError` (`@omnitron-dev/titan/errors` içinden),
+Kanonik `ValidationError` (`@omnitron-dev/titan/errors` içinden),
 `TitanError` sınıfından türetilmiştir; bu nedenle diğer tüm hatalar gibi
 `code` / `httpStatus` / `details` alanlarını taşır. Doğrulama sorunları
-`details.errors` içinde yer alır ve her sorunun konumu **noktayla ayrılmış
-bir `path` dizesidir**:
+`details.errors` içinde yer alır ve her sorunun konumu **noktalı dize biçiminde bir `path`** değeridir:
 
 ```typescript
 {
@@ -40,15 +40,14 @@ bir `path` dizesidir**:
 ```
 
 > `@omnitron-dev/titan/validation` içindeki hafif `ValidationError`
-> (`ValidationEngine` tarafından kullanılır) farklılık gösterir: burada
-> `code` `'VALIDATION_ERROR'` dizesidir, `statusCode` ise `422`
-> değerindedir ve `toJSON()` çıktısı `{ code, message, errors }`
-> biçimindedir. Her ikisi de sorunları `fields` altında değil, bir
-> `errors` dizisi altında sunar.
+> (`ValidationEngine` tarafından kullanılır) bundan farklıdır: orada
+> `code` değeri `'VALIDATION_ERROR'` dizesi, `statusCode` değeri `422`dir
+> ve `toJSON()` çıktısı `{ code, message, errors }` biçimindedir. Her ikisi de
+> sorunları `fields` altında değil, bir `errors` dizisi altında sunar.
 
 `422` durum kodu, "sözdizimsel olarak geçerli ancak anlamsal olarak hatalı"
-durumu için REST geleneğini izler. Hiç ayrıştırılamayan istekler için
-(bozuk msgpack, bilinmeyen servis) çatı `400` kullanır.
+durumu için REST standardını izler. Hiç ayrıştırılamayan istekler için
+(bozuk msgpack, bilinmeyen servis) framework `400` kullanır.
 
 ## İstemci tarafında {#on-the-client-side}
 
@@ -66,16 +65,27 @@ try {
 }
 ```
 
-Hata ağ boyunca korunur — Netron, `TitanError` nesnesini serileştirir
-ve aynı sınıf olarak yeniden oluşturur (sınıf hiyerarşisi
-`@omnitron-dev/netron-protocol` üzerinden paylaşılır); böylece `code`,
-`httpStatus` ve `details` bozulmadan kalır.
+Hata ağ üzerinden korunur — Netron, `TitanError` nesnesini serileştirir
+ve aynı sınıf olarak yeniden oluşturur (hiyerarşi `@omnitron-dev/netron-protocol`
+üzerinden paylaşılır); böylece `code`, `httpStatus` ve `details` bozulmadan kalır.
+
+:::caution{title="Süreç içi çift sınıf tuzağı"}
+Doğrulama hatalarını **süreç içinde** (Netron ağ serileştirme/deserileştirme
+dışında) yakalarken, `ValidationEngine`, `@Validate` ve `@Contract`
+`@omnitron-dev/titan/errors` içindeki `TitanError` alt sınıfını **değil**,
+`@omnitron-dev/titan/validation` içindeki hafif `ValidationError` sınıfını
+fırlatır. Süreç içinde `/errors` sınıfına karşı `e instanceof ValidationError`
+kontrolü `false` döner; eşleşen `ValidationError` sınıfını
+`@omnitron-dev/titan/validation` içinden içe aktarın veya
+`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`
+şeklinde kontrol edin.
+:::
 
 ## Yapılandırılmış alan hataları {#structured-field-errors}
 
-`validationErrors` içindeki her bir öğe (`details.errors` içinde de yansıtılır):
+`validationErrors` içindeki her girdi (`details.errors` içinde de birebir yansıtılır):
 
-| Alan       | Tür        | Anlam                                                      |
+| Alan       | Tür        | Anlamı                                                     |
 | ---------- | ---------- | ---------------------------------------------------------- |
 | `path`     | `string`   | Hatalı alana giden noktalı yol (`'address.zip'`)           |
 | `message`  | `string`   | İnsan tarafından okunabilir mesaj (Zod veya geçersiz kılma) |
@@ -83,9 +93,8 @@ ve aynı sınıf olarak yeniden oluşturur (sınıf hiyerarşisi
 | `expected` | `unknown?` | Beklenen değer (uygulanabilir olduğunda)                   |
 | `received` | `unknown?` | Alınan değer (uygulanabilir olduğunda)                     |
 
-`path`, Zod sorun yolunun `.` ile birleştirilmesiyle oluşturulur — bu
-nedenle iç içe geçmiş alanlar `'address.zip'` gibi görünür. Ön uç (frontend)
-formları bunu doğrudan kullanabilir:
+`path`, Zod sorun yolunun `.` ile birleştirilmesiyle oluşturulur — böylece iç içe
+alanlar `'address.zip'` gibi okunur. Frontend formları bunu doğrudan kullanabilir:
 
 ```typescript
 catch (e) {
@@ -99,7 +108,7 @@ catch (e) {
 
 ## Mesajları özelleştirme {#customising-messages}
 
-Zod aracılığıyla alan bazlı mesajlar:
+Zod üzerinden alan bazlı mesajlar:
 
 ```typescript
 const Schema = z.object({
@@ -108,7 +117,7 @@ const Schema = z.object({
 });
 ```
 
-Veya özel bir hata eşlemesi (error map) aracılığıyla genel olarak:
+Veya özel bir hata haritası (error map) aracılığıyla genel olarak:
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -124,9 +133,9 @@ z.setErrorMap((issue) => {
 });
 ```
 
-## İstemci biçimlerine dönüştürme {#translating-to-client-formats}
+## İstemci formatlarına dönüştürme {#translating-to-client-formats}
 
-Kurallı `ValidationError`, yaygın biçimler ve alan bazlı sorgular için
+Kanonik `ValidationError`, yaygın formatlar ve alan bazlı sorgular için
 yardımcı metotlara sahiptir:
 
 ```typescript
@@ -142,24 +151,23 @@ e.hasFieldError('email');   // boolean
 e.getFieldErrors('email');  // [{ message, code }, …]
 ```
 
-(`getSimpleFormat` / `getDetailedFormat`, bir API yanıt gövdesine koymak
-için de doğru seçeneklerdir.)
+(`getSimpleFormat` / `getDetailedFormat` ayrıca bir API yanıt gövdesine
+koymak için doğru seçeneklerdir.)
 
-## Doğrulama ve alan (domain) hataları karşılaştırması {#validation-vs-domain-errors}
+## Doğrulama hataları ve alan (domain) hataları {#validation-vs-domain-errors}
 
-Karıştırılması kolay iki hata kategorisi vardır:
+Kolayca karıştırılabilen iki hata kategorisi vardır:
 
-- **`ValidationError`** — girdi şemayla eşleşmiyor. Durum kodu 422.
-  İstemci girdiyi düzeltmelidir.
+- **`ValidationError`** — girdi şemayla eşleşmiyor. Durum kodu
+  422. İstemci girdiyi düzeltmelidir.
 - **Çakışma / alan (domain) hatası** — girdi şemayla eşleşiyor ancak
-  uygulanamıyor (e-posta zaten alınmış, sipariş zaten kargolanmış).
-  Durum kodu 409; `Errors.conflict(...)` (`ErrorCode.CONFLICT` içeren
-  bir `TitanError`) veya bir `DomainError` ile fırlatılır. İstemci farklı
-  bir girdiyle yeniden denemeli veya bir alan mesajı göstermelidir.
+  uygulanamıyor (e-posta zaten alınmış, sipariş zaten kargoya verilmiş).
+  Durum kodu 409; `Errors.conflict(...)` (`ErrorCode.CONFLICT` içeren bir
+  `TitanError`) veya bir `DomainError` ile fırlatılır. İstemci farklı bir
+  girdiyle yeniden denemeli veya bir alan mesajı göstermelidir.
 
 Doğru olanı kullanın. "E-posta zaten alınmış" durumu için `ValidationError`
-fırlatmak istemciye "e-postanız hatalı biçimlendirilmiş" mesajını verir
-ki bu yanlıştır.
+fırlatmak, istemciye "e-postanızın biçimi bozuk" demektir ki bu yanlıştır.
 
 ```typescript
 @Public()
@@ -174,32 +182,30 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 ## Anti-pattern'ler {#anti-patterns}
 
 - **`ValidationError` yakalayıp `Error` olarak yeniden fırlatmak.**
-  Yapılandırılmış ayrıntıyı ortadan kaldırır; istemci belirsiz bir 500
-  hatası görür.
-- **Doğrulamayı metot gövdesinde manuel olarak yapmak.** Önceden
-  derlenmiş doğrulayıcının performans kazanımını boşa çıkarır ve şemayı
-  yineler. `@Validate` veya `@Contract` kullanın.
-- **Doğrulama hatalarını başarılı değerler olarak döndürmek.** `errors`
-  dizisi içeren bir 200 yanıtı, istemcinin hem HTTP durumunu hem de
+  Yapılandırılmış ayrıntıyı siler; istemci anlaşılmaz bir 500 hatası görür.
+- **Metot gövdesinde manuel olarak doğrulama yapmak.** Önceden derlenmiş
+  doğrulayıcının performans kazancını ortadan kaldırır ve şemayı yineler.
+  `@Validate` veya `@Contract` kullanın.
+- **Doğrulama hatalarını başarılı dönüş değeri olarak döndürmek.** İçinde
+  `errors` dizisi olan bir 200 yanıtı, istemcinin hem HTTP durumunu hem de
   gövdeyi kontrol etmesini gerektirir. Hatayı fırlatın; başarısızlığı
-  çatının bildirmesine izin verin.
+  framework'ün bildirmesine izin verin.
 
-→ [Doğrulama Genel Bakışı](./overview.md) sayfasına dönün.
+→ [Doğrulama Genel Bakış](./overview.md) sayfasına dönün.
 
 ## Reddedilen HTTP yüklemeleri {#rejected-http-uploads}
 
-Yerel Node HTTP aktarımı, bildirilen uzunluk veya akış gövdesi
-`maxRequestSize` sınırını aştığında, bir servisi çağırmadan önce
-ilişkilendirilmiş bir `413` yanıtı döndürür. Kalan girdiyi parçalarını
-tutmadan atar. Reddi gönderdikten hemen sonra soketi kapatmak, hâlâ
-devam etmekte olan bir yüklemeyi sıfırlayabilir ve istemcinin HTTP sonucu
-yerine `EPIPE` veya `ECONNRESET` görmesine neden olabilir. Bu nedenle
-aktarım, talep edilen bir kapatmadan önce yanıt ve istek yönlerinin
-tamamlanmasına izin verir.
+Yerel Node HTTP aktarımı, bildirilen uzunluk veya akış halindeki gövde
+`maxRequestSize` sınırını aştığında, bir servisi çağırmadan önce ilişkili
+bir `413` yanıtı döndürür. Kalan girdiyi parçalarını bellekte tutmadan
+atar. Reddi gönderdikten hemen sonra soketi kapatmak, hala devam eden bir
+yüklemeyi sıfırlayarak istemcinin HTTP sonucu yerine `EPIPE` veya
+`ECONNRESET` görmesine neden olabilir. Bu nedenle aktarım katmanı, istenen
+kapatma işleminden önce yanıt ve istek yönlerinin tamamlanmasına izin verir.
 
-Reddedilen yüklemeler `requestTimeout` ile sınırlı kalır; normal istek
-yürütmesi bu zaman aşımını açıkça devre dışı bırakmış olsa bile,
-reddedilen bir gövdenin bertaraf edilmesi yine normal 30 saniyelik
-varsayılan süreyle sınırlandırılır. Yüklemeyi hiçbir zaman tamamlamayan
-bir istemci, bu reddedilen isteği süresiz olarak canlı tutamaz. Kabul
-sınırları ve servis doğrulaması birbirinden bağımsız kalır.
+Reddedilen yüklemeler `requestTimeout` ile sınırlı kalmaya devam eder;
+normal istek yürütmesi bu zaman aşımını açıkça devre dışı bırakmışsa,
+reddedilen gövdenin elden çıkarılmasını yine normal 30 saniyelik varsayılan
+süre sınırlar. Yüklemeyi hiç tamamlamayan bir istemci, reddedilen bu isteği
+süresiz olarak canlı tutamaz. Kabul sınırları ve servis doğrulaması birbirinden
+bağımsız kalır.

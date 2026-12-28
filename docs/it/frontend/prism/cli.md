@@ -5,7 +5,7 @@ title: "CLI dei componenti"
 description: "Inizializza, ispeziona, copia e mantieni i componenti Prism con la CLI inclusa."
 locale: "it"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "47ff43c0ae3fc5ce"
+canonicalSha256: "36e3269fddadb972"
 ---
 
 # CLI dei componenti {#component-cli}
@@ -34,7 +34,7 @@ sottocomando intermedio.
 | --- | --- | --- |
 | `init` | Inizializza la configurazione del progetto | `--defaults`, `--yes`, `--cwd` |
 | `list` | Ispeziona gli elementi disponibili | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Copia gli elementi selezionati | `--all`, `--path`, `--install`, `--overwrite`, `--cwd` |
+| `add [components...]` | Copia gli elementi selezionati | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
 | `diff [components...]` | Confronta gli elementi locali con il registro | `--cwd` |
 | `update [components...]` | Aggiorna gli elementi copiati | `--all`, `--overwrite`, `--yes`, `--cwd` |
 | `remove <components...>` | Rimuove gli elementi installati | `--force`, `--yes`, `--cwd` |

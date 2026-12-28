@@ -2,44 +2,41 @@
 sidebar_position: 12
 id: "pl/frontend/prism/research"
 slug: "/pl/docs/frontend/prism/research"
-title: "Badawcze przestrzenie robocze"
+title: "Przestrzenie badawcze"
 description: "Dokumenty naukowe, edycja blokowa i typowane grafy wiedzy ze wspólnym motywem MUI."
 locale: "pl"
 canonicalId: "frontend/prism/research"
-canonicalSha256: "bc6951a224bede46"
+canonicalSha256: "c8ee27a7ccd5e363"
 ---
 
-# Badawcze przestrzenie robocze {#research-workspaces}
+# Przestrzenie badawcze {#research-workspaces}
 
 Prism dostarcza niezależnie komponowalne komponenty dla aplikacji badawczych:
 
-| Komponent | Import | Zakres odpowiedzialności |
+| Komponent | Import | Odpowiedzialność |
 | --- | --- | --- |
-| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Renderowanie Markdowna, równań, diagramów, indeksowanych artykułów wielostronicowych, stronicowanych porównań oraz dokładnych cytatów z mapowaniem do źródła (`createResearchArticle`, `createResearchQuoteMapper`) |
-| `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Edycja bloków naukowych, tabel i wizualnych równań LaTeX ze współpracą na żywo przez Netron (`ResearchCollaboration`, `createNetronResearchTransport`), trwałymi wersjami roboczymi offline (`openResearchDraft`, `listResearchDrafts`), historią wersji, zakotwiczonymi dyskusjami i sugestiami |
-| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | Projektowanie warunkowych, wieloetapowych ścieżek recenzji (`createResearchRoute`, `researchRouteError`), analiza metryk i trendów z przeglądów (`exportReviewOverview`, `researchReviewMetrics`) oraz zarządzanie osobistą skrzynką powiadomień |
-| `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | Inspekcja encji, typowanych relacji i zagnieżdżonych sąsiedztw z nawigacją zachowującą fokus i ograniczonymi portami |
+| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Renderowanie Markdowna, równań, diagramów, indeksowanych wielostronicowych artykułów, stronicowanych porównań oraz dokładnych cytowań z mapowaniem do źródła (`createResearchArticle`, `createResearchQuoteMapper`) |
+| `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Edycja bloków naukowych, tabel i wizualnych równań LaTeX ze współpracą na żywo przez Netron (`ResearchCollaboration`, `createNetronResearchTransport`), trwałymi szkicami offline (`openResearchDraft`, `listResearchDrafts`), historią rewizji, zakotwiczonymi dyskusjami i sugestiami |
+| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | Projektowanie warunkowych wieloetapowych ścieżek recenzji (`createResearchRoute`, `researchRouteError`), analizowanie metryk i trendów recenzji (`exportReviewOverview`, `researchReviewMetrics`) oraz zarządzanie powiadomieniami w osobistej skrzynce odbiorczej |
+| `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | Inspekcja encji, typowanych relacji i zagnieżdżonych sąsiedztw z nawigacją zachowującą fokus oraz ograniczonymi portami |
 
-Zaimportuj odpowiednią podścieżkę `styles.css` dla każdego komponentu. Renderuj je
-w ramach motywu Prism używanego w aplikacji. Przyciski, pola wyszukiwania, okna
-dialogowe wstawiania oraz menu bloków korzystają z MUI, dzięki czemu nadpisania
-komponentów aplikacji i ustawienia regionalne obowiązują również wewnątrz
-przestrzeni roboczej.
+Zaimportuj odpowiedni podścieżkowy plik `styles.css` dla każdego komponentu. Renderuj je
+w ramach motywu Prism aplikacji. Przyciski, pola wyszukiwania, okna dialogowe wstawiania
+oraz menu bloków wykorzystują MUI, dzięki czemu nadpisania komponentów aplikacji i ustawienia
+lokalizacji obowiązują również wewnątrz przestrzeni roboczej.
 
-`parseResearchMarkdown` rozpoznaje równania śródliniowe i blokowe bez ładowania
-mechanizmu renderowania równań. Przekaż `sourceProfile="docusaurus"` do
-`ResearchDocument` lub `parseResearchMarkdown` podczas renderowania dokumentów
-deklarujących jawne kotwice nagłówków `{#id}` oraz linki `#fragment` z przestrzenią
-nazw (domyślny profil `'research'` traktuje nagłówki dosłownie). Czytnik i edytor
-renderują przez zadeklarowaną zależność KaTeX pakietu Prism; tokenizer Markdown
-jest dostarczany razem z Prism. Konsumenci nie muszą nadpisywać drugiej wersji
-mechanizmu renderującego. Diagramy są wyśrodkowywane aż do ich naturalnej szerokości
-i zmniejszają się do 75% na węższych ekranach przed włączeniem przewijania
-poziomego; niestandardowe mechanizmy renderujące mogą współdzielić to samo
-skalowanie poprzez `diagramMediaStyle(viewBox, fit)` oraz
-`useDiagramFontRevision(fontFamily)` z `@omnitron-dev/prism/components/doc-layout`.
+`parseResearchMarkdown` rozpoznaje równania w tekście i blokowe bez ładowania
+silnika renderującego równania. Przekaż `sourceProfile="docusaurus"` do `ResearchDocument` lub
+`parseResearchMarkdown` podczas renderowania dokumentów deklarujących jawne kotwice
+nagłówków `{#id}` oraz linki z przestrzenią nazw `#fragment` (domyślny profil `'research'`
+traktuje nagłówki dosłownie). Czytnik i edytor renderują za pomocą zadeklarowanej zależności
+KaTeX w Prism; tokenizer Markdown jest dostarczany z Prism. Konsumenci nie muszą
+nadpisywać drugiej wersji silnika renderującego. Diagramy wyśrodkowują się do swojej naturalnej
+szerokości, a na wąskich ekranach zmniejszają się do 75% przed włączeniem przewijania poziomego;
+własne silniki renderujące mogą współdzielić to samo skalowanie poprzez `diagramMediaStyle(viewBox, fit)`
+oraz `useDiagramFontRevision(fontFamily)` z `@omnitron-dev/prism/components/doc-layout`.
 
-## Jednolity system wizualny {#one-visual-system}
+## Jeden system wizualny {#one-visual-system}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="pl" />
 
@@ -55,69 +52,65 @@ Komponenty naukowe udostępniają również dwie dziedziczone zmienne CSS:
 }
 ```
 
-Pierwsza steruje granicami strukturalnymi. Druga odpowiada za fokus klawiatury
-i wskaźnik wstawiania w edytorze. Zaznaczenie zmienia kolor bez przesuwania
-układu. Węzły React Flow, kontrolki, krawędzie oraz indeks z możliwością
-wyszukiwania dziedziczą tę samą paletę. Natywne kontrolki płótna pozostają
-ograniczone zakresem do grafu.
+Pierwsza kontroluje granice strukturalne. Druga steruje fokusem klawiatury
+oraz wskaźnikiem wstawiania w edytorze. Zaznaczenie zmienia kolor bez przesuwania
+układu. Węzły React Flow, kontrolki, krawędzie oraz przeszukiwalny indeks dziedziczą
+tę samą paletę. Natywne kontrolki płótna pozostają ograniczone do zakresu grafu.
 
-`className` oraz `sx` umożliwiają kompozycję na poziomie pojedynczej instancji.
-Etykiety grafu i edytora są konfigurowalne; przekaż obiekt `labels`, aby
-zlokalizować ich kontrolki. Slot `renderDetails` grafu może zawierać specyficzne
-dla aplikacji informacje o rewizjach i weryfikacji bez wiązania Prism
-z backendem tej aplikacji.
+`className` oraz `sx` umożliwiają kompozycję na poziomie pojedynczej instancji. Etykiety
+grafu i edytora są konfigurowalne; przekaż obiekt `labels`, aby zlokalizować ich kontrolki.
+Slot `renderDetails` grafu może zawierać specyficzne dla aplikacji informacje o rewizji
+i weryfikacji bez wiązania Prism z backendem tej aplikacji.
 
-## Rozdziel semantykę dokumentu i wiedzy {#keep-document-and-knowledge-semantics-separate}
+## Rozdzielenie semantyki dokumentu i wiedzy {#keep-document-and-knowledge-semantics-separate}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="pl" />
 
-`ResearchEditor` przyjmuje `initialSource`. Jego wywołanie zwrotne `onChange`
-dostarcza `ResearchSnapshot`; wywołaj `getSource()`, aby uzyskać dokładny bieżący
-kod źródłowy. Imperatywne `ResearchEditorHandle.getSnapshot()` odczytuje ten sam
-stan, włączając ostatnią dostarczoną transakcję. Podmień klucz React podczas
-ładowania innej edycji albo jawnie uzgodnij istniejącą wersję roboczą przed jej
-zastąpieniem. `readOnly` wyłącza edycję na samej powierzchni contenteditable.
+`ResearchEditor` przyjmuje `initialSource`. Jego wywołanie zwrotne `onChange` dostarcza
+`ResearchSnapshot`; wywołaj `getSource()`, aby uzyskać dokładne bieżące źródło.
+Imperatywna metoda `ResearchEditorHandle.getSnapshot()` odczytuje ten sam stan,
+wliczając ostatnią dostarczoną transakcję. Podmień klucz React podczas ładowania
+innej edycji albo jawnie uzgodnij istniejący szkic przed jego zastąpieniem.
+`readOnly` wyłącza edycję bezpośrednio na samej powierzchni `contenteditable`.
 
-Zarejestrowane widżety naukowe używają jawnych wpisów typu/wersji. Dokument nie
-może autoryzować nowych wykonywalnych widżetów. Nieobsługiwane bloki źródłowe
-pozostają zachowane, a zmiana rejestru widżetów po stronie hosta nie powoduje
-odrzucenia wersji roboczej.
+Zarejestrowane widżety naukowe używają jawnych wpisów typu/wersji. Dokument
+nie może autoryzować nowych wykonywalnych widżetów. Nieobsługiwane bloki źródłowe
+pozostają zachowane, a zmiana rejestru widżetów hosta nie odrzuca szkicu.
 
-`KnowledgeGraph` przyjmuje `KnowledgeGraphData` ze stabilnymi identyfikatorami
-encji i relacji. Relacje mają uporządkowane porty wejścia/wyjścia: nie są
-spłaszczane do arbitralnych krawędzi między parami. Komponent waliduje
-referencje przed projekcją i ogranicza wyświetlane sąsiedztwo za pomocą
-`visibleBudget`. Pominięte relacje są jawnie zliczane. Przeciąganie zmienia
-współrzędne wizualne poprzez `onLayoutChange`; nie zmienia samej relacji wiedzy.
+`KnowledgeGraph` przyjmuje `KnowledgeGraphData` ze stabilnymi identyfikatorami encji
+i relacji. Relacje mają uporządkowane porty wejścia/wyjścia: nie są spłaszczane
+do arbitralnych krawędzi parami. Komponent waliduje referencje przed projekcją
+i ogranicza wyświetlane sąsiedztwo za pomocą `visibleBudget`. Pominięte relacje
+są jawnie zliczane. Przeciąganie zmienia współrzędne wizualne poprzez `onLayoutChange`;
+nie zmienia natomiast relacji wiedzy.
 
-Role krawędzi są mierzone i rozmieszczane wspólnie, z nienachodzącymi na siebie
-ramkami etykiet, które omijają również granice węzłów. Przerywane linie
-odniesienia zachowują powiązanie z przesuniętymi etykietami; powtarzające się
-role nigdy nie są łączone. `edgeLabelGap` i `edgeLabelMaxWidth` konfigurują
-odstępy oraz zawijanie tekstu. Dopasowanie do widoku uwzględnia zasięg etykiet.
-Kliknięcie linii zaznacza relację; przeciąganie nadal zmienia wyłącznie
-współrzędne. Rozwinięcie grafu otwiera pełnoekranowe okno dialogowe, którego
-nazwa dostępnościowa pochodzi z widocznego tytułu grafu (`labels.title`),
-a naciśnięcie Escape lub przycisku zwinięcia przywraca fokus klawiatury na
-śródliniowy przycisk rozwijania (`labels.expand` / `labels.collapse`).
+Role krawędzi są mierzone i rozmieszczane wspólnie, z nienakładającymi się polami
+etykiet, które omijają również granice węzłów. Kropkowane linie odniesienia zachowują
+powiązanie z przesuniętymi etykietami; powtarzające się role nigdy nie są scalane.
+`edgeLabelGap` i `edgeLabelMaxWidth` konfigurują odstępy oraz zawijanie tekstu.
+Dopasowanie do widoku uwzględnia obszar zajmowany przez etykiety. Kliknięcie
+linii zaznacza relację; przeciąganie nadal zmienia wyłącznie współrzędne.
+Rozwinięcie grafu otwiera pełnoekranowe okno dialogowe, którego dostępna nazwa pochodzi
+z widocznego tytułu grafu (`labels.title`), a naciśnięcie Escape lub przycisku zwijania
+przywraca fokus klawiatury na osadzony przycisk rozwijania (`labels.expand` /
+`labels.collapse`).
 
-Host odpowiada za trwałość danych, uprawnienia, wybór rewizji oraz sprawdzanie
-dowodów. Wizualne zaznaczenie ani wyrenderowane równanie nie stanowią certyfikatu
-dowodu. Przekazuj zweryfikowany status i diagnostykę z hosta poprzez
-`renderDetails` oraz zwykłe komponenty Prism.
+Host jest właścicielem trwałości danych, uprawnień, wyboru rewizji i sprawdzania dowodów.
+Wizualne zaznaczenie ani wyrenderowane równanie nie stanowią certyfikatu dowodu.
+Dostarczaj status weryfikacji i diagnostykę z hosta poprzez `renderDetails` oraz
+standardowe komponenty Prism.
 
 ## Równania w miejscu {#equations-in-place}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="pl" />
 
-Równania śródliniowe i blokowe otwierają się bezpośrednio wewnątrz dokumentu.
-Kliknij równanie lub wejdź do sąsiedniego równania śródliniowego klawiszem
-strzałki. `Ctrl/Command + Shift + M` wstawia równanie śródliniowe. `Escape` lub
-`Enter` zwraca fokus do dokumentu; `Shift + Enter` pozostaje dostępne dla
-MathLive. Strzałki na krawędziach wyprowadzają kursor poza formułę. Równanie
-blokowe bez osiągalnego sąsiedniego tekstu tworzy przy wyjściu jeden edytowalny
-akapit. Edycje formuł biorą udział w historii cofania/ponawiania dokumentu,
-w tym edycje z pola źródłowego LaTeX.
+Równania w tekście i blokowe otwierają się wewnątrz dokumentu. Kliknij równanie lub
+wejdź do sąsiedniego równania w tekście za pomocą klawisza strzałki. `Ctrl/Command + Shift + M`
+wstawia równanie w tekście. `Escape` lub `Enter` wraca do dokumentu;
+`Shift + Enter` pozostaje dostępne dla MathLive. Strzałki na krawędziach pozwalają wyjść
+ze wzoru. Równanie blokowe bez osiągalnego sąsiada tekstowego tworzy przy wyjściu
+edytowalny akapit. Edycje wzorów uczestniczą w historii cofania/ponawiania dokumentu,
+włączając edycje z pola źródłowego LaTeX.
 
 ```tsx
 <ResearchEditor
@@ -132,90 +125,127 @@ w tym edycje z pola źródłowego LaTeX.
 />
 ```
 
-`math.labels` lokalizuje kontrolki hosta; `math.locale` wybiera ustawienia
-regionalne MathLive. MathLive korzysta z ustawień regionalnych i wirtualnej
-klawiatury współdzielonych w ramach całego dokumentu. Edytory na jednej stronie
-powinny współdzielić ustawienia regionalne aplikacji. Host może konfigurować
-makra, skróty śródliniowe i przypisania klawiszy przez `math.options`. Są to
-początkowe, zaufane ustawienia: zamontuj komponent wejściowy ponownie, aby je
-podmienić. Zaimportowany tekst dokumentu nigdy nie dostarcza wykonywalnej
-konfiguracji.
+`math.labels` lokalizuje kontrolki hosta; `math.locale` wybiera ustawienia regionalne
+MathLive. MathLive używa wspólnych dla całego dokumentu ustawień regionalnych i wirtualnej
+klawiatury. Edytory na jednej stronie powinny współdzielić ustawienia regionalne aplikacji.
+Host może skonfigurować makra, skróty w tekście i skróty klawiszowe poprzez `math.options`.
+Są to początkowe, zaufane ustawienia: zamontuj ponownie pole wejściowe, aby je zastąpić.
+Zaimportowany tekst dokumentu nigdy nie dostarcza wykonywalnej konfiguracji.
 
-`MathInput` może być również używany niezależnie. Przekaż kontrolowane `value`
-oraz `onChange`; zwrócenie `false` synchronicznie odrzuca edycję. `onExit` oddaje
-fokus z powrotem do hosta, a `onHistory` deleguje cofanie/ponawianie do jego
-historii transakcji. `readOnly`, etykiety i wartość pozostają reaktywne. Host
-odpowiada za przechowywanie wersji roboczych i rozwiązywanie konfliktów.
+`MathInput` może być również używany niezależnie. Przekaż kontrolowane `value` oraz
+`onChange`; zwrócenie `false` synchronicznie odrzuca edycję. `onExit` oddaje fokus
+z powrotem do hosta, a `onHistory` deleguje operacje cofania/ponawiania do jego historii
+transakcji. `readOnly`, etykiety i wartość pozostają reaktywne. Host jest właścicielem
+przechowywania szkiców i rozwiązywania konfliktów.
 
 Silnikiem wizualnym jest [MathLive](https://mathlive.io/mathfield/guides/integration/),
-ładowany przy pierwszej edycji. Czcionki są dołączane lokalnie; komponent nie
-ładuje zasobów z CDN, plików dźwiękowych ani silnika obliczeniowego. Kontrolki
-MUI i kolory klawiatury dziedziczą motyw Prism. Sanitizer zachowuje układ
-matematyczny, edytowalny element wejściowy oraz lokalne ikony SVG, usuwając
-jednocześnie aktywne znaczniki i odwołania do zasobów zewnętrznych. Jeśli
-ładowanie warstwy wizualnej nie powiedzie się, pole źródłowe LaTeX pozostaje
-w pełni używalne.
+ładowany przy pierwszej edycji. Czcionki są dołączane lokalnie; komponent nie ładuje
+zasobów z CDN, plików dźwiękowych ani silnika obliczeniowego. Kontrolki MUI i kolory
+klawiatury dziedziczą motyw Prism. Sanityzator zachowuje układ matematyczny, edytowalny
+element wejściowy oraz lokalne ikony SVG, usuwając jednocześnie aktywne znaczniki i odwołania
+do zasobów zewnętrznych. Jeśli ładowanie warstwy wizualnej zawiedzie, pole źródłowe LaTeX
+pozostaje w pełni użyteczne.
 
-Nienaruszony blok zachowuje dokładnie swoje źródło, łącznie z końcami linii.
-Edytowany blok jest serializowany jako Markdown/LaTeX; sąsiednie nienaruszone
-bloki pozostają identyczne co do bajtu. Nieobsługiwane metadane matematyczne
-pozostają w edytorze bloków zachowującym kod źródłowy. Puste miejsce wizualne
-jest zapisywane jawnie jako `\placeholder{}`. Błędy składniowe pozostają widoczne
-wraz z ich kodem źródłowym. Limity pola wejściowego i dokumentu odrzucają zmianę
-atomowo, zamiast zapisywać obcięte wyrażenie.
+Nietknięty blok zachowuje swoje dokładne źródło, włącznie ze znakami końca linii.
+Edytowany blok jest serializowany jako Markdown/LaTeX; sąsiednie nietknięte bloki
+pozostają identyczne co do bajtu. Nieobsługiwane metadane matematyczne pozostają
+w edytorze bloków zachowującym źródło. Pusty slot wizualny jest zapisywany jawnie jako
+`\placeholder{}`. Błędy składniowe pozostają widoczne wraz ze swoim źródłem. Limity
+pola wejściowego i dokumentu odrzucają zmianę atomowo, zamiast zapisywać obcięte wyrażenie.
 
-Jest to edycja notacji. Nie stwierdza ona równoważności matematycznej, nie
-weryfikuje dowodu ani nie nadaje certyfikatu; operacje te należą do usługi
-weryfikacji po stronie hosta. Limity długości nie stanowią ograniczenia
-czasowego dla dowolnego kodu LaTeX ani zaufanych makr zdefiniowanych przez
-użytkownika.
+Jest to edycja notacji. Nie ustala ona równoważności matematycznej, nie waliduje
+dowodu ani nie wystawia certyfikatu; operacje te należą do usługi weryfikacji hosta.
+Limity długości nie ustanawiają ograniczenia czasowego dla dowolnego kodu LaTeX ani
+zaufanych makr zdefiniowanych przez użytkownika.
 
 ### Odznaki obserwacji w grafach wiedzy {#observation-badges-in-knowledge-graphs}
 
-`KnowledgeEntity` i `KnowledgeRelation` akceptują opcjonalne `badges: readonly KnowledgeBadge[]`.
-Każda odznaka ma `label` oraz opcjonalne `tone` z MUI (`default`, `info`, `success`, `warning`, `error`).
-Płótno i indeks renderują te same zawijające się chipy MUI; tekst odznak bierze udział w wyszukiwaniu w indeksie.
+`KnowledgeEntity` oraz `KnowledgeRelation` akceptują opcjonalne pole `badges: readonly KnowledgeBadge[]`.
+Każda odznaka ma właściwość `label` oraz opcjonalny ton MUI `tone` (`default`, `info`, `success`, `warning`, `error`).
+Płótno i indeks renderują te same zawijające się chipy MUI; tekst odznaki bierze udział w wyszukiwaniu w indeksie.
 Aktualizacja obserwacji zachowuje tożsamość obiektu, zaznaczenie oraz strukturę incydencji.
 
-Odznaki są obserwacjami dostarczanymi przez hosta. Prism nie wnioskuje o poprawności
-dowodu ani o aktualności zależności na podstawie koloru, relacji czy poprawnego układu.
-Utrzymuj niezależne wymiary osobno, na przykład `Judgment verified` i
-`Review dependencies`, i zachowuj dokładną tożsamość obserwacji w inspektorze.
+Odznaki są obserwacjami dostarczanymi przez hosta. Prism nie wnioskuje o poprawności dowodu
+ani aktualności zależności na podstawie koloru, relacji czy pomyślnego rozmieszczenia układu.
+Utrzymuj niezależne wymiary oddzielnie, na przykład `Judgment verified` i `Review dependencies`,
+oraz zachowuj dokładną tożsamość obserwacji w inspektorze.
 
 Użyj `useKnowledgeNavigation` z `@omnitron-dev/prism/components/knowledge-graph`
-podczas nawigacji po zagnieżdżonych sąsiedztwach (`KnowledgeLocation`,
-`KnowledgeNeighborhoodRequest`, `KnowledgeViewport`), aby fokus i granice
-powtarzających się portów pozostały przewidywalne między przejściami grafu.
+podczas nawigowania po zagnieżdżonych sąsiedztwach (`KnowledgeLocation`,
+`KnowledgeNeighborhoodRequest`, `KnowledgeViewport`), aby fokus i granice powtarzających
+się portów pozostały przewidywalne podczas przejść między grafami. Ta sama podścieżka
+eksportuje narzędzia modelu grafu `validateKnowledgeGraph`, `projectKnowledgeGraph`,
+`incidenceGraph` oraz `defaultKnowledgeGraphLabels` do walidacji i projekcji
+ograniczonych widoków poza środowiskiem React.
 
-## Współpraca przy edycji, wersje robocze i procesy recenzji {#collaborative-editing-and-reviews}
+## Edycja zespołowa, szkice i przepływy recenzji {#collaborative-editing-and-reviews}
 
 W połączeniu z [`@omnitron-dev/titan-lumen`](../../titan/modules/lumen.mdx),
-`@omnitron-dev/prism/components/research-editor` dostarcza kompleksowe prymitywy
-do wspólnej edycji i recenzji publikacji:
+`@omnitron-dev/prism/components/research-editor` udostępnia kompleksowe prymitywy
+współpracy przy edycji oraz recenzji publikacji:
 
-- **Współpraca na żywo i wersje robocze offline:** `CollaborativeResearchEditor`
-  opakowuje `ResearchEditor` za pomocą `ResearchCollaboration` oraz
-  `createNetronResearchTransport`, strumieniując edycje zakresów, zaznaczenia
-  innych użytkowników (`ResearchPeerSelection`), historię wersji
-  (`ResearchHistoryTransport`) oraz rozwiązywanie konfliktów na poziomie regionów
-  (`ResearchMergePlan`), a jednocześnie utrwalając trwałe wersje robocze offline
-  poprzez `openResearchDraft` i `listResearchDrafts` (zgłaszając
-  `ResearchDraftConflictError` lub `ResearchDraftRevokedError` w przypadku
-  współbieżnych lub unieważnionych sesji).
-- **Duże artykuły, tabele i wizualna matematyka:** `createResearchArticle` /
-  `createResearchArticleAsync` indeksują obszerne manuskrypty naukowe na strony
+- **Współpraca na żywo i szkice offline:** `CollaborativeResearchEditor` opakowuje
+  `ResearchEditor` za pomocą `ResearchCollaboration` i
+  `createNetronResearchTransport`, strumieniując edycje zakresów, zaznaczenia współpracowników
+  (`ResearchPeerSelection`), historię rewizji (`ResearchHistoryTransport`) oraz
+  rozwiązywanie konfliktów na poziomie regionów (`ResearchMergePlan`), jednocześnie utrwalając
+  trwałe szkice offline poprzez `openResearchDraft` i `listResearchDrafts`
+  (zgłaszając `ResearchDraftConflictError` lub `ResearchDraftRevokedError` w przypadku
+  współbieżnych lub odwołanych sesji).
+- **Duże artykuły, tabele i matematyka wizualna:** `createResearchArticle` /
+  `createResearchArticleAsync` indeksują duże manuskrypty naukowe w strony
   pozycjonowane względem źródła (`ResearchArticle`, `ResearchComparison`,
-  `createResearchQuoteMapper`), podczas gdy `ResearchEditor` obsługuje edycję
-  pomiędzy stronami artykułu, restrukturyzację tabel w TipTap oraz zachowanie
-  wersji roboczych równań podczas ponownego indeksowania.
+  `createResearchQuoteMapper`, `researchArticleLimits`, `researchLimits`),
+  podczas gdy `ResearchEditor` obsługuje edycję pomiędzy stronami artykułu, restrukturyzację
+  tabel w TipTap oraz zachowywanie szkiców równań podczas ponownego indeksowania.
 - **Dyskusje, sugestie i przepływy pracy:** `ResearchDiscussions`,
   `ResearchSuggestions`, `ResearchWorkflow` i `ResearchNotifications` łączą
-  zakotwiczone wątki przy fragmentach tekstu, wzmianki `@`, proponowane zmiany
-  oraz wieloetapowe stany akceptacji z transportami RPC Titan-Lumen.
-- **Ścieżki recenzji, analityka i skrzynka odbiorcza:** `ResearchRouteBuilder`
-  edytuje warunkowe, zagnieżdżone ścieżki akceptacji i etapy recenzentów;
-  `ResearchReviewDashboard` i `ResearchReviewInsights` filtrują bieżące okna
-  recenzji, nawigują ze słupków trendów do pasujących dokumentów i eksportują
-  autoryzowane raporty CSV/JSON (`exportReviewOverview`);
-  `ResearchNotificationCenter` oraz `ResearchInbox` wyświetlają osobiste
-  elementy skrzynki odbiorczej i synchronizują potwierdzenia odczytu przez Netron.
+  zakotwiczone wątki fragmentów, wzmianki `@`, proponowane zmiany oraz wieloetapowe
+  stany akceptacji z transportami RPC Titan-Lumen.
+- **Ścieżki recenzji, analityka i skrzynka odbiorcza:** `ResearchRouteBuilder` edytuje warunkowe
+  zagnieżdżone ścieżki akceptacji i etapy recenzentów (`createResearchRoute`,
+  `researchRouteError`); `ResearchReviewDashboard` i `ResearchReviewInsights`
+  filtrują aktywne okna recenzji, nawigują ze słupków trendów do pasujących dokumentów oraz
+  eksportują autoryzowane raporty CSV/JSON (`exportReviewOverview`,
+  `researchReviewMetrics`); `ResearchNotificationCenter` i `ResearchInbox`
+  wyświetlają elementy osobistej skrzynki odbiorczej i synchronizują potwierdzenia odczytu przez Netron.
+
+```tsx
+import {
+  createResearchArticle,
+  createResearchQuoteMapper,
+  type ResearchChange,
+  type ResearchRevision,
+} from '@omnitron-dev/prism/components/research';
+import {
+  openResearchDraft,
+  ResearchDraftConflictError,
+  createResearchRoute,
+  type ResearchDraftScope,
+  type ResearchRouteDesigner,
+} from '@omnitron-dev/prism/components/research-editor';
+import { validateKnowledgeGraph, type KnowledgeGraphData } from '@omnitron-dev/prism/components/knowledge-graph';
+
+export function inspectManuscript(
+  base: ResearchRevision,
+  next: ResearchRevision,
+  changes: readonly ResearchChange[],
+  designer: ResearchRouteDesigner,
+  graph: KnowledgeGraphData,
+) {
+  const article = createResearchArticle(next.source, { documentId: 'paper-1' });
+  const quoteMapper = createResearchQuoteMapper(base, next, changes);
+  const route = createResearchRoute(designer);
+  validateKnowledgeGraph(graph); // throws on invalid entities or relation references
+  return { pages: article.pages.length, quoteMapper, route };
+}
+
+export async function loadOfflineDraft(scope: ResearchDraftScope) {
+  try {
+    return await openResearchDraft(scope);
+  } catch (err) {
+    if (err instanceof ResearchDraftConflictError) return null;
+    throw err;
+  }
+}
+```

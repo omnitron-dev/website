@@ -346,7 +346,7 @@ end-to-end emit guarantee.
 | `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Schema validation                      |
 | `EVENT_EMITTER_TOKEN`         | —                                    | Raw underlying emitter                 |
 | `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Metadata propagation                   |
-| `EVENT_DISCOVERY_SERVICE_TOKEN`| —                                   | Decorator discovery                    |
+| `EventsHealthIndicator`       | —                                    | Health indicator (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`) |
 
 `EventValidationService.registerSchema(name, schema)` accepts Zod schemas,
 JSON Schema and custom `ISchemaValidator` implementations. The dynamic
@@ -386,8 +386,9 @@ flowchart LR
   Use `emitAsync` for I/O-bound handlers; reserve sync for
   metrics/audit-style side effects.
 - **Schema-less events at scale.** A typo in an event name silently
-  drops the listener. Use the `schemas` option for production-
-  critical events.
+  drops the listener. Register production-critical event schemas via
+  `EventValidationService.registerSchema(name, schema)` and validate before
+  publishing.
 - **`subscribeAll` for analytics.** Captures every event in the
   process — easy to leave running and blow the listener budget.
   Prefer scoped patterns.

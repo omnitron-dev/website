@@ -149,7 +149,7 @@ that owner. If an RPC outcome is unknown, inspect the process before retrying.
 | `deploy.history` | Retained legacy app-operation records; deploy through `stack.start` with an explicit `release` |
 | `fleet.status` / `fleet.summary` | Fleet nodes and counts |
 | `k8s.pods` / `k8s.scale` | Kubernetes pods + scaling |
-| `pipeline.list` / `pipeline.run` / `pipeline.status` | Administrator Xec automation; run requires `expectedRevision` from the reviewed definition |
+| `pipeline.list` / `pipeline.get` / `pipeline.run` / `pipeline.prepare` / `pipeline.start` / `pipeline.resume` / `pipeline.reconcile` / `pipeline.status` | Administrator Xec automation; `pipeline.run` and `pipeline.prepare` require `expectedRevision` from the reviewed definition |
 
 Not offered, and deliberately: `stack.create` (stack creation is
 `omnitron stack create`, and getting it wrong strands
@@ -264,9 +264,9 @@ whether to call the tool**. Make it specific.
   Available: api, worker, scheduler.").
 - **Read-then-write pattern.** Expose a `list` / `status` for
   every `do` — agents check before acting.
-- **Cap dangerous side-effects.** Tools that destroy data
-  (`infra.down --volumes`, `backup.restore`) should require
-  explicit confirmation flags.
+- **Cap dangerous side-effects.** Tools that mutate or overwrite
+  persistent data (`backup.restore`, `stack.stop`) should require
+  explicit confirmation flags or reviewed digests.
 
 ## Auth model {#auth-model}
 
@@ -308,7 +308,7 @@ you run the MCP server and *which* host's daemon it can reach.
 
 ### "Fix this failing deploy" {#fix-this-failing-deploy}
 
-1. `deploy.status <runId>` → what failed
+1. `pipeline.status <runId>` (and `stack.status` for live stack state) → what failed
 2. `apps.logs <appName> --level error --grep deploy` → context
 3. `kb.get_gotchas <appName>` → known issues
 4. `apps.inspect <appName>` → live state

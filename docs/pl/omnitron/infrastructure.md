@@ -6,28 +6,36 @@ title: "Infrastruktura"
 description: "Deklaratywny provisioning usług Postgres / Redis / S3 oraz niestandardowych kontenerów."
 locale: "pl"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "17cb9103432824e6"
+canonicalSha256: "bbe9d29340ced1b6"
 ---
 
 # Infrastruktura {#infrastructure}
 
-Omnitron traktuje infrastrukturę jako **deklaratywne zależności Twoich aplikacji**. Aplikacja deklaruje, czego potrzebuje (bazę danych Postgres, instancję Redis, niestandardowego demona blockchain, cokolwiek). Stos będący właścicielem dostarcza brakujące usługi, rozwiązuje parametry połączenia i wstrzykuje je przy uruchomieniu aplikacji. Alokacja węzła lub stos zarządzany zewnętrznie korzystają z jawnych ustawień połączenia bez tworzenia kolejnej kopii tych usług.
+Omnitron traktuje infrastrukturę jako **deklaratywne zależności
+aplikacji**. Aplikacja deklaruje swoje potrzeby (bazę danych Postgres,
+instancję Redis, niestandardowego demona blockchain — cokolwiek). Stos
+będący właścicielem uruchamia brakujące usługi, rozwiązuje parametry połączenia i
+wstrzykuje je podczas startu aplikacji. Alokacja węzła lub stos zarządzany zewnętrznie korzystają
+z jawnych ustawień połączenia bez uruchamiania kolejnej kopii tych usług.
 
-Skorzystaj z [przestrzeni roboczej topologii](./topology.md), aby sprawdzić rozmieszczenie i powiązania. Naprawa międzywęzłowa, rozmieszczanie uwzględniające zasoby oraz odzyskiwanie danych są zgodne z [projektem płaszczyzny sterowania](./resilient-control-plane.md); samo uruchomienie kontenera nie zapewnia tych gwarancji.
+Użyj [obszaru roboczego topologii](./topology.md), aby sprawdzić rozmieszczenie i powiązania.
+Naprawa międzywęzłowa, rozmieszczanie uwzględniające zasoby oraz odzyskiwanie danych działają zgodnie z
+[projektem płaszczyzny sterowania](./resilient-control-plane.md); samo uruchomienie kontenera
+nie zapewnia tych gwarancji.
 
 Zweryfikowano względem `apps/omnitron/src/infrastructure/`:
 
 :::filetree{title="infrastructure/"}
 - `infrastructure.service.ts` — usługa orkiestratora
-- `service-resolver.ts` — wybiera odpowiedniego dostawcę dla stosu
+- `service-resolver.ts` — wybiera właściwego dostawcę dla każdego stosu
 - `container-runtime.ts` — dostawca Docker
 - `stack-infra-manager.ts` — cykl życia na poziomie stosu
 - `server-registry.ts` — rejestr połączeń bare-metal
 - `config-normalizer.ts` — walidacja schematu
 - `host-ingress.service.ts` — cykl życia współdzielonego ingressu hosta
 - `host-ingress-config.ts` — konfiguracja bramy hosta
-- `infrastructure-gate.ts` — bariera gotowości (blokuje start aplikacji do czasu osiągnięcia zdrowia przez zależności)
-- `phantom-endpoint-janitor.ts` — czyszczenie nieaktualnych rozwiązań
+- `infrastructure-gate.ts` — bariera gotowości (blokuje start aplikacji, dopóki zależności nie są sprawne)
+- `phantom-endpoint-janitor.ts` — czyszczenie martwych rozwiązań adresów
 - `presets/` — wbudowane presety (postgres, redis, minio, openresty, tor)
 - `runtime/` — kontrakty środowiska uruchomieniowego dostawców
 - `types.ts` — typy publiczne
@@ -38,21 +46,26 @@ Zweryfikowano względem `apps/omnitron/src/infrastructure/`:
 | Warstwa | Co deklarujesz | Gdzie |
 | ----- | ---------------- | ----- |
 | **Ekosystem** | Jakie usługi istnieją dla całego projektu | `omnitron.config.ts` → `infrastructure: { ... }` |
-| **Aplikacja** | Czego potrzebuje konkretna aplikacja | `config/default.json` → `omnitron: { ... }` |
+| **Aplikacja** | Czego potrzebuje ta konkretna aplikacja | `config/default.json` → `omnitron: { ... }` |
 
-Warstwa ekosystemu mówi: „uruchamiamy Postgres na porcie 5432 z tymi bazami danych”; warstwa aplikacji mówi: „potrzebuję dostępu do bazy `main` poprzez te zmienne środowiskowe”. Mechanizm rozwiązywania (resolver) łączy obie warstwy w całość.
+Warstwa ekosystemu mówi: „uruchamiamy Postgresa na porcie 5432 z tymi
+bazami danych”; warstwa aplikacji mówi: „potrzebuję dostępu do bazy danych
+`main` z tymi zmiennymi środowiskowymi”. Resolver łączy obie deklaracje
+w całość.
 
 ## Własność infrastruktury {#infrastructure-ownership}
 
-Wykrywanie zależności odpowiada na pytanie, czego potrzebuje aplikacja. Nie daje ono każdemu węzłowi uprawnień do dostarczania tej zależności ani uruchamiania jej migracji. Odpowiedzialność tę deklaruje właściwość `infrastructureOwnership` stosu:
+Wykrywanie zależności odpowiada na pytanie, czego potrzebuje aplikacja. Nie daje ono jednak każdemu
+węzłowi uprawnień do uruchomienia tej zależności ani wykonywania jej migracji. Odpowiedzialność tę
+deklaruje pole `infrastructureOwnership` stosu:
 
 | Tryb | Odpowiedzialność |
 | --- | --- |
-| `stack` (domyślny) | Stos scala wykryte wymagania z deklaracjami infrastruktury, dostarcza usługi i odpowiada za ich migracje |
-| `controller` | Wygenerowana lokalna alokacja węzła uruchamia aplikacje, korzystając z ustawień połączenia dostarczonych przez kontroler; jej pole `managedOrigin` identyfikuje źródłowy projekt/stos |
-| `external` | Stos uruchamia aplikacje względem jawnie skonfigurowanych istniejących usług; za dostarczanie i migracje odpowiada zewnętrzny operator |
+| `stack` (domyślny) | Stos scala wykryte wymagania z deklaracjami infrastruktury, uruchamia usługi i odpowiada za ich migracje |
+| `controller` | Wygenerowana lokalna alokacja węzła uruchamia aplikacje przy użyciu ustawień połączenia dostarczonych przez kontroler; jej pole `managedOrigin` identyfikuje źródłowy projekt/stos |
+| `external` | Stos uruchamia aplikacje z wykorzystaniem jawnie skonfigurowanych istniejących usług; za provisioning i migracje odpowiada zewnętrzny operator |
 
-Wygenerowane alokacje zawierają oba pola razem:
+Wygenerowane alokacje zawierają oba te pola razem:
 
 ```typescript
 stacks: {
@@ -65,27 +78,81 @@ stacks: {
 }
 ```
 
-Kontroler pozostaje odpowiedzialny za infrastrukturę stosu źródłowego. Ponowne uruchomienie jego alokacji węzła nie może ponownie interpretować wymagań aplikacji jako nowych kontenerów `sample/deployed`, podmieniać domyślnych punktów końcowych bazy danych/Redis ani ponownie uruchamiać migracji. Wygenerowana alokacja zachowuje rozwiązaną konfigurację aplikacji oraz jej jawne powiązanie źródłowe. Dotyczy to etapów dostarczania i migracji w Omnitron; własne hooki startowe aplikacji nadal podlegają jej własnej konfiguracji i muszą respektować tę samą politykę własności.
+Kontroler pozostaje odpowiedzialny za infrastrukturę stosu źródłowego. Restart
+jego alokacji węzła nie może ponownie interpretować wymagań aplikacji jako nowych
+kontenerów `sample/deployed`, podstawiać domyślnych punktów końcowych bazy danych/Redis ani ponownie uruchamiać
+migracji. Wygenerowana alokacja zachowuje rozwiązaną konfigurację aplikacji
+oraz jej jawne powiązanie ze źródłem. Reguluje to etapy provisioningu i migracji po stronie Omnitron;
+hooki startowe należące do aplikacji nadal podlegają własnej konfiguracji aplikacji
+i muszą przestrzegać tej samej polityki własności.
 
-Tryby niebędące właścicielami dotyczą wyłącznie lokalnych alokacji aplikacji, a nie zdalnego/klastrowego stosu kontrolera. Odrzucają one deklaracje infrastruktury na poziomie stosu oraz `serviceOverrides`, a także ignorują domyślne ustawienia ekosystemu należące do innych stosów; połączenia aplikacji należy podać jawnie. Stos będący właścicielem może nadal używać zewnętrznych nadpisań dla poszczególnych usług, gdy tylko część zależności ma charakter zewnętrzny. Diagnostyka własności odróżnia te przypadki od niedostępnego demona Docker. Gotowość usług zewnętrznych pozostaje **nieznana** do momentu zweryfikowania osiągalności punktu końcowego, poświadczeń i schematu odpowiednimi testami; samo pominięcie dostarczania nie jest dowodem gotowości bazy danych.
+Tryby niebędące właścicielami dotyczą wyłącznie lokalnych alokacji aplikacji, a nie zdalnego/klastrowego
+stosu kontrolera. Odrzucają one deklaracje infrastruktury na poziomie stosu oraz
+`serviceOverrides` i ignorują domyślne ustawienia ekosystemu należące do innych stosów;
+połączenia aplikacji należy podać jawnie. Stos będący właścicielem
+nadal może używać zewnętrznych nadpisań dla poszczególnych usług, gdy tylko część zależności
+jest zewnętrzna. Diagnostyka własności odróżnia te przypadki od niedostępnego
+demona Docker. Gotowość usług zewnętrznych pozostaje **nieznana**, dopóki osiągalność punktu końcowego,
+poświadczenia i schemat nie zostaną zweryfikowane odpowiednimi testami; pominięcie provisioningu
+nie jest dowodem na to, że baza danych jest gotowa.
 
-Odświeżenie własności może zwolnić zbędne monitory wewnątrzprocesowe, gdy stos przestaje być właścicielem. Nie zatrzymuje ani nie usuwa ono kontenerów, nie modyfikuje woluminów i nie uruchamia migracji. Starsza alokacja z `managedOrigin`, ale bez jawnego trybu własności, kończy się bezpiecznym błędem (fail-closed) do czasu migracji. Starszej, niepowiązanej wygenerowanej konfiguracji nie można zidentyfikować po samej nazwie; wymaga ona zaudytowanego powiązania źródłowego i kompatybilnego środowiska uruchomieniowego. Nowy generator nie naprawia wstecznie działających węzłów.
+Odświeżenie własności może zwolnić zbędne monitory wewnątrzprocesowe, gdy stos przestaje być
+właścicielem. Nie zatrzymuje ono ani nie usuwa kontenerów, nie modyfikuje wolumenów i nie uruchamia migracji.
+Starsza alokacja z polem `managedOrigin`, ale bez jawnego trybu własności, kończy się błędem
+typu fail-closed do czasu migracji. Starszej niepowiązanej wygenerowanej konfiguracji nie można zidentyfikować
+po jej nazwie; wymaga ona zweryfikowanego powiązania źródłowego i zgodnego środowiska uruchomieniowego. Nowy
+generator nie naprawia wstecznie działających węzłów.
 
-Zatrzymanie serwisowe z flagą `--keep-infrastructure` zachowuje również trwałą politykę zachowania stanu. Zweryfikowane uruchomienie z zachowaniem infrastruktury ponownie sprawdza istniejące zasoby natywne bez dostarczania nowych ani ponownego uruchamiania konfiguracji i migracji. Zwykłe uruchomienia i autostart nie mogą obejść tej polityki. Postępuj zgodnie z [przeglądem uruchomienia z zachowaną infrastrukturą](./cli.md#restart-with-preserved-infrastructure) podczas wznawiania zachowanego wydania; osobno zweryfikowane uzgadnianie (reconciliation) wybierz wyłącznie wtedy, gdy takie zmiany są zamierzone.
+Zatrzymanie serwisowe z flagą `--keep-infrastructure` również zachowuje trwałą
+politykę zachowania infrastruktury. Zweryfikowane uruchomienie z zachowaniem infrastruktury ponownie sprawdza istniejące zasoby
+natywne bez uruchamiania provisioningu, ponownej konfiguracji czy migracji. Zwykłe uruchomienie
+i autostart nie mogą obejść tej polityki. Postępuj zgodnie z [przeglądem uruchomienia z zachowaniem infrastruktury](./cli.md#restart-with-preserved-infrastructure)
+podczas wznawiania zachowanego wydania; osobno zweryfikowane uzgadnianie wybieraj
+wyłącznie wtedy, gdy takie zmiany są zamierzone.
 
 ## Gotowość obejmuje wymaganą konfigurację usług {#readiness-includes-required-service-setup}
 
-Działający kontener, pomyślna natywna sonda zdrowia (health probe) oraz ukończona konfiguracja usługi to osobne fakty. Omnitron rejestruje wszystkie trzy. Preset z `postProvision` musi zakończyć się pomyślnie, zanim infrastruktura osiągnie stan gotowości. Utworzenie bazy danych PostgreSQL wraz z wymaganymi rozszerzeniami oraz utworzenie bucketów MinIO z wyłączonym dostępem anonimowym to wymagane kroki konfiguracji. Częściowy sukces nie pozwala stosowi zgłosić gotowości; diagnostyka wskazuje nieudaną deklarację.
+Działający kontener, pomyślna natywna sonda stanu oraz ukończona konfiguracja usługi
+to trzy odrębne fakty. Omnitron przechowuje wszystkie trzy. Preset z `postProvision` musi
+zakończyć się pomyślnie, zanim infrastruktura uzyska stan gotowości. Utworzenie bazy danych PostgreSQL
+i wymaganych rozszerzeń oraz utworzenie bucketa MinIO z wyłączonym dostępem anonimowym
+są wymaganymi krokami konfiguracji. Częściowy sukces nie pozwala stosowi zgłosić
+gotowości; diagnostyka wskazuje niespełnioną deklarację.
 
-Użyj `omnitron infra status --stack <project>/<stack>` lub `omnitron stack status <project> <stack>`, aby zobaczyć stan konfiguracji i jego przyczynę. Console wyświetla te same dane w sekcjach Containers oraz infrastruktura stosu. Kolumna stanu zdrowia Docker pozostaje wynikiem natywnej sondy; może wskazywać `healthy` mimo nieudanej konfiguracji. `pending` oznacza, że konfiguracja nie została jeszcze ukończona, `ready` potwierdza ukończenie dla obserwowanej generacji kontenera, a `failed` zawiera przyczynę błędu. Brak obserwacji konfiguracji oznacza stan **niezweryfikowany**; starszy demon lub samo natywne listowanie nie mogą potwierdzić, że konfiguracja zakończyła się pomyślnie. Gdy lokalny demon jest niedostępny, nieograniczone zakresem polecenie `infra status` oznacza dane jako wyłącznie natywne.
+Użyj `omnitron infra status --stack <project>/<stack>` lub `omnitron stack status
+<project> <stack>`, aby zobaczyć stan konfiguracji i jego przyczynę. Console wyświetla te same dane
+w sekcji Containers oraz w infrastrukturze stosu. Kolumna stanu Docker pozostaje wynikiem
+natywnej sondy; może pokazywać `healthy` obok nieudanej konfiguracji. `pending` oznacza, że konfiguracja
+nie została jeszcze zakończona, `ready` potwierdza jej ukończenie dla obserwowanej generacji kontenera,
+a `failed` zawiera przyczynę błędu. Brak obserwacji konfiguracji oznacza stan **niezweryfikowany**;
+starszy demon lub lista ograniczona wyłącznie do danych natywnych nie mogą udowodnić, że konfiguracja się powiodła. Gdy
+lokalny demon jest niedostępny, polecenie `infra status` bez określonego zakresu oznacza dane wyłącznie natywne.
 
-Bez `--stack` inwentarz obejmuje tę maszynę. Z flagą `--stack example/dev` kontroler rozwiązuje publiczny projekt i stos, a następnie wybiera lokalne kontenery według ich zarejestrowanych etykiet własności. W przypadku stosu zdalnego lub klastrowego odpowiedź pochodzi z jego węzłów. Węzeł zgłaszający zero usług jest identyfikowany oddzielnie od węzła, który nie przesłał swojego inwentarza. Niepełne pokrycie węzłów zwraca niezerowy kod wyjścia i zachowuje wiersze z odpowiadających węzłów. Jeśli kontroler nie może rozwiązać żądanego stosu, polecenie zgłasza błąd.
+Bez flagi `--stack` inwentaryzacja obejmuje tę maszynę. Z flagą `--stack example/dev`
+kontroler rozwiązuje publiczny projekt i stos, a następnie wybiera lokalne kontenery
+na podstawie zarejestrowanych etykiet własności. W przypadku stosu zdalnego lub klastrowego odpowiedź
+pochodzi z jego węzłów. Węzeł zgłaszający zero usług jest identyfikowany oddzielnie
+od węzła, który nie przesłał swojej inwentaryzacji. Niepełne pokrycie węzłów zwraca
+niezerowy kod wyjścia i zachowuje wiersze z odpowiadających węzłów. Jeśli kontroler
+nie może rozwiązać żądanego stosu, polecenie zgłasza błąd.
 
-Nieudana konfiguracja jest ponawiana z ograniczonym wycofywaniem (bounded backoff), dopóki natywny stan zdrowia na to pozwala. Nie powoduje to restartu kontenera, który poza tym jest zdrowy. Nowa tożsamość kontenera, czas restartu lub zmienione deklaracje konfiguracji unieważniają poprzednie potwierdzenie. Przekazanie backendu zachowuje obserwacje; natywne odpytywanie nie może wymazać nieudanej konfiguracji. Starszy backend nie egzekwuje tej nowej diagnostyki konfiguracji po wycofaniu zmian (rollback).
+Nieudana konfiguracja jest ponawiana z ograniczonym opóźnieniem, dopóki natywny stan zdrowia na to pozwala. Nie
+powoduje to restartu skądinąd sprawnego kontenera. Nowa tożsamość kontenera, czas
+restartu lub zmienione deklaracje konfiguracji unieważniają poprzednie potwierdzenie. Przekazanie backendu
+zachowuje obserwacje; natywne odpytywanie nie może wymazać nieudanej konfiguracji.
+Starszy backend nie egzekwuje tych nowych mechanizmów diagnostyki konfiguracji po wycofaniu zmian.
 
-Niestandardowe hooki presetów muszą być idempotentne i rzucać wyjątek w przypadku niepowodzenia dowolnego wymaganego kroku. Rozszerzenia PostgreSQL muszą być obecne w wybranym obrazie. Ponowne próby konfiguracji MinIO przywracają `anonymous=none` nawet dla bucketu utworzonego przez starszą konfigurację. Błędy konfiguracji korzystają z diagnostyki Titan i maskują znane poświadczenia usług przed ograniczeniem długości tekstu. Wynik gotowości infrastruktury nie potwierdza migracji schematu aplikacji, usług zewnętrznych ani kompleksowego zdrowia aplikacji (end-to-end); podlegają one osobnym sprawdzeniom.
+Niestandardowe hooki presetów muszą być idempotentne i rzucać wyjątek przy błędzie dowolnego wymaganego kroku.
+Rozszerzenia PostgreSQL muszą istnieć w wybranym obrazie. Ponowne próby konfiguracji MinIO przywracają
+`anonymous=none` nawet dla bucketa utworzonego przez starszą konfigurację. Błędy konfiguracji
+korzystają z diagnostyki Titan i maskują znane poświadczenia usług przed przycięciem tekstu.
+Wynik gotowości infrastruktury nie potwierdza migracji schematu aplikacji,
+usług zewnętrznych ani całościowego stanu działania aplikacji; do tego służą osobne testy.
 
-Natywny test regresyjny `node test/runtime/preset-readiness.mjs dist` (uruchamiany z `apps/omnitron` po zbudowaniu) wymaga buforowanych obrazów presetów PostgreSQL i MinIO. Tworzy on wyłącznie prywatne kontenery bez sieci ani publikowanych portów, z ograniczonym CPU/pamięcią oraz danymi przechowywanymi w pamięci, a następnie usuwa dokładnie te kontenery.
+Natywny test regresji `node test/runtime/preset-readiness.mjs dist` (uruchamiany z katalogu
+`apps/omnitron` po zbudowaniu) wymaga zapisanych w pamięci podręcznej obrazów presetów PostgreSQL i MinIO.
+Tworzy on wyłącznie prywatne kontenery bez sieci i bez publikowanych portów, z ograniczonymi
+zasobami CPU/pamięci oraz danymi przechowywanymi w pamięci RAM, a następnie dokładnie te kontenery usuwa.
 
 ## Warstwa ekosystemu — `InfrastructureConfig` {#ecosystem-layer--infrastructureconfig}
 
@@ -106,8 +173,10 @@ export default defineEcosystem({
 
 Dla każdego wpisu obsługiwane są dwie formy:
 
-- **Skrót presetu** — `{ preset: 'postgres', config?: {...} }`. Rejestr presetów rozwija go do pełnego obiektu `IServiceRequirement`.
-- **Pełne wymaganie** — bezpośredni obiekt `IServiceRequirement` dla usług niestandardowych.
+- **Skrót presetu** — `{ preset: 'postgres', config?: {...} }`. Rejestr
+  presetów rozwija go do pełnego obiektu `IServiceRequirement`.
+- **Pełne wymaganie** — bezpośredni obiekt `IServiceRequirement` dla
+  usług niestandardowych.
 
 ### Wbudowane presety {#built-in-presets}
 
@@ -115,13 +184,14 @@ Dla każdego wpisu obsługiwane są dwie formy:
 | ------ | ---- | ------------- | ----- |
 | `postgres` | baza danych | `5432` | Konfigurowalne rozszerzenia, bazy danych, wersja |
 | `redis` | pamięć podręczna | `6379` | Konfigurowalna polityka maxmemory |
-| `minio` | magazyn obiektów | `9000` (API), `9001` (konsola) | Buckety, limity (quota), dostęp publiczny/prywatny |
-| `openresty` | brama | `8080` | Montuje `configDir`, Lua z przeładowaniem na gorąco |
-| `tor` | demon | konfigurowalne | Obsługa usług ukrytych (hidden services) |
+| `minio` | magazyn obiektów | `9000` (API), `9001` (konsola) | Buckety, limity, tryb public/private |
+| `openresty` | brama | `8080` | Montuje `configDir`, przeładowywany na gorąco Lua |
+| `tor` | demon | konfigurowalne | Obsługa usług ukrytych |
 
-Presety są wersjonowane: podbicie wersji omnitron może zmienić domyślne ustawienia presetów, ale każdy projekt przypina własną konfigurację ekosystemu.
+Presety są wersjonowane: podbicie wersji omnitron może zmienić
+domyślne ustawienia presetów, ale każdy projekt przypina własną konfigurację ekosystemu.
 
-### Starsza postać {#legacy-shape}
+### Starszy format {#legacy-shape}
 
 ```typescript
 infrastructure: {
@@ -134,7 +204,8 @@ infrastructure: {
 }
 ```
 
-Nadal działa dla zachowania kompatybilności wstecznej, jednak docelową, kanoniczną formą jest ujednolicona mapa `services: { ... }`.
+Nadal działa dla zachowania kompatybilności wstecznej, jednak docelową formą kanoniczną jest ujednolicona
+mapa `services: { ... }`.
 
 ## Warstwa aplikacji — `OmnitronAppConfig` {#app-layer--omnitronappconfig}
 
@@ -162,25 +233,27 @@ W pliku `config/default.json` każdej aplikacji:
 }
 ```
 
-Resolver scala tę deklarację z deklaracją na poziomie ekosystemu i generuje wstrzykiwane zmienne środowiskowe dla każdej aplikacji.
+Resolver scala to z deklaracją na poziomie ekosystemu
+i generuje zmienne środowiskowe wstrzykiwane dla każdej aplikacji.
 
-### Skróty logiczne {#shorthand-booleans}
+### Skrócone flagi logiczne {#shorthand-booleans}
 
 | Deklaracja | Efekt |
 | ----------- | ------ |
-| `"database": true` | Automatycznie tworzy jedną bazę danych dla tej aplikacji we współdzielonym Postgres; wstrzykuje `DATABASE_URL` |
-| `"database": { "dedicated": true }` | Dostarcza dedykowany kontener Postgres |
-| `"database": { "dialect": "mysql" }` | Wskazówka dialektu (architektura presetów obsługuje alternatywy; obecnie wbudowany jest wyłącznie `postgres`) |
-| `"redis": true` | Automatycznie przydziela indeks bazy Redis; wstrzykuje `REDIS_URL` |
-| `"redis": { "dedicated": true }` | Dedykowany kontener Redis |
-| `"s3": true` | Domyślny bucket we współdzielonym MinIO |
-| `"s3": { "bucket": "X", "quota": "10gb" }` | Nazwany bucket z limitem pojemności (quota) |
+| `"database": true` | Automatycznie tworzy jedną bazę danych dla tej aplikacji we współdzielonym Postgresie; wstrzykuje `DATABASE_URL` |
+| `"database": { "dialect": "mysql" }` | Wskazówka dialektu (architektura presetów obsługuje alternatywy; obecnie wbudowany jest tylko `postgres`) |
+| `"redis": true` | Automatycznie przydziela indeks bazy Redis we współdzielonym kontenerze Redis; wstrzykuje `REDIS_URL` |
+| `"s3": true` | Domyślny bucket na współdzielonym MinIO (zbudowanym z dostarczonego pliku Dockerfile dla MinIO, chyba że przypięto wersję przez `image` / `docker.image`) |
+| `"s3": { "bucket": "X", "quota": "10gb" }` | Nazwany bucket z limitem |
 
-### Infrastruktura niestandardowa {#custom-infrastructure}
+`database.dedicated` i `redis.dedicated` istnieją w interfejsie TypeScript na potrzeby przyszłej kompatybilności, ale **nie są odczytywane** przez resolver — każda aplikacja w stosie współdzieli jeden kontener PostgreSQL (osobne bazy danych) oraz jeden kontener Redis (osobne indeksy baz). Jeśli aplikacja wymaga odizolowanego serwera, użyj osobnego stosu lub jawnego hosta `serviceOverrides.external`.
 
-Dla aplikacji potrzebujących infrastruktury wykraczającej poza presety należy zadeklarować pełny obiekt `IServiceRequirement` pod kluczem `infrastructure: { <name>: {...} }`.
+### Niestandardowa infrastruktura {#custom-infrastructure}
 
-## `IServiceRequirement` — uniwersalna postać {#iservicerequirement--the-universal-shape}
+W przypadku aplikacji wymagających infrastruktury wykraczającej poza presety zadeklaruj
+pełny obiekt `IServiceRequirement` w sekcji `infrastructure: { <name>: {...} }`.
+
+## `IServiceRequirement` — uniwersalny format {#iservicerequirement--the-universal-shape}
 
 ```typescript
 interface IServiceRequirement {
@@ -217,11 +290,11 @@ interface IServiceRequirement {
 
 ### Szablonowanie zmiennych środowiskowych {#env-variable-templating}
 
-Wartości `env` obsługują trzy symbole zastępcze szablonów:
+Wartości `env` obsługują trzy znaczniki szablonu:
 
 | Szablon | Rozwiązuje się do |
 | -------- | ----------- |
-| `${host}` | Nazwa hosta / adres IP rozwiązany przez mechanizm dostarczania |
+| `${host}` | Nazwa hosta / adres IP rozwiązany przez provisioner |
 | `${port:<name>}` | Rozwiązany port dla nazwanego portu |
 | `${secret:<name>}` | Odszyfrowana wartość sekretu w czasie wykonywania |
 
@@ -243,11 +316,13 @@ Przykład:
 }
 ```
 
-Przy uruchomieniu aplikacja otrzymuje dosłowne wartości `SEARCH_URL=http://localhost:9200` oraz `SEARCH_API_KEY=<decrypted value>`.
+Podczas startu aplikacja otrzymuje dosłowne wartości `SEARCH_URL=http://localhost:9200` oraz
+`SEARCH_API_KEY=<decrypted value>`.
 
 ### Tryby sieciowe {#network-modes}
 
-`networkMode` pozwala jednej deklaracji dostarczać usługi w różny sposób zależnie od środowiska:
+`networkMode` pozwala jednej deklaracji uruchamiać zasoby w różny sposób zależnie od
+środowiska:
 
 ```json
 {
@@ -266,9 +341,10 @@ Przy uruchomieniu aplikacja otrzymuje dosłowne wartości `SEARCH_URL=http://loc
 }
 ```
 
-Ustaw `networkMode` na poziomie stosu lub przez zmienną środowiskową; resolver wybierze pasujący wariant.
+Ustaw `networkMode` na poziomie stosu lub poprzez zmienną środowiskową;
+resolver wybiera pasujący wariant.
 
-## Przepływ dostarczania {#provisioning-flow}
+## Przepływ provisioningu {#provisioning-flow}
 
 ```mermaid
 sequenceDiagram
@@ -297,7 +373,9 @@ sequenceDiagram
   App->>App: receives env, connects to infrastructure
 ```
 
-**Brama infrastruktury** (`infrastructure-gate.ts`) blokuje start aplikacji, dopóki każda usługa z `critical: true` nie osiągnie stanu zdrowia. Usługi niekrytyczne są obsługiwane na zasadzie best-effort.
+**Bramka infrastruktury** (`infrastructure-gate.ts`) blokuje start aplikacji
+do czasu, aż każda usługa z `critical: true` będzie sprawna. Usługi niekrytyczne
+są uruchamiane w trybie best-effort.
 
 ## Nadpisania na poziomie stosu {#stack-level-overrides}
 
@@ -322,12 +400,14 @@ stacks: {
 
 Struktura `IServiceOverride`:
 
-- `external: { host, ports }` — wyłącza dostarczanie i wskazuje na istniejący serwer.
+- `external: { host, ports }` — wyłącza provisioning i wskazuje na
+  istniejący serwer.
 - `docker: { ... }` — nadpisuje konfigurację Docker.
 - `bareMetal: { ... }` — nadpisuje konfigurację bare-metal.
 - `disabled: true` — całkowicie pomija tę usługę dla tego stosu.
 
-Nadpisania mogą również dotyczyć konkretnych aplikacji przy użyciu kluczy `<appName>/<serviceName>`:
+Nadpisania mogą mieć także zakres ograniczony do aplikacji przy użyciu kluczy
+`<appName>/<serviceName>`:
 
 ```typescript
 serviceOverrides: {
@@ -338,15 +418,17 @@ serviceOverrides: {
 
 ## Dostawca Docker {#docker-provider}
 
-Docker jest domyślnym rozwiązaniem dla stosów `dev` / `test`. Dostawca:
+Docker jest domyślnym wyborem dla stosów `dev` / `test`. Dostawca:
 
-1. Pobiera obraz (jeśli nie jest dostępny lokalnie).
-2. Tworzy sieć kontenerów, jeśli jej brakuje.
+1. Pobiera obraz (jeśli nie istnieje lokalnie).
+2. Tworzy sieć kontenerową, jeśli jej brakuje.
 3. Uruchamia kontener z zadeklarowanymi portami / wolumenami / zmiennymi środowiskowymi.
-4. Odpytuje mechanizm healthcheck Dockera aż do uzyskania stanu zdrowego (lub upłynięcia `startupTimeout`).
-5. Zgłasza `ContainerState` do resolvera.
+4. Odpytuje healthcheck Dockera aż do uzyskania stanu healthy (lub upłynięcia `startupTimeout`).
+5. Raportuje `ContainerState` do resolvera.
 
-Cykl życia kontenera podlega uzgadnianiu — dostawca okresowo weryfikuje, czy zadeklarowane usługi odpowiadają uruchomionym kontenerom. Kontenery odbiegające od deklaracji są restartowane; osierocone są usuwane.
+Cykl życia kontenera podlega uzgadnianiu — dostawca okresowo
+weryfikuje, czy zadeklarowane usługi odpowiadają działającym kontenerom. Kontenery
+z rozbieżnością konfiguracji są restartowane, a osierocone są usuwane.
 
 ### `IDockerServiceConfig` {#idockerserviceconfig}
 
@@ -372,11 +454,14 @@ interface IDockerServiceConfig {
 }
 ```
 
-Zwróć uwagę, że `volumes` jest **mapą** (`nazwa → ścieżka | specyfikacja`), a nie tablicą, natomiast zmienne środowiskowe kontenera to `environment` (a nie `env`). Nie ma pola `privileged` ani `capabilities`.
+Zauważ, że `volumes` to **mapa** (`name → path | spec`), a nie tablica,
+zaś zmienne środowiskowe kontenera konfiguruje się przez `environment` (a nie `env`). Nie ma
+pól `privileged` / `capabilities`.
 
 ### Limity zasobów kontenera {#container-resource-limits}
 
-`docker.resources` ma zastosowanie do kontenerów usług i aplikacji Docker za pośrednictwem tego samego alokatora:
+Pole `docker.resources` dotyczy kontenerów usług oraz aplikacji Docker za pośrednictwem
+tego samego alokatora:
 
 ```typescript
 resources: {
@@ -387,11 +472,26 @@ resources: {
 }
 ```
 
-Rozmiary pamięci używają binarnych jednostek Dockera. Dodatni limit lub rezerwacja pamięci RAM musi wynosić co najmniej 6 MiB; rezerwacja nie może przekraczać niezerowego twardego limitu. Rezerwacja jest celem miękkim, a nie twardym ograniczeniem. Zerowa wartość pamięci lub CPU usuwa ten limit; nie konfiguruje przestrzeni swap. Wartości CPU muszą być skończone, nieujemne i dokładnie reprezentowalne w jednostkach nano CPU. Zerowy rozmiar pamięci współdzielonej wybiera domyślną wartość Dockera. Pole najwyższego poziomu `docker.shmSize`, jeśli jest obecne, nadpisuje `docker.resources.shmSize`.
+Rozmiary pamięci używają jednostek binarnych Dockera. Dodatni limit lub rezerwacja pamięci RAM
+musi wynosić co najmniej 6 MiB; rezerwacja nie może przekraczać niezerowego twardego limitu.
+Rezerwacja jest celem miękkim, a nie twardym ograniczeniem. Zerowa wartość pamięci lub CPU usuwa ten
+limit; nie konfiguruje przestrzeni swap. Wartości CPU muszą być skończone, nieujemne i
+dokładnie reprezentowalne w jednostkach nano CPU. Zerowy rozmiar pamięci współdzielonej wybiera wartość
+domyślną Dockera. Najwyższego poziomu pole `docker.shmSize`, jeśli występuje, nadpisuje
+`docker.resources.shmSize`.
 
-Walidacja jest uruchamiana przed utworzeniem sieci, wolumenów lub kontenerów. Po utworzeniu Omnitron sprawdza rzeczywistą konfigurację `HostConfig` Dockera, w tym nadpisania kwoty CPU; sama etykieta pożądanej specyfikacji nie stanowi dowodu, że limity są egzekwowane. Ta sama obserwacja uczestniczy w uzgadnianiu infrastruktury i przejmowaniu podczas przekazania (handoff).
+Walidacja uruchamia się przed utworzeniem sieci, wolumenów lub kontenerów. Po utworzeniu
+Omnitron sprawdza rzeczywisty obiekt `HostConfig` Dockera, w tym nadpisania kwoty CPU;
+sama etykieta docelowej specyfikacji nie stanowi dowodu na to, że limity są egzekwowane. Ta sama
+obserwacja bierze udział w uzgadnianiu infrastruktury i przejmowaniu podczas przekazania.
 
-**Istniejące wdrożenia:** wcześniejsze wersje mogły zachowywać deklaracje zasobów bez przekazywania ich do Dockera. Uzgadnianie zgłasza teraz takie kontenery jako wymagające ponownego utworzenia, w tym usługi stanowe. Przed oknem serwisowym sprawdź plan, nazwane wolumeny, przypięte wersje obrazów i rzeczywiste limity. Przekazanie backendu musi odrzucić niezgodną infrastrukturę zamiast akceptować ją po cichu; gdy wymagane jest ponowne utworzenie, należy spodziewać się nowych identyfikatorów kontenerów. Istniejące nazwane wolumeny są ponownie używane, ale zastąpienie kontenera przerywa działanie usługi.
+**Istniejące wdrożenia:** wcześniejsze wersje mogły zachowywać deklaracje zasobów
+bez przekazywania ich do Dockera. Uzgadnianie zgłasza teraz takie kontenery jako
+wymagające ponownego utworzenia, włącznie z usługami stanowymi. Przed oknem serwisowym sprawdź plan, nazwane
+wolumeny, przypięcia obrazów oraz rzeczywiste limity. Przekazanie
+backendu musi odrzucić niedopasowaną infrastrukturę zamiast akceptować ją po cichu;
+gdy wymagane jest ponowne utworzenie, oczekiwane są nowe identyfikatory zastępczych kontenerów. Istniejące
+nazwane wolumeny są ponownie wykorzystywane, ale wymiana kontenera przerywa działanie usługi.
 
 ### `IVolumeMount` {#ivolumemount}
 
@@ -403,11 +503,14 @@ interface IVolumeMount {
 }
 ```
 
-Nazwane wolumeny są tworzone na żądanie i przetrwają restarty kontenera. Montowania typu bind odczytują ścieżki hosta bezpośrednio.
+Nazwane wolumeny są tworzone na żądanie i przetrwają restarty
+kontenera. Montowania typu bind odczytują ścieżki na hoście dosłownie.
 
 ## Dostawca bare-metal {#bare-metal-provider}
 
-Dla stosów `prod` (lub wszędzie tam, gdzie nie chcesz używać Dockera) zadeklaruj wskazówki dotyczące aprowizacji bare-metal. Informują one Omnitron, jak zainstalować / zlokalizować / zweryfikować usługę na hoście docelowym:
+Dla stosów `prod` (lub wszędzie tam, gdzie nie chcesz używać Dockera) zadeklaruj
+wskazówki provisioningowe dla bare-metal. Informują one Omnitron, jak
+zainstalować / zlokalizować / zwalidować usługę na hoście docelowym:
 
 ```typescript
 {
@@ -426,13 +529,21 @@ Dla stosów `prod` (lub wszędzie tam, gdzie nie chcesz używać Dockera) zadekl
 }
 ```
 
-W przypadku zewnętrznego hosta, którym nie zarządzasz, preferuj użycie `serviceOverride` na poziomie stosu z `external: { host, ports }` (patrz niżej) — wyłącza to aprowizację i jedynie podpina połączenie.
+W przypadku zewnętrznego hosta, którym nie zarządzasz, preferuj ustawienie
+`serviceOverride` stosu z `external: { host, ports }` (zobacz poniżej) —
+wyłącza to provisioning i jedynie spina połączenie.
 
 ### `IBareMetalServiceConfig` {#ibaremetalserviceconfig}
 
 ```typescript
 interface IBareMetalServiceConfig {
   apt?:             { latest: string[]; repository?: string };
+  binaryRelease?: {
+    name:        string;
+    version:     string;
+    executables: string[];
+    archives:    Record<string, { url: string; sha256: string; directory?: string }>;
+  };
   installCommand?:  string;   // install the service executable
   systemdUnit?:     string;   // systemd service name
   configFile?:      string;   // config path on the target machine
@@ -445,11 +556,13 @@ interface IBareMetalServiceConfig {
 }
 ```
 
-Nie ma tu warstwy wykrywania usług (brak dostawcy `consul` / `k8s`) — konfiguracja bare-metal opisuje instalację oraz układ na dysku. Aktywne zewnętrzne punkty końcowe są podpinane przez `serviceOverrides.external`.
+Nie ma tu warstwy service discovery (brak dostawcy `consul` / `k8s`) —
+konfiguracja bare-metal opisuje instalację oraz układ na dysku.
+Aktywne zewnętrzne endpointy podpina się poprzez `serviceOverrides.external`.
 
 ### Śledzenie pakietów hosta {#tracking-host-packages}
 
-Zadeklaruj zależności hosta w wariancie bare-metal, który z nich korzysta. Na przykład usługa używająca systemowego proxy Tor może śledzić stabilne wydanie dla dystrybucji hosta.
+Zadeklaruj zależności hosta w wariancie bare-metal, który z nich korzysta. Na przykład usługa wykorzystująca systemowe proxy Tor może śledzić wydanie stabilne dla dystrybucji hosta.
 
 ```json
 {
@@ -460,11 +573,13 @@ Zadeklaruj zależności hosta w wariancie bare-metal, który z nich korzysta. Na
 }
 ```
 
-Opcjonalne repozytorium HTTPS wybiera kanał binarny `<VERSION_CODENAME>/main`. Skonfiguruj je na węźle za pomocą klucza o ograniczonym zakresie `Signed-By`. Bez repozytorium kandydata wybiera polityka APT hosta. Zależność systemd taka jak `Requires=tor@default.service` ustala kolejność usług i nie nakłada ograniczenia na wersję pakietu.
+Opcjonalne repozytorium HTTPS wybiera swój kanał binarny `<VERSION_CODENAME>/main`. Skonfiguruj je na węźle z zawężonym kluczem `Signed-By`. Bez repozytorium kandydata wybiera polityka APT hosta. Zależność systemd taka jak `Requires=tor@default.service` ustala kolejność uruchamiania usług i nie narzuca żadnych ograniczeń wersji pakietu.
 
-`omnitron infra inspect <project>/<stack>` odczytuje lokalne indeksy i raportuje zainstalowane oraz kandydujące wersje, blokady pakietów i niezgodności źródeł. Administratorzy mogą odczytać te same dane w Console w sekcji **Stacks → Diagnose → Inspect hosts**. Aprowizacja stosu odświeża indeksy przed rozwiązaniem wersji. Podgląd wymienia wszelkie nowe zależności przechodnie. Aprowizacja ponownie sprawdza wybór i odrzuca usunięcia, obniżenia wersji, zmiany innych zainstalowanych pakietów lub zmieniony zestaw zależności. Skrypty opiekuna pakietu mogą restartować usługi, więc aktualizację na działającym systemie należy zaplanować w oknie serwisowym. Sprawdzenia pakietów są uruchamiane podczas inspekcji i aprowizacji. Gdy potrzebujesz aktualizacji między wdrożeniami, skonfiguruj na hoście zaplanowaną konserwację poprawek.
+`omnitron infra inspect <project>/<stack>` odczytuje lokalne indeksy i raportuje wersje zainstalowane oraz kandydujące, blokady pakietów i niezgodności źródeł. Administratorzy mogą przeglądać te same dane w Console w sekcji **Stacks → Diagnose → Inspect hosts**. Provisioning stosu odświeża listy pakietów w nieuprzywilejowanym, prywatnym katalogu stanu APT o uprawnieniach `0700` przed rozwiązaniem wersji. Podgląd wypisuje wszelkie nowe zależności przechodnie. Provisioning ponownie sprawdza wybór i odrzuca usunięcia, degradacje wersji, zmiany w innych zainstalowanych pakietach lub zmieniony zestaw zależności. Skrypty opiekunów pakietów mogą restartować usługi, dlatego aktualizację na działającym systemie należy przejrzeć w ramach okna serwisowego. Kontrole pakietów uruchamiają się podczas inspekcji i provisioningu. Jeśli potrzebujesz aktualizacji między wdrożeniami, skonfiguruj zaplanowaną konserwację poprawek na hoście.
 
-Preset `tor` dla Dockera ma oddzielny cykl życia pakietu. Jego punkt wejścia oparty na Alpine 3.24 rozwiązuje pakiet Tor ze stabilnej gałęzi podczas uruchamiania, także wtedy, gdy kontener ma już zainstalowany pakiet. Działające procesy zachowują swoje bieżące pliki binarne do czasu restartu. Systemowe proxy oraz bramkę onion należy kontrolować niezależnie.
+Dla usług bare-metal dostarczanych jako zweryfikowane archiwa zamiast pakietów dystrybucyjnych zadeklaruj `binaryRelease` (`name`, `version`, `executables` oraz zależne od architektury `archives[arch]` z polami `url`, `sha256` i opcjonalnym `directory`). Provisioning weryfikuje skrót archiwum i wypakowuje pliki wykonywalne do `/opt/omnitron/binaries/<name>/<version>` przy użyciu weryfikatora Python 3.9+ na hoście.
+
+Preset `tor` dla Dockera ma odrębny cykl życia pakietu. Jego entrypoint oparty na Alpine 3.24 rozwiązuje pakiet Tor z gałęzi stabilnej przy starcie, również wtedy, gdy kontener ma już zainstalowany pakiet. Działające procesy zachowują swoje dotychczasowe pliki binarne aż do restartu. Systemowe proxy oraz bramkę onion należy sprawdzać niezależnie.
 
 ## Stan kontenera {#container-state}
 
@@ -490,9 +605,13 @@ interface InfrastructureState {
 }
 ```
 
-`omnitron infra status` / `omnitron infra ps` wypisują te informacje.
+Polecenia `omnitron infra status` / `omnitron infra ps` wypisują te informacje.
 
-Stan zdrowia jest bieżącą sondą Dockera wyłącznie wtedy, gdy kontener ma status `running`. Zatrzymany, wstrzymany lub restartujący się kontener zgłasza swój status cyklu życia oraz `health: none`; zapisana sonda Dockera z poprzedniego uruchomienia nie jest ponownie używana jako bieżący werdykt. Błędy wyjścia, zabicia przez OOM i ich przyczyny pozostają dostępne w `error`. Ten sam odczyt zasila CLI, Console i topologię.
+Stan zdrowia pochodzi z bieżącej sondy Dockera wyłącznie wtedy, gdy kontener jest w stanie `running`. Zatrzymany,
+wstrzymany lub restartujący się kontener raportuje swój status cyklu życia oraz `health: none`;
+zapisana przez Dockera sonda z poprzedniego uruchomienia nie jest ponownie używana jako bieżący werdykt.
+Błędy zakończenia, zabicia przez OOM i ich przyczyny pozostają dostępne w polu `error`. Ten sam
+odczyt zasila CLI, Console oraz topologię.
 
 ## Pętla uzgadniania {#reconcile-loop}
 
@@ -522,50 +641,108 @@ flowchart LR
   Rebuild --> Update
 ```
 
-Uzgadniacz uruchamia się co 30 s, a także na żądanie (`omnitron infra up` / `infra down`).
+Uzgadniacz uruchamia się co 30 s, a ponadto na żądanie (`omnitron infra up` /
+`infra down`).
 
 ### Stosowanie zmienionych deklaracji {#applying-changed-declarations}
 
-Po ponownym odczytaniu konfiguracji projektu uruchomienie zatrzymanego lub zakończonego niepowodzeniem stosu ponownie rozwiązuje bieżącą deklarację infrastruktury. Lokalny menedżer oraz węzeł odbierający stosują ten plan tą samą ścieżką aprowizacji. Istniejący obserwator jest używany ponownie; jego pierwsza deklaracja nie stanowi trwałej pamięci podręcznej. Uruchomienie już działającego stosu pozostaje idempotentne i nie wdraża zmian konfiguracji.
+Po ponownym wczytaniu konfiguracji projektu uruchomienie zatrzymanego lub uszkodzonego stosu
+ponownie rozwiązuje bieżącą deklarację infrastruktury. Lokalny menedżer oraz
+węzeł odbierający stosują ten plan tą samą ścieżką provisioningu. Istniejący
+obserwator jest używany ponownie; jego pierwsza deklaracja nie jest trwałym buforem. Uruchomienie
+już działającego stosu pozostaje idempotentne i nie wdraża zmian konfiguracji.
 
-Zmieniony obraz, środowisko, montowanie, polecenie lub natywny test zdrowia przechodzi przez normalne uzgadnianie specyfikacji. Ponownie tworzone są wyłącznie kontenery, których zmiana dotyczy; niezmienione usługi zachowują swoje natywne tożsamości. Nazwane wolumeny pozostają na miejscu. Zmiana konfiguracji bazy danych lub bucketa unieważnia poprzedni wynik gotowości, nawet jeśli specyfikacja kontenera się nie zmieniła, a wymagana konfiguracja musi ponownie zakończyć się powodzeniem. Zastąpienie kontenera może przerwać działanie danej usługi: zaplanuj tę przerwę i zweryfikuj zgodność danych oraz schematu przed zastosowaniem zmienionej deklaracji.
+Zmieniony obraz, środowisko, montowanie, polecenie lub natywny healthcheck przechodzi przez
+standardowe uzgadnianie specyfikacji. Ponownie tworzone są wyłącznie kontenery objęte zmianą;
+niezmienione usługi zachowują swoje natywne identyfikatory. Nazwane wolumeny pozostają na miejscu.
+Zmiana konfiguracji bazy danych lub zasobnika unieważnia jej poprzedni wynik gotowości nawet wtedy,
+gdy specyfikacja kontenera nie uległa zmianie, a wymagana konfiguracja musi ponownie zakończyć się powodzeniem.
+Wymiana kontenera może przerwać działanie danej usługi: zaplanuj tę przerwę
+i zweryfikuj zgodność danych oraz schematu przed zastosowaniem zmienionej deklaracji.
 
-Pełny kandydat jest rozwiązywany przed zastąpieniem poprzedniej definicji. Wcześniejsze przeglądy stanu zdrowia, natywne uzgadnianie oraz czyszczenie punktów końcowych kończą się w pierwszej kolejności. Współbieżna aprowizacja, zatrzymanie, odświeżenie własności ani przekazanie backendu nie mogą po cichu potwierdzić sprzecznej operacji dla tego samego stosu. Nieudana ponowna próba zachowuje obserwatora oraz zaakceptowany stan pożądany do celów diagnostyki i ponowienia. Nieprawidłowe rozwiązanie pozostawia poprzednią definicję nienaruszoną.
+Kompletny kandydat jest rozwiązywany przed zastąpieniem poprzedniej definicji.
+Wcześniejsze przeglądy stanu zdrowia, natywne uzgadnianie oraz czyszczenie endpointów są najpierw drenowane.
+Współbieżny provisioning, zatrzymanie, odświeżenie własności lub przekazanie backendu nie może po cichu
+potwierdzić kolidującej operacji dla tego samego stosu. Nieudana ponowna próba zachowuje
+obserwatora oraz zaakceptowany stan docelowy na potrzeby diagnostyki i kolejnej próby. Nieprawidłowe rozwiązanie
+pozostawia poprzednią definicję nienaruszoną.
 
-Usunięcie deklaracji zwalnia jej obserwatora; **nie** usuwa jednak tego kontenera ani jego danych. Jawne usunięcie nadal wymaga standardowej, podlegającej przeglądowi ścieżki zatrzymania dla zasobów będących własnością stosu. Odświeżenie własności służące wyłącznie do monitorowania również pozostaje oddzielne: nie może zmienić specyfikacji zachowanego kontenera.
+Usunięcie deklaracji zwalnia jej obserwatora; **nie** usuwa jednak tego
+kontenera ani jego danych. Jawne usunięcie nadal wymaga standardowej, przejrzanej ścieżki
+zatrzymania dla zasobów należących do stosu. Odświeżenie własności przeznaczone wyłącznie do monitorowania również
+pozostaje oddzielne: nie może zmienić specyfikacji zachowanego kontenera.
 
-Po zbudowaniu uruchom `node test/runtime/stack-infrastructure-reconfiguration.mjs dist receipt.json` z katalogu `apps/omnitron`, aby przetestować natywną rekonfigurację, idempotentne ponawianie oraz podlegające przeglądowi zatrzymywanie/uruchamianie z zachowanym znacznikiem wolumenu. Środowisko testowe używa dwóch odizolowanych kontenerów z lokalnego obrazu `alpine:3.24`, nie publikuje żadnych portów i po weryfikacji usuwa wyłącznie własne kontenery oraz tymczasowy wolumen.
+Uruchom `node test/runtime/stack-infrastructure-reconfiguration.mjs dist receipt.json`
+z katalogu `apps/omnitron` po zbudowaniu, aby przetestować natywną rekonfigurację, idempotentną
+ponowną próbę oraz przejrzane zatrzymanie/uruchomienie z zachowanym znacznikiem wolumenu. Zestaw testowy używa
+dwóch odizolowanych kontenerów z lokalnie buforowanego obrazu `alpine:3.24`, nie publikuje żadnych portów i usuwa
+po weryfikacji wyłącznie własne kontenery oraz tymczasowy wolumen.
 
-### Zatrzymany przez Ciebie kontener wraca {#a-container-you-stopped-comes-back}
+### Zatrzymany kontener wraca do życia {#a-container-you-stopped-comes-back}
 
-To pierwszy przypadek, z którym spotykają się operatorzy, i łatwo pomylić go z czymś innym. **Zadeklarowana usługa, która nie działa, jest uruchamiana ponownie w ciągu jednego cyklu** — do 30 sekund po zatrzymaniu `docker stop` wygląda na cofnięte. Demon zapisuje w logach `Service not running — auto-restarting`.
+To ścieżka, z którą operatorzy spotykają się jako pierwszą i którą łatwo pomylić z
+czymś innym. **Zadeklarowana usługa, która nie działa, jest uruchamiana ponownie
+w ciągu jednego cyklu** — do 30 sekund po zatrzymaniu operacja `docker stop`
+wygląda na cofniętą. Demon loguje `Service not running — auto-restarting`.
 
-Warto o tym wiedzieć przed próbą odtworzenia awarii infrastruktury: `docker stop sample-dev-redis` działa tylko do następnego cyklu uzgadniania, zamiast utrzymywać usługę zatrzymaną. Własny licznik `RestartCount` kontenera pozostaje na wartości `0` — to nie Docker go zrestartował — podczas gdy `StartedAt` ulega zmianie, co pozwala odróżnić to od polityki restartów Dockera. Aby utrzymać usługę zatrzymaną, zatrzymaj ją przez `omnitron infra down` (co stanowi zadeklarowaną intencję, a nie dryf korygowany przez uzgadniacza) albo uruchom tymczasowy kontener, którym demon nie zarządza.
+Warto o tym wiedzieć przed próbą odtworzenia awarii
+infrastruktury: `docker stop sample-dev-redis` działa tylko do następnego
+cyklu uzgadniania, zamiast utrzymywać usługę zatrzymaną. Własny licznik `RestartCount` kontenera
+pozostaje na poziomie `0` — to nie Docker go zrestartował — podczas gdy `StartedAt` przesuwa się naprzód, co pozwala
+odróżnić tę sytuację od polityki restartu Dockera. Aby utrzymać usługę zatrzymaną, zatrzymaj ją
+przez `omnitron infra down` (co stanowi zadeklarowaną intencję, a nie rozbieżność korygowaną przez
+uzgadniacz) lub uruchom jednorazowy kontener, którym demon nie zarządza.
 
 ### Kiedy przestaje próbować {#when-it-stops-trying}
 
-Nieudany restart wchodzi w wykładnicze wycofywanie (exponential backoff): 30 sekund, podwajane aż do limitu 15 minut. Odzyskiwanie działającego **niezdrowego** kontenera używa tego samego opóźnienia i zlicza każdą próbę ponownego utworzenia, w tym udane utworzenie, którego nowy kontener nie osiągnął jeszcze stanu zdrowego. Stan `starting`, nieznany stan zdrowia oraz udane wywołanie utworzenia nie oznaczają odzyskania sprawności. Działający kontener zaobserwowany jako `healthy` (lub niedeklarujący natywnej sondy), bez nieudanej wymaganej konfiguracji, zeruje opóźnienie. Backoff pozostaje widoczny w logu diagnostycznym demona.
+Nieudany restart uruchamia wycofywanie wykładnicze (exponential backoff): 30 sekund, podwajane aż do limitu
+15 minut. Odzyskiwanie działającego kontenera w stanie **unhealthy** korzysta z tego samego opóźnienia
+i zlicza każdą próbę ponownego utworzenia, włącznie z udanym utworzeniem, którego nowy
+kontener nie osiągnął stanu healthy. Stan `starting`, nieznany stan zdrowia oraz udane
+wywołanie utworzenia nie potwierdzają odzyskania sprawności. Działający kontener zaobserwowany jako `healthy`
+(lub niedeklarujący natywnej sondy), bez nieudanej wymaganej konfiguracji, zeruje opóźnienie.
+Okres wycofywania pozostaje widoczny w logu diagnostycznym demona.
 
-Odzyskiwanie niezdrowego kontenera wymaga spełnienia wszystkich poniższych warunków:
+Odzyskiwanie kontenera w stanie unhealthy wymaga spełnienia wszystkich poniższych warunków:
 
-- Różnych ukończonych, nieudanych sond Dockera dla tego samego pełnego identyfikatora kontenera oraz `StartedAt`; ponowny odczyt jednego zapisanego wyniku w pamięci podręcznej nie liczy się jako kolejne niepowodzenie.
-- Co najmniej 60 sekund od pierwszej prawidłowej obserwacji tego niezdrowego wcielenia, z nowym niepowodzeniem w terminie granicznym lub po nim.
-- Ostatniej sondy nie starszej niż 60 sekund, nie datowanej w przyszłości ani przed bieżącym uruchomieniem kontenera. Brakujące lub nieprawidłowe natywne dowody pozostawiają kontener na miejscu i logują, dlaczego odzyskiwanie czeka.
-- Wygasłego opóźnienia ponownej próby oraz świeżej natywnej inspekcji bezpośrednio przed usunięciem. Kontener, który odzyskał sprawność, został zrestartowany lub zastąpiony, anuluje tę decyzję.
+- Różnych zakończonych, nieudanych sond Dockera dla tego samego pełnego identyfikatora kontenera oraz
+  `StartedAt`; ponowny odczyt jednego buforowanego wyniku nie liczy się jako kolejna awaria.
+- Co najmniej 60 sekund od pierwszej prawidłowej obserwacji tego wcielenia
+  kontenera w stanie unhealthy, z nową awarią w momencie upływu tego terminu lub po nim.
+- Ostatniej sondy nie starszej niż 60 sekund, niedatowanej w przyszłości ani przed
+  bieżącym uruchomieniem kontenera. Brakujące lub nieprawidłowe natywne dowody pozostawiają
+  kontener na miejscu i logują powód wstrzymania odzyskiwania.
+- Upłynięcia opóźnienia ponownej próby oraz świeżej natywnej inspekcji bezpośrednio przed
+  usunięciem. Odzyskany, zrestartowany lub zastąpiony kontener anuluje tę decyzję.
 
-Własny stan `restarting` Dockera jest pozostawiany jego natywnej polityce restartów. Automatyczne odzyskiwanie sprawności oraz zwykła aprowizacja używają tej samej blokady mutacji na kontener i oba procesy kończą się przed przekazaniem własności monitorowania. Usunąć można wyłącznie dokładny natywny identyfikator z pasującymi etykietami alokacji Omnitron. Wyjście polecenia sondy jest wykluczone z `healthCheck`; metadane zawierają wyłącznie czas ukończenia oraz kod wyjścia, więc wyjście polecenia nie może wyciec przez to pole diagnostyczne.
+Własny stan `restarting` Dockera jest pozostawiany jego natywnej polityce restartu. Automatyczne
+odzyskiwanie sprawności oraz zwykły provisioning korzystają z tej samej blokady
+mutacji na kontener i oba procesy są drenowane przed przekazaniem własności monitorowania. Usunąć można wyłącznie dokładny
+natywny identyfikator z pasującymi etykietami alokacji Omnitron. Wyjście polecenia sondy
+jest wykluczone z `healthCheck`; metadane zawierają wyłącznie czas zakończenia
+oraz kod wyjścia, dzięki czemu wyjście polecenia nie może wyciec przez to pole diagnostyczne.
 
-Przekazanie backendu zachowuje natywne dowody niepowodzeń oraz opóźnienia ponownych prób. Zaimportowanie starszej migawki uruchamia nowe okno potwierdzenia: historyczne liczby odpytań nie mogą dowodzić odrębnych niepowodzeń. Cofnięcie do starszego backendu przywraca politykę odzyskiwania tej wersji; nie zachowuje nowszych gwarancji bezpieczeństwa.
+Przekazanie backendu zachowuje natywne dowody awarii oraz opóźnienia ponownych prób. Zaimportowanie
+starszej migawki rozpoczyna nowe okno potwierdzenia: historyczna liczba odpytań nie może
+dowodzić odrębnych awarii. Wycofanie do starszego backendu przywraca politykę
+odzyskiwania tamtej wersji; nie zachowuje nowszych gwarancji bezpieczeństwa.
 
-Aby zweryfikować rzeczywiste znaczniki czasu sond Dockera oraz upływający okres karencji, po zbudowaniu uruchom `node test/runtime/native-health-recovery.mjs dist` z katalogu `apps/omnitron`. Test używa lokalnego obrazu `alpine:3.24` w jednym jednorazowym kontenerze z 0.25 CPU, 32 MiB pamięci, bez sieci, portów i wolumenów. Obserwuje rzeczywiste niepowodzenie oraz odzyskiwanie przez co najmniej 60 sekund, a następnie usuwa wyłącznie własny kontener.
+Aby zweryfikować rzeczywiste znaczniki czasu sond Dockera oraz upływający okres karencji, uruchom
+`node test/runtime/native-health-recovery.mjs dist` z katalogu `apps/omnitron` po
+zbudowaniu. Skrypt używa lokalnie buforowanego obrazu `alpine:3.24` w jednym jednorazowym kontenerze z limitem
+0.25 CPU i 32 MiB pamięci, bez sieci, portów oraz wolumenów. Obserwuje rzeczywistą awarię
+i odzyskiwanie przez co najmniej 60 sekund, a następnie usuwa wyłącznie własny kontener.
 
-## Porządkowanie widmowych punktów końcowych {#phantom-endpoint-janitor}
+## Porządkowanie fantomowych endpointów {#phantom-endpoint-janitor}
 
-Aplikacje, które ulegną awarii lub zostaną usunięte, pozostawiają w magazynie stanu nieaktualne wstrzyknięcia zmiennych środowiskowych. Mechanizm czyszczenia widmowych punktów końcowych (phantom janitor) usuwa je:
+Aplikacje, które uległy awarii lub zostały usunięte, pozostawiają nieaktualne wstrzyknięcia zmiennych środowiskowych
+w magazynie stanu. Mechanizm czyszczenia fantomowych endpointów (phantom janitor) wymiata te pozostałości:
 
-- Punkty końcowe, do których odwołują się wyłącznie usunięte aplikacje → oznaczane jako widmowe.
-- Widmowe punkty końcowe starsze niż okno retencji są usuwane z magazynu stanu.
-- Bazowe kontenery Dockera nie są usuwane, chyba że zostanie to wyraźnie zażądane (operator może chcieć zachować dane).
+- Endpointy, do których odwołują się wyłącznie usunięte aplikacje → są oznaczane jako fantomowe.
+- Fantomowe endpointy starsze niż okno retencji są usuwane
+  z magazynu stanu.
+- Bazowe kontenery Dockera nie są usuwane, chyba że zostanie to wyraźnie
+  zażądane (operator może chcieć zachować dane).
 
 ## Sekrety w infrastrukturze {#secrets-in-infrastructure}
 
@@ -584,11 +761,15 @@ Deklarowane przez `secrets` dla każdej usługi:
 }
 ```
 
-Ciąg znaków przed `:` to nazwa logiczna używana w szablonach; `{ secret: 'X' }` odnosi się do klucza w szyfrowanym magazynie sekretów demona (`omnitron secret set X ...`). Sekrety są rozwiązywane **w momencie wstrzykiwania** — nigdy nie są zapisywane na dysku.
+Łańcuch znaków przed `:` to nazwa logiczna używana w szablonach; zapis
+`{ secret: 'X' }` odwołuje się do klucza w zaszyfrowanym magazynie sekretów
+demona (`omnitron secret set X ...`). Sekrety są rozwiązywane
+**w momencie wstrzykiwania** — nigdy nie są zapisywane na dysku.
 
-## Testy zdrowia dla poszczególnych usług {#health-checks-per-service}
+## Kontrole stanu dla poszczególnych usług {#health-checks-per-service}
 
-Test zdrowia to pojedyncza dyskryminowana para `{ type, target }`, a nie zestaw zagnieżdżonych bloków sond:
+Kontrola stanu to pojedyncza para z dyskryminatorem `{ type, target }`,
+a nie zestaw zagnieżdżonych bloków sond:
 
 ```typescript
 interface IServiceHealthCheck {
@@ -608,11 +789,15 @@ interface IServiceHealthCheck {
 { "healthCheck": { "type": "http", "target": "/healthz", "timeout": "10s" } }
 ```
 
-Cztery typy sond — `http`, `tcp`, `command` oraz `jsonrpc` (ten ostatni dla demonów blockchainowych). Bramka infrastruktury używa ich do decydowania, kiedy zwolnić bramkę startową dla zależnych aplikacji.
+Cztery typy sond — `http`, `tcp`, `command` oraz `jsonrpc` (ten
+ostatni dla demonów blockchainowych). Bramka infrastruktury używa ich
+do określenia, kiedy zwolnić bramkę startową dla aplikacji zależnych.
 
-## Integracja z bramą API {#api-gateway-integration}
+## Integracja z bramką API {#api-gateway-integration}
 
-Gdy `gateway` jest skonfigurowany (za pomocą presetu lub konfiguracji niestandardowej), Omnitron materializuje konfigurację OpenResty na podstawie katalogu `configDir` oraz automatycznie wygenerowanych map upstreamów. Odpowiada za to moduł `gateway-generator.ts`.
+Gdy skonfigurowano `gateway` (gotowy preset lub własną konfigurację), Omnitron
+materializuje konfigurację OpenResty z Twojego `configDir` wraz
+z automatycznie generowanymi mapami upstreamów. Odpowiada za to `gateway-generator.ts`.
 
 ```mermaid
 flowchart LR
@@ -625,22 +810,91 @@ flowchart LR
   Gateway --> Browser
 ```
 
-Oznacza to, że proces aplikacji może zmieniać porty, a konfiguracja nginx napisana przez operatora pozostaje bez zmian — wygenerowana mapa upstreamów zawsze wskazuje aktualną lokalizację.
+Oznacza to, że proces Twojej aplikacji może zmieniać porty, a napisana
+przez operatora konfiguracja nginx pozostaje bez zmian — wygenerowana mapa
+upstreamów zawsze wskazuje na bieżącą lokalizację. Ustaw `GATEWAY_UPSTREAM_TRANSPORT=unix`
+podczas kierowania ruchu do lokalnych gniazd domeny Unix; Omnitron otwiera warunkowe
+reguły zapory TCP na hoście tylko wtedy, gdy wymagają tego upstreamy TCP.
+
+## Publiczny ingress zarządzany przez hosta {#host-owned-public-ingress}
+
+W przypadku wielodostępnych produkcyjnych hostów z systemem Linux `OmnitronInfra` jest właścicielem jednego
+publicznego kontenera OpenResty, niezależnie od stosów aplikacji i restartów demona.
+Ma on dedykowane etykiety `omnitron.host-ingress.*` i celowo pomija
+`omnitron.managed`, etykiety projektu oraz stosu, dzięki czemu usuwanie stosów i zwykłe
+`infra down` nigdy go nie wybierają. Stan oraz prywatne, niemodyfikowalne migawki certyfikatów
+znajdują się w `~/.omnitron/host-ingress` (wykonuj kopię zapasową z restrykcyjnymi uprawnieniami);
+publikacja używa `--pull never` wobec obrazu przypiętego skrótem `@sha256:...`,
+blokady `flock` systemu Linux oraz ograniczonych limitów kontenera (`1` worker, `1` CPU,
+`256 MiB` RAM, `64` PID-y, `64 MiB` tmpfs).
+
+Skonfiguruj hosta jednorazowo (ustawienia są niemodyfikowalne po konfiguracji; nasłuchiwanie
+warstwy sterowania wiąże się wyłącznie z `127.0.0.1`):
+
+```bash
+omnitron --json infra ingress configure host.json
+```
+
+`host.json` określa `image` (`openresty/openresty@sha256:...`), `httpPort`,
+`httpsPort`, `controlPort`, `certificateRoot` oraz `proxyPolicy`
+(`{ "mode": "cloudflare-only", "trustedCidrs": [...], "allowLoopbackProbes": false }`
+lub `{ "mode": "direct", "trustedCidrs": [] }`). Nieznane hosty HTTP oraz nieznane
+TLS SNI są odrzucane.
+
+Aplikacje publikują trasy poprzez generacje compare-and-swap indeksowane
+pełną krotką właściciela `(project, stack, app)` (`expectedGeneration: null` wyłącznie przy
+pierwszej publikacji; upstreamy są ograniczone do literałów `127.0.0.1` lub
+`::1`; `maxBodyBytes` domyślnie wynosi `16 MiB` z granicami `1–128 MiB`):
+
+| Polecenie | Działanie |
+| --------- | --------- |
+| `omnitron --json infra ingress status` | Status tylko do odczytu: `generation`, `observedGeneration`, `applications`, `ownerRevisions`, `recoveryPending` |
+| `omnitron --json infra ingress check <manifest>` | Kontrola dopuszczenia tylko do odczytu (własność, zarezerwowane porty, schemat, zgodność SAN/klucza certyfikatu; raportuje `nativeConfigValidated: false`) |
+| `omnitron --json infra ingress validate <manifest>` | Niemodyfikowalny staging + rzeczywiste `nginx -t` bez mutowania `current` (`nativeConfigValidated: true`, zwraca `ownerRevision`) |
+| `omnitron --json infra ingress apply <manifest>` | Atomowa publikacja dowiązania symbolicznego + potwierdzenie generacji przez loopback (obsługuje `preparedOwnerRevision` oraz początkowe przejęcie starszego układu `takeover`) |
+| `omnitron --json infra ingress remove <manifest>` | Usunięcie jednego właściciela `(project, stack, app)` przy jednoczesnym zachowaniu pozostałych dzierżawców w stanie nienaruszonym |
+| `omnitron --json infra ingress restore <manifest>` | Wycofanie jednego właściciela do `fromGeneration` zabezpieczone przez `expectedGeneration` + `expectedOwnerRevision` bez wpływu na innych dzierżawców |
+| `omnitron --json infra ingress rollback-takeover <manifest>` | Wycofanie początkowego przekazania starszego źródła o sekwencji 1, zanim dołączy jakikolwiek drugi dzierżawca |
+| `omnitron --json infra ingress recover` | Dokończenie lub wycofanie przerwanej publikacji bądź dziennika przejęcia po awarii |
+
+Aby podczas wdrożenia przełączyć jednego dzierżawcę w tryb konserwacji bez zakłócania pracy
+pozostałych, zachowaj jego domeny, TLS oraz `reservedPorts` i zastąp jego
+lokalizacje wartością `[{ "path": "/", "deny": 503 }]` (serwuje `503`, `Retry-After: 60`,
+`Cache-Control: no-store`). W celu początkowej migracji ze źródła zarządzanego przez aplikację w sieci hosta
+przekaż deskryptor `takeover` (`containerId`, `containerName`,
+`expectedLabels` oraz przypiętą sondę `certificateSha256` w formacie DER certyfikatu końcowego) przy pierwszym
+wywołaniu `validate`/`apply`; `stack start --infrastructure preserve --dry-run` śledzi
+zweryfikowanego poprzednika w ramach `retainedIngress`. Zobacz
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.41/apps/omnitron/HOST-INGRESS.md).
+
+## Zachowane powiązania infrastruktury {#retained-infrastructure-bindings}
+
+Podczas migracji stosu ze starszej infrastruktury zarządzanej przez hosta (`postgres`,
+`minio`, `nominatim`), `OmnitronRetainedBindings` (`omnitron retained-bindings`)
+działa przez lokalne gniazdo Unix jako jawny protokół powiernika wykorzystujący
+dwustronne pieczętowanie Ed25519 + X25519 ECDH-ES/A256GCM:
+
+| Polecenie | Działanie |
+| --------- | --------- |
+| `omnitron retained-bindings identity` | Wyświetlenie tożsamości klucza publicznego powiernika na potrzeby dwustronnego pieczętowania |
+| `omnitron retained-bindings approve <ticket> --expect <sha> --declaration <file> [--comparison <file>] [--options <file>]` | Zatwierdzenie przejrzanego zgłoszenia starszego powiązania względem jego dokładnego skrótu deklaracji |
+| `omnitron retained-bindings apply <id> --expect <sha> (--source-approval <file> \| --capsule <file>) --out <new-file>` | Zapieczętowanie lub zastosowanie zatwierdzonej kapsuły powiązania do nowego pliku wyjściowego |
+| `omnitron retained-bindings revoke <id> --expect <sha>` | Unieważnienie wcześniej zatwierdzonego zgłoszenia powiązania |
 
 ## Interfejs CLI {#cli-surface}
 
-| Polecenie | Efekt |
-| ------- | ------ |
-| `omnitron infra up` | Udostępnia całą infrastrukturę |
-| `omnitron infra down` | Zatrzymuje i usuwa zarządzane kontenery wolnostojące na podstawie ich zaobserwowanych identyfikatorów Docker ID. Ich wolumeny są zachowywane. Przestarzała flaga `--volumes` zwraca błąd. |
+| Polecenie | Działanie |
+| --------- | --------- |
+| `omnitron infra up` | Uruchomienie całej infrastruktury |
+| `omnitron infra down` | Zatrzymanie i usunięcie własnych samodzielnych kontenerów na podstawie zaobserwowanych identyfikatorów Docker ID. Ich wolumeny są zachowywane. Przestarzała flaga `--volumes` zwraca błąd. |
 | `omnitron infra status [--stack <project>/<stack>]` (`ps`) | Inwentarz lokalnego hosta lub zaobserwowane kontenery i konfiguracja wybranego stosu |
-| `omnitron infra logs [service] [-f] [-n N]` | Śledzenie logów kontenera na bieżąco |
-| `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Otwiera powłokę PostgreSQL lokalnego stosu lub wykonuje pojedyncze zapytanie SQL. Polecenie zwraca kod wyjścia klienta. |
-| `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Otwiera powłokę Redis lokalnego stosu lub wykonuje polecenie Redis w wybranej bazie danych. |
-| `omnitron infra migrate [app] [--dry-run]` | Rozwiązuje i uruchamia skrypty migracji pakietów przestrzeni roboczej w kolejności zależności. Użyj `--dry-run`, aby podejrzeć listę pakietów. |
-| `omnitron infra reset --yes` | Odtwarza zarządzane kontenery wolnostojące i ponownie wykorzystuje ich istniejące wolumeny. |
+| `omnitron infra logs [service] [-f] [-n N]` | Śledzenie logów kontenera |
+| `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Otwarcie powłoki PostgreSQL lokalnego stosu lub jednorazowe wykonanie zapytania SQL. Polecenie zwraca kod wyjścia klienta. |
+| `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Otwarcie powłoki Redis lokalnego stosu lub wykonanie polecenia Redis w wybranej bazie danych. |
+| `omnitron infra migrate [app] [--dry-run]` | Rozwiązanie i uruchomienie skryptów migracji pakietów przestrzeni roboczej w kolejności zależności. Użyj `--dry-run`, aby podejrzeć pakiety. |
+| `omnitron infra reset --yes` | Odtworzenie własnych samodzielnych kontenerów i ponowne użycie ich istniejących wolumenów. |
 
-Gdy kilka stosów uruchamia tę samą usługę na jednym hoście, wskaż jawnie stos będący właścicielem. CLI dopasowuje etykiety projektu i stosu, a następnie otwiera zbadany kontener po jego identyfikatorze ID. Brak docelowej bazy danych w zakresie aplikacji kończy polecenie błędem. W przypadku stosu zdalnego otwórz terminal na jego węźle i uruchom polecenie bezpośrednio tam.
+Gdy na jednym hoście działa kilka stosów z tą samą usługą, wskaż jawnie stos będący właścicielem. CLI dopasowuje etykiety projektu i stosu oraz otwiera badany kontener po identyfikatorze ID. Brakująca baza danych w zakresie aplikacji kończy polecenie błędem. W przypadku zdalnego stosu otwórz terminal na jego węźle i uruchom polecenie bezpośrednio tam.
 
 ```bash
 omnitron infra psql payments --stack sample/dev -c 'SELECT current_database()'
@@ -649,34 +903,49 @@ omnitron infra redis-cli --stack sample/dev --db 3 XLEN orders
 
 → Pełna dokumentacja: [CLI / Infrastruktura](./cli.md#infrastructure).
 
-## Typowe awarie {#failure-modes}
+## Tryby awarii {#failure-modes}
 
 | Objaw | Przyczyna | Rozwiązanie |
-| ------- | ----- | --- |
-| Aplikacja utknęła w stanie „waiting for infrastructure” | Usługa krytyczna jest niesprawna lub przekracza limit czasu | Sprawdź stan za pomocą `omnitron infra status`; zwiększ `startupTimeout` |
+| ----- | --------- | ----------- |
+| Aplikacja utknęła na „waiting for infrastructure” | Krytyczna usługa jest niesprawna lub przekracza limit czasu | Sprawdź przez `omnitron infra status`; zwiększ `startupTimeout` |
 | `omnitron infra up` zgłasza kolizję portów | Dwa stosy rywalizują o ten sam port | Użyj `portOffsets` w ustawieniach stosu |
-| Reconciler ciągle odtwarza kontener | Obraz uległ zmianie, ale pamięć podręczna jest nieaktualna | Wykonaj `docker pull` lub `omnitron infra reset` |
-| Widmowe zmienne środowiskowe w aplikacji | Stara deklaracja usługi nie została wyczyszczona | Mechanizm czyszczący (phantom janitor) obsługuje to automatycznie; uruchom ponownie po upływie okna retencji |
-| Test sprawności (health check) przechodzi, ale aplikacja nie może się połączyć | Zapora sieciowa lub niezgodność sieci Docker | Sprawdź, czy kontener znajduje się we właściwej sieci; przejrzyj `omnitron infra logs <service>` |
+| Reconciler ciągle odtwarza kontener | Obraz uległ zmianie, ale pamięć podręczna jest nieaktualna | `docker pull` lub `omnitron infra reset` |
+| Widmowe zmienne środowiskowe w aplikacji | Stara deklaracja usługi nie została wyczyszczona | Moduł czyszczący (phantom janitor) obsługuje to automatycznie; uruchom ponownie po upływie okna retencji |
+| Kontrola stanu przechodzi, ale aplikacja nie może się połączyć | Zapora sieciowa / niezgodność sieci Docker | Sprawdź, czy kontener znajduje się we właściwej sieci; sprawdź `omnitron infra logs <service>` |
 
 ## Antywzorce {#anti-patterns}
 
-- **Wpisywanie `DATABASE_URL` na sztywno w kodzie aplikacji.** Cały sens tego podsystemu polega na wstrzykiwaniu tej zmiennej. Odczytuj `process.env.DATABASE_URL`.
-- **Pomijanie `critical: true` dla kluczowych usług.** Bez tej opcji aplikacja uruchamia się zanim baza danych będzie gotowa i ulega gwałtownej awarii. Wartość domyślna to `true`; pozostaw ją bez zmian.
-- **Współdzielenie instancji `redis` między środowiskiem deweloperskim a stagingiem bez przesunięć DB.** Przestrzenie kluczy wchodzą w kolizję. Użyj `portOffsets` oraz `redisDbOffset`.
-- **Używanie resetu kontenera do czyszczenia bazy danych.** Reset zachowuje nazwane wolumeny. Aby zmienić zawartość bazy danych, skorzystaj z jej własnej, zweryfikowanej procedury konserwacji.
-- **Osadzanie sekretów w szablonach zmiennych środowiskowych jako literałów.** Użyj szablonu `${secret:X}`; demon odszyfrowuje je w momencie wstrzykiwania.
-- **Omijanie resolvera i ręczne pisanie konfiguracji Docker Compose.** Rozbieżności względem `omnitron.config.ts` powodują ciągłe przeładowania reconcilera.
+- **Wpisywanie `DATABASE_URL` na sztywno w kodzie aplikacji.** Cały sens tego
+  podsystemu polega na jego wstrzykiwaniu. Czytaj `process.env.DATABASE_URL`.
+- **Pomijanie `critical: true` przy kluczowych usługach.** Bez tego
+  aplikacja uruchamia się przed gotowością bazy danych i ulega gwałtownej
+  awarii. Domyślną wartością jest `true`; pozostaw ją.
+- **Współdzielenie instancji `redis` między środowiskiem dev i staging bez przesunięć
+  baz danych.** Przestrzenie kluczy kolidują ze sobą. Użyj `portOffsets` oraz
+  `redisDbOffset`.
+- **Używanie resetu kontenera do czyszczenia bazy danych.** Reset zachowuje nazwane wolumeny. Aby zmienić zawartość bazy danych, skorzystaj z jej własnej, zweryfikowanej procedury konserwacyjnej.
+- **Osadzanie sekretów w szablonach zmiennych środowiskowych jako literałów.** Użyj
+  szablonu `${secret:X}`; demon odszyfrowuje go w momencie wstrzykiwania.
+- **Omijanie resolvera i ręczne pisanie konfiguracji Docker compose.**
+  Rozbieżności względem `omnitron.config.ts` powodują ciągłe przeładowania reconcilera.
 
-## Gotowość przed udostępnieniem {#readiness-before-provisioning}
+## Weryfikacja gotowości przed udostępnieniem {#readiness-before-provisioning}
 
-Przed uruchomieniem środowiska użyj polecenia `omnitron stack diagnose <project> <stack>` lub opcji **Stacks → Diagnose**. Jest to operacja obserwacyjna, a nie próbne wykonanie (dry-run) hooków aplikacji. Rozwiązuje ona lokalny plan infrastruktury przy użyciu tego samego resolvera, co podczas udostępniania, bez rezerwowania portów ani rejestrowania nowego właściciela.
+Użyj `omnitron stack diagnose <project> <stack>` lub **Stacks → Diagnose** przed
+uruchomieniem środowiska. Jest to obserwacja, a nie próbne wykonanie (dry-run)
+hooków aplikacji. Rozwiązuje lokalny plan infrastruktury przy użyciu tego samego
+resolvera co podczas udostępniania, bez rezerwowania portów ani rejestrowania nowego właściciela.
 
-Automatycznie wywnioskowane wymagania dotyczące baz danych i bucketów zachowują ważność mimo jawnego nadpisania portów lub poświadczeń. Sprzeczne deklaracje dla tego samego kontenera powodują odrzucenie planu zamiast cichego wybrania specyfikacji pierwszej aplikacji. Nieprawidłowy preset usługi powoduje błąd rozwiązywania planu zamiast powrotu do innego starszego planu. Zobacz [raporty gotowości w Console](./console.md#stacks), aby poznać zakres analizy, oraz [kody wyjścia CLI](./cli.md#stack-management) na potrzeby automatyzacji.
+Automatycznie wywnioskowane wymagania dotyczące baz danych i zasobników przetrwają jawne nadpisania
+portów lub poświadczeń. Sprzeczne deklaracje dla tego samego kontenera odrzucają
+plan zamiast po cichu wybierać specyfikację pierwszej aplikacji.
+Nieprawidłowy preset usługi powoduje błąd rozwiązywania zamiast powrotu do innego
+starszego planu. Zobacz [raporty gotowości w Console](./console.md#stacks) w celu poznania zakresu oraz
+[kody wyjścia CLI](./cli.md#stack-management) na potrzeby automatyzacji.
 
 ## Zobacz także {#see-also}
 
-- [Konfiguracja](./configuration.md) — gdzie znajduje się sekcja `infrastructure: { ... }`
+- [Konfiguracja](./configuration.md) — gdzie znajduje się `infrastructure: { ... }`
 - [CLI](./cli.md#infrastructure) — `omnitron infra ...`
 - [Dokumentacja usług](./services-reference.md) — metody `OmnitronInfra`
-- [Architektura](./architecture.md#infrastructure-subsystem) — gdzie to pasuje w systemie
+- [Architektura](./architecture.md#infrastructure-subsystem) — gdzie to pasuje w całości

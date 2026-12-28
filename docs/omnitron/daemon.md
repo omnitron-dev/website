@@ -218,13 +218,16 @@ it. Values:
 | `role`                               | `master`                                        |
 | `cluster.enabled`                    | `false`                                         |
 | `cluster.discovery`                  | `postgres`                                         |
+| `cluster.clusterId`                  | `'default'`                                     |
 | `cluster.leaseTtlMs`                 | `15 000 ms`                                     |
 | `cluster.heartbeatInterval`          | `2 000 ms`                                      |
-| `secrets.provider`                   | `file`                                          |
-| `secrets.path`                       | `~/.omnitron/secrets.enc`                       |
+| `secrets.provider`                   | `file` (live vault in SQLite `daemon-state.db`) |
+| `secrets.path`                       | `~/.omnitron/secrets.enc` (legacy import path)  |
 | `healthMonitor.intervalMs`           | `60 000` (1/min)                                |
 | `healthMonitor.concurrency`          | `20`                                            |
 | `healthMonitor.offlineTimeoutMs`     | `90 000`                                        |
+| `healthMonitor.startupTimeoutMs`     | `120 000`                                       |
+| `healthMonitor.pingEnabled`          | `true` (`pingTimeout` `5 000`, `sshTimeout` `10 000`, `omnitronCheckTimeout` `15 000`) |
 | `healthMonitor.retentionDays`        | `90` (uptime history)                           |
 | `healthMonitor.uptimeIntervalMs`     | `86 400 000` (24 h per bar segment)             |
 
@@ -248,9 +251,9 @@ The daemon checks these roles for each request.
 
 | Role         | Members                              | Methods                                                                 |
 | ------------ | ------------------------------------ | ----------------------------------------------------------------------- |
-| Control-plane read | `viewer`, `operator`, `admin`, authenticated `service_role` | `list`, `getApp`, `status`, `getMetrics`, `getHealth`, `getLogs`, `inspect`, `inspectInstalledArtifacts`, `getDependencyGraph`, `getWatchStatus` |
+| Control-plane read | `viewer`, `operator`, `admin`, authenticated `service_role` | `list`, `getApp`, `status`, `getMetrics`, `getHealth`, `getLogs`, `inspect`, `inspectInstalledArtifacts`, `getDependencyGraph`, `getWatchStatus`, `inspectSourceWatch` |
 | Control-plane operation | `operator`, `admin`, authenticated `service_role` | `getEnv` (redacted values), `attestApplicationOwner` |
-| `operator`   | `operator`, `admin`                  | `startApp`, `startAll`, `stopApp`, `stopAll`, `restartApp`, `restartAfterChange`, `restartAll`, `reloadApp`, `scale`, `enableWatch`, `disableWatch` |
+| `operator`   | `operator`, `admin`                  | `startApp`, `startAll`, `stopApp`, `stopAll`, `restartApp`, `restartAfterChange`, `restartAll`, `reloadApp`, `scale`, `enableWatch`, `disableWatch`, `suspendSourceWatch`, `resumeSourceWatch` |
 | `admin`      | `admin` only                         | `shutdown`, `reloadConfig`, `setMetricsEnabled`, `exec`, `revealEnv` |
 | anonymous    | anyone with socket access            | `ping` (allowAnonymous) |
 
@@ -448,9 +451,10 @@ launch. The app stays stopped until a new start is requested. When ready, run
 | See the lock holder                   | `cat ~/.omnitron/daemon.pid`                     |
 | Inspect replacement/recovery state    | `omnitron backend status` |
 
-Do not delete `daemon-state.db` to reset a process: it also holds project and node
-registrations, execution intent and the backup index. Deleting `secrets.enc`
-destroys the file-provider vault. Recover these stores only from a verified backup
+Do not delete `daemon-state.db` to reset a process: it holds project and node
+registrations, the encrypted secrets vault (`state_kv`), execution intent and
+the backup index (any legacy `secrets.enc` file is imported into `daemon-state.db`
+and removed on first load). Recover these stores only from a verified backup
 with a reviewed data-loss and rollback plan. Use normal application and stack
 lifecycle commands for process changes.
 
@@ -540,5 +544,5 @@ separate from controller upgrades.
 - [Architecture](./architecture.md) — where the daemon fits in
   the broader picture
 - [Orchestrator](./orchestrator.md) — what the daemon hands apps off to
-- [Services reference](./services-reference.md) — all 19 RPC services
+- [Services reference](./services-reference.md) — all 35 daemon RPC services (36 including imported `Health`, plus host-local `OmnitronPreservedDataOwner`)
 - [CLI](./cli.md) — every command that talks to this daemon
