@@ -6,7 +6,7 @@ title: "1. 项目脚手架"
 description: "从空目录到可运行的 monorepo，再到“hello world”Titan 应用。"
 locale: "zh"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # 第 1 步 — 搭建脚手架 {#step-1-scaffold}
@@ -36,7 +36,7 @@ pnpm init
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

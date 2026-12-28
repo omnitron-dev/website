@@ -255,6 +255,8 @@ An invalid NDJSON record or unreadable segment is a recovery error. Inspect the 
 {
   nodeId:               string;
   role:                 'producer' | 'aggregator' | 'both';
+  started:              boolean;
+  destination:          'transport' | 'aggregator' | 'none';
   buffer:               { size, totalPushed, totalDropped, totalFlushed };
   wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
   totalEmitted:         number;

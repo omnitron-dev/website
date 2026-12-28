@@ -3,18 +3,18 @@ sidebar_position: 7
 id: "tr/titan/di/middleware"
 slug: "/tr/docs/titan/di/middleware"
 title: "DI Ara Katmanı"
-description: "Konteyner çözümlemesinin kendisini sarmalayın — yeniden deneme, önbellekleme, hız sınırlama, devre kesici, günlükleme, doğrulama ve işlemler."
+description: "Konteyner çözümlemesinin kendisini sarmalayın — yeniden deneme, önbellekleme, hız sınırlama, devre kesici, günlükleme, doğrulama, işlemler."
 locale: "tr"
 canonicalId: "titan/di/middleware"
-canonicalSha256: "264a7e3a70fa8598"
+canonicalSha256: "2c2b58316a4fa4aa"
 ---
 
 # DI Ara Katmanı {#di-middleware}
 
-DI ara katmanı **konteyner çözümlemesini** sarmalar. Çağrı zamanında
-değil, oluşturma zamanında çalışır. Sağlayıcıların metotlarının nasıl
-çağrıldığına değil, nasıl oluşturulduğuna kesişen davranışlar eklemek
-için kullanın.
+DI ara katmanı **konteyner çözümlemesini** sarmalar. Çağrı anında değil,
+oluşturma anında çalışır. Sağlayıcıların metotlarının nasıl
+çağrıldığına değil, nasıl oluşturulduğuna kesişen (cross-cutting)
+davranışlar eklemek için kullanın.
 
 ```typescript
 import {
@@ -38,8 +38,7 @@ import {
 
 > **DI ara katmanı ≠ Netron ara katmanı.** Bu sayfa sağlayıcıların
 > çözümlemesini sarmalamayı ele alır. Çağrı başına RPC dağıtımını
-> sarmalamak için [Netron Ara Katmanı](../netron/middleware.md)
-> sayfasına bakın.
+> sarmalamak için bkz. [Netron Ara Katmanı](../netron/middleware.md).
 
 ## `Middleware` arayüzü {#the-middleware-interface}
 
@@ -55,9 +54,9 @@ interface Middleware<T = unknown> {
 
 `context` şunları taşır:
 
-- `token` — çözümlenmekte olan token.
-- `scope` — geçerli çözümleme kapsamı.
-- `parent` — bu çözümlemeyi tetikleyen çözümleme (derinlik +
+- `token` — çözümlenen token.
+- `scope` — mevcut çözümleme kapsamı.
+- `parent` — bu çözümlemeyi tetikleyen üst çözümleme (derinlik +
   döngü takibi).
 
 `next()` sağlayıcıyı çözümler; tam olarak bir kez çağırın ve değeri
@@ -75,21 +74,21 @@ flowchart LR
   M4 --> M5[Provider executes]
 ```
 
-| Ara Katman                 | Amaç                                                                      |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `RetryMiddleware`          | Hata fırlatırsa oluşturmayı yeniden dener                                 |
-| `LoggingMiddleware`        | Her çözümlemeyi zamanlamayla birlikte günlüğe kaydeder                    |
-| `CachingMiddleware`        | Çözümlenmiş örnekleri token + bağlama göre önbelleğe alır                 |
-| `RateLimitMiddleware`      | Belirli bir eşiği aşan çözümlemeleri reddeder                             |
-| `ValidationMiddleware`     | Çözümlenmiş örneği bir şemaya göre doğrular                               |
-| `TransactionMiddleware`    | Çözümlemeyi bir işlem içine alır (veritabanı farkındalıklı bağlamlar)     |
-| `CircuitBreakerMiddleware` | Ardışık çözümleme hatalarından sonra devreyi açar                         |
+| Ara Katman                 | Amaç                                                      |
+| -------------------------- | --------------------------------------------------------- |
+| `RetryMiddleware`          | Hata fırlatması durumunda oluşturmayı yeniden dener       |
+| `LoggingMiddleware`        | Her çözümlemeyi zamanlama bilgisiyle günlüğe kaydeder (`createNullLogger()` kullanır — özel günlükleme ara katmanı ile değiştirilmedikçe sessizdir) |
+| `CachingMiddleware`        | `(container as any).__middlewareCache` üzerine bir `Map` eklendiğinde çözümlenen örnekleri token adına göre önbelleğe alır (aksi halde işlem yapmaz) |
+| `RateLimitMiddleware`      | Eşiği aşan çözümlemeleri reddeder (**async** — `resolveAsync()` gerektirir) |
+| `ValidationMiddleware`     | Çözümlenen örneği bir şemaya karşı doğrular              |
+| `TransactionMiddleware`    | Çözümlemeyi bir işlem (transaction) içine sarmalar (veritabanı farkında bağlamlar) |
+| `CircuitBreakerMiddleware` | Ardışık çözümleme hatalarından sonra devreyi açar         |
 
 Bunlar iki biçimde gelir. `LoggingMiddleware`, `CachingMiddleware`,
 `RetryMiddleware`, `ValidationMiddleware` ve `TransactionMiddleware`
 **önceden oluşturulmuş ara katman nesneleridir** (`export const … = createMiddleware(…)`)
-— bunları doğrudan ekleyin. `CircuitBreakerMiddleware` ve
-`RateLimitMiddleware` ise `new` ile örneklediğiniz **sınıflardır**
+— doğrudan ekleyin. `CircuitBreakerMiddleware` ve
+`RateLimitMiddleware` ise `new` ile örneğini oluşturduğunuz **sınıflardır**
 (ör. `new RateLimitMiddleware(100, 60000)`).
 
 ## Ara katman uygulama {#applying-middleware}
@@ -103,19 +102,31 @@ const container = createContainer();
 container.addMiddleware(LoggingMiddleware);
 container.addMiddleware(CachingMiddleware);
 container.addMiddleware(new CircuitBreakerMiddleware({ threshold: 5 }));
+// Note: RateLimitMiddleware is async — once added, resolve tokens with
+// `await container.resolveAsync(token)` (sync `container.resolve()` throws
+// `Middleware async/sync mismatch`).
 container.addMiddleware(new RateLimitMiddleware(100, 60000)); // 100/min
 ```
 
-Yürütme sırası her ara katmanın `priority` alanına göre belirlenir
-(yüksek öncelikli olan önce çalışır); konteyner ekleme sırasında sıralama
-yapar. Dizi konumuna dayalı bir sıralama yoktur — sıra önemli olduğunda
-`priority` değerini açıkça ayarlayın.
+> **Senkron ve asenkron ara katman:** `execute` fonksiyonu bir `Promise`
+> döndüren herhangi bir ara katman (`RateLimitMiddleware` ve tüm `async`
+> özel ara katmanlar dahil) yalnızca `await container.resolveAsync(token)`
+> altında çalışabilir. Asenkron bir ara katman kayıtlıyken senkron
+> `container.resolve(token)` çağırmak
+> `TitanError('Middleware async/sync mismatch: ...')` fırlatır. Çağıranlar
+> `container.resolve()` kullanıyorsa senkron `execute` fonksiyonları yazın.
+
+Yürütme sırası her ara katmanın `priority` alanı tarafından belirlenir
+(yüksek öncelik önce çalışır); konteyner ekleme sırasında sıralama yapar.
+Dizi konumuna göre sıralama yoktur — sıra önemli olduğunda `priority`
+değerini açıkça belirtin.
 
 ## `createMiddleware` ile özel ara katman {#custom-middleware-via-createmiddleware}
 
 ```typescript
 import { createMiddleware, getTokenName } from '@omnitron-dev/titan/nexus';
 
+// Async middleware — invoke resolutions via `await container.resolveAsync(...)`
 const InstrumentationMiddleware = createMiddleware({
   name:    'instrumentation',
   execute: async (ctx, next) => {
@@ -139,19 +150,18 @@ container.addMiddleware(InstrumentationMiddleware);
 
 ## Ara katmanları birleştirme {#composing-middleware}
 
-`composeMiddleware(...middlewares)`, ara katmanları rest argümanları
-olarak alır ve bunları birbirine zincirleyen tek bir ara katman üretir.
-İlgili ara katmanları tek bir birim olarak gruplamak ve ardından bu
-bileşimi tek bir `addMiddleware()` çağrısıyla eklemek için kullanışlıdır.
+`composeMiddleware(...middlewares)` ara katmanları rest argümanları olarak
+alır ve bunları zincirleyen tek bir ara katman üretir. İlgili ara katmanları
+tek bir birim olarak gruplayıp ardından tek bir `addMiddleware()` çağrısıyla
+bileşimi eklemek için kullanışlıdır.
 
-`MiddlewarePipeline` yürütmeyi yöneten sınıftır; konteyner dahili
-olarak bir tane oluşturur, ancak ara katmanları yalıtılmış olarak test
-etmeniz gerekirse kendiniz de bir tane oluşturabilirsiniz.
+`MiddlewarePipeline`, yürütmeyi yöneten sınıftır; konteyner dahili olarak
+bir tane oluşturur, ancak ara katmanları yalıtılmış olarak test etmeniz
+gerekirse kendiniz de bir tane oluşturabilirsiniz.
 
 ## Koşullu yürütme {#conditional-execution}
 
-Ara katman, `condition` aracılığıyla çözümleme başına devre dışı
-kalabilir:
+Ara katman, `condition` aracılığıyla çözümleme başına devre dışı kalabilir:
 
 ```typescript
 const ExpensiveMiddleware: Middleware = {
@@ -161,40 +171,40 @@ const ExpensiveMiddleware: Middleware = {
 };
 ```
 
-`condition(ctx)` false döndürdüğünde ara katman o çözümleme için
-atlanır ve doğrudan `next()` çalışır.
+`condition(ctx)` false döndürdüğünde ara katman o çözümleme için atlanır
+ve doğrudan `next()` çalışır.
 
 ## Token başına ara katman {#per-token-middleware}
 
-Bazı ara katman paketleri token başına uygulamayı destekler. Bir `tokens`
-filtresi kabul edip etmediğini görmek için ilgili yerleşik ara katmanı,
-`middleware:` alanı için ise sağlayıcı tanımını kontrol edin. Kesin
-arayüz değişiklik gösterir ve her ara katmanın kaynak kodunda
-belgelenmiştir.
+Nexus, ne ara katman kurucularında yerleşik bir `tokens` filtresine ne de
+sağlayıcı tanımlarında bir `middleware:` alanına sahiptir. Yukarıda
+gösterildiği gibi `condition: (ctx) => ctx.token === MY_TOKEN` (veya
+`condition: (ctx) => TARGET_TOKENS.has(ctx.token)`) kullanarak bir ara
+katmanı belirli token'lara kapsamlandırın.
 
 ## Ne zaman DI ara katmanı yazılmalı {#when-to-write-di-middleware}
 
-Özel DI ara katmanı *nadiren* gerekir. Yerleşik ara katmanlar çoğu
-durumu kapsar. Yalnızca şu durumlarda kendi ara katmanınızı yazın:
+Özel DI ara katmanı *nadirdir*. Yerleşik olanlar çoğu durumu kapsar.
+Yalnızca şunlara ihtiyacınız olduğunda kendinizinkini yazın:
 
 - **Projeye özgü telemetri** — yerleşik ara katmanların bilmediği bir
   metrik arka ucuna veri gönderme.
 - **Kesişen doğrulama** — çözümlenen her sağlayıcının bir şemayla
   eşleştiğini doğrulama.
-- **İzleme enstrümantasyonu** — her çözümlemeye bir span ekleme.
-- **Yalnızca test için ara katman** — bir test doğrulaması için
+- **İzleme (tracing) enstrümantasyonu** — her çözümlemeye bir span ekleme.
+- **Yalnızca test amaçlı ara katman** — bir test doğrulaması için
   çözümleme grafiğini yakalama.
 
-Çoğu uygulama kodu hiç DI ara katmanına ihtiyaç duymaz.
+Uygulama kodlarının çoğu hiç DI ara katmanına ihtiyaç duymaz.
 
-## Anti-kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
 - **İş mantığını DI ara katmanına koymak.** Çağrı başına değil,
-  oluşturma zamanında çalışır. Metot çağrısı sorumlulukları Netron ara
+  oluşturma anında çalışır. Metot çağrısı sorumlulukları Netron ara
   katmanına aittir.
 - **Ara katmanda yan etkiler.** Ara katman uygulamayı değiştirmemeli,
-  gözlemlemeli ve süslemelidir. Daha fazla sağlayıcı kaydeden bir ara
-  katman kötü bir tasarım işaretidir.
-- **Aslında `onStart` içinde olması gereken eşzamansız işler.** Ağır
-  kurulum işlemleri, çatının sıralayabileceği yaşam döngüsü kancalarına
+  gözlemlemeli ve dekore etmelidir. Daha fazla sağlayıcı kaydeden bir
+  ara katman kötü bir tasarım kokusudur.
+- **`onStart` içinde olması gereken asenkron işler.** Ağır kurulum
+  işlemleri, çerçevenin sıralayabileceği yaşam döngüsü kancalarına
   aittir.

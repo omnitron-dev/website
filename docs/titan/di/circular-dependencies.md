@@ -90,29 +90,32 @@ class B {
 }
 ```
 
-### 3. Lazy resolution with `forwardRef` {#3-lazy-resolution-with-forwardref}
+### 3. Lazy resolution with `@Lazy` or `resolveLazy` {#3-lazy-resolution-with-forwardref}
 
-`forwardRef` defers reference resolution until first use, breaking
-the construction-time cycle:
+Use the `@Lazy(() => Token)` **property decorator** from
+`@omnitron-dev/titan/decorators` (or `container.resolveLazy(token)`) to defer
+provider resolution until first property access:
 
 ```typescript
-import { forwardRef } from '@omnitron-dev/titan/nexus';
-import { Inject } from '@omnitron-dev/titan';
+import { Lazy } from '@omnitron-dev/titan/decorators';
 
 class UsersService {
-  constructor(
-    @Inject(forwardRef(() => AuthService)) private auth: AuthService,
-  ) {}
+  @Lazy(() => AuthService)
+  private auth!: AuthService;
 }
 ```
 
-The container resolves `AuthService` when the field is first
-*accessed*, not when `UsersService` is constructed. Use sparingly
-— it hides the wiring; future readers will struggle to trace the
-graph.
+> **`forwardRef()` is for module `imports` only.** In Nexus,
+> `forwardRef(() => OtherModule)` returns the arrow function itself and is
+> unwrapped only by the module loader inside `@Module({ imports: [...] })`.
+> Passing `forwardRef(() => AuthService)` to `@Inject(...)` registers the arrow
+> function as a literal DI token and fails with `DependencyNotFoundError` at
+> runtime. Use `@Lazy(() => AuthService)` on a property or
+> `container.resolveLazy(token)` (paired with `createLazyToken`) for provider
+> cycles instead.
 
-Lazy tokens (`createLazyToken`) serve the same purpose with a
-different API.
+Use lazy resolution sparingly — it hides the wiring and makes the dependency
+graph harder to follow than extracting a shared service.
 
 ## Cycles between modules vs cycles between providers {#cycles-between-modules-vs-cycles-between-providers}
 

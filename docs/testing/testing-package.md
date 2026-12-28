@@ -26,7 +26,7 @@ Verified against `packages/testing/src/`.
 - `docker/` — Helpers to spin up Postgres / Redis in tests
 - `helpers/` — Generic test helpers
 - `performance/` — Benchmarks & latency utilities
-- `runtime/` — Runtime adapters (vitest / jest / bun / deno)
+- `runtime/` — Runtime adapters (Node/Vitest, Bun, Deno)
 - `titan/` — Titan-specific test utilities (Application, DI overrides)
 - `env.ts` — Test environment helpers
 - `errors.ts` — Error-matching helpers
@@ -265,8 +265,10 @@ describe('users service', () => {
   let mod: TestModule;
 
   beforeEach(() => {
+    // `modules` expects `IModule` instances (e.g. `new AppModule()`), not bare
+    // `@Module` class constructors.
     mod = createTestModule({
-      modules: [AppModule],
+      modules: [new AppModule()],
       providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
       mocks: [{ token: CLOCK_TOKEN, mock: fixedClock, spy: true }],
       config: { name: 'test-app' },
@@ -292,7 +294,7 @@ test needs the full lifecycle.
 
 ```typescript
 const mod = testModule()
-  .withModule(AppModule)
+  .withModule(new AppModule())
   .withConfig({ name: 'test-app' })
   .withAutoMock()
   .build();
@@ -442,10 +444,16 @@ export default defineConfig({
     maxWorkers:    2,               // bounded concurrency
     testTimeout:   10_000,
     hookTimeout:   30_000,
-    globals:       false,             // explicit imports
+    globals:       false,             // explicit imports; set `true` in suites using `loadRuntimeAdapter()`
   },
 });
 ```
+
+> **Note for `loadRuntimeAdapter()`:** The Node runtime adapter reads
+> `global.describe`, `global.test`, `global.it`, `global.expect` and
+> `global.vi`. Suites that call `loadRuntimeAdapter()` must enable
+> `globals: true` in their Vitest config (or use explicit Vitest imports in
+> Node-only suites).
 
 When tests enable globals, declare `"types": ["node", "vitest/globals"]` in
 their TypeScript configuration. Package resolution supports both hoisted and

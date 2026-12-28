@@ -6,7 +6,7 @@ title: "빠른 시작"
 description: "Titan 서비스를 컴파일하고 HTTP 트랜스포트를 바인딩한 뒤 타입이 지정된 클라이언트에서 호출합니다."
 locale: "ko"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # 첫 번째 서비스 {#your-first-service}
@@ -20,7 +20,7 @@ canonicalSha256: "de6ed0de276dcccf"
 ## 호출 내부 동작 {#inside-the-call}
 
 클라이언트는 `/netron/invoke`로 `POST` 요청을 보냅니다. 아래의 두 호출은 모두 동일한 서버에 도달했습니다.
-SDK 0.4.41에서 기록된 응답을 비교하려면 버전을 전환해 보세요. 이 페이지는 사용자의 머신으로 어떠한 요청도 보내지 않습니다.
+SDK 0.4.42에서 기록된 응답을 비교하려면 버전을 전환해 보세요. 이 페이지는 사용자의 머신으로 어떠한 요청도 보내지 않습니다.
 
 <RequestTrace hydrate="visible" locale="ko" />
 

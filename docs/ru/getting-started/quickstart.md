@@ -6,7 +6,7 @@ title: "Быстрый старт"
 description: "Скомпилируйте сервис Titan, подключите HTTP-транспорт и вызовите его из типизированного клиента."
 locale: "ru"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # Ваш первый сервис {#your-first-service}
@@ -21,7 +21,7 @@ canonicalSha256: "de6ed0de276dcccf"
 
 Клиент отправляет `POST`-запрос на `/netron/invoke`. Оба вызова ниже поступили
 на один и тот же сервер. Переключайте версии, чтобы сравнить записанные ответы от SDK
-0.4.41. Эта страница не отправляет никаких запросов на вашу машину.
+0.4.42. Эта страница не отправляет никаких запросов на вашу машину.
 
 <RequestTrace hydrate="visible" locale="ru" />
 

@@ -2,94 +2,99 @@
 sidebar_position: 3
 id: "uk/titan/decorators/method-traits"
 slug: "/uk/docs/titan/decorators/method-traits"
-title: "Риси методів"
-description: "Компонування декораторів на одному методі — порядок, семантика, поширені комбінації."
+title: "Трейти методів"
+description: "Компонування декораторів на одному методі — порядок, семантика, типові стеки."
 locale: "uk"
 canonicalId: "titan/decorators/method-traits"
-canonicalSha256: "e02e7eb3644a17d1"
+canonicalSha256: "3d4bd23db5bdbc11"
 ---
 
-# Риси методів {#method-traits}
+# Трейти методів {#method-traits}
 
-«Риса методу» (method trait) — це наскрізна функціональність, що застосовується через декоратор.
-Більшість методів мають одну рису або не мають жодної; деякі методи поєднують декілька.
+«Трейт методу» — це наскрізна функціональність, що застосовується через декоратор.
+Більшість методів мають один трейт або не мають жодного; на деяких методах поєднують кілька.
 
-## Два способи виразити те саме {#two-ways-to-express-the-same-thing}
+## Два способи виразити одне й те саме {#two-ways-to-express-the-same-thing}
 
-`@Public(options)` приймає ту саму конфігурацію, яку `@Auth`,
-`@RateLimit`, `@Cache` та `@Audit` задають окремо. Обидва стилі
-є еквівалентними.
+`@Public(options)` приймає ті самі метадані, які `@Auth`, `@RateLimit` і
+`@Cache` задають окремо (декоратора `@Audit` не існує; `audit` і
+`prefetch` існують лише як ключі метаданих усередині `@Public(options)`).
 
-### Вбудований стиль (один декоратор): {#inline-single-decorator}
+> **Примітка щодо виконання під час роботи:** Netron забезпечує дотримання `@Auth` / `@Public({ auth })`,
+> `transports`, `readonly` та `holds` під час диспетчеризації. `@RateLimit`, `@Cache`,
+> `audit` і `prefetch` із `@omnitron-dev/titan/decorators` лише зберігають
+> метадані Reflect — Netron **не** застосовує на їх основі обмеження частоти запитів або кешування відповідей.
+> Налаштовуйте обмеження частоти запитів через `TransportRequestLimiter`, HTTP middleware
+> або `@omnitron-dev/titan-ratelimit`, а для спільного кешування використовуйте `@omnitron-dev/titan-cache`.
+
+### Вбудовано (один декоратор): {#inline-single-decorator}
 
 ```typescript
 @Public({
-  auth:      { roles: ['admin'] },
-  rateLimit: { limit: 10, window: 60_000 },
-  cache:     { ttl: 30_000 },
+  auth:       { roles: ['admin'] },
+  transports: ['http', 'ws'],
 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-### Компонований стиль (стек декораторів): {#composed-stacked-decorators}
+### Скомпоновано (декоратори один над одним): {#composed-stacked-decorators}
+
+```typescript
+@Public({ transports: ['http', 'ws'] })
+@Auth({ roles: ['admin'] })
+async dangerousOp(input: Input) { /* … */ }
+```
+
+Оберіть стиль для свого проєкту. Вбудований запис лаконічніший; скомпонований читається згори донизу
+та легко групується.
+
+## Правило порядку (під час компонування) {#the-order-rule-when-composing}
+
+Декоратори метаданих (`@Public`, `@Auth`, `@Validate`, `@RateLimit`, `@Cache`)
+лише викликають `Reflect.defineMetadata(...)` — зміна їхнього порядку **не** впливає на
+порядок виконання під час виклику, яким керує фіксований конвеєр запитів Netron
+(допуск транспорту → автентифікація/авторизація → валідація →
+виклик методу).
+
+Перехоплювачі-обгортки (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`,
+`@Monitor`, `@Deprecated` і власні декоратори `createMethodInterceptor`)
+замінюють `descriptor.value`: TypeScript застосовує декоратори знизу вгору, тому
+зовнішня обгортка виконується **першою** на вході у виклик і **останньою** під час повернення.
 
 ```typescript
 @Public()
 @Auth({ roles: ['admin'] })
-@RateLimit({ limit: 10, window: 60_000 })
-@Cache({ ttl: 30_000 })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })                // wrapper: outermost enters first
+@Retry({ attempts: 2, delay: 100 })    // wrapper: runs inside Timeout
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-Оберіть один стиль для всього проєкту. Вбудований стиль лаконічніший; компонований читається згори донизу
-і легко групується.
-
-## Правило порядку (під час компонування) {#the-order-rule-when-composing}
-
-Декоратори обчислюються **ззовні всередину** під час оголошення, а виконуються
-**зсередини назовні** під час виклику.
-
-```typescript
-@Public()                                              //  ← outer, processes last
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, processes first
-async dangerousOp(input: Input) { /* … */ }
-```
-
-Спочатку виконується `@Validate`, потім `@RateLimit`, далі `@Auth`, і нарешті `@Public`
-завершує диспетчеризацію. Порядок виконання під час роботи програми є критичним для таких комбінацій, як
-«валідація перед обмеженням частоти запитів», щоб некоректні запити не витрачали ліміт запитів.
-
-## Поширені комбінації {#common-stacks}
+## Типові стеки {#common-stacks}
 
 ### Публічний ендпоінт для читання {#public-read-endpoint}
 
 ```typescript
-@Public({
-  cache:     { ttl: 30_000 },
-  rateLimit: { limit: 100, window: 60_000 },
-})
+@Public()
 @Validate({ input: IdSchema })
-async findById(id: string) { /* … */ }
+async findById(id: string) {
+  return this.cache.getOrSet(`user:${id}`, () => this.repo.findById(id), 30_000);
+}
 ```
-
-- Кеш ззовні — влучання в кеш пропускають усе інше.
-- Обмеження частоти запитів перед валідацією.
 
 ### Автентифікований ендпоінт для запису {#authenticated-write-endpoint}
 
 ```typescript
 @Public({
-  auth:      { scopes: ['orders:write'] },
-  rateLimit: { limit: 10, window: 60_000 },
+  auth: { scopes: ['orders:write'] },
 })
 @Validate({ input: CreateOrderSchema })
 async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 ```
 
-- Обмеження частоти запитів застосовується до *усіх* клієнтів (автентифікованих чи ні).
-- Автентифікація перевіряє область доступу.
+- Застосовуйте ліміти частоти запитів на рівні транспорту або окремого клієнта за допомогою `TransportRequestLimiter` чи
+  `@omnitron-dev/titan-ratelimit`.
+- Auth перевіряє наявність потрібної області видимості (scope) до запуску обробника.
 
 ### Ендпоінт лише для адміністраторів {#admin-only-endpoint}
 
@@ -99,8 +104,8 @@ async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 async resetDatabase(input: Input) { /* … */ }
 ```
 
-Без обмеження частоти запитів — адміністративні операції є усвідомленими та нечастими.
-Без кешу — адміністративні операції мають виконуватися завжди.
+Без обмеження частоти запитів — адміністративні операції виконуються усвідомлено та нечасто.
+Без кешування — адміністративні операції повинні виконуватися завжди.
 
 ### Внутрішній метод (не RPC) {#internal-method-not-rpc}
 
@@ -110,14 +115,14 @@ async resetDatabase(input: Input) { /* … */ }
 async fetchFromUpstream(id: string) { /* … */ }
 ```
 
-Внутрішні методи використовують `@Retry`, `@Memoize`, `@Timeout` (з
-`/decorators/utility.ts`) тощо — але не `@Public`, `@Auth` чи
-`@RateLimit`, які мають сенс лише на межі мережі.
+Внутрішні методи використовують `@Retry`, `@Retryable`, `@Memoize`, `@Timeout` (усі
+експортуються з `@omnitron-dev/titan/decorators`) — а не `@Public` чи `@Auth`,
+які застосовуються на межі RPC.
 
-## Комбінування з декораторами життєвого циклу {#combining-lifecycle-decorators}
+## Поєднання з декораторами життєвого циклу {#combining-lifecycle-decorators}
 
 `@PostConstruct` і `@PreDestroy` позначають методи для фаз життєвого циклу.
-Вони **не** поєднуються з рисами методів — позначений метод
+Вони **не** поєднуються з трейтами методів — позначений метод
 виконується під час життєвого циклу, а не як обгортка для звичайного виклику.
 
 ```typescript
@@ -127,7 +132,7 @@ async fetchFromUpstream(id: string) { /* … */ }
 async warm() { /* … */ }
 ```
 
-Якщо вам потрібна мемоізація під час роботи в життєвому циклі, винесіть мемоізований
+Якщо вам потрібна мемоізація під час роботи в методах життєвого циклу, винесіть мемоізований
 допоміжний метод:
 
 ```typescript
@@ -140,9 +145,9 @@ async warm() {
 private async loadDictionary() { /* … */ }
 ```
 
-## Власні риси через `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
+## Власні трейти через `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
 
-Якщо вам потрібна риса, яку не покривають вбудовані декоратори, напишіть власну:
+Якщо вам потрібен трейт, якого немає серед вбудованих, напишіть власний:
 
 ```typescript
 import { createMethodInterceptor } from '@omnitron-dev/titan/decorators';
@@ -170,43 +175,42 @@ const AuditLog = createMethodInterceptor<{ resource: string }>(
 async create(input: Input) { /* … */ }
 ```
 
-Власні перехоплювачі компонуються з вбудованими в порядку зсередини назовні.
+Власні перехоплювачі компонуються з вбудованими зсередини назовні.
 
 ## Рівень класу проти рівня методу {#class-level-vs-method-level}
 
-Багато рис також підтримують застосування на рівні класу — вони застосовуються до
-кожного методу `@Public` у класі:
+`@Auth`, `@RateLimit` і `@Cache` є **декораторами лише для методів** — застосування
+їх до класу призводить до помилки компіляції TypeScript і записує метадані, до яких зчитувач
+методів Netron ніколи не звертається. Стандартні параметри рівня сервісу мають задаватися в `@Service(...)`
+(наприклад, `transports`) або в middleware Netron, тоді як авторизація для окремих методів
+задається безпосередньо на кожному методі `@Public()`:
 
 ```typescript
-@Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                          // class-level
-@RateLimit({ limit: 100, window: 60_000 })               // class-level
+@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
 class OrdersService {
-  @Public() async list() { /* inherits class-level traits */ }
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* ... */ }
 
   @Public()
-  @Auth({ scopes: ['orders:write'] })                    // overrides class-level
-  async create(input: CreateInput) { /* … */ }
+  @Auth({ scopes: ['orders:write'] })
+  async create(input: CreateInput) { /* ... */ }
 }
 ```
 
-Декоратори на рівні методу **перевизначають** декоратори рівня класу для цього
-методу.
-
 ## Антипатерни {#anti-patterns}
 
-- **Кеш зовні методу, захищеного автентифікацією.** Влучання в кеш пропускають
-  перевірку автентифікації — будь-хто, хто може прогріти кеш, зможе прочитати його вміст. Розміщуйте
-  `@Auth` зовні від `@Cache` або кешуйте окремо для кожного користувача за допомогою `keyGenerator`,
-  який включає ідентифікатор користувача.
-- **Обмеження частоти запитів усередині автентифікації.** Неавтентифіковані зловмисники навантажуватимуть
-  ваш бекенд автентифікації на повній швидкості. Застосовуйте обмеження частоти запитів *перед* автентифікацією (або
-  на рівні класу, щоб воно охоплювало всі методи).
-- **Валідація після обмеження частоти запитів на дешевих ендпоінтах.** Некоректні
-  запити мають відхилятися до того, як витратять ліміт запитів —
-  `@Validate` має бути всередині (виконуватися першим).
-- **Поєднання схожих декораторів.** `@Cache` і `@Memoize` разом
-  кешують один і той самий виклик двічі. Оберіть один — `@Cache` для спільного кешу,
-  `@Memoize` для кешу на рівні екземпляра.
+- **Застосування `@Auth` або `@RateLimit` до класу.** Обидва є декораторами
+  лише для методів; ставте `@Auth` на кожен захищений метод `@Public()`.
+- **Покладання на `@RateLimit` / `@Cache` лише як на метадані для примусового виконання.**
+  Жоден із них не виконується під час роботи в Netron; натомість використовуйте `TransportRequestLimiter` /
+  `@omnitron-dev/titan-ratelimit` та `@omnitron-dev/titan-cache`.
+- **Припущення, що порядок оголошення декораторів змінює конвеєр Netron.**
+  Декоратори метаданих (`@Public`, `@Auth`, `@Validate`) не обгортають метод;
+  за порядком стеку складаються лише обгортки `createMethodInterceptor`.
+- **Спільне використання `@Memoize` на рівні екземпляра між різними автентифікованими принципалами.**
+  `@Memoize` формує ключ виключно із серіалізованих аргументів — ніколи не використовуйте його на методах,
+  результат яких залежить від ідентичності викликача, без включення принципала до
+  ключа.
 
-→ Повернутися до розділу [Декоратори](./index.md).
+→ Назад до розділу [Декоратори](./index.md).

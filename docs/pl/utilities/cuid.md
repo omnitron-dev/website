@@ -6,7 +6,7 @@ title: "Generator identyfikatorów cuid"
 description: "Odporne na kolizje, bezpieczne dla adresów URL unikalne identyfikatory dla systemów rozproszonych."
 locale: "pl"
 canonicalId: "utilities/cuid"
-canonicalSha256: "22b98ec642620ff1"
+canonicalSha256: "25cf93fce29bdeb8"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,11 +15,9 @@ canonicalSha256: "22b98ec642620ff1"
 pnpm add @omnitron-dev/cuid
 ```
 
-Szybki, odporny na kolizje generator unikalnych identyfikatorów. Bezpieczny dla adresów URL,
-sortowalny monotonicznie, odpowiedni dla systemów rozproszonych, w których
-wymagane jest generowanie identyfikatorów bez koordynacji.
+Szybki, odporny na kolizje generator unikalnych identyfikatorów. Bezpieczny dla adresów URL, nieprzejrzysty i nieposortowany, odpowiedni dla systemów rozproszonych wymagających generowania identyfikatorów bez koordynacji.
 
-Zweryfikowano na podstawie `packages/cuid/src/`.
+Zweryfikowano względem `packages/cuid/src/`.
 
 ## API {#api}
 
@@ -36,19 +34,18 @@ const longId = makeId();
 
 - `cuid()` — generuje identyfikator (domyślnie 16 znaków).
 - `isCuid(id)` — szybkie sprawdzenie poprawności (pierwszy znak `a-z`, reszta `[a-z0-9]`, długość 2–32).
-- `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — zwraca domknięcie
-  generujące identyfikatory o niestandardowej długości, sygnaturze (fingerprint) lub wartości początkowej licznika.
+- `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — zwraca domknięcie generujące identyfikatory o niestandardowej długości, odcisku procesu lub początkowej wartości licznika.
 
 ## Właściwości {#properties}
 
 | Właściwość | Wartość |
 | ---------- | ------- |
 | Długość | 16 znaków (domyślnie; konfigurowalna przez `createOptimizedCuid`) |
-| Alfabet | `[a-z0-9]` (bezpieczny dla URL, bez rozróżniania wielkości liter) |
-| Ziarno czasowe | Tak — `Date.now()` oraz licznik dla danego procesu zasilają funkcję skrótu, ale wynik jest skrótem SHA3-512, a **nie** dosłownym prefiksem czasu |
-| Odporność na kolizje | Skrót z czasu + soli dla wywołania + licznika monotonicznego + sygnatury procesu |
-| Przewidywalność | Nie — wynik to solony skrót |
-| Szybkość | ~3 mln ID/s na nowoczesnych procesorach |
+| Alfabet | `[a-z0-9]` (bezpieczny dla adresów URL, bez rozróżniania wielkości liter) |
+| Ziarno czasowe | Tak — `Date.now()` oraz licznik per proces zasilają funkcję skrótu, ale wynik jest skrótem SHA3-512, a **nie** dosłownym prefiksem czasu |
+| Odporność na kolizje | Skrót czasu + sól per wywołanie + licznik monotoniczny + odcisk procesu |
+| Przewidywalność | Nie — wynik solonego skrótu |
+| Szybkość | ~3 mln ID/s na współczesnych procesorach |
 
 ## Format {#format}
 
@@ -59,31 +56,19 @@ k    3j7v0a8z4m1qp9x
 random first letter (a–z)
 ```
 
-Pierwszy znak to losowa litera z zakresu `a–z`; reszta to zakodowany w base36
-skrót SHA3-512 z sygnatury czasowej, soli dla danego wywołania, licznika monotonicznego oraz
-sygnatury procesu. W wyniku **nie** ma dosłownego podciągu czasu ani licznika, który można by
-wyodrębnić — sortowalność jest przybliżona, a nie leksykograficzna.
+Pierwszy znak to losowa litera z zakresu `a–z`; reszta to zapisany w systemie base36 skrót SHA3-512 ze znacznika czasu, soli per wywołanie, licznika monotonicznego oraz odcisku procesu. W identyfikatorze **nie ma** żadnego dosłownego podciągu czasu ani licznika, który można by odczytać — identyfikatory są całkowicie nieposortowane.
 
 ## Kiedy używać cuid {#when-to-use-cuid}
 
-- **Rozproszone klucze główne** — generuj po stronie klienta, wyślij na
-  serwer, bez dodatkowej komunikacji w celu koordynacji.
-- **Publiczne identyfikatory** — wystarczająco krótkie do adresów URL i na tyle nieprzejrzyste,
-  aby nie ujawniać kolejności ani informacji o skali systemu.
-- **Nieprzejrzyste identyfikatory bez koordynacji** — generuj w dowolnym miejscu
-  bez centralnego alokatora oraz bez ujawniania liczby wierszy czy
-  kolejności wstawiania.
+- **Rozproszone klucze główne** — generuj po stronie klienta, wyślij na serwer, bez dodatkowej komunikacji w celu koordynacji.
+- **Publiczne identyfikatory** — wystarczająco krótkie do adresów URL i wystarczająco nieprzejrzyste, aby nie ujawniać informacji o kolejności czy skali danych.
+- **Nieprzejrzyste identyfikatory bez koordynacji** — generuj w dowolnym miejscu bez centralnego alokatora i bez ujawniania liczby wierszy czy kolejności wstawiania.
 
 ## Kiedy NIE używać cuid {#when-not-to-use-cuid}
 
-- **Losowość kryptograficzna** — cuid jest odporny na kolizje, ale
-  nie jest kryptograficznie losowy. Do tokenów sesji i kluczy API
-  używaj `crypto.randomBytes`.
-- **Klucze sortowalne leksykograficznie według czasu** — wynik jest solonym skrótem,
-  a nie sortowalnym prefiksem czasu. Sortowanie po cuid **nie** daje
-  porządku chronologicznego. Jeśli tego potrzebujesz, użyj schematu snowflake lub ULID.
-- **Identyfikatory numeryczne** — cuid jest ciągiem znaków. Jeśli potrzebujesz całkowitoliczbowych
-  kluczy głównych, użyj schematu w stylu snowflake.
+- **Losowość kryptograficzna** — cuid jest odporny na kolizje, ale nie jest kryptograficznie losowy. Do tokenów sesji i kluczy API użyj `crypto.randomBytes`.
+- **Klucze sortowalne leksykograficznie po czasie** — wynik jest solonym skrótem, a nie sortowalnym prefiksem czasu. Sortowanie po cuid **nie** daje porządku chronologicznego. Jeśli tego potrzebujesz, użyj schematu snowflake lub ULID.
+- **Identyfikatory numeryczne** — cuid to ciąg znaków. Jeśli potrzebujesz całkowitoliczbowych kluczy głównych, użyj schematu w stylu snowflake.
 
 ## Przykłady {#examples}
 
@@ -111,7 +96,7 @@ const requestId = cuid();
 logger.info({ requestId }, 'incoming request');
 ```
 
-### Klucze idempotentności {#idempotency-keys}
+### Klucze idempotencji {#idempotency-keys}
 
 ```typescript
 async function chargeOnce(amount: number) {
@@ -120,10 +105,9 @@ async function chargeOnce(amount: number) {
 }
 ```
 
-Klient generuje klucz i ponawia próbę w przypadku błędu sieci, używając tego
-samego klucza — serwer przeprowadza deduplikację.
+Klient generuje klucz i w razie błędu sieciowego ponawia żądanie z tym samym kluczem — serwer wykonuje deduplikację.
 
-### Wartość domyślna w bazie danych {#database-default}
+### Domyślna wartość w bazie danych {#database-default}
 
 ```typescript
 // titan-database / Kysera repository
@@ -134,30 +118,27 @@ class UsersTable {
 }
 ```
 
-Większość repozytoriów domyślnie ustawia kolumny ID na cuid; prawie nigdy nie
-generuje się ich ręcznie podczas wstawiania rekordów.
+Większość repozytoriów domyślnie ustawia kolumny ID na cuid; przy operacjach wstawiania prawie nigdy nie trzeba generować ich ręcznie.
 
 ## Wydajność {#performance}
 
 | Scenariusz | Przepustowość |
 | ---------- | ------------- |
-| Pojedynczy wątek na nowoczesnym CPU | ~3 mln ID/s |
-| Wewnątrz gorącej pętli (bez I/O) | ~5 mln+ ID/s |
-| Między procesami (resetowanie liczników dla każdego procesu) | liniowa, brak rywalizacji o zasoby |
+| Jednowątkowo na współczesnym CPU | ~3 mln ID/s |
+| W gorącej pętli (bez I/O) | ~5+ mln ID/s |
+| Międzyprocesowo (resetowanie licznika na proces) | skalowanie liniowe, brak rywalizacji |
 
-Generator jest bezstanowy z punktu widzenia wywołującego — brak
-rywalizacji o blokady między wywołaniami.
+Z punktu widzenia wywołującego generator jest bezstanowy — brak blokad i rywalizacji między wywołaniami.
 
-## Gdzie jest używany w stosie {#where-its-used-in-the-stack}
+## Zastosowanie w stosie technologicznym {#where-its-used-in-the-stack}
 
-- **`titan-database`** — domyślny generator dla kluczy głównych repozytoriów.
+- **`titan-database`** — domyślna wartość dla kluczy głównych repozytoriów.
 - **Omnitron** — wewnętrzne identyfikatory żądań, identyfikatory procesów, identyfikatory uruchomień.
-- **`titan-pm`** — identyfikatory puli workerów.
+- **`titan-pm`** — identyfikatory pul workerów.
 - **`titan-events`** — identyfikatory wiadomości.
 
 ## Zobacz także {#see-also}
 
-- [common](./common.md) — bliźniacze narzędzie (predykaty, obietnice, …)
-- [titan-database](../titan/modules/database.mdx) — główne zastosowanie dla cuid
-- [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) —
-  kryptograficzna alternatywa, gdy sama odporność na kolizje nie wystarcza
+- [common](./common.md) — pokrewne narzędzie (predykaty, obietnice, …)
+- [titan-database](../titan/modules/database.mdx) — główne zastosowanie cuid
+- [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) — kryptograficzna alternatywa, gdy sama odporność na kolizje nie wystarcza

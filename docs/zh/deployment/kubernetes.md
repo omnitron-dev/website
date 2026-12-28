@@ -6,12 +6,12 @@ title: "Kubernetes 部署"
 description: "生产级 Kubernetes 部署模式。"
 locale: "zh"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
 # Kubernetes 部署 {#kubernetes}
 
-适用于大规模生产环境。其核心模式为：每个 Titan 应用对应一个 Deployment，守护进程（及其持久化状态）使用一个 StatefulSet，托管的 Postgres 和 Redis 作为独立集群运行。
+适用于大规模生产环境。其架构模式为：每个 Titan 应用对应一个 Deployment，守护进程（连同其持久化状态）使用一个 StatefulSet，托管的 Postgres 和 Redis 作为独立集群运行。
 
 ## 拓扑结构 {#topology}
 
@@ -47,10 +47,10 @@ flowchart TB
 
 | 模式 | 适用场景 |
 | ------- | ---- |
-| **每 Pod 一个守护进程**（Omnitron 监管 Pod 内的应用） | 小规模集群；每个 Pod 运行一两个服务 |
-| **K8s 监管应用**（Omnitron 仅作为控制平面） | 大规模集群；每个 Titan 应用对应一个 Deployment；Omnitron 守护进程作为独立的 StatefulSet 用于控制和检查 |
+| **每 Pod 一个守护进程**（Omnitron 监管 Pod 内的应用） | 小型集群；每个 Pod 运行一两个服务 |
+| **K8s 监管应用**（Omnitron 仅作为控制面） | 大型集群；每个 Titan 应用一个 Deployment；Omnitron 守护进程作为独立的 StatefulSet 负责控制与检查 |
 
-本页介绍模式 2——即生产环境的默认模式。
+本页介绍模式 2 —— 生产环境的默认方案。
 
 ## 单应用 Deployment {#per-app-deployment}
 
@@ -120,21 +120,21 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-### 理解探针 {#understand-the-probes}
+### 理解探针配置 {#understand-the-probes}
 
-该示例对全部三个探针都使用 Netron HTTP `GET /health`。它用于检查传输层是否在线。如果提供流量服务必须依赖数据库或 Redis，请通过 `customRoutes` 暴露应用就绪检查处理程序，并将 `readinessProbe` 指向该处理程序。让它在检查所需依赖项不可用时返回失败的 HTTP 状态码。
+示例对这三种探针均使用 Netron HTTP 的 `GET /health` 端点。它仅检查传输层是否在线。如果数据库或 Redis 是提供服务流量所必需的依赖，请通过 `customRoutes` 暴露一个应用级就绪检查处理器，并将 `readinessProbe` 指向该处理器。让它检查所需依赖，并在依赖不可用时返回失败的 HTTP 状态码。
 
-| 探针 | 决定检查内容 |
+| 探针 | 确定检查内容 |
 | --- | --- |
-| Startup（启动探针） | 在其他探针接管之前，为冷启动留出足够时间 |
-| Liveness（存活探针） | 检查进程本身是否仍能处理请求 |
-| Readiness（就绪探针） | 检查当前副本现在是否可以接收正常流量 |
+| Startup | 在其他探针接管之前，为冷启动留出足够时间 |
+| Liveness | 检查进程本身是否仍能处理请求 |
+| Readiness | 检查当前副本此刻是否可以接收正常流量 |
 
-为 `preStop` 钩子和应用程序关闭留出充足的终止宽限期。请在实际滚动发布过程中结合运行中请求进行测量。
+根据 `preStop` 钩子和应用关闭过程的总耗时合理设置终止宽限期（termination grace period），并在存在进行中（in-flight）请求的实际滚动发布中进行实测。
 
-## 将 Omnitron 守护进程作为 StatefulSet {#omnitron-daemon-as-statefulset}
+## 将 Omnitron 守护进程部署为 StatefulSet {#omnitron-daemon-as-statefulset}
 
-守护进程需要持久化状态（`~/.omnitron/`）和稳定的网络标识：
+守护进程需要持久化状态（`~/.omnitron/`）以及稳定的网络标识：
 
 ```yaml
 # k8s/daemon/statefulset.yaml
@@ -161,8 +161,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -190,9 +190,9 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-守护进程本身**不**直接提供 Console UI 服务——该界面由独立的 [`webapp` Deployment](#webapp-deployment) 提供（一个代理到守护进程 `9801`/`9802` 端口的 nginx 容器）。要直接访问守护进程的 RPC，运维人员可以执行 `kubectl port-forward svc/omnitron 9801`；要打开 Console，则应改为对 `webapp` Service 进行端口转发。
+守护进程本身**并不**直接提供 Console UI 服务——这部分由独立的 [`webapp` Deployment](#webapp-deployment)（一个代理到守护进程 `9801`/`9802` 端口的 nginx 容器）负责。如需直接访问守护进程的 RPC，运维人员可以执行 `kubectl port-forward svc/omnitron 9801`；如需打开 Console，则应改为对 `webapp` 服务执行端口转发。
 
-## Ingress {#ingress}
+## Ingress 入口配置 {#ingress}
 
 ```yaml
 # k8s/ingress.yaml
@@ -220,9 +220,9 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-两个主机名——一个用于 API（Titan 应用），另一个用于 Console Web 应用（由 nginx 提供服务的 [`webapp` Deployment](#webapp-deployment)，**而非**守护进程）。
+配置两个域名——一个用于 API（Titan 应用），另一个用于 Console Web 应用（由 nginx 提供服务的 [`webapp` Deployment](#webapp-deployment)，而**非**守护进程本身）。
 
-## 密钥管理 {#secrets}
+## Secrets 密钥管理 {#secrets}
 
 ```yaml
 # k8s/secrets.yaml — do NOT commit. Use sealed-secrets or external-secrets in real life.
@@ -240,11 +240,11 @@ stringData:
 
 生产环境可选方案：
 
-- **Sealed Secrets**（Bitnami）：将加密后的密钥提交到 Git 仓库。
-- **External Secrets Operator**：从 AWS Secrets Manager / GCP Secret Manager / Vault 同步密钥。
+- **Sealed Secrets**（Bitnami）：将加密后的 Secret 提交至 Git 仓库。
+- **External Secrets Operator**：从 AWS Secrets Manager、GCP Secret Manager 或 Vault 同步。
 - **Pod 级密钥管理器挂载**（例如 AWS Secrets Store CSI Driver）。
 
-## HorizontalPodAutoscaler {#horizontalpodautoscaler}
+## HorizontalPodAutoscaler 自动扩缩容 {#horizontalpodautoscaler}
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -266,9 +266,9 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-`titan-pm` 自带的自动扩缩器在单进程内的工作进程池级别运行；HPA 则在 Pod 级别运行。建议两者结合使用——HPA 负责跨 Pod 扩缩，而 `titan-pm` 负责跨工作进程扩缩。
+`titan-pm` 自带的自动扩缩器作用于单进程内的工作池（worker-pool）级别；HPA 则作用于 Pod 级别。建议同时使用两者——用 HPA 实现跨 Pod 扩缩容，用 `titan-pm` 实现跨工作线程（worker）扩缩容。
 
-## PodDisruptionBudget {#poddisruptionbudget}
+## PodDisruptionBudget 中断预算 {#poddisruptionbudget}
 
 ```yaml
 apiVersion: policy/v1
@@ -282,9 +282,9 @@ spec:
     matchLabels: { app: api }
 ```
 
-在自愿中断（节点排空、集群升级）期间至少保留 2 个 Pod 运行。
+在主动中断操作（如节点排空、集群升级）期间，确保至少有 2 个 Pod 保持运行。
 
-## NetworkPolicy {#networkpolicy}
+## NetworkPolicy 网络策略 {#networkpolicy}
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -310,7 +310,7 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-仅允许来自 nginx Ingress 控制器的入站流量；将出站流量限制在同命名空间和 DNS 范围内。
+仅允许来自 nginx Ingress Controller 的入站流量；将出站流量限制为同命名空间内访问及 DNS 解析。
 
 ## 滚动更新 {#rolling-updates}
 
@@ -323,9 +323,9 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` 可在整个滚动更新期间保持 100% 的服务容量。`maxSurge: 1` 会先创建一个新 Pod，等待其就绪后再终止一个旧 Pod。
+`maxUnavailable: 0` 可在整个滚动发布期间保持 100% 的可用容量。`maxSurge: 1` 会先新增一个 Pod，等待其就绪后再终止一个旧 Pod。
 
-对于高吞吐量应用，可将 `maxSurge: 25%` 以加快滚动更新速度。
+对于高吞吐量应用，可将 `maxSurge` 设为 `25%` 以加快发布速度。
 
 ## 数据库迁移 {#database-migrations}
 
@@ -346,16 +346,16 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-可将其配置为 Helm 的 pre-install / pre-upgrade 钩子。
+对于不包含守护进程的容器化部署前 Job，请使用独立的 `omnitron migrate up --config <file>` 命令（`omnitron infra migrate` 则通过 `--stack` 和 `--review` 作用于运行中的守护进程栈）。可将其配置为 Helm 的 pre-install / pre-upgrade 钩子。
 
 ## Webapp 部署 {#webapp-deployment}
 
-由 nginx 容器托管的静态资源：
+将静态资源置于 nginx 容器之后：
 
 ```yaml
 apiVersion: apps/v1
@@ -373,12 +373,12 @@ spec:
           # Built static; nginx serves it
 ```
 
-这与单主机上 `omnitron webapp` 的工作方式一致：使用一个 `nginx:alpine` 容器，从 `/usr/share/nginx/html` 提供构建好的 Console SPA 静态资源，并将 `/netron/`、`/ws`、`/api/health`、`/api/metrics` 代理到守护进程。在 k8s 中，请将其上游地址指向 `omnitron` Service（`9801` HTTP 端口、`9802` WS 端口），而非 `host.docker.internal`。
+这与 `omnitron webapp` 在单机上的行为一致：使用 `nginx:alpine` 容器从 `/usr/share/nginx/html` 提供构建后的 Console SPA，并将 `/netron/`、`/ws`、`/api/health` 和 `/api/metrics` 代理至守护进程。在 Kubernetes 中，将其上游地址指向 `omnitron` Service（`9801` 为 HTTP，`9802` 为 WS），而非 `host.docker.internal`。
 
 ## 可观测性 {#observability}
 
-- **日志** → 标准输出（stdout）→ 集群日志聚合器（Loki / Datadog / ELK）。
-- **指标** → 抓取**守护进程**在端口 `9803`（`/metrics`）暴露的 Prometheus 端点，该端点会聚合每个应用的仪表盘（gauge）指标：
+- **日志** → 标准输出（stdout） → 集群日志聚合器（Loki / Datadog / ELK）。
+- **指标** → 抓取**守护进程**在 `9803` 端口暴露的 Prometheus 端点（`/metrics`），该端点会聚合各应用的仪表盘指标（gauge）：
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -386,26 +386,26 @@ spec:
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  每个应用的 HTTP 传输端口（例如 `3001`）也提供了 `/metrics` 路由，但它返回的是**带 Bearer Token 鉴权的 JSON 传输统计信息**——并非 Prometheus 文本暴露格式，因此不要将抓取配置指向该路由。如果 Prometheus 运行在宿主机之外，请将守护进程指标端口绑定到 `0.0.0.0` 并设置 Bearer Token。
-- **链路追踪** → 以 DaemonSet 形式部署 OTel Collector；各应用（通过 `titan-telemetry-relay`）向其导出追踪数据。
+  每个应用的 HTTP 传输端口（例如 `3001`）也提供 `/metrics` 路由，但它返回的是 **JSON 格式的传输统计信息，且受 Bearer Token 保护**——并非 Prometheus 文本格式，因此切勿将抓取配置指向该路由。如果 Prometheus 运行在宿主机之外，请将守护进程指标端口绑定到 `0.0.0.0` 并设置 Bearer Token。
+- **链路追踪** → 将 OTel Collector 部署为 DaemonSet，各应用通过 `titan-telemetry-relay` 向其导出追踪数据。
 - **告警** → `OmnitronAlerts` + PrometheusRules。
 
 ## 灾难恢复 {#disaster-recovery}
 
 备份优先级：
 
-1. **Postgres** — 托管快照 + WAL 归档。
-2. **Omnitron 守护进程状态**（`omnitron-data` PVC）— 定期快照；保留守护进程状态对于维护在线率柱状图历史记录至关重要。
-3. **Secrets（密钥）** — 通过密钥管理器自身进行备份。
+1. **Postgres** —— 托管快照 + WAL 归档。
+2. **Omnitron 守护进程状态**（`omnitron-data` PVC）—— 定期创建快照；保留守护进程状态对于维持运行时间状态栏（uptime-bar）历史记录至关重要。
+3. **Secrets** —— 通过密钥管理器自身进行备份。
 
-只有 Postgres 数据丢失才是**灾难性**损失，其余部分均可重建。
+唯有 Postgres 数据丢失会造成**灾难性**后果，其余一切均可重建。
 
 ## 成本优化建议 {#cost-savings-tips}
 
-- **工作负载池使用 Spot / 抢占式实例**；守护进程使用按需实例。
-- **内存 requests > limits，CPU limits > requests**：在高效装箱调度的同时为突发流量留出余量。
+- **工作节点池使用 Spot / 抢占式实例**；守护进程使用按需实例。
+- **内存请求（requests）等于上限（limits）（切勿大于 limits），CPU 上限高于请求**：在避免意外触发 OOM-kill 的同时，仍允许在装箱调度（bin-packing）期间突发使用 CPU（Kubernetes 会拒绝 `requests.memory` 大于 `limits.memory` 的 Pod）。
 - **每个集群一个守护进程**，而不是每个应用一个。
-- 对于读密集型应用，**`titan-cache` 仅启用 L1 缓存**，避免额外访问 Redis。
+- **读密集型应用仅启用 `titan-cache` L1 缓存**，以减少 Redis 网络跳转。
 
 ## 另请参阅 {#see-also}
 

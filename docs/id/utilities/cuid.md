@@ -2,11 +2,11 @@
 sidebar_position: 3
 id: "id/utilities/cuid"
 slug: "/id/docs/utilities/cuid"
-title: "Utilitas cuid"
-description: "ID unik yang aman untuk URL dan tahan terhadap kolisi untuk sistem terdistribusi."
+title: "Generator ID cuid"
+description: "ID unik aman-URL dan tahan benturan untuk sistem terdistribusi."
 locale: "id"
 canonicalId: "utilities/cuid"
-canonicalSha256: "22b98ec642620ff1"
+canonicalSha256: "25cf93fce29bdeb8"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,11 +15,11 @@ canonicalSha256: "22b98ec642620ff1"
 pnpm add @omnitron-dev/cuid
 ```
 
-Generator pengidentifikasi unik yang cepat dan tahan terhadap kolisi. Aman untuk URL,
-dapat diurutkan secara monotonik, dan cocok untuk sistem terdistribusi yang memerlukan
-pembuatan ID tanpa koordinasi.
+Generator pengenal unik yang cepat dan tahan benturan. Aman untuk URL,
+buram (opaque), dan tidak terurut, cocok untuk sistem terdistribusi yang
+memerlukan pembuatan ID tanpa koordinasi.
 
-Diverifikasi terhadap `packages/cuid/src/`.
+Terverifikasi terhadap `packages/cuid/src/`.
 
 ## API {#api}
 
@@ -34,10 +34,10 @@ const makeId = createOptimizedCuid({ length: 24 });
 const longId = makeId();
 ```
 
-- `cuid()` — menghasilkan sebuah ID (default 16 karakter).
-- `isCuid(id)` — pemeriksaan validitas yang ringan (karakter pertama `a-z`, sisanya `[a-z0-9]`, panjang 2–32).
+- `cuid()` — membuat ID (default 16 karakter).
+- `isCuid(id)` — pemeriksaan validitas cepat (karakter pertama `a-z`, sisanya `[a-z0-9]`, panjang 2–32).
 - `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — mengembalikan closure
-  yang menghasilkan ID dengan panjang / fingerprint / seed counter kustom.
+  yang menghasilkan ID dengan panjang / fingerprint / seed penghitung khusus.
 
 ## Properti {#properties}
 
@@ -45,9 +45,9 @@ const longId = makeId();
 | -------- | ----- |
 | Panjang | 16 karakter (default; dapat dikonfigurasi melalui `createOptimizedCuid`) |
 | Alfabet | `[a-z0-9]` (aman untuk URL, tidak peka huruf besar/kecil) |
-| Berbasis waktu | Ya — `Date.now()` + counter per proses menjadi masukan hash, tetapi keluarannya adalah digest SHA3-512, **bukan** prefiks waktu literal |
-| Tahan kolisi | Hash dari waktu + salt per panggilan + counter monotonik + fingerprint per proses |
-| Dapat diprediksi | Tidak — keluaran hash yang diberi salt |
+| Berbasis waktu | Ya — `Date.now()` + penghitung per proses masuk ke hash, tetapi keluarannya adalah digest SHA3-512, **bukan** awalan waktu literal |
+| Tahan benturan | Hash dari waktu + salt per panggilan + penghitung monotonik + fingerprint per proses |
+| Dapat diprediksi | Tidak — keluaran hash bersalt |
 | Kecepatan | ~3 juta ID/detik pada CPU modern |
 
 ## Format {#format}
@@ -60,30 +60,30 @@ random first letter (a–z)
 ```
 
 Karakter pertama adalah huruf acak `a–z`; sisanya adalah digest SHA3-512
-dalam basis 36 dari stempel waktu, salt per panggilan, counter monotonik, dan
-fingerprint per proses. **Tidak ada** substring waktu/counter literal yang dapat Anda
-urai kembali — kemampuan pengurutan bersifat perkiraan, bukan leksikal.
+base36 dari timestamp, salt per panggilan, penghitung monotonik, dan
+fingerprint per proses. **Tidak** ada substring waktu/penghitung literal yang dapat
+Anda urai kembali — ID sepenuhnya tidak terurut.
 
 ## Kapan menggunakan cuid {#when-to-use-cuid}
 
 - **Primary key terdistribusi** — buat di sisi klien, kirim ke
-  server, tanpa perlu bolak-balik koordinasi.
-- **ID yang terekspos ke publik** — cukup singkat untuk URL, cukup buram
-  sehingga tidak membocorkan informasi urutan atau skala.
-- **Pengidentifikasi buram tanpa koordinasi** — buat di mana saja
-  tanpa pengalokasi terpusat serta tanpa membocorkan jumlah baris atau
+  server, tanpa round-trip koordinasi.
+- **ID yang terekspos ke publik** — cukup pendek untuk URL, cukup buram
+  agar tidak membocorkan informasi urutan atau skala.
+- **Pengenal buram tanpa koordinasi** — buat di mana saja
+  tanpa alokator terpusat dan tanpa membocorkan jumlah baris atau
   urutan penyisipan.
 
 ## Kapan TIDAK menggunakan cuid {#when-not-to-use-cuid}
 
-- **Keacakan kriptografis** — cuid tahan terhadap kolisi, tetapi
-  tidak acak secara kriptografis. Untuk token sesi / kunci API,
+- **Keacakan kriptografis** — cuid tahan benturan tetapi
+  tidak acak secara kriptografis. Untuk token sesi / kunci API
   gunakan `crypto.randomBytes`.
-- **Kunci yang dapat diurutkan menurut waktu secara leksikal** — keluarannya adalah hash dengan salt,
-  bukan prefiks waktu yang dapat diurutkan. Mengurutkan berdasarkan cuid **tidak** memberikan
+- **Kunci yang dapat diurutkan secara leksikal berdasarkan waktu** — keluarannya adalah hash bersalt,
+  bukan awalan waktu yang dapat diurutkan. Mengurutkan berdasarkan cuid **tidak** memberikan
   urutan kronologis. Gunakan skema snowflake/ULID jika Anda membutuhkannya.
-- **ID numerik** — cuid berupa string. Jika Anda memerlukan primary key
-  bertipe integer, gunakan skema bergaya snowflake.
+- **ID numerik** — cuid adalah string. Jika Anda memerlukan primary key
+  integer, gunakan skema bergaya snowflake.
 
 ## Contoh {#examples}
 
@@ -104,7 +104,7 @@ const user: User = {
 };
 ```
 
-### ID Permintaan {#request-ids}
+### ID permintaan {#request-ids}
 
 ```typescript
 const requestId = cuid();
@@ -120,10 +120,10 @@ async function chargeOnce(amount: number) {
 }
 ```
 
-Klien menghasilkan sebuah kunci, mencoba ulang saat terjadi kesalahan jaringan menggunakan
+Klien membuat kunci, mencoba ulang saat terjadi kesalahan jaringan menggunakan
 kunci yang sama — server melakukan deduplikasi.
 
-### Nilai default database {#database-default}
+### Default basis data {#database-default}
 
 ```typescript
 // titan-database / Kysera repository
@@ -134,8 +134,8 @@ class UsersTable {
 }
 ```
 
-Sebagian besar repositori menjadikan cuid sebagai default untuk kolom ID; Anda hampir tidak pernah
-membuatnya secara manual saat melakukan operasi insert.
+Sebagian besar repositori menjadikan cuid sebagai default kolom ID; Anda hampir tidak pernah
+membuatnya secara manual untuk operasi insert.
 
 ## Performa {#performance}
 
@@ -143,12 +143,12 @@ membuatnya secara manual saat melakukan operasi insert.
 | -------- | ---------- |
 | CPU modern single-thread | ~3 juta ID/detik |
 | Di dalam hot loop (tanpa I/O) | ~5 juta+ ID/detik |
-| Lintas proses (counter per proses direset) | linear, tanpa kontensi |
+| Lintas proses (penghitung per proses di-reset) | linear, tanpa kontensi |
 
-Generator bersifat stateless dari sudut pandang pemanggil — tidak ada
-kontensi kunci antarpanggilan.
+Generator ini bersifat stateless dari sudut pandang pemanggil — tidak ada
+kontensi lock di antara pemanggilan.
 
-## Di mana digunakan dalam stack {#where-its-used-in-the-stack}
+## Di mana cuid digunakan dalam stack {#where-its-used-in-the-stack}
 
 - **`titan-database`** — default untuk primary key repositori.
 - **Omnitron** — ID permintaan internal, ID proses, ID eksekusi.
@@ -160,4 +160,4 @@ kontensi kunci antarpanggilan.
 - [common](./common.md) — utilitas terkait (predikat, promise, …)
 - [titan-database](../titan/modules/database.mdx) — kasus penggunaan utama untuk cuid
 - [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) —
-  alternatif kriptografis ketika ketahanan terhadap kolisi saja tidak cukup
+  alternatif kriptografis ketika ketahanan benturan saja tidak cukup

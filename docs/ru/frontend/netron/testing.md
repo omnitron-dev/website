@@ -3,17 +3,15 @@ sidebar_position: 10
 id: "ru/frontend/netron/testing"
 slug: "/ru/docs/frontend/netron/testing"
 title: "Тестирование"
-description: "TestNetronProvider, паттерны интеграционного тестирования и детерминированные фикстуры."
+description: "TestNetronProvider, паттерны интеграционного тестирования, детерминированные фикстуры."
 locale: "ru"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "239d51edac2924f8"
+canonicalSha256: "68d7181aa4b402dd"
 ---
 
 # Тестирование {#testing}
 
-netron-react включает утилиты для тестирования (в
-`@omnitron-dev/netron-react/test`), которые позволяют запускать и
-проверять компоненты без реального бэкенда.
+netron-react поставляется со встроенными утилитами тестирования (в `@omnitron-dev/netron-react/test`), которые позволяют проверять компоненты без реального бэкенда.
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -37,26 +35,18 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-Никакого реального транспорта — `TestNetronProvider` создаёт тестовый
-клиент (через `createTestClient`), метод `invoke` которого
-перехватывается массивом `mocks`. Хуки ведут себя точно так же
-(`useQuery`, `useMutation`, `useService`).
+Никакого реального транспорта — `TestNetronProvider` создаёт тестовый клиент (через `createTestClient`), вызовы `invoke` которого перехватываются массивом `mocks`. Хуки ведут себя точно так же (`useQuery`, `useMutation`, `useService`).
 
-Каждая запись мока имеет тип `MockResponse`: `{ service, method,
-response?, error?, delay? }`. Укажите `error`, чтобы соответствующий
-вызов отклонялся с ошибкой, и `delay` для имитации задержки.
+Каждая запись мока представляет собой `MockResponse`: `{ service, method, response?, error?, delay? }`. Передайте `error`, чтобы соответствующий вызов отклонялся с ошибкой, и `delay`, чтобы сымитировать задержку.
 
 ## Пользовательские ответы моков {#custom-mock-responses}
 
-Каждая запись в `mocks` возвращает **статический** `response` для
-одного `service.method`. Чтобы ветвить логику в зависимости от
-аргументов, переопределите `invoke` клиента — это обычный метод.
-`createMockService` создаёт объект с асинхронными реализациями
-методов, к которым можно перенаправлять вызовы:
+Каждая запись в `mocks` возвращает **статический** `response` для одного `service.method`. Чтобы ветвить ответы в зависимости от аргументов, переопределите метод `invoke` клиента — это обычный метод. `createMockService` создаёт объект с асинхронными реализациями методов, на которые можно перенаправлять вызовы:
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
   from '@omnitron-dev/netron-react/test';
+import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
 
 const usersMock = createMockService<UserService>({
   getUser: async (id: string) => {
@@ -80,13 +70,9 @@ render(
 );
 ```
 
-`createMockService(implementations)` возвращает обычный объект с
-асинхронными методами. Он **не** подключается к провайдеру
-автоматически — перенаправляйте на него вызовы через `invoke`, как
-показано выше (или передавайте реализации на базе `vi.fn()`, чтобы
-проверять вызовы).
+`createMockService(implementations)` возвращает обычный объект с асинхронными методами. Он **не** подключается к провайдеру автоматически — направляйте к нему вызовы через `invoke`, как показано выше (или передавайте реализации `vi.fn()`, чтобы проверять вызовы в тестах).
 
-## Имитация задержки {#mock-latency}
+## Имитация задержки моков {#mock-latency}
 
 ```tsx
 render(
@@ -102,17 +88,11 @@ render(
 );
 ```
 
-Параметр `delay` для конкретного мока (или `testConfig.defaultDelay`)
-позволяет проверять промежуточные состояния загрузки до получения
-ответа.
+Параметр `delay` для отдельного мока (или `testConfig.defaultDelay`) позволяет проверять промежуточные состояния загрузки до получения ответа.
 
-## Тесты с несколькими бэкендами {#multi-backend-tests}
+## Тестирование с несколькими бэкендами {#multi-backend-tests}
 
-Для приложений с несколькими бэкендами создайте
-`MultiBackendProvider` вокруг мокового мультибэкенд-клиента в
-настройках тестов — тестовые утилиты ориентированы на сценарий с
-одним клиентом, а мультибэкенд-хуки (`useBackendService`, …) читают
-данные из любого переданного вами `<MultiBackendProvider>`.
+Для приложений с несколькими бэкендами оберните мок мультибэкенд-клиента в `MultiBackendProvider` при настройке тестов — утилиты тестирования ориентированы на сценарий с одним клиентом, а мультибэкенд-хуки (`useBackendService`, …) читают данные из того `<MultiBackendProvider>`, который вы передадите.
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -124,9 +104,7 @@ render(
 );
 ```
 
-См. [Несколько бэкендов](./multi-backend.md) для ознакомления с
-продакшен-API `MultiBackendProvider`, которому должен соответствовать
-моковый клиент.
+Обратитесь к разделу [Несколько бэкендов](./multi-backend.md), чтобы ознакомиться с продакшен-API `MultiBackendProvider`, которому должен соответствовать мок-клиент.
 
 ## Управление кэшем в тестах {#cache-control-in-tests}
 
@@ -136,20 +114,21 @@ import { createTestClient, TestNetronProvider }
 
 const client = createTestClient({
   mocks:  [{ service: 'users', method: 'getUser', response: user }],
-  config: { cache: { staleTime: 0, cacheTime: 0 } },   // disable cache for predictability
+  config: { defaults: { staleTime: 0, cacheTime: 0 } },   // disable cache for predictability
 });
 
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` создаёт клиент; настройки кэша передаются
-через `config`. При `staleTime: 0` каждое монтирование выполняет
-повторный запрос — это удобно для проверок вида «запрос выполнен
-N раз» без неожиданностей со стороны кэширования.
+`createTestClient(config?)` создаёт клиент; передавайте значения по умолчанию для запросов, такие как `staleTime` и `cacheTime`, внутри `config.defaults` (а не `config.cache`, который задаёт ограничения ёмкости вроде `maxEntries`, `maxConcurrent` и `maxQueued`). При `staleTime: 0` каждое монтирование выполняет повторный запрос — это удобно для проверок вида «запрос выполнен N раз» без неожиданностей со стороны кэша.
 
 ## Состояния загрузки и ошибок {#loading--error-states}
 
 ```tsx
+import { render, screen } from '@testing-library/react';
+import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
+import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+
 it('shows skeleton while loading', async () => {
   render(
     <TestNetronProvider
@@ -185,11 +164,9 @@ it('shows error on failure', async () => {
 });
 ```
 
-## Проверка мутаций {#mutation-assertions}
+## Проверки мутаций {#mutation-assertions}
 
-Установите шпион на метод `invoke` клиента, чтобы убедиться, что
-мутация вызвалась с правильными аргументами — прокси вызывает
-`invoke(service, method, args)`:
+Установите шпиона (spy) на метод `invoke` клиента, чтобы убедиться, что мутация была вызвана с нужными аргументами — прокси вызывает `invoke(service, method, args)`:
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -214,14 +191,11 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` предоставляет `isLoading` во время выполнения мутации
-(а также `isSuccess` / `isError` / `data`).
+`useMutation` предоставляет `isLoading` во время выполнения мутации (а также `isSuccess` / `isError` / `data`).
 
-## Тестирование Suspense и предохранителей {#suspense--error-boundary-tests}
+## Тесты Suspense и предохранителей ошибок {#suspense--error-boundary-tests}
 
-Suspense включается опцией `suspense: true` в `useQuery` — она
-заставляет хук передавать выполняемый запрос ближайшему `<Suspense>`,
-а ошибки пробрасывать ближайшему предохранителю (error boundary):
+Режим Suspense включается опцией `suspense: true` в `useQuery` — при этом хук пробрасывает выполняющийся запрос ближайшему `<Suspense>`, а ошибки передаёт ближайшему предохранителю (error boundary):
 
 ```tsx
 it('falls back to error boundary on render error', () => {
@@ -246,8 +220,7 @@ it('falls back to error boundary on render error', () => {
 
 ## Интеграционные тесты с реальным бэкендом {#integration-tests-against-a-real-backend}
 
-Для большей уверенности направьте тесты на запущенный dev-сервер
-Titan:
+Для большей уверенности направьте тесты на запущенный dev-сервер Titan:
 
 ```tsx
 import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
@@ -281,58 +254,47 @@ omnitron stack stop my-project test
 
 ## Детерминированные часы {#deterministic-clock}
 
-Для поведения, зависящего от времени (`refetchInterval`, повторные
-попытки, debounce):
+Для поведения, зависящего от времени (`refetchInterval`, повторные попытки, debounce):
 
 ```tsx
 import { render, screen } from '@testing-library/react';
-import { createTestClient, advanceTimersAndFlush }
+import { createTestClient, TestNetronProvider }
   from '@omnitron-dev/netron-react/test';
 
 vi.useFakeTimers();
 
 const client = createTestClient({ /* ... */ });
-render(<NetronProvider client={client}><Polling /></NetronProvider>);
+render(<TestNetronProvider client={client}><Polling /></TestNetronProvider>);
 
-await screen.findByText('initial');
+await vi.waitFor(() => expect(screen.getByText('initial')).toBeInTheDocument());
 
-await advanceTimersAndFlush(30_000);    // trigger refetch interval + flush microtasks
+// Use Vitest's async timer advancement under fake timers — the package helper
+// `advanceTimersAndFlush` awaits a real `setTimeout(resolve, 0)`, which stalls
+// when `setTimeout` itself is faked.
+await vi.advanceTimersByTimeAsync(30_000);
 
-await screen.findByText('refreshed');
+await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument());
 
 vi.useRealTimers();
 ```
 
-`advanceTimersAndFlush(ms)` переводит фиктивные таймеры vitest вперёд
-и сбрасывает ожидающие микрозадачи; `nextTick()` ожидает один тик.
+Когда включён `vi.useFakeTimers()`, отдавайте предпочтение `vi.advanceTimersByTimeAsync(ms)` (устаревшие вспомогательные функции `advanceTimersAndFlush(ms)` и `nextTick()` ожидают `setTimeout(..., 0)` и зависают, если `setTimeout` замокан; аналогично, `waitForQuery(timeout)` представляет собой фиксированную задержку таймера, а не функцию опроса, поэтому для проверок используйте `waitFor` / `findBy*` из Testing Library).
 
 ## Лучшие практики {#best-practices}
 
-- **Определяйте моки на уровне тестового файла**, а не глобально.
-  Общие моки между тестами создают зависимости от порядка их
-  выполнения.
-- **Сбрасывайте моки** (`vi.clearAllMocks()`) в `beforeEach`, если
-  переиспользуете их между блоками `it`.
-- **Проверяйте и вызовы, и UI**. Сам факт вызова мока не является
-  доказательством — важен результат, видимый пользователю.
+- **Настраивайте моки на уровне тестового файла**, а не глобально. Общие моки между тестами создают зависимость от порядка выполнения.
+- **Сбрасывайте моки** (`vi.clearAllMocks()`) в `beforeEach`, если используете их совместно в нескольких блоках `it`.
+- **Проверяйте вызовы и UI**. Самого факта вызова мока недостаточно — важен видимый пользователю результат.
 - **`staleTime: 0`** в тестах для предсказуемости.
-- **Один тест на одно поведение**, а не на метод. «Показывает
-  загрузку, затем данные» и «показывает ошибку при сбое» — это два
-  разных теста.
-- **Интеграционные тесты** для критического основного сценария;
-  модульные тесты с моками для граничных случаев.
+- **Один тест на одно поведение**, а не на один метод. «Показывает загрузку, затем данные» и «показывает ошибку при сбое» — это два разных теста.
+- **Интеграционные тесты** — для критически важного основного сценария; модульные тесты с моками — для граничных случаев.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Прямое мокирование `fetch`.** Обходит логику клиента; используйте
-  `TestNetronProvider`.
-- **Устаревшие моки, разделяемые между тестами.** Утечки состояния и
-  загадочные сбои.
-- **Тестирование деталей реализации.** Проверка «вызывает `cache.set`»
-  хрупкая; проверка «показывает обновлённое значение» надёжна.
-- **Реальный бэкенд в модульных тестах.** Медленно, нестабильно,
-  сложно заполнять данными — оставьте его для набора интеграционных
-  тестов.
+- **Прямое мокирование `fetch`.** Обходит логику клиента — используйте `TestNetronProvider`.
+- **Устаревшие моки, разделяемые между тестами.** Приводят к утечкам состояния и загадочным падениям.
+- **Тестирование деталей реализации.** Проверка «вызывает `cache.set`» хрупка, тогда как «отображает обновлённое значение» надёжна.
+- **Реальный бэкенд в модульных тестах.** Это медленно, нестабильно и сложно в подготовке данных — оставьте его для набора интеграционных тестов.
 
 ## Смотрите также {#see-also}
 

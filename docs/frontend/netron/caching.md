@@ -49,7 +49,8 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 | `refetchOnMount` | `true` | Refetch when a component mounts subscribing to this key |
 | `refetchOnWindowFocus` | `true` | Refetch when tab regains focus |
 | `refetchOnReconnect` | `true` | Refetch when WS / network reconnects |
-| `refetchInterval` | `false` | Periodic refetch in ms |
+| `refetchInterval` | `false` | Periodic refetch in ms (skips in-flight keys and invalid/`> 2_147_483_647` ms values) |
+| `refetchIntervalInBackground` | `false` | Continue interval polling while the tab is hidden (`document.hidden`) |
 | `enabled` | `true` | Skip the query when `false` |
 | `placeholderData` | — | Initial value before first fetch |
 | `select` | — | Transform `data` per subscription |
@@ -111,10 +112,12 @@ low-level read/write methods live on the **QueryCache**
 | `getQueryCache().get(key)` | cache | Read cached data without subscribing |
 | `getQueryCache().set(key, data)` | cache | Write to cache directly and supersede in-flight reads for that key |
 | `getQueryCache().setError(key, error)` | cache | Record an explicit error state on the query entry |
+| `getQueryCache().getReadStats()` | cache | Aggregate read admission counters (`active`, `queued`, `peak`, `peakQueued`, `started`, `joined`, `rejected`, `cancelled`, `retries`) — no keys, users or payloads |
 | `invalidateQueries(filters)` | client | Mark matching regular and infinite queries stale while keeping cached values visible; active subscribers refetch (infinite queries refresh retained pages in order and commit together) |
 | `removeQueries(filters)` | client | Drop from cache |
 | `cancelQueries(filters)` | client | Abort in-flight queries matching filter |
-| `prefetchQuery(key, fetcher)` | client | Warm cache without rendering |
+| `prefetchQuery(key, (signal) => ..., opts?)` | client | Warm cache without rendering; joins an already-pending read even when the queue is full, otherwise skips without allocating cache state when saturated |
+| `resetQueryScope()` | client | Increment the query scope revision (`getQueryScopeRevision()`), clear query + mutation caches and notify providers |
 | `clear()` | client | Drop everything |
 
 Direct writes (`set`) and invalidation supersede in-flight reads and signal
@@ -143,16 +146,70 @@ client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { cod
 repopulate it, and observers ignore `initialData` and `placeholderData` while
 the refusal is cached until a subsequent successful read or explicit write.
 
-Changing authentication credentials on an existing transport still does not
-automatically partition `QueryCache`. To prevent one account's or role's cached
-reads from appearing after switching users or revoking access:
+From Omnitron 0.4.42, `NetronReactClient` automatically watches its configured
+`AuthenticationClient` through `watchAuthScope` (using a `WeakRef` so the client
+is not retained in memory) and resets the query and mutation caches whenever the
+authenticated scope changes (user ID, session ID, roles, permissions, scopes,
+token type/issuer/audience, opaque tokens, or non-empty context metadata).
+Ordinary token refreshes that preserve the same verified scope keep the cache
+intact.
 
-- Include the active account or permission scope in the query key when cached
-  views can survive an identity change.
-- Disable `keepPreviousData` across workspace or authorization boundaries.
-- Call `client.clear()`, construct a fresh `NetronReactClient`, or remount
-  `NetronProvider` / `MultiBackendProvider` with a new React `key` on sign-out
-  or account switch.
+When your application switches an authorization boundary outside the auth token
+itself (for example an active workspace, tenant or organization), reset the
+cache scope explicitly without dropping transport connections:
+
+- Call `client.resetQueryScope()` on a single-backend `NetronReactClient`
+  (`<NetronProvider>` keys its context subtree by `getQueryScopeRevision()` so
+  observers remount cleanly while transport ownership stays outside the keyed
+  boundary).
+- Pass an opaque `cacheScope` prop (a tenant/org/permission revision, never a
+  token) to `<MultiBackendProvider cacheScope={scopeRevision}>`.
+- Include the active workspace or tenant in the query key and disable
+  `keepPreviousData` when crossing authorization boundaries.
+
+### Bounded shared reads and cancellation {#bounded-shared-reads-and-cancellation}
+
+Each `QueryCache` enforces a per-cache `QueryScheduler` after query-key
+coalescing and before RPC dispatch. Configure limits via `QueryLimits` on
+`NetronReactClient` (`cache: { maxConcurrent, maxQueued }`) or
+`<MultiBackendProvider cacheOptions={{ maxConcurrent, maxQueued }}>`:
+
+```typescript
+import {
+  NetronReactClient,
+  QueryCapacityError,
+  type QueryLimits,
+} from '@omnitron-dev/netron-react';
+
+const limits: QueryLimits = {
+  maxConcurrent: 16, // default 16 (safe integer >= 1)
+  maxQueued: 256,    // default 256 (safe integer >= 0; 0 rejects immediately when busy)
+};
+
+const client = new NetronReactClient({
+  url: 'https://api.example.com',
+  transport: 'http',
+  cache: limits,
+});
+
+try {
+  // Inspect aggregate admission counters without exposing keys or user data:
+  const stats = client.getQueryCache().getReadStats();
+  console.log(stats.active, stats.queued, stats.joined, stats.rejected);
+} catch (error) {
+  if (error instanceof QueryCapacityError) {
+    // `retryable === false` — distinct reads exceeded maxConcurrent + maxQueued
+  }
+}
+```
+
+Invalid limits throw `RangeError`. Distinct reads beyond the FIFO queue reject
+with `QueryCapacityError` (`retryable === false`), while retries hold the same
+admission slot. `QueryCache` also tracks active enabled readers separately from
+passive listeners: when the last enabled observer unmounts or disables, a
+non-retained background read aborts after a microtask (preserving React
+StrictMode and sibling re-subscription). Explicit `refetch()`,
+`prefetchQuery()`, and `suspense: true` fetches stay retained across unmount.
 
 To patch a cached value functionally, read-then-set:
 
@@ -299,7 +356,7 @@ function ProjectLink({ id }: { id: string }) {
       onMouseEnter={() => {
         client.prefetchQuery(
           ['projects', 'getProject', id],
-          () => projects.getProject.call(id),
+          (signal) => client.invoke('projects', 'getProject', [id], { signal }),
         );
       }}
     >
@@ -310,7 +367,10 @@ function ProjectLink({ id }: { id: string }) {
 ```
 
 When the user hovers a link, prefetch the target's data so the
-destination renders instantly.
+destination renders instantly. The `fetcher` receives an `AbortSignal`;
+`prefetchQuery` joins an already-pending read for the same key even if the read
+queue is full, and otherwise skips without allocating cache state (incrementing
+`getReadStats().rejected`) when capacity is saturated.
 
 ## Cache stats {#cache-stats}
 

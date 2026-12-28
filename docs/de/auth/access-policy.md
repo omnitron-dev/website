@@ -2,20 +2,21 @@
 id: "de/auth/access-policy"
 slug: "/de/docs/auth/access-policy"
 title: "Gemeinsame Zugriffsrichtlinie"
-description: "Kleine, portable Rollen und Berechtigungen, die von Ausstellern, Servern und Schnittstellen gemeinsam genutzt werden."
+description: "Kompakte, portable Rollen und Berechtigungen, die von Ausstellern, Servern und Oberflächen gemeinsam genutzt werden."
 locale: "de"
 canonicalId: "auth/access-policy"
-canonicalSha256: "d0a2dde153e8d4b2"
+canonicalSha256: "b823d8583659c913"
 ---
 
 # Gemeinsame Zugriffsrichtlinie {#shared-access-policy}
 
-`@omnitron-dev/access` ist der implementierte, abhängigkeitsfreie Policy-Kern. Er läuft
-in Browsern, auf Servern und in Workern. Nutzen Sie Ihr eigenes Rollenvokabular und Ihren eigenen Berechtigungskatalog
-oder importieren Sie das optionale Plattform-Preset. Authentifizierung, Persistenz,
-Ressourceneigentümerschaft und Infrastruktur bleiben davon unabhängige Entscheidungen.
+`@omnitron-dev/access` ist der implementierte, abhängigkeitsfreie Richtlinienkern. Er läuft
+in Browsern, auf Servern und in Workern. Verwenden Sie Ihr eigenes Rollenvokabular und Ihren
+eigenen Berechtigungskatalog, oder importieren Sie die optionale Plattform-Voreinstellung.
+Authentifizierung, Persistenz, Ressourceneigentum und Infrastruktur bleiben eigenständige
+Entscheidungen.
 
-Installieren Sie das Paket aus der [Omnitron-Paketregistry](../getting-started/package-registry.md):
+Installieren Sie das Paket über die [Omnitron-Paketregistrierung](../getting-started/package-registry.md):
 
 ```bash
 pnpm add @omnitron-dev/access
@@ -28,14 +29,15 @@ pnpm add @omnitron-dev/access
 | `@omnitron-dev/access` | Rollen-Factory und Berechtigungsprimitive |
 | `@omnitron-dev/access/roles` | `createRoleHierarchy`, `RoleDefinition`, `RoleHierarchy` |
 | `@omnitron-dev/access/permissions` | Abgleich, kompilierte Prüfungen, Katalog-Hilfsfunktionen und Typen |
-| `@omnitron-dev/access/platform` | Optionales Preset `user` → `superadmin` |
+| `@omnitron-dev/access/platform` | Optionale Voreinstellung `user` → `superadmin` |
 | `@omnitron-dev/access/session-policy` | `evaluateSessionPolicy`, `SessionPolicy`, `SessionFacts`, `SessionPolicyDecision` |
-| `@omnitron-dev/titan-auth/access` | Kompatibilitätsfassade für den Kern und das Plattform-Preset |
+| `@omnitron-dev/titan-auth/access` | Kompatibilitätsfassade für den Kern und die Plattform-Voreinstellung |
 
-Das Paket liefert ESM und Typdeklarationen mit `sideEffects: false`. Es importiert keine
-Node-Built-ins, keine JWT-Bibliothek, keinen Titan-Container, kein React und keinen Netzwerk-Client. Sowohl spezifische
-Subpath-Importe als auch ein benannter Import aus dem Root unterstützen Tree Shaking. Der Import von
-Berechtigungs-Hilfsfunktionen konstruiert die Plattformhierarchie nicht.
+Das Paket wird als ESM samt Typdeklarationen mit `sideEffects: false` ausgeliefert. Es
+importiert weder Node-Built-ins noch eine JWT-Bibliothek, den Titan-Container, React oder
+einen Netzwerk-Client. Sowohl gezielte Subpfad-Importe als auch ein benannter Import vom
+Paketstamm unterstützen Tree-Shaking. Der Import von Berechtigungs-Hilfsfunktionen
+konstruiert nicht die Plattform-Hierarchie.
 
 ## Eine Rollenrichtlinie definieren {#define-a-role-policy}
 
@@ -59,11 +61,12 @@ rolePolicy.assignableRolesFor(['owner'], ['reader', 'editor', 'owner']);
 
 Rang und Vererbung beantworten unterschiedliche Fragen. `level` ordnet Sichtbarkeit,
 Moderation und Zuweisung. `inherits` fügt explizit Fähigkeiten hinzu. Ein Reviewer
-hat einen höheren Rang als ein Author, erbt jedoch nicht die Autorenschaft. Gleichrangige
-Research- und Customer-Rollen können unabhängig voneinander bleiben. Die Vererbung muss azyklisch sein;
-unbekannte Elternrollen, ungültige Ränge und leere Definitionen schlagen bereits bei der Konstruktion fehl.
+hat einen höheren Rang als ein Autor, erbt aber nicht die Autorenschaft. Ranggleiche
+Forschungs- und Kundenrollen können unabhängig bleiben. Die Vererbung muss azyklisch sein;
+unbekannte übergeordnete Rollen, ungültige Ränge und leere Definitionen schlagen bereits
+bei der Konstruktion fehl.
 
-Definitionen werden kopiert und Erweiterungen vorberechnet. Zurückgegebene Arrays können
+Definitionen werden kopiert und Expansionen vorab berechnet. Zurückgegebene Arrays können
 die Richtlinie nicht verändern. Unabhängige Anwendungen können Rollennamen ohne globale
 Konfiguration oder gemeinsamen Zustand wiederverwenden.
 
@@ -71,17 +74,18 @@ Konfiguration oder gemeinsamen Zustand wiederverwenden.
 | --- | --- |
 | `rolePriority(role)` | Bekannter Rang; `-1` für unbekannt, null oder undefined |
 | `effectiveLevel(roles)` | Höchster erkannter Rang; `-1`, wenn keiner existiert |
-| `canSeeRole(actorRoles, targetRole)` | Bekannte Zielrolle auf oder unter dem Rang des Akteurs |
-| `canModerateRole(actorRoles, targetRole)` | Bekannte Zielrolle strikt unter dem Rang des Akteurs |
+| `canSeeRole(actorRoles, targetRole)` | Bekanntes Ziel auf oder unter dem Rang des Akteurs |
+| `canModerateRole(actorRoles, targetRole)` | Bekanntes Ziel strikt unter dem Rang des Akteurs |
 | `visibleRolesFor(actorRoles, candidates)` | Filtert Kandidaten anhand der Sichtbarkeit |
 | `assignableRolesFor(actorRoles, candidates, currentRole?)` | Bekannte, zuweisbare Kandidaten innerhalb des Rangs; schließt die übergebene aktuelle Rolle aus |
-| `expandRoles(role)` / `expandRoleSet(roles)` | Stabile, deduplizierte Vererbungserweiterung |
-| `priorities` | Eingefrorenes, prototypfreies Lookup für Adapter wie etwa die SQL-Generierung |
+| `expandRoles(role)` / `expandRoleSet(roles)` | Stabile, deduplizierte Vererbungsexpansion |
+| `priorities` | Eingefrorene, prototypfreie Nachschlagetabelle für Adapter wie die SQL-Generierung |
 
 Unbekannte Rollen werden niemals zu Sichtbarkeits-, Moderations- oder Zuweisungszielen.
-Die Erweiterung bewahrt unbekannte Claims für Anwendungen mit unabhängigen Rollen;
-das Beibehalten eines Strings begründet jedoch keine Berechtigung. Authentifizieren Sie den Principal,
-bevor Sie die Richtlinie aufrufen, und validieren Sie persistierte Berechtigungszuweisungen gegen Ihren Katalog.
+Die Expansion behält unbekannte Claims für Anwendungen mit unabhängigen Rollen bei;
+das Beibehalten einer Zeichenkette begründet jedoch keine Berechtigung. Authentifizieren
+Sie den Principal vor dem Aufruf der Richtlinie und validieren Sie persistierte Zuweisungen
+gegen Ihren Katalog.
 
 ## Einen Berechtigungskatalog teilen {#share-a-permission-catalog}
 
@@ -106,13 +110,13 @@ resolvePermissions(['workspace.documents.*'], catalog, 'explicit');
 
 `PermissionDefinition<Scope>` bewahrt das Scope-Vokabular einer Anwendung.
 `domain`, `category`, `label`, `description` und `risk` unterstützen administrative
-Oberflächen; sie verändern den Abgleich nicht. Schränken Sie den Katalog vor der Validierung
-einer neuen Berechtigungszuweisung auf den relevanten Scope ein. `*` wird vom Validator akzeptiert;
-setzen Sie daher separat durch, wer diesen Wildcard delegieren darf.
+Oberflächen; sie verändern den Abgleich nicht. Schränken Sie den Katalog vor der
+Validierung einer neuen Zuweisung auf den jeweiligen Scope ein. `*` wird vom Validator
+akzeptiert; legen Sie daher separat fest, wer diesen Wildcard-Wert delegieren darf.
 
-## Abgleichsemantik explizit auswählen {#select-matching-semantics-explicitly}
+## Abgleichsemantik explizit wählen {#select-matching-semantics-explicitly}
 
-| Gewährt → erforderlich | `explicit` | `hierarchical` (Standard) |
+| Zuweisung → erforderlich | `explicit` | `hierarchical` (Standard) |
 | --- | --- | --- |
 | `documents.read` → `documents.read` | true | true |
 | `documents` → `documents.read` | false | true |
@@ -123,48 +127,58 @@ setzen Sie daher separat durch, wer diesen Wildcard delegieren darf.
 | `research` → `research:read` | false | false |
 | `*` → beliebiger Schlüssel | true | true |
 
-Punkte definieren die Hierarchie; Doppelpunkte sind literale Zeichen. Es gibt keine allgemeine Glob-
-oder Regex-Sprache. Nur ein vollständiges `*` und das Suffix `.*` besitzen Wildcard-Bedeutung.
-Bevorzugen Sie validierte, nicht leere konkrete Schlüssel im Katalog einer Anwendung.
+Punkte definieren die Hierarchie; Doppelpunkte sind literale Zeichen. Es gibt keine
+allgemeine Glob- oder Regex-Sprache. Nur ein vollständiges `*` und das Suffix `.*` haben
+Wildcard-Bedeutung. Bevorzugen Sie validierte, nicht-leere konkrete Schlüssel im Katalog
+einer Anwendung.
 
-`permissionGrants` vergleicht eine einzelne Zuweisung. `hasPermission` durchsucht eine Liste nach einem
-erforderlichen Schlüssel. `createPermissionChecker` erstellt einmalig einen Snapshot der Zuweisungen, verwendet einen exakten Set-Abgleich
-und prüft die Punktgrenzen des erforderlichen Schlüssels. Wiederholte Prüfungen
-durchlaufen daher nicht jede Zuweisung erneut. Erstellen Sie den Checker nach Änderungen am Principal oder an den Zuweisungen neu;
-halten Sie keinen globalen Checker über Requests hinweg vor.
+`permissionGrants` vergleicht eine einzelne Zuweisung. `hasPermission` durchsucht eine
+Liste nach einem erforderlichen Schlüssel. `createPermissionChecker` erstellt einmalig einen
+Snapshot der Zuweisungen, verwendet exakte Set-Lookups und prüft die Punktgrenzen des
+erforderlichen Schlüssels. Wiederholte Prüfungen durchsuchen daher nicht jedes Mal alle
+Zuweisungen. Erstellen Sie den Checker nach einer Änderung von Principal oder Zuweisungen
+neu; halten Sie keinen globalen Checker über Requests hinweg vor.
 
-`hasAllPermissions` und `hasAnyPermission` kompilieren einmal pro Aufruf. Leere Anforderungen
-erfüllen All-of-Prüfungen und schlagen bei Any-of-Prüfungen fehl. `resolvePermissions` gibt erkannte effektive
-Schlüssel in Katalogreihenfolge zurück. `expandWildcards` ist eine Kompatibilitäts-Hilfsfunktion: Sie erweitert
-Wildcards, behält aber konkrete Zuweisungen unverändert bei, einschließlich nicht registrierter Schlüssel.
+`hasAllPermissions` und `hasAnyPermission` kompilieren einmal pro Aufruf. Leere
+Anforderungen erfüllen All-of-Prüfungen und scheitern bei Any-of-Prüfungen.
+`resolvePermissions` liefert erkannte effektive Schlüssel in Katalogreihenfolge.
+`expandWildcards` ist eine Kompatibilitäts-Hilfsfunktion: Sie expandiert Wildcards, behält
+aber konkrete Zuweisungen wortgetreu bei, einschließlich nicht registrierter Schlüssel.
 
 ## Authentifizierung und Durchsetzung kombinieren {#compose-authentication-and-enforcement}
 
-- Laden Sie bei opaken Sitzungen das Konto und die Berechtigungszuweisungen aus Ihrem Session-Adapter
-  und werten Sie anschließend die reine Richtlinie aus. JWT und Titan Auth sind nicht erforderlich.
-- Übergeben Sie beim [Shared-Session-Preset](../titan/modules/shared-session.md)
-  `roleExpander: rolePolicy.expandRoleSet`. Verwenden Sie bei Token-Ausstellung und -Verifizierung dieselbe Definition.
-  Belassen Sie Aussteller, Session-Namespace und Widerrufsrichtlinie im Authentifizierungs-Adapter.
-- Beim `@Auth`-Gate von Netron bleibt der Berechtigungsabgleich **explicit**. Die vorhandenen
-  Hilfsfunktionen delegieren nun an diesen Kern, ohne diesen Transportvertrag zu ändern.
-- Verwenden Sie in einer UI denselben Katalog und Matcher, um zu entscheiden, welche Aktionen angezeigt werden.
-  Jede Mutation erfordert weiterhin eine serverseitige Entscheidung gegen die aktuelle Autorität.
+- Bei opaken Sessions laden Sie Konto und Zuweisungen aus Ihrem Session-Adapter und
+  werten anschließend die reine Richtlinie aus. JWT und Titan Auth sind nicht erforderlich.
+- Bei der [Shared-Session-Voreinstellung](../titan/modules/shared-session.md) übergeben Sie
+  `roleExpander: rolePolicy.expandRoleSet`. Verwenden Sie bei Token-Ausstellung und
+  -Verifizierung dieselbe Definition. Belassen Sie Aussteller, Session-Namespace und
+  Widerrufsrichtlinie im Authentifizierungsadapter.
+- Beim `@Auth`-Gate von Netron bleibt der Berechtigungsabgleich **explicit**. Seine
+  bestehenden Hilfsfunktionen delegieren nun an diesen Kern, ohne diesen Transportvertrag
+  zu verändern.
+- Verwenden Sie in einer UI denselben Katalog und Matcher, um zu entscheiden, welche
+  Aktionen angezeigt werden. Jede Mutation erfordert dennoch eine serverseitige Entscheidung
+  gegen die aktuelle Berechtigung.
 
-Prüfen Sie vor der Zuweisung einer Rolle, ob der Akteur die aktuelle Rolle des Ziels moderieren darf,
-validieren Sie die angeforderte Rolle gegen die zulässigen Optionen und setzen Sie
-Regeln für Selbstbearbeitung und Mandantentrennung durch. Die Auswahlmöglichkeiten eines Dropdowns allein sind kein Zugriffsschutz.
-Lehnen Sie bei der SQL-Filterung unbekannte Zielränge vor dem Level-Vergleich ab: `-1 <= 3`
-allein würde fälschlicherweise unbekannte Rollen preisgeben. Verweigern Sie bei einem Fehler beim Richtlinien-Lookup den
-Zugriff; eine leere Ausschlussliste wirkt wie eine uneingeschränkte Freigabe.
+Prüfen Sie vor der Zuweisung einer Rolle, ob der Akteur die aktuelle Rolle des Ziels
+moderieren darf, validieren Sie die angeforderte Rolle gegen die zulässigen Optionen und
+setzen Sie Regeln für Selbstbearbeitung und Mandanten durch. Die Auswahlmöglichkeiten eines
+Dropdowns allein sind kein Zugriffsschutz. Lehnen Sie beim SQL-Filtern unbekannte
+Zielränge vor dem Vergleich der Stufen ab: `-1 <= 3` allein würde unbekannte Rollen
+fälschlicherweise offenlegen. Verweigern Sie bei einem Fehler beim Nachschlagen der
+Richtlinie den Zugriff; eine leere Ausschlussliste entspricht einer uneingeschränkten
+Freigabe.
 
-Dienstidentitäten sind vom Rang menschlicher Rollen getrennt. Ein Claim namens
-`service_role` authentifiziert für sich genommen keine Maschine und umgeht keine Ressourcenrichtlinie.
-Nur eine vertrauenswürdige Authentifizierungsgrenze kann diese Identität feststellen.
+Dienstidentitäten sind vom menschlichen Rollenrang getrennt. Ein Claim namens
+`service_role` authentifiziert für sich genommen weder eine Maschine noch umgeht er die
+Ressourcenrichtlinie. Nur eine vertrauenswürdige Authentifizierungsgrenze kann diese
+Identität etablieren.
 
-## Bedingungen der Sitzungsrichtlinie auswerten {#evaluate-session-policy}
+## Einschränkungen von Session-Richtlinien auswerten {#evaluate-session-policy}
 
 Verwenden Sie `@omnitron-dev/access/session-policy`, um transport- und
-speicherunabhängige Einschränkungen für eine bereits authentifizierte Sitzung durchzusetzen:
+speicherunabhängige Einschränkungen für eine bereits authentifizierte Session
+durchzusetzen:
 
 ```typescript
 import {
@@ -190,43 +204,46 @@ const decision = evaluateSessionPolicy(policy, facts);
 // { allowed: true } or { allowed: false, reason: 'invalid_policy' | 'mfa_required' | 'session_expired' | 'outside_time_window' }
 ```
 
-`evaluateSessionPolicy` verhält sich fail-closed bei unbekannten Schlüsseln, ungültigen Zeitdauern,
+`evaluateSessionPolicy` schlägt bei unbekannten Schlüsseln, ungültigen Zeitdauern,
 fehlerhaften Zeitfenstern (bis zu 64 Zeitfenster, gültige IANA-Zeitzonennamen) oder
-in der Zukunft liegenden `createdAt`-Zeitstempeln. Zeitfenster über Nacht (`startHour > endHour`) erstrecken sich
-von `startHour` an jedem aufgeführten Tag bis `endHour` am darauffolgenden Tag in der Zeitzone
-dieses Zeitfensters. Die Übergabe von `null` erlaubt die Sitzung explizit ohne zusätzliche
-Einschränkungen.
+in der Zukunft liegenden `createdAt`-Zeitstempeln (geprüft, sobald `maxSessionDuration`
+gesetzt ist) sicher geschlossen fehl (Fail-Closed). Zeitfenster über Nacht
+(`startHour > endHour`) erstrecken sich von `startHour` an jedem aufgeführten Tag bis
+`endHour` am darauffolgenden Tag in der Zeitzone des jeweiligen Zeitfensters. Die Übergabe
+von `null` erlaubt die Session explizit ohne zusätzliche Einschränkungen.
 
-## Optionales Plattform-Preset und Migration {#optional-platform-preset-and-migration}
+## Optionale Plattform-Voreinstellung und Migration {#optional-platform-preset-and-migration}
 
-Das Preset exportiert `PLATFORM_ROLES`, `PlatformRole`, `ROLE_PRIORITY`,
+Die Voreinstellung exportiert `PLATFORM_ROLES`, `PlatformRole`, `ROLE_PRIORITY`,
 `rolePriority`, `effectiveLevel`, `canSeeUserWithRole`,
 `canModerateUserWithRole`, `visibleRolesFor`, `assignableRolesFor`,
 `expandRoles` und `expandRoleSet`.
 
-Die Ränge lauten `user: 0`, `moderator: 1`, `security: 2`, `admin: 3`,
-`superadmin: 4`. Security erbt nur von user; admin kombiniert Moderation und
-Sicherheit. Der ausgemusterte `boss`-Claim wird aus Kompatibilitätsgründen auf `user` erweitert, besitzt aber
-keinen eigenständigen Rang und keine Zuweisbarkeit. Unbekannte Claims durchlaufen die Erweiterung,
-ohne zu zuweisbaren Plattformrollen zu werden.
+Ihre Ränge sind `user: 0`, `moderator: 1`, `security: 2`, `admin: 3`,
+`superadmin: 4`. Security erbt nur von user; admin kombiniert Moderation und Sicherheit.
+Der ausgemusterte Claim `boss` wird aus Kompatibilitätsgründen zu `user` expandiert, hat
+aber keinen eigenständigen Rang und keine Zuweisbarkeit. Unbekannte Claims durchlaufen die
+Expansion unverändert, ohne zu zuweisbaren Plattformrollen zu werden.
 
-Bestehende `titan-auth/access`-Importe werden weiterhin unterstützt. Neue gemeinsame UI-/Server-Richtlinien
-sollten `access/permissions` sowie direkt entweder `access/roles` oder
-`access/platform` importieren. Die wesentliche Verschärfung besteht darin, dass unbekannte Zielrollen
-abgelehnt werden. Bestehende gültige Plattformrollen und Berechtigungsmuster behalten
-ihr Verhalten bei. Trennen Sie bei der Migration den expliziten Modus von Netron und den hierarchischen Modus der Anwendung bewusst.
+Bestehende `titan-auth/access`-Importe bleiben weiterhin unterstützt. Neue gemeinsame
+UI-/Server-Richtlinien sollten `access/permissions` sowie entweder `access/roles` oder
+`access/platform` direkt importieren. Die wesentliche Verschärfung besteht darin, dass
+unbekannte Zielrollen abgelehnt werden. Bestehende gültige Plattformrollen und
+Berechtigungsmuster behalten ihr Verhalten bei. Behalten Sie bei der Migration den
+expliziten Modus von Netron und den hierarchischen Modus der Anwendung bewusst bei.
 
 ## Verifizierung und Build-Budget {#verification-and-build-budget}
 
 Führen Sie `pnpm --filter @omnitron-dev/access test` und
 `pnpm --filter @omnitron-dev/access check:bundle` im Quell-Workspace aus.
 Die Bundle-Prüfung kompiliert Browser-ESM, lehnt externe Runtime-Module sowie
-unerwünschte Rollen-Presets ab und erzwingt ein Budget von 8 KiB (minifiziert) pro getestetem Einstiegspunkt.
-Mit esbuild 0.28.2 ist die Permission-Checker-Fixture 328 Bytes minifiziert / 242
-Bytes gzip; die Role-Factory-Fixture beträgt 1.651 / 797 Bytes. Dabei handelt es sich um isolierte
-Fixtures, nicht um Anwendungs-Bundle-Größen oder Latenzmessungen.
+unerwünschte Rollen-Voreinstellungen ab und erzwingt ein Budget von 8 KiB minifiziert pro
+geprüftem Einstiegspunkt. Mit esbuild 0.28.2 umfasst die Permission-Checker-Fixture
+328 Bytes minifiziert / 242 Bytes gzip; die Role-Factory-Fixture umfasst 1.651 / 797 Bytes.
+Dies sind isolierte Fixtures und keine Anwendungs-Bundle-Größen oder Latenzmessungen.
 
-Die Regressions-Suite deckt unabhängige Hierarchien, Zyklen, prototypförmige
-Namen, unbekannte Rollen, unveränderliche Snapshots sowie die vollständige Übereinstimmung zwischen
-kompiliertem Abgleich und Einzelzuweisungs-Abgleich in beiden Modi ab. Tests auf Konsumentenseite müssen außerdem
-Mandanteneigentümerschaft, Token-/Session-Widerruf und Datenbankdurchsetzung abdecken.
+Die Regressionssuite deckt unabhängige Hierarchien, Zyklen, prototypförmige Namen,
+unbekannte Rollen, unveränderliche Snapshots sowie die erschöpfende Übereinstimmung
+zwischen kompiliertem Abgleich und Einzelzuweisungsabgleich in beiden Modi ab.
+Consumer-Tests müssen außerdem Mandanteneigentum, Token-/Session-Widerruf und die
+Durchsetzung in der Datenbank abdecken.

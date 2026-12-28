@@ -3,34 +3,33 @@ sidebar_position: 6
 id: "pt-br/titan/di/contextual-injection"
 slug: "/pt-br/docs/titan/di/contextual-injection"
 title: "Injeção Contextual"
-description: "Resolva diferentes provedores com base no contexto de tempo de execução — usuário atual, ambiente, feature flags, tenant."
+description: "Resolva diferentes provedores com base no contexto em tempo de execução — usuário atual, ambiente, feature flags, tenant."
 locale: "pt-br"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "63f8779fbc989251"
+canonicalSha256: "661903e4c3207400"
 ---
 
 # Injeção Contextual {#contextual-injection}
 
-A injeção contextual permite que um único token seja resolvido para
-**diferentes provedores** dependendo do contexto de tempo de execução —
-o usuário atual, o tenant ativo, o ambiente ou uma feature flag. Mesma
-dependência, implementação diferente, escolhida por requisição ou por
-escopo.
+A injeção contextual permite que um único token seja resolvido para **diferentes
+provedores** dependendo do contexto em tempo de execução — o usuário atual, o
+tenant ativo, o ambiente ou uma feature flag. Mesma dependência,
+implementação diferente, escolhida por requisição ou por escopo.
 
-Todo o subsistema fica em
+Todo o subsistema reside em
 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts).
-Ele tem quatro peças principais:
+Ele possui quatro peças principais:
 
 - **`ContextProvider`** — um conjunto chave/valor de valores de contexto
-  (`get`/`set`/`has`/…), com herança encadeada a partir do pai.
-- **`ContextManager`** — mantém o `ContextProvider` ativo
+  (`get`/`set`/`has`/…), com herança encadeada ao pai.
+- **`ContextManager`** — detém o `ContextProvider` ativo
   (isolado por fluxo assíncrono via `AsyncLocalStorage`) e o registro
   de estratégias de resolução.
 - **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }`;
   dado um array de provedores candidatos e um `ResolutionContext`, ele
   escolhe um.
 - **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }`;
-  um provedor cujo valor é calculado a partir do contexto de resolução.
+  um provedor cujo valor é computado a partir do contexto de resolução.
 
 ```typescript
 import {
@@ -52,21 +51,21 @@ import {
 } from '@omnitron-dev/titan/nexus';
 ```
 
-## Quando você precisa disso {#when-you-need-it}
+## Quando você precisa dela {#when-you-need-it}
 
-Três cenários que se reduzem a "esta dependência depende de quem está
-pedindo":
+Três cenários que se resumem a "esta dependência depende de quem
+está solicitando":
 
-1. **Multitenancy.** O tenant A usa um backend de armazenamento diferente
+1. **Multi-tenancy.** O tenant A usa um backend de armazenamento diferente
    do tenant B.
-2. **Feature flags.** Novos usuários recebem o novo processador de
-   pagamentos; usuários antigos recebem o legado.
-3. **Comportamento por função (role).** Administradores veem consultas
-   com auditoria; usuários comuns veem consultas simples.
+2. **Feature flags.** Novos usuários recebem o novo processador de pagamentos;
+   usuários antigos recebem o legado.
+3. **Comportamento por função.** Administradores veem consultas com auditoria; usuários
+   comuns veem consultas simples.
 
 Sem injeção contextual, você escreveria
 `if (tenant === 'X') { useA() } else { useB() }` em cada consumidor.
-A injeção contextual move essa decisão para o contêiner.
+A injeção contextual move essa decisão para dentro do contêiner.
 
 ## Como a resolução propaga o contexto {#how-resolution-threads-context}
 
@@ -81,41 +80,40 @@ flowchart TD
   Req --> Set --> Run --> RC --> Sel --> Resolved
 ```
 
-Dois fatos sobre esse fluxo valem ser destacados logo de início:
+Vale fixar dois fatos sobre esse fluxo logo de início:
 
-1. **Os valores de contexto ficam em um `ContextProvider`, não no
+1. **Os valores de contexto vivem em um `ContextProvider`, não no
    `ContextManager`.** `ContextManager.getCurrentContext()` retorna o
    `ContextProvider` ativo, e `get`/`set`/`has`/`delete`/`clear`/
    `keys`/`toObject`/`createChild` são todos métodos *desse* objeto
    (a interface `ContextProvider` em `nexus/context.ts`).
-2. **A seleção de estratégia é uma chamada explícita.** Uma estratégia
-   nunca é executada "automaticamente" em um simples
-   `container.resolve(token)`. O código que possui vários provedores
-   candidatos para um token chama
+2. **A seleção de estratégia é uma chamada explícita.** Uma estratégia nunca é executada
+   "automaticamente" em um `container.resolve(token)` simples. O código que
+   possui vários provedores candidatos para um token chama
    `ContextManager.selectProvider(token, providers, resolutionContext)`,
    que percorre as estratégias registradas e retorna um provedor
-   (`ContextManager.selectProvider`). O `ResolutionContext.metadata` que
-   ele lê é construído por `createResolutionContext`, que achata o
+   (`ContextManager.selectProvider`). O `ResolutionContext.metadata` que ela lê é
+   construído por `createResolutionContext`, que achata o
    `ContextProvider` atual em um objeto simples via `toObject()`
    (`createResolutionContext`).
 
 Os quatro blocos fundamentais:
 
 - **`ContextProvider`** — o conjunto chave/valor por fluxo.
-- **`ContextKey<T>`** — chave tipada para uma parte do contexto.
-- **`ResolutionStrategy`** — mapeia `(provedores candidatos, contexto) →
-  um provedor`.
-- **`ContextAwareProvider`** — um provedor cujo valor é calculado a
-  partir do contexto de resolução.
+- **`ContextKey<T>`** — chave tipada para uma informação de contexto.
+- **`ResolutionStrategy`** — mapeia `(candidate providers, context) →
+  one provider`.
+- **`ContextAwareProvider`** — um provedor cujo valor é computado a partir
+  do contexto de resolução.
 
 ## Estratégias integradas {#built-in-strategies}
 
-| Estratégia            | O que ela lê                                  |
-| --------------------- | --------------------------------------------- |
-| `TenantStrategy`      | ID do tenant vindo do contexto                |
-| `RoleBasedStrategy`   | Função (role) do usuário atual                |
-| `EnvironmentStrategy` | Ambiente orientado por NODE_ENV / configuração |
-| `FeatureFlagStrategy` | Consulta de flag                              |
+| Estratégia              | O que ela lê                       |
+| ----------------------- | ---------------------------------- |
+| `TenantStrategy`        | ID do tenant a partir do contexto  |
+| `RoleBasedStrategy`     | Função do usuário atual            |
+| `EnvironmentStrategy`   | `context.metadata['environment']` (definido via `ContextKeys.Environment` — não lê `process.env.NODE_ENV` automaticamente) |
+| `FeatureFlagStrategy`   | Consulta de flag                   |
 
 Elas se compõem com o `ContextManager` para conduzir a resolução.
 
@@ -128,17 +126,20 @@ const TENANT_ID = createContextKey<string>('tenant.id');
 const USER_ROLE = createContextKey<string>('user.role');
 ```
 
-`ContextKeys` é um registro de chaves predefinidas usadas pelo
-framework (consulte o código-fonte para ver o conjunto canônico).
+`ContextKeys` é um registro de chaves predefinidas usadas pelo framework
+(consulte o código-fonte para ver o conjunto canônico).
 
 ## Definindo o contexto por requisição {#setting-context-per-request}
 
-O `ContextManager` mantém o registro de estratégias e o contexto ativo.
-Os métodos de acesso chave/valor —
+O `ContextManager` detém o registro de estratégias e o contexto
+ativo. Os acessores de chave/valor —
 `get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` —
-ficam no **`ContextProvider`** retornado por `getCurrentContext()`,
-portanto o middleware de requisição passa pelo gerenciador para definir
-valores:
+residem no **`ContextProvider`** retornado por `getCurrentContext()`,
+portanto o middleware de requisição acessa através do gerenciador para definir valores:
+
+O `ContextManager` não é registrado automaticamente como um provedor do contêiner; registre
+uma instância explicitamente ou chame `getContextManager()` de
+`@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { ContextManager, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -159,12 +160,12 @@ class TenantMiddleware {
 }
 ```
 
-Para vincular um contexto a um único fluxo assíncrono — para que
-requisições concorrentes não vejam os valores umas das outras — envolva
-o handler da requisição em `runWithContext`. O `ContextProvider` ativo é
-armazenado em um quadro do `AsyncLocalStorage`, de modo que cada chamada
-a `getCurrentContext()` dentro do callback (inclusive entre chamadas
-`await`) vê o mesmo provedor (`ContextManager.runWithContext`):
+Para vincular um contexto a um fluxo assíncrono — de modo que requisições concorrentes não
+vejam os valores umas das outras — envolva o manipulador de requisição em
+`runWithContext`. O `ContextProvider` ativo é armazenado em um quadro
+`AsyncLocalStorage`, portanto toda chamada a `getCurrentContext()` dentro
+do callback (inclusive através de `await`s) vê o mesmo provedor
+(`ContextManager.runWithContext`):
 
 ```typescript
 const requestContext = contextManager.createScopedContext();
@@ -177,19 +178,17 @@ await contextManager.runWithContext(requestContext, async () => {
 ```
 
 > O `Container` do Nexus mantém seu próprio `ContextManager` e um
-> `ContextProvider` raiz. `container.getContext()` retorna esse provedor
-> e `container.withContext(fn)` executa `fn` dentro do quadro de
-> contexto do contêiner (`Container.getContext` /
-> `Container.withContext`) — conveniente quando você está conectando o
+> `ContextProvider` raiz. `container.getContext()` retorna esse provedor e
+> `container.withContext(fn)` executa `fn` dentro do quadro de contexto
+> do contêiner (`Container.getContext` / `Container.withContext`) — conveniente quando você está conectando
 > contexto fora de uma camada HTTP.
 
-## Ponta a ponta: seleção de provedor orientada por contexto {#end-to-end-context-driven-provider-selection}
+## Ponta a ponta: seleção de provedor orientada a contexto {#end-to-end-context-driven-provider-selection}
 
 Aqui está o ciclo completo, espelhando o teste de integração em
-`test/nexus/context/context.spec.ts`. Preenchemos um contexto com
-escopo de requisição, executamos um handler dentro dele, construímos um
-`ResolutionContext` e deixamos as estratégias escolherem o provedor
-certo de um array de candidatos:
+`test/nexus/context/context.spec.ts`. Populamos um contexto com escopo de
+requisição, executamos um manipulador dentro dele, construímos um `ResolutionContext` e deixamos
+as estratégias escolherem o provedor certo a partir de um array de candidatos:
 
 ```typescript
 import {
@@ -232,31 +231,29 @@ chosen.value; // 'prod-service' — EnvironmentStrategy matched 'production'
 
 Percorrendo `ContextManager.selectProvider`:
 
-- `selectProvider` faz retorno antecipado quando há 0 ou 1 candidato.
-- Caso contrário, itera sobre as estratégias **na ordem de registro**
+- `selectProvider` encerra imediatamente quando há 0 ou 1 candidatos.
+- Caso contrário, ele itera pelas estratégias **na ordem de registro**
   (`environment`, depois `feature-flag`, depois `tenant`, depois
   `role-based` por padrão) e chama `applies(token, ctx)` em cada uma.
 - A primeira estratégia cujo `applies` retornar `true` executa
-  `select(providers, ctx)`; se o retorno for um provedor truthy, ele
-  vence. Aqui, `EnvironmentStrategy.applies` é verdadeiro (os metadados
-  contêm `environment`) e seu `select` corresponde a
-  `provider.environment === 'production'`.
-- Se nenhuma estratégia se aplicar (ou nenhuma selecionar um provedor),
-  ele recorre a `providers[0]`.
+  `select(providers, ctx)`; se isso retornar um provedor truthy, ele
+  vence. Aqui `EnvironmentStrategy.applies` é verdadeiro (os metadados contêm
+  `environment`) e seu `select` corresponde a `provider.environment ===
+  'production'`.
+- Se nenhuma estratégia se aplicar (ou nenhuma selecionar), ele recorre a
+  `providers[0]`.
 
 Como `environment` é registrada primeiro, ela tem precedência sobre
-`tenant` quando ambas poderiam corresponder — a ordem de registro é o
-critério de desempate.
+`tenant` quando ambas podem corresponder — a ordem de registro é o critério de desempate.
 
 ## Construindo um provedor ciente de contexto {#building-a-context-aware-provider}
 
-`createContextAwareProvider` é um auxiliar de identidade sobre a
-interface `ContextAwareProvider` — `{ provide(context), canProvide?(context) }`
-(`createContextAwareProvider` em `nexus/context.ts`). Ele retorna seu
-argumento sem alterações; seu único papel é fornecer o formato tipado.
-O callback `provide` recebe o `ResolutionContext` ativo e retorna o
-valor (ou uma Promise dele); o opcional `canProvide` permite que um
-provedor opte por não participar de um contexto:
+`createContextAwareProvider` é um auxiliar de identidade sobre a interface
+`ContextAwareProvider` — `{ provide(context), canProvide?(context) }`
+(`createContextAwareProvider` em `nexus/context.ts`). Ele retorna seu argumento inalterado; seu único papel
+é fornecer o formato tipado. O callback `provide` recebe o
+`ResolutionContext` ativo e retorna o valor (ou uma Promise dele);
+o `canProvide` opcional permite que um provedor opte por não atender a um contexto:
 
 ```typescript
 import { createContextAwareProvider } from '@omnitron-dev/titan/nexus';
@@ -274,37 +271,36 @@ const storageProvider = createContextAwareProvider<IStorage>({
 const storage = await storageProvider.provide(resolutionContext);
 ```
 
-Toda a ramificação fica dentro de `provide`; leia o que precisar de
-`context.metadata`, que `createResolutionContext` preencheu a partir do
-`ContextProvider` atual via `toObject()` — assim, uma chave definida
-como `ContextKeys.Tenant` (nome `'tenant'`) pode ser lida em
+Toda a ramificação vive dentro de `provide`; leia o que precisar de
+`context.metadata`, que `createResolutionContext` populou a partir do
+`ContextProvider` atual via `toObject()` — portanto, uma chave definida como
+`ContextKeys.Tenant` (nome `'tenant'`) pode ser lida em
 `context.metadata['tenant']`.
 
-Esse é um mecanismo **distinto** de `ResolutionStrategy`. Um provedor
-ciente de contexto calcula *um* valor a partir do contexto; estratégias
-*escolhem entre vários* provedores pré-construídos. Use um provedor
-ciente de contexto quando o valor for barato de calcular inline; use
-estratégias (+ `selectProvider`) quando você tiver várias
-implementações concretas para escolher.
+Esse é um mecanismo **distinto** de `ResolutionStrategy`. Um
+provedor ciente de contexto computa *um* valor a partir do contexto;
+estratégias *escolhem entre vários* provedores pré-construídos. Use um
+provedor ciente de contexto quando o valor for barato para computar inline; use
+estratégias (+ `selectProvider`) quando você tiver várias implementações
+concretas para escolher.
 
 ## Composição com escopos {#composition-with-scopes}
 
-Provedores contextuais normalmente vivem no escopo `Request` — o
-contexto varia por requisição, então a resolução também deve variar. Um
-provedor contextual `Singleton` resolveria uma vez e armazenaria o
-resultado em cache, anulando o propósito.
+Provedores contextuais geralmente vivem no escopo `Request` — o contexto
+varia por requisição, portanto a resolução também deve variar. Um provedor
+contextual `Singleton` seria resolvido uma vez e armazenaria o resultado em cache,
+anulando o propósito.
 
-| Escopo      | Comportamento com contexto                                                        |
-| ----------- | --------------------------------------------------------------------------------- |
-| `Singleton` | A estratégia roda uma vez na primeira resolução; resultado em cache para sempre   |
-| `Request`   | A estratégia roda uma vez por requisição; resultado em cache durante a requisição |
-| `Transient` | A estratégia roda a cada resolução                                                |
+| Escopo        | Comportamento com injeção contextual                          |
+| ------------- | ------------------------------------------------------------- |
+| `Singleton`   | A estratégia executa uma vez na primeira resolução; resultado em cache para sempre |
+| `Request`     | A estratégia executa uma vez por requisição; resultado em cache para a requisição |
+| `Transient`   | A estratégia executa a cada resolução                         |
 
-`Request` é quase sempre a resposta certa. (Isso pressupõe que você
-conectou `selectProvider`/`provide` em uma factory registrada nesse
-escopo — o escopo define com que frequência essa factory é reexecutada,
-e a factory é onde a estratégia ou o `provide` ciente de contexto é
-invocado.)
+`Request` é quase sempre a resposta certa. (Isso pressupõe que você tenha
+conectado `selectProvider`/`provide` em uma factory registrada nesse
+escopo — o escopo governa com que frequência essa factory é reexecutada, e a
+factory é onde a estratégia ou o `provide` ciente de contexto é invocado.)
 
 ## Decorador `@InjectContext` {#injectcontext-decorator}
 
@@ -329,18 +325,17 @@ class UsersService {
 }
 ```
 
-Por baixo dos panos, o decorador apenas registra metadados: ele grava a
-chave em um mapa `context:inject` indexado pela posição do parâmetro, via
-`Reflect.defineMetadata('context:inject', …)` (o decorador
-`InjectContext`). O runtime integrador lê esses metadados e fornece
-`getCurrentContext().get(key)` para o parâmetro marcado. (Um
-`container.resolve()` simples não interpreta `context:inject` por conta
-própria — ele é consumido pela camada de serviço que constrói a
-instância.)
+Por baixo dos panos, o decorador apenas registra metadados: ele grava a chave
+em um mapa `context:inject` indexado pela posição do parâmetro, via
+`Reflect.defineMetadata('context:inject', …)` (o decorador `InjectContext`).
+Nem `container.resolve()` nem qualquer camada de serviço integrada do Titan atualmente
+lê metadados `'context:inject'` automaticamente — consuma-os em sua própria
+factory ou resolver personalizado, ou chame `getContextManager().getCurrentContext().get(key)`
+diretamente.
 
-Use-o com moderação. Trazer o contexto para o código de negócio borra a
-fronteira que a injeção contextual pretende traçar: idealmente, um
-serviço recebe a *implementação* certa e nunca inspeciona o contexto
+Use com moderação. Trazer contexto para o código de negócio borra a linha
+que a injeção contextual visa traçar: idealmente, um serviço recebe
+a *implementação* certa e nunca inspeciona o contexto
 por conta própria.
 
 ## Estratégias personalizadas {#custom-strategies}
@@ -363,30 +358,28 @@ const PaymentTierStrategy: ResolutionStrategy = {
 
 `select` recebe o **array** de provedores candidatos e o
 `ResolutionContext`, e retorna o provedor escolhido. `applies` controla
-se a estratégia sequer é executada para um determinado token/contexto.
+se a estratégia chega a ser executada para um determinado token/contexto.
 
-`registerStrategy` indexa as estratégias por `name`, portanto registrar
-uma estratégia cujo nome corresponda ao de uma já integrada a substitui;
-use um nome novo para adicioná-la junto às padrão, ou
-`unregisterStrategy('environment')` para descartar uma das estratégias
-integradas. Estratégias recém-registradas são anexadas ao final, então
-são consultadas *depois* das quatro padrão — a ordem importa porque a
-primeira estratégia que tanto atender a `applies` quanto retornar um
-provedor vence (registro de estratégias e `selectProvider`).
+`registerStrategy` indexa estratégias por `name`, portanto registrar uma
+estratégia cujo nome coincida com uma nativa a substitui; use um nome
+inédito para adicioná-la junto às opções padrão, ou `unregisterStrategy('environment')`
+para desativar uma opção nativa. Quaisquer novas estratégias registradas entram ao final da fila, de modo que são consultadas *depois* das quatro padrão — a ordem importa porque vence
+a primeira estratégia que retorna verdadeiro em `applies` e também devolve um provedor
+(registro de estratégias e `selectProvider`).
 
 ## Antipadrões {#anti-patterns}
 
-- **Contextual para decisões estáticas.** Se a escolha de "qual
-  armazenamento usar" é decidida na inicialização, use um provedor comum
-  (ou `EnvironmentStrategy` no momento do registro). O mecanismo
-  contextual adiciona custo em tempo de execução.
-- **Ler o contexto manualmente dentro de serviços.** O objetivo da
-  injeção contextual é empurrar a decisão para uma estratégia ou um
+- **Contextual para decisões estáticas.** Se a escolha de "qual armazenamento" for
+  decidida na inicialização, use um provedor comum (ou
+  `EnvironmentStrategy` no momento do registro). A injeção contextual adiciona
+  custo em tempo de execução.
+- **Ler contexto manualmente dentro dos serviços.** O objetivo da
+  injeção contextual é empurrar a decisão para uma estratégia ou
   provedor ciente de contexto, não para a lógica de negócio.
-- **Esquecer de definir o contexto.** Uma estratégia que lê `tenant` de
-  um contexto que nunca foi definido não tem nada com que corresponder,
-  então `selectProvider` recorre a `providers[0]`. Certifique-se de que
-  o middleware que define o contexto execute (dentro de
-  `runWithContext`) antes de a seleção acontecer.
-- **Estratégia com efeitos colaterais.** As estratégias são consultadas
-  durante a resolução; elas devem ser funções puras do contexto.
+- **Esquecer de definir o contexto.** Uma estratégia que lê `tenant` de um
+  contexto que nunca foi definido não tem com o que comparar, então
+  `selectProvider` recorre a `providers[0]`. Garanta que o middleware
+  que define o contexto seja executado (dentro de `runWithContext`) antes que a seleção
+  aconteça.
+- **Estratégia com efeitos colaterais.** Estratégias são consultadas durante a
+  resolução; elas devem ser funções puras do contexto.

@@ -2,29 +2,29 @@
 sidebar_position: 6
 id: "vi/titan/di/contextual-injection"
 slug: "/vi/docs/titan/di/contextual-injection"
-title: "Tiêm phụ thuộc theo ngữ cảnh"
+title: "Tiêm theo ngữ cảnh"
 description: "Phân giải các provider khác nhau dựa trên ngữ cảnh runtime — người dùng hiện tại, môi trường, feature flag, tenant."
 locale: "vi"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "63f8779fbc989251"
+canonicalSha256: "661903e4c3207400"
 ---
 
-# Tiêm phụ thuộc theo ngữ cảnh {#contextual-injection}
+# Tiêm theo ngữ cảnh {#contextual-injection}
 
-Tiêm phụ thuộc theo ngữ cảnh (contextual injection) cho phép một token duy nhất phân giải thành **các provider khác nhau** tùy thuộc vào ngữ cảnh runtime — người dùng hiện tại, tenant đang hoạt động, môi trường hoặc một feature flag. Cùng một dependency nhưng có cách triển khai khác nhau, được lựa chọn theo từng request hoặc theo từng scope.
+Tiêm theo ngữ cảnh (contextual injection) cho phép một token duy nhất phân giải thành **các provider khác nhau** tùy thuộc vào ngữ cảnh runtime — người dùng hiện tại, tenant đang hoạt động, môi trường, hoặc một feature flag. Cùng một dependency, nhưng triển khai khác nhau, được chọn theo từng request hoặc từng scope.
 
-Toàn bộ phân hệ này nằm trong
+Toàn bộ hệ thống con này nằm trong
 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts).
-Nó bao gồm bốn thành phần chính:
+Nó gồm bốn thành phần chính:
 
-- **`ContextProvider`** — một túi chứa cặp khóa/giá trị cho các giá trị ngữ cảnh
-  (`get`/`set`/`has`/…), hỗ trợ kế thừa theo chuỗi cha.
+- **`ContextProvider`** — một túi key/value chứa các giá trị ngữ cảnh
+  (`get`/`set`/`has`/…), có cơ chế kế thừa theo chuỗi cha-con.
 - **`ContextManager`** — quản lý `ContextProvider` đang hoạt động
-  (được cô lập theo từng luồng bất đồng bộ thông qua `AsyncLocalStorage`) và bộ đăng ký
-  của các chiến lược phân giải.
+  (được cô lập theo từng luồng bất đồng bộ thông qua `AsyncLocalStorage`) và registry
+  chứa các chiến lược phân giải.
 - **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }`;
-  khi nhận vào một mảng provider ứng viên và một `ResolutionContext`, nó sẽ
-  chọn ra một provider.
+  khi nhận vào một mảng các provider ứng viên và một `ResolutionContext`, nó
+  sẽ chọn ra một provider.
 - **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }`;
   một provider có giá trị được tính toán từ ngữ cảnh phân giải.
 
@@ -50,19 +50,18 @@ import {
 
 ## Khi nào bạn cần dùng {#when-you-need-it}
 
-Ba kịch bản phổ biến đều quy về bài toán "dependency này phụ thuộc vào
-ai đang yêu cầu":
+Ba kịch bản đều quy về bài toán "dependency này phụ thuộc vào việc ai đang yêu cầu":
 
-1. **Đa thuê bao (Multi-tenancy).** Tenant A sử dụng backend lưu trữ khác
+1. **Multi-tenancy.** Tenant A sử dụng backend lưu trữ khác
    với tenant B.
 2. **Feature flag.** Người dùng mới dùng bộ xử lý thanh toán mới;
    người dùng cũ dùng bộ xử lý kế thừa.
 3. **Hành vi theo vai trò.** Quản trị viên thấy các truy vấn có ghi nhật ký kiểm toán; người dùng
-   thông thường chỉ thấy các truy vấn cơ bản.
+   thường thấy các truy vấn thông thường.
 
-Nếu không có tiêm phụ thuộc theo ngữ cảnh, bạn sẽ phải viết
-`if (tenant === 'X') { useA() } else { useB() }` ở mọi nơi sử dụng.
-Tiêm phụ thuộc theo ngữ cảnh chuyển phần quyết định đó vào bên trong container.
+Nếu không có tiêm theo ngữ cảnh, bạn sẽ phải viết
+`if (tenant === 'X') { useA() } else { useB() }` ở mọi nơi tiêu thụ.
+Tiêm theo ngữ cảnh chuyển quyết định đó vào bên trong container.
 
 ## Cách quá trình phân giải truyền ngữ cảnh {#how-resolution-threads-context}
 
@@ -82,36 +81,37 @@ Có hai điểm quan trọng về luồng này cần nắm rõ ngay từ đầu:
 1. **Các giá trị ngữ cảnh nằm trên `ContextProvider`, không nằm trên
    `ContextManager`.** `ContextManager.getCurrentContext()` trả về
    `ContextProvider` đang hoạt động, và `get`/`set`/`has`/`delete`/`clear`/
-   `keys`/`toObject`/`createChild` đều là các phương thức trên *chính* đối tượng đó
+   `keys`/`toObject`/`createChild` đều là các phương thức trên chính đối tượng *đó*
    (interface `ContextProvider` trong `nexus/context.ts`).
 2. **Việc chọn chiến lược là một lời gọi tường minh.** Một chiến lược không bao giờ chạy
-   "tự động" chỉ với một lời gọi `container.resolve(token)` thông thường. Đoạn mã có
+   "tự động" trên một lời gọi `container.resolve(token)` đơn thuần. Đoạn mã đang giữ
    nhiều provider ứng viên cho một token sẽ gọi
    `ContextManager.selectProvider(token, providers, resolutionContext)`,
    hàm này duyệt qua các chiến lược đã đăng ký và trả về một provider
-   (`ContextManager.selectProvider`). Thuộc tính `ResolutionContext.metadata` mà nó đọc được
-   tạo bởi `createResolutionContext`, hàm này làm phẳng `ContextProvider` hiện tại
-   thành một plain object thông qua `toObject()`
+   (`ContextManager.selectProvider`). Trường `ResolutionContext.metadata` mà nó đọc được
+   tạo bởi `createResolutionContext`, hàm này làm phẳng `ContextProvider`
+   hiện tại thành một plain object thông qua `toObject()`
    (`createResolutionContext`).
 
 Bốn khối xây dựng cơ bản:
 
-- **`ContextProvider`** — túi khóa/giá trị theo từng luồng thực thi.
-- **`ContextKey<T>`** — khóa định kiểu (typed key) cho một mẩu thông tin ngữ cảnh.
-- **`ResolutionStrategy`** — ánh xạ `(candidate providers, context) → one provider`.
+- **`ContextProvider`** — túi key/value cho từng luồng thực thi.
+- **`ContextKey<T>`** — khóa có kiểu dữ liệu cho một phần thông tin ngữ cảnh.
+- **`ResolutionStrategy`** — ánh xạ `(candidate providers, context) →
+  one provider`.
 - **`ContextAwareProvider`** — một provider có giá trị được tính toán từ
   ngữ cảnh phân giải.
 
 ## Các chiến lược tích hợp sẵn {#built-in-strategies}
 
-| Chiến lược              | Dữ liệu được đọc                    |
-| ----------------------- | ----------------------------------- |
-| `TenantStrategy`        | Tenant id từ ngữ cảnh               |
-| `RoleBasedStrategy`     | Vai trò của người dùng hiện tại     |
-| `EnvironmentStrategy`   | `NODE_ENV` / môi trường theo cấu hình |
-| `FeatureFlagStrategy`   | Truy vấn feature flag               |
+| Chiến lược              | Dữ liệu được đọc                   |
+| ----------------------- | ---------------------------------- |
+| `TenantStrategy`        | Tenant id từ ngữ cảnh              |
+| `RoleBasedStrategy`     | Vai trò của người dùng hiện tại    |
+| `EnvironmentStrategy`   | `context.metadata['environment']` (được thiết lập thông qua `ContextKeys.Environment` — không tự động đọc `process.env.NODE_ENV`) |
+| `FeatureFlagStrategy`   | Truy vấn feature flag              |
 
-Các chiến lược này kết hợp với `ContextManager` để điều khiển quá trình phân giải.
+Các chiến lược này kết hợp với `ContextManager` để điều phối quá trình phân giải.
 
 ## Định nghĩa một context key {#defining-a-context-key}
 
@@ -122,16 +122,20 @@ const TENANT_ID = createContextKey<string>('tenant.id');
 const USER_ROLE = createContextKey<string>('user.role');
 ```
 
-`ContextKeys` là một bộ đăng ký gồm các khóa được định nghĩa sẵn mà framework sử dụng
-(xem mã nguồn để biết tập khóa chuẩn).
+`ContextKeys` là một registry chứa các key được định nghĩa sẵn mà framework sử dụng
+(xem mã nguồn để biết tập hợp chuẩn).
 
 ## Thiết lập ngữ cảnh cho từng request {#setting-context-per-request}
 
-`ContextManager` quản lý bộ đăng ký chiến lược và ngữ cảnh đang
-hoạt động. Các phương thức truy cập khóa/giá trị —
+`ContextManager` sở hữu registry chiến lược và ngữ cảnh đang hoạt động.
+Các phương thức truy cập key/value —
 `get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` —
 nằm trên **`ContextProvider`** được trả về bởi `getCurrentContext()`,
-vì vậy middleware xử lý request sẽ truy cập thông qua manager để thiết lập giá trị:
+vì vậy middleware xử lý request sẽ thông qua manager để thiết lập giá trị:
+
+`ContextManager` không được tự động đăng ký làm provider của container; bạn cần đăng ký
+một instance một cách tường minh hoặc gọi `getContextManager()` từ
+`@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { ContextManager, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -152,11 +156,11 @@ class TenantMiddleware {
 }
 ```
 
-Để gắn một ngữ cảnh vào một luồng bất đồng bộ — nhằm đảm bảo các request đồng thời không
-nhìn thấy giá trị của nhau — hãy bọc trình xử lý request trong
+Để gắn một ngữ cảnh vào một luồng bất đồng bộ — giúp các request đồng thời không
+nhìn thấy giá trị của nhau — hãy bọc hàm xử lý request trong
 `runWithContext`. `ContextProvider` đang hoạt động được lưu trong một
-frame của `AsyncLocalStorage`, nên mọi lời gọi `getCurrentContext()` bên trong
-callback (kể cả qua các `await`) đều nhìn thấy cùng một provider
+frame của `AsyncLocalStorage`, vì vậy mọi lời gọi `getCurrentContext()` bên trong
+callback (kể cả qua các `await`) đều thấy cùng một provider
 (`ContextManager.runWithContext`):
 
 ```typescript
@@ -169,18 +173,18 @@ await contextManager.runWithContext(requestContext, async () => {
 });
 ```
 
-> Nexus `Container` giữ `ContextManager` riêng và một `ContextProvider`
-> gốc. `container.getContext()` trả về provider đó và
-> `container.withContext(fn)` chạy `fn` bên trong context frame của container
-> (`Container.getContext` / `Container.withContext`) — rất tiện khi bạn kết nối
+> Nexus `Container` giữ `ContextManager` riêng và một `ContextProvider` gốc.
+> `container.getContext()` trả về provider đó và
+> `container.withContext(fn)` chạy `fn` bên trong frame ngữ cảnh của container
+> (`Container.getContext` / `Container.withContext`) — rất tiện lợi khi bạn kết nối
 > ngữ cảnh bên ngoài tầng HTTP.
 
-## Toàn trình: chọn provider theo ngữ cảnh {#end-to-end-context-driven-provider-selection}
+## Đầu-cuối: lựa chọn provider theo ngữ cảnh {#end-to-end-context-driven-provider-selection}
 
-Dưới đây là toàn bộ vòng lặp, mô phỏng theo bài kiểm thử tích hợp trong
+Dưới đây là vòng lặp đầy đủ, phản ánh bài kiểm thử tích hợp trong
 `test/nexus/context/context.spec.ts`. Chúng ta nạp dữ liệu vào một ngữ cảnh
-có phạm vi theo request, chạy một trình xử lý bên trong đó, tạo một `ResolutionContext` và để
-các chiến lược chọn đúng provider từ một mảng ứng viên:
+có phạm vi theo request, chạy hàm xử lý bên trong nó, dựng một `ResolutionContext`, và để
+các chiến lược chọn ra provider phù hợp từ một mảng ứng viên:
 
 ```typescript
 import {
@@ -221,17 +225,18 @@ const chosen = await manager.runWithContext(requestContext, async () => {
 chosen.value; // 'prod-service' — EnvironmentStrategy matched 'production'
 ```
 
-Diễn giải cách hoạt động của `ContextManager.selectProvider`:
+Diễn giải từng bước `ContextManager.selectProvider`:
 
-- `selectProvider` sẽ kết thúc sớm khi có 0 hoặc 1 ứng viên.
-- Ngược lại, nó duyệt các chiến lược **theo thứ tự đăng ký**
-  (`environment`, rồi `feature-flag`, rồi `tenant`, rồi
-  `role-based` theo mặc định) và gọi `applies(token, ctx)` trên từng chiến lược.
+- `selectProvider` trả về ngay khi có 0 hoặc 1 ứng viên.
+- Ngược lại, nó duyệt qua các chiến lược **theo thứ tự đăng ký**
+  (mặc định là `environment`, rồi `feature-flag`, rồi `tenant`, rồi
+  `role-based`) và gọi `applies(token, ctx)` trên từng chiến lược.
 - Chiến lược đầu tiên có `applies` trả về `true` sẽ chạy
-  `select(providers, ctx)`; nếu hàm đó trả về một provider hợp lệ (truthy), provider đó
-  sẽ được chọn. Ở đây `EnvironmentStrategy.applies` trả về true (metadata có
-  `environment`) và hàm `select` của nó khớp với `provider.environment === 'production'`.
-- Nếu không có chiến lược nào áp dụng (hoặc không chọn được), nó sẽ quay về sử dụng
+  `select(providers, ctx)`; nếu hàm đó trả về một provider truthy, provider đó
+  sẽ thắng. Ở đây `EnvironmentStrategy.applies` là true (metadata có
+  `environment`) và `select` của nó khớp với `provider.environment ===
+  'production'`.
+- Nếu không có chiến lược nào áp dụng (hoặc không chiến lược nào chọn được), nó lùi về
   `providers[0]`.
 
 Vì `environment` được đăng ký đầu tiên, nó được ưu tiên hơn
@@ -239,12 +244,12 @@ Vì `environment` được đăng ký đầu tiên, nó được ưu tiên hơn
 
 ## Xây dựng một provider nhận biết ngữ cảnh {#building-a-context-aware-provider}
 
-`createContextAwareProvider` là một hàm trợ giúp định danh (identity helper) bọc quanh
+`createContextAwareProvider` là một hàm hỗ trợ định danh trên
 interface `ContextAwareProvider` — `{ provide(context), canProvide?(context) }`
 (`createContextAwareProvider` trong `nexus/context.ts`). Nó trả về nguyên vẹn đối số truyền vào; nhiệm vụ duy nhất của nó
-là cung cấp cho bạn đúng cấu trúc kiểu dữ liệu. Callback `provide` nhận vào
-`ResolutionContext` đang hoạt động và trả về giá trị (hoặc một Promise chứa giá trị đó);
-hàm tùy chọn `canProvide` cho phép một provider từ chối cung cấp trong một ngữ cảnh nhất định:
+là cung cấp cho bạn cấu trúc có kiểu dữ liệu rõ ràng. Callback `provide` nhận vào
+`ResolutionContext` đang hoạt động và trả về giá trị (hoặc một Promise của giá trị đó);
+hàm tùy chọn `canProvide` cho phép provider từ chối phục vụ một ngữ cảnh:
 
 ```typescript
 import { createContextAwareProvider } from '@omnitron-dev/titan/nexus';
@@ -262,41 +267,40 @@ const storageProvider = createContextAwareProvider<IStorage>({
 const storage = await storageProvider.provide(resolutionContext);
 ```
 
-Mọi logic rẽ nhánh đều nằm bên trong `provide`; bạn có thể đọc bất cứ thứ gì cần thiết từ
-`context.metadata`, dữ liệu được `createResolutionContext` nạp từ
-`ContextProvider` hiện tại thông qua `toObject()` — vì vậy một khóa được đặt là
+Mọi logic rẽ nhánh đều nằm bên trong `provide`; hãy đọc bất cứ thứ gì bạn cần từ
+`context.metadata`, vốn đã được `createResolutionContext` điền từ
+`ContextProvider` hiện tại thông qua `toObject()` — do đó một key được đặt là
 `ContextKeys.Tenant` (tên `'tenant'`) có thể đọc tại
 `context.metadata['tenant']`.
 
 Đây là một cơ chế **tách biệt** với `ResolutionStrategy`. Một
-provider nhận biết ngữ cảnh tính toán ra *một* giá trị từ ngữ cảnh;
-còn các chiến lược *lựa chọn giữa nhiều* provider đã được dựng sẵn. Hãy dùng
-provider nhận biết ngữ cảnh khi giá trị dễ tính toán trực tiếp; hãy dùng
-các chiến lược (+ `selectProvider`) khi bạn có nhiều bản triển khai cụ thể
-để lựa chọn.
+context-aware provider tính toán ra *một* giá trị từ ngữ cảnh;
+còn các chiến lược thì *chọn giữa nhiều* provider đã được tạo sẵn. Hãy dùng
+context-aware provider khi giá trị đó rẻ để tính toán trực tiếp; hãy dùng
+chiến lược (+ `selectProvider`) khi bạn có nhiều triển khai cụ thể cần lựa chọn.
 
 ## Kết hợp với các scope {#composition-with-scopes}
 
-Các provider theo ngữ cảnh thường nằm ở scope `Request` — ngữ cảnh
-thay đổi theo từng request, nên quá trình phân giải cũng cần như vậy. Một provider theo ngữ cảnh ở scope `Singleton`
-sẽ chỉ phân giải một lần rồi lưu cache kết quả, làm mất đi
-mục đích ban đầu.
+Các provider theo ngữ cảnh thường nằm trong scope `Request` — ngữ cảnh
+thay đổi theo từng request, nên việc phân giải cũng cần như vậy. Một provider
+theo ngữ cảnh ở scope `Singleton` sẽ chỉ phân giải một lần và lưu cache kết quả,
+làm mất đi mục đích ban đầu.
 
-| Scope       | Hành vi với ngữ cảnh                                               |
-| ----------- | ------------------------------------------------------------------ |
-| `Singleton` | Chiến lược chạy một lần khi phân giải đầu tiên; kết quả được cache mãi mãi |
-| `Request`   | Chiến lược chạy một lần cho mỗi request; kết quả được cache trong suốt request |
-| `Transient` | Chiến lược chạy lại ở mỗi lần phân giải                            |
+| Scope         | Hành vi với ngữ cảnh                                          |
+| ------------- | ------------------------------------------------------------- |
+| `Singleton`   | Chiến lược chạy một lần ở lần phân giải đầu tiên; kết quả được cache vĩnh viễn |
+| `Request`     | Chiến lược chạy một lần cho mỗi request; kết quả được cache trong phạm vi request |
+| `Transient`   | Chiến lược chạy ở mỗi lần phân giải                            |
 
-`Request` gần như luôn là lựa chọn đúng đắn. (Điều này giả định bạn đã
-gắn `selectProvider`/`provide` vào một factory được đăng ký ở scope đó
-— scope quy định tần suất factory đó chạy lại, và factory chính là nơi
+`Request` hầu như luôn là lựa chọn đúng. (Điều này giả định bạn đã
+gắn `selectProvider`/`provide` vào một factory được đăng ký ở scope
+đó — scope quyết định tần suất factory đó chạy lại, và factory là nơi
 chiến lược hoặc hàm `provide` nhận biết ngữ cảnh được gọi.)
 
 ## Decorator `@InjectContext` {#injectcontext-decorator}
 
-`@InjectContext(key)` là một **parameter** decorator đánh dấu một
-tham số của constructor (hoặc phương thức) để nhận một **giá trị** ngữ cảnh duy nhất,
+`@InjectContext(key)` là một **parameter** decorator đánh dấu một tham số
+của constructor (hoặc phương thức) để nhận vào một **giá trị** ngữ cảnh đơn lẻ,
 được xác định bởi `ContextKey` của nó — nó không tiêm
 `ContextManager`:
 
@@ -316,22 +320,21 @@ class UsersService {
 }
 ```
 
-Ở tầng bên dưới, decorator này chỉ ghi lại metadata: nó lưu khóa
-vào một map `context:inject` được đánh chỉ mục theo vị trí tham số, thông qua
+Ở tầng dưới, decorator này chỉ ghi lại metadata: nó ghi key
+vào một map `context:inject` đánh khóa theo chỉ số tham số, thông qua
 `Reflect.defineMetadata('context:inject', …)` (decorator `InjectContext`).
-Runtime tích hợp sẽ đọc metadata đó và cung cấp
-`getCurrentContext().get(key)` cho tham số được đánh dấu. (Lời gọi
-`container.resolve()` thuần túy không tự diễn giải `context:inject` —
-nó được xử lý bởi tầng service khi khởi tạo instance.)
+Hiện tại cả `container.resolve()` lẫn bất kỳ tầng dịch vụ tích hợp nào của Titan đều chưa
+tự động đọc metadata `'context:inject'` — hãy đọc nó trong custom factory hoặc
+resolver của riêng bạn, hoặc gọi thẳng `getContextManager().getCurrentContext().get(key)`.
 
-Hãy sử dụng tính năng này một cách tiết chế. Việc kéo ngữ cảnh trực tiếp vào mã nghiệp vụ sẽ làm mờ ranh giới
-mà tiêm phụ thuộc theo ngữ cảnh hướng tới: lý tưởng nhất là một service được
-trao đúng *bản triển khai* cần thiết và không bao giờ phải tự kiểm tra ngữ cảnh.
+Hãy dùng nó một cách chừng mực. Việc kéo ngữ cảnh vào mã nghiệp vụ làm mờ ranh giới
+mà tiêm theo ngữ cảnh hướng tới: lý tưởng nhất là một service được
+trao đúng *triển khai* và không bao giờ tự mình kiểm tra ngữ cảnh.
 
 ## Chiến lược tùy chỉnh {#custom-strategies}
 
 Triển khai `ResolutionStrategy` — `{ name, applies(token, ctx), select(providers, ctx) }`
-— và đăng ký nó với `contextManager.registerStrategy(...)`:
+— và đăng ký nó bằng `contextManager.registerStrategy(...)`:
 
 ```typescript
 import type { ResolutionStrategy } from '@omnitron-dev/titan/nexus';
@@ -346,31 +349,31 @@ const PaymentTierStrategy: ResolutionStrategy = {
 };
 ```
 
-`select` nhận vào **mảng** các provider ứng viên và
-`ResolutionContext`, rồi trả về provider được chọn. `applies` đóng vai trò cổng kiểm tra
-xem chiến lược có chạy cho một token/ngữ cảnh cụ thể hay không.
+`select` nhận vào **mảng** provider ứng viên và
+`ResolutionContext`, rồi trả về provider được chọn. `applies` kiểm soát
+việc chiến lược có chạy cho một token/ngữ cảnh cụ thể hay không.
 
 `registerStrategy` đánh khóa các chiến lược theo `name`, vì vậy việc đăng ký một
 chiến lược có tên trùng với chiến lược tích hợp sẵn sẽ thay thế chiến lược đó; hãy dùng một tên mới
-để bổ sung song song với các chiến lược mặc định, hoặc gọi `unregisterStrategy('environment')`
-để gỡ bỏ một chiến lược tích hợp sẵn. Các chiến lược mới đăng ký được nối vào cuối danh sách, nên chúng
+để thêm vào cùng các chiến lược mặc định, hoặc gọi `unregisterStrategy('environment')`
+để bỏ một chiến lược tích hợp sẵn. Các chiến lược mới đăng ký được nối vào cuối danh sách, nên chúng
 được kiểm tra *sau* bốn chiến lược mặc định — thứ tự rất quan trọng vì
-chiến lược đầu tiên vừa thỏa `applies` vừa trả về một provider sẽ thắng
+chiến lược đầu tiên vừa khớp `applies` vừa trả về được provider sẽ thắng
 (đăng ký chiến lược và `selectProvider`).
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Dùng ngữ cảnh cho các quyết định tĩnh.** Nếu việc "chọn loại lưu trữ nào" được
+- **Dùng contextual injection cho các quyết định tĩnh.** Nếu việc "chọn storage nào" được
   quyết định lúc khởi động, hãy dùng một provider thông thường (hoặc
-  `EnvironmentStrategy` tại thời điểm đăng ký). Cơ chế theo ngữ cảnh sẽ tốn thêm
-  chi phí tại runtime.
-- **Đọc ngữ cảnh thủ công bên trong các service.** Mục tiêu của
-  tiêm phụ thuộc theo ngữ cảnh là đẩy phần quyết định vào một chiến lược hoặc
-  provider nhận biết ngữ cảnh, chứ không phải đặt vào logic nghiệp vụ.
+  `EnvironmentStrategy` tại thời điểm đăng ký). Tiêm theo ngữ cảnh làm tăng
+  chi phí ở runtime.
+- **Đọc ngữ cảnh thủ công bên trong các service.** Mục đích của
+  tiêm theo ngữ cảnh là đẩy quyết định vào chiến lược hoặc
+  context-aware provider, không phải đưa vào logic nghiệp vụ.
 - **Quên thiết lập ngữ cảnh.** Một chiến lược đọc `tenant` từ một
-  ngữ cảnh chưa từng được thiết lập sẽ không có gì để đối chiếu, vì vậy
-  `selectProvider` sẽ quay về `providers[0]`. Hãy đảm bảo middleware
-  thiết lập ngữ cảnh chạy (bên trong `runWithContext`) trước khi quá trình chọn lựa
+  ngữ cảnh chưa từng được thiết lập sẽ không có gì để đối chiếu, nên
+  `selectProvider` sẽ lùi về `providers[0]`. Hãy đảm bảo middleware
+  thiết lập ngữ cảnh chạy (bên trong `runWithContext`) trước khi quá trình lựa chọn
   diễn ra.
-- **Chiến lược có tác dụng phụ (side effects).** Các chiến lược được truy vấn trong quá trình
-  phân giải; chúng phải là các hàm thuần túy (pure function) dựa trên ngữ cảnh.
+- **Chiến lược có tác dụng phụ (side effect).** Các chiến lược được truy vấn trong quá trình
+  phân giải; chúng phải là các hàm thuần túy theo ngữ cảnh.

@@ -174,23 +174,29 @@ Web Crypto is the universal path.
 
 ## Conditional skips {#conditional-skips}
 
-When a test genuinely can't run on a runtime:
+The Deno runtime adapter exports `t.test` as a plain function without `.skip`
+or `.skipIf` methods. To keep a suite portable across Node, Bun and Deno,
+guard runtime-specific tests with `RUNTIME` before registering or inside the
+test body:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
 
-t.test.skipIf(RUNTIME === 'deno')('uses Node-only API', () => {
-  // ... Node-specific test
-});
+// Portable across Node, Bun, and Deno:
+if (RUNTIME !== 'deno') {
+  t.test('uses Node/Bun-specific API', () => {
+    // ... Node/Bun test
+  });
+}
+
+if (RUNTIME === 'bun') {
+  t.test('Bun-only feature', () => {
+    // ... Bun-specific test
+  });
+}
 ```
 
-Or:
-
-```typescript
-if (RUNTIME !== 'bun') t.test.skip('Bun-only feature', ...);
-```
-
-Document **why** in a comment. Skips without explanation rot.
+Document **why** a runtime is excluded in a comment. Skips without explanation rot.
 
 ## Suite-level configuration {#suite-level-configuration}
 

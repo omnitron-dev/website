@@ -13,7 +13,7 @@ Titan's decorators come from two locations:
 | Import path                            | Surface                                                     |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Core set: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Full set: all of the above plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `contract`, `Timeout`, `Retryable`, `Log`, `Monitor` |
+| `@omnitron-dev/titan/decorators`       | Full set: all of the above plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, and custom decorator helpers (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions`) |
 
 For day-to-day code, import the core set from the main entry. Reach
 for the `/decorators` subpath when you need the extras.
@@ -68,6 +68,10 @@ class UsersService {}
 
 // Just a name (version becomes empty / unversioned)
 @Service('users')
+class UsersService {}
+
+// Shared ServiceDescriptor form (from @omnitron-dev/netron-protocol)
+@Service(UsersDescriptor)
 class UsersService {}
 
 // Defaults — derived from class name
@@ -125,9 +129,17 @@ Use sparingly. Reserved for framework infrastructure.
 ### `@Public(options?)` {#publicoptions}
 
 Exposes a method (or property) over Netron. The options object can
-carry `auth`, `rateLimit`, `cache`, `audit`, `prefetch`, `transports`,
-`readonly` configuration. Methods without `@Public` are visible to
-the process but not RPC-callable.
+carry `auth`, `transports`, `readonly`, `holds`, and metadata-only slots
+(`rateLimit`, `cache`, `audit`, `prefetch`). Methods without `@Public` are
+visible to the process but not RPC-callable.
+
+> **Enforced vs metadata-only fields:** At runtime, Netron enforces `auth`,
+> `transports`, `readonly`, and `holds` (`holds: true` excludes long-poll wait
+> duration from HTTP latency windows). The `rateLimit`, `cache`, `audit`, and
+> `prefetch` fields only record Reflect metadata — Titan/Netron does **not**
+> enforce rate limiting, response caching, auditing, or prefetching from these
+> fields automatically. Use `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`,
+> `@omnitron-dev/titan-cache`, or Netron middleware when you need runtime enforcement.
 
 ```typescript
 @Service('users@1.0.0')
@@ -136,12 +148,11 @@ class UsersService {
   @Public()
   async findById(id: string) { /* … */ }
 
-  // Inline configuration of everything @Public knows about.
+  // Enforced RPC options:
   @Public({
-    auth:      { roles: ['admin'] },
-    rateLimit: { limit: 100, window: 60_000 },
-    cache:     { ttl: 30_000 },
+    auth:       { roles: ['admin'] },
     transports: ['ws', 'tcp'],
+    holds:      false,
   })
   async heavyMethod(query: string) { /* … */ }
 
@@ -189,52 +200,53 @@ The policy framework (see `BuiltInPolicies` in
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-Configures rate limiting. The basic shape:
-
-```typescript
-@Public()
-@RateLimit({ limit: 100, window: 60_000 })   // 100 requests per minute
-async searchDocuments(query: string) { /* … */ }
-```
-
-Advanced (tier-based) shape:
+Records Reflect rate-limit metadata (`method:rateLimit`) on a method using
+`RateLimitConfig` from `@omnitron-dev/titan/netron/auth`:
 
 ```typescript
 @Public()
 @RateLimit({
-  defaultTier: { name: 'free',    limit: 10,  burst: 20  },
-  tiers:       { premium:        { limit: 100, burst: 150 } },
-  window:      60_000,
+  defaultTier: { name: 'free', limit: 10, burst: 20 },
+  tiers: {
+    premium: { name: 'premium', limit: 100, burst: 150 },
+  },
+  window: 60_000,
 })
 async searchDocuments(query: string) { /* … */ }
 ```
 
-The actual `RateLimitConfig` lives in
-`@omnitron-dev/titan/netron/auth/rate-limiter.ts`.
+`RateLimitConfig` has no top-level `limit` property — limits are configured via
+`defaultTier` and `tiers` (each `RateLimitTier` requires `name: string`).
 
-This decorator RECORDS the limit: it writes metadata that Netron's
-authorization layer reads. A second decorator of the same name, exported from
-`@omnitron-dev/titan-ratelimit`, WRAPS the method and enforces the limit
-itself. They are told apart by the import path and by their options — `window`
-here, `windowMs` there — so a stack that mixes them compiles and does something
-other than what it reads like.
+> **Metadata only:** `@RateLimit` from `@omnitron-dev/titan/decorators` only
+> attaches Reflect metadata; Netron does **not** automatically enforce it during
+> dispatch. To enforce rate limits at runtime, use `TransportRequestLimiter` on
+> the transport, Netron HTTP rate-limit middleware, or the wrapping `@RateLimit`
+> decorator exported from `@omnitron-dev/titan-ratelimit` (which takes `windowMs`
+> instead of `window`).
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-Caches the method result. The shape:
+Records Reflect cache metadata (`method:cache`) on a method:
 
 ```typescript
 @Public()
 @Cache({
   ttl:          30_000,                          // ms
-  keyGenerator: (args) => `user:${args[0]}`,     // optional; default uses args hash
-  invalidateOn: ['user:updated'],                // events that bust this cache
+  keyGenerator: (args) => `user:${args[0]}`,     // optional
+  invalidateOn: ['user:updated'],                // optional
   maxSize:      1_000,
 })
 async findById(id: string) { /* … */ }
 ```
+
+> **Metadata only:** `@Cache` from `@omnitron-dev/titan/decorators` does **not**
+> wrap or cache the method call itself — it only stores metadata for custom
+> interceptors or tooling. For actual caching, inject `CacheService` from
+> `@omnitron-dev/titan-cache` or use `@Memoize()` for per-instance in-memory
+> memoisation.
 
 → [titan-cache](../modules/cache.mdx)
 
@@ -266,8 +278,10 @@ async findById(input: { id: string }) { /* input and output validated */ }
 options object (`{ input?, output?, errors?, stream?, options? }`)
 of Zod schemas — not a bare schema, and not a parameter decorator.
 
-Other validation decorators: `ValidateInput`, `ValidateOutput`,
-`NoValidation`, `Contracts` (class-level), `contract` (builder).
+Other validation exports from `@omnitron-dev/titan/decorators`: `ValidateInput`,
+`ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`
+(class-level decorator), `contract` (builder), and `Contracts` (namespace of
+contract templates such as `Contracts.crud(...)`).
 
 → [Validation](../validation/overview.md)
 
@@ -293,14 +307,16 @@ attempts. `attempts` defaults to 3, `delay` to 1000 ms.
 async fetchUpstream() { /* … */ }
 ```
 
-For exponential backoff and classifier-driven decisions, use the
-`computeBackoff` helper in `@omnitron-dev/titan/utils` with your own
-retry loop. See [Resilience / Retry](../resilience/retry.md).
+For exponential backoff and predicate filtering directly as a decorator, use
+`@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` from
+`@omnitron-dev/titan/decorators`, or combine `computeBackoff` from
+`@omnitron-dev/titan/utils` with your own retry loop. See
+[Resilience / Retry](../resilience/retry.md).
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-Marks the method as deprecated. Metadata only; the framework does
-not log warnings.
+Marks the method as deprecated and **logs a warning on every call** (via the
+instance's `logger` / `_logger` / `log`, or a fallback console warning).
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -309,9 +325,9 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`, `@Retryable(...)`, `@Log({...})`, `@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-Additional utility interceptors in
-`@omnitron-dev/titan/decorators/utility.ts`. Less commonly used; see
-the source for current signatures.
+Additional utility method interceptors (plus `TimeoutError`) exported from
+`@omnitron-dev/titan/decorators`. Unlike metadata-only RPC decorators, these
+wrap `descriptor.value` at runtime.
 
 ## Parameter-level {#parameter-level}
 
@@ -343,16 +359,24 @@ constructor(
 
 Inject all providers registered against a multi-token.
 
+### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
+
+Conditionally injects `token` when `condition(context)` holds, otherwise falling
+back to `fallback`.
+
 ### `@Value(path, default?)`, `@InjectEnv(key, default?)`, `@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
 Inject from configuration sources. `@Value` resolves through a
 config tree; `@InjectEnv` reads `process.env`; `@InjectConfig` reads
 through `ConfigService` (see [Configuration](../configuration/overview.md)).
 
+## Property-level {#property-level}
+
 ### `@Lazy(tokenFactory)` {#lazytokenfactory}
 
-Inject a token resolved lazily on first use. Used to break circular
-dependencies.
+**Property decorator** (not a constructor parameter decorator) that defines a
+lazy getter on the class property and resolves the dependency on first access.
+Used to break circular dependencies.
 
 → [Circular Dependencies](../di/circular-dependencies.md)
 
@@ -376,14 +400,22 @@ Equivalent to implementing `OnInit` / `OnDestroy` interfaces. See
 
 ## Decorator order {#decorator-order}
 
-When stacking decorators, **outermost-first** in declaration order;
-execution at call time is **inside-out**:
+Distinguish **metadata decorators** from **wrapping interceptors**:
+
+- `@Public`, `@Auth`, `@RateLimit`, `@Cache`, and `@Validate` only call
+  `Reflect.defineMetadata(...)`. Stacking them in any order produces the exact
+  same metadata; call-time execution order is determined by Netron's request
+  pipeline, not by declaration order.
+- Wrapping interceptors built with `createMethodInterceptor` (`@Memoize`,
+  `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`, `@Deprecated`) wrap
+  `descriptor.value`, so the outermost wrapper runs first on entry and last on
+  return.
 
 ```typescript
-@Public()                                              //  ← outer
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, runs first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
@@ -394,13 +426,13 @@ async dangerousOp(input: Input) { /* … */ }
 - **Decorating private methods with `@Public`.** Private methods
   are not meant to be called from outside; making them RPC-callable
   is a security risk.
-- **Inline configuration vs decorators.** `@Public({ auth: …,
-  rateLimit: …, cache: … })` is equivalent to stacking `@Public()
-  @Auth(…) @RateLimit(…) @Cache(…)`. Pick one style per project
-  and stick to it.
+- **Expecting `@RateLimit` or `@Cache` from `@omnitron-dev/titan/decorators`
+  to enforce runtime limits or caching.** They write Reflect metadata only; use
+  `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` and
+  `@omnitron-dev/titan-cache` for runtime enforcement.
 - **Using `@Memoize` for cross-instance caching.** Memoisation is
-  per-instance. For shared caching across calls and clients, use
-  `@Cache`.
+  per-instance. For shared caching across calls and instances, inject
+  `CacheService` from `@omnitron-dev/titan-cache`.
 - **Decorating constructors.** Decorators on constructors do
   nothing in Titan — the framework reads class-level decorators,
   not constructor-level. Move the metadata to the class.

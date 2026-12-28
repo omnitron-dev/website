@@ -9,7 +9,9 @@ description: PostConstruct, PreDestroy — and when to prefer interfaces.
 # Lifecycle Decorators
 
 Lifecycle work can be declared two ways: implementing the
-`OnInit` / `OnStart` / `OnStop` / `OnDestroy` interfaces, or
+`OnInit` / `OnDestroy` (exported from `@omnitron-dev/titan` and
+`@omnitron-dev/titan/application`) and `OnStart` / `OnStop` (exported from
+`@omnitron-dev/titan/application`, not the root entry) interfaces, or
 decorating methods with `@PostConstruct` / `@PreDestroy`.
 
 The framework treats them identically. Choose by intent.
@@ -70,10 +72,13 @@ The interface form (`implements OnInit`) is recommended for:
 
 ```typescript
 import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnDestroy {
+class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
   async onInit()    { await this.cache.warm(); }
+  async onStart()   { /* open listeners or background loops */ }
+  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
 ```

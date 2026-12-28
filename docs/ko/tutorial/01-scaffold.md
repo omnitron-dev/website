@@ -6,7 +6,7 @@ title: "1. 스캐폴딩"
 description: "빈 폴더에서 시작해 동작하는 모노레포와 \"hello world\" Titan 앱을 만듭니다."
 locale: "ko"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # 1단계 — 스캐폴딩 {#step-1-scaffold}
@@ -36,7 +36,7 @@ pnpm init
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

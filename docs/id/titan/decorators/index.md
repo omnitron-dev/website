@@ -3,29 +3,29 @@ sidebar_position: 1
 id: "id/titan/decorators/index"
 slug: "/id/docs/titan/decorators"
 title: "Dekorator"
-description: "Setiap dekorator yang disediakan Titan — fungsi, waktu penggunaan, dan cara mengimpornya."
+description: "Setiap dekorator yang disediakan oleh Titan — fungsinya, kapan menggunakannya, dan apa yang harus diimpor."
 locale: "id"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "f3f8f07f288bd5f0"
+canonicalSha256: "238700796648601c"
 ---
 
 # Dekorator {#decorators}
 
-Dekorator Titan berasal dari dua lokasi:
+Dekorator milik Titan berasal dari dua lokasi:
 
 | Jalur impor                            | Cakupan                                                     |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Set inti: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Set lengkap: semua dekorator di atas ditambah `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `contract`, `Timeout`, `Retryable`, `Log`, `Monitor` |
+| `@omnitron-dev/titan/decorators`       | Set lengkap: semua yang di atas ditambah `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, serta helper dekorator kustom (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions`) |
 
 Untuk kode sehari-hari, impor set inti dari entri utama. Gunakan
-subpath `/decorators` saat Anda membutuhkan dekorator tambahan.
+subpath `/decorators` saat Anda membutuhkan fitur tambahan.
 
-## Tingkat kelas {#class-level}
+## Tingkat Kelas {#class-level}
 
 ### `@Module(options)` {#moduleoptions}
 
-Menandai sebuah kelas sebagai modul. Tanpanya, kelas tersebut tidak terlihat oleh
+Menandai kelas sebagai sebuah modul. Tanpanya, kelas tersebut tidak akan terlihat oleh
 registri modul.
 
 ```typescript
@@ -41,7 +41,7 @@ export class UsersModule {}
 
 ### `@Injectable(options?)` {#injectableoptions}
 
-Menandai sebuah kelas agar dapat di-resolve oleh DI. Container dapat membuatnya;
+Menandai kelas sebagai dapat di-resolve oleh DI. Container dapat mengonstruksinya;
 parameter konstruktornya di-resolve sebagai dependensi.
 
 ```typescript
@@ -51,14 +51,14 @@ export class UsersRepository {
 }
 ```
 
-`@Service` secara implisit menyertakan `@Injectable()`. Gunakan `@Injectable()` untuk
+`@Service` menyiratkan `@Injectable()`. Gunakan `@Injectable()` untuk
 helper non-layanan (repositori, mapper, utilitas internal).
 
 → [Provider](../di/providers.md)
 
 ### `@Service(options?)` {#serviceoptions}
 
-Menandai sebuah kelas sebagai layanan Netron RPC.
+Menandai kelas sebagai layanan RPC Netron.
 
 ```typescript
 // String form — name + optional version
@@ -73,21 +73,25 @@ class UsersService {}
 @Service('users')
 class UsersService {}
 
+// Shared ServiceDescriptor form (from @omnitron-dev/netron-protocol)
+@Service(UsersDescriptor)
+class UsersService {}
+
 // Defaults — derived from class name
 @Service()
 class UsersService {}
 ```
 
-Pengenal lengkapnya (qualified identifier) adalah `name@version`. Namanya harus cocok dengan
+Pengenal terkualifikasinya adalah `name@version`. Nama harus cocok dengan
 `/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` — hanya huruf Latin, angka, dan
-titik (titik untuk namespacing). Versinya harus berupa semver yang valid
+titik (titik untuk namespacing). Versi harus berupa semver yang valid
 jika disediakan.
 
-`@Service` secara implisit menyertakan `@Injectable()`.
+`@Service` menyiratkan `@Injectable()`.
 
 → [Layanan Netron](../netron/services.md)
 
-### Pintasan scope {#scope-shorthands}
+### Singkatan Scope {#scope-shorthands}
 
 ```typescript
 import { Singleton, Transient, Scoped, Request } from '@omnitron-dev/titan/decorators';
@@ -109,8 +113,8 @@ class RequestContext {}
 
 ### `@Global()` {#global}
 
-Menandai sebuah modul sebagai global — ekspornya terlihat oleh setiap modul
-di dalam aplikasi tanpa perlu impor eksplisit.
+Menandai modul sebagai global — ekspornya terlihat oleh setiap modul
+dalam aplikasi tanpa impor eksplisit.
 
 ```typescript
 @Global()
@@ -123,13 +127,22 @@ class LoggerModule {}
 
 Gunakan seperlunya. Dikhususkan untuk infrastruktur framework.
 
-## Tingkat metode — RPC {#method-level--rpc}
+## Tingkat Metode — RPC {#method-level--rpc}
 
 ### `@Public(options?)` {#publicoptions}
 
-Mengekspos sebuah metode (atau properti) melalui Netron. Objek opsi dapat
-memuat konfigurasi `auth`, `rateLimit`, `cache`, `audit`, `prefetch`, `transports`,
-`readonly`. Metode tanpa `@Public` terlihat di dalam proses, tetapi tidak dapat dipanggil melalui RPC.
+Mengekspos metode (atau properti) melalui Netron. Objek opsi dapat
+memuat `auth`, `transports`, `readonly`, `holds`, serta slot khusus metadata
+(`rateLimit`, `cache`, `audit`, `prefetch`). Metode tanpa `@Public` hanya
+terlihat di dalam proses, tetapi tidak dapat dipanggil via RPC.
+
+> **Field yang diberlakukan vs khusus metadata:** Saat runtime, Netron memberlakukan `auth`,
+> `transports`, `readonly`, dan `holds` (`holds: true` mengecualikan durasi tunggu
+> long-poll dari jendela latensi HTTP). Field `rateLimit`, `cache`, `audit`, dan
+> `prefetch` hanya mencatat metadata Reflect — Titan/Netron **tidak**
+> memberlakukan rate limiting, caching respons, audit, atau prefetching dari field
+> ini secara otomatis. Gunakan `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`,
+> `@omnitron-dev/titan-cache`, atau middleware Netron saat Anda membutuhkan pemberlakuan saat runtime.
 
 ```typescript
 @Service('users@1.0.0')
@@ -138,12 +151,11 @@ class UsersService {
   @Public()
   async findById(id: string) { /* … */ }
 
-  // Inline configuration of everything @Public knows about.
+  // Enforced RPC options:
   @Public({
-    auth:      { roles: ['admin'] },
-    rateLimit: { limit: 100, window: 60_000 },
-    cache:     { ttl: 30_000 },
+    auth:       { roles: ['admin'] },
     transports: ['ws', 'tcp'],
+    holds:      false,
   })
   async heavyMethod(query: string) { /* … */ }
 
@@ -152,19 +164,20 @@ class UsersService {
 ```
 
 `@Public` bersifat **opt-in**. Default-nya adalah internal — metode yang
-tampak aman di dalam proses tidak boleh secara diam-diam menjadi dapat dipanggil melalui RPC
+terlihat aman di dalam proses tidak boleh diam-diam menjadi dapat dipanggil via RPC
 tanpa keputusan yang eksplisit.
 
-Daftar `transports` milik anggota mempersempit daftar milik layanan itu sendiri; daftar ini tidak dapat
-memperluasnya. Jika dihilangkan berarti tidak dibatasi, dan `[]` menolak semua transport jarak jauh. Aturan yang sama
-berlaku untuk metode dan properti, transport HTTP, serta transport persisten. Lihat
+Daftar `transports` milik anggota akan mempersempit daftar milik layanan itu sendiri; ia tidak dapat memperluasnya.
+Jika dihilangkan berarti tidak dibatasi, dan `[]` menolak semua transport jarak jauh. Aturan yang sama
+berlaku untuk metode maupun properti, transport HTTP maupun persisten. Lihat
 [batasan transport](../netron/transports.md#configuring-transports).
-`@Public({ transports: [...] })` dan `@Auth(...)` yang terpisah dapat dikomposisikan dalam urutan dekorator mana pun; opsi transport tidak pernah menghapus persyaratan otorisasi.
+`@Public({ transports: [...] })` dan `@Auth(...)` yang terpisah dapat disusun dalam urutan
+dekorator mana pun; opsi transport tidak pernah menghapus persyaratan otorisasi.
 
 ### `@Auth(config)` {#authconfig}
 
 Mengonfigurasi autentikasi dan otorisasi untuk sebuah metode. Gunakan
-bersama `@Public()` untuk pemisahan tanggung jawab (separation of concerns) yang lebih bersih. Bentuk
+bersama `@Public()` untuk pemisahan tanggung jawab yang lebih rapi. Bentuk
 dari `AuthConfig`:
 
 ```typescript
@@ -182,60 +195,60 @@ async findById(id: string) { /* … */ }
 ```
 
 Framework kebijakan (lihat `BuiltInPolicies` di
-`@omnitron-dev/titan/netron/auth`) menyediakan kebijakan yang dapat digunakan ulang seperti
+`@omnitron-dev/titan/netron/auth`) menyediakan kebijakan yang dapat digunakan kembali seperti
 `requireRole`, `requireAnyRole`, `requireAllRoles`,
-`requirePermission`, dan kebijakan serupa.
+`requirePermission`, dan sejenisnya.
 
 → [Autentikasi Netron](../netron/authentication.md)
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-Mengonfigurasi pembatasan laju (rate limiting). Bentuk dasarnya:
-
-```typescript
-@Public()
-@RateLimit({ limit: 100, window: 60_000 })   // 100 requests per minute
-async searchDocuments(query: string) { /* … */ }
-```
-
-Bentuk lanjutan (berbasis tier):
+Mencatat metadata rate-limit Reflect (`method:rateLimit`) pada sebuah metode menggunakan
+`RateLimitConfig` dari `@omnitron-dev/titan/netron/auth`:
 
 ```typescript
 @Public()
 @RateLimit({
-  defaultTier: { name: 'free',    limit: 10,  burst: 20  },
-  tiers:       { premium:        { limit: 100, burst: 150 } },
-  window:      60_000,
+  defaultTier: { name: 'free', limit: 10, burst: 20 },
+  tiers: {
+    premium: { name: 'premium', limit: 100, burst: 150 },
+  },
+  window: 60_000,
 })
 async searchDocuments(query: string) { /* … */ }
 ```
 
-`RateLimitConfig` yang sebenarnya berada di
-`@omnitron-dev/titan/netron/auth/rate-limiter.ts`.
+`RateLimitConfig` tidak memiliki properti `limit` di tingkat atas — batas dikonfigurasi melalui
+`defaultTier` dan `tiers` (setiap `RateLimitTier` memerlukan `name: string`).
 
-Dekorator ini MENCATAT batasnya: ia menulis metadata yang dibaca oleh lapisan otorisasi
-Netron. Dekorator kedua dengan nama yang sama, yang diekspor dari
-`@omnitron-dev/titan-ratelimit`, MEMBUNGKUS metode dan menegakkan batasnya
-sendiri. Keduanya dibedakan oleh jalur impor dan opsinya — `window`
-di sini, `windowMs` di sana — sehingga stack yang mencampurkannya tetap dapat dikompilasi dan melakukan sesuatu
-yang berbeda dari apa yang terlihat saat dibaca.
+> **Khusus metadata:** `@RateLimit` dari `@omnitron-dev/titan/decorators` hanya
+> melampirkan metadata Reflect; Netron **tidak** secara otomatis memberlakukannya selama
+> dispatch. Untuk memberlakukan rate limit saat runtime, gunakan `TransportRequestLimiter` pada
+> transport, middleware rate-limit HTTP Netron, atau dekorator pembungkus `@RateLimit`
+> yang diekspor dari `@omnitron-dev/titan-ratelimit` (yang menerima `windowMs`
+> alih-alih `window`).
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-Melakukan caching pada hasil metode. Bentuknya:
+Mencatat metadata cache Reflect (`method:cache`) pada sebuah metode:
 
 ```typescript
 @Public()
 @Cache({
   ttl:          30_000,                          // ms
-  keyGenerator: (args) => `user:${args[0]}`,     // optional; default uses args hash
-  invalidateOn: ['user:updated'],                // events that bust this cache
+  keyGenerator: (args) => `user:${args[0]}`,     // optional
+  invalidateOn: ['user:updated'],                // optional
   maxSize:      1_000,
 })
 async findById(id: string) { /* … */ }
 ```
+
+> **Khusus metadata:** `@Cache` dari `@omnitron-dev/titan/decorators` **tidak**
+> membungkus atau melakukan cache pada pemanggilan metode itu sendiri — ia hanya menyimpan metadata untuk interceptor
+> kustom atau perkakas. Untuk caching yang sebenarnya, injeksikan `CacheService` dari
+> `@omnitron-dev/titan-cache` atau gunakan `@Memoize()` untuk memoisasi dalam memori per instance.
 
 → [titan-cache](../modules/cache.mdx)
 
@@ -263,21 +276,23 @@ async createAlt(input: z.infer<typeof CreateUserSchema>) { /* … */ }
 async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
-`@Validate` adalah dekorator **metode**. Dekorator ini menerima objek opsi `MethodContract`
-(`{ input?, output?, errors?, stream?, options? }`)
-yang berisi skema Zod — bukan skema polos, dan bukan dekorator parameter.
+`@Validate` adalah dekorator **metode**. Ia menerima objek opsi `MethodContract`
+(`{ input?, output?, errors?, stream?, options? }`) yang berisi
+skema Zod — bukan skema telanjang, dan bukan dekorator parameter.
 
-Dekorator validasi lainnya: `ValidateInput`, `ValidateOutput`,
-`NoValidation`, `Contracts` (tingkat kelas), `contract` (builder).
+Ekspor validasi lainnya dari `@omnitron-dev/titan/decorators`: `ValidateInput`,
+`ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`
+(dekorator tingkat kelas), `contract` (builder), dan `Contracts` (namespace dari
+templat kontrak seperti `Contracts.crud(...)`).
 
 → [Validasi](../validation/overview.md)
 
-## Tingkat metode — utilitas {#method-level--utilities}
+## Tingkat Metode — Utilitas {#method-level--utilities}
 
 ### `@Memoize()` {#memoize}
 
-Memoisasi hasil metode per instans, dengan kunci berupa `JSON.stringify`
-dari argumennya. Hanya di dalam memori; bertahan selama instans masih hidup.
+Memoisasi hasil metode per instance, dengan kunci berupa `JSON.stringify`
+dari argumen. Hanya dalam memori; bertahan selama instance hidup.
 
 ```typescript
 @Memoize()
@@ -286,22 +301,24 @@ private computeHash(input: string) { /* … */ }
 
 ### `@Retry({ attempts?, delay? })` {#retry-attempts-delay-}
 
-Mengulang metode saat terjadi kegagalan dengan jeda **tetap** di antara
-percobaan. Nilai default `attempts` adalah 3, dan `delay` adalah 1000 ms.
+Mencoba ulang metode saat gagal dengan jeda **tetap** antar
+percobaan. `attempts` default-nya adalah 3, `delay` 1000 ms.
 
 ```typescript
 @Retry({ attempts: 3, delay: 200 })
 async fetchUpstream() { /* … */ }
 ```
 
-Untuk exponential backoff dan keputusan berbasis classifier, gunakan
-helper `computeBackoff` di `@omnitron-dev/titan/utils` bersama loop
-percobaan ulang Anda sendiri. Lihat [Resilience / Retry](../resilience/retry.md).
+Untuk backoff eksponensial dan penyaringan predikat langsung sebagai dekorator, gunakan
+`@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` dari
+`@omnitron-dev/titan/decorators`, atau gabungkan `computeBackoff` dari
+`@omnitron-dev/titan/utils` dengan loop percobaan ulang Anda sendiri. Lihat
+[Ketahanan / Percobaan Ulang](../resilience/retry.md).
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-Menandai metode sebagai usang (deprecated). Hanya berupa metadata; framework tidak
-mencatat peringatan.
+Menandai metode sebagai usang (deprecated) dan **mencatat peringatan pada setiap pemanggilan** (melalui
+`logger` / `_logger` / `log` milik instance, atau peringatan konsol cadangan).
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -310,15 +327,15 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`, `@Retryable(...)`, `@Log({...})`, `@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-Interceptor utilitas tambahan di
-`@omnitron-dev/titan/decorators/utility.ts`. Lebih jarang digunakan; lihat
-kode sumber untuk signature terbarunya.
+Interceptor metode utilitas tambahan (ditambah `TimeoutError`) yang diekspor dari
+`@omnitron-dev/titan/decorators`. Tidak seperti dekorator RPC khusus metadata, dekorator ini
+membungkus `descriptor.value` saat runtime.
 
-## Tingkat parameter {#parameter-level}
+## Tingkat Parameter {#parameter-level}
 
 ### `@Inject(token)` {#injecttoken}
 
-Menentukan token DI untuk parameter ini. Wajib untuk token symbol
+Menentukan token DI untuk parameter ini. Diperlukan untuk token simbol
 dan multi-token; opsional untuk token kelas (terdeteksi otomatis
 dari metadata konstruktor).
 
@@ -332,7 +349,7 @@ constructor(
 ### `@Optional()` {#optional}
 
 Membuat dependensi bersifat opsional. Jika tidak ada provider yang terdaftar,
-parameter akan menerima `undefined`.
+parameter menerima `undefined`.
 
 ```typescript
 constructor(
@@ -342,26 +359,34 @@ constructor(
 
 ### `@InjectAll(token)`, `@InjectMany(token)` {#injectalltoken-injectmanytoken}
 
-Menyuntikkan semua provider yang terdaftar pada suatu multi-token.
+Menginjeksikan semua provider yang terdaftar pada suatu multi-token.
+
+### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
+
+Secara kondisional menginjeksikan `token` ketika `condition(context)` terpenuhi, atau beralih
+ke `fallback` jika tidak.
 
 ### `@Value(path, default?)`, `@InjectEnv(key, default?)`, `@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
-Menyuntikkan nilai dari sumber konfigurasi. `@Value` melakukan resolve melalui
+Menginjeksikan dari sumber konfigurasi. `@Value` melakukan resolve melalui
 pohon konfigurasi; `@InjectEnv` membaca `process.env`; `@InjectConfig` membaca
 melalui `ConfigService` (lihat [Konfigurasi](../configuration/overview.md)).
 
+## Tingkat Properti {#property-level}
+
 ### `@Lazy(tokenFactory)` {#lazytokenfactory}
 
-Menyuntikkan token yang di-resolve secara lazy saat pertama kali digunakan. Digunakan untuk memutus
-dependensi melingkar.
+**Dekorator properti** (bukan dekorator parameter konstruktor) yang mendefinisikan
+lazy getter pada properti kelas dan me-resolve dependensi pada akses pertama.
+Digunakan untuk memutus dependensi sirkular.
 
-→ [Dependensi Melingkar](../di/circular-dependencies.md)
+→ [Dependensi Sirkular](../di/circular-dependencies.md)
 
-## Dekorator lifecycle {#lifecycle-decorators}
+## Dekorator Siklus Hidup {#lifecycle-decorators}
 
 ### `@PostConstruct()`, `@PreDestroy()` {#postconstruct-predestroy}
 
-Menandai metode yang berjalan selama fase lifecycle `onInit` / `onDestroy`.
+Menandai metode yang berjalan selama fase siklus hidup `onInit` / `onDestroy`.
 
 ```typescript
 @PostConstruct()
@@ -372,35 +397,43 @@ async drain() { /* … */ }
 ```
 
 Setara dengan mengimplementasikan antarmuka `OnInit` / `OnDestroy`. Lihat
-[Dekorator Lifecycle](./lifecycle.md).
+[Dekorator Siklus Hidup](./lifecycle.md).
 
-## Urutan dekorator {#decorator-order}
+## Urutan Dekorator {#decorator-order}
 
-Saat menumpuk dekorator, urutannya adalah **dari luar ke dalam (outermost-first)** dalam deklarasi;
-eksekusi saat pemanggilan berlangsung **dari dalam ke luar (inside-out)**:
+Bedakan **dekorator metadata** dari **interceptor pembungkus**:
+
+- `@Public`, `@Auth`, `@RateLimit`, `@Cache`, dan `@Validate` hanya memanggil
+  `Reflect.defineMetadata(...)`. Menumpuknya dalam urutan apa pun menghasilkan metadata yang
+  sama persis; urutan eksekusi saat pemanggilan ditentukan oleh pipeline permintaan Netron,
+  bukan oleh urutan deklarasi.
+- Interceptor pembungkus yang dibangun dengan `createMethodInterceptor` (`@Memoize`,
+  `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`, `@Deprecated`) membungkus
+  `descriptor.value`, sehingga pembungkus terluar berjalan pertama saat masuk dan terakhir saat
+  kembali.
 
 ```typescript
-@Public()                                              //  ← outer
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, runs first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-→ Lihat [Trait Metode](./method-traits.md) untuk panduan penumpukan dekorator.
+→ Lihat [Trait Metode](./method-traits.md) untuk panduan penumpukan.
 
 ## Anti-pattern {#anti-patterns}
 
 - **Mendekorasi metode privat dengan `@Public`.** Metode privat
-  tidak dimaksudkan untuk dipanggil dari luar; menjadikannya dapat dipanggil melalui RPC
+  tidak dimaksudkan untuk dipanggil dari luar; menjadikannya dapat dipanggil via RPC
   merupakan risiko keamanan.
-- **Konfigurasi inline vs dekorator.** `@Public({ auth: …,
-  rateLimit: …, cache: … })` setara dengan menumpuk `@Public()
-  @Auth(…) @RateLimit(…) @Cache(…)`. Pilih satu gaya per proyek
-  dan konsistenlah dengannya.
-- **Menggunakan `@Memoize` untuk caching lintas instans.** Memoisasi bersifat
-  per instans. Untuk caching bersama di seluruh pemanggilan dan klien, gunakan
-  `@Cache`.
-- **Mendekorasi konstruktor.** Dekorator pada konstruktor tidak melakukan
-  apa pun di Titan — framework membaca dekorator tingkat kelas,
-  bukan tingkat konstruktor. Pindahkan metadata tersebut ke kelas.
+- **Mengharapkan `@RateLimit` atau `@Cache` dari `@omnitron-dev/titan/decorators`
+  untuk memberlakukan batas atau caching saat runtime.** Keduanya hanya menulis metadata Reflect; gunakan
+  `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` dan
+  `@omnitron-dev/titan-cache` untuk pemberlakuan saat runtime.
+- **Menggunakan `@Memoize` untuk caching lintas instance.** Memoisasi bersifat
+  per instance. Untuk caching bersama di seluruh pemanggilan dan instance, injeksikan
+  `CacheService` dari `@omnitron-dev/titan-cache`.
+- **Mendekorasi konstruktor.** Dekorator pada konstruktor tidak
+  melakukan apa pun di Titan — framework membaca dekorator tingkat kelas,
+  bukan tingkat konstruktor. Pindahkan metadata ke kelas.

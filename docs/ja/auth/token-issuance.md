@@ -2,24 +2,35 @@
 sidebar_position: 8
 id: "ja/auth/token-issuance"
 slug: "/ja/docs/auth/token-issuance"
-title: "トークンの発行とトランスポート"
-description: "署名済みトークンを Netron クライアントへ届ける方法と、以降のリクエストでサーバーがそれを検証する方法を選択します。"
+title: "トークン発行とトランスポート"
+description: "署名済みトークンを Netron クライアントへ届ける方法と、後続のリクエストでサーバーがトークンを検証する方法を選択します。"
 locale: "ja"
 canonicalId: "auth/token-issuance"
-canonicalSha256: "1402fbfac8db168c"
+canonicalSha256: "0ee3ed5b01221e26"
 ---
 
-# トークンの発行とトランスポート {#token-issuance-transports}
+# トークン発行とトランスポート {#token-issuance-transports}
 
-サインイン成功後にトークンをどこへ渡すかは、サービス層ではなく**トランスポート**の判断事項です。トークンをクライアントが保存するためにレスポンスボディで返す場合でも、クライアントからは見えない `HttpOnly` Cookie で返す場合でも、同じ `signin` ハンドラーがそのまま機能します。
+サインイン成功後にトークンをどこへ送るかはサービス側の決定ではなく、**トランスポート**の決定事項です。クライアントが保存するためにレスポンスボディで送信する場合でも、クライアントからは見えない `HttpOnly` Cookie で送信する場合でも、同じ `signin` ハンドラーがそのまま機能します。
 
-サービスコードは*何を*発行するかを指定し、設定された `ITokenTransport` が*どのように*クライアントへ届けるかを決定します。
+サービスコードは*何を*発行するかを指定し、設定された `ITokenTransport` がそれを*どのように*クライアントへ届けるかを決定します。
 
 ```typescript
-import { issueTokens, clearTokens, readRequestCookie } from '@omnitron-dev/titan/netron/auth';
+import {
+  issueTokens,
+  clearTokens,
+  issueCookie,
+  clearCookie,
+  readRequestCookie,
+  readRequestOrigin,
+  createCsrfMiddleware,
+  createOriginMiddleware,
+} from '@omnitron-dev/titan/netron/auth';
 ```
 
-## 発行 {#issuing}
+`@omnitron-dev/titan-auth` を使用するアプリケーション構成向けに、このパッケージは `createOmniCookieTransport` と `createOmniCompositeCookieBearer` もエクスポートしています（本番環境で `secure: false` が設定されている場合は即座に失敗し、ホスト限定 HTTPS 本番モードでは `__Host-` プレフィックス — `__Host-omni_access` / `__Host-omni_refresh` — を自動的に付与します）。トークン以外の補助的な Cookie には `issueCookie` と `clearCookie` を使用し、ハンドラー内で受信リクエストのオリジンを検査するには `readRequestOrigin` を使用してください。
+
+## トークンの発行 {#issuing}
 
 ```typescript
 @Public()
@@ -30,11 +41,11 @@ async signin(dto: SigninDto) {
 }
 ```
 
-Cookie モードであっても、上記のとおりレスポンスボディにトークンを含めて返してください。**Cookie モードではシリアライズ前にボディからトークンが取り除かれ**、Bearer モードではボディがそのまま維持されます。両方のモード向けにハンドラーを一度だけ書くことが目的です。ボディからトークンを省略したハンドラーは Bearer モードへ切り替えられず、`issueTokens` を省略したハンドラーは Cookie モードへ切り替えられません。
+Cookie モードであっても、上記のコードのようにボディにトークンを含めて返してください。**Cookie モードではシリアライズ前にボディからトークンが取り除かれます**。一方、Bearer モードではボディはそのまま残されます。両方のモード向けにハンドラーを一度だけ記述することが重要であり、ボディからトークンを省略したハンドラーは Bearer モードへ切り替えられず、`issueTokens` を省略したハンドラーは Cookie モードへ切り替えられません。
 
-`issueTokens` はべき等であり、1 つのリクエスト内で最後に呼ばれたものが有効になります。
+`issueTokens` は冪等であり、1 つのリクエスト内で最後の呼び出しが優先されます。
 
-## クリア {#clearing}
+## トークンのクリア {#clearing}
 
 ```typescript
 @Public()
@@ -44,65 +55,75 @@ async signout() {
 }
 ```
 
-Cookie モードでは、登録されているすべての Cookie に対して `Max-Age=0` を出力します。Bearer モードでは何も行いません（クライアント側で自身のストレージをクリアします）。
+Cookie モードでは、登録されているすべての Cookie に対して `Max-Age=0` が出力されます。Bearer モードでは何も行われません — クライアント側で自身のストレージをクリアします。
 
 ## Cookie の読み取り {#reading-a-cookie-back}
 
-`readRequestCookie(name)` は**現在のリクエストの `Cookie` ヘッダー**から値を読み取り、ヘッダー自体または該当する Cookie が存在しない場合は `null` を返します。クライアントがボディに含めない値をサービスコードから参照するための、唯一サポートされている方法です。
+`readRequestCookie(name)` は**現在のリクエストの `Cookie` ヘッダー**から値を読み取り、ヘッダーまたは該当する Cookie が存在しない場合は `null` を返します。クライアントがボディに含めない値をサービスコードから参照するための、唯一サポートされている方法です。
 
 ```typescript
-const refresh = request.refreshToken ?? readRequestCookie('omni_refresh');
+// Note: when using `createOmniCookieTransport()` in HTTPS host-only production
+// mode, cookies are prefixed `__Host-omni_refresh` / `__Host-omni_access`.
+const refresh =
+  request.refreshToken ??
+  readRequestCookie('__Host-omni_refresh') ??
+  readRequestCookie('omni_refresh');
 ```
 
-このフォールバック順序は意図的なものです。明示的なボディの値が優先されるため、同じハンドラーで Bearer クライアントにも対応できます。一方、ボディに何も含めない Cookie モードのクライアントに対しては Cookie から値を取得します。
+このフォールバック順は意図的な設計です。同じハンドラーで Bearer クライアントにも対応できるよう明示的なボディの値が優先され、ボディに何も含まれない Cookie モードのクライアントに対しては Cookie の値が使用されます。
 
 ## コンテキストの取得方法 {#how-the-context-is-found}
 
-どちらのヘルパーも `AsyncLocalStorage` を使用して現在のリクエストのメタデータへアクセスするため、`@Public` メソッドがフレームワークのコンテキスト引数を受け取る必要は**ありません**。HTTP トランスポートが、すべてのハンドラー呼び出しの周囲でこのフレームを開きます。
+どちらのヘルパーも `AsyncLocalStorage` を使用して現在のリクエストのメタデータにアクセスするため、`@Public` メソッドがフレームワークのコンテキスト引数を受け取る必要は**ありません**。HTTP トランスポートが、すべてのハンドラー呼び出しの前後でこのフレームを開きます。
 
-そのようなフレームの外側（ヘルパーを直接呼び出すユニットテストや、独自のコンテキストを保持するミドルウェアなど）では、コンテキストを明示的に渡してください。
+ユニットテストからヘルパーを直接呼び出す場合や、独自のコンテキストを保持するミドルウェアなど、そのようなフレームの外側では、コンテキストを明示的に渡してください。
 
 ```typescript
 issueTokens(ctx, { access, refresh });   // ctx: Pick<NetronMiddlewareContext, 'metadata'>
 clearTokens(ctx);
 ```
 
-アンビエントフレームも明示的なコンテキストもない状態でいずれかを呼び出すと**例外がスローされ**、解決策となる 2 つの方法が示されます。黙って何もしないままにはなりません。たとえばサインアウト時に黙って失敗すると、ユーザーはセッションが閉じられたと思い込んでしまうためです。
+周囲のフレームも明示的なコンテキストもない状態でいずれかのヘルパーを呼び出すと、2 つの解決方法を明示したうえで**例外がスローされます**。何もせず静かに処理をスキップすることはありません。サインアウト時に黙ってスキップしてしまうと、ユーザーが終了したと思っているセッションが残ってしまうためです。
 
-## トランスポート {#the-transports}
+## トランスポートの種類 {#the-transports}
 
 `Netron.tokenTransport` のデフォルトは `BearerTokenTransport` です。
 
-| トランスポート | `usesCookies` | `extract` の読み取り対象 | `issue` の書き込み内容 |
-| -------------- | ------------- | ------------------------ | ---------------------- |
-| `bearer` | `false` | `Authorization` ヘッダー | なし — トークンはボディに含まれます |
-| `cookie` | `true` | `Cookie` ヘッダー | `Set-Cookie`（ボディからはトークンを除去） |
-| `composite` | いずれかが `true` の場合 | 両方を順に読み取り | 委譲 |
+| トランスポート | `usesCookies` | `extract` の読み取り元 | `issue` の書き込み先 |
+| ----------- | ------------- | ----------------------- | ------------------------------------ |
+| `bearer` | `false` | `Authorization` ヘッダー | なし — ボディがトークンを保持します |
+| `cookie` | `true` | `Cookie` ヘッダー | `Set-Cookie` へ書き込み、ボディから削除します |
+| `composite` | `true`（いずれかのメンバーが Cookie を使用する場合） | リクエストごとに Cookie または Bearer | `isBrowserRequest(req)` によりリクエストごとに **1 つ**のチャネルを選択します。ブラウザーリクエスト（`Origin` または `Sec-Fetch-Site` が存在する、あるいは `req === undefined`）では `Set-Cookie` のみを使用してボディからトークンを削除します。非ブラウザークライアント（CLI、モバイル、サーバー間通信）では Cookie なしで Bearer ボディのみを使用します |
 
-`usesCookies` は単なる飾りではありません。**2 つのミドルウェアがこれを判定条件にしています** — CSRF ダブルサブミットチェックとオリジンチェックです。どちらも `usesCookies` が false の場合はスキップされます。これは、Bearer クライアントは何も自動添付しないため、悪意のあるページから操作を実行させられることがないという前提に基づいています。したがって、Cookie を運ぶにもかかわらずそれを宣言しないトランスポートは、両方の保護機能を黙って無効にしてしまうことになります。
+`usesCookies` は単なる飾りではありません。**2 つのミドルウェアがこの値で動作を切り替えます** — `createCsrfMiddleware`（CSRF ダブルサブミットチェック）と `createOriginMiddleware`（オリジン許可リストチェック）です。Bearer クライアントは何も自動添付しないため悪意あるページから操作させることができないという理由から、この値が false の場合はどちらもスキップされます。そのため、Cookie を扱うにもかかわらずそれを宣言しないトランスポートは、両方の保護機能を黙って無効化してしまうことになります。
 
-`composite` は移行用途のために存在します。クライアントの移行中は両方の方式を受け入れ、その後一方を廃止できます。いずれかのメンバーで `usesCookies` が true であれば `true` を返すため、必要な片方だけでなく移行期間全体を通じて CSRF チェックが有効のまま維持されます。
+`CompositeTokenTransport` は、**同じエンドポイント上でブラウザーには Cookie 経由で、非ブラウザークライアント（CLI、モバイル、サービス）には Bearer 経由で提供するためのもの**であり、既存のブラウザー向け Bearer ページを移行するためのものではありません（ブラウザーリクエストは常に Cookie 分岐を通り、レスポンスボディからトークンが取り除かれます）。いずれかのメンバーが Cookie を使用していれば常に `usesCookies: true` を報告するため、CSRF およびオリジンの保護が有効に保たれます。
 
-## CSRF 対策は 2 つの要素で構成され、どちらも任意 {#csrf-is-two-pieces-and-both-are-optional}
+## CSRF 対策は 2 つの要素で構成され、どちらも任意です {#csrf-is-two-pieces-and-both-are-optional}
 
-Cookie モードを有効にしただけでは、CSRF 保護は自動的にオンになりません。次の 2 つを設定する必要があり、どちらもデフォルトでは未設定です。
+Cookie モードを有効にするだけでは、CSRF 保護は有効になりません。次の 2 つを設定する必要があり、デフォルトではどちらも未設定です。
 
-1. `CookieTokenTransport` 上の `csrf` マネージャー。これにより、サインインおよびリフレッシュのたびに `issue()` が CSRF Cookie（認証用 Cookie とは異なり、クライアント JS から読み取り可能）を発行し、サインアウト時にクリアするようになります。
-2. サーバーに組み込まれた `createCsrfMiddleware(...)`。保護対象の RPC に対してダブルサブミットを強制します。
+1. `CookieTokenTransport` 上の `csrf` マネージャー。これにより `issue()` がサインインとリフレッシュのたびに CSRF Cookie（認証 Cookie とは異なり、クライアント側の JS から読み取り可能）を発行し、サインアウト時にクリアするようになります。
+2. サーバーにインストールされた `createCsrfMiddleware(...)`。保護対象の RPC に対してダブルサブミットを強制します。
 
-| トランスポートの `csrf` | ミドルウェア | 結果 |
+| トランスポート `csrf` | ミドルウェア | 結果 |
 | --- | --- | --- |
-| 設定済み | 組み込み済み | 保護される |
-| 設定済み | 未設定 | 誰も検証しない CSRF Cookie が発行される |
-| 未設定 | 組み込み済み | **Cookie 認証のリクエストがすべて拒否される** — 送信すべき Cookie が一切発行されないため、検証が常に失敗する |
-| 未設定 | 未設定 | **CSRF 保護が一切行われず**、警告も出ない |
+| 設定済み | インストール済み | 保護されます |
+| 設定済み | 未設定 | 誰も検証しない CSRF Cookie が発行されます |
+| 未設定 | インストール済み | **Cookie 認証を用いるすべてのリクエストが拒否されます** — 送信用の Cookie が発行されないため、検証が常に失敗します |
+| 未設定 | 未設定 | **CSRF 保護がなく**、警告も出ません |
 
-3 行目は即座に明確なエラーとして失敗するため、問題に気づきやすいケースです。注意すべきなのは 4 行目です。どちらの要素も設定されていない Cookie モードのデプロイは、誰かが悪意のあるページを向けるまで何事もなく完璧に動作しているように見えます。
+3 行目のケースは即座に明確なエラーで失敗するため望ましい挙動です。注意すべきなのは 4 行目です。どちらの要素も設定されていない Cookie モードのデプロイメントは、誰かが悪意あるページからアクセスを仕掛けるまで何の問題もなく動作しているように見えます。
 
-ミドルウェア自身の判断はすべてフェイルクローズです。`Request` オブジェクトが欠落しているリクエストには、バイパスを許すのではなく空のヘッダーセットが割り当てられます。検証に失敗すると `FORBIDDEN` がスローされ、トークンのバイト列を含めずにオリジン情報のみを伴って `auth.csrf_violation` がログに記録されます。CSRF が適用できないケース、すなわち Bearer トランスポート、除外リスト（サインイン、リフレッシュ、サインアウト — まだ Cookie を持たない呼び出し）、およびアクセス Cookie を一切持たないリクエスト（Bearer または匿名リクエスト）の場合にのみスキップされます。
+ミドルウェア自体の判定はフェイルクローズですが、明示的に設定しなければならない項目が 2 つあります。
 
-## 各モードがクライアントに求める前提 {#what-each-mode-assumes-of-the-client}
+1. **本番環境で `accessCookieName` を一致させる:** `createCsrfMiddleware` は `accessCookieName` のデフォルトを `'omni_access'` としていますが、`createOmniCookieTransport()` は HTTPS ホスト限定の本番モードでは Cookie にプレフィックスを付けて `'__Host-omni_access'` にします。トランスポートが実際に設定する Cookie 名と `accessCookieName` が一致しない場合、`hasAccessCookie` が `false` と評価され、ミドルウェアはすべてのリクエストを Cookie なしとして扱うため、**すべてのリクエストで CSRF 検証が静かにバイパスされます**。必ずトランスポートが使用する正確なアクセス Cookie 名を `createCsrfMiddleware({ accessCookieName, ... })` に渡してください。
+2. **`exempt` を明示的に宣言する:** `exempt` のデフォルトは `[]` です（デフォルトで除外されるメソッドはありません）。CSRF Cookie が存在する前にリクエストを受け付ける必要がある未認証の Cookie 発行メソッド（サインイン、リフレッシュ、サインアウトなど）は明示的にリストへ指定してください。
 
-Cookie モードは、JavaScript から読み取れない認証情報をブラウザーが保持することを意味します。盗まれる可能性のあるトークンを `localStorage` に置く必要がなく、アプリケーションが手作業でトークンを添付する必要もありません。その代わり、ブラウザーが自動的に認証情報を添付するようになるため、リクエストには CSRF 保護が必要になります。
+`Request` オブジェクトが欠落しているリクエストはバイパスされず空のヘッダーセットが渡されます。検証に失敗すると `FORBIDDEN` がスローされ、トークンバイトを含めずにオリジンとともに `auth.csrf_violation` がログに記録されます。スキップされるのは、Bearer トランスポート、明示的に `exempt` に指定されたメソッド、および一致するアクセス Cookie なしで到着したリクエスト（Bearer または匿名の呼び出し元）のみです。
 
-Bearer モードはその逆のトレードオフです。トークンの保存とヘッダーの送信はクライアント側の責任となり、何も自動添付されないため CSRF チェックは不要です。
+## 各モードにおけるクライアント側の前提 {#what-each-mode-assumes-of-the-client}
+
+Cookie モードでは、JavaScript から読み取れない認証情報をブラウザーが保持します。つまり、盗まれる恐れのある `localStorage` 内のトークンがなく、アプリ側で手動でトークンを添付する必要もありません。その代わり、ブラウザーが自動的に認証情報を添付するようになるため、リクエストには CSRF 保護が必要になります。
+
+Bearer モードはその逆のトレードオフです。クライアントがトークンの保存とヘッダーの送信に責任を持ちますが、自動的に添付されるものがないため CSRF チェックは不要です。

@@ -3,24 +3,27 @@ sidebar_position: 2
 id: "vi/titan/decorators/lifecycle"
 slug: "/vi/docs/titan/decorators/lifecycle"
 title: "Decorator vòng đời"
-description: "PostConstruct, PreDestroy — và khi nào nên ưu tiên sử dụng interface."
+description: "PostConstruct, PreDestroy — và khi nào nên ưu tiên dùng interface."
 locale: "vi"
 canonicalId: "titan/decorators/lifecycle"
-canonicalSha256: "0e22b7c69adee179"
+canonicalSha256: "2d3d86a0072e66b8"
 ---
 
 # Decorator vòng đời {#lifecycle-decorators}
 
 Tác vụ vòng đời có thể được khai báo theo hai cách: triển khai các interface
-`OnInit` / `OnStart` / `OnStop` / `OnDestroy`, hoặc gắn decorator
-`@PostConstruct` / `@PreDestroy` lên các phương thức.
+`OnInit` / `OnDestroy` (được export từ `@omnitron-dev/titan` và
+`@omnitron-dev/titan/application`) và `OnStart` / `OnStop` (được export từ
+`@omnitron-dev/titan/application`, không phải entry gốc), hoặc
+gắn decorator cho phương thức với `@PostConstruct` / `@PreDestroy`.
 
-Framework xử lý cả hai cách giống hệt nhau. Hãy lựa chọn theo mục đích sử dụng.
+Framework xử lý cả hai cách như nhau. Hãy chọn theo mục đích sử dụng.
 
 ## `@PostConstruct()` {#postconstruct}
 
-Chạy sau khi container khởi tạo instance, trong giai đoạn `onInit` theo
-thứ tự phụ thuộc. Tương đương với việc triển khai `OnInit.onInit()`.
+Chạy sau khi container khởi tạo instance, trong giai đoạn `onInit` theo thứ tự
+phụ thuộc. Tương đương với việc triển khai
+`OnInit.onInit()`.
 
 ```typescript
 import { Service, PostConstruct } from '@omnitron-dev/titan';
@@ -34,12 +37,12 @@ class UsersService {
 }
 ```
 
-Nhiều phương thức `@PostConstruct` trên cùng một class sẽ chạy theo
-thứ tự khai báo.
+Nhiều phương thức `@PostConstruct` trên cùng một class sẽ chạy theo thứ tự
+khai báo.
 
 ## `@PreDestroy()` {#predestroy}
 
-Chạy trong quá trình tắt ứng dụng, ở giai đoạn `onDestroy`. Tương đương với
+Chạy trong quá trình tắt ứng dụng (shutdown), ở giai đoạn `onDestroy`. Tương đương với
 việc triển khai `OnDestroy.onDestroy()`.
 
 ```typescript
@@ -54,29 +57,31 @@ class UsersService {
 }
 ```
 
-Nhiều phương thức `@PreDestroy` trên cùng một class sẽ chạy theo
-thứ tự khai báo.
-(Thứ tự hủy *giữa các instance/module* mới bị đảo ngược — các thành phần
-phụ thuộc sẽ bị hủy trước các dependency của chúng — chứ không phải
-nhiều phương thức `@PreDestroy` trong cùng một class.)
+Nhiều phương thức `@PreDestroy` trên cùng một class sẽ chạy theo thứ tự khai báo.
+(Thứ tự hủy bị đảo ngược là *giữa các instance/module với nhau* —
+các thành phần phụ thuộc bị gỡ bỏ trước các dependency của chúng — chứ không phải giữa nhiều
+phương thức `@PreDestroy` trong cùng một class.)
 
 ## Khi nào nên ưu tiên dạng interface {#when-to-prefer-the-interface-form}
 
 Dạng interface (`implements OnInit`) được khuyến nghị cho:
 
-- **Tác vụ vòng đời đơn mục đích** — một phương thức cho mỗi giai đoạn,
-  với chữ ký hàm được hệ thống kiểu kiểm tra chặt chẽ.
-- **Public API** — class khai báo rõ sự tham gia vào vòng đời ngay trong
-  chữ ký kiểu của nó, giúp người đọc dễ dàng nhận biết.
-- **Hỗ trợ công cụ** — các IDE và framework có thể phát hiện interface
-  và cung cấp gợi ý tự động hoàn thành / sửa lỗi nhanh tốt hơn.
+- **Tác vụ vòng đời đơn mục đích** — mỗi giai đoạn một phương thức, với
+  chữ ký được hệ thống kiểu (type system) kiểm soát chặt chẽ.
+- **Public API** — class khai báo việc tham gia vòng đời ngay trong
+  type signature của mình, giúp người đọc thấy rõ ràng.
+- **Hỗ trợ từ công cụ** — IDE và framework có thể nhận diện
+  interface và đưa ra gợi ý hoàn thiện mã / quick fix tốt hơn.
 
 ```typescript
 import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnDestroy {
+class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
   async onInit()    { await this.cache.warm(); }
+  async onStart()   { /* open listeners or background loops */ }
+  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
 ```
@@ -85,8 +90,8 @@ class UsersService implements OnInit, OnDestroy {
 
 Dạng decorator hữu ích khi:
 
-- **Có nhiều phương thức vòng đời cùng loại** — bạn muốn thực hiện
-  hai việc tại `onInit`, tách riêng để dễ đọc hơn:
+- **Có nhiều phương thức vòng đời cùng loại** — bạn muốn hai
+  việc diễn ra ở `onInit`, được tách riêng để dễ đọc hơn:
 
   ```typescript
   @PostConstruct()
@@ -96,8 +101,8 @@ Dạng decorator hữu ích khi:
   async loadDictionary() { await this.dict.load(); }
   ```
 
-- **Mẫu thiết kế Mixin** — một class cơ sở muốn có hành vi vòng đời mà
-  không bắt buộc các class con phải triển khai một interface.
+- **Các mẫu Mixin** — một class cơ sở muốn có hành vi vòng đời
+  mà không ép các class con phải triển khai một interface.
 
 ## Ánh xạ tới các giai đoạn vòng đời {#mapping-to-lifecycle-phases}
 
@@ -108,24 +113,20 @@ Dạng decorator hữu ích khi:
 | —                 | `OnStop.onStop()`       | `onStop`    |
 | `@PreDestroy`     | `OnDestroy.onDestroy()` | `onDestroy` |
 
-Không có decorator tương đương cho `onStart` / `onStop` vì sự phân biệt
-giữa `onInit`/`onStart` và `onStop`/`onDestroy` mang ý nghĩa ngữ nghĩa
-quan trọng — framework muốn bạn chọn rõ theo từng giai đoạn, và interface
-buộc bạn phải đưa ra lựa chọn đó.
+Không có decorator tương đương cho `onStart` / `onStop` vì
+sự phân biệt giữa `onInit`/`onStart` và `onStop`/`onDestroy`
+có ý nghĩa quan trọng về mặt ngữ nghĩa — framework muốn bạn chọn theo
+giai đoạn, và interface bắt buộc phải đưa ra lựa chọn đó.
 
-Đối với các tác vụ `onStart` / `onStop`, hãy triển khai interface.
+Đối với tác vụ `onStart` / `onStop`, hãy triển khai interface.
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **Trộn lẫn decorator và interface trên cùng một class.** Đối với
+- **Trộn lẫn decorator và interface trên cùng một class.** Với
   giai đoạn init, hai cách này *không* cộng dồn: nếu một class có bất kỳ
-  phương thức `@PostConstruct` nào, container sẽ chạy các phương thức đó và
-  **bỏ qua** `onInit()`. Đừng phụ thuộc vào việc cả hai cùng chạy — hãy chọn
-  một phong cách cho mỗi class.
-- **Đặt decorator vòng đời lên phương thức private.** Chúng vẫn hoạt động —
-  nhưng ý định không rõ ràng. Tác vụ vòng đời là một phần trong giao ước
-  công khai của class, ngay cả khi phương thức đó là private.
-- **Thực hiện tác vụ vòng đời trong các phương thức thông thường.** Gọi
-  `await this.warmCache()` từ constructor hoặc từ một `setImmediate` trì
-  hoãn sẽ bỏ qua các đảm bảo về thứ tự của framework. Hãy sử dụng hook
-  phù hợp.
+  phương thức `@PostConstruct` nào, container sẽ chạy các phương thức đó và **bỏ qua**
+  `onInit()`. Đừng trông đợi cả hai cùng chạy — hãy chọn một kiểu cho mỗi class.
+- **Gắn decorator vòng đời cho phương thức private.** Cách này vẫn hoạt động — nhưng
+  ý định không rõ ràng. Tác vụ vòng đời là một phần hợp đồng công khai (public contract)
+  của class, ngay cả khi phương thức là private.
+- **Thực hiện tác vụ vòng đời trong các phương thức thông thường.** Gọi `await this.warmCache()` từ constructor hoặc từ một hàm `setImmediate` trì hoãn sẽ bỏ qua các đảm bảo về thứ tự của framework. Hãy dùng hook phù hợp.

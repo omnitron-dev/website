@@ -3,28 +3,32 @@ sidebar_position: 3
 id: "uk/auth/abac-conditions"
 slug: "/uk/docs/auth/abac-conditions"
 title: "Умови ABAC"
-description: "Проєктна пропозиція щодо оцінювання контекстних правил доступу, як-от часові вікна, мережеві умови та нещодавня автентифікація."
+description: "Обчислення контекстних політик доступу (часових вікон, IP-правил, обмежень частоти запитів, прапорців функцій і власних предикатів) за допомогою PolicyEngine та @Auth."
 locale: "uk"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "07943e4c92523e86"
+canonicalSha256: "62aa1c870ab55f63"
 ---
 
 # Умови ABAC {#abac-conditions}
 
-:::caution{title="Проєктний RFC"}
-Умови ABAC (перевірки за часом доби, IP-адресою, нещодавньою MFA) є частиною запланованого стека авторизації. Наразі Omnitron не обчислює предикати атрибутів запиту; наведені нижче структури політик відображають цільовий дизайн.
-:::
+`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` і `@Auth({ policies })`
+реалізовані та застосовуються в `@omnitron-dev/titan/netron/auth`. Коли перевірки
+ролі та дозволу недостатньо — коли доступ також залежить від того, **коли**,
+**звідки** або **як нещодавно пройшов автентифікацію** клієнт — зареєструйте
+вбудовану або власну ABAC-політику в `PolicyEngine`.
 
-Коли перевірки ролі та дозволу недостатньо — коли доступ також залежить від того, **коли**, **звідки** або **наскільки нещодавно пройшов автентифікацію** ініціатор виклику — використовуйте політику ABAC.
-
-`PolicyDefinition` — це іменована, асинхронна функція без побічних ефектів, яка приймає `ExecutionContext` запиту та повертає `PolicyDecision`.
+`PolicyDefinition` — це іменована асинхронна функція без побічних ефектів,
+яка приймає `ExecutionContext` запиту та повертає `PolicyDecision`.
 
 ```ts
 interface PolicyDefinition {
   name: string;
   description?: string;
   tags?: string[];
+  /** Default true (cached 60s by PolicyEngine); set false for time-sensitive or rate-limit policies. */
+  cacheable?: boolean;
   evaluate: (ctx: ExecutionContext) => Promise<PolicyDecision> | PolicyDecision;
+  onDestroy?: () => void;
 }
 
 interface PolicyDecision {
@@ -36,28 +40,33 @@ interface PolicyDecision {
 
 ## Вбудовані політики {#built-in-policies}
 
-`BuiltInPolicies` містить типові шаблони політик:
+`BuiltInPolicies` надає стандартні шаблони:
 
-| Фабрика                                          | Призначення                                                    |
+| Фабрика                                          | Згенерована назва політики / призначення                       |
 |--------------------------------------------------|----------------------------------------------------------------|
-| `requireAuth()`                                   | Відхилити анонімні виклики                                     |
-| `requireRole(role)`                               | Потрібна одна роль                                             |
-| `requireAnyRole([…])` / `requireAllRoles([…])`   | Комбінація кількох ролей                                       |
-| `requirePermission(perm)`                         | Потрібен один дозвіл (із підтримкою символів узагальнення)    |
-| `requireAnyPermission([…])`                       | Будь-який із перелічених дозволів                              |
+| `requireAuth()`                                   | Відхиляти анонімних клієнтів                                   |
+| `requireRole(role)`                               | Потрібна одна конкретна роль                                   |
+| `requireAnyRole([…])` / `requireAllRoles([…])`   | Комбінування кількох ролей                                     |
+| `requirePermission(perm)`                         | Потрібен один дозвіл (з підтримкою підстановок)                |
+| `requireAnyPermission([…])`                       | Будь-який із переліку                                          |
+| `requirePermissionPattern(pattern)`               | Зіставлення дозволів клієнта з glob/regex-шаблоном             |
 | `requireResourceOwner()`                          | `auth.userId === resource.owner`                               |
-| `requireTimeWindow(start, end, tz?)`              | Часове вікно доби                                              |
-| `requireIP([…])` / `blockIP([…])`                 | Списки дозволених / заблокованих IP-адрес                      |
-| `requireAttribute(path, value)`                   | Зіставлення за довільним шляхом через крапку в `ExecutionContext` (наприклад, `auth.metadata.tier`) `=== value` |
-| `requireScope(scope)` / `requireAnyScope([…])`    | Область дії (scope) OAuth2/OIDC                                |
-| `rateLimit(maxRequests, windowMs)`                | Обмеження частоти запитів на ініціатора виклику (політика повертає відмову при перевищенні ліміту) |
-| `requireTenantIsolation()`                        | Інваріант мультитенантності: тенант суб'єкта === тенант ресурсу |
+| `requireTimeWindow(start, end, tz?)`              | Часове вікно протягом доби (`cacheable: false`)                |
+| `requireBusinessHours(config)`                    | Вікно робочих днів і годин (`cacheable: false`)                |
+| `requireIP([…])` / `blockIP([…])`                 | Списки дозволених (`ip:whitelist:...`) / заблокованих (`ip:blacklist:...`) IP |
+| `requireIPRange(cidr)`                            | Дозволяти клієнтів із діапазону CIDR                           |
+| `requireAttribute(path, value)`                   | Довільне зіставлення шляху з крапками в `ExecutionContext` (наприклад, `auth.metadata.tier`) `=== value` |
+| `requireScope(scope)` / `requireAnyScope([…])`    | Область дії OAuth2/OIDC                                        |
+| `rateLimit(maxRequests, windowMs)`                | Обмеження частоти запитів на клієнта в пам'яті (`cacheable: false`) |
+| `requireRateLimit(logger, config)`                | Налаштовуване обмеження частоти запитів із підтримкою логера (`cacheable: false`) |
+| `requireTenantIsolation()`                        | Інваріант мультитенантності: тенант актора === тенант ресурсу  |
 | `requireEnvironment(env)`                         | Дозвіл лише в конкретному середовищі розгортання               |
-| `requireFeatureFlag(flag, enabled?)`              | Обмеження доступу за прапорцем функції (feature flag)          |
+| `requireFeatureFlag(flag, enabled?)`              | Керування доступом через прапорець функції (`feature:<flag>:<enabled>`) |
 
 ## Власні політики {#custom-policies}
 
-Власна політика є звичайним об'єктом — зареєструйте її в PolicyEngine та посилайтеся на неї за назвою з `@Auth`:
+Власна політика — це звичайний об'єкт: зареєструйте його в
+PolicyEngine і посилайтеся на нього за назвою з `@Auth`:
 
 ```ts
 // my-policies.ts
@@ -67,6 +76,7 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
   name: `recent-mfa:${maxAgeSeconds}s`,
   description: `Caller must have stepped up MFA within the last ${maxAgeSeconds} seconds`,
   tags: ['mfa', 'step-up'],
+  cacheable: false, // required — PolicyEngine caches decisions for 60s by default!
   evaluate: (ctx) => {
     const stepUpAt = (ctx.auth?.metadata as { stepUpAt?: number } | undefined)?.stepUpAt;
     if (!stepUpAt) return { allowed: false, reason: 'No step-up MFA in session' };
@@ -98,29 +108,46 @@ class Transfers {
 // OR
 @Auth({ policies: { any: ['role:admin', 'role:security'] } })
 
-// NOT
-@Auth({ policies: { not: 'block-ip:tor-exits' } })
+// NOT — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
+@Auth({ policies: { not: 'ip:blacklist:203.0.113.10' } })
 
-// Nested
+// Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
   policies: {
     and: [
       'role:admin',
-      { or: ['recent-mfa:300s', 'feature-flag:mfa-bypass'] },
+      { or: ['recent-mfa:300s', 'feature:mfa-bypass:true'] },
     ],
   },
 })
 ```
 
-Рушій виконує коротке замикання на першій вирішальній гілці — AND завершується відмовою, щойно один із листків забороняє доступ, а OR завершується успіхом, щойно один із них дозволяє.
+> **Встановлюйте `cacheable: false` для власних політик, чутливих до часу та частоти запитів.**
+> За замовчуванням `PolicyEngine` кешує рішення політик протягом 60 секунд, якщо
+> не вказано `policy.cacheable === false`. Вбудовані фабрики часових вікон і обмежень
+> частоти запитів встановлюють `cacheable: false` автоматично; якщо пропустити
+> це налаштування у власній політиці підвищеної MFA або часового обмеження,
+> перевірка, термін дії якої вже минув, може продовжувати проходити до 60 с.
+
+Рушій припиняє обчислення за схемою короткого замикання на першій вирішальній
+гілці — AND завершується відмовою, щойно один із листків відхиляє запит, а OR
+завершується успіхом, щойно один із листків дозволяє доступ.
 
 ## Семантика відмов {#failure-semantics}
 
-`PolicyDecision.reason` записується до журналу аудиту разом із рішенням `false`, щоб оператор бачив, яка саме перевірка відхилила запит і чому. Показуйте цю причину адміністраторам через той самий інтерфейс журналу аудиту (див. [Журнал аудиту](./audit-trail.md)); ніколи не повертайте її ініціатору виклику — це витік інформації.
+`PolicyDecision.reason` записується в журнал аудиту разом із рішенням `false`,
+щоб оператор бачив, який саме шлюз відмовив у доступі та чому. Показуйте цю
+причину адміністраторам через той самий інтерфейс журналу аудиту (див.
+[Журнал аудиту](./audit-trail.md)); ніколи не повертайте її клієнту — це
+витік інформації.
 
-## Налаштування на рівні виклику {#per-call-configuration}
+## Налаштування для окремих викликів {#per-call-configuration}
 
-Деякі з вбудованих політик приймають параметри, специфічні для конкретної перевірки. `@Auth({ policies })` розв'язує **рядки з назвами політик** через реєстр `PolicyEngine` — він не приймає вбудовані об'єкти політик безпосередньо — тому зареєструйте параметризовану фабрику один раз під час ініціалізації, а потім посилайтеся на неї за назвою, яку генерує фабрика:
+Деякі вбудовані політики приймають параметри, специфічні для конкретного шлюзу.
+`@Auth({ policies })` розв'язує **рядки з назвами політик** у реєстрі
+`PolicyEngine` — він не приймає вбудовані об'єкти політик, — тому зареєструйте
+параметризовану фабрику один раз під час початкового завантаження, а потім
+посилайтеся на неї за назвою, яку генерує фабрика:
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -140,10 +167,15 @@ policyEngine.registerPolicies([
 })
 ```
 
-Кожна фабрика детерміновано формує своє поле `name` на основі переданих аргументів (див. вихідний код `BuiltInPolicies`), тому зареєстрований екземпляр і посилання в `@Auth` залишаються синхронізованими.
+Кожна фабрика детерміновано виводить своє поле `name` з переданих аргументів
+(див. вихідний код `BuiltInPolicies`), тому зареєстрований екземпляр і
+посилання в `@Auth` завжди залишаються узгодженими.
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
-- [Дозволи](./permissions.md) — простіша перевірка лише за дозволами, що покриває ~80% випадків.
-- [Перевизначення для користувачів](./overrides.md) — додаткові права поверх дозволів, успадкованих від ролей.
-- [Журнал аудиту](./audit-trail.md) — кожне рішення політики фіксується в журналі аудиту разом із причиною відмови.
+- [Дозволи](./permissions.md) — простіший шлюз лише на основі дозволів,
+  який покриває ~80% випадків.
+- [Перевизначення для користувачів](./overrides.md) — додаткові права
+  понад дозволи, отримані від ролей.
+- [Журнал аудиту](./audit-trail.md) — кожне рішення політики
+  записується в журнал аудиту разом із причиною відмови.

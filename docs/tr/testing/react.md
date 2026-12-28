@@ -3,26 +3,29 @@ sidebar_position: 5
 id: "tr/testing/react"
 slug: "/tr/docs/testing/react"
 title: "React testleri"
-description: "Netron çağrısı yapan React bileşenlerini test etme — TestNetronProvider kalıpları."
+description: "Netron çağrısı yapan React bileşenlerinin test edilmesi — TestNetronProvider kalıpları."
 locale: "tr"
 canonicalId: "testing/react"
-canonicalSha256: "b7dbce9c0111b038"
+canonicalSha256: "4ed7376f317035a1"
 ---
 
 # React testleri {#react-testing}
 
-`netron-react` üzerine kurulan bileşenler RPC mock'larına; Prism bileşenleri ise bir `<PrismProvider>` sarmalayıcısına ihtiyaç duyar. Bu sayfa her ikisini de ölçeklenebilir kalıplarla ele alır.
+`netron-react` üzerine kurulu bileşenler RPC mock'larına; Prism
+bileşenleri ise bir `<PrismProvider>` sarmalayıcısına ihtiyaç duyar. Bu sayfa her ikisini de
+ölçeklenebilen kalıplarla ele alır.
 
 ## TestNetronProvider + çoklu backend {#testnetronprovider--multi-backend}
 
 | Sağlayıcı | Ne zaman |
 | -------- | ---- |
-| **`TestNetronProvider`** (`@omnitron-dev/netron-react/test` içinden) | Tekli backend testleri |
-| **`MultiBackendProvider`** (`@omnitron-dev/netron-react` içinden, mock istemci ile beslenir) | Çoklu backend testleri |
+| **`TestNetronProvider`** (`@omnitron-dev/netron-react/test` içinden) | Tek backend testleri |
+| **`MultiBackendProvider`** (`@omnitron-dev/netron-react` içinden, bir mock istemci ile beslenir) | Çoklu backend testleri |
 
-`TestNetronProvider`, RPC çağrılarını yakalayıp `mocks` içindeki hazır verileri döndüren bir `NetronReactClient` vekili oluşturur (`createTestClient` aracılığıyla).
+`TestNetronProvider`, RPC çağrılarını yakalayıp `mocks` içindeki hazır verileri döndüren bir `NetronReactClient` muadili
+(`createTestClient` aracılığıyla) oluşturur.
 
-## Tekli backend mock {#single-backend-mock}
+## Tek backend mock {#single-backend-mock}
 
 ```tsx
 import { describe, it, expect } from 'vitest';
@@ -49,12 +52,18 @@ describe('UserCard', () => {
 });
 ```
 
-İki temel parça:
+İki parça:
 
-- **`testConfig.mocks`** — `MockResponse` girdilerinden oluşan bir dizi (`{ service, method, response?, error?, delay? }`). Test istemcisinin `invoke` metodu `service.method` üzerinde eşleşme yapar ve hazır `response` değerini döndürür (veya `error` fırlatır).
-- **`<TestNetronProvider testConfig={{ mocks }}>`** — bileşeninizi test istemcisiyle desteklenen bir `NetronProvider` ile sarmalar.
+- **`testConfig.mocks`** — `MockResponse` girdilerinden oluşan bir dizi
+  (`{ service, method, response?, error?, delay? }`). Test
+  istemcisinin `invoke` yöntemi `service.method` üzerinde eşleştirme yapar ve
+  hazır `response` değerini döndürür (veya `error` fırlatır).
+- **`<TestNetronProvider testConfig={{ mocks }}>`** — bileşeninizi
+  test istemcisiyle desteklenen bir `NetronProvider` ile sarmalar.
 
-Çağrı argümanlarına göre dallanma yapmak için **`createMockService<T>(implementations)`** (asenkron metotlar, arayüzün herhangi bir alt kümesi) ile bir servis nesnesi oluşturun ve bunu istemcinin servisi olarak enjekte edin.
+Çağrı argümanlarına göre dallanmak için **`createMockService<T>(implementations)`** ile
+bir servis nesnesi oluşturun (asenkron metotlar, arayüzün herhangi bir alt kümesi)
+ve bunu istemcinin servisi olarak enjekte edin.
 
 ## Çoklu backend mock {#multi-backend-mock}
 
@@ -68,11 +77,13 @@ render(
 );
 ```
 
-Üretimdeki `<MultiBackendProvider>` bileşenini doğrudan kullanır — aynı yönlendirme sözleşmesini karşılayan bir mock çoklu backend istemcisi sağlamanız yeterlidir.
+Doğrudan üretim ortamındaki `<MultiBackendProvider>` bileşenini kullanır — aynı yönlendirme
+sözleşmesini karşılayan bir mock çoklu backend istemcisi sağlayın.
 
-## Prism bileşenleriyle birlikte {#with-prism-components}
+## Prism bileşenleriyle kullanım {#with-prism-components}
 
-Prism bileşenleri tema ve snackbar barındırıcısı için bir `<PrismProvider>` gerektirir. Test sınırında bir kez sarmalayın:
+Prism bileşenleri, tema ve snackbar barındırıcısı için bir `<PrismProvider>`
+gerektirir. Test sınırında bir kez sarmalayın:
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -103,7 +114,8 @@ render(
 );
 ```
 
-Blokları (`<DataGridBlock>`, `<AuthBlock>`, …) kullanan testler için bu sarmalayıcı zorunludur.
+Blokları (`<DataGridBlock>`, `<AuthBlock>`, …) kullanan testler için
+bu sarmalayıcı zorunludur.
 
 ## Yükleme + hata durumları {#loading--error-states}
 
@@ -173,11 +185,14 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation`, istek sürerken `isLoading` (`isPending` değil) durumunu ve buna ek olarak `isSuccess` / `isError` / `data` alanlarını sunar.
+`useMutation`, istek sürerken `isLoading` (`isPending` değil)
+özelliğinin yanı sıra `isSuccess` / `isError` / `data` alanlarını sunar.
 
 ## Abonelikler {#subscriptions}
 
-`useSubscription` tarafından tüketilen akış (streaming) RPC'leri için `createMockService` ile metodu asenkron bir yinelenebilir (async iterable) döndüren bir servis oluşturun, ardından bunu istemcinin servisi olarak enjekte edin:
+`useSubscription` tarafından tüketilen akış (streaming) RPC'leri için, `createMockService` ile
+metodu bir asenkron yinelenebilir (async iterable) döndüren bir servis oluşturun
+ve bunu istemcinin servisi olarak enjekte edin:
 
 ```tsx
 import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
@@ -205,11 +220,14 @@ it('updates on stream events', async () => {
 });
 ```
 
-Üreteç (generator) her öğeyi sırayla üretir — `useSubscription` kullanan bileşenler öğeleri geldikçe görür.
+Üreteç her öğeyi sırayla üretir — `useSubscription` kullanan
+bileşenler öğeleri geldikçe görür.
 
 ## Suspense + hata sınırı {#suspense--error-boundary}
 
-Suspense, `useQuery` üzerindeki `suspense: true` seçeneğidir (ayrı bir `useSuspenseQuery` hook'u yoktur) — devam eden veri çekme işlemini en yakın `<Suspense>` bileşenine fırlatır ve hataları en yakın hata sınırına (error boundary) iletir:
+Suspense, `useQuery` üzerindeki `suspense: true` seçeneğidir (ayrı bir
+`useSuspenseQuery` hook'u yoktur) — devam eden getirme işlemini en yakın `<Suspense>`
+bileşenine fırlatır ve hataları en yakın hata sınırına (error boundary) iletir:
 
 ```tsx
 it('catches render error via boundary', async () => {
@@ -232,7 +250,8 @@ it('catches render error via boundary', async () => {
 });
 ```
 
-Suspense + hata sınırı testleri, üretim ortamının ihtiyaç duyduğu "kontrollü bozulma" (graceful degradation) akışını doğrular.
+Suspense + hata sınırı testleri, üretim ortamının ihtiyaç duyduğu
+"kademeli bozulma" (graceful degradation) yolunu doğrular.
 
 ## Önbellek kontrolü {#cache-control}
 
@@ -242,7 +261,7 @@ import { NetronProvider } from '@omnitron-dev/netron-react';
 
 const client = createTestClient({
   mocks:  [{ service: 'users', method: 'getUser', response: user }],
-  config: { cache: { staleTime: 0, cacheTime: 0 } },   // disable cache
+  config: { defaults: { staleTime: 0, cacheTime: 0 } },   // disable cache via `defaults`
 });
 
 render(
@@ -252,11 +271,22 @@ render(
 );
 ```
 
-`staleTime: 0` ile her mount işleminde veri yeniden çekilir — önbellek sürprizleri olmadan "N kez çekildi" doğrulamaları yapmak için kullanışlıdır.
+`defaults.staleTime: 0` ile her mount işleminde yeniden getirme yapılır — önbellek
+sürprizleri olmadan "N kez getirildi" doğrulamaları yapmak için kullanışlıdır.
+
+## Ek `@omnitron-dev/netron-react/test` dışa aktarımları {#additional-test-exports}
+
+`TestNetronProvider`, `createTestClient` ve `createMockService` dışında `/test`
+alt yolu şunları da dışa aktarır:
+
+- `createWrapper(client?, testConfig?)` — `TestNetronProvider` etrafında bir `renderHook` sarmalayıcısı döndürür.
+- `createQueryKey(service, method, ...args)` — önbellek doğrulamaları için normalize edilmiş sorgu anahtarları oluşturur.
+- `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — sorgu sonucu durumu doğrulamaları.
+- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — hafif zamanlayıcı yardımcıları (not: `waitForQuery` bir yoklama döngüsü değil sabit bir gecikmedir ve `advanceTimersAndFlush` / `nextTick` `setTimeout(resolve, 0)` bekler; bu nedenle `vi.useFakeTimers()` etkinken Testing Library'nin `waitFor` ve Vitest'in `vi.advanceTimersByTimeAsync(ms)` yöntemlerini tercih edin).
 
 ## Form test kalıbı {#form-testing-pattern}
 
-`<Field>` + `SchemaProvider` ile oluşturulan formlar için:
+`<Field>` + `SchemaProvider` ile oluşturulmuş formlar için:
 
 ```tsx
 import { userEvent } from '@testing-library/user-event';
@@ -286,7 +316,8 @@ it('submits on Enter', async () => {
 });
 ```
 
-`@testing-library/user-event` gerçek klavye / fare girişini simüle eder — `fireEvent` yönteminden çok daha güvenilirdir.
+`@testing-library/user-event` gerçek klavye / fare girdisini
+simüle eder — `fireEvent` yönteminden çok daha güvenilirdir.
 
 ## Yönlendirme testleri {#routing-tests}
 
@@ -306,7 +337,8 @@ render(
 );
 ```
 
-`MemoryRouter`, gerçek bir tarayıcı olmadan başlangıç URL'sini ayarlamanıza ve geçmişi incelemenize olanak tanır.
+`MemoryRouter`, gerçek bir tarayıcı olmadan başlangıç URL'sini ayarlamanıza ve
+geçmişi incelemenize olanak tanır.
 
 ## Playwright ile E2E {#e2e-with-playwright}
 
@@ -329,22 +361,31 @@ test('signs in', async ({ page }) => {
 });
 ```
 
-Playwright E2E test paketleri `packages/prism/tests/e2e/` ve `packages/netron-browser/tests/e2e/` dizinlerinde yer alır.
+Playwright E2E paketleri `packages/prism/tests/e2e/` ve `packages/netron-browser/tests/e2e/` konumlarında bulunur.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **En üstte bir kez sarmalayın.** Tüm sağlayıcılarınızı (Prism + Netron mock'ları + Router) içeren bir `TestProviders` bileşeni oluşturun ve bunu yeniden kullanın.
-- **Mümkün olduğunca mock iç yapıları yerine DOM üzerinden doğrulama yapın.** Her ikisi de mevcut olduğunda `screen.getByText(...)`, `expect(mock).toHaveBeenCalled()` çağrısından daha iyidir.
-- **`fireEvent` değil, `userEvent` kullanın.** Gerçek giriş simülasyonu daha fazla hatayı yakalar.
-- **Asenkron için `findBy`, senkron için `getBy` kullanın.** Asenkron bir etki çözümlenmeden önce `getBy` kullanmayın.
-- **Davranış başına tek test.** Bir testte iki farklı amacı doğrulayan iki `expect` varsa, testi bölün.
+- **En üstte bir kez sarmalayın.** Tüm sağlayıcılarınızı (Prism + Netron mock'ları + Router)
+  içeren bir `TestProviders` bileşeni oluşturun ve bunu yeniden kullanın.
+- **Mümkün olduğunca mock iç ayrıntıları yerine DOM üzerinden doğrulama yapın.**
+  Her ikisi de mevcut olduğunda `screen.getByText(...)`, `expect(mock).toHaveBeenCalled()`
+  ifadesinden daha iyidir.
+- **`fireEvent` değil, `userEvent` kullanın.** Gerçek girdi simülasyonu
+  daha fazla hatayı yakalar.
+- **Asenkron işlemler için `findBy`, senkron işlemler için `getBy`.** Bir asenkron
+  etki tamamlanmadan `getBy` kullanmayın.
+- **Davranış başına bir test.** Bir testte iki farklı niyeti doğrulayan iki `expect`
+  varsa, testi bölün.
 
 ## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **`useService` hook'unu doğrudan mock'lamak.** `TestNetronProvider` kullanın — tüm hook sözleşmesini (loading, error, refetch vb.) korur.
-- **`act()` uyarılarını görmezden gelmek.** Bu uyarılar React'in toplu güncelleme (batching) davranışının sizi şaşırttığı anlamına gelir; testi düzeltin.
+- **`useService` hook'unu doğrudan mock'lamak.** `TestNetronProvider` kullanın —
+  tam hook sözleşmesini (yükleme, hata, yeniden getirme vb.) korur.
+- **`act()` uyarılarını görmezden gelmek.** Bu uyarılar React'in toplu
+  güncellemesinin (batching) sizi şaşırttığı anlamına gelir; testi düzeltin.
 - **Birim testlerinde gerçek `fetch` kullanmak.** `TestNetronProvider` kullanın.
-- **Testler arasında paylaşılan mock durumu.** `beforeEach` içinde `mockClear()` çağırın veya yeniden oluşturun.
+- **Testler arasında paylaşılan mock durumu.** `beforeEach` içinde `mockClear()`
+  çağırın veya yeniden oluşturun.
 
 ## Ayrıca bakınız {#see-also}
 

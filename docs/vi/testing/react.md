@@ -3,30 +3,30 @@ sidebar_position: 5
 id: "vi/testing/react"
 slug: "/vi/docs/testing/react"
 title: "Kiểm thử React"
-description: "Kiểm thử các React component gọi Netron — các mẫu sử dụng TestNetronProvider."
+description: "Kiểm thử các component React gọi Netron — các mẫu sử dụng TestNetronProvider."
 locale: "vi"
 canonicalId: "testing/react"
-canonicalSha256: "b7dbce9c0111b038"
+canonicalSha256: "4ed7376f317035a1"
 ---
 
 # Kiểm thử React {#react-testing}
 
-Các component xây dựng trên `netron-react` cần RPC mock; các Prism
-component cần một `<PrismProvider>`. Trang này trình bày cả hai cùng
-những mẫu thiết kế có khả năng mở rộng.
+Các component được xây dựng trên `netron-react` cần các mock RPC; các component Prism
+cần một `<PrismProvider>`. Trang này trình bày cả hai với
+những mẫu kiểm thử có khả năng mở rộng tốt.
 
-## TestNetronProvider + multi-backend {#testnetronprovider--multi-backend}
+## TestNetronProvider + đa backend {#testnetronprovider--multi-backend}
 
 | Provider | Khi nào dùng |
 | -------- | ------------ |
-| **`TestNetronProvider`** (từ `@omnitron-dev/netron-react/test`) | Kiểm thử một backend (single-backend) |
-| **`MultiBackendProvider`** (từ `@omnitron-dev/netron-react`, truyền vào một mock client) | Kiểm thử nhiều backend (multi-backend) |
+| **`TestNetronProvider`** (từ `@omnitron-dev/netron-react/test`) | Kiểm thử đơn backend |
+| **`MultiBackendProvider`** (từ `@omnitron-dev/netron-react`, truyền vào một client mock) | Kiểm thử đa backend |
 
-`TestNetronProvider` tạo một bản thay thế cho `NetronReactClient`
+`TestNetronProvider` khởi tạo một đối tượng thay thế cho `NetronReactClient`
 (thông qua `createTestClient`) để chặn các lời gọi RPC và trả về
-dữ liệu mẫu từ danh sách `mocks` của nó.
+dữ liệu mẫu có sẵn từ thuộc tính `mocks` của nó.
 
-## Mock một backend {#single-backend-mock}
+## Mock đơn backend {#single-backend-mock}
 
 ```tsx
 import { describe, it, expect } from 'vitest';
@@ -53,20 +53,20 @@ describe('UserCard', () => {
 });
 ```
 
-Gồm hai phần:
+Gồm hai thành phần:
 
 - **`testConfig.mocks`** — một mảng các mục `MockResponse`
-  (`{ service, method, response?, error?, delay? }`). Phương thức
-  `invoke` của test client khớp theo `service.method` và trả về
-  `response` đã cấu hình sẵn (hoặc ném ra `error`).
+  (`{ service, method, response?, error?, delay? }`). Phương thức `invoke` của
+  test client sẽ khớp theo `service.method` và trả về
+  `response` định sẵn (hoặc ném ra `error`).
 - **`<TestNetronProvider testConfig={{ mocks }}>`** — bọc component
   của bạn bằng một `NetronProvider` được hỗ trợ bởi test client.
 
-Để rẽ nhánh theo tham số lời gọi, hãy tạo một service object với
-**`createMockService<T>(implementations)`** (các phương thức async,
-bất kỳ tập con nào của interface) và inject nó làm service của client.
+Để rẽ nhánh xử lý dựa trên tham số lời gọi, hãy tạo một đối tượng service bằng
+**`createMockService<T>(implementations)`** (các phương thức bất đồng bộ, với bất kỳ
+tập con nào của interface) và đưa nó vào làm service của client.
 
-## Mock nhiều backend {#multi-backend-mock}
+## Mock đa backend {#multi-backend-mock}
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -78,13 +78,14 @@ render(
 );
 ```
 
-Sử dụng trực tiếp `<MultiBackendProvider>` của bản production — cung cấp
-một mock multi-backend client đáp ứng cùng hợp đồng định tuyến.
+Sử dụng trực tiếp `<MultiBackendProvider>` của môi trường production — cung cấp một
+client đa backend mock đáp ứng cùng một quy ước
+định tuyến.
 
-## Với các Prism component {#with-prism-components}
+## Kết hợp với các component Prism {#with-prism-components}
 
-Các Prism component cần một `<PrismProvider>` cho theme + snackbar
-host. Bọc một lần ở ranh giới kiểm thử:
+Các component Prism cần có `<PrismProvider>` để cung cấp theme và nơi hiển thị
+snackbar. Hãy bọc một lần ở ranh giới ngoài cùng của bài kiểm thử:
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -115,10 +116,10 @@ render(
 );
 ```
 
-Đối với các bài kiểm thử sử dụng các block (`<DataGridBlock>`, `<AuthBlock>`, …),
+Đối với các bài kiểm thử sử dụng block (`<DataGridBlock>`, `<AuthBlock>`, …),
 wrapper này là bắt buộc.
 
-## Trạng thái tải + lỗi {#loading--error-states}
+## Trạng thái đang tải + lỗi {#loading--error-states}
 
 ```tsx
 it('shows skeleton while loading', async () => {
@@ -186,14 +187,14 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` cung cấp `isLoading` khi yêu cầu đang được xử lý (không phải
+`useMutation` cung cấp `isLoading` khi yêu cầu đang được thực thi (không phải
 `isPending`), cùng với `isSuccess` / `isError` / `data`.
 
-## Subscriptions {#subscriptions}
+## Các subscription {#subscriptions}
 
-Đối với các RPC dạng stream được sử dụng bởi `useSubscription`, hãy tạo một
-service có phương thức trả về một async iterable với
-`createMockService`, sau đó inject nó làm service của client:
+Đối với các RPC dạng luồng (streaming) được tiêu thụ bởi `useSubscription`, hãy tạo một
+service có phương thức trả về một async iterable bằng
+`createMockService`, sau đó đưa nó vào làm service của client:
 
 ```tsx
 import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
@@ -221,13 +222,13 @@ it('updates on stream events', async () => {
 });
 ```
 
-Generator sẽ yield từng phần tử theo thứ tự — các component sử dụng
+Hàm generator sẽ yield từng phần tử theo thứ tự — các component sử dụng
 `useSubscription` sẽ nhận được chúng ngay khi dữ liệu tới.
 
-## Suspense + error boundary {#suspense--error-boundary}
+## Suspense và error boundary {#suspense--error-boundary}
 
-Suspense chính là tùy chọn `suspense: true` trên `useQuery` (không có
-hook `useSuspenseQuery` riêng) — nó ném tiến trình fetch đang chạy
+Suspense được bật thông qua tùy chọn `suspense: true` trên `useQuery` (không có
+hook `useSuspenseQuery` riêng biệt) — tùy chọn này ném promise của tác vụ fetch đang chạy
 lên `<Suspense>` gần nhất và chuyển tiếp lỗi lên
 error boundary gần nhất:
 
@@ -252,8 +253,8 @@ it('catches render error via boundary', async () => {
 });
 ```
 
-Các bài kiểm thử Suspense + error boundary xác minh luồng "giảm cấp nhẹ nhàng"
-(graceful degradation) mà môi trường production cần có.
+Các bài kiểm thử Suspense + error boundary giúp xác minh luồng "hạ cấp mềm dẻo" (graceful degradation)
+mà môi trường production cần có.
 
 ## Kiểm soát cache {#cache-control}
 
@@ -263,7 +264,7 @@ import { NetronProvider } from '@omnitron-dev/netron-react';
 
 const client = createTestClient({
   mocks:  [{ service: 'users', method: 'getUser', response: user }],
-  config: { cache: { staleTime: 0, cacheTime: 0 } },   // disable cache
+  config: { defaults: { staleTime: 0, cacheTime: 0 } },   // disable cache via `defaults`
 });
 
 render(
@@ -273,12 +274,22 @@ render(
 );
 ```
 
-Với `staleTime: 0`, mỗi lần mount đều gọi fetch lại — hữu ích cho việc
-kiểm chứng "đã fetch N lần" mà không gặp bất ngờ từ cache.
+Với `defaults.staleTime: 0`, mỗi lần mount đều sẽ fetch lại — rất hữu ích để
+kiểm chứng "đã fetch N lần" mà không gặp bất ngờ do cache.
 
-## Mẫu kiểm thử biểu mẫu {#form-testing-pattern}
+## Các export bổ sung của `@omnitron-dev/netron-react/test` {#additional-test-exports}
 
-Đối với các biểu mẫu xây dựng với `<Field>` + `SchemaProvider`:
+Bên cạnh `TestNetronProvider`, `createTestClient` và `createMockService`,
+subpath `/test` còn export:
+
+- `createWrapper(client?, testConfig?)` — trả về một wrapper cho `renderHook` bọc quanh `TestNetronProvider`.
+- `createQueryKey(service, method, ...args)` — tạo các query key đã chuẩn hóa để kiểm chứng cache.
+- `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — các hàm kiểm chứng trạng thái kết quả query.
+- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — các hàm tiện ích timer gọn nhẹ (lưu ý: `waitForQuery` là một khoảng trễ cố định chứ không phải vòng lặp polling, còn `advanceTimersAndFlush` / `nextTick` chờ `setTimeout(resolve, 0)`, vì vậy hãy ưu tiên dùng `waitFor` của Testing Library và `vi.advanceTimersByTimeAsync(ms)` của Vitest khi `vi.useFakeTimers()` đang bật).
+
+## Mẫu kiểm thử form {#form-testing-pattern}
+
+Đối với các form được xây dựng với `<Field>` + `SchemaProvider`:
 
 ```tsx
 import { userEvent } from '@testing-library/user-event';
@@ -308,10 +319,10 @@ it('submits on Enter', async () => {
 });
 ```
 
-`@testing-library/user-event` mô phỏng thao tác bàn phím / chuột
-thực tế — đáng tin cậy hơn nhiều so với `fireEvent`.
+`@testing-library/user-event` mô phỏng thao tác bàn phím / chuột thực tế
+— đáng tin cậy hơn nhiều so với `fireEvent`.
 
-## Kiểm thử định tuyến {#routing-tests}
+## Kiểm thử định tuyến (routing) {#routing-tests}
 
 Đối với các component sử dụng `react-router-dom`:
 
@@ -329,10 +340,10 @@ render(
 );
 ```
 
-`MemoryRouter` cho phép bạn đặt URL ban đầu và kiểm tra
-history mà không cần trình duyệt thật.
+`MemoryRouter` cho phép bạn thiết lập URL ban đầu và kiểm tra
+lịch sử điều hướng mà không cần trình duyệt thật.
 
-## E2E với Playwright {#e2e-with-playwright}
+## Kiểm thử E2E với Playwright {#e2e-with-playwright}
 
 Đối với các bài kiểm thử chạy trên trình duyệt:
 
@@ -353,38 +364,38 @@ test('signs in', async ({ page }) => {
 });
 ```
 
-Các bộ kiểm thử Playwright E2E nằm tại `packages/prism/tests/e2e/` và `packages/netron-browser/tests/e2e/`.
+Các bộ kiểm thử E2E bằng Playwright nằm tại `packages/prism/tests/e2e/` và `packages/netron-browser/tests/e2e/`.
 
 ## Thực hành tốt nhất {#best-practices}
 
 - **Bọc một lần ở cấp cao nhất.** Tạo một component `TestProviders`
-  chứa tất cả các provider của bạn (Prism + Netron mocks + Router) và
+  chứa tất cả provider của bạn (Prism + mock Netron + Router) và
   tái sử dụng nó.
-- **Kiểm chứng thông qua DOM**, không kiểm tra chi tiết nội bộ của mock khi có thể.
+- **Kiểm chứng thông qua DOM**, tránh kiểm tra các chi tiết nội bộ của mock khi có thể.
   `screen.getByText(...)` tốt hơn `expect(mock).toHaveBeenCalled()`
   khi cả hai đều khả dụng.
-- **Dùng `userEvent`, không dùng `fireEvent`.** Mô phỏng thao tác người dùng thực
+- **Dùng `userEvent`, không dùng `fireEvent`.** Mô phỏng thao tác người dùng thực tế
   giúp phát hiện nhiều lỗi hơn.
-- **Dùng `findBy` cho tác vụ bất đồng bộ**, `getBy` cho đồng bộ. Không dùng `getBy`
-  trước khi một effect bất đồng bộ hoàn tất.
-- **Mỗi bài kiểm thử một hành vi.** Nếu một bài kiểm thử có hai `expect`
+- **Dùng `findBy` cho bất đồng bộ**, `getBy` cho đồng bộ. Không dùng `getBy`
+  trước khi một hiệu ứng bất đồng bộ hoàn tất.
+- **Một bài kiểm thử cho một hành vi.** Nếu một bài kiểm thử có hai `expect`
   kiểm chứng hai mục đích khác nhau, hãy tách nó ra.
 
-## Các mẫu cần tránh {#anti-patterns}
+## Các mẫu cần tránh (anti-pattern) {#anti-patterns}
 
-- **Mock trực tiếp `useService`.** Hãy dùng `TestNetronProvider` —
-  nó bảo toàn toàn bộ hợp đồng của hook (loading, error, refetch,
+- **Mock trực tiếp `useService`.** Hãy sử dụng `TestNetronProvider` —
+  nó giữ nguyên đầy đủ quy ước của hook (loading, error, refetch,
   v.v.).
-- **Bỏ qua cảnh báo `act()`.** Chúng cho thấy cơ chế batching của React
-  đang hoạt động ngoài dự đoán của bạn; hãy sửa bài kiểm thử.
-- **Gọi `fetch` thật trong unit test.** Hãy dùng `TestNetronProvider`.
-- **Dùng chung trạng thái mock giữa các bài kiểm thử.** Gọi `mockClear()` trong `beforeEach`
-  hoặc khởi tạo lại.
+- **Phớt lờ các cảnh báo `act()`.** Chúng cho thấy cơ chế gộp cập nhật (batching) của React
+  đang xảy ra ngoài dự kiến; hãy sửa lại bài kiểm thử.
+- **Gọi `fetch` thật trong unit test.** Hãy sử dụng `TestNetronProvider`.
+- **Dùng chung trạng thái mock giữa các bài kiểm thử.** Hãy gọi `mockClear()` trong `beforeEach`
+  hoặc khởi tạo lại mới.
 
 ## Xem thêm {#see-also}
 
-- [Tổng quan kiểm thử](./index.md)
+- [Tổng quan về kiểm thử](./index.md)
 - [Gói kiểm thử](./testing-package.md)
 - [Các mẫu kiểm thử tích hợp](./integration.md)
 - [Kiểm thử Netron React](../frontend/netron/testing.md) — API của `TestNetronProvider`
-- [Tổng quan Prism](../frontend/prism/index.md) — cách đấu nối `<PrismProvider>`
+- [Tổng quan về Prism](../frontend/prism/index.md) — Cách kết nối `<PrismProvider>`

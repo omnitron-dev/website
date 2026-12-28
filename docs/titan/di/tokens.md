@@ -85,14 +85,16 @@ Use for: interfaces, configuration bundles, third-party types.
 ```typescript
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator,    multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Use for: plugin registration, middleware chains, validators. See
-[Multi-injection](./multi-injection.md).
+Use `resolveAll(token)` (or `@InjectAll(token)` from
+`@omnitron-dev/titan/decorators`) — `container.resolve(VALIDATORS)` returns only
+the first provider. Use for: plugin registration, middleware chains, validators.
+See [Multi-injection](./multi-injection.md).
 
 ### Optional token — `createOptionalToken<T>(name)` {#optional-token--createoptionaltokentname}
 
@@ -164,13 +166,14 @@ In a class, use `@Inject(TOKEN)` for non-class tokens:
 
 ```typescript
 import { Inject } from '@omnitron-dev/titan';
+import { InjectAll } from '@omnitron-dev/titan/decorators';
 
 @Service({ name: 'users' })
 class UsersService {
   constructor(
-    @Inject(LOGGER)     private readonly logger:     ILogger,
-    @Inject(VALIDATORS) private readonly validators: IValidator[],
-    @Inject(Database) private readonly db: Database,  // class token
+    @Inject(LOGGER)        private readonly logger:     ILogger,
+    @InjectAll(VALIDATORS) private readonly validators: IValidator[],
+    @Inject(Database)      private readonly db:         Database,  // class token
   ) {}
 }
 ```
@@ -205,8 +208,10 @@ Ecosystem modules (`titan-cache`, `titan-redis`, etc.) use the
 
 ## Anti-patterns {#anti-patterns}
 
-- **String tokens.** Some DI frameworks accept `'logger'` as a
-  token; Nexus does not. Use `createToken` for typed identity.
+- **Bare string or symbol tokens.** While `ServiceIdentifier<T>` accepts raw
+  `string` and `symbol` tokens at compile time and runtime, bare strings carry
+  no phantom value type and invite silent typo collisions. Prefer
+  `createToken<T>(name)` for typed identity.
 - **Tokens declared in the implementation file.** A consumer that
   injects `LOGGER` should not have to import the implementation
   just to get the token. Place tokens in a separate file (or a

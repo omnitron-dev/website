@@ -3,30 +3,30 @@ sidebar_position: 7
 id: "ja/frontend/netron/auth"
 slug: "/ja/docs/frontend/netron/auth"
 title: "認証クライアント"
-description: "AuthenticationClient — トークン保存、自動リフレッシュ、タブ間同期、無操作タイムアウト。"
+description: "AuthenticationClient — トークンストレージ、自動リフレッシュ、タブ間同期、非アクティブタイムアウトについて解説します。"
 locale: "ja"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "6cfb556ff018bfde"
+canonicalSha256: "e097f5be95bfaffe"
 ---
 
 # 認証クライアント {#auth-client}
 
 :::info
-フレームワーク全体の認可モデル（パーミッション文字列、ABAC、RLS ブリッジ）については、[認証と認可](../../auth/index.md)からご覧ください。このページは、ブラウザー側の**トークンライフサイクル**に関するリファレンスです。
+フレームワーク全体の認可モデル（パーミッション文字列、ABAC、RLS ブリッジ）については、[認証と認可](../../auth/index.md)を参照してください。このページはブラウザー側の**トークンライフサイクル**に関するリファレンスです。
 :::
 
-`AuthenticationClient`（`@omnitron-dev/netron-browser` から提供）は、トークンの保存場所、リフレッシュのタイミング、タブ間でのサインイン／サインアウトの伝播方法、およびアイドル状態のセッションをタイムアウトさせるタイミングといったブラウザー側の認証状態を管理します。
+`AuthenticationClient`（`@omnitron-dev/netron-browser` から提供）は、トークンの保存場所、リフレッシュのタイミング、タブ間でのサインイン／サインアウトの伝播、およびアイドル状態のセッションをタイムアウトさせるタイミングなど、ブラウザー側の認証状態を管理します。
 
-トランスポートクライアント（HTTP または WebSocket）にアタッチすることで、すべての RPC 呼び出しにトークンが付与され、401 応答時には自動的にリフレッシュが実行されます。React アプリでは通常 netron-react の [`AuthProvider`](./react.md#authentication) でラップして使用しますが、クライアント単体でも動作します。
+トランスポートクライアント（HTTP または WebSocket）に接続することで、すべての RPC 呼び出しにトークンが付与され、401 エラー時には自動的にリフレッシュが実行されます。React アプリケーションでは通常 netron-react の [`AuthProvider`](./react.md#authentication) でラップして使用しますが、クライアント単体でも動作します。
 
-`packages/netron-browser/src/auth/` を対象に検証済みです。
+`packages/netron-browser/src/auth/` を基に検証済みです。
 
 ## 接続設定 {#wiring}
 
-`AuthenticationClient` をトランスポートクライアントに渡します。クライアントがすべてのリクエストにトークンを付与し、組み込みの `auth-error-handler` ミドルウェアが 401 応答時にリフレッシュとリトライを実行します：
+`AuthenticationClient` をトランスポートクライアントに渡します。クライアントはすべてのリクエストにトークンを付与し、組み込みの `auth-error-handler` ミドルウェアが 401 時にリフレッシュとリトライを行います。
 
 ```typescript
-import { HttpClient } from '@omnitron-dev/netron-browser';
+import { HttpClient, MiddlewareStage } from '@omnitron-dev/netron-browser';
 import { AuthenticationClient, LocalTokenStorage } from '@omnitron-dev/netron-browser';
 import { createAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
 
@@ -41,11 +41,15 @@ const auth = new AuthenticationClient({
 
 const client = new HttpClient({ url: 'https://api.example.com', auth });
 
-// Refresh-then-retry on 401 (and surface 403 / 429):
-client.use(createAuthErrorMiddleware({
-  authClient:        auth,
-  onSessionExpired:  () => location.assign('/sign-in?reason=expired'),
-}));
+// Refresh-then-retry on 401 (and surface 403 / 429) — must run in ERROR stage:
+client.use(
+  createAuthErrorMiddleware({
+    authClient:        auth,
+    onSessionExpired:  () => location.assign('/sign-in?reason=expired'),
+  }),
+  undefined,
+  MiddlewareStage.ERROR,
+);
 
 // On sign-in success (an AuthResult from your authenticate call):
 auth.setAuth(result);
@@ -54,35 +58,35 @@ auth.setAuth(result);
 await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
 ```
 
-> `AuthenticationClient` が実際のクラス名です。`AuthManager`、`setTokens`、`clear()` は存在しません。`setAuth()` / `clearAuth()` / `logout()` および `getToken()` を使用してください。
+> 実際のクラス名は `AuthenticationClient` です。`AuthManager`、`setTokens`、`clear()` は存在しません。`setAuth()` / `clearAuth()` / `logout()` および `getToken()` を使用してください。
 
 ## コンストラクターオプション {#constructor-options}
 
-`new AuthenticationClient(options: AuthOptions)` — すべてのフィールドは省略可能です：
+`new AuthenticationClient(options: AuthOptions)` — すべてのフィールドは省略可能です。
 
-| オプション | デフォルト | 備考 |
+| オプション | デフォルト | 説明 |
 | ------ | ------- | ----- |
-| `storage` | `new MemoryTokenStorage()` | `TokenStorage` インスタンス（後述）。**デフォルトでセキュア**（localStorage ではなくメモリ）。 |
-| `storageKey` | `'netron_auth_token'` | 簡易設定：`storage` を省略し `storageKey` を指定すると、`LocalTokenStorage(storageKey)` が作成されます |
+| `storage` | `new MemoryTokenStorage()` | `TokenStorage` インスタンス（後述）。**デフォルトでセキュア**（localStorage ではなくメモリを使用）。 |
+| `storageKey` | `'netron_auth_token'` | 利便性のためのオプション。`storage` を省略し `storageKey` を指定すると、`LocalTokenStorage(storageKey)` が生成されます |
 | `autoRefresh` | `true` | 有効期限前にリフレッシュをスケジュールします |
 | `refreshThreshold` | `5 * 60_000` | `expiresAt` の何ミリ秒前にリフレッシュするか |
-| `autoAttach` | `true` | 送信リクエストにトークンを自動付与します |
+| `autoAttach` | `true` | 送信リクエストにトークンを付与します |
 | `refreshConfig` | — | `{ endpoint, method?, headers?, buildBody? }` |
 | `logoutConfig` | — | `{ endpoint, method?, headers?, includeToken? }` |
-| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | 無操作時の自動サインアウト設定 |
-| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | タブ間でサインイン／サインアウトを同期します |
-| `transport` | — | トークン伝送方式（Bearer / Cookie / Hybrid — 後述） |
+| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | アイドル状態の自動サインアウト設定 |
+| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | タブ間でのサインイン／サインアウト同期 |
+| `transport` | — | トークントランスポート戦略（Bearer / Cookie / Hybrid — 後述） |
 
 ## ストレージバックエンド {#storage-backends}
 
-`storage` には（文字列ではなく）`TokenStorage` **インスタンス**を指定します。`@omnitron-dev/netron-browser` には 4 つの実装が含まれています：
+`storage` には（文字列ではなく）`TokenStorage` の**インスタンス**を指定します。`@omnitron-dev/netron-browser` には 4 つの実装が含まれています。
 
-| クラス | 保持範囲 | ユースケース |
+| クラス | 永続性 | ユースケース |
 | ----- | -------- | -------- |
-| `MemoryTokenStorage` | なし（リロードで消去） | **デフォルト。** 最高レベルのセキュリティ；リロード時にユーザーが再認証を行います |
-| `LocalTokenStorage(key?)` | タブを閉じる + リロード | 長期セッション；ほとんどのアプリ向け |
-| `SessionTokenStorage(key?)` | タブを閉じるまで（タブごと） | 「ログイン状態を保持する」がオフの場合 |
-| `NoopTokenStorage` | — | Cookie モード — ブラウザーが HttpOnly Cookie を保持し、クライアント側には何も保存しません |
+| `MemoryTokenStorage` | なし（リロードで消去） | **デフォルト。**最高レベルのセキュリティ。リロード時に再認証が必要 |
+| `LocalTokenStorage(key?)` | タブを閉じる・リロードしても維持 | 長期セッション。ほとんどのアプリ向け |
+| `SessionTokenStorage(key?)` | タブを閉じると消去（タブごと） | 「ログイン状態を保持しない」設定向け |
+| `NoopTokenStorage` | — | Cookie モード — ブラウザーが HttpOnly Cookie を保持し、クライアント側には何も保存しない |
 
 ```typescript
 import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
@@ -91,17 +95,17 @@ import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
 new AuthenticationClient({ storage: new LocalTokenStorage('myapp:token') });
 ```
 
-`TokenStorage` インターフェースは、`getToken() / setToken() / removeToken() / hasToken()` に加えて、汎用的な `getValue() / setValue() / removeValue()` を備えています（クライアントはトークンと併せてシリアライズされたコンテキストを永続化します）。
+`TokenStorage` インターフェースは `getToken() / setToken() / removeToken() / hasToken()` に加え、汎用の `getValue() / setValue() / removeValue()` を備えています（クライアントはトークンとあわせてシリアライズされたコンテキストも永続化します）。
 
 ### トークントランスポート（Bearer / Cookie / Hybrid） {#token-transports-bearer--cookie--hybrid}
 
-サーバーへのトークン送信方法は、差し替え可能な `IClientTokenTransport`（T#176）として定義されています。`transport` にいずれかを渡してください：
+トークンをサーバーへ送信する方法は、差し替え可能な `IClientTokenTransport`（T#176）として実装されています。`transport` オプションとしていずれかを渡します。
 
 | トランスポート | 送信内容 | 用途 |
 | --------- | ----- | --- |
 | `BearerClientTokenTransport` | `Authorization: Bearer <token>` ヘッダー（WS では `+ ?token=`） | デフォルトの Bearer トークンモデル |
-| `CookieClientTokenTransport` | なし — `credentials: 'include'` を設定し、ブラウザーが HttpOnly Cookie を送信します | Cookie モード認証（`NoopTokenStorage` と組み合わせて使用） |
-| `HybridClientTokenTransport` | 両方 — Cookie 認証情報 + Bearer ヘッダー | 移行期間／デュアルモード |
+| `CookieClientTokenTransport` | 送信なし — ブラウザーが HttpOnly Cookie を送信するよう `credentials: 'include'` を設定 | Cookie モード認証（`NoopTokenStorage` と併用） |
+| `HybridClientTokenTransport` | 両方 — Cookie 認証情報と Bearer ヘッダー | 移行期間／デュアルモード |
 
 ```typescript
 import { AuthenticationClient, NoopTokenStorage } from '@omnitron-dev/netron-browser';
@@ -114,9 +118,9 @@ const auth = new AuthenticationClient({
 });
 ```
 
-## トークンとレスポンス形式 {#token--result-shapes}
+## トークンと認証結果の型 {#token--result-shapes}
 
-認証完了後、クライアントに `AuthResult`（サーバーの認証タスクが返す形式）を渡します：
+認証完了後、サーバーの authenticate タスクが返す `AuthResult` オブジェクトをクライアントに渡します。
 
 ```typescript
 interface AuthResult {
@@ -136,9 +140,9 @@ interface AuthContext {
 }
 ```
 
-`setAuth(result)` は `metadata.accessToken` からアクセストークンを、`metadata.refreshToken` からリフレッシュトークンを読み取り、事前リフレッシュのために `context.token.expiresAt` を使用します。完全な結果オブジェクトではなくトークン単体を設定する場合は、`setToken(token, context?)` を使用してください。
+`setAuth(result)` は `metadata.accessToken` からアクセストークンを、`metadata.refreshToken` からリフレッシュトークンを読み取り、事前リフレッシュのために `context.token.expiresAt` を使用します。完全な結果オブジェクトではなく単体のトークンのみを設定する場合は `setToken(token, context?)` を使用してください。`setToken` を呼び出すと既存のリフレッシュトークンは破棄され、ユーザーまたは不透明トークン（opaque token）が変更された際に `sessionId` がローテーションされます。
 
-## 自動リフレッシュフロー {#auto-refresh-flow}
+## 自動リフレッシュのフロー {#auto-refresh-flow}
 
 ```mermaid
 sequenceDiagram
@@ -165,15 +169,33 @@ sequenceDiagram
   end
 ```
 
-事前リフレッシュ（`autoRefresh` + `refreshThreshold`）は時刻のずれや低速ネットワークをカバーし、リアクティブな `auth-error-handler` ミドルウェアはリクエストの途中で期限切れとなった際のリフレッシュをカバーします。
+プロアクティブなリフレッシュ（`autoRefresh` + `refreshThreshold`）は時刻のずれや低速ネットワークをカバーし、リアクティブな `auth-error-handler` ミドルウェアはリクエスト中に発生したリフレッシュの必要性をカバーします。
 
-### 同時リクエストの重複排除 {#concurrent-request-deduplication}
+### 同時リクエストの重複排除とセッション分離 {#concurrent-request-deduplication}
 
-`refreshToken()` は単一の共有 `refreshPromise` を介して同時呼び出しを集約します。複数のリクエストが同時に 401 を返した場合でも、それぞれがエンドポイントを呼び出すのではなく、1 回のリフレッシュ呼び出しを共有します。
+`refreshToken()` は、**同じリフレッシュトークン**を共有する場合にのみ同時呼び出しを 1 つにまとめます。リフレッシュの実行中にログアウト、セッションの置き換え（`setAuth` / `clearAuth`）、またはトークンの変更が発生した場合、`AuthenticationClient` は古い `fetch` を中断し、古いリフレッシュの呼び出し元を `{ success: false, error: 'Token refresh superseded' }` で解決します。
+
+各セッションの遷移により `auth.getSessionRevision()` がインクリメントされます（同一ユーザーの通常のリフレッシュではリビジョンは維持されます）。`HttpClient`、`WebSocketClient`、および `createAuthErrorMiddleware` はリクエストのディスパッチ前に `auth:revision` をキャプチャします。送信前にセッションが変更された場合、呼び出しは `AbortError`（`'Session changed'`）で中断され、以前のセッションからの古い `401` によって新しいセッションがクリアされたり、新しいセッションへリトライされたりすることはありません。
+
+### 認証スコープの変更監視（`watchAuthScope`） {#watching-auth-scope-changes}
+
+日常的な同一スコープのトークンリフレッシュでは状態をリセットせず、実効的なアイデンティティや付与スコープが変更されたときにのみアプリケーションやキャッシュの状態をクリアするには、`watchAuthScope(auth, onChange)`（`@omnitron-dev/netron-browser` からエクスポート）を使用します。
+
+```typescript
+import { AuthenticationClient, watchAuthScope } from '@omnitron-dev/netron-browser';
+
+const auth = new AuthenticationClient();
+const stopWatching = watchAuthScope(auth, () => {
+  // Runs when sessionId, userId, roles, permissions, scopes, token
+  // type/issuer/audience change, or when tokens are opaque / carry metadata
+});
+```
+
+`watchAuthScope` は `'authenticated'`、`'unauthenticated'`、および `'cross-tab-sync'` を購読し、`[sessionId, userId, roles, permissions, scopes, token.type, token.issuer, token.audience]` を比較します。不透明トークン（`sessionId` または `userId` が欠落している場合）や空でない `context.metadata` に対しては保守的にトリガーされます。`NetronReactClient` と `MultiBackendClient` は `watchAuthScope` を自動的に接続します。
 
 ## タブ間同期 {#cross-tab-sync}
 
-`crossTabSync: { enabled: true }` を指定すると、あるタブでのサインイン／サインアウトがストレージの `storage` イベントを介して他のタブへ伝播します（クライアントは `crossTabSync.syncKey` にレコードを書き込みます）：
+`crossTabSync: { enabled: true }` を設定すると、あるタブでのサインイン／サインアウトがストレージの `storage` イベントを通じて他のタブに伝播します（クライアントは `crossTabSync.syncKey` にレコードを書き込みます）。
 
 ```mermaid
 sequenceDiagram
@@ -193,9 +215,9 @@ sequenceDiagram
   Tab2->>Tab2: clear local state
 ```
 
-（実行時は `enableCrossTabSync()` / `disableCrossTabSync()` で切り替えられます。）タブ間認証同期は `storage` イベントを使用しており、別途提供されるマルチタブ WebSocket リーダー選出機能とは無関係です。
+（実行時には `enableCrossTabSync()` / `disableCrossTabSync()` で切り替えられます。）タブ間同期イベントを受信すると、受信側のタブはストレージから状態を復元する前にローカル状態を未認証へリセットし、非アクティブタイマーもリセットします。タブ間の認証同期には `storage` イベントが使用されており、別途提供されているマルチタブ WebSocket リーダー選出機能とは無関係です。
 
-## 無操作タイムアウト {#inactivity-timeout}
+## 非アクティブタイムアウト {#inactivity-timeout}
 
 ```typescript
 new AuthenticationClient({
@@ -207,7 +229,7 @@ new AuthenticationClient({
 });
 ```
 
-タイムアウトが経過すると、クライアントは `'inactivity'` を発行し、（指定されている場合は）`onInactivity` を呼び出した後、`clearAuth()` を実行します。アプリ内で反応するにはイベントを購読してください：
+タイムアウトが満了すると、クライアントは `'inactivity'` イベントを発行し、（指定されていれば）`onInactivity` を呼び出した後、`clearAuth()` を実行します。アプリ側で反応するにはイベントを購読します。
 
 ```typescript
 auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
@@ -215,7 +237,7 @@ auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
 
 ## イベント購読 {#event-subscriptions}
 
-`on(event, handler)` で購読し、`off(event, handler)` で購読を解除します。イベントタイプは次の 6 種類です：
+`on(event, handler)` で購読し、`off(event, handler)` で購読を解除します。イベントの種類は以下の 6 つです。
 
 ```typescript
 auth.on('authenticated',   ({ context })      => { /* signed in */ });
@@ -226,9 +248,9 @@ auth.on('inactivity',      ({ lastActivity }) => { /* idle timeout */ });
 auth.on('cross-tab-sync',  ({ type })         => { /* another tab changed auth */ });
 ```
 
-## React 統合 {#react-integration}
+## React 連携 {#react-integration}
 
-netron-react の `AuthProvider` は認証ライフサイクルをラップし、`useAuth()` を公開します。サインインはプロバイダーの `onLogin` ハンドラーを通じて実行され、コンポーネントは `login` / `logout` を呼び出します（プロバイダー API の詳細は [netron-react 認証セクション](./react.md#authentication)を参照してください）：
+netron-react の `AuthProvider` は認証ライフサイクルをラップし、`useAuth()` を公開します。サインインはプロバイダーの `onLogin` ハンドラー経由で実行され、コンポーネントからは `login` / `logout` を呼び出します（プロバイダー API の詳細は [netron-react 認証セクション](./react.md#authentication)を参照してください）。
 
 ```tsx
 import { AuthProvider, useAuth } from '@omnitron-dev/netron-react/auth';
@@ -273,9 +295,9 @@ import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 </Routes>
 ```
 
-`<AuthGuard>` は認証済みの場合に子要素をレンダリングし、未認証の場合は `fallback` を表示します（`redirectTo` も指定可能です）。`<GuestGuard>` はその逆の動作をします。`<RoleGuard role="…">` / `<PermissionGuard permission="…">` は RBAC に基づいてアクセスを制御します。
+`<AuthGuard>` は認証済みの場合に子要素をレンダリングし、未認証の場合は `fallback` を表示します（`redirectTo` の指定も可能です）。`<GuestGuard>` はその逆の動作をします。`<RoleGuard role="…">` / `<PermissionGuard permission="…">` は RBAC に基づいてアクセスを制御します。
 
-### ロールによるコンテンツ制御 {#role-gated-content}
+### ロール制御されたコンテンツ {#role-gated-content}
 
 ```tsx
 import { useAuth } from '@omnitron-dev/netron-react/auth';
@@ -287,9 +309,9 @@ function AdminPanel() {
 }
 ```
 
-`hasRole(role)` はコンテキストの `roles` をチェックし、`hasAnyRole(roles)` / `hasAllRoles(roles)` は配列での判定に対応します。
+`hasRole(role)` はコンテキストの `roles` をチェックします。配列での判定には `hasAnyRole(roles)` / `hasAllRoles(roles)` を使用します。
 
-## 2FA を伴うサインインフロー {#sign-in-flow-with-2fa}
+## 2FA を使用したサインインフロー {#sign-in-flow-with-2fa}
 
 ```tsx
 async function handleSignIn(values: { email: string; password: string; totpCode?: string }) {
@@ -309,9 +331,9 @@ async function handleSignIn(values: { email: string; password: string; totpCode?
 }
 ```
 
-2 段階フローにより、必要になるまでパスワードフォームに 2FA 入力欄を表示せずに済みます。（React 経由では `useAuth().login(values)` の使用を推奨します。プロバイダーの `onLogin` を実行し、`setAuth` を自動的に呼び出してくれます。）
+2 段階フローにより、必要になるまでパスワードフォームから 2FA 入力欄を切り離しておくことができます。（React 経由の場合は `useAuth().login(values)` の使用を推奨します — プロバイダーの `onLogin` を実行し、`setAuth` を自動的に呼び出します。）
 
-## WebAuthn / パスキーによるサインインフロー {#sign-in-flow-with-webauthn--passkey}
+## WebAuthn / パスキーを使用したサインインフロー {#sign-in-flow-with-webauthn--passkey}
 
 ```typescript
 const challenge  = await client.invoke('auth', 'getWebAuthnChallenge', [{ email }]);
@@ -320,23 +342,24 @@ const result     = await client.invoke('auth', 'verifyWebAuthn', [{ credential }
 auth.setAuth(result);
 ```
 
-クライアントは認証元を意識しないため、どの方式であっても `setAuth` は同じ方法で結果を保存します。
+クライアントは認証手段の種類を問いません — どの方法であっても、`setAuth` は同じように結果を保存します。
 
-## プログラムからのトークンアクセス（上級者向け） {#programmatic-token-access-advanced}
+## プログラムによるトークンアクセス（高度な使い方） {#programmatic-token-access-advanced}
 
 ```typescript
-const token   = auth.getToken();              // string | undefined (synchronous)
-const isAuth  = auth.isAuthenticated();
-const context = auth.getContext();            // AuthContext | undefined (userId, roles, …)
-const session = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
-const headers = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const token    = auth.getToken();              // string | undefined (synchronous)
+const isAuth   = auth.isAuthenticated();
+const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
+const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
+const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
+const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
 ```
 
-RPC クライアント外での直接的な `fetch` 呼び出し（ファイルアップロード、サードパーティ製 SDK など）に便利です。`getAuthHeaders()` をリクエストにマージして使用してください。
+RPC クライアント外で直接 `fetch` を呼び出す場合（ファイルアップロード、サードパーティ SDK など）に便利です — `getAuthHeaders()` の結果をリクエストにマージして使用してください。
 
 ## カスタムリフレッシュ {#custom-refresh}
 
-`refreshConfig` はリフレッシュリクエストの形式を設定します。リフレッシュが単純な `POST { refreshToken }` ではない場合は、`buildBody` / `headers` / `method` を使用してください：
+`refreshConfig` はリフレッシュリクエストの形式をカスタマイズします — リフレッシュが単純な `POST { refreshToken }` ではない場合は `buildBody` / `headers` / `method` を使用してください。
 
 ```typescript
 new AuthenticationClient({
@@ -344,33 +367,33 @@ new AuthenticationClient({
     endpoint:  '/auth/refresh',
     method:    'POST',
     headers:   { 'X-CSRF-Token': readCsrfCookie() },
-    buildBody: (refreshToken) => JSON.stringify({ refreshToken }),
+    buildBody: (refreshToken) => ({ refreshToken }), // plain object; AuthenticationClient serializes to JSON
   },
 });
 ```
 
 ## セキュリティ上の考慮事項 {#security-considerations}
 
-- **デフォルトのストレージはメモリ** — デフォルトでセキュアな設計です。リロードをまたいだ永続化が必要な場合にのみ `LocalTokenStorage` をオプトインし、localStorage 内のトークンは同一オリジン上のあらゆるスクリプトから参照可能である（XSS = トークン漏洩）ことを理解した上で使用してください。
-- **HttpOnly Cookie** は XSS に対して耐性がありますが、CSRF 対策が必要です。`CookieClientTokenTransport` + `NoopTokenStorage` と `csrf` ミドルウェア（`createCsrfMiddleware`）を組み合わせてください。いずれか 1 つのモデルを選択して統一してください。
-- **トークンをログに出力しないでください。** `debug` レベルであっても出力しないようにしてください。
-- **無操作タイムアウト**は共有・公共のコンピューターにおいて重要です。デフォルトは 30 分ですが、管理画面などでは短く設定してください。
-- **トークンローテーションフック**（`auth.on('token-refreshed', …)`）を使用すると、セキュリティダッシュボードにセッションのローテーション状況を表示できます。
+- **デフォルトストレージはメモリ** — デフォルトでセキュアな設計です。リロードをまたぐ永続化が必要な場合にのみ `LocalTokenStorage` を選択し、localStorage のトークンは同一オリジン上のあらゆるスクリプトからアクセス可能である点（XSS = トークン漏洩）を理解した上で使用してください。
+- **HttpOnly Cookie** は XSS に対して耐性がありますが、CSRF 保護が必要です — `CookieClientTokenTransport` + `NoopTokenStorage` および `csrf` ミドルウェア（`createCsrfMiddleware`）を組み合わせて使用してください。どちらか 1 つのモデルを選び、統一してください。
+- **トークンをログに出力しないでください。** `debug` レベルであっても出力してはいけません。
+- **非アクティブタイムアウト**は共有端末や公共のコンピューターで重要です — デフォルトは 30 分ですが、管理画面などでは短めに設定してください。
+- **トークンローテーションフック**（`auth.on('token-refreshed', …)`）を使用すると、セキュリティダッシュボードにセッションのローテーション状況を可視化できます。
 
 ## ベストプラクティス {#best-practices}
 
-- **アプリごとに 1 つの `AuthenticationClient`** を用意し、RPC 呼び出しが発生する前に接続しておくこと。
-- **トランスポートにアタッチ**（`new HttpClient({ url, auth })`）してトークンが自動的に送信されるようにし、401 時のリフレッシュのために `createAuthErrorMiddleware` を追加すること。
-- **実際の `expiresAt` を使用**（レスポンスの `context.token.expiresAt` 経由）し、サイクルごとに 1 回失敗リクエストが発生するのではなく、`autoRefresh` が事前に動作するようにすること。
-- 特別な理由がない限り **`crossTabSync: { enabled: true }`** を有効にしておくこと。
+- **アプリにつき 1 つの `AuthenticationClient`** を用意し、RPC 呼び出しが実行される前に接続してください。
+- **トランスポートに接続する**（`new HttpClient({ url, auth })`）ことでトークンが自動的に送信されるようにし、401 時のリフレッシュのために `createAuthErrorMiddleware` を追加してください。
+- **実際の `expiresAt` を使用する**（認証結果の `context.token.expiresAt` 経由）ことで、サイクルごとに 1 回リクエストが失敗するのを待つのではなく、`autoRefresh` が事前に動作するようにしてください。
+- 特別な理由がない限り、**`crossTabSync: { enabled: true }`** を有効にしてください。
 
 ## アンチパターン {#anti-patterns}
 
-- **Cookie と localStorage の両方にトークンを保存すること。** トランスポートモデルは 1 つに絞ってください。混在させるとリフレッシュやクリア処理のバグの原因になります。
-- **`AuthManager` / `setTokens` を呼び出そうとすること。** これらは存在しません。正しくは `AuthenticationClient` と `setAuth` / `clearAuth` です。
+- **Cookie と localStorage の両方にトークンを保存する。** トランスポートモデルは 1 つに絞ってください。混在させるとリフレッシュやクリア処理のバグの原因になります。
+- **`AuthManager` / `setTokens` を探して使おうとする。** それらは存在しません — `AuthenticationClient` と `setAuth` / `clearAuth` を使用してください。
 
 ## 関連項目 {#see-also}
 
 - [netron-react 認証](./react.md#authentication) — React プロバイダーとガード
 - [ミドルウェア](./middleware.md) — `createAuthMiddleware`、`createAuthErrorMiddleware`、`createCsrfMiddleware`
-- [Cookie モード認証](../../auth/index.md) — クローズドプラットフォーム向け Cookie モデル
+- [Cookie モード認証](../../auth/index.md) — クローズドプラットフォーム向けの Cookie モデル

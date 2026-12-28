@@ -645,6 +645,51 @@ above for their commit and acknowledgment semantics.
 Tune retention to match storage budget; defaults are sensible
 for small-to-medium fleets.
 
+### Resetting telemetry history {#resetting-telemetry-history}
+
+When controller telemetry tables grow large or bloated, `omnitron doctor`
+checks the oldest retained row on both `public.logs` and
+`public.metrics_samples` and points administrators to a reviewed reset.
+Administrators can clear `metrics`, `logs`, or `both` separately through
+[`omnitron telemetry reset`](./cli.md#telemetry-reset), the **Reset history**
+action on the Console [Metrics](./console.md#metrics) and
+[Logs](./console.md#logs) pages, or the `OmnitronTelemetry` RPC service
+(`previewReset`, `resetHistory`, `resetReceipt`).
+
+```typescript
+import {
+  isTelemetryResetScope,
+  isTelemetryResetPreview,
+  telemetryResetKinds,
+  type ITelemetryResetService,
+  type TelemetryResetScope,
+  type TelemetryResetPreview,
+  type TelemetryResetResult,
+} from '@omnitron-dev/omnitron/dto/services';
+
+const scope: TelemetryResetScope = 'metrics';
+if (isTelemetryResetScope(scope)) {
+  const kinds = telemetryResetKinds(scope); // ['metrics']
+  console.log(kinds);
+}
+```
+
+Reset runs only on a PostgreSQL controller with audit storage enabled. Each
+preview is single-use, expires after 2 minutes (120 seconds), and binds to the
+caller's `userId`, `sessionId`, `scope`, database startup time and target table
+identifiers (`ONLY public.metrics_samples` and `ONLY public.logs`, verified to
+be ordinary tables without inheritance, truncate triggers or incoming foreign
+keys). Confirmation runs inside one transaction (`lock_timeout = '1s'`,
+`statement_timeout = '15s'`) that rechecks the active admin session, executes
+`TRUNCATE TABLE ... CONTINUE IDENTITY RESTRICT` and records the
+`telemetry.reset` audit event with `beforeBytes` and `afterBytes`.
+
+Audit records, sync receipts, local log files, backups and remote databases
+remain untouched. Because live ingestion continues, queued or newly arriving
+samples and logs can appear immediately after confirmation. If a confirmation
+reply is lost, query `resetReceipt` (`--receipt <uuid>` or **Check audit
+record** in Console) with the same scope instead of issuing a second reset.
+
 ## Wiring telemetry from your apps {#wiring-telemetry-from-your-apps}
 
 A supervised application's stdout and stderr already reach the owner log capture. To add application-specific metrics, register the metrics module and choose storage based on the required retention. This example uses a process-local registry.

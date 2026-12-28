@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "pt-br/tutorial/tests"
 slug: "/pt-br/docs/tutorial/tests"
 title: "5. Testes"
-description: "Cobertura unitária / de módulo / de integração / E2E para a stack que você construiu."
+description: "Cobertura de testes unitários, de módulo, de integração e E2E para a stack que você construiu."
 locale: "pt-br"
 canonicalId: "tutorial/tests"
-canonicalSha256: "9b8baf63e16e9ad9"
+canonicalSha256: "963b51246eac7d43"
 ---
 
 # Etapa 5 — Testes {#step-5-tests}
 
-Ao final: a aplicação terá testes em todos os níveis da
+Ao final: a aplicação tem testes em todos os níveis da
 [pirâmide de testes](../testing/index.md).
 
 ## Adicionar o Vitest {#add-vitest}
@@ -28,8 +28,8 @@ cd ../..
 
 ## Compilar decorators do backend {#compile-backend-decorators}
 
-A injeção por construtor do Titan precisa dos metadados de decorators emitidos. Execute os
-testes do backend na saída compilada do TypeScript em vez de depender da
+A injeção por construtor do Titan precisa da emissão de metadados de decorators. Execute os
+testes do backend usando a saída compilada do TypeScript em vez de depender da
 transformação TypeScript padrão do Vitest.
 
 `apps/api/tsconfig.test.json`:
@@ -54,7 +54,7 @@ export default defineConfig({
 Defina o script de teste da API como
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` e adicione `.test-build/`
 ao `.gitignore`. Defina `DATABASE_URL` para um banco de dados descartável antes de executar
-testes de repositório ou de integração; os testes abaixo não fazem rollback de suas gravações.
+os testes de repositório ou de integração; os testes abaixo não fazem rollback de suas escritas.
 
 ## Teste de integração de repositório (api) {#repository-integration-test-api}
 
@@ -71,9 +71,10 @@ describe('UserRepo', () => {
   let repo: UserRepo;
 
   beforeEach(async () => {
-    // `create` bootstraps the module graph with logging off and graceful
-    // shutdown disabled — test defaults you would otherwise set by hand.
-    app = await TestApplication.create(AppModule);
+    // `TestApplication` disables Titan core modules by default; pass
+    // `registerCoreModules: true` so `TitanDatabaseModule` can resolve
+    // `LOGGER_SERVICE_TOKEN` from `LoggerModule`.
+    app = await TestApplication.create(AppModule, { registerCoreModules: true });
     repo = app.get(UserRepo);
   });
 
@@ -95,10 +96,10 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` não tem um modo de transação próprio: o isolamento
+`TestApplication` não possui um modo de transação próprio: o isolamento
 é responsabilidade do repositório. `@omnitron-dev/titan-database`
-fornece `withTransaction`, então envolva o corpo do teste para que ele faça rollback,
-ou aponte o teste para um schema que você remova em seguida —
+oferece `withTransaction`, então envolva o corpo e deixe que ele faça o rollback,
+ou aponte o teste para um schema que você remova depois —
 `app.addCleanup(fn)` executa a limpeza em `close()`.
 
 ## Teste de serviço com mocks {#service-test-with-mocks}
@@ -135,8 +136,8 @@ Teste puro de DI — sem banco de dados real, sem Application real.
 
 ## Teste de integração (api real pela rede) {#integration-test-real-api-over-the-wire}
 
-Este exemplo exercita o serviço público da etapa 2. Depois de adicionar a
-autenticação na etapa 3, faça login com uma conta de teste pré-populada e anexe
+Este exemplo exercita o serviço público da etapa 2. Após adicionar
+a autenticação na etapa 3, faça login com uma conta de teste previamente populada e anexe
 o token dela antes de fazer chamadas protegidas. Use um banco de dados de teste descartável.
 
 `apps/api/test/users.integration.test.ts`:
@@ -189,10 +190,10 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Formato de transmissão real, serialização real, ida e volta real de erros.
-Captura uma classe de bugs que testes unitários deixam passar.
+Formato real de transmissão, serialização real, ida e volta real de erros.
+Captura uma classe de bugs que testes unitários não pegam.
 
-## Teste de componente frontend {#frontend-component-test}
+## Teste de componente no frontend {#frontend-component-test}
 
 `apps/web/src/UsersPage.test.tsx`:
 
@@ -309,7 +310,7 @@ pnpm exec playwright test
 
 ## Teste multi-runtime (um utilitário) {#cross-runtime-test-a-utility}
 
-Se você publicar um utilitário consumido por usuários de Bun / Deno:
+Se você publica um utilitário consumido por usuários de Bun / Deno:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -324,9 +325,10 @@ t.test('User type is structural', () => {
 });
 ```
 
-Executa em Node + Bun + Deno por meio do adaptador.
+Executa em Node + Bun + Deno por meio do adaptador (habilite `globals: true` na
+configuração do Vitest do pacote ao executar `loadRuntimeAdapter()` no Vitest).
 
-## Workflow de CI {#ci-workflow}
+## Fluxo de trabalho de CI {#ci-workflow}
 
 `.github/workflows/test.yml`:
 
@@ -352,7 +354,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.31.0' }
+        with: { version: '12.16.1' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -373,7 +375,7 @@ jobs:
 
 | Camada | O quê | Velocidade |
 | ------ | ----- | ---------- |
-| Unitário | `UsersService.findById` com repositório mockado | ms |
+| Unitário | `UsersService.findById` com repo mockado | ms |
 | Repositório | `UserRepo` com um banco de dados descartável | dezenas de ms |
 | Integração | Aplicação completa + cliente Netron | centenas de ms |
 | Componente | `<UsersPage>` com serviços mockados | dezenas de ms |
@@ -398,7 +400,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | Sintoma | Solução |
 | ------- | ------- |
-| `cannot find module '@my-platform/api-contracts'` nos testes | Verifique se `pnpm install` foi executado após adicionar a dependência do workspace |
+| `cannot find module '@my-platform/api-contracts'` nos testes | Verifique se `pnpm install` foi executado após adicionar a dependência de workspace |
 | Vitest trava | Aguarde a desconexão do cliente e o fechamento da aplicação; libere quaisquer conexões de banco de dados criadas pelo teste |
-| Playwright falha ao iniciar os servidores | Verifique se `webServer.url` corresponde à realidade |
+| Playwright falha ao iniciar servidores | Verifique se `webServer.url` corresponde à realidade |
 | Avisos de `act()` em testes React | Use `findBy*` (assíncrono) em vez de `getBy*` (síncrono) |

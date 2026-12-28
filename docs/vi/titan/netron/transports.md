@@ -2,29 +2,31 @@
 sidebar_position: 2
 id: "vi/titan/netron/transports"
 slug: "/vi/docs/titan/netron/transports"
-title: "Các transport"
-description: "HTTP, WebSocket, TCP, Unix — cách lựa chọn và cách cấu hình."
+title: "Giao thức truyền tải"
+description: "HTTP, WebSocket, TCP, Unix — cách lựa chọn và cấu hình."
 locale: "vi"
 canonicalId: "titan/netron/transports"
-canonicalSha256: "fc36c063e97b8338"
+canonicalSha256: "7517a70b16ea8eb6"
 ---
 
-# Các transport {#transports}
+# Giao thức truyền tải {#transports}
 
-Transport là giao thức truyền tải (wire protocol) mà Netron sử dụng. Có bốn loại được tích hợp sẵn; mỗi loại đều ở chế độ tùy chọn bật (opt-in). Cùng một lớp `@Service` có thể được truy cập qua bất kỳ transport nào bạn gắn vào, với cùng quy ước gọi và cùng chuỗi middleware.
+Transport là giao thức truyền dẫn (wire protocol) mà Netron sử dụng để giao tiếp. Có bốn loại được tích hợp sẵn; mỗi loại đều theo cơ chế opt-in (chủ động bật khi cần). Cùng một lớp `@Service` có thể được truy cập qua bất kỳ transport nào bạn đã gắn kết (bind), với cùng quy ước gọi hàm và cùng ngăn xếp middleware.
 
 ## Bốn loại transport {#the-four-transports}
 
-| Transport | Phù hợp nhất cho                                               | Độ trễ     | Thông lượng     | Streaming |
-| --------- | -------------------------------------------------------------- | ---------- | --------------- | --------- |
-| HTTP      | Trình duyệt, tích hợp REST, môi trường reverse-proxy           | Trung bình | Thấp–trung bình | Không     |
-| WebSocket | Subscription trên trình duyệt, phiên kết nối client bền vững   | Thấp       | Cao             | Có        |
-| TCP       | Giao tiếp giữa các service bên trong một cluster               | Thấp nhất  | Cao nhất        | Có        |
-| Unix      | Sidecar, CLI ↔ daemon, IPC cục bộ ít chi phí phụ (overhead)    | Thấp nhất  | Cao nhất        | Có        |
+| Transport | Phù hợp nhất cho | Độ trễ | Thông lượng | Streaming |
+| --------- | ---------------- | ------ | ----------- | --------- |
+| HTTP | Trình duyệt, tích hợp REST, môi trường reverse-proxy | Trung bình | Thấp–trung bình | Không |
+| WebSocket | Subscription trên trình duyệt, phiên client duy trì kết nối | Thấp | Cao | Có |
+| TCP | Giao tiếp giữa các service trong một cluster | Thấp nhất | Cao nhất | Có |
+| Unix | Sidecar, CLI ↔ daemon, IPC cục bộ chi phí thấp | Thấp nhất | Cao nhất | Có |
 
-## Cấu hình các transport {#configuring-transports}
+## Cấu hình transport {#configuring-transports}
 
-Đăng ký các transport trên instance `Netron` của ứng dụng **trước khi khởi động**. `registerTransportServer` lưu cấu hình server; `app.start()` khởi chạy các listener đã đăng ký:
+Đăng ký các transport trên thực thể `Netron` của ứng dụng **trước khi
+khởi động**. `registerTransportServer` lưu trữ cấu hình server;
+`app.start()` khởi chạy các listener đã đăng ký:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -43,7 +45,11 @@ netron.registerTransportServer('unix',      { name: 'sock', options: { path: '/t
 await app.start();
 ```
 
-`registerTransportServer(name, { name, options })` nhận vào một khóa transport, một nhãn server và một đối tượng `options` (`{ host?, port?, path?, … }`). Chỉ những transport bạn khởi chạy mới được bind. Một service đã công bố không bị giới hạn sẽ có thể truy cập qua mọi transport đã bind. Giới hạn bề mặt truy cập từ xa của nó tại phần khai báo service hoặc thành viên:
+`registerTransportServer(name, { name, options })` nhận vào một khóa
+transport, một nhãn server và một đối tượng `options` (`{ host?, port?, path?, … }`).
+Chỉ những transport bạn khởi chạy mới được gắn kết (bind). Một service được công bố
+không giới hạn có thể truy cập được qua mọi transport đã gắn kết. Hãy giới hạn bề mặt
+truy cập từ xa của nó ngay tại phần khai báo service hoặc thành viên:
 
 ```typescript
 @Service({ name: 'orders', transports: [new HttpTransport()] })
@@ -53,13 +59,31 @@ class OrdersService {
 }
 ```
 
-Bề mặt hiệu lực là phần giao giữa các giới hạn ở cấp service và cấp thành viên. Bỏ qua `transports` sẽ không thêm giới hạn nào; `[]` từ chối mọi transport từ xa. `ws` được chuẩn hóa thành `websocket`. Các transport tùy chỉnh sử dụng `name` của phần triển khai chứ không phải nhãn listener. Khai báo không hợp lệ sẽ thất bại trong quá trình công bố. Các giới hạn này không tự khởi chạy listener và cũng không thay thế cho xác thực và phân quyền.
+Bề mặt hiệu lực là phần giao giữa các giới hạn ở cấp service và cấp thành viên.
+Bỏ qua `transports` sẽ không thêm giới hạn nào; `[]` từ chối mọi transport từ xa.
+`ws` được chuẩn hóa thành `websocket`. Các transport tùy chỉnh sử dụng `name` của
+phần triển khai, không dùng nhãn listener. Các khai báo không hợp lệ sẽ báo lỗi trong
+quá trình công bố. Các giới hạn này không tự khởi chạy listener hay thay thế cho việc
+xác thực và phân quyền.
 
-Server là bên xác định transport đầu vào (ingress). Header của request hay tham số RPC không thể tự chọn danh tính transport khác. Các lời gọi và batch HTTP, lời gọi phương thức bền vững (persistent) và thao tác thuộc tính đều thực thi cùng ranh giới này. Cơ chế discovery, OpenAPI và các interface service lồng nhau được trả về đều hiển thị bề mặt tương ứng; việc gọi theo tên service đã biết hoặc definition ID không thể vượt qua giới hạn này. Các lời gọi nội bộ đáng tin cậy trong cùng tiến trình vẫn là thao tác cục bộ.
+Server tự xác định transport đầu vào (ingress transport). Header của yêu cầu hay
+tham số RPC không thể chọn danh tính transport khác. Các lời gọi và batch HTTP,
+lời gọi phương thức trên kết nối duy trì và thao tác thuộc tính đều thực thi cùng
+ranh giới này. Cơ chế discovery, OpenAPI và các interface service lồng nhau trả về
+đều hiển thị bề mặt tương ứng; việc gọi theo tên service đã biết hoặc definition ID
+cũng không thể vượt qua ranh giới đó. Các lời gọi nội tiến trình đáng tin cậy vẫn
+là thao tác cục bộ.
 
-Nếu quá trình khám phá interface bị từ chối bởi giới hạn transport, client sẽ nhận được phản hồi không tìm thấy service giống hệt như đối với một service không tồn tại. Server ghi log cảnh báo kèm service được yêu cầu, peer ID và transport đầu vào thực tế, giúp người vận hành phân biệt được tuyến bị từ chối với việc thiếu công bố mà không làm lộ service nội bộ cho bên gọi.
+Nếu quá trình khám phá interface bị từ chối do giới hạn transport, client sẽ nhận
+được phản hồi không tìm thấy service giống hệt như đối với một service không tồn tại.
+Server sẽ ghi nhật ký cảnh báo kèm tên service được yêu cầu, peer ID và transport
+đầu vào thực tế, giúp người vận hành phân biệt được tuyến bị từ chối với trường hợp
+thiếu công bố mà không làm lộ service riêng tư cho bên gọi.
 
-Các definition được chuyển tiếp (forwarded) có thể mang theo giới hạn transport tùy chọn. Gateway không thể nới rộng chúng; các definition từ những publisher cũ hơn không có các trường này vẫn không bị giới hạn theo transport. Việc chuyển tiếp từ xa cũng yêu cầu phải có [ACL của gateway](./authentication.md#forwarding-through-a-gateway) tường minh.
+Các definition được chuyển tiếp có mang theo các giới hạn transport tùy chọn.
+Gateway không thể nới rộng chúng; các definition từ những publisher cũ hơn không
+có các trường này vẫn không bị giới hạn theo transport. Việc chuyển tiếp từ xa cũng
+yêu cầu có [ACL của gateway](./authentication.md#forwarding-through-a-gateway) tường minh.
 
 ## Khi nào nên chọn loại nào {#when-to-choose-what}
 
@@ -67,68 +91,84 @@ Các definition được chuyển tiếp (forwarded) có thể mang theo giới 
 
 Chọn HTTP khi:
 
-- Trình duyệt gọi trực tiếp tới service của bạn. (Chỉ dùng WebSocket nếu bạn cần streaming hoặc các phiên kết nối dài.)
-- Có một reverse proxy nằm giữa client và server (NGINX, Cloud Load Balancer, K8s Ingress). HTTP/1.1 đi qua các lớp này mà không cần cấu hình đặc biệt.
-- Bạn muốn có các endpoint dễ debug bằng curl.
+- Trình duyệt gọi trực tiếp đến service của bạn. (Chỉ dùng WebSocket nếu
+  bạn cần streaming hoặc các phiên kết nối dài hạn.)
+- Có reverse proxy nằm giữa client và server (NGINX, Cloud Load
+  Balancer, K8s Ingress). HTTP/1.1 đi qua các lớp này mà không cần
+  cấu hình đặc biệt.
+- Bạn muốn các endpoint dễ gỡ lỗi bằng curl.
 
-Chi phí: chi phí đóng gói khung (framing overhead) HTTP cho mỗi lần gọi (~50–200 µs). Không đáng kể với lưu lượng do người dùng thao tác; nhưng đáng kể đối với các luồng nóng (hot path) giao tiếp giữa các service.
+Chi phí: chi phí đóng khung (framing overhead) HTTP cho mỗi lời gọi (~50–200 µs).
+Không đáng kể đối với lưu lượng do người dùng thao tác; nhưng đáng kể đối với
+các đường dẫn nóng (hot path) giao tiếp giữa các service.
 
 ### WebSocket {#websocket}
 
 Chọn WebSocket khi:
 
-- Bạn cần server-push (subscription, sự kiện vòng đời dài).
-- Bạn cần phiên kết nối bền vững (thiết lập xác thực một lần cho mỗi kết nối, tái sử dụng qua nhiều lần gọi).
-- Bạn muốn chi phí phụ cho mỗi lần gọi từ trình duyệt ở mức thấp.
+- Bạn cần server đẩy dữ liệu xuống (subscription, các sự kiện kéo dài).
+- Bạn cần phiên kết nối duy trì (thiết lập xác thực một lần cho mỗi kết nối,
+  tái sử dụng qua nhiều lời gọi).
+- Bạn muốn giảm thiểu chi phí trên mỗi lời gọi từ trình duyệt.
 
-Chi phí: trạng thái kết nối lưu trên server. WebSocket là có trạng thái (stateful); áp dụng giới hạn số kết nối trên mỗi pod.
+Chi phí: trạng thái kết nối trên server. WebSocket có trạng thái (stateful);
+áp dụng giới hạn số kết nối trên mỗi pod.
 
 ### TCP {#tcp}
 
 Chọn TCP khi:
 
-- Giao tiếp server-to-server bên trong một cluster, phía sau mạng riêng.
+- Giao tiếp server-tới-server bên trong một cluster, phía sau mạng riêng.
 - Bạn cần độ trễ thấp nhất có thể.
-- Bạn không cần reverse proxy (TCP không đi qua hầu hết các proxy chỉ hỗ trợ HTTP).
+- Bạn không cần reverse proxy (TCP không đi qua được hầu hết các proxy chỉ hỗ trợ HTTP).
 
-Chi phí: một kết nối TCP bền vững cho mỗi cặp peer. Các lời gọi RPC được ghép kênh (multiplex) trên kết nối đó; không cần thêm connection pool.
+Chi phí: một kết nối TCP duy trì cho mỗi cặp peer. Các lời gọi RPC được ghép kênh
+(multiplex) trên kết nối đó; không cần thêm connection pool.
 
 ### Unix socket {#unix-sockets}
 
 Chọn Unix khi:
 
-- Hai tiến trình trên cùng một host cần giao tiếp với nhau (mô hình sidecar, CLI ↔ daemon).
+- Hai tiến trình trên cùng một host cần giao tiếp với nhau (mô hình sidecar,
+  CLI ↔ daemon).
 - Bạn muốn kiểm soát truy cập ở cấp hệ điều hành thông qua quyền trên hệ thống tệp.
-- Bạn muốn không tốn chi phí phụ của TCP/TLS.
+- Bạn muốn triệt tiêu hoàn toàn chi phí TCP/TLS.
 
-Giới hạn: chỉ dùng trên cùng một host. Omnitron CLI sử dụng Unix socket để giao tiếp với các supervisor cục bộ.
+Hạn chế: chỉ hoạt động trên cùng một host. CLI của Omnitron sử dụng Unix socket
+để giao tiếp với các supervisor cục bộ.
 
-## Tùy chọn transport — dùng chung {#transport-options--common}
+## Tùy chọn transport — phổ biến {#transport-options--common}
 
-Mọi transport đều kế thừa một lớp cơ sở `TransportOptions` dùng chung (`netron/transport/types.ts`). Các trường được dùng nhiều nhất:
+Tất cả các transport đều kế thừa từ lớp cơ sở chung `TransportOptions`
+(`netron/transport/types.ts`). Các trường được dùng nhiều nhất:
 
-| Tùy chọn          | Mặc định                                   | Tác dụng                                                                                   |
-| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `port` / `path`   | —                                          | Nơi lắng nghe (thiết lập qua `options` của server)                                         |
-| `host`            | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Giao diện mạng để bind                                                                     |
-| `maxPacketSize`   | `16 * 1024 * 1024` (16 MiB)                | Ngưỡng trần cứng cho một gói tin đến, kiểm tra trước khi giải mã                           |
-| `connectTimeout`  | `10_000`                                   | Thời hạn thiết lập transport và chào hỏi (greeting) giữa peer, trên cả client và server    |
-| `requestTimeout`  | `5_000`                                    | Thời gian chờ cho mỗi request                                                              |
-| `streamTimeout`   | `30_000`                                   | Thời gian chờ cho stream nhàn rỗi                                                          |
-| `keepAlive`       | `{ enabled?, interval?, timeout? }`        | Đối tượng cấu hình keepalive                                                               |
-| `compression`     | `false`                                    | Bật nén thông điệp                                                                         |
+| Tùy chọn | Mặc định | Tác dụng |
+| -------- | -------- | -------- |
+| `port` / `path` | — | Địa chỉ lắng nghe (thiết lập qua `options` của server) |
+| `host` | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Interface để gắn kết (bind) |
+| `maxPacketSize` | `16 * 1024 * 1024` (16 MiB) | Giới hạn trần cứng cho mỗi gói tin đến, được kiểm tra trước khi giải mã |
+| `connectTimeout` | `10_000` | Thời hạn thiết lập transport và chào hỏi peer (greeting), trên cả client và server |
+| `requestTimeout` | `5_000` | Thời gian chờ tối đa cho mỗi yêu cầu |
+| `streamTimeout` | `30_000` | Thời gian chờ tối đa cho stream ở trạng thái nhàn rỗi |
+| `keepAlive` | `{ enabled?, interval?, timeout? }` | Đối tượng cấu hình keepalive |
+| `compression` | `false` | Bật nén thông điệp |
 
 Các tùy chọn riêng của từng transport được xếp chồng lên trên:
 
-- **WebSocket** — `maxPayload`, `perMessageDeflate`, `handshakeTimeout`, `protocols`, `pathPrefix`.
+- **WebSocket** — `maxPayload`, `perMessageDeflate`, `handshakeTimeout`,
+  `protocols`, `pathPrefix`.
 - **TCP** — `noDelay` (tắt thuật toán Nagle), `keepAliveDelay`, `allowHalfOpen`.
-- **HTTP** — `cors`, `maxRequestSize` (ví dụ `'10mb'`), `keepAliveTimeout`, `customRoutes`, `maxAsyncGeneratorItems`, `pathPrefix`.
+- **HTTP** — `cors`, `maxRequestSize` (ví dụ: `'10mb'`),
+  `keepAliveTimeout`, `customRoutes`, `maxAsyncGeneratorItems`,
+  `pathPrefix`.
 
-**Không** có tùy chọn thống nhất `maxPayloadBytes` / `keepAliveMs` / `connectionTimeoutMs` nào — những tên đó không tồn tại; hãy sử dụng đúng các tên ở trên.
+**Không có** tùy chọn thống nhất nào tên là `maxPayloadBytes` / `keepAliveMs` /
+`connectionTimeoutMs` — những tên đó không tồn tại; hãy sử dụng đúng các tên
+thực tế ở trên.
 
-## Dùng chung ngân sách request giữa HTTP và WebSocket {#share-a-request-budget-across-http-and-websocket}
+## Chia sẻ hạn mức yêu cầu giữa HTTP và WebSocket {#share-a-request-budget-across-http-and-websocket}
 
-Tạo một bộ giới hạn (limiter) cho mỗi tiến trình và truyền cùng đối tượng đó cho các listener phục vụ cùng nhóm client. Mỗi khóa client có một cửa sổ cố định dùng chung trên cả hai transport. Bộ giới hạn cũng có một cửa sổ cố định cho tất cả client. Mỗi cửa sổ bắt đầu khi nhận request hợp lệ đầu tiên và đặt lại sau `windowMs`.
+Tạo một bộ giới hạn (limiter) cho mỗi tiến trình và truyền cùng đối tượng đó cho các listener phục vụ cùng nhóm client. Một khóa client có một cửa sổ cố định chung trên cả hai transport. Bộ giới hạn cũng có một cửa sổ cố định cho toàn bộ client. Mỗi cửa sổ bắt đầu từ yêu cầu được chấp nhận đầu tiên và đặt lại sau `windowMs`.
 
 ```typescript
 import { TransportRequestLimiter } from '@omnitron-dev/titan/netron';
@@ -144,13 +184,20 @@ netron.registerTransportServer('websocket', {
 });
 ```
 
-HTTP giữ trước một đơn vị trước khi đọc body. Một batch gồm N lời gọi cần thêm N−1 đơn vị trước khi handler đầu tiên chạy. Nếu batch vượt quá hạn mức còn lại, request đầu vào vẫn được tính và không có handler nào chạy. Việc mở một WebSocket và khởi tạo một lời gọi hoặc tác vụ đều tiêu tốn một đơn vị mỗi lượt. Phản hồi cho các request đang xử lý dở vẫn có thể hoàn tất khi cửa sổ đã đầy.
+HTTP giữ trước một đơn vị trước khi đọc phần thân (body). Một batch gồm N lời gọi yêu cầu thêm N−1 đơn vị nữa trước khi handler đầu tiên chạy. Nếu batch vượt quá hạn mức còn lại, yêu cầu đầu vào vẫn bị tính lượt và không có handler nào được thực thi. Việc mở một WebSocket và khởi tạo một lời gọi hoặc tác vụ đều tiêu tốn một đơn vị mỗi lần. Phản hồi cho các yêu cầu đang được xử lý vẫn có thể hoàn tất khi cửa sổ đã đầy.
 
-Khóa mặc định là địa chỉ socket từ xa. Chỉ bật `trustProxy` trên listener chỉ có thể truy cập thông qua một proxy đáng tin cậy vốn luôn ghi đè các header chuyển tiếp trên cả request thông thường và upgrade. Một HTTP request hoặc upgrade khi cạn hạn mức sẽ nhận mã `429` và header `Retry-After` tính bằng giây. Trên một WebSocket đã thiết lập, bên gọi nhận được lỗi giới hạn tốc độ của Netron. Một stream không thể gửi frame tiếp theo, hoặc một peer vẫn tiếp tục gửi trong khi lệnh từ chối đang chờ xử lý, sẽ đóng với mã WebSocket 1013. Hãy xử lý việc đóng kết nối đó bằng cơ chế reconnect backoff có giới hạn. Một khóa nằm trong `whitelist` tùy chọn sẽ bỏ qua cả hai mức trần. Các tiến trình daemon riêng biệt duy trì các cửa sổ độc lập. Phân quyền phương thức vẫn được áp dụng sau bước tiếp nhận ở tầng transport.
+Khóa mặc định là địa chỉ socket từ xa. Chỉ bật `trustProxy` trên một listener chỉ có thể truy cập thông qua proxy đáng tin cậy vốn ghi đè các header chuyển tiếp trên các yêu cầu thông thường và yêu cầu nâng cấp (upgrade). Một yêu cầu HTTP hoặc nâng cấp bị cạn hạn mức sẽ nhận mã `429` và header `Retry-After` tính bằng giây (được `HttpClient` phân tích thành `retryAfterMs` mà không gửi lại yêu cầu thứ hai). Khi cả cửa sổ theo từng client và cửa sổ toàn cục đều cạn cùng lúc, bộ giới hạn đếm một lần từ chối vào `clientRefusals` mà không trừ vào hạn mức nào, báo cáo `limit: maxRequests`, và tính `resetAt = Math.max(client.resetAt, global.resetAt)` để `retryAfter` bao phủ cả hai cửa sổ.
+
+Gọi `requestLimiter.getStats()` để kiểm tra tổng số liệu tiếp nhận trực tiếp trong `totals`: `{ admitted, refunded, clientRefusals, globalRefusals }` (đếm số đơn vị chi phí đã được tiếp nhận/hoàn lại và số lượt từ chối kể từ khi khởi tạo hoặc lần gọi `destroy()` gần nhất, thao tác sẽ đặt lại cả bốn bộ đếm về `0`). Trên một WebSocket đã thiết lập, bên gọi sẽ nhận được lỗi giới hạn tần suất (rate-limit) của Netron. Một stream không thể gửi khung tiếp theo, hoặc một peer tiếp tục gửi trong khi lệnh từ chối vẫn đang chờ xử lý, sẽ đóng lại với mã WebSocket 1013. Hãy xử lý việc đóng kết nối đó bằng cơ chế giãn cách kết nối lại có giới hạn (bounded reconnect backoff). Một khóa nằm trong `whitelist` tùy chọn sẽ bỏ qua cả hai ngưỡng trần. Các tiến trình daemon riêng biệt duy trì các cửa sổ độc lập. Việc phân quyền phương thức vẫn được áp dụng sau bước tiếp nhận ở tầng transport.
 
 ## Giới hạn kết nối và vòng đời {#connection-limits-and-lifecycle}
 
-`Netron` áp đặt `maxTotalConnections` (mặc định **100**) và `maxConnectionsPerPeer` (mặc định **10**) thông qua một trình quản lý kết nối duy nhất. Các lời chào đến đang chờ xử lý cũng chiếm dung lượng. Các handle peer HTTP chiều đi cũng được tính; các request HTTP chiều vào sử dụng giới hạn middleware của transport đó. Hãy cấu hình các giới hạn dựa trên mức đồng thời đỉnh đã đo đạc trước khi nâng cấp từ bản dựng cũ mà ở đó các thiết lập này chỉ phát cảnh báo.
+`Netron` thực thi `maxTotalConnections` (mặc định **100**) và
+`maxConnectionsPerPeer` (mặc định **10**) thông qua một trình quản lý kết nối duy nhất.
+Các lượt chào hỏi (greeting) đến đang chờ xử lý cũng chiếm dung lượng. Các handle peer HTTP
+chiều đi cũng được tính; các yêu cầu HTTP chiều đến sử dụng giới hạn middleware transport
+của riêng chúng. Hãy cấu hình các giới hạn dựa trên mức đồng thời đỉnh đã đo đạc trước
+khi nâng cấp từ một bản dựng cũ hơn vốn chỉ phát cảnh báo cho các thiết lập này.
 
 ```typescript
 const netron = new Netron(logger, {
@@ -159,37 +206,73 @@ const netron = new Netron(logger, {
 });
 ```
 
-`netron.connectionManager.getStats()` báo cáo số kết nối thực tế, số lượng theo từng peer và tổng số byte của transport. Các slot được giải phóng khi ngắt kết nối, khi handshake bị từ chối và khi tắt (shutdown), bao gồm cả các client không bao giờ khởi chạy server lắng nghe.
+`netron.connectionManager.getStats()` báo cáo số kết nối thực tế, số lượng trên mỗi peer
+và tổng số byte của transport. Các slot được giải phóng khi ngắt kết nối, khi bắt tay bị từ chối
+và khi tắt, bao gồm cả những client không bao giờ khởi chạy server lắng nghe.
 
-Peer ID là một danh tính định tuyến, **không phải xác thực**. Các lời chào đến không thể thay thế một danh tính đã kết nối. Hãy dùng một instance `Netron` riêng cho mỗi thực thể xác thực (authenticated principal) đồng thời; ngắt kết nối cũ trước khi tái sử dụng danh tính đó trên cùng server. ID bị giới hạn tối đa 256 ký tự và không chứa khoảng trắng hay ký tự điều khiển. Một lời chào phải nằm gọn trong 4096 byte và hoàn tất trong phạm vi `connectTimeout`.
+Peer ID là một danh tính định tuyến, **không phải xác thực**. Các lượt chào hỏi đến
+không thể thay thế một danh tính đã kết nối. Hãy sử dụng một thực thể `Netron` riêng
+cho từng chủ thể đã xác thực hoạt động đồng thời; ngắt kết nối cũ trước khi tái sử dụng
+danh tính của nó trên cùng một server. ID bị giới hạn tối đa 256 ký tự và không được chứa
+khoảng trắng/ký tự điều khiển. Một gói tin chào hỏi phải nằm gọn trong 4096 byte và hoàn tất
+trong khoảng `connectTimeout`.
 
-Netron tự quản lý việc kết nối lại (reconnect) cùng với bước bắt tay (handshake) giữa peer. Cơ chế reconnect thô ở tầng transport bị tắt đối với các socket do nó quản lý, giúp tránh các vòng lặp khôi phục cạnh tranh nhau. Việc dừng Netron sẽ hủy các handshake và reconnect đang chờ; các kết quả đến muộn sẽ bị đóng.
+Netron trực tiếp quản lý việc kết nối lại cùng với quá trình bắt tay peer. Cơ chế kết nối lại
+của transport thô bị tắt đối với các socket do Netron sở hữu, giúp ngăn ngừa các vòng lặp
+khôi phục xung đột lẫn nhau. Việc dừng Netron sẽ hủy bỏ các lần bắt tay và kết nối lại đang
+chờ; các kết quả đến muộn sẽ bị đóng lại.
 
-Khởi động chỉ thành công khi mọi transport server đã cấu hình đều sẵn sàng và đã khởi chạy. Nếu bất kỳ listener nào thất bại, Netron sẽ chờ các factory khác hoàn tất ổn định, rồi đóng toàn bộ listener và kết nối đã tạo thông qua cùng luồng dọn dẹp như `stop()`. Một factory chạy muộn không thể để sót lại socket sau một lần khởi động thất bại. Trạng thái sẵn sàng của WebSocket chờ listener gốc (native), bao gồm phân giải host và một HTTP server bên ngoài. Lỗi bind sẽ từ chối quá trình khởi động thay vì trả về một adapter sẵn sàng. Cổng `0`, trong options hoặc trong địa chỉ `ws://host:0`, yêu cầu hệ điều hành cấp một cổng trống; nó không bao giờ chọn cổng mặc định của giao thức. Việc gọi `stop()` đồng thời sẽ nhập vào vòng đời đó; một lời gọi `start()` hoặc `connect()` mới sẽ bị từ chối trong khi quá trình dọn dẹp đang chạy. Cấu hình vẫn được giữ nguyên để thử lại.
+Quá trình khởi động chỉ thành công khi mọi transport server đã cấu hình đều khả dụng và
+đã khởi chạy. Nếu bất kỳ listener nào gặp lỗi, Netron sẽ đợi các factory khác hoàn tất
+trạng thái ổn định, sau đó đóng tất cả listener và kết nối đã tạo thông qua cùng luồng
+dọn dẹp như `stop()`. Một factory hoàn thành muộn không thể để sót socket sau một lần
+khởi động thất bại. Trạng thái sẵn sàng của WebSocket phải chờ listener gốc, bao gồm cả
+việc phân giải host và một HTTP server bên ngoài. Lỗi bind sẽ từ chối quá trình khởi động
+thay vì trả về một adapter ở trạng thái sẵn sàng. Cổng `0`, trong tùy chọn hoặc địa chỉ
+`ws://host:0`, yêu cầu hệ điều hành cấp một cổng trống; nó không bao giờ chọn cổng mặc
+định của giao thức. Các lời gọi `stop()` đồng thời sẽ hợp nhất vào vòng đời đó; các lời
+gọi `start()` hoặc `connect()` mới sẽ bị từ chối trong khi quá trình dọn dẹp đang chạy.
+Cấu hình vẫn được giữ nguyên để thử lại.
 
-Lỗi khi đóng kết nối sẽ được báo cáo thay vì coi là một lần dừng sạch sẽ. Các tài nguyên khác vẫn được giải phóng; các listener lỗi vẫn giữ nguyên trạng thái đã đăng ký để `stop()` có thể thử lại. `start()` không thể báo sẵn sàng trên một listener còn sót lại từ một lần dọn dẹp chưa hoàn tất. Hãy kiểm tra lỗi khởi động ban đầu và mọi lỗi dọn dẹp trước khi thử lại.
+Lỗi khi đóng kết nối sẽ được báo cáo thay vì coi như đã dừng sạch sẽ. Các tài nguyên khác
+vẫn được giải phóng; các listener bị lỗi vẫn được giữ trạng thái đã đăng ký để `stop()` có
+thể thử lại. `start()` không thể báo trạng thái sẵn sàng đè lên một listener còn sót lại
+từ một lần dọn dẹp chưa hoàn chỉnh. Hãy kiểm tra lỗi khởi động ban đầu và mọi lỗi dọn dẹp
+trước khi thử lại.
 
-Các kết nối RPC bền vững vẫn được giữ cấp (leased) cho đến khi ngắt kết nối. Kích thước pool, dọn dẹp nhàn rỗi và các tùy chọn heartbeat của pool áp dụng cho các kết nối dự phòng chưa cấp được quản lý trực tiếp qua `connectionManager`; chúng không tạo thêm socket RPC mới cũng như không loại bỏ một peer bền vững đang nhàn rỗi. Cơ chế keepalive của transport đảm nhiệm việc kiểm tra sống còn (liveness) của kết nối đó.
+Các kết nối RPC duy trì luôn ở trạng thái được cấp phát (leased) cho đến khi ngắt kết nối.
+Kích thước pool, dọn dẹp kết nối nhàn rỗi và các tùy chọn heartbeat của pool chỉ áp dụng
+cho các kết nối dự phòng chưa được cấp phát được quản lý trực tiếp qua `connectionManager`;
+chúng không tạo thêm socket RPC nào và cũng không loại bỏ một peer duy trì đang nhàn rỗi.
+Cơ chế keepalive của transport chịu trách nhiệm duy trì trạng thái sống của kết nối đó.
 
 ## TLS {#tls}
 
-Các transport của Netron hiện không cung cấp tùy chọn TLS/`tls` tích hợp sẵn. Hãy kết thúc (terminate) TLS tại load balancer, ingress hoặc reverse proxy đặt phía trước tiến trình — HTTP và WebSocket đi qua các thành phần này một cách trơn tru. Đối với TCP giữa các host, hãy chạy qua mạng riêng hoặc đường hầm (tunnel).
+Các transport của Netron hiện chưa cung cấp tùy chọn TLS/`tls` tích hợp sẵn.
+Hãy kết thúc TLS (TLS termination) tại load balancer, ingress hoặc reverse proxy
+đặt phía trước tiến trình — HTTP và WebSocket đi qua các thành phần này một cách
+trọn vẹn. Đối với TCP giữa các host, hãy chạy qua mạng riêng hoặc đường hầm (tunnel).
 
-Unix socket không cần mã hóa ở tầng transport; việc kiểm soát truy cập của chúng dựa trên quyền trên hệ thống tệp.
+Unix socket không cần mã hóa ở tầng transport; việc kiểm soát truy cập của chúng
+dựa trên quyền của hệ thống tệp.
 
-## Cùng một service, nhiều transport — có gì thay đổi? {#same-service-multiple-transports--what-changes}
+## Cùng một service, nhiều transport — điều gì thay đổi? {#same-service-multiple-transports--what-changes}
 
-Không có gì thay đổi trong mã nguồn service. Cùng logic điều phối, cùng chuỗi middleware, cùng ánh xạ lỗi. Transport hoàn toàn vô hình đối với phần thân phương thức.
+Không có gì thay đổi trong mã nguồn của service. Cùng logic điều phối, cùng ngăn xếp
+middleware, cùng ánh xạ lỗi. Transport hoàn toàn vô hình đối với phần thân phương thức.
 
-Một vài điểm khác biệt ở phía client:
+Một vài khác biệt ở phía client:
 
-- **Trình duyệt** chỉ có thể dùng HTTP và WebSocket.
-- **Các phương thức streaming** (trả về `AsyncIterable<T>`) yêu cầu WS, TCP hoặc Unix — HTTP không thể stream.
-- **Trạng thái kết nối WS** được duy trì qua các lời gọi. Thông tin xác thực ban đầu được kiểm tra lại trước mỗi lần gọi; việc thu hồi quyền và thay đổi vai trò không bị đóng băng tại thời điểm kết nối. HTTP xác thực theo từng request.
+- **Trình duyệt** chỉ có thể sử dụng HTTP và WebSocket.
+- **Các phương thức streaming** (trả về `AsyncIterable<T>`) yêu cầu WS, TCP,
+  hoặc Unix — HTTP không hỗ trợ streaming.
+- **Trạng thái kết nối WS** được duy trì xuyên suốt các lời gọi. Thông tin xác thực ban đầu
+  được xác thực lại trước mỗi lần gọi; việc thu hồi quyền và thay đổi vai trò không bị đóng băng
+  tại thời điểm kết nối. HTTP thực hiện xác thực trên từng yêu cầu.
 
 ## Bộ đăng ký transport {#the-transport-registry}
 
-Các transport có thể cắm thêm (pluggable). **Mỗi instance `Netron` sở hữu bộ đăng ký riêng của mình** (`new TransportRegistry()` trong hàm tạo), tự động đăng ký `tcp`, `ws`/`websocket` và `unix`. Hãy thêm transport của riêng bạn bằng cách triển khai interface transport và đăng ký nó **trên instance**:
+Các transport có khả năng cắm mở rộng (pluggable). **Mỗi instance `Netron` sở hữu registry riêng của nó** (`new TransportRegistry()` trong constructor), và tự động đăng ký `tcp`, `ws`/`websocket` và `unix`. Hãy thêm transport của riêng bạn bằng cách triển khai giao diện transport và đăng ký nó **trên instance**:
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -224,22 +307,20 @@ netron.registerTransport('quic', () => new QuicTransport());
 netron.registerTransportServer('quic', { name: 'quic', options: { port: 4433 } });
 ```
 
-`registerTransportServer` ném ra lỗi `NotFound` nếu tên chưa được đăng ký trước đó, vì vậy hai lời gọi này phải theo đúng thứ tự.
+`registerTransportServer` sẽ ném ra lỗi `NotFound` trừ khi tên đó đã được đăng ký trước, vì vậy hai lời gọi này phải theo đúng thứ tự.
 
-Hãy đăng ký các transport tùy chỉnh trên từng instance Netron phục vụ chúng. Chính instance đó sở hữu bộ đăng ký transport của nó.
+Hãy đăng ký các transport tùy chỉnh trên từng instance Netron phục vụ chúng. Instance sở hữu transport registry của riêng nó.
 
-## Khả năng hỗ trợ transport trên các runtime {#cross-runtime-transport-availability}
+## Mức độ hỗ trợ transport trên các runtime {#cross-runtime-transport-availability}
 
-| Runtime    | HTTP | WebSocket | TCP | Unix |
-| ---------- | ---- | --------- | --- | ---- |
-| Node       | ✓    | ✓         | ✓   | ✓    |
-| Bun        | ✓    | ✓         | ✓   | ✓    |
-| Deno       | ✓    | ✓         | ✓   | ✓    |
+| Runtime     | HTTP | WebSocket | TCP | Unix |
+| ----------- | ---- | --------- | --- | ---- |
+| Node        | ✓    | ✓         | ✓   | ✓    |
+| Bun         | ✓    | ✓         | ✓   | ✓    |
+| Deno        | ✓    | ✓         | ✓   | ✓    |
 | Trình duyệt | ✓    | ✓         | —   | —    |
 
-Một instance `Netron` mới khởi tạo đã có sẵn `tcp`, `ws`/`websocket` và `unix`.
-**HTTP không bao giờ được tự động đăng ký** — hãy đăng ký nó trên instance trước khi
-khởi chạy HTTP server:
+Một `Netron` mới khởi tạo đã có sẵn `tcp`, `ws`/`websocket` và `unix`. **HTTP không bao giờ được tự động đăng ký** — hãy đăng ký nó trên instance trước khi khởi động một HTTP server:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -252,29 +333,13 @@ netron.registerTransportServer('http', { name: 'http', options: { port: 8081 } }
 
 ## Lỗi HTTP và deadline {#http-failures-and-deadlines}
 
-Titan và browser client giải mã các lỗi HTTP thông qua cùng một giao ước
-`netron-protocol`. Các mã dạng số, chuỗi thập phân và ký hiệu dùng chung
-giữ nguyên phân loại của chúng trên các đường dẫn peer, kết nối trực tiếp và gợi ý theo từng yêu cầu.
-Các ký hiệu ứng dụng không xác định vẫn nằm trong `details.errorCode`, với trạng thái lỗi HTTP
-làm phân loại. Các header yêu cầu, correlation và trace được bảo toàn sau khi giải mã.
-Phản hồi từ chối 401/403 không được biến thành lỗi nội bộ hay sự cố có thể thử lại.
+Titan và browser client giải mã các lỗi HTTP thông qua cùng một hợp đồng `netron-protocol`. Các mã dạng số, chuỗi thập phân và mã ký hiệu dùng chung đều giữ nguyên phân loại của chúng trên các đường dẫn peer, kết nối trực tiếp và hint theo từng request. Các ký hiệu ứng dụng không xác định vẫn được giữ trong `details.errorCode`, với mã trạng thái lỗi HTTP đóng vai trò là phân loại. Các header request, correlation và trace được bảo toàn sau quá trình giải mã. Phản hồi từ chối 401/403 không được phép biến thành lỗi nội bộ hoặc sự cố có thể thử lại.
 
-Deadline của một yêu cầu bao gồm cả việc đọc response header và tiêu thụ phần body. Mỗi
-yêu cầu đồng thời có bộ điều khiển hủy (cancellation controller) riêng; việc đóng kết nối
-sẽ hủy mọi yêu cầu đang chờ. Một yêu cầu hợp lệ được gửi qua `connection.send()`
-sẽ truyền tiếp các lỗi transport và phản hồi từ chối từ phía xa tới bên gọi. Hết thời gian chờ (timeout) có nghĩa là
-không nhận được xác nhận, chứ không phải là thao tác thay đổi trạng thái từ xa đã được hoàn tác.
+Deadline của một request bao gồm cả phần header phản hồi và quá trình đọc nội dung (body). Mỗi request đồng thời có bộ điều khiển hủy (cancellation controller) riêng; việc đóng kết nối sẽ hủy mọi request đang chờ. Một request hợp lệ được gửi qua `connection.send()` sẽ truyền các lỗi transport và phản hồi từ chối từ phía xa về cho bên gọi. Hết thời gian chờ (timeout) có nghĩa là chưa nhận được xác nhận, chứ không phải thao tác thay đổi dữ liệu ở phía xa đã được hoàn tác.
 
-## Các mẫu thiết kế cần tránh {#anti-patterns}
+## Các mô hình cần tránh (Anti-patterns) {#anti-patterns}
 
-- **Gắn kết (bind) cả bốn transport theo mặc định.** Mỗi transport đang mở
-  là một cổng mạng và một bề mặt tấn công. Chỉ bind những gì thực sự cần thiết.
-- **Dùng HTTP cho các luồng xử lý tần suất cao giữa các service.** Chi phí đóng khung trên mỗi lời gọi
-  sẽ chiếm phần lớn. Hãy dùng TCP hoặc WS bên trong cluster.
-- **Dùng WebSocket cho các client có vòng đời ngắn.** Một client ngắn hạn
-  kết nối, thực hiện một lời gọi rồi ngắt kết nối sẽ phải trả chi phí thiết lập kết nối
-  lặp đi lặp lại. HTTP đơn giản hơn nhiều.
-- **Giữ nguyên giới hạn gói tin mặc định 16 MiB.** Hãy điều chỉnh kích thước
-  `maxPacketSize` (và `maxRequestSize` của HTTP) xuống đúng mức mà
-  giao ước của bạn thực sự cần — điều này giúp phòng vệ trước tình trạng khuếch đại bộ nhớ ngoài ý muốn
-  trên các transport có peer không đáng tin cậy.
+- **Gắn (bind) cả bốn transport theo mặc định.** Mỗi transport đang mở là một cổng mạng và một bề mặt tấn công. Chỉ gắn những gì thực sự cần thiết.
+- **Dùng HTTP cho các đường dẫn nóng (hot path) giữa các service.** Chi phí đóng khung cho mỗi lần gọi sẽ chiếm ưu thế. Hãy sử dụng TCP hoặc WS trong nội bộ cluster.
+- **Dùng WebSocket cho các client tồn tại ngắn.** Một client ngắn hạn kết nối, thực hiện một lời gọi rồi ngắt kết nối sẽ phải trả chi phí thiết lập kết nối lặp đi lặp lại. HTTP đơn giản hơn trong trường hợp này.
+- **Giữ nguyên giới hạn gói tin ở mức mặc định 16 MiB.** Hãy điều chỉnh giảm `maxPacketSize` (và `maxRequestSize` của HTTP) xuống đúng mức mà hợp đồng của bạn thực sự cần — điều này giúp phòng vệ trước tình trạng khuếch đại bộ nhớ ngoài ý muốn trên các transport có peer không đáng tin cậy.

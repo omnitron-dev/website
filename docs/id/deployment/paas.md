@@ -2,17 +2,17 @@
 sidebar_position: 4
 id: "id/deployment/paas"
 slug: "/id/docs/deployment/paas"
-title: "Platform PaaS (Fly.io / Railway / Render)"
-description: "Deployment PaaS yang terstruktur untuk meluncur cepat ke produksi."
+title: "Layanan PaaS (Fly.io / Railway / Render)"
+description: "Konfigurasi deploy PaaS siap pakai untuk mempercepat rilis ke produksi."
 locale: "id"
 canonicalId: "deployment/paas"
-canonicalSha256: "0af23db4f55f026d"
+canonicalSha256: "4b05caee3b53e204"
 ---
 
-# PaaS {#paas}
+# Layanan PaaS {#paas}
 
-Saat Anda mengutamakan kecepatan rilis dibandingkan kontrol operasional.
-Tiga opsi populer dibahas di bawah ini. Semuanya memiliki alur yang sama:
+Untuk kebutuhan ketika Anda lebih mengutamakan kecepatan rilis dibandingkan kontrol operasional.
+Tiga opsi populer dibahas di bawah ini. Semuanya memiliki alur dasar yang sama:
 
 1. Push Dockerfile Anda.
 2. Konfigurasikan env var / secret.
@@ -75,9 +75,9 @@ fly secrets set JWT_SECRET=$(openssl rand -hex 48)
 fly deploy
 ```
 
-Fly secara otomatis menyuntikkan env var `DATABASE_URL` dan `REDIS_URL` dari
-resource yang terpasang. Volume persisten mempertahankan
-`~/.omnitron/` di seluruh deploy.
+Fly menyuntikkan env var `DATABASE_URL` dan `REDIS_URL` secara otomatis dari
+resource yang terpasang. Volume persisten menjaga
+`~/.omnitron/` tetap tersimpan di seluruh proses deploy.
 
 Untuk multi-region:
 
@@ -86,7 +86,7 @@ fly scale count 3 --region fra,ams,lhr     # 3 machines, one per region
 ```
 
 Mesin di setiap region melihat Postgres/Redis lokal (Fly
-mereplikasinya). Untuk mode cluster Omnitron, atur `cluster.peers`
+mereplikasinya). Untuk mode klaster Omnitron, atur `cluster.peers`
 ke nama DNS internal Fly.
 
 ## Railway {#railway}
@@ -107,31 +107,31 @@ ke nama DNS internal Fly.
 }
 ```
 
-Railway melakukan probe pada port yang dipublikasikan, sehingga `healthcheckPath` harus mengarah
-ke rute pada transport HTTP aplikasi — yaitu **`/health`** (JSON
+Railway memeriksa port yang dipublikasikan, sehingga `healthcheckPath` harus mengarah ke
+rute pada transport HTTP aplikasi — yaitu **`/health`** (JSON
 `{"status":"online"}`), bukan `/healthz`. Rute `/healthz` hanya
-ada di port metrik terpisah milik daemon (`9803`).
+tersedia pada port metrik terpisah milik daemon (`9803`).
 
 Alur kerja:
 
 1. Push repositori ke GitHub.
-2. Jalankan `railway up` atau hubungkan melalui dashboard.
-3. Tambahkan Postgres + Redis dari template Railway (masing-masing satu klik).
+2. `railway up` atau hubungkan melalui dashboard.
+3. Tambahkan Postgres + Redis dari template Railway (masing-masing cukup satu klik).
 4. Atur `JWT_SECRET` melalui dashboard.
-5. Railway secara otomatis mendeteksi Dockerfile dan melakukan deploy.
+5. Railway mendeteksi Dockerfile secara otomatis lalu melakukan deploy.
 
 Env var (disuntikkan otomatis):
 
 - `DATABASE_URL` — dari Postgres yang ditautkan
 - `REDIS_URL` — dari Redis yang ditautkan
 - `PORT` — ditetapkan oleh Railway. Omnitron tidak membaca `PORT`; setiap
-  proses mendeklarasikan port secara eksplisit di `transports.http.port`
-  (misalnya `3001`). Arahkan port yang dipublikasikan ke port tersebut, atau masukkan port
-  sebagai template ke konfigurasi proses dari env var yang Anda atur sendiri.
+  proses mendeklarasikan port secara eksplisit di `transports.http.port` miliknya
+  (misalnya `3001`). Arahkan port yang dipublikasikan ke port tersebut, atau
+  masukkan port ke konfigurasi proses melalui env var yang Anda atur sendiri.
 
 Untuk volume persisten (state Omnitron), tambahkan Volume di
-dashboard, mount di `/var/lib/omnitron`, dan atur `HOME` ke
-path yang sama agar daemon menulis state `~/.omnitron`-nya di sana.
+dashboard, mount ke `/var/lib/omnitron`, dan atur `OMNITRON_HOME` ke
+jalur yang sama agar daemon menulis state-nya langsung ke volume tersebut.
 
 ## Render {#render}
 
@@ -149,7 +149,7 @@ services:
     healthCheckPath: /health          # app transport route; /healthz is daemon-only (port 9803)
     envVars:
       - { key: NODE_ENV, value: production }
-      - { key: HOME, value: /var/lib/omnitron }   # daemon state → $HOME/.omnitron
+      - { key: OMNITRON_HOME, value: /var/lib/omnitron }   # persistent controller state directory
       - { key: JWT_SECRET, generateValue: true }
       - { fromDatabase: { name: platform-pg, property: connectionString }, key: DATABASE_URL }
       - { fromService:  { name: platform-redis, type: redis, property: connectionString }, key: REDIS_URL }
@@ -174,7 +174,7 @@ databases:
 ```
 
 Render menangani sisanya. `generateValue: true` membuat JWT
-secret baru saat deploy pertama.
+secret secara otomatis saat deploy pertama.
 
 ## Pola umum di seluruh PaaS {#common-patterns-across-paas}
 
@@ -186,31 +186,31 @@ Selalu gunakan:
 pnpm omnitron up --foreground
 ```
 
-`--foreground` membuat Node tetap terpasang (attached) sehingga supervisor PaaS melihat
-proses yang sedang berjalan; daemon mengambil alih penanganan sinyal.
+`--foreground` menjaga Node tetap terpasang sehingga supervisor PaaS melihat
+proses yang berjalan; daemon mengambil alih penanganan sinyal.
 
-### Path health check {#health-check-path}
+### Jalur health check {#health-check-path}
 
 Untuk pemeriksaan terhadap **port aplikasi yang dipublikasikan**, gunakan `/health` —
 transport HTTP Titan mengembalikan `200` `{"status":"online"}`
-di sana. Rute bergaya Prometheus `/healthz` (`200 ok` teks biasa) hanya
-tersedia di **port metrik daemon** (`9803`); targetkan rute tersebut dengan
-pemeriksaan yang mendukung port (Fly `[checks]`) jika PaaS Anda mengizinkannya.
-Baik `/readyz` maupun rute kesiapan HTTP tidak tersedia secara bawaan
-— lihat [catatan k8s](./kubernetes.md#per-app-deployment) untuk
+di sana. Jalur `/healthz` bergaya Prometheus (teks biasa `200 ok`) hanya
+berada di **port metrik daemon** (`9803`); arahkan ke sana dengan
+pemeriksaan yang mendukung spesifikasi port (Fly `[checks]`) jika PaaS Anda mengizinkannya.
+Baik `/readyz` maupun rute kesiapan HTTP tidak tersedia secara
+bawaan — lihat [catatan k8s](./kubernetes.md#per-app-deployment) untuk
 menambahkannya melalui `customRoutes`.
 
 ### Volume persisten {#persistent-volume}
 
-Mount volume di, misalnya, `/var/lib/omnitron` dan atur `HOME` ke
-path yang sama agar `~/.omnitron` milik daemon (PID, state SQLite,
-penyimpanan secret) tetap bertahan. Tanpa ini, setiap deploy adalah daemon
-baru — tidak masalah untuk workload stateless, tetapi riwayat uptime dan
-secret akan hilang saat restart.
+Mount sebuah volume di, misalnya, `/var/lib/omnitron` dan atur `OMNITRON_HOME` ke
+jalur yang sama agar state daemon (PID, state SQLite,
+penyimpanan secret) tetap bertahan tanpa mengalihfungsikan `HOME` login. Tanpa volume ini, setiap
+deploy akan memulai daemon baru — cocok untuk beban kerja stateless, tetapi menghilangkan riwayat uptime +
+secret saat restart.
 
 ### Secret {#secrets}
 
-Selalu melalui manajer secret PaaS. Jangan pernah di `omnitron.config.ts`
+Selalu kelola melalui secret manager milik PaaS. Jangan pernah menyimpannya di `omnitron.config.ts`
 atau `config/default.json`.
 
 ### Migrasi database {#database-migrations}
@@ -220,38 +220,40 @@ Sebagian besar PaaS mendukung perintah "pre-deploy" atau "release":
 ```toml
 # Fly.io fly.toml
 [deploy]
-  release_command = "pnpm omnitron infra migrate"
+  release_command = "pnpm omnitron migrate up --config omnitron.migrations.js"
 
 # Railway — separate one-off command
 # Render — pre-deploy script in render.yaml
 ```
 
-Dijalankan sekali per deploy, sebelum image baru menerima trafik.
+Gunakan `omnitron migrate up --config <file>` secara mandiri untuk perintah rilis
+berbasis kontainer tanpa daemon. Berjalan sekali per deploy, sebelum image baru menerima
+trafik.
 
 ### Penskalaan {#scaling}
 
 | PaaS | Cara |
 | ---- | ---- |
 | Fly | `fly scale count N --region X` |
-| Railway | Slider dashboard (replika) |
+| Railway | Penggeser dashboard (replika) |
 | Render | Berdasarkan paket; auto-scaling pada paket berbayar |
 
-Penskalaan PaaS bersifat **horizontal** (lebih banyak pod). Penskalaan tingkat
-Omnitron (pool worker di dalam satu pod) dikonfigurasikan **per proses**
-di `defineSystem` — atur `instances` pada proses dan berikan
+Penskalaan PaaS bersifat **horizontal** (lebih banyak pod). Penskalaan di tingkat
+Omnitron (pool worker di dalam satu pod) dikonfigurasi **per proses**
+di `defineSystem` — atur `instances` pada suatu proses dan berikan
 blok `scaling` (`{ strategy, maxInstances, targetCPU, ... }`).
 Tidak ada blok `scaling` di tingkat aplikasi.
 
 ### Log {#logs}
 
-Setiap PaaS mengumpulkan stdout kontainer. Untuk produksi:
+Setiap PaaS mengumpulkan stdout kontainer. Untuk lingkungan produksi:
 
 - **Fly** — `fly logs` untuk live tail; kirim ke Datadog/Logtail.
 - **Railway** — Live tail di dashboard; webhook ke agregator log
   eksternal.
-- **Render** — Live tail di dashboard; stream log ke S3/SIEM.
+- **Render** — Live tail di dashboard; streaming log ke S3/SIEM.
 
-Atur `logging.level` ke `'info'` di produksi; gunakan `'debug'` hanya
+Atur `logging.level` ke `'info'` di lingkungan produksi; `'debug'` hanya
 untuk investigasi dengan batas waktu tertentu.
 
 ## Multi-aplikasi pada satu layanan PaaS {#multi-app-on-one-paas-service}
@@ -270,46 +272,46 @@ export default defineEcosystem({
 });
 ```
 
-Lalu ekspos port untuk masing-masing aplikasi melalui konfigurasi multi-port PaaS (Fly) atau
+Kemudian ekspos port untuk masing-masing melalui konfigurasi multi-port PaaS (Fly) atau
 beberapa layanan terpisah (Railway).
 
-Deployment kontainer tunggal lebih murah tetapi menghilangkan isolasi —
+Deployment dalam satu kontainer lebih hemat biaya tetapi kehilangan isolasi —
 semua aplikasi berbagi resource kontainer yang sama.
 
 ## Keterbatasan PaaS {#paas-limitations}
 
-- **Sistem file sementara (ephemeral)** — tanpa volume eksplisit,
+- **Efemeralitas sistem berkas** — tanpa volume eksplisit,
   `~/.omnitron/` akan direset pada setiap deploy. Volume wajib digunakan
-  untuk produksi.
+  untuk lingkungan produksi.
 - **Hosting PostgreSQL** — Postgres terkelola di setiap PaaS
-  memadai untuk ratusan req/s. Untuk data berskala TB, pindahkan ke AWS RDS
+  memadai untuk ratusan req/detik. Untuk data berskala TB, pindahkan ke AWS RDS
   / GCP Cloud SQL.
-- **Batas komputasi** — tingkat harga PaaS membatasi CPU / RAM. Workload
+- **Batasan komputasi** — paket tagihan PaaS membatasi CPU / RAM. Beban kerja
   berat akan melampaui batas tersebut.
-- **Mode cluster** — pola cluster + fleet Omnitron mengasumsikan
-  daemon berumur panjang dengan alamat yang diketahui. PaaS sering
-  menjadwalkan ulang kontainer di host yang berbeda. Sebagai gantinya, gunakan
-  daemon node tunggal per region dengan Postgres / Redis terkelola.
+- **Mode klaster** — pola klaster + fleet milik Omnitron mengasumsikan
+  daemon berumur panjang dengan alamat yang diketahui. PaaS sering kali
+  menjadwalkan ulang kontainer di host yang berbeda. Gunakan daemon node
+  tunggal per region dengan Postgres / Redis terkelola sebagai gantinya.
 
-Untuk kontrol lebih besar, lihat [Kubernetes](./kubernetes.md) atau
+Untuk kontrol lebih lanjut, lihat [Kubernetes](./kubernetes.md) atau
 [Docker Compose di VM](./docker.md).
 
-## Perkiraan kasar biaya {#cost-rough-order}
+## Perkiraan biaya kasar {#cost-rough-order}
 
-Kira-kira per bulan untuk penyiapan produksi skala kecil:
+Kira-kira per bulan untuk konfigurasi produksi kecil:
 
 | PaaS | Komputasi + DB + Redis | Total |
 | ---- | ---------------------- | ----- |
 | Fly | shared CPU, 2 GB + DB kecil + Redis kecil | $30–60 |
 | Railway | paket starter + DB + Redis | $20–50 |
-| Render | paket standar + DB + Redis | $50–100 |
+| Render | paket standard + DB + Redis | $50–100 |
 
-Angka sangat bervariasi tergantung trafik. PaaS unggul di kisaran $0–$300/bulan;
-di atas itu, Kubernetes lebih kompetitif dari segi biaya.
+Angka dapat sangat bervariasi tergantung trafik. PaaS unggul pada rentang biaya $0–$300/bulan;
+di atas itu, Kubernetes menjadi lebih kompetitif dari segi biaya.
 
 ## Lihat juga {#see-also}
 
-- [Docker Compose](./docker.md) — alternatif host tunggal
-- [Kubernetes](./kubernetes.md) — ketika PaaS tidak lagi mencukupi
-- [Bare-metal](./bare-metal.md) — opsi server sendiri
+- [Docker Compose](./docker.md) — alternatif single-host
+- [Kubernetes](./kubernetes.md) — ketika skala Anda melampaui kapasitas PaaS
+- [Bare-metal](./bare-metal.md) — opsi server milik sendiri
 - [Konfigurasi](./../omnitron/configuration.md)

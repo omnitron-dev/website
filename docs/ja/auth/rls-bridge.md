@@ -3,25 +3,25 @@ sidebar_position: 4
 id: "ja/auth/rls-bridge"
 slug: "/ja/docs/auth/rls-bridge"
 title: "RLS ブリッジ"
-description: "アプリケーションの権限を PostgreSQL の行レベルセキュリティ（RLS）ポリシーへ引き継ぐための設計提案です。"
+description: "アプリケーションの権限を PostgreSQL の行レベルセキュリティポリシーへ引き渡すための設計提案です。"
 locale: "ja"
 canonicalId: "auth/rls-bridge"
-canonicalSha256: "6d0b5a60e9e4e0dc"
+canonicalSha256: "0cd833488be9f571"
 ---
 
 # RLS ブリッジ {#rls-bridge}
 
-:::caution{title="設計 RFC"}
-ここで説明する RLS ブリッジのスタック（ラッパー、`permVer` の強制、汎用ポリシープロジェクション）は計画中のアーキテクチャであり、現在の Omnitron にはまだ実装されていません。コード抜粋は、独自の auth-utils パッケージに実装する際のリファレンス形状として扱ってください。
+:::caution{title="提供済みのプリミティブとアプリケーションアーキテクチャの違い"}
+低レベルの RLS ブリッジプリミティブは、`@omnitron-dev/titan/netron/auth` および `@omnitron-dev/titan-database/rls` に**すでに含まれており**、`mapAuthToRLSAuthContext`、`mapAuthToRLSContext`、`withAuthRLSContext`、`withSystemRLSContext`、`getCurrentRLSAuthContext`、さらにガードデコレーターである `@RequireRlsContext`、`@RequireUser`、`@RequireTenant`、`@RequireRole`、`@RequirePermission`、`@RequireAdmin`、`@RlsProtected`、および `RlsGuardError` が提供されています。以下に示す高レベルのアプリケーションラッパー（`createRlsInvocationWrapper`、Redis の `permVer` 強制、`touchUserActivity` フラッシャー）は、各自のアプリケーション認証パッケージ内で組み合わせて構築するリファレンスアーキテクチャです。
 :::
 
-上記の認証レイヤーは**呼び出し**を制御し、`@kysera/rls` は**行**を制御します。両者は同じ ID（ユーザーの `AuthContext`）を使用し、Netron の呼び出しラッパーから @kysera RLS の AsyncLocalStorage スコープへとブリッジされます。
+前述の認証レイヤーは**呼び出し**を制御します。`@kysera/rls` は**行**を制御します。これらは同じアイデンティティ（ユーザーの `AuthContext`）を使用し、Netron の呼び出しラッパーから @kysera RLS の AsyncLocalStorage スコープへとブリッジされます。
 
-このページでは、ラッパー、ポリシー定義の形式、およびラッパーのホットパスを共有するリクエスト単位の権限バージョン（`permVer`）の強制について説明します。
+このページでは、ラッパー、ポリシーの記述形式、およびラッパーのホットパスを共有するリクエストごとのパーミッションバージョン（`permVer`）の強制について説明します。
 
 ## 共有ラッパー {#the-shared-wrapper}
 
-フリート内のすべてのバックエンド（例: `main`、`accounting`、`storage`、`messaging`、`analytics`）は、`@yourorg/auth-utils` の同じ `createRlsInvocationWrapper` を組み込みます。このラッパーは、認証済みのすべての RPC において **4 つ**の処理を実行します。
+フリート内のすべてのバックエンド（例: `main`、`accounting`、`storage`、`messaging`、`analytics`）は、`@yourorg/auth-utils` から同じ `createRlsInvocationWrapper` を組み込みます。このラッパーは、認証済みのすべての RPC で以下の **4 つ**の処理を実行します。
 
 ```ts
 // packages/auth-utils/src/rls-invocation-wrapper.ts
@@ -57,7 +57,7 @@ export function createRlsInvocationWrapper(options) {
 }
 ```
 
-`bootstrap.ts` 内:
+`bootstrap.ts` での設定は次のとおりです。
 
 ```ts
 auth: {
@@ -69,17 +69,17 @@ auth: {
 }
 ```
 
-`deferredPermVerRedis` 参照には、DI コンテナから Redis を解決できるようになったタイミングで `afterCreate` 内で値が設定されます。同じ基盤クライアントが、permVer の参照先とアクティビティ更新のシンクの両方を兼ねます。
+`deferredPermVerRedis` 参照は、DI コンテナーから Redis を解決できるようになった段階で `afterCreate` 内で設定されます。この同一の基盤クライアントが、`permVer` のルックアップとアクティビティ更新のシンクの両方を兼ねます。
 
 ### ユーザーアクティビティ {#user-activity}
 
-`touchUserActivity` ヘルパーは、アトミックな `SET omni:activity:dirty:{userId} <iso-now> NX EX 60` を実行します。これにより、5 つのバックエンド全体のリクエスト量にかかわらず、ユーザーあたり 60 秒間に最大 1 回の Redis 書き込みに抑えられます。`main` 内の専用 `UserActivityFlusherService` が 30 秒間隔で実行され、dirty 名前空間を SCAN し、`GREATEST()` でクランプした UPDATE FROM VALUES（単調かつ冪等）で `users.last_active_at` をバッチ更新してから、キーを UNLINK します。
+`touchUserActivity` ヘルパーは、アトミックな `SET omni:activity:dirty:{userId} <iso-now> NX EX 60` を実行します。これにより、5 つのバックエンド全体のリクエスト量に関わらず、ユーザーごとの Redis 書き込みは 60 秒間に最大 1 回に抑えられます。`main` にある専用の `UserActivityFlusherService` が 30 秒間隔で動作し、dirty 名前空間を SCAN して、`GREATEST()` でクランプされた UPDATE FROM VALUES（単調かつ冪等）により `users.last_active_at` をバッチ更新した後、キーを UNLINK します。
 
-「ユーザーが何か操作してから `users.last_active_at` が更新されるまで」の最悪遅延は `windowSeconds + flushIntervalMs` ≈ 90 秒です。バックエンド間の新たな RPC トラフィックは発生せず、各バックエンドが共有の Redis 名前空間に書き込み、`main` のみが読み取ります。
+「ユーザーが何か操作を行った」時点から「`users.last_active_at` が進む」時点までの最悪ケースの遅延は、`windowSeconds + flushIntervalMs` ≒ 90 秒です。バックエンド間の新たな RPC トラフィックは発生せず、各バックエンドが共有の Redis 名前空間に書き込み、`main` のみが読み取ります。
 
 ## RLS ポリシー {#rls-policies}
 
-ポリシーは、すべての SELECT / INSERT / UPDATE / DELETE の前にプラグイン内で実行されるテーブル単位の allow / deny / filter です。`defineRLSSchema`、`allow`、`deny`、`filter` ビルダーは、`@omnitron-dev/titan-database/rls` から再エクスポートされる実際の `@kysera/rls` API です。条件関数は `PolicyEvaluationContext` を受け取ります。ID 情報には `ctx.auth` を、評価対象のレコードには `ctx.row`（読み取り／更新／削除）または `ctx.data`（作成）を使用します。
+ポリシーは、すべての SELECT / INSERT / UPDATE / DELETE の実行前にプラグイン内部で動作するテーブル単位の allow/deny/filter です。`defineRLSSchema`、`allow`、`deny`、`filter` ビルダーは実際の `@kysera/rls` API であり、`@omnitron-dev/titan-database/rls` から再エクスポートされています。条件関数は `PolicyEvaluationContext` を受け取ります。アイデンティティには `ctx.auth` を、評価対象のレコードには `ctx.row`（読み取り／更新／削除時）または `ctx.data`（作成時）を使用します。
 
 ```ts
 // rls-schema.ts
@@ -102,11 +102,11 @@ export const platformRLSSchema = defineRLSSchema<Database>({
 });
 ```
 
-`ctx.auth`（`RLSAuthContext`）には `userId`、`roles`、`permissions`、`tenantId`、`attributes`、および `isSystem` が含まれます。ブリッジがアプリケーションの `AuthContext` からこれらを設定するため、DB レイヤーは呼び出し側のゲートが検証するのと同じ ID を参照できます。
+`ctx.auth`（`RLSAuthContext`）には `userId`、`roles`、`permissions`、`tenantId`、`attributes`、`isSystem` が含まれます。ブリッジはアプリケーションの `AuthContext` からこれらを設定するため、データベースレイヤーは呼び出し側のゲートが検証するのと同じアイデンティティを参照できます。
 
-## STRICT ティアと PERMISSIVE ティアのプラグイン構成 {#strict-vs-permissive-plugin-tiers}
+## STRICT と PERMISSIVE のプラグイン階層 {#strict-vs-permissive-plugin-tiers}
 
-`allowUnfilteredQueries: true` を設定した単一のプラグインインスタンスでは、従来 RLS が単なる推奨ヒントに留まってしまいます。そのため、2 つのプラグインインスタンスによってスキーマを 2 つのティアに分割します。
+従来のように単一のプラグインインスタンスで `allowUnfilteredQueries: true` を設定すると、RLS は単なる助言的なヒントに弱体化してしまいます。そのため、2 つのプラグインインスタンスを用いてスキーマを 2 つの階層に分割しています。
 
 ```ts
 // modules/rbac/rls-plugins.ts
@@ -128,16 +128,16 @@ for (const t of STRICT_RLS_TABLES) registerTablePlugins(t, […existing, strict]
 for (const t of PERMISSIVE_RLS_TABLES) registerTablePlugins(t, […existing, permissive]);
 ```
 
-| ティア      | テーブル                                                                       | 動作                                                                         |
-|-------------|--------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | 認証コンテキストなしのクエリ → 0 行返却 / 拒否。`'system'` のエスケープハッチあり。 |
-| PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | 匿名の公開読み取りが可能。認証済みの呼び出し元にはポリシーが適用されます。         |
+| 階層 | テーブル | 動作 |
+|------|----------|------|
+| STRICT | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | 認証コンテキストなしのクエリは 0 行または拒否。`'system'` のエスケープハッチあり。 |
+| PERMISSIVE | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | 匿名の公開読み取りが機能します。認証済み呼び出し元にはポリシーが適用されます。 |
 
-マイグレーション、バックグラウンドワーカー、および明示的なサービス層トランザクションのための正当なエスケープ手段として、すべてのポリシーに `'system'` の skipFor が組み込まれています。
+マイグレーション、バックグラウンドワーカー、および明示的なサービス層トランザクション向けの正当なエスケープ手段として、すべてのポリシーに `'system'` の skipFor が組み込まれています。
 
 ## permVer カウンター {#permver-counter}
 
-`perm-v:{userId}` Redis キーは、ユーザーの実効権限セットを変更する任意のコードパスによってインクリメントされます。
+`perm-v:{userId}` Redis キーは、ユーザーの実効パーミッションセットを変更するすべてのコードパスによってインクリメントされます。
 
 ```ts
 authService.bumpPermissionVersion(userId)     // single bump (INCR + EXPIRE)
@@ -146,21 +146,21 @@ authService.bumpPermissionVersionMany(userIds) // batched pipeline
 
 インクリメント箇所（本番環境）:
 
-| 変更内容                                              | 呼び出し元                                            |
-|-------------------------------------------------------|-------------------------------------------------------|
-| プラットフォームロールの変更（`adminUpdateRole`）     | `UsersService.adminUpdateRole`                        |
-| ユーザー単位のプラットフォームオーバーライド付与 / 剥奪 | `UserPermissionService.{grant,revoke,replaceAll}`     |
-| 従業員単位の組織オーバーライド付与 / 剥奪             | `EmployeePermissionService.{grant,revoke,replaceAll}` |
-| 組織所有権の強制移譲                                  | `OrganizationsService.forceTransferOwnership`         |
+| 変更内容 | 呼び出し元 |
+|----------|------------|
+| プラットフォームロールの変更（`adminUpdateRole`） | `UsersService.adminUpdateRole` |
+| ユーザーごとのプラットフォームオーバーライドの付与 / 剥奪 | `UserPermissionService.{grant,revoke,replaceAll}` |
+| 従業員ごとの組織オーバーライドの付与 / 剥奪 | `EmployeePermissionService.{grant,revoke,replaceAll}` |
+| 組織所有権の強制移譲 | `OrganizationsService.forceTransferOwnership` |
 
-JWT は `pv` クレームにスナップショットを保持します。すべてのバックエンドの呼び出しラッパーは、呼び出しごとにライブカウンターを参照し、不一致の場合は `PERMISSION_VERSION_STALE`（401）を返します。これによりクライアントのリフレッシュ処理が最新の権限セットを持つ新しい JWT を発行します。
+JWT は `pv` クレームにこのスナップショットを保持します。各バックエンドの呼び出しラッパーはすべての呼び出しでライブカウンターを参照し、不一致の場合は `PERMISSION_VERSION_STALE`（401）を返します。これによりクライアントのリフレッシュ処理が最新のセットを持つ新しい JWT を発行します。
 
 ## Redis フェイルオープン {#redis-fail-open}
 
-permVer チェックはベストエフォートであり、GET 時に Redis 障害が発生した場合は、`auth.session.fail_open`（MED-2）と同様に `auth.permver.fail_open` ログタグを出力してフェイルオープンします。DB 側のセッション失効パスが引き続き信頼できる最終的なキルスイッチとなります。
+`permVer` チェックはベストエフォートで動作します。GET 時の Redis 障害では `auth.session.fail_open`（MED-2）と同様に、`auth.permver.fail_open` ログタグを出力してフェイルオープンします。データベース側のセッション失効（session-revoke）パスが引き続き信頼できる強制停止手段（kill switch）となります。
 
 ## 関連項目 {#see-also}
 
-- [ユーザー単位のオーバーライド](./overrides.md) — インクリメントのトリガーとなる操作について。
+- [ユーザーごとのオーバーライド](./overrides.md) — インクリメントのトリガーとなる操作について。
 - [監査証跡](./audit-trail.md) — すべてのインクリメントは、それを引き起こした変更とともに監査ログに記録されます。
-- `@kysera/rls` の公式ドキュメント — 上記のブリッジを超えたスキーマ定義の詳細。
+- `@kysera/rls` アップストリームドキュメント — 上記のブリッジ以外のスキーマ作成の詳細について。

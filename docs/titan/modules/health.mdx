@@ -57,7 +57,9 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-Async configuration via `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
+Async configuration via `forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })`
+(note `enableRpcService` is evaluated at module registration before `useFactory`
+runs; `HealthModule` is also exported as an alias for `TitanHealthModule`).
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
@@ -130,7 +132,6 @@ class AdminService {
 | ------------------------------ | --------------------------------------------------------------- |
 | `MemoryHealthIndicator`        | Heap usage vs `heapDegradedThreshold` / `heapUnhealthyThreshold` |
 | `EventLoopHealthIndicator`     | Event loop lag (ms)                                             |
-| `HighResEventLoopIndicator`    | High-resolution event loop lag (sub-ms)                         |
 | `DiskHealthIndicator`          | Free disk space                                                 |
 | `DatabaseHealthIndicator`      | Database connectivity via `execute`/`raw`/`query` shape         |
 | `RedisHealthIndicator`         | Redis connectivity via `.ping()`                                |

@@ -3,15 +3,17 @@ sidebar_position: 3
 id: "uk/deployment/kubernetes"
 slug: "/uk/docs/deployment/kubernetes"
 title: "Розгортання в Kubernetes"
-description: "Патерни розгортання в Kubernetes для промислової експлуатації."
+description: "Шаблони розгортання в Kubernetes рівня production."
 locale: "uk"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
 # Розгортання в Kubernetes {#kubernetes}
 
-Для масштабованого виробничого середовища. Базовий патерн: один Deployment на кожен застосунок Titan, один StatefulSet для демона (з його постійним станом) і керовані Postgres + Redis як окремі кластери.
+Для масштабованого production-середовища. Підхід такий: один Deployment на кожен
+застосунок Titan, один StatefulSet для демона (з його постійним
+станом), а керовані Postgres і Redis — як окремі кластери.
 
 ## Топологія {#topology}
 
@@ -43,16 +45,16 @@ flowchart TB
   WebappDeploy --> DaemonSts
 ```
 
-У Kubernetes доступні два коректні патерни:
+У Kubernetes є два коректні шаблони:
 
-| Патерн | Коли використовувати |
+| Шаблон | Коли використовувати |
 | ------- | ---- |
-| **Daemon-per-pod** (Omnitron керує застосунками в межах пода) | Невеликі кластери; один або два сервіси на под |
-| **K8s-supervises-apps** (Omnitron виступає лише як площина керування) | Великі кластери; один Deployment на застосунок Titan; демон Omnitron як окремий StatefulSet для керування та інспектування |
+| **Daemon-per-pod** (Omnitron керує застосунками в поді) | Невеликі кластери; один або два сервіси на под |
+| **K8s-supervises-apps** (Omnitron лише як control plane) | Великі кластери; один Deployment на застосунок Titan; демон Omnitron як окремий StatefulSet для керування та інспектування |
 
-На цій сторінці розглядається другий патерн — типовий варіант для промислової експлуатації.
+На цій сторінці розглянуто шаблон 2 — типовий варіант для production.
 
-## Deployment для кожного застосунку {#per-app-deployment}
+## Окремий Deployment для кожного застосунку {#per-app-deployment}
 
 ```yaml
 # k8s/api/deployment.yaml
@@ -120,21 +122,26 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-### Принцип роботи проб {#understand-the-probes}
+### Призначення перевірок стану (probes) {#understand-the-probes}
 
-У прикладі для всіх трьох проб використовується HTTP-запит Netron `GET /health`. Він перевіряє, чи працює транспорт. Якщо для обслуговування трафіку критично потрібні база даних або Redis, додайте обробник готовності застосунку через `customRoutes` і спрямуйте `readinessProbe` на нього. Він має перевіряти необхідні залежності й повертати код HTTP-помилки, доки вони недоступні.
+У прикладі для всіх трьох перевірок використовується Netron HTTP `GET /health`. Вона перевіряє,
+чи працює транспортний рівень. Якщо для обробки трафіку критично потрібні база даних або Redis,
+додайте обробник готовності застосунку через `customRoutes` і спрямуйте `readinessProbe` на нього.
+Нехай він перевіряє необхідні залежності та повертає HTTP-статус помилки, доки вони недоступні.
 
-| Проба | Що саме перевіряти |
+| Перевірка | Що саме перевіряти |
 | --- | --- |
-| Startup | Виділіть достатньо часу на холодний старт, перш ніж почнуть працювати інші проби |
-| Liveness | Перевіряйте, чи сам процес усе ще здатен обробляти запити |
-| Readiness | Перевіряйте, чи готова ця репліка приймати звичайний трафік просто зараз |
+| Startup | Закладіть достатньо часу на холодний старт, перш ніж почнуть працювати інші перевірки |
+| Liveness | Переконайтеся, що сам процес усе ще здатен обробляти запити |
+| Readiness | Перевірте, чи може ця репліка зараз приймати звичайний трафік |
 
-Розраховуйте період коректного завершення з урахуванням як хука `preStop`, так і часу зупинки застосунку. Обов'язково вимірюйте реальне розгортання за наявності активних запитів.
+Розрахуйте період плавного завершення роботи (termination grace period) з урахуванням як хука `preStop`,
+так і зупинки застосунку. Заміряйте реальне розгортання за наявності активних запитів.
 
 ## Демон Omnitron як StatefulSet {#omnitron-daemon-as-statefulset}
 
-Демону потрібне постійне сховище стану (`~/.omnitron/`) та стабільний ідентифікатор:
+Демону потрібен постійний стан (`~/.omnitron/`) і стабільна
+ідентичність:
 
 ```yaml
 # k8s/daemon/statefulset.yaml
@@ -161,8 +168,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -190,9 +197,14 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-Демон **не** роздає вебінтерфейс Console самостійно — для цього є окремий [Deployment `webapp`](#webapp-deployment) (контейнер nginx, який проксує запити на порти демона `9801`/`9802`). Щоб звернутися до RPC демона напряму, оператори можуть виконати `kubectl port-forward svc/omnitron 9801`; щоб відкрити Console, натомість прокиньте порт сервісу `webapp`.
+Демон **не** обслуговує інтерфейс Console самостійно — за це відповідає
+окремий [`webapp` Deployment](#webapp-deployment) (контейнер nginx,
+що проксує запити на порти `9801`/`9802` демона). Щоб звернутися до
+RPC демона напряму, оператори можуть виконати
+`kubectl port-forward svc/omnitron 9801`; а щоб відкрити Console,
+прокиньте порт сервісу `webapp`.
 
-## Налаштування Ingress {#ingress}
+## Ingress {#ingress}
 
 ```yaml
 # k8s/ingress.yaml
@@ -220,9 +232,11 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-Два хости — один для API (застосунки Titan), інший для вебзастосунку Console ([Deployment `webapp`](#webapp-deployment) під керуванням nginx, **а не** сам демон).
+Два хости — один для API (застосунки Titan), інший для вебзастосунку
+Console ([`webapp` Deployment](#webapp-deployment) на базі nginx,
+а **не** демон).
 
-## Секрети (Secrets) {#secrets}
+## Секрети {#secrets}
 
 ```yaml
 # k8s/secrets.yaml — do NOT commit. Use sealed-secrets or external-secrets in real life.
@@ -238,13 +252,15 @@ stringData:
   jwt-secret:   '<set via secret manager>'
 ```
 
-Варіанти для промислового середовища:
+Варіанти для production:
 
-- **Sealed Secrets** (Bitnami): зберігайте зашифровані секрети безпосередньо в Git.
-- **External Secrets Operator**: синхронізуйте секрети з AWS Secrets Manager / GCP Secret Manager / Vault.
-- **Монтування менеджера секретів на рівні пода** (наприклад, AWS Secrets Store CSI Driver).
+- **Sealed Secrets** (Bitnami): збереження зашифрованих секретів у git.
+- **External Secrets Operator**: синхронізація з AWS Secrets Manager /
+  GCP Secret Manager / Vault.
+- **Монтування менеджера секретів на рівні пода** (наприклад, AWS Secrets Store CSI
+  Driver).
 
-## Автомасштабування HorizontalPodAutoscaler {#horizontalpodautoscaler}
+## HorizontalPodAutoscaler {#horizontalpodautoscaler}
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -266,9 +282,11 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-Власний автомасштабувальник `titan-pm` працює на рівні пулу воркерів у межах процесу, тоді як HPA працює на рівні подів. Використовуйте обидва механізми: HPA для масштабування між подами, а `titan-pm` — між воркерами.
+Власний автоскейлер `titan-pm` працює на рівні пулу воркерів
+у межах процесу; HPA працює на рівні подів. Використовуйте обидва —
+HPA для масштабування між подами, а `titan-pm` — між воркерами.
 
-## Бюджет переривань PodDisruptionBudget {#poddisruptionbudget}
+## PodDisruptionBudget {#poddisruptionbudget}
 
 ```yaml
 apiVersion: policy/v1
@@ -282,9 +300,10 @@ spec:
     matchLabels: { app: api }
 ```
 
-Утримує щонайменше 2 активні поди під час планових переривань (звільнення вузлів, оновлення кластера).
+Підтримує щонайменше 2 активні поди під час планових переривань (звільнення
+вузлів, оновлення кластера).
 
-## Мережеві політики NetworkPolicy {#networkpolicy}
+## NetworkPolicy {#networkpolicy}
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -310,9 +329,10 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Дозволяйте вхідний трафік лише від контролера nginx ingress, а вихідний трафік обмежуйте межами namespace та DNS.
+Дозвольте вхідний трафік лише від контролера nginx ingress; обмежте
+вихідний трафік межами namespace та DNS.
 
-## Плавні оновлення (Rolling updates) {#rolling-updates}
+## Поступові оновлення (Rolling updates) {#rolling-updates}
 
 ```yaml
 spec:
@@ -323,13 +343,16 @@ spec:
       maxUnavailable: 0
 ```
 
-Параметр `maxUnavailable: 0` зберігає 100% потужності протягом усього розгортання. `maxSurge: 1` додає один новий под, чекає, доки він стане готовим, і лише потім завершує старий.
+`maxUnavailable: 0` зберігає 100% пропускної здатності протягом усього
+розгортання. `maxSurge: 1` додає один новий под, чекає на його готовність,
+а потім завершує один старий под.
 
-Для високонавантажених застосунків задайте `maxSurge: 25%`, щоб прискорити оновлення.
+Для високонавантажених застосунків задайте `maxSurge: 25%` для швидшого
+оновлення.
 
 ## Міграції бази даних {#database-migrations}
 
-Запускайте як `initContainer` або Job перед розгортанням:
+Запускайте як initContainer або Job перед розгортанням:
 
 ```yaml
 # Pre-deploy Job, runs to completion before pods rotate
@@ -346,14 +369,16 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Підключіть як хук Helm pre-install / pre-upgrade.
+Використовуйте автономну команду `omnitron migrate up --config <file>` для контейнеризованих
+завдань (Jobs) перед розгортанням без демона (`omnitron infra migrate` працює з активним
+стеком демона через `--stack` і `--review`). Підключіть її як хук Helm pre-install / pre-upgrade.
 
-## Розгортання вебінтерфейсу (webapp) {#webapp-deployment}
+## Розгортання webapp {#webapp-deployment}
 
 Статичні ресурси за контейнером nginx:
 
@@ -373,12 +398,19 @@ spec:
           # Built static; nginx serves it
 ```
 
-Це відтворює поведінку `omnitron webapp` на окремому хості: контейнер `nginx:alpine` роздає зібраний SPA-застосунок Console із каталогу `/usr/share/nginx/html` і проксує `/netron/`, `/ws`, `/api/health`, `/api/metrics` на демона. У Kubernetes спрямуйте його upstream на Service `omnitron` (`9801` HTTP, `9802` WS) замість `host.docker.internal`.
+Це відтворює роботу `omnitron webapp` на окремому хості: контейнер
+`nginx:alpine` роздає зібраний SPA-застосунок Console із
+`/usr/share/nginx/html` і проксує `/netron/`, `/ws`,
+`/api/health`, `/api/metrics` до демона. У k8s спрямуйте його
+upstream на Service `omnitron` (`9801` HTTP, `9802` WS)
+замість `host.docker.internal`.
 
 ## Спостережуваність {#observability}
 
-- **Логи** → stdout → кластерний агрегатор логів (Loki / Datadog / ELK).
-- **Метрики** → збирайте дані з Prometheus-ендпойнту **демона** на порту `9803` (`/metrics`), який агрегує метрики кожного застосунку:
+- **Логи** → stdout → кластерний агрегатор логів (Loki / Datadog /
+  ELK).
+- **Метрики** → збирайте дані з Prometheus-ендпоїнта **демона** на
+  порту `9803` (`/metrics`), який агрегує метрики кожного застосунку:
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -386,30 +418,41 @@ spec:
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  HTTP-порт транспорту окремого застосунку (наприклад, `3001`) також має маршрут `/metrics`, але він повертає **статистику транспорту у форматі JSON і захищений bearer-токеном** — це не текстовий формат експозиції Prometheus, тому не вказуйте його в конфігурації скрейпінгу. Прив'яжіть порт метрик демона до `0.0.0.0` і задайте bearer-токен, якщо Prometheus працює за межами хоста.
-- **Трейси** → колектор OTel як DaemonSet; застосунки експортують туди дані (через `titan-telemetry-relay`).
+  HTTP-порт транспорту окремого застосунку (наприклад, `3001`) також має
+  маршрут `/metrics`, але він повертає **статистику транспорту у форматі JSON
+  і захищений bearer-токеном** — це не текстовий формат Prometheus, тому
+  не спрямовуйте на нього конфігурацію збору метрик. Прив'яжіть порт метрик
+  демона до `0.0.0.0` і задайте bearer-токен, якщо Prometheus працює поза хостом.
+- **Трейси** → OTel collector як DaemonSet; застосунки експортують туди дані (через
+  `titan-telemetry-relay`).
 - **Сповіщення** → `OmnitronAlerts` + PrometheusRules.
 
 ## Аварійне відновлення {#disaster-recovery}
 
 Пріоритети резервного копіювання:
 
-1. **Postgres** — керовані знімки + архівування WAL.
-2. **Стан демона Omnitron** (`omnitron-data` PVC) — регулярно створюйте знімки; збереження стану демона важливе для історії індикаторів безперебійної роботи (uptime-bar).
-3. **Секрети** — резервне копіювання забезпечується самим менеджером секретів.
+1. **Postgres** — керовані знімки (snapshots) + архівування WAL.
+2. **Стан демона Omnitron** (PVC `omnitron-data`) — регулярно
+   робіть знімки; збереження стану демона важливе для
+   історії шкали безперебійної роботи (uptime-bar).
+3. **Секрети** — резервне копіювання засобами самого менеджера секретів.
 
-Втрата даних Postgres є єдиною **катастрофічною** втратою. Усе інше можна відновити.
+Втрата даних Postgres — єдина **катастрофічна** втрата.
+Усе інше можна відновити.
 
 ## Поради щодо оптимізації витрат {#cost-savings-tips}
 
-- **Spot / переривані вузли** для пулів воркерів; on-demand — для демона.
-- **Запити пам'яті > лімітів, ліміти CPU > запитів**: надає запас для пікових навантажень за ефективного розміщення подів (bin-packing).
+- **Spot / preemptible** інстанси для пулів воркерів; on-demand — для
+  демона.
+- **Запити пам'яті дорівнюють лімітам (ніколи не перевищують ліміти), ліміти CPU вищі за запити**:
+  це запобігає несподіваним OOM-kill і водночас дозволяє сплески CPU під час щільного пакування подів
+  (Kubernetes відхиляє поди, у яких `requests.memory` перевищує `limits.memory`).
 - **Один демон на кластер**, а не на кожен застосунок.
-- **Лише L1 у `titan-cache`** для застосунків із переважанням читання, щоб уникати зайвих звернень до Redis.
+- **Лише L1-кеш `titan-cache`** для застосунків із переважним читанням, щоб уникнути зайвих звернень до Redis.
 
 ## Дивіться також {#see-also}
 
 - [Огляд розгортання](./index.md)
 - [PaaS](./paas.md) — для менших інсталяцій
-- [Кластер і флот](./../omnitron/cluster.md) — патерни для мультикластерних конфігурацій
+- [Кластер і флот](./../omnitron/cluster.md) — багатокластерні шаблони
 - [Спостережуваність](./../omnitron/observability.md)

@@ -2,31 +2,38 @@
 sidebar_position: 3
 id: "it/titan/decorators/method-traits"
 slug: "/it/docs/titan/decorators/method-traits"
-title: "Tratti dei metodi"
-description: "Composizione di decoratori su un singolo metodo — ordine, semantica, stack comuni."
+title: "Trait dei metodi"
+description: "Comporre più decoratori su un singolo metodo: ordine, semantica e stack comuni."
 locale: "it"
 canonicalId: "titan/decorators/method-traits"
-canonicalSha256: "e02e7eb3644a17d1"
+canonicalSha256: "3d4bd23db5bdbc11"
 ---
 
-# Tratti dei metodi {#method-traits}
+# Trait dei metodi {#method-traits}
 
-Un "method trait" (tratto di metodo) è una funzionalità trasversale applicata tramite decoratore.
-La maggior parte dei metodi ha un solo tratto o nessuno; alcuni metodi ne impilano diversi.
+Un "trait di metodo" è una funzionalità trasversale applicata tramite decoratore.
+La maggior parte dei metodi ne ha uno o nessuno; alcuni metodi ne combinano diversi in sequenza.
 
 ## Due modi per esprimere la stessa cosa {#two-ways-to-express-the-same-thing}
 
-`@Public(options)` accetta la stessa configurazione che `@Auth`,
-`@RateLimit`, `@Cache` e `@Audit` impostano singolarmente. I due stili
-sono equivalenti.
+`@Public(options)` accetta gli stessi metadati che `@Auth`, `@RateLimit` e
+`@Cache` impostano singolarmente (non esiste un decoratore `@Audit`; `audit` e
+`prefetch` esistono solo come chiavi di metadati all'interno di `@Public(options)`).
 
-### Inline (singolo decoratore): {#inline-single-decorator}
+> **Nota sull'applicazione a runtime:** Netron applica `@Auth` / `@Public({ auth })`,
+> `transports`, `readonly` e `holds` durante il dispatch. `@RateLimit`, `@Cache`,
+> `audit` e `prefetch` da `@omnitron-dev/titan/decorators` memorizzano soltanto
+> metadati Reflect: Netron **non** applica limiti di frequenza né caching delle risposte
+> a partire da essi. Applica i rate limit tramite `TransportRequestLimiter`, middleware HTTP
+> o `@omnitron-dev/titan-ratelimit`, e usa `@omnitron-dev/titan-cache` per la
+> cache condivisa.
+
+### Inline (decoratore singolo): {#inline-single-decorator}
 
 ```typescript
 @Public({
-  auth:      { roles: ['admin'] },
-  rateLimit: { limit: 10, window: 60_000 },
-  cache:     { ttl: 30_000 },
+  auth:       { roles: ['admin'] },
+  transports: ['http', 'ws'],
 })
 async dangerousOp(input: Input) { /* … */ }
 ```
@@ -34,65 +41,63 @@ async dangerousOp(input: Input) { /* … */ }
 ### Composto (decoratori impilati): {#composed-stacked-decorators}
 
 ```typescript
-@Public()
+@Public({ transports: ['http', 'ws'] })
 @Auth({ roles: ['admin'] })
-@RateLimit({ limit: 10, window: 60_000 })
-@Cache({ ttl: 30_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-Scegli uno stile per progetto. Quello inline è più conciso; quello composto si legge dall'alto verso il basso
+Scegli uno stile per progetto. La forma inline è più concisa; quella composta si legge dall'alto verso il basso
 e si raggruppa facilmente.
 
 ## La regola dell'ordine (in fase di composizione) {#the-order-rule-when-composing}
 
-I decoratori vengono valutati **dall'esterno verso l'interno** al momento della dichiarazione; vengono eseguiti
-**dall'interno verso l'esterno** al momento della chiamata.
+I decoratori di metadati (`@Public`, `@Auth`, `@Validate`, `@RateLimit`, `@Cache`)
+chiamano soltanto `Reflect.defineMetadata(...)`: riordinarli **non** modifica
+l'ordine di esecuzione alla chiamata, che è controllato dalla pipeline fissa delle richieste di Netron
+(ammissione del trasporto → autenticazione/autorizzazione → validazione →
+invocazione del metodo).
+
+Gli interceptor di wrapping (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`,
+`@Monitor`, `@Deprecated` e i decoratori personalizzati creati con `createMethodInterceptor`)
+sostituiscono `descriptor.value`: TypeScript applica i decoratori dal basso verso l'alto, quindi il
+wrapper più esterno viene eseguito **per primo** all'ingresso della chiamata e **per ultimo** al ritorno.
 
 ```typescript
-@Public()                                              //  ← outer, processes last
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, processes first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })                // wrapper: outermost enters first
+@Retry({ attempts: 2, delay: 100 })    // wrapper: runs inside Timeout
 async dangerousOp(input: Input) { /* … */ }
 ```
-
-`@Validate` viene eseguito per primo, poi `@RateLimit`, poi `@Auth`, quindi `@Public`
-finalizza il dispatch. L'ordine a runtime è fondamentale per stack come
-"validazione prima del rate-limit", così le richieste malformate non consumano il budget
-di richieste.
 
 ## Stack comuni {#common-stacks}
 
 ### Endpoint pubblico di lettura {#public-read-endpoint}
 
 ```typescript
-@Public({
-  cache:     { ttl: 30_000 },
-  rateLimit: { limit: 100, window: 60_000 },
-})
+@Public()
 @Validate({ input: IdSchema })
-async findById(id: string) { /* … */ }
+async findById(id: string) {
+  return this.cache.getOrSet(`user:${id}`, () => this.repo.findById(id), 30_000);
+}
 ```
-
-- Cache più esterna — i cache hit saltano tutto il resto.
-- Rate-limit prima della validazione.
 
 ### Endpoint autenticato di scrittura {#authenticated-write-endpoint}
 
 ```typescript
 @Public({
-  auth:      { scopes: ['orders:write'] },
-  rateLimit: { limit: 10, window: 60_000 },
+  auth: { scopes: ['orders:write'] },
 })
 @Validate({ input: CreateOrderSchema })
 async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 ```
 
-- Il rate limit si applica a *tutti* i chiamanti (autenticati o meno).
-- Auth impone uno scope.
+- Applica i budget di frequenza per trasporto o per client con `TransportRequestLimiter` o
+  `@omnitron-dev/titan-ratelimit`.
+- L'autenticazione verifica lo scope richiesto prima che l'handler venga eseguito.
 
-### Endpoint solo per amministratori {#admin-only-endpoint}
+### Endpoint riservato agli amministratori {#admin-only-endpoint}
 
 ```typescript
 @Public({ auth: { roles: ['admin'] } })
@@ -100,8 +105,8 @@ async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 async resetDatabase(input: Input) { /* … */ }
 ```
 
-Nessun rate limit — le operazioni di amministrazione sono intenzionali e poco frequenti.
-Nessuna cache — le operazioni di amministrazione dovrebbero sempre essere eseguite.
+Nessun rate limit: le operazioni di amministrazione sono intenzionali e poco frequenti.
+Nessuna cache: le operazioni di amministrazione devono essere sempre eseguite.
 
 ### Metodo interno (non RPC) {#internal-method-not-rpc}
 
@@ -111,15 +116,15 @@ Nessuna cache — le operazioni di amministrazione dovrebbero sempre essere eseg
 async fetchFromUpstream(id: string) { /* … */ }
 ```
 
-I metodi interni usano `@Retry`, `@Memoize`, `@Timeout` (da
-`/decorators/utility.ts`), ecc. — ma non `@Public`, `@Auth` o
-`@RateLimit`, che hanno senso solo al margine della rete.
+I metodi interni usano `@Retry`, `@Retryable`, `@Memoize`, `@Timeout` (tutti
+esportati da `@omnitron-dev/titan/decorators`), non `@Public` o `@Auth`,
+che si applicano al confine RPC.
 
-## Combinazione con i decoratori del ciclo di vita {#combining-lifecycle-decorators}
+## Combinare i decoratori del ciclo di vita {#combining-lifecycle-decorators}
 
 `@PostConstruct` e `@PreDestroy` contrassegnano i metodi per le fasi del ciclo di vita.
-**Non** si impilano con i tratti dei metodi — il metodo contrassegnato viene
-eseguito durante il ciclo di vita, non come wrapper per una chiamata regolare.
+**Non** si compongono con i trait di metodo: il metodo contrassegnato viene
+eseguito durante il ciclo di vita, non come wrapper di una chiamata ordinaria.
 
 ```typescript
 // Wrong — @Memoize on a lifecycle hook.
@@ -128,8 +133,8 @@ eseguito durante il ciclo di vita, non come wrapper per una chiamata regolare.
 async warm() { /* … */ }
 ```
 
-Se hai bisogno della memoizzazione nelle operazioni del ciclo di vita, estrai l'helper
-memoizzato:
+Se hai bisogno di memoizzazione durante il ciclo di vita, estrai un
+helper memoizzato:
 
 ```typescript
 @PostConstruct()
@@ -141,9 +146,9 @@ async warm() {
 private async loadDictionary() { /* … */ }
 ```
 
-## Tratti personalizzati tramite `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
+## Trait personalizzati tramite `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
 
-Se hai bisogno di un tratto non coperto da quelli integrati, scrivine uno tuo:
+Se hai bisogno di un trait non coperto da quelli integrati, scrivine uno tuo:
 
 ```typescript
 import { createMethodInterceptor } from '@omnitron-dev/titan/decorators';
@@ -175,39 +180,38 @@ Gli interceptor personalizzati si impilano dall'interno verso l'esterno insieme 
 
 ## Livello di classe vs livello di metodo {#class-level-vs-method-level}
 
-Molti tratti supportano anche l'applicazione a livello di classe — si applicano a
-ogni metodo `@Public` della classe:
+`@Auth`, `@RateLimit` e `@Cache` sono **solo decoratori di metodo**: applicarli
+a una classe fa fallire la compilazione TypeScript e scrive metadati che il reader dei metodi di Netron
+non consulta mai. I valori predefiniti a livello di servizio vanno su `@Service(...)`
+(ad esempio `transports`) o nei middleware di Netron, mentre l'autorizzazione per singolo metodo
+va direttamente su ciascun metodo `@Public()`:
 
 ```typescript
-@Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                          // class-level
-@RateLimit({ limit: 100, window: 60_000 })               // class-level
+@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
 class OrdersService {
-  @Public() async list() { /* inherits class-level traits */ }
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* ... */ }
 
   @Public()
-  @Auth({ scopes: ['orders:write'] })                    // overrides class-level
-  async create(input: CreateInput) { /* … */ }
+  @Auth({ scopes: ['orders:write'] })
+  async create(input: CreateInput) { /* ... */ }
 }
 ```
 
-I decoratori a livello di metodo **sovrascrivono** quelli a livello di classe per quel
-metodo.
-
 ## Anti-pattern {#anti-patterns}
 
-- **Cache all'esterno di un metodo protetto da autenticazione.** I cache hit saltano il controllo
-  di autenticazione — chiunque possa scaldare la cache può leggerne il contenuto. Metti
-  `@Auth` all'esterno di `@Cache`, oppure usa la cache per singolo utente con un `keyGenerator`
-  che includa l'identità dell'utente.
-- **Rate limit all'interno dell'autenticazione.** Gli utenti malintenzionati non autenticati colpiscono il tuo backend di autenticazione
-  alla massima frequenza. Applica il rate-limit *prima* dell'autenticazione (oppure applica
-  il rate-limit a livello di classe in modo che copra tutti i metodi).
-- **Validazione dopo il rate limit su endpoint economici.** Le richieste malformate
-  dovrebbero essere rifiutate prima di consumare il budget di richieste —
-  `@Validate` va posizionato all'interno (eseguito per primo).
-- **Impilamento di decoratori simili.** `@Cache` e `@Memoize` insieme
-  mettono in cache la stessa chiamata due volte. Scegline uno — `@Cache` per la cache condivisa,
-  `@Memoize` per la cache per singola istanza.
+- **Applicare `@Auth` o `@RateLimit` a una classe.** Entrambi sono decoratori
+  esclusivi per i metodi; applica `@Auth` su ogni metodo `@Public()` protetto.
+- **Affidarsi a `@RateLimit` / `@Cache` basati solo su metadati per l'applicazione effettiva.**
+  Nessuno dei due viene eseguito a runtime in Netron; usa invece `TransportRequestLimiter` /
+  `@omnitron-dev/titan-ratelimit` e `@omnitron-dev/titan-cache`.
+- **Supporre che l'ordine di dichiarazione dei decoratori riordini la pipeline di Netron.**
+  I decoratori di metadati (`@Public`, `@Auth`, `@Validate`) non eseguono wrapping sul metodo;
+  solo i wrapper `createMethodInterceptor` si impilano in base all'ordine.
+- **Condividere `@Memoize` per istanza tra principal autenticati diversi.**
+  `@Memoize` genera le chiavi esclusivamente sugli argomenti serializzati: non usarlo mai su metodi
+  i cui risultati variano in base all'identità del chiamante senza includere il principal nella
+  chiave.
 
 → Torna a [Decoratori](./index.md).

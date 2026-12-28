@@ -3,37 +3,37 @@ sidebar_position: 2
 id: "vi/frontend/prism/components"
 slug: "/vi/docs/frontend/prism/components"
 title: "Danh mục component"
-description: "Tài liệu tham khảo từng component cho các widget trong Prism."
+description: "Tài liệu tham chiếu từng component cho các widget trong Prism."
 locale: "vi"
 canonicalId: "frontend/prism/components"
-canonicalSha256: "5bbfee8e7783f50d"
+canonicalSha256: "f4023e5e312fb93b"
 ---
 
 # Danh mục component {#components-catalog}
 
-Chọn một tác vụ, thử nghiệm ví dụ và mở **Source code** để kiểm tra mã TypeScript.
-Tài liệu tham khảo vẫn khả dụng ngay cả khi tắt JavaScript.
+Chọn một tác vụ, thử chạy ví dụ và mở **Source code** để xem mã TypeScript.
+Tài liệu tham chiếu vẫn khả dụng ngay cả khi tắt JavaScript.
 
 | Tác vụ | Đi tới |
 | --- | --- |
-| Giải thích lỗi hoặc hiển thị tiến trình | [Trạng thái và phản hồi](#status--feedback) |
-| Đề xuất tải lại trang mà không làm mất bản nháp | [Thông báo cập nhật](#update-notices) |
-| Trình bày các bản ghi dữ liệu | [Hiển thị dữ liệu](#data-display) |
-| Di chuyển giữa các màn hình | [Điều hướng](#navigation) |
-| Thu thập dữ liệu đầu vào | [Biểu mẫu](#input--form) |
+| Giải thích lỗi hoặc hiển thị tiến trình | [Trạng thái & phản hồi](#status--feedback) |
+| Đề xuất tải lại mà không làm mất bản nháp | [Thông báo cập nhật](#update-notices) |
+| Trình bày bản ghi | [Hiển thị dữ liệu](#data-display) |
+| Điều hướng giữa các màn hình | [Điều hướng](#navigation) |
+| Thu thập dữ liệu nhập | [Biểu mẫu](#input--form) |
 | Sắp xếp bố cục trang | [Tiện ích bố cục](#layout--utility) hoặc [bố cục trang](./layouts.md) |
-| Lắp ghép không gian làm việc tài liệu | [Bố cục tài liệu](#doclayout) hoặc [không gian làm việc nghiên cứu](./research.md) |
+| Lắp ghép không gian làm việc tài liệu | [Bố cục tài liệu](#doclayout) hoặc [không gian nghiên cứu](./research.md) |
 
-Sử dụng [blocks](./blocks.md) cho các phần màn hình hoàn chỉnh.
+Sử dụng [các block](./blocks.md) cho những phần màn hình hoàn chỉnh.
 Kiểm tra [cách import](#per-component-subpaths) và [hành vi bàn phím](#accessibility--across-the-catalog)
 trước khi tích hợp một component.
 
-## Trạng thái và phản hồi {#status--feedback}
+## Trạng thái & phản hồi {#status--feedback}
 
 ### `<Alert>` / `<FormAlert>` {#alert--formalert}
 
 Mẫu này khởi đầu ở trạng thái hợp lệ. Chọn **Show validation error** để kiểm tra
-`FormAlert`; thông báo thuộc về ví dụ này.
+`FormAlert`; thông báo lỗi là dữ liệu minh họa của ví dụ này.
 
 <PrismExample example="alert" hydrate="visible" locale="vi" />
 
@@ -50,17 +50,16 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 ```
 
 | Prop | Kiểu | Mặc định | Ghi chú |
-| ---- | ---- | ------- | ----- |
-| `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | Điều khiển biểu tượng + màu sắc |
-| `title` | `ReactNode` | — | Dòng tiêu đề in đậm |
-| `onClose` | `() => void` | — | Render nút đóng |
-| `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Độ đậm trực quan |
+| ---- | ---- | ------- | ------- |
+| `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | Quyết định icon + màu sắc |
+| `title` | `ReactNode` | — | Dòng tiêu đề in đậm ở đầu |
+| `onClose` | `() => void` | — | Hiển thị nút đóng |
+| `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Độ nổi bật trực quan |
 | `icon` | `ReactNode \| false` | (tự suy ra) | Ghi đè (hoặc `false` để ẩn) |
 | `closable` | `boolean` | `false` | Hiển thị nút đóng |
 
-**`<FormAlert>`** là bề mặt chuẩn cho các lỗi biểu mẫu **nội tuyến (inline)**
-— toast/snackbar được dành riêng cho các sự kiện nền nhất thời.
-Component này mặc định dùng `severity="error"`; hãy truyền nội dung thông báo dưới dạng
+**`<FormAlert>`** là thành phần chuẩn cho các lỗi biểu mẫu **nội tuyến** (inline)
+— toast/snackbar chỉ dành cho các sự kiện nền thoáng qua. Thành phần này mặc định có `severity="error"`; truyền thông báo qua
 **children** (không có prop `error`). Kết hợp với
 `react-hook-form`:
 
@@ -77,10 +76,10 @@ const { formState, register } = useForm();
 
 ### Thông báo cập nhật {#update-notices}
 
-Giữ cho trình soạn thảo vẫn được mount khi có bản build mới. Tạo một monitor cho mỗi
-ứng dụng và render thông báo của nó phía trên router. Bộ đọc (reader) thuộc về
+Giữ nguyên trình soạn thảo được mount khi có bản build mới. Tạo một monitor cho mỗi
+ứng dụng và render thông báo của nó phía trên router. Hàm đọc (reader) thuộc về
 ứng dụng của bạn. Trong ví dụ này, máy chủ công bố `{ "version": "…" }`
-tại `/build.json` và mã HTML chứa thẻ `<meta name="build">` tương ứng.
+tại `/build.json` và tệp HTML chứa thẻ `<meta name="build">` tương ứng.
 
 ```tsx
 import {
@@ -112,34 +111,34 @@ export function BuildBanner() {
 }
 ```
 
-Bộ đọc ở trên chỉ so sánh các ID bản build. Đối với việc bảo trì, hãy sử dụng một
-endpoint trạng thái đáng tin cậy cho phép cấp quyền hoặc kết thúc trạng thái tạm dừng (hold) một cách tường minh. Hãy quyết định cách
-hiển thị từng trạng thái trước khi bật phản hồi chặn (blocking response).
+Hàm reader ở trên chỉ so sánh ID bản build. Đối với bảo trì, hãy sử dụng một
+endpoint trạng thái đáng tin cậy cho phép cấp quyền hoặc kết thúc trạng thái tạm giữ (hold) một cách tường minh. Hãy quyết định cách
+hiển thị từng trạng thái trước khi bật phản hồi chặn thao tác.
 
-| Snapshot | Những gì người dùng thấy | Khi nào trạng thái thay đổi |
+| Snapshot | Nội dung người dùng thấy | Khi nào thay đổi |
 | --- | --- | --- |
 | `current` | Không có thông báo | Đây cũng là snapshot ban đầu từ máy chủ, trước lần đọc đầu tiên. |
-| `scheduled` | Một thông báo không chặn | `checkAt` tùy chọn (tính bằng mili-giây epoch) yêu cầu thực hiện một lần đọc khác. Việc chạm tới mốc này không thể bắt đầu trạng thái tạm dừng. |
-| `holding` | Một hộp thoại modal với `title` bắt buộc | Trạng thái đã được xác minh hoặc `updates.hold(data)` sau khi có từ chối bảo trì đã xác thực. |
-| `unconfirmed` | Thông báo chặn vẫn giữ nguyên trạng thái mở | Lần đọc thất bại hoặc mất kết nối trong khi đang tạm dừng. Hãy cung cấp `updates.refresh()`. |
-| `available` / `load-error` | Một thông báo không chặn kèm hành động do bạn cung cấp | Một bản build khác hoặc lỗi Vite preload. Chỉ riêng lỗi tài nguyên không thể chứng minh có bản cập nhật. |
+| `scheduled` | Một thông báo không chặn thao tác | Tham số tùy chọn `checkAt` theo mili-giây epoch yêu cầu thực hiện một lần đọc khác. Khi chạm mốc này cũng không thể bắt đầu trạng thái tạm giữ. |
+| `holding` | Một modal với `title` bắt buộc | Trạng thái đã được xác minh hoặc gọi `updates.hold(data)` sau một từ chối bảo trì đã xác thực. |
+| `unconfirmed` | Thông báo chặn vẫn mở | Lần đọc thất bại hoặc mất kết nối trong khi đang tạm giữ. Hãy cung cấp `updates.refresh()`. |
+| `available` / `load-error` | Một thông báo không chặn kèm hành động do bạn cung cấp | Bản build khác hoặc lỗi preload của Vite. Chỉ riêng lỗi tài nguyên không thể chứng minh có bản cập nhật. |
 
-`useUpdateMonitor` khởi chạy và giải phóng observer cùng với component của nó.
-Chu kỳ mặc định là 60 giây ở trạng thái bình thường và 5 giây khi đang bị chặn.
-Các lần đọc sẽ hết thời gian chờ (timeout) sau 5 giây. Tab bị ẩn hoặc ngoại tuyến sẽ ngừng thăm dò (polling) và
-kiểm tra lại khi quay trở lại. Chỉ riêng một lần đọc thất bại không thể xóa trạng thái tạm dừng. Hãy giữ
-biểu mẫu vẫn được mount phía sau hộp thoại modal. Phím Escape và thao tác nhấp vào nền (backdrop) không thể đóng
-hộp thoại này. Monitor không bao giờ tải lại tab hoặc thử lại thao tác của người dùng.
+`useUpdateMonitor` khởi chạy và giải phóng observer theo vòng đời của component chứa nó.
+Khoảng thời gian mặc định là 60 giây ở trạng thái bình thường và 5 giây khi đang bị chặn.
+Các lần đọc sẽ hết thời gian chờ (timeout) sau 5 giây. Các tab bị ẩn hoặc ngoại tuyến sẽ dừng polling và
+kiểm tra lại khi quay lại. Chỉ riêng một lần đọc thất bại không thể xóa bỏ trạng thái tạm giữ. Hãy giữ
+biểu mẫu được mount phía sau modal. Phím Escape và việc nhấp vào nền (backdrop) không thể đóng
+modal đó. Monitor không bao giờ tự tải lại tab hay thử lại thao tác của người dùng.
 Xem cách [Console xử lý một route thất bại](../../omnitron/console.md#publishing-console-updates).
 
 ### `<NotificationCenter>` {#notification-center}
 
 `@omnitron-dev/prism/components/alert` cũng export `<NotificationCenter>`, một
-hộp thoại thông báo có thể truy cập bằng bàn phím được sử dụng bởi Console và các không gian làm việc
-nghiên cứu cộng tác. Việc mở hộp thoại không bao giờ tự động đánh dấu các mục là đã đọc;
-ứng dụng chủ cung cấp `items: NotificationCenterItem[]` đã được phân quyền và phân trang,
-`unreadCount`, trạng thái lọc `unreadOnly`, cùng các callback `onOpenItem`, `onMarkRead` và
-`onMarkAllRead` (tùy chọn).
+hộp thoại thông báo hỗ trợ điều hướng bàn phím được dùng bởi Console và các không gian
+nghiên cứu cộng tác. Việc mở hộp thoại không bao giờ tự động đánh dấu mục là đã đọc;
+host cung cấp danh sách `items: NotificationCenterItem[]` đã phân quyền và phân trang,
+`unreadCount`, trạng thái bộ lọc `unreadOnly`, cùng các callback `onOpenItem`, `onMarkRead` và
+tùy chọn `onMarkAllRead`.
 
 ```tsx
 import { NotificationCenter, type NotificationCenterItem } from '@omnitron-dev/prism/components/alert';
@@ -168,7 +167,7 @@ export function InboxDialog({ open, onClose, items }: {
 
 <PrismExample example="snackbar" hydrate="visible" locale="vi" />
 
-Thông báo toàn cục nhất thời. `<PrismProvider>` **không** tự động mount
+Các thông báo toàn cục thoáng qua. `<PrismProvider>` **không** tự động mount
 snackbar host — hãy bọc ứng dụng của bạn bằng `<SnackbarProvider>` (từ
 `@omnitron-dev/prism/components/snackbar` hoặc `@omnitron-dev/prism`) trước khi
 gọi `useSnackbar()`:
@@ -207,7 +206,7 @@ export function CopyPanel({ text }: { text: string }) {
 | `position` | `{ vertical, horizontal }` (MUI `SnackbarOrigin`) | — |
 | `key` | `string \| number` | — |
 
-`useSnackbar()` cũng cung cấp các phương thức rút gọn `success` / `error` / `warning` /
+`useSnackbar()` cũng cung cấp các hàm rút gọn `success` / `error` / `warning` /
 `info` / `close`. Cấu hình `defaultDuration`, `defaultPosition`,
 `maxSnackbars` và `sx` trên `<SnackbarProvider>`.
 
@@ -215,7 +214,7 @@ export function CopyPanel({ text }: { text: string }) {
 
 <PrismExample example="confirm-dialog" hydrate="visible" locale="vi" />
 
-`<ConfirmDialog>` là một component được kiểm soát (controlled component) — hãy truyền vào `open` /
+`<ConfirmDialog>` là một controlled component — hãy truyền `open` /
 `onClose` / `onConfirm` (không có hook `useConfirmDialog`):
 
 ```tsx
@@ -242,11 +241,11 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 }
 ```
 
-`onConfirm` có thể là hàm bất đồng bộ (async) — hãy truyền `loading` để hiển thị vòng xoay tải
-trong khi chờ hoàn tất. Một preset `<DeleteDialog>` cũng được export sẵn.
+`onConfirm` có thể là hàm bất đồng bộ (async) — truyền `loading` để hiển thị spinner
+trong khi chờ xử lý hoàn tất. Preset `<DeleteDialog>` cũng được export sẵn.
 
-Đối với các phiên rà soát vận hành kéo dài nơi tiêu đề và các nút quyết định phải luôn
-hiển thị trong khi cuộn qua các bằng chứng, `@omnitron-dev/prism/components/confirm-dialog`
+Đối với các quy trình rà soát vận hành dài, nơi tiêu đề và các nút quyết định cần giữ nguyên
+hiển thị khi cuộn xem bằng chứng, `@omnitron-dev/prism/components/confirm-dialog`
 cũng export `<ReviewDialog>`:
 
 ```tsx
@@ -271,8 +270,7 @@ export function StopReview({ open, onClose, onConfirm }: {
 }
 ```
 
-Bỏ qua `onClose` khi chưa thể đóng phiên rà soát một cách an toàn; tiêu điểm (focus) sẽ quay lại
-phần tử kích hoạt sau khi thoát thông qua `useOverlayFocusReturn`.
+Bỏ qua `onClose` khi chưa thể đóng phiên rà soát một cách an toàn; tiêu điểm (focus) sẽ tự động quay về phần tử kích hoạt sau khi thoát thông qua `useOverlayFocusReturn`.
 
 ### `<Tooltip>` {#tooltip}
 
@@ -288,14 +286,14 @@ import { Tooltip } from '@omnitron-dev/prism';
 </Tooltip>
 ```
 
-Tooltip tiêu chuẩn của MUI được tích hợp với giao diện (theme) Prism. Hãy bọc bên trong một
-phần tử con duy nhất (không dùng fragment).
+Tooltip tiêu chuẩn của MUI được tích hợp theme của Prism. Bọc bên ngoài
+một phần tử con duy nhất (không dùng fragment).
 
 ### `<LoadingScreen>` {#loadingscreen}
 
 <PrismExample example="loading-screen" hydrate="visible" locale="vi" />
 
-Thanh tải toàn khung nhìn (full-viewport) — trường hợp sử dụng phổ biến là fallback cho Suspense:
+Thanh tải toàn khung nhìn (full-viewport) — cách dùng điển hình là làm fallback cho Suspense:
 
 ```tsx
 import { LoadingScreen } from '@omnitron-dev/prism';
@@ -305,16 +303,16 @@ import { LoadingScreen } from '@omnitron-dev/prism';
 </Suspense>
 ```
 
-Truyền `portal` để render thông qua portal, hoặc ghi đè
-chỉ báo tiến trình qua `slots.progress` / `slotProps.progress`.
-`SplashScreen` (toàn màn hình có nhận diện thương hiệu) và `Spinner` (nội tuyến)
-cũng được export sẵn.
+Truyền `portal` để render qua portal, hoặc ghi đè
+chỉ báo tiến trình thông qua `slots.progress` / `slotProps.progress`.
+`SplashScreen` (màn hình chờ toàn màn hình theo thương hiệu) và `Spinner` (nội tuyến)
+cũng được export.
 
 ### `<Skeleton>` {#skeleton}
 
 <PrismExample example="skeleton" hydrate="visible" locale="vi" />
 
-Khung giữ chỗ có hiệu ứng chuyển động trong khi dữ liệu đang tải.
+Placeholder có hoạt ảnh trong lúc dữ liệu đang tải.
 
 ```tsx
 import { Skeleton, CardSkeleton, TableSkeleton }
@@ -323,15 +321,15 @@ import { Skeleton, CardSkeleton, TableSkeleton }
 {isLoading ? <Skeleton variant="rectangular" height={200} /> : <Chart type="line" series={series} />}
 ```
 
-`<Skeleton>` bọc thành phần Skeleton của MUI (`variant`: `text` /
-`circular` / `rectangular`). Đối với các khung giữ chỗ kết hợp, hãy sử dụng các export
-chuyên dụng `<CardSkeleton>` và `<TableSkeleton>`.
+`<Skeleton>` bọc quanh Skeleton của MUI (`variant`: `text` /
+`circular` / `rectangular`). Đối với các placeholder kết hợp nhiều thành phần, hãy sử dụng
+các export chuyên biệt `<CardSkeleton>` và `<TableSkeleton>`.
 
 ### `<EmptyContent>` {#emptycontent}
 
 <PrismExample example="empty-content" hydrate="visible" locale="vi" />
 
-Thẻ trạng thái trống thân thiện. Sử dụng trên mọi danh sách có thể bị trống.
+Thẻ trạng thái trống thân thiện. Sử dụng cho mọi danh sách có thể bị rỗng.
 
 ```tsx
 import { EmptyContent } from '@omnitron-dev/prism';
@@ -348,11 +346,11 @@ import { EmptyContent } from '@omnitron-dev/prism';
 )}
 ```
 
-Cả `illustration` và `icon` đều nhận một `ReactNode` (không có sẵn các
-hình minh họa đặt tên trước). `icon` được render bên trong một
-vùng bọc tròn có màu; `illustration` được render nguyên trạng.
+Cả `illustration` và `icon` đều nhận một `ReactNode` (không có
+hình minh họa đặt tên sẵn). `icon` được render bên trong một
+khung bọc hình tròn có màu; `illustration` được render nguyên trạng.
 `SearchEmptyContent` và `LoadingEmptyContent` là các biến thể
-cấu hình sẵn (preset).
+được dựng sẵn.
 
 ### `<ErrorBoundary>` {#errorboundary}
 
@@ -374,15 +372,15 @@ import { ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-Bắt các lỗi render đồng bộ. Không bắt các lỗi bất đồng bộ hoặc lỗi trong
-event-handler — các lỗi đó sẽ đi qua bộ xử lý lỗi toàn cục của `window`.
-Bỏ qua `fallback` để sử dụng màn hình lỗi tích hợp sẵn (kèm chi tiết stack
-ở chế độ dev).
+Bắt các lỗi render đồng bộ. Không bắt lỗi bất đồng bộ hoặc lỗi trong
+trình xử lý sự kiện — các lỗi đó đi qua trình xử lý lỗi toàn cục của window.
+Bỏ qua `fallback` để sử dụng màn hình lỗi tích hợp sẵn (có chi tiết
+stack ở chế độ dev).
 
-Đặt một boundary ở cấp route xung quanh outlet và giữ các trình soạn thảo bền vững
-nằm bên ngoài nó. Nếu một giá trị `resetKeys` mới gây ra lỗi, boundary sẽ
-hiển thị fallback một lần. Một thay đổi tiếp theo đối với các key sẽ đặt lại (reset) một
-fallback đang hiển thị. Điều này giúp ngăn việc thử lại route bị lỗi trong
+Đặt một route boundary xung quanh outlet và giữ các trình soạn thảo bền vững
+(persistent editors) ở bên ngoài nó. Nếu một giá trị `resetKeys` mới gây ra lỗi, boundary
+chỉ hiển thị fallback một lần. Một thay đổi tiếp theo của các key sẽ đặt lại
+fallback đang hiển thị. Điều này ngăn việc thử lại route bị lỗi trong
 cùng một lần cập nhật.
 
 ### `<LinearProgress>` / `<CircularProgress>` / `<ProgressBar>` / `<CountdownRing>` {#linearprogress--circularprogress--progressbar--countdownring}
@@ -401,16 +399,16 @@ import { LinearProgress, CircularProgress, ProgressBar, CountdownRing }
 </>
 ```
 
-Các biến thể dạng thanh ngang và hình tròn; ở cả hai chế độ xác định (determinate) và không xác định (indeterminate).
-(Không có một export `<Progress>` chung duy nhất — hãy chọn đúng
+Các biến thể dạng thanh ngang và hình tròn; chế độ xác định (determinate) và không xác định
+(indeterminate). (Không có một export `<Progress>` duy nhất — hãy chọn
 component cụ thể.)
 
 `CountdownRing` đếm ngược tới một **mốc thời hạn (deadline)** (`Date` hoặc chuỗi
-ISO), chứ không phải theo một khoảng thời gian: nó vẫn giữ đúng tiến độ sau khi remount và khi
-tab chạy nền, cả hai tình huống mà bộ đếm theo khoảng thời gian thường tính sai.
-`totalMs` chỉ đóng vai trò mẫu số để tính phần được lấp đầy — bỏ qua
-nó thì vòng tròn sẽ bắt đầu ở trạng thái đầy. Vòng tròn sẽ chuyển sang `warningColor` khi xuống dưới
-`warningThresholdMs` và sang `expiredColor` khi quá hạn.
+ISO), chứ không đếm theo một khoảng thời lượng: nó hoạt động chính xác kể cả khi remount và khi
+tab chạy nền, những trường hợp mà bộ đếm theo thời lượng thường xử lý sai.
+`totalMs` chỉ là mẫu số cho phần tỷ lệ được tô đầy — bỏ qua
+nó thì vòng tròn sẽ bắt đầu ở trạng thái đầy. Nó chuyển sang `warningColor` khi xuống dưới
+`warningThresholdMs` và chuyển sang `expiredColor` khi quá hạn.
 
 ## Hiển thị dữ liệu {#data-display}
 
@@ -439,27 +437,32 @@ import { Card, StatCard } from '@omnitron-dev/prism';
 ```
 
 `StatCard` nhận `label` và `value` (cả hai đều bắt buộc), cùng với
-`change` (giá trị phần trăm, được render kèm chiều biến động), `icon`,
-`color`, `subtitle` và `loading`. Component này kế thừa
+`change` (tỷ lệ phần trăm, hiển thị kèm hướng tăng/giảm), `icon`,
+`color`, `subtitle` và `loading`. Nó kế thừa
 `Omit<CardProps, 'children'>`, nên `title` là một prop hợp lệ —
-được kế thừa từ `Card` — nhưng đó là *tiêu đề thẻ*, không phải
-giá trị thống kê. Một ô được truyền `title` và `total` sẽ render phần tiêu đề với vùng thống kê
-trống bên dưới, đó là lý do cặp prop sai này thoạt nhìn không có vẻ
-bị lỗi.
+được thừa hưởng từ `Card` — nhưng đó là *tiêu đề thẻ (card header)*,
+không phải giá trị thống kê. Một ô được truyền `title` và `total` sẽ
+hiển thị tiêu đề ở trên với phần thống kê trống bên dưới, đó là lý do
+cặp prop sai này thoạt nhìn không có vẻ bị lỗi. Trên các container hẹp,
+`StatCard` sử dụng inline container query (`containerType: 'inline-size'`,
+`containIntrinsicInlineSize: '12rem'` khi có `icon`): cột văn bản xuống
+dòng gọn gàng (`minWidth: 0`, `overflowWrap: 'anywhere'`), loading
+skeleton được giới hạn ở `maxWidth: '100%'`, và phần bọc `icon` trang
+trí (`aria-hidden="true"`) sẽ tự động ẩn khi chiều rộng nhỏ hơn `10rem`.
 
 | Prop | Kiểu | Mặc định | Ghi chú |
-| ---- | ---- | ------- | ----- |
-| `variant` | `'elevation' \| 'outlined' \| 'soft'` | `'elevation'` | Độ nổi thị giác |
-| `title` | `ReactNode` | — | Tiêu đề phần đầu thẻ |
-| `subheader` | `ReactNode` | — | Phụ đề phần đầu thẻ |
-| `headerAction` | `ReactNode` | — | Vị trí góc trên bên phải của phần đầu |
-| `actions` | `ReactNode` | — | Hàng thao tác ở phần chân thẻ |
-| `disablePadding` | `boolean` | `false` | Bỏ khoảng đệm nội dung |
+| ---- | ---- | -------- | ------- |
+| `variant` | `'elevation' \| 'outlined' \| 'soft'` | `'elevation'` | Độ nổi bật trực quan |
+| `title` | `ReactNode` | — | Tiêu đề phần header của thẻ |
+| `subheader` | `ReactNode` | — | Tiêu đề phụ phần header của thẻ |
+| `headerAction` | `ReactNode` | — | Vị trí tác vụ ở góc trên bên phải header |
+| `actions` | `ReactNode` | — | Hàng tác vụ ở chân thẻ |
+| `disablePadding` | `boolean` | `false` | Bỏ khoảng đệm (padding) nội dung |
 
 Card kế thừa `Card` của MUI, vì vậy các prop của MUI (`onClick`, `elevation`,
-`sx`, …) được truyền thẳng xuống. `CardSection` và `StatCard` cũng
-được export. Các thẻ thường được bố trí trong `<Grid>` — bản thân `<Card>`
-không xử lý layout.
+`sx`, …) đều được truyền qua. `CardSection` và `StatCard` cũng được
+export kèm theo. Các thẻ thường được sắp xếp trong một `<Grid>` — bản
+thân `<Card>` không xử lý bố cục.
 
 ### `<Avatar>` {#avatar}
 
@@ -477,27 +480,26 @@ import { Avatar, CustomAvatarGroup } from '@omnitron-dev/prism';
 ```
 
 | Prop | Kiểu | Mặc định | Ghi chú |
-| ---- | ---- | ------- | ----- |
-| `src` | `string` | — | URL ảnh; tự động chuyển sang chữ cái viết tắt nếu không có |
-| `name` | `string` | — | Dùng cho chữ cái viết tắt + alt text |
+| ---- | ---- | -------- | ------- |
+| `src` | `string` | — | URL hình ảnh; fallback về chữ cái đầu nếu lỗi |
+| `name` | `string` | — | Dùng để tạo chữ cái đầu + văn bản `alt` |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | |
-| `online` / `offline` | `boolean` | — | Chấm chỉ báo trạng thái |
+| `online` / `offline` | `boolean` | — | Chấm hiển thị trạng thái |
 | `badge` | `ReactNode` | — | Huy hiệu ở góc (ví dụ: số lượng) |
 | `badgeColor` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'error' \| 'info'` | — | |
 | `shape` | `'circular' \| 'rounded' \| 'square'` | `'circular'` | |
 
-Cơ chế fallback mang tính **tất định (deterministic)** — cùng một tên luôn tạo ra
-cùng màu sắc + chữ cái viết tắt, giúp nhận diện người dùng trực quan
-ngay cả khi không có ảnh đại diện.
+Cơ chế fallback mang tính **tất định (deterministic)** — cùng một tên
+sẽ luôn tạo ra cùng một màu sắc và các chữ cái đầu, giúp người dùng dễ
+dàng nhận diện trực quan ngay cả khi không có ảnh đại diện.
 
 ### `<Badge>` {#badge}
 
 <PrismExample example="badge" hydrate="visible" locale="vi" />
 
-`<Badge>` bọc MUI Badge (sử dụng `badgeContent` / `variant="dot"`).
-Để hiển thị số đếm đè lên trên, helper `<CountBadge>` (với `count` /
-`max`) tiện dụng hơn; `<StatusDot>` render một chấm trạng thái
-độc lập:
+`<Badge>` bọc thành phần Badge của MUI (sử dụng `badgeContent` / `variant="dot"`).
+Để hiển thị lớp phủ đếm số lượng, helper `<CountBadge>` (với `count` /
+`max`) sẽ tiện dụng hơn; `<StatusDot>` hiển thị một chấm trạng thái độc lập:
 
 ```tsx
 import { Badge, CountBadge, StatusDot }
@@ -519,19 +521,19 @@ import { Badge, CountBadge, StatusDot }
 ```
 
 `max` giới hạn giá trị hiển thị kèm hậu tố `+` (`99+`);
-`variant="dot"` hiển thị một chấm màu không có chữ số.
+`variant="dot"` hiển thị một chấm màu không kèm số.
 
 ### `<Table>` {#table}
 
 <PrismExample example="table" hydrate="visible" locale="vi" />
 
-Bảng ở mức thấp (low-level). Với hầu hết các bảng trong ứng dụng, nên ưu tiên
+Bảng dữ liệu cấp thấp. Đối với hầu hết các bảng trong ứng dụng, hãy ưu tiên sử dụng
 [`<DataGridBlock>`](./blocks.md#datagridblock--filterable--sortable--paginated-table) hoặc
 `<AdminDataTable>` (được re-export từ `components/admin-filters`)
-vì chúng bổ sung sẵn lọc, sắp xếp, phân trang và các thao tác trên hàng.
+vì chúng bổ sung sẵn tính năng lọc, sắp xếp, phân trang và tác vụ theo hàng.
 
-`<Table>` hoạt động dựa trên cấu hình (config-driven) — truyền `columns` + `data` (không phải
-kiểu kết hợp `<TableRow>` / `<TableCell>` như MUI):
+`<Table>` hoạt động theo cấu hình — hãy truyền `columns` + `data` (nó không
+phải là kiểu kết hợp các thẻ `<TableRow>` / `<TableCell>` như MUI):
 
 ```tsx
 import { Table } from '@omnitron-dev/prism';
@@ -551,18 +553,18 @@ declare const users: UserRow[];
 />
 ```
 
-Từ Prism 0.4.13, hãy đặt `rowHeader: true` trên cột định danh mỗi bản ghi. Các ô của cột đó trở thành row header gốc (native), giúp trình đọc màn hình nhận diện được bản ghi khi đang đọc số liệu ở cột khác.
-Component cũng hỗ trợ các prop `selectable`, `sortable`, `paginated`
+Từ Prism 0.4.13, hãy đặt `rowHeader: true` trên cột định danh cho từng bản ghi. Các ô của cột này sẽ trở thành row header gốc, giúp trình đọc màn hình có thể xác định được bản ghi khi đang đọc một giá trị đo lường ở cột khác.
+Component này cũng hỗ trợ các prop `selectable`, `sortable`, `paginated`
 và `loading` (xem `TableProps`). Cả `Table` và `AdminDataTable` đều sử dụng
-`TableViewport` có giới hạn kích thước, có thể focus bằng bàn phím cùng `scrollLabel` hỗ trợ bản địa hóa.
-Phần phân trang nằm bên ngoài vùng cuộn và tự điều chỉnh theo chiều rộng container;
-`maxHeight` giới hạn số hàng hiển thị. Các ô tiêu đề cố định (sticky header) dùng bề mặt theme không trong suốt.
-Các hàng có `onRowClick` nhận phím Enter và Space khi chính hàng đó đang được focus;
-sự kiện bàn phím từ các control lồng bên trong vẫn giữ nguyên hành vi ban đầu.
+một `TableViewport` có giới hạn kích thước, hỗ trợ focus bằng bàn phím với `scrollLabel` có thể bản địa hóa.
+Phần phân trang vẫn nằm ngoài vùng cuộn và tự động thích ứng với chiều rộng của container;
+`maxHeight` giới hạn số hàng hiển thị. Các ô tiêu đề cố định (sticky header) sử dụng bề mặt theme không trong suốt.
+Các hàng có `onRowClick` chấp nhận phím Enter và Space khi chính hàng đó đang được focus;
+các sự kiện bàn phím từ các phần tử điều khiển lồng bên trong vẫn giữ nguyên hành vi gốc.
 
-Dùng `TableColumn.minWidth` hoặc `sx` của bảng để các cột dễ đọc.
-`AdminDataTable` nhận `minWidth` cho bảng và `ColumnDef.minWidth` cho
-từng cột riêng lẻ. Với bảng MUI được tự kết hợp (composed), hãy tái sử dụng trực tiếp cùng viewport đó:
+Hãy sử dụng `TableColumn.minWidth` hoặc `sx` của bảng để các cột hiển thị dễ đọc.
+`AdminDataTable` nhận `minWidth` cho toàn bộ bảng và `ColumnDef.minWidth` cho
+từng cột riêng lẻ. Đối với bảng MUI được tự kết hợp (composed), hãy tái sử dụng trực tiếp cùng một viewport đó:
 
 ```tsx
 import { TableViewport } from '@omnitron-dev/prism/components/table';
@@ -573,14 +575,14 @@ import MuiTable from '@mui/material/Table';
 </TableViewport>
 ```
 
-Giữ phần phân trang bên ngoài `TableViewport`. Nó chỉ cung cấp vùng cuộn, không xử lý
-dữ liệu hàng, sắp xếp hay một cơ chế phân trang thứ hai.
+Hãy giữ phần phân trang bên ngoài `TableViewport`. Nó chỉ cung cấp vùng cuộn
+chứ không xử lý dữ liệu hàng, sắp xếp hay cung cấp một cơ chế phân trang thứ hai.
 
 ### `<Chart>` {#chart}
 
 <PrismExample example="chart" deferred="true" hydrate="visible" locale="vi" />
 
-Lớp bọc ApexCharts với các giá trị mặc định tương thích theo theme.
+Lớp bọc ApexCharts với các cấu hình mặc định nhận biết theme.
 
 ```tsx
 import { Chart, useChart } from '@omnitron-dev/prism/components/chart';
@@ -597,22 +599,26 @@ function CpuChart({ series }: { series: TimeSeries[] }) {
 }
 ```
 
-`useChart` gộp các tùy chỉnh ghi đè của bạn vào cấu hình mặc định theo theme của Prism
-(màu sắc, đường lưới, tooltip, phông chữ). Luôn đi qua hook này
-thay vì truyền trực tiếp các tùy chọn ApexCharts thô — giúp giữ cho theming
-nhất quán.
+`useChart` hợp nhất các tùy chỉnh ghi đè của bạn vào các giá trị mặc định
+theo theme của Prism (màu sắc, đường lưới, tooltip, phông chữ). Luôn đi qua
+hook này thay vì truyền trực tiếp các tùy chọn ApexCharts thô — giúp giữ cho
+giao diện đồng nhất.
 
-Entry point độc lập `components/chart` giúp tách biểu đồ khỏi barrel component
-chính của ứng dụng. Thư viện vẽ biểu đồ được tải lười (lazy load). Giá trị chiều cao dạng số giữ sẵn
-không gian cho biểu đồ trong khi đang tải; lớp bọc có thể co lại bên trong không gian làm việc flex/grid.
-Tooltip và chú giải (legend) kế thừa theme đang kích hoạt, bao gồm cả các tiền tố
-biến CSS tùy chỉnh. `prefers-reduced-motion` sẽ tắt animation ngay cả khi nơi gọi bật chúng.
+Entry độc lập `components/chart` giúp tách phần biểu đồ ra khỏi barrel
+component chính của ứng dụng. Thư viện vẽ biểu đồ được tải lười (lazy-load).
+Các giá trị chiều cao dạng số sẽ giữ trước không gian của biểu đồ trong lúc
+đang tải; lớp bọc có thể co lại bên trong các workspace dùng flex/grid.
+Tooltip và chú thích (legend) kế thừa theme đang hoạt động, bao gồm cả các
+tiền tố biến CSS tùy chỉnh. `prefers-reduced-motion` sẽ tắt hoạt ảnh ngay cả
+khi bên gọi bật chúng.
 
-Với chuỗi thời gian vận hành (operational time series), hãy dùng đường thẳng, đơn vị rõ ràng và nhãn thời gian giờ địa phương/UTC.
-`{ x, y: null }` biểu diễn mẫu dữ liệu bị thiếu; không thay thế bằng số 0 hoặc nối liền
-các khoảng trống dài. Hãy cung cấp tên hỗ trợ tiếp cận (`role="img"`, `aria-label`) và một phương án thay thế dạng bảng
-khi các giá trị chính xác có ý nghĩa quan trọng. Các control chọn lọc nên là nút bấm thông thường
-có thể thao tác bằng bàn phím nằm bên ngoài vùng ảnh. `ChartLegends` hỗ trợ xuống dòng cho các nhãn dài.
+Đối với chuỗi thời gian vận hành (operational time series), hãy sử dụng đường
+thẳng, đơn vị rõ ràng và nhãn thời gian cục bộ/UTC. `{ x, y: null }` đại
+diện cho các mẫu dữ liệu bị thiếu; không thay thế bằng số 0 hoặc nối liền các
+khoảng trống dài. Cung cấp tên trợ năng (`role="img"`, `aria-label`) và bảng
+thay thế khi giá trị chính xác đóng vai trò quan trọng. Các nút điều khiển lựa
+chọn nên là các nút bấm thông thường có thể thao tác bằng bàn phím nằm bên
+ngoài hình ảnh. `ChartLegends` tự động xuống dòng cho các nhãn dài.
 
 Các giá trị `type` được hỗ trợ: `line`, `area`, `bar`, `pie`, `donut`,
 `radialBar`, `scatter`, `bubble`, `heatmap`, `candlestick`,
@@ -623,7 +629,7 @@ Các giá trị `type` được hỗ trợ: `line`, `area`, `bar`, `pie`, `donut
 
 <PrismExample example="carousel" deferred="true" hydrate="visible" locale="vi" />
 
-Các slide được truyền vào dưới dạng **children** (không phải một prop mảng `slides`):
+Các slide được truyền vào dưới dạng **children** (không phải prop mảng `slides`):
 
 ```tsx
 import { Carousel } from '@omnitron-dev/prism';
@@ -634,7 +640,7 @@ import { Carousel } from '@omnitron-dev/prism';
 ```
 
 | Prop | Kiểu | Mặc định |
-| ---- | ---- | ------- |
+| ---- | ---- | -------- |
 | `children` | `ReactNode` (các slide) | — |
 | `autoplay` | `boolean` | `false` |
 | `autoplayInterval` | `number` (ms) | — |
@@ -671,14 +677,14 @@ function Gallery({ images }: { images: string[] }) {
 }
 ```
 
-Điều hướng bằng bàn phím (các phím mũi tên, Esc), điều khiển thu phóng, ảnh thu nhỏ (thumbnail),
-bộ đếm, các nút tải xuống/chia sẻ tùy chọn.
+Hỗ trợ điều hướng bằng bàn phím (phím mũi tên, Esc), điều khiển thu phóng,
+ảnh thu nhỏ (thumbnails), bộ đếm, và các nút tải xuống/chia sẻ tùy chọn.
 
-### Bộ chọn điểm trên bản đồ {#map-point-picker}
+### Trình chọn điểm trên bản đồ {#map-point-picker}
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="vi" />
 
-Chọn một điểm trên lớp GeoJSON cục bộ, kéo dịch bản đồ hoặc xóa lựa chọn. Ví dụ này chạy cùng map worker được đóng gói sẵn và dữ liệu riêng của nó.
+Chọn một điểm trên lớp GeoJSON cục bộ, kéo dịch bản đồ hoặc xóa lựa chọn. Ví dụ này chạy với map worker được đóng gói sẵn và dữ liệu riêng của nó.
 
 ### `<Image>` {#image}
 
@@ -696,11 +702,10 @@ import { Image } from '@omnitron-dev/prism';
 />
 ```
 
-Bổ sung: container giữ tỷ lệ khung hình qua `ratio` (không gây dịch chuyển layout),
-fallback khi lỗi (URL `fallbackSrc` hoặc `fallback` dạng ReactNode),
-mặc định tải lười (tắt bằng `disableLazy`), và
-`placeholder` tùy chọn khi đang tải. (`ratio` là tên prop đúng — không phải
-`aspectRatio`.)
+Bổ sung: container theo tỷ lệ khung hình thông qua `ratio` (không gây xô lệch
+bố cục), fallback khi lỗi (URL `fallbackSrc` hoặc một `fallback` ReactNode),
+tải lười mặc định (tắt bằng `disableLazy`), và `placeholder` tùy chọn khi
+đang tải. (Tên prop là `ratio` — không phải `aspectRatio`.)
 
 ### `<TagCloud>` {#tagcloud}
 
@@ -720,9 +725,9 @@ import { TagCloud } from '@omnitron-dev/prism';
 />
 ```
 
-Mỗi thẻ là `{ id, name, slug, postCount, … }`; đám mây thẻ định kích thước
-các thẻ tỷ lệ thuận với `postCount`. `variant="list"` sẽ render thành
-danh sách xếp hạng thay thế. `onTagClick` nhận toàn bộ đối tượng thẻ.
+Mỗi thẻ có dạng `{ id, name, slug, postCount, … }`; dạng đám mây sẽ định cỡ
+các thẻ tỷ lệ thuận với `postCount`. `variant="list"` sẽ hiển thị dưới dạng
+danh sách xếp hạng thay thế. `onTagClick` nhận toàn bộ đối tượng tag.
 
 ## Điều hướng {#navigation}
 
@@ -746,14 +751,13 @@ import { Breadcrumbs } from '@omnitron-dev/prism';
 | Prop | Kiểu | Mặc định | Ghi chú |
 | ---- | ---- | -------- | ------- |
 | `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Chuỗi breadcrumb |
-| `heading` | `string` | — | Tiêu đề trang phía trên các mục breadcrumb |
+| `heading` | `string` | — | Tiêu đề trang phía trên breadcrumb |
 | `activeLast` | `boolean` | `false` | Giữ mục cuối cùng có thể nhấp được |
 | `backHref` | `string` | — | Hiển thị mũi tên quay lại trước tiêu đề |
-| `action` | `ReactNode` | — | Vị trí cho action bên phải |
-| `linkComponent` | `ElementType` | — | Component `Link` của router cho điều hướng phía client |
+| `action` | `ReactNode` | — | Khe hành động bên phải |
+| `linkComponent` | `ElementType` | — | Thành phần `Link` của router cho điều hướng phía client |
 
-Truyền `linkComponent` (ví dụ `Link` của react-router) để giữ
-các liên kết breadcrumb hoạt động ở phía client. Hãy gán đích đến thực tế cho các mục cấp trên và để trang hiện tại không có `href`. Trang hiện tại được công bố với `aria-current="page"`. Trang này bao gồm bản hiệu chỉnh của Prism giúp cả hai cấp đều dễ đọc trong theme đang dùng trước khi hydration.
+Truyền `linkComponent` (ví dụ `Link` của react-router) để giữ các liên kết breadcrumb hoạt động ở phía client. Cung cấp đích đến thực tế cho các mục cấp trên và để trang hiện tại không có `href`. Trang hiện tại được khai báo bằng `aria-current="page"`. Trang tài liệu này tích hợp phần điều chỉnh của Prism giúp cả hai cấp đều dễ đọc trong giao diện đang kích hoạt trước khi quá trình hydration diễn ra.
 
 ### `<Menu>` {#menu}
 
@@ -761,9 +765,7 @@ các liên kết breadcrumb hoạt động ở phía client. Hãy gán đích đ
 
 Menu thả xuống. Kết hợp với `<IconButton>` hoặc bất kỳ trigger nào:
 
-`<Menu>` hoạt động dựa trên cấu hình — truyền `items` (một mảng `MenuItemDef[]`), và
-điều khiển trạng thái mở/neo (open/anchor) bằng hook `useMenu`. Không có
-các component con `<MenuItem>` / `<MenuDivider>`:
+`<Menu>` được điều khiển bằng cấu hình — truyền `items` (một mảng `MenuItemDef[]`), và điều khiển trạng thái mở/neo bằng hook `useMenu`. Không có các component con `<MenuItem>` / `<MenuDivider>`:
 
 ```tsx
 import { Menu, useMenu } from '@omnitron-dev/prism';
@@ -787,17 +789,14 @@ function UserMenu() {
 }
 ```
 
-Cấu trúc phần tử: `{ key, label, icon?, onClick?, danger?, shortcut?, type? }`.
-Biến thể `<ContextMenu>` cũng được export cho menu chuột phải.
+Cấu trúc mục: `{ key, label, icon?, onClick?, danger?, shortcut?, type? }`.
+Một biến thể `<ContextMenu>` cũng được export cho menu chuột phải.
 
 ### `<MegaMenu>` {#megamenu}
 
 <PrismExample example="mega-menu" hydrate="visible" locale="vi" />
 
-Menu thả xuống nhiều cột cho các trang có cấu trúc điều hướng sâu. Component này
-hoạt động dựa trên cấu hình — truyền một mảng `data` (không có component con
-`<MegaMenuColumn>`). Sử dụng `MegaMenu` (tự động), hoặc các biến thể tường minh
-`MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile`:
+Menu thả xuống nhiều cột dành cho các trang có cấu trúc điều hướng sâu. Component này được điều khiển bằng cấu hình — truyền một mảng `data` (không có component con `<MegaMenuColumn>`). Sử dụng `MegaMenu` (tự động), hoặc các biến thể tường minh `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile`:
 
 ```tsx
 import { MegaMenu } from '@omnitron-dev/prism';
@@ -826,10 +825,7 @@ import { MegaMenu } from '@omnitron-dev/prism';
 
 <PrismExample example="nav-card" hydrate="visible" locale="vi" />
 
-Các thẻ gọn nhẹ cho trung tâm điều hướng. `<NavCard>` điều hướng thông qua
-`to` + `linkComponent` (không phải `href`); `icon` là một `ReactNode`.
-`<NavCardGrid>` tự động xuống dòng dựa trên `minTileWidth` (không dùng số lượng
-`columns` cố định):
+Các thẻ gọn nhẹ cho các trung tâm điều hướng. `<NavCard>` điều hướng thông qua `to` + `linkComponent` (không phải `href`); `icon` là một `ReactNode`. `<NavCardGrid>` tự động xuống dòng dựa trên `minTileWidth` (không phải số lượng `columns` cố định):
 
 ```tsx
 import { Link as RouterLink } from 'react-router-dom';
@@ -845,12 +841,9 @@ import { Link as RouterLink } from 'react-router-dom';
 
 <PrismExample example="nav-section" hydrate="visible" locale="vi" />
 
-Trình tạo điều hướng thanh bên (sidebar). `<DashboardLayout>` sử dụng component này
-ở bên trong; bạn cũng có thể dùng nó độc lập:
+Trình tạo điều hướng thanh bên. `<DashboardLayout>` sử dụng component này ở bên trong; bạn cũng có thể dùng nó độc lập:
 
-Được điều khiển bởi prop `data` — một mảng các section, mỗi section có một
-`subheader` tùy chọn và một mảng `items` (trạng thái active được
-tự động suy ra từ router):
+Được điều khiển bởi prop `data` — một mảng các phần, mỗi phần có một `subheader` tùy chọn và một mảng `items` (trạng thái đang hoạt động được suy ra tự động từ router):
 
 ```tsx
 <NavSection
@@ -874,16 +867,13 @@ tự động suy ra từ router):
 />
 ```
 
-`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini`
-là các biến thể bố cục tường minh.
+`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini` là các biến thể bố cục tường minh.
 
 ### `<NavigationProgress>` {#navigationprogress}
 
 <PrismExample example="navigation-progress" deferred="true" hydrate="visible" locale="vi" />
 
-Thanh tải ở đầu trang — hiển thị trong quá trình chuyển route. Truyền
-cho nó `pathname` hiện tại (và tùy chọn `search`) từ
-router; thanh sẽ hoàn tất khi các giá trị đó thay đổi:
+Thanh tải ở đầu trang — hiển thị trong quá trình chuyển đổi route. Truyền vào `pathname` hiện tại (và tùy chọn `search`) từ router; thanh sẽ hoàn tất khi các giá trị đó thay đổi:
 
 ```tsx
 import { NavigationProgress } from '@omnitron-dev/prism';
@@ -894,14 +884,13 @@ const { pathname, search } = useLocation();
 <NavigationProgress pathname={pathname} search={search} />
 ```
 
-`delay` (mặc định 100ms) giúp tránh nhấp nháy khi chuyển trang nhanh.
+`delay` (mặc định 100ms) giúp tránh nhấp nháy trong các lần chuyển đổi nhanh.
 
 ### `<Stepper>` {#stepper}
 
 <PrismExample example="stepper" hydrate="visible" locale="vi" />
 
-`<Stepper>` hoạt động dựa trên cấu hình — truyền một mảng `steps` (không có
-component `<Step>` riêng biệt):
+`<Stepper>` được điều khiển bằng cấu hình — truyền một mảng `steps` (không có component `<Step>` riêng biệt):
 
 ```tsx
 import { Stepper } from '@omnitron-dev/prism';
@@ -919,17 +908,13 @@ const [activeStep, setActiveStep] = useState(0);
 />
 ```
 
-Mặc định nằm ngang; truyền `orientation="vertical"` cho stepper
-dọc bên cạnh. `StepperActions` + `useStepper` xử lý việc nối các thao tác tiếp theo/quay lại/đặt lại.
+Mặc định theo chiều ngang; truyền `orientation="vertical"` cho stepper dọc ở cạnh bên. `StepperActions` + `useStepper` xử lý việc kết nối chuyển tiếp/quay lại/đặt lại.
 
 ### `<Tabs>` / `<TabPanel>` {#tabs--tabpanel}
 
 <PrismExample example="tabs" hydrate="visible" locale="vi" />
 
-Không có component `<Tab>` riêng biệt. Bạn có thể truyền một mảng `tabs`
-gồm `{ value, label, content }`, hoặc kết hợp các component con `<TabPanel>`
-— `<Tabs>` sẽ dựng thanh tab từ `value` / `label` của từng panel
-và render panel đang active. `onChange` nhận trực tiếp giá trị mới.
+Không có component `<Tab>` riêng biệt. Bạn có thể truyền một mảng `tabs` gồm `{ value, label, content }`, hoặc kết hợp các component con `<TabPanel>` — `<Tabs>` sẽ dựng dải tab từ `value` / `label` của từng panel và render panel đang hoạt động. `onChange` nhận trực tiếp giá trị mới.
 
 ```tsx
 import { Tabs, TabPanel } from '@omnitron-dev/prism';
@@ -951,24 +936,11 @@ const composedTabs = <Tabs defaultValue="overview">
 </Tabs>
 ```
 
-Hook `useTabs` quản lý trạng thái giá trị đang active giúp bạn khi
-cần dùng bên ngoài component.
+Hook `useTabs` quản lý trạng thái giá trị đang hoạt động cho bạn khi bạn cần dùng nó bên ngoài component.
 
-Các tab không kiểm soát (uncontrolled) sẽ chọn một mục đang được kích hoạt. Nếu mọi mục đều bị vô hiệu hóa, sẽ không có
-panel nào active. Đối với bản xem trước chỉ đọc hoặc giao diện đang chờ hydration, hãy giữ
-lựa chọn trong state được kiểm soát qua `value` và `onChange`. Nội dung đang chọn vẫn
-đọc được trong khi `disabled` ngăn thao tác nhập; khi kích hoạt lại các tab thì lựa chọn đó vẫn được giữ nguyên.
+Các tab không kiểm soát sẽ chọn một mục đang được bật. Nếu mọi mục đều bị vô hiệu hóa, sẽ không có panel nào hoạt động. Đối với bản xem trước chỉ đọc hoặc một khung nhìn đang chờ hydration, hãy giữ lựa chọn trong trạng thái được kiểm soát bằng `value` và `onChange`. Nội dung đang chọn vẫn có thể đọc được trong khi `disabled` ngăn thao tác nhập; việc bật lại các tab sau đó sẽ giữ nguyên lựa chọn đó.
 
-Đối với các tab có thể đóng riêng lẻ, hãy đặt `closable: true` trên từng mục và cung cấp
-`onClose(value)`. Biểu tượng đóng là một phần của tab đó, và phím **Delete** yêu cầu
-đóng khi tab đang được focus. Nhấp vào nút đóng sẽ không chọn tab không active.
-`closeDisabled` tạm ngưng việc đóng trong khi vẫn cho phép chọn tab;
-`closeLabel` cung cấp tên truy cập (accessible name) đã bản địa hóa. Các tùy chọn tương tự cũng hoạt động trên
-các component con `TabPanel`. Việc đóng là một yêu cầu: bên gọi chịu trách nhiệm xác nhận và
-xóa tab, cũng như quản lý lựa chọn ở chế độ controlled. Focus sẽ chuyển sang tab khả dụng
-tiếp theo sau khi xóa, hoặc tab liền trước khi đóng tab cuối cùng. Khi tất cả các tab
-bị xóa, bên gọi nên chuyển focus tới nút tạo mới hoặc hành động hợp lý tiếp theo.
-Mặc định các tab vẫn không thể đóng.
+Đối với các tab có thể đóng riêng lẻ, hãy đặt `closable: true` trên từng mục và cung cấp `onClose(value)`. Biểu tượng đóng là một phần của tab đó, và phím **Delete** sẽ gửi yêu cầu đóng khi tab đang được focus. Nhấp vào nút đóng không chọn một tab đang không hoạt động. `closeDisabled` tạm ngừng khả năng đóng trong khi vẫn cho phép chọn tab; `closeLabel` cung cấp tên hỗ trợ tiếp cận đã được bản địa hóa. Các tùy chọn tương tự cũng hoạt động trên các component con `TabPanel`. Hành động đóng là một yêu cầu: bên gọi chịu trách nhiệm xác nhận và xóa bỏ, cũng như xử lý lựa chọn trong chế độ kiểm soát. Focus sẽ chuyển sang tab khả dụng tiếp theo sau khi xóa, hoặc sang tab liền trước khi đóng tab cuối cùng. Khi tất cả các tab đã bị xóa, bên gọi nên chuyển focus sang nút điều khiển tạo mới hoặc một hành động tiếp theo hợp lý khác. Mặc định các tab vẫn không thể đóng.
 
 ```tsx
 import { Tabs } from '@omnitron-dev/prism/components/tabs';
@@ -993,10 +965,7 @@ import { Tabs } from '@omnitron-dev/prism/components/tabs';
 
 <PrismExample example="scroll-spy" hydrate="visible" locale="vi" />
 
-Bọc nội dung trong `<ScrollSpyProvider>`, đánh dấu từng vùng được theo dõi
-bằng `<ScrollSpySection id="…">`, và đọc section đang trong khung nhìn
-từ hook `useScrollSpy()` (`activeId`) để điều khiển thanh điều hướng
-của riêng bạn. Không có widget điều hướng tích hợp sẵn dạng `<ScrollSpy items={…}>`:
+Bọc nội dung trong `<ScrollSpyProvider>`, đánh dấu từng vùng được theo dõi bằng `<ScrollSpySection id="…">`, và đọc phần đang nằm trong vùng nhìn thấy từ hook `useScrollSpy()` (`activeId`) để điều khiển thanh điều hướng của riêng bạn. Không có widget điều hướng tích hợp sẵn dạng `<ScrollSpy items={…}>`:
 
 ```tsx
 import { ScrollSpyProvider, ScrollSpySection, useScrollSpy }
@@ -1023,15 +992,13 @@ function Toc() {
 </ScrollSpyProvider>
 ```
 
-Theo dõi section nào đang nằm trong khung nhìn thông qua `activeId`. Được sử dụng bởi các trang
-tài liệu.
+Theo dõi phần nào đang nằm trong vùng nhìn thấy thông qua `activeId`. Được sử dụng bởi các trang tài liệu.
 
 ### `<ScrollToTop>` {#scrolltotop}
 
 <PrismExample example="scroll-to-top" deferred="true" hydrate="visible" locale="vi" />
 
-Cuộn cửa sổ trở lại đầu trang bất cứ khi nào route thay đổi —
-truyền `pathname` hiện tại từ router:
+Cuộn cửa sổ trở lại đầu trang bất cứ khi nào route thay đổi — truyền `pathname` hiện tại từ router:
 
 ```tsx
 import { ScrollToTop } from '@omnitron-dev/prism';
@@ -1040,8 +1007,7 @@ import { useLocation } from 'react-router-dom';
 <ScrollToTop pathname={useLocation().pathname} />
 ```
 
-(Component này đặt lại vị trí cuộn khi điều hướng — nó không phải là nút nổi
-"cuộn lên đầu trang". Để làm nút đó, hãy xem hook `useBackToTop`.)
+(Component này đặt lại vị trí cuộn khi điều hướng — nó không phải là nút "cuộn lên đầu trang" nổi. Để làm nút đó, hãy xem hook `useBackToTop`.)
 
 ### `<Scrollbar>` {#scrollbar}
 
@@ -1055,14 +1021,9 @@ import { Scrollbar } from '@omnitron-dev/prism';
 </Scrollbar>
 ```
 
-Tạo kiểu nhất quán trên các trình duyệt cho thanh cuộn gốc. Trên thiết bị trỏ chính xác (fine pointer), thanh kéo sẽ
-trong suốt khi không thao tác và xuất hiện khi di chuột vào vùng chứa hoặc khi có focus bàn phím bên trong.
-Việc hiển thị này không làm thay đổi kích thước của khung cuộn (scrollport). Thao tác chạm và chế độ forced-colors
-vẫn giữ các điều khiển gốc dễ nhận biết.
+Định kiểu đa trình duyệt cho thanh cuộn gốc. Trên thiết bị trỏ chính xác, con trượt sẽ trong suốt khi đứng yên và xuất hiện khi di chuột vào vùng chứa hoặc khi có focus bàn phím bên trong. Việc hiển thị không làm thay đổi kích thước của vùng cuộn. Thao tác chạm và chế độ tương phản cưỡng bức vẫn giữ cho các điều khiển gốc dễ nhận biết.
 
-`autoHide` mặc định là `true`; đặt `autoHide={false}` để thanh kéo luôn hiển thị.
-`hideScrollbar` vẫn ẩn tường minh thanh cuộn trong khi vẫn giữ khả năng cuộn.
-CSS nền tảng dùng chung mang lại hành vi tương tự cho các vùng tràn (overflow) lồng nhau.
+`autoHide` mặc định là `true`; đặt `autoHide={false}` để con trượt luôn hiển thị. `hideScrollbar` vẫn ẩn thanh cuộn một cách tường minh trong khi vẫn giữ nguyên khả năng cuộn. CSS nền tảng dùng chung cũng mang lại hành vi tương tự cho các vùng tràn lồng nhau.
 
 ## Nhập liệu & biểu mẫu {#input--form}
 
@@ -1070,10 +1031,10 @@ CSS nền tảng dùng chung mang lại hành vi tương tự cho các vùng tr�
 
 <PrismExample example="field" hydrate="visible" locale="vi" />
 
-`Field` là một **namespace** chứa các input tích hợp react-hook-form —
+`Field` là một **namespace** gồm các trường nhập liệu tích hợp react-hook-form —
 bạn sử dụng `<Field.Text>`, `<Field.Select>`, `<Field.Number>`, v.v.,
-thay vì một phần tử `<Field>` đa hình duy nhất. Mỗi trường đọc dữ liệu từ
-`FormProvider` của react-hook-form bao quanh nó thông qua `name`:
+chứ không phải một phần tử `<Field>` đa hình duy nhất. Mỗi trường đọc dữ liệu từ
+`FormProvider` của react-hook-form bao quanh thông qua `name`:
 
 ```tsx
 import { Field } from '@omnitron-dev/prism';
@@ -1097,27 +1058,27 @@ Các thành phần có sẵn bao gồm `Field.Text`, `Field.Select`,
 `Field.Autocomplete`, `Field.MultiSelect`, `Field.Rating`,
 `Field.Slider`, `Field.DatePicker`, `Field.TimePicker`,
 `Field.DateTimePicker`, `Field.Code`, `Field.Upload`,
-`Field.Phone`, `Field.CountrySelect`, `Field.Editor`, và nhiều hơn nữa.
+`Field.Phone`, `Field.CountrySelect`, `Field.Editor` và nhiều thành phần khác.
 
-Mỗi trường văn bản kế thừa các prop từ `TextField` của MUI kèm theo:
+Mỗi trường văn bản kế thừa các props của `TextField` từ MUI cùng với:
 
 | Prop | Kiểu | Ghi chú |
-| ---- | ---- | ------- |
-| `name` | `string` | Ánh xạ tới trường react-hook-form (bắt buộc) |
+| ---- | ---- | ----- |
+| `name` | `string` | Ánh xạ tới trường của react-hook-form (bắt buộc) |
 | `rules` | `RegisterOptions` | Quy tắc kiểm tra hợp lệ của react-hook-form cho từng trường |
-| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | Kế thừa từ `TextField` của MUI |
+| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | Kế thừa từ MUI `TextField` |
 
 Khi bạn bọc biểu mẫu trong [`<SchemaProvider>`](./forms.md), các thông báo
-từ schema Zod sẽ tự động truyền vào các trường (có hỗ trợ i18n); `rules`
-sẽ ghi đè cho từng trường riêng lẻ.
+từ Zod schema sẽ tự động truyền vào các trường (có hỗ trợ i18n); `rules`
+sẽ ghi đè trên từng trường.
 
 ### `<Label>` {#label}
 
 <PrismExample example="label" hydrate="visible" locale="vi" />
 
-Một chip trạng thái/danh mục nhỏ (không phải thẻ `<label>` trong biểu mẫu HTML).
-Dùng `color` + `variant` cho các nhãn trạng thái dạng pill; `StatusLabel` và
-`BooleanLabel` là các preset có sẵn:
+Một chip trạng thái/danh mục nhỏ (không phải thẻ `<label>` của biểu mẫu HTML). Dùng
+`color` + `variant` cho các nhãn trạng thái dạng pill; `StatusLabel` và
+`BooleanLabel` là các preset sẵn có:
 
 ```tsx
 import { Label, StatusLabel, BooleanLabel }
@@ -1128,20 +1089,19 @@ import { Label, StatusLabel, BooleanLabel }
 <BooleanLabel value={isEnabled} />
 ```
 
-Điểm truy cập độc lập là `@omnitron-dev/prism/components/label`. Các biến thể gồm
+Entry point tách riêng là `@omnitron-dev/prism/components/label`. Các biến thể gồm
 `soft` (mặc định), `filled`, `outlined` và `inverted`. Các nhãn `soft` có màu
-đo độ tương phản dựa trên lớp nền bán trong suốt được hòa trộn lên bề mặt `paper`
-của theme, thay vì chỉ dựa trên màu `paper` đơn thuần. Chúng chọn tông màu có
-độ tương phản tối thiểu 4.5:1 cho văn bản nhỏ, sử dụng thang tông màu mở rộng của
-Prism khi cần. Điều này cũng xử lý các preset có vai trò tông màu đảo ngược ở
-chế độ tối. Các nhãn `inverted` sử dụng bề mặt trắng của chúng để so sánh.
+đo độ tương phản dựa trên lớp nền bán trong suốt được hòa trộn lên bề mặt `paper` của theme,
+thay vì chỉ so với màu `paper` đơn thuần. Chúng tự chọn tông màu có độ tương phản
+tối thiểu 4.5:1 cho chữ nhỏ, sử dụng thang tông mở rộng của Prism khi
+cần thiết. Cơ chế này cũng xử lý các preset có vai trò tông màu đảo ngược ở dark-mode. Các nhãn `inverted`
+sử dụng bề mặt màu trắng của chính chúng để so sánh.
 
-Màu sắc vẫn được gắn với các biến CSS của theme và tiền tố tùy chỉnh. Các bảng
-màu MUI thông thường không có tông màu phù hợp, hoặc các màu thương hiệu chỉ
-có thể được trình duyệt phân giải, sẽ lùi về màu chữ ngữ nghĩa. `sx` có thể ghi
-đè cách hiển thị; khi thay đổi màu nền hoặc màu chữ, hãy kiểm tra lại độ tương
-phản thu được. Luôn giữ trạng thái bằng chữ bên cạnh màu sắc và sử dụng cỡ chữ
-dễ đọc trong các biểu đồ/trực quan hóa có thu phóng.
+Màu sắc vẫn gắn liền với các biến CSS của theme và tiền tố tùy chỉnh. Các bảng màu MUI thuần túy
+không có tông màu phù hợp, hoặc màu thương hiệu chỉ trình duyệt mới phân giải được,
+sẽ dự phòng về màu chữ ngữ nghĩa. `sx` có thể ghi đè cách hiển thị;
+khi thay đổi màu nền hoặc màu chữ, hãy kiểm tra độ tương phản kết quả. Luôn giữ một
+trạng thái dạng chữ đi kèm với màu sắc và dùng kích thước chữ dễ đọc bên trong các biểu đồ/trực quan hóa có thu phóng.
 
 ### `<SearchInput>` {#searchinput}
 
@@ -1161,18 +1121,18 @@ import { SearchInput } from '@omnitron-dev/prism/components/search-input';
 />
 ```
 
-Khi `debounce > 0`, `onChange` sẽ kích hoạt sau từng đó mili-giây kể từ lúc
+Khi `debounce > 0`, `onChange` sẽ kích hoạt sau bấy nhiêu mili-giây kể từ lúc
 người dùng ngừng gõ (nhận vào chuỗi thô) — giúp bạn không phải tự gắn
-`useDebounce` ở mọi nơi gọi. Nút xóa được tích hợp sẵn. `aria-label` đặt tên
-cho ô nhập độc lập với placeholder; `clearTooltip` đặt tên cho nút xóa.
+`useDebounce` ở từng nơi gọi. Nút xóa được tích hợp sẵn. `aria-label` đặt tên cho ô nhập liệu độc lập với `placeholder` của nó;
+`clearTooltip` đặt tên cho nút xóa.
 
 ### `<DateRangePicker>` {#daterangepicker}
 
 <PrismExample example="date-range" hydrate="visible" locale="vi" />
 
 `<DateRangePicker>` là một hộp thoại được điều khiển bởi hook
-`useDateRangePicker` — hãy trải (spread) giá trị trả về của hook lên component
-(các ngày là giá trị Day.js):
+`useDateRangePicker` — hãy spread giá trị trả về của hook vào component
+(các giá trị ngày là đối tượng Day.js):
 
 ```tsx
 import { DateRangePicker, useDateRangePicker }
@@ -1189,16 +1149,16 @@ function Filter() {
 }
 ```
 
-`variant` là `'input'` (mặc định) hoặc `'calendar'`; truyền `translations`
-để bản địa hóa hộp thoại. `<DateRangeInput>` (dạng biểu mẫu nội tuyến hai
-trường) cũng được export.
+`variant` nhận `'input'` (mặc định) hoặc `'calendar'`; truyền
+`translations` để bản địa hóa hộp thoại. `<DateRangeInput>` (dạng
+biểu mẫu nội tuyến hai trường) cũng được export.
 
 ### `<DurationPicker>` {#durationpicker}
 
 <PrismExample example="duration" hydrate="visible" locale="vi" />
 
-Dành cho các ô nhập khoảng thời gian (TTL, timeout). Giá trị là thời lượng
-**tính bằng giây** (`null` = vĩnh viễn/không xác định):
+Dùng cho các trường nhập thời lượng (TTL, timeout). Giá trị là khoảng thời gian
+**tính bằng giây** (`null` = vĩnh viễn/không giới hạn):
 
 ```tsx
 <DurationPicker
@@ -1207,17 +1167,16 @@ Dành cho các ô nhập khoảng thời gian (TTL, timeout). Giá trị là th�
 />
 ```
 
-`onChange` nhận giá trị `number | null` (giây). Truyền `labels` để bản địa hóa
-các chuỗi đơn vị.
+`onChange` nhận giá trị `number | null` (giây). Truyền `labels`
+để bản địa hóa chuỗi đơn vị thời gian.
 
 ### `<CountrySelect>` {#countryselect}
 
 <PrismExample example="country" hydrate="visible" locale="vi" />
 
-Dropdown chọn quốc gia chuẩn ISO 3166 có cờ và tìm kiếm. Component này
-**không kèm tài nguyên (asset-free)** — phía sử dụng sẽ cung cấp danh sách
-`options` (và tùy chọn hàm phân giải `getFlagSrc`); Prism không đóng gói dữ
-liệu quốc gia:
+Dropdown chọn quốc gia theo chuẩn ISO 3166 có quốc kỳ + tìm kiếm. Component này
+**không kèm tài nguyên tĩnh (asset-free)** — phía sử dụng tự cung cấp danh sách `options` (và
+tùy chọn hàm phân giải `getFlagSrc`); Prism không đóng gói dữ liệu quốc gia:
 
 ```tsx
 <CountrySelect
@@ -1228,16 +1187,16 @@ liệu quốc gia:
 />
 ```
 
-Giá trị / dữ liệu thay đổi là mã ISO 3166-1 alpha-2 viết thường.
+Giá trị / thay đổi là mã ISO 3166-1 alpha-2 viết thường.
 
 ### `<Editor>` + `<TipTapRenderer>` {#editor--tiptaprenderer}
 
 <PrismExample example="editor" deferred="true" hydrate="visible" locale="vi" />
 
-Trình soạn thảo văn bản đa định dạng dựa trên TipTap và trình hiển thị chỉ đọc.
-Prop `toolbar` nhận một **preset** (`'full' | 'standard' | 'compact' |
-'minimal' | 'chat' | 'inline'`) hoặc cấu hình tường minh `{ items: [...] }` —
-không truyền trực tiếp một mảng trần:
+Trình soạn thảo văn bản đa định dạng (rich-text) dựa trên TipTap và trình kết xuất chỉ đọc.
+Prop `toolbar` nhận một **preset** (`'full' | 'standard' |
+'compact' | 'minimal' | 'chat' | 'inline'`) hoặc cấu hình
+`{ items: [...] }` tường minh — không nhận mảng trần:
 
 ```tsx
 import { Editor } from '@omnitron-dev/prism/components/editor';
@@ -1256,22 +1215,17 @@ import { TipTapRenderer } from '@omnitron-dev/prism';
 <TipTapRenderer content={post.content} />
 ```
 
-Các thay đổi được truyền đồng bộ theo transaction của trình soạn thảo; hãy
-debounce các tác vụ lưu trữ hoặc xem trước tốn tài nguyên ở phía host, không
-debounce trên bản nháp chính thức.
+Các thay đổi được gửi đồng bộ theo transaction của trình soạn thảo; hãy debounce các thao tác lưu trữ hoặc xem trước tốn chi phí ở phía host, không làm điều đó với bản nháp gốc.
 
-Định dạng lưu trữ là tài liệu JSON của TipTap — dễ dàng dùng chung giữa chế độ
-sửa/xem, lập chỉ mục cho tìm kiếm toàn văn, và an toàn hơn HTML thô.
-(Tên export của trình hiển thị là `TipTapRenderer` — lưu ý chữ T viết hoa.)
+Định dạng lưu trữ là tài liệu JSON của TipTap — dễ chuyển đổi giữa
+chế độ sửa/xem, lập chỉ mục được cho tìm kiếm toàn văn, an toàn hơn HTML thô.
+(Thành phần export của trình kết xuất là `TipTapRenderer` — lưu ý chữ T viết hoa.)
 
 ### `<ContentRenderer>` {#contentrenderer}
 
 <PrismExample example="content" hydrate="visible" locale="vi" />
 
-Sử dụng điểm truy cập chuyên dụng để hiển thị các tài liệu TipTap đã lưu,
-Markdown hoặc HTML. Import stylesheet một lần ở điểm khởi đầu ứng dụng nếu nội
-dung có chứa mã nguồn tô sáng cú pháp. Trình hiển thị tự chọn định dạng dựa
-trên nội dung mà nó nhận được.
+Sử dụng entry point chuyên biệt để hiển thị tài liệu TipTap đã lưu, Markdown hoặc HTML. Import stylesheet một lần ở entry của ứng dụng nếu nội dung có chứa mã nguồn được tô sáng cú pháp. Trình kết xuất tự chọn định dạng từ nội dung mà nó nhận được.
 
 ```tsx
 import { ContentRenderer } from '@omnitron-dev/prism/components/content-renderer';
@@ -1280,16 +1234,17 @@ import '@omnitron-dev/prism/components/content-renderer/styles.css';
 <ContentRenderer content={post.body} />
 ```
 
-Các prop: `content`, `compact`, `className`, `sx`, `markdownComponents`, và
-`routerLinkComponent` (truyền một component `Link` có nhận biết router để giữ
-các liên kết nội bộ điều hướng phía client).
+Các props: `content`, `compact`, `className`, `sx`,
+`markdownComponents`, và `routerLinkComponent` (truyền vào một component `Link`
+nhận biết router để giữ các liên kết nội bộ ở phía client).
 
 ### `<CommandPalette>` {#commandpalette}
 
 <PrismExample example="commands" hydrate="visible" locale="vi" />
 
-Bảng lệnh kiểu `Cmd+K`. Component tự quản lý trạng thái mở thông qua `triggerKey`
-(mặc định là `'k'` + phím meta của nền tảng) — chỉ cần truyền `actions`:
+Bảng lệnh theo phong cách `Cmd+K`. Component tự quản lý trạng thái đóng/mở thông qua
+`triggerKey` (mặc định là `'k'` + phím meta của hệ điều hành) — chỉ cần truyền
+`actions`:
 
 ```tsx
 import { CommandPalette }
@@ -1311,19 +1266,18 @@ function App() {
 ```
 
 Mỗi action có dạng `{ id, title, subtitle?, group?, keywords?, icon?,
-shortcut?, onSelect }`. Hỗ trợ tìm kiếm mờ (fuzzy-match) theo `title` +
-`keywords`; phím mũi tên + Enter; Esc để đóng. Truyền `open` / `onOpenChange`
-để dùng ở chế độ được kiểm soát (controlled).
+shortcut?, onSelect }`. Khớp mờ (fuzzy-match) theo tiêu đề + từ khóa; điều hướng bằng phím mũi tên
++ Enter; phím Esc để đóng. Truyền `open` / `onOpenChange` cho
+chế độ controlled.
 
 ### `<FilterToolbar>` {#filtertoolbar}
 
 <PrismExample example="filters" hydrate="visible" locale="vi" />
 
-Thanh công cụ bộ lọc phía trên các bảng quản trị — hỗ trợ các loại bộ lọc
-`search`, `select`, `multi-select`, `date-range`, `boolean`, `number-range`.
-Trạng thái được quản lý tập trung: khai báo `filters` (một mảng
-`FilterConfig[]`), giữ một object `values` duy nhất, và cập nhật thông qua một
-hàm `onChange` duy nhất:
+Thanh công cụ bộ lọc phía trên các bảng quản trị — hỗ trợ các loại bộ lọc `search`, `select`,
+`multi-select`, `date-range`, `boolean`, `number-range`. Trạng thái được quản lý tập trung: khai báo `filters` (một mảng
+`FilterConfig[]`), giữ một đối tượng `values` duy nhất, và cập nhật qua
+một hàm `onChange` duy nhất:
 
 ```tsx
 import { FilterToolbar } from '@omnitron-dev/prism';
@@ -1345,20 +1299,21 @@ const [values, setValues] = useState({});
 />
 ```
 
-Mỗi bộ lọc có dạng `{ key, type, label, options?, … }`. Module này cũng export
-`AdminDataTable`, `StatusChip`, và `AmountCell` cho các giao diện bảng quản
-trị. (Không có export `<AdminFilters>` và không có tính năng lưu thành chế độ
-xem tích hợp sẵn.) Các điều khiển tự xuống dòng trong phạm vi chiều rộng khả
-dụng. Bộ lọc `search` sẽ giãn ra để tận dụng khoảng trống dư; các điều khiển
-`select` và `range` co lại trước khi có thể bị tràn. Chỉ dùng một trường tìm
-kiếm có debounce trên mỗi thanh công cụ.
+Mỗi bộ lọc là `{ key, type, label, options?, … }`. Module này
+cũng export `AdminDataTable`, `StatusChip` và `AmountCell` cho
+các giao diện bảng quản trị. (Không có export `<AdminFilters>` và không có sẵn
+tính năng lưu thành view.) Các điều khiển tự động xuống dòng trong độ rộng khả dụng. Bộ lọc `search`
+giãn ra để tận dụng khoảng trống dư; các điều khiển select và range co lại trước khi bị
+tràn. Chỉ sử dụng một trường tìm kiếm có debounce trên mỗi thanh công cụ.
 
-Khoảng ngày lưu dưới dạng `<key>From` và `<key>To`; khoảng số lưu dưới dạng
-`<key>Min` và `<key>Max`. Khi cập nhật khoảng ngày, cả hai đầu mút được phát
-ra trong một lần gọi `onChange`, đồng thời giữ nguyên các giá trị lọc khác.
-Một khoảng giá trị chỉ có một đầu (kể cả số 0) vẫn được tính là đang kích hoạt
-và có thể đặt lại. `onReset` cho phép phía host khôi phục các giá trị mặc định
-của riêng mình.
+Khoảng ngày lưu dưới dạng `<key>From` và `<key>To`; khoảng số lưu dưới dạng `<key>Min` và
+`<key>Max`. Khi cập nhật khoảng ngày, cả hai đầu mút được phát ra trong một lần `onChange`, đồng thời giữ nguyên
+các giá trị bộ lọc khác. Truyền `dateRangeTranslations` và
+`dateRangePickerTranslations` trên `<FilterToolbar>` để bản địa hóa các ô nhập `date-range`
+và popover lịch; `placeholder` riêng trên từng mục `date-range`
+sẽ ghi đè placeholder chung của bộ lọc khoảng ngày. Một khoảng nhập một phần, bao gồm cả
+giá trị số 0, vẫn được tính là đang kích hoạt và có thể đặt lại. `onReset` cho phép host khôi phục
+các giá trị mặc định của riêng mình.
 
 ## Bố cục & tiện ích {#layout--utility}
 
@@ -1366,7 +1321,7 @@ của riêng mình.
 
 <PrismExample example="drawer" hydrate="visible" locale="vi" />
 
-Bảng điều khiển trượt cạnh — trái, phải, trên, dưới:
+Bảng trượt cạnh — trái, phải, trên, dưới:
 
 ```tsx
 import { Drawer } from '@omnitron-dev/prism';
@@ -1386,9 +1341,9 @@ const [open, setOpen] = useState(false);
 </Drawer>
 ```
 
-Dùng `width` cho vị trí neo trái/phải và `height` cho trên/dưới (không có prop
-`size` dạng preset). Các biến thể thông qua prop `variant`:
-- `temporary` (mặc định) — phủ lên trên, đóng khi nhấp vào nền mờ
+Dùng `width` cho neo trái/phải và `height` cho neo trên/dưới
+(không có prop preset `size`). Các biến thể qua prop `variant`:
+- `temporary` (mặc định) — phủ lên trên, đóng khi nhấp vào lớp nền (backdrop)
 - `persistent` — đẩy nội dung sang bên
 - `permanent` — luôn hiển thị
 
@@ -1396,10 +1351,11 @@ Dùng `width` cho vị trí neo trái/phải và `height` cho trên/dưới (kh�
 
 <PrismExample example="page-content" hydrate="visible" locale="vi" />
 
-Wrapper nội dung xếp dọc (`gap` nhất quán giữa các phần, tùy chọn `fill`).
-Component này **không** render tiêu đề trang hay breadcrumb — hãy kết hợp
-`<Breadcrumbs>` + tiêu đề phía trên nó, hoặc dùng một layout. Đối với
-breadcrumb, hãy dùng component `<Breadcrumbs>` độc lập (ở trên):
+Một wrapper nội dung xếp dọc (`gap` nhất quán giữa các phần,
+tùy chọn `fill`). Component này **không** render tiêu đề hay breadcrumb
+— hãy kết hợp `<Breadcrumbs>` + tiêu đề phía trên nó, hoặc dùng một
+layout. Đối với breadcrumbs, sử dụng component `<Breadcrumbs>` độc lập
+(ở trên):
 
 ```tsx
 <PageContent gap={3}>
@@ -1412,10 +1368,10 @@ breadcrumb, hãy dùng component `<Breadcrumbs>` độc lập (ở trên):
 
 <PrismExample example="doc-layout" hydrate="visible" locale="vi" />
 
-Dùng `DocSidebar` cho danh sách trang và `DocSectionNav` cho các tiêu đề trong
-trang hiện tại. Gán cho mỗi trang một ID ổn định và một `href` để có thể mở ở
-tab khác. Truyền ID của trang hiện tại vào `activeId`. Đối với chương chỉ dùng
-để nhóm các chủ đề, hãy cung cấp `children` và bỏ qua `href`.
+Sử dụng `DocSidebar` cho các trang và `DocSectionNav` cho các tiêu đề mục trong trang
+hiện tại. Gán cho mỗi trang một ID ổn định và một `href` để có thể mở trong tab khác.
+Truyền ID trang hiện tại vào `activeId`. Đối với một chương chỉ dùng để nhóm các chủ đề,
+hãy cung cấp `children` và bỏ qua `href`.
 
 ```tsx
 import { DocLayout, DocSidebar, DocSectionNav }
@@ -1431,10 +1387,10 @@ import { DocLayout, DocSidebar, DocSectionNav }
 
 #### Khôi phục trang hiện tại trước khi kích hoạt {#sidebar-position}
 
-Với layout Lumen tĩnh, `DocSidebar` tự động đăng ký trình khởi tạo cho trang
-hiện tại. Một mục lục tùy chỉnh có thể sử dụng hành vi tương tự. Đặt phần tử
-gốc của nó **bên trong** một thẻ `nav` hoặc `aside` có thể cuộn. Dùng tiêu đề
-và ID mục đầu tiên ổn định trên cả server lẫn client.
+Với bố cục Lumen tĩnh, `DocSidebar` tự động đăng ký bộ khởi tạo cho
+trang hiện tại. Một mục lục tùy chỉnh có thể dùng cùng hành vi này.
+Đặt phần tử gốc của nó **bên trong** một thẻ `nav` hoặc `aside` có thể cuộn. Dùng `title`
+và ID mục đầu tiên ổn định trên cả server và client.
 
 ```tsx
 import { useRef } from 'react';
@@ -1465,19 +1421,18 @@ export function HandbookIndex({ activeId }: { activeId: string }) {
 }
 ```
 
-Lumen thu thập một trình khởi tạo cho mỗi tài liệu. Cơ chế này tôn trọng tiêu
-điểm bàn phím (keyboard focus), đích phân mảnh (fragment target) bên trong
-thanh bên và thao tác cuộn thủ công của người đọc. Hook trên server trả về một
-object rỗng khi không có trình render thu thập hoặc khi bị tắt. Khi script bị
-tắt, liên kết hiện tại vẫn được đánh dấu và sử dụng bình thường.
+Lumen thu thập một bộ khởi tạo cho mỗi tài liệu. Nó tôn trọng focus từ bàn phím,
+các đích fragment bên trong thanh bên và thao tác cuộn thủ công của người đọc. Hook trên
+server trả về một đối tượng rỗng khi không có trình kết xuất thu thập hoặc khi
+bị tắt. Khi tắt script, liên kết hiện tại vẫn được đánh dấu và sử dụng được bình thường.
 
 ### `<Accordion>` {#accordion}
 
 <PrismExample example="accordion" hydrate="visible" locale="vi" />
 
-`<Accordion>` được cấu hình qua dữ liệu — truyền vào một mảng `items` (không
-có component con `<Accordion.Item>`). Mặc định chỉ mở một mục tại một thời
-điểm; truyền `multiple` để cho phép mở nhiều mục cùng lúc:
+`<Accordion>` được cấu hình qua dữ liệu — truyền vào mảng `items` (không có
+component con `<Accordion.Item>`). Mặc định chỉ mở một mục; truyền
+`multiple` để cho phép mở nhiều mục cùng lúc:
 
 ```tsx
 import { Accordion } from '@omnitron-dev/prism';
@@ -1491,16 +1446,16 @@ import { Accordion } from '@omnitron-dev/prism';
 />
 ```
 
-Cấu trúc của item: `{ id, title, subtitle?, content, icon?, disabled? }`.
-Wrapper tiện ích `<SimpleAccordion>` cũng được export.
+Cấu trúc mỗi mục: `{ id, title, subtitle?, content, icon?, disabled? }`.
+Wrapper tiện ích `<SimpleAccordion>` cũng được export kèm theo.
 
 ### `<AnimateBorder>` / `<MotionLazy>` {#animateborder--motionlazy}
 
 <PrismExample example="motion" deferred="true" hydrate="visible" locale="vi" />
 
-Module `animate` export `AnimateBorder` — một `Box` với đường viền gradient
-chuyển động — và `MotionLazy`, một provider tải lười (lazy-load) các tính năng
-của framer-motion (không có wrapper hiệu ứng xuất hiện tổng quát kiểu
+Module `animate` export `AnimateBorder` — một `Box` có
+viền gradient chuyển động — và `MotionLazy`, một provider giúp
+lazy-load các tính năng của framer-motion (không có wrapper hiệu ứng xuất hiện tổng quát kiểu
 `<Animate type="fade-up">`):
 
 ```tsx
@@ -1522,8 +1477,9 @@ import { AnimateBorder, MotionLazy }
 
 <PrismExample example="svg" hydrate="visible" locale="vi" />
 
-Nhúng SVG và áp dụng màu sắc thông qua CSS mask (mặc định dùng `currentColor` —
-có thể truyền bất kỳ màu CSS nào, ví dụ một token của theme qua `sx`):
+Nhúng SVG và áp dụng màu sắc thông qua CSS mask (mặc định dùng
+`currentColor` — truyền bất kỳ màu CSS nào, ví dụ một theme
+token qua `sx`):
 
 ```tsx
 <SvgColor src="/icons/star.svg" sx={{ color: 'primary.main' }} size={20} />
@@ -1531,14 +1487,14 @@ có thể truyền bất kỳ màu CSS nào, ví dụ một token của theme qu
 
 Giúp bạn đổi màu icon mà không cần xuất nhiều bản sao cho từng màu.
 
-### Ngăn cài đặt — `<SettingsProvider>` / `<SettingsDrawer>` {#settings-drawer--settingsprovider--settingsdrawer}
+### Ngăn kéo cài đặt — `<SettingsProvider>` / `<SettingsDrawer>` {#settings-drawer--settingsprovider--settingsdrawer}
 
 <PrismExample example="settings" deferred="true" hydrate="visible" locale="vi" />
 
-Ngăn cài đặt trong ứng dụng (chế độ giao diện, bố cục, bảng màu preset).
-Bọc ứng dụng trong `<SettingsProvider>`, gắn `<SettingsDrawer>` một lần, và mở
-nó thông qua hook `useSettingsDrawer` — không có component `<Settings>` đơn lẻ
-với các prop `open`/`onClose`:
+Ngăn kéo cài đặt trong ứng dụng (chế độ giao diện, bố cục, bảng màu).
+Bọc ứng dụng trong `<SettingsProvider>`, gắn `<SettingsDrawer>`
+một lần, và mở nó thông qua hook `useSettingsDrawer` — không có
+component `<Settings>` đơn lẻ nào nhận props `open`/`onClose`:
 
 ```tsx
 import { SettingsProvider, SettingsDrawer, useSettingsDrawer }
@@ -1555,15 +1511,15 @@ function Header() {
 </SettingsProvider>
 ```
 
-Trạng thái được quản lý bởi store cài đặt của Prism (`useSettingsStore` từ
-`@omnitron-dev/prism/state`) — được lưu bền vững vào localStorage.
+Trạng thái được lưu bởi store cài đặt của Prism (`useSettingsStore`
+từ `@omnitron-dev/prism/state`) — được lưu bền vững vào localStorage.
 
 ### Nhật ký thay đổi — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
 
 <PrismExample example="changelog" hydrate="visible" locale="vi" />
 
-Render một dòng thời gian các thay đổi (không có component `<Changelog>` đơn
-lẻ — hãy kết hợp `<ChangelogTimeline>` với các component con
+Hiển thị dòng thời gian các thay đổi (không có component `<Changelog>`
+đơn lẻ — hãy kết hợp một `<ChangelogTimeline>` với các phần tử con
 `<ChangelogEntry>`):
 
 ```tsx
@@ -1580,29 +1536,29 @@ import { ChangelogTimeline, ChangelogEntry }
 </ChangelogTimeline>
 ```
 
-## Khả năng truy cập — trên toàn danh mục {#accessibility--across-the-catalog}
+## Khả năng tiếp cận — trên toàn bộ danh mục {#accessibility--across-the-catalog}
 
-Mọi component tương tác đều có:
+Mỗi component tương tác đều có:
 
-- **Quản lý tiêu điểm (Focus management)** — `useFocusTrap` trong các
-  modal/drawer, `useOverlayFocusReturn` (`@omnitron-dev/prism/core`) khi đóng.
-- **Điều hướng bằng bàn phím** — hỗ trợ đầy đủ cho menu, tab, stepper,
-  command palette, lightbox.
+- **Quản lý focus** — `useFocusTrap` trong các modal/drawer,
+  `useOverlayFocusReturn` (`@omnitron-dev/prism/core`) khi đóng.
+- **Điều hướng bàn phím** — hỗ trợ đầy đủ cho menu, tab,
+  stepper, command palette, lightbox.
 - **Vai trò ARIA** — các thuộc tính `role` / `aria-*` chính xác.
-- **Văn bản cho trình đọc màn hình** — helper kiểu dáng `srOnly`, `SkipLink` và
+- **Văn bản cho trình đọc màn hình** — helper style `srOnly`, `SkipLink` và
   `announceToScreenReader` (`@omnitron-dev/prism/core`) cho các nút chỉ có icon
   và các chỉ báo trạng thái.
-- **Giảm chuyển động** — hiệu ứng tuân thủ `prefers-reduced-motion`.
+- **Giảm chuyển động** — các hoạt ảnh tôn trọng `prefers-reduced-motion`.
 
-Các nút bấm / ô nhập / ô chọn kế thừa nền tảng khả năng truy cập của MUI v9,
-vốn đạt chuẩn WCAG 2.1 AA ngay từ mặc định.
+Các nút / ô nhập / hộp chọn kế thừa nền tảng khả năng tiếp cận của MUI v9,
+vốn tuân thủ mặc định chuẩn WCAG 2.1 AA.
 
 ## Refs (React 19) {#refs-react-19}
 
-Mọi component của Prism đều để lộ phần tử DOM bên dưới thông qua prop `ref`
-tiêu chuẩn. React 19 truyền thẳng `ref` qua props — **không có wrapper
-`forwardRef`** nào xen giữa, và phía sử dụng cũng không cần dùng
-`React.forwardRef`.
+Mỗi component của Prism đều cung cấp phần tử DOM bên dưới thông qua
+prop `ref` tiêu chuẩn. React 19 truyền thẳng `ref` qua props
+— **không có wrapper `forwardRef`** lồng thêm lớp,
+và phía sử dụng cũng không cần dùng `React.forwardRef`.
 
 ```tsx
 import { useRef, useEffect } from 'react';
@@ -1619,14 +1575,19 @@ function ScrollIntoViewExample() {
 }
 ```
 
-Các component để lộ imperative handle sẽ gắn kiểu dữ liệu của handle đó thông
-qua trường `ref?: Ref<HandleType>` trên interface props của chúng — trải nghiệm
-gọi hàm hoàn toàn đồng nhất, không cần thủ tục `useImperativeHandle` ở phía
-người dùng.
+Các component cung cấp imperative handle sẽ gắn kiểu dữ liệu của handle
+thông qua trường `ref?: Ref<HandleType>` trên interface props của chúng
+— trải nghiệm sử dụng đồng nhất, không cần thủ tục rườm rà với `useImperativeHandle`
+ở phía sử dụng.
 
 ## Slot props của MUI v9 {#mui-v9-slot-props}
 
-Đối với các component có hỗ trợ slot (`<TextField>`, `<Select>`, `<Autocomplete>`, …), Prism export lại API `slotProps` của MUI v9. Các dạng cũ như `InputProps={…}` / `InputLabelProps={…}` / `MenuProps={…}` vẫn hoạt động để tương thích ngược nhưng sẽ phát ra cảnh báo lỗi thời trong chế độ dev của MUI v9 — hãy chuyển sang `slotProps={{ input: { … } }}`, v.v. mỗi khi bạn chỉnh sửa từng thành phần sử dụng.
+Đối với các component hỗ trợ slot (`<TextField>`, `<Select>`,
+`<Autocomplete>`, …), prism export lại API `slotProps` của MUI v9.
+Các dạng cũ như `InputProps={…}` / `InputLabelProps={…}` / `MenuProps={…}`
+vẫn hoạt động để đảm bảo tương thích ngược nhưng sẽ phát ra cảnh báo lỗi thời
+(deprecation warning) trong chế độ dev của MUI v9 — hãy chuyển sang `slotProps={{ input: { … } }}`
+v.v. khi bạn chỉnh sửa từng nơi sử dụng.
 
 ```tsx
 // ❌ Legacy (deprecated in MUI v9)
@@ -1644,67 +1605,79 @@ người dùng.
 />
 ```
 
-Việc chuyển đổi tương tự cũng áp dụng cho Tabs (`TabIndicatorProps` → `slotProps.indicator`), Modal/Drawer/Popover (`BackdropProps` → `slotProps.backdrop`), và Autocomplete (`componentsProps` → `slotProps`).
+Quá trình chuyển đổi tương tự áp dụng cho Tabs (`TabIndicatorProps` →
+`slotProps.indicator`), Modal/Drawer/Popover
+(`BackdropProps` → `slotProps.backdrop`) và Autocomplete
+(`componentsProps` → `slotProps`).
 
 ## Import component {#per-component-subpaths}
 
-Sử dụng component barrel cho các điều khiển bên dưới. Trang [chỉ mục gói](../../reference/api-index.mdx) liệt kê các điểm truy cập riêng cho các tính năng lớn hơn, chẳng hạn như bản đồ và trình soạn thảo tài liệu nghiên cứu.
+Sử dụng barrel component cho các control bên dưới. [Mục lục package](../../reference/api-index.mdx) liệt kê các entry point chuyên biệt cho những tính năng lớn hơn, chẳng hạn như bản đồ và trình soạn thảo nghiên cứu.
 
 ```tsx
 import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
 ```
 
-## Các thành phần được export khác {#also-exported}
+## Các export khác {#also-exported}
 
-Các thành phần này được export từ `@omnitron-dev/prism/components` và chưa có mục riêng tại đây. Chúng được liệt kê kèm chữ ký thực tế thay vì các ví dụ tự tạo — thông tin trước đây còn thiếu chính là sự tồn tại của chúng.
+Những thành phần này được export từ `@omnitron-dev/prism/components` và chưa có mục riêng
+tại đây. Chúng được liệt kê kèm theo signature thực tế thay vì các ví dụ tự tạo — điều
+còn thiếu trước đây chỉ là ghi nhận sự tồn tại của chúng.
 
 ### Danh sách và bố cục {#lists-and-layout}
 
-| Component | Chữ ký | Mô tả |
-| --------- | ------ | ----- |
-| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight? }` | Danh sách dạng cửa sổ (windowed list) trên nền tảng `@tanstack/react-virtual`. Đo chiều cao hàng khi mount, nên **hỗ trợ chiều cao thay đổi** và một hàng có thể mở rộng mà không làm hỏng thanh cuộn. `getKey` phải ổn định — đó là thứ được giữ nguyên khi sắp xếp lại thứ tự. Đặt `maxHeight` khi phần tử cha không giới hạn chiều cao, ví dụ như bên trong Dialog |
-| `CardGrid` | `{ children, columns = 2, gap, sx }` | Bao bọc từng phần tử con trực tiếp trong một ô lưới |
-| `ContentRoot` | styled `div` | Container định kiểu chữ mà trình kết xuất nội dung vẽ vào |
+| Component | Signature | Mô tả |
+| --------- | --------- | ----- |
+| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight? }` | Danh sách dạng cửa sổ (windowed list) xây dựng trên `@tanstack/react-virtual`. Đo kích thước từng hàng khi mount, nên **chiều cao thay đổi linh hoạt** và một hàng có thể mở rộng mà không làm hỏng thao tác cuộn. `getKey` phải ổn định — đây là giá trị được giữ lại khi sắp xếp lại thứ tự. Thiết lập `maxHeight` khi phần tử cha không bị giới hạn chiều cao, ví dụ bên trong Dialog |
+| `CardGrid` | `{ children, columns = 2, gap, sx }` | Bọc mỗi phần tử con trực tiếp vào một ô lưới |
+| `ContentRoot` | styled `div` | Container kiểu chữ nơi trình kết xuất nội dung hiển thị vào |
 | `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | [Điều hướng tài liệu](#doclayout) với thanh rail thu gọn tùy chọn |
 
 ### Nội dung {#content}
 
-| Component | Chữ ký | Mô tả |
-| --------- | ------ | ----- |
+| Component | Signature | Mô tả |
+| --------- | --------- | ----- |
 | `Markdown` | `{ children, className, … }` | Trình kết xuất Markdown được các trang nội dung sử dụng |
-| `Emoji` | `{ native, set = 'twitter', size, alt }` | Một emoji từ bộ có sẵn mà không cần tải tập dữ liệu của bộ chọn |
-| `FlagIcon` | `{ code, … }` | Quốc kỳ, được sử dụng bởi `Field.CountrySelect` |
-| `ImageWithDefault` | `(props: ImageProps)` | `<Image>` tự động chuyển về biểu tượng mặc định khi nguồn ảnh bị lỗi |
+| `Emoji` | `{ native, set = 'twitter', size, alt }` | Một emoji từ bộ biểu tượng mà không cần tải toàn bộ tập dữ liệu của bộ chọn |
+| `FlagIcon` | `{ code, … }` | Cờ quốc gia, được sử dụng bởi `Field.CountrySelect` |
+| `ImageWithDefault` | `(props: ImageProps)` | `<Image>` tự động chuyển sang icon dự phòng khi nguồn ảnh bị lỗi |
 
 ### Phản hồi và lớp phủ {#feedback-and-overlays}
 
-| Component | Chữ ký | Mô tả |
-| --------- | ------ | ----- |
-| `InlineAlert` | `{ severity = 'info', message, icon }` | Cảnh báo hiển thị ngay trong luồng nội dung thay vì ở cạnh trang. Đối với lỗi biểu mẫu, xem quy tắc trong [Biểu mẫu](./forms.md) |
-| `SimpleSnackbar` | `{ … }` | Snackbar không cần provider — dành cho bề mặt không có `<PrismProvider>` phía trên |
-| `CustomPopover` | `{ … }` | Popover mà `usePopover()` được xây dựng để sử dụng |
-| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Nhóm ảnh đại diện xếp chồng lên nhau kèm số lượng phần tử bị tràn |
+| Component | Signature | Mô tả |
+| --------- | --------- | ----- |
+| `InlineAlert` | `{ severity = 'info', message, icon }` | Thông báo cảnh báo đặt trực tiếp trong luồng nội dung thay vì ở cạnh trang. Đối với lỗi biểu mẫu, xem quy ước trong [Biểu mẫu](./forms.md) |
+| `SimpleSnackbar` | `{ … }` | Snackbar không cần provider — dành cho bề mặt không có `<PrismProvider>` bao phía trên |
+| `CustomPopover` | `{ … }` | Popover mà `usePopover()` được thiết kế để sử dụng cùng |
+| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Nhóm ảnh đại diện xếp chồng kèm bộ đếm phần tử vượt ngưỡng |
 
 ### Biểu đồ {#charts}
 
-| Component | Chữ ký | Mô tả |
-| --------- | ------ | ----- |
-| `ChartLegends` | `{ … }` | Các hàng chú giải, có thể sử dụng tách biệt khỏi biểu đồ |
-| `ChartLoading` | `{ sx, className, type }` | Skeleton có hình dạng của biểu đồ |
+| Component | Signature | Mô tả |
+| --------- | --------- | ----- |
+| `ChartLegends` | `{ … }` | Các hàng chú giải, có thể dùng tách biệt khỏi biểu đồ |
+| `ChartLoading` | `{ sx, className, type }` | Skeleton có hình dạng biểu đồ |
 
-### Thành phần nội bộ của điều hướng {#navigation-internals}
+### Thành phần điều hướng nội bộ {#navigation-internals}
 
-`NavSection`, `NavSectionVertical`, `NavSectionHorizontal` và `NavSectionMini` là API điều hướng và đã được tài liệu hóa ở trên. Các thành phần cấu thành nên chúng — `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`, `NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader` — được export để dự án có thể tự xây dựng một cấu trúc điều hướng mà bốn preset có sẵn chưa đáp ứng. Chỉ nên dùng đến chúng khi thực sự cần; các preset đã tích hợp đầy đủ hành vi hỗ trợ khả năng truy cập (accessibility).
+`NavSection`, `NavSectionVertical`, `NavSectionHorizontal` và `NavSectionMini`
+là API điều hướng chính thức và đã được trình bày ở trên. Các phần cấu thành nên
+chúng — `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`,
+`NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader` — được
+export để dự án có thể xây dựng cấu trúc điều hướng mà bốn preset trên chưa
+bao phủ. Chỉ dùng đến chúng trong trường hợp đó; các preset mặc định đã tích hợp sẵn
+hành vi hỗ trợ khả năng tiếp cận (accessibility).
 
-### Các mục khác {#elsewhere}
+### Ở các trang khác {#elsewhere}
 
-`Map`, `MapMarker`, `MapPointPicker` và `MapCoverageLayer` có trang riêng: [Bản đồ](./maps.md). Các trường nhập liệu `Field.*` nằm trong [Biểu mẫu](./forms.md).
+`Map`, `MapMarker`, `MapPointPicker` và `MapCoverageLayer` có trang tài liệu
+riêng: [Bản đồ](./maps.md). Các ô nhập liệu `Field.*` nằm trong [Biểu mẫu](./forms.md).
 
 ## Tài liệu nghiên cứu {#research-documents}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="vi" />
 
-`@omnitron-dev/prism/components/research` bổ sung luồng xử lý giữ nguyên mã nguồn từ Markdown → tài liệu định kiểu → React. Import `@omnitron-dev/prism/components/research/styles.css` một lần. Thành phần này hỗ trợ GFM, các anchor tiêu đề Unicode ổn định, khối chú thích (admonition), tab, KaTeX và sơ đồ Mermaid nghiêm ngặt. `parseResearchMarkdown(source, documentId)` trả về cây tài liệu, dàn ý tiêu đề và các thông báo chẩn đoán; thuộc tính của node vẫn giữ nguyên vị trí trong mã nguồn.
+`@omnitron-dev/prism/components/research` bổ sung luồng chuyển đổi bảo toàn mã nguồn từ Markdown → tài liệu có kiểu dữ liệu → React. Hãy import `@omnitron-dev/prism/components/research/styles.css` một lần. Gói này hỗ trợ GFM, anchor tiêu đề Unicode ổn định, khối chú thích (admonition), tab, KaTeX và sơ đồ Mermaid chuẩn nghiêm ngặt. `parseResearchMarkdown(source, documentId)` trả về cây tài liệu, mục lục tiêu đề và thông tin chẩn đoán; thuộc tính của node vẫn giữ nguyên vị trí trong mã nguồn.
 
 ```tsx
 import { ResearchDocument, defineResearchWidget } from '@omnitron-dev/prism/components/research';
@@ -1719,15 +1692,16 @@ const widgets = {
 <ResearchDocument source={markdown} documentId="paper-overview" widgets={widgets} contents />;
 ```
 
-Dùng `$...$` / `$$...$$` cho công thức toán, khối mã `mermaid` cho sơ đồ, và khối mã `prism` chứa `{"type":"quantity","version":1,"props":{"value":3}}` cho widget đã đăng ký. `:::note`, `:::warning`, và `:::tabs` kèm các `:::tab{label="..."}` lồng bên trong sử dụng cú pháp directive. Widget tùy chỉnh là các React component thông thường thuộc quyền sở hữu của host với kiểm tra prop theo phiên bản rõ ràng. Mã nguồn tài liệu không thể import JavaScript, đăng ký component hay cấp quyền truy cập. Các registry thuộc về từng tài liệu riêng lẻ, không phải trạng thái toàn tiến trình. `TipTapRenderer` cũng cung cấp `nodeRenderers` và `inheritRegisteredNodes`; các đăng ký toàn cục hiện có vẫn được hỗ trợ mặc định, trong khi `ResearchDocument` tắt tính năng kế thừa này.
+Dùng `$...$` / `$$...$$` cho công thức toán học, khối mã `mermaid` cho sơ đồ, và khối mã `prism` chứa `{"type":"quantity","version":1,"props":{"value":3}}` cho widget đã đăng ký. `:::note`, `:::warning`, và `:::tabs` lồng `:::tab{label="..."}` bên trong sử dụng cú pháp directive. Widget tùy chỉnh là các React component thông thường thuộc quyền sở hữu của host với cơ chế kiểm tra prop theo phiên bản rõ ràng. Mã nguồn không thể import JavaScript, đăng ký component hay cấp quyền truy cập. Registry thuộc về từng tài liệu riêng lẻ, không phải trạng thái toàn tiến trình. `TipTapRenderer` cũng cung cấp `nodeRenderers` và `inheritRegisteredNodes`; các đăng ký toàn cục hiện có vẫn được hỗ trợ theo mặc định, trong khi `ResearchDocument` tắt tính năng kế thừa này.
 
-Mã HTML thô và các cấu trúc không được hỗ trợ vẫn giữ trạng thái vô hiệu kèm chẩn đoán mã nguồn. Các trình vẽ sơ đồ không được hỗ trợ sẽ giữ nguyên mã nguồn; Pintora không bị diễn giải thành Mermaid. TeX chạy ở chế độ tắt `trust` và có giới hạn mở rộng/kích thước. Mã nguồn Mermaid không thể thay đổi cấu hình trình kết xuất; SVG được kết xuất ra sẽ được làm sạch (sanitize) và hiển thị như một ảnh SVG cô lập, bảo toàn các kiểu bố cục mà không chèn CSS do tài liệu kiểm soát vào trang. Các phần tử tương tác và liên kết bị loại bỏ; ranh giới ảnh của trình duyệt vô hiệu hóa script và tài nguyên bên ngoài. Các thay đổi giao diện (theme) được tuần tự hóa. Sơ đồ được căn giữa tối đa theo kích thước tự nhiên và thu nhỏ còn 75% trên màn hình hẹp trước khi cuộn ngang; các trình kết xuất tùy chỉnh có thể tái sử dụng `diagramMediaStyle(viewBox, fit)` và `useDiagramFontRevision(fontFamily)` từ `@omnitron-dev/prism/components/doc-layout`. Truyền `sourceProfile="docusaurus"` khi kết xuất nội dung sử dụng anchor tiêu đề `{#id}` tường minh và liên kết phân mảnh theo namespace. Đối với việc kết xuất tin nhắn riêng tư hoặc chưa được tin cậy, `Markdown` từ `@omnitron-dev/prism/components/content-renderer` hỗ trợ `embeddedMedia="text"` để hiển thị mô tả ảnh mà vẫn giữ các liên kết thông thường có thể nhấp được. Các giới hạn về mã nguồn/AST/khối/cạnh giới hạn đầu vào được chấp nhận, **không phải thời gian thực thi**: Mermaid chạy trên luồng chính của trình duyệt. Các widget do host sở hữu phải độc lập tuân thủ các chính sách về khả năng truy cập, tài nguyên, mạng và quyền hạn của host. Trình kết xuất này chỉ đảm nhiệm việc trình bày, không thực hiện kiểm tra chứng minh hay ngữ nghĩa chứng minh đặc thù theo miền. Host chịu trách nhiệm về danh tính phiên bản bất biến, xác minh digest, phân quyền và xuất bản. Các khối không xác định hoặc bị lỗi sẽ giữ nguyên mã nguồn thay vì giả mạo là đã xác minh thành công.
+HTML thô và các cấu trúc không được hỗ trợ sẽ ở trạng thái vô hiệu kèm theo chẩn đoán mã nguồn. Các công cụ vẽ sơ đồ không được hỗ trợ sẽ giữ nguyên mã nguồn gốc; Pintora không bị diễn giải thành Mermaid. TeX chạy với chế độ tắt trust và có giới hạn mở rộng/kích thước. Mã nguồn Mermaid không thể thay đổi cấu hình của trình kết xuất; SVG được kết xuất ra sẽ được làm sạch (sanitize) và hiển thị dưới dạng ảnh SVG cô lập, bảo toàn style bố cục mà không chèn CSS do tài liệu kiểm soát vào trang. Các phần tử tương tác và liên kết đều bị loại bỏ; ranh giới ảnh của trình duyệt vô hiệu hóa việc chạy script và tải tài nguyên bên ngoài. Các thay đổi giao diện (theme) được tuần tự hóa. Sơ đồ được căn giữa tối đa bằng kích thước tự nhiên và thu nhỏ xuống 75% trên màn hình hẹp trước khi cuộn ngang; trình kết xuất tùy chỉnh có thể tái sử dụng `diagramMediaStyle(viewBox, fit)` và `useDiagramFontRevision(fontFamily)` từ `@omnitron-dev/prism/components/doc-layout`. Truyền `sourceProfile="docusaurus"` khi kết xuất nội dung có sử dụng anchor tiêu đề `{#id}` tường minh và các liên kết phân mảnh có namespace. Để kết xuất thông điệp không đáng tin cậy hoặc riêng tư, `Markdown` từ `@omnitron-dev/prism/components/content-renderer` hỗ trợ `embeddedMedia="text"` để hiển thị mô tả hình ảnh mà vẫn giữ cho các liên kết thông thường có thể nhấp được. Các giới hạn về mã nguồn/AST/block/cạnh chỉ giới hạn đầu vào được chấp nhận, **không giới hạn thời gian thực thi**: Mermaid chạy trên luồng chính (main thread) của trình duyệt. Các widget do host sở hữu phải tự tuân thủ các chính sách về khả năng tiếp cận, tài nguyên, mạng và phân quyền của host. Trình kết xuất này chỉ phục vụ việc trình bày, không thực hiện kiểm tra chứng minh (proof checking) hay ngữ nghĩa chứng minh đặc thù theo miền. Host nắm quyền quản lý định danh phiên bản bất biến, xác minh digest, phân quyền và xuất bản. Các khối không xác định hoặc bị lỗi sẽ giữ nguyên mã nguồn thay vì giả mạo là đã xác minh thành công.
 
 ### `<ResearchEditor>` {#researcheditor}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="vi" />
 
-Trình soạn thảo khoa học theo hướng khối sử dụng Tiptap/ProseMirror và cùng hợp đồng Markdown, toán học, sơ đồ và widget như `ResearchDocument`.
+Trình soạn thảo khoa học hướng khối (block-oriented) sử dụng Tiptap/ProseMirror và tuân theo cùng
+hợp đồng Markdown, công thức toán học, sơ đồ và widget như `ResearchDocument`.
 
 ```tsx
 import { useRef, useState } from 'react';
@@ -1750,32 +1724,58 @@ function PaperEditor({ edition, source, save }) {
 }
 ```
 
-`initialSource` được thiết kế có chủ đích làm giá trị khởi tạo, không phải chuỗi được kiểm soát trên mỗi lần gõ phím. Hãy thay thế React `key` khi tải một ấn bản khác hoặc xử lý xung đột một cách tường minh. `onChange` nhận một `ResearchSnapshot` bất biến đồng bộ (`format`, `blocks`, `getSource()`); thao tác lưu không phải chờ cập nhật theo debounce. Hãy lưu trữ chuỗi Markdown trả về, không lưu JSON nội bộ của ProseMirror. Host chịu trách nhiệm về các phiên bản, phân quyền, yêu cầu lưu, xung đột và cộng tác.
+`initialSource` được thiết kế chỉ là giá trị khởi tạo ban đầu, không phải chuỗi được kiểm soát (controlled string) sau mỗi lần gõ phím. Hãy thay thế `key` của React khi tải một phiên bản khác hoặc khi đối chiếu xung đột một cách tường minh. `onChange` nhận vào một `ResearchSnapshot` bất biến đồng bộ (`format`, `blocks`, `getSource()`); thao tác lưu không cần chờ cập nhật debounce. Hãy lưu trữ chuỗi Markdown được trả về, không lưu JSON nội bộ của ProseMirror. Host chịu trách nhiệm quản lý các phiên bản (revision), phân quyền, yêu cầu lưu, xử lý xung đột và cộng tác.
 
 | Prop | Mục đích |
 | ---- | -------- |
-| `initialSource` | Markdown khởi tạo. Mã nguồn gốc được giữ nguyên cho các khối không thay đổi. |
-| `onChange` | Snapshot của giao dịch (transaction); giữ snapshot mới nhất trong một ref để tránh render lại toàn bộ ứng dụng. |
+| `initialSource` | Markdown ban đầu. Mã nguồn gốc được giữ lại cho các khối không thay đổi. |
+| `onChange` | Snapshot của transaction; hãy giữ snapshot mới nhất trong một ref để tránh render lại toàn bộ ứng dụng. |
 | `ref` | `getSnapshot()` và `focus()`. |
 | `readOnly` | Khóa cả các điều khiển lẫn bề mặt có thể chỉnh sửa. |
-| `maxSourceLength` | Giới hạn độ dài mã nguồn tính theo đơn vị mã UTF-16, bị chặn bởi giới hạn toàn cục của trình phân tích nghiên cứu. |
-| `labels`, `previewLabels` | Các nhãn điều khiển trình soạn thảo và nhãn xem trước khoa học dùng chung. |
-| `widgets` | Registry `ResearchWidgets` tường minh, có phạm vi cục bộ. |
+| `maxSourceLength` | Giới hạn độ dài mã nguồn tính theo đơn vị mã UTF-16, bị chặn trên bởi giới hạn toàn cục của bộ phân tích nghiên cứu. |
+| `labels`, `previewLabels` | Nhãn điều khiển trình soạn thảo và nhãn xem trước khoa học dùng chung. |
+| `widgets` | Registry `ResearchWidgets` tường minh và có phạm vi cục bộ. |
 | `insertions` | Các mẫu khối `{ id, label, source, keywords? }` bổ sung do host cung cấp. |
-| `blockControls` | Hiển thị một lề điều khiển khối theo ngữ cảnh (mặc định `true`). Các lệnh bàn phím vẫn khả dụng khi ẩn. |
-| `className`, `sx` | Tùy chỉnh giao diện tương thích với theme. |
+| `blockControls` | Hiển thị một thanh rãnh (gutter) ngữ cảnh cho khối (mặc định `true`). Các phím tắt vẫn khả dụng khi bị ẩn. |
+| `className`, `sx` | Tùy biến giao diện tương thích với theme. |
 
-Gõ `/` trong một đoạn văn trống để mở bảng chèn nhanh. Tiêu đề, danh sách, danh sách công việc, mã nguồn, công thức nội tuyến và bảng GFM thuần có cấu trúc cho phép chỉnh sửa. Công thức dạng khối, sơ đồ, widget đã đăng ký và cú pháp không được hỗ trợ sẽ giữ nguyên mã nguồn dưới dạng các khối nguyên tử (atomic block) kèm bản xem trước khoa học và hộp thoại xem mã nguồn. Lề ngữ cảnh cung cấp tính năng chèn và menu khối tại khối đang được di chuột qua hoặc chọn. Kéo tay cầm (grip) để sắp xếp lại; sử dụng menu trên thiết bị cảm ứng. Nhấn Ctrl/Command + Alt + Up/Down để di chuyển khối hiện tại mà không cần con trỏ chuột. Cả ba cách đều dùng chung các giao dịch ProseMirror dựa trên danh tính, từ chối các danh tính đã cũ và giữ nguyên con trỏ bên trong đoạn văn vừa di chuyển. Mỗi thao tác khối rời rạc là một bước hoàn tác độc lập, tách biệt với thao tác gõ liền kề. Nhãn `blockMenu` và `dragBlock` có thể bản địa hóa. Chỉ một lề điều khiển được mount cho toàn tài liệu; nội dung khoa học không bị sao chép sang một cây DOM có thể chỉnh sửa thứ hai. Các thao tác chỉnh sửa toàn bộ tài liệu và mã nguồn khối là các thao tác tường minh. Chuyển sang `readOnly` sẽ đóng các hộp thoại chỉnh sửa đang mở và khóa các lệnh giao dịch. Các ô gộp bảng (table span) không được hỗ trợ và các thao tác vượt ngân sách sẽ bị từ chối chứ không bị làm phẳng hay cắt bớt một cách âm thầm.
+Gõ `/` trong một đoạn văn trống để mở bảng chọn chèn khối. Tiêu đề, danh sách,
+danh sách tác vụ, khối mã, phương trình nội dòng và bảng GFM đơn giản có cấu trúc chỉnh sửa được.
+Phương trình dạng khối, sơ đồ, widget đã đăng ký và các cú pháp không được hỗ trợ sẽ giữ nguyên
+mã nguồn dưới dạng khối nguyên tử (atomic block) kèm bản xem trước khoa học và hộp thoại mã nguồn.
+Thanh rãnh ngữ cảnh cung cấp thao tác chèn và menu khối tại khối đang được trỏ chuột hoặc chọn.
+Kéo tay nắm để sắp xếp lại thứ tự; sử dụng menu trên thiết bị cảm ứng. Phím tắt Ctrl/Command +
+Alt + Lên/Xuống giúp di chuyển khối hiện tại mà không cần con trỏ chuột. Cả ba cách này đều dùng chung
+các transaction ProseMirror dựa trên định danh, từ chối các định danh đã cũ, và bảo toàn
+vị trí con trỏ bên trong đoạn văn được di chuyển. Mỗi thao tác khối rời rạc là một
+bước hoàn tác (undo) độc lập, tách biệt với việc gõ phím liền kề. Nhãn `blockMenu` và `dragBlock`
+có thể bản địa hóa. Chỉ một thanh rãnh duy nhất được mount cho toàn tài liệu; nội dung khoa học
+không bị sao chép vào một cây DOM có thể chỉnh sửa thứ hai. Việc chỉnh sửa toàn bộ tài liệu và mã nguồn khối
+là các thao tác tường minh. Chuyển sang `readOnly` sẽ đóng các hộp thoại đang mở
+và khóa các lệnh transaction. Các ô bảng gộp (table span) không được hỗ trợ và các thao tác vượt ngân sách sẽ bị từ chối,
+không bị làm phẳng hay cắt xén âm thầm.
 
-Các khối không bị chạm tới vẫn giữ nguyên ký tự xuống dòng và cú pháp gốc. Các khối được hỗ trợ sau khi chỉnh sửa sẽ được tuần tự hóa với cơ chế thoát ký tự (escaping) của Markdown. Đây **không phải** là cam kết bảo toàn chính xác từng byte sau mọi chỉnh sửa: việc truyền qua clipboard HTML có thể chuẩn hóa Markdown thông thường. Các phần tử nguyên tử công thức, mã nguồn khoa học mờ đục và định dạng được hỗ trợ đều được giữ nguyên. Liên kết kiểu tham chiếu, bảng căn lề và các cấu trúc chưa biết vẫn giữ dạng khối mã nguồn thay vì bị xấp xỉ gây mất dữ liệu. ID khối theo phiên không phải là ID xuất bản hoặc trích dẫn ổn định; hãy lưu danh tính ấn bản bất biến và bộ định vị mã nguồn trong mô hình dữ liệu của ứng dụng.
+Các khối không bị chạm tới sẽ giữ nguyên ký tự xuống dòng và cú pháp gốc. Các khối được hỗ trợ
+sau khi chỉnh sửa sẽ được tuần tự hóa với cơ chế thoát ký tự (escaping) của Markdown. Đây **không** phải là cam kết bảo toàn
+chính xác từng byte sau mọi lần chỉnh sửa: việc truyền qua clipboard HTML có thể chuẩn hóa lại
+Markdown thông thường. Các nguyên tử công thức (formula atom), mã nguồn khoa học mờ đục và định dạng được hỗ trợ
+vẫn được giữ lại. Liên kết kiểu tham chiếu, bảng căn lề và các cấu trúc chưa biết
+vẫn giữ nguyên là khối mã nguồn thay vì bị xấp xỉ hóa một cách phá hủy cấu trúc.
+ID khối theo phiên làm việc không phải là ID xuất bản hoặc trích dẫn ổn định; hãy lưu trữ
+định danh phiên bản bất biến và bộ định vị nguồn trong mô hình dữ liệu của ứng dụng.
 
-Các bản xem trước khoa học được kích hoạt khi ở gần khung nhìn (viewport). React không render lại tài liệu cha sau mỗi giao dịch; quá trình tuần tự hóa của các khối không đổi được lưu vào bộ nhớ đệm theo node ProseMirror bất biến. Quá trình tuần tự hóa và kiểm tra cấu trúc vẫn có chi phí tỷ lệ thuận với kích thước tài liệu, và các node view của React cũng có chi phí riêng. Hãy đo lường độ trễ đầu vào của trình duyệt tách biệt với quá trình phân tích cú pháp hoặc tuần tự hóa; không có cam kết nào về việc chỉnh sửa với thời gian hằng số hay kích thước tài liệu tùy ý.
+Các bản xem trước khoa học được kích hoạt khi ở gần vùng nhìn thấy (viewport). React không render lại
+tài liệu cha cho mỗi transaction; việc tuần tự hóa các khối không thay đổi
+được lưu cache theo node ProseMirror bất biến. Tuy nhiên, quá trình tuần tự hóa và kiểm tra cấu trúc
+vẫn có chi phí tỷ lệ thuận với kích thước tài liệu, và các React node view cũng tiêu tốn
+chi phí nhất định. Hãy đo độ trễ nhập liệu của trình duyệt tách biệt với quá trình phân tích cú pháp hay tuần tự hóa;
+không có đảm bảo nào về thời gian chỉnh sửa hằng số hay kích thước tài liệu tùy ý.
 
 ### `<KnowledgeGraph>` {#knowledgegraph}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="vi" />
 
-Một bề mặt React Flow có thể cấu hình cho các quan hệ tri thức có kiểu. Mô hình dữ liệu độc lập với tọa độ node của React Flow. Một quan hệ là một node hạng nhất với các lần xuất hiện đầu vào và đầu ra có thứ tự, có tên; nó không bị làm phẳng thành các cạnh từng cặp không liên quan.
+Bề mặt React Flow có thể cấu hình cho các quan hệ tri thức định kiểu. Mô hình dữ liệu độc lập với tọa độ nút của React Flow. Một quan hệ là một nút hạng nhất với các lần xuất hiện đầu vào và đầu ra có thứ tự, có tên; nó không bị làm phẳng thành các cạnh theo cặp không liên quan.
 
 ```tsx
 import { KnowledgeGraph } from '@omnitron-dev/prism/components/knowledge-graph';
@@ -1798,53 +1798,53 @@ const knowledge = {
   renderDetails={selection => <ObjectDetails selection={selection} />} />;
 ```
 
-Component này không chứng thực quan hệ. Ứng dụng chủ xác định liệu nó biểu diễn trích dẫn, giả thuyết, dẫn xuất hay một quan hệ khác. Các thành phần tham gia lặp lại ở các vai trò khác nhau được bảo toàn, và chu trình được phép tồn tại. Kiểm tra đầu vào từ chối các danh tính trùng lặp và tham chiếu treo. ID thực thể và ID quan hệ có không gian tên độc lập.
+Thành phần này không chứng thực quan hệ. Thành phần chủ xác định xem nó đại diện cho trích dẫn, giả thuyết, suy diễn hay một quan hệ khác. Các thành phần tham gia lặp lại ở các vai trò khác nhau được giữ nguyên, và chu trình được phép tồn tại. Kiểm tra đầu vào từ chối các danh tính trùng lặp và tham chiếu treo. ID thực thể và ID quan hệ có không gian tên độc lập.
 
 | Prop | Mục đích |
-| ---- | -------- |
-| `data` | `KnowledgeGraphData` với các thực thể và quan hệ. |
-| `visibleBudget` | Số node thực thể + quan hệ hiển thị tối đa; mặc định 300. |
-| `labels` | Các nhãn điều khiển, hướng dẫn và chẩn đoán đã được bản địa hóa. |
-| `onSelect` | Chọn thực thể hoặc quan hệ, bao gồm cả bỏ chọn. |
-| `layout` | Tọa độ do ứng dụng chủ cung cấp cho một `KnowledgeProjection`. |
-| `onLayoutChange` | Tọa độ hiển thị sau khi kéo thả; không phải là một biến đổi ngữ nghĩa của đồ thị. |
-| `renderDetails` | Trình kiểm tra của ứng dụng chủ cho đối tượng đang được chọn. |
+| ---- | ------- |
+| `data` | `KnowledgeGraphData` chứa các thực thể và quan hệ. |
+| `visibleBudget` | Số nút thực thể + quan hệ hiển thị tối đa; mặc định 300. |
+| `labels` | Các điều khiển, hướng dẫn và chẩn đoán đã được bản địa hóa. |
+| `onSelect` | Lựa chọn thực thể hoặc quan hệ, bao gồm cả xóa lựa chọn. |
+| `layout` | Tọa độ do thành phần chủ cung cấp cho một `KnowledgeProjection`. |
+| `onLayoutChange` | Tọa độ trực quan sau khi kéo; không phải là thay đổi đồ thị ngữ nghĩa. |
+| `renderDetails` | Trình kiểm tra của thành phần chủ cho đối tượng đã chọn. |
 | `height` | Chiều cao bản đồ, mặc định 560px. |
-| `edgeLabelGap` | Khoảng cách tối thiểu trong không gian canvas giữa các nhãn vai trò đã đo và các node; mặc định 8. |
-| `edgeLabelMaxWidth` | Chiều rộng nhãn tối đa trước khi xuống dòng, tính theo đơn vị canvas; mặc định 240. |
-| `className`, `sx` | Tạo kiểu và tích hợp theme. |
+| `edgeLabelGap` | Khoảng cách tối thiểu trong không gian canvas giữa nhãn vai trò đã đo và các nút; mặc định 8. |
+| `edgeLabelMaxWidth` | Chiều rộng nhãn tối đa trước khi xuống dòng, tính bằng đơn vị canvas; mặc định 240. |
+| `className`, `sx` | Định kiểu và tích hợp giao diện. |
 
-Chỉ mục có thể tìm kiếm và bản đồ dùng chung trạng thái chọn. Điều khiển mở rộng mở ra một không gian làm việc toàn màn hình hỗ trợ trợ năng, với hộp thoại lấy tên trợ năng từ tiêu đề đồ thị đang hiển thị (`aria-labelledby`) trong khi vẫn giữ nguyên lựa chọn và bố cục; nhấn Escape hoặc Thu gọn sẽ đóng hộp thoại và khôi phục tiêu điểm bàn phím về nút mở rộng (`labels.title`, `labels.expand` và `labels.collapse` bản địa hóa các điều khiển này). Các điều khiển chỉ mục hỗ trợ bàn phím và chế độ xem danh sách cung cấp phương án thay thế cho điều hướng không gian. Một vùng lân cận có giới hạn chỉ tiếp nhận một quan hệ khi đi kèm đầy đủ tất cả các điểm đầu cuối của nó. Giao diện người dùng báo cáo tường minh các quan hệ bị lược bỏ. Một đồ thị lớn bắt đầu bằng một chỉ mục để người dùng chọn vùng lân cận; một cạnh vắng mặt trên khung nhìn đó không có nghĩa là không có mối quan hệ. Chỉ truyền dữ liệu đã được cấp quyền: ngưỡng hiển thị này không phải là kiểm soát truy cập, giới hạn lưu trữ hay giải pháp thay thế cho phân trang phía máy chủ. Lưới mặc định là một bố cục khởi đầu tất định, không phải thứ tự nhân quả. Sử dụng `entityNodeId` và `relationNodeId` khi cung cấp tọa độ.
+Chỉ mục có thể tìm kiếm và bản đồ dùng chung lựa chọn. Điều khiển mở rộng mở ra một không gian làm việc toàn màn hình hỗ trợ trợ năng, trong đó hộp thoại lấy tên trợ năng từ tiêu đề đồ thị hiển thị (`aria-labelledby`) đồng thời giữ nguyên lựa chọn và bố cục; phím Escape hoặc Thu gọn đóng hộp thoại và khôi phục tiêu điểm bàn phím về nút mở rộng (`labels.title`, `labels.expand` và `labels.collapse` bản địa hóa các điều khiển này). Các điều khiển chỉ mục hỗ trợ điều hướng bằng bàn phím và chế độ xem danh sách cung cấp lựa chọn thay thế cho điều hướng không gian. Một vùng lân cận có giới hạn chỉ nạp một quan hệ cùng với tất cả các điểm đầu cuối của nó. Giao diện báo cáo tường minh các quan hệ bị lược bỏ. Một đồ thị lớn bắt đầu bằng một chỉ mục để người dùng chọn một vùng lân cận; việc thiếu một cạnh trên chế độ xem đó không đồng nghĩa với việc không có mối quan hệ. Chỉ truyền dữ liệu đã được cấp quyền: ngân sách hiển thị này không phải là cơ chế kiểm soát truy cập, giới hạn lưu trữ hay giải pháp thay thế cho phân trang phía máy chủ. Lưới mặc định là bố cục khởi đầu tất định, không phải thứ tự nhân quả. Sử dụng `entityNodeId` và `relationNodeId` khi cung cấp tọa độ.
 
-Các nhãn vai trò dùng chung một lớp bố trí có đo đạc. Mọi lần xuất hiện có thứ tự đều giữ nguyên toàn bộ văn bản và danh tính, bao gồm cả các thành phần tham gia lặp lại. Prism đo hộp nhãn được kết xuất, xuống dòng cho các vai trò dài và đặt các hộp tách biệt khỏi các nhãn và node khác. Các nhãn bị dịch chuyển sẽ có đường dẫn chấm nối tới trung điểm đường dẫn của chính nó. Vị trí đặt mang tính tất định đối với hình học đã đo; nó không khẳng định một bố cục tối thiểu toàn cục hay mã hóa mức độ ưu tiên ngữ nghĩa thông qua vị trí.
+Các nhãn vai trò dùng chung một lớp bố trí đã đo đạc. Mọi lần xuất hiện có thứ tự đều giữ nguyên toàn bộ văn bản và danh tính của nó, bao gồm cả các thành phần tham gia lặp lại. Prism đo khung nhãn đã kết xuất, xuống dòng cho các vai trò dài và đặt các khung tránh chồng lấn với các nhãn và nút khác. Các nhãn bị dịch chuyển có đường dẫn chấm nối tới trung điểm đường đi của chính chúng. Việc bố trí mang tính tất định đối với hình học đã đo; nó không khẳng định bố cục tối thiểu toàn cục hay mã hóa mức độ ưu tiên ngữ nghĩa thông qua vị trí.
 
-Component tính toán lại vị trí khi đường dẫn, văn bản, phông chữ hoặc kích thước node thay đổi. Thao tác kéo và thu phóng biến đổi trên cùng một hình học thế giới. Điều khiển vừa khung hình bao gồm cả các nhãn nằm ngoài giới hạn node; các chỉnh sửa tiếp theo vẫn giữ nguyên khung nhìn của người dùng. Tất cả các cạnh được tiếp nhận vẫn được mount để việc cắt tỉa khung nhìn không âm thầm loại bỏ vai trò hoặc làm thay đổi vị trí của chúng. `visibleBudget` vẫn giới hạn phép chiếu liên thuộc được tiếp nhận. Chọn một đường nối để kiểm tra quan hệ và danh sách cổng có thứ tự đầy đủ của nó; chỉ mục có thể tìm kiếm vẫn là phương án thay thế bằng bàn phím. Sử dụng `useKnowledgeNavigation` từ `@omnitron-dev/prism/components/knowledge-graph` để quản lý điều hướng vùng lân cận lồng nhau (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) mà vẫn bảo toàn tiêu điểm.
+Thành phần tính toán lại vị trí khi đường dẫn, văn bản, phông chữ hoặc kích thước nút thay đổi. Thao tác kéo và thu phóng biến đổi trên cùng một hình học không gian tổng thể. Điều khiển vừa khung hình bao gồm cả các nhãn nằm ngoài ranh giới nút; các chỉnh sửa tiếp theo vẫn giữ nguyên khung nhìn của người dùng. Mọi cạnh được nạp đều được giữ gắn kết để việc cắt tỉa theo khung nhìn không âm thầm loại bỏ các vai trò hoặc làm thay đổi vị trí của chúng. `visibleBudget` vẫn giới hạn phép chiếu liên thuộc được nạp. Chọn một đường để kiểm tra quan hệ và danh sách cổng có thứ tự đầy đủ của nó; chỉ mục có thể tìm kiếm vẫn là lựa chọn thay thế bằng bàn phím. Sử dụng `useKnowledgeNavigation` từ `@omnitron-dev/prism/components/knowledge-graph` để quản lý điều hướng vùng lân cận lồng nhau (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) mà vẫn bảo toàn tiêu điểm.
 
 ### Lựa chọn engine và phạm vi {#engine-choices-and-scope}
 
-Trình soạn thảo khoa học mở rộng ngăn xếp Tiptap/ProseMirror hiện có, tránh tạo ra một mô hình tài liệu thứ hai không tương thích. BlockNote cung cấp trải nghiệm khối làm sẵn trên ProseMirror; Lexical cung cấp một hệ thống trạng thái trình soạn thảo và plugin khác; Slate/Plate, Milkdown, Editor.js và Quill đưa ra các hợp đồng tích hợp khác nhau. Không có giải pháp nào mặc nhiên nhanh hơn cho khối lượng công việc này. Hướng đi được chọn giữ thiết kế MUI thuộc quyền sở hữu của ứng dụng chủ trong Prism, khả năng bảo toàn Markdown và kết xuất khoa học dưới cùng một hợp đồng. [Hướng dẫn hiệu năng](https://tiptap.dev/docs/guides/performance) của Tiptap đã định hướng cho cơ chế đăng ký transaction và kết xuất React cô lập.
+Trình soạn thảo khoa học mở rộng ngăn xếp Tiptap/ProseMirror hiện có, tránh tạo ra một mô hình tài liệu thứ hai không tương thích. BlockNote cung cấp trải nghiệm khối dựng sẵn trên ProseMirror; Lexical cung cấp một hệ thống trạng thái trình soạn thảo và plugin khác; Slate/Plate, Milkdown, Editor.js và Quill đưa ra các hợp đồng tích hợp khác nhau. Không có giải pháp nào tự động nhanh hơn cho khối lượng công việc này. Hướng đi được chọn giữ thiết kế MUI thuộc sở hữu của thành phần chủ trong Prism, việc bảo toàn Markdown và kết xuất khoa học dưới cùng một hợp đồng. [Hướng dẫn hiệu năng](https://tiptap.dev/docs/guides/performance) của Tiptap đã định hướng cho cơ chế đăng ký transaction và kết xuất React cô lập.
 
-React Flow được sử dụng cho các sơ đồ quan hệ tương tác có thể kiểm tra chi tiết. [Hướng dẫn hiệu năng](https://reactflow.dev/learn/advanced-use/performance) của thư viện này định hướng cho các node component ổn định, các phép chiếu được memoize và các khung nhìn có giới hạn. Các trình kết xuất Canvas hoặc WebGL như Cytoscape hoặc Sigma vẫn là những lựa chọn khả thi ở cấp ứng dụng chủ cho cái nhìn tổng quan gộp sau khi đo đạc quy mô thực tế. Component hiện tại không phải là một canvas hàng triệu node không giới hạn hay một engine suy luận ngữ nghĩa. Cả hai component đều hỗ trợ nhãn, dữ liệu, chính sách và sổ đăng ký mở rộng do ứng dụng sở hữu; không component nào yêu cầu một backend miền cụ thể.
+React Flow được sử dụng cho các sơ đồ quan hệ tương tác có thể kiểm tra. [Hướng dẫn hiệu năng](https://reactflow.dev/learn/advanced-use/performance) của nó định hướng cho các thành phần nút ổn định, các phép chiếu được ghi nhớ (memoized) và các chế độ xem có giới hạn. Các trình kết xuất Canvas hoặc WebGL như Cytoscape hoặc Sigma vẫn là các lựa chọn khả thi ở cấp ứng dụng chủ cho chế độ xem tổng hợp sau khi đo đạc quy mô thực tế. Thành phần hiện tại không phải là một canvas triệu nút không giới hạn hay một bộ máy suy luận ngữ nghĩa. Cả hai thành phần đều hỗ trợ nhãn, dữ liệu, chính sách và registry mở rộng thuộc sở hữu của ứng dụng; không thành phần nào yêu cầu một backend miền cụ thể.
 
-Trình soạn thảo nghiên cứu của Prism là một giao diện được triển khai độc lập trên lõi mở Tiptap/ProseMirror. Nó không bao gồm mẫu Tiptap Notion trả phí. Kiểu tương tác theo khối không phải là một định dạng lưu trữ hay một mô hình chứng minh. Cộng tác thời gian thực, danh tính khối bền vững, bản nháp ngoại tuyến, các lệnh ngữ nghĩa đặc thù miền và kiểm tra chứng minh đều đòi hỏi các giao thức tường minh từ ứng dụng chủ và không được ngầm hiểu từ các điều khiển khối. Bộ kiểm thử chấp nhận trên trình duyệt bao quát thao tác kéo thực tế, di chuyển bằng bàn phím, bố cục tối hẹp, trợ năng và ảnh chụp nguồn tuần tự hóa chính xác. Một mẫu gõ 2000 khối riêng biệt ghi lại thời gian từ beforeinput đến animation frame; đây là các phép đo chẩn đoán cục bộ, không phải chỉ số INP thực địa hay tuyên bố trình soạn thảo nhanh nhất.
+Trình soạn thảo nghiên cứu Prism là một giao diện được triển khai độc lập trên lõi mở Tiptap/ProseMirror. Nó không bao gồm mẫu Tiptap Notion trả phí. Kiểu tương tác khối không phải là định dạng lưu trữ hay mô hình chứng minh. Cộng tác thời gian thực, danh tính khối bền vững, bản nháp ngoại tuyến, các lệnh ngữ nghĩa đặc thù miền và kiểm tra chứng minh đều yêu cầu các giao thức tường minh của ứng dụng chủ và không được ngầm định bởi các điều khiển khối. Bộ kiểm thử chấp nhận trên trình duyệt bao quát thao tác kéo thực tế, di chuyển bằng bàn phím, bố cục tối hẹp, trợ năng và các ảnh chụp nguồn tuần tự hóa chính xác. Một mẫu gõ 2000 khối riêng biệt ghi lại thời gian beforeinput-to-animation-frame; đây là các phép đo chẩn đoán cục bộ, không phải chỉ số INP thực địa hay tuyên bố trình soạn thảo nhanh nhất.
 
-### Các component được export bổ sung {#additional-exported-components}
+### Các thành phần xuất bổ sung {#additional-exported-components}
 
-| Component / helper | Điểm truy cập | Mục đích |
+| Thành phần / trình trợ giúp | Điểm vào | Mục đích |
 | --- | --- | --- |
-| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Bộ chọn emoji có thể tìm kiếm (tập dữ liệu ~80 kB gz; import qua subpath riêng để giới hạn phạm vi theo route) |
-| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Thanh phân trang dùng con trỏ mờ hỗ trợ trợ năng (`first`, `previous`, `next`, `pending`, `labels`, `status`) với khả năng bảo toàn tiêu điểm |
-| `<Rail>` | `@omnitron-dev/prism/components` | Thanh cuộn ngang các mục dạng scroll-snap bằng CSS với `itemWidth` đáp ứng và mũi tên cuộn nhận biết di chuột |
-| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Chip trạng thái đếm ngược nhận biết locale, chuyển đổi qua `later` → `soon` → `urgent` → `overdue` kèm tooltip `<time>` |
+| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Bộ chọn emoji có thể tìm kiếm (tập dữ liệu ~80 kB gz; nhập qua đường dẫn con riêng để giới hạn theo tuyến) |
+| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Thanh phân trang con trỏ mờ hỗ trợ trợ năng (`first`, `previous`, `next`, `pending`, `labels`, `status`) có bảo toàn tiêu điểm |
+| `<Rail>` | `@omnitron-dev/prism/components` | Thanh cuộn mục ngang bám cuộn CSS với `itemWidth` đáp ứng và các mũi tên cuộn nhận biết di chuột |
+| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Chip trạng thái đếm ngược nhận biết ngôn ngữ chuyển tiếp qua `later` → `soon` → `urgent` → `overdue` kèm chú giải công cụ `<time>` |
 | `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Vị trí đặt `tile`/`banner`/`compact` có thể thu gọn với trạng thái tải bảo toàn bố cục |
-| `useAccordion` | `@omnitron-dev/prism/components` | Helper trạng thái accordion có kiểm soát / không kiểm soát |
-| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Bộ kích hoạt boundary mệnh lệnh và các helper phân tích khung ngăn xếp |
-| `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Plugin spoiler Markdown và các helper chuyển đổi HTML↔Markdown |
-| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Các thành phần cơ bản và phần mở rộng thanh công cụ TipTap có thể tùy chỉnh |
+| `useAccordion` | `@omnitron-dev/prism/components` | Trình trợ giúp trạng thái accordion có kiểm soát/không kiểm soát |
+| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Trình kích hoạt ranh giới lỗi mệnh lệnh và các trình trợ giúp phân tích stack frame |
+| `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Plugin spoiler Markdown và các trình trợ giúp chuyển đổi HTML↔Markdown |
+| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Các thành phần gốc và tiện ích mở rộng thanh công cụ TipTap có thể tùy chỉnh |
 
-## Import component chọn lọc {#opt-in-component-imports}
+## Nhập thành phần theo lựa chọn {#opt-in-component-imports}
 
-Console import các component của mình thông qua các điểm truy cập gói chuyên biệt. Mỗi điểm truy cập đều có cả mã JavaScript và tệp khai báo kiểu trong bản dựng đã xuất bản, nhờ đó các ứng dụng có thể sử dụng điều hướng, phản hồi và bảng dữ liệu mà không cần tải bản đồ hay trình soạn thảo văn bản đa dạng thức.
+Console nhập các thành phần của mình thông qua các điểm vào gói chuyên biệt. Mỗi điểm vào đều có cả mã JavaScript và tệp khai báo trong bản dựng đã phát hành, nhờ đó các ứng dụng có thể sử dụng điều hướng, phản hồi và bảng dữ liệu mà không cần tải bản đồ hay trình soạn thảo văn bản đa dạng thức.
 
 ```tsx
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
@@ -1853,16 +1853,16 @@ import { LoadingScreen } from '@omnitron-dev/prism/components/loading-screen';
 import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 ```
 
-Các nhóm component sau có thể được import độc lập:
+Các nhóm thành phần sau đây có thể được nhập độc lập:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs` (cùng các subpath stylesheet `*/styles.css` chuyên biệt cho `chart`, `content-renderer`, `knowledge-graph`, `map`, `research` và `research-editor`).
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs` (cùng các đường dẫn con stylesheet `*/styles.css` chuyên dụng cho `chart`, `content-renderer`, `knowledge-graph`, `map`, `research` và `research-editor`).
 
-Sử dụng `@omnitron-dev/prism/core` cho `PrismProvider` và các hook cốt lõi của nó, `@omnitron-dev/prism/ui` cho các thành phần cơ bản MUI v9 gọn nhẹ và `PrismDatePicker`, `@omnitron-dev/prism/layouts` cho việc kết hợp bố cục, `@omnitron-dev/prism/state` cho các store và `@omnitron-dev/prism/netron` cho RPC và auth guard. Barrel gốc vẫn tương thích, nhưng việc import chọn lọc giúp bên tiêu thụ kiểm soát chặt chẽ hơn đồ thị phụ thuộc của mình.
+Sử dụng `@omnitron-dev/prism/core` cho `PrismProvider` và các hook cốt lõi của nó, `@omnitron-dev/prism/ui` cho các thành phần gốc MUI v9 gọn nhẹ và `PrismDatePicker`, `@omnitron-dev/prism/layouts` để kết hợp bố cục, `@omnitron-dev/prism/state` cho các store và `@omnitron-dev/prism/netron` cho RPC và auth guard. Điểm xuất gốc (root barrel) vẫn giữ tính tương thích, nhưng việc nhập theo lựa chọn giúp bên sử dụng kiểm soát chặt chẽ hơn đồ thị phụ thuộc của mình.
 
 ## Xem thêm {#see-also}
 
-- [Các khối](./blocks.md) — các tổ hợp toàn trang được xây dựng từ component
-- [Bố cục](./layouts.md) — các component khung vỏ
-- [Biểu mẫu](./forms.md) — `<Field>` + biểu mẫu điều khiển bởi schema
+- [Khối giao diện](./blocks.md) — các tổ hợp toàn trang được xây dựng từ các thành phần
+- [Bố cục](./layouts.md) — các thành phần khung vỏ
+- [Biểu mẫu](./forms.md) — `<Field>` + biểu mẫu điều khiển theo schema
 - [Danh mục hook](./hooks-catalog.md) — toàn bộ 55 React hook
-- [Chủ đề](./theme.md) — màu sắc, kiểu chữ, chế độ tối
+- [Giao diện](./theme.md) — màu sắc, kiểu chữ, chế độ tối

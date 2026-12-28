@@ -3,15 +3,15 @@ sidebar_position: 8
 id: "tr/titan/di/circular-dependencies"
 slug: "/tr/docs/titan/di/circular-dependencies"
 title: "Döngüsel Bağımlılıklar"
-description: "DI grafiğindeki döngüleri tespit edin, tanılayın ve kırın."
+description: "DI grafiğindeki döngüleri tespit edin, teşhis edin ve kırın."
 locale: "tr"
 canonicalId: "titan/di/circular-dependencies"
-canonicalSha256: "00a038a7791a49a1"
+canonicalSha256: "4b3ec005aa876c7d"
 ---
 
 # Döngüsel Bağımlılıklar {#circular-dependencies}
 
-Döngüsel bağımlılık, yapıcı (constructor) grafiğindeki bir döngüdür: A'nın yapıcısı B'ye, B'nin yapıcısı ise A'ya ihtiyaç duyar. Konteyner, diğeri zaten oluşturulmadan ikisinden birini oluşturamaz. Nexus bunu tespit eder ve `CircularDependencyError` fırlatır.
+Döngüsel bağımlılık, kurucu (constructor) grafiğindeki bir döngüdür: A'nın kurucusu B'ye ihtiyaç duyar, B'nin kurucusu A'ya ihtiyaç duyar. Konteyner, biri önceden oluşturulmadan diğerini oluşturamaz. Nexus bunu tespit eder ve `CircularDependencyError` fırlatır.
 
 ```typescript
 import { CircularDependencyError, forwardRef } from '@omnitron-dev/titan/nexus';
@@ -25,21 +25,26 @@ CircularDependencyError: Circular dependency detected: UsersService
   UsersService -> SessionService -> AuthService -> UsersService
 ```
 
-Mesaj (Nexus'un eyleme geçirilebilir hata biçimlendiricisi tarafından oluşturulur), döngüdeki her düğümü sırasıyla adlandırır ve çözümleri listeler: ortak bir servis çıkarın, tembel enjeksiyon (lazy injection) kullanın, özellik enjeksiyonuna (property injection) geçin veya `forwardRef()` kullanın.
+Mesaj (Nexus'un eyleme dönük hata biçimlendiricisi tarafından oluşturulur), döngüdeki her düğümü sırasıyla adlandırır ve çözüm önerilerini listeler — paylaşılan bir servis çıkarın, tembel enjeksiyon (lazy injection) kullanın, özellik enjeksiyonuna (property injection) geçin veya `forwardRef()` kullanın.
 
-## Döngüler neden sorunludur {#why-cycles-are-bad}
+## Döngüler neden kötüdür {#why-cycles-are-bad}
 
-"Konteynerin işini yapamamasının" ötesinde:
+"Konteyner işini yapamaz" durumunun ötesinde:
 
-- **Oluşturma sırası tanımsızdır.** Hem A hem de B bir sırayla oluşturulabilseydi bile, bu sıra çalışma zamanı semantiğine sızardı. Testler bir sırada geçer, diğer sırada başarısız olur.
-- **Yeniden düzenleme (refactoring) kırılgandır.** Bir metot A'dan B'ye taşınır ve döngü aniden kapanır. Derleme bozulur ve kimse nedenini bilemez.
-- **Mimari koku (architectural smell).** Karşılıklı olarak birbirine bağımlı iki modülün genellikle her ikisinin de bilmesi gereken ortak bir kavramı vardır. Bunu dışarı çıkarmak neredeyse her zaman doğru hamledir.
+- **Oluşturma sırası tanımsızdır.** Hem A hem de B bir sırayla
+  oluşturulabilseydi, bu sıra çalışma zamanı semantiğine sızardı.
+  Testler bir sırada geçerken başka bir sırada başarısız olurdu.
+- **Yeniden düzenleme (refactoring) kırılgandır.** Bir metot A'dan B'ye taşınır ve
+  döngü aniden kapanır. Derleme bozulur ve kimse nedenini bilmez.
+- **Mimari koku (architectural smell).** Birbirine karşılıklı olarak bağımlı
+  iki modül, genellikle her ikisinin de bilmesi gereken paylaşılan bir
+  kavrama sahiptir. Bunu ayırmak neredeyse her zaman doğru adımdır.
 
-## Döngü kırmanın üç yolu {#three-ways-to-break-a-cycle}
+## Döngüyü kırmanın üç yolu {#three-ways-to-break-a-cycle}
 
-### 1. Ortak kavramı ayırın {#1-extract-the-shared-concept}
+### 1. Paylaşılan kavramı ayırın {#1-extract-the-shared-concept}
 
-Çoğu döngü, kendi modülü olması gereken üçüncü bir kavramı gizler.
+Çoğu döngü, kendi başına bir modül olması gereken üçüncü bir kavramı gizler.
 
 ```typescript
 // Before — cycle:
@@ -54,11 +59,14 @@ class AuthService  { constructor(private dir: UsersDirectory) {} }
 // Now AuthService no longer depends on UsersService.
 ```
 
-Bu en temiz çözümdür. Üçüncü kavram genellikle alanın bir "directory", "registry", "context" veya "core" yapısıdır.
+En temiz çözüm budur. Üçüncü kavram genellikle alanın (domain) bir
+"dizini" (directory), "kayıt defteri" (registry), "bağlamı" (context) veya
+"çekirdeğidir" (core).
 
 ### 2. Bağımlılığı tersine çevirin {#2-invert-the-dependency}
 
-A ve B çalışma zamanında gerçekten birbirine ihtiyaç duyuyorsa, yapıcı bağımlılığının tek yöne akacağı şekilde yeniden yapılandırın:
+A ve B çalışma zamanında gerçekten birbirine ihtiyaç duyuyorsa, kurucu
+bağımlılığı tek yönde ilerleyecek şekilde yeniden yapılandırın:
 
 ```typescript
 // Before:
@@ -80,39 +88,51 @@ class B {
 }
 ```
 
-### 3. `forwardRef` ile tembel (lazy) çözümleme {#3-lazy-resolution-with-forwardref}
+### 3. `@Lazy` veya `resolveLazy` ile tembel çözümleme {#3-lazy-resolution-with-forwardref}
 
-`forwardRef`, referans çözümlemesini ilk kullanıma kadar erteleyerek oluşturma zamanındaki döngüyü kırar:
+Sağlayıcı çözümlemesini ilk özellik erişimine ertelemek için
+`@omnitron-dev/titan/decorators` içindeki `@Lazy(() => Token)` **özellik
+dekoratörünü** (veya `container.resolveLazy(token)`) kullanın:
 
 ```typescript
-import { forwardRef } from '@omnitron-dev/titan/nexus';
-import { Inject } from '@omnitron-dev/titan';
+import { Lazy } from '@omnitron-dev/titan/decorators';
 
 class UsersService {
-  constructor(
-    @Inject(forwardRef(() => AuthService)) private auth: AuthService,
-  ) {}
+  @Lazy(() => AuthService)
+  private auth!: AuthService;
 }
 ```
 
-Konteyner `AuthService`'i `UsersService` oluşturulduğunda değil, alana ilk *erişildiğinde* çözümler. Bunu ölçülü kullanın — bağlantıları gizler; kodu gelecekte okuyacak kişiler grafiği izlemekte zorlanacaktır.
+> **`forwardRef()` yalnızca modül `imports` alanı içindir.** Nexus'ta
+> `forwardRef(() => OtherModule)` ok fonksiyonunun (arrow function) kendisini
+> döndürür ve yalnızca `@Module({ imports: [...] })` içindeki modül yükleyici
+> tarafından açılır. `forwardRef(() => AuthService)` ifadesini `@Inject(...)`
+> dekoratörüne geçirmek, ok fonksiyonunu doğrudan bir DI belirteci (token)
+> olarak kaydeder ve çalışma zamanında `DependencyNotFoundError` hatasıyla
+> başarısız olur. Sağlayıcı döngüleri için bunun yerine bir özellik üzerinde
+> `@Lazy(() => AuthService)` veya (`createLazyToken` ile eşleştirilmiş)
+> `container.resolveLazy(token)` kullanın.
 
-Tembel belirteçler (`createLazyToken`) aynı amaca farklı bir API ile hizmet eder.
+Tembel çözümlemeyi ölçülü kullanın — bağlantıları gizler ve bağımlılık
+grafiğini takip etmeyi, paylaşılan bir servis çıkarmaya kıyasla daha zor
+hale getirir.
 
 ## Modüller arası döngüler ve sağlayıcılar arası döngüler {#cycles-between-modules-vs-cycles-between-providers}
 
-| Hata | Nerede | Tespit |
-| --- | --- | --- |
-| Modül içe aktarma döngüsü | `@Module({ imports: [...] })` | Modül keşfi (başlatma zamanı) |
-| Sağlayıcı yapıcı döngüsü | Yapıcı (constructor) imzaları | Konteyner grafik analizi |
+| Hata                         | Konum                          | Tespit                                 |
+| ---------------------------- | ------------------------------ | -------------------------------------- |
+| Modül içe aktarma döngüsü    | `@Module({ imports: [...] })`  | Modül keşfi (başlatma zamanı)          |
+| Sağlayıcı kurucu döngüsü     | Kurucu imzaları                | Konteyner grafik analizi               |
 
-Her ikisi de başlatma (boot) sırasında hata fırlatır. Her ikisi de döngüyü adlandırır. Her ikisi de aynı üç çözüme sahiptir.
+Her ikisi de başlatma sırasında hata fırlatır. Her ikisi de döngüyü adlandırır.
+Her ikisinin de aynı üç çözümü vardır.
 
 ## Tasarımda döngülerden kaçınma {#avoiding-cycles-in-design}
 
 ### Modüllerinizi katmanlara ayırın {#layer-your-modules}
 
-Modülleri katmanlara göre sıralayın: çekirdek (alan bağımlılığı yok), alan (çekirdeğe bağımlı), özellik (alana bağımlı). Bir döngü, katman ihlali anlamına gelir.
+Modülleri katmanlara ayırın: çekirdek (alan bağımlılığı yok), alan (çekirdeğe
+bağımlı), özellik (alana bağımlı). Bir döngü, katman ihlaline işaret eder.
 
 | Katman | Örnek modüller | Bağımlılık yönü |
 | --- | --- | --- |
@@ -120,12 +140,16 @@ Modülleri katmanlara göre sıralayın: çekirdek (alan bağımlılığı yok),
 | Alan (Domain) | `AuthModule` | Çekirdek |
 | Çekirdek (Core) | `LoggerModule`, `ConfigModule`, `DatabaseModule` | Paylaşılan altyapı |
 
-Alt katmanlar üst katmanlar tarafından içe aktarılabilir, tersi asla olmamalıdır.
+Alt katmanlar üst katmanlar tarafından içe aktarılabilir; tersi asla geçerli değildir.
 
-### Alan tiplerini kendi modülünde tutun {#domain-types-in-their-own-module}
+### Alan tiplerini kendi modüllerinde tutun {#domain-types-in-their-own-module}
 
-Hem `UsersModule` hem de `OrdersModule` bir `User` tipine ihtiyaç duyuyorsa, bu tipi bir `UsersTypesModule` içine (veya sağlayıcı değil yalnızca tipleri dışa aktaran paylaşılan bir `domain/users.types` dosyasına) koyun. Her iki modül de implementasyona bağımlı olmadan tipleri içe aktarır.
+Hem `UsersModule` hem de `OrdersModule` bir `User` tipine ihtiyaç duyuyorsa,
+bu tipi bir `UsersTypesModule` içine (veya sağlayıcı dışa aktarmadan yalnızca
+tipleri dışa aktaran paylaşılan bir `domain/users.types` dosyasına) koyun. Her
+iki modül de uygulamaya bağımlı olmadan tipleri içe aktarır.
 
-## Büyük bir grafikte döngü tanılama {#diagnosing-a-cycle-in-a-large-graph}
+## Büyük bir grafikte döngüyü teşhis etme {#diagnosing-a-cycle-in-a-large-graph}
 
-Döngü yolu uzun olduğunda, tam konteyner grafiğini oluşturmak ve döngüyü görsel olarak bulmak için [DevTools](./devtools.md) kullanın.
+Döngü yolu uzun olduğunda, tam konteyner grafiğini oluşturmak ve döngüyü
+görsel olarak bulmak için [DevTools](./devtools.md) aracını kullanın.

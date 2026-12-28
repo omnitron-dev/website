@@ -119,6 +119,7 @@ Public Titan entry points include the following.
 | `@omnitron-dev/titan/module/logger` | `LoggerModule` (built-in) |
 | `@omnitron-dev/titan/module/rls` | RLS decorators |
 | `@omnitron-dev/titan/errors` | `Errors` factories + `TitanError` |
+| `@omnitron-dev/titan/diagnostics` | Runtime diagnostic snapshots and inspection helpers |
 | `@omnitron-dev/titan/types` | Public type-only exports |
 | `@omnitron-dev/titan/utils` | Internal utilities |
 | `@omnitron-dev/titan/tracing` | OpenTelemetry-style tracing primitives |
@@ -177,10 +178,15 @@ Subpaths:
 
 | Subpath | Contains |
 | ------- | -------- |
-| `@omnitron-dev/netron-browser` | Root — `createClient`, plus `AuthenticationClient`, token storage and transports |
+| `@omnitron-dev/netron-browser` | Root — `createClient`, `watchAuthScope`, `AuthenticationClient`, token storage and transports |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
-| `@omnitron-dev/netron-browser/middleware` | All built-in middleware |
-| `@omnitron-dev/netron-browser/errors` | Typed error hierarchy |
+| `@omnitron-dev/netron-browser/client/http` | `HttpClient` standalone HTTP transport client |
+| `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` standalone WebSocket transport client |
+| `@omnitron-dev/netron-browser/middleware` | All built-in middleware and `errorStatus` |
+| `@omnitron-dev/netron-browser/errors` | Typed error hierarchy (`RefusalError`, `NetronError`, `TitanError`, `ErrorCode`) |
+| `@omnitron-dev/netron-browser/packet` | Wire packet encoders/decoders and types |
+| `@omnitron-dev/netron-browser/types` | Client, auth, transport and multi-backend TypeScript types |
+| `@omnitron-dev/netron-browser/utils` | Browser client helpers |
 
 → Full reference: [netron-browser](../frontend/netron/browser.md).
 

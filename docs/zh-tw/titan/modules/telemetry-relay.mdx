@@ -5,7 +5,7 @@ title: "Titan 遙測中繼（titan-telemetry-relay）"
 description: "緩衝遙測資料並轉送至已設定的彙總器，同時支援從中斷的傳送中復原。"
 locale: "zh-tw"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "623354ba172de94c"
+canonicalSha256: "353c4416d9ede7d8"
 ---
 
 # Titan 遙測中繼（titan-telemetry-relay） {#titan-telemetry-relay}
@@ -235,6 +235,8 @@ NDJSON — 每行一筆遙測項目：
 {
   nodeId:               string;
   role:                 'producer' | 'aggregator' | 'both';
+  started:              boolean;
+  destination:          'transport' | 'aggregator' | 'none';
   buffer:               { size, totalPushed, totalDropped, totalFlushed };
   wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
   totalEmitted:         number;

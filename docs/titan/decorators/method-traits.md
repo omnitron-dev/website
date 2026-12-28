@@ -13,17 +13,24 @@ Most methods have one trait or none; some methods stack several.
 
 ## Two ways to express the same thing {#two-ways-to-express-the-same-thing}
 
-`@Public(options)` accepts the same configuration that `@Auth`,
-`@RateLimit`, `@Cache`, and `@Audit` set individually. The two styles
-are equivalent.
+`@Public(options)` accepts the same metadata that `@Auth`, `@RateLimit`, and
+`@Cache` set individually (there is no `@Audit` decorator; `audit` and
+`prefetch` exist only as metadata keys inside `@Public(options)`).
+
+> **Runtime enforcement note:** Netron enforces `@Auth` / `@Public({ auth })`,
+> `transports`, `readonly`, and `holds` during dispatch. `@RateLimit`, `@Cache`,
+> `audit`, and `prefetch` from `@omnitron-dev/titan/decorators` only store
+> Reflect metadata — Netron does **not** enforce rate limits or response caching
+> from them. Enforce rate limits via `TransportRequestLimiter`, HTTP middleware,
+> or `@omnitron-dev/titan-ratelimit`, and use `@omnitron-dev/titan-cache` for
+> shared caching.
 
 ### Inline (single decorator): {#inline-single-decorator}
 
 ```typescript
 @Public({
-  auth:      { roles: ['admin'] },
-  rateLimit: { limit: 10, window: 60_000 },
-  cache:     { ttl: 30_000 },
+  auth:       { roles: ['admin'] },
+  transports: ['http', 'ws'],
 })
 async dangerousOp(input: Input) { /* … */ }
 ```
@@ -31,10 +38,8 @@ async dangerousOp(input: Input) { /* … */ }
 ### Composed (stacked decorators): {#composed-stacked-decorators}
 
 ```typescript
-@Public()
+@Public({ transports: ['http', 'ws'] })
 @Auth({ roles: ['admin'] })
-@RateLimit({ limit: 10, window: 60_000 })
-@Cache({ ttl: 30_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
@@ -43,51 +48,51 @@ and groups easily.
 
 ## The order rule (when composing) {#the-order-rule-when-composing}
 
-Decorators evaluate **outside-in** at declaration; they execute
-**inside-out** at call time.
+Metadata decorators (`@Public`, `@Auth`, `@Validate`, `@RateLimit`, `@Cache`)
+only call `Reflect.defineMetadata(...)` — reordering them does **not** change
+call-time execution order, which is controlled by Netron's fixed request
+pipeline (transport admission → authentication/authorization → validation →
+method invocation).
+
+Wrapping interceptors (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`,
+`@Monitor`, `@Deprecated`, and custom `createMethodInterceptor` decorators)
+replace `descriptor.value`: TypeScript applies decorators bottom-up, so the
+outermost wrapper runs **first** on call entry and **last** on return.
 
 ```typescript
-@Public()                                              //  ← outer, processes last
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, processes first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })                // wrapper: outermost enters first
+@Retry({ attempts: 2, delay: 100 })    // wrapper: runs inside Timeout
 async dangerousOp(input: Input) { /* … */ }
 ```
-
-`@Validate` runs first, then `@RateLimit`, then `@Auth`, then `@Public`
-finalises the dispatch. The runtime order is critical for stacks like
-"validate before rate-limit" so malformed requests don't consume rate
-budget.
 
 ## Common stacks {#common-stacks}
 
 ### Public read endpoint {#public-read-endpoint}
 
 ```typescript
-@Public({
-  cache:     { ttl: 30_000 },
-  rateLimit: { limit: 100, window: 60_000 },
-})
+@Public()
 @Validate({ input: IdSchema })
-async findById(id: string) { /* … */ }
+async findById(id: string) {
+  return this.cache.getOrSet(`user:${id}`, () => this.repo.findById(id), 30_000);
+}
 ```
-
-- Cache outermost — cache hits skip everything else.
-- Rate-limit before validation.
 
 ### Authenticated write endpoint {#authenticated-write-endpoint}
 
 ```typescript
 @Public({
-  auth:      { scopes: ['orders:write'] },
-  rateLimit: { limit: 10, window: 60_000 },
+  auth: { scopes: ['orders:write'] },
 })
 @Validate({ input: CreateOrderSchema })
 async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 ```
 
-- Rate limit applies to *all* callers (authenticated or not).
-- Auth enforces a scope.
+- Enforce transport/per-client rate budgets with `TransportRequestLimiter` or
+  `@omnitron-dev/titan-ratelimit`.
+- Auth enforces the required scope before the handler runs.
 
 ### Admin-only endpoint {#admin-only-endpoint}
 
@@ -108,9 +113,9 @@ No cache — admin operations should always run.
 async fetchFromUpstream(id: string) { /* … */ }
 ```
 
-Internal methods use `@Retry`, `@Memoize`, `@Timeout` (from
-`/decorators/utility.ts`), etc. — but not `@Public`, `@Auth`, or
-`@RateLimit`, which only make sense at the network edge.
+Internal methods use `@Retry`, `@Retryable`, `@Memoize`, `@Timeout` (all
+exported from `@omnitron-dev/titan/decorators`) — not `@Public` or `@Auth`,
+which apply at the RPC boundary.
 
 ## Combining lifecycle decorators {#combining-lifecycle-decorators}
 
@@ -172,39 +177,38 @@ Custom interceptors stack inside-out with the built-ins.
 
 ## Class-level vs method-level {#class-level-vs-method-level}
 
-Many traits also support class-level application — they apply to
-every `@Public` method on the class:
+`@Auth`, `@RateLimit`, and `@Cache` are **method decorators only** — applying
+them to a class fails TypeScript compilation and writes metadata that Netron's
+method reader never consults. Service-wide defaults belong on `@Service(...)`
+(for example `transports`) or in Netron middleware, while per-method
+authorization goes directly on each `@Public()` method:
 
 ```typescript
-@Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                          // class-level
-@RateLimit({ limit: 100, window: 60_000 })               // class-level
+@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
 class OrdersService {
-  @Public() async list() { /* inherits class-level traits */ }
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* ... */ }
 
   @Public()
-  @Auth({ scopes: ['orders:write'] })                    // overrides class-level
-  async create(input: CreateInput) { /* … */ }
+  @Auth({ scopes: ['orders:write'] })
+  async create(input: CreateInput) { /* ... */ }
 }
 ```
 
-Method-level decorators **override** class-level ones for that
-method.
-
 ## Anti-patterns {#anti-patterns}
 
-- **Cache outside an auth-gated method.** Cache hits skip the auth
-  check — anyone who can warm the cache can read its contents. Put
-  `@Auth` outside `@Cache`, or cache per-user with a `keyGenerator`
-  that includes the user identity.
-- **Rate limit inside auth.** Unauthenticated abusers hit your auth
-  backend at full rate. Rate-limit *before* auth (or apply
-  rate-limit class-level so it covers all methods).
-- **Validate after rate limit on cheap endpoints.** Malformed
-  requests should be rejected before consuming rate budget —
-  `@Validate` belongs inside (executed first).
-- **Stacking similar decorators.** `@Cache` and `@Memoize` together
-  cache the same call twice. Pick one — `@Cache` for shared,
-  `@Memoize` for per-instance.
+- **Applying `@Auth` or `@RateLimit` to a class.** Both are method-only
+  decorators; put `@Auth` on every protected `@Public()` method.
+- **Relying on metadata-only `@RateLimit` / `@Cache` for enforcement.**
+  Neither executes at runtime in Netron; use `TransportRequestLimiter` /
+  `@omnitron-dev/titan-ratelimit` and `@omnitron-dev/titan-cache` instead.
+- **Assuming decorator declaration order reorders Netron's pipeline.**
+  Metadata decorators (`@Public`, `@Auth`, `@Validate`) do not wrap the method;
+  only `createMethodInterceptor` wrappers stack by order.
+- **Sharing per-instance `@Memoize` across authenticated principals.**
+  `@Memoize` keys solely on serialized arguments — never use it on methods
+  whose results vary by caller identity without including the principal in the
+  key.
 
 → Back to [Decorators](./index.md).

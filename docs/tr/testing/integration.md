@@ -2,18 +2,21 @@
 sidebar_position: 3
 id: "tr/testing/integration"
 slug: "/tr/docs/testing/integration"
-title: "Entegrasyon desenleri"
+title: "Entegrasyon örüntüleri"
 description: "Gerçek Application, sahte sınırlar — ölçeklenebilir tarifler."
 locale: "tr"
 canonicalId: "testing/integration"
-canonicalSha256: "3f61bffeb4e0d74e"
+canonicalSha256: "1abefa63101bb562"
 ---
 
-# Entegrasyon desenleri {#integration-patterns}
+# Entegrasyon örüntüleri {#integration-patterns}
 
-Hataların yaklaşık %70'i entegrasyon katmanında gizlenir. Modüller gerçek DI ile birbirine bağlanır, ancak harici servisler (veritabanı, e-posta gönderici, ödeme sağlayıcısı, S3) sahte (fake) uygulamalarla değiştirilir. Sinyal-gürültü oranının en yüksek olduğu katman budur.
+Hataların yaklaşık %70'i entegrasyon katmanında gizlenir. Modüller
+gerçek DI ile birbirine bağlanır, ancak harici servisler (veritabanı, e-posta gönderici,
+ödeme sağlayıcısı, S3) sahte (fake) sürümlerle değiştirilir. En yüksek
+sinyal-gürültü oranına sahip katman burasıdır.
 
-## Temel desen {#the-base-pattern}
+## Temel örüntü {#the-base-pattern}
 
 ```typescript
 import { describe, beforeEach, afterEach, it, expect } from 'vitest';
@@ -24,8 +27,11 @@ describe('user invite flow', () => {
   let mod: TestModule;
 
   beforeEach(() => {
+    // `TestModuleOptions.modules` expects `IModule` instances (for example
+    // `new AppModule()` or an object implementing `IModule`), not bare `@Module`
+    // class constructors.
     mod = createTestModule({
-      modules: [AppModule],
+      modules: [new AppModule()],
       providers: [
         [MAILER_TOKEN, { useClass: FakeMailer }],
         [PAYMENT_PROVIDER, { useClass: FakeProvider }],
@@ -51,14 +57,22 @@ describe('user invite flow', () => {
 
 Bileşenler:
 
-- **`createTestModule`**, modüllerinizden, sağlayıcı geçersiz kılmalarından ve mock'lardan bir konteyner oluşturur. Bir test yalnızca konteyner yerine tam `Application` yaşam döngüsüne ihtiyaç duyduğunda bunun üzerinde `createApplication()` çağrısı yapın.
-- **`providers`**, `[token, definition]` çiftlerini alır ve harici sınır servislerini sahte uygulamalarla değiştirir. Bir sınıf yerine mock nesnesi istediğinizde `mocks`, `{ token, mock, spy? }` girdilerini alır.
-- **`getContainer().resolve(...)`**, sahte uygulamalar dahil her şeyi dışarı çeker; böylece bir test neyin çağrıldığını inceleyebilir.
-- **`cleanup()`**, konteyneri ve başlattığı her şeyi sonlandırır.
+- **`createTestModule`**, modüllerinizden, sağlayıcı geçersiz kılmalarından (override)
+  ve mock'lardan bir konteyner oluşturur. Bir test yalnızca konteynere değil,
+  tam `Application` yaşam döngüsüne ihtiyaç duyduğunda üzerinde `createApplication()`
+  çağrısı yapın.
+- **`providers`**, `[token, definition]` çiftleri alır ve harici sınırlardaki
+  servisleri sahte uygulamalarla değiştirir. `mocks` ise sınıf yerine bir mock
+  nesnesi istediğinizde `{ token, mock, spy? }` girdilerini alır.
+- **`getContainer().resolve(...)`**, sahte servisler de dahil olmak üzere her
+  şeyi dışarı çeker; böylece test neyin çağrıldığını inceleyebilir.
+- **`cleanup()`**, konteyneri ve onun başlattığı her şeyi sonlandırır (dispose).
 
-Transaction izolasyonu bu API'nin bir parçası değildir — bunu modülünüzün çözümlediği bağlantı etrafında kendi `beforeEach`/`afterEach` kancalarınızda düzenleyin veya her worker'a kendi veritabanını verin (aşağıya bakın).
+İşlem (transaction) izolasyonu bu API'nin bir parçası değildir — bunu modülünüzün
+çözümlediği bağlantı etrafında kendi `beforeEach`/`afterEach` kancalarınızda
+ayarlayın ya da her worker'a kendi veritabanını verin (aşağıya bakın).
 
-## Sahte desenler {#fake-patterns}
+## Sahte (fake) örüntüleri {#fake-patterns}
 
 ### Sahte e-posta gönderici {#fake-mailer}
 
@@ -72,7 +86,7 @@ class FakeMailer implements IMailer {
 }
 ```
 
-Yalnızca çağrıları kaydeder. İşlemden sonra `sent` üzerinde doğrulama yapın.
+Yalnızca çağrıları kaydeder. İşlemden sonra `sent` üzerinde doğrulama (assert) yapın.
 
 ### Sahte saat {#fake-clock}
 
@@ -90,9 +104,10 @@ it('respects backoff', async () => {
 });
 ```
 
-**Zamana bağlı her şey** için — backoff, TTL, cron, debounce — sahte zamanlayıcılar kullanın. Gerçek saatler testleri yavaşlatır ve kararsız (flaky) hale getirir.
+**Zamana bağlı her şey** için — backoff, TTL, cron, debounce — sahte zamanlayıcılar
+kullanın. Gerçek saatler testleri yavaşlatır ve kararsız (flaky) hale getirir.
 
-### Stublanmış harici HTTP {#stubbed-external-http}
+### Stub'lanmış harici HTTP {#stubbed-external-http}
 
 ```typescript
 import { setupServer } from 'msw/node';
@@ -108,11 +123,15 @@ afterEach(() => server.resetHandlers());
 afterAll(()  => server.close());
 ```
 
-[`msw`](https://mswjs.io/), uygulama kodunu değiştirmeden ağ katmanında istekleri yakalar.
+[`msw`](https://mswjs.io/), uygulama kodunu değiştirmeden ağ katmanında
+istekleri yakalar.
 
 ## Veritabanı izolasyonu ve temizliği {#transaction-rollback-in-detail}
 
-Bir test paketi tekrarlanabilir şema temizliğine, veri tohumlamaya (seeding) veya paket başına izole şemalara ihtiyaç duyduğunda `@omnitron-dev/testing/titan` içindeki `DatabaseTestingModule.forTest(...)` ve `DatabaseTestingService`'i kullanın:
+Bir test paketi tekrarlanabilir şema temizliği, başlangıç verisi yükleme (seeding)
+veya paket bazlı izole şemalara ihtiyaç duyduğunda `@omnitron-dev/testing/titan`
+paketinden `DatabaseTestingModule.forTest(...)` ve `DatabaseTestingService`
+kullanın:
 
 ```typescript
 import {
@@ -130,17 +149,29 @@ const mod = createTestModule({
       autoClean: true,
       preserveTables: ['migrations'],
     }),
-    AppModule,
+    new AppModule(),
   ],
 });
 
-const dbTesting = mod.getContainer().resolve(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
+// DATABASE_TESTING_SERVICE is registered with an async factory — resolve with resolveAsync()
+// (synchronous `resolve()` throws AsyncResolutionError).
+const dbTesting = await mod.getContainer().resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
 await dbTesting.initialize();
 ```
 
-Testler arasında tabloları temizlemek ve isteğe bağlı olarak yeniden tohumlamak için test kancalarınızda `await dbTesting.beforeEach()` ve `await dbTesting.afterEach()` çağrılarını yapın; sonlandırma aşamasında ise `await dbTesting.afterAll()` çağırın. Bir test kendi PostgreSQL sorgularını bir transaction içine sardığında, `dbTesting.createSavepoint('sp1')` ve `dbTesting.rollbackToSavepoint('sp1')` tüm veritabanını temizlemeden iç içe değişiklikleri geri alır; `assertDatabaseHas`, `assertDatabaseMissing` ve `assertDatabaseCount` ise saklanan satırları doğrudan doğrular.
+Testler arasında tabloları temizlemek ve isteğe bağlı olarak yeniden veri
+yüklemek için test kancalarınızda `await dbTesting.beforeEach()` ve
+`await dbTesting.afterEach()` çağırın; kapanışta (teardown) ise
+`await dbTesting.afterAll()` çağırın. Bir test kendi PostgreSQL sorgularını
+bir işlem (transaction) içine sardığında, `dbTesting.createSavepoint('sp1')` ve
+`dbTesting.rollbackToSavepoint('sp1')` tüm veritabanını boşaltmadan (truncate)
+iç içe değişiklikleri geri alır; `assertDatabaseHas`, `assertDatabaseMissing` ve
+`assertDatabaseCount` ise saklanan satırları doğrudan doğrular.
 
-**Uyarı**: Transaction kapsamlı izolasyon yalnızca aynı bağlantı üzerindeki sorguları kapsar; birden fazla bağlantıya yayılan testler, transaction'lar arasında henüz commit edilmemiş yazma işlemlerini görmez. Bu tür testleri E2E'ye taşıyın veya `DatabaseTestingModule.createIsolatedModule()` kullanın.
+**Uyarı**: İşlem kapsamlı izolasyon yalnızca aynı bağlantı üzerindeki sorguları
+kapsar; birden fazla bağlantıya yayılan testler, işlemler arasında henüz
+onaylanmamış (uncommitted) yazma işlemlerini görmez. Bu tür testleri E2E'ye
+taşıyın veya `DatabaseTestingModule.createIsolatedModule()` kullanın.
 
 ## Yaşam döngüsü testi {#lifecycle-test}
 
@@ -173,13 +204,15 @@ it('runs lifecycle hooks in module order', async () => {
 });
 ```
 
-Yaşam döngüsü sıralamasını, kancaların tetiklenmesini ve temizleme sonlandırmasını doğrular.
+Yaşam döngüsü sıralamasını, kanca (hook) tetiklenmesini ve temizlik sonlandırmasını (disposal) doğrular.
 
 ## Veritabanı entegrasyonu {#database-integration}
 
 ### Bellek içi SQLite {#in-memory-sqlite}
 
-Hızlı ve bağımlılıksız bellek içi SQLite istediğinizde `@omnitron-dev/testing/titan` içindeki `createTestDatabase` veya `withTestDatabase`'i `forceSqlite: true` ile kullanın:
+Hızlı, bağımlılıksız bellek içi SQLite istediğinizde `@omnitron-dev/testing/titan`
+paketinden `createTestDatabase` veya `withTestDatabase` yardımcılarını
+`forceSqlite: true` ile kullanın:
 
 ```typescript
 import { withTestDatabase, DatabaseTestingModule, createTestModule } from '@omnitron-dev/testing/titan';
@@ -189,7 +222,7 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
   const mod = createTestModule({
     modules: [
       DatabaseTestingModule.forTest({ connection: ctx.connection, autoClean: true }),
-      AppModule,
+      new AppModule(),
     ],
   });
   try {
@@ -201,25 +234,32 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
 ```
 
 Şu durumlarda kullanın:
-- Testler okuma ağırlıklıdır ve Postgres'e özgü özellikler kullanılmıyordur.
-- Hız > gerçekçilik.
+- Testler ağırlıklı olarak okuma odaklıysa ve Postgres'e özgü özellikler
+  kullanılmıyorsa.
+- Hız > gerçekçilik ise.
 
-`forceSqlite: true` olmadan, `createTestDatabase({ dialect: 'postgres' })` Docker kullanılabilir olduğunda otomatik olarak bir Docker konteyneri başlatır ve aksi durumda bellek içi SQLite'a geri döner (geri dönmek yerine hata vermesi için `requireDocker: true` geçin).
+`forceSqlite: true` verilmediğinde, `createTestDatabase({ dialect: 'postgres' })`
+Docker kullanılabilir durumdaysa otomatik olarak bir Docker konteyneri başlatır,
+aksi halde bellek içi SQLite'a geri döner (geri dönmek yerine hata vermesi için
+`requireDocker: true` geçin).
 
 ### Gerçek Postgres {#real-postgres}
 
-RLS, trigger'lar, advisory lock'lar veya jsonb sorguları önemli olduğunda ya da şema Postgres'e özgü olduğunda gerçek bir Postgres kullanın. Paylaşılan test yığınına ortam yardımcıları üzerinden erişilebilir:
+RLS, tetikleyiciler (triggers), danışma kilitleri (advisory locks) veya jsonb
+sorguları önemli olduğunda ya da şema Postgres'e özgü olduğunda gerçek bir
+Postgres kullanın. Paylaşılan test yığınına ortam (env) yardımcıları üzerinden
+erişilebilir:
 
 ```typescript
 import { TEST_POSTGRES_URL } from '@omnitron-dev/testing/env';
 
 mod = createTestModule({
-  modules: [AppModule],
+  modules: [new AppModule()],
   providers: [[DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }]],
 });
 ```
 
-### Docker yönetimli test veritabanı {#docker-managed-test-db}
+### Docker ile yönetilen test veritabanı {#docker-managed-test-db}
 
 Bir test paketi paylaşılan yığın yerine kendi örneğine ihtiyaç duyduğunda:
 
@@ -239,13 +279,15 @@ afterAll(async () => {
 beforeEach(() => {
   const port = postgres.ports.get(5432);
   mod = createTestModule({
-    modules: [AppModule],
+    modules: [new AppModule()],
     providers: [[DATABASE_URL_TOKEN, { useValue: `postgres://test:test@localhost:${port}/test` }]],
   });
 });
 ```
 
-`port: 'auto'`, işletim sisteminden boş bir port ister ve birden fazla paketin paralel çalışmasını sağlayan şey budur — sabit bir port çakışmalarına yol açar ve hata mesajı testin hiç seçmediği bir portu gösterir.
+`port: 'auto'`, işletim sisteminden boş bir port ister ve birden fazla test
+paketinin paralel çalışmasını sağlayan şey budur — sabit bir port çakışmaya yol
+açar ve oluşan hata testin hiç seçmediği bir portu gösterir.
 
 ## Netron entegrasyon testleri {#netron-integration-tests}
 
@@ -260,7 +302,7 @@ describe('end-to-end users service', () => {
   let client: NetronClient;
 
   beforeEach(async () => {
-    mod = createTestModule({ modules: [AppModule] });
+    mod = createTestModule({ modules: [new AppModule()] });
     app = await mod.createApplication();
     await app.start();
 
@@ -285,7 +327,9 @@ describe('end-to-end users service', () => {
 });
 ```
 
-En yüksek değere sahip entegrasyon testi budur — gerçek iletim formatı, gerçek serileştirme, gerçek kimlik doğrulama, gerçek middleware. Mock'lanmış RPC testlerinin kaçırdığı büyük bir hata sınıfını yakalar.
+Bu en yüksek değere sahip entegrasyon testidir — gerçek kablo formatı (wire format),
+gerçek serileştirme, gerçek kimlik doğrulama, gerçek ara katman (middleware).
+Mock'lanmış RPC testlerinin kaçırdığı çok büyük bir hata sınıfını yakalar.
 
 ## Olay güdümlü doğrulamalar {#event-driven-assertions}
 
@@ -305,11 +349,14 @@ it('fires user.created after invite', async () => {
 });
 ```
 
-`waitForEvents`, istenen sırada her olay adı için bir yük (payload) ile çözümlenir. Beklemeyi eylemi tetiklemeden **önce** kurun — yarış koşulundan arındırılmış olur. Yalnızca ilkini beklemek yerine yayımlanan her şeyi incelemek istediğinizde alternatif olarak `createEventSpy(bus, 'user.created')` kullanılabilir.
+`waitForEvents`, istenen sırada her olay adı için bir yük (payload) ile
+çözümlenir. Beklemeyi eylemi tetiklemeden **önce** kurun — yarış koşulu (race) içermez.
+İlkini beklemek yerine yayılan her şeyi incelemek istediğinizde alternatif
+olarak `createEventSpy(bus, 'user.created')` kullanılır.
 
 ## Özel rotalar {#custom-routes}
 
-RPC yanındaki özel rotaların kendi testlerine ihtiyacı vardır:
+RPC yanındaki özel rotalar kendi testlerine ihtiyaç duyar:
 
 ```typescript
 it('serves images via /render/image/*', async () => {
@@ -322,49 +369,64 @@ it('serves images via /render/image/*', async () => {
 });
 ```
 
-Rotaya düz bir `fetch` ile istek atın; durum kodunu, başlıkları ve gövdeyi doğrulayın.
+Rotaya düz bir `fetch` isteği atın; durum kodunu, başlıkları (headers) ve
+gövdeyi (body) doğrulayın.
 
 ## Hız bütçesi {#speed-budget}
 
-Bir entegrasyon test paketinin hızlı kalması için:
+Bir entegrasyon paketinin hızlı kalabilmesi için:
 
 | Katman | Test başına bütçe |
 | ---- | --------------- |
 | Yalın modül | <50 ms |
-| Bellek içi DB ile | <100 ms |
+| Bellek içi veritabanı ile | <100 ms |
 | Postgres geri alma (rollback) ile | <200 ms |
-| Gerçek HTTP gidiş-dönüşü ile | <500 ms |
-| Docker önyüklemesi ile | ortak paketin dışında tutulur |
+| Gerçek HTTP gidiş-dönüşü (roundtrip) ile | <500 ms |
+| Docker başlatma (bootstrap) ile | genel test paketinin dışında tutulur |
 
-Bunları aşarsanız, muhtemelen tek bir testte çok fazla şeyi test ediyorsunuzdur — testi bölün veya E2E'ye taşıyın.
+Bu sınırları aşıyorsanız muhtemelen tek bir testte çok fazla şey test
+ediyorsunuzdur — testi bölün veya E2E'ye taşıyın.
 
-## CI değerlendirmeleri {#ci-considerations}
+## CI ile ilgili dikkat edilecek noktalar {#ci-considerations}
 
-- **Paralellik**: Vitest dosya başına fork oluşturur. Bir dosya içindeki testler aynı süreci paylaşır; dosyalar arası testler paylaşmaz. Dosya düzeyindeki durumu minimumda tutun.
-- **DB bağlantıları**: Test yapılandırmasında havuz boyutunu sınırlayın; çok sayıda paralel worker + büyük havuz = bağlantı tükenmesi.
-- **Konteyner yeniden kullanımı**: CI'da, çalıştırmalar arasında Docker konteynerlerini yeniden kullanmayı tercih edin (bilinen bir adla işaretleyin + otomatik durdurmayın).
-- **Snapshot güncellemeleri**: Açık `pnpm test --update` komutu arkasında tutun — CI'da asla otomatik güncellemeyin.
+- **Paralellik**: Vitest dosya başına işlem çatallar (fork). Aynı dosya içindeki
+  testler bir süreci paylaşır; farklı dosyalardaki testler paylaşmaz. Dosya
+  düzeyindeki durumu (state) en aza indirin.
+- **Veritabanı bağlantıları**: Test yapılandırmasında havuz (pool) boyutunu
+  sınırlayın; çok sayıda paralel worker + büyük havuz = bağlantı tükenmesi.
+- **Konteyner yeniden kullanımı**: CI'da Docker konteynerlerini çalıştırmalar
+  arasında yeniden kullanmayı tercih edin (bilinen bir adla işaretleyin +
+  otomatik durdurmayı kapatın).
+- **Snapshot güncellemeleri**: Açık `pnpm test --update` komutu arkasında
+  tutun — CI'da asla otomatik güncellemeyin.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Bir test, tek davranış.** Başarısız olan bir test tek bir değişikliğe işaret etmelidir.
-- **Entegrasyonda gerçek DI**, stub'lar değil. DI stub'ları bağlama (wiring) hatalarını gizler.
+- **Tek test, tek davranış.** Başarısız olan bir test tek bir değişikliğe
+  işaret etmelidir.
+- **Entegrasyonda gerçek DI kullanın**, stub değil. DI stub'ları bağlantı
+  (wiring) hatalarını gizler.
 - **Gerçek Application** yaşam döngüsü, mock'lanmış kancalar değil.
-- **Sınırlarda geçersiz kılın**: e-posta gönderici, ödeme sağlayıcısı, üçüncü taraf API'ler. Dahili servisleri geçersiz kılmayın.
-- **Saati sahteleyin**, asla sleep kullanmayın.
+- **Sınırlarda geçersiz kılın (override)**: e-posta gönderici, ödeme sağlayıcısı,
+  üçüncü taraf API'ler. Dahili servisleri geçersiz kılmayın.
+- **Saati taklit edin (fake)**, asla sleep kullanmayın.
 
-## Anti-desenler {#anti-patterns}
+## Kaçınılması gereken örüntüler {#anti-patterns}
 
-- **Log çıktısı üzerinde doğrulama yapmak.** Loglar değişir; gözlemlenebilir durum üzerinde doğrulama yapın.
-- **Özel (private) durum üzerinde doğrulama yapmak.** İnceleme için genel (public) API'leri kullanın.
-- **Test sırasına bağımlılık oluşturmak.** Her test tek başına çalışabilmelidir.
-- **Uygulamayı testler arasında paylaşmak**, uygun sıfırlama olmadan. Testler arasında sızan durumlar sinsi hatalara yol açar.
-- **Deterministik olmayan çıktılar için snapshot testleri.** Zaman damgaları, ID'ler, hash'ler — hariç tutun veya temizleyin.
+- **Log çıktısı üzerinde doğrulama yapmak.** Loglar değişir; gözlemlenebilir
+  durum (state) üzerinde doğrulama yapın.
+- **Özel (private) durum üzerinde doğrulama yapmak.** İnceleme için genel
+  (public) API'leri kullanın.
+- **Test sırasını birbirine bağlamak.** Her test tek başına çalışabilmelidir.
+- **Testler arasında uygulamayı paylaşmak** (uygun sıfırlama olmadan). Testler
+  arasında durum sızıntıları sinsi hatalara yol açar.
+- **Deterministik olmayan çıktılar için snapshot testleri.** Zaman damgaları,
+  ID'ler, hash'ler — hariç tutun veya temizleyin (sanitise).
 
 ## Ayrıca bkz. {#see-also}
 
-- [Test etmeye genel bakış](./index.md)
+- [Testlere genel bakış](./index.md)
 - [Testing paketi](./testing-package.md) — `createTestModule` ve veritabanı test API'si
 - [React bileşen testi](./react.md)
 - [Çalışma zamanları arası test](./cross-runtime.md)
-- [Titan / Test etme / DI geçersiz kılmaları](../titan/testing/di-overrides.md)
+- [Titan / Test / DI geçersiz kılmaları](../titan/testing/di-overrides.md)

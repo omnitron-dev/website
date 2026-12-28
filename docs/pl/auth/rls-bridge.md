@@ -3,33 +3,41 @@ sidebar_position: 4
 id: "pl/auth/rls-bridge"
 slug: "/pl/docs/auth/rls-bridge"
 title: "Mostek RLS"
-description: "Propozycja projektu przenoszenia uprawnień aplikacji do polityki zabezpieczeń na poziomie wiersza (RLS) w PostgreSQL."
+description: "Propozycja projektu przenoszenia uprawnień aplikacji do polityki bezpieczeństwa na poziomie wierszy (RLS) w PostgreSQL."
 locale: "pl"
 canonicalId: "auth/rls-bridge"
-canonicalSha256: "6d0b5a60e9e4e0dc"
+canonicalSha256: "0cd833488be9f571"
 ---
 
 # Mostek RLS {#rls-bridge}
 
-:::caution{title="Projekt RFC"}
-Opisany tutaj stos mostka RLS (wrapper, egzekwowanie `permVer`, generyczna projekcja polityk) to planowana architektura, a nie rozwiązanie dostarczane obecnie przez Omnitron. Traktuj fragmenty kodu jako wzorce referencyjne do zaimplementowania we własnym pakiecie narzędzi uwierzytelniania (auth-utils).
+:::caution{title="Prymitywy dostarczone w pakietach a architektura aplikacji"}
+Niskopoziomowe prymitywy mostka RLS **są już dostarczane** w pakietach
+`@omnitron-dev/titan/netron/auth` i `@omnitron-dev/titan-database/rls`:
+`mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
+`withSystemRLSContext`, `getCurrentRLSAuthContext`, a także dekoratory strażników
+`@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
+`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` oraz `RlsGuardError`.
+Pokazany poniżej wysokopoziomowy wrapper aplikacyjny (`createRlsInvocationWrapper`,
+egzekwowanie `permVer` w Redisie oraz mechanizm zapisu `touchUserActivity`) stanowi
+architekturę referencyjną, którą komponujesz we własnym pakiecie uwierzytelniania aplikacji.
 :::
 
-Opisana wyżej warstwa uwierzytelniania kontroluje **wywołania**. `@kysera/rls` kontroluje
-**wiersze**. Obie korzystają z tej samej tożsamości — `AuthContext`
-użytkownika — przekazywanej przez mostek z wrappera wywołań Netron
-do zakresu AsyncLocalStorage biblioteki @kysera RLS.
+Powyższa warstwa uwierzytelniania kontroluje dostęp do **wywołań**. `@kysera/rls` kontroluje dostęp do
+**wierszy**. Obie korzystają z tej samej tożsamości — kontekstu `AuthContext`
+użytkownika — przenoszonego z wrappera wywołań Netron
+do zakresu AsyncLocalStorage @kysera RLS.
 
-Na tej stronie omówiono wrapper, sposób definiowania polityk oraz
-egzekwowanie wersji uprawnień (`permVer`) dla każdego żądania, które
-współdzieli gorącą ścieżkę wrappera.
+Ta strona omawia wrapper, strukturę definiowania polityk oraz
+egzekwowanie wersji uprawnień dla każdego żądania (`permVer`), które
+dzieli gorącą ścieżkę wrappera.
 
-## Współdzielony wrapper {#the-shared-wrapper}
+## Wspólny wrapper {#the-shared-wrapper}
 
 Każdy backend we flocie (np. `main`, `accounting`, `storage`,
 `messaging`, `analytics`) podpina TEN SAM
-`createRlsInvocationWrapper` z `@yourorg/auth-utils`. Wrapper
-wykonuje **cztery** operacje przy każdym uwierzytelnionym wywołaniu RPC:
+`createRlsInvocationWrapper` z `@yourorg/auth-utils`.
+Wrapper wykonuje **cztery** operacje przy każdym uwierzytelnionym wywołaniu RPC:
 
 ```ts
 // packages/auth-utils/src/rls-invocation-wrapper.ts
@@ -78,37 +86,36 @@ auth: {
 ```
 
 Referencja `deferredPermVerRedis` jest wypełniana w `afterCreate`,
-gdy Redis staje się dostępny z kontenera DI; ten sam
-klient pełni jednocześnie rolę magazynu do odczytu permVer oraz
-punktu zapisu aktywności użytkownika.
+gdy Redis staje się dostępny do rozwiązania z kontenera DI; ten sam
+klient bazowy pełni jednocześnie rolę mechanizmu sprawdzania permVer oraz
+ujścia dla oznaczania aktywności.
 
 ### Aktywność użytkownika {#user-activity}
 
 Funkcja pomocnicza `touchUserActivity` wykonuje atomową operację
-`SET omni:activity:dirty:{userId} <iso-now> NX EX 60` — co najwyżej
-jeden zapis do Redisa na użytkownika w ciągu 60 sekund, niezależnie od
-wolumenu żądań we wszystkich pięciu backendach. Dedykowana usługa
-`UserActivityFlusherService` w `main` uruchamia się co 30 sekund,
-skanując (SCAN) przestrzeń nazw oznaczoną jako „dirty”, wykonuje wsadową
-aktualizację `users.last_active_at` za pomocą zapytania UPDATE FROM
-VALUES ograniczonego funkcją `GREATEST()` (monotonicznego i idempotentnego),
-a następnie usuwa klucze przez UNLINK.
+`SET omni:activity:dirty:{userId} <iso-now> NX EX 60` — najwyżej
+jeden zapis do Redisa na użytkownika co 60 sekund, niezależnie od wolumenu
+żądań we wszystkich pięciu backendach. Dedykowana usługa
+`UserActivityFlusherService` w `main` działa w interwale 30-sekundowym,
+wykonując SCAN przestrzeni nazw dirty, zbiorczą aktualizację
+`users.last_active_at` za pomocą zapytania UPDATE FROM VALUES ograniczonego przez `GREATEST()`
+(monotonicznego i idempotentnego), a następnie wywołując UNLINK na kluczach.
 
-Maksymalne opóźnienie od momentu wykonania akcji przez użytkownika do aktualizacji
-`users.last_active_at` wynosi `windowSeconds + flushIntervalMs` ≈ 90 sekund.
-Rozwiązanie nie generuje żadnego dodatkowego ruchu RPC między backendami — każdy backend zapisuje do
-współdzielonej przestrzeni nazw w Redisie, a odczyt wykonuje wyłącznie `main`.
+Najgorszy przypadek opóźnienia od momentu, gdy „użytkownik coś zrobił”, do chwili, gdy „`users.last_active_at`
+zostanie zaktualizowane”, wynosi `windowSeconds + flushIntervalMs` ≈ 90 sekund.
+Bez żadnego nowego ruchu RPC między backendami — każdy backend zapisuje do
+wspólnej przestrzeni nazw w Redisie, a tylko `main` z niej czyta.
 
 ## Polityki RLS {#rls-policies}
 
-Polityka to reguła zezwalająca, blokująca lub filtrująca przypisana do tabeli (allow/deny/filter), która jest uruchamiana wewnątrz
+Polityka to reguła zezwolenia, odmowy lub filtrowania na poziomie tabeli, która działa wewnątrz
 wtyczki PRZED każdym zapytaniem SELECT / INSERT / UPDATE / DELETE. Konstruktory
-`defineRLSSchema`, `allow`, `deny`, `filter` pochodzą z
-właściwego API `@kysera/rls`, reeksportowanego z
+`defineRLSSchema`, `allow`, `deny` i `filter` stanowią
+rzeczywiste API `@kysera/rls`, reeksportowane z
 `@omnitron-dev/titan-database/rls`. Funkcja warunku
-otrzymuje obiekt `PolicyEvaluationContext`: `ctx.auth` z tożsamością oraz
-`ctx.row` (odczyt/aktualizacja/usuwanie) lub `ctx.data` (tworzenie) z
-ocenianym rekordem:
+otrzymuje obiekt `PolicyEvaluationContext`: `ctx.auth` dla tożsamości oraz
+`ctx.row` (odczyt/aktualizacja/usunięcie) lub `ctx.data` (utworzenie) dla
+ocenianego rekordu:
 
 ```ts
 // rls-schema.ts
@@ -131,15 +138,15 @@ export const platformRLSSchema = defineRLSSchema<Database>({
 });
 ```
 
-Obiekt `ctx.auth` (typu `RLSAuthContext`) zawiera pola `userId`, `roles`,
-`permissions`, `tenantId`, `attributes` oraz `isSystem` —
-mostek wypełnia je na podstawie aplikacyjnego `AuthContext`, dzięki czemu
-warstwa bazy danych widzi tę samą tożsamość, którą weryfikują bramki po stronie wywołań.
+`ctx.auth` (typu `RLSAuthContext`) zawiera pola `userId`, `roles`,
+`permissions`, `tenantId`, `attributes` oraz `isSystem` — mostek
+wypełnia je na podstawie aplikacyjnego obiektu `AuthContext`, dzięki czemu
+warstwa bazy danych widzi tę samą tożsamość, którą sprawdzają bramki po stronie wywołań.
 
 ## Poziomy wtyczek STRICT i PERMISSIVE {#strict-vs-permissive-plugin-tiers}
 
-Pojedyncza instancja wtyczki z opcją `allowUnfilteredQueries: true`
-sprowadzała dotąd RLS jedynie do roli niewiążącej wskazówki. Schemat
+Pojedyncza instancja wtyczki z ustawieniem `allowUnfilteredQueries: true`
+w praktyce sprowadza RLS do roli jedynie wskazówki doradczej. Schemat
 jest podzielony na dwa poziomy za pomocą dwóch instancji wtyczki:
 
 ```ts
@@ -164,16 +171,16 @@ for (const t of PERMISSIVE_RLS_TABLES) registerTablePlugins(t, […existing, per
 
 | Poziom      | Tabele                                                                     | Zachowanie                                                               |
 |-------------|----------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Zapytania bez kontekstu uwierzytelniania → 0 wierszy / odmowa. Wyjście awaryjne `'system'`. |
-| PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Publiczne odczyty anonimowe działają. Polityki mają zastosowanie do uwierzytelnionych wywołujących. |
+| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Zapytania bez kontekstu uwierzytelniania → 0 wierszy / odrzucenie. Wyjątek `'system'`. |
+| PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Anonimowe odczyty publiczne działają. Polityki dotyczą uwierzytelnionych wywołujących. |
 
-Parametr skipFor o wartości `'system'` jest wbudowany w każdą politykę jako prawowita
-ścieżka obejścia dla migracji, workerów w tle oraz jawnych
+Wyjątek `skipFor` dla `'system'` jest wbudowany w każdą politykę jako uzasadniona
+furtka dla migracji, zadań w tle oraz jawnych
 transakcji w warstwie usług.
 
 ## Licznik permVer {#permver-counter}
 
-Klucz Redis `perm-v:{userId}` jest inkrementowany przez każdą ścieżkę kodu,
+Klucz `perm-v:{userId}` w Redisie jest inkrementowany przez każdą ścieżkę kodu,
 która modyfikuje efektywny zestaw uprawnień użytkownika:
 
 ```ts
@@ -186,26 +193,26 @@ Miejsca inkrementacji (produkcja):
 | Mutacja                                           | Wywołujący                                        |
 |---------------------------------------------------|---------------------------------------------------|
 | Zmiana roli platformowej (`adminUpdateRole`)      | `UsersService.adminUpdateRole`                    |
-| Nadanie / cofnięcie nadpisania platformowego dla użytkownika | `UserPermissionService.{grant,revoke,replaceAll}` |
-| Nadanie / cofnięcie nadpisania organizacyjnego dla pracownika | `EmployeePermissionService.{grant,revoke,replaceAll}` |
-| Wymuszenie przekazania własności organizacji      | `OrganizationsService.forceTransferOwnership`     |
+| Nadanie / odebranie nadpisania platformowego dla użytkownika | `UserPermissionService.{grant,revoke,replaceAll}` |
+| Nadanie / odebranie nadpisania organizacyjnego dla pracownika | `EmployeePermissionService.{grant,revoke,replaceAll}` |
+| Wymuszenie przeniesienia własności organizacji    | `OrganizationsService.forceTransferOwnership`     |
 
-Token JWT przenosi migawkę licznika w roszczeniu `pv`. Wrapper wywołań
-każdego backendu sprawdza bieżący licznik przy każdym wywołaniu —
+Token JWT przenosi migawkę tej wartości w polu `pv`. Wrapper wywołań każdego backendu
+sprawdza bieżący licznik przy każdym wywołaniu —
 niezgodność ⇒ `PERMISSION_VERSION_STALE` (401) ⇒ odświeżenie po stronie klienta
-generuje nowy JWT z aktualnym zestawem uprawnień.
+wystawia nowy token JWT z aktualnym zestawem uprawnień.
 
-## Tryb fail-open dla Redisa {#redis-fail-open}
+## Tryb fail-open Redisa {#redis-fail-open}
 
-Sprawdzanie `permVer` działa w trybie best-effort: awaria Redisa przy operacji GET przechodzi
-w tryb fail-open z tagiem logu `auth.permver.fail_open`, analogicznie do
+Sprawdzanie permVer działa w trybie best-effort: awaria Redisa przy operacji GET przechodzi
+w tryb fail-open ze znacznikiem logu `auth.permver.fail_open`, analogicznie do
 `auth.session.fail_open` (MED-2). Ścieżka unieważniania sesji po stronie bazy danych
-pozostaje autorytatywnym wyłącznikiem awaryjnym.
+pozostaje autorytatywnym wyłącznikiem awaryjnym (kill switch).
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [Nadpisania dla użytkowników](./overrides.md) — co wyzwala inkrementację licznika.
-- [Dziennik audytu](./audit-trail.md) — każda inkrementacja jest rejestrowana w audycie
+- [Nadpisania per użytkownik](./overrides.md) — co wyzwala inkrementację.
+- [Ślad audytowy](./audit-trail.md) — każda inkrementacja jest rejestrowana w dzienniku audytu
   wraz z mutacją, która ją wywołała.
-- Dokumentacja źródłowa `@kysera/rls` — szczegółowe informacje o definiowaniu schematów
-  wykraczające poza powyższy mostek.
+- Dokumentacja źródłowa `@kysera/rls` — szczegóły tworzenia schematów
+  wykraczające poza opisany wyżej mostek.

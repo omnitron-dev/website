@@ -3,41 +3,39 @@ sidebar_position: 1
 id: "id/titan/di/overview"
 slug: "/id/docs/titan/di/overview"
 title: "Injeksi Dependensi"
-description: "Nexus — kontainer IoC yang mengelola setiap objek yang diatur oleh Titan."
+description: "Nexus — kontainer IoC yang mengelola setiap objek yang dikelola Titan."
 locale: "id"
 canonicalId: "titan/di/overview"
-canonicalSha256: "6b9b3f56e80d89dc"
+canonicalSha256: "d4c36f631f53f358"
 ---
 
 # Injeksi Dependensi {#dependency-injection}
 
 Kontainer DI adalah sumber kebenaran tunggal untuk setiap objek dalam
-aplikasi Titan. Kontainer ini bernama **Nexus** dan tersedia di
+aplikasi Titan. Kontainer ini bernama **Nexus** dan tersedia pada
 subpath `@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { Container, createContainer } from '@omnitron-dev/titan/nexus';
 ```
 
-Halaman ini adalah titik masuk utama. Mekanisme detailnya dibahas pada referensi per halaman.
+Halaman ini merupakan titik masuk utama. Detail mekanismenya dibahas pada referensi per halaman.
 
 ## Apa yang dilakukan kontainer DI {#what-a-di-container-does}
 
-Tiga tugas utama:
+Ada tiga tugas utama:
 
 1. **Registrasi** — Anda memberi tahu kontainer "token ini dipetakan ke
    provider ini".
-2. **Resolusi** — Anda meminta sebuah token kepada kontainer; kontainer
-   akan membangun (atau mengembalikan instance yang di-cache dari) apa pun
-   yang didefinisikan oleh provider.
-3. **Masa hidup (Lifetime)** — kontainer menentukan kapan suatu instance
-   yang telah dibangun digunakan kembali, dibatasi cakupannya (*scoped*),
-   atau dibuang (*disposed*).
+2. **Resolusi** — Anda meminta sebuah token dari kontainer; kontainer
+   akan membangun (atau mengembalikan instance yang di-cache dari) apa pun yang ditentukan provider.
+3. **Masa hidup** — kontainer menentukan kapan instance yang dibangun
+   digunakan kembali, dibatasi pada scope tertentu, atau didispose.
 
-Dalam aplikasi Titan, Anda hampir tidak pernah memanggil `container.resolve`
-secara langsung. Anda cukup mendeklarasikan kelas dengan dependensi di
-konstruktor; kontainer akan menelusuri signature konstruktor, me-resolve
-setiap dependensi, dan menyuntikkannya.
+Dalam aplikasi Titan, Anda hampir tidak pernah memanggil `container.resolve` sendiri.
+Anda mendeklarasikan kelas dengan dependensi konstruktor; kontainer
+menelusuri signature konstruktor, meresolusi setiap dependensi, lalu
+menginjeksikannya.
 
 ```typescript
 @Service({ name: 'users' })
@@ -78,14 +76,14 @@ flowchart LR
 > Modul eksperimental Service Mesh, Distributed Tracing, dan debugger
 > DevTools telah dihapus (`NEXUS_FEATURES.SERVICE_MESH`,
 > `DISTRIBUTED_TRACING`, dan `DEVTOOLS` semuanya bernilai `false`).
-> Ekspor graf dependensi dan pengamat siklus hidup (*lifecycle observers*)
-> tetap dipertahankan sebagai diagnostik yang stabil — lihat [DevTools](./devtools.md).
+> Ekspor grafik dependensi dan observer siklus hidup tetap dipertahankan sebagai
+> fitur diagnostik yang stabil — lihat [DevTools](./devtools.md).
 
 - **Multi-token** — satu token dapat menampung beberapa provider
-  (`createMultiToken<T[]>('Validators')`).
+  (`createMultiToken<T>('Validators')`, diresolusi melalui `resolveAll` atau `@InjectAll`).
 - **Injeksi kontekstual** — `ContextManager` + strategi
   (`RoleBasedStrategy`, `EnvironmentStrategy`, `FeatureFlagStrategy`,
-  `TenantStrategy`) me-resolve provider yang berbeda per permintaan /
+  `TenantStrategy`) meresolusi provider yang berbeda per permintaan /
   tenant / feature flag.
 - **Middleware DI** — `RetryMiddleware`, `CachingMiddleware`,
   `LoggingMiddleware`, `RateLimitMiddleware`,
@@ -94,13 +92,13 @@ flowchart LR
 - **Lintas platform** — Node, Bun, Deno, browser. Deteksi runtime
   melalui `Runtime`, `detectRuntime()`, `isBun()`, `isNode()`, `isDeno()`,
   `isBrowser()`.
-- **Lifecycle hooks** — `LifecycleManager`, `LifecycleEvent`,
-  `LifecycleObserver`, ditambah observer bawaan (`AuditObserver`,
+- **Hook siklus hidup** — `LifecycleManager`, `LifecycleEvent`,
+  `LifecycleObserver`, beserta observer bawaan (`AuditObserver`,
   `MemoryObserver`, `PerformanceObserver`).
 
-Anda tidak perlu mempelajari model mental yang baru — Nexus adalah "DI
-seperti yang sudah Anda kenal" — namun halaman-halaman lanjutannya
-membahas bagian-bagian yang melampaui dasar tersebut.
+Anda tidak perlu mempelajari model mental baru — Nexus adalah "DI seperti yang
+sudah Anda kenal" — namun halaman-halaman lanjutan membahas bagian-bagian yang melampaui
+dasar-dasarnya.
 
 ## Contoh lengkap {#a-complete-example}
 
@@ -144,51 +142,51 @@ const users = container.resolve(UsersService);
 users.list();
 ```
 
-Dalam aplikasi Titan, Anda tidak menulis pemanggilan `container.register`
-secara manual — `@Module`, `@Service`, dan `@Injectable` diterjemahkan
-menjadi registrasi yang sama di balik layar.
+Dalam aplikasi Titan, Anda tidak menulis pemanggilan `container.register` —
+`@Module`, `@Service`, dan `@Injectable` diterjemahkan menjadi
+registrasi yang sama di balik layar.
 
 ## Apa yang dijamin oleh kontainer {#what-the-container-guarantees}
 
-| Jaminan                                       | Penjelasan                                                             |
-| --------------------------------------------- | ---------------------------------------------------------------------- |
-| **Resolusi topologis**                        | Dependensi dibangun sebelum komponen yang bergantung padanya           |
-| **Deteksi siklus**                            | Melempar `CircularDependencyError` saat waktu resolusi                 |
-| **Kebenaran cakupan (Scope)**                 | `Singleton` mengembalikan instance yang sama setiap kali               |
-| **Disposal**                                  | `container.dispose()` menjalankan pembersihan (*teardown*) siklus hidup |
-| **Keamanan tipe**                             | Token memiliki tipe; `resolve(LOGGER)` mengembalikan `ILogger`         |
-| **Resolusi asinkron**                         | `resolveAsync<T>(token)` untuk provider asinkron                       |
+| Jaminan                                       | Penjelasan                                                     |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| **Resolusi topologis**                        | Dependensi dibangun sebelum kelas yang bergantung padanya      |
+| **Deteksi siklus**                            | Melempar `CircularDependencyError` saat waktu resolusi         |
+| **Kebenaran scope**                           | `Singleton` selalu mengembalikan instance yang sama setiap saat |
+| **Disposal**                                  | `container.dispose()` menjalankan teardown siklus hidup        |
+| **Keamanan tipe**                             | Token bertipe kuat; `resolve(LOGGER)` mengembalikan `ILogger`  |
+| **Resolusi asinkron**                         | `resolveAsync<T>(token)` untuk provider asinkron               |
 
 ## Tipe error yang diekspos {#error-types-exposed}
 
-Hierarki error Nexus (`NexusError` → subkelas terspesialisasi):
+Hierarki error Nexus (`NexusError` → subkelas khusus):
 
-| Kelas error                       | Kapan terjadi                                           |
-| --------------------------------- | ------------------------------------------------------- |
-| `RegistrationError`               | Registrasi provider tidak valid                         |
-| `ResolutionError`                 | Kegagalan resolusi umum                                 |
-| `DependencyNotFoundError`         | Provider untuk token belum terdaftar                    |
-| `CircularDependencyError`         | Siklus konstruktor terdeteksi                           |
-| `ScopeMismatchError`              | Scope yang lebih sempit tertangkap di scope lebih luas  |
-| `NotInjectableError`              | Kelas tidak memiliki dekorasi `@Injectable`             |
-| `DuplicateRegistrationError`      | Dua provider untuk satu token tunggal yang sama         |
-| `InvalidProviderError`            | Definisi provider tidak sesuai format                   |
-| `InitializationError`             | Konstruksi provider melempar error                      |
-| `AsyncResolutionError`            | Memanggil `resolve()` sinkron pada provider asinkron    |
-| `ContainerDisposedError`          | Melakukan resolve setelah kontainer di-dispose          |
-| `DisposalError`                   | Error saat proses pembersihan (*teardown*)              |
-| `NexusAggregateError`             | Beberapa error digabungkan (misalnya disposal paralel)  |
-| `ModuleError`                     | Error konfigurasi di tingkat modul                      |
+| Kelas error                       | Kapan terjadi                                     |
+| --------------------------------- | ------------------------------------------------- |
+| `RegistrationError`               | Registrasi provider tidak valid                   |
+| `ResolutionError`                 | Kegagalan resolusi umum                           |
+| `DependencyNotFoundError`         | Provider untuk token tidak terdaftar              |
+| `CircularDependencyError`         | Siklus konstruktor terdeteksi                     |
+| `ScopeMismatchError`              | Scope lebih sempit tertangkap di scope lebih luas |
+| `NotInjectableError`              | Kelas tidak memiliki dekorator `@Injectable`      |
+| `DuplicateRegistrationError`      | Dua provider untuk token tunggal yang sama        |
+| `InvalidProviderError`            | Definisi provider tidak valid                     |
+| `InitializationError`             | Konstruksi provider melempar error                |
+| `AsyncResolutionError`            | Pemanggilan sinkron `resolve()` pada provider asinkron |
+| `ContainerDisposedError`          | Resolusi setelah container didispose              |
+| `DisposalError`                   | Error saat teardown                               |
+| `NexusAggregateError`             | Beberapa error digabungkan (mis. disposal paralel) |
+| `ModuleError`                     | Error konfigurasi di tingkat modul                |
 
 ## Baca halaman lanjutan {#read-the-deep-pages}
 
-| Topik                                              | Kapan dibaca                                              |
-| -------------------------------------------------- | --------------------------------------------------------- |
-| [Provider](./providers.md)                         | Jenis-jenis provider dan kapan menggunakan masing-masing  |
-| [Scope](./scopes.md)                               | Transient / Singleton / Scoped / Request                  |
-| [Token](./tokens.md)                               | Token kelas, simbol, multi-, lazy, async, dan opsional    |
-| [Multi-injeksi](./multi-injection.md)              | Pola plugin, rantai middleware                            |
-| [Injeksi kontekstual](./contextual-injection.md) | Per-request / per-tenant / per-environment                |
-| [Middleware](./middleware.md)                      | Membungkus proses resolusi itu sendiri                    |
-| [Dependensi Sirkular](./circular-dependencies.md)  | Mendiagnosis dan memperbaiki siklus dependensi            |
-| [DevTools](./devtools.md)                          | Menginspeksi kontainer saat runtime                       |
+| Topik                                             | Kapan harus dibaca                                        |
+| ------------------------------------------------- | --------------------------------------------------------- |
+| [Provider](./providers.md)                        | Jenis-jenis provider dan kapan menggunakan masing-masing  |
+| [Scope](./scopes.md)                              | Transient / Singleton / Scoped / Request                  |
+| [Token](./tokens.md)                              | Token kelas, simbol, multi-, lazy, asinkron, dan opsional |
+| [Multi-injeksi](./multi-injection.md)             | Pola plugin, rantai middleware                            |
+| [Injeksi kontekstual](./contextual-injection.md)  | Per-request / per-tenant / per-environment                |
+| [Middleware](./middleware.md)                     | Membungkus proses resolusi itu sendiri                    |
+| [Dependensi Sirkular](./circular-dependencies.md) | Mendiagnosis dan memperbaiki siklus dependensi            |
+| [DevTools](./devtools.md)                         | Menginspeksi kontainer saat runtime                       |

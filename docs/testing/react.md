@@ -261,7 +261,7 @@ import { NetronProvider } from '@omnitron-dev/netron-react';
 
 const client = createTestClient({
   mocks:  [{ service: 'users', method: 'getUser', response: user }],
-  config: { cache: { staleTime: 0, cacheTime: 0 } },   // disable cache
+  config: { defaults: { staleTime: 0, cacheTime: 0 } },   // disable cache via `defaults`
 });
 
 render(
@@ -271,8 +271,18 @@ render(
 );
 ```
 
-With `staleTime: 0`, every mount refetches — useful for
+With `defaults.staleTime: 0`, every mount refetches — useful for
 asserting "fetched N times" without cache surprises.
+
+## Additional `@omnitron-dev/netron-react/test` exports {#additional-test-exports}
+
+Besides `TestNetronProvider`, `createTestClient` and `createMockService`, the
+`/test` subpath exports:
+
+- `createWrapper(client?, testConfig?)` — returns a `renderHook` wrapper around `TestNetronProvider`.
+- `createQueryKey(service, method, ...args)` — builds normalized query keys for cache assertions.
+- `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — query result state assertions.
+- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — lightweight timer helpers (note: `waitForQuery` is a fixed delay rather than a polling loop, and `advanceTimersAndFlush` / `nextTick` await `setTimeout(resolve, 0)`, so prefer Testing Library's `waitFor` and Vitest's `vi.advanceTimersByTimeAsync(ms)` when `vi.useFakeTimers()` is active).
 
 ## Form testing pattern {#form-testing-pattern}
 

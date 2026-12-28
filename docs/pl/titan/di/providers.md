@@ -3,17 +3,17 @@ sidebar_position: 2
 id: "pl/titan/di/providers"
 slug: "/pl/docs/titan/di/providers"
 title: "Dostawcy"
-description: "Typy dostawców rozumiane przez Nexus oraz funkcje pomocnicze, które je tworzą."
+description: "Typy dostawców rozpoznawane przez Nexus oraz funkcje pomocnicze do ich tworzenia."
 locale: "pl"
 canonicalId: "titan/di/providers"
-canonicalSha256: "7f1a3f6a4d0efb5d"
+canonicalSha256: "f5ed3b8f9485830b"
 ---
 
 # Dostawcy {#providers}
 
-Dostawca mówi kontenerowi, *jak* wyprodukować wartość dla tokena.
+Dostawca określa, *w jaki sposób* kontener ma utworzyć wartość dla tokenu.
 Nexus udostępnia cztery podstawowe formy oraz warianty asynchroniczne,
-warunkowe i wielokrotne — a także funkcje pomocnicze, które je tworzą.
+warunkowe i wielokrotne (`multi`) — a także funkcje pomocnicze, które je tworzą.
 
 ```typescript
 import {
@@ -32,8 +32,8 @@ import {
 
 ## 1. ClassProvider — `useClass` {#1-classprovider--useclass}
 
-Wariant domyślny. Kontener wywołuje `new` na klasie, rozwiązując
-najpierw zależności jej konstruktora.
+Domyślna forma. Kontener wywołuje `new` na klasie, rozwiązując najpierw
+zależności jej konstruktora.
 
 ```typescript
 container.register(LOGGER, {
@@ -44,46 +44,44 @@ container.register(LOGGER, {
 });
 ```
 
-`ClassProvider` akceptuje również `condition` (predykat kontekstu) oraz
-`fallback` (dostawcę używanego, gdy warunek nie jest spełniony). Opcje
-`async` oraz `timeout`/`retry` należą do `FactoryProvider`, a nie do
-`ClassProvider`.
+`ClassProvider` akceptuje również pola `condition` (predykat kontekstu) oraz
+`fallback` (dostawcę używanego, gdy warunek nie jest spełniony). Opcje `async` oraz
+`timeout`/`retry` należą do `FactoryProvider`, a nie do `ClassProvider`.
 
-W Titan to właśnie w tę postać przekształca się
-`@Module({ providers: [ConsoleLogger] })`. Sama klasa jest skróconą
-formą zapisu:
+W Titan właśnie w taką postać przekształca się `@Module({ providers: [ConsoleLogger] })`.
+Zapis samej klasy jest skrótem:
 
 ```typescript
 @Module({ providers: [ConsoleLogger] })   // same as { useClass: ConsoleLogger }
 ```
 
-Kiedy używać: gdy wartością jest klasa pod Twoją kontrolą i kontener
-może ją utworzyć.
+Kiedy używać: gdy wartość jest klasą, nad którą masz kontrolę i którą kontener
+może utworzyć.
 
 ## 2. ValueProvider — `useValue` {#2-valueprovider--usevalue}
 
-Gotowa wartość. Kontener zwraca za każdym razem tę samą wartość.
+Gotowa, wcześniej utworzona wartość. Kontener zwraca tę samą wartość za każdym razem.
 
 ```typescript
 container.register(API_KEY, { useValue: 'sk_live_…' });
 container.register(CONFIG,  { useValue: { tier: 'redis-lru', max: 10_000 } });
 ```
 
-Lub za pomocą funkcji pomocniczej — zwróć uwagę, że funkcje pomocnicze
-przyjmują token i zwracają krotkę `[token, provider]` gotową do
-przekazania przez operator spread do `register`:
+Lub za pomocą funkcji pomocniczej — zwróć uwagę, że funkcje pomocnicze przyjmują
+token i zwracają krotkę `[token, provider]` gotową do przekazania za pomocą
+operatora spread do `register`:
 
 ```typescript
 const [token, provider] = createValueProvider(API_KEY, 'sk_live_…');
 container.register(token, provider);
 ```
 
-Kiedy używać: gdy wartością są dane, zewnętrzny obiekt lub stała.
+Kiedy używać: gdy wartość to dane, obiekt zewnętrzny lub stała.
 
 ## 3. FactoryProvider — `useFactory` {#3-factoryprovider--usefactory}
 
-Funkcja wywoływana raz (na dany zakres) w celu wyprodukowania wartości.
-Fabryka może deklarować własne zależności przez `inject`.
+Funkcja wywoływana jednokrotnie (w ramach danego zakresu) w celu utworzenia wartości.
+Fabryka może zadeklarować własne zależności za pomocą `inject`.
 
 ```typescript
 container.register(DB_POOL, {
@@ -98,8 +96,8 @@ container.register(DB_POOL, {
 });
 ```
 
-Fabryka może zwracać obiekt Promise; zadeklaruj to za pomocą
-`async: true` lub użyj `resolveAsync` po stronie wywołującej:
+Fabryka może zwracać `Promise`; zadeklaruj ją z `async: true` lub użyj
+`resolveAsync` po stronie wywołującej:
 
 ```typescript
 container.register(REDIS_CLIENT, {
@@ -116,13 +114,13 @@ container.register(REDIS_CLIENT, {
 const redis = await container.resolveAsync(REDIS_CLIENT);
 ```
 
-Kiedy używać: gdy wartość wymaga asynchronicznej konfiguracji, złożonej
-logiki tworzenia lub decyzji w czasie wykonywania.
+Kiedy używać: gdy wartość wymaga asynchronicznej inicjalizacji, złożonej logiki
+tworzenia lub decyzji podejmowanej w czasie wykonania.
 
 ## 4. TokenProvider — `useToken` {#4-tokenprovider--usetoken}
 
-Tworzy alias jednego tokena na inny. Rozwiązanie aliasu zwraca to, na
-co wskazuje drugi token.
+Tworzy alias jednego tokenu na inny. Rozwiązanie aliasu zwraca to,
+do czego rozwiązuje się drugi token.
 
 ```typescript
 container.register(LOGGER, {
@@ -135,27 +133,30 @@ container.register(AUDIT_LOGGER, {
 });
 ```
 
-Kiedy używać: gdy chcesz, aby dwa tokeny wskazywały na ten sam obiekt —
-flagi funkcji sterujące wyborem implementacji, wrappery abstrakcji czy
+Kiedy używać: gdy chcesz, aby dwa tokeny wskazywały ten sam obiekt —
+flagi funkcji (feature flags) sterujące wyborem implementacji, wrappery abstrakcji,
 stopniowa migracja między dwoma interfejsami.
 
 ## 5. MultiProvider — `multi: true` (lub `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
 
-Wielu dostawców rejestruje się pod tym samym multi-tokenem.
-Rozwiązanie zwraca tablicę.
+Wielu dostawców rejestruje się pod tym samym multi-tokenem. Użyj `resolveAll`
+(lub `@InjectAll` z `@omnitron-dev/titan/decorators` w konstruktorze), aby
+rozwiązać je wszystkie jako tablicę (`container.resolve(VALIDATORS)` zwraca tylko
+**pierwszego** zarejestrowanego dostawcę i rzuca `DependencyNotFoundError`, jeśli
+żaden nie jest zarejestrowany):
 
 ```typescript
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator, multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-const validators = container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Zobacz [Wielokrotne wstrzykiwanie](./multi-injection.md), aby poznać pełny wzorzec.
+Pełny opis wzorca znajdziesz w [Multi-wstrzykiwanie](./multi-injection.md).
 
 ## Dostawcy warunkowi — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
 
@@ -174,52 +175,50 @@ const [token, provider] = createConditionalProvider(
 container.register(token, provider);
 ```
 
-Predykat `condition` jest uruchamiany w czasie rozwiązywania zależności
-względem `ResolutionContext`; jeśli zwróci false, używany jest dostawca
-`fallback`. (`condition` i `fallback` są pełnoprawnymi polami każdej
-formy dostawcy — zobacz `types.ts`.)
+Predykat `condition` jest uruchamiany w czasie rozwiązywania zależności względem
+`ResolutionContext`; jeśli zwróci `false`, użyty zostanie dostawca `fallback`.
+(`condition` i `fallback` są pełnoprawnymi polami w każdym typie dostawcy — zobacz `types.ts`.)
 
 ## Podsumowanie opcji dostawcy {#provider-options-summary}
 
-| Opcja        | Wartość domyślna     | Działanie                                                       |
-| ------------ | -------------------- | --------------------------------------------------------------- |
-| `scope`      | `Scope.Singleton`    | Czas życia — zobacz [Zakresy](./scopes.md)                      |
-| `inject`     | `[]`                 | Tokeny dla argumentów `useFactory` lub parametrów konstruktora  |
-| `multi`      | `false`              | Wielokrotne wstrzykiwanie — wielu dostawców dla jednego tokena  |
-| `async`      | `false`              | Tylko `FactoryProvider` — dostawca zwraca Promise               |
-| `condition`  | —                    | Predykat kontekstu; przełącza na `fallback`, gdy zwróci false   |
-| `fallback`   | —                    | Dostawca używany, gdy `condition` zwróci false                  |
+| Opcja        | Wartość domyślna     | Działanie                                                             |
+| ------------ | -------------------- | --------------------------------------------------------------------- |
+| `scope`      | `Scope.Singleton`    | Czas życia — zobacz [Zakresy](./scopes.md)                            |
+| `inject`     | `[]`                 | Tokeny dla argumentów `useFactory` lub parametrów konstruktora        |
+| `multi`      | `false`              | Multi-wstrzykiwanie — wiele dostawców dla jednego tokenu              |
+| `async`      | `false`              | Tylko dla `FactoryProvider` — dostawca zwraca `Promise`               |
+| `condition`  | —                    | Predykat kontekstu; gdy zwraca `false`, używa `fallback`              |
+| `fallback`   | —                    | Dostawca używany, gdy `condition` zwraca `false`                      |
 
 ## Predykaty dostawców {#provider-predicates}
 
-Predykaty pomocnicze do introspekcji:
+Pomocnicze predykaty do introspekcji:
 
-| Funkcja                        | Co sprawdza                                 |
-| ------------------------------ | ------------------------------------------- |
-| `isConstructor(value)`         | Czy wartość jest konstruktorem klasy?       |
-| `isAsyncProvider(provider)`    | Czy dostawca zwraca Promise?                |
-| `isMultiProvider(provider)`    | Czy jest zarejestrowany z `multi: true`?    |
-| `hasScope(provider)`           | Czy dostawca ma jawnie określony zakres?    |
+| Funkcja                        | Co sprawdza                                                            |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `isConstructor(value)`         | Czy wartość jest konstruktorem klasy?                                  |
+| `isAsyncProvider(provider)`    | Czy dostawca zwraca `Promise`?                                         |
+| `isMultiProvider(provider)`    | Czy jest zarejestrowany jako `multi: true`?                            |
+| `hasScope(provider, scope)`    | Czy `provider` deklaruje określony `Scope` (`provider.scope === scope`)? |
 
-## Wybór między typami dostawców {#choosing-between-provider-types}
+## Wybór typu dostawcy {#choosing-between-provider-types}
 
-| Jeśli masz …                                                 | Użyj                             |
-| ------------------------------------------------------------ | -------------------------------- |
-| Klasę, którą możesz bezpośrednio utworzyć przez `new`        | `useClass`                       |
-| Gotowy obiekt, literał lub stałą                             | `useValue`                       |
-| Funkcję tworzącą wartość (synchroniczną lub asynchroniczną)  | `useFactory`                     |
-| Jeden token, który powinien odzwierciedlać inny              | `useToken`                       |
-| Wiele niezależnych wartości dostarczanych jednemu odbiorcy   | `multi: true`                    |
-| Warunkowy wybór zależny od kontekstu / konfiguracji          | `createConditionalProvider`      |
+| Jeśli masz…                                                         | Użyj                             |
+| ------------------------------------------------------------------- | -------------------------------- |
+| Klasę, na której możesz bezpośrednio wywołać `new`                  | `useClass`                       |
+| Gotowy obiekt, literał lub stałą                                    | `useValue`                       |
+| Funkcję wytwarzającą wartość (synchronicznie lub asynchronicznie)   | `useFactory`                     |
+| Jeden token, który powinien odzwierciedlać inny                     | `useToken`                       |
+| Wiele niezależnych elementów przekazywanych do jednego konsumenta   | `multi: true`                    |
+| Wybór warunkowy na podstawie kontekstu / konfiguracji               | `createConditionalProvider`      |
 
 ## Antywzorce {#anti-patterns}
 
-- **`useFactory` do trywialnego tworzenia obiektów.** Jeśli fabryka
-  wykonuje tylko `() => new MyClass()`, użyj `useClass`.
-- **`useValue` dla mutowalnego stanu współdzielonego.** Dostawca
-  `useValue` zwraca za każdym razem *tę samą referencję*. Jeśli odbiorcy
-  ją modyfikują, stan staje się globalny. Opakuj mutowalny stan w klasę.
-- **Asynchroniczni dostawcy na gorących ścieżkach.** Asynchroniczne
-  rozwiązywanie oczekuje na Promise przy każdym wywołaniu (w ramach
-  zakresu). Preferuj wczesną asynchroniczną inicjalizację w hookach
-  cyklu życia `onStart`.
+- **`useFactory` do trywialnego tworzenia instancji.** Jeśli fabryka to jedynie
+  `() => new MyClass()`, użyj `useClass`.
+- **`useValue` do współdzielonego stanu mutowalnego.** Dostawca `useValue`
+  zwraca za każdym razem *tę samą referencję*. Jeśli konsumenci ją
+  modyfikują, stan staje się globalny. Opakuj mutowalny stan w klasę.
+- **Dostawcy asynchroniczni w gorących ścieżkach (hot paths).** Rozwiązywanie
+  asynchroniczne oczekuje na `Promise` przy każdym wywołaniu (w ramach zakresu).
+  Preferuj wcześniejszą inicjalizację asynchroniczną w hookach cyklu życia `onStart`.

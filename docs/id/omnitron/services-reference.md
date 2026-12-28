@@ -6,14 +6,14 @@ title: "Referensi layanan"
 description: "Setiap layanan RPC yang diekspos oleh daemon — nama, metode, dan peran."
 locale: "id"
 canonicalId: "omnitron/services-reference"
-canonicalSha256: "6779cee7f73337f9"
+canonicalSha256: "a162dfba300fcc2b"
 ---
 
 # Referensi layanan {#services-reference}
 
-Lihat ID layanan dan jumlah metode publik untuk [sumber terindeks](../reference/api-index.mdx) di bawah ini. Peran, pembatasan transport, dan modul yang diaktifkan menentukan panggilan mana yang dapat dilakukan oleh klien. Administrator lokal dan peer yang terdaftar menggunakan layanan yang berbeda untuk meninjau transfer flow. [Autentikasi daemon](./daemon.md#auth-flow)
+Periksa ID layanan dan jumlah metode publik untuk [sumber terindeks](../reference/api-index.mdx) di bawah ini. Peran, pembatasan transport, dan modul yang diaktifkan menentukan panggilan apa saja yang dapat dilakukan oleh klien. Administrator lokal dan peer yang terdaftar menggunakan layanan yang berbeda untuk meninjau transfer alur. [Autentikasi daemon](./daemon.md#auth-flow)
 
-Periksa ulang halaman ini dari root repositori situs web, dengan mengganti jalur contoh
+Periksa ulang halaman ini dari root repositori situs web, dengan mengganti jalur sampel
 menggunakan checkout sumber Omni yang Anda peroleh secara terpisah:
 
 ```bash
@@ -25,8 +25,8 @@ Pemeriksaan ini membaca setiap kelas layanan beserta metode `@Public` miliknya s
 
 ## Indeks cepat {#quick-index}
 
-| File | ID layanan (Netron) | Metode | Gerbang peran (umum) |
-| ---- | ------------------- | ------ | -------------------- |
+| Berkas | ID layanan (Netron) | Metode | Batasan peran (umum) |
+| ---- | ------------------- | ------- | ------------------- |
 | `daemon/backend.rpc-service.ts` | `OmnitronBackend` | 3 | pembacaan control-plane (status); admin Unix lokal (alamat kontrol dan publikasi Console) |
 | `access.rpc-service.ts` | `OmnitronAccess` | 5 | viewer (izin efektif) + admin (akun) |
 | `terminal.rpc-service.ts` | `OmnitronTerminal` | 9 | admin + sesi manusia aktif / CLI lokal tepercaya |
@@ -36,68 +36,67 @@ Pemeriksaan ini membaca setiap kelas layanan beserta metode `@Public` miliknya s
 | `backup.rpc-service.ts` | `OmnitronBackups` | 17 | viewer (baca) + admin (mutasi) |
 | `deploy.rpc-service.ts` | `OmnitronDeploy` | 4 | viewer (riwayat) + operator (deploy/rollback) |
 | `discovery.rpc-service.ts` | `OmnitronDiscovery` | 3 | viewer |
-| `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer (subscribe, unsubscribe, statistik) |
-| `fleet.rpc-service.ts` | `OmnitronFleet` | 7 | Pembacaan viewer dan perubahan inventaris operator |
+| `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer (subscribe, unsubscribe, stats) |
+| `fleet.rpc-service.ts` | `OmnitronFleet` | 7 | Pembacaan oleh viewer dan perubahan inventaris oleh operator |
 | `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | Operator mempratinjau grafik dan mengajukan proposal ruang. Administrator mengelola aktivasi, pengiriman, dan tanda terima baca. |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator menyiapkan, mengundang, mencabut, mengirimkan, dan memeriksa tanda terima pengendali penerima. |
-| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Identitas layanan terdaftar dan admisi transfer untuk probe dan tanda terima peer. |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator menyiapkan, mengundang, mencabut, mengirim, dan memeriksa tanda terima controller penerima. |
+| `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Identitas layanan terdaftar dan admisi transfer untuk pemeriksaan peer dan tanda terima. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
 | `infrastructure.rpc-service.ts` | `OmnitronInfra` | 21 | Inventaris viewer, kontrol kontainer operator, tindakan host dan gateway terbatas |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer untuk kueri log dan statistik, `service_role` untuk `readLocalLaunchLogs` |
 | `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Inventaris viewer, operasi bundel operator, perbaikan admin, latihan, dan transisi sistem |
-| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Setiap operasi memeriksa identitas terdaftar, tanda tangan, atau bukti khusus seremoni miliknya. [Pemulihan pemilik](./auth-rbac.md#installation-owner-recovery) |
+| `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Setiap operasi memeriksa identitas terdaftar, tanda tangan, atau bukti khusus seremoni. [Pemulihan pemilik](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + sesi manusia aktif / CLI lokal tepercaya |
-| `project.rpc-service.ts` | `OmnitronProject` | 88 | Pembacaan dan peninjauan viewer, start/stop operator, administrator mengelola registrasi, muat ulang gateway lokal, migrasi PostgreSQL aditif yang ditinjau, dan protokol penerima kredensial mesin |
-| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Inventaris viewer, pratinjau uji operator, log, build dan atestasi, pemangkasan dan penimpaan admin |
+| `project.rpc-service.ts` | `OmnitronProject` | 88 | Viewer membaca dan meninjau, operator memulai/menghentikan, administrator mengelola pendaftaran, pemuatan ulang gateway lokal, migrasi PostgreSQL aditif yang telah ditinjau, dan protokol penerima kredensial mesin |
+| `release.rpc-service.ts` | `OmnitronRelease` | 13 | Inventaris viewer, pratinjau pengujian operator, log, build dan atestasi, pemangkasan admin dan penimpaan |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Administrator instans melalui soket Unix lokal privat. |
-| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Tindakan ruang operator, alat cakupan giliran (turn-scoped), dan adaptor yang terhubung secara lokal. |
+| `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Tindakan ruang operator, alat berskop giliran, dan adaptor yang terhubung secara lokal. |
 | `secrets.rpc-service.ts` | `OmnitronSecrets` | 6 | admin |
 | `sync.rpc-service.ts` | `OmnitronSync` | 7 | Pembacaan control-plane, perbaikan terbatas, dan operasi latihan khusus mesin |
 | `system-info.rpc-service.ts` | `OmnitronSystemInfo` | 1 | viewer |
 | `telemetry.rpc-service.ts` | `OmnitronTelemetry` | 4 | `getRelayStats` · `CONTROL_PLANE_READ_ROLES`. [`previewReset`, `resetHistory`, `resetReceipt`](#omnitrontelemetry--telemetryrpc-servicets) · `ADMIN_ROLES` |
 | `trace-collector.rpc-service.ts` | `OmnitronTraces` | 5 | viewer (baca); operator/admin (ingesti) |
 
-Partisipasi klaster diekspos pada pengendali, worker, dan daemon mandiri:
+Partisipasi kluster diekspos pada controller, worker, dan daemon mandiri:
 
-| File | ID layanan (Netron) | Metode | Gerbang peran |
-| ---- | ------------------- | ------ | ------------- |
-| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | pembacaan terautentikasi dan pengunduran diri (step-down) administrator |
+| Berkas | ID layanan (Netron) | Metode | Batasan peran |
+| ---- | ------------------- | ------- | --------- |
+| `cluster/cluster.rpc-service.ts` | `OmnitronCluster` | 3 | pembacaan terautentikasi dan pengunduran diri administrator |
 
 Ditambah supervisor inti:
 
-| File | ID layanan | Metode | Gerbang peran |
-| ---- | ---------- | ------ | ------------- |
+| Berkas | ID layanan | Metode | Batasan peran |
+| ---- | ---------- | ------- | --------- |
 | `daemon/daemon.rpc-service.ts` | `OmnitronDaemon` | 32 | campuran — lihat [Daemon](./daemon.md#rpc-surface--omnitrondaemon-service) |
 
-Daemon mengekspos fasad metrik yang dilindungi peran dan mengimpor layanan kesehatan Titan:
+Daemon mengekspos fasad metriknya yang dilindungi peran dan mengimpor layanan kesehatan Titan:
 
-| File | ID layanan | Metode | Gerbang peran |
-| ---- | ---------- | ------ | ------------- |
-| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | Pembacaan viewer/control-plane (termasuk `getStorageStatus`); `flush` operator/control-plane; `cleanup` dan `evictApp` admin |
-| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | `live` dan `ready` publik, 5 metode terperinci memerlukan akses baca control-plane |
+| Berkas | ID layanan | Metode | Batasan peran |
+| ---- | ---------- | ------- | --------- |
+| `apps/omnitron/src/services/metrics.rpc-service.ts` | `OmnitronMetrics` | 7 | Pembacaan viewer/control-plane (termasuk `getStorageStatus`); `flush` oleh operator/control-plane; `cleanup` dan `evictApp` oleh admin |
+| `packages/titan-health/src/health.rpc-service.ts` | `Health@1.0.0` | 7 | `live` dan `ready` bersifat publik, 5 metode terperinci memerlukan akses baca control-plane |
 
 `OmnitronMetrics` memerlukan otorisasi untuk setiap metode. Gunakan `omnitron doctor` untuk memeriksa metode diagnostik mana yang diekspos oleh daemon tertentu ke koneksi yang tidak terautentikasi. Perintah tersebut melaporkan eksposur yang teramati sebagai `auth.anonymous-surface`.
 
 ## Konvensi penamaan {#naming-convention}
 
 Sebagian besar ID layanan menggunakan bentuk PascalCase `Omnitron<Subsystem>` tanpa
-akhiran versi. `Health@1.0.0` adalah pengecualiannya, dan tidak akan diganti
-namanya: ID tersebut adalah bentuk berversi milik Netron sendiri, yang dideklarasikan oleh
-`@omnitron-dev/titan-health` untuk setiap aplikasi yang mengimpor modul tersebut,
-sehingga bukan wewenang omnitron untuk mengubahnya. Kueri layanan tersebut dengan
-menyertakan akhirannya.
+akhiran versi. `Health@1.0.0` merupakan pengecualian, dan tidak akan
+diganti namanya: ID tersebut adalah bentuk berversi milik Netron sendiri, yang dideklarasikan oleh
+`@omnitron-dev/titan-health` untuk setiap aplikasi yang mengimpor
+modul tersebut, sehingga bukan wewenang omnitron untuk mengubahnya. Lakukan kueri dengan menyertakan akhiran tersebut.
 
 ## Daftar yang dimuat `availableServices` {#what-availableservices-lists}
 
-Ketika `query_interface` gagal, daemon mencatat ID yang memang dimilikinya.
-Daftar tersebut merupakan **superset** dari halaman ini: aplikasi terkelola mendaftarkan
-layanannya sendiri ke dalam registri Netron yang sama. Suatu aplikasi dapat
+Ketika `query_interface` gagal, daemon mencatat ID yang dimilikinya.
+Daftar tersebut adalah **superset** dari halaman ini: aplikasi terkelola mendaftarkan
+layanannya sendiri ke dalam registri Netron yang sama. Sebuah aplikasi dapat
 mendaftarkan `TransformWorker` bersama layanan milik daemon sendiri.
-Sebuah nama dalam daftar tersebut bukanlah bukti adanya layanan daemon, dan ketiadaannya
-dari halaman ini bukanlah bukti adanya celah.
+Suatu nama dalam daftar itu bukanlah bukti bahwa ia layanan daemon, dan ketiadaannya
+dari halaman ini bukanlah bukti adanya kekurangan.
 
-Kueri layanan melalui mekanisme antarmuka standar Netron:
+Lakukan kueri layanan melalui mekanisme antarmuka standar Netron:
 
 ```typescript
 import type { IProjectRpcService } from '@omnitron-dev/omnitron/dto/services';
@@ -107,133 +106,133 @@ const project = await peer.queryInterface<IProjectRpcService>('OmnitronProject')
 const projects = await project.listProjects();
 ```
 
-CLI dan aplikasi web melakukan hal ini persis di balik layar. Antarmuka klien
-bertipe (typed) dipublikasikan dari subjalur `@omnitron-dev/omnitron/dto/services`
+CLI dan aplikasi web melakukan hal yang sama di balik layar. Antarmuka klien bertipe
+dipublikasikan dari subjalur `@omnitron-dev/omnitron/dto/services`
 (`IDaemonService`, `IProjectRpcService`, `IOmnitronAuthService`,
-`IOmnitronLogsService`, `IInfraService`); layanan lainnya dapat dikueri tanpa
-tipe melalui `queryInterface(serviceId)`.
+`IOmnitronLogsService`, `IInfraService`); layanan lainnya dapat dikueri
+tanpa tipe melalui `queryInterface(serviceId)`.
 
 ## Ringkasan per layanan {#per-service-summary}
 
-Setiap subbagian mencantumkan metode yang dapat Anda panggil secara langsung. Untuk tipe
-parameter dan nilai kembalian lengkapnya, lihat `src/services/<name>.rpc-service.ts`
+Setiap subbagian mencantumkan metode yang dapat Anda panggil secara langsung. Untuk tipe parameter
+dan nilai kembali yang lengkap, rujuk `src/services/<name>.rpc-service.ts`
 dan tipe `src/shared/dto/` yang diimpornya.
 
 ### `OmnitronAlerts` — `alert.rpc-service.ts` {#omnitronalerts--alertrpc-servicets}
 
 Aturan peringatan + pengiriman untuk ambang batas yang ditentukan operator (metrik
-melebihi nilai, aplikasi crash N kali, dll.).
+melebihi nilai, aplikasi mengalami crash N kali, dll.).
 
 | Metode | Efek |
-| ------ | ---- |
+| ------ | ------ |
 | `getRules()` | Semua aturan peringatan |
-| `createRule(...)` | Menentukan aturan baru |
-| `updateRule({id, expectedRevision?, ...})` | Menambal (patch) aturan (`expectedRevision` opsional menjaga pengeditan bersamaan) |
-| `deleteRule({id, expectedRevision?})` | Menghapus aturan (`AlertRuleTarget` dengan `expectedRevision` opsional) |
+| `createRule(...)` | Tentukan aturan baru |
+| `updateRule({id, expectedRevision?, ...})` | Tambal aturan (`expectedRevision` opsional menjaga pengeditan bersamaan) |
+| `deleteRule({id, expectedRevision?})` | Hapus aturan (`AlertRuleTarget` dengan `expectedRevision` opsional) |
 | `getEvents({ruleId?, status?, limit?})` | Peristiwa peringatan yang terpicu |
-| `acknowledgeAlert({alertId, acknowledgedBy})` | Menandai sebagai telah diakui |
+| `acknowledgeAlert({alertId, acknowledgedBy})` | Tandai sebagai telah diakui |
 | `getActiveAlerts({limit?, inboxFor?})` | Peringatan yang sedang aktif dan belum terselesaikan (berikan `inboxFor` untuk memproyeksikan status baca per pengguna) |
-| `markNotificationsRead({inboxFor, ids})` | Menyimpan tanda terima baca kotak masuk peringatan per pengguna (`viewer`+) |
-| `getSummary()` | Jumlah agregat (terbuka / diakui / terselesaikan) |
+| `markNotificationsRead({inboxFor, ids})` | Simpan tanda terima baca kotak masuk peringatan per pengguna (`viewer`+) |
+| `getSummary()` | Jumlah agregat (open / acknowledged / resolved) |
 
 ### `OmnitronAuth` — `auth.rpc-service.ts` {#omnitronauth--authrpc-servicets}
 
 Autentikasi pengguna, manajemen sesi, penerbitan JWT.
 
 | Metode | Efek |
-| ------ | ---- |
-| `signIn(credentials)` | Memulai sesi; mengembalikan JWT + ID sesi |
-| `validateToken({token})` | Memverifikasi JWT; mengembalikan klaim |
-| `validateSession({sessionId})` | Memverifikasi ID sesi |
-| `refreshSession({sessionId})` | Memperbarui masa berlaku sesi |
-| `signOut({sessionId})` | Mengakhiri sesi |
-| `getActiveSessions()` | Mencantumkan sesi aktif milik pemanggil sendiri |
+| ------ | ------ |
+| `signIn(credentials)` | Mulai sesi; mengembalikan JWT + ID sesi |
+| `validateToken({token})` | Verifikasi JWT; mengembalikan klaim |
+| `validateSession({sessionId})` | Verifikasi ID sesi |
+| `refreshSession({sessionId})` | Perbarui kedaluwarsa sesi |
+| `signOut({sessionId})` | Hapus sesi |
+| `getActiveSessions()` | Daftarkan sesi aktif milik pemanggil sendiri |
 | `changePassword({oldPassword, newPassword})` | Pengubahan kata sandi mandiri |
 
 `signIn`, `validateToken`, `validateSession`, `refreshSession`, dan
-`signOut` semuanya bersifat `allowAnonymous` (ID sesi / token adalah
-kredensialnya). `getActiveSessions` dan `changePassword` adalah
-`@Public({ auth: true })` — pemanggil terautentikasi mana pun, yang beroperasi pada
-identitasnya sendiri (tidak dibatasi untuk admin).
+`signOut` semuanya bersifat `allowAnonymous` (ID sesi / token merupakan
+kredensialnya). `getActiveSessions` dan `changePassword` bersifat
+`@Public({ auth: true })` — pemanggil terautentikasi mana pun, beroperasi pada
+identitasnya sendiri (tidak dibatasi oleh peran admin).
 
 ### `OmnitronBackups` — `backup.rpc-service.ts` {#omnitronbackups--backuprpc-servicets}
 
-Pencadangan, pemulihan, dan penjadwalan basis data.
+Pencadangan basis data, pemulihan, penjadwalan.
 
 | Metode | Efek |
-| ------ | ---- |
-| `createBackup({database, compress?, operationId?})` | Pencadangan satu kali untuk satu basis data |
-| `createArtifactBackup({project, stack, kind, bucket?})` | Mengambil `storage-objects` (bucket eksplisit) atau `tor-keys` milik satu stack |
-| `createAllBackups(...)` | Mencadangkan setiap basis data yang terdaftar |
+| ------ | ------ |
+| `createBackup({database, compress?, operationId?})` | Pencadangan sekali jalan untuk satu basis data |
+| `createArtifactBackup({project, stack, kind, bucket?})` | Ambil `storage-objects` (bucket eksplisit) atau `tor-keys` milik satu stack |
+| `createAllBackups(...)` | Cadangkan setiap basis data yang terdaftar |
 | `createFullBackup(...)` | Pencadangan penuh termasuk status non-basis data |
-| `listBackups({database?})` | Mencantumkan cadangan yang tersedia |
-| `restoreBackup({backupId, operationId?})` | Memulihkan dari sebuah cadangan |
-| `deleteBackup({backupId})` | Menghapus berkas cadangan |
-| `setSchedule({database, cron})` | Mengonfigurasi pencadangan berulang |
-| `getSchedule({database})` | Membaca jadwal saat ini |
+| `listBackups({database?})` | Daftarkan cadangan yang tersedia |
+| `restoreBackup({backupId, operationId?})` | Pulihkan dari cadangan |
+| `deleteBackup({backupId})` | Hapus berkas cadangan |
+| `setSchedule({database, cron})` | Konfigurasikan pencadangan berulang |
+| `getSchedule({database})` | Baca jadwal saat ini |
 | `listSchedules()` | Setiap jadwal yang dikonfigurasi |
 | `getBackupStatus()` | Anggaran transfer basis data efektif, hasil jadwal, eksekusi berikutnya, dan cakupan stack |
-| `removeSchedule({database})` | Menghapus jadwal |
-| `listOperations()` | Tanda terima pencadangan dan pemulihan yang tertunda, termasuk cadangan tidak diketahui yang telah ditinjau |
-| `getOperation({id})` | Membaca tanda terima operasi yang disimpan, atau `null` jika tidak ada |
-| `cancelOperation({id, revision})` | Meminta pembatalan atas revisi operasi persis yang telah ditinjau |
-| `reconcileOperation({id, revision})` | Memeriksa bukti eksekusi yang disimpan setelah kepemilikan backend hilang; tidak pernah memutar ulang efeknya |
-| `acknowledgeUnknownBackup({id, revision, reason})` | Mencatat keputusan administrator untuk mengizinkan cadangan baru sambil mempertahankan hasil tidak diketahui dan pembatasan pemulihan; tersedia mulai 0.4.13 |
+| `removeSchedule({database})` | Hapus jadwal |
+| `listOperations()` | Tanda terima pencadangan dan pemulihan yang tertunda, termasuk cadangan unknown yang telah ditinjau |
+| `getOperation({id})` | Baca tanda terima operasi yang tersimpan, atau `null` jika tidak ada |
+| `cancelOperation({id, revision})` | Minta pembatalan atas revisi operasi yang ditinjau secara persis |
+| `reconcileOperation({id, revision})` | Periksa bukti eksekusi yang tersimpan setelah kepemilikan backend hilang; jangan pernah memutar ulang efeknya |
+| `acknowledgeUnknownBackup({id, revision, reason})` | Catat keputusan administrator untuk mengizinkan cadangan baru sambil mempertahankan hasil unknown dan pembatasan pemulihan; tersedia mulai 0.4.13 |
 
 Digerakkan oleh perintah `omnitron backup`. Pembacaan (`listBackups`, `getSchedule`,
 `listSchedules`, `getBackupStatus`, `listOperations`, `getOperation`) dibatasi pada
 `viewer`; setiap mutasi memerlukan `admin`.
 
-ID operasi mengidentifikasi satu percobaan;
+Satu ID operasi mengidentifikasi satu kali percobaan;
 menggunakannya kembali tidak akan mengeksekusi pencadangan atau pemulihan lagi. Baca tanda terima terbaru
-sebelum pembatalan atau rekonsiliasi: revisi yang berubah akan ditolak. Pembatalan
-dapat mengembalikan `cancelling` atau `unknown` selama penyelesaian belum dikonfirmasi, dan tidak
-membatalkan penulisan basis data yang telah diterapkan oleh pemulihan. Rekonsiliasi mengamati
+sebelum pembatalan atau rekonsiliasi: revisi yang telah berubah akan ditolak. Pembatalan
+dapat mengembalikan `cancelling` atau `unknown` selama penyelesaian belum terkonfirmasi, dan tidak
+membatalkan penulisan basis data yang sudah diterapkan oleh pemulihan. Rekonsiliasi mengamati
 sumber daya eksekusi yang tercatat; ia tidak dapat menyimpulkan keberhasilan dari proses yang hilang atau
-memutar ulang operasi yang belum dikonfirmasi. Peninjauan administratif mencatat aktor yang terautentikasi
+memutar ulang operasi yang belum terkonfirmasi. Tinjauan administratif mencatat aktor yang terautentikasi
 dan revisi persisnya; ia tidak mensertifikasi arsip atau menghentikan eksekutor. Lihat
-[peninjauan cadangan tidak diketahui](./cli.md#backup-unknown-review) untuk admisi daring/luring
+[tinjauan cadangan unknown](./cli.md#backup-unknown-review) untuk admisi daring/luring
 dan persyaratan runtime yang kompatibel.
 
 ### `OmnitronDeploy` — `deploy.rpc-service.ts` {#omnitrondeploy--deployrpc-servicets}
 
-Akses kompatibilitas ke catatan operasi per-aplikasi warisan.
+Akses kompatibilitas ke rekaman operasi per aplikasi lama.
 
 | Metode | Efek |
-| ------ | ------ |
+| ------ | ---- |
 | `deployApp({app, version, strategy?, deployedBy?})` | Menolak: gunakan alur kerja deployment rilis/stack |
-| `rollback({app, deployedBy?})` | Menolak sebelum mutasi apa pun; pilih rilis sebelumnya melalui alur kerja stack |
-| `getHistory({app?, limit?})` | Catatan operasi warisan yang dipertahankan; label bukan merupakan bukti artefak |
-| `listDeployableApps()` | Daftar kosong: tidak ada eksekutor artefak per-aplikasi yang terpasang |
+| `rollback({app, deployedBy?})` | Menolak sebelum terjadi mutasi apa pun; pilih rilis sebelumnya melalui alur kerja stack |
+| `getHistory({app?, limit?})` | Rekaman operasi lama yang dipertahankan; label bukan merupakan bukti artifak |
+| `listDeployableApps()` | Daftar kosong: tidak ada eksekutor artifak per aplikasi yang terpasang |
 
-Label strategi historis dipertahankan sebagai permintaan yang tercatat, bukan bukti dari rollout yang diimplementasikan.
+Label strategi historis dipertahankan sebagai permintaan yang tercatat, bukan bukti rollout yang diimplementasikan.
 
 ### `OmnitronDiscovery` — `discovery.rpc-service.ts` {#omnitrondiscovery--discoveryrpc-servicets}
 
-Penemuan target yang dikelola Omnitron di Docker dan SSH.
+Penemuan target yang dikelola Omnitron di seluruh Docker dan SSH.
 
 | Metode | Efek |
-| ------ | ------ |
-| `discoverContainers()` | Memindai Docker lokal |
-| `discoverNodes({hosts})` | Memindai host yang diberikan melalui SSH |
+| ------ | ---- |
+| `discoverContainers()` | Pindai Docker lokal |
+| `discoverNodes({hosts})` | Pindai host yang diberikan melalui SSH |
 | `scanAll()` | Pemindaian gabungan |
 
 Digunakan oleh `omnitron discover`.
 
 ### `OmnitronEvents` — `event-broadcaster.rpc-service.ts` {#omnitronevents--event-broadcasterrpc-servicets}
 
-Bus event lintas proses melalui Netron. Webapp berlangganan di sini untuk
+Bus event lintas proses melalui Netron. Aplikasi web berlangganan di sini untuk
 pembaruan UI secara langsung.
 
 | Metode | Efek |
-| ------ | ------ |
-| `subscribe({channels, ...})` | Mendaftarkan subscriber; mengembalikan `subscriberId` |
-| `unsubscribe()` | Menghapus langganan yang dimiliki oleh koneksi pemanggil |
-| `getStats()` | Jumlah subscriber |
+| ------ | ---- |
+| `subscribe({channels, ...})` | Daftarkan pelanggan; mengembalikan `subscriberId` |
+| `unsubscribe()` | Hapus langganan yang dimiliki oleh koneksi pemanggil |
+| `getStats()` | Jumlah pelanggan |
 
-Ketiga metode menerima viewer. Publikasi bersifat internal pada daemon.
+Ketiga metode tersebut mengizinkan viewer. Publikasi bersifat internal bagi daemon.
 
-Konstanta channel bertipe dan payload event diekspor dari
+Konstanta kanal bertipe dan payload event diekspor dari
 `@omnitron-dev/omnitron/dto/events` (`APP_EVENTS`, `INFRA_EVENTS`,
 `ALERT_EVENTS`, `METRICS_EVENTS`, `PROJECT_EVENTS`, `STACK_EVENTS`,
 `NODE_EVENTS`, `DAEMON_EVENTS` — termasuk `DAEMON_EVENTS.INBOX_CHANGED` =
@@ -264,77 +263,77 @@ function handleDaemonEvent(event: DaemonEvent) {
 
 ### `OmnitronFleet` — `fleet.rpc-service.ts` {#omnitronfleet--fleetrpc-servicets}
 
-Operasi fleet lintas node: mendaftarkan node, drain, dan mengatur peran.
+Operasi armada lintas node: mendaftarkan node, mengosongkan (drain), menetapkan peran.
 
 | Metode | Efek |
-| ------ | ------ |
-| `listNodes()` | Semua node terdaftar |
-| `getNode({nodeId})` | Memeriksa satu node |
-| `getSummary()` | Agregat kesehatan / jumlah |
-| `registerNode(registration)` | Menambahkan node ke fleet |
-| `removeNode({nodeId})` | Menghapus |
-| `setRole({nodeId, role})` | Mempromosikan / menurunkan peran node |
-| `drainNode({nodeId})` | Mengosongkan beban kerja dari sebuah node |
+| ------ | ---- |
+| `listNodes()` | Semua node yang terdaftar |
+| `getNode({nodeId})` | Periksa satu node |
+| `getSummary()` | Kesehatan / jumlah agregat |
+| `registerNode(registration)` | Tambahkan node ke armada |
+| `removeNode({nodeId})` | Hapus |
+| `setRole({nodeId, role})` | Promosikan / turunkan peran node |
+| `drainNode({nodeId})` | Kosongkan beban kerja dari node |
 
-Operasi baca (`listNodes`, `getNode`, `getSummary`) dibatasi pada `viewer`;
+Operasi baca (`listNodes`, `getNode`, `getSummary`) dibatasi untuk `viewer`;
 mutasi (`registerNode`, `removeNode`, `setRole`, `drainNode`)
-pada `operator`. Penjadwal mencatat keaktifan lokal terhadap pendaftarannya sendiri.
+untuk `operator`. Penjadwal mencatat keaktifan (liveness) lokal terhadap pendaftarannya sendiri.
 
 ### `OmnitronHealth` — `health-check.rpc-service.ts` {#omnitronhealth--health-checkrpc-servicets}
 
 Pemeriksaan kesehatan aktif — menjalankan pemeriksaan HTTP / TCP / DB sesuai permintaan.
 
 | Metode | Efek |
-| ------ | ------ |
-| `checkApp({appName, port?})` | Memeriksa satu aplikasi |
-| `checkApps()` | Memeriksa setiap aplikasi |
-| `checkInfrastructure()` | Memeriksa Postgres / Redis / dll. |
+| ------ | ---- |
+| `checkApp({appName, port?})` | Periksa satu aplikasi |
+| `checkApps()` | Periksa setiap aplikasi |
+| `checkInfrastructure()` | Periksa Postgres / Redis / dll. |
 | `checkAll()` | Laporan kesehatan platform lengkap |
 
 ### `OmnitronInfra` — `infrastructure.rpc-service.ts` {#omnitroninfra--infrastructurerpc-servicets}
 
-Inventaris infrastruktur yang telah disediakan, kontrol kontainer, dan ingress milik host.
+Inventaris infrastruktur yang telah diprovisikan, kontrol kontainer, dan ingress milik host.
 
 | Metode | Efek |
-| ------ | ------ |
+| ------ | ---- |
 | `getState()` | Status infrastruktur lengkap (kontainer, env, jaringan) |
 | `listContainers()` | Semua kontainer yang dikelola |
-| `getConnectionInfo({service})` | Host / port / kredensial yang teresolusi untuk layanan logis |
-| `getContainerLogs({container, tail?})` | Mengambil bagian akhir log satu kontainer |
-| `startContainer({container, expectedContainerId?})` | Memulai kontainer yang dikelola (`ManagedContainerTarget`) |
-| `stopContainer({container, expectedContainerId?})` | Menghentikan kontainer yang dikelola (`ManagedContainerTarget`) |
-| `removeContainer({container, expectedContainerId?})` | Menghapus kontainer yang dikelola (`ManagedContainerTarget`) |
-| `reviewStack` | Memeriksa infrastruktur stack yang ada untuk dipertahankan tanpa melakukan rekonsiliasi |
-| `provisionStack` / `inspectHostServices` | Merekonsiliasi atau memeriksa infrastruktur pada host eksekutor |
-| `observeHostStartup` | Melakukan polling unit host terpilih tanpa membaca baris perintah, log, atau kredensial |
-| `selectGatewayModule` | Memverifikasi dan memilih modul Lua yang telah ditinjau pada gateway yang dipertahankan di bawah penghentian penerima |
-| `configureHostIngress` / `getHostIngress` | Mengonfigurasi kepemilikan ingress atau membaca status yang dikonfigurasi/diamati |
-| `checkHostIngress` / `validateHostIngress` | Memeriksa perubahan yang diusulkan dan memvalidasi input publikasi |
-| `applyHostIngress` / `removeHostIngress` | Memublikasikan atau menghapus ingress milik pemilik dengan pemeriksaan generasi |
-| `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Memulihkan pemilik atau membalikkan pengambilalihan menggunakan generasi yang diharapkan |
-| `recoverHostIngress` | Memulihkan publikasi ingress yang terganggu |
+| `getConnectionInfo({service})` | Host / port / kredensial yang terselesaikan untuk layanan logis |
+| `getContainerLogs({container, tail?})` | Ambil bagian akhir log satu kontainer |
+| `startContainer({container, expectedContainerId?})` | Jalankan kontainer yang dikelola (`ManagedContainerTarget`) |
+| `stopContainer({container, expectedContainerId?})` | Hentikan kontainer yang dikelola (`ManagedContainerTarget`) |
+| `removeContainer({container, expectedContainerId?})` | Hapus kontainer yang dikelola (`ManagedContainerTarget`) |
+| `reviewStack` | Periksa infrastruktur stack yang ada untuk preservasi tanpa merekonsiliasinya |
+| `provisionStack` / `inspectHostServices` | Rekonsiliasi atau periksa infrastruktur pada host yang mengeksekusi |
+| `observeHostStartup` | Polling unit host terpilih tanpa membaca baris perintah, log, atau kredensial |
+| `selectGatewayModule` | Verifikasi dan pilih modul Lua yang ditinjau pada gateway yang dipertahankan di bawah penghentian penerima |
+| `configureHostIngress` / `getHostIngress` | Konfigurasikan kepemilikan ingress atau baca status yang dikonfigurasi/diamati |
+| `checkHostIngress` / `validateHostIngress` | Periksa perubahan yang diusulkan dan validasi input publikasi |
+| `applyHostIngress` / `removeHostIngress` | Publikasikan atau hapus ingress pemilik dengan pemeriksaan generasi |
+| `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Pulihkan pemilik atau batalkan pengambilalihan menggunakan generasi yang diharapkan |
+| `recoverHostIngress` | Pulihkan publikasi ingress yang terganggu |
 
-Viewer dapat membaca inventaris dan log. Memulai, menghentikan, dan menghapus kontainer
-memerlukan operator atau administrator. Detail koneksi, provisi, inspeksi host,
-dan pemilihan gateway menerima operator, administrator, dan mesin yang terautentikasi.
-Konfigurasi ingress, rollback pengambilalihan, dan pemulihan memerlukan `admin`
-atau `service_role`. Kredensial layanan hanya memberikan akses ke metode yang menerimanya.
+Viewer dapat membaca inventaris dan log. Menjalankan, menghentikan, dan menghapus kontainer
+memerlukan operator atau administrator. Detail koneksi, provisi, inspeksi
+host, dan pemilihan gateway mengizinkan operator, administrator, dan mesin
+terautentikasi. Konfigurasi ingress, rollback pengambilalihan, dan pemulihan memerlukan `admin`
+atau `service_role`. Kredensial layanan hanya memberikan akses ke metode yang mengizinkannya.
 
 ### `OmnitronKubernetes` — `kubernetes.rpc-service.ts` {#omnitronkubernetes--kubernetesrpc-servicets}
 
 Integrasi Kubernetes.
 
 | Metode | Efek |
-| ------ | ------ |
-| `listPods({namespace?, labelSelector?})` | Mencantumkan pod |
+| ------ | ---- |
+| `listPods({namespace?, labelSelector?})` | Daftar pod |
 | `getPod({name, namespace?})` | Satu pod |
-| `deletePod({name, namespace?})` | Menghapus pod |
-| `getPodLogs({name, namespace?, tail?})` | Mengambil bagian akhir log |
-| `listDeployments({namespace?})` | Mencantumkan deployment |
-| `scaleDeployment({name, replicas, namespace?})` | Menskalakan |
-| `restartDeployment({name, namespace?})` | Memulai ulang bergilir (rolling restart) |
-| `listServices({namespace?})` | Mencantumkan layanan |
-| `execInPod({pod, command, namespace?})` | Menjalankan perintah di dalam pod |
+| `deletePod({name, namespace?})` | Hapus pod |
+| `getPodLogs({name, namespace?, tail?})` | Ambil bagian akhir log |
+| `listDeployments({namespace?})` | Daftar deployment |
+| `scaleDeployment({name, replicas, namespace?})` | Skalakan |
+| `restartDeployment({name, namespace?})` | Mulai ulang bergulir (rolling restart) |
+| `listServices({namespace?})` | Daftar layanan |
+| `execInPod({pod, command, namespace?})` | Jalankan perintah di dalam pod |
 
 Digerakkan oleh `omnitron k8s ...`. Setiap metode memerlukan `admin`.
 
@@ -343,24 +342,24 @@ Digerakkan oleh `omnitron k8s ...`. Setiap metode memerlukan `admin`.
 Kueri log + streaming.
 
 | Metode | Efek |
-| ------ | ------ |
-| `queryLogs({app?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Memfilter log |
-| `getLogStats()` | Ukuran log per-aplikasi + statistik rotasi |
-| `getIngestionStats()` | Total yang masuk / dibuang dan kedalaman buffer |
-| `streamLogs({app?, level?, search?, tail?, since?})` | `tail` entri terakhir, dari yang terlama (default 100) |
-| `readLocalLaunchLogs({app, ...})` | Membaca file peluncuran stdout/stderr lokal (`service_role`) |
+| ------ | ---- |
+| `queryLogs({app?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filter log |
+| `getLogStats()` | Ukuran log per aplikasi + statistik rotasi |
+| `getIngestionStats()` | Total yang diingesti / dibuang dan kedalaman buffer |
+| `streamLogs({app?, level?, search?, tail?, since?})` | Entri `tail` terakhir, dari yang paling lama lebih dulu (default 100) |
+| `readLocalLaunchLogs({app, ...})` | Baca file peluncuran stdout/stderr lokal (`service_role`) |
 
 `omnitron logs` memanggil `queryLogs` atau `streamLogs`. Perhatikan bahwa
-filter teks lengkapnya adalah `search`, bukan `grep`, dan `streamLogs` merupakan
-polling — ia mengembalikan satu halaman yang berakhir pada waktu sekarang, tidak mempertahankan
-langganan terbuka.
+filter teks penuh adalah `search`, bukan `grep`, dan `streamLogs` adalah
+mekanisme polling — metode ini mengembalikan halaman yang berakhir pada waktu sekarang, dan tidak mempertahankan
+langganan tetap terbuka.
 
 ### `OmnitronNodes` — `node-manager.rpc-service.ts` {#omnitronnodes--node-managerrpc-servicets}
 
-Gunakan `OmnitronNodes` untuk memeriksa mesin terdaftar, meninjau riwayat kesehatannya, atau mengelola perangkat lunaknya. Lihat [Pengiriman dan pemulihan Linux](./cluster.md#linux-system-delivery) untuk urutan operasinya.
+Gunakan `OmnitronNodes` untuk memeriksa mesin yang terdaftar, meninjau riwayat kesehatannya, atau mengelola perangkat lunaknya. Lihat [Pengiriman dan pemulihan Linux](./cluster.md#linux-system-delivery) untuk urutan operasinya.
 
 | Kategori metode | Metode |
-| --------------- | ------- |
+| --------------- | ------ |
 | Inventaris | `listNodes`, `getNode`, `addNode`, `updateNode`, `removeNode` |
 | Pemeriksaan | `checkNodeStatus`, `checkAllNodes`, `triggerNodeCheck` |
 | Riwayat | `getCheckHistory`, `getUptimeBar`, `getNodeHealthSummaries` |
@@ -369,46 +368,56 @@ Gunakan `OmnitronNodes` untuk memeriksa mesin terdaftar, meninjau riwayat keseha
 | Mesh dan telemetri | `getMeshStatus`, `getNodeRelayStats`, `getNodeSyncStatus`, `getNodeIndicators` |
 | Perbaikan historis (admin) | `reconcileNodeMetrics({nodeId, restore?, after?, through?, epoch?})` |
 | Operasi bundel | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
-| [Latihan pengiriman peringatan](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
-| Pemulihan stage pasif | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
+| [Simulasi pengiriman peringatan](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
+| Pemulihan tahap pasif | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
 | Pengiriman dan aktivasi sistem | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `transitionSystemPair` |
-| Pemutakhiran | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
+| Pembaruan (upgrade) | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
 | Rollout backend terkelola | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` |
 
-Mencakup mekanisme uptime-bar yang digunakan webapp untuk menggambar
+Mencakup mekanisme bilah waktu aktif (uptime-bar) yang digunakan aplikasi web untuk menggambar
 bilah ketersediaan hijau/kuning/merah.
 
 ### `OmnitronPipelines` — `pipeline.rpc-service.ts` {#omnitronpipelines--pipelinerpc-servicets}
 
-Otomasi Xec dan shell, digunakan bersama oleh Console, CLI, dan MCP lokal. Sejak Omnitron 0.4.13, `prepareRun`, `startRun`, `resumeRun`, `reconcileRun`, dan ID eksekusi stabil yang dibuat pemanggil berbagi satu kontrak eksekusi yang tahan lama. Semua metode memerlukan `admin`; sesi manusia divalidasi ulang di batas layanan. Mutasi harus mencatat niat audit sebelum berlaku.
+Otomasi Xec dan shell, digunakan bersama oleh Console, CLI, dan MCP lokal. Mulai Omnitron 0.4.13, `prepareRun`, `startRun`, `resumeRun`, `reconcileRun`, dan ID eksekusi stabil yang dibuat oleh pemanggil berbagi satu kontrak eksekusi yang persisten. Semua metode memerlukan `admin`; sesi manusia divalidasi ulang di batas layanan. Mutasi harus mencatat intensi audit sebelum berlaku.
 
 | Metode | Efek |
-| ------ | ------ |
-| `createPipeline(definition)` | Mendefinisikan pipeline |
-| `updatePipeline({id, definition, expectedRevision})` | Mengganti definisi yang ditinjau secara kondisional, mempertahankan ID dan riwayat eksekusinya |
-| `getPipeline({id})` | Membaca satu pipeline, revisinya, dan kapabilitas pembaruan kondisionalnya |
-| `listPipelines()` | Mencantumkan semua definisi terdaftar |
-| `listWorkspace({project, stack?, limit?})` | Mengembalikan definisi dan ringkasan eksekusi historis untuk workspace terpilih. Definisi menggunakan target saat ini dan eksekusi menggunakan target yang dicatat saat admisi. |
-| `deletePipeline({id})` | Menghapus pipeline |
-| `prepareRun({runId, id, expectedRevision, params?})` | Menyimpan permintaan stabil tanpa mengeksekusinya |
-| `startRun({runId, expectedDigest, params?})` | Mengklaim permintaan yang ditinjau satu kali, atau memulihkan tanda terima yang sudah ada |
-| `resumeRun({runId, expectedDigest, params?})` | Melanjutkan checkpoint yang ditinjau, mempertahankan pekerjaan yang selesai dan memblokir efek yang tidak pasti |
-| `reconcileRun({runId})` | Memeriksa tanda terima peluncuran jarak jauh tanpa pengiriman, mempertahankan konvergensi target atau hasil yang tidak diketahui |
-| `executePipeline({runId, id, expectedRevision, params?})` | Menyiapkan dan memulai melalui kontrak run-ID stabil yang sama |
-| `cancelRun({runId})` | Meminta pembatalan dan menunggu eksekusi yang dimiliki |
-| `getRunStatus({runId})` | Satu eksekusi dengan output per-langkah dan diagnostik yang dibatasi |
-| `listRuns({pipelineId?, limit?})` | Ringkasan riwayat yang dibatasi; tidak menyertakan output langkah dan parameter |
-| `inspectPhysicalRestore({project, stack, ...})` | Memeriksa latihan pemulihan PostgreSQL fisik dan bukti yang tercatat |
+| ------ | ---- |
+| `createPipeline(definition)` | Definisikan sebuah pipeline |
+| `updatePipeline({id, definition, expectedRevision})` | Ganti definisi yang ditinjau secara kondisional, dengan mempertahankan ID dan riwayat eksekusinya |
+| `getPipeline({id})` | Baca satu pipeline, revisinya, dan kapabilitas pembaruan kondisionalnya |
+| `listPipelines()` | Daftar semua definisi yang terdaftar |
+| `listWorkspace({project, stack?, limit?})` | Kembalikan definisi dan ringkasan eksekusi historis untuk ruang kerja yang dipilih. Definisi menggunakan targetnya saat ini dan eksekusi menggunakan target yang dicatat saat admisi. |
+| `deletePipeline({id})` | Hapus sebuah pipeline |
+| `prepareRun({runId, id, expectedRevision, params?})` | Simpan permintaan yang stabil tanpa mengeksekusinya |
+| `startRun({runId, expectedDigest, params?})` | Klaim permintaan yang ditinjau sekali, atau pulihkan tanda terimanya yang ada |
+| `resumeRun({runId, expectedDigest, params?})` | Lanjutkan titik pemeriksaan (checkpoint) yang ditinjau, pertahankan pekerjaan yang selesai dan blokir efek yang tidak pasti |
+| `reconcileRun({runId})` | Periksa tanda terima peluncuran jarak jauh tanpa pengiriman (dispatch), pertahankan konvergensi target atau hasil yang tidak diketahui |
+| `executePipeline({runId, id, expectedRevision, params?})` | Siapkan dan mulai melalui kontrak ID eksekusi stabil yang sama |
+| `cancelRun({runId})` | Minta pembatalan dan tunggu eksekusi yang dimiliki |
+| `getRunStatus({runId})` | Satu eksekusi dengan output per langkah dan diagnostik yang dibatasi |
+| `listRuns({pipelineId?, limit?})` | Ringkasan riwayat yang dibatasi; tidak termasuk output langkah dan parameter |
+| `inspectPhysicalRestore({project, stack, ...})` | Periksa gladi resik pemulihan PostgreSQL fisik dan bukti yang tercatat |
 
-Lihat [Otomasi Xec](./automation.md) untuk batas eksekusi, peninjauan revisi, pembatalan, dan pemulihan kegagalan. Langkah `kind: "release"` membawa `PipelineReleaseTarget`: proyek terdaftar, stack, aplikasi, identitas artefak produser, dan entri terkompilasi relatif terhadap paket. Pemilik residen yang terverifikasi menyediakan file yang dapat dieksekusi. Catatan `PipelineReleaseExecution` per-upaya menjaga bukti instalasi dan pemilik yang diamati terpisah dari definisi yang tersimpan. Lihat [langkah rilis yang disematkan](./automation.md#execute-a-pinned-release). Proses anak bukan merupakan sandbox untuk kode agen yang tidak tepercaya.
+Lihat [Otomasi Xec](./automation.md) untuk batas eksekusi, peninjauan revisi, pembatalan, dan pemulihan kegagalan. Langkah `kind: "release"` membawa `PipelineReleaseTarget`: proyek terdaftar, stack, aplikasi, identitas artifak produsen, dan entri terkompilasi relatif terhadap paket. Pemilik residen yang terverifikasi menyediakan file yang dapat dieksekusi. Rekaman `PipelineReleaseExecution` per percobaan menjaga bukti instalasi dan pemilik yang diamati tetap terpisah dari definisi yang disimpan. Lihat [langkah rilis yang disematkan](./automation.md#execute-a-pinned-release). Proses turunan bukanlah sandbox untuk kode agen yang tidak tepercaya.
 
 ### `OmnitronProject` — `project.rpc-service.ts` {#omnitronproject--projectrpc-servicets}
 
-`refreshTopologyMetadata({ project, stack? })` bersifat khusus admin: metode ini menangkap deklarasi *bootstrap* dalam *child process* yang dibatasi dan menyimpan *snapshot* terakhir yang berhasil. Metode ini mengembalikan `refreshed` dan `failures` per aplikasi, serta mempertahankan metadata sebelumnya jika terjadi kegagalan. Operasi pembaca (`viewer`) `getTopology` dan `getTopologyWorkspace` melaporkan sumber deklarasi, waktu pengambilan, dan peringatan cakupan tanpa mengimpor kode *bootstrap*. Lihat [cakupan deklarasi](./topology.md#declaration-coverage).
+`refreshTopologyMetadata({ project, stack? })` hanya untuk admin: metode ini menangkap deklarasi
+bootstrap dalam proses anak terbatas dan menyimpan snapshot terakhir yang berhasil.
+Metode ini mengembalikan `refreshed` dan `failures` per aplikasi, serta mempertahankan metadata
+sebelumnya jika terjadi kegagalan. Operasi viewer `getTopology` dan `getTopologyWorkspace` melaporkan
+sumber deklarasi, waktu penangkapan, dan peringatan cakupan tanpa mengimpor kode bootstrap. Lihat
+[cakupan deklarasi](./topology.md#declaration-coverage).
 
-`inspectInstalledArtifacts({ project, stack })` adalah operasi `viewer` eksplisit. Metode ini membandingkan hash arsip yang dipertahankan dan jumlah byte dengan katalog rilis, melaporkan *entry point* terpasang yang dimodifikasi serta metadata build kerangka kerja, dan tidak pernah membuat tanda terima peluncuran. Padanannya di node, `OmnitronDaemon.inspectInstalledArtifacts({ names })`, menerima kunci inventaris pemilik kanonik dan mengizinkan pembaca manusia serta identitas layanan klaster yang terautentikasi. Keduanya bersifat baca-saja, dibatasi, dan tidak disertakan dalam *polling* status. Lihat [bukti rilis](./releases.md#understand-what-is-built-and-what-is-running).
+`inspectInstalledArtifacts({ project, stack })` adalah operasi viewer eksplisit. Metode ini membandingkan hash arsip dan jumlah byte yang tersimpan dengan katalog rilis, melaporkan entry point terinstal yang dimodifikasi serta metadata build framework, dan tidak pernah membuat tanda terima peluncuran. Padanan node-nya, `OmnitronDaemon.inspectInstalledArtifacts({ names })`, menerima kunci inventaris pemilik kanonis serta mengizinkan pembaca manusia dan identitas layanan klaster yang terautentikasi. Keduanya bersifat baca-saja, terbatas, dan tidak disertakan dalam polling status. Lihat [bukti rilis](./releases.md#understand-what-is-built-and-what-is-running).
 
-`diagnoseStack({ project, stack })` adalah operasi `viewer`. Metode ini mengembalikan pemeriksaan prasyarat berstempel waktu, perubahan yang direncanakan, dan cakupan yang belum terverifikasi secara eksplisit tanpa memprovisikan atau mengimpor *bootstrap* aplikasi. Nama konfigurasi yang diimpor diselesaikan ke cakupan *runtime* yang sama dengan Start; laporan mempertahankan nama proyek dan stack publik. Pembaca bersamaan berbagi satu inspeksi yang sedang berjalan. Lihat [kesiapan sebelum memulai](./console.md#stacks).
+`diagnoseStack({ project, stack })` adalah operasi viewer. Metode ini mengembalikan pemeriksaan
+prasyarat bertanda waktu, perubahan yang direncanakan, dan cakupan yang tidak terverifikasi secara eksplisit tanpa
+melakukan provisioning atau mengimpor bootstrap aplikasi. Nama konfigurasi yang diimpor
+diselesaikan ke cakupan runtime yang sama dengan Start; laporan mempertahankan nama proyek
+dan stack publik. Pembaca yang berjalan bersamaan berbagi satu inspeksi yang sedang berlangsung. Lihat
+[kesiapan sebelum start](./console.md#stacks).
 
 Registri proyek dan stack mengekspos pemeriksaan rilis, operasi akun, kepemilikan infrastruktur, dan tanda terima siklus hidup per node.
 
@@ -429,55 +438,95 @@ Registri proyek dan stack mengekspos pemeriksaan rilis, operasi akun, kepemilika
 | Migrasi dan pemulihan | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
 | Deployment | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
-`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, review? })`
-bersifat khusus admin. Tanpa `review`, metode ini mempratinjau pemuatan ulang gateway pohon kerja lokal untuk satu perubahan `lua/*.lua` di antara dua commit Git 40 karakter yang berbeda terhadap checkout yang terpasang (*mounted*) dan kontainer yang dipertahankan (`operation: 'reload'` atau `'adopt'`). Meneruskan digest `review` SHA-256 64 karakter yang dikembalikan akan menerapkan transisi persis tersebut dan mengaudit `project.infrastructure.reload-gateway` tanpa mencatat path lokal, konten berkas, atau observasi worker.
+`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })`
+hanya untuk admin. Tanpa `review`, metode ini mempratinjau muat ulang gateway working-tree lokal
+untuk satu perubahan `lua/*.lua` di antara dua commit Git 40 karakter yang berbeda
+terhadap checkout yang di-mount dan kontainer yang dipertahankan (`operation: 'reload'` atau
+`'adopt'`). Meneruskan `retainedStop` (UUID v4 huruf kecil dari penghentian
+`--keep-infrastructure` yang selesai saat ini pada stack lokal yang dinonaktifkan) meninjau
+checkout gateway dingin tanpa meluncurkan aplikasi (`savedStart: null`,
+`launch: 'separate-review-required'`). Meneruskan digest `review` SHA-256 64 karakter yang
+dikembalikan akan menerapkan transisi yang persis sama dan mengaudit
+`project.infrastructure.reload-gateway` (termasuk `retainedStop` jika ada)
+tanpa mencatat path lokal, konten file, atau observasi worker.
 
-`reviewGatewayPreparation` dan `retryPublishedApplications` (keduanya khusus admin)
-mengoordinasikan pemulihan yang ditinjau setelah pengunggahan gateway langsung ditolak.
-`reviewGatewayPreparation` memverifikasi kedua pohon aplikasi yang terpasang, selektor langsung, generasi yang melayani, dan bukti penolakan di bawah *host lease*, lalu mengembalikan `{ gatewayReview }`. Meneruskan `gatewayReview` ke `retryPublishedApplications` melakukan satu percobaan ulang khusus statis tanpa memasang ulang aplikasi, mengubah selektor, atau memuat ulang gateway.
+`reviewGatewayPreparation` dan `retryPublishedApplications` (keduanya hanya untuk admin)
+mengoordinasikan pemulihan yang ditinjau setelah unggahan gateway langsung yang ditolak.
+`reviewGatewayPreparation` memverifikasi kedua pohon aplikasi yang terinstal, pemilih
+langsung, generasi yang melayani, dan bukti penolakan di bawah lease host, lalu mengembalikan
+`{ gatewayReview }`. Meneruskan `gatewayReview` ke `retryPublishedApplications`
+melakukan satu percobaan ulang khusus statis tanpa menginstal ulang aplikasi, mengubah
+pemilih, atau memuat ulang gateway.
 
-`updateProject({ name, path })` mengubah lokasi terdaftar sambil mempertahankan nama proyek, riwayat pendaftaran, pengaturan stack yang diaktifkan, dan *namespace* ruang kerja. *Basename* direktori bukanlah permintaan penggantian nama. Hentikan stack yang sedang berjalan atau sedang dimulai sebelum memindahkan proyek ke direktori rilis lain. Konfigurasi dimuat ulang dari path baru pada saat mulai berikutnya. Path yang ditolak tidak mengubah pendaftaran. Gunakan direktori rilis yang bersifat *immutable* untuk pembaruan; symlink `current` yang dapat berubah (*mutable*) dapat menyebabkan definisi proses dan identitas paket terpasang menjadi tidak selaras.
+`updateProject({ name, path })` mengubah lokasi terdaftar sambil mempertahankan
+nama proyek, riwayat pendaftaran, pengaturan stack yang diaktifkan, dan namespace ruang kerja.
+Nama dasar direktori bukanlah permintaan penggantian nama. Hentikan stack yang sedang berjalan/dimulai sebelum
+memindahkan proyek ke direktori rilis lain. Konfigurasi dimuat ulang dari
+path baru pada start berikutnya. Path yang ditolak membiarkan pendaftaran tidak berubah.
+Gunakan direktori rilis yang tidak dapat diubah untuk pembaruan; symlink `current` yang dapat diubah
+dapat menyebabkan definisi proses dan identitas paket terinstal tidak sesuai.
 
-Peran: semua operasi baca (`listProjects`, `getProject`, `scanRequirements`,
-`getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`) memerlukan peran `viewer`; `startStack`, `stopStack`, dan `resumeInstalledStack` memerlukan `operator`; CRUD proyek (`addProject`, `updateProject`, `removeProject`) dan CRUD stack (`createStack`, `deleteStack`) memerlukan `admin`. Mutasi target (`saveTopologyDraft`, `planTopology`, `applyTopologyPlan`) juga memerlukan `admin`. Operasi tersebut menyimpan intensi target, bukan konfigurasi deployment yang dapat dieksekusi. Lihat [kontrak ruang kerja](./topology.md).
+Peran: semua pembacaan (`listProjects`, `getProject`, `scanRequirements`,
+`getProjectApps`, `getTopology`, `getTopologyInventory`, `getTopologyWorkspace`, `listStacks`, `getStack`, `getStackStatus`, `diagnoseStack`, `reviewStackStop`) dibatasi pada
+`viewer`; `startStack`, `stopStack`, dan `resumeInstalledStack` pada `operator`; CRUD proyek
+(`addProject`, `updateProject`, `removeProject`) dan CRUD stack
+(`createStack`, `deleteStack`) pada `admin`. Mutasi target (`saveTopologyDraft`,
+`planTopology`, `applyTopologyPlan`) juga memerlukan `admin`. Operasi tersebut menyimpan intensi target,
+bukan konfigurasi deployment yang dapat dieksekusi. Lihat [kontrak ruang kerja](./topology.md).
 
 `reviewStackStop({ project, stack, keepInfrastructure? })` dan
-`stopStack({ project, stack, review?, keepInfrastructure? })` berbagi mode boolean ketat yang sama. Jika dihilangkan atau bernilai `false`, kontainer stack dihapus setelah aplikasi berhenti; jika `true`, kontainer beserta kepemilikannya tetap dipertahankan. String, angka, dan `null` tidak valid. Mode ini merupakan bagian dari digest tinjauan, rencana node, dan izin klaster yang ditandatangani; mengubahnya akan membatalkan validitas tinjauan. Tanda terima retensi yang dikonfirmasi mencatat `keepInfrastructure: true`, `keptContainers`, dan daftar `removedContainers` yang kosong. Nilai publik `stopOperation.keepInfrastructure` membawa mode yang dipilih di seluruh pemuatan ulang halaman dan backend. Retensi mempertahankan pilihan rilis tetapi menonaktifkan startup aplikasi otomatis, sama seperti penghentian penuh. Opsi ini tidak menambahkan jalur eksekusi khusus administrator ataupun memberi izin mutasi kepada *viewer*.
+`stopStack({ project, stack, review?, keepInfrastructure? })` berbagi mode boolean ketat yang sama.
+Jika dihilangkan atau bernilai `false`, kontainer stack akan dihapus setelah aplikasi
+berhenti; `true` mempertahankan kontainer tersebut beserta kepemilikannya. String, angka, dan `null` tidak
+valid. Mode tersebut adalah bagian dari digest tinjauan, rencana node, dan izin klaster
+yang ditandatangani; mengubahnya akan membatalkan tinjauan. Tanda terima retensi yang dikonfirmasi mencatat
+`keepInfrastructure: true`, `keptContainers`, dan daftar `removedContainers` yang kosong.
+`stopOperation.keepInfrastructure` publik membawa mode yang dipilih melintasi pemuatan ulang halaman
+dan backend. Retensi mempertahankan pilihan rilis tetapi menonaktifkan startup aplikasi otomatis,
+sama seperti penghentian penuh. Hal ini tidak menambahkan jalur eksekusi khusus administrator
+atau memberi viewer izin untuk bermutasi.
 
 ### `OmnitronSecrets` — `secrets.rpc-service.ts` {#omnitronsecrets--secretsrpc-servicets}
 
-CRUD rahasia terenkripsi.
+CRUD secret terenkripsi.
 
 | Metode | Efek |
 | ------ | ------ |
-| `get({key})` | Mendekripsi dan membaca satu entri |
+| `get({key})` | Mendekripsi dan membaca satu secret |
 | `set({key, value})` | Mengenkripsi dan menyimpan |
 | `delete({key})` | Menghapus |
-| `list()` | Mencantumkan kunci (nilai disembunyikan) |
-| `generate({key, bytes?, encoding?})` | Menghasilkan dan menyimpan rahasia acak tanpa mengembalikan *plaintext*-nya |
-| `copy({from, to})` | Menyalin rahasia antar kunci vault tanpa mengekspos *plaintext*-nya |
+| `list()` | Menampilkan daftar kunci (nilai disembunyikan) |
+| `generate({key, bytes?, encoding?})` | Menghasilkan dan menyimpan secret acak tanpa mengembalikan plaintext-nya |
+| `copy({from, to})` | Menyalin secret antar kunci vault tanpa mengekspos plaintext-nya |
 
 Selalu dibatasi oleh peran `admin`.
 
 ### `OmnitronSync` — `sync.rpc-service.ts` {#omnitronsync--syncrpc-servicets}
 
-Sinkronisasi status lintas daemon (*service-to-service*, digunakan dalam mode klaster).
+Sinkronisasi status lintas-daemon (layanan-ke-layanan, digunakan dalam
+mode klaster).
 
 | Metode | Efek |
 | ------ | ------ |
 | `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Mengambil data sinkronisasi yang tertunda |
-| `issueAlertDrill()` | Mengantrekan insiden uji bertanda di worker untuk controller yang terautentikasi |
+| `issueAlertDrill()` | Mengantrekan insiden uji bertanda pada worker untuk controller yang terautentikasi |
 | `inspectAlertDrill(ticket)` | Membaca bukti worker untuk tiket asli. Kedua metode latihan memerlukan `service_role`. |
-| `ackDrained({ids})` | Mengakui data yang telah diambil secara persisten oleh pemanggil |
+| `ackDrained({ids})` | Mengakui apa yang telah diambil pemanggil secara tahan lama |
 | `getSyncStatus()` | Status sinkronisasi saat ini |
 | `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Membaca halaman terbatas dari metrik historis yang dipertahankan; identitas admin atau layanan |
-| `acknowledgeReconciliation({proofs})` | Menyelesaikan bukti yang dipertahankan terhadap bukti basis data yang terikat payload (khusus identitas layanan) |
+| `acknowledgeReconciliation({proofs})` | Menyelesaikan bukti yang dipertahankan terhadap bukti basis data yang terikat payload (hanya identitas layanan) |
 
-`drainBuffer` dan `readUnverifiedMetrics` menerima administrator dan mesin yang terautentikasi. Hanya `service_role` yang dapat mengakui batch yang telah dikuras atau menyelesaikan bukti historis. Administrator memeriksa dan memperbaiki rekaman melalui `OmnitronNodes.reconcileNodeMetrics` di controller. Pemeriksaan adalah perilaku default. Teruskan `restore: true` untuk melakukan perbaikan. Controller mengikat setiap batch ke koneksi node yang terautentikasi. Semua peran baca Console dan mesin yang terautentikasi dapat memanggil `getSyncStatus`.
+`drainBuffer` dan `readUnverifiedMetrics` menerima administrator dan mesin yang terautentikasi. Hanya `service_role` yang dapat mengakui batch yang telah dikuras atau menyelesaikan bukti historis. Administrator memeriksa dan memperbaiki rekaman melalui `OmnitronNodes.reconcileNodeMetrics` pada controller. Inspeksi adalah perilaku bawaan. Teruskan `restore: true` untuk perbaikan. Controller mengikat setiap batch ke koneksi node yang terautentikasi. Semua peran baca Console dan mesin yang terautentikasi dapat memanggil `getSyncStatus`.
 
-Replikasi produksi menggunakan koneksi mesh terautentikasi milik master untuk menarik batch `drainBuffer` dari setiap slave. Master menyerap batch sebelum memanggil `ackDrained`; entri yang tertunda tetap tersedia untuk dicoba ulang hingga diakui. Entri yang ditolak tetap tertunda. Entri yang dibuang secara permanen dicatat sebagai error dan diakui secara eksplisit.
+Replikasi produksi menggunakan koneksi mesh terautentikasi milik master untuk menarik
+batch `drainBuffer` dari setiap slave. Master menyerap batch sebelum memanggil
+`ackDrained`; entri yang tertunda tetap tersedia untuk dicoba ulang hingga diakui.
+Entri yang ditolak tetap tertunda. Entri yang dibuang secara permanen dicatat sebagai
+galat dan diakui secara eksplisit.
 
-Periksa entri yang tertunda, pengakuan terakhir, keterjangkauan node, dan log mesh saat mendiagnosis replikasi. Pembacaan yang tidak tersedia berarti tidak diketahui, bukan backlog kosong.
+Periksa entri yang tertunda, pengakuan
+terakhir, keterjangkauan node, dan log mesh saat mendiagnosis replikasi.
+Pembacaan yang tidak tersedia berarti tidak diketahui, bukan backlog yang kosong.
 
 ### `OmnitronSystemInfo` — `system-info.rpc-service.ts` {#omnitronsysteminfo--system-inforpc-servicets}
 
@@ -485,60 +534,85 @@ Inventaris host.
 
 | Metode | Efek |
 | ------ | ------ |
-| `getSnapshot({ fresh? }?)` | CPU host, memori, mount, antarmuka eksternal, kontainer, dan daemon yang sedang berjalan. Pembacaan baru menunggu satu pengumpulan bersama ketika *snapshot* yang di-cache sudah usang. |
+| `getSnapshot({ fresh? }?)` | CPU host, memori, mount, antarmuka eksternal, kontainer, dan daemon yang berjalan. Pembacaan segar menunggu satu pengumpulan bersama ketika snapshot yang di-cache sudah kedaluwarsa. |
 
-Aplikasi web menggunakan metode ini untuk kartu info host.
+Aplikasi web menggunakan ini untuk kartu info host.
 
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
-`getRelayStats()` mengembalikan statistik relay kepada pembaca yang berwenang dan rekan mesin di master. Worker menggunakan protokol `OmnitronSync` yang terautentikasi untuk replikasi log dan metrik. Controller mengakui data yang telah di-commit. Lihat [bukti replikasi](./cluster.md).
+| Metode | Peran | Efek |
+| --- | --- | --- |
+| `getRelayStats()` | `CONTROL_PLANE_READ_ROLES` | Statistik relay untuk pembaca yang terotorisasi dan peer mesin pada master |
+| `previewReset({ scope })` | `admin` | Pratinjau ukuran tabel yang terdampak (`TelemetryResetPreview`) dan terbitkan UUID tinjauan sekali pakai yang berlaku selama 2 menit |
+| `resetHistory({ scope, review })` | `admin` | Verifikasi tinjauan yang terikat, kosongkan tabel yang dipilih, dan commit tanda terima audit `telemetry.reset` dalam satu transaksi (`TelemetryResetResult`) |
+| `resetReceipt({ scope, review })` | `admin` | Cari `TelemetryResetResult` yang telah di-commit (atau `null`) setelah balasan konfirmasi hilang |
 
-Administrator memeriksa tabel yang terpengaruh dengan `previewReset({ scope })` dan mengonfirmasi dengan `resetHistory({ scope, review })`. Pengontrol menyimpan tanda terima dalam transaksi yang sama. Ambil tanda terima dengan `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
+Worker menggunakan protokol `OmnitronSync` yang terautentikasi untuk replikasi
+log dan metrik; sebuah controller mengakui data yang telah di-commit (lihat
+[bukti replikasi](./cluster.md)).
+
+Operasi reset memerlukan controller PostgreSQL dengan penyimpanan audit yang
+diaktifkan (worker/slave dan daemon khusus SQLite akan menolaknya). Setiap
+tinjauan terikat pada `userId`, `sessionId`, `scope` (`'metrics' | 'logs' | 'both'`),
+serta identitas database/tabel (`oid` dan `pg_relation_filenode`) milik
+pemanggil, kedaluwarsa setelah 120 detik, dan dikonsumsi sebelum eksekusi
+database dimulai.
+
+DTO bersama dan runtime type guard diekspor dari
+`@omnitron-dev/omnitron/dto/services`: `ITelemetryResetService`,
+`TelemetryResetScope`, `TelemetryResetKind`, `TelemetryResetPreview`,
+`TelemetryResetResult`, `telemetryResetKinds`, `isTelemetryResetScope`,
+`isTelemetryReview`, `isTelemetryResetPreview`, dan `isTelemetryResetResult`.
+Lihat [`omnitron telemetry reset`](./cli.md#telemetry-reset) dan
+[Mereset riwayat telemetri](./observability.md#resetting-telemetry-history).
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 
-Controller, worker, dan daemon mandiri melaporkan partisipasinya. Controller yang terdaftar juga melaporkan *lease* PostgreSQL-nya.
+Controller, worker, dan daemon mandiri melaporkan partisipasinya. Controller yang terdaftar juga melaporkan lease PostgreSQL miliknya.
 
 | Metode | Efek |
 | --- | --- |
-| `getClusterState()` | Otoritas, alasan, epoch persisten, kesegaran *lease*, pemimpin yang teramati, dan jumlah rekan |
-| `stepDown()` | Menurunkan status secara lokal dan melepaskan epoch controller ini |
-| `isLeader()` | Apakah node ini memegang *lease* segar yang terkonfirmasi |
+| `getClusterState()` | Otoritas, alasan, epoch tahan lama, kesegaran lease, pemimpin yang diamati, dan jumlah peer |
+| `stepDown()` | Turunkan peringkat secara lokal dan lepaskan epoch controller ini |
+| `isLeader()` | Apakah node ini memegang lease baru yang terkonfirmasi |
 
-Semua operasi baca memerlukan viewer/operator/admin atau identitas layanan bidang kontrol.
-Penurunan status (*step-down*) memerlukan administrator. Metode pemungutan suara dan *heartbeat* anonim sebelumnya telah dihapus. Observasi *lease* bukanlah *fence* untuk efek jarak jauh; lihat [koordinasi klaster](./cluster.md).
+Semua pembacaan memerlukan viewer/operator/admin atau identitas layanan
+control-plane. Penurunan peringkat memerlukan administrator. Metode pemungutan
+suara dan heartbeat anonim yang lama telah dihapus. Pengamatan lease bukanlah
+pagar pembatas (*fence*) untuk efek jarak jauh; lihat
+[koordinasi klaster](./cluster.md).
 
 ### `OmnitronTraces` — `trace-collector.rpc-service.ts` {#omnitrontraces--trace-collectorrpc-servicets}
 
-Penyerapan + kueri *trace* terdistribusi.
+Ingesti + kueri trace terdistribusi.
 
 | Metode | Efek |
 | ------ | ------ |
-| `ingestSpan(span)` | Mengirim satu span |
-| `ingestBatch({spans})` | Mengirim banyak span |
-| `getTrace({traceId})` | Satu *trace* |
-| `queryTraces(filter)` | Memfilter berdasarkan layanan / durasi / status / rentang waktu |
+| `ingestSpan(span)` | Dorong satu span |
+| `ingestBatch({spans})` | Dorong banyak span |
+| `getTrace({traceId})` | Satu trace |
+| `queryTraces(filter)` | Filter berdasarkan layanan / durasi / status / rentang waktu |
 | `getServiceMap()` | Topologi panggilan layanan turunan |
 
-## Ringkasan peran auth {#auth-role-recap}
+## Ringkasan peran autentikasi {#auth-role-recap}
 
-| Peran       | Anggota                            | Kemampuan umum |
+| Peran       | Anggota                            | Kapabilitas umum |
 | ----------- | ---------------------------------- | ------------------ |
 | `viewer`    | `viewer`, `operator`, `admin`      | Inspeksi baca-saja |
 | `operator`  | `operator`, `admin`                | Siklus hidup + penskalaan |
-| `admin`     | `admin` saja                       | Eksekusi arbitrer, otomatisasi, SSH, pematian, rahasia, perubahan peran |
-| anonymous   | siapa pun dengan akses soket       | `ping` dan endpoint masuk/sesi publik |
+| `admin`     | Hanya `admin`                      | Eksekusi arbitrer, otomasi, SSH, shutdown, secret, perubahan peran |
+| anonim      | siapa saja dengan akses soket      | `ping` dan endpoint masuk/sesi publik |
 
 Metode pada layanan yang sama dapat memiliki peran yang berbeda:
 - `OmnitronAuth.signIn` bersifat anonim;
   `OmnitronAuth.getActiveSessions` memerlukan pemanggil yang terautentikasi
-  (`@Public({ auth: true })`), beroperasi pada identitas pemanggil sendiri
-  — tidak dibatasi untuk admin.
-- `OmnitronProject.listProjects` memerlukan peran viewer;
-  `OmnitronProject.startStack` memerlukan peran operator; `OmnitronProject.deleteStack`
-  memerlukan peran admin.
+  (`@Public({ auth: true })`), beroperasi pada identitas pemanggil itu sendiri
+  — bukan dibatasi untuk admin.
+- `OmnitronProject.listProjects` adalah viewer;
+  `OmnitronProject.startStack` adalah operator; `OmnitronProject.deleteStack`
+  adalah admin.
 
-## Melakukan kueri layanan dari kode Anda {#querying-a-service-from-your-code}
+## Mengueri layanan dari kode Anda {#querying-a-service-from-your-code}
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -562,50 +636,54 @@ const deploy = await peer.queryInterface('OmnitronDeploy');
 const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit: 20 });
 ```
 
-Kode yang sama berfungsi untuk daemon jarak jauh dengan mengganti URL-nya
+Kode yang sama bekerja terhadap daemon jarak jauh dengan menukar URL-nya
 (`tcp://server:9700`).
 
 ### Deklarasi bootstrap khusus permintaan — `defineRequestOnly` {#define-request-only}
 
-Ketika artefak bootstrap tersegel harus menerima permintaan pada offset port yang digeser
-sambil menunda tugas latar belakang yang memiliki efek samping hingga verifikasi eksplisit,
-ekspor definisinya menggunakan `defineRequestOnly(input, spec)` dari
-`@omnitron-dev/omnitron` (`RequestOnlyDefinition`, `RequestOnlySpec`). Fungsi ini
-menyaring modul khusus latar belakang tanpa port listener atau topologi yang terekspos,
-menerapkan `spec.portOffset`, serta menyegel hook siklus hidup sehingga pembaca metadata dan
-pemilik proses biasa tidak dapat secara tidak sengaja menjalankan worker yang ditunda.
+Ketika artefak bootstrap tersegel harus menerima permintaan pada offset port yang
+digeser sambil menunda tugas latar belakang yang menimbulkan efek samping hingga
+verifikasi eksplisit dilakukan, ekspor definisinya dengan
+`defineRequestOnly(input, spec)` dari `@omnitron-dev/omnitron`
+(`RequestOnlyDefinition`, `RequestOnlySpec`). Fungsi ini menyaring modul khusus
+latar belakang tanpa port listener atau topologi yang diekspos, menerapkan
+`spec.portOffset`, dan menyegel hook siklus hidup sehingga pembaca metadata dan
+pemilik proses biasa tidak dapat secara tidak sengaja menjalankan worker yang
+ditunda.
 
 ## Anti-pola {#anti-patterns}
 
-- **Memanggil metode mutasi melalui bidang TCP publik tanpa
-  RBAC.** Metode tingkat operator mengubah status aplikasi — ekspos hanya
-  di balik autentikasi yang tepat.
+- **Memanggil metode mutasi melalui plane TCP publik tanpa RBAC.** Metode
+  tingkat operator mengubah status aplikasi — ekspos hanya di balik
+  autentikasi yang tepat.
 - **Panggilan berdurasi lama pada RPC.** Beberapa metode (deploy, pemulihan
-  cadangan) dapat berjalan selama beberapa menit — pilih pola fire-and-forget
-  (mulai eksekusi; lakukan polling status) daripada mempertahankan RPC dalam waktu lama.
-- **Mengirim telemetri yang tidak terautentikasi ke daemon.** Worker terkelola menyimpan entri replikasi di outbox mereka. Pantau pengiriman melalui node terdaftar dan tanda terima persistensinya.
-- **Memperlakukan `OmnitronSync` sebagai API publik.** Layanan ini adalah jalur internal
-  antar-daemon. Bentuknya dapat berubah di antara rilis tanpa
+  cadangan) dapat berjalan selama beberapa menit — prioritaskan pola
+  *fire-and-forget* (mulai proses; lakukan polling status) daripada RPC yang
+  ditahan lama.
+- **Mengirim telemetri tidak terautentikasi ke daemon.** Worker terkelola menyimpan entri replikasi di outbox-nya. Pantau pengiriman melalui node terdaftar dan tanda terima persistensinya.
+- **Memperlakukan `OmnitronSync` sebagai API publik.** Ini adalah saluran
+  internal daemon-ke-daemon. Bentuknya dapat berubah di antara rilis tanpa
   pemberitahuan.
 
 ## Layanan rilis dan audit {#release-and-audit-services}
 
 `OmnitronRelease` menyediakan `preflight`, `list`, `get`, `getLog`, `builds`,
-`getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode`, dan
-`deployments`. Operator dapat menggunakan `previewTests` untuk memeriksa pilihan pengujian pada
-revisi proyek yang diminta sebelum memulai build. Eksekusi build dan status artefak terpisah dari riwayat
-deployment. Lihat [Rilis dan verifikasi](./releases.md) untuk alur kerjanya.
+`getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode`,
+dan `deployments`. Operator dapat menggunakan `previewTests` untuk memeriksa
+pilihan pengujian pada revisi proyek yang diminta sebelum memulai build.
+Eksekusi build dan status artefak terpisah dari riwayat deployment. Lihat
+[Rilis dan verifikasi](./releases.md) untuk alur kerjanya.
 
-`OmnitronAudit` mengekspos `available` dan `list`, keduanya dibatasi hanya untuk administrator.
-Periksa ketersediaannya sebelum menafsirkan hasil kosong sebagai bukti bahwa tidak ada
-operasi yang terjadi. Jejak audit mencatat siapa yang meminta perubahan control-plane
-beserta hasilnya.
+`OmnitronAudit` mengekspos `available` dan `list`, keduanya dibatasi hanya untuk
+administrator. Periksa ketersediaan sebelum menafsirkan hasil kosong sebagai
+bukti bahwa tidak ada operasi yang terjadi. Jejak audit mencatat siapa yang
+meminta perubahan control-plane beserta hasilnya.
 
 ## Administrasi Console dan SSH {#console-administration-and-ssh}
 
-`OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. Lihat [Akses Console](./access.md) untuk transaksi, audit, dan pencabutan.
+`OmnitronAccess`: `describe`, `listUsers`, `createUser`, `setRole`, `revokeSessions`. Lihat [Akses Console](./access.md) untuk transaksi, audit, dan pencabutan akses.
 
-`OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. Lihat [Ruang kerja SSH](./terminal.md) untuk kepemilikan, verifikasi host, dan I/O biner terbatas. Kedua layanan terdaftar pada master; keduanya bukan API manajemen pengguna aplikasi.
+`OmnitronTerminal`: `capabilities`, `inspectHost`, `trustHost`, `open`, `list`, `read`, `write`, `resize`, `close`. Lihat [Ruang kerja SSH](./terminal.md) untuk kepemilikan, verifikasi host, dan I/O biner terbatas. Kedua layanan terdaftar di master; keduanya bukanlah API manajemen pengguna aplikasi.
 
 ## Metode layanan daemon tambahan {#additional-daemon-service-methods}
 
@@ -623,33 +701,35 @@ beserta hasilnya.
 
 ## Layanan ruang kerja berkas {#file-workspace-services}
 
-| Berkas | ID Layanan | Metode | Gerbang peran |
+| Berkas | ID layanan | Metode | Gerbang peran |
 | --- | --- | --- | --- |
 | `files/files.rpc-service.ts` | `OmnitronFiles` | 22 | admin + sesi manusia aktif / CLI lokal tepercaya |
 | `files/file-node.rpc-service.ts` | `OmnitronFileNode` | 1 | identitas layanan mesh terautentikasi |
 
-`OmnitronFiles` adalah API administrator khusus master: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Setiap panggilan memvalidasi ulang otoritas manusia; mutasi dan pembacaan konten memerlukan tujuan audit.
+`OmnitronFiles` adalah API administrator khusus master: `roots`, `archiveFormats`, `list`, `stat`, `readText`, `readChunk`, `saveText`, `mkdir`, `rename`, `trash`, `trashList`, `restore`, `beginUpload`, `uploadChunk`, `uploadStatus`, `finishUpload`, `acknowledgeUpload`, `abortUpload`, `copy`, `transfers`, `stackNodeTransfers`, `controlTransfer`. Setiap panggilan memvalidasi ulang otoritas manusia; mutasi dan pembacaan konten memerlukan niat audit.
 
-`OmnitronFileNode.invoke` berjalan di setiap node dan hanya menerima protokol berkas bertipe v1 untuk peer layanan control-plane yang terautentikasi. Layanan ini mengimplementasikan akses OS, staging privat, dan tanda terima penulisan yang tahan lama. Layanan ini bukan proxy RPC browser atau aplikasi. Lihat [Ruang kerja berkas](./files.md).
+`OmnitronFileNode.invoke` berjalan di setiap node dan menerima protokol berkas bertipe v1 hanya untuk peer layanan control-plane yang terautentikasi. Layanan ini mengimplementasikan akses OS, staging privat, dan tanda terima penulisan tahan lama. Ini bukan proxy RPC browser atau aplikasi. Lihat [Ruang kerja berkas](./files.md).
 
 
-Operasi penghentian penerima, pelanjutan, perutean, dan serah terima pada `OmnitronProject` hanya menerima kredensial mesin yang terautentikasi.
+Operasi penghentian, pelanjutan, perutean, dan serah terima penerima di
+`OmnitronProject` hanya menerima kredensial mesin yang terautentikasi.
 `stopStack` dan `resumeInstalledStack` mengoordinasikannya atas nama operator.
-Node memverifikasi kepemilikan dan admisi sebelum menerapkan efek. Tanda terima tahan lamanya
-tersedia bagi pengontrol setelah terjadinya gangguan transpor.
+Node memverifikasi kepemilikan dan penerimaan sebelum menerapkan efek. Tanda
+terima tahan lamanya tersedia bagi controller setelah gangguan transport.
 
 `OmnitronProject` juga mengoordinasikan migrasi PostgreSQL aditif yang ditinjau
 melalui enam metode (`planPreservedMigration`, `preservedMigrationEnrollment`,
 `reviewPreservedMigration`, `applyPreservedMigration`,
-`preservedMigrationStatus`, `receivePreservedMigration`), mendelegasikan pembatasan penulis
-dan persistensi hasil yang tahan lama ke layanan Unix-socket lokal independen milik penerima
-`OmnitronPreservedDataOwner` (`serveMigrationDataOwner`
-dari `@omnitron-dev/omnitron/recovery-review`). `OmnitronFlows` juga
-mengekspos `markNotificationsRead` (dan `inboxFor` pada `notifications`) bersama
-`OmnitronAlerts.markNotificationsRead` untuk menyinkronkan tanda terima baca kotak masuk privat
-melalui Netron (`daemon.inbox_changed`). Mutasi kontainer pada
-`OmnitronInfra` menerima `ManagedContainerTarget` (`expectedContainerId`) sehingga
-tindakan usang tidak dapat beroperasi pada kontainer yang telah dibuat ulang. Lihat
+`preservedMigrationStatus`, `receivePreservedMigration`), mendelegasikan
+pembatasan penulis (*writer fencing*) dan persistensi hasil tahan lama ke
+layanan `OmnitronPreservedDataOwner` soket Unix lokal independen milik penerima
+(`serveMigrationDataOwner` dari `@omnitron-dev/omnitron/recovery-review`).
+`OmnitronFlows` juga mengekspos `markNotificationsRead` (dan `inboxFor` pada
+`notifications`) bersama `OmnitronAlerts.markNotificationsRead` untuk
+menyinkronkan tanda terima baca kotak masuk privat melalui Netron
+(`daemon.inbox_changed`). Mutasi kontainer pada `OmnitronInfra` menerima
+`ManagedContainerTarget` (`expectedContainerId`) sehingga tindakan yang
+kedaluwarsa tidak dapat bertindak pada kontainer yang dibuat ulang. Lihat
 [Migrasi PostgreSQL aditif yang ditinjau](./migrations.md#reviewed-additive-postgres-migrations).
 
 ## Lihat juga {#see-also}
@@ -657,4 +737,4 @@ tindakan usang tidak dapat beroperasi pada kontainer yang telah dibuat ulang. Li
 - [Daemon](./daemon.md) — layanan `OmnitronDaemon` + model autentikasi
 - [Arsitektur](./architecture.md) — tempat layanan-layanan ini berada
 - [CLI](./cli.md) — sebagian besar perintah dipetakan langsung ke satu metode di sini
-- [Console](./console.md) — aplikasi web menggunakan layanan yang sama
+- [Console](./console.md) — webapp menggunakan layanan yang sama

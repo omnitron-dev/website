@@ -85,7 +85,7 @@ For a manual hosted at `/manual/`, point a custom `LumenSearchDialog` at `/manua
 
 ## Static HTML and selective React activation
 
-`@omnitron-dev/lumen-ui` exports `LumenShell`, island runtime primitives, navigation and search components. Islands share the shell's React provider context. Their `load`, `idle`, `visible`, `interaction`, or custom `on<event>` trigger controls activation timing (props cross a strict JSON boundary capped at `MAX_ISLAND_PROPS_BYTES` = `256 KiB` and `64` nesting levels). The runtime preserves the server preview until its replacement commits; source HTML remains available while deferred code loads.
+`@omnitron-dev/lumen-ui` exports `LumenShell`, island runtime primitives, navigation and search components. Islands share the shell's React provider context. Their `load`, `idle`, `visible`, `interaction`, or custom `on<event>` trigger controls activation timing (props cross a strict JSON boundary capped at `MAX_ISLAND_PROPS_BYTES` = `256 KiB` and `64` nesting levels). The runtime preserves the server preview until its replacement commits; source HTML remains available while deferred code loads. During preview handoff, `replacePreview` checks whether the replacement focus target or any of its ancestors is disabled, hidden, inert or `aria-hidden="true"`, retaining focus on the preview control when a replacement is hidden from assistive technology.
 
 This manual supplies a site-wide client for its header, search and examples. For projects using the default layout and client, Lumen loads the client on pages containing document tabs, diagrams or widgets. A manual whose only control is a `:::tabs` group gets keyboard navigation, and plain Markdown pages in the same build need no client script. All panels remain readable before activation. During tab hydration, a panel that already contains keyboard focus takes priority over the URL fragment and propagates its value to matching `syncKey` groups, while `LumenShell` defers collapsing static tab panels until any active pointer press anywhere in the document finishes so links below a tab group do not shift under a click.
 
@@ -105,7 +105,11 @@ can finish loading during a parallel build. For static builds using a single
 immutable Prism identity, `externalSsrStyles: true`, `cacheSsrThemes: true`
 (backed by `createPrismSsrThemeScope()` from `@omnitron-dev/prism/core`),
 `singleClientStylesheet: true` and `compactCodeLines: true` deduplicate common
-CSS and line wrappers across pages. Programmatic consumers wrap corpus loading,
+CSS and line wrappers across pages. When `externalSsrStyles: true` is active,
+the client build keeps the SSR style handoff bootstrap and its static imports
+together in the initial chunk (`$initial`) so server-rendered styles are
+adopted before shared client caches initialize, while lazy interactive examples
+continue to split on demand. Programmatic consumers wrap corpus loading,
 checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
 [Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
 

@@ -2,18 +2,20 @@
 sidebar_position: 2
 id: "ru/deployment/docker"
 slug: "/ru/docs/deployment/docker"
-title: "Развёртывание в Docker Compose"
-description: "Развёртывание стека под управлением Omnitron с помощью единого файла docker-compose."
+title: "Развёртывание через Docker Compose"
+description: "Разверните стек под управлением Omnitron с помощью единого файла docker-compose."
 locale: "ru"
 canonicalId: "deployment/docker"
-canonicalSha256: "ee450e1374445fe0"
+canonicalSha256: "7fc589029f0a7928"
 ---
 
-# Развёртывание в Docker Compose {#docker-compose}
+# Развёртывание через Docker Compose {#docker-compose}
 
-Самый быстрый путь от `pnpm dev` до «запущено на сервере». Подходит для стейджинга, продакшена на одном хосте, демонстрационных сред и обеспечения идентичности с окружением разработки.
+Самый быстрый путь от `pnpm dev` до запуска на сервере.
+Подходит для стейджинга, продакшена на одном хосте,
+демо-сред и обеспечения паритета с окружением разработки.
 
-## Минимальный compose-файл {#the-minimal-compose-file}
+## Минимальный Compose-файл {#the-minimal-compose-file}
 
 ```yaml
 # docker-compose.yml
@@ -27,8 +29,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
       REDIS_URL:    redis://redis:6379
-      JWT_SECRET:   ${JWT_SECRET}
-      HOME:         /var/lib/omnitron   # daemon state → $HOME/.omnitron
+      JWT_SECRET:    ${JWT_SECRET}
+      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
@@ -84,22 +86,23 @@ volumes:
   omnitron-data:
 ```
 
-Команда `omnitron up --foreground` оставляет демон работать на переднем плане в контейнере, благодаря чему корректно срабатывает политика перезапуска Docker.
+Команда `omnitron up --foreground` удерживает демон на переднем
+плане контейнера, чтобы политика перезапуска Docker работала корректно.
 
-> **Веб-интерфейс Console UI (порт 9800) обслуживается отдельным
+> **Интерфейс Console (порт 9800) обслуживается отдельным
 > контейнером `omnitron-nginx`, который демон разворачивает через
 > Docker API**, а не самим процессом демона. Собственные порты
-> демона: `9700` (TCP RPC для флота), `9801` (Netron HTTP RPC),
+> демона: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC),
 > `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`).
 > Nginx проксирует `9800 → 9801/9802` через `host.docker.internal`. Если
 > вы запускаете демон внутри этого контейнера и хотите, чтобы он управлял
-> соседними инфраструктурными контейнерами и контейнером Console, примонтируйте Docker-сокет
-> (`/var/run/docker.sock`) и подключайтесь к демону на хосте. Вместо этого во многих
-> развёртываниях в одном контейнере демон запускают с флагом
+> соседними инфраструктурными контейнерами и консолью, смонтируйте сокет Docker
+> (`/var/run/docker.sock`) и сделайте демон доступным на хосте. Во многих
+> развёртываниях с одним контейнером вместо этого демон запускают с флагом
 > `--no-infra` и ставят перед ним собственный nginx (сервис `nginx`
 > ниже).
 
-## Dockerfile {#the-dockerfile}
+## Файл Dockerfile {#the-dockerfile}
 
 ```dockerfile
 # Dockerfile
@@ -136,30 +139,41 @@ RUN addgroup -S omni && adduser -S omni -G omni && \
     mkdir -p /var/lib/omnitron && chown -R omni:omni /var/lib/omnitron
 USER omni
 
-# Daemon state lives under $HOME/.omnitron — point HOME at the volume.
-ENV NODE_ENV=production HOME=/var/lib/omnitron
+# Point OMNITRON_HOME at the persistent volume (never repurpose login HOME).
+ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
-ENTRYPOINT ['/sbin/tini', '--']
-CMD ['pnpm', 'omnitron', 'up', '--foreground']
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["pnpm", "omnitron", "up", "--foreground"]
 ```
 
 Ключевые решения:
 
-- **Многоэтапная сборка (multi-stage)**: артефакты сборки остаются на этапе builder; итоговый образ для запуска остаётся компактным (~150 МБ).
-- **`tini` как PID 1**: собирает зомби-процессы от форкнутых воркеров и корректно пересылает сигналы демону.
-- **Пользователь без прав root**: стандартная мера усиления безопасности.
-- **Без `npm install` во время запуска**: предсказуемый образ.
+- **Многоэтапная сборка (multi-stage)**: артефакты сборки остаются
+  на этапе builder; итоговый образ среды выполнения остаётся небольшим (~150 МБ).
+- **`tini` как PID 1**: собирает зомби-процессы от форкнутых воркеров
+  и корректно пересылает сигналы демону.
+- **Непривилегированный пользователь**: стандартное усиление безопасности.
+- **Без `npm install` во время выполнения**: предсказуемый образ.
 
 ## Файл `.env` {#env-file}
 
+Сгенерируйте случайные секреты в вашей оболочке и запишите буквальные значения в `.env`
+(Docker Compose **не** выполняет подстановки оболочки `$(...)` внутри файлов `.env` —
+если указать `$(openssl ...)` в `.env`, в качестве пароля будет использована
+буквальная строка команды):
+
 ```bash
-# .env (gitignored)
-DB_PASS=$(openssl rand -hex 32)
-JWT_SECRET=$(openssl rand -hex 48)
+# Run once in your shell to create a gitignored .env with real random values:
+umask 077
+printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
+  "$(openssl rand -hex 32)" \
+  "$(openssl rand -hex 48)" > .env
 ```
 
-`docker compose` автоматически загружает `.env` из рабочего каталога. Для реальных развёртываний получайте секреты из менеджера секретов и передавайте их как переменные окружения при запуске контейнера.
+`docker compose` автоматически загружает `.env` из рабочего каталога.
+Для реальных развёртываний берите секреты из менеджера секретов и передавайте их
+как переменные окружения при запуске контейнера.
 
 ## Тома {#volumes}
 
@@ -169,9 +183,10 @@ JWT_SECRET=$(openssl rand -hex 48)
 | --- | ------------------ | ---------- |
 | `pg-data` | `/var/lib/postgresql/data` | Данные Postgres |
 | `redis-data` | `/data` | Снимки Redis |
-| `omnitron-data` | `/var/lib/omnitron` | Состояние демона (`$HOME/.omnitron`): база SQLite в `data/daemon-state.db`, секреты, логи |
+| `omnitron-data` | `/var/lib/omnitron` | Состояние демона (`OMNITRON_HOME`): база SQLite в `data/daemon-state.db`, секреты, логи |
 
-**Регулярно делайте резервные копии `pg-data`** — это единственный том, потеря которого катастрофична. Остальные данные можно восстановить.
+**Регулярно делайте резервные копии `pg-data`** — это единственный том,
+потеря которого катастрофична. Всё остальное можно восстановить.
 
 ```bash
 # Backup
@@ -197,7 +212,7 @@ ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 
 ## Проверки состояния {#health-checks}
 
-Конфигурация `healthcheck` в compose-файле для контейнера приложения:
+Секция `healthcheck` в compose для контейнера приложения:
 
 ```yaml
 services:
@@ -210,11 +225,12 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-Команда `omnitron ping` возвращает 0, когда демон доступен.
+`omnitron ping` возвращает 0, когда демон доступен.
 
 ## Логирование {#logging}
 
-Логи приложения выводятся в stdout (pino JSON); compose перенаправляет их в свой драйвер логирования:
+Логи приложения выводятся в stdout (pino JSON); compose перенаправляет их в свой
+драйвер логирования:
 
 ```yaml
 services:
@@ -226,7 +242,8 @@ services:
         max-file: '10'
 ```
 
-Для продакшена отправляйте логи в Loki / Datadog / Cloudwatch через драйвер логирования Docker:
+В продакшене отправляйте логи в Loki / Datadog / Cloudwatch через
+драйвер логирования docker:
 
 ```yaml
 services:
@@ -252,11 +269,12 @@ services:
           memory: 512M
 ```
 
-`docker compose up` учитывает их как мягкие ограничения; `docker swarm deploy` применяет их принудительно.
+`docker compose up` учитывает их как мягкие ограничения; `docker swarm
+deploy` применяет их жёстко.
 
 ## Обновление стека {#updating-the-stack}
 
-Последовательное обновление без простоя на одном хосте:
+Последовательное обновление без простоя (zero-downtime) на одном хосте:
 
 ```bash
 # Pull the new image:
@@ -266,13 +284,15 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Для настоящего обновления без простоя выполните `omnitron reload` для демона в контейнере вместо перезапуска:
+Для настоящего обновления без простоя выполняйте внутри контейнера
+`omnitron reload` вместо перезапуска:
 
 ```bash
 docker compose exec app omnitron reload
 ```
 
-Это работает, поскольку reload поочерёдно обновляет воркеры внутри работающего демона без перезапуска самого контейнера.
+Это работает, потому что команда reload перезапускает воркеры по циклу внутри работающего
+демона — без перезапуска контейнера.
 
 ## Compose для разработки {#compose-for-dev}
 
@@ -306,14 +326,20 @@ docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## Что это не даёт {#what-this-doesnt-give-you}
+## Чего этот подход не даёт {#what-this-doesnt-give-you}
 
-- **Мультихостовость** — для этого используйте `docker swarm deploy` или перейдите на Kubernetes.
-- **Автомасштабирование отдельных приложений** по метрикам CPU и памяти — автомасштабирование Omnitron работает внутри демона, а не на уровне контейнеров.
-- **Управляемый TLS / DNS** — поставьте перед стеком nginx-proxy / Caddy / Traefik или управляемый балансировщик нагрузки.
-- **Мультирегиональность** — разворачивайте стек в каждом регионе и координируйте через DNS или кластерный режим Omnitron.
+- **Несколько хостов** — для этого используйте `docker swarm deploy` или перейдите на
+  Kubernetes.
+- **Автомасштабирование отдельных приложений** по метрикам CPU/памяти —
+  автомасштабирование Omnitron работает внутри демона, а не на уровне
+  контейнеров.
+- **Управляемый TLS / DNS** — поставьте перед стеком nginx-proxy / Caddy / Traefik
+  или управляемый балансировщик нагрузки.
+- **Несколько регионов** — разворачивайте по регионам и координируйте через DNS или
+  кластерный режим Omnitron.
 
-Подробнее об этом смотрите в разделах [Kubernetes](./kubernetes.md) и [Кластер и флот](./../omnitron/cluster.md).
+Для этих задач смотрите [Kubernetes](./kubernetes.md) или
+[Кластер и флот](./../omnitron/cluster.md).
 
 ## Смотрите также {#see-also}
 

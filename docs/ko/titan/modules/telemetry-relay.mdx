@@ -5,7 +5,7 @@ title: "Titan 텔레메트리 릴레이 (titan-telemetry-relay)"
 description: "텔레메트리를 버퍼링하여 설정된 애그리게이터로 전달하며, 중단된 전송으로부터 복구 기능을 제공합니다."
 locale: "ko"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "623354ba172de94c"
+canonicalSha256: "353c4416d9ede7d8"
 ---
 
 # Titan 텔레메트리 릴레이 (titan-telemetry-relay) {#titan-telemetry-relay}
@@ -251,6 +251,8 @@ NDJSON — 한 줄에 하나의 텔레메트리 엔트리가 저장됩니다:
 {
   nodeId:               string;
   role:                 'producer' | 'aggregator' | 'both';
+  started:              boolean;
+  destination:          'transport' | 'aggregator' | 'none';
   buffer:               { size, totalPushed, totalDropped, totalFlushed };
   wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
   totalEmitted:         number;

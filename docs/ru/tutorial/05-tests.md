@@ -3,15 +3,16 @@ sidebar_position: 6
 id: "ru/tutorial/tests"
 slug: "/ru/docs/tutorial/tests"
 title: "5. Тесты"
-description: "Покрытие unit-, модульными, интеграционными и E2E-тестами для построенного вами стека."
+description: "Покрытие юнит-, модульными, интеграционными и E2E-тестами для созданного вами стека."
 locale: "ru"
 canonicalId: "tutorial/tests"
-canonicalSha256: "9b8baf63e16e9ad9"
+canonicalSha256: "963b51246eac7d43"
 ---
 
 # Шаг 5 — Тесты {#step-5-tests}
 
-К концу этого шага в приложении появятся тесты на каждом уровне [пирамиды тестирования](../testing/index.md).
+В результате у приложения появятся тесты на каждом уровне
+[пирамиды тестирования](../testing/index.md).
 
 ## Добавление Vitest {#add-vitest}
 
@@ -27,7 +28,7 @@ cd ../..
 
 ## Компиляция декораторов бэкенда {#compile-backend-decorators}
 
-Внедрению зависимостей через конструктор в Titan необходимы сгенерированные метаданные декораторов. Запускайте тесты бэкенда на скомпилированном выводе TypeScript, а не полагайтесь на стандартную трансформацию TypeScript в Vitest.
+Для внедрения зависимостей через конструктор в Titan требуются сгенерированные метаданные декораторов. Запускайте тесты бэкенда на скомпилированном выводе TypeScript, не полагаясь на стандартное преобразование TypeScript в Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -48,7 +49,9 @@ export default defineConfig({
 });
 ```
 
-Задайте для API-скрипта тестирования значение `"test": "tsc6 -p tsconfig.test.json && vitest run"` и добавьте `.test-build/` в `.gitignore`. Перед запуском тестов репозитория или интеграционных тестов укажите в `DATABASE_URL` одноразовую базу данных: приведённые ниже тесты не откатывают свои изменения.
+Укажите для API скрипт тестирования
+`"test": "tsc6 -p tsconfig.test.json && vitest run"` и добавьте `.test-build/`
+в `.gitignore`. Перед запуском тестов репозитория или интеграционных тестов задайте в `DATABASE_URL` временную базу данных — приведённые ниже тесты не откатывают выполненные записи.
 
 ## Интеграционный тест репозитория (api) {#repository-integration-test-api}
 
@@ -65,9 +68,10 @@ describe('UserRepo', () => {
   let repo: UserRepo;
 
   beforeEach(async () => {
-    // `create` bootstraps the module graph with logging off and graceful
-    // shutdown disabled — test defaults you would otherwise set by hand.
-    app = await TestApplication.create(AppModule);
+    // `TestApplication` disables Titan core modules by default; pass
+    // `registerCoreModules: true` so `TitanDatabaseModule` can resolve
+    // `LOGGER_SERVICE_TOKEN` from `LoggerModule`.
+    app = await TestApplication.create(AppModule, { registerCoreModules: true });
     repo = app.get(UserRepo);
   });
 
@@ -89,7 +93,7 @@ describe('UserRepo', () => {
 });
 ```
 
-У `TestApplication` нет собственного режима транзакций: изоляция — задача репозитория. Пакет `@omnitron-dev/titan-database` предоставляет `withTransaction`, поэтому оберните тело теста и дайте ему откатить транзакцию либо направьте тест на схему, которую вы удалите после выполнения — `app.addCleanup(fn)` запускает очистку внутри `close()`.
+У `TestApplication` нет собственного режима транзакций: за изоляцию отвечает репозиторий. В `@omnitron-dev/titan-database` есть функция `withTransaction` — оберните в неё тело теста, чтобы изменения откатывались, либо направьте тест на отдельную схему, которую затем удалите: `app.addCleanup(fn)` выполняет очистку в методе `close()`.
 
 ## Тест сервиса с моками {#service-test-with-mocks}
 
@@ -123,9 +127,9 @@ describe('UsersService', () => {
 
 Чистый тест DI — без реальной БД и без реального экземпляра Application.
 
-## Интеграционный тест (реальный api по сети) {#integration-test-real-api-over-the-wire}
+## Интеграционный тест (реальный API по сети) {#integration-test-real-api-over-the-wire}
 
-Этот пример проверяет публичный сервис из шага 2. После добавления аутентификации на шаге 3 войдите с помощью заранее подготовленной тестовой учётной записи и прикрепите её токен перед выполнением защищённых вызовов. Используйте одноразовую тестовую базу данных.
+В этом примере проверяется публичный сервис из шага 2. После добавления аутентификации на шаге 3 войдите под предварительно созданной тестовой учётной записью и прикрепите её токен перед выполнением защищённых вызовов. Используйте временную тестовую базу данных.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -177,9 +181,9 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Реальный сетевой формат, реальная сериализация, реальный цикл передачи ошибок. Позволяет отловить целый класс ошибок, который упускают модульные тесты.
+Реальный сетевой формат, реальная сериализация и реальная передача ошибок в обе стороны. Это позволяет отлавливать целый класс ошибок, который упускают юнит-тесты.
 
-## Тест фронтенд-компонента {#frontend-component-test}
+## Тест компонента фронтенда {#frontend-component-test}
 
 `apps/web/src/UsersPage.test.tsx`:
 
@@ -294,9 +298,9 @@ test('signs in and sees users', async ({ page }) => {
 pnpm exec playwright test
 ```
 
-## Кросс-рантайм тест (утилита) {#cross-runtime-test-a-utility}
+## Кросс-рантайм-тест (утилита) {#cross-runtime-test-a-utility}
 
-Если вы публикуете утилиту, которую используют разработчики на Bun / Deno:
+Если вы публикуете утилиту, которую используют в Bun или Deno:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -311,9 +315,9 @@ t.test('User type is structural', () => {
 });
 ```
 
-Запускается в Node + Bun + Deno через адаптер.
+Выполняется в Node + Bun + Deno через адаптер (включите `globals: true` в конфигурации Vitest пакета при запуске `loadRuntimeAdapter()` под Vitest).
 
-## Рабочий процесс CI {#ci-workflow}
+## Конвейер CI {#ci-workflow}
 
 `.github/workflows/test.yml`:
 
@@ -339,7 +343,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.31.0' }
+        with: { version: '12.16.1' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -360,13 +364,13 @@ jobs:
 
 | Уровень | Что проверяется | Скорость |
 | ------- | --------------- | -------- |
-| Unit | `UsersService.findById` с моком репозитория | мс |
-| Репозиторий | `UserRepo` с одноразовой базой данных | десятки мс |
-| Интеграция | Полноценное приложение + клиент Netron | сотни мс |
-| Компонент | `<UsersPage>` с моками сервисов | десятки мс |
-| E2E | Реальный браузер → реальный api | секунды |
+| Юнит-тесты | `UsersService.findById` с моком репозитория | мс |
+| Репозиторий | `UserRepo` с временной базой данных | десятки мс |
+| Интеграция | Полное приложение + клиент Netron | сотни мс |
+| Компоненты | `<UsersPage>` с моками сервисов | десятки мс |
+| E2E | Реальный браузер → реальный API | секунды |
 
-Запустите набор тестов:
+Запуск всего набора тестов:
 
 ```bash
 pnpm test                  # all packages
@@ -374,7 +378,7 @@ pnpm -F api test           # just api
 pnpm -F web exec playwright test    # E2E
 ```
 
-## Коммит {#commit}
+## Фиксация изменений {#commit}
 
 ```bash
 git add .
@@ -385,7 +389,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | Симптом | Решение |
 | ------- | ------- |
-| Ошибка `cannot find module '@my-platform/api-contracts'` в тестах | Убедитесь, что команда `pnpm install` была выполнена после добавления зависимости рабочего пространства |
-| Vitest зависает | Дождитесь отключения клиента и закрытия приложения; освободите все подключения к базе данных, созданные тестом |
-| Playwright не может запустить серверы | Проверьте, соответствует ли `webServer.url` реальному адресу |
-| Предупреждения `act()` в тестах React | Используйте асинхронный `findBy*` вместо синхронного `getBy*` |
+| `cannot find module '@my-platform/api-contracts'` в тестах | Убедитесь, что `pnpm install` был выполнен после добавления зависимости рабочего пространства |
+| Vitest зависает | Дождитесь отключения клиента и закрытия приложения; освободите все подключения к базе данных, созданные в тесте |
+| Playwright не может запустить серверы | Проверьте, что `webServer.url` соответствует реальному адресу |
+| Предупреждения `act()` в тестах React | Используйте `findBy*` (асинхронный) вместо `getBy*` (синхронного) |

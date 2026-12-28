@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "uk/testing/testing-package"
 slug: "/uk/docs/testing/testing-package"
 title: "Пакет @omnitron-dev/testing"
-description: "Утиліти тестування для різних середовищ виконання — асинхронні допоміжні функції, адаптери середовищ виконання, типи моків."
+description: "Крос-рантаймові утиліти для тестування — асинхронні хелпери, адаптери середовищ виконання та типи моків."
 locale: "uk"
 canonicalId: "testing/testing-package"
-canonicalSha256: "d212061cef2802e7"
+canonicalSha256: "55742b6b4e59350c"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -15,21 +15,24 @@ canonicalSha256: "d212061cef2802e7"
 pnpm add -D @omnitron-dev/testing
 ```
 
-Допоміжні утиліти для тестування в різних середовищах виконання. Один і той самий код тестів запускається у **Vitest** (Node + Bun) та **Deno test**. Пакет надає типізовані примітиви для моків, асинхронні допоміжні функції, визначення середовища виконання та інтеграційні утиліти для Titan.
+Крос-рантаймові допоміжні утиліти для тестування. Один і той самий код тестів
+виконується у **Vitest** (Node + Bun) та **Deno test**. Пакет надає типізовані
+примітиви для моків, асинхронні хелпери, визначення середовища виконання та
+специфічні для Titan інструменти інтеграції тестів.
 
-Перевірено відповідно до `packages/testing/src/`.
+Перевірено за кодом у `packages/testing/src/`.
 
 ## Що всередині {#whats-inside}
 
 :::filetree{title="packages/testing/src/"}
-- `async/` — допоміжні функції для Promise, таймерів і подій у тестах
+- `async/` — хелпери для промісів, таймерів і подій у тестах
 - `docker/` — утиліти для запуску Postgres / Redis у тестах
-- `helpers/` — загальні допоміжні функції для тестування
-- `performance/` — бенчмарки та утиліти вимірювання затримок
-- `runtime/` — адаптери середовищ виконання (vitest / jest / bun / deno)
-- `titan/` — утиліти тестування для Titan (`Application`, перевизначення DI)
+- `helpers/` — загальні тестові утиліти
+- `performance/` — утиліти для бенчмарків і вимірювання затримок
+- `runtime/` — адаптери середовищ виконання (Node/Vitest, Bun, Deno)
+- `titan/` — тестові утиліти для Titan (Application, перевизначення DI)
 - `env.ts` — утиліти тестового середовища
-- `errors.ts` — утиліти для перевірки помилок
+- `errors.ts` — утиліти для зіставлення помилок
 - `globals.d.ts` — глобальні типи Vitest / Jest (без імпорту)
 :::
 
@@ -45,11 +48,15 @@ adapter.test('my test', () => { /* ... */ });
 adapter.expect(actual).toBe(expected);
 ```
 
-Той самий код тестів без змін виконується в Node + Bun (через Vitest) і Deno (через нативний `Deno.test`) для `describe`, `it`, `test`, `expect`, чотирьох хуків життєвого циклу та `fakeTimers` — тест поверхні API у пакеті падає, якщо три адаптери розходяться.
+Один і той самий шлях виконання тесту працює без змін у Node + Bun (через Vitest) та
+Deno (через вбудований `Deno.test`) для `describe`, `it`, `test`,
+`expect`, чотирьох хуків і `fakeTimers` — тест публічного інтерфейсу в
+пакеті завершується з помилкою, якщо три адаптери розходяться.
 
-**Винятком є мокінг**: у Node та Bun використовується `vi`, а в Deno — `mockFn`. Якщо ваш тест використовує моки, ця частина не буде переносною в такому вигляді.
+**Винятком є мокінг**: у Node та Bun це `vi`, а в Deno — `mockFn`.
+Якщо ваш тест використовує моки, ця частина не є портативною без адаптації.
 
-## Типізована мок-функція {#typed-mock-function}
+## Типізована mock-функція {#typed-mock-function}
 
 ```typescript
 import type { MockFunction } from '@omnitron-dev/testing';
@@ -64,15 +71,16 @@ expect(fetchMock.mock.calls).toHaveLength(1);
 expect(fetchMock.mock.lastCall()).toEqual(['/api/foo']);
 ```
 
-`MockFunction<T>` зберігає тип `T`, тому `mock.calls[0]` має виведений кортеж параметрів, а не `any[]`.
+`MockFunction<T>` зберігає тип `T`, тому `mock.calls[0]` має
+виведений кортеж параметрів, а не `any[]`.
 
-## Асинхронні допоміжні функції — `@omnitron-dev/testing/async` {#async-helpers--omnitron-devtestingasync}
+## Асинхронні утиліти — `@omnitron-dev/testing/async` {#async-helpers--omnitron-devtestingasync}
 
-Також реекспортується з кореня пакета.
+Також повторно експортується з кореня пакета.
 
 ### `waitFor(condition, options?)` / `waitForCondition(condition, timeout?, interval?)` {#waitforcondition-options--waitforconditioncondition-timeout-interval}
 
-Періодично перевіряє предикат, доки він не поверне `true`, або викидає помилку після завершення часу очікування:
+Періодично перевіряє предикат, доки він не стане істинним, або викидає помилку після завершення часу очікування:
 
 ```typescript
 import { waitFor } from '@omnitron-dev/testing';
@@ -84,11 +92,14 @@ await waitFor(() => queue.size === 0, {
 });
 ```
 
-Типові значення: таймаут 5 с, інтервал 50 мс, повідомлення `'Condition not met'`. `waitForCondition(fn, timeout, interval)` виконує ту саму перевірку, але з позиційними аргументами.
+Значення за замовчуванням: тайм-аут 5 с, інтервал 50 мс, повідомлення `'Condition not met'`.
+`waitForCondition(fn, timeout, interval)` — це та сама перевірка з
+позиційними аргументами.
 
 ### `waitForEvents(target, events, timeout?)` {#waitforeventstarget-events-timeout}
 
-Очікує одразу кілька подій на емітері та повертає їхні дані (payload) у тому порядку, у якому вони були запитані:
+Очікує одразу кілька подій на емітері та повертає проміс із їхніми
+корисними даними (payload) у запитаному порядку:
 
 ```typescript
 import { waitForEvents } from '@omnitron-dev/testing';
@@ -97,9 +108,11 @@ const [created, indexed] = await waitForEvents(bus, ['user.created', 'user.index
 expect(created.email).toBe('a@b.c');
 ```
 
-### `createEventSpy(target, event)` і `EventCollector` {#createeventspytarget-event-and-eventcollector}
+### `createEventSpy(target, event)` та `EventCollector` {#createeventspytarget-event-and-eventcollector}
 
-`createEventSpy` записує всі дані для однієї події та повертає `{ events, clear }`. `EventCollector` робить те саме для кількох подій і додає методи для тверджень (assertions):
+`createEventSpy` записує кожен payload однієї події та повертає
+`{ events, clear }`. `EventCollector` робить те саме для кількох подій
+і додає методи тверджень (assertions):
 
 ```typescript
 import { EventCollector, createEventSpy } from '@omnitron-dev/testing';
@@ -118,7 +131,8 @@ collector.stop();
 
 ### `EventListenerTracker` {#eventlistenertracker}
 
-Реєструє слухачів і видаляє їх усіх одним викликом — типовою причиною витоків у наборі тестів є слухач, якого ніхто не відписав:
+Реєструє слухачів і видаляє їх усіх одним викликом — найчастішою
+причиною витоків у наборі тестів є слухач, якого ніхто не відписав:
 
 ```typescript
 const tracker = new EventListenerTracker();
@@ -143,11 +157,15 @@ const result = await withTimeout(longRunning(), 3_000);  // throws TimeoutError
 const value = await retry(() => flakyCall(), { retries: 3, delay: 100, backoff: 2 });
 ```
 
-`RetryOptions` має вигляд `{ retries?, delay?, backoff?, onRetry? }`. Типове значення `retries` — 3, тому виклик із нерозпізнаним ключем усе одно виконається тричі та виглядатиме так, ніби спрацював — раніше на цій сторінці було задокументовано `{ attempts: 3 }`, який узагалі не зчитується.
+`RetryOptions` має вигляд `{ retries?, delay?, backoff?, onRetry? }`. `retries`
+за замовчуванням дорівнює 3, тому виклик із нерозпізнаним ключем усе одно виконається три
+рази й виглядатиме так, ніби спрацював — раніше на цій сторінці було задокументовано
+`{ attempts: 3 }`, який узагалі не зчитується.
 
-`onRetry(error, attempt)` спрацьовує між спробами — це саме той хук, який варто використовувати, коли нестабільному тесту потрібно повідомити, ЧОМУ відбувся повтор, а не лише те, що він зрештою пройшов.
+`onRetry(error, attempt)` спрацьовує між спробами — саме цей хук варто використовувати, коли
+нестабільний (flaky) тест має повідомити, ЧОМУ відбувся повтор, а не лише те, що він зрештою пройшов.
 
-### `createDeferred()` / `defer()` — проміс, що розв'язується ззовні {#createdeferred--defer--a-promise-resolved-from-outside}
+### `createDeferred()` / `defer()` — проміс, що вирішується ззовні {#createdeferred--defer--a-promise-resolved-from-outside}
 
 Дві форми однієї ідеї, і різниця полягає в тому, що ви отримуєте у відповідь:
 
@@ -159,25 +177,36 @@ await d.promise;
 const p = createDeferred<string>(); // a DeferredPromise<T> instance
 ```
 
-`defer()` повертає звичайний `Deferred<T>` — `{ promise, resolve, reject }`, без класу. `createDeferred()` повертає `DeferredPromise<T>`, який додає одну річ: геттер `isSettled`.
+`defer()` повертає простий об'єкт `Deferred<T>` — `{ promise, resolve, reject }`, без
+класу. `createDeferred()` повертає `DeferredPromise<T>`, який додає одну річ:
+гетер `isSettled`.
 
-Це вся різниця, і її варто сформулювати прямо, адже очевидне припущення тут хибне. Повторний виклик `resolve` ігнорується ОБОМА — це стандартна семантика Promise, а не те, що додає клас. Клас додає можливість ЗАПИТАТИ, чи проміс уже завершився (settled), не очікуючи на нього через `await` — це потрібно тесту, коли треба перевірити, що щось ІЩЕ не відбулося.
+Це вся різниця, і її варто зазначити прямо, оскільки
+очевидне припущення є хибним. Повторний виклик `resolve` ігнорується ОБОМА варіантами — це
+звичайна семантика Promise, а не щось, що додає клас. Натомість клас додає
+можливість ПЕРЕВІРИТИ, чи завершився проміс (settled), не очікуючи на нього через `await`,
+що потрібно тесту, коли треба переконатися, що щось ЩЕ НЕ відбулося.
 
 Використовуйте `defer()`, якщо вам не потрібна відповідь на це запитання.
 
-Обидва варіанти є правильним вибором, коли тест має дочекатися сигналу від колбеку, і неправильним вибором, коли умову можна просто періодично перевіряти — для цього існує `waitFor`, який не залишає проміс «висіти», якщо подія так і не надійде.
+Обидва варіанти є правильним рішенням, коли тест має дочекатися сигналу від
+колбека, і хибним вибором, коли умову можна просто періодично перевіряти (polling) —
+для цього існує `waitFor`, який не залишає проміс підвішеним, якщо подія
+так і не надійде.
 
 ### `collectEvents(target, event, condition, timeout?)` {#collecteventstarget-event-condition-timeout}
 
-Збирає генерації однієї події, доки `condition(events)` не поверне `true`, а потім повертає зібрані дані. Наведений вище `waitForEvents` чекає по одній події КОЖНОГО з названих типів; ця функція чекає стільки спрацювань ОДНІЄЇ події, скільки вимагає умова.
+Збирає генерації однієї події, доки `condition(events)` не поверне `true`, а потім
+повертає їх через проміс. Описана вище `waitForEvents` чекає по одному разу на КОЖНУ із зазначених подій;
+ця функція чекає на таку кількість ОДНІЄЇ події, яку вимагає умова.
 
 ### `createMockTimer()` / `MockTimerController` {#createmocktimer--mocktimercontroller}
 
-Просувайте час уперед детерміновано замість використання пауз (`sleep`).
+Детерміновано просувайте час уперед замість використання пауз очікування (`sleep`).
 
 ## Помилки — `errors.ts` {#errors--errorsts}
 
-Пакет експортує власні типи помилок, які викидають наведені вище допоміжні функції:
+Пакет експортує власні типи помилок, які викидають описані вище утиліти:
 
 ```typescript
 import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron-dev/testing';
@@ -185,7 +214,8 @@ import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron
 await expect(withTimeout(hangs(), 100)).rejects.toBeInstanceOf(TimeoutError);
 ```
 
-Щоб перевірити, що виклик відхиляється з помилкою, використовуйте `assertRejects` із `@omnitron-dev/testing/helpers`:
+Щоб перевірити, що виклик відхиляє проміс, використовуйте `assertRejects` із
+`@omnitron-dev/testing/helpers`:
 
 ```typescript
 import { assertRejects } from '@omnitron-dev/testing/helpers';
@@ -194,9 +224,9 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-Функція приймає рядок, регулярний вираз (`RegExp`) або конструктор помилки.
+Функція приймає рядок, `RegExp` або конструктор помилки.
 
-## Загальні допоміжні функції — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
+## Загальні утиліти — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
 ```typescript
 import {
@@ -218,13 +248,17 @@ restore();
 await withFixture(myFixture, async (instance) => { /* … */ });
 ```
 
-Для вичерпного тестування скінченних автоматів `verifyFiniteTraces(model, subject, bounds)` досліджує обмежені траси дій відносно `FiniteTraceModel` (`readTraceBounds()` зчитує обмеження зі змінних середовища), а `recordTraceReceipt(report)` записує верифіковану квитанцію трасування.
+Для вичерпного тестування скінченних автоматів `verifyFiniteTraces(model, subject, bounds)`
+досліджує обмежені траси дій відносно `FiniteTraceModel` (`readTraceBounds()`
+зчитує межі зі змінних середовища), а `recordTraceReceipt(report)` записує верифіковану
+квитанцію трасування.
 
 ## Інструменти для Titan — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
 
 ### `createTestModule(options)` / `testModule()` {#createtestmoduleoptions--testmodule}
 
-Створює контейнер із вашими модулями, провайдерами та моками й може створити з нього `Application`:
+Створює контейнер із вашими модулями, провайдерами та моками, а також може
+створити з нього `Application`:
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -234,8 +268,10 @@ describe('users service', () => {
   let mod: TestModule;
 
   beforeEach(() => {
+    // `modules` expects `IModule` instances (e.g. `new AppModule()`), not bare
+    // `@Module` class constructors.
     mod = createTestModule({
-      modules: [AppModule],
+      modules: [new AppModule()],
       providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
       mocks: [{ token: CLOCK_TOKEN, mock: fixedClock, spy: true }],
       config: { name: 'test-app' },
@@ -253,13 +289,15 @@ describe('users service', () => {
 });
 ```
 
-`resetMocks()`, `clearMocks()` і `restore()` керують станом моків між тестами; `createApplication()` повертає запущений `Application`, коли тесту потрібен повний життєвий цикл.
+`resetMocks()`, `clearMocks()` та `restore()` керують станом моків між
+тестами; `createApplication()` повертає запущений `Application`, коли
+тесту потрібен повний життєвий цикл.
 
-`testModule()` — це те саме, але з fluent-білдером:
+`testModule()` робить те саме за допомогою fluent-конструктора:
 
 ```typescript
 const mod = testModule()
-  .withModule(AppModule)
+  .withModule(new AppModule())
   .withConfig({ name: 'test-app' })
   .withAutoMock()
   .build();
@@ -267,7 +305,7 @@ const mod = testModule()
 
 ### `TestApplication` {#testapplication}
 
-Легша обгортка на випадок, коли вам потрібен сам `Application`:
+Тонша обгортка для випадків, коли вам потрібен сам `Application`:
 
 ```typescript
 import { TestApplication } from '@omnitron-dev/testing/titan';
@@ -281,13 +319,16 @@ await app.close();
 
 ### Фікстури {#fixtures}
 
-`TestSchemas`, `TestConfigs`, `TestRedisConfigs`, `TestModules`, `TestData` і `TestTiming` — це готові фікстури для типових структур; див. `packages/testing/src/titan/test-fixtures.ts`.
+`TestSchemas`, `TestConfigs`, `TestRedisConfigs`, `TestModules`,
+`TestData` та `TestTiming` — готові фікстури для поширених
+структур; див. `packages/testing/src/titan/test-fixtures.ts`.
 
 ### Тестування баз даних, моки та тестові обгортки {#database-testing-mocks-and-harnesses}
 
-`@omnitron-dev/testing/titan` також експортує високорівневі допоміжні засоби для баз даних, моки основних сервісів, набори для тестування менеджера процесів та інспекції DI-контейнера:
+`@omnitron-dev/testing/titan` також експортує високорівневі утиліти для баз даних,
+моків базових сервісів, наборів тестів менеджера процесів та інспекції DI-контейнера:
 
-| Напрям | Експорти |
+| Сфера | Експорти |
 | --- | --- |
 | **Тестування баз даних** | `DatabaseTestingModule` (`forTest`, `createIsolatedModule`), `DatabaseTestingService`, `DATABASE_TESTING_SERVICE`, `createTestDatabase`, `withTestDatabase`, `createTestDatabaseConfigs`, `cleanupTestDatabaseConfigs`, `getRecommendedTestDatabase`, `isDockerAvailable` |
 | **Моки сервісів** | `createMockLogger`, `createMockConfigService`, `createMockRedisManager`, `createMockRedisClient`, `createMockSchedulerService`, `createMockEventBus` |
@@ -295,11 +336,12 @@ await app.close();
 | **Менеджер процесів** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
 | **DI-обгортки та твердження** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
 
-Див. [Патерни інтеграції](./integration.md#database-integration) для конкретних прикладів використання `DatabaseTestingModule.forTest` і `withTestDatabase`.
+Див. [Патерни інтеграції](./integration.md#database-integration), щоб переглянути конкретні
+приклади використання `DatabaseTestingModule.forTest` і `withTestDatabase`.
 
-## Допоміжні функції для Docker — `@omnitron-dev/testing/docker` {#docker-helpers--omnitron-devtestingdocker}
+## Допоміжні утиліти Docker — `@omnitron-dev/testing/docker` {#docker-helpers--omnitron-devtestingdocker}
 
-Використовуйте допоміжні функції для баз даних і Redis, коли інтеграційному тесту потрібен реальний сервіс. Кожна фабрика повертає `DockerContainer` із призначеними портами та методом `cleanup()`.
+Використовуйте утиліти баз даних і Redis, коли інтеграційному тесту потрібен реальний сервіс. Кожна фабрика повертає `DockerContainer` із призначеними портами та методом `cleanup()`.
 
 ```typescript
 import { RedisTestManager, DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
@@ -318,17 +360,24 @@ afterAll(async () => {
 });
 ```
 
-З `port: 'auto'` зчитуйте призначений loopback-порт через `container.ports.get(6379)`. Перевірки готовності PostgreSQL і MySQL використовують TCP, щоб тимчасовий сокет ініціалізації не міг позначити базу даних як готову. Користувацька опція `waitFor`, яка задає водночас і `port`, і `healthcheck`, очікує виконання обох умов.
+З параметром `port: 'auto'` зчитайте призначений локальний (loopback) порт із `container.ports.get(6379)`. Перевірки готовності PostgreSQL і MySQL використовують TCP, щоб тимчасовий сокет ініціалізації не міг позначити базу даних як готову. Користувацьке налаштування `waitFor`, яке вказує одночасно `port` і `healthcheck`, очікує виконання обох умов.
 
-Обирайте унікальні імена для паралельних тестів. Конфлікт імен завершується помилкою ще до того, як допоміжна функція зможе торкнутися наявного контейнера. Очищення звертається за Docker ID, який створив менеджер. Ви можете підключати тести до наявної мережі за її іменем — мережа залишається за її власником.
+Обирайте унікальні імена для паралельних тестів. Колізія імен призводить до помилки ще до того, як утиліта зможе зачепити наявний контейнер. Очищення звертається до Docker ID, який створив менеджер. Ви можете приєднати тести до наявної мережі за її іменем. Мережа залишається під керуванням свого власника.
 
-У репозиторії Omnitron команда `pnpm test:ci` запускає окремий проєкт Compose, виконує набір тестів робочого простору й видаляє тестові ресурси цього проєкту. Помилка запуску, виконання тестів або очищення повертає ненульовий код виходу. Під час запуску двох наборів тестів на одному хості призначайте різні тестові порти, як описано в кореневому файлі Compose.
+У репозиторії Omnitron команда `pnpm test:ci` запускає виділений проєкт Compose, виконує набір тестів робочого простору та видаляє тестові ресурси цього проєкту. Невдалий запуск, проходження тестів або завершення роботи повертають ненульовий код виходу. Під час запуску двох наборів тестів на одному хості призначайте різні тестові порти, як описано в кореневому файлі Compose.
 
-`RedisTestManager` також створює багатовузлові топології — `createRedisCluster()` і `createRedisSentinel()` — а `DockerTestManager` є нижньорівневим драйвером, який використовують два інших менеджери.
+`RedisTestManager` також будує багатовузлові топології —
+`createRedisCluster()` і `createRedisSentinel()`, а
+`DockerTestManager` є низькорівневим драйвером, який використовують два інші менеджери.
 
-Для команд контейнера передавайте масив, щоб зберегти буквальні аргументи, включно з порожніми рядками: `command: ['redis-server', '--save', '']`. Рядок навмисно запускається через `sh -c`; ніколи не інтерполюйте недовірені значення в таку форму. Запуск Docker-контейнерів виконується асинхронно, щоб один вузол не блокував перевірки готовності іншого вузла. Якщо створення кластера завершується помилкою, допоміжна функція чекає на завершення всіх розпочатих операцій створення, очищує всі повернуті вузли та видаляє власну мережу. Помилки запуску та очищення залишаються видимими разом.
+Для команд контейнера передавайте масив, щоб зберегти буквальні аргументи, включно з
+порожніми рядками: `command: ['redis-server', '--save', '']`. Рядок навмисно
+виконується через `sh -c`; ніколи не інтерполюйте недовірені значення в таку форму. Запуски Docker
+виконуються асинхронно, тож один вузол не може заблокувати перевірки готовності іншого вузла. Якщо створення кластера зазнає невдачі, утиліта очікує завершення всіх розпочатих запусків,
+очищає всі повернуті вузли та видаляє власну мережу. Помилки запуску та очищення
+залишаються видимими разом.
 
-## Допоміжні функції для продуктивності — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
+## Допоміжні утиліти продуктивності — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
 
 ```typescript
 import { PerfTimer, MemoryLeakDetector } from '@omnitron-dev/testing/performance';
@@ -342,11 +391,15 @@ expect(timer.measure('parse', 'start', 'end')).toBeLessThan(50);
 // Repeated runs: timer.getAverage('parse'), timer.getPercentile('parse', 95)
 ```
 
-Перцентиль за результатами повторних запусків є тут найкориснішою метрикою: одне вимірювання настінного часу (wall-clock), порівняне з фіксованим порогом у мілісекундах, тестує машину не меншою мірою, ніж сам код.
+Перцентиль за серією повторних запусків тут є справді корисною метрикою: поодиноке
+вимірювання реального часу, порівняне з фіксованою межею в мілісекундах,
+вимірює продуктивність самої машини не меншою мірою, ніж код.
 
-## Допоміжні функції для змінних середовища — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
+## Утиліти змінних середовища — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
 
-Спільні кінцеві точки (endpoints) для тестового стека. Порти навмисно відрізняються від типових, щоб запуск тестів не міг звернутися до власного Redis або Postgres розробника:
+Спільні кінцеві точки для тестового стека. Порти навмисно відрізняються від
+стандартних, щоб тестовий запуск не міг звернутися до локального Redis або
+Postgres розробника:
 
 ```typescript
 import {
@@ -360,11 +413,22 @@ const url = testRedisUrl(5);            // …:16379/5
 const dbUrl = testPostgresUrl('other'); // …:15432/other
 ```
 
-Кожне значення можна перевизначити через відповідну змінну середовища (`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_*`).
+Кожне значення можна перевизначити відповідною змінною середовища
+(`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_*`).
 
-Використовуйте спільну `TEST_POSTGRES_URL` у тестах баз даних замість дублювання фіксованого порту. Явно задана `TEST_POSTGRES_URL` має пріоритет; наявна CI-змінна `TEST_DATABASE_URL` і надалі приймається спільним резолвером. `testPostgresUrl(name)` змінює лише ім'я бази даних і зберігає вибраний сервер, облікові дані та параметри запиту. Перевірки інтеграції PostgreSQL в Omnitron завершують CI з помилкою, коли цей тестовий сервіс недоступний. Локальні запуски позначають відповідні набори тестів як пропущені й пояснюють, як запустити тестову інфраструктуру.
+Використовуйте спільну змінну `TEST_POSTGRES_URL` у тестах баз даних замість дублювання
+фіксованого порту. Явно задана `TEST_POSTGRES_URL` має пріоритет; наявна
+CI-змінна `TEST_DATABASE_URL` і далі приймається спільним резолвером.
+`testPostgresUrl(name)` змінює лише назву бази даних і зберігає вибраний
+сервер, облікові дані та параметри запиту. Інтеграційні перевірки PostgreSQL в Omnitron
+завершують CI з помилкою, якщо цей тестовий сервіс недоступний. Локальні запуски позначають відповідні
+набори тестів як пропущені та пояснюють, як запустити тестову інфраструктуру.
 
-Тести робочого простору використовують суворий режим змінних середовища Turbo. Оголошені параметри `TEST_*`, `OMNITRON_TEST_*`, `OMNITRON_HOME` та `USE_MOCK_REDIS` передаються тестовим процесам і впливають на їхні ключі кешу. Параметри підключення до Docker і тимчасові каталоги передаються явно. Тому користувацький тестовий порт обирає ту саму кінцеву точку як під час прямого тестування пакета, так і в повній команді робочого простору.
+Тести робочого простору використовують суворий режим змінних середовища Turbo. Оголошені налаштування `TEST_*`,
+`OMNITRON_TEST_*`, `OMNITRON_HOME` та `USE_MOCK_REDIS` передаються в тестові
+процеси та впливають на їхні ключі кешу. Параметри підключення до Docker і тимчасові
+каталоги передаються явно. Тому користувацький тестовий порт обирає ту
+саму кінцеву точку як під час прямого тесту пакета, так і в повній команді робочого простору.
 
 ## Базова конфігурація Vitest {#vitest-configuration-baseline}
 
@@ -382,14 +446,25 @@ export default defineConfig({
     maxWorkers:    2,               // bounded concurrency
     testTimeout:   10_000,
     hookTimeout:   30_000,
-    globals:       false,             // explicit imports
+    globals:       false,             // explicit imports; set `true` in suites using `loadRuntimeAdapter()`
   },
 });
 ```
 
-Коли тести вмикають глобальні змінні, оголосіть `"types": ["node", "vitest/globals"]` у їхній конфігурації TypeScript. Розв'язання пакетів підтримує як підняту (hoisted), так і ізольовану структуру залежностей; явне включення `node_modules/vitest/globals.d.ts` припускає лише одну з них. Omnitron поширює ці параметри через `tsconfig.vitest.json`. Тримайте тестовий `tsBuildInfoFile` окремо від кешу збірки, щоб інкрементальні перевірки не могли повторно використовувати діагностику з іншого набору файлів.
+> **Примітка щодо `loadRuntimeAdapter()`:** Адаптер середовища виконання Node зчитує
+> `global.describe`, `global.test`, `global.it`, `global.expect` та
+> `global.vi`. Набори тестів, які викликають `loadRuntimeAdapter()`, повинні ввімкнути
+> `globals: true` у своїй конфігурації Vitest (або використовувати явні імпорти з Vitest у
+> наборах тестів лише для Node).
 
-## Тести для різних середовищ виконання — Node + Bun + Deno {#cross-runtime-tests--node--bun--deno}
+Коли тести вмикають глобальні змінні, оголосіть `"types": ["node", "vitest/globals"]` у
+їхній конфігурації TypeScript. Розв'язання пакетів підтримує як підняту (hoisted), так і
+ізольовану структуру залежностей; явне підключення `node_modules/vitest/globals.d.ts`
+розраховане лише на одну структуру. Omnitron поширює ці параметри через
+`tsconfig.vitest.json`. Тримайте файл `tsBuildInfoFile` для тестів окремо від кешу
+збірки, щоб інкрементальні перевірки не могли повторно використовувати діагностику з іншого набору файлів.
+
+## Кросрантаймові тести — Node + Bun + Deno {#cross-runtime-tests--node--bun--deno}
 
 ```typescript
 // test/cross.test.ts (same file)
@@ -414,23 +489,35 @@ deno test test/cross.test.ts             # Deno
 
 ## Найкращі практики {#best-practices}
 
-- **Використовуйте `createTestModule` (або `TestApplication`)** для будь-якого тесту, який зачіпає кілька модулів — це підключає реальний DI та коректно завершує роботу через `cleanup()`.
-- **Перевизначайте залежності на межах**, а не посередині. Перевизначайте поштовий сервіс (зовнішня межа), а не внутрішній сервіс.
-- **Обирайте правильний помічник для бази даних:** `createTestDatabase({ forceSqlite: true })` або `withTestDatabase` для швидких тестів на SQLite; `DatabaseTestingModule.forTest` із `TEST_POSTGRES_URL` або `DatabaseTestManager.createPostgresContainer`, коли поведінка залежить від реальної семантики Postgres (RLS, рекомендаційні блокування, jsonb).
+- **Використовуйте `createTestModule` (або `TestApplication`)** для будь-якого тесту, що зачіпає
+  кілька модулів — він підключає реальний DI і чисто завершує роботу через `cleanup()`.
+- **Перевизначайте на межах**, а не посередині. Перевизначайте
+  поштовий сервіс (зовнішня межа), а не внутрішній
+  сервіс.
+- **Обирайте правильний хелпер бази даних:** `createTestDatabase({ forceSqlite: true })`
+  або `withTestDatabase` для швидких тестів на SQLite; `DatabaseTestingModule.forTest`
+  проти `TEST_POSTGRES_URL` або `DatabaseTestManager.createPostgresContainer`,
+  коли поведінка залежить від реальної семантики Postgres (RLS, консультативні блокування, jsonb).
 - **`waitForEvents` / `createEventSpy`** для перевірок подій; уникайте `setTimeout`.
-- **Використовуйте `assertRejects` (`@omnitron-dev/testing/helpers`) або `assertThrows` (`@omnitron-dev/testing/titan`)** замість `try/catch + expect.fail` — це читабельніше та фіксує більше інформації.
+- **Використовуйте `assertRejects` (`@omnitron-dev/testing/helpers`) або `assertThrows`
+  (`@omnitron-dev/testing/titan`)** замість `try/catch + expect.fail` —
+  це читабельніше та фіксує більше інформації.
 
 ## Антипатерни {#anti-patterns}
 
-- **Очікування через таймер для завершення промісів.** Використовуйте `flushPromises`, `waitFor` або `waitForCondition`.
-- **Спільний екземпляр `Application` між тестами** без належного скидання. Змінений стан DI витікає між тестами.
-- **Реальна мережа в модульних тестах.** Використовуйте моки; реальну мережу залиште для інтеграційних і E2E-тестів.
-- **Тести, що залежать від порядку виконання.** Vitest виконує тести паралельно; тест, залежний від порядку, у майбутньому стане нестабільним.
+- **Очікування через sleep, поки проміси виконаються.** Використовуйте `flushPromises`, `waitFor` або
+  `waitForCondition`.
+- **Спільний `Application` між тестами** без належного скидання.
+  Мутований стан DI витікає між тестами.
+- **Реальна мережа в юніт-тестах.** Використовуйте моки; реальну мережу залишайте для
+  інтеграційних / E2E-тестів.
+- **Тести, що залежать від порядку виконання.** Vitest запускає тести паралельно;
+  тест, залежний від порядку, — це майбутній нестабільний тест.
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
-- [Огляд тестування](./index.md) — піраміда тестування та коли що використовувати
-- [Патерни інтеграції](./integration.md) — `createTestModule` та рецепти роботи з базами даних
-- [Крос-рантаймне тестування](./cross-runtime.md) — Node + Bun + Deno
+- [Огляд тестування](./index.md) — піраміда та коли що використовувати
+- [Патерни інтеграції](./integration.md) — `createTestModule` та рецепти для баз даних
+- [Кросрантаймове тестування](./cross-runtime.md) — Node + Bun + Deno
 - [Тестування React-компонентів](./react.md) — патерни `TestNetronProvider`
-- [common — помічники для промісів](../utilities/common.md#promise-helpers) — базові елементи, на яких будується `testing`
+- [common — хелпери для промісів](../utilities/common.md#promise-helpers) — будівельні блоки, на яких базується `testing`

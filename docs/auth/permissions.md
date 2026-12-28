@@ -110,20 +110,30 @@ the listed permissions, each resolved through this matcher.
 
 ## Scopes {#scopes}
 
-Two scopes ship out of the box; both share the matcher, the
-registry shape, and the override mechanism — they only differ in
-where the grant is stored.
+:::caution{title="Application-owned pattern"}
+`@omnitron-dev/access` and `@omnitron-dev/titan` ship the permission matcher
+(`permissionMatches`, `hasPermission`, `isValidPermissionKey`) and Netron's
+`@Auth({ permissions, policies })` gate. Scope-specific decorators
+(`@RequirePlatformPermission`, `@RequireOrgPermission`), role tables, and
+catalog constants (`PLATFORM_PERMISSIONS`) are **application-layer patterns**
+you define on top of those primitives — they are not pre-packaged exports.
+:::
 
-| Scope       | Storage                                        | Decorator                          |
-|-------------|------------------------------------------------|-----------------------------------|
-| `platform`  | `users.platformRole` + `users.customPermissions` | `@RequirePlatformPermission(p)`   |
-| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`        |
+A common multi-tenant layout defines two application scopes that share the
+same matcher, registry shape, and override mechanism, differing only in where
+each grant is stored:
 
-The org-scope decorator accepts an `OrgIdResolver` so a single
-permission applies to a specific organisation extracted from the
-call's args:
+| Scope       | Typical application storage                         | Example custom decorator         |
+|-------------|-----------------------------------------------------|----------------------------------|
+| `platform`  | `users.platformRole` + `users.customPermissions`    | `@RequirePlatformPermission(p)`  |
+| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`     |
+
+When you implement an org-scope decorator in your application, have it accept
+an `OrgIdResolver` so one permission key scopes to an organisation extracted
+from the call's arguments:
 
 ```ts
+// Example application-defined decorators (not built-in exports):
 @RequireOrgPermission('org.shops.create')                          // default: args[0].organizationId
 @RequireOrgPermission('org.shops.update', { argIndex: 0, field: 'orgId' })
 @RequireOrgPermission('org.disputes.respond', (args) => args[0].dispute.organizationId)
@@ -131,18 +141,21 @@ call's args:
 
 ## Validation {#validation}
 
-Every permission key referenced in a role definition is
-validated against the registry at write time:
+Validate every permission key referenced in an application role mutation
+against your application's catalog using `isValidPermissionKey` from
+`@omnitron-dev/access/permissions`:
 
 ```ts
-isValidPermissionKey('admin.users.ban', PLATFORM_PERMISSIONS) // true
-isValidPermissionKey('admin.users.*',   PLATFORM_PERMISSIONS) // true (wildcard, at least one key under it)
-isValidPermissionKey('admin.users.lban', PLATFORM_PERMISSIONS) // false — typo refused
+import { isValidPermissionKey } from '@omnitron-dev/access/permissions';
+
+isValidPermissionKey('admin.users.ban', APP_PERMISSIONS) // true
+isValidPermissionKey('admin.users.*',   APP_PERMISSIONS) // true (wildcard, at least one key under it)
+isValidPermissionKey('admin.users.lban', APP_PERMISSIONS) // false — typo refused
 ```
 
-`createRole` / `updateRole` reject the whole mutation on any
-unknown key — the registry is the source of truth and typos
-never make it to the persistence layer.
+Reject the whole role-create or role-update mutation in your application
+service on any unknown key — the catalog is the source of truth so typos never
+reach persistence.
 
 ## See also {#see-also}
 

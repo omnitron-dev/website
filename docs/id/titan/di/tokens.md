@@ -3,10 +3,10 @@ sidebar_position: 4
 id: "id/titan/di/tokens"
 slug: "/id/docs/titan/di/tokens"
 title: "Token"
-description: "Kelas, simbol, multi-, lazy, async, opsional, konfigurasi, stream — keluarga token."
+description: "Kelas, simbol, multi-, lazy, asinkron, opsional, konfigurasi, stream — keluarga token."
 locale: "id"
 canonicalId: "titan/di/tokens"
-canonicalSha256: "b2d4b07cb53edce3"
+canonicalSha256: "bef9f4e5b56d1a44"
 ---
 
 # Token {#tokens}
@@ -46,11 +46,11 @@ interface Token<T = any> {
 }
 ```
 
-Properti phantom `type?: T` membawa tipe nilai untuk pemeriksaan pada
-waktu kompilasi; token dicocokkan berdasarkan kesetaraan referensi saat
-runtime (identitas = simbol `id`).
+Properti phantom `type?: T` membawa tipe nilai untuk pemeriksaan pada waktu
+kompilasi; token dicocokkan berdasarkan kesamaan referensi pada waktu proses
+(identitas = simbol `id`).
 
-## Jenis token {#token-kinds}
+## Jenis-jenis token {#token-kinds}
 
 ### Token kelas — kelas itu sendiri {#class-token--the-class-itself}
 
@@ -74,12 +74,12 @@ container.register(LOGGER, { useClass: ConsoleLogger });
 const logger = container.resolve(LOGGER);  // ILogger
 ```
 
-Nama tersebut berfungsi sebagai label debug **sekaligus** kunci registri:
-`createToken` melakukan caching berdasarkan nama dalam registri global
-proses, sehingga dua pemanggilan `createToken('Logger')` (tanpa metadata)
-mengembalikan instans token yang **sama**. Token tetap dicocokkan berdasarkan
-identitas `symbol` saat runtime — registri hanya menjamin bahwa identitas
-tersebut dibagikan untuk nama tertentu.
+Nama berfungsi sebagai label debug **sekaligus** kunci registri: `createToken`
+melakukan caching berdasarkan nama di registri global proses, sehingga dua
+pemanggilan `createToken('Logger')` (tanpa metadata) mengembalikan instans
+token yang **sama**. Token tetap dicocokkan berdasarkan identitas `symbol` pada
+waktu proses — registri hanya menjamin bahwa identitas tersebut dibagikan untuk
+nama tertentu.
 
 Gunakan untuk: antarmuka, bundel konfigurasi, tipe pihak ketiga.
 
@@ -88,14 +88,16 @@ Gunakan untuk: antarmuka, bundel konfigurasi, tipe pihak ketiga.
 ```typescript
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator,    multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Gunakan untuk: registrasi plugin, rantai middleware, validator. Lihat
-[Multi-injeksi](./multi-injection.md).
+Gunakan `resolveAll(token)` (atau `@InjectAll(token)` dari
+`@omnitron-dev/titan/decorators`) — `container.resolve(VALIDATORS)` hanya
+mengembalikan provider pertama. Gunakan untuk: registrasi plugin, rantai
+middleware, validator. Lihat [Multi-injeksi](./multi-injection.md).
 
 ### Token opsional — `createOptionalToken<T>(name)` {#optional-token--createoptionaltokentname}
 
@@ -109,7 +111,7 @@ class UsersService {
 }
 ```
 
-`isOptionalToken(token)` membedakan token ini saat runtime.
+`isOptionalToken(token)` membedakan token ini pada waktu proses.
 
 ### Token lazy — `createLazyToken<T>(name, metadata?)` {#lazy-token--createlazytokentname-metadata}
 
@@ -119,8 +121,8 @@ const AUTH = createLazyToken<AuthService>('Auth');
 
 Menandai token sebagai lazy (`isLazy: true`); pasangkan dengan
 `container.resolveLazy(AUTH)` untuk menunda konstruksi hingga penggunaan
-pertama. Berguna untuk memutus grafik impor sirkular. Lihat
-[Dependensi Sirkular](./circular-dependencies.md).
+pertama. Berguna untuk memutus graf impor melingkar. Lihat
+[Dependensi Melingkar](./circular-dependencies.md).
 
 ### Token async — `createAsyncToken<T>(name)` {#async-token--createasynctokentname}
 
@@ -142,13 +144,13 @@ Token bertipe khusus untuk bundel konfigurasi. Modul
 
 ### Token stream — `createStreamToken<T>(name)` {#stream-token--createstreamtokentname}
 
-Token untuk nilai streaming (async iterable). Digunakan dalam pola
-lanjutan saat provider menghasilkan data secara terus-menerus.
+Token untuk nilai streaming (async iterable). Digunakan pada pola lanjutan di
+mana provider menghasilkan data secara berkelanjutan.
 
 ### Token scoped — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
 
-Menanamkan scope default ke dalam token; provider yang didaftarkan
-terhadapnya akan mewarisi scope tersebut kecuali ditimpa secara eksplisit.
+Menanamkan scope bawaan ke dalam token; provider yang didaftarkan terhadapnya
+mewarisi scope tersebut kecuali ditimpa secara eksplisit.
 
 ## Helper kelas → token {#class--token-helper}
 
@@ -158,8 +160,8 @@ const token = tokenFromClass(UsersService);
 // but returns the canonical Token<UsersService> object.
 ```
 
-Berguna saat Anda perlu meneruskan token (log, pesan error) tanpa harus
-menurunkannya kembali dari kelas.
+Berguna saat Anda perlu meneruskan token (log, pesan error) tanpa menurunkannya
+kembali dari kelas.
 
 ## Menginjeksi token {#injecting-tokens}
 
@@ -167,55 +169,58 @@ Di dalam kelas, gunakan `@Inject(TOKEN)` untuk token non-kelas:
 
 ```typescript
 import { Inject } from '@omnitron-dev/titan';
+import { InjectAll } from '@omnitron-dev/titan/decorators';
 
 @Service({ name: 'users' })
 class UsersService {
   constructor(
-    @Inject(LOGGER)     private readonly logger:     ILogger,
-    @Inject(VALIDATORS) private readonly validators: IValidator[],
-    @Inject(Database) private readonly db: Database,  // class token
+    @Inject(LOGGER)        private readonly logger:     ILogger,
+    @InjectAll(VALIDATORS) private readonly validators: IValidator[],
+    @Inject(Database)      private readonly db:         Database,  // class token
   ) {}
 }
 ```
 
-Token kelas tidak memerlukan `@Inject` — Titan menggunakan metadata
-konstruktor yang dihasilkan TypeScript. Token berbasis simbol selalu
-memerlukan `@Inject` karena TypeScript tidak dapat menghasilkannya.
+Token kelas tidak memerlukan `@Inject` — Titan menggunakan metadata konstruktor
+yang dihasilkan oleh TypeScript. Token berbasis simbol selalu memerlukan
+`@Inject` karena TypeScript tidak dapat menghasilkannya.
 
 ## Keunikan token {#token-uniqueness}
 
-Token dicocokkan berdasarkan identitas `symbol` saat runtime, dan
-`createToken` mendukung identitas tersebut dengan registri global proses
-berkunci nama: dua pemanggilan `createToken('Logger')` (tanpa metadata)
-mengembalikan token yang **sama**. Memberikan metadata akan melewati
+Token dicocokkan berdasarkan identitas `symbol` pada waktu proses, dan
+`createToken` mendukung identitas tersebut dengan registri berbasis nama yang
+bersifat global dalam proses: dua pemanggilan `createToken('Logger')` (tanpa
+metadata) mengembalikan token yang **sama**. Memberikan metadata akan melewati
 cache dan menghasilkan token baru yang tidak di-cache.
 
-Untuk kejelasan, tetap deklarasikan token bersama satu kali di modul
-bersama lalu impor di mana-mana, daripada mengandalkan registri berbasis
-nama untuk menyelaraskan token yang dibuat secara terpisah.
+Untuk kejelasan, tetap deklarasikan token bersama satu kali di modul bersama dan
+impor di mana saja daripada mengandalkan registri berbasis nama untuk
+menyelaraskan token yang dibuat secara terpisah.
 
 ## Konvensi penamaan token {#token-naming-conventions}
 
-| Konvensi            | Contoh                              |
-| ------------------- | ----------------------------------- |
-| `SCREAMING_SNAKE`   | `LOGGER`, `API_KEY`, `DB_POOL`      |
-| Nama deskriptif     | `'Logger'`, `'DatabasePool'`        |
-| Akhiran `_TOKEN`    | `LOGGER_TOKEN` (modul ekosistem)    |
-| Akhiran `_OPTIONS`  | `LOGGER_OPTIONS`, `CACHE_OPTIONS`   |
+| Konvensi          | Contoh                             |
+| ----------------- | ---------------------------------- |
+| `SCREAMING_SNAKE` | `LOGGER`, `API_KEY`, `DB_POOL`     |
+| Nama deskriptif   | `'Logger'`, `'DatabasePool'`       |
+| Akhiran `_TOKEN`  | `LOGGER_TOKEN` (modul ekosistem)   |
+| Akhiran `_OPTIONS`| `LOGGER_OPTIONS`, `CACHE_OPTIONS`  |
 
 Modul ekosistem (`titan-cache`, `titan-redis`, dll.) menggunakan akhiran
 `_TOKEN` secara konsisten untuk token yang diekspornya.
 
-## Anti-pattern {#anti-patterns}
+## Anti-pola {#anti-patterns}
 
-- **Token string.** Beberapa framework DI menerima `'logger'` sebagai
-  token; Nexus tidak demikian. Gunakan `createToken` untuk identitas bertipe.
-- **Token dideklarasikan di file implementasi.** Konsumen yang
-  menginjeksi `LOGGER` seharusnya tidak perlu mengimpor implementasi hanya
-  untuk mendapatkan token. Tempatkan token di file terpisah (atau barrel
-  `*.tokens.ts`) yang juga diimpor oleh implementasi.
+- **Token string atau simbol mentah.** Meskipun `ServiceIdentifier<T>` menerima
+  token `string` dan `symbol` mentah pada waktu kompilasi dan waktu proses,
+  string mentah tidak membawa tipe nilai phantom dan mengundang tabrakan akibat
+  salah ketik secara diam-diam. Sebaiknya gunakan `createToken<T>(name)` untuk
+  identitas bertipe.
+- **Token dideklarasikan di file implementasi.** Konsumen yang menginjeksi
+  `LOGGER` tidak seharusnya harus mengimpor implementasi hanya untuk mendapatkan
+  tokennya. Tempatkan token di file terpisah (atau barrel `*.tokens.ts`) yang
+  juga diimpor oleh implementasi.
 - **Membuat ulang token di lokasi konsumsi.** Meskipun `createToken`
-  menyelaraskan nama polos melalui registri globalnya, menurunkan ulang
-  token di setiap titik pemanggilan bersifat rapuh (salah ketik, atau
-  argumen metadata apa pun, akan merusak identitas). Selalu impor instans
-  token yang sama.
+  menyelaraskan nama polos melalui registri globalnya, menurunkan ulang token di
+  setiap lokasi pemanggilan bersifat rapuh (salah ketik, atau argumen metadata
+  apa pun, akan memutus identitas). Selalu impor instans token yang sama.

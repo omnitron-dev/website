@@ -2,18 +2,18 @@
 sidebar_position: 3
 id: "vi/deployment/kubernetes"
 slug: "/vi/docs/deployment/kubernetes"
-title: "Triển khai trên Kubernetes"
+title: "Triển khai Kubernetes"
 description: "Các mô hình triển khai Kubernetes đạt chuẩn production."
 locale: "vi"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
-# Triển khai trên Kubernetes {#kubernetes}
+# Triển khai Kubernetes {#kubernetes}
 
-Dành cho môi trường production ở quy mô lớn. Mô hình: mỗi ứng dụng Titan một Deployment, một StatefulSet cho daemon (kèm trạng thái lưu trữ bền vững), Postgres + Redis được quản lý dưới dạng các cluster riêng biệt.
+Dành cho môi trường production quy mô lớn. Mô hình chuẩn: một Deployment cho mỗi ứng dụng Titan, một StatefulSet cho daemon (kèm trạng thái lưu trữ bền vững), và Postgres + Redis được quản lý dưới dạng các cluster riêng biệt.
 
-## Cấu trúc liên kết {#topology}
+## Cấu trúc triển khai {#topology}
 
 ```mermaid
 flowchart TB
@@ -46,11 +46,11 @@ flowchart TB
 Trong Kubernetes, bạn có hai mô hình hợp lệ:
 
 | Mô hình | Khi nào sử dụng |
-| ------- | --------------- |
-| **Daemon-per-pod** (Omnitron giám sát các ứng dụng bên trong pod) | Cluster nhỏ; một hoặc hai service trên mỗi pod |
-| **K8s-supervises-apps** (Omnitron chỉ đóng vai trò control plane) | Cluster lớn; một Deployment cho mỗi ứng dụng Titan; daemon Omnitron chạy dưới dạng StatefulSet riêng để điều khiển và kiểm tra |
+| ------- | ---- |
+| **Daemon trên mỗi pod** (Omnitron giám sát các ứng dụng bên trong pod) | Các cluster nhỏ; một hoặc hai service trên mỗi pod |
+| **K8s giám sát ứng dụng** (Omnitron chỉ đóng vai trò control plane) | Các cluster lớn; một Deployment cho mỗi ứng dụng Titan; Omnitron daemon chạy dưới dạng một StatefulSet riêng để điều khiển và kiểm tra |
 
-Trang này trình bày mô hình 2 — lựa chọn mặc định cho môi trường production.
+Trang này trình bày mô hình 2 — cấu hình mặc định cho production.
 
 ## Deployment cho từng ứng dụng {#per-app-deployment}
 
@@ -120,21 +120,21 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-### Hiểu về các probe {#understand-the-probes}
+### Hiểu rõ các probe {#understand-the-probes}
 
-Ví dụ trên sử dụng endpoint HTTP `GET /health` của Netron cho cả ba probe. Endpoint này kiểm tra xem lớp transport có đang trực tuyến hay không. Nếu cơ sở dữ liệu hoặc Redis là thành phần thiết yếu để phục vụ lưu lượng truy cập, hãy cung cấp một handler kiểm tra readiness của ứng dụng thông qua `customRoutes` và trỏ `readinessProbe` vào handler đó. Hãy để handler kiểm tra các dependency bắt buộc và trả về mã trạng thái HTTP lỗi khi chúng chưa sẵn sàng.
+Ví dụ trên sử dụng endpoint HTTP `GET /health` của Netron cho cả ba probe. Endpoint này kiểm tra xem tầng transport có đang trực tuyến hay không. Nếu cơ sở dữ liệu hoặc Redis là thành phần thiết yếu để phục vụ lưu lượng truy cập, hãy cung cấp một handler kiểm tra mức độ sẵn sàng của ứng dụng thông qua `customRoutes` và trỏ `readinessProbe` vào handler đó. Cho handler kiểm tra các dependency bắt buộc và trả về mã trạng thái HTTP lỗi khi chúng chưa sẵn sàng.
 
-| Probe | Quyết định nội dung cần kiểm tra |
+| Probe | Xác định nội dung cần kiểm tra |
 | --- | --- |
 | Startup | Dành đủ thời gian cho quá trình khởi động nguội (cold start) trước khi các probe khác tiếp quản |
-| Liveness | Kiểm tra xem bản thân tiến trình còn khả năng tiếp nhận request hay không |
-| Readiness | Kiểm tra xem replica này hiện có thể tiếp nhận lưu lượng bình thường hay không |
+| Liveness | Kiểm tra xem bản thân tiến trình có còn khả năng xử lý request hay không |
+| Readiness | Kiểm tra xem replica này hiện có thể tiếp nhận lưu lượng truy cập thông thường hay không |
 
-Tính toán khoảng thời gian chờ kết thúc (termination grace period) sao cho đủ cho cả hook `preStop` và quá trình tắt ứng dụng. Hãy đo đạc một đợt rollout thực tế khi đang có các request xử lý dở dang.
+Hãy tính toán kích thước của khoảng thời gian chờ kết thúc (termination grace period) sao cho đủ cho cả hook `preStop` lẫn quá trình tắt ứng dụng. Đo lường thực tế một đợt rollout khi đang có các request xử lý dở dang.
 
-## Daemon Omnitron dưới dạng StatefulSet {#omnitron-daemon-as-statefulset}
+## Omnitron daemon dưới dạng StatefulSet {#omnitron-daemon-as-statefulset}
 
-Daemon cần lưu trữ trạng thái bền vững (`~/.omnitron/`) và một danh tính ổn định:
+Daemon cần trạng thái lưu trữ bền vững (`~/.omnitron/`) và một danh tính ổn định:
 
 ```yaml
 # k8s/daemon/statefulset.yaml
@@ -161,8 +161,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -190,9 +190,9 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-Bản thân daemon **không** trực tiếp phục vụ giao diện Console UI — việc đó do [`webapp` Deployment](#webapp-deployment) riêng đảm nhiệm (một container nginx đóng vai trò proxy tới cổng `9801`/`9802` của daemon). Để kết nối trực tiếp tới RPC của daemon, người vận hành có thể chạy `kubectl port-forward svc/omnitron 9801`; còn để mở Console, hãy port-forward service `webapp`.
+Bản thân daemon **không** trực tiếp phục vụ giao diện Console UI — phần đó thuộc về [`webapp` Deployment](#webapp-deployment) riêng biệt (một container nginx đóng vai trò proxy tới cổng `9801`/`9802` của daemon). Để kết nối trực tiếp tới RPC của daemon, người vận hành có thể chạy `kubectl port-forward svc/omnitron 9801`; còn để mở Console, hãy port-forward service `webapp`.
 
-## Ingress {#ingress}
+## Cấu hình Ingress {#ingress}
 
 ```yaml
 # k8s/ingress.yaml
@@ -220,9 +220,9 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-Hai host — một cho API (các ứng dụng Titan), một cho webapp Console ([`webapp` Deployment](#webapp-deployment) được phục vụ qua nginx, **không** phải daemon).
+Sử dụng hai host — một cho API (các ứng dụng Titan), và một cho ứng dụng web Console ([`webapp` Deployment](#webapp-deployment) do nginx phục vụ, **không** phải daemon).
 
-## Secrets {#secrets}
+## Quản lý Secrets {#secrets}
 
 ```yaml
 # k8s/secrets.yaml — do NOT commit. Use sealed-secrets or external-secrets in real life.
@@ -238,13 +238,13 @@ stringData:
   jwt-secret:   '<set via secret manager>'
 ```
 
-Các lựa chọn cho production:
+Các lựa chọn cho môi trường production:
 
 - **Sealed Secrets** (Bitnami): commit các secret đã mã hóa vào git.
 - **External Secrets Operator**: đồng bộ từ AWS Secrets Manager / GCP Secret Manager / Vault.
-- **Mount secret manager ở cấp độ Pod** (ví dụ: AWS Secrets Store CSI Driver).
+- **Gắn secret manager ở cấp độ Pod** (ví dụ: AWS Secrets Store CSI Driver).
 
-## HorizontalPodAutoscaler {#horizontalpodautoscaler}
+## Mở rộng với HorizontalPodAutoscaler {#horizontalpodautoscaler}
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -266,9 +266,9 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-Bộ tự động mở rộng (autoscaler) riêng của `titan-pm` hoạt động ở cấp độ worker-pool bên trong một tiến trình; HPA hoạt động ở cấp độ pod. Hãy kết hợp cả hai — HPA để mở rộng giữa các pod, `titan-pm` để mở rộng giữa các worker.
+Bộ tự động mở rộng riêng của `titan-pm` hoạt động ở cấp độ worker-pool bên trong một tiến trình; HPA hoạt động ở cấp độ pod. Hãy kết hợp cả hai — HPA để mở rộng giữa các pod, và `titan-pm` để mở rộng giữa các worker.
 
-## PodDisruptionBudget {#poddisruptionbudget}
+## Đảm bảo tính sẵn sàng với PodDisruptionBudget {#poddisruptionbudget}
 
 ```yaml
 apiVersion: policy/v1
@@ -282,9 +282,9 @@ spec:
     matchLabels: { app: api }
 ```
 
-Giữ cho ít nhất 2 pod luôn hoạt động trong các đợt gián đoạn chủ động (rút tải node, nâng cấp cluster).
+Giữ tối thiểu 2 pod luôn hoạt động trong các đợt gián đoạn có chủ đích (rút node, nâng cấp cluster).
 
-## NetworkPolicy {#networkpolicy}
+## Chính sách mạng NetworkPolicy {#networkpolicy}
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -310,9 +310,9 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Chỉ cho phép lưu lượng ingress đi vào từ nginx ingress controller; giới hạn lưu lượng egress chỉ trong nội bộ namespace và tới DNS.
+Chỉ cho phép lưu lượng đi vào (ingress) từ nginx ingress controller; giới hạn lưu lượng đi ra (egress) trong phạm vi nội bộ namespace và DNS.
 
-## Rolling update {#rolling-updates}
+## Cập nhật luân phiên (Rolling updates) {#rolling-updates}
 
 ```yaml
 spec:
@@ -323,13 +323,13 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` giữ mức công suất ở 100% trong suốt quá trình rollout. `maxSurge: 1` tạo thêm một pod mới, đợi pod đó chuyển sang trạng thái ready, rồi mới chấm dứt một pod cũ.
+`maxUnavailable: 0` giúp duy trì năng lực phục vụ ở mức 100% trong suốt quá trình rollout. `maxSurge: 1` sẽ tạo thêm một pod mới, chờ pod đó sẵn sàng rồi mới tắt một pod cũ.
 
 Đối với các ứng dụng có thông lượng cao, hãy đặt `maxSurge: 25%` để rollout nhanh hơn.
 
-## Di trú cơ sở dữ liệu {#database-migrations}
+## Migration cơ sở dữ liệu {#database-migrations}
 
-Chạy dưới dạng initContainer hoặc Job trước khi triển khai:
+Chạy dưới dạng một initContainer hoặc một Job trước khi triển khai:
 
 ```yaml
 # Pre-deploy Job, runs to completion before pods rotate
@@ -346,16 +346,16 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Cấu hình thành hook pre-install / pre-upgrade trong Helm.
+Sử dụng lệnh độc lập `omnitron migrate up --config <file>` cho các Job chạy trong container trước khi triển khai khi không có daemon (`omnitron infra migrate` nhắm vào một stack đang chạy với daemon thông qua `--stack` và `--review`). Gắn vào quy trình dưới dạng hook pre-install / pre-upgrade của Helm.
 
-## Triển khai webapp {#webapp-deployment}
+## Triển khai Webapp {#webapp-deployment}
 
-Các tài nguyên tĩnh chạy sau một container nginx:
+Các tài nguyên tĩnh được phục vụ phía sau một container nginx:
 
 ```yaml
 apiVersion: apps/v1
@@ -373,12 +373,12 @@ spec:
           # Built static; nginx serves it
 ```
 
-Cách này mô phỏng lại hoạt động của `omnitron webapp` trên một máy chủ đơn lẻ: một container `nginx:alpine` phục vụ Console SPA đã build từ `/usr/share/nginx/html` và proxy `/netron/`, `/ws`, `/api/health`, `/api/metrics` tới daemon. Trong k8s, hãy trỏ upstream của nó tới Service `omnitron` (HTTP `9801`, WS `9802`) thay vì `host.docker.internal`.
+Cấu hình này mô phỏng lại cách `omnitron webapp` hoạt động trên một máy chủ đơn lẻ: một container `nginx:alpine` phục vụ Console SPA đã build từ `/usr/share/nginx/html` và proxy các đường dẫn `/netron/`, `/ws`, `/api/health`, `/api/metrics` tới daemon. Trong k8s, hãy trỏ upstream của nó tới Service `omnitron` (`9801` HTTP, `9802` WS) thay vì `host.docker.internal`.
 
-## Khả năng quan sát {#observability}
+## Khả năng quan sát (Observability) {#observability}
 
-- **Logs** → stdout → hệ thống gom log của cluster (Loki / Datadog / ELK).
-- **Metrics** → thu thập (scrape) từ endpoint Prometheus của **daemon** trên cổng `9803` (`/metrics`), nơi tổng hợp các gauge của từng ứng dụng:
+- **Logs** → xuất ra stdout → bộ thu thập log của cluster (Loki / Datadog / ELK).
+- **Metrics** → thu thập (scrape) từ Prometheus endpoint của **daemon** trên cổng `9803` (`/metrics`), nơi tổng hợp các chỉ số (gauge) theo từng ứng dụng:
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -386,30 +386,30 @@ Cách này mô phỏng lại hoạt động của `omnitron webapp` trên một 
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  Cổng HTTP transport của từng ứng dụng (ví dụ: `3001`) cũng có route `/metrics`, nhưng route đó trả về **thống kê transport dạng JSON và được bảo vệ bằng bearer token** — đó không phải định dạng văn bản Prometheus, nên đừng trỏ cấu hình scrape vào đó. Hãy bind cổng metrics của daemon vào `0.0.0.0` và thiết lập bearer token nếu Prometheus chạy bên ngoài host.
-- **Traces** → OTel collector chạy dưới dạng DaemonSet; các ứng dụng xuất trace tới đó (thông qua `titan-telemetry-relay`).
+  Cổng HTTP transport của từng ứng dụng (ví dụ: `3001`) cũng có route `/metrics`, nhưng route này trả về **thống kê transport dạng JSON và được bảo vệ bằng bearer token** — nó không phải định dạng văn bản Prometheus exposition, vì vậy đừng trỏ cấu hình scrape vào đó. Hãy bind cổng metrics của daemon vào `0.0.0.0` và thiết lập bearer token nếu Prometheus chạy ngoài máy chủ.
+- **Traces** → chạy OTel collector dưới dạng DaemonSet; các ứng dụng xuất dữ liệu tới đó (thông qua `titan-telemetry-relay`).
 - **Alerts** → `OmnitronAlerts` + PrometheusRules.
 
-## Khôi phục sau thảm họa {#disaster-recovery}
+## Phục hồi sau thảm họa (Disaster recovery) {#disaster-recovery}
 
 Thứ tự ưu tiên sao lưu:
 
-1. **Postgres** — snapshot do dịch vụ quản lý thực hiện + lưu trữ WAL.
-2. **Trạng thái daemon Omnitron** (PVC `omnitron-data`) — tạo snapshot định kỳ; việc bảo toàn daemon rất quan trọng để giữ lại lịch sử thanh uptime.
+1. **Postgres** — bản chụp nhanh (snapshot) được quản lý + lưu trữ WAL (WAL archiving).
+2. **Trạng thái Omnitron daemon** (PVC `omnitron-data`) — tạo snapshot định kỳ; việc bảo toàn daemon rất quan trọng đối với lịch sử thanh trạng thái uptime.
 3. **Secrets** — được sao lưu thông qua chính hệ thống quản lý secret.
 
-Dữ liệu Postgres là thành phần duy nhất có thể gây mất mát **nghiêm trọng**. Mọi thành phần khác đều có thể tái tạo lại được.
+Dữ liệu Postgres là mất mát **nghiêm trọng** duy nhất. Mọi thành phần khác đều có thể được dựng lại.
 
 ## Mẹo tối ưu chi phí {#cost-savings-tips}
 
-- **Spot / preemptible** cho các worker pool; sử dụng on-demand cho daemon.
-- **Memory requests > limits, CPU limits > requests**: tạo khoảng dự phòng khi tải tăng đột biến mà vẫn sắp xếp gói tài nguyên (bin-packing) hiệu quả.
-- **Một daemon cho mỗi cluster**, không triển khai mỗi ứng dụng một daemon.
-- **Chỉ dùng L1 của `titan-cache`** cho các ứng dụng đọc nhiều để tránh các bước gọi mạng tới Redis.
+- **Spot / preemptible** cho các worker pool; sử dụng máy chủ on-demand cho daemon.
+- **Đặt memory requests bằng với limits (không bao giờ lớn hơn limits), và CPU limits cao hơn requests**: tránh bị OOM-kill bất ngờ đồng thời vẫn cho phép CPU tăng tốc (burst) khi lập lịch tối ưu tài nguyên (Kubernetes sẽ từ chối các Pod có `requests.memory` vượt quá `limits.memory`).
+- **Một daemon cho mỗi cluster**, không chạy riêng cho từng ứng dụng.
+- **Chỉ dùng `titan-cache` L1** cho các ứng dụng đọc nhiều để tránh các bước gọi mạng tới Redis.
 
 ## Xem thêm {#see-also}
 
 - [Tổng quan về triển khai](./index.md)
-- [PaaS](./paas.md) — dành cho các hệ thống nhỏ hơn
+- [PaaS](./paas.md) — dành cho các hệ thống quy mô nhỏ hơn
 - [Cluster + Fleet](./../omnitron/cluster.md) — các mô hình đa cluster
-- [Khả năng quan sát](./../omnitron/observability.md)
+- [Khả năng quan sát (Observability)](./../omnitron/observability.md)

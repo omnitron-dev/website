@@ -3,15 +3,15 @@ sidebar_position: 1
 id: "ja/testing/index"
 slug: "/ja/docs/testing"
 title: "概要"
-description: "このスタック上に構築されたアプリケーションのテスト方法 — ユニット、結合、クロスランタイム、E2E テスト。"
+description: "このスタック上で構築されたアプリケーションのテスト方法 — ユニット、統合、クロスランタイム、E2Eテスト。"
 locale: "ja"
 canonicalId: "testing/index"
-canonicalSha256: "e24eb187db85056f"
+canonicalSha256: "8d5b0b104198c7a5"
 ---
 
 # テスト {#testing}
 
-このスタックにおけるテストの実践的なガイドです。単一クラスのユニットテストから、実際の Netron クライアントを通じて実際の React アプリケーションを操作する E2E テストまで、4 つのレベルを網羅しています。
+このスタックにおけるテストの実践的なガイドです。単一クラスのユニットテストから、実際の Netron クライアントを介して実際の React アプリケーションを操作する E2E テストまで、4つのレベルを網羅しています。
 
 ## テストピラミッド {#the-pyramid}
 
@@ -32,44 +32,45 @@ flowchart TB
 
 | レベル | 対象 | ツール | 速度 | 用途 |
 | ----- | ---- | ---- | ----- | ---- |
-| **ユニット（Unit）** | 単一のクラス / 関数 | Vitest | μs–ms | 純粋なロジック |
-| **モジュール（Module）** | DI グラフ + モック | Vitest + `Application.create({ overrides })` | ms | サービス間の連携 |
-| **結合（Integration）** | 実際のアプリ、インメモリインフラ | Vitest + Titan テストユーティリティ | 数十 ms | モジュールをまたぐフロー |
+| **Unit** | 単一のクラス / 関数 | Vitest | μs–ms | 純粋なロジック |
+| **Module** | DI グラフ + モック | Vitest + `Container` / `createTestModule` | ms | サービス間の連携 |
+| **Integration** | 実際のアプリ、インメモリインフラ | Vitest + Titan テストユーティリティ | 数十 ms | モジュール横断のフロー |
 | **E2E** | 実際のデーモン、実際のクライアント | Vitest / Playwright | 数秒 | システム全体 |
 
 ## ツール {#tooling}
 
 | パッケージ | 役割 |
 | ------- | ---- |
-| [`vitest`](https://vitest.dev/) | テストランナー。ネイティブ ESM、TypeScript 対応、高速です。 |
-| [`@omnitron-dev/testing`](./testing-package.md) | クロスランタイムヘルパー + 非同期プリミティブ + Titan 固有のテスト連携機能 |
+| [`vitest`](https://vitest.dev/) | テストランナー。ネイティブ ESM、TypeScript 対応、高速。 |
+| [`@omnitron-dev/testing`](./testing-package.md) | クロスランタイムヘルパー + 非同期プリミティブ + Titan 固有のテストグルー |
 | [`@playwright/test`](https://playwright.dev/) | E2E ブラウザ自動化。Web アプリで使用します。 |
 | [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | Netron を呼び出す React コンポーネント向けの `TestNetronProvider` |
-| テストフィクスチャ用データベース | 実際のアプリケーションマイグレーションを適用した専用の PostgreSQL データベース（稼働中のデーモン用データベースは決して使用しません） |
+| テストフィクスチャ用データベース | 実際のアプリケーションマイグレーションが適用された専用の PostgreSQL データベース。稼働中のデーモン用データベースは決して使用しません |
 
-Omnitron の SQL 結合テストスイートは、テスト用 PostgreSQL サーバー上にスイートごとのデータベースを作成し、完了後に削除します。ワークスペース全体の実行におけるテストサービスは `pnpm test:ci` が管理します。テストサーバーが存在しない場合は理由付きでスキップとして報告され、SQL の動作が成功した証拠とはみなされません。
+Omnitron の SQL 統合テストスイートは、テスト用 PostgreSQL サーバー上にスイートごとのデータベースを作成し、完了後に削除します。ワークスペース全体の実行では、`pnpm test:ci` がテスト用サービスを管理します。テストサーバーが見つからない場合は理由付きでスキップとして報告され、SQL の動作が合格した証拠にはなりません。
 
-## ファイルの配置場所 {#what-lives-where}
+## ファイル配置 {#what-lives-where}
 
-- **ユニットテスト + モジュールテスト**はコードの近くに配置します：`src/foo.ts` + `src/__tests__/foo.test.ts`。
-- **結合テスト**は `<package>/test/` または `<app>/test/` に配置します。
-- **E2E テスト**は `<app>/e2e/` に配置します（慣例として Playwright を使用します）。
+- **ユニットテスト + モジュールテスト**はコードの隣に配置します：`src/foo.ts` + `src/__tests__/foo.test.ts`。
+- **統合テスト**は `<package>/test/` または `<app>/test/` に配置します。
+- **E2E テスト**は `<app>/e2e/` に配置します（慣例として Playwright を使用）。
 - **パフォーマンス + 負荷テスト**は `<package>/benchmark/` に配置します。
 
-## 4 つのガイドページ {#the-four-pages}
+## 4つのガイドページ {#the-four-pages}
 
 | ページ | 内容 |
 | ---- | -------------- |
 | [テストパッケージリファレンス](./testing-package.md) | `@omnitron-dev/testing` API — 非同期ヘルパー、ランタイムアダプター、モックプリミティブ |
-| [結合テストパターン](./integration.md) | `Application.create({ overrides })`、インメモリ DB、フェイククロック、トランザクションロールバック |
-| [クロスランタイムテスト](./cross-runtime.md) | 同じテストソースを Node + Bun + Deno 上で実行する方法 |
+| [統合テストパターン](./integration.md) | `createTestModule` + `createApplication()`、インメモリ DB、フェイククロック、データベースのクリーンアップ |
+| [クロスランタイムテスト](./cross-runtime.md) | Node + Bun + Deno 上で同じテストソースを実行する |
 | [React コンポーネントテスト](./react.md) | `TestNetronProvider`、`createMockService`、Suspense、エラーバウンダリ |
 
-さらに、モジュールごとのテストリファレンスとして [Titan / テスト / モジュール](../titan/testing/modules.md) があり、各モジュールのモックレシピを掲載しています。
+さらに、モジュールごとのテストリファレンスもあります：
+[Titan / テスト / モジュール](../titan/testing/modules.md) — そのページで扱う各モジュールのモックレシピを掲載しています。
 
-## クイックリファレンス — レベルごとのテスト例 {#quick-reference--one-test-per-level}
+## クイックリファレンス — レベル別のテスト例 {#quick-reference--one-test-per-level}
 
-### ユニット {#unit}
+### ユニットテスト {#unit}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
@@ -85,9 +86,9 @@ describe('calculateInvoiceTotal', () => {
 });
 ```
 
-DI も非同期処理もモックも使わず、純粋な関数とその期待値だけを記述します。
+DI も非同期処理もモックも使わず、純粋に関数とその期待値だけを検証します。
 
-### モジュール {#module}
+### モジュールテスト {#module}
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
@@ -115,22 +116,24 @@ describe('UsersService', () => {
 
 DI コンテナは実際のものを使用し、依存関係はオーバーライド機構を通じてモック化します。
 
-### 結合 {#integration}
+### 統合テスト {#integration}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { Application } from '@omnitron-dev/titan';
+import { createTestModule } from '@omnitron-dev/testing/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    const app = await Application.create({
-      modules:   [AppModule],
-      overrides: [{ provide: MAILER_TOKEN, useClass: FakeMailer }],
-      disableGracefulShutdown: true,
+    // Application.create() has no `overrides` option — use createTestModule()
+    // with `providers` overrides and build the Application from it.
+    const mod = createTestModule({
+      modules:   [new AppModule()],
+      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
     });
+    const app = await mod.createApplication();
     await app.start();
 
     try {
@@ -143,15 +146,15 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await app.stop();
+      await mod.cleanup();
     }
   });
 });
 ```
 
-実際の `Application`、実際の DI、実際のモジュール横断フローを使用し、最も外側の外部連携（メーラー）だけをフェイクに置き換えます。
+実際の `Application`、実際の DI、実際のモジュール横断フローを使用し、最外部の連携（メーラー）のみをフェイク化します。
 
-### E2E {#e2e}
+### E2Eテスト {#e2e}
 
 ```typescript
 // e2e/sign-in.spec.ts (Playwright)
@@ -167,11 +170,11 @@ test('user signs in', async ({ page }) => {
 });
 ```
 
-実際のデーモン、実際の React アプリケーション、実際のブラウザを使用します。最も低速なレイヤーであるため、実行は最小限に抑えます。
+実際のデーモン、実際の React アプリ、実際のブラウザを使用します。最も低速なレイヤーであるため、必要最小限に抑えて実行してください。
 
-## モジュールごとのモック作成 {#per-module-mocking}
+## モジュールごとのモック {#per-module-mocking}
 
-14 個の Titan モジュールそれぞれについて、最も手軽にモックを作成する方法は [Titan / テスト / モジュール](../titan/testing/modules.md) にまとめられています。主な例は以下のとおりです：
+17個のスタンドアロン Titan モジュールそれぞれについて、最も手軽にモックを作成する方法は [Titan / テスト / モジュール](../titan/testing/modules.md) にまとめられています。主なクイックリンクは以下のとおりです：
 
 | モジュール | パターン |
 | ------ | ------- |
@@ -180,28 +183,28 @@ test('user signs in', async ({ page }) => {
 | `TitanDatabaseModule` | インメモリ SQLite またはトランザクションロールバック付き Postgres |
 | `TitanCacheModule` | インメモリ L1 のみ |
 | `TitanRedisModule` | `ioredis-mock` |
-| `TitanAuthModule` | 固定クレームを返す `useValue` JWT サービス |
-| `TitanMetricsModule` | `'memory'` ストレージ（`recordTyped` スパイでアサート） |
+| `TitanAuthModule` | 定義済みのクレームを返す `useValue` JWT サービス |
+| `TitanMetricsModule` | `'memory'` ストレージ。`recordTyped` スパイでアサート |
 | `TitanHealthModule` | `'healthy'` を返す単一のインジケーター |
 
-各モジュールのページには「最小限のモック」スニペットが用意されています。
+各モジュールのページには「最小限のモック（Smallest mock）」スニペットが用意されています。
 
 ## ベストプラクティス {#best-practices}
 
-- **振る舞いを証明できる最も低いレベルでテストする。** 同じアサーションであれば、結合テストよりモジュールテスト、モジュールテストよりユニットテストのほうが優れており、1000 倍高速に実行できます。
-- **1 つのテストにつき 1 つの振る舞いの意図を検証する。** 複数の `expect` を書くこと自体は問題ありませんが、1 つのテストに複数の意図を混ぜると失敗時の原因が読み取りにくくなります。
-- **モジュールテストでは実際の DI を使用する。** コンテナをモック化すると、本番環境で発生するワイヤリングのバグを見逃してしまいます。
-- **結合テストでは実際の Application を使用する。** ライフサイクルをモック化すると、実行順序に関するバグを見逃してしまいます。
-- **DB テストにはトランザクションロールバックを使用する。** 高速かつ分離されており、クリーンアップの定型処理も不要になります。
-- テスト用の `Application.create` には **`disableGracefulShutdown: true`** を指定し、シグナルハンドラーの登録をスキップします。
-- **テストを並列実行する。** Vitest はデフォルトで並列実行を行うため、テスト同士を独立に保ってください（モジュール状態の共有や DB 行の共有を避けます）。
+- **振る舞いを証明できる最も低いレベルでテストする。** 同じアサーションであれば、ユニットテストはモジュールテストに、モジュールテストは統合テストに優ります（速度が 1000 倍異なります）。
+- **振る舞いの意図1つにつき1つのテストにする。** 複数の `expect` を書くことは問題ありませんが、1つのテストに複数の意図を混在させると失敗時の原因が読み取りにくくなります。
+- **モジュールテストでは実際の DI を使う。** コンテナをモック化すると、本番環境で発生するワイヤリングのバグを見逃してしまいます。
+- **統合テストでは実際の Application を使う。** ライフサイクルをモック化すると、実行順序のバグを見逃してしまいます。
+- **DB テストではトランザクションロールバックを使う。** より高速で独立性が保たれ、クリーンアップのボイラープレートが不要になります。
+- **テスト用の `Application.create` では `disableGracefulShutdown: true` を設定し**、シグナルハンドラの登録をスキップする。
+- **テストを並列実行する。** Vitest はデフォルトで並列実行するため、テスト同士を独立させておきます（共有モジュール状態や共有 DB 行を持たないようにします）。
 
 ## アンチパターン {#anti-patterns}
 
-- **フレームワークをモック化すること。** `Application` や `Container` をモック化すると、自分のコードではなくモック自体をテストしていることになります。
-- **非同期処理の待機にスリープを使うこと。** Vitest のフェイクタイマーまたは `await someEvent` を使用してください。`await delay(100)` は不安定なテスト（フレーキーテスト）の温床になります。
-- **E2E テストのみに頼ること。** E2E は統合バグを検出できますが、開発ループを遅くします。アサーションはテストピラミッドの下位層へ押し下げてください。
-- **`dist/` 内にテストファイルを配置すること。** テストはソースから実行すべきであり、コンパイル済みテストはソースとの乖離を招きます。
+- **フレームワークのモック化。** `Application` や `Container` をモック化すると、自分のコードではなくモックをテストしていることになります。
+- **非同期処理のためのスリープ。** Vitest のフェイクタイマーまたは `await someEvent` を使用してください。`await delay(100)` は不安定なテスト（フレーク）の温床になります。
+- **E2E テストのみの構成。** E2E は統合バグを検出できますが、開発ループを遅くします。アサーションはできるだけピラミッドの下位レベルに押し下げてください。
+- **`dist/` 配下へのテストファイルの配置。** テストはソースから直接実行すべきです。コンパイル済みテストはソースと乖離する恐れがあります。
 
 ## 関連項目 {#see-also}
 

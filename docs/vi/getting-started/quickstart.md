@@ -6,7 +6,7 @@ title: "Hướng dẫn nhanh"
 description: "Biên dịch một service Titan, gắn kết HTTP transport và gọi nó từ một client có định kiểu."
 locale: "vi"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # Service đầu tiên của bạn {#your-first-service}
@@ -21,7 +21,7 @@ Ví dụ này chạy mà không cần cơ sở dữ liệu, Docker hay superviso
 
 Client gửi một yêu cầu `POST` tới `/netron/invoke`. Cả hai lời gọi dưới đây đều đến
 cùng một server. Chuyển đổi giữa các phiên bản để so sánh các phản hồi được ghi lại từ SDK
-0.4.41. Trang này không gửi bất kỳ yêu cầu nào tới máy của bạn.
+0.4.42. Trang này không gửi bất kỳ yêu cầu nào tới máy của bạn.
 
 <RequestTrace hydrate="visible" locale="vi" />
 

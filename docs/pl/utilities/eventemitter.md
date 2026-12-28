@@ -3,10 +3,10 @@ sidebar_position: 4
 id: "pl/utilities/eventemitter"
 slug: "/pl/docs/utilities/eventemitter"
 title: "Emiter zdarzeń"
-description: "Asynchroniczny emiter zdarzeń ze wzorcami emisji równoległej, sekwencyjnej i redukcji."
+description: "Asynchroniczny emiter zdarzeń z wzorcami emisji równoległej, sekwencyjnej i redukującej."
 locale: "pl"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "68f3d536b02008db"
+canonicalSha256: "fd6ee606235d437f"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,28 +15,18 @@ canonicalSha256: "68f3d536b02008db"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-Asynchroniczny emiter zdarzeń (własna implementacja — bez zależności
-`eventemitter3`), działający w Node, Bun oraz w przeglądarce.
-Rozszerza standardowy emiter synchroniczny o wzorce emisji równoległej,
-sekwencyjnej i redukcji, a także dostarcza podklasę `EnhancedEventEmitter`
-z obsługą symboli wieloznacznych, historią, metrykami i harmonogramowaniem.
+Emiter zdarzeń zaprojektowany z myślą o asynchroniczności (własna implementacja — bez zależności od `eventemitter3`), działający w środowiskach Node, Bun i w przeglądarce. Dodaje wzorce emisji równoległej, sekwencyjnej i redukującej do standardowego emitera synchronicznego, a także podklasę `EnhancedEventEmitter` obsługującą symbole wieloznaczne, historię, metryki i harmonogramowanie.
 
 Zweryfikowano względem `packages/eventemitter/src/`.
 
-## Dlaczego nie zwykły emiter synchroniczny? {#why-not-just-a-plain-sync-emitter}
+## Dlaczego nie zwykły synchroniczny emiter? {#why-not-just-a-plain-sync-emitter}
 
-Wbudowany w Node `EventEmitter` wywołuje handlery **synchronicznie** w
-kolejności rejestracji. Sprawdza się to źle w dwóch typowych przypadkach:
+Wbudowany w Node `EventEmitter` wywołuje handlery **synchronicznie** w kolejności rejestracji. Nie sprawdza się to w dwóch typowych przypadkach:
 
-1. **Asynchroniczne handlery wymagające równoległego wykonania** —
-   synchroniczna emisja nie używa `await`; promisy przemykają niezauważone
-   przez `.emit()`.
-2. **Asynchroniczne handlery zwracające wynik pochodny** — brakuje
-   wbudowanego mechanizmu redukcji.
+1. **Asynchroniczne handlery, które muszą działać równolegle** — synchroniczne wywołanie `emit` nie oczekuje na zakończenie; promisy przechodzą przez `.emit()` bez kontroli.
+2. **Asynchroniczne handlery zwracające wynik pochodny** — brakuje wbudowanego mechanizmu redukcji.
 
-Ten pakiet rozwiązuje oba problemy. Standardowe API `on` / `once` /
-`emit` / `off` zostaje zachowane, a asynchroniczne metody `emit*`
-stanowią jego rozszerzenie.
+Ten pakiet rozwiązuje oba problemy. Standardowe API `on` / `once` / `emit` / `off` zostało zachowane, a asynchroniczne metody `emit*` są rozszerzeniem.
 
 ## Szybki start {#quick-start}
 
@@ -52,20 +42,16 @@ bus.on('user.created', async (user) => {
 await bus.emitParallel('user.created', newUser);
 ```
 
-> Bazowy `EventEmitter` **nie** jest generyczny względem mapy zdarzeń i
-> korzysta z luźnego typowania `(event, ...args)`. Aby uzyskać bezpieczne
-> typowanie mapowanych zdarzeń (`emitTyped`), symbole wieloznaczne,
-> historię i metryki, użyj klasy `EnhancedEventEmitter<TEventMap>`
-> (opisanej poniżej).
+> Bazowy `EventEmitter` **nie** jest parametryzowany mapą zdarzeń i używa luźnego typowania `(event, ...args)`. Aby uzyskać bezpieczne typowanie zdarzeń z mapy (`emitTyped`), symbole wieloznaczne, historię i metryki, użyj `EnhancedEventEmitter<TEventMap>` (poniżej).
 
 ## Cztery wzorce emisji {#four-emission-patterns}
 
 | Metoda | Zachowanie | Przypadek użycia |
 | ------ | ---------- | ---------------- |
-| `emit(event, ...args)` | Synchroniczna, zwraca `boolean` | Wywołania typu „wyślij i zapomnij”, synchroniczne handlery |
-| `emitParallel(event, ...args)` | Oczekuje na wszystkie handlery współbieżnie; zwraca tablicę wyników | Niezależne efekty uboczne (e-mail + log + analityka) |
-| `emitSerial(event, ...args)` | Oczekuje na handlery kolejno, w porządku rejestracji; zwraca tablicę wyników | Potoki wrażliwe na kolejność |
-| `emitReduce(event, ...args)` | Łączy handlery w łańcuch; każdy otrzymuje wartość zwróconą przez poprzedni | Budowanie wyniku krok po kroku przez middleware |
+| `emit(event, ...args)` | Synchroniczne, zwraca `boolean` | Wywołania typu fire-and-forget, synchroniczne handlery |
+| `emitParallel(event, ...args)` | Oczekuje na wszystkie handlery współbieżnie; zwraca tablicę wyników | Niezależne efekty uboczne (e-mail + logi + analityka) |
+| `emitSerial(event, ...args)` | Oczekuje na handlery jeden po drugim w kolejności rejestracji; zwraca tablicę wyników | Potoki wrażliwe na kolejność wykonania |
+| `emitReduce(event, ...args)` | Łączy handlery w łańcuch; każdy otrzymuje wynik poprzedniego | Budowanie wyniku przez warstwy middleware |
 | `emitReduceRight(event, ...args)` | Jak `emitReduce`, ale w odwrotnej kolejności | Potoki prawostronnie łączne |
 
 ### `emitParallel` {#emitparallel}
@@ -103,9 +89,7 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-Wartość początkowa (seed) to argument lub argumenty przekazane po nazwie
-zdarzenia; każdy handler otrzymuje **wartość zwróconą** przez poprzedni
-jako swój argument — w stylu middleware.
+Wartością początkową jest argument (lub argumenty) przekazany po nazwie zdarzenia; każdy handler otrzymuje jako argument **wartość zwróconą** przez poprzedni handler — w stylu middleware.
 
 ## Kontrola współbieżności {#concurrency-control}
 
@@ -121,9 +105,7 @@ for (const img of images) {
 }
 ```
 
-Przydatne do ochrony przed przeciążeniem ograniczonych zasobów przez
-lawinę równoległych handlerów (połączenia z bazą danych, zewnętrzne
-API, zadania obciążające CPU).
+Przydatne, aby zapobiec przeciążeniu zasobów o ograniczonej przepustowości (połączenia z bazą danych, zewnętrzne API, zadania obciążające CPU) przez lawinowo uruchamiane handlery.
 
 ## Zarządzanie subskrypcjami {#subscription-management}
 
@@ -136,8 +118,7 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` zwraca funkcję `() => void` — co jest wygodniejsze i
-czystsze niż `.off()` w funkcji czyszczącej hooka `useEffect` w Reactcie.
+`subscribe()` zwraca funkcję `() => void` — co jest wygodniejsze i czytelniejsze niż `.off()` podczas czyszczenia w React `useEffect`.
 
 ## Subskrypcje z symbolami wieloznacznymi {#wildcard-subscriptions}
 
@@ -152,22 +133,21 @@ bus.on('user.*', (data, metadata) => {
   console.log(`user event: ${metadata.event}`, data);
 });
 
-bus.emit('user.created', user);    // matches
-bus.emit('user.deleted', user);    // matches
-bus.emit('order.placed', order);   // doesn't match
+// Use emitEnhanced() / emitTyped() / emitAcknowledged() — plain sync emit()
+// delegates to base EventEmitter.emit() and skips wildcards, metadata,
+// history, and metrics.
+await bus.emitEnhanced('user.created', user);    // matches
+await bus.emitEnhanced('user.deleted', user);    // matches
+await bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter` (podklasa `EventEmitter`) dodaje obsługę
-symboli wieloznacznych i przestrzeni nazw, a także historię, metryki
-i harmonogramowanie. Jego konstruktor przyjmuje
-`{ wildcard?, delimiter?, concurrency? }` — symbole wieloznaczne są
-domyślnie włączone, chyba że ustawisz `wildcard: false`. Użyj `**`, aby
-dopasowywać wzorce na wielu poziomach separatora.
+`EnhancedEventEmitter<TEventMap>` (podklasa `EventEmitter`) dodaje obsługę symboli wieloznacznych i przestrzeni nazw, typowane mapy zdarzeń (`onTyped`, `emitTyped`), rozszerzone handlery (`onEnhanced`, `subscribeEnhanced`), dostarczanie z potwierdzeniem (`emitAcknowledged`), przetwarzanie wsadowe (`subscribeBatch`), interceptory (`addInterceptor`), `throttle`/`debounce`, `dispose()`, a także historię, metryki i harmonogramowanie. Jego konstruktor przyjmuje `{ wildcard?, delimiter?, concurrency? }` — symbole wieloznaczne są włączone, chyba że ustawiono `wildcard: false`. Użyj `**`, aby dopasować wzorzec na wielu poziomach separatora.
+
+> **Ważne:** Wywołanie zwykłego `.emit(event, ...args)` na `EnhancedEventEmitter` sprawdza jedynie `throttle`/`debounce` i przekazuje wywołanie bezpośrednio do `super.emit()` — **nigdy** nie wywołuje listenerów z symbolami wieloznacznymi, nie dołącza `metadata` ani nie zapisuje historii czy metryk. Aby skorzystać z tych funkcji, użyj `emitEnhanced()`, `emitTyped()` lub `emitAcknowledged()`. Zwróć też uwagę, że `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` ma inną sygnaturę argumentów niż bazowe `EventEmitter.emitReduce(event, ...args)`.
 
 ## Historia {#history}
 
-Historia jest wbudowana w `EnhancedEventEmitter` — włącz ją, a następnie
-odpytuj lub odtwarzaj zdarzenia:
+Historia jest wbudowana w `EnhancedEventEmitter` — włącz ją, a następnie odpytuj lub odtwarzaj zdarzenia:
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -175,22 +155,18 @@ import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
 const bus = new EnhancedEventEmitter();
 bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage? }
 
-bus.emit('user.created', user);
+await bus.emitEnhanced('user.created', user);
 
 await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-Domyślnie korzysta z `MemoryEventStorage` (ograniczonego bufora w
-pamięci); możesz przekazać własny obiekt `storage` implementujący
-interfejs `EventStorage`. Klasy `EventHistory` i `MemoryEventStorage`
-są również eksportowane na wypadek, gdybyś chciał skonfigurować
-historię ręcznie.
+Domyślnie wykorzystuje `MemoryEventStorage` (bufor o ograniczonym rozmiarze); możesz przekazać własny obiekt `storage` implementujący interfejs `EventStorage`. Klasy `EventHistory` i `MemoryEventStorage` są również eksportowane, jeśli chcesz skonfigurować historię ręcznie.
 
 ## Metryki {#metrics}
 
-Metryki również są wbudowane w `EnhancedEventEmitter`:
+Metryki są również wbudowane w `EnhancedEventEmitter`:
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -211,13 +187,11 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-Liczba wywołań na zdarzenie, liczba błędów oraz opóźnienia (latency).
-Bazowa klasa zbierająca metryki jest eksportowana jako `MetricsCollector`.
+Liczba zdarzeń dla każdego typu, liczba błędów oraz opóźnienia. Klasa kolektora działająca pod spodem jest eksportowana jako `MetricsCollector`.
 
 ## Zaplanowane emisje {#scheduled-emissions}
 
-Harmonogramowanie jest wbudowane w `EnhancedEventEmitter` za pomocą
-metody `schedule()`:
+Harmonogramowanie jest wbudowane w `EnhancedEventEmitter` poprzez metodę `schedule()`:
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -232,11 +206,9 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` ma postać `{ delay?, at?, cron?, retry?, persistent? }`.
-Eksportowana jest również samodzielna klasa `EventScheduler` z metodami
-`schedule(event, data, options, emitFn)`, `cancel(id)` oraz `cancelAll()`.
+`ScheduleOptions` obsługuje `{ delay?, at?, cron?, retry? }`. Wszystkie zaplanowane emisje są przechowywane wyłącznie w pamięci i przepadają po restarcie procesu (opcjonalne pole `persistent` istnieje tylko w interfejsie TypeScript i **nie jest zaimplementowane**). Eksportowana jest także samodzielna klasa `EventScheduler` — `schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()`.
 
-## Gdzie jest używany w stosie {#where-its-used-in-the-stack}
+## Zastosowanie w stosie {#where-its-used-in-the-stack}
 
 | Moduł | Zastosowanie |
 | ----- | ------------ |
@@ -250,12 +222,11 @@ Eksportowana jest również samodzielna klasa `EventScheduler` z metodami
 
 | Jeśli… | Użyj |
 | ------ | ---- |
-| Potrzebujesz emitera w ramach jednego procesu w pojedynczej klasie lub module | Bezpośrednio tego pakietu |
-| Potrzebujesz modułu zintegrowanego z Titanem, z DI, walidacją schematów i trwałością | [`titan-events`](../titan/modules/events.mdx) |
+| Potrzebujesz emitera w ramach jednego procesu w pojedynczej klasie / module | Bezpośrednio tego pakietu |
+| Potrzebujesz modułu zintegrowanego z Titan, z DI, walidacją schematów i trwałością | [`titan-events`](../titan/modules/events.mdx) |
 | Potrzebujesz zdarzeń międzyprocesowych z gwarancją dostarczenia co najmniej raz | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-Ten pakiet jest **prymitywem**; `titan-events` to warstwa integracji
-frameworkowej zbudowana wokół niego.
+Ten pakiet stanowi **prymityw**; `titan-events` to warstwa integracji frameworka zbudowana wokół niego.
 
 ## Wydajność {#performance}
 
@@ -265,9 +236,9 @@ frameworkowej zbudowana wokół niego.
 | `emitParallel` z N asynchronicznymi handlerami | zdominowane przez najwolniejszy handler |
 | `emitSerial` z N asynchronicznymi handlerami | suma wszystkich handlerów + narzut Promise |
 | Dopasowanie symboli wieloznacznych | O(handlery) na emisję (przeszukiwanie liniowe) |
-| Subskrypcja / anulowanie subskrypcji | O(1) |
+| Subskrypcja / wypisanie | O(1) |
 
-## Zobacz też {#see-also}
+## Zobacz także {#see-also}
 
-- [titan-events](../titan/modules/events.mdx) — moduł Titana zbudowany na tym pakiecie
-- [common](./common.md) — pokrewny pakiet narzędziowy (`pLimit` napędza mechanizm ograniczania współbieżności)
+- [titan-events](../titan/modules/events.mdx) — moduł Titan zbudowany na tym pakiecie
+- [common](./common.md) — pokrewne narzędzie (`pLimit` zasila limiter współbieżności)

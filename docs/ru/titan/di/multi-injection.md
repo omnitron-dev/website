@@ -6,26 +6,28 @@ title: "Мультиинъекция"
 description: "Один токен, множество провайдеров — канонический паттерн для плагинов, валидаторов и цепочек middleware."
 locale: "ru"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "d7ac8bb991f35e76"
+canonicalSha256: "073a9fcea4bd091b"
 ---
 
 # Мультиинъекция {#multi-injection}
 
-Мультиинъекция — это один токен с множеством провайдеров. Разрешение
-токена возвращает массив всех этих провайдеров. Это основа каждого
+Мультиинъекция — это один токен со множеством провайдеров. Разрешение
+токена возвращает массив всех этих провайдеров. Это основа для любого
 паттерна плагинов или реестров в Titan.
 
 ## Базовый паттерн {#the-basic-pattern}
 
 ```typescript
-import { createToken } from '@omnitron-dev/titan/nexus';
+import { createMultiToken } from '@omnitron-dev/titan/nexus';
+import { Injectable, Module, Service } from '@omnitron-dev/titan';
+import { InjectAll, Public } from '@omnitron-dev/titan/decorators';
 
 interface IValidator {
   name: string;
   validate(input: unknown): boolean;
 }
 
-const VALIDATORS = createToken<IValidator[]>('Validators');
+const VALIDATORS = createMultiToken<IValidator>('Validators');
 
 @Injectable()
 class EmailValidator implements IValidator {
@@ -43,20 +45,25 @@ class PasswordValidator implements IValidator {
   providers: [
     EmailValidator,
     PasswordValidator,
-    { provide: VALIDATORS, useExisting: EmailValidator,    multi: true },
-    { provide: VALIDATORS, useExisting: PasswordValidator, multi: true },
+    { provide: VALIDATORS, useToken: EmailValidator,    multi: true },
+    { provide: VALIDATORS, useToken: PasswordValidator, multi: true },
   ],
   exports: [VALIDATORS],
 })
 class ValidationModule {}
 ```
 
-Потребитель внедряет массив:
+(`useExisting` также принимается во время выполнения через `defineExisting` / `@Module`,
+тогда как `ProviderWithToken` типизирует свойство-псевдоним как `useToken`.)
+
+Потребитель внедряет массив с помощью `@InjectAll` (или `@InjectMany`) из
+`@omnitron-dev/titan/decorators` — а **не** `@Inject`, который разрешает только
+первого провайдера:
 
 ```typescript
 @Service('signup@1.0.0')
 class SignupService {
-  constructor(@Inject(VALIDATORS) private readonly validators: IValidator[]) {}
+  constructor(@InjectAll(VALIDATORS) private readonly validators: IValidator[]) {}
 
   @Public()
   async signup(input: unknown) {
@@ -68,41 +75,43 @@ class SignupService {
 }
 ```
 
-Массив содержит все провайдеры, зарегистрированные для `VALIDATORS`,
+Массив содержит каждого провайдера, зарегистрированного для `VALIDATORS`,
 в порядке их регистрации. Новые валидаторы в новых модулях
 подключаются без изменения потребителя.
 
-> В Titan также входит специальный декоратор `@InjectAll(token)`
-> (`@omnitron-dev/titan`), который явно разрешает *все* провайдеры,
-> привязанные к токену, в массив — используйте его, когда хотите,
-> чтобы намерение было однозначным в месте внедрения.
+> **Используйте `@InjectAll` / `resolveAll` — а не `@Inject` / `resolve`:**
+> `@InjectAll(token)` и `@InjectMany(token)` экспортируются из
+> `@omnitron-dev/titan/decorators` (а не из корневого `@omnitron-dev/titan`).
+> Программно вызывайте `container.resolveAll(VALIDATORS)` — обычный
+> `container.resolve(VALIDATORS)` разрешает **только первого** зарегистрированного
+> провайдера. При программной регистрации на не-мультитокене передавайте
+> `{ multi: true }` третьим аргументом в `container.register(token, provider, { multi: true })`
+> (или создайте токен с помощью `createMultiToken<T>(name)`).
 
 ## Почему это важно {#why-this-matters}
 
-Альтернатива — реестр, который поддерживает сам потребитель, — жёстко
-связывает потребителя и поставщиков. Добавление нового валидатора
-означает редактирование потребителя. При мультиинъекции потребитель
-зависит от токена, и поставщики зависят от токена. Они никогда не
-встречаются напрямую.
+Альтернатива — реестр, который поддерживает сам потребитель, — связывает потребителя
+и поставщика. Добавление нового валидатора означает редактирование потребителя.
+При мультиинъекции потребитель зависит от токена; поставщики
+зависят от токена. Они никогда не пересекаются напрямую.
 
 Это основа каждой точки расширения в Titan:
 
-- **Индикаторы состояния** — модули предоставляют их, агрегатор
+- **Индикаторы состояния (health indicators)** — модули предоставляют, агрегатор
   потребляет.
-- **DI middleware** — модули предоставляют их, контейнер потребляет.
-- **Netron RPC middleware** — модули предоставляют их, Netron потребляет.
-- **Задачи фаз жизненного цикла** — модули предоставляют их,
-  координатор потребляет.
-- **Пользовательские обработчики событий** — модули предоставляют их,
-  шина потребляет.
+- **DI middleware** — модули предоставляют, контейнер потребляет.
+- **Netron RPC middleware** — модули предоставляют, Netron потребляет.
+- **Задачи фаз жизненного цикла** — модули предоставляют, координатор
+  потребляет.
+- **Пользовательские обработчики событий** — модули предоставляют, шина потребляет.
 
 Все они используют мультиинъекцию под капотом.
 
 ## Межмодульные мультитокены {#cross-module-multi-tokens}
 
-Мультитокены компонуются между модулями. Если модуль A регистрирует два
-провайдера, а модуль B — один, потребитель, импортирующий оба модуля,
-получает все три:
+Мультитокены компонуются между модулями. Если модуль A регистрирует двух
+провайдеров, а модуль B регистрирует одного, потребитель, импортирующий оба модуля,
+получит всех трёх:
 
 ```typescript
 @Module({
@@ -131,18 +140,17 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-Такое накопление представляет собой композицию `imports` во время
-выполнения. Удалите `ExtraValidatorsModule` из корневого модуля, и
-`SignupService` будет видеть только базовые валидаторы — никаких
-других изменений в коде не потребуется.
+Накопление представляет собой композицию `imports` во время выполнения. Удалите
+`ExtraValidatorsModule` из корневого модуля, и `SignupService` увидит только
+базовые валидаторы — никаких других изменений в коде не потребуется.
 
 ## Порядок {#order}
 
-Провайдеры регистрируются в том порядке, в котором обнаруживаются их
-модули, что следует графу `imports`. Внутри модуля регистрация идёт в
-порядке перечисления в `providers`. Результат детерминирован, но
-привязан к порядку импорта, поэтому, если порядок имеет значение
-(например, в цепочках middleware), задайте его явно:
+Провайдеры регистрируются в том порядке, в котором обнаруживаются их модули, что
+следует графу `imports`. Внутри модуля регистрация следует
+порядку в `providers`. Результат детерминирован, но привязан к
+порядку импорта, поэтому если порядок важен (например, для цепочек middleware),
+задавайте его явно:
 
 ```typescript
 interface IMiddleware {
@@ -152,45 +160,43 @@ interface IMiddleware {
 
 @Service('orders@1.0.0')
 class OrdersService {
-  constructor(@Inject(MIDDLEWARE) private readonly middleware: IMiddleware[]) {
+  constructor(@InjectAll(MIDDLEWARE) private readonly middleware: IMiddleware[]) {
     this.middleware.sort((a, b) => a.priority - b.priority);
   }
 }
 ```
 
-## Необязательные пустые массивы {#optional-empty-arrays}
+## Опциональные пустые массивы {#optional-empty-arrays}
 
-Если не зарегистрирован ни один провайдер, разрешение мультитокена
-возвращает пустой массив — не `undefined` и не выбрасывает исключение.
-Это значит, что потребители могут писать код, который естественным
-образом обрабатывает случай отсутствия поставщиков:
+Когда для `VALIDATORS` не зарегистрировано ни одного провайдера, `container.resolveAll(VALIDATORS)`
+возвращает пустой массив `[]` (тогда как `container.resolve(VALIDATORS)` выбрасывает
+`DependencyNotFoundError`). Всегда используйте `resolveAll` / `@InjectAll`, чтобы
+случай отсутствия поставщиков обрабатывался корректно:
 
 ```typescript
-const validators = container.resolve(VALIDATORS);   // [] if nothing registered
-for (const v of validators) v.validate(input);       // loop is a no-op
+const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
+for (const v of validators) v.validate(input);         // loop is a no-op
 ```
 
-## Смешивание multi и single {#mixing-multi-and-single}
+## Смешивание множественной и одиночной регистрации {#mixing-multi-and-single}
 
-Токен бывает либо множественным (multi), либо одиночным (single). Вы не
-можете зарегистрировать для одного и того же токена один провайдер без
-`multi: true`, а другой с `multi: true` — фреймворк выбросит ошибку на
-этапе регистрации.
-
-Если вам нужен паттерн «побеждает первый», используйте обычный одиночный
-токен в сочетании с `useExisting` для создания псевдонима выбранной
-реализации. Если вам нужен паттерн «все сразу», используйте `multi`.
+Регистрация провайдера с `multi: true` для токена, у которого уже есть одиночная
+регистрация, преобразует регистрацию этого токена в список мультипровайдеров,
+содержащий как исходного провайдера, так и нового (ошибка не выбрасывается).
+Регистрация *второго* одиночного провайдера без `multi: true` (и без
+`{ override: true }`) выбрасывает `DuplicateRegistrationError`. Придерживайтесь для каждого токена
+последовательно либо одиночной, либо множественной модели (`createMultiToken<T>`), чтобы избежать неоднозначности.
 
 ## Реальный пример — индикаторы состояния {#a-real-example--health-indicators}
 
-Модуль экосистемы `titan-health` использует мультиинъекцию, чтобы
-любой модуль мог добавить индикатор без изменения потребителя:
+Модуль экосистемы `titan-health` использует мультиинъекцию, чтобы любой
+модуль мог предоставить индикатор без изменения потребителя:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
 import { createToken } from '@omnitron-dev/titan/nexus';
 
-const HEALTH_INDICATOR = createToken<IHealthIndicator[]>('HealthIndicator');
+const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
 
 @Injectable()
 class StripeHealth implements IHealthIndicator {
@@ -200,7 +206,7 @@ class StripeHealth implements IHealthIndicator {
 @Module({
   providers: [
     StripeHealth,
-    { provide: HEALTH_INDICATOR, useExisting: StripeHealth, multi: true },
+    { provide: HEALTH_INDICATOR, useToken: StripeHealth, multi: true },
   ],
   exports: [HEALTH_INDICATOR],
 })
@@ -208,21 +214,22 @@ class PaymentsModule {}
 ```
 
 Добавление `PaymentsModule` в корневой модуль добавляет индикатор в
-агрегатор состояния. Удаление модуля убирает индикатор. Никаких
-других изменений в коде.
+агрегатор состояния. Удаление модуля удаляет индикатор.
+Никаких других изменений в коде.
 
-Точное имя и структура токена определяются в `titan-health`;
-показанный выше паттерн — это общий рецепт мультиинъекции.
+Точное имя и структура токена принадлежат `titan-health`;
+показанный выше паттерн является общим рецептом мультиинъекции.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Забытый флаг `multi: true`.** Без него вторая регистрация
-  перезаписывает первую. Симптом: в массиве оказывается только один
-  провайдер.
-- **Мутирование разрешённого массива.** Контейнер не создаёт защитную
-  копию. Изменение массива изменяет кешированный результат разрешения.
-  Относитесь к разрешённым массивам как к доступным только для чтения.
-- **Поведение, зависящее от порядка, без явной сортировки.** Если ваш
-  потребитель рассчитывает на определённый порядок, задайте этот порядок
-  в самих провайдерах (поле `priority`, шаг сортировки) — не полагайтесь
-  на случайное совпадение порядка импорта.
+- **Забытый флаг `multi: true`.** Без `multi: true` (или `createMultiToken`
+  с явным `{ multi: true }` в `container.register`) вторая
+  регистрация выбрасывает `DuplicateRegistrationError`, если только не передан
+  `{ override: true }`.
+- **Использование `@Inject` / `container.resolve` с мультитокеном.** Оба возвращают только
+  первого провайдера (а `resolve` выбрасывает исключение, если провайдеров нет); всегда используйте
+  `@InjectAll` (из `@omnitron-dev/titan/decorators`) и `container.resolveAll`.
+- **Поведение, зависящее от порядка, без явного упорядочивания.** `resolveAll` возвращает
+  новый массив при каждом вызове в порядке регистрации. Если ваш потребитель предполагает
+  определённый порядок, задайте этот порядок в самих провайдерах (поле `priority`,
+  шаг сортировки) — не полагайтесь на случайный порядок импорта.

@@ -34,7 +34,7 @@ Edit the generated `package.json`:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

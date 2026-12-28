@@ -2,41 +2,40 @@
 sidebar_position: 4
 id: "pl/testing/cross-runtime"
 slug: "/pl/docs/testing/cross-runtime"
-title: "Testowanie wielośrodowiskowe"
+title: "Testowanie w wielu środowiskach uruchomieniowych"
 description: "Jedno źródło testów uruchamiane bez zmian w Node, Bun i Deno."
 locale: "pl"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "a34142c0fc47c430"
+canonicalSha256: "a08cee54f578b2a4"
 ---
 
-# Testowanie wielośrodowiskowe {#cross-runtime-testing}
+# Testowanie w wielu środowiskach uruchomieniowych {#cross-runtime-testing}
 
 Pakiety narzędziowe platformy (`common`, `cuid`, `eventemitter`,
-`msgpack`) oraz sam Titan są projektowane z myślą o trzech
-środowiskach uruchomieniowych:
+`msgpack`) oraz sam Titan obsługują trzy środowiska uruchomieniowe:
 
 | Środowisko uruchomieniowe | Runner testów |
-| ------------------------- | ------------- |
+| ------- | ----------- |
 | Node 22+ | Vitest |
-| Bun 1.x | `bun test` (kompatybilny z Vitest) |
+| Bun 1.x | `bun test` (zgodny z Vitest) |
 | Deno 2.x | `Deno.test` |
 
-Ten sam kod źródłowy testów działa we wszystkich trzech środowiskach,
-jeśli zostanie napisany z użyciem adaptera środowiska uruchomieniowego
-z `@omnitron-dev/testing`.
+Ten sam kod źródłowy testów uruchamia się we wszystkich trzech
+środowiskach, jeśli zostanie napisany z użyciem adaptera
+środowiskowego z `@omnitron-dev/testing`.
 
 ## Dlaczego warto {#why-bother}
 
-| Dlaczego | Kiedy |
-| -------- | ----- |
+| Powód | Kiedy |
+| --- | ---- |
 | **Wykrywanie rozbieżności między środowiskami** w funkcjach TS (dekoratory, top-level await, rozwiązywanie ESM) | Autorzy bibliotek |
 | **Weryfikacja ścieżek wydajnościowych specyficznych dla Bun** bez założeń właściwych wyłącznie dla Node | Kod krytyczny wydajnościowo |
-| **Uruchamianie w modelu uprawnień Deno** w celu ujawnienia niejawnego dostępu do plików lub sieci | Kod krytyczny pod kątem bezpieczeństwa |
+| **Uruchamianie w modelu uprawnień Deno**, aby ujawniać niejawny dostęp do plików i sieci | Kod krytyczny dla bezpieczeństwa |
 
-W przypadku kodu aplikacyjnego (aplikacji Titan działającej wyłącznie w Node)
-jedno środowisko uruchomieniowe w zupełności wystarcza. Dla **bibliotek**
-używanych we wszystkich trzech środowiskach wielośrodowiskowa warstwa
-testów stanowi sieć bezpieczeństwa.
+W przypadku kodu aplikacji (aplikacji Titan działającej wyłącznie
+w Node) jedno środowisko uruchomieniowe w zupełności wystarcza.
+Dla **bibliotek** wykorzystywanych we wszystkich trzech środowiskach
+warstwa testów wielośrodowiskowych stanowi siatkę bezpieczeństwa.
 
 ## Adapter {#the-adapter}
 
@@ -64,8 +63,9 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME` przyjmuje jedną z wartości `'node' | 'bun' | 'deno'` — przydatne
-w rzadkich przypadkach asercji specyficznych dla danego środowiska:
+`RUNTIME` przyjmuje jedną z wartości `'node' | 'bun' | 'deno'` —
+jest to przydatne przy rzadkich asercjach specyficznych dla
+konkretnego środowiska:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -111,13 +111,13 @@ Test, który przechodzi we wszystkich trzech środowiskach, jest przenośny.
 
 ### Rozwiązywanie modułów ESM {#esm-resolution}
 
-Node, Bun i Deno obsługują ESM, ale z drobnymi różnicami:
+Node, Bun i Deno obsługują ESM, ale z subtelnymi różnicami:
 
 | Funkcja | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
-| Prefiks `node:` | wymagany | opcjonalny | wymagany |
-| Prefiks `npm:` | nie dotyczy | nie dotyczy | wymagany dla npm |
-| Bezpośrednia obsługa TypeScriptu | za flagą | tak | tak |
+| prefiks `node:` | wymagany | opcjonalny | wymagany |
+| prefiks `npm:` | nie dotyczy | nie dotyczy | wymagany dla npm |
+| TypeScript bezpośrednio | wymaga flagi | tak | tak |
 | Top-level await | tak | tak | tak |
 
 Dla modułów wbudowanych trzymaj się importów z prefiksem `node:`:
@@ -127,7 +127,7 @@ import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-Unikaj samego `'path'` — działa w Node i Bun, ale kończy się błędem w Deno.
+Unikaj gołego `'path'` — działa w Node i Bun, ale zawodzi w Deno.
 
 ### Dostęp do systemu plików {#file-system-access}
 
@@ -138,13 +138,13 @@ korzystające z systemu plików potrzebują:
 deno test --allow-read --allow-write test/...
 ```
 
-Lub zawężenia zakresu:
+Lub ograniczenia zakresu:
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
 ```
 
-Node i Bun nie mają odpowiednika — zezwalają zawsze.
+Node i Bun nie mają odpowiednika — zawsze na taki dostęp zezwalają.
 
 ### Proces i środowisko {#process--environment}
 
@@ -160,9 +160,9 @@ Deno wymaga flagi `--allow-env` do odczytu `process.env`.
 
 ### API wydajności {#performance-apis}
 
-`performance.now()` działa we wszystkich trzech środowiskach; `process.hrtime`
-jest dostępne wyłącznie w Node. Do wielośrodowiskowego pomiaru czasu
-używaj `performance`:
+`performance.now()` działa we wszystkich trzech środowiskach;
+`process.hrtime` jest dostępne wyłącznie w Node. Do wielośrodowiskowego
+pomiaru czasu używaj `performance`:
 
 ```typescript
 const start = performance.now();
@@ -177,27 +177,33 @@ import { randomUUID } from 'node:crypto';     // ✓ all three
 crypto.randomUUID();                            // also ✓ — global Web Crypto
 ```
 
-Web Crypto to uniwersalne rozwiązanie.
+Web Crypto to uniwersalne podejście.
 
 ## Warunkowe pomijanie testów {#conditional-skips}
 
-Gdy test naprawdę nie może zostać uruchomiony w danym środowisku:
+Adapter środowiska Deno eksportuje `t.test` jako zwykłą funkcję bez metod `.skip`
+ani `.skipIf`. Aby zachować przenośność zestawu testów między Node, Bun i Deno,
+zabezpieczaj testy specyficzne dla danego środowiska za pomocą `RUNTIME` przed
+rejestracją lub wewnątrz ciała testu:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
 
-t.test.skipIf(RUNTIME === 'deno')('uses Node-only API', () => {
-  // ... Node-specific test
-});
+// Portable across Node, Bun, and Deno:
+if (RUNTIME !== 'deno') {
+  t.test('uses Node/Bun-specific API', () => {
+    // ... Node/Bun test
+  });
+}
+
+if (RUNTIME === 'bun') {
+  t.test('Bun-only feature', () => {
+    // ... Bun-specific test
+  });
+}
 ```
 
-Lub:
-
-```typescript
-if (RUNTIME !== 'bun') t.test.skip('Bun-only feature', ...);
-```
-
-Opisz **dlaczego** w komentarzu. Pominięcia bez uzasadnienia szybko tracą aktualność.
+Udokumentuj w komentarzu, **dlaczego** dane środowisko zostało wykluczone. Pominięcia bez wyjaśnienia szybko się dezaktualizują.
 
 ## Konfiguracja na poziomie zestawu testów {#suite-level-configuration}
 
@@ -262,43 +268,43 @@ console.log(RUNTIME, {
 });
 ```
 
-Porównuj percentyl zamiast pojedynczego uruchomienia czy średniej: jedno
-opóźnienie planisty przesuwa średnią, ale nie wpływa na medianę, a na
-obciążonej maszynie stanowi to różnicę między mierzeniem kodu a mierzeniem
-hosta. Uruchom testy we wszystkich trzech środowiskach i porównaj wyniki —
-Bun zazwyczaj wygrywa w surowym wykonaniu JS; Node wygrywa dojrzałością
-ekosystemu; Deno wygrywa czasem uruchamiania.
+Porównuj percentyl zamiast pojedynczego uruchomienia lub średniej:
+pojedyncze opóźnienie planowania przesuwa średnią, ale nie zmienia
+mediany, a na obciążonej maszynie stanowi to różnicę między mierzeniem
+kodu a mierzeniem hosta. Uruchom testy we wszystkich trzech środowiskach
+i porównaj wyniki — Bun zazwyczaj wygrywa w surowym wykonaniu JS,
+Node wygrywa dojrzałością ekosystemu, a Deno czasem uruchamiania.
 
-## Gdzie sama platforma to wykorzystuje {#where-the-platform-itself-uses-this}
+## Gdzie sama platforma z tego korzysta {#where-the-platform-itself-uses-this}
 
 Pakiety narzędziowe (`common`, `cuid`, `eventemitter`,
 `msgpack`) mają wielośrodowiskowe zestawy testów — pliki
-`test/cross/*.test.ts` są uruchamiane we wszystkich trzech macierzach CI.
+`test/cross/*.test.ts` uruchamiają się we wszystkich trzech macierzach CI.
 
-Titan i Omnitron są przeznaczone wyłącznie dla Node (Bun i Deno działają
-jako środowisko uruchomieniowe, ale demon zakłada model child_process z Node).
+Titan oraz Omnitron są przeznaczone wyłącznie dla Node (Bun i Deno działają
+dla samego środowiska uruchomieniowego, ale daemon zakłada model child_process z Node).
 
 ## Dobre praktyki {#best-practices}
 
 - **Domyślnie projektuj pod wiele środowisk** w przypadku pakietów bibliotecznych.
-- **Tylko Node** dla kodu aplikacyjnego, chyba że aplikacja jawnie
-  celuje w Bun/Deno.
+- **Wyłącznie Node** dla kodu aplikacji, chyba że aplikacja jawnie
+  celuje w Bun lub Deno.
 - **Wszędzie używaj prefiksów `node:`** dla modułów wbudowanych.
-- **Preferuj standardy Web** (Web Crypto, `fetch`, `performance`,
-  `URL`) zamiast API specyficznych dla Node, gdy oba są dostępne.
+- **Preferuj standardy webowe** (Web Crypto, `fetch`, `performance`,
+  `URL`) ponad interfejsy API specyficzne dla Node, gdy dostępne są oba rozwiązania.
 - **Dokumentuj pominięcia** za pomocą `// skipIf bun: reason`.
 
 ## Antywzorce {#anti-patterns}
 
-- **Sprawdzenia `process.platform === 'darwin'`** w testach, które
-  powinny być przenośne. Przenieś logikę specyficzną dla platformy do
-  testowanego modułu, a w teście weryfikuj zachowanie w sposób ogólny.
-- **API specyficzne dla Bun w testach wielośrodowiskowych** bez
-  warunku pominięcia — ukryty błąd w Node.
-- **`__dirname` / `__filename`.** Zastąp je przez
+- Sprawdzenia **`process.platform === 'darwin'`** w testach, które
+  powinny być przenośne. Przenieś logikę zależną od platformy do
+  testowanego modułu, a następnie weryfikuj zachowanie w sposób ogólny.
+- **API dostępne wyłącznie w Bun w testach wielośrodowiskowych** bez
+  strażnika pominięcia — ukryty błąd w Node.
+- **`__dirname` / `__filename`.** Zastąp przez
   `fileURLToPath(import.meta.url)`.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
 - [Przegląd testowania](./index.md)
 - [Pakiet testowy](./testing-package.md) — API adaptera

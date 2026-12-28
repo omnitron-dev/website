@@ -28,7 +28,9 @@ devtools scaffolding.
 In a React Server Component application, create the Netron client inside the
 client component that renders the provider. The root, hooks, authentication and
 React test entries preserve the client directive in the published package.
-Server-side code can import `@omnitron-dev/netron-react/cache` directly.
+Server-side code can import `@omnitron-dev/netron-react/cache` directly, and
+CommonJS consumers resolve the same `@omnitron-dev/netron-protocol` exports
+(`TitanError`, `ErrorCode`, `isRetryableError`) as ESM consumers.
 
 Verified against `packages/netron-react/src/` (data layer at
 parity across all three query hooks; no external data-fetching
@@ -51,6 +53,8 @@ const client = new NetronReactClient({
   timeout:   30_000,
   cache: {
     maxEntries: 1000,
+    maxConcurrent: 16,               // QueryLimits default: 16 concurrent distinct reads
+    maxQueued:     256,              // QueryLimits default: 256 queued reads before QueryCapacityError
   },
   defaults: {                        // applied to every query unless overridden
     staleTime:            30_000,
@@ -176,10 +180,11 @@ users.getUser.useQuery([userId], {
   enabled:              userId != null,
   staleTime:            30_000,
   cacheTime:            5 * 60_000,
-  refetchOnWindowFocus: true,
-  refetchOnReconnect:   true,
-  refetchInterval:      60_000,          // number | false
-  retry:                3,               // number | boolean | RetryConfig
+  refetchOnWindowFocus:        true,
+  refetchOnReconnect:          true,
+  refetchInterval:             60_000,   // number | false
+  refetchIntervalInBackground: false,    // default false — skips hidden tabs
+  retry:                       3,        // number | boolean | RetryConfig (capped at 10)
   retryDelay:           (attempt) => 2 ** attempt * 1000,
   select:               (user) => user.email,   // project/transform
   placeholderData:      previousData,
@@ -204,6 +209,17 @@ interface RetryConfig {
   retryCondition?: (error: Error, attempt: number) => boolean;
 }
 ```
+
+Retries default to 3 attempts and are hard-capped at `MAX_RETRIES = 10`.
+Retrying stops immediately on non-retryable errors (`retryable === false`,
+including `QueryCapacityError`), abort/cancellation errors, auth failures, or
+non-retryable HTTP statuses (other than `ErrorCode.TOO_EARLY` and retryable
+codes). When a server returns a retry window (`retryAfterMs` or
+`details.retryAfter`), the retry delay honors the larger of the backoff delay
+and the server window, and rejects immediately if the required wait exceeds
+`maxDelay` or the timer limit (`2_147_483_647` ms). Interval polling skips keys
+that are already fetching and pauses in hidden tabs unless
+`refetchIntervalInBackground: true` is set.
 
 ### Cache key {#cache-key}
 
@@ -462,10 +478,12 @@ boolean or a predicate `(error) => boolean` for selective
 escalation:
 
 ```tsx
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+
 useQuery({
   queryKey: ['report', id],
   queryFn:  () => client.invoke('reports', 'get', [id]),
-  useErrorBoundary: (err) => err.status >= 500,   // escalate only server errors
+  useErrorBoundary: (err) => (errorStatus(err) ?? err.httpStatus ?? 0) >= 500, // escalate only server errors
 });
 ```
 
@@ -523,10 +541,10 @@ function App() {
     <NetronProvider client={client}>
       <AuthProvider
         config={{
-          refreshEndpoint: 'OmnitronAuth.refreshSession',
-          logoutEndpoint:  'OmnitronAuth.signOut',
-          storage:         'local',           // 'local' | 'session' | 'memory'
-          autoRefresh:     true,
+          refreshEndpoint:  '/auth/refresh',  // HTTP endpoint passed to AuthenticationClient
+          logoutEndpoint:   '/auth/logout',   // HTTP endpoint passed to AuthenticationClient
+          storage:          'local',          // 'local' | 'session' | 'memory'
+          autoRefresh:      true,
           refreshThreshold: 5 * 60_000,
         }}
         onLogin={async (credentials) =>
@@ -556,7 +574,9 @@ function UserMenu() {
 `useAuth()` returns `{ isAuthenticated, user, login, logout,
 refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
 hasAllRoles }`. (`useUser`, `useIsAuthenticated` and
-`useAuthRequired` are convenience selectors.)
+`useAuthRequired` are convenience selectors.) `AuthProvider` listens to
+`cross-tab-sync` events from `AuthenticationClient` and extracts `user.roles`
+and `user.permissions` directly from `AuthContext.roles` / `permissions`.
 
 ### Guards {#guards}
 
@@ -706,9 +726,10 @@ Client methods:
 | `invalidateQueries(filters?)` | Mark matching queries stale; subscribed components refetch |
 | `removeQueries(filters?)` | Drop matching queries from cache |
 | `cancelQueries(filters?)` | Abort in-flight matching queries |
-| `prefetchQuery(queryKey, fetcher, { staleTime? })` | Warm the cache without rendering (dedups against in-flight) |
+| `prefetchQuery(queryKey, (signal) => ..., { staleTime? })` | Warm the cache without rendering (dedups against in-flight; skips when read queue is full) |
+| `resetQueryScope()` / `getQueryScopeRevision()` | Clear query + mutation caches and increment the scope revision so `<NetronProvider>` remounts observers without reconnecting |
 | `clear()` | Drop everything |
-| `getQueryCache()` / `getMutationCache()` | The underlying caches |
+| `getQueryCache()` / `getMutationCache()` | The underlying caches (`getQueryCache().getReadStats()` returns aggregate read admission counters) |
 | `getQueryState(queryKey)` | Read a query's full state |
 | `dehydrate()` / `hydrate(state)` | SSR (see below) |
 
@@ -749,7 +770,9 @@ client.hydrate(dehydratedState);               // a method call, not a config fi
 Set `ssr: { enabled: true, dehydrateTimeout? }` on the client
 config for SSR mode. `useHydration()` exposes the hydration flag
 for components that must avoid a hydration mismatch on first
-render.
+render. `<NetronProvider>` also guards `dehydratedState` hydration against
+query-scope changes occurring between initial render and effect execution so
+stale SSR data is not applied after an auth or scope reset.
 
 ## State management {#state-management}
 
@@ -830,9 +853,9 @@ The package exposes exactly these entry points:
 
 | Subpath | Contents |
 | ------- | -------- |
-| `@omnitron-dev/netron-react` | Root — client, provider, all hooks, cache classes, multi-backend, context hooks |
+| `@omnitron-dev/netron-react` | Root — client, provider, all hooks, cache classes (`QueryCapacityError`, `QueryLimits`), multi-backend, context hooks |
 | `@omnitron-dev/netron-react/hooks` | The hooks in isolation (`useQuery`, `useMutation`, …) |
-| `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, key utilities |
+| `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, `QueryCapacityError`, `QueryLimits`, key utilities |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, guards (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |
 | `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (placeholder) + logging helpers |
 | `@omnitron-dev/netron-react/test` | `TestNetronProvider`, `createMockService`, test utilities |

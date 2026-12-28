@@ -24,8 +24,11 @@ describe('user invite flow', () => {
   let mod: TestModule;
 
   beforeEach(() => {
+    // `TestModuleOptions.modules` expects `IModule` instances (for example
+    // `new AppModule()` or an object implementing `IModule`), not bare `@Module`
+    // class constructors.
     mod = createTestModule({
-      modules: [AppModule],
+      modules: [new AppModule()],
       providers: [
         [MAILER_TOKEN, { useClass: FakeMailer }],
         [PAYMENT_PROVIDER, { useClass: FakeProvider }],
@@ -143,11 +146,13 @@ const mod = createTestModule({
       autoClean: true,
       preserveTables: ['migrations'],
     }),
-    AppModule,
+    new AppModule(),
   ],
 });
 
-const dbTesting = mod.getContainer().resolve(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
+// DATABASE_TESTING_SERVICE is registered with an async factory — resolve with resolveAsync()
+// (synchronous `resolve()` throws AsyncResolutionError).
+const dbTesting = await mod.getContainer().resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
 await dbTesting.initialize();
 ```
 
@@ -211,7 +216,7 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
   const mod = createTestModule({
     modules: [
       DatabaseTestingModule.forTest({ connection: ctx.connection, autoClean: true }),
-      AppModule,
+      new AppModule(),
     ],
   });
   try {
@@ -242,7 +247,7 @@ test stack is reachable through the env helpers:
 import { TEST_POSTGRES_URL } from '@omnitron-dev/testing/env';
 
 mod = createTestModule({
-  modules: [AppModule],
+  modules: [new AppModule()],
   providers: [[DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }]],
 });
 ```
@@ -267,7 +272,7 @@ afterAll(async () => {
 beforeEach(() => {
   const port = postgres.ports.get(5432);
   mod = createTestModule({
-    modules: [AppModule],
+    modules: [new AppModule()],
     providers: [[DATABASE_URL_TOKEN, { useValue: `postgres://test:test@localhost:${port}/test` }]],
   });
 });
@@ -290,7 +295,7 @@ describe('end-to-end users service', () => {
   let client: NetronClient;
 
   beforeEach(async () => {
-    mod = createTestModule({ modules: [AppModule] });
+    mod = createTestModule({ modules: [new AppModule()] });
     app = await mod.createApplication();
     await app.start();
 

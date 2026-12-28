@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "ja/testing/integration"
 slug: "/ja/docs/testing/integration"
-title: "統合テストのパターン"
-description: "実際のアプリケーションとフェイクの境界で実現する、スケールするテストレシピ。"
+title: "結合テストのパターン"
+description: "実際の Application とフェイクの境界 — スケールするレシピ集。"
 locale: "ja"
 canonicalId: "testing/integration"
-canonicalSha256: "3f61bffeb4e0d74e"
+canonicalSha256: "1abefa63101bb562"
 ---
 
-# 統合テストのパターン {#integration-patterns}
+# 結合テストのパターン {#integration-patterns}
 
-バグのおよそ 70% は統合レイヤーに潜んでいます。各モジュールは実際の DI で結合しつつ、外部サービス（DB、メーラー、決済プロバイダー、S3 など）にはフェイクを使用します。このレイヤーは、最も高い S/N 比（シグナル対ノイズ比）を得られる層です。
+結合テスト層は、バグの約 70% が潜む場所です。モジュール同士は実際の DI で結合しつつ、外部サービス（DB、メーラー、決済プロバイダー、S3）はフェイクに置き換えます。ここは最もシグナル対ノイズ比が高い層です。
 
 ## 基本パターン {#the-base-pattern}
 
@@ -24,8 +24,11 @@ describe('user invite flow', () => {
   let mod: TestModule;
 
   beforeEach(() => {
+    // `TestModuleOptions.modules` expects `IModule` instances (for example
+    // `new AppModule()` or an object implementing `IModule`), not bare `@Module`
+    // class constructors.
     mod = createTestModule({
-      modules: [AppModule],
+      modules: [new AppModule()],
       providers: [
         [MAILER_TOKEN, { useClass: FakeMailer }],
         [PAYMENT_PROVIDER, { useClass: FakeProvider }],
@@ -49,14 +52,14 @@ describe('user invite flow', () => {
 });
 ```
 
-各要素の役割：
+各要素の役割は以下のとおりです。
 
-- **`createTestModule`** は、モジュール、プロバイダーのオーバーライド、モックからコンテナを組み立てます。テストでコンテナだけでなく完全な `Application` ライフサイクルが必要な場合は、これに対して `createApplication()` を呼び出します。
-- **`providers`** は `[token, definition]` のペアを受け取り、外部境界のサービスをフェイクに置き換えます。クラスではなくモックオブジェクトを使いたい場合は、`mocks` に `{ token, mock, spy? }` エントリを指定します。
-- **`getContainer().resolve(...)`** はフェイクを含め任意の依存関係を取り出せるため、テスト内で何が呼び出されたかを検証できます。
-- **`cleanup()`** はコンテナと、それによって起動されたすべてのリソースを破棄します。
+- **`createTestModule`** は、モジュール、プロバイダーのオーバーライド、モックからコンテナを組み立てます。コンテナだけでなく `Application` の完全なライフサイクルが必要なテストでは、これに対して `createApplication()` を呼び出してください。
+- **`providers`** は `[token, definition]` のペアを受け取り、外部境界のサービスをフェイクに置き換えます。クラスではなくモックオブジェクトを使いたい場合は、`mocks` に `{ token, mock, spy? }` エントリーを指定します。
+- **`getContainer().resolve(...)`** はフェイクを含めあらゆるものをコンテナから取得できるため、テストで何が呼び出されたかを検証できます。
+- **`cleanup()`** はコンテナと、それが起動したすべてのリソースを破棄します。
 
-トランザクション分離はこの API には含まれていません。モジュールが解決するコネクションに対して独自の `beforeEach`/`afterEach` で設定するか、ワーカーごとに独立したデータベースを割り当ててください（後述）。
+トランザクションの分離はこの API には含まれていません。モジュールが解決するコネクションの前後で独自の `beforeEach`/`afterEach` を組むか、ワーカーごとに専用のデータベースを用意してください（下記参照）。
 
 ## フェイクのパターン {#fake-patterns}
 
@@ -72,7 +75,7 @@ class FakeMailer implements IMailer {
 }
 ```
 
-呼び出しを記録するだけです。アクションの実行後に `sent` に対してアサーションを行います。
+呼び出しを記録するだけです。アクションの後に `sent` をアサートします。
 
 ### フェイククロック {#fake-clock}
 
@@ -90,7 +93,7 @@ it('respects backoff', async () => {
 });
 ```
 
-バックオフ、TTL、cron、デバウンスなど、**時間に依存するあらゆる処理**にはフェイクタイマーを使用してください。実際の時計を使うと、テストが遅くなり不安定（フレイキー）になります。
+バックオフ、TTL、cron、デバウンスなど、**時間に依存するあらゆる処理**にはフェイクタイマーを使ってください。実時間を使うと、テストが遅く不安定になります。
 
 ### 外部 HTTP のスタブ化 {#stubbed-external-http}
 
@@ -108,11 +111,11 @@ afterEach(() => server.resetHandlers());
 afterAll(()  => server.close());
 ```
 
-[`msw`](https://mswjs.io/) を使用すると、アプリケーションコードを変更せずにネットワークレイヤーでリクエストをインターセプトできます。
+[`msw`](https://mswjs.io/) はアプリケーションコードを変更することなく、ネットワーク層でリクエストをインターセプトします。
 
 ## データベースの分離とクリーンアップ {#transaction-rollback-in-detail}
 
-テストスイートで再現可能なスキーマのクリーンアップ、シードデータの投入、またはスイートごとに分離されたスキーマが必要な場合は、`@omnitron-dev/testing/titan` の `DatabaseTestingModule.forTest(...)` と `DatabaseTestingService` を使用します。
+再現可能なスキーマのクリーンアップ、シード投入、またはスイートごとに分離されたスキーマが必要な場合は、`@omnitron-dev/testing/titan` の `DatabaseTestingModule.forTest(...)` と `DatabaseTestingService` を使用します。
 
 ```typescript
 import {
@@ -130,19 +133,21 @@ const mod = createTestModule({
       autoClean: true,
       preserveTables: ['migrations'],
     }),
-    AppModule,
+    new AppModule(),
   ],
 });
 
-const dbTesting = mod.getContainer().resolve(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
+// DATABASE_TESTING_SERVICE is registered with an async factory — resolve with resolveAsync()
+// (synchronous `resolve()` throws AsyncResolutionError).
+const dbTesting = await mod.getContainer().resolveAsync(DATABASE_TESTING_SERVICE) as DatabaseTestingService;
 await dbTesting.initialize();
 ```
 
-テストフック内で `await dbTesting.beforeEach()` と `await dbTesting.afterEach()` を呼び出すと、テスト間でテーブルをクリーンアップし、必要に応じてシードデータを再投入できます。ティアダウンでは `await dbTesting.afterAll()` を呼び出してください。テスト内で PostgreSQL クエリをトランザクションでラップする場合、`dbTesting.createSavepoint('sp1')` と `dbTesting.rollbackToSavepoint('sp1')` を使用するとデータベース全体を切り捨てることなくネストされた変更をロールバックでき、`assertDatabaseHas`、`assertDatabaseMissing`、`assertDatabaseCount` によって保存された行を直接検証できます。
+テストフック内で `await dbTesting.beforeEach()` と `await dbTesting.afterEach()` を呼び出してテスト間のテーブルのクリーンアップおよび（必要に応じて）再シードを行い、ティアダウン時に `await dbTesting.afterAll()` を呼び出します。テスト内で独自の PostgreSQL クエリをトランザクションで囲む場合、`dbTesting.createSavepoint('sp1')` と `dbTesting.rollbackToSavepoint('sp1')` を使うとデータベース全体を切り捨てることなくネストされた変更をロールバックでき、`assertDatabaseHas`、`assertDatabaseMissing`、`assertDatabaseCount` で保存された行を直接検証できます。
 
-**注意点**: トランザクションスコープの分離は、その同一コネクション上のクエリのみを対象とします。複数のコネクションにまたがるテストでは、トランザクションをまたいだ未コミットの書き込みを参照できません。そのようなテストは E2E に移すか、`DatabaseTestingModule.createIsolatedModule()` を使用してください。
+**注意点**: トランザクションスコープの分離が有効なのは、同じコネクション上のクエリに限られます。複数のコネクションにまたがるテストでは、トランザクションをまたいだ未コミットの書き込みは参照できません。そのようなケースは E2E に移すか、`DatabaseTestingModule.createIsolatedModule()` を使用してください。
 
-## ライフサイクルのテスト {#lifecycle-test}
+## ライフサイクルテスト {#lifecycle-test}
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -173,13 +178,13 @@ it('runs lifecycle hooks in module order', async () => {
 });
 ```
 
-ライフサイクルの実行順序、フックの発火、クリーンアップの破棄処理をアサートします。
+ライフサイクルの順序、フックの発火、およびクリーンアップ時の破棄をアサートします。
 
-## データベース統合テスト {#database-integration}
+## データベースの統合 {#database-integration}
 
 ### インメモリ SQLite {#in-memory-sqlite}
 
-外部依存のない高速なインメモリ SQLite を使用したい場合は、`@omnitron-dev/testing/titan` の `createTestDatabase` または `withTestDatabase` に `forceSqlite: true` を指定して使用します。
+外部依存のない高速なインメモリ SQLite を使いたい場合は、`@omnitron-dev/testing/titan` の `createTestDatabase` または `withTestDatabase` に `forceSqlite: true` を指定します。
 
 ```typescript
 import { withTestDatabase, DatabaseTestingModule, createTestModule } from '@omnitron-dev/testing/titan';
@@ -189,7 +194,7 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
   const mod = createTestModule({
     modules: [
       DatabaseTestingModule.forTest({ connection: ctx.connection, autoClean: true }),
-      AppModule,
+      new AppModule(),
     ],
   });
   try {
@@ -200,28 +205,28 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
 });
 ```
 
-適しているケース：
-- 読み取り中心のテストであり、Postgres 固有の機能を使用しない場合。
-- リアルさよりも速度を優先する場合。
+以下のような場合に適しています。
+- テストが読み取り中心で、Postgres 固有の機能を使わない場合。
+- リアリティよりも速度を優先する場合。
 
 `forceSqlite: true` を指定しない場合、`createTestDatabase({ dialect: 'postgres' })` は Docker が利用可能であれば自動的に Docker コンテナを起動し、利用できない場合はインメモリ SQLite にフォールバックします（フォールバックせずに失敗させたい場合は `requireDocker: true` を渡してください）。
 
 ### 実際の Postgres {#real-postgres}
 
-RLS、トリガー、アドバイザリーロック、jsonb クエリが重要な場合や、スキーマが Postgres 固有である場合は、実際の Postgres を使用します。共有テストスタックには環境変数ヘルパーを通じて接続できます。
+RLS、トリガー、アドバイザリーロック、jsonb クエリが重要な場合や、スキーマが Postgres 固有である場合は、実際の Postgres を使用してください。共有テストスタックには環境変数ヘルパーを通じて接続できます。
 
 ```typescript
 import { TEST_POSTGRES_URL } from '@omnitron-dev/testing/env';
 
 mod = createTestModule({
-  modules: [AppModule],
+  modules: [new AppModule()],
   providers: [[DATABASE_URL_TOKEN, { useValue: TEST_POSTGRES_URL }]],
 });
 ```
 
 ### Docker 管理のテスト DB {#docker-managed-test-db}
 
-テストスイートが共有スタックではなく独自のインスタンスを必要とする場合：
+共有スタックではなく、スイート独自のインスタンスが必要な場合は次のようにします。
 
 ```typescript
 import { DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
@@ -239,15 +244,15 @@ afterAll(async () => {
 beforeEach(() => {
   const port = postgres.ports.get(5432);
   mod = createTestModule({
-    modules: [AppModule],
+    modules: [new AppModule()],
     providers: [[DATABASE_URL_TOKEN, { useValue: `postgres://test:test@localhost:${port}/test` }]],
   });
 });
 ```
 
-`port: 'auto'` は OS に空きポートを要求するため、複数のテストスイートを並列実行できます。固定ポートを指定するとポートが衝突し、テストが意図しないポートでエラーが発生する原因になります。
+`port: 'auto'` は OS に空きポートを割り当てさせる設定であり、これによって複数のスイートを並列実行できます。固定ポートにするとポートが衝突し、テストが指定したはずのないポート名で失敗する原因になります。
 
-## Netron 統合テスト {#netron-integration-tests}
+## Netron の結合テスト {#netron-integration-tests}
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -260,7 +265,7 @@ describe('end-to-end users service', () => {
   let client: NetronClient;
 
   beforeEach(async () => {
-    mod = createTestModule({ modules: [AppModule] });
+    mod = createTestModule({ modules: [new AppModule()] });
     app = await mod.createApplication();
     await app.start();
 
@@ -285,7 +290,7 @@ describe('end-to-end users service', () => {
 });
 ```
 
-これは最も価値の高い統合テストです。実際のワイヤーフォーマット、実際のシリアライズ、実際の認証、実際のミドルウェアを通して検証するため、RPC をモックしたテストでは見逃してしまう多種多様なバグを検出できます。
+これは最も価値の高い結合テストです。実際のワイヤーフォーマット、実際のシリアライゼーション、実際の認証、実際のミドルウェアを検証できるため、RPC をモックしたテストでは見逃される多種多様なバグを捕捉できます。
 
 ## イベント駆動のアサーション {#event-driven-assertions}
 
@@ -305,11 +310,11 @@ it('fires user.created after invite', async () => {
 });
 ```
 
-`waitForEvents` は要求された順序で、イベント名ごとに 1 つのペイロードを返して解決します。競合状態（レースコンディション）を防ぐため、アクションをトリガーする**前に**待機を設定してください。最初の 1 件を待つのではなく発行されたすべてのイベントを検査したい場合は、代わりに `createEventSpy(bus, 'user.created')` を使用します。
+`waitForEvents` は、要求された順序でイベント名ごとに 1 つのペイロードを解決します。競合を防ぐため、待機処理はアクションをトリガーする**前に**セットアップしてください。最初の 1 回を待つのではなく、発行されたすべてのイベントを検査したい場合は、代わりに `createEventSpy(bus, 'user.created')` を使用します。
 
 ## カスタムルート {#custom-routes}
 
-RPC と並存するカスタムルートには、それぞれ独自のテストが必要です。
+RPC と並行して存在するカスタムルートには、専用のテストが必要です。
 
 ```typescript
 it('serves images via /render/image/*', async () => {
@@ -322,49 +327,49 @@ it('serves images via /render/image/*', async () => {
 });
 ```
 
-通常の `fetch` でルートにアクセスし、ステータス、ヘッダー、ボディに対してアサーションを行います。
+通常の `fetch` でルートにアクセスし、ステータス、ヘッダー、ボディをアサートします。
 
-## 実行速度の目安 {#speed-budget}
+## 速度バジェット {#speed-budget}
 
-統合テストスイートを高速に保つための目安は次のとおりです。
+結合テストスイートを高速に保つための目安は以下のとおりです。
 
-| 階層 | テスト 1 件あたりの目安 |
+| ティア | テストあたりのバジェット |
 | ---- | --------------- |
-| モジュール単体 | 50 ms 未満 |
-| インメモリ DB あり | 100 ms 未満 |
-| Postgres ロールバックあり | 200 ms 未満 |
-| 実際の HTTP ラウンドトリップあり | 500 ms 未満 |
+| ベアモジュール | <50 ms |
+| インメモリ DB あり | <100 ms |
+| Postgres ロールバックあり | <200 ms |
+| 実 HTTP ラウンドトリップあり | <500 ms |
 | Docker ブートストラップあり | 共通スイートから除外 |
 
-これらの目安を大幅に超える場合は、1 つのテストで多くのことを検証しすぎている可能性があります。テストを分割するか、E2E テストへ移してください。
+これらを超過する場合は、1 つのテストでテストしすぎている可能性が高いです。テストを分割するか、E2E へ移動してください。
 
 ## CI での考慮事項 {#ci-considerations}
 
-- **並列実行**: Vitest はファイル単位でプロセスをフォークします。同一ファイル内のテストはプロセスを共有しますが、異なるファイル間では共有されません。ファイルレベルの状態は最小限に抑えてください。
-- **DB コネクション**: テスト設定でプールサイズを制限してください。多数の並列ワーカーと大きなプールの組み合わせは、コネクション枯渇の原因になります。
-- **コンテナの再利用**: CI では、実行間で Docker コンテナを再利用することを推奨します（既知の名前を付け、自動停止しない設定にしてください）。
-- **スナップショットの更新**: 明示的な `pnpm test --update` でのみ実行されるように制限し、CI で自動更新しないようにしてください。
+- **並列実行**: Vitest はファイルごとにプロセスをフォークします。同じファイル内のテストはプロセスを共有しますが、異なるファイル間のテストは共有しません。ファイルレベルの状態は最小限に抑えてください。
+- **DB コネクション**: テスト設定でプールサイズを制限してください。多数の並列ワーカーと大きなプールの組み合わせは、コネクション枯渇を引き起こします。
+- **コンテナの再利用**: CI では、実行をまたいで Docker コンテナを再利用することを推奨します（既知の名前を付け、自動停止を無効にします）。
+- **スナップショットの更新**: 明示的な `pnpm test --update` 実行時のみに制限し、CI で自動更新されることがないようにしてください。
 
 ## ベストプラクティス {#best-practices}
 
-- **1 つのテストで 1 つの振る舞い。** テストが失敗したとき、原因となる変更点が 1 つに特定できるようにします。
-- **統合テストでは実際の DI を使う。** スタブは使用しません。DI をスタブ化すると結線（ワイヤリング）のバグが隠蔽されます。
-- **実際の Application** ライフサイクルを使い、モック化されたフックは使わない。
-- **境界部分でオーバーライドする。** メーラー、決済プロバイダー、サードパーティ API などを対象とし、内部サービスはオーバーライドしないでください。
-- **時計をフェイク化し、sleep は使わない。**
+- **1 テスト 1 振る舞い**: 失敗したテストは、単一の変更箇所を指し示すべきです。
+- **結合テストでは実際の DI を使う**: スタブは使わないでください。DI をスタブ化するとワイヤリングのバグが隠れてしまいます。
+- **実際の Application ライフサイクルを使う**: フックをモックしないでください。
+- **境界でオーバーライドする**: メーラー、決済プロバイダー、サードパーティ API などです。内部サービスはオーバーライドしないでください。
+- **クロックをフェイクにする**: 決してスリープは使わないでください。
 
 ## アンチパターン {#anti-patterns}
 
-- **ログ出力に対するアサーション。** ログは変化するため、観測可能な状態に対してアサーションを行ってください。
-- **プライベート状態に対するアサーション。** 状態の検証にはパブリック API を使用してください。
-- **テスト順序への依存。** 各テストは単体で動作するようにしてください。
-- **適切なリセットなしにアプリをテスト間で共有すること。** テスト間での状態のリークは、発見が困難な問題を引き起こします。
-- **非決定的な出力に対するスナップショットテスト。** タイムスタンプ、ID、ハッシュなどは除外するかサニタイズしてください。
+- **ログ出力に対するアサーション**: ログは変更されやすいため、観測可能な状態に対してアサートしてください。
+- **プライベート状態に対するアサーション**: 公開 API を使って内部状態を調べてください。
+- **テスト順序への依存**: 各テストは単独で動作できなければなりません。
+- **適切なリセットなしでのアプリ共有**: テスト間での状態リークは気づきにくく厄介な問題を引き起こします。
+- **非決定的な出力に対するスナップショットテスト**: タイムスタンプ、ID、ハッシュなどは除外するかサニタイズしてください。
 
 ## 関連項目 {#see-also}
 
-- [テスト概要](./index.md)
+- [テストの概要](./index.md)
 - [Testing パッケージ](./testing-package.md) — `createTestModule` およびデータベーステスト API
 - [React コンポーネントのテスト](./react.md)
 - [クロスランタイムテスト](./cross-runtime.md)
-- [Titan / テスト / DI オーバーライド](../titan/testing/di-overrides.md)
+- [Titan / Testing / DI オーバーライド](../titan/testing/di-overrides.md)

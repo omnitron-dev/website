@@ -145,16 +145,30 @@ bus.on('user.*', (data, metadata) => {
   console.log(`user event: ${metadata.event}`, data);
 });
 
-bus.emit('user.created', user);    // matches
-bus.emit('user.deleted', user);    // matches
-bus.emit('order.placed', order);   // doesn't match
+// Use emitEnhanced() / emitTyped() / emitAcknowledged() — plain sync emit()
+// delegates to base EventEmitter.emit() and skips wildcards, metadata,
+// history, and metrics.
+await bus.emitEnhanced('user.created', user);    // matches
+await bus.emitEnhanced('user.deleted', user);    // matches
+await bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter` (a subclass of `EventEmitter`) adds wildcard
-+ namespace handling, plus history, metrics, and scheduling. Its
-constructor takes `{ wildcard?, delimiter?, concurrency? }` —
-wildcards are enabled unless `wildcard: false`. Use `**` to match
-across delimiter levels.
+`EnhancedEventEmitter<TEventMap>` (a subclass of `EventEmitter`) adds wildcard
++ namespace handling, typed maps (`onTyped`, `emitTyped`), enhanced handlers
+(`onEnhanced`, `subscribeEnhanced`), acknowledged delivery
+(`emitAcknowledged`), batching (`subscribeBatch`), interceptors
+(`addInterceptor`), `throttle`/`debounce`, `dispose()`, plus history, metrics,
+and scheduling. Its constructor takes `{ wildcard?, delimiter?, concurrency? }`
+— wildcards are enabled unless `wildcard: false`. Use `**` to match across
+delimiter levels.
+
+> **Important:** Calling plain `.emit(event, ...args)` on
+> `EnhancedEventEmitter` only checks throttle/debounce and delegates directly
+> to `super.emit()` — it **never** dispatches wildcard listeners, attaches
+> `metadata`, or records history/metrics. Use `emitEnhanced()`, `emitTyped()`,
+> or `emitAcknowledged()` for those features. Also note that
+> `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` takes
+> a different argument signature from base `EventEmitter.emitReduce(event, ...args)`.
 
 ## History {#history}
 
@@ -167,7 +181,7 @@ import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
 const bus = new EnhancedEventEmitter();
 bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage? }
 
-bus.emit('user.created', user);
+await bus.emitEnhanced('user.created', user);
 
 await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
@@ -222,8 +236,10 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` is `{ delay?, at?, cron?, retry?, persistent? }`.
-The standalone `EventScheduler` class — `schedule(event, data,
+`ScheduleOptions` supports `{ delay?, at?, cron?, retry? }`. All scheduled
+emissions live strictly in memory and are lost on process restart (an optional
+`persistent` field exists on the TypeScript interface only and is **not
+implemented**). The standalone `EventScheduler` class — `schedule(event, data,
 options, emitFn)`, `cancel(id)`, `cancelAll()` — is also exported.
 
 ## Where it's used in the stack {#where-its-used-in-the-stack}

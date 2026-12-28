@@ -3,10 +3,10 @@ sidebar_position: 1
 id: "tr/titan/decorators/index"
 slug: "/tr/docs/titan/decorators"
 title: "Dekoratörler"
-description: "Titan'ın sunduğu her dekoratör — ne işe yarar, ne zaman kullanılır, nereden içe aktarılır."
+description: "Titan'ın sunduğu tüm dekoratörler — ne işe yaradıkları, ne zaman kullanılacakları ve nereden içe aktarılacakları."
 locale: "tr"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "f3f8f07f288bd5f0"
+canonicalSha256: "238700796648601c"
 ---
 
 # Dekoratörler {#decorators}
@@ -15,18 +15,18 @@ Titan'ın dekoratörleri iki konumdan gelir:
 
 | İçe aktarma yolu                       | Kapsam                                                      |
 | -------------------------------------- | ----------------------------------------------------------- |
-| `@omnitron-dev/titan`                  | Çekirdek set: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Tam set: yukarıdakilerin tümüne ek olarak `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `contract`, `Timeout`, `Retryable`, `Log`, `Monitor` |
+| `@omnitron-dev/titan`                  | Çekirdek küme: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
+| `@omnitron-dev/titan/decorators`       | Tam küme: yukarıdakilerin tamamına ek olarak `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` ve özel dekoratör yardımcıları (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions`) |
 
-Günlük kodlamada çekirdek seti ana giriş noktasından içe aktarın.
-Ekstralara ihtiyaç duyduğunuzda `/decorators` alt yolunu kullanın.
+Günlük kodlamada çekirdek kümeyi ana giriş noktasından içe aktarın. Ek
+özelliklere ihtiyaç duyduğunuzda `/decorators` alt yolunu kullanın.
 
 ## Sınıf düzeyi {#class-level}
 
 ### `@Module(options)` {#moduleoptions}
 
 Bir sınıfı modül olarak işaretler. Bu dekoratör olmadan sınıf, modül
-kayıt defteri için görünmez olur.
+kayıt defterine görünmez olur.
 
 ```typescript
 @Module({
@@ -37,11 +37,11 @@ kayıt defteri için görünmez olur.
 export class UsersModule {}
 ```
 
-→ [Modül Tanımlama](../modules-system/defining-modules.md)
+→ [Modülleri Tanımlama](../modules-system/defining-modules.md)
 
 ### `@Injectable(options?)` {#injectableoptions}
 
-Bir sınıfı DI ile çözümlenebilir olarak işaretler. Konteyner bu sınıfı
+Bir sınıfı DI ile çözümlenebilir olarak işaretler. Kapsayıcı bu sınıfı
 oluşturabilir; yapıcı (constructor) parametreleri bağımlılık olarak çözümlenir.
 
 ```typescript
@@ -51,8 +51,8 @@ export class UsersRepository {
 }
 ```
 
-`@Service` dolaylı olarak `@Injectable()` içerir. Servis olmayan yardımcılar
-(repository'ler, mapper'lar, dahili yardımcı araçlar) için `@Injectable()` kullanın.
+`@Service`, `@Injectable()` dekoratörünü ima eder. Servis olmayan yardımcılar
+(depolar, eşleyiciler, dahili araçlar) için `@Injectable()` kullanın.
 
 → [Sağlayıcılar](../di/providers.md)
 
@@ -73,21 +73,25 @@ class UsersService {}
 @Service('users')
 class UsersService {}
 
+// Shared ServiceDescriptor form (from @omnitron-dev/netron-protocol)
+@Service(UsersDescriptor)
+class UsersService {}
+
 // Defaults — derived from class name
 @Service()
 class UsersService {}
 ```
 
-Nitelikli tanımlayıcı `name@version` biçimindedir. Ad yalnızca
-`/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` desenine uymalıdır — yalnızca Latin
-harfleri, rakamlar ve noktalar (ad alanı oluşturmak için noktalar). Sürüm
-belirtilmişse geçerli bir semver olmalıdır.
+Tam nitelikli tanımlayıcı `name@version` biçimindedir. Ad
+`/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` ifadesiyle eşleşmelidir — yalnızca Latin
+harfleri, rakamlar ve noktalar (ad alanı oluşturmak için noktalar) kullanılabilir.
+Sürüm sağlanmışsa geçerli bir semver olmalıdır.
 
-`@Service` dolaylı olarak `@Injectable()` içerir.
+`@Service`, `@Injectable()` dekoratörünü ima eder.
 
 → [Netron Servisleri](../netron/services.md)
 
-### Kapsam kısayolları {#scope-shorthands}
+### Kapsam kısaltmaları {#scope-shorthands}
 
 ```typescript
 import { Singleton, Transient, Scoped, Request } from '@omnitron-dev/titan/decorators';
@@ -102,15 +106,15 @@ class RequestBuilder {}
 class RequestContext {}
 ```
 
-`Singleton` ve `Transient` ana giriş noktasından da yeniden dışa aktarılır;
-`Scoped` ve `Request` ise `/decorators` içinde yer alır.
+`Singleton` ve `Transient` ayrıca ana giriş noktasından da yeniden dışa aktarılır;
+`Scoped` ve `Request` ise `/decorators` altında yer alır.
 
 → [Kapsamlar](../di/scopes.md)
 
 ### `@Global()` {#global}
 
-Bir modülü global olarak işaretler — dışa aktarımları, açıkça içe aktarmaya
-gerek kalmadan uygulamadaki her modül tarafından görülebilir olur.
+Bir modülü global olarak işaretler — dışa aktarımları, açıkça içe aktarma
+yapılmadan uygulamadaki her modül tarafından görülebilir olur.
 
 ```typescript
 @Global()
@@ -121,16 +125,26 @@ gerek kalmadan uygulamadaki her modül tarafından görülebilir olur.
 class LoggerModule {}
 ```
 
-İdareli kullanın. Çerçeve (framework) altyapısı için ayrılmıştır.
+Ölçülü kullanın. Çatı altyapısı için ayrılmıştır.
 
 ## Metot düzeyi — RPC {#method-level--rpc}
 
 ### `@Public(options?)` {#publicoptions}
 
-Bir metodu (veya özelliği) Netron üzerinden dışa açar. Seçenek nesnesi `auth`,
-`rateLimit`, `cache`, `audit`, `prefetch`, `transports`, `readonly`
-yapılandırmalarını taşıyabilir. `@Public` olmadan tanımlanan metotlar süreç
-içinde görünürdür ancak RPC üzerinden çağrılamaz.
+Bir metodu (veya özelliği) Netron üzerinden dışa açar. Seçenekler nesnesi
+`auth`, `transports`, `readonly`, `holds` ve yalnızca üstveri (metadata)
+alanlarını (`rateLimit`, `cache`, `audit`, `prefetch`) taşıyabilir. `@Public`
+olmayan metotlar süreç içinde görünürdür ancak RPC üzerinden çağrılamaz.
+
+> **Uygulanan alanlar ve yalnızca üstveri olan alanlar:** Çalışma zamanında
+> Netron; `auth`, `transports`, `readonly` ve `holds` alanlarını uygular
+> (`holds: true`, long-poll bekleme süresini HTTP gecikme pencerelerinden hariç
+> tutar). `rateLimit`, `cache`, `audit` ve `prefetch` alanları yalnızca Reflect
+> üstverisi kaydeder — Titan/Netron bu alanlardan hareketle hız sınırlama, yanıt
+> önbellekleme, denetim veya önceden getirme işlemlerini **otomatik olarak
+> uygulamaz**. Çalışma zamanında zorunlu uygulama gerektiğinde
+> `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`,
+> `@omnitron-dev/titan-cache` veya Netron ara yazılımı (middleware) kullanın.
 
 ```typescript
 @Service('users@1.0.0')
@@ -139,12 +153,11 @@ class UsersService {
   @Public()
   async findById(id: string) { /* … */ }
 
-  // Inline configuration of everything @Public knows about.
+  // Enforced RPC options:
   @Public({
-    auth:      { roles: ['admin'] },
-    rateLimit: { limit: 100, window: 60_000 },
-    cache:     { ttl: 30_000 },
+    auth:       { roles: ['admin'] },
     transports: ['ws', 'tcp'],
+    holds:      false,
   })
   async heavyMethod(query: string) { /* … */ }
 
@@ -152,22 +165,24 @@ class UsersService {
 }
 ```
 
-`@Public` **isteğe bağlı (opt-in)** bir mekanizmadır. Varsayılan davranış
-dahili olmaktır — süreç içinde sorunsuz görünen metotlar açık bir karar
-olmadan sessizce RPC üzerinden çağrılabilir hale gelmemelidir.
+`@Public` **tercihe bağlıdır (opt-in)**. Varsayılan davranış dahilidir — süreç
+içinde sorunsuz görünen metotlar, açık bir karar olmadan sessizce RPC üzerinden
+çağrılabilir hale gelmemelidir.
 
-Bir üyenin `transports` listesi servisin kendi listesini daraltır; genişletemez.
-Belirtilmemesi kısıtlama olmadığı anlamına gelir, `[]` ise tüm uzak aktarımları
-reddeder. Aynı kural metotlar ve özellikler, HTTP ve kalıcı aktarımlar için de
-geçerlidir. Bkz. [aktarım sınırları](../netron/transports.md#configuring-transports).
+Bir üyenin `transports` listesi, servisin kendi listesini daraltır; onu
+genişletemez. Belirtilmemesi kısıtlama olmadığı anlamına gelir, `[]` ise tüm
+uzak aktarımları reddeder. Aynı kural metotlar ve özellikler ile HTTP ve kalıcı
+aktarımlar için geçerlidir. Bkz.
+[aktarım sınırları](../netron/transports.md#configuring-transports).
 `@Public({ transports: [...] })` ve ayrı bir `@Auth(...)` dekoratörü her iki
-dekoratör sırasında da birleştirilebilir; aktarım seçenekleri hiçbir zaman
-yetkilendirme gereksinimlerini ortadan kaldırmaz.
+dekoratör sırasında da birleştirilebilir; aktarım seçenekleri yetkilendirme
+gereksinimlerini asla ortadan kaldırmaz.
 
 ### `@Auth(config)` {#authconfig}
 
 Bir metot için kimlik doğrulama ve yetkilendirmeyi yapılandırır. Sorumlulukların
-daha temiz ayrılması için `@Public()` ile birlikte kullanın. `AuthConfig` yapısı:
+daha temiz ayrılması için `@Public()` ile birlikte kullanın. `AuthConfig`
+yapısı:
 
 ```typescript
 @Public()
@@ -183,60 +198,62 @@ daha temiz ayrılması için `@Public()` ile birlikte kullanın. `AuthConfig` ya
 async findById(id: string) { /* … */ }
 ```
 
-İlke çerçevesi (bkz. `@omnitron-dev/titan/netron/auth` içindeki `BuiltInPolicies`),
-yeniden kullanılabilir `requireRole`, `requireAnyRole`, `requireAllRoles`,
-`requirePermission` ve benzeri ilkeler sunar.
+İlke çatısı (`@omnitron-dev/titan/netron/auth` içindeki `BuiltInPolicies`
+bölümüne bakın) yeniden kullanılabilir `requireRole`, `requireAnyRole`,
+`requireAllRoles`, `requirePermission` ve benzeri ilkeler sunar.
 
-→ [Netron Kimlik Doğrulaması](../netron/authentication.md)
+→ [Netron Kimlik Doğrulama](../netron/authentication.md)
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-Hız sınırlandırmayı yapılandırır. Temel yapı:
-
-```typescript
-@Public()
-@RateLimit({ limit: 100, window: 60_000 })   // 100 requests per minute
-async searchDocuments(query: string) { /* … */ }
-```
-
-Gelişmiş (katman tabanlı) yapı:
+`@omnitron-dev/titan/netron/auth` içinden gelen `RateLimitConfig` kullanarak bir
+metot üzerinde Reflect hız sınırı üstverisi (`method:rateLimit`) kaydeder:
 
 ```typescript
 @Public()
 @RateLimit({
-  defaultTier: { name: 'free',    limit: 10,  burst: 20  },
-  tiers:       { premium:        { limit: 100, burst: 150 } },
-  window:      60_000,
+  defaultTier: { name: 'free', limit: 10, burst: 20 },
+  tiers: {
+    premium: { name: 'premium', limit: 100, burst: 150 },
+  },
+  window: 60_000,
 })
 async searchDocuments(query: string) { /* … */ }
 ```
 
-Asıl `RateLimitConfig`, `@omnitron-dev/titan/netron/auth/rate-limiter.ts`
-dosyasında yer alır.
+`RateLimitConfig` üst düzey bir `limit` özelliğine sahip değildir — sınırlar
+`defaultTier` ve `tiers` aracılığıyla yapılandırılır (her `RateLimitTier` için
+`name: string` zorunludur).
 
-Bu dekoratör sınırı KAYDEDER: Netron'un yetkilendirme katmanının okuduğu
-meta verileri yazar. `@omnitron-dev/titan-ratelimit` paketinden dışa aktarılan
-aynı ada sahip ikinci bir dekoratör ise metodu SARAR ve sınırı doğrudan kendisi
-uygular. İkisi içe aktarma yoluna ve seçeneklerine göre ayırt edilir — burada
-`window`, orada `windowMs` — bu nedenle bunları karıştıran bir yığın derlenir
-ancak okunduğundan farklı bir davranış sergiler.
+> **Yalnızca üstveri:** `@omnitron-dev/titan/decorators` içindeki `@RateLimit`
+> yalnızca Reflect üstverisi ekler; Netron yönlendirme sırasında bunu **otomatik
+> olarak uygulamaz**. Çalışma zamanında hız sınırlarını uygulamak için aktarım
+> üzerinde `TransportRequestLimiter`, Netron HTTP hız sınırı ara yazılımı veya
+> `@omnitron-dev/titan-ratelimit` tarafından dışa aktarılan sarmalayıcı
+> `@RateLimit` dekoratörünü (`window` yerine `windowMs` alır) kullanın.
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-Metot sonucunu önbelleğe alır. Yapısı:
+Bir metot üzerinde Reflect önbellek üstverisi (`method:cache`) kaydeder:
 
 ```typescript
 @Public()
 @Cache({
   ttl:          30_000,                          // ms
-  keyGenerator: (args) => `user:${args[0]}`,     // optional; default uses args hash
-  invalidateOn: ['user:updated'],                // events that bust this cache
+  keyGenerator: (args) => `user:${args[0]}`,     // optional
+  invalidateOn: ['user:updated'],                // optional
   maxSize:      1_000,
 })
 async findById(id: string) { /* … */ }
 ```
+
+> **Yalnızca üstveri:** `@omnitron-dev/titan/decorators` içindeki `@Cache` metot
+> çağrısının kendisini sarmalamaz veya önbelleğe **almaz** — yalnızca özel
+> kesiciler (interceptor) veya araçlar için üstveri depolar. Gerçek önbellekleme
+> için `@omnitron-dev/titan-cache` içinden `CacheService` enjekte edin ya da
+> örnek başına bellek içi memoizasyon için `@Memoize()` kullanın.
 
 → [titan-cache](../modules/cache.mdx)
 
@@ -265,21 +282,23 @@ async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
 `@Validate` bir **metot** dekoratörüdür. Yalın bir şema veya parametre
-dekoratörü değil; Zod şemalarından oluşan bir `MethodContract` seçenek nesnesi
-(`{ input?, output?, errors?, stream?, options? }`) alır.
+dekoratörü değil, Zod şemalarından oluşan bir `MethodContract` seçenekler
+nesnesi (`{ input?, output?, errors?, stream?, options? }`) alır.
 
-Diğer doğrulama dekoratörleri: `ValidateInput`, `ValidateOutput`,
-`NoValidation`, `Contracts` (sınıf düzeyi), `contract` (oluşturucu).
+`@omnitron-dev/titan/decorators` içinden diğer doğrulama dışa aktarımları:
+`ValidateInput`, `ValidateOutput`, `NoValidation`, `WithValidationOptions`,
+`Contract` (sınıf düzeyi dekoratör), `contract` (oluşturucu) ve `Contracts`
+(`Contracts.crud(...)` gibi sözleşme şablonlarının ad alanı).
 
 → [Doğrulama](../validation/overview.md)
 
-## Metot düzeyi — yardımcı araçlar {#method-level--utilities}
+## Metot düzeyi — yardımcılar {#method-level--utilities}
 
 ### `@Memoize()` {#memoize}
 
-Metot sonuçlarının örnek başına (per-instance), argümanların `JSON.stringify`
-çıktısıyla anahtarlanarak önbelleklenmesi (memoisation). Yalnızca bellek
-içindedir; örnek yaşadığı sürece varlığını korur.
+Argümanların `JSON.stringify` çıktısına göre anahtarlanan, örnek başına metot
+sonucu memoizasyonu. Yalnızca bellek içidir; örnek yaşadığı sürece varlığını
+sürdürür.
 
 ```typescript
 @Memoize()
@@ -288,22 +307,26 @@ private computeHash(input: string) { /* … */ }
 
 ### `@Retry({ attempts?, delay? })` {#retry-attempts-delay-}
 
-Başarısızlık durumunda metodu denemeler arasında **sabit** bir gecikmeyle
-yeniden dener. `attempts` varsayılan olarak 3, `delay` ise 1000 ms'dir.
+Hata durumunda metodu denemeler arasında **sabit** bir gecikmeyle yeniden dener.
+`attempts` varsayılan olarak 3, `delay` ise 1000 ms'dir.
 
 ```typescript
 @Retry({ attempts: 3, delay: 200 })
 async fetchUpstream() { /* … */ }
 ```
 
-Üstel geri çekilme (exponential backoff) ve sınıflandırıcı güdümlü kararlar
-için kendi yeniden deneme döngünüzle `@omnitron-dev/titan/utils` içindeki
-`computeBackoff` yardımcısını kullanın. Bkz. [Dayanıklılık / Yeniden Deneme](../resilience/retry.md).
+Üstel geri çekilme (exponential backoff) ve koşul filtrelemeyi doğrudan bir
+dekoratör olarak kullanmak için `@omnitron-dev/titan/decorators` içinden
+`@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` kullanın
+veya `@omnitron-dev/titan/utils` içinden `computeBackoff` fonksiyonunu kendi
+yeniden deneme döngünüzle birleştirin. Bkz.
+[Dayanıklılık / Yeniden Deneme](../resilience/retry.md).
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-Metodu kullanımdan kaldırılmış (deprecated) olarak işaretler. Yalnızca meta
-veridir; çerçeve uyarı günlüğü yazmaz.
+Metodu kullanımdan kaldırılmış (deprecated) olarak işaretler ve **her çağrıda bir
+uyarı günlüğe kaydeder** (örneğin `logger` / `_logger` / `log` alanı veya yedek
+olarak konsol uyarısı aracılığıyla).
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -312,17 +335,17 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`, `@Retryable(...)`, `@Log({...})`, `@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-`@omnitron-dev/titan/decorators/utility.ts` içinde bulunan ek yardımcı
-kesiciler (interceptor). Daha az yaygın kullanılır; güncel imzalar için
-kaynak koda bakın.
+`@omnitron-dev/titan/decorators` tarafından dışa aktarılan ek yardımcı metot
+kesicileri (ayrıca `TimeoutError`). Yalnızca üstveri ekleyen RPC dekoratörlerinin
+aksine bunlar çalışma zamanında `descriptor.value` özelliğini sarmalar.
 
 ## Parametre düzeyi {#parameter-level}
 
 ### `@Inject(token)` {#injecttoken}
 
-Bu parametre için DI token'ını belirtir. Symbol token'ları ve çoklu token'lar
-için zorunludur; sınıf token'ları için isteğe bağlıdır (yapıcı meta verilerinden
-otomatik algılanır).
+Bu parametre için DI belirtecini (token) belirtir. Sembol belirteçleri ve
+çoklu belirteçler için zorunludur; sınıf belirteçleri için isteğe bağlıdır
+(yapıcı üstverisinden otomatik algılanır).
 
 ```typescript
 constructor(
@@ -334,7 +357,7 @@ constructor(
 ### `@Optional()` {#optional}
 
 Bağımlılığı isteğe bağlı hale getirir. Kayıtlı bir sağlayıcı yoksa parametre
-`undefined` değerini alır.
+`undefined` alır.
 
 ```typescript
 constructor(
@@ -344,7 +367,12 @@ constructor(
 
 ### `@InjectAll(token)`, `@InjectMany(token)` {#injectalltoken-injectmanytoken}
 
-Çoklu token'a kayıtlı tüm sağlayıcıları enjekte eder.
+Çoklu bir belirtece kayıtlı tüm sağlayıcıları enjekte eder.
+
+### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
+
+`condition(context)` sağlandığında `token` belirtecini koşullu olarak enjekte
+eder; aksi halde `fallback` değerine geri döner.
 
 ### `@Value(path, default?)`, `@InjectEnv(key, default?)`, `@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
@@ -352,10 +380,13 @@ Yapılandırma kaynaklarından enjeksiyon yapar. `@Value` bir yapılandırma ağ
 üzerinden çözümler; `@InjectEnv` `process.env` okur; `@InjectConfig` ise
 `ConfigService` üzerinden okur (bkz. [Yapılandırma](../configuration/overview.md)).
 
+## Özellik düzeyi {#property-level}
+
 ### `@Lazy(tokenFactory)` {#lazytokenfactory}
 
-İlk kullanımda tembel (lazy) olarak çözümlenen bir token enjekte eder. Döngüsel
-bağımlılıkları kırmak için kullanılır.
+Sınıf özelliği üzerinde tembel (lazy) bir getter tanımlayan ve bağımlılığı ilk
+erişimde çözümleyen **özellik dekoratörüdür** (yapıcı parametre dekoratörü
+değildir). Döngüsel bağımlılıkları kırmak için kullanılır.
 
 → [Döngüsel Bağımlılıklar](../di/circular-dependencies.md)
 
@@ -378,31 +409,42 @@ async drain() { /* … */ }
 
 ## Dekoratör sırası {#decorator-order}
 
-Dekoratörleri üst üste yığarken bildirim sırası **en dıştan en içe**, çağrı
-anındaki yürütme sırası ise **içten dışa** doğrudur:
+**Üstveri dekoratörlerini** **sarmalayıcı kesicilerden** ayırt edin:
+
+- `@Public`, `@Auth`, `@RateLimit`, `@Cache` ve `@Validate` yalnızca
+  `Reflect.defineMetadata(...)` çağırır. Bunları herhangi bir sırada üst üste
+  koymak birebir aynı üstveriyi üretir; çağrı anındaki yürütme sırası bildirim
+  sırasına göre değil, Netron'un istek ardışık düzeni (pipeline) tarafından
+  belirlenir.
+- `createMethodInterceptor` ile oluşturulan sarmalayıcı kesiciler (`@Memoize`,
+  `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`, `@Deprecated`)
+  `descriptor.value` özelliğini sarmalar; bu nedenle en dıştaki sarmalayıcı
+  girişte ilk, dönüşte ise son çalışır.
 
 ```typescript
-@Public()                                              //  ← outer
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, runs first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-→ Yığma rehberi için bkz. [Metot Özellikleri](./method-traits.md).
+→ Üst üste dizme yönergeleri için [Metot Nitelikleri](./method-traits.md)
+sayfasına bakın.
 
 ## Anti-kalıplar {#anti-patterns}
 
-- **Private metotları `@Public` ile dekore etmek.** Private metotlar dışarıdan
-  çağrılmak üzere tasarlanmamıştır; bunları RPC üzerinden çağrılabilir yapmak
-  bir güvenlik riskidir.
-- **Satır içi yapılandırma ile dekoratörleri karıştırmak.** `@Public({ auth: …,
-  rateLimit: …, cache: … })` kullanımı `@Public() @Auth(…) @RateLimit(…)
-  @Cache(…)` yığınıyla eşdeğerdir. Proje başına tek bir stil seçin ve ona
-  bağlı kalın.
-- **Örnekler arası önbellekleme için `@Memoize` kullanmak.** Memoisation örnek
-  başınadır. Çağrılar ve istemciler arasında paylaşılan önbellekleme için
-  `@Cache` kullanın.
-- **Yapıcıları (constructor) dekore etmek.** Titan'da yapıcılar üzerindeki
-  dekoratörler hiçbir şey yapmaz — çerçeve yapıcı düzeyindeki değil, sınıf
-  düzeyindeki dekoratörleri okur. Meta verileri sınıfa taşıyın.
+- **Özel (private) metotları `@Public` ile dekore etmek.** Özel metotlar
+  dışarıdan çağrılmak üzere tasarlanmamıştır; bunları RPC üzerinden çağrılabilir
+  hale getirmek bir güvenlik riskidir.
+- **`@omnitron-dev/titan/decorators` içindeki `@RateLimit` veya `@Cache`
+  dekoratörlerinin çalışma zamanı sınırları ya da önbellekleme uygulamasını
+  beklemek.** Bunlar yalnızca Reflect üstverisi yazar; çalışma zamanında
+  uygulama için `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` ve
+  `@omnitron-dev/titan-cache` kullanın.
+- **Örnekler arası önbellekleme için `@Memoize` kullanmak.** Memoizasyon örnek
+  başına yapılır. Çağrılar ve örnekler arasında paylaşılan önbellekleme için
+  `@omnitron-dev/titan-cache` içinden `CacheService` enjekte edin.
+- **Yapıcıları (constructor) dekore etmek.** Yapıcılar üzerindeki dekoratörler
+  Titan'da hiçbir işlev görmez — çatı, yapıcı düzeyi değil sınıf düzeyi
+  dekoratörleri okur. Üstveriyi sınıfa taşıyın.

@@ -3,19 +3,19 @@ sidebar_position: 2
 id: "id/deployment/docker"
 slug: "/id/docs/deployment/docker"
 title: "Panduan Docker Compose"
-description: "Terapkan stack yang diawasi oleh Omnitron sebagai satu file docker-compose."
+description: "Terapkan stack yang diawasi Omnitron dalam satu berkas docker-compose."
 locale: "id"
 canonicalId: "deployment/docker"
-canonicalSha256: "ee450e1374445fe0"
+canonicalSha256: "7fc589029f0a7928"
 ---
 
 # Panduan Docker Compose {#docker-compose}
 
-Jalur tercepat dari `pnpm dev` menuju "berjalan di server".
+Jalur tercepat dari `pnpm dev` hingga "berjalan di server".
 Cocok untuk staging, produksi single-host, lingkungan demo,
-dan paritas pengembangan (dev parity).
+dan paritas pengembangan.
 
-## File compose minimal {#the-minimal-compose-file}
+## Berkas compose minimal {#the-minimal-compose-file}
 
 ```yaml
 # docker-compose.yml
@@ -29,8 +29,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
       REDIS_URL:    redis://redis:6379
-      JWT_SECRET:   ${JWT_SECRET}
-      HOME:         /var/lib/omnitron   # daemon state → $HOME/.omnitron
+      JWT_SECRET:    ${JWT_SECRET}
+      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
@@ -86,23 +86,23 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` menjaga daemon tetap terpasang ke
-foreground kontainer agar kebijakan restart Docker dapat berfungsi.
+`omnitron up --foreground` menjaga daemon tetap terpasang di
+foreground container sehingga kebijakan restart Docker dapat berfungsi.
 
-> **Console UI (port 9800) disajikan oleh kontainer
+> **Console UI (port 9800) dilayani oleh container
 > `omnitron-nginx` terpisah yang diprovisikan oleh daemon melalui
 > Docker API**, bukan oleh proses daemon itu sendiri. Port milik
 > daemon sendiri adalah: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC),
 > `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`).
-> Nginx melakukan proxy `9800 → 9801/9802` melalui `host.docker.internal`. Jika
-> Anda menjalankan daemon di dalam kontainer ini dan ingin daemon mengelola
-> kontainer infra/console pendamping, mount soket Docker
-> (`/var/run/docker.sock`) dan akses daemon melalui host. Sebagai gantinya,
-> banyak penerapan single-container menjalankan daemon dengan
-> `--no-infra` dan memasang nginx mereka sendiri di depan (layanan `nginx`
+> Nginx meneruskan proxy `9800 → 9801/9802` melalui `host.docker.internal`. Jika
+> Anda menjalankan daemon di dalam container ini dan ingin daemon mengelola
+> container infra/console pendamping, mount soket Docker
+> (`/var/run/docker.sock`) dan akses daemon di host. Banyak
+> penerapan single-container justru menjalankan daemon dengan
+> `--no-infra` dan memasang nginx mereka sendiri di depannya (layanan `nginx`
 > di bawah ini).
 
-## Dockerfile {#the-dockerfile}
+## Berkas Dockerfile {#the-dockerfile}
 
 ```dockerfile
 # Dockerfile
@@ -139,34 +139,41 @@ RUN addgroup -S omni && adduser -S omni -G omni && \
     mkdir -p /var/lib/omnitron && chown -R omni:omni /var/lib/omnitron
 USER omni
 
-# Daemon state lives under $HOME/.omnitron — point HOME at the volume.
-ENV NODE_ENV=production HOME=/var/lib/omnitron
+# Point OMNITRON_HOME at the persistent volume (never repurpose login HOME).
+ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
-ENTRYPOINT ['/sbin/tini', '--']
-CMD ['pnpm', 'omnitron', 'up', '--foreground']
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["pnpm", "omnitron", "up", "--foreground"]
 ```
 
 Pilihan utama:
 
-- **Multi-stage**: artefak build ditinggalkan pada tahap builder;
-  image runtime tetap berukuran kecil (~150 MB).
-- **`tini` PID 1**: membersihkan proses zombie dari worker hasil fork;
+- **Multi-stage**: artefak build ditinggalkan di tahap
+  builder; image runtime tetap kecil (~150 MB).
+- **`tini` PID 1**: membersihkan proses zombie dari worker yang di-fork;
   meneruskan sinyal dengan benar ke daemon.
-- **Pengguna non-root**: pengerasan keamanan (hardening) standar.
+- **Pengguna non-root**: pengerasan keamanan standar.
 - **Tanpa `npm install` saat runtime**: image yang dapat diprediksi.
 
-## File `.env` {#env-file}
+## Berkas `.env` {#env-file}
+
+Buat secret acak di shell Anda dan tulis nilai literalnya ke dalam `.env`
+(Docker Compose **tidak** mengeksekusi substitusi shell `$(...)` di dalam berkas `.env`
+— menaruh `$(openssl ...)` di `.env` akan menetapkan string perintah literal tersebut
+sebagai kata sandi Anda):
 
 ```bash
-# .env (gitignored)
-DB_PASS=$(openssl rand -hex 32)
-JWT_SECRET=$(openssl rand -hex 48)
+# Run once in your shell to create a gitignored .env with real random values:
+umask 077
+printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
+  "$(openssl rand -hex 32)" \
+  "$(openssl rand -hex 48)" > .env
 ```
 
 `docker compose` memuat `.env` secara otomatis dari direktori kerja.
-Untuk penerapan nyata, ambil nilai dari secret manager dan suntikkan
-sebagai variabel lingkungan saat kontainer dimulai.
+Untuk penerapan nyata, ambil dari pengelola secret dan injeksikan sebagai
+variabel lingkungan saat container dimulai.
 
 ## Volume {#volumes}
 
@@ -176,10 +183,10 @@ Tiga volume persisten:
 | ------ | ----- | ------- |
 | `pg-data` | `/var/lib/postgresql/data` | Data Postgres |
 | `redis-data` | `/data` | Snapshot Redis |
-| `omnitron-data` | `/var/lib/omnitron` | State daemon (`$HOME/.omnitron`): state SQLite di `data/daemon-state.db`, rahasia (secrets), log |
+| `omnitron-data` | `/var/lib/omnitron` | State daemon (`OMNITRON_HOME`): state SQLite di `data/daemon-state.db`, secret, log |
 
-**Cadangkan `pg-data` secara berkala** — itu adalah satu-satunya volume yang
-kehilangannya berakibat fatal. Sisanya dapat direkonstruksi ulang.
+**Cadangkan `pg-data` secara berkala** — itulah satu-satunya volume yang
+kehilangannya bersifat fatal. Sisanya dapat direkonstruksi kembali.
 
 ```bash
 # Backup
@@ -189,7 +196,7 @@ docker compose exec postgres pg_dumpall -U platform > backup.sql
 docker compose exec app omnitron backup create
 ```
 
-## Build + kirim {#build--ship}
+## Build + rilis {#build--ship}
 
 ```bash
 # Build local:
@@ -205,7 +212,7 @@ ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 
 ## Pemeriksaan kesehatan {#health-checks}
 
-`healthcheck` compose untuk kontainer aplikasi:
+Konfigurasi `healthcheck` compose untuk container aplikasi:
 
 ```yaml
 services:
@@ -218,12 +225,12 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-`omnitron ping` mengembalikan 0 ketika daemon dapat dijangkau.
+`omnitron ping` mengembalikan 0 saat daemon dapat dijangkau.
 
 ## Pencatatan log {#logging}
 
 Log aplikasi dikirim ke stdout (pino JSON); compose meneruskannya ke
-driver logging miliknya:
+driver pencatatan log-nya:
 
 ```yaml
 services:
@@ -236,7 +243,7 @@ services:
 ```
 
 Untuk produksi, kirim ke Loki / Datadog / Cloudwatch melalui
-driver logging docker:
+driver pencatatan log docker:
 
 ```yaml
 services:
@@ -262,12 +269,12 @@ services:
           memory: 512M
 ```
 
-`docker compose up` menghormati pengaturan ini sebagai batas lunak (soft limits); `docker swarm
+`docker compose up` memperlakukannya sebagai batas lunak; `docker swarm
 deploy` memberlakukannya secara ketat.
 
 ## Memperbarui stack {#updating-the-stack}
 
-Pembaruan bergulir (rolling update) tanpa waktu henti pada satu host:
+Pembaruan bergulir tanpa waktu henti pada satu host:
 
 ```bash
 # Pull the new image:
@@ -277,19 +284,19 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Untuk zero-downtime sejati, jalankan daemon di dalam kontainer dengan
-`omnitron reload` alih-alih melakukan restart:
+Untuk tanpa waktu henti sejati, jalankan daemon di dalam container dengan
+`omnitron reload` alih-alih restart:
 
 ```bash
 docker compose exec app omnitron reload
 ```
 
-Cara ini berhasil karena reload memutar ulang worker di dalam daemon yang
-sedang berjalan — tanpa restart kontainer.
+Ini bekerja karena reload mendaur ulang worker di dalam daemon yang sedang
+berjalan — tanpa memulai ulang container.
 
 ## Compose untuk pengembangan {#compose-for-dev}
 
-File `docker-compose.dev.yml` terpisah:
+Berkas `docker-compose.dev.yml` terpisah:
 
 ```yaml
 version: '3.9'
@@ -321,17 +328,17 @@ pnpm dev                                # app runs on host
 
 ## Apa yang tidak disediakan oleh pendekatan ini {#what-this-doesnt-give-you}
 
-- **Multi-host** — untuk itu, gunakan `docker swarm deploy` atau beralih ke
+- **Multi-host** — untuk itu, gunakan `docker swarm deploy` atau berpindah ke
   Kubernetes.
 - **Autoscaling per aplikasi** berdasarkan metrik CPU/memori —
   autoscaler Omnitron bekerja di dalam daemon, bukan pada
-  tingkat kontainer.
+  tingkat container.
 - **TLS / DNS terkelola** — pasang nginx-proxy / Caddy / Traefik
-  di depan, atau gunakan LB terkelola.
+  di depan, atau gunakan load balancer terkelola.
 - **Multi-region** — terapkan per region; koordinasikan melalui DNS atau
   mode klaster Omnitron.
 
-Untuk kebutuhan tersebut, lihat [Kubernetes](./kubernetes.md) atau
+Untuk hal-hal tersebut, lihat [Kubernetes](./kubernetes.md) atau
 [Klaster + Fleet](./../omnitron/cluster.md).
 
 ## Lihat juga {#see-also}

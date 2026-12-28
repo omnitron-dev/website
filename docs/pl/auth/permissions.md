@@ -3,17 +3,19 @@ sidebar_position: 1
 id: "pl/auth/permissions"
 slug: "/pl/docs/auth/permissions"
 title: "Uprawnienia"
-description: "Sprawdź, jak dopasowywane są wzorce uprawnień we wspólnym rdzeniu dostępu oraz gdzie aplikacja musi egzekwować wynik."
+description: "Sprawdź, jak wzorce uprawnień są dopasowywane we wspólnym rdzeniu dostępu oraz gdzie aplikacja musi egzekwować wynik."
 locale: "pl"
 canonicalId: "auth/permissions"
-canonicalSha256: "371150379e38a1c6"
+canonicalSha256: "1daaac829243e36b"
 ---
 
 # Uprawnienia {#permissions}
 
 Dopasowywanie uprawnień jest zaimplementowane we [wspólnym rdzeniu dostępu](./access-policy.md).
-Dekorator `@Auth({ permissions })` w Netronie używa dopasowania **jawnego**. Polityki aplikacji mogą wybrać dopasowanie **hierarchiczne**, które jest domyślnym trybem `access/permissions`.
-Przykłady na tej stronie opisują bramki transportowe i katalogi aplikacji; role operatorskie supervisora pozostają osobną polityką.
+Dekorator `@Auth({ permissions })` w Netronie używa dopasowania **jawnego**. Polityki aplikacji
+mogą wybrać dopasowanie **hierarchiczne** — domyślne dla `access/permissions`.
+Przykłady na tej stronie opisują bramki warstwy transportowej oraz katalogi aplikacji;
+role operatorskie nadzorcy pozostają osobną polityką.
 
 ## Gramatyka {#grammar}
 
@@ -21,14 +23,14 @@ Przykłady na tej stronie opisują bramki transportowe i katalogi aplikacji; rol
 <scope>.<resource>[.<action>][.<sub>]
 ```
 
-| Token       | Przykłady                                 | Uwagi                                            |
-|-------------|-------------------------------------------|--------------------------------------------------|
-| `scope`     | `admin`, `site`, `commerce`, `org`        | Domena najwyższego poziomu                       |
-| `resource`  | `users`, `shops`, `employees`             | Encja wewnątrz zakresu                           |
-| `action`    | `list`, `view`, `create`, `edit`, `delete`| Czasownik opisujący operację na zasobie          |
-| `sub`       | `own`, `assigned`                         | Opcjonalne doprecyzowanie (np. `posts.edit.own`) |
+| Token       | Przykłady                                 | Uwagi                                              |
+|-------------|-------------------------------------------|----------------------------------------------------|
+| `scope`     | `admin`, `site`, `commerce`, `org`        | Domena najwyższego poziomu                         |
+| `resource`  | `users`, `shops`, `employees`             | Encja wewnątrz zakresu                             |
+| `action`    | `list`, `view`, `create`, `edit`, `delete`| Operacja (czasownik) na zasobie                    |
+| `sub`       | `own`, `assigned`                         | Opcjonalne doprecyzowanie (np. `posts.edit.own`)   |
 
-Przykładowe klucze dla rejestru należącego do aplikacji:
+Przykładowe klucze dla rejestru zarządzanego przez aplikację:
 
 ```
 admin.users.list
@@ -42,34 +44,34 @@ org.employees.invite
 
 ## Symbole wieloznaczne {#wildcards}
 
-Przyznanie symbolu wieloznacznego autoryzuje każdy klucz pasujący do prefiksu.
+Nadanie symbolu wieloznacznego autoryzuje każdy klucz pasujący do prefiksu.
 
-| Przyznane            | Autoryzuje                                                                             |
-|----------------------|----------------------------------------------------------------------------------------|
-| `*`                  | Każde uprawnienie w każdym zakresie (zarezerwowane dla roli właściciela)               |
-| `admin.*`            | Każdy klucz zaczynający się od `admin.` (`admin.users.list`, `admin.users.ban`, …)     |
-| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                                               |
+| Nadane               | Autoryzuje                                                                 |
+|----------------------|----------------------------------------------------------------------------|
+| `*`                  | Każde uprawnienie w każdym zakresie (zarezerwowane dla roli właściciela)   |
+| `admin.*`            | Każdy klucz zaczynający się od `admin.` (`admin.users.list`, `admin.users.ban`, …) |
+| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                                   |
 
-Końcowe `.*` jest jawną (i jedyną) formą symbolu wieloznacznego:
-przyznany wpis musi kończyć się na `.*`, aby zadziałało rozwijanie prefiksu. Sam
+Końcowe `.*` to jawna (i jedyna) forma symbolu wieloznacznego: aby zadziałało
+rozwinięcie prefiksu, nadany wpis musi kończyć się na `.*`. Sam
 prefiks bez gwiazdki (`admin.users`) w **trybie jawnym** autoryzuje **wyłącznie**
-dokładny klucz `admin.users` — nie przyznaje niejawnie kluczy znajdujących się
-poniżej niego. Zapisz jawnie `.*`, gdy masz na myśli „wszystko poniżej”.
+dokładny klucz `admin.users` — nie przyznaje niejawnie kluczy
+znajdujących się pod nim. Zapisz jawnie `.*`, gdy masz na myśli „wszystko poniżej”.
 
 ## Kompozycja {#composition}
 
 Metoda wymieniająca dwa uprawnienia w `@Auth({permissions})`
-wymaga domyślnie *obu* z nich:
+domyślnie wymaga *obu* z nich:
 
 ```ts
 @Auth({ permissions: ['admin.orders.view', 'admin.users.view'] })
 ```
 
-Aby uzyskać semantykę *któregokolwiek z nich*, zarejestruj `BuiltInPolicies.requireAnyPermission`
-w `PolicyEngine` i odwołaj się do niego przez wygenerowaną nazwę. Pole
+Aby uzyskać semantykę *jednego z uprawnień*, zarejestruj `BuiltInPolicies.requireAnyPermission`
+w `PolicyEngine` i odwołaj się do niej przez wygenerowaną nazwę. Pole
 `policies` dekoratora `@Auth` przyjmuje **ciągi znaków z nazwami** polityk (lub złożone z nich
 wyrażenie `{ all } / { any }` / `and|or|not`), nigdy
-obiekty polityk przekazane bezpośrednio:
+obiektów polityk przekazywanych bezpośrednio:
 
 ```ts
 // bootstrap
@@ -81,12 +83,12 @@ policyEngine.registerPolicy(
 @Auth({ policies: ['permission:any:admin.orders.view,admin.users.view'] })
 ```
 
-Zobacz [warunki ABAC](./abac-conditions.md), aby poznać bardziej rozbudowaną
-kompozycję (and / or / not, pora dnia, bramki MFA).
+Zobacz [warunki ABAC](./abac-conditions.md), aby poznać bogatsze
+możliwości kompozycji (and / or / not, pora dnia, bramki MFA).
 
 ## Mechanizm dopasowania {#matcher}
 
-Funkcja `permissionMatches(granted, required)` zwraca true, gdy:
+`permissionMatches(granted, required)` zwraca wartość true, gdy:
 
 1. `granted === '*'` (pełny symbol wieloznaczny)
 2. `granted === required` (dokładne dopasowanie)
@@ -101,29 +103,39 @@ permissionMatches('admin.users.list', 'admin.users.ban') // false
 permissionMatches('admin.*', 'site.posts.create')        // false
 ```
 
-Mechanizm dopasowania znajduje się w pakiecie
+Funkcja dopasowująca znajduje się w
 [`@omnitron-dev/titan/netron/auth`](../titan/netron/authentication.md)
-(`netron/auth/utils.ts`). Funkcja `hasPermission(grantedPermissions, required)`
-stosuje go względem zbioru przyznanych uprawnień (zwraca true, gdy dowolny przyznany wpis
-pokrywa `required`). Dekorator `@Auth({ permissions })` wymaga **wszystkich**
-wymienionych uprawnień, z których każde jest rozstrzygane za pomocą tego mechanizmu dopasowania.
+(`netron/auth/utils.ts`). `hasPermission(grantedPermissions, required)`
+stosuje ją wobec zbioru nadanych uprawnień (zwraca wartość true, gdy dowolny nadany wpis
+obejmuje `required`). `@Auth({ permissions })` wymaga **wszystkich**
+wymienionych uprawnień, z których każde jest sprawdzane przez ten mechanizm dopasowania.
 
 ## Zakresy {#scopes}
 
-Domyślnie dostarczane są dwa zakresy; oba współdzielą mechanizm dopasowania,
-strukturę rejestru oraz mechanizm nadpisań — różnią się jedynie
-miejscem przechowywania przyznanego uprawnienia.
+:::caution{title="Wzorzec po stronie aplikacji"}
+Pakiety `@omnitron-dev/access` i `@omnitron-dev/titan` dostarczają mechanizm dopasowania uprawnień
+(`permissionMatches`, `hasPermission`, `isValidPermissionKey`) oraz bramkę
+`@Auth({ permissions, policies })` z Netrona. Dekoratory specyficzne dla zakresów
+(`@RequirePlatformPermission`, `@RequireOrgPermission`), tabele ról oraz
+stałe katalogów (`PLATFORM_PERMISSIONS`) to **wzorce warstwy aplikacji**,
+które definiujesz na bazie tych prymitywów — nie są one gotowymi eksportami pakietów.
+:::
 
-| Zakres      | Przechowywanie                                        | Dekorator                         |
-|-------------|-------------------------------------------------------|-----------------------------------|
-| `platform`  | `users.platformRole` + `users.customPermissions`      | `@RequirePlatformPermission(p)`   |
-| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`        |
+Typowy układ wielodostępny (multi-tenant) definiuje dwa zakresy aplikacji, które współdzielą
+ten sam mechanizm dopasowania, kształt rejestru i mechanizm nadpisań, różniąc się jedynie miejscem
+przechowywania poszczególnych nadań:
 
-Dekorator zakresu organizacji przyjmuje `OrgIdResolver`, dzięki czemu pojedyncze
-uprawnienie dotyczy konkretnej organizacji wyodrębnionej z
-argumentów wywołania:
+| Zakres      | Typowe miejsce zapisu w aplikacji                   | Przykładowy własny dekorator     |
+|-------------|-----------------------------------------------------|----------------------------------|
+| `platform`  | `users.platformRole` + `users.customPermissions`    | `@RequirePlatformPermission(p)`  |
+| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`     |
+
+Implementując w aplikacji dekorator zakresu organizacji, spraw, aby przyjmował
+`OrgIdResolver` — dzięki temu jeden klucz uprawnienia będzie zawężony do organizacji wyodrębnionej
+z argumentów wywołania:
 
 ```ts
+// Example application-defined decorators (not built-in exports):
 @RequireOrgPermission('org.shops.create')                          // default: args[0].organizationId
 @RequireOrgPermission('org.shops.update', { argIndex: 0, field: 'orgId' })
 @RequireOrgPermission('org.disputes.respond', (args) => args[0].dispute.organizationId)
@@ -131,23 +143,26 @@ argumentów wywołania:
 
 ## Walidacja {#validation}
 
-Każdy klucz uprawnienia użyty w definicji roli jest
-walidowany względem rejestru w momencie zapisu:
+Waliduj każdy klucz uprawnienia użyty w mutacji roli aplikacji
+względem katalogu swojej aplikacji, korzystając z `isValidPermissionKey` z pakietu
+`@omnitron-dev/access/permissions`:
 
 ```ts
-isValidPermissionKey('admin.users.ban', PLATFORM_PERMISSIONS) // true
-isValidPermissionKey('admin.users.*',   PLATFORM_PERMISSIONS) // true (wildcard, at least one key under it)
-isValidPermissionKey('admin.users.lban', PLATFORM_PERMISSIONS) // false — typo refused
+import { isValidPermissionKey } from '@omnitron-dev/access/permissions';
+
+isValidPermissionKey('admin.users.ban', APP_PERMISSIONS) // true
+isValidPermissionKey('admin.users.*',   APP_PERMISSIONS) // true (wildcard, at least one key under it)
+isValidPermissionKey('admin.users.lban', APP_PERMISSIONS) // false — typo refused
 ```
 
-`createRole` / `updateRole` odrzucają całą mutację przy każdym
-nieznanym kluczu — rejestr jest źródłem prawdy, a literówki
-nigdy nie trafiają do warstwy persystencji.
+Odrzucaj w serwisie aplikacji całą mutację tworzenia lub aktualizacji roli
+w przypadku dowolnego nieznanego klucza — katalog jest źródłem prawdy, dzięki czemu literówki nigdy
+nie trafią do warstwy utrwalania.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [Nadpisania dla poszczególnych użytkowników](./overrides.md) — addytywne uprawnienia dla
+- [Nadpisania dla pojedynczych użytkowników](./overrides.md) — addytywne nadania dla
   pojedynczego użytkownika bez podnoszenia jego roli.
-- [Warunki ABAC](./abac-conditions.md) — bramki niezwiązane z uprawnieniami
+- [Warunki ABAC](./abac-conditions.md) — bramki nieoparte na uprawnieniach
   (okno czasowe, MFA, IP).
-- [Model mentalny](./mental-model.md) — jak poszczególne warstwy łączą się ze sobą.
+- [Model mentalny](./mental-model.md) — jak łączą się poszczególne warstwy.

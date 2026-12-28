@@ -15,14 +15,16 @@ or registry pattern in Titan.
 ## The basic pattern {#the-basic-pattern}
 
 ```typescript
-import { createToken } from '@omnitron-dev/titan/nexus';
+import { createMultiToken } from '@omnitron-dev/titan/nexus';
+import { Injectable, Module, Service } from '@omnitron-dev/titan';
+import { InjectAll, Public } from '@omnitron-dev/titan/decorators';
 
 interface IValidator {
   name: string;
   validate(input: unknown): boolean;
 }
 
-const VALIDATORS = createToken<IValidator[]>('Validators');
+const VALIDATORS = createMultiToken<IValidator>('Validators');
 
 @Injectable()
 class EmailValidator implements IValidator {
@@ -40,20 +42,25 @@ class PasswordValidator implements IValidator {
   providers: [
     EmailValidator,
     PasswordValidator,
-    { provide: VALIDATORS, useExisting: EmailValidator,    multi: true },
-    { provide: VALIDATORS, useExisting: PasswordValidator, multi: true },
+    { provide: VALIDATORS, useToken: EmailValidator,    multi: true },
+    { provide: VALIDATORS, useToken: PasswordValidator, multi: true },
   ],
   exports: [VALIDATORS],
 })
 class ValidationModule {}
 ```
 
-A consumer injects the array:
+(`useExisting` is also accepted at runtime via `defineExisting` / `@Module`,
+while `ProviderWithToken` types the alias property as `useToken`.)
+
+A consumer injects the array with `@InjectAll` (or `@InjectMany`) from
+`@omnitron-dev/titan/decorators` — **not** `@Inject`, which resolves only the
+first provider:
 
 ```typescript
 @Service('signup@1.0.0')
 class SignupService {
-  constructor(@Inject(VALIDATORS) private readonly validators: IValidator[]) {}
+  constructor(@InjectAll(VALIDATORS) private readonly validators: IValidator[]) {}
 
   @Public()
   async signup(input: unknown) {
@@ -69,10 +76,14 @@ The array contains every provider registered against `VALIDATORS`,
 in the order they were registered. New validators in new modules
 slot in without changing the consumer.
 
-> Titan also ships a dedicated `@InjectAll(token)` decorator
-> (`@omnitron-dev/titan`) that explicitly resolves *all* providers
-> bound to a token into an array — use it when you want the intent to
-> be unambiguous at the injection site.
+> **Use `@InjectAll` / `resolveAll` — not `@Inject` / `resolve`:**
+> `@InjectAll(token)` and `@InjectMany(token)` are exported from
+> `@omnitron-dev/titan/decorators` (not from the `@omnitron-dev/titan` root).
+> Programmatically, call `container.resolveAll(VALIDATORS)` — plain
+> `container.resolve(VALIDATORS)` resolves **only the first** registered
+> provider. When registering programmatically on a non-multi token, pass
+> `{ multi: true }` as the third argument to `container.register(token, provider, { multi: true })`
+> (or create the token with `createMultiToken<T>(name)`).
 
 ## Why this matters {#why-this-matters}
 
@@ -146,7 +157,7 @@ interface IMiddleware {
 
 @Service('orders@1.0.0')
 class OrdersService {
-  constructor(@Inject(MIDDLEWARE) private readonly middleware: IMiddleware[]) {
+  constructor(@InjectAll(MIDDLEWARE) private readonly middleware: IMiddleware[]) {
     this.middleware.sort((a, b) => a.priority - b.priority);
   }
 }
@@ -154,24 +165,24 @@ class OrdersService {
 
 ## Optional empty arrays {#optional-empty-arrays}
 
-If no provider is registered, resolving a multi-token returns an empty
-array — not `undefined`, not throws. This means consumers can write
-code that handles the no-contributor case naturally:
+When no provider is registered against `VALIDATORS`, `container.resolveAll(VALIDATORS)`
+returns an empty array `[]` (whereas `container.resolve(VALIDATORS)` throws
+`DependencyNotFoundError`). Always use `resolveAll` / `@InjectAll` so the
+no-contributor case works cleanly:
 
 ```typescript
-const validators = container.resolve(VALIDATORS);   // [] if nothing registered
-for (const v of validators) v.validate(input);       // loop is a no-op
+const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
+for (const v of validators) v.validate(input);         // loop is a no-op
 ```
 
 ## Mixing multi and single {#mixing-multi-and-single}
 
-A token is either multi or single. You cannot register one provider
-without `multi: true` and another with `multi: true` against the same
-token — the framework will throw at registration time.
-
-If you need the "first one wins" pattern, use a regular single token
-plus `useExisting` to alias to the chosen impl. If you need the "all
-of them" pattern, use multi.
+Registering a `multi: true` provider against a token that already has a single
+registration converts that token's registration into a multi-provider list
+containing both the original provider and the new one (it does not throw).
+Registering a *second* single provider without `multi: true` (and without
+`{ override: true }`) throws `DuplicateRegistrationError`. Keep each token
+consistently either single or multi (`createMultiToken<T>`) to avoid ambiguity.
 
 ## A real example — health indicators {#a-real-example--health-indicators}
 
@@ -182,7 +193,7 @@ module can contribute an indicator without changing the consumer:
 import { Injectable } from '@omnitron-dev/titan';
 import { createToken } from '@omnitron-dev/titan/nexus';
 
-const HEALTH_INDICATOR = createToken<IHealthIndicator[]>('HealthIndicator');
+const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
 
 @Injectable()
 class StripeHealth implements IHealthIndicator {
@@ -192,7 +203,7 @@ class StripeHealth implements IHealthIndicator {
 @Module({
   providers: [
     StripeHealth,
-    { provide: HEALTH_INDICATOR, useExisting: StripeHealth, multi: true },
+    { provide: HEALTH_INDICATOR, useToken: StripeHealth, multi: true },
   ],
   exports: [HEALTH_INDICATOR],
 })
@@ -208,13 +219,14 @@ pattern shown above is the general multi-injection recipe.
 
 ## Anti-patterns {#anti-patterns}
 
-- **Forgetting `multi: true`.** Without it, the second registration
-  overwrites the first. Symptom: only one provider shows up in the
-  array.
-- **Mutating the resolved array.** The container does not defensively
-  copy. Mutating the array mutates the cached resolution. Treat
-  resolved arrays as read-only.
-- **Order-dependent behaviour without explicit ordering.** If your
-  consumer assumes a specific order, encode that order in the
-  providers themselves (`priority` field, sort step) — do not rely
-  on import-order coincidence.
+- **Forgetting `multi: true`.** Without `multi: true` (or `createMultiToken`
+  with explicit `{ multi: true }` on `container.register`), a second
+  registration throws `DuplicateRegistrationError` unless `{ override: true }`
+  is passed.
+- **Using `@Inject` / `container.resolve` on a multi-token.** Both return only
+  the first provider (and `resolve` throws when empty); always use
+  `@InjectAll` (from `@omnitron-dev/titan/decorators`) and `container.resolveAll`.
+- **Order-dependent behaviour without explicit ordering.** `resolveAll` returns
+  a fresh array on each call, ordered by registration. If your consumer assumes
+  a specific order, encode that order in the providers themselves (`priority`
+  field, sort step) — do not rely on import-order coincidence.

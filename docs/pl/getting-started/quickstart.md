@@ -6,7 +6,7 @@ title: "Szybki start"
 description: "Skompiluj usługę Titan, powiąż transport HTTP i wywołaj ją z typowanego klienta."
 locale: "pl"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # Twoja pierwsza usługa {#your-first-service}
@@ -21,7 +21,7 @@ Ten przykład działa bez bazy danych, Dockera ani supervisora.
 
 Klient wysyła żądanie `POST` na `/netron/invoke`. Oba poniższe wywołania dotarły
 do tego samego serwera. Przełącz wersje, aby porównać zarejestrowane odpowiedzi z SDK
-0.4.41. Ta strona nie wysyła żadnych żądań na Twój komputer.
+0.4.42. Ta strona nie wysyła żadnych żądań na Twój komputer.
 
 <RequestTrace hydrate="visible" locale="pl" />
 

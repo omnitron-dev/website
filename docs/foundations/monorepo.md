@@ -49,6 +49,7 @@ The Omnitron source tree at <https://github.com/omnitron-dev/omni>.
   - `msgpack/` — MessagePack serialization
   - `testing/` — Test helpers and runtime adapters
   - `kb/` — Knowledge base tools
+- `tools/` — Internal repository tooling (such as `tools/lint`)
 - `.xec/` — Repository and release commands
 - `pnpm-workspace.yaml` — Workspace and dependency policies
 - `turbo.json` — Task graph and cache configuration
@@ -57,13 +58,14 @@ The Omnitron source tree at <https://github.com/omnitron-dev/omni>.
 
 ## Workspace boundaries {#workspace-boundaries}
 
-`pnpm-workspace.yaml` declares three workspace globs:
+`pnpm-workspace.yaml` declares four workspace globs:
 
 ```yaml
 packages:
   - apps/*
   - apps/omnitron/webapp
   - packages/*
+  - tools/*
 ```
 
 The web console is registered explicitly because it lives inside the

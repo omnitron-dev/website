@@ -2,17 +2,17 @@
 id: "vi/titan/modules/health"
 slug: "/vi/docs/titan/modules/health"
 title: "Mô-đun titan-health"
-description: "Công bố trạng thái liveness và readiness, đồng thời diễn giải kết quả từ các chỉ báo sức khỏe đã cấu hình."
+description: "Công bố trạng thái liveness và readiness, đồng thời diễn giải kết quả của các chỉ báo sức khỏe đã cấu hình."
 locale: "vi"
 canonicalId: "titan/modules/health"
-canonicalSha256: "093c0d088c193e99"
+canonicalSha256: "631fb696437d0195"
 ---
 
 # Mô-đun titan-health {#titan-health}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-health</span>
 
-Hệ thống kiểm tra sức khỏe (health-check) tập trung với các chỉ báo tích hợp sẵn (bộ nhớ, event loop, ổ đĩa, cơ sở dữ liệu, Redis), các probe theo chuẩn Kubernetes (live, ready, full), bộ nhớ đệm TTL, cơ chế thực thi có giới hạn thời gian chờ (timeout) và endpoint Netron RPC để kiểm tra từ xa.
+Hệ thống kiểm tra sức khỏe (health-check) tập trung với các chỉ báo tích hợp sẵn (bộ nhớ, event loop, ổ đĩa, cơ sở dữ liệu, Redis), các probe theo kiểu Kubernetes (live, ready, full), bộ nhớ đệm TTL, cơ chế thực thi có giới hạn thời gian chờ (`timeout`) và một endpoint Netron RPC để kiểm tra từ xa.
 
 ```bash
 pnpm add @omnitron-dev/titan-health
@@ -20,9 +20,9 @@ pnpm add @omnitron-dev/titan-health
 
 ## Khi nào bạn cần dùng {#when-you-need-it}
 
-- **Các probe liveness / readiness của Kubernetes.** Phân biệt giữa "tiến trình đang sống", "sẵn sàng tiếp nhận lưu lượng" và "mọi thành phần phụ thuộc đều hoạt động".
+- **Các probe liveness / readiness của Kubernetes.** Phân biệt giữa "tiến trình còn sống", "sẵn sàng tiếp nhận lưu lượng" và "mọi thành phần phụ thuộc đều đang hoạt động".
 - **Bảng điều khiển cho người vận hành.** Một endpoint duy nhất trả về trạng thái của từng chỉ báo để web console / CLI có thể hiển thị.
-- **Quyết định mức độ sẵn sàng (readiness).** Thăm dò `isReady()` hoặc `check()` và để host hoặc bộ điều phối (orchestrator) hành động dựa trên kết quả. Không có sự kiện `health:changed`.
+- **Quyết định trạng thái sẵn sàng (readiness).** Gọi định kỳ `isReady()` hoặc `check()` và để host hoặc orchestrator của bạn xử lý dựa trên kết quả. Không có sự kiện `health:changed`.
 
 ## Bắt đầu nhanh {#quickstart}
 
@@ -52,11 +52,13 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-Cấu hình bất đồng bộ thông qua `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
+Cấu hình bất đồng bộ thông qua `forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })`
+(lưu ý `enableRpcService` được đánh giá tại thời điểm đăng ký module trước khi `useFactory`
+chạy; `HealthModule` cũng được export như một tên gọi khác của `TitanHealthModule`).
 
-## Tùy chọn `HealthModuleOptions` {#healthmoduleoptions}
+## `HealthModuleOptions` {#healthmoduleoptions}
 
-| Tùy chọn                       | Kiểu                                                                                  | Mặc định      |
+| Tùy chọn                     | Kiểu                                                                                  | Mặc định      |
 | ---------------------------- | ------------------------------------------------------------------------------------- | ------------- |
 | `enableMemoryIndicator`      | `boolean`                                                                             | `true`        |
 | `enableEventLoopIndicator`   | `boolean`                                                                             | `true`        |
@@ -68,12 +70,12 @@ Cấu hình bất đồng bộ thông qua `forRootAsync({ useFactory, inject?, i
 | `timeout`                    | `number` (ms)                                                                         | `5_000`       |
 | `enableCaching`              | `boolean`                                                                             | `false`       |
 | `cacheTtl`                   | `number` (ms)                                                                         | `1_000`       |
-| `enableRpcService`           | `boolean` — công bố Netron RPC                                                        | `true`        |
-| `detailRpcRoles` | Các vai trò không rỗng cho lời gọi Netron chi tiết, khai báo khi đăng ký module | chưa thiết lập |
+| `enableRpcService`           | `boolean` — mở Netron RPC                                                             | `true`        |
+| `detailRpcRoles`             | Danh sách role không rỗng cho các lời gọi Netron chi tiết, khai báo khi đăng ký module | chưa thiết lập |
 | `version`                    | `string`                                                                              | —             |
 | `isGlobal`                   | `boolean`                                                                             | `false`       |
 | `indicators`                 | `Array<new (...args) => IHealthIndicator>` — các lớp chỉ báo tùy chỉnh                | —             |
-| `memoryThresholds`           | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (tỉ lệ 0..1)                      | —             |
+| `memoryThresholds`           | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (tỷ lệ 0..1)                      | —             |
 | `eventLoopThresholds`        | `{ lagDegradedThreshold, lagUnhealthyThreshold }` (ms)                                | —             |
 | `diskThresholds`             | `DiskThresholds`                                                                      | —             |
 | `databaseOptions`            | `DatabaseIndicatorOptions`                                                            | —             |
@@ -95,45 +97,44 @@ class AdminService {
 }
 ```
 
-### Trạng thái sức khỏe tổng hợp {#aggregate-health}
+### Sức khỏe tổng hợp {#aggregate-health}
 
-| Phương thức                     | Giá trị trả về                                   | Trường hợp sử dụng                              |
-| ------------------------------- | ------------------------------------------------ | ----------------------------------------------- |
-| `check()`                       | `Promise<HealthCheckResult>` (báo cáo đầy đủ)    | JSON đầy đủ cho `/healthz`                      |
-| `isHealthy()`                   | `Promise<boolean>`                               | Kiểm tra tổng quát                              |
-| `isAlive()`                     | `Promise<boolean>`                               | Probe **liveness** của Kubernetes               |
-| `isReady()`                     | `Promise<boolean>`                               | Probe **readiness** của Kubernetes              |
-| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | Kiểm tra từng chỉ báo riêng lẻ                  |
-| `getUptime()`                   | `number` (ms)                                    | Chỉ số vận hành                                 |
-| `invalidateCache()`             | `void`                                           | Bắt buộc kiểm tra lại (bỏ qua bộ nhớ đệm TTL)   |
+| Phương thức                     | Giá trị trả về                                   | Trường hợp sử dụng                      |
+| ------------------------------- | ------------------------------------------------ | --------------------------------------- |
+| `check()`                       | `Promise<HealthCheckResult>` (báo cáo đầy đủ)    | JSON đầy đủ cho `/healthz`              |
+| `isHealthy()`                   | `Promise<boolean>`                               | Kiểm tra chung                          |
+| `isAlive()`                     | `Promise<boolean>`                               | Probe **liveness** của Kubernetes       |
+| `isReady()`                     | `Promise<boolean>`                               | Probe **readiness** của Kubernetes      |
+| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | Kiểm tra từng chỉ báo riêng lẻ          |
+| `getUptime()`                   | `number` (ms)                                    | Số liệu vận hành                        |
+| `invalidateCache()`             | `void`                                           | Buộc kiểm tra lại (bỏ qua bộ nhớ đệm TTL) |
 
 ### Bộ đăng ký chỉ báo {#indicator-registry}
 
 | Phương thức                           | Mục đích                                         |
 | ------------------------------------- | ------------------------------------------------ |
-| `registerIndicator(indicator)`        | Thêm một chỉ báo tại thời điểm chạy              |
+| `registerIndicator(indicator)`        | Thêm một chỉ báo tại runtime                     |
 | `unregisterIndicator(name)`           | Gỡ bỏ                                            |
 | `getIndicators()`                     | Tất cả tên đã đăng ký                            |
 | `getIndicator(name)`                  | Tra cứu theo tên                                 |
 | `hasIndicator(name)`                  | Kiểm tra tồn tại                                 |
 | `getIndicatorCount()`                 | Đếm số lượng                                     |
-| `clearIndicators()`                   | Gỡ bỏ tất cả                                     |
+| `clearIndicators()`                   | Xóa tất cả                                       |
 
 ## Các chỉ báo tích hợp sẵn {#built-in-indicators}
 
-| Lớp                            | Thành phần được kiểm tra                                                  |
-| ------------------------------ | ------------------------------------------------------------------------- |
+| Lớp                            | Nội dung kiểm tra                                               |
+| ------------------------------ | --------------------------------------------------------------- |
 | `MemoryHealthIndicator`        | Mức sử dụng heap so với `heapDegradedThreshold` / `heapUnhealthyThreshold` |
-| `EventLoopHealthIndicator`     | Độ trễ event loop (ms)                                                    |
-| `HighResEventLoopIndicator`    | Độ trễ event loop độ phân giải cao (dưới ms)                              |
-| `DiskHealthIndicator`          | Dung lượng đĩa trống                                                      |
-| `DatabaseHealthIndicator`      | Kết nối cơ sở dữ liệu thông qua dạng `execute`/`raw`/`query`              |
-| `RedisHealthIndicator`         | Kết nối Redis thông qua `.ping()`                                         |
-| `CompositeHealthIndicator`     | Kết hợp nhiều chỉ báo theo nguyên tắc trạng thái xấu nhất thắng           |
+| `EventLoopHealthIndicator`     | Độ trễ (lag) của event loop (ms)                                |
+| `DiskHealthIndicator`          | Dung lượng ổ đĩa trống                                          |
+| `DatabaseHealthIndicator`      | Kết nối cơ sở dữ liệu qua giao diện `execute`/`raw`/`query`     |
+| `RedisHealthIndicator`         | Kết nối Redis qua `.ping()`                                     |
+| `CompositeHealthIndicator`     | Kết hợp nhiều chỉ báo theo quy tắc trạng thái xấu nhất thắng    |
 
-## Các chỉ báo tùy chỉnh {#custom-indicators}
+## Chỉ báo tùy chỉnh {#custom-indicators}
 
-Đối với tác vụ kiểm tra có phụ thuộc (dependency), hãy khởi tạo một chỉ báo và đăng ký instance đó:
+Với một kiểm tra có các phụ thuộc, hãy khởi tạo chỉ báo và đăng ký instance đó:
 
 ```typescript
 import { HealthService, type IHealthIndicator, type HealthIndicatorResult }
@@ -157,7 +158,10 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })` và `forFeature([...])` gọi các constructor của chỉ báo mà không truyền tham số; chúng không tự giải quyết các dependency của constructor thông qua DI. Chỉ sử dụng các tùy chọn này cho những chỉ báo không có tham số. Các chỉ báo được export bởi những gói khác, chẳng hạn như thông báo (notifications), cũng phải được đăng ký một cách tường minh.
+`forRoot({ indicators: [...] })` và `forFeature([...])` gọi các hàm tạo (constructor) của chỉ báo
+mà không truyền tham số; chúng không tự giải quyết các phụ thuộc trong constructor thông qua DI.
+Chỉ sử dụng các tùy chọn này cho những chỉ báo không cần tham số. Các chỉ báo được export bởi
+những package khác, chẳng hạn như notifications, cũng phải được đăng ký tường minh.
 
 ## Quy tắc tổng hợp {#aggregation-rule}
 
@@ -174,11 +178,11 @@ flowchart LR
   Agg -- any unhealthy --> U[unhealthy]
 ```
 
-- Tất cả đều `healthy` → `healthy`
-- Có bất kỳ `degraded` nào, không có `unhealthy` → `degraded`
-- Có bất kỳ `unhealthy` nào → `unhealthy`
+- Tất cả `healthy` → `healthy`
+- Có ít nhất một `degraded`, không có `unhealthy` → `degraded`
+- Có ít nhất một `unhealthy` → `unhealthy`
 
-## Các probe Kubernetes — cách kết nối điển hình {#kubernetes-probes--typical-wiring}
+## Các probe Kubernetes — đấu nối điển hình {#kubernetes-probes--typical-wiring}
 
 ```yaml
 livenessProbe:
@@ -192,12 +196,15 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-Ứng dụng phải tự cung cấp các route HTTP này; module không mở bất kỳ HTTP server nào.
-`/healthz` → `isAlive()`; `/readyz` → `isReady()`. Báo cáo JSON chi tiết thường được phục vụ tại `/healthz/full` hoặc thông qua endpoint Netron RPC.
+Ứng dụng phải tự cung cấp các route HTTP này; module không mở HTTP server nào.
+`/healthz` → `isAlive()`; `/readyz` → `isReady()`. Báo cáo JSON chi tiết
+thường được phục vụ tại `/healthz/full` hoặc thông qua endpoint
+Netron RPC.
 
-## Dịch vụ `HealthRpcService` {#healthrpcservice}
+## `HealthRpcService` {#healthrpcservice}
 
-Khi `enableRpcService: true` (mặc định), một dịch vụ Netron sẽ được tự động đăng ký:
+Khi `enableRpcService: true` (mặc định), một dịch vụ Netron sẽ được
+tự động đăng ký:
 
 ```typescript
 const healthSvc = await client.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -207,11 +214,13 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-Truyền `detailRpcRoles: ['viewer', 'operator', 'admin']` vào `forRoot` hoặc trả về từ factory của `forRootAsync` để bảo vệ `check`, `checkIndicator`, `listIndicators`, `uptime` và `isHealthy`. Với chính sách này, các probe ẩn danh `live` và `ready` chỉ chứa trạng thái và dấu thời gian (timestamp). Mỗi lần đăng ký module có chính sách riêng. Khi bỏ qua tùy chọn này, module vẫn giữ nguyên cơ chế chẩn đoán công khai hiện có. Omnitron thiết lập các vai trò đọc ở control-plane một cách tường minh, bao gồm cả danh tính dịch vụ đã xác thực của nó.
+Truyền `detailRpcRoles: ['viewer', 'operator', 'admin']` vào `forRoot` hoặc trả về từ factory của `forRootAsync` để bảo vệ `check`, `checkIndicator`, `listIndicators`, `uptime` và `isHealthy`. Với chính sách này, các probe ẩn danh `live` và `ready` chỉ chứa trạng thái và dấu thời gian (timestamp). Mỗi lần đăng ký module có chính sách riêng. Khi bỏ qua tùy chọn này, module vẫn giữ nguyên cơ chế chẩn đoán công khai hiện có. Omnitron thiết lập tường minh các role đọc của control-plane, bao gồm cả danh tính dịch vụ đã xác thực của nó.
 
 ## Bộ nhớ đệm TTL {#ttl-caching}
 
-Đặt `enableCaching: true` + `cacheTtl: 1000` để tái sử dụng kết quả đã hoàn tất trong một giây. Các lời gọi đồng thời trước khi kết quả đầu tiên hoàn tất sẽ đều tự chạy kiểm tra; không có cơ chế gộp yêu cầu đồng thời (single-flight coalescing). `invalidateCache()` sẽ xóa bỏ kết quả đã hoàn tất.
+Đặt `enableCaching: true` + `cacheTtl: 1000` để tái sử dụng kết quả đã hoàn thành trong một
+giây. Các lời gọi đồng thời trước khi kết quả đầu tiên hoàn thành đều sẽ tự chạy lại quá trình kiểm tra;
+không có cơ chế gộp yêu cầu đồng thời (single-flight coalescing). `invalidateCache()` sẽ xóa kết quả đã lưu.
 
 ## Các token {#tokens}
 
@@ -226,19 +235,26 @@ Truyền `detailRpcRoles: ['viewer', 'operator', 'admin']` vào `forRoot` hoặc
 | `DATABASE_HEALTH_INDICATOR_TOKEN`       |
 | `REDIS_HEALTH_INDICATOR_TOKEN`          |
 
-## Vòng đời {#lifecycle}
+## Vòng đời (Lifecycle) {#lifecycle}
 
-Module trực tiếp quản lý việc thiết lập chỉ báo; bản thân `HealthService` không gắn chặt nghiêm ngặt với vòng đời (lifecycle). Dịch vụ RPC được đăng ký như một phần của quy trình công bố Netron tiêu chuẩn.
+Module quản lý trực tiếp việc thiết lập các chỉ báo; bản thân `HealthService`
+không bị ràng buộc chặt chẽ vào vòng đời. Dịch vụ RPC được đăng ký như một phần
+của cơ chế mở Netron tiêu chuẩn.
 
-## Các mẫu thiết kế cần tránh {#anti-patterns}
+## Các phản mẫu (Anti-patterns) {#anti-patterns}
 
-- **Probe nặng nề.** Các chỉ báo chạy thường xuyên (vài giây một lần). Hãy giữ chúng ở mức ping nhẹ (`SELECT 1`, `PING`, `process.memoryUsage`).
-- **Coi mọi thành phần phụ thuộc đều là thiết yếu.** Một bộ nhớ đệm bị chậm không làm chặn thao tác đọc. Hãy dùng `degraded` cho các trục trặc không nghiêm trọng.
-- **Không có `timeout`.** Một chỉ báo bị treo sẽ làm tắc nghẽn toàn bộ probe. Hãy cấu hình `timeout` ≤ chu kỳ của probe.
-- **Gộp chung liveness và readiness.** Khởi động chậm → liveness thất bại → pod bị khởi động lại trước khi quá trình làm nóng (warming) hoàn tất. Luôn tách biệt hai loại probe này.
+- **Các probe nặng.** Các chỉ báo chạy thường xuyên (vài giây một lần).
+  Hãy giữ chúng ở mức ping nhẹ nhàng (`SELECT 1`, `PING`, `process.memoryUsage`).
+- **Coi mọi thành phần phụ thuộc đều là tối quan trọng.** Một bộ nhớ đệm bị chậm
+  không chặn các thao tác đọc. Hãy dùng `degraded` cho các trục trặc không nghiêm trọng.
+- **Không đặt `timeout`.** Một chỉ báo bị treo sẽ làm tắc nghẽn toàn bộ probe.
+  Hãy cấu hình `timeout` ≤ chu kỳ probe.
+- **Gộp chung liveness và readiness.** Khởi động chậm → liveness thất bại
+  → pod bị khởi động lại trước khi hoàn tất khởi tạo. Luôn tách biệt hai loại probe này.
 
 ## Xem thêm {#see-also}
 
-- [Ứng dụng / Sức khỏe](../application/health.md) — hướng dẫn khái niệm
+- [Application / Health](../application/health.md) — hướng dẫn khái niệm
 - [`titan-database`](./database.mdx) — cung cấp `DatabaseHealthIndicator`
-- [`titan-redis`](./redis.mdx) — `RedisHealthIndicator` của nó bị thay thế bởi phiên bản của module này khi cả hai cùng được nạp
+- [`titan-redis`](./redis.mdx) — `RedisHealthIndicator` của nó sẽ được
+  thay thế bởi phiên bản của module này khi cả hai cùng được tải

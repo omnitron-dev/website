@@ -3,24 +3,26 @@ sidebar_position: 2
 id: "pl/titan/decorators/lifecycle"
 slug: "/pl/docs/titan/decorators/lifecycle"
 title: "Dekoratory cyklu życia"
-description: "PostConstruct, PreDestroy — i kiedy warto wybrać interfejsy."
+description: "PostConstruct, PreDestroy — oraz kiedy lepiej użyć interfejsów."
 locale: "pl"
 canonicalId: "titan/decorators/lifecycle"
-canonicalSha256: "0e22b7c69adee179"
+canonicalSha256: "2d3d86a0072e66b8"
 ---
 
 # Dekoratory cyklu życia {#lifecycle-decorators}
 
 Logikę cyklu życia można zadeklarować na dwa sposoby: implementując
-interfejsy `OnInit` / `OnStart` / `OnStop` / `OnDestroy` albo
-oznaczając metody dekoratorami `@PostConstruct` / `@PreDestroy`.
+interfejsy `OnInit` / `OnDestroy` (eksportowane z `@omnitron-dev/titan` oraz
+`@omnitron-dev/titan/application`) i `OnStart` / `OnStop` (eksportowane z
+`@omnitron-dev/titan/application`, nie z głównego punktu wejścia) albo
+dekorując metody za pomocą `@PostConstruct` / `@PreDestroy`.
 
 Framework traktuje oba podejścia identycznie. Wybierz zgodnie z intencją.
 
 ## `@PostConstruct()` {#postconstruct}
 
-Uruchamia się po utworzeniu instancji przez kontener, w fazie `onInit`
-uporządkowanej według zależności. Odpowiednik implementacji
+Uruchamia się po utworzeniu instancji przez kontener, w uporządkowanej
+według zależności fazie `onInit`. Odpowiednik implementacji
 `OnInit.onInit()`.
 
 ```typescript
@@ -35,12 +37,12 @@ class UsersService {
 }
 ```
 
-Wiele metod `@PostConstruct` w jednej klasie uruchamia się w kolejności
+Wiele metod `@PostConstruct` w jednej klasie wykonuje się w kolejności
 deklaracji.
 
 ## `@PreDestroy()` {#predestroy}
 
-Uruchamia się podczas zamykania aplikacji, w fazie `onDestroy`. Odpowiednik
+Uruchamia się podczas zamykania, w fazie `onDestroy`. Odpowiednik
 implementacji `OnDestroy.onDestroy()`.
 
 ```typescript
@@ -55,38 +57,41 @@ class UsersService {
 }
 ```
 
-Wiele metod `@PreDestroy` w jednej klasie uruchamia się w kolejności deklaracji.
-(Odwrócona jest kolejność zwalniania *pomiędzy instancjami/modułami* —
-komponenty zależne są niszczone przed swoimi zależnościami — a nie wiele
-metod `@PreDestroy` w obrębie jednej klasy.)
+Wiele metod `@PreDestroy` w jednej klasie wykonuje się w kolejności
+deklaracji. (Odwrócona jest kolejność zwalniania zasobów *między instancjami/modułami* —
+komponenty zależne są zamykane przed swoimi zależnościami — a nie
+kolejność wielu metod `@PreDestroy` w ramach jednej klasy.)
 
-## Kiedy warto wybrać formę interfejsu {#when-to-prefer-the-interface-form}
+## Kiedy wybrać formę interfejsu {#when-to-prefer-the-interface-form}
 
-Forma interfejsu (`implements OnInit`) jest zalecana w przypadku:
+Forma interfejsu (`implements OnInit`) jest zalecana w następujących przypadkach:
 
-- **Jednorazowej logiki cyklu życia** — jedna metoda na fazę,
-  z sygnaturą wymuszaną przez system typów.
-- **Publicznego API** — klasa jawnie deklaruje udział w cyklu życia
-  w swojej sygnaturze typu, co czyni to czytelnym dla odbiorców.
-- **Wsparcia narzędzi** — środowiska IDE oraz framework potrafią wykryć
-  interfejs i zaoferować lepsze autouzupełnianie lub szybkie poprawki.
+- **Jednoznaczna logika cyklu życia** — jedna metoda na fazę, z
+  sygnaturą wymuszaną przez system typów.
+- **Publiczne API** — klasa deklaruje udział w cyklu życia w
+  swojej sygnaturze typu, co czyni go jawnym dla czytających kod.
+- **Wsparcie narzędzi** — środowiska IDE i framework potrafią wykryć
+  interfejs oraz zapewnić lepsze autouzupełnianie i szybkie poprawki.
 
 ```typescript
 import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnDestroy {
+class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
   async onInit()    { await this.cache.warm(); }
+  async onStart()   { /* open listeners or background loops */ }
+  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
 ```
 
-## Kiedy warto wybrać dekoratory {#when-to-prefer-decorators}
+## Kiedy wybrać dekoratory {#when-to-prefer-decorators}
 
-Forma dekoratorów przydaje się, gdy:
+Forma z dekoratorami przydaje się, gdy:
 
-- **Występuje wiele metod cyklu życia tego samego rodzaju** — chcesz,
-  aby w fazie `onInit` wydarzyły się dwie osobne rzeczy, rozdzielone dla czytelności:
+- **Wiele metod cyklu życia tego samego rodzaju** — chcesz, aby w fazie
+  `onInit` wykonały się dwie rzeczy, rozdzielone dla czytelności:
 
   ```typescript
   @PostConstruct()
@@ -96,35 +101,35 @@ Forma dekoratorów przydaje się, gdy:
   async loadDictionary() { await this.dict.load(); }
   ```
 
-- **Stosujesz wzorce mixinów** — klasa bazowa chce posiadać zachowanie
-  cyklu życia bez zmuszania podklas do implementowania interfejsu.
+- **Wzorce mixin** — klasa bazowa chce posiadać zachowanie cyklu życia
+  bez zmuszania podklas do implementowania interfejsu.
 
 ## Mapowanie na fazy cyklu życia {#mapping-to-lifecycle-phases}
 
-| Dekorator         | Równoważny interfejs    | Faza        |
+| Dekorator         | Odpowiadający interfejs | Faza        |
 | ----------------- | ----------------------- | ----------- |
 | `@PostConstruct`  | `OnInit.onInit()`       | `onInit`    |
 | —                 | `OnStart.onStart()`     | `onStart`   |
 | —                 | `OnStop.onStop()`       | `onStop`    |
 | `@PreDestroy`     | `OnDestroy.onDestroy()` | `onDestroy` |
 
-Dla faz `onStart` / `onStop` nie ma odpowiednika w postaci dekoratorów,
+Dla `onStart` / `onStop` nie ma odpowiedników w postaci dekoratorów,
 ponieważ rozróżnienie między `onInit`/`onStart` oraz `onStop`/`onDestroy`
-ma istotne znaczenie semantyczne — framework oczekuje świadomego wyboru
-fazy, a interfejs ten wybór wymusza.
+jest istotne semantycznie — framework wymaga świadomego wyboru fazy,
+a interfejs ten wybór wymusza.
 
-W przypadku zadań dla `onStart` / `onStop` zaimplementuj interfejs.
+W przypadku zadań w fazach `onStart` / `onStop` zaimplementuj interfejs.
 
 ## Antywzorce {#anti-patterns}
 
 - **Mieszanie dekoratorów i interfejsów w tej samej klasie.** Dla fazy
-  inicjalizacji oba mechanizmy *nie* sumują się: jeśli klasa posiada
-  jakąkolwiek metodę `@PostConstruct`, kontener uruchamia te metody i **pomija**
-  `onInit()`. Nie zakładaj, że oba zostaną wywołane — wybierz jeden styl na klasę.
+  inicjalizacji oba mechanizmy *nie* sumują się: jeśli klasa ma jakąkolwiek
+  metodę `@PostConstruct`, kontener uruchamia je i **pomija**
+  `onInit()`. Nie polegaj na wywołaniu obu — wybierz jeden styl na klasę.
 - **Dekoratory cyklu życia na metodach prywatnych.** Działają — ale
-  intencja jest niejasna. Logika cyklu życia stanowi część publicznego
+  intencja jest niejasna. Logika cyklu życia jest częścią publicznego
   kontraktu klasy, nawet jeśli sama metoda jest prywatna.
 - **Logika cyklu życia w zwykłych metodach.** Wywołanie `await
   this.warmCache()` z konstruktora lub z odroczonego `setImmediate`
-  omija gwarancje kolejności zapewniane przez framework. Użyj właściwego
-  hooka.
+  omija gwarancje kolejności zapewniane przez framework. Użyj
+  właściwego hooka.

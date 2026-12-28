@@ -2,37 +2,37 @@
 sidebar_position: 1
 id: "de/titan/di/overview"
 slug: "/de/docs/titan/di/overview"
-title: "Dependency Injection (Abhängigkeitsinjektion)"
-description: "Nexus — der IoC-Container, der jedes von Titan verwaltete Objekt besitzt."
+title: "Abhängigkeitsinjektion"
+description: "Nexus – der IoC-Container, der jedes von Titan verwaltete Objekt besitzt."
 locale: "de"
 canonicalId: "titan/di/overview"
-canonicalSha256: "6b9b3f56e80d89dc"
+canonicalSha256: "d4c36f631f53f358"
 ---
 
-# Dependency Injection (Abhängigkeitsinjektion) {#dependency-injection}
+# Abhängigkeitsinjektion {#dependency-injection}
 
 Der DI-Container ist die Single Source of Truth für jedes Objekt in einer
-Titan-Anwendung. Er heißt **Nexus** und wird im Subpfad
+Titan-Anwendung. Er heißt **Nexus** und wird über den Unterpfad
 `@omnitron-dev/titan/nexus` ausgeliefert.
 
 ```typescript
 import { Container, createContainer } from '@omnitron-dev/titan/nexus';
 ```
 
-Diese Seite dient als Einstiegspunkt. Die Details finden Sie in den Referenzen der jeweiligen Unterseiten.
+Diese Seite dient als Einstiegspunkt. Details zur Funktionsweise finden Sie in den jeweiligen Referenzseiten.
 
-## Was ein DI-Container leistet {#what-a-di-container-does}
+## Aufgaben eines DI-Containers {#what-a-di-container-does}
 
 Drei Aufgaben:
 
 1. **Registrierung** — Sie teilen dem Container mit: „Dieses Token verweist auf
    diesen Provider.“
-2. **Auflösung (Resolution)** — Sie fragen den Container nach einem Token; er erstellt
-   (oder gibt die zwischengespeicherte Instanz zurück von) das, was der Provider vorgibt.
-3. **Lebensdauer (Lifetime)** — Der Container entscheidet, wann eine erstellte Instanz
-   wiederverwendet, an einen Scope gebunden oder verworfen (disposed) wird.
+2. **Auflösung** — Sie fordern ein Token beim Container an; dieser erstellt
+   (oder liefert die zwischengespeicherte Instanz für) das, was der Provider vorgibt.
+3. **Lebensdauer** — der Container entscheidet, wann eine erstellte Instanz
+   wiederverwendet, einem Scope zugeordnet oder freigegeben wird.
 
-In einer Titan-Anwendung rufen Sie `container.resolve` fast nie selbst auf.
+In einer Titan-App rufen Sie `container.resolve` fast nie selbst auf.
 Sie deklarieren eine Klasse mit Konstruktor-Abhängigkeiten; der Container
 durchläuft die Konstruktorsignatur, löst jede Abhängigkeit auf und
 injiziert sie.
@@ -74,20 +74,20 @@ flowchart LR
 ```
 
 > Die experimentellen Module für Service Mesh, Distributed Tracing und
-> DevTools-Debugger wurden entfernt (`NEXUS_FEATURES.SERVICE_MESH`,
-> `DISTRIBUTED_TRACING` und `DEVTOOLS` sind alle `false`). Der
-> Export des Abhängigkeitsgraphen und die Lifecycle-Observer bleiben als stabile
-> Diagnosewerkzeuge erhalten — siehe [DevTools](./devtools.md).
+> den DevTools-Debugger wurden entfernt (`NEXUS_FEATURES.SERVICE_MESH`,
+> `DISTRIBUTED_TRACING` und `DEVTOOLS` sind allesamt `false`). Der
+> Export des Abhängigkeitsgraphen sowie die Lifecycle-Observer bleiben
+> als stabile Diagnosefunktionen erhalten — siehe [DevTools](./devtools.md).
 
-- **Multi-Tokens** — Ein einzelnes Token kann mehrere Provider halten
-  (`createMultiToken<T[]>('Validators')`).
-- **Kontextuelle Injection** — `ContextManager` + Strategien
+- **Multi-Tokens** — ein einzelnes Token kann mehrere Provider aufnehmen
+  (`createMultiToken<T>('Validators')`, aufgelöst über `resolveAll` oder `@InjectAll`).
+- **Kontextuelle Injektion** — `ContextManager` + Strategien
   (`RoleBasedStrategy`, `EnvironmentStrategy`, `FeatureFlagStrategy`,
-  `TenantStrategy`) lösen je nach Request / Tenant / Feature-Flag
-  unterschiedliche Provider auf.
+  `TenantStrategy`) lösen je nach Request / Mandant (Tenant) /
+  Feature-Flag unterschiedliche Provider auf.
 - **DI-Middleware** — `RetryMiddleware`, `CachingMiddleware`,
   `LoggingMiddleware`, `RateLimitMiddleware`,
-  `CircuitBreakerMiddleware`, `ValidationMiddleware` und
+  `CircuitBreakerMiddleware`, `ValidationMiddleware`,
   `TransactionMiddleware` umschließen die Auflösung selbst.
 - **Plattformübergreifend** — Node, Bun, Deno, Browser. Runtime-Erkennung
   über `Runtime`, `detectRuntime()`, `isBun()`, `isNode()`, `isDeno()`,
@@ -97,7 +97,7 @@ flowchart LR
   `MemoryObserver`, `PerformanceObserver`).
 
 Sie müssen kein neues mentales Modell erlernen — Nexus ist „DI, wie Sie
-es bereits kennen“ —, aber die weiterführenden Seiten behandeln die Teile,
+es bereits kennen“ — aber die weiterführenden Seiten behandeln die Teile,
 die über die Grundlagen hinausgehen.
 
 ## Ein vollständiges Beispiel {#a-complete-example}
@@ -142,51 +142,51 @@ const users = container.resolve(UsersService);
 users.list();
 ```
 
-In einer Titan-Anwendung schreiben Sie keine `container.register`-Aufrufe —
+In einer Titan-App schreiben Sie keine `container.register`-Aufrufe —
 `@Module`, `@Service` und `@Injectable` werden im Hintergrund in dieselben
 Registrierungen übersetzt.
 
-## Was der Container garantiert {#what-the-container-guarantees}
+## Garantien des Containers {#what-the-container-guarantees}
 
-| Garantie                                      | Erläuterung                                                    |
+| Garantie                                      | Erklärung                                                      |
 | --------------------------------------------- | -------------------------------------------------------------- |
 | **Topologische Auflösung**                    | Abhängigkeiten werden vor den abhängigen Objekten erstellt     |
-| **Zykluserkennung**                           | Wirft zur Auflösungszeit `CircularDependencyError`             |
+| **Zykluserkennung**                           | Wirft zur Auflösungszeit einen `CircularDependencyError`       |
 | **Scope-Korrektheit**                         | Ein `Singleton` gibt jedes Mal dieselbe Instanz zurück         |
-| **Disposal**                                  | `container.dispose()` führt den Lifecycle-Teardown aus         |
-| **Typsicherheit**                             | Tokens sind typisiert; `resolve(LOGGER)` liefert `ILogger`     |
+| **Freigabe (Disposal)**                       | `container.dispose()` führt den Lifecycle-Teardown aus         |
+| **Typsicherheit**                             | Tokens sind typisiert; `resolve(LOGGER)` gibt `ILogger` zurück |
 | **Asynchrone Auflösung**                      | `resolveAsync<T>(token)` für asynchrone Provider               |
 
 ## Bereitgestellte Fehlertypen {#error-types-exposed}
 
 Die Nexus-Fehlerhierarchie (`NexusError` → spezialisierte Unterklassen):
 
-| Fehlerklasse                      | Wann                                              |
-| --------------------------------- | ------------------------------------------------- |
-| `RegistrationError`               | Ungültige Provider-Registrierung                  |
-| `ResolutionError`                 | Allgemeiner Auflösungsfehler                      |
-| `DependencyNotFoundError`         | Provider für Token nicht registriert              |
-| `CircularDependencyError`         | Konstruktorzyklus erkannt                         |
-| `ScopeMismatchError`              | Engerer Scope in weiterem Scope erfasst           |
-| `NotInjectableError`              | Klasse ohne `@Injectable`-Dekorator               |
-| `DuplicateRegistrationError`      | Zwei Provider für dasselbe Einzel-Token           |
-| `InvalidProviderError`            | Fehlerhafte Provider-Definition                   |
-| `InitializationError`             | Fehler bei der Provider-Erstellung                |
-| `AsyncResolutionError`            | Synchrones `resolve()` auf asynchronem Provider   |
-| `ContainerDisposedError`          | Auflösung nach Dispose                            |
-| `DisposalError`                   | Fehler während des Teardowns                      |
-| `NexusAggregateError`             | Mehrere Fehler gebündelt (z. B. paralleles Disposal) |
-| `ModuleError`                     | Konfigurationsfehler auf Modulebene               |
+| Fehlerklasse                      | Wann                                                            |
+| --------------------------------- | --------------------------------------------------------------- |
+| `RegistrationError`               | Ungültige Provider-Registrierung                                |
+| `ResolutionError`                 | Allgemeiner Fehler bei der Auflösung                            |
+| `DependencyNotFoundError`         | Kein Provider für das Token registriert                         |
+| `CircularDependencyError`         | Zyklus im Konstruktor erkannt                                   |
+| `ScopeMismatchError`              | Engerer Scope in einem weiter gefassten Scope erfasst           |
+| `NotInjectableError`              | Der Klasse fehlt der `@Injectable`-Dekorator                    |
+| `DuplicateRegistrationError`      | Zwei Provider für dasselbe Single-Token                         |
+| `InvalidProviderError`            | Fehlerhafte Provider-Definition                                 |
+| `InitializationError`             | Konstruktion des Providers hat eine Ausnahme ausgelöst          |
+| `AsyncResolutionError`            | Synchrones `resolve()` für einen asynchronen Provider           |
+| `ContainerDisposedError`          | Auflösung nach der Freigabe (Dispose)                           |
+| `DisposalError`                   | Fehler während des Teardowns                                    |
+| `NexusAggregateError`             | Mehrere Fehler gebündelt (z. B. bei paralleler Freigabe)        |
+| `ModuleError`                     | Konfigurationsfehler auf Modulebene                             |
 
-## Vertiefende Seiten lesen {#read-the-deep-pages}
+## Weiterführende Seiten {#read-the-deep-pages}
 
-| Thema                                         | Wann zu lesen                                             |
-| --------------------------------------------- | --------------------------------------------------------- |
-| [Provider](./providers.md)                    | Die Provider-Typen und wann welcher verwendet wird        |
-| [Scopes](./scopes.md)                         | Transient / Singleton / Scoped / Request                  |
-| [Tokens](./tokens.md)                         | Class-, Symbol-, Multi-, Lazy-, Async- und optionale Tokens |
-| [Multi-Injection](./multi-injection.md)       | Plugin-Patterns, Middleware-Ketten                        |
-| [Kontextuelle Injection](./contextual-injection.md) | Pro Request / pro Tenant / pro Environment          |
-| [Middleware](./middleware.md)                 | Die Auflösung selbst umschließen                          |
-| [Zirkuläre Abhängigkeiten](./circular-dependencies.md) | Zyklen diagnostizieren und beheben               |
-| [DevTools](./devtools.md)                     | Den Container zur Runtime inspizieren                     |
+| Thema                                         | Wann lesen                                                  |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| [Provider](./providers.md)                    | Die Provider-Typen und wann welcher verwendet wird          |
+| [Scopes](./scopes.md)                         | Transient / Singleton / Scoped / Request                    |
+| [Tokens](./tokens.md)                         | Klassen-, Symbol-, Multi-, Lazy-, Async- und optionale Tokens |
+| [Multi-Injektion](./multi-injection.md)       | Plugin-Muster, Middleware-Ketten                            |
+| [Kontextuelle Injektion](./contextual-injection.md) | Pro Request / pro Mandant (Tenant) / pro Umgebung     |
+| [Middleware](./middleware.md)                 | Die Auflösung selbst umschließen                            |
+| [Zirkuläre Abhängigkeiten](./circular-dependencies.md) | Zyklen diagnostizieren und beheben                 |
+| [DevTools](./devtools.md)                     | Den Container zur Laufzeit inspizieren                      |

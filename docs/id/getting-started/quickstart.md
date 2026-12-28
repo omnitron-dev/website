@@ -6,7 +6,7 @@ title: "Panduan Cepat"
 description: "Kompilasi layanan Titan, kaitkan transport HTTP, dan panggil dari klien bertipe."
 locale: "id"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # Layanan pertama Anda {#your-first-service}
@@ -21,7 +21,7 @@ Contoh ini berjalan tanpa basis data, Docker, maupun supervisor.
 
 Klien mengirim permintaan `POST` ke `/netron/invoke`. Kedua pemanggilan di bawah ini mencapai
 server yang sama. Ganti versi untuk membandingkan balasan yang tercatat dari SDK
-0.4.41. Halaman ini tidak mengirim permintaan apa pun ke mesin Anda.
+0.4.42. Halaman ini tidak mengirim permintaan apa pun ke mesin Anda.
 
 <RequestTrace hydrate="visible" locale="id" />
 

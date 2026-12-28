@@ -6,7 +6,7 @@ title: "1. Каркас проекта"
 description: "Пустая папка → рабочий монорепозиторий → приложение Titan «hello world»."
 locale: "ru"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Шаг 1 — Каркас проекта {#step-1-scaffold}
@@ -36,7 +36,7 @@ pnpm init
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

@@ -6,14 +6,18 @@ title: "Titan frente a Omnitron"
 description: "Titan se ejecuta de forma independiente. Omnitron es una plataforma opcional de nivel superior construida encima."
 locale: "es"
 canonicalId: "foundations/titan-vs-omnitron"
-canonicalSha256: "1447a22a3378a317"
+canonicalSha256: "a3a58e575a3462c3"
 ---
 
 # Titan frente a Omnitron {#titan-vs-omnitron}
 
-Estas son **dos capas distintas**. La mayoría de los proyectos utilizan **Titan por sí solo**: es un framework de backend completo. **Omnitron es opcional**: una plataforma de nivel superior que supervisa, despliega y opera muchas aplicaciones Titan en conjunto.
+Estas son **dos capas distintas**. La mayoría de los proyectos utilizan **Titan
+en solitario**: es un framework de backend completo. **Omnitron es
+opcional**: una plataforma de nivel superior que supervisa, despliega
+y opera muchas aplicaciones de Titan juntas.
 
-Esta página traza la línea con precisión para que sepas qué instalar y qué omitir.
+Esta página traza la línea con precisión para que sepas qué instalar
+y qué omitir.
 
 ## De un vistazo {#at-a-glance}
 
@@ -50,16 +54,21 @@ flowchart TB
 
 **Titan = el entorno de ejecución.** Construye un backend, expón RPC y ejecútalo.
 
-**Omnitron = el operador.** Supervisa múltiples backends y proporciona la interfaz de operador (UI / CLI / agentes).
+**Omnitron = el operador.** Supervisa muchos backends y proporciona
+la interfaz de usuario, la CLI y la superficie para agentes del operador.
 
-## Titan por sí solo (sin Omnitron) {#titan-alone-no-omnitron}
+## Titan en solitario (sin Omnitron) {#titan-alone-no-omnitron}
 
-`@omnitron-dev/titan` es **un framework de backend autónomo**. Puedes construir un servicio completo en producción solo con Titan y los módulos que necesites. Sin daemon, sin entorno de ejecución adicional, sin sobrecarga de operador: únicamente un proceso de Node.
+`@omnitron-dev/titan` es **un framework de backend autónomo**.
+Puedes construir un servicio completo en producción solo con Titan y
+los módulos que necesites. Sin demonio, sin entorno de ejecución adicional, sin sobrecarga
+operativa: simplemente un proceso de Node.
 
 ```typescript
 // my-app/src/main.ts — that's the whole entrypoint
 import { Application, Module, Service } from '@omnitron-dev/titan';
 import { Public } from '@omnitron-dev/titan/decorators';
+import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
 import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
 import { TitanAuthModule }     from '@omnitron-dev/titan-auth';
 
@@ -80,15 +89,18 @@ class UsersService {
 })
 class AppModule {}
 
-const app = await Application.create(AppModule, {
-  netron: { http: { port: 3000 } },
+const app = await Application.create(AppModule);
+app.netron!.registerTransport('http', () => new HttpTransport());
+app.netron!.registerTransportServer('http', {
+  name: 'api',
+  options: { host: '0.0.0.0', port: 3000 },
 });
 
 await app.start();
 process.on('SIGTERM', () => app.stop());
 ```
 
-Ejecutar con:
+Ejecuta con:
 
 ```bash
 node dist/main.js
@@ -96,18 +108,18 @@ node dist/main.js
 
 Obtienes **todo**:
 
-| Funcionalidad | Origen |
-| ------------- | ------ |
-| Inyección de dependencias con decoradores (DI) | núcleo de Titan |
-| **Netron RPC del lado del servidor** con los 4 transportes (HTTP/WS/TCP/Unix) | núcleo de Titan (exportaciones de subrutas: `titan/netron`, `titan/netron/transport/{http,websocket,tcp,unix}`) |
+| Característica | De dónde proviene |
+| -------------- | ----------------- |
+| Inyección de dependencias mediante decoradores | núcleo de Titan |
+| **Netron RPC del lado del servidor** con los 4 transportes (HTTP/WS/TCP/Unix) | núcleo de Titan (exportaciones de subruta: `titan/netron`, `titan/netron/transport/{http,websocket,tcp,unix}`) |
 | Middleware de autenticación del lado del servidor (JWT, contexto RLS, limitación de tasa) | núcleo de Titan (`titan/netron/auth`, `titan/netron/transport/http/middleware`) |
-| Enrutamiento multibackend del lado del servidor | núcleo de Titan (`titan/netron/multi-backend`) |
+| Enrutamiento del lado del servidor multibackend | núcleo de Titan (`titan/netron/multi-backend`) |
 | Sistema de módulos | núcleo de Titan |
 | Hooks de ciclo de vida (`onInit` / `onStart` / `onStop` / `onDestroy`) | núcleo de Titan |
-| Apagado elegante (graceful shutdown) | núcleo de Titan |
+| Apagado elegante | núcleo de Titan |
 | Validación | núcleo de Titan + zod |
 | Errores tipados a través de la red | núcleo de Titan |
-| Registro estructurado (logging) | `LoggerModule` (integrado) |
+| Registro estructurado | `LoggerModule` (integrado) |
 | Configuración validada por esquema | `ConfigModule` (integrado) |
 | Autenticación JWT + JWKS | `titan-auth` |
 | Base de datos + RLS + migraciones | `titan-database` |
@@ -115,72 +127,89 @@ Obtienes **todo**:
 | Cron / intervalos / tiempos de espera | `titan-scheduler` |
 | Sondas de salud para k8s | `titan-health` |
 | Bloqueos distribuidos | `titan-lock` |
-| Limitación de tasa (rate limiting) | `titan-ratelimit` |
+| Limitación de tasa | `titan-ratelimit` |
 | Grupos de workers / gestión de procesos | `titan-pm` |
-| Registro de métricas, historial y exportación opcional en texto | `titan-metrics` |
+| Registro de métricas, historial y exportación de texto opcional | `titan-metrics` |
 | Canales de notificación y contratos de extensión | `titan-notifications` |
 | Descubrimiento de servicios | `titan-discovery` |
 | Bus de eventos en proceso | `titan-events` |
 | Autenticación en navegador entre pestañas | `netron-browser` + `AuthenticationClient` |
 | Hooks de React para RPC | `netron-react` |
-| Sistema de diseño de interfaz (UI) | `prism` |
+| Sistema de diseño de interfaz de usuario | `prism` |
 
-**Esta es una pila completa.** Ejecútala bajo cualquier supervisor de procesos: PM2, systemd, Docker, Kubernetes, Fly, Railway, Render; Titan es simplemente un proceso de Node.
+**Este es un stack completo.** Ejecútalo bajo cualquier supervisor
+de procesos: PM2, systemd, Docker, Kubernetes, Fly, Railway,
+Render; Titan es simplemente un proceso de Node.
 
 ## Qué añade Omnitron {#what-omnitron-adds}
 
-`@omnitron-dev/omnitron` es **una plataforma opcional de nivel superior** que **utiliza Titan internamente** (es en sí misma una aplicación Titan) y **supervisa otras aplicaciones Titan**.
+`@omnitron-dev/omnitron` es **una plataforma opcional de nivel
+superior** que **utiliza Titan internamente** (es en sí misma una aplicación
+de Titan) y **supervisa otras aplicaciones de Titan**.
 
 Añade, **encima de** lo que Titan ya te ofrece:
 
 | Capacidad | Qué hace |
 | --------- | -------- |
-| **Supervisión** | En modo residente, el propietario gestiona las aplicaciones y el guardián supervisa el backend. [Límites de roles](../omnitron/architecture.md#component-map) |
-| **Ciclo de vida multiaplicación** | `omnitron up` inicia una flota de aplicaciones Titan con orden declarativo (`dependsOn`) |
-| **Más de 75 subcomandos CLI** | `omnitron start/stop/restart/reload/logs/metrics/inspect/exec/scale/...` para cualquier aplicación |
-| **Consola web (Omnitron Console)** | UI en React + Vite + Prism: paneles de control, registros, métricas, trazas, vista de flota y MCP en `http://localhost:9800` |
+| **Supervisión** | En modo residente, el propietario gestiona las aplicaciones y el guardián supervisa el backend. [Límites de rol](../omnitron/architecture.md#component-map) |
+| **Ciclo de vida multiaplicación** | `omnitron up` inicia una flota de aplicaciones de Titan con ordenamiento declarativo (`dependsOn`) |
+| **Más de 75 subcomandos de CLI** | `omnitron start/stop/restart/reload/logs/metrics/inspect/exec/scale/...` para cualquier aplicación |
+| **Consola web (Omnitron Console)** | Interfaz de usuario con React + Vite + Prism: paneles, registros, métricas, trazas, vista de flota, MCP, en `http://localhost:9800` |
 | **Más de 20 servicios RPC de gestión** | `OmnitronDaemon`, `OmnitronAuth`, `OmnitronDeploy`, `OmnitronFleet`, `OmnitronSecrets`, `OmnitronBackups`, `OmnitronPipelines`, `OmnitronKubernetes`, `OmnitronLogs`, `OmnitronTraces`, `OmnitronHealth`, `OmnitronAlerts`, `OmnitronNodes`, ... |
-| **Infraestructura declarativa** | `omnitronConfig` por aplicación declara Postgres/Redis/S3/daemons personalizados; el reconciliador aprovisiona mediante Docker (desarrollo) o hooks bare-metal (producción) |
-| **Modelo de Proyecto + Stack** | Múltiples proyectos × múltiples entornos (dev/staging/prod) supervisados en paralelo |
-| **Modo clúster** | Multinodo con elección de líder Raft simplificada + replicación de estado |
-| **Flota (Fleet)** | Inventario de daemons remotos + operaciones entre nodos |
-| **Recarga en caliente en desarrollo** | El observador de archivos recompila + reinicia las aplicaciones al guardar |
-| **Agregación de registros por aplicación** | Rotación, retención y consulta estructurada: `omnitron logs api -f -g error -l warn` |
-| **Estado persistente** | Una versión seleccionada y las detenciones administrativas sobreviven al reinicio del daemon. [Gestión de stacks](../omnitron/cli.md#stack-management) |
+| **Infraestructura declarativa** | `omnitronConfig` por aplicación declara Postgres/Redis/S3/demonios personalizados; el conciliador aprovisiona mediante Docker (desarrollo) o hooks bare-metal (producción) |
+| **Modelo de Proyecto + Stack** | Muchos proyectos × muchos entornos (desarrollo/staging/producción) supervisados en paralelo |
+| **Modo clúster** | Multinodo con elección de líder Raft simplificada y replicación de estado |
+| **Flota** | Inventario de demonios remotos y operaciones entre nodos |
+| **Recarga en caliente en desarrollo** | El observador de archivos recompila y reinicia las aplicaciones al guardar |
+| **Agregación de registros por aplicación** | Rotación, retención, consulta estructurada: `omnitron logs api -f -g error -l warn` |
+| **Estado persistente** | Un lanzamiento seleccionado y las detenciones administrativas sobreviven al reinicio del demonio. [Gestión de stacks](../omnitron/cli.md#stack-management) |
 | **Almacén de secretos cifrado** | `omnitron secret set/get/list/delete` con cifrado en reposo |
 | **Servicio de copias de seguridad** | `omnitron backup create/restore` para bases de datos gestionadas |
-| **Flujos de trabajo de despliegue** | [Previsualizar y verificar una versión](../deployment/index.md#preview-the-change) para un stack registrado |
+| **Flujos de trabajo de despliegue** | [Previsualizar y verificar un lanzamiento](../deployment/index.md#preview-the-change) para un stack registrado |
 | **Pipelines de CI/CD** | Definición y ejecución de pipelines de primera clase |
 | **Integración con Kubernetes** | `omnitron k8s pods/deploy scale` desde la misma CLI |
-| **Inventario de nodos + monitor de salud** | Comprobaciones de salud por SSH y barras de disponibilidad de 90 días |
-| **Servidor MCP para agentes de IA** | `omnitron kb mcp` expone ~40 herramientas tipadas a los agentes |
-| **Base de conocimiento** | Búsqueda híbrida de texto completo y semántica del código fuente |
-| **API gateway** | Gateway opcional basado en OpenResty con modo de mantenimiento en Lua |
-| **Servicios ocultos de Tor** | Exposición opcional `.onion` para superficies de operador |
+| **Inventario de nodos + monitor de salud** | Comprobaciones de salud basadas en SSH y barras de tiempo de actividad de 90 días |
+| **Servidor MCP para agentes de IA** | `omnitron kb mcp` expone 62 herramientas tipadas (51 herramientas del demonio + 11 herramientas de KB) para agentes |
+| **Base de conocimiento** | Búsqueda híbrida de texto completo y semántica del código base |
+| **Puerta de enlace API** | Puerta de enlace OpenResty opcional con modo de mantenimiento en Lua |
+| **Servicios ocultos de Tor** | Exposición `.onion` opcional para superficies del operador |
 
-No es «Titan con extras»: es una plataforma independiente que simplemente *utiliza* Titan como sustrato de ejecución.
+No es "Titan con extras": es una plataforma independiente que
+casualmente *usa* Titan como su sustrato de ejecución.
 
 ## Cuándo necesitas Omnitron {#when-you-need-omnitron}
 
-Elige Omnitron cuando se cumpla **cualquiera** de estas condiciones:
+Recurre a Omnitron cuando se cumpla **cualquiera** de estas condiciones:
 
-- **≥ 2 aplicaciones Titan** que iniciar, detener e inspeccionar juntas.
-- **Multientorno**: stacks de desarrollo / staging / producción en el mismo host sin orquestación de contenedores.
-- **Flota multinodo**: coordinar aplicaciones entre máquinas desde una única interfaz de operador.
+- **≥ 2 aplicaciones de Titan** para iniciar, detener e inspeccionar juntas.
+- **Multientorno**: stacks de desarrollo / staging / producción en el
+  mismo host sin orquestación de contenedores.
+- **Flota multinodo**: coordinar aplicaciones entre máquinas desde
+  una única superficie de operador.
 - **Consola web**: quieres una interfaz gráfica para operaciones, no solo una CLI.
-- **Infraestructura declarativa**: `omnitronConfig: { database: true, redis: true, s3: true }` y olvídate del aprovisionamiento.
-- **Integración con agentes de IA**: `omnitron kb mcp` para que los agentes operen la plataforma.
-- **RBAC a nivel de operador**: tres roles (viewer / operator / admin) encima de la autenticación de usuarios de tu aplicación.
+- **Infraestructura declarativa**: `omnitronConfig: { database: true,
+  redis: true, s3: true }` y despreocúpate del aprovisionamiento.
+- **Integración con agentes de IA**: `omnitron kb mcp` para que los agentes
+  operen la plataforma.
+- **RBAC a nivel de operador**: tres roles (lector / operador /
+  administrador) sobre la autenticación de usuarios de tu aplicación.
 
 ## Cuándo no lo necesitas {#when-you-dont}
 
 Omnitron es **excesivo** para:
 
-- **Una sola aplicación Titan** ejecutándose en una única máquina: `node dist/main.js` es suficiente.
-- **Entornos ya contenedorizados**: si Docker Compose / Kubernetes / Fly es tu supervisor, la supervisión de Omnitron se solapa. Ejecuta las aplicaciones Titan directamente en contenedores.
-- **Edge / serverless**: Cloudflare Workers, Deno Deploy, AWS Lambda. El daemon de Omnitron asume Node + sockets Unix; no encaja en estos entornos de ejecución.
-- **Microservicio de propósito único**: un equipo, un servicio, un despliegue. La sobrecarga de la plataforma no compensa.
-- **Proyectos más pequeños (≤ 2 aplicaciones, un solo equipo)**: Titan más tu gestor de procesos preferido resulta más sencillo.
+- **Una sola aplicación de Titan** ejecutándose en una máquina: `node dist/main.js`
+  es suficiente.
+- **Ya contenerizado**: si Docker Compose / Kubernetes /
+  Fly es tu supervisor, la supervisión de Omnitron se solapa. Ejecuta
+  las aplicaciones de Titan directamente en contenedores.
+- **Edge / serverless**: Cloudflare Workers, Deno Deploy,
+  AWS Lambda. El demonio de Omnitron asume Node y sockets Unix;
+  no encaja con estos entornos de ejecución.
+- **Microservicio de un solo propósito**: un equipo, un servicio, un
+  despliegue. La sobrecarga del framework no compensa.
+- **Proyectos más pequeños (≤ 2 aplicaciones, un solo equipo)**: Titan más tu
+  gestor de procesos preferido es más sencillo.
 
 ## Rutas de migración {#migration-paths}
 
@@ -194,7 +223,8 @@ node dist/main.js
 
 ### Añadir Omnitron más adelante {#add-omnitron-later}
 
-La misma aplicación Titan **se ejecuta sin cambios** bajo Omnitron. Solo tienes que añadir la configuración del ecosistema:
+La misma aplicación de Titan **se ejecuta sin cambios** bajo Omnitron. Solo
+añade la configuración del ecosistema:
 
 ```typescript
 // omnitron.config.ts (new file at repo root)
@@ -232,67 +262,74 @@ Ejecuta:
 omnitron up                      # starts daemon + api
 ```
 
-El código fuente de la aplicación Titan —`@Service`, `@Module`, `@Public`, la lógica de negocio y los módulos— **no cambia**. Funcionan los mismos endpoints de Netron; los clientes siguen funcionando sin modificaciones.
+El código fuente de la aplicación de Titan (`@Service`, `@Module`, `@Public`,
+lógica de negocio, módulos) **no cambia**. Los mismos endpoints de Netron
+siguen funcionando; los clientes continúan operando sin modificaciones.
 
-### Prescindir de Omnitron más adelante {#drop-omnitron-later}
+### Dejar Omnitron más adelante {#drop-omnitron-later}
 
-Igual de sencillo en sentido inverso: sustituye `omnitron up` por `node dist/main.js` (usando el arranque original al estilo `main.ts`) o por tu orquestador de contenedores. Titan sigue funcionando.
+Igual de fácil a la inversa: reemplaza `omnitron up` por `node
+dist/main.js` (usando el arranque original estilo `main.ts`) o por
+tu orquestador de contenedores. Titan sigue ejecutándose.
 
-## Comparativa de costos {#cost-comparison}
+## Comparación de costos {#cost-comparison}
 
-| Aspecto | Titan por sí solo | Titan + Omnitron |
-| ------- | ----------------- | ---------------- |
-| Tamaño en tiempo de ejecución | ~5–15 MB residentes por aplicación | + daemon ~50 MB |
-| Tiempo de arranque | Segundos (depende de los módulos) | + daemon ~1–2 s |
-| Curva de aprendizaje del operador | Leer la documentación de Titan | Leer Titan + la CLI de Omnitron |
-| Superficie de operaciones | Gestor de procesos + alojamiento de BD/Redis | Daemon + UI de operaciones |
+| Aspecto | Titan en solitario | Titan + Omnitron |
+| ------- | ------------------ | ---------------- |
+| Tamaño del paquete en tiempo de ejecución | ~5–15 MB residentes por aplicación | + demonio ~50 MB |
+| Tiempo de arranque | Segundos (depende de los módulos) | + demonio ~1–2 s |
+| Curva de aprendizaje del operador | Leer la documentación de Titan | Leer Titan + CLI de Omnitron |
+| Superficie de operaciones | Gestor de procesos + alojamiento de BD/Redis | Demonio + interfaz de operaciones |
 | Recarga en caliente en desarrollo | `tsx watch` / `nodemon` | Integrado en `omnitron up` |
-| Agregación de registros | stdout → recolector de registros | Búfer circular integrado + rotación |
+| Agregación de registros | stdout → recopilador de registros | Búfer circular y rotación integrados |
 | Supervisión multiaplicación | Tu orquestador de contenedores | Integrada |
-| Gestión de configuración | `omnitron.config.ts` no es necesario | `omnitron.config.ts` declara el ecosistema |
+| Gestión de configuración | No se necesita `omnitron.config.ts` | `omnitron.config.ts` declara el ecosistema |
 
 ## Qué cubre la documentación para cada uno {#what-the-docs-cover-for-each}
 
 | Sección | Capa |
 | ------- | ---- |
 | [Descripción general de Titan](../titan/overview.md) | Núcleo de Titan |
-| [Módulos de Titan](../titan/modules) | Los paquetes oficiales de módulos: todos utilizables sin Omnitron |
-| [Frontend / Netron](../frontend/netron) | Lado del navegador; funciona tanto si el backend usa Titan por sí solo como si está supervisado por Omnitron |
+| [Módulos de Titan](../titan/modules) | Los paquetes de módulos oficiales: todos utilizables sin Omnitron |
+| [Frontend / Netron](../frontend/netron) | Lado del navegador; funciona tanto si el backend es Titan en solitario como supervisado por Omnitron |
 | [Descripción general de Omnitron](../omnitron/overview.md) | Específico de Omnitron |
 | [CLI de Omnitron](../omnitron/cli.md) | Los más de 75 comandos: solo relevantes si usas Omnitron |
-| [Guías de despliegue](../deployment) | Ambas capas: rutas de instalación para Titan por sí solo y supervisado por Omnitron |
+| [Guías de despliegue](../deployment) | Ambas capas: rutas de instalación para Titan en solitario y supervisado por Omnitron |
 | [Tutorial](../tutorial) | Construye con Titan; el último paso añade Docker (sin Omnitron) |
 
 ## Cifras reales {#real-numbers}
 
-Un proyecto pequeño (una aplicación Titan, una única instancia de Postgres, dos rutas HTTP):
+Un proyecto pequeño (una aplicación de Titan, un único Postgres, dos
+rutas HTTP):
 
 | Configuración | RAM | Tiempo de arranque | Líneas de configuración |
 | ------------- | --- | ------------------ | ----------------------- |
-| Titan por sí solo, `node dist/main.js` | ~80 MB | 1.5 s | ~15 líneas (`main.ts`) |
-| Titan + daemon de Omnitron | ~130 MB (80 + 50 del daemon) | 2.5 s | + 20 líneas (`omnitron.config.ts` + `bootstrap.ts`) |
+| Titan en solitario, `node dist/main.js` | ~80 MB | 1.5 s | ~15 líneas (`main.ts`) |
+| Titan + demonio de Omnitron | ~130 MB (80 + 50 del demonio) | 2.5 s | + 20 líneas (`omnitron.config.ts` + `bootstrap.ts`) |
 
-Para 1 aplicación: la proporción es mala. Para 5 aplicaciones: el mismo daemon, ~150 MB en total frente a 5 × 80 = 400 MB si se duplicara la supervisión de cada aplicación.
+Para 1 aplicación: la proporción no es favorable. Para 5 aplicaciones: el mismo demonio, ~150 MB
+en total frente a 5 × 80 = 400 MB si la supervisión de cada aplicación estuviera
+duplicada.
 
 ## En resumen {#tldr}
 
 **Titan es el framework. Probablemente lo necesitas.**
 
-**Omnitron es la plataforma. Probablemente no la necesitas... hasta que la necesitas.**
+**Omnitron es la plataforma. Probablemente no la necesitas, hasta que sí la necesitas.**
 
-| Tienes… | Usa |
-| ------- | --- |
-| Una aplicación Titan | Titan por sí solo + tu gestor de procesos |
-| 2–5 aplicaciones Titan en un repositorio | Titan + (PM2 o Docker Compose u Omnitron) |
+| Qué tienes… | Usa |
+| ----------- | --- |
+| Una aplicación de Titan | Titan en solitario + tu gestor de procesos |
+| 2–5 aplicaciones de Titan en un repositorio | Titan + (PM2 o Docker Compose u Omnitron) |
 | Multientorno / multinodo | Omnitron |
-| Necesitas UI de operaciones + CLI + MCP para agentes | Omnitron |
-| Edge / serverless | Titan por sí solo (Omnitron no encaja) |
-| La mayor escala posible | Titan + Kubernetes (Omnitron opcional dentro de k8s) |
+| Necesitas interfaz de operaciones + CLI + MCP para agentes | Omnitron |
+| Edge / serverless | Titan en solitario (Omnitron no encaja) |
+| La mayor escala posible | Titan + Kubernetes (Omnitron es opcional dentro de k8s) |
 
 ## Véase también {#see-also}
 
 - [Arquitectura](./architecture.md) — cómo se compone Titan
 - [Principios](./principles.md) — las reglas detrás de ambas capas
-- [Comparativa](../comparison.md) — cómo se compara todo el stack con las alternativas
-- [Descripción general de Omnitron](../omnitron/overview.md) — si ya has decidido que quieres Omnitron
+- [Comparación](../comparison.md) — cómo se compara todo el stack frente a alternativas
+- [Descripción general de Omnitron](../omnitron/overview.md) — si ya decidiste que quieres Omnitron
 - [Despliegue](../deployment) — cómo desplegar de cualquiera de las dos formas

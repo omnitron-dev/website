@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "id/deployment/kubernetes"
 slug: "/id/docs/deployment/kubernetes"
-title: "Penerapan Kubernetes"
-description: "Pola deployment Kubernetes siap produksi."
+title: "Deployment Kubernetes"
+description: "Pola deployment Kubernetes berstandar produksi."
 locale: "id"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
-# Penerapan Kubernetes {#kubernetes}
+# Kubernetes {#kubernetes}
 
-Untuk produksi berskala besar. Polanya: satu Deployment per aplikasi Titan, satu StatefulSet untuk daemon (beserta state persistennya), serta Postgres + Redis terkelola sebagai kluster terpisah.
+Untuk skala produksi. Polanya: satu Deployment per aplikasi Titan, satu StatefulSet untuk daemon (beserta state persistennya), serta Postgres + Redis terkelola sebagai kluster terpisah.
 
 ## Topologi {#topology}
 
@@ -48,9 +48,9 @@ Di Kubernetes, Anda memiliki dua pola yang valid:
 | Pola | Kapan digunakan |
 | ------- | ---- |
 | **Daemon-per-pod** (Omnitron mengawasi aplikasi di dalam pod) | Kluster kecil; satu atau dua layanan per pod |
-| **K8s-mengawasi-aplikasi** (Omnitron hanya menjadi control plane) | Kluster besar; satu Deployment per aplikasi Titan; daemon Omnitron sebagai StatefulSet terpisah untuk kontrol/inspeksi |
+| **K8s-supervises-apps** (Omnitron hanya bertindak sebagai control plane) | Kluster besar; satu Deployment per aplikasi Titan; daemon Omnitron sebagai StatefulSet terpisah untuk kontrol/inspeksi |
 
-Halaman ini membahas pola ke-2 — default untuk produksi.
+Halaman ini membahas pola 2 — konfigurasi default untuk produksi.
 
 ## Deployment per aplikasi {#per-app-deployment}
 
@@ -122,15 +122,15 @@ spec:
 
 ### Memahami probe {#understand-the-probes}
 
-Contoh di atas menggunakan Netron HTTP `GET /health` untuk ketiga probe. Endpoint ini memeriksa apakah transport sedang online. Jika basis data atau Redis sangat penting untuk melayani trafik, ekspos handler readiness aplikasi melalui `customRoutes` dan arahkan `readinessProbe` ke handler tersebut. Pastikan handler tersebut memeriksa dependensi yang diperlukan dan mengembalikan status HTTP gagal selama dependensi tidak tersedia.
+Contoh di atas menggunakan Netron HTTP `GET /health` untuk ketiga probe. Endpoint ini memeriksa apakah transport sedang online. Jika database atau Redis merupakan komponen penting untuk melayani trafik, ekspos handler kesiapan aplikasi melalui `customRoutes` dan arahkan `readinessProbe` ke handler tersebut. Pastikan handler tersebut memeriksa dependensi yang diperlukan dan mengembalikan status HTTP gagal selama dependensi tersebut belum tersedia.
 
 | Probe | Tentukan apa yang diperiksa |
 | --- | --- |
-| Startup | Beri waktu yang cukup untuk cold start sebelum probe lain mengambil alih |
+| Startup | Berikan waktu yang cukup untuk cold start sebelum probe lain mengambil alih |
 | Liveness | Periksa apakah proses itu sendiri masih dapat melayani permintaan |
-| Readiness | Periksa apakah replika ini dapat menerima trafik normal sekarang |
+| Readiness | Periksa apakah replika ini sudah dapat menerima trafik normal sekarang |
 
-Sesuaikan ukuran grace period terminasi untuk hook `preStop` sekaligus proses shutdown aplikasi. Ukur rollout yang sebenarnya saat ada permintaan yang sedang berjalan (in-flight requests).
+Atur ukuran termination grace period agar mencukupi untuk hook `preStop` maupun proses shutdown aplikasi. Ukur proses rollout yang sesungguhnya saat terdapat in-flight requests.
 
 ## Daemon Omnitron sebagai StatefulSet {#omnitron-daemon-as-statefulset}
 
@@ -161,8 +161,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -190,7 +190,7 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-Daemon **tidak** melayani Console UI secara langsung — tugas itu dijalankan oleh [`webapp` Deployment](#webapp-deployment) yang terpisah (sebuah kontainer nginx yang melakukan proxy ke port `9801`/`9802` milik daemon). Untuk menjangkau RPC daemon secara langsung, operator dapat menjalankan `kubectl port-forward svc/omnitron 9801`; untuk membuka Console, lakukan port-forward ke service `webapp` sebagai gantinya.
+Daemon **tidak** menyajikan UI Console itu sendiri — tugas tersebut ditangani oleh [`webapp` Deployment](#webapp-deployment) yang terpisah (kontainer nginx yang melakukan proxy ke port `9801`/`9802` milik daemon). Untuk menjangkau RPC daemon secara langsung, operator dapat menjalankan `kubectl port-forward svc/omnitron 9801`; untuk membuka Console, lakukan port-forward ke service `webapp` sebagai gantinya.
 
 ## Ingress {#ingress}
 
@@ -220,7 +220,7 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-Dua host — satu untuk API (aplikasi Titan), satu untuk webapp Console ([`webapp` Deployment](#webapp-deployment) yang dilayani nginx, **bukan** daemon).
+Dua host — satu untuk API (aplikasi Titan), dan satu untuk webapp Console ([`webapp` Deployment](#webapp-deployment) yang disajikan oleh nginx, **bukan** daemon).
 
 ## Secrets {#secrets}
 
@@ -238,11 +238,11 @@ stringData:
   jwt-secret:   '<set via secret manager>'
 ```
 
-Opsi produksi:
+Opsi untuk produksi:
 
 - **Sealed Secrets** (Bitnami): commit secret terenkripsi ke git.
-- **External Secrets Operator**: sinkronisasi dari AWS Secrets Manager / GCP Secret Manager / Vault.
-- **Mount pengelola secret tingkat pod** (misalnya, AWS Secrets Store CSI Driver).
+- **External Secrets Operator**: sinkronkan dari AWS Secrets Manager / GCP Secret Manager / Vault.
+- **Mount secret manager tingkat pod** (misalnya, AWS Secrets Store CSI Driver).
 
 ## HorizontalPodAutoscaler {#horizontalpodautoscaler}
 
@@ -266,7 +266,7 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-Autoscaler bawaan `titan-pm` beroperasi pada tingkat worker-pool di dalam satu proses; HPA beroperasi pada tingkat pod. Gunakan keduanya — HPA untuk penskalaan lintas pod, `titan-pm` untuk lintas worker.
+Autoscaler bawaan `titan-pm` beroperasi di tingkat worker-pool di dalam sebuah proses; HPA beroperasi di tingkat pod. Gunakan keduanya — HPA untuk penskalaan lintas pod, `titan-pm` untuk penskalaan lintas worker.
 
 ## PodDisruptionBudget {#poddisruptionbudget}
 
@@ -310,9 +310,9 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Izinkan ingress hanya dari pengontrol ingress nginx; batasi egress ke dalam namespace + DNS.
+Izinkan ingress hanya dari nginx ingress controller; batasi egress hanya ke dalam namespace yang sama + DNS.
 
-## Pembaruan bergulir (rolling updates) {#rolling-updates}
+## Pembaruan bergulir {#rolling-updates}
 
 ```yaml
 spec:
@@ -323,11 +323,11 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` menjaga kapasitas tetap 100% sepanjang proses rollout. `maxSurge: 1` menambahkan satu pod baru, menunggunya hingga ready, lalu menghentikan satu pod lama.
+`maxUnavailable: 0` menjaga kapasitas tetap 100% selama proses rollout. `maxSurge: 1` menambahkan satu pod baru, menunggunya hingga siap, lalu menghentikan satu pod lama.
 
 Untuk aplikasi dengan throughput tinggi, atur `maxSurge: 25%` agar rollout berjalan lebih cepat.
 
-## Migrasi basis data {#database-migrations}
+## Migrasi database {#database-migrations}
 
 Jalankan sebagai initContainer atau Job pra-deploy:
 
@@ -346,16 +346,16 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Pasang sebagai hook pre-install / pre-upgrade di Helm.
+Gunakan `omnitron migrate up --config <file>` secara mandiri untuk Job pra-deploy berbasis kontainer tanpa daemon (`omnitron infra migrate` menargetkan stack daemon yang aktif dengan `--stack` dan `--review`). Pasang sebagai hook pre-install / pre-upgrade Helm.
 
 ## Deployment webapp {#webapp-deployment}
 
-Aset statis di belakang kontainer nginx:
+Aset statis di balik kontainer nginx:
 
 ```yaml
 apiVersion: apps/v1
@@ -373,12 +373,12 @@ spec:
           # Built static; nginx serves it
 ```
 
-Ini mencerminkan apa yang dilakukan `omnitron webapp` pada host tunggal: sebuah kontainer `nginx:alpine` yang menyajikan SPA Console hasil build dari `/usr/share/nginx/html` dan melakukan proxy `/netron/`, `/ws`, `/api/health`, `/api/metrics` ke daemon. Di k8s, arahkan upstream-nya ke Service `omnitron` (`9801` HTTP, `9802` WS), bukan ke `host.docker.internal`.
+Pola ini mencerminkan cara kerja `omnitron webapp` pada satu host: sebuah kontainer `nginx:alpine` yang menyajikan SPA Console hasil build dari `/usr/share/nginx/html` serta melakukan proxy untuk `/netron/`, `/ws`, `/api/health`, dan `/api/metrics` ke daemon. Di k8s, arahkan upstream-nya ke Service `omnitron` (`9801` HTTP, `9802` WS), bukan `host.docker.internal`.
 
 ## Observabilitas {#observability}
 
 - **Log** → stdout → agregator log kluster (Loki / Datadog / ELK).
-- **Metrik** → lakukan scrape pada endpoint Prometheus milik **daemon** di port `9803` (`/metrics`), yang mengagregasi gauge per aplikasi:
+- **Metrik** → scrape endpoint Prometheus milik **daemon** pada port `9803` (`/metrics`), yang menggabungkan gauge per aplikasi:
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -386,30 +386,30 @@ Ini mencerminkan apa yang dilakukan `omnitron webapp` pada host tunggal: sebuah 
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  Port transport HTTP per aplikasi (misalnya `3001`) juga memiliki rute `/metrics`, tetapi rute tersebut mengembalikan **statistik transport JSON dan dibatasi oleh bearer-token** — bukan format teks eksposisi Prometheus, jadi jangan arahkan konfigurasi scrape ke sana. Ikat port metrik daemon ke `0.0.0.0` dan atur bearer token jika Prometheus berjalan di luar host.
-- **Trace** → kolektor OTel sebagai DaemonSet; aplikasi mengekspor data ke sana (melalui `titan-telemetry-relay`).
-- **Peringatan (Alerts)** → `OmnitronAlerts` + PrometheusRules.
+  Port transport HTTP per aplikasi (misalnya `3001`) juga memiliki rute `/metrics`, tetapi rute tersebut mengembalikan **statistik transport JSON dan dilindungi oleh bearer token** — rute ini bukan teks eksposisi Prometheus, jadi jangan arahkan konfigurasi scrape ke sana. Bind port metrik daemon ke `0.0.0.0` dan atur bearer token jika Prometheus berjalan di luar host.
+- **Trace** → kolektor OTel sebagai DaemonSet; aplikasi mengekspor ke sana (melalui `titan-telemetry-relay`).
+- **Peringatan** → `OmnitronAlerts` + PrometheusRules.
 
 ## Pemulihan bencana {#disaster-recovery}
 
-Prioritas cadangan (backup):
+Prioritas pencadangan:
 
 1. **Postgres** — snapshot terkelola + pengarsipan WAL.
-2. **State daemon Omnitron** (PVC `omnitron-data`) — lakukan snapshot secara berkala; keberlangsungan daemon penting untuk riwayat uptime-bar.
-3. **Secrets** — dicadangkan melalui pengelola secret itu sendiri.
+2. **State daemon Omnitron** (PVC `omnitron-data`) — lakukan snapshot secara berkala; kelangsungan daemon penting untuk riwayat uptime-bar.
+3. **Secrets** — dicadangkan melalui secret manager itu sendiri.
 
-Data Postgres adalah satu-satunya kehilangan yang bersifat **katastrofik**. Semua komponen lainnya dapat direkonstruksi.
+Data Postgres adalah satu-satunya kehilangan yang bersifat **katastrofik**. Semua hal lainnya dapat direkonstruksi kembali.
 
 ## Tips penghematan biaya {#cost-savings-tips}
 
 - **Spot / preemptible** untuk worker pool; on-demand untuk daemon.
-- **Memory requests > limits, CPU limits > requests**: memberi ruang napas saat terjadi lonjakan beban sekaligus melakukan bin-packing secara efisien.
+- **Request memori sama dengan limit (jangan pernah lebih besar dari limit), limit CPU di atas request**: menghindari kejutan OOM-kill sambil tetap membiarkan CPU melakukan burst saat bin-packing (Kubernetes menolak Pod yang memiliki `requests.memory` melebihi `limits.memory`).
 - **Satu daemon per kluster**, bukan per aplikasi.
-- **`titan-cache` hanya L1** untuk aplikasi yang padat baca (read-heavy) guna menghindari hop ke Redis.
+- **`titan-cache` L1 saja** untuk aplikasi yang banyak melakukan pembacaan guna menghindari hop ke Redis.
 
 ## Lihat juga {#see-also}
 
-- [Ikhtisar deployment](./index.md)
+- [Ringkasan deployment](./index.md)
 - [PaaS](./paas.md) — untuk setup yang lebih kecil
-- [Kluster + Fleet](./../omnitron/cluster.md) — pola multi-kluster
+- [Kluster + Armada](./../omnitron/cluster.md) — pola multi-kluster
 - [Observabilitas](./../omnitron/observability.md)

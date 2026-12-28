@@ -3,18 +3,18 @@ sidebar_position: 1
 id: "fr/auth/permissions"
 slug: "/fr/docs/auth/permissions"
 title: "Autorisations"
-description: "Vérifiez comment les motifs d'autorisation correspondent dans le noyau d'accès partagé et où une application doit appliquer le résultat."
+description: "Vérifiez comment les motifs d'autorisation sont mis en correspondance dans le noyau d'accès partagé et où une application doit en appliquer le résultat."
 locale: "fr"
 canonicalId: "auth/permissions"
-canonicalSha256: "371150379e38a1c6"
+canonicalSha256: "1daaac829243e36b"
 ---
 
 # Autorisations {#permissions}
 
-La correspondance des autorisations est implémentée dans [le noyau d'accès partagé](./access-policy.md).
-Le décorateur `@Auth({ permissions })` de Netron utilise la correspondance **explicite**. Les politiques d'application
-peuvent choisir la correspondance **hiérarchique**, qui est le comportement par défaut de `access/permissions`.
-Les exemples de cette page décrivent les portes de transport et les catalogues applicatifs ;
+La mise en correspondance des autorisations est implémentée dans [le noyau d'accès partagé](./access-policy.md).
+Le décorateur `@Auth({ permissions })` de Netron utilise une correspondance **explicite**. Les politiques applicatives
+peuvent opter pour une correspondance **hiérarchique**, le comportement par défaut de `access/permissions`.
+Les exemples de cette page décrivent des gardes de transport et des catalogues applicatifs ;
 les rôles d'opérateur du superviseur restent régis par une politique distincte.
 
 ## Grammaire {#grammar}
@@ -23,14 +23,14 @@ les rôles d'opérateur du superviseur restent régis par une politique distinct
 <scope>.<resource>[.<action>][.<sub>]
 ```
 
-| Jeton       | Exemples                                  | Remarques                                            |
-|-------------|-------------------------------------------|------------------------------------------------------|
-| `scope`     | `admin`, `site`, `commerce`, `org`        | Domaine de premier niveau                            |
-| `resource`  | `users`, `shops`, `employees`             | Entité à l'intérieur du domaine                      |
-| `action`    | `list`, `view`, `create`, `edit`, `delete`| Verbe appliqué à la ressource                        |
-| `sub`       | `own`, `assigned`                         | Précision facultative (par ex. `posts.edit.own`)     |
+| Jeton       | Exemples                                  | Remarques                                         |
+|-------------|-------------------------------------------|---------------------------------------------------|
+| `scope`     | `admin`, `site`, `commerce`, `org`        | Domaine de premier niveau                         |
+| `resource`  | `users`, `shops`, `employees`             | Entité à l'intérieur de la portée                 |
+| `action`    | `list`, `view`, `create`, `edit`, `delete`| Verbe appliqué à la ressource                     |
+| `sub`       | `own`, `assigned`                         | Précision facultative (par ex. `posts.edit.own`)  |
 
-Exemples de clés pour un registre appartenant à l'application :
+Exemples de clés pour un registre propre à l'application :
 
 ```
 admin.users.list
@@ -44,35 +44,35 @@ org.employees.invite
 
 ## Caractères génériques {#wildcards}
 
-Accorder un caractère générique autorise chaque clé correspondant au préfixe.
+L'attribution d'un caractère générique autorise chaque clé correspondant au préfixe.
 
-| Accordé              | Autorise                                                                       |
-|----------------------|--------------------------------------------------------------------------------|
-| `*`                  | Toutes les autorisations dans tous les domaines (réservé au rôle propriétaire) |
-| `admin.*`            | Chaque clé commençant par `admin.` (`admin.users.list`, `admin.users.ban`, …)  |
-| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                                       |
+| Autorisation accordée | Autorise                                                                      |
+|-----------------------|-------------------------------------------------------------------------------|
+| `*`                   | Toute autorisation dans chaque portée (réservé au rôle de propriétaire)       |
+| `admin.*`             | Chaque clé commençant par `admin.` (`admin.users.list`, `admin.users.ban`, …) |
+| `admin.users.*`       | `admin.users.list`, `admin.users.ban`, …                                      |
 
-Le suffixe `.*` est la forme explicite (et unique) de caractère générique : l'entrée
-accordée doit se terminer par `.*` pour que l'expansion de préfixe s'applique. Un
-préfixe nu sans astérisque (`admin.users`) en **mode explicite** autorise **uniquement**
+Le suffixe `.*` constitue la forme explicite (et unique) de caractère générique :
+l'entrée accordée doit se terminer par `.*` pour que l'expansion de préfixe s'applique. Un
+préfixe nu sans astérisque (`admin.users`) en **mode explicite** n'autorise **que**
 la clé exacte `admin.users` — il n'accorde pas implicitement les
-clés situées en dessous. Écrivez explicitement `.*` lorsque vous voulez dire « tout ce qui
-se trouve ici ».
+clés situées en dessous. Écrivez explicitement `.*` lorsque vous voulez désigner « tout ce qui se trouve
+en dessous ».
 
 ## Composition {#composition}
 
-Une méthode qui liste deux autorisations dans `@Auth({permissions})`
+Une méthode qui énumère deux autorisations dans `@Auth({permissions})`
 exige *les deux* par défaut :
 
 ```ts
 @Auth({ permissions: ['admin.orders.view', 'admin.users.view'] })
 ```
 
-Pour une sémantique « l'une ou l'autre », enregistrez `BuiltInPolicies.requireAnyPermission`
+Pour une sémantique *au choix*, enregistrez `BuiltInPolicies.requireAnyPermission`
 sur le `PolicyEngine` et référencez-la par son nom généré. Le
 champ `policies` de `@Auth` accepte des **chaînes de noms** de politiques (ou une
-expression `{ all } / { any }` / `and|or|not` de celles-ci), jamais des
-objets de politique en ligne :
+expression `{ all } / { any }` / `and|or|not` de celles-ci), jamais
+des objets de politique en ligne :
 
 ```ts
 // bootstrap
@@ -84,8 +84,8 @@ policyEngine.registerPolicy(
 @Auth({ policies: ['permission:any:admin.orders.view,admin.users.view'] })
 ```
 
-Consultez [Conditions ABAC](./abac-conditions.md) pour une composition plus
-riche (and / or / not, plages horaires, contrôles MFA).
+Consultez [les conditions ABAC](./abac-conditions.md) pour une composition
+plus riche (`and` / `or` / `not`, plages horaires, contrôles MFA).
 
 ## Comparateur {#matcher}
 
@@ -104,29 +104,39 @@ permissionMatches('admin.users.list', 'admin.users.ban') // false
 permissionMatches('admin.*', 'site.posts.create')        // false
 ```
 
-Le comparateur se trouve dans
+Le comparateur réside dans
 [`@omnitron-dev/titan/netron/auth`](../titan/netron/authentication.md)
 (`netron/auth/utils.ts`). `hasPermission(grantedPermissions, required)`
-l'applique sur un ensemble accordé (vrai lorsqu'au moins une entrée accordée
-couvre `required`). `@Auth({ permissions })` exige **toutes** les
-autorisations listées, chacune étant résolue via ce comparateur.
+l'applique sur un ensemble d'autorisations accordées (vrai dès qu'une entrée accordée
+couvre `required`). `@Auth({ permissions })` exige **toutes**
+les autorisations listées, chacune étant résolue via ce comparateur.
 
 ## Portées {#scopes}
 
-Deux portées sont fournies prêtes à l'emploi ; toutes deux partagent le comparateur, la
-structure du registre et le mécanisme de dérogation — elles ne diffèrent que par
-l'emplacement où l'autorisation est stockée.
+:::caution{title="Modèle propre à l'application"}
+`@omnitron-dev/access` et `@omnitron-dev/titan` fournissent le comparateur d'autorisations
+(`permissionMatches`, `hasPermission`, `isValidPermissionKey`) ainsi que le
+garde `@Auth({ permissions, policies })` de Netron. Les décorateurs spécifiques à une portée
+(`@RequirePlatformPermission`, `@RequireOrgPermission`), les tables de rôles et les
+constantes de catalogue (`PLATFORM_PERMISSIONS`) sont des **modèles de la couche applicative**
+que vous définissez par-dessus ces primitives — ce ne sont pas des exports préemballés.
+:::
 
-| Portée      | Stockage                                              | Décorateur                        |
-|-------------|-------------------------------------------------------|-----------------------------------|
-| `platform`  | `users.platformRole` + `users.customPermissions`      | `@RequirePlatformPermission(p)`   |
-| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`        |
+Une architecture multi-locataire courante définit deux portées applicatives qui partagent le
+même comparateur, la même forme de registre et le même mécanisme de dérogation, ne différant que par l'emplacement
+où chaque autorisation accordée est stockée :
 
-Le décorateur de portée `org` accepte un `OrgIdResolver` afin qu'une
-autorisation unique s'applique à une organisation spécifique extraite des
-arguments de l'appel :
+| Portée     | Stockage applicatif typique                         | Exemple de décorateur personnalisé |
+|------------|-----------------------------------------------------|------------------------------------|
+| `platform` | `users.platformRole` + `users.customPermissions`    | `@RequirePlatformPermission(p)`    |
+| `org`      | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`       |
+
+Lorsque vous implémentez un décorateur de portée d'organisation dans votre application, faites en sorte qu'il accepte
+un `OrgIdResolver` afin qu'une clé d'autorisation s'applique à une organisation extraite
+des arguments de l'appel :
 
 ```ts
+// Example application-defined decorators (not built-in exports):
 @RequireOrgPermission('org.shops.create')                          // default: args[0].organizationId
 @RequireOrgPermission('org.shops.update', { argIndex: 0, field: 'orgId' })
 @RequireOrgPermission('org.disputes.respond', (args) => args[0].dispute.organizationId)
@@ -134,23 +144,26 @@ arguments de l'appel :
 
 ## Validation {#validation}
 
-Chaque clé d'autorisation référencée dans une définition de rôle est
-validée par rapport au registre au moment de l'écriture :
+Validez chaque clé d'autorisation référencée dans une mutation de rôle applicatif
+par rapport au catalogue de votre application à l'aide de `isValidPermissionKey` issu de
+`@omnitron-dev/access/permissions` :
 
 ```ts
-isValidPermissionKey('admin.users.ban', PLATFORM_PERMISSIONS) // true
-isValidPermissionKey('admin.users.*',   PLATFORM_PERMISSIONS) // true (wildcard, at least one key under it)
-isValidPermissionKey('admin.users.lban', PLATFORM_PERMISSIONS) // false — typo refused
+import { isValidPermissionKey } from '@omnitron-dev/access/permissions';
+
+isValidPermissionKey('admin.users.ban', APP_PERMISSIONS) // true
+isValidPermissionKey('admin.users.*',   APP_PERMISSIONS) // true (wildcard, at least one key under it)
+isValidPermissionKey('admin.users.lban', APP_PERMISSIONS) // false — typo refused
 ```
 
-`createRole` / `updateRole` rejettent l'ensemble de la mutation dès qu'une
-clé est inconnue — le registre fait office de source de vérité et les fautes de frappe
-n'atteignent jamais la couche de persistance.
+Rejetez l'ensemble de la mutation de création ou de mise à jour de rôle dans votre service applicatif
+dès qu'une clé est inconnue — le catalogue fait foi afin qu'aucune faute de frappe
+n'atteigne jamais la persistance.
 
 ## Voir aussi {#see-also}
 
-- [Dérogations par utilisateur](./overrides.md) — attributions additives sur un
-  seul utilisateur sans modifier son rôle.
-- [Conditions ABAC](./abac-conditions.md) — contrôles hors autorisations
+- [Dérogations par utilisateur](./overrides.md) — autorisations additives sur un
+  utilisateur unique sans modifier son rôle.
+- [Conditions ABAC](./abac-conditions.md) — contrôles non liés aux autorisations
   (fenêtre horaire, MFA, IP).
 - [Modèle mental](./mental-model.md) — comment les couches se composent.

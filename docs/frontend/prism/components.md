@@ -442,7 +442,12 @@ import { Card, StatCard } from '@omnitron-dev/prism';
 inherited from `Card` — but it is the *card header*, not the
 stat. A tile given `title` and `total` renders a header with an
 empty stat below it, which is why the wrong pair does not look
-broken at a glance.
+broken at a glance. On narrow containers, `StatCard` uses an inline
+container query (`containerType: 'inline-size'`, `containIntrinsicInlineSize: '12rem'`
+when `icon` is provided): the text column wraps cleanly (`minWidth: 0`,
+`overflowWrap: 'anywhere'`), loading skeletons cap at `maxWidth: '100%'`, and
+the decorative `icon` wrapper (`aria-hidden="true"`) hides automatically below
+`10rem`.
 
 | Prop | Type | Default | Notes |
 | ---- | ---- | ------- | ----- |
@@ -1352,8 +1357,12 @@ can overflow. Use one debounced search field per toolbar.
 
 Date ranges store `<key>From` and `<key>To`; numeric ranges store `<key>Min` and
 `<key>Max`. Updating a date range emits both ends in one `onChange`, preserving
-other filter values. A partial range, including numeric zero, counts as active
-and can be reset. `onReset` lets the host restore its own defaults.
+other filter values. Pass `dateRangeTranslations` and
+`dateRangePickerTranslations` on `<FilterToolbar>` to localize `date-range`
+inputs and calendar popovers; a per-filter `placeholder` on a `date-range`
+entry overrides the shared date-range placeholder. A partial range, including
+numeric zero, counts as active and can be reset. `onReset` lets the host restore
+its own defaults.
 
 ## Layout & utility {#layout--utility}
 

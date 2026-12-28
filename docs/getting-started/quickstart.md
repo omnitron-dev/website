@@ -18,7 +18,7 @@ This example runs without a database, Docker or a supervisor.
 
 The client sends a `POST` to `/netron/invoke`. Both calls below reached
 the same server. Switch versions to compare the recorded replies from SDK
-0.4.41. This page sends no requests to your machine.
+0.4.42. This page sends no requests to your machine.
 
 <RequestTrace hydrate="visible" />
 

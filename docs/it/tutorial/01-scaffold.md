@@ -6,7 +6,7 @@ title: "1. Struttura iniziale"
 description: "Cartella vuota → monorepo funzionante → app Titan \"hello world\"."
 locale: "it"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Passaggio 1 — Struttura iniziale {#step-1-scaffold}
@@ -37,7 +37,7 @@ Modifica il file `package.json` generato:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

@@ -734,7 +734,7 @@ during confirmation, the CLI exits nonzero with `outcome: "unknown"` and does no
 retry automatically; inspect the stack and preview again before taking another
 action.
 
-For a disabled local stack, use `--retained-stop <uuid>` with the current completed `--keep-infrastructure` stop. Omit `--revalidate`. Check every retained container ID, start time and Lua hash. Keep the same commits and stop UUID when adding `--review <digest>`. Applications stay stopped. The gateway receipt does not authorize an SDK or database migration.
+For a disabled local stack, use `--retained-stop <uuid>` with the current completed `--keep-infrastructure` stop (a cold gateway stop where no active infrastructure monitor is running sets `coldGateway: true` in `stack stop --keep-infrastructure --dry-run` and requires independent inventory confirmation plus an explicit `--review <digest>`, recording `retainedGatewaySha256`). `--revalidate` and `--retained-stop` are mutually exclusive, and `--retained-stop` must be a lowercase v4 UUID. Check every retained container ID, start time and Lua hash. Keep the same commits and stop UUID when adding `--review <digest>`. Preview and confirmation report `savedStart: null` and `launch: "separate-review-required"`. Applications stay stopped. The gateway receipt does not authorize an SDK, backup or database migration.
 
 ### Restart with preserved infrastructure {#restart-with-preserved-infrastructure}
 
@@ -928,9 +928,9 @@ Administrators can reset metrics and operational logs separately in the CLI or C
 omnitron telemetry reset --scope metrics --dry-run
 ```
 
-Administrators can preview the size of the selected history with `--dry-run` (the default). `--scope` accepts `metrics`, `logs` or `both`. A reset permanently deletes that history for all applications in the controller’s PostgreSQL database, including synchronized copies. Audit records, files and remote databases remain intact. Queued or new entries may appear after the reset.
+Administrators can preview the size of the selected history with `--dry-run` (the default). `--scope` accepts `metrics`, `logs` or `both`. `--review` and `--receipt` require a lowercase v4 UUID and cannot be combined with each other or with `--dry-run`; duplicate `--scope`, `--review` or `--receipt` flags and excess positional arguments are rejected. A reset permanently deletes that history for all applications in the controller’s PostgreSQL database (`public.metrics_samples` and/or `public.logs`), including synchronized copies. Audit records, sync receipts, log files, backups and remote databases remain intact. Queued or new entries may appear after the reset.
 
-Confirm once with `--review <uuid>` in the same session and scope within two minutes. If the response is lost, check `--receipt <uuid>` with the same scope. Do not repeat the reset.
+Confirm once with `--review <uuid>` in the same session and scope within two minutes. Pre-start validation failures report `outcome: "not-started"`. If the confirmation response is lost, the CLI exits with status `1` and returns `{ scope, outcome: "unknown", receiptCommand }`; inspect `--receipt <uuid>` with the same scope rather than repeating the reset.
 
 ### `omnitron health-check [app]` {#omnitron-health-check-app}
 
@@ -990,7 +990,7 @@ came from, so this table is the same list the output uses:
 | `app` | Managed apps and their sub-processes, and the ports they claim against the ports they answer on |
 | `disk` | Free space on the instance filesystem and Linux RAID or NVMe health. [Inspect a storage alert](./diagnostics.md#host-storage-health). |
 | `infra` | Infrastructure containers, their health, their published ports, and containers detached from the stack |
-| `db` | Reachability, the tables the daemon needs, pending migrations, and a table that is bloated rather than merely large |
+| `db` | Reachability, the tables the daemon needs, pending migrations, and table size/bloat on `public.logs` and `public.metrics_samples` (including oldest-row age and guidance to preview `omnitron telemetry reset --scope <metrics\|logs> --dry-run`) |
 | `build` | Sources newer than their build output, sources never built, and a daemon older than the build it is running |
 | `webapp` | Whether the console is being served and whether its proxy reaches the daemon |
 | `logs` | One message dominating the day's errors; repetition dominating while no single message does; lines stored twice; an operation being retried without limit |

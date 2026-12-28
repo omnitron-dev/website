@@ -6,7 +6,7 @@ title: "Schnellstart"
 description: "Kompilieren Sie einen Titan-Service, binden Sie einen HTTP-Transport an und rufen Sie ihn über einen typisierten Client auf."
 locale: "de"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # Ihr erster Service {#your-first-service}
@@ -21,7 +21,7 @@ Dieses Beispiel läuft ohne Datenbank, Docker oder einen Supervisor.
 
 Der Client sendet eine `POST`-Anfrage an `/netron/invoke`. Beide folgenden Aufrufe
 gingen an denselben Server. Wechseln Sie die Version, um die aufgezeichneten Antworten
-aus SDK 0.4.41 zu vergleichen. Diese Seite sendet keine Anfragen an Ihren Rechner.
+aus SDK 0.4.42 zu vergleichen. Diese Seite sendet keine Anfragen an Ihren Rechner.
 
 <RequestTrace hydrate="visible" locale="de" />
 

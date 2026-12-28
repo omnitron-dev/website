@@ -2,38 +2,38 @@
 sidebar_position: 4
 id: "tr/testing/cross-runtime"
 slug: "/tr/docs/testing/cross-runtime"
-title: "Çalışma zamanları arası test"
+title: "Çapraz çalışma zamanı testleri"
 description: "Node, Bun ve Deno üzerinde değişiklik yapılmadan çalışan tek bir test kaynağı."
 locale: "tr"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "a34142c0fc47c430"
+canonicalSha256: "a08cee54f578b2a4"
 ---
 
-# Çalışma zamanları arası test {#cross-runtime-testing}
+# Çapraz çalışma zamanı testleri {#cross-runtime-testing}
 
 Platformun yardımcı paketleri (`common`, `cuid`, `eventemitter`,
 `msgpack`) ve Titan'ın kendisi üç çalışma zamanını hedefler:
 
-| Çalışma zamanı | Test çalıştırıcı |
-| -------------- | ---------------- |
+| Çalışma zamanı | Test koşucusu |
+| ------- | ----------- |
 | Node 22+ | Vitest |
 | Bun 1.x | `bun test` (vitest uyumlu) |
 | Deno 2.x | `Deno.test` |
 
-Aynı test kaynağı, `@omnitron-dev/testing`'in çalışma zamanı adaptörü
-aracılığıyla yazıldığında bu üçünün hepsinde çalışır.
+Aynı test kaynağı, `@omnitron-dev/testing` paketinin çalışma zamanı
+adaptörü üzerinden yazıldığında her üçünde de çalışır.
 
 ## Neden uğraşmalı {#why-bother}
 
 | Neden | Ne zaman |
-| ----- | -------- |
-| TS özelliklerinde (dekoratörler, top-level await, ESM çözümlemesi) **çalışma zamanı farklılıklarını yakalamak** | Kütüphane geliştiricileri |
-| Yalnızca Node'a özgü varsayımlar olmadan **Bun'a özgü performans yollarını doğrulamak** | Performans açısından kritik kodlar |
-| Örtük dosya/ağ erişimini ortaya çıkarmak için **Deno'nun izin tabanlı modelinde çalıştırmak** | Güvenlik açısından kritik kodlar |
+| --- | ---- |
+| TS özelliklerindeki (dekoratörler, top-level await, ESM çözümleme) **çalışma zamanı sapmalarını yakalamak** | Kütüphane yazarları |
+| Node'a özgü varsayımlar olmadan **Bun'a özgü performans yollarını doğrulamak** | Performans kritik kod |
+| Örtük dosya/ağ erişimini ortaya çıkarmak için **Deno'nun izin modelinde çalıştırmak** | Güvenlik kritik kod |
 
-Uygulama kodu için (yalnızca Node üzerinde çalışan bir Titan uygulaması) tek bir
-çalışma zamanı yeterlidir. Üçü tarafından da tüketilen **kütüphaneler** için ise
-çalışma zamanları arası test katmanı bir güvenlik ağıdır.
+Uygulama kodu için (yalnızca Node üzerinde çalışan bir Titan uygulaması)
+tek bir çalışma zamanı yeterlidir. Her üçü tarafından da tüketilen **kütüphaneler**
+için ise çapraz çalışma zamanı test katmanı güvenlik ağıdır.
 
 ## Adaptör {#the-adapter}
 
@@ -61,8 +61,8 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME`, `'node' | 'bun' | 'deno'` değerlerinden biridir — nadir görülen
-çalışma zamanına özgü doğrulamalar için kullanışlıdır:
+`RUNTIME` değeri `'node' | 'bun' | 'deno'` seçeneklerinden biridir — çalışma
+zamanına özgü nadir doğrulamalar için kullanışlıdır:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -91,7 +91,7 @@ bun test test/cross.test.ts
 deno test --allow-read --allow-write --allow-env test/cross.test.ts
 ```
 
-CI'da üçünü birden çalıştırın:
+CI ortamında üçünü de çalıştırın:
 
 ```yaml
 # .github/workflows/test.yml
@@ -102,22 +102,22 @@ matrix:
     - { runtime: 'deno', cmd: 'deno test --allow-all' }
 ```
 
-Üçünde de geçen bir test taşınabilirdir.
+Her üçünde de geçen bir test taşınabilirdir.
 
 ## Yaygın tuzaklar {#common-pitfalls}
 
-### ESM çözümlemesi {#esm-resolution}
+### ESM çözümleme {#esm-resolution}
 
-Node + Bun + Deno'nun tümü ESM'yi destekler, ancak ince farklılıklar vardır:
+Node + Bun + Deno'nun tümü ESM'yi destekler, ancak ince farklarla:
 
 | Özellik | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
-| `node:` ön eki | zorunlu | isteğe bağlı | zorunlu |
-| `npm:` ön eki | geçersiz | geçersiz | npm için zorunlu |
-| Doğrudan TypeScript | bayrakla (flagged) | evet | evet |
+| `node:` öneki | zorunlu | isteğe bağlı | zorunlu |
+| `npm:` öneki | yok | yok | npm için zorunlu |
+| Doğrudan TypeScript | bayrakla | evet | evet |
 | Top-level await | evet | evet | evet |
 
-Yerleşik modüller için `node:` ön ekli içe aktarmalara bağlı kalın:
+Yerleşik modüller için `node:` önekli içe aktarmalara bağlı kalın:
 
 ```typescript
 import path from 'node:path';        // ✓ all three
@@ -128,14 +128,14 @@ Yalın `'path'` kullanımından kaçının — Node + Bun'da çalışır, Deno'd
 
 ### Dosya sistemi erişimi {#file-system-access}
 
-Deno açıkça `--allow-read` / `--allow-write` gerektirir. Dosya sistemine (FS)
-dokunan testler şunlara ihtiyaç duyar:
+Deno açıkça `--allow-read` / `--allow-write` izni gerektirir. Dosya
+sistemine (FS) dokunan testler şuna ihtiyaç duyar:
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-Veya kapsamı daraltın:
+Veya kapsam belirtin:
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
@@ -157,8 +157,8 @@ Deno, `process.env` okumaları için `--allow-env` gerektirir.
 
 ### Performans API'leri {#performance-apis}
 
-`performance.now()` üçünde de çalışır; `process.hrtime` ise
-yalnızca Node'a özgüdür. Çalışma zamanları arası zamanlama için `performance` kullanın:
+`performance.now()` her üçünde de çalışır; `process.hrtime` yalnızca
+Node'a özgüdür. Çapraz çalışma zamanı zamanlaması için `performance` kullanın:
 
 ```typescript
 const start = performance.now();
@@ -177,23 +177,29 @@ Web Crypto evrensel yoldur.
 
 ## Koşullu atlamalar {#conditional-skips}
 
-Bir test belirli bir çalışma zamanında gerçekten çalışamadığında:
+Deno çalışma zamanı adaptörü `t.test` fonksiyonunu `.skip` veya `.skipIf`
+metotları olmadan düz bir fonksiyon olarak dışa aktarır. Bir test paketini Node,
+Bun ve Deno arasında taşınabilir tutmak için, çalışma zamanına özgü testleri
+kaydetmeden önce veya test gövdesinin içinde `RUNTIME` ile koruma altına alın:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
 
-t.test.skipIf(RUNTIME === 'deno')('uses Node-only API', () => {
-  // ... Node-specific test
-});
+// Portable across Node, Bun, and Deno:
+if (RUNTIME !== 'deno') {
+  t.test('uses Node/Bun-specific API', () => {
+    // ... Node/Bun test
+  });
+}
+
+if (RUNTIME === 'bun') {
+  t.test('Bun-only feature', () => {
+    // ... Bun-specific test
+  });
+}
 ```
 
-Veya:
-
-```typescript
-if (RUNTIME !== 'bun') t.test.skip('Bun-only feature', ...);
-```
-
-**Nedenini** bir yorum satırında belgeleyin. Açıklamasız atlamalar zamanla çürür.
+Bir çalışma zamanının **neden** hariç tutulduğunu bir yorum satırında belgeleyin. Açıklamasız atlamalar zamanla çürür.
 
 ## Paket düzeyinde yapılandırma {#suite-level-configuration}
 
@@ -232,7 +238,7 @@ timeout = 10000
 }
 ```
 
-## Çalışma zamanları arası karşılaştırmalı testler (Benchmarks) {#benchmarks-across-runtimes}
+## Çalışma zamanları arası kıyaslamalar {#benchmarks-across-runtimes}
 
 ```typescript
 import { PerfTimer } from '@omnitron-dev/testing/performance';
@@ -258,41 +264,44 @@ console.log(RUNTIME, {
 });
 ```
 
-Tek bir çalıştırma veya ortalama yerine bir yüzdelik dilimi (percentile) karşılaştırın: tek bir
-zamanlama gecikmesi ortalamayı değiştirir ama medyanı değiştirmez; yüklü bir makinede
-kodu ölçmekle ana makineyi ölçmek arasındaki fark budur. Üç çalışma zamanını da çalıştırıp
-karşılaştırın — Bun genellikle ham JS işlerinde öne geçer; Node ekosistem olgunluğunda kazanır; Deno ise başlangıç süresinde kazanır.
+Tek bir çalıştırma veya ortalama yerine bir yüzdelik dilimi (percentile) karşılaştırın:
+tek bir zamanlama gecikmesi ortalamayı kaydırır ancak medyanı değiştirmez; yük
+altındaki bir makinede bu, kodu ölçmek ile makineyi ölçmek arasındaki farktır.
+Üç çalışma zamanını da çalıştırıp karşılaştırın — Bun genellikle ham JS
+işlerinde; Node ekosistem olgunluğunda; Deno ise başlangıç süresinde öndedir.
 
-## Platformun kendisinin bunu kullandığı yerler {#where-the-platform-itself-uses-this}
+## Platformun kendisi bunu nerede kullanıyor {#where-the-platform-itself-uses-this}
 
-Yardımcı paketlerin (`common`, `cuid`, `eventemitter`,
-`msgpack`) çalışma zamanları arası test paketleri vardır — `test/cross/*.test.ts`
+Yardımcı paketler (`common`, `cuid`, `eventemitter`,
+`msgpack`) çapraz çalışma zamanı test paketlerine sahiptir — `test/cross/*.test.ts`
 dosyaları üç CI matrisinin tümünde çalışır.
 
-Titan + Omnitron yalnızca Node'u hedefler (Bun + Deno çalışma zamanı için
-çalışır; arka plan servisi (daemon) Node'un child_process modelini varsayar).
+Titan + Omnitron yalnızca Node'u hedefler (Bun + Deno çalışma
+zamanı için çalışır; arka plan servisi Node'un child_process modelini varsayar).
 
 ## En iyi uygulamalar {#best-practices}
 
-- Kütüphane paketleri için **varsayılan olarak çalışma zamanları arası** testi seçin.
-- Uygulama açıkça Bun/Deno'yu hedeflemediği sürece uygulama kodu için **yalnızca Node** kullanın.
-- Yerleşik modüller için her yerde **`node:` ön eklerini kullanın**.
-- Her ikisi de mevcut olduğunda Node'a özgü API'ler yerine **Web standartlarını** (Web Crypto, `fetch`, `performance`, `URL`) tercih edin.
-- **Atlamaları** `// skipIf bun: reason` şeklinde **belgeleyin**.
+- Kütüphane paketleri için **varsayılan olarak çapraz çalışma zamanını seçin**.
+- Uygulama açıkça Bun/Deno'yu hedeflemediği sürece uygulama kodu için
+  **yalnızca Node** kullanın.
+- Yerleşik modüller için her yerde **`node:` öneklerini kullanın**.
+- Her ikisi de mevcut olduğunda Node'a özgü API'ler yerine
+  **Web standartlarını** (Web Crypto, `fetch`, `performance`, `URL`) **tercih edin**.
+- Atlamaları `// skipIf bun: reason` şeklinde **belgeleyin**.
 
 ## Kaçınılması gereken kalıplar {#anti-patterns}
 
 - Taşınabilir olması gereken testlerde **`process.platform === 'darwin'`**
-  kontrolleri yapmak. Platforma özgü mantığı test edilen modüle itin,
+  kontrolleri. Platforma özgü mantığı test edilen modüle taşıyın,
   ardından davranışı genel olarak doğrulayın.
-- Atlama koruması (skip guard) olmadan **çalışma zamanları arası testlerde yalnızca Bun'a özgü API**
-  kullanmak — Node'da gizli hataya yol açar.
-- **`__dirname` / `__filename`.** Bunları
-  `fileURLToPath(import.meta.url)` ile değiştirin.
+- Atlama koruması olmadan **çapraz çalışma zamanı testlerinde yalnızca Bun'a özgü API**
+  kullanımı — Node üzerinde gizli hataya yol açar.
+- **`__dirname` / `__filename`.** Yerine
+  `fileURLToPath(import.meta.url)` kullanın.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
-- [Teste genel bakış](./index.md)
+- [Test genel bakışı](./index.md)
 - [Testing paketi](./testing-package.md) — adaptör API'si
 - [Bun belgeleri](https://bun.sh/docs/cli/test)
 - [Deno test belgeleri](https://docs.deno.com/runtime/manual/basics/testing/)

@@ -6,7 +6,7 @@ title: "1. Szkielet projektu"
 description: "Pusty katalog → działające monorepo → aplikacja Titan „hello world”."
 locale: "pl"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Krok 1 — Szkielet projektu {#step-1-scaffold}
@@ -37,7 +37,7 @@ Zmodyfikuj wygenerowany plik `package.json`:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

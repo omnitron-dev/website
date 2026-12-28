@@ -2,11 +2,11 @@
 sidebar_position: 4
 id: "tr/utilities/eventemitter"
 slug: "/tr/docs/utilities/eventemitter"
-title: "Olay Yayıcı (eventemitter)"
-description: "Paralel, seri ve indirgeme (reduce) kalıplarına sahip eşzamansız olay yayıcı."
+title: "Olay Yayıcı"
+description: "Paralel, sıralı ve indirgeme (reduce) örüntülerine sahip asenkron olay yayıcı."
 locale: "tr"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "68f3d536b02008db"
+canonicalSha256: "fd6ee606235d437f"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,18 +15,18 @@ canonicalSha256: "68f3d536b02008db"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-Node, Bun ve tarayıcıda çalışan, eşzamansız öncelikli (async-first) bir olay yayıcıdır (`eventemitter3` bağımlılığı olmayan özel uygulama). Standart bir senkron yayıcının üzerine paralel/seri/indirgeme (reduce) yayım kalıplarının yanı sıra joker karakterler (wildcards), geçmiş, metrikler ve zamanlama özelliklerine sahip `EnhancedEventEmitter` alt sınıfını ekler.
+Node, Bun ve tarayıcıda çalışan, asenkron öncelikli (async-first) bir olay yayıcı (özel implementasyon — `eventemitter3` bağımlılığı yoktur). Standart bir senkron yayıcının üzerine paralel/sıralı/indirgeme (reduce) yayım örüntülerini ve ayrıca joker karakterler (wildcards), geçmiş, metrikler ve zamanlama özelliklerine sahip `EnhancedEventEmitter` alt sınıfını ekler.
 
-`packages/eventemitter/src/` ile doğrulanmıştır.
+`packages/eventemitter/src/` üzerinden doğrulanmıştır.
 
-## Neden sadece düz bir senkron yayıcı değil? {#why-not-just-a-plain-sync-emitter}
+## Neden yalnızca düz bir senkron yayıcı kullanmayalım? {#why-not-just-a-plain-sync-emitter}
 
-Node'un yerleşik `EventEmitter` yapısı, işleyicileri kayıt sırasına göre **senkron olarak** çağırır. Bu durum iki yaygın senaryo için yetersiz kalır:
+Node yerleşik `EventEmitter` sınıfı, işleyicileri kayıt sırasına göre **senkron olarak** çağırır. Bu durum iki yaygın senaryoda yetersiz kalır:
 
-1. **Paralel çalışması gereken eşzamansız işleyiciler** — senkron yayım bekleme (await) yapmaz; promise'ler `.emit()` içinden bekletilmeden geçer.
-2. **Türetilmiş bir sonuç üreten eşzamansız işleyiciler** — yerleşik bir indirgeme (reduce) mekanizması yoktur.
+1. **Paralel çalışması gereken asenkron işleyiciler** — senkron yayım `await` etmez; promise'ler `.emit()` çağrısından bekletilmeden geçer.
+2. **Türetilmiş bir sonuç üreten asenkron işleyiciler** — indirgeme (reduce) yapmak için yerleşik bir yol yoktur.
 
-Bu paket her iki sorunu da çözer. Standart `on` / `once` / `emit` / `off` arayüzü korunur; eşzamansız `emit*` metotları ek olarak sunulur.
+Bu paket her iki sorunu da çözer. Standart `on` / `once` / `emit` / `off` arayüzü korunur; asenkron `emit*` yöntemleri ek olarak sunulur.
 
 ## Hızlı başlangıç {#quick-start}
 
@@ -42,17 +42,17 @@ bus.on('user.created', async (user) => {
 await bus.emitParallel('user.created', newUser);
 ```
 
-> Temel `EventEmitter` sınıfı bir olay haritası (event map) üzerinden generic **değildir** ve gevşek `(event, ...args)` tiplendirmesi kullanır. Tip güvenli eşlenmiş olaylar (`emitTyped`), joker karakterler, geçmiş ve metrikler için (aşağıdaki) `EnhancedEventEmitter<TEventMap>` sınıfını kullanın.
+> Temel `EventEmitter`, bir olay haritası (event map) üzerinde generic **değildir** ve gevşek `(event, ...args)` tiplemesi kullanır. Tür güvenli eşlenmiş olaylar (`emitTyped`), joker karakterler, geçmiş ve metrikler için `EnhancedEventEmitter<TEventMap>` sınıfını (aşağıda) kullanın.
 
-## Dört yayım kalıbı {#four-emission-patterns}
+## Dört yayım örüntüsü {#four-emission-patterns}
 
-| Metot | Davranış | Kullanım alanı |
-| ------ | --------- | -------- |
-| `emit(event, ...args)` | Senkron çalışır, `boolean` döndürür | Ateşle ve unut (fire-and-forget), senkron işleyiciler |
-| `emitParallel(event, ...args)` | Tüm işleyicileri eşzamanlı olarak bekler; sonuç dizisine çözümlenir | Bağımsız yan etkiler (e-posta + günlük + analitik) |
-| `emitSerial(event, ...args)` | İşleyicileri kayıt sırasıyla tek tek bekler; sonuç dizisine çözümlenir | Sıraya duyarlı işlem hatları (pipeline) |
-| `emitReduce(event, ...args)` | İşleyicileri zincirler; her biri bir öncekinin dönüş değerini alır | Ara katmanlar (middleware) üzerinden aşamalı sonuç oluşturma |
-| `emitReduceRight(event, ...args)` | `emitReduce` gibidir ancak ters sırada çalışır | Sağdan birleşimli işlem hatları |
+| Yöntem | Davranış | Kullanım alanı |
+| ------ | -------- | -------------- |
+| `emit(event, ...args)` | Senkrondur, `boolean` döndürür | Tetikle-ve-unut (fire-and-forget), senkron işleyiciler |
+| `emitParallel(event, ...args)` | Tüm işleyicileri eşzamanlı olarak bekler; sonuçların bir dizisine çözümlenir | Bağımsız yan etkiler (e-posta + günlükleme + analitik) |
+| `emitSerial(event, ...args)` | İşleyicileri kayıt sırasına göre tek tek bekler; sonuçların bir dizisine çözümlenir | Sıraya duyarlı işlem hatları (pipelines) |
+| `emitReduce(event, ...args)` | İşleyicileri zincirler; her biri bir önceki dönüş değerini alır | Ara katman (middleware) üzerinden kademeli olarak sonuç oluşturma |
+| `emitReduceRight(event, ...args)` | `emitReduce` gibidir ancak ters sırada çalışır | Sağdan birleşmeli (right-associative) işlem hatları |
 
 ### `emitParallel` {#emitparallel}
 
@@ -89,7 +89,7 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-Başlangıç değeri (seed), olay adından sonra geçirdiğiniz argüman(lar)dır; her işleyici bir öncekinin **dönüş değerini** kendi argümanı olarak alır. Ara katman (middleware) tarzındadır.
+Başlangıç değeri (seed), olay adından sonra geçirdiğiniz argüman(lar)dır; her işleyici, bir öncekinin **dönüş değerini** kendi argümanı olarak alır. Ara katman (middleware) tarzındadır.
 
 ## Eşzamanlılık kontrolü {#concurrency-control}
 
@@ -105,7 +105,7 @@ for (const img of images) {
 }
 ```
 
-Sınırlı kaynaklara (veritabanı bağlantıları, üçüncü taraf API'ler, CPU yoğunluklu işler) yüklenen işleyicilerin aşırı yığılmasını önlemek için kullanışlıdır.
+Sınırlı kaynaklara (veritabanı bağlantıları, üçüncü taraf API'ler, CPU yoğun işlemler) aynı anda yüklenen işleyicilerin yığılma (stampede) yaratmasını önlemek için kullanışlıdır.
 
 ## Abonelik yönetimi {#subscription-management}
 
@@ -118,9 +118,9 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` bir `() => void` işlevi döndürür — React `useEffect` temizleme (cleanup) aşamalarında `.off()` kullanımından daha temizdir.
+`subscribe()`, `() => void` döndürür — React `useEffect` temizleme (cleanup) işlevlerinde `.off()` kullanımına göre daha temizdir.
 
-## Joker karakter abonelikleri {#wildcard-subscriptions}
+## Joker karakterli abonelikler {#wildcard-subscriptions}
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -133,12 +133,17 @@ bus.on('user.*', (data, metadata) => {
   console.log(`user event: ${metadata.event}`, data);
 });
 
-bus.emit('user.created', user);    // matches
-bus.emit('user.deleted', user);    // matches
-bus.emit('order.placed', order);   // doesn't match
+// Use emitEnhanced() / emitTyped() / emitAcknowledged() — plain sync emit()
+// delegates to base EventEmitter.emit() and skips wildcards, metadata,
+// history, and metrics.
+await bus.emitEnhanced('user.created', user);    // matches
+await bus.emitEnhanced('user.deleted', user);    // matches
+await bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter` (`EventEmitter` alt sınıfı); joker karakter + ad alanı (namespace) yönetiminin yanı sıra geçmiş, metrikler ve zamanlama özelliklerini ekler. Yapıcı metodu (constructor) `{ wildcard?, delimiter?, concurrency? }` alır — `wildcard: false` belirtilmedikçe joker karakterler etkindir. Ayırıcı (delimiter) düzeyleri boyunca eşleştirme yapmak için `**` kullanın.
+`EnhancedEventEmitter<TEventMap>` (`EventEmitter` alt sınıfı); joker karakter + ad alanı (namespace) yönetimini, tiplenmiş haritaları (`onTyped`, `emitTyped`), gelişmiş işleyicileri (`onEnhanced`, `subscribeEnhanced`), onaylı teslimatı (`emitAcknowledged`), toplu işlemeyi (`subscribeBatch`), yakalayıcıları (`addInterceptor`), `throttle`/`debounce` mekanizmalarını, `dispose()` yöntemini ve bunlara ek olarak geçmiş, metrik ve zamanlama özelliklerini ekler. Yapıcı metodu `{ wildcard?, delimiter?, concurrency? }` alır — `wildcard: false` verilmediği sürece joker karakterler etkindir. Ayırıcı (delimiter) düzeyleri arasında eşleşme yapmak için `**` kullanın.
+
+> **Önemli:** `EnhancedEventEmitter` üzerinde düz `.emit(event, ...args)` çağırmak yalnızca throttle/debounce kontrolü yapar ve doğrudan `super.emit()` metoduna devreder — joker karakter dinleyicilerini **asla** tetiklemez, `metadata` eklemez veya geçmiş/metrik kaydetmez. Bu özellikler için `emitEnhanced()`, `emitTyped()` veya `emitAcknowledged()` kullanın. Ayrıca `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` metodunun temel `EventEmitter.emitReduce(event, ...args)` metodundan farklı bir argüman imzası aldığına dikkat edin.
 
 ## Geçmiş {#history}
 
@@ -150,14 +155,14 @@ import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
 const bus = new EnhancedEventEmitter();
 bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage? }
 
-bus.emit('user.created', user);
+await bus.emitEnhanced('user.created', user);
 
 await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-Varsayılan olarak `MemoryEventStorage` (sınırlı bir tampon bellek) ile desteklenir; isterseniz `EventStorage` arayüzünü uygulayan özel bir `storage` geçirebilirsiniz. Geçmiş mekanizmasını elle bağlamak isterseniz `EventHistory` / `MemoryEventStorage` sınıfları da dışa aktarılmıştır.
+Varsayılan olarak `MemoryEventStorage` (sınırlı bir arabellek) ile desteklenir; `EventStorage` arayüzünü uygulayan özel bir `storage` geçirebilirsiniz. Geçmişi kendiniz bağlamak isterseniz `EventHistory` / `MemoryEventStorage` sınıfları da dışa aktarılmıştır.
 
 ## Metrikler {#metrics}
 
@@ -182,7 +187,7 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-Olay başına sayımlar, hata sayıları, gecikme süresi. Altta yatan toplayıcı sınıf `MetricsCollector` olarak dışa aktarılmıştır.
+Olay başına sayımlar, hata sayıları, gecikme (latency) süresi. Arka plandaki toplayıcı sınıf `MetricsCollector` olarak dışa aktarılmıştır.
 
 ## Zamanlanmış yayımlar {#scheduled-emissions}
 
@@ -201,37 +206,37 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` yapısı `{ delay?, at?, cron?, retry?, persistent? }` şeklindedir. Bağımsız `EventScheduler` sınıfı — `schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — da dışa aktarılmıştır.
+`ScheduleOptions`, `{ delay?, at?, cron?, retry? }` seçeneklerini destekler. Tüm zamanlanmış yayımlar yalnızca bellekte tutulur ve süreç (process) yeniden başlatıldığında kaybolur (TypeScript arayüzünde isteğe bağlı bir `persistent` alanı bulunur ancak **uygulanmamıştır**). Bağımsız `EventScheduler` sınıfı — `schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — da dışa aktarılmıştır.
 
-## Yığın içinde nerelerde kullanılır {#where-its-used-in-the-stack}
+## Yığındaki kullanım yerleri {#where-its-used-in-the-stack}
 
 | Modül | Kullanım amacı |
-| ------ | -------- |
-| `titan-events` | `EventsService` / `EventBusService` için temel yapı taşı |
-| `titan-telemetry-relay` | Telemetri kayıtları için dahili veri yolu (`EventEmitter` alt sınıfı) |
-| Omnitron daemon | Alt sistemler arası sinyal iletimi |
+| ----- | -------------- |
+| `titan-events` | `EventsService` / `EventBusService` temeli |
+| `titan-telemetry-relay` | Telemetri girdileri için dahili veri yolu (EventEmitter alt sınıfı) |
+| Omnitron daemon | Alt sistemler arası sinyalizasyon |
 | `titan-pm` | Süreç yaşam döngüsü olayları (`process:crash`, `pool:scaled`, …) |
-| `titan-discovery` | Düğüm kayıt (node-registry) olayları |
+| `titan-discovery` | Düğüm kayıt defteri (node-registry) olayları |
 
-## Ne zaman bu paket, ne zaman `titan-events` kullanılmalı {#when-to-use-this-vs-titan-events}
+## Bu paket ne zaman, `titan-events` ne zaman kullanılmalı? {#when-to-use-this-vs-titan-events}
 
-| İhtiyacınız… | Kullanın |
-| ------- | --- |
-| Tek bir sınıf veya modül içinde süreç içi (in-process) bir yayıcı ise | Doğrudan bu paketi |
-| DI, şema doğrulama ve kalıcılık içeren Titan entegrasyonlu bir modül ise | [`titan-events`](../titan/modules/events.mdx) |
-| En az bir kez teslimat (at-least-once) garantili süreçler arası olaylar ise | [`titan-notifications`](../titan/modules/notifications.mdx) |
+| Eğer… | Kullanın |
+| ----- | -------- |
+| Tek bir sınıf / modül içinde süreç içi (in-process) bir yayıcıya ihtiyacınız varsa | Doğrudan bu paketi |
+| DI, şema doğrulama ve kalıcılık özelliklerine sahip Titan ile entegre bir modüle ihtiyacınız varsa | [`titan-events`](../titan/modules/events.mdx) |
+| En az bir kez teslimat (at-least-once delivery) garantili süreçler arası olaylara ihtiyacınız varsa | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-Bu paket **temel yapı taşıdır**; `titan-events` ise bunun etrafındaki çatı (framework) entegrasyonudur.
+Bu paket temel **yapı taşıdır**; `titan-events` ise onun etrafındaki çerçeve (framework) entegrasyonudur.
 
 ## Performans {#performance}
 
 | İşlem | Süre |
-| -- | ---- |
+| ----- | ---- |
 | Tekil senkron `emit()` | < 1 μs (`Map` tabanlı dinleyici araması) |
-| N eşzamansız işleyici ile `emitParallel` | En yavaş işleyici tarafından belirlenir |
-| N eşzamansız işleyici ile `emitSerial` | Tüm işleyicilerin toplamı + Promise ek yükü |
-| Joker karakter eşleşmesi | Yayım başına O(işleyici sayısı) (doğrusal tarama) |
-| Abonelik ekleme / kaldırma | O(1) |
+| N asenkron işleyicili `emitParallel` | En yavaş işleyici tarafından belirlenir |
+| N asenkron işleyicili `emitSerial` | Tüm işleyicilerin toplamı + Promise ek yükü |
+| Joker karakter eşleşmesi | Yayım başına O(handlers) (doğrusal tarama) |
+| Abone olma / abonelikten çıkma | O(1) |
 
 ## Ayrıca bakınız {#see-also}
 

@@ -6,30 +6,30 @@ title: "Penyimpanan Cache"
 description: "Cache LRU, stale-while-revalidate, dan invalidasi berbasis tag."
 locale: "id"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "a9a7d139dab3f450"
+canonicalSha256: "301ea4e9f384857b"
 ---
 
 # Penyimpanan Cache {#caching}
 
-netron-browser menyimpan cache respons HTTP melalui **antarmuka HTTP
-fluent** miliknya (`HttpCacheManager`); netron-react menambahkan
-lapisan query cache di atasnya dengan langganan (subscription) yang
-sadar-React.
+netron-browser menyimpan respons HTTP dalam cache melalui **antarmuka HTTP fluent**-nya
+(`HttpCacheManager`); netron-react menambahkan lapisan query
+cache di atasnya dengan langganan (subscription) yang sadar-React.
 
 ## Dua lapisan cache {#two-cache-layers}
 
 | Lapisan | Kapan digunakan |
 | ------- | --------------- |
-| **Cache fluent netron-browser** (`HttpCacheManager`) | Aplikasi Vanilla JS / web worker / klien HTTP non-React |
+| **Cache fluent netron-browser** (`HttpCacheManager`) | Vanilla JS / web worker / klien HTTP non-React |
 | **QueryCache netron-react** | Aplikasi React — digunakan oleh `useQuery` |
 
-Keduanya berbagi semantik TTL / stale-while-revalidate / invalidasi
-tag yang sama. Pilih salah satu — jangan lakukan double-cache.
+Keduanya berbagi semantik TTL / stale-while-revalidate / invalidasi tag
+yang sama. Pilih salah satu — jangan melakukan double-cache.
 
-> Cache fluent bersifat opsional per pemanggilan (`.cache(...)`) pada
+> Cache fluent bersifat opt-in per panggilan (`.cache(...)`) pada
 > layanan yang diperoleh melalui `peer.queryFluentInterface(...)`. Jalur
-> dasar `createClient()` / `HttpClient` **tidak** melakukan caching —
-> opsi `http.caching` / `http.cacheTTL` miliknya saat ini tidak aktif.
+> dasar `createClient()` / `HttpClient` **tidak** melakukan cache —
+> opsi `http.caching` / `http.cacheTTL`-nya saat ini tidak
+> aktif.
 
 ## QueryCache netron-react {#netron-react-querycache}
 
@@ -45,21 +45,22 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 });
 ```
 
-| Opsi | Bawaan | Arti |
-| ---- | ------ | ---- |
-| `staleTime` | `0` | Data dianggap segar selama N ms; selama masih segar, tidak ada refetch saat subscribe |
+| Opsi | Default | Arti |
+| ---- | ------- | ---- |
+| `staleTime` | `0` | Data tetap segar selama N ms; selama masih segar, tidak ada pengambilan ulang saat berlangganan |
 | `cacheTime` | `5 * 60_000` | Hapus dari cache N ms setelah subscriber terakhir melakukan unmount |
-| `refetchOnMount` | `true` | Lakukan refetch saat komponen melakukan mount dan berlangganan key ini |
-| `refetchOnWindowFocus` | `true` | Lakukan refetch saat tab mendapatkan fokus kembali |
-| `refetchOnReconnect` | `true` | Lakukan refetch saat WS / jaringan tersambung kembali |
-| `refetchInterval` | `false` | Refetch berkala dalam satuan ms |
-| `enabled` | `true` | Lewati query saat bernilai `false` |
-| `placeholderData` | — | Nilai awal sebelum fetch pertama |
+| `refetchOnMount` | `true` | Ambil ulang saat komponen melakukan mount dan berlangganan ke kunci ini |
+| `refetchOnWindowFocus` | `true` | Ambil ulang saat tab kembali mendapatkan fokus |
+| `refetchOnReconnect` | `true` | Ambil ulang saat WS / jaringan tersambung kembali |
+| `refetchInterval` | `false` | Pengambilan ulang berkala dalam ms (melewati kunci yang sedang berjalan dan nilai tidak valid/`> 2_147_483_647` ms) |
+| `refetchIntervalInBackground` | `false` | Lanjutkan polling interval saat tab tersembunyi (`document.hidden`) |
+| `enabled` | `true` | Lewati query jika bernilai `false` |
+| `placeholderData` | — | Nilai awal sebelum pengambilan pertama |
 | `select` | — | Transformasi `data` per langganan |
 
-### Key cache {#cache-key}
+### Kunci cache {#cache-key}
 
-Dibuat dari `[service, method, args]`:
+Dihasilkan dari `[service, method, args]`:
 
 ```typescript
 // All these are the same cache key:
@@ -71,11 +72,11 @@ users.getUser.useQuery(['u_42']);
 users.getUser.useQuery(['u_43']);
 ```
 
-Argumen dibandingkan dengan kesetaraan mendalam (deep-equal) — `{a:1, b:2}`
-dan `{b:2, a:1}` dianggap cocok. Helper pencocokan key tingkat rendah dan
-batching (`hashQueryKey`, `matchQueryKey`, `matchQueryFilters`,
-`batchUpdates`, `deepEqual`, `calculateRetryDelay`, `createAbortSignal`)
-juga dapat diimpor langsung dari `@omnitron-dev/netron-react/cache`.
+Argumen dibandingkan menggunakan deep-equal — `{a:1, b:2}` dan `{b:2, a:1}`
+dianggap cocok. Helper pencocokan kunci tingkat rendah dan batching (`hashQueryKey`,
+`matchQueryKey`, `matchQueryFilters`, `batchUpdates`, `deepEqual`,
+`calculateRetryDelay`, `createAbortSignal`) juga dapat diimpor langsung dari
+`@omnitron-dev/netron-react/cache`.
 
 ### Akses cache secara terprogram {#programmatic-cache-access}
 
@@ -105,65 +106,115 @@ function CacheManager() {
 }
 ```
 
-Metode filter bergaya TanStack berada pada **client**; metode
+Metode filter bergaya TanStack berada pada **klien**; metode
 baca/tulis tingkat rendah berada pada **QueryCache**
 (`client.getQueryCache()`):
 
 | Metode | Berada pada | Efek |
 | ------ | ----------- | ---- |
-| `getQueryCache().get(key)` | cache | Membaca data yang di-cache tanpa berlangganan |
-| `getQueryCache().set(key, data)` | cache | Menulis langsung ke cache dan menggantikan pembacaan yang sedang berlangsung (in-flight) untuk key tersebut |
+| `getQueryCache().get(key)` | cache | Membaca data cache tanpa berlangganan |
+| `getQueryCache().set(key, data)` | cache | Menulis ke cache secara langsung dan menggantikan pembacaan yang sedang berjalan untuk kunci tersebut |
 | `getQueryCache().setError(key, error)` | cache | Mencatat status error eksplisit pada entri query |
-| `invalidateQueries(filters)` | client | Menandai query reguler dan infinite yang cocok sebagai usang (stale) sembari tetap menampilkan nilai cache yang ada; subscriber aktif melakukan refetch (query infinite menyegarkan halaman yang dipertahankan secara berurutan dan melakukan commit bersamaan) |
+| `getQueryCache().getReadStats()` | cache | Mengagregasi penghitung penerimaan pembacaan (`active`, `queued`, `peak`, `peakQueued`, `started`, `joined`, `rejected`, `cancelled`, `retries`) — tanpa kunci, pengguna, atau payload |
+| `invalidateQueries(filters)` | client | Menandai query reguler dan infinite yang cocok sebagai basi sambil tetap menampilkan nilai cache; subscriber aktif mengambil ulang (query infinite menyegarkan halaman yang dipertahankan secara berurutan dan melakukan commit bersama) |
 | `removeQueries(filters)` | client | Menghapus dari cache |
-| `cancelQueries(filters)` | client | Membatalkan query yang sedang berlangsung yang cocok dengan filter |
-| `prefetchQuery(key, fetcher)` | client | Memanaskan cache tanpa melakukan rendering |
+| `cancelQueries(filters)` | client | Membatalkan query yang sedang berjalan yang cocok dengan filter |
+| `prefetchQuery(key, (signal) => ..., opts?)` | client | Menghangatkan cache tanpa rendering; bergabung dengan pembacaan yang sudah tertunda meskipun antrean penuh, jika tidak akan dilewati tanpa mengalokasikan state cache saat kapasitas penuh |
+| `resetQueryScope()` | client | Menaikkan revisi cakupan query (`getQueryScopeRevision()`), membersihkan cache query + mutasi, dan memberi tahu provider |
 | `clear()` | client | Menghapus semuanya |
 
-Penulisan langsung (`set`) dan invalidasi menggantikan pembacaan yang sedang
-berlangsung serta memberi sinyal pembatalan agar respons terlambat dari
-permintaan sebelumnya tidak dapat menimpa status yang lebih baru. Query
-reguler dan query infinite menyimpan entri cache terpisah, sedangkan metode
-filter client (`invalidateQueries`, `removeQueries`, `cancelQueries`)
-mencocokkan keduanya menggunakan `QueryFilters` yang sama.
+Penulisan langsung (`set`) dan invalidasi menggantikan pembacaan yang sedang berjalan serta memberi sinyal
+pembatalan sehingga respons terlambat dari permintaan sebelumnya tidak dapat menimpa state
+yang lebih baru. Query reguler dan query infinite menyimpan entri cache yang terpisah, sedangkan
+metode filter klien (`invalidateQueries`, `removeQueries`, `cancelQueries`)
+mencocokkan keduanya dengan `QueryFilters` yang sama.
 
 ### Batas akun dan izin {#account-and-permission-boundaries}
 
-Setelah transport menyelesaikan pembaruan token apa pun, respons akhir `401`
-atau `403` menghapus baik entri reguler maupun infinite untuk key query
-tersebut secara persis (termasuk halaman dan kursor yang dipertahankan) dan
-membuang salinan apa pun yang ditampilkan melalui `keepPreviousData`. Gangguan
-sementara dapat membiarkan respons sukses terakhir tetap terlihat, sedangkan
-begitu akses ditolak, gangguan berikutnya akan mempertahankan hasil tetap
-kosong.
+Setelah transport menyelesaikan pembaruan token apa pun, respons akhir `401` atau `403` akan menghapus
+entri reguler maupun infinite untuk kunci query persis tersebut (termasuk halaman dan kursor yang
+dipertahankan) serta membuang salinan yang ditampilkan melalui `keepPreviousData`. Gangguan sementara
+dapat membiarkan respons sukses terakhir tetap terlihat, sedangkan begitu akses ditolak,
+gangguan berikutnya akan menjaga hasilnya tetap kosong.
 
-Saat server mengirimkan event pencabutan akses sebelum pembacaan berikutnya,
-segera tandai key yang terdampak:
+Saat server mengirimkan event pencabutan akses sebelum pembacaan berikutnya, tandai
+kunci yang terdampak segera:
 
 ```typescript
 const key = ['documents', workspaceId, documentId] as const;
 client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
 ```
 
-`setError` membatalkan pembacaan yang tertunda untuk key tersebut sehingga
-respons yang terlambat tidak dapat mengisinya kembali, dan observer mengabaikan
-`initialData` serta `placeholderData` selama penolakan di-cache hingga ada
-pembacaan sukses berikutnya atau penulisan eksplisit.
+`setError` membatalkan pembacaan yang tertunda untuk kunci tersebut sehingga respons yang terlambat tidak dapat
+mengisinya kembali, dan observer mengabaikan `initialData` serta `placeholderData` selama
+penolakan tersimpan di cache hingga pembacaan berikutnya berhasil atau terjadi penulisan eksplisit.
 
-Mengubah kredensial autentikasi pada transport yang sudah ada tetap tidak
-mempartisi `QueryCache` secara otomatis. Untuk mencegah pembacaan yang di-cache
-milik satu akun atau peran muncul setelah berganti pengguna atau mencabut
-akses:
+Mulai Omnitron 0.4.42, `NetronReactClient` secara otomatis memantau
+`AuthenticationClient` yang dikonfigurasi melalui `watchAuthScope` (menggunakan `WeakRef` agar klien
+tidak tertahan di memori) dan mereset cache query serta mutasi setiap kali
+cakupan terautentikasi berubah (ID pengguna, ID sesi, peran, izin, cakupan,
+jenis/penerbit/audiens token, token opaque, atau metadata konteks yang tidak kosong).
+Pembaruan token biasa yang mempertahankan cakupan terverifikasi yang sama akan menjaga cache
+tetap utuh.
 
-- Sertakan cakupan akun atau izin aktif dalam key query ketika tampilan yang
-  di-cache dapat bertahan melewati perubahan identitas.
-- Nonaktifkan `keepPreviousData` di lintas batas ruang kerja (workspace) atau
-  otorisasi.
-- Panggil `client.clear()`, buat `NetronReactClient` baru, atau lakukan remount
-  `NetronProvider` / `MultiBackendProvider` dengan `key` React baru saat
-  keluar (sign-out) atau berganti akun.
+Saat aplikasi Anda mengganti batas otorisasi di luar token autentikasi itu
+sendiri (misalnya workspace, tenant, atau organisasi yang aktif), reset
+cakupan cache secara eksplisit tanpa memutus koneksi transport:
 
-Untuk menambal (patch) nilai yang di-cache secara fungsional, lakukan baca-lalu-tulis:
+- Panggil `client.resetQueryScope()` pada `NetronReactClient` backend tunggal
+  (`<NetronProvider>` memberi kunci pada subtree konteksnya dengan `getQueryScopeRevision()` sehingga
+  observer melakukan remount dengan bersih sementara kepemilikan transport tetap berada di luar batas
+  berkunci tersebut).
+- Teruskan prop `cacheScope` opaque (revisi tenant/organisasi/izin, bukan
+  token) ke `<MultiBackendProvider cacheScope={scopeRevision}>`.
+- Sertakan workspace atau tenant yang aktif dalam kunci query dan nonaktifkan
+  `keepPreviousData` saat melintasi batas otorisasi.
+
+### Pembatasan pembacaan bersama dan pembatalan {#bounded-shared-reads-and-cancellation}
+
+Setiap `QueryCache` memberlakukan `QueryScheduler` per-cache setelah penggabungan kunci
+query dan sebelum pengiriman RPC. Konfigurasikan batas melalui `QueryLimits` pada
+`NetronReactClient` (`cache: { maxConcurrent, maxQueued }`) atau
+`<MultiBackendProvider cacheOptions={{ maxConcurrent, maxQueued }}>`:
+
+```typescript
+import {
+  NetronReactClient,
+  QueryCapacityError,
+  type QueryLimits,
+} from '@omnitron-dev/netron-react';
+
+const limits: QueryLimits = {
+  maxConcurrent: 16, // default 16 (safe integer >= 1)
+  maxQueued: 256,    // default 256 (safe integer >= 0; 0 rejects immediately when busy)
+};
+
+const client = new NetronReactClient({
+  url: 'https://api.example.com',
+  transport: 'http',
+  cache: limits,
+});
+
+try {
+  // Inspect aggregate admission counters without exposing keys or user data:
+  const stats = client.getQueryCache().getReadStats();
+  console.log(stats.active, stats.queued, stats.joined, stats.rejected);
+} catch (error) {
+  if (error instanceof QueryCapacityError) {
+    // `retryable === false` — distinct reads exceeded maxConcurrent + maxQueued
+  }
+}
+```
+
+Batas yang tidak valid melempar `RangeError`. Pembacaan berbeda di luar antrean FIFO ditolak
+dengan `QueryCapacityError` (`retryable === false`), sementara percobaan ulang tetap menggunakan slot
+penerimaan yang sama. `QueryCache` juga melacak pembaca aktif yang diaktifkan secara terpisah dari
+pendengar pasif: ketika observer terakhir yang aktif melakukan unmount atau dinonaktifkan, pembacaan
+latar belakang yang tidak dipertahankan dibatalkan setelah satu microtask (menjaga React
+StrictMode dan langganan ulang sibling). Pengambilan eksplisit `refetch()`,
+`prefetchQuery()`, dan `suspense: true` tetap dipertahankan meskipun terjadi unmount.
+
+Untuk menambal nilai cache secara fungsional, lakukan baca-lalu-tulis (read-then-set):
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
@@ -172,10 +223,10 @@ cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 
 ### Pola filter {#filter-patterns}
 
-Metode filter client menerima objek `QueryFilters` —
+Metode filter klien menerima objek `QueryFilters` —
 `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`.
-`queryKey` secara bawaan berupa pencocokan awalan (prefix match);
-tambahkan `exact: true` untuk pencocokan persis.
+`queryKey` berupa pencocokan awalan (prefix match) secara default; tambahkan `exact: true` untuk
+pencocokan persis.
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -184,8 +235,8 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-Bentuk `predicate` fungsional memungkinkan Anda melakukan invalidasi
-berdasarkan usia, status, atau kondisi kustom apa pun.
+Bentuk fungsional `predicate` memungkinkan Anda melakukan invalidasi berdasarkan usia,
+status, atau kondisi khusus lainnya.
 
 ## Stale-while-revalidate {#stale-while-revalidate}
 
@@ -208,8 +259,8 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-`isStale` diekspos dalam hasil — komponen dapat menampilkan
-indikator "memperbarui" yang halus saat stale-while-revalidate
+`isStale` diekspos pada hasil — komponen dapat menampilkan indikator
+"sedang menyegarkan" yang halus saat stale-while-revalidate
 berjalan.
 
 ## Pembaruan optimistik {#optimistic-updates}
@@ -246,16 +297,16 @@ const updateProfile = users.updateProfile.useMutation({
 ```
 
 Pola:
-1. **Cancel** untuk menghindari race condition dengan fetch yang sedang berlangsung.
+1. **Batalkan** untuk menghindari race condition dengan pengambilan yang sedang berjalan.
 2. **Snapshot** untuk rollback.
-3. **Penulisan optimistik** untuk umpan balik UI instan.
-4. **Rollback saat error** — kembalikan snapshot.
-5. **Invalidate saat selesai (settled)** — sinkronkan ulang dengan kebenaran server.
+3. **Penulisan optimistik** untuk umpan balik UI yang instan.
+4. **Rollback saat error** — pulihkan snapshot.
+5. **Invalidasi saat selesai (settled)** — sinkronkan ulang dengan kebenaran server.
 
 ## Invalidasi berbasis tag {#tag-based-invalidation}
 
 Untuk klien HTTP non-React, lampirkan `HttpCacheManager` ke
-peer dan beri tag pada pemanggilan melalui `.cache({ tags })` fluent:
+peer dan beri tag pada panggilan melalui fluent `.cache({ tags })`:
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -283,16 +334,16 @@ cache.invalidate(['user:u_42']);
 cache.invalidate(['tier:pro']);
 ```
 
-Tag berupa string bebas — pola umumnya:
+Tag berupa string bebas — pola umum:
 
 - `user:<id>` — menginvalidasi query milik satu pengguna
 - `tenant:<id>` — menginvalidasi query milik satu tenant
 - `entity:<type>` — menginvalidasi satu koleksi
-- `feature:<flag>` — menginvalidasi saat sebuah flag berubah
+- `feature:<flag>` — menginvalidasi saat suatu flag berubah
 
-Satu entri cache dapat membawa banyak tag; menginvalidasi salah satu
-saja akan menghapus entri tersebut. `cache.invalidate()` juga menerima
-key `RegExp` atau string `'prefix*'` untuk invalidasi berbasis pola.
+Satu entri cache dapat memiliki banyak tag; menginvalidasi salah satu
+tag akan menghapus entri tersebut. `cache.invalidate()` juga menerima kunci
+`RegExp` atau string `'prefix*'` untuk invalidasi berbasis pola.
 
 ## Prefetching {#prefetching}
 
@@ -308,7 +359,7 @@ function ProjectLink({ id }: { id: string }) {
       onMouseEnter={() => {
         client.prefetchQuery(
           ['projects', 'getProject', id],
-          () => projects.getProject.call(id),
+          (signal) => client.invoke('projects', 'getProject', [id], { signal }),
         );
       }}
     >
@@ -318,8 +369,11 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-Saat pengguna mengarahkan kursor ke tautan, lakukan prefetch data
-target agar halaman tujuan langsung dirender secara instan.
+Saat pengguna mengarahkan kursor ke tautan, lakukan prefetch data target agar
+halaman tujuan langsung dirender secara instan. `fetcher` menerima `AbortSignal`;
+`prefetchQuery` bergabung dengan pembacaan yang sudah tertunda untuk kunci yang sama meskipun antrean
+pembacaan penuh, dan jika tidak akan dilewati tanpa mengalokasikan state cache (menaikkan
+`getReadStats().rejected`) saat kapasitas jenuh.
 
 ## Statistik cache {#cache-stats}
 
@@ -333,49 +387,48 @@ const stats = cache.getStats();
 
 Tampilkan di devtools atau dasbor metrik.
 
-## Kesetaraan dengan React Query {#react-query-parity}
+## Paritas React Query {#react-query-parity}
 
-API QueryCache milik netron-react sengaja dibuat kompatibel dengan
-TanStack Query pada level tinggi — jika Anda pernah menggunakan React
+API QueryCache netron-react sengaja dirancang kompatibel dengan TanStack
+Query pada tingkat tinggi — jika Anda pernah menggunakan React
 Query, model mentalnya tetap berlaku. Perbedaannya:
 
-- Key cache berupa `[service, method, args]`, bukan bentuk bebas.
+- Kunci cache adalah `[service, method, args]`, bukan bentuk bebas.
 - Didukung oleh netron-browser, bukan fetch mentah.
 - Berlangganan melalui hook `useService` / `useQuery`; bentuknya sama.
 
 ## Praktik terbaik {#best-practices}
 
-- **`staleTime` ≥ 30 detik** untuk sebagian besar query baca — menghemat
-  refetch yang tidak perlu.
-- **`refetchOnWindowFocus: true`** untuk dasbor dan tampilan admin —
-  menjaga data tetap segar setelah kembali ke tab.
-- **Pembaruan optimistik** untuk mutasi dengan umpan balik cepat — namun
-  selalu lakukan invalidasi saat selesai (settled) agar selaras dengan
-  kebenaran server.
-- **Lakukan invalidasi dengan key terluas yang masuk akal** setelah mutasi —
-  menginvalidasi `['users']` setelah membuat pengguna mencakup pemanggil
-  `list` + `count` + `getUser`.
+- **`staleTime` ≥ 30 d** untuk sebagian besar query baca — menghemat
+  pengambilan ulang yang tidak perlu.
+- **`refetchOnWindowFocus: true`** untuk dasbor dan tampilan
+  admin — menjaga data tetap segar setelah kembali ke tab.
+- **Pembaruan optimistik** untuk mutasi dengan umpan balik cepat — tetapi
+  selalu lakukan invalidasi saat selesai agar selaras dengan kebenaran server.
+- **Invalidasi dengan kunci terluas yang masuk akal** setelah mutasi —
+  menginvalidasi `['users']` setelah membuat pengguna mencakup pemanggil `list`
+  + `count` + `getUser`.
 - **Gunakan tag untuk klien non-React** — lebih mudah dipahami
-  daripada pola key.
-- **Jangan lakukan cache pada pemanggilan mutasi.** `delete` / `update`
-  tidak boleh membaca dari cache.
+  dibandingkan pola kunci.
+- **Jangan men-cache panggilan mutasi.** `delete` / `update` tidak boleh
+  pernah membaca dari cache.
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **`staleTime: 0` di mana-mana.** Menggagalkan tujuan caching; setiap
-  mount melakukan refetch.
-- **`cacheTime: Infinity`.** Cache tumbuh tanpa batas; pemanggilan pertama
-  setelah muat ulang halaman tetap dingin (cold).
+- **`staleTime: 0` di mana-mana.** Mengalahkan tujuan caching; setiap mount
+  melakukan pengambilan ulang.
+- **`cacheTime: Infinity`.** Cache tumbuh tanpa batas; panggilan pertama
+  setelah memuat ulang halaman tetap dingin (cold).
 - **Penulisan cache manual dari banyak komponen.** Gunakan
-  invalidasi; penulisan manual rentan menyimpang.
-- **Melakukan cache daftar berhalaman (paginated) tanpa key yang sadar-halaman.**
+  invalidasi; penulisan manual mudah menyimpang.
+- **Men-cache daftar berhalaman tanpa kunci yang sadar-halaman.**
   `[users, list, {page: 1}]` dan `[users, list, {page: 2}]`
-  harus menjadi key yang terpisah.
-- **Melakukan invalidasi setelah setiap ketukan tombol.** Gunakan debounce
-  atau pindahkan ke `onBlur`.
+  harus menjadi kunci yang terpisah.
+- **Menginvalidasi setelah setiap ketukan tombol.** Lakukan debounce atau pindahkan ke
+  `onBlur`.
 
 ## Lihat juga {#see-also}
 
-- [Klien browser](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — `HttpCacheManager` / `.cache()` fluent
+- [Klien browser](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — `HttpCacheManager` fluent / `.cache()`
 - [netron-react](./react.md) — `useQuery` / `useMutation`
-- [Multi-backend](./multi-backend.md) — cache bersama lintas backend
+- [Multi-backend](./multi-backend.md) — cache bersama antar backend

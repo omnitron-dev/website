@@ -1400,6 +1400,15 @@ switching the selector or reloading the gateway.
 For a local working-tree stack with preserved containers, see
 [`omnitron stack reload-gateway`](./cli.md#reload-local-gateway) to review and
 attest one local `lua/*.lua` change against Git commits and live mounted files.
+After a cold boot on a disabled local stack with no active infrastructure
+monitor, first review the retained containers with
+`omnitron stack stop <project> <stack> --keep-infrastructure --dry-run` (which
+marks `coldGateway: true` and requires an explicit `--review <digest>` to record
+`retainedGatewaySha256`), then run
+`omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid>`.
+Confirming the cold gateway keeps applications stopped (`savedStart: null`,
+`launch: "separate-review-required"`) and does not authorize a launch, SDK
+update, backup or database migration.
 
 `omnitron fleet publish-assets` separately retains immutable public assets.
 Choose one node ID or `--local` and supply `--request` with the owner and

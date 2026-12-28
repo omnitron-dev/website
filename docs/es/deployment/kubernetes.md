@@ -6,14 +6,14 @@ title: "Despliegue en Kubernetes"
 description: "Patrones de despliegue en Kubernetes para entornos de producción."
 locale: "es"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
 # Kubernetes {#kubernetes}
 
-Para entornos de producción a escala. El patrón es: un Deployment por cada
-aplicación Titan, un StatefulSet para el demonio (con su estado
-persistente), y Postgres + Redis gestionados como clústeres separados.
+Para producción a escala. El patrón: un Deployment por cada
+aplicación Titan, un StatefulSet para el daemon (con su estado
+persistente) y Postgres + Redis gestionados como clústeres independientes.
 
 ## Topología {#topology}
 
@@ -45,14 +45,14 @@ flowchart TB
   WebappDeploy --> DaemonSts
 ```
 
-En Kubernetes tienes dos patrones válidos:
+En Kubernetes dispones de dos patrones válidos:
 
 | Patrón | Cuándo usarlo |
 | ------- | ---- |
-| **Demonio por pod** (Omnitron supervisa las aplicaciones dentro del pod) | Clústeres pequeños; uno o dos servicios por pod |
-| **K8s supervisa las aplicaciones** (Omnitron actúa solo como plano de control) | Clústeres grandes; un Deployment por cada aplicación Titan; el demonio de Omnitron como un StatefulSet independiente para control e inspección |
+| **Daemon por pod** (Omnitron supervisa las aplicaciones dentro del pod) | Clústeres pequeños; uno o dos servicios por pod |
+| **K8s supervisa las aplicaciones** (Omnitron actúa únicamente como plano de control) | Clústeres grandes; un Deployment por aplicación Titan; daemon de Omnitron como StatefulSet independiente para control e inspección |
 
-Esta página cubre el patrón 2 — la opción predeterminada para producción.
+Esta página cubre el patrón 2, que es la opción predeterminada para producción.
 
 ## Deployment por aplicación {#per-app-deployment}
 
@@ -122,26 +122,26 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-### Comprensión de las sondas {#understand-the-probes}
+### Comprender las sondas (probes) {#understand-the-probes}
 
 El ejemplo utiliza `GET /health` HTTP de Netron para las tres sondas. Esta comprueba
-si el transporte está en línea. Si una base de datos o Redis son esenciales para atender
-tráfico, expón un manejador de preparación de la aplicación mediante `customRoutes` y
-apunta `readinessProbe` a ese manejador. Haz que verifique las dependencias requeridas
-y devuelva un estado HTTP de fallo mientras no estén disponibles.
+si el transporte está en línea. Si una base de datos o Redis es imprescindible para atender
+tráfico, expón un controlador de disponibilidad de la aplicación mediante `customRoutes` y
+apunta `readinessProbe` a ese controlador. Haz que verifique las dependencias necesarias
+y devuelva un estado HTTP de error mientras no estén disponibles.
 
-| Sonda | Decide qué comprobar |
+| Sonda | Qué comprobar |
 | --- | --- |
-| Startup | Concede tiempo suficiente para un arranque en frío antes de que las demás sondas tomen el control |
-| Liveness | Comprueba que el proceso en sí aún puede atender solicitudes |
-| Readiness | Comprueba si esta réplica puede aceptar tráfico normal en este momento |
+| Startup | Dar tiempo suficiente para un arranque en frío antes de que las demás sondas tomen el relevo |
+| Liveness | Comprobar que el propio proceso sigue pudiendo atender peticiones |
+| Readiness | Comprobar si esta réplica puede aceptar tráfico normal en este momento |
 
-Dimensiona el período de gracia de terminación tanto para el hook `preStop` como para el
-apagado de la aplicación. Mide un despliegue real con solicitudes en curso.
+Dimensiona el período de gracia de terminación tanto para el hook `preStop` como para el apagado
+de la aplicación. Mide un despliegue gradual real con peticiones en curso.
 
-## Demonio de Omnitron como StatefulSet {#omnitron-daemon-as-statefulset}
+## El daemon de Omnitron como StatefulSet {#omnitron-daemon-as-statefulset}
 
-El demonio necesita estado persistente (`~/.omnitron/`) y una identidad
+El daemon necesita estado persistente (`~/.omnitron/`) y una identidad
 estable:
 
 ```yaml
@@ -169,8 +169,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -198,10 +198,10 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-El demonio **no** sirve la interfaz de usuario de la Consola por sí mismo — de eso se encarga el
-[Deployment `webapp`](#webapp-deployment) separado (un contenedor nginx
-que actúa como proxy hacia los puertos `9801`/`9802` del demonio). Para acceder
-directamente al RPC del demonio, los operadores pueden ejecutar
+El daemon **no** sirve la interfaz de la Consola por sí mismo; de eso se encarga el
+[Deployment `webapp`](#webapp-deployment) independiente (un contenedor nginx
+que hace de proxy hacia los puertos `9801`/`9802` del daemon). Para acceder
+directamente al RPC del daemon, los operadores pueden ejecutar
 `kubectl port-forward svc/omnitron 9801`; para abrir la Consola,
 haz port-forward al servicio `webapp` en su lugar.
 
@@ -233,9 +233,9 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-Dos hosts — uno para la API (aplicaciones Titan) y otro para la aplicación web
-de la Consola (el [Deployment `webapp`](#webapp-deployment) servido por nginx,
-**no** el demonio).
+Dos hosts: uno para la API (aplicaciones Titan) y otro para la aplicación web de la
+Consola (el [Deployment `webapp`](#webapp-deployment) servido por nginx,
+**no** el daemon).
 
 ## Secretos {#secrets}
 
@@ -283,7 +283,7 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-El propio autoescalador de `titan-pm` opera a nivel de grupo de workers
+El autoescalador propio de `titan-pm` opera a nivel del pool de workers
 dentro de un proceso; HPA opera a nivel de pod. Usa ambos:
 HPA para escalar entre pods y `titan-pm` para escalar entre workers.
 
@@ -301,8 +301,8 @@ spec:
     matchLabels: { app: api }
 ```
 
-Mantiene al menos 2 pods activos durante interrupciones voluntarias (drenaje
-de nodos, actualizaciones del clúster).
+Mantiene al menos 2 pods activos durante interrupciones voluntarias (drenado de
+nodos, actualizaciones del clúster).
 
 ## NetworkPolicy {#networkpolicy}
 
@@ -330,10 +330,10 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Permite tráfico entrante solo desde el controlador de ingress nginx; restringe
-el tráfico saliente al propio namespace + DNS.
+Permite el tráfico entrante únicamente desde el controlador ingress de nginx; restringe
+el tráfico saliente al propio namespace y al DNS.
 
-## Actualizaciones graduales {#rolling-updates}
+## Actualizaciones graduales (rolling updates) {#rolling-updates}
 
 ```yaml
 spec:
@@ -344,16 +344,16 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` mantiene la capacidad al 100% durante todo el
-despliegue. `maxSurge: 1` añade un pod nuevo, espera a que esté
+`maxUnavailable: 0` mantiene la capacidad al 100 % durante toda la
+actualización. `maxSurge: 1` añade un pod nuevo, espera a que esté
 listo y luego termina uno antiguo.
 
 Para aplicaciones de alto rendimiento, establece `maxSurge: 25%` para obtener
-despliegues más rápidos.
+actualizaciones más rápidas.
 
 ## Migraciones de base de datos {#database-migrations}
 
-Ejecútalas como un initContainer o un Job previo al despliegue:
+Ejecútalas como un initContainer o como un Job previo al despliegue:
 
 ```yaml
 # Pre-deploy Job, runs to completion before pods rotate
@@ -370,16 +370,18 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Conéctalo como un hook pre-install / pre-upgrade de Helm.
+Utiliza `omnitron migrate up --config <file>` de forma independiente para Jobs
+en contenedores previos al despliegue sin daemon (`omnitron infra migrate` apunta a un stack con daemon activo mediante
+`--stack` y `--review`). Conéctalo como hook pre-install / pre-upgrade de Helm.
 
 ## Despliegue de la aplicación web {#webapp-deployment}
 
-Archivos estáticos detrás de un contenedor nginx:
+Activos estáticos detrás de un contenedor nginx:
 
 ```yaml
 apiVersion: apps/v1
@@ -397,19 +399,19 @@ spec:
           # Built static; nginx serves it
 ```
 
-Esto replica lo que hace `omnitron webapp` en un solo host: un
+Esto refleja lo que hace `omnitron webapp` en un único host: un
 contenedor `nginx:alpine` que sirve la SPA compilada de la Consola desde
-`/usr/share/nginx/html` y redirige `/netron/`, `/ws`,
-`/api/health` y `/api/metrics` hacia el demonio. En k8s, apunta su
+`/usr/share/nginx/html` y redirige mediante proxy `/netron/`, `/ws`,
+`/api/health` y `/api/metrics` hacia el daemon. En k8s, apunta su
 upstream al Service `omnitron` (`9801` HTTP, `9802` WS)
 en lugar de `host.docker.internal`.
 
 ## Observabilidad {#observability}
 
-- **Registros (Logs)** → stdout → agregador de registros del clúster (Loki / Datadog /
+- **Logs** → stdout → agregador de logs del clúster (Loki / Datadog /
   ELK).
-- **Métricas** → recolecta el endpoint de Prometheus del **demonio** en el
-  puerto `9803` (`/metrics`), que agrega indicadores por aplicación:
+- **Métricas** → recolecta el endpoint Prometheus del **daemon** en el
+  puerto `9803` (`/metrics`), que agrega los indicadores por aplicación:
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -417,10 +419,10 @@ en lugar de `host.docker.internal`.
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  El puerto de transporte HTTP por aplicación (p. ej., `3001`) también tiene una
+  El puerto de transporte HTTP por aplicación (p. ej. `3001`) también tiene una
   ruta `/metrics`, pero devuelve **estadísticas de transporte en JSON y está
-  protegido por token bearer** — no es texto en formato de exposición Prometheus, así que
-  no apuntes una configuración de scrape hacia él. Vincula el puerto de métricas del demonio
+  protegida con token bearer**; no es texto de exposición Prometheus, así que
+  no apuntes una configuración de scraping hacia ella. Enlaza el puerto de métricas del daemon
   a `0.0.0.0` y configura un token bearer si Prometheus se ejecuta fuera del host.
 - **Trazas** → colector OTel como DaemonSet; las aplicaciones exportan hacia él (mediante
   `titan-telemetry-relay`).
@@ -428,30 +430,31 @@ en lugar de `host.docker.internal`.
 
 ## Recuperación ante desastres {#disaster-recovery}
 
-Prioridades de respaldo:
+Prioridades de copia de seguridad:
 
-1. **Postgres** — instantáneas gestionadas + archivado WAL.
-2. **Estado del demonio de Omnitron** (PVC `omnitron-data`) — toma instantáneas
-   periódicamente; la supervivencia del demonio es importante para el
+1. **Postgres** — instantáneas gestionadas + archivado de WAL.
+2. **Estado del daemon de Omnitron** (PVC `omnitron-data`) — realiza instantáneas
+   con regularidad; la persistencia del daemon es importante para el
    historial de la barra de disponibilidad.
 3. **Secretos** — respaldados a través del propio gestor de secretos.
 
 Los datos de Postgres son la única pérdida **catastrófica**.
-Todo lo demás puede reconstruirse.
+Todo lo demás se puede reconstruir.
 
-## Consejos para ahorrar costos {#cost-savings-tips}
+## Consejos de ahorro de costes {#cost-savings-tips}
 
-- **Instancias spot / interrumpibles** para los grupos de workers; bajo demanda para el
-  demonio.
-- **Solicitudes de memoria > límites, límites de CPU > solicitudes**: ofrece
-  margen ante picos de carga mientras empaqueta de forma eficiente en los nodos.
-- **Un demonio por clúster**, no por aplicación.
-- **`titan-cache` solo L1** para aplicaciones con alta carga de lectura para evitar saltos
+- **Instancias spot / preemptible** para los pools de workers; bajo demanda para el
+  daemon.
+- **Solicitudes de memoria iguales a los límites (nunca mayores que los límites) y límites de CPU por encima de las solicitudes**:
+  evita sorpresas de OOM-kill y permite ráfagas de CPU durante el empaquetado de pods (bin-packing)
+  (Kubernetes rechaza los Pods cuyo `requests.memory` supere a `limits.memory`).
+- **Un daemon por clúster**, no por aplicación.
+- **Solo L1 de `titan-cache`** para aplicaciones con alta carga de lectura para evitar saltos
   a Redis.
 
-## Consulta también {#see-also}
+## Véase también {#see-also}
 
-- [Descripción general del despliegue](./index.md)
+- [Resumen del despliegue](./index.md)
 - [PaaS](./paas.md) — para configuraciones más pequeñas
 - [Clúster + Flota](./../omnitron/cluster.md) — patrones multiclúster
 - [Observabilidad](./../omnitron/observability.md)

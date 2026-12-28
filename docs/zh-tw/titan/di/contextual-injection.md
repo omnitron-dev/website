@@ -2,23 +2,23 @@
 sidebar_position: 6
 id: "zh-tw/titan/di/contextual-injection"
 slug: "/zh-tw/docs/titan/di/contextual-injection"
-title: "上下文注入"
-description: "根據執行時期的上下文（目前使用者、環境、功能旗標、租戶）解析出不同的提供者。"
+title: "情境注入"
+description: "依據執行時期情境解析不同的提供者 — 目前使用者、環境、功能旗標、租戶。"
 locale: "zh-tw"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "63f8779fbc989251"
+canonicalSha256: "661903e4c3207400"
 ---
 
-# 上下文注入 {#contextual-injection}
+# 情境注入 {#contextual-injection}
 
-上下文注入（Contextual Injection）能讓單一 Token 根據執行時期上下文（例如目前使用者、啟用的租戶、環境或功能旗標）解析為**不同的提供者**。相同的相依性、不同的實作，會依每個請求或每個作用域來挑選。
+情境注入能讓單一 Token 依據執行時期情境——例如目前的使用者、啟用中的租戶、環境或功能旗標——解析為**不同的提供者**。相同的相依性，依照每個請求或每個生命週期範圍選擇不同的實作。
 
-整個子系統位於 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts)，包含四個核心部分：
+整個子系統位於 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts)，包含四個核心組成部分：
 
-- **`ContextProvider`** — 一個鍵／值形式的上下文資料集（`get`/`set`/`has`/…），支援透過父層鏈進行繼承。
-- **`ContextManager`** — 持有目前啟用的 `ContextProvider`（透過 `AsyncLocalStorage` 依非同步流程進行隔離）以及解析策略的註冊表。
-- **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }`；在給定候選提供者陣列與 `ResolutionContext` 後，從中挑選一個提供者。
-- **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }`；其提供的值是根據解析上下文計算出來的提供者。
+- **`ContextProvider`** — 用於存放情境值的鍵/值容器（`get`/`set`/`has`/…），並支援父層鏈結繼承。
+- **`ContextManager`** — 擁有目前啟用的 `ContextProvider`（透過 `AsyncLocalStorage` 針對每個非同步流程進行隔離）以及解析策略的註冊表。
+- **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }`；給定候選提供者陣列與 `ResolutionContext`，從中挑選一個提供者。
+- **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }`；其值由解析情境計算而來的提供者。
 
 ```typescript
 import {
@@ -40,17 +40,17 @@ import {
 } from '@omnitron-dev/titan/nexus';
 ```
 
-## 何時需要它 {#when-you-need-it}
+## 何時需要使用 {#when-you-need-it}
 
-以下三個場景最終都可歸結為「這個相依性取決於發出請求的對象」：
+以下三種情境最終都可歸結為「此相依性取決於提出請求的對象」：
 
 1. **多租戶（Multi-tenancy）。** 租戶 A 使用與租戶 B 不同的儲存後端。
-2. **功能旗標（Feature flags）。** 新使用者取得新的付款處理器；舊使用者則使用既有的傳統處理器。
+2. **功能旗標（Feature flags）。** 新使用者使用新版付款處理器；舊使用者則維持使用舊版。
 3. **依角色區分的行為。** 管理員會看到具備稽核功能的查詢；一般使用者則看到一般查詢。
 
-若沒有上下文注入，你得在每個使用端都寫上 `if (tenant === 'X') { useA() } else { useB() }`。上下文注入則將這項決策移入容器中處理。
+若沒有情境注入，你就必須在每個使用端撰寫 `if (tenant === 'X') { useA() } else { useB() }`。情境注入則將這項決策邏輯移入容器中處理。
 
-## 解析過程如何傳遞上下文 {#how-resolution-threads-context}
+## 解析流程如何傳遞情境 {#how-resolution-threads-context}
 
 ```mermaid
 flowchart TD
@@ -63,30 +63,30 @@ flowchart TD
   Req --> Set --> Run --> RC --> Sel --> Resolved
 ```
 
-關於此流程，有兩項重點值得先釐清：
+關於此流程，有兩項事實值得先釐清：
 
-1. **上下文值存在於 `ContextProvider` 上，而非 `ContextManager`。** `ContextManager.getCurrentContext()` 會回傳目前啟用的 `ContextProvider`，而 `get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` 全都是*該*物件（即 `nexus/context.ts` 中的 `ContextProvider` 介面）上的方法。
-2. **策略挑選是一項明確的呼叫。** 策略絕不會在單純呼叫 `container.resolve(token)` 時「自動」執行。針對某個 Token 擁有多個候選提供者的程式碼，會呼叫 `ContextManager.selectProvider(token, providers, resolutionContext)`，該方法會遍歷已註冊的策略並回傳一個提供者（`ContextManager.selectProvider`）。它所讀取的 `ResolutionContext.metadata` 是由 `createResolutionContext` 建立的，該函式會透過 `toObject()` 將目前的 `ContextProvider` 扁平化為一般物件（`createResolutionContext`）。
+1. **情境值存在於 `ContextProvider` 上，而非 `ContextManager`。** `ContextManager.getCurrentContext()` 會回傳目前啟用的 `ContextProvider`，而 `get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` 皆是*該*物件（即 `nexus/context.ts` 中的 `ContextProvider` 介面）上的方法。
+2. **策略選擇是明確的呼叫動作。** 單純呼叫 `container.resolve(token)` 時，策略絕不會「自動」執行。擁有多個候選提供者的程式碼會呼叫 `ContextManager.selectProvider(token, providers, resolutionContext)`，該方法會依序遍歷已註冊的策略並回傳單一提供者（`ContextManager.selectProvider`）。其讀取的 `ResolutionContext.metadata` 是由 `createResolutionContext` 建立的，透過 `toObject()` 將目前的 `ContextProvider` 展平為一般物件（`createResolutionContext`）。
 
-四個建構要素：
+四個核心建構區塊：
 
-- **`ContextProvider`** — 每個流程專屬的鍵／值資料集。
-- **`ContextKey<T>`** — 用於單一上下文項目的具型別鍵值。
-- **`ResolutionStrategy`** — 將 `(candidate providers, context)` 對應為 `one provider`。
-- **`ContextAwareProvider`** — 其提供的值會根據解析上下文計算而來的提供者。
+- **`ContextProvider`** — 每個執行流程獨立的鍵/值容器。
+- **`ContextKey<T>`** — 代表單一情境資料的強型別鍵。
+- **`ResolutionStrategy`** — 將 `(candidate providers, context)` 映射為單一提供者。
+- **`ContextAwareProvider`** — 其值由解析情境計算而來的提供者。
 
 ## 內建策略 {#built-in-strategies}
 
-| 策略 | 讀取的內容 |
+| 策略 | 讀取內容 |
 | ----------------------- | ---------------------------------- |
-| `TenantStrategy` | 上下文中的租戶 ID |
+| `TenantStrategy` | 來自情境的租戶 ID |
 | `RoleBasedStrategy` | 目前使用者的角色 |
-| `EnvironmentStrategy` | NODE_ENV / 由組態驅動的環境 |
+| `EnvironmentStrategy` | `context.metadata['environment']`（透過 `ContextKeys.Environment` 設定 — 不會自動讀取 `process.env.NODE_ENV`） |
 | `FeatureFlagStrategy` | 旗標查詢 |
 
-這些策略會與 `ContextManager` 搭配運作來驅動解析。
+這些策略會與 `ContextManager` 搭配運作以驅動解析流程。
 
-## 定義上下文鍵 {#defining-a-context-key}
+## 定義情境鍵值 {#defining-a-context-key}
 
 ```typescript
 import { createContextKey } from '@omnitron-dev/titan/nexus';
@@ -95,11 +95,13 @@ const TENANT_ID = createContextKey<string>('tenant.id');
 const USER_ROLE = createContextKey<string>('user.role');
 ```
 
-`ContextKeys` 是框架所使用的預先定義鍵註冊表（完整標準集合請參閱原始碼）。
+`ContextKeys` 是框架所使用的預先定義鍵值註冊表（完整定義請參閱原始碼）。
 
-## 為每個請求設定上下文 {#setting-context-per-request}
+## 為每個請求設定情境 {#setting-context-per-request}
 
-`ContextManager` 擁有策略註冊表與目前啟用的上下文。鍵／值存取方法——`get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild`——位於 `getCurrentContext()` 所回傳的 **`ContextProvider`** 上，因此請求中介軟體（Middleware）會透過管理器來設定值：
+`ContextManager` 擁有策略註冊表與目前啟用的情境。鍵/值存取方法——`get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild`——位於 `getCurrentContext()` 所回傳的 **`ContextProvider`** 上，因此請求中介軟體會透過管理器來設定值：
+
+`ContextManager` 不會自動註冊為容器提供者；請明確註冊一個執行個體，或從 `@omnitron-dev/titan/nexus` 呼叫 `getContextManager()`。
 
 ```typescript
 import { ContextManager, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -120,7 +122,7 @@ class TenantMiddleware {
 }
 ```
 
-若要將上下文繫結至單一非同步流程——讓並行請求不會彼此看到對方的值——請將請求處理函式包裝在 `runWithContext` 中。目前啟用的 `ContextProvider` 會儲存在 `AsyncLocalStorage` 框架（Frame）內，因此回呼函式內部（包含跨 `await` 呼叫）的每一次 `getCurrentContext()` 呼叫都會看到相同的提供者（`ContextManager.runWithContext`）：
+若要將情境繫結至單一非同步流程——使並行請求不會互相看到彼此的值——請使用 `runWithContext` 包裝請求處理函式。目前啟用的 `ContextProvider` 會儲存在 `AsyncLocalStorage` 框架中，因此回呼內的每一次 `getCurrentContext()` 呼叫（包含跨越 `await` 之後）都會看到同一個提供者（`ContextManager.runWithContext`）：
 
 ```typescript
 const requestContext = contextManager.createScopedContext();
@@ -132,11 +134,11 @@ await contextManager.runWithContext(requestContext, async () => {
 });
 ```
 
-> Nexus `Container` 持有自身的 `ContextManager` 與根 `ContextProvider`。`container.getContext()` 會回傳該提供者，而 `container.withContext(fn)` 則會在容器的上下文框架內執行 `fn`（`Container.getContext` / `Container.withContext`）——當你在 HTTP 層之外接線上下文時相當方便。
+> Nexus `Container` 持有自己的 `ContextManager` 與根 `ContextProvider`。`container.getContext()` 會回傳該提供者，而 `container.withContext(fn)` 會在容器的情境框架內執行 `fn`（`Container.getContext` / `Container.withContext`）——這在 HTTP 層之外接線情境時相當方便。
 
-## 端對端範例：由上下文驅動的提供者挑選 {#end-to-end-context-driven-provider-selection}
+## 端對端範例：情境驅動的提供者選擇 {#end-to-end-context-driven-provider-selection}
 
-以下為完整流程，對應 `test/nexus/context/context.spec.ts` 中的整合測試。我們會填入請求作用域的上下文、在其中執行處理函式、建立 `ResolutionContext`，並讓策略從候選陣列中挑選出正確的提供者：
+以下為完整迴圈範例，對應 `test/nexus/context/context.spec.ts` 中的整合測試。我們會填入請求範圍的情境、在其中執行處理函式、建立 `ResolutionContext`，並讓策略從候選陣列中挑選正確的提供者：
 
 ```typescript
 import {
@@ -177,18 +179,18 @@ const chosen = await manager.runWithContext(requestContext, async () => {
 chosen.value; // 'prod-service' — EnvironmentStrategy matched 'production'
 ```
 
-逐步解析 `ContextManager.selectProvider`：
+走讀 `ContextManager.selectProvider` 的執行過程：
 
 - 當候選提供者只有 0 或 1 個時，`selectProvider` 會直接短路回傳。
-- 否則，它會**依照註冊順序**（預設依序為 `environment`、`feature-flag`、`tenant`、`role-based`）逐一走訪策略，並對每個策略呼叫 `applies(token, ctx)`。
-- 第一個讓 `applies` 回傳 `true` 的策略會執行 `select(providers, ctx)`；若該呼叫回傳有效的（Truthy）提供者，則由該提供者勝出。在此範例中，`EnvironmentStrategy.applies` 為 true（中繼資料包含 `environment`），且其 `select` 符合 `provider.environment === 'production'`。
-- 若沒有任何策略適用（或沒有策略挑選出結果），則退回使用 `providers[0]`。
+- 否則，它會**依註冊順序**（預設依序為 `environment`、`feature-flag`、`tenant`、`role-based`）疊代策略，並對每個策略呼叫 `applies(token, ctx)`。
+- 第一個 `applies` 回傳 `true` 的策略會執行 `select(providers, ctx)`；若回傳真值（truthy）的提供者，即由該提供者勝出。在此範例中，`EnvironmentStrategy.applies` 為 true（metadata 中含有 `environment`），且其 `select` 符合 `provider.environment === 'production'`。
+- 若沒有任何策略適用（或沒有策略選出提供者），則會退回使用 `providers[0]`。
 
-由於 `environment` 最先註冊，當兩者都能符合條件時，`environment` 會優先於 `tenant` —— 註冊順序即為決定優先權的依據。
+由於 `environment` 最先註冊，當 `environment` 與 `tenant` 皆可符合時，`environment` 會優先勝出——註冊順序即為平手時的裁決依據。
 
-## 建立上下文感知提供者 {#building-a-context-aware-provider}
+## 建置情境感知提供者 {#building-a-context-aware-provider}
 
-`createContextAwareProvider` 是針對 `ContextAwareProvider` 介面——`{ provide(context), canProvide?(context) }`（`nexus/context.ts` 中的 `createContextAwareProvider`）——所提供的識別輔助函式（Identity helper）。它會原封不動地回傳傳入的引數，唯一的用途是為你提供具備型別的結構。`provide` 回呼函式會接收目前啟用的 `ResolutionContext` 並回傳值（或其 Promise）；選用的 `canProvide` 則能讓提供者選擇退出特定上下文：
+`createContextAwareProvider` 是 `ContextAwareProvider` 介面（`{ provide(context), canProvide?(context) }`）的身分輔助函式（位於 `nexus/context.ts` 的 `createContextAwareProvider`）。它會原封不動回傳傳入的引數，唯一的用途是提供完整的型別結構。`provide` 回呼會接收目前啟用的 `ResolutionContext` 並回傳值（或其 Promise）；選用的 `canProvide` 則允許提供者選擇不套用至特定情境：
 
 ```typescript
 import { createContextAwareProvider } from '@omnitron-dev/titan/nexus';
@@ -206,25 +208,25 @@ const storageProvider = createContextAwareProvider<IStorage>({
 const storage = await storageProvider.provide(resolutionContext);
 ```
 
-所有分支邏輯都在 `provide` 內部處理；你可從 `context.metadata` 讀取任何所需的資訊，該物件是由 `createResolutionContext` 透過 `toObject()` 從目前的 `ContextProvider` 填入的——因此以 `ContextKeys.Tenant`（名稱為 `'tenant'`）設定的鍵值，可在 `context.metadata['tenant']` 讀取。
+所有分支邏輯都寫在 `provide` 內部；你可以從 `context.metadata` 讀取所需的任何資料，該物件是由 `createResolutionContext` 透過 `toObject()` 從目前的 `ContextProvider` 填入的——因此以 `ContextKeys.Tenant`（名稱為 `'tenant'`）設定的鍵值，可在 `context.metadata['tenant']` 讀取到。
 
-這與 `ResolutionStrategy` 是**截然不同**的機制。上下文感知提供者是根據上下文計算出*單一*值；策略則是在*多個*預先建立的提供者之間進行挑選。當該值適合直接就地計算且成本低廉時，請使用上下文感知提供者；當你有多個具體實作可供挑選時，則應使用策略（搭配 `selectProvider`）。
+這是與 `ResolutionStrategy` **截然不同**的機制。情境感知提供者會依據情境計算出*單一*值；而策略則是在*多個*預先建置的提供者之間做選擇。當該值能以低成本即時計算時，請使用情境感知提供者；當你有多個具體實作需要挑選時，請使用策略（搭配 `selectProvider`）。
 
-## 與作用域的組合 {#composition-with-scopes}
+## 與生命週期範圍的組合 {#composition-with-scopes}
 
-上下文提供者通常存在於 `Request` 作用域中——上下文會隨每個請求而異，因此解析結果也應隨之改變。若為 `Singleton` 的上下文提供者，只會在第一次解析時執行並快取結果，這就違背了原本的用意。
+情境提供者通常位於 `Request` 範圍中——因為情境會隨每個請求而異，解析結果也理應如此。若將情境提供者設為 `Singleton`，它只會在首次解析時計算並快取結果，進而失去情境注入的意義。
 
-| 作用域 | 在上下文中的行為 |
+| 生命週期範圍 | 搭配情境注入時的行為 |
 | ------------- | ------------------------------------------------------------- |
-| `Singleton` | 策略僅在首次解析時執行一次；結果會永久快取 |
-| `Request` | 策略在每個請求中執行一次；結果會在該請求期間快取 |
-| `Transient` | 每次解析都會重新執行策略 |
+| `Singleton` | 策略在首次解析時執行一次；結果會永久快取 |
+| `Request` | 策略在每個請求中執行一次；結果在該請求期間快取 |
+| `Transient` | 每次解析時皆會執行策略 |
 
-`Request` 幾乎總是正確的選擇。（這前提是你已將 `selectProvider`/`provide` 接線至該作用域註冊的工廠函式中——作用域控制該工廠函式重新執行的頻率，而該工廠函式正是呼叫策略或上下文感知 `provide` 的地方。）
+`Request` 幾乎總是正確的選擇。（這假設你已將 `selectProvider`/`provide` 接線至註冊於該範圍的工廠函式中——範圍決定了該工廠重新執行的頻率，而策略或情境感知的 `provide` 正是在工廠內被呼叫的。）
 
 ## `@InjectContext` 裝飾器 {#injectcontext-decorator}
 
-`@InjectContext(key)` 是一個**參數**裝飾器，用於標記建構函式（或方法）的參數，使其接收由 `ContextKey` 識別的單一上下文**值**——它不會注入 `ContextManager`：
+`@InjectContext(key)` 是一個**參數**裝飾器，用於標記建構函式（或方法）參數，使其接收由 `ContextKey` 所識別的單一情境**值**——它不會注入 `ContextManager`：
 
 ```typescript
 import { InjectContext, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -242,9 +244,9 @@ class UsersService {
 }
 ```
 
-在底層，此裝飾器只負責記錄中繼資料：它會透過 `Reflect.defineMetadata('context:inject', …)` 將鍵寫入以參數索引為鍵的 `context:inject` 對映表中（即 `InjectContext` 裝飾器）。整合的執行時期會讀取該中繼資料，並為標記的參數提供 `getCurrentContext().get(key)`。（單純的 `container.resolve()` 本身不會解譯 `context:inject` —— 它是由建立執行個體的服務層來取用的。）
+在底層，此裝飾器僅會記錄中繼資料：它會透過 `Reflect.defineMetadata('context:inject', …)` 將該鍵值寫入以參數索引為鍵的 `context:inject` 映射表中（`InjectContext` 裝飾器）。目前無論是 `container.resolve()` 或任何內建的 Titan 服務層，都不會自動讀取 `'context:inject'` 中繼資料——請在你自己的自訂工廠或解析器中取用它，或直接呼叫 `getContextManager().getCurrentContext().get(key)`。
 
-請謹慎使用。將上下文拉入商業邏輯程式碼中，會模糊上下文注入原本想劃清的界線：理想情況下，服務應該直接拿到正確的*實作*，而永遠不需要自行檢查上下文。
+請節制使用此裝飾器。將情境拉入商業邏輯程式碼中，會模糊情境注入原本想劃分的界線：理想情況下，服務應該直接被傳入正確的*實作*，而永遠不需要自行檢查情境。
 
 ## 自訂策略 {#custom-strategies}
 
@@ -263,13 +265,13 @@ const PaymentTierStrategy: ResolutionStrategy = {
 };
 ```
 
-`select` 會接收候選提供者**陣列**與 `ResolutionContext`，並回傳所選定的提供者。`applies` 則控制針對特定的 Token／上下文是否要執行該策略。
+`select` 會接收候選提供者**陣列**與 `ResolutionContext`，並回傳選定的提供者。`applies` 則用來控管該策略是否針對特定的 Token／情境執行。
 
-`registerStrategy` 會以 `name` 作為策略的鍵，因此註冊名稱與內建策略相同的策略將會取代原本的策略；若想在預設策略之外新增策略，請使用全新的名稱，或呼叫 `unregisterStrategy('environment')` 來移除內建策略。新註冊的策略會附加在最後，因此會在四個預設策略*之後*才被查詢——順序非常重要，因為第一個同時滿足 `applies` 並回傳提供者的策略將會勝出（策略註冊與 `selectProvider`）。
+`registerStrategy` 會以 `name` 作為策略的鍵值，因此註冊與內建策略同名的策略將會覆蓋原本的策略；若想在預設策略之外新增策略，請使用新的名稱，或呼叫 `unregisterStrategy('environment')` 移除內建策略。新註冊的策略會附加於尾端，因此會在四個預設策略*之後*才被諮詢——順序相當重要，因為第一個同時符合 `applies` 且回傳提供者的策略將會勝出（策略註冊與 `selectProvider`）。
 
 ## 反模式 {#anti-patterns}
 
-- **將上下文注入用於靜態決策。** 如果「要使用哪個儲存後端」在啟動時就已經決定，請使用一般提供者（或在註冊時使用 `EnvironmentStrategy`）。上下文機制會帶來額外的執行時期成本。
-- **在服務內部手動讀取上下文。** 上下文注入的重點在於將決策推入策略或上下文感知提供者，而不是寫在商業邏輯裡。
-- **忘記設定上下文。** 若策略從一個從未設定過的上下文讀取 `tenant`，就會找不到任何匹配條件，進而導致 `selectProvider` 退回使用 `providers[0]`。請務必確保設定上下文的中介軟體（在 `runWithContext` 內）會在挑選邏輯發生之前執行。
-- **帶有副作用的策略。** 策略會在解析期間被查詢；它們應該保持為只依賴上下文的純函式（Pure function）。
+- **將情境注入用於靜態決策。** 若「使用哪種儲存空間」在啟動時就已決定，請使用一般提供者（或在註冊時使用 `EnvironmentStrategy`）。情境注入會帶來額外的執行時期成本。
+- **在服務內部手動讀取情境。** 情境注入的重點在於將決策推入策略或情境感知提供者中，而非寫進商業邏輯裡。
+- **忘記設定情境。** 若策略從一個從未設定過的情境讀取 `tenant`，就會找不到任何可比對的項目，導致 `selectProvider` 退回使用 `providers[0]`。請務必確保設定情境的中介軟體在選擇發生之前（於 `runWithContext` 內部）執行。
+- **帶有副作用的策略。** 策略會在解析過程中被查詢；它們應該是情境的純函式（pure functions）。

@@ -2,46 +2,45 @@
 sidebar_position: 4
 id: "id/frontend/netron/react"
 slug: "/id/docs/frontend/netron/react"
-title: "Binding React netron-react"
-description: "Binding React tingkat produksi untuk Netron RPC — hook type-safe, multi-backend, dan autentikasi."
+title: "Integrasi React netron-react"
+description: "Binding React siap produksi untuk Netron RPC — hook aman-tipe, multi-backend, autentikasi."
 locale: "id"
 canonicalId: "frontend/netron/react"
-canonicalSha256: "99d164b8eb74e245"
+canonicalSha256: "03f0acc9acf86184"
 ---
 
-# netron-react {#netron-react}
+# Integrasi React netron-react {#netron-react}
 
-`@omnitron-dev/netron-react` adalah **lapisan React opsional** di
-atas [netron-browser](./browser.md). Paket ini menyediakan binding React 18+ / 19:
-hook yang type-safe untuk kueri, mutasi, langganan,
-dan kueri tak terbatas; cache kueri + mutasi; dukungan
-multi-backend; sistem autentikasi dengan route guard; serta
-scaffolding devtools.
+`@omnitron-dev/netron-react` adalah **lapisan React opsional** di atas
+[netron-browser](./browser.md). Paket ini menyediakan binding React 18+ / 19:
+hook yang type-safe untuk kueri, mutasi, langganan (subscription), dan kueri
+tak terbatas (infinite query); cache kueri + mutasi; dukungan multi-backend;
+sistem autentikasi dengan guard rute; serta kerangka kerja devtools.
 
-> **Instal hanya jika frontend Anda menggunakan React.** Untuk Vue / Svelte
-> / Solid / Angular / Lit / vanilla JS — gunakan
-> [`netron-browser`](./browser.md) secara langsung dan bungkus pemanggilannya dalam
-> primitif reaktivitas framework Anda.
+> **Pasang hanya jika frontend Anda menggunakan React.** Untuk Vue / Svelte
+> / Solid / Angular / Lit / JS murni — gunakan
+> [`netron-browser`](./browser.md) secara langsung dan bungkus pemanggilannya
+> dengan primitif reaktivitas framework Anda.
 >
-> **Jangan tertukar dengan Netron sisi server** di
-> `@omnitron-dev/titan/netron` — paket tersebut merupakan bagian dari framework
-> Titan. Paket ini mengonsumsi server melalui
-> `netron-browser`.
+> **Jangan keliru dengan Netron sisi server** di
+> `@omnitron-dev/titan/netron` — itu adalah bagian dari framework Titan.
+> Paket ini mengonsumsi server melalui `netron-browser`.
 
-Dalam aplikasi React Server Component, buat klien Netron di dalam
-komponen klien yang me-render provider. Entry root, hook, autentikasi, dan
-pengujian React mempertahankan direktif client pada paket yang dipublikasikan.
-Kode sisi server dapat mengimpor `@omnitron-dev/netron-react/cache` secara langsung.
+Dalam aplikasi React Server Component, buat klien Netron di dalam komponen
+klien yang merender provider. Entri root, hook, autentikasi, dan pengujian React
+mempertahankan direktif klien pada paket yang dipublikasikan. Kode sisi server
+dapat mengimpor `@omnitron-dev/netron-react/cache` secara langsung, dan pengguna
+CommonJS mendapatkan ekspor `@omnitron-dev/netron-protocol` yang sama
+(`TitanError`, `ErrorCode`, `isRetryableError`) seperti pengguna ESM.
 
-Diverifikasi terhadap `packages/netron-react/src/` (lapisan data berada pada
-paritas di ketiga hook kueri; tanpa dependensi pengambilan data
-eksternal).
+Terverifikasi terhadap `packages/netron-react/src/` (lapisan data setara di
+ketiga hook kueri; tanpa dependensi pengambilan data eksternal).
 
 ```bash
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser` adalah peer dependency — instal keduanya.
+`netron-browser` adalah peer dependency — pasang keduanya.
 
 ## Provider {#provider}
 
@@ -54,6 +53,8 @@ const client = new NetronReactClient({
   timeout:   30_000,
   cache: {
     maxEntries: 1000,
+    maxConcurrent: 16,               // QueryLimits default: 16 concurrent distinct reads
+    maxQueued:     256,              // QueryLimits default: 256 queued reads before QueryCapacityError
   },
   defaults: {                        // applied to every query unless overridden
     staleTime:            30_000,
@@ -75,50 +76,47 @@ function App() {
 ```
 
 `new NetronReactClient(config)` dan factory `createNetronClient(config)`
-mengembalikan klien React yang sama. Gunakan `'websocket'` untuk endpoint dengan
-listener WebSocket Netron. Default `'auto'` khusus React menginisialisasi HTTP
-di server. Di browser, opsi ini harus menyelesaikan handshake WebSocket sebelum
+mengembalikan klien React yang sama. Gunakan `'websocket'` untuk endpoint
+dengan listener WebSocket Netron. Default `'auto'` khusus React menginisialisasi
+HTTP di server. Di browser, ia harus menyelesaikan handshake WebSocket sebelum
 menginisialisasi HTTP. Lihat [pemilihan transport](./transports.md#react-transport-selection).
 
-> Nama field konfigurasi bersifat persis: gunakan `cacheTime` (bukan `gcTime`),
+> Nama field konfigurasi harus persis: gunakan `cacheTime` (bukan `gcTime`),
 > dan `retry` menerima angka biasa **atau** objek `RetryConfig`
-> (`{ attempts, initialDelay?, maxDelay?, backoff?,
-> retryCondition? }`) — tidak ada `maxAttempts`. `defaults` adalah
-> objek datar, bukan `{ queryOptions: … }`.
+> (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`) —
+> tidak ada `maxAttempts`. `defaults` adalah objek datar, bukan
+> `{ queryOptions: … }`.
 
 ## Sekilas tentang hook {#hooks-at-a-glance}
 
 | Hook | Bentuk | Tujuan |
-| ---- | ------ | ------ |
-| `useQuery` | standalone atau proxy | Pengambilan data ter-cache dari metode layanan |
-| `useMutation` | standalone atau proxy | Pemanggilan mutasi dengan invalidasi + pembaruan optimistik |
-| `useInfiniteQuery` | standalone | Kueri berhalaman / berbasis kursor |
-| `useQueries` | standalone | Kueri paralel — banyak sekaligus, opsional `combine` |
-| `useSubscription` | standalone | Langganan event langsung yang disinkronkan ke state React |
+| ---- | ---- | ------- |
+| `useQuery` | mandiri atau proxy | Pengambilan data ter-cache dari metode layanan |
+| `useMutation` | mandiri atau proxy | Pemanggilan mutasi dengan invalidasi + pembaruan optimistik |
+| `useInfiniteQuery` | mandiri | Kueri berhalaman / berbasis kursor |
+| `useQueries` | mandiri | Kueri paralel — banyak sekaligus, `combine` opsional |
+| `useSubscription` | mandiri | Langganan event langsung yang disinkronkan ke state React |
 | `useService` | — | Proxy layanan bertipe dengan `.call` / `.useQuery` / `.useMutation` per metode |
 | `createServiceHook` | — | `useService` yang di-curry dengan nama layanan |
 
 Ditambah hook konteks:
 
 | Hook | Tujuan |
-| ---- | ------ |
+| ---- | ------- |
 | `useNetronClient` / `useNetronClientSafe` | Mengakses klien mentah dari konteks |
 | `useNetronConnection` | State koneksi reaktif |
-| `useDefaults` | Membaca default tingkat provider |
+| `useDefaults` | Membaca nilai default tingkat provider |
 | `useHydration` | State hidrasi SSR |
 
-> **Proxy vs. standalone.** Proxy `useService` mengekspos
-> `.call`, `.useQuery`, dan `.useMutation` per metode.
-> `useInfiniteQuery`, `useQueries`, dan `useSubscription` adalah
-> **hook standalone** — semuanya bukan metode pada proxy. Panggil
-> secara langsung dan bangun `queryKey` / `queryFn` (atau `event`)
-> sendiri.
+> **Proxy vs. mandiri.** Proxy `useService` mengekspos `.call`, `.useQuery`,
+> dan `.useMutation` per metode. `useInfiniteQuery`, `useQueries`, dan
+> `useSubscription` adalah **hook mandiri** — bukan metode pada proxy. Panggil
+> secara langsung dan susun sendiri `queryKey` / `queryFn` (atau `event`).
 
-## `useQuery` — tulang punggung pengambilan data {#usequery--the-workhorse}
+## `useQuery` — andalan utama {#usequery--the-workhorse}
 
-Melalui proxy bertipe (direkomendasikan — kirimkan array argumen
-posisional, opsi menghilangkan `queryKey`/`queryFn` karena proxy
-yang menyediakannya):
+Melalui proxy bertipe (direkomendasikan — kirimkan array argumen posisional;
+opsi tidak memerlukan `queryKey`/`queryFn` karena proxy menyediakannya):
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -138,7 +136,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-Bentuk standalone — sediakan sendiri `queryKey` + `queryFn`:
+Bentuk mandiri — sediakan sendiri `queryKey` + `queryFn`:
 
 ```tsx
 import { useQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -150,7 +148,7 @@ const { data } = useQuery<User>({
 });
 ```
 
-Yang Anda dapatkan kembali (`QueryResult<T>`):
+Nilai yang dikembalikan (`QueryResult<T>`):
 
 ```typescript
 interface QueryResult<TData, TError = NetronError> {
@@ -179,10 +177,11 @@ users.getUser.useQuery([userId], {
   enabled:              userId != null,
   staleTime:            30_000,
   cacheTime:            5 * 60_000,
-  refetchOnWindowFocus: true,
-  refetchOnReconnect:   true,
-  refetchInterval:      60_000,          // number | false
-  retry:                3,               // number | boolean | RetryConfig
+  refetchOnWindowFocus:        true,
+  refetchOnReconnect:          true,
+  refetchInterval:             60_000,   // number | false
+  refetchIntervalInBackground: false,    // default false — skips hidden tabs
+  retry:                       3,        // number | boolean | RetryConfig (capped at 10)
   retryDelay:           (attempt) => 2 ** attempt * 1000,
   select:               (user) => user.email,   // project/transform
   placeholderData:      previousData,
@@ -196,7 +195,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-`RetryConfig` (saat `retry` berupa objek):
+`RetryConfig` (ketika `retry` berupa objek):
 
 ```typescript
 interface RetryConfig {
@@ -208,19 +207,30 @@ interface RetryConfig {
 }
 ```
 
+Percobaan ulang (retry) memiliki default 3 kali dan dibatasi maksimal pada
+`MAX_RETRIES = 10`. Percobaan ulang langsung berhenti pada error yang tidak dapat
+dicoba ulang (`retryable === false`, termasuk `QueryCapacityError`), error
+pembatalan/abort, kegagalan autentikasi, atau status HTTP yang tidak dapat
+dicoba ulang (selain `ErrorCode.TOO_EARLY` dan kode yang dapat dicoba ulang).
+Saat server mengembalikan jendela percobaan ulang (`retryAfterMs` atau
+`details.retryAfter`), jeda percobaan ulang menggunakan nilai yang lebih besar
+antara jeda backoff dan jendela server, serta langsung menolak jika waktu tunggu
+yang dibutuhkan melebihi `maxDelay` atau batas timer (`2_147_483_647` ms).
+Polling berkala melewati kunci yang sedang mengambil data dan dijeda pada tab
+tersembunyi kecuali `refetchIntervalInBackground: true` diatur.
+
 ### Kunci cache {#cache-key}
 
-Dalam bentuk proxy, kuncinya adalah `[service, method, ...args]`. Dua
-komponen yang memanggil kueri yang sama berbagi data; satu invalidasi
-menyegarkan keduanya. Dalam bentuk standalone, Anda memberikan `queryKey`
-secara langsung.
+Pada bentuk proxy, kuncinya adalah `[service, method, ...args]`. Dua komponen
+yang memanggil kueri yang sama berbagi data; satu invalidasi menyegarkan
+keduanya. Pada bentuk mandiri, Anda menyediakan `queryKey` secara langsung.
 
 ### `keepPreviousData` {#keeppreviousdata}
 
-Ketika `queryKey` berubah (paginasi, pemfilteran, pergantian
-pilihan), tetap tampilkan data kunci sebelumnya saat data kunci baru
-dimuat alih-alih mengosongkannya ke status pemuatan. Render
-yang dipertahankan ditandai dengan `isPreviousData: true`:
+Saat `queryKey` berubah (paginasi, penyaringan, pergantian pilihan), tetap
+tampilkan data dari kunci sebelumnya sementara kunci baru dimuat, alih-alih
+mengosongkan tampilan ke state memuat. Render bawaan tersebut ditandai dengan
+`isPreviousData: true`:
 
 ```tsx
 function UserPager({ id }: { id: string }) {
@@ -238,15 +248,16 @@ function UserPager({ id }: { id: string }) {
 ```
 
 `isPreviousData` kembali menjadi `false` setelah kunci baru selesai dimuat.
-Didukung pada `useQuery`, `useInfiniteQuery`, dan per kueri pada
-`useQueries`. Nonaktifkan `keepPreviousData` saat melintasi batas akun atau
+Didukung pada `useQuery`, `useInfiniteQuery`, dan per kueri di dalam
+`useQueries`. Nonaktifkan `keepPreviousData` saat melintasi batasan akun atau
 izin agar snapshot milik prinsipal sebelumnya tidak ditampilkan saat memuat
-tampilan yang tidak berwenang (lihat [Caching — batas akun dan izin](./caching.md#account-and-permission-boundaries)).
+tampilan yang tidak diizinkan (lihat
+[Caching — batasan akun dan izin](./caching.md#account-and-permission-boundaries)).
 
 ## `useMutation` — untuk operasi tulis {#usemutation--for-writes}
 
-Melalui proxy (`mutationFn` disediakan secara otomatis;
-argumen `mutate` adalah argumen metode):
+Melalui proxy (`mutationFn` disediakan secara otomatis; argumen `mutate` adalah
+argumen metode tersebut):
 
 ```tsx
 function InviteForm() {
@@ -271,27 +282,26 @@ function InviteForm() {
 Field `MutationResult`:
 
 | Field | Tujuan |
-| ----- | ------ |
+| ----- | ------- |
 | `mutate(variables)` | Mutasi fire-and-forget |
 | `mutateAsync(variables)` | Mengembalikan `Promise` dari hasil |
 | `isLoading` | Sedang berjalan (**bukan** `isPending`) |
-| `isIdle` / `isSuccess` / `isError` | Flag status |
+| `isIdle` / `isSuccess` / `isError` | Penanda status |
 | `status` | `'idle' \| 'loading' \| 'success' \| 'error'` |
 | `data` / `error` / `variables` | Hasil, error, variabel terakhir |
 | `context` | Nilai yang dikembalikan dari `onMutate` |
-| `reset()` | Mengatur ulang status kembali ke idle |
+| `reset()` | Mengembalikan status ke idle |
 
-Opsi: `mutationFn` (khusus standalone), `mutationKey`, `onMutate`,
-`onSuccess(data, variables, context)`, `onError(error, variables,
-context)`, `onSettled(data, error, variables, context)`, `retry`,
-`retryDelay`, dan `invalidateQueries: QueryKey[]` (diinvalidasi saat
-berhasil).
+Opsi: `mutationFn` (khusus mandiri), `mutationKey`, `onMutate`,
+`onSuccess(data, variables, context)`, `onError(error, variables, context)`,
+`onSettled(data, error, variables, context)`, `retry`, `retryDelay`, dan
+`invalidateQueries: QueryKey[]` (diinvalidasi saat berhasil).
 
 ### Pembaruan optimistik {#optimistic-updates}
 
 Cache diakses melalui `client.getQueryCache()` untuk pembacaan/penulisan
-langsung (`get` / `set`), dan klien itu sendiri mengekspos helper
-`*Queries` (`cancelQueries`, `invalidateQueries`):
+langsung (`get` / `set`), dan klien itu sendiri mengekspos helper `*Queries`
+(`cancelQueries`, `invalidateQueries`):
 
 ```tsx
 const client = useNetronClient();
@@ -316,9 +326,8 @@ const updateProfile = users.updateProfile.useMutation({
 
 ## `useSubscription` — data langsung {#usesubscription--live-data}
 
-`useSubscription` adalah hook **standalone berbasis event** (bukan
-metode pada proxy layanan). Berlangganan event server bernama
-yang dikirimkan melalui WebSocket:
+`useSubscription` adalah hook **mandiri berbasis event** (bukan metode pada proxy
+layanan). Berlangganan ke event server bernama yang dikirim melalui WebSocket:
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
@@ -340,18 +349,18 @@ function LiveOrders() {
 }
 ```
 
-`SubscriptionResult`: `data` (item terbaru), `history` (item yang
-diterima, dibatasi hingga 100), `isConnected`, `isSubscribed`, `error`,
-`unsubscribe()`, `resubscribe()`, `clearHistory()`. Opsi:
-`event` (wajib), `filter`, `transform`, `buffer` (`{ size,
-timeout, strategy }`), `enabled`, `onData`, `onError`, `onConnect`,
-`onDisconnect`. Manajer langganan React mendaftarkan ulang event setelah WebSocket tersambung kembali.
-Pulihkan event yang terlewat dari kursor layanan atau snapshot baru.
+`SubscriptionResult`: `data` (item terbaru), `history` (item yang diterima,
+dibatasi hingga 100), `isConnected`, `isSubscribed`, `error`, `unsubscribe()`,
+`resubscribe()`, `clearHistory()`. Opsi: `event` (wajib), `filter`, `transform`,
+`buffer` (`{ size, timeout, strategy }`), `enabled`, `onData`, `onError`,
+`onConnect`, `onDisconnect`. Manajer langganan React mendaftarkan ulang event
+setelah WebSocket terhubung kembali. Pulihkan event yang terlewat dari kursor
+layanan atau snapshot baru.
 
 ## `useInfiniteQuery` — paginasi {#useinfinitequery--pagination}
 
-Hook standalone. Sediakan `queryKey`, `queryFn` yang menerima
-`pageParam` bertipe, `getNextPageParam`, dan `initialPageParam`:
+Hook mandiri. Sediakan `queryKey`, `queryFn` yang menerima `pageParam` bertipe,
+`getNextPageParam`, dan `initialPageParam`:
 
 ```tsx
 import { useInfiniteQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -385,27 +394,23 @@ return (
 );
 ```
 
-`InfiniteQueryResult`: `data` (`{ pages, pageParams }`),
-`fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` /
-`hasPreviousPage`, `isFetching` / `isFetchingNextPage` /
-`isFetchingPreviousPage`, `status`, `isLoading` / `isError` /
-`isSuccess`, `isPreviousData`, `refetch()`. Opsi juga menerima
-`getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`,
-`retry`, `onSuccess(data)` / `onError`, serta `suspense`,
-`useErrorBoundary`, dan `keepPreviousData` (semantik yang sama seperti
-`useQuery`).
+`InfiniteQueryResult`: `data` (`{ pages, pageParams }`), `fetchNextPage()` /
+`fetchPreviousPage()`, `hasNextPage` / `hasPreviousPage`, `isFetching` /
+`isFetchingNextPage` / `isFetchingPreviousPage`, `status`, `isLoading` /
+`isError` / `isSuccess`, `isPreviousData`, `refetch()`. Opsi juga menerima
+`getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`, `retry`,
+`onSuccess(data)` / `onError`, serta `suspense`, `useErrorBoundary`, dan
+`keepPreviousData` (semantik yang sama dengan `useQuery`).
 
-> Tipe kueri tak terbatas (`InfiniteQueryOptions`,
-> `InfiniteQueryResult`, `InfiniteData`,
-> `InfiniteQueryFunctionContext`) diekspor dari root
-> paket.
+> Tipe kueri tak terbatas (`InfiniteQueryOptions`, `InfiniteQueryResult`,
+> `InfiniteData`, `InfiniteQueryFunctionContext`) diekspor dari root paket.
 
 ## `useQueries` — pembacaan paralel {#usequeries--parallel-reads}
 
-Hook standalone. Setiap entri adalah **konfigurasi kueri lengkap** (`queryKey`
-+ `queryFn`, ditambah opsi per kueri apa pun) — bukan
-bentuk `{ service, method, args }`. Opsional `combine` mereduksi
-hasil menjadi nilai kustom:
+Hook mandiri. Setiap entri adalah **konfigurasi kueri lengkap** (`queryKey` +
+`queryFn`, ditambah opsi per kueri apa pun) — bukan bentuk
+`{ service, method, args }`. Fungsi `combine` opsional mereduksi hasilnya menjadi
+nilai kustom:
 
 ```tsx
 import { useQueries, useNetronClient } from '@omnitron-dev/netron-react';
@@ -434,17 +439,16 @@ const { users, posts } = useQueries({
 });
 ```
 
-Setiap entri adalah `QueryObserverResult<T>` (bentuk yang sama seperti
+Setiap entri adalah `QueryObserverResult<T>` (bentuk yang sama dengan
 `QueryResult`, termasuk `isPreviousData`); semua kueri dijalankan secara paralel.
-`suspense`, `useErrorBoundary`, dan `keepPreviousData`
-dihormati **per kueri**.
+`suspense`, `useErrorBoundary`, dan `keepPreviousData` dipatuhi **per kueri**.
 
 ## Suspense + error boundary {#suspense--error-boundaries}
 
-**Tidak ada** hook `useSuspenseQuery`. Suspense adalah sebuah **opsi**
-pada hook yang sudah ada — `suspense: true` membuat hook melempar
-fetch yang sedang berjalan sehingga batas `<Suspense>` terdekat menampilkan
-fallback-nya hingga data selesai dimuat:
+**Tidak ada** hook `useSuspenseQuery`. Suspense adalah sebuah **opsi** pada
+hook yang ada — `suspense: true` membuat hook melempar fetch yang sedang
+berjalan sehingga boundary `<Suspense>` terdekat menampilkan fallback-nya hingga
+data selesai dimuat:
 
 ```tsx
 function UserName({ id }: { id: string }) {
@@ -459,22 +463,23 @@ function UserName({ id }: { id: string }) {
 </Suspense>
 ```
 
-`useErrorBoundary` melempar ulang error kueri ke error boundary React
-terdekat alih-alih mengembalikannya di `error`. Opsi ini menerima
-boolean atau predikat `(error) => boolean` untuk eskalasi
-selektif:
+`useErrorBoundary` melempar ulang error kueri ke React error boundary terdekat
+alih-alih mengembalikannya di `error`. Opsi ini menerima boolean atau predikat
+`(error) => boolean` untuk eskalasi selektif:
 
 ```tsx
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+
 useQuery({
   queryKey: ['report', id],
   queryFn:  () => client.invoke('reports', 'get', [id]),
-  useErrorBoundary: (err) => err.status >= 500,   // escalate only server errors
+  useErrorBoundary: (err) => (errorStatus(err) ?? err.httpStatus ?? 0) >= 500, // escalate only server errors
 });
 ```
 
 Baik `suspense` maupun `useErrorBoundary` didukung pada `useQuery`,
-`useInfiniteQuery`, dan per kueri pada `useQueries`. (Saat `suspense`
-aktif, error kueri dieskalasi ke error boundary secara otomatis.)
+`useInfiniteQuery`, dan per kueri di dalam `useQueries`. (Saat `suspense` aktif,
+error kueri otomatis dieskalasi ke error boundary.)
 
 ## `useService` — proxy bertipe {#useservice--typed-proxy}
 
@@ -489,9 +494,9 @@ users.getUser.useQuery([id]);                 // cached query hook
 users.invite.useMutation({ onSuccess: ... }); // mutation hook
 ```
 
-Tipe mengalir dari antarmuka yang diimpor — tanpa sinkronisasi skema,
-tanpa codegen, tanpa pergeseran bentuk. (`useInfiniteQuery`, `useQueries`, dan
-`useSubscription` bersifat standalone — lihat bagiannya masing-masing.)
+Tipe mengalir dari antarmuka yang diimpor — tanpa sinkronisasi skema, tanpa
+codegen, tanpa penyimpangan bentuk data. (`useInfiniteQuery`, `useQueries`, dan
+`useSubscription` bersifat mandiri — lihat bagian masing-masing.)
 
 ### Hook layanan kustom {#custom-service-hook}
 
@@ -507,15 +512,15 @@ function Component() {
 ```
 
 `createServiceHook(name, defaultOptions?)` adalah `useService` yang di-curry
-dengan nama layanan — berguna ketika banyak komponen mengakses
-layanan yang sama.
+dengan nama layanan — berguna ketika banyak komponen mengakses layanan yang
+sama.
 
 ## Autentikasi {#authentication}
 
-`@omnitron-dev/netron-react/auth` menyediakan konteks autentikasi + route
-guard. Konfigurasikan provider dengan blok `config` dan
-handler `onLogin` yang menjalankan proses masuk aktual (misalnya dengan menjalankan
-core-task autentikasi Netron Anda) dan mengembalikan `AuthResult`:
+`@omnitron-dev/netron-react/auth` menyediakan konteks autentikasi + guard rute.
+Konfigurasikan provider dengan blok `config` dan handler `onLogin` yang
+menjalankan proses masuk sebenarnya (misalnya dengan menjalankan core-task
+autentikasi Netron Anda) dan mengembalikan `AuthResult`:
 
 ```tsx
 import { AuthProvider, AuthGuard, GuestGuard, useAuth }
@@ -526,10 +531,10 @@ function App() {
     <NetronProvider client={client}>
       <AuthProvider
         config={{
-          refreshEndpoint: 'OmnitronAuth.refreshSession',
-          logoutEndpoint:  'OmnitronAuth.signOut',
-          storage:         'local',           // 'local' | 'session' | 'memory'
-          autoRefresh:     true,
+          refreshEndpoint:  '/auth/refresh',  // HTTP endpoint passed to AuthenticationClient
+          logoutEndpoint:   '/auth/logout',   // HTTP endpoint passed to AuthenticationClient
+          storage:          'local',          // 'local' | 'session' | 'memory'
+          autoRefresh:      true,
           refreshThreshold: 5 * 60_000,
         }}
         onLogin={async (credentials) =>
@@ -556,10 +561,12 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` mengembalikan `{ isAuthenticated, user, login, logout,
-refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
-hasAllRoles }`. (`useUser`, `useIsAuthenticated`, dan `useAuthRequired`
-adalah selektor praktis.)
+`useAuth()` mengembalikan `{ isAuthenticated, user, login, logout, refresh,
+getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }`. (`useUser`,
+`useIsAuthenticated`, dan `useAuthRequired` adalah selektor praktis.)
+`AuthProvider` mendengarkan event `cross-tab-sync` dari `AuthenticationClient`
+dan mengekstrak `user.roles` serta `user.permissions` langsung dari
+`AuthContext.roles` / `permissions`.
 
 ### Guard {#guards}
 
@@ -588,15 +595,14 @@ adalah selektor praktis.)
 <Hide when={isAuthenticated}><SignInButton /></Hide>
 ```
 
-Guard yang diekspor: `AuthGuard`, `GuestGuard`, `RoleGuard`,
-`PermissionGuard`, `Show`, `Hide`.
+Guard yang diekspor: `AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`,
+`Show`, `Hide`.
 
 ## Dukungan multi-backend {#multi-backend-support}
 
-Ketika aplikasi berkomunikasi dengan beberapa server Netron — misalnya satu untuk
-identitas, satu untuk media, satu untuk analitik — gunakan
-`createMultiBackendClient` (dari **netron-browser**) +
-`MultiBackendProvider`:
+Ketika aplikasi berkomunikasi dengan beberapa server Netron — misalnya satu
+untuk identitas, satu untuk media, satu untuk analitik — gunakan
+`createMultiBackendClient` (dari **netron-browser**) + `MultiBackendProvider`:
 
 ```tsx
 import { createMultiBackendClient }
@@ -637,27 +643,27 @@ function Component() {
 }
 ```
 
-`MultiBackendClientOptions` juga menerima `defaultBackend` dan blok
-`shared` (timeout / header / autentikasi yang diterapkan ke semua backend);
-`routing` mendukung `patterns` dan peta `services` eksplisit.
+`MultiBackendClientOptions` juga menerima `defaultBackend` dan blok `shared`
+(timeout / header / autentikasi yang diterapkan ke semua backend); `routing`
+mendukung `patterns` dan pemetaan `services` eksplisit.
 
 ### Hook yang sadar backend {#backend-aware-hooks}
 
 | Hook | Tujuan |
-| ---- | ------ |
+| ---- | ------- |
 | `useBackend(name)` | Mendapatkan klien backend bertipe berdasarkan nama |
 | `useBackendConnectionState(name)` | State koneksi per backend |
 | `useBackendService(backend, service)` | Layanan bertipe dari backend tertentu |
 | `useBackendQuery(backend, query)` | Kueri terhadap backend tertentu |
 | `useBackendMutation(backend, mutation)` | Mutasi terhadap backend tertentu |
-| `useAllBackendsConnected()` | True jika dan hanya jika semua backend terhubung |
-| `useAnyBackendConnected()` | True jika dan hanya jika setidaknya satu backend terhubung |
+| `useAllBackendsConnected()` | Bernilai true jika dan hanya jika semua backend terhubung |
+| `useAnyBackendConnected()` | Bernilai true jika dan hanya jika setidaknya satu terhubung |
 
 ### Komponen yang sadar backend {#backend-aware-components}
 
-Lihat [rendering sadar koneksi](./multi-backend.md#connection-aware-rendering) untuk contoh kerja dengan satu backend bernama, sekumpulan backend yang diwajibkan, dan pasangan failover.
+Lihat [rendering yang sadar koneksi](./multi-backend.md#connection-aware-rendering) untuk contoh yang berfungsi dengan satu backend bernama, sekelompok backend yang wajib tersedia, dan pasangan failover.
 
-## Rendering sadar koneksi (backend tunggal) {#connection-aware-rendering-single-backend}
+## Rendering sadar-koneksi (backend tunggal) {#connection-aware-rendering-single-backend}
 
 ```tsx
 import { ConnectionAware, RequireConnection } from '@omnitron-dev/netron-react';
@@ -676,8 +682,9 @@ function Dashboard() {
 
 ## Manajemen cache {#cache-management}
 
-**Klien** mengekspos operasi cache berskala luas; `QueryCache` (melalui
-`client.getQueryCache()`) mengekspos pembacaan/penulisan per kunci.
+**Client** mengekspos operasi cache berskala luas; `QueryCache`
+(melalui `client.getQueryCache()`) mengekspos pembacaan/penulisan
+per kunci.
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -701,34 +708,35 @@ function AdminControls() {
 }
 ```
 
-Metode klien:
+Metode client:
 
 | Metode | Efek |
-| ------ | ------ |
-| `invalidateQueries(filters?)` | Menandai query yang cocok sebagai kedaluwarsa; komponen yang berlangganan akan mengambil ulang data |
-| `removeQueries(filters?)` | Menghapus query yang cocok dari cache |
-| `cancelQueries(filters?)` | Membatalkan query yang cocok dan sedang berjalan |
-| `prefetchQuery(queryKey, fetcher, { staleTime? })` | Menghangatkan cache tanpa merender (dideduplikasi terhadap permintaan yang sedang berjalan) |
+| ------ | ---- |
+| `invalidateQueries(filters?)` | Menandai kueri yang cocok sebagai stale; komponen yang berlangganan akan mengambil ulang data |
+| `removeQueries(filters?)` | Menghapus kueri yang cocok dari cache |
+| `cancelQueries(filters?)` | Membatalkan kueri yang sedang berjalan yang cocok |
+| `prefetchQuery(queryKey, (signal) => ..., { staleTime? })` | Mengisi cache lebih awal tanpa melakukan render (melakukan deduplikasi terhadap kueri yang sedang berjalan; melewati saat antrean baca penuh) |
+| `resetQueryScope()` / `getQueryScopeRevision()` | Membersihkan cache kueri + mutasi dan menaikkan revisi cakupan sehingga `<NetronProvider>` memasang ulang observer tanpa menyambungkan ulang koneksi |
 | `clear()` | Menghapus semuanya |
-| `getQueryCache()` / `getMutationCache()` | Cache yang mendasarinya |
-| `getQueryState(queryKey)` | Membaca status lengkap sebuah query |
+| `getQueryCache()` / `getMutationCache()` | Cache yang mendasarinya (`getQueryCache().getReadStats()` mengembalikan penghitung penerimaan baca agregat) |
+| `getQueryState(queryKey)` | Membaca status lengkap suatu kueri |
 | `dehydrate()` / `hydrate(state)` | SSR (lihat di bawah) |
 
 Metode `QueryCache` (untuk pembacaan/penulisan langsung di `onMutate`):
 
 | Metode | Efek |
-| ------ | ------ |
-| `get(queryKey)` | Membaca data dalam cache tanpa berlangganan |
+| ------ | ---- |
+| `get(queryKey)` | Membaca data di cache tanpa berlangganan |
 | `set(queryKey, data, staleTime?)` | Menulis ke cache |
-| `invalidate(queryKey)` | Menandai satu kunci sebagai kedaluwarsa |
+| `invalidate(queryKey)` | Menandai satu kunci sebagai stale |
 | `remove(queryKey)` | Menghapus satu kunci |
-| `findAll(filters?)` | Mendaftar query yang cocok |
-| `cancelAll(filters?)` | Membatalkan query yang cocok dan sedang berjalan |
+| `findAll(filters?)` | Mendaftar kueri yang cocok |
+| `cancelAll(filters?)` | Membatalkan kueri yang sedang berjalan yang cocok |
 | `subscribe(queryKey, observer, cacheTime?)` | Langganan perubahan tingkat rendah |
 
-Filter adalah objek `QueryFilters` — `{ queryKey?, exact?,
-status?, stale?, fetching?, predicate? }` — **bukan** array
-kunci polos. Pencocokan kunci parsial adalah perilaku bawaannya:
+Filter berupa objek `QueryFilters` — `{ queryKey?, exact?,
+status?, stale?, fetching?, predicate? }` — **bukan** array kunci
+polos. Pencocokan kunci parsial adalah perilaku bawaan:
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                       // every users query
@@ -749,19 +757,23 @@ client.hydrate(dehydratedState);               // a method call, not a config fi
 ```
 
 Atur `ssr: { enabled: true, dehydrateTimeout? }` pada konfigurasi
-klien untuk mode SSR. `useHydration()` mengekspos flag hidrasi
+client untuk mode SSR. `useHydration()` mengekspos flag hidrasi
 bagi komponen yang harus menghindari ketidakcocokan hidrasi pada
-render pertama.
+render pertama. `<NetronProvider>` juga melindungi hidrasi `dehydratedState`
+dari perubahan cakupan kueri yang terjadi antara render awal dan eksekusi
+efek sehingga data SSR yang kedaluwarsa tidak diterapkan setelah reset
+autentikasi atau cakupan.
 
 ## Manajemen state {#state-management}
 
 `netron-react` **tidak** menyertakan pustaka state serbaguna.
 (Modul atom `state/` sebelumnya yang tidak diekspor telah dihapus —
-tidak ada subjalur `@omnitron-dev/netron-react/state`.) Untuk state
-UI lokal, gunakan primitif bawaan React; untuk store tingkat aplikasi,
-sebaiknya gunakan `createPrismStore` / `createPersistedStore` milik
-Prism dari `@omnitron-dev/prism/state` (persistensi sadar-versi).
-State server tempatnya di query cache, bukan di store terpisah.
+tidak ada subpath `@omnitron-dev/netron-react/state`.) Untuk state UI lokal
+gunakan primitif bawaan React; untuk store tingkat aplikasi, pilih
+`createPrismStore` / `createPersistedStore` milik Prism dari
+`@omnitron-dev/prism/state` (persistensi sadar-versi). State server
+seharusnya berada di cache kueri, bukan di
+store terpisah.
 
 ## Devtools {#devtools}
 
@@ -769,16 +781,16 @@ State server tempatnya di query cache, bukan di store terpisah.
 import { NetronDevtools } from '@omnitron-dev/netron-react/devtools';
 ```
 
-> **Baru kerangka dasar, belum merender.** `NetronDevtools` saat
-> ini merupakan placeholder yang merender `null` (implementasi panel
-> penuh masih tertunda). Subjalur `/devtools` juga mengekspor helper
-> pencatatan log (`setLogger`, `getLogger`, `setLogLevel`, `log`)
-> dan tipe `DevToolsConfig`. Jangan mengandalkan panel devtools
-> visual untuk saat ini.
+> **Sudah disiapkan kerangkanya, belum melakukan rendering.** `NetronDevtools`
+> saat ini berupa placeholder yang merender `null` (implementasi panel
+> lengkap masih tertunda). Subpath `/devtools` juga mengekspor helper
+> pencatatan log (`setLogger`, `getLogger`, `setLogLevel`, `log`) dan
+> tipe `DevToolsConfig`. Jangan mengandalkan panel devtools visual
+> terlebih dahulu.
 
 ## Pengujian {#testing}
 
-`@omnitron-dev/netron-react/test` menyediakan penyedia pengujian
+`@omnitron-dev/netron-react/test` menyertakan provider pengujian
 dalam memori + helper mock (tanpa WebSocket / fetch sungguhan):
 
 ```tsx
@@ -803,87 +815,86 @@ await screen.findByText('a@b.c');
 ```
 
 `TestNetronProvider` menerima `testConfig` (yang digunakan untuk
-membangun klien) atau `client` yang Anda bangun sendiri dengan
+membangun client) atau `client` yang Anda buat sendiri dengan
 `createTestClient` — tidak ada prop `services`. Mock dicocokkan
-berdasarkan pasangan `service.method` dan merespons dengan `response`
-**statis** atau `error` yang dilempar; `delay` berlaku per mock,
-dengan `defaultDelay` sebagai cadangan. Tidak ada bentuk fungsi
-per pemanggilan, sehingga mock yang jawabannya harus bergantung pada
-argumen lebih tepat ditempatkan pada klien yang dibangun manual
-daripada di sini.
+berdasarkan pasangan `service.method` dan menjawab dengan `response`
+**statis** atau `error` yang dilemparkan; `delay` berlaku per mock,
+dengan `defaultDelay` sebagai cadangan. Tidak ada bentuk fungsi per
+pemanggilan, sehingga mock yang jawabannya bergantung pada argumen
+sebaiknya ditempatkan di client buatan sendiri, bukan di sini.
 
 `createMockService<T>(implementations)` adalah alat terpisah dan
-menerima **satu** argumen — objek implementasi metode, yang boleh
-bersifat dinamis. Fungsi ini mengembalikan objek stub polos untuk
-disuntikkan di tempat instance layanan diharapkan; alat ini tidak
-mendaftarkan apa pun ke penyedia.
+menerima **satu** argumen — objek berisi implementasi metode,
+yang boleh bersifat dinamis. Fungsi ini mengembalikan objek stub biasa
+untuk disuntikkan ke tempat yang mengharapkan instance layanan; fungsi
+ini tidak mendaftarkan apa pun ke provider.
 
 Untuk hook, `createWrapper(client?, testConfig?)` mengembalikan
-pembungkus `renderHook` di sekitar penyedia yang sama.
+pembungkus `renderHook` di sekitar provider yang sama.
 
-Turut diekspor: `createTestClient`, helper query
+Juga diekspor: `createTestClient`, helper kueri
 `waitForQuery` / `createQueryKey`, helper asersi
 `expectLoading` / `expectSuccess` / `expectError`, dan utilitas
 pewaktu `advanceTimersAndFlush` / `nextTick`.
 
-## Subjalur {#subpaths}
+## Subpath {#subpaths}
 
-Paket ini mengekspos titik masuk berikut secara persis:
+Paket ini mengekspos tepat titik masuk berikut:
 
-| Subjalur | Isi |
-| ------- | -------- |
-| `@omnitron-dev/netron-react` | Root — klien, penyedia, semua hook, kelas cache, multi-backend, hook konteks |
+| Subpath | Isi |
+| ------- | --- |
+| `@omnitron-dev/netron-react` | Root — client, provider, semua hook, kelas cache (`QueryCapacityError`, `QueryLimits`), multi-backend, hook konteks |
 | `@omnitron-dev/netron-react/hooks` | Hook secara terisolasi (`useQuery`, `useMutation`, …) |
-| `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, utilitas kunci |
+| `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, `QueryCapacityError`, `QueryLimits`, utilitas kunci |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, guard (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |
 | `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (placeholder) + helper pencatatan log |
 | `@omnitron-dev/netron-react/test` | `TestNetronProvider`, `createMockService`, utilitas pengujian |
 
 `NetronReactClient`, `MultiBackendProvider`, hook multi-backend,
-dan `useService` semuanya berada di titik masuk **root** — tidak ada
-subjalur `/core`, `/service`, `/multi-backend`, atau `/state`.
+dan `useService` semuanya berada di entri **root** — tidak ada
+subpath `/core`, `/service`, `/multi-backend`, maupun `/state`.
 
 ## Praktik terbaik {#best-practices}
 
-- **Utamakan `useService` daripada `useQuery` mentah.** Tipe mengalir
-  dari antarmuka; refaktor menjadi aman.
-- **Satu klien per backend.** Perlakukan sebagai singleton berumur
-  panjang — membuat ulang saat render akan merusak cache dan koneksi.
-- **Lakukan invalidasi dengan filter terluas yang masuk akal.** Mutasi
-  yang memengaruhi beberapa tampilan sebaiknya memanggil
-  `invalidateQueries({ queryKey })` pada prefiks bersama terluas.
-- **Gunakan `select` untuk mengekstrak irisan data.** Mengurangi
-  render ulang saat hanya sebagian `data` yang berubah.
+- **Gunakan `useService` daripada `useQuery` mentah.** Tipe mengalir
+  langsung dari antarmuka; refaktor menjadi aman.
+- **Satu client per backend.** Perlakukan sebagai singleton berumur panjang —
+  membuat ulang saat render akan merusak cache dan koneksi.
+- **Lakukan invalidasi dengan filter seluas mungkin yang masuk akal.**
+  Mutasi yang memengaruhi banyak tampilan harus memanggil
+  `invalidateQueries({ queryKey })` pada prefiks bersama yang paling luas.
+- **Gunakan `select` untuk mengekstrak irisan data.** Mengurangi render
+  ulang ketika hanya sebagian `data` yang berubah.
 - **`keepPreviousData`** untuk paginasi/pemfilteran agar UI tidak
   berkedip kosong di antara pergantian kunci.
-- **Pembaruan optimistis** untuk umpan balik cepat; kembalikan
-  perubahan di `onError`; lakukan invalidasi di `onSettled`.
-- **`enabled: false`** untuk query kondisional — lebih baik daripada
-  pengembalian awal dari komponen (menjaga cache + urutan hook).
+- **Pembaruan optimistis** untuk umpan balik cepat; kembalikan di
+  `onError`; invalidasi di `onSettled`.
+- **`enabled: false`** untuk kueri kondisional — lebih baik daripada
+  return lebih awal dari komponen (menjaga cache + urutan hook).
 
 ## Anti-pola {#anti-patterns}
 
-- **Memanggil `useQuery` di dalam perulangan/kondisional.** Aturan
-  React hooks — gunakan `useQueries` untuk kumpulan dinamis.
-- **Menyimpan hasil query di state komponen.** Menggagalkan pembagian
-  cache; baca langsung dari cache sebagai gantinya.
+- **Memanggil `useQuery` di dalam perulangan/kondisional.** Aturan hook
+  React — gunakan `useQueries` untuk himpunan dinamis.
+- **Menyimpan hasil kueri dalam state komponen.** Mengalahkan tujuan
+  berbagi cache; baca dari cache sebagai gantinya.
 - **Mencari hook `useSuspenseQuery`.** Hook tersebut tidak ada —
   teruskan `suspense: true` ke `useQuery`.
-- **Meneruskan array kunci polos ke `invalidateQueries`.** Metode
-  ini menerima objek `QueryFilters`: `{ queryKey: [...] }`.
-- **Percobaan ulang kustom di atas percobaan ulang penyedia.**
-  Percobaan ulang ganda memperbesar beban kegagalan.
+- **Meneruskan array kunci polos ke `invalidateQueries`.** Metode ini
+  menerima objek `QueryFilters`: `{ queryKey: [...] }`.
+- **Retry kustom di atas retry bawaan provider.** Retry ganda
+  memperbesar beban kegagalan.
 - **Memasang `<MultiBackendProvider>` per rute.** Ini adalah state
   tingkat aplikasi — pasang sekali saja di root.
-- **Melakukan polling alih-alih `useSubscription`** saat server
-  memancarkan event. Langganan lebih hemat biaya dan lebih responsif.
+- **Melakukan polling alih-alih `useSubscription`** saat server memancarkan
+  event. Langganan lebih hemat dan lebih responsif.
 
 ## Lihat juga {#see-also}
 
-- [netron-browser](./browser.md) — transport yang mendasarinya
+- [netron-browser](./browser.md) — transpor yang mendasarinya
 - [Caching](./caching.md) — internal cache + invalidasi
 - [SSR](./ssr.md) — rendering server + hidrasi
-- [Pengujian](./testing.md) — penyedia pengujian + mock
+- [Pengujian](./testing.md) — provider pengujian + mock
 - [Multi-backend](./multi-backend.md) — perutean multi-server
 - [Prism](../prism/index.md) — komponen UI yang berpasangan dengan hook ini
-- [Ikhtisar frontend](../overview.md) — gambaran tiga paket
+- [Ikhtisar frontend](../overview.md) — gambaran ketiga paket

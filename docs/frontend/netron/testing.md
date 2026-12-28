@@ -53,6 +53,7 @@ object of async method implementations you can dispatch to:
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
   from '@omnitron-dev/netron-react/test';
+import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
 
 const usersMock = createMockService<UserService>({
   getUser: async (id: string) => {
@@ -129,19 +130,25 @@ import { createTestClient, TestNetronProvider }
 
 const client = createTestClient({
   mocks:  [{ service: 'users', method: 'getUser', response: user }],
-  config: { cache: { staleTime: 0, cacheTime: 0 } },   // disable cache for predictability
+  config: { defaults: { staleTime: 0, cacheTime: 0 } },   // disable cache for predictability
 });
 
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` builds the client; pass cache tuning
-through `config`. With `staleTime: 0`, every mount re-fetches —
-useful for asserting "fetched N times" without caching surprises.
+`createTestClient(config?)` builds the client; pass query defaults such as
+`staleTime` and `cacheTime` under `config.defaults` (not `config.cache`, which
+configures capacity limits like `maxEntries`, `maxConcurrent` and `maxQueued`).
+With `staleTime: 0`, every mount re-fetches — useful for asserting "fetched N
+times" without caching surprises.
 
 ## Loading + error states {#loading--error-states}
 
 ```tsx
+import { render, screen } from '@testing-library/react';
+import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
+import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+
 it('shows skeleton while loading', async () => {
   render(
     <TestNetronProvider
@@ -277,25 +284,31 @@ debounce):
 
 ```tsx
 import { render, screen } from '@testing-library/react';
-import { createTestClient, advanceTimersAndFlush }
+import { createTestClient, TestNetronProvider }
   from '@omnitron-dev/netron-react/test';
 
 vi.useFakeTimers();
 
 const client = createTestClient({ /* ... */ });
-render(<NetronProvider client={client}><Polling /></NetronProvider>);
+render(<TestNetronProvider client={client}><Polling /></TestNetronProvider>);
 
-await screen.findByText('initial');
+await vi.waitFor(() => expect(screen.getByText('initial')).toBeInTheDocument());
 
-await advanceTimersAndFlush(30_000);    // trigger refetch interval + flush microtasks
+// Use Vitest's async timer advancement under fake timers — the package helper
+// `advanceTimersAndFlush` awaits a real `setTimeout(resolve, 0)`, which stalls
+// when `setTimeout` itself is faked.
+await vi.advanceTimersByTimeAsync(30_000);
 
-await screen.findByText('refreshed');
+await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument());
 
 vi.useRealTimers();
 ```
 
-`advanceTimersAndFlush(ms)` advances vitest fake timers and
-flushes pending microtasks; `nextTick()` awaits a single tick.
+Prefer `vi.advanceTimersByTimeAsync(ms)` when `vi.useFakeTimers()` is active
+(the legacy `advanceTimersAndFlush(ms)` and `nextTick()` helpers await
+`setTimeout(..., 0)` and stall if `setTimeout` is mocked; similarly,
+`waitForQuery(timeout)` is a fixed timer delay rather than a polling helper, so
+use Testing Library's `waitFor` / `findBy*` for assertions).
 
 ## Best practices {#best-practices}
 

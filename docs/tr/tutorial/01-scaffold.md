@@ -6,7 +6,7 @@ title: "1. İskelet Oluşturma"
 description: "Boş klasör → çalışan monorepo → \"hello world\" Titan uygulaması."
 locale: "tr"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Adım 1 — İskelet Oluşturma {#step-1-scaffold}
@@ -37,7 +37,7 @@ Oluşturulan `package.json` dosyasını düzenleyin:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

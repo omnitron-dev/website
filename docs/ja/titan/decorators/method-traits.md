@@ -3,93 +3,81 @@ sidebar_position: 3
 id: "ja/titan/decorators/method-traits"
 slug: "/ja/docs/titan/decorators/method-traits"
 title: "メソッドトレイト"
-description: "1つのメソッド上でのデコレーターの組み合わせ — 評価順序、セマンティクス、よく使われるスタックについて解説します。"
+description: "単一メソッド上でのデコレーターの合成 — 順序、セマンティクス、よく使われる組み合わせについて説明します。"
 locale: "ja"
 canonicalId: "titan/decorators/method-traits"
-canonicalSha256: "e02e7eb3644a17d1"
+canonicalSha256: "3d4bd23db5bdbc11"
 ---
 
 # メソッドトレイト {#method-traits}
 
-「メソッドトレイト」とは、デコレーターを通じて適用される横断的関心事のことです。
-ほとんどのメソッドは1つのトレイトを持つか、まったく持ちませんが、複数のトレイトを重ねて適用するメソッドもあります。
+「メソッドトレイト」とは、デコレーターを通じて適用される横断的関心事です。ほとんどのメソッドはトレイトを1つだけ持つか、まったく持ちませんが、複数のトレイトを重ねて適用するメソッドもあります。
 
-## 同じ内容を表現する2つの方法 {#two-ways-to-express-the-same-thing}
+## 同じことを表現する2つの方法 {#two-ways-to-express-the-same-thing}
 
-`@Public(options)` は、`@Auth`、`@RateLimit`、`@Cache`、`@Audit`
-が個別に設定するものと同じ設定を受け取ります。この2つの記述スタイルは
-等価です。
+`@Public(options)` は、`@Auth`、`@RateLimit`、および `@Cache` が個別に設定するものと同じメタデータを受け付けます（`@Audit` デコレーターは存在せず、`audit` と `prefetch` は `@Public(options)` 内のメタデータキーとしてのみ存在します）。
+
+> **ランタイムでの強制に関する注意:** Netron はディスパッチ時に `@Auth` / `@Public({ auth })`、`transports`、`readonly`、および `holds` を強制します。`@omnitron-dev/titan/decorators` の `@RateLimit`、`@Cache`、`audit`、および `prefetch` は Reflect メタデータを保存するのみであり、Netron はこれらに基づいてレート制限やレスポンスキャッシュを強制**しません**。レート制限の強制には `TransportRequestLimiter`、HTTP ミドルウェア、または `@omnitron-dev/titan-ratelimit` を使用し、共有キャッシュには `@omnitron-dev/titan-cache` を使用してください。
 
 ### インライン（単一デコレーター）: {#inline-single-decorator}
 
 ```typescript
 @Public({
-  auth:      { roles: ['admin'] },
-  rateLimit: { limit: 10, window: 60_000 },
-  cache:     { ttl: 30_000 },
+  auth:       { roles: ['admin'] },
+  transports: ['http', 'ws'],
 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-### 合成（デコレーターのスタック）: {#composed-stacked-decorators}
+### 合成（積み重ねたデコレーター）: {#composed-stacked-decorators}
+
+```typescript
+@Public({ transports: ['http', 'ws'] })
+@Auth({ roles: ['admin'] })
+async dangerousOp(input: Input) { /* … */ }
+```
+
+プロジェクトごとにスタイルを選択してください。インラインはより簡潔であり、合成形式は上から下へ読みやすくグループ化も容易です。
+
+## 順序のルール（合成時） {#the-order-rule-when-composing}
+
+メタデータデコレーター（`@Public`、`@Auth`、`@Validate`、`@RateLimit`、`@Cache`）は `Reflect.defineMetadata(...)` を呼び出すだけであるため、宣言順を入れ替えても呼び出し時の実行順序は変わり**ません**。実行順序は Netron の固定リクエストパイプライン（トランスポートの受け入れ → 認証/認可 → バリデーション → メソッド呼び出し）によって制御されます。
+
+一方、ラッピングインターセプター（`@Memoize`、`@Retry`、`@Retryable`、`@Timeout`、`@Log`、`@Monitor`、`@Deprecated`、およびカスタムの `createMethodInterceptor` デコレーター）は `descriptor.value` を置き換えます。TypeScript はデコレーターを下から上へ適用するため、最も外側のラッパーが呼び出し開始時に**最初**に実行され、返却時に**最後**に実行されます。
 
 ```typescript
 @Public()
 @Auth({ roles: ['admin'] })
-@RateLimit({ limit: 10, window: 60_000 })
-@Cache({ ttl: 30_000 })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })                // wrapper: outermost enters first
+@Retry({ attempts: 2, delay: 100 })    // wrapper: runs inside Timeout
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-プロジェクトごとにどちらかのスタイルを選択してください。インライン形式は簡潔に記述でき、
-合成形式は上から下へ読みやすくグループ化も容易です。
+## よく使われる組み合わせ {#common-stacks}
 
-## 順序のルール（合成時） {#the-order-rule-when-composing}
-
-デコレーターは宣言時に**外側から内側へ**評価され、呼び出し時には
-**内側から外側へ**実行されます。
+### 公開読み取りエンドポイント {#public-read-endpoint}
 
 ```typescript
-@Public()                                              //  ← outer, processes last
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, processes first
-async dangerousOp(input: Input) { /* … */ }
-```
-
-まず `@Validate` が実行され、次に `@RateLimit`、その次に `@Auth` が続き、最後に `@Public`
-がディスパッチを完了します。不正なリクエストがレート制限のバジェットを消費しないように、
-「レート制限の前にバリデーションを行う」といったスタックでは、この実行時順序が極めて重要です。
-
-## よく使われるスタック {#common-stacks}
-
-### パブリックな読み取りエンドポイント {#public-read-endpoint}
-
-```typescript
-@Public({
-  cache:     { ttl: 30_000 },
-  rateLimit: { limit: 100, window: 60_000 },
-})
+@Public()
 @Validate({ input: IdSchema })
-async findById(id: string) { /* … */ }
+async findById(id: string) {
+  return this.cache.getOrSet(`user:${id}`, () => this.repo.findById(id), 30_000);
+}
 ```
-
-- キャッシュを最も外側に配置 — キャッシュヒット時は他のすべての処理をスキップします。
-- バリデーションの前にレート制限を適用します。
 
 ### 認証付き書き込みエンドポイント {#authenticated-write-endpoint}
 
 ```typescript
 @Public({
-  auth:      { scopes: ['orders:write'] },
-  rateLimit: { limit: 10, window: 60_000 },
+  auth: { scopes: ['orders:write'] },
 })
 @Validate({ input: CreateOrderSchema })
 async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 ```
 
-- レート制限は（認証済みかどうかにかかわらず）*すべての*呼び出し元に適用されます。
-- 認証によってスコープが強制されます。
+- トランスポート単位またはクライアント単位のレートバジェットは、`TransportRequestLimiter` または `@omnitron-dev/titan-ratelimit` で強制します。
+- Auth はハンドラーが実行される前に必要なスコープを強制します。
 
 ### 管理者専用エンドポイント {#admin-only-endpoint}
 
@@ -99,8 +87,8 @@ async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 async resetDatabase(input: Input) { /* … */ }
 ```
 
-レート制限はありません — 管理者操作は意図的かつ低頻度であるためです。
-キャッシュもありません — 管理者操作は常に実行されるべきであるためです。
+レート制限はありません — 管理者操作は意図的かつ低頻度で行われるためです。
+キャッシュもありません — 管理者操作は常に実行されるべきだからです。
 
 ### 内部メソッド（RPCではない） {#internal-method-not-rpc}
 
@@ -110,15 +98,11 @@ async resetDatabase(input: Input) { /* … */ }
 async fetchFromUpstream(id: string) { /* … */ }
 ```
 
-内部メソッドでは（`/decorators/utility.ts` の）`@Retry`、`@Memoize`、`@Timeout`
-などを使用します — ネットワークの境界でのみ意味を持つ `@Public`、`@Auth`、
-`@RateLimit` は使用しません。
+内部メソッドには、`@Public` や `@Auth`（RPC 境界に適用されるもの）ではなく、`@Retry`、`@Retryable`、`@Memoize`、`@Timeout`（すべて `@omnitron-dev/titan/decorators` からエクスポート）を使用します。
 
 ## ライフサイクルデコレーターとの組み合わせ {#combining-lifecycle-decorators}
 
-`@PostConstruct` と `@PreDestroy` は、ライフサイクルフェーズ用のメソッドをマークするものです。
-これらはメソッドトレイトと**組み合わせることはできません** — マークされたメソッドは
-通常の呼び出しのラッパーとしてではなく、ライフサイクル中に実行されます。
+`@PostConstruct` と `@PreDestroy` は、ライフサイクルフェーズ用のメソッドをマークします。これらはメソッドトレイトと重ねて使用することは**できません** — マークされたメソッドは通常呼び出しのラッパーとしてではなく、ライフサイクル中に実行されるためです。
 
 ```typescript
 // Wrong — @Memoize on a lifecycle hook.
@@ -127,8 +111,7 @@ async fetchFromUpstream(id: string) { /* … */ }
 async warm() { /* … */ }
 ```
 
-ライフサイクル処理内でメモ化が必要な場合は、メモ化されたヘルパーメソッドを
-切り出してください:
+ライフサイクル処理内でメモ化が必要な場合は、メモ化されたヘルパーメソッドを抽出してください。
 
 ```typescript
 @PostConstruct()
@@ -140,9 +123,9 @@ async warm() {
 private async loadDictionary() { /* … */ }
 ```
 
-## `createMethodInterceptor` によるカスタムトレイト {#custom-traits-via-createmethodinterceptor}
+## `createMethodInterceptor` を使ったカスタムトレイト {#custom-traits-via-createmethodinterceptor}
 
-組み込みのトレイトでカバーされていない機能が必要な場合は、独自のトレイトを作成できます:
+組み込みのトレイトでカバーできない要件がある場合は、独自のトレイトを作成できます。
 
 ```typescript
 import { createMethodInterceptor } from '@omnitron-dev/titan/decorators';
@@ -170,43 +153,30 @@ const AuditLog = createMethodInterceptor<{ resource: string }>(
 async create(input: Input) { /* … */ }
 ```
 
-カスタムインターセプターは、組み込みのトレイトと組み合わせて内側から外側へスタックされます。
+カスタムインターセプターは、組み込みのインターセプターと内側から外側に向かって積み重なります。
 
-## クラスレベルとメソッドレベル {#class-level-vs-method-level}
+## クラスレベル vs メソッドレベル {#class-level-vs-method-level}
 
-多くのトレイトはクラスレベルでの適用にも対応しており、
-クラス内のすべての `@Public` メソッドに適用されます:
+`@Auth`、`@RateLimit`、および `@Cache` は**メソッドデコレーター専用**です。クラスに適用すると TypeScript のコンパイルエラーになり、Netron のメソッドリーダーが参照しないメタデータが書き込まれてしまいます。サービス全体のデフォルト設定は `@Service(...)`（例: `transports`）または Netron ミドルウェアに配置し、メソッド単位の認可は各 `@Public()` メソッドに直接記述してください。
 
 ```typescript
-@Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                          // class-level
-@RateLimit({ limit: 100, window: 60_000 })               // class-level
+@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
 class OrdersService {
-  @Public() async list() { /* inherits class-level traits */ }
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* ... */ }
 
   @Public()
-  @Auth({ scopes: ['orders:write'] })                    // overrides class-level
-  async create(input: CreateInput) { /* … */ }
+  @Auth({ scopes: ['orders:write'] })
+  async create(input: CreateInput) { /* ... */ }
 }
 ```
 
-メソッドレベルのデコレーターは、そのメソッドに対してクラスレベルのデコレーターを
-**上書き**します。
-
 ## アンチパターン {#anti-patterns}
 
-- **認証が必要なメソッドの外側でのキャッシュ。** キャッシュヒット時は認証チェックが
-  スキップされるため、キャッシュをウォームアップできるユーザーであれば誰でもその内容を
-  読み取れてしまいます。`@Auth` を `@Cache` の外側に配置するか、ユーザー識別子を含む
-  `keyGenerator` を使ってユーザーごとにキャッシュしてください。
-- **認証の内側でのレート制限。** 未認証の不正なリクエストが認証バックエンドに
-  そのままの頻度で到達してしまいます。認証の*前*にレート制限を行うか、
-  クラスレベルでレート制限を適用してすべてのメソッドをカバーしてください。
-- **コストの低いエンドポイントでのレート制限後のバリデーション。** 不正な形式の
-  リクエストはレート制限のバジェットを消費する前に拒否すべきです —
-  `@Validate` は内側（最初に実行される位置）に配置してください。
-- **類似するデコレーターの重複適用。** `@Cache` と `@Memoize` を併用すると、
-  同じ呼び出しが二重にキャッシュされます。共有キャッシュには `@Cache`、
-  インスタンスごとのキャッシュには `@Memoize` というように、どちらか一方を選択してください。
+- **クラスに `@Auth` や `@RateLimit` を適用すること。** どちらもメソッド専用のデコレーターです。保護対象となるすべての `@Public()` メソッドに `@Auth` を記述してください。
+- **強制処理としてメタデータ専用の `@RateLimit` / `@Cache` に依存すること。** どちらも Netron のランタイムでは実行されません。代わりに `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` および `@omnitron-dev/titan-cache` を使用してください。
+- **デコレーターの宣言順で Netron のパイプライン順序が変わると想定すること。** メタデータデコレーター（`@Public`、`@Auth`、`@Validate`）はメソッドをラップしません。順序に従って積み重なるのは `createMethodInterceptor` ラッパーのみです。
+- **認証済みプリンシパル間でインスタンスごとの `@Memoize` を共有すること。** `@Memoize` はシリアライズされた引数のみをキーとして使用するため、呼び出し元の ID によって結果が変わるメソッドでは、キーにプリンシパルを含めない限り絶対に使用しないでください。
 
 → [デコレーター](./index.md)に戻る。

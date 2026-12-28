@@ -3,30 +3,37 @@ sidebar_position: 3
 id: "id/titan/decorators/method-traits"
 slug: "/id/docs/titan/decorators/method-traits"
 title: "Trait Metode"
-description: "Menyusun dekorator pada satu metode — urutan, semantik, dan tumpukan umum."
+description: "Menyusun dekorator pada satu metode — urutan, semantik, tumpukan umum."
 locale: "id"
 canonicalId: "titan/decorators/method-traits"
-canonicalSha256: "e02e7eb3644a17d1"
+canonicalSha256: "3d4bd23db5bdbc11"
 ---
 
 # Trait Metode {#method-traits}
 
-"Trait metode" adalah concern lintas aspek (*cross-cutting concern*) yang diterapkan melalui dekorator.
+"Trait metode" adalah perhatian lintas-aspek (*cross-cutting concern*) yang diterapkan melalui dekorator.
 Sebagian besar metode hanya memiliki satu trait atau tidak sama sekali; beberapa metode menumpuk beberapa trait sekaligus.
 
 ## Dua cara untuk menyatakan hal yang sama {#two-ways-to-express-the-same-thing}
 
-`@Public(options)` menerima konfigurasi yang sama seperti yang diatur oleh `@Auth`,
-`@RateLimit`, `@Cache`, dan `@Audit` secara terpisah. Kedua gaya tersebut
-setara.
+`@Public(options)` menerima metadata yang sama dengan yang ditetapkan oleh `@Auth`, `@RateLimit`, dan
+`@Cache` secara terpisah (tidak ada dekorator `@Audit`; `audit` dan
+`prefetch` hanya ada sebagai kunci metadata di dalam `@Public(options)`).
 
-### Sebaris (dekorator tunggal): {#inline-single-decorator}
+> **Catatan penegakan runtime:** Netron menegakkan `@Auth` / `@Public({ auth })`,
+> `transports`, `readonly`, dan `holds` selama pengiriman (*dispatch*). `@RateLimit`, `@Cache`,
+> `audit`, dan `prefetch` dari `@omnitron-dev/titan/decorators` hanya menyimpan
+> metadata Reflect — Netron **tidak** menegakkan batas laju (*rate limit*) atau caching respons
+> dari dekorator tersebut. Tegakkan batas laju melalui `TransportRequestLimiter`, middleware HTTP,
+> atau `@omnitron-dev/titan-ratelimit`, dan gunakan `@omnitron-dev/titan-cache` untuk
+> caching bersama.
+
+### Inline (dekorator tunggal): {#inline-single-decorator}
 
 ```typescript
 @Public({
-  auth:      { roles: ['admin'] },
-  rateLimit: { limit: 10, window: 60_000 },
-  cache:     { ttl: 30_000 },
+  auth:       { roles: ['admin'] },
+  transports: ['http', 'ws'],
 })
 async dangerousOp(input: Input) { /* … */ }
 ```
@@ -34,63 +41,61 @@ async dangerousOp(input: Input) { /* … */ }
 ### Tersusun (dekorator bertumpuk): {#composed-stacked-decorators}
 
 ```typescript
-@Public()
+@Public({ transports: ['http', 'ws'] })
 @Auth({ roles: ['admin'] })
-@RateLimit({ limit: 10, window: 60_000 })
-@Cache({ ttl: 30_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-Pilih satu gaya per proyek. Gaya sebaris lebih ringkas; gaya tersusun terbaca dari atas ke bawah
-dan mudah dikelompokkan.
+Pilih satu gaya per proyek. Gaya inline lebih ringkas; gaya tersusun lebih mudah dibaca dari atas ke bawah
+dan dikelompokkan.
 
 ## Aturan urutan (saat menyusun) {#the-order-rule-when-composing}
 
-Dekorator dievaluasi dari **luar ke dalam** (*outside-in*) saat deklarasi; lalu dieksekusi
-dari **dalam ke luar** (*inside-out*) saat pemanggilan.
+Dekorator metadata (`@Public`, `@Auth`, `@Validate`, `@RateLimit`, `@Cache`)
+hanya memanggil `Reflect.defineMetadata(...)` — mengubah urutannya **tidak** mengubah
+urutan eksekusi saat pemanggilan, yang dikendalikan oleh pipeline permintaan tetap
+milik Netron (penerimaan transport → autentikasi/otorisasi → validasi →
+pemanggilan metode).
+
+Interceptor pembungkus (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`,
+`@Monitor`, `@Deprecated`, dan dekorator `createMethodInterceptor` kustom)
+menggantikan `descriptor.value`: TypeScript menerapkan dekorator dari bawah ke atas, sehingga
+pembungkus terluar berjalan **pertama** saat masuk pemanggilan dan **terakhir** saat kembali.
 
 ```typescript
-@Public()                                              //  ← outer, processes last
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, processes first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })                // wrapper: outermost enters first
+@Retry({ attempts: 2, delay: 100 })    // wrapper: runs inside Timeout
 async dangerousOp(input: Input) { /* … */ }
 ```
-
-`@Validate` berjalan pertama, lalu `@RateLimit`, lalu `@Auth`, lalu `@Public`
-menyelesaikan dispatch. Urutan saat runtime sangat penting untuk tumpukan seperti
-"validasi sebelum pembatasan laju" agar permintaan yang cacat tidak menghabiskan kuota
-rate limit.
 
 ## Tumpukan umum {#common-stacks}
 
 ### Endpoint baca publik {#public-read-endpoint}
 
 ```typescript
-@Public({
-  cache:     { ttl: 30_000 },
-  rateLimit: { limit: 100, window: 60_000 },
-})
+@Public()
 @Validate({ input: IdSchema })
-async findById(id: string) { /* … */ }
+async findById(id: string) {
+  return this.cache.getOrSet(`user:${id}`, () => this.repo.findById(id), 30_000);
+}
 ```
-
-- Cache di posisi terluar — cache hit melewati semua hal lainnya.
-- Pembatasan laju (*rate-limit*) sebelum validasi.
 
 ### Endpoint tulis terautentikasi {#authenticated-write-endpoint}
 
 ```typescript
 @Public({
-  auth:      { scopes: ['orders:write'] },
-  rateLimit: { limit: 10, window: 60_000 },
+  auth: { scopes: ['orders:write'] },
 })
 @Validate({ input: CreateOrderSchema })
 async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 ```
 
-- Pembatasan laju berlaku untuk *semua* pemanggil (baik terautentikasi maupun tidak).
-- Auth menerapkan suatu scope.
+- Tegakkan anggaran laju transport/per-klien dengan `TransportRequestLimiter` atau
+  `@omnitron-dev/titan-ratelimit`.
+- Auth menegakkan cakupan (*scope*) yang diperlukan sebelum handler dijalankan.
 
 ### Endpoint khusus admin {#admin-only-endpoint}
 
@@ -100,7 +105,7 @@ async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 async resetDatabase(input: Input) { /* … */ }
 ```
 
-Tanpa batas laju — operasi admin bersifat terencana dan jarang dilakukan.
+Tanpa batas laju — operasi admin dilakukan secara sengaja dan jarang.
 Tanpa cache — operasi admin harus selalu dijalankan.
 
 ### Metode internal (bukan RPC) {#internal-method-not-rpc}
@@ -111,15 +116,15 @@ Tanpa cache — operasi admin harus selalu dijalankan.
 async fetchFromUpstream(id: string) { /* … */ }
 ```
 
-Metode internal menggunakan `@Retry`, `@Memoize`, `@Timeout` (dari
-`/decorators/utility.ts`), dan lain-lain — tetapi tidak menggunakan `@Public`, `@Auth`, atau
-`@RateLimit`, yang hanya masuk akal di tepi jaringan (*network edge*).
+Metode internal menggunakan `@Retry`, `@Retryable`, `@Memoize`, `@Timeout` (semuanya
+diekspor dari `@omnitron-dev/titan/decorators`) — bukan `@Public` atau `@Auth`,
+yang hanya berlaku di batas RPC.
 
 ## Menggabungkan dekorator siklus hidup {#combining-lifecycle-decorators}
 
 `@PostConstruct` dan `@PreDestroy` menandai metode untuk fase siklus hidup.
 Keduanya **tidak** bertumpuk dengan trait metode — metode yang ditandai
-dieksekusi selama siklus hidup berlangsung, bukan sebagai pembungkus untuk pemanggilan reguler.
+dieksekusi selama siklus hidup, bukan sebagai pembungkus untuk pemanggilan reguler.
 
 ```typescript
 // Wrong — @Memoize on a lifecycle hook.
@@ -128,8 +133,8 @@ dieksekusi selama siklus hidup berlangsung, bukan sebagai pembungkus untuk peman
 async warm() { /* … */ }
 ```
 
-Jika Anda memerlukan memoisasi dalam pekerjaan siklus hidup, ekstrak helper yang dimemoisasi
-tersebut:
+Jika Anda memerlukan memoisasi dalam pekerjaan siklus hidup, ekstrak helper
+yang dimemoisasi:
 
 ```typescript
 @PostConstruct()
@@ -143,7 +148,7 @@ private async loadDictionary() { /* … */ }
 
 ## Trait kustom melalui `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
 
-Jika Anda membutuhkan trait yang tidak disediakan oleh bawaan, buatlah sendiri:
+Jika Anda memerlukan trait yang tidak tercakup oleh bawaan, tulis trait Anda sendiri:
 
 ```typescript
 import { createMethodInterceptor } from '@omnitron-dev/titan/decorators';
@@ -175,39 +180,38 @@ Interceptor kustom bertumpuk dari dalam ke luar bersama dekorator bawaan.
 
 ## Tingkat kelas vs tingkat metode {#class-level-vs-method-level}
 
-Banyak trait juga mendukung penerapan di tingkat kelas — mereka berlaku untuk
-setiap metode `@Public` di kelas tersebut:
+`@Auth`, `@RateLimit`, dan `@Cache` adalah **dekorator metode saja** — menerapkannya
+pada kelas akan menggagalkan kompilasi TypeScript dan menulis metadata yang tidak pernah
+diperiksa oleh pembaca metode Netron. Pengaturan default tingkat layanan ditempatkan pada `@Service(...)`
+(misalnya `transports`) atau di middleware Netron, sedangkan otorisasi per metode
+langsung ditempatkan pada setiap metode `@Public()`:
 
 ```typescript
-@Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                          // class-level
-@RateLimit({ limit: 100, window: 60_000 })               // class-level
+@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
 class OrdersService {
-  @Public() async list() { /* inherits class-level traits */ }
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* ... */ }
 
   @Public()
-  @Auth({ scopes: ['orders:write'] })                    // overrides class-level
-  async create(input: CreateInput) { /* … */ }
+  @Auth({ scopes: ['orders:write'] })
+  async create(input: CreateInput) { /* ... */ }
 }
 ```
 
-Dekorator tingkat metode **menimpa** dekorator tingkat kelas untuk metode
-tersebut.
-
 ## Anti-pola {#anti-patterns}
 
-- **Cache di luar metode yang dijaga autentikasi.** Cache hit melewati pemeriksaan
-  autentikasi — siapa saja yang dapat memanaskan cache dapat membaca isinya. Letakkan
-  `@Auth` di luar `@Cache`, atau lakukan cache per pengguna dengan `keyGenerator`
-  yang menyertakan identitas pengguna.
-- **Pembatasan laju di dalam autentikasi.** Penyalahguna yang tidak terautentikasi menghantam
-  backend autentikasi Anda dengan laju penuh. Batasi laju *sebelum* autentikasi (atau terapkan
-  pembatasan laju di tingkat kelas agar mencakup semua metode).
-- **Validasi setelah pembatasan laju pada endpoint murah.** Permintaan yang cacat
-  sebaiknya ditolak sebelum menghabiskan kuota batas laju —
-  `@Validate` seharusnya berada di dalam (dieksekusi lebih dulu).
-- **Menumpuk dekorator serupa.** `@Cache` dan `@Memoize` secara bersamaan
-  akan melakukan cache pada pemanggilan yang sama dua kali. Pilih salah satu — `@Cache` untuk bersama (*shared*),
-  `@Memoize` untuk per instans (*per-instance*).
+- **Menerapkan `@Auth` atau `@RateLimit` pada kelas.** Keduanya adalah dekorator
+  khusus metode; letakkan `@Auth` pada setiap metode `@Public()` yang dilindungi.
+- **Mengandalkan `@RateLimit` / `@Cache` yang hanya berisi metadata untuk penegakan.**
+  Keduanya tidak dieksekusi saat runtime di Netron; gunakan `TransportRequestLimiter` /
+  `@omnitron-dev/titan-ratelimit` dan `@omnitron-dev/titan-cache` sebagai gantinya.
+- **Mengasumsikan urutan deklarasi dekorator mengatur ulang pipeline Netron.**
+  Dekorator metadata (`@Public`, `@Auth`, `@Validate`) tidak membungkus metode;
+  hanya pembungkus `createMethodInterceptor` yang bertumpuk berdasarkan urutan.
+- **Berbagi `@Memoize` per-instans di antara principal yang terautentikasi.**
+  `@Memoize` hanya menggunakan argumen yang diserialisasi sebagai kunci — jangan pernah menggunakannya pada metode
+  yang hasilnya bervariasi berdasarkan identitas pemanggil tanpa menyertakan principal di dalam
+  kuncinya.
 
 → Kembali ke [Dekorator](./index.md).

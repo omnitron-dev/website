@@ -3,10 +3,10 @@ sidebar_position: 4
 id: "it/titan/di/tokens"
 slug: "/it/docs/titan/di/tokens"
 title: "Token"
-description: "Token di classe, simbolo, multi-, lazy, async, opzionali, di configurazione e stream: la famiglia dei token."
+description: "Classe, simbolo, multi-, lazy, async, opzionali, di configurazione, stream — la famiglia dei token."
 locale: "it"
 canonicalId: "titan/di/tokens"
-canonicalSha256: "b2d4b07cb53edce3"
+canonicalSha256: "bef9f4e5b56d1a44"
 ---
 
 # Token {#tokens}
@@ -46,9 +46,9 @@ interface Token<T = any> {
 }
 ```
 
-Il campo phantom `type?: T` trasporta il tipo del valore per il controllo
-a compile-time; i token vengono confrontati per uguaglianza di riferimento a runtime
-(identità = simbolo `id`).
+La proprietà fantasma `type?: T` trasporta il tipo del valore per il controllo
+a tempo di compilazione; a runtime i token vengono confrontati per uguaglianza
+di riferimento (identità = simbolo `id`).
 
 ## Tipi di token {#token-kinds}
 
@@ -74,28 +74,30 @@ container.register(LOGGER, { useClass: ConsoleLogger });
 const logger = container.resolve(LOGGER);  // ILogger
 ```
 
-Il nome funge sia da etichetta di debug **sia** da chiave nel registro: `createToken`
-memorizza in cache per nome in un registro globale di processo, quindi due chiamate
-a `createToken('Logger')` (senza metadati) restituiscono la **stessa** istanza di
-token. I token vengono comunque confrontati per identità `symbol` a
-runtime — il registro garantisce semplicemente che tale identità sia condivisa per un
-determinato nome.
+Il nome funge sia da etichetta di debug **sia** da chiave del registro: `createToken`
+memorizza nella cache per nome in un registro globale di processo, quindi due
+chiamate a `createToken('Logger')` (senza metadati) restituiscono la **stessa**
+istanza del token. I token vengono comunque confrontati per identità del `symbol` a
+runtime — il registro garantisce semplicemente che l'identità sia condivisa per un
+dato nome.
 
-Da usare per: interfacce, bundle di configurazione, tipi di terze parti.
+Casi d'uso: interfacce, bundle di configurazione, tipi di terze parti.
 
 ### Multi-token — `createMultiToken<T>(name)` {#multi-token--createmultitokentname}
 
 ```typescript
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator,    multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Da usare per: registrazione di plugin, catene di middleware, validatori. Consulta
-[Multi-iniezione](./multi-injection.md).
+Usa `resolveAll(token)` (o `@InjectAll(token)` da
+`@omnitron-dev/titan/decorators`) — `container.resolve(VALIDATORS)` restituisce solo
+il primo provider. Casi d'uso: registrazione di plugin, catene di middleware, validatori.
+Vedi [Iniezione multipla](./multi-injection.md).
 
 ### Token opzionale — `createOptionalToken<T>(name)` {#optional-token--createoptionaltokentname}
 
@@ -109,7 +111,7 @@ class UsersService {
 }
 ```
 
-`isOptionalToken(token)` li distingue a runtime.
+`isOptionalToken(token)` distingue questi token a runtime.
 
 ### Token lazy — `createLazyToken<T>(name, metadata?)` {#lazy-token--createlazytokentname-metadata}
 
@@ -118,11 +120,11 @@ const AUTH = createLazyToken<AuthService>('Auth');
 ```
 
 Contrassegna il token come lazy (`isLazy: true`); abbinalo a
-`container.resolveLazy(AUTH)` per rimandarne la costruzione fino al primo utilizzo.
-Utile per interrompere i grafi di importazione circolari. Consulta
+`container.resolveLazy(AUTH)` per posticipare la costruzione fino al primo utilizzo.
+Utile per interrompere grafi di importazione circolari. Vedi
 [Dipendenze circolari](./circular-dependencies.md).
 
-### Token asincrono — `createAsyncToken<T>(name)` {#async-token--createasynctokentname}
+### Token async — `createAsyncToken<T>(name)` {#async-token--createasynctokentname}
 
 ```typescript
 const REMOTE = createAsyncToken<RemoteService>('Remote');
@@ -137,20 +139,20 @@ const remote = await container.resolveAsync(REMOTE);
 
 ### Token di configurazione — `createConfigToken<T>(name, { validate?, defaults? })` {#config-token--createconfigtokentname--validate-defaults-}
 
-Un token tipizzato specifico per i bundle di configurazione. Il modulo
+Un token tipizzato specificamente per i bundle di configurazione. Il modulo
 `@omnitron-dev/titan/module/config` li utilizza internamente.
 
 ### Token stream — `createStreamToken<T>(name)` {#stream-token--createstreamtokentname}
 
-Un token per valori in streaming (async iterable). Utilizzato nei pattern
+Un token per valori in streaming (iterabili asincroni). Utilizzato in pattern
 avanzati in cui il provider produce dati in modo continuo.
 
-### Token con scope — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
+### Token scoped — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
 
-Integra uno scope predefinito nel token; i provider registrati su di esso
+Incorpora uno scope predefinito nel token; i provider registrati con esso
 ereditano lo scope a meno che non venga esplicitamente sovrascritto.
 
-## Helper classe → token {#class--token-helper}
+## Helper da classe a token {#class--token-helper}
 
 ```typescript
 const token = tokenFromClass(UsersService);
@@ -158,63 +160,66 @@ const token = tokenFromClass(UsersService);
 // but returns the canonical Token<UsersService> object.
 ```
 
-Utile quando devi passare il token (log, messaggi di errore)
+Utile quando è necessario passare il token (log, messaggi di errore)
 senza doverlo derivare nuovamente dalla classe.
 
 ## Iniezione dei token {#injecting-tokens}
 
-In una classe, usa `@Inject(TOKEN)` per i token che non sono classi:
+In una classe, usa `@Inject(TOKEN)` per i token non di classe:
 
 ```typescript
 import { Inject } from '@omnitron-dev/titan';
+import { InjectAll } from '@omnitron-dev/titan/decorators';
 
 @Service({ name: 'users' })
 class UsersService {
   constructor(
-    @Inject(LOGGER)     private readonly logger:     ILogger,
-    @Inject(VALIDATORS) private readonly validators: IValidator[],
-    @Inject(Database) private readonly db: Database,  // class token
+    @Inject(LOGGER)        private readonly logger:     ILogger,
+    @InjectAll(VALIDATORS) private readonly validators: IValidator[],
+    @Inject(Database)      private readonly db:         Database,  // class token
   ) {}
 }
 ```
 
-I token di classe non richiedono `@Inject` — Titan utilizza i metadati del costruttore
-emessi da TypeScript. I token basati su symbol richiedono sempre `@Inject`
+I token di classe non richiedono `@Inject` — Titan utilizza i metadati del
+costruttore emessi da TypeScript. I token basati su symbol richiedono sempre `@Inject`
 perché TypeScript non può emetterli.
 
 ## Unicità dei token {#token-uniqueness}
 
-I token vengono confrontati per identità `symbol` a runtime e `createToken`
+I token vengono confrontati per identità del `symbol` a runtime, e `createToken`
 supporta tale identità con un registro globale di processo indicizzato per nome: due
 chiamate a `createToken('Logger')` (senza metadati) restituiscono lo **stesso**
-token. Il passaggio di metadati bypassa la cache e restituisce un nuovo token
-non memorizzato in cache.
+token. Il passaggio di metadati aggira la cache e produce un nuovo token
+non memorizzato nella cache.
 
-Per chiarezza, è comunque consigliabile dichiarare un token condiviso una sola volta in un modulo condiviso e
-importarlo ovunque, anziché affidarsi al registro per nome per
-riconciliare token creati indipendentemente.
+Per chiarezza, è comunque preferibile dichiarare un token condiviso una sola volta
+in un modulo condiviso e importarlo ovunque, invece di affidarsi al registro per nome
+per riconciliare token creati indipendentemente.
 
 ## Convenzioni di denominazione dei token {#token-naming-conventions}
 
-| Convenzione         | Esempio                                 |
-| ------------------- | --------------------------------------- |
-| `SCREAMING_SNAKE`   | `LOGGER`, `API_KEY`, `DB_POOL`          |
-| Nome descrittivo    | `'Logger'`, `'DatabasePool'`            |
-| Suffisso `_TOKEN`   | `LOGGER_TOKEN` (moduli dell'ecosistema) |
-| Suffisso `_OPTIONS` | `LOGGER_OPTIONS`, `CACHE_OPTIONS`       |
+| Convenzione         | Esempio                                    |
+| ------------------- | ------------------------------------------ |
+| `SCREAMING_SNAKE`   | `LOGGER`, `API_KEY`, `DB_POOL`             |
+| Nome descrittivo    | `'Logger'`, `'DatabasePool'`               |
+| Suffisso `_TOKEN`   | `LOGGER_TOKEN` (moduli dell'ecosistema)    |
+| Suffisso `_OPTIONS` | `LOGGER_OPTIONS`, `CACHE_OPTIONS`          |
 
-I moduli dell'ecosistema (`titan-cache`, `titan-redis`, ecc.) usano il
-suffisso `_TOKEN` in modo coerente per i propri token esportati.
+I moduli dell'ecosistema (`titan-cache`, `titan-redis`, ecc.) utilizzano
+costantemente il suffisso `_TOKEN` per i propri token esportati.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Token stringa.** Alcuni framework DI accettano `'logger'` come
-  token; Nexus no. Usa `createToken` per un'identità tipizzata.
+- **Token stringa o symbol grezzi.** Sebbene `ServiceIdentifier<T>` accetti token
+  `string` e `symbol` grezzi sia a tempo di compilazione che a runtime, le stringhe
+  grezze non trasportano alcun tipo di valore fantasma e favoriscono collisioni silenziose
+  dovute a errori di battitura. Preferisci `createToken<T>(name)` per un'identità tipizzata.
 - **Token dichiarati nel file di implementazione.** Un consumer che
   inietta `LOGGER` non dovrebbe dover importare l'implementazione
-  solo per ottenere il token. Inserisci i token in un file separato (o in un
+  solo per ottenere il token. Posiziona i token in un file separato (o in un
   barrel `*.tokens.ts`) che anche l'implementazione importa.
-- **Ricreare i token nei punti di utilizzo.** Sebbene `createToken`
-  riconcili i nomi semplici tramite il suo registro globale, derivare nuovamente un
-  token in ogni punto di chiamata è fragile (un errore di battitura o qualsiasi argomento
-  metadata ne compromette l'identità). Importa sempre la stessa istanza del token.
+- **Ricreazione dei token nei punti di utilizzo.** Sebbene `createToken`
+  riconcili i nomi semplici tramite il proprio registro globale, derivare nuovamente
+  un token in ogni punto di chiamata è fragile (un errore di battitura, o qualsiasi
+  argomento metadata, rompe l'identità). Importa sempre la stessa istanza del token.

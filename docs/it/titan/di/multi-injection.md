@@ -3,27 +3,29 @@ sidebar_position: 5
 id: "it/titan/di/multi-injection"
 slug: "/it/docs/titan/di/multi-injection"
 title: "Multi-iniezione"
-description: "Un singolo token, molteplici provider — il pattern canonico per plugin, validatori e catene di middleware."
+description: "Un token, molti provider: il pattern canonico per plugin, validatori e catene di middleware."
 locale: "it"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "d7ac8bb991f35e76"
+canonicalSha256: "073a9fcea4bd091b"
 ---
 
 # Multi-iniezione {#multi-injection}
 
-La multi-iniezione consiste nell'associare un singolo token a più provider. Risolvendo il token si ottiene un array contenente tutti i provider registrati. È il fondamento di ogni pattern a plugin o registro in Titan.
+La multi-iniezione consiste nell'associare un singolo token a molti provider. Risolvendo il token si ottiene un array contenente tutti i provider registrati. È la base per ogni pattern di plugin o registro in Titan.
 
 ## Il pattern di base {#the-basic-pattern}
 
 ```typescript
-import { createToken } from '@omnitron-dev/titan/nexus';
+import { createMultiToken } from '@omnitron-dev/titan/nexus';
+import { Injectable, Module, Service } from '@omnitron-dev/titan';
+import { InjectAll, Public } from '@omnitron-dev/titan/decorators';
 
 interface IValidator {
   name: string;
   validate(input: unknown): boolean;
 }
 
-const VALIDATORS = createToken<IValidator[]>('Validators');
+const VALIDATORS = createMultiToken<IValidator>('Validators');
 
 @Injectable()
 class EmailValidator implements IValidator {
@@ -41,20 +43,25 @@ class PasswordValidator implements IValidator {
   providers: [
     EmailValidator,
     PasswordValidator,
-    { provide: VALIDATORS, useExisting: EmailValidator,    multi: true },
-    { provide: VALIDATORS, useExisting: PasswordValidator, multi: true },
+    { provide: VALIDATORS, useToken: EmailValidator,    multi: true },
+    { provide: VALIDATORS, useToken: PasswordValidator, multi: true },
   ],
   exports: [VALIDATORS],
 })
 class ValidationModule {}
 ```
 
-Un consumer inietta l'array:
+(`useExisting` è accettato anche a runtime tramite `defineExisting` / `@Module`,
+mentre `ProviderWithToken` tipizza la proprietà alias come `useToken`.)
+
+Un consumer inietta l'array con `@InjectAll` (oppure `@InjectMany`) da
+`@omnitron-dev/titan/decorators` — **non** con `@Inject`, che risolve solo il
+primo provider:
 
 ```typescript
 @Service('signup@1.0.0')
 class SignupService {
-  constructor(@Inject(VALIDATORS) private readonly validators: IValidator[]) {}
+  constructor(@InjectAll(VALIDATORS) private readonly validators: IValidator[]) {}
 
   @Public()
   async signup(input: unknown) {
@@ -66,30 +73,43 @@ class SignupService {
 }
 ```
 
-L'array contiene ogni provider registrato per `VALIDATORS`, nell'ordine in cui è stato registrato. Nuovi validatori definiti in nuovi moduli si integrano automaticamente senza modificare il consumer.
+L'array contiene ogni provider registrato su `VALIDATORS`,
+nell'ordine in cui sono stati registrati. Nuovi validatori in nuovi moduli
+si integrano senza dover modificare il consumer.
 
-> Titan mette inoltre a disposizione un decoratore dedicato `@InjectAll(token)`
-> (`@omnitron-dev/titan`) che risolve esplicitamente *tutti* i provider
-> associati a un token in un array — usalo quando vuoi rendere l'intento
-> inequivocabile nel punto di iniezione.
+> **Usa `@InjectAll` / `resolveAll` — non `@Inject` / `resolve`:**
+> `@InjectAll(token)` e `@InjectMany(token)` sono esportati da
+> `@omnitron-dev/titan/decorators` (non dalla root `@omnitron-dev/titan`).
+> Da codice, chiama `container.resolveAll(VALIDATORS)` — la chiamata semplice
+> `container.resolve(VALIDATORS)` risolve **solo il primo** provider
+> registrato. Quando registri programmaticamente su un token non multi, passa
+> `{ multi: true }` come terzo argomento a `container.register(token, provider, { multi: true })`
+> (oppure crea il token con `createMultiToken<T>(name)`).
 
 ## Perché è importante {#why-this-matters}
 
-L'alternativa — un registro mantenuto dal consumer — accoppia il consumer e chi contribuisce. Aggiungere un nuovo validatore significa dover modificare il consumer. Con la multi-iniezione, il consumer dipende da un token e i contributor dipendono dallo stesso token: i due non si incontrano mai direttamente.
+L'alternativa — un registro mantenuto dal consumer — accoppia consumer
+e contributor. Aggiungere un nuovo validatore significa modificare il consumer.
+Con la multi-iniezione, il consumer dipende da un token e i contributor
+dipendono dallo stesso token. I due non si incontrano mai.
 
-Questo è il cuore di ogni punto di estensibilità in Titan:
+Questo è il principio alla base di ogni punto di estensibilità in Titan:
 
-- **Indicatori di stato (health indicator)** — i moduli contribuiscono, l'aggregatore consuma.
+- **Indicatori di health** — i moduli contribuiscono, l'aggregatore
+  consuma.
 - **Middleware DI** — i moduli contribuiscono, il container consuma.
-- **Middleware RPC Netron** — i moduli contribuiscono, Netron consuma.
-- **Task delle fasi del ciclo di vita** — i moduli contribuiscono, il coordinatore consuma.
-- **Gestori di eventi personalizzati** — i moduli contribuiscono, il bus consuma.
+- **Middleware RPC di Netron** — i moduli contribuiscono, Netron consuma.
+- **Task delle fasi del ciclo di vita** — i moduli contribuiscono, il coordinatore
+  consuma.
+- **Handler di eventi personalizzati** — i moduli contribuiscono, il bus consuma.
 
-Tutti utilizzano la multi-iniezione al proprio interno.
+Tutti utilizzano la multi-iniezione sotto il cofano.
 
 ## Multi-token tra moduli diversi {#cross-module-multi-tokens}
 
-I multi-token si compongono tra moduli diversi. Se il modulo A registra due provider e il modulo B ne registra uno, un consumer che importa entrambi li riceve tutti e tre:
+I multi-token si compongono tra moduli diversi. Se il modulo A registra due
+provider e il modulo B ne registra uno, un consumer che importa entrambi
+li riceve tutti e tre:
 
 ```typescript
 @Module({
@@ -118,11 +138,17 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-L'accumulazione corrisponde alla composizione a runtime di `imports`. Rimuovendo `ExtraValidatorsModule` dal modulo radice, `SignupService` vede solo i validatori principali — senza bisogno di alcuna altra modifica al codice.
+L'accumulazione è la composizione a runtime di `imports`. Rimuovi
+`ExtraValidatorsModule` dal modulo root e `SignupService` vedrà solo
+i validatori principali, senza alcun'altra modifica al codice.
 
 ## Ordine {#order}
 
-I provider vengono registrati nell'ordine in cui vengono scoperti i rispettivi moduli, che segue il grafo degli `imports`. All'interno di un modulo, la registrazione segue l'ordine definito in `providers`. Il risultato è deterministico ma legato all'ordine di importazione, quindi se l'ordine è importante (ad esempio nelle catene di middleware), rendilo esplicito:
+I provider vengono registrati nell'ordine in cui vengono scoperti i rispettivi moduli,
+che segue il grafo degli `imports`. All'interno di un modulo, la registrazione segue
+l'ordine in `providers`. Il risultato è deterministico ma legato all'ordine
+di importazione; quindi, se l'ordine è rilevante (ad esempio per le catene di middleware),
+rendilo esplicito:
 
 ```typescript
 interface IMiddleware {
@@ -132,7 +158,7 @@ interface IMiddleware {
 
 @Service('orders@1.0.0')
 class OrdersService {
-  constructor(@Inject(MIDDLEWARE) private readonly middleware: IMiddleware[]) {
+  constructor(@InjectAll(MIDDLEWARE) private readonly middleware: IMiddleware[]) {
     this.middleware.sort((a, b) => a.priority - b.priority);
   }
 }
@@ -140,28 +166,35 @@ class OrdersService {
 
 ## Array vuoti opzionali {#optional-empty-arrays}
 
-Se non è registrato alcun provider, la risoluzione di un multi-token restituisce un array vuoto — non `undefined` e senza lanciare eccezioni. Ciò significa che i consumer possono scrivere codice che gestisce in modo naturale l'assenza di contributor:
+Quando nessun provider è registrato su `VALIDATORS`, `container.resolveAll(VALIDATORS)`
+restituisce un array vuoto `[]` (mentre `container.resolve(VALIDATORS)` solleva
+`DependencyNotFoundError`). Usa sempre `resolveAll` / `@InjectAll` in modo che
+il caso senza contributor funzioni in modo pulito:
 
 ```typescript
-const validators = container.resolve(VALIDATORS);   // [] if nothing registered
-for (const v of validators) v.validate(input);       // loop is a no-op
+const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
+for (const v of validators) v.validate(input);         // loop is a no-op
 ```
 
-## Mescolare multi e single {#mixing-multi-and-single}
+## Mescolare registrazioni multi e singole {#mixing-multi-and-single}
 
-Un token è o multi o singolo. Non puoi registrare un provider senza `multi: true` e un altro con `multi: true` sullo stesso token — il framework lancerà un errore in fase di registrazione.
+Registrare un provider con `multi: true` su un token che ha già una registrazione
+singola converte la registrazione di quel token in una lista di multi-provider
+contenente sia il provider originale sia quello nuovo (non solleva errori).
+Registrare un *secondo* provider singolo senza `multi: true` (e senza
+`{ override: true }`) solleva `DuplicateRegistrationError`. Mantieni ogni token
+coerentemente singolo oppure multi (`createMultiToken<T>`) per evitare ambiguità.
 
-Se hai bisogno del pattern "vince il primo", usa un normale token singolo combinato con `useExisting` per creare un alias verso l'implementazione scelta. Se invece ti serve il pattern "tutti quanti", usa la modalità multi.
+## Un esempio reale — indicatori di health {#a-real-example--health-indicators}
 
-## Un esempio reale — indicatori di stato {#a-real-example--health-indicators}
-
-Il modulo dell'ecosistema `titan-health` utilizza la multi-iniezione in modo che qualsiasi modulo possa contribuire con un indicatore senza modificare il consumer:
+Il modulo dell'ecosistema `titan-health` usa la multi-iniezione affinché qualsiasi
+modulo possa contribuire con un indicatore senza modificare il consumer:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
 import { createToken } from '@omnitron-dev/titan/nexus';
 
-const HEALTH_INDICATOR = createToken<IHealthIndicator[]>('HealthIndicator');
+const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
 
 @Injectable()
 class StripeHealth implements IHealthIndicator {
@@ -171,19 +204,30 @@ class StripeHealth implements IHealthIndicator {
 @Module({
   providers: [
     StripeHealth,
-    { provide: HEALTH_INDICATOR, useExisting: StripeHealth, multi: true },
+    { provide: HEALTH_INDICATOR, useToken: StripeHealth, multi: true },
   ],
   exports: [HEALTH_INDICATOR],
 })
 class PaymentsModule {}
 ```
 
-Aggiungendo `PaymentsModule` al modulo radice, l'indicatore viene aggiunto all'aggregatore dello stato di salute. Rimuovendo il modulo, l'indicatore viene rimosso. Nessun'altra modifica al codice.
+Aggiungendo `PaymentsModule` al modulo root, l'indicatore viene aggiunto
+all'aggregatore di health. Rimuovendo il modulo, l'indicatore viene rimosso.
+Nessun'altra modifica al codice.
 
-Il nome esatto e la struttura del token appartengono a `titan-health`; il pattern mostrato sopra rappresenta la ricetta generale per la multi-iniezione.
+Il nome esatto e la struttura del token appartengono a `titan-health`; il
+pattern mostrato sopra è lo schema generale per la multi-iniezione.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Dimenticare `multi: true`.** Senza questa opzione, la seconda registrazione sovrascrive la prima. Sintomo: nell'array compare un solo provider.
-- **Mutare l'array risolto.** Il container non effettua una copia difensiva. Mutare l'array altera la risoluzione in cache. Tratta gli array risolti come sola lettura.
-- **Comportamento dipendente dall'ordine senza ordinamento esplicito.** Se il tuo consumer presuppone un ordine specifico, codifica tale ordine nei provider stessi (campo `priority`, passaggio di ordinamento) — non affidarti alla coincidenza dell'ordine di importazione.
+- **Dimenticare `multi: true`.** Senza `multi: true` (o `createMultiToken`
+  con `{ multi: true }` esplicito su `container.register`), una seconda
+  registrazione solleva `DuplicateRegistrationError` a meno che non venga
+  passato `{ override: true }`.
+- **Usare `@Inject` / `container.resolve` su un multi-token.** Entrambi restituiscono
+  solo il primo provider (e `resolve` solleva un'eccezione quando è vuoto); usa sempre
+  `@InjectAll` (da `@omnitron-dev/titan/decorators`) e `container.resolveAll`.
+- **Comportamento dipendente dall'ordine senza ordinamento esplicito.** `resolveAll`
+  restituisce un nuovo array a ogni chiamata, ordinato in base alla registrazione. Se il tuo consumer presuppone
+  un ordine specifico, codifica quell'ordine nei provider stessi (campo `priority`,
+  passaggio di ordinamento) — non fare affidamento sulla casualità dell'ordine di importazione.

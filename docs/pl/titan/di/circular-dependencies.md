@@ -6,15 +6,12 @@ title: "Zależności cykliczne"
 description: "Wykrywaj, diagnozuj i przerywaj cykle w grafie DI."
 locale: "pl"
 canonicalId: "titan/di/circular-dependencies"
-canonicalSha256: "00a038a7791a49a1"
+canonicalSha256: "4b3ec005aa876c7d"
 ---
 
 # Zależności cykliczne {#circular-dependencies}
 
-Zależność cykliczna to cykl w grafie konstruktorów: konstruktor A
-wymaga B, a konstruktor B wymaga A. Kontener nie jest w stanie
-utworzyć żadnego z nich bez uprzedniego utworzenia drugiego. Nexus
-wykrywa taką sytuację i rzuca wyjątek `CircularDependencyError`.
+Zależność cykliczna to cykl w grafie konstruktorów: konstruktor A wymaga B, a konstruktor B wymaga A. Kontener nie jest w stanie utworzyć żadnego z nich bez wcześniejszego utworzenia drugiego. Nexus wykrywa taką sytuację i rzuca wyjątek `CircularDependencyError`.
 
 ```typescript
 import { CircularDependencyError, forwardRef } from '@omnitron-dev/titan/nexus';
@@ -28,34 +25,21 @@ CircularDependencyError: Circular dependency detected: UsersService
   UsersService -> SessionService -> AuthService -> UsersService
 ```
 
-Komunikat (zbudowany przez formater błędów Nexusa z sugestiami
-naprawy) wymienia w kolejności każdy węzeł cyklu oraz wskazuje
-możliwe rozwiązania — wydzielenie współdzielonej usługi, użycie
-leniwego wstrzykiwania, przejście na wstrzykiwanie przez właściwość
-lub `forwardRef()`.
+Komunikat (zbudowany przez formater praktycznych komunikatów błędów w Nexusie) wymienia w kolejności każdy węzeł w cyklu oraz podaje sposoby naprawy — wydzielenie wspólnego serwisu, użycie leniwego wstrzykiwania, przejście na wstrzykiwanie przez właściwość lub użycie `forwardRef()`.
 
 ## Dlaczego cykle są problemem {#why-cycles-are-bad}
 
-Poza tym, że „kontener nie może wykonać swojej pracy”:
+Poza samym faktem, że „kontener nie może wykonać swojej pracy”:
 
-- **Kolejność tworzenia jest nieokreślona.** Jeśli zarówno A, jak i B
-  dałoby się utworzyć w pewnej kolejności, ta kolejność przenika do
-  semantyki działania w czasie wykonywania. Testy przechodzą przy
-  jednej kolejności i zawodzą przy innej.
-- **Refaktoryzacja staje się krucha.** Przenosisz metodę z A do B
-  i cykl nagle się zamyka. Budowanie przestaje działać i nikt nie
-  wie dlaczego.
-- **Sygnał ostrzegawczy w architekturze.** Dwa moduły zależne od
-  siebie nawzajem zazwyczaj korzystają ze wspólnej koncepcji, o
-  której oba muszą wiedzieć. Wydzielenie jej jest niemal zawsze
-  właściwym krokiem.
+- **Kolejność tworzenia instancji jest nieokreślona.** Gdyby zarówno A, jak i B można było utworzyć w jakiejś kolejności, kolejność ta przenikałaby do semantyki działania programu w czasie wykonywania. Testy przechodziłyby przy jednej kolejności, a przy innej kończyły się błędem.
+- **Refaktoryzacja staje się krucha.** Przeniesienie metody z A do B nagle domyka cykl. Budowanie projektu przestaje działać i nikt nie wie dlaczego.
+- **Sygnał ostrzegawczy w architekturze.** Dwa wzajemnie zależne od siebie moduły zazwyczaj współdzielą pojęcie, o którym oba muszą wiedzieć. Wydzielenie go jest niemal zawsze właściwym krokiem.
 
 ## Trzy sposoby na przerwanie cyklu {#three-ways-to-break-a-cycle}
 
-### 1. Wydziel wspólną koncepcję {#1-extract-the-shared-concept}
+### 1. Wydziel wspólne pojęcie {#1-extract-the-shared-concept}
 
-Większość cykli skrywa trzecią koncepcję, która powinna być osobnym
-modułem.
+Większość cykli ukrywa trzecie pojęcie, które powinno stanowić osobny moduł.
 
 ```typescript
 // Before — cycle:
@@ -70,14 +54,11 @@ class AuthService  { constructor(private dir: UsersDirectory) {} }
 // Now AuthService no longer depends on UsersService.
 ```
 
-To najczystsze rozwiązanie. Trzecia koncepcja to zazwyczaj
-„katalog”, „rejestr”, „kontekst” lub „rdzeń” danej domeny.
+To najczystsze rozwiązanie. Tym trzecim pojęciem jest zazwyczaj „katalog” (directory), „rejestr” (registry), „kontekst” (context) lub „rdzeń” (core) danej domeny.
 
 ### 2. Odwróć zależność {#2-invert-the-dependency}
 
-Jeśli A i B rzeczywiście potrzebują się nawzajem w czasie
-wykonywania, zmień strukturę tak, aby zależność konstruktora
-przebiegała w jedną stronę:
+Jeśli A i B rzeczywiście potrzebują się nawzajem w czasie wykonywania, zmień strukturę tak, aby zależność w konstruktorze biegła tylko w jednym kierunku:
 
 ```typescript
 // Before:
@@ -99,29 +80,22 @@ class B {
 }
 ```
 
-### 3. Leniwe rozwiązywanie z `forwardRef` {#3-lazy-resolution-with-forwardref}
+### 3. Leniwe rozwiązywanie zależności za pomocą `@Lazy` lub `resolveLazy` {#3-lazy-resolution-with-forwardref}
 
-`forwardRef` odracza rozwiązanie referencji do pierwszego użycia,
-przerywając cykl w momencie konstruowania obiektów:
+Użyj **dekoratora właściwości** `@Lazy(() => Token)` z pakietu `@omnitron-dev/titan/decorators` (lub `container.resolveLazy(token)`), aby odroczyć rozwiązanie dostawcy (providera) do momentu pierwszego odczytu właściwości:
 
 ```typescript
-import { forwardRef } from '@omnitron-dev/titan/nexus';
-import { Inject } from '@omnitron-dev/titan';
+import { Lazy } from '@omnitron-dev/titan/decorators';
 
 class UsersService {
-  constructor(
-    @Inject(forwardRef(() => AuthService)) private auth: AuthService,
-  ) {}
+  @Lazy(() => AuthService)
+  private auth!: AuthService;
 }
 ```
 
-Kontener rozwiązuje `AuthService` dopiero przy pierwszym
-*odwołaniu* do pola, a nie w trakcie konstruowania `UsersService`.
-Stosuj to oszczędnie — ukrywa to powiązania, przez co przyszli
-czytelnicy kodu będą mieli trudność z prześledzeniem grafu.
+> **Funkcja `forwardRef()` służy wyłącznie do sekcji `imports` modułu.** W Nexusie `forwardRef(() => OtherModule)` zwraca samą funkcję strzałkową i jest rozwijana wyłącznie przez moduł ładujący wewnątrz `@Module({ imports: [...] })`. Przekazanie `forwardRef(() => AuthService)` do `@Inject(...)` rejestruje funkcję strzałkową jako dosłowny token DI i powoduje błąd `DependencyNotFoundError` w czasie wykonywania. Zamiast tego w przypadku cykli między dostawcami użyj dekoratora `@Lazy(() => AuthService)` na właściwości albo `container.resolveLazy(token)` (w połączeniu z `createLazyToken`).
 
-Leniwe tokeny (`createLazyToken`) służą temu samemu celowi przy
-użyciu innego API.
+Stosuj leniwe rozwiązywanie zależności oszczędnie — ukrywa ono powiązania i sprawia, że graf zależności jest trudniejszy do prześledzenia niż w przypadku wydzielenia wspólnego serwisu.
 
 ## Cykle między modułami a cykle między dostawcami {#cycles-between-modules-vs-cycles-between-providers}
 
@@ -130,36 +104,26 @@ użyciu innego API.
 | Cykl importów modułów        | `@Module({ imports: [...] })`  | Wykrywanie modułów (czas uruchamiania) |
 | Cykl konstruktorów dostawców | Sygnatury konstruktorów        | Analiza grafu kontenera                |
 
-Oba błędy są rzucane podczas uruchamiania. Oba wskazują pełny cykl.
-Oba mają te same trzy sposoby naprawy.
+Oba błędy są rzucane podczas uruchamiania. Oba wskazują dokładny cykl. Oba mają te same trzy sposoby naprawy.
 
 ## Unikanie cykli na etapie projektowania {#avoiding-cycles-in-design}
 
 ### Podziel moduły na warstwy {#layer-your-modules}
 
-Uporządkuj moduły w warstwy: rdzeniową (core — bez zależności
-domenowych), domenową (domain — zależy od core) oraz funkcjonalną
-(feature — zależy od domain). Cykl oznacza naruszenie podziału na
-warstwy.
+Uporządkuj moduły w warstwy: podstawową (core — bez zależności domenowych), domenową (domain — zależną od core) oraz warstwę funkcji (feature — zależną od domain). Cykl oznacza naruszenie podziału na warstwy.
 
 | Warstwa | Przykładowe moduły | Kierunek zależności |
 | --- | --- | --- |
-| Funkcjonalna (Feature) | `BillingModule`, `UsersModule`, `OrdersModule` | Domenowa i rdzeniowa |
-| Domenowa (Domain) | `AuthModule` | Rdzeniowa |
-| Rdzeniowa (Core) | `LoggerModule`, `ConfigModule`, `DatabaseModule` | Współdzielona infrastruktura |
+| Funkcje (Feature) | `BillingModule`, `UsersModule`, `OrdersModule` | Warstwa domenowa i podstawowa |
+| Domena (Domain) | `AuthModule` | Warstwa podstawowa |
+| Podstawowa (Core) | `LoggerModule`, `ConfigModule`, `DatabaseModule` | Współdzielona infrastruktura |
 
-Niższe warstwy mogą być importowane przez wyższe warstwy, nigdy
-odwrotnie.
+Niższe warstwy mogą być importowane przez warstwy wyższe, ale nigdy odwrotnie.
 
 ### Typy domenowe w osobnym module {#domain-types-in-their-own-module}
 
-Jeśli zarówno `UsersModule`, jak i `OrdersModule` potrzebują typu
-`User`, umieść ten typ w module `UsersTypesModule` (lub we wspólnym
-pliku `domain/users.types`, który eksportuje typy bez żadnych
-dostawców). Oba moduły importują typy, nie tworząc zależności od
-implementacji.
+Jeśli zarówno `UsersModule`, jak i `OrdersModule` potrzebują typu `User`, umieść ten typ w module `UsersTypesModule` (lub we wspólnym pliku `domain/users.types`, który eksportuje typy bez żadnych dostawców). Oba moduły importują wtedy typy bez tworzenia zależności od implementacji.
 
 ## Diagnozowanie cyklu w dużym grafie {#diagnosing-a-cycle-in-a-large-graph}
 
-Gdy ścieżka cyklu jest długa, użyj narzędzia [DevTools](./devtools.md),
-aby wyrenderować pełny graf kontenera i wizualnie zlokalizować cykl.
+Gdy ścieżka cyklu jest długa, użyj narzędzia [DevTools](./devtools.md), aby wyrenderować pełny graf kontenera i wizualnie zlokalizować cykl.

@@ -2,20 +2,17 @@
 id: "it/titan/modules/health"
 slug: "/it/docs/titan/modules/health"
 title: "Modulo titan-health"
-description: "Espone liveness e readiness e interpreta i risultati degli indicatori di salute configurati."
+description: "Espone gli stati di liveness e readiness e interpreta i risultati degli indicatori di salute configurati."
 locale: "it"
 canonicalId: "titan/modules/health"
-canonicalSha256: "093c0d088c193e99"
+canonicalSha256: "631fb696437d0195"
 ---
 
-# titan-health {#titan-health}
+# Modulo titan-health {#titan-health}
 
 <span class="module-badge">ufficiale · @omnitron-dev/titan-health</span>
 
-Sistema centralizzato di health check con indicatori integrati (memoria,
-event loop, disco, database, Redis), probe in stile Kubernetes (live,
-ready, full), caching con TTL, esecuzione protetta da timeout e un endpoint
-RPC Netron per l'ispezione remota.
+Sistema centralizzato di health check con indicatori integrati (memoria, event loop, disco, database, Redis), probe in stile Kubernetes (live, ready, full), caching con TTL, esecuzione protetta da timeout e un endpoint RPC Netron per l'ispezione remota.
 
 ```bash
 pnpm add @omnitron-dev/titan-health
@@ -23,14 +20,9 @@ pnpm add @omnitron-dev/titan-health
 
 ## Quando serve {#when-you-need-it}
 
-- **Probe di liveness / readiness per Kubernetes.** Distingue tra "il processo
-  è attivo", "è pronto a ricevere traffico" e "tutte le dipendenze sono
-  operative".
-- **Dashboard per gli operatori.** Un singolo endpoint restituisce lo stato
-  per singolo indicatore che la console web o la CLI possono visualizzare.
-- **Decisioni di readiness.** Esegui il polling di `isReady()` o `check()` e
-  lascia che l'host o l'orchestratore agisca in base al risultato. Non esiste
-  alcun evento `health:changed`.
+- **Probe di liveness / readiness per Kubernetes.** Distinguere tra "il processo è attivo", "è pronto ad accettare traffico" e "tutte le dipendenze sono operative".
+- **Dashboard operative.** Un singolo endpoint restituisce lo stato per singolo indicatore che la console web o la CLI possono visualizzare.
+- **Decisioni di readiness.** Esegui il polling di `isReady()` o `check()` e lascia che l'host o l'orchestratore agisca sul risultato. Non esiste alcun evento `health:changed`.
 
 ## Avvio rapido {#quickstart}
 
@@ -60,32 +52,32 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-Configurazione asincrona tramite `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
+Configurazione asincrona tramite `forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` (nota che `enableRpcService` viene valutato alla registrazione del modulo prima che `useFactory` venga eseguita; `HealthModule` è esportato anche come alias di `TitanHealthModule`).
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
-| Opzione                      | Tipo                                                                                           | Predefinito   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- | ------------- |
-| `enableMemoryIndicator`      | `boolean`                                                                                      | `true`        |
-| `enableEventLoopIndicator`   | `boolean`                                                                                      | `true`        |
-| `enableDiskIndicator`        | `boolean`                                                                                      | `false`       |
-| `enableDatabaseIndicator`    | `boolean`                                                                                      | `false`       |
-| `databaseConnection`         | `{ execute?, raw?, query? }`                                                                   | —             |
-| `enableRedisIndicator`       | `boolean`                                                                                      | `false`       |
-| `redisClient`                | `{ ping(), info?, status?, isReady? }`                                                         | —             |
-| `timeout`                    | `number` (ms)                                                                                  | `5_000`       |
-| `enableCaching`              | `boolean`                                                                                      | `false`       |
-| `cacheTtl`                   | `number` (ms)                                                                                  | `1_000`       |
-| `enableRpcService`           | `boolean` — espone RPC Netron                                                                  | `true`        |
-| `detailRpcRoles`             | Ruoli non vuoti per le chiamate Netron dettagliate, dichiarati alla registrazione del modulo   | non impostato |
-| `version`                    | `string`                                                                                       | —             |
-| `isGlobal`                   | `boolean`                                                                                      | `false`       |
-| `indicators`                 | `Array<new (...args) => IHealthIndicator>` — classi di indicatori personalizzati               | —             |
-| `memoryThresholds`           | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (rapporto 0..1)                            | —             |
-| `eventLoopThresholds`        | `{ lagDegradedThreshold, lagUnhealthyThreshold }` (ms)                                         | —             |
-| `diskThresholds`             | `DiskThresholds`                                                                               | —             |
-| `databaseOptions`            | `DatabaseIndicatorOptions`                                                                     | —             |
-| `redisOptions`               | `RedisIndicatorOptions`                                                                        | —             |
+| Opzione                      | Tipo                                                                                           | Valore predefinito |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
+| `enableMemoryIndicator`      | `boolean`                                                                                      | `true`             |
+| `enableEventLoopIndicator`   | `boolean`                                                                                      | `true`             |
+| `enableDiskIndicator`        | `boolean`                                                                                      | `false`            |
+| `enableDatabaseIndicator`    | `boolean`                                                                                      | `false`            |
+| `databaseConnection`         | `{ execute?, raw?, query? }`                                                                   | —                  |
+| `enableRedisIndicator`       | `boolean`                                                                                      | `false`            |
+| `redisClient`                | `{ ping(), info?, status?, isReady? }`                                                         | —                  |
+| `timeout`                    | `number` (ms)                                                                                  | `5_000`            |
+| `enableCaching`              | `boolean`                                                                                      | `false`            |
+| `cacheTtl`                   | `number` (ms)                                                                                  | `1_000`            |
+| `enableRpcService`           | `boolean` — espone RPC Netron                                                                  | `true`             |
+| `detailRpcRoles`             | Ruoli non vuoti per le chiamate Netron dettagliate, dichiarati alla registrazione del modulo   | non impostato      |
+| `version`                    | `string`                                                                                       | —                  |
+| `isGlobal`                   | `boolean`                                                                                      | `false`            |
+| `indicators`                 | `Array<new (...args) => IHealthIndicator>` — classi di indicatori personalizzati               | —                  |
+| `memoryThresholds`           | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (rapporto 0..1)                            | —                  |
+| `eventLoopThresholds`        | `{ lagDegradedThreshold, lagUnhealthyThreshold }` (ms)                                         | —                  |
+| `diskThresholds`             | `DiskThresholds`                                                                               | —                  |
+| `databaseOptions`            | `DatabaseIndicatorOptions`                                                                     | —                  |
+| `redisOptions`               | `RedisIndicatorOptions`                                                                        | —                  |
 
 ## `HealthService` — l'API {#healthservice--the-api}
 
@@ -105,15 +97,15 @@ class AdminService {
 
 ### Stato aggregato {#aggregate-health}
 
-| Metodo                          | Valore restituito                                | Caso d'uso                                        |
-| ------------------------------- | ------------------------------------------------ | ------------------------------------------------- |
-| `check()`                       | `Promise<HealthCheckResult>` (report completo)   | JSON completo `/healthz`                          |
-| `isHealthy()`                   | `Promise<boolean>`                               | Controllo generico                                |
-| `isAlive()`                     | `Promise<boolean>`                               | Probe di **liveness** Kubernetes                  |
-| `isReady()`                     | `Promise<boolean>`                               | Probe di **readiness** Kubernetes                 |
-| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | Ispezione per singolo indicatore                  |
-| `getUptime()`                   | `number` (ms)                                    | Metriche operative                                |
-| `invalidateCache()`             | `void`                                           | Forza una nuova verifica (ignora la cache TTL)    |
+| Metodo                          | Valore restituito                                | Caso d'uso                                  |
+| ------------------------------- | ------------------------------------------------ | ------------------------------------------- |
+| `check()`                       | `Promise<HealthCheckResult>` (report completo)   | JSON completo su `/healthz`                 |
+| `isHealthy()`                   | `Promise<boolean>`                               | Controllo generico                          |
+| `isAlive()`                     | `Promise<boolean>`                               | Probe di **liveness** Kubernetes            |
+| `isReady()`                     | `Promise<boolean>`                               | Probe di **readiness** Kubernetes           |
+| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | Ispezione per singolo indicatore            |
+| `getUptime()`                   | `number` (ms)                                    | Metriche operative                          |
+| `invalidateCache()`             | `void`                                           | Forza un nuovo controllo (salta cache TTL)  |
 
 ### Registro degli indicatori {#indicator-registry}
 
@@ -123,21 +115,20 @@ class AdminService {
 | `unregisterIndicator(name)`           | Rimuove                                          |
 | `getIndicators()`                     | Tutti i nomi registrati                          |
 | `getIndicator(name)`                  | Ricerca per nome                                 |
-| `hasIndicator(name)`                  | Verifica di esistenza                            |
+| `hasIndicator(name)`                  | Verifica esistenza                               |
 | `getIndicatorCount()`                 | Conteggio                                        |
 | `clearIndicators()`                   | Rimuove tutti                                    |
 
 ## Indicatori integrati {#built-in-indicators}
 
-| Classe                         | Cosa verifica                                                                      |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| `MemoryHealthIndicator`        | Utilizzo dell'heap rispetto a `heapDegradedThreshold` / `heapUnhealthyThreshold`   |
-| `EventLoopHealthIndicator`     | Latenza dell'event loop (ms)                                                       |
-| `HighResEventLoopIndicator`    | Latenza dell'event loop ad alta risoluzione (sub-ms)                               |
-| `DiskHealthIndicator`          | Spazio libero su disco                                                             |
-| `DatabaseHealthIndicator`      | Connettività del database tramite interfaccia `execute`/`raw`/`query`              |
-| `RedisHealthIndicator`         | Connettività Redis tramite `.ping()`                                               |
-| `CompositeHealthIndicator`     | Combina più indicatori con la regola dello stato peggiore                          |
+| Classe                         | Cosa controlla                                                        |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `MemoryHealthIndicator`        | Uso dell'heap rispetto a `heapDegradedThreshold` / `heapUnhealthyThreshold` |
+| `EventLoopHealthIndicator`     | Latenza dell'event loop (ms)                                          |
+| `DiskHealthIndicator`          | Spazio libero su disco                                                |
+| `DatabaseHealthIndicator`      | Connettività al database tramite interfaccia `execute`/`raw`/`query`  |
+| `RedisHealthIndicator`         | Connettività a Redis tramite `.ping()`                                |
+| `CompositeHealthIndicator`     | Combina più indicatori con la regola dello stato peggiore             |
 
 ## Indicatori personalizzati {#custom-indicators}
 
@@ -165,10 +156,7 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })` e `forFeature([...])` invocano i costruttori degli
-indicatori senza argomenti; non risolvono le dipendenze del costruttore tramite DI.
-Usa queste opzioni solo per indicatori privi di argomenti. Anche gli indicatori
-esportati da altri pacchetti, come le notifiche, devono essere registrati esplicitamente.
+`forRoot({ indicators: [...] })` e `forFeature([...])` invocano i costruttori degli indicatori senza argomenti; non risolvono le dipendenze del costruttore tramite DI. Usa queste opzioni solo per indicatori senza argomenti. Anche gli indicatori esportati da altri pacchetti, come le notifiche, devono essere registrati esplicitamente.
 
 ## Regola di aggregazione {#aggregation-rule}
 
@@ -203,14 +191,11 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-L'applicazione deve esporre queste route HTTP; il modulo non apre alcun server HTTP.
-`/healthz` → `isAlive()`; `/readyz` → `isReady()`. Il report JSON dettagliato
-viene solitamente servito su `/healthz/full` o tramite l'endpoint RPC Netron.
+L'applicazione deve fornire queste route HTTP; il modulo non apre alcun server HTTP. `/healthz` → `isAlive()`; `/readyz` → `isReady()`. Il report JSON dettagliato viene tipicamente esposto su `/healthz/full` o tramite l'endpoint RPC Netron.
 
 ## `HealthRpcService` {#healthrpcservice}
 
-Quando `enableRpcService: true` (predefinito), un servizio Netron viene
-registrato automaticamente:
+Quando `enableRpcService: true` (valore predefinito), viene registrato automaticamente un servizio Netron:
 
 ```typescript
 const healthSvc = await client.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -220,14 +205,11 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-Passa `detailRpcRoles: ['viewer', 'operator', 'admin']` a `forRoot` oppure restituiscilo dalla factory di `forRootAsync` per proteggere `check`, `checkIndicator`, `listIndicators`, `uptime` e `isHealthy`. Con questa policy le probe anonime `live` e `ready` contengono soltanto lo stato e il timestamp. Ogni registrazione del modulo ha la propria policy. Quando l'opzione viene omessa, il modulo mantiene la propria diagnostica pubblica esistente. Omnitron imposta esplicitamente i propri ruoli di lettura del control plane, inclusa la propria identità di servizio autenticata.
+Passa `detailRpcRoles: ['viewer', 'operator', 'admin']` a `forRoot` oppure restituiscilo dalla factory `forRootAsync` per proteggere `check`, `checkIndicator`, `listIndicators`, `uptime` e `isHealthy`. Con questa policy i probe anonimi `live` e `ready` contengono solo stato e timestamp. Ogni registrazione del modulo ha la propria policy. Quando l'opzione viene omessa, il modulo mantiene la diagnostica pubblica esistente. Omnitron imposta esplicitamente i ruoli di lettura del proprio control plane, inclusa la propria identità di servizio autenticata.
 
 ## Caching con TTL {#ttl-caching}
 
-Imposta `enableCaching: true` + `cacheTtl: 1000` per riutilizzare un risultato completato
-per un secondo. Le chiamate concorrenti effettuate prima che il primo risultato sia
-completato eseguono ciascuna i propri controlli; non c'è coalescenza single-flight.
-`invalidateCache()` scarta il risultato completato.
+Imposta `enableCaching: true` + `cacheTtl: 1000` per riutilizzare un risultato completato per un secondo. Le chiamate concorrenti prima che il primo risultato sia completato eseguono ciascuna i controlli; non c'è coalescenza single-flight. `invalidateCache()` scarta il risultato completato.
 
 ## Token {#tokens}
 
@@ -244,24 +226,17 @@ completato eseguono ciascuna i propri controlli; non c'è coalescenza single-fli
 
 ## Ciclo di vita {#lifecycle}
 
-Il modulo gestisce direttamente la configurazione degli indicatori; `HealthService` di per sé
-non è strettamente vincolato al ciclo di vita. Il servizio RPC viene registrato come parte
-della normale esposizione Netron.
+Il modulo gestisce direttamente la configurazione degli indicatori; `HealthService` stesso non è strettamente legato al ciclo di vita. Il servizio RPC viene registrato come parte dell'esposizione standard di Netron.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Probe pesanti.** Gli indicatori vengono eseguiti frequentemente (ogni pochi secondi).
-  Limitali a ping leggeri (`SELECT 1`, `PING`, `process.memoryUsage`).
-- **Trattare ogni dipendenza come critica.** Una cache lenta non blocca
-  le letture. Usa `degraded` per anomalie non fatali.
-- **Nessun `timeout`.** Un indicatore che si blocca blocca l'intera probe.
-  Configura un `timeout` ≤ al periodo della probe.
-- **Collassare liveness e readiness.** Avvio lento → liveness fallisce
-  → il pod si riavvia prima che il warm-up sia completato. Separa sempre le due cose.
+- **Probe pesanti.** Gli indicatori vengono eseguiti frequentemente (ogni pochi secondi). Limitali a ping leggeri (`SELECT 1`, `PING`, `process.memoryUsage`).
+- **Trattare ogni dipendenza come critica.** Una cache lenta non blocca le letture. Usa `degraded` per anomalie non fatali.
+- **Nessun `timeout`.** Un indicatore che rimane bloccato blocca l'intero probe. Configura un `timeout` ≤ periodo del probe.
+- **Unificare liveness e readiness.** Avvio lento → fallisce la liveness → il pod si riavvia prima che il warm-up sia completato. Separa sempre i due aspetti.
 
 ## Vedi anche {#see-also}
 
-- [Applicazione / Health](../application/health.md) — guida concettuale
+- [Applicazione / Salute](../application/health.md) — guida concettuale
 - [`titan-database`](./database.mdx) — fornisce `DatabaseHealthIndicator`
-- [`titan-redis`](./redis.mdx) — il suo `RedisHealthIndicator` viene
-  sostituito dalla versione di questo modulo quando entrambi sono caricati
+- [`titan-redis`](./redis.mdx) — il suo `RedisHealthIndicator` viene sostituito dalla versione di questo modulo quando entrambi sono caricati

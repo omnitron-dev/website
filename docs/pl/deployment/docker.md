@@ -2,19 +2,18 @@
 sidebar_position: 2
 id: "pl/deployment/docker"
 slug: "/pl/docs/deployment/docker"
-title: "Wdrożenie z Docker Compose"
+title: "Wdrażanie z Docker Compose"
 description: "Wdróż stos nadzorowany przez Omnitron jako pojedynczy plik docker-compose."
 locale: "pl"
 canonicalId: "deployment/docker"
-canonicalSha256: "ee450e1374445fe0"
+canonicalSha256: "7fc589029f0a7928"
 ---
 
-# Wdrożenie z Docker Compose {#docker-compose}
+# Wdrażanie z Docker Compose {#docker-compose}
 
-Najszybsza droga od `pnpm dev` do „działa na serwerze”.
-Sprawdza się w środowiskach stagingowych, produkcji na pojedynczym
-hoście, środowiskach demonstracyjnych oraz dla zachowania spójności
-ze środowiskiem deweloperskim.
+Najszybsza droga od `pnpm dev` do „działania na serwerze”.
+Rozwiązanie odpowiednie dla środowiska staging, produkcji na pojedynczym hoście,
+środowisk demonstracyjnych oraz zachowania spójności z lokalnym środowiskiem deweloperskim.
 
 ## Minimalny plik compose {#the-minimal-compose-file}
 
@@ -30,8 +29,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
       REDIS_URL:    redis://redis:6379
-      JWT_SECRET:   ${JWT_SECRET}
-      HOME:         /var/lib/omnitron   # daemon state → $HOME/.omnitron
+      JWT_SECRET:    ${JWT_SECRET}
+      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
@@ -87,22 +86,21 @@ volumes:
   omnitron-data:
 ```
 
-Polecenie `omnitron up --foreground` utrzymuje demona na pierwszym
-planie kontenera, dzięki czemu polityka restartu Dockera działa
-poprawnie.
+Polecenie `omnitron up --foreground` utrzymuje demona na pierwszym planie
+kontenera, dzięki czemu działa polityka restartów Dockera.
 
 > **Interfejs Console UI (port 9800) jest serwowany przez osobny
-> kontener `omnitron-nginx`, który demon tworzy i uruchamia przez
-> API Dockera**, a nie przez sam proces demona. Własne porty demona
-> to: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC),
+> kontener `omnitron-nginx`, który demon uruchamia przez
+> Docker API**, a nie przez sam proces demona. Własne porty
+> demona to: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC),
 > `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`).
-> Nginx przekierowuje ruch `9800 → 9801/9802` przez
-> `host.docker.internal`. Jeśli uruchamiasz demona w tym kontenerze
-> i chcesz, aby zarządzał sąsiednimi kontenerami infrastruktury lub
-> konsoli, zamontuj gniazdo Dockera (`/var/run/docker.sock`) i łącz
-> się z demonem na hoście. Wiele wdrożeń jednokontenerowych uruchamia
-> zamiast tego demona z flagą `--no-infra` i stawia przed nim własnego
-> nginxa (usługa `nginx` poniżej).
+> Nginx przekierowuje ruch `9800 → 9801/9802` przez `host.docker.internal`. Jeśli
+> uruchamiasz demona wewnątrz tego kontenera i chcesz, aby zarządzał
+> sąsiednimi kontenerami infrastruktury lub konsoli, zamontuj gniazdo Dockera
+> (`/var/run/docker.sock`) i łącz się z demonem na hoście. W wielu
+> wdrożeniach jednokontenerowych zamiast tego uruchamia się demona z flagą
+> `--no-infra` i stawia przed nim własnego Nginxa (usługa `nginx`
+> poniżej).
 
 ## Plik Dockerfile {#the-dockerfile}
 
@@ -141,36 +139,41 @@ RUN addgroup -S omni && adduser -S omni -G omni && \
     mkdir -p /var/lib/omnitron && chown -R omni:omni /var/lib/omnitron
 USER omni
 
-# Daemon state lives under $HOME/.omnitron — point HOME at the volume.
-ENV NODE_ENV=production HOME=/var/lib/omnitron
+# Point OMNITRON_HOME at the persistent volume (never repurpose login HOME).
+ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
-ENTRYPOINT ['/sbin/tini', '--']
-CMD ['pnpm', 'omnitron', 'up', '--foreground']
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["pnpm", "omnitron", "up", "--foreground"]
 ```
 
-Kluczowe decyzje:
+Kluczowe założenia:
 
-- **Wieloetapowe budowanie (multi-stage)**: artefakty budowania
-  zostają w etapie buildera; obraz uruchomieniowy pozostaje mały
-  (~150 MB).
-- **`tini` jako PID 1**: zbiera procesy zombie z rozwidlonych
-  workerów; poprawnie przekazuje sygnały do demona.
-- **Użytkownik bez uprawnień roota**: standardowe utwardzanie
-  bezpieczeństwa (hardening).
+- **Wielostopniowe budowanie (multi-stage)**: artefakty budowania pozostają na etapie
+  buildera; obraz uruchomieniowy pozostaje niewielki (~150 MB).
+- **`tini` jako PID 1**: zbiera osierocone procesy zombie z rozwidlonych workerów;
+  poprawnie przekazuje sygnały do demona.
+- **Użytkownik bez uprawnień root**: standardowe utwardzanie konfiguracji (hardening).
 - **Brak `npm install` w czasie uruchamiania**: przewidywalny obraz.
 
 ## Plik `.env` {#env-file}
 
+Wygeneruj losowe sekrety w powłoce i zapisz ich dosłowne wartości w pliku `.env`
+(Docker Compose **nie** wykonuje podstawień powłoki `$(...)` wewnątrz plików `.env`
+— umieszczenie `$(openssl ...)` w `.env` ustawiłoby dosłowny ciąg polecenia
+jako hasło):
+
 ```bash
-# .env (gitignored)
-DB_PASS=$(openssl rand -hex 32)
-JWT_SECRET=$(openssl rand -hex 48)
+# Run once in your shell to create a gitignored .env with real random values:
+umask 077
+printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
+  "$(openssl rand -hex 32)" \
+  "$(openssl rand -hex 48)" > .env
 ```
 
 `docker compose` automatycznie wczytuje `.env` z katalogu roboczego.
-W rzeczywistych wdrożeniach pobieraj wartości z menedżera sekretów
-i wstrzykuj je jako zmienne środowiskowe przy starcie kontenera.
+W przypadku wdrożeń produkcyjnych pobieraj sekrety z menedżera sekretów i wstrzykuj je jako
+zmienne środowiskowe przy starcie kontenera.
 
 ## Wolumeny {#volumes}
 
@@ -178,12 +181,12 @@ Trzy trwałe wolumeny:
 
 | Wolumen | Punkt montowania | Przeznaczenie |
 | ------ | ----- | ------- |
-| `pg-data` | `/var/lib/postgresql/data` | Dane Postgres |
-| `redis-data` | `/data` | Migawki Redis |
-| `omnitron-data` | `/var/lib/omnitron` | Stan demona (`$HOME/.omnitron`): stan SQLite w `data/daemon-state.db`, sekrety, logi |
+| `pg-data` | `/var/lib/postgresql/data` | Dane Postgresa |
+| `redis-data` | `/data` | Migawki Redisa |
+| `omnitron-data` | `/var/lib/omnitron` | Stan demona (`OMNITRON_HOME`): stan SQLite w `data/daemon-state.db`, sekrety, logi |
 
-**Regularnie twórz kopie zapasowe `pg-data`** — to jedyny wolumen,
-którego utrata jest katastrofalna. Pozostałe można odtworzyć.
+**Regularnie twórz kopie zapasowe `pg-data`** — to jedyny wolumen, którego
+utrata jest katastrofalna. Pozostałe można odtworzyć.
 
 ```bash
 # Backup
@@ -193,7 +196,7 @@ docker compose exec postgres pg_dumpall -U platform > backup.sql
 docker compose exec app omnitron backup create
 ```
 
-## Budowanie i wdrażanie {#build--ship}
+## Budowanie i wysyłka {#build--ship}
 
 ```bash
 # Build local:
@@ -209,7 +212,7 @@ ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 
 ## Kontrole stanu {#health-checks}
 
-Konfiguracja `healthcheck` w pliku compose dla kontenera aplikacji:
+Sekcja `healthcheck` w pliku compose dla kontenera aplikacji:
 
 ```yaml
 services:
@@ -226,8 +229,8 @@ services:
 
 ## Logowanie {#logging}
 
-Logi aplikacji trafiają na stdout (pino JSON); compose przekazuje
-je do swojego sterownika logowania:
+Logi aplikacji trafiają na stdout (pino JSON); compose przekazuje je do swojego
+sterownika logowania:
 
 ```yaml
 services:
@@ -239,8 +242,8 @@ services:
         max-file: '10'
 ```
 
-W środowisku produkcyjnym wysyłaj logi do Loki / Datadog / Cloudwatch
-przez sterownik logowania Dockera:
+Na produkcji wysyłaj logi do Loki / Datadog / Cloudwatch za pomocą
+sterownika logowania Dockera:
 
 ```yaml
 services:
@@ -267,11 +270,11 @@ services:
 ```
 
 `docker compose up` traktuje je jako limity miękkie; `docker swarm deploy`
-je egzekwuje.
+egzekwuje je ściśle.
 
 ## Aktualizacja stosu {#updating-the-stack}
 
-Aktualizacja krocząca bez przestojów na pojedynczym hoście:
+Bezprzestojowa aktualizacja krocząca (rolling update) na pojedynczym hoście:
 
 ```bash
 # Pull the new image:
@@ -281,17 +284,17 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Aby uzyskać prawdziwy brak przestojów, przeładuj demona w kontenerze
-za pomocą `omnitron reload` zamiast restartu:
+Aby uzyskać prawdziwy brak przestojów, uruchom demona w kontenerze z użyciem
+`omnitron reload` zamiast restartu:
 
 ```bash
 docker compose exec app omnitron reload
 ```
 
-Działa to dlatego, że reload wymienia workery wewnątrz działającego
-demona — bez restartu kontenera.
+Działa to, ponieważ `reload` podmienia workery w ramach działającego
+demona — bez restartowania kontenera.
 
-## Compose do pracy deweloperskiej {#compose-for-dev}
+## Compose dla środowiska deweloperskiego {#compose-for-dev}
 
 Osobny plik `docker-compose.dev.yml`:
 
@@ -325,21 +328,21 @@ pnpm dev                                # app runs on host
 
 ## Czego to nie zapewnia {#what-this-doesnt-give-you}
 
-- **Praca na wielu hostach** — w tym celu użyj `docker swarm deploy`
-  lub przejdź na Kubernetes.
-- **Autoskalowanie dla poszczególnych aplikacji** na podstawie metryk
-  CPU/pamięci — autoskaler Omnitron działa wewnątrz demona, a nie na
-  poziomie kontenera.
-- **Zarządzany TLS / DNS** — umieść z przodu nginx-proxy / Caddy /
-  Traefik lub skorzystaj z load balancera obsługiwanego przez dostawcę.
-- **Wiele regionów** — wdrażaj osobno w każdym regionie; koordynuj
-  przez DNS lub tryb klastrowy Omnitron.
+- **Obsługa wielu hostów** — do tego użyj `docker swarm deploy` albo przejdź na
+  Kubernetes.
+- **Autoskalowanie poszczególnych aplikacji** na podstawie metryk CPU/pamięci —
+  autoskaler Omnitron działa wewnątrz demona, a nie na poziomie
+  kontenera.
+- **Zarządzany TLS / DNS** — umieść z przodu nginx-proxy, Caddy lub Traefik
+  albo skorzystaj z zarządzanego LB.
+- **Obsługa wielu regionów** — wdrażaj osobno w każdym regionie; koordynuj przez DNS lub
+  tryb klastra Omnitron.
 
 W tych przypadkach zobacz [Kubernetes](./kubernetes.md) lub
-[Klaster + flota](./../omnitron/cluster.md).
+[Klaster i flota](./../omnitron/cluster.md).
 
 ## Zobacz też {#see-also}
 
 - [Przegląd wdrażania](./index.md)
-- [Dobre praktyki](./../omnitron/best-practices.md)
+- [Najlepsze praktyki](./../omnitron/best-practices.md)
 - [Konfiguracja](./../omnitron/configuration.md) — dokumentacja referencyjna `omnitron.config.ts`

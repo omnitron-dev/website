@@ -6,7 +6,7 @@ title: "1. 建立專案骨架"
 description: "空資料夾 → 可運作的 Monorepo → 「hello world」Titan 應用程式。"
 locale: "zh-tw"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # 步驟 1 — 建立專案骨架 {#step-1-scaffold}
@@ -36,7 +36,7 @@ pnpm init
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

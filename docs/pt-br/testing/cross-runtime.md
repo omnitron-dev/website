@@ -2,38 +2,38 @@
 sidebar_position: 4
 id: "pt-br/testing/cross-runtime"
 slug: "/pt-br/docs/testing/cross-runtime"
-title: "Testes cross-runtime"
-description: "Uma única fonte de testes executada sem alterações no Node, Bun e Deno."
+title: "Testes entre runtimes"
+description: "Um único código-fonte de teste rodando sem alterações no Node, Bun e Deno."
 locale: "pt-br"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "a34142c0fc47c430"
+canonicalSha256: "a08cee54f578b2a4"
 ---
 
-# Testes cross-runtime {#cross-runtime-testing}
+# Testes entre runtimes {#cross-runtime-testing}
 
 Os pacotes utilitários da plataforma (`common`, `cuid`, `eventemitter`,
 `msgpack`) e o próprio Titan têm como alvo três runtimes:
 
 | Runtime | Executor de testes |
-| ------- | ------------------ |
+| ------- | ----------- |
 | Node 22+ | Vitest |
 | Bun 1.x | `bun test` (compatível com vitest) |
 | Deno 2.x | `Deno.test` |
 
-A mesma fonte de testes é executada nos três quando escrita com o
-adaptador de runtime do `@omnitron-dev/testing`.
+O mesmo código-fonte de teste roda nos três quando escrito por meio do
+adaptador de runtime de `@omnitron-dev/testing`.
 
-## Por que se preocupar {#why-bother}
+## Por que se importar {#why-bother}
 
 | Por quê | Quando |
-| ------- | ------ |
+| --- | ---- |
 | **Detectar divergências entre runtimes** em recursos de TS (decorators, top-level await, resolução ESM) | Autores de bibliotecas |
-| **Validar caminhos de desempenho específicos do Bun** sem suposições exclusivas do Node | Código crítico para desempenho |
-| **Executar no modelo de permissões do Deno** para expor acesso implícito a arquivos ou rede | Código crítico para segurança |
+| **Validar caminhos de desempenho específicos do Bun** sem suposições exclusivas do Node | Código crítico de desempenho |
+| **Executar no modelo de permissões do Deno** para expor acesso implícito a arquivos ou rede | Código crítico de segurança |
 
-Para código de aplicação (uma aplicação Titan rodando apenas no Node), um
-único runtime é suficiente. Para **bibliotecas** consumidas pelos três, a
-camada de testes cross-runtime é a rede de segurança.
+Para código de aplicação (um app Titan rodando apenas no Node), um único
+runtime é suficiente. Para **bibliotecas** consumidas pelos três, a camada
+de testes entre runtimes é a rede de segurança.
 
 ## O adaptador {#the-adapter}
 
@@ -61,8 +61,8 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME` é `'node' | 'bun' | 'deno'` — útil para a rara
-asserção específica de runtime:
+`RUNTIME` é um dentre `'node' | 'bun' | 'deno'` — útil para a
+rara asserção específica de runtime:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -91,7 +91,7 @@ bun test test/cross.test.ts
 deno test --allow-read --allow-write --allow-env test/cross.test.ts
 ```
 
-Em CI, execute todos os três:
+Na CI, execute os três:
 
 ```yaml
 # .github/workflows/test.yml
@@ -108,16 +108,16 @@ Um teste que passa nos três é portável.
 
 ### Resolução ESM {#esm-resolution}
 
-Node + Bun + Deno oferecem suporte a ESM, mas com diferenças sutis:
+Node + Bun + Deno todos oferecem suporte a ESM, mas com diferenças sutis:
 
 | Recurso | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
 | Prefixo `node:` | obrigatório | opcional | obrigatório |
 | Prefixo `npm:` | n/a | n/a | obrigatório para npm |
-| TypeScript diretamente | via flag | sim | sim |
+| TypeScript diretamente | com flag | sim | sim |
 | Top-level await | sim | sim | sim |
 
-Mantenha importações com o prefixo `node:` para módulos nativos:
+Mantenha-se nos imports com o prefixo `node:` para módulos nativos:
 
 ```typescript
 import path from 'node:path';        // ✓ all three
@@ -128,14 +128,14 @@ Evite `'path'` sem prefixo — funciona no Node + Bun, mas falha no Deno.
 
 ### Acesso ao sistema de arquivos {#file-system-access}
 
-O Deno exige explicitamente `--allow-read` / `--allow-write`. Testes
+O Deno exige `--allow-read` / `--allow-write` explícitos. Testes
 que acessam o sistema de arquivos precisam de:
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-Ou limite o escopo:
+Ou escopo:
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
@@ -157,8 +157,8 @@ O Deno precisa de `--allow-env` para leituras de `process.env`.
 
 ### APIs de desempenho {#performance-apis}
 
-`performance.now()` funciona nos três; `process.hrtime` é
-exclusivo do Node. Use `performance` para medição de tempo cross-runtime:
+`performance.now()` funciona nos três; `process.hrtime` é exclusivo
+do Node. Use `performance` para medição de tempo entre runtimes:
 
 ```typescript
 const start = performance.now();
@@ -173,27 +173,33 @@ import { randomUUID } from 'node:crypto';     // ✓ all three
 crypto.randomUUID();                            // also ✓ — global Web Crypto
 ```
 
-Web Crypto é o caminho universal.
+A Web Crypto é o caminho universal.
 
-## Skips condicionais {#conditional-skips}
+## Pular testes condicionalmente {#conditional-skips}
 
-Quando um teste genuinamente não pode ser executado em um runtime:
+O adaptador de runtime do Deno exporta `t.test` como uma função simples, sem os
+métodos `.skip` ou `.skipIf`. Para manter uma suíte portável entre Node, Bun e
+Deno, proteja testes específicos de runtime com `RUNTIME` antes de registrá-los
+ou dentro do corpo do teste:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
 
-t.test.skipIf(RUNTIME === 'deno')('uses Node-only API', () => {
-  // ... Node-specific test
-});
+// Portable across Node, Bun, and Deno:
+if (RUNTIME !== 'deno') {
+  t.test('uses Node/Bun-specific API', () => {
+    // ... Node/Bun test
+  });
+}
+
+if (RUNTIME === 'bun') {
+  t.test('Bun-only feature', () => {
+    // ... Bun-specific test
+  });
+}
 ```
 
-Ou:
-
-```typescript
-if (RUNTIME !== 'bun') t.test.skip('Bun-only feature', ...);
-```
-
-Documente o **porquê** em um comentário. Skips sem explicação apodrecem.
+Documente **por que** um runtime foi excluído em um comentário. Testes ignorados sem explicação deterioram.
 
 ## Configuração em nível de suíte {#suite-level-configuration}
 
@@ -259,36 +265,36 @@ console.log(RUNTIME, {
 ```
 
 Compare um percentil em vez de uma única execução ou de uma média: um atraso de
-agendamento desloca a média, mas não desloca a mediana, e em uma máquina sob carga
-essa é a diferença entre medir o código e medir o
-host. Execute todos os três runtimes e compare — o Bun geralmente vence em trabalho
-bruto de JS; o Node vence em maturidade do ecossistema; o Deno vence em tempo de inicialização.
+agendamento altera a média, mas não altera a mediana, e em uma máquina carregada
+essa é a diferença entre medir o código e medir o host. Execute nos três
+runtimes e compare — o Bun geralmente vence em trabalho bruto de JS; o Node
+vence em maturidade do ecossistema; o Deno vence em tempo de inicialização.
 
 ## Onde a própria plataforma usa isso {#where-the-platform-itself-uses-this}
 
 Os pacotes utilitários (`common`, `cuid`, `eventemitter`,
-`msgpack`) possuem suítes de testes cross-runtime — arquivos `test/cross/*.test.ts`
-são executados nas três matrizes de CI.
+`msgpack`) possuem suítes de testes entre runtimes — os arquivos
+`test/cross/*.test.ts` rodam em todas as três matrizes de CI.
 
 Titan + Omnitron têm como alvo apenas o Node (Bun + Deno funcionam para o
-runtime; o daemon pressupõe o modelo child_process do Node).
+runtime; o daemon assume o modelo child_process do Node).
 
 ## Boas práticas {#best-practices}
 
-- **Use cross-runtime por padrão** para pacotes de biblioteca.
-- **Somente Node** para código de aplicação, a menos que o app tenha como alvo
-  explicitamente o Bun/Deno.
+- **Adote testes entre runtimes por padrão** para pacotes de biblioteca.
+- **Apenas Node** para código de aplicação, a menos que o app tenha
+  Bun/Deno explicitamente como alvo.
 - **Use prefixos `node:`** para módulos nativos em todos os lugares.
 - **Prefira padrões Web** (Web Crypto, `fetch`, `performance`,
   `URL`) em vez de APIs específicas do Node quando ambos existirem.
-- **Documente os skips** com `// skipIf bun: reason`.
+- **Documente testes ignorados** com `// skipIf bun: reason`.
 
 ## Antipadrões {#anti-patterns}
 
 - Verificações de **`process.platform === 'darwin'`** em testes que
-  deveriam ser portáveis. Mova a lógica específica de plataforma para o
-  módulo sendo testado e, em seguida, faça asserções de comportamento de forma genérica.
-- **API exclusiva do Bun em testes cross-runtime** sem guarda de skip —
+  deveriam ser portáveis. Empurre a lógica específica de plataforma para o
+  módulo sob teste e, em seguida, faça a asserção do comportamento de forma genérica.
+- **API exclusiva do Bun em testes entre runtimes** sem guarda para pular —
   falha oculta no Node.
 - **`__dirname` / `__filename`.** Substitua por
   `fileURLToPath(import.meta.url)`.

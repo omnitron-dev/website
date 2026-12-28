@@ -127,8 +127,8 @@ Env vars (auto-injected):
   port into the process config from an env var you set yourself.
 
 For persistent volumes (Omnitron state), add a Volume in the
-dashboard, mount it at `/var/lib/omnitron`, and set `HOME` to the
-same path so the daemon writes its `~/.omnitron` state there.
+dashboard, mount it at `/var/lib/omnitron`, and set `OMNITRON_HOME` to the
+same path so the daemon writes its state directly into that volume.
 
 ## Render {#render}
 
@@ -146,7 +146,7 @@ services:
     healthCheckPath: /health          # app transport route; /healthz is daemon-only (port 9803)
     envVars:
       - { key: NODE_ENV, value: production }
-      - { key: HOME, value: /var/lib/omnitron }   # daemon state → $HOME/.omnitron
+      - { key: OMNITRON_HOME, value: /var/lib/omnitron }   # persistent controller state directory
       - { key: JWT_SECRET, generateValue: true }
       - { fromDatabase: { name: platform-pg, property: connectionString }, key: DATABASE_URL }
       - { fromService:  { name: platform-redis, type: redis, property: connectionString }, key: REDIS_URL }
@@ -199,10 +199,10 @@ adding one via `customRoutes`.
 
 ### Persistent volume {#persistent-volume}
 
-Mount a volume at, e.g., `/var/lib/omnitron` and set `HOME` to
-the same path so the daemon's `~/.omnitron` (PID, SQLite state,
-secrets store) persists. Without it, every deploy is a fresh
-daemon — fine for stateless workloads, loses uptime history +
+Mount a volume at, e.g., `/var/lib/omnitron` and set `OMNITRON_HOME` to
+the same path so the daemon's state (PID, SQLite state,
+secrets store) persists without repurposing login `HOME`. Without it, every
+deploy is a fresh daemon — fine for stateless workloads, loses uptime history +
 secrets on restart.
 
 ### Secrets {#secrets}
@@ -217,13 +217,15 @@ Most PaaS support a "pre-deploy" or "release" command:
 ```toml
 # Fly.io fly.toml
 [deploy]
-  release_command = "pnpm omnitron infra migrate"
+  release_command = "pnpm omnitron migrate up --config omnitron.migrations.js"
 
 # Railway — separate one-off command
 # Render — pre-deploy script in render.yaml
 ```
 
-Runs once per deploy, before the new image takes traffic.
+Use standalone `omnitron migrate up --config <file>` for containerized release
+commands without a daemon. Runs once per deploy, before the new image takes
+traffic.
 
 ### Scaling {#scaling}
 

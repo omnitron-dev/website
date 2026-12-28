@@ -3,10 +3,10 @@ sidebar_position: 4
 id: "ru/titan/di/tokens"
 slug: "/ru/docs/titan/di/tokens"
 title: "Токены"
-description: "Классовые, символьные, мульти-, ленивые, асинхронные, опциональные, конфигурационные, потоковые — семейство токенов."
+description: "Классы, символы, мультитокены, ленивые, асинхронные, опциональные, конфигурационные, потоковые — семейство токенов."
 locale: "ru"
 canonicalId: "titan/di/tokens"
-canonicalSha256: "b2d4b07cb53edce3"
+canonicalSha256: "bef9f4e5b56d1a44"
 ---
 
 # Токены {#tokens}
@@ -34,7 +34,7 @@ import {
 
 ## Интерфейс токена {#token-interface}
 
-Каждый токен реализует следующий интерфейс:
+Каждый токен реализует:
 
 ```typescript
 interface Token<T = any> {
@@ -46,13 +46,13 @@ interface Token<T = any> {
 }
 ```
 
-Фантомное поле `type?: T` несёт тип значения для проверки на этапе
+Фантомное поле `type?: T` хранит тип значения для проверки на этапе
 компиляции; во время выполнения токены сопоставляются по равенству ссылок
-(идентичность = символ `id`).
+(идентичность определяется символом `id`).
 
 ## Виды токенов {#token-kinds}
 
-### Классовый токен — сам класс {#class-token--the-class-itself}
+### Токен класса — сам класс {#class-token--the-class-itself}
 
 ```typescript
 @Service({ name: 'users' })
@@ -62,7 +62,7 @@ container.resolve(UsersService);    // class is the token
 ```
 
 Когда у вас есть конкретный класс, сам класс **является** токеном. Это
-идиоматичная форма для классов сервисов.
+идиоматичный вариант для сервисных классов.
 
 ### Символьный токен — `createToken<T>(name)` {#symbol-token--createtokentname}
 
@@ -78,8 +78,8 @@ const logger = container.resolve(LOGGER);  // ILogger
 кеширует токены по имени в глобальном для процесса реестре, поэтому два
 вызова `createToken('Logger')` (без метаданных) возвращают **один и тот же**
 экземпляр токена. Во время выполнения токены по-прежнему сопоставляются по
-идентичности `symbol` — реестр просто гарантирует, что идентичность для
-заданного имени является общей.
+идентичности `symbol` — реестр лишь гарантирует общую идентичность для
+заданного имени.
 
 Используйте для: интерфейсов, наборов конфигурации, сторонних типов.
 
@@ -88,14 +88,16 @@ const logger = container.resolve(LOGGER);  // ILogger
 ```typescript
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator,    multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Используйте для: регистрации плагинов, цепочек middleware, валидаторов. См.
-[Мульти-внедрение](./multi-injection.md).
+Используйте `resolveAll(token)` (или `@InjectAll(token)` из
+`@omnitron-dev/titan/decorators`) — `container.resolve(VALIDATORS)` возвращает
+только первый провайдер. Используйте для: регистрации плагинов, цепочек middleware, валидаторов.
+См. [Мультивнедрение](./multi-injection.md).
 
 ### Опциональный токен — `createOptionalToken<T>(name)` {#optional-token--createoptionaltokentname}
 
@@ -109,7 +111,7 @@ class UsersService {
 }
 ```
 
-`isOptionalToken(token)` позволяет отличить их во время выполнения.
+`isOptionalToken(token)` позволяет отличать такие токены во время выполнения.
 
 ### Ленивый токен — `createLazyToken<T>(name, metadata?)` {#lazy-token--createlazytokentname-metadata}
 
@@ -117,9 +119,9 @@ class UsersService {
 const AUTH = createLazyToken<AuthService>('Auth');
 ```
 
-Помечает токен как ленивый (`isLazy: true`); используйте его в паре с
-`container.resolveLazy(AUTH)`, чтобы отложить создание до первого обращения.
-Полезно для разрыва циклических графов импортов. См.
+Помечает токен как ленивый (`isLazy: true`); используйте его вместе с
+`container.resolveLazy(AUTH)`, чтобы отложить создание экземпляра до первого обращения.
+Полезно для разрыва циклических графов импорта. См.
 [Циклические зависимости](./circular-dependencies.md).
 
 ### Асинхронный токен — `createAsyncToken<T>(name)` {#async-token--createasynctokentname}
@@ -137,20 +139,20 @@ const remote = await container.resolveAsync(REMOTE);
 
 ### Токен конфигурации — `createConfigToken<T>(name, { validate?, defaults? })` {#config-token--createconfigtokentname--validate-defaults-}
 
-Типизированный токен специально для наборов конфигурации. Модуль
-`@omnitron-dev/titan/module/config` использует такие токены внутри себя.
+Типизированный токен, предназначенный специально для наборов конфигурации. Модуль
+`@omnitron-dev/titan/module/config` использует такие токены внутри.
 
 ### Потоковый токен — `createStreamToken<T>(name)` {#stream-token--createstreamtokentname}
 
-Токен для потоковой передачи значений (асинхронных итерируемых объектов). Используется в продвинутых
-паттернах, где провайдер непрерывно выдаёт данные.
+Токен для потоковой передачи значений (асинхронных итерируемых объектов). Применяется в продвинутых
+сценариях, где провайдер непрерывно выдаёт данные.
 
-### Токен области видимости — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
+### Токен с областью видимости — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
 
-Вшивает область видимости по умолчанию в сам токен; провайдеры, зарегистрированные по этому токену,
-наследуют область видимости, если она не переопределена явно.
+Закрепляет область видимости по умолчанию за токеном; провайдеры, зарегистрированные для него,
+наследуют эту область видимости, если она не переопределена явно.
 
-## Вспомогательная функция класс → токен {#class--token-helper}
+## Вспомогательная функция: класс → токен {#class--token-helper}
 
 ```typescript
 const token = tokenFromClass(UsersService);
@@ -158,63 +160,66 @@ const token = tokenFromClass(UsersService);
 // but returns the canonical Token<UsersService> object.
 ```
 
-Полезно, когда вам нужно передавать токен (в логи, сообщения об ошибках),
+Удобно, когда нужно передавать токен (например, в логи или сообщения об ошибках),
 не выводя его заново из класса.
 
 ## Внедрение токенов {#injecting-tokens}
 
-Внутри класса используйте `@Inject(TOKEN)` для неклассовых токенов:
+В классе используйте `@Inject(TOKEN)` для токенов, не являющихся классами:
 
 ```typescript
 import { Inject } from '@omnitron-dev/titan';
+import { InjectAll } from '@omnitron-dev/titan/decorators';
 
 @Service({ name: 'users' })
 class UsersService {
   constructor(
-    @Inject(LOGGER)     private readonly logger:     ILogger,
-    @Inject(VALIDATORS) private readonly validators: IValidator[],
-    @Inject(Database) private readonly db: Database,  // class token
+    @Inject(LOGGER)        private readonly logger:     ILogger,
+    @InjectAll(VALIDATORS) private readonly validators: IValidator[],
+    @Inject(Database)      private readonly db:         Database,  // class token
   ) {}
 }
 ```
 
-Классовые токены не требуют `@Inject` — Titan использует метаданные
-конструктора, генерируемые TypeScript. Символьные токены всегда требуют `@Inject`,
-поскольку TypeScript не может сгенерировать для них метаданные.
+Для токенов классов `@Inject` не требуется — Titan использует метаданные
+конструктора, сгенерированные TypeScript. Для символьных токенов `@Inject`
+нужен всегда, поскольку TypeScript не может сгенерировать их метаданные.
 
 ## Уникальность токенов {#token-uniqueness}
 
-Во время выполнения токены сопоставляются по идентичности `symbol`, и `createToken`
+Во время выполнения токены сопоставляются по идентичности `symbol`, а `createToken`
 подкрепляет эту идентичность глобальным для процесса реестром с ключами по имени: два
 вызова `createToken('Logger')` (без метаданных) возвращают **один и тот же**
-токен. Передача метаданных обходит кеш и возвращает новый
-некешированный токен.
+токен. Передача метаданных обходит кеш и создаёт новый,
+некешируемый токен.
 
-Для ясности всё же объявляйте общий токен один раз в общем модуле и
-импортируйте его повсюду, вместо того чтобы полагаться на реестр по именам для
+Для ясности всё равно объявляйте общий токен один раз в общем модуле и
+импортируйте его везде, вместо того чтобы полагаться на реестр по имени для
 согласования независимо созданных токенов.
 
 ## Соглашения об именовании токенов {#token-naming-conventions}
 
-| Соглашение          | Пример                             |
-| ------------------- | ---------------------------------- |
-| `SCREAMING_SNAKE`   | `LOGGER`, `API_KEY`, `DB_POOL`     |
-| Описательное имя    | `'Logger'`, `'DatabasePool'`       |
-| Суффикс `_TOKEN`    | `LOGGER_TOKEN` (модули экосистемы) |
-| Суффикс `_OPTIONS`  | `LOGGER_OPTIONS`, `CACHE_OPTIONS`  |
+| Соглашение          | Пример                                |
+| ------------------- | ------------------------------------- |
+| `SCREAMING_SNAKE`   | `LOGGER`, `API_KEY`, `DB_POOL`        |
+| Описательное имя    | `'Logger'`, `'DatabasePool'`          |
+| Суффикс `_TOKEN`    | `LOGGER_TOKEN` (модули экосистемы)    |
+| Суффикс `_OPTIONS`  | `LOGGER_OPTIONS`, `CACHE_OPTIONS`     |
 
-Модули экосистемы (`titan-cache`, `titan-redis` и др.) последовательно используют
-суффикс `_TOKEN` для своих экспортируемых токенов.
+Модули экосистемы (`titan-cache`, `titan-redis` и т. д.) последовательно используют
+суффикс `_TOKEN` для экспортируемых токенов.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Строковые токены.** Некоторые DI-фреймворки принимают `'logger'` в качестве
-  токена; Nexus этого не делает. Используйте `createToken` для типизированной идентичности.
-- **Токены, объявленные в файле реализации.** Потребитель, внедряющий
-  `LOGGER`, не должен импортировать реализацию
-  только ради получения токена. Размещайте токены в отдельном файле (или в
-  barrel-файле `*.tokens.ts`), который также импортирует и сама реализация.
+- **Голые строковые или символьные токены.** Хотя `ServiceIdentifier<T>` принимает обычные
+  токены `string` и `symbol` на этапе компиляции и во время выполнения, голые строки не несут
+  фантомного типа значения и повышают риск незаметных коллизий из-за опечаток. Предпочитайте
+  `createToken<T>(name)` для типизированной идентичности.
+- **Токены, объявленные в файле реализации.** Потребителю, внедряющему
+  `LOGGER`, не должно требоваться импортировать реализацию
+  только ради получения токена. Выносите токены в отдельный файл (или
+  barrel-файл `*.tokens.ts`), который также импортируется реализацией.
 - **Повторное создание токенов в местах использования.** Хотя `createToken`
-  согласует голые имена через свой глобальный реестр, повторное получение
-  токена в каждом месте вызова ненадёжно (опечатка или любой аргумент
-  метаданных нарушают идентичность). Всегда импортируйте один и тот же экземпляр токена.
+  согласует простые имена через глобальный реестр, повторное создание
+  токена в каждой точке вызова ненадёжно (опечатка или любой аргумент
+  метаданных нарушит идентичность). Всегда импортируйте один и тот же экземпляр токена.

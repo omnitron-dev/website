@@ -3,16 +3,17 @@ sidebar_position: 2
 id: "vi/titan/di/providers"
 slug: "/vi/docs/titan/di/providers"
 title: "Các Provider"
-description: "Các loại provider mà Nexus hỗ trợ và những hàm trợ giúp để tạo chúng."
+description: "Các loại provider mà Nexus hỗ trợ và các hàm helper để tạo chúng."
 locale: "vi"
 canonicalId: "titan/di/providers"
-canonicalSha256: "7f1a3f6a4d0efb5d"
+canonicalSha256: "f5ed3b8f9485830b"
 ---
 
 # Các Provider {#providers}
 
 Một provider cho container biết *cách* tạo ra giá trị cho một token.
-Nexus cung cấp bốn dạng cốt lõi cùng các biến thể bất đồng bộ / có điều kiện / đa phần tử (async / conditional / multi) — kèm theo các hàm trợ giúp để tạo ra chúng.
+Nexus cung cấp bốn dạng cốt lõi cùng với các biến thể async / conditional / multi
+— cũng như các hàm helper tạo ra chúng.
 
 ```typescript
 import {
@@ -31,7 +32,8 @@ import {
 
 ## 1. ClassProvider — `useClass` {#1-classprovider--useclass}
 
-Đây là dạng mặc định. Container sẽ gọi `new` trên lớp đó, đồng thời phân giải các dependency trong constructor của nó trước.
+Dạng mặc định. Container gọi `new` trên class đó, đồng thời phân giải các
+dependency trong constructor của nó trước.
 
 ```typescript
 container.register(LOGGER, {
@@ -42,37 +44,43 @@ container.register(LOGGER, {
 });
 ```
 
-Một `ClassProvider` cũng chấp nhận `condition` (một hàm vị từ kiểm tra ngữ cảnh) và `fallback` (provider sẽ dùng khi điều kiện không thỏa mãn). `async` và `timeout`/`retry` thuộc về `FactoryProvider`, không thuộc `ClassProvider`.
+Một `ClassProvider` cũng chấp nhận `condition` (một hàm kiểm tra ngữ cảnh) và
+`fallback` (một provider được dùng khi điều kiện không thỏa mãn). `async` và
+`timeout`/`retry` thuộc về `FactoryProvider`, không phải `ClassProvider`.
 
-Trong Titan, đây chính là thứ mà `@Module({ providers: [ConsoleLogger] })` được chuyển đổi thành. Dạng truyền trực tiếp lớp là cách viết rút gọn:
+Trong Titan, đây chính là dạng mà `@Module({ providers: [ConsoleLogger] })`
+được chuyển đổi thành. Dạng truyền trực tiếp class là cách viết rút gọn:
 
 ```typescript
 @Module({ providers: [ConsoleLogger] })   // same as { useClass: ConsoleLogger }
 ```
 
-Dùng khi: giá trị là một lớp do bạn kiểm soát và container có thể khởi tạo được nó.
+Khi nào dùng: giá trị là một class do bạn kiểm soát và container có thể
+khởi tạo được.
 
 ## 2. ValueProvider — `useValue` {#2-valueprovider--usevalue}
 
-Một giá trị đã được tạo sẵn. Container luôn trả về cùng một giá trị này mỗi lần phân giải.
+Một giá trị đã được tạo sẵn. Container luôn trả về cùng một giá trị đó ở mỗi lần phân giải.
 
 ```typescript
 container.register(API_KEY, { useValue: 'sk_live_…' });
 container.register(CONFIG,  { useValue: { tier: 'redis-lru', max: 10_000 } });
 ```
 
-Hoặc dùng qua hàm trợ giúp — lưu ý các hàm trợ giúp nhận vào token và trả về một tuple `[token, provider]` sẵn sàng để spread vào `register`:
+Hoặc thông qua helper — lưu ý các helper nhận vào token và trả về một
+tuple `[token, provider]` sẵn sàng để spread vào `register`:
 
 ```typescript
 const [token, provider] = createValueProvider(API_KEY, 'sk_live_…');
 container.register(token, provider);
 ```
 
-Dùng khi: giá trị là dữ liệu, một đối tượng bên ngoài hoặc một hằng số.
+Khi nào dùng: giá trị là dữ liệu, một đối tượng từ bên ngoài, hoặc một hằng số.
 
 ## 3. FactoryProvider — `useFactory` {#3-factoryprovider--usefactory}
 
-Một hàm được gọi một lần (theo từng phạm vi) để tạo ra giá trị. Hàm factory có thể tự khai báo các dependency của riêng nó thông qua `inject`.
+Một hàm được gọi một lần (theo từng scope) để tạo ra giá trị. Hàm factory
+có thể tự khai báo các dependency của riêng nó thông qua `inject`.
 
 ```typescript
 container.register(DB_POOL, {
@@ -87,7 +95,8 @@ container.register(DB_POOL, {
 });
 ```
 
-Hàm factory có thể trả về một Promise; hãy khai báo với `async: true` hoặc sử dụng `resolveAsync` ở phía người gọi:
+Hàm factory có thể trả về một Promise; hãy khai báo với `async: true` hoặc dùng
+`resolveAsync` ở phía gọi:
 
 ```typescript
 container.register(REDIS_CLIENT, {
@@ -104,11 +113,13 @@ container.register(REDIS_CLIENT, {
 const redis = await container.resolveAsync(REDIS_CLIENT);
 ```
 
-Dùng khi: giá trị đòi hỏi quá trình khởi tạo bất đồng bộ, logic khởi tạo phức tạp hoặc cần quyết định tại thời điểm chạy (runtime).
+Khi nào dùng: giá trị cần khởi tạo bất đồng bộ, logic khởi tạo phức tạp,
+hoặc quyết định tại thời điểm chạy.
 
 ## 4. TokenProvider — `useToken` {#4-tokenprovider--usetoken}
 
-Tạo bí danh (alias) từ một token này sang một token khác. Khi phân giải token bí danh, kết quả trả về sẽ là bất kỳ giá trị nào mà token kia phân giải ra.
+Tạo bí danh (alias) từ một token sang token khác. Phân giải alias sẽ trả về bất cứ
+giá trị nào mà token kia phân giải được.
 
 ```typescript
 container.register(LOGGER, {
@@ -121,26 +132,32 @@ container.register(AUDIT_LOGGER, {
 });
 ```
 
-Dùng khi: bạn muốn hai token cùng trỏ tới một đối tượng — chẳng hạn các feature flag quyết định dùng bản triển khai nào, các lớp bọc trừu tượng hóa, hoặc chuyển đổi dần dần giữa hai interface.
+Khi nào dùng: bạn muốn hai token cùng trỏ tới một đối tượng —
+các feature flag quyết định bản cài đặt nào được dùng, các lớp bọc trừu tượng,
+hoặc chuyển đổi dần giữa hai interface.
 
 ## 5. MultiProvider — `multi: true` (hoặc `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
 
-Nhiều provider cùng đăng ký vào chung một multi-token. Khi phân giải sẽ trả về một mảng.
+Nhiều provider cùng đăng ký cho một multi-token. Hãy dùng `resolveAll`
+(hoặc `@InjectAll` từ `@omnitron-dev/titan/decorators` trong constructor) để
+phân giải tất cả chúng dưới dạng một mảng (`container.resolve(VALIDATORS)` chỉ trả về
+provider được đăng ký **đầu tiên** và ném ra `DependencyNotFoundError` nếu chưa có
+provider nào được đăng ký):
 
 ```typescript
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator, multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-const validators = container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Xem [Cơ chế Multi-injection](./multi-injection.md) để nắm rõ toàn bộ mẫu thiết kế này.
+Xem [Multi-injection](./multi-injection.md) để biết mẫu thiết kế đầy đủ.
 
-## Các provider có điều kiện — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
+## Provider có điều kiện — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
 
 ```typescript
 import { createConditionalProvider } from '@omnitron-dev/titan/nexus';
@@ -157,43 +174,51 @@ const [token, provider] = createConditionalProvider(
 container.register(token, provider);
 ```
 
-Hàm vị từ `condition` được chạy tại thời điểm phân giải dựa trên `ResolutionContext`; nếu nó trả về `false`, provider `fallback` sẽ được sử dụng. (`condition` và `fallback` là các trường hạng nhất trên mọi dạng provider — xem thêm tại `types.ts`.)
+Hàm kiểm tra `condition` chạy tại thời điểm phân giải dựa trên
+`ResolutionContext`; nếu nó trả về false thì provider `fallback` sẽ được
+sử dụng. (`condition` và `fallback` là các trường cấp một trên mọi
+dạng provider — xem `types.ts`.)
 
 ## Tóm tắt các tùy chọn của provider {#provider-options-summary}
 
-| Tùy chọn     | Mặc định             | Tác dụng                                                                |
-| ------------ | -------------------- | ----------------------------------------------------------------------- |
-| `scope`      | `Scope.Singleton`    | Vòng đời — xem [Phạm vi (Scopes)](./scopes.md)                          |
-| `inject`     | `[]`                 | Các token dùng làm tham số cho `useFactory` hoặc tham số constructor    |
-| `multi`      | `false`              | Multi-injection — cho phép nhiều provider trên cùng một token           |
-| `async`      | `false`              | Chỉ dành cho `FactoryProvider` — provider trả về một Promise            |
-| `condition`  | —                    | Hàm vị từ kiểm tra ngữ cảnh; chuyển sang `fallback` khi trả về `false` |
-| `fallback`   | —                    | Provider được dùng khi `condition` trả về `false`                       |
+| Tùy chọn     | Mặc định             | Tác dụng                                                    |
+| ------------ | -------------------- | ----------------------------------------------------------- |
+| `scope`      | `Scope.Singleton`    | Vòng đời — xem [Scopes](./scopes.md)                        |
+| `inject`     | `[]`                 | Các token cho tham số của `useFactory` hoặc tham số constructor |
+| `multi`      | `false`              | Multi-injection — nhiều provider cho một token              |
+| `async`      | `false`              | Chỉ dành cho `FactoryProvider` — provider trả về một Promise |
+| `condition`  | —                    | Hàm kiểm tra ngữ cảnh; chuyển sang `fallback` khi trả về false |
+| `fallback`   | —                    | Provider được dùng khi `condition` trả về false             |
 
-## Các hàm vị từ kiểm tra provider {#provider-predicates}
+## Các hàm kiểm tra provider {#provider-predicates}
 
-Các hàm vị từ trợ giúp phục vụ việc kiểm tra thông tin:
+Các hàm helper kiểm tra dùng cho introspection:
 
-| Hàm                            | Nội dung kiểm tra                                     |
-| ------------------------------ | ----------------------------------------------------- |
-| `isConstructor(value)`         | Giá trị có phải là một constructor của lớp hay không? |
-| `isAsyncProvider(provider)`    | Provider có tạo ra một Promise hay không?             |
-| `isMultiProvider(provider)`    | Provider có được đăng ký với `multi: true` hay không? |
-| `hasScope(provider)`           | Provider có khai báo scope tường minh hay không?      |
+| Hàm                            | Kiểm tra điều gì                            |
+| ------------------------------ | ------------------------------------------- |
+| `isConstructor(value)`         | Giá trị có phải là một class constructor?   |
+| `isAsyncProvider(provider)`    | Provider có trả về một Promise?             |
+| `isMultiProvider(provider)`    | Có được đăng ký với `multi: true`?          |
+| `hasScope(provider, scope)`    | `provider` có khai báo `Scope` được chỉ định (`provider.scope === scope`)? |
 
 ## Lựa chọn giữa các loại provider {#choosing-between-provider-types}
 
 | Nếu bạn có …                                                 | Hãy dùng                         |
 | ------------------------------------------------------------ | -------------------------------- |
-| Một lớp bạn có thể gọi `new` trực tiếp                       | `useClass`                       |
-| Một đối tượng dựng sẵn, giá trị literal hoặc hằng số         | `useValue`                       |
+| Một class bạn có thể `new` trực tiếp                         | `useClass`                       |
+| Một đối tượng tạo sẵn, literal, hoặc hằng số                 | `useValue`                       |
 | Một hàm tạo ra giá trị (đồng bộ hoặc bất đồng bộ)            | `useFactory`                     |
-| Một token cần ánh xạ giống hệt một token khác                | `useToken`                       |
+| Một token cần ánh xạ sang token khác                         | `useToken`                       |
 | Nhiều thành phần đóng góp độc lập cho một bên tiêu thụ       | `multi: true`                    |
 | Điều kiện dựa trên ngữ cảnh / cấu hình                       | `createConditionalProvider`      |
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Dùng `useFactory` cho việc khởi tạo tầm thường.** Nếu hàm factory chỉ đơn giản là `() => new MyClass()`, hãy dùng `useClass`.
-- **Dùng `useValue` cho trạng thái chia sẻ có thể thay đổi (mutable).** Một provider `useValue` luôn trả về *cùng một tham chiếu* mỗi lần gọi. Nếu các bên tiêu thụ chỉnh sửa nó, trạng thái đó sẽ bị thay đổi trên phạm vi toàn cục. Hãy bọc trạng thái có thể thay đổi vào bên trong một lớp.
-- **Dùng provider bất đồng bộ trên các đường xử lý nóng (hot path).** Việc phân giải bất đồng bộ phải `await` một Promise ở mỗi lần gọi (theo từng scope). Hãy ưu tiên khởi tạo bất đồng bộ ngay từ đầu trong các lifecycle hook `onStart`.
+- **`useFactory` cho việc khởi tạo đơn giản.** Nếu factory chỉ là
+  `() => new MyClass()`, hãy dùng `useClass`.
+- **`useValue` cho trạng thái dùng chung có thể thay đổi.** Một `useValue` provider
+  luôn trả về *cùng một tham chiếu* ở mỗi lần. Nếu các bên tiêu thụ chỉnh sửa
+  nó, trạng thái đó sẽ mang tính toàn cục. Hãy bọc trạng thái có thể thay đổi trong một class.
+- **Các async provider trên hot path.** Việc phân giải bất đồng bộ phải await một
+  Promise trên mỗi lần gọi (theo từng scope). Hãy ưu tiên khởi tạo bất đồng bộ ngay từ đầu trong
+  các lifecycle hook `onStart`.

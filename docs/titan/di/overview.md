@@ -77,7 +77,7 @@ flowchart LR
 > diagnostics — see [DevTools](./devtools.md).
 
 - **Multi-tokens** — a single token can hold multiple providers
-  (`createMultiToken<T[]>('Validators')`).
+  (`createMultiToken<T>('Validators')`, resolved via `resolveAll` or `@InjectAll`).
 - **Contextual injection** — `ContextManager` + strategies
   (`RoleBasedStrategy`, `EnvironmentStrategy`, `FeatureFlagStrategy`,
   `TenantStrategy`) resolve different providers per request /

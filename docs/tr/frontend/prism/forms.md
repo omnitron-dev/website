@@ -3,27 +3,27 @@ sidebar_position: 5
 id: "tr/frontend/prism/forms"
 slug: "/tr/docs/frontend/prism/forms"
 title: "Formlar"
-description: "react-hook-form + zod + Prism Field ile şema farkındalığına sahip formlar."
+description: "react-hook-form + zod + Prism Field ile şema duyarlı formlar."
 locale: "tr"
 canonicalId: "frontend/prism/forms"
-canonicalSha256: "9fd6ac694814f1f2"
+canonicalSha256: "a8777054ba8720ce"
 ---
 
 # Formlar {#forms}
 
-Prism'in form katmanı **react-hook-form** + **zod** ikilisinin yanı sıra RHF'ye bağlı girdi bileşenlerinden oluşan bir `Field` ad alanını ve yerelleştirilmiş doğrulama mesajları için isteğe bağlı bir i18n sağlayıcısını (`SchemaProvider`) içerir.
+Prism'in form katmanı; **react-hook-form** + **zod** ikilisine ek olarak, RHF'ye bağlı girdi bileşenlerinden oluşan bir `Field` ad alanı ve yerelleştirilmiş doğrulama mesajları için isteğe bağlı bir i18n sağlayıcısı (`SchemaProvider`) sunar.
 
-Şema tabanlı alan çıkarımı **yoktur**. Bir zod şeması yazar, bunu `zodResolver` aracılığıyla `useForm` içine bağlar ve `name` ile adreslenen `Field.*` bileşenlerini yerleştirirsiniz. Doğrulama çözümleyici üzerinden çalışır; her `Field` kendi hatasını react-hook-form durumundan okur ve satır içi olarak işler.
+Şema güdümlü alan çıkarımı (schema-driven field inference) **yoktur**. Bir zod şeması yazarsınız, bunu `zodResolver` aracılığıyla `useForm`'a bağlarsınız ve `name` ile adreslenen `Field.*` bileşenlerini yerleştirirsiniz. Doğrulama, resolver üzerinden çalışır; her `Field` kendi hatasını react-hook-form durumundan okur ve satır içi olarak işler.
 
-## Parçalar {#the-pieces}
+## Yapı taşları {#the-pieces}
 
 <PrismExample example="field" hydrate="visible" locale="tr" />
 
-1. **Bir zod şeması** — yapı + doğrulama için tek doğruluk kaynağı, `zodResolver` aracılığıyla bağlanır.
-2. **react-hook-form** — `useForm` + `FormProvider` form durumunun sahibidir. `Field.*` bileşenleri dahili olarak `useFormContext()` çağırır, bu nedenle bir `<FormProvider>` içinde işlenmeleri gerekir.
-3. **`Field.*` bileşenleri** — `Field` ad alanından gelen, `name` ile adreslenen RHF'ye bağlı girdiler.
+1. **Bir zod şeması** — biçim ve doğrulama için tek doğruluk kaynağıdır; `zodResolver` üzerinden bağlanır.
+2. **react-hook-form** — form durumunu `useForm` + `FormProvider` yönetir. `Field.*` bileşenleri dahili olarak `useFormContext()` çağrısı yapar, bu nedenle bir `<FormProvider>` içinde işlenmeleri gerekir.
+3. **`Field.*` bileşenleri** — `Field` ad alanından gelen, `name` ile adreslenen RHF'ye bağlı girdilerdir.
 
-`Field` paket kökünden ve `components` alt yolundan dışa aktarılır. `zodResolver`, `@hookform/resolvers/zod` paketinden gelir — Prism'in bir bağımlılığıdır ancak yeniden dışa **aktarılmaz**, bu nedenle doğrudan içe aktarın (bu, Prism'in kendi bloklarının kullandığı içe aktarmayla aynıdır):
+`Field`, paket kökünden ve `components` alt yolundan dışa aktarılır. `zodResolver` ise `@hookform/resolvers/zod` paketinden gelir — Prism'in bir bağımlılığıdır ancak yeniden dışa **aktarılmaz**, bu yüzden doğrudan içe aktarın (Prism'in kendi bloklarının kullandığı içe aktarma da budur):
 
 ```tsx
 import { Field } from '@omnitron-dev/prism/components';
@@ -67,12 +67,12 @@ function SignInForm() {
 ```
 
 :::note{title="FormAlert mesajı children olarak alır"}
-`<FormAlert>` `error` prop'u kabul etmez. Mesaj onun `children` içeriğidir. react-hook-form hataları `FieldError` nesneleridir, bu yüzden hata nesnesinin kendisini değil `errors.root.message` (bir string) değerini geçin. Aşağıdaki [Hata gösterimi](#error-display) bölümüne bakın.
+`<FormAlert>` bir `error` prop'u kabul etmez. Mesaj, onun `children` içeriğidir. react-hook-form hataları `FieldError` nesneleridir; bu nedenle hata nesnesinin kendisini değil, `errors.root.message` değerini (bir dize) geçirin. Aşağıdaki [Hata gösterimi](#error-display) bölümüne bakın.
 :::
 
 ## Yerelleştirilmiş doğrulama mesajları (isteğe bağlı) {#localized-validation-messages-optional}
 
-`SchemaProvider` bir `schema` prop'u **almaz** ve alan işlemeyi **yönlendirmez**. Önceden çevrilmiş bir dizi zod şema oluşturucu üreten bir i18n bağlamı — bir çeviri fonksiyonu `t`, bir `locale` ve isteğe bağlı `messages` geçersiz kılmaları — sağlar. Bunları `{ t, locale, schema }` döndüren `useSchema()` ile okuyun ve doğrulama hatalarının yerelleştirilmiş olarak çıkması için form şemanızı `schema.*` yardımcılarından oluşturun.
+`SchemaProvider` bir `schema` prop'u **almaz** ve alanların işlenmesini **yönlendirmez**. Önceden çevrilmiş bir dizi zod şema oluşturucu üreten bir i18n bağlamı — bir `t` çeviri işlevi, bir `locale` ve isteğe bağlı `messages` geçersiz kılmaları — sağlar. Bunları `{ t, locale, schema }` döndüren `useSchema()` ile okuyun ve doğrulama hatalarının yerelleştirilmiş olarak çıkması için form şemanızı `schema.*` yardımcılarından oluşturun.
 
 ```tsx
 import { SchemaProvider, useSchema } from '@omnitron-dev/prism/forms';
@@ -97,7 +97,7 @@ function useSignInSchema() {
 }
 ```
 
-`schema` yardımcısı `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()` ve `confirm()` gibi oluşturucuları sunar — her biri çağrı başına mesaj geçersiz kılmalarını kabul eder. Bir i18n kütüphanesi olmadan da bağımsız fabrika aracılığıyla varsayılan İngilizce mesajları alabilirsiniz:
+`schema` yardımcısı; her biri çağrı bazında mesaj geçersiz kılmalarını kabul eden `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()` ve `confirm()` gibi oluşturucular sunar. Bir i18n kütüphanesi olmadan da bağımsız fabrika işlevi üzerinden varsayılan İngilizce mesajları alabilirsiniz:
 
 ```ts
 import { createSchemaUtils } from '@omnitron-dev/prism/forms';
@@ -106,11 +106,11 @@ const schema = createSchemaUtils();          // English defaults
 const userSchema = z.object({ email: schema.email() });
 ```
 
-`useSchemaOptional()` hata fırlatmayan varyanttır — her iki şekilde de işlenebilen bileşenler için bir sağlayıcı dışında `null` döndürür.
+`useSchemaOptional()` hata fırlatmayan varyanttır — her iki şekilde de işlenebilecek bileşenler için bir sağlayıcı dışında `null` döndürür.
 
 ## Alan türleri {#field-types}
 
-Her denetim `Field` ad alanının bir üyesidir. Her alan bir `name` (RHF yolu) alır, hatasını react-hook-form'dan okur ve hata mesajını denetimin altında satır içi olarak işler. Çoğu, ekstra prop'ları alttaki MUI bileşenine iletir; metin benzeri alanlar satır içi doğrulama için isteğe bağlı bir `rules` prop'u da (react-hook-form `RegisterOptions`) kabul eder.
+Her denetim `Field` ad alanının bir üyesidir. Her alan bir `name` (RHF yolu) alır, hatasını react-hook-form'dan okur ve hata mesajını denetimin altında satır içi olarak işler. Çoğu, ekstra prop'ları alttaki MUI bileşenine aktarır; metin benzeri alanlar satır içi doğrulama için isteğe bağlı bir `rules` prop'u (react-hook-form `RegisterOptions`) da kabul eder.
 
 ```tsx
 <Field.Text   name="title"    label="Title" />
@@ -138,34 +138,36 @@ Her denetim `Field` ad alanının bir üyesidir. Her alan bir `name` (RHF yolu) 
 Tam ad alanı (`packages/prism/src/components/field/index.ts`):
 
 | Üye | Bileşen | Notlar |
-| --- | ------- | ------ |
-| `Field.Text` | metin girdisi | MUI `TextField`; `type`, `multiline`, `rows` doğrudan iletilir |
-| `Field.Number` | sayısal girdi | `min`/`max`/`decimals`/`allowNegative`; bir `number` saklar |
+| ------ | --------- | ----- |
+| `Field.Text` | metin girdisi | MUI `TextField`; `type`, `multiline`, `rows` doğrudan aktarılır |
+| `Field.Number` | sayısal girdi | `min`/`max`/`decimals`/`allowNegative`; bir `number` değeri saklar |
 | `Field.Select` | açılır liste | `options: { value, label, disabled? }[]` + `placeholder` |
 | `Field.Checkbox` | onay kutusu | `label`, `helperText`, `indeterminate` |
-| `Field.Switch` | anahtar | `label`, `labelPlacement` |
-| `Field.Radio` | radyo grubu | `options: { value, label, disabled? }[]`, `row` |
+| `Field.Switch` | anahtar (toggle) | `label`, `labelPlacement` |
+| `Field.Radio` | radyo düğmesi grubu | `options: { value, label, disabled? }[]`, `row` |
 | `Field.Autocomplete` | aranabilir seçim | `options`, `loading`, `noOptionsText` |
 | `Field.MultiSelect` | çipli çoklu seçim | `options`, `maxSelections`, `limitTags` |
 | `Field.Rating` | yıldız derecelendirmesi | `showValue` |
 | `Field.Slider` | aralık kaydırıcısı | `showValue`, `unit`, `formatValue` |
 | `Field.DatePicker` | tarih seçici (MUI X) | ISO dizesi saklar; `minDate`/`maxDate`/`disablePast` |
 | `Field.TimePicker` | saat seçici (MUI X) | |
-| `Field.DateTimePicker` | birleşik tarih-saat (MUI X) | |
+| `Field.DateTimePicker` | birleşik tarih-saat seçici (MUI X) | |
 | `Field.MultiCheckbox` | onay kutusu grubu | |
 | `Field.MultiSwitch` | anahtar grubu | |
 | `Field.Code` | OTP / PIN girdisi | `length`, `type` |
-| `Field.Upload` | sürükle-bırak yükleme | `multiple`, `thumbnail`; değer `File`/`File[]`/URL olur |
+| `Field.Upload` | sürükle-bırak yükleme | `multiple`, `thumbnail`; değer `File`/`File[]`/URL'dir |
 | `Field.UploadBox` | kompakt yükleme kutusu | |
 | `Field.UploadAvatar` | dairesel avatar yükleme | |
 | `Field.Phone` | uluslararası telefon | `defaultCountry`, `preferredCountries` |
 | `Field.CountrySelect` | ülke seçici | |
-| `Field.Editor` | zengin metin düzenleyici | textarea geri dönüşü veya özel |
-| `Field.CustomEditor` | başsız düzenleyici | render-prop |
+| `Field.Editor` | zengin metin düzenleyici | textarea yedeği veya özel |
+| `Field.CustomEditor` | başsız (headless) düzenleyici | render-prop |
 
-Dar başlıklar için alana sınırlı bir genişlik ve erişilebilir bir etiket verin. Prism 0.4.13 sürümünden itibaren tema, her iki okuma yönünde de uzun bir seçili değeri ok işaretinden önce kırpar. Menü yine de tam seçeneği göstermeye devam eder. Tetikleyicinin satır düzenini koruması için özel bir değere ait simgeleri veya çipleri kendi alt öğesi içinde tutun.
+Dar üst bilgiler için alana sınırlı bir genişlik ve erişilebilir bir etiket verin.
+Prism 0.4.13 sürümünden itibaren tema, uzun bir
+seçili değeri her iki okuma yönünde de aşağı ok (chevron) simgesinden önce kırpar. Menü yine de tam seçeneği gösterir. Tetikleyicinin satır düzenini koruması için özel bir değere ait simgeleri veya çipleri kendi alt öğesi içinde tutun.
 
-(Select / Radio / MultiSelect / Autocomplete bir `options` dizisi alır; `<MenuItem>` alt öğeleri **almaz**.)
+(Select / Radio / MultiSelect / Autocomplete bir `options` dizisi alır; `<MenuItem>` alt öğeleri **almazlar**.)
 
 `Field.*` sarmalayıcısı olmayan girdiler için `<Controller>` (veya `useController`) kullanın ve alanı manuel olarak bağlayın:
 
@@ -211,29 +213,33 @@ useForm({
 
 Öneriler:
 - **`onSubmit`** — kısa formlar, düşük sürtünmeli UX
-- **`onTouched`** — çoğu genel amaçlı kullanım; kullanıcılar hataları yalnızca bir alanla etkileşime girdikten sonra görür
+- **`onTouched`** — çoğu genel amaçlı kullanım için; kullanıcılar hataları yalnızca bir alanla etkileşime girdikten sonra görür
 - **`onChange`** — yalnızca parola gücü göstergesi veya canlı önizleme durumları için
 
 ## Hata gösterimi {#error-display}
 
 <PrismExample example="alert" hydrate="visible" locale="tr" />
 
-### Alan başına satır içi {#inline-per-field}
+### Alan bazında satır içi {#inline-per-field}
 
-Her `Field.*` bileşeni, `form.formState.errors[name]` ayarlandığında hata mesajını otomatik olarak girdinin altında işler — dahili `<Controller>` içinden `fieldState.error` değerini okur ve mesajı MUI denetiminin `helperText` özelliğine aktarır (`error`, `aria-invalid` ve `aria-describedby` bağlı olarak). Ekstra işaretleme gerekmez.
+Her `Field.*` bileşeni, `form.formState.errors[name]` ayarlandığında hata mesajını otomatik olarak girdinin altında işler — dahili `<Controller>` içinden `fieldState.error` değerini okur ve mesajı MUI denetiminin `helperText` özelliğine aktarır (`error`, `aria-invalid` ve `aria-describedby` bağlı olarak). Ek işaretleme gerekmez.
 
 ### Form düzeyinde {#form-level}
 
-Kök hatalar (sunucu tarafı retleri, iş kuralı başarısızlıkları) için `<FormAlert>` kullanın. Platformun form düzeyindeki hatalar için kanonik satır içi yüzeyidir (Hata-UX politikasına göre: form hataları `FormAlert` ile satır içi, arka plan olayları toast ile). Mesaj **children** olarak geçirilir:
+Kök hatalar (sunucu tarafı retleri, iş kuralı başarısızlıkları) için `<FormAlert>` kullanın. Form düzeyindeki hatalar için platformun standart satır içi yüzeyidir (Hata-UX politikasına göre: form hataları satır içi `FormAlert` ile, arka plan olayları toast ile gösterilir). Mesaj **children** olarak geçirilir:
 
 ```tsx
+import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+
 const submit = async (data: SignInInput) => {
   try {
     await authService.signIn(data);
   } catch (e) {
+    const isAuthFailure =
+      e instanceof TitanError && e.code === ErrorCode.UNAUTHORIZED;
     form.setError('root', {
       type:    'server',
-      message: e instanceof InvalidTokenError ? 'Invalid credentials' : e.message,
+      message: isAuthFailure ? 'Invalid credentials' : (e instanceof Error ? e.message : 'Request failed'),
     });
   }
 };
@@ -253,33 +259,42 @@ return (
 `<FormAlert>` prop'ları (`packages/prism/src/components/alert/alert.tsx`):
 
 | Prop | Tür | Varsayılan | Notlar |
-| ---- | --- | ---------- | ------ |
+| ---- | ---- | ------- | ----- |
 | `children` | `ReactNode` | — | Uyarı gövdesi — hata mesajı buraya gelir |
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
-| `title` | `ReactNode` | — | Mesajın üzerinde isteğe bağlı başlık |
+| `title` | `ReactNode` | — | Mesajın üstünde isteğe bağlı başlık |
 | `onClose` | `() => void` | — | Kapatma (×) düğmesi işler; hatayı temizlemelidir |
 | `autoScroll` | `boolean` | `true` | Bağlandığında uyarıyı görünür alana kaydırır |
 | `sx` | `SxProps` | — | Stil geçersiz kılmaları |
 
-Ekran okuyucuların mesajı hemen duyurması için `role="alert"` + `aria-live="assertive"` ayarlar ve ekranın alt kısmında kalan bir hatanın gözden kaçmaması için otomatik olarak görünür alana kaydırır.
+Ekran okuyucuların mesajı hemen duyurması için `role="alert"` + `aria-live="assertive"` ayarlar ve ekranın altında kalan bir hatanın gözden kaçmaması için görünür alana otomatik kaydırır.
 
-**Toast değil, satır içi form hataları** — toast bildirimleri kaybolur; kullanıcının alanı düzeltirken hatayı görünür tutması gerekir.
+**Toast değil, satır içi form hataları** — toast bildirimleri kaybolur; kullanıcının alanı düzeltirken hatayı görmeye devam etmesi gerekir.
 
 ### Sunucu doğrulamasını birleştirme {#server-validation-merging}
 
+Tarayıcı RPC hataları `TitanError` / `NetronError` olarak gelir (`code`, `httpStatus` ve `details` içerir; sunucu doğrulama hataları burada `{ path, message, code }` öğelerinden oluşan bir dizi olan `details.validationErrors` alanını taşır):
+
 ```tsx
+import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+
 catch (e) {
-  if (e instanceof ValidationError && e.fieldErrors) {
-    for (const [field, message] of Object.entries(e.fieldErrors)) {
-      form.setError(field as any, { type: 'server', message });
+  const validationErrors =
+    e instanceof TitanError && e.code === ErrorCode.VALIDATION_ERROR
+      ? (e.details?.validationErrors as Array<{ path: string; message: string }> | undefined)
+      : undefined;
+
+  if (validationErrors?.length) {
+    for (const issue of validationErrors) {
+      form.setError(issue.path as any, { type: 'server', message: issue.message });
     }
   } else {
-    form.setError('root', { message: 'Something went wrong' });
+    form.setError('root', { message: e instanceof Error ? e.message : 'Something went wrong' });
   }
 }
 ```
 
-Alan başına sunucu hataları, tıpkı istemci tarafı hatalar gibi eşleşen `Field.*` bileşenine ulaşır — özel bir UI yolu yoktur; alan bunları satır içi olarak işler.
+Alan bazlı sunucu hataları, tıpkı istemci tarafı hataları gibi eşleşen `Field.*` bileşenine aktarılır — özel bir UI yolu yoktur; alan bunları satır içi olarak işler.
 
 ## Gönderim durumu {#submit-state}
 
@@ -295,11 +310,11 @@ const { formState: { isSubmitting, isValid, isDirty } } = form;
 </Button>
 ```
 
-| Durum | Anlam |
-| ----- | ----- |
+| Durum | Anlamı |
+| ----- | ------- |
 | `isSubmitting` | Gönderim devam ediyor |
 | `isValid` | Mevcut değerler şemayı geçiyor |
-| `isDirty` | En az bir alan varsayılanlardan farklılaştı |
+| `isDirty` | En az bir alan varsayılan değerlerden değişti |
 | `isSubmitted` | Form en az bir kez gönderildi |
 | `isSubmitSuccessful` | Son gönderim hata fırlatmadı |
 | `submitCount` | Toplam gönderim sayısı |
@@ -323,7 +338,7 @@ const role = form.watch('role');
 </>
 ```
 
-Şema koşullu yapıyı kabul etmelidir. `z.discriminatedUnion` bunun temiz yoludur:
+Şema, koşullu biçimi kabul etmelidir. Bunun en temiz yolu `z.discriminatedUnion` kullanmaktır:
 
 ```typescript
 const Schema = z.discriminatedUnion('role', [
@@ -334,7 +349,7 @@ const Schema = z.discriminatedUnion('role', [
 
 ### Alan dizileri {#field-arrays}
 
-`Field.*` bileşenleri dizi üyelerini indeks yoluyla adresler (`items.0.label`, `items.1.label`, …), bu nedenle react-hook-form'un `useFieldArray` kancasıyla doğrudan birleşir:
+`Field.*` bileşenleri dizi üyelerini dizin yoluyla (`items.0.label`, `items.1.label`, …) adresler, bu nedenle react-hook-form'un `useFieldArray` kancasıyla doğrudan birleşirler:
 
 ```tsx
 import { useFieldArray } from 'react-hook-form';
@@ -419,13 +434,13 @@ function Wizard() {
 }
 ```
 
-`form.trigger(name)` bir alt kümeyi doğrular — tam bir gönderim yapmadan "İleri" adımını kontrol etmenize olanak tanır. (Adım bileşenleri durumu `useFormContext()` aracılığıyla okur, bu nedenle `form` prop'una ihtiyaç duymaz.)
+`form.trigger(name)` bir alt kümeyi doğrular — tam bir gönderim yapmadan "İleri" geçişini kontrol etmenizi sağlar. (Adım bileşenleri durumu `useFormContext()` aracılığıyla okur, dolayısıyla bir `form` prop'una ihtiyaç duymazlar.)
 
-## Kalıplar {#patterns}
+## Örüntüler {#patterns}
 
-### Parola görünürlüğü açma/kapatma {#password-visibility-toggle}
+### Parola görünürlüğünü açma/kapama {#password-visibility-toggle}
 
-`usePasswordVisibility()` `{ visible, toggle, show, hide, type }` döndürür — yalnızca durum ve işleyiciler içerir, işlenmiş düğme **yoktur**. Alanın `endAdornment` kısmına kendi `IconButton` bileşenini sağlayın ve girdi `type` değerini kancadan yönetin:
+`usePasswordVisibility()`, `{ visible, toggle, show, hide, type }` döndürür — yalnızca durum ve işleyiciler içerir, işlenmiş bir düğme **yoktur**. Alanın `endAdornment` özelliğinde kendi `IconButton` bileşeninizi sağlayın ve girdi `type` değerini bu kancadan yönetin:
 
 ```tsx
 import { usePasswordVisibility } from '@omnitron-dev/prism/hooks';
@@ -461,7 +476,7 @@ function PasswordField() {
 
 ### Eşzamansız alan doğrulaması {#async-field-validation}
 
-"Bu e-posta adresi alınmış mı?" kontrolleri için:
+"Bu e-posta adresi zaten alınmış mı?" kontrolleri için:
 
 ```typescript
 const Schema = z.object({
@@ -491,27 +506,27 @@ const submit = async (data: ProfileInput) => {
 
 ## Erişilebilirlik {#accessibility}
 
-Her `Field.*`:
+Her `Field.*` bileşeni:
 - Programatik bir `<label>` öğesine sahiptir (MUI'nin `TextField` / `FormControlLabel` bileşenleri aracılığıyla).
-- Hata durumundayken `aria-invalid` ayarlar.
-- Yardımcı/hata mesajına bağlanan `aria-describedby` ayarlar.
-- `required` geçirildiğinde `aria-required` ayarlar.
-- Klavye gezinmesini doğal olarak destekler.
+- Hata durumundayken `aria-invalid` niteliğini ayarlar.
+- Yardımcı/hata mesajına bağlanan `aria-describedby` niteliğini ayarlar.
+- `required` geçildiğinde `aria-required` niteliğini ayarlar.
+- Klavye gezintisini doğal olarak destekler.
 
-`<Controller>` aracılığıyla bağlanan özel denetimler için aynı sözleşmeyi izleyin — ARIA özniteliklerine eşlenen `error` + `helperText` prop'larını geçin.
+`<Controller>` aracılığıyla bağlanan özel denetimler için aynı sözleşmeyi izleyin — ARIA niteliklerine eşlenen `error` + `helperText` prop'larını geçirin.
 
-## Karşıt kalıplar {#anti-patterns}
+## Anti-örüntüler {#anti-patterns}
 
-- **Denetimli ve denetimsiz alanları karıştırmak.** Birini seçin (`Field.*` react-hook-form üzerinden denetimlidir) ve ona sadık kalın.
-- **Her şey için `mode: 'onChange'` kullanmak.** Rahatsız edici bir UX yaratır; kullanıcılar yazmayı bitirmeden hata görür. `onTouched` veya `onSubmit` kullanın.
-- **Form hataları için toast kullanmak.** Satır içi olarak `<FormAlert>` kullanın (mesaj children üzerinden).
-- **`<FormAlert>` bileşenine bir `error` nesnesi geçirmek.** `error` prop'u yoktur — mesaj dizesini children olarak geçin.
-- **`SchemaProvider` bileşeninin alanları doğrulamasını veya işlemesini beklemek.** Yalnızca yerelleştirilmiş mesajları sağlar; doğrulama hâlâ `zodResolver` ile yapılır.
-- **zod üzerine özel HTML5 doğrulaması eklemek.** zod'u seçin; şemadan gelen HTML5 öznitelikleri yalnızca ergonomi içindir.
-- **Her tuş vuruşunda eşzamansız yeniden doğrulama yapmak.** Debounce uygulayın veya `onBlur` moduna geçin.
+- **Kontrollü ve kontrolsüz alanları karıştırmak.** Birini seçin (`Field.*`, react-hook-form üzerinden kontrollüdür) ve ona sadık kalın.
+- **Her şey için `mode: 'onChange'` kullanmak.** Rahatsız edici bir UX oluşturur; kullanıcılar yazmayı bitirmeden hataları görür. `onTouched` veya `onSubmit` kullanın.
+- **Form hataları için toast kullanmak.** Satır içi `<FormAlert>` kullanın (mesajı children üzerinden verin).
+- **`<FormAlert>` bileşenine bir `error` nesnesi geçirmek.** `error` prop'u yoktur — mesaj dizesini children olarak geçirin.
+- **`SchemaProvider` bileşeninin alanları doğrulamasını veya işlemesini beklemek.** Yalnızca yerelleştirilmiş mesajları sağlar; doğrulamayı yine `zodResolver` yapar.
+- **zod üzerine özel HTML5 doğrulaması eklemek.** zod'u seçin; şemadan gelen HTML5 nitelikleri yalnızca ergonomi içindir.
+- **Her tuş vuruşunda eşzamansız yeniden doğrulama yapmak.** Gecikme (debounce) uygulayın veya `onBlur` moduna geçin.
 - **Form durumunu global bir depoda saklamak.** Form durumu için react-hook-form kullanın; yalnızca son gönderilen değerleri yukarı taşıyın.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca bkz. {#see-also}
 
 - [Bileşen kataloğu / Field](./components.md#field) — `Field` API'si
 - [Kancalar kataloğu](./hooks-catalog.md) — `usePasswordVisibility`, `useFocusTrap` vb.

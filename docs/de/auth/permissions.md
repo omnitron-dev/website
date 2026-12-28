@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "de/auth/permissions"
 slug: "/de/docs/auth/permissions"
 title: "Berechtigungen"
-description: "Erfahren Sie, wie Berechtigungsmuster im gemeinsamen Access-Core abgeglichen werden und wo eine Anwendung das Ergebnis durchsetzen muss."
+description: "Erfahren Sie, wie Berechtigungsmuster im gemeinsamen Access-Core abgeglichen werden und an welchen Stellen eine Anwendung das Ergebnis durchsetzen muss."
 locale: "de"
 canonicalId: "auth/permissions"
-canonicalSha256: "371150379e38a1c6"
+canonicalSha256: "1daaac829243e36b"
 ---
 
 # Berechtigungen {#permissions}
 
 Der Abgleich von Berechtigungen ist im [gemeinsamen Access-Core](./access-policy.md) implementiert.
-`@Auth({ permissions })` von Netron verwendet einen **expliziten** Abgleich. Anwendungs-Policies
-können einen **hierarchischen** Abgleich wählen, der Standard von `access/permissions`.
+`@Auth({ permissions })` von Netron verwendet einen **expliziten** Abgleich. Anwendungsrichtlinien
+können einen **hierarchischen** Abgleich wählen, der das Standardverhalten von `access/permissions` ist.
 Die Beispiele auf dieser Seite beschreiben Transport-Gates und Anwendungskataloge;
 die Operator-Rollen des Supervisors bleiben eine separate Policy.
 
@@ -23,12 +23,12 @@ die Operator-Rollen des Supervisors bleiben eine separate Policy.
 <scope>.<resource>[.<action>][.<sub>]
 ```
 
-| Token       | Beispiele                                 | Hinweise                                      |
-|-------------|-------------------------------------------|-----------------------------------------------|
-| `scope`     | `admin`, `site`, `commerce`, `org`        | Top-Level-Domäne                              |
-| `resource`  | `users`, `shops`, `employees`             | Entität innerhalb des Scopes                  |
-| `action`    | `list`, `view`, `create`, `edit`, `delete`| Verb für die Ressource                        |
-| `sub`       | `own`, `assigned`                         | Optionale Verfeinerung (z. B. `posts.edit.own`) |
+| Token       | Beispiele                                 | Hinweise                                                |
+|-------------|-------------------------------------------|---------------------------------------------------------|
+| `scope`     | `admin`, `site`, `commerce`, `org`        | Domäne auf oberster Ebene                               |
+| `resource`  | `users`, `shops`, `employees`             | Entität innerhalb des Scopes                            |
+| `action`    | `list`, `view`, `create`, `edit`, `delete`| Aktion auf der Ressource                                |
+| `sub`       | `own`, `assigned`                         | Optionale Verfeinerung (z. B. `posts.edit.own`)         |
 
 Beispielschlüssel für eine anwendungseigene Registry:
 
@@ -46,22 +46,22 @@ org.employees.invite
 
 Die Vergabe einer Wildcard autorisiert jeden Schlüssel, der dem Präfix entspricht.
 
-| Vergeben             | Autorisiert                                                         |
-|----------------------|---------------------------------------------------------------------|
-| `*`                  | Jede Berechtigung in jedem Scope (reserviert für die Owner-Rolle)   |
-| `admin.*`            | Jeden Schlüssel, der mit `admin.` beginnt (`admin.users.list`, `admin.users.ban`, …) |
-| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                            |
+| Erteilt              | Autorisiert                                                                           |
+|----------------------|---------------------------------------------------------------------------------------|
+| `*`                  | Jede Berechtigung in jedem Scope (reserviert für die Owner-Rolle)                     |
+| `admin.*`            | Jeden Schlüssel, der mit `admin.` beginnt (`admin.users.list`, `admin.users.ban`, …)  |
+| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                                              |
 
 Das nachgestellte `.*` ist die explizite (und einzige) Wildcard-Form: Der
-vergebene Eintrag muss auf `.*` enden, damit die Präfix-Erweiterung greift. Ein
-bloßes Präfix ohne Stern (`admin.users`) autorisiert im **expliziten Modus** **nur**
+erteilte Eintrag muss auf `.*` enden, damit die Präfix-Erweiterung greift. Ein
+einfaches Präfix ohne Sternchen (`admin.users`) autorisiert im **expliziten Modus** **nur**
 den exakten Schlüssel `admin.users` — es gewährt nicht implizit die
-darunterliegenden Schlüssel. Geben Sie `.*` explizit an, wenn Sie „alles darunter“
-meinen.
+darunterliegenden Schlüssel. Schreiben Sie `.*` explizit aus, wenn Sie „alles
+darunter“ meinen.
 
 ## Komposition {#composition}
 
-Eine Methode, die zwei Berechtigungen in `@Auth({permissions})` auflistet,
+Eine Methode, die zwei Berechtigungen in `@Auth({permissions})` aufführt,
 erfordert standardmäßig *beide*:
 
 ```ts
@@ -69,8 +69,8 @@ erfordert standardmäßig *beide*:
 ```
 
 Für eine *Entweder-oder*-Semantik registrieren Sie `BuiltInPolicies.requireAnyPermission`
-in der `PolicyEngine` und referenzieren sie über ihren generierten Namen. Das
-Feld `policies` von `@Auth` akzeptiert Policy-**Namensstrings** (oder einen
+in der `PolicyEngine` und referenzieren Sie sie über ihren generierten Namen. Das
+Feld `policies` von `@Auth` akzeptiert **Policy-Namensstrings** (oder einen
 `{ all } / { any }` / `and|or|not`-Ausdruck davon), niemals
 Inline-Policy-Objekte:
 
@@ -84,17 +84,17 @@ policyEngine.registerPolicy(
 @Auth({ policies: ['permission:any:admin.orders.view,admin.users.view'] })
 ```
 
-Siehe [ABAC-Bedingungen](./abac-conditions.md) für weitergehende
-Kompositionsmöglichkeiten (and / or / not, Tageszeit, MFA-Gates).
+Weitere Möglichkeiten zur Komposition (and / or / not, Tageszeit, MFA-Gates)
+finden Sie unter [ABAC-Bedingungen](./abac-conditions.md).
 
 ## Matcher {#matcher}
 
-`permissionMatches(granted, required)` gibt true zurück, wenn:
+`permissionMatches(granted, required)` gibt `true` zurück, wenn:
 
 1. `granted === '*'` (vollständige Wildcard)
-2. `granted === required` (exakte Übereinstimmung)
+2. `granted === required` (exakter Treffer)
 3. `granted` auf `.*` endet und `required` mit dem Präfix beginnt
-   (z. B. deckt `admin.users.*` auch `admin.users.ban` ab)
+   (z. B. deckt `admin.users.*` den Schlüssel `admin.users.ban` ab)
 
 ```ts
 permissionMatches('admin.*', 'admin.users.ban')          // true
@@ -107,26 +107,36 @@ permissionMatches('admin.*', 'site.posts.create')        // false
 Der Matcher befindet sich in
 [`@omnitron-dev/titan/netron/auth`](../titan/netron/authentication.md)
 (`netron/auth/utils.ts`). `hasPermission(grantedPermissions, required)`
-wendet ihn auf eine Menge vergebener Berechtigungen an (true, wenn ein vergebener Eintrag
-`required` abdeckt). `@Auth({ permissions })` erfordert **alle** der
-aufgelisteten Berechtigungen, wobei jede über diesen Matcher aufgelöst wird.
+wendet ihn auf eine Menge erteilter Berechtigungen an (`true`, wenn ein erteilter Eintrag
+`required` abdeckt). `@Auth({ permissions })` erfordert **alle**
+aufgeführten Berechtigungen, die jeweils über diesen Matcher aufgelöst werden.
 
 ## Scopes {#scopes}
 
-Zwei Scopes werden standardmäßig mitgeliefert; beide teilen sich den Matcher, die
-Registry-Struktur und den Override-Mechanismus — sie unterscheiden sich nur darin,
-wo die Berechtigung gespeichert wird.
+:::caution{title="Anwendungseigenes Muster"}
+`@omnitron-dev/access` und `@omnitron-dev/titan` liefern den Berechtigungs-Matcher
+(`permissionMatches`, `hasPermission`, `isValidPermissionKey`) sowie das
+`@Auth({ permissions, policies })`-Gate von Netron mit. Scope-spezifische Decorators
+(`@RequirePlatformPermission`, `@RequireOrgPermission`), Rollentabellen und
+Katalogkonstanten (`PLATFORM_PERMISSIONS`) sind **Muster auf Anwendungsebene**,
+die Sie auf diesen Primitiven aufbauen — sie sind keine vorgefertigten Exporte.
+:::
 
-| Scope       | Speicherung                                    | Dekorator                         |
-|-------------|------------------------------------------------|-----------------------------------|
-| `platform`  | `users.platformRole` + `users.customPermissions` | `@RequirePlatformPermission(p)`   |
-| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`        |
+Ein gängiges Multi-Tenant-Layout definiert zwei Anwendungs-Scopes, die denselben
+Matcher, dieselbe Registry-Struktur und denselben Override-Mechanismus teilen und sich nur darin unterscheiden,
+wo die jeweilige Berechtigung gespeichert wird:
 
-Der Org-Scope-Dekorator akzeptiert einen `OrgIdResolver`, sodass eine einzelne
-Berechtigung für eine bestimmte Organisation gilt, die aus den
-Argumenten des Aufrufs extrahiert wird:
+| Scope       | Typischer Anwendungsspeicher                        | Beispiel für benutzerdefinierten Decorator |
+|-------------|-----------------------------------------------------|--------------------------------------------|
+| `platform`  | `users.platformRole` + `users.customPermissions`    | `@RequirePlatformPermission(p)`            |
+| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`               |
+
+Wenn Sie einen Decorator für den Org-Scope in Ihrer Anwendung implementieren, lassen Sie ihn
+einen `OrgIdResolver` akzeptieren, sodass ein Berechtigungsschlüssel auf eine Organisation eingegrenzt wird,
+die aus den Argumenten des Aufrufs extrahiert wird:
 
 ```ts
+// Example application-defined decorators (not built-in exports):
 @RequireOrgPermission('org.shops.create')                          // default: args[0].organizationId
 @RequireOrgPermission('org.shops.update', { argIndex: 0, field: 'orgId' })
 @RequireOrgPermission('org.disputes.respond', (args) => args[0].dispute.organizationId)
@@ -134,18 +144,20 @@ Argumenten des Aufrufs extrahiert wird:
 
 ## Validierung {#validation}
 
-Jeder in einer Rollendefinition referenzierte Berechtigungsschlüssel wird
-beim Schreiben gegen die Registry validiert:
+Validieren Sie jeden Berechtigungsschlüssel, der in einer Rollen-Mutation Ihrer Anwendung referenziert wird,
+mithilfe von `isValidPermissionKey` aus `@omnitron-dev/access/permissions` gegen Ihren Anwendungskatalog:
 
 ```ts
-isValidPermissionKey('admin.users.ban', PLATFORM_PERMISSIONS) // true
-isValidPermissionKey('admin.users.*',   PLATFORM_PERMISSIONS) // true (wildcard, at least one key under it)
-isValidPermissionKey('admin.users.lban', PLATFORM_PERMISSIONS) // false — typo refused
+import { isValidPermissionKey } from '@omnitron-dev/access/permissions';
+
+isValidPermissionKey('admin.users.ban', APP_PERMISSIONS) // true
+isValidPermissionKey('admin.users.*',   APP_PERMISSIONS) // true (wildcard, at least one key under it)
+isValidPermissionKey('admin.users.lban', APP_PERMISSIONS) // false — typo refused
 ```
 
-`createRole` / `updateRole` lehnen die gesamte Mutation bei jedem
-unbekannten Schlüssel ab — die Registry ist die Single Source of Truth und Tippfehler
-gelangen niemals in die Persistenzschicht.
+Lehnen Sie die gesamte Rollen-Erstellungs- oder Rollen-Aktualisierungs-Mutation in Ihrem Anwendungsservice
+bei jedem unbekannten Schlüssel ab — der Katalog ist die Single Source of Truth, sodass Tippfehler niemals
+in die Persistenz gelangen.
 
 ## Siehe auch {#see-also}
 
@@ -153,4 +165,4 @@ gelangen niemals in die Persistenzschicht.
   einzelnen Benutzer, ohne dessen Rolle hochzustufen.
 - [ABAC-Bedingungen](./abac-conditions.md) — berechtigungsunabhängige Gates
   (Zeitfenster, MFA, IP).
-- [Mentales Modell](./mental-model.md) — wie die Schichten zusammenspielen.
+- [Mentales Modell](./mental-model.md) — wie die Schichten zusammenwirken.

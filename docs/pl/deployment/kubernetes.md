@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "pl/deployment/kubernetes"
 slug: "/pl/docs/deployment/kubernetes"
-title: "Wdrażanie w Kubernetes"
-description: "Wzorce produkcyjnego wdrażania w Kubernetes."
+title: "Wdrożenie w Kubernetes"
+description: "Produkcyjne wzorce wdrażania w Kubernetes."
 locale: "pl"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
-# Wdrażanie w Kubernetes {#kubernetes}
+# Wdrożenie w Kubernetes {#kubernetes}
 
-Do wdrożeń produkcyjnych na dużą skalę. Przyjęty wzorzec zakłada: jeden Deployment na każdą aplikację Titan, jeden StatefulSet dla demona (z jego trwałym stanem) oraz zarządzane klastry Postgres i Redis jako osobne usługi.
+Do zastosowań produkcyjnych na dużą skalę. Wzorzec: jeden zasób Deployment na każdą aplikację Titan, jeden StatefulSet dla demona (wraz z jego trwałym stanem) oraz zarządzane instancje Postgres + Redis jako osobne klastry.
 
 ## Topologia {#topology}
 
@@ -43,16 +43,16 @@ flowchart TB
   WebappDeploy --> DaemonSts
 ```
 
-W Kubernetes dostępne są dwa poprawne wzorce:
+W Kubernetes masz do wyboru dwa poprawne wzorce:
 
 | Wzorzec | Kiedy stosować |
 | ------- | -------------- |
-| **Demon na każdy pod** (Omnitron nadzoruje aplikacje wewnątrz poda) | Małe klastry; jedna lub dwie usługi na pod |
+| **Demon na poda** (Omnitron nadzoruje aplikacje wewnątrz poda) | Małe klastry; jedna lub dwie usługi na poda |
 | **K8s nadzoruje aplikacje** (Omnitron pełni wyłącznie rolę płaszczyzny sterowania) | Duże klastry; jeden Deployment na każdą aplikację Titan; demon Omnitron jako osobny StatefulSet do sterowania i inspekcji |
 
-Ten dokument opisuje wzorzec 2 — domyślny wariant produkcyjny.
+Na tej stronie omawiamy wzorzec 2 — domyślny wariant produkcyjny.
 
-## Deployment dla każdej aplikacji {#per-app-deployment}
+## Osobny Deployment dla każdej aplikacji {#per-app-deployment}
 
 ```yaml
 # k8s/api/deployment.yaml
@@ -120,17 +120,17 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-### Zrozumienie działania sond (probes) {#understand-the-probes}
+### Jak działają sondy (probes) {#understand-the-probes}
 
-W powyższym przykładzie wszystkie trzy sondy korzystają z endpointu Netron HTTP `GET /health`. Sprawdza on, czy warstwa transportowa działa. Jeśli do obsługi ruchu niezbędna jest baza danych lub Redis, udostępnij własny handler gotowości aplikacji przez `customRoutes` i skieruj na niego `readinessProbe`. Handler powinien weryfikować wymagane zależności i zwracać kod błędu HTTP, dopóki są one niedostępne.
+W przykładzie wszystkie trzy sondy korzystają z żądania Netron HTTP `GET /health`. Sprawdza ono, czy warstwa transportowa działa. Jeśli baza danych lub Redis są niezbędne do obsługi ruchu, udostępnij własny handler gotowości aplikacji przez `customRoutes` i skieruj na niego sondę `readinessProbe`. Niech weryfikuje on wymagane zależności i zwraca kod błędu HTTP, dopóki są one niedostępne.
 
-| Sonda | Co powinna sprawdzać |
+| Sonda | Co należy sprawdzać |
 | --- | --- |
-| Startup | Zapewnia wystarczająco dużo czasu na zimny start, zanim pozostałe sondy przejmą kontrolę |
-| Liveness | Sprawdza, czy sam proces nadal jest w stanie obsługiwać żądania |
-| Readiness | Sprawdza, czy dana replika może w tym momencie przyjmować normalny ruch |
+| Startup | Zapewnij wystarczająco dużo czasu na zimny start, zanim pozostałe sondy przejmą kontrolę |
+| Liveness | Sprawdź, czy sam proces nadal potrafi obsługiwać żądania |
+| Readiness | Sprawdź, czy ta replika może już przyjmować zwykły ruch |
 
-Dobierz okres łagodnego zakończenia (`terminationGracePeriodSeconds`) tak, aby wystarczył zarówno na wykonanie hooka `preStop`, jak i na bezpieczne zamknięcie aplikacji. Zmierz rzeczywisty przebieg wdrożenia przy aktywnych żądaniach w locie.
+Dobierz okres łagodnego zamykania zarówno pod kątem hooka `preStop`, jak i zamykania samej aplikacji. Zmierz rzeczywisty czas wdrożenia przy aktywnych żądaniach w locie.
 
 ## Demon Omnitron jako StatefulSet {#omnitron-daemon-as-statefulset}
 
@@ -161,8 +161,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -190,7 +190,7 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-Demon **nie** serwuje samodzielnie interfejsu Console — odpowiada za to osobny [Deployment `webapp`](#webapp-deployment) (kontener nginx przekierowujący ruch do portów `9801`/`9802` demona). Aby połączyć się bezpośrednio z RPC demona, operatorzy mogą użyć `kubectl port-forward svc/omnitron 9801`; aby otworzyć Console, należy przekierować port usługi `webapp`.
+Sam demon **nie** serwuje interfejsu Console UI — odpowiada za to osobny [Deployment `webapp`](#webapp-deployment) (kontener nginx działający jako proxy do portów demona `9801`/`9802`). Aby połączyć się bezpośrednio z RPC demona, operatorzy mogą użyć `kubectl port-forward svc/omnitron 9801`; aby otworzyć Console, należy zamiast tego przekierować port usługi `webapp`.
 
 ## Ingress {#ingress}
 
@@ -220,7 +220,7 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-Dwa hosty — jeden dla API (aplikacje Titan), drugi dla aplikacji webowej Console (serwowany przez nginx [Deployment `webapp`](#webapp-deployment), a **nie** bezpośrednio przez demona).
+Dwa hosty — jeden dla API (aplikacje Titan), drugi dla aplikacji webowej Console (serwowany przez nginx [Deployment `webapp`](#webapp-deployment), **nie** przez samego demona).
 
 ## Sekrety (Secrets) {#secrets}
 
@@ -238,13 +238,13 @@ stringData:
   jwt-secret:   '<set via secret manager>'
 ```
 
-Rozwiązania produkcyjne:
+Opcje produkcyjne:
 
-- **Sealed Secrets** (Bitnami): zapisywanie zaszyfrowanych sekretów bezpośrednio w repozytorium Git.
+- **Sealed Secrets** (Bitnami): commitowanie zaszyfrowanych sekretów do repozytorium git.
 - **External Secrets Operator**: synchronizacja z AWS Secrets Manager / GCP Secret Manager / Vault.
 - **Montowanie menedżera sekretów na poziomie poda** (np. AWS Secrets Store CSI Driver).
 
-## Skalowanie poziome (HorizontalPodAutoscaler) {#horizontalpodautoscaler}
+## HorizontalPodAutoscaler {#horizontalpodautoscaler}
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -266,9 +266,9 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-Wbudowany autoskaler `titan-pm` działa na poziomie puli workerów w obrębie jednego procesu; HPA operuje na poziomie podów. Stosuj oba mechanizmy równocześnie — HPA do skalowania między podami, a `titan-pm` do skalowania między workerami.
+Wbudowany autoskaler `titan-pm` działa na poziomie puli workerów wewnątrz procesu; HPA działa na poziomie podów. Stosuj oba — HPA do skalowania między podami, a `titan-pm` do skalowania między workerami.
 
-## Budżet zakłóceń (PodDisruptionBudget) {#poddisruptionbudget}
+## PodDisruptionBudget {#poddisruptionbudget}
 
 ```yaml
 apiVersion: policy/v1
@@ -282,9 +282,9 @@ spec:
     matchLabels: { app: api }
 ```
 
-Utrzymuje co najmniej 2 działające pody podczas zaplanowanych zakłóceń (opróżniania węzłów, aktualizacji klastra).
+Utrzymuje co najmniej 2 działające pody podczas dobrowolnych zakłóceń (opróżnianie węzłów, aktualizacje klastra).
 
-## Polityki sieciowe (NetworkPolicy) {#networkpolicy}
+## NetworkPolicy {#networkpolicy}
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -310,9 +310,9 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Zezwala na ruch przychodzący wyłącznie z kontrolera nginx Ingress oraz ogranicza ruch wychodzący do bieżącej przestrzeni nazw i zapytań DNS.
+Zezwalaj na ruch przychodzący wyłącznie z kontrolera nginx ingress; ogranicz ruch wychodzący do komunikacji wewnątrz przestrzeni nazw (namespace) oraz DNS.
 
-## Aktualizacje kroczące (rolling updates) {#rolling-updates}
+## Aktualizacje kroczące (Rolling updates) {#rolling-updates}
 
 ```yaml
 spec:
@@ -323,13 +323,13 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` utrzymuje 100% przepustowości przez cały czas trwania wdrożenia. `maxSurge: 1` uruchamia jeden nowy pod, czeka na osiągnięcie przez niego gotowości, a następnie kończy działanie starego poda.
+`maxUnavailable: 0` utrzymuje 100% przepustowości przez cały czas trwania wdrożenia. `maxSurge: 1` dodaje jeden nowy pod, czeka aż osiągnie stan gotowości, a następnie zamyka stary.
 
 W przypadku aplikacji o dużym natężeniu ruchu ustaw `maxSurge: 25%`, aby przyspieszyć wdrożenia.
 
 ## Migracje bazy danych {#database-migrations}
 
-Uruchamiaj jako `initContainer` lub zadanie `Job` przed wdrożeniem:
+Uruchamiaj je jako initContainer lub zadanie Job przed wdrożeniem:
 
 ```yaml
 # Pre-deploy Job, runs to completion before pods rotate
@@ -346,12 +346,12 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Podepnij jako hook Helm `pre-install` / `pre-upgrade`.
+W przypadku skonteneryzowanych zadań Job uruchamianych przed wdrożeniem bez demona użyj samodzielnego polecenia `omnitron migrate up --config <file>` (`omnitron infra migrate` działa na działającym stosie demona z flagami `--stack` i `--review`). Podepnij to jako hook pre-install / pre-upgrade w Helm.
 
 ## Wdrożenie aplikacji webowej (webapp) {#webapp-deployment}
 
@@ -373,12 +373,12 @@ spec:
           # Built static; nginx serves it
 ```
 
-Odzwierciedla to działanie polecenia `omnitron webapp` na pojedynczym hoście: kontener `nginx:alpine` serwuje zbudowaną aplikację SPA Console z katalogu `/usr/share/nginx/html` i przekierowuje ścieżki `/netron/`, `/ws`, `/api/health` oraz `/api/metrics` do demona. W Kubernetes wskaż jako upstream usługę `omnitron` (`9801` HTTP, `9802` WS) zamiast `host.docker.internal`.
+Odzwierciedla to działanie `omnitron webapp` na pojedynczym hoście: kontener `nginx:alpine` serwujący zbudowaną aplikację SPA Console z katalogu `/usr/share/nginx/html` i przekierowujący ścieżki `/netron/`, `/ws`, `/api/health`, `/api/metrics` do demona. W klastrze k8s wskaż jako upstream usługę `omnitron` (`9801` HTTP, `9802` WS) zamiast `host.docker.internal`.
 
 ## Obserwowalność {#observability}
 
 - **Logi** → stdout → klastrowy agregator logów (Loki / Datadog / ELK).
-- **Metryki** → pobieraj metryki z endpointu Prometheus **demona** na porcie `9803` (`/metrics`), który agreguje wskaźniki dla poszczególnych aplikacji:
+- **Metryki** → pobieraj z endpointu Prometheus **demona** na porcie `9803` (`/metrics`), który agreguje wskaźniki typu gauge dla poszczególnych aplikacji:
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -386,30 +386,30 @@ Odzwierciedla to działanie polecenia `omnitron webapp` na pojedynczym hoście: 
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  Port transportu HTTP poszczególnych aplikacji (np. `3001`) również udostępnia ścieżkę `/metrics`, ale zwraca ona **statystyki transportu w formacie JSON i jest zabezpieczona tokenem bearer** — nie jest to format tekstowy Prometheusa, więc nie kieruj na nią konfiguracji scrapera. Zbinduj port metryk demona do `0.0.0.0` i skonfiguruj token bearer, jeśli Prometheus działa poza tym samym hostem.
+  Port transportowy HTTP poszczególnych aplikacji (np. `3001`) również udostępnia trasę `/metrics`, jednak zwraca ona **statystyki transportowe w formacie JSON i jest chroniona tokenem bearer** — nie jest to format tekstowy Prometheus, więc nie kieruj na nią konfiguracji scrapowania. Powiąż port metryk demona z adresem `0.0.0.0` i skonfiguruj token bearer, jeśli Prometheus działa poza hostem.
 - **Ślady (Traces)** → kolektor OTel jako DaemonSet; aplikacje eksportują do niego dane (przez `titan-telemetry-relay`).
-- **Alerty** → `OmnitronAlerts` + PrometheusRules.
+- **Alerty** → `OmnitronAlerts` + reguły PrometheusRules.
 
-## Odtwarzanie po awarii (Disaster Recovery) {#disaster-recovery}
+## Odtwarzanie po awarii (Disaster recovery) {#disaster-recovery}
 
 Priorytety kopii zapasowych:
 
-1. **Postgres** — zarządzane migawki (snapshots) + archiwizacja WAL.
-2. **Stan demona Omnitron** (`omnitron-data` PVC) — regularne migawki; zachowanie stanu demona jest istotne dla historii wykresu dostępności (uptime-bar).
-3. **Sekrety** — zabezpieczane za pośrednictwem samego menedżera sekretów.
+1. **Postgres** — zarządzane migawki + archiwizacja WAL.
+2. **Stan demona Omnitron** (PVC `omnitron-data`) — wykonuj regularne migawki; zachowanie danych demona jest ważne dla historii paska dostępności (uptime-bar).
+3. **Sekrety** — zabezpieczane kopią zapasową w samym menedżerze sekretów.
 
-Dane w Postgresie są jedynym elementem, którego utrata byłaby **katastrofalna**. Wszystko pozostałe można odtworzyć.
+Dane w bazie Postgres to jedyna **katastrofalna** strata. Wszystko inne można odtworzyć.
 
 ## Wskazówki dotyczące optymalizacji kosztów {#cost-savings-tips}
 
-- **Instancje spot / preemptible** dla pul workerów; on-demand dla demona.
-- **Memory requests > limits, CPU limits > requests**: zapewnia zapas mocy przy skokach obciążenia przy jednoczesnym efektywnym upakowaniu (bin-packing).
-- **Jeden demon na klaster**, a nie na każdą aplikację.
-- **`titan-cache` tylko w trybie L1** dla aplikacji z przewagą odczytów, aby uniknąć dodatkowych zapytań do Redisa.
+- **Instancje Spot / preemptible** dla pul workerów; instancje on-demand dla demona.
+- **Żądania pamięci równe limitom (nigdy większe od limitów), limity CPU powyżej żądań**: pozwala uniknąć niespodziewanych zakończeń OOM-kill, a jednocześnie umożliwia CPU korzystanie z nadwyżek (burst) podczas upakowywania podów (Kubernetes odrzuca pody, których `requests.memory` przekracza `limits.memory`).
+- **Jeden demon na klaster**, nie na każdą aplikację.
+- **Wyłącznie pamięć podręczna L1 w `titan-cache`** dla aplikacji z przewagą odczytów, aby uniknąć dodatkowych zapytań sieciowych do Redisa.
 
 ## Zobacz też {#see-also}
 
 - [Przegląd wdrażania](./index.md)
-- [PaaS](./paas.md) — dla mniejszych środowisk
-- [Klaster i flota](./../omnitron/cluster.md) — wzorce wieloklastrowe
+- [PaaS](./paas.md) — dla mniejszych wdrożeń
+- [Klaster + Flota](./../omnitron/cluster.md) — wzorce wieloklastrowe
 - [Obserwowalność](./../omnitron/observability.md)

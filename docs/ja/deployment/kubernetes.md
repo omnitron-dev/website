@@ -6,14 +6,14 @@ title: "Kubernetes デプロイ"
 description: "本番環境向けの Kubernetes デプロイパターンです。"
 locale: "ja"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "f282d5da2d386d6e"
+canonicalSha256: "ffee7765b56b37b4"
 ---
 
-# Kubernetes {#kubernetes}
+# Kubernetes デプロイ {#kubernetes}
 
-大規模な本番環境向けの構成です。基本パターンとして、Titan アプリごとに 1 つの Deployment を配置し、デーモン（永続状態を含む）用に 1 つの StatefulSet を配置し、マネージドの Postgres と Redis を別クラスターとして運用します。
+大規模な本番環境向けの構成です。基本パターンとして、Titan アプリごとに 1 つの Deployment を配置し、デーモン用には（永続状態を持つ）StatefulSet を 1 つ用意し、マネージドの Postgres と Redis を別クラスターとして構成します。
 
-## トポロジー {#topology}
+## トポロジ {#topology}
 
 ```mermaid
 flowchart TB
@@ -43,14 +43,14 @@ flowchart TB
   WebappDeploy --> DaemonSts
 ```
 
-Kubernetes では、有効な構成パターンが 2 つあります。
+Kubernetes では、次の 2 つの有効なパターンがあります。
 
 | パターン | 適用場面 |
 | ------- | ---- |
-| **Pod ごとにデーモンを配置**（Omnitron が Pod 内のアプリを監視） | 小規模クラスター。Pod あたり 1〜2 個のサービスを実行する場合 |
-| **K8s がアプリを監視**（Omnitron はコントロールプレーンのみを担当） | 大規模クラスター。Titan アプリごとに 1 つの Deployment を配置し、制御・検査用の Omnitron デーモンを独立した StatefulSet として運用する場合 |
+| **Pod ごとにデーモンを配置**（Omnitron が Pod 内のアプリを監視） | 小規模クラスター。Pod あたり 1〜2 個のサービス |
+| **K8s がアプリを監視**（Omnitron はコントロールプレーンのみ） | 大規模クラスター。Titan アプリごとに 1 つの Deployment を配置し、制御・検査用の Omnitron デーモンは独立した StatefulSet として運用 |
 
-このページでは、本番環境のデフォルトであるパターン 2 について解説します。
+このページでは、本番環境の標準であるパターン 2 について説明します。
 
 ## アプリごとの Deployment {#per-app-deployment}
 
@@ -122,15 +122,15 @@ spec:
 
 ### プローブの仕組み {#understand-the-probes}
 
-この例では、3 種類のプローブすべてに Netron HTTP の `GET /health` を使用しています。これはトランスポートがオンラインかどうかを確認します。トラフィックを処理するためにデータベースや Redis が必須である場合は、`customRoutes` を通じてアプリケーションの Readiness ハンドラーを公開し、`readinessProbe` の宛先をそのハンドラーに設定してください。ハンドラー内で必要な依存関係をチェックし、利用できない間は失敗を示す HTTP ステータスを返すようにします。
+この例では、3 つのプローブすべてに Netron HTTP の `GET /health` を使用しています。これはトランスポートがオンラインかどうかを確認します。トラフィックの処理にデータベースや Redis が必須である場合は、`customRoutes` を通じてアプリケーションの Readiness ハンドラーを公開し、`readinessProbe` がそのハンドラーを参照するようにしてください。ハンドラー側で必要な依存関係をチェックし、利用できない間は失敗を表す HTTP ステータスを返すようにします。
 
-| プローブ | 確認すべき内容 |
+| プローブ | 確認すべき内容の判断基準 |
 | --- | --- |
-| Startup | 他のプローブが引き継ぐ前に、コールドスタートに十分な時間を確保する |
-| Liveness | プロセス自体が引き続きリクエストを処理できる状態かを確認する |
-| Readiness | このレプリカが今すぐ通常トラフィックを受け入れられる状態かを確認する |
+| Startup | 他のプローブが引き継ぐ前に、コールドスタートに十分な時間を確保すること |
+| Liveness | プロセス自体がまだリクエストを処理できる状態にあるかを確認すること |
+| Readiness | このレプリカが現在通常のトラフィックを受け入れられるかを確認すること |
 
-終了猶予期間（termination grace period）は、`preStop` フックとアプリケーションのシャットダウン処理の両方を考慮したサイズに設定してください。処理中のリクエストがある状態で実際のロールアウトを計測して調整することをおすすめします。
+終了猶予期間（termination grace period）は、`preStop` フックとアプリケーションのシャットダウンの両方を考慮したサイズに設定してください。処理中のリクエストがある状態で実際のロールアウトを計測して調整することをおすすめします。
 
 ## StatefulSet としての Omnitron デーモン {#omnitron-daemon-as-statefulset}
 
@@ -161,8 +161,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -190,9 +190,9 @@ spec:
     - { name: metrics, port: 9803, targetPort: metrics }
 ```
 
-デーモン自体は Console UI を提供**しません**。Console UI は別の [`webapp` Deployment](#webapp-deployment)（デーモンの `9801`/`9802` にプロキシする nginx コンテナ）が担当します。デーモンの RPC に直接接続するには、運用者が `kubectl port-forward svc/omnitron 9801` を実行します。Console を開く場合は、代わりに `webapp` サービスに対して port-forward を行ってください。
+デーモン自体は Console UI を配信**しません**。Console UI は独立した [`webapp` Deployment](#webapp-deployment)（デーモンの `9801`/`9802` へプロキシする nginx コンテナ）が担当します。運用者がデーモンの RPC に直接アクセスするには `kubectl port-forward svc/omnitron 9801` を実行し、Console を開く場合は代わりに `webapp` サービスへポートフォワードしてください。
 
-## Ingress {#ingress}
+## Ingress の設定 {#ingress}
 
 ```yaml
 # k8s/ingress.yaml
@@ -220,9 +220,9 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-ホストは 2 つ用意します。1 つは API（Titan アプリ）用、もう 1 つは Console webapp（デーモン**ではなく**、nginx が配信する [`webapp` Deployment](#webapp-deployment)）用です。
+ホストは 2 つ用意します。1 つは API（Titan アプリ）用、もう 1 つは Console webapp（デーモンでは**なく**、nginx で配信される [`webapp` Deployment](#webapp-deployment)）用です。
 
-## Secrets {#secrets}
+## シークレット管理 {#secrets}
 
 ```yaml
 # k8s/secrets.yaml — do NOT commit. Use sealed-secrets or external-secrets in real life.
@@ -238,13 +238,13 @@ stringData:
   jwt-secret:   '<set via secret manager>'
 ```
 
-本番環境での選択肢：
+本番環境での選択肢は次のとおりです。
 
 - **Sealed Secrets**（Bitnami）：暗号化したシークレットを Git にコミットします。
 - **External Secrets Operator**：AWS Secrets Manager / GCP Secret Manager / Vault から同期します。
 - **Pod レベルのシークレットマネージャーマウント**（例：AWS Secrets Store CSI Driver）。
 
-## HorizontalPodAutoscaler {#horizontalpodautoscaler}
+## HorizontalPodAutoscaler によるオートスケーリング {#horizontalpodautoscaler}
 
 ```yaml
 apiVersion: autoscaling/v2
@@ -266,9 +266,9 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-`titan-pm` 独自のオートスケーラーはプロセス内のワーカープールレベルで動作し、HPA は Pod レベルで動作します。Pod 間のスケールには HPA、ワーカー間のスケールには `titan-pm` というように、両方を併用してください。
+`titan-pm` 独自のオートスケーラーはプロセス内のワーカープール単位で動作し、HPA は Pod 単位で動作します。Pod 間のスケールには HPA、ワーカー間のスケールには `titan-pm` というように、両方を併用してください。
 
-## PodDisruptionBudget {#poddisruptionbudget}
+## PodDisruptionBudget による可用性維持 {#poddisruptionbudget}
 
 ```yaml
 apiVersion: policy/v1
@@ -282,9 +282,9 @@ spec:
     matchLabels: { app: api }
 ```
 
-自発的な中断（ノードのドレインやクラスターのアップグレード）の際にも、少なくとも 2 つの Pod を稼働状態に保ちます。
+計画的な中断（ノードのドレイン、クラスターのアップグレード）の間も、最低 2 つの Pod を稼働状態に維持します。
 
-## NetworkPolicy {#networkpolicy}
+## NetworkPolicy による通信制限 {#networkpolicy}
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -310,7 +310,7 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Ingress は nginx Ingress コントローラーからのみ許可し、Egress は同一 Namespace 内および DNS のみに制限します。
+Ingress は nginx Ingress コントローラーからの通信のみを許可し、Egress は同一 Namespace 内および DNS に制限します。
 
 ## ローリングアップデート {#rolling-updates}
 
@@ -323,9 +323,9 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` を指定すると、ロールアウト全体を通じてキャパシティを 100% に維持できます。`maxSurge: 1` により新しい Pod を 1 つ追加し、Ready になるまで待ってから古い Pod を 1 つ終了します。
+`maxUnavailable: 0` により、ロールアウト中もキャパシティを 100% に維持します。`maxSurge: 1` により新しい Pod を 1 つ追加し、Ready になるのを待ってから古い Pod を 1 つ終了します。
 
-高スループットなアプリでは、ロールアウトを高速化するために `maxSurge: 25%` を設定してください。
+高スループットのアプリでは、`maxSurge: 25%` に設定するとロールアウトを高速化できます。
 
 ## データベースマイグレーション {#database-migrations}
 
@@ -346,16 +346,16 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Helm の pre-install / pre-upgrade フックとして組み込みます。
+デーモンを使わないコンテナ化されたデプロイ前 Job には、スタンドアロンの `omnitron migrate up --config <file>` を使用してください（`omnitron infra migrate` は `--stack` と `--review` を指定して稼働中のデーモンスタックを対象にします）。Helm の pre-install / pre-upgrade フックとして組み込みます。
 
-## Webapp デプロイ {#webapp-deployment}
+## Webapp のデプロイ {#webapp-deployment}
 
-nginx コンテナの背後に静的アセットを配置します。
+nginx コンテナの背後で静的アセットを配信します。
 
 ```yaml
 apiVersion: apps/v1
@@ -373,12 +373,12 @@ spec:
           # Built static; nginx serves it
 ```
 
-これは単一ホスト上で `omnitron webapp` が行う動作を再現したものです。`nginx:alpine` コンテナが `/usr/share/nginx/html` からビルド済みの Console SPA を配信し、`/netron/`、`/ws`、`/api/health`、`/api/metrics` をデーモンへプロキシします。k8s 上では、アップストリームの向き先を `host.docker.internal` ではなく `omnitron` Service（HTTP は `9801`、WS は `9802`）に設定してください。
+これは単一ホスト上で `omnitron webapp` が行う処理と同じ構成です。`nginx:alpine` コンテナが `/usr/share/nginx/html` からビルド済みの Console SPA を配信し、`/netron/`、`/ws`、`/api/health`、`/api/metrics` をデーモンへプロキシします。Kubernetes 上では、アップストリームの向き先を `host.docker.internal` ではなく `omnitron` Service（HTTP は `9801`、WS は `9802`）に設定してください。
 
 ## オブザーバビリティ {#observability}
 
-- **Logs** → stdout → クラスターのログ集約基盤（Loki / Datadog / ELK）。
-- **Metrics** → ポート `9803`（`/metrics`）にある**デーモンの** Prometheus エンドポイントをスクレイプします。ここにはアプリごとのゲージが集約されています。
+- **ログ** → stdout → クラスターのログ集約基盤（Loki / Datadog / ELK）。
+- **メトリクス** → アプリごとのゲージを集約している**デーモンの** Prometheus エンドポイント（ポート `9803`、`/metrics`）をスクレイプします。
   ```yaml
   # On the omnitron StatefulSet pod template:
   annotations:
@@ -386,30 +386,30 @@ spec:
     prometheus.io/port:   '9803'
     prometheus.io/path:   '/metrics'
   ```
-  アプリごとの HTTP トランスポートポート（例：`3001`）にも `/metrics` ルートはありますが、こちらは **JSON 形式のトランスポート統計を返し、Bearer トークンによる認証で保護されています**。Prometheus の公開テキスト形式ではないため、スクレイプ設定の向き先にしないでください。Prometheus がホスト外で動作する場合は、デーモンのメトリクスポートを `0.0.0.0` にバインドし、Bearer トークンを設定してください。
-- **Traces** → DaemonSet として動作する OTel コレクター。アプリは（`titan-telemetry-relay` 経由で）そこへエクスポートします。
-- **Alerts** → `OmnitronAlerts` + PrometheusRules。
+  アプリごとの HTTP トランスポートポート（例：`3001`）にも `/metrics` ルートがありますが、こちらは **JSON 形式のトランスポート統計を返し、Bearer トークンによる認証が必要**です。Prometheus の公開テキスト形式ではないため、スクレイプ設定のターゲットにしないでください。Prometheus をホスト外で実行する場合は、デーモンのメトリクスポートを `0.0.0.0` にバインドし、Bearer トークンを設定してください。
+- **トレース** → DaemonSet としての OTel コレクター。アプリは（`titan-telemetry-relay` 経由で）そこへエクスポートします。
+- **アラート** → `OmnitronAlerts` + PrometheusRules。
 
-## 障害復旧 {#disaster-recovery}
+## 障害復旧（ディザスタリカバリ） {#disaster-recovery}
 
-バックアップの優先順位：
+バックアップの優先順位は次のとおりです。
 
-1. **Postgres** — マネージドスナップショットと WAL アーカイブ。
-2. **Omnitron デーモン状態**（`omnitron-data` PVC）— 定期的にスナップショットを取得してください。アップタイムバーの履歴を保持するために、デーモンの存続は重要です。
-3. **Secrets** — シークレットマネージャー自体を通じてバックアップします。
+1. **Postgres** — マネージドスナップショット + WAL アーカイブ。
+2. **Omnitron デーモン状態**（`omnitron-data` PVC） — 定期的にスナップショットを取得してください。デーモンの状態維持は稼働時間バーの履歴を保持するために重要です。
+3. **シークレット** — シークレットマネージャー自体を通じてバックアップします。
 
-**致命的**な損失となるのは Postgres のデータのみです。それ以外はすべて再構築できます。
+**致命的な**損失となるのは Postgres のデータだけです。それ以外はすべて再構築できます。
 
 ## コスト削減のヒント {#cost-savings-tips}
 
-- ワーカープールには **Spot / プリエンプティブルインスタンス** を使用し、デーモンにはオンデマンドを使用します。
-- **Memory requests > limits、CPU limits > requests**：効率的なビンパッキングを行いつつ、バースト時の余裕を確保できます。
+- ワーカープールには **Spot / Preemptible インスタンス**を使用し、デーモンにはオンデマンドを使用します。
+- **メモリは requests と limits を同値にし（limits を超えないこと）、CPU は limits を requests より大きく設定します**：ビンパッキング時に CPU のバーストを許容しつつ、予期せぬ OOM-kill を防ぎます（Kubernetes は `requests.memory` が `limits.memory` を超える Pod を拒否します）。
 - アプリごとではなく、**クラスターごとに 1 つのデーモン**を配置します。
-- 読み込み負荷の高いアプリでは、Redis へのホップを避けるため **`titan-cache` L1 のみ**を使用します。
+- 読み取り負荷の高いアプリでは、Redis へのホップを避けるため **`titan-cache` を L1 のみ**で使用します。
 
-## 関連項目 {#see-also}
+## 関連ドキュメント {#see-also}
 
-- [デプロイの概要](./index.md)
+- [デプロイ概要](./index.md)
 - [PaaS](./paas.md) — 小規模な構成向け
-- [クラスターとフリート](./../omnitron/cluster.md) — マルチクラスターのパターン
+- [クラスター + フリート](./../omnitron/cluster.md) — マルチクラスター構成パターン
 - [オブザーバビリティ](./../omnitron/observability.md)

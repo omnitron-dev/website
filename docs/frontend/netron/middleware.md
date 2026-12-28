@@ -36,10 +36,15 @@ flowchart LR
 | `post-response` | `MiddlewareStage.POST_RESPONSE` | After successful transport call | Log/measure the response, read response headers |
 | `error` | `MiddlewareStage.ERROR` | After transport throws | Refresh-token-and-retry (auth), transform errors |
 
-Within a stage, lower `priority` runs first (default `100`). The
-error stage runs your error middleware; on the HTTP transport, a
-middleware that signals an auth retry triggers exactly **one**
-re-send of the request (see
+Within a stage, lower `priority` runs first (default `100`). `HttpClient` and
+`WebSocketClient` execute `PRE_REQUEST`, the transport call, `POST_RESPONSE`,
+and `ERROR` as **separate** pipeline passes — a `PRE_REQUEST` middleware does
+not wrap the network request in `try { await next(); } catch`, and in the
+`ERROR` stage `ctx.error` is already populated while `next()` does not throw
+(exceptions thrown inside `ERROR` middleware are caught by `HttpClient` to
+preserve the original transport error). On the HTTP transport, an `ERROR`-stage
+middleware that signals an auth retry triggers exactly **one** re-send of the
+request when the `auth:revision` session has not changed (see
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
 > Retry, caching, and circuit-breaking are **not** middleware in
@@ -102,8 +107,8 @@ interface ClientMiddlewareContext {
 }
 ```
 
-The per-middleware config (`MiddlewareConfig`, all optional except
-`name`):
+The per-middleware config passed to `client.use(mw, config?, stage?)` is
+`Partial<MiddlewareConfig>` (every field including `name` is optional):
 
 ```typescript
 interface MiddlewareConfig {
@@ -221,9 +226,12 @@ Token-provider helpers:
 > not re-exported from the package root.
 
 An **error**-stage middleware that handles auth failures: on 401
-it refreshes the token via the `AuthenticationClient` and signals
-a retry (the HTTP transport re-sends once); 403 and 429 surface
-through callbacks. Register it on the `ERROR` stage.
+it verifies that `auth:revision` still matches `authClient.getSessionRevision()`
+both before and after `refreshToken()` (so a stale 401 from an earlier session
+never clears or retries into a newer session) and signals a retry (the HTTP
+transport re-sends once); 403 and 429 surface through callbacks (using the
+parsed `retryAfterMs` / `Retry-After` window on 429/503). Register it on the
+`ERROR` stage.
 
 ```typescript
 import { AuthenticationClient } from '@omnitron-dev/netron-browser';
@@ -279,8 +287,11 @@ emitted when `emitEvents: true`.
 
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-Logs requests, responses, and errors. Wraps all three stages
-around `next()`.
+Logs request metadata, responses, or errors depending on the stage it is
+registered on. Because `PRE_REQUEST`, transport dispatch, `POST_RESPONSE`, and
+`ERROR` run as separate pipeline passes, registering it in `PRE_REQUEST` logs
+before transmission (and does not span transport latency); register separate
+handlers or pass it to `POST_RESPONSE` / `ERROR` as needed.
 
 ```typescript
 import {
@@ -310,8 +321,11 @@ Also exported: the `Logger` interface, `ConsoleLogger` class, and
 
 ### `createTimingMiddleware` {#createtimingmiddleware}
 
-Measures call duration via the `performance` API, records to a
-collector, and can flag slow calls.
+Measures middleware-stage execution via the `performance` API, records to a
+collector, and can flag slow durations. Because transport execution runs between
+the `PRE_REQUEST` and `POST_RESPONSE` passes rather than inside `PRE_REQUEST`'s
+`next()`, use `ctx.timing.start` in a `POST_RESPONSE` handler when measuring
+end-to-end transport latency.
 
 ```typescript
 import {
@@ -348,21 +362,29 @@ which is exported only from the `/middleware` subpath
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
 
-An **error**-stage middleware that normalises thrown errors into a
-consistent `NormalizedError` shape and (optionally) maps codes to
-user-facing messages.
+An **error**-stage helper that normalises errors into a consistent
+`NormalizedError` shape and (optionally) maps codes to user-facing messages.
+Register it on `MiddlewareStage.ERROR` (note that `HttpClient` and
+`WebSocketClient` run `ERROR` as a separate pass with `ctx.error` already set
+rather than throwing from `next()`, so inspect `ctx.error` directly when
+writing custom error-stage middleware):
 
 ```typescript
 import {
   createErrorTransformMiddleware,
   CommonErrorMessages,
+  MiddlewareStage,
 } from '@omnitron-dev/netron-browser';
 
-client.use(createErrorTransformMiddleware({
-  errorMessages: CommonErrorMessages,
-  includeStack:  false,
-  onError: (normalized) => Sentry.captureException(normalized),
-}));
+client.use(
+  createErrorTransformMiddleware({
+    errorMessages: CommonErrorMessages,
+    includeStack:  false,
+    onError: (normalized) => Sentry.captureException(normalized),
+  }),
+  undefined,
+  MiddlewareStage.ERROR,
+);
 ```
 
 | Option | Default | Notes |
@@ -440,34 +462,35 @@ const cacheReadMiddleware: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-**Error tagging for Sentry** (register on the `ERROR` stage):
+**Error tagging for Sentry** (register on the `ERROR` stage and inspect
+`ctx.error` directly — transport errors are delivered via `ctx.error`, not
+thrown by `next()`):
 
 ```typescript
 import { MiddlewareStage } from '@omnitron-dev/netron-browser';
 
 const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
-  try {
-    await next();
-  } catch (error) {
+  if (ctx.error) {
     Sentry.withScope((scope) => {
       scope.setTag('rpc.service', ctx.service);
       scope.setTag('rpc.method',  ctx.method);
       scope.setContext('rpc', { args: ctx.args });
-      Sentry.captureException(error);
+      Sentry.captureException(ctx.error);
     });
-    throw error;                   // re-throw
   }
+  await next();
 };
 
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-**Restrict to specific services/methods** via config:
+**Restrict to specific services/methods** via config (`methods` matches the
+bare method name `ctx.method`, not `service.method`):
 
 ```typescript
 client.use(myMiddleware, {
   name: 'mutations-only',
-  methods: /\.(create|update|delete)$/,
+  methods: /^(create|update|delete)$/,
 });
 ```
 
@@ -499,9 +522,11 @@ for them.
 ### Retry — an `HttpClient` option {#retry--an-httpclient-option}
 
 Request retry is **not** middleware. It is a built-in
-`HttpClient` option: set `retry: true` and `maxRetries`. Backoff
-is exponential (`2^n × 1000ms`) and it applies to the **HTTP
-transport only**.
+`HttpClient` option: set `retry: true` and `maxRetries`, and mark each
+retryable call with `{ idempotent: true }` (`HttpClient` never retries a
+non-idempotent invocation automatically). Backoff is exponential
+(`2^n × 1000ms`), respects HTTP `429` / `503` `Retry-After` (`retryAfterMs`),
+and applies to the **HTTP transport only**.
 
 ```typescript
 const client = new HttpClient({
@@ -509,6 +534,9 @@ const client = new HttpClient({
   retry: true,
   maxRetries: 3,   // default 3 when retry is enabled
 });
+
+// Only calls marked idempotent are retried on transient failures:
+const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
 See [Browser client](./browser.md) for the full client options.

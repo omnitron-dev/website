@@ -2,24 +2,20 @@
 sidebar_position: 4
 id: "tr/foundations/titan-vs-omnitron"
 slug: "/tr/docs/foundations/titan-vs-omnitron"
-title: "Titan mı, Omnitron mu?"
-description: "Titan tek başına çalışır. Omnitron ise üzerine kurulan isteğe bağlı bir üst katman platformdur."
+title: "Titan ve Omnitron"
+description: "Titan tek başına çalışır. Omnitron ise üzerine inşa edilmiş, isteğe bağlı üst düzey bir platformdur."
 locale: "tr"
 canonicalId: "foundations/titan-vs-omnitron"
-canonicalSha256: "1447a22a3378a317"
+canonicalSha256: "a3a58e575a3462c3"
 ---
 
-# Titan mı, Omnitron mu? {#titan-vs-omnitron}
+# Titan ve Omnitron {#titan-vs-omnitron}
 
-Bunlar **iki ayrı katmandır**. Çoğu proje **yalnızca Titan'ı**
-kullanır — eksiksiz bir backend çatısıdır (framework). **Omnitron ise
-isteğe bağlıdır** — birden fazla Titan uygulamasını birlikte denetleyen,
-dağıtan ve işleten daha üst düzey bir platformdur.
+Bunlar **iki ayrı katmandır**. Çoğu proje **yalnızca Titan** kullanır — eksiksiz bir backend framework'üdür. **Omnitron isteğe bağlıdır** — birçok Titan uygulamasını birlikte denetleyen, dağıtan ve işleten daha üst düzey bir platformdur.
 
-Bu sayfa, neyi kurup neyi atlayacağınızı net biçimde bilebilmeniz
-için aradaki sınırı kesin olarak çizer.
+Bu sayfa sınırı net bir şekilde çizer; böylece neyi kurmanız ve neyi atlamanız gerektiğini bilirsiniz.
 
-## Bir bakışta {#at-a-glance}
+## İlk bakışta {#at-a-glance}
 
 ```mermaid
 flowchart TB
@@ -54,20 +50,17 @@ flowchart TB
 
 **Titan = çalışma zamanı (runtime).** Bir backend geliştirin, RPC sunun, çalıştırın.
 
-**Omnitron = operatör.** Birden fazla backend'i denetleyin; operatör
-arayüzü (UI) / CLI / ajan yüzeyi sağlayın.
+**Omnitron = operatör.** Birden fazla backend'i denetleyin; operatör arayüzü (UI) / CLI / ajan yüzeyi sağlayın.
 
 ## Tek başına Titan (Omnitron olmadan) {#titan-alone-no-omnitron}
 
-`@omnitron-dev/titan` **kendi başına yeterli bir backend çatısıdır**.
-Yalnızca Titan ve ihtiyacınız olan modüllerle eksiksiz bir prodüksiyon
-servisi geliştirebilirsiniz. Daemon yok, ek çalışma zamanı yok, operatör
-yüküne gerek yok — yalnızca bir Node süreci.
+`@omnitron-dev/titan`, **kendi kendine yeten bir backend framework'üdür**. Yalnızca Titan ve ihtiyacınız olan modüllerle eksiksiz bir üretim servisi oluşturabilirsiniz. Daemon yok, ek çalışma zamanı yok, operatör yükü yok — yalnızca bir Node süreci.
 
 ```typescript
 // my-app/src/main.ts — that's the whole entrypoint
 import { Application, Module, Service } from '@omnitron-dev/titan';
 import { Public } from '@omnitron-dev/titan/decorators';
+import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
 import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
 import { TitanAuthModule }     from '@omnitron-dev/titan-auth';
 
@@ -88,15 +81,18 @@ class UsersService {
 })
 class AppModule {}
 
-const app = await Application.create(AppModule, {
-  netron: { http: { port: 3000 } },
+const app = await Application.create(AppModule);
+app.netron!.registerTransport('http', () => new HttpTransport());
+app.netron!.registerTransportServer('http', {
+  name: 'api',
+  options: { host: '0.0.0.0', port: 3000 },
 });
 
 await app.start();
 process.on('SIGTERM', () => app.stop());
 ```
 
-Şu komutla çalıştırın:
+Şununla çalıştırın:
 
 ```bash
 node dist/main.js
@@ -104,108 +100,91 @@ node dist/main.js
 
 **Her şeye** sahip olursunuz:
 
-| Özellik | Kaynağı |
-| ------- | ------- |
+| Özellik | Nereden geliyor |
+| ------- | --------------- |
 | Dekoratör tabanlı DI | çekirdek Titan |
-| 4 aktarım türünün tamamıyla (HTTP/WS/TCP/Unix) **sunucu tarafı Netron RPC** | çekirdek Titan (alt yol dışa aktarımları: `titan/netron`, `titan/netron/transport/{http,websocket,tcp,unix}`) |
+| Tüm 4 aktarım katmanıyla (HTTP/WS/TCP/Unix) **sunucu tarafı Netron RPC** | çekirdek Titan (alt yol export'ları: `titan/netron`, `titan/netron/transport/{http,websocket,tcp,unix}`) |
 | Sunucu tarafı kimlik doğrulama ara katmanı (JWT, RLS bağlamı, hız sınırlama) | çekirdek Titan (`titan/netron/auth`, `titan/netron/transport/http/middleware`) |
-| Çoklu backend sunucu tarafı yönlendirme | çekirdek Titan (`titan/netron/multi-backend`) |
+| Çoklu backend sunucu tarafı yönlendirme (routing) | çekirdek Titan (`titan/netron/multi-backend`) |
 | Modül sistemi | çekirdek Titan |
 | Yaşam döngüsü kancaları (`onInit` / `onStart` / `onStop` / `onDestroy`) | çekirdek Titan |
-| Sorunsuz kapatma (graceful shutdown) | çekirdek Titan |
+| Kontrollü kapanma (graceful shutdown) | çekirdek Titan |
 | Doğrulama (validation) | çekirdek Titan + zod |
-| Ağ üzerinden tipli (typed) hatalar | çekirdek Titan |
+| Ağ üzerinden tipli hatalar | çekirdek Titan |
 | Yapılandırılmış günlükleme (structured logging) | `LoggerModule` (yerleşik) |
-| Şema ile doğrulanan yapılandırma | `ConfigModule` (yerleşik) |
+| Şema doğrulamalı yapılandırma | `ConfigModule` (yerleşik) |
 | JWT kimlik doğrulama + JWKS | `titan-auth` |
 | Veritabanı + RLS + migrasyonlar | `titan-database` |
-| Çok katmanlı önbellek | `titan-cache` |
+| Çok katmanlı önbellek (cache) | `titan-cache` |
 | Cron / aralık (interval) / zaman aşımları | `titan-scheduler` |
 | k8s için sağlık yoklamaları (health probes) | `titan-health` |
-| Dağıtık kilitler | `titan-lock` |
+| Dağıtık kilitler (distributed locks) | `titan-lock` |
 | Hız sınırlama (rate limiting) | `titan-ratelimit` |
-| Worker havuzları / süreç yönetimi | `titan-pm` |
+| İşçi havuzları (worker pools) / süreç yönetimi | `titan-pm` |
 | Metrik kayıt defteri, geçmiş ve isteğe bağlı metin dışa aktarımı | `titan-metrics` |
 | Bildirim kanalları ve genişletme sözleşmeleri | `titan-notifications` |
 | Servis keşfi (service discovery) | `titan-discovery` |
-| Süreç içi olay veri yolu (event bus) | `titan-events` |
-| Sekmeler arası tarayıcı kimlik doğrulaması | `netron-browser` + `AuthenticationClient` |
-| RPC için React kancaları (hooks) | `netron-react` |
+| Süreç içi olay veriyolu (in-process event bus) | `titan-events` |
+| Sekmeler arası tarayıcı kimlik doğrulama | `netron-browser` + `AuthenticationClient` |
+| RPC için React hook'ları | `netron-react` |
 | UI tasarım sistemi | `prism` |
 
-**Bu eksiksiz bir yığındır (stack).** Herhangi bir süreç
-denetleyicisi altında çalıştırın: PM2, systemd, Docker, Kubernetes,
-Fly, Railway, Render — Titan yalnızca bir Node sürecidir.
+**Bu eksiksiz bir yığındır (stack).** Herhangi bir süreç denetleyicisi altında çalıştırın: PM2, systemd, Docker, Kubernetes, Fly, Railway, Render — Titan yalnızca bir Node sürecidir.
 
-## Omnitron neler ekler? {#what-omnitron-adds}
+## Omnitron neler ekler {#what-omnitron-adds}
 
-`@omnitron-dev/omnitron`, **dahili olarak Titan'ı kullanan** (kendisi de
-bir Titan uygulamasıdır) ve **diğer Titan uygulamalarını denetleyen
-isteğe bağlı bir üst katman platformudur**.
+`@omnitron-dev/omnitron`, **dahili olarak Titan'ı kullanan** (kendisi de bir Titan uygulamasıdır) ve **diğer Titan uygulamalarını denetleyen** **isteğe bağlı daha üst düzey bir platformdur**.
 
-Titan'ın halihazırda sunduklarının **üzerine** şunları ekler:
+Titan'ın size halihazırda sunduklarının **üzerine** şunları ekler:
 
-| Yetenek | Ne işe yarar? |
-| ------- | ------------- |
-| **Denetim (Supervision)** | Yerleşik (resident) modda sahip (owner) uygulamaları yönetir, koruyucu (guardian) ise backend'i denetler. [Rol sınırları](../omnitron/architecture.md#component-map) |
-| **Çoklu uygulama yaşam döngüsü** | `omnitron up`, bildirimsel sıralamayla (`dependsOn`) bir Titan uygulamaları filosunu başlatır |
+| Yetenek | Ne yapar |
+| ------- | -------- |
+| **Denetim (Supervision)** | Yerleşik (resident) modda owner uygulamaları yönetir ve guardian backend'i denetler. [Rol sınırları](../omnitron/architecture.md#component-map) |
+| **Çoklu uygulama yaşam döngüsü** | `omnitron up`, bildirimsel sıralama (`dependsOn`) ile bir Titan uygulama filosunu başlatır |
 | **75'ten fazla CLI alt komutu** | Herhangi bir uygulama için `omnitron start/stop/restart/reload/logs/metrics/inspect/exec/scale/...` |
 | **Web konsolu (Omnitron Console)** | React + Vite + Prism arayüzü: panolar, günlükler, metrikler, izler (traces), filo görünümü, MCP — `http://localhost:9800` adresinde |
 | **20'den fazla yönetim RPC servisi** | `OmnitronDaemon`, `OmnitronAuth`, `OmnitronDeploy`, `OmnitronFleet`, `OmnitronSecrets`, `OmnitronBackups`, `OmnitronPipelines`, `OmnitronKubernetes`, `OmnitronLogs`, `OmnitronTraces`, `OmnitronHealth`, `OmnitronAlerts`, `OmnitronNodes`, ... |
-| **Bildirimsel altyapı** | Uygulama başına `omnitronConfig` Postgres/Redis/S3/özel daemon'ları tanımlar; uzlaştırıcı (reconciler) bunları Docker (geliştirme) veya bare-metal kancaları (prodüksiyon) üzerinden sağlar |
-| **Proje + Yığın (Stack) modeli** | Birçok proje × birçok ortam (dev/staging/prod) yan yana denetlenir |
-| **Küme (Cluster) modu** | Basitleştirilmiş Raft lider seçimi + durum replikasyonu ile çoklu düğüm (multi-node) |
+| **Bildirimsel altyapı** | Uygulama başına `omnitronConfig`, Postgres/Redis/S3/özel-daemon'ları bildirir; mutabakatçı (reconciler) Docker (geliştirme) veya bare-metal kancaları (üretim) üzerinden tedarik eder |
+| **Proje + Yığın (Stack) modeli** | Yan yana denetlenen çok sayıda proje × çok sayıda ortam (dev/staging/prod) |
+| **Küme (Cluster) modu** | Basitleştirilmiş Raft lider seçimi + durum çoğaltma (state replication) ile çoklu düğüm (multi-node) |
 | **Filo (Fleet)** | Uzak daemon envanteri + düğümler arası işlemler |
-| **Geliştirmede anlık yeniden yükleme (hot reload)** | Dosya izleyicisi, kaydetme sırasında uygulamaları yeniden derler ve başlatır |
-| **Uygulama bazlı günlük toplama** | Döndürme (rotation), saklama (retention), yapılandırılmış sorgulama — `omnitron logs api -f -g error -l warn` |
-| **Kalıcı durum (Persistent state)** | Seçilen bir sürüm ve yönetimsel durdurmalar daemon yeniden başlatıldığında da korunur. [Yığın yönetimi](../omnitron/cli.md#stack-management) |
-| **Şifreli gizli anahtar (secret) deposu** | Durağan veri (at-rest) şifrelemesiyle `omnitron secret set/get/list/delete` |
+| **Geliştirme ortamında sıcak yeniden yükleme (hot reload)** | Dosya izleyici kaydetme anında uygulamaları yeniden derler + yeniden başlatır |
+| **Uygulama bazında günlük toplama** | Döndürme (rotation), saklama (retention), yapılandırılmış sorgu — `omnitron logs api -f -g error -l warn` |
+| **Kalıcı durum (Persistent state)** | Seçilen bir sürüm (release) ve yönetimsel durdurmalar daemon yeniden başlatıldığında korunur. [Stack yönetimi](../omnitron/cli.md#stack-management) |
+| **Şifreli gizli anahtar (secret) deposu** | Durağan veri şifrelemesi (at-rest encryption) ile `omnitron secret set/get/list/delete` |
 | **Yedekleme servisi** | Yönetilen veritabanları için `omnitron backup create/restore` |
-| **Dağıtım (Deployment) iş akışları** | Kayıtlı bir yığın için [bir sürümü önizleyin ve doğrulayın](../deployment/index.md#preview-the-change) |
-| **CI/CD boru hatları (pipelines)** | Birinci sınıf boru hattı tanımı + yürütme |
+| **Dağıtım iş akışları** | Kayıtlı bir stack için [bir sürümü önizleyin ve doğrulayın](../deployment/index.md#preview-the-change) |
+| **CI/CD işlem hatları (pipelines)** | Birinci sınıf pipeline tanımı + çalıştırma |
 | **Kubernetes entegrasyonu** | Aynı CLI üzerinden `omnitron k8s pods/deploy scale` |
-| **Düğüm envanteri + sağlık monitörü** | SSH tabanlı sağlık kontrolleri, 90 günlük kesintisiz çalışma (uptime) çubukları |
-| **Yapay zeka ajanları için MCP sunucusu** | `omnitron kb mcp` ajanlara ~40 tipli araç sunar |
+| **Düğüm (Node) envanteri + sağlık izleyicisi** | SSH tabanlı sağlık kontrolleri, 90 günlük çalışma süresi (uptime) çubukları |
+| **Yapay zeka ajanları için MCP sunucusu** | `omnitron kb mcp`, ajanlara 62 tipli araç (51 daemon aracı + 11 KB aracı) sunar |
 | **Bilgi tabanı (Knowledge base)** | Kod tabanında hibrit tam metin + anlamsal (semantic) arama |
-| **API ağ geçidi (gateway)** | Lua bakım moduna sahip isteğe bağlı OpenResty ağ geçidi |
-| **Tor gizli servisleri** | Operatör yüzeyleri için isteğe bağlı `.onion` erişimi |
+| **API ağ geçidi (gateway)** | Lua bakım modu ile isteğe bağlı OpenResty ağ geçidi |
+| **Tor gizli servisleri** | Operatör yüzeyleri için isteğe bağlı `.onion` yayını |
 
-Bu "eklentili Titan" değildir — çalışma zamanı alt katmanı olarak
-Titan'ı *kullanan* ayrı bir platformdur.
+Bu "ekstraları olan Titan" değildir — çalışma zamanı alt katmanı olarak Titan'ı *kullanan* ayrı bir platformdur.
 
-## Omnitron'a ne zaman ihtiyacınız olur? {#when-you-need-omnitron}
+## Omnitron'a ne zaman ihtiyaç duyarsınız {#when-you-need-omnitron}
 
-Aşağıdakilerden **herhangi biri** geçerliyse Omnitron'a başvurun:
+Şunlardan **herhangi biri** geçerli olduğunda Omnitron'u tercih edin:
 
 - Birlikte başlatılacak, durdurulacak ve incelenecek **≥ 2 Titan uygulaması**.
-- **Çoklu ortam** — konteyner orkestrasyonu olmadan aynı sunucuda
-  dev / staging / prod yığınları.
-- **Çoklu düğüm filosu** — uygulamaları makineler arasında tek bir
-  operatör yüzeyinden koordine etmek.
+- **Çoklu ortam** — konteyner orkestrasyonu olmadan aynı ana makinede dev / staging / prod yığınları (stacks).
+- **Çoklu düğüm filosu** — makineler arasındaki uygulamaları tek bir operatör yüzeyinden koordine etme.
 - **Web konsolu** — yalnızca CLI değil, operasyonlar için bir kullanıcı arayüzü istiyorsanız.
-- **Bildirimsel altyapı** — `omnitronConfig: { database: true,
-  redis: true, s3: true }` yazıp altyapı tedarikini düşünmemek.
-- **Yapay zeka ajanı entegrasyonu** — ajanların platformu yönetmesi için
-  `omnitron kb mcp`.
-- **Operatör düzeyinde RBAC** — uygulamanızın kullanıcı kimlik
-  doğrulamasının üzerinde üç rol (viewer / operator / admin).
+- **Bildirimsel altyapı** — `omnitronConfig: { database: true, redis: true, s3: true }` yazıp kaynak sağlamayı (provisioning) unutmak istiyorsanız.
+- **Yapay zeka ajanı entegrasyonu** — ajanların platformu yönetmesi için `omnitron kb mcp`.
+- **Operatör düzeyinde RBAC** — uygulamanızın kullanıcı kimlik doğrulamasının üzerinde üç rol (viewer / operator / admin).
 
-## Ne zaman ihtiyacınız olmaz? {#when-you-dont}
+## Ne zaman ihtiyaç duymazsınız {#when-you-dont}
 
-Omnitron şu durumlar için **gereksiz derecede ağırdır (overkill)**:
+Omnitron şunlar için **gereksiz derecede kapsamlıdır (overkill)**:
 
-- Tek bir makinede çalışan **tek Titan uygulaması** — `node dist/main.js`
-  gayet yeterlidir.
-- **Halihazırda konteynerize edilmiş ortam** — denetleyiciniz Docker Compose /
-  Kubernetes / Fly ise Omnitron'un denetimi bunlarla çakışır. Titan
-  uygulamalarını doğrudan konteynerlerde çalıştırın.
-- **Uç (Edge) / sunucusuz (serverless)** — Cloudflare Workers, Deno Deploy,
-  AWS Lambda. Omnitron daemon'u Node + Unix soketleri varsayar;
-  bu çalışma zamanlarına uymaz.
-- **Tek amaçlı mikroservis** — tek ekip, tek servis, tek dağıtım.
-  Çatı yükü karşılığını vermez.
-- **Daha küçük projeler (≤ 2 uygulama, tek ekip)** — Titan + tercih
-  ettiğiniz süreç yöneticisi daha basittir.
+- Tek bir makinede çalışan **tek Titan uygulaması** — `node dist/main.js` yeterlidir.
+- **Halihazırda konteynerize edilmiş sistemler** — denetleyiciniz Docker Compose / Kubernetes / Fly ise, Omnitron'un denetimi bunlarla çakışır. Titan uygulamalarını doğrudan konteynerlerde çalıştırın.
+- **Edge / serverless** — Cloudflare Workers, Deno Deploy, AWS Lambda. Omnitron daemon'u Node + Unix soketleri varsayar; bu çalışma zamanlarına uymaz.
+- **Tek amaçlı mikroservis** — tek ekip, tek servis, tek dağıtım. Platform yükü karşılığını vermez.
+- **Küçük projeler (≤ 2 uygulama, tek ekip)** — Titan + tercih ettiğiniz süreç yöneticisi daha basittir.
 
 ## Geçiş yolları {#migration-paths}
 
@@ -217,10 +196,9 @@ pnpm add @omnitron-dev/titan
 node dist/main.js
 ```
 
-### Omnitron'u sonradan ekleyin {#add-omnitron-later}
+### Omnitron'u daha sonra ekleyin {#add-omnitron-later}
 
-Aynı Titan uygulaması Omnitron altında **hiçbir değişiklik yapılmadan çalışır**.
-Yalnızca ekosistem yapılandırmasını ekleyin:
+Aynı Titan uygulaması Omnitron altında **değişiklik yapılmadan çalışır**. Yalnızca ekosistem yapılandırmasını ekleyin:
 
 ```typescript
 // omnitron.config.ts (new file at repo root)
@@ -258,74 +236,67 @@ export default defineSystem({
 omnitron up                      # starts daemon + api
 ```
 
-Titan uygulamasının kaynak kodu — `@Service`, `@Module`, `@Public`,
-iş mantığı, modüller — **değişmez**. Aynı Netron uç noktaları çalışmaya
-devam eder; istemciler herhangi bir değişiklik olmadan çalışmayı sürdürür.
+Titan uygulamasının kaynak kodu — `@Service`, `@Module`, `@Public`, iş mantığı, modüller — **değişmez**. Aynı Netron uç noktaları çalışır; istemciler değişiklik gerektirmeden çalışmaya devam eder.
 
-### Omnitron'u sonradan çıkarın {#drop-omnitron-later}
+### Omnitron'u daha sonra çıkarın {#drop-omnitron-later}
 
-Ters yönde de aynı derecede kolaydır: `omnitron up` yerine `node
-dist/main.js` (orijinal `main.ts` tarzı başlatmayı kullanarak) veya
-konteyner orkestratörünüzü koyun. Titan çalışmaya devam eder.
+Ters yönde de aynı derecede kolaydır: `omnitron up` yerine `node dist/main.js` (orijinal `main.ts` tarzı başlatma kullanarak) veya konteyner orkestratörünüzü kullanın. Titan çalışmaya devam eder.
 
 ## Maliyet karşılaştırması {#cost-comparison}
 
-| Konu | Tek başına Titan | Titan + Omnitron |
-| ---- | ---------------- | ---------------- |
-| Çalışma zamanında paket (bundle) boyutu | Uygulama başına yerleşik ~5–15 MB | + daemon ~50 MB |
-| Başlatma (boot) süresi | Saniyeler (modüllere bağlı) | + daemon ~1–2 sn |
-| Operatör öğrenme eğrisi | Titan dokümanlarını okuyun | Titan + Omnitron CLI'ı okuyun |
+| Kriter | Tek başına Titan | Titan + Omnitron |
+| ------ | ---------------- | ---------------- |
+| Çalışma zamanında paket boyutu | Uygulama başına ~5–15 MB yerleşik bellek | + daemon ~50 MB |
+| Başlatma süresi | Saniyeler (modüllere bağlı) | + daemon ~1–2 sn |
+| Operatör öğrenme eğrisi | Titan dokümanlarını okuyun | Titan + Omnitron CLI dokümanlarını okuyun |
 | Operasyon yüzeyi | Süreç yöneticisi + DB/Redis barındırma | Daemon + operasyon arayüzü |
-| Geliştirme hot-reload | `tsx watch` / `nodemon` | `omnitron up` içinde yerleşik |
-| Günlük toplama | stdout → log shipper | Yerleşik halka arabellek (ring buffer) + döndürme |
+| Geliştirme sıcak yeniden yükleme (hot-reload) | `tsx watch` / `nodemon` | `omnitron up` içinde yerleşik |
+| Günlük toplama | stdout → günlük aktarıcı (log shipper) | Yerleşik halka arabellek (ring buffer) + döndürme |
 | Çoklu uygulama denetimi | Konteyner orkestratörünüz | Yerleşik |
 | Yapılandırma yönetimi | `omnitron.config.ts` gerekmez | `omnitron.config.ts` ekosistemi tanımlar |
 
-## Dokümantasyonun her biri için kapsadığı alanlar {#what-the-docs-cover-for-each}
+## Dokümantasyon her biri için neleri kapsıyor {#what-the-docs-cover-for-each}
 
 | Bölüm | Katman |
 | ----- | ------ |
 | [Titan'a genel bakış](../titan/overview.md) | Titan çekirdeği |
 | [Titan modülleri](../titan/modules) | Resmi modül paketleri — tümü Omnitron olmadan kullanılabilir |
-| [Ön yüz (Frontend) / Netron](../frontend/netron) | Tarayıcı tarafı; backend ister tek başına Titan olsun ister Omnitron tarafından denetlensin çalışır |
+| [Frontend / Netron](../frontend/netron) | Tarayıcı tarafı; backend ister tek başına Titan ister Omnitron tarafından denetleniyor olsun çalışır |
 | [Omnitron'a genel bakış](../omnitron/overview.md) | Omnitron'a özgü |
-| [Omnitron CLI](../omnitron/cli.md) | 75'ten fazla komut — yalnızca Omnitron kullanıyorsanız geçerlidir |
-| [Dağıtım kılavuzları](../deployment) | Her iki katman — tek başına Titan ve Omnitron tarafından denetlenen kurulum yolları |
-| [Öğretici (Tutorial)](../tutorial) | Titan ile inşa eder; son adım Docker ekler (Omnitron yoktur) |
+| [Omnitron CLI](../omnitron/cli.md) | 75'ten fazla komut — yalnızca Omnitron kullanıyorsanız ilgilidir |
+| [Dağıtım rehberleri](../deployment) | Her iki katman — tek başına Titan ve Omnitron tarafından denetlenen kurulum yolları |
+| [Eğitim (Tutorial)](../tutorial) | Titan ile geliştirir; son adım Docker ekler (Omnitron yok) |
 
 ## Gerçek sayılar {#real-numbers}
 
-Küçük bir proje (tek Titan uygulaması, tek Postgres, iki
-HTTP rotası):
+Küçük bir proje (bir Titan uygulaması, tek Postgres, iki HTTP rotası):
 
-| Kurulum | RAM | Başlatma süresi | Yapılandırma satır sayısı |
-| ------- | --- | --------------- | ------------------------- |
-| Tek başına Titan, `node dist/main.js` | ~80 MB | 1.5 sn | ~15 satır (`main.ts`) |
-| Titan + Omnitron daemon | ~130 MB (80 + 50 daemon) | 2.5 sn | + 20 satır (`omnitron.config.ts` + `bootstrap.ts`) |
+| Kurulum | RAM | Başlatma süresi | Yapılandırma satırları |
+| ------- | --- | --------------- | ---------------------- |
+| Tek başına Titan, `node dist/main.js` | ~80 MB | 1,5 sn | ~15 satır (`main.ts`) |
+| Titan + Omnitron daemon | ~130 MB (80 + 50 daemon) | 2,5 sn | + 20 satır (`omnitron.config.ts` + `bootstrap.ts`) |
 
-1 uygulama için oran kötüdür. 5 uygulama için: aynı daemon, her
-uygulamanın denetiminin ayrı ayrı tekrarlandığı 5 × 80 = 400 MB yerine
-toplam ~150 MB.
+1 uygulama için: oran kötüdür. 5 uygulama için: aynı daemon, her uygulamanın denetimi çoğaltılsaydı oluşacak 5 × 80 = 400 MB yerine toplam ~150 MB.
 
 ## Özet {#tldr}
 
-**Titan çatıdır (framework). Büyük ihtimalle ona ihtiyacınız vardır.**
+**Titan framework'tür. Muhtemelen ona ihtiyacınız var.**
 
-**Omnitron platformdur. İhtiyaç duyana kadar büyük ihtimalle ona ihtiyacınız yoktur.**
+**Omnitron platformdur. Muhtemelen ihtiyacınız yok — ta ki ihtiyacınız olana kadar.**
 
-| Elinizde ne var… | Kullanın |
-| ---------------- | -------- |
+| Elinizde şu varsa… | Kullanın |
+| ------------------ | -------- |
 | Tek bir Titan uygulaması | Tek başına Titan + süreç yöneticiniz |
-| Tek depoda (repo) 2–5 Titan uygulaması | Titan + (PM2 veya Docker Compose veya Omnitron) |
+| Tek bir repoda 2–5 Titan uygulaması | Titan + (PM2 veya Docker Compose veya Omnitron) |
 | Çoklu ortam / çoklu düğüm | Omnitron |
-| Operasyon arayüzü + CLI + ajanlar için MCP ihtiyacı | Omnitron |
-| Uç (Edge) / sunucusuz (serverless) | Tek başına Titan (Omnitron uymaz) |
-| Mümkün olan en büyük ölçek | Titan + Kubernetes (k8s içinde Omnitron isteğe bağlıdır) |
+| Operasyon arayüzü + CLI + ajanlar için MCP gereksinimi | Omnitron |
+| Edge / serverless | Tek başına Titan (Omnitron uymaz) |
+| Mümkün olan en büyük ölçek | Titan + Kubernetes (k8s içinde Omnitron isteğe bağlı) |
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
-- [Mimari](./architecture.md) — Titan'ın nasıl bir araya geldiği
+- [Mimari](./architecture.md) — Titan nasıl bir araya getirilir
 - [İlkeler](./principles.md) — her iki katmanın arkasındaki kurallar
 - [Karşılaştırma](../comparison.md) — tüm yığının alternatiflerle karşılaştırması
-- [Omnitron'a genel bakış](../omnitron/overview.md) — Omnitron kullanmaya karar verdiyseniz
-- [Dağıtım](../deployment) — her iki yöntemle de nasıl yayına alınacağı
+- [Omnitron'a genel bakış](../omnitron/overview.md) — Omnitron'u istediğinize karar verdiyseniz
+- [Dağıtım](../deployment) — her iki şekilde de nasıl yayınlanır

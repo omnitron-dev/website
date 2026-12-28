@@ -2,40 +2,40 @@
 sidebar_position: 1
 id: "pt-br/titan/di/overview"
 slug: "/pt-br/docs/titan/di/overview"
-title: "Injeção de Dependências"
-description: "Nexus — o contêiner de IoC que gerencia todos os objetos controlados pelo Titan."
+title: "Injeção de Dependência"
+description: "Nexus — o contêiner IoC que gerencia todos os objetos controlados pelo Titan."
 locale: "pt-br"
 canonicalId: "titan/di/overview"
-canonicalSha256: "6b9b3f56e80d89dc"
+canonicalSha256: "d4c36f631f53f358"
 ---
 
-# Injeção de Dependências {#dependency-injection}
+# Injeção de Dependência {#dependency-injection}
 
-O contêiner de DI é a fonte única de verdade para cada objeto em uma
-aplicação Titan. Ele se chama **Nexus** e é distribuído no
-subcaminho `@omnitron-dev/titan/nexus`.
+O contêiner de DI é a fonte única de verdade para todos os objetos em uma
+aplicação Titan. Ele se chama **Nexus** e é distribuído no subcaminho
+`@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { Container, createContainer } from '@omnitron-dev/titan/nexus';
 ```
 
-Esta página serve como guia inicial; o funcionamento detalhado está nas seções de referência.
+Esta página traz a visão geral; você encontra cada mecanismo descrito nas páginas de referência.
 
 ## O que um contêiner de DI faz {#what-a-di-container-does}
 
-Três tarefas:
+Três funções principais:
 
-1. **Registro** — você informa ao contêiner "este token mapeia para
+1. **Registro** — você informa ao contêiner: "este token corresponde a
    este provedor".
 2. **Resolução** — você solicita um token ao contêiner; ele constrói
    (ou retorna a instância em cache de) o que o provedor definir.
 3. **Ciclo de vida** — o contêiner decide quando uma instância construída
-   é reutilizada, mantida em escopo ou descartada.
+   é reutilizada, vinculada a um escopo ou descartada.
 
 Em uma aplicação Titan, você quase nunca chama `container.resolve` diretamente.
 Você declara uma classe com dependências no construtor; o contêiner
-percorre a assinatura do construtor, resolve cada dependência e
-as injeta.
+analisa a assinatura do construtor, resolve cada dependência e
+faz a injeção automaticamente.
 
 ```typescript
 @Service({ name: 'users' })
@@ -75,12 +75,12 @@ flowchart LR
 
 > Os módulos experimentais Service Mesh, Distributed Tracing e o depurador
 > DevTools foram removidos (`NEXUS_FEATURES.SERVICE_MESH`,
-> `DISTRIBUTED_TRACING` e `DEVTOOLS` são todos `false`). A exportação
-> do grafo de dependências e os observadores de ciclo de vida permanecem
-> como diagnósticos estáveis — consulte [DevTools](./devtools.md).
+> `DISTRIBUTED_TRACING` e `DEVTOOLS` são todos `false`). A exportação do
+> grafo de dependências e os observadores de ciclo de vida permanecem como
+> diagnósticos estáveis — consulte [DevTools](./devtools.md).
 
-- **Multi-tokens** — um único token pode conter múltiplos provedores
-  (`createMultiToken<T[]>('Validators')`).
+- **Multi-tokens** — um único token pode armazenar múltiplos provedores
+  (`createMultiToken<T>('Validators')`, resolvidos via `resolveAll` ou `@InjectAll`).
 - **Injeção contextual** — `ContextManager` + estratégias
   (`RoleBasedStrategy`, `EnvironmentStrategy`, `FeatureFlagStrategy`,
   `TenantStrategy`) resolvem diferentes provedores por requisição /
@@ -89,15 +89,15 @@ flowchart LR
   `LoggingMiddleware`, `RateLimitMiddleware`,
   `CircuitBreakerMiddleware`, `ValidationMiddleware`,
   `TransactionMiddleware` envolvem a própria resolução.
-- **Multiplataforma** — Node, Bun, Deno, navegador. Detecção de runtime
+- **Multiplataforma** — Node, Bun, Deno e navegador. Detecção de runtime
   via `Runtime`, `detectRuntime()`, `isBun()`, `isNode()`, `isDeno()`,
   `isBrowser()`.
-- **Ganchos de ciclo de vida** — `LifecycleManager`, `LifecycleEvent`,
+- **Hooks de ciclo de vida** — `LifecycleManager`, `LifecycleEvent`,
   `LifecycleObserver`, além de observadores integrados (`AuditObserver`,
   `MemoryObserver`, `PerformanceObserver`).
 
 Você não precisa aprender um novo modelo mental — o Nexus é "DI como você
-já conhece" —, mas as páginas mais aprofundadas cobrem as partes que vão
+já conhece" —, mas as páginas mais aprofundadas abordam os recursos que vão
 além do básico.
 
 ## Um exemplo completo {#a-complete-example}
@@ -143,16 +143,16 @@ users.list();
 ```
 
 Em uma aplicação Titan, você não escreve chamadas `container.register` —
-`@Module`, `@Service` e `@Injectable` se traduzem nos mesmos
-registros nos bastidores.
+`@Module`, `@Service` e `@Injectable` traduzem-se nos mesmos registros
+nos bastidores.
 
 ## O que o contêiner garante {#what-the-container-guarantees}
 
 | Garantia                                      | Explicação                                                     |
 | --------------------------------------------- | -------------------------------------------------------------- |
 | **Resolução topológica**                      | As dependências são construídas antes dos dependentes          |
-| **Detecção de ciclos**                        | Lança `CircularDependencyError` no momento da resolução        |
-| **Correção de escopo**                        | Um `Singleton` retorna sempre a mesma instância                |
+| **Detecção de ciclos**                        | Lança `CircularDependencyError` em tempo de resolução          |
+| **Consistência de escopo**                    | Um `Singleton` retorna sempre a mesma instância                |
 | **Descarte**                                  | `container.dispose()` executa a limpeza de ciclo de vida       |
 | **Segurança de tipos**                        | Os tokens são tipados; `resolve(LOGGER)` retorna `ILogger`     |
 | **Resolução assíncrona**                      | `resolveAsync<T>(token)` para provedores assíncronos           |
@@ -180,13 +180,13 @@ A hierarquia de erros do Nexus (`NexusError` → subclasses especializadas):
 
 ## Leia as páginas aprofundadas {#read-the-deep-pages}
 
-| Tópico                                            | Quando ler                                                |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| [Provedores](./providers.md)                      | Os tipos de provedor e quando usar cada um                |
-| [Escopos](./scopes.md)                            | Transient / Singleton / Scoped / Request                  |
-| [Tokens](./tokens.md)                             | Tokens de classe, símbolo, multi-, lazy, async e opcionais |
-| [Multi-injeção](./multi-injection.md)             | Padrões de plugin, cadeias de middleware                  |
-| [Injeção contextual](./contextual-injection.md)   | Por requisição / por tenant / por ambiente                |
-| [Middleware](./middleware.md)                     | Envolvendo a própria resolução                            |
-| [Dependências circulares](./circular-dependencies.md) | Diagnosticando e corrigindo ciclos                    |
-| [DevTools](./devtools.md)                         | Inspecionando o contêiner em tempo de execução            |
+| Tópico                                        | Quando ler                                                |
+| --------------------------------------------- | --------------------------------------------------------- |
+| [Provedores](./providers.md)                  | Os tipos de provedores e quando usar cada um              |
+| [Escopos](./scopes.md)                        | Transient / Singleton / Scoped / Request                  |
+| [Tokens](./tokens.md)                         | Tokens de classe, símbolo, multi-, lazy, async e opcionais |
+| [Injeção múltipla](./multi-injection.md)      | Padrões de plugin e cadeias de middleware                 |
+| [Injeção contextual](./contextual-injection.md) | Por requisição / por tenant / por ambiente              |
+| [Middleware](./middleware.md)                 | Como envolver a própria resolução                         |
+| [Dependências Circulares](./circular-dependencies.md) | Como diagnosticar e corrigir ciclos               |
+| [DevTools](./devtools.md)                     | Como inspecionar o contêiner em tempo de execução         |

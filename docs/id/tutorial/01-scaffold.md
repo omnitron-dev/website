@@ -6,7 +6,7 @@ title: "1. Kerangka Proyek"
 description: "Folder kosong → monorepo yang berfungsi → aplikasi Titan \"hello world\"."
 locale: "id"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Langkah 1 — Kerangka Proyek {#step-1-scaffold}
@@ -36,7 +36,7 @@ Edit `package.json` yang dihasilkan:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

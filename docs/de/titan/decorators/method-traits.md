@@ -3,95 +3,101 @@ sidebar_position: 3
 id: "de/titan/decorators/method-traits"
 slug: "/de/docs/titan/decorators/method-traits"
 title: "Methoden-Traits"
-description: "Kombination von Decorators auf einer einzelnen Methode – Reihenfolge, Semantik, gängige Stacks."
+description: "Dekoratoren auf einer einzelnen Methode kombinieren – Reihenfolge, Semantik, gängige Stacks."
 locale: "de"
 canonicalId: "titan/decorators/method-traits"
-canonicalSha256: "e02e7eb3644a17d1"
+canonicalSha256: "3d4bd23db5bdbc11"
 ---
 
 # Methoden-Traits {#method-traits}
 
-Ein „Methoden-Trait“ ist ein Querschnittsaspekt (Cross-Cutting Concern), der über einen Decorator angewendet wird.
-Die meisten Methoden haben einen oder keinen Trait; einige Methoden kombinieren mehrere.
+Ein „Methoden-Trait“ ist ein Querschnittsaspekt (Cross-Cutting Concern), der über einen Dekorator angewendet wird.
+Die meisten Methoden besitzen ein Trait oder gar keines; manche Methoden kombinieren mehrere davon.
 
-## Zwei Möglichkeiten, dasselbe auszudrücken {#two-ways-to-express-the-same-thing}
+## Zwei Wege, dasselbe auszudrücken {#two-ways-to-express-the-same-thing}
 
-`@Public(options)` akzeptiert dieselbe Konfiguration, die `@Auth`,
-`@RateLimit`, `@Cache` und `@Audit` einzeln festlegen. Beide Stile
-sind gleichwertig.
+`@Public(options)` akzeptiert dieselben Metadaten, die `@Auth`, `@RateLimit` und
+`@Cache` einzeln setzen (es gibt keinen `@Audit`-Dekorator; `audit` und
+`prefetch` existieren nur als Metadatenschlüssel innerhalb von `@Public(options)`).
 
-### Inline (einzelner Decorator): {#inline-single-decorator}
+> **Hinweis zur Runtime-Durchsetzung:** Netron setzt `@Auth` / `@Public({ auth })`,
+> `transports`, `readonly` und `holds` während des Dispatch durch. `@RateLimit`, `@Cache`,
+> `audit` und `prefetch` aus `@omnitron-dev/titan/decorators` speichern lediglich
+> Reflect-Metadaten – Netron erzwingt daraus **keine** Rate-Limits oder ein Response-Caching.
+> Setzen Sie Rate-Limits über `TransportRequestLimiter`, HTTP-Middleware
+> oder `@omnitron-dev/titan-ratelimit` durch und verwenden Sie `@omnitron-dev/titan-cache` für
+> gemeinsames Caching.
+
+### Inline (einzelner Dekorator): {#inline-single-decorator}
 
 ```typescript
 @Public({
-  auth:      { roles: ['admin'] },
-  rateLimit: { limit: 10, window: 60_000 },
-  cache:     { ttl: 30_000 },
+  auth:       { roles: ['admin'] },
+  transports: ['http', 'ws'],
 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-### Zusammengesetzt (gestapelte Decorators): {#composed-stacked-decorators}
+### Kombiniert (gestapelte Dekoratoren): {#composed-stacked-decorators}
+
+```typescript
+@Public({ transports: ['http', 'ws'] })
+@Auth({ roles: ['admin'] })
+async dangerousOp(input: Input) { /* … */ }
+```
+
+Wählen Sie einen Stil pro Projekt. Inline ist kompakter; die kombinierte Variante liest sich von oben nach unten
+und lässt sich leicht gruppieren.
+
+## Die Reihenfolgeregel (beim Kombinieren) {#the-order-rule-when-composing}
+
+Metadaten-Dekoratoren (`@Public`, `@Auth`, `@Validate`, `@RateLimit`, `@Cache`)
+rufen lediglich `Reflect.defineMetadata(...)` auf – eine Umordnung ändert **nicht**
+die Ausführungsreihenfolge zur Aufrufzeit, da diese durch die feste Request-Pipeline
+von Netron gesteuert wird (Transport-Zulassung → Authentifizierung/Autorisierung → Validierung →
+Methodenaufruf).
+
+Umhüllende Interceptoren (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`,
+`@Monitor`, `@Deprecated` und eigene `createMethodInterceptor`-Dekoratoren)
+ersetzen `descriptor.value`: TypeScript wendet Dekoratoren von unten nach oben an, sodass der
+äußerste Wrapper beim Eintritt in den Aufruf **zuerst** und bei der Rückkehr **zuletzt** ausgeführt wird.
 
 ```typescript
 @Public()
 @Auth({ roles: ['admin'] })
-@RateLimit({ limit: 10, window: 60_000 })
-@Cache({ ttl: 30_000 })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })                // wrapper: outermost enters first
+@Retry({ attempts: 2, delay: 100 })    // wrapper: runs inside Timeout
 async dangerousOp(input: Input) { /* … */ }
 ```
-
-Wählen Sie pro Projekt einen Stil. Inline ist kompakter; zusammengesetzt liest sich von oben nach unten
-und lässt sich leicht gruppieren.
-
-## Die Reihenfolgeregel (bei der Kombination) {#the-order-rule-when-composing}
-
-Decorators werden bei der Deklaration **von außen nach innen** ausgewertet; zur Aufrufzeit werden sie
-**von innen nach außen** ausgeführt.
-
-```typescript
-@Public()                                              //  ← outer, processes last
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, processes first
-async dangerousOp(input: Input) { /* … */ }
-```
-
-`@Validate` wird zuerst ausgeführt, dann `@RateLimit`, dann `@Auth`, und anschließend schließt `@Public`
-den Dispatch ab. Die Ausführungsreihenfolge zur Runtime ist entscheidend für Stacks wie
-„Validierung vor Rate-Limit“, damit fehlerhafte Anfragen kein Rate-Budget verbrauchen.
 
 ## Gängige Stacks {#common-stacks}
 
 ### Öffentlicher Lese-Endpunkt {#public-read-endpoint}
 
 ```typescript
-@Public({
-  cache:     { ttl: 30_000 },
-  rateLimit: { limit: 100, window: 60_000 },
-})
+@Public()
 @Validate({ input: IdSchema })
-async findById(id: string) { /* … */ }
+async findById(id: string) {
+  return this.cache.getOrSet(`user:${id}`, () => this.repo.findById(id), 30_000);
+}
 ```
-
-- Cache ganz außen – Cache-Treffer überspringen alles Weitere.
-- Rate-Limit vor der Validierung.
 
 ### Authentifizierter Schreib-Endpunkt {#authenticated-write-endpoint}
 
 ```typescript
 @Public({
-  auth:      { scopes: ['orders:write'] },
-  rateLimit: { limit: 10, window: 60_000 },
+  auth: { scopes: ['orders:write'] },
 })
 @Validate({ input: CreateOrderSchema })
 async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 ```
 
-- Das Rate-Limit gilt für *alle* Aufrufer (ob authentifiziert oder nicht).
-- Auth erzwingt einen Scope.
+- Setzen Sie Transport- bzw. Client-bezogene Rate-Budgets mit `TransportRequestLimiter` oder
+  `@omnitron-dev/titan-ratelimit` durch.
+- Auth erzwingt den erforderlichen Scope, bevor der Handler ausgeführt wird.
 
-### Endpunkt nur für Admins {#admin-only-endpoint}
+### Endpunkt nur für Administratoren {#admin-only-endpoint}
 
 ```typescript
 @Public({ auth: { roles: ['admin'] } })
@@ -99,7 +105,7 @@ async create(input: z.infer<typeof CreateOrderSchema>) { /* … */ }
 async resetDatabase(input: Input) { /* … */ }
 ```
 
-Kein Rate-Limit – Admin-Operationen erfolgen gezielt und selten.
+Kein Rate-Limit – Admin-Operationen erfolgen bewusst und selten.
 Kein Cache – Admin-Operationen sollten immer ausgeführt werden.
 
 ### Interne Methode (kein RPC) {#internal-method-not-rpc}
@@ -110,15 +116,15 @@ Kein Cache – Admin-Operationen sollten immer ausgeführt werden.
 async fetchFromUpstream(id: string) { /* … */ }
 ```
 
-Interne Methoden verwenden `@Retry`, `@Memoize`, `@Timeout` (aus
-`/decorators/utility.ts`) usw. – jedoch nicht `@Public`, `@Auth` oder
-`@RateLimit`, die nur am Netzwerkrand (Network Edge) sinnvoll sind.
+Interne Methoden verwenden `@Retry`, `@Retryable`, `@Memoize`, `@Timeout` (alle
+aus `@omnitron-dev/titan/decorators` exportiert) – nicht `@Public` oder `@Auth`,
+da diese an der RPC-Grenze greifen.
 
-## Lifecycle-Decorators kombinieren {#combining-lifecycle-decorators}
+## Lebenszyklus-Dekoratoren kombinieren {#combining-lifecycle-decorators}
 
-`@PostConstruct` und `@PreDestroy` markieren Methoden für Lifecycle-Phasen.
-Sie werden **nicht** mit Methoden-Traits gestapelt – die markierte Methode wird
-während des Lifecycles ausgeführt und nicht als Wrapper für einen regulären Aufruf.
+`@PostConstruct` und `@PreDestroy` markieren Methoden für Lebenszyklusphasen.
+Sie lassen sich **nicht** mit Methoden-Traits stapeln – die markierte Methode wird
+während des Lebenszyklus ausgeführt und nicht als Wrapper für einen regulären Aufruf.
 
 ```typescript
 // Wrong — @Memoize on a lifecycle hook.
@@ -127,8 +133,8 @@ während des Lifecycles ausgeführt und nicht als Wrapper für einen regulären 
 async warm() { /* … */ }
 ```
 
-Wenn Sie Memoisierung innerhalb von Lifecycle-Aufgaben benötigen, lagern Sie die memoisierte
-Hilfsmethode aus:
+Wenn Sie bei Lebenszyklus-Aufgaben Memoisierung benötigen, lagern Sie den memoisierten
+Helper aus:
 
 ```typescript
 @PostConstruct()
@@ -140,9 +146,9 @@ async warm() {
 private async loadDictionary() { /* … */ }
 ```
 
-## Benutzerdefinierte Traits über `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
+## Eigene Traits über `createMethodInterceptor` {#custom-traits-via-createmethodinterceptor}
 
-Wenn Sie einen Trait benötigen, den die integrierten Decorators nicht abdecken, schreiben Sie Ihren eigenen:
+Wenn Sie ein Trait benötigen, das von den integrierten nicht abgedeckt wird, schreiben Sie Ihr eigenes:
 
 ```typescript
 import { createMethodInterceptor } from '@omnitron-dev/titan/decorators';
@@ -170,43 +176,42 @@ Verwendung:
 async create(input: Input) { /* … */ }
 ```
 
-Benutzerdefinierte Interceptoren werden zusammen mit den integrierten von innen nach außen gestapelt.
+Eigene Interceptoren werden zusammen mit den integrierten von innen nach außen gestapelt.
 
 ## Klassenebene vs. Methodenebene {#class-level-vs-method-level}
 
-Viele Traits unterstützen auch die Anwendung auf Klassenebene – sie gelten dann für
-jede `@Public`-Methode der Klasse:
+`@Auth`, `@RateLimit` und `@Cache` sind **ausschließlich Methoden-Dekoratoren** – ihre
+Anwendung auf eine Klasse lässt die TypeScript-Kompilierung fehlschlagen und schreibt Metadaten, die Netrons
+Methoden-Reader niemals ausliest. Serviceweite Standardwerte gehören an `@Service(...)`
+(zum Beispiel `transports`) oder in Netron-Middleware, während die methodenbezogene
+Autorisierung direkt an jeder `@Public()`-Methode angebracht wird:
 
 ```typescript
-@Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                          // class-level
-@RateLimit({ limit: 100, window: 60_000 })               // class-level
+@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
 class OrdersService {
-  @Public() async list() { /* inherits class-level traits */ }
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* ... */ }
 
   @Public()
-  @Auth({ scopes: ['orders:write'] })                    // overrides class-level
-  async create(input: CreateInput) { /* … */ }
+  @Auth({ scopes: ['orders:write'] })
+  async create(input: CreateInput) { /* ... */ }
 }
 ```
 
-Decorators auf Methodenebene **überschreiben** die der Klassenebene für diese
-jeweilige Methode.
-
 ## Anti-Patterns {#anti-patterns}
 
-- **Cache außerhalb einer durch Auth geschützten Methode.** Cache-Treffer überspringen die Auth-Prüfung –
-  jeder, der den Cache aufwärmen kann, kann dessen Inhalt lesen. Platzieren Sie
-  `@Auth` außerhalb von `@Cache` oder cachen Sie pro Benutzer mit einem `keyGenerator`,
-  der die Benutzeridentität einschließt.
-- **Rate-Limit innerhalb von Auth.** Nicht authentifizierte Angreifer treffen Ihr Auth-Backend
-  mit voller Rate. Wenden Sie das Rate-Limit *vor* Auth an (oder wenden Sie es
-  auf Klassenebene an, sodass es alle Methoden abdeckt).
-- **Validierung nach dem Rate-Limit bei günstigen Endpunkten.** Fehlerhafte
-  Anfragen sollten abgelehnt werden, bevor sie Rate-Budget verbrauchen –
-  `@Validate` gehört nach innen (wird zuerst ausgeführt).
-- **Stapeln ähnlicher Decorators.** `@Cache` und `@Memoize` zusammen
-  cachen denselben Aufruf doppelt. Entscheiden Sie sich für einen – `@Cache` für gemeinsam genutztes Caching,
-  `@Memoize` für Caching pro Instanz.
+- **`@Auth` oder `@RateLimit` auf eine Klasse anwenden.** Beide sind reine
+  Methoden-Dekoratoren; platzieren Sie `@Auth` an jeder geschützten `@Public()`-Methode.
+- **Sich zur Durchsetzung auf reine Metadaten-Dekoratoren wie `@RateLimit` / `@Cache` verlassen.**
+  Keiner von beiden wird zur Runtime in Netron ausgeführt; verwenden Sie stattdessen `TransportRequestLimiter` /
+  `@omnitron-dev/titan-ratelimit` und `@omnitron-dev/titan-cache`.
+- **Annehmen, die Deklarationsreihenfolge der Dekoratoren ändere Netrons Pipeline.**
+  Metadaten-Dekoratoren (`@Public`, `@Auth`, `@Validate`) umhüllen die Methode nicht;
+  nur `createMethodInterceptor`-Wrapper werden anhand ihrer Reihenfolge gestapelt.
+- **Instanzbezogenes `@Memoize` über mehrere authentifizierte Principals hinweg teilen.**
+  `@Memoize` bildet den Schlüssel ausschließlich aus serialisierten Argumenten – verwenden Sie es niemals bei Methoden,
+  deren Ergebnisse je nach Identität des Aufrufers variieren, ohne den Principal in den
+  Schlüssel aufzunehmen.
 
-→ Zurück zu [Decorators](./index.md).
+→ Zurück zu [Dekoratoren](./index.md).

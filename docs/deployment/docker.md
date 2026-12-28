@@ -26,8 +26,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
       REDIS_URL:    redis://redis:6379
-      JWT_SECRET:   ${JWT_SECRET}
-      HOME:         /var/lib/omnitron   # daemon state → $HOME/.omnitron
+      JWT_SECRET:    ${JWT_SECRET}
+      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
@@ -136,12 +136,12 @@ RUN addgroup -S omni && adduser -S omni -G omni && \
     mkdir -p /var/lib/omnitron && chown -R omni:omni /var/lib/omnitron
 USER omni
 
-# Daemon state lives under $HOME/.omnitron — point HOME at the volume.
-ENV NODE_ENV=production HOME=/var/lib/omnitron
+# Point OMNITRON_HOME at the persistent volume (never repurpose login HOME).
+ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
-ENTRYPOINT ['/sbin/tini', '--']
-CMD ['pnpm', 'omnitron', 'up', '--foreground']
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["pnpm", "omnitron", "up", "--foreground"]
 ```
 
 Key choices:
@@ -155,10 +155,17 @@ Key choices:
 
 ## `.env` file {#env-file}
 
+Generate random secrets in your shell and write the literal values into `.env`
+(Docker Compose does **not** execute `$(...)` shell substitutions inside `.env`
+files — putting `$(openssl ...)` in `.env` would set the literal command string
+as your password):
+
 ```bash
-# .env (gitignored)
-DB_PASS=$(openssl rand -hex 32)
-JWT_SECRET=$(openssl rand -hex 48)
+# Run once in your shell to create a gitignored .env with real random values:
+umask 077
+printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
+  "$(openssl rand -hex 32)" \
+  "$(openssl rand -hex 48)" > .env
 ```
 
 `docker compose` auto-loads `.env` from the working directory.
@@ -173,7 +180,7 @@ Three persistent volumes:
 | ------ | ----- | ------- |
 | `pg-data` | `/var/lib/postgresql/data` | Postgres data |
 | `redis-data` | `/data` | Redis snapshots |
-| `omnitron-data` | `/var/lib/omnitron` | Daemon state (`$HOME/.omnitron`): SQLite state at `data/daemon-state.db`, secrets, logs |
+| `omnitron-data` | `/var/lib/omnitron` | Daemon state (`OMNITRON_HOME`): SQLite state at `data/daemon-state.db`, secrets, logs |
 
 **Back up `pg-data` regularly** — that's the only volume whose
 loss is catastrophic. The rest can be reconstructed.

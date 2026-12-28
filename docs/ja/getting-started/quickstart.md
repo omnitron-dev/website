@@ -6,7 +6,7 @@ title: "クイックスタート"
 description: "Titan サービスをコンパイルし、HTTP トランスポートをバインドして、型付きクライアントから呼び出します。"
 locale: "ja"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "de6ed0de276dcccf"
+canonicalSha256: "2ddf881942ec0c82"
 ---
 
 # 最初のサービス {#your-first-service}
@@ -20,7 +20,7 @@ canonicalSha256: "de6ed0de276dcccf"
 ## 呼び出しの仕組み {#inside-the-call}
 
 クライアントは `/netron/invoke` に `POST` を送信します。以下の呼び出しはどちらも同じサーバーに到達しました。
-バージョンを切り替えて、SDK 0.4.41 で記録された応答を比較してみてください。このページからご自身のマシンへリクエストが送信されることはありません。
+バージョンを切り替えて、SDK 0.4.42 で記録された応答を比較してみてください。このページからご自身のマシンへリクエストが送信されることはありません。
 
 <RequestTrace hydrate="visible" locale="ja" />
 

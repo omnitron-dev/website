@@ -34,7 +34,7 @@ client attaches the token to every request and the built-in
 `auth-error-handler` middleware refreshes + retries on 401:
 
 ```typescript
-import { HttpClient } from '@omnitron-dev/netron-browser';
+import { HttpClient, MiddlewareStage } from '@omnitron-dev/netron-browser';
 import { AuthenticationClient, LocalTokenStorage } from '@omnitron-dev/netron-browser';
 import { createAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
 
@@ -49,11 +49,15 @@ const auth = new AuthenticationClient({
 
 const client = new HttpClient({ url: 'https://api.example.com', auth });
 
-// Refresh-then-retry on 401 (and surface 403 / 429):
-client.use(createAuthErrorMiddleware({
-  authClient:        auth,
-  onSessionExpired:  () => location.assign('/sign-in?reason=expired'),
-}));
+// Refresh-then-retry on 401 (and surface 403 / 429) — must run in ERROR stage:
+client.use(
+  createAuthErrorMiddleware({
+    authClient:        auth,
+    onSessionExpired:  () => location.assign('/sign-in?reason=expired'),
+  }),
+  undefined,
+  MiddlewareStage.ERROR,
+);
 
 // On sign-in success (an AuthResult from your authenticate call):
 auth.setAuth(result);
@@ -156,7 +160,8 @@ interface AuthContext {
 `metadata.accessToken` and the refresh token from
 `metadata.refreshToken`, and uses `context.token.expiresAt` for
 proactive refresh. For a bare token (no full result) use
-`setToken(token, context?)`.
+`setToken(token, context?)`; calling `setToken` drops any prior refresh token
+and rotates `sessionId` when the user or opaque token changes.
 
 ## Auto-refresh flow {#auto-refresh-flow}
 
@@ -189,11 +194,43 @@ Proactive (`autoRefresh` + `refreshThreshold`) covers clock skew
 and slow networks; the reactive `auth-error-handler` middleware
 covers a refresh that fired mid-request.
 
-### Concurrent-request deduplication {#concurrent-request-deduplication}
+### Concurrent-request deduplication and session isolation {#concurrent-request-deduplication}
 
-`refreshToken()` coalesces concurrent calls via a single shared
-`refreshPromise` — multiple requests that 401 simultaneously
-share one refresh call rather than all hitting the endpoint.
+`refreshToken()` coalesces concurrent calls only when they share the **same
+refresh token**. If logout, session replacement (`setAuth` / `clearAuth`), or a
+token change happens while a refresh is in flight, `AuthenticationClient` aborts
+the superseded `fetch` and resolves callers of the old refresh with
+`{ success: false, error: 'Token refresh superseded' }`.
+
+Each session transition increments `auth.getSessionRevision()` (ordinary
+same-user refreshes keep the revision stable). `HttpClient`, `WebSocketClient`,
+and `createAuthErrorMiddleware` capture `auth:revision` before dispatching a
+request: if the session changes before send, the call aborts with an
+`AbortError` (`'Session changed'`), and a stale `401` from a previous session
+never clears or retries into a newer session.
+
+### Watching auth scope changes (`watchAuthScope`) {#watching-auth-scope-changes}
+
+Use `watchAuthScope(auth, onChange)` (exported from
+`@omnitron-dev/netron-browser`) to clear application or cache state when the
+effective identity or grant scope changes without resetting on routine same-scope
+token refreshes:
+
+```typescript
+import { AuthenticationClient, watchAuthScope } from '@omnitron-dev/netron-browser';
+
+const auth = new AuthenticationClient();
+const stopWatching = watchAuthScope(auth, () => {
+  // Runs when sessionId, userId, roles, permissions, scopes, token
+  // type/issuer/audience change, or when tokens are opaque / carry metadata
+});
+```
+
+`watchAuthScope` subscribes to `'authenticated'`, `'unauthenticated'`, and
+`'cross-tab-sync'`, compares `[sessionId, userId, roles, permissions, scopes,
+token.type, token.issuer, token.audience]`, and conservatively triggers on
+opaque tokens (missing `sessionId` or `userId`) or non-empty `context.metadata`.
+`NetronReactClient` and `MultiBackendClient` wire `watchAuthScope` automatically.
 
 ## Cross-tab sync {#cross-tab-sync}
 
@@ -220,8 +257,10 @@ sequenceDiagram
 ```
 
 (`enableCrossTabSync()` / `disableCrossTabSync()` toggle it at
-runtime.) Cross-tab auth sync uses `storage` events; the separate
-multi-tab WebSocket leader-election feature is unrelated.
+runtime.) On a cross-tab sync event, the receiving tab resets its local state to
+unauthenticated before restoring from storage and resets the inactivity timer.
+Cross-tab auth sync uses `storage` events; the separate multi-tab WebSocket
+leader-election feature is unrelated.
 
 ## Inactivity timeout {#inactivity-timeout}
 
@@ -369,11 +408,12 @@ result the same way regardless of method.
 ## Programmatic token access (advanced) {#programmatic-token-access-advanced}
 
 ```typescript
-const token   = auth.getToken();              // string | undefined (synchronous)
-const isAuth  = auth.isAuthenticated();
-const context = auth.getContext();            // AuthContext | undefined (userId, roles, …)
-const session = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
-const headers = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const token    = auth.getToken();              // string | undefined (synchronous)
+const isAuth   = auth.isAuthenticated();
+const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
+const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
+const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
+const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
 ```
 
 Useful for direct `fetch` calls outside the RPC client (file
@@ -392,7 +432,7 @@ new AuthenticationClient({
     endpoint:  '/auth/refresh',
     method:    'POST',
     headers:   { 'X-CSRF-Token': readCsrfCookie() },
-    buildBody: (refreshToken) => JSON.stringify({ refreshToken }),
+    buildBody: (refreshToken) => ({ refreshToken }), // plain object; AuthenticationClient serializes to JSON
   },
 });
 ```

@@ -3,28 +3,30 @@ sidebar_position: 1
 id: "vi/titan/decorators/index"
 slug: "/vi/docs/titan/decorators"
 title: "Các Decorator"
-description: "Tất cả các decorator được Titan cung cấp — chức năng, thời điểm sử dụng và đường dẫn import tương ứng."
+description: "Tất cả các decorator đi kèm với Titan — công dụng, thời điểm sử dụng và đường dẫn import."
 locale: "vi"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "f3f8f07f288bd5f0"
+canonicalSha256: "238700796648601c"
 ---
 
 # Các Decorator {#decorators}
 
-Các decorator của Titan được cung cấp từ hai đường dẫn:
+Các decorator của Titan đến từ hai nguồn:
 
-| Đường dẫn import                       | Phạm vi                                                     |
+| Đường dẫn import                       | Phạm vi cung cấp                                            |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Bộ cốt lõi: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Bộ đầy đủ: tất cả các decorator trên cộng thêm `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `contract`, `Timeout`, `Retryable`, `Log`, `Monitor` |
+| `@omnitron-dev/titan/decorators`       | Bộ đầy đủ: toàn bộ các decorator ở trên cùng với `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, và các helper tạo decorator tùy chỉnh (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions`) |
 
-Trong code hằng ngày, hãy import bộ cốt lõi từ entry point chính. Chỉ sử dụng subpath `/decorators` khi bạn cần các decorator mở rộng.
+Với mã nguồn hàng ngày, hãy import bộ cốt lõi từ entry chính. Chỉ dùng
+subpath `/decorators` khi bạn cần các tiện ích bổ sung.
 
-## Cấp lớp (Class-level) {#class-level}
+## Cấp lớp {#class-level}
 
 ### `@Module(options)` {#moduleoptions}
 
-Đánh dấu một lớp là module. Nếu không có decorator này, lớp sẽ không được registry của module nhận diện.
+Đánh dấu một lớp là module. Nếu thiếu decorator này, lớp sẽ không được
+module registry nhận diện.
 
 ```typescript
 @Module({
@@ -39,7 +41,8 @@ export class UsersModule {}
 
 ### `@Injectable(options?)` {#injectableoptions}
 
-Đánh dấu một lớp có thể được resolve thông qua DI. Container có thể khởi tạo nó; các tham số trong constructor của lớp sẽ được resolve như các dependency.
+Đánh dấu một lớp có thể được resolve bởi DI. Container có thể khởi tạo lớp này;
+các tham số constructor của nó sẽ được resolve như các dependency.
 
 ```typescript
 @Injectable()
@@ -48,9 +51,10 @@ export class UsersRepository {
 }
 ```
 
-`@Service` đã bao hàm `@Injectable()`. Hãy dùng `@Injectable()` cho các lớp hỗ trợ không phải service (như repository, mapper, tiện ích nội bộ).
+`@Service` đã bao hàm sẵn `@Injectable()`. Hãy dùng `@Injectable()` cho
+các helper không phải service (repository, mapper, tiện ích nội bộ).
 
-→ [Các Provider](../di/providers.md)
+→ [Providers](../di/providers.md)
 
 ### `@Service(options?)` {#serviceoptions}
 
@@ -69,18 +73,25 @@ class UsersService {}
 @Service('users')
 class UsersService {}
 
+// Shared ServiceDescriptor form (from @omnitron-dev/netron-protocol)
+@Service(UsersDescriptor)
+class UsersService {}
+
 // Defaults — derived from class name
 @Service()
 class UsersService {}
 ```
 
-Định danh đầy đủ có dạng `name@version`. Phần tên phải khớp với biểu thức `/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` — chỉ bao gồm chữ cái Latinh, chữ số và dấu chấm (dấu chấm dùng để phân tách namespace). Nếu cung cấp phiên bản, phiên bản đó phải là chuỗi semver hợp lệ.
+Định danh đầy đủ có dạng `name@version`. Giá trị `name` phải khớp với
+`/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` — chỉ gồm chữ cái Latinh, chữ số và
+dấu chấm (dấu chấm dùng để phân tách namespace). Giá trị `version` phải là
+semver hợp lệ nếu được cung cấp.
 
-`@Service` đã bao hàm `@Injectable()`.
+`@Service` đã bao hàm sẵn `@Injectable()`.
 
-→ [Các Netron Service](../netron/services.md)
+→ [Netron Services](../netron/services.md)
 
-### Các viết tắt cho Scope {#scope-shorthands}
+### Các cú pháp viết tắt cho Scope {#scope-shorthands}
 
 ```typescript
 import { Singleton, Transient, Scoped, Request } from '@omnitron-dev/titan/decorators';
@@ -95,13 +106,15 @@ class RequestBuilder {}
 class RequestContext {}
 ```
 
-`Singleton` và `Transient` cũng được re-export từ entry point chính; `Scoped` và `Request` nằm trong `/decorators`.
+`Singleton` và `Transient` cũng được re-export từ entry chính;
+`Scoped` và `Request` nằm trong `/decorators`.
 
-→ [Các Scope](../di/scopes.md)
+→ [Scopes](../di/scopes.md)
 
 ### `@Global()` {#global}
 
-Đánh dấu một module là toàn cục — các thành phần mà nó export sẽ khả dụng cho mọi module trong ứng dụng mà không cần import tường minh.
+Đánh dấu một module là toàn cục (global) — các thành phần được export của nó sẽ khả dụng
+với mọi module trong ứng dụng mà không cần import tường minh.
 
 ```typescript
 @Global()
@@ -112,13 +125,24 @@ class RequestContext {}
 class LoggerModule {}
 ```
 
-Hãy sử dụng một cách tiết chế. Chỉ dành riêng cho hạ tầng của framework.
+Chỉ dùng khi thật sự cần thiết. Chủ yếu dành cho hạ tầng của framework.
 
 ## Cấp phương thức — RPC {#method-level--rpc}
 
 ### `@Public(options?)` {#publicoptions}
 
-Công khai một phương thức (hoặc thuộc tính) qua Netron. Đối tượng options có thể chứa cấu hình `auth`, `rateLimit`, `cache`, `audit`, `prefetch`, `transports`, `readonly`. Các phương thức không có `@Public` vẫn khả dụng trong nội bộ tiến trình nhưng không thể gọi qua RPC.
+Công khai một phương thức (hoặc thuộc tính) qua Netron. Đối tượng options có thể
+chứa `auth`, `transports`, `readonly`, `holds`, và các slot chỉ lưu metadata
+(`rateLimit`, `cache`, `audit`, `prefetch`). Các phương thức không có `@Public` vẫn
+hiển thị trong tiến trình nhưng không thể gọi qua RPC.
+
+> **Các trường được thực thi so với các trường chỉ lưu metadata:** Ở runtime, Netron thực thi `auth`,
+> `transports`, `readonly`, và `holds` (`holds: true` loại trừ thời gian chờ long-poll
+> khỏi cửa sổ đo độ trễ HTTP). Các trường `rateLimit`, `cache`, `audit`, và
+> `prefetch` chỉ ghi lại Reflect metadata — Titan/Netron **không** tự động
+> thực thi giới hạn tần suất (rate limiting), caching phản hồi, auditing, hay prefetching từ các
+> trường này. Hãy sử dụng `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`,
+> `@omnitron-dev/titan-cache`, hoặc middleware của Netron khi bạn cần thực thi ở runtime.
 
 ```typescript
 @Service('users@1.0.0')
@@ -127,12 +151,11 @@ class UsersService {
   @Public()
   async findById(id: string) { /* … */ }
 
-  // Inline configuration of everything @Public knows about.
+  // Enforced RPC options:
   @Public({
-    auth:      { roles: ['admin'] },
-    rateLimit: { limit: 100, window: 60_000 },
-    cache:     { ttl: 30_000 },
+    auth:       { roles: ['admin'] },
     transports: ['ws', 'tcp'],
+    holds:      false,
   })
   async heavyMethod(query: string) { /* … */ }
 
@@ -140,14 +163,22 @@ class UsersService {
 }
 ```
 
-`@Public` hoạt động theo cơ chế **chọn tham gia (opt-in)**. Mặc định là nội bộ — các phương thức hoạt động bình thường bên trong tiến trình không nên âm thầm trở thành có thể gọi qua RPC nếu không có quyết định rõ ràng.
+`@Public` mang tính chất **tự nguyện đăng ký (opt-in)**. Mặc định là nội bộ — các phương thức
+chỉ dùng trong nội bộ tiến trình không nên âm thầm trở thành phương thức có thể gọi qua RPC
+nếu không có quyết định rõ ràng.
 
-Danh sách `transports` của một thành viên sẽ thu hẹp danh sách của chính service đó; nó không thể mở rộng thêm. Nếu bỏ qua nghĩa là không giới hạn và `[]` sẽ từ chối mọi transport từ xa. Quy tắc tương tự áp dụng cho cả phương thức lẫn thuộc tính, cả transport HTTP lẫn persistent. Xem [ranh giới transport](../netron/transports.md#configuring-transports).
-`@Public({ transports: [...] })` và một `@Auth(...)` tách biệt có thể kết hợp theo bất kỳ thứ tự decorator nào; các tùy chọn transport không bao giờ xóa bỏ yêu cầu phân quyền.
+Danh sách `transports` của một thành viên sẽ thu hẹp danh sách của chính service; nó không thể mở rộng
+thêm. Nếu bỏ qua nghĩa là không giới hạn và `[]` sẽ từ chối mọi transport từ xa. Quy tắc tương tự
+áp dụng cho cả phương thức lẫn thuộc tính, cả HTTP và persistent transport. Xem
+[ranh giới transport](../netron/transports.md#configuring-transports).
+`@Public({ transports: [...] })` và một `@Auth(...)` tách biệt có thể kết hợp với nhau theo bất kỳ
+thứ tự decorator nào; các tùy chọn transport không bao giờ xóa bỏ các yêu cầu xác thực/phân quyền.
 
 ### `@Auth(config)` {#authconfig}
 
-Cấu hình xác thực và phân quyền cho một phương thức. Sử dụng cùng với `@Public()` để tách biệt rạch ròi các mối quan tâm. Cấu trúc của `AuthConfig`:
+Cấu hình xác thực và phân quyền cho một phương thức. Sử dụng
+cùng với `@Public()` để tách biệt trách nhiệm rõ ràng hơn. Cấu trúc
+của `AuthConfig`:
 
 ```typescript
 @Public()
@@ -163,58 +194,67 @@ Cấu hình xác thực và phân quyền cho một phương thức. Sử dụng
 async findById(id: string) { /* … */ }
 ```
 
-Policy framework (xem `BuiltInPolicies` trong `@omnitron-dev/titan/netron/auth`) cung cấp các policy tái sử dụng được như `requireRole`, `requireAnyRole`, `requireAllRoles`, `requirePermission` và các hàm tương tự.
+Policy framework (xem `BuiltInPolicies` trong
+`@omnitron-dev/titan/netron/auth`) cung cấp sẵn các hàm tái sử dụng như
+`requireRole`, `requireAnyRole`, `requireAllRoles`,
+`requirePermission`, và các policy tương tự.
 
 → [Xác thực Netron](../netron/authentication.md)
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-Cấu hình giới hạn tốc độ (rate limiting). Cấu trúc cơ bản:
-
-```typescript
-@Public()
-@RateLimit({ limit: 100, window: 60_000 })   // 100 requests per minute
-async searchDocuments(query: string) { /* … */ }
-```
-
-Cấu trúc nâng cao (dựa theo tier):
+Ghi lại Reflect rate-limit metadata (`method:rateLimit`) trên một phương thức bằng
+`RateLimitConfig` từ `@omnitron-dev/titan/netron/auth`:
 
 ```typescript
 @Public()
 @RateLimit({
-  defaultTier: { name: 'free',    limit: 10,  burst: 20  },
-  tiers:       { premium:        { limit: 100, burst: 150 } },
-  window:      60_000,
+  defaultTier: { name: 'free', limit: 10, burst: 20 },
+  tiers: {
+    premium: { name: 'premium', limit: 100, burst: 150 },
+  },
+  window: 60_000,
 })
 async searchDocuments(query: string) { /* … */ }
 ```
 
-Định nghĩa `RateLimitConfig` thực tế nằm trong `@omnitron-dev/titan/netron/auth/rate-limiter.ts`.
+`RateLimitConfig` không có thuộc tính `limit` ở cấp cao nhất — giới hạn được cấu hình thông qua
+`defaultTier` và `tiers` (mỗi `RateLimitTier` yêu cầu `name: string`).
 
-Decorator này GHI LẠI giới hạn: nó ghi metadata để tầng phân quyền của Netron đọc. Một decorator thứ hai cùng tên, được export từ `@omnitron-dev/titan-ratelimit`, sẽ BỌC (wrap) phương thức và tự thực thi việc giới hạn. Chúng được phân biệt bằng đường dẫn import và các tùy chọn — bên này dùng `window`, bên kia dùng `windowMs` — nên một stack trộn lẫn cả hai vẫn biên dịch được nhưng sẽ hoạt động khác với những gì code thể hiện.
+> **Chỉ lưu metadata:** `@RateLimit` từ `@omnitron-dev/titan/decorators` chỉ
+> gắn Reflect metadata; Netron **không** tự động thực thi nó trong quá trình
+> điều phối (dispatch). Để thực thi giới hạn tần suất ở runtime, hãy dùng `TransportRequestLimiter` trên
+> transport, middleware rate-limit HTTP của Netron, hoặc decorator bọc `@RateLimit`
+> được export từ `@omnitron-dev/titan-ratelimit` (nhận `windowMs`
+> thay vì `window`).
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-Lưu cache kết quả của phương thức. Cấu trúc:
+Ghi lại Reflect cache metadata (`method:cache`) trên một phương thức:
 
 ```typescript
 @Public()
 @Cache({
   ttl:          30_000,                          // ms
-  keyGenerator: (args) => `user:${args[0]}`,     // optional; default uses args hash
-  invalidateOn: ['user:updated'],                // events that bust this cache
+  keyGenerator: (args) => `user:${args[0]}`,     // optional
+  invalidateOn: ['user:updated'],                // optional
   maxSize:      1_000,
 })
 async findById(id: string) { /* … */ }
 ```
 
+> **Chỉ lưu metadata:** `@Cache` từ `@omnitron-dev/titan/decorators` **không**
+> bọc hoặc cache bản thân lời gọi phương thức — nó chỉ lưu metadata cho các
+> interceptor hoặc công cụ tùy chỉnh. Để caching thực sự, hãy inject `CacheService` từ
+> `@omnitron-dev/titan-cache` hoặc dùng `@Memoize()` để memoise trong bộ nhớ theo từng instance.
+
 → [titan-cache](../modules/cache.mdx)
 
 ### `@Validate({ input, output })` và `@Contract(contract)` {#validateschema-options-and-contractcontract}
 
-Kiểm tra tính hợp lệ của dữ liệu đầu vào (và tùy chọn cả đầu ra) dựa trên các Zod schema.
+Xác thực dữ liệu đầu vào (và tùy chọn cả đầu ra) dựa trên các Zod schema.
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -236,17 +276,23 @@ async createAlt(input: z.infer<typeof CreateUserSchema>) { /* … */ }
 async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
-`@Validate` là một decorator ở cấp **phương thức**. Nó nhận vào một đối tượng options `MethodContract` (`{ input?, output?, errors?, stream?, options? }`) chứa các Zod schema — không phải một schema đơn lẻ, và cũng không phải decorator cấp tham số.
+`@Validate` là một decorator cấp **phương thức**. Nó nhận vào đối tượng tùy chọn `MethodContract`
+(`{ input?, output?, errors?, stream?, options? }`)
+gồm các Zod schema — không phải một schema đơn lẻ, và không phải decorator cấp tham số.
 
-Các decorator kiểm tra hợp lệ khác: `ValidateInput`, `ValidateOutput`, `NoValidation`, `Contracts` (cấp lớp), `contract` (builder).
+Các export validation khác từ `@omnitron-dev/titan/decorators`: `ValidateInput`,
+`ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`
+(decorator cấp lớp), `contract` (builder), và `Contracts` (namespace chứa các
+mẫu contract như `Contracts.crud(...)`).
 
-→ [Kiểm tra tính hợp lệ (Validation)](../validation/overview.md)
+→ [Validation](../validation/overview.md)
 
 ## Cấp phương thức — tiện ích {#method-level--utilities}
 
 ### `@Memoize()` {#memoize}
 
-Lưu trữ tạm kết quả phương thức theo từng instance, sử dụng khóa là chuỗi `JSON.stringify` của các đối số. Chỉ lưu trong bộ nhớ; tồn tại cùng vòng đời của instance.
+Memoisation kết quả phương thức theo từng instance, sử dụng khóa là `JSON.stringify`
+của các tham số. Chỉ lưu trong bộ nhớ; tồn tại cùng vòng đời với instance.
 
 ```typescript
 @Memoize()
@@ -255,18 +301,24 @@ private computeHash(input: string) { /* … */ }
 
 ### `@Retry({ attempts?, delay? })` {#retry-attempts-delay-}
 
-Thử lại phương thức khi gặp lỗi với khoảng thời gian chờ **cố định** giữa các lần thử. `attempts` mặc định là 3, `delay` mặc định là 1000 ms.
+Thử lại phương thức khi thất bại với khoảng trễ **cố định** giữa các
+lần thử. `attempts` mặc định là 3, `delay` mặc định là 1000 ms.
 
 ```typescript
 @Retry({ attempts: 3, delay: 200 })
 async fetchUpstream() { /* … */ }
 ```
 
-Để sử dụng exponential backoff và cơ chế quyết định dựa trên bộ phân loại lỗi, hãy dùng hàm hỗ trợ `computeBackoff` trong `@omnitron-dev/titan/utils` cùng với vòng lặp retry của riêng bạn. Xem [Khả năng phục hồi / Retry](../resilience/retry.md).
+Để dùng exponential backoff và lọc theo điều kiện (predicate) trực tiếp dưới dạng decorator, hãy dùng
+`@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` từ
+`@omnitron-dev/titan/decorators`, hoặc kết hợp `computeBackoff` từ
+`@omnitron-dev/titan/utils` với vòng lặp retry của riêng bạn. Xem
+[Phục hồi / Thử lại](../resilience/retry.md).
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-Đánh dấu phương thức là đã lỗi thời (deprecated). Chỉ mang tính chất metadata; framework không tự ghi log cảnh báo.
+Đánh dấu phương thức là đã lỗi thời (deprecated) và **ghi log cảnh báo ở mỗi lần gọi** (thông qua
+`logger` / `_logger` / `log` của instance, hoặc dùng console warning dự phòng).
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -275,13 +327,17 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`, `@Retryable(...)`, `@Log({...})`, `@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-Các interceptor tiện ích bổ sung trong `@omnitron-dev/titan/decorators/utility.ts`. Ít được sử dụng hơn; hãy xem mã nguồn để biết chữ ký (signature) hiện tại.
+Các interceptor tiện ích bổ sung ở cấp phương thức (cùng với `TimeoutError`) được export từ
+`@omnitron-dev/titan/decorators`. Khác với các decorator RPC chỉ lưu metadata, những decorator này
+bọc trực tiếp `descriptor.value` ở runtime.
 
-## Cấp tham số (Parameter-level) {#parameter-level}
+## Cấp tham số {#parameter-level}
 
 ### `@Inject(token)` {#injecttoken}
 
-Chỉ định DI token cho tham số này. Bắt buộc đối với symbol token và multi-token; tùy chọn đối với class token (được tự động nhận diện từ metadata của constructor).
+Chỉ định DI token cho tham số này. Bắt buộc đối với symbol
+token và multi-token; tùy chọn đối với class token (tự động nhận diện
+từ metadata của constructor).
 
 ```typescript
 constructor(
@@ -292,7 +348,8 @@ constructor(
 
 ### `@Optional()` {#optional}
 
-Đánh dấu dependency là tùy chọn. Nếu không có provider nào được đăng ký, tham số sẽ nhận giá trị `undefined`.
+Đánh dấu dependency là tùy chọn. Nếu không có provider nào được đăng ký,
+tham số sẽ nhận giá trị `undefined`.
 
 ```typescript
 constructor(
@@ -302,23 +359,34 @@ constructor(
 
 ### `@InjectAll(token)`, `@InjectMany(token)` {#injectalltoken-injectmanytoken}
 
-Inject tất cả các provider được đăng ký tương ứng với một multi-token.
+Inject toàn bộ các provider được đăng ký với một multi-token.
+
+### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
+
+Inject có điều kiện `token` khi `condition(context)` đúng, nếu không sẽ dùng
+giá trị dự phòng `fallback`.
 
 ### `@Value(path, default?)`, `@InjectEnv(key, default?)`, `@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
-Inject giá trị từ các nguồn cấu hình. `@Value` resolve thông qua cây cấu hình; `@InjectEnv` đọc từ `process.env`; `@InjectConfig` đọc thông qua `ConfigService` (xem [Cấu hình](../configuration/overview.md)).
+Inject từ các nguồn cấu hình. `@Value` resolve thông qua một
+cây cấu hình; `@InjectEnv` đọc từ `process.env`; `@InjectConfig` đọc
+thông qua `ConfigService` (xem [Cấu hình](../configuration/overview.md)).
+
+## Cấp thuộc tính {#property-level}
 
 ### `@Lazy(tokenFactory)` {#lazytokenfactory}
 
-Inject một token được resolve một cách lười biếng (lazy) ở lần sử dụng đầu tiên. Dùng để phá vỡ các dependency vòng lặp (circular dependencies).
+**Decorator cấp thuộc tính** (không phải decorator tham số constructor) dùng để định nghĩa một
+lazy getter trên thuộc tính của lớp và resolve dependency ở lần truy cập đầu tiên.
+Được dùng để phá vỡ các vòng phụ thuộc (circular dependencies).
 
 → [Circular Dependencies](../di/circular-dependencies.md)
 
-## Các decorator vòng đời (Lifecycle) {#lifecycle-decorators}
+## Các decorator vòng đời {#lifecycle-decorators}
 
 ### `@PostConstruct()`, `@PreDestroy()` {#postconstruct-predestroy}
 
-Đánh dấu các phương thức chạy trong giai đoạn vòng đời `onInit` / `onDestroy`.
+Đánh dấu các phương thức sẽ chạy trong các pha vòng đời `onInit` / `onDestroy`.
 
 ```typescript
 @PostConstruct()
@@ -328,17 +396,27 @@ async warm() { /* … */ }
 async drain() { /* … */ }
 ```
 
-Tương đương với việc triển khai interface `OnInit` / `OnDestroy`. Xem [Các Decorator vòng đời](./lifecycle.md).
+Tương đương với việc implement các interface `OnInit` / `OnDestroy`. Xem
+[Các decorator vòng đời](./lifecycle.md).
 
-## Thứ tự decorator {#decorator-order}
+## Thứ tự của decorator {#decorator-order}
 
-Khi xếp chồng nhiều decorator, thứ tự khai báo tính từ **ngoài vào trong** (outermost-first); quá trình thực thi tại thời điểm gọi diễn ra từ **trong ra ngoài** (inside-out):
+Phân biệt **decorator chỉ lưu metadata** với **interceptor bọc (wrapping interceptor)**:
+
+- `@Public`, `@Auth`, `@RateLimit`, `@Cache`, và `@Validate` chỉ gọi
+  `Reflect.defineMetadata(...)`. Xếp chồng chúng theo bất kỳ thứ tự nào cũng tạo ra
+  metadata hoàn toàn giống nhau; thứ tự thực thi khi gọi được quyết định bởi request pipeline của Netron,
+  không phải theo thứ tự khai báo.
+- Các interceptor bọc được xây dựng bằng `createMethodInterceptor` (`@Memoize`,
+  `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`, `@Deprecated`) bọc lấy
+  `descriptor.value`, do đó lớp bọc ngoài cùng chạy đầu tiên khi đi vào và chạy sau cùng khi
+  trả về.
 
 ```typescript
-@Public()                                              //  ← outer
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, runs first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
@@ -346,7 +424,16 @@ async dangerousOp(input: Input) { /* … */ }
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Gắn `@Public` cho phương thức private.** Các phương thức private không được thiết kế để gọi từ bên ngoài; việc cho phép gọi chúng qua RPC là một rủi ro bảo mật.
-- **Cấu hình inline so với dùng decorator.** `@Public({ auth: …, rateLimit: …, cache: … })` tương đương với việc xếp chồng `@Public() @Auth(…) @RateLimit(…) @Cache(…)`. Hãy chọn một phong cách nhất quán cho toàn bộ dự án.
-- **Dùng `@Memoize` để cache dùng chung giữa các instance.** Memoisation chỉ có phạm vi theo từng instance. Để chia sẻ cache giữa các lời gọi và client, hãy dùng `@Cache`.
-- **Gắn decorator lên constructor.** Decorator đặt trên constructor không có tác dụng gì trong Titan — framework chỉ đọc decorator ở cấp lớp, không đọc ở cấp constructor. Hãy chuyển metadata đó lên cấp lớp.
+- **Gắn `@Public` cho phương thức private.** Phương thức private
+  không được thiết kế để gọi từ bên ngoài; việc cho phép gọi qua RPC
+  sẽ tạo ra rủi ro bảo mật.
+- **Kỳ vọng `@RateLimit` hoặc `@Cache` từ `@omnitron-dev/titan/decorators`
+  sẽ thực thi giới hạn hoặc caching ở runtime.** Chúng chỉ ghi Reflect metadata; hãy dùng
+  `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` và
+  `@omnitron-dev/titan-cache` để thực thi ở runtime.
+- **Dùng `@Memoize` cho caching dùng chung giữa các instance.** Memoisation chỉ có hiệu lực
+  trên từng instance. Để chia sẻ cache giữa nhiều lời gọi và nhiều instance, hãy inject
+  `CacheService` từ `@omnitron-dev/titan-cache`.
+- **Gắn decorator lên constructor.** Các decorator trên constructor không có
+  tác dụng trong Titan — framework chỉ đọc các decorator ở cấp lớp,
+  không đọc ở cấp constructor. Hãy chuyển metadata lên cấp lớp.

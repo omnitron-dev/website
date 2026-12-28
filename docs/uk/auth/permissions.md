@@ -3,10 +3,10 @@ sidebar_position: 1
 id: "uk/auth/permissions"
 slug: "/uk/docs/auth/permissions"
 title: "Дозволи"
-description: "Перевірте, як зіставляються шаблони дозволів у спільному ядрі доступу та де застосунок має забезпечувати виконання результату."
+description: "Перевірте, як шаблони дозволів зіставляються у спільному ядрі доступу та де застосунок має забезпечувати виконання результату."
 locale: "uk"
 canonicalId: "auth/permissions"
-canonicalSha256: "371150379e38a1c6"
+canonicalSha256: "1daaac829243e36b"
 ---
 
 # Дозволи {#permissions}
@@ -23,11 +23,11 @@ canonicalSha256: "371150379e38a1c6"
 <scope>.<resource>[.<action>][.<sub>]
 ```
 
-| Токен       | Приклади                                  | Примітки                                           |
-|-------------|-------------------------------------------|----------------------------------------------------|
-| `scope`     | `admin`, `site`, `commerce`, `org`        | Домен верхнього рівня                              |
-| `resource`  | `users`, `shops`, `employees`             | Сутність у межах області дії                       |
-| `action`    | `list`, `view`, `create`, `edit`, `delete`| Дія над ресурсом                                   |
+| Токен       | Приклади                                  | Примітки                                         |
+|-------------|-------------------------------------------|--------------------------------------------------|
+| `scope`     | `admin`, `site`, `commerce`, `org`        | Домен верхнього рівня                            |
+| `resource`  | `users`, `shops`, `employees`             | Сутність усередині області                       |
+| `action`    | `list`, `view`, `create`, `edit`, `delete`| Дія над ресурсом                                 |
 | `sub`       | `own`, `assigned`                         | Необов’язкове уточнення (наприклад, `posts.edit.own`) |
 
 Приклади ключів для реєстру, що належить застосунку:
@@ -42,25 +42,25 @@ org.shops.create
 org.employees.invite
 ```
 
-## Символи підстановки {#wildcards}
+## Шаблони підстановки {#wildcards}
 
-Надання символу підстановки авторизує кожен ключ, що відповідає префіксу.
+Надання шаблону підстановки авторизує кожен ключ, що відповідає префіксу.
 
-| Надано               | Авторизує                                                                       |
-|----------------------|---------------------------------------------------------------------------------|
-| `*`                  | Усі дозволи в кожній області дії (зарезервовано для ролі власника)              |
+| Надано               | Авторизує                                                                  |
+|----------------------|----------------------------------------------------------------------------|
+| `*`                  | Усі дозволи в кожній області (зарезервовано для ролі власника)             |
 | `admin.*`            | Усі ключі, що починаються з `admin.` (`admin.users.list`, `admin.users.ban`, …) |
-| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                                        |
+| `admin.users.*`      | `admin.users.list`, `admin.users.ban`, …                                   |
 
-Кінцевий `.*` є явною (і єдиною) формою символу підстановки:
-наданий запис має закінчуватися на `.*`, щоб застосовувалося розгортання за префіксом.
+Кінцевий суфікс `.*` є явною (і єдиною) формою шаблону підстановки:
+наданий запис має закінчуватися на `.*`, щоб застосовувалося розширення за префіксом.
 Голий префікс без зірочки (`admin.users`) у **явному режимі** авторизує **лише**
-точний ключ `admin.users` — він не надає неявно ключів
-нижчого рівня. Явно вказуйте `.*`, коли маєте на увазі «усе в цьому розділі».
+точний ключ `admin.users` — він не надає неявно
+ключів під ним. Явно вказуйте `.*`, коли маєте на увазі «усе, що нижче за цим рівнем».
 
 ## Композиція {#composition}
 
-Метод, у якому перелічено два дозволи в `@Auth({permissions})`,
+Метод, у якому в `@Auth({permissions})` перелічено два дозволи,
 типово вимагає *обидва*:
 
 ```ts
@@ -68,9 +68,9 @@ org.employees.invite
 ```
 
 Для семантики *будь-якого з* зареєструйте `BuiltInPolicies.requireAnyPermission`
-у `PolicyEngine` та посилайтеся на нього за згенерованим іменем. Поле
-`policies` у `@Auth` приймає **рядки з іменами** політик (або
-вираз `{ all } / { any }` / `and|or|not` із них), але ніколи не
+у `PolicyEngine` та посилайтеся на нього за згенерованим іменем.
+Поле `policies` декоратора `@Auth` приймає **рядки з іменами** політик (або
+вираз `{ all } / { any }` / `and|or|not` із них), але ніколи
 вбудовані об’єкти політик:
 
 ```ts
@@ -83,14 +83,14 @@ policyEngine.registerPolicy(
 @Auth({ policies: ['permission:any:admin.orders.view,admin.users.view'] })
 ```
 
-Дивіться [умови ABAC](./abac-conditions.md), щоб дізнатися про розширеніші можливості
+Див. [умови ABAC](./abac-conditions.md) для розширенішої
 композиції (and / or / not, час доби, перевірки MFA).
 
-## Функція зіставлення {#matcher}
+## Механізм зіставлення {#matcher}
 
 `permissionMatches(granted, required)` повертає true, коли:
 
-1. `granted === '*'` (повний символ підстановки)
+1. `granted === '*'` (повний шаблон підстановки)
 2. `granted === required` (точний збіг)
 3. `granted` закінчується на `.*`, а `required` починається з цього префікса
    (наприклад, `admin.users.*` охоплює `admin.users.ban`)
@@ -103,29 +103,39 @@ permissionMatches('admin.users.list', 'admin.users.ban') // false
 permissionMatches('admin.*', 'site.posts.create')        // false
 ```
 
-Функція зіставлення розташована в
+Функція зіставлення міститься в
 [`@omnitron-dev/titan/netron/auth`](../titan/netron/authentication.md)
 (`netron/auth/utils.ts`). `hasPermission(grantedPermissions, required)`
-застосовує її до набору наданих дозволів (повертає true, коли будь-який наданий запис
+застосовує її до набору наданих дозволів (повертає true, якщо будь-який наданий запис
 охоплює `required`). `@Auth({ permissions })` вимагає **усі**
-перелічені дозволи, кожен із яких перевіряється через цю функцію зіставлення.
+перелічені дозволи, кожен із яких перевіряється через цей механізм зіставлення.
 
 ## Області дії {#scopes}
 
-З коробки доступні дві області дії; обидві спільно використовують функцію зіставлення,
-структуру реєстру та механізм перевизначень — вони відрізняються лише тим,
-де зберігається наданий дозвіл.
+:::caution{title="Шаблон на рівні застосунку"}
+`@omnitron-dev/access` та `@omnitron-dev/titan` постачають механізм зіставлення дозволів
+(`permissionMatches`, `hasPermission`, `isValidPermissionKey`) і шлюз
+`@Auth({ permissions, policies })` у Netron. Декоратори, прив’язані до області дії
+(`@RequirePlatformPermission`, `@RequireOrgPermission`), таблиці ролей і
+константи каталогів (`PLATFORM_PERMISSIONS`) — це **шаблони рівня застосунку**,
+які ви визначаєте поверх цих примітивів; вони не входять до готових експортів пакета.
+:::
 
-| Область дії | Сховище                                               | Декоратор                         |
-|-------------|-------------------------------------------------------|-----------------------------------|
-| `platform`  | `users.platformRole` + `users.customPermissions`      | `@RequirePlatformPermission(p)`   |
-| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`        |
+Типова мультиорендна структура визначає дві області дії застосунку, які спільно використовують
+один і той самий механізм зіставлення, структуру реєстру та механізм перевизначень, відрізняючись лише тим, де
+зберігається кожен наданий дозвіл:
 
-Декоратор для області дії організації приймає `OrgIdResolver`, завдяки чому окремий
-дозвіл застосовується до конкретної організації, видобутої з
-аргументів виклику:
+| Область дії | Типове сховище застосунку                           | Приклад власного декоратора      |
+|-------------|-----------------------------------------------------|----------------------------------|
+| `platform`  | `users.platformRole` + `users.customPermissions`    | `@RequirePlatformPermission(p)`  |
+| `org`       | `employees.roleIds[]` + `employees.customPermissions` | `@RequireOrgPermission(p)`     |
+
+Коли ви реалізуєте у своєму застосунку декоратор для області організації, зробіть так, щоб він приймав
+`OrgIdResolver`, аби один ключ дозволу обмежувався організацією, витягнутою
+з аргументів виклику:
 
 ```ts
+// Example application-defined decorators (not built-in exports):
 @RequireOrgPermission('org.shops.create')                          // default: args[0].organizationId
 @RequireOrgPermission('org.shops.update', { argIndex: 0, field: 'orgId' })
 @RequireOrgPermission('org.disputes.respond', (args) => args[0].dispute.organizationId)
@@ -133,22 +143,25 @@ permissionMatches('admin.*', 'site.posts.create')        // false
 
 ## Валідація {#validation}
 
-Кожен ключ дозволу, на який посилається визначення ролі,
-проходить валідацію за реєстром під час запису:
+Перевіряйте кожен ключ дозволу, на який посилається мутація ролі в застосунку,
+за каталогом вашого застосунку, використовуючи `isValidPermissionKey` із
+`@omnitron-dev/access/permissions`:
 
 ```ts
-isValidPermissionKey('admin.users.ban', PLATFORM_PERMISSIONS) // true
-isValidPermissionKey('admin.users.*',   PLATFORM_PERMISSIONS) // true (wildcard, at least one key under it)
-isValidPermissionKey('admin.users.lban', PLATFORM_PERMISSIONS) // false — typo refused
+import { isValidPermissionKey } from '@omnitron-dev/access/permissions';
+
+isValidPermissionKey('admin.users.ban', APP_PERMISSIONS) // true
+isValidPermissionKey('admin.users.*',   APP_PERMISSIONS) // true (wildcard, at least one key under it)
+isValidPermissionKey('admin.users.lban', APP_PERMISSIONS) // false — typo refused
 ```
 
-`createRole` / `updateRole` відхиляють усю мутацію за наявності будь-якого
-невідомого ключа — реєстр є єдиним джерелом істини, і друкарські помилки
-ніколи не потрапляють на рівень збереження.
+Відхиляйте всю мутацію створення або оновлення ролі у сервісі вашого застосунку
+за наявності будь-якого невідомого ключа — каталог є єдиним джерелом істини, тож друкарські помилки ніколи
+не потраплять до сховища.
 
 ## Дивіться також {#see-also}
 
-- [Індивідуальні перевизначення для користувачів](./overrides.md) — додаткові дозволи для
+- [Перевизначення для окремих користувачів](./overrides.md) — додаткові дозволи для
   окремого користувача без підвищення його ролі.
 - [Умови ABAC](./abac-conditions.md) — перевірки, не пов’язані з дозволами
   (часове вікно, MFA, IP).

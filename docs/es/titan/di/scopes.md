@@ -6,12 +6,12 @@ title: "Ámbitos"
 description: "Transient, Singleton, Scoped, Request: cómo decide Nexus cuándo reutilizar una instancia."
 locale: "es"
 canonicalId: "titan/di/scopes"
-canonicalSha256: "262ad769fe9bf46b"
+canonicalSha256: "988d770355a2a23a"
 ---
 
 # Ámbitos {#scopes}
 
-Un ámbito es la respuesta del contenedor a la pregunta "¿cuándo creo una nueva instancia?".
+Un ámbito es la respuesta del contenedor a «¿cuándo creo una nueva instancia?».
 Nexus tiene cuatro:
 
 ```typescript
@@ -37,19 +37,19 @@ flowchart LR
   ReqCache --> Return
 ```
 
-| Ámbito        | Nueva instancia por …                              | Uso recomendado                                        |
-| ------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| Ámbito        | Nueva instancia por…                               | Usar para                                          |
+| ------------- | -------------------------------------------------- | -------------------------------------------------- |
 | `Singleton`   | Contenedor (una para toda la aplicación)           | Servicios sin estado, infraestructura (logger, pool de BD) |
-| `Transient`   | Llamada a `resolve()` (cada vez)                   | Objetos de valor ligeros, builders                     |
-| `Scoped`      | Ámbito de contenedor hijo                          | Estado por funcionalidad, factorías conscientes de la petición |
-| `Request`     | Ámbito de petición                                 | Datos por petición — usuario actual, ID de petición    |
+| `Transient`   | Llamada a `resolve()` (cada vez)                   | Objetos de valor ligeros, constructores            |
+| `Scoped`      | Ámbito de contenedor hijo                          | Estado por funcionalidad, fábricas conscientes de la petición |
+| `Request`     | Ámbito de petición                                 | Datos por petición: usuario actual, ID de petición |
 
 `Singleton` es el valor predeterminado.
 
 ## Singleton {#singleton}
 
-Una única instancia durante todo el ciclo de vida del contenedor. El contenedor
-almacena en caché el resultado del primer `resolve()` y lo devuelve en cada
+Una instancia durante todo el ciclo de vida del contenedor. El contenedor almacena en caché
+el resultado de la primera llamada a `resolve()` y lo devuelve en cada
 llamada posterior.
 
 ```typescript
@@ -59,11 +59,12 @@ container.register(LOGGER, {
 });
 ```
 
-**Úsalo para**: servicios sin estado, servicios que mantienen infraestructura
-compartida (pool, cliente, registro), servicios con una construcción costosa.
+**Usar para**: servicios sin estado, servicios que mantienen infraestructura
+compartida (pool, cliente, registro), servicios con una construcción
+costosa.
 
-**Evítalo para**: servicios que mantienen estado por petición (usuario actual,
-manejador de transacción). Usa `Request` en su lugar.
+**Evitar para**: servicios que mantienen estado por petición (usuario actual,
+identificador de transacción). Usa `Request` en su lugar.
 
 ## Transient {#transient}
 
@@ -80,17 +81,16 @@ const b = container.resolve(REQUEST_BUILDER);
 a === b;  // false
 ```
 
-**Úsalo para**: objetos de valor ligeros (builders, formateadores,
-calculadoras de vida corta) donde la instanciación es económica.
+**Usar para**: objetos de valor ligeros (constructores, formateadores,
+calculadoras de vida corta) cuya instanciación es económica.
 
-**Evítalo para**: servicios que asignan recursos (manejadores de archivos,
-sockets, cachés grandes). Cada instancia genera fugas de recursos a menos que
-se libere explícitamente.
+**Evitar para**: servicios que asignan recursos (identificadores de archivo,
+sockets, cachés grandes). Cada instancia genera una fuga a menos que se libere explícitamente.
 
 ## Scoped {#scoped}
 
-Una instancia por cada ámbito de contenedor hijo. Se usa para aislar el estado
-de una funcionalidad o de un manejador de peticiones.
+Una instancia por cada ámbito de contenedor hijo. Se usa para aislar el estado de una
+funcionalidad o de un manejador de peticiones.
 
 ```typescript
 container.register(FEATURE_STATE, {
@@ -99,15 +99,16 @@ container.register(FEATURE_STATE, {
 });
 ```
 
-En el código cotidiano de Titan, `Scoped` se solapa con la encapsulación a nivel
-de módulo; normalmente puedes lograr el mismo aislamiento declarando el
-proveedor en el módulo propietario del ámbito y sin exportarlo.
+En el código cotidiano de Titan, `Scoped` se solapa con la encapsulación
+a nivel de módulo; por lo general, puedes lograr el mismo aislamiento
+declarando el proveedor en el módulo propietario del ámbito y sin
+exportarlo.
 
 ## Request {#request}
 
-Una instancia por ámbito de petición. El contenedor crea un ámbito hijo por
-petición (normalmente por llamada de Netron); los proveedores en el ámbito
-`Request` viven exactamente lo mismo que ese ámbito.
+Una instancia por ámbito de petición. El contenedor crea un ámbito hijo
+por cada petición (normalmente por cada llamada de Netron); los proveedores con ámbito
+`Request` viven exactamente lo que dura ese ámbito.
 
 ```typescript
 container.register(REQUEST_CONTEXT, {
@@ -116,53 +117,58 @@ container.register(REQUEST_CONTEXT, {
 });
 ```
 
-**Úsalo para**:
-- Mantener el usuario actual (establecido por el middleware de autenticación y
-  leído por la lógica de negocio).
+**Usar para**:
+- Mantener el usuario actual (establecido por el middleware de autenticación, leído por
+  la lógica de negocio).
 - Transportar el contexto de traza entre manejadores dentro de una misma petición.
-- Manejadores de transacción por petición en módulos de base de datos.
+- Identificadores de transacción por petición en módulos de base de datos.
 
-**Evítalo para**: infraestructura compartida. Un pool de base de datos con
-ámbito `Request` crearía una nueva conexión por petición, exactamente lo que el
-pool busca evitar.
+**Evitar para**: infraestructura compartida. Un pool de base de datos con ámbito
+`Request` crearía una nueva conexión por cada petición, exactamente lo que el
+pool está diseñado para evitar.
 
-## Mezcla de ámbitos: la regla de "más estrecho dentro de más amplio" {#mixing-scopes--the-narrower-into-wider-rule}
+## Mezcla de ámbitos: la regla «de más estrecho a más amplio» {#mixing-scopes--the-narrower-into-wider-rule}
 
-Un proveedor de ámbito más amplio **no debe** depender de uno de ámbito más
-estrecho. Esto produce un `ScopeMismatchError`:
+Un proveedor de ámbito más amplio **no debería** depender de uno de ámbito
+más estrecho (por ejemplo, un singleton que inyecta un objeto con ámbito de petición):
 
 ```typescript
 @Service({ name: 'users' })                 // Singleton (wider)
 class UsersService {
-  constructor(private ctx: RequestContext) {}   // Request (narrower) — invalid
+  constructor(private ctx: RequestContext) {}   // Request (narrower) — avoid
 }
 ```
 
-Por qué: un singleton vive durante toda la aplicación. Si captura un objeto con
-ámbito de petición, ese objeto sobrevive a su ámbito y las peticiones
+Por qué: un singleton vive durante toda la aplicación. Si captura un
+objeto con ámbito de petición, ese objeto sobrevive a su ámbito y las peticiones
 posteriores ven datos obsoletos.
 
-La solución: inyectar una *factoría* que resuelva el ámbito más estrecho bajo
-demanda, o usar `Lazy` (consulta [Tokens](./tokens.md)).
+> **Nota sobre la aplicación de esta regla:** Aunque `ScopeMismatchError` se exporta desde
+> `@omnitron-dev/titan/nexus`, el contenedor actualmente **no** lo detecta ni lo
+> lanza en tiempo de ejecución cuando un singleton depende de un proveedor con ámbito de petición.
+> Haz cumplir este límite mediante revisiones de código y pruebas.
+
+La solución: inyecta una *fábrica* que resuelva el ámbito más estrecho bajo
+demanda, o usa `@Lazy` (consulta [Tokens](./tokens.md)).
 
 ## Ciclo de vida por ámbito {#lifetime-by-scope}
 
-| Ámbito        | Creación                          | Liberación                                         |
-| ------------- | --------------------------------- | -------------------------------------------------- |
-| `Singleton`   | Primera resolución                | `container.dispose()`                              |
-| `Transient`   | Cada resolución                   | Nunca (responsabilidad del llamador)               |
-| `Scoped`      | Primera resolución en el ámbito   | Liberación del ámbito hijo                         |
-| `Request`     | Primera resolución en la petición | Fin de la petición                                 |
+| Ámbito        | Creación                      | Liberación                                          |
+| ------------- | ----------------------------- | --------------------------------------------------- |
+| `Singleton`   | Primera resolución            | `container.dispose()`                               |
+| `Transient`   | Cada resolución               | Nunca (responsabilidad del llamador)                |
+| `Scoped`      | Primera resolución en el ámbito | Al liberar el ámbito hijo                         |
+| `Request`     | Primera resolución en la petición | Fin de la petición                              |
 
-El contenedor no realiza seguimiento de las instancias `Transient`. Si
-mantienen recursos, quien las solicita debe encargarse de liberarlas.
+Las instancias `Transient` no son rastreadas por el contenedor. Si
+mantienen recursos, quien las solicita debe liberarlas.
 
 ## Antipatrones {#anti-patterns}
 
-- **`Singleton` para estado por petición.** Error frecuente; normalmente se
-  soluciona envolviendo el estado en un servicio que inyecta un contexto con
-  ámbito `Request`.
-- **`Transient` para servicios que mantienen recursos.** Cada instancia genera
-  fugas. Usa `Singleton` o un pool explícito.
-- **`Request` para calculadoras sin estado.** Desperdicio innecesario: se crea
-  una nueva instancia por petición sin ningún beneficio.
+- **`Singleton` para estado por petición.** Error frecuente; suele
+  corregirse envolviendo el estado en un servicio que inyecte un
+  contexto con ámbito `Request`.
+- **`Transient` para servicios que mantienen recursos.** Cada instancia
+  genera fugas. Usa `Singleton` o un pooling explícito.
+- **`Request` para calculadoras sin estado.** Desperdicio de recursos: una nueva
+  instancia por petición, sin ningún beneficio.

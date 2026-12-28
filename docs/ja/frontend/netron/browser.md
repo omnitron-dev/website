@@ -3,21 +3,21 @@ sidebar_position: 3
 id: "ja/frontend/netron/browser"
 slug: "/ja/docs/frontend/netron/browser"
 title: "netron-browser クライアント"
-description: "ブラウザに最適化された Netron RPC クライアント（HTTP / WebSocket / マルチバックエンド対応）。"
+description: "ブラウザー向けに最適化された Netron RPC クライアント — HTTP / WebSocket / マルチバックエンド対応。"
 locale: "ja"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "467472481e7dc56a"
+canonicalSha256: "160e9def2ac419a2"
 ---
 
 # netron-browser {#netron-browser}
 
-`@omnitron-dev/netron-browser` は、Titan サービス向けの**フレームワーク非依存のブラウザ RPC クライアント**です。デュアルトランスポート（HTTP + WebSocket）、型安全なサービスプロキシ、ミドルウェアパイプライン（認証 / ロギング / タイミング計測 / エラー変換 / CSRF）、キャッシュ・リトライ・サーキットブレーカー向けのオプションの Fluent HTTP インターフェース、タブ間同期を備えた `AuthenticationClient`、および複数の Netron サーバーと通信する際のマルチバックエンドプールを提供します。
+`@omnitron-dev/netron-browser` は、Titan サービス向けの**フレームワーク非依存のブラウザー用 RPC クライアント**です。デュアルトランスポート（HTTP + WebSocket）、型安全なサービスプロキシ、ミドルウェアパイプライン（認証 / ロギング / タイミング計測 / エラー変換 / CSRF）、キャッシュ・リトライ・サーキットブレーカー用のオプションの Fluent HTTP インターフェース、タブ間同期機能を備えた `AuthenticationClient`、および複数の Netron サーバーと通信するためのマルチバックエンドプールを提供します。
 
-> **あらゆるフロントエンドで動作します。** Vanilla JS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron レンダラーなど、ES モジュールを `import` できる場所であればどこでも使用できます。React に依存しません。React 固有のフック・プロバイダー・キャッシュ統合については、[netron-react](./react.md) を参照してください。これは本パッケージの上に構築される**オプションの**レイヤーです。
+> **あらゆるフロントエンドで動作します。** Vanilla JS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron レンダラーなど、ES モジュールを `import` できる場所であればどこでも動作し、React に依存しません。React 固有のフック / プロバイダー / キャッシュ連携については、このパッケージの上に構築された**オプション**のレイヤーである [netron-react](./react.md) をご覧ください。
 >
-> **サーバー側**は Titan 内の `@omnitron-dev/titan/netron` にあり（4 種類すべてのトランスポートに対応）、このクライアントと組み合わせて使用します。
+> **サーバー側**は Titan 内の `@omnitron-dev/titan/netron` にあり（4 種類のトランスポートすべてをサポート）、このクライアントはそのサーバーと組み合わせて使用します。
 
-`packages/netron-browser/src/` に対して検証済みです。
+`packages/netron-browser/src/` に基づいて検証済みです。
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -54,7 +54,7 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> キャッシュ、高度なリトライ、およびサーキットブレーカーは呼び出しパイプライン内に**含まれません**。これらは `peer.queryFluentInterface(...)` 経由でアクセスするオプションの [Fluent HTTP インターフェース](#fluent-http-interface--caching-retry-circuit-breaking) に存在します。
+> キャッシュ、高度なリトライ、サーキットブレーカーは呼び出しパイプライン内に**含まれておらず**、`peer.queryFluentInterface(...)` 経由でアクセスするオプションの [Fluent HTTP インターフェース](#fluent-http-interface--caching-retry-circuit-breaking) に配置されています。
 
 ## クイックスタート {#quick-start}
 
@@ -114,7 +114,7 @@ interface NetronClientOptions {
 
 ## トランスポート {#transports}
 
-`createClient` はデフォルトで HTTP を選択します。バイナリの Netron リスナーを使用する場合は `'websocket'` を指定してください。いずれの場合も絶対ベース URL を指定します。
+`createClient` はデフォルトで HTTP を選択します。バイナリの Netron リスナーを使用する場合は `'websocket'` を選択してください。いずれの場合も絶対形式のベース URL を指定します。
 
 ```typescript
 const client = createClient({
@@ -127,14 +127,14 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-直接の HTTP クライアントは、クライアントでリトライが有効になっており、かつその呼び出しで `idempotent: true` が宣言されている場合にのみネットワーク障害をリトライします。キャンセルおよびデッドラインの期限切れにより呼び出しは終了します。WebSocket の再接続時は新しい接続が開かれ、閉じられたソケット上で保留中のままだった呼び出しは拒否されます。
+直接使用する HTTP クライアントは、クライアント側でリトライが有効になっており、かつその呼び出しで `idempotent: true` が宣言されている場合にのみネットワーク障害をリトライします。キャンセルおよびデッドラインの期限切れによって呼び出しは終了します。サーバーが HTTP `429` または `503` を返した場合、`HttpClient` は数値形式または RFC-UTC 日付形式の `Retry-After` ヘッダーを解析し、スローされる `RefusalError` に `retryAfterMs?: number` を付与します。`HttpClient` と `WebSocketClient` はどちらも `PRE_REQUEST` の前に現在の `AuthenticationClient` セッションリビジョンを取得し、送信前にセッションが変更された場合は `DOMException('Session changed', 'AbortError')` で中止します。WebSocket の再接続では新しい接続が開かれ、閉じたソケット上でまだ保留中だった呼び出しは拒否（reject）されます。
 
 ```typescript
 const state = client.getState();
 const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetrics();
 ```
 
-ワイヤーフォーマット、ハンドシェイク、再接続イベント、およびリトライポリシーについては [トランスポート](./transports.md) を参照してください。読み取りごとのキャッシュと重複排除については [Fluent HTTP インターフェース](#fluent-http-interface--caching-retry-circuit-breaking) を参照してください。
+ワイヤーフォーマット、ハンドシェイク、再接続イベント、リトライポリシーについては [トランスポート](./transports.md) を参照してください。読み取り単位のキャッシュと重複排除については [Fluent HTTP インターフェース](#fluent-http-interface--caching-retry-circuit-breaking) をご覧ください。
 
 ## サービスプロキシ — 型付き RPC {#service-proxies--typed-rpc}
 
@@ -156,9 +156,9 @@ for await (const evt of users.subscribe({ tier: 'pro' })) {
 }
 ```
 
-このプロキシは、任意のプロパティアクセスを名前付きサービスに対する RPC 呼び出しとして解決する `Proxy` です。コード生成は不要で、共有された `.d.ts` だけで十分です。
+プロキシは任意のプロパティアクセスを指定されたサービスへの RPC 呼び出しへと解決する `Proxy` です。コード生成は不要で、共有の `.d.ts` だけで十分です。
 
-サーバーとクライアント間で文字列のサービス名やジェネリクスを重複して記述しないようにするには、`@omnitron-dev/netron-protocol` の共有 `ServiceDescriptor.of<T>(name, version?)` を `client.service(desc)` または `client.invoke(desc, method, args)` に直接渡します。
+サーバーとクライアント間で文字列のサービス名やジェネリクスを繰り返し記述するのを避けるため、`@omnitron-dev/netron-protocol` の共有 `ServiceDescriptor.of<T>(name, version?)` を `client.service(desc)` または `client.invoke(desc, method, args)` に直接渡すことができます。
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -177,7 +177,7 @@ export async function readCatalogItem(url: string, id: string) {
 }
 ```
 
-### サービスディスクリプタ {#service-descriptor}
+### サービスディスクリプター {#service-descriptor}
 
 ```typescript
 const desc = await client.getServiceDescriptor('users');
@@ -188,7 +188,7 @@ const desc = await client.getServiceDescriptor('users');
 
 ## ミドルウェアパイプライン {#middleware-pipeline}
 
-ミドルウェアはすべての呼び出しの前後で実行されます。次の 3 つのステージがあります。
+ミドルウェアはすべての呼び出しの前後で実行され、次の 3 つのステージがあります。
 
 ```mermaid
 flowchart LR
@@ -200,23 +200,23 @@ flowchart LR
   Err --> Out
 ```
 
-各ミドルウェアは `priority` を持ち、同じステージ内では値が小さいものから順に実行されます。
+各ミドルウェアには `priority` があり、同一ステージ内では値が小さいものから順に実行されます。
 
 ### 組み込みミドルウェア {#built-in-middleware}
 
-すべての組み込みミドルウェアは**ファクトリー関数**（`create*`）です。
+組み込みミドルウェアはすべて**ファクトリー関数**（`create*`）です。
 
-| ミドルウェア | ステージ | 目的 |
-| ---------- | ----- | ------- |
+| ミドルウェア | ステージ | 用途 |
+| ------------ | -------- | ---- |
 | `createAuthMiddleware` | pre | トークンプロバイダーから `Authorization: Bearer ...` を付与 |
 | `createLoggingMiddleware` | pre + post + error | 構造化されたリクエスト／レスポンスのロギング |
 | `createTimingMiddleware` | pre + post | 呼び出しごとの所要時間メトリクス |
 | `createErrorTransformMiddleware` | error | トランスポートエラーを一貫した形式に正規化 |
 | `createCsrfMiddleware` | pre | CSRF ダブルサブミットヘッダーを付与（Cookie モード） |
 
-> リトライ、キャッシュ、またはサーキットブレーカー用のミドルウェアは**存在しません**。リトライは `HttpClient` のオプションであり、キャッシュとサーキットブレーカーは [Fluent HTTP インターフェース](#fluent-http-interface--caching-retry-circuit-breaking) にあります。[ミドルウェア → ミドルウェアではないもの](./middleware.md#not-middleware) を参照してください。
+> リトライ、キャッシュ、サーキットブレーカーのミドルウェアは**存在しません**。リトライは `HttpClient` のオプションであり、キャッシュとサーキットブレーカーは [Fluent HTTP インターフェース](#fluent-http-interface--caching-retry-circuit-breaking) にあります。[ミドルウェア → ミドルウェアではない機能](./middleware.md#not-middleware) を参照してください。
 
-> `createClient(...)` は `.use()` を公開**しない** `NetronClient` を返します。ミドルウェアは `HttpClient` または `WebSocketClient` に直接登録してください。
+> `createClient(...)` が返す `NetronClient` は `.use()` を**公開していません**。ミドルウェアは `HttpClient` または `WebSocketClient` に直接登録してください。
 
 ```typescript
 import {
@@ -232,7 +232,7 @@ http.use(createLoggingMiddleware({ logRequestPayload: false }));
 
 ### カスタムミドルウェア {#custom-middleware}
 
-ミドルウェアは単純な `(ctx, next) => Promise<void>` 関数であり、`http.use(fn, config?, stage?)`（または `ws.use(...)`）で登録します。
+ミドルウェアはプレーンな `(ctx, next) => Promise<void>` 関数であり、`http.use(fn, config?, stage?)`（または `ws.use(...)`）で登録します。
 
 ```typescript
 import {
@@ -255,11 +255,11 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
-コンテキストの完全な形状、ステージ、および登録ルールについては [ミドルウェア](./middleware.md) を参照してください。
+コンテキストの完全な構造、ステージ、および登録ルールについては [ミドルウェア](./middleware.md) を参照してください。
 
 ## Fluent HTTP インターフェース — キャッシュ、リトライ、サーキットブレーカー {#fluent-http-interface--caching-retry-circuit-breaking}
 
-HTTP トランスポートの呼び出しでは、ミドルウェアパイプラインに触れることなく、呼び出しごとのキャッシュ、リトライ、重複排除、タイムアウトなどを追加する **Fluent インターフェース**を選択的に利用できます。HTTP ピアの `queryFluentInterface<T>(...)` を通じてアクセスします（HTTP トランスポート専用であり、WebSocket では利用できません）。
+HTTP トランスポート呼び出しでは、ミドルウェアパイプラインを変更せずに呼び出し単位のキャッシュ、リトライ、重複排除、タイムアウトなどを追加する **Fluent インターフェース**を利用できます。これは HTTP ピアの `queryFluentInterface<T>(...)` から利用できます（HTTP トランスポート専用であり、WebSocket では利用できません）。
 
 ```typescript
 import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
@@ -275,13 +275,13 @@ const user = await users
   .api.findById('u_42');
 ```
 
-チェーン可能な各メソッド（`.cache()`、`.retry()`、`.timeout()`、`.priority()`、`.dedupe()`、`.transform()`、`.fallback()` など）は設定可能なプロキシを返します。`.api` を通じてメソッドにアクセス（またはプロキシ上で直接呼び出し）して実行します。設定はその 1 回の呼び出しに適用されます。
+チェーン可能な各メソッド（`.cache()`、`.retry()`、`.timeout()`、`.priority()`、`.dedupe()`、`.transform()`、`.fallback()` など）は設定可能なプロキシを返します。`.api` 経由でメソッドにアクセスする（またはプロキシ上で直接呼び出す）と実行されます。設定はその 1 回の呼び出しにのみ適用されます。
 
-> Fluent プリミティブ（`FluentInterface`、`HttpCacheManager`、`RetryManager`、`QueryBuilder`、`CircuitBreakerOptions`、`CacheOptions`、`RetryOptions`）はパッケージルートから再エクスポートされ、`@omnitron-dev/netron-http-core` と共有されています。
+> Fluent プリミティブ（`FluentInterface`、`HttpCacheManager`、`RetryManager`、`QueryBuilder`、`CircuitBreakerOptions`、`CacheOptions`、`RetryOptions`）はパッケージのルートから再エクスポートされており、`@omnitron-dev/netron-http-core` と共有されています。
 
 ### キャッシュ {#caching}
 
-キャッシュはミドルウェアではなく、Fluent インターフェースの `HttpCacheManager` によって提供されます。呼び出しごとに `.cache(...)` で設定します。
+キャッシュはミドルウェアではなく、Fluent インターフェースの `HttpCacheManager` によって提供されます。呼び出しごとに `.cache(...)` で設定してください。
 
 ```typescript
 // CacheOptions:
@@ -299,7 +299,7 @@ users.invalidate('user:u_42*');
 users.clearCache();
 ```
 
-共有の `HttpCacheManager` をピアにアタッチすると、そのピアが生成するすべての Fluent インターフェースが同じキャッシュと統計情報を共有し、さらに**タグ**による無効化が可能になります（配列形式の `invalidate()` はキーではなくタグに一致します）。
+共有の `HttpCacheManager` をピアにアタッチすることで、生成されるすべての Fluent インターフェースが同じキャッシュと統計情報を共有するようになり、**タグ**による無効化も行えるようになります（配列形式の `invalidate()` はキーではなくタグに一致します）。
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -311,9 +311,9 @@ peer.setCacheManager(cache);
 cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
-> **注記:** `createClient` の `http.caching` / `http.cacheTTL` オプションは現在無効であり、基本的な `HttpClient` はキャッシュを行いません。レスポンスキャッシュには Fluent インターフェース（または netron-react のクエリキャッシュ — [キャッシュ](./caching.md) を参照）を使用してください。
+> **注:** `createClient` の `http.caching` / `http.cacheTTL` オプションは現在機能しません（基本的な `HttpClient` はキャッシュを行いません）。レスポンスのキャッシュには Fluent インターフェース（または netron-react のクエリキャッシュ — [キャッシュ](./caching.md) を参照）を使用してください。
 
-`@omnitron-dev/netron-browser/utils` の `LRUCache` は汎用の境界付きキャッシュユーティリティであり、リクエストキャッシュ用ミドルウェアではありません。
+`LRUCache`（`@omnitron-dev/netron-browser/utils`）は汎用の容量制限付きキャッシュユーティリティであり、リクエストキャッシュミドルウェアではありません。
 
 ### リトライとサーキットブレーカー {#retry--circuit-breaking}
 
@@ -335,7 +335,7 @@ const user = await users
   .api.findById('u_42');
 ```
 
-サーキットブレーカーは `CircuitBreakerOptions` を通じて `RetryManager` に設定し、ピアにアタッチします。
+サーキットブレーカーは `RetryManager` 上で `CircuitBreakerOptions` を用いて設定し、ピアにアタッチします。
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -353,11 +353,11 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-ブレーカーがオープン状態のとき、クールダウン期間が経過するまで呼び出しは `TitanError`（`code: ErrorCode.SERVICE_UNAVAILABLE`、メッセージ `"Circuit breaker is open"`）で即座に失敗します。クールダウン後は 1 回だけプローブが実行され、成功するとブレーカーがクローズします。`CircuitOpenError` クラスは存在しないため、`e.code === ErrorCode.SERVICE_UNAVAILABLE` を確認してください。
+ブレーカーが開いている（open）間は、クールダウン期間が経過するまで呼び出しが `TitanError`（`code: ErrorCode.SERVICE_UNAVAILABLE`、メッセージ `"Circuit breaker is open"`）で即座に失敗（fail fast）します。クールダウン後は 1 回だけプローブが実行され、成功するとブレーカーが閉じます（close）。`CircuitOpenError` クラスは存在しないため、`e.code === ErrorCode.SERVICE_UNAVAILABLE` で判定してください。
 
 ## 認証 {#authentication}
 
-実際のクラスは **`AuthenticationClient`**（`@omnitron-dev/netron-browser` から提供）であり、`AuthManager` は存在しません。インスタンスを作成してトランスポートクライアントにアタッチし、`setAuth()` / `clearAuth()` / `logout()` で操作します。
+実際のクラスは **`AuthenticationClient`**（`@omnitron-dev/netron-browser`）であり、`AuthManager` というクラスは存在しません。インスタンスを作成してトランスポートクライアントにアタッチし、`setAuth()` / `clearAuth()` / `logout()` で操作します。
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -381,19 +381,20 @@ await auth.logout();   // POSTs logoutConfig.endpoint if set, then clears state
 auth.clearAuth();      // local-only clear (no server call)
 ```
 
-`AuthenticationClient` の機能：
+`AuthenticationClient` の主な機能は以下のとおりです。
 
-- **トークンストレージ** — `LocalTokenStorage` / `SessionTokenStorage` / `MemoryTokenStorage`（デフォルト）/ `NoopTokenStorage`（Cookie モード）。
-- **自動リフレッシュ** — `refreshConfig` により有効期限前にリフレッシュをスケジュールします。`refreshToken()` は同時呼び出しを 1 つに統合します。
-- **タブ間同期** — あるタブでのサインイン／サインアウトが、開いているすべてのタブに（`storage` イベント経由で）伝播します。
-- **非アクティブタイムアウト** — N ミリ秒間操作がない場合に自動で `clearAuth()` を実行します（`inactivityConfig`）。
+- **トークンストレージ** — `LocalTokenStorage` / `SessionTokenStorage` / `MemoryTokenStorage`（デフォルト） / `NoopTokenStorage`（Cookie モード）。
+- **自動リフレッシュとセッション分離** — `refreshConfig` を通じて有効期限前にリフレッシュをスケジュールします。`refreshToken()` はリフレッシュトークンごとに呼び出しを集約し、セッションが変更された場合（`getSessionRevision()`）には後続のセッションによって置き換えられたリフレッシュを中止します。
+- **スコープ監視** — `watchAuthScope(auth, onChange)` は、同じスコープ内の通常のリフレッシュを無視しつつ、実効的なアイデンティティや権限（grants）が変更された際にキャッシュ所有者に通知します。
+- **タブ間同期** — あるタブでのサインイン／サインアウトが、開いているすべてのタブへ伝播します（`storage` イベント経由）。
+- **非アクティブタイムアウト** — 操作がない状態が N ミリ秒続くと自動的に `clearAuth()` を実行します（`inactivityConfig`）。
 - **イベント** — `auth.on('authenticated' | 'token-refreshed' | 'unauthenticated' | 'error' | 'inactivity', cb)`。
 
-現在のトークンは `auth.getToken()`（同期、`string | undefined`）で読み取り、ステータスは `auth.isAuthenticated()` で確認します。ストレージバックエンド、トークントランスポート、Cookie モードなどの完全なリファレンスについては [認証](./auth.md) を参照してください。
+現在のトークンは `auth.getToken()`（同期メソッド、戻り値 `string | undefined`）で読み取り、認証状態は `auth.isAuthenticated()` で確認します。ストレージバックエンド、トークントランスポート、Cookie モードなどの完全なリファレンスについては [認証](./auth.md) を参照してください。
 
 ## マルチバックエンドクライアント {#multi-backend-client}
 
-アプリケーションが複数の Netron サーバー（たとえば認証用、メディア用、分析用など）と通信する場合、それぞれを `BackendClient` でラップしてプールにまとめます。
+アプリケーションが複数の Netron サーバー（たとえば認証用、メディア用、分析用など）と通信する場合は、それぞれを `BackendClient` でラップしてプールにまとめます。
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -422,17 +423,17 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-文字列パターンは glob ではなくプレフィックス一致で照合されます。より複雑なパターンが必要な場合は `RegExp` を使用してください。どのルールにも一致しない呼び出しはエラーをスローせず、`defaultBackend` へ送られます。
+文字列パターンは glob ではなくプレフィックス一致として評価されます。より高度なマッチングには `RegExp` を使用してください。どのルールにも一致しない呼び出しはエラーをスローせず、`defaultBackend` へ送られます。また、`MultiBackendClient` と `BackendPool` は `getQueryScopeRevision()` と `onQueryScopeChange(listener)` を公開しており、設定された `AuthenticationClient` インスタンスを `watchAuthScope` 経由で自動的に監視し、バックエンドが更新または削除されるとリビジョンをインクリメントします。
 
 ### ヘルスチェック {#health-checks}
 
-`enableHealthChecks`（デフォルトではオフ）および `healthCheckInterval`（30 秒）を設定すると、プールはバックエンドへのポーリングを行います。不健全なバックエンドから自動的に別ルートへ切り替える機能はありません（フェイルオーバーマップや `onUnhealthy` ポリシーは存在しません）。停止しているバックエンドへの呼び出しは通常の呼び出しと同様に失敗します。
+`enableHealthChecks`（デフォルトはオフ）および `healthCheckInterval`（30 秒）を設定すると、プールが各バックエンドをポーリングします。異常なバックエンドから自動で別の先へルーティングが切り替わることはなく、フェイルオーバーマップや `onUnhealthy` ポリシーもありません。停止中のバックエンドへの呼び出しは通常の呼び出しと同様に失敗します。
 
-ルーティング、バックエンドごとの認証、および React プロバイダーについては → [マルチバックエンド](./multi-backend.md) を参照してください。
+→ ルーティング、バックエンドごとの認証、React プロバイダーについては [マルチバックエンド](./multi-backend.md) を参照してください。
 
 ## エラー {#errors}
 
-サーバー側の `TitanError` サブクラスは、クライアント側でも同じクラスとして到着します。ワイヤーフォーマットがコンストラクタ名と `code` を保持します。
+サーバー側の `TitanError` サブクラスは、クライアント上でも同じクラスとして到着します。ワイヤーフォーマットがコンストラクター名と `code` を保持します。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -451,42 +452,42 @@ try {
 }
 ```
 
-エラーコードの完全なリファレンスについては → [Titan / エラーカタログ](../../titan/modules/errors-catalog.mdx) を参照してください。
+→ 全コードのリファレンスについては [Titan / エラーカタログ](../../titan/modules/errors-catalog.mdx) を参照してください。
 
 ## サブパス {#subpaths}
 
 | サブパス | 内容 |
-| ------- | -------- |
-| `@omnitron-dev/netron-browser` | `AuthenticationClient` およびトークンストレージ・トランスポートヘルパーを含むすべての機能 |
-| `@omnitron-dev/netron-browser/client` | `NetronClient`、`HttpClient`、`WebSocketClient`、`BackendPool` |
+| -------- | ---- |
+| `@omnitron-dev/netron-browser` | `AuthenticationClient` およびトークンストレージ／トランスポートヘルパーを含む全機能 |
+| `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` のみ |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` のみ |
 | `@omnitron-dev/netron-browser/middleware` | すべての組み込みミドルウェア |
-| `@omnitron-dev/netron-browser/packet` | ワイヤーフォーマット用ヘルパー（直接使用することは稀です） |
+| `@omnitron-dev/netron-browser/packet` | ワイヤーフォーマット用ヘルパー（直接使用することは稀） |
 | `@omnitron-dev/netron-browser/errors` | `TitanError` 階層のミラー |
 | `@omnitron-dev/netron-browser/utils` | URL 解析、ヘッダー正規化、`LRUCache` |
 | `@omnitron-dev/netron-browser/types` | すべての公開型 |
 
-`/core`、`/core-tasks`、`/transport`、`/routing` といったサブパスは存在しません。それらの記述はパッケージが持っていないレイアウトを指しており、いずれに従ったインポートも解決に失敗します。それらに該当する機能はルートまたは `/client` 配下にあります。同様に、`AuthenticationClient` も `/auth` サブパスではなくルートにあります。
+`/core`、`/core-tasks`、`/transport`、`/routing` といったサブパスは存在しません。そのような行はこのパッケージが実際には持たないレイアウトを記述したものであり、いずれかをインポートしようとしても解決に失敗します。それらが指していた機能はルートまたは `/client` 配下にあります。同様に `AuthenticationClient` も `/auth` サブパスではなくルートにあります。
 
 ## パフォーマンス特性 {#performance-characteristics}
 
 | 操作 | コスト |
-| --------- | ---- |
-| LAN 経由の HTTP RPC | 0.5〜2 ms |
-| 接続後の WebSocket RPC | 0.1〜0.5 ms |
-| コールド状態からの WS 再接続 | 100 ms 〜 1 s（バックオフに依存） |
+| ---- | ------ |
+| LAN 経由の HTTP RPC | 0.5–2 ms |
+| 接続後の WebSocket RPC | 0.1–0.5 ms |
+| コールド状態からの WS 再接続 | 100 ms – 1 s（バックオフ設定に依存） |
 | キャッシュされた呼び出し（LRU ヒット） | ~0.01 ms（ネットワーク通信なし） |
-| 呼び出しごとのミドルウェアオーバーヘッド | 登録されたミドルウェアあたり ~0.05 ms |
-| プロキシアクセス | プロパティ読み取りあたり ~0.01 ms |
+| 呼び出しごとのミドルウェアオーバーヘッド | 登録済みミドルウェア 1 つあたり ~0.05 ms |
+| プロキシアクセス | プロパティ読み取り 1 回あたり ~0.01 ms |
 
-バンドルサイズ：ルートインポートで gzip 圧縮後 ~20〜30 kB。サブパスインポートを使用すると、利用するトランスポートのみをバンドルできます（HTTP のみ：~12 kB）。
+バンドルサイズ: ルートインポートで gzip 圧縮時約 20–30 kB。サブパスインポートを使用すると、利用するトランスポートのみをバンドルできます（HTTP のみの場合: 約 12 kB）。
 
 ## サンプル {#examples}
 
-パッケージには、`packages/netron-browser/examples/` に以下の実行可能なサンプルが含まれています。
+パッケージには、以下を網羅した実行可能なサンプルが `packages/netron-browser/examples/` に同梱されています。
 
-- 基本的な HTTP の使用法
+- 基本的な HTTP の使用方法
 - WebSocket サブスクリプション
 - 認証フロー
 - マルチバックエンドルーティング
@@ -494,25 +495,25 @@ try {
 
 ## ベストプラクティス {#best-practices}
 
-- **生の `invoke` ではなくサービスプロキシを使用する。** 型情報が伝播し、リファクタリングを安全に行えます。
-- **バックエンドごとに 1 つのクライアントを使用する。** レンダーごとに再生成せず、クライアントを長寿命のシングルトンとして扱ってください。
-- **`AuthenticationClient` は一度だけ接続する。** タブ間同期では、`storage` イベントを通じて状態を共有するために単一のインスタンスが必要です。
-- **書き込みではなくべき等な読み取りをキャッシュする。** ミューテーションはキャッシュするのではなく、タグでキャッシュを無効化すべきです。
-- **リトライの前にサーキットブレーカーを配置する。** `circuitBreaker` を設定した `RetryManager` は各試行前にブレーカーを確認するため、ブレーカーが作動した際にリトライループが停止中のバックエンドへ負荷をかけ続けるのを防ぎます。
-- **`timeout` を明示的に設定する。** ブラウザの fetch のデフォルトは事実上タイムアウトなしであるため、クライアント UX を整えるために `TimeoutError` として表面化させてください。
-- **再接続回数を制限する。** `maxReconnectAttempts` により、恒久的な障害発生後にタブが永遠に接続を試み続けるのを防げます。
+- **生の `invoke` ではなくサービスプロキシを使用する。** 型情報が維持されるため、リファクタリングを安全に行えます。
+- **バックエンドごとにクライアントは 1 つにする。** レンダーのたびに再作成せず、クライアントを長期生存するシングルトンとして扱います。
+- **`AuthenticationClient` の設定は 1 回だけ行う。** タブ間の同期では、`storage` イベントを介して状態を共有するために単一のインスタンスが必要です。
+- **書き込みではなく、冪等な読み取りをキャッシュする。** ミューテーションはキャッシュするのではなく、タグによって無効化する必要があります。
+- **リトライの前にサーキットブレーカーを配置する。** `circuitBreaker` を設定した `RetryManager` は各試行の前にブレーカーを確認するため、ブレーカーが遮断された際にリトライループが停止中のバックエンドへ負荷をかけ続けるのを防げます。
+- **`timeout` を明示的に設定する。** ブラウザーの fetch のデフォルトは事実上タイムアウトなしであるため、クリーンなクライアント UX のために `TimeoutError` として表面化させます。
+- **再接続回数を制限する。** `maxReconnectAttempts` により、恒久的な障害発生後にタブが永遠に接続し続けるのを防げます。
 
 ## アンチパターン {#anti-patterns}
 
-- **トークンを Cookie と localStorage の両方に保存する。** どちらか一方を選んでください。クロスサイト環境では HttpOnly Cookie が適しており、同一サイトアプリでは localStorage + `AuthenticationClient` が適しています。
-- **呼び出しごとに新しいクライアントを生成する。** キャッシュが無効になり、WS の再接続が機能せず、コネクションを浪費します。
-- **汎用の `Error` としてキャッチする。** 型付きの `code` が失われます。常に `instanceof TitanError` を確認してください。
-- **`HttpClient` の `retry` オプションと Fluent の `.retry(...)` を併用する。** 二重のリトライにより障害時の負荷が増幅されます。どちらか一方のレイヤーのみを選択してください。
-- **`maxReconnectAttempts: Infinity` を設定する。** 本当に停止しているサーバーに対して、すべてのタブから接続が永遠に張られ続けることになります。
+- **Cookie と localStorage の両方にトークンを保存する。** どちらか 1 つを選択してください。クロスサイトコンテキストでは HttpOnly Cookie の方が適しており、同一サイトアプリでは localStorage と `AuthenticationClient` の組み合わせが適しています。
+- **呼び出しごとに新しいクライアントを作成する。** キャッシュが無効になり、WS の再接続が機能せず、コネクションを浪費します。
+- **`Error` を汎用的にキャッチする。** 型付きの `code` が失われます。常に `instanceof TitanError` でチェックしてください。
+- **`HttpClient` の `retry` オプションと流暢な（fluent）`.retry(...)` を併用する。** 二重のリトライにより障害時の負荷が増幅されるため、どちらか一方のレイヤーを選択してください。
+- **`maxReconnectAttempts: Infinity` を指定する。** サーバーが完全に停止している場合、すべてのタブから接続が開かれたままになり続けます。
 
 ## 関連項目 {#see-also}
 
-- [netron-react](./react.md) — このクライアントをベースに構築された React フック
-- [Titan / Netron](../../titan/netron.md) — サーバーサイド
+- [netron-react](./react.md) — このクライアント上に構築された React フック
+- [Titan / Netron](../../titan/netron.md) — サーバー側
 - [Titan / エラーカタログ](../../titan/modules/errors-catalog.mdx) — 型付きエラー
 - [Prism](../prism/index.md) — このクライアントと組み合わせて使用する UI コンポーネント

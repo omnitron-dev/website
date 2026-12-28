@@ -3,30 +3,31 @@ sidebar_position: 7
 id: "zh-tw/frontend/netron/auth"
 slug: "/zh-tw/docs/frontend/netron/auth"
 title: "驗證用戶端"
-description: "AuthenticationClient — 權杖儲存、自動重新整理、跨分頁同步、閒置逾時。"
+description: "AuthenticationClient —— 權杖儲存、自動重新整理、跨分頁同步與閒置逾時。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "6cfb556ff018bfde"
+canonicalSha256: "e097f5be95bfaffe"
 ---
 
 # 驗證用戶端 {#auth-client}
 
 :::info
-若要了解整個框架的授權模型（權限字串、ABAC、RLS 橋接），請從[驗證與授權](../../auth/index.md)開始閱讀。本頁為瀏覽器端**權杖生命週期**的參考文件。
+關於整個框架的授權模型（權限字串、ABAC、RLS 橋接），請從[驗證與授權](../../auth/index.md)開始閱讀。
+本頁為瀏覽器端**權杖生命週期**的參考文件。
 :::
 
-`AuthenticationClient`（來自 `@omnitron-dev/netron-browser`）負責管理瀏覽器端的驗證狀態：權杖儲存的位置、何時重新整理、如何在分頁之間傳遞登入／登出狀態，以及何時將閒置工作階段設為逾時。
+`AuthenticationClient`（來自 `@omnitron-dev/netron-browser`）負責管理瀏覽器端的驗證狀態：權杖儲存的位置、何時重新整理、如何在分頁之間傳播登入與登出狀態，以及何時將閒置工作階段逾時登出。
 
-將它掛載至傳輸用戶端（HTTP 或 WebSocket）後，每次 RPC 呼叫都會自動攜帶權杖，並在收到 401 回應時自動觸發重新整理。在 React 應用程式中，它通常會由 netron-react 的 [`AuthProvider`](./react.md#authentication) 進行封裝——但此用戶端亦可獨立運作。
+您可以將它附加到傳輸用戶端（HTTP 或 WebSocket），讓每次 RPC 呼叫都攜帶權杖，並在收到 401 時自動觸發重新整理。在 React 應用程式中，它通常會由 netron-react 的 [`AuthProvider`](./react.md#authentication) 包裝——但此用戶端也可獨立運作。
 
-已針對 `packages/netron-browser/src/auth/` 進行驗證。
+已依 `packages/netron-browser/src/auth/` 驗證。
 
-## 連接配置 {#wiring}
+## 接線設定 {#wiring}
 
-將 `AuthenticationClient` 傳入傳輸用戶端。該用戶端會將權杖附加到每個請求中，而內建的 `auth-error-handler` 中介軟體則會在收到 401 時重新整理並重試請求：
+將 `AuthenticationClient` 傳遞給傳輸用戶端。用戶端會在每次請求中附加權杖，且內建的 `auth-error-handler` 中介軟體會在收到 401 時重新整理並重試請求：
 
 ```typescript
-import { HttpClient } from '@omnitron-dev/netron-browser';
+import { HttpClient, MiddlewareStage } from '@omnitron-dev/netron-browser';
 import { AuthenticationClient, LocalTokenStorage } from '@omnitron-dev/netron-browser';
 import { createAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
 
@@ -41,11 +42,15 @@ const auth = new AuthenticationClient({
 
 const client = new HttpClient({ url: 'https://api.example.com', auth });
 
-// Refresh-then-retry on 401 (and surface 403 / 429):
-client.use(createAuthErrorMiddleware({
-  authClient:        auth,
-  onSessionExpired:  () => location.assign('/sign-in?reason=expired'),
-}));
+// Refresh-then-retry on 401 (and surface 403 / 429) — must run in ERROR stage:
+client.use(
+  createAuthErrorMiddleware({
+    authClient:        auth,
+    onSessionExpired:  () => location.assign('/sign-in?reason=expired'),
+  }),
+  undefined,
+  MiddlewareStage.ERROR,
+);
 
 // On sign-in success (an AuthResult from your authenticate call):
 auth.setAuth(result);
@@ -54,35 +59,35 @@ auth.setAuth(result);
 await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
 ```
 
-> `AuthenticationClient` 才是實際的類別——並不存在 `AuthManager`、`setTokens` 或 `clear()`。請使用 `setAuth()` / `clearAuth()` / `logout()` 以及 `getToken()`。
+> `AuthenticationClient` 才是實際存在的類別——並沒有 `AuthManager`、`setTokens` 或 `clear()`。請使用 `setAuth()` / `clearAuth()` / `logout()` 與 `getToken()`。
 
 ## 建構函式選項 {#constructor-options}
 
-`new AuthenticationClient(options: AuthOptions)` — 所有欄位皆為選填：
+`new AuthenticationClient(options: AuthOptions)` —— 所有欄位皆為選填：
 
 | 選項 | 預設值 | 說明 |
-| ---- | ------ | ---- |
-| `storage` | `new MemoryTokenStorage()` | `TokenStorage` 執行個體（見下文）。**預設安全（Secure-by-default）** —— 儲存於記憶體中，而非 localStorage。 |
-| `storageKey` | `'netron_auth_token'` | 便利選項：若省略 `storage` 但設定了 `storageKey`，則會自動建立 `LocalTokenStorage(storageKey)` |
-| `autoRefresh` | `true` | 在權杖過期前排程執行重新整理 |
-| `refreshThreshold` | `5 * 60_000` | 在 `expiresAt` 前多少毫秒觸發重新整理 |
-| `autoAttach` | `true` | 將權杖附加至送出的請求 |
+| ------ | ------- | ----- |
+| `storage` | `new MemoryTokenStorage()` | 一個 `TokenStorage` 執行個體（見下文）。**預設即安全**——使用記憶體，而非 localStorage。 |
+| `storageKey` | `'netron_auth_token'` | 便利選項：若省略 `storage` 但設定了 `storageKey`，則會建立一個 `LocalTokenStorage(storageKey)` |
+| `autoRefresh` | `true` | 在過期前排程重新整理 |
+| `refreshThreshold` | `5 * 60_000` | 在 `expiresAt` 前提前多少毫秒進行重新整理 |
+| `autoAttach` | `true` | 將權杖附加到連出請求 |
 | `refreshConfig` | — | `{ endpoint, method?, headers?, buildBody? }` |
 | `logoutConfig` | — | `{ endpoint, method?, headers?, includeToken? }` |
-| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | 閒置自動登出設定 |
-| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | 在分頁之間同步登入／登出狀態 |
+| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | 閒置自動登出 |
+| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | 跨分頁同步登入與登出狀態 |
 | `transport` | — | 權杖傳輸策略（Bearer / Cookie / Hybrid —— 見下文） |
 
 ## 儲存後端 {#storage-backends}
 
-`storage` 接收一個 `TokenStorage` **執行個體**（而非字串）。`@omnitron-dev/netron-browser` 內建四種實作：
+`storage` 接受一個 `TokenStorage` **執行個體**（而非字串）。`@omnitron-dev/netron-browser` 隨附四種實作：
 
 | 類別 | 保留範圍 | 使用情境 |
-| ---- | -------- | -------- |
-| `MemoryTokenStorage` | 無（重新載入即清除） | **預設值。**安全性最高；使用者重新載入頁面時須重新驗證 |
-| `LocalTokenStorage(key?)` | 關閉分頁與重新載入後仍保留 | 長效工作階段；多數應用程式適用 |
-| `SessionTokenStorage(key?)` | 關閉分頁即清除（依分頁隔離） | 「取消勾選記住我」的情境 |
-| `NoopTokenStorage` | — | Cookie 模式 —— 由瀏覽器持有 HttpOnly cookie，用戶端不儲存任何資料 |
+| ----- | -------- | -------- |
+| `MemoryTokenStorage` | 不保留（重新載入即清除） | **預設。**最高安全性；使用者重新載入時需重新驗證 |
+| `LocalTokenStorage(key?)` | 關閉分頁後與重新載入後皆保留 | 長期有效的工作階段；多數應用程式適用 |
+| `SessionTokenStorage(key?)` | 關閉分頁即清除（每個分頁獨立） | 「不記住我」模式 |
+| `NoopTokenStorage` | — | Cookie 模式——瀏覽器持有 HttpOnly cookie，用戶端不儲存任何資料 |
 
 ```typescript
 import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
@@ -91,17 +96,17 @@ import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
 new AuthenticationClient({ storage: new LocalTokenStorage('myapp:token') });
 ```
 
-`TokenStorage` 介面提供 `getToken() / setToken() / removeToken() / hasToken()`，以及通用的 `getValue() / setValue() / removeValue()`（用戶端會在權杖旁一併持久化序列化後的情境物件）。
+`TokenStorage` 介面包含 `getToken() / setToken() / removeToken() / hasToken()`，以及通用的 `getValue() / setValue() / removeValue()`（用戶端會在權杖旁保留序列化後的內容物件）。
 
-### 權杖傳輸策略（Bearer / Cookie / Hybrid） {#token-transports-bearer--cookie--hybrid}
+### 權杖傳輸方式（Bearer / Cookie / Hybrid） {#token-transports-bearer--cookie--hybrid}
 
-權杖送達伺服器的方式由可插拔的 `IClientTokenTransport`（T#176）決定。請將其中一個實作作為 `transport` 傳入：
+權杖如何傳送至伺服器是由可插拔的 `IClientTokenTransport`（T#176）決定的。請將其中一個傳入 `transport`：
 
 | 傳輸方式 | 傳送內容 | 用途 |
-| -------- | -------- | ---- |
-| `BearerClientTokenTransport` | `Authorization: Bearer <token>` 標頭（於 WS 上附加 `?token=`） | 預設的 Bearer 權杖模型 |
-| `CookieClientTokenTransport` | 不傳送額外權杖 —— 設定 `credentials: 'include'` 讓瀏覽器自動帶上 HttpOnly cookie | Cookie 模式驗證（搭配 `NoopTokenStorage` 使用） |
-| `HybridClientTokenTransport` | 兩者皆送 —— cookie 憑證與 Bearer 標頭 | 系統移轉／雙模式過渡 |
+| --------- | ----- | --- |
+| `BearerClientTokenTransport` | `Authorization: Bearer <token>` 標頭（於 WS 上另加 `?token=`） | 預設的 Bearer 權杖模型 |
+| `CookieClientTokenTransport` | 不額外傳送——設定 `credentials: 'include'` 讓瀏覽器自動送出 HttpOnly cookie | Cookie 模式驗證（搭配 `NoopTokenStorage`） |
+| `HybridClientTokenTransport` | 兩者皆送——cookie 憑證與 Bearer 標頭 | 移轉期間 / 雙模式 |
 
 ```typescript
 import { AuthenticationClient, NoopTokenStorage } from '@omnitron-dev/netron-browser';
@@ -116,7 +121,7 @@ const auth = new AuthenticationClient({
 
 ## 權杖與結果結構 {#token--result-shapes}
 
-完成驗證後，請將 `AuthResult`（伺服器驗證任務所回傳的資料結構）交給用戶端：
+驗證成功後，您會將一個 `AuthResult`（即伺服器端驗證任務回傳的結構）交給用戶端：
 
 ```typescript
 interface AuthResult {
@@ -136,7 +141,7 @@ interface AuthContext {
 }
 ```
 
-`setAuth(result)` 會從 `metadata.accessToken` 讀取存取權杖、從 `metadata.refreshToken` 讀取重新整理權杖，並使用 `context.token.expiresAt` 進行主動重新整理。若僅有純權杖（無完整結果物件），請使用 `setToken(token, context?)`。
+`setAuth(result)` 會從 `metadata.accessToken` 讀取存取權杖、從 `metadata.refreshToken` 讀取重新整理權杖，並使用 `context.token.expiresAt` 進行主動重新整理。若僅有純權杖（無完整結果），請使用 `setToken(token, context?)`；呼叫 `setToken` 會捨棄先前所有的重新整理權杖，並在使用者或不透明權杖變更時輪替 `sessionId`。
 
 ## 自動重新整理流程 {#auto-refresh-flow}
 
@@ -165,15 +170,33 @@ sequenceDiagram
   end
 ```
 
-主動機制（`autoRefresh` + `refreshThreshold`）可應對時鐘偏移與網路延遲；而被動的 `auth-error-handler` 中介軟體則能處理請求進行中途才觸發的權杖更新。
+主動重新整理（`autoRefresh` + `refreshThreshold`）可應對時鐘偏差與緩慢網路；被動的 `auth-error-handler` 中介軟體則能處理請求進行中途才觸發重新整理的狀況。
 
-### 並行請求去重 {#concurrent-request-deduplication}
+### 並行請求去重與工作階段隔離 {#concurrent-request-deduplication}
 
-`refreshToken()` 會透過單一共用的 `refreshPromise` 合併並行呼叫 —— 當多個請求同時收到 401 時，它們會共用同一筆重新整理呼叫，而不會全部重複打向端點。
+`refreshToken()` 僅會在並行呼叫共用**相同的重新整理權杖**時將其合併。若在重新整理進行期間發生登出、工作階段替換（`setAuth` / `clearAuth`）或權杖變更，`AuthenticationClient` 會中止被取代的 `fetch`，並讓舊重新整理的呼叫端以 `{ success: false, error: 'Token refresh superseded' }` 結束。
+
+每次工作階段轉換都會遞增 `auth.getSessionRevision()`（同一使用者的常規重新整理則會維持修訂版號不變）。`HttpClient`、`WebSocketClient` 與 `createAuthErrorMiddleware` 會在分派請求前擷取 `auth:revision`：若工作階段在送出前發生變更，該呼叫會以 `AbortError`（`'Session changed'`）中止，且來自先前工作階段的過時 `401` 絕不會清除或重試進入較新的工作階段。
+
+### 監聽驗證範圍變更（`watchAuthScope`） {#watching-auth-scope-changes}
+
+使用 `watchAuthScope(auth, onChange)`（由 `@omnitron-dev/netron-browser` 匯出），在有效身分或授權範圍變更時清除應用程式或快取狀態，同時避免在同範圍的例行權杖重新整理時重設：
+
+```typescript
+import { AuthenticationClient, watchAuthScope } from '@omnitron-dev/netron-browser';
+
+const auth = new AuthenticationClient();
+const stopWatching = watchAuthScope(auth, () => {
+  // Runs when sessionId, userId, roles, permissions, scopes, token
+  // type/issuer/audience change, or when tokens are opaque / carry metadata
+});
+```
+
+`watchAuthScope` 會訂閱 `'authenticated'`、`'unauthenticated'` 與 `'cross-tab-sync'`，比較 `[sessionId, userId, roles, permissions, scopes, token.type, token.issuer, token.audience]`，並在遇到不透明權杖（缺少 `sessionId` 或 `userId`）或非空的 `context.metadata` 時保守地觸發。`NetronReactClient` 與 `MultiBackendClient` 會自動接線 `watchAuthScope`。
 
 ## 跨分頁同步 {#cross-tab-sync}
 
-當設定 `crossTabSync: { enabled: true }` 時，某個分頁中的登入／登出動作會透過 storage 的 `storage` 事件傳遞至其他分頁（用戶端會將一筆紀錄寫入 `crossTabSync.syncKey`）：
+啟用 `crossTabSync: { enabled: true }` 後，在單一分頁的登入或登出動作會透過儲存體的 `storage` 事件傳播到其他分頁（用戶端會將一筆紀錄寫入 `crossTabSync.syncKey`）：
 
 ```mermaid
 sequenceDiagram
@@ -193,7 +216,7 @@ sequenceDiagram
   Tab2->>Tab2: clear local state
 ```
 
-（可使用 `enableCrossTabSync()` / `disableCrossTabSync()` 在執行時期切換開關。）跨分頁驗證同步使用的是 `storage` 事件；這與另一項獨立的多分頁 WebSocket 領導者選舉（leader-election）功能無關。
+（可於執行時期透過 `enableCrossTabSync()` / `disableCrossTabSync()` 切換。）收到跨分頁同步事件時，接收端分頁會先將本地狀態重設為未驗證，再從儲存體還原並重設閒置計時器。跨分頁驗證同步使用的是 `storage` 事件；與獨立的多分頁 WebSocket 主導者選舉功能無關。
 
 ## 閒置逾時 {#inactivity-timeout}
 
@@ -207,7 +230,7 @@ new AuthenticationClient({
 });
 ```
 
-當逾時時間到期時，用戶端會發出 `'inactivity'` 事件、呼叫 `onInactivity`（若有提供），接著執行 `clearAuth()`。可在應用程式中訂閱此事件以做出回應：
+當逾時到期時，用戶端會發出 `'inactivity'` 事件、呼叫 `onInactivity`（若有提供），然後執行 `clearAuth()`。可在您的應用程式中訂閱以作出反應：
 
 ```typescript
 auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
@@ -215,7 +238,7 @@ auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
 
 ## 事件訂閱 {#event-subscriptions}
 
-使用 `on(event, handler)` 訂閱事件，並使用 `off(event, handler)` 取消訂閱。共有六種事件類型：
+使用 `on(event, handler)` 訂閱，並使用 `off(event, handler)` 取消訂閱。共六種事件類型：
 
 ```typescript
 auth.on('authenticated',   ({ context })      => { /* signed in */ });
@@ -228,7 +251,7 @@ auth.on('cross-tab-sync',  ({ type })         => { /* another tab changed auth *
 
 ## React 整合 {#react-integration}
 
-netron-react 的 `AuthProvider` 封裝了驗證生命週期並提供 `useAuth()`。登入流程透過 Provider 的 `onLogin` 處理函式執行；元件則呼叫 `login` / `logout`（完整 Provider API 請參閱 [netron-react 驗證章節](./react.md#authentication)）：
+netron-react 的 `AuthProvider` 封裝了驗證生命週期並提供 `useAuth()`。登入會透過提供者的 `onLogin` 處理函式執行；元件則呼叫 `login` / `logout`（完整的提供者 API 請參閱 [netron-react 驗證章節](./react.md#authentication)）：
 
 ```tsx
 import { AuthProvider, useAuth } from '@omnitron-dev/netron-react/auth';
@@ -273,9 +296,9 @@ import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 </Routes>
 ```
 
-`<AuthGuard>` 會在通過驗證時渲染子元件，否則渲染其 `fallback`（並可設定 `redirectTo`）；`<GuestGuard>` 則為其反向守衛。`<RoleGuard role="…">` / `<PermissionGuard permission="…">` 則依據 RBAC 進行閘控。
+`<AuthGuard>` 會在已驗證時算繪子元件，否則算繪其 `fallback`（且可設定 `redirectTo`）；`<GuestGuard>` 則為其反向。`<RoleGuard role="…">` / `<PermissionGuard permission="…">` 依據 RBAC 進行存取控制。
 
-### 角色閘控內容 {#role-gated-content}
+### 依角色控制的內容 {#role-gated-content}
 
 ```tsx
 import { useAuth } from '@omnitron-dev/netron-react/auth';
@@ -287,9 +310,9 @@ function AdminPanel() {
 }
 ```
 
-`hasRole(role)` 會檢查情境中的 `roles`；`hasAnyRole(roles)` / `hasAllRoles(roles)` 則用於處理角色陣列的情境。
+`hasRole(role)` 會檢查內容中的 `roles`；`hasAnyRole(roles)` / `hasAllRoles(roles)` 則用於陣列判斷情境。
 
-## 含 2FA 的登入流程 {#sign-in-flow-with-2fa}
+## 含雙重驗證（2FA）的登入流程 {#sign-in-flow-with-2fa}
 
 ```tsx
 async function handleSignIn(values: { email: string; password: string; totpCode?: string }) {
@@ -309,7 +332,7 @@ async function handleSignIn(values: { email: string; password: string; totpCode?
 }
 ```
 
-兩階段流程能避免在密碼表單中過早顯示 2FA 輸入欄位，直到實際需要時再呈現。（若透過 React 使用，建議優先使用 `useAuth().login(values)` —— 它會自動執行 Provider 的 `onLogin` 並為您呼叫 `setAuth`。）
+兩步驟流程可將雙重驗證輸入欄位保留在密碼表單之外，直到真正需要時才顯示。（若透過 React，建議使用 `useAuth().login(values)`——它會為您執行提供者的 `onLogin` 並呼叫 `setAuth`。）
 
 ## 含 WebAuthn / 通行金鑰的登入流程 {#sign-in-flow-with-webauthn--passkey}
 
@@ -320,23 +343,24 @@ const result     = await client.invoke('auth', 'verifyWebAuthn', [{ credential }
 auth.setAuth(result);
 ```
 
-用戶端並不關心權杖來源 —— 無論採用何種驗證方式，`setAuth` 都會以相同方式儲存結果。
+用戶端不在意來源為何——不論採用何種方法，`setAuth` 都會以相同方式儲存結果。
 
-## 程式化權杖存取（進階） {#programmatic-token-access-advanced}
+## 程式化存取權杖（進階） {#programmatic-token-access-advanced}
 
 ```typescript
-const token   = auth.getToken();              // string | undefined (synchronous)
-const isAuth  = auth.isAuthenticated();
-const context = auth.getContext();            // AuthContext | undefined (userId, roles, …)
-const session = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
-const headers = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const token    = auth.getToken();              // string | undefined (synchronous)
+const isAuth   = auth.isAuthenticated();
+const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
+const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
+const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
+const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
 ```
 
-這在 RPC 用戶端之外直接呼叫 `fetch`（例如檔案上傳、第三方 SDK）時非常實用 —— 只需將 `getAuthHeaders()` 合併至請求標頭即可。
+適用於在 RPC 用戶端之外直接呼叫 `fetch`（例如檔案上傳、第三方 SDK）——將 `getAuthHeaders()` 合併進您的請求即可。
 
 ## 自訂重新整理 {#custom-refresh}
 
-`refreshConfig` 用於設定重新整理請求的格式 —— 當重新整理端點不是單純的 `POST { refreshToken }` 時，可使用 `buildBody` / `headers` / `method`：
+`refreshConfig` 用於塑形重新整理請求——當重新整理不是單純的 `POST { refreshToken }` 時，請使用 `buildBody` / `headers` / `method`：
 
 ```typescript
 new AuthenticationClient({
@@ -344,33 +368,33 @@ new AuthenticationClient({
     endpoint:  '/auth/refresh',
     method:    'POST',
     headers:   { 'X-CSRF-Token': readCsrfCookie() },
-    buildBody: (refreshToken) => JSON.stringify({ refreshToken }),
+    buildBody: (refreshToken) => ({ refreshToken }), // plain object; AuthenticationClient serializes to JSON
   },
 });
 ```
 
 ## 安全性考量 {#security-considerations}
 
-- **預設儲存機制為記憶體** —— 預設即安全（secure-by-default）。僅在需要跨重新載入保留登入狀態時才選用 `LocalTokenStorage`，並請理解存放在 localStorage 的權杖可被同源（origin）上的任何指令碼存取（發生 XSS 即代表權杖外洩）。
-- **HttpOnly cookie** 可免於 XSS 攻擊，但需要 CSRF 防護 —— 請搭配使用 `CookieClientTokenTransport` + `NoopTokenStorage` 以及 `csrf` 中介軟體（`createCsrfMiddleware`）。請選定單一模型並貫徹使用。
-- **切勿記錄權杖。** 即使在 `debug` 層級亦然。
-- **閒置逾時**對於共用／公用電腦至關重要 —— 預設為 30 分鐘；管理介面請設定更短的時間。
-- **權杖輪替掛鉤**（`auth.on('token-refreshed', …)`）可用於在安全性儀表板中呈現工作階段輪替狀態。
+- **預設儲存為記憶體**——預設即安全。僅在需要跨越重新載入保留狀態時才選用 `LocalTokenStorage`，並請了解同來源上的任何指令碼皆可讀取 localStorage 中的權杖（XSS 即代表權杖外洩）。
+- **HttpOnly cookie** 可免疫 XSS，但需要 CSRF 防護——請使用 `CookieClientTokenTransport` + `NoopTokenStorage` 並搭配 `csrf` 中介軟體（`createCsrfMiddleware`）。請選定一種模型並貫徹使用。
+- **切勿記錄權杖。** 即使在 `debug` 層級也不可記錄。
+- **閒置逾時**對於共用或公共電腦至關重要——預設為 30 分鐘；管理介面請設定較短的時間。
+- **權杖輪替勾點**（`auth.on('token-refreshed', …)`）可在安全性儀表板中呈現工作階段輪替狀態。
 
-## 最佳實踐 {#best-practices}
+## 最佳實務 {#best-practices}
 
-- **每個應用程式只建立一個 `AuthenticationClient`**，並在任何 RPC 呼叫發出前完成連接配置。
-- **將其掛載至傳輸用戶端**（`new HttpClient({ url, auth })`），讓權杖能自動隨請求傳送；並加入 `createAuthErrorMiddleware` 以支援 401 自動重新整理。
-- **使用真實的 `expiresAt`**（透過結果中的 `context.token.expiresAt`），讓 `autoRefresh` 能主動觸發更新，而非每個週期都先失敗一次請求。
-- **維持 `crossTabSync: { enabled: true }`**，除非您有特定理由需要停用。
+- **每個應用程式只建立一個 `AuthenticationClient`**，並在發出任何 RPC 呼叫前完成接線。
+- **將它附加到傳輸層**（`new HttpClient({ url, auth })`），讓權杖自動流動；並加上 `createAuthErrorMiddleware` 以在 401 時重新整理。
+- **使用真實的 `expiresAt`**（透過結果中的 `context.token.expiresAt`），使 `autoRefresh` 能在到期前主動觸發，而非每個週期都先失敗一次請求。
+- **啟用 `crossTabSync: { enabled: true }`**，除非您有明確的理由停用。
 
 ## 反模式 {#anti-patterns}
 
-- **同時將權杖儲存在 cookie 與 localStorage 中。** 請選擇單一傳輸模型；混用方式會導致重新整理或清除狀態時產生錯誤。
-- **嘗試尋找 `AuthManager` / `setTokens`。** 這些 API 並不存在 —— 請使用 `AuthenticationClient` + `setAuth` / `clearAuth`。
+- **同時將權杖儲存在 cookie 與 localStorage 中。** 請選擇單一傳輸模型；混合做法會導致重新整理與清除時出現臭蟲。
+- **嘗試尋找 `AuthManager` / `setTokens`。** 這些並不存在——正確的是 `AuthenticationClient` + `setAuth` / `clearAuth`。
 
 ## 延伸閱讀 {#see-also}
 
-- [netron-react 驗證](./react.md#authentication) —— React Provider 與守衛元件
+- [netron-react 驗證](./react.md#authentication) —— React 提供者與守衛元件
 - [中介軟體](./middleware.md) —— `createAuthMiddleware`、`createAuthErrorMiddleware`、`createCsrfMiddleware`
-- [Cookie 模式驗證](../../auth/index.md) —— 封閉平台的 Cookie 模型
+- [Cookie 模式驗證](../../auth/index.md) —— 封閉式平台的 cookie 模型

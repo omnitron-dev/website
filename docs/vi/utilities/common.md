@@ -2,11 +2,11 @@
 sidebar_position: 2
 id: "vi/utilities/common"
 slug: "/vi/docs/utilities/common"
-title: "Tiện ích common"
-description: "Hàm kiểm tra kiểu, công cụ hỗ trợ promise, thao tác đối tượng và cấu trúc dữ liệu."
+title: "Tiện ích chung"
+description: "Các hàm kiểm tra kiểu (type predicate), trình hỗ trợ promise, công cụ xử lý đối tượng và cấu trúc dữ liệu."
 locale: "vi"
 canonicalId: "utilities/common"
-canonicalSha256: "ad9e3c9c93a3d963"
+canonicalSha256: "87e6209ea3dddf6a"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -15,7 +15,7 @@ canonicalSha256: "ad9e3c9c93a3d963"
 pnpm add @omnitron-dev/common
 ```
 
-Một thư viện tiện ích TypeScript chuyên biệt. Bao gồm các hàm kiểm tra kiểu (type predicate) với khả năng thu hẹp kiểu (narrowing) chính xác, công cụ quản lý vòng đời promise, công cụ thao tác đối tượng tiện dụng và các cấu trúc dữ liệu nhỏ gọn, hiệu năng cao. Hoạt động trên cả Node.js và Bun.
+Một thư viện tiện ích TypeScript tập trung: các hàm kiểm tra kiểu (type predicate) với khả năng thu hẹp kiểu chuẩn xác, trình hỗ trợ vòng đời promise, định dạng lỗi có giới hạn kích thước, công cụ thao tác đối tượng tiện dụng và các cấu trúc dữ liệu nhỏ gọn hiệu năng cao. Hoạt động trên Node.js, Bun và Deno.
 
 Đã được kiểm chứng dựa trên `packages/common/src/`.
 
@@ -23,19 +23,20 @@ Một thư viện tiện ích TypeScript chuyên biệt. Bao gồm các hàm ki�
 
 | Mô-đun | Giao diện API |
 | ------ | ------- |
-| `predicates` | Hơn 50 hàm kiểm tra kiểu (`isString`, `isPlainObject`, `isPromise`, …) + các cờ nền tảng |
-| `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `callbackify` |
-| `omit` | Loại bỏ thuộc tính theo chiều sâu / đường dẫn / hàm vị từ |
-| `entries` | `entries` / `keys` / `values` có định kiểu đầy đủ |
+| `predicates` | Hơn 50 hàm kiểm tra kiểu (`isString`, `isPlainObject`, `isPromise`, …) + cờ nền tảng |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`) — định dạng lỗi có giới hạn độ dài, ẩn thông tin nhạy cảm, bao gồm cả các nguyên nhân `AggregateError` |
+| `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
+| `omit` | Loại bỏ thuộc tính theo chiều sâu / theo đường dẫn / theo hàm điều kiện |
+| `entries` | Các hàm `entries` / `keys` / `values` có kiểu dữ liệu chặt chẽ |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
-| `list-buffer` | Hàng đợi FIFO không giới hạn kích thước O(1) |
-| `timed-map` | Map có TTL (tự động hết hạn các mục) |
-| `p-limit` | Bộ giới hạn mức độ đồng thời cho promise |
+| `list-buffer` | Hàng đợi FIFO không giới hạn kích thước với độ phức tạp O(1) |
+| `timed-map` | Map có TTL (tự động hết hạn các phần tử) |
+| `p-limit` | Bộ giới hạn số lượng promise chạy đồng thời |
 | `decimal` | Số học thập phân không mất độ chính xác |
 
-## Hàm kiểm tra kiểu {#type-predicates}
+## Các hàm kiểm tra kiểu {#type-predicates}
 
-Hơn 50 hàm kiểm tra kiểu với kiểu trả về `is X` chuẩn xác giúp thu hẹp kiểu dữ liệu:
+Hơn 50 hàm kiểm tra kiểu với kiểu trả về `is X` chuẩn xác giúp thu hẹp kiểu (type narrowing):
 
 ```typescript
 import {
@@ -52,7 +53,7 @@ function process(value: unknown) {
 }
 ```
 
-Cùng với các cờ nền tảng (được thiết lập một lần khi import):
+Cùng các cờ nền tảng (được thiết lập một lần khi import):
 
 ```typescript
 import { isWindows, linux, darwin, isNodejs } from '@omnitron-dev/common';
@@ -62,7 +63,7 @@ if (darwin && isNodejs) {
 }
 ```
 
-## Công cụ hỗ trợ Promise {#promise-helpers}
+## Các trình hỗ trợ Promise {#promise-helpers}
 
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
@@ -83,7 +84,7 @@ queueMicrotask(() => resolve('connected'));
 console.log(await promise); // connected
 ```
 
-Hãy sử dụng `defer<T>()` khi một callback cần hoàn tất (settle) một promise mà một phần khác của ứng dụng đang await. Đối tượng trả về cung cấp sẵn `promise`, `resolve` và `reject` ngay lập tức.
+Sử dụng `defer<T>()` khi một callback xử lý kết quả của một promise mà một phần khác của ứng dụng đang await. Đối tượng trả về cung cấp ngay lập tức `promise`, `resolve` và `reject`.
 
 ### `timeout(promise, ms, opts?)` {#timeoutpromise-ms-opts}
 
@@ -97,10 +98,7 @@ const result = await timeout(
 );
 ```
 
-Bao bọc một promise; reject với `Error('Timeout of 5000ms exceeded')`
-nếu nó không hoàn tất kịp thời gian. Các tùy chọn gồm `{ unref?, signal? }` —
-`signal` cho phép mã bên ngoài hủy sớm (reject với
-`Error('Timeout aborted')`).
+Bọc một promise; reject với `Error('Timeout of 5000ms exceeded')` nếu promise không hoàn tất kịp thời gian. Các tùy chọn gồm `{ unref?, signal? }` — `signal` cho phép mã bên ngoài hủy sớm (reject với `Error('Timeout aborted')`).
 
 ### `retry(callback, opts | max)` {#retrycallback-opts--max}
 
@@ -124,10 +122,7 @@ const data = await retry(
 await retry(() => doThing(), 3);
 ```
 
-Hỗ trợ cơ chế backoff theo hàm mũ (`backoffBase * backoffExponent^(attempt-1)`),
-tùy chọn `timeout` cho mỗi lần thử và `match` để giới hạn những lỗi nào
-sẽ kích hoạt thử lại (chuỗi, RegExp hoặc các lớp lỗi). Truyền vào một
-số đơn lẻ để đặt giá trị `max` và dùng mặc định cho các tùy chọn còn lại.
+Hỗ trợ exponential backoff (`backoffBase * backoffExponent^(attempt-1)`), `timeout` tùy chọn cho từng lần thử và `match` để giới hạn những lỗi nào sẽ kích hoạt thử lại (chuỗi, RegExp hoặc lớp lỗi). Truyền một số đơn lẻ để đặt `max` với các giá trị mặc định cho phần còn lại.
 
 ### `props(obj)` {#propsobj}
 
@@ -140,7 +135,7 @@ const result = await props({
 // { user: User, posts: Post[], friends: User[] } — all awaited
 ```
 
-Tương tự `Promise.all` nhưng dành cho đối tượng — giữ nguyên các khóa (key).
+Tương tự `Promise.all` nhưng dành cho đối tượng — giữ nguyên các khóa.
 
 ### `runExclusive(resource, operation)` {#runexclusive}
 
@@ -153,16 +148,11 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-Các lời gọi dùng chung một đối tượng sẽ chạy theo thứ tự đến; các đối tượng khác nhau vẫn
-độc lập với nhau. Thao tác tiếp theo vẫn chạy ngay cả khi thao tác trước đó bị reject. Cơ chế này
-điều phối các thực thể thư viện có trạng thái thay đổi được (mutable) bên trong một runtime JavaScript, như cách
-Lumen và Prism sử dụng cho một engine Mermaid dùng chung. Không await một lời gọi exclusive khác
-trên cùng đối tượng đó từ bên trong thao tác đang chạy: hàng đợi này không hỗ trợ tái nhập (reentrant). Nó
-không cung cấp cơ chế khóa liên tiến trình (inter-process locking) hay khôi phục giao dịch (transaction rollback).
+Các lời gọi dùng chung một đối tượng sẽ chạy theo thứ tự đến; các đối tượng khác nhau vẫn độc lập với nhau. Thao tác tiếp theo vẫn chạy ngay cả khi thao tác trước đó bị reject. Cơ chế này điều phối các thực thể thư viện có trạng thái khả biến bên trong một JavaScript runtime duy nhất, như cách Lumen và Prism dùng cho engine Mermaid dùng chung. Không await một lời gọi exclusive khác cho cùng đối tượng đó từ bên trong chính thao tác của nó: hàng đợi không hỗ trợ tái nhập (non-reentrant). Hàm này không cung cấp khóa liên tiến trình (inter-process locking) hay hoàn tác giao dịch (transaction rollback).
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
 
-Cầu nối chuyển đổi giữa callback kiểu Node ↔ promise.
+Chuyển đổi qua lại giữa callback kiểu Node ↔ promise.
 
 ```typescript
 import { promisify } from '@omnitron-dev/common';
@@ -172,7 +162,7 @@ const execAsync = promisify(exec);
 const { stdout } = await execAsync('git log');
 ```
 
-## Công cụ thao tác đối tượng {#object-tools}
+## Công cụ xử lý đối tượng {#object-tools}
 
 ### `omit(obj, keys | predicate | regex | string, opts?)` {#omitobj-keys--predicate--regex--string-opts}
 
@@ -185,9 +175,7 @@ omit(state, /^_/);                                       // regex on key
 omit(deep, 'user.credentials', { path: true });         // dotted path (requires { path: true })
 ```
 
-Hàm vị từ (predicate) nhận vào `(key, value, object)`. Để xóa theo đường dẫn dạng dấu chấm (dotted-path)
-cần truyền cờ ở đối số thứ ba `{ path: true }`; nếu không có cờ này, chuỗi sẽ
-được hiểu là tên khóa chính xác.
+Hàm điều kiện (predicate) nhận vào `(key, value, object)`. Việc xóa theo đường dẫn dạng dấu chấm yêu cầu cờ ở tham số thứ ba là `{ path: true }`; nếu không có cờ này, chuỗi sẽ được coi là tên khóa chính xác.
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -199,13 +187,11 @@ keys(obj, { all: true });                           // include non-enumerable + 
 keys(obj, { followProto: true });                   // walk the prototype chain
 ```
 
-Các tùy chọn gồm `{ enumOnly = true, followProto = false, all = false }`.
-Các hàm này thao tác trên đối tượng thuần túy (các khóa chuỗi riêng/prototype) — chúng
-**không** duyệt qua các phần tử của `Map`/`Set`.
+Các tùy chọn gồm `{ enumOnly = true, followProto = false, all = false }`. Các hàm này thao tác trên đối tượng thuần (plain object — các khóa chuỗi thuộc đối tượng hoặc prototype) — chúng **không** duyệt qua các phần tử của `Map`/`Set`.
 
 ## Cấu trúc dữ liệu {#data-structures}
 
-### `ListBuffer<T>` — hàng đợi FIFO O(1) {#listbuffert--o1-fifo-queue}
+### `ListBuffer<T>` — Hàng đợi FIFO O(1) {#listbuffert--o1-fifo-queue}
 
 ```typescript
 import { ListBuffer } from '@omnitron-dev/common';
@@ -217,11 +203,9 @@ buffer.length;                        // current count (getter)
 buffer.clear();                       // empty it
 ```
 
-Được xây dựng dựa trên danh sách liên kết đơn — không cần cấp phát lại mảng. Đây là một
-hàng đợi **không giới hạn** (unbounded): không có tham số dung lượng tối đa và không có cơ chế
-tự động loại bỏ phần tử; bạn kiểm soát kích thước bằng cách gọi `shift()` khi xử lý.
+Được xây dựng trên danh sách liên kết đơn — không cấp phát lại mảng. Đây là hàng đợi **không giới hạn** (unbounded): không có tham số dung lượng tối đa và không tự động loại bỏ phần tử cũ; hãy kiểm soát kích thước bằng cách gọi `shift()` khi tiêu thụ dữ liệu.
 
-### `TimedMap<K, V>` — map tự động hết hạn {#timedmapk-v--auto-expiring-map}
+### `TimedMap<K, V>` — Map tự động hết hạn {#timedmapk-v--auto-expiring-map}
 
 ```typescript
 import { TimedMap } from '@omnitron-dev/common';
@@ -232,12 +216,9 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-Hàm khởi tạo là `new TimedMap(timeoutMs?, callback?)`; khi hết hạn,
-khóa sẽ bị xóa (hoặc chạy `callback(key)` nếu được cung cấp). Mỗi mục đều có
-`setTimeout` riêng — không có tác vụ dọn dẹp (GC sweep) dùng chung và không có `.dispose()`.
-Truyền `(callback, timeout)` cho từng khóa vào `set()` để ghi đè giá trị mặc định.
+Hàm khởi tạo là `new TimedMap(timeoutMs?, callback?)`; khi hết hạn, khóa sẽ bị xóa (hoặc `callback(key)` sẽ chạy nếu được cung cấp). Mỗi phần tử có `setTimeout` riêng — không có chu kỳ quét dọn chung (GC sweep) và không có `.dispose()`. Truyền `(callback, timeout)` riêng cho từng khóa vào `set()` để ghi đè giá trị mặc định.
 
-### `pLimit(n)` — giới hạn mức độ đồng thời {#plimitn--concurrency-limiter}
+### `pLimit(n)` — Bộ giới hạn đồng thời {#plimitn--concurrency-limiter}
 
 ```typescript
 import { pLimit } from '@omnitron-dev/common';
@@ -249,7 +230,7 @@ const results = await Promise.all(
 // At most 5 fetches in flight at any moment.
 ```
 
-### `Decimal` — số học thập phân không mất độ chính xác {#decimal--lossless-decimal-arithmetic}
+### `Decimal` — Số học thập phân không mất độ chính xác {#decimal--lossless-decimal-arithmetic}
 
 ```typescript
 import { Decimal } from '@omnitron-dev/common';
@@ -260,27 +241,18 @@ const cents = total.toString();                   // string
 const num   = total.toNumber();                   // number (lossy — use sparingly)
 ```
 
-Khởi tạo thông qua phương thức tĩnh `Decimal.from(value, precision?)` /
-`Decimal.zero()` (hàm khởi tạo là private). Các phương thức gồm: `add`,
-`subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` /
-`divideBy(other)`, `abs`, `negate`, các phép so sánh (`equals`, `gt`,
-`gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)`,
-và `toString` / `toNumber` / `toBigInt`.
+Khởi tạo qua các phương thức tĩnh `Decimal.from(value, precision?)` / `Decimal.zero()` (hàm khởi tạo là private). Các phương thức: `add`, `subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` / `divideBy(other)`, `abs`, `negate`, các phép so sánh (`equals`, `gt`, `gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)` và `toString` / `toNumber` / `toBigInt`.
 
-Dành cho tiền tệ / tài chính. Tuyệt đối không tin tưởng kiểu `Number` cho các tác vụ này.
+Dành cho tiền tệ. Đừng bao giờ tin tưởng `Number` cho các phép tính này.
 
-#### Các hàm trợ giúp độc lập {#the-standalone-helpers}
+#### Các hàm hỗ trợ độc lập {#the-standalone-helpers}
 
-Mô-đun này cũng xuất ra 31 hàm nhận chuỗi / trả về chuỗi để tính toán với độ chính xác cố định.
-Đây là toàn bộ danh sách API được liệt kê đầy đủ thay vì chỉ nêu ví dụ, vì một
-danh sách hàm xử lý tiền tệ không đầy đủ sẽ dễ dẫn đến việc tự viết thêm hàm thứ 32
-bằng tay. Mọi hàm đều nhận thêm tham số `precision` ở cuối với mặc định là
-`DEFAULT_PRECISION` (12).
+Mô-đun này cũng xuất ra 33 hàm nhận chuỗi / trả về chuỗi cho các phép toán độ chính xác cố định. Toàn bộ giao diện API đều được liệt kê đầy đủ thay vì chỉ lấy ví dụ, bởi một danh sách các hàm xử lý tiền tệ không đầy đủ rất dễ khiến lập trình viên tự viết tay một hàm thứ ba mươi hai. Mọi hàm đều nhận tham số cuối `precision` với giá trị mặc định là `DEFAULT_PRECISION` (12).
 
-| Phép tính số học | |
+| Phép toán số học | |
 | --- | --- |
 | `addDecimals(a, b)` · `subtractDecimals(a, b)` | cả hai toán hạng đều là chuỗi |
-| `multiplyDecimal(a, multiplier: number)` | nhân theo một số thông thường |
+| `multiplyDecimal(a, multiplier: number)` | nhân với một số thông thường |
 | `multiplyDecimals(a, b: string)` | nhân hai chuỗi thập phân |
 | `divideDecimal(a, divisor: number)` | chia cho một số thông thường; ném lỗi nếu chia cho 0 |
 | `divideDecimals(a, b: string)` | chia hai chuỗi thập phân |
@@ -288,12 +260,9 @@ bằng tay. Mọi hàm đều nhận thêm tham số `precision` ở cuối vớ
 | `percentOf(amount, percent)` | `percentOf('100', '2.5')` → `'2.500000000000'` |
 | `absDecimal(v)` · `minDecimal(a, b)` · `maxDecimal(a, b)` · `zero()` | |
 
-**Lưu ý cặp hàm số ít / số nhiều.** `multiplyDecimal` nhận một `number`;
-`multiplyDecimals` nhận một `string` thập phân. Tương tự đối với `divideDecimal` /
-`divideDecimals`. Chỉ khác nhau một chữ cái và kiểu đối số thứ hai — trình biên dịch
-sẽ phát hiện nếu bạn truyền nhầm, còn kiểu `any` thì không.
+**Lưu ý cặp hàm số ít/số nhiều.** `multiplyDecimal` nhận một `number`; `multiplyDecimals` nhận một `string` thập phân. Tương tự với `divideDecimal` / `divideDecimals`. Chỉ khác nhau một chữ cái và kiểu của tham số thứ hai — trình biên dịch sẽ bắt được nếu truyền nhầm, còn `any` thì không.
 
-| Phép so sánh | |
+| So sánh | |
 | --- | --- |
 | `compareDecimals(a, b)` | `-1 \| 0 \| 1` |
 | `isGreater` · `isGreaterOrEqual` · `isLess` · `isLessOrEqual` `(a, b)` | |
@@ -302,38 +271,30 @@ sẽ phát hiện nếu bạn truyền nhầm, còn kiểu `any` thì không.
 | Làm tròn và định dạng | |
 | --- | --- |
 | `roundDecimal(v, decimalPlaces)` · `floorDecimal` · `ceilDecimal` | |
-| `formatDecimal(v)` | chuẩn hóa về đúng độ chính xác |
-| `parseDecimal(v: string \| number)` | chấp nhận kiểu number ở ranh giới đầu vào |
+| `formatDecimal(v)` | chuẩn hóa về đúng độ chính xác quy định |
+| `parseDecimal(v: string \| number)` | chấp nhận `number` tại ranh giới đầu vào |
 
 | Đơn vị tiền mã hóa | |
 | --- | --- |
 | `satoshisToBtc(sat: bigint \| number \| string)` → string | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
-| `atomicToXmr(atomic: bigint \| number \| string)` → string | |
-| `xmrToAtomic(xmr: string)` → `bigint` | |
+| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → string | |
+| `xmrToAtomic(xmr: string)` · `xmrToPiconeros(xmr: string)` → `bigint` | |
 
 | Kiểm tra hợp lệ | |
 | --- | --- |
 | `isValidDecimal(v)` | chỉ kiểm tra định dạng |
 | `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | trả về `{ valid, error? }`; `allowZero` mặc định là true, `allowNegative` mặc định là false |
 
-**Kết quả được đệm đủ số chữ số theo độ chính xác**, không cắt bớt: `percentOf('100', '2.5')`
-cho ra `'2.500000000000'`, không phải `'2.5'`. Hãy so sánh bằng `compareDecimals` hoặc
-`isZero`, tuyệt đối không dùng `===` với một chuỗi ký tự viết tay.
+**Kết quả được đệm đủ số chữ số theo độ chính xác**, không bị cắt gọn: `percentOf('100', '2.5')` cho ra `'2.500000000000'`, chứ không phải `'2.5'`. Hãy so sánh bằng `compareDecimals` hoặc `isZero`, đừng bao giờ dùng `===` với một chuỗi viết tay.
 
-Các hàm chuyển đổi đơn vị là ngoại lệ — chúng trả về theo độ chính xác riêng của đồng tiền đó,
-vì vậy `satoshisToBtc(100000000n)` cho kết quả `'1.00000000'` (8 chữ số thập phân), không phải 12.
+Các hàm chuyển đổi đơn vị là ngoại lệ — chúng trả về theo độ chính xác riêng của đồng tiền đó, nên `satoshisToBtc(100000000n)` cho ra `'1.00000000'` (8 chữ số thập phân), không phải 12.
 
-Chúng cố ý trả về kiểu `bigint` khi chuyển sang đơn vị nguyên tử (atomic): satoshi và piconero
-có thể vượt quá `Number.MAX_SAFE_INTEGER` đối với các khoản tiền lớn, nên việc dùng `number` ở đây chính là
-cái bẫy mất độ chính xác mà `Decimal` được tạo ra để tránh.
+Chúng chủ đích trả về `bigint` ở chiều đơn vị nhỏ nhất (atomic): satoshi và piconero vượt quá `Number.MAX_SAFE_INTEGER` với các số tiền lớn, nên dùng `number` ở đó cũng mắc phải đúng cái bẫy mất độ chính xác mà `Decimal` được tạo ra để tránh.
 
-## Định danh tiến trình gốc {#native-process-identity}
+## Định danh tiến trình gốc (Native process identity) {#native-process-identity}
 
-Entry `@omnitron-dev/common/process-identity` (chỉ dành cho Node) kết hợp định danh khởi động của máy chủ (host boot identity)
-với thời điểm sinh tiến trình gốc (native process birth). Các bước kiểm tra quyền sở hữu của Omnitron và khôi phục
-xuất bản của Lumen sử dụng cùng một bản triển khai này. Entry gốc an toàn cho trình duyệt (browser-safe root) không
-nạp các bộ thăm dò tiến trình gốc.
+Điểm truy cập chỉ dành cho Node `@omnitron-dev/common/process-identity` kết hợp định danh khởi động máy chủ (host boot identity) với thời điểm khởi tạo tiến trình gốc. Các bước kiểm tra quyền sở hữu của Omnitron và cơ chế khôi phục xuất bản của Lumen dùng chung cùng một cài đặt này. Điểm truy cập gốc an toàn cho trình duyệt không nạp các trình dò tiến trình gốc.
 
 ```typescript
 import {
@@ -348,17 +309,11 @@ if (before.state === 'alive' && after.state === 'alive') {
 }
 ```
 
-`readProcessLifetime(pid)` trả về `alive` kèm theo một định danh mờ (opaque identity), `dead` khi
-quá trình quan sát gốc chứng minh được PID không còn tồn tại, hoặc `unknown` khi không thể xác định
-chắc chắn một trong hai trường hợp. Phép so sánh trả về `same`, `different` hoặc `unknown`. Không bao giờ diễn giải một
-kết quả quan sát `unknown` là sự cho phép chiếm lấy tài nguyên của tiến trình khác.
+`readProcessLifetime(pid)` trả về `alive` kèm một định danh mờ (opaque identity), `dead` khi quan sát gốc chứng minh PID không còn tồn tại, hoặc `unknown` khi không thể xác minh được cả hai trường hợp trên. Các phép so sánh trả về `same`, `different` hoặc `unknown`. Đừng bao giờ diễn giải kết quả quan sát `unknown` là quyền được chiếm đoạt tài nguyên của tiến trình khác.
 
-Linux sử dụng kernel boot UUID và số tick bắt đầu tiến trình. macOS sử dụng boot
-session UUID và thời điểm sinh tiến trình gốc theo giờ UTC. Thời điểm sinh theo giờ địa phương kiểu cũ không thể chứng minh
-một tiến trình đã bị thay thế chỉ dựa vào sự thay đổi dấu thời gian. Các bộ thăm dò này hiện chưa
-hỗ trợ Windows. Hãy giữ các quyết định về chính sách, dọn dẹp và vòng đời ở phía mã gọi.
+Linux sử dụng boot UUID của kernel và số tick khởi động tiến trình. macOS sử dụng boot session UUID và thời điểm khởi tạo tiến trình gốc theo UTC. Thời điểm khởi tạo dạng giờ địa phương cũ (legacy local-time) không thể tự nó chứng minh một tiến trình đã bị thay thế chỉ từ việc dấu thời gian thay đổi. Các trình dò này hiện chưa hỗ trợ Windows. Cùng một đường dẫn con (subpath) này cũng xuất các hàm hỗ trợ cho host-boot và macOS: `readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`, `isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity` và `formatDarwinProcessLifetime`. Hãy giữ các quyết định về chính sách, dọn dẹp và vòng đời ở phía mã gọi.
 
-## Các hàm cơ bản {#primitives}
+## Các hàm cơ bản (Primitives) {#primitives}
 
 ```typescript
 import { noop, identity, truly, falsely, arrify } from '@omnitron-dev/common';
@@ -372,20 +327,18 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-`arrify` là hàm bạn sẽ dùng nhiều nhất — gom
-các đối số dạng "một hoặc nhiều phần tử" thành một mảng nhất quán.
+`arrify` là hàm bạn sẽ dùng nhiều nhất — gom các tham số dạng "một hoặc nhiều" về thành một mảng nhất quán.
 
-## Sử dụng trên toàn bộ stack {#use-across-the-stack}
+## Sử dụng xuyên suốt stack {#use-across-the-stack}
 
-- Các hook vòng đời của Titan sử dụng `delay` để xả kết nối êm đẹp (graceful drain).
+- Các lifecycle hook của Titan sử dụng `delay` để xả tải êm (graceful drain).
 - Middleware của Netron sử dụng `retry` cho các lỗi tạm thời.
 - Daemon của Omnitron sử dụng `TimedMap` cho bộ nhớ đệm token.
-- `titan-cache` tự cài đặt bộ nhớ đệm LRU riêng nhưng dùng `TimedMap` cho
-  các cấu trúc phụ trợ.
-- `titan-events` sử dụng `defer` cho mẫu yêu cầu/phản hồi (request/response).
+- `titan-cache` tự triển khai LRU riêng nhưng sử dụng `TimedMap` cho các cấu trúc phụ trợ.
+- `titan-events` sử dụng `defer` cho mô hình yêu cầu/phản hồi (request/response).
 
 ## Xem thêm {#see-also}
 
-- [eventemitter](./eventemitter.md) — tiện ích cùng họ, các mẫu phát sự kiện bất đồng bộ
-- [cuid](./cuid.md) — sinh ID
-- [msgpack](./msgpack.md) — định dạng truyền tải dữ liệu nhị phân
+- [eventemitter](./eventemitter.md) — tiện ích cùng nhóm, các mẫu phát sự kiện bất đồng bộ
+- [cuid](./cuid.md) — tạo ID
+- [msgpack](./msgpack.md) — định dạng truyền tải (wire format)

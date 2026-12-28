@@ -73,9 +73,9 @@ flowchart LR
 | Middleware                 | Purpose                                                   |
 | -------------------------- | --------------------------------------------------------- |
 | `RetryMiddleware`          | Retry construction if it throws                           |
-| `LoggingMiddleware`        | Log every resolution with timing                          |
-| `CachingMiddleware`        | Cache resolved instances by token + context               |
-| `RateLimitMiddleware`      | Reject resolutions exceeding a threshold                  |
+| `LoggingMiddleware`        | Log every resolution with timing (uses `createNullLogger()` — silent unless replaced by custom logging middleware) |
+| `CachingMiddleware`        | Cache resolved instances by token name when a `Map` is attached to `(container as any).__middlewareCache` (otherwise a no-op) |
+| `RateLimitMiddleware`      | Reject resolutions exceeding a threshold (**async** — requires `resolveAsync()`) |
 | `ValidationMiddleware`     | Validate resolved instance against a schema               |
 | `TransactionMiddleware`    | Wrap resolution in a transaction (DB-aware contexts)      |
 | `CircuitBreakerMiddleware` | Open a circuit after consecutive resolution failures      |
@@ -98,8 +98,18 @@ const container = createContainer();
 container.addMiddleware(LoggingMiddleware);
 container.addMiddleware(CachingMiddleware);
 container.addMiddleware(new CircuitBreakerMiddleware({ threshold: 5 }));
+// Note: RateLimitMiddleware is async — once added, resolve tokens with
+// `await container.resolveAsync(token)` (sync `container.resolve()` throws
+// `Middleware async/sync mismatch`).
 container.addMiddleware(new RateLimitMiddleware(100, 60000)); // 100/min
 ```
+
+> **Sync vs async middleware:** Any middleware whose `execute` function returns
+> a `Promise` (including `RateLimitMiddleware` and any `async` custom
+> middleware) can only run under `await container.resolveAsync(token)`. Calling
+> synchronous `container.resolve(token)` while async middleware is registered
+> throws `TitanError('Middleware async/sync mismatch: ...')`. Write
+> synchronous `execute` functions when callers use `container.resolve()`.
 
 Execution order is governed by each middleware's `priority` field
 (higher priority runs first); the container sorts on insertion. There
@@ -111,6 +121,7 @@ matters.
 ```typescript
 import { createMiddleware, getTokenName } from '@omnitron-dev/titan/nexus';
 
+// Async middleware — invoke resolutions via `await container.resolveAsync(...)`
 const InstrumentationMiddleware = createMiddleware({
   name:    'instrumentation',
   execute: async (ctx, next) => {
@@ -160,10 +171,10 @@ resolution and `next()` runs directly.
 
 ## Per-token middleware {#per-token-middleware}
 
-Some middleware suites support per-token application. Check the
-specific built-in for whether it accepts a `tokens` filter, and the
-provider definition for a `middleware:` field. The exact surface
-varies and is documented in the source for each middleware.
+Nexus has neither a built-in `tokens` filter on middleware constructors nor a
+`middleware:` field on provider definitions. Scope a middleware to specific
+tokens using `condition: (ctx) => ctx.token === MY_TOKEN` (or
+`condition: (ctx) => TARGET_TOKENS.has(ctx.token)`) as shown above.
 
 ## When to write DI middleware {#when-to-write-di-middleware}
 

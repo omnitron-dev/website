@@ -22,7 +22,7 @@ to that worker.
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-For SMTP email, use [titan-mailer](./mailer): a concrete Nodemailer channel,
+For SMTP email, use [titan-mailer](./mailer.mdx): a concrete Nodemailer channel,
 strict TLS, typed templates, bounded pools and a durable outbox worker over this
 module's Redis transport. Business-state changes and queued email are committed
 together; only opaque delivery IDs travel through Redis. SMTP acceptance is not
@@ -110,7 +110,8 @@ and persisted output explicitly; importing both APIs is insufficient.
 | `rateLimiter`             | `IRateLimiter`                                                                        |
 | `preferenceStore`         | `IPreferenceStore`                                                                    |
 | `channelRouter`           | `IChannelRouter`                                                                      |
-| `defaultChannels`         | `string[]` — declared; `send` does not read it, pass channels in send options                                                                            |
+| `defaultChannels`         | `string[]` — fallback channel list used when `options.channels` is omitted in `send()` |
+| `deliveryScope`           | `string` (default `'default'`) — namespaces scheduled-delivery queues and cancellation lookups |
 | `channels`                | `NotificationChannel[]`                                                               |
 | `enableInApp`             | `boolean` (default `true`; needs Redis)                                               |
 | `enableWebhook`           | `boolean` (default `true`)                                                            |
@@ -146,21 +147,23 @@ class NotifyService {
 
 | Method                                                                   | Returns                  |
 | ------------------------------------------------------------------------ | ------------------------ |
-| `send(recipient, payload, options?)`                                     | `Promise<SendResult>`    |
+| `send(recipient, payload, options?)`                                     | `Promise<SendResult>`      |
 | `broadcast(recipients[], payload, options?)`                             | `Promise<BroadcastResult>` |
-| `schedule(recipient, payload, scheduledAt)`                              | `Promise<ScheduleResult>`  |
+| `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
+| `cancel(notificationId)`                                                 | `Promise<boolean>`         |
+| `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
 
 `NotificationPayload` requires `type`, `title` and `message`. There is
 no `template` field on it — see below.
 
-The service:
-1. Checks rate limits per channel per recipient.
-2. Checks preferences (does the user opt in to this channel?).
-3. Routes to the right channel via `IChannelRouter` — only if one is
-   registered; the injection is `@Optional()`, and without it the
-   `channels` you pass in the options are used as given.
-4. Hands off to the registered channel implementations.
-5. Records the send against the rate limiter.
+The service `dispatch()` flow:
+1. Checks user preferences and `globalMute`.
+2. Selects channels from `options.channels ?? moduleOptions.defaultChannels`
+   (routed through `IChannelRouter` when one is registered; the injection is
+   `@Optional()`).
+3. Filters out channels the recipient opted out of via `IPreferenceStore`.
+4. Checks rate limits per channel per recipient and records the send.
+5. Hands off to the registered channel implementations and transport.
 
 ### Templates are opt-in and caller-driven {#templates-are-opt-in-and-caller-driven}
 
@@ -244,9 +247,13 @@ before calling `send`. See the [explicit template example](#templates-are-opt-in
 There is no `template` field on `NotificationPayload` and no implicit rendering
 inside `send`. Recipient objects require `id`, not `userId`.
 
-`schedule()` delays transport publication; the current `send` path still invokes
-registered local channels immediately. Do not use it as a durable delayed-email
-guarantee. `cancel()` currently returns false and does not cancel queued work.
+`schedule(recipient, payload, scheduledAt, options?)` delegates to
+`transport.scheduledDelivery.schedule(deliveryScope, ...)` when the configured
+transport supports scheduled delivery; when local channels are configured on a
+transport that does not support scheduled delivery, it returns
+`status: 'failed'` (`'Transport does not support scheduling registered channels'`)
+rather than firing local channels immediately. `cancel(notificationId)`
+delegates to `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
 
 ## Rate limiting and preferences {#rate-limiting-and-preferences}
 
@@ -390,9 +397,10 @@ await processWithConcurrency(
 ## Lifecycle {#lifecycle}
 
 Transport and channel factories initialize dependencies. `NotificationsService.onStart()`
-awaits transport readiness; `onStop()` is empty. `onDestroy()` shuts down channels
-and destroys the transport. The application must stop new sends and await its
-in-flight operations before this point.
+awaits transport readiness and starts the scheduled-delivery consumer when
+supported; `onStop()` unsubscribes that scheduled consumer (`unsubscribe(true)`).
+`onDestroy()` shuts down channels and destroys the transport. The application
+must stop new sends and await its in-flight operations before this point.
 
 `NotificationWorkerService` has explicit `start(rawRedis, options?)` and `stop()`
 methods; `forWorker` does not call them. Its retry policy eventually acknowledges

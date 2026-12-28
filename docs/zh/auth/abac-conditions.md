@@ -3,28 +3,28 @@ sidebar_position: 3
 id: "zh/auth/abac-conditions"
 slug: "/zh/docs/auth/abac-conditions"
 title: "ABAC 条件"
-description: "用于评估时间窗口、网络条件及近期认证状态等上下文访问规则的设计提案。"
+description: "使用 PolicyEngine 和 @Auth 评估上下文访问策略（时间窗口、IP 规则、速率限制、功能开关以及自定义谓词）。"
 locale: "zh"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "07943e4c92523e86"
+canonicalSha256: "62aa1c870ab55f63"
 ---
 
 # ABAC 条件 {#abac-conditions}
 
-:::caution{title="设计 RFC"}
-ABAC 条件（时段限制、IP 限制、近期 MFA 验证门控）属于规划中的授权技术栈。当前的 Omnitron 暂不评估请求属性谓词；下文中的策略形式为目标设计方案。
-:::
+`PolicyEngine`、`PolicyDefinition`、`BuiltInPolicies` 和 `@Auth({ policies })`
+均在 `@omnitron-dev/titan/netron/auth` 中实现并强制执行。当仅靠角色 + 权限校验不足以满足需求时——例如访问还取决于调用方**何时**、**何地**或**最近何时完成身份认证**——可以在 `PolicyEngine` 上注册内置或自定义的 ABAC 策略。
 
-当仅靠角色与权限检查不足以满足需求时——即访问控制还取决于调用方的访问**时间**、**来源位置**或**最近一次认证的时间**——就需要编写 ABAC 策略。
-
-`PolicyDefinition` 是一个具名、异步且无副作用的函数，它接收请求的 `ExecutionContext` 并返回一个 `PolicyDecision`。
+`PolicyDefinition` 是一个具名、异步且无副作用的函数，接收请求的 `ExecutionContext` 并返回 `PolicyDecision`。
 
 ```ts
 interface PolicyDefinition {
   name: string;
   description?: string;
   tags?: string[];
+  /** Default true (cached 60s by PolicyEngine); set false for time-sensitive or rate-limit policies. */
+  cacheable?: boolean;
   evaluate: (ctx: ExecutionContext) => Promise<PolicyDecision> | PolicyDecision;
+  onDestroy?: () => void;
 }
 
 interface PolicyDecision {
@@ -36,28 +36,32 @@ interface PolicyDecision {
 
 ## 内置策略 {#built-in-policies}
 
-`BuiltInPolicies` 提供了以下常用策略形式：
+`BuiltInPolicies` 提供了以下常见形式：
 
-| 工厂函数 | 用途 |
-|---|---|
-| `requireAuth()` | 拒绝匿名调用方 |
-| `requireRole(role)` | 要求具备指定单一角色 |
-| `requireAnyRole([…])` / `requireAllRoles([…])` | 组合多个角色条件 |
-| `requirePermission(perm)` | 要求具备指定单一权限（支持通配符） |
-| `requireAnyPermission([…])` | 满足任意一项权限即可 |
-| `requireResourceOwner()` | 要求 `auth.userId === resource.owner` |
-| `requireTimeWindow(start, end, tz?)` | 限制每日可用时间窗口 |
-| `requireIP([…])` / `blockIP([…])` | IP 允许列表 / 封禁列表 |
-| `requireAttribute(path, value)` | 对 `ExecutionContext` 中的任意点分路径（例如 `auth.metadata.tier`）执行 `=== value` 匹配 |
-| `requireScope(scope)` / `requireAnyScope([…])` | OAuth2/OIDC 作用域（scope）校验 |
-| `rateLimit(maxRequests, windowMs)` | 按调用方限流（超出配额时策略返回拒绝） |
-| `requireTenantIsolation()` | 多租户不变量：操作者的租户 === 资源的租户 |
-| `requireEnvironment(env)` | 仅允许在特定部署环境中访问 |
-| `requireFeatureFlag(flag, enabled?)` | 通过功能开关（feature flag）控制访问门控 |
+| 工厂函数                                         | 生成的策略名称 / 用途                                          |
+|--------------------------------------------------|----------------------------------------------------------------|
+| `requireAuth()`                                  | 拒绝匿名调用方                                                 |
+| `requireRole(role)`                              | 要求具备单个角色                                               |
+| `requireAnyRole([…])` / `requireAllRoles([…])`   | 组合多个角色                                                   |
+| `requirePermission(perm)`                        | 要求具备单个权限（支持通配符）                                 |
+| `requireAnyPermission([…])`                      | 满足任意一个权限即可                                           |
+| `requirePermissionPattern(pattern)`              | 将调用方权限与 glob/正则表达式模式匹配                         |
+| `requireResourceOwner()`                         | `auth.userId === resource.owner`                               |
+| `requireTimeWindow(start, end, tz?)`             | 每日时段窗口（`cacheable: false`）                             |
+| `requireBusinessHours(config)`                   | 工作日与工作时间窗口（`cacheable: false`）                     |
+| `requireIP([…])` / `blockIP([…])`                | IP 允许列表（`ip:whitelist:...`）/ 封禁列表（`ip:blacklist:...`） |
+| `requireIPRange(cidr)`                           | 允许位于指定 CIDR 网段内的调用方                               |
+| `requireAttribute(path, value)`                  | 对 `ExecutionContext` 中的任意点分路径（例如 `auth.metadata.tier`）执行 `=== value` 匹配 |
+| `requireScope(scope)` / `requireAnyScope([…])`   | OAuth2/OIDC 作用域（scope）                                    |
+| `rateLimit(maxRequests, windowMs)`               | 按调用方限流的内存速率限制（`cacheable: false`）               |
+| `requireRateLimit(logger, config)`               | 由日志记录器支持的可配置速率限制（`cacheable: false`）         |
+| `requireTenantIsolation()`                       | 多租户不变量：操作者的租户 === 资源的租户                      |
+| `requireEnvironment(env)`                        | 仅允许在特定部署环境中访问                                     |
+| `requireFeatureFlag(flag, enabled?)`             | 受功能开关控制（`feature:<flag>:<enabled>`）                   |
 
 ## 自定义策略 {#custom-policies}
 
-自定义策略是一个普通对象——将其注册到 PolicyEngine 上，然后通过 `@Auth` 按名称引用即可：
+自定义策略是一个普通对象——将其注册到 PolicyEngine 上，并在 `@Auth` 中按名称引用即可：
 
 ```ts
 // my-policies.ts
@@ -67,6 +71,7 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
   name: `recent-mfa:${maxAgeSeconds}s`,
   description: `Caller must have stepped up MFA within the last ${maxAgeSeconds} seconds`,
   tags: ['mfa', 'step-up'],
+  cacheable: false, // required — PolicyEngine caches decisions for 60s by default!
   evaluate: (ctx) => {
     const stepUpAt = (ctx.auth?.metadata as { stepUpAt?: number } | undefined)?.stepUpAt;
     if (!stepUpAt) return { allowed: false, reason: 'No step-up MFA in session' };
@@ -98,29 +103,32 @@ class Transfers {
 // OR
 @Auth({ policies: { any: ['role:admin', 'role:security'] } })
 
-// NOT
-@Auth({ policies: { not: 'block-ip:tor-exits' } })
+// NOT — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
+@Auth({ policies: { not: 'ip:blacklist:203.0.113.10' } })
 
-// Nested
+// Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
   policies: {
     and: [
       'role:admin',
-      { or: ['recent-mfa:300s', 'feature-flag:mfa-bypass'] },
+      { or: ['recent-mfa:300s', 'feature:mfa-bypass:true'] },
     ],
   },
 })
 ```
 
-引擎会在首个具有决定性结果的分支处短路求值——对于 AND 组合，只要任一叶节点拒绝即立即失败；对于 OR 组合，只要任一叶节点允许即立即成功。
+> **对时间敏感和速率敏感的自定义策略设置 `cacheable: false`。**
+> 除非 `policy.cacheable === false`，否则 `PolicyEngine` 默认会将策略决策缓存 60 秒。内置的时间窗口和速率限制工厂函数会自动设置 `cacheable: false`；如果在自定义的升级 MFA 或有时效限制的策略中遗漏该设置，已过期的校验可能会在长达 60 秒内继续通过。
+
+策略引擎会在遇到第一个具有决定性的分支时短路——AND 只要有一个叶子节点拒绝就会立即失败，OR 只要有一个叶子节点允许就会立即成功。
 
 ## 失败语义 {#failure-semantics}
 
-`PolicyDecision.reason` 会随 `false` 决策结果一同写入审计日志，以便运维人员查看是哪个门控拒绝了请求以及拒绝原因。可通过同一审计日志界面向管理员展示该原因（参见[审计追踪](./audit-trail.md)）；切勿将其直接回传给调用方——这会造成信息泄露。
+`PolicyDecision.reason` 会连同 `false` 决策结果一起记录到审计日志中，以便运维人员查看是哪个校验关卡拒绝了请求以及原因。请通过相同的审计日志界面向管理员展示该原因（参见[审计追踪](./audit-trail.md)）；切勿将其回显给调用方——这会造成信息泄露。
 
 ## 按调用配置 {#per-call-configuration}
 
-部分内置策略需要接收与具体门控相关的参数。`@Auth({ policies })` 会在 `PolicyEngine` 注册表中解析**策略名称字符串**——它不接受内联策略对象——因此请在启动引导阶段将带参数的工厂函数注册一次，然后通过工厂函数生成的名称来引用它：
+部分内置策略接受针对特定校验关卡的参数。`@Auth({ policies })` 会在 `PolicyEngine` 注册表中解析**策略名称字符串**——它不接受内联策略对象——因此请在启动引导阶段注册一次参数化工厂函数，随后按该工厂函数生成的名称进行引用：
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -140,10 +148,10 @@ policyEngine.registerPolicies([
 })
 ```
 
-每个工厂函数都会根据其参数确定性地派生 `name`（参见 `BuiltInPolicies` 源码），从而确保注册的实例与 `@Auth` 中的引用保持一致。
+每个工厂函数都会根据其参数确定性地派生出 `name`（参见 `BuiltInPolicies` 源码），从而确保已注册的实例与 `@Auth` 中的引用保持一致。
 
 ## 另请参阅 {#see-also}
 
-- [权限](./permissions.md) — 更简洁的纯权限门控，可覆盖约 80% 的使用场景。
-- [按用户覆盖](./overrides.md) — 在角色派生权限之上进行附加授权。
-- [审计追踪](./audit-trail.md) — 每项策略决策都会连同拒绝原因一并记入审计日志。
+- [权限](./permissions.md) —— 覆盖约 80% 场景的更简洁的纯权限校验关卡。
+- [单用户覆盖](./overrides.md) —— 在基于角色派生的权限之上进行叠加授权。
+- [审计追踪](./audit-trail.md) —— 每一条策略决策及其拒绝原因都会记录到审计日志中。

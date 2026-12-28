@@ -6,15 +6,15 @@ title: "5. Тести"
 description: "Покриття юніт-, модульними, інтеграційними та E2E-тестами для створеного вами стеку."
 locale: "uk"
 canonicalId: "tutorial/tests"
-canonicalSha256: "9b8baf63e16e9ad9"
+canonicalSha256: "963b51246eac7d43"
 ---
 
 # Крок 5 — Тести {#step-5-tests}
 
-Наприкінці цього кроку застосунок матиме тести на кожному рівні
+По завершенні: застосунок має тести на кожному рівні
 [піраміди тестування](../testing/index.md).
 
-## Додавання Vitest {#add-vitest}
+## Додайте Vitest {#add-vitest}
 
 ```bash
 # In each app:
@@ -28,9 +28,9 @@ cd ../..
 
 ## Компіляція декораторів бекенду {#compile-backend-decorators}
 
-Для ін'єкції через конструктор у Titan потрібні згенеровані метадані декораторів. Запускайте
+Впровадження залежностей через конструктор у Titan потребує згенерованих метаданих декораторів. Запускайте
 тести бекенду на скомпільованому виводі TypeScript, а не покладайтеся на
-стандартне перетворення TypeScript у Vitest.
+стандартну трансформацію TypeScript у Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -53,7 +53,7 @@ export default defineConfig({
 
 Установіть тестовий скрипт для API як
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` і додайте `.test-build/`
-до `.gitignore`. Перед запуском тестів репозиторію або інтеграційних тестів задайте в `DATABASE_URL` тимчасову базу даних; наведені нижче тести не відкочують свої записи.
+до `.gitignore`. Перед запуском тестів репозиторію або інтеграційних тестів установіть `DATABASE_URL` на тимчасову базу даних; наведені нижче тести не відкочують свої записи.
 
 ## Інтеграційний тест репозиторію (api) {#repository-integration-test-api}
 
@@ -70,9 +70,10 @@ describe('UserRepo', () => {
   let repo: UserRepo;
 
   beforeEach(async () => {
-    // `create` bootstraps the module graph with logging off and graceful
-    // shutdown disabled — test defaults you would otherwise set by hand.
-    app = await TestApplication.create(AppModule);
+    // `TestApplication` disables Titan core modules by default; pass
+    // `registerCoreModules: true` so `TitanDatabaseModule` can resolve
+    // `LOGGER_SERVICE_TOKEN` from `LoggerModule`.
+    app = await TestApplication.create(AppModule, { registerCoreModules: true });
     repo = app.get(UserRepo);
   });
 
@@ -94,11 +95,11 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` не має власного режиму транзакцій: ізоляція —
-це відповідальність репозиторію. Пакет `@omnitron-dev/titan-database`
-надає `withTransaction`, тож обгорніть тіло тесту та дозвольте транзакції відкотитися
-або спрямуйте тест на схему, яку потім видалите —
-`app.addCleanup(fn)` виконує очищення в `close()`.
+`TestApplication` не має власного режиму транзакцій: ізоляція
+є відповідальністю репозиторію. `@omnitron-dev/titan-database`
+надає `withTransaction`, тож обгорніть тіло тесту та дозвольте транзакції
+відкотитися, або спрямуйте тест на схему, яку потім видалите —
+`app.addCleanup(fn)` виконує очищення під час `close()`.
 
 ## Тест сервісу з моками {#service-test-with-mocks}
 
@@ -132,10 +133,10 @@ describe('UsersService', () => {
 
 Чистий DI-тест — без реальної БД і без реального Application.
 
-## Інтеграційний тест (реальний api через мережу) {#integration-test-real-api-over-the-wire}
+## Інтеграційний тест (справжній api через мережу) {#integration-test-real-api-over-the-wire}
 
 Цей приклад перевіряє публічний сервіс із кроку 2. Після додавання
-автентифікації на кроці 3 увійдіть за допомогою попередньо створеного тестового облікового запису й додайте
+автентифікації на кроці 3 увійдіть під підготовленим тестовим обліковим записом і додайте
 його токен перед виконанням захищених викликів. Використовуйте тимчасову тестову базу даних.
 
 `apps/api/test/users.integration.test.ts`:
@@ -188,10 +189,10 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Реальний мережевий формат, реальна серіалізація, реальний повний цикл обробки помилок.
+Справжній мережевий формат, справжня серіалізація, справжній повний цикл обробки помилок.
 Виявляє клас помилок, які пропускають юніт-тести.
 
-## Тест компонента фронтенду {#frontend-component-test}
+## Тест фронтенд-компонента {#frontend-component-test}
 
 `apps/web/src/UsersPage.test.tsx`:
 
@@ -323,7 +324,8 @@ t.test('User type is structural', () => {
 });
 ```
 
-Запускається в Node + Bun + Deno через адаптер.
+Запускається в Node + Bun + Deno через адаптер (увімкніть `globals: true` у
+конфігурації Vitest пакета під час запуску `loadRuntimeAdapter()` у Vitest).
 
 ## Робочий процес CI {#ci-workflow}
 
@@ -351,7 +353,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.31.0' }
+        with: { version: '12.16.1' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -370,15 +372,15 @@ jobs:
 
 ## Що ми охопили {#what-we-covered}
 
-| Рівень | Що | Швидкість |
-| ----- | ---- | ----- |
-| Юніт | `UsersService.findById` зі змоканим репозиторієм | мс |
+| Рівень | Що перевіряється | Швидкість |
+| ------ | ---------------- | --------- |
+| Модульний | `UsersService.findById` зі змокованим репозиторієм | мс |
 | Репозиторій | `UserRepo` із тимчасовою базою даних | десятки мс |
 | Інтеграційний | Повний застосунок + клієнт Netron | сотні мс |
-| Компонентний | `<UsersPage>` зі змоканими сервісами | десятки мс |
-| E2E | Реальний браузер → реальний api | секунди |
+| Компонентний | `<UsersPage>` зі змокованими сервісами | десятки мс |
+| E2E | Справжній браузер → справжній api | секунди |
 
-Запуск набору тестів:
+Запустіть набір тестів:
 
 ```bash
 pnpm test                  # all packages
@@ -395,9 +397,9 @@ git commit -m "step 5: tests across the pyramid"
 
 ## Усунення несправностей {#troubleshooting}
 
-| Симптом | Виправлення |
-| ------- | --- |
-| `cannot find module '@my-platform/api-contracts'` у тестах | Перевірте, чи було виконано `pnpm install` після додавання залежності робочого простору |
-| Vitest зависає | Дочекайтеся відключення клієнта та закриття застосунку; звільніть усі підключення до бази даних, створені тестом |
-| Playwright не може запустити сервери | Переконайтеся, що `webServer.url` відповідає дійсності |
+| Симптом | Вирішення |
+| ------- | --------- |
+| `cannot find module '@my-platform/api-contracts'` у тестах | Перевірте, чи виконувався `pnpm install` після додавання залежності робочого простору |
+| Vitest зависає | Дочекайтеся відключення клієнта та закриття застосунку; звільніть усі з'єднання з базою даних, створені тестом |
+| Playwright не запускає сервери | Перевірте, чи відповідає `webServer.url` реальній адресі |
 | Попередження `act()` у тестах React | Використовуйте `findBy*` (асинхронний) замість `getBy*` (синхронний) |

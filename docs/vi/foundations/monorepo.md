@@ -3,10 +3,10 @@ sidebar_position: 3
 id: "vi/foundations/monorepo"
 slug: "/vi/docs/foundations/monorepo"
 title: "Cấu trúc Monorepo"
-description: "Xác định vị trí của supervisor, các gói công khai, tác vụ build và kiểm thử trong kho mã nguồn Omnitron."
+description: "Xác định vị trí của supervisor, các package công khai, tác vụ build và bộ kiểm thử trong kho mã nguồn Omnitron."
 locale: "vi"
 canonicalId: "foundations/monorepo"
-canonicalSha256: "465ea11dada4d0c3"
+canonicalSha256: "cc18448e529d02ce"
 ---
 
 # Cấu trúc Monorepo {#monorepo-layout}
@@ -20,63 +20,65 @@ Cây mã nguồn Omnitron tại <https://github.com/omnitron-dev/omni>.
 - `packages/`
   - `titan/` — Vòng đời ứng dụng, dependency injection và lõi Netron
   - `titan-auth/` — Xác thực
-  - `titan-cache/` — Bộ nhớ đệm
+  - `titan-cache/` — Bộ nhớ đệm (caching)
   - `titan-database/` — Tích hợp Kysely và migration
-  - `titan-discovery/` — Khám phá dịch vụ
-  - `titan-events/` — Bus sự kiện
-  - `titan-health/` — Chỉ báo sức khỏe
-  - `titan-lock/` — Khóa phân tán
-  - `titan-lumen/` — Dịch vụ tài liệu được phân quyền và soạn thảo bền vững
+  - `titan-discovery/` — Khám phá dịch vụ (service discovery)
+  - `titan-events/` — Event bus
+  - `titan-health/` — Chỉ báo trạng thái sức khỏe (health indicators)
+  - `titan-lock/` — Khóa phân tán (distributed locks)
+  - `titan-lumen/` — Dịch vụ tài liệu có phân quyền và biên soạn bền vững
   - `titan-mailer/` — Gửi email
-  - `titan-metrics/` — Thu thập và lưu trữ metric
-  - `titan-notifications/` — Kênh thông báo
+  - `titan-metrics/` — Thu thập và lưu trữ chỉ số (metrics)
+  - `titan-notifications/` — Các kênh thông báo
   - `titan-pm/` — Quản lý tiến trình
-  - `titan-ratelimit/` — Giới hạn tần suất
+  - `titan-ratelimit/` — Giới hạn tốc độ (rate limiting)
   - `titan-redis/` — Tích hợp Redis
-  - `titan-scheduler/` — Tác vụ định kỳ
-  - `titan-storage/` — Giao ước lưu trữ và các adapter
-  - `titan-telemetry-relay/` — Truyền tải dữ liệu telemetry bền vững
-  - `prism/` — Các component React dùng chung và hệ thống thiết kế
-  - `lumen/` — Build tài liệu, CLI và tạo trang tĩnh
+  - `titan-scheduler/` — Tác vụ theo lịch trình
+  - `titan-storage/` — Hợp đồng lưu trữ (storage contracts) và các adapter
+  - `titan-telemetry-relay/` — Truyền tải telemetry bền vững
+  - `prism/` — Các thành phần React dùng chung và hệ thống thiết kế (design system)
+  - `lumen/` — Build tài liệu, CLI và tạo trang tĩnh (static site generation)
   - `lumen-ast/` — Trình biên dịch tài liệu và đầu ra HTML, Markdown và Typst
-  - `lumen-ui/` — Điều hướng tài liệu và các component tương tác
-  - `lumen-migrate/` — Công cụ di chuyển tài liệu
-  - `netron-browser/` — Trình khách RPC trên trình duyệt
-  - `netron-http-core/` — Giao ước truyền tải HTTP dùng chung
-  - `netron-protocol/` — Giao thức truyền tải dùng chung
+  - `lumen-ui/` — Điều hướng tài liệu và các thành phần tương tác
+  - `lumen-migrate/` — Công cụ di chuyển (migration) tài liệu
+  - `netron-browser/` — Trình khách RPC cho trình duyệt
+  - `netron-http-core/` — Hợp đồng truyền tải HTTP dùng chung
+  - `netron-protocol/` — Giao thức truyền tải (wire protocol) dùng chung
   - `netron-react/` — Tích hợp RPC cho React
   - `access/` — Các thành phần kiểm soát truy cập cơ bản dùng chung
-  - `common/` — Tiện ích dùng chung
-  - `cuid/` — Định danh duy nhất
+  - `common/` — Các tiện ích dùng chung
+  - `cuid/` — Mã định danh duy nhất
   - `eventemitter/` — Sự kiện đồng bộ và bất đồng bộ
-  - `msgpack/` — Tuần tự hóa MessagePack
-  - `testing/` — Trình hỗ trợ kiểm thử và runtime adapter
-  - `kb/` — Công cụ cơ sở tri thức
-- `.xec/` — Các lệnh kho mã nguồn và phát hành
+  - `msgpack/` — Tuần tự hóa (serialization) MessagePack
+  - `testing/` — Trình trợ giúp kiểm thử và các runtime adapter
+  - `kb/` — Công cụ cơ sở tri thức (knowledge base)
+- `tools/` — Công cụ nội bộ của kho mã nguồn (chẳng hạn như `tools/lint`)
+- `.xec/` — Các lệnh quản lý kho mã nguồn và phát hành
 - `pnpm-workspace.yaml` — Chính sách workspace và phụ thuộc
-- `turbo.json` — Đồ thị tác vụ và cấu hình cache
-- `package.json` — Điểm vào của kho mã nguồn
+- `turbo.json` — Cấu hình đồ thị tác vụ và cache
+- `package.json` — Điểm vào (entry point) của kho mã nguồn
 :::
 
 ## Ranh giới workspace {#workspace-boundaries}
 
-`pnpm-workspace.yaml` khai báo ba glob cho workspace:
+`pnpm-workspace.yaml` khai báo bốn glob workspace:
 
 ```yaml
 packages:
   - apps/*
   - apps/omnitron/webapp
   - packages/*
+  - tools/*
 ```
 
-Web console được đăng ký tường minh vì nó nằm trong cây thư mục của
-ứng dụng `omnitron` nhưng lại là một workspace riêng.
+Web console được đăng ký tường minh vì nó nằm bên trong cây thư mục của ứng dụng
+`omnitron` nhưng lại là một workspace độc lập.
 
 ## Điều phối build {#build-orchestration}
 
-Xec điều phối quá trình kiểm định và phát hành của kho mã nguồn. Turbo cung cấp
-đồ thị tác vụ gói và build cache được khai báo trong `turbo.json`. Các script
-của gói vẫn khả dụng cho việc phát triển tập trung:
+Xec điều phối quá trình kiểm định chất lượng và phát hành của kho mã nguồn. Turbo cung cấp
+đồ thị tác vụ của các package và bộ nhớ đệm build được khai báo trong `turbo.json`. Các script ở cấp package
+vẫn khả dụng cho việc phát triển tập trung:
 
 ```bash
 pnpm build       # turbo build + turbo build:titan
@@ -84,12 +86,12 @@ pnpm test        # turbo test
 pnpm lint        # eslint across apps/ + packages/
 ```
 
-## Tính độc lập của gói {#package-independence}
+## Tính độc lập của các package {#package-independence}
 
-Mỗi gói trong `packages/` được phân phối độc lập. Người dùng chỉ kéo về
-những gì họ cần; không có gì trong `@omnitron-dev/titan` import
-`@omnitron-dev/prism` hay ngược lại.
+Mỗi package trong `packages/` được phát hành độc lập. Bên sử dụng chỉ cần kéo vào
+đúng những gì họ cần; không có gì trong `@omnitron-dev/titan` import
+`@omnitron-dev/prism` và ngược lại.
 
-Các mô-đun Titan tự khai báo các phần phụ thuộc và yêu cầu peer của riêng chúng. Hãy chọn
-các tích hợp mà một ứng dụng cần; ví dụ, `titan-cache` không
-yêu cầu `titan-database`. Xem tệp manifest của từng gói để biết giao ước chính xác.
+Các module Titan tự khai báo các phụ thuộc và yêu cầu peer của riêng chúng. Hãy chọn
+các tích hợp mà ứng dụng cần; ví dụ, `titan-cache` không
+yêu cầu `titan-database`. Xem tệp manifest của từng package để biết hợp đồng chính xác của nó.

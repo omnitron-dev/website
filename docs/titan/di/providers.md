@@ -135,18 +135,21 @@ gradual migration between two interfaces.
 
 ## 5. MultiProvider — `multi: true` (or `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
 
-Multiple providers register against the same multi-token. Resolving
-returns an array.
+Multiple providers register against the same multi-token. Use `resolveAll`
+(or `@InjectAll` from `@omnitron-dev/titan/decorators` in a constructor) to
+resolve all of them as an array (`container.resolve(VALIDATORS)` returns only
+the **first** registered provider and throws `DependencyNotFoundError` if none
+are registered):
 
 ```typescript
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator, multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-const validators = container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
 See [Multi-injection](./multi-injection.md) for the full pattern.
@@ -193,7 +196,7 @@ Helper predicates for introspection:
 | `isConstructor(value)`         | Is the value a class constructor?           |
 | `isAsyncProvider(provider)`    | Does the provider produce a Promise?        |
 | `isMultiProvider(provider)`    | Is it registered as `multi: true`?          |
-| `hasScope(provider)`           | Does the provider have an explicit scope?   |
+| `hasScope(provider, scope)`    | Does `provider` declare the specified `Scope` (`provider.scope === scope`)? |
 
 ## Choosing between provider types {#choosing-between-provider-types}
 

@@ -6,36 +6,37 @@ title: "Wstrzykiwanie zależności"
 description: "Nexus — kontener IoC będący właścicielem każdego obiektu zarządzanego przez Titan."
 locale: "pl"
 canonicalId: "titan/di/overview"
-canonicalSha256: "6b9b3f56e80d89dc"
+canonicalSha256: "d4c36f631f53f358"
 ---
 
 # Wstrzykiwanie zależności {#dependency-injection}
 
-Kontener DI stanowi pojedyncze źródło prawdy dla każdego obiektu w aplikacji
-Titan. Nosi nazwę **Nexus** i jest dostarczany w podścieżce
+Kontener DI jest pojedynczym źródłem prawdy dla każdego obiektu w
+aplikacji Titan. Nosi nazwę **Nexus** i jest dostarczany w podścieżce
 `@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { Container, createContainer } from '@omnitron-dev/titan/nexus';
 ```
 
-Ta strona stanowi punkt wyjścia. Szczegóły działania opisano na stronach poświęconych poszczególnym mechanizmom.
+Ta strona stanowi punkt wyjścia. Szczegółowe mechanizmy opisano w dokumentacji poszczególnych zagadnień.
 
-## Za co odpowiada kontener DI {#what-a-di-container-does}
+## Co robi kontener DI {#what-a-di-container-does}
 
 Trzy zadania:
 
-1. **Rejestracja** — informujesz kontener: „ten token mapuje na
-   tego dostawcę”.
-2. **Rozwiązywanie zależności** — prosisz kontener o token; kontener tworzy
-   (lub zwraca zapisaną w pamięci podręcznej instancję) to, co wskazuje dostawca.
-3. **Czas życia** — kontener decyduje, kiedy utworzona instancja
-   jest ponownie używana, ograniczona do zakresu lub zwalniana.
+1. **Rejestracja** — mówisz kontenerowi: „ten token mapuje się na tego
+   dostawcę”.
+2. **Rozwiązywanie** — prosisz kontener o token; konstruuje on (lub
+   zwraca zapisaną w pamięci podręcznej instancję) to, co wskazuje
+   dostawca.
+3. **Cykl życia** — kontener decyduje, kiedy skonstruowana instancja
+   jest używana ponownie, ograniczana do zakresu (scoped) lub zwalniana (disposed).
 
-W aplikacji Titan niemal nigdy nie wywołujesz `container.resolve` samodzielnie.
-Deklarujesz klasę z zależnościami w konstruktorze; kontener
-przechodzi po sygnaturze konstruktora, rozwiązuje każdą zależność i
-je wstrzykuje.
+W aplikacji Titan prawie nigdy nie wywołujesz `container.resolve`
+bezpośrednio. Deklarujesz klasę z zależnościami w konstruktorze;
+kontener analizuje sygnaturę konstruktora, rozwiązuje każdą zależność
+i wstrzykuje je.
 
 ```typescript
 @Service({ name: 'users' })
@@ -49,7 +50,7 @@ export class UsersService {
 }
 ```
 
-## Co Nexus oferuje ponad podstawowy kontener DI {#what-nexus-brings-beyond-a-basic-di-container}
+## Co Nexus wnosi ponad podstawowy kontener DI {#what-nexus-brings-beyond-a-basic-di-container}
 
 ```mermaid
 flowchart LR
@@ -73,32 +74,33 @@ flowchart LR
   Advanced --> Diagnostics
 ```
 
-> Eksperymentalne moduły Service Mesh, Distributed Tracing oraz debuggera
+> Eksperymentalne moduły Service Mesh, Distributed Tracing oraz debugera
 > DevTools zostały usunięte (`NEXUS_FEATURES.SERVICE_MESH`,
 > `DISTRIBUTED_TRACING` i `DEVTOOLS` mają wartość `false`). Eksport
-> grafu zależności oraz obserwatory cyklu życia pozostały jako stabilne
-> narzędzia diagnostyczne — zobacz [DevTools](./devtools.md).
+> grafu zależności oraz obserwatorzy cyklu życia pozostają jako
+> stabilne narzędzia diagnostyczne — zobacz [DevTools](./devtools.md).
 
-- **Multi-tokeny** — pojedynczy token może przechowywać wielu dostawców
-  (`createMultiToken<T[]>('Validators')`).
+- **Wielotokeny (Multi-tokens)** — pojedynczy token może przechowywać
+  wielu dostawców (`createMultiToken<T>('Validators')`, rozwiązywanych
+  przez `resolveAll` lub `@InjectAll`).
 - **Wstrzykiwanie kontekstowe** — `ContextManager` + strategie
   (`RoleBasedStrategy`, `EnvironmentStrategy`, `FeatureFlagStrategy`,
-  `TenantStrategy`) rozwiązują różnych dostawców w zależności od żądania /
-  tenanta / flagi funkcji.
+  `TenantStrategy`) rozwiązują różnych dostawców w zależności od
+  żądania / tenanta / flagi funkcji.
 - **Middleware DI** — `RetryMiddleware`, `CachingMiddleware`,
   `LoggingMiddleware`, `RateLimitMiddleware`,
   `CircuitBreakerMiddleware`, `ValidationMiddleware`,
-  `TransactionMiddleware` opakowują sam proces rozwiązywania zależności.
-- **Wieloplatformowość** — Node, Bun, Deno, przeglądarka. Wykrywanie środowiska uruchomieniowego
-  za pomocą `Runtime`, `detectRuntime()`, `isBun()`, `isNode()`, `isDeno()`,
-  `isBrowser()`.
-- **Haki cyklu życia** — `LifecycleManager`, `LifecycleEvent`,
-  `LifecycleObserver` oraz wbudowane obserwatory (`AuditObserver`,
+  `TransactionMiddleware` opakowują sam proces rozwiązywania.
+- **Wieloplatformowość** — Node, Bun, Deno, przeglądarka. Wykrywanie
+  środowiska uruchomieniowego przez `Runtime`, `detectRuntime()`,
+  `isBun()`, `isNode()`, `isDeno()`, `isBrowser()`.
+- **Hooki cyklu życia** — `LifecycleManager`, `LifecycleEvent`,
+  `LifecycleObserver` oraz wbudowani obserwatorzy (`AuditObserver`,
   `MemoryObserver`, `PerformanceObserver`).
 
-Nie musisz uczyć się nowego modelu mentalnego — Nexus to „DI, jakie
-już znasz” — natomiast bardziej szczegółowe strony omawiają mechanizmy wykraczające poza
-podstawy.
+Nie musisz uczyć się nowego modelu mentalnego — Nexus to „DI takie,
+jakie już znasz” — ale bardziej szczegółowe strony omawiają elementy
+wykraczające poza podstawy.
 
 ## Kompletny przykład {#a-complete-example}
 
@@ -143,19 +145,19 @@ users.list();
 ```
 
 W aplikacji Titan nie piszesz wywołań `container.register` —
-`@Module`, `@Service` i `@Injectable` pod spodem przekładają się na te same
-rejestracje.
+dekoratory `@Module`, `@Service` i `@Injectable` przekładają się pod
+spodem na te same rejestracje.
 
 ## Co gwarantuje kontener {#what-the-container-guarantees}
 
 | Gwarancja                                     | Wyjaśnienie                                                    |
 | --------------------------------------------- | -------------------------------------------------------------- |
-| **Rozwiązywanie topologiczne**                | Zależności są tworzone przed obiektami od nich zależnymi       |
-| **Wykrywanie cykli**                          | Rzuca `CircularDependencyError` w momencie rozwiązywania       |
-| **Poprawność zakresów**                       | `Singleton` za każdym razem zwraca tę samą instancję            |
-| **Zwalnianie zasobów**                        | `container.dispose()` uruchamia procedurę zamykania cyklu życia |
+| **Rozwiązywanie topologiczne**                | Zależności są konstruowane przed obiektami zależnymi           |
+| **Wykrywanie cykli**                          | Rzuca `CircularDependencyError` w czasie rozwiązywania         |
+| **Poprawność zakresów**                       | `Singleton` zwraca za każdym razem tę samą instancję           |
+| **Zwalnianie zasobów (Disposal)**             | `container.dispose()` uruchamia zamykanie cyklu życia          |
 | **Bezpieczeństwo typów**                      | Tokeny są typowane; `resolve(LOGGER)` zwraca `ILogger`         |
-| **Asynchroniczne rozwiązywanie**              | `resolveAsync<T>(token)` dla dostawców asynchronicznych        |
+| **Rozwiązywanie asynchroniczne**              | `resolveAsync<T>(token)` dla dostawców asynchronicznych        |
 
 ## Udostępniane typy błędów {#error-types-exposed}
 
@@ -164,29 +166,29 @@ Hierarchia błędów Nexus (`NexusError` → wyspecjalizowane podklasy):
 | Klasa błędu                       | Kiedy występuje                                   |
 | --------------------------------- | ------------------------------------------------- |
 | `RegistrationError`               | Nieprawidłowa rejestracja dostawcy                |
-| `ResolutionError`                 | Ogólny błąd rozwiązywania zależności              |
-| `DependencyNotFoundError`         | Nie zarejestrowano dostawcy dla tokenu            |
+| `ResolutionError`                 | Ogólny błąd rozwiązywania                         |
+| `DependencyNotFoundError`         | Dostawca dla tokenu nie jest zarejestrowany       |
 | `CircularDependencyError`         | Wykryto cykl w konstruktorach                     |
 | `ScopeMismatchError`              | Węższy zakres przechwycony w szerszym zakresie    |
-| `NotInjectableError`              | Klasa nie ma dekoratora `@Injectable`             |
+| `NotInjectableError`              | Klasa bez dekoratora `@Injectable`                |
 | `DuplicateRegistrationError`      | Dwóch dostawców dla tego samego pojedynczego tokenu |
-| `InvalidProviderError`            | Nieprawidłowo sformułowana definicja dostawcy     |
-| `InitializationError`             | Konstruktor dostawcy rzucił wyjątek               |
-| `AsyncResolutionError`            | Synchroniczne `resolve()` dla dostawcy asynchronicznego |
-| `ContainerDisposedError`          | Rozwiązywanie po wywołaniu dispose                |
+| `InvalidProviderError`            | Nieprawidłowa definicja dostawcy                  |
+| `InitializationError`             | Konstrukcja dostawcy rzuciła wyjątek              |
+| `AsyncResolutionError`            | Synchroniczne `resolve()` na dostawcy asynchronicznym |
+| `ContainerDisposedError`          | Próba rozwiązania po zwolnieniu kontenera         |
 | `DisposalError`                   | Błąd podczas zwalniania zasobów                   |
 | `NexusAggregateError`             | Wiele błędów zebranych razem (np. równoległe zwalnianie) |
 | `ModuleError`                     | Błąd konfiguracji na poziomie modułu              |
 
-## Szczegółowe strony dokumentacji {#read-the-deep-pages}
+## Przeczytaj strony szczegółowe {#read-the-deep-pages}
 
 | Temat                                         | Kiedy przeczytać                                          |
 | --------------------------------------------- | --------------------------------------------------------- |
-| [Dostawcy](./providers.md)                    | Typy dostawców i kiedy używać każdego z nich              |
+| [Dostawcy](./providers.md)                    | Typy dostawców i kiedy każdego z nich używać              |
 | [Zakresy](./scopes.md)                        | Transient / Singleton / Scoped / Request                  |
-| [Tokeny](./tokens.md)                         | Tokeny klasowe, symbolowe, multi-, lazy, async, opcjonalne |
+| [Tokeny](./tokens.md)                         | Tokeny klasowe, symbolowe, wielokrotne, leniwe, asynchroniczne i opcjonalne |
 | [Wstrzykiwanie wielokrotne](./multi-injection.md) | Wzorce wtyczek, łańcuchy middleware                   |
-| [Wstrzykiwanie kontekstowe](./contextual-injection.md) | Per żądanie / per tenant / per środowisko         |
-| [Middleware](./middleware.md)                 | Opakowywanie samego procesu rozwiązywania zależności      |
-| [Zależności cykliczne](./circular-dependencies.md) | Diagnozowanie i usuwanie cykli                       |
-| [DevTools](./devtools.md)                     | Inspekcja kontenera w czasie wykonywania                  |
+| [Wstrzykiwanie kontekstowe](./contextual-injection.md) | Rozwiązywanie per żądanie / per tenant / per środowisko |
+| [Middleware](./middleware.md)                 | Opakowywanie samego procesu rozwiązywania                |
+| [Zależności cykliczne](./circular-dependencies.md) | Diagnozowanie i naprawianie cykli                    |
+| [DevTools](./devtools.md)                     | Inspekcja kontenera w czasie wykonania                    |

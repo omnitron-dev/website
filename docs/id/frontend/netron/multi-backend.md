@@ -2,18 +2,18 @@
 sidebar_position: 8
 id: "id/frontend/netron/multi-backend"
 slug: "/id/docs/frontend/netron/multi-backend"
-title: "Banyak Backend"
+title: "Dukungan Multi-backend"
 description: "Satu frontend, banyak server Netron — perutean, hook, komponen."
 locale: "id"
 canonicalId: "frontend/netron/multi-backend"
-canonicalSha256: "afb47bc04ce00130"
+canonicalSha256: "d56c856310254e5c"
 ---
 
-# Banyak Backend {#multi-backend}
+# Dukungan Multi-backend {#multi-backend}
 
-Saat aplikasi berkomunikasi dengan beberapa backend Netron — yang umum dalam arsitektur fan-out — bangun sebuah klien untuk semuanya dan serahkan ke `MultiBackendProvider`.
+Ketika aplikasi berkomunikasi dengan beberapa backend Netron — yang umum dijumpai pada arsitektur *fan-out* — buat satu klien untuk semuanya dan berikan ke `MultiBackendProvider`.
 
-Dua hal berasal dari bentuk klien tersebut dan perlu diketahui sebelum melihat contoh-contohnya. Backend berada di balik **satu `baseUrl`, dipisahkan berdasarkan path** — sebuah gateway dengan `/auth`, `/media`, `/streams` di bawahnya, bukan satu klien per nama host. Dan provider tidak membangun klien: provider menerima klien yang Anda bangun, sehingga klien yang sama dapat digunakan di luar React (worker, proses SSR, pengujian) tanpa konfigurasi kedua.
+Ada dua hal yang mengikuti bentuk klien tersebut dan perlu Anda ketahui sebelum melihat contoh-contohnya. Semua backend berada di balik **satu `baseUrl`, dipisahkan oleh path** — sebuah gateway dengan `/auth`, `/media`, dan `/streams` di bawahnya, bukan satu klien per nama host. Selain itu, provider tidak membuat kliennya sendiri: ia menerima klien yang sudah Anda buat, itulah sebabnya klien yang sama dapat digunakan di luar React (seperti worker, proses SSR, atau pengujian) tanpa konfigurasi kedua.
 
 ## Penyiapan {#setup}
 
@@ -41,20 +41,25 @@ const client = createMultiBackendClient({
   },
 });
 
-function App() {
+function App({ workspaceRevision }: { workspaceRevision: string }) {
   return (
-    <MultiBackendProvider client={client} autoConnect>
+    <MultiBackendProvider
+      client={client}
+      autoConnect
+      cacheScope={workspaceRevision}
+      cacheOptions={{ maxConcurrent: 16, maxQueued: 256 }}
+    >
       <Outlet />
     </MultiBackendProvider>
   );
 }
 ```
 
-Pola string mencocokkan berdasarkan **awalan (prefix)**, bukan sebagai glob — lihat [Pola perutean](#routing-patterns). Pemanggilan yang tidak cocok dengan apa pun akan dikirim ke `defaultBackend`; pemanggilan tersebut tidak melempar error.
+Pola string dicocokkan berdasarkan **awalan (prefix)**, bukan sebagai glob — lihat [Pola perutean](#routing-patterns). Pemanggilan yang tidak cocok dengan apa pun akan diarahkan ke `defaultBackend`; hal ini tidak memicu galat.
 
 ## Backend bawaan {#default-backend}
 
-`defaultBackend` adalah tujuan untuk segala sesuatu yang tidak dirutekan, dan dalam praktiknya wajib diisi — tanpanya, backend pertama dalam konfigurasi yang digunakan, yang membuat fallback bergantung pada urutan kunci.
+`defaultBackend` adalah tujuan untuk setiap permintaan yang tidak memiliki aturan rute, dan dalam praktiknya wajib diisi — tanpanya, backend pertama dalam konfigurasi yang akan digunakan, sehingga fallback bergantung pada urutan kunci.
 
 ```tsx
 const client = createMultiBackendClient({
@@ -68,7 +73,7 @@ const client = createMultiBackendClient({
 });
 ```
 
-Apa pun yang tidak cocok akan dirutekan ke `defaultBackend`. Berguna saat sebagian besar layanan berada di satu backend dan beberapa layanan diekstrak ke backend lain.
+Apa pun yang tidak cocok akan dirutekan ke `defaultBackend`. Ini berguna ketika sebagian besar layanan berada pada satu backend dan hanya beberapa yang dipisahkan.
 
 ## Hook layanan per-backend {#per-backend-service-hooks}
 
@@ -88,11 +93,11 @@ function MediaPreview({ id }: { id: string }) {
 }
 ```
 
-`useBackendService(backend, service)` secara eksplisit menargetkan sebuah backend; pencocokan pola router dilewati.
+`useBackendService(backend, service)` secara eksplisit menargetkan suatu backend; pencocokan pola oleh router dilewati. Saat `autoConnect: true` diberikan ke `useBackend` atau `useBackendService`, koneksi otomatis akan berhenti jika backend tersebut sudah mencatat galat penolakan koneksi (`backendState?.error`), sehingga mencegah loop penyambungan ulang tanpa henti; panggil `connect()` secara eksplisit untuk mencoba kembali setelah penolakan.
 
 ## `useService` yang dirutekan {#routed-useservice}
 
-Saat Anda menggunakan bentuk yang dirutekan, router menentukan backend dari nama layanan:
+Saat Anda menggunakan bentuk yang dirutekan, router menentukan backend berdasarkan nama layanan:
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -104,7 +109,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-Bentuk berbasis router lebih direkomendasikan — komponen tidak perlu mengetahui di backend mana sebuah layanan berada; konfigurasi peruteanlah yang menjadi kontraknya.
+Bentuk berbasis router ini direkomendasikan — komponen tidak perlu tahu di backend mana suatu layanan berada; konfigurasi perutean menjadi kontraknya.
 
 ## Hook per-backend {#per-backend-hooks}
 
@@ -120,7 +125,7 @@ Bentuk berbasis router lebih direkomendasikan — komponen tidak perlu mengetahu
 | `useMultiBackendContext()` | Nilai konteks lengkap (lanjutan) |
 | `useMultiBackendConnectionState()` | Status koneksi semua backend |
 
-## Rendering sadar-koneksi {#connection-aware-rendering}
+## Rendering berbasis status koneksi {#connection-aware-rendering}
 
 ```tsx
 import {
@@ -149,11 +154,11 @@ function Operations() {
 }
 ```
 
-Gunakan `RequireAllBackends` atau `RequireAnyBackend` untuk memeriksa setiap backend di dalam provider. Untuk subset bernamakan tertentu, teruskan `backends` dan `requireAll` ke `MultiBackendConnectionAware`. Child-nya akan dirender setelah kondisi yang dipilih terpenuhi ketika Anda menyediakan fallback saat terputus.
+Gunakan `RequireAllBackends` atau `RequireAnyBackend` untuk memeriksa setiap backend di dalam provider. Untuk subset backend tertentu, berikan `backends` dan `requireAll` ke `MultiBackendConnectionAware`. Komponen anaknya akan dirender setelah kondisi yang dipilih terpenuhi apabila Anda menyediakan fallback saat terputus.
 
 ## Autentikasi per-backend {#per-backend-auth}
 
-Properti `auth` sebuah backend menerima `AuthenticationClient` yang sudah Anda bangun, atau `AuthOptions` agar klien membangunnya:
+Properti `auth` milik sebuah backend menerima `AuthenticationClient` yang sudah Anda buat, atau `AuthOptions` agar klien membuatkannya:
 
 ```tsx
 import { AuthenticationClient, createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -170,27 +175,29 @@ const client = createMultiBackendClient({
 });
 ```
 
-Menghilangkan `auth` adalah cara agar sebuah backend tidak terautentikasi; tidak ada opsi `auth: false`.
+Menghilangkan `auth` adalah cara agar suatu backend tidak menggunakan autentikasi; tidak ada opsi `auth: false`.
 
-Bagikan `AuthenticationClient` antarbackend hanya jika backend-backend tersebut menerima kredensial yang sama. Tetapkan klien terpisah untuk identitas yang terpisah. Contoh di atas menyimpan token di memori. Gunakan adaptor `LocalTokenStorage` secara eksplisit saat aplikasi membutuhkan persistensi di browser.
+Bagikan satu `AuthenticationClient` antar-backend hanya jika keduanya menerima kredensial yang sama. Tetapkan klien terpisah untuk identitas yang berbeda. Contoh di atas menyimpan token di memori. Gunakan adaptor `LocalTokenStorage` secara eksplisit apabila aplikasi membutuhkan persistensi di browser.
 
 ## Pemeriksaan kesehatan {#health-checks}
 
-`BackendPool` — lapisan di bawah klien — dapat melakukan polling terhadap backend-backendnya: `enableHealthChecks` (nonaktif secara bawaan) dan `healthCheckInterval` (30 detik). Yang didapat dari hal ini adalah **observabilitas, bukan pengalihan (switching)**.
+`BackendPool` — lapisan di bawah klien — dapat melakukan polling terhadap backend-backend-nya: `enableHealthChecks` (nonaktif secara bawaan) dan `healthCheckInterval` (30 detik). Hal ini memberikan **observabilitas, bukan pengalihan rute**.
 
-Tidak ada bagian di dalam pustaka yang membaca flag hasilnya: `invoke(backend, service, method)` mengambil nama backend dari pemanggil, sehingga tidak ada keputusan perutean yang dapat diubah oleh hasil pemeriksaan kesehatan. Satu-satunya konsumennya adalah API publik `getHealthyBackends()` / `getUnhealthyBackends()` — berguna untuk indikator status, dan tempat untuk membangun failover sendiri.
+Tidak ada bagian di dalam pustaka yang membaca flag hasilnya: `invoke(backend, service, method)` menerima nama backend dari pemanggil, sehingga tidak ada keputusan perutean yang dapat diubah oleh hasil pemeriksaan kesehatan. Satu-satunya penggunanya adalah metode publik `getHealthyBackends()` / `getUnhealthyBackends()` — berguna untuk indikator status, dan sebagai tempat bagi Anda untuk membangun mekanisme failover sendiri.
 
-Jadi tidak ada peta `failover`, tidak ada kebijakan `onUnhealthy`, dan tidak ada antrean permintaan. Pemanggilan ke backend yang sedang mati akan gagal seperti pemanggilan lainnya.
+Jadi, tidak ada peta `failover`, tidak ada kebijakan `onUnhealthy`, dan tidak ada antrean permintaan. Pemanggilan ke backend yang sedang mati akan gagal seperti pemanggilan lainnya.
 
 :::note{title="Opsi yang sama memiliki arti berbeda di server"}
-Multi-backend milik `@omnitron-dev/titan` memang melakukan perutean berdasarkan kesehatan — ia melewati backend yang ditandai tidak sehat dan memiliki circuit breaker. Satu nama opsi, dua paket dalam monorepo yang sama, dan versi browser adalah tempat di mana opsi ini tidak memutuskan apa pun.
+Multi-backend milik `@omnitron-dev/titan` memang merutekan berdasarkan kesehatan — ia melewati backend yang ditandai tidak sehat dan memiliki circuit breaker. Satu nama opsi, dua paket dalam monorepo yang sama, dan versi browser-nya tidak mengambil keputusan apa pun.
 :::
 
 ## Cache bersama {#shared-cache}
 
-Mesin query milik provider memiliki satu QueryCache tunggal yang dibagikan ke setiap backend. Kunci cache membedakan entri — sertakan nama backend ke dalam kunci (misalnya `['auth', 'users', 'getUser', 'u_42']`) saat nama layanan yang sama berada di lebih dari satu backend.
+Mesin query milik provider memiliki satu `QueryCache` yang digunakan bersama di seluruh backend, dibatasi oleh `cacheOptions` (`MultiBackendQueryEngineConfig`, yang memperluas `QueryLimits` dengan nilai bawaan `maxConcurrent` sebesar `16` dan `maxQueued` sebesar `256`). Kunci cache membedakan setiap entri — sertakan nama backend ke dalam kunci (misalnya `['auth', 'users', 'getUser', 'u_42']`) ketika nama layanan yang sama berada di lebih dari satu backend.
 
-Invalidasi lintas-backend — klien yang dijembatani (bridged client) melakukan invalidasi atas cache bersama:
+`MultiBackendProvider` berlangganan ke `client.onQueryScopeChange` (memantau instans `AuthenticationClient` yang dikonfigurasi dan perubahan konfigurasi backend) serta menerima prop eksplisit `cacheScope?: string | number` untuk batas tingkat aplikasi (seperti tenant, organisasi, atau revisi izin — jangan pernah memberikan token). Ketika cakupan autentikasi atau `cacheScope` berubah, provider membangun `MultiBackendQueryEngine` baru tanpa memutus atau membuka kembali koneksi transport (`pendingConnections` dan kepemilikan transport tetap terikat ketat pada `client`).
+
+Invalidasi lintas-backend — klien yang dijembatani melakukan invalidasi pada cache bersama:
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -241,25 +248,25 @@ const users = client.service<UserService>('users');
 const user = await users.getUser('u_42');   // routed to 'auth'
 ```
 
-Untuk menjangkau backend berdasarkan nama alih-alih melalui perutean, `client.backend('media')` mengembalikan `BackendClient`-nya. `BackendPool` — lapisan di bawahnya — hanyalah registri semata: `get(name)`, `connect(name)`, `connectAll()`, tanpa peruteannya sendiri.
+Untuk mengakses backend berdasarkan nama alih-alih perutean, `client.backend('media')` mengembalikan `BackendClient`-nya. `BackendPool` — lapisan di bawahnya — hanya berfungsi sebagai registri: `get(name)`, `connect(name)`, `connectAll()`, tanpa perutean sendiri.
 
-`MultiBackendProvider` menerima klien yang sama ini — perutean berada di dalam klien, sedangkan provider menambahkan perekat langganan (subscription) React. Pemisahan itulah yang membuat klien di atas bekerja tanpa perubahan di dalam worker atau proses SSR.
+`MultiBackendProvider` menerima klien yang sama ini — peruteannya berada di dalam klien, sedangkan provider menambahkan penghubung langganan React. Pemisahan inilah yang membuat klien di atas bekerja tanpa perubahan di dalam worker maupun proses SSR.
 
 ## Pola perutean {#routing-patterns}
 
 Bukan glob. Pola string mencocokkan berdasarkan **awalan (prefix)** (atau sama persis); apa pun yang lebih ekspresif menggunakan `RegExp`. Pola dicoba sesuai urutan array dan kecocokan pertama yang menang — panjang pola tidak berpengaruh.
 
-| Pola | Cocok dengan | Tidak cocok dengan |
-| ---- | ------------ | ------------------ |
+| Pola | Cocok | Tidak cocok |
+| ---- | ----- | ----------- |
 | `'users'` | `users`, `users.admin`, `usersLegacy` | `adminUsers` |
 | `/^admin\./` | `admin.settings`, `admin.audit` | `superadmin.x` |
-| `'OmnitronDaemon'` | nama tersebut persis, dan apa pun yang diawali dengannya | — |
+| `'OmnitronDaemon'` | nama tersebut persis, serta apa pun yang diawali dengannya | — |
 
-`'users.*'`, `'*.public'`, dan `'**'` adalah string biasa di sini: `*` tidak memiliki arti khusus, sehingga `'users.*'` hanya cocok dengan layanan yang benar-benar bernama `users.*…`. Untuk "segala sesuatu lainnya", atur `defaultBackend` — itulah fallback-nya, dan berlaku kapan pun tidak ada pemetaan eksplisit maupun pola yang cocok.
+`'users.*'`, `'*.public'`, dan `'**'` hanyalah string biasa di sini: `*` tidak memiliki arti khusus, sehingga `'users.*'` hanya cocok dengan layanan yang secara harfiah bernama `users.*…`. Untuk "sisanya", tetapkan `defaultBackend` — itulah fallback-nya, dan akan diterapkan setiap kali tidak ada pemetaan eksplisit maupun pola yang cocok.
 
-Urutan resolusi: `routing.services` (persis, langsung menang) → `routing.patterns` (secara berurutan) → `defaultBackend`.
+Urutan resolusi: `routing.services` (persis, langsung menang) → `routing.patterns` (berurutan) → `defaultBackend`.
 
-Tidak ada bentuk fungsi: `routing` menerima `services` dan `patterns`, dan pola `RegExp` adalah jalur alternatif untuk apa pun yang tidak dapat diekspresikan oleh awalan.
+Tidak ada bentuk fungsi: `routing` menerima `services` dan `patterns`, dan pola `RegExp` adalah jalan keluar untuk hal-hal yang tidak dapat diungkapkan oleh awalan.
 
 ```typescript
 routing: {
@@ -273,7 +280,7 @@ defaultBackend: 'default',
 
 ## Integrasi Prism {#prism-integration}
 
-Prism mengekspor ulang `MultiBackendProvider` dengan bawaan tambahan (tema, hook store pengaturan, host snackbar):
+`@omnitron-dev/prism/netron` mengekspor ulang `MultiBackendProvider` secara langsung dari `@omnitron-dev/netron-react` (bersama `createMultiBackendClient`, `QueryCapacityError`, `QueryLimits`, dan hook-hook Netron) sebagai satu permukaan impor bersama komponen UI dan penjaga autentikasi milik Prism:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -293,27 +300,27 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-Pilih versi Prism untuk aplikasi yang sudah menggunakan Prism — versi tersebut terhubung ke konteks Prism.
+Ini adalah ekspor ulang langsung (*pass-through*) dengan perilaku yang identik dengan `MultiBackendProvider` milik `@omnitron-dev/netron-react` — pasang `<PrismProvider>` secara terpisah untuk tema dan pengaturan Prism.
 
 ## Praktik terbaik {#best-practices}
 
 - **Satu `MultiBackendProvider` per aplikasi**, dipasang di root.
-- **Konfigurasi perutean adalah kontraknya.** Komponen tidak seharusnya tahu backend mana yang ditujunya.
-- **Sesuaikan batas backend dengan tanggung jawab logis.** Jangan memisahkan secara sembarangan; pisahkan saat penskalaan / kepemilikan / siklus hidup benar-benar berbeda.
-- **`AuthenticationClient` bersama** antarbackend dalam arsitektur fan-out.
-- **`RequireBackendConnection`** untuk rute yang membutuhkan backend tertentu tetap aktif — UX fail-fast lebih baik daripada status pemuatan yang misterius.
-- **Tangani backend yang mati di tempat Anda bisa menindaklanjutinya.** Klien tidak mengalihkan rute dari backend yang tidak sehat, sehingga komponen yang harus bertahan saat satu backend mati membutuhkan fallback-nya sendiri.
+- **Konfigurasi perutean adalah kontraknya.** Komponen tidak seharusnya tahu backend mana yang dituju.
+- **Sesuaikan batas backend dengan kebutuhan logis.** Jangan memisahkan secara sembarangan; pisahkan ketika penskalaan, kepemilikan, atau siklus hidup benar-benar berbeda.
+- **`AuthenticationClient` bersama** di seluruh backend dalam arsitektur *fan-out*.
+- **`RequireBackendConnection`** untuk rute yang membutuhkan backend tertentu dalam kondisi aktif — UX gagal-cepat (*fail-fast*) lebih baik daripada status pemuatan yang membingungkan.
+- **Tangani kondisi backend yang mati di tempat Anda dapat menindaknya.** Klien tidak mengalihkan rute dari backend yang tidak sehat, sehingga komponen yang harus tetap berjalan saat salah satu backend mati memerlukan fallback-nya sendiri.
 
 ## Anti-pola {#anti-patterns}
 
-- **`MultiBackendProvider` per-rute.** Menghilangkan berbagi koneksi dan cache; terhubung ulang pada setiap perubahan rute.
-- **`AuthenticationClient` per-backend** dalam arsitektur fan-out. Banyak instans, token tidak cocok, sign-out tidak menyebar.
-- **Pola penangkap semua (catch-all).** Tidak ada glob untuk menuliskannya, dan `defaultBackend` sudah menjadi fallback-nya.
-- **Menulis nama backend secara hard-code di komponen.** Gunakan `useService` (yang dirutekan) agar komponen tetap agnostik terhadap transport.
+- **`MultiBackendProvider` per rute.** Menghilangkan berbagi koneksi dan cache; melakukan koneksi ulang di setiap perpindahan rute.
+- **`AuthenticationClient` per backend** dalam arsitektur *fan-out*. Banyak instans, token tidak sinkron, dan proses keluar (*sign-out*) tidak merambat.
+- **Pola penangkap semua (*catch-all*).** Tidak ada glob untuk menuliskannya, dan `defaultBackend` sudah berfungsi sebagai fallback.
+- **Menuliskan nama backend secara statis (*hard-code*) di dalam komponen.** Gunakan `useService` (dirutekan) agar komponen tetap agnostik terhadap transport.
 
 ## Lihat juga {#see-also}
 
-- [netron-react](./react.md) — padanan single-backend
-- [Manajer autentikasi](./auth.md) — autentikasi bersama antarbackend
-- [Caching](./caching.md) — cache bersama antarbackend
+- [netron-react](./react.md) — padanan untuk backend tunggal
+- [Manajer autentikasi](./auth.md) — autentikasi bersama lintas backend
+- [Caching](./caching.md) — cache bersama lintas backend
 - [Transport](./transports.md) — transport per backend

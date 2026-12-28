@@ -436,13 +436,17 @@ The project and stack registry exposes release checks, account operations, infra
 | Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
 | Deployment | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
 
-`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, review? })`
+`reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })`
 is admin-only. Without `review`, it previews a local working-tree gateway reload
 for a single `lua/*.lua` change between two distinct 40-character Git commits
 against the mounted checkout and preserved container (`operation: 'reload'` or
-`'adopt'`). Passing the returned 64-character SHA-256 `review` digest applies
-that exact transition and audits `project.infrastructure.reload-gateway` without
-recording local paths, file contents or worker observations.
+`'adopt'`). Passing `retainedStop` (the lowercase v4 UUID of the current
+completed `--keep-infrastructure` stop on a disabled local stack) reviews a cold
+checkout gateway without launching applications (`savedStart: null`,
+`launch: 'separate-review-required'`). Passing the returned 64-character SHA-256
+`review` digest applies that exact transition and audits
+`project.infrastructure.reload-gateway` (including `retainedStop` when present)
+without recording local paths, file contents or worker observations.
 
 `reviewGatewayPreparation` and `retryPublishedApplications` (both admin-only)
 coordinate reviewed recovery after a refused direct gateway upload.
@@ -534,9 +538,30 @@ The webapp uses this for the host-info card.
 
 ### `OmnitronTelemetry` — `telemetry.rpc-service.ts` {#omnitrontelemetry--telemetryrpc-servicets}
 
-`getRelayStats()` returns relay statistics to authorized readers and machine peers on the master. Workers use the authenticated `OmnitronSync` protocol for log and metric replication. A controller acknowledges committed data. See [replication evidence](./cluster.md).
+| Method | Role | Effect |
+| --- | --- | --- |
+| `getRelayStats()` | `CONTROL_PLANE_READ_ROLES` | Relay statistics for authorized readers and machine peers on the master |
+| `previewReset({ scope })` | `admin` | Preview affected table sizes (`TelemetryResetPreview`) and issue a single-use review UUID valid for 2 minutes |
+| `resetHistory({ scope, review })` | `admin` | Verify the bound review, truncate the selected table(s) and commit the `telemetry.reset` audit receipt in one transaction (`TelemetryResetResult`) |
+| `resetReceipt({ scope, review })` | `admin` | Look up the committed `TelemetryResetResult` (or `null`) after a lost confirmation reply |
 
-Administrators use `previewReset({ scope })` to review the affected tables and `resetHistory({ scope, review })` to confirm. The controller records the receipt in the same transaction. Retrieve it with `resetReceipt({ scope, review })`. [`omnitron telemetry reset`](./cli.md#telemetry-reset)
+Workers use the authenticated `OmnitronSync` protocol for log and metric
+replication; a controller acknowledges committed data (see
+[replication evidence](./cluster.md)).
+
+The reset operations require a PostgreSQL controller with audit storage enabled
+(workers/slaves and SQLite-only daemons reject them). Each review is bound to
+the caller's `userId`, `sessionId`, `scope` (`'metrics' | 'logs' | 'both'`), and
+database/table identity (`oid` and `pg_relation_filenode`), expires after 120
+seconds and is consumed before database execution begins.
+
+Shared DTOs and runtime type guards are exported from
+`@omnitron-dev/omnitron/dto/services`: `ITelemetryResetService`,
+`TelemetryResetScope`, `TelemetryResetKind`, `TelemetryResetPreview`,
+`TelemetryResetResult`, `telemetryResetKinds`, `isTelemetryResetScope`,
+`isTelemetryReview`, `isTelemetryResetPreview` and `isTelemetryResetResult`.
+See [`omnitron telemetry reset`](./cli.md#telemetry-reset) and
+[Resetting telemetry history](./observability.md#resetting-telemetry-history).
 
 ### `OmnitronCluster` — `cluster/cluster.rpc-service.ts` {#omnitroncluster--clusterclusterrpc-servicets}
 

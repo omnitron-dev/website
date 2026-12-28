@@ -6,13 +6,13 @@ title: "Zakresy"
 description: "Transient, Singleton, Scoped, Request — jak Nexus decyduje, kiedy ponownie użyć instancji."
 locale: "pl"
 canonicalId: "titan/di/scopes"
-canonicalSha256: "262ad769fe9bf46b"
+canonicalSha256: "988d770355a2a23a"
 ---
 
 # Zakresy {#scopes}
 
-Zakres (scope) to odpowiedź kontenera na pytanie: „kiedy utworzyć nową instancję?”.
-Nexus oferuje cztery zakresy:
+Zakres (scope) to odpowiedź kontenera na pytanie „kiedy utworzyć nową instancję?”.
+Nexus udostępnia cztery:
 
 ```typescript
 import { Scope } from '@omnitron-dev/titan/nexus';
@@ -37,20 +37,20 @@ flowchart LR
   ReqCache --> Return
 ```
 
-| Zakres        | Nowa instancja na…                                 | Zastosowanie                                                |
-| ------------- | -------------------------------------------------- | ----------------------------------------------------------- |
-| `Singleton`   | Kontener (jedna na całą aplikację)                 | Bezstanowe serwisy, infrastruktura (logger, pula DB)        |
-| `Transient`   | Wywołanie `resolve()` (za każdym razem)            | Lekkie obiekty wartości, budownicze (buildery)              |
-| `Scoped`      | Zakres kontenera potomnego                         | Stan dla danej funkcji, fabryki świadome żądania            |
-| `Request`     | Zakres żądania                                     | Dane na żądanie — bieżący użytkownik, identyfikator żądania |
+| Zakres        | Nowa instancja na …                                | Zastosowanie                                             |
+| ------------- | -------------------------------------------------- | -------------------------------------------------------- |
+| `Singleton`   | Kontener (jedna na całą aplikację)                 | Bezstanowe serwisy, infrastruktura (logger, pula DB)     |
+| `Transient`   | Wywołanie `resolve()` (za każdym razem)            | Lekkie obiekty wartości (value objects), buildery        |
+| `Scoped`      | Zakres kontenera potomnego                         | Stan per funkcja (feature), fabryki świadome żądania     |
+| `Request`     | Zakres żądania                                     | Dane per żądanie — bieżący użytkownik, ID żądania        |
 
 Domyślnym zakresem jest `Singleton`.
 
 ## Singleton {#singleton}
 
-Jedna instancja przez cały czas życia kontenera. Kontener zapisuje
-w pamięci podręcznej wynik pierwszego wywołania `resolve()` i zwraca go
-przy każdym kolejnym wywołaniu.
+Jedna instancja przez cały czas życia kontenera. Kontener buforuje
+wynik pierwszego wywołania `resolve()` i zwraca go przy każdym
+kolejnym wywołaniu.
 
 ```typescript
 container.register(LOGGER, {
@@ -59,12 +59,12 @@ container.register(LOGGER, {
 });
 ```
 
-**Zastosowanie**: bezstanowe serwisy, serwisy przechowujące współdzieloną
-infrastrukturę (pula połączeń, klient, rejestr), serwisy o kosztownej
-konstrukcji.
+**Zastosowanie**: serwisy bezstanowe, serwisy utrzymujące współdzieloną
+infrastrukturę (pula połączeń, klient, rejestr), serwisy o kosztownym
+tworzeniu.
 
-**Unikaj przy**: serwisach przechowujących stan przypisany do żądania
-(bieżący użytkownik, uchwyt transakcji). Zamiast tego użyj `Request`.
+**Unikaj w przypadku**: serwisów przechowujących stan per żądanie (bieżący
+użytkownik, uchwyt transakcji). Zamiast tego użyj `Request`.
 
 ## Transient {#transient}
 
@@ -81,17 +81,17 @@ const b = container.resolve(REQUEST_BUILDER);
 a === b;  // false
 ```
 
-**Zastosowanie**: lekkie obiekty wartości (budownicze, formatery,
-krótkożyciowe kalkulatory), w przypadku których tworzenie instancji jest tanie.
+**Zastosowanie**: lekkie obiekty wartości (buildery, formatery,
+krótkotrwałe kalkulatory), których tworzenie jest tanie.
 
-**Unikaj przy**: serwisach alokujących zasoby (uchwyty plików,
-gniazda sieciowe, duże pamięci podręczne). Każda instancja wycieka,
-jeśli nie zostanie jawnie zwolniona.
+**Unikaj w przypadku**: serwisów alokujących zasoby (uchwyty plików,
+gniazda sieciowe, duże pamięci podręczne). Każda instancja powoduje
+wyciek zasobów, jeśli nie zostanie jawnie zwolniona.
 
 ## Scoped {#scoped}
 
-Jedna instancja na zakres kontenera potomnego. Służy do izolowania stanu
-dla określonej funkcji lub procedury obsługi żądania.
+Jedna instancja na zakres kontenera potomnego. Służy do izolacji stanu
+dla danej funkcji (feature) lub procedury obsługi żądania.
 
 ```typescript
 container.register(FEATURE_STATE, {
@@ -101,9 +101,9 @@ container.register(FEATURE_STATE, {
 ```
 
 W codziennym kodzie Titan zakres `Scoped` pokrywa się z enkapsulacją
-na poziomie modułu; zazwyczaj można uzyskać taką samą izolację,
-deklarując dostawcę w module będącym właścicielem zakresu i nie
-eksportując go.
+na poziomie modułu; zazwyczaj taką samą izolację można osiągnąć,
+deklarując dostawcę (provider) w module będącym właścicielem zakresu
+i nie eksportując go.
 
 ## Request {#request}
 
@@ -119,51 +119,60 @@ container.register(REQUEST_CONTEXT, {
 ```
 
 **Zastosowanie**:
-- Przechowywanie bieżącego użytkownika (ustawianego przez middleware uwierzytelniania, odczytywanego przez logikę biznesową).
-- Przekazywanie kontekstu śledzenia (trace context) między procedurami obsługi w ramach jednego żądania.
-- Uchwyty transakcji na żądanie w modułach bazodanowych.
+- Przechowywanie bieżącego użytkownika (ustawianego przez middleware
+  uwierzytelniania, odczytywanego przez logikę biznesową).
+- Przekazywanie kontekstu śledzenia (trace context) między handlerami
+  w obrębie jednego żądania.
+- Uchwyty transakcji per żądanie w modułach bazodanowych.
 
-**Unikaj przy**: współdzielonej infrastrukturze. Pula bazodanowa
-w zakresie `Request` tworzyłaby nowe połączenie dla każdego żądania —
-dokładnie temu, czemu pula ma zapobiegać.
+**Unikaj w przypadku**: współdzielonej infrastruktury. Pula połączeń
+bazodanowych w zakresie `Request` tworzyłaby nowe połączenie dla każdego
+żądania — dokładnie temu pula ma zapobiegać.
 
-## Mieszanie zakresów — reguła „węższy do szerszego” {#mixing-scopes--the-narrower-into-wider-rule}
+## Mieszanie zakresów — zasada „węższy w szerszym” {#mixing-scopes--the-narrower-into-wider-rule}
 
-Dostawca o szerszym zakresie **nie może** zależeć od dostawcy o węższym
-zakresie. Powoduje to błąd `ScopeMismatchError`:
+Dostawca o szerszym zakresie **nie powinien** zależeć od dostawcy
+o węższym zakresie (na przykład singleton wstrzykujący obiekt
+o zakresie żądania):
 
 ```typescript
 @Service({ name: 'users' })                 // Singleton (wider)
 class UsersService {
-  constructor(private ctx: RequestContext) {}   // Request (narrower) — invalid
+  constructor(private ctx: RequestContext) {}   // Request (narrower) — avoid
 }
 ```
 
 Dlaczego: singleton żyje przez cały czas działania aplikacji. Jeśli
-przechwyci obiekt z zakresu żądania, obiekt ten przeżyje swój zakres.
-Kolejne żądania będą widzieć nieaktualne dane.
+przechwyci obiekt o zakresie żądania, ten obiekt przeżyje swój zakres,
+a kolejne żądania zobaczą nieaktualne dane.
+
+> **Uwaga dotycząca egzekwowania:** Mimo że `ScopeMismatchError` jest
+> eksportowany z `@omnitron-dev/titan/nexus`, kontener **nie** wykrywa ani
+> nie rzuca tego błędu w czasie wykonania, gdy singleton zależy od
+> dostawcy o zakresie żądania. Egzekwuj tę granicę podczas przeglądów
+> kodu i w testach.
 
 Rozwiązanie: wstrzyknij *fabrykę*, która rozwiązuje węższy zakres na
-żądanie, lub użyj `Lazy` (zobacz [Tokeny](./tokens.md)).
+żądanie, lub użyj `@Lazy` (zob. [Tokeny](./tokens.md)).
 
 ## Czas życia według zakresu {#lifetime-by-scope}
 
-| Zakres        | Utworzenie                      | Zwalnianie                            |
-| ------------- | ------------------------------- | ------------------------------------- |
-| `Singleton`   | Pierwsze rozwiązanie            | `container.dispose()`                 |
-| `Transient`   | Każde rozwiązanie               | Nigdy (odpowiedzialność wywołującego) |
-| `Scoped`      | Pierwsze rozwiązanie w zakresie | Zniszczenie zakresu potomnego         |
-| `Request`     | Pierwsze rozwiązanie w żądaniu  | Koniec żądania                        |
+| Zakres        | Tworzenie                         | Zwalnianie                                          |
+| ------------- | --------------------------------- | --------------------------------------------------- |
+| `Singleton`   | Pierwsze rozwiązanie              | `container.dispose()`                               |
+| `Transient`   | Każde rozwiązanie                 | Nigdy (odpowiedzialność wywołującego)               |
+| `Scoped`      | Pierwsze rozwiązanie w zakresie   | Zwolnienie zakresu potomnego                        |
+| `Request`     | Pierwsze rozwiązanie w żądaniu    | Koniec żądania                                      |
 
 Instancje `Transient` nie są śledzone przez kontener. Jeśli
-przechowują zasoby, wywołujący musi je zwolnić.
+przechowują zasoby, za ich zwolnienie odpowiada wywołujący.
 
 ## Antywzorce {#anti-patterns}
 
-- **`Singleton` dla stanu przypisanego do żądania.** Częsty błąd; zazwyczaj
-  naprawiany przez opakowanie stanu w serwis, który wstrzykuje kontekst
-  w zakresie `Request`.
-- **`Transient` dla serwisów przechowujących zasoby.** Każda instancja
-  wycieka. Użyj zakresu `Singleton` lub jawnego pulowania.
+- **`Singleton` dla stanu per żądanie.** Łatwy do popełnienia błąd;
+  zazwyczaj rozwiązuje się go przez opakowanie stanu w serwis
+  wstrzykujący kontekst o zakresie `Request`.
+- **`Transient` dla serwisów utrzymujących zasoby.** Każda instancja
+  powoduje wyciek. Użyj `Singleton` lub jawnej puli zasobów.
 - **`Request` dla bezstanowych kalkulatorów.** Marnotrawstwo — nowa
   instancja dla każdego żądania, bez żadnych korzyści.

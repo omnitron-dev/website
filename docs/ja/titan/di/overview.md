@@ -3,31 +3,31 @@ sidebar_position: 1
 id: "ja/titan/di/overview"
 slug: "/ja/docs/titan/di/overview"
 title: "依存性注入"
-description: "Nexus — Titan が管理するすべてのオブジェクトを統括する IoC コンテナです。"
+description: "Nexus — Titan が管理するすべてのオブジェクトを所有する IoC コンテナです。"
 locale: "ja"
 canonicalId: "titan/di/overview"
-canonicalSha256: "6b9b3f56e80d89dc"
+canonicalSha256: "d4c36f631f53f358"
 ---
 
 # 依存性注入 {#dependency-injection}
 
-DI コンテナは、Titan アプリケーション内のすべてのオブジェクトにおける単一の信頼できる情報源（Single Source of Truth）です。**Nexus** と名付けられており、`@omnitron-dev/titan/nexus` サブパスから提供されます。
+DI コンテナは、Titan アプリケーション内のすべてのオブジェクトにおける信頼できる唯一の情報源（Single Source of Truth）です。このコンテナは **Nexus** と呼ばれ、`@omnitron-dev/titan/nexus` サブパスで提供されています。
 
 ```typescript
 import { Container, createContainer } from '@omnitron-dev/titan/nexus';
 ```
 
-このページは全体の入門編です。詳細な仕組みについては、各リファレンスページをご参照ください。
+このページはエントリーポイントです。詳細な仕組みについては、各リファレンスページを参照してください。
 
 ## DI コンテナの役割 {#what-a-di-container-does}
 
-コンテナは主に 3 つの役割を担います。
+主な役割は次の 3 つです。
 
-1. **登録（Registration）** — 「このトークンはこのプロバイダーにマッピングされる」とコンテナに伝えます。
-2. **解決（Resolution）** — コンテナにトークンを要求すると、プロバイダーの定義に従ってインスタンスを生成（またはキャッシュ済みインスタンスを返却）します。
-3. **ライフタイム管理（Lifetime）** — 生成されたインスタンスを再利用するか、スコープに紐づけるか、破棄するかをコンテナが決定します。
+1. **登録（Registration）** — 「このトークンはこのプロバイダーに対応する」とコンテナに伝えます。
+2. **解決（Resolution）** — コンテナにトークンを要求すると、プロバイダーの定義に従ってインスタンスを構築（またはキャッシュ済みのインスタンスを返却）します。
+3. **ライフタイム管理（Lifetime）** — 構築されたインスタンスをいつ再利用し、スコープに紐づけ、破棄するかをコンテナが決定します。
 
-Titan アプリケーションでは、開発者が自分で `container.resolve` を呼び出すことはほとんどありません。コンストラクタに依存関係を持つクラスを宣言しておけば、コンテナがコンストラクタのシグネチャを走査し、各依存関係を解決して注入します。
+Titan アプリでは、開発者が自分で `container.resolve` を呼び出すことはほとんどありません。コンストラクタの依存関係を持つクラスを宣言すれば、コンテナがコンストラクタシグネチャを走査し、各依存関係を解決して注入します。
 
 ```typescript
 @Service({ name: 'users' })
@@ -41,7 +41,7 @@ export class UsersService {
 }
 ```
 
-## 基本的な DI コンテナを超えた Nexus の機能 {#what-nexus-brings-beyond-a-basic-di-container}
+## 基本的な DI コンテナにはない Nexus の機能 {#what-nexus-brings-beyond-a-basic-di-container}
 
 ```mermaid
 flowchart LR
@@ -65,33 +65,17 @@ flowchart LR
   Advanced --> Diagnostics
 ```
 
-> 実験的な Service Mesh、Distributed Tracing、および DevTools
-> デバッガーモジュールは削除されました（`NEXUS_FEATURES.SERVICE_MESH`、
-> `DISTRIBUTED_TRACING`、`DEVTOOLS` はすべて `false` です）。依存関係グラフの
-> エクスポート機能およびライフサイクルオブザーバーは安定した診断機能として
-> 引き続き利用できます — 詳細は [DevTools](./devtools.md) をご覧ください。
+> 実験的な Service Mesh、Distributed Tracing、および DevTools デバッガーモジュールは削除されました（`NEXUS_FEATURES.SERVICE_MESH`、`DISTRIBUTED_TRACING`、`DEVTOOLS` はすべて `false` です）。依存関係グラフのエクスポートおよびライフサイクルオブザーバーは、安定した診断機能として引き続き利用できます — [DevTools](./devtools.md) を参照してください。
 
-- **マルチトークン** — 単一のトークンで複数のプロバイダーを保持できます
-  （`createMultiToken<T[]>('Validators')`）。
-- **コンテキスト注入** — `ContextManager` と各種ストラテジー
-  （`RoleBasedStrategy`、`EnvironmentStrategy`、`FeatureFlagStrategy`、
-  `TenantStrategy`）により、リクエスト、テナント、機能フラグごとに異なる
-  プロバイダーを解決します。
-- **DI ミドルウェア** — `RetryMiddleware`、`CachingMiddleware`、
-  `LoggingMiddleware`、`RateLimitMiddleware`、
-  `CircuitBreakerMiddleware`、`ValidationMiddleware`、
-  `TransactionMiddleware` によって、依存関係の解決処理そのものをラップします。
-- **クロスプラットフォーム** — Node、Bun、Deno、ブラウザに対応しています。
-  `Runtime`、`detectRuntime()`、`isBun()`、`isNode()`、`isDeno()`、
-  `isBrowser()` によってランタイムを検出します。
-- **ライフサイクルフック** — `LifecycleManager`、`LifecycleEvent`、
-  `LifecycleObserver` に加え、組み込みオブザーバー（`AuditObserver`、
-  `MemoryObserver`、`PerformanceObserver`）を備えています。
+- **マルチトークン（Multi-tokens）** — 単一のトークンで複数のプロバイダーを保持できます（`createMultiToken<T>('Validators')` を使用し、`resolveAll` または `@InjectAll` で解決します）。
+- **コンテキスト注入（Contextual injection）** — `ContextManager` とストラテジー（`RoleBasedStrategy`、`EnvironmentStrategy`、`FeatureFlagStrategy`、`TenantStrategy`）により、リクエスト・テナント・フィーチャーフラグごとに異なるプロバイダーを解決します。
+- **DI ミドルウェア（DI middleware）** — `RetryMiddleware`、`CachingMiddleware`、`LoggingMiddleware`、`RateLimitMiddleware`、`CircuitBreakerMiddleware`、`ValidationMiddleware`、`TransactionMiddleware` が解決処理そのものをラップします。
+- **クロスプラットフォーム（Cross-platform）** — Node、Bun、Deno、ブラウザに対応しています。ランタイムの検出には `Runtime`、`detectRuntime()`、`isBun()`、`isNode()`、`isDeno()`、`isBrowser()` を使用します。
+- **ライフサイクルフック（Lifecycle hooks）** — `LifecycleManager`、`LifecycleEvent`、`LifecycleObserver` に加え、組み込みオブザーバー（`AuditObserver`、`MemoryObserver`、`PerformanceObserver`）を提供します。
 
-新しいメンタルモデルを学び直す必要はありません。Nexus は「すでに慣れ親しんでいる DI」
-そのものですが、基本を超える高度な機能については各詳細ページで解説しています。
+新しいメンタルモデルを学び直す必要はありません。Nexus は「すでに知っている DI」そのままですが、詳細なページでは基本を超えた機能について解説しています。
 
-## 完全な使用例 {#a-complete-example}
+## 完全な例 {#a-complete-example}
 
 ```typescript
 import {
@@ -133,50 +117,49 @@ const users = container.resolve(UsersService);
 users.list();
 ```
 
-Titan アプリケーションでは `container.register` を直接記述する必要はありません。
-`@Module`、`@Service`、`@Injectable` が裏側で同様の登録処理へと変換されます。
+Titan アプリでは `container.register` を直接記述する必要はありません。`@Module`、`@Service`、`@Injectable` が裏側で同じ登録処理に変換されます。
 
 ## コンテナが保証すること {#what-the-container-guarantees}
 
-| 保証内容 | 説明 |
+| 保証内容                                      | 説明                                                           |
 | --------------------------------------------- | -------------------------------------------------------------- |
-| **トポロジカル順序での解決** | 依存先のオブジェクトは、依存元より先に構築されます |
-| **循環依存の検出** | 解決時に `CircularDependencyError` をスローします |
-| **スコープの整合性** | `Singleton` は毎回同じインスタンスを返します |
-| **破棄処理（Disposal）** | `container.dispose()` によりライフサイクルの終了処理を実行します |
-| **型安全性** | トークンは型付けされており、`resolve(LOGGER)` は `ILogger` を返します |
-| **非同期解決** | 非同期プロバイダー向けに `resolveAsync<T>(token)` を提供します |
+| **トポロジカル解決**                          | 依存先のオブジェクトが、それに依存するオブジェクトより先に構築されます |
+| **循環検出**                                  | 解決時に `CircularDependencyError` をスローします              |
+| **スコープの整合性**                          | `Singleton` は毎回同じインスタンスを返します                   |
+| **破棄処理（Disposal）**                      | `container.dispose()` によりライフサイクルのティアダウンが実行されます |
+| **型安全性**                                  | トークンは型付けされており、`resolve(LOGGER)` は `ILogger` を返します |
+| **非同期解決**                                | 非同期プロバイダー向けの `resolveAsync<T>(token)` を提供します |
 
 ## 公開されているエラー型 {#error-types-exposed}
 
-Nexus のエラー階層（`NexusError` → 専用のサブクラス）は以下の通りです。
+Nexus のエラー階層（`NexusError` → 各種専用サブクラス）は次のとおりです。
 
-| エラークラス | 発生条件 |
+| エラークラス                      | 発生条件                                          |
 | --------------------------------- | ------------------------------------------------- |
-| `RegistrationError` | 無効なプロバイダー登録 |
-| `ResolutionError` | 一般的な解決の失敗 |
-| `DependencyNotFoundError` | トークンに対応するプロバイダーが未登録 |
-| `CircularDependencyError` | コンストラクタの循環依存を検出 |
-| `ScopeMismatchError` | より広いスコープ内でより狭いスコープをキャプチャ |
-| `NotInjectableError` | クラスに `@Injectable` デコレーターが付与されていない |
-| `DuplicateRegistrationError` | 同一の単一トークンに対して複数のプロバイダーを登録 |
-| `InvalidProviderError` | プロバイダー定義の形式が不正 |
-| `InitializationError` | プロバイダーの構築時に例外が発生 |
-| `AsyncResolutionError` | 非同期プロバイダーに対して同期の `resolve()` を呼び出した |
-| `ContainerDisposedError` | コンテナ破棄後に解決を試みた |
-| `DisposalError` | 終了処理（ティアダウン）中にエラーが発生 |
-| `NexusAggregateError` | 複数のエラーが集約された（並列破棄時など） |
-| `ModuleError` | モジュールレベルの設定エラー |
+| `RegistrationError`               | 無効なプロバイダー登録                            |
+| `ResolutionError`                 | 汎用的な解決の失敗                                |
+| `DependencyNotFoundError`         | トークンに対応するプロバイダーが未登録            |
+| `CircularDependencyError`         | コンストラクタの循環依存を検出                    |
+| `ScopeMismatchError`              | より広いスコープがより狭いスコープを捕捉している  |
+| `NotInjectableError`              | クラスに `@Injectable` デコレーターが付与されていない |
+| `DuplicateRegistrationError`      | 同一の単一トークンに対する重複プロバイダー登録    |
+| `InvalidProviderError`            | プロバイダー定義の形式が不正                      |
+| `InitializationError`             | プロバイダーの構築中に例外がスローされた          |
+| `AsyncResolutionError`            | 非同期プロバイダーに対して同期の `resolve()` を呼び出した |
+| `ContainerDisposedError`          | 破棄（dispose）後の解決呼び出し                   |
+| `DisposalError`                   | ティアダウン中のエラー                            |
+| `NexusAggregateError`             | 複数のエラーがまとめられた場合（並列破棄時など）  |
+| `ModuleError`                     | モジュールレベルの設定エラー                      |
 
-## 詳細ページのご案内 {#read-the-deep-pages}
+## 詳細ページを読む {#read-the-deep-pages}
 
-| トピック | 読むべきタイミング |
+| トピック                                      | 読むべきタイミング                                        |
 | --------------------------------------------- | --------------------------------------------------------- |
-| [プロバイダー](./providers.md) | プロバイダーの種類と使い分けを知りたいとき |
-| [スコープ](./scopes.md) | Transient / Singleton / Scoped / Request の違いを確認したいとき |
-| [トークン](./tokens.md) | クラス、シンボル、マルチ、遅延、非同期、オプショナルトークンを扱うとき |
-| [マルチインジェクション](./multi-injection.md) | プラグインパターンやミドルウェアチェーンを実装したいとき |
-| [コンテキスト注入](./contextual-injection.md) | リクエスト・テナント・環境ごとに実装を切り替えたいとき |
-| [ミドルウェア](./middleware.md) | 解決処理そのものをラップしたいとき |
-| [循環依存](./circular-dependencies.md) | 循環参照を診断・解消したいとき |
-| [DevTools](./devtools.md) | 実行時にコンテナの状態を検査したいとき |
+| [プロバイダー](./providers.md)                | プロバイダーの種類とそれぞれの使い分けを知りたいとき      |
+| [スコープ](./scopes.md)                       | Transient / Singleton / Scoped / Request の違いを理解したいとき |
+| [トークン](./tokens.md)                       | Class、Symbol、Multi、Lazy、Async、Optional トークンを使いたいとき |
+| [マルチインジェクション](./multi-injection.md) | プラグインパターンやミドルウェアチェーンを実装したいとき  |
+| [コンテキスト注入](./contextual-injection.md) | リクエスト・テナント・環境ごとに挙動を切り替えたいとき    |
+| [ミドルウェア](./middleware.md)               | 解決処理そのものをラップしたいとき                        |
+| [循環依存](./circular-dependencies.md)        | 循環依存の診断と修正を行いたいとき                        |
+| [DevTools](./devtools.md)                     | 実行時にコンテナの状態を検査したいとき                    |

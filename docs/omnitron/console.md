@@ -382,7 +382,15 @@ Search matches literal message text in stored records. The level filter matches 
 
 The copy control provides `omnitron logs '<project>/<stack>/<app>' --node '<id>' -n 100`
 for the selected application/node scope. Search, level and time filters are not
-included in that base command; CLI `--grep` is a regular expression.
+included in that base command; CLI `--grep` is a regular expression. Use
+**Clear filters** to clear active log filters without losing the selected
+workspace.
+
+Administrators whose role includes `OmnitronTelemetry.previewReset` and
+`OmnitronTelemetry.resetHistory` also see **Reset history** on **Logs**. The
+confirmation uses Prism's `ReviewDialog` with a typed confirmation phrase
+(`RESET LOGS` or `RESET BOTH`) and offers **Check audit record** if the
+confirmation reply is lost, matching [`omnitron telemetry reset`](./cli.md#telemetry-reset).
 
 ### Metrics {#metrics}
 
@@ -408,6 +416,11 @@ must not be added to the parent totals.
 - Log ingestion is explicitly daemon-wide. The optional **Log store** panel shows
   cumulative counts for all projects, independently of the selected time window.
   Its store scan runs only while expanded, at most once per minute automatically.
+- Administrators with `OmnitronTelemetry.previewReset` and
+  `OmnitronTelemetry.resetHistory` can open **Reset history** from **Metrics**
+  to preview and truncate controller metric history (`RESET METRICS` or
+  `RESET BOTH` in `ReviewDialog`), with **Check audit record** available if the
+  response is unknown.
 
 Use [Dashboard Builder](#dashboard-builder) in either workspace to compose panels.
 Its CPU and memory charts use the same retained observations as the project's **Metrics** page.
@@ -865,7 +878,11 @@ and permission before retrying.
 - **HMR** — Vite + SWC; instant in dev.
 - **Polling + push** — pages poll the daemon on an interval and
   the shared `zustand` realtime store applies pushed events; no
-  TanStack/React Query cache layer.
+  TanStack/React Query cache layer. `usePolledResource` and
+  `usePollingEffect` bind polling in `useLayoutEffect` (updating callback refs
+  only after committed renders) so React `<Suspense>` disconnects timers and
+  pauses background reads while a view is suspended or hidden, and mounted
+  inventory readers remain available during layout-phase polls.
 - **WebSocket** for `OmnitronEvents` subscribers — one
   `DaemonWsClient` socket per tab.
 

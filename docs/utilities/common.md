@@ -13,8 +13,9 @@ pnpm add @omnitron-dev/common
 ```
 
 A focused TypeScript utility library. Type predicates with proper
-narrowing, promise lifecycle helpers, ergonomic object tools,
-small high-performance data structures. Works in Node.js and Bun.
+narrowing, promise lifecycle helpers, bounded error formatting, ergonomic
+object tools, and small high-performance data structures. Works in Node.js,
+Bun, and Deno.
 
 Verified against `packages/common/src/`.
 
@@ -23,7 +24,8 @@ Verified against `packages/common/src/`.
 | Module | Surface |
 | ------ | ------- |
 | `predicates` | 50+ type predicates (`isString`, `isPlainObject`, `isPromise`, …) + platform flags |
-| `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `callbackify` |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`) — bounded, credential-redacting error formatting including `AggregateError` causes |
+| `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
 | `omit` | Deep / path-based / predicate-based property omission |
 | `entries` | Typed `entries` / `keys` / `values` |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
@@ -270,7 +272,7 @@ For money / currency. Never trust `Number` for those.
 
 #### The standalone helpers {#the-standalone-helpers}
 
-The module also exports 31 string-in / string-out functions for fixed-precision
+The module also exports 33 string-in / string-out functions for fixed-precision
 maths. They are the whole surface, listed rather than sampled, because an
 incomplete list of money helpers is an invitation to write a thirty-second one
 by hand. Every one takes a trailing `precision` argument defaulting to
@@ -308,8 +310,8 @@ compiler catches a swap, an `any` does not.
 | --- | --- |
 | `satoshisToBtc(sat: bigint \| number \| string)` → string | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
-| `atomicToXmr(atomic: bigint \| number \| string)` → string | |
-| `xmrToAtomic(xmr: string)` → `bigint` | |
+| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → string | |
+| `xmrToAtomic(xmr: string)` · `xmrToPiconeros(xmr: string)` → `bigint` | |
 
 | Validation | |
 | --- | --- |
@@ -355,7 +357,11 @@ unknown observation as permission to take another process's resources.
 Linux uses the kernel boot UUID and process start ticks. macOS uses the boot
 session UUID and UTC native process birth. Legacy local-time births cannot prove
 a process replacement from a changed timestamp alone. These probes do not yet
-support Windows. Keep policy, cleanup and lifecycle decisions in the caller.
+support Windows. The same subpath also exports host-boot and macOS helpers:
+`readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`,
+`isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity` and
+`formatDarwinProcessLifetime`. Keep policy, cleanup and lifecycle decisions in
+the caller.
 
 ## Primitives {#primitives}
 

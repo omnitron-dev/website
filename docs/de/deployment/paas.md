@@ -3,19 +3,19 @@ sidebar_position: 4
 id: "de/deployment/paas"
 slug: "/de/docs/deployment/paas"
 title: "PaaS-Plattformen (Fly.io / Railway / Render)"
-description: "PaaS-Deployments mit klaren Vorgaben für einen schnellen Produktiveinsatz."
+description: "Standardisierte PaaS-Deployments für eine schnelle Produktivsetzung."
 locale: "de"
 canonicalId: "deployment/paas"
-canonicalSha256: "0af23db4f55f026d"
+canonicalSha256: "4b05caee3b53e204"
 ---
 
 # PaaS {#paas}
 
-Wenn Ihnen schnelle Auslieferung wichtiger ist als volle betriebliche Kontrolle. Im Folgenden stellen wir drei beliebte Optionen vor. Alle folgen demselben Grundprinzip:
+Wenn Sie Bereitstellungsgeschwindigkeit höher gewichten als operative Kontrolle, ist PaaS die richtige Wahl. Nachfolgend werden drei beliebte Optionen vorgestellt. Alle folgen demselben Muster:
 
-1. Pushen Sie Ihr Dockerfile.
-2. Konfigurieren Sie Umgebungsvariablen / Secrets.
-3. Stellen Sie verwaltetes Postgres + Redis beim selben Anbieter bereit.
+1. Dockerfile pushen.
+2. Umgebungsvariablen / Secrets konfigurieren.
+3. Verwaltetes Postgres und Redis beim selben Anbieter bereitstellen.
 4. Fertig.
 
 ## Fly.io {#flyio}
@@ -74,7 +74,7 @@ fly secrets set JWT_SECRET=$(openssl rand -hex 48)
 fly deploy
 ```
 
-Fly injiziert die Umgebungsvariablen `DATABASE_URL` und `REDIS_URL` automatisch aus den verknüpften Ressourcen. Ein persistentes Volume bewahrt `~/.omnitron/` über Deployments hinweg.
+Fly injiziert die Umgebungsvariablen `DATABASE_URL` und `REDIS_URL` automatisch aus den angebundenen Ressourcen. Ein persistentes Volume bewahrt `~/.omnitron/` über Deployments hinweg auf.
 
 Für Multi-Region-Setups:
 
@@ -82,7 +82,7 @@ Für Multi-Region-Setups:
 fly scale count 3 --region fra,ams,lhr     # 3 machines, one per region
 ```
 
-Die Instanz jeder Region greift auf das lokale Postgres/Redis zu (Fly repliziert diese). Für den Cluster-Modus von Omnitron setzen Sie `cluster.peers` auf die internen Fly-DNS-Namen.
+Die Machine jeder Region greift auf die lokale Postgres-/Redis-Instanz zu (Fly repliziert diese). Setzen Sie für den Cluster-Modus von Omnitron `cluster.peers` auf die internen DNS-Namen von Fly.
 
 ## Railway {#railway}
 
@@ -102,23 +102,23 @@ Die Instanz jeder Region greift auf das lokale Postgres/Redis zu (Fly repliziert
 }
 ```
 
-Railway prüft den veröffentlichten Port, daher muss `healthcheckPath` eine Route auf dem HTTP-Transport der App ansprechen — das ist **`/health`** (JSON `{"status":"online"}`), nicht `/healthz`. Die Route `/healthz` existiert nur auf dem separaten Metrik-Port des Daemons (`9803`).
+Railway prüft den veröffentlichten Port, daher muss `healthcheckPath` eine Route auf dem HTTP-Transport der App ansprechen – das ist **`/health`** (JSON `{"status":"online"}`), nicht `/healthz`. Die Route `/healthz` existiert nur auf dem separaten Metrik-Port des Daemons (`9803`).
 
-Ablauf:
+Workflow:
 
-1. Pushen Sie das Repository nach GitHub.
-2. Führen Sie `railway up` aus oder verknüpfen Sie das Repo über das Dashboard.
-3. Fügen Sie Postgres + Redis über die Railway-Vorlagen hinzu (jeweils ein Klick).
-4. Setzen Sie `JWT_SECRET` über das Dashboard.
+1. Repository auf GitHub pushen.
+2. `railway up` ausführen oder über das Dashboard verbinden.
+3. Postgres und Redis über die Railway-Vorlagen hinzufügen (jeweils ein Klick).
+4. `JWT_SECRET` über das Dashboard setzen.
 5. Railway erkennt das Dockerfile automatisch und führt das Deployment aus.
 
 Umgebungsvariablen (automatisch injiziert):
 
 - `DATABASE_URL` — vom verknüpften Postgres
 - `REDIS_URL` — vom verknüpften Redis
-- `PORT` — von Railway zugewiesen. Omnitron liest `PORT` nicht; jeder Prozess deklariert einen expliziten Port in seinem `transports.http.port` (z. B. `3001`). Legen Sie den veröffentlichten Port darauf fest oder übernehmen Sie den Port über eine selbst gesetzte Umgebungsvariable als Template in die Prozesskonfiguration.
+- `PORT` — von Railway zugewiesen. Omnitron liest `PORT` nicht; jeder Prozess deklariert einen expliziten Port in seinem `transports.http.port` (z. B. `3001`). Binden Sie den veröffentlichten Port darauf oder fügen Sie den Port per Template aus einer selbst gesetzten Umgebungsvariable in die Prozesskonfiguration ein.
 
-Für persistente Volumes (Omnitron-Status) fügen Sie im Dashboard ein Volume hinzu, binden es unter `/var/lib/omnitron` ein und setzen `HOME` auf denselben Pfad, damit der Daemon seinen `~/.omnitron`-Status dort ablegt.
+Für persistente Volumes (Omnitron-Status) fügen Sie im Dashboard ein Volume hinzu, binden es unter `/var/lib/omnitron` ein und setzen `OMNITRON_HOME` auf denselben Pfad, damit der Daemon seinen Status direkt in dieses Volume schreibt.
 
 ## Render {#render}
 
@@ -136,7 +136,7 @@ services:
     healthCheckPath: /health          # app transport route; /healthz is daemon-only (port 9803)
     envVars:
       - { key: NODE_ENV, value: production }
-      - { key: HOME, value: /var/lib/omnitron }   # daemon state → $HOME/.omnitron
+      - { key: OMNITRON_HOME, value: /var/lib/omnitron }   # persistent controller state directory
       - { key: JWT_SECRET, generateValue: true }
       - { fromDatabase: { name: platform-pg, property: connectionString }, key: DATABASE_URL }
       - { fromService:  { name: platform-redis, type: redis, property: connectionString }, key: REDIS_URL }
@@ -162,7 +162,7 @@ databases:
 
 Render übernimmt den Rest. `generateValue: true` erzeugt beim ersten Deployment automatisch ein JWT-Secret.
 
-## Gemeinsame Muster über alle PaaS hinweg {#common-patterns-across-paas}
+## Gängige Muster bei PaaS-Anbietern {#common-patterns-across-paas}
 
 ### Startbefehl {#boot-command}
 
@@ -172,54 +172,54 @@ Immer:
 pnpm omnitron up --foreground
 ```
 
-Durch `--foreground` bleibt Node im Vordergrund gebunden, sodass der PaaS-Supervisor einen laufenden Prozess erkennt; der Daemon übernimmt die Signalverarbeitung.
+`--foreground` hält Node im Vordergrund, sodass der PaaS-Supervisor einen laufenden Prozess sieht; der Daemon übernimmt die Signalbehandlung.
 
 ### Health-Check-Pfad {#health-check-path}
 
-Für eine Prüfung gegen den **veröffentlichten App-Port** verwenden Sie `/health` — der Titan-HTTP-Transport liefert dort `200` `{"status":"online"}` zurück. Das Prometheus-kompatible `/healthz` (einfaches `200 ok`) existiert ausschließlich auf dem **Metrik-Port des Daemons** (`9803`); sprechen Sie diesen über einen portfähigen Check (Fly `[checks]`) an, sofern Ihr PaaS dies unterstützt. Weder `/readyz` noch eine HTTP-Readiness-Route sind standardmäßig vorhanden — siehe den [Kubernetes-Hinweis](./kubernetes.md#per-app-deployment), um eine solche über `customRoutes` hinzuzufügen.
+Für eine Prüfung gegen den **veröffentlichten App-Port** verwenden Sie `/health` — der Titan-HTTP-Transport gibt dort `200` `{"status":"online"}` zurück. Der Prometheus-Endpunkt `/healthz` (einfaches `200 ok`) existiert ausschließlich auf dem **Metrik-Port des Daemons** (`9803`); sprechen Sie ihn mit einer portbewussten Prüfung (bei Fly `[checks]`) an, sofern Ihr PaaS-Anbieter dies unterstützt. Weder `/readyz` noch eine HTTP-Readiness-Route sind standardmäßig vorhanden — lesen Sie den [Kubernetes-Hinweis](./kubernetes.md#per-app-deployment) dazu, wie Sie eine solche Route über `customRoutes` hinzufügen.
 
 ### Persistentes Volume {#persistent-volume}
 
-Binden Sie ein Volume z. B. unter `/var/lib/omnitron` ein und setzen Sie `HOME` auf denselben Pfad, damit das `~/.omnitron`-Verzeichnis des Daemons (PID, SQLite-Status, Secrets-Store) erhalten bleibt. Ohne Volume startet jedes Deployment mit einem frischen Daemon — für zustandslose Workloads in Ordnung, verliert jedoch Uptime-Verlauf und Secrets beim Neustart.
+Binden Sie ein Volume z. B. unter `/var/lib/omnitron` ein und setzen Sie `OMNITRON_HOME` auf denselben Pfad, damit der Status des Daemons (PID, SQLite-Status, Secrets-Store) erhalten bleibt, ohne das Login-`HOME` umfunktionieren zu müssen. Ohne Volume startet jedes Deployment einen frischen Daemon — für zustandslose Workloads unproblematisch, führt jedoch bei jedem Neustart zum Verlust der Uptime-Historie und der Secrets.
 
 ### Secrets {#secrets}
 
-Immer über den Secret Manager des jeweiligen PaaS. Niemals in `omnitron.config.ts` oder `config/default.json`.
+Immer über den Secret-Manager des PaaS-Anbieters verwalten. Niemals in `omnitron.config.ts` oder `config/default.json` hinterlegen.
 
 ### Datenbankmigrationen {#database-migrations}
 
-Die meisten PaaS unterstützen einen „Pre-Deploy“- oder „Release“-Befehl:
+Die meisten PaaS-Anbieter unterstützen einen „Pre-Deploy“- oder „Release“-Befehl:
 
 ```toml
 # Fly.io fly.toml
 [deploy]
-  release_command = "pnpm omnitron infra migrate"
+  release_command = "pnpm omnitron migrate up --config omnitron.migrations.js"
 
 # Railway — separate one-off command
 # Render — pre-deploy script in render.yaml
 ```
 
-Wird einmal pro Deployment ausgeführt, bevor das neue Image Datenverkehr annimmt.
+Verwenden Sie eigenständiges `omnitron migrate up --config <file>` für containerisierte Release-Befehle ohne Daemon. Wird einmal pro Deployment ausgeführt, bevor das neue Image Traffic erhält.
 
 ### Skalierung {#scaling}
 
-| PaaS | Wie |
-| ---- | --- |
+| PaaS | Vorgehensweise |
+| ---- | -------------- |
 | Fly | `fly scale count N --region X` |
-| Railway | Dashboard-Schieberegler (Replikate) |
+| Railway | Schieberegler im Dashboard (Replikate) |
 | Render | Tarifbasiert; Auto-Scaling in kostenpflichtigen Tarifen |
 
-Die PaaS-Skalierung erfolgt **horizontal** (mehrere Pods). Die Skalierung auf Omnitron-Ebene (Worker-Pools innerhalb eines Pods) wird **pro Prozess** in `defineSystem` konfiguriert — setzen Sie `instances` für einen Prozess und fügen Sie ihm einen `scaling`-Block (`{ strategy, maxInstances, targetCPU, ... }`) hinzu. Auf App-Ebene gibt es keinen `scaling`-Block.
+PaaS-Skalierung erfolgt **horizontal** (mehr Pods). Die Skalierung auf Omnitron-Ebene (Worker-Pools innerhalb eines Pods) wird **pro Prozess** in `defineSystem` konfiguriert — setzen Sie `instances` für einen Prozess und fügen Sie ihm einen `scaling`-Block hinzu (`{ strategy, maxInstances, targetCPU, ... }`). Es gibt keinen `scaling`-Block auf App-Ebene.
 
 ### Logs {#logs}
 
-Jedes PaaS sammelt die Standardausgabe (`stdout`) der Container ein. Für den Produktivbetrieb:
+Jeder PaaS-Anbieter aggregiert den Container-stdout. Für den Produktivbetrieb:
 
-- **Fly** — `fly logs` für Live-Logs; Weiterleitung an Datadog/Logtail.
-- **Railway** — Live-Logs im Dashboard; Webhook an einen externen Log-Aggregator.
-- **Render** — Live-Logs im Dashboard; Log-Streams an S3/SIEM.
+- **Fly** — `fly logs` für Live-Tail; Weiterleitung an Datadog/Logtail.
+- **Railway** — Live-Tail im Dashboard; Webhook an externen Log-Aggregator.
+- **Render** — Live-Tail im Dashboard; Log-Streams an S3/SIEM.
 
-Setzen Sie `logging.level` im Produktivbetrieb auf `'info'`; nutzen Sie `'debug'` nur für zeitlich begrenzte Untersuchungen.
+Setzen Sie `logging.level` in der Produktion auf `'info'`; `'debug'` nur für zeitlich begrenzte Fehleranalysen.
 
 ## Mehrere Apps auf einem PaaS-Dienst {#multi-app-on-one-paas-service}
 
@@ -236,34 +236,34 @@ export default defineEcosystem({
 });
 ```
 
-Geben Sie anschließend die Ports für jede App über die Multi-Port-Konfiguration des PaaS (Fly) oder über mehrere Dienste (Railway) frei.
+Geben Sie anschließend die Ports für jede App über die Multi-Port-Konfiguration des PaaS (Fly) oder über mehrere Services (Railway) frei.
 
-Ein Deployment in einem einzigen Container ist günstiger, verliert jedoch die Isolation — alle Apps teilen sich die Ressourcen des Containers.
+Ein Single-Container-Deployment ist günstiger, verzichtet aber auf Isolation — alle Apps teilen sich die Ressourcen des Containers.
 
 ## Einschränkungen von PaaS {#paas-limitations}
 
-- **Flüchtiges Dateisystem** — ohne explizite Volumes wird `~/.omnitron/` bei jedem Deployment zurückgesetzt. Volumes sind für den Produktivbetrieb zwingend erforderlich.
-- **PostgreSQL-Hosting** — verwaltetes Postgres der jeweiligen PaaS reicht für Hunderte Anfragen pro Sekunde aus. Bei Datenmengen im Terabyte-Bereich sollten Sie auf AWS RDS oder GCP Cloud SQL wechseln.
-- **Compute-Limits** — PaaS-Abrechnungsstufen begrenzen CPU und RAM. Rechenintensive Workloads stoßen hier an Grenzen.
-- **Cluster-Modus** — die Cluster- und Fleet-Muster von Omnitron setzen langlebige Daemons mit bekannten Adressen voraus. PaaS verschiebt Container häufig auf andere Hosts. Nutzen Sie stattdessen pro Region einen Single-Node-Daemon mit verwaltetem Postgres / Redis.
+- **Flüchtiges Dateisystem** — ohne explizite Volumes wird `~/.omnitron/` bei jedem Deployment zurückgesetzt. Für den Produktivbetrieb sind Volumes zwingend erforderlich.
+- **PostgreSQL-Hosting** — verwaltetes Postgres bei den jeweiligen PaaS-Anbietern reicht für einige hundert Anfragen pro Sekunde aus. Bei Datenmengen im Terabyte-Bereich sollten Sie auf AWS RDS oder GCP Cloud SQL wechseln.
+- **Rechenleistungsgrenzen** — PaaS-Tarife begrenzen CPU und RAM. Rechenintensive Workloads stoßen hier schnell an ihre Grenzen.
+- **Cluster-Modus** — die Cluster- und Fleet-Muster von Omnitron setzen langlebige Daemons mit bekannten Adressen voraus. PaaS-Plattformen verschieben Container häufig auf andere Hosts. Nutzen Sie stattdessen einen Single-Node-Daemon pro Region mit verwaltetem Postgres / Redis.
 
-Für mehr Kontrolle siehe [Kubernetes](./kubernetes.md) oder [Docker Compose auf einer VM](./docker.md).
+Für mehr Kontrolle lesen Sie [Kubernetes](./kubernetes.md) oder [Docker Compose auf einer VM](./docker.md).
 
 ## Grobe Kostenschätzung {#cost-rough-order}
 
 Ungefähre monatliche Kosten für ein kleines Produktiv-Setup:
 
 | PaaS | Compute + DB + Redis | Gesamt |
-| ---- | ---------------------- | ------ |
+| ---- | -------------------- | ------ |
 | Fly | Shared CPU, 2 GB + kleine DB + kleines Redis | 30–60 $ |
 | Railway | Starter-Tarif + DB + Redis | 20–50 $ |
 | Render | Standard-Tarif + DB + Redis | 50–100 $ |
 
-Die Beträge variieren je nach Traffic stark. PaaS spielt seine Stärken im Bereich von 0–300 $/Monat aus; darüber hinaus holt Kubernetes bei den Kosten auf.
+Die Beträge variieren stark je nach Traffic. PaaS spielt seine Stärken im Bereich von 0–300 $/Monat aus; darüber hinaus holt Kubernetes bei den Kosten auf.
 
 ## Siehe auch {#see-also}
 
 - [Docker Compose](./docker.md) — Single-Host-Alternative
-- [Kubernetes](./kubernetes.md) — wenn Sie über PaaS hinauswachsen
+- [Kubernetes](./kubernetes.md) — wenn Sie aus PaaS herauswachsen
 - [Bare-Metal](./bare-metal.md) — Option für eigene Server
 - [Konfiguration](./../omnitron/configuration.md)

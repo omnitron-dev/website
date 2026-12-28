@@ -3,18 +3,15 @@ sidebar_position: 7
 id: "de/titan/di/middleware"
 slug: "/de/docs/titan/di/middleware"
 title: "DI-Middleware"
-description: "Kapseln Sie die Container-Auflösung selbst — Retry, Caching, Rate-Limiting, Circuit-Breaker, Logging, Validierung und Transaktionen."
+description: "Umschließen Sie die Container-Auflösung selbst — Retry, Caching, Rate-Limiting, Circuit-Breaker, Logging, Validierung und Transaktionen."
 locale: "de"
 canonicalId: "titan/di/middleware"
-canonicalSha256: "264a7e3a70fa8598"
+canonicalSha256: "2c2b58316a4fa4aa"
 ---
 
 # DI-Middleware {#di-middleware}
 
-DI-Middleware kapselt die **Container-Auflösung**. Sie wird zum
-Erstellungszeitpunkt ausgeführt, nicht zum Aufrufzeitpunkt. Nutzen Sie sie, um
-übergreifendes Verhalten dafür hinzuzufügen, wie Provider erstellt werden – nicht
-dafür, wie deren Methoden aufgerufen werden.
+DI-Middleware umschließt die **Container-Auflösung**. Sie wird zur Konstruktionszeit ausgeführt, nicht zur Aufrufzeit. Nutzen Sie sie, um querschnittliche Aspekte bei der Konstruktion von Providern hinzuzufügen — nicht dazu, wie deren Methoden aufgerufen werden.
 
 ```typescript
 import {
@@ -36,9 +33,9 @@ import {
 } from '@omnitron-dev/titan/nexus';
 ```
 
-> **DI-Middleware ≠ Netron-Middleware.** Diese Seite behandelt das Kapseln
-> der Auflösung von Providern. Informationen zum Kapseln des RPC-Dispatch pro Aufruf
-> finden Sie unter [Netron-Middleware](../netron/middleware.md).
+> **DI-Middleware ≠ Netron-Middleware.** Diese Seite behandelt das
+> Umschließen der Auflösung von Providern. Informationen zum Umschließen
+> des RPC-Dispatch pro Aufruf finden Sie unter [Netron-Middleware](../netron/middleware.md).
 
 ## Das `Middleware`-Interface {#the-middleware-interface}
 
@@ -59,8 +56,8 @@ interface Middleware<T = unknown> {
 - `parent` — die Auflösung, die diese ausgelöst hat (Tiefen- und
   Zyklusverfolgung).
 
-`next()` löst den Provider auf; rufen Sie diese Funktion genau einmal auf und geben
-Sie den Wert zurück.
+`next()` löst den Provider auf; rufen Sie es genau einmal auf und geben Sie den
+Wert zurück.
 
 ## Integrierte Middleware {#built-in-middleware}
 
@@ -74,17 +71,17 @@ flowchart LR
   M4 --> M5[Provider executes]
 ```
 
-| Middleware                 | Zweck                                                                     |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `RetryMiddleware`          | Erstellt erneut bei einem Fehler (Retry)                                  |
-| `LoggingMiddleware`        | Protokolliert jede Auflösung inklusive Zeitmessung                        |
-| `CachingMiddleware`        | Speichert aufgelöste Instanzen nach Token + Kontext im Cache              |
-| `RateLimitMiddleware`      | Lehnt Auflösungen ab, die einen Schwellenwert überschreiten               |
-| `ValidationMiddleware`     | Validiert die aufgelöste Instanz gegen ein Schema                         |
-| `TransactionMiddleware`    | Kapselt die Auflösung in einer Transaktion (DB-fähige Kontexte)           |
-| `CircuitBreakerMiddleware` | Öffnet einen Circuit-Breaker nach aufeinanderfolgenden Auflösungsfehlern  |
+| Middleware                 | Zweck                                                     |
+| -------------------------- | --------------------------------------------------------- |
+| `RetryMiddleware`          | Konstruktion wiederholen, wenn eine Ausnahme geworfen wird |
+| `LoggingMiddleware`        | Jede Auflösung mit Zeitmessung protokollieren (verwendet `createNullLogger()` — stumm, sofern nicht durch eigene Logging-Middleware ersetzt) |
+| `CachingMiddleware`        | Aufgelöste Instanzen nach Token-Namen cachen, wenn eine `Map` an `(container as any).__middlewareCache` angehängt ist (andernfalls ein No-op) |
+| `RateLimitMiddleware`      | Auflösungen ablehnen, die einen Schwellenwert überschreiten (**async** — erfordert `resolveAsync()`) |
+| `ValidationMiddleware`     | Aufgelöste Instanz gegen ein Schema validieren            |
+| `TransactionMiddleware`    | Auflösung in einer Transaktion umschließen (DB-bewusste Kontexte) |
+| `CircuitBreakerMiddleware` | Circuit nach aufeinanderfolgenden Auflösungsfehlern öffnen |
 
-Diese sind in zwei Varianten verfügbar. `LoggingMiddleware`, `CachingMiddleware`,
+Diese gibt es in zwei Varianten. `LoggingMiddleware`, `CachingMiddleware`,
 `RetryMiddleware`, `ValidationMiddleware` und `TransactionMiddleware`
 sind **vorgefertigte Middleware-Objekte** (`export const … = createMiddleware(…)`)
 — fügen Sie diese direkt hinzu. `CircuitBreakerMiddleware` und
@@ -94,7 +91,7 @@ sind **vorgefertigte Middleware-Objekte** (`export const … = createMiddleware(
 ## Middleware anwenden {#applying-middleware}
 
 Middleware wird einzeln über `container.addMiddleware()` hinzugefügt,
-wobei der Container für Method-Chaining zurückgegeben wird:
+was den Container zum Verketten zurückgibt:
 
 ```typescript
 const container = createContainer();
@@ -102,19 +99,30 @@ const container = createContainer();
 container.addMiddleware(LoggingMiddleware);
 container.addMiddleware(CachingMiddleware);
 container.addMiddleware(new CircuitBreakerMiddleware({ threshold: 5 }));
+// Note: RateLimitMiddleware is async — once added, resolve tokens with
+// `await container.resolveAsync(token)` (sync `container.resolve()` throws
+// `Middleware async/sync mismatch`).
 container.addMiddleware(new RateLimitMiddleware(100, 60000)); // 100/min
 ```
 
+> **Synchrone vs. asynchrone Middleware:** Jede Middleware, deren `execute`-Funktion
+> ein `Promise` zurückgibt (einschließlich `RateLimitMiddleware` und jeder benutzerdefinierten
+> `async`-Middleware), kann nur unter `await container.resolveAsync(token)` ausgeführt werden.
+> Der Aufruf des synchronen `container.resolve(token)`, während asynchrone Middleware registriert ist,
+> wirft `TitanError('Middleware async/sync mismatch: ...')`. Schreiben Sie
+> synchrone `execute`-Funktionen, wenn Aufrufer `container.resolve()` verwenden.
+
 Die Ausführungsreihenfolge wird durch das `priority`-Feld jeder Middleware bestimmt
-(höhere Priorität läuft zuerst); der Container sortiert beim Einfügen. Es gibt
-keine Sortierung nach Array-Position — setzen Sie `priority` explizit, wenn
-die Reihenfolge eine Rolle spielt.
+(höhere Priorität wird zuerst ausgeführt); der Container sortiert beim Einfügen. Es gibt
+keine Reihenfolge nach Array-Position — setzen Sie `priority` explizit, wenn es
+auf die Reihenfolge ankommt.
 
 ## Eigene Middleware über `createMiddleware` {#custom-middleware-via-createmiddleware}
 
 ```typescript
 import { createMiddleware, getTokenName } from '@omnitron-dev/titan/nexus';
 
+// Async middleware — invoke resolutions via `await container.resolveAsync(...)`
 const InstrumentationMiddleware = createMiddleware({
   name:    'instrumentation',
   execute: async (ctx, next) => {
@@ -139,13 +147,13 @@ container.addMiddleware(InstrumentationMiddleware);
 ## Middleware zusammensetzen {#composing-middleware}
 
 `composeMiddleware(...middlewares)` nimmt Middleware als Rest-Argumente entgegen
-und erzeugt eine einzelne Middleware, die diese verkettet. Nützlich, um
-zusammengehörige Middleware als eine Einheit zu gruppieren und den Verbund dann
-mit einem einzigen `addMiddleware()`-Aufruf hinzuzufügen.
+und erzeugt eine einzelne Middleware, die sie verkettet. Praktisch, um
+zusammengehörige Middleware als eine Einheit zu gruppieren und das Kompositum mit einem
+einzigen `addMiddleware()`-Aufruf hinzuzufügen.
 
-`MiddlewarePipeline` ist die Klasse, die die Ausführung steuert; der Container
-erstellt intern eine Instanz davon, Sie können aber selbst eine konstruieren,
-wenn Sie Middleware isoliert testen müssen.
+`MiddlewarePipeline` ist die Klasse, die die Ausführung steuert; der
+Container erstellt intern eine Instanz, Sie können aber auch selbst eine
+konstruieren, wenn Sie Middleware isoliert testen müssen.
 
 ## Bedingte Ausführung {#conditional-execution}
 
@@ -160,37 +168,37 @@ const ExpensiveMiddleware: Middleware = {
 ```
 
 Wenn `condition(ctx)` false zurückgibt, wird die Middleware für diese
-Auflösung übersprungen und `next()` direkt ausgeführt.
+Auflösung übersprungen und `next()` wird direkt ausgeführt.
 
 ## Token-spezifische Middleware {#per-token-middleware}
 
-Einige Middleware-Suiten unterstützen eine Anwendung pro Token. Prüfen Sie bei
-der jeweiligen integrierten Middleware, ob sie einen `tokens`-Filter akzeptiert,
-sowie bei der Provider-Definition, ob ein `middleware:`-Feld unterstützt wird. Die
-genaue Schnittstelle variiert und ist im Quellcode der jeweiligen Middleware dokumentiert.
+Nexus besitzt weder einen integrierten `tokens`-Filter für Middleware-Konstruktoren noch ein
+`middleware:`-Feld in Provider-Definitionen. Begrenzen Sie eine Middleware auf bestimmte
+Tokens mithilfe von `condition: (ctx) => ctx.token === MY_TOKEN` (oder
+`condition: (ctx) => TARGET_TOKENS.has(ctx.token)`), wie oben gezeigt.
 
 ## Wann Sie DI-Middleware schreiben sollten {#when-to-write-di-middleware}
 
-Eigene DI-Middleware ist *selten* erforderlich. Die integrierten Varianten decken die meisten Fälle ab.
+Benutzerdefinierte DI-Middleware ist *selten*. Die integrierten Varianten decken die meisten Fälle ab.
 Schreiben Sie Ihre eigene, wenn Sie Folgendes benötigen:
 
-- **Projektspezifische Telemetrie** — Senden an ein Metrik-Backend, das die
-  integrierten Middlewares nicht kennen.
-- **Übergreifende Validierung** — Sicherstellen, dass jeder aufgelöste
+- **Projektspezifische Telemetrie** — Daten an ein Metrik-Backend senden, das
+  die integrierten Middlewares nicht kennen.
+- **Querschnittliche Validierung** — sicherstellen, dass jeder aufgelöste
   Provider einem Schema entspricht.
-- **Tracing-Instrumentierung** — An jede Auflösung einen Span anhängen.
-- **Reine Test-Middleware** — Den Auflösungsgraphen für eine
+- **Tracing-Instrumentierung** — jeder Auflösung ein Span anhängen.
+- **Reine Test-Middleware** — den Auflösungsgraphen für eine
   Test-Assertion erfassen.
 
 Der Großteil des Anwendungscodes benötigt überhaupt keine DI-Middleware.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Geschäftslogik in DI-Middleware platzieren.** Sie wird zum
-  Erstellungszeitpunkt ausgeführt, nicht pro Aufruf. Belange von Methodenaufrufen
-  gehören in Netron-Middleware.
+- **Geschäftslogik in DI-Middleware unterbringen.** Sie läuft zur
+  Konstruktionszeit, nicht pro Aufruf. Belange von Methodenaufrufen gehören in
+  Netron-Middleware.
 - **Seiteneffekte in Middleware.** Middleware sollte beobachten und
   dekorieren, nicht die Anwendung mutieren. Eine Middleware, die
-  weitere Provider registriert, ist ein Warnsignal.
-- **Asynchrone Arbeit, die in `onStart` gehört.** Aufwändige Initialisierung gehört
-  in Lifecycle-Hooks, in denen das Framework sie korrekt sequenzieren kann.
+  weitere Provider registriert, ist ein Code Smell.
+- **Asynchrone Arbeit, die in `onStart` gehört.** Aufwändiges Setup gehört
+  in Lifecycle-Hooks, wo das Framework es sequenzieren kann.

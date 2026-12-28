@@ -6,12 +6,12 @@ title: "5. Pruebas"
 description: "Cobertura unitaria, de módulos, de integración y E2E para el stack que construiste."
 locale: "es"
 canonicalId: "tutorial/tests"
-canonicalSha256: "9b8baf63e16e9ad9"
+canonicalSha256: "963b51246eac7d43"
 ---
 
 # Paso 5 — Pruebas {#step-5-tests}
 
-Al finalizar: la aplicación cuenta con pruebas en todos los niveles de la
+Al final: la aplicación tiene pruebas en cada nivel de la
 [pirámide de pruebas](../testing/index.md).
 
 ## Agregar Vitest {#add-vitest}
@@ -26,11 +26,11 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## Compilar los decoradores del backend {#compile-backend-decorators}
+## Compilar decoradores del backend {#compile-backend-decorators}
 
-La inyección por constructor de Titan necesita los metadatos emitidos de los decoradores. Ejecuta las
-pruebas del backend sobre la salida compilada de TypeScript en lugar de depender de
-la transformación de TypeScript predeterminada de Vitest.
+La inyección por constructor de Titan necesita metadatos de decoradores emitidos. Ejecuta las
+pruebas del backend sobre la salida compilada de TypeScript en lugar de depender de la
+transformación de TypeScript predeterminada de Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -53,10 +53,10 @@ export default defineConfig({
 
 Configura el script de pruebas de la API como
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` y agrega `.test-build/`
-a `.gitignore`. Establece `DATABASE_URL` apuntando a una base de datos desechable antes de ejecutar
-las pruebas de repositorio o de integración; las siguientes pruebas no revierten sus escrituras.
+a `.gitignore`. Establece `DATABASE_URL` hacia una base de datos desechable antes de ejecutar
+las pruebas de repositorio o de integración; las pruebas siguientes no revierten sus escrituras.
 
-## Prueba de integración del repositorio (api) {#repository-integration-test-api}
+## Prueba de integración de repositorio (api) {#repository-integration-test-api}
 
 `apps/api/src/users/user.repo.test.ts`:
 
@@ -71,9 +71,10 @@ describe('UserRepo', () => {
   let repo: UserRepo;
 
   beforeEach(async () => {
-    // `create` bootstraps the module graph with logging off and graceful
-    // shutdown disabled — test defaults you would otherwise set by hand.
-    app = await TestApplication.create(AppModule);
+    // `TestApplication` disables Titan core modules by default; pass
+    // `registerCoreModules: true` so `TitanDatabaseModule` can resolve
+    // `LOGGER_SERVICE_TOKEN` from `LoggerModule`.
+    app = await TestApplication.create(AppModule, { registerCoreModules: true });
     repo = app.get(UserRepo);
   });
 
@@ -97,8 +98,8 @@ describe('UserRepo', () => {
 
 `TestApplication` no tiene un modo de transacción propio: el aislamiento
 es responsabilidad del repositorio. `@omnitron-dev/titan-database`
-proporciona `withTransaction`, así que envuelve el cuerpo y deja que haga
-rollback, o apunta la prueba a un esquema que elimines después —
+te ofrece `withTransaction`, así que envuelve el cuerpo y deja que haga rollback,
+o apunta la prueba a un esquema que elimines después;
 `app.addCleanup(fn)` ejecuta la limpieza en `close()`.
 
 ## Prueba de servicio con mocks {#service-test-with-mocks}
@@ -131,12 +132,12 @@ describe('UsersService', () => {
 });
 ```
 
-Prueba pura de inyección de dependencias (DI): sin base de datos real ni Application real.
+Prueba pura de DI: sin base de datos real ni Application real.
 
-## Prueba de integración (API real a través de la red) {#integration-test-real-api-over-the-wire}
+## Prueba de integración (API real por red) {#integration-test-real-api-over-the-wire}
 
 Este ejemplo ejercita el servicio público del paso 2. Después de agregar
-la autenticación en el paso 3, inicia sesión con una cuenta de prueba inicializada (seed) y adjunta
+la autenticación en el paso 3, inicia sesión con una cuenta de prueba inicializada y adjunta
 su token antes de realizar llamadas protegidas. Usa una base de datos de prueba desechable.
 
 `apps/api/test/users.integration.test.ts`:
@@ -189,10 +190,10 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Formato de transmisión real, serialización real e ida y vuelta de errores real.
+Formato de red real, serialización real e ida y vuelta de errores reales.
 Detecta una clase de errores que las pruebas unitarias pasan por alto.
 
-## Prueba de componente de frontend {#frontend-component-test}
+## Prueba de componente frontend {#frontend-component-test}
 
 `apps/web/src/UsersPage.test.tsx`:
 
@@ -301,7 +302,7 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-Ejecutar:
+Ejecuta:
 
 ```bash
 pnpm exec playwright test
@@ -324,7 +325,8 @@ t.test('User type is structural', () => {
 });
 ```
 
-Se ejecuta en Node + Bun + Deno mediante el adaptador.
+Se ejecuta en Node + Bun + Deno mediante el adaptador (habilita `globals: true` en la
+configuración de Vitest del paquete cuando ejecutes `loadRuntimeAdapter()` bajo Vitest).
 
 ## Flujo de trabajo de CI {#ci-workflow}
 
@@ -352,7 +354,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.31.0' }
+        with: { version: '12.16.1' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -371,12 +373,12 @@ jobs:
 
 ## Qué cubrimos {#what-we-covered}
 
-| Capa | Qué cubre | Velocidad |
-| ---- | --------- | --------- |
-| Unitaria | `UsersService.findById` con repositorio simulado (mock) | ms |
+| Capa | Qué | Velocidad |
+| ---- | --- | --------- |
+| Unitaria | `UsersService.findById` con repositorio simulado | ms |
 | Repositorio | `UserRepo` con una base de datos desechable | decenas de ms |
 | Integración | Aplicación completa + cliente Netron | cientos de ms |
-| Componente | `<UsersPage>` con servicios simulados (mock) | decenas de ms |
+| Componente | `<UsersPage>` con servicios simulados | decenas de ms |
 | E2E | Navegador real → API real | segundos |
 
 Ejecuta la suite:
@@ -399,6 +401,6 @@ git commit -m "step 5: tests across the pyramid"
 | Síntoma | Solución |
 | ------- | -------- |
 | `cannot find module '@my-platform/api-contracts'` en las pruebas | Verifica que `pnpm install` se haya ejecutado después de agregar la dependencia del workspace |
-| Vitest se queda colgado | Espera (`await`) a que el cliente se desconecte y la aplicación se cierre; libera cualquier conexión a la base de datos creada por la prueba |
-| Playwright falla al iniciar los servidores | Comprueba que `webServer.url` coincida con la URL real |
-| Advertencias de `act()` en las pruebas de React | Usa `findBy*` (asíncrono) en lugar de `getBy*` (síncrono) |
+| Vitest se queda colgado | Espera la desconexión del cliente y el cierre de la aplicación; libera cualquier conexión de base de datos creada por la prueba |
+| Playwright no logra iniciar los servidores | Verifica que `webServer.url` coincida con la realidad |
+| Advertencias de `act()` en pruebas de React | Usa `findBy*` (asíncrono) en lugar de `getBy*` (síncrono) |

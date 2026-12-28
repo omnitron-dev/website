@@ -6,7 +6,7 @@ title: "1. Estructura inicial"
 description: "Carpeta vacía → monorepo funcional → aplicación Titan «hola mundo»."
 locale: "es"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Paso 1 — Estructura inicial {#step-1-scaffold}
@@ -37,7 +37,7 @@ Edita el `package.json` generado:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

@@ -6,7 +6,7 @@ title: "1. Initialisation"
 description: "Dossier vide → monorepo fonctionnel → application Titan « hello world »."
 locale: "fr"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Étape 1 — Initialisation {#step-1-scaffold}
@@ -36,7 +36,7 @@ Modifiez le fichier `package.json` généré :
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

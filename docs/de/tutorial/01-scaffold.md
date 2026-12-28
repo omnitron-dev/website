@@ -6,7 +6,7 @@ title: "1. Grundgerüst"
 description: "Leerer Ordner → funktionsfähiges Monorepo → „Hallo Welt“-Titan-Anwendung."
 locale: "de"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Schritt 1 — Grundgerüst {#step-1-scaffold}
@@ -36,7 +36,7 @@ Bearbeiten Sie die generierte `package.json`:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

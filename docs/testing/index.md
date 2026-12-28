@@ -32,7 +32,7 @@ flowchart TB
 | Level | What | Tool | Speed | When |
 | ----- | ---- | ---- | ----- | ---- |
 | **Unit** | Single class / function | Vitest | μs–ms | Pure logic |
-| **Module** | DI graph + mocks | Vitest + `Application.create({ overrides })` | ms | Service interaction |
+| **Module** | DI graph + mocks | Vitest + `Container` / `createTestModule` | ms | Service interaction |
 | **Integration** | Real app, in-memory infra | Vitest + Titan testing utilities | 10s of ms | Cross-module flow |
 | **E2E** | Real daemon, real client | Vitest / Playwright | seconds | Full system |
 
@@ -64,7 +64,7 @@ skip with a reason; it is not evidence that SQL behavior passed.
 | Page | What it covers |
 | ---- | -------------- |
 | [Testing package reference](./testing-package.md) | `@omnitron-dev/testing` API — async helpers, runtime adapters, mock primitives |
-| [Integration patterns](./integration.md) | `Application.create({ overrides })`, in-memory DB, fake clocks, transaction rollback |
+| [Integration patterns](./integration.md) | `createTestModule` + `createApplication()`, in-memory DB, fake clocks, database cleanup |
 | [Cross-runtime testing](./cross-runtime.md) | Same test source running on Node + Bun + Deno |
 | [React component testing](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, error boundaries |
 
@@ -126,18 +126,20 @@ override mechanism.
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { Application } from '@omnitron-dev/titan';
+import { createTestModule } from '@omnitron-dev/testing/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    const app = await Application.create({
-      modules:   [AppModule],
-      overrides: [{ provide: MAILER_TOKEN, useClass: FakeMailer }],
-      disableGracefulShutdown: true,
+    // Application.create() has no `overrides` option — use createTestModule()
+    // with `providers` overrides and build the Application from it.
+    const mod = createTestModule({
+      modules:   [new AppModule()],
+      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
     });
+    const app = await mod.createApplication();
     await app.start();
 
     try {
@@ -150,7 +152,7 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await app.stop();
+      await mod.cleanup();
     }
   });
 });
@@ -180,7 +182,7 @@ sparingly.
 
 ## Per-module mocking {#per-module-mocking}
 
-For each of the 14 Titan modules, the cheapest path to a mock
+For each of the 17 standalone Titan modules, the cheapest path to a mock
 is in [Titan / Testing / Modules](../titan/testing/modules.md).
 Some quick links:
 

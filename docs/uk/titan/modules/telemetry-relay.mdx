@@ -5,7 +5,7 @@ title: "Ретранслятор телеметрії titan-telemetry-relay"
 description: "Буферизація телеметрії та її пересилання до налаштованого агрегатора з відновленням після перерваного доставлення."
 locale: "uk"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "623354ba172de94c"
+canonicalSha256: "353c4416d9ede7d8"
 ---
 
 # titan-telemetry-relay {#titan-telemetry-relay}
@@ -234,6 +234,8 @@ NDJSON — один запис телеметрії на рядок:
 {
   nodeId:               string;
   role:                 'producer' | 'aggregator' | 'both';
+  started:              boolean;
+  destination:          'transport' | 'aggregator' | 'none';
   buffer:               { size, totalPushed, totalDropped, totalFlushed };
   wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
   totalEmitted:         number;

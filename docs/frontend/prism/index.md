@@ -90,7 +90,9 @@ maps, research documents and emoji pickers should load with the routes that use
 them.
 
 Import documented `styles.css` entries explicitly for components that need CSS;
-these styles remain side-effectful and survive production optimization. Calendar
+these styles remain side-effectful and survive production optimization, while
+published `.d.ts` declarations strip internal side-effect CSS imports and
+retain Zustand's Immer store type augmentation. Calendar
 locale registration stays with its component. CI builds consumers from the real
 package archive and verifies both unused dependency removal and preservation of
 calendar, map and stylesheet dependencies. Run `pnpm check:packages` after the
@@ -118,7 +120,7 @@ the size depends on selected components, peers and route boundaries.
 | `@omnitron-dev/prism/hooks` | All 55 React hooks |
 | `@omnitron-dev/prism/state` | Zustand-based store factory (`createPrismStore`, `createPersistedStore`, `createSelectors`) |
 | `@omnitron-dev/prism/accessibility` | Vision simulation provider and controls |
-| `@omnitron-dev/prism/netron` | Unified Netron RPC, auth guards, connection UI (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), token transports and hooks |
+| `@omnitron-dev/prism/netron` | Unified Netron RPC, bounded-read types (`QueryCapacityError`, `QueryLimits`), auth guards, connection UI (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), token transports and hooks |
 | `@omnitron-dev/prism/http` | HTTP fetcher helpers (`createHttpClient`, `HttpClient`) |
 | `@omnitron-dev/prism/cli` | CLI helpers (used by `prism` bin) |
 

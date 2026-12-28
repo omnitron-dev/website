@@ -166,8 +166,8 @@ spec:
             - { name: ws,      containerPort: 9802 }   # Netron WebSocket
             - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
           env:
-            # Daemon state lives under $HOME/.omnitron — point HOME at the PVC.
-            - { name: HOME,     value: /var/lib/omnitron }
+            # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
+            - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
@@ -367,12 +367,14 @@ spec:
       containers:
         - name: migrate
           image: registry.example.com/platform-api:v1.4.2
-          command: ['pnpm', 'omnitron', 'infra', 'migrate']
+          command: ['pnpm', 'omnitron', 'migrate', 'up', '--config', 'omnitron.migrations.js']
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Wire as a Helm pre-install / pre-upgrade hook.
+Use standalone `omnitron migrate up --config <file>` for containerized pre-deploy
+Jobs without a daemon (`omnitron infra migrate` targets a live daemon stack with
+`--stack` and `--review`). Wire as a Helm pre-install / pre-upgrade hook.
 
 ## Webapp deployment {#webapp-deployment}
 
@@ -440,8 +442,9 @@ Everything else can be reconstructed.
 
 - **Spot / preemptible** for worker pools; on-demand for the
   daemon.
-- **Memory requests > limits, CPU limits > requests**: gives
-  headroom under burst while bin-packing efficiently.
+- **Memory requests equal to limits (never greater than limits), CPU limits above requests**:
+  avoids OOM-kill surprises while still letting CPU burst during bin-packing
+  (Kubernetes rejects Pods whose `requests.memory` exceeds `limits.memory`).
 - **One daemon per cluster**, not per app.
 - **`titan-cache` L1 only** for read-heavy apps to avoid Redis
   hops.

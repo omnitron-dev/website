@@ -6,7 +6,7 @@ title: "1. Khởi tạo cấu trúc dự án"
 description: "Từ thư mục trống → monorepo hoạt động → ứng dụng Titan \"hello world\"."
 locale: "vi"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0065eb584a2c9e0b"
+canonicalSha256: "0f91701d8d2287e5"
 ---
 
 # Bước 1 — Khởi tạo cấu trúc dự án {#step-1-scaffold}
@@ -36,7 +36,7 @@ Chỉnh sửa tệp `package.json` vừa được tạo:
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.31.0",
+  "packageManager": "pnpm@12.16.1",
   "private": true,
   "type":    "module",
   "scripts": {

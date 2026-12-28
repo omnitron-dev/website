@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "ja/utilities/common"
 slug: "/ja/docs/utilities/common"
 title: "共通ユーティリティ"
-description: "型述語、Promise ヘルパー、オブジェクト操作ツール、データ構造を提供するユーティリティライブラリです。"
+description: "型述語、Promiseヘルパー、オブジェクト操作ツール、データ構造を提供します。"
 locale: "ja"
 canonicalId: "utilities/common"
-canonicalSha256: "ad9e3c9c93a3d963"
+canonicalSha256: "87e6209ea3dddf6a"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -15,27 +15,28 @@ canonicalSha256: "ad9e3c9c93a3d963"
 pnpm add @omnitron-dev/common
 ```
 
-目的を絞った TypeScript ユーティリティライブラリです。適切な型絞り込みを行う型述語、Promise ライフサイクルヘルパー、扱いやすいオブジェクト操作ツール、小型で高性能なデータ構造を提供します。Node.js および Bun で動作します。
+厳選されたTypeScriptユーティリティライブラリです。適切な型絞り込みを行う型述語、Promiseライフサイクルヘルパー、境界付きエラーフォーマット、扱いやすいオブジェクト操作ツール、そして軽量で高性能なデータ構造を備えています。Node.js、Bun、Denoで動作します。
 
 `packages/common/src/` に対して検証済みです。
 
 ## モジュール {#modules}
 
-| モジュール | 公開 API |
+| モジュール | 提供機能 |
 | ------ | ------- |
-| `predicates` | 50 以上の型述語（`isString`、`isPlainObject`、`isPromise` など）+ プラットフォームフラグ |
-| `promise` | `defer`、`delay`、`timeout`、`retry`、`props`、`runExclusive`、`promisify`、`callbackify` |
-| `omit` | ディープ / パスベース / 述語ベースのプロパティ除外 |
-| `entries` | 型付き `entries` / `keys` / `values` |
+| `predicates` | 50種類以上の型述語（`isString`、`isPlainObject`、`isPromise` など）とプラットフォームフラグ |
+| `errors` | `describeError(error, options?)`（`DescribeErrorOptions`）— `AggregateError` の原因を含め、長さ制限と認証情報のマスキングを行うエラーフォーマット |
+| `promise` | `defer`、`delay`、`timeout`、`retry`、`props`、`runExclusive`、`promisify`、`promisifyAll`、`callbackify`、`nodeify`、`finally`、`try`、`universalify`、`universalifyFromPromise` |
+| `omit` | ネスト対応・パス指定・述語関数によるプロパティ除外 |
+| `entries` | 型付きの `entries` / `keys` / `values` |
 | `primitives` | `noop`、`identity`、`truly`、`falsely`、`arrify` |
-| `list-buffer` | O(1) の無制限 FIFO キュー |
-| `timed-map` | TTL マップ（自動期限切れエントリ） |
-| `p-limit` | Promise 同時実行数リミッター |
+| `list-buffer` | O(1)の無制限FIFOキュー |
+| `timed-map` | TTLマップ（自動期限切れエントリ） |
+| `p-limit` | Promise同時実行数リミッター |
 | `decimal` | 誤差のない十進数演算 |
 
 ## 型述語 {#type-predicates}
 
-適切な `is X` 戻り値型で型を絞り込む 50 以上の型述語を提供します。
+`is X` 戻り値型により適切に型を絞り込む50種類以上の述語関数を提供します。
 
 ```typescript
 import {
@@ -52,7 +53,7 @@ function process(value: unknown) {
 }
 ```
 
-さらに、インポート時に一度だけ設定されるプラットフォームフラグもあります。
+さらに、プラットフォームフラグ（インポート時に1度だけ設定されます）も用意されています。
 
 ```typescript
 import { isWindows, linux, darwin, isNodejs } from '@omnitron-dev/common';
@@ -62,7 +63,7 @@ if (darwin && isNodejs) {
 }
 ```
 
-## Promise ヘルパー {#promise-helpers}
+## Promiseヘルパー {#promise-helpers}
 
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
@@ -72,7 +73,7 @@ const result = await delay(500, 'hello');           // sleep 500ms then resolve 
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
 
-### `defer()` — 外部から制御可能な Promise {#defer--externally-controlled-promise}
+### `defer()` — 外部から制御可能なPromise {#defer--externally-controlled-promise}
 
 ```typescript
 import { defer } from '@omnitron-dev/common';
@@ -83,7 +84,7 @@ queueMicrotask(() => resolve('connected'));
 console.log(await promise); // connected
 ```
 
-あるコールバックで解決または拒否した Promise をアプリケーションの別の箇所で待機する場合に、`defer<T>()` を使用します。返されるハンドルには `promise`、`resolve`、`reject` が即座に用意されています。
+あるコールバックでPromiseを確定（settle）させ、アプリケーションの別の箇所でそのPromiseを待機したい場合に `defer<T>()` を使用します。返されるハンドルから `promise`、`resolve`、`reject` を即座に取得できます。
 
 ### `timeout(promise, ms, opts?)` {#timeoutpromise-ms-opts}
 
@@ -97,7 +98,7 @@ const result = await timeout(
 );
 ```
 
-Promise をラップし、時間内に完了しない場合は `Error('Timeout of 5000ms exceeded')` で拒否（reject）します。オプションは `{ unref?, signal? }` で、`signal` を使うと外部コードから早期に中断できます（その場合は `Error('Timeout aborted')` で拒否されます）。
+Promiseをラップし、時間内に完了しない場合は `Error('Timeout of 5000ms exceeded')` でrejectします。オプションは `{ unref?, signal? }` であり、`signal` を指定すると外部コードから早期に中断できます（その場合は `Error('Timeout aborted')` でrejectされます）。
 
 ### `retry(callback, opts | max)` {#retrycallback-opts--max}
 
@@ -121,7 +122,7 @@ const data = await retry(
 await retry(() => doThing(), 3);
 ```
 
-指数バックオフ（`backoffBase * backoffExponent^(attempt-1)`）、試行ごとの任意の `timeout`、およびリトライ対象とするエラーを制限する `match`（文字列、正規表現、またはエラークラス）をサポートしています。数値のみを渡すと、残りをデフォルト値のまま `max` を設定できます。
+指数バックオフ（`backoffBase * backoffExponent^(attempt-1)`）、試行ごとのオプションの `timeout`、およびリトライ対象とするエラーを制限する `match`（文字列、正規表現、またはエラークラス）をサポートしています。数値を直接渡すと、その値が `max` に設定され、残りはデフォルト値が使用されます。
 
 ### `props(obj)` {#propsobj}
 
@@ -134,7 +135,7 @@ const result = await props({
 // { user: User, posts: Post[], friends: User[] } — all awaited
 ```
 
-オブジェクト版の `Promise.all` であり、キーを保持します。
+オブジェクト版の `Promise.all` です — キーをそのまま保持します。
 
 ### `runExclusive(resource, operation)` {#runexclusive}
 
@@ -147,11 +148,11 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-同じオブジェクトを共有する呼び出しは到着順に実行され、異なるオブジェクト同士は独立して動作します。前の操作が拒否（reject）された場合でも、次の操作は実行されます。これは、Lumen と Prism が共有の Mermaid エンジンを扱う際などに、単一の JavaScript ランタイム内でミュータブルなライブラリインスタンスを調整するために使用されます。同じオブジェクトに対する別の排他呼び出しを、その操作の内部から `await` しないでください。このキューは再入可能（reentrant）ではありません。また、プロセス間ロックやトランザクションのロールバック機能は提供しません。
+同じオブジェクトを共有する呼び出しは到着順に実行され、異なるオブジェクトに対する呼び出しは互いに独立して動作します。前の操作がrejectされた場合でも、次の操作は実行されます。これは、LumenとPrismが共有Mermaidエンジンに対して行っているように、単一のJavaScriptランタイム内でミュータブルなライブラリインスタンスの実行を調整するための仕組みです。操作の内部から、その同じオブジェクトに対する別の排他呼び出しをawaitしないでください（キューは再入可能ではありません）。また、プロセス間ロックやトランザクションのロールバック機能は提供しません。
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
 
-Node スタイルのコールバックと Promise を相互に変換します。
+NodeスタイルのコールバックとPromiseを相互に変換します。
 
 ```typescript
 import { promisify } from '@omnitron-dev/common';
@@ -174,7 +175,7 @@ omit(state, /^_/);                                       // regex on key
 omit(deep, 'user.credentials', { path: true });         // dotted path (requires { path: true })
 ```
 
-述語関数は `(key, value, object)` を受け取ります。ドット区切りのパスによる削除には第 3 引数のフラグ `{ path: true }` が必要です。これがない場合、文字列は完全一致のキー名として扱われます。
+述語関数には `(key, value, object)` が渡されます。ドット区切りパスによる削除を行うには第3引数のフラグ `{ path: true }` が必要です。このフラグがない場合、文字列は完全一致するキー名として扱われます。
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -190,7 +191,7 @@ keys(obj, { followProto: true });                   // walk the prototype chain
 
 ## データ構造 {#data-structures}
 
-### `ListBuffer<T>` — O(1) の FIFO キュー {#listbuffert--o1-fifo-queue}
+### `ListBuffer<T>` — O(1) FIFOキュー {#listbuffert--o1-fifo-queue}
 
 ```typescript
 import { ListBuffer } from '@omnitron-dev/common';
@@ -202,7 +203,7 @@ buffer.length;                        // current count (getter)
 buffer.clear();                       // empty it
 ```
 
-片方向連結リストを基盤としており、配列の再割り当てが発生しません。これは**無制限**のキューであり、容量の引数も自動削除もありません。消費時に `shift()` を呼び出してサイズを管理してください。
+単方向連結リストを内部構造としており、配列の再割り当てが発生しません。これは**無制限**のキューであり、容量の引数や自動エビクション機能はありません。要素を消費する際に `shift()` を呼び出してサイズを管理してください。
 
 ### `TimedMap<K, V>` — 自動期限切れマップ {#timedmapk-v--auto-expiring-map}
 
@@ -215,7 +216,7 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-コンストラクタは `new TimedMap(timeoutMs?, callback?)` です。期限切れになるとキーが削除されます（`callback(key)` が指定されている場合はそれが実行されます）。各エントリが独自の `setTimeout` を保持しており、共有の GC スイープや `.dispose()` はありません。デフォルト設定を上書きするには、`set()` にキー単位の `(callback, timeout)` を渡してください。
+コンストラクタは `new TimedMap(timeoutMs?, callback?)` です。有効期限が切れるとキーが削除されます（`callback` が指定されている場合は `callback(key)` が実行されます）。各エントリが独自の `setTimeout` を持つため、共有のGCスイープや `.dispose()` は存在しません。キー単位でデフォルト設定を上書きするには、`set()` に `(callback, timeout)` を渡してください。
 
 ### `pLimit(n)` — 同時実行数リミッター {#plimitn--concurrency-limiter}
 
@@ -240,26 +241,26 @@ const cents = total.toString();                   // string
 const num   = total.toNumber();                   // number (lossy — use sparingly)
 ```
 
-静的な `Decimal.from(value, precision?)` または `Decimal.zero()` を通じてインスタンス化します（コンストラクタはプライベートです）。メソッドには `add`、`subtract`、`multiply(n)` / `multiplyBy(other)`、`divide(n)` / `divideBy(other)`、`abs`、`negate`、比較メソッド（`equals`、`gt`、`gte`、`lt`、`lte`、`compare`）、`round`/`floor`/`ceil(decimalPlaces)`、および `toString` / `toNumber` / `toBigInt` があります。
+静的メソッドの `Decimal.from(value, precision?)` または `Decimal.zero()` を介してインスタンス化します（コンストラクタはprivateです）。メソッドには `add`、`subtract`、`multiply(n)` / `multiplyBy(other)`、`divide(n)` / `divideBy(other)`、`abs`、`negate`、比較メソッド（`equals`、`gt`、`gte`、`lt`、`lte`、`compare`）、`round`/`floor`/`ceil(decimalPlaces)`、および `toString` / `toNumber` / `toBigInt` があります。
 
-金額や通貨の計算に使用します。これらに `Number` を信頼して使ってはいけません。
+金額や通貨の計算向けです。こうした用途で `Number` を信頼してはいけません。
 
-#### スタンドアロンヘルパー {#the-standalone-helpers}
+#### スタンドアロンヘルパー関数 {#the-standalone-helpers}
 
-このモジュールは、固定精度の演算を行うための、文字列入力・文字列出力の関数を 31 個エクスポートしています。金額ヘルパーの一覧が不完全だと 32 番目を自前で書いてしまいがちになるため、抜粋ではなく全公開 API をここに記載します。すべての関数は末尾に `DEFAULT_PRECISION`（12）をデフォルトとする `precision` 引数を取ります。
+このモジュールでは、固定精度の数値計算向けに、文字列を入力として文字列を返す関数も33個エクスポートしています。金額計算ヘルパーの一覧が不完全だと32個目を自前で書いてしまいがちであるため、抜粋ではなく全APIを掲載しています。すべての関数は、デフォルトが `DEFAULT_PRECISION`（12）の末尾引数 `precision` を受け取ります。
 
 | 算術演算 | |
 | --- | --- |
 | `addDecimals(a, b)` · `subtractDecimals(a, b)` | 両方のオペランドが文字列 |
 | `multiplyDecimal(a, multiplier: number)` | 通常の数値でスケーリング |
-| `multiplyDecimals(a, b: string)` | 2 つの十進数文字列を乗算 |
-| `divideDecimal(a, divisor: number)` | 通常の数値で除算（0 の場合はスロー） |
-| `divideDecimals(a, b: string)` | 2 つの十進数文字列を除算 |
-| `sumDecimals(values: string[])` | 配列の合計を計算 |
+| `multiplyDecimals(a, b: string)` | 2つの十進数文字列を乗算 |
+| `divideDecimal(a, divisor: number)` | 通常の数値で除算（0の場合は例外をスロー） |
+| `divideDecimals(a, b: string)` | 2つの十進数文字列を除算 |
+| `sumDecimals(values: string[])` | 配列の合計を算出 |
 | `percentOf(amount, percent)` | `percentOf('100', '2.5')` → `'2.500000000000'` |
 | `absDecimal(v)` · `minDecimal(a, b)` · `maxDecimal(a, b)` · `zero()` | |
 
-**単数形と複数形のペアに注意してください。** `multiplyDecimal` は `number` を取り、`multiplyDecimals` は十進数 `string` を取ります。`divideDecimal` / `divideDecimals` も同様です。1 文字違いで第 2 引数の型が異なるため、取り違えた場合にコンパイラは検出できますが、`any` では検出されません。
+**単数形と複数形のペアに注意してください。** `multiplyDecimal` は `number` を受け取り、`multiplyDecimals` は十進数の `string` を受け取ります。`divideDecimal` / `divideDecimals` も同様です。1文字違いで第2引数の型が異なるため、取り違えてもコンパイラが検出してくれますが、`any` を使うと検出できなくなります。
 
 | 比較 | |
 | --- | --- |
@@ -267,33 +268,33 @@ const num   = total.toNumber();                   // number (lossy — use spari
 | `isGreater` · `isGreaterOrEqual` · `isLess` · `isLessOrEqual` `(a, b)` | |
 | `isZero(v)` · `isPositive(v)` · `isNegative(v)` | |
 
-| 丸めと書式設定 | |
+| 丸めとフォーマット | |
 | --- | --- |
 | `roundDecimal(v, decimalPlaces)` · `floorDecimal` · `ceilDecimal` | |
-| `formatDecimal(v)` | 指定精度に合わせて正規化 |
-| `parseDecimal(v: string \| number)` | 境界で数値を受け付け |
+| `formatDecimal(v)` | 指定精度に正規化 |
+| `parseDecimal(v: string \| number)` | 境界で数値を受け入れる |
 
-| 暗号資産単位 | |
+| 暗号通貨単位 | |
 | --- | --- |
 | `satoshisToBtc(sat: bigint \| number \| string)` → string | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
-| `atomicToXmr(atomic: bigint \| number \| string)` → string | |
-| `xmrToAtomic(xmr: string)` → `bigint` | |
+| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → string | |
+| `xmrToAtomic(xmr: string)` · `xmrToPiconeros(xmr: string)` → `bigint` | |
 
 | バリデーション | |
 | --- | --- |
-| `isValidDecimal(v)` | 形式のみ検証 |
-| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | `{ valid, error? }` を返却。`allowZero` のデフォルトは true、`allowNegative` は false |
+| `isValidDecimal(v)` | 形式のみを検証 |
+| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | `{ valid, error? }` を返す。`allowZero` のデフォルトは true、`allowNegative` のデフォルトは false |
 
-**結果はトリミングされず、精度に合わせてゼロ埋めされます。** たとえば `percentOf('100', '2.5')` は `'2.5'` ではなく `'2.500000000000'` になります。比較には `compareDecimals` または `isZero` を使用し、手入力したリテラルとの `===` 比較は決して行わないでください。
+**結果は指定された精度までゼロ埋め（パディング）され**、末尾のゼロは切り詰められません。たとえば `percentOf('100', '2.5')` は `'2.5'` ではなく `'2.500000000000'` になります。比較には手入力のリテラルに対する `===` ではなく、必ず `compareDecimals` または `isZero` を使用してください。
 
-単位変換関数は例外であり、それぞれの通貨固有の精度で結果を返します。そのため、`satoshisToBtc(100000000n)` は 12 桁ではなく `'1.00000000'`（小数点以下 8 桁）になります。
+単位変換関数は例外であり、それぞれの通貨固有の精度で結果を返します。そのため、`satoshisToBtc(100000000n)` は12桁ではなく `'1.00000000'`（小数点以下8桁）になります。
 
-最小単位（atomic）方向で意図的に `bigint` を返しているのは、大きな金額では satoshi や piconero が `Number.MAX_SAFE_INTEGER` を超えるため、そこで `number` を使うと `Decimal` が回避しようとしている精度損失の罠に陥ってしまうからです。
+最小単位（atomic）方向への変換で `bigint` を返すのは意図的な設計です。金額が大きくなるとsatoshiやpiconeroの値は `Number.MAX_SAFE_INTEGER` を超えるため、そこで `number` を使うと、`Decimal` がまさに回避しようとしている精度損失の罠に陥ってしまいます。
 
 ## ネイティブプロセス識別 {#native-process-identity}
 
-Node 専用の `@omnitron-dev/common/process-identity` エントリは、ホストのブート ID とネイティブのプロセス生成時刻を組み合わせて扱います。Omnitron の所有権チェックと Lumen の公開復旧処理は、この同じ実装を使用しています。ブラウザ対応のルートエントリでは、ネイティブのプロセスプローブを読み込みません。
+Node専用の `@omnitron-dev/common/process-identity` エントリは、ホストのブート識別子とネイティブプロセスの生成時刻を組み合わせます。Omnitronの所有権チェックとLumenの公開リカバリは同じ実装を使用しています。ブラウザ対応のルートエントリはネイティブプロセスプローブを読み込みません。
 
 ```typescript
 import {
@@ -308,9 +309,9 @@ if (before.state === 'alive' && after.state === 'alive') {
 }
 ```
 
-`readProcessLifetime(pid)` は、不透明な識別子を伴う `alive`、ネイティブの観測によって PID の不在が証明された場合の `dead`、またはそのどちらも確定できない場合の `unknown` を返します。比較結果は `same`、`different`、または `unknown` を返します。`unknown` という観測結果を、他プロセスのリソースを取得してよい許可として解釈しないでください。
+`readProcessLifetime(pid)` は、プロセスが存在する場合は不透明（opaque）な識別子とともに `alive` を、ネイティブの観測によってPIDが存在しないことが証明された場合は `dead` を、いずれも確定できない場合は `unknown` を返します。比較結果は `same`、`different`、または `unknown` を返します。`unknown` の観測結果を、他のプロセスのリソースを奪ってよい許可として解釈してはなりません。
 
-Linux はカーネルのブート UUID とプロセスの開始ティックを使用します。macOS はブートセッション UUID と UTC のネイティブプロセス生成時刻を使用します。レガシーなローカル時刻の生成情報では、タイムスタンプの変化のみからプロセスの置き換えを証明することはできません。これらのプローブはまだ Windows をサポートしていません。ポリシー、クリーンアップ、およびライフサイクルの判断は呼び出し元で行ってください。
+LinuxはカーネルブートUUIDとプロセス開始ティックを使用します。macOSはブートセッションUUIDとUTCのネイティブプロセス生成時刻を使用します。従来のローカル時刻ベースの生成時刻では、タイムスタンプの変化だけでプロセスの置き換わりを証明することはできません。これらのプローブはまだWindowsをサポートしていません。同じサブパスからは、ホストブートおよびmacOS向けのヘルパー（`readHostBootIdentity`、`isStableHostBootIdentity`、`provesDifferentHostBoot`、`isStableDarwinBootIdentity`、`isLegacyDarwinBootIdentity`、`formatDarwinProcessLifetime`）もエクスポートされています。ポリシー、クリーンアップ、およびライフサイクルの判断は呼び出し元で行ってください。
 
 ## プリミティブ {#primitives}
 
@@ -326,18 +327,18 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-最もよく使うのは `arrify` です。「単一または複数」の引数を一貫した配列へとまとめます。
+最も頻繁に使用するのは `arrify` でしょう — 「単一または複数」の引数を一貫した配列へとまとめます。
 
-## スタック全体での利用 {#use-across-the-stack}
+## スタック全体での利用例 {#use-across-the-stack}
 
-- Titan のライフサイクルフックは、グレースフルドレインに `delay` を使用しています。
-- Netron のミドルウェアは、一時的なエラーに対して `retry` を使用しています。
-- Omnitron のデーモンは、トークンキャッシュに `TimedMap` を使用しています。
-- `titan-cache` は独自の LRU を備えていますが、補助構造に `TimedMap` を使用しています。
-- `titan-events` は、リクエスト / レスポンスパターンに `defer` を使用しています。
+- Titanのライフサイクルフックでは、グレースフルドレインのために `delay` を使用しています。
+- Netronのミドルウェアでは、一時的なエラーに対して `retry` を使用しています。
+- Omnitronのデーモンでは、トークンキャッシュに `TimedMap` を使用しています。
+- `titan-cache` は独自のLRUを備えていますが、補助的なデータ構造には `TimedMap` を使用しています。
+- `titan-events` では、リクエスト／レスポンスパターンに `defer` を使用しています。
 
 ## 関連項目 {#see-also}
 
-- [eventemitter](./eventemitter.md) — 兄弟ユーティリティ、非同期イベント発行パターン
-- [cuid](./cuid.md) — ID 生成
+- [eventemitter](./eventemitter.md) — 姉妹ユーティリティ、非同期イベント発行パターン
+- [cuid](./cuid.md) — ID生成
 - [msgpack](./msgpack.md) — ワイヤーフォーマット

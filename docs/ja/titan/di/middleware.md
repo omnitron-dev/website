@@ -3,15 +3,15 @@ sidebar_position: 7
 id: "ja/titan/di/middleware"
 slug: "/ja/docs/titan/di/middleware"
 title: "DI ミドルウェア"
-description: "コンテナ解決そのものをラップします — リトライ、キャッシュ、レート制限、サーキットブレーカー、ロギング、バリデーション、トランザクション。"
+description: "コンテナの解決処理そのものをラップします — リトライ、キャッシュ、レート制限、サーキットブレーカー、ロギング、バリデーション、トランザクション。"
 locale: "ja"
 canonicalId: "titan/di/middleware"
-canonicalSha256: "264a7e3a70fa8598"
+canonicalSha256: "2c2b58316a4fa4aa"
 ---
 
 # DI ミドルウェア {#di-middleware}
 
-DI ミドルウェアは**コンテナ解決**をラップします。これはメソッド呼び出し時ではなく、構築時に実行されます。プロバイダーのメソッドがどのように呼び出されるかではなく、プロバイダーがどのように構築されるかに対して横断的な振る舞いを追加するために使用します。
+DI ミドルウェアは**コンテナの解決（resolution）**をラップします。これはメソッド呼び出し時ではなく、インスタンス構築時に実行されます。プロバイダーのメソッドがどのように呼び出されるかではなく、プロバイダーがどのように構築されるかに横断的な振る舞いを追加したい場合に使用します。
 
 ```typescript
 import {
@@ -33,7 +33,7 @@ import {
 } from '@omnitron-dev/titan/nexus';
 ```
 
-> **DI ミドルウェア ≠ Netron ミドルウェア。** このページではプロバイダーの解決をラップする方法を扱います。呼び出しごとの RPC ディスパッチをラップする方法については、[Netron ミドルウェア](../netron/middleware.md)をご覧ください。
+> **DI ミドルウェア ≠ Netron ミドルウェア。** このページでは、プロバイダーの解決をラップする方法を扱います。呼び出しごとの RPC ディスパッチをラップする方法については、[Netron ミドルウェア](../netron/middleware.md)を参照してください。
 
 ## `Middleware` インターフェース {#the-middleware-interface}
 
@@ -47,11 +47,11 @@ interface Middleware<T = unknown> {
 }
 ```
 
-`context` には以下が含まれます：
+`context` には以下の情報が含まれます。
 
 - `token` — 解決対象のトークン。
 - `scope` — 現在の解決スコープ。
-- `parent` — この解決をトリガーした親の解決（深度および循環の追跡）。
+- `parent` — この解決をトリガーした親の解決情報（深度および循環参照の追跡用）。
 
 `next()` はプロバイダーを解決します。必ず 1 回だけ呼び出し、その値を返してください。
 
@@ -67,21 +67,21 @@ flowchart LR
   M4 --> M5[Provider executes]
 ```
 
-| ミドルウェア               | 目的                                                      |
+| ミドルウェア | 目的 |
 | -------------------------- | --------------------------------------------------------- |
-| `RetryMiddleware`          | 構築時に例外がスローされた場合にリトライします            |
-| `LoggingMiddleware`        | すべての解決と所要時間をログに記録します                  |
-| `CachingMiddleware`        | トークン + コンテキストごとに解決済みインスタンスをキャッシュします |
-| `RateLimitMiddleware`      | しきい値を超える解決を拒否します                          |
-| `ValidationMiddleware`     | 解決済みインスタンスをスキーマに対して検証します          |
-| `TransactionMiddleware`    | トランザクション内で解決をラップします（DB 対応コンテキスト） |
-| `CircuitBreakerMiddleware` | 解決が連続して失敗した後にサーキットを開きます            |
+| `RetryMiddleware` | 構築時に例外がスローされた場合にリトライします |
+| `LoggingMiddleware` | すべての解決を所要時間とともにログに記録します（`createNullLogger()` を使用するため、カスタムのロギングミドルウェアで置き換えない限り出力されません） |
+| `CachingMiddleware` | `(container as any).__middlewareCache` に `Map` がアタッチされている場合、解決済みインスタンスをトークン名ごとにキャッシュします（それ以外の場合は何もしません） |
+| `RateLimitMiddleware` | しきい値を超える解決を拒否します（**非同期** — `resolveAsync()` が必要です） |
+| `ValidationMiddleware` | 解決されたインスタンスをスキーマに対して検証します |
+| `TransactionMiddleware` | 解決処理をトランザクション内でラップします（DB 対応コンテキスト向け） |
+| `CircuitBreakerMiddleware` | 解決の失敗が連続した後にサーキットをオープンにします |
 
-これらには 2 つの形式があります。`LoggingMiddleware`、`CachingMiddleware`、`RetryMiddleware`、`ValidationMiddleware`、および `TransactionMiddleware` は**構築済みのミドルウェアオブジェクト**（`export const … = createMiddleware(…)`）であり、そのまま追加できます。`CircuitBreakerMiddleware` と `RateLimitMiddleware` は**クラス**であり、`new` を使ってインスタンス化します（例：`new RateLimitMiddleware(100, 60000)`）。
+これらには 2 つの形式があります。`LoggingMiddleware`、`CachingMiddleware`、`RetryMiddleware`、`ValidationMiddleware`、`TransactionMiddleware` は**構築済みミドルウェアオブジェクト**（`export const … = createMiddleware(…)`）であるため、そのまま追加できます。一方、`CircuitBreakerMiddleware` と `RateLimitMiddleware` は**クラス**であり、`new` を使ってインスタンス化します（例: `new RateLimitMiddleware(100, 60000)`）。
 
 ## ミドルウェアの適用 {#applying-middleware}
 
-ミドルウェアは `container.addMiddleware()` を通じて 1 つずつ追加します。このメソッドはチェーン呼び出しができるようコンテナを返します：
+ミドルウェアは `container.addMiddleware()` を使って 1 つずつ追加します。このメソッドはチェーン呼び出しができるようコンテナ自身を返します。
 
 ```typescript
 const container = createContainer();
@@ -89,16 +89,22 @@ const container = createContainer();
 container.addMiddleware(LoggingMiddleware);
 container.addMiddleware(CachingMiddleware);
 container.addMiddleware(new CircuitBreakerMiddleware({ threshold: 5 }));
+// Note: RateLimitMiddleware is async — once added, resolve tokens with
+// `await container.resolveAsync(token)` (sync `container.resolve()` throws
+// `Middleware async/sync mismatch`).
 container.addMiddleware(new RateLimitMiddleware(100, 60000)); // 100/min
 ```
 
-実行順序は各ミドルウェアの `priority` フィールドによって制御され（高い優先度のものから先に実行されます）、コンテナは挿入時にソートを行います。配列の位置による順序付けはないため、順序が重要な場合は `priority` を明示的に設定してください。
+> **同期ミドルウェアと非同期ミドルウェア:** `execute` 関数が `Promise` を返すミドルウェア（`RateLimitMiddleware` および任意の `async` カスタムミドルウェアを含む）は、`await container.resolveAsync(token)` の下でのみ実行できます。非同期ミドルウェアが登録されている状態で同期の `container.resolve(token)` を呼び出すと、`TitanError('Middleware async/sync mismatch: ...')` がスローされます。呼び出し元が `container.resolve()` を使用する場合は、同期の `execute` 関数を作成してください。
+
+実行順序は各ミドルウェアの `priority` フィールドによって制御され（数値が高いものが先に実行されます）、コンテナは登録時にソートを行います。配列の挿入順による順序制御はないため、順序が重要な場合は `priority` を明示的に設定してください。
 
 ## `createMiddleware` によるカスタムミドルウェア {#custom-middleware-via-createmiddleware}
 
 ```typescript
 import { createMiddleware, getTokenName } from '@omnitron-dev/titan/nexus';
 
+// Async middleware — invoke resolutions via `await container.resolveAsync(...)`
 const InstrumentationMiddleware = createMiddleware({
   name:    'instrumentation',
   execute: async (ctx, next) => {
@@ -122,13 +128,13 @@ container.addMiddleware(InstrumentationMiddleware);
 
 ## ミドルウェアの合成 {#composing-middleware}
 
-`composeMiddleware(...middlewares)` はミドルウェアを可変長引数として受け取り、それらをチェーンした単一のミドルウェアを生成します。関連するミドルウェアを 1 つの単位にグループ化し、1 回の `addMiddleware()` 呼び出しで合成ミドルウェアを追加したい場合に便利です。
+`composeMiddleware(...middlewares)` は可変長引数としてミドルウェアを受け取り、それらを連鎖させる単一のミドルウェアを生成します。関連するミドルウェアを 1 つの単位にまとめてから、1 回の `addMiddleware()` 呼び出しで合成済みミドルウェアを追加したい場合に便利です。
 
-`MiddlewarePipeline` は実行を制御するクラスです。コンテナは内部的にこれを作成しますが、ミドルウェアを単独でテストする必要がある場合は自分でインスタンス化することもできます。
+`MiddlewarePipeline` は実行を制御するクラスです。コンテナは内部的にこれを作成しますが、ミドルウェアを単体でテストする必要がある場合は、ご自身でインスタンス化することもできます。
 
 ## 条件付き実行 {#conditional-execution}
 
-ミドルウェアは `condition` を使用して解決ごとに実行をオプトアウトできます：
+ミドルウェアは `condition` を使用して解決ごとに実行をオプトアウトできます。
 
 ```typescript
 const ExpensiveMiddleware: Middleware = {
@@ -138,25 +144,25 @@ const ExpensiveMiddleware: Middleware = {
 };
 ```
 
-`condition(ctx)` が false を返すと、その解決ではミドルウェアがスキップされ、`next()` が直接実行されます。
+`condition(ctx)` が false を返した場合、その解決ではミドルウェアがスキップされ、`next()` が直接実行されます。
 
-## トークンごとのミドルウェア {#per-token-middleware}
+## トークン単位のミドルウェア {#per-token-middleware}
 
-一部のミドルウェアスイートはトークンごとの適用をサポートしています。特定の組み込みミドルウェアが `tokens` フィルターを受け入れるかどうか、およびプロバイダー定義に `middleware:` フィールドがあるかどうかを確認してください。正確なインターフェースは各ミドルウェアによって異なり、それぞれのソースコード内にドキュメント化されています。
+Nexus には、ミドルウェアのコンストラクタにおける組み込みの `tokens` フィルターも、プロバイダー定義上の `middleware:` フィールドもありません。特定のトークンにミドルウェアを限定するには、上記のように `condition: (ctx) => ctx.token === MY_TOKEN`（または `condition: (ctx) => TARGET_TOKENS.has(ctx.token)`）を使用してください。
 
-## DI ミドルウェアを書くべきケース {#when-to-write-di-middleware}
+## DI ミドルウェアを作成すべきケース {#when-to-write-di-middleware}
 
-カスタムの DI ミドルウェアが必要になることは*まれ*です。ほとんどのケースは組み込みミドルウェアでカバーできます。以下のような要件がある場合に独自のミドルウェアを作成してください：
+カスタム DI ミドルウェアが必要になるケースは*まれ*です。ほとんどのユースケースは組み込みミドルウェアでカバーできます。独自のミドルウェアを作成するのは、次のような場合です。
 
-- **プロジェクト固有のテレメトリ** — 組み込みミドルウェアが対応していないメトリクスバックエンドへデータを送信したい場合。
-- **横断的なバリデーション** — 解決されるすべてのプロバイダーがスキーマに一致することをアサートしたい場合。
-- **トレーシングの計装** — すべての解決にスパンをアタッチしたい場合。
-- **テスト専用のミドルウェア** — テストのアサーション用に解決グラフをキャプチャしたい場合。
+- **プロジェクト固有のテレメトリ** — 組み込みミドルウェアが対応していないメトリクスバックエンドへ送信する場合。
+- **横断的なバリデーション** — 解決されたすべてのプロバイダーがスキーマに一致することをアサートする場合。
+- **トレーシングの計装** — すべての解決処理にスパンを付与する場合。
+- **テスト専用のミドルウェア** — テストのアサーション用に解決グラフを記録する場合。
 
 ほとんどのアプリケーションコードでは、DI ミドルウェアはまったく必要ありません。
 
 ## アンチパターン {#anti-patterns}
 
-- **DI ミドルウェアにビジネスロジックを記述すること。** DI ミドルウェアは呼び出しごとではなく構築時に実行されます。メソッド呼び出しに関する関心事は Netron ミドルウェアに配置してください。
-- **ミドルウェア内での副作用。** ミドルウェアは監視や装飾を行うべきであり、アプリケーションの状態を変更すべきではありません。さらにプロバイダーを登録するようなミドルウェアはアンチパターンの兆候です。
-- **`onStart` に配置すべき非同期処理を行うこと。** 重いセットアップ処理は、フレームワークが順序を制御できるライフサイクルフックに配置してください。
+- **DI ミドルウェアにビジネスロジックを含めること。** DI ミドルウェアは呼び出しごとではなく、構築時に実行されます。メソッド呼び出しに関する関心事は Netron ミドルウェアに配置すべきです。
+- **ミドルウェア内での副作用。** ミドルウェアは観測と装飾にとどめるべきであり、アプリケーションの状態を変更すべきではありません。さらに別のプロバイダーを登録するようなミドルウェアは悪手（smell）です。
+- **`onStart` に配置すべき非同期処理。** 重いセットアップ処理は、フレームワークが順序制御できるライフサイクルフックに配置すべきです。

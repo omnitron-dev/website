@@ -19,7 +19,7 @@ should be picked by what you're trying to do.
 | If you want to…                                                | Start here                                |
 |----------------------------------------------------------------|-------------------------------------------|
 | Share roles and permissions between server and UI | [Shared access policy](./access-policy.md) |
-| Verify a JWT and resolve a user                                | [`@titan-auth` JWT primitives](../titan/modules/auth.mdx) |
+| Verify a JWT and resolve a user                                | [`@titan-auth` JWT primitives](../titan/modules/auth.mdx) (plus `./preset/shared-session`, `./preset/session-authority` and `./owner-recovery`) |
 | Gate an RPC method on a role / permission / policy             | [`@Auth` decorator & PolicyEngine](../titan/netron/authentication.md) |
 | Compose a permission string (grammar, wildcards, hierarchy)    | [Permissions](./permissions.md)           |
 | Grant a permission to a single user on top of their role       | [Per-user overrides](./overrides.md)      |

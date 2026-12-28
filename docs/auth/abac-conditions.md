@@ -3,18 +3,16 @@ id: "auth/abac-conditions"
 slug: "/docs/auth/abac-conditions"
 title: ABAC Conditions
 sidebar_position: 3
-description: "Design proposal for evaluating contextual access rules such as time windows, network conditions and fresh authentication."
+description: "Evaluate contextual access policies (time windows, IP rules, rate limits, feature flags and custom predicates) with PolicyEngine and @Auth."
 ---
 
 # ABAC Conditions
 
-:::caution{title="Design RFC"}
-ABAC conditions (time-of-day, IP, fresh-MFA gates) are part of the planned authorisation stack. Today's Omnitron does not evaluate request-attribute predicates; the policy shapes below are the target design.
-:::
-
-When a role + permission check isn't enough — when access also
-depends on **when**, **where**, or **how recently authenticated**
-the caller is — write an ABAC policy.
+`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` and `@Auth({ policies })`
+are implemented and enforced in `@omnitron-dev/titan/netron/auth`. When a role
++ permission check isn't enough — when access also depends on **when**,
+**where**, or **how recently authenticated** the caller is — register a
+built-in or custom ABAC policy on the `PolicyEngine`.
 
 A `PolicyDefinition` is a named, async, side-effect-free
 function that takes the request's `ExecutionContext` and returns
@@ -25,7 +23,10 @@ interface PolicyDefinition {
   name: string;
   description?: string;
   tags?: string[];
+  /** Default true (cached 60s by PolicyEngine); set false for time-sensitive or rate-limit policies. */
+  cacheable?: boolean;
   evaluate: (ctx: ExecutionContext) => Promise<PolicyDecision> | PolicyDecision;
+  onDestroy?: () => void;
 }
 
 interface PolicyDecision {
@@ -39,22 +40,26 @@ interface PolicyDecision {
 
 `BuiltInPolicies` ships the common shapes:
 
-| Factory                                          | Purpose                                                        |
+| Factory                                          | Generated policy name / purpose                                |
 |--------------------------------------------------|----------------------------------------------------------------|
 | `requireAuth()`                                   | Reject anonymous callers                                       |
 | `requireRole(role)`                               | Single role required                                            |
 | `requireAnyRole([…])` / `requireAllRoles([…])`   | Combine multiple roles                                          |
 | `requirePermission(perm)`                         | Single permission required (wildcard-aware)                     |
 | `requireAnyPermission([…])`                       | Any-of                                                          |
+| `requirePermissionPattern(pattern)`               | Match caller permissions against a glob/regex pattern           |
 | `requireResourceOwner()`                          | `auth.userId === resource.owner`                                |
-| `requireTimeWindow(start, end, tz?)`              | Time-of-day window                                              |
-| `requireIP([…])` / `blockIP([…])`                 | IP allow / block lists                                          |
+| `requireTimeWindow(start, end, tz?)`              | Time-of-day window (`cacheable: false`)                         |
+| `requireBusinessHours(config)`                    | Business-day and hour window (`cacheable: false`)               |
+| `requireIP([…])` / `blockIP([…])`                 | IP allow (`ip:whitelist:...`) / block (`ip:blacklist:...`) lists |
+| `requireIPRange(cidr)`                            | Allow callers within a CIDR block                               |
 | `requireAttribute(path, value)`                   | Arbitrary dotted-path match against the `ExecutionContext` (e.g. `auth.metadata.tier`) `=== value` |
 | `requireScope(scope)` / `requireAnyScope([…])`    | OAuth2/OIDC scope                                                |
-| `rateLimit(maxRequests, windowMs)`                | Per-caller rate limit (policy returns deny when over budget)    |
+| `rateLimit(maxRequests, windowMs)`                | Per-caller in-memory rate limit (`cacheable: false`)            |
+| `requireRateLimit(logger, config)`                | Logger-backed configurable rate limit (`cacheable: false`)      |
 | `requireTenantIsolation()`                        | Multi-tenant invariant: actor's tenant === resource's tenant    |
 | `requireEnvironment(env)`                         | Only allow in a specific deploy environment                     |
-| `requireFeatureFlag(flag, enabled?)`              | Gate behind a feature flag                                       |
+| `requireFeatureFlag(flag, enabled?)`              | Gate behind a feature flag (`feature:<flag>:<enabled>`)         |
 
 ## Custom policies {#custom-policies}
 
@@ -69,6 +74,7 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
   name: `recent-mfa:${maxAgeSeconds}s`,
   description: `Caller must have stepped up MFA within the last ${maxAgeSeconds} seconds`,
   tags: ['mfa', 'step-up'],
+  cacheable: false, // required — PolicyEngine caches decisions for 60s by default!
   evaluate: (ctx) => {
     const stepUpAt = (ctx.auth?.metadata as { stepUpAt?: number } | undefined)?.stepUpAt;
     if (!stepUpAt) return { allowed: false, reason: 'No step-up MFA in session' };
@@ -100,19 +106,25 @@ class Transfers {
 // OR
 @Auth({ policies: { any: ['role:admin', 'role:security'] } })
 
-// NOT
-@Auth({ policies: { not: 'block-ip:tor-exits' } })
+// NOT — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
+@Auth({ policies: { not: 'ip:blacklist:203.0.113.10' } })
 
-// Nested
+// Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
   policies: {
     and: [
       'role:admin',
-      { or: ['recent-mfa:300s', 'feature-flag:mfa-bypass'] },
+      { or: ['recent-mfa:300s', 'feature:mfa-bypass:true'] },
     ],
   },
 })
 ```
+
+> **Set `cacheable: false` on time- and rate-sensitive custom policies.**
+> `PolicyEngine` caches policy decisions for 60 seconds by default unless
+> `policy.cacheable === false`. Built-in time-window and rate-limit factories
+> set `cacheable: false` automatically; omitting it on a custom step-up MFA or
+> time-bound policy would let an expired check keep passing for up to 60s.
 
 The engine short-circuits on the first decisive branch — AND
 fails as soon as one leaf denies, OR succeeds as soon as one

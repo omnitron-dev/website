@@ -109,7 +109,7 @@ The four building blocks:
 | ----------------------- | ---------------------------------- |
 | `TenantStrategy`        | Tenant id from context             |
 | `RoleBasedStrategy`     | Current user's role                |
-| `EnvironmentStrategy`   | NODE_ENV / config-driven env       |
+| `EnvironmentStrategy`   | `context.metadata['environment']` (set via `ContextKeys.Environment` — does not read `process.env.NODE_ENV` automatically) |
 | `FeatureFlagStrategy`   | Flag query                         |
 
 These compose with the `ContextManager` to drive resolution.
@@ -133,6 +133,10 @@ context. The key/value accessors —
 `get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` —
 live on the **`ContextProvider`** returned by `getCurrentContext()`,
 so request middleware reaches through the manager to set values:
+
+`ContextManager` is not auto-registered as a container provider; either register
+an instance explicitly or call `getContextManager()` from
+`@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { ContextManager, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -321,10 +325,10 @@ class UsersService {
 Under the hood the decorator only records metadata: it writes the key
 into a `context:inject` map keyed by parameter index, via
 `Reflect.defineMetadata('context:inject', …)` (the `InjectContext` decorator).
-The integrating runtime reads that metadata and supplies
-`getCurrentContext().get(key)` for the marked parameter. (Plain
-`container.resolve()` does not interpret `context:inject` on its own —
-it is consumed by the service layer that builds the instance.)
+Neither `container.resolve()` nor any built-in Titan service layer currently
+reads `'context:inject'` metadata automatically — consume it in your own
+custom factory or resolver, or call `getContextManager().getCurrentContext().get(key)`
+directly.
 
 Use it sparingly. Pulling context into business code blurs the line
 that contextual injection is meant to draw: ideally a service is

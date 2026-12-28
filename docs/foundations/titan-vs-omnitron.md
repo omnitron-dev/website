@@ -65,6 +65,7 @@ overhead — just a Node process.
 // my-app/src/main.ts — that's the whole entrypoint
 import { Application, Module, Service } from '@omnitron-dev/titan';
 import { Public } from '@omnitron-dev/titan/decorators';
+import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
 import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
 import { TitanAuthModule }     from '@omnitron-dev/titan-auth';
 
@@ -85,8 +86,11 @@ class UsersService {
 })
 class AppModule {}
 
-const app = await Application.create(AppModule, {
-  netron: { http: { port: 3000 } },
+const app = await Application.create(AppModule);
+app.netron!.registerTransport('http', () => new HttpTransport());
+app.netron!.registerTransportServer('http', {
+  name: 'api',
+  options: { host: '0.0.0.0', port: 3000 },
 });
 
 await app.start();
@@ -162,7 +166,7 @@ Adds, **on top of** what Titan already gives you:
 | **CI/CD pipelines** | First-class pipeline definition + execution |
 | **Kubernetes integration** | `omnitron k8s pods/deploy scale` from the same CLI |
 | **Node inventory + health monitor** | SSH-based health checks, 90-day uptime bars |
-| **MCP server for AI agents** | `omnitron kb mcp` exposes ~40 typed tools to agents |
+| **MCP server for AI agents** | `omnitron kb mcp` exposes 62 typed tools (51 daemon tools + 11 KB tools) to agents |
 | **Knowledge base** | Hybrid full-text + semantic search of the codebase |
 | **API gateway** | Optional OpenResty gateway with Lua maintenance mode |
 | **Tor hidden services** | Optional `.onion` exposure for operator surfaces |

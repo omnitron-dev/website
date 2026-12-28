@@ -13,7 +13,7 @@ pnpm add @omnitron-dev/cuid
 ```
 
 Fast, collision-resistant unique identifier generator. URL-safe,
-monotonically sortable, suitable for distributed systems where
+opaque and unsorted, suitable for distributed systems where
 coordination-free ID generation is required.
 
 Verified against `packages/cuid/src/`.
@@ -59,7 +59,7 @@ random first letter (a–z)
 The first character is a random `a–z` letter; the remainder is a base36
 SHA3-512 digest of the timestamp, a per-call salt, a monotonic counter, and a
 per-process fingerprint. There is **no** literal time/counter substring you can
-parse back out — sortability is approximate, not lexical.
+parse back out — IDs are completely unsorted.
 
 ## When to use cuid {#when-to-use-cuid}
 

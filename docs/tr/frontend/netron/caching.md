@@ -3,10 +3,10 @@ sidebar_position: 6
 id: "tr/frontend/netron/caching"
 slug: "/tr/docs/frontend/netron/caching"
 title: "Önbellekleme"
-description: "LRU önbelleği, stale-while-revalidate ve etiket tabanlı geçersiz kılma."
+description: "LRU önbellek, bayatken yeniden doğrulama (stale-while-revalidate), etiket tabanlı geçersiz kılma."
 locale: "tr"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "a9a7d139dab3f450"
+canonicalSha256: "301ea4e9f384857b"
 ---
 
 # Önbellekleme {#caching}
@@ -17,12 +17,12 @@ netron-browser, HTTP yanıtlarını **akıcı HTTP arayüzü** (`HttpCacheManage
 
 | Katman | Ne zaman kullanılır |
 | ------ | ------------------- |
-| **netron-browser akıcı önbelleği** (`HttpCacheManager`) | Vanilla JS / web worker'lar / React dışı HTTP istemcileri |
+| **netron-browser akıcı önbellek** (`HttpCacheManager`) | Vanilla JS / web worker'lar / React dışı HTTP istemcileri |
 | **netron-react QueryCache** | React uygulamaları — `useQuery` tarafından kullanılır |
 
-Her ikisi de aynı TTL / stale-while-revalidate / etiket tabanlı geçersiz kılma semantiğini paylaşır. Birini seçin — çift önbellekleme yapmayın.
+Her ikisi de aynı TTL / bayatken yeniden doğrulama (stale-while-revalidate) / etiket geçersiz kılma semantiğini paylaşır. Birini seçin — çift önbellekleme yapmayın.
 
-> Akıcı önbellek, `peer.queryFluentInterface(...)` üzerinden edinilen bir serviste çağrı başına isteğe bağlıdır (`.cache(...)`). Temel `createClient()` / `HttpClient` yolu önbellekleme **yapmaz** — `http.caching` / `http.cacheTTL` seçenekleri şu anda etkisizdir.
+> Akıcı önbellek, `peer.queryFluentInterface(...)` aracılığıyla alınan bir servis üzerinde çağrı bazında isteğe bağlıdır (`.cache(...)`). Temel `createClient()` / `HttpClient` yolu önbellekleme **yapmaz** — `http.caching` / `http.cacheTTL` seçenekleri şu anda işlevsizdir.
 
 ## netron-react QueryCache {#netron-react-querycache}
 
@@ -40,19 +40,20 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 
 | Seçenek | Varsayılan | Anlamı |
 | ------- | ---------- | ------ |
-| `staleTime` | `0` | Veri N ms boyunca taze kalır; tazeyken abonelikte yeniden getirme yapılmaz |
-| `cacheTime` | `5 * 60_000` | Son abone ayrıldıktan N ms sonra önbellekten silinir |
-| `refetchOnMount` | `true` | Bu anahtara abone olan bir bileşen bağlandığında yeniden getirir |
-| `refetchOnWindowFocus` | `true` | Sekme yeniden odaklandığında yeniden getirir |
-| `refetchOnReconnect` | `true` | WS / ağ yeniden bağlandığında yeniden getirir |
-| `refetchInterval` | `false` | ms cinsinden periyodik yeniden getirme |
-| `enabled` | `true` | `false` olduğunda sorguyu atlar |
-| `placeholderData` | — | İlk getirmeden önceki başlangıç değeri |
-| `select` | — | Abonelik başına `data` değerini dönüştürür |
+| `staleTime` | `0` | Veri N ms boyunca taze kalır; tazeyken abonelikte yeniden getirme (refetch) yapılmaz |
+| `cacheTime` | `5 * 60_000` | Son abone ayrıldıktan (unmount) N ms sonra önbellekten düşürülür |
+| `refetchOnMount` | `true` | Bu anahtara abone olan bir bileşen bağlandığında (mount) yeniden getir |
+| `refetchOnWindowFocus` | `true` | Sekme yeniden odaklandığında yeniden getir |
+| `refetchOnReconnect` | `true` | WS / ağ yeniden bağlandığında yeniden getir |
+| `refetchInterval` | `false` | ms cinsinden periyodik yeniden getirme (işlemdeki anahtarları ve geçersiz/`> 2_147_483_647` ms değerlerini atlar) |
+| `refetchIntervalInBackground` | `false` | Sekme gizliyken (`document.hidden`) aralıklı yoklamaya devam et |
+| `enabled` | `true` | `false` olduğunda sorguyu atla |
+| `placeholderData` | — | İlk getirme öncesindeki başlangıç değeri |
+| `select` | — | Abonelik başına `data` değerini dönüştür |
 
 ### Önbellek anahtarı {#cache-key}
 
-`[service, method, args]` dizisinden üretilir:
+`[service, method, args]` öğelerinden oluşturulur:
 
 ```typescript
 // All these are the same cache key:
@@ -94,41 +95,80 @@ function CacheManager() {
 }
 ```
 
-TanStack tarzı filtre yöntemleri **istemci** üzerinde; düşük seviyeli okuma/yazma yöntemleri ise **QueryCache** (`client.getQueryCache()`) üzerinde yer alır:
+TanStack tarzı filtre yöntemleri **istemci (client)** üzerinde; düşük seviyeli okuma/yazma yöntemleri ise **QueryCache** (`client.getQueryCache()`) üzerinde yer alır:
 
 | Yöntem | Bulunduğu yer | Etkisi |
 | ------ | ------------- | ------ |
-| `getQueryCache().get(key)` | önbellek | Abone olmadan önbellekteki veriyi okur |
-| `getQueryCache().set(key, data)` | önbellek | Doğrudan önbelleğe yazar ve bu anahtar için devam eden okumaları geçersiz kılar |
-| `getQueryCache().setError(key, error)` | önbellek | Sorgu girdisine açık bir hata durumu kaydeder |
-| `invalidateQueries(filters)` | istemci | Önbellekteki değerleri görünür tutarken eşleşen normal ve sonsuz (infinite) sorguları bayat (stale) olarak işaretler; aktif aboneler yeniden getirir (sonsuz sorgular tutulan sayfaları sırayla yeniler ve birlikte işler) |
-| `removeQueries(filters)` | istemci | Önbellekten kaldırır |
-| `cancelQueries(filters)` | istemci | Filtreyle eşleşen devam eden sorguları iptal eder |
-| `prefetchQuery(key, fetcher)` | istemci | Render etmeden önbelleği ısıtır |
-| `clear()` | istemci | Her şeyi temizler |
+| `getQueryCache().get(key)` | önbellek | Abone olmadan önbellekteki veriyi oku |
+| `getQueryCache().set(key, data)` | önbellek | Doğrudan önbelleğe yaz ve bu anahtar için işlemdeki okumaları geçersiz kıl |
+| `getQueryCache().setError(key, error)` | önbellek | Sorgu girdisi üzerinde açık bir hata durumu kaydet |
+| `getQueryCache().getReadStats()` | önbellek | Toplu okuma kabul sayaçları (`active`, `queued`, `peak`, `peakQueued`, `started`, `joined`, `rejected`, `cancelled`, `retries`) — anahtar, kullanıcı veya yük (payload) içermez |
+| `invalidateQueries(filters)` | istemci | Önbellekteki değerleri görünür tutarak eşleşen normal ve sonsuz (infinite) sorguları bayat olarak işaretle; aktif aboneler yeniden getirir (sonsuz sorgular tutulan sayfaları sırayla yeniler ve birlikte işler) |
+| `removeQueries(filters)` | istemci | Önbellekten kaldır |
+| `cancelQueries(filters)` | istemci | Filtreyle eşleşen işlemdeki sorguları iptal et |
+| `prefetchQuery(key, (signal) => ..., opts?)` | istemci | Render etmeden önbelleği ısıt; kuyruk dolu olsa bile halihazırda bekleyen bir okumaya katılır, aksi takdirde kapasite dolduğunda önbellek durumu ayırmadan atlar |
+| `resetQueryScope()` | istemci | Sorgu kapsamı revizyonunu (`getQueryScopeRevision()`) artır, sorgu + mutasyon önbelleklerini temizle ve sağlayıcıları (provider) bilgilendir |
+| `clear()` | istemci | Her şeyi temizle |
 
-Doğrudan yazma işlemleri (`set`) ve geçersiz kılma işlemleri, devam eden okumaları geçersiz kılar ve iptal sinyali gönderir; böylece önceki bir isteğe ait geç gelen bir yanıt daha yeni durumu ezemez. Normal sorgular ve sonsuz sorgular ayrı önbellek girdileri tutar, ancak istemci filtre yöntemleri (`invalidateQueries`, `removeQueries`, `cancelQueries`) her ikisini de aynı `QueryFilters` ile eşleştirir.
+Doğrudan yazma (`set`) ve geçersiz kılma işlemleri, işlemdeki okumaların yerine geçer ve iptal sinyali gönderir; böylece önceki bir istekten geç gelen bir yanıt daha yeni durumun üzerine yazamaz. Normal sorgular ve sonsuz sorgular ayrı önbellek girdileri saklarken, istemci filtre yöntemleri (`invalidateQueries`, `removeQueries`, `cancelQueries`) her ikisini de aynı `QueryFilters` ile eşleştirir.
 
 ### Hesap ve izin sınırları {#account-and-permission-boundaries}
 
-Aktarım katmanı (transport) tüm belirteç yenileme işlemlerini tamamladıktan sonra nihai bir `401` veya `403` yanıtı, tam olarak o sorgu anahtarı için hem normal hem de sonsuz girdileri (tutulan sayfalar ve imleçler dahil) temizler ve `keepPreviousData` aracılığıyla gösterilen kopyaları kaldırır. Geçici bir kesinti son başarılı yanıtı görünür bırakabilirken, erişim bir kez reddedildikten sonra sonraki bir kesinti sonucu boş tutar.
+Aktarım katmanı (transport) herhangi bir belirteç yenilemesini tamamladıktan sonra gelen nihai bir `401` veya `403` yanıtı, o tam sorgu anahtarı için hem normal hem de sonsuz girdileri (tutulan sayfalar ve imleçler dahil) temizler ve `keepPreviousData` ile gösterilen herhangi bir kopyayı kaldırır. Geçici bir kesinti son başarılı yanıtı görünür bırakabilirken, erişim reddedildikten sonra meydana gelen bir kesinti sonucu boş tutar.
 
-Sunucu bir sonraki okumadan önce erişimin iptal edildiğine dair bir olay gönderdiğinde, etkilenen anahtarı hemen işaretleyin:
+Sunucu bir sonraki okumadan önce erişim iptali olayı gönderdiğinde, etkilenen anahtarı hemen işaretleyin:
 
 ```typescript
 const key = ['documents', workspaceId, documentId] as const;
 client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
 ```
 
-`setError`, geç gelen bir yanıtın önbelleği yeniden doldurmaması için bu anahtara ait bekleyen okumaları iptal eder ve gözlemciler (observers), sonraki bir başarılı okuma veya açık yazma işlemine kadar ret durumu önbellekteyken `initialData` ve `placeholderData` değerlerini yok sayar.
+`setError`, o anahtar için bekleyen okumaları iptal eder; böylece geç gelen bir yanıt anahtarı yeniden dolduramaz ve gözlemciler, sonraki başarılı bir okumaya veya açık bir yazma işlemine kadar ret önbellekte tutulurken `initialData` ve `placeholderData` değerlerini yok sayar.
 
-Mevcut bir aktarım katmanında kimlik doğrulama bilgilerini değiştirmek yine de `QueryCache`'i otomatik olarak bölümlemez. Kullanıcı değiştirildikten veya erişim iptal edildikten sonra bir hesaba ya da role ait önbellekteki okumaların görünmesini önlemek için:
+Omnitron 0.4.42'den itibaren `NetronReactClient`, yapılandırılmış `AuthenticationClient` örneğini `watchAuthScope` üzerinden otomatik olarak izler (istemcinin bellekte tutulmaması için `WeakRef` kullanarak) ve kimliği doğrulanmış kapsam (kullanıcı kimliği, oturum kimliği, roller, izinler, kapsamlar, belirteç türü/veren/hedef kitle, opak belirteçler veya boş olmayan bağlam meta verileri) her değiştiğinde sorgu ve mutasyon önbelleklerini sıfırlar. Aynı doğrulanmış kapsamı koruyan olağan belirteç yenilemeleri önbelleği bozulmadan korur.
 
-- Önbelleğe alınmış görünümler bir kimlik değişikliğini atlatabiliyorsa, sorgu anahtarına etkin hesabı veya izin kapsamını dahil edin.
-- Çalışma alanı veya yetkilendirme sınırları arasında `keepPreviousData` seçeneğini devre dışı bırakın.
-- Oturum kapatma veya hesap değiştirme sırasında `client.clear()` çağırın, yeni bir `NetronReactClient` oluşturun ya da `NetronProvider` / `MultiBackendProvider` bileşenini yeni bir React `key` değeriyle yeniden bağlayın.
+Uygulamanız kimlik doğrulama belirtecinin dışında bir yetkilendirme sınırını değiştirdiğinde (örneğin aktif bir çalışma alanı, kiracı veya organizasyon), aktarım bağlantılarını koparmadan önbellek kapsamını açıkça sıfırlayın:
 
-Önbelleğe alınmış bir değeri fonksiyonel olarak yamamak için okuyup ardından yazın:
+- Tek arka uçlu (single-backend) bir `NetronReactClient` üzerinde `client.resetQueryScope()` çağırın (`<NetronProvider>`, bağlam alt ağacını `getQueryScopeRevision()` ile anahtarlar; böylece aktarım sahipliği anahtarlı sınırın dışında kalırken gözlemciler temiz bir şekilde yeniden bağlanır).
+- `<MultiBackendProvider cacheScope={scopeRevision}>` bileşenine opak bir `cacheScope` prop'u (bir kiracı/organizasyon/izin revizyonu; asla bir belirteç değil) geçirin.
+- Yetkilendirme sınırlarını aşarken sorgu anahtarına aktif çalışma alanını veya kiracıyı dahil edin ve `keepPreviousData` seçeneğini devre dışı bırakın.
+
+### Sınırlandırılmış paylaşımlı okumalar ve iptal {#bounded-shared-reads-and-cancellation}
+
+Her `QueryCache`, sorgu anahtarı birleştirmeden (coalescing) sonra ve RPC gönderiminden önce önbellek başına bir `QueryScheduler` uygular. Sınırları `NetronReactClient` (`cache: { maxConcurrent, maxQueued }`) veya `<MultiBackendProvider cacheOptions={{ maxConcurrent, maxQueued }}>` üzerinden yapılandırın:
+
+```typescript
+import {
+  NetronReactClient,
+  QueryCapacityError,
+  type QueryLimits,
+} from '@omnitron-dev/netron-react';
+
+const limits: QueryLimits = {
+  maxConcurrent: 16, // default 16 (safe integer >= 1)
+  maxQueued: 256,    // default 256 (safe integer >= 0; 0 rejects immediately when busy)
+};
+
+const client = new NetronReactClient({
+  url: 'https://api.example.com',
+  transport: 'http',
+  cache: limits,
+});
+
+try {
+  // Inspect aggregate admission counters without exposing keys or user data:
+  const stats = client.getQueryCache().getReadStats();
+  console.log(stats.active, stats.queued, stats.joined, stats.rejected);
+} catch (error) {
+  if (error instanceof QueryCapacityError) {
+    // `retryable === false` — distinct reads exceeded maxConcurrent + maxQueued
+  }
+}
+```
+
+Geçersiz sınırlar `RangeError` fırlatır. FIFO kuyruğunun ötesindeki ayrı okumalar `QueryCapacityError` (`retryable === false`) ile reddedilirken, yeniden denemeler aynı kabul yuvasını korur. `QueryCache` ayrıca aktif etkin okuyucuları pasif dinleyicilerden ayrı olarak takip eder: son etkin gözlemci ayrıldığında (unmount) veya devre dışı kaldığında, tutulmayan bir arka plan okuması bir mikro görev (microtask) sonrasında iptal edilir (React StrictMode ve kardeş yeniden abonelikleri koruyarak). Açık `refetch()`, `prefetchQuery()` ve `suspense: true` getirmeleri ayrılma (unmount) boyunca tutulmaya devam eder.
+
+Önbellekteki bir değeri işlevsel olarak yamamak için okuyup yazın (read-then-set):
 
 ```tsx
 const prev = cache.get(['users', 'getUser', 'u_42']);
@@ -137,7 +177,7 @@ cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
 
 ### Filtre kalıpları {#filter-patterns}
 
-İstemcinin filtre yöntemleri bir `QueryFilters` nesnesi alır — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` varsayılan olarak önek (prefix) eşleşmesi yapar; tam eşleşme için `exact: true` ekleyin.
+İstemcinin filtre yöntemleri bir `QueryFilters` nesnesi alır — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. `queryKey` varsayılan olarak önek (prefix) eşleştirmesi yapar; tam eşleşme için `exact: true` ekleyin.
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -146,9 +186,9 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-Fonksiyonel `predicate` biçimi; yaşa, duruma veya herhangi bir özel koşula göre geçersiz kılma yapmanızı sağlar.
+İşlevsel `predicate` biçimi; yaşa, duruma veya herhangi bir özel koşula göre geçersiz kılmanıza olanak tanır.
 
-## Stale-while-revalidate {#stale-while-revalidate}
+## Bayatken yeniden doğrulama (Stale-while-revalidate) {#stale-while-revalidate}
 
 ```tsx
 users.getUser.useQuery([userId], {
@@ -157,7 +197,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-Bileşen bağlandığındaki akış:
+Bileşen bağlandığındaki (mount) akış:
 
 ```mermaid
 flowchart LR
@@ -169,9 +209,9 @@ flowchart LR
   Revalidate --> UpdateCache[on success: cache update + re-render]
 ```
 
-Sonuç nesnesinde `isStale` dışa aktarılır — bileşenler stale-while-revalidate çalışırken ince bir "yenileniyor" göstergesi gösterebilir.
+`isStale` sonuç içinde dışa aktarılır — bileşenler, bayatken yeniden doğrulama çalışırken zarif bir "yenileniyor" göstergesi gösterebilir.
 
-## İyimser güncellemeler {#optimistic-updates}
+## İyimser güncellemeler (Optimistic updates) {#optimistic-updates}
 
 ```tsx
 const updateProfile = users.updateProfile.useMutation({
@@ -205,11 +245,11 @@ const updateProfile = users.updateProfile.useMutation({
 ```
 
 Kalıp:
-1. Devam eden getirmelerle yarış durumunu önlemek için **iptal edin (Cancel)**.
+1. İşlemdeki getirmelerle yarış durumunu önlemek için **iptal edin (Cancel)**.
 2. Geri alma için **anlık görüntü alın (Snapshot)**.
-3. Anında arayüz geri bildirimi için **iyimser yazma yapın (Optimistic write)**.
+3. Anında arayüz geri bildirimi için **iyimser yazma (Optimistic write)** yapın.
 4. **Hata durumunda geri alın (Rollback on error)** — anlık görüntüyü geri yükleyin.
-5. **Tamamlandığında geçersiz kılın (Invalidate on settled)** — sunucu gerçeğiyle yeniden senkronize olun.
+5. **Tamamlandığında geçersiz kılın (Invalidate on settled)** — sunucu gerçekliğiyle yeniden senkronize edin.
 
 ## Etiket tabanlı geçersiz kılma {#tag-based-invalidation}
 
@@ -243,14 +283,14 @@ cache.invalidate(['tier:pro']);
 
 Etiketler isteğe bağlı dizelerdir — tipik kalıplar:
 
-- `user:<id>` — tek bir kullanıcının sorgularını geçersiz kılar
-- `tenant:<id>` — tek bir kiracının (tenant) sorgularını geçersiz kılar
-- `entity:<type>` — tek bir koleksiyonu geçersiz kılar
-- `feature:<flag>` — bir özellik bayrağı değiştiğinde geçersiz kılar
+- `user:<id>` — tek bir kullanıcının sorgularını geçersiz kıl
+- `tenant:<id>` — tek bir kiracının sorgularını geçersiz kıl
+- `entity:<type>` — tek bir koleksiyonu geçersiz kıl
+- `feature:<flag>` — bir özellik bayrağı değiştiğinde geçersiz kıl
 
-Tek bir önbellek girdisi birden fazla etiket taşıyabilir; bunlardan herhangi birini geçersiz kılmak girdiyi siler. `cache.invalidate()` ayrıca kalıp tabanlı geçersiz kılma için bir anahtar `RegExp` ifadesi veya `'prefix*'` dizesi de kabul eder.
+Tek bir önbellek girdisi birden fazla etiket taşıyabilir; herhangi birinin geçersiz kılınması girdiyi düşürür. `cache.invalidate()`, kalıp tabanlı geçersiz kılma için bir anahtar `RegExp` ifadesi veya `'prefix*'` dizesi de kabul eder.
 
-## Ön yükleme {#prefetching}
+## Önceden getirme (Prefetching) {#prefetching}
 
 ```tsx
 import { useNetronClient, useService } from '@omnitron-dev/netron-react';
@@ -264,7 +304,7 @@ function ProjectLink({ id }: { id: string }) {
       onMouseEnter={() => {
         client.prefetchQuery(
           ['projects', 'getProject', id],
-          () => projects.getProject.call(id),
+          (signal) => client.invoke('projects', 'getProject', [id], { signal }),
         );
       }}
     >
@@ -274,11 +314,11 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-Kullanıcı bir bağlantının üzerine geldiğinde hedefin verilerini önceden getirerek gidilecek sayfanın anında render edilmesini sağlayın.
+Kullanıcı bir bağlantının üzerine geldiğinde hedefin verisini önceden getirin; böylece gidilen sayfa anında render edilir. `fetcher` bir `AbortSignal` alır; `prefetchQuery`, okuma kuyruğu dolu olsa bile aynı anahtar için halihazırda bekleyen bir okumaya katılır ve kapasite dolduğunda önbellek durumu ayırmadan atlar (`getReadStats().rejected` değerini artırarak).
 
 ## Önbellek istatistikleri {#cache-stats}
 
-Akıcı `HttpCacheManager` isabet/iskalama (hit/miss) istatistiklerini sunar:
+Akıcı `HttpCacheManager` isabet/ıskalama (hit/miss) istatistiklerini dışa aktarır:
 
 ```typescript
 const stats = cache.getStats();
@@ -286,34 +326,34 @@ const stats = cache.getStats();
 //   { entries, hits, misses, hitRate, sizeBytes, activeRevalidations }
 ```
 
-Geliştirici araçlarında veya bir metrik panosunda görüntüleyin.
+Geliştirici araçlarında (devtools) veya bir metrik panosunda sergileyin.
 
 ## React Query uyumluluğu {#react-query-parity}
 
-netron-react'in QueryCache API'si üst düzeyde bilinçli olarak TanStack Query ile uyumludur — React Query kullandıysanız zihinsel model doğrudan aktarılır. Farklar şunlardır:
+netron-react'ın QueryCache API'si yüksek seviyede kasıtlı olarak TanStack Query ile uyumludur — React Query kullandıysanız zihinsel model doğrudan taşınır. Farklılıklar:
 
 - Önbellek anahtarı serbest biçimli değil `[service, method, args]` şeklindedir.
-- Ham `fetch` yerine netron-browser tarafından desteklenir.
-- `useService` / `useQuery` hook'ları üzerinden abone olur; aynı biçime sahiptir.
+- Ham `fetch` yerine netron-browser ile desteklenir.
+- `useService` / `useQuery` hook'ları üzerinden abone olunur; aynı yapıdadır.
 
-## En iyi uygulamalar {#best-practices}
+## En iyi pratikler {#best-practices}
 
-- Çoğu okuma sorgusu için **`staleTime` ≥ 30 sn** kullanın — gereksiz yeniden getirmeleri önler.
-- Panolar ve yönetim arayüzleri için **`refetchOnWindowFocus: true`** kullanın — sekmeye dönüldükten sonra veriyi taze tutar.
-- Hızlı geri bildirim gerektiren mutasyonlar için **iyimser güncellemeler** kullanın — ancak sunucu gerçeğiyle yakınsamak için tamamlandığında her zaman geçersiz kılın.
-- Mutasyonlardan sonra **anlamlı en geniş anahtarla geçersiz kılın** — bir kullanıcı oluşturduktan sonra `['users']` anahtarını geçersiz kılmak `list` + `count` + `getUser` çağrılarını da kapsar.
+- Çoğu okuma sorgusu için **`staleTime` ≥ 30 s** — gereksiz yeniden getirmeleri önler.
+- Panolar ve yönetici yüzeyleri için **`refetchOnWindowFocus: true`** — sekmeye geri dönüldüğünde verileri güncel tutar.
+- Hızlı geri bildirim veren mutasyonlar için **iyimser güncellemeler** — ancak sunucu gerçekliğiyle birleşmek için tamamlandığında her zaman geçersiz kılın.
+- Mutasyonlardan sonra **mümkün olan en geniş anlamlı anahtarla geçersiz kılın** — bir kullanıcı oluşturduktan sonra `['users']` anahtarını geçersiz kılmak `list` + `count` + `getUser` çağrılarını kapsar.
 - **React dışı istemciler için etiketleri kullanın** — anahtar kalıplarına göre akıl yürütmesi daha kolaydır.
-- **Değişiklik yapan çağrıları önbelleğe almayın.** `delete` / `update` çağrıları hiçbir zaman önbellekten okumamalıdır.
+- **Mutasyon çağrılarını önbelleğe almayın.** `delete` / `update` asla önbellekten okumamalıdır.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Kaçınılması gereken pratikler {#anti-patterns}
 
-- **Her yerde `staleTime: 0`.** Önbelleklemenin amacını boşa çıkarır; her bağlanmada yeniden getirir.
+- **Her yerde `staleTime: 0`.** Önbelleklemenin amacını boşa çıkarır; her bağlanmada (mount) yeniden getirir.
 - **`cacheTime: Infinity`.** Önbellek sınırsız büyür; sayfa yenilendikten sonraki ilk çağrı zaten soğuktur.
-- **Birden fazla bileşenden manuel önbellek yazmaları.** Geçersiz kılma kullanın; manuel yazmalar zamanla tutarsızlaşır.
+- **Birden fazla bileşenden manuel önbellek yazmaları.** Geçersiz kılmayı kullanın; manuel yazmalar zamanla tutarsızlaşır.
 - **Sayfaya duyarlı anahtarlar olmadan sayfalanmış listeleri önbelleğe alma.** `[users, list, {page: 1}]` ve `[users, list, {page: 2}]` ayrı anahtarlar olmalıdır.
 - **Her tuş vuruşundan sonra geçersiz kılma.** Debounce uygulayın veya `onBlur` olayına taşıyın.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Tarayıcı istemcisi](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — akıcı `HttpCacheManager` / `.cache()`
 - [netron-react](./react.md) — `useQuery` / `useMutation`

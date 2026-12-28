@@ -6,14 +6,14 @@ title: "Sağlayıcılar"
 description: "Nexus'un anladığı sağlayıcı türleri ve bunları oluşturan yardımcı fonksiyonlar."
 locale: "tr"
 canonicalId: "titan/di/providers"
-canonicalSha256: "7f1a3f6a4d0efb5d"
+canonicalSha256: "f5ed3b8f9485830b"
 ---
 
 # Sağlayıcılar {#providers}
 
-Bir sağlayıcı (provider), container'a bir token için değerin *nasıl* üretileceğini söyler.
-Nexus dört temel yapı ile birlikte asenkron / koşullu / çoklu (multi)
-varyantlar — ve bunları üreten yardımcı fonksiyonlar sunar.
+Sağlayıcı (provider), kapsayıcıya (container) bir belirteç (token) için değerin *nasıl* üretileceğini söyler.
+Nexus, dört temel biçimin yanı sıra asenkron / koşullu / çoklu varyantları
+ve bunları üreten yardımcı fonksiyonları sunar.
 
 ```typescript
 import {
@@ -32,8 +32,8 @@ import {
 
 ## 1. ClassProvider — `useClass` {#1-classprovider--useclass}
 
-Varsayılan türdür. Container, önce constructor bağımlılıklarını çözümleyerek
-sınıf üzerinde `new` çağrısı yapar.
+Varsayılan biçimdir. Kapsayıcı, önce yapıcı (constructor)
+bağımlılıklarını çözümleyerek sınıf üzerinde `new` çağrısı yapar.
 
 ```typescript
 container.register(LOGGER, {
@@ -44,9 +44,9 @@ container.register(LOGGER, {
 });
 ```
 
-Bir `ClassProvider` ayrıca `condition` (bir bağlam yüklemi) ve `fallback`
-(koşul başarısız olduğunda kullanılacak sağlayıcı) alanlarını da kabul eder. `async` ve
-`timeout`/`retry` seçenekleri `ClassProvider`'a değil, `FactoryProvider`'a aittir.
+Bir `ClassProvider` ayrıca `condition` (bir bağlam doğrulama fonksiyonu) ve
+`fallback` (koşul sağlanmadığında kullanılacak bir sağlayıcı) alanlarını da kabul eder. `async` ve
+`timeout`/`retry` özellikleri `ClassProvider`'a değil, `FactoryProvider`'a aittir.
 
 Titan'da `@Module({ providers: [ConsoleLogger] })` ifadesi buna
 dönüşür. Yalın sınıf biçimi bir kısayoldur:
@@ -55,31 +55,31 @@ dönüşür. Yalın sınıf biçimi bir kısayoldur:
 @Module({ providers: [ConsoleLogger] })   // same as { useClass: ConsoleLogger }
 ```
 
-Ne zaman kullanılır: Değer sizin kontrolünüzde olan bir sınıfsa ve container
-bunu oluşturabiliyorsa.
+Ne zaman kullanılır: değer sizin kontrolünüzdeki bir sınıfsa ve kapsayıcı
+bunu örnekleyebiliyorsa.
 
 ## 2. ValueProvider — `useValue` {#2-valueprovider--usevalue}
 
-Önceden oluşturulmuş bir değerdir. Container her seferinde aynı değeri döndürür.
+Önceden oluşturulmuş bir değerdir. Kapsayıcı her seferinde aynı değeri döndürür.
 
 ```typescript
 container.register(API_KEY, { useValue: 'sk_live_…' });
 container.register(CONFIG,  { useValue: { tier: 'redis-lru', max: 10_000 } });
 ```
 
-Ya da yardımcı fonksiyon aracılığıyla — yardımcıların token'ı alıp `register`
-içine spread edilmeye hazır bir `[token, provider]` demeti (tuple) döndürdüğüne dikkat edin:
+Veya yardımcı fonksiyon aracılığıyla — yardımcıların belirteci aldığını ve
+`register` içine yayılmaya (spread) hazır bir `[token, provider]` demeti döndürdüğünü unutmayın:
 
 ```typescript
 const [token, provider] = createValueProvider(API_KEY, 'sk_live_…');
 container.register(token, provider);
 ```
 
-Ne zaman kullanılır: Değer bir veri, harici bir nesne veya bir sabit ise.
+Ne zaman kullanılır: değer bir veri, harici bir nesne veya bir sabitse.
 
 ## 3. FactoryProvider — `useFactory` {#3-factoryprovider--usefactory}
 
-Değeri üretmek için (kapsam başına) bir kez çağrılan bir fonksiyondur. Factory,
+Değeri üretmek için (kapsam başına) bir kez çağrılan bir fonksiyondur. Fabrika,
 kendi bağımlılıklarını `inject` üzerinden bildirebilir.
 
 ```typescript
@@ -95,8 +95,8 @@ container.register(DB_POOL, {
 });
 ```
 
-Factory bir Promise döndürebilir; bunu `async: true` ile bildirin veya çağıran
-tarafta `resolveAsync` kullanın:
+Fabrika bir Promise döndürebilir; `async: true` ile bildirin veya
+çağıran tarafta `resolveAsync` kullanın:
 
 ```typescript
 container.register(REDIS_CLIENT, {
@@ -113,13 +113,13 @@ container.register(REDIS_CLIENT, {
 const redis = await container.resolveAsync(REDIS_CLIENT);
 ```
 
-Ne zaman kullanılır: Değer asenkron kurulum, karmaşık oluşturma
+Ne zaman kullanılır: değer asenkron kurulum, karmaşık oluşturma
 mantığı veya çalışma zamanı kararı gerektiriyorsa.
 
 ## 4. TokenProvider — `useToken` {#4-tokenprovider--usetoken}
 
-Bir token'ı başka bir token'a takma ad (alias) olarak bağlar. Takma ad çözümlendiğinde,
-diğer token'ın çözümlendiği değer döndürülür.
+Bir belirteci başka bir belirtece takma ad olarak bağlar. Takma adı çözümlemek,
+diğer belirtecin çözümlendiği değeri döndürür.
 
 ```typescript
 container.register(LOGGER, {
@@ -132,27 +132,29 @@ container.register(AUDIT_LOGGER, {
 });
 ```
 
-Ne zaman kullanılır: İki token'ın aynı nesneye işaret etmesini istediğinizde —
-hangi implementasyonun kullanılacağını belirleyen feature flag'ler, soyutlama sarmalayıcıları (wrapper),
-iki arayüz arasında kademeli geçiş gibi durumlarda.
+Ne zaman kullanılır: iki belirtecin aynı nesneye işaret etmesini istediğinizde —
+hangi gerçeklemenin kullanılacağını belirleyen özellik bayrakları, soyutlama sarmalayıcıları,
+iki arayüz arasında kademeli geçiş durumlarında.
 
 ## 5. MultiProvider — `multi: true` (veya `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
 
-Birden fazla sağlayıcı aynı multi-token'a kaydolur. Çözümleme işlemi
-bir dizi (array) döndürür.
+Birden fazla sağlayıcı aynı çoklu belirtece (multi-token) kayıt olur. Bunların tümünü bir dizi olarak
+çözümlemek için `resolveAll` (veya bir yapıcı içinde `@omnitron-dev/titan/decorators` paketinden `@InjectAll`)
+kullanın (`container.resolve(VALIDATORS)` yalnızca **ilk** kayıtlı sağlayıcıyı döndürür ve
+hiçbiri kayıtlı değilse `DependencyNotFoundError` hatası fırlatır):
 
 ```typescript
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
 const VALIDATORS = createMultiToken<IValidator>('Validators');
 
-container.register(VALIDATORS, { useClass: EmailValidator, multi: true });
-container.register(VALIDATORS, { useClass: PasswordValidator, multi: true });
+container.register(VALIDATORS, { useClass: EmailValidator }, { multi: true });
+container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true });
 
-const validators = container.resolve(VALIDATORS);  // IValidator[]
+const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Tam örüntü için [Çoklu enjeksiyon](./multi-injection.md) sayfasına bakın.
+Tam örüntü için [Çoklu enjeksiyon](./multi-injection.md) belgesine bakın.
 
 ## Koşullu sağlayıcılar — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
 
@@ -171,50 +173,51 @@ const [token, provider] = createConditionalProvider(
 container.register(token, provider);
 ```
 
-`condition` yüklemi çözümleme zamanında `ResolutionContext`'e karşı çalışır;
-false döndürürse `fallback` sağlayıcısı kullanılır. (`condition` ve `fallback`
-her sağlayıcı yapısında birinci sınıf alanlardır — bkz. `types.ts`.)
+`condition` doğrulama fonksiyonu, çözümleme zamanında `ResolutionContext`
+üzerinde çalışır; `false` döndürürse `fallback` sağlayıcısı kullanılır.
+(`condition` ve `fallback`, her sağlayıcı biçiminde birinci sınıf alanlardır —
+`types.ts` dosyasına bakın.)
 
 ## Sağlayıcı seçenekleri özeti {#provider-options-summary}
 
 | Seçenek      | Varsayılan           | Etki                                                        |
 | ------------ | -------------------- | ----------------------------------------------------------- |
 | `scope`      | `Scope.Singleton`    | Yaşam süresi — bkz. [Kapsamlar](./scopes.md)                |
-| `inject`     | `[]`                 | `useFactory` argümanları veya constructor parametreleri için token'lar |
-| `multi`      | `false`              | Çoklu enjeksiyon — token başına birden fazla sağlayıcı      |
+| `inject`     | `[]`                 | `useFactory` argümanları veya yapıcı parametreleri için belirteçler |
+| `multi`      | `false`              | Çoklu enjeksiyon — belirteç başına birden fazla sağlayıcı   |
 | `async`      | `false`              | Yalnızca `FactoryProvider` — sağlayıcı bir Promise üretir   |
-| `condition`  | —                    | Bağlam yüklemi; false olduğunda `fallback` değerine döner   |
-| `fallback`   | —                    | `condition` false döndürdüğünde kullanılan sağlayıcı        |
+| `condition`  | —                    | Bağlam doğrulama fonksiyonu; `false` olduğunda `fallback` değerine geçer |
+| `fallback`   | —                    | `condition` `false` döndürdüğünde kullanılan sağlayıcı      |
 
-## Sağlayıcı doğrulama fonksiyonları {#provider-predicates}
+## Sağlayıcı doğrulayıcıları {#provider-predicates}
 
 İç gözlem (introspection) için yardımcı doğrulama fonksiyonları:
 
 | Fonksiyon                      | Neyi kontrol eder                           |
 | ------------------------------ | ------------------------------------------- |
-| `isConstructor(value)`         | Değer bir sınıf constructor'ı mı?           |
-| `isAsyncProvider(provider)`    | Sağlayıcı bir Promise üretiyor mu?          |
+| `isConstructor(value)`         | Değer bir sınıf yapıcısı mı?                |
+| `isAsyncProvider(provider)`    | Sağlayıcı bir Promise mi üretiyor?          |
 | `isMultiProvider(provider)`    | `multi: true` olarak mı kayıtlı?            |
-| `hasScope(provider)`           | Sağlayıcının açık bir kapsamı var mı?       |
+| `hasScope(provider, scope)`    | `provider` belirtilen `Scope` değerini (`provider.scope === scope`) bildiriyor mu? |
 
 ## Sağlayıcı türleri arasında seçim yapma {#choosing-between-provider-types}
 
-| Elinizde şu varsa …                                          | Şunu kullanın                    |
-| ------------------------------------------------------------ | -------------------------------- |
-| Doğrudan `new` ile örneklendirebileceğiniz bir sınıf         | `useClass`                       |
-| Önceden oluşturulmuş bir nesne, değişmez değer (literal) veya sabit | `useValue`                 |
-| Değeri üreten bir fonksiyon (senkron veya asenkron)          | `useFactory`                     |
-| Başka bir token'ı yansıtması gereken bir token               | `useToken`                       |
-| Tek bir tüketiciye birden fazla bağımsız katkı              | `multi: true`                    |
-| Bağlama / yapılandırmaya dayalı koşullu seçim                | `createConditionalProvider`      |
+| Elinizde … varsa                                                 | Kullanın                         |
+| ---------------------------------------------------------------- | -------------------------------- |
+| Doğrudan `new` ile örnekleyebileceğiniz bir sınıf                | `useClass`                       |
+| Önceden oluşturulmuş bir nesne, değişmez değer (literal) veya sabit | `useValue`                       |
+| Değeri üreten bir fonksiyon (senkron veya asenkron)              | `useFactory`                     |
+| Başka bir belirteci yansıtması gereken bir belirteç              | `useToken`                       |
+| Tek bir tüketiciye birden fazla bağımsız katkı                   | `multi: true`                    |
+| Bağlama / yapılandırmaya dayalı koşul                            | `createConditionalProvider`      |
 
-## Anti-kalıplar {#anti-patterns}
+## Anti-örüntüler {#anti-patterns}
 
-- **Basit oluşturma işlemleri için `useFactory`.** Factory yalnızca
-  `() => new MyClass()` şeklindeyse `useClass` kullanın.
-- **Değiştirilebilir paylaşılan durum için `useValue`.** Bir `useValue` sağlayıcısı
-  her seferinde *aynı referansı* verir. Tüketiciler bunu değiştirirse
-  durum global hale gelir. Değiştirilebilir durumu bir sınıf içine sarın.
-- **Sıcak yollarda (hot paths) asenkron sağlayıcılar.** Asenkron çözümleme her
-  çağrıda (kapsam başına) bir Promise bekler. Erken asenkron kurulumu
-  `onStart` yaşam döngüsü kancalarında (lifecycle hooks) yapmayı tercih edin.
+- **Önemsiz örneklemeler için `useFactory` kullanmak.** Fabrika yalnızca
+  `() => new MyClass()` ise `useClass` kullanın.
+- **Değiştirilebilir paylaşılan durum için `useValue` kullanmak.** Bir `useValue`
+  sağlayıcısı her seferinde *aynı referansı* verir. Tüketiciler bunu değiştirirse
+  durum küresel hale gelir. Değiştirilebilir durumu bir sınıf içine sarın.
+- **Sıcak yollarda (hot paths) asenkron sağlayıcılar kullanmak.** Asenkron çözümleme her çağrıda
+  (kapsam başına) bir Promise bekler. Yaşam döngüsü kancalarında (`onStart`)
+  önceden asenkron kurulum yapmayı tercih edin.

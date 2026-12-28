@@ -127,22 +127,27 @@ pool is meant to prevent.
 
 ## Mixing scopes — the "narrower-into-wider" rule {#mixing-scopes--the-narrower-into-wider-rule}
 
-A wider-scoped provider **must not** depend on a narrower-scoped
-one. This is a `ScopeMismatchError`:
+A wider-scoped provider **should not** depend on a narrower-scoped
+one (for example, a singleton injecting a request-scoped object):
 
 ```typescript
 @Service({ name: 'users' })                 // Singleton (wider)
 class UsersService {
-  constructor(private ctx: RequestContext) {}   // Request (narrower) — invalid
+  constructor(private ctx: RequestContext) {}   // Request (narrower) — avoid
 }
 ```
 
 Why: a singleton lives for the whole app. If it captures a
-request-scoped object, that object outlives its scope. Subsequent
+request-scoped object, that object outlives its scope and subsequent
 requests see stale data.
 
+> **Enforcement note:** Although `ScopeMismatchError` is exported from
+> `@omnitron-dev/titan/nexus`, the container does **not** currently detect or
+> throw it at runtime when a singleton depends on a request-scoped provider.
+> Enforce this boundary by code review and tests.
+
 The fix: inject a *factory* that resolves the narrower scope on
-demand, or use `Lazy` (see [Tokens](./tokens.md)).
+demand, or use `@Lazy` (see [Tokens](./tokens.md)).
 
 ## Lifetime by scope {#lifetime-by-scope}
 

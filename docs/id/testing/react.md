@@ -6,21 +6,21 @@ title: "Pengujian React"
 description: "Menguji komponen React yang memanggil Netron — pola TestNetronProvider."
 locale: "id"
 canonicalId: "testing/react"
-canonicalSha256: "b7dbce9c0111b038"
+canonicalSha256: "4ed7376f317035a1"
 ---
 
 # Pengujian React {#react-testing}
 
-Komponen yang dibangun di atas `netron-react` memerlukan mock RPC; komponen Prism memerlukan `<PrismProvider>`. Halaman ini membahas keduanya dengan pola yang dapat diskalakan.
+Komponen yang dibangun di atas `netron-react` membutuhkan mock RPC; komponen Prism membutuhkan `<PrismProvider>`. Halaman ini membahas keduanya dengan pola yang mudah diskalakan.
 
 ## TestNetronProvider + multi-backend {#testnetronprovider--multi-backend}
 
-| Provider | Kapan digunakan |
-| -------- | --------------- |
+| Provider | Kapan |
+| -------- | ----- |
 | **`TestNetronProvider`** (dari `@omnitron-dev/netron-react/test`) | Pengujian single-backend |
-| **`MultiBackendProvider`** (dari `@omnitron-dev/netron-react`, diberi klien mock) | Pengujian multi-backend |
+| **`MultiBackendProvider`** (dari `@omnitron-dev/netron-react`, diberi mock client) | Pengujian multi-backend |
 
-`TestNetronProvider` membangun pengganti `NetronReactClient` (melalui `createTestClient`) yang mencegat panggilan RPC dan mengembalikan data yang telah disiapkan dari `mocks`-nya.
+`TestNetronProvider` membangun pengganti `NetronReactClient` (melalui `createTestClient`) yang mencegat panggilan RPC dan mengembalikan data yang telah disiapkan dari `mocks` miliknya.
 
 ## Mock single-backend {#single-backend-mock}
 
@@ -51,10 +51,10 @@ describe('UserCard', () => {
 
 Dua bagian:
 
-- **`testConfig.mocks`** — array dari entri `MockResponse` (`{ service, method, response?, error?, delay? }`). Metode `invoke` milik klien uji mencocokkan pada `service.method` dan mengembalikan `response` yang telah disiapkan (atau melempar `error`).
-- **`<TestNetronProvider testConfig={{ mocks }}>`** — membungkus komponen Anda dengan `NetronProvider` yang didukung oleh klien uji.
+- **`testConfig.mocks`** — array berisi entri `MockResponse` (`{ service, method, response?, error?, delay? }`). Metode `invoke` pada test client mencocokkan berdasarkan `service.method` dan mengembalikan `response` yang telah disiapkan (atau melempar `error`).
+- **`<TestNetronProvider testConfig={{ mocks }}>`** — membungkus komponen Anda dengan `NetronProvider` yang didukung oleh test client.
 
-Untuk bercabang berdasarkan argumen panggilan, buat objek layanan dengan **`createMockService<T>(implementations)`** (metode asinkron, subset apa pun dari antarmuka tersebut) dan suntikkan sebagai layanan klien.
+Untuk membuat percabangan berdasarkan argumen panggilan, bangun objek layanan dengan **`createMockService<T>(implementations)`** (metode asinkron, subset mana pun dari antarmuka tersebut) dan suntikkan sebagai layanan client.
 
 ## Mock multi-backend {#multi-backend-mock}
 
@@ -68,11 +68,11 @@ render(
 );
 ```
 
-Menggunakan `<MultiBackendProvider>` produksi secara langsung — berikan klien multi-backend mock yang memenuhi kontrak perutean yang sama.
+Menggunakan `<MultiBackendProvider>` produksi secara langsung — sediakan mock client multi-backend yang memenuhi kontrak perutean yang sama.
 
 ## Dengan komponen Prism {#with-prism-components}
 
-Komponen Prism memerlukan `<PrismProvider>` untuk tema + host snackbar. Bungkus sekali di batas pengujian:
+Komponen Prism membutuhkan `<PrismProvider>` untuk tema + host snackbar. Bungkus satu kali di batas pengujian:
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -177,7 +177,7 @@ it('calls invite on submit', async () => {
 
 ## Langganan {#subscriptions}
 
-Untuk RPC streaming yang dikonsumsi oleh `useSubscription`, buat layanan yang metodenya mengembalikan async iterable dengan `createMockService`, lalu suntikkan sebagai layanan klien:
+Untuk RPC streaming yang dikonsumsi oleh `useSubscription`, bangun layanan yang metodenya mengembalikan async iterable menggunakan `createMockService`, lalu suntikkan sebagai layanan client:
 
 ```tsx
 import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
@@ -205,11 +205,11 @@ it('updates on stream events', async () => {
 });
 ```
 
-Generator menghasilkan setiap item secara berurutan — komponen yang menggunakan `useSubscription` melihatnya saat item tiba.
+Generator menghasilkan setiap item secara berurutan — komponen yang menggunakan `useSubscription` melihatnya segera saat tiba.
 
 ## Suspense + error boundary {#suspense--error-boundary}
 
-Suspense adalah opsi `suspense: true` pada `useQuery` (tidak ada hook `useSuspenseQuery` terpisah) — opsi ini melempar fetch yang sedang berlangsung ke `<Suspense>` terdekat dan meneruskan error ke error boundary terdekat:
+Suspense adalah opsi `suspense: true` pada `useQuery` (tidak ada hook `useSuspenseQuery` terpisah) — opsi ini melempar fetch yang sedang berjalan ke `<Suspense>` terdekat dan mengeskalasi error ke error boundary terdekat:
 
 ```tsx
 it('catches render error via boundary', async () => {
@@ -232,7 +232,7 @@ it('catches render error via boundary', async () => {
 });
 ```
 
-Pengujian Suspense + error boundary memverifikasi jalur "degradasi yang baik" (*graceful degradation*) yang dibutuhkan oleh lingkungan produksi.
+Pengujian Suspense + error boundary memverifikasi jalur "graceful degradation" yang dibutuhkan di produksi.
 
 ## Kontrol cache {#cache-control}
 
@@ -242,7 +242,7 @@ import { NetronProvider } from '@omnitron-dev/netron-react';
 
 const client = createTestClient({
   mocks:  [{ service: 'users', method: 'getUser', response: user }],
-  config: { cache: { staleTime: 0, cacheTime: 0 } },   // disable cache
+  config: { defaults: { staleTime: 0, cacheTime: 0 } },   // disable cache via `defaults`
 });
 
 render(
@@ -252,7 +252,16 @@ render(
 );
 ```
 
-Dengan `staleTime: 0`, setiap mount melakukan refetch — berguna untuk menguji asersi "diambil N kali" tanpa kejutan cache.
+Dengan `defaults.staleTime: 0`, setiap mount melakukan refetch — berguna untuk menegaskan "di-fetch sebanyak N kali" tanpa kejutan cache.
+
+## Ekspor `@omnitron-dev/netron-react/test` tambahan {#additional-test-exports}
+
+Selain `TestNetronProvider`, `createTestClient`, dan `createMockService`, subpath `/test` juga mengekspor:
+
+- `createWrapper(client?, testConfig?)` — mengembalikan wrapper `renderHook` di sekitar `TestNetronProvider`.
+- `createQueryKey(service, method, ...args)` — membangun query key yang ternormalisasi untuk asersi cache.
+- `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — asersi status hasil query.
+- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — helper timer ringan (catatan: `waitForQuery` adalah jeda tetap alih-alih loop polling, dan `advanceTimersAndFlush` / `nextTick` menunggu `setTimeout(resolve, 0)`, sehingga lebih disarankan menggunakan `waitFor` dari Testing Library dan `vi.advanceTimersByTimeAsync(ms)` dari Vitest saat `vi.useFakeTimers()` aktif).
 
 ## Pola pengujian formulir {#form-testing-pattern}
 
@@ -286,7 +295,7 @@ it('submits on Enter', async () => {
 });
 ```
 
-`@testing-library/user-event` menyimulasikan input papan ketik / tetikus yang sebenarnya — jauh lebih andal daripada `fireEvent`.
+`@testing-library/user-event` menyimulasikan input keyboard / mouse yang nyata — jauh lebih andal daripada `fireEvent`.
 
 ## Pengujian perutean {#routing-tests}
 
@@ -306,11 +315,11 @@ render(
 );
 ```
 
-`MemoryRouter` memungkinkan Anda mengatur URL awal dan memeriksa riwayat tanpa peramban sungguhan.
+`MemoryRouter` memungkinkan Anda menetapkan URL awal dan memeriksa riwayat navigasi tanpa browser sungguhan.
 
 ## E2E dengan Playwright {#e2e-with-playwright}
 
-Untuk pengujian berbasis peramban:
+Untuk pengujian yang dijalankan di browser:
 
 ```typescript
 // e2e/sign-in.spec.ts
@@ -333,18 +342,18 @@ Rangkaian pengujian E2E Playwright berada di `packages/prism/tests/e2e/` dan `pa
 
 ## Praktik terbaik {#best-practices}
 
-- **Bungkus sekali di bagian paling atas.** Buat komponen `TestProviders` dengan semua provider Anda (Prism + mock Netron + Router) dan gunakan kembali.
-- **Lakukan asersi melalui DOM**, bukan internal mock jika memungkinkan. `screen.getByText(...)` lebih unggul daripada `expect(mock).toHaveBeenCalled()` saat keduanya tersedia.
-- **`userEvent`, bukan `fireEvent`.** Simulasi input nyata menangkap lebih banyak bug.
-- **`findBy` untuk asinkron**, `getBy` untuk sinkron. Jangan gunakan `getBy` sebelum efek asinkron selesai.
-- **Satu pengujian per perilaku.** Jika satu pengujian memiliki dua `expect` yang menguji dua maksud berbeda, pisahkan.
+- **Bungkus satu kali di bagian paling atas.** Bangun komponen `TestProviders` berisi semua provider Anda (Prism + mock Netron + Router) dan gunakan kembali.
+- **Lakukan asersi melalui DOM**, bukan internal mock jika memungkinkan. `screen.getByText(...)` lebih baik daripada `expect(mock).toHaveBeenCalled()` saat keduanya tersedia.
+- **Gunakan `userEvent`, bukan `fireEvent`.** Simulasi input nyata menangkap lebih banyak bug.
+- **Gunakan `findBy` untuk asinkron**, `getBy` untuk sinkron. Jangan gunakan `getBy` sebelum efek asinkron selesai.
+- **Satu pengujian per perilaku.** Jika satu pengujian memiliki dua `expect` yang menegaskan dua maksud berbeda, pisahkan.
 
 ## Anti-pola {#anti-patterns}
 
-- **Melakukan mock pada `useService` secara langsung.** Gunakan `TestNetronProvider` — ini menjaga kontrak hook secara penuh (loading, error, refetch, dll.).
-- **Mengabaikan peringatan `act()`.** Peringatan tersebut berarti mekanisme batching React memberi hasil tak terduga; perbaiki pengujiannya.
-- **`fetch` sungguhan dalam pengujian unit.** Gunakan `TestNetronProvider`.
-- **State mock yang dibagi antar pengujian.** Panggil `mockClear()` di `beforeEach` atau buat ulang.
+- **Melakukan mock `useService` secara langsung.** Gunakan `TestNetronProvider` — ini mempertahankan kontrak hook secara penuh (loading, error, refetch, dll.).
+- **Mengabaikan peringatan `act()`.** Peringatan tersebut berarti batching React tidak berjalan seperti dugaan Anda; perbaiki pengujiannya.
+- **Menggunakan `fetch` asli di unit test.** Gunakan `TestNetronProvider`.
+- **Berbagi state mock antar pengujian.** Panggil `mockClear()` di `beforeEach` atau buat ulang.
 
 ## Lihat juga {#see-also}
 
@@ -352,4 +361,4 @@ Rangkaian pengujian E2E Playwright berada di `packages/prism/tests/e2e/` dan `pa
 - [Paket pengujian](./testing-package.md)
 - [Pola integrasi](./integration.md)
 - [Pengujian Netron React](../frontend/netron/testing.md) — API `TestNetronProvider`
-- [Ringkasan Prism](../frontend/prism/index.md) — Pengaturan `<PrismProvider>`
+- [Ringkasan Prism](../frontend/prism/index.md) — penyambungan `<PrismProvider>`

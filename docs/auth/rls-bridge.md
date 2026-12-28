@@ -8,8 +8,16 @@ description: "Design proposal for carrying application permissions into a Postgr
 
 # RLS Bridge
 
-:::caution{title="Design RFC"}
-The RLS-bridge stack documented here (wrapper, `permVer` enforcement, generic policy projection) is a planned architecture, not what Omnitron ships today. Treat the code excerpts as reference shapes you'd implement in your own auth-utils package.
+:::caution{title="Shipped primitives vs application architecture"}
+The low-level RLS bridge primitives **already ship** in
+`@omnitron-dev/titan/netron/auth` and `@omnitron-dev/titan-database/rls`:
+`mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
+`withSystemRLSContext`, `getCurrentRLSAuthContext`, plus the guard decorators
+`@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
+`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` and `RlsGuardError`.
+The higher-level application wrapper (`createRlsInvocationWrapper`, Redis
+`permVer` enforcement, and `touchUserActivity` flusher) shown below is a
+reference architecture you compose in your own application auth package.
 :::
 
 The auth layer above gates **calls**. `@kysera/rls` gates

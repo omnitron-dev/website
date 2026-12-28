@@ -188,7 +188,8 @@ interface IKbStore {
 ```
 
 `SurrealKbStore` (from `@omnitron-dev/kb/surreal`) is the only
-shipped implementation; implement `IKbStore` to point kb at any
+shipped implementation (`surrealdb` is an optional peer dependency — install it
+when using `SurrealKbStore`); implement `IKbStore` to point kb at any
 backing store you prefer. `@omnitron-dev/kb/surreal` also exports `KB_SCHEMA`
 and `getVectorIndexSchema(dimensions)` when initializing or inspecting the
 SurrealDB schema directly.
@@ -199,6 +200,8 @@ Applications running on Titan can register the knowledge base directly through
 `@omnitron-dev/kb/titan`:
 
 ```typescript
+import os from 'node:os';
+import path from 'node:path';
 import { Module } from '@omnitron-dev/titan/decorators';
 import {
   KnowledgeBaseModule,
@@ -211,7 +214,9 @@ import {
 @Module({
   imports: [
     KnowledgeBaseModule.forRoot({
-      dbPath: '~/.omnitron/kb.db',
+      // Resolve home paths explicitly — `forRoot` passes `surrealkv://${dbPath}`
+      // verbatim without expanding `~`.
+      dbPath: path.join(os.homedir(), '.omnitron', 'kb.db'),
       root: process.cwd(),
       autoIndex: true,
     }),
@@ -222,6 +227,8 @@ export class KbAppModule {}
 
 `KnowledgeBaseModule.forRoot` registers `KB_CONFIG`, `KB_STORE` (backed by
 `SurrealKbStore`) and `KB_SERVICE` (`KnowledgeBaseService`) as singletons.
+The package also ships the `kb-extract` CLI binary and exports `Indexer` from
+the package root alongside `KnowledgeBase`.
 
 Lower-level extraction and specification tooling is exposed on dedicated
 subpaths:
@@ -230,9 +237,10 @@ subpaths:
 | --- | --- |
 | `@omnitron-dev/kb/titan` | `KnowledgeBaseModule`, `KnowledgeBaseService`, `KB_CONFIG`, `KB_SERVICE`, `KB_STORE` |
 | `@omnitron-dev/kb/surreal` | `SurrealKbStore`, `SurrealKbStoreConfig`, `KB_SCHEMA`, `getVectorIndexSchema` |
+| `@omnitron-dev/kb/discovery` | `KnowledgeDiscovery` and package-manifest discovery helpers |
 | `@omnitron-dev/kb/extractors` | `TsMorphExtractor`, `SymbolExtractor`, `DecoratorExtractor`, `DependencyExtractor`, `RepoMapGenerator` |
 | `@omnitron-dev/kb/specs` | `SpecsManager`, `SpecsParser`, `ISpecsCollection` |
-| `@omnitron-dev/kb/embeddings` | `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
+| `@omnitron-dev/kb/embeddings` | `Chunker`, `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
 
 ## Hybrid search {#hybrid-search}
 

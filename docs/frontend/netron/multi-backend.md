@@ -46,9 +46,14 @@ const client = createMultiBackendClient({
   },
 });
 
-function App() {
+function App({ workspaceRevision }: { workspaceRevision: string }) {
   return (
-    <MultiBackendProvider client={client} autoConnect>
+    <MultiBackendProvider
+      client={client}
+      autoConnect
+      cacheScope={workspaceRevision}
+      cacheOptions={{ maxConcurrent: 16, maxQueued: 256 }}
+    >
       <Outlet />
     </MultiBackendProvider>
   );
@@ -99,7 +104,11 @@ function MediaPreview({ id }: { id: string }) {
 ```
 
 `useBackendService(backend, service)` explicitly addresses a
-backend; the router's pattern matching is bypassed.
+backend; the router's pattern matching is bypassed. When `autoConnect: true` is
+passed to `useBackend` or `useBackendService`, auto-connection stops if that
+backend already recorded a connection refusal error (`backendState?.error`),
+preventing infinite reconnect loops; call explicit `connect()` to retry after a
+refusal.
 
 ## Routed `useService` {#routed-useservice}
 
@@ -217,10 +226,21 @@ one is where it does not decide anything.
 
 ## Shared cache {#shared-cache}
 
-The provider's query engine owns a single QueryCache shared
-across every backend. Cache keys distinguish entries — encode
-the backend into the key (e.g. `['auth', 'users', 'getUser', 'u_42']`)
+The provider's query engine owns a single `QueryCache` shared
+across every backend, bounded by `cacheOptions`
+(`MultiBackendQueryEngineConfig`, extending `QueryLimits` with `maxConcurrent`
+default `16` and `maxQueued` default `256`). Cache keys distinguish entries —
+encode the backend into the key (e.g. `['auth', 'users', 'getUser', 'u_42']`)
 when the same service name lives on more than one backend.
+
+`MultiBackendProvider` subscribes to `client.onQueryScopeChange` (watching
+configured `AuthenticationClient` instances and backend config changes) and also
+accepts an explicit `cacheScope?: string | number` prop for application-level
+boundaries (such as a tenant, organization or permission revision — never pass
+tokens). When either the auth scope or `cacheScope` changes, the provider builds
+a fresh `MultiBackendQueryEngine` without disconnecting or re-opening transport
+connections (`pendingConnections` and transport ownership stay bound strictly to
+`client`).
 
 Cross-backend invalidation — the bridged client invalidates over
 the shared cache:
@@ -321,8 +341,10 @@ defaultBackend: 'default',
 
 ## Prism integration {#prism-integration}
 
-Prism re-exports `MultiBackendProvider` with extra defaults
-(theming, settings store hooks, snackbar host):
+`@omnitron-dev/prism/netron` re-exports `MultiBackendProvider` directly from
+`@omnitron-dev/netron-react` (together with `createMultiBackendClient`,
+`QueryCapacityError`, `QueryLimits` and the Netron hooks) as a single import
+surface alongside Prism's UI and auth-guard components:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -342,8 +364,9 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-Prefer the Prism version for apps that already use Prism — it
-hooks into the Prism context.
+It is a pass-through re-export with identical behavior to
+`@omnitron-dev/netron-react`'s `MultiBackendProvider` — mount `<PrismProvider>`
+separately for Prism theming and settings.
 
 ## Best practices {#best-practices}
 

@@ -3,28 +3,28 @@ sidebar_position: 1
 id: "zh/titan/decorators/index"
 slug: "/zh/docs/titan/decorators"
 title: "装饰器"
-description: "Titan 提供的所有装饰器——各自的作用、适用场景以及导入方式。"
+description: "Titan 内置的每一个装饰器——它的作用、使用时机以及导入路径。"
 locale: "zh"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "f3f8f07f288bd5f0"
+canonicalSha256: "238700796648601c"
 ---
 
 # 装饰器 {#decorators}
 
-Titan 的装饰器来自两个导出路径：
+Titan 的装饰器来自两个导入位置：
 
-| 导入路径                               | 导出范围                                                    |
+| 导入路径                               | 导出内容                                                    |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | 核心集合：`Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | 完整集合：包含上述全部装饰器，外加 `Public`、`Auth`、`RateLimit`、`Cache`、`Scoped`、`Request`、`Global`、`Memoize`、`Retry`、`Deprecated`、`Validate`、`Contract`、`NoValidation`、`ValidateInput`、`ValidateOutput`、`contract`、`Timeout`、`Retryable`、`Log`、`Monitor` |
+| `@omnitron-dev/titan/decorators`       | 完整集合：包含以上所有内容，以及 `Public`、`Auth`、`RateLimit`、`Cache`、`Scoped`、`Request`、`Global`、`Lazy`、`InjectAll`、`InjectMany`、`ConditionalInject`、`Memoize`、`Retry`、`Deprecated`、`Validate`、`Contract`、`NoValidation`、`ValidateInput`、`ValidateOutput`、`WithValidationOptions`、`contract`、`Timeout`、`TimeoutError`、`Retryable`、`Log`、`Monitor` 和自定义装饰器辅助函数（`createDecorator`、`createMethodInterceptor`、`createPropertyInterceptor`、`createParameterizedDecorator`、`combineDecorators`、`getCustomMetadata`、`getAllCustomMetadata`、`hasDecorator`、`getDecoratorOptions`） |
 
-日常开发中，从主入口导入核心集合即可；需要使用扩展装饰器时，再从 `/decorators` 子路径导入。
+日常编码时，从主入口导入核心集合即可。需要额外装饰器时，再使用 `/decorators` 子路径。
 
-## 类级装饰器 {#class-level}
+## 类级别 {#class-level}
 
 ### `@Module(options)` {#moduleoptions}
 
-将类标记为模块。缺少该装饰器时，模块注册表无法识别该类。
+将类标记为模块。没有该装饰器时，类对模块注册表不可见。
 
 ```typescript
 @Module({
@@ -39,7 +39,7 @@ export class UsersModule {}
 
 ### `@Injectable(options?)` {#injectableoptions}
 
-将类标记为可由依赖注入（DI）解析。容器可以实例化该类，并将其构造函数参数解析为依赖项。
+将类标记为可由依赖注入（DI）解析的类。容器可以实例化该类，并将其构造函数参数作为依赖进行解析。
 
 ```typescript
 @Injectable()
@@ -48,7 +48,7 @@ export class UsersRepository {
 }
 ```
 
-`@Service` 隐含了 `@Injectable()`。对于非服务类的辅助组件（如仓储、映射器、内部工具类），请使用 `@Injectable()`。
+`@Service` 隐含 `@Injectable()`。对于非服务类的辅助组件（如仓储、映射器、内部工具类），请使用 `@Injectable()`。
 
 → [提供者](../di/providers.md)
 
@@ -69,15 +69,18 @@ class UsersService {}
 @Service('users')
 class UsersService {}
 
+// Shared ServiceDescriptor form (from @omnitron-dev/netron-protocol)
+@Service(UsersDescriptor)
+class UsersService {}
+
 // Defaults — derived from class name
 @Service()
 class UsersService {}
 ```
 
-完整限定标识符为 `name@version`。`name` 必须匹配
-`/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/`——仅允许拉丁字母、数字和点号（点号用于命名空间划分）。若提供 `version`，则必须是合法的语义化版本（semver）。
+其完整限定标识符为 `name@version`。`name` 必须匹配 `/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/`——仅允许拉丁字母、数字和点号（点号用于划分命名空间）。若提供 `version`，则必须是有效的语义化版本号（semver）。
 
-`@Service` 隐含了 `@Injectable()`。
+`@Service` 隐含 `@Injectable()`。
 
 → [Netron 服务](../netron/services.md)
 
@@ -96,13 +99,13 @@ class RequestBuilder {}
 class RequestContext {}
 ```
 
-`Singleton` 和 `Transient` 也会从主入口重新导出；`Scoped` 和 `Request` 则位于 `/decorators`。
+`Singleton` 和 `Transient` 也会从主入口重新导出；`Scoped` 和 `Request` 仅位于 `/decorators` 中。
 
 → [作用域](../di/scopes.md)
 
 ### `@Global()` {#global}
 
-将模块标记为全局模块——其导出内容无需显式导入即可对应用中的所有模块可见。
+将模块标记为全局模块——其导出内容无需显式导入即可对应用中的每个模块可见。
 
 ```typescript
 @Global()
@@ -113,13 +116,15 @@ class RequestContext {}
 class LoggerModule {}
 ```
 
-请谨慎使用，仅建议用于框架级基础设施。
+请谨慎使用，仅保留给框架基础设施。
 
-## 方法级装饰器 — RPC {#method-level--rpc}
+## 方法级别 — RPC {#method-level--rpc}
 
 ### `@Public(options?)` {#publicoptions}
 
-通过 Netron 公开方法（或属性）。选项对象可包含 `auth`、`rateLimit`、`cache`、`audit`、`prefetch`、`transports`、`readonly` 等配置。未使用 `@Public` 标记的方法仅在进程内可见，无法通过 RPC 调用。
+通过 Netron 暴露方法（或属性）。选项对象可包含 `auth`、`transports`、`readonly`、`holds`，以及仅用于元数据的字段（`rateLimit`、`cache`、`audit`、`prefetch`）。未使用 `@Public` 的方法在进程内可见，但无法通过 RPC 调用。
+
+> **运行时强制执行字段与纯元数据字段：** 在运行时，Netron 会强制执行 `auth`、`transports`、`readonly` 和 `holds`（`holds: true` 会将长轮询等待时长排除在 HTTP 延迟统计窗口之外）。而 `rateLimit`、`cache`、`audit` 和 `prefetch` 字段仅用于记录 Reflect 元数据——Titan/Netron **不会**根据这些字段自动执行限流、响应缓存、审计或预取。若需在运行时强制执行，请使用 `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`、`@omnitron-dev/titan-cache` 或 Netron 中间件。
 
 ```typescript
 @Service('users@1.0.0')
@@ -128,12 +133,11 @@ class UsersService {
   @Public()
   async findById(id: string) { /* … */ }
 
-  // Inline configuration of everything @Public knows about.
+  // Enforced RPC options:
   @Public({
-    auth:      { roles: ['admin'] },
-    rateLimit: { limit: 100, window: 60_000 },
-    cache:     { ttl: 30_000 },
+    auth:       { roles: ['admin'] },
     transports: ['ws', 'tcp'],
+    holds:      false,
   })
   async heavyMethod(query: string) { /* … */ }
 
@@ -141,13 +145,13 @@ class UsersService {
 }
 ```
 
-`@Public` 采用**显式启用（opt-in）**机制。默认情况下方法均为内部可见——在进程内正常运作的方法不应在未经明确决策的情况下悄然成为可被 RPC 调用的接口。
+`@Public` 采用**显式启用（opt-in）**机制。默认情况下方法属于内部成员——在进程内看似正常的方法，不应在未经明确决定的情况下静默变为可通过 RPC 调用。
 
-成员的 `transports` 列表只能收窄而不能放宽服务自身的传输列表。省略表示不作限制，`[]` 则拒绝所有远程传输。该规则同样适用于方法和属性、HTTP 以及持久传输。请参阅[传输边界](../netron/transports.md#configuring-transports)。`@Public({ transports: [...] })` 与单独的 `@Auth(...)` 可以按任意装饰器顺序组合使用；传输选项绝不会清除鉴权要求。
+成员的 `transports` 列表会收窄所属服务自身的传输列表，但不能扩大其范围。省略表示不限制，`[]` 表示拒绝所有远程传输。同一规则同时适用于方法和属性，以及 HTTP 和持久连接传输。参见[传输边界](../netron/transports.md#configuring-transports)。`@Public({ transports: [...] })` 与独立的 `@Auth(...)` 无论按何种顺序组合均可生效；传输选项绝不会覆盖或消除鉴权要求。
 
 ### `@Auth(config)` {#authconfig}
 
-为方法配置身份认证与授权策略。建议与 `@Public()` 配合使用，以实现更清晰的关注点分离。`AuthConfig` 的结构如下：
+为方法配置认证与授权。与 `@Public()` 配合使用可实现更清晰的关注点分离。`AuthConfig` 的结构如下：
 
 ```typescript
 @Public()
@@ -163,59 +167,54 @@ class UsersService {
 async findById(id: string) { /* … */ }
 ```
 
-策略框架（参见 `@omnitron-dev/titan/netron/auth` 中的 `BuiltInPolicies`）提供了可复用的 `requireRole`、`requireAnyRole`、`requireAllRoles`、`requirePermission` 等内置策略。
+策略框架（参见 `@omnitron-dev/titan/netron/auth` 中的 `BuiltInPolicies`）提供了可复用的 `requireRole`、`requireAnyRole`、`requireAllRoles`、`requirePermission` 等策略。
 
-→ [Netron 认证与授权](../netron/authentication.md)
+→ [Netron 认证](../netron/authentication.md)
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-配置速率限制。基础结构如下：
-
-```typescript
-@Public()
-@RateLimit({ limit: 100, window: 60_000 })   // 100 requests per minute
-async searchDocuments(query: string) { /* … */ }
-```
-
-进阶（分级）结构如下：
+使用来自 `@omnitron-dev/titan/netron/auth` 的 `RateLimitConfig`，在方法上记录限流 Reflect 元数据（`method:rateLimit`）：
 
 ```typescript
 @Public()
 @RateLimit({
-  defaultTier: { name: 'free',    limit: 10,  burst: 20  },
-  tiers:       { premium:        { limit: 100, burst: 150 } },
-  window:      60_000,
+  defaultTier: { name: 'free', limit: 10, burst: 20 },
+  tiers: {
+    premium: { name: 'premium', limit: 100, burst: 150 },
+  },
+  window: 60_000,
 })
 async searchDocuments(query: string) { /* … */ }
 ```
 
-实际的 `RateLimitConfig` 定义位于
-`@omnitron-dev/titan/netron/auth/rate-limiter.ts`。
+`RateLimitConfig` 没有顶层 `limit` 属性——限流配置通过 `defaultTier` 和 `tiers` 指定（每个 `RateLimitTier` 都需要 `name: string`）。
 
-该装饰器仅用于**记录**限流规则：它会写入供 Netron 授权层读取的元数据。而 `@omnitron-dev/titan-ratelimit` 导出的另一个同名装饰器则会**包裹**方法并亲自执行限流。两者通过导入路径和选项字段加以区分——此处为 `window`，后者为 `windowMs`——因此若在调用栈中混用两者，代码虽能通过编译，但其实际行为将与表面写法大相径庭。
+> **仅记录元数据：** `@omnitron-dev/titan/decorators` 中的 `@RateLimit` 仅附加 Reflect 元数据；Netron 在请求分发时**不会**自动执行限流。若需在运行时强制限流，请在传输层使用 `TransportRequestLimiter`、Netron HTTP 限流中间件，或使用 `@omnitron-dev/titan-ratelimit` 导出的包装型 `@RateLimit` 装饰器（该装饰器接收 `windowMs` 而非 `window`）。
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-缓存方法返回值。配置结构如下：
+在方法上记录缓存 Reflect 元数据（`method:cache`）：
 
 ```typescript
 @Public()
 @Cache({
   ttl:          30_000,                          // ms
-  keyGenerator: (args) => `user:${args[0]}`,     // optional; default uses args hash
-  invalidateOn: ['user:updated'],                // events that bust this cache
+  keyGenerator: (args) => `user:${args[0]}`,     // optional
+  invalidateOn: ['user:updated'],                // optional
   maxSize:      1_000,
 })
 async findById(id: string) { /* … */ }
 ```
 
+> **仅记录元数据：** `@omnitron-dev/titan/decorators` 中的 `@Cache` **不会**包装或缓存方法调用本身——它仅用于为自定义拦截器或工具链存储元数据。若需实际缓存，请从 `@omnitron-dev/titan-cache` 注入 `CacheService`，或使用 `@Memoize()` 进行单实例内存记忆化。
+
 → [titan-cache](../modules/cache.mdx)
 
 ### `@Validate({ input, output })` 与 `@Contract(contract)` {#validateschema-options-and-contractcontract}
 
-根据 Zod Schema 校验输入（以及可选的输出）。
+根据 Zod schema 校验输入（以及可选的输出）。
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -237,17 +236,17 @@ async createAlt(input: z.infer<typeof CreateUserSchema>) { /* … */ }
 async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
-`@Validate` 是一个**方法**装饰器。它接收一个由 Zod Schema 构成的 `MethodContract` 选项对象（`{ input?, output?, errors?, stream?, options? }`）——既不是裸 Schema，也不是参数装饰器。
+`@Validate` 是一个**方法**装饰器。它接收一个由 Zod schema 组成的 `MethodContract` 选项对象（`{ input?, output?, errors?, stream?, options? }`）——既不是裸 schema，也不是参数装饰器。
 
-其他校验相关装饰器：`ValidateInput`、`ValidateOutput`、`NoValidation`、`Contracts`（类级）以及 `contract`（构建器）。
+`@omnitron-dev/titan/decorators` 中导出的其他校验相关接口包括：`ValidateInput`、`ValidateOutput`、`NoValidation`、`WithValidationOptions`、`Contract`（类级别装饰器）、`contract`（构建器）以及 `Contracts`（契约模板命名空间，例如 `Contracts.crud(...)`）。
 
-→ [数据校验](../validation/overview.md)
+→ [校验](../validation/overview.md)
 
-## 方法级装饰器 — 工具类 {#method-level--utilities}
+## 方法级别 — 工具类 {#method-level--utilities}
 
 ### `@Memoize()` {#memoize}
 
-按实例对方法结果进行记忆化缓存，以参数的 `JSON.stringify` 结果作为键。仅存储在内存中，生命周期与实例一致。
+对方法结果进行单实例级记忆化缓存，缓存键由参数的 `JSON.stringify` 生成。仅保存在内存中，生命周期与当前实例一致。
 
 ```typescript
 @Memoize()
@@ -256,18 +255,18 @@ private computeHash(input: string) { /* … */ }
 
 ### `@Retry({ attempts?, delay? })` {#retry-attempts-delay-}
 
-在方法失败时按**固定**间隔进行重试。`attempts` 默认为 3 次，`delay` 默认为 1000 毫秒。
+在方法失败时按**固定**延迟进行重试。`attempts` 默认为 3，`delay` 默认为 1000 ms。
 
 ```typescript
 @Retry({ attempts: 3, delay: 200 })
 async fetchUpstream() { /* … */ }
 ```
 
-若需指数退避及基于错误分类器的重试决策，请结合 `@omnitron-dev/titan/utils` 中的 `computeBackoff` 辅助函数自行编写重试循环。请参阅[弹性容错 / 重试](../resilience/retry.md)。
+如果希望直接在装饰器中使用指数退避和条件谓词过滤，请使用 `@omnitron-dev/titan/decorators` 中的 `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`，或将 `@omnitron-dev/titan/utils` 中的 `computeBackoff` 与自定义重试循环结合使用。参见[弹性容错 / 重试](../resilience/retry.md)。
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-将方法标记为已弃用。仅记录元数据，框架不会主动输出警告日志。
+将方法标记为已弃用，并在**每次调用时输出警告日志**（通过实例的 `logger` / `_logger` / `log`，或回退到控制台警告）。
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -276,13 +275,13 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`、`@Retryable(...)`、`@Log({...})`、`@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-位于 `@omnitron-dev/titan/decorators/utility.ts` 中的其他工具拦截器。使用频率较低；请查阅源码以了解当前签名。
+由 `@omnitron-dev/titan/decorators` 导出的其他工具方法拦截器（以及 `TimeoutError`）。与仅记录元数据的 RPC 装饰器不同，这些装饰器会在运行时包装 `descriptor.value`。
 
-## 参数级装饰器 {#parameter-level}
+## 参数级别 {#parameter-level}
 
 ### `@Inject(token)` {#injecttoken}
 
-为该参数指定 DI 令牌（token）。对于 Symbol 令牌和多值令牌（multi-token）为必填；对于类令牌则可选（框架会从构造函数元数据中自动推断）。
+为当前参数指定 DI 令牌（token）。对于 symbol 令牌和多值令牌（multi-token）为必填项；对于类令牌则可选（框架会从构造函数元数据自动检测）。
 
 ```typescript
 constructor(
@@ -293,7 +292,7 @@ constructor(
 
 ### `@Optional()` {#optional}
 
-将依赖标记为可选。若未注册对应的提供者，参数将接收到 `undefined`。
+将依赖标记为可选。如果未注册对应的提供者，参数将接收到 `undefined`。
 
 ```typescript
 constructor(
@@ -303,15 +302,21 @@ constructor(
 
 ### `@InjectAll(token)`、`@InjectMany(token)` {#injectalltoken-injectmanytoken}
 
-注入注册到同一多值令牌下的所有提供者。
+注入注册在同一个多值令牌下的所有提供者。
+
+### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
+
+当 `condition(context)` 成立时注入 `token`，否则回退到 `fallback`。
 
 ### `@Value(path, default?)`、`@InjectEnv(key, default?)`、`@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
-从配置源中注入值。`@Value` 通过配置树解析；`@InjectEnv` 读取 `process.env`；`@InjectConfig` 通过 `ConfigService` 读取（请参阅[配置管理](../configuration/overview.md)）。
+从配置源注入值。`@Value` 通过配置树解析；`@InjectEnv` 读取 `process.env`；`@InjectConfig` 通过 `ConfigService` 读取（参见[配置](../configuration/overview.md)）。
+
+## 属性级别 {#property-level}
 
 ### `@Lazy(tokenFactory)` {#lazytokenfactory}
 
-注入在首次使用时才延迟解析的令牌，用于打破循环依赖。
+**属性装饰器**（而非构造函数参数装饰器），用于在类属性上定义延迟求值的 getter，并在首次访问时解析依赖。用于打破循环依赖。
 
 → [循环依赖](../di/circular-dependencies.md)
 
@@ -329,25 +334,28 @@ async warm() { /* … */ }
 async drain() { /* … */ }
 ```
 
-等效于实现 `OnInit` / `OnDestroy` 接口。请参阅[生命周期装饰器](./lifecycle.md)。
+等价于实现 `OnInit` / `OnDestroy` 接口。参见[生命周期装饰器](./lifecycle.md)。
 
-## 装饰器执行顺序 {#decorator-order}
+## 装饰器顺序 {#decorator-order}
 
-叠加使用多个装饰器时，声明顺序为**由外向内**，而在调用时的执行顺序为**由内向外**：
+请区分**元数据装饰器**与**包装拦截器**：
+
+- `@Public`、`@Auth`、`@RateLimit`、`@Cache` 和 `@Validate` 仅调用 `Reflect.defineMetadata(...)`。无论按何种顺序叠加，产生的元数据完全相同；调用时的执行顺序由 Netron 的请求管线决定，而非声明顺序。
+- 使用 `createMethodInterceptor` 构建的包装拦截器（`@Memoize`、`@Retry`、`@Retryable`、`@Timeout`、`@Log`、`@Monitor`、`@Deprecated`）会包装 `descriptor.value`，因此最外层的包装器在进入时最先执行、在返回时最后执行。
 
 ```typescript
-@Public()                                              //  ← outer
-@Auth({ roles: ['admin'] })                            //
-@RateLimit({ limit: 10, window: 60_000 })              //
-@Validate({ input: InputSchema })                      //  ← inner, runs first
+@Public()
+@Auth({ roles: ['admin'] })
+@Validate({ input: InputSchema })
+@Timeout({ ms: 5_000 })
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-→ 有关叠加使用的指南，请参阅[方法特征](./method-traits.md)。
+→ 有关叠加使用指南，请参见[方法特征](./method-traits.md)。
 
 ## 反模式 {#anti-patterns}
 
-- **使用 `@Public` 装饰私有方法。** 私有方法本就不应从外部调用；使其可被 RPC 调用会带来安全风险。
-- **内联配置与独立装饰器混用。** `@Public({ auth: …, rateLimit: …, cache: … })` 与叠加 `@Public() @Auth(…) @RateLimit(…) @Cache(…)` 的效果等价。每个项目应选定一种风格并保持一致。
-- **将 `@Memoize` 用于跨实例缓存。** 记忆化缓存仅限于单个实例内部。若需在多次调用及不同客户端之间共享缓存，请使用 `@Cache`。
-- **装饰构造函数。** 在 Titan 中，修饰构造函数的装饰器不会产生任何效果——框架读取的是类级装饰器，而非构造函数级装饰器。请将元数据移至类本身。
+- **对私有方法使用 `@Public`。** 私有方法本就不应从外部调用，将其暴露为可通过 RPC 调用会带来安全风险。
+- **指望 `@omnitron-dev/titan/decorators` 中的 `@RateLimit` 或 `@Cache` 在运行时强制限流或缓存。** 它们仅写入 Reflect 元数据；如需运行时强制执行，请使用 `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` 和 `@omnitron-dev/titan-cache`。
+- **使用 `@Memoize` 实现跨实例缓存。** 记忆化仅针对单个实例生效。若要在多次调用和多个实例之间共享缓存，请注入 `@omnitron-dev/titan-cache` 中的 `CacheService`。
+- **装饰构造函数。** 在 Titan 中，装饰在构造函数上的装饰器不会起任何作用——框架读取的是类级别装饰器，而非构造函数级别装饰器。请将元数据移至类上。

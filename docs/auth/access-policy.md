@@ -190,7 +190,7 @@ const decision = evaluateSessionPolicy(policy, facts);
 
 `evaluateSessionPolicy` fails closed on unknown keys, invalid durations,
 malformed time windows (up to 64 windows, valid IANA timezone names), or
-future `createdAt` timestamps. Overnight windows (`startHour > endHour`) span
+future `createdAt` timestamps (checked whenever `maxSessionDuration` is set). Overnight windows (`startHour > endHour`) span
 from `startHour` on each listed day until `endHour` on the following day in that
 window's timezone. Passing `null` explicitly permits the session without extra
 constraints.

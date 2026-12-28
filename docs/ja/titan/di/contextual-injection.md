@@ -3,22 +3,24 @@ sidebar_position: 6
 id: "ja/titan/di/contextual-injection"
 slug: "/ja/docs/titan/di/contextual-injection"
 title: "コンテキストインジェクション"
-description: "現在のユーザー、環境、機能フラグ、テナントなどの実行時コンテキストに基づいて異なるプロバイダーを解決します。"
+description: "現在のユーザー、環境、フィーチャーフラグ、テナントなどの実行時コンテキストに基づいて、異なるプロバイダーを解決します。"
 locale: "ja"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "63f8779fbc989251"
+canonicalSha256: "661903e4c3207400"
 ---
 
 # コンテキストインジェクション {#contextual-injection}
 
-コンテキストインジェクションを使用すると、現在のユーザー、アクティブなテナント、環境、機能フラグといった実行時コンテキストに応じて、単一のトークンを**異なるプロバイダー**に解決できます。同じ依存関係に対して、リクエストごとやスコープごとに異なる実装を選択できます。
+コンテキストインジェクション（Contextual injection）を使用すると、単一のトークンを実行時コンテキスト（現在のユーザー、アクティブなテナント、環境、フィーチャーフラグなど）に応じて**異なるプロバイダー**に解決できます。同じ依存関係に対して、リクエストごとまたはスコープごとに異なる実装を選択できます。
 
-このサブシステム全体は [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts) にあり、次の4つの要素で構成されています。
+このサブシステム全体は
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts)
+にあり、次の4つの主要コンポーネントで構成されています。
 
-- **`ContextProvider`** — コンテキスト値（`get`/`set`/`has`/…）を保持するキー/値のバッグで、親チェーンによる継承を備えています。
-- **`ContextManager`** — アクティブな `ContextProvider`（`AsyncLocalStorage` を介して非同期フローごとに分離）と解決戦略のレジストリを所有します。
-- **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }` であり、プロバイダーの候補配列と `ResolutionContext` を受け取って1つを選択します。
-- **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }` であり、解決コンテキストから値が計算されるプロバイダーです。
+- **`ContextProvider`** — コンテキスト値（`get`/`set`/`has`/…）を保持するキー/バリューバッグで、親チェーンによる継承をサポートします。
+- **`ContextManager`** — アクティブな `ContextProvider`（`AsyncLocalStorage` を介して非同期フローごとに分離）と解決ストラテジーのレジストリを管理します。
+- **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }` の形式を持ち、プロバイダーの候補配列と `ResolutionContext` を受け取って1つを選択します。
+- **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }` の形式を持ち、解決コンテキストから値を計算するプロバイダーです。
 
 ```typescript
 import {
@@ -40,17 +42,17 @@ import {
 } from '@omnitron-dev/titan/nexus';
 ```
 
-## コンテキストインジェクションが必要になる場面 {#when-you-need-it}
+## 必要となる場面 {#when-you-need-it}
 
-次の3つのシナリオは、いずれも「この依存関係は誰が要求しているかに依存する」という課題に帰着します。
+いずれも「この依存関係は誰が要求しているかに依存する」という課題に帰着する3つのシナリオがあります。
 
-1. **マルチテナンシー。** テナントAとテナントBで異なるストレージバックエンドを使用する場合。
-2. **機能フラグ。** 新規ユーザーには新しい決済プロセッサを提供し、既存ユーザーには従来のものを提供する場合。
-3. **ロールごとの振る舞い。** 管理者には監査対応のクエリを返し、一般ユーザーには通常のクエリを返す場合。
+1. **マルチテナンシー。** テナント A とテナント B で異なるストレージバックエンドを使用する場合。
+2. **フィーチャーフラグ。** 新規ユーザーには新しい決済プロセッサーを、既存ユーザーには従来のものを提供する場合。
+3. **ロールごとの動作。** 管理者には監査対応のクエリを、一般ユーザーには通常のクエリを返す場合。
 
-コンテキストインジェクションがなければ、すべてのコンシューマーに `if (tenant === 'X') { useA() } else { useB() }` のような分岐を書くことになります。コンテキストインジェクションは、この判断をコンテナ側へ移します。
+コンテキストインジェクションがない場合、すべての利用側で `if (tenant === 'X') { useA() } else { useB() }` のように記述する必要があります。コンテキストインジェクションは、この判断をコンテナ側へ移します。
 
-## 解決処理におけるコンテキストの受け渡し {#how-resolution-threads-context}
+## 解決処理におけるコンテキストの伝播 {#how-resolution-threads-context}
 
 ```mermaid
 flowchart TD
@@ -63,25 +65,25 @@ flowchart TD
   Req --> Set --> Run --> RC --> Sel --> Resolved
 ```
 
-このフローについて、最初に押さえておくべき点が2つあります。
+このフローに関して、最初に押さえておくべき2つの事実があります。
 
 1. **コンテキスト値は `ContextManager` ではなく `ContextProvider` 上に保持されます。** `ContextManager.getCurrentContext()` はアクティブな `ContextProvider` を返し、`get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` はすべて*その*オブジェクト（`nexus/context.ts` の `ContextProvider` インターフェース）のメソッドです。
-2. **戦略の選択は明示的な呼び出しです。** 単なる `container.resolve(token)` だけで戦略が「自動的に」実行されることはありません。トークンに対して複数の候補プロバイダーを持つコードが `ContextManager.selectProvider(token, providers, resolutionContext)` を呼び出し、登録済みの戦略を順に走査して1つのプロバイダーを返します（`ContextManager.selectProvider`）。このとき読み取られる `ResolutionContext.metadata` は `createResolutionContext` によって構築され、現在の `ContextProvider` を `toObject()` でプレーンオブジェクトにフラット化したものになります（`createResolutionContext`）。
+2. **ストラテジーによる選択は明示的な呼び出しです。** 単なる `container.resolve(token)` でストラテジーが「自動的に」実行されることはありません。あるトークンに対して複数の候補プロバイダーを持つコードが `ContextManager.selectProvider(token, providers, resolutionContext)` を呼び出し、登録されているストラテジーを順に評価して1つのプロバイダーを返します（`ContextManager.selectProvider`）。このとき参照される `ResolutionContext.metadata` は `createResolutionContext` によって構築され、現在の `ContextProvider` を `toObject()` でプレーンなオブジェクトに展開したものです（`createResolutionContext`）。
 
 4つの構成要素は次のとおりです。
 
-- **`ContextProvider`** — フローごとのキー/値のバッグ。
-- **`ContextKey<T>`** — 1つのコンテキスト項目に対する型付きキー。
-- **`ResolutionStrategy`** — `(候補プロバイダー, コンテキスト) → 1つのプロバイダー` へマッピングします。
-- **`ContextAwareProvider`** — 解決コンテキストから値が計算されるプロバイダー。
+- **`ContextProvider`** — フローごとのキー/バリューバッグ。
+- **`ContextKey<T>`** — 1つのコンテキスト項目を表す型付きキー。
+- **`ResolutionStrategy`** — `(candidate providers, context) → one provider` へのマッピングを行います。
+- **`ContextAwareProvider`** — 解決コンテキストから値を計算するプロバイダー。
 
-## 組み込み戦略 {#built-in-strategies}
+## 組み込みストラテジー {#built-in-strategies}
 
-| 戦略                    | 読み取る対象                       |
+| ストラテジー                | 参照する内容                       |
 | ----------------------- | ---------------------------------- |
-| `TenantStrategy`        | コンテキストからのテナント ID      |
+| `TenantStrategy`        | コンテキストのテナント ID          |
 | `RoleBasedStrategy`     | 現在のユーザーのロール             |
-| `EnvironmentStrategy`   | NODE_ENV / 設定に基づく環境        |
+| `EnvironmentStrategy`   | `context.metadata['environment']`（`ContextKeys.Environment` で設定され、`process.env.NODE_ENV` を自動的には読み取りません） |
 | `FeatureFlagStrategy`   | フラグクエリ                       |
 
 これらは `ContextManager` と組み合わせて解決処理を制御します。
@@ -95,11 +97,13 @@ const TENANT_ID = createContextKey<string>('tenant.id');
 const USER_ROLE = createContextKey<string>('user.role');
 ```
 
-`ContextKeys` はフレームワークが使用する事前定義済みキーのレジストリです（正式なセットについてはソースコードを参照してください）。
+`ContextKeys` はフレームワークが使用する事前定義済みキーのレジストリです（正規のセットについてはソースを参照してください）。
 
 ## リクエストごとのコンテキスト設定 {#setting-context-per-request}
 
-`ContextManager` は戦略レジストリとアクティブなコンテキストを所有します。`get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` といったキー/値アクセサーは `getCurrentContext()` が返す **`ContextProvider`** 上にあるため、リクエストミドルウェアはマネージャー経由で値を設定します。
+`ContextManager` はストラテジーレジストリとアクティブなコンテキストを所有します。キー/バリューのアクセサー（`get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild`）は `getCurrentContext()` が返す **`ContextProvider`** 上にあるため、リクエストミドルウェアはマネージャーを通じて値を設定します。
+
+`ContextManager` はコンテナプロバイダーとして自動登録されないため、インスタンスを明示的に登録するか、`@omnitron-dev/titan/nexus` から `getContextManager()` を呼び出してください。
 
 ```typescript
 import { ContextManager, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -120,7 +124,7 @@ class TenantMiddleware {
 }
 ```
 
-並行リクエストが互いの値を参照しないようにコンテキストを1つの非同期フローにバインドするには、リクエストハンドラーを `runWithContext` でラップします。アクティブな `ContextProvider` は `AsyncLocalStorage` フレームに格納されるため、コールバック内のすべての `getCurrentContext()` 呼び出し（`await` をまたぐ場合も含む）が同じプロバイダーを参照します（`ContextManager.runWithContext`）。
+コンテキストを1つの非同期フローにバインドし、並行するリクエスト間で互いの値が見えないようにするには、リクエストハンドラーを `runWithContext` でラップします。アクティブな `ContextProvider` は `AsyncLocalStorage` フレームに保存されるため、コールバック内のすべての `getCurrentContext()` 呼び出し（`await` をまたぐ場合も含む）が同じプロバイダーを参照します（`ContextManager.runWithContext`）。
 
 ```typescript
 const requestContext = contextManager.createScopedContext();
@@ -132,11 +136,11 @@ await contextManager.runWithContext(requestContext, async () => {
 });
 ```
 
-> Nexus の `Container` は独自の `ContextManager` とルート `ContextProvider` を保持しています。`container.getContext()` はそのプロバイダーを返し、`container.withContext(fn)` はコンテナのコンテキストフレーム内で `fn` を実行します（`Container.getContext` / `Container.withContext`）。HTTP レイヤーの外部でコンテキストを配線する際に便利です。
+> Nexus の `Container` は独自の `ContextManager` とルートの `ContextProvider` を保持しています。`container.getContext()` はそのプロバイダーを返し、`container.withContext(fn)` はコンテナのコンテキストフレーム内で `fn` を実行します（`Container.getContext` / `Container.withContext`）。HTTP レイヤーの外側でコンテキストを配線する場合に便利です。
 
 ## エンドツーエンド：コンテキスト駆動のプロバイダー選択 {#end-to-end-context-driven-provider-selection}
 
-`test/nexus/context/context.spec.ts` の統合テストに沿った一連のループを以下に示します。リクエストスコープのコンテキストに値を設定し、その中でハンドラーを実行して `ResolutionContext` を構築し、戦略によって候補配列から適切なプロバイダーを選択させます。
+`test/nexus/context/context.spec.ts` の結合テストに沿った全体フローを示します。リクエストスコープのコンテキストに値を設定し、その中でハンドラーを実行し、`ResolutionContext` を構築して、ストラテジーに候補配列から適切なプロバイダーを選択させます。
 
 ```typescript
 import {
@@ -177,18 +181,18 @@ const chosen = await manager.runWithContext(requestContext, async () => {
 chosen.value; // 'prod-service' — EnvironmentStrategy matched 'production'
 ```
 
-`ContextManager.selectProvider` の動作は次のとおりです。
+`ContextManager.selectProvider` の動作の流れは次のとおりです。
 
-- `selectProvider` は候補が 0 個または 1 個の場合に短絡終了（ショートサーキット）します。
-- それ以外の場合は、戦略を**登録順**（デフォルトでは `environment`、`feature-flag`、`tenant`、`role-based` の順）に反復処理し、それぞれに対して `applies(token, ctx)` を呼び出します。
-- `applies` が `true` を返した最初の戦略で `select(providers, ctx)` を実行し、truthy なプロバイダーが返されればそれが採用されます。この例では、`EnvironmentStrategy.applies` が `true`（メタデータに `environment` が含まれるため）となり、その `select` が `provider.environment === 'production'` に一致します。
-- 適用可能な戦略がない場合（またはいずれも選択しなかった場合）は、`providers[0]` にフォールバックします。
+- 候補が 0 個または 1 個の場合、`selectProvider` はショートサーキットします。
+- それ以外の場合は、ストラテジーを**登録順**（デフォルトでは `environment`、`feature-flag`、`tenant`、`role-based` の順）に反復処理し、それぞれに対して `applies(token, ctx)` を呼び出します。
+- `applies` が `true` を返した最初のストラテジーが `select(providers, ctx)` を実行し、truthy なプロバイダーが返されればそれが採用されます。ここでは `EnvironmentStrategy.applies` が true となり（メタデータに `environment` が含まれるため）、その `select` が `provider.environment === 'production'` に一致します。
+- どのストラテジーも適用されない（または何も選択しない）場合は、`providers[0]` にフォールバックします。
 
-`environment` が最初に登録されているため、両方とも一致し得る場合は `tenant` よりも優先されます。登録順がタイブレーカー（優先順位の決定基準）となります。
+`environment` が最初に登録されているため、両方とも一致し得る場合は `tenant` よりも優先されます。登録順がタイブレークの基準になります。
 
 ## コンテキスト対応プロバイダーの構築 {#building-a-context-aware-provider}
 
-`createContextAwareProvider` は `ContextAwareProvider` インターフェース（`{ provide(context), canProvide?(context) }`）に対する恒等ヘルパーです（`nexus/context.ts` の `createContextAwareProvider`）。引数をそのまま返しますが、型付きの形状を提供することがその役割です。`provide` コールバックはアクティブな `ResolutionContext` を受け取り、値（またはその Promise）を返します。オプションの `canProvide` を使用すると、プロバイダーが特定のコンテキストへの対応をオプトアウトできます。
+`createContextAwareProvider` は、`ContextAwareProvider` インターフェース（`{ provide(context), canProvide?(context) }`）に対する恒等ヘルパーです（`nexus/context.ts` の `createContextAwareProvider`）。引数をそのまま返すだけで、型付きの構造を与えることだけを目的としています。`provide` コールバックはアクティブな `ResolutionContext` を受け取り、値（またはその Promise）を返します。オプションの `canProvide` を使うと、プロバイダーが特定のコンテキストを辞退できます。
 
 ```typescript
 import { createContextAwareProvider } from '@omnitron-dev/titan/nexus';
@@ -206,25 +210,25 @@ const storageProvider = createContextAwareProvider<IStorage>({
 const storage = await storageProvider.provide(resolutionContext);
 ```
 
-分岐処理はすべて `provide` の内部に記述します。必要な情報は `context.metadata` から読み取ります。このフィールドは `createResolutionContext` が現在の `ContextProvider` から `toObject()` 経由で生成するため、`ContextKeys.Tenant`（名前 `'tenant'`）として設定されたキーは `context.metadata['tenant']` から読み取ることができます。
+すべての分岐処理は `provide` 内に記述し、`createResolutionContext` が現在の `ContextProvider` から `toObject()` で生成した `context.metadata` から必要な値を読み取ります。したがって、`ContextKeys.Tenant`（名前 `'tenant'`）として設定されたキーは `context.metadata['tenant']` で読み取れます。
 
-これは `ResolutionStrategy` とは**異なる**仕組みです。コンテキスト対応プロバイダーはコンテキストから*1つの*値を計算するのに対し、戦略は事前に構築された*複数のプロバイダーの中から選択*します。インラインで計算するコストが低い場合はコンテキスト対応プロバイダーを使用し、複数の具象実装から選択したい場合は戦略（および `selectProvider`）を使用してください。
+これは `ResolutionStrategy` とは**別の**仕組みです。コンテキスト対応プロバイダーはコンテキストから*1つの*値を計算するのに対し、ストラテジーはあらかじめ用意された*複数の*プロバイダーから1つを選択します。値をインラインで低コストに計算できる場合はコンテキスト対応プロバイダーを使用し、選択対象となる具体的な実装が複数ある場合はストラテジー（＋ `selectProvider`）を使用してください。
 
 ## スコープとの組み合わせ {#composition-with-scopes}
 
-コンテキストプロバイダーは通常、`Request` スコープに配置します。コンテキストはリクエストごとに異なるため、解決もリクエストごとに行われるべきだからです。`Singleton` のコンテキストプロバイダーは最初に1度だけ解決されて結果をキャッシュしてしまうため、本来の目的を果たせなくなります。
+コンテキストプロバイダーは通常 `Request` スコープに配置します。コンテキストはリクエストごとに変化するため、解決結果もそれに合わせて変化すべきだからです。`Singleton` のコンテキストプロバイダーは初回のみ解決されて結果がキャッシュされるため、目的を果たせません。
 
-| スコープ      | コンテキスト使用時の振る舞い                                              |
-| ------------- | ------------------------------------------------------------------------- |
-| `Singleton`   | 初回の解決時に戦略が1度だけ実行され、結果が永続的にキャッシュされます       |
-| `Request`     | リクエストごとに戦略が1度実行され、そのリクエストの間キャッシュされます     |
-| `Transient`   | 解決のたびに戦略が実行されます                                            |
+| スコープ      | コンテキスト使用時の挙動                                                          |
+| ------------- | --------------------------------------------------------------------------------- |
+| `Singleton`   | 初回解決時に1度だけストラテジーが実行され、結果が永続的にキャッシュされます       |
+| `Request`     | リクエストごとに1度ストラテジーが実行され、そのリクエストの間キャッシュされます   |
+| `Transient`   | 解決のたびに毎回ストラテジーが実行されます                                        |
 
-ほとんどの場合、`Request` が適切な選択です。（これは、そのスコープで登録されたファクトリーに `selectProvider`/`provide` を組み込んでいることを前提としています。スコープはそのファクトリーが再実行される頻度を制御し、そのファクトリー内で戦略やコンテキスト対応の `provide` が呼び出されます。）
+ほとんどの場合、`Request` が適切な選択です。（これは、`selectProvider`/`provide` をそのスコープで登録されたファクトリーに組み込んでいることを前提としています。スコープはそのファクトリーが再実行される頻度を制御し、ファクトリー内でストラテジーやコンテキスト対応の `provide` が呼び出されます。）
 
 ## `@InjectContext` デコレーター {#injectcontext-decorator}
 
-`@InjectContext(key)` は、コンストラクター（またはメソッド）のパラメーターに対して、`ContextKey` で識別される単一のコンテキスト**値**を受け取るようマークする**パラメーター**デコレーターです。`ContextManager` 自体を注入するわけではありません。
+`@InjectContext(key)` は、コンストラクター（またはメソッド）のパラメーターに付与し、`ContextKey` で識別される単一のコンテキスト**値**を受け取るようマークする**パラメーター**デコレーターです。`ContextManager` を注入するものではありません。
 
 ```typescript
 import { InjectContext, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -242,11 +246,11 @@ class UsersService {
 }
 ```
 
-内部的には、このデコレーターはメタデータを記録するだけです。`Reflect.defineMetadata('context:inject', …)` を通じて、パラメーターインデックスをキーとする `context:inject` マップにそのキーを書き込みます（`InjectContext` デコレーター）。統合先ランタイムがそのメタデータを読み取り、マークされたパラメーターに対して `getCurrentContext().get(key)` を供給します。（素の `container.resolve()` 自体は `context:inject` を解釈せず、インスタンスを構築するサービス層によって消費されます。）
+内部的には、このデコレーターはメタデータを記録するだけです。`Reflect.defineMetadata('context:inject', …)` を介して、パラメーターインデックスをキーとする `context:inject` マップにキーを書き込みます（`InjectContext` デコレーター）。現在、`container.resolve()` も組み込みの Titan サービスレイヤーも `'context:inject'` メタデータを自動的には読み取りません。独自のカスタムファクトリーやリゾルバーで消費するか、`getContextManager().getCurrentContext().get(key)` を直接呼び出してください。
 
-使用は控えめにしてください。ビジネスコード内にコンテキストを引き込むと、コンテキストインジェクションが本来引くべき境界が曖昧になります。理想的には、サービスには適切な*実装*が渡され、サービス自身がコンテキストを検査することはないようにします。
+この機能の使用は控えめにしてください。ビジネスコード内にコンテキストを引き込むと、コンテキストインジェクションが引くべき境界が曖昧になります。理想的には、サービスには適切な*実装*が渡され、サービス自身がコンテキストを検査することはないようにします。
 
-## カスタム戦略 {#custom-strategies}
+## カスタムストラテジー {#custom-strategies}
 
 `ResolutionStrategy`（`{ name, applies(token, ctx), select(providers, ctx) }`）を実装し、`contextManager.registerStrategy(...)` で登録します。
 
@@ -263,13 +267,13 @@ const PaymentTierStrategy: ResolutionStrategy = {
 };
 ```
 
-`select` は候補プロバイダーの**配列**と `ResolutionContext` を受け取り、選択したプロバイダーを返します。`applies` は、指定されたトークンとコンテキストに対してその戦略を実行するかどうかを判定します。
+`select` は候補プロバイダーの**配列**と `ResolutionContext` を受け取り、選択されたプロバイダーを返します。`applies` は、指定されたトークン/コンテキストに対してそのストラテジーを実行するかどうかを判定します。
 
-`registerStrategy` は戦略を `name` でキー管理するため、組み込み戦略と同じ名前で登録すると上書きされます。デフォルトの戦略と併用して追加する場合は新しい名前を使用し、組み込み戦略を削除する場合は `unregisterStrategy('environment')` を呼び出してください。新しく登録された戦略は末尾に追加されるため、4つのデフォルト戦略の*後*に評価されます。`applies` を満たし、かつプロバイダーを返した最初の戦略が採用されるため、順序が重要になります（戦略の登録と `selectProvider`）。
+`registerStrategy` はストラテジーを `name` でキー管理するため、組み込みと同じ名前でストラテジーを登録すると置き換えられます。デフォルトと併用して追加する場合は新しい名前を使用し、組み込みを削除する場合は `unregisterStrategy('environment')` を使用してください。新しく登録されたストラテジーは末尾に追加されるため、4つのデフォルトの*後*に評価されます。`applies` が真となり、かつプロバイダーを返す最初のストラテジーが採用されるため、順序が重要になります（ストラテジー登録および `selectProvider`）。
 
 ## アンチパターン {#anti-patterns}
 
-- **静的な決定に対するコンテキスト利用。** 「どのストレージを使うか」が起動時に決まるのであれば、通常のプロバイダー（または登録時の `EnvironmentStrategy`）を使用してください。コンテキスト処理は実行時コストを増やします。
-- **サービス内での手動によるコンテキスト読み取り。** コンテキストインジェクションの目的は、ビジネスロジックではなく戦略やコンテキスト対応プロバイダーに判断を委ねることです。
-- **コンテキストの設定忘れ。** 一度も設定されていないコンテキストから `tenant` を読み取る戦略は一致対象がないため、`selectProvider` は `providers[0]` にフォールバックします。選択処理が行われる前に、（`runWithContext` 内で）コンテキストを設定するミドルウェアが実行されるようにしてください。
-- **副作用のある戦略。** 戦略は解決処理中に照会されるため、コンテキストに対する純粋関数であるべきです。
+- **静的な判断へのコンテキストインジェクションの使用。** 「どのストレージを使うか」が起動時に決まる場合は、通常のプロバイダー（または登録時の `EnvironmentStrategy`）を使用してください。コンテキストインジェクションは実行時コストを伴います。
+- **サービス内部での手動によるコンテキスト読み取り。** コンテキストインジェクションの目的は、判断をビジネスロジックではなくストラテジーやコンテキスト対応プロバイダーに押し出すことです。
+- **コンテキストの設定漏れ。** 未設定のコンテキストから `tenant` を読み取るストラテジーは一致対象がないため、`selectProvider` は `providers[0]` にフォールバックします。選択が行われる前に、コンテキストを設定するミドルウェアが（`runWithContext` 内で）実行されるようにしてください。
+- **副作用を持つストラテジー。** ストラテジーは解決中に照会されるため、コンテキストに対する純粋関数である必要があります。

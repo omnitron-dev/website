@@ -2,11 +2,11 @@
 sidebar_position: 3
 id: "es/utilities/cuid"
 slug: "/es/docs/utilities/cuid"
-title: "Identificadores cuid"
-description: "ID únicos seguros para URL y resistentes a colisiones para sistemas distribuidos."
+title: "Generador cuid"
+description: "IDs únicos seguros para URL y resistentes a colisiones para sistemas distribuidos."
 locale: "es"
 canonicalId: "utilities/cuid"
-canonicalSha256: "22b98ec642620ff1"
+canonicalSha256: "25cf93fce29bdeb8"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,11 +15,11 @@ canonicalSha256: "22b98ec642620ff1"
 pnpm add @omnitron-dev/cuid
 ```
 
-Generador de identificadores únicos rápido y resistente a colisiones. Seguro para URL,
-ordenable de forma monótona y adecuado para sistemas distribuidos donde se requiere
-la generación de ID sin coordinación.
+Generador rápido de identificadores únicos resistentes a colisiones. Seguro para URL,
+opaco y sin ordenación, adecuado para sistemas distribuidos donde se requiere
+generación de IDs sin coordinación.
 
-Verificado respecto a `packages/cuid/src/`.
+Verificado con `packages/cuid/src/`.
 
 ## API {#api}
 
@@ -35,20 +35,20 @@ const longId = makeId();
 ```
 
 - `cuid()` — genera un ID (16 caracteres por defecto).
-- `isCuid(id)` — comprobación rápida de validez (primer carácter `a-z`, resto `[a-z0-9]`, longitud de 2 a 32).
+- `isCuid(id)` — comprobación rápida de validez (primer carácter `a-z`, el resto `[a-z0-9]`, longitud 2–32).
 - `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — devuelve un closure
-  que genera ID con una longitud, huella digital o semilla de contador personalizada.
+  que genera IDs con longitud, huella o semilla de contador personalizada.
 
 ## Propiedades {#properties}
 
 | Propiedad | Valor |
-| --------- | ----- |
+| -------- | ----- |
 | Longitud | 16 caracteres (por defecto; configurable mediante `createOptimizedCuid`) |
 | Alfabeto | `[a-z0-9]` (seguro para URL, insensible a mayúsculas y minúsculas) |
-| Basado en tiempo | Sí — `Date.now()` + un contador por proceso alimentan el hash, pero la salida es un resumen SHA3-512, **no** un prefijo temporal literal |
-| Resistente a colisiones | Hash de tiempo + sal por llamada + contador monótono + huella digital por proceso |
+| Con semilla temporal | Sí — `Date.now()` + un contador por proceso alimentan el hash, pero la salida es un resumen SHA3-512, **no** un prefijo temporal literal |
+| Resistente a colisiones | Hash de tiempo + sal por llamada + contador monótono + huella por proceso |
 | Predecible | No — salida de hash con sal |
-| Velocidad | ~3M IDs/seg en CPU modernas |
+| Velocidad | ~3M IDs/s en CPUs modernas |
 
 ## Formato {#format}
 
@@ -59,35 +59,35 @@ k    3j7v0a8z4m1qp9x
 random first letter (a–z)
 ```
 
-El primer carácter es una letra aleatoria `a–z`; el resto es un resumen
-SHA3-512 en base36 de la marca de tiempo, una sal por llamada, un contador monótono y una
-huella digital por proceso. **No** existe ninguna subcadena literal de tiempo o contador que puedas
-volver a extraer: la capacidad de ordenación es aproximada, no léxica.
+El primer carácter es una letra aleatoria `a–z`; el resto es un resumen SHA3-512
+en base36 de la marca de tiempo, una sal por llamada, un contador monótono y una
+huella por proceso. **No** hay ninguna subcadena literal de tiempo o contador que
+puedas extraer al analizar — los IDs no siguen ningún orden.
 
 ## Cuándo usar cuid {#when-to-use-cuid}
 
-- **Claves primarias distribuidas** — genera en el cliente y envía al
-  servidor sin viaje de ida y vuelta de coordinación.
-- **ID orientados al público** — lo suficientemente cortos para URL y lo bastante opacos
-  como para no filtrar información de orden o escala.
-- **Identificadores opacos sin coordinación** — genera en cualquier lugar
-  sin un asignador central y sin exponer recuentos de filas ni
+- **Claves primarias distribuidas** — se generan en el cliente y se envían al
+  servidor sin viajes de ida y vuelta para coordinación.
+- **IDs orientados al público** — suficientemente cortos para URLs y suficientemente
+  opacos para no filtrar información de orden o escala.
+- **Identificadores opacos sin coordinación** — se generan en cualquier lugar
+  sin un asignador central y sin filtrar el número de filas ni el
   orden de inserción.
 
 ## Cuándo NO usar cuid {#when-not-to-use-cuid}
 
 - **Aleatoriedad criptográfica** — cuid es resistente a colisiones, pero
-  no criptográficamente aleatorio. Para tokens de sesión o claves de API,
+  no es criptográficamente aleatorio. Para tokens de sesión o claves de API,
   usa `crypto.randomBytes`.
-- **Claves ordenables léxicamente por tiempo** — la salida es un hash con sal,
-  no un prefijo temporal ordenable. Ordenar por cuid **no** proporciona
-  orden cronológico. Usa un esquema snowflake/ULID si necesitas eso.
-- **ID numéricos** — cuid es una cadena de texto. Si necesitas claves primarias
-  enteras, usa un esquema de estilo snowflake.
+- **Claves ordenables lexicográficamente por tiempo** — la salida es un hash con sal,
+  no un prefijo temporal ordenable. Ordenar por cuid **no** produce
+  un orden cronológico. Usa un esquema snowflake/ULID si necesitas eso.
+- **IDs numéricos** — cuid es una cadena de texto. Si necesitas claves
+  primarias enteras, usa un esquema de estilo snowflake.
 
 ## Ejemplos {#examples}
 
-### Generar ID para entidades {#generate-ids-for-entities}
+### Generar IDs para entidades {#generate-ids-for-entities}
 
 ```typescript
 import { cuid } from '@omnitron-dev/cuid';
@@ -104,7 +104,7 @@ const user: User = {
 };
 ```
 
-### ID de solicitud {#request-ids}
+### IDs de solicitud {#request-ids}
 
 ```typescript
 const requestId = cuid();
@@ -120,10 +120,10 @@ async function chargeOnce(amount: number) {
 }
 ```
 
-El cliente genera una clave y reintenta en caso de error de red usando la
-misma clave; el servidor realiza la deduplicación.
+El cliente genera una clave y reintenta ante un error de red usando la
+misma clave — el servidor deduplica la operación.
 
-### Valor predeterminado en base de datos {#database-default}
+### Valor por defecto en base de datos {#database-default}
 
 ```typescript
 // titan-database / Kysera repository
@@ -134,30 +134,30 @@ class UsersTable {
 }
 ```
 
-La mayoría de los repositorios usan cuid por defecto para las columnas de ID; casi nunca
-tienes que generarlos manualmente para las inserciones.
+La mayoría de los repositorios establecen cuid por defecto en las columnas de ID; casi nunca
+los generas manualmente para las inserciones.
 
 ## Rendimiento {#performance}
 
 | Escenario | Rendimiento |
-| --------- | ----------- |
-| CPU moderna en un solo hilo | ~3M IDs/seg |
-| En bucle intensivo (sin E/S) | ~5M+ IDs/seg |
-| Entre procesos (reinicios de contador por proceso) | lineal, sin contención |
+| -------- | ---------- |
+| CPU moderna de un solo hilo | ~3M IDs/s |
+| Dentro de un bucle caliente (sin E/S) | ~5M+ IDs/s |
+| Entre procesos (reinicios del contador por proceso) | lineal, sin contención |
 
-El generador no tiene estado desde la perspectiva del llamador: no hay
+El generador no tiene estado desde la perspectiva del llamador — no hay
 contención de bloqueos entre llamadas.
 
-## Dónde se utiliza en el stack {#where-its-used-in-the-stack}
+## Dónde se usa en el stack {#where-its-used-in-the-stack}
 
-- **`titan-database`** — valor predeterminado para claves primarias de repositorios.
-- **Omnitron** — ID internos de solicitud, ID de proceso e ID de ejecución.
-- **`titan-pm`** — ID de grupos de workers.
-- **`titan-events`** — ID de mensajes.
+- **`titan-database`** — valor por defecto para claves primarias de repositorios.
+- **Omnitron** — IDs internos de solicitud, IDs de proceso e IDs de ejecución.
+- **`titan-pm`** — IDs de pools de workers.
+- **`titan-events`** — IDs de mensajes.
 
 ## Véase también {#see-also}
 
 - [common](./common.md) — utilidad hermana (predicados, promesas, …)
-- [titan-database](../titan/modules/database.mdx) — caso de uso principal para cuid
+- [titan-database](../titan/modules/database.mdx) — caso de uso principal de cuid
 - [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) —
   alternativa criptográfica cuando la resistencia a colisiones no es suficiente

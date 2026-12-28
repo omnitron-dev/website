@@ -3,31 +3,32 @@ sidebar_position: 6
 id: "id/titan/di/contextual-injection"
 slug: "/id/docs/titan/di/contextual-injection"
 title: "Injeksi Kontekstual"
-description: "Lakukan resolusi provider yang berbeda berdasarkan konteks runtime — pengguna saat ini, environment, feature flag, tenant."
+description: "Melakukan resolve provider yang berbeda berdasarkan konteks runtime — pengguna saat ini, environment, feature flag, tenant."
 locale: "id"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "63f8779fbc989251"
+canonicalSha256: "661903e4c3207400"
 ---
 
 # Injeksi Kontekstual {#contextual-injection}
 
-Injeksi kontekstual memungkinkan satu token untuk di-resolve menjadi **provider
-yang berbeda** bergantung pada konteks runtime — pengguna saat ini,
-tenant yang aktif, environment, atau feature flag. Dependensi yang sama,
-implementasi yang berbeda, dipilih per permintaan atau per scope.
+Injeksi kontekstual memungkinkan satu token di-resolve menjadi
+**provider yang berbeda** bergantung pada konteks runtime — pengguna
+saat ini, tenant aktif, environment, atau feature flag. Dependensi yang
+sama, implementasi berbeda, dipilih per request atau per scope.
 
 Seluruh subsistem ini berada di
 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/nexus/context.ts).
-Subsistem ini memiliki empat bagian utama:
+Subsistem ini memiliki empat komponen utama:
 
 - **`ContextProvider`** — wadah key/value untuk nilai konteks
-  (`get`/`set`/`has`/…), dengan pewarisan berantai dari induk (parent-chained).
+  (`get`/`set`/`has`/…), dengan pewarisan berantai dari induk
+  (parent-chained inheritance).
 - **`ContextManager`** — memiliki `ContextProvider` yang aktif
-  (diisolasi per alur async melalui `AsyncLocalStorage`) serta registri
-  strategi resolusi.
+  (diisolasi per alur asinkron melalui `AsyncLocalStorage`) serta
+  registri strategi resolusi.
 - **`ResolutionStrategy`** — `{ name, applies(token, ctx), select(providers, ctx) }`;
-  diberikan array kandidat provider dan sebuah `ResolutionContext`, ia
-  memilih satu.
+  menerima array kandidat provider dan sebuah `ResolutionContext`,
+  lalu memilih satu provider.
 - **`ContextAwareProvider`** — `{ provide(ctx), canProvide?(ctx) }`;
   provider yang nilainya dihitung dari konteks resolusi.
 
@@ -53,21 +54,21 @@ import {
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-Tiga skenario yang semuanya bermuara pada "dependensi ini bergantung pada siapa
-yang meminta":
+Tiga skenario yang semuanya bermuara pada prinsip "dependensi ini
+bergantung pada siapa yang meminta":
 
-1. **Multi-tenancy.** Tenant A menggunakan backend penyimpanan yang berbeda
-   dibandingkan tenant B.
-2. **Feature flag.** Pengguna baru mendapatkan pemroses pembayaran yang baru;
-   pengguna lama mendapatkan yang versi lawas.
-3. **Perilaku per peran.** Admin melihat kueri yang sadar audit; pengguna
-   biasa melihat kueri standar.
+1. **Multi-tenancy.** Tenant A menggunakan backend penyimpanan yang
+   berbeda dari tenant B.
+2. **Feature flags.** Pengguna baru mendapatkan pemroses pembayaran
+   baru; pengguna lama tetap menggunakan pemroses lama.
+3. **Perilaku per peran (per-role).** Admin melihat kueri yang sadar
+   audit (audit-aware); pengguna biasa melihat kueri standar.
 
 Tanpa injeksi kontekstual, Anda harus menulis
-`if (tenant === 'X') { useA() } else { useB() }` di setiap konsumen.
+`if (tenant === 'X') { useA() } else { useB() }` di setiap consumer.
 Injeksi kontekstual memindahkan keputusan tersebut ke dalam container.
 
-## Cara resolusi mengalirkan konteks {#how-resolution-threads-context}
+## Bagaimana resolusi meneruskan konteks {#how-resolution-threads-context}
 
 ```mermaid
 flowchart TD
@@ -80,29 +81,29 @@ flowchart TD
   Req --> Set --> Run --> RC --> Sel --> Resolved
 ```
 
-Dua fakta tentang alur ini penting untuk dipahami sejak awal:
+Ada dua fakta penting mengenai alur ini yang perlu dipahami sejak awal:
 
-1. **Nilai konteks berada pada `ContextProvider`, bukan pada
+1. **Nilai konteks berada di `ContextProvider`, bukan di
    `ContextManager`.** `ContextManager.getCurrentContext()` mengembalikan
    `ContextProvider` yang aktif, dan `get`/`set`/`has`/`delete`/`clear`/
-   `keys`/`toObject`/`createChild` semuanya adalah metode pada objek *tersebut*
-   (antarmuka `ContextProvider` di `nexus/context.ts`).
-2. **Pemilihan strategi adalah pemanggilan eksplisit.** Sebuah strategi tidak pernah berjalan
-   "secara otomatis" pada `container.resolve(token)` biasa. Kode yang
-   memiliki beberapa kandidat provider untuk sebuah token memanggil
-   `ContextManager.selectProvider(token, providers, resolutionContext)`,
+   `keys`/`toObject`/`createChild` semuanya adalah method pada objek
+   *tersebut* (interface `ContextProvider` di `nexus/context.ts`).
+2. **Pemilihan strategi adalah pemanggilan eksplisit.** Strategi tidak
+   pernah berjalan "secara otomatis" pada `container.resolve(token)` biasa.
+   Kode yang memiliki beberapa kandidat provider untuk sebuah token
+   memanggil `ContextManager.selectProvider(token, providers, resolutionContext)`,
    yang menelusuri strategi terdaftar dan mengembalikan satu provider
-   (`ContextManager.selectProvider`). `ResolutionContext.metadata` yang dibacanya
-   dibangun oleh `createResolutionContext`, yang meratakan
+   (`ContextManager.selectProvider`). `ResolutionContext.metadata` yang
+   dibacanya dibangun oleh `createResolutionContext`, yang meratakan
    `ContextProvider` saat ini menjadi objek biasa melalui `toObject()`
    (`createResolutionContext`).
 
-Keempat blok penyusunnya:
+Empat blok penyusunnya:
 
-- **`ContextProvider`** — wadah key/value per alur eksekusi.
-- **`ContextKey<T>`** — kunci bertipe untuk satu bagian konteks.
-- **`ResolutionStrategy`** — memetakan `(candidate providers, context) →
-  one provider`.
+- **`ContextProvider`** — wadah key/value per alur.
+- **`ContextKey<T>`** — key bertipe untuk satu bagian konteks.
+- **`ResolutionStrategy`** — memetakan `(kandidat provider, konteks) →
+  satu provider`.
 - **`ContextAwareProvider`** — provider yang nilainya dihitung dari
   konteks resolusi.
 
@@ -112,12 +113,12 @@ Keempat blok penyusunnya:
 | ----------------------- | ---------------------------------- |
 | `TenantStrategy`        | ID tenant dari konteks             |
 | `RoleBasedStrategy`     | Peran pengguna saat ini            |
-| `EnvironmentStrategy`   | NODE_ENV / env berbasis konfigurasi |
+| `EnvironmentStrategy`   | `context.metadata['environment']` (diatur melalui `ContextKeys.Environment` — tidak membaca `process.env.NODE_ENV` secara otomatis) |
 | `FeatureFlagStrategy`   | Kueri flag                         |
 
-Strategi-strategi ini dikomposisikan bersama `ContextManager` untuk mengarahkan resolusi.
+Strategi-strategi ini dikomposisikan dengan `ContextManager` untuk mengarahkan resolusi.
 
-## Mendefinisikan kunci konteks {#defining-a-context-key}
+## Mendefinisikan context key {#defining-a-context-key}
 
 ```typescript
 import { createContextKey } from '@omnitron-dev/titan/nexus';
@@ -126,16 +127,20 @@ const TENANT_ID = createContextKey<string>('tenant.id');
 const USER_ROLE = createContextKey<string>('user.role');
 ```
 
-`ContextKeys` adalah registri berisi kunci yang telah ditentukan sebelumnya yang digunakan framework
-(lihat kode sumber untuk daftar kanoniknya).
+`ContextKeys` adalah registri key bawaan yang digunakan framework
+(lihat source code untuk daftar kanonisnya).
 
-## Mengatur konteks per permintaan {#setting-context-per-request}
+## Mengatur konteks per request {#setting-context-per-request}
 
-`ContextManager` memiliki registri strategi serta konteks yang aktif.
+`ContextManager` memiliki registri strategi dan konteks yang aktif.
 Pengakses key/value —
 `get`/`set`/`has`/`delete`/`clear`/`keys`/`toObject`/`createChild` —
-berada pada **`ContextProvider`** yang dikembalikan oleh `getCurrentContext()`,
-sehingga middleware permintaan mengakses melalui manager untuk menetapkan nilai:
+berada di **`ContextProvider`** yang dikembalikan oleh `getCurrentContext()`,
+sehingga middleware request mengakses manajer tersebut untuk mengatur nilai:
+
+`ContextManager` tidak didaftarkan secara otomatis sebagai provider container;
+daftarkan instance secara eksplisit atau panggil `getContextManager()` dari
+`@omnitron-dev/titan/nexus`.
 
 ```typescript
 import { ContextManager, ContextKeys } from '@omnitron-dev/titan/nexus';
@@ -156,12 +161,12 @@ class TenantMiddleware {
 }
 ```
 
-Untuk mengikat konteks ke satu alur async — agar permintaan yang berjalan bersamaan tidak
-saling melihat nilai satu sama lain — bungkus handler permintaan di dalam
-`runWithContext`. `ContextProvider` yang aktif disimpan dalam frame
-`AsyncLocalStorage`, sehingga setiap pemanggilan `getCurrentContext()` di dalam
-callback (termasuk melewati `await`) melihat provider yang sama
-(`ContextManager.runWithContext`):
+Untuk mengikat konteks ke satu alur asinkron — sehingga request yang
+berjalan bersamaan tidak saling melihat nilai satu sama lain — bungkus
+handler request dengan `runWithContext`. `ContextProvider` yang aktif
+disimpan dalam frame `AsyncLocalStorage`, sehingga setiap pemanggilan
+`getCurrentContext()` di dalam callback (termasuk di lintas `await`)
+melihat provider yang sama (`ContextManager.runWithContext`):
 
 ```typescript
 const requestContext = contextManager.createScopedContext();
@@ -173,18 +178,18 @@ await contextManager.runWithContext(requestContext, async () => {
 });
 ```
 
-> `Container` Nexus menyimpan `ContextManager` miliknya sendiri dan sebuah root
-> `ContextProvider`. `container.getContext()` mengembalikan provider tersebut dan
-> `container.withContext(fn)` menjalankan `fn` di dalam frame konteks milik container
-> (`Container.getContext` / `Container.withContext`) — praktis saat Anda menghubungkan
-> konteks di luar lapisan HTTP.
+> Nexus `Container` menyimpan `ContextManager` miliknya sendiri dan sebuah
+> root `ContextProvider`. `container.getContext()` mengembalikan provider
+> tersebut dan `container.withContext(fn)` menjalankan `fn` di dalam frame
+> konteks container (`Container.getContext` / `Container.withContext`) —
+> sangat praktis saat Anda merangkai konteks di luar lapisan HTTP.
 
 ## End-to-end: pemilihan provider berbasis konteks {#end-to-end-context-driven-provider-selection}
 
 Berikut adalah alur lengkapnya, mencerminkan uji integrasi di
-`test/nexus/context/context.spec.ts`. Kita mengisi konteks berlingkup permintaan,
-menjalankan handler di dalamnya, membangun `ResolutionContext`, dan membiarkan
-strategi memilih provider yang tepat dari array kandidat:
+`test/nexus/context/context.spec.ts`. Kita mengisi konteks lingkup
+request, menjalankan handler di dalamnya, membangun `ResolutionContext`,
+dan membiarkan strategi memilih provider yang tepat dari array kandidat:
 
 ```typescript
 import {
@@ -227,29 +232,34 @@ chosen.value; // 'prod-service' — EnvironmentStrategy matched 'production'
 
 Menelusuri `ContextManager.selectProvider`:
 
-- `selectProvider` melakukan short-circuit ketika terdapat 0 atau 1 kandidat.
-- Jika lebih, ia melakukan iterasi strategi **sesuai urutan pendaftaran**
+- `selectProvider` langsung berhenti (short-circuit) ketika terdapat
+  0 atau 1 kandidat.
+- Jika tidak, ia melakukan iterasi strategi **berdasarkan urutan pendaftaran**
   (`environment`, lalu `feature-flag`, lalu `tenant`, lalu
-  `role-based` secara default) dan memanggil `applies(token, ctx)` pada masing-masing strategi.
-- Strategi pertama yang `applies`-nya mengembalikan `true` menjalankan
-  `select(providers, ctx)`; jika hasilnya mengembalikan provider yang truthy, strategi tersebut
-  yang menang. Di sini `EnvironmentStrategy.applies` bernilai true (metadata memiliki
-  `environment`) dan `select`-nya mencocokkan `provider.environment ===
-  'production'`.
-- Jika tidak ada strategi yang berlaku (atau tidak ada yang memilih), maka kembali ke
-  `providers[0]`.
+  `role-based` secara default) dan memanggil `applies(token, ctx)` pada
+  masing-masing strategi.
+- Strategi pertama yang `applies`-nya mengembalikan `true` akan menjalankan
+  `select(providers, ctx)`; jika hasilnya mengembalikan provider yang truthy,
+  provider tersebut yang terpilih. Di sini `EnvironmentStrategy.applies`
+  bernilai true (metadata memiliki `environment`) dan `select`-nya
+  mencocokkan `provider.environment === 'production'`.
+- Jika tidak ada strategi yang berlaku (atau tidak ada yang memilih),
+  ia kembali ke `providers[0]`.
 
-Karena `environment` didaftarkan terlebih dahulu, strategi ini diprioritaskan di atas
-`tenant` ketika keduanya sama-sama bisa cocok — urutan pendaftaran menjadi penentunya.
+Karena `environment` didaftarkan pertama, strategi ini diprioritaskan di
+atas `tenant` ketika keduanya sama-sama cocok — urutan pendaftaran menjadi
+penentunya.
 
-## Membangun provider yang sadar konteks {#building-a-context-aware-provider}
+## Membangun context-aware provider {#building-a-context-aware-provider}
 
-`createContextAwareProvider` adalah helper identitas di atas antarmuka
+`createContextAwareProvider` adalah helper identitas di atas interface
 `ContextAwareProvider` — `{ provide(context), canProvide?(context) }`
-(`createContextAwareProvider` di `nexus/context.ts`). Fungsi ini mengembalikan argumennya tanpa perubahan; satu-satunya tugasnya
-adalah memberi Anda bentuk tipe yang sesuai. Callback `provide` menerima
-`ResolutionContext` yang aktif dan mengembalikan nilainya (atau Promise dari nilai tersebut);
-`canProvide` yang bersifat opsional memungkinkan provider mengecualikan diri dari suatu konteks:
+(`createContextAwareProvider` di `nexus/context.ts`). Helper ini mengembalikan
+argumennya tanpa perubahan; satu-satunya tugasnya adalah memberi Anda bentuk
+bertipe (typed shape). Callback `provide` menerima `ResolutionContext` yang
+aktif dan mengembalikan nilai (atau Promise dari nilai tersebut);
+`canProvide` opsional memungkinkan provider untuk memilih tidak berpartisipasi
+(opt out) dari suatu konteks:
 
 ```typescript
 import { createContextAwareProvider } from '@omnitron-dev/titan/nexus';
@@ -267,41 +277,41 @@ const storageProvider = createContextAwareProvider<IStorage>({
 const storage = await storageProvider.provide(resolutionContext);
 ```
 
-Seluruh percabangan berada di dalam `provide`; baca apa pun yang Anda butuhkan dari
-`context.metadata`, yang diisi oleh `createResolutionContext` dari
-`ContextProvider` saat ini melalui `toObject()` — sehingga kunci yang diatur sebagai
-`ContextKeys.Tenant` (nama `'tenant'`) dapat dibaca pada
+Semua percabangan berada di dalam `provide`; baca apa pun yang Anda butuhkan
+dari `context.metadata`, yang diisi oleh `createResolutionContext` dari
+`ContextProvider` saat ini melalui `toObject()` — sehingga key yang diatur
+sebagai `ContextKeys.Tenant` (bernama `'tenant'`) dapat dibaca di
 `context.metadata['tenant']`.
 
-Ini adalah mekanisme yang **berbeda** dari `ResolutionStrategy`.
-Provider yang sadar konteks menghitung *satu* nilai dari konteks;
-strategi *memilih di antara beberapa* provider yang sudah dibangun sebelumnya. Gunakan
-provider yang sadar konteks ketika nilainya ringan untuk dihitung secara inline; gunakan
-strategi (+ `selectProvider`) ketika Anda memiliki beberapa implementasi konkret
-untuk dipilih.
+Ini adalah mekanisme yang **berbeda** dari `ResolutionStrategy`. Context-aware
+provider menghitung *satu* nilai dari konteks; sedangkan strategi *memilih di
+antara beberapa* provider yang sudah dibangun sebelumnya. Gunakan context-aware
+provider ketika nilainya ringan untuk dihitung secara inline; gunakan strategi
+(+ `selectProvider`) ketika Anda memiliki beberapa implementasi konkret untuk dipilih.
 
 ## Komposisi dengan scope {#composition-with-scopes}
 
-Provider kontekstual biasanya berada di dalam scope `Request` — konteks
-bervariasi per permintaan, sehingga resolusinya pun seharusnya demikian. Provider kontekstual
-`Singleton` hanya akan di-resolve sekali dan hasilnya di-cache selamanya,
-sehingga meniadakan tujuannya.
+Provider kontekstual biasanya berada di scope `Request` — konteks berubah
+per request, sehingga resolusinya juga harus demikian. Provider kontekstual
+`Singleton` akan di-resolve sekali dan hasilnya di-cache selamanya, yang
+justru menggagalkan tujuannya.
 
-| Scope         | Perilaku dengan kontekstual                                                  |
-| ------------- | ---------------------------------------------------------------------------- |
-| `Singleton`   | Strategi berjalan sekali pada resolve pertama; hasil di-cache selamanya      |
-| `Request`     | Strategi berjalan sekali per permintaan; hasil di-cache untuk permintaan itu |
-| `Transient`   | Strategi berjalan pada setiap resolve                                        |
+| Scope         | Perilaku dengan kontekstual                                                    |
+| ------------- | ------------------------------------------------------------------------------ |
+| `Singleton`   | Strategi berjalan sekali pada resolve pertama; hasil di-cache selamanya        |
+| `Request`     | Strategi berjalan sekali per request; hasil di-cache selama request tersebut   |
+| `Transient`   | Strategi berjalan pada setiap resolve                                          |
 
-`Request` hampir selalu merupakan pilihan yang tepat. (Ini mengasumsikan Anda telah
-menghubungkan `selectProvider`/`provide` ke dalam factory yang didaftarkan pada scope
-tersebut — scope mengatur seberapa sering factory itu dijalankan ulang, dan
-factory tersebut adalah tempat strategi atau `provide` yang sadar konteks dipanggil.)
+`Request` hampir selalu merupakan pilihan yang tepat. (Ini mengasumsikan
+Anda telah memasang `selectProvider`/`provide` ke dalam factory yang
+didaftarkan pada scope tersebut — scope menentukan seberapa sering factory
+itu dijalankan ulang, dan di dalam factory itulah strategi atau `provide`
+milik context-aware dipanggil.)
 
 ## Dekorator `@InjectContext` {#injectcontext-decorator}
 
-`@InjectContext(key)` adalah dekorator **parameter** yang menandai parameter
-konstruktor (atau metode) untuk menerima satu **nilai** konteks
+`@InjectContext(key)` adalah dekorator **parameter** yang menandai
+parameter constructor (atau method) untuk menerima satu **nilai** konteks,
 yang diidentifikasi oleh `ContextKey`-nya — dekorator ini tidak menginjeksi
 `ContextManager`:
 
@@ -321,18 +331,18 @@ class UsersService {
 }
 ```
 
-Di balik layar dekorator ini hanya mencatat metadata: ia menuliskan kunci tersebut
-ke dalam peta `context:inject` yang diindeks berdasarkan indeks parameter, melalui
-`Reflect.defineMetadata('context:inject', …)` (dekorator `InjectContext`).
-Runtime yang terintegrasi membaca metadata tersebut dan menyediakan
-`getCurrentContext().get(key)` untuk parameter yang ditandai. (`container.resolve()` biasa
-tidak menginterpretasikan `context:inject` secara mandiri —
-metadata ini dikonsumsi oleh lapisan layanan yang membangun instansinya.)
+Di balik layar, dekorator ini hanya mencatat metadata: ia menulis key ke
+dalam map `context:inject` yang diindeks berdasarkan indeks parameter,
+melalui `Reflect.defineMetadata('context:inject', …)` (dekorator
+`InjectContext`). Baik `container.resolve()` maupun lapisan layanan bawaan
+Titan saat ini belum membaca metadata `'context:inject'` secara otomatis —
+konsumsi metadata ini di factory atau resolver kustom Anda sendiri, atau
+panggil `getContextManager().getCurrentContext().get(key)` secara langsung.
 
-Gunakan secara hemat. Menarik konteks ke dalam kode bisnis mengaburkan batasan
-yang seharusnya digariskan oleh injeksi kontekstual: idealnya sebuah layanan
-diberikan *implementasi* yang tepat dan tidak pernah memeriksa konteksnya
-sendiri.
+Gunakan secara hemat. Menarik konteks ke dalam kode bisnis akan mengaburkan
+batasan yang ingin dibuat oleh injeksi kontekstual: idealnya sebuah layanan
+langsung menerima *implementasi* yang tepat dan tidak pernah memeriksa
+konteks itu sendiri.
 
 ## Strategi kustom {#custom-strategies}
 
@@ -352,31 +362,33 @@ const PaymentTierStrategy: ResolutionStrategy = {
 };
 ```
 
-`select` menerima **array** kandidat provider dan
-`ResolutionContext`, lalu mengembalikan provider yang dipilih. `applies` menentukan
-apakah strategi tersebut dijalankan sama sekali untuk token/konteks tertentu.
+`select` menerima **array** kandidat provider dan `ResolutionContext`,
+lalu mengembalikan provider yang dipilih. `applies` menentukan apakah
+strategi tersebut dijalankan sama sekali untuk token/konteks tertentu.
 
-`registerStrategy` mengindeks strategi berdasarkan `name`, sehingga mendaftarkan
-strategi yang namanya cocok dengan strategi bawaan akan menggantikannya; gunakan
-nama baru untuk menambahkan di samping strategi default, atau `unregisterStrategy('environment')`
-untuk menghapus strategi bawaan. Strategi yang baru didaftarkan ditambahkan di bagian akhir, sehingga
-mereka diperiksa *setelah* keempat strategi default — urutan penting karena
-strategi pertama yang memenuhi `applies` dan mengembalikan sebuah provider akan menang
-(pendaftaran strategi dan `selectProvider`).
+`registerStrategy` mengindeks strategi berdasarkan `name`, sehingga
+mendaftarkan strategi yang namanya sama dengan strategi bawaan akan
+menggantikannya; gunakan nama baru untuk menambahkannya di samping strategi
+default, atau gunakan `unregisterStrategy('environment')` untuk menghapus
+strategi bawaan. Strategi yang baru didaftarkan akan ditambahkan di akhir,
+sehingga dievaluasi *setelah* keempat strategi default — urutan penting
+karena strategi pertama yang `applies`-nya bernilai true dan mengembalikan
+provider akan menang (pendaftaran strategi dan `selectProvider`).
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **Kontekstual untuk keputusan statis.** Jika "penyimpanan mana" sudah
-  ditentukan saat boot, gunakan provider biasa (atau
-  `EnvironmentStrategy` pada waktu pendaftaran). Kontekstual menambah
-  biaya runtime.
-- **Membaca konteks secara manual di dalam layanan.** Tujuan dari
-  injeksi kontekstual adalah mendorong keputusan ke dalam strategi atau
-  provider yang sadar konteks, bukan ke dalam logika bisnis.
-- **Lupa mengatur konteks.** Strategi yang membaca `tenant` dari
-  konteks yang tidak pernah diatur tidak memiliki apa pun untuk dicocokkan, sehingga
-  `selectProvider` kembali ke `providers[0]`. Pastikan middleware
-  yang mengatur konteks berjalan (di dalam `runWithContext`) sebelum pemilihan
-  terjadi.
-- **Strategi dengan efek samping.** Strategi dikueri selama
-  resolusi; strategi harus berupa fungsi murni terhadap konteks.
+- **Kontekstual untuk keputusan statis.** Jika "penyimpanan mana yang
+  dipakai" ditentukan saat boot, gunakan provider biasa (atau
+  `EnvironmentStrategy` pada waktu pendaftaran). Pendekatan kontekstual
+  menambah biaya runtime.
+- **Membaca konteks secara manual di dalam layanan.** Tujuan injeksi
+  kontekstual adalah memindahkan keputusan ke dalam strategi atau
+  context-aware provider, bukan ke dalam logika bisnis.
+- **Lupa mengatur konteks.** Strategi yang membaca `tenant` dari konteks
+  yang tidak pernah diatur tidak memiliki apa pun untuk dicocokkan,
+  sehingga `selectProvider` kembali ke `providers[0]`. Pastikan middleware
+  yang mengatur konteks berjalan (di dalam `runWithContext`) sebelum
+  pemilihan terjadi.
+- **Strategi dengan efek samping (side effect).** Strategi dikueri selama
+  proses resolusi; strategi harus berupa fungsi murni (pure function)
+  terhadap konteks.

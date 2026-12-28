@@ -143,8 +143,13 @@ const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 
 The direct HTTP client retries a network failure only when the client enables
 retries and that call declares `idempotent: true`. Cancellation and deadline
-expiry end the invocation. A WebSocket reconnect opens a new connection;
-calls still pending on the closed socket reject.
+expiry end the invocation. When the server responds with HTTP `429` or `503`,
+`HttpClient` parses numeric or RFC-UTC-date `Retry-After` headers and attaches
+`retryAfterMs?: number` to the thrown `RefusalError`. Both `HttpClient` and
+`WebSocketClient` capture the current `AuthenticationClient` session revision
+before `PRE_REQUEST` and abort with `DOMException('Session changed', 'AbortError')`
+if the session changes before transmission. A WebSocket reconnect opens a new
+connection; calls still pending on the closed socket reject.
 
 ```typescript
 const state = client.getState();
@@ -448,8 +453,12 @@ auth.clearAuth();      // local-only clear (no server call)
 - **Token storage** — `LocalTokenStorage` / `SessionTokenStorage`
   / `MemoryTokenStorage` (default) / `NoopTokenStorage` (cookie
   mode).
-- **Auto-refresh** — schedules a refresh before expiry via
-  `refreshConfig`; `refreshToken()` coalesces concurrent calls.
+- **Auto-refresh & session isolation** — schedules a refresh before expiry via
+  `refreshConfig`; `refreshToken()` coalesces calls per refresh token and aborts
+  superseded refreshes when the session changes (`getSessionRevision()`).
+- **Scope watching** — `watchAuthScope(auth, onChange)` notifies cache owners
+  when effective identity or grants change while ignoring routine same-scope
+  refreshes.
 - **Cross-tab sync** — sign-in / sign-out in one tab propagates
   to all open tabs (via the `storage` event).
 - **Inactivity timeout** — auto-`clearAuth()` after N ms of no
@@ -498,7 +507,11 @@ await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 
 A string pattern matches by prefix, not as a glob; a `RegExp`
 covers anything more. A call matching no rule goes to
-`defaultBackend` rather than throwing.
+`defaultBackend` rather than throwing. `MultiBackendClient` and `BackendPool`
+also expose `getQueryScopeRevision()` and `onQueryScopeChange(listener)` — they
+automatically watch configured `AuthenticationClient` instances through
+`watchAuthScope` and increment the revision when backends are updated or
+removed.
 
 ### Health checks {#health-checks}
 

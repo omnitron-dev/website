@@ -6,13 +6,13 @@ title: "Docker Compose 部署"
 description: "以單一 docker-compose 檔案部署由 Omnitron 監管的堆疊。"
 locale: "zh-tw"
 canonicalId: "deployment/docker"
-canonicalSha256: "ee450e1374445fe0"
+canonicalSha256: "7fc589029f0a7928"
 ---
 
 # Docker Compose 部署 {#docker-compose}
 
 從 `pnpm dev` 到「在伺服器上運行」的最快路徑。
-適用於預備環境（staging）、單主機正式環境（production）、展示環境（demo），以及開發環境一致性（dev parity）。
+適用於預備環境（staging）、單主機正式環境、展示環境，以及與開發環境保持一致的配置。
 
 ## 最小化 Compose 檔案 {#the-minimal-compose-file}
 
@@ -28,8 +28,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
       REDIS_URL:    redis://redis:6379
-      JWT_SECRET:   ${JWT_SECRET}
-      HOME:         /var/lib/omnitron   # daemon state → $HOME/.omnitron
+      JWT_SECRET:    ${JWT_SECRET}
+      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
@@ -85,12 +85,19 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` 會讓背景常駐程式（daemon）保持附加在容器的前景中，以便 Docker 的重啟策略正常運作。
+`omnitron up --foreground` 會將守護程序（daemon）附加到容器的前景執行，讓 Docker 的重新啟動原則（restart policy）得以正常運作。
 
-> **Console UI（連接埠 9800）是由背景常駐程式透過 Docker API 佈建的獨立 `omnitron-nginx` 容器所提供**，而非由背景常駐程式本身直接提供。背景常駐程式本身的連接埠如下：`9700`（TCP 叢集 RPC）、`9801`（Netron HTTP RPC）、`9802`（Netron WebSocket）、`9803`（`/metrics` + `/healthz`）。
-> Nginx 會透過 `host.docker.internal` 將 `9800` 代理至 `9801/9802`。如果您在此容器內執行背景常駐程式，並希望它管理相鄰的基礎設施或 Console 容器，請掛載 Docker socket（`/var/run/docker.sock`）並在主機上連線至該背景常駐程式。許多單容器部署則會改用 `--no-infra` 執行背景常駐程式，並在其前方自行配置 nginx（如下方的 `nginx` 服務）。
+> **Console UI（連接埠 9800）是由守護程序透過 Docker API 佈建的獨立
+> `omnitron-nginx` 容器所提供**，而非由守護程序本身直接提供。守護程序自身的
+> 連接埠為：`9700`（TCP 叢集 RPC）、`9801`（Netron HTTP RPC）、
+> `9802`（Netron WebSocket）、`9803`（`/metrics` + `/healthz`）。
+> Nginx 會透過 `host.docker.internal` 將 `9800 → 9801/9802` 進行代理轉發。如果您
+> 在此容器內執行守護程序，並希望它管理同級的基礎設施／Console 容器，請掛載 Docker Socket
+> （`/var/run/docker.sock`）並在主機上連線至守護程序。許多單一容器的部署方式
+> 反而會以 `--no-infra` 執行守護程序，並在其前端配置自有的 nginx（即下方
+> 的 `nginx` 服務）。
 
-## Dockerfile 設定 {#the-dockerfile}
+## Dockerfile {#the-dockerfile}
 
 ```dockerfile
 # Dockerfile
@@ -127,42 +134,51 @@ RUN addgroup -S omni && adduser -S omni -G omni && \
     mkdir -p /var/lib/omnitron && chown -R omni:omni /var/lib/omnitron
 USER omni
 
-# Daemon state lives under $HOME/.omnitron — point HOME at the volume.
-ENV NODE_ENV=production HOME=/var/lib/omnitron
+# Point OMNITRON_HOME at the persistent volume (never repurpose login HOME).
+ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
-ENTRYPOINT ['/sbin/tini', '--']
-CMD ['pnpm', 'omnitron', 'up', '--foreground']
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["pnpm", "omnitron", "up", "--foreground"]
 ```
 
 關鍵設計選擇：
 
-- **多階段建置（Multi-stage）**：將建置產物留在 builder 階段；執行時期映像檔維持精簡（約 150 MB）。
-- **`tini` 作為 PID 1**：回收分叉工作程序（forked workers）產生的殭屍程序，並正確將訊號轉發給背景常駐程式。
-- **非 root 使用者**：標準安全強化措施。
+- **多階段建置（Multi-stage）**：建置產物會留在 builder 階段中，使執行時期映像檔保持精簡（約 150 MB）。
+- **`tini` 作為 PID 1**：回收分叉（forked）工作程序產生的殭屍程序，並將訊號正確轉發給守護程序。
+- **非 root 使用者**：標準的安全性強化措施。
 - **執行時期不執行 `npm install`**：確保映像檔行為可預期。
 
 ## `.env` 檔案 {#env-file}
 
+請在您的 shell 中產生隨機密鑰，並將實際值寫入 `.env`
+（Docker Compose **不會**在 `.env` 檔案內執行 `$(...)` shell 命令替換
+—— 若在 `.env` 中填入 `$(openssl ...)`，將會把該命令字串本身
+設為您的密碼）：
+
 ```bash
-# .env (gitignored)
-DB_PASS=$(openssl rand -hex 32)
-JWT_SECRET=$(openssl rand -hex 48)
+# Run once in your shell to create a gitignored .env with real random values:
+umask 077
+printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
+  "$(openssl rand -hex 32)" \
+  "$(openssl rand -hex 48)" > .env
 ```
 
-`docker compose` 會自動從工作目錄載入 `.env`。在實際正式部署時，請從機密管理系統（secret manager）取得機密資料，並於容器啟動時以環境變數注入。
+`docker compose` 會自動從工作目錄載入 `.env`。
+在正式環境部署時，請從密鑰管理服務取得密鑰，並在容器啟動時
+以環境變數的方式注入。
 
-## 磁碟區（Volumes） {#volumes}
+## 磁碟區 {#volumes}
 
 三個持久化磁碟區：
 
 | 磁碟區 | 掛載路徑 | 用途 |
-| ------ | ----- | ------- |
+| ------ | -------- | ---- |
 | `pg-data` | `/var/lib/postgresql/data` | Postgres 資料 |
 | `redis-data` | `/data` | Redis 快照 |
-| `omnitron-data` | `/var/lib/omnitron` | 背景常駐程式狀態（`$HOME/.omnitron`）：位於 `data/daemon-state.db` 的 SQLite 狀態、機密資料、日誌 |
+| `omnitron-data` | `/var/lib/omnitron` | 守護程序狀態（`OMNITRON_HOME`）：位於 `data/daemon-state.db` 的 SQLite 狀態、密鑰、日誌 |
 
-**請定期備份 `pg-data`**——這是唯一一旦遺失會造成災難性後果的磁碟區，其餘皆可重建。
+**請定期備份 `pg-data`** —— 這是唯一一旦遺失就會造成災難性後果的磁碟區。其餘資料皆可重建。
 
 ```bash
 # Backup
@@ -201,11 +217,12 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-當背景常駐程式可連線時，`omnitron ping` 會回傳 0。
+當守護程序可連線時，`omnitron ping` 會回傳 0。
 
 ## 日誌記錄 {#logging}
 
-應用程式日誌會輸出至 stdout（pino JSON 格式）；compose 會將其轉發至設定的日誌驅動程式：
+應用程式日誌會輸出至 stdout（pino JSON 格式）；compose 會將其轉發至
+設定的日誌驅動程式（logging driver）：
 
 ```yaml
 services:
@@ -243,11 +260,11 @@ services:
           memory: 512M
 ```
 
-`docker compose up` 會將這些設定視為軟性限制（soft limits）；`docker swarm deploy` 則會強制執行。
+`docker compose up` 會將這些設定視為軟性限制（soft limits）；而 `docker swarm deploy` 則會強制執行這些限制。
 
 ## 更新堆疊 {#updating-the-stack}
 
-單主機上的零停機滾動更新：
+單一主機上的零停機滾動更新：
 
 ```bash
 # Pull the new image:
@@ -257,15 +274,16 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-若要實現真正的零停機，請在容器中使用 `omnitron reload` 執行背景常駐程式，而非重新啟動：
+若要達成真正的零停機，請在容器內使用 `omnitron reload`
+而非重新啟動（restart）：
 
 ```bash
 docker compose exec app omnitron reload
 ```
 
-這樣做之所以有效，是因為 reload 會在運行中的背景常駐程式內部輪替工作程序，不需要重新啟動容器。
+之所以可行，是因為 reload 會在執行中的守護程序內輪替工作程序 —— 不需要重新啟動容器。
 
-## 開發環境用的 Compose {#compose-for-dev}
+## 開發用 Compose {#compose-for-dev}
 
 獨立的 `docker-compose.dev.yml`：
 
@@ -290,24 +308,25 @@ services:
 # No 'app' service — run the app locally via `pnpm dev`
 ```
 
-啟動指令：
+啟動：
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## 此方案未涵蓋的部分 {#what-this-doesnt-give-you}
+## 此方式未提供的功能 {#what-this-doesnt-give-you}
 
-- **多主機架構**——若需要此能力，請使用 `docker swarm deploy` 或遷移至 Kubernetes。
-- **依據 CPU／記憶體指標進行個別應用程式自動擴縮**——Omnitron 的自動擴縮器運作於背景常駐程式內部，而非容器層級。
-- **託管 TLS / DNS**——請在前方配置 nginx-proxy / Caddy / Traefik，或使用託管的負載平衡器（LB）。
-- **多區域部署**——請按區域分別部署，並透過 DNS 或 Omnitron 叢集模式進行協調。
+- **多主機部署** —— 若有此需求，請使用 `docker swarm deploy` 或遷移至 Kubernetes。
+- **依據 CPU／記憶體指標進行個別應用程式的自動擴展（autoscaling）** —— Omnitron 的自動擴展器運作於守護程序內部，而非容器層級。
+- **託管式 TLS／DNS** —— 請在前端配置 nginx-proxy／Caddy／Traefik，或使用託管式負載平衡器。
+- **跨區域部署** —— 需依區域分別部署，並透過 DNS 或 Omnitron 叢集模式進行協調。
 
-針對上述需求，請參閱 [Kubernetes](./kubernetes.md) 或[叢集與機群（Cluster + Fleet）](./../omnitron/cluster.md)。
+相關細節請參閱 [Kubernetes](./kubernetes.md) 或
+[叢集與機群](./../omnitron/cluster.md)。
 
 ## 延伸閱讀 {#see-also}
 
 - [部署概觀](./index.md)
-- [最佳實踐](./../omnitron/best-practices.md)
-- [設定](./../omnitron/configuration.md) — `omnitron.config.ts` 參考手冊
+- [最佳實務](./../omnitron/best-practices.md)
+- [組態設定](./../omnitron/configuration.md) —— `omnitron.config.ts` 參考手冊

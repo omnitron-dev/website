@@ -5,7 +5,7 @@ title: "titan-telemetry-relay — Retransmisión de telemetría"
 description: "Almacena telemetría en búfer y la reenvía a un agregador configurado, con recuperación ante entregas interrumpidas."
 locale: "es"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "623354ba172de94c"
+canonicalSha256: "353c4416d9ede7d8"
 ---
 
 # titan-telemetry-relay {#titan-telemetry-relay}
@@ -260,6 +260,8 @@ Un registro NDJSON no válido o un segmento ilegible constituye un error de recu
 {
   nodeId:               string;
   role:                 'producer' | 'aggregator' | 'both';
+  started:              boolean;
+  destination:          'transport' | 'aggregator' | 'none';
   buffer:               { size, totalPushed, totalDropped, totalFlushed };
   wal:                  { segments, totalSize, totalWritten, currentSegment, evictedSegments, evictedBytes, listError? } | null;
   totalEmitted:         number;
