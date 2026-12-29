@@ -5,18 +5,30 @@ title: "Sürüm hazırlığı"
 description: "Kontrol düzlemi, yürütme, güvenlik, Console ve paket entegrasyonları için sıralı uygulama ve kabul planı."
 locale: "tr"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "cf9ba43e530767b6"
+canonicalSha256: "0842e5c70084eb66"
 ---
 
 # Sürüm hazırlığı {#release-readiness}
 
-Bu sayfa uygulama ve kabul kapılarını tanımlar. Canlı bir sürüm durum raporu değildir. Her kapı kod, zorlayıcı (adversarial) testler, dokümantasyon ve paketlenmiş doğrulama gerektirir. Bir kurulumun etkinleştirilmesi kendi gözden geçirilmiş kaydını gerektirir. **Uygulandı**, **doğrulandı** ve **etkinleştirildi** durumlarını ayrı ayrı takip edin: Başarılı bir kaynak testi, çalışan filonun bir düzeltmeyi aldığını kanıtlamaz. Bu kararlar için adayın yeterlilik belgesini ve her kurulumun durumunu kullanın.
+Bu sayfa uygulama ve kabul kapılarını tanımlar. Canlı bir sürüm durumu raporu
+değildir. Her kapı kod, çekişmeli (adversarial) testler, dokümantasyon ve
+paketlenmiş doğrulama gerektirir. Bir kurulumun etkinleştirilmesi kendi gözden
+geçirilmiş kaydına ihtiyaç duyar. **Uygulandı**, **doğrulandı** ve
+**etkinleştirildi** durumlarını ayrı ayrı takip edin: başarılı bir kaynak testi,
+çalışan filonun bir düzeltmeyi aldığını kanıtlamaz. Bu kararlar için adayın
+yeterlilik (qualification) alındısını ve her kurulumun durumunu kullanın.
 
-Kapsam, bilinen sürüm engelleyicilerini ve önceden belirlenmiş ürün kısıtlamalarını içerir. Bir öğeyi yol haritası özelliği olarak yeniden adlandırarak sessizce ertelemeyin. Harici bir bağımlılık tamamlanmayı engelliyorsa, ilgili bağımlılığı kesin biçimde kaydedin ve kabul ölçütleri sağlanana kadar yeteneği kullanılamaz veya açıkça kısıtlanmış durumda tutun.
+Kapsam, bilinen sürüm engelleyicilerini ve önceden belirlenen ürün
+kısıtlamalarını içerir. Bir öğeyi yol haritası özelliği olarak yeniden
+adlandırarak sessizce ertelemeyin. Harici bir bağımlılık tamamlanmayı
+engelliyorsa, tam bağımlılığı kaydedin ve kabul ölçütleri geçene kadar
+yeteneği kullanılamaz veya açıkça kısıtlı olarak tutun.
 
-## Nihai npm yeterlilik doğrulaması {#final-npm-qualification}
+## Nihai npm yeterliliği {#final-npm-qualification}
 
-Tek bir kaynak commit'i dondurun ve bunun kesin arşiv grubunu hazırlayın. Belgeleri `--status` ile kontrol edin. `--finish` seçeneğini Omnitron kayıt defterindeki [yetkili yayıncı](../community/contributing.md#release-process) için ayırın.
+Tek bir kaynak commit'ini dondurun ve tam arşiv grubunu hazırlayın. Alındıları
+`--status` ile kontrol edin. `--finish` seçeneğini Omnitron kayıt defterindeki
+[yetkili yayıncı](../community/contributing.md#release-process) için ayırın.
 
 ```sh
 pnpm exec xec release <version> --prepare
@@ -24,259 +36,282 @@ pnpm exec xec release <version> --status
 pnpm exec xec release <version> --finish
 ```
 
-Hazırlık aşaması derleme ve paketlemeyi bir kez yapar, ardından üç bağımsız npm tüketicisini kontrol etmeden önce arşivleri saklar: minimal çalışma zamanı, tüm genel paketlerin bir arada kullanımı ve tek başına Lumen. Her biri kurulu arşiv kimliklerini doğrular ve bir denetim çalıştırır; Lumen tüketicisi ayrıca SSR, MCP ve tarayıcı davranışını kontrol eder. `release.json` yalnızca kabul ve temizlik işlemleri başarıyla tamamlandıktan sonra yazılır. Reddedilen bir tüketici, aynı üretici ve arşiv baytları üzerinden kabulü yeniden deneyebilir; değişen girdiler veya hasarlı arşivler yeniden kullanımı reddeder.
+Hazırlık aşaması bir kez derler ve paketler, ardından üç bağımsız npm
+tüketicisini kontrol etmeden önce arşivleri saklar: minimal çalışma zamanı, tüm
+genel paketler bir arada ve tek başına Lumen. Her biri kurulu arşiv kimliklerini
+doğrular ve bir denetim (audit) çalıştırır; Lumen tüketicisi ayrıca SSR, MCP ve
+tarayıcı davranışını kontrol eder. `release.json` yalnızca kabul ve temizlik
+başarılı olduktan sonra yazılır. Reddedilen bir tüketici, aynı üretici ve arşiv
+baytlarına karşı kabulü yeniden deneyebilir; değişen girdiler veya hasarlı
+arşivler yeniden kullanımı reddeder.
 
-`--status` ve yayımlama; kabul edilmiş arşiv envanterini, kanonik üretici ve kabul belgelerini, kaynak commit'ini, tarifi, politikayı ve bağımlılık kilit dosyasını doğrular. Yayımlama işlemi derlemeleri, tüketici kontrollerini veya çalışma zamanı ağacı karma (hash) hesaplamasını tekrarlamaz. Yayımlama süreci, kayıtlı üreticiden farklı bir Node sürümü veya ortam kullanabilir. Eksik kabul, tamamlanmamış temizlik veya değişmiş kanıtlar yayımlamayı engeller.
+`--status` ve yayımlama işlemleri; kabul edilen arşiv envanterini, kanonik
+üretici ve kabul alındılarını, kaynak commit'ini, tarifi (recipe), politikayı ve
+bağımlılık kilit dosyasını (lockfile) doğrular. Yayımlama işlemi derlemeleri,
+tüketici kontrollerini veya çalışma zamanı ağacı hash hesaplamasını tekrarlamaz.
+Yayımlama süreci, kaydedilen üreticiden farklı bir Node sürümü veya ortamı
+kullanabilir. Eksik kabul, tamamlanmamış temizlik veya değişen kanıtlar
+yayımlamayı engeller.
 
-Çalışma zamanı yeterlilik doğrulaması ayrı bir işlemdir:
+Çalışma zamanı yeterliliği ayrı bir işlemdir:
 
 ```sh
 pnpm exec xec release <version> --qualify --previous <full-previous-commit> --push-source
 ```
 
-Kabul edilen hazırlığı ilk temiz derleme olarak doğrular, ikinci bir bağımsız derleme gerçekleştirir ve yapılandırılmış Node sürümleri üzerinde CI ile yerel geçiş/geri alma (transition/rollback) süreçlerini zorunlu kılar. Karşılaştırma, CI ve yerel yeterlilik doğrulamaları eşzamanlı çalışır ve kendi aşama kanıtlarını saklar. Başarısız olan veya kullanılamayan bir aşama başarısız ya da kullanılamaz olarak kalır; npm kabulü bunun yerini almaz. Yönetilen çalışma zamanı güncellemeleri bu yeterliliği gerektirir. Tam çalışma zamanı yeterlilik doğrulaması npm yayımlaması için bir ön koşul değildir.
+Kabul edilen hazırlığı ilk temiz derleme olarak doğrular, ikinci bir bağımsız
+derleme gerçekleştirir ve yapılandırılmış Node sürümlerinde CI ile yerel (native)
+geçiş/geri alma (rollback) gerektirir. Karşılaştırma, CI ve yerel yeterlilik
+eşzamanlı olarak çalışır ve kendi aşama kanıtlarını saklar. Başarısız veya
+kullanılamaz bir aşama başarısız veya kullanılamaz olarak kalır; npm kabulü bunun
+yerini almaz. Yönetilen çalışma zamanı güncellemeleri bu yeterliliği gerektirir.
+Tam çalışma zamanı yeterliliği, npm yayımlaması için bir ön koşul değildir.
 
-Çalışma zamanı kabulü ayrıca hedef kurulumun kabul sözleşmesini de kapsar:
+Çalışma zamanı kabulü, hedef kurulumun kabul sözleşmesini (admission contract) de
+kapsar:
 
-1. Uzak sürüm kabulü, doğrulanmış yerleşik sahip (resident owner) protokolünü ve
-   o kurulumun kullanacağı kesin Node hedefini kullanır. Dondurulmuş bir uygulama
-   kendi SDK'sına sahiptir; sahibin Git commit'i ile eşitlik bir uyumluluk sözleşmesi
-   değildir. Eksik kimlik, desteklenmeyen sahip protokolü, eksik kapanım (closure)
-   veya farklı bir hedef teslimatı reddetmelidir. Bkz. [sürüm kabulü](./releases.md).
-2. Derleyici ve linter kontrolleri üretim kodunu ve tüm test düzeneklerini (fixtures)
-   kapsar. Omnitron'un sunucu testleri katı arka uç seçeneklerini devralır; Console
-   testleri ise tarayıcı yapılandırmasını kullanır. Her ikisi de normal çalışma alanı
-   tür denetiminin (typecheck) parçasıdır.
-3. Yerel yeterlilik doğrulaması, aday SDK ile derlenmiş bir uygulamayı önceki
-   yürütme sahibi üzerinden teslim eder, özel bağımlılık grafiğini doğrular,
-   doğrulanmış kurulumu yeniden kullanır ve korunan uygulamayı geri yükler.
-   Eşleşen bir denetleyici sürümü tek başına uygulama uyumluluğunun kanıtı değildir.
-   CLI ve Console kabulünü yalıtılmış düzeneklerden ayrı olarak kaydedin.
+1. Uzak sürüm kabulü, doğrulanan yerleşik sahip (resident owner) protokolünü ve
+   ilgili kurulumun kullanacağı tam Node hedefini kullanır. Dondurulmuş bir
+   uygulama kendi SDK'sına sahiptir; sahibin Git commit'i ile eşitlik bir
+   uyumluluk sözleşmesi değildir. Eksik kimlik, desteklenmeyen sahip protokolü,
+   eksik bir kapanış (closure) veya farklı bir hedef teslimatı reddetmelidir. Bkz.
+   [sürüm kabulü](./releases.md).
+2. Derleyici ve linter kontrolleri üretim kodunu ve tüm test fikstürlerini
+   kapsar. Omnitron'un sunucu testleri katı arka uç (backend) seçeneklerini
+   devralır; Console testleri ise tarayıcı yapılandırmasını kullanır. Her ikisi
+   de normal çalışma alanı tür kontrolüne (typecheck) dahildir.
+3. Yerel yeterlilik, aday SDK ile derlenmiş bir uygulamayı önceki yürütme
+   sahibi üzerinden teslim eder, özel bağımlılık grafiğini doğrular, doğrulanan
+   kurulumu yeniden kullanır ve saklanan uygulamayı geri yükler. Eşleşen bir
+   denetleyici sürümü tek başına uygulama uyumluluğunun kanıtı değildir. CLI ve
+   Console kabulünü izole fikstürlerden ayrı olarak kaydedin.
 
-Önceki bir commit'ten alınan başarılı bir sonucu seçilen commit için kanıt olarak
-yeniden kullanmayın. Hazırlık ve yayımlama filoyu etkinleştirmez. Gereken herhangi
-bir canlı duraklatma, öncelikle açık bir geçiş, doğrulama ve geri alma planı gerektirir.
+Daha önceki bir commit'ten alınan başarılı bir sonucu seçilen commit için kanıt
+olarak yeniden kullanmayın. Hazırlık ve yayımlama filoyu etkinleştirmez. Gerekli
+herhangi bir canlı duraklatma için önce açık bir geçiş, doğrulama ve geri alma
+planı gerekir.
 
-Bir bakımcı SDK dışa aktarımı için yeniden üretilebilirlik kapısını kaynak deposundan çalıştırın:
+Bir bakımcı (maintainer) SDK dışa aktarımı için, yeniden üretilebilirlik
+kapısını kaynak deposundan çalıştırın:
 
 ```sh
 pnpm check:reproducibility --revision <full-commit> --out /absolute/new/qualification
 ```
 
-Bu bağımsız komut, iki ayrı çalışma kopyasında olağan dondurulmuş kurulumu ve tam
-derlemeyi çalıştırır, ardından hem mühürlü çalışma zamanını hem de normalleştirilmiş
-her paket arşivini karşılaştırır. Başarılı bir çıktı `runtime/`,
-`sdk/framework-manifest.json`, SDK arşivlerini ve `QUALIFICATION.json` dosyasını
-içerir. Yeterlilik belgesini tamamlanma işareti olarak değerlendirin; kısmi bir
-dizin kabul edilmiş bir dışa aktarım değildir. `--revision` olmadan seçilen commit `HEAD` olur.
+Bu tek başına (standalone) komut, iki bağımsız checkout'ta olağan dondurulmuş
+kurulumu ve tam derlemeyi çalıştırır, ardından hem mühürlü çalışma zamanını hem
+de normalleştirilmiş her paket arşivini karşılaştırır. Başarılı bir çıktı
+`runtime/`, `sdk/framework-manifest.json`, SDK arşivlerini ve
+`QUALIFICATION.json` dosyasını içerir. Yeterlilik alındısını tamamlanma
+işaretçisi olarak kabul edin; kısmi bir dizin kabul edilmiş bir dışa aktarım
+değildir. `--revision` belirtilmezse seçilen commit `HEAD` olur.
 
-[Bakımcı sürüm iş akışı](../community/contributing.md#release-process) kabul edilen
-hazırlığı ilk yeniden üretilebilirlik derlemesi olarak yeniden kullanırken, bağımsız
-komut her ikisini de sıfırdan oluşturur. Dışa aktarımı doğrulanmış arşivlerden yapın.
-Temiz bir Git durumu mevcut bir derleme dizinini kanonik hale getirmez: Console
-yayımlaması, açık sekmelerin kendi parçalarını (chunks) yüklemeye devam edebilmesi
-için daha eski karma (hash) uygulanmış varlıkları saklar. Sunulan bu nesiller yeni bir
-SDK arşivine ait değildir. Mühürlü hazırlık arşivlerini bir çalışma kopyasının daha
-sonraki bir paketiyle değiştirmeyin.
+[Bakımcı sürüm iş akışı](../community/contributing.md#release-process), kabul
+edilen hazırlığı ilk yeniden üretilebilirlik derlemesi olarak yeniden kullanırken,
+tek başına komut her ikisini de sıfırdan oluşturur. Doğrulanmış arşivlerden dışa
+aktarım yapın. Temiz bir Git durumu, mevcut bir derleme dizinini kanonik
+yapmaz: Console yayımlaması, açık sekmelerin kendi parçalarını (chunk)
+yüklemeye devam edebilmesi için daha eski hash'lenmiş varlıkları saklar. Sunulan
+bu nesiller yeni bir SDK arşivine ait değildir. Mühürlü hazırlık arşivlerini,
+çalışan bir checkout'un sonraki bir paketiyle değiştirmeyin.
 
 ## Değişmezler {#invariants}
 
-- Tek bir proje birden fazla ortama/yığına (stack) sahiptir; bir tahsis (allocation)
-  kendi projesini, yığınını, iş yükünü, revizyonunu ve düğüm örneklemesini (node incarnation)
-  tanımlar. Görünen adlar ve ağ adresleri sahiplik tesis etmez.
-- Kysera veritabanı temel yapılarını ve taşıma (migration) mekanizmasını üstlenir;
-  Titan yeniden kullanılabilir yaşam döngüsü, politika, sözleşmeler ve entegrasyon sağlar;
-  Omnitron altyapı niyetini ve operasyonlarını üstlenir. Xec yürütme ve SSH'ı, Prism ise
-  yeniden kullanılabilir etkileşimi üstlenir.
-- CLI, Console ve ajanlar aynı sunucu sözleşmelerini, izinleri, işlem günlüğünü ve
-  tanılama nedenlerini kullanır. İstemciler bir işlemin güvenli olup olmadığına asla karar vermez.
-- Her değişiklik (mutation), geçerli yetki ve kesin kaynaklar üzerinden kabul edilir.
-  Zaman aşımı, uzlaştırılana kadar bilinmeyen bir sonuç anlamına gelir; başarı veya
-  yeniden oynatma izni anlamına gelmez.
-- Çalışan uygulamalar, sabitlenmiş deneyler, veriler ve geçmiş kanıtlar geliştirme ve
-  arka uç yükseltmeleri sırasında korunur. Süreç sahibinin (process-owner) değiştirilmesi
-  gözden geçirilmiş bir duraklatma ve geri alma planı gerektirir. Kaynak derlemeleri
-  yalıtılmış çıktılar kullanır.
-- İsteğe bağlı özellikler bağımsız olarak içe aktarılabilir kalır. Temel bir arka plan
-  servisi (daemon), bir ajan SDK'sı, tarayıcı düzenleyicisi, bulut hesabı veya
-  mutabakat servisi gerektirmez.
+- Bir proje birden fazla ortam/yığına (stack) sahiptir; bir tahsis (allocation),
+  projesini, yığınını, iş yükünü, revizyonunu ve düğüm enkarnasyonunu (node
+  incarnation) tanımlar. Görünen adlar ve ağ adresleri sahiplik tesis etmez.
+- Kysera veritabanı temel bileşenlerine ve geçiş (migration) mekanizmasına
+  sahiptir; Titan yeniden kullanılabilir yaşam döngüsü, politika, sözleşmeler ve
+  entegrasyon sağlar; Omnitron altyapı niyetine ve operasyonlarına sahiptir. Xec
+  yürütme ve SSH'ye; Prism ise yeniden kullanılabilir etkileşime sahiptir.
+- CLI, Console ve ajanlar aynı sunucu sözleşmelerini, izinleri, işlem günlüğünü
+  ve tanılama nedenlerini kullanır. Bir işlemin güvenli olup olmadığına asla
+  istemciler karar vermez.
+- Her mutasyon, güncel yetkiye ve tam kaynaklara göre kabul edilir. Bir zaman
+  aşımı (timeout), mutabakat sağlanana kadar bilinmeyen bir sonuç anlamına
+  gelir; başarı ya da yeniden oynatma (replay) izni değildir.
+- Çalışan uygulamalar, sabitlenmiş deneyler, veriler ve geçmiş kanıtlar
+  geliştirme ve arka uç yükseltmelerinden sağ çıkar. Süreç-sahibi değişimi,
+  gözden geçirilmiş bir duraklatma ve geri alma planı gerektirir. Kaynak
+  derlemeleri izole çıktılar kullanır.
+- İsteğe bağlı özellikler bağımsız olarak içe aktarılabilir (importable) kalır.
+  Temel bir daemon, bir ajan SDK'sı, tarayıcı düzenleyicisi, bulut hesabı veya
+  mutabakat (consensus) servisi gerektirmez.
 
 ## Sıralı teslimat kapıları {#ordered-delivery-gates}
 
 | Kapı | Uygulama ve mimari sınır | Kabul kanıtı | Bağımlılıklar |
 | --- | --- | --- | --- |
-| G00 — Temel hat | Kaynak revizyonlarının, etkin yapıtların, sahiplerin, uygulama PID'lerinin/başlangıç zamanlarının, veritabanı şemasının, replikasyon alındılarının ve sabitlenmiş deney ortamının envanterini çıkarın. Tekrarlanabilir, izole bir test ortamı ve hata düzenekleri kurun. | Öncesi/sonrası envanteri, değişmez geri alma yapıtları, geliştirme sırasında canlı bağımlılık değişimi olmaması. | — |
-| G01 — Küme yetkisi | Anonim seçim yetkisini kaldırın; makine kimliğini izin verilen işlemlere bağlayın. Uçucu liderlik varsayımlarını kalıcı koordinasyon, açık hata semantiği ve çitleme (fencing) ile değiştirin. Ön tanımlı yönetici kimlik bilgileriyle güvensiz ağ yayınını reddedin. Kümenin tam olarak hangi veritabanı/koordinasyon erişilebilirliğini gerektirdiğini açıkça belirtin. | Sahte kimlik, tekrar oynatma, bayat dönem, yeniden başlatma, eşzamanlı denetleyiciler, ağ bölünmesi, veritabanı kaybı ve gecikmeli yanıt testleri. Belirsiz yetki altında hiçbir liderlik veya etki kabul edilmez. | G00 |
-| G02 — Yığın yaşam döngüsü | Tam proje/yığın/tahsis sahipliği, serileştirme ve kalıcı işlem kimliği ile düğüm onaylı durdurma. Kısmi arızada uzak gözlemi ve altyapıyı koruyun. Başka bir yığını durdurmadan yeniden denemeleri, kaybolan yanıtları, erişilemeyen düğümleri ve eski dağıtım kimliklerini ele alın. | Biri erişilemeyen düğüme sahip çok düğümlü testler, durdurma hatası, bayat enkarnasyon, denetleyici yeniden başlatması ve yinelenen istek testleri. CLI ve Console durdurulmuş, kısmi ve bilinmeyen sonuçlar üzerinde mutabık kalır. | G01 |
-| G03 — Xec SSH | `@xec-sh/ssh`, `ssh2`'den türetilen gözden geçirilmiş protokol uygulamasının, MIT atfının, istemci sözleşmelerinin, SFTP'nin ve bağlantı kiralamalarının sahibidir. Xec Core bu paketi komut yürütmeye uyarlar; uygulamalar başka bir SSH istemcisi veya protokol politikası eklemez. Yukarı akış kusurlarını ve sahiplenilen çatalı denetleyin; güven, akış, PTY/yeniden boyutlandırma, yönlendirme, iptal ve son teslim sürelerini doğrulayın. Genel tipler ve protokol aynı arşivlerden kurulabilmeli ve çalışabilmelidir. | Bağımsız OpenSSH birlikte çalışabilirlik düzenekleri; parola/anahtar/ajan kimlik doğrulaması; sunucu anahtarı uyuşmazlığı; Unicode/ikili aktarım; paralel kanallar; geri basınç; kesintiye uğramış aktarım; tünel temizliği; sızdırılmış süreç, tanımlayıcı veya gizli bilgi olmaması. Bağımlılık sınırı kontrolleri doğrudan içe aktarmaları geçişli kilit kayıtlarından ayırır. İlgili yukarı akış raporlarını yeniden üretin ve alınan önlemleri kaydedin. | G00; filo etkinleştirilmeden önce G02 |
-| G04 — Paylaşılan erişim politikası | Paylaşılan politika katmanında kaynak kapsamlı yetkileri, özel rolleri, açık reddetmeyi, yetkilendirme üst sınırlarını, oturum iptalini ve hesap askıya almayı tamamlayın. İnsan, servis ve ajan kimliklerini ayırın; ayrıcalıklı makine kimlik bilgileri kullanıcı yetkilendirmesine dönüşemez. MFA/SSO'yu test edilmiş kayıt ve kurtarma süreçlerine sahip isteğe bağlı kimlik bağdaştırıcıları olarak tasarlayın. | HTTP, Netron, CLI ve Console üzerinden aynı izin/reddetme matrisi; projeler arası izolasyon; canlı iptal; yetki yükseltme ve bayat oturum testleri; uygulama entegrasyon testleri. | G01 |
-| G05 — Sürüm işlemi | Yayınlanabilir tüm çalışma alanlarını keşfedin; dışa aktarımları ve bağımlılık sıralamasını doğrulayın. Prova çalıştırmasını salt okunur, ön sürüm etiketlerini doğru, git değişikliklerini kapsamlı, etiket gönderimini kesin ve kısmi yayınlamayı yayımlanmış sürümlerin üzerine yazmadan sürdürebilir hale getirin. Eksik yayınlama giriş noktalarını onarın. | Kesintiye uğramış yayınlama, mevcut sürüm, ayrışmış etiket, kirli çalışma ağacı, yeniden çalıştırma ve ön sürümü kapsayan korumalı alan kayıt defteri ve git uzak depoları; paket envanterinde eksik yoktur. Yayınlama ayrı bir operatör eylemi olarak kalır. | G00 |
-| G06 — Kayıt defteri entegrasyonu | Doğrulanmış Xec/Kysera yapıtlarını yayımlayın, Omnitron ve uygulama bildirimlerinde kayıt defteri sürümlerini tüketin ve sürüm zamanındaki kardeş dizin yollarını/vendor geçersiz kılmalarını kaldırın. Kasıtlı geliştirme çalışma alanlarını açık bir mod olarak koruyun. Göçleri (migration) Omnitron'un cephesi üzerinden erişilebilir tutun. | Kardeş depolar erişilemez durumdayken tarball arşivlerinden temiz kurulum/derleme/test; bildirimler ve kilit dosyaları uyumludur; her uygulama için çalışma zamanı kapanışı ve göç kontrolleri. | G03, G04, G05 |
-| G07 — Zorunlu kalite kapıları | Lint/tip hatalarını, geçerliliğini yitirmiş düzenekleri ve hataları gizleyen test komutlarını onarın. CI'da lint, derleyici, anlamlı birim/entegrasyon/güvenlik testleri, paket dışa aktarımları, dokümantasyon ve temiz kurulum kontrollerini zorunlu kılın. Servis düzeneklerini izole edin ve temizlik sırasında asıl hatayı koruyun. | Başarısız testler CI'ı durdurur; erişilemeyen zorunlu düzenekler açıkça hata verir; desteklenen Node/platform matrisi geçer; web sitesi bağlantı/içerik kontrolleriyle derlenir. | G01–G06; sonraki her kapı için genişletilir |
-| G08 — Kalıcı tanılama | Günlük/metrik/denetim onaylarını, sınırlı kuyrukları, hata bildirimlerini ve sorgu bütçelerini tamamlayın. Tam zaman damgalarını/çok satırlı sınırları, tekilleştirme kimliklerini ve açık tarihsel boşlukları koruyun. Sürdürülebilir imleçler ile kalıcı teslimat, yeniden denemeler ve ölü mektup (dead-letter) görünürlüğü sağlayan bir Titan bildirim bağdaştırıcısı ekleyin. | Çökme/zaman aşımı/tekrar oynatma/yük testleri, kaynaktan veritabanına mutabakat, sınırlı bellek/depolama davranışı, CLI ve Console'da özdeş tanılama kodları. Hassas etkilerin kalıcı denetim kanıtı vardır veya reddedilirler. | G01, G02, G04 |
-| G09 — Kanonik topoloji | Docker/bare-metal/çok düğümlü yapılar ile izole projeler arası servis sözleşmeleri dahil olmak üzere ortam, tahsis, kaynak bağlama ve yönlendirme modellerini tamamlayın. Mevcut topoloji düzenleyicisini ve okuma modelini genişletin; paralel bir proje kayıt defteri oluşturmayın. | Gidiş-dönüş taşınabilir yapılandırma; belirsizliğe yer bırakmayan sahiplik; bildirilen ve gözlemlenen kanıtlardan elde edilen bağımlılık kenarları; bayat ve eksik kanıtların ayırt edilmesi; dar ve geniş ekran boyutlarında erişilebilir düzenleyici. | G02, G04, G08 |
-| G10 — Kalıcı işlemler ve kurtarma | Dağıtım, göç, değiştirme ve ölçeklendirme için kalıcı olarak saklanan tek bir plan/kabul/yürütme/doğrulama yaşam döngüsünü yeniden kullanın. Düğüm-enkarnasyon çitlemesi, kapasite rezervasyonları, hata alanları, yedek havuzlar, hazırlık bütçeleri ve telafi ekleyin. Durumlu kurtarma, sağlayıcıya özgü bir veri ve çitleme sözleşmesi gerektirir. | Her geçişte denetleyici çökmesi; yinelenen teslimat; düğüm kaybı; tükenmiş kapasite; bayat sahip; güvenli durumsuz değiştirme; sağlayıcıya özgü durumlu kurtarma ve geri alma tatbikatları. Körleme tekrar oynatma veya otomatik veri yük devri yoktur. | G01, G02, G08, G09 |
-| G11 — Xec otomasyonu | Değişmez yürütülebilir revizyonları ve girdileri saklayın; doğrulama/ilerleme/çıktı bilgilerini görünür kılın ve kalıcı zamanlama/webhook kabulü ekleyin. Yeniden başlatılabilir işleri mutabakat gerektiren etkilerden ayırın. Güvenilmeyen kod yürütme, kaynak ve gizli bilgi bütçelerine sahip gerçek bir izolasyon sınırı kullanır. | CLI/Console eşdeğerliği; yapıt kurcalama reddi; iptal/yeniden başlatma davranışı; tetikleyici tekilleştirme; korumalı alan kaçış sınırları; sınırlı çıktı ve kaynak tüketimi. | G03, G04, G08, G10 |
-| G12 — Ajan bağdaştırıcıları | İsteğe bağlı sağlayıcı SDK bağdaştırıcıları aynı yetkilendirilmiş kimlikleri ve gözden geçirilmiş işlem sözleşmelerini kullanır. Ayrıcalıklı yürütmeden önce günlüklerin, metriklerin, topolojinin ve uyarıların analizini destekleyin. Abonelik/API kimlik doğrulamasını yönetici belirteçlerini devralmadan, desteklenen sağlayıcı sözleşmelerinden çözümleyin. | Sunucuda araç, kaynak, zaman ve bütçe bazlı zorlama; iptal edilen yetkilerin sonraki etkileri durdurması; kesin plan onayı; yeniden üretilebilir denetim; keyfi terminal atlatması olmaması. | G04, G08, G10, G11 |
-| G13 — Dosyalar ve terminal | Verimli Netron aktarım akışları, sürdürülebilir düğümden düğüme kopyalamalar, çakışma/sürüm kontrolleri, sınırlı önizlemeler ve güvenli düzenleme eklerken çift/çoklu panel modelini koruyun. SSH yaşam döngüsü geri bildirimini ve açıkça yetkilendirilmiş oturum kurtarma/yeniden bağlanmayı tamamlayın. | İzin değişiklikleri, iptal, yeniden bağlanma, kısmi aktarım ve eşzamanlı düzenleme ile gerçek düğüm kopyalama/düzenleme; yol/sembolik bağlantı kaçış testleri; oturum sahipliği ve süre dolumu; klavye ve mobil boyut doğrulaması. | G03, G04, G08 |
-| G14 — Console ürün tutarlılığı | Gezinme, tablolar, filtreler, menüler, iletişim kutuları, günlükler, topoloji, metrikler, dosyalar ve SSH için tek bir Prism etkileşim modeli uygulayın. Anında onay, işlem ilerlemesi, yeniden deneme/iptal ve eyleme geçirilebilir hatalar arka uç durumunu paylaşır. Klavye komutlarını odağı hapsetmeden kapsamlandırın; keşfedilebilir kısayollar sunun. Başlangıç paketlerini yetenek sınırlarına göre küçültün. | Yönetici/operatör/izleyici/özel kapsam için tarayıcı akışları, yalnızca klavye ile kullanım, odak geri yükleme, ekran okuyucu etiketleri, dar/geniş görünüm alanları, yeniden bağlanma ve yavaş/başarısız işlemler; ölçülmüş paket ve işleme bütçeleri. | G02, G04, G08–G13 |
-| G15 — Koordineli kabul | Mühürlü adayları derleyin, göç genişletmesini ve geri almayı doğrulayın, mümkün olan yerlerde uygulama sahiplerini değiştirmeden arka ucu etkinleştirin, ardından uygulamaları ve genel arayüzleri doğrulayın. Kalan sınırları kesin olarak belirten eksiksiz paket/API/operasyon dokümanlarını ve sürüm notlarını yayımlayın. | Tam temiz kurulum paketi, web sitesi derlemesi, gerçek CLI ve Console üzerinden rol/SSH/dosyalar/dağıtım kontrolleri, kararlı uygulama kimlikleri, replikasyon ve alındı mutabakatı, korunan deney yapıtlarının değişmemiş olması. | G00–G14 |
+| G00 — Temel durum | Kaynak revizyonlarının, etkin yapıtların, sahiplerin, uygulama PID'lerinin/başlangıç zamanlarının, veritabanı şemasının, replikasyon alındılarının ve sabitlenmiş deney ortamının envanterini çıkarın. Tekrarlanabilir, izole bir test ortamı ve hata fikstürleri oluşturun. | Öncesi/sonrası envanteri, değişmez geri alma yapıtları, geliştirme sırasında canlı bağımlılık değişimi yapılmaması. | — |
+| G01 — Küme yetkisi | Anonim seçim yetkisini kaldırın; makine kimliğini izin verilen işlemlere bağlayın. Uçucu liderlik varsayımlarını kalıcı koordinasyon, açık hata semantiği ve çitleme (fencing) ile değiştirin. Ön tanımlı yönetici kimlik bilgileriyle güvensiz ağ yayınını reddedin. Kümenin tam olarak hangi veritabanı/koordinasyon erişilebilirliğine ihtiyaç duyduğunu belirtin. | Sahte kimlik, tekrar oynatma, bayat dönem (stale epoch), yeniden başlatma, eşzamanlı denetleyiciler, ağ bölünmesi, kayıp veritabanı ve gecikmeli yanıt testleri. Belirsiz yetki durumunda hiçbir liderlik veya etki kabul edilmez. | G00 |
+| G02 — Yığın yaşam döngüsü | Tam proje/yığın/tahsis sahipliği, serileştirme ve kalıcı işlem kimliği ile düğüm onaylı durdurma. Kısmi hata durumunda uzak gözlemi ve altyapıyı koruyun. Başka bir yığını durdurmadan yeniden denemeleri, kayıp yanıtları, erişilemeyen düğümleri ve eski dağıtım kimliklerini yönetin. | Bir düğümün erişilemediği çoklu düğüm testleri, durdurma hatası, bayat örnek (incarnation), denetleyici yeniden başlatması ve tekrarlanan istek. CLI/Console durduruldu, kısmi ve bilinmeyen sonuçlar konusunda mutabık kalır. | G01 |
+| G03 — Xec SSH | `@xec-sh/ssh`, `ssh2`'den türetilen gözden geçirilmiş protokol uygulamasının, MIT atfının, istemci sözleşmelerinin, SFTP'nin ve bağlantı kiralarının sahibidir. Xec Core bu paketi komut yürütmeye uyarlar; uygulamalar başka bir SSH istemcisi veya protokol politikası eklemez. Üst akım (upstream) kusurlarını ve sahiplenilen çatalı denetleyin; güven, akış, PTY/yeniden boyutlandırma, yönlendirme, iptal ve son teslim sürelerini doğrulayın. Genel türler ve protokol aynı arşivlerden kurulmalı ve çalışmalıdır. | Bağımsız OpenSSH birlikte çalışabilirlik fikstürleri; parola/anahtar/ajan kimlik doğrulaması; ana bilgisayar anahtarı uyuşmazlığı; Unicode/ikili aktarım; paralel kanallar; geri basınç (backpressure); kesintiye uğrayan aktarım; tünel sonlandırma; sızdırılmış işlem, tanımlayıcı veya gizli bilgi olmaması. Bağımlılık sınırı denetimleri doğrudan içe aktarmaları geçişli kilit girdilerinden ayırır. İlgili üst akım hata bildirimlerini yeniden üretin ve azaltımları kaydedin. | G00; filo etkinleştirilmeden önce G02 |
+| G04 — Paylaşılan erişim politikası | Paylaşılan politika katmanında kaynak kapsamlı izinleri, özel rolleri, açık reddetmeyi (explicit deny), yetki devri tavanlarını, oturum iptalini ve hesap askıya almayı tamamlayın. İnsan, servis ve ajan kimliklerini ayırın; ayrıcalıklı makine kimlik bilgileri kullanıcı yetki devrine dönüşemez. MFA/SSO'yu test edilmiş kayıt ve kurtarma süreçleriyle isteğe bağlı kimlik bağdaştırıcıları olarak tasarlayın. | HTTP, Netron, CLI ve Console üzerinden aynı izin/ret matrisi; projeler arası izolasyon; canlı iptal; yetki yükseltme ve bayat oturum testleri; uygulama entegrasyon testleri. | G01 |
+| G05 — Sürüm işlemi | Yayınlanabilir tüm çalışma alanlarını keşfedin; dışa aktarımları ve bağımlılık sıralamasını doğrulayın. Deneme çalıştırmasını (dry-run) salt okunur, ön sürüm etiketlerini doğru, git değişikliklerini kapsamlı, etiket gönderimini kesin ve kısmi yayını yayınlanmış sürümlerin üzerine yazmadan devam ettirilebilir hale getirin. Eksik yayın giriş noktalarını onarın. | Kesintiye uğrayan yayın, mevcut sürüm, sapmış etiket, kirli ağaç, yeniden çalıştırma ve ön sürümü kapsayan korumalı alan (sandbox) kayıt defteri ve git uzak depoları; paket envanterinde eksiklik yoktur. Yayınlama ayrı bir operatör eylemi olarak kalır. | G00 |
+| G06 — Kayıt defteri entegrasyonu | Doğrulanmış Xec/Kysera yapıtlarını yayınlayın, Omnitron ve uygulama bildirimlerinde kayıt defteri sürümlerini tüketin ve sürüm zamanı kardeş yolları/tedarikçi geçersiz kılmalarını kaldırın. Kasıtlı geliştirme çalışma alanlarını açık bir mod olarak koruyun. Göçleri (migrations) Omnitron'un cephesi (facade) üzerinden erişilebilir tutun. | Kardeş depolar erişilemezken tarball'lardan temiz kurulum/derleme/test; bildirimler ve kilit dosyaları uyumludur; her uygulama için çalışma zamanı kapanışı ve göç denetimleri. | G03, G04, G05 |
+| G07 — Zorunlu kalite kapıları | Hataları gizleyen lint/tür hatalarını, eski fikstürleri ve test komutlarını onarın. CI'da lint, derleyici, anlamlı birim/entegrasyon/güvenlik testleri, paket dışa aktarımları, dokümantasyon ve temiz kurulum denetimlerini zorunlu kılın. Servis fikstürlerini izole edin ve temizlik sırasında orijinal hatayı koruyun. | Başarısız testler CI'ı başarısız kılar; erişilemeyen zorunlu fikstürler açıkça hata verir; desteklenen Node/platform matrisi geçer; web sitesi bağlantı/içerik denetimleriyle derlenir. | G01–G06; sonraki her kapı için genişletilir |
+| G08 — Kalıcı tanılama | Günlük/metrik/denetim onaylarını, sınırlı kuyrukları, hata sinyallemesini ve sorgu bütçelerini tamamlayın. Kesin zaman damgalarını/çok satırlı sınırları, tekilleştirme kimliklerini ve açık tarihsel boşlukları koruyun. Devam ettirilebilir imleçler ve kalıcı teslimat, yeniden deneme ve ölü mektup (dead-letter) görünürlüğü sunan bir Titan bildirim bağdaştırıcısı ekleyin. | Çökme/zaman aşımı/tekrar oynatma/yük testleri, kaynaktan veritabanına mutabakat, sınırlı bellek/depolama davranışı, CLI/Console'da özdeş tanılama kodları. Hassas etkiler kalıcı denetim kanıtına sahiptir veya reddedilir. | G01, G02, G04 |
+| G09 — Kanonik topoloji | Docker/yalın donanım (bare-metal)/çoklu düğüm ve izole projeler arası servis sözleşmeleri dahil olmak üzere ortam, tahsis, kaynak bağlama ve yönlendirme modellerini tamamlayın. Mevcut topoloji düzenleyicisini ve okuma modelini genişletin; paralel bir proje kayıt defteri oluşturmayın. | Çift yönlü taşınabilir yapılandırma; belirsizliğe yer bırakmayan sahiplik; beyan edilen ve gözlemlenen kanıtlardan bağımlılık kenarları; bayat/eksik kanıtların ayırt edilmesi; dar ve geniş ekran boyutlarında erişilebilir düzenleyici. | G02, G04, G08 |
+| G10 — Kalıcı işlemler ve kurtarma | Dağıtım, göç, değiştirme ve ölçeklendirme için tek bir kalıcı plan/kabul/yürütme/doğrulama yaşam döngüsünü yeniden kullanın. Düğüm örneği (node-incarnation) çitlemesi, kapasite rezervasyonları, hata alanları, yedek havuzlar, hazırlık bütçeleri ve telafi ekleyin. Durumlu kurtarma, sağlayıcıya özgü bir veri ve çitleme sözleşmesi gerektirir. | Her geçişte denetleyici çökmesi; yinelenen teslimat; düğüm kaybı; tükenen kapasite; bayat sahip; güvenli durumsuz değiştirme; sağlayıcıya özgü durumlu kurtarma ve geri alma tatbikatları. Körlemesine tekrar oynatma veya otomatik veri yük devretme yoktur. | G01, G02, G08, G09 |
+| G11 — Xec otomasyonu | Değişmez yürütülebilir revizyonları ve girdileri depolayın, doğrulama/ilerleme/çıktıyı yüzeye çıkarın ve kalıcı zamanlama/webhook kabulü ekleyin. Yeniden başlatılabilir işi mutabakat gerektiren etkilerden ayırın. Güvenilmeyen yürütme, kaynak ve gizli bilgi bütçelerine sahip gerçek bir izolasyon sınırı kullanır. | CLI/Console eşitliği; yapıt kurcalama reddi; iptal/yeniden başlatma davranışı; tetikleyici tekilleştirme; korumalı alandan kaçış sınırları; sınırlı çıktı ve kaynak tüketimi. | G03, G04, G08, G10 |
+| G12 — Ajan bağdaştırıcıları | İsteğe bağlı sağlayıcı SDK bağdaştırıcıları aynı devredilmiş kimlikleri ve gözden geçirilmiş işlem sözleşmelerini kullanır. Ayrıcalıklı yürütmeden önce günlüklerin, metriklerin, topolojinin ve uyarıların analizini destekleyin. Yönetici belirteçlerini (token) devralmadan abonelik/API kimlik doğrulamasını desteklenen sağlayıcı sözleşmelerinden çözümleyin. | Sunucuda araç, kaynak, zaman ve bütçe bazlı zorunlu uygulama; iptal edilen izinler sonraki etkileri durdurur; kesin plan onayı; tekrarlanabilir denetim; keyfi terminal atlaması yoktur. | G04, G08, G10, G11 |
+| G13 — Dosyalar ve terminal | Verimli Netron aktarım akışları, devam ettirilebilir düğümden düğüme kopyalar, çakışma/sürüm denetimleri, sınırlı önizlemeler ve güvenli düzenleme eklerken ikili/çoklu panel modelini koruyun. SSH yaşam döngüsü geri bildirimini ve açıkça yetkilendirilmiş oturum kurtarma/yeniden bağlanmayı tamamlayın. | İzin değişiklikleri, iptal, yeniden bağlanma, kısmi aktarım ve eşzamanlı düzenleme ile gerçek düğüm kopyalama/düzenleme; yol/sembolik bağ kaçış testleri; oturum sahipliği ve süre dolumu; klavye ve mobil boyut doğrulaması. | G03, G04, G08 |
+| G14 — Console ürün tutarlılığı | Gezinme, tablolar, filtreler, menüler, iletişim kutuları, günlükler, topoloji, metrikler, dosyalar ve SSH için tek bir Prism etkileşim modeli uygulayın. Anlık onay, işlem ilerlemesi, yeniden deneme/iptal ve eyleme dönüştürülebilir hatalar arka uç durumunu paylaşır. Odağı hapsetmeden klavye komutlarını kapsama alın; keşfedilebilir kısayollar sunun. Başlangıç paketlerini yetenek sınırlarına göre küçültün. | Yönetici/operatör/izleyici/özel kapsam için tarayıcı akışları, yalnızca klavye kullanımı, odak geri yükleme, ekran okuyucu etiketleri, dar/geniş görünüm alanları, yeniden bağlanma ve yavaş/başarısız işlemler; ölçülen paket ve işleme bütçeleri. | G02, G04, G08–G13 |
+| G15 — Koordineli kabul | Mühürlü adaylar oluşturun, göç genişletme ve geri almayı doğrulayın, mümkün olduğunda uygulama sahiplerini değiştirmeden arka ucu etkinleştirin, ardından uygulamaları ve genel arayüzleri doğrulayın. Kalan sınırların tam olarak belirtildiği eksiksiz paket/API/operasyon dokümanlarını ve sürüm notlarını yayınlayın. | Tam temiz kurulum paketi, web sitesi derlemesi, gerçek CLI ve Console üzerinden rol/SSH/dosya/dağıtım denetimleri, kararlı uygulama kimlikleri, replikasyon ve alındı mutabakatı, korunan deney yapıtlarının değişmemesi. | G00–G14 |
 
-Bekleyen etkin çalışma zamanı değişikliği yokken G05 hazırlanabilir. G07, uygulanan her
-kapıyla birlikte büyür; sona ertelenmez. İlerleme küçük, gözden geçirilebilir commit'ler
-aracılığıyla sağlanır. Paket sürümleri ancak çalışma zamanı, genel tipler ve paketlenmiş
-yapıtlar aynı sözleşmeleri geçtikten sonra sürüm adayı haline gelir. SDK uyumluluğu
-ayrıca, önyükleme yolu değişmeyen bir geliştirme kurulumu da dahil olmak üzere, aynı
-yerleşik sahip üzerinden bir uygulama yükseltmesi ve geri alması gerektirir.
-`applicationRuntimeResolution: 1` sahip yeteneğini arka uç sürümünden ayrı olarak
-kaydedin. Yeni sahip başlatma ve yeni kabuk içe aktarmaları bu geçiş için geçerli sayılmaz.
+G05, bekleyen etkin bir çalışma zamanı değişikliği yokken hazırlanabilir. G07, uygulanan
+her kapıyla birlikte büyür; sona ertelenmez. İlerleme küçük, gözden geçirilebilir
+commit'ler üzerinden sağlanır. Paket sürümleri yalnızca çalışma zamanı, genel türler
+ve paketlenmiş yapıtları aynı sözleşmeleri geçtikten sonra sürüm adayı olur. SDK
+uyumluluğu ayrıca önyükleme yolu değişmeden kalan bir geliştirme kurulumu dahil
+olmak üzere aynı yerleşik sahip üzerinden bir uygulama yükseltmesi ve geri alması
+gerektirir. Sahip yeteneği `applicationRuntimeResolution: 1` değerini arka uç
+sürümünden ayrı olarak kaydedin. Yeni sahip başlatma ve yeni kabuk (fresh-shell)
+içe aktarmaları bu geçişi nitelendirmez.
 
 ## Etkinleştirme ve geri alma sözleşmesi {#activation-and-rollback-contract}
 
-Her etkinleştirme kaydı mevcut ve aday özetlerini (digest), etkilenen süreçleri,
-yapılandırma/şema değişikliklerini, kesin komutları, hazırlık son süresini, kabul
-yoklamalarını, geri alma tetikleyicisini ve geri alma komutlarını adlandırır. Geçişten
-önce yedek alın ve duraklama istemeden önce geri alma yapıtını doğrulayın. Yalnızca
-arka ucu kapsayan bir devri, bir yürütme sahibini değiştirmek veya uygulamaları yeniden
-başlatmak için izin olarak değerlendirmeyin.
+Her etkinleştirme kaydı mevcut ve aday özetleri (digest), etkilenen işlemleri,
+yapılandırma/şema değişikliklerini, kesin komutları, hazırlık son teslim süresini,
+kabul yoklamalarını, geri alma tetikleyicisini ve geri alma komutlarını adlandırır.
+Geçişten önce yedekleri alın ve duraklama istemeden önce geri alma yapıtını
+doğrulayın. Yalnızca arka uç devrini (handoff) bir yürütme sahibini değiştirmek
+veya uygulamaları yeniden başlatmak için izin olarak değerlendirmeyin.
 
-Uyumlu eklemeli şema değişiklikleri ikili dosya geri alması sırasında yerinde kalır;
-yıkıcı şema geri alması ayrı bir veri kurtarma kararı gerektirir. Desteklenen eski ve
+Uyumlu eklemeli şema değişiklikleri ikili geri alma sırasında yerinde kalır; yıkıcı
+şema geri alması ayrı bir veri kurtarma kararı gerektirir. Desteklenen eski ve
 yeni ikili dosyaları genişletilmiş şemaya karşı doğrulayın. Uzak yaşam döngüsü
-değişikliklerinde, bir düğüm bir etkiyi doğrulayamasa bile gözlem ve kurtarmayı
+değişikliklerinde, bir düğüm bir etkiyi onaylayamasa bile gözlem ve kurtarmayı
 erişilebilir tutun.
 
-Sürüm kaydı; başarısızlıkları, alan hazırlığı için beklemeyi ve erişilemeyen kanıtları
-birbirinden ayırmalıdır. Yeşil bir süreç göstergesinden başarı ilan etmemeli, eşiğini
-zayıflatarak bir uyarıyı gizlememeli veya erişilemeyen bir sürecin durduğu çıkarımını
-yapmamalıdır. Mevcut deney kimlikleri ve tarihsel boşluklar korunur.
+Sürüm kaydı; hataları, alan hazırlığı beklemeyi ve erişilemeyen kanıtları
+birbirinden ayırmalıdır. Yeşil bir işlem göstergesinden yola çıkarak başarı ilan
+etmemeli, eşiğini zayıflatarak bir uyarıyı gizlememeli veya erişilemeyen bir
+işlemin durduğunu varsaymamalıdır. Mevcut deney kimlikleri ve tarihsel boşluklar
+bozulmadan kalır.
 
 ### Bir değişiklik grubunu devreye alma {#roll-out-a-group-of-changes}
 
-Grup için temiz bir kaynak commit'i seçin ve CI çalıştırmasının tamamlanmasını bekleyin.
-Her hedef işletim sistemi, mimari ve Node çalışma zamanı için derleme yapın. Mevcut arka
-uç, süreç sahibi ve Console revizyonunu, uygulama kimliği ve sağlığıyla birlikte ayrı
-ayrı kaydedin. Mevcut sahip uygulamaları çalıştırmaya devam ederken bir arka uç devri
-denetleyiciyi ilerletebilir.
+Toplu iş için temiz bir kaynak commit seçin ve CI çalışmasını bekleyin. Her hedef
+işletim sistemi, mimari ve Node çalışma zamanı için derleme yapın. Mevcut arka ucu,
+işlem sahibini ve Console revizyonunu uygulama kimliği ve sağlığıyla birlikte
+ayrı ayrı kaydedin. Mevcut sahip uygulamaları çalıştırmaya devam ederken bir arka
+uç devri denetleyiciyi ilerletebilir.
 
-Önce bir test düğümünü güncelleyin. Bir sonraki düğüme geçmeden önce kimliği doğrulanmış
-RPC'yi, ilerleyen replikasyon onaylarını, taze bir günlük kaydının teslimatını ve temel
-hatta göre uygulama sağlığını kontrol edin. Console'u sunan bir denetleyicide, yayımlanan
-varlık sürümünü de doğrulayın ve etkilenen kullanıcı arayüzünü test edin. Yeni bir özellik
-farklı bir sahip veya Console yeniden başlatması gerektiriyorsa, bu pencereyi açmadan önce
-etkilenen süreçlerini, durdurma kriterlerini, geri alma yapıtını ve kurtarma bütçesini
-belgeleyin. Her bileşen ve düğüm için son kabul edilen revizyonu kaydedin.
+Önce bir test düğümünü güncelleyin. Bir sonraki düğüme geçmeden önce kimliği
+doğrulanmış RPC'yi, ilerleyen replikasyon onaylarını, yeni bir günlük kaydının
+teslimatını ve temel duruma göre uygulama sağlığını denetleyin. Console sunan bir
+denetleyicide yayınlanan varlık sürümünü de doğrulayın ve etkilenen kullanıcı
+arayüzünü test edin. Yeni bir özellik farklı bir sahip veya Console yeniden
+başlatması gerektiriyorsa, bu pencereyi açmadan önce etkilenen işlemleri, durdurma
+ölçütlerini, geri alma yapıtını ve kurtarma bütçesini belgeleyin. Her bileşen ve
+düğüm için kabul edilen son revizyonu kaydedin.
 
-## Belgelendirme sözleşmesi {#documentation-contract}
+## Dokümantasyon sözleşmesi {#documentation-contract}
 
-Sahip katmanın belgelerini kodla birlikte güncelleyin: yürütme için Xec,
-veritabanı temel bileşenleri için Kysera, yeniden kullanılabilir entegrasyon için Titan,
-operasyonlar ve Console için Omnitron ve alana özgü davranışlar için uygulama depoları.
-Önce kısa bir çalışan yol, ardından yapılandırma, hata/kurtarma semantiği,
-izinler ve örnekler sunun. Herkese açık çerçeve belgeleri genel örnek projeler
-kullanır; özel dağıtım ayrıntıları paketin dışındaki operatör kanıtlarına aittir.
+Sahip olan katmanın dokümantasyonunu kodla birlikte güncelleyin: yürütme için Xec,
+Kysera veritabanı temel bileşenleri için, Titan yeniden kullanılabilir entegrasyon için,
+Omnitron operasyonlar ve Console için ve uygulama depoları alana özgü davranışlar için.
+Önce kısa bir çalışma yolu sunun; ardından yapılandırma, hata/kurtarma semantiği,
+izinler ve örnekleri ekleyin. Herkese açık framework dokümantasyonu genel örnek
+projeler kullanır; özel dağıtım ayrıntıları paketin dışındaki operatör kanıtlarına aittir.
 
-Ayrıntılı mimari [Dayanıklı kontrol düzlemi](./resilient-control-plane.md) belgesinde yer almaktadır.
-Bu plan rakip bir mimari değil, teslimat sırası ve kabul kapıları sağlar.
+Ayrıntılı mimari [Dayanıklı kontrol düzlemi](./resilient-control-plane.md) belgesinde yer almaya devam etmektedir.
+Bu plan alternatif bir mimari değil, teslimat sırasını ve kabul kapılarını sağlar.
 
 
-## Mevcut uygulama kanıtları {#current-implementation-evidence}
+## Güncel uygulama kanıtları {#current-implementation-evidence}
 
-CI, iki bağımsız checkout'tan elde edilen sürüm yapıtlarını karşılaştırır. Omnitron 0.4.13;
-kalıcı yürütme kaynağı incelemesi ve sonlandırılması, saklanan sürüm üretimi ve ayrı
-`@xec-sh/ssh` API'si için yayımlanmış Xec 0.13.2 sözleşmelerini kullanır.
-Commit edilmiş kilit dosyası çözümlenen sürümleri ve bütünlüğü kaydeder. Sürüm
-hazırlığı, sürümleri değiştirmeden veya derlemeden önce hem bildirimleri hem de
-kurulu sürümleri denetler. Yeterlilik doğrulaması, gerçek arşivleri ve kurulu
-bağımlılık grafiğini denetler; önceki bir sürümün makbuzu değiştirilmiş bir
-adayı doğrulamaz. npm teslimat yolu şöyledir:
+CI, iki bağımsız checkout'tan gelen sürüm yapıtlarını karşılaştırır. Omnitron 0.4.43,
+dayanıklı yürütme kaynağı incelemesi ve sonlandırması, elde tutulan sürüm üretimi
+ve ayrı `@xec-sh/ssh` API'si için yayımlanmış Xec `^0.13.10` sözleşmelerini kullanır.
+Commit edilmiş kilit dosyası (lockfile), çözümlenen sürümleri ve bütünlüğü kaydeder. Sürüm
+hazırlığı, sürümleri değiştirmeden veya derleme yapmadan önce hem bildirimleri hem de kurulu
+sürümleri kontrol eder. Yeterlilik doğrulaması gerçek arşivleri ve kurulu bağımlılık
+grafiğini kontrol eder; önceki bir sürümün alındısı değiştirilmiş bir adayı
+doğrulamaz. npm teslimat yolu şöyledir:
 
 1. Bu sözleşmeleri sağlayan Xec paketlerini yayımlayın ve doğrulayın.
-2. Gerçek kayıt defteri kilit dosyasını oluşturun ve dondurulmuş bir Omnitron kurulumunu doğrulayın.
-   Yalıtılmış testlerde kullanılan kaynak takma adları bu kapıyı karşılamaz.
+2. Gerçek kayıt defteri (registry) kilit dosyasını oluşturun ve dondurulmuş (frozen) bir Omnitron kurulumunu doğrulayın.
+   İzole testlerde kullanılan kaynak takma adları (alias) bu kapıyı karşılamaz.
 3. Omnitron'un mühürlü arşiv grubunu hazırlayın ve tam npm tüketicilerini doğrulayın.
-   Yalnızca kabul, temizlik ve kanonik makbuzlar onaylandıktan sonra yayımlayın.
-4. Belgelendirme tüketicilerini yayımlanmış Lumen ve Prism sürümlerine göre doğrulayın.
+   Yalnızca kabul, temizlik ve kanonik alındılar onaylandıktan sonra yayımlayın.
+4. Dokümantasyon tüketicilerini yayımlanmış Lumen ve Prism sürümlerine göre doğrulayın.
 
-Yönetilen bir çalışma zamanını güncellemeden önce, seçilen Node sürümleri üzerinde
-bağımsız derleme karşılaştırmasını, CI'yı ve yerel geçiş/geri alma işlemlerini
-ayrı ayrı tamamlayın. Kanıtları yalnızca tarifin doğrulanmış girdi kimliği
-sözleşmesi aracılığıyla yeniden kullanın, ardından kurulumun gözden geçirilmiş
-geçiş ve geri alma planını uygulayın. Yeterlilik doğrulaması npm teslimatıyla
-paralel yürütülebilir; yayımlanmış olması bu doğrulamadan geçtiğini onaylamaz.
+Yönetilen bir çalışma zamanını güncellemeden önce, seçilen Node sürümlerinde
+bağımsız derleme karşılaştırmasını, CI'ı ve yerel geçiş/geri alma işlemlerini ayrı ayrı tamamlayın.
+Kanıtları yalnızca tarifin doğrulanmış girdi-kimlik sözleşmesi üzerinden yeniden kullanın,
+ardından kurulumun gözden geçirilmiş geçiş ve geri alma planını uygulayın. Yeterlilik doğrulaması
+npm teslimatıyla paralel yürütülebilir; yayımlama, doğrulamanın geçtiğini onaylamaz.
 
 Bunlar bağımlılık ve kabul gereksinimleridir; seçilen bir adayın yayımlandığına,
 çalışma zamanı değişiklikleri için doğrulandığına veya etkin olduğuna dair canlı bir iddia değildir.
 
-Çalışma zamanı ve geliştirme bağımlılıklarını denetlemek için `pnpm audit --audit-level low`,
-paketlenmiş arşivlerin içindeki her genel dışa aktarımı doğrulamak için ise `pnpm check:packages`
-komutunu çalıştırın. CI ve sürüm hazırlığı ayrıca gerçek arşivleri bağımsız bir
-npm tüketicisine kurar ve üretim bağımlılıklarını denetler: çalışma alanı geçersiz kılmaları
+Çalışma zamanı ve geliştirme bağımlılıklarını kontrol etmek için `pnpm audit --audit-level low` komutunu,
+paketlenmiş arşivler içindeki her açık dışa aktarımı (export) doğrulamak için ise `pnpm check:packages` komutunu çalıştırın.
+CI ve sürüm hazırlığı ayrıca gerçek arşivleri bağımsız bir npm tüketicisine kurar
+ve üretim bağımlılıklarını denetler: çalışma alanı (workspace) geçersiz kılmaları
 yayımlanmış bir tüketiciyi korumaz. KB, test edilmiş çıkarma bağımlılık ağacını standart
-npm paketlenmiş bağımlılıklarını kullanarak yayımlar. Çerçeve kabulü, hem npm kurulumunda
-hem de taşınabilir uygulama grafiği somutlaştırıldıktan sonra dahil edilen her paketin kimliğini,
-dosyalarını ve bildirilen bağımlılık kenarlarını denetler. Bildirilmemiş paketler, değiştirilmiş
-dosyalar, eksik bağımlılıklar ve arşiv bağlantıları reddedilmeye devam eder.
-Her hedefin yine de kendi çalışma zamanı kimliğine, başlatma kanıtına ve yaygınlaştırma kaydına ihtiyacı vardır.
+npm paketlenmiş bağımlılıkları (bundled dependencies) kullanarak yayımlar. Framework kabulü,
+hem npm kurulumunda hem de taşınabilir uygulama grafiği somutlaştırıldıktan sonra dahil edilen her paketin kimliğini,
+dosyalarını ve bildirilen bağımlılık kenarlarını kontrol eder. Bildirilmemiş paketler, değiştirilmiş dosyalar,
+eksik bağımlılıklar ve arşiv bağlantıları reddedilmeye devam eder.
+Her hedefin hâlâ kendi çalışma zamanı kimliğine, başlatma kanıtına ve yaygınlaştırma (rollout) kaydına ihtiyacı vardır.
 
-G09 ve G14, üretim topolojisi bileşeninin ve yönlendirme çalışanının Chromium
-denetimini içerir. Playwright Chromium kurulumundan sonra `pnpm --filter @omnitron/console test:browser`
-komutunu çalıştırın. Test düzeneği paylaşılan servisleri 320, 768 ve 1440 CSS
-pikselinde sınar. Bildirilen tüm bağlantılar işlenmeli, panel ve denetçi sınırları sığmalı
-ve işaretçi veya klavyeyle değiştirilen konumlar yeniden yükleme sonrasında korunmalıdır.
-Çalışan bir kurulumda ayrıca işlenen bağlantı sayısını envanterle karşılaştırın ve
-kanıtını incelemek için bir bağlantı açın. Bkz. [topoloji kontrolleri](./console.md#topology).
+G09 ve G14, üretim topolojisi bileşeninin ve yönlendirme worker'ının bir Chromium
+kontrolünü içerir. Playwright Chromium'u kurduktan sonra `pnpm --filter @omnitron/console test:browser`
+komutunu çalıştırın. Test düzeneği (fixture), paylaşılan hizmetleri 320, 768 ve 1440 CSS
+piksel genişliklerinde dener. Bildirilen tüm bağlantılar işlenmeli (render), panel ve denetçi sınırları
+sığmalı ve işaretçi veya klavye ile değiştirilen konumlar yeniden yükleme sonrasında da korunmalıdır.
+Çalışan bir kurulumda, işlenen bağlantı sayısını envanterle de karşılaştırın ve kanıtını incelemek
+için bir bağlantı açın. Bkz. [topoloji kontrolleri](./console.md#topology).
 
-[Sistem görünümü](./console.md#system) için raporlayan her düğümde yeni bir anlık görüntü
-okuyun, ardından ana bilgisayar adını ve daemon PID'sini CLI ve Console'daki denetleyici
-aracılığıyla seçilen aynı hedefle karşılaştırın. CI, bir makine kimliğinin kendi ana
-bilgisayarını raporlayabildiğini ve üçüncü bir düğüme istek aktarmak için kullanıcıya
-dönük yöntemi kullanamadığını denetler.
+[Sistem görünümü](./console.md#system) için, raporlayan her düğümde yeni bir anlık görüntü
+okuyun, ardından ana bilgisayar adını ve daemon PID'sini CLI ve Console'da denetleyici
+üzerinden seçilen aynı hedefle karşılaştırın. CI, bir makine kimliğinin kendi ana bilgisayarını
+raporlayabildiğini ve üçüncü bir düğüme istek aktarmak için kullanıcıya yönelik yöntemi kullanamadığını kontrol eder.
 
-Daemon'ın HTTP kabul testleri; genel canlılık ve hazırlık kontrollerini, beş ayrıntılı Health RPC'si için kimlik doğrulama hatalarını ve insan ile makine okuma erişimini sınar. Çoğaltma testleri, korumasız bir giden kutusu (outbox) sunan gerçek bir TCP eşi kullanır ve denetleyicinin bunu reddettiğini doğrular. Yalnızca makineye özel onay ve yönetimsel mutabakat için ayrı testler bulunur. WAL kurtarma testleri kayıp onayları, kısmi yanıtları, disk hatalarını ve kapasite nedeniyle çıkarmayı içerir.
+Daemon'ın HTTP kabul testleri genel canlılık (liveness) ve hazırlık (readiness) kontrollerini, beş ayrıntılı Health RPC'si için kimlik doğrulama hatalarını ve insan ile makine okuma erişimini sınar. Çoğaltma (replication) testleri, korumasız bir giden kutusu (outbox) sunan gerçek bir TCP eşini kullanır ve denetleyicinin bunu reddettiğini doğrular. Yalnızca makine onayları ve yönetimsel mutabakat için ayrı testler vardır. WAL kurtarma testleri kayıp onayları, kısmi yanıtları, disk hatalarını ve kapasite tahliyesini (eviction) içerir.
 
-G05; çalışma alanı keşfi, değişmez arşiv hazırlığı, etiket doğrulaması ve kayıt defteri
-mutabakatı için Xec'in sürüm işlemlerini kullanır. CI, yalıtılmış Git ve npm uç noktalarına
-karşı kesintiye uğramış bir yayımlamayı, devam ettirmeyi, çakışan bir özeti, bir RC
-kanalını ve ilgisiz bir etiketi prova eder. Bkz.
+G05; çalışma alanı keşfi, değişmez arşiv hazırlama, etiket doğrulama ve kayıt defteri
+mutabakatı için Xec'in sürüm operasyonlarını kullanır. CI; izole Git ve npm uç noktalarına karşı
+kesintiye uğramış bir yayımlamayı, devam ettirmeyi, çakışan bir özeti (digest), bir RC kanalını
+ve ilgisiz bir etiketi prova eder. Bkz.
 [bakımcı sürüm prosedürü](../community/contributing.md#release-process).
 
-G01 ve G02, yönetilen yığın durdurmaları ve saklanan uygulama sürümlerinin kurtarılması için imzalı alıcı kabulünü uygular. PostgreSQL
-mevcut lideri tanımlar ve SQLite her alıcının en yüksek dönemini (epoch) saklar.
-Devralma testi, uygulama adımından sonra liderliği aktarır ve eski denetleyicinin
-alıcıyı yeniden oluşturduktan sonra bile altyapıyı emekliye ayıramadığını doğrular.
-Düğüm protokolü yöntemleri bir makine kimliği gerektirir. Liderlik aktarımı bir yönetici
-gerektirir. CLI ve Console düğümü, dönemi ve makbuz sonucunu gösterir.
-Kurtarma kabulü, ardışık uygulama başlatmaları arasında gerçek bir PostgreSQL kirasını
-aktarır ve eski denetleyicinin bir sonrakini gönderemediğini denetler. Sahip testleri
-gerçek süreçleri ve sürüm kanıtlarını sınar. Filo etkinleştirmesi ve canlı uçtan uca kabul
-ayrı kapılardır. Önceki tahsisler açık sahiplik kanıtı gerektirir. Sağlama, yönlendirme
-ve durum bilgili kurtarma hâlâ işleme özgü çitlemeye (fencing) ihtiyaç duyar.
+G01 ve G02, yönetilen yığın (stack) durdurmaları ve elde tutulan uygulama sürümlerinin kurtarılması için imzalı alıcı kabulünü uygular. PostgreSQL
+geçerli lideri tanımlar ve SQLite her alıcının en yüksek epoch değerini saklar.
+Devralma testi, uygulama adımından sonra liderliği devreder ve alıcıyı yeniden oluştursa bile
+eski denetleyicinin altyapıyı kullanımdan kaldıramadığını doğrular. Düğüm protokolü yöntemleri
+bir makine kimliği gerektirir. Liderlik devri bir yönetici gerektirir. CLI ve Console; düğümü,
+epoch'u ve alındı sonucunu gösterir. Kurtarma kabulü, ardışık uygulama başlatmaları arasında
+gerçek bir PostgreSQL kiralamasını (lease) devreder ve eski denetleyicinin bir sonrakini gönderemediğini
+kontrol eder. Sahip testleri gerçek süreçleri ve sürüm kanıtlarını sınar. Filo etkinleştirmesi ve
+canlı uçtan uca kabul ayrı kapılardır. Önceki tahsisler açık sahiplik kanıtı gerektirir.
+Sağlama (provisioning), yönlendirme ve durum bilgili (stateful) kurtarma hâlâ operasyona özgü çitleme (fencing) gerektirir.
 
 G03'ün Xec 0.13 adayı, protokol uygulamasını `@xec-sh/ssh` içine taşır.
-Bu, orijinal MIT atfıyla `ssh2`'den türetilmiş sahiplenilmiş bir çataldır;
+Bu, orijinal MIT atfıyla `ssh2` paketinden türetilmiş, sahiplenilen bir çataldır (fork);
 yeni icat edilmiş bir SSH protokolü değildir. Paket; kimlik doğrulama,
-ana bilgisayar doğrulama, kanallar, SFTP, yönlendirme ve bağlantı kiralarının sahibidir.
-Core yürütme uyarlamasının sahibidir ve uzak hataları ortak sonuç sözleşmesine eşler.
+ana bilgisayar doğrulaması, kanallar, SFTP, yönlendirme ve bağlantı kiralamalarının sahibidir.
+Core ise yürütme uyarlamasının sahibidir ve uzak hataları ortak sonuç sözleşmesine eşler.
 Doğrudan SSH uygulamaları paylaşılan paketi içe aktarır; Omnitron otomasyonu
-Core'un bağdaştırıcısını ve terminal sürücüsü `SSHClient` kullanır.
+Core'un bağdaştırıcısını (adapter), terminal sürücüsü ise `SSHClient` sınıfını kullanır.
 
-Güven ve kimlik doğrulama politikası bağlantı kimliğinin bir parçasını oluşturur.
-Havuzdaki bir bağlantı, yeni bir ödünç alma öncesinde güveni yeniden doğrular; güven reddi,
-başka bir etkin kirayı sessizce sonlandırmadan yeni işi engeller. Sıkı ana bilgisayar
-denetimi varsayılandır. Komutlar, yönlendirilen dinleyiciler ve aktarımlar kendi
-istek sınırlarını ve iptal mekanizmalarını korur. Bir komut gönderildikten sonra aktarım kaybı
-sonucunu belirsiz bırakabilir; iptal, uzak sürecin durduğunun kanıtı değildir ve
-hiçbir zaman otomatik yeniden oynatmaya yetki vermez. Etkin tüneller, boşta kalma ve
-yaşam süresi son tarihleri boyunca kiralarını korur. Serbest bırakma sonrasında normal
-temizleme devam eder ve temizleme hataları sahip için gözlemlenebilir kalır.
+Güven ve kimlik doğrulama politikası, bağlantı kimliğinin bir parçasını oluşturur. Havuzdaki
+bir bağlantı, yeni bir ödünç alma (borrow) işleminden önce güveni yeniden doğrular; bir güven reddi,
+başka bir etkin kiralamayı sessizce sonlandırmadan yeni işi engeller. Sıkı ana bilgisayar kontrolü
+varsayılandır. Komutlar, yönlendirilen dinleyiciler ve aktarımlar kendi istek sınırlarını ve iptallerini korur.
+Bir komut gönderildikten sonra aktarım (transport) kaybı sonucunu belirsiz bırakabilir; iptal, uzak sürecin
+durduğunun kanıtı değildir ve asla otomatik yeniden oynatma (replay) yetkisi vermez. Etkin tüneller,
+boşta kalma ve yaşam süresi son tarihleri boyunca kiralamalarını korur. Serbest bırakıldıktan sonra
+normal temizlik devam eder ve temizlik hataları sahip tarafından gözlemlenebilir kalır.
 
-Paketin bağımsız eş ve kurulu yapıt testleri; hatalı biçimlendirilmiş paketleri,
-alım penceresi taşmasını, kanal kapanışı sırasındaki arabelleğe alınmış yazmaları,
-iç içe ChaCha yazmalarını, SFTP yanıt ve kapatma işlemeyi, kimlik doğrulamayı,
-ana bilgisayar anahtarı güvenini ve sınırlı temizlemeyi kapsar. Kaynak testi başarısı,
-söz konusu kaynak girdiler için kanıttır; gelecekteki npm arşivlerinin kabulünü sağlamaz.
-G03 ve G06, eksik bir sözleşmeyi sağlayan kardeş kaynak takma adı olmaksızın, seçilen
-Core/SSH paket kapanışı üzerinde aynı testleri ve genel tüketici içe aktarımlarını
-gerektirir. Etkinleştirmeden sonra çalışan sürümü kaydedin ve hedef düğümlerde
-CLI ve Console aracılığıyla rol, ana bilgisayar anahtarı ve oturum denetimlerini tekrarlayın.
+Paketin bağımsız eş ve kurulu yapıt testleri; bozuk paketleri, alma penceresi taşmasını,
+kanal kapanışı sırasında arabelleğe alınmış yazmaları, iç içe ChaCha yazmalarını, SFTP yanıt ve
+kapatma işlemeyi, kimlik doğrulamayı, ana bilgisayar anahtarı güvenini ve sınırlı temizliği kapsar.
+Kaynak test başarısı bu kaynak girdiler için bir kanıttır; gelecekteki npm arşivlerinin kabulünü sağlamaz.
+G03 ve G06, eksik bir sözleşmeyi sağlayan kardeş kaynak takma adı olmadan, seçilen Core/SSH paket
+kapanışına karşı aynı testleri ve açık tüketici içe aktarımlarını gerektirir. Etkinleştirmeden sonra
+çalışan sürümü kaydedin ve hedef düğümlerde CLI ile Console üzerinden rol, ana bilgisayar anahtarı
+ve oturum kontrollerini tekrarlayın.

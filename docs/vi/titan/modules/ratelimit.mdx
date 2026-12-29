@@ -1,22 +1,22 @@
 ---
 id: "vi/titan/modules/ratelimit"
 slug: "/vi/docs/titan/modules/ratelimit"
-title: "Giới hạn tốc độ với titan-ratelimit"
-description: "Chọn chính sách và kho lưu trữ giới hạn tốc độ, kiểm tra các quyết định và xử lý khi chạm ngưỡng giới hạn."
+title: "Giới hạn tốc độ (titan-ratelimit)"
+description: "Chọn chính sách và bộ lưu trữ giới hạn tốc độ, kiểm tra các quyết định và xử lý khi vượt ngưỡng."
 locale: "vi"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "c9275d036ea29f20"
+canonicalSha256: "535f17549eeb49c5"
 ---
 
-# titan-ratelimit — Giới hạn tốc độ {#titan-ratelimit}
+# Giới hạn tốc độ (titan-ratelimit) {#titan-ratelimit}
 
-<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+<span class="module-badge">chính thức · @omnitron-dev/titan-ratelimit</span>
 
-Giới hạn tốc độ thống nhất với ba thuật toán (cửa sổ trượt `sliding-window`,
-cửa sổ cố định `fixed-window`, xô token `token-bucket`), lưu trữ có thể cắm
-rút (trong bộ nhớ hoặc Redis), các gói phân tầng, hàng đợi tùy chọn để xử lý
-công bằng các yêu cầu vượt ngưỡng, các decorator `@RateLimit` / `@Throttle`
-theo từng phương thức, và theo dõi thống kê với phân tích chi tiết theo từng tầng.
+Giải pháp giới hạn tốc độ (rate limiting) hợp nhất với ba thuật toán (sliding-window,
+fixed-window, token-bucket), bộ lưu trữ có thể thay thế (trong bộ nhớ hoặc Redis),
+các gói phân tầng, tùy chọn hàng đợi để xử lý công bằng các yêu cầu vượt ngưỡng,
+decorator `@RateLimit` / `@Throttle` theo từng phương thức, và theo dõi
+thống kê với phân tích chi tiết theo từng tầng.
 
 ```bash
 pnpm add @omnitron-dev/titan-ratelimit
@@ -24,13 +24,13 @@ pnpm add @omnitron-dev/titan-ratelimit
 
 ## Thuật toán {#algorithms}
 
-| Chiến lược          | Hành vi                                                                    | Phù hợp nhất cho                                  |
-| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `'sliding-window'`  | Cửa sổ trượt liên tục; giới hạn mượt mà                                    | Điều tiết API theo người dùng / IP                |
-| `'fixed-window'`    | Đặt lại cứng tại ranh giới cửa sổ; đơn giản / tiết kiệm hơn                | Hạn mức theo giờ, hạch toán                       |
-| `'token-bucket'`    | Token được nạp lại theo tốc độ cố định; có thể bùng phát tới kích thước xô | Tải đột biến với tốc độ nạp lại mượt mà           |
+| Chiến lược          | Hành vi                                                                    | Phù hợp nhất cho                  |
+| ------------------- | -------------------------------------------------------------------------- | --------------------------------- |
+| `'sliding-window'`  | Cửa sổ trượt liên tục; giới hạn mượt mà                                    | Điều tiết API theo người dùng / IP |
+| `'fixed-window'`    | Đặt lại cứng tại ranh giới cửa sổ; đơn giản hơn / tiết kiệm chi phí hơn    | Hạn mức theo giờ, hạch toán       |
+| `'token-bucket'`    | Token được nạp lại theo tốc độ cố định; có thể chịu đột biến tới kích thước bucket | Tải công việc có đột biến với tốc độ nạp đều |
 
-### So sánh mức độ công bằng {#fairness-comparison}
+### So sánh tính công bằng {#fairness-comparison}
 
 ```mermaid
 flowchart LR
@@ -45,18 +45,18 @@ flowchart LR
   end
 ```
 
-- **Cửa sổ cố định (`fixed-window`)** là thuật toán tiết kiệm nhất để triển khai
-  (một bộ đếm, một TTL) nhưng cho phép mức đột biến gấp 2× quanh ranh giới —
-  100 yêu cầu ở giây cuối cùng của một cửa sổ và 100 yêu cầu ở giây đầu tiên
-  của cửa sổ tiếp theo trông giống như 200 yêu cầu trong 2 giây.
-- **Cửa sổ trượt (`sliding-window`)** là thuật toán công bằng nhất với chi phí
-  một thao tác sorted set cho mỗi lần kiểm tra.
-- **Xô token (`token-bucket`)** cho phép client vượt trên tốc độ ổn định lên đến
-  kích thước xô — phù hợp nhất cho các tải công việc "thường yên tĩnh, thỉnh thoảng tăng vọt".
+- **Fixed window** có chi phí triển khai thấp nhất (một bộ đếm, một
+  TTL) nhưng cho phép đột biến gấp 2× xung quanh ranh giới — 100 yêu cầu ở
+  giây cuối cùng của cửa sổ này và 100 yêu cầu ở giây đầu tiên của cửa sổ
+  tiếp theo sẽ tương đương 200 yêu cầu trong 2 giây.
+- **Sliding window** công bằng nhất với chi phí là một thao tác
+  sorted set cho mỗi lần kiểm tra.
+- **Token bucket** cho phép client vượt ngưỡng tốc độ ổn định lên tới
+  kích thước bucket — phù hợp nhất cho các tải công việc "thường yên tĩnh, thỉnh thoảng tăng đột biến".
 
 ## Bắt đầu nhanh {#quickstart}
 
-### Trong bộ nhớ (single-pod) {#in-memory-single-pod}
+### Lưu trữ trong bộ nhớ (một pod) {#in-memory-single-pod}
 
 ```typescript
 import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
@@ -75,7 +75,7 @@ import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
 class AppModule {}
 ```
 
-### Dựa trên Redis (multi-pod) {#redis-backed-multi-pod}
+### Lưu trữ trên Redis (nhiều pod) {#redis-backed-multi-pod}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -98,6 +98,7 @@ TitanRateLimitModule.forRoot({
 ```
 
 Cấu hình bất đồng bộ qua `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
+(`RateLimitModule` được export như một bí danh cho `TitanRateLimitModule`.)
 
 ## `IRateLimitModuleOptions` {#iratelimitmoduleoptions}
 
@@ -109,12 +110,12 @@ Cấu hình bất đồng bộ qua `forRootAsync({ useFactory, inject?, imports?
 | `defaultLimit`      | `number`                                                          | `100`                 |
 | `defaultWindowMs`   | `number` (ms)                                                     | `60_000`              |
 | `burstLimit`        | `number` (0 để tắt burst)                                         | `0`                   |
-| `tokenRefillRate`   | `number` (token / cửa sổ)                                         | `100`                 |
+| `tokenRefillRate`   | `number` (số token / cửa sổ)                                      | `100`                 |
 | `queueEnabled`      | `boolean`                                                         | `false`               |
 | `maxQueueSize`      | `number`                                                          | `1_000`               |
 | `queueTimeoutMs`    | `number` (ms — thời gian chờ tối đa trong hàng đợi)               | `5_000`               |
 | `storageType`       | `'memory' \| 'redis'`                                             | `'memory'`            |
-| `tiers`             | `Record<string, IRateLimitTier>`                                  | —                     |
+| `tiers`             | `Record<string, IRateLimitTier> \| (() => Record<string, IRateLimitTier> \| undefined)` | — |
 | `defaultTier`       | `IRateLimitTier`                                                  | —                     |
 | `isGlobal`          | `boolean`                                                         | `false`               |
 
@@ -133,7 +134,7 @@ interface IRateLimitTier {
 Giới hạn hiệu lực cho một lần kiểm tra là `tier.limit + (tier.burst ??
 options.burstLimit)`.
 
-## `RateLimitService` — API {#ratelimitservice--the-api}
+## `RateLimitService` — Giao diện API {#ratelimitservice--the-api}
 
 ```typescript
 import { RATE_LIMIT_SERVICE_TOKEN, type IRateLimitService }
@@ -154,24 +155,27 @@ class ChargesService {
 }
 ```
 
-| Phương thức                                                       | Giá trị trả về                                                      |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `check(options)`                                                  | `Promise<IRateLimitResult>` — đầy đủ tùy chọn                       |
-| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` — hàm tiện lợi: consume = true          |
-| `enforce(key, options?)`                                          | `Promise<void>` — ném `RateLimitExceededError` khi bị từ chối       |
-| `getStatus(key, options?)`                                        | `Promise<IRateLimitResult>` — kiểm tra chỉ đọc (consume = false)    |
-| `reset(key, tier?)`                                               | `Promise<void>`                                                     |
-| `getStats()`                                                      | `IRateLimitStats` — tổng quan + phân tích chi tiết theo tầng        |
+| Phương thức                                                       | Giá trị trả về                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `check(options)`                                                  | `Promise<IRateLimitResult>` — đầy đủ tùy chọn    |
+| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` — tiện lợi: consume = true |
+| `enforce(key, options?)`                                          | `Promise<void>` — ném `RateLimitExceededError` khi từ chối |
+| `getStatus(key, options?)`                                        | `Promise<IRateLimitResult>` — kiểm tra chỉ đọc (consume = false) |
+| `reset(key, tier?)`                                               | `Promise<void>`                                  |
+| `getStats()`                                                      | `IRateLimitStats` — tổng thể + phân tích theo từng tầng |
 
-Điểm khác biệt:
-- `consume()` trả về một kết quả; bạn kiểm tra `result.allowed`.
-- `enforce()` ném ra `RateLimitExceededError` nếu bị từ chối — lỗi được
-  ném mang theo `result` để bạn có thể đọc `retryAfter`, `remaining`,
-  `limit`, v.v.
+Sự khác biệt:
+- `check()` / `consume()` trả về một `IRateLimitResult`; bạn kiểm tra
+  `result.allowed`. `IRateLimitCheckOptions` cũng chấp nhận `scope?: 'global'`
+  và `signal?: AbortSignal` (hủy các yêu cầu đang chờ trong hàng đợi).
+- `enforce()` ném ra `RateLimitExceededError` (kế thừa `TitanError` với
+  `ErrorCode.TOO_MANY_REQUESTS`, mang theo `.result`, `.details`, và
+  `.key` phía server) nếu bị từ chối — kiểm tra `error.result` để lấy `retryAfter`,
+  `remaining`, `limit`, v.v.
 
-Ưu tiên `consume()` khi bạn muốn xử lý trường hợp vượt giới hạn bằng
-một định dạng phản hồi tùy chỉnh; ưu tiên `enforce()` khi bạn muốn một
-dòng lệnh duy nhất "chỉ cần chặn lại".
+Ưu tiên `consume()` khi bạn muốn xử lý trường hợp vượt giới hạn tốc độ
+với định dạng phản hồi tùy chỉnh; ưu tiên `enforce()` khi bạn muốn một
+dòng lệnh duy nhất để "chặn trực tiếp".
 
 ## `IRateLimitResult` {#iratelimitresult}
 
@@ -182,11 +186,12 @@ interface IRateLimitResult {
   limit:       number;       // includes burst (effective limit)
   resetAt:     number;       // epoch ms when window resets
   retryAfter?: number;       // seconds — set only when allowed=false
+  retryAt?:    number;       // epoch ms when retry is permitted
   tier?:       string;       // set if a tier was used
 }
 ```
 
-Trả về cho HTTP client dưới dạng các header giới hạn tốc độ chuẩn:
+Trả về cho client HTTP dưới dạng các header giới hạn tốc độ tiêu chuẩn:
 
 ```typescript
 const result = await rate.consume(key);
@@ -211,34 +216,34 @@ import { RateLimit } from '@omnitron-dev/titan-ratelimit';
 async createUser(input: CreateInput) { /* … */ }
 ```
 
-**Điều kiện để decorator này thực sự có hiệu lực.** Decorator phân giải
-service của nó theo biểu thức `this.__rateLimitService__ ?? <instance của chính module>`,
-vì vậy chỉ cần import `TitanRateLimitModule` là đủ — module sẽ tự đăng ký
-chính nó cho các decorator khi khởi tạo và rút lại khi hủy. Việc inject
-service dưới đúng tên trường đó vẫn được ưu tiên, đây cũng là cách cài đặt
-ghi đè theo từng class hoặc test double.
+**Điều kiện cần để decorator thực sự áp dụng giới hạn.** Decorator phân giải
+service của nó theo thứ tự `this.__rateLimitService__ ?? <instance của chính module>`, vì vậy
+chỉ cần import `TitanRateLimitModule` là đủ — module sẽ tự công bố chính nó cho
+các decorator khi khởi tạo và thu hồi khi hủy. Việc inject service dưới đúng
+tên trường đó vẫn được ưu tiên hơn, đây là cách để ghi đè theo từng class hoặc
+cài đặt test double.
 
-Nếu không có cả hai — module vắng mặt hoặc đã bị hủy — decorator sẽ **cho phép
-yêu cầu đi qua**. Trước đó nó sẽ ghi một cảnh báo, nhưng chỉ khi instance tình
-cờ có `logger` hoặc `loggerModule`, vì vậy trên một class không có logger thì
-giới hạn sẽ âm thầm không được áp dụng. Một giới hạn đã khai báo nhưng không làm
-gì cả là lỗi mà lưu ý này đặt ra để ngăn chặn: hãy kiểm tra rằng module đã được
-import trước khi tin tưởng vào `@RateLimit`.
+Nếu không có cả hai — module bị thiếu hoặc đã bị hủy — decorator sẽ **cho phép
+yêu cầu đi qua**. Nó ghi một cảnh báo trước đó, nhưng chỉ khi instance có sẵn
+`logger` hoặc `loggerModule`, nên trên một class không có logger, giới hạn sẽ âm thầm
+không được áp dụng. Một giới hạn được khai báo nhưng không làm gì cả chính là lỗi mà lưu ý này
+muốn ngăn chặn: hãy kiểm tra rằng module đã được import trước khi tin tưởng vào `@RateLimit`.
 
-Trong repository này có hai decorator khác nhau đều tên là `RateLimit`. Decorator
-này — từ `@omnitron-dev/titan-ratelimit` — bọc phương thức để thực thi giới hạn
-và nhận tham số `windowMs`. Decorator còn lại được export từ `@omnitron-dev/titan`
-dùng để ghi metadata cho lớp phân quyền của Netron đọc và nhận tham số `window`.
-Đường dẫn import là điểm khác biệt hoàn toàn, và tên trường tham số là dấu hiệu nhận biết.
+Có hai decorator khác nhau cùng mang tên `RateLimit` trong kho mã nguồn này. Decorator này —
+từ `@omnitron-dev/titan-ratelimit` — bọc phương thức và thực thi kiểm soát, đồng thời nhận
+`windowMs` (cộng thêm `keyGenerator`, `includeMethodName`, và `skipOnError`; kiểm tra
+metadata của decorator bằng `getRateLimitMetadata`, `hasRateLimit`, và
+`getAllRateLimits`). Decorator còn lại được export từ `@omnitron-dev/titan` chỉ ghi nhận
+metadata và nhận `window`. Đường dẫn import tạo nên toàn bộ sự khác biệt, và
+tên các trường là dấu hiệu nhận biết.
 
-### Gắn danh tính người gọi — `setRateLimitIdentityResolver` {#caller-identity-wiring}
+### Kết nối danh tính người gọi — `setRateLimitIdentityResolver` {#caller-identity-wiring}
 
 Mặc định, `@RateLimit` không có `keyGenerator` tùy chỉnh sẽ suy ra khóa bucket
 từ `String(args[0])`. Nếu `args[0]` là một object (`"[object Object]"`),
-`undefined`, hoặc một ID xoay vòng do client kiểm soát, mọi người gọi sẽ dùng
-chung một bucket hoặc vượt qua hoàn toàn giới hạn. Hãy đăng ký một bộ phân giải
-danh tính ngữ cảnh (ambient identity resolver) lúc khởi động bằng
-`getCurrentInvocationContext()` từ `@omnitron-dev/titan/netron`:
+`undefined`, hoặc một ID xoay vòng do client kiểm soát, mọi người gọi sẽ dùng chung một
+bucket hoặc vượt qua hoàn toàn các giới hạn. Hãy đăng ký một trình phân giải danh tính môi trường xung quanh (ambient identity resolver) khi
+khởi động bằng `getCurrentInvocationContext()` từ `@omnitron-dev/titan/netron`:
 
 ```typescript
 import { setRateLimitIdentityResolver } from '@omnitron-dev/titan-ratelimit';
@@ -250,16 +255,16 @@ setRateLimitIdentityResolver(() => {
 });
 ```
 
-Kiểm tra hoặc ghi đè service/resolver ngữ cảnh bằng
+Kiểm tra hoặc ghi đè service/resolver môi trường xung quanh bằng
 `getRateLimitIdentityResolver`, `setAmbientRateLimitService` và
 `getAmbientRateLimitService`.
 
-### Middleware HTTP của Netron và các thuật toán {#netron-http-middleware}
+### Middleware HTTP Netron và các thuật toán {#netron-http-middleware}
 
-Để áp dụng giới hạn tốc độ ở ranh giới truyền tải (và tự động điền các header
-`X-RateLimit-*` / `Retry-After` cùng metadata ngữ cảnh có thể đọc qua
-`getRateLimitFromContext(ctx)`), hãy kết nối `createRateLimitMiddleware` (được
-cấu hình bằng `RATE_LIMIT_MIDDLEWARE_CONFIG`):
+Để áp dụng giới hạn tốc độ tại ranh giới truyền tải (và tự động điền
+các header `X-RateLimit-*` / `Retry-After` cùng metadata ngữ cảnh có thể đọc qua
+`getRateLimitFromContext(ctx)`), hãy kết nối `createRateLimitMiddleware` (được cấu hình
+với `RATE_LIMIT_MIDDLEWARE_CONFIG`):
 
 ```typescript
 import {
@@ -272,7 +277,12 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-### `@Throttle(rps)` — hàm tiện ích {#throttlerps--convenience}
+`createRateLimitMiddleware` hỗ trợ `globalLimit`, `whitelist` (CIDR/glob),
+`onRateLimited`, và `getTier`. Lưu ý rằng ở phiên bản `v0.4.43`,
+`skipSuccessfulRequests`, `skipFailedRequests`, và `globalMaxRequests` trong các tùy chọn
+middleware HTTP đã được khai báo nhưng chưa được triển khai (không có tác dụng).
+
+### `@Throttle(rps, options?)` — phương thức tiện ích {#throttlerps--convenience}
 
 ```typescript
 import { Throttle } from '@omnitron-dev/titan-ratelimit';
@@ -282,17 +292,17 @@ import { Throttle } from '@omnitron-dev/titan-ratelimit';
 async search(q: string) { /* … */ }
 ```
 
-`@Throttle(rps)` tương đương với `@RateLimit({ limit: rps,
-windowMs: 1_000 })`.
+`@Throttle(rps, options?)` tương đương với `@RateLimit({ limit: rps,
+windowMs: 1_000, ...options })`.
 
 ## Backend lưu trữ {#storage-backends}
 
-| Backend       | Class                          | Khi nào dùng                                                      |
-| ------------- | ------------------------------ | ----------------------------------------------------------------- |
-| `'memory'`    | `MemoryRateLimitStorage`       | Single-pod; độ trễ thấp hơn; bộ đếm bị mất khi khởi động lại      |
-| `'redis'`     | `RedisRateLimitStorage`        | Multi-pod; lưu bền vững qua các lần khởi động lại; hỗ trợ cluster |
+| Backend       | Class                          | Khi nào sử dụng                                         |
+| ------------- | ------------------------------ | ------------------------------------------------------- |
+| `'memory'`    | `MemoryRateLimitStorage`       | Một pod; độ trễ thấp hơn; bộ đếm bị mất khi khởi động lại |
+| `'redis'`     | `RedisRateLimitStorage`        | Nhiều pod; lưu bền vững qua các lần khởi động lại; hỗ trợ cluster |
 
-### Giao diện `IRateLimitStorage` {#iratelimitstorage-interface}
+### Interface `IRateLimitStorage` {#iratelimitstorage-interface}
 
 Các backend tùy chỉnh triển khai:
 
@@ -302,9 +312,11 @@ interface IRateLimitStorage {
   get(key: string): Promise<number | null>;
   set(key: string, value: number, ttl?: number): Promise<void>;
   delete(key: string): Promise<void>;
+  ttl(key: string): Promise<number | null>;
+  destroy?(): void;
 
   // Atomic fixed-window primitive
-  checkAndConsume(key: string, limit: number, ttl?: number): Promise<{ allowed: boolean; count: number; ttlMs: number }>;
+  checkAndConsume(key: string, limit: number, ttl?: number): Promise<{ allowed: boolean; count: number }>;
 
   // Sliding-window & token-bucket primitives
   addToSortedSet(key: string, score: number, member: string, ttl?: number): Promise<void>;
@@ -314,25 +326,29 @@ interface IRateLimitStorage {
   checkAndConsumeSlidingWindow(
     key: string,
     limit: number,
-    windowMs: number,
-    now: number,
+    windowStart: number,
+    score: number,
     member: string,
-  ): Promise<{ allowed: boolean; count: number; oldestScore: number | null }>;
+    ttl?: number,
+  ): Promise<{ allowed: boolean; count: number }>;
   checkAndConsumeTokenBucket(
     key: string,
     capacity: number,
     refillRate: number,
+    windowMs: number,
     now: number,
-    tokens?: number,
-  ): Promise<{ allowed: boolean; remaining: number; resetAt: number }>;
+    cost: number,
+    ttl?: number,
+  ): Promise<{ allowed: boolean; tokens: number }>;
 }
 ```
 
-Backend Redis sử dụng các script Lua cho bộ đếm cửa sổ trượt/cố định
-(tăng nguyên tử + đặt TTL) và `INCR`/`EXPIRE` cho xô token — chỉ một
-vòng khứ hồi (single-roundtrip) cho mỗi lần kiểm tra.
+Backend Redis sử dụng các script Lua `EVAL` nguyên tử (atomic) cho cả ba thuật toán —
+sorted set cho sliding window, bộ đếm cho fixed window, và một Redis HASH
+(`HMGET` / `HSET` / `PEXPIRE`) lưu trữ số dư token dạng phân số cho token
+bucket — chỉ tốn một lượt khứ hồi (single-roundtrip) cho mỗi lần kiểm tra.
 
-## Các gói phân tầng {#tiered-plans}
+## Gói phân tầng {#tiered-plans}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -345,27 +361,27 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-Tầng được chọn cho mỗi lần gọi thông qua tùy chọn `tier` truyền vào
-`consume()` / `enforce()`:
+Tầng được chọn cho mỗi lần gọi thông qua tùy chọn `tier` truyền vào `consume()` /
+`enforce()`:
 
 ```typescript
 const tier = user.plan ?? 'free';
 await rate.enforce(`api:${user.id}`, { tier });
 ```
 
-Khi một tầng được chỉ định, kết quả sẽ bao gồm tên tầng và `getStats()`
-sẽ cung cấp số lượt kiểm tra / được phép / bị từ chối theo từng tầng:
+Khi một tầng được chỉ định, kết quả sẽ bao gồm tên tầng và
+`getStats()` cung cấp số lượt kiểm tra / được phép / bị từ chối theo từng tầng:
 
 ```typescript
 const stats = rate.getStats();
 // stats.byTier?.get('pro') === { checks, allowed, denied }
 ```
 
-## Xếp hàng đợi {#queueing}
+## Hàng đợi {#queueing}
 
 Khi `queueEnabled: true`, các yêu cầu vượt ngưỡng sẽ **chờ** trong hàng đợi
-thay vì bị từ chối ngay lập tức — hữu ích khi ưu tiên chấp nhận biến động độ
-trễ hơn là từ chối yêu cầu.
+thay vì bị từ chối ngay lập tức — hữu ích khi chấp nhận dao động độ trễ
+hơn là từ chối yêu cầu.
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -377,37 +393,38 @@ TitanRateLimitModule.forRoot({
 
 Ngữ nghĩa của hàng đợi:
 
-- **Vượt quá `maxQueueSize`** → các yêu cầu mới bị từ chối ngay lập tức với
-  `RateLimitExceededError`.
-- **Hết thời gian `queueTimeoutMs`** → yêu cầu đang chờ bị từ chối với cùng
-  lỗi đó (`retryAfter` cho biết cần chờ bao lâu).
-- **Ưu tiên theo tầng** — khi các tầng chỉ định `priority`, các tầng có mức
-  ưu tiên cao hơn được xử lý trước bên trong hàng đợi.
+- **Vượt quá `maxQueueSize`** → `check()` / `consume()` trả về ngay lập tức
+  `{ allowed: false, ... }` (trong khi `enforce()` và `@RateLimit` ném ra
+  `RateLimitExceededError`).
+- **Hết thời gian `queueTimeoutMs`** → yêu cầu đang chờ kết thúc với
+  `{ allowed: false, retryAfter, ... }` từ `check()` / `consume()`, hoặc
+  `RateLimitExceededError` từ `enforce()` / `@RateLimit`.
+- **Độ ưu tiên theo tầng** — khi các tầng chỉ định `priority`, các tầng có
+  độ ưu tiên cao hơn sẽ được xử lý trước trong hàng đợi.
 
-> **Không bật hàng đợi trên các endpoint chưa xác thực.** Điều này biến việc
-> từ chối thành công việc phải xử lý — kẻ tấn công có thể làm bão hòa hàng đợi
-> và khiến các yêu cầu hợp lệ bị đói tài nguyên. Chỉ sử dụng hàng đợi bên trong
-> ranh giới tin cậy (sau khi đã xác thực).
+> **Không bật hàng đợi trên các endpoint chưa xác thực.** Điều đó biến
+> việc từ chối thành tải công việc — kẻ tấn công có thể làm bão hòa hàng đợi và
+> khiến các yêu cầu hợp lệ bị đói tài nguyên. Chỉ sử dụng hàng đợi bên trong các
+> ranh giới tin cậy (sau khi xác thực).
 
 ## Điều phối phân tán theo từng thuật toán {#per-algorithm-distributed-coordination}
 
-Khi `storageType: 'redis'` và chạy multi-pod, mỗi thuật toán sử dụng một
-tập các primitive Redis hơi khác nhau:
+Khi `storageType: 'redis'` và chạy trên nhiều pod, mỗi thuật toán sử dụng một
+tập lệnh gốc (primitive) Redis hơi khác nhau:
 
-| Chiến lược          | Các primitive Redis                          | Tính nguyên tử                       |
-| ------------------- | -------------------------------------------- | ------------------------------------ |
-| `'fixed-window'`    | `INCR` + `EXPIRE` (hoặc một Lua duy nhất)    | Nguyên tử theo từng khóa             |
-| `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`        | Nguyên tử qua script Lua             |
-| `'token-bucket'`    | `INCR` cho bộ đếm; phần nạp lại tính trong script | Nguyên tử qua script Lua        |
+| Chiến lược          | Lệnh gốc Redis                          | Tính nguyên tử                       |
+| ------------------- | --------------------------------------- | ------------------------------------ |
+| `'fixed-window'`    | `INCR` + `EXPIRE` (hoặc một Lua đơn)    | Nguyên tử theo từng khóa             |
+| `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`   | Nguyên tử qua script Lua             |
+| `'token-bucket'`    | Redis HASH (`HMGET` + `HSET` + `PEXPIRE`) | Nguyên tử qua script Lua `EVAL`    |
 
-Tất cả script Lua chỉ chạm vào một khóa duy nhất, vì vậy hash slot ở chế độ
-cluster không phải là vấn đề cho một lần kiểm tra đơn lẻ. Giữa các khóa khác
-nhau (người dùng khác nhau) không có sự điều phối liên khóa — đây chính là
-hành vi mong muốn đối với giới hạn tốc độ.
+Tất cả các script Lua chỉ chạm tới một khóa duy nhất, vì vậy hash slot ở chế độ cluster không
+phải là vấn đề cho một lần kiểm tra đơn lẻ. Giữa các khóa khác nhau (các người dùng khác nhau) sẽ
+không có điều phối chéo khóa — điều này là mong muốn đối với giới hạn tốc độ.
 
-## Các mẫu triển khai {#recipes}
+## Các kịch bản mẫu {#recipes}
 
-### Điều tiết theo IP (đằng sau proxy tin cậy) {#per-ip-throttle-behind-trusted-proxy}
+### Giới hạn theo IP (phía sau proxy đáng tin cậy) {#per-ip-throttle-behind-trusted-proxy}
 
 ```typescript
 @Public()
@@ -419,11 +436,11 @@ async search(q: string) {
 }
 ```
 
-> Chỉ tin cậy IP của client khi đứng sau một chuỗi proxy tin cậy đã biết.
-> Nếu không, kẻ tấn công có thể giả mạo `X-Forwarded-For` và vượt qua giới
-> hạn theo IP.
+> Chỉ tin cậy IP của client khi đứng sau một chuỗi proxy đáng tin cậy đã biết.
+> Nếu không, kẻ tấn công có thể giả mạo `X-Forwarded-For` và vượt qua
+> các giới hạn theo IP.
 
-### Theo người dùng, có phân tầng {#per-user-tier-aware}
+### Theo người dùng, nhận biết phân tầng {#per-user-tier-aware}
 
 ```typescript
 @Public({ auth: true })
@@ -442,7 +459,7 @@ async getReport() {
 }
 ```
 
-### Theo API key, chịu được tải đột biến {#per-api-key-burst-tolerant}
+### Theo khóa API, chịu tải đột biến {#per-api-key-burst-tolerant}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -456,10 +473,10 @@ TitanRateLimitModule.forRoot({
 await this.rate.enforce(`api-key:${apiKey}`);
 ```
 
-Các đợt đột biến lên tới 150 đều thành công; tốc độ duy trì vượt quá 100/phút
-sẽ nạp lại chậm hơn tốc độ tiêu thụ và bắt đầu bị từ chối.
+Các đợt đột biến lên tới 150 đều thành công; tốc độ duy trì trên 100/phút sẽ nạp lại
+chậm hơn tốc độ tiêu thụ và bắt đầu bị từ chối.
 
-### Khóa kết hợp theo endpoint {#per-endpoint-compound-key}
+### Khóa tổ hợp theo từng endpoint {#per-endpoint-compound-key}
 
 ```typescript
 // Requires setRateLimitIdentityResolver(...) registered at bootstrap
@@ -472,33 +489,46 @@ async resetPassword(input: { currentPassword: string; newPassword: string }) {
 
 ## Lưu ý về hiệu năng {#performance-notes}
 
-| Khía cạnh chi phí                      | Backend trong bộ nhớ | Backend Redis                       |
-| -------------------------------------- | -------------------- | ----------------------------------- |
-| Độ trễ mỗi lần kiểm tra                | dưới 1 μs            | một RTT (~0.5–2 ms LAN)             |
-| Số thao tác Redis mỗi lần kiểm tra     | 0                    | 1 Lua script (atomic)               |
-| Bộ nhớ trên mỗi khóa đang hoạt động    | O(window-buckets)    | O(window-buckets) trên Redis        |
-| Chi phí lưu trữ sliding-window         | O(N) timestamp       | O(N) phần tử sorted-set             |
-| Chi phí lưu trữ fixed-window           | O(1)                 | O(1) — một bộ đếm duy nhất          |
-| Chi phí lưu trữ token-bucket           | O(1)                 | O(1) — bộ đếm + timestamp           |
+| Khía cạnh chi phí                    | Backend in-memory  | Backend Redis                       |
+| ------------------------------------ | ------------------ | ----------------------------------- |
+| Độ trễ mỗi lần kiểm tra              | dưới μs            | một RTT (~0.5–2 ms LAN)             |
+| Số thao tác Redis mỗi lần kiểm tra   | 0                  | 1 script Lua (atomic)               |
+| Bộ nhớ cho mỗi khóa đang hoạt động   | O(window-buckets)  | O(window-buckets) trên Redis        |
+| Chi phí lưu trữ sliding-window       | O(N) timestamp     | O(N) mục sorted-set                 |
+| Chi phí lưu trữ fixed-window         | O(1)               | O(1) — một bộ đếm duy nhất          |
+| Chi phí lưu trữ token-bucket         | O(1)               | O(1) — bộ đếm + timestamp           |
 
-Với hầu hết các khối lượng công việc:
-- **RPS cao trên mỗi pod, yêu cầu công bằng linh hoạt:** in-memory + fixed-window.
-- **Nhiều pod, công bằng mượt mà:** Redis + sliding-window.
-- **Nhiều pod, lưu lượng tăng đột biến (bursty traffic):** Redis + token-bucket.
+Với hầu hết các workload:
+- **RPS cao trên mỗi pod, công bằng tương đối:** in-memory + fixed-window.
+- **Đa pod, công bằng mượt mà:** Redis + sliding-window.
+- **Đa pod, lưu lượng đột biến (bursty):** Redis + token-bucket.
 
-## Các token {#tokens}
+## Token {#tokens}
 
-| Token                          | Kiểu                          |
-| ------------------------------ | ----------------------------- |
-| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
-| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
-| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
+| Token / hằng số                | Kiểu / giá trị                     |
+| ------------------------------ | ---------------------------------- |
+| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`                |
+| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`          |
+| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`                |
+| `DEFAULT_RATE_LIMIT_PREFIX`    | `'ratelimit'`                      |
+| `DEFAULT_RATE_LIMIT_OPTIONS`   | Đối tượng tùy chọn module mặc định |
 
 ## Vòng đời {#lifecycle}
 
-Bộ lưu trữ trong bộ nhớ quản lý một bộ hẹn giờ dọn dẹp (cleanup timer). `RateLimitService.destroy()` gọi `destroy()` của bộ lưu trữ tương ứng; hãy gọi phương thức này một cách tường minh khi host tắt. Hook `onDestroy()` của Titan trên service này hiện chỉ xóa tham chiếu decorator ngữ cảnh và không chạy quá trình dọn dẹp đó. Bộ lưu trữ Redis chỉ mượn client của nó và không đóng client này.
+Bộ lưu trữ in-memory sở hữu một bộ hẹn giờ dọn dẹp. `RateLimitService.destroy()` gọi
+`destroy()` của bộ lưu trữ tương ứng; hãy gọi nó một cách tường minh khi host tắt. Phương thức
+`onDestroy()` của Titan trên service sẽ gọi `stopWaiting()` (từ chối các tác vụ đang xếp hàng
+chờ và đánh dấu service đã dừng để các lần gọi `check()` tiếp theo bị từ chối với lỗi
+`'Rate limiter destroyed'`), hủy hàng đợi và xóa tham chiếu decorator xung quanh (ambient),
+nhưng vẫn không gọi `storage.destroy()`. Bộ lưu trữ Redis chỉ mượn client của nó và không
+đóng client đó.
 
-`forRootAsync` hiện inject token Redis client mặc định ngay cả khi cấu hình được phân giải chọn memory. Đối với cấu hình chỉ dùng memory mà không có provider đó, hãy sử dụng `forRoot` đồng bộ hoặc cung cấp các provider lưu trữ/service một cách tường minh. Việc chọn Redis không đảm bảo backend thực tế sẽ là Redis: factory có thể rơi về memory khi không nhận được client khả dụng nào. Hãy xác minh bộ lưu trữ đã được phân giải trong các môi trường triển khai yêu cầu giới hạn dùng chung.
+`forRootAsync` inject token Redis client mặc định dưới dạng **tùy chọn**
+(`{ token: getRedisClientToken(), optional: true }`), vì vậy các cấu hình chỉ dùng bộ nhớ
+vẫn hoạt động mà không cần đăng ký `TitanRedisModule`. Việc chọn
+`storageType: 'redis'` mà không có Redis client được đăng ký sẽ báo lỗi ngay lập tức khi
+khởi tạo module (`Error('Redis rate limiting requires a registered Titan Redis client')`)
+thay vì âm thầm chuyển sang dùng bộ nhớ.
 
 ## Lựa chọn thuật toán — nên chọn loại nào {#algorithm-selection--what-to-pick}
 
@@ -511,17 +541,20 @@ flowchart LR
   Smooth -- hard --> Fw[fixed-window]
 ```
 
-- **Token bucket** — dành cho lưu lượng tăng đột biến (bursty traffic), nơi bạn cho phép các đợt tăng vọt `burstLimit` được nạp lại theo tốc độ `tokenRefillRate`.
-- **Sliding window** — dành cho việc giới hạn tốc độ mượt mà, công bằng, nơi bạn không muốn người dùng "tích trữ" hạn mức.
-- **Fixed window** — dành cho các hạn ngạch kiểu kế toán ("100 yêu cầu mỗi giờ" với cơ chế đặt lại cứng đúng vào đầu mỗi giờ).
+- **Token bucket** — dành cho lưu lượng đột biến (bursty), nơi bạn cho phép các đợt tăng
+  vọt `burstLimit` được nạp lại theo tốc độ `tokenRefillRate`.
+- **Sliding window** — dành cho giới hạn tốc độ mượt mà, công bằng khi bạn không muốn người
+  dùng "tích trữ" hạn mức chưa dùng.
+- **Fixed window** — dành cho các hạn ngạch mang tính hạch toán ("100 yêu cầu mỗi giờ"
+  với mốc đặt lại cứng vào đầu mỗi giờ).
 
 ## Tích hợp với `titan-notifications` {#integration-with-titan-notifications}
 
-`titan-notifications` đi kèm bộ giới hạn tốc độ theo từng kênh riêng
+`titan-notifications` đi kèm bộ giới hạn tốc độ riêng cho từng kênh
 (`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`)
-được xây dựng trên cùng các thành phần cơ sở này. Nếu bạn đã cấu hình
-`titan-ratelimit` từ trước và muốn phần thông báo sử dụng cùng
-bộ giới hạn đó, hãy ghi đè token của notifications:
+được xây dựng trên cùng các thành phần cơ bản. Nếu bạn đã cấu hình
+`titan-ratelimit` từ trước và muốn phần thông báo dùng chung bộ giới hạn
+đó, hãy ghi đè token của notifications:
 
 ```typescript
 NotificationsModule.forRoot({
@@ -529,23 +562,35 @@ NotificationsModule.forRoot({
 })
 ```
 
-Mặc định là các giới hạn độc lập theo từng kênh với bộ đếm
-riêng của chúng — phù hợp với hầu hết các cấu hình.
+Mặc định là các giới hạn độc lập theo từng kênh với bộ đếm riêng — phù hợp với hầu hết các thiết lập.
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Các mẫu cần tránh (Anti-patterns) {#anti-patterns}
 
-- **`@RateLimit` trên từng phương thức nhưng thiếu ngữ cảnh xác thực.** Nếu không có khóa theo từng người dùng, tất cả các bên gọi sẽ dùng chung một bucket. Hãy sử dụng mẫu khóa (key template) có chứa thông tin người dùng / IP.
-- **Cửa sổ quá nhỏ + giới hạn cao.** Cửa sổ 1 giây với giới hạn 1_000 về cơ bản là "không giới hạn". Hãy chọn các cửa sổ phù hợp với khối lượng công việc (theo phút hoặc theo giờ đối với lưu lượng do con người tạo ra).
-- **Dùng bộ lưu trữ Redis cho việc giới hạn đơn giản trong phạm vi pod.** Mỗi lần gọi `consume` là một lệnh gọi Redis. Với các giới hạn theo từng pod, `'memory'` là đủ.
-- **Tin tưởng `req.ip` mà không có chuỗi proxy tin cậy.** Các header giả mạo có thể vượt qua giới hạn theo IP. Hãy cấu hình danh sách proxy tin cậy tại gateway và truyền IP đã được xác minh.
-- **Bật `queueEnabled: true` trên các đường dẫn chưa xác thực.** Tình trạng bão hòa hàng đợi là tác nhân khuếch đại tấn công DoS — việc từ chối yêu cầu không tốn tài nguyên, trong khi các slot hàng đợi tiêu tốn bộ nhớ và gây timeout.
-- **Bỏ qua `retryAfter` ở phía client.** Các client thử lại ngay lập tức sẽ bị từ chối lại ngay lập tức. Luôn tuân thủ giá trị `retryAfter` (hoặc HTTP header `Retry-After`).
-- **Lưu thông tin định danh cá nhân (PII) / giá trị không giới hạn trong `keyPrefix`.** Tiền tố khóa là hằng số trên mỗi tiến trình. Đừng tạo mẫu nó bằng dữ liệu riêng của từng người dùng.
+- **Dùng `@RateLimit` trên mỗi phương thức mà không có ngữ cảnh xác thực.** Nếu không có
+  khóa theo từng người dùng, tất cả các caller sẽ dùng chung một bucket. Hãy sử dụng mẫu
+  khóa có chứa thông tin người dùng / IP.
+- **Cửa sổ quá nhỏ + giới hạn cao.** Một cửa sổ 1 giây với giới hạn 1_000
+  thực chất chẳng khác gì "không giới hạn". Hãy chọn kích thước cửa sổ phù hợp với workload
+  (theo phút hoặc theo giờ đối với lưu lượng do con người thao tác).
+- **Dùng Redis storage cho việc giới hạn đơn giản trong phạm vi một pod.** Mỗi lần `consume` là
+  một lệnh gọi tới Redis. Đối với giới hạn trên từng pod, `'memory'` là đủ.
+- **Tin tưởng `req.ip` mà không có chuỗi proxy tin cậy.** Các header giả mạo
+  có thể qua mặt giới hạn theo IP. Hãy cấu hình danh sách proxy tin cậy tại
+  gateway và truyền IP đã được xác minh vào.
+- **Bật `queueEnabled: true` trên các đường dẫn chưa xác thực.** Việc làm bão hòa hàng đợi
+  là một tác nhân khuếch đại tấn công DoS — từ chối yêu cầu gần như không tốn chi phí, còn các
+  slot trong hàng đợi thì tiêu tốn bộ nhớ và thời gian chờ (timeout).
+- **Bỏ qua `retryAfter` ở phía client.** Các client thử lại ngay lập tức sẽ tiếp tục
+  bị từ chối ngay lập tức. Luôn tuân thủ giá trị `retryAfter` (hoặc HTTP header `Retry-After`).
+- **Lưu PII / các giá trị không giới hạn trong `keyPrefix`.** Tiền tố khóa
+  là hằng số cho mỗi tiến trình. Đừng tạo mẫu (templatise) nó với dữ liệu của từng người dùng.
 
 ## Xem thêm {#see-also}
 
-- [Khả năng phục hồi / tổng quan](../resilience/overview.md) — kết hợp với retry/backoff ở phía bên gọi
+- [Tổng quan về khả năng phục hồi (Resilience)](../resilience/overview.md) — kết hợp với
+  cơ chế retry/backoff ở phía caller
 - [`titan-redis`](./redis.mdx) — cung cấp nền tảng cho bộ lưu trữ Redis
-- [`titan-notifications`](./notifications.mdx) — có bộ giới hạn tốc độ ở mức kênh riêng được xây dựng trên các thành phần cơ sở của mô-đun này
+- [`titan-notifications`](./notifications.mdx) — có bộ giới hạn tốc độ ở mức kênh riêng
+  được xây dựng trên các thành phần cơ bản của module này
 - [Tham chiếu Token & RPC](./tokens-reference.mdx#titan-ratelimit) — danh mục token
-- [Bản đồ mô-đun](./module-map.mdx#where-redis-sits) — phân chia Redis DB được khuyến nghị
+- [Bản đồ module](./module-map.mdx#where-redis-sits) — cách phân tách Redis DB được khuyến nghị

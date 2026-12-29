@@ -2,11 +2,11 @@
 sidebar_position: 2
 id: "ru/utilities/common"
 slug: "/ru/docs/utilities/common"
-title: "Общие утилиты (common)"
-description: "Предикаты типов, вспомогательные функции для промисов, инструменты для работы с объектами и структуры данных."
+title: "Общие утилиты"
+description: "Предикаты типов, помощники для промисов, инструменты для объектов, структуры данных."
 locale: "ru"
 canonicalId: "utilities/common"
-canonicalSha256: "87e6209ea3dddf6a"
+canonicalSha256: "a36640d98587398b"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -15,32 +15,34 @@ canonicalSha256: "87e6209ea3dddf6a"
 pnpm add @omnitron-dev/common
 ```
 
-Компактная библиотека утилит на TypeScript. Предикаты типов с корректным
-сужением типов, вспомогательные функции для управления жизненным циклом промисов,
-ограниченное форматирование ошибок, эргономичные инструменты для работы с объектами
-и небольшие высокопроизводительные структуры данных. Работает в Node.js,
-Bun и Deno.
+Сфокусированная библиотека TypeScript-утилит: предикаты типов времени выполнения,
+помощники для жизненного цикла промисов, ограниченное форматирование ошибок,
+эргономичные инструменты для работы с объектами и компактные высокопроизводительные
+структуры данных. Работает в Node.js, Bun и Deno.
 
-Проверено по исходному коду в `packages/common/src/`.
+Проверено по `packages/common/src/`.
 
 ## Модули {#modules}
 
-| Модуль | Состав API |
-| ------ | ---------- |
-| `predicates` | Более 50 предикатов типов (`isString`, `isPlainObject`, `isPromise`, …) + флаги платформы |
-| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`) — ограниченное форматирование ошибок с редактированием учётных данных, включая причины `AggregateError` |
+| Модуль | Интерфейс |
+| ------ | ------- |
+| `predicates` | Более 50 предикатов типов времени выполнения (`isString`, `isPlainObject`, `isPromise`, …) + флаги платформы |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`: `maxDepth = 5`, `maxErrors = 10`) — ограниченное форматирование ошибок, включая причины `AggregateError` (для маскирования учётных данных используйте `@omnitron-dev/titan/diagnostics`) |
 | `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
-| `omit` | Глубокое удаление свойств, а также удаление по пути или предикату |
-| `entries` | Типизированные функции `entries` / `keys` / `values` |
+| `omit` | Глубокое исключение свойств, по пути или по предикату |
+| `entries` | Типизированные `entries` / `keys` / `values` |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
-| `list-buffer` | Неограниченная очередь FIFO со сложностью O(1) |
-| `timed-map` | `Map` с TTL (автоматически истекающие записи) |
-| `p-limit` | Ограничитель параллелизма промисов |
-| `decimal` | Десятичная арифметика без потери точности |
+| `list-buffer` | Неограниченная FIFO-очередь за O(1) |
+| `timed-map` | Map с TTL (автоматически истекающие записи) |
+| `p-limit` | Ограничитель параллелизма промисов (`pLimit`, `limitFunction`) |
+| `decimal` | Десятичная арифметика без потерь точности |
 
 ## Предикаты типов {#type-predicates}
 
-Более 50 предикатов с корректными возвращаемыми типами вида `is X`, выполняющими сужение типа:
+Более 50 вспомогательных предикатов времени выполнения, возвращающих `boolean`
+(обратите внимание: в `v0.4.43` только `isBigInt`, `isAsyncGenerator` и `Array.isArray`
+объявляют сужение типа TypeScript через type guard `is X`; остальные предикаты
+возвращают обычный `boolean`):
 
 ```typescript
 import {
@@ -49,15 +51,15 @@ import {
   isBuffer, isNull, isUndefined, isNil, isClass, isAsyncFunction,
 } from '@omnitron-dev/common';
 
-function process(value: unknown) {
-  if (isString(value))     return value.toUpperCase();   // ← narrowed to string
-  if (isPlainObject(value)) return Object.keys(value);   // ← narrowed to object
-  if (isPromise(value))    return value.then(handle);    // ← narrowed to Promise
-  return value;
+function classify(value: unknown): string {
+  if (isString(value))      return `string: ${(value as string).toUpperCase()}`;
+  if (isPlainObject(value)) return `keys: ${Object.keys(value as Record<string, unknown>).join(',')}`;
+  if (isPromise(value))     return 'promise';
+  return 'other';
 }
 ```
 
-А также флаги платформы (вычисляются один раз при импорте):
+А также флаги платформы (устанавливаются один раз при импорте):
 
 ```typescript
 import { isWindows, linux, darwin, isNodejs } from '@omnitron-dev/common';
@@ -67,7 +69,7 @@ if (darwin && isNodejs) {
 }
 ```
 
-## Вспомогательные функции для промисов {#promise-helpers}
+## Помощники для промисов {#promise-helpers}
 
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
@@ -77,7 +79,7 @@ const result = await delay(500, 'hello');           // sleep 500ms then resolve 
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
 
-### `defer()` — внешне управляемый промис {#defer--externally-controlled-promise}
+### `defer()` — промис с внешним управлением {#defer--externally-controlled-promise}
 
 ```typescript
 import { defer } from '@omnitron-dev/common';
@@ -88,7 +90,9 @@ queueMicrotask(() => resolve('connected'));
 console.log(await promise); // connected
 ```
 
-Используйте `defer<T>()`, когда один колбэк завершает промис, которого ожидает другая часть приложения. Возвращаемый объект сразу предоставляет `promise`, `resolve` и `reject`.
+Используйте `defer<T>()`, когда один колбэк завершает промис, которого ожидает
+другая часть приложения. Возвращаемый объект сразу предоставляет `promise`,
+`resolve` и `reject`.
 
 ### `timeout(promise, ms, opts?)` {#timeoutpromise-ms-opts}
 
@@ -102,10 +106,10 @@ const result = await timeout(
 );
 ```
 
-Оборачивает промис и отклоняет его с ошибкой `Error('Timeout of 5000ms exceeded')`,
-если он не завершится вовремя. Поддерживаются опции `{ unref?, signal? }` —
+Оборачивает промис и отклоняет его с `Error('Timeout of 5000ms exceeded')`,
+если он не завершился вовремя. Опции имеют вид `{ unref?, signal? }` —
 `signal` позволяет внешнему коду прервать ожидание досрочно (промис отклоняется
-с ошибкой `Error('Timeout aborted')`).
+с `Error('Timeout aborted')`).
 
 ### `retry(callback, opts | max)` {#retrycallback-opts--max}
 
@@ -130,9 +134,10 @@ await retry(() => doThing(), 3);
 ```
 
 Экспоненциальная задержка (`backoffBase * backoffExponent^(attempt-1)`),
-необязательный `timeout` для каждой попытки и параметр `match`, ограничивающий
-список ошибок, при которых выполняется повтор (строки, регулярные выражения или классы ошибок).
-Передайте просто число, чтобы задать `max` со значениями по умолчанию для остальных параметров.
+опциональный `timeout` на каждую попытку и параметр `match`, ограничивающий,
+какие ошибки запускают повтор (строки, `RegExp` или классы ошибок). Передайте
+простое число, чтобы задать `max` со значениями по умолчанию для остальных
+параметров.
 
 ### `props(obj)` {#propsobj}
 
@@ -158,26 +163,34 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-Вызовы для одного и того же объекта выполняются в порядке поступления; вызовы для разных объектов
-остаются независимыми. Следующая операция запускается даже в том случае, если предыдущая завершилась с ошибкой.
-Это позволяет координировать изменяемые экземпляры библиотек внутри одной среды выполнения JavaScript —
-например, так Lumen и Prism используют общий движок Mermaid. Не ожидайте внутри операции другой
-эксклюзивный вызов для того же объекта: очередь не является реентерабельной. Функция не обеспечивает
-ни межпроцессную блокировку, ни откат транзакций.
+Вызовы, разделяющие один и тот же объект, выполняются в порядке поступления;
+разные объекты остаются независимыми. Следующая операция запускается, даже если
+предыдущая завершилась с ошибкой. Это позволяет координировать изменяемые
+экземпляры библиотек в рамках одного рантайма JavaScript, как это делают Lumen и
+Prism для общего движка Mermaid. Не ожидайте (`await`) другой эксклюзивный вызов
+для того же объекта изнутри его собственной операции: очередь не является
+реентерабельной. Она не обеспечивает ни межпроцессную блокировку, ни откат
+транзакций.
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
 
-Мост между колбэками в стиле Node.js ↔ промисами.
+Связывают колбэки в стиле Node ↔ промисы.
 
 ```typescript
 import { promisify } from '@omnitron-dev/common';
 import { exec } from 'node:child_process';
 
+// Unlike Node's util.promisify, common's promisify ignores `util.promisify.custom`:
+// by default it resolves to the first callback result (`stdout` string).
 const execAsync = promisify(exec);
-const { stdout } = await execAsync('git log');
+const stdout = await execAsync('git log');
+
+// Pass `{ multiArgs: true }` to receive `[stdout, stderr]`:
+const execAll = promisify(exec, { multiArgs: true });
+const [out, err] = await execAll('git log');
 ```
 
-## Инструменты для работы с объектами {#object-tools}
+## Инструменты для объектов {#object-tools}
 
 ### `omit(obj, keys | predicate | regex | string, opts?)` {#omitobj-keys--predicate--regex--string-opts}
 
@@ -188,11 +201,12 @@ omit(user, ['password', 'salt']);                       // remove specific keys
 omit(payload, (key, value) => value == null);           // predicate (key, value, object)
 omit(state, /^_/);                                       // regex on key
 omit(deep, 'user.credentials', { path: true });         // dotted path (requires { path: true })
+omit(deep, ['secret'], { deep: true });                 // recursive omission across nested objects
 ```
 
-Предикат получает аргументы `(key, value, object)`. Для удаления по пути с точками
-требуется третий аргумент с флагом `{ path: true }`; без него строка
-трактуется как точное имя ключа.
+Предикат получает `(key, value, object)`. Для удаления по точечному пути
+требуется флаг `{ path: true }` в третьем аргументе; без него строка
+воспринимается как точное имя ключа.
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -204,13 +218,13 @@ keys(obj, { all: true });                           // include non-enumerable + 
 keys(obj, { followProto: true });                   // walk the prototype chain
 ```
 
-Доступны опции `{ enumOnly = true, followProto = false, all = false }`.
-Эти функции работают с обычными объектами (собственные и прототипные строковые ключи) — они
-**не** перебирают элементы `Map`/`Set`.
+Опции имеют вид `{ enumOnly = true, followProto = false, all = false }`.
+Эти функции работают с обычными объектами (собственные и прототипные строковые
+ключи) — они **не** перебирают записи `Map` или `Set`.
 
 ## Структуры данных {#data-structures}
 
-### `ListBuffer<T>` — очередь FIFO со сложностью O(1) {#listbuffert--o1-fifo-queue}
+### `ListBuffer<T>` — FIFO-очередь за O(1) {#listbuffert--o1-fifo-queue}
 
 ```typescript
 import { ListBuffer } from '@omnitron-dev/common';
@@ -222,11 +236,11 @@ buffer.length;                        // current count (getter)
 buffer.clear();                       // empty it
 ```
 
-Построена на основе односвязного списка — без перевыделения памяти под массивы. Это
-**неограниченная** очередь: у неё нет параметра вместимости и автоматического
-вытеснения; управляйте размером, вызывая `shift()` по мере потребления элементов.
+Реализована на односвязном списке — без переаллокации массивов. Это
+**неограниченная** очередь: у неё нет аргумента ёмкости и автоматического
+вытеснения элементов; регулируйте размер, вызывая `shift()` по мере потребления.
 
-### `TimedMap<K, V>` — словарь с автоматическим истечением срока жизни {#timedmapk-v--auto-expiring-map}
+### `TimedMap<K, V>` — словарь с автоматическим истечением срока действия {#timedmapk-v--auto-expiring-map}
 
 ```typescript
 import { TimedMap } from '@omnitron-dev/common';
@@ -237,15 +251,19 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-Конструктор имеет вид `new TimedMap(timeoutMs?, callback?)`; по истечении времени
-ключ удаляется (или вызывается `callback(key)`, если он передан). У каждой записи
-собственный таймер `setTimeout` — общего фонового прохода сборки и метода `.dispose()` нет.
-Передайте `(callback, timeout)` для конкретного ключа в метод `set()`, чтобы переопределить поведение по умолчанию.
+Конструктор имеет вид `new TimedMap(timeoutMs = 1000, callback?)`; по истечении
+срока ключ удаляется по умолчанию — учтите, что передача собственного
+`callback(key)` **заменяет** удаление по умолчанию (вызовите `map.delete(key)`
+внутри колбэка, если удаление всё ещё нужно). Также доступны `has`, `delete`,
+`clear`, `size`, `forEach`, `entries` и `values`. Каждая запись имеет собственный
+`setTimeout` — общего сборщика мусора по таймеру нет, как и метода `.dispose()`.
+Чтобы переопределить поведение по умолчанию для конкретного ключа, передайте
+`(callback, timeout)` в `set()`.
 
-### `pLimit(n)` — ограничитель параллелизма {#plimitn--concurrency-limiter}
+### `pLimit(n)` / `limitFunction(fn, opts)` — ограничитель параллелизма {#plimitn--concurrency-limiter}
 
 ```typescript
-import { pLimit } from '@omnitron-dev/common';
+import { pLimit, limitFunction } from '@omnitron-dev/common';
 
 const limit = pLimit(5);
 const results = await Promise.all(
@@ -254,7 +272,11 @@ const results = await Promise.all(
 // At most 5 fetches in flight at any moment.
 ```
 
-### `Decimal` — десятичная арифметика без потери точности {#decimal--lossless-decimal-arithmetic}
+Возвращаемая `PLimitFunction` также предоставляет `activeCount`, `pendingCount`,
+`concurrency`, `clearQueue()` и `map(items, fn)`. `limitFunction(fn, { concurrency })`
+напрямую оборачивает одну асинхронную функцию.
+
+### `Decimal` — десятичная арифметика без потерь точности {#decimal--lossless-decimal-arithmetic}
 
 ```typescript
 import { Decimal } from '@omnitron-dev/common';
@@ -266,37 +288,37 @@ const num   = total.toNumber();                   // number (lossy — use spari
 ```
 
 Создавайте экземпляры через статические методы `Decimal.from(value, precision?)` /
-`Decimal.zero()` (конструктор приватный). Методы: `add`,
-`subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` /
-`divideBy(other)`, `abs`, `negate`, сравнения (`equals`, `gt`,
-`gte`, `lt`, `lte`, `compare`), округления `round`/`floor`/`ceil(decimalPlaces)`
-и преобразования `toString` / `toNumber` / `toBigInt`.
+`Decimal.zero()` (конструктор приватный). Методы: `add`, `subtract`,
+`multiply(n)` / `multiplyBy(other)`, `divide(n)` / `divideBy(other)`, `abs`,
+`negate`, сравнения (`equals`, `gt`, `gte`, `lt`, `lte`, `compare`),
+`round`/`floor`/`ceil(decimalPlaces)` и `toString` / `toNumber` / `toBigInt`.
 
-Предназначен для денежных сумм и валют. Никогда не доверяйте типу `Number` в финансовых расчётах.
+Для денег и валют. Никогда не полагайтесь на `Number` в таких расчётах.
 
-#### Автономные вспомогательные функции {#the-standalone-helpers}
+#### Отдельные вспомогательные функции {#the-standalone-helpers}
 
-Модуль также экспортирует 33 функции для вычислений с фиксированной точностью,
-принимающие и возвращающие строки. Здесь приведён весь набор целиком, а не выборочные примеры,
-поскольку неполный список денежных утилит провоцирует написать тридцать вторую
-вручную. Каждая функция принимает необязательный последний аргумент `precision`, по умолчанию равный
-`DEFAULT_PRECISION` (12).
+Модуль также экспортирует 33 функции с входом и выходом в виде строк для
+вычислений с фиксированной точностью. Приведён весь набор целиком, а не выборка,
+потому что неполный список помощников для работы с деньгами провоцирует написать
+тридцать вторую функцию вручную. Каждая из них принимает завершающий аргумент
+`precision`, по умолчанию равный `DEFAULT_PRECISION` (12).
 
 | Арифметика | |
 | --- | --- |
 | `addDecimals(a, b)` · `subtractDecimals(a, b)` | оба операнда — строки |
 | `multiplyDecimal(a, multiplier: number)` | масштабирование на обычное число |
-| `multiplyDecimals(a, b: string)` | перемножение двух десятичных строк |
-| `divideDecimal(a, divisor: number)` | деление на обычное число; выбрасывает исключение при 0 |
+| `multiplyDecimals(a, b: string)` | умножение двух десятичных строк |
+| `divideDecimal(a, divisor: number)` | деление на обычное число; выбрасывает ошибку при делении на 0 |
 | `divideDecimals(a, b: string)` | деление двух десятичных строк |
 | `sumDecimals(values: string[])` | суммирование массива |
 | `percentOf(amount, percent)` | `percentOf('100', '2.5')` → `'2.500000000000'` |
 | `absDecimal(v)` · `minDecimal(a, b)` · `maxDecimal(a, b)` · `zero()` | |
 
-**Обращайте внимание на единственное и множественное число в названиях.** `multiplyDecimal` принимает `number`, а
-`multiplyDecimals` — десятичную строку `string`. То же самое касается `divideDecimal` /
-`divideDecimals`. Отличие в одну букву и другой тип второго аргумента —
-компилятор поймает перепутанный вызов, а вот `any` — нет.
+**Обратите внимание на пару в единственном и множественном числе.**
+`multiplyDecimal` принимает `number`, а `multiplyDecimals` — десятичную строку
+`string`. То же самое относится к `divideDecimal` / `divideDecimals`. Разница в
+одну букву и другой тип второго аргумента — компилятор поймает перестановку,
+а `any` — нет.
 
 | Сравнение | |
 | --- | --- |
@@ -307,38 +329,42 @@ const num   = total.toNumber();                   // number (lossy — use spari
 | Округление и форматирование | |
 | --- | --- |
 | `roundDecimal(v, decimalPlaces)` · `floorDecimal` · `ceilDecimal` | |
-| `formatDecimal(v)` | нормализует к заданной точности |
-| `parseDecimal(v: string \| number)` | принимает число на границе системы |
+| `formatDecimal(v)` | нормализация до заданной точности |
+| `parseDecimal(v: string \| number)` | принимает число на границе ввода |
 
 | Криптовалютные единицы | |
 | --- | --- |
-| `satoshisToBtc(sat: bigint \| number \| string)` → строка | |
+| `satoshisToBtc(sat: bigint \| number \| string)` → string | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
-| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → строка | |
+| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → string | |
 | `xmrToAtomic(xmr: string)` · `xmrToPiconeros(xmr: string)` → `bigint` | |
 
 | Валидация | |
 | --- | --- |
-| `isValidDecimal(v)` | только проверка формата |
-| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | возвращает `{ valid, error? }`; по умолчанию `allowZero` равно `true`, `allowNegative` — `false` |
+| `isValidDecimal(v)` | только формат |
+| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | возвращает `{ valid, error? }`; `allowZero` по умолчанию `true`, `allowNegative` — `false` |
 
-**Результаты дополняются нулями до заданной точности**, а не обрезаются: `percentOf('100', '2.5')`
-вернёт `'2.500000000000'`, а не `'2.5'`. Сравнивайте значения с помощью `compareDecimals` или
-`isZero`, никогда не используйте `===` со строковым литералом, набранным вручную.
+**Результаты дополняются нулями до заданной точности**, а не обрезаются:
+`percentOf('100', '2.5')` даёт `'2.500000000000'`, а не `'2.5'`. Сравнивайте
+через `compareDecimals` или `isZero`, никогда не через `===` со строковым
+литералом, набранным вручную.
 
-Исключение составляют конвертеры единиц — они возвращают результат с собственной
-точностью монеты, поэтому `satoshisToBtc(100000000n)` вернёт `'1.00000000'` (8 знаков после запятой), а не 12.
+Исключением являются конвертеры единиц — они возвращают результат с точностью
+самой монеты, поэтому `satoshisToBtc(100000000n)` равно `'1.00000000'` (8 знаков),
+а не 12.
 
-При переводе в атомарные единицы они намеренно возвращают `bigint`: для крупных сумм сатоши и пиконеро
-превышают `Number.MAX_SAFE_INTEGER`, поэтому использование `number` здесь создало бы
-ту самую ловушку с потерей точности, ради избежания которой и создан `Decimal`.
+В сторону атомарных единиц они намеренно возвращают `bigint`: для крупных сумм
+количество сатоши и пиконеро превышает `Number.MAX_SAFE_INTEGER`, поэтому `number`
+здесь стал бы той же ловушкой с потерей точности, ради избавления от которой и
+создан `Decimal`.
 
 ## Нативная идентификация процессов {#native-process-identity}
 
-Доступная только в Node.js точка входа `@omnitron-dev/common/process-identity` объединяет идентификатор
-загрузки хоста с нативным временем рождения процесса. Проверки владения в Omnitron и восстановление
-публикаций в Lumen используют одну и ту же реализацию. Безопасный для браузера корневой экспорт не
-загружает нативные проверки процессов.
+Точка входа `@omnitron-dev/common/process-identity`, доступная только в Node,
+объединяет идентификатор загрузки хоста с нативным временем рождения процесса.
+Проверки владения в Omnitron и восстановление публикаций в Lumen используют
+одну и ту же реализацию. Безопасный для браузера корневой модуль не загружает
+нативные пробы процессов.
 
 ```typescript
 import {
@@ -353,19 +379,21 @@ if (before.state === 'alive' && after.state === 'alive') {
 }
 ```
 
-`readProcessLifetime(pid)` возвращает `alive` с непрозрачным идентификатором, `dead`, когда
-нативная проверка доказывает отсутствие PID, или `unknown`, если не удаётся достоверно установить
-ни то, ни другое. Сравнения возвращают `same`, `different` или `unknown`. Никогда не трактуйте
-статус `unknown` как разрешение забрать ресурсы другого процесса.
+`readProcessLifetime(pid)` возвращает `alive` с непрозрачным идентификатором,
+`dead`, когда нативное наблюдение доказывает отсутствие PID, или `unknown`, если
+не удаётся достоверно установить ни то, ни другое. Сравнения возвращают `same`,
+`different` или `unknown`. Никогда не трактуйте результат `unknown` как
+разрешение забрать ресурсы другого процесса.
 
-В Linux используются UUID загрузки ядра и тики запуска процесса. В macOS применяются UUID
-сеанса загрузки и нативное время рождения процесса в UTC. Устаревшие метки времени рождения в локальном времени не могут доказать
-подмену процесса только по изменившейся временной метке. Эти проверки пока не поддерживают
-Windows. Этот же подпуть экспортирует вспомогательные функции для загрузки хоста и macOS:
+Linux использует UUID загрузки ядра и тики запуска процесса. macOS использует
+UUID загрузочной сессии и нативное время рождения процесса в UTC. Устаревшие
+метки рождения по локальному времени не позволяют доказать замену процесса
+только по изменившейся временной метке. Эти пробы пока не поддерживают Windows.
+Этот же подпуть экспортирует вспомогательные функции для загрузки хоста и macOS:
 `readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`,
 `isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity` и
-`formatDarwinProcessLifetime`. Политику, очистку и решения о жизненном цикле оставляйте
-на стороне вызывающего кода.
+`formatDarwinProcessLifetime`. Решения о политике, очистке и жизненном цикле
+оставляйте на стороне вызывающего кода.
 
 ## Примитивы {#primitives}
 
@@ -381,20 +409,20 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-Чаще всего вам пригодится `arrify` — она приводит аргументы
-формата «один или несколько» к единообразному массиву.
+К `arrify` вы будете обращаться чаще всего — эта функция приводит аргументы
+вида «один или несколько» к единообразному массиву.
 
 ## Использование в стеке {#use-across-the-stack}
 
-- В хуках жизненного цикла Titan используется `delay` для плавного завершения работы.
-- В middleware Netron используется `retry` для обработки временных ошибок.
-- В демоне Omnitron используется `TimedMap` для кеша токенов.
+- Хуки жизненного цикла Titan используют `delay` для плавного завершения работы.
+- Middleware в Netron используют `retry` для обработки временных ошибок.
+- Демон Omnitron использует `TimedMap` для кеша токенов.
 - `titan-cache` поставляется с собственным LRU, но использует `TimedMap` для
   вспомогательных структур.
 - `titan-events` использует `defer` для паттерна «запрос/ответ».
 
-## Смотрите также {#see-also}
+## См. также {#see-also}
 
 - [eventemitter](./eventemitter.md) — родственная утилита, паттерны асинхронной генерации событий
 - [cuid](./cuid.md) — генерация идентификаторов
-- [msgpack](./msgpack.md) — бинарный формат передачи данных
+- [msgpack](./msgpack.md) — бинарный формат обмена

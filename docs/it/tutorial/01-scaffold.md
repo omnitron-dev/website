@@ -2,21 +2,21 @@
 sidebar_position: 2
 id: "it/tutorial/scaffold"
 slug: "/it/docs/tutorial/scaffold"
-title: "1. Struttura iniziale"
+title: "1. Struttura iniziale (Scaffold)"
 description: "Cartella vuota → monorepo funzionante → app Titan \"hello world\"."
 locale: "it"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
-# Passaggio 1 — Struttura iniziale {#step-1-scaffold}
+# Passo 1 — Struttura iniziale {#step-1-scaffold}
 
-[Verifica l'accesso ai pacchetti](../getting-started/package-registry.md#access) prima di iniziare. Includi la [mappatura del registro](../getting-started/package-registry.md#pnpm) nel file del workspace che creerai di seguito.
+[Verifica l'accesso ai pacchetti](../getting-started/package-registry.md#access) prima di iniziare. Includi la [mappatura del registro](../getting-started/package-registry.md#pnpm) nel file del workspace che creerai qui sotto.
 
-Al termine di questo passaggio: una cartella vuota si trasforma in un workspace
-pnpm con un'app Titan che saluta.
+Al termine di questo passaggio: una cartella vuota si trasforma in un workspace pnpm
+con un'app Titan che saluta il mondo.
 
-## Creazione del monorepo {#create-the-monorepo}
+## Crea il monorepo {#create-the-monorepo}
 
 ```bash
 mkdir my-platform && cd my-platform
@@ -49,6 +49,10 @@ Modifica il file `package.json` generato:
 }
 ```
 
+(`>=22.18.0` soddisfa i requisiti minimi del motore Node.js per Titan `>=22`,
+`netron-react` / `@omnitron-dev/testing` `>=22.12.0` e `@omnitron-dev/omnitron`
+`>=22.14.0`; vedi i [Prerequisiti di installazione](../getting-started/installation.md#prerequisites).)
+
 Crea `pnpm-workspace.yaml`:
 
 ```yaml
@@ -60,7 +64,7 @@ registries:
     scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]
 ```
 
-Crea un `tsconfig.json` nella radice:
+Crea un file `tsconfig.json` nella radice:
 
 ```json
 {
@@ -83,9 +87,9 @@ Crea un `tsconfig.json` nella radice:
 }
 ```
 
-I flag dei decorator sono obbligatori per Titan.
+I flag per i decoratori sono obbligatori per Titan.
 
-## Creazione della prima app {#create-the-first-app}
+## Crea la prima app {#create-the-first-app}
 
 ```bash
 mkdir -p apps/api/src
@@ -164,7 +168,7 @@ console.log('api ready on http://127.0.0.1:3001');
 // Application installs graceful shutdown handlers by default.
 ```
 
-Installa + avvia:
+Installa e avvia:
 
 ```bash
 cd ../..
@@ -178,10 +182,9 @@ Dovresti vedere:
 api ready on http://127.0.0.1:3001
 ```
 
-Il comando di sviluppo compila i decorator con i relativi metadati prima di
-avviare Node. In un secondo terminale, esegui `pnpm -F api exec tsc6 --watch`
-per ricompilare le modifiche; Node si riavvia quando il JavaScript emesso
-cambia.
+Il comando di sviluppo compila i decoratori con i relativi metadati prima
+di avviare Node. In un secondo terminale, esegui `pnpm -F api exec tsc6 --watch`
+per ricompilare le modifiche; Node si riavvia quando il JavaScript emesso cambia.
 
 ## Verifica {#verify}
 
@@ -207,27 +210,27 @@ Output:
 Hello, World!
 ```
 
-La firma del servizio è stata propagata: il metodo `hello(name: string):
-Promise<string>` del server è invocabile da qualsiasi punto in grado di
+La firma del servizio è stata propagata correttamente: il metodo `hello(name:
+string): Promise<string>` sul server è richiamabile da ovunque possa
 raggiungere `:3001`.
 
-## Cosa è appena successo {#what-just-happened}
+## Che cosa è appena successo {#what-just-happened}
 
 La sequenza di avvio ha quattro responsabilità esplicite:
 
-| La tua riga | Cosa ha attivato |
-| ----------- | ---------------- |
+| La tua riga | Che cosa ha attivato |
+| --------- | ----------------- |
 | `@Service('greetings@1.0.0')` | Ha registrato la classe come servizio RPC Netron identificato da `greetings@1.0.0` |
-| `@Public()` | Ha esposto il metodo sulla rete (predefinito: consentito l'accesso anonimo) |
+| `@Public()` | Ha esposto il metodo sulla rete (predefinito: accesso anonimo consentito) |
 | `@Module({providers: [...]})` | Ha registrato la classe nel container DI |
-| `Application.create` → registra i trasporti → `app.start()` | Crea il grafo dei moduli, quindi avvia gli hook del ciclo di vita e apre il listener registrato |
+| `Application.create` → registrazione dei trasporti → `app.start()` | Crea il grafo dei moduli, poi avvia gli hook del ciclo di vita e apre il listener registrato |
 
-Questa configurazione fornisce:
+La configurazione fornisce:
 - RPC con un'identità di servizio esplicita
-- Richieste HTTP con payload JSON, come in [le chiamate registrate](../getting-started/quickstart.md#inside-the-call)
+- Richieste HTTP con payload JSON, come nelle [chiamate registrate](../getting-started/quickstart.md#inside-the-call)
 - ✓ Container DI
 - ✓ Gestione del ciclo di vita
-- ✓ Collegamento per lo shutdown controllato (graceful shutdown)
+- ✓ Cablaggio per lo spegnimento controllato (graceful shutdown)
 
 ## Commit {#commit}
 
@@ -239,8 +242,8 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 ## Risoluzione dei problemi {#troubleshooting}
 
 | Sintomo | Soluzione |
-| ------- | --------- |
+| ------- | --- |
 | `Cannot use import statement outside a module` | Assicurati che `"type": "module"` sia presente in `apps/api/package.json` |
-| `Decorators are not valid here` | Controlla `experimentalDecorators` + `emitDecoratorMetadata` in `tsconfig.json` |
-| `EADDRINUSE :::3001` | Un altro processo è in ascolto sulla 3001; scegli una porta libera nel server e nel client |
+| `Decorators are not valid here` | Verifica `experimentalDecorators` + `emitDecoratorMetadata` in `tsconfig.json` |
+| `EADDRINUSE :::3001` | Un altro processo sta usando la porta 3001; scegli una porta libera nel server e nel client |
 | Errori TypeScript su `@Service` | Esegui nuovamente `pnpm install`; verifica che `@omnitron-dev/titan` sia stato risolto |

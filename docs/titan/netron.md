@@ -79,8 +79,8 @@ A few specific things, each with a deliberate scope:
   with health-aware failover, circuit breaking, and per-service
   routing rules.
 - **A streaming primitive.** `NetronReadableStream` /
-  `NetronWritableStream` (Node Web Streams) carry long-lived data over
-  WebSocket / TCP / Unix. An `async *` generator method is
+  `NetronWritableStream` (object-mode Node streams via `readable-stream`) carry
+  long-lived data over WebSocket / TCP / Unix. An `async *` generator method is
   auto-wrapped into a stream for remote callers.
 
 ## What Netron is not {#what-netron-is-not}

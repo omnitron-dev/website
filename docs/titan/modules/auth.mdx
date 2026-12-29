@@ -118,6 +118,9 @@ TitanAuthModule.forRoot({
 
 The JWKS is lazy-fetched on first verify and cached.
 
+Async config via `forRootAsync(...)`; `AuthModule` is exported as an alias for
+`TitanAuthModule`.
+
 ### Async configuration {#async-configuration}
 
 ```typescript
@@ -176,7 +179,7 @@ class AdminService {
 
 | Method                          | Returns                             | Notes                                          |
 | ------------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `verify(token)`                 | `Promise<IJWTPayload>`              | Cache-first; throws `TokenExpiredError` / `InvalidTokenError` |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Cache-first; defaults missing `role` claim to `'user'`; throws `TokenExpiredError` / `InvalidTokenError` (`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`) |
 | `createContext(token)`          | `Promise<IAuthContext>`             | Convenience — verify + wrap into auth context  |
 | `clearCache()`                  | `void`                              | Drop every cached token                        |
 | `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
@@ -235,20 +238,30 @@ class UsersService {
 | `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Constant-time comparison — defends against timing attacks |
 
 The auth chain: Bearer token (JWT) → service-key API key → anon-key
-API key → anonymous context. For HTTP transport pipelines, wrap the middleware
-with `createHttpAuthMiddleware(authMiddleware)`.
+API key → anonymous context. The `x-tenant-id` header is honored **only** when
+authenticated via `serviceKey` (never for Bearer tokens or `anonKey`). For HTTP
+transport pipelines, wrap the middleware with
+`createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })`.
+
+Additional utility exports from `@omnitron-dev/titan-auth`: `constantTimeCompare`,
+`getHeader`, `extractBearerToken`, `extractApiKey`, `extractTenantId`,
+`createServiceContext`, `createAnonymousContext`, `createContextFromPayload`,
+`hasRole` (`service_role` always evaluates to `true`), `isServiceRole`,
+`isAnonymous`, `BearerTokenTransport`, `CookieTokenTransport`, `CsrfManager`,
+`InvalidTokenError`, `TokenExpiredError`, and `UnauthorizedError`.
 
 ### Guards & cookie/composite token transports {#guards-and-token-transports}
 
 `@omnitron-dev/titan-auth` ships composable guards implementing `IGuard`
-(`canActivate(context: IGuardContext): Promise<IGuardResult>`) alongside
-cookie and composite Bearer+Cookie transports:
+(`canActivate(context: IGuardContext): Promise<boolean>`) — individual guards
+(`AuthGuard`, `RoleGuard`, `ApiKeyGuard`) also expose `.execute(context): Promise<IGuardResult>` —
+alongside cookie and composite Bearer+Cookie transports:
 
 | Export | Purpose |
 | --- | --- |
-| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Composable authentication, cumulative role, constant-time API-key, and multi-guard evaluators |
-| `createOmniCookieTransport(options)` | Cookie transport with automatic `__Host-` prefix and `CsrfManager` wiring (`OmniCookieTransportOptions`) |
-| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Accept either an HTTP-only session cookie (browser) or a `Bearer` header (CLI / mobile / service) |
+| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Composable authentication, cumulative role, caller-validated API-key (`validateKey(key)`; use `AuthMiddleware.validateApiKey()` or `constantTimeCompare()` for constant-time checks), and multi-guard evaluators (`new CompositeGuard(guards, mode = 'all' \| 'any')`) |
+| `createOmniCookieTransport(options)` | Returns `{ transport, csrf, accessCookieName }` with automatic `__Host-` prefix and `CsrfManager` wiring (`refreshPath` defaults to `'/'`; throws when `NODE_ENV === 'production'` and `secure: false`) |
+| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Returns `{ transport, csrf, accessCookieName }` accepting either an HTTP-only session cookie (browser) or a `Bearer` header (CLI / mobile / service) |
 
 ```typescript
 import {
@@ -264,11 +277,11 @@ export function buildAdminGuards(authMiddleware: IAuthMiddleware) {
     new AuthGuard(authMiddleware),
     new RoleGuard(authMiddleware, ['admin']),
   ]);
-  const transport = createOmniCompositeCookieBearer({
+  const { transport, csrf, accessCookieName } = createOmniCompositeCookieBearer({
     accessCookieName: 'session',
     secure: true,
   });
-  return { adminGuard, transport };
+  return { adminGuard, transport, csrf, accessCookieName };
 }
 ```
 
@@ -301,8 +314,13 @@ async deleteUser(request: IRequestLike, userId: string) {
 | `message`        | `string`   | (default 401)   |
 
 The decorator looks up the middleware on the instance under
-`__authMiddleware__`; inject it there. After successful auth, the
-resolved context is stored on the instance as `__authContext__`.
+`__authMiddleware__`; inject it there. It requires a request-like `{ headers }`
+argument, throws an `Error` with `name = 'ForbiddenError'` on role mismatch,
+and writes the resolved context onto the instance as `this.__authContext__`
+(avoid mutating shared singleton state across concurrent requests — prefer
+Netron's per-invocation `@Auth` and `getCurrentInvocationContext()` in
+concurrent services). Decorator metadata helpers `AUTH_METADATA_KEY`,
+`PUBLIC_METADATA_KEY`, `getAuthRequirements`, and `isPublic` are also exported.
 
 ### Shorthands {#shorthands}
 
@@ -350,13 +368,13 @@ flowchart LR
   Mw --> Bearer{Bearer token?}
   Bearer -- yes --> Verify[JWTService.verify]
   Verify -- valid --> Ctx[IAuthContext]
-  Verify -- invalid --> Err1[UnauthorizedError]
+  Verify -- invalid --> ErrJwt[InvalidTokenError / TokenExpiredError]
   Bearer -- no --> ApiKey{API key?}
   ApiKey -- service --> CtxSvc[service-role context]
   ApiKey -- anon --> CtxAnon[anonymous context]
   ApiKey -- none --> AnonFallback{authenticate or required?}
   AnonFallback -- authenticate --> CtxAnon
-  AnonFallback -- required --> Err1
+  AnonFallback -- required --> Err1[UnauthorizedError]
 ```
 
 ## Tokens {#tokens}

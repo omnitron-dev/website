@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "de/titan/configuration/validation"
 slug: "/de/docs/titan/configuration/validation"
 title: "Konfigurationsvalidierung"
-description: "Schemageprüfte Konfiguration – Absturz beim Start statt um 3 Uhr morgens."
+description: "Schemageprüfte Konfiguration — Absturz beim Start statt um 3 Uhr nachts."
 locale: "de"
 canonicalId: "titan/configuration/validation"
-canonicalSha256: "aa5b9356a2622c13"
+canonicalSha256: "f3e5405c5cfb8e15"
 ---
 
 # Konfigurationsvalidierung {#configuration-validation}
 
-Ein typisiertes Schema für Ihre Konfiguration ist der einfachste Zuverlässigkeitsgewinn, den Sie mitnehmen können. Eine Fehlkonfiguration führt zu einem Fehler beim Start statt zu einem Runtime-Absturz Stunden später.
+Ein typisiertes Schema für Ihre Konfiguration ist der günstigste Gewinn an Zuverlässigkeit, den Sie mitnehmen können. Eine Fehlkonfiguration wird zu einem Fehler beim Start statt zu einem Runtime-Absturz Stunden später.
 
-## Schema definieren {#defining-a-schema}
+## Ein Schema definieren {#defining-a-schema}
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -42,12 +42,12 @@ export type AppConfig = z.infer<typeof AppConfigSchema>;
 
 :::warning{title=".default({}) auf einem verschachtelten Objekt verwirft die inneren Standardwerte"}
 
-In zod 4 ist `.default(v)` ein **Ausgabe**-Standardwert: Wenn der Schlüssel fehlt, wird `v` unverändert zurückgegeben, ohne geparst zu werden. Daher liefert `z.object({ tier: …default('memory') }).default({})` ein `{}` – die inneren Standardwerte werden nie angewendet, und `config.cache.tier` ist `undefined`, obwohl das Schema so aussieht, als könne das nicht passieren. TypeScript lehnt dies ab (der Standardwert muss dem Ausgabetyp entsprechen), was Sie nicht per Type-Cast umgehen sollten.
+In zod 4 ist `.default(v)` ein **Output**-Standardwert: Wenn der Schlüssel fehlt, wird `v` unverändert zurückgegeben, ohne geparst zu werden. Daher ergibt `z.object({ tier: …default('memory') }).default({})` einfach `{}` — die inneren Standardwerte werden nie ausgeführt, und `config.cache.tier` ist `undefined`, während das Schema so aussieht, als könnte es das nicht sein. TypeScript lehnt dies ab (der Standardwert muss dem Output-Typ entsprechen), was es sich lohnt, nicht per Cast zu umgehen.
 
-`.prefault({})` ist der **Eingabe**-Standardwert: Der Wert wird geparst, sodass die inneren Standardwerte greifen und Sie `{ tier: 'memory', ttlMs: 60000 }` erhalten. Das Objekt vollständig auszuschreiben – `.default({ tier: 'memory', ttlMs: 60_000 })` – funktioniert ebenfalls, allerdings um den Preis, dass jeder Standardwert zweimal angegeben werden muss.
+`.prefault({})` ist der **Input**-Standardwert: Der Wert wird geparst, sodass die inneren Standardwerte greifen und Sie `{ tier: 'memory', ttlMs: 60000 }` erhalten. Das Objekt vollständig auszuschreiben — `.default({ tier: 'memory', ttlMs: 60_000 })` — funktioniert ebenfalls, allerdings um den Preis, jeden Standardwert zweimal anzugeben.
 :::
 
-Binden Sie es ein. **`validateOnStartup` ist erforderlich** – es hat keinen Standardwert, sodass ein Schema allein von nichts geparst wird und eine ungültige Konfiguration stillschweigend geladen wird:
+Binden Sie es ein. **`validateOnStartup` ist erforderlich** — es hat keinen Standardwert, sodass ein Schema allein von nichts geparst wird und eine ungültige Konfiguration stillschweigend geladen wird:
 
 ```typescript
 ConfigModule.forRoot({
@@ -59,12 +59,12 @@ ConfigModule.forRoot({
 
 ## Was beim Start passiert {#what-happens-at-boot}
 
-1. Die Quellen werden geladen und zu einem Kandidaten-Konfigurationsobjekt zusammengeführt.
-2. Der Kandidat wird gegen das Schema geparst.
-3. Bei Erfolg: Das typisierte Ergebnis wird eingefroren und über `ConfigService` bereitgestellt.
-4. Bei Fehlschlag: `ConfigService.initialize()` wirft `Errors.badRequest('Configuration validation failed', { errors })`, was als `TitanError` mit dem Code `BAD_REQUEST` erscheint. Es gibt keine Klasse `ConfigValidationError`.
+1. Quellen werden geladen und zu einem Kandidaten-Konfigurationsobjekt zusammengeführt.
+2. Wenn sowohl `validateOnStartup: true` als auch `schema` gesetzt sind, validiert `ConfigService.onInit()` die zusammengeführte Konfiguration gegen das Schema (Hinweis: `ConfigValidatorService` führt `schema.parse(config)` zur Gültigkeitsprüfung aus und verwirft die geparste Kopie — er friert `this.config` **nicht** ein und schreibt Zod-Werte von `.default()` / `.prefault({})` **nicht** in den rohen `ConfigService`-Speicher zurück).
+3. Bei Erfolg: Die geladene Konfiguration wird über `ConfigService` bereitgestellt (verwenden Sie `config.getTyped(AppConfigSchema)` oder `ConfigModule.forFeature(name, schema)`, um das von Zod geparste Objekt mit angewendeten Schema-Standardwerten zu erhalten).
+4. Bei Fehlschlag: `ConfigService.onInit()` wirft `Errors.badRequest('Configuration validation failed', { errors })`, was als `TitanError` mit dem Code `BAD_REQUEST` erscheint. Es gibt keine `ConfigValidationError`-Klasse.
 
-Jedes ungültige Feld wird in `details.errors` aufgeführt, mit einem Eintrag pro Zod-Issue:
+Jedes ungültige Feld wird in `details.errors` aufgeführt, ein Eintrag pro Zod-Issue:
 
 ```typescript
 try {
@@ -85,13 +85,13 @@ try {
 ]
 ```
 
-`path` ist der mit `.` verbundene Zod-Issue-Pfad, sodass ein verschachteltes Feld beispielsweise `database.url` lautet. Nutzen Sie dies für Fail-Fast in der CI: Eine Konfiguration, die lokal nicht validiert, wird auch in der Produktion nicht validieren.
+`path` ist der mit `.` zusammengefügte Zod-Issue-Pfad, sodass ein verschachteltes Feld `database.url` lautet. Nutzen Sie dies für Fail-Fast in der CI: Eine Konfiguration, die lokal nicht validiert, wird auch in der Produktion nicht validieren.
 
-Dies wird nur ausgeführt, wenn wie oben beschrieben sowohl `validateOnStartup` als auch `schema` gesetzt sind.
+Dies wird nur ausgeführt, wenn sowohl `validateOnStartup` als auch `schema` wie oben gesetzt sind.
 
 ## Standardwerte {#defaults}
 
-Standardwerte auf Schema-Ebene (`z.number().default(60_000)`) greifen, wenn keine Quelle den Wert liefert. Dies ist der richtige Ort für einen „sinnvollen Standardwert für die Entwicklung“:
+Standardwerte auf Schema-Ebene (`z.number().default(60_000)`) greifen beim Lesen über `config.getTyped(schema, path?)` oder `ConfigModule.forFeature(name, schema)` (die Startvalidierung allein schreibt Zod-Standardwerte nicht in rohe `config.get(...)`-Abfragen zurück — übergeben Sie ein Fallback-Argument an `config.get(path, fallback)` oder verwenden Sie `ConfigModule.forRoot({ defaults })` für rohe Abfragen). Dies ist der richtige Ort für „sinnvolle Standardwerte für die Entwicklung“:
 
 ```typescript
 cache: z.object({
@@ -99,13 +99,11 @@ cache: z.object({
 })
 ```
 
-Legen Sie hier keine Produktions-Standardwerte ab – diese sollten aus `production.yaml` stammen, damit sie explizit sind.
+Legen Sie hier keine Produktions-Standardwerte ab — diese sollten aus `production.yaml` stammen, damit sie explizit sind.
 
 ## Typumwandlung (Coercion) {#coercion}
 
-`@omnitron-dev/titan/validation` stellt Zod mit aktivierter Typumwandlung (Coercion) für Umgebungsvariablen-Quellen bereit. Ein `z.number()`-Feld kann seinen Wert aus der Zeichenkette `"3000"` lesen und umwandeln. Dasselbe gilt für Booleans und Datumsangaben.
-
-Für ein strengeres Parsing (die Quelle muss bereits den richtigen Typ liefern) verwenden Sie `z.number().strict()` usw.
+`@omnitron-dev/titan/validation` re-exportiert Standard-Zod (`export { z } from 'zod'`) ohne eigenen Coercion-Wrapper. Stattdessen parst `ConfigLoaderService.parseEnvValue()` Umgebungsvariablen-Strings vorab in Booleans (`true` / `false`), Ganzzahlen/Gleitkommazahlen, `null` und JSON-Arrays/-Objekte — sodass ein `z.number()`- oder `z.boolean()`-Feld den geparsten primitiven Wert aus einer `env`-Quelle erhält. Datumsangaben werden von `parseEnvValue()` **nicht** automatisch geparst (sie bleiben Strings, sofern Ihr Schema nicht `z.coerce.date()` verwendet).
 
 ## Abschnittsweise Validierung {#per-section-validation}
 
@@ -120,9 +118,9 @@ const cacheConfig = this.config.getTyped<CacheConfig>(CacheConfigSchema, 'cache'
 
 Nützlich in dynamischen Modulen, deren Optionen ein Teilbaum der globalen Konfiguration sind.
 
-## Branded Types für mehr Typsicherheit {#branded-types-for-safety}
+## Branded Types für Sicherheit {#branded-types-for-safety}
 
-Für Werte, die niemals versehentlich untereinander ausgetauscht werden sollten (z. B. URLs vs. einfache Strings), verwenden Sie `.brand` von Zod:
+Für Werte, die niemals versehentlich ineinander umgewandelt werden sollten (z. B. URLs vs. einfache Strings), verwenden Sie Zods `.brand`:
 
 ```typescript
 const DatabaseUrl = z.string().url().brand<'DatabaseUrl'>();
@@ -133,10 +131,10 @@ const Schema = z.object({
 });
 ```
 
-`DatabaseUrl` und `string` sind nun getrennte Typen; Sie können keinen einfachen String übergeben, wo eine `DatabaseUrl` erwartet wird. So werden Fehler wie „Ich habe vergessen, den richtigen Konfigurationsschlüssel auszulesen“ bereits auf Typebene abgefangen.
+`DatabaseUrl` und `string` sind nun unterschiedliche Typen; Sie können keinen einfachen String übergeben, wo eine `DatabaseUrl` erwartet wird. So werden Fehler vom Typ „Ich habe vergessen, den richtigen Konfigurationsschlüssel auszulesen“ bereits auf Typebene abgefangen.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Überall `z.unknown()` verwenden.** Das verfehlt den Zweck. Nutzen Sie spezifische Typen; wenn ein Wert eine von mehreren Formen annehmen kann, verwenden Sie eine Union.
-- **Im Code statt im Schema validieren.** Eine Runtime-Prüfung in `onInit` ist für zustandsabgeleitete Invarianten (das Datenbankschema passt zu meinem Code) in Ordnung, nicht jedoch für die Struktur der Konfiguration – genau dafür ist das Schema da.
-- **Optional vs. Standardwert bei Produktionswerten.** Verwenden Sie Standardwerte als Komfortfunktion für die Entwicklung. Produktionswerte sollten verpflichtend sein, sodass ein fehlender Wert den Start abbricht.
+- **`z.unknown()` überall.** Verfehlt den Zweck. Verwenden Sie spezifische Typen; wenn ein Wert eine von mehreren Formen annehmen kann, nutzen Sie eine Union.
+- **Validierung im Code statt im Schema.** Eine Runtime-Prüfung in `onInit` ist für zustandsabhängige Invarianten in Ordnung (das Datenbankschema passt zu meinem Code), aber nicht für die Struktur der Konfiguration — dafür ist das Schema da.
+- **Optional vs. Standardwert für Produktionswerte.** Verwenden Sie Standardwerte für Erleichterungen in der Entwicklung. Produktionswerte sollten erforderlich sein, damit ein fehlender Wert den Start abbricht.

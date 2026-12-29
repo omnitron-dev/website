@@ -43,6 +43,20 @@ Each mock entry is a `MockResponse`: `{ service, method, response?,
 error?, delay? }`. Provide `error` to make the matching call
 reject, and `delay` to simulate latency.
 
+Key `TestNetronProvider` / `createTestClient` nuances:
+- When `client` is omitted, `TestNetronProvider` creates a **new**
+  `createTestClient(testConfig)` on every render — pass a stable `client` prop
+  whenever a test re-renders and expects query cache state to persist.
+- Duplicate `service.method` entries in `mocks` overwrite earlier ones in the
+  lookup map (use a custom `client.invoke` override for sequential responses).
+- `mock.delay` does not observe `AbortSignal`, and `createTestClient` intercepts
+  `invoke` only (not `subscribe`).
+
+`@omnitron-dev/netron-react/test` also exports `createWrapper(client?, testConfig?)`
+(a `renderHook` wrapper), `createQueryKey(...parts)` (prepends `'test'`,
+returning `['test', ...parts]` for isolated test keys), and query-state helpers
+`expectLoading(result)`, `expectSuccess(result)`, and `expectError(result)`.
+
 ## Custom mock responses {#custom-mock-responses}
 
 Each entry in `mocks` returns a **static** `response` for one
@@ -231,7 +245,7 @@ it('falls back to error boundary on render error', () => {
     >
       <ErrorBoundary fallback={() => <div>caught</div>}>
         <Suspense fallback={<div>loading</div>}>
-          {/* SuspenseUserCard calls useQuery([...], { suspense: true }) */}
+          {/* SuspenseUserCard calls useQuery({ queryKey: [...], queryFn, suspense: true }) or users.getUser.useQuery([userId], { suspense: true }) */}
           <SuspenseUserCard userId="1" />
         </Suspense>
       </ErrorBoundary>

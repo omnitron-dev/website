@@ -195,13 +195,16 @@ they don't need leader election.
 
 ```typescript
 interface FleetNode {
-  id:       string;
-  hostname: string;
-  address:  string;
-  role:     'master' | 'slave';
-  status:   'online' | 'offline' | 'draining';
-  lastSeen: number;
-  // ... metadata (CPU/RAM snapshots, app counts)
+  id:            string;
+  hostname:      string;
+  address:       string;
+  port:          number;
+  role:          'leader' | 'follower' | 'candidate' | 'database' | 'cache' | 'gateway' | 'worker';
+  status:        'online' | 'offline' | 'draining' | 'joining';
+  lastHeartbeat: string | null;
+  metadata:      Record<string, unknown> | null;
+  apps?:         string[];
+  createdAt:     string;
 }
 ```
 
@@ -284,8 +287,10 @@ For SSH bootstrap, compare the observed host fingerprint with an independently t
 
 ```typescript
 interface ISyncConfig {
-  interval?:  number;     // 30_000 ms between worker outbox maintenance runs
-  batchSize?: number;     // 1_000 entries when a drain request omits its limit
+  interval?:      number;     // 30_000 ms between worker outbox maintenance runs
+  batchSize?:     number;     // 1_000 entries when a drain request omits its limit
+  categories?:    Array<'metrics' | 'logs' | 'events' | 'alerts' | 'traces' | 'state'>;
+  maxBufferSize?: number;     // max local SQLite WAL buffer bytes (default 500 MB)
 }
 ```
 
@@ -650,6 +655,8 @@ the node receipts before retrying a partial operation.
 | Check all nodes | `omnitron node check` |
 | Drain a node | `omnitron --json` then `OmnitronFleet.drainNode` (no CLI shortcut yet) |
 | Per-node connectivity | `omnitron node check <id>` |
+| Alert delivery drill | `omnitron node alert-drill <node> [--reconnect]` |
+| Reconcile worker metrics | `omnitron node reconcile <node> [--restore] [--pages] [--after] [--through] [--epoch]` |
 | Fleet status | `omnitron fleet status` |
 | Fleet health | `omnitron fleet health` |
 | Fleet metrics | `omnitron fleet metrics` |

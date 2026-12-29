@@ -14,7 +14,9 @@ The low-level RLS bridge primitives **already ship** in
 `mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
 `withSystemRLSContext`, `getCurrentRLSAuthContext`, plus the guard decorators
 `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
-`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` and `RlsGuardError`.
+`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` and `RlsGuardError`
+(note: `@RequireRlsContext({ permissions })` checks **ANY-of** permissions via
+`.some(...)`, unlike Netron `@Auth({ permissions })` which checks **ALL-of**).
 The higher-level application wrapper (`createRlsInvocationWrapper`, Redis
 `permVer` enforcement, and `touchUserActivity` flusher) shown below is a
 reference architecture you compose in your own application auth package.

@@ -1,19 +1,19 @@
 ---
 id: "id/titan/modules/mailer"
 slug: "/id/docs/titan/modules/mailer"
-title: "Modul titan-mailer"
+title: "Layanan Email Titan (titan-mailer)"
 description: "Hubungkan transport email, kirim pesan transaksional, dan periksa kegagalan pengiriman."
 locale: "id"
 canonicalId: "titan/modules/mailer"
-canonicalSha256: "5ceb459a2fde0701"
+canonicalSha256: "d571e9b2277f4833"
 ---
 
-# Modul titan-mailer {#titan-mailer}
+# titan-mailer {#titan-mailer}
 
-<span class="module-badge">official · @omnitron-dev/titan-mailer</span>
+<span class="module-badge">resmi · @omnitron-dev/titan-mailer</span>
 
-Email transaksional untuk Titan: pool SMTP Nodemailer yang siklus hidupnya terkelola, templat bertipe,
-kanal notifikasi email konkret, serta konsumen outbox tahan lama menggunakan Titan Notifications.
+Email transaksional untuk Titan: pool SMTP Nodemailer yang dikelola siklus hidupnya, templat bertipe,
+kanal notifikasi email konkret, dan konsumen outbox persisten menggunakan Titan Notifications.
 
 ## Modul aplikasi {#application-module}
 
@@ -29,38 +29,43 @@ const mailModule = MailerModule.forRoot({
 // Import mailModule in your Titan @Module; inject MailerService or MAILER.
 ```
 
-`forRootAsync({ imports, inject, useFactory })` me-resolve konfigurasi melalui Nexus.
+`MailerModule.forRoot(options, global = false)` menerima argumen kedua opsional
+berupa boolean `global` (dan `forRootAsync({ imports, inject, useFactory, global? })`
+menggunakan `global`, bukan `isGlobal`) untuk mendaftarkan modul secara global.
 `verifyOnStart: true` melakukan autentikasi SMTP saat pembuatan provider. Jika tidak,
-panggil `verify()` dari readiness probe; metode ini tidak mengirim email apa pun. Pelepasan Titan memanggil
-`onDestroy()`, yang menghentikan pengiriman baru, menguras operasi yang sudah diterima, dan menutup pool.
-Batas waktu SMTP dan `maxPending` membatasi pekerjaan yang menunggu. Pemanggil memegang kendali atas kebijakan penerimaan/percobaan ulang.
+panggil `verify()` dari probe kesiapan (*readiness probe*); pemanggilan ini tidak mengirim email.
+Pelepasan (*disposal*) Titan memanggil `onDestroy()` (atau panggil `MailerService.close()` secara langsung),
+yang menghentikan pengiriman baru, mengosongkan (*drain*) operasi yang sudah diterima, dan menutup pool.
+Batas waktu (*timeout*) SMTP dan `maxPending` membatasi pekerjaan yang menunggu. Pemanggil bertanggung jawab atas kebijakan admisi/coba ulang (*retry*).
 
-| Kolom `MailerOptions` | Tipe / Bawaan | Catatan |
+| Field `MailerOptions` | Tipe / Default | Catatan |
 | --- | --- | --- |
-| `smtp` | `string \| SmtpOptions` | `smtps://...:465` atau `smtp://...:587` dengan STARTTLS (`smtpOptions(...)` mengurai URL) |
-| `from` | `string` | Alamat pengirim bawaan |
-| `replyTo` | `string` | Header `Reply-To` bawaan opsional |
-| `pool` | `{ maxConnections?, maxMessages?: 100 }` | Pool koneksi Nodemailer terkelola |
-| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Tenggat waktu SMTP per fase (ms) |
-| `allowInsecureLocalhost` | `boolean` (bawaan `false`) | Teks polos hanya diizinkan pada host loopback |
-| `verifyOnStart` | `boolean` (bawaan `false`) | Autentikasi SMTP saat inisialisasi provider |
-| `maxPending` | `number` (bawaan `1_000`) | Antrean pengiriman in-flight berbatas |
+| `smtp` | `string` | `smtps://...:465` atau `smtp://...:587` dengan STARTTLS (`smtpOptions(...)` mem-parsing URL) |
+| `from` | `string` | Alamat pengirim default |
+| `replyTo` | `string` | Header `Reply-To` default opsional |
+| `pool` | `{ maxConnections?: 3, maxMessages?: 100 }` | Pool koneksi Nodemailer terkelola (`maxConnections` `1..100`, `maxMessages` `1..10_000`) |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Tenggat waktu SMTP per fase dalam ms (maks `300_000`) |
+| `allowInsecureLocalhost` | `boolean` (default `false`) | Teks polos (*cleartext*) hanya diizinkan pada host loopback |
+| `verifyOnStart` | `boolean` (default `false`) | Autentikasi SMTP saat inisialisasi provider |
+| `maxPending` | `number` (default `1_000`) | Antrean pengiriman *in-flight* yang dibatasi |
 
 Ekspor root paket lainnya mencakup token DI `MAILER` dan `MAILER_OPTIONS`,
 `validateRenderedMail(mail)` untuk memvalidasi `RenderedMail` sebelum persistensi,
-dan `mailFailure(error)` untuk mengklasifikasikan error transport menjadi `MailDeliveryError`.
+dan `mailFailure(error)` untuk mengklasifikasikan galat transport ke dalam `MailDeliveryError`.
+`MailFailureKind` adalah `'transient' | 'permanent' | 'configuration' | 'invalid' | 'closed' | 'capacity'`,
+dan `MailDeliveryError.retryable` bernilai `true` untuk `'transient'` dan `'capacity'`.
 
-`send()` menerima **satu penerima amplop**, teks polos UTF-8 eksplisit, HTML opsional,
+`send()` menerima **satu penerima envelope**, teks polos UTF-8 eksplisit, HTML opsional,
 lampiran berbasis memori, dan Message-ID yang stabil. Metode ini mengembalikan penerimaan SMTP, bukan
-pengiriman ke kotak masuk. Fan-out membuat pengiriman tahan lama yang terpisah untuk setiap penerima, guna menghindari
-keberhasilan sebagian penerima dan pengungkapan alamat yang tidak disengaja. Amplop SMTP sembarang, jalur
-sistem berkas, lampiran URL, MIME mentah, dan pengesampingan keamanan tidak diteruskan.
+pengiriman ke kotak masuk. *Fan-out* membuat pengiriman persisten terpisah untuk setiap penerima, guna menghindari
+keberhasilan parsial pada sebagian penerima dan pengungkapan alamat secara tidak sengaja. Envelope SMTP arbitrer,
+jalur sistem berkas, lampiran URL, MIME mentah, dan penimpaan keamanan tidak diteruskan.
 
-Verifikasi sertifikat TLS dan TLS 1.2+ bersifat wajib. Teks polos hanya tersedia dengan
+Verifikasi sertifikat TLS dan TLS 1.2+ bersifat wajib. Teks polos (*cleartext*) hanya tersedia dengan
 `allowInsecureLocalhost: true` dan host loopback. Opsi kueri URL SMTP ditolak.
-Error publik berisi klasifikasi, tidak pernah berisi kredensial, transkrip server, atau isi pesan.
+Galat publik hanya berisi klasifikasi, tidak pernah menyertakan kredensial, transkrip server, atau isi pesan.
 `MailDeliveryError.retryable` membedakan kegagalan sementara dari kegagalan tidak valid/konfigurasi/permanen.
-Pengantrean ulang pool tersembunyi milik Nodemailer dinonaktifkan: satu antrean memegang kendali atas percobaan ulang.
+Pengantrean ulang (*requeue*) tersembunyi pada pool Nodemailer dinonaktifkan: satu antrean memegang kendali atas percobaan ulang.
 
 ## Templat {#templates}
 
@@ -76,31 +81,34 @@ const templates = new MailTemplates<{ welcome: { name: string } }>({
 const rendered = templates.render('welcome', { name: 'Ada' });
 ```
 
-Registri bersifat independen dari perender: Handlebars, MJML, atau suatu fungsi dapat mengembalikan kontrak
-`RenderedMail` yang sama. Render templat tepercaya dengan data yang di-escape, lalu simpan hasil
-tersebut dalam transaksi bisnis aplikasi Anda. Proses rendering tidak pernah membuat permintaan jaringan.
-Teks polos wajib ada; modul ini tidak mengarangnya dengan mengupas HTML ilmiah sembarang.
+Registri ini independen terhadap renderer: Handlebars, MJML, atau sebuah fungsi dapat mengembalikan kontrak
+`RenderedMail` yang sama. Render templat tepercaya dengan data yang sudah di-*escape*, lalu simpan hasilnya
+dalam transaksi bisnis aplikasi. Proses rendering tidak pernah membuat permintaan jaringan.
+Teks polos wajib ada; modul ini tidak membuatnya secara otomatis dengan melucuti HTML ilmiah arbitrer.
 
 ## Worker notifikasi Redis {#redis-notification-workers}
 
-Gunakan `NotificationsModule.forRoot({ redis })`, injeksikan `NOTIFICATIONS_TRANSPORT`, lalu buat
-`MailDeliveryWorker` dari `@omnitron-dev/titan-mailer/notifications` menggunakan bus tersebut,
-sebuah `MailOutbox`, `MailerService`, dan `{ channel, group }`. Jalankan di dalam proses worker
-yang diawasi dan hentikan **sebelum** menghancurkan basis data, mailer, dan transport-nya.
-Worker tidak memiliki dependensi yang diinjeksikan; kontainer Titan yang akan melepaskannya.
+Gunakan `NotificationsModule.forRoot({ redis })`, suntikkan (*inject*) `NOTIFICATIONS_TRANSPORT`, dan buat
+`MailDeliveryWorker` dari `@omnitron-dev/titan-mailer/notifications` dengan bus tersebut,
+sebuah `MailOutbox`, `MailerService`, dan `{ channel, group }`. Jalankan di dalam proses
+worker yang diawasi dan hentikan **sebelum** menghancurkan basis data, mailer, dan transport-nya.
+Worker ini tidak memiliki dependensi yang disuntikkan; kontainer Titan yang akan melepaskannya.
 
-`MailOutbox` adalah batas transaksi tahan lama milik aplikasi:
+`MailOutbox` adalah batas transaksi persisten milik aplikasi:
 
-- `pending(limit)` mencantumkan ID buram yang jatuh tempo, tanpa isi pesan atau kredensial.
+- `pending(limit)` mencantumkan ID buram (*opaque*) yang jatuh tempo, tanpa isi pesan atau kredensial.
 - `deliver(id, send)` mengunci/mengklaim satu baris yang jatuh tempo. ID yang sudah selesai atau dibatalkan tidak menimbulkan masalah.
 - Penerimaan SMTP dan penghapusan/penyelesaian dicatat dalam transaksi basis data yang sama.
-- Upaya yang gagal mempertahankan pesan dengan backoff, atau mencatat kegagalan terminal secara eksplisit.
-- Token yang kedaluwarsa/diganti membatalkan email yang diantrekan. Kegagalan basis data menolak operasi; Redis tidak di-ACK.
+- Percobaan yang gagal akan menyimpan pesan dengan *backoff*, atau mencatat kegagalan terminal secara eksplisit.
+- Token yang kedaluwarsa/diganti akan membatalkan email yang diantrekan. Kegagalan basis data akan menolak operasi; Redis tidak di-ACK.
 
-Hanya ID yang melewati Redis. Rekonsiliasi polling menerbitkan ulang ID yang jatuh tempo setelah sinyal bangun
-yang hilang atau terpotong; proses ini dibatasi oleh `batchSize`, `intervalMs`, dan `maxConcurrent`. Konsumen
-konkuren berbagi satu grup. Kesehatan worker mencakup konektivitas transport serta kegagalan rekonsiliasi/pengiriman.
-Kebijakan kegagalan pengiriman dan pengantrean ulang administratif tetap berada di penyimpanan tahan lama.
+Hanya sebuah ID yang dikirim melalui Redis. Rekonsiliasi *polling* menerbitkan ulang ID yang jatuh tempo setelah *wake-up* yang hilang atau
+terpotong (*trimmed*); `MailDeliveryWorkerOptions` mengonfigurasi `consumer`, `batchSize`
+(default `25`, maks `1_000`), `intervalMs` (default `2_000`, min `10`),
+`maxConcurrent` (default `25`, maks `1_000`), dan `onError`. Worker juga
+mengekspos `reconcile()`, `health()`, dan `onDestroy()`. Konsumen yang berjalan bersamaan
+berbagi satu grup. Kesehatan worker mencakup konektivitas transport serta kegagalan rekonsiliasi/pengiriman.
+Kebijakan kegagalan pengiriman dan pemrosesan ulang (*re-drive*) administratif tetap berada di penyimpanan persisten.
 
 ### Penyimpanan pengiriman PostgreSQL {#postgresql-delivery-store}
 
@@ -108,9 +116,9 @@ Kebijakan kegagalan pengiriman dan pengantrean ulang administratif tetap berada 
 `POSTGRES_MAIL_OUTBOX_SCHEMA`, dan `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` (teruskan yang
 terakhir ke `requirePostgresSchema` dari `@omnitron-dev/titan-database/readiness`
 untuk memverifikasi tabel outbox saat startup). Terapkan skema tersebut dalam migrasi aplikasi Anda dan
-teruskan eksekutor pool/transaksi yang sudah ada; adaptor tidak pernah membuat pool koneksi kedua.
-Transaksi basis data Titan yang sudah ada dapat menyediakan eksekutor ini. Aplikasi dengan skema email
-yang lebih lama harus memigrasikan kolom-kolomnya secara eksplisit sebelum mengaktifkan worker.
+teruskan eksekutor pool/transaksi yang sudah ada; adaptor ini tidak pernah membuat pool koneksi kedua.
+Transaksi basis data Titan yang sudah ada dapat menyediakan eksekutor ini. Aplikasi dengan skema
+email yang lebih lama harus memigrasikan kolom-kolomnya secara eksplisit sebelum mengaktifkan worker.
 
 ```typescript
 import {
@@ -134,31 +142,33 @@ export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase)
 ```
 
 Masukkan penerima, subjek, `body` (teks polos), HTML opsional, dan waktu kedaluwarsa ke dalam `mail_outbox`
-di dalam **transaksi yang sama dengan operasi bisnis**. Aplikasi dapat menambahkan kunci asing
-untuk membatalkan pesan yang diantrekan saat akun atau kredensial sekali pakai dihapus. Jangan
+di dalam **transaksi yang sama dengan operasi bisnis**. Aplikasi dapat menambahkan *foreign key*
+untuk membatalkan pesan yang diantrekan ketika suatu akun atau kredensial sekali pakai dihapus. Jangan
 simpan kredensial SMTP di dalam outbox.
 
-`status(id)` membedakan status queued, retrying, accepted, failed, dan expired. `failed(limit)`
-dan `health()` mengembalikan informasi operasional berbatas tanpa alamat atau isi pesan.
-`health().oldestDueSeconds` mengidentifikasi antrean yang melewati batas waktu meskipun Redis melaporkan status terhubung.
-Setelah memperbaiki kegagalan terminal, `retry(id)` mereset anggaran percobaan ulangnya, mempertahankan
-Message-ID yang stabil serta jumlah upaya kumulatif, dan menolak pesan yang sudah selesai atau kedaluwarsa.
-`pruneReceipts(days)` hanya menghapus tanda terima lama yang tidak lagi memiliki payload yang diantrekan.
-Tidak ada payload gagal yang dibuang secara diam-diam. Simpan cadangan basis data dan pantau email yang gagal/terlambat.
+`status(id)` membedakan status antrean (*queued*), mencoba ulang (*retrying*), diterima (*accepted*), gagal (*failed*), dan kedaluwarsa (*expired*). `failed(limit = 50)`
+dan `health()` mengembalikan informasi operasional terbatas tanpa alamat atau isi pesan.
+`PostgresMailOutboxOptions` secara default menggunakan `maxAttempts: 6`, `retrySeconds: 30`,
+dan `maxRetrySeconds: 3600`.
+`health().oldestDueSeconds` mengidentifikasi antrean yang melewati batas waktu bahkan ketika Redis melaporkan terhubung.
+Setelah memperbaiki kegagalan terminal, `retry(id)` mengatur ulang anggaran percobaan ulangnya, mempertahankan
+Message-ID yang stabil serta jumlah percobaan kumulatif, dan menolak pesan yang sudah selesai atau kedaluwarsa.
+`pruneReceipts(retainDays = 30)` hanya menghapus tanda terima lama yang tidak lagi memiliki payload dalam antrean.
+Tidak ada payload yang gagal yang dibuang secara diam-diam. Simpan cadangan basis data dan pantau email yang gagal atau melewati batas waktu.
 
-Kontrak pengirimannya adalah **at least once** (setidaknya sekali), dengan asumsi penyimpanan tahan lama, pemulihan bertahap, dan percobaan ulang atas kegagalan yang dipertahankan. Server SMTP dapat menerima pesan sebelum worker
-kehilangan transaksi basis datanya. Message-ID yang stabil membantu korelasi tetapi tidak dapat membuat SMTP
-dan SQL bersifat atomik, dan klien email tidak wajib melakukan deduplikasi. Jangan sebut ini sebagai exactly once.
-Gunakan basis data/ACL Redis khusus, stream berbatas, dan retensi untuk event pengiriman tahan lama.
+Kontrak pengirimannya adalah **at least once** (setidaknya sekali), dengan asumsi penyimpanan persisten, pemulihan pada akhirnya, dan percobaan ulang atas kegagalan yang dipertahankan. Server SMTP dapat menerima pesan sebelum worker
+kehilangan transaksi basis datanya. Message-ID yang stabil membantu korelasi, tetapi tidak dapat membuat SMTP
+dan SQL bersifat atomik, dan klien email tidak wajib melakukan deduplikasi atasnya. Jangan sebut ini *exactly once* (tepat sekali).
+Gunakan basis data/ACL Redis khusus, *stream* terbatas, dan retensi untuk event pengiriman persisten.
 
-`MailerEmailChannel` mengadaptasi layanan ke registri kanal notifikasi standar.
-Komponen ini berbagi, dan tidak menutup, MailerService yang diinjeksikan. Pesan keamanan kritis menggunakan
-jalur outbox tahan lama, bukan preferensi notifikasi pemasaran opsional.
+`MailerEmailChannel` mengadaptasi layanan ini ke registri kanal notifikasi standar.
+Kanal ini berbagi, dan tidak menutup, MailerService yang disuntikkan kepadanya. Pesan keamanan kritis menggunakan
+jalur outbox persisten, bukan preferensi notifikasi pemasaran yang opsional.
 
 ## Diagnostik pengiriman {#delivery-diagnostics}
 
-Gunakan opsi `onDelivery` pada `PostgresMailOutbox` untuk meneruskan hasil yang telah di-commit ke
-Titan Logger dan oleh karena itu ke Konsol dan CLI Omnitron:
+Gunakan opsi `onDelivery` pada `PostgresMailOutbox` untuk meneruskan hasil yang telah di-*commit* ke
+Titan Logger dan dengan demikian ke Console dan CLI Omnitron:
 
 ```ts
 const outbox = new PostgresMailOutbox(database, {
@@ -174,34 +184,35 @@ const outbox = new PostgresMailOutbox(database, {
 });
 ```
 
-`MailDeliveryEvent` berisi `deliveryId`, `state`, `attempts` dalam siklus percobaan ulang
-saat ini, dan `errorKind`. Event ini tidak berisi penerima, isi pesan, kredensial, maupun respons server.
-Callback hanya berjalan setelah transaksi di-commit. Callback asinkron didukung;
-observer yang melempar error atau ditolak tidak dapat mengubah hasil yang sudah di-commit maupun memicu
-pengiriman lain. Log ini merupakan log operasional best-effort, bukan antrean event tahan lama kedua:
-`status(id)` dan tanda terima SQL tetap menjadi sumber otoritatif jika proses berhenti sebelum mencatat log.
+`MailDeliveryEvent` berisi `deliveryId`, `state`, `attempts` dalam siklus percobaan ulang saat ini,
+dan `errorKind`. Event ini tidak berisi penerima, isi pesan, kredensial, atau respons server.
+Callback hanya dijalankan setelah transaksi berhasil di-*commit*. Callback asinkron didukung;
+observer yang melempar galat atau ditolak (*rejected*) tidak dapat mengubah hasil yang sudah di-*commit* atau memicu pengiriman ulang.
+Ini adalah log operasional *best-effort*, bukan antrean event persisten kedua:
+`status(id)` dan tanda terima SQL tetap menjadi sumber otoritatif jika proses berhenti sebelum pencatatan log selesai.
 
-`MailDeliveryWorker.onError(stage, code)` melaporkan `outbox_read_failed`,
+Callback konstruktor `MailDeliveryWorkerOptions.onError` (`(error: MailDeliveryWorkerError) => void`)
+melaporkan `{ stage, code }` dengan kode `outbox_read_failed`,
 `notification_publish_failed`, `outbox_delivery_failed`, atau `notification_ack_failed`.
-Metode ini tidak pernah meneruskan pengecualian mentah. Penolakan SMTP yang tercatat merupakan bagian dari
-hasil outbox; bukan error worker yang belum di-commit. Laporkan jumlah antrean dan
-`oldestDueSeconds` pada pemeriksaan kesehatan standar aplikasi selain konektivitas
+Callback ini tidak pernah meneruskan pengecualian (*exception*) mentah. Penolakan SMTP yang tercatat termasuk dalam hasil
+outbox; itu bukan galat worker yang belum di-*commit*. Laporkan jumlah antrean dan
+`oldestDueSeconds` dalam pemeriksaan kesehatan standar aplikasi selain konektivitas
 transport; proses yang berjalan atau Redis yang terhubung saja tidaklah cukup.
 
-Untuk email autentikasi, catat keputusan `queued` atau `skipped` dari permintaan di
-aplikasi **setelah commit**, beserta ID pengiriman buramnya. Pertahankan respons pemulihan publik agar
-seragam untuk akun yang tidak ada, dinonaktifkan, maupun yang sudah ada. Gunakan referensi subjek
-berkunci dan terpisah domain untuk korelasi operator, bukan email mentah atau hash email tanpa kunci.
-Akun yang tidak dikenal tidak menghasilkan email; `queued` berarti SQL telah di-commit; `accepted` berarti
-SMTP telah menerima pesan; tidak satu pun dari status ini memastikan pesan tiba di kotak masuk penerima.
+Untuk email autentikasi, catat keputusan `queued` atau `skipped` dari permintaan tersebut di dalam
+aplikasi **setelah commit**, beserta ID pengiriman buramnya (*opaque delivery ID*). Pertahankan respons pemulihan publik
+agar seragam untuk akun yang tidak ada, dinonaktifkan, maupun yang sudah ada. Gunakan referensi subjek
+berkunci yang dipisahkan domain (*keyed, domain-separated subject reference*) untuk korelasi operator, bukan email mentah atau hash email tanpa kunci.
+Akun yang tidak dikenal tidak menghasilkan email; `queued` berarti SQL telah di-*commit*; `accepted` berarti
+SMTP menerima pesan; tidak satu pun dari hal ini menjamin pesan telah tiba di kotak masuk penerima.
 
 ## Verifikasi {#verification}
 
-`pnpm test` menggunakan server SMTP lokal sungguhan dan parser MIME independen, menguji penolakan
-STARTTLS, injeksi balasan/header, konten campuran, penerima yang ditolak, kapasitas antrean, serta
-pelepasan DI Titan yang sebenarnya. Pengujian kontrak worker mencakup sinyal bangun yang hilang, commit yang gagal,
-amplop beracun, dan pengurasan antrean. Konsumen independen juga menguji jalur lengkap PostgreSQL → Redis → SMTP
-dengan worker yang bersaing serta memeriksa pesan Mailpit yang dihasilkan.
+`pnpm test` menggunakan server SMTP lokal sungguhan dan parser MIME independen, menguji penolakan STARTTLS,
+injeksi balasan/header, konten campuran, penerima yang ditolak, kapasitas antrean, dan
+pelepasan (*disposal*) DI Titan yang sebenarnya. Pengujian kontrak worker mencakup *wake-up* yang hilang, *commit* yang gagal, *poison
+envelope*, dan pengosongan antrean (*draining*). Konsumen independen juga menguji jalur lengkap PostgreSQL → Redis → SMTP
+dengan worker yang bersaing dan memeriksa pesan Mailpit yang dihasilkan.
 
 Dokumentasi dependensi: [Nodemailer SMTP](https://nodemailer.com/smtp) dan
 [siklus hidup pool](https://nodemailer.com/smtp/pooled).

@@ -76,7 +76,11 @@ class AppModule {}
 | `registerExisting`           | `boolean` — register services already exposed on Netron during startup | `true` |
 
 Use `createDiscoveryModule(options)` or `DiscoveryModuleToken` when composing
-or injecting the dynamic module programmatically.
+or injecting the dynamic module programmatically. Note that
+`DiscoveryModule.forRoot` provides no `forRootAsync` or `isGlobal` option,
+`pubSubChannel` is configured independently of `redisPrefix`, and a standalone
+Redis client created from `redisUrl` / `redisOptions` (instead of a managed
+`titan-redis` client) is not automatically closed on `onStop()`.
 
 > `heartbeatTTL` must be ≥ `3 × heartbeatInterval`. A missed-
 > heartbeat ratio of 3 strikes balance between premature ejection
@@ -85,12 +89,12 @@ or injecting the dynamic module programmatically.
 ## `DiscoveryService` — the API {#discoveryservice--the-api}
 
 ```typescript
-import { DISCOVERY_SERVICE_TOKEN, type IDiscoveryService }
+import { DISCOVERY_SERVICE_TOKEN, DiscoveryService }
   from '@omnitron-dev/titan-discovery';
 
 @Service({ name: 'admin@1.0.0' })
 class AdminService {
-  constructor(@Inject(DISCOVERY_SERVICE_TOKEN) private readonly disco: IDiscoveryService) {}
+  constructor(@Inject(DISCOVERY_SERVICE_TOKEN) private readonly disco: DiscoveryService) {}
 
   @Public()
   async listInstances() {
@@ -103,26 +107,29 @@ class AdminService {
 
 | Method                                                                            | Purpose                                          |
 | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `registerNode(nodeId, address, services)`                                         | Manually register this node                      |
-| `deregisterNode(nodeId)`                                                          | Manually deregister                              |
-| `registerService(service)`                                                        | Announce a new service this node hosts           |
-| `unregisterService(serviceName)`                                                  | Drop a service from this node                    |
-| `updateNodeAddress(nodeId, address)`                                              | Change the reachable URL                         |
-| `updateNodeServices(nodeId, services)`                                            | Replace the service list                         |
-| `updateAddress(address)`                                                          | Self-update (uses `this.nodeId`)                 |
-| `updateServices(services)`                                                        | Self-update services                             |
+| `registerNode(nodeId, address, services)`                                         | Manually register this node (`IDiscoveryService`) |
+| `deregisterNode(nodeId)`                                                          | Manually deregister (`IDiscoveryService`)        |
+| `registerService(service)`                                                        | Announce a new service this node hosts (`IDiscoveryService`) |
+| `unregisterService(serviceName)`                                                  | Drop a service from this node (`IDiscoveryService`) |
+| `updateNodeAddress(nodeId, address)`                                              | Change the reachable URL (`IDiscoveryService`)   |
+| `updateNodeServices(nodeId, services)`                                            | Replace the service list (`IDiscoveryService`)   |
+| `updateAddress(address)`                                                          | Self-update using `this.nodeId` (`DiscoveryService` only) |
+| `updateServices(services)`                                                        | Self-update services (`DiscoveryService` only)   |
 
 ### Discovery {#discovery}
 
 | Method                                       | Returns                          |
 | -------------------------------------------- | -------------------------------- |
-| `getActiveNodes()`                           | `Promise<NodeInfo[]>`            |
-| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`            |
-| `findNodes()`                                | `Promise<NodeInfo[]>` (filtered) |
-| `getAllNodes()`                              | `Promise<NodeInfo[]>` (incl. expired) |
-| `isNodeActive(nodeId)`                       | `Promise<boolean>`               |
-| `nodeExists(nodeId)`                         | `Promise<boolean>`               |
-| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`      |
+| `getActiveNodes()`                           | `Promise<NodeInfo[]>` (`IDiscoveryService`; cleans expired nodes) |
+| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>` (`IDiscoveryService`) |
+| `findNodes()`                                | `Promise<NodeInfo[]>` (`DiscoveryService` only — takes no args, skips `cleanupInactiveNodes`, returns `[]` on Redis errors) |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (`DiscoveryService` only — incl. expired) |
+| `isNodeActive(nodeId)`                       | `Promise<boolean>` (`IDiscoveryService`) |
+| `nodeExists(nodeId)`                         | `Promise<boolean>` (`DiscoveryService` only) |
+| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>` (`DiscoveryService` only) |
+
+Concrete `DiscoveryService` also exposes synchronous state getters:
+`getNodeId()`, `getAddress()`, `getServices()`, and `isRegistered()`.
 
 ### Events {#events}
 
@@ -311,7 +318,9 @@ await app.expose(usersService);
 ```
 
 The integration also re-registers existing services when itself
-starts up (`registerExisting: true`, default).
+starts up (`registerExisting: true`, default), and exposes `setEnabled()`,
+`isEnabled()`, `isActive()`, and `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata`
+is declared but marked `NOT IMPLEMENTED` in `v0.4.43`.)
 
 ## Client mode {#client-mode}
 
@@ -350,7 +359,7 @@ In client mode:
 | -------------------------------------- |
 | `DISCOVERY_SERVICE_TOKEN`              |
 | `DISCOVERY_OPTIONS_TOKEN`              |
-| `REDIS_TOKEN` (re-exported)            |
+| `REDIS_TOKEN` (discovery-specific token `TitanDiscovery:Redis`, not re-exported from `titan-redis`) |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   |
 
 > `LOGGER_TOKEN` re-export from `discovery/types.ts` is **internal-
@@ -369,8 +378,8 @@ In client mode:
 
 Service-level hooks (run in dependency order from the module hooks):
 
-- `onInit()` — resolve dependencies, prepare scripts.
-- `onStart()` — open pub/sub, register node, start heartbeat timer.
+- `onInit()` — logs debug initialization (no-op setup).
+- `onStart()` — open pub/sub, register node, start heartbeat timer (non-restartable: calling `onStart()` after `onStop()` throws `Errors.conflict`).
 - `onStop()` — graceful shutdown: stop timer, attempt deregister,
   unsubscribe.
 - `onDestroy()` — final cleanup.

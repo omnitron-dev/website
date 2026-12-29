@@ -2,21 +2,21 @@
 sidebar_position: 2
 id: "pt-br/titan/resilience/retry"
 slug: "/pt-br/docs/titan/resilience/retry"
-title: "Retentativa"
-description: "A função retry(), o decorator @Retry e os auxiliares de backoff."
+title: "Retentativas"
+description: "A função retry(), o decorador @Retry e os auxiliares de backoff."
 locale: "pt-br"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "6e53d1c69345ab35"
+canonicalSha256: "38da7ddb533280e0"
 ---
 
-# Retentativa {#retry}
+# Retentativas {#retry}
 
 Três interfaces de retentativa, da mais simples à mais flexível.
 
-## O decorator `@Retry` (mais simples) {#the-retry-decorator-simplest}
+## O decorador `@Retry` (mais simples) {#the-retry-decorator-simplest}
 
 Retentativa com atraso fixo em um método. Três tentativas por padrão, com 1000 ms
-de intervalo entre elas.
+entre elas.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -30,16 +30,34 @@ async fetchUpstream() {
 | Opção      | Padrão | Efeito                                     |
 | ---------- | ------ | ------------------------------------------ |
 | `attempts` | `3`    | Total de tentativas (incluindo a primeira) |
-| `delay`    | `1000` | Intervalo em ms entre as tentativas        |
+| `delay`    | `1000` | ms entre as tentativas                     |
 
-`@Retry` realiza novas tentativas para **qualquer** erro lançado — não há
-classificador no decorator. Se você precisar tentar novamente apenas em erros
-específicos (transitórios), envolva a execução por conta própria com a função
-`retry()` descrita abaixo.
+`@Retry` realiza retentativas para **qualquer** erro lançado, com um atraso fixo. Para
+backoff exponencial baseado em decoradores e filtragem de erros, use `@Retryable` do mesmo
+subcaminho `@omnitron-dev/titan/decorators`:
+
+```typescript
+import { Retryable } from '@omnitron-dev/titan/decorators';
+import { isOperationalError } from '@omnitron-dev/titan/utils';
+
+@Retryable({
+  attempts: 4,
+  delay:    100,
+  maxDelay: 5_000,
+  backoff:  2,
+  retryOn:  (err) => isOperationalError(err),
+})
+async fetchUpstream() {
+  return await fetch(this.url);
+}
+```
+
+Quando você precisar de controle por chamada, composição com um circuit breaker ou callbacks
+de retentativa, envolva a execução com a função `retry()` descrita abaixo.
 
 ## A função `retry()` (flexível) {#the-retry-function-flexible}
 
-Em `@omnitron-dev/titan/utils`:
+De `@omnitron-dev/titan/utils`:
 
 ```typescript
 import { retry, BackoffStrategy } from '@omnitron-dev/titan/utils';
@@ -65,18 +83,21 @@ comuns (observe os nomes exatos dos campos):
 
 - `maxRetries` — número máximo de retentativas (além da primeira tentativa). Padrão `3`.
 - `initialDelay` / `maxDelay` — limites (ms). Padrões `100` / `30_000`.
-- `backoffMultiplier` — multiplicador para backoff exponencial. Padrão `2`.
-- `jitterFactor` — variação aleatória de `0..1` aplicada ao atraso. Padrão `0.1`.
+- `backoffMultiplier` — multiplicador para o backoff exponencial. Padrão `2`.
+- `jitterFactor` — variação aleatória de `0..1` aplicada ao atraso. Padrão `0.1`
+  (portanto, `BackoffStrategy.Exponential` já aplica um jitter de ±10%, a menos que você defina
+  `jitterFactor: 0`).
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Padrão `.Exponential`.
-- `shouldRetry(error, attempt)` — predicado classificador; por padrão tenta novamente para tudo.
-- `onRetry(error, attempt, delay)` — callback executado a cada tentativa.
+- `shouldRetry(error, attempt)` — predicado classificador; por padrão, tenta novamente em tudo.
+- `onRetry(error, attempt, delay)` — callback por tentativa.
 
 ## O auxiliar `computeBackoff` {#the-computebackoff-helper}
 
-Para loops de retentativa personalizados nos quais `retry()` não se encaixa:
+Para loops de retentativa personalizados nos quais `retry()` não se aplica:
 
 ```typescript
+import { delay } from '@omnitron-dev/common';
 import { computeBackoff } from '@omnitron-dev/titan/utils';
 
 let attempt = 0;
@@ -84,25 +105,25 @@ while (true) {
   try {
     return await fetch(url);
   } catch (e) {
-    if (++attempt >= 3) throw e;
     const delayMs = computeBackoff({
-      attempt,            // 0-indexed
+      attempt,            // 0-indexed (0 on first retry, 1 on second, …)
       baseMs: 100,
       maxMs:  5_000,
       factor: 2,          // exponential growth factor (not `multiplier`)
-      jitter: 0.25,       // 0..1 fraction, additive by default
+      jitter: 0.25,       // 0..1 fraction (optional `jitterMode`: 'additive' | 'centered')
     });
-    await sleep(delayMs);
+    if (++attempt >= 3) throw e;
+    await delay(delayMs);
   }
 }
 ```
 
-`IBackoffOptions` cobre o backoff exponencial com jitter — o mesmo
-cálculo que `retry()` usa internamente.
+`IBackoffOptions` também aceita `jitterMode` (`'additive' | 'centered'`),
+`minMs` e `random` (para testes determinísticos).
 
 ## Registro de estratégias de retentativa {#retry-strategies-registry}
 
-`utils/retry.ts` expõe uma família mais rica de estratégias nomeadas:
+`utils/retry.ts` expõe uma família de fábricas de estratégias nomeadas:
 
 ```typescript
 import {
@@ -112,28 +133,31 @@ import {
   addJitter,
   getFibonacciDelay,
 } from '@omnitron-dev/titan/utils';
+
+const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
-`RetryStrategies` é um registro de funções de atraso nomeadas
-(exponencial, linear, fixa, fibonacci, personalizada). Use quando quiser
-conectar uma estratégia pelo nome a partir de uma configuração.
+`RetryStrategies` fornece métodos de fábrica nomeados (`aggressive`, `conservative`,
+`immediate`, `linear`, `fibonacci`, `none`, `exponential`) que retornam objetos
+`RetryStrategyConfig` — passe a configuração retornada para
+`createRetryDelayFn()` ou `calculateStrategyDelay()`.
 
 ## Quando NÃO tentar novamente {#when-not-to-retry}
 
-- **Falhas de validação.** Elas falharão novamente ao tentar de novo.
-- **Falhas de autenticação (401, 403).** Elas não mudarão com uma nova tentativa.
-- **Operações não seguras quanto à idempotência.** Um POST que cria um recurso
+- **Falhas de validação.** Elas falharão novamente na retentativa.
+- **Falhas de autenticação (401, 403).** Elas não mudarão com uma retentativa.
+- **Operações não idempotentes.** Um POST que cria um recurso
   não deve ser repetido, a menos que você tenha uma chave de idempotência.
 
-Por padrão, `retry()` define `shouldRetry = () => true`, portanto tenta novamente
-para **todo** erro lançado, a menos que você passe um predicado. Sempre passe
+Por padrão, `retry()` define `shouldRetry = () => true`, portanto ele realiza retentativas para **todo**
+erro lançado, a menos que você passe um predicado. Sempre passe
 `shouldRetry: isOperationalError` (de `@omnitron-dev/titan/utils`) para parar
-imediatamente em falhas de validação e autenticação, e proteja escritas sensíveis
-à idempotência com uma chave de idempotência respeitada pelo seu backend.
+imediatamente em falhas de validação e autenticação, e proteja escritas sensíveis à
+idempotência com uma chave de idempotência que seu backend respeite.
 
-## Componha com um circuit breaker {#compose-with-a-circuit-breaker}
+## Composição com um circuit breaker {#compose-with-a-circuit-breaker}
 
-Uma retentativa sem um circuit breaker pode sobrecarregar um backend com falhas:
+Uma retentativa sem um circuit breaker pode sobrecarregar um backend com falha:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -145,17 +169,17 @@ await breaker.execute(() =>
 );
 ```
 
-Quando o circuito está aberto, as retentativas falham rápido — elas nunca chamam o
-backend, evitando acúmulo exponencial de requisições.
+Quando o circuito está aberto, as retentativas falham rapidamente — elas nunca chamam o
+backend, evitando o acúmulo exponencial.
 
 ## Antipadrões {#anti-patterns}
 
-- **Retentativas ilimitadas.** Sempre defina um limite com `maxRetries`.
-- **Tentar novamente em qualquer erro.** Sempre forneça um predicado `shouldRetry`
-  (`isOperationalError` é a escolha recomendada, já que o padrão embutido
-  tenta novamente para todos os erros).
-- **Sem backoff.** A retentativa imediata causa efeito manada (thundering herd). Use uma
-  das estratégias nomeadas.
+- **Retentativas ilimitadas.** Sempre limite com `maxRetries`.
+- **Tentar novamente em todo erro.** Sempre forneça um predicado `shouldRetry`
+  (`isOperationalError` é a escolha recomendada, já que o padrão integrado
+  tenta novamente em todos os erros).
+- **Sem backoff.** Retentativa imediata gera efeito manada (thundering herd). Use uma das
+  estratégias nomeadas.
 - **Sem jitter.** Retentativas sincronizadas de muitos clientes criam
-  picos de carga. Defina um `jitterFactor` diferente de zero (por exemplo, `0.3`), ou use
+  picos. Defina um `jitterFactor` diferente de zero (por exemplo, `0.3`) ou use
   `BackoffStrategy.ExponentialWithJitter`.

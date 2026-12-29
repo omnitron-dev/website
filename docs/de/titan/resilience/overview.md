@@ -3,35 +3,47 @@ sidebar_position: 1
 id: "de/titan/resilience/overview"
 slug: "/de/docs/titan/resilience/overview"
 title: "Resilienz"
-description: "Absicherung gegen Teilausfälle — Retry, Circuit Breaker, Timeout und Backoff."
+description: "Schutz vor Teilausfällen — Retry, Circuit Breaker, Timeout, Backoff."
 locale: "de"
 canonicalId: "titan/resilience/overview"
-canonicalSha256: "69f3c095ba27c78f"
+canonicalSha256: "eefc46a29748e286"
 ---
 
 # Resilienz {#resilience}
 
-Titan stellt in `@omnitron-dev/titan/utils` eine kleine Sammlung von Resilienz-Primitiven bereit. Dabei handelt es sich um **Funktionen und Klassen**, nicht um Decorators — konzipiert für die Komposition direkt in Ihren Service-Methoden an der Aufrufgrenze.
+Titan liefert eine kleine Sammlung von Resilienz-Primitiven in
+`@omnitron-dev/titan/utils` mit. Es handelt sich um **Funktionen und Klassen**, nicht um
+Decorators — konzipiert für die Komposition innerhalb Ihrer Service-Methoden an
+der Aufrufgrenze.
 
-| Primitiv | Funktion | Seite |
+| Primitiv       | Funktionsweise                                        | Seite                             |
 | --------------- | ----------------------------------------------------- | --------------------------------- |
-| `computeBackoff` | Verzögerung zwischen Versuchen berechnen | beschrieben unter [Retry](./retry.md) |
-| `retry()` | Fehlgeschlagene Operation erneut versuchen | [Retry](./retry.md) |
-| `CircuitBreaker`-Klasse | Aufrufe an ein Backend nach Fehlern stoppen | [Circuit Breaker](./circuit-breaker.md) |
-| `withTimeout()` | Zu lange dauernden Aufruf abbrechen | [Timeout](./timeout.md) |
-| `FailureTracker` | Fehlerzählung über ein gleitendes Zeitfenster | Quellcode: `utils/failure-tracker.ts` |
-| `ResilientHandle` | Selbstheilendes, gecachtes Handle für eine instabile externe Ressource (automatische Neuerstellung bei fatalem Fehler) | Quellcode: `utils/resilience.ts` |
+| `computeBackoff` | Verzögerung zwischen Versuchen berechnen             | gemeinsam in [Retry](./retry.md)  |
+| `retry()`       | Fehlgeschlagene Operation erneut ausführen            | [Retry](./retry.md)               |
+| `CircuitBreaker`-Klasse | Aufrufe an ein Backend nach Fehlern stoppen   | [Circuit Breaker](./circuit-breaker.md) |
+| `withTimeout()` | Zu lange dauernden Aufruf abbrechen (`raceWithDeadline` für Deadline-Races) | [Timeout](./timeout.md) |
+| `FailureTracker` | Zustandsautomat für aufeinanderfolgende Fehlerserien zur Unterdrückung von Log-Spam (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | Quelle: `utils/failure-tracker.ts` |
+| `PeriodicProbe` | Geplante Hintergrund-Health-/-Zustandsprüfung mit begrenztem Lebenszyklus | Quelle: `utils/periodic-probe.ts` |
+| `ResilientHandle` | Selbstheilender, zwischengespeicherter Handle für eine instabile externe Ressource (automatische Neuerstellung bei fatalem Fehler) | Quelle: `utils/resilience.ts` |
 
-Es gibt außerdem einen `@Retry`-Decorator in `@omnitron-dev/titan/decorators` für einfache Wiederholungsversuche mit fester Verzögerung an einer Methode — dieser ist jedoch bewusst minimal gehalten (kein exponentielles Backoff, kein Klassifikator). Für anspruchsvolle Resilienz verwenden Sie die Primitive aus `utils/`.
+`@omnitron-dev/titan/decorators` exportiert außerdem zwei Methoden-Decorators: `@Retry`
+für einfache Retries mit fester Verzögerung und `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
+für exponentiellen Backoff mit Fehlerklassifizierer. Für komponierbare Retry- +
+Circuit-Breaker- + Timeout-Ketten verwenden Sie die Primitive aus `@omnitron-dev/titan/utils`.
 
 ## Wann Sie welches Primitiv benötigen {#when-you-need-each}
 
-- **Retry** — für vorübergehende Fehler: Netzwerkfehler, 503-Antworten, Timeouts. Nutzen Sie `isOperationalError(e)` zur Klassifizierung.
-- **Circuit Breaker** — wenn das erneute Aufrufen einer fehlerhaften Abhängigkeit das Problem verschlimmert. Öffnen Sie den Circuit und lassen Sie sie abkühlen.
-- **Timeout** — für jeden externen Aufruf. Ein Aufruf ohne Timeout kann ewig hängen und dabei einen Request-Slot blockieren.
-- **FailureTracker** — wenn Sie eine Fehlerzählung über ein gleitendes Zeitfenster für eigene Logik benötigen (z. B. dynamisches Throttling basierend auf der aktuellen Fehlerrate).
+- **Retry** — für vorübergehende Fehler: Netzwerkfehler, 503-Antworten,
+  Timeouts. Verwenden Sie `isOperationalError(e)` zur Klassifizierung.
+- **Circuit Breaker** — wenn das Wiederholen einer fehlerhaften Abhängigkeit das
+  Problem verschlimmert. Öffnen Sie den Circuit und lassen Sie ihn abkühlen.
+- **Timeout** — für jeden externen Aufruf. Ein Aufruf ohne Timeout kann
+  endlos hängen bleiben und dabei einen Request-Slot blockieren.
+- **FailureTracker** — wenn eine wiederkehrende Hintergrundoperation wiederholt
+  fehlschlagen kann und Sie strukturierte Serienübergänge (`first`, `continuing`,
+  `persistent`, `suppress`, `recovery`) benötigen, um Log-Spam zu verhindern.
 
-Diese Primitive lassen sich kombinieren. Ein typisches Muster für ausgehende Aufrufe:
+Diese Primitive lassen sich kombinieren. Ein typisches Muster für „ausgehende Aufrufe“:
 
 ```mermaid
 flowchart LR
@@ -47,11 +59,16 @@ flowchart LR
   R -- exhausted --> Fail3[last error]
 ```
 
-- Timeout ganz außen — selbst Wiederholungsversuche dürfen die Frist nicht überschreiten.
-- Circuit Breaker als Nächstes — ist er offen, schlägt der Aufruf sofort fehl (keine Retries).
-- Retry — wiederholt den Versuch bei vorübergehenden Fehlern.
+- Timeout ganz außen — selbst Retries sollten die Deadline nicht verlängern.
+- Circuit Breaker als Nächstes — wenn er offen ist, schlägt der Aufruf sofort fehl (keine Retries).
+- Retry — erneuter Versuch bei vorübergehenden Fehlern.
 
-Komponieren Sie die Primitive direkt (wie im folgenden Beispiel). Beachten Sie, dass `ResilientHandle` **kein** Bündel aus Retry, Breaker und Timeout ist — es handelt sich um einen selbstheilenden Cache für eine einzelne externe Ressource (einen Redis-Client, den esbuild-Sidecar, einen gRPC-Channel), der die Instanz über eine `factory` neu erstellt, wenn ein Aufruf einen fatalen Fehler auslöst. Die API finden Sie in `utils/resilience.ts`.
+Komponieren Sie die Primitive direkt (wie im Beispiel unten). Beachten Sie,
+dass `ResilientHandle` **kein** Retry+Breaker+Timeout-Bündel ist —
+es ist ein selbstheilender Cache für eine einzelne externe Ressource (einen Redis-Client,
+den esbuild-Sidecar, einen gRPC-Channel), der die Instanz über eine `factory` neu erstellt,
+wenn ein Aufruf einen fatalen Fehler auslöst. Informationen zur API finden Sie in
+`utils/resilience.ts`.
 
 ## Das Minimalbeispiel {#the-minimal-example}
 
@@ -79,8 +96,9 @@ class PaymentsService {
 }
 ```
 
-## Weiterlesen {#read-on}
+## Weiterführende Seiten {#read-on}
 
-- [Retry](./retry.md) — Backoff-Strategien, die Funktion `retry()`, der `@Retry`-Decorator.
-- [Circuit Breaker](./circuit-breaker.md) — Semantik der `CircuitBreaker`-Klasse.
-- [Timeout](./timeout.md) — `withTimeout()`, Abbruchsignale.
+- [Retry](./retry.md) — Backoff-Strategien, die Funktion `retry()`,
+  der `@Retry`-Decorator.
+- [Circuit Breaker](./circuit-breaker.md) — Semantik der Klasse `CircuitBreaker`.
+- [Timeout](./timeout.md) — `withTimeout()`, Abort-Signale.

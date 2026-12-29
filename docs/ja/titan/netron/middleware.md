@@ -3,19 +3,19 @@ sidebar_position: 3
 id: "ja/titan/netron/middleware"
 slug: "/ja/docs/titan/netron/middleware"
 title: "RPC ミドルウェア"
-description: "横断的関心事のための呼び出しごとのラッピング。"
+description: "横断的関心事のための呼び出し単位のラッピング。"
 locale: "ja"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "dcd77b3bb2a25a96"
+canonicalSha256: "a5b6c4846798488b"
 ---
 
 # RPC ミドルウェア {#rpc-middleware}
 
-RPC ミドルウェアは、HTTP 経由の Netron 呼び出しをラップします。サーバー側のディスパッチ周辺で実行され、認証チェック、レート制限、トレーシング、ロギング、メトリクスといった一律に適用される横断的関心事に使用します。
+RPC ミドルウェアは、HTTP 経由の Netron 呼び出しをラップします。サーバー側でディスパッチの前後に実行されます。認証チェック、レート制限、トレース、ロギング、メトリクスなど、均一に適用される横断的関心事にご利用ください。
 
-ミドルウェアは **HTTP トランスポートの機能** です。パイプラインは `netron/transport/http/middleware/` にあり、実際のサーフェスは `MiddlewarePipeline` クラス（`netron/transport/http/middleware/pipeline.ts` の `MiddlewarePipeline`）です。`INetronMiddleware` インターフェースや `netron.use()` メソッドは存在しません。永続トランスポート（WebSocket / TCP / Unix）はこのパイプラインをインスタンス化**しません**。代わりに、パケットディスパッチ時に HTTP 認証ミドルウェアと同じ呼び出し認可関数を呼び出します（登録済みの ACL、宣言されたメソッド要件、およびオプションのデフォルト拒否を使用）。呼び出しラッパーは、その結果得られた権限コンテキストを受け取ります。したがって、このページで説明するパターンは HTTP 経由で提供する場合に適用されます。（以下で使用されるトランスポート非依存の *コンテキスト* 型 `NetronMiddlewareContext` は、`netron/transport/http/middleware/types.ts` の `NetronMiddlewareContext` で一度定義され、HTTP 固有の拡張によって再利用されます。）
+ミドルウェアは**HTTP トランスポートの機能**です。パイプラインは `netron/transport/http/middleware/` にあり、実際の公開サーフェスは `MiddlewarePipeline` クラス（`netron/transport/http/middleware/pipeline.ts` の `MiddlewarePipeline`）です。`INetronMiddleware` インターフェースや `netron.use()` メソッドは存在しません。永続的トランスポート（WebSocket / TCP / Unix）はこのパイプラインをインスタンス化**しません**。代わりに、パケットのディスパッチ時に、HTTP 認証ミドルウェアが使用するのと同じ呼び出し認可関数（登録済み ACL、宣言されたメソッド要件、およびオプションのデフォルト拒否）を呼び出します。呼び出しラッパーは、結果として得られた権限コンテキストを受け取ります。そのため、このページのパターンは HTTP 経由で提供する場合に適用されます。（以下で使用するトランスポート非依存の *コンテキスト* 型 `NetronMiddlewareContext` は、`netron/transport/http/middleware/types.ts` の `NetronMiddlewareContext` で一度定義され、HTTP 固有の拡張機能によって再利用されます。）
 
-> コンテナ解決をラップする **DI ミドルウェア** と混同しないでください。違いについては [DI ミドルウェア](../di/middleware.md) を参照してください。
+> コンテナの解決をラップする **DI ミドルウェア**と混同しないでください。違いについては、[DI ミドルウェア](../di/middleware.md)を参照してください。
 
 ## ミドルウェア関数 {#the-middleware-function}
 
@@ -35,23 +35,23 @@ const timing: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-`ctx`（`NetronMiddlewareContext`）には以下が含まれます。
+`ctx`（`NetronMiddlewareContext`）には次の情報が含まれます。
 
 - `peer` — 呼び出しを処理する `LocalPeer | RemotePeer`。
 - `serviceName` / `methodName` — 呼び出される対象。
-- `input` — 呼び出しの入力。`result` — 戻り値（`next()` の前後で設定）。
-- `error` — ディスパッチで例外がスローされた場合に設定。
+- `input` — 呼び出しの入力。`result` — 戻り値（`next()` の前後で設定されます）。
+- `error` — ディスパッチが例外をスローした場合に設定されます。
 - `metadata` — 呼び出しごとのデータを格納する `Map<string, unknown>`。認証コンテキストと認可ヘッダーはここに格納されます（`ctx.metadata.get('authContext')`）。
 - `timing` — `{ start, middlewareTimes }`。
-- `skipRemaining` — ステージの残りをショートサーキットする場合は `true` を設定します。
+- `skipRemaining` — ステージの残りを短絡（ショートサーキット）させる場合に `true` を設定します。
 
-HTTP 固有の `HttpMiddlewareContext` はこれを拡張し、`request`、`response`、`route`、`params`、`query`、`body`、`cookies` を持ちます。
+HTTP 固有の `HttpMiddlewareContext` はこれを拡張し、`request`、`response`、`route`、`params`、`query`、`body`、`cookies` を追加します。
 
-`next()` は次のミドルウェア（またはディスパッチ）を呼び出します。戻り値は `Promise<void>` であり、返すべき結果はありません。代わりに `ctx.result` を読み書きしてください。
+`next()` は次のミドルウェア（またはディスパッチ）を呼び出します。戻り値は `Promise<void>` であり、返す結果はありません。代わりに `ctx.result` を読み書きしてください。
 
 ## ミドルウェアの登録 {#registering-middleware}
 
-ミドルウェアは `Netron` ではなく、HTTP サーバーの `MiddlewarePipeline` に登録します。パイプラインは次の API を公開しています。
+ミドルウェアは `Netron` ではなく、HTTP サーバーの `MiddlewarePipeline`（`httpServer.globalPipeline`）に登録します。パイプラインは次のメソッドを公開しています。
 
 ```typescript
 pipeline.use(fn, config?, stage?);                    // global
@@ -59,25 +59,25 @@ pipeline.useForService('users@1.0.0', fn, config?);   // one service
 pipeline.useForMethod('users@1.0.0', 'findById', fn); // one method
 ```
 
-各登録では、オプションの `MiddlewareConfig`（`{ name, priority?, condition?, onError?, services?, methods? }`）と `MiddlewareStage` を指定します。実際には、HTTP サーバーは自身のデフォルト（リクエスト ID、トークン抽出、`NetronAuthMiddleware`）を接続し、アプリケーションのブートストラップコードがトランスポートを構築する箇所でカスタムミドルウェアを追加します。
+各登録では、オプションの `MiddlewareConfig`（`{ name, priority?, condition?, onError?, services?, methods? }`）と `MiddlewareStage` を受け取ります。実際には HTTP サーバーが独自のデフォルト（リクエスト ID、トークン抽出、`NetronAuthMiddleware`）を接続し、アプリのブートストラップコードがトランスポートを構築する箇所でカスタムミドルウェアを追加します。
 
 ## ステージと実行順序 {#stages-and-order}
 
-パイプラインは 5 つの **ステージ**（`MiddlewareStage`）で実行され、各ステージ内では `priority` の順にミドルウェアが並びます（値が小さいほど先に実行され、デフォルトは `100` です）。
+パイプラインは 5 つの**ステージ**（`MiddlewareStage`）で実行され、ステージ内では `priority`（値が小さいほど先に実行、デフォルトは `100`）の順にミドルウェアが並べられます。
 
 ```
 PRE_PROCESS → PRE_INVOKE → [dispatch] → POST_INVOKE → POST_PROCESS
                                                           ↘ ERROR (on throw)
 ```
 
-- **`PRE_PROCESS`** — 最も早い段階です。HTTP サーバーはここにリクエスト ID とトークン抽出を登録します。
-- **`PRE_INVOKE`** — メソッド実行前です。認証/認可（`NetronAuthMiddleware`）、レート制限、バリデーションはここに属します。
-- **`POST_INVOKE` / `POST_PROCESS`** — ディスパッチ後です。レスポンス整形、圧縮、ロギングを行います。
-- **`ERROR`** — ステージが例外をスローしたときに実行されます。
+- **`PRE_PROCESS`** — 最も早い段階です。HTTP サーバーはリクエスト ID とトークン抽出をここに登録します。
+- **`PRE_INVOKE`** — メソッドの実行前です。認証/認可（`NetronAuthMiddleware`）、レート制限、バリデーションがここに該当します。
+- **`POST_INVOKE` / `POST_PROCESS`** — ディスパッチ後です。レスポンスの整形、圧縮、ロギングを行います。
+- **`ERROR`** — いずれかのステージで例外がスローされたときに実行されます。
 
-低い `priority` を指定することで、コストの高いチェックの前に軽いチェック（重いパースの前にレート制限のルックアップなど）を配置できます。
+負荷の低いチェック（重いパース処理の前にレート制限のルックアップを行うなど）にはより低い `priority` を指定して、高コストな処理より先に実行されるようにしてください。
 
-## カスタムミドルウェア — 計測 {#a-custom-middleware--timing}
+## カスタムミドルウェア — タイミング計測 {#a-custom-middleware--timing}
 
 ```typescript
 import { type MiddlewareFunction, MiddlewareStage } from '@omnitron-dev/titan/netron/transport/http/middleware';
@@ -86,17 +86,19 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
   const t0 = performance.now();
   try {
     await next();
-    metrics.histogram('rpc.duration_ms', {
+    metrics.recordTyped('histogram', 'rpc_duration_ms', {
+      app:     'my-api',
       service: ctx.serviceName,
       method:  ctx.methodName,
       outcome: 'ok',
-    }).observe(performance.now() - t0);
+    }, performance.now() - t0);
   } catch (e) {
-    metrics.histogram('rpc.duration_ms', {
+    metrics.recordTyped('histogram', 'rpc_duration_ms', {
+      app:     'my-api',
       service: ctx.serviceName,
       method:  ctx.methodName,
       outcome: 'error',
-    }).observe(performance.now() - t0);
+    }, performance.now() - t0);
     throw e;
   }
 };
@@ -104,31 +106,35 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(timingMiddleware, { name: 'timing', priority: 5 }, MiddlewareStage.PRE_INVOKE);
 ```
 
-Titan は `NetronBuiltinMiddleware` および `HttpBuiltinMiddleware`（`@omnitron-dev/titan/netron/transport/http`）で既製のミドルウェアファクトリも提供しています。
+Titan はまた、`NetronBuiltinMiddleware` および `HttpBuiltinMiddleware`（`@omnitron-dev/titan/netron/transport/http`）に既製のミドルウェアファクトリを備えています。
 
 | 名前空間 | 既製のミドルウェアヘルパー |
 | --- | --- |
-| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware` |
+| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware`（および `*Middleware` エイリアス） |
 | `HttpBuiltinMiddleware` | `cors`, `compression`, `bodyParserMiddleware`, `securityHeadersMiddleware`, `requestIdMiddleware`, `requestLoggingMiddleware` |
 
-## デコレーターによるメソッドごとのポリシー {#per-method-policy-via-decorators}
+## デコレータによるメソッド単位のポリシー {#per-method-policy-via-decorators}
 
-メソッドデコレーター（`@Auth`、`@RateLimit`、`@Cache`）はミドルウェアクラス**ではありません**。メソッドに `reflect-metadata` を付与します（`decorators/core.ts` の `:805`、`:822` にある `Auth` デコレーターが `METHOD_AUTH` / `METHOD_RATE_LIMIT` / `METHOD_CACHE` を格納します）。認証ミドルウェア（および WS/TCP 上のインラインディスパッチパス）がそのメタデータを読み取り、ポリシーを適用します。
+`@omnitron-dev/titan/decorators` のメソッドデコレータ（`@Auth`、`@RateLimit`、`@Cache`）はミドルウェアクラス**ではありません**。メソッドに `reflect-metadata`（`METHOD_AUTH`、`METHOD_RATE_LIMIT`、`METHOD_CACHE`）を付与します。
+
+- **`@Auth`（および `@Public({ auth })`）** は、Netron の HTTP 認証ミドルウェアおよび WebSocket / TCP / Unix 上のインラインディスパッチパスによって自動的に適用されます。
+- **`@omnitron-dev/titan/decorators` の `@RateLimit` と `@Cache`** は、`v0.4.43` ではメタデータを付与するのみで、Netron ディスパッチャによって自動的に適用されるわけでは**ありません**。メソッド単位のレート制限には、[`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) の `@RateLimit` または `@Auth({ policies })` 内の `BuiltInPolicies.rateLimit` を使用してください。リスナー全体のリクエストバジェットには、トランスポートサーバーで `TransportRequestLimiter` / `options.rateLimit` を設定してください。
 
 ```typescript
+import { Public, Auth } from '@omnitron-dev/titan/decorators';
+import { RateLimit } from '@omnitron-dev/titan-ratelimit';
+
 @Public()
 @Auth({ roles: ['admin'], scopes: ['write:users'] })
-@RateLimit({ limit: 5, window: 60_000 })
+@RateLimit({ limit: 5, windowMs: 60_000 })
 async dangerousOp() { /* … */ }
 ```
 
-同じポリシーを `@Public` 自体にインラインで表現することもできます（`@Public({ auth: { roles: ['admin'] }, rateLimit: { limit: 5, window: 60_000 } })`）。独立したデコレーターは、関心事を視覚的に分離するためだけのものです。
+認可ポリシーは `@Public` 自体にインラインで記述することもできます（`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`）。
 
-いずれの方法でも、適用はパイプラインの認証/レート制限ステップの*内部*（または WS/TCP 上のインライン）で実行されます。メソッドごとに別のミドルウェアインスタンスが生成されるわけではありません。グローバルなステップが重い処理（トークン検証、ユーザー解決）を担い、デコレーターのメタデータが具体的なポリシーを提供します。
+## 特定のメソッドへのミドルウェアのスコープ限定 {#scoping-middleware-to-specific-methods}
 
-## 特定メソッドへのミドルウェア適用範囲の限定 {#scoping-middleware-to-specific-methods}
-
-`@Skip` デコレーターはありません。ミドルウェアを限定（または除外）するには、`MiddlewareConfig` の登録フィルターである `services` / `methods`（文字列リストまたは `RegExp`）および `condition` を使用します。
+`@Skip` デコレータはありません。ミドルウェアを限定（または除外）するには、`MiddlewareConfig` の登録フィルターである `services` / `methods`（文字列のリストまたは `RegExp`）および `condition` を使用します。
 
 ```typescript
 pipeline.use(authMiddleware, {
@@ -137,11 +143,11 @@ pipeline.use(authMiddleware, {
 });
 ```
 
-組み込みの認証ミドルウェア（`createAuthMiddleware` / `NetronAuthMiddleware`）も `skipServices` / `skipMethods` オプション（`AuthMiddlewareOptions`）を受け付けます。また、どのミドルウェアも `ctx.skipRemaining` を設定することでそのステージの残りをショートサーキットできます（`MiddlewarePipeline` の `ctx.skipRemaining` で処理されます）。
+組み込みの認証ミドルウェア（`createAuthMiddleware` / `NetronAuthMiddleware`）も `skipServices` / `skipMethods` オプション（`AuthMiddlewareOptions`）を受け付けます。また、どのミドルウェアも `ctx.skipRemaining` を設定することで同じステージの残りの処理を短絡できます（`MiddlewarePipeline` の `ctx.skipRemaining` によって尊重されます）。
 
 ## リクエストの変更 {#modifying-the-request}
 
-ミドルウェアは `next()` を呼び出す前に `ctx.input` を変更できます（たとえば入力の正規化や派生データの注入など）。
+ミドルウェアは `next()` を呼び出す前に `ctx.input` を変更できます。たとえば、入力の正規化や派生データの注入などを行えます。
 
 ```typescript
 const trim: MiddlewareFunction = async (ctx, next) => {
@@ -152,11 +158,11 @@ const trim: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-変更は必要最小限にとどめてください。内容に関するルールにはメソッドごとのバリデーションのほうが適しており、ミドルウェアでは横断的な変換（正規化、トリミング、標準形式への変換）を扱うべきです。
+変更は控えめに行ってください。内容のルールにはメソッド単位のバリデーションが適しており、ミドルウェアは横断的な変換（正規化、トリミング、正規形式への変換）を扱うべきです。
 
 ## レスポンスの変更 {#modifying-the-response}
 
-`next()` はディスパッチを実行して `ctx.result` に値を設定するため、その後に結果を変換できます。
+`next()` はディスパッチを実行して `ctx.result` に値を格納します。その後で変換を行います。
 
 ```typescript
 const stamp: MiddlewareFunction = async (ctx, next) => {
@@ -167,11 +173,11 @@ const stamp: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-レスポンスエンベロープの付与、バージョンの記録、機密情報のマスキングなどに便利です。
+レスポンスエンベロープ、バージョンの付与、機密情報のマスク（リダクション）などに便利です。
 
 ## エラーのインターセプト {#error-interception}
 
-ディスパッチエラーは `next()` からのスローとして表面化します（`ctx.error` にも設定されます）。一般的なパターンは次のとおりです。
+ディスパッチエラーは `next()` からのスローとして表面化します（また `ctx.error` にも設定されます）。一般的なパターンは次のとおりです。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -189,11 +195,11 @@ const mapErrors: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-エラーを握りつぶさないでください。ミドルウェアが抑制したエラーはサイレントフェイルとなり、クライアントには実質的な結果のない成功レスポンスが返されてしまいます。
+エラーの握りつぶしは避けてください。ミドルウェアが抑制したエラーはサイレント障害となり、クライアントは実質的な結果がないまま成功レスポンスを受け取ることになります。
 
 ## アンチパターン {#anti-patterns}
 
-- **`next()` を複数回呼び出す。** 結果は未定義になります。チェーン内の一部のミドルウェアが 2 回実行され、クライアントが 2 つのレスポンスや不正なレスポンスを受け取る可能性があります。
-- **条件に基づいて `next()` をスキップする。** メソッドをバイパスする場合は、必ず戻り値を生成する必要があります。バイパスはキャッシュミドルウェア（キャッシュ値を返す）に適したパターンであり、ガードの場合は代わりにエラーをスローしてください。
-- **時間のかかる非同期処理。** すべてのミドルウェアは呼び出し時間を延ばします。ミドルウェアは高速に保つか、`next()` が返った後に非同期で実行してください（非同期ロギングなど）。
-- **グローバル変数でミドルウェア間の状態を共有する。** `ctx.metadata` を使用してください。呼び出しごとに独立して分離されています。
+- **`next()` を複数回呼び出すこと。** 結果は未定義になります。チェーン内の一部のミドルウェアが 2 回実行され、クライアントが 2 つのレスポンスまたは不正な形式のレスポンスを受け取る可能性があります。
+- **条件に基づいて `next()` をスキップすること。** メソッドをバイパスする場合は、戻り値を生成する必要があります。バイパスはキャッシュミドルウェア（キャッシュされた値を返す）には適切なパターンですが、ガードには代わりにエラーをスローしてください。
+- **長時間実行される非同期処理。** すべてのミドルウェアは呼び出し時間を延長します。ミドルウェアは高速に保つ、または `next()` が返った後に非同期で実行してください（非同期ロギングなど）。
+- **グローバル変数を使用してミドルウェア間で状態を共有すること。** 代わりに `ctx.metadata` を使用してください。呼び出しごとに分離されています。

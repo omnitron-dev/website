@@ -3,18 +3,18 @@ sidebar_position: 2
 id: "es/titan/configuration/sources"
 slug: "/es/docs/titan/configuration/sources"
 title: "Fuentes de configuración"
-description: "Archivos, variables de entorno, argv, objetos y fuentes remotas: todas las formas de cargar configuración."
+description: "Archivos, variables de entorno, argv, objetos, origen remoto — todas las formas de cargar configuración."
 locale: "es"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
 # Fuentes de configuración {#configuration-sources}
 
-Una fuente produce un objeto de configuración parcial. Las múltiples fuentes se fusionan;
-la unión resultante es lo que ve tu aplicación.
+Una fuente produce un objeto de configuración parcial. Varias fuentes se fusionan;
+la unión es lo que ve tu aplicación.
 
-Las estructuras siguientes corresponden a la unión `ConfigSource` real de
+Las formas siguientes son la unión `ConfigSource` real de
 `@omnitron-dev/titan/module/config`:
 
 ```typescript
@@ -46,28 +46,28 @@ no se especifica `format`.
 
 > El tipo `format` acepta `'toml' | 'ini'`, pero el
 > `ConfigLoaderService` actual solo analiza `json`, `yaml`, `env` y
-> `properties`; pasar `toml`/`ini` lanza una excepción en tiempo de carga. Utiliza uno
-> de los formatos compatibles hasta que se incorpore el soporte en el cargador.
+> `properties` — pasar `toml`/`ini` lanza un error en tiempo de carga. Usa uno
+> de los formatos compatibles hasta que llegue el soporte del cargador.
 
-#### Qué tolera `optional` {#what-optional-forgives}
+#### Qué perdona `optional` {#what-optional-forgives}
 
 `optional: true` significa que el archivo puede estar AUSENTE. No significa que el archivo pueda
 ser INCORRECTO.
 
-Una ruta ausente devuelve `{}` y el arranque continúa, que es precisamente el propósito de la
-opción: un archivo `config/local.yaml` ignorado por git que la mayoría de las máquinas no tienen. Sin embargo,
-un archivo que EXISTE y no se puede utilizar —contenido imposible de analizar, un `format`
-no compatible, una ruta que no se puede leer— lanza una excepción, sea `optional` o no.
+Una ruta inexistente devuelve `{}` y el arranque continúa, que es el propósito de la
+opción — un archivo `config/local.yaml` ignorado por git que la mayoría de las máquinas no tienen. Pero
+un archivo que EXISTE y no puede usarse — contenido imposible de analizar, un
+`format` no compatible, una ruta que no se puede leer — lanza un error, sea `optional` o no.
 
-El límite se traza donde ya lo traza el cargador: la comprobación de existencia. Antes, un
-error tipográfico en un archivo YAML opcional se omitía con la misma facilidad que un archivo inexistente,
+La línea se traza donde el cargador ya la traza: la comprobación de existencia. Un
+error tipográfico en un archivo YAML opcional solía omitirse con la misma facilidad que uno ausente,
 por lo que la aplicación arrancaba con los valores predeterminados sin nada que indicara que el archivo que
-se le ordenó leer había sido ignorado. Ese es el fallo que `optional` menos puede
-permitirse, porque el operador que escribió el archivo cree que está surtiendo efecto.
+se le indicó leer había sido ignorado. Ese es el fallo que `optional` menos puede
+permitirse, porque el operador que escribió el archivo cree que está en vigor.
 
-Ambos casos se distinguen en el código —el cargador marca el error como `malformed`—
-en lugar de comparar el texto de un mensaje, por lo que este comportamiento no cambia aunque
-cambie la redacción.
+Ambos casos se distinguen en el código — el cargador marca el error como `malformed`
+— en lugar de coincidir con el texto de un mensaje, por lo que esto no cambia aunque cambie la
+redacción.
 
 ### Variables de entorno {#environment-variables}
 
@@ -92,7 +92,7 @@ se convierte en `database.url` cuando `separator: '__'`.
 }
 ```
 
-Lee las banderas de la línea de comandos.
+Lee las banderas de línea de comandos.
 
 ### Objeto en línea {#inline-object}
 
@@ -103,7 +103,7 @@ Lee las banderas de la línea de comandos.
 }
 ```
 
-Ten en cuenta que usa `data` (no `value`). Un objeto literal; útil para valores predeterminados
+Observa `data` (no `value`). Un objeto literal; útil para valores predeterminados
 que no justifican un archivo.
 
 ### HTTP remoto {#remote-http}
@@ -118,9 +118,10 @@ que no justifican un archivo.
 }
 ```
 
-Obtiene la configuración desde una URL. La reobtención periódica depende de la
-implementación; consulta el código fuente de `ConfigLoaderService` para conocer el
-comportamiento actual.
+Obtiene la configuración una vez por cada `load()` / `reload()` (**no** realiza sondeo
+periódico). `ConfigLoaderService.loadRemote()` usa por defecto `timeout: 5_000`
+ms y `retry: 3` intentos con retroceso exponencial de 200 ms–2 s + fluctuación en errores
+`5xx`, `408`, `429`, `AbortError` y errores de red transitorios.
 
 ## Orden de las fuentes {#source-ordering}
 
@@ -131,11 +132,11 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
-Las fuentes se fusionan en el orden indicado (fusión profunda — la posterior prevalece en cada
+Las fuentes se fusionan en el orden indicado (fusión profunda — la última prevalece por
 clave hoja):
 
 ```typescript
@@ -146,8 +147,8 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-También puedes asignar un campo `priority` explícito en `IConfigSource` base
-cuando el orden natural resulte incómodo.
+También puedes asignar un valor explícito de `priority` en la base `IConfigSource`
+cuando el orden natural resulta incómodo.
 
 ## Disposición convencional de fuentes {#conventional-source-layout}
 
@@ -164,29 +165,28 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — registrado en git, valores predeterminados sensatos.
-- `local.yaml` — ignorado por git, sobrescrituras del desarrollador.
+- `default.yaml` — guardado en git, valores predeterminados sensatos.
+- `local.yaml` — ignorado por git, anulaciones del desarrollador.
 - Variables de entorno `APP_*` — secretos de producción, parámetros dinámicos de infraestructura.
 
 Los archivos específicos de entorno (`production.yaml`, etc.) pueden cargarse
-añadiendo una fuente adicional cuya propiedad `path` se calcula al iniciar a partir de
-la detección de entorno de tu aplicación.
+añadiendo una fuente adicional cuyo `path` se calcula al iniciar a partir de la
+detección de entorno de tu aplicación.
 
 ## Fuentes personalizadas {#custom-sources}
 
 Proporciona tu propio cargador extendiendo `ConfigLoaderService` o
-implementando `IConfigSource` junto con un adaptador de registro. La interfaz de fuente
-y el cargador se encuentran en
-`@omnitron-dev/titan/module/config/config-loader.service.ts`.
+implementando `IConfigSource` más un adaptador de registro. Ambos se exportan desde
+`@omnitron-dev/titan/module/config`.
 
 ## Antipatrones {#anti-patterns}
 
 - **Secretos en archivos confirmados en git.** `config/default.yaml`
-  no debe contener secretos de producción. Utiliza variables de entorno o un gestor de
+  no debe contener secretos de producción. Usa variables de entorno o un gestor de
   secretos.
-- **Rutas de configuración dinámicas provenientes de entradas del usuario.** Constituye una vulnerabilidad de
-  inyección de configuración. Usa únicamente rutas estáticas o valores de fuentes
-  de confianza.
-- **Configuración monolítica grande.** Un archivo `default.yaml` de 500 líneas es difícil de
-  comprender. Divídelo en archivos por dominio y cárgalos
+- **Rutas de configuración dinámicas desde la entrada del usuario.** Es una vulnerabilidad
+  de inyección de configuración. Usa solo rutas estáticas o valores de fuentes
+  confiables.
+- **Configuración monolítica grande.** Un `default.yaml` de 500 líneas es difícil de
+  razonar. Divídelo en archivos por dominio y cárgalos
   individualmente.

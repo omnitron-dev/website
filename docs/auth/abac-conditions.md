@@ -80,7 +80,11 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
     if (!stepUpAt) return { allowed: false, reason: 'No step-up MFA in session' };
     const ageMs = Date.now() - stepUpAt;
     if (ageMs > maxAgeSeconds * 1000) {
-      return { allowed: false, reason: `Step-up MFA expired (${Math.floor(ageMs / 1000)}s ago)` };
+      return {
+        allowed: false,
+        reason: 'Step-up MFA required',
+        metadata: { ageSeconds: Math.floor(ageMs / 1000) },
+      };
     }
     return { allowed: true };
   },
@@ -132,11 +136,13 @@ allows.
 
 ## Failure semantics {#failure-semantics}
 
-`PolicyDecision.reason` is captured into the audit-log alongside
-the `false` decision so the operator sees which gate denied and
-why. Surface the reason to admins via the same audit-log UI
-(see [Audit trail](./audit-trail.md)); never echo it back to
-the caller — it's an information leak.
+`enforceMethodAuthorization` constructs a `TitanError` (`ErrorCode.FORBIDDEN`)
+whose `message` is `PolicyDecision.reason || 'Access denied by policy'`, and
+the HTTP transport serializes that message directly into the HTTP `403` JSON
+response. Keep `PolicyDecision.reason` generic and safe for callers — never put
+internal diagnostics, timestamps, secret thresholds or account state in
+`reason`. Put operator-only detail in `PolicyDecision.metadata` and your
+audit log (see [Audit trail](./audit-trail.md)).
 
 ## Per-call configuration {#per-call-configuration}
 

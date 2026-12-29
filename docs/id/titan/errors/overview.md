@@ -3,26 +3,26 @@ sidebar_position: 1
 id: "id/titan/errors/overview"
 slug: "/id/docs/titan/errors/overview"
 title: "Kesalahan"
-description: "Sistem error bertipe yang dibangun di atas TitanError, kode status HTTP, dan factory berbasis ErrorCode."
+description: "Sistem kesalahan bertipe yang dibangun di atas TitanError, kode status HTTP, dan factory berbasis ErrorCode."
 locale: "id"
 canonicalId: "titan/errors/overview"
-canonicalSha256: "419fef0b16e1975e"
+canonicalSha256: "4232f2fd219eb592"
 ---
 
 # Kesalahan {#errors}
 
-Error di Titan adalah **nilai** — instance dari `TitanError` (atau salah satu
-subkelas spesifiknya) yang membawa kode, status bergaya HTTP,
-pesan, dan objek `details` terstruktur. Nilai-nilai ini diserialisasi
-melalui Netron dengan tetap mempertahankan identitasnya.
+Kesalahan di Titan adalah **nilai** — instance dari `TitanError` (atau salah satu
+subkelasnya yang lebih spesifik) yang membawa kode, status bergaya HTTP,
+pesan, dan objek `details` terstruktur. Kesalahan ini diserialisasi melalui
+Netron dengan tetap mempertahankan identitasnya.
 
-Halaman ini merupakan titik masuk utama. Detail selengkapnya tersedia di:
+Halaman ini adalah titik masuknya. Detail selengkapnya tersedia di:
 
-- [Hierarki](./hierarchy.md) — setiap kelas error.
+- [Hierarki](./hierarchy.md) — setiap kelas kesalahan.
 - [Factory](./factories.md) — namespace `Errors`, `NetronErrors`,
   `HttpErrors`, `AuthErrors`.
-- [Klasifikasi](./classification.md) — pengelompokan error untuk
-  telemetri dan ketahanan (resilience).
+- [Klasifikasi](./classification.md) — pengelompokan kesalahan untuk
+  telemetri dan ketahanan sistem.
 
 ## Kelas dasar — `TitanError` {#the-base-class--titanerror}
 
@@ -45,9 +45,9 @@ class TitanError extends Error {
 
 Tiga alasan mengapa kelas ini mewarisi `Error` bawaan:
 
-- `instanceof Error` membuat perkakas pihak ketiga tetap bekerja dengan baik.
+- `instanceof Error` memastikan perkakas pihak ketiga tetap bekerja dengan baik.
 - Properti `stack` tetap dipertahankan.
-- Async stack trace di Node modern terlampir secara alami.
+- Stack trace asinkron di Node modern terpasang secara alami.
 
 Dibuat secara langsung jika tidak ada factory yang sesuai:
 
@@ -63,13 +63,13 @@ throw new TitanError({
 
 ## `ErrorCode` — kosakata universal {#errorcode--the-universal-vocabulary}
 
-`ErrorCode` adalah enum yang digunakan framework untuk mengklasifikasikan error. Setiap
+`ErrorCode` adalah enum yang digunakan framework untuk mengklasifikasikan kesalahan. Setiap
 kode dipetakan ke:
 
 - Status HTTP (400, 401, 404, 422, 429, 500, 503, …).
-- `ErrorCategory` (error klien vs error server vs transien).
+- `ErrorCategory` (kesalahan klien vs kesalahan server vs sementara).
 - Pesan bawaan.
-- Petunjuk kebijakan coba ulang (retry policy).
+- Petunjuk kebijakan percobaan ulang (retry).
 
 ```typescript
 import { ErrorCode } from '@omnitron-dev/titan/errors';
@@ -86,9 +86,9 @@ ErrorCode.SERVICE_UNAVAILABLE  // 503
 // …more
 ```
 
-## Melempar error yang tepat {#throwing-the-right-error}
+## Melempar kesalahan yang tepat {#throwing-the-right-error}
 
-Cara idiomatis untuk melempar error adalah melalui namespace `Errors` —
+Cara idiomatis untuk melempar kesalahan adalah melalui namespace `Errors` —
 metode factory singkat yang menghasilkan `TitanError` dengan tipe yang tepat:
 
 ```typescript
@@ -112,40 +112,41 @@ async create(input: CreateInput) {
 
 Namespace `Errors` memiliki metode untuk setiap kasus umum:
 
-| Factory                               | Status | Kode                  |
-| ------------------------------------- | ------ | --------------------- |
-| `Errors.badRequest(msg, …)`           | 400    | `BAD_REQUEST`         |
-| `Errors.unauthorized(...)`            | 401    | `UNAUTHORIZED`        |
-| `Errors.forbidden(...)`               | 403    | `FORBIDDEN`           |
-| `Errors.notFound(resource, id?)`      | 404    | `NOT_FOUND`           |
-| `Errors.conflict(msg, …)`             | 409    | `CONFLICT`            |
-| `Errors.alreadyExists(resource, id?)` | 409    | `CONFLICT`            |
-| `Errors.validation(fields, opts?)`    | 422    | `VALIDATION_ERROR`    |
-| `Errors.tooManyRequests(retryAfter?)` | 429    | `TOO_MANY_REQUESTS`   |
-| `Errors.internal(msg, ...)`           | 500    | `INTERNAL_ERROR`      |
-| `Errors.unavailable(...)`             | 503    | `SERVICE_UNAVAILABLE` |
+| Factory                      | Status | Kode                  |
+| ---------------------------- | ------ | --------------------- |
+| `Errors.badRequest(msg, …)`  | 400    | `BAD_REQUEST`         |
+| `Errors.unauthorized(...)`   | 401    | `UNAUTHORIZED`        |
+| `Errors.forbidden(...)`      | 403    | `FORBIDDEN`           |
+| `Errors.notFound(resource, id?)` | 404 | `NOT_FOUND`          |
+| `Errors.conflict(msg, …)`    | 409    | `CONFLICT`            |
+| `Errors.alreadyExists(resource, id?)` | 409 | `CONFLICT`       |
+| `Errors.validation(fields, opts?)` | 422 | `VALIDATION_ERROR`  |
+| `Errors.tooManyRequests(retryAfter?)` | 429 | `TOO_MANY_REQUESTS` |
+| `Errors.internal(msg, ...)`  | 500    | `INTERNAL_ERROR`      |
+| `Errors.unavailable(...)`    | 503    | `SERVICE_UNAVAILABLE` |
 
 Namespace lainnya:
 
-- **`NetronErrors`** — spesifik transport (`serviceNotFound`,
+- **`NetronErrors`** — khusus transport (`serviceNotFound`,
   `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
-- **`HttpErrors`** — digunakan saat Anda menginginkan subkelas `HttpError`
+- **`HttpErrors`** — ketika Anda menginginkan subkelas `HttpError`
   secara spesifik.
-- **`AuthErrors`** — untuk subkelas `AuthError` / `PermissionError` /
-  `RateLimitError`.
+- **`AuthErrors`** — untuk subkelas `AuthError` dan `PermissionError`
+  (gunakan `Errors.tooManyRequests` / `HttpErrors.tooManyRequests` untuk
+  `RateLimitError`).
 
 Lihat [Factory](./factories.md) untuk daftar lengkapnya.
 
 ## Kode status HTTP bersifat universal {#the-http-status-code-is-universal}
 
 Kode status adalah jembatan antara setiap transport dan setiap
-framework. Bahkan jika Anda melayani permintaan melalui WebSocket, error Anda tetap
-membawa kode status bergaya HTTP sehingga klien (atau middleware mana pun) dapat
-melakukan routing berdasarkan kode tersebut.
+framework. Bahkan jika Anda melayani permintaan melalui WebSocket, kesalahan Anda tetap membawa
+kode status bergaya HTTP sehingga klien (atau middleware apa pun) dapat melakukan perutean
+berdasarkan kode tersebut.
 
 ## Di sisi klien {#on-the-client}
 
-Netron mempertahankan kode error, status, dan detail saat melintasi
+Netron mempertahankan kode kesalahan, status, dan detailnya di seluruh
 jaringan. Klien menerima `TitanError` (atau subkelas yang sesuai) dengan
 payload yang sama:
 
@@ -161,54 +162,62 @@ try {
 }
 ```
 
-Untuk pembedaan berbasis kelas, periksa terhadap kelas error yang
-lebih spesifik (`HttpError`, `AuthError`, `PermissionError`,
+Untuk pembedaan berbasis kelas, periksa terhadap kelas kesalahan
+yang lebih spesifik (`HttpError`, `AuthError`, `PermissionError`,
 `RateLimitError`, `AggregateError`, `DomainError`) — lihat
 [Hierarki](./hierarchy.md).
 
-## Error internal vs error domain {#internal-vs-domain-errors}
+## Kesalahan internal vs kesalahan domain {#internal-vs-domain-errors}
 
 Dua kategori yang dibedakan oleh framework:
 
-- **Error domain** — instance dari `TitanError` (atau subkelasnya)
+- **Kesalahan domain** — instance dari `TitanError` (atau subkelasnya)
   yang dilempar dari logika bisnis Anda. Terlihat oleh klien. Klien
-  menerima error bertipe dengan kode, status, dan detail yang utuh.
-- **Error internal** — instance `Error` bawaan yang lolos keluar dari
-  kode layanan Anda. Framework membungkusnya sebagai
-  `INTERNAL_ERROR` (status 500), mencatat error asli beserta stack
-  lengkapnya ke log, dan mengirimkan pesan generik ke klien. Klien
-  tidak pernah melihat stack trace atau nama kelas internal Anda.
+  menerima kesalahan bertipe dengan kode, status, dan detail yang utuh.
+- **Kesalahan bawaan / pihak ketiga** — dikonversi melalui `toTitanError(error)`:
+  - Kesalahan validasi Zod menjadi `400 BAD_REQUEST` dengan `issues` terstruktur.
+  - PostgreSQL `SQLSTATE` `22xxx` menjadi `400` dan `23xxx` menjadi `409`
+    (dengan pesan yang disamarkan agar aman bagi klien).
+  - Kesalahan yang membawa `.status` / `.statusCode` mempertahankan status HTTP dan
+    pesannya.
+  - Kesalahan pemrograman (`TypeError`, `RangeError`, `ReferenceError`,
+    `SyntaxError`), kesalahan sistem (`errno` / `syscall` / `ERR_*`), dan kesalahan
+    basis data lainnya disamarkan sebagai respons `500 INTERNAL_ERROR` generik sehingga
+    detail internal dan stack trace tidak pernah bocor.
+  - `new Error('...')` biasa tanpa penanda tersebut menjadi `500 INTERNAL_ERROR`
+    dengan tetap mempertahankan pesannya (jadi jangan pernah menyisipkan rahasia atau path
+    internal ke dalam pesan `Error` biasa).
 
-**Selalu lempar `TitanError` (melalui factory) untuk kegagalan yang perlu
-terlihat oleh klien.** `throw new Error('user not found')` biasa akan menjadi status
-500 bagi pemanggil, tanpa struktur yang dapat mereka tindak lanjuti.
+**Selalu lempar `TitanError` (melalui factory) untuk kegagalan yang terlihat oleh
+klien.** `throw new Error('user not found')` biasa menjadi 500
+bagi pemanggil, tanpa struktur yang dapat mereka tindak lanjuti.
 
-## Error di lifecycle hook {#errors-in-lifecycle-hooks}
+## Kesalahan dalam lifecycle hook {#errors-in-lifecycle-hooks}
 
-Lifecycle hook yang melempar error akan membatalkan fase yang bersangkutan. Error
-tersebut dicatat ke log dengan nama provider yang gagal dan dilempar ulang dari
-`Application.start()` (untuk `onInit` / `onStart`) atau dicatat ke log dan
-diisolasi (untuk `onStop` / `onDestroy`).
+Lifecycle hook yang melempar kesalahan akan membatalkan fase yang bersangkutan. Kesalahan
+tersebut dicatat bersama nama provider atau modul yang gagal lalu dilempar ulang dari
+`Application.start()` (untuk `onInit` provider atau `onStart` modul / aplikasi) atau
+dicatat dan diisolasi (untuk `onStop` modul / aplikasi atau `onDestroy` provider).
 
-Untuk kondisi yang dapat dicoba ulang di `onStart`, gunakan helper `computeBackoff`
-di `@omnitron-dev/titan/utils` dengan loop coba ulang Anda sendiri. Jangan
-biarkan kegagalan transien menghentikan seluruh proses boot.
+Untuk kondisi yang dapat dicoba ulang di `onStart` modul (atau `app.onStart`), gunakan
+helper `computeBackoff` di `@omnitron-dev/titan/utils` dengan loop percobaan ulang
+Anda sendiri. Jangan biarkan kegagalan sementara membuat seluruh proses boot gagal.
 
 ## Fungsi helper {#helper-functions}
 
 - `createError(options)` — membangun `TitanError` dari
   `{ code, message, details, ... }`.
-- `isErrorCode(error, code)` — pemeriksaan penyempitan tipe (type-narrow) untuk
-  kode tertentu.
-- `ensureError(value)` — mengonversi nilai apa pun yang dilempar menjadi
-  `TitanError`. Berguna untuk adapter yang menangkap nilai yang tidak diketahui.
-- `toTitanError(error)` — mengonversi `Error` bawaan (atau kelas
-  error lainnya) menjadi `TitanError`.
+- `isErrorCode(error, code)` — mengembalikan `boolean` biasa yang memeriksa apakah
+  `error` membawa `code` (tidak menyempitkan tipe `error` sebagai type guard TypeScript).
+- `ensureError(value)` — memaksa nilai apa pun yang dilempar menjadi
+  `TitanError`. Berguna untuk adaptor yang menangkap nilai yang tidak diketahui.
+- `toTitanError(error)` — mengonversi `Error` bawaan (atau kelas kesalahan
+  lainnya) menjadi `TitanError`.
 - `assert(condition, errorOrMessage)` — melempar `TitanError` jika
-  kondisi bernilai falsy. Menyempitkan tipe nilainya.
+  kondisinya bernilai falsy. Menyempitkan tipe nilainya.
 
-Untuk pelaporan error operasional yang terstruktur dan kredensialnya disamarkan di luar
-respons RPC, `@omnitron-dev/titan/diagnostics` mengekspor `describeError`,
-`redactDiagnosticText`, dan `sanitizeDiagnostic` bersama kontrak
+Untuk pelaporan kesalahan operasional yang terstruktur dan tersamarkan kredensialnya di luar respons
+RPC, `@omnitron-dev/titan/diagnostics` mengekspor `describeError`,
+`redactDiagnosticText` dan `sanitizeDiagnostic` bersama kontrak
 `DiagnosticEvent` / `DiagnosticSink`. Lihat
 [Diagnostik operasional](../../omnitron/diagnostics.md#one-transport-independent-contract).

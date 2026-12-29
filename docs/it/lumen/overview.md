@@ -5,24 +5,24 @@ title: "Panoramica di Lumen"
 description: "Crea un sito di documentazione statico con Lumen e scegli i pacchetti necessari per la tua pubblicazione."
 locale: "it"
 canonicalId: "lumen/overview"
-canonicalSha256: "ed3d95d6f8827c51"
+canonicalSha256: "7ab9cb53ee60c56d"
 ---
 
 # Lumen {#lumen}
 
-Lumen è il compilatore di documenti e sistema di pubblicazione di Omnitron. Trasforma un corpus di documenti Markdown e PDX in HTML statico, un indice di ricerca locale, mirror Markdown ed esportazioni leggibili dagli agenti. Un albero di documenti tipizzato e un grafo del corpus collegano questi output a route, intestazioni, riferimenti e metadati di accesso.
+Lumen è il compilatore di documenti e il sistema di pubblicazione di Omnitron. Trasforma un corpus di documenti Markdown e PDX in HTML statico, un indice di ricerca locale, mirror Markdown ed esportazioni leggibili dagli agenti. Un albero di documenti tipizzato e un grafo del corpus collegano tali output a route, intestazioni, riferimenti e metadati di accesso.
 
-Usalo per un sito di documentazione di prodotto, una knowledge base ingegneristica o una pubblicazione tecnica che richiede sia pagine leggibili sia riutilizzo strutturato. Le React island aggiungono esempi interattivi dove sono utili. Questo sito web segue questo approccio con i componenti Prism; un documento ordinario rimane leggibile prima ancora che i suoi controlli interattivi vengano caricati.
+Usalo per un sito di documentazione di prodotto, una knowledge base ingegneristica o una pubblicazione tecnica che richieda sia pagine leggibili sia riutilizzo strutturato. Le isole React aggiungono esempi interattivi dove sono utili. Questo sito web utilizza questo approccio con i componenti Prism; un documento ordinario rimane leggibile prima del caricamento dei suoi controlli interattivi.
 
-## Parti dalla domanda a cui devi rispondere {#start-with-the-question-you-need-to-answer}
+## Inizia dalla domanda a cui devi rispondere {#start-with-the-question-you-need-to-answer}
 
 | Domanda | Approfondisci |
 | --- | --- |
 | Cosa succede tra un file sorgente e il browser? | [Architettura](./architecture.md) segue parsing, verifiche, proiezione, rendering e attivazione |
-| Quali parti sono pronte e quali richiedono lavoro applicativo? | [Casi d'uso](./use-cases.md) separa la pubblicazione statica dai servizi autenticati |
+| Quali parti sono pronte e quali richiedono sviluppo applicativo? | [Casi d'uso](./use-cases.md) separa la pubblicazione statica dai servizi autenticati |
 | Come si confronta con altri strumenti di documentazione? | [Confronto tecnico](./comparison.md) esamina rendering, authoring, ricerca e costi operativi |
-| Con cosa posso effettivamente interagire? | [Showcase](./showcase.md) contiene esempi funzionanti e ne spiega i confini di esecuzione |
-| Come si scrive una pagina? | [Authoring](./authoring.md) copre direttive, esempi tipizzati, matematica e playground |
+| Con cosa posso interagire concretamente? | [Vetrina](./showcase.md) contiene esempi funzionanti e ne spiega i confini di esecuzione |
+| Come si scrive una pagina? | [Authoring](./authoring.md) tratta direttive, esempi tipizzati, matematica e playground |
 
 ## Scegli il confine {#choose-the-boundary}
 
@@ -30,25 +30,27 @@ Usalo per un sito di documentazione di prodotto, una knowledge base ingegneristi
 | --- | --- |
 | `@omnitron-dev/lumen-ast` | Parsing Markdown/PDX, nodi tipizzati, trasformazioni HTML/Markdown/Typst, evidenziazione della sintassi, supporto per matematica e diagrammi |
 | `@omnitron-dev/lumen` | Grafo del corpus, gate di verifica, generazione statica e CLI |
-| `@omnitron-dev/lumen-ui` | Layout della documentazione, UI di ricerca locale e un contesto React condiviso per island attivate selettivamente |
-| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Servizi documentali esposti tramite Netron in un'applicazione Titan, proiezione degli accessi, modifica con gestione delle revisioni e un adapter HTTP MCP |
+| `@omnitron-dev/lumen-ui` | Layout di documentazione, interfaccia di ricerca locale e un contesto React condiviso per isole attivate selettivamente |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Servizi documentali esposti tramite Netron in un'applicazione Titan, proiezione degli accessi, modifica consapevole delle revisioni e un adattatore MCP HTTP |
 | `@omnitron-dev/lumen-migrate` | Conversione di contenuti Docusaurus e confronto di route e ancore |
 
-Prism fornisce il sistema di componenti React, i design token e i controlli per ricerca e documenti; Lumen fornisce il ciclo di vita del documento e della pubblicazione. I loro ruoli sono complementari.
+Prism fornisce il sistema di componenti React, i design token e i controlli per ricerca e documenti; Lumen fornisce il ciclo di vita dei documenti e della pubblicazione. I loro ruoli sono complementari.
 
 Una build statica non richiede alcun server Titan. Aggiungi Titan-Lumen solo quando l'applicazione necessita di servizi documentali autenticati. Un artefatto statico pubblico è leggibile da chiunque ne riceva i file; le build con accesso privilegiato richiedono un corrispondente confine di hosting.
 
 ## Crea un sito di documentazione {#build-a-document-site}
 
-Inizia con un documento e un file di configurazione. La directory dei sorgenti determina le route dei documenti. Con le regole di routing predefinite, `docs/intro.md` diventa `/docs/intro`.
+Inizia con un documento e un file di configurazione. La directory sorgente determina le route dei documenti. Con le regole di routing predefinite, `docs/intro.md` diventa `/docs/intro`.
 
-:::filetree{title="Manuale di ingegneria"}
+:::filetree{title="Manuale tecnico"}
 - `docs/` — sorgenti dei documenti pubblici
   - `intro.md` — prima pagina
-- `lumen.config.ts` — configurazione della build
+- `lumen.config.ts` — configurazione di build
 :::
 
-Imposta esplicitamente le directory di input e output (`defineLumenConfig` imposta i valori predefiniti di `outDir` su `'dist'`, `url` su `'http://localhost:3000'`, `baseUrl` su `'/'`, `trailingSlash` su `false` e `theme.defaultMode` su `'dark'`):
+Imposta esplicitamente le directory di input e output (`defineLumenConfig` imposta per impostazione predefinita
+`outDir` su `'dist'`, `url` su `'http://localhost:3000'`, `baseUrl` su `'/'`,
+`trailingSlash` su `false` e `theme.defaultMode` su `'dark'`):
 
 ```typescript
 import { defineLumenConfig } from '@omnitron-dev/lumen';
@@ -74,22 +76,22 @@ lumen mcp   --stdio [--root <dir>]
 
 Opzioni principali di `lumen.config.ts` (`LumenUserConfigSchema`): `title`, `tagline`,
 `url`, `baseUrl`, `trailingSlash`, `srcDir`, `outDir`, `pagesDir`, `publicDir`,
-`clientEntry`, `documentIndex`, `islands`, `examples` (`sources`, `language`,
+`onBrokenLinks`, `onBrokenAnchors`, `clientEntry`, `documentIndex`, `islands`, `examples` (`sources`, `language`,
 `labels`), `stylesheets`, `sidebars` (`doc`/`link`/`category` con `collapsed`/
 `href`), `katexMacros`, `locales`, `defaultLocale`, `theme` (`defaultMode`,
 `layout`), `gates`, `renderConcurrency`, `externalSsrStyles`,
 `singleClientStylesheet`, `compactCodeLines`, `cacheSsrThemes` e
 `pdf: { paperSections }`.
 
-`build` rifiuta le route non valide e i link interni interrotti prima di pubblicare l'output. `serve` mostra l'anteprima della build esistente; non avvia un backend né distribuisce il sito. `dev` ricostruisce i contenuti monitorati e ricarica l'anteprima locale. Riavvialo dopo aver modificato la configurazione della build.
+`build` rifiuta le route non valide e i link interni interrotti prima di pubblicare il proprio output. `serve` mostra in anteprima la build esistente; non avvia un backend né effettua il deploy del sito. `dev` ricostruisce i contenuti monitorati e ricarica l'anteprima locale. Riavvialo dopo aver modificato la configurazione di build.
 
 ## Leggi e riutilizza il corpus {#read-and-reuse-the-corpus}
 
-Ogni documento pubblico dispone di un mirror Markdown. [Questa pagina in formato Markdown](/it/docs/lumen/overview.md), l'[indice per gli agenti](https://omnitron.dev/llms.txt) e il [corpus pubblico completo](https://omnitron.dev/llms-full.txt) vengono generati dalla stessa proiezione pubblica del sito.
+Ogni documento pubblico ha un mirror Markdown. [Questa pagina in Markdown](/it/docs/lumen/overview.md), l'[indice per agenti](https://omnitron.dev/llms.txt) e il [corpus pubblico completo](https://omnitron.dev/llms-full.txt) vengono prodotti dalla stessa proiezione pubblica del sito.
 
-Apri il mirror Markdown accanto alla pagina HTML e confronta le intestazioni. L'indice per gli agenti rimanda ai singoli documenti. Il corpus completo li combina per i client che necessitano di un unico download.
+Apri il mirror Markdown accanto alla pagina HTML e confronta le intestazioni. L'indice per agenti collega ai singoli documenti. Il corpus completo li combina per i client che necessitano di un unico download.
 
-Il pubblico statico predefinito è anonimo. I documenti e le sezioni con accesso ristretto vengono esclusi tramite proiezione prima che vengano prodotti HTML, indice di ricerca o esportazioni per gli agenti. Non inserire segreti nei contenuti pubblici o nelle prop client.
+Il pubblico statico predefinito è anonimo. I documenti e le sezioni con accesso ristretto vengono esclusi dalla proiezione prima che vengano prodotti HTML, ricerca o esportazioni per agenti. Non inserire segreti nei contenuti pubblici o nelle prop client.
 
 ## Accesso MCP locale {#local-mcp-access}
 
@@ -99,24 +101,24 @@ lumen mcp --stdio --root .
 
 L'SDK MCP ufficiale espone `search_corpus`, `get_document` e
 `lumen_inspect_ast`. I percorsi delle risorse sono relativi al corpus, ad esempio
-`lumen://corpus/docs/intro.md`. L'endpoint locale espone esclusivamente la proiezione
-anonima: i documenti e le sezioni con accesso ristretto sono assenti dalla ricerca,
+`lumen://corpus/docs/intro.md`. L'endpoint locale espone esclusivamente la
+proiezione anonima: i documenti e le sezioni con accesso ristretto sono assenti dalla ricerca,
 dalle risorse e dall'output AST. All'avvio rifiuta corpus mancanti o non validi.
 
-Il processo che avvia il server detiene questo confine di fiducia locale. I ruoli forniti dal chiamante
-non concedono l'accesso. Usa l'adapter di Titan-Lumen per chiamate live autenticate tramite
-Netron. Entrambi gli adapter condividono l'entry point isolato solo Node `@omnitron-dev/lumen-ast/mcp`
+Il processo che avvia il server detiene questo confine di fiducia locale. I ruoli forniti dal chiamante non
+concedono alcun accesso. Usa l'adattatore di Titan-Lumen per chiamate live autenticate tramite
+Netron. Entrambi gli adattatori condividono l'entry point isolato solo Node `@omnitron-dev/lumen-ast/mcp`
 (`createLumenMcpServer`, `registerLumenMcp`,
 `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult`); la root AST
-e l'entry point per il browser non importano l'SDK server. La diagnostica viene inviata su stderr
-e il trasporto chiude un input che supera il limite di buffer di 1 MiB ancora prima
+e l'entry point del browser non importano l'SDK server. La diagnostica viene inviata su stderr
+e il trasporto chiude un input che supera il limite di buffer di 1 MiB anche prima
 che arrivi un carattere di nuova riga.
 
-`createLumenMcpServer(corpus, identity)` costruisce un'istanza standalone di `McpServer`
-con un limite globale del server `maxToolInputElements: 128`. Quando un'applicazione
-possiede già un `McpServer` (con i propri tool, risorse e `maxToolInputElements`
-dell'host), chiama `registerLumenMcp(server, corpus)` **prima** di
-`server.connect(transport)` (chiamarlo dopo la connessione solleva un'eccezione):
+`createLumenMcpServer(corpus, identity)` costruisce un `McpServer` autonomo
+con un limite a livello di server `maxToolInputElements: 128`. Quando un'applicazione
+possiede già un `McpServer` (con i propri strumenti, risorse e il limite
+`maxToolInputElements` dell'host), chiama `registerLumenMcp(server, corpus)` **prima**
+di `server.connect(transport)` (chiamarlo dopo la connessione solleva un'eccezione):
 
 ```typescript
 import { registerLumenMcp, type LumenMcpCorpus } from '@omnitron-dev/lumen-ast/mcp';
@@ -129,26 +131,26 @@ export function attachCorpusTools(
 }
 ```
 
-Ogni tool di Lumen (`search_corpus`, `get_document`, `lumen_inspect_ast`) applica
-il proprio limite ricorsivo di 128 elementi sugli argomenti prima della validazione Zod strict,
-preservando esattamente lo JSON Schema di `tools/list` (un valore `maxToolInputElements`
-inferiore dell'host ha comunque priorità; i limiti in byte del trasporto vengono configurati
-separatamente). `registerLumenMcp` riserva i nomi dei tool `search_corpus`,
+Ogni strumento Lumen (`search_corpus`, `get_document`, `lumen_inspect_ast`) applica
+il proprio limite ricorsivo di 128 elementi sugli argomenti prima della validazione Zod rigorosa,
+preservando l'esatto JSON Schema di `tools/list` (un valore `maxToolInputElements`
+inferiore impostato dall'host si applica comunque per primo; i limiti in byte del trasporto sono configurati
+separatamente). `registerLumenMcp` riserva i nomi di strumento `search_corpus`,
 `get_document` e `lumen_inspect_ast`, il template di risorsa `'corpus'` e il
-prefisso URI `lumen://corpus/`. In caso di conflitto di nomi (inclusa la registrazione di un
-secondo corpus sullo stesso server), annulla tutte le voci aggiunte durante quella
-chiamata e lascia invariati le capability e gli handler precedenti del server. L'applicazione host
-rimane responsabile dell'autenticazione, della configurazione del trasporto, dello shutdown
-e della fornitura di una proiezione autorizzata del corpus per ciascun server.
+prefisso URI `lumen://corpus/`. In caso di qualsiasi conflitto di nomi (inclusa la registrazione di un
+secondo corpus sullo stesso server), annulla ogni voce aggiunta durante tale
+chiamata e lascia inalterati i gestori e le capacità precedenti del server. L'applicazione
+host rimane responsabile dell'autenticazione, della configurazione del trasporto, dello spegnimento
+e della fornitura di una proiezione del corpus autorizzata per server.
 
-## API programmatiche del corpus e di build {#programmatic-corpus-and-build-api}
+## API programmatica per corpus e build {#programmatic-corpus-and-build-api}
 
-I siti e gli strumenti che integrano direttamente Lumen possono invocare programmaticamente il grafo del corpus,
+I siti e gli strumenti che integrano direttamente Lumen possono invocarne in modo programmatico il grafo del corpus,
 i gate di verifica, il builder statico e il runner CLI:
 
-| Entry point | Export principali |
+| Entry point | Esportazioni principali |
 | --- | --- |
-| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `AssetManifestSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
+| `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `resolveConfigFile`, `expandEnvVariables`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `escapeHtml`, `extractAstPlainText`, `extractFirstParagraphSummary`, `isAccessAllowedForRoles`, `isDocumentAllowed`, `AssetManifestSchema`, `AssetManifestEntrySchema`, `LumenThemeConfigSchema`, `LumenPdfConfigSchema`, `LumenLocalesConfigSchema`, `LumenSidebarItemSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateSearchIndex`, `tokenizeMultilingual`, `generateAssetManifest`, `runLumenMcpServer` |
 | `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
 | `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `registerLumenMcp`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
 
@@ -195,9 +197,9 @@ export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig
 
 ### Pubblicazioni matematiche e alternative di dimostrazione {#mathematical-publications}
 
-`CorpusGraph` può tracciare asserzioni matematiche pubblicate (`CorpusMathClaim`,
+`CorpusGraph` può tracciare gli enunciati matematici pubblicati (`CorpusMathClaim`,
 `CorpusMathProof`, `CorpusMathPublication`, `CorpusMathOccurrence`,
-`CorpusMathSupport`) tra edizioni e lingue diverse e ricalcolare il supporto ogni volta che
+`CorpusMathSupport`) tra edizioni e locale diversi, ricalcolando il supporto ogni volta che
 un documento sorgente viene sostituito o rimosso:
 
 ```typescript
@@ -235,21 +237,21 @@ export function indexChapter(source: CorpusDocument) {
 ```
 
 Interroga `projectCorpus(graph, { roles })` prima di verificare `getMathSupport` per un
-pubblico con accesso ristretto, così che i sorgenti esclusi non possano fornire supporto alle dimostrazioni; usa
+pubblico con accesso ristretto, in modo che le sorgenti escluse non possano fornire supporto alle dimostrazioni; usa
 `resolveMathRef(anchor, docId)` quando più edizioni condividono la stessa ancora.
 
 ## Confini attuali {#current-boundaries}
 
-La CLI offre generazione statica funzionante, verifiche sul corpus, esportazioni pubbliche, MCP locale, esportazione PDF e tipi di identificatore generati. I servizi più ricchi sono integrazioni separate: Titan-Lumen deve essere configurato all'interno di un'applicazione e un componente editor non crea da solo un servizio di persistenza.
+La CLI dispone di generazione statica funzionante, verifiche del corpus, esportazioni pubbliche, MCP locale, esportazione PDF e tipi generati per gli identificatori. Servizi più avanzati sono integrazioni separate: Titan-Lumen deve essere configurato all'interno di un'applicazione e un componente editor non crea da solo un servizio di persistenza.
 
-I metadati di localizzazione, i controlli di obsolescenza delle traduzioni e l'indicizzazione Pagefind per singola lingua sono integrati (inclusi indici dei titoli per lingua e una tabella di segmentazione giapponese verificata quando è presente la segmentazione ICU giapponese), mentre i flussi di lavoro per la stesura delle traduzioni, l'interfaccia del selettore di lingua e il versioning della documentazione rimangono integrazioni a livello di sito. Valida esplicitamente il recupero multilingua. Allo stesso modo, un blocco di codice non è un programma testato: `codeExamplesGate` controlla gli esempi di primo livello vuoti, mentre Twoslash analizza solo i blocchi contrassegnati esplicitamente. Vedi i [confini della verifica](./architecture.md#what-checks-prove).
+I metadati di locale, i controlli di obsolescenza delle traduzioni e l'indicizzazione Pagefind per singolo locale sono integrati (inclusi indici dei titoli per locale e una tabella verificata di segmentazione giapponese quando è presente la segmentazione giapponese ICU), mentre i flussi di authoring delle traduzioni, l'interfaccia del selettore di locale e il versioning della documentazione rimangono integrazioni a livello di sito. Valida esplicitamente il recupero multilingua. Allo stesso modo, un blocco di codice non è un programma testato: `codeExamplesGate` verifica gli esempi di primo livello vuoti, mentre Twoslash analizza solo i blocchi contrassegnati esplicitamente. Vedi i [confini della verifica](./architecture.md#what-checks-prove).
 
 ## Vedi anche {#continue}
 
 - [Architettura e verifica](./architecture.md)
-- [Scelte di distribuzione e casi d'uso](./use-cases.md)
+- [Scelte di deployment e casi d'uso](./use-cases.md)
 - [Confronto tecnico](./comparison.md)
-- [Showcase funzionante](./showcase.md)
+- [Vetrina funzionante](./showcase.md)
 - [Riferimento per l'authoring](./authoring.md)
 - [La build di questo sito](./this-site.md)
-- [Export pubblici esatti dei pacchetti](../reference/api-index.mdx)
+- [Esportazioni pubbliche esatte dei pacchetti](../reference/api-index.mdx)

@@ -34,7 +34,9 @@ const longId = makeId();
 - `cuid()` — generate an ID (default 16 chars).
 - `isCuid(id)` — cheap validity check (first char `a-z`, rest `[a-z0-9]`, length 2–32).
 - `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — returns a closure
-  generating IDs of a custom length / fingerprint / counter seed.
+  generating IDs of a custom length / fingerprint / counter seed. Keep `length`
+  within `2..32` if the generated IDs will be validated with `isCuid()` (values
+  above `32` exceed `isCuid()`'s maximum length).
 
 ## Properties {#properties}
 

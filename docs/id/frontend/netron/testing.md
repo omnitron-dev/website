@@ -6,14 +6,12 @@ title: "Pengujian"
 description: "TestNetronProvider, pola integrasi, dan fixture deterministik."
 locale: "id"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "68d7181aa4b402dd"
+canonicalSha256: "23f559c95b0d2b2c"
 ---
 
 # Pengujian {#testing}
 
-netron-react menyediakan utilitas pengujian (di bawah
-`@omnitron-dev/netron-react/test`) yang memungkinkan Anda menjalankan komponen
-tanpa backend nyata.
+`netron-react` menyediakan utilitas pengujian (di bawah `@omnitron-dev/netron-react/test`) yang memungkinkan Anda menjalankan komponen tanpa backend nyata.
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -37,21 +35,20 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-Tanpa transport nyata — `TestNetronProvider` membangun klien pengujian
-(melalui `createTestClient`) yang pemanggilan `invoke`-nya dicegat oleh
-array `mocks`. Hook berperilaku secara identik (`useQuery`,
-`useMutation`, `useService`).
+Tanpa transport nyata — `TestNetronProvider` membangun klien pengujian (melalui `createTestClient`) yang metode `invoke`-nya diintersepsi oleh array `mocks`. Hook berperilaku identik (`useQuery`, `useMutation`, `useService`).
 
-Setiap entri mock adalah `MockResponse`: `{ service, method, response?,
-error?, delay? }`. Berikan `error` untuk membuat panggilan yang cocok
-ditolak, dan `delay` untuk menyimulasikan latensi.
+Setiap entri mock adalah `MockResponse`: `{ service, method, response?, error?, delay? }`. Berikan `error` untuk membuat pemanggilan yang cocok ditolak, dan `delay` untuk menyimulasikan latensi.
+
+Nuansa penting `TestNetronProvider` / `createTestClient`:
+- Saat `client` tidak disertakan, `TestNetronProvider` membuat `createTestClient(testConfig)` **baru** pada setiap render — berikan prop `client` yang stabil setiap kali pengujian melakukan re-render dan mengharapkan state cache query tetap bertahan.
+- Entri `service.method` yang duplikat di dalam `mocks` akan menimpa entri sebelumnya di peta pencarian (gunakan override `client.invoke` kustom untuk respons berurutan).
+- `mock.delay` tidak mengamati `AbortSignal`, dan `createTestClient` hanya mengintersepsi `invoke` (bukan `subscribe`).
+
+`@omnitron-dev/netron-react/test` juga mengekspor `createWrapper(client?, testConfig?)` (pembungkus `renderHook`), `createQueryKey(...parts)` (menambahkan `'test'` di depan dan mengembalikan `['test', ...parts]` untuk key pengujian yang terisolasi), serta helper status query `expectLoading(result)`, `expectSuccess(result)`, dan `expectError(result)`.
 
 ## Respons mock kustom {#custom-mock-responses}
 
-Setiap entri dalam `mocks` mengembalikan `response` **statis** untuk satu
-`service.method`. Untuk melakukan percabangan berdasarkan argumen, timpa
-`invoke` milik klien — ini adalah metode biasa. `createMockService` membangun
-objek implementasi metode asinkron yang dapat Anda tuju:
+Setiap entri dalam `mocks` mengembalikan `response` **statis** untuk satu `service.method`. Untuk bercabang berdasarkan argumen, lakukan override pada `invoke` milik klien — ini adalah metode biasa. `createMockService` membangun objek implementasi metode asinkron yang dapat Anda teruskan pemanggilannya:
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -80,10 +77,7 @@ render(
 );
 ```
 
-`createMockService(implementations)` mengembalikan objek biasa berisi
-metode asinkron. Objek ini **tidak** otomatis terhubung ke provider —
-arahkan panggilan ke sana melalui `invoke` seperti di atas (atau teruskan implementasi `vi.fn()`
-agar Anda dapat melakukan asersi terhadap pemanggilan).
+`createMockService(implementations)` mengembalikan objek biasa berisi metode asinkron. Objek ini **tidak** terhubung secara otomatis ke provider — teruskan pemanggilan ke objek tersebut melalui `invoke` seperti di atas (atau berikan implementasi `vi.fn()` agar Anda dapat melakukan asersi pemanggilan).
 
 ## Latensi mock {#mock-latency}
 
@@ -101,16 +95,11 @@ render(
 );
 ```
 
-`delay` per mock (atau `testConfig.defaultDelay`) memungkinkan Anda melakukan asersi terhadap
-status loading perantara sebelum respons selesai.
+`delay` per-mock (atau `testConfig.defaultDelay`) memungkinkan Anda menguji status loading perantara sebelum respons selesai.
 
 ## Pengujian multi-backend {#multi-backend-tests}
 
-Untuk aplikasi multi-backend, bangun `MultiBackendProvider` di sekitar
-klien multi-backend mock dalam penyiapan pengujian Anda — utilitas pengujian
-berfokus pada jalur satu klien; hook multi-backend
-(`useBackendService`, …) membaca dari
-`<MultiBackendProvider>` mana pun yang Anda sediakan.
+Untuk aplikasi multi-backend, bangun `MultiBackendProvider` di sekitar klien multi-backend mock dalam penyiapan pengujian Anda — utilitas pengujian berfokus pada jalur klien tunggal; hook multi-backend (`useBackendService`, …) membaca dari `<MultiBackendProvider>` mana pun yang Anda sediakan.
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -122,8 +111,7 @@ render(
 );
 ```
 
-Lihat [Multi-backend](./multi-backend.md) untuk API
-`MultiBackendProvider` produksi yang harus dipenuhi oleh klien mock.
+Lihat [Multi-backend](./multi-backend.md) untuk API `MultiBackendProvider` produksi yang harus dipenuhi oleh klien mock.
 
 ## Kontrol cache dalam pengujian {#cache-control-in-tests}
 
@@ -139,11 +127,7 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` membangun klien; teruskan nilai bawaan kueri seperti
-`staleTime` dan `cacheTime` di bawah `config.defaults` (bukan `config.cache`, yang
-mengonfigurasi batas kapasitas seperti `maxEntries`, `maxConcurrent`, dan `maxQueued`).
-Dengan `staleTime: 0`, setiap mount mengambil ulang data — berguna untuk melakukan asersi
-"diambil N kali" tanpa kejutan caching.
+`createTestClient(config?)` membangun klien; berikan default query seperti `staleTime` dan `cacheTime` di bawah `config.defaults` (bukan `config.cache`, yang mengonfigurasi batas kapasitas seperti `maxEntries`, `maxConcurrent`, dan `maxQueued`). Dengan `staleTime: 0`, setiap mount akan mengambil data ulang — berguna untuk menguji asersi "diambil N kali" tanpa kejutan caching.
 
 ## Status loading + error {#loading--error-states}
 
@@ -189,8 +173,7 @@ it('shows error on failure', async () => {
 
 ## Asersi mutasi {#mutation-assertions}
 
-Pasang spy pada `invoke` klien untuk memastikan mutasi dipicu dengan
-argumen yang tepat — proxy memanggil `invoke(service, method, args)`:
+Pasang spy pada `invoke` milik klien untuk memastikan mutasi dipicu dengan argumen yang tepat — proxy memanggil `invoke(service, method, args)`:
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -215,14 +198,11 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` mengekspos `isLoading` selama mutasi berlangsung
-(ditambah `isSuccess` / `isError` / `data`).
+`useMutation` mengekspos `isLoading` selama mutasi sedang berlangsung (serta `isSuccess` / `isError` / `data`).
 
 ## Pengujian Suspense + error boundary {#suspense--error-boundary-tests}
 
-Suspense adalah opsi `suspense: true` pada `useQuery` — ini membuat
-hook melempar proses pengambilan data yang sedang berjalan ke `<Suspense>` terdekat,
-dan meneruskan error ke error boundary terdekat:
+Suspense adalah opsi `suspense: true` pada `useQuery` — opsi ini membuat hook melempar fetch yang sedang berlangsung ke `<Suspense>` terdekat, dan meneruskan error ke error boundary terdekat:
 
 ```tsx
 it('falls back to error boundary on render error', () => {
@@ -234,7 +214,7 @@ it('falls back to error boundary on render error', () => {
     >
       <ErrorBoundary fallback={() => <div>caught</div>}>
         <Suspense fallback={<div>loading</div>}>
-          {/* SuspenseUserCard calls useQuery([...], { suspense: true }) */}
+          {/* SuspenseUserCard calls useQuery({ queryKey: [...], queryFn, suspense: true }) or users.getUser.useQuery([userId], { suspense: true }) */}
           <SuspenseUserCard userId="1" />
         </Suspense>
       </ErrorBoundary>
@@ -247,8 +227,7 @@ it('falls back to error boundary on render error', () => {
 
 ## Pengujian integrasi terhadap backend nyata {#integration-tests-against-a-real-backend}
 
-Untuk tingkat keyakinan yang lebih tinggi, arahkan pengujian ke server
-pengembangan Titan yang sedang berjalan:
+Untuk keyakinan yang lebih tinggi, arahkan pengujian ke server pengembangan Titan yang sedang berjalan:
 
 ```tsx
 import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
@@ -272,7 +251,7 @@ it('full flow', async () => {
 });
 ```
 
-Jalankan bersamaan dengan stack `test` daemon omnitron:
+Jalankan bersama stack `test` milik daemon omnitron:
 
 ```bash
 omnitron stack start my-project test
@@ -282,8 +261,7 @@ omnitron stack stop my-project test
 
 ## Jam deterministik {#deterministic-clock}
 
-Untuk perilaku yang sensitif terhadap waktu (`refetchInterval`, percobaan ulang,
-debounce):
+Untuk perilaku yang sensitif terhadap waktu (`refetchInterval`, percobaan ulang, debounce):
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -307,36 +285,23 @@ await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument()
 vi.useRealTimers();
 ```
 
-Utamakan `vi.advanceTimersByTimeAsync(ms)` saat `vi.useFakeTimers()` aktif
-(helper lama `advanceTimersAndFlush(ms)` dan `nextTick()` menunggu
-`setTimeout(..., 0)` dan akan macet jika `setTimeout` di-mock; demikian pula,
-`waitForQuery(timeout)` adalah penundaan timer tetap alih-alih helper polling, jadi
-gunakan `waitFor` / `findBy*` dari Testing Library untuk asersi).
+Utamakan `vi.advanceTimersByTimeAsync(ms)` saat `vi.useFakeTimers()` aktif (helper lama `advanceTimersAndFlush(ms)` dan `nextTick()` menunggu `setTimeout(..., 0)` dan akan macet jika `setTimeout` di-mock; demikian pula, `waitForQuery(timeout)` adalah penundaan timer tetap alih-alih helper polling, jadi gunakan `waitFor` / `findBy*` dari Testing Library untuk asersi).
 
 ## Praktik terbaik {#best-practices}
 
-- **Buat mock per file pengujian**, bukan secara global. Berbagi mock antar
-  pengujian menyebabkan ketergantungan urutan.
-- **Reset mock** (`vi.clearAllMocks()`) di `beforeEach` jika Anda
-  membaginya di beberapa blok `it`.
-- **Uji pemanggilan + UI**. Memanggil mock saja bukan bukti;
-  hasil yang terlihat oleh pengguna adalah buktinya.
-- **`staleTime: 0`** dalam pengujian demi prediktabilitas.
-- **Satu pengujian per perilaku**, bukan per metode. "Menampilkan loading,
-  lalu data" + "menampilkan error saat gagal" adalah dua pengujian.
-- **Pengujian integrasi** untuk jalur utama (happy path) yang kritis; pengujian
-  unit dengan mock untuk kasus tepi.
+- **Mock per file pengujian**, bukan secara global. Berbagi mock antar pengujian menyebabkan ketergantungan urutan.
+- **Reset mock** (`vi.clearAllMocks()`) di dalam `beforeEach` jika Anda membaginya di beberapa blok `it`.
+- **Lakukan asersi pemanggilan + UI**. Memanggil mock saja bukan bukti; hasil yang terlihat oleh pengguna adalah buktinya.
+- **`staleTime: 0`** dalam pengujian agar hasilnya dapat diprediksi.
+- **Satu pengujian per perilaku**, bukan per metode. "Menampilkan loading, lalu data" + "menampilkan error saat gagal" adalah dua pengujian terpisah.
+- **Pengujian integrasi** untuk happy path yang krusial; pengujian unit dengan mock untuk kasus tepi (edge cases).
 
 ## Anti-pola {#anti-patterns}
 
-- **Melakukan mock `fetch` secara langsung.** Melewati logika klien;
-  gunakan `TestNetronProvider`.
-- **Mock usang yang dibagikan antar pengujian.** Kebocoran state; kegagalan
-  misterius.
-- **Menguji detail implementasi.** "Memanggil `cache.set`"
-  itu rapuh; "menampilkan nilai yang diperbarui" jauh lebih tangguh.
-- **Backend nyata dalam pengujian unit.** Lambat, tidak stabil, sulit diisi data awal —
-  simpan untuk rangkaian pengujian integrasi.
+- **Melakukan mock pada `fetch` secara langsung.** Ini melewati logika klien; gunakan `TestNetronProvider`.
+- **Mock usang yang dibagikan antar pengujian.** Kebocoran state; kegagalan misterius.
+- **Menguji detail implementasi.** "Memanggil `cache.set`" itu rapuh; "menampilkan nilai yang diperbarui" jauh lebih tangguh.
+- **Backend nyata dalam pengujian unit.** Lambat, tidak stabil (flaky), sulit diisi data awal — simpan untuk rangkaian pengujian integrasi.
 
 ## Lihat juga {#see-also}
 

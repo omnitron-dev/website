@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "vi/testing/integration"
 slug: "/vi/docs/testing/integration"
-title: "Các mẫu kiểm thử tích hợp"
+title: "Các mẫu tích hợp"
 description: "Application thật, ranh giới giả lập — những công thức mở rộng hiệu quả."
 locale: "vi"
 canonicalId: "testing/integration"
-canonicalSha256: "1abefa63101bb562"
+canonicalSha256: "9e09319977dc1322"
 ---
 
-# Các mẫu kiểm thử tích hợp {#integration-patterns}
+# Các mẫu tích hợp {#integration-patterns}
 
-Tầng tích hợp là nơi khoảng 70% lỗi ẩn náu. Các module kết nối với nhau bằng DI thật, nhưng các dịch vụ bên ngoài (DB, mailer, nhà cung cấp thanh toán, S3) được giả lập. Đây là tầng có tỷ lệ tín hiệu trên nhiễu cao nhất.
+Tầng tích hợp là nơi ẩn chứa khoảng 70% lỗi. Các module kết nối với nhau bằng DI thật, nhưng các dịch vụ bên ngoài (DB, mailer, nhà cung cấp thanh toán, S3) được giả lập. Đây là tầng có tỷ lệ tín hiệu trên nhiễu cao nhất.
 
 ## Mẫu cơ bản {#the-base-pattern}
 
@@ -54,16 +54,16 @@ describe('user invite flow', () => {
 
 Các thành phần:
 
-- **`createTestModule`** lắp ráp một container từ các module, phần ghi đè provider và mock của bạn. Hãy gọi `createApplication()` trên đó khi bài kiểm thử cần toàn bộ vòng đời `Application` thay vì chỉ container.
-- **`providers`** nhận các cặp `[token, definition]` và thay thế các dịch vụ ở ranh giới bên ngoài bằng bản giả lập. `mocks` nhận các mục `{ token, mock, spy? }` khi bạn muốn dùng một đối tượng mock thay vì một class.
-- **`getContainer().resolve(...)`** lấy ra bất kỳ thứ gì, bao gồm cả các bản giả lập, để bài kiểm thử có thể kiểm tra những gì đã được gọi.
-- **`cleanup()`** giải phóng container và mọi thứ nó đã khởi động.
+- **`createTestModule`** lắp ráp một DI container từ các module, phần ghi đè provider và mock của bạn cho các bài kiểm thử cấp container thông qua `mod.getContainer()`. Khi một bài kiểm thử cần vòng đời `Application` đầy đủ (`start()` / `stop()`, các module hook, các listener của Netron), hãy khởi tạo trực tiếp bằng `Application.create({ modules, providers, disableGracefulShutdown: true })` (xem [lưu ý về `TestModule.createApplication()`](./testing-package.md#createtestmoduleoptions--testmodule)).
+- **`providers`** nhận các cặp `[token, definition]` và thay thế các dịch vụ ở ranh giới bên ngoài bằng các bản giả lập. `mocks` nhận các mục `{ token, mock, spy? }` khi bạn muốn dùng một mock object thay vì một class.
+- **`getContainer().resolve(...)`** lấy ra bất kỳ thứ gì, bao gồm cả các bản giả lập, để bài kiểm thử có thể kiểm tra xem những gì đã được gọi.
+- **`cleanup()`** giải phóng container và mọi thứ mà nó đã khởi chạy.
 
-Việc cô lập transaction không nằm trong API này — hãy tự thiết lập trong `beforeEach`/`afterEach` của riêng bạn quanh kết nối mà module của bạn phân giải, hoặc cấp cho mỗi worker một cơ sở dữ liệu riêng (xem bên dưới).
+Cô lập transaction không nằm trong API này — hãy tự thiết lập nó trong `beforeEach`/`afterEach` của bạn xoay quanh kết nối mà module của bạn phân giải, hoặc cấp cho mỗi worker một cơ sở dữ liệu riêng (xem bên dưới).
 
 ## Các mẫu giả lập {#fake-patterns}
 
-### Mailer giả lập {#fake-mailer}
+### Giả lập mailer {#fake-mailer}
 
 ```typescript
 class FakeMailer implements IMailer {
@@ -75,9 +75,9 @@ class FakeMailer implements IMailer {
 }
 ```
 
-Chỉ ghi lại các lời gọi. Thực hiện assertion trên `sent` sau khi hành động chạy xong.
+Chỉ ghi lại các lời gọi. Kiểm chứng trên `sent` sau khi thực hiện hành động.
 
-### Đồng hồ giả lập {#fake-clock}
+### Giả lập đồng hồ {#fake-clock}
 
 ```typescript
 import { vi } from 'vitest';
@@ -93,7 +93,7 @@ it('respects backoff', async () => {
 });
 ```
 
-Hãy dùng fake timer cho **mọi thứ phụ thuộc vào thời gian** — backoff, TTL, cron, debounce. Đồng hồ thật khiến các bài kiểm thử chạy chậm và thiếu ổn định.
+Hãy dùng bộ đếm thời gian giả lập cho **bất kỳ thứ gì phụ thuộc vào thời gian** — backoff, TTL, cron, debounce. Đồng hồ thật khiến bài kiểm thử chậm và thiếu ổn định.
 
 ### Stub HTTP bên ngoài {#stubbed-external-http}
 
@@ -111,11 +111,11 @@ afterEach(() => server.resetHandlers());
 afterAll(()  => server.close());
 ```
 
-[`msw`](https://mswjs.io/) chặn ở tầng mạng mà không làm thay đổi mã nguồn ứng dụng.
+[`msw`](https://mswjs.io/) chặn bắt ở tầng mạng mà không cần thay đổi mã nguồn ứng dụng.
 
 ## Cô lập và dọn dẹp cơ sở dữ liệu {#transaction-rollback-in-detail}
 
-Sử dụng `DatabaseTestingModule.forTest(...)` và `DatabaseTestingService` từ `@omnitron-dev/testing/titan` khi một bộ kiểm thử cần dọn dẹp schema lặp lại được, khởi tạo dữ liệu mẫu hoặc tạo schema cô lập theo từng bộ kiểm thử:
+Sử dụng `DatabaseTestingModule.forTest(...)` và `DatabaseTestingService` từ `@omnitron-dev/testing/titan` khi một bộ kiểm thử cần dọn dẹp schema lặp lại được, tạo dữ liệu mẫu (seeding) hoặc các schema cô lập theo từng bộ kiểm thử:
 
 ```typescript
 import {
@@ -143,14 +143,14 @@ const dbTesting = await mod.getContainer().resolveAsync(DATABASE_TESTING_SERVICE
 await dbTesting.initialize();
 ```
 
-Gọi `await dbTesting.beforeEach()` và `await dbTesting.afterEach()` trong các hook kiểm thử của bạn để dọn dẹp và tùy chọn re-seed các bảng giữa các bài kiểm thử, đồng thời gọi `await dbTesting.afterAll()` trong giai đoạn teardown. Khi một bài kiểm thử bọc các truy vấn PostgreSQL của chính nó bên trong một transaction, `dbTesting.createSavepoint('sp1')` và `dbTesting.rollbackToSavepoint('sp1')` sẽ rollback các thay đổi lồng nhau mà không cần truncate toàn bộ cơ sở dữ liệu, trong khi `assertDatabaseHas`, `assertDatabaseMissing` và `assertDatabaseCount` kiểm chứng trực tiếp các dòng dữ liệu đã lưu.
+Gọi `await dbTesting.beforeEach()` và `await dbTesting.afterEach()` trong các test hook của bạn để làm sạch và tùy chọn tạo lại dữ liệu mẫu cho các bảng giữa các bài kiểm thử, và gọi `await dbTesting.afterAll()` khi dọn dẹp kết thúc (teardown). Khi một bài kiểm thử bọc các truy vấn PostgreSQL của riêng nó bên trong một transaction, `dbTesting.createSavepoint('sp1')` và `dbTesting.rollbackToSavepoint('sp1')` sẽ rollback các thay đổi lồng nhau mà không cần truncate toàn bộ cơ sở dữ liệu. `assertDatabaseHas`, `assertDatabaseMissing`, và `assertDatabaseCount` trả về `Promise<boolean>` và không bao giờ tự ném lỗi — hãy luôn bọc chúng trong `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
 
-**Lưu ý**: cô lập theo phạm vi transaction chỉ bao phủ các truy vấn trên cùng kết nối đó; các bài kiểm thử trải dài trên nhiều kết nối sẽ không thấy được các thao tác ghi chưa commit giữa các transaction. Hãy chuyển những trường hợp đó sang E2E hoặc dùng `DatabaseTestingModule.createIsolatedModule()`.
+**Lưu ý**: cô lập theo phạm vi transaction chỉ áp dụng cho các truy vấn trên cùng một kết nối đó; các bài kiểm thử trải dài trên nhiều kết nối sẽ không thấy được các thao tác ghi chưa commit giữa các transaction. Hãy chuyển các bài kiểm thử đó sang E2E hoặc await `DatabaseTestingModule.createIsolatedModule()`, phương thức này trả về `Promise<{ module, service?, cleanup }>`.
 
 ## Kiểm thử vòng đời {#lifecycle-test}
 
 ```typescript
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { Module } from '@omnitron-dev/titan/decorators';
 import type { IModule } from '@omnitron-dev/titan/nexus';
 
@@ -169,22 +169,28 @@ it('runs lifecycle hooks in module order', async () => {
     async onStart() { calls.push('B'); }
   }
 
-  const mod = createTestModule({ modules: [new AModule(), new BModule()] });
-  const app = await mod.createApplication();
+  const app = await Application.create({
+    modules:                 [AModule, BModule],
+    disableGracefulShutdown: true,
+    processHandlers:         false,
+  });
   await app.start();
 
-  expect(calls).toEqual(['A', 'B']);
-  await mod.cleanup();
+  try {
+    expect(calls).toEqual(['A', 'B']);
+  } finally {
+    await app.stop();
+  }
 });
 ```
 
-Kiểm chứng thứ tự vòng đời, việc kích hoạt hook và quá trình giải phóng khi dọn dẹp.
+Kiểm chứng thứ tự vòng đời, việc kích hoạt hook và việc giải phóng khi dọn dẹp.
 
 ## Tích hợp cơ sở dữ liệu {#database-integration}
 
 ### SQLite trong bộ nhớ {#in-memory-sqlite}
 
-Sử dụng `createTestDatabase` hoặc `withTestDatabase` từ `@omnitron-dev/testing/titan` với `forceSqlite: true` khi bạn muốn SQLite trong bộ nhớ nhanh gọn, không cần phụ thuộc ngoài:
+Sử dụng `createTestDatabase` hoặc `withTestDatabase` từ `@omnitron-dev/testing/titan` với `forceSqlite: true` khi bạn muốn dùng SQLite trong bộ nhớ nhanh gọn, không cần phụ thuộc ngoài:
 
 ```typescript
 import { withTestDatabase, DatabaseTestingModule, createTestModule } from '@omnitron-dev/testing/titan';
@@ -207,13 +213,13 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
 
 Sử dụng khi:
 - Các bài kiểm thử thiên về đọc và không sử dụng các tính năng đặc thù của Postgres.
-- Tốc độ > tính sát thực tế.
+- Tốc độ quan trọng hơn tính chân thực.
 
-Nếu không có `forceSqlite: true`, `createTestDatabase({ dialect: 'postgres' })` sẽ tự động khởi chạy một container Docker khi Docker khả dụng và fallback sang SQLite trong bộ nhớ trong trường hợp ngược lại (truyền `requireDocker: true` để báo lỗi thay vì fallback).
+Khi không có `forceSqlite: true`, `createTestDatabase({ dialect: 'postgres' })` sẽ tự động khởi chạy một Docker container nếu có sẵn Docker và chuyển về SQLite trong bộ nhớ nếu không có (truyền `requireDocker: true` để báo lỗi thay vì chuyển về SQLite).
 
 ### Postgres thật {#real-postgres}
 
-Hãy dùng Postgres thật khi RLS, trigger, advisory lock hoặc truy vấn jsonb đóng vai trò quan trọng, hoặc khi schema mang tính đặc thù của Postgres. Test stack dùng chung có thể truy cập thông qua các env helper:
+Sử dụng Postgres thật khi RLS, trigger, advisory lock hoặc truy vấn jsonb đóng vai trò quan trọng, hoặc khi schema mang tính đặc thù của Postgres. Ngăn xếp kiểm thử dùng chung có thể truy cập thông qua các hàm trợ giúp biến môi trường:
 
 ```typescript
 import { TEST_POSTGRES_URL } from '@omnitron-dev/testing/env';
@@ -224,9 +230,9 @@ mod = createTestModule({
 });
 ```
 
-### DB kiểm thử do Docker quản lý {#docker-managed-test-db}
+### Cơ sở dữ liệu kiểm thử do Docker quản lý {#docker-managed-test-db}
 
-Khi một bộ kiểm thử cần instance riêng thay vì stack dùng chung:
+Khi một bộ kiểm thử cần một instance riêng thay vì dùng ngăn xếp chung:
 
 ```typescript
 import { DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
@@ -243,30 +249,32 @@ afterAll(async () => {
 
 beforeEach(() => {
   const port = postgres.ports.get(5432);
+  // Default createPostgresContainer credentials are testuser / testpass / testdb
   mod = createTestModule({
     modules: [new AppModule()],
-    providers: [[DATABASE_URL_TOKEN, { useValue: `postgres://test:test@localhost:${port}/test` }]],
+    providers: [[DATABASE_URL_TOKEN, { useValue: `postgresql://testuser:testpass@localhost:${port}/testdb` }]],
   });
 });
 ```
 
-`port: 'auto'` yêu cầu hệ điều hành cấp một cổng trống và đây là yếu tố cho phép nhiều bộ kiểm thử chạy song song — dùng cổng cố định sẽ khiến chúng xung đột với nhau, và lỗi trả về lại báo một cổng mà bài kiểm thử chưa từng chọn.
+`port: 'auto'` yêu cầu hệ điều hành cấp một cổng trống và là yếu tố cho phép nhiều bộ kiểm thử chạy song song — một cổng cố định sẽ khiến chúng xung đột với nhau, và thông báo lỗi sẽ chỉ ra một cổng mà bài kiểm thử chưa từng chọn.
 
 ## Kiểm thử tích hợp Netron {#netron-integration-tests}
 
 ```typescript
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { NetronClient } from '@omnitron-dev/netron-browser';
-import type { Application } from '@omnitron-dev/titan';
 
 describe('end-to-end users service', () => {
-  let mod: TestModule;
   let app: Application;
   let client: NetronClient;
 
   beforeEach(async () => {
-    mod = createTestModule({ modules: [new AppModule()] });
-    app = await mod.createApplication();
+    app = await Application.create({
+      modules:                 [AppModule],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
+    });
     await app.start();
 
     // Register the transport server with `port: 0` and read back the port
@@ -279,18 +287,18 @@ describe('end-to-end users service', () => {
 
   afterEach(async () => {
     await client.disconnect();
-    await mod.cleanup();
+    await app.stop();
   });
 
   it('returns a user over the wire', async () => {
-    const users = await client.service<UsersService>('users');
+    const users = client.service<UsersService>('users');
     const u     = await users.findById('u_42');
     expect(u.email).toBe('a@b.c');
   });
 });
 ```
 
-Đây là bài kiểm thử tích hợp có giá trị cao nhất — định dạng truyền tải thật, tuần tự hóa thật, xác thực thật, middleware thật. Nó bắt được rất nhiều lỗi mà các bài kiểm thử RPC giả lập bỏ sót.
+Đây là loại kiểm thử tích hợp có giá trị cao nhất — định dạng truyền tải thật, tuần tự hóa thật, xác thực thật, middleware thật. Nó bắt được rất nhiều loại lỗi mà các bài kiểm thử mock RPC thường bỏ sót.
 
 ## Kiểm chứng hướng sự kiện {#event-driven-assertions}
 
@@ -310,11 +318,11 @@ it('fires user.created after invite', async () => {
 });
 ```
 
-`waitForEvents` resolve với một payload cho mỗi tên sự kiện, theo đúng thứ tự được yêu cầu. Hãy thiết lập việc chờ **trước khi** kích hoạt hành động để tránh race condition. `createEventSpy(bus, 'user.created')` là giải pháp thay thế khi bạn muốn kiểm tra mọi thứ đã được phát ra thay vì chỉ chờ sự kiện đầu tiên.
+`waitForEvents` resolve với một payload cho mỗi tên sự kiện, theo đúng thứ tự được yêu cầu. Hãy thiết lập việc chờ **trước khi** kích hoạt hành động — không bị race condition. `createEventSpy(bus, 'user.created')` là lựa chọn thay thế khi bạn muốn kiểm tra mọi thứ đã được phát ra thay vì chỉ chờ sự kiện đầu tiên.
 
-## Route tùy chỉnh {#custom-routes}
+## Các route tùy chỉnh {#custom-routes}
 
-Các route tùy chỉnh chạy song song với RPC cần có bài kiểm thử riêng:
+Các route tùy chỉnh đi cùng RPC cần có các bài kiểm thử riêng:
 
 ```typescript
 it('serves images via /render/image/*', async () => {
@@ -327,48 +335,48 @@ it('serves images via /render/image/*', async () => {
 });
 ```
 
-Gọi tới route bằng `fetch` thuần; kiểm chứng status, header và body.
+Gọi vào route bằng một lệnh `fetch` thông thường; kiểm chứng trên status, headers, body.
 
 ## Ngân sách tốc độ {#speed-budget}
 
-Để bộ kiểm thử tích hợp luôn chạy nhanh:
+Để một bộ kiểm thử tích hợp duy trì được tốc độ nhanh:
 
-| Cấp độ | Ngân sách mỗi bài kiểm thử |
-| ------ | -------------------------- |
-| Chỉ module thuần | <50 ms |
-| Có DB trong bộ nhớ | <100 ms |
-| Có rollback Postgres | <200 ms |
-| Có roundtrip HTTP thật | <500 ms |
-| Có khởi tạo Docker | loại trừ khỏi bộ kiểm thử thông thường |
+| Hạng mục | Ngân sách mỗi bài kiểm thử |
+| ---- | --------------- |
+| Module thuần | <50 ms |
+| Với DB trong bộ nhớ | <100 ms |
+| Với Postgres rollback | <200 ms |
+| Với HTTP roundtrip thật | <500 ms |
+| Với khởi tạo Docker | loại trừ khỏi bộ kiểm thử thông thường |
 
-Nếu bạn vượt quá các ngưỡng này, nhiều khả năng bạn đang kiểm thử quá nhiều thứ trong một bài — hãy tách nhỏ bài kiểm thử hoặc đẩy sang E2E.
+Nếu bạn vượt quá các mức này, có lẽ bạn đang kiểm thử quá nhiều thứ trong một bài — hãy tách nhỏ bài kiểm thử hoặc đẩy sang E2E.
 
-## Lưu ý cho CI {#ci-considerations}
+## Các lưu ý về CI {#ci-considerations}
 
-- **Chạy song song**: Vitest fork tiến trình theo từng tệp. Các bài kiểm thử trong cùng một tệp dùng chung một tiến trình; giữa các tệp khác nhau thì không. Hãy giữ trạng thái ở cấp độ tệp ở mức tối thiểu.
+- **Chạy song song**: Vitest fork theo từng tệp. Các bài kiểm thử trong cùng một tệp dùng chung một tiến trình; các bài kiểm thử khác tệp thì không. Hãy giữ trạng thái ở cấp độ tệp ở mức tối thiểu.
 - **Kết nối DB**: giới hạn kích thước pool trong cấu hình kiểm thử; nhiều worker chạy song song + pool lớn = cạn kiệt kết nối.
-- **Tái sử dụng container**: trên CI, ưu tiên tái sử dụng container Docker giữa các lần chạy (đánh dấu bằng một tên cố định + không tự động dừng).
-- **Cập nhật snapshot**: kiểm soát rõ ràng sau lệnh `pnpm test --update` — không bao giờ tự động cập nhật trên CI.
+- **Tái sử dụng container**: trong CI, nên ưu tiên tái sử dụng các Docker container giữa các lần chạy (đánh dấu bằng một tên xác định + không tự động dừng).
+- **Cập nhật snapshot**: kiểm soát sau lệnh `pnpm test --update` tường minh — không bao giờ tự động cập nhật trong CI.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Một bài kiểm thử, một hành vi.** Một bài kiểm thử thất bại nên chỉ ra duy nhất một thay đổi.
-- **Dùng DI thật trong kiểm thử tích hợp**, không dùng stub. Stub cho DI sẽ che giấu các lỗi kết nối.
-- **Dùng vòng đời Application thật**, không dùng hook giả lập.
-- **Ghi đè ở các ranh giới**: mailer, nhà cung cấp thanh toán, các API bên thứ ba. Không ghi đè các dịch vụ nội bộ.
+- **Một bài kiểm thử, một hành vi.** Một bài kiểm thử thất bại nên chỉ ra một thay đổi duy nhất.
+- **DI thật trong kiểm thử tích hợp**, không dùng stub. Các stub của DI sẽ che khuất lỗi kết nối dây (wiring).
+- **Vòng đời `Application` thật**, không dùng hook giả lập.
+- **Ghi đè ở các ranh giới**: mailer, nhà cung cấp thanh toán, API bên thứ ba. Đừng ghi đè các dịch vụ nội bộ.
 - **Giả lập đồng hồ**, không bao giờ dùng sleep.
 
-## Các mẫu cần tránh {#anti-patterns}
+## Các phản mẫu (Anti-patterns) {#anti-patterns}
 
 - **Kiểm chứng trên đầu ra log.** Log có thể thay đổi; hãy kiểm chứng trên trạng thái quan sát được.
-- **Kiểm chứng trên trạng thái private.** Hãy dùng các API công khai để kiểm tra nội bộ.
-- **Phụ thuộc vào thứ tự chạy kiểm thử.** Mỗi bài kiểm thử phải hoạt động độc lập.
-- **Dùng chung app giữa các bài kiểm thử** mà không reset đúng cách. Rò rỉ trạng thái giữa các bài kiểm thử rất khó phát hiện.
-- **Kiểm thử snapshot cho đầu ra không tất định.** Dấu thời gian, ID, mã băm — hãy loại trừ hoặc làm sạch trước.
+- **Kiểm chứng trên trạng thái riêng tư (private state).** Hãy dùng các API công khai để kiểm tra bên trong.
+- **Gắn kết thứ tự kiểm thử.** Mỗi bài kiểm thử phải hoạt động độc lập.
+- **Dùng chung app giữa các bài kiểm thử** mà không reset đúng cách. Việc rò rỉ trạng thái giữa các bài kiểm thử rất khó phát hiện.
+- **Kiểm thử snapshot cho đầu ra không tất định.** Dấu thời gian, ID, mã băm — hãy loại trừ hoặc chuẩn hóa (sanitise) chúng.
 
 ## Xem thêm {#see-also}
 
-- [Tổng quan kiểm thử](./index.md)
+- [Tổng quan về kiểm thử](./index.md)
 - [Gói kiểm thử](./testing-package.md) — `createTestModule` và API kiểm thử cơ sở dữ liệu
 - [Kiểm thử component React](./react.md)
 - [Kiểm thử đa runtime](./cross-runtime.md)

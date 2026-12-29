@@ -2,20 +2,20 @@
 sidebar_position: 2
 id: "de/tutorial/scaffold"
 slug: "/de/docs/tutorial/scaffold"
-title: "1. Grundgerüst"
-description: "Leerer Ordner → funktionsfähiges Monorepo → „Hallo Welt“-Titan-Anwendung."
+title: "1. Projektgerüst"
+description: "Leerer Ordner → funktionierendes Monorepo → „Hello World“-Titan-App."
 locale: "de"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
-# Schritt 1 — Grundgerüst {#step-1-scaffold}
+# Schritt 1 — Projektgerüst {#step-1-scaffold}
 
-[Prüfen Sie den Paketzugriff](../getting-started/package-registry.md#access), bevor Sie beginnen. Fügen Sie das [Registry-Mapping](../getting-started/package-registry.md#pnpm) in die Workspace-Datei ein, die Sie unten erstellen.
+[Prüfen Sie den Paketzugriff](../getting-started/package-registry.md#access), bevor Sie beginnen. Fügen Sie die [Registry-Zuordnung](../getting-started/package-registry.md#pnpm) in die Workspace-Datei ein, die Sie unten erstellen.
 
-Am Ende dieses Schritts wird aus einem leeren Ordner ein pnpm-Workspace mit einer Titan-Anwendung, die „hello“ zurückgibt.
+Am Ende dieses Schritts wird aus einem leeren Ordner ein pnpm-Workspace mit einer Titan-App, die „Hello“ sagt.
 
-## Monorepo erstellen {#create-the-monorepo}
+## Das Monorepo erstellen {#create-the-monorepo}
 
 ```bash
 mkdir my-platform && cd my-platform
@@ -48,6 +48,8 @@ Bearbeiten Sie die generierte `package.json`:
 }
 ```
 
+(`>=22.18.0` erfüllt die minimalen Node.js-Engines für Titan `>=22`, `netron-react` / `@omnitron-dev/testing` `>=22.12.0` und `@omnitron-dev/omnitron` `>=22.14.0`; siehe [Installationsvoraussetzungen](../getting-started/installation.md#prerequisites).)
+
 Erstellen Sie `pnpm-workspace.yaml`:
 
 ```yaml
@@ -59,7 +61,7 @@ registries:
     scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]
 ```
 
-Erstellen Sie eine `tsconfig.json` im Stammverzeichnis:
+Erstellen Sie eine Root-`tsconfig.json`:
 
 ```json
 {
@@ -84,7 +86,7 @@ Erstellen Sie eine `tsconfig.json` im Stammverzeichnis:
 
 Die Decorator-Flags sind für Titan zwingend erforderlich.
 
-## Erste Anwendung erstellen {#create-the-first-app}
+## Die erste App erstellen {#create-the-first-app}
 
 ```bash
 mkdir -p apps/api/src
@@ -127,7 +129,7 @@ cd apps/api
 }
 ```
 
-## Die erste Titan-Anwendung {#the-first-titan-app}
+## Die erste Titan-App {#the-first-titan-app}
 
 `apps/api/src/main.ts`:
 
@@ -163,7 +165,7 @@ console.log('api ready on http://127.0.0.1:3001');
 // Application installs graceful shutdown handlers by default.
 ```
 
-Installieren und starten:
+Installieren + ausführen:
 
 ```bash
 cd ../..
@@ -177,11 +179,11 @@ Sie sollten Folgendes sehen:
 api ready on http://127.0.0.1:3001
 ```
 
-Der Entwicklungsbefehl kompiliert Decorators samt ihrer Metadaten, bevor Node gestartet wird. Führen Sie in einem zweiten Terminal `pnpm -F api exec tsc6 --watch` aus, um Änderungen neu zu kompilieren; Node startet neu, sobald sich das erzeugte JavaScript ändert.
+Der Entwicklungsbefehl kompiliert Decorators samt ihren Metadaten, bevor Node gestartet wird. Führen Sie in einem zweiten Terminal `pnpm -F api exec tsc6 --watch` aus, um Änderungen neu zu kompilieren; Node startet neu, sobald sich das erzeugte JavaScript ändert.
 
 ## Überprüfen {#verify}
 
-In einem weiteren Terminal vom Workspace-Stammverzeichnis aus:
+In einem weiteren Terminal, vom Workspace-Root aus:
 
 ```bash
 pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.43
@@ -203,27 +205,27 @@ Ausgabe:
 Hello, World!
 ```
 
-Die Service-Signatur wird durchgängig übernommen: Die Servermethode `hello(name: string): Promise<string>` ist von überall aus aufrufbar, wo `:3001` erreichbar ist.
+Die Service-Signatur wurde durchgereicht: Das serverseitige `hello(name: string): Promise<string>` ist von überall aus aufrufbar, wo `:3001` erreichbar ist.
 
-## Was ist gerade passiert? {#what-just-happened}
+## Was gerade passiert ist {#what-just-happened}
 
-Die Startsequenz hat vier explizite Aufgaben:
+Die Startsequenz hat vier explizite Zuständigkeiten:
 
-| Ihre Codezeile | Was dadurch ausgelöst wurde |
-| -------------- | --------------------------- |
-| `@Service('greetings@1.0.0')` | Registriert die Klasse als Netron-RPC-Service mit der Kennung `greetings@1.0.0` |
-| `@Public()` | Stellt die Methode über das Netzwerk bereit (Standard: anonymer Zugriff erlaubt) |
-| `@Module({providers: [...]})` | Registriert die Klasse im DI-Container |
+| Ihre Zeile | Was sie ausgelöst hat |
+| ---------- | --------------------- |
+| `@Service('greetings@1.0.0')` | Hat die Klasse als Netron-RPC-Service mit der Kennung `greetings@1.0.0` registriert |
+| `@Public()` | Hat die Methode über das Netzwerk freigegeben (Standard: anonymer Zugriff erlaubt) |
+| `@Module({providers: [...]})` | Hat die Klasse beim DI-Container registriert |
 | `Application.create` → Transports registrieren → `app.start()` | Erstellt den Modulgraphen, startet dann die Lifecycle-Hooks und öffnet den registrierten Listener |
 
 Das Setup bietet:
 - RPC mit einer expliziten Service-Identität
-- HTTP-Anfragen mit JSON-Payloads, wie in [den aufgezeichneten Aufrufen](../getting-started/quickstart.md#inside-the-call)
+- HTTP-Requests mit JSON-Payloads, wie in [den aufgezeichneten Aufrufen](../getting-started/quickstart.md#inside-the-call)
 - ✓ DI-Container
 - ✓ Lifecycle-Management
-- ✓ Anbindung für geordnetes Herunterfahren (Graceful Shutdown)
+- ✓ Verkabelung für Graceful Shutdown
 
-## Commit erstellen {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -236,5 +238,5 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 | ------- | ------ |
 | `Cannot use import statement outside a module` | Stellen Sie sicher, dass `"type": "module"` in `apps/api/package.json` gesetzt ist |
 | `Decorators are not valid here` | Prüfen Sie `experimentalDecorators` + `emitDecoratorMetadata` in `tsconfig.json` |
-| `EADDRINUSE :::3001` | Ein anderer Prozess belegt Port 3001; wählen Sie im Server und Client einen freien Port |
+| `EADDRINUSE :::3001` | Ein anderer Prozess belegt Port 3001; wählen Sie auf Server und Client einen freien Port |
 | TypeScript-Fehler bei `@Service` | Führen Sie `pnpm install` erneut aus; stellen Sie sicher, dass `@omnitron-dev/titan` aufgelöst wurde |

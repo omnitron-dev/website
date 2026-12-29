@@ -3,49 +3,50 @@ sidebar_position: 3
 id: "tr/titan/migrations/from-express"
 slug: "/tr/docs/titan/migrations/from-express"
 title: "Express'ten Geçiş"
-description: "Sade bir Node Express servisini Titan'a geçirme."
+description: "Saf Node.js Express servisini Titan'a taşıma."
 locale: "tr"
 canonicalId: "titan/migrations/from-express"
-canonicalSha256: "27575dbdc2c1ee69"
+canonicalSha256: "324429efd3ca29f4"
 ---
 
 # Express'ten Geçiş {#from-express}
 
-Express servisleri genellikle tanıdık bir yapıya sahiptir: bir app
-nesnesi, bir middleware yığını, bir veya iki router dosyası, `process.env`
-üzerinden duruma göre yapılan süreç düzeyinde yapılandırma ve gözlemlenebilirlik
-için `console.log`. Bunların hiçbiri yanlış değildir — Titan yalnızca
-elle yapılan bu bağlantıları kendi yaklaşımına sahip bir konteyner ile takas eder.
+Express servisleri genellikle tanıdık bir yapıya sahiptir: bir uygulama
+nesnesi, bir ara yazılım (middleware) yığını, bir veya iki yönlendirici (router)
+dosyası, `process.env` üzerinden geçici süreç düzeyi yapılandırma ve
+gözlemlenebilirlik için `console.log`. Bunların hiçbiri yanlış değildir —
+Titan yalnızca bu elle kurulan bağlantıları kararlı bir kapsayıcıyla (container)
+değiştirir.
 
-Bu sayfanın amacı size bir framework'ün neden daha iyi olduğu konusunda
-ders vermek değildir; Express'te yazdıklarınız ile bunların Titan'daki
-karşılıkları arasındaki **en küçük somut eşleştirmeyi** göstererek bu
-değişimin buna değip değmeyeceğine karar vermenize yardımcı olmaktır.
+Bu sayfanın amacı size bir çatının neden daha iyi olduğuna dair ders vermek
+değil; Express'te yazdıklarınız ile Titan'daki karşılığı arasındaki **en küçük
+somut eşleşmeyi** göstererek bu değişimin buna değip değmeyeceğine kendiniz
+karar vermenizi sağlamaktır.
 
 ## Bir bakışta {#at-a-glance}
 
 | Express                              | Titan                                                |
 | ------------------------------------ | ---------------------------------------------------- |
 | `express()` uygulaması               | `Application.create({ modules: [...] })`             |
-| `app.use(mw)` middleware'i           | HTTP `MiddlewarePipeline` üzerinden Netron RPC middleware'i |
+| `app.use(mw)` ara yazılımı           | HTTP `MiddlewarePipeline` üzerinden Netron RPC ara yazılımı |
 | `app.get('/path', handler)`          | `@Public()` ile `@Service` metodu                    |
 | `req.body` / `req.query` / `req.params` | Düz metot argümanları                             |
 | `req.headers`                        | RPC `ExecutionContext` (kimlik doğrulama, izleme)    |
 | `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
 | `console.log` / `winston` / `pino`   | Yerleşik `LoggerService` (arka planda pino kullanır) |
-| `helmet` / `cors` / `compression`    | Aktarım katmanı seçenekleri veya metot bazlı middleware |
+| `helmet` / `cors` / `compression`    | Aktarım (transport) düzeyi seçenekleri veya metot başına ara yazılım |
 | `joi` / `ajv` / `class-validator`    | Zod şemaları + `@Validate({ input: schema })`        |
-| `error-handler` middleware'i         | `TitanError` alt sınıfları (otomatik serileştirilir) |
+| `error-handler` ara yazılımı         | `TitanError` alt sınıfları (otomatik serileştirilir) |
 | `node-cron`                          | `titan-scheduler` `@Cron(...)` dekoratörü            |
-| `prom-client`                        | `titan-metrics` sayaçlar / göstergeler / histogramlar |
-| `winston-loki` / dosya döndürme      | Logger transport'ları (bildirimsel olarak yapılandırılır) |
+| `prom-client`                        | `titan-metrics` sayaçları / göstergeleri / histogramları |
+| `winston-loki` / dosya döndürme      | Günlükleyici aktarımları (bildirimsel olarak yapılandırılır) |
 | `bull` / `bullmq` kuyrukları         | `titan-notifications` (rotif) veya `titan-scheduler` |
 | Elle `redis` bağlantısı              | `titan-redis` (kümeler, sentinel, adlandırılmış örnekler) |
-| Elle zarif kapanma işleyicileri      | Yerleşik yaşam döngüsü (`OnStop` / `OnDestroy`)      |
+| Elle zarif kapatma işleyicileri      | Yerleşik yaşam döngüsü (sağlayıcılarda `OnDestroy`, `@Module` / `app.onStop` üzerinde `onStop`) |
 
 ## Yan yana somut bir örnek {#a-side-by-side-concrete-example}
 
-Kullanıcı oluşturan küçük bir REST uç noktanız olduğunu varsayalım.
+Bir kullanıcı oluşturan küçük bir REST uç noktanız olduğunu varsayalım.
 
 ```typescript
 // Express — index.ts
@@ -107,17 +108,17 @@ const app = await Application.create({ modules: [UsersModule] });
 await app.start();
 ```
 
-Artık kendiniz yazmayı bırakacağınız şeyler:
+Kendiniz yazmayı bıraktığınız şeyler:
 
-- **Gövde ayrıştırma.** Aktarım katmanı size tipli argümanlar sunar.
-- **Her işleyici için try/catch.** Tipli bir hata fırlatın; framework
-  bunu ağ üzerinden serileştirir.
+- **Gövde ayrıştırma (body parsing).** Aktarım katmanı size tiplenmiş argümanlar sunar.
+- **İşleyici başına try/catch.** Tiplenmiş bir hata fırlatın; çatı
+  bunu ağ üzerinde serileştirir.
 - **Durum kodu eşleme.** `Errors.notFound(...)` / `Errors.validation(...)`
-  kendi HTTP karşılığı kodlarını taşır.
+  kendi HTTP eşdeğeri kodlarını taşır.
 - **Dinleme / port yönetimi.** Netron aktarımı üzerinde bildirimsel
   olarak yapılandırılır.
 
-## Middleware eşleme {#mapping-middleware}
+## Ara yazılımları eşleme {#mapping-middleware}
 
 ### Kimlik doğrulama {#authentication}
 
@@ -153,7 +154,7 @@ class UsersService {
 
 ### CORS / Helmet / Sıkıştırma {#cors--helmet--compression}
 
-Bunlar servise değil, HTTP **aktarım katmanına** aittir. Doğrudan
+Bunlar servise değil, HTTP **aktarımına** (transport) aittir. Doğrudan
 Netron HTTP aktarımı üzerinde yapılandırın:
 
 ```typescript
@@ -178,9 +179,9 @@ Express:
 app.use(morgan('combined'));
 ```
 
-Titan: yerleşik logger'ı etkinleştirin, ardından HTTP sunucusunun
-`MiddlewarePipeline` bileşenine bir istek günlükleme middleware
-fonksiyonu kaydedin:
+Titan: yerleşik günlükleyiciyi etkinleştirin, ardından HTTP sunucusunun
+`MiddlewarePipeline` yapısına bir istek günlükleme ara yazılım fonksiyonu
+kaydedin:
 
 ```typescript
 LoggerModule.forRoot({ level: 'info' });
@@ -195,14 +196,13 @@ const requestLogging: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(requestLogging);
 ```
 
-→ Tam middleware sözleşmesi için [Netron / Middleware](../netron/middleware.md)
+→ Tam ara yazılım sözleşmesi için [Netron / Ara Yazılım](../netron/middleware.md)
 sayfasına bakın.
 
 ## Yapılandırma {#configuration}
 
-Duruma göre yapılan `process.env` okumalarını doğrulanmış bir
-şemayla değiştirin. Tip güvenliği ve tek bir doğruluk kaynağı
-elde edersiniz.
+Geçici `process.env` okumalarını doğrulanmış bir şemayla değiştirin. Tip
+güvenliği ve tek bir doğruluk kaynağı (single source of truth) elde edersiniz.
 
 ```typescript
 // Express — typical
@@ -221,8 +221,9 @@ const AppConfigSchema = z.object({
 });
 
 ConfigModule.forRoot({
-  schema:  AppConfigSchema,
-  sources: [{ type: 'env', prefix: 'APP_' }],
+  schema:            AppConfigSchema,
+  validateOnStartup: true,
+  sources:           [{ type: 'env', prefix: 'APP_' }],
 });
 ```
 
@@ -230,7 +231,7 @@ ConfigModule.forRoot({
 
 ## Günlükleme {#logging}
 
-`console.log` ve `winston`'ı bırakın:
+`console.log` ve `winston` kullanımını bırakın:
 
 ```typescript
 // Express
@@ -238,10 +239,13 @@ console.log(`[${new Date().toISOString()}] user created`, { id });
 ```
 
 ```typescript
-// Titan
+// Titan — LoggerModule registers LOGGER_TOKEN and LOGGER_SERVICE_TOKEN (not the LoggerService class)
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Injectable()
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
   async create(input) {
     const user = await this.repo.create(input);
     this.logger.info({ id: user.id }, 'user created');
@@ -252,10 +256,10 @@ class UsersService {
 
 → [`LoggerModule`](../modules/logger.mdx)
 
-## Zarif kapanma {#graceful-shutdown}
+## Zarif kapatma {#graceful-shutdown}
 
-Express elle `SIGTERM` / `SIGINT` işleyicileri ve `server.close()`
-orkestrasyonu gerektirir. Titan bunu otomatik olarak halleder:
+Express, elle `SIGTERM` / `SIGINT` işleyicileri ve `server.close()`
+orkestrasyonu gerektirir. Titan bunu otomatik olarak yönetir:
 
 ```typescript
 // Express
@@ -264,81 +268,81 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
 ```
 
 ```typescript
-// Titan
+// Titan — providers implement OnDestroy (`onDestroy()`), while @Module classes and app.onStop() handle stop hooks
 @Injectable()
-class FlushBuffersOnShutdown implements OnStop {
-  async onStop() { await this.bufferedWriter.flush(); }
+class FlushBuffersOnShutdown implements OnDestroy {
+  async onDestroy() { await this.bufferedWriter.flush(); }
 }
 ```
 
-`Application` sinyal işleyicilerini kaydeder, ters bağımlılık
-sırasıyla `OnStop` → `OnDestroy` kancalarını tetikler ve temiz
-bir şekilde sonlanır.
+`Application`, sinyal işleyicilerini kaydeder, `app.onStop()` ile
+modül `onStop` kancalarını çalıştırır, sağlayıcıları `onDestroy()` ile
+elden çıkarır ve temiz bir şekilde çıkış yapar.
 
-→ [Uygulama / Kapanma](../application/shutdown.md)
+→ [Uygulama / Kapatma](../application/shutdown.md)
 
 ## Arka plan işleri (cron, kuyruklar) {#background-work-cron-queues}
 
 | Express kurulumu                         | Titan karşılığı                            |
 | ---------------------------------------- | ------------------------------------------ |
-| `node-cron` + elle işleyici              | `titan-scheduler` `@Cron('0 * * * *')`     |
-| `bullmq` kuyruğu + worker süreci         | `titan-notifications` rotif omurgası       |
+| `node-cron` + elle yazılmış işleyici     | `titan-scheduler` `@Cron('0 * * * *')`     |
+| `bullmq` kuyruğu + çalışan (worker) süreci | `titan-notifications` rotif omurgası     |
 | Elle setInterval                         | `@Interval(60_000)`                        |
 | `setTimeout` + durum takibi              | `@Timeout(5_000)`                          |
 
 → [`SchedulerModule`](../modules/scheduler.mdx)
 ve [`NotificationsModule`](../modules/notifications.mdx).
 
-## Geçiş sırası — önerilen {#migration-order--recommended}
+## Önerilen geçiş sırası {#migration-order--recommended}
 
-1. **Önyükleme.** `express()` uygulamanızı, yanında çalışan bir
-   Application kabuğunun içine sarın ve uç noktaları kademeli
-   olarak taşıyın.
+1. **Önyükleme (Bootstrap).** `express()` uygulamanızı yanında çalışan
+   bir Application kabuğunun içine sarın — uç noktaları kademeli olarak
+   taşıyın.
 2. **Yapılandırma + günlükleyici.** `process.env` okumalarını ve
-   `console.log` çağrılarını değiştirin. Kazanımlar anlıktır
-   (tip güvenliği + yapılandırılmış günlükler).
-3. **Tek bir uç nokta.** Düşük riskli bir uç nokta seçin, onu
-   `@Public()` ile bir `@Service`'e dönüştürün. Gerekirse önüne
-   ince bir Express proxy'si koyun:
+   `console.log` çağrılarını değiştirin. Kazanımlar anlıktır (tip
+   güvenliği + yapılandırılmış günlükler).
+3. **Tek bir uç nokta.** Düşük riskli bir uç nokta seçin, `@Public()`
+   ile bir `@Service` yapısına dönüştürün. Gerekirse önüne ince bir
+   Express vekili (proxy) koyun:
    ```typescript
    app.post('/users', async (req, res) => {
      try { res.json(await usersService.create(req.body)); }
      catch (e) { /* map TitanError → status */ }
    });
    ```
-4. **Kesişen ilgiler.** Middleware'leri (kimlik doğrulama, hız
-   sınırlama, metrikler) teker teker Titan modülleriyle değiştirin.
-5. **Arka plan işleri.** Cron / kuyrukları scheduler /
+4. **Kesişen ilgiler (cross-cutting concerns).** Ara yazılımları
+   (kimlik doğrulama, hız sınırı, metrikler) teker teker Titan
+   modülleriyle değiştirin.
+5. **Arka plan işleri.** Cron işlerini ve kuyrukları scheduler /
    notifications modüllerine taşıyın.
-6. **Bağı kesin.** Tüm uç noktalar dönüştürüldüğünde Express
-   proxy'sini kaldırın ve doğrudan Netron HTTP aktarımını kullanın.
+6. **Bağı koparın.** Tüm uç noktalar dönüştürüldüğünde Express
+   vekilini kaldırın ve doğrudan Netron HTTP aktarımını kullanın.
 
 ## Kazandıklarınız {#what-you-gain}
 
-- **Birinci sınıf doğrulama, hatalar, günlükleme ve metrikler** —
-  sonradan eklenmiş yamalar değil.
+- **Birinci sınıf doğrulama, hatalar, günlükleme, metrikler** —
+  sonradan yamalanmış değil.
 - **Aktarım esnekliği.** Aynı servis, işleyicileri yeniden yazmadan
-  HTTP, WS, TCP ve Unix üzerinden çalışır.
+  HTTP, WS, TCP, Unix üzerinden çalışır.
 - **Gerçek DI.** Daha kolay testler; daha temiz sorumluluk ayrımı;
-  çok kiracılı senaryolar için bağlamsal geçersiz kılmalar.
-- **İşletilebilirlik.** Yerleşik zarif kapanma, sağlık yoklamaları,
-  metrik uç noktası ve izlenebilir kimlikler.
+  çok kiracılı (multi-tenant) senaryolar için bağlamsal geçersiz kılmalar.
+- **İşletilebilirlik.** Yerleşik zarif kapatma, sağlık yoklamaları
+  (health probes), metrik uç noktası, izlenebilir kimlikler.
 
 ## Vazgeçtikleriniz {#what-you-give-up}
 
-- **"Tek dosya, tek uygulama" hissi.** Titan uygulamaları
-  yapılandırılmıştır. Servisiniz 200 satırdan kısa bir Express
-  koduysa ergonomik kazanç sınırlı kalır.
-- **İstek/yanıt döngüsü üzerinde doğrudan kontrol.** Buna nadiren
-  ihtiyaç duyarsınız; ancak ihtiyaç duyduğunuzda (örneğin çok
-  parçalı bir yüklemeyi bayt bayt akıtmak gibi), aktarım katmanı
-  kaçış yollarına başvurursunuz.
-- **Dekoratör ağırlıklı kod stili.** Ekibiniz dekoratörlere
-  mesafeliyse Titan ağır gelebilir.
+- **"Tek dosya, tek uygulama" hissi.** Titan uygulamaları yapılandırılmıştır.
+  Servisiniz 200 satırdan kısa bir Express koduysa ergonomik kazanç
+  sınırlıdır.
+- **İstek/yanıt döngüsü üzerinde doğrudan denetim.** Buna nadiren ihtiyaç
+  duyarsınız; ancak duyduğunuzda (örneğin çok parçalı bir yüklemeyi bayt
+  bayt akışa almak gibi), aktarım düzeyi kaçış yollarına başvurursunuz.
+- **Dekoratör ağırlıklı kod stili.** Ekibiniz dekoratörlerden hoşlanmıyorsa
+  Titan ağır gelecektir.
 
 ## Ayrıca bakınız {#see-also}
 
 - [Tarifler / Webhook alıcısı](../recipes/webhook-receiver.md) —
   küçük bir Express servisine en yakın doğrudan benzerlik
 - [Kavramlar / Zihinsel Model](../concepts/mental-model.md)
-- [`titan-metrics`](../modules/metrics.mdx) — `prom-client` üzerinden geçiş yapan servisler için sayaçlar, göstergeler ve histogramlar
+- [`titan-metrics`](../modules/metrics.mdx) — `prom-client`'tan geçiş yapan servisler için sayaçlar, göstergeler ve histogramlar

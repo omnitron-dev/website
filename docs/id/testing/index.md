@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "id/testing/index"
 slug: "/id/docs/testing"
 title: "Ikhtisar"
-description: "Cara menguji aplikasi yang dibangun di atas stack ini — unit, integrasi, lintas runtime, dan E2E."
+description: "Cara menguji aplikasi yang dibangun di atas stack ini — unit, integrasi, lintas-runtime, dan E2E."
 locale: "id"
 canonicalId: "testing/index"
-canonicalSha256: "8d5b0b104198c7a5"
+canonicalSha256: "24df374c2aa24f33"
 ---
 
 # Pengujian {#testing}
 
 Panduan pragmatis untuk pengujian pada stack ini. Mencakup empat
-tingkatan — mulai dari pengujian unit untuk satu kelas hingga pengujian E2E
-yang menjalankan aplikasi React nyata melalui klien Netron nyata.
+tingkat — mulai dari pengujian unit untuk satu kelas hingga pengujian E2E
+yang menggerakkan aplikasi React nyata melalui klien Netron nyata.
 
 ## Piramida pengujian {#the-pyramid}
 
@@ -32,50 +32,51 @@ flowchart TB
   style E2E fill:#fce4ec,stroke:#d81b60,color:#880e4f
 ```
 
-| Tingkatan | Apa | Alat | Kecepatan | Kapan |
-| ----- | ---- | ---- | ----- | ---- |
+| Tingkat | Apa yang Diuji | Alat | Kecepatan | Kapan Digunakan |
+| ------- | -------------- | ---- | --------- | --------------- |
 | **Unit** | Satu kelas / fungsi | Vitest | μs–ms | Logika murni |
 | **Modul** | Graf DI + mock | Vitest + `Container` / `createTestModule` | ms | Interaksi layanan |
-| **Integrasi** | Aplikasi nyata, infrastruktur in-memory | Vitest + utilitas pengujian Titan | Puluhan ms | Alur lintas modul |
-| **E2E** | Daemon nyata, klien nyata | Vitest / Playwright | detik | Sistem penuh |
+| **Integrasi** | Aplikasi nyata, infrastruktur in-memory | Vitest + utilitas pengujian Titan | Puluhan ms | Alur lintas-modul |
+| **E2E** | Daemon nyata, klien nyata | Vitest / Playwright | Detik | Sistem penuh |
 
 ## Perkakas {#tooling}
 
 | Paket | Peran |
-| ------- | ---- |
-| [`vitest`](https://vitest.dev/) | Test runner. ESM bawaan, TypeScript, cepat. |
-| [`@omnitron-dev/testing`](./testing-package.md) | Helper lintas runtime + primitif asinkron + penghubung pengujian khusus Titan |
-| [`@playwright/test`](https://playwright.dev/) | Otomatisasi browser E2E. Digunakan oleh aplikasi web. |
+| ----- | ----- |
+| [`vitest`](https://vitest.dev/) | Test runner. Mendukung ESM native, TypeScript, dan cepat. |
+| [`@omnitron-dev/testing`](./testing-package.md) | Helper lintas-runtime + primitif asinkron + penghubung pengujian khusus Titan |
+| [`@playwright/test`](https://playwright.dev/) | Otomasi browser E2E. Digunakan oleh aplikasi web. |
 | [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | `TestNetronProvider` untuk komponen React yang memanggil Netron |
-| Database test-fixture | Database PostgreSQL khusus dengan migrasi aplikasi nyata; bukan database daemon yang sedang berjalan |
+| Database test-fixture | Database PostgreSQL khusus dengan migrasi aplikasi nyata; tidak pernah menggunakan database daemon yang sedang berjalan |
 
-Suite integrasi SQL Omnitron membuat satu database per suite di server
+Suite integrasi SQL Omnitron membuat satu database per suite pada server
 PostgreSQL pengujian dan menghapusnya setelah selesai. `pnpm test:ci` mengelola
-layanan pengujian untuk eksekusi seluruh workspace. Server pengujian yang tidak tersedia
-dilaporkan sebagai skip beserta alasannya; hal itu bukan bukti bahwa perilaku SQL telah lulus.
+layanan pengujian untuk eksekusi seluruh workspace. Server pengujian yang tidak
+tersedia akan dilaporkan sebagai skip beserta alasannya; hal itu bukan bukti
+bahwa perilaku SQL telah lulus.
 
 ## Lokasi berkas pengujian {#what-lives-where}
 
-- **Pengujian unit + modul** berada di sebelah kode sumber: `src/foo.ts` +
+- **Pengujian unit + modul** berada di sebelah kode sumbernya: `src/foo.ts` +
   `src/__tests__/foo.test.ts`.
 - **Pengujian integrasi** berada di `<package>/test/` atau `<app>/test/`.
-- **Pengujian E2E** berada di `<app>/e2e/` (Playwright secara konvensi).
+- **Pengujian E2E** berada di `<app>/e2e/` (menggunakan Playwright secara konvensi).
 - **Pengujian performa + beban** berada di `<package>/benchmark/`.
 
-## Empat halaman utama {#the-four-pages}
+## Empat halaman panduan {#the-four-pages}
 
 | Halaman | Cakupan |
-| ---- | -------------- |
+| ------- | ------- |
 | [Referensi paket pengujian](./testing-package.md) | API `@omnitron-dev/testing` — helper asinkron, adaptor runtime, primitif mock |
-| [Pola integrasi](./integration.md) | `createTestModule` + `createApplication()`, DB in-memory, fake clock, pembersihan database |
-| [Pengujian lintas runtime](./cross-runtime.md) | Kode sumber pengujian yang sama berjalan di Node + Bun + Deno |
+| [Pola integrasi](./integration.md) | `createTestModule`, `Application.create()`, DB in-memory, fake clock, pembersihan database |
+| [Pengujian lintas-runtime](./cross-runtime.md) | Kode sumber pengujian yang sama dijalankan di Node + Bun + Deno |
 | [Pengujian komponen React](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, error boundary |
 
 Ditambah referensi pengujian per modul:
-[Titan / Testing / Modules](../titan/testing/modules.md) —
-resep mock untuk modul-modul yang dibahas di halaman tersebut.
+[Titan / Pengujian / Modul](../titan/testing/modules.md) —
+resep mock untuk modul-modul yang dibahas pada halaman tersebut.
 
-## Referensi cepat — satu pengujian per tingkatan {#quick-reference--one-test-per-level}
+## Referensi cepat — satu pengujian per tingkat {#quick-reference--one-test-per-level}
 
 ### Unit {#unit}
 
@@ -93,13 +94,14 @@ describe('calculateInvoiceTotal', () => {
 });
 ```
 
-Tanpa DI, tanpa asinkron, tanpa mock — hanya fungsi dan ekspektasinya.
+Tanpa DI, tanpa asinkron, tanpa mock — hanya fungsi dan
+ekspektasinya.
 
 ### Modul {#module}
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
-import { Container, Scope } from '@omnitron-dev/titan/nexus';
+import { Container } from '@omnitron-dev/titan/nexus';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
@@ -121,31 +123,31 @@ describe('UsersService', () => {
 });
 ```
 
-Kontainer DI-nya nyata; dependensi di-mock melalui mekanisme override.
+Kontainer DI-nya nyata; dependensinya berupa mock melalui
+mekanisme override.
 
 ### Integrasi {#integration}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    // Application.create() has no `overrides` option — use createTestModule()
-    // with `providers` overrides and build the Application from it.
-    const mod = createTestModule({
-      modules:   [new AppModule()],
-      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = await Application.create({
+      modules:                 [AppModule],
+      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
     });
-    const app = await mod.createApplication();
     await app.start();
 
     try {
-      const users  = await app.resolve(UsersService);
-      const mailer = await app.resolve(MAILER_TOKEN) as FakeMailer;
+      const users  = app.resolve(UsersService);
+      const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });
 
@@ -153,14 +155,15 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await mod.cleanup();
+      await app.stop();
     }
   });
 });
 ```
 
-`Application` nyata, DI nyata, alur lintas modul nyata — hanya integrasi
-terluar (mailer) yang dipalsukan.
+`Application` nyata, DI nyata, alur lintas-modul nyata — hanya integrasi
+paling luar (mailer) yang dipalsukan. (`app.resolve()` bersifat sinkron; gunakan
+`await app.resolveAsync()` untuk provider factory asinkron.)
 
 ### E2E {#e2e}
 
@@ -179,60 +182,60 @@ test('user signs in', async ({ page }) => {
 ```
 
 Daemon nyata, aplikasi React nyata, browser nyata. Lapisan paling lambat; jalankan
-seperlunya.
+seperlunya saja.
 
 ## Mocking per modul {#per-module-mocking}
 
-Untuk masing-masing dari 17 modul mandiri Titan, cara paling ringan untuk membuat mock
-tersedia di [Titan / Testing / Modules](../titan/testing/modules.md).
+Untuk masing-masing dari 17 modul Titan mandiri, cara paling ringan untuk membuat mock
+tersedia di [Titan / Pengujian / Modul](../titan/testing/modules.md).
 Beberapa tautan cepat:
 
 | Modul | Pola |
-| ------ | ------- |
+| ----- | ---- |
 | `ConfigModule` | `useValue` ConfigService dengan `get: () => ...` |
 | `LoggerModule` | `createNullLogger()` dari `@omnitron-dev/titan/module/logger` |
 | `TitanDatabaseModule` | SQLite in-memory atau Postgres dengan transaction-rollback |
-| `TitanCacheModule` | Hanya L1 in-memory |
+| `TitanCacheModule` | In-memory hanya L1 |
 | `TitanRedisModule` | `ioredis-mock` |
-| `TitanAuthModule` | `useValue` layanan JWT yang mengembalikan klaim tiruan |
-| `TitanMetricsModule` | Penyimpanan `'memory'`; asersi melalui spy `recordTyped` |
+| `TitanAuthModule` | `useValue` layanan JWT yang mengembalikan klaim siap pakai |
+| `TitanMetricsModule` | Penyimpanan `'memory'`; verifikasi melalui spy `recordTyped` |
 | `TitanHealthModule` | Satu indikator yang mengembalikan `'healthy'` |
 
-Setiap modul menyertakan cuplikan "Smallest mock" di halamannya.
+Setiap modul menyertakan cuplikan "Smallest mock" pada halamannya.
 
 ## Praktik terbaik {#best-practices}
 
-- **Uji pada tingkatan terendah yang membuktikan perilaku.** Pengujian unit
-  lebih unggul daripada pengujian modul dan pengujian integrasi untuk
-  asersi yang sama — dengan kecepatan 1000× lebih tinggi.
-- **Satu asersi per maksud perilaku.** Beberapa `expect` boleh saja;
-  beberapa maksud dalam satu pengujian membuat kegagalan sulit dibaca.
-- **Gunakan DI nyata untuk pengujian modul.** Melakukan mock pada kontainer menyembunyikan
-  bug pengkabelan yang akan muncul di produksi.
-- **Gunakan `Application` nyata untuk pengujian integrasi.** Melakukan mock pada
-  siklus hidup menyembunyikan bug urutan eksekusi.
-- **Gunakan transaction-rollback untuk pengujian DB.** Lebih cepat + terisolasi. Tanpa
-  boilerplate pembersihan.
-- **`disableGracefulShutdown: true`** pada `Application.create` untuk pengujian
-  guna melewati pemasangan signal handler.
-- **Jalankan pengujian secara paralel.** Vitest melakukannya secara default — jaga agar
-  pengujian tetap independen (tanpa state modul bersama, tanpa baris DB bersama).
+- **Uji pada tingkat terendah yang membuktikan perilaku.** Untuk asersi
+  yang sama, pengujian unit lebih unggul daripada pengujian modul, dan pengujian
+  modul lebih unggul daripada pengujian integrasi — dengan kecepatan 1000× lebih tinggi.
+- **Satu asersi per maksud perilaku.** Menggunakan beberapa `expect`
+  tidak masalah; mencampur beberapa maksud dalam satu pengujian membuat kegagalan sulit dibaca.
+- **Gunakan DI nyata untuk pengujian modul.** Melakukan mock terhadap kontainer
+  akan menutupi bug pengkabelan yang baru muncul di produksi.
+- **Gunakan Application nyata untuk pengujian integrasi.** Melakukan mock
+  terhadap siklus hidup akan menutupi bug urutan eksekusi.
+- **Gunakan transaction-rollback untuk pengujian DB.** Lebih cepat dan terisolasi,
+  tanpa boilerplate pembersihan.
+- **`processHandlers: false`** (opsional bersama `disableGracefulShutdown: true`) pada `Application.create` pengujian
+  untuk melewati pemasangan handler sinyal `SIGINT`/`SIGTERM`.
+- **Jalankan pengujian secara paralel.** Vitest melakukannya secara default — jaga
+  agar pengujian tetap independen (tanpa state modul bersama, tanpa baris DB bersama).
 
 ## Anti-pola {#anti-patterns}
 
-- **Melakukan mock pada framework.** Melakukan mock pada `Application` atau
-  `Container` berarti Anda tidak menguji kode Anda — Anda
-  sedang menguji mock tersebut.
+- **Melakukan mock terhadap framework.** Melakukan mock terhadap `Application` atau
+  `Container` berarti Anda tidak menguji kode Anda — Anda hanya
+  menguji mock-nya.
 - **Menggunakan sleep untuk proses asinkron.** Gunakan fake timer Vitest atau
-  `await someEvent` — `await delay(100)` adalah sumber pengujian tidak stabil (flaky).
-- **Hanya mengandalkan end-to-end.** E2E menangkap bug integrasi tetapi memperlambat
-  siklus pengembangan. Dorong asersi turun ke bagian bawah piramida.
-- **Berkas pengujian di samping `dist/`.** Pengujian harus dijalankan dari
-  kode sumber; pengujian hasil kompilasi rentan tidak sinkron.
+  `await someEvent` — `await delay(100)` adalah sumber pengujian yang tidak stabil (flaky).
+- **Hanya mengandalkan end-to-end.** E2E memang menangkap bug integrasi, tetapi
+  memperlambat siklus pengembangan. Dorong asersi ke bagian bawah piramida.
+- **Menaruh berkas pengujian bersama `dist/`.** Pengujian harus dijalankan dari
+  kode sumber; pengujian hasil kompilasi dapat menjadi tidak sinkron.
 
 ## Lihat juga {#see-also}
 
 - [Referensi paket pengujian](./testing-package.md) — API `@omnitron-dev/testing`
-- [Titan / Testing](../titan/testing/overview.md) — panduan tingkat framework
-- [Titan / Testing / Modules](../titan/testing/modules.md) — resep mock per modul
+- [Titan / Pengujian](../titan/testing/overview.md) — panduan tingkat framework
+- [Titan / Pengujian / Modul](../titan/testing/modules.md) — resep mock per modul
 - [Pengujian Netron React](../frontend/netron/testing.md) — `TestNetronProvider`

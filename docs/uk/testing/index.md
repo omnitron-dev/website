@@ -3,19 +3,19 @@ sidebar_position: 1
 id: "uk/testing/index"
 slug: "/uk/docs/testing"
 title: "Огляд"
-description: "Як тестувати застосунки на цьому стеку — юніт-, інтеграційне, кросрантаймне та E2E-тестування."
+description: "Як тестувати застосунки, побудовані на цьому стеку — юніт-, інтеграційне, кросрантаймове та E2E-тестування."
 locale: "uk"
 canonicalId: "testing/index"
-canonicalSha256: "8d5b0b104198c7a5"
+canonicalSha256: "24df374c2aa24f33"
 ---
 
 # Тестування {#testing}
 
 Прагматичний посібник із тестування на цьому стеку. Охоплює чотири
-рівні — від юніт-тестів окремого класу до E2E-тестів, що керують
-реальним React-застосунком через реальний клієнт Netron.
+рівні — від юніт-тестів окремого класу до E2E-тестів,
+які керують реальним React-застосунком через реальний клієнт Netron.
 
-## Піраміда {#the-pyramid}
+## Піраміда тестування {#the-pyramid}
 
 ```mermaid
 flowchart TB
@@ -32,49 +32,52 @@ flowchart TB
   style E2E fill:#fce4ec,stroke:#d81b60,color:#880e4f
 ```
 
-| Рівень | Що тестується | Інструмент | Швидкість | Коли застосовувати |
-| ------ | ------------- | ---------- | --------- | ------------------ |
-| **Юніт** | Окремий клас / функція | Vitest | мкс–мс | Чиста логіка |
-| **Модульний** | DI-граф + моки | Vitest + `Container` / `createTestModule` | мс | Взаємодія сервісів |
-| **Інтеграційний** | Реальний застосунок, інфраструктура в пам'яті | Vitest + утиліти тестування Titan | десятки мс | Міжмодульний потік |
+| Рівень | Що тестується | Інструмент | Швидкість | Коли використовувати |
+| ------ | ------------- | ---------- | --------- | -------------------- |
+| **Юніт (Unit)** | Окремий клас / функція | Vitest | мкс–мс | Чиста логіка |
+| **Модульний (Module)** | Граф DI + моки | Vitest + `Container` / `createTestModule` | мс | Взаємодія сервісів |
+| **Інтеграційний (Integration)** | Реальний застосунок, інфраструктура в пам'яті | Vitest + утиліти тестування Titan | десятки мс | Міжмодульний потік |
 | **E2E** | Реальний демон, реальний клієнт | Vitest / Playwright | секунди | Повна система |
 
 ## Інструментарій {#tooling}
 
 | Пакет | Роль |
 | ----- | ---- |
-| [`vitest`](https://vitest.dev/) | Тест-раннер. Нативний ESM, TypeScript, висока швидкість. |
-| [`@omnitron-dev/testing`](./testing-package.md) | Кросрантаймні хелпери + асинхронні примітиви + тестові зв'язки для Titan |
-| [`@playwright/test`](https://playwright.dev/) | E2E-автоматизація браузера. Використовується у вебзастосунку. |
+| [`vitest`](https://vitest.dev/) | Запускач тестів. Нативний ESM, TypeScript, висока швидкість. |
+| [`@omnitron-dev/testing`](./testing-package.md) | Кросрантаймові хелпери + асинхронні примітиви + тестова інтеграція для Titan |
+| [`@playwright/test`](https://playwright.dev/) | Браузерна автоматизація E2E. Використовується вебзастосунком. |
 | [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | `TestNetronProvider` для React-компонентів, які викликають Netron |
-| Бази даних для тестових фікстур | Окремі бази даних PostgreSQL із реальними міграціями застосунку; ніколи не використовується база даних запущеного демона |
+| Бази даних для тестових фікстур | Окремі бази даних PostgreSQL із реальними міграціями застосунку; ніколи не база запущеного демона |
 
-SQL-інтеграційні набори тестів Omnitron створюють окрему базу даних для кожного набору на тестовому сервері PostgreSQL і видаляють її після завершення. Команда `pnpm test:ci` керує тестовими сервісами для повного прогону робочої області. Відсутність тестового сервера позначається як пропуск (skip) із поясненням причини; це не є підтвердженням коректної роботи SQL-логіки.
+Інтеграційні набори тестів Omnitron SQL створюють окрему базу даних для кожного набору на тестовому
+сервері PostgreSQL і видаляють її після завершення. Команда `pnpm test:ci` керує тестовими
+сервісами під час повного прогону робочого простору. Відсутній тестовий сервер позначається як
+пропущений тест із зазначенням причини; це не свідчить про успішну перевірку SQL-поведінки.
 
-## Що де розташоване {#what-lives-where}
+## Де що розміщено {#what-lives-where}
 
-- **Юніт- та модульні тести** розташовуються поруч із кодом: `src/foo.ts` +
+- **Юніт- та модульні тести** розміщуються поруч із кодом: `src/foo.ts` +
   `src/__tests__/foo.test.ts`.
-- **Інтеграційні тести** розташовуються в `<package>/test/` або `<app>/test/`.
-- **E2E-тести** розташовуються в `<app>/e2e/` (за домовленістю використовується Playwright).
+- **Інтеграційні тести** розміщуються в `<package>/test/` або `<app>/test/`.
+- **E2E-тести** розміщуються в `<app>/e2e/` (за домовленістю використовується Playwright).
 - **Тести продуктивності та навантаження** — у `<package>/benchmark/`.
 
-## Чотири основні сторінки {#the-four-pages}
+## Чотири основні розділи {#the-four-pages}
 
 | Сторінка | Що охоплює |
 | -------- | ---------- |
-| [Довідник пакета тестування](./testing-package.md) | API `@omnitron-dev/testing` — асинхронні хелпери, адаптери середовищ виконання, примітиви мокування |
-| [Патерни інтеграційного тестування](./integration.md) | `createTestModule` + `createApplication()`, БД у пам'яті, фіктивні таймери, очищення баз даних |
-| [Кросрантаймне тестування](./cross-runtime.md) | Запуск одного й того самого вихідного коду тестів у Node + Bun + Deno |
+| [Довідник пакета тестування](./testing-package.md) | API `@omnitron-dev/testing` — асинхронні хелпери, адаптери середовищ виконання, примітиви моків |
+| [Патерни інтеграційного тестування](./integration.md) | `createTestModule`, `Application.create()`, БД у пам'яті, фіктивні таймери, очищення бази даних |
+| [Кросрантаймове тестування](./cross-runtime.md) | Запуск одного й того самого коду тестів у Node + Bun + Deno |
 | [Тестування React-компонентів](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, межі помилок (error boundaries) |
 
 А також довідник із тестування окремих модулів:
 [Titan / Тестування / Модулі](../titan/testing/modules.md) —
 рецепти моків для модулів, розглянутих на тій сторінці.
 
-## Швидкий довідник — по одному тесту на рівень {#quick-reference--one-test-per-level}
+## Швидка довідка — по одному тесту на кожен рівень {#quick-reference--one-test-per-level}
 
-### Юніт {#unit}
+### Юніт-тест {#unit}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
@@ -90,14 +93,14 @@ describe('calculateInvoiceTotal', () => {
 });
 ```
 
-Без DI, без асинхронності, без моків — лише функції та
-очікування щодо їхньої роботи.
+Жодного DI, асинхронності чи моків — лише функції та їхні
+очікування.
 
-### Модульний {#module}
+### Модульний тест {#module}
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
-import { Container, Scope } from '@omnitron-dev/titan/nexus';
+import { Container } from '@omnitron-dev/titan/nexus';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
@@ -119,32 +122,31 @@ describe('UsersService', () => {
 });
 ```
 
-DI-контейнер реальний; залежності підміняються моками через
+Контейнер DI справжній; залежності замінюються моками через
 механізм перевизначення.
 
-### Інтеграційний {#integration}
+### Інтеграційний тест {#integration}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    // Application.create() has no `overrides` option — use createTestModule()
-    // with `providers` overrides and build the Application from it.
-    const mod = createTestModule({
-      modules:   [new AppModule()],
-      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = await Application.create({
+      modules:                 [AppModule],
+      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
     });
-    const app = await mod.createApplication();
     await app.start();
 
     try {
-      const users  = await app.resolve(UsersService);
-      const mailer = await app.resolve(MAILER_TOKEN) as FakeMailer;
+      const users  = app.resolve(UsersService);
+      const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });
 
@@ -152,16 +154,17 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await mod.cleanup();
+      await app.stop();
     }
   });
 });
 ```
 
 Реальний `Application`, реальний DI, реальний міжмодульний потік — імітується лише
-найзовнішня інтеграція (поштовий сервіс).
+найзовнішніша інтеграція (поштовий сервіс). (`app.resolve()` є синхронним; використовуйте
+`await app.resolveAsync()` для асинхронних фабричних провайдерів.)
 
-### E2E {#e2e}
+### E2E-тест {#e2e}
 
 ```typescript
 // e2e/sign-in.spec.ts (Playwright)
@@ -180,56 +183,56 @@ test('user signs in', async ({ page }) => {
 Реальний демон, реальний React-застосунок, реальний браузер. Найповільніший рівень; запускайте
 вибірково.
 
-## Мокування окремих модулів {#per-module-mocking}
+## Мокінг окремих модулів {#per-module-mocking}
 
-Для кожного із 17 автономних модулів Titan найдешевший шлях до моку
-наведено у [Titan / Тестування / Модулі](../titan/testing/modules.md).
+Для кожного з 17 автономних модулів Titan найпростіший спосіб створити мок
+наведено в [Titan / Тестування / Модулі](../titan/testing/modules.md).
 Кілька швидких посилань:
 
 | Модуль | Патерн |
 | ------ | ------ |
-| `ConfigModule` | `useValue` для ConfigService із `get: () => ...` |
+| `ConfigModule` | `useValue` ConfigService із `get: () => ...` |
 | `LoggerModule` | `createNullLogger()` з `@omnitron-dev/titan/module/logger` |
-| `TitanDatabaseModule` | SQLite у пам'яті або Postgres із відкатом транзакцій |
-| `TitanCacheModule` | Лише рівень L1 у пам'яті |
+| `TitanDatabaseModule` | SQLite у пам'яті або Postgres із відкотом транзакцій |
+| `TitanCacheModule` | Лише L1-кеш у пам'яті |
 | `TitanRedisModule` | `ioredis-mock` |
-| `TitanAuthModule` | `useValue` для JWT-сервісу, що повертає заздалегідь визначені клейми |
-| `TitanMetricsModule` | Сховище `'memory'`; перевірка через шпигун на `recordTyped` |
+| `TitanAuthModule` | `useValue` JWT-сервіс, що повертає заздалегідь підготовлені claims |
+| `TitanMetricsModule` | Сховище `'memory'`; перевірка через spy-функцію `recordTyped` |
 | `TitanHealthModule` | Один індикатор, що повертає `'healthy'` |
 
-Для кожного модуля на відповідній сторінці наведено фрагмент «Найменший мок».
+Кожен модуль має фрагмент «Найменший мок» на своїй сторінці.
 
 ## Найкращі практики {#best-practices}
 
-- **Тестуйте на найнижчому рівні, який доводить потрібну поведінку.** Юніт-тест
-  кращий за модульний тест, а модульний — за інтеграційний для тієї самої
-  перевірки — при швидкості, вищій у 1000×.
-- **Одна перевірка на один поведінковий намір.** Кілька викликів `expect` — це
-  нормально; кілька різних намірів в одному тесті ускладнюють читання звітів про помилки.
-- **Реальний DI для модульних тестів.** Мокування контейнера маскує
-  помилки зв'язування залежностей, які проявляться у продакшені.
-- **Реальний Application для інтеграційних тестів.** Мокування
+- **Тестуйте на найнижчому рівні, який підтверджує поведінку.** Для однієї
+  і тієї самої перевірки юніт-тест кращий за модульний, а модульний кращий за
+  інтеграційний — і працює у 1000 разів швидше.
+- **Одна перевірка на один поведінковий намір.** Кілька `expect`
+  допустимі; кілька різних намірів в одному тесті ускладнюють аналіз збоїв.
+- **Реальний DI для модульних тестів.** Мокінг контейнера приховує
+  помилки зв'язування, які проявляться у продакшені.
+- **Реальний Application для інтеграційних тестів.** Мокінг
   життєвого циклу приховує помилки порядку ініціалізації.
-- **Відкат транзакцій для тестів БД.** Швидше та ізольовано. Жодного
+- **Відкіт транзакцій для тестів БД.** Швидше та ізольовано. Жодного
   шаблонного коду для очищення.
-- **`disableGracefulShutdown: true`** при виклику `Application.create` у тестах,
-  щоб пропустити реєстрацію обробників сигналів.
-- **Запускайте тести паралельно.** Vitest робить це за замовчуванням — зберігайте
-  тести незалежними (без спільного стану модулів і без спільних рядків у БД).
+- **`processHandlers: false`** (за потреби разом із `disableGracefulShutdown: true`) у тестовому виклику `Application.create`,
+  щоб пропустити встановлення обробників сигналів `SIGINT`/`SIGTERM`.
+- **Запускайте тести паралельно.** Vitest робить це типово — підтримуйте
+  незалежність тестів (жодного спільного стану модулів, жодних спільних рядків у БД).
 
 ## Антипатерни {#anti-patterns}
 
-- **Мокування фреймворку.** Мокування `Application` або
+- **Мокінг фреймворку.** Мокінг `Application` або
   `Container` означає, що ви тестуєте не свій код, а
   власний мок.
-- **Затримки для очікування асинхронності.** Використовуйте фіктивні таймери Vitest або
-  `await someEvent` — `await delay(100)` породжує нестабільні тести.
-- **Тільки E2E.** E2E виявляє інтеграційні баги, але сповільнює
-  цикл розробки. Переносьте перевірки нижче по піраміді.
+- **Затримки через sleep для асинхронності.** Використовуйте фіктивні таймери Vitest або
+  `await someEvent` — `await delay(100)` створює нестабільні тести.
+- **Лише E2E-тести.** E2E виявляють інтеграційні помилки, але сповільнюють
+  цикл розробки. Переносьте перевірки нижче за пірамідою.
 - **Тестові файли поруч із `dist/`.** Тести мають запускатися з
   вихідного коду; скомпільовані тести втрачають актуальність.
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
 - [Довідник пакета тестування](./testing-package.md) — API `@omnitron-dev/testing`
 - [Titan / Тестування](../titan/testing/overview.md) — посібник на рівні фреймворку

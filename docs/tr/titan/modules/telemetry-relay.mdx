@@ -1,40 +1,40 @@
 ---
 id: "tr/titan/modules/telemetry-relay"
 slug: "/tr/docs/titan/modules/telemetry-relay"
-title: "titan-telemetry-relay — Telemetri Aktarıcısı"
-description: "Telemetri verilerini arabelleğe alır, yapılandırılmış bir toplayıcıya (aggregator) iletir ve kesintiye uğrayan teslimatlardan kurtarma sağlar."
+title: "Titan Telemetri Aktarıcısı (titan-telemetry-relay)"
+description: "Telemetriyi arabelleğe alın ve kesintiye uğrayan teslimatlardan kurtarma desteğiyle yapılandırılmış bir toplayıcıya iletin."
 locale: "tr"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "353c4416d9ede7d8"
+canonicalSha256: "1d36f8be7024bb1f"
 ---
 
-# titan-telemetry-relay {#titan-telemetry-relay}
+# Titan Telemetri Aktarıcısı (titan-telemetry-relay) {#titan-telemetry-relay}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-telemetry-relay</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-telemetry-relay</span>
 
-Dağıtık Titan uygulamaları için depola-ve-ilet (store-and-forward) telemetri veri hattı. Üreticiler (producers) telemetriyi yerel olarak arabelleğe alır, çökme güvenliği için disk üzerindeki bir **WAL**'a (write-ahead log / önden yazmalı günlük) kalıcı olarak yazar ve uygulama tarafından sağlanan bir aktarım (transport) üzerinden uzak bir toplayıcıya (aggregator) gönderir. WAL içindeki onaylanmamış yığınlar (batches) kurtarma sırasında yeniden oynatılır. Omnitron, filo replikasyonu için kendi SQLite outbox ve veritabanı alındılarını kullanır. [Bir ölçümü düğümden denetleyiciye kadar takip edin.](../../omnitron/observability.md)
+Dağıtık Titan uygulamaları için depola-ve-ilet (store-and-forward) telemetri veri hattı. Üreticiler telemetri verilerini yerel olarak arabelleğe alır, çökme güvenliği için disk üzerindeki bir **WAL** (write-ahead log — önceden yazma günlüğü) dosyasına kalıcı olarak yazar ve uygulama tarafından sağlanan bir aktarım (transport) katmanı üzerinden uzak bir toplayıcıya (aggregator) gönderir. WAL içindeki onaylanmamış yığınlar (batch) kurtarma sırasında yeniden yürütülür. Omnitron, filo çoğaltması için kendi SQLite outbox yapısını ve veritabanı makbuzlarını kullanır. [Bir ölçümü düğümden denetleyiciye kadar takip edin.](../../omnitron/observability.md)
 
 ```bash
 pnpm add @omnitron-dev/titan-telemetry-relay
 ```
 
-> **Bir Titan modülü değildir.** Ekosistemdeki çoğu paketin aksine bu
-> paket `forRoot` / `forRootAsync` sunmaz. Aktarıcının (relay) rolü
+> **Bir Titan modülü değildir.** Ekosistemdeki çoğu paketin aksine, bu paket
+> `forRoot` / `forRootAsync` metotlarını sunmaz. Aktarıcının rolü
 > (producer / aggregator / both) uygulama düzeyinde bir yapılandırma
-> anahtarı değil bir dağıtım (deployment) kararı olduğundan
-> `TelemetryRelayService` sınıfını doğrudan örneklemelisiniz.
+> anahtarı değil bir dağıtım kararı olduğu için `TelemetryRelayService`
+> sınıfını doğrudan örneklemelisiniz.
 
 ## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-- **Telemetri yayan ancak bunu doğrudan göndermemesi gereken servisler.**
-  Üretici pod'ları veriyi yerel olarak arabelleğe alır; uzun süreli
-  depolamaya gönderme yükünü bir toplayıcı pod üstlenir.
-- **Toplayıcı kesintileri.** Kalıcı WAL depolamasına sahip bir üretici, yeniden başlatma sonrasında tutulan yığınları yeniden deneyebilir.
+- **Telemetri üreten ancak doğrudan göndermemesi gereken servisler.**
+  Üretici pod'lar yerel olarak arabelleğe alır; uzun süreli depolamaya
+  gönderme yükünü bir toplayıcı (aggregator) pod üstlenir.
+- **Toplayıcı (collector) kesintileri.** Kalıcı WAL depolamasına sahip bir üretici, yeniden başlatma sonrasında bekletilen yığınları yeniden göndermeyi deneyebilir.
 - **Sidecar deseni.** Uygulama pod'unuzda üretici, sidecar içinde
-  toplayıcı bulunur; her ikisi de tek bir temel hedefe (sink) iletim yapar.
-- **Uç (edge) / çevrimdışına dayanıklı dağıtımlar.** Saatlerce bağlantısı
-  kesilebilen şube / IoT düğümleri veriyi diske arabelleğe alır ve
-  bağlantı geri geldiğinde boşaltır.
+  toplayıcı çalışır; her ikisi de veriyi kanonik bir hedefe (sink) iletir.
+- **Uç (edge) / çevrimdışı çalışmaya dayanıklı dağıtımlar.** Saatlerce
+  bağlantısı kesilebilen şube veya IoT düğümleri verileri diske
+  arabelleğe alır ve bağlantı geri geldiğinde boşaltır.
 
 ## Üç rol {#three-roles}
 
@@ -52,11 +52,11 @@ flowchart LR
   end
 ```
 
-| Rol          | Aldığı kaynak                                                        | İlettiği hedef                            |
-| ------------ | -------------------------------------------------------------------- | ----------------------------------------- |
-| `producer`   | `record` / `emitLog` / `emitMetric` / `emitHealth` üzerinden yerel uygulama | Toplayıcı (aktarım üzerinden) |
-| `aggregator` | `receive(nodeId, entries)` çağrısı yapan kimliği doğrulanmış aktarım işleyicisi | Kalıcı hedef (`TelemetryAggregator` üzerinden) |
-| `both`       | Yerel uygulama + uzak üreticiler                                     | Doğrudan kalıcı hedef                     |
+| Rol          | Aldığı veri                                           | İlettiği hedef                       |
+| ------------ | ----------------------------------------------------- | ------------------------------------ |
+| `producer`   | `record` / `emitLog` / `emitMetric` / `emitHealth` üzerinden yerel uygulama | Toplayıcı (transport üzerinden) |
+| `aggregator` | `receive(nodeId, entries)` çağrısı yapan kimliği doğrulanmış transport işleyicisi | Kalıcı hedef (`TelemetryAggregator` üzerinden) |
+| `both`       | Yerel uygulama + uzak üreticiler                      | Doğrudan kalıcı hedef                |
 
 ## Hızlı başlangıç — producer {#quickstart--producer}
 
@@ -108,39 +108,40 @@ await relay.start();
 relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
 ```
 
-`role: 'both'` olduğunda ve `transport` verilmediğinde `forwardEntries`,
-ağ üzerinden geçmeden yerel toplayıcının `ingest` yöntemini doğrudan
-çağırır — tek düğümlü lider daemon'lar için kullanışlıdır.
+`role: 'both'` ayarlandığında ve `transport` verilmediğinde, `forwardEntries`
+ağ üzerinden geçmeden doğrudan yerel toplayıcının `ingest` metodunu çağırır;
+bu durum tek düğümlü lider daemon'lar için kullanışlıdır.
 
 ## Yapıcı seçenekleri — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
 
-| Seçenek      | Tür                                                   | Varsayılan                                          |
-| ------------ | ----------------------------------------------------- | --------------------------------------------------- |
-| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`                     |
-| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                                            |
-| `buffer`     | `TelemetryBufferConfig` (aşağıya bakın)               | aşağıdaki varsayılanlar                             |
+| Seçenek      | Tür                                                   | Varsayılan                             |
+| ------------ | ----------------------------------------------------- | -------------------------------------- |
+| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`        |
+| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                               |
+| `buffer`     | `TelemetryBufferConfig` (aşağıya bakın)               | aşağıdaki varsayılanlar                |
 | `wal`        | `TelemetryWalConfig \| false`                         | aşağıdaki varsayılanlar; devre dışı bırakmak için `false` |
-| `transport`  | `TelemetryTransport`                                  | yok (`setTransport` ile ayarlanır)                  |
+| `transport`  | `TelemetryTransport`                                  | yok (`setTransport` ile ayarlanır)     |
 
 > **`wal: false`** WAL kalıcılığını tamamen devre dışı bırakır. Ayrıca
-> `role: 'aggregator'` olduğunda otomatik olarak devre dışı bırakılır
-> (toplayıcının giden bir aktarımı olmadığından yeniden denenecek bir şey yoktur).
+> `role: 'aggregator'` olduğunda da otomatik olarak devre dışı bırakılır
+> (toplayıcının giden bir transport katmanı olmadığı için yeniden denenecek
+> bir şey yoktur).
 
 ### `TelemetryBufferConfig` {#telemetrybufferconfig}
 
-| Alan              | Tür           | Varsayılan |
-| ----------------- | ------------- | ---------- |
-| `maxBufferSize`   | `number`      | `1_000`    |
-| `flushIntervalMs` | `number` (ms) | `10_000`   |
-| `maxBatchSize`    | `number`      | `500`      |
+| Alan              | Tür     | Varsayılan |
+| ----------------- | ------- | ---------- |
+| `maxBufferSize`   | `number`| `1_000`    |
+| `flushIntervalMs` | `number` (ms) | `10_000` |
+| `maxBatchSize`    | `number`| `500`      |
 
 ### `TelemetryWalConfig` {#telemetrywalconfig}
 
-| Alan            | Tür      | Varsayılan                                      |
-| --------------- | -------- | ----------------------------------------------- |
-| `directory`     | `string` | `~/.omnitron/wal/`                              |
-| `maxSizeBytes`  | `number` | `50 * 1024 * 1024` (segment başına 50 MB)       |
-| `maxSegments`   | `number` | `10` (toplam en fazla ~500 MB)                  |
+| Alan            | Tür     | Varsayılan                                     |
+| --------------- | ------- | ---------------------------------------------- |
+| `directory`     | `string`| `~/.omnitron/wal/`                             |
+| `maxSizeBytes`  | `number`| `50 * 1024 * 1024` (segment başına 50 MB)      |
+| `maxSegments`   | `number`| `10` (toplam maks. ~500 MB)                    |
 
 Her üretici için ayrı bir kalıcı dizin kullanın. Döndürme (rotation), segment sayısını sınırlar. Tek bir kodlanmış yığın, hedef segment boyutunu aşabilir.
 
@@ -158,19 +159,20 @@ interface TelemetryEntry {
 }
 ```
 
-Toplayıcıda beş girdi türü yönlendirilir. Aktarıcının kendisi bunlarla
-ilgilenmez — yalnızca arabelleğe alır, kalıcı olarak yazar ve gönderir.
+Beş kayıt türü toplayıcıda yönlendirilir. Aktarıcının kendisi türü
+önemsemez — yalnızca arabelleğe alır, kalıcı hale getirir ve gönderir.
 
-## Kolaylaştırıcı göndericiler {#convenience-emitters}
+## Kolaylık sağlayan göndericiler {#convenience-emitters}
 
-| Yöntem                                                     | Oluşan `type` / `data`                                          |
+| Metot                                                      | Oluşan `type` / `data`                                          |
 | ---------------------------------------------------------- | --------------------------------------------------------------- |
 | `emitLog(app, level, message, labels?)`                    | `type: 'log'`, `data: { level, message }`                       |
 | `emitMetric(name, value, labels?, app?)`                   | `type: 'metric'`, `data: { name, value }`                       |
 | `emitHealth(app, status, details?)`                        | `type: 'health'`, `data: { status, ...details }`                |
 
-`event` / `alert` türleri veya özel yükler (payloads) için doğrudan
-`record({...})` çağırın:
+`event` / `alert` türleri veya özel yükler (payload) için doğrudan `record({...})`
+metodunu çağırın (`boolean` döndürür — aktarıcı elden çıkarılmışsa [disposed]
+`false` döner — ve belirtilmediğinde otomatik olarak bir UUID `id` atar):
 
 ```typescript
 relay.record({
@@ -181,7 +183,7 @@ relay.record({
 });
 ```
 
-## Aktarım sözleşmesi {#transport-contract}
+## Transport sözleşmesi {#transport-contract}
 
 ```typescript
 interface TelemetryTransport {
@@ -192,11 +194,11 @@ interface TelemetryTransport {
 }
 ```
 
-Aktarımınız için `connect` ve `disconnect` yöntemlerini uygulayın. Bir yığını `receive` yöntemine iletmeden önce kaynak kimliğini kimliği doğrulanmış bir bağlantıya bağlayın. Hedeften (sink) işlenen (committed) kayıt sayısını döndürün. Boş bir yanıt, kesirli bir değer veya yığın aralığının dışındaki bir sayı geçersiz bir onaydır (acknowledgement). Kısmi bir sayı, tutulan anlık görüntünün (snapshot) tamamını yeniden oynatma için uygun bırakır. İşleme tamamlandıktan sonra yanıt kaybolursa önceki kayıtlar tekrar gelebilir.
+Kendi transport katmanınız için `connect` ve `disconnect` metotlarını uygulayın. Bir yığını `receive` metoduna iletmeden önce kaynak kimliğini kimliği doğrulanmış bir bağlantıya bağlayın. `receive(nodeId, entries)`, `nodeId` değerinin boş olmamasını ve her kaydın `nodeId` alanının bununla eşleşmesini zorunlu kılar; aksi halde `'Telemetry source identity mismatch'` hatası fırlatır. Hedeften (sink) işlenmiş (committed) kayıt sayısını döndürün. Boş bir yanıt, kesirli bir değer veya yığın aralığının dışındaki bir sayı geçersiz onay (acknowledgement) sayılır. Kısmi bir sayı, bekletilen anlık görüntünün tamamını yeniden yürütmeye açık bırakır. İşlemden sonra yanıt kaybolursa, önceki kayıtlar yeniden gelebilir.
 
-Eşgüçlülük (idempotency) için kimliği doğrulanmış üretici kapsamındaki `entry.id` değerini kullanın. Yeni kayıtlar kabul aşamasında bir kimlik (ID) alır. Eski sürümler tarafından oluşturulan bir WAL'daki kayıtlarda bu kimlik bulunmayabilir. Bunların yinelenme riskinin nasıl ele alınacağına alıcı karar verir. Omnitron düğümleri arasında girdi başına kalıcı kanıt veya geçmiş mutabakatı gerektiğinde filo replikasyon servisini kullanın.
+Eşgüçlülük (idempotency) için kimliği doğrulanmış üretici kapsamındaki `entry.id` değerini kullanın. Yeni kayıtlar kabul aşamasında bir kimlik (ID) alır. Eski sürümler tarafından oluşturulmuş bir WAL içindeki kayıtlarda bu kimlik bulunmayabilir. Bunların yinelenme riskinin nasıl ele alınacağına alıcı karar verir. Omnitron düğümleri genelinde kayıt başına kalıcı kanıta veya geçmişe dönük mutabakata ihtiyaç duyduğunuz yerlerde filo çoğaltma servisini kullanın.
 
-## Toplayıcı sözleşmesi {#aggregator-contract}
+## Aggregator sözleşmesi {#aggregator-contract}
 
 ```typescript
 interface TelemetryAggregator {
@@ -216,35 +218,43 @@ interface TelemetryQueryFilter {
 }
 ```
 
-Kalıcılığın sahibi toplayıcıdır — Postgres, ClickHouse, S3, OTLP
-toplayıcısı veya uygun olan herhangi bir arka uca yazın. `ingest`,
-başarıyla kalıcı hâle getirilen girdi sayısını döndürür (onay muhasebesi için kullanılır).
+Kalıcılık sorumluluğu toplayıcıya aittir — Postgres, ClickHouse,
+S3, OTLP toplayıcısı veya uygun olan herhangi bir arka uca yazın. `ingest`,
+başarıyla kalıcı hale getirilen kayıt sayısını döndürür (onay hesaplaması için kullanılır).
 
 ## Teslimat ve kurtarma {#delivery-and-recovery}
 
-1. `record`, bir girdiyi belleğe yerleştirir. Bir sonraki boşaltma (flush) öncesinde gerçekleşen bir işlem çökmesi bu girdiyi kaybettirebilir. Bellek baskısı için `buffer.totalDropped` değerini izleyin.
-2. WAL etkinken üretici, göndermeden önce yığını ekler ve diske senkronize eder. Yeniden oynatma ve normal gönderimler sırayla çalışır. Yeni gelen kayıtlar önceki bir gönderim tarafından temizlenemez.
-3. Gönderici, tutulan girdileri en fazla `maxBatchSize` boyutunda yığınlar hâlinde okur. Hedef her yığını tam olarak onayladıktan sonra anlık görüntüyü temizler. Kaybolan bir onayın ardından yeniden oynatmanın güvenli olması için hedefte işlem (transaction) ve kalıcı kimlikler kullanın.
-4. Eksik yanıtlar veya aktarım hataları, anlık görüntüyü yeniden deneme için hazır tutar. Nedenini öğrenmek için `stats().lastError` alanını kullanın. `start()`, yeni olaylar gelmeden önce kalıcı hâle getirilmiş bir birikimi yeniden oynatabilir. `setTransport`, aktarıcı çalışırken kurtarmayı tetikleyebilir.
-5. WAL saklama süresi segmentlere göre döndürülür. Uzun kesintiler kapasiteyi aşabilir. Beklenen çevrimdışı süre için kalıcı alan ayırın ve disk kullanımı, `stats().wal?.evictedSegments`, `evictedBytes`, bellek düşüşleri ve teslimat hataları için uyarı oluşturun. Çıkarma (eviction) sayaçları mevcut işlem ömrünü kapsar.
+1. `record` bir kaydı belleğe yerleştirir. Bir sonraki boşaltma (flush) öncesinde gerçekleşen bir süreç çökmesi bu kaybına yol açabilir. Bellek baskısını izlemek için `buffer.totalDropped` değerini takip edin.
+2. WAL etkinken üretici, göndermeden önce yığını dosyaya ekler ve diske senkronize eder. Yeniden yürütme ve normal gönderimler sırayla çalışır. Yeni gelen kayıtlar önceki bir gönderim tarafından temizlenemez.
+3. Gönderici, bekletilen kayıtları en fazla `maxBatchSize` boyutundaki yığınlar halinde okur. Hedef her yığını eksiksiz onayladıktan sonra anlık görüntüyü temizler. Kaybolan bir onayın ardından yeniden yürütmenin güvenli olması için hedefte bir işlem (transaction) ve kalıcı kimlikler kullanın.
+4. Eksik yanıtlar veya transport hataları, anlık görüntüyü 30 saniyelik (`30_000` ms) bir WAL yeniden deneme zamanlayıcısında tekrar denenmek üzere hazır bırakır. Nedeni görmek için `stats().lastError` kullanın. `start()`, yeni olaylar gelmeden önce kalıcı olarak saklanan birikmiş işleri yeniden yürütebilir. Aktarıcı çalışırken `setTransport` kurtarmayı tetikleyebilir.
+5. WAL saklama süresi segmente göre döndürülür. Uzun kesintiler kapasiteyi aşabilir. Beklenen çevrimdışı süre için yeterli kalıcı disk alanı ayırın ve disk kullanımı, `stats().wal?.evictedSegments`, `evictedBytes`, bellek düşüşleri ile teslimat hataları için uyarılar kurun. Çıkarma (eviction) sayaçları mevcut sürecin yaşam süresini kapsar.
 
-`wal: false` olduğunda bekleyen girdiler yalnızca bellekte bulunur. Başarısız olan bir hedef çağrısı bunları o sınırlı arabelleğe geri döndürebilir. Kalıcı replikasyon gerektiren bir uygulama, kalıcı bir WAL dizini veya Omnitron outbox'ını kullanmalıdır.
+`wal: false` ayarlandığında, bekleyen kayıtlar yalnızca bellekte tutulur. Başarısız bir hedef çağrısı bu kayıtları söz konusu sınırlı arabelleğe geri döndürebilir. Kalıcı çoğaltma gerektiren bir uygulama, kalıcı bir WAL dizini veya Omnitron outbox yapısını kullanmalıdır.
 
-## WAL disk formatı {#wal-on-disk-format}
+## WAL disk biçimi {#wal-on-disk-format}
 
-NDJSON — satır başına bir telemetri girdisi:
+NDJSON — her satırda bir telemetri kaydı:
 
 ```jsonl
 {"type":"log","timestamp":"2026-05-16T12:34:56.789Z","nodeId":"node-1234-l7x","app":"users","data":{"level":"info","message":"created"},"labels":{"region":"eu"}}
 {"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
 ```
 
-Segment dosyaları `000001.wal`, `000002.wal`, … şeklinde adlandırılır ve
-en yüksek numaralı olan mevcut yazma hedefidir. `maxSizeBytes`
-aşıldığında yeni bir segment açılır; `maxSegments` sınırını aşan
-segmentler (en eskiden başlanarak) silinir.
+Segment dosyaları `000001.wal`, `000002.wal`, … şeklinde adlandırılır ve en
+yüksek numaralı dosya geçerli yazma hedefidir. Dizinler `0o700`, segmentler
+ise `0o600` kipiyle oluşturulur; eklemeler `datasync` ile birlikte dizin
+senkronizasyonu kullanır ve yazma hatasında kısmi kuyrukları keser. Bir
+segment `maxSizeBytes` sınırını aştığında yeni bir segment açılır;
+`maxSegments` sınırını aşan segmentler (en eskiden başlanarak) silinir.
 
-Geçersiz bir NDJSON kaydı veya okunamayan bir segment bir kurtarma hatasıdır. Onarmadan önce günlüğü ve hedefin işlenmiş kimliklerini inceleyin. Orijinal segmentlerin bir kopyasını saklayın.
+Altta yatan temel yapı taşları da doğrudan `@omnitron-dev/titan-telemetry-relay`
+paketinden dışa aktarılır: `TelemetryBuffer` (`push`, `drain`, `onDrain`,
+`start`, `stop`, `flush`, `dispose`, `stats`, `size` — boşaltma hatasında
+yığınları başa geri ekler) ve `TelemetryWal` (`append`, `flush`, `readBatches`,
+`readAll`, `entryCount`, `truncateBefore`, `clear`, `stats`, `dispose`).
+
+Geçersiz bir NDJSON kaydı veya okunamayan bir segment kurtarma hatasıdır. Onarmadan önce günlüğü ve hedefin işlediği kimlikleri inceleyin. Orijinal segmentlerin bir kopyasını saklayın.
 
 ## İstatistikler {#statistics}
 
@@ -267,63 +277,64 @@ Geçersiz bir NDJSON kaydı veya okunamayan bir segment bir kurtarma hatasıdır
 }
 ```
 
-Bunları mevcut metrik modülünüz üzerinden dışa aktarın — "veri hattı
-sağlıklı mı?" sorusunun birincil sinyali bunlardır.
+Bunları mevcut metrik modülünüz üzerinden dışa sunun — bunlar
+"veri hattı sağlıklı mı?" sorusunun birincil göstergesidir.
 
-## Boyutlandırma rehberi {#sizing-guidance}
+## Boyutlandırma kılavuzu {#sizing-guidance}
 
-Her zamanlayıcı vuruşu (tick), bellek arabelleğinden en fazla `maxBatchSize` adet girdiyi boşaltır. On saniyelik bir aralık ve 500'lük yığın boyutuyla disk ve hedef gecikmesinden önceki üst sınır saniyede 50 girdidir. Saniyede 100 girdi hızında bu varsayılanlarla birikim (backlog) büyüyecektir. Yük altında ölçüm yapın, ardından ani artışlara (burst) ve yavaş yazmalara yer bırakan bir yığın boyutu ve aralık seçin. Bellek arabelleğini, tamamlanan boşaltmalar arasındaki gelişlere göre boyutlandırın.
+Her zamanlayıcı vuruşu bellek arabelleğinden en fazla `maxBatchSize` kayıt boşaltır. On saniyelik bir aralık ve 500'lük bir yığın boyutuyla, disk ve hedef gecikmesi hariç üst sınır saniyede 50 kayıttır. Saniyede 100 kayıt hızında bu varsayılanlarla birikme oluşacaktır. Yük altında ölçüm yapın, ardından ani artışlar (burst) ve yavaş yazma işlemleri için pay bırakan bir yığın boyutu ve aralık seçin. Bellek arabelleğini, tamamlanan boşaltmalar arasında gelen kayıtlara göre boyutlandırın.
 
-Saniyede 100 girdi ve girdi başına 1.000 kodlanmış bayt ile dört saatlik bir kesinti için en az 1,44 GB günlük verisi artı operasyonel pay planlayın. Bu tahmini doğrulamak için gerçek kodlanmış baytları ve segment çıkarmalarını izleyin.
+Saniyede 100 kayıt ve kayıt başına 1.000 kodlanmış bayt hızında dört saatlik bir kesinti için, en az 1,44 GB günlük verisi artı operasyonel güvenlik payı planlayın. Bu tahmini doğrulamak için gerçek kodlanmış bayt miktarını ve segment çıkarmalarını izleyin.
 
 ## Yaşam döngüsü {#lifecycle}
 
-`TelemetryRelayService` düz bir `EventEmitter` alt sınıfıdır — DI
-yaşam döngüsü kancaları yoktur. DI entegrasyonu istiyorsanız manuel olarak bağlayın:
+`TelemetryRelayService` yalın bir `EventEmitter` alt sınıfıdır — DI yaşam
+döngüsü kancaları (hook) içermez. Bunu Nexus sağlayıcı yaşam döngüsüne
+(`onInit` / `onDestroy`) veya bir `@Module` sınıfının `onStart(app)` /
+`onStop(app)` metotlarına elle bağlayın (Nexus DI, `@Injectable()`
+sağlayıcıları üzerinde `onStart` / `onStop` değil, `onInit` / `onDestroy`
+metotlarını çağırır):
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
 
 @Injectable()
-class TelemetryRelayAdapter implements OnStart, OnStop {
+class TelemetryRelayAdapter {
   constructor(private readonly relay: TelemetryRelayService) {}
-  async onStart() { await this.relay.start(); }
-  async onStop()  { await this.relay.stop();  }
+  async onInit()    { await this.relay.start(); }
+  async onDestroy() { await this.relay.stop();  }
 }
 ```
 
-`start()` tutulan WAL'ı yapılandırılmış hedef üzerinden teslim etmeyi dener; `stop()`
-arabelleği WAL'a boşaltır, aktarım bağlantısını keser ve WAL'ı
-sonlandırır (bekleyen yazmaları bekler, dosya tanımlayıcılarını kapatır).
+`start()` bekletilen bir WAL içeriğini yapılandırılmış hedef üzerinden teslim etmeyi dener; `stop()` arabelleği WAL'a boşaltır, transport bağlantısını keser ve WAL'ı elden çıkarır (bekleyen yazma işlemlerinin bitmesini bekler, dosya tanımlayıcılarını kapatır). Durdurulmuş bir aktarıcı yeniden başlatılamaz — `stop()` sonrasında `start()` çağrılması `'Telemetry relay has stopped'` hatası fırlatır.
 
 ## Hedef seçimi {#choosing-a-destination}
 
-Uygulama bir hedef sağlar veya bunu `setTransport` ile değiştirir. Birden fazla toplayıcı aynı depoyu paylaşıyorsa her toplayıcıda aynı kalıcı kimliğe göre tekilleştirme (deduplication) yapın. Bir kaydı yalnızca yapılandırılmış kalıcılık gereksinimi karşılandığında onaylayın.
+Uygulama bir hedef sağlar veya bunu `setTransport` ile değiştirir. Birden fazla toplayıcı aynı depoyu paylaşıyorsa, her toplayıcıda aynı kalıcı kimliğe göre tekilleştirme (deduplication) yapın. Bir kaydı yalnızca yapılandırılmış kalıcılık gereksinimi karşılandığında onaylayın.
 
-## Ne zaman bunu, ne zaman yerleşik günlükçüyü kullanmalı {#when-to-use-this-vs-the-built-in-logger}
+## Yerleşik günlükleyici yerine ne zaman bu modül kullanılmalı {#when-to-use-this-vs-the-built-in-logger}
 
-| İhtiyaç                                                       | Kullanılacak yöntem                                        |
-| ------------------------------------------------------------- | ---------------------------------------------------------- |
-| Geliştirme sırasında yerel konsol çıktısı                     | `@omnitron-dev/titan/module/logger` (yerleşik)             |
-| Tek pod, günlükleri ana makine günlük göndericisiyle iletme   | Yerleşik günlükçü + stdout                                 |
-| Çoklu pod, en az bir kez (at-least-once) teslimatla günlükler/metrikler/sağlık için tek veri hattı | Bu modül |
-| Sidecar deseni (ana makine başına bir toplayıcı)              | `role: 'both'` ile bu modül                                |
-| OTel uyumlu hedef                                             | OTLP dışa aktarıcısını saran bir `TelemetryAggregator` oluşturun |
-| Saatlerce çevrimdışı kalabilen uç düğüm                        | Yüksek `maxSegments` değeriyle bu modül                    |
+| İhtiyaç                                           | Kullanılacak çözüm                               |
+| ------------------------------------------------- | ------------------------------------------------ |
+| Geliştirme sırasında yerel konsol çıktısı         | `@omnitron-dev/titan/module/logger` (yerleşik)   |
+| Tek pod, günlükleri konak günlük aktarıcısı üzerinden gönderme | Yerleşik günlükleyici + stdout       |
+| Çoklu pod; en az bir kez teslimat ile günlükler/metrikler/sağlık için tek veri hattı | Bu modül |
+| Sidecar deseni (konak başına bir toplayıcı)      | `role: 'both'` ile bu modül                      |
+| OTel uyumlu hedef                                 | OTLP dışa aktarıcısını saran bir `TelemetryAggregator` oluşturun |
+| Saatlerce çevrimdışı kalabilen uç düğüm          | Büyük `maxSegments` değeriyle bu modül           |
 
 ## Operasyonel kontroller {#operational-checks}
 
-- `buffer.totalDropped` büyüyorsa üretici bellek arabelleğini aşmıştır. Bellek içi en eski girdiler diske ulaşmadan çıkarılır.
-- WAL çıkarma (eviction) sayaçları büyüyorsa kesinti veya giriş hızı yapılandırılan saklama süresini aşmıştır. Hedefi geri yükleyin ve boşluk olup olmadığını kontrol edin.
-- Uzak trafiği kabul etmeden önce alıcı toplayıcıyı yapılandırın. Hedefi olmayan bir alıcı sıfır onay döndürür.
-- Her WAL'ı kalıcı depolama üzerine yerleştirin ve özgün üretici kimliği altında kurtarın.
+- `buffer.totalDropped` artıyorsa, üretici bellek arabelleğini aşmıştır. En eski bellek içi kayıtlar diske ulaşmadan çıkarılır.
+- WAL çıkarma sayaçları artıyorsa, kesinti veya giriş hızı yapılandırılan saklama sınırını aşmıştır. Hedefi geri yükleyin ve veri boşlukları olup olmadığını kontrol edin.
+- Uzak trafiği kabul etmeden önce alıcı toplayıcıyı yapılandırın. Havuzu (sink) olmayan bir alıcı sıfır onay döndürür.
+- Her bir WAL'ı kalıcı depolamaya yerleştirin ve özgün üretici kimliği altında kurtarın.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [`titan-metrics`](./metrics.mdx) — bu aktarıcının gönderebileceği
-  metrikleri yayın
+  metrikleri üretin
 - [En İyi Uygulamalar / Gözlemlenebilirlik](../best-practices/observability.md)
 - [Modül haritası](./module-map.mdx) — aktarıcının gözlemlenebilirlik
-  yığınındaki yeri
+  yığınındaki konumu

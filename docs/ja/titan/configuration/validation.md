@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "ja/titan/configuration/validation"
 slug: "/ja/docs/titan/configuration/validation"
 title: "設定のバリデーション"
-description: "スキーマ検証付きの設定 — 深夜3時ではなく起動時に失敗させます。"
+description: "スキーマで検証される設定 — 深夜3時ではなく起動時に失敗させるために。"
 locale: "ja"
 canonicalId: "titan/configuration/validation"
-canonicalSha256: "aa5b9356a2622c13"
+canonicalSha256: "f3e5405c5cfb8e15"
 ---
 
 # 設定のバリデーション {#configuration-validation}
 
-設定に型付きのスキーマを定義することは、最も手軽に信頼性を高められる方法です。設定ミスを数時間後の実行時クラッシュではなく、起動時の失敗として早期に検出できるようになります。
+設定に型付きのスキーマを用意することは、最も手軽に取り入れられる信頼性向上の手段です。設定ミスは、数時間後の実行時クラッシュではなく、起動時のエラーとして即座に検出できるようになります。
 
 ## スキーマの定義 {#defining-a-schema}
 
@@ -40,14 +40,14 @@ export const AppConfigSchema = z.object({
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 ```
 
-:::warning{title="ネストされたオブジェクトに対する .default({}) は内部のデフォルト値を破棄します"}
+:::warning{title="ネストしたオブジェクトでの .default({}) は内部のデフォルト値を破棄します"}
 
-Zod 4 では、`.default(v)` は**出力（output）**のデフォルト値です。キーが存在しない場合、`v` はパースされることなくそのまま返されます。そのため、`z.object({ tier: …default('memory') }).default({})` は `{}` を返し、内部のデフォルト値は実行されません。その結果、スキーマ上は起こり得ないように見えても、`config.cache.tier` は `undefined` になってしまいます。TypeScript はこれを拒否するため（デフォルト値は出力型を満たす必要があります）、型キャストでごまかさないようにするのが賢明です。
+zod 4 では `.default(v)` は**出力（output）**のデフォルト値です。キーが存在しない場合、`v` はパースされずにそのまま返されます。そのため `z.object({ tier: …default('memory') }).default({})` は `{}` を返し、内部のデフォルト値は一切適用されません。結果として、スキーマ上は必須のように見えるにもかかわらず `config.cache.tier` は `undefined` になってしまいます。TypeScript はこれをエラーとして拒否します（デフォルト値は出力型を満たす必要があるため）が、型キャストで無理に回避しないようにしてください。
 
-一方、`.prefault({})` は**入力（input）**のデフォルト値です。値はパースされるため、内部のデフォルト値が適用されて `{ tier: 'memory', ttlMs: 60000 }` が得られます。あるいは、`.default({ tier: 'memory', ttlMs: 60_000 })` のようにオブジェクト全体を書く方法でも動作しますが、すべてのデフォルト値を二重に記述する手間がかかります。
+`.prefault({})` は**入力（input）**のデフォルト値です。値がパースされるため、内部のデフォルト値が適用されて `{ tier: 'memory', ttlMs: 60000 }` が得られます。あるいは `.default({ tier: 'memory', ttlMs: 60_000 })` のようにオブジェクトを完全に書き下す方法も機能しますが、すべてのデフォルト値を二重に記述する必要があります。
 :::
 
-設定へ組み込みます。**`validateOnStartup` は必須です** — デフォルト値がないため、スキーマを指定しただけではパースが行われず、不正な設定のまま静かに読み込まれてしまいます。
+スキーマを組み込みます。**`validateOnStartup` の指定は必須です** — デフォルト値がないため、スキーマを指定しただけではパースは行われず、不正な設定もエラーなく読み込まれてしまいます。
 
 ```typescript
 ConfigModule.forRoot({
@@ -59,10 +59,10 @@ ConfigModule.forRoot({
 
 ## 起動時の動作 {#what-happens-at-boot}
 
-1. ソースが読み込まれ、候補となる設定オブジェクトにマージされます。
-2. 候補オブジェクトがスキーマに対してパースされます。
-3. 成功時：型付きの検証結果がフリーズ（freeze）され、`ConfigService` 経由で公開されます。
-4. 失敗時：`ConfigService.initialize()` が `Errors.badRequest('Configuration validation failed', { errors })` をスローし、コード `BAD_REQUEST` を持つ `TitanError` として表面化します。専用の `ConfigValidationError` クラスは存在しません。
+1. 各ソースが読み込まれ、候補となる設定オブジェクトにマージされます。
+2. `validateOnStartup: true` と `schema` の両方が設定されている場合、`ConfigService.onInit()` はマージされた設定をスキーマに対して検証します（注意：`ConfigValidatorService` は妥当性チェックのために `schema.parse(config)` を実行したあと、パース済みのコピーを破棄します。`this.config` をフリーズすることも、Zod の `.default()` や `.prefault({})` の値を生の `ConfigService` ストアに書き戻すことも**行いません**）。
+3. 成功時：読み込まれた設定が `ConfigService` 経由で公開されます（スキーマのデフォルト値が適用された Zod パース済みオブジェクトを取得するには、`config.getTyped(AppConfigSchema)` または `ConfigModule.forFeature(name, schema)` を使用してください）。
+4. 失敗時：`ConfigService.onInit()` は `Errors.badRequest('Configuration validation failed', { errors })` をスローし、コード `BAD_REQUEST` を持つ `TitanError` として送出されます。`ConfigValidationError` クラスは存在しません。
 
 不正なフィールドはすべて `details.errors` に格納され、Zod の issue ごとに 1 つのエントリが含まれます。
 
@@ -85,13 +85,13 @@ try {
 ]
 ```
 
-`path` は Zod の issue パスを `.` で連結したものであるため、ネストされたフィールドは `database.url` のように表されます。CI で早期に失敗（fail fast）させるために活用してください。ローカルでバリデーションを通らない設定は、本番環境でも同様に通りません。
+`path` は Zod の issue パスを `.` で結合したものであり、ネストしたフィールドは `database.url` のようになります。これを活用して CI で早期に失敗させてください。ローカルでバリデーションを通らない設定は、本番環境でも通りません。
 
 この処理は、上記のように `validateOnStartup` と `schema` の両方が設定されている場合にのみ実行されます。
 
 ## デフォルト値 {#defaults}
 
-スキーマレベルのデフォルト値（`z.number().default(60_000)`）は、どのソースからも値が提供されない場合に適用されます。これは「開発環境向けの妥当なデフォルト値」を設定するのに適した場所です。
+スキーマレベルのデフォルト値（`z.number().default(60_000)`）は、`config.getTyped(schema, path?)` または `ConfigModule.forFeature(name, schema)` を通じて読み取る際に適用されます（起動時バリデーションだけでは、生の `config.get(...)` 参照に Zod のデフォルト値は書き戻されません。生の参照には `config.get(path, fallback)` にフォールバック引数を渡すか、`ConfigModule.forRoot({ defaults })` を使用してください）。ここは「開発環境向けの妥当なデフォルト値」を設定するのに適した場所です。
 
 ```typescript
 cache: z.object({
@@ -99,30 +99,28 @@ cache: z.object({
 })
 ```
 
-本番環境用のデフォルト値はここには記述しないでください。明示的に管理できるよう、`production.yaml` から提供するようにします。
+本番環境向けのデフォルト値はここに書かないでください。それらは明示的になるよう `production.yaml` から読み込むべきです。
 
-## 型強制（Coercion） {#coercion}
+## 型変換 {#coercion}
 
-`@omnitron-dev/titan/validation` は、環境変数ソース向けに型強制が有効化された Zod を公開しています。`z.number()` フィールドは文字列 `"3000"` から値を読み取り、数値へ自動変換できます。boolean や date も同様です。
+`@omnitron-dev/titan/validation` は、独自の型変換ラッパーを持たず標準の Zod をそのまま再エクスポートしています（`export { z } from 'zod'`）。その代わり、`ConfigLoaderService.parseEnvValue()` が環境変数の文字列を事前に真偽値（`true` / `false`）、整数・浮動小数点数、`null`、JSON 配列・オブジェクトへとパースします。そのため、`z.number()` や `z.boolean()` フィールドは `env` ソースからパース済みのプリミティブ値を受け取ります。なお、日付は `parseEnvValue()` によって自動パース**されません**（スキーマで `z.coerce.date()` を使用しない限り文字列のままになります）。
 
-より厳格にパースしたい場合（ソースが正しい型を提供する必要がある場合）は、`z.number().strict()` などを使用してください。
+## セクションごとのバリデーション {#per-section-validation}
 
-## セクション単位のバリデーション {#per-section-validation}
-
-スキーマ全体を読み込むことなく、設定の一部だけをバリデーションすることもできます。
+スキーマ全体を読み込まなくても、設定の一部だけを検証できます。
 
 ```typescript
 const cacheConfig = this.config.getTyped<CacheConfig>(CacheConfigSchema, 'cache');
 //      ^? CacheConfig (z.infer<typeof CacheConfigSchema>)
 ```
 
-`getTyped<T>(schema, path?)` は `path` の位置の値（`path` を省略した場合は設定全体）をパースし、一致しない場合はエラーをスローします。
+`getTyped<T>(schema, path?)` は `path` の位置にある値（`path` を省略した場合は設定全体）をパースし、一致しない場合は例外をスローします。
 
-グローバル設定のサブツリーをオプションとして受け取る動的モジュールで便利です。
+オプションがグローバル設定のサブツリーとなっている動的モジュールで便利です。
 
 ## 安全性のためのブランド型 {#branded-types-for-safety}
 
-誤って相互変換されてはならない値（たとえば URL と通常の文字列など）には、Zod の `.brand` を使用します。
+誤って相互に変換されてはならない値（たとえば URL と通常の文字列など）には、Zod の `.brand` を使用します。
 
 ```typescript
 const DatabaseUrl = z.string().url().brand<'DatabaseUrl'>();
@@ -133,10 +131,10 @@ const Schema = z.object({
 });
 ```
 
-これで `DatabaseUrl` と `string` は異なる型となり、`DatabaseUrl` が期待される場所に通常の文字列を渡すことはできなくなります。「正しい設定キーを読み取り忘れた」といったバグを型レベルで検出できます。
+これで `DatabaseUrl` と `string` は異なる型として区別され、`DatabaseUrl` が期待される箇所に通常の文字列を渡すことはできなくなります。「正しい設定キーを読み取り忘れた」といったバグを型レベルで検出できます。
 
 ## アンチパターン {#anti-patterns}
 
-- **至るところで `z.unknown()` を使うこと。** スキーマ定義の意味が失われます。具体的な型を使用してください。値が複数の形状を取り得る場合は union を使用します。
-- **スキーマではなくコード内でバリデーションすること。** `onInit` での実行時チェックは状態由来の不変条件（データベーススキーマがコードと一致しているかなど）には適していますが、設定の形状チェックには適していません。形状の検証はスキーマで行うべきです。
-- **本番用の値にオプションやデフォルト値を使うこと。** デフォルト値は開発時の利便性のために使います。本番用の値は必須にしておき、不足している場合は起動時に失敗するようにすべきです。
+- **至る所で `z.unknown()` を使う。** これではスキーマを使う意味がありません。具体的な型を使用し、複数の形式を取り得る値にはユニオン型（union）を使用してください。
+- **スキーマではなくコード内で検証する。** 状態に由来する不変条件（データベーススキーマがコードと一致するかなど）については `onInit` での実行時チェックで問題ありませんが、設定の形状チェックには使わないでください — それこそがスキーマの役割です。
+- **本番用の値におけるオプショナルとデフォルトの使い分け。** デフォルト値は開発時の利便性のために使用してください。本番環境で使う値は必須項目とし、不足している場合は起動時に失敗するようにするべきです。

@@ -63,7 +63,7 @@ RedisModule.forRoot({
       ],
       maxRedirections: 16,
       retryDelayOnClusterDown: 100,
-      scaleReads: 'replica',
+      scaleReads: 'slave',
     },
   },
 })
@@ -93,7 +93,7 @@ RedisModule.forRoot({
 })
 ```
 
-### Async configuration {#async-configuration}
+### Async configuration and feature registration {#async-configuration}
 
 ```typescript
 RedisModule.forRootAsync({
@@ -106,6 +106,10 @@ RedisModule.forRootAsync({
   inject: [ConfigService],
 })
 ```
+
+`forRootAsync` also supports `useClass` and `useExisting` implementing
+`RedisOptionsFactory` (`createRedisOptions()`). Feature modules can expose
+selected named client tokens with `TitanRedisModule.forFeature(['cache', 'queue'])`.
 
 ## `RedisModuleOptions` {#redismoduleoptions}
 
@@ -132,6 +136,7 @@ RedisModule.forRootAsync({
 | Option                  | Type                                                              | Default       |
 | ----------------------- | ----------------------------------------------------------------- | ------------- |
 | `namespace`             | `string`                                                          | `'default'`   |
+| `url`                   | `string` — connection URI (`redis://` / `rediss://`)              | —             |
 | `host`                  | `string`                                                          | `'localhost'` |
 | `port`                  | `number`                                                          | `6379`        |
 | `db`                    | `number` — DB index                                               | `0`           |
@@ -139,18 +144,22 @@ RedisModule.forRootAsync({
 | `password`              | `string`                                                          | —             |
 | `username`              | `string` — Redis 6+ ACL username                                  | —             |
 | `name`                  | `string` — Connection name visible in `CLIENT LIST`               | —             |
-| `lazyConnect`           | `boolean` — defer connect to first command                        | —             |
+| `lazyConnect`           | `boolean` — defer connect to first command                        | `true`        |
 | `enableReadyCheck`      | `boolean` — wait for 'ready' before returning                     | `true`        |
 | `enableOfflineQueue`    | `boolean` — buffer commands during disconnect                     | `true`        |
-| `connectTimeout`        | `number` (ms)                                                     | `10_000`      |
+| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — forwarded ioredis options | — |
+| `connectTimeout`        | `number` (ms; startup readiness wait falls back to `healthCheck.timeout`, then `15_000` outside tests / `10_000` in tests) | `10_000` |
 | `commandTimeout`        | `number` (ms)                                                     | —             |
 | `keepAlive`             | `number` (ms)                                                     | —             |
-| `maxRetriesPerRequest`  | `number`                                                          | `3`           |
+| `maxRetriesPerRequest`  | `number \| null`                                                  | `3`           |
 | `retryStrategy`         | `(times) => number \| null`                                       | exponential   |
-| `cluster`               | `IRedisClusterOptions`                                            | —             |
+| `onClientCreated`       | `(client) => void` — per-client hook                              | —             |
+| `cluster`               | `IRedisClusterOptions` (supports `clusterRetryStrategy`, `scaleReads: 'master' \| 'slave' \| 'all'`) | — |
 | `sentinels`             | `Array<{ host, port }>`                                           | —             |
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
+
+(`protocol?: 2 | 3` is declared on `IRedisClientOptions` but is marked `NOT IMPLEMENTED` in `v0.4.43`.)
 
 ## `RedisService` — the high-level API {#redisservice--the-high-level-api}
 
@@ -196,40 +205,51 @@ const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not
 ### Hashes / sets / lists / sorted sets / streams {#hashes--sets--lists--sorted-sets--streams}
 
 `RedisService` proxies every common ioredis method directly: `hget`,
-`hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hlen`, `hkeys`,
-`hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
+`hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hincrbyfloat`, `hlen`,
+`hkeys`, `hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
 `lpush`, `rpush`, `lpop`, `rpop`, `lrange`, `llen`, `ltrim`; `zadd`,
 `zrem`, `zrange`, `zrevrange`, `zcard`, `zscore`, `zincrby`,
-`zrangebyscore`; `xadd`, `xgroup`, `xreadgroup`, `xack`, `xlen`,
-`xrange`, `xread`, `xtrim`. Each accepts an optional trailing
-`namespace?` argument to target a non-default client.
+`zrangebyscore`, `zrevrangebyscore`, `zremrangebyscore`, `zcount`,
+`zremrangebyrank`, `zrank`, `zrevrank`; `xadd` (with optional `trim?: XAddTrim`),
+`xgroup`, `xreadgroup`, `xack`, `xlen`, `xrange`, `xread`, `xtrim`; plus
+`scan`, `eval`, `evalsha`, `flushdb`, `flushall`, and pub/sub helpers
+`subscribeClient`, `unsubscribeClient`, `psubscribeClient`, and
+`punsubscribeClient`. Each accepts an optional trailing `namespace?` argument
+to target a non-default client.
 
 ### Lua scripts {#lua-scripts}
+
+For dynamically loaded scripts, `loadScript(name, content, namespace?)` loads
+the script into Redis and returns its SHA without registering `name` in
+`RedisManager`'s named-script map — invoke it with `evalsha(sha, keys, args)`:
 
 ```typescript
 const sha = await this.redis.loadScript(
   'limit',
   'return redis.call("incr", KEYS[1]) <= tonumber(ARGV[1]) and 1 or 0',
 );
-const allowed = await this.redis.runScript<number>('limit', ['rate:42'], [100]);
+const allowed = await this.redis.evalsha<number>(sha, ['rate:42'], [100]);
 ```
 
-Scripts declared in `RedisModule.forRoot({ scripts: [...] })` are
-preloaded at startup; `runScript()` re-loads automatically if Redis
-evicts the SHA (NOSCRIPT error).
+Scripts pre-declared in `RedisModule.forRoot({ scripts: [...] })` are
+registered by name and preloaded at startup; call `runScript(name, keys, args)`
+for those pre-declared scripts (`runScript()` reloads automatically if Redis
+evicts the SHA with `NOSCRIPT`).
 
 ### Operational utilities {#operational-utilities}
 
 `@omnitron-dev/titan-redis` also exports helper functions for safe key
-iteration, pipeline validation and connection checks:
+iteration, pipeline validation, retry strategies and connection checks:
 
 | Export | Purpose |
 | --- | --- |
-| `scanRedisKeys(client, pattern, count?)` | Non-blocking cursor `SCAN` helper (safe replacement for `KEYS`) |
+| `scanRedisKeys(client, pattern, count?)` | Non-blocking cursor `SCAN` async generator yielding `string[]` pages (standalone/Sentinel clients; throws on Cluster) |
 | `escapeRedisGlob(literal)` | Escape glob metacharacters (`*`, `?`, `[`, `]`, `\`) before constructing a `SCAN` pattern |
-| `assertRedisPipelineResults(results)` | Assert every command in an `ioredis` `pipeline.exec()` / `multi.exec()` batch succeeded and unwrap values |
+| `assertRedisPipelineResults(results, expectedCount)` | TypeScript assertion verifying every command in a `pipeline.exec()` / `multi.exec()` batch succeeded (returns `void`, requires `expectedCount`) |
+| `createRetryStrategy(options?, maxDelay?)` | Build an exponential backoff retry strategy (defaults `retries: 10`, `minDelay: 100`, `maxDelay: 10_000`, `factor: 2`; `RedisManager` defaults to `retries: Infinity`) |
+| `getClientNamespace(options)` | Resolve effective client namespace |
 | `waitForConnection(client, timeoutMs?)` | Await `'ready'` status with an explicit deadline |
-| `isClientReady` / `isClientAlive` / `isClientConnecting` / `getClientStatus` / `isCluster` | Synchronous connection and topology guards |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | Public synchronous connection and topology guards |
 
 ## `RedisManager` — low-level API {#redismanager--low-level-api}
 
@@ -244,8 +264,8 @@ class AnalyticsService {
 
   @Public()
   async raw() {
-    const client = this.redis.getClient('analytics');
-    return client.call('OBJECT', 'ENCODING', 'user:42');  // arbitrary command
+    const client = this.redis.getInternalClient('analytics');
+    return client.call('OBJECT', 'ENCODING', 'user:42');  // arbitrary raw ioredis command
   }
 }
 ```
@@ -253,14 +273,16 @@ class AnalyticsService {
 | Method                                              | Purpose                                          |
 | --------------------------------------------------- | ------------------------------------------------ |
 | `getClient(namespace?)`                             | Public `IRedisClient`                            |
-| `getInternalClient(namespace?)`                     | Internal — full ioredis surface                  |
+| `getInternalClient(namespace?)`                     | Internal — full ioredis surface (including `.call()`) |
 | `getClients()`                                      | All registered clients                           |
 | `hasClient(namespace?)`                             | Existence check                                  |
 | `createClient(options)`                             | Dynamically create a new named client            |
 | `destroyClient(namespace)`                          | Tear down a client                               |
+| `ping(namespace?)`                                  | Ping a specific client                           |
 | `isHealthy(namespace?)`                             | Health check                                     |
 | `healthCheck()`                                     | All clients' health + latency                    |
-| `runScript<T>(scriptName, keys, args, namespace?)`  | Execute named Lua script                         |
+| `getScriptSha(scriptName, namespace?)`              | Read the loaded SHA of a pre-declared script     |
+| `runScript<T>(scriptName, keys, args, namespace?)`  | Execute a pre-declared named Lua script          |
 
 ## Decorators {#decorators}
 
@@ -284,6 +306,12 @@ Inject the `RedisManager` directly.
 
 ### `@RedisCache(options?)` — method {#rediscacheoptions--method}
 
+> **Wiring requirement (all three method decorators):** `@RedisCache`,
+> `@RedisLock`, and `@RedisRateLimit` read `this.redisManager ?? this.redisService ?? this.redis`
+> on the class instance. If none of those properties exist on `this`, the
+> decorator silently skips caching, locking, or rate limiting and invokes the
+> method directly.
+
 ```typescript
 @Public()
 @RedisCache({ ttl: 60, namespace: 'cache', key: (id) => `user:${id}` })
@@ -296,8 +324,10 @@ re-compute, bypass read).
 
 ### `@RedisLock(options?)` — method {#redislockoptions--method}
 
-Lightweight inline lock for simple cases. For full distributed lock
-semantics use [`titan-lock`](./lock.mdx).
+Lightweight inline lock for simple cases (defaults: `ttl: 10` seconds,
+`retries: 10`, `retryDelay: 100` ms). Note that `@RedisLock` releases locks with
+a non-atomic `GET` + `DEL` pair — for Lua-atomic compare-and-delete ownership
+and lease renewal, use [`titan-lock`](./lock.mdx).
 
 ```typescript
 @Public()

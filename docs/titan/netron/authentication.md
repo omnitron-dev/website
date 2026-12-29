@@ -98,13 +98,15 @@ Every authenticated call carries an auth context with:
   roles:        string[];
   permissions:  string[];
   scopes?:      string[];                // optional
+  claims?:      Record<string, unknown>; // optional token claims
   token?:       { /* … */ };             // optional, integration extras
   metadata?:    Record<string, any>;     // optional
 }
 ```
 
 This is what `AuthConfig` policies match against. (`userId`, `roles`,
-and `permissions` are required; `scopes` is optional.)
+and `permissions` are required; `scopes`, `claims`, `token`, and `metadata` are
+optional.)
 
 ## `@Auth(config)` — configuring a method {#authconfig--configuring-a-method}
 
@@ -117,8 +119,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // inherit class-level policies
-  override?:     boolean;      // override class-level policies
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.43
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.43
 }
 ```
 
@@ -169,8 +171,11 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // …~18 helpers in the source: requireAnyPermission, requireScope,
-  // requireResourceOwner, requireIP, requireRateLimit, …
+  // 21 built-in helpers in v0.4.43: requireAuth, requireAnyPermission,
+  // requirePermissionPattern, requireScope, requireAnyScope,
+  // requireResourceOwner, requireTenantIsolation, requireAttribute,
+  // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
+  // blockIP, requireTimeWindow, requireBusinessHours, rateLimit, …
 ];
 
 // Register them with the engine:
@@ -241,30 +246,46 @@ building blocks:
 | `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Exact `Origin` verification for cookie-authenticated browser requests |
 | `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Accept either HTTP-only cookies or `Authorization: Bearer` tokens |
 | `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Authenticate upgrade handshakes and revalidate per-invocation WS credentials |
+| `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | Bind a fixed ambient `AuthContext` to a trusted local transport (for example, a `0600` Unix socket) |
+| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | RLS guard decorators and auth-to-RLS context mappers |
 
-## Class-level vs method-level {#class-level-vs-method-level}
+## Service-level ACLs vs method-level `@Auth` {#class-level-vs-method-level}
 
-Both work; method-level overrides class-level for that method:
+:::warning{title="`@Auth` is method-level only in `v0.4.43`"}
+Do **not** place `@Auth(...)` on a `@Service` class declaration: `@Auth` is
+typed as a method decorator, and Netron's authorizer only inspects method-level
+`METHOD_AUTH` metadata (it never reads class-level `@Auth` or
+`AuthConfig.inherit` / `override`).
+:::
+
+To enforce a default policy across every method of a service while overriding
+individual methods, register a service ACL on `AuthorizationManager` (using
+`__override: true` on a method ACL to replace the service default) and enable
+`authDefaultDeny: true` on `netron.configureAuth(...)`:
 
 ```typescript
+authorizationManager.registerServiceACL('orders@1.0.0', {
+  scopes: ['orders:*'],
+  methods: {
+    listPublic: { allowAnonymous: true, __override: true },
+    deleteAll:  { roles: ['admin'],     __override: true },
+  },
+});
+
 @Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                     // class-level default
 class OrdersService {
-  @Public()                                          // inherits class-level
-  async list() { /* … */ }
+  @Public()
+  async list() { /* covered by service ACL */ }
 
   @Public()
-  @Auth({ allowAnonymous: true })                    // override
-  async listPublic() { /* … */ }
+  @Auth({ allowAnonymous: true })
+  async listPublic() { /* explicit anonymous */ }
 
   @Public()
-  @Auth({ roles: ['admin'] })                        // override
-  async deleteAll() { /* … */ }
+  @Auth({ roles: ['admin'] })
+  async deleteAll() { /* requires admin role */ }
 }
 ```
-
-Use `inherit` / `override` flags in `AuthConfig` to control
-combination semantics for fine-grained cases.
 
 ## Install HTTP authority before listening {#install-http-authority-before-listening}
 

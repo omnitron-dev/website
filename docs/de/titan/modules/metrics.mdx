@@ -1,43 +1,36 @@
 ---
 id: "de/titan/modules/metrics"
 slug: "/de/docs/titan/modules/metrics"
-title: "titan-metrics (Metriken)"
+title: "Titan-Metriken"
 description: "Erfassen Sie Titan-Counter, -Gauges und -Histogramme, fragen Sie Zeitreihen ab und wählen Sie ein Storage-Backend aus."
 locale: "de"
 canonicalId: "titan/modules/metrics"
-canonicalSha256: "f0e4b09d1c2970ab"
+canonicalSha256: "120efa5b9cd8463d"
 ---
 
-# titan-metrics (Metriken) {#titan-metrics}
+# Titan-Metriken {#titan-metrics}
 
 <span class="module-badge">offiziell · @omnitron-dev/titan-metrics</span>
 
-Titan-native Counter, Gauges und Histogramme, eine Sample-Queue,
-Zeitreihenabfragen sowie In-Memory-, PostgreSQL- und SQLite-Speicher. Das Paket bietet außerdem
-einen lokalen Prozess-Collector und einen Textexport für bestehende Prometheus-Deployments.
-Es installiert weder einen Monitoring-Server noch eine HTTP-Route oder eine automatische RPC-Instrumentierung.
+Titan-native Counter, Gauges und Histogramme, eine Sample-Queue, Zeitreihenabfragen sowie Memory-, PostgreSQL- und SQLite-Storage. Das Paket bietet außerdem einen lokalen Prozess-Collector und einen Text-Export für bestehende Prometheus-Deployments. Es installiert weder einen Monitoring-Server noch eine HTTP-Route oder eine automatische RPC-Instrumentierung.
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
 ```
 
-Der reguläre Lesepfad führt über `MetricsService.querySeries()` oder `getSnapshot()`
-gegen den konfigurierten Speicher. `getPrometheusText()` serialisiert die separate
-In-Memory-Registry; dies ist ein optionaler Export und nicht das Storage-Backend.
-Es gibt keine Abhängigkeit zu `prom-client`. SQL-Adapter erwarten eine vom Aufrufer verwaltete
-Kysely-Verbindung; ein Speichertyp allein erstellt noch keine Datenbank.
+Der reguläre Lesepfad erfolgt über `MetricsService.querySeries()` oder `getSnapshot()` gegen den konfigurierten Storage. `getPrometheusText()` serialisiert die separate In-Memory-Registry; dies ist ein optionaler Export und nicht das Storage-Backend. Es gibt keine Abhängigkeit zu `prom-client`. SQL-Adapter verwenden eine vom Aufrufer bereitgestellte Kysely-Verbindung; ein Storage-Typ allein legt noch keine Datenbank an.
 
 ## Wann Sie es benötigen {#when-you-need-it}
 
 - **Dashboards.** Counter für den Durchsatz, Histogramme für die Latenz,
   Gauges für die Ressourcennutzung.
-- **Zeitreihenabfragen innerhalb Ihrer App.** Persistieren Sie Daten in SQLite oder
-  Postgres und fragen Sie sie direkt ab, ohne Prometheus einzurichten.
-- **Prometheus-Exposition.** Generieren Sie das Standard-Textformat `/metrics`
-  aus der Registry.
+- **Zeitreihenabfragen innerhalb Ihrer Anwendung.** Persistieren Sie in SQLite oder
+  Postgres und fragen Sie direkt ab, ohne Prometheus einrichten zu müssen.
+- **Prometheus-Exposition.** Generieren Sie das standardmäßige `/metrics`-
+  Textformat direkt aus der Registry.
 - **Operator-Konsole ohne externen Observability-Stack.** Der
-  persistente Titan-Speicher und die Fassade `OmnitronMetrics` ermöglichen es
-  CLI und Webapp, Historie und Datenbankbestätigungen direkt auszulesen.
+  persistente Titan-Storage und die `OmnitronMetrics`-Fassade ermöglichen es
+  CLI und Webapp, Historie und Datenbankbestätigung direkt auszulesen.
 
 ## Schnellstart {#quickstart}
 
@@ -66,23 +59,23 @@ class AppModule {}
 Asynchrone Konfiguration über `forRootAsync({ useFactory, inject?, storage?, isGlobal? })`.
 
 `collection.process` erfasst CPU, RSS, Heap, externen Speicher und Uptime. Es
-misst weder GC, Dateideskriptoren, Event-Loop-Lag noch die OS-Last. `collection.system`
-liest Kind-Metriken nur dann aus, wenn ein Orchestrator an den Konstruktor von `MetricsService`
-übergeben wird; die Modul-Factory stellt keinen bereit. `collection.rpc` und
+misst weder GC noch Dateideskriptoren, Event-Loop-Lag oder die OS-Last. `collection.system`
+liest Child-Metriken nur dann aus, wenn dem Konstruktor von `MetricsService` ein
+Orchestrator übergeben wird; die Modul-Factory stellt keinen bereit. `collection.rpc` und
 `collection.custom` sind deklarierte Optionen ohne Runtime-Consumer. Das Setzen
-dieser Optionen instrumentiert weder Netron noch deaktiviert es explizite Aufzeichnungen.
+dieser Optionen instrumentiert Netron nicht und deaktiviert keine expliziten Aufzeichnungen.
 
 ## `IMetricsModuleOptions` {#imetricsmoduleoptions}
 
-| Option              | Typ                                                                           | Standard                   |
-| ------------------- | ----------------------------------------------------------------------------- | -------------------------- |
-| `appName`           | `string` — erforderlich; kennzeichnet automatische Prozess-Samples            | —                          |
-| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                   | aktiviert, 5s, alle an     |
+| Option              | Typ                                                                           | Standard                 |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| `appName`           | `string` — erforderlich; kennzeichnet automatische Prozess-Samples            | —                        |
+| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                   | aktiviert, 5s, alle an   |
 | `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }` | `'memory'`, `200`, `5_000` |
-| `retention`         | `{ maxAge?, cleanupInterval? }`                                               | `'7d'`, `1h`               |
-| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                            | —                          |
-| `onError`           | `(error, operation) => void` für Fehler bei Schreib-, Bereinigungs- oder Sync-Vorgängen im Hintergrund | — |
-| `isGlobal`          | `boolean`                                                                     | `false`                    |
+| `retention`         | `{ maxAge?, cleanupInterval? }`                                               | `'7d'`, `1h`             |
+| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                            | —                        |
+| `onError`           | `(error, operation) => void` für Fehler bei Hintergrund-Schreibvorgängen, Bereinigung oder Synchronisierung | — |
+| `isGlobal`          | `boolean`                                                                     | `false`                  |
 
 ## `MetricsService` — die API {#metricsservice--the-api}
 
@@ -114,29 +107,32 @@ class UsersService {
 
 | Methode                                                           | Zweck                                            |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
-| `record(sample)`                                                  | Ein vollständig erstelltes Sample aufzeichnen    |
-| `recordBatch(samples[])`                                          | Viele Samples auf einmal in die Warteschlange stellen |
+| `record(sample)`                                                  | Vollständig gebildetes Sample aufzeichnen        |
+| `recordBatch(samples[])`                                          | Mehrere Samples auf einmal in die Queue stellen  |
 | `recordDurable(samples[])`                                        | Auf eine persistente Commit-Bestätigung warten   |
-| `recordTyped(type, name, labels, value)`                          | **Bevorzugt** — hält Registry + Speicher synchron |
+| `recordTyped(type, name, labels, value)`                          | **Bevorzugt** — hält Registry + Storage synchron |
 | `getRegistry()`                                                   | Direkter Zugriff auf die In-Memory-Registry (Schreibvorgänge umgehen die Historie) |
 
 Die Methode `recordTyped()` ist der kanonische Einstiegspunkt — sie
-aktualisiert die Registry und stellt den Eintrag gleichzeitig in die Historien-Queue. Die Queue
-ist flüchtig, bis ihr Schreibvorgang abgeschlossen ist; verwenden Sie `recordDurable`, um auf diese Grenze zu warten. Das Low-Level-`record` ist für Fälle gedacht, in denen Sie
-bereits ein Sample-Objekt erstellt haben. Benutzerdefinierte Aufzeichnungen müssen ihr eigenes `app`-Label
-mitliefern: `appName` wird von `record`, `recordBatch` oder `recordTyped` nicht angehängt.
-Rufen Sie `flush()` auf, bevor Sie frisch eingereihte Historie abfragen. Counter-Aufzeichnungen speichern
+aktualisiert die Registry und stellt die Historie gemeinsam in die Queue. Die Queue
+ist flüchtig, bis der Schreibvorgang festgeschrieben (committed) ist; verwenden Sie `recordDurable`, um auf diese Grenze zu warten. Das Low-Level-`record` ist für Fälle gedacht, in denen Sie
+bereits ein Sample-Objekt erstellt haben. Eigene Aufzeichnungen müssen ihr eigenes `app`-
+Label mitliefern: `appName` wird von `record`, `recordBatch` oder `recordTyped` nicht angehängt
+(wenn `labels.app` fehlt oder leer ist, normalisiert `prepareMetricSample()` den Wert
+auf `DAEMON_APP_LABEL = '__daemon__'`).
+Rufen Sie `flush()` auf, bevor Sie frisch in die Queue eingereihte Historie abfragen. Counter-Aufzeichnungen speichern
 die übergebene Beobachtung in der Historie, während die Registry Inkremente akkumuliert;
-SQL-Buckets behalten für Namen, die auf `_total` oder `_count` enden, den letzten Wert bei.
-Interpretieren Sie diese Historie nicht als kumulativen Counter oder als Rate, ohne die Aufzeichnungskonvention für Ihre Anwendung festzulegen.
+SQL-Buckets behalten für Namen mit der Endung `_total` oder `_count` den letzten Wert bei. Interpretieren Sie
+diese Historie nicht als kumulativen Counter oder als Rate, ohne die
+Aufzeichnungskonvention für Ihre Anwendung definiert zu haben.
 
 ### Abfrage-API {#query-api}
 
 | Methode                                                           | Zweck                                            |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
-| `getSnapshot()`                                                   | Zeitpunktabhängiger Snapshot pro App (Ghost-gefiltert) |
+| `getSnapshot()`                                                   | Zeitpunktbezogener Snapshot pro App (Ghost-gefiltert) |
 | `querySeries(filter)`                                             | Zeitreihen mit Bucketing abfragen                |
-| `getPrometheusText()`                                             | Standard-Expositionsformat für Prometheus        |
+| `getPrometheusText()`                                             | Standardmäßiges Prometheus-Expositionsformat     |
 | `evictApp(app)`                                                   | Alle Metriken für ein bestimmtes App-Tag verwerfen |
 
 ### Lebenszyklus {#lifecycle}
@@ -145,20 +141,20 @@ Interpretieren Sie diese Historie nicht als kumulativen Counter oder als Rate, o
 | ----------------------------------------------------------------- | ------------------------------------------------ |
 | `start()`                                                         | Periodische Erfassung + Flushing + Bereinigung starten |
 | `stop()`                                                          | Puffer leeren, Erfassung beenden                 |
-| `flush()`                                                         | Auf akzeptierte Samples warten; fehlgeschlagene Batches für erneuten Versuch aufbewahren |
+| `flush()`                                                         | Auf akzeptierte Samples warten; fehlgeschlagene Batches für einen Wiederholungsversuch aufbewahren |
 | `getStorageStatus()`                                              | Queue, Commit-Nachweise und Fehler prüfen        |
-| `cleanup()`                                                       | Aufbewahrungsrichtlinie anwenden                 |
+| `cleanup()`                                                       | Aufbewahrungsrichtlinie (Retention Policy) anwenden |
 
 ## Warum `recordTyped` wichtig ist (T#74) {#why-recordtyped-matters-t74}
 
 `recordTyped(type, name, labels, value)` wählt die Registry-Operation explizit aus
-und stellt die übergebene Beobachtung in die Historien-Queue. `record(sample)` verwendet eine bestehende
+und stellt die übergebene Beobachtung für die Historie in die Queue. `record(sample)` verwendet eine bestehende
 Metrikdefinition und behandelt unbekannte Namen standardmäßig als Gauges. Direkte Schreibvorgänge über `getRegistry()`
-und der `@Metrics`-Decorator aktualisieren ausschließlich die Registry.
+sowie der `@Metrics`-Decorator aktualisieren ausschließlich die Registry.
 
-Diese Pfade haben eine unterschiedliche Sichtbarkeit: Ein im Textexport vorhandener Wert muss nicht zwangsläufig
-in `querySeries()` existieren. Die Registry ist prozesslokal und wird bei einem Neustart nicht aus der
-SQL-Historie wiederhergestellt. Verwenden Sie explizite Aufzeichnungen und ein Flush, wenn Sie beide Pfade testen.
+Diese Pfade haben unterschiedliche Sichtbarkeit: Ein Wert, der in einem Text-Export vorhanden ist, muss nicht zwingend
+in `querySeries()` existieren. Die Registry ist prozesslokal und wird bei einem Neustart nicht aus der SQL-Historie
+wiederhergestellt. Verwenden Sie explizite Aufzeichnungen und ein `flush()`, wenn Sie beide Pfade testen.
 
 ## `MetricsQueryFilter` — die Struktur von Zeitreihenabfragen {#metricsqueryfilter--the-shape-of-time-series-queries}
 
@@ -197,8 +193,8 @@ const series = await metrics.querySeries({
 });
 ```
 
-`limit` begrenzt die Punkte pro Zeitreihe; es gibt keinen Cursor- oder stabilen
-Paginierungsvertrag. Grenzen Sie den Zeitraum für eine weitere Abfrage ein, statt Offsets anzunehmen.
+`limit` begrenzt die Punkte pro Reihe; es gibt keinen Cursor- oder stabilen
+Paginierungsvertrag. Grenzen Sie das Zeitfenster für eine weitere Abfrage ein, anstatt Offsets anzunehmen.
 
 ## `MetricsSnapshot` — was `getSnapshot()` zurückgibt {#metricssnapshot--what-getsnapshot-returns}
 
@@ -224,53 +220,38 @@ interface MetricsSnapshot {
 ```
 
 Snapshots interpretieren bekannte Metrikfamilien wie `cpu_percent`, `memory_bytes`,
-`rpc_requests_total` und `app_status`. Sie sind keine Zusammenfassung beliebiger benutzerdefinierter
-Metriken. Der Omnitron-Daemon liefert Anwendungsstatus und Flottenbeobachtungen;
+`rpc_requests_total` und `app_status`. Sie stellen keine Zusammenfassung beliebiger benutzerdefinierter
+Metriken dar. Der Omnitron-Daemon liefert Anwendungsstatus und Flottenbeobachtungen;
 ein eigenständiges Modul erkennt keine entfernten Anwendungen.
 
-### Filterung von Ghost-Apps {#ghost-app-filtering}
+### Ghost-App-Filterung {#ghost-app-filtering}
 
 Eine subtile, aber wichtige Eigenschaft: `getSnapshot()` filtert Apps heraus,
 deren neuestes `app_status`-Sample älter als
 `max(3 × collection.interval, 30_000)` ms ist. Ohne diesen Filter
-würde der Ringpuffer Apps, die der Orchestrator nicht mehr
-meldet (umbenannt, entfernt, Reload im Dev-Modus usw.), weiterhin als „offline“ anzeigen —
+würde der Ringpuffer Apps, die der Orchestrator nicht mehr meldet
+(umbenannt, entfernt, Dev-Mode-Reload usw.), weiterhin als „offline“ anzeigen —
 und `totals.apps` mit Geistereinträgen aufblähen.
 
-Der Veraltungsmultiplikator ist fest auf 3× eingestellt (der kleinste Wert, der
-normalen Flush-Jitter übersteht). Überschreiben Sie die Untergrenze, indem Sie
+Der Veraltungsmultiplikator ist fest auf das 3-Fache eingestellt (der kleinste Wert, der
+normalen Flush-Jitter übersteht). Sie können die Untergrenze überschreiben, indem Sie
 ein längeres `collection.interval` konfigurieren.
 
 ## Speicher und Commit-Grenzen {#storage-and-commit-boundaries}
 
-| Backend | Einrichtung | Was einen Neustart überlebt |
+| Backend | Einrichtung | Was einen Neustart überdauert |
 | --- | --- | --- |
 | `memory` | Standard; keine SQL-Runtime-Abhängigkeit | Nichts; ein begrenzter Ringpuffer stellt aktuelle Messwerte bereit |
 | `sqlite` | Eine vom Aufrufer verwaltete Kysely-Verbindung; WAL + FULL/EXTRA oder Rollback-Journal + EXTRA | Committete Zeilen in der Datenbankdatei |
 | `postgres` | Eine vom Aufrufer verwaltete Kysely-Verbindung und eine registrierte Schema-Migration | Committete Zeilen in der protokollierten Tabelle |
 
-Omnitron wählt PostgreSQL auf Master-Knoten und SQLite auf aktualisierten Slave-Daemons. Die Einstellung
-`monitoring.metrics.historyMaxAge` liefert die Aufbewahrungsdauer (Standard
-`7d`); eigenständige Titan-Anwendungen verwenden `retention.maxAge` direkt.
-Eigenständige Titan-Anwendungen aktivieren dies explizit, indem sie `METRICS_STORAGE_TOKEN`
-mit dem entsprechenden Adapter registrieren. Die Auswahl eines Speichertyps erstellt noch keine
-Datenbankverbindung. `forRootAsync` akzeptiert einen `storage: { useFactory, inject }`-Provider;
-es lehnt eine persistente Konfiguration ohne einen solchen Provider ab, anstatt stillschweigend auf den Arbeitsspeicher zurückzufallen.
-Kysely ist eine optionale Peer-Abhängigkeit; installieren Sie den Treiber für Ihre gewählte Datenbank.
+Omnitron wählt PostgreSQL auf Master-Knoten und SQLite auf aktualisierten Slave-Daemons. Seine Einstellung `monitoring.metrics.historyMaxAge` liefert die Aufbewahrungsdauer (Standard `7d`); eigenständige Titan-Anwendungen verwenden direkt `retention.maxAge`. Eigenständige Titan-Anwendungen aktivieren dies, indem sie `METRICS_STORAGE_TOKEN` mit dem entsprechenden Adapter registrieren. Die Auswahl eines Speichertyps erstellt noch keine Datenbankverbindung. `forRootAsync` akzeptiert einen `storage: { useFactory, inject }`-Provider; ohne einen solchen lehnt es eine persistente Konfiguration ab, statt stillschweigend den Arbeitsspeicher zu verwenden. Kysely ist eine optionale Peer-Dependency; installieren Sie den Treiber für Ihre gewählte Datenbank.
 
-`PostgresMetricsStorage.write(samples)` und `SQLiteMetricsStorage.write(samples)`
-werden aufgelöst, nachdem die Transaktion committet wurde. Sie besitzen keine interne Warteschlange und keinen Flush-Timer.
-Fehler führen zu einer Rejection des Aufrufs. Alle INSERT-Chunks und ein optionaler `afterWrite(trx, samples)`-
-Outbox-Callback teilen sich diese Transaktion. Der Callback erhält neu eingefügte Samples,
-sodass ein Wiederholungsversuch mit denselben IDs die Outbox nicht doppelt befüllen kann. `writeInTransaction`
-tritt einer vom Aufrufer verwalteten Transaktion bei; erst der äußere Commit bestätigt die Persistenz.
-Initialisieren Sie den SQLite-Adapter, bevor Sie einer anderen Transaktion beitreten.
+`PostgresMetricsStorage.write(samples)` und `SQLiteMetricsStorage.write(samples)` werden aufgelöst, nachdem die Transaktion committet wurde. Sie besitzen keine interne Warteschlange und keinen Flush-Timer. Bei Fehlern wird der Aufruf zurückgewiesen. Alle INSERT-Chunks und ein optionaler Outbox-Callback `afterWrite(trx, samples)` teilen sich diese Transaktion. Der Callback erhält neu eingefügte Samples, sodass ein erneuter Versuch mit denselben IDs den Outbox-Eintrag nicht doppelt anhängen kann. `writeInTransaction` tritt einer vom Aufrufer verwalteten Transaktion bei (und `PostgresMetricsStorage.withReceiptTransaction` führt einen transaktionalen Callback zusammen mit Metrik-Quittungen aus); erst der äußere Commit bestätigt die Persistenz. Initialisieren Sie den SQLite-Adapter (`initialize()`), bevor Sie einer anderen Transaktion beitreten, und rufen Sie beim Abbau `dispose()` auf, wenn Sie einen SQL-Adapter direkt verwalten. `SqlMetricsStorageOptions` akzeptiert `batchSize` (Standard `500`, max. `4_000`), `initializeSchema`, `maxQueryPoints`, `maxQuerySeries`, `statementTimeoutMs` (Standard `10_000` ms, max. `60_000` ms) und `afterWrite`. Zu den Root-Exporten des Pakets gehören außerdem `MemoryMetricsStorage(capacity = 10_000)`, `MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`, `prepareMetricSample(sample)` und `DAEMON_APP_LABEL`.
 
 ### Schema einmalig anwenden {#apply-the-schema-once}
 
-Titan verwaltet die unveränderlichen DDLs `METRICS_POSTGRES_SCHEMA_V1` und `METRICS_SQLITE_SCHEMA_V1`.
-Schema-Änderungen für PostgreSQL laufen über das Migrations-Framework der Anwendung,
-nicht opportunistisch über einen Schreibvorgang:
+Titan verwaltet die unveränderlichen DDLs `METRICS_POSTGRES_SCHEMA_V1` und `METRICS_SQLITE_SCHEMA_V1`. Schema-Änderungen für PostgreSQL laufen über das Migrations-Framework der Anwendung und nicht opportunistisch während eines Schreibvorgangs:
 
 ```typescript
 import { METRICS_POSTGRES_SCHEMA_V1 } from '@omnitron-dev/titan-metrics';
@@ -283,12 +264,7 @@ export const migration = defineSqlMigration(
 );
 ```
 
-Omnitron registriert dies als `015_persistent_metrics` über seine öffentliche Migrations-API.
-Anwendungsentwickler, die Omnitron verwenden, müssen Kysera nicht direkt importieren.
-Bestehende `metrics_raw`-Tabellen werden weder übernommen noch gelöscht: Der neue Vertrag verwendet
-`metrics_samples`, Epoch-Millisekunden, stabile Sample-IDs und indizierte Serien-Identitäten.
-Die SQLite-Initialisierung erstellt diese Tabelle idempotent; verwenden Sie `initializeSchema: false`,
-wenn Ihre Migrationen die Erstellung verwalten. Einrichtungsfehler werden weitergegeben und bleiben wiederholbar.
+Omnitron registriert dies als `015_persistent_metrics` über seine öffentliche Migrations-API. Anwendungsentwickler, die Omnitron verwenden, müssen Kysera nicht direkt importieren. Bestehende `metrics_raw`-Tabellen werden weder übernommen noch gelöscht: Der neue Vertrag verwendet `metrics_samples`, Epochen-Millisekunden, stabile Sample-IDs und eine indizierte Serienidentität. Die SQLite-Initialisierung erstellt diese Tabelle idempotent; verwenden Sie `initializeSchema: false`, wenn Ihre Migrationen die Erstellung übernehmen. Einrichtungsfehler werden propagiert und bleiben wiederholbar.
 
 ### Auf einen dauerhaften Schreibvorgang warten {#await-a-durable-write}
 
@@ -307,57 +283,23 @@ const receipt = await metrics.recordDurable([{
 // receipt: { durability: 'persistent', samples: 1, committedAt: ISO timestamp }
 ```
 
-Eine ID identifiziert ein einzelnes unveränderliches Sample. Eine Wiederverwendung mit anderen Daten lehnt den
-Schreibvorgang ab. `recordDurable` lehnt In-Memory-Speicher oder eine nicht deklarierte Dauerhaftigkeit ab. PostgreSQL erfordert
-`fsync=on`, `full_page_writes=on` und eine protokollierte Tabelle; Schreibvorgänge setzen transaktionslokales
-`synchronous_commit=on`. SQLite erfordert WAL mit `synchronous=FULL` oder `EXTRA`
-oder ein festplattenbasiertes Rollback-Journal mit `synchronous=EXTRA`. OFF/MEMORY-Journaling wird
-abgelehnt. Der Adapter überprüft die Einstellungen vor der Initialisierung und innerhalb jeder
-Schreibtransaktion; er ändert niemals die PRAGMAs des Aufrufers. Dies folgt
-[SQLites Durability-Matrix](https://sqlite.org/pragma.html#pragma_synchronous).
-Eine In-Memory-SQLite-Datenbank wird als flüchtig gemeldet. Ein Datenbank-Commit zertifiziert weder ein Backup noch die Verfügbarkeit von Replikaten.
+Eine ID identifiziert ein einzelnes unveränderliches Sample. Eine Wiederverwendung mit anderen Daten weist den Schreibvorgang zurück. `recordDurable` lehnt den Speicher-Adapter oder eine nicht deklarierte Dauerhaftigkeit ab. PostgreSQL erfordert `fsync=on`, `full_page_writes=on` und eine protokollierte Tabelle; Schreibvorgänge setzen transaktionslokal `synchronous_commit=on`. SQLite erfordert WAL mit `synchronous=FULL` oder `EXTRA` oder ein festplattenbasiertes Rollback-Journal mit `synchronous=EXTRA`. OFF/MEMORY-Journaling wird abgelehnt. Der Adapter überprüft die Einstellungen vor der Initialisierung und innerhalb jeder Schreibtransaktion; er ändert niemals die PRAGMAs des Aufrufers. Dies folgt [der Durability-Matrix von SQLite](https://sqlite.org/pragma.html#pragma_synchronous). Eine In-Memory-SQLite-Datenbank wird als flüchtig gemeldet. Ein Datenbank-Commit bestätigt weder das Vorhandensein eines Backups noch die Verfügbarkeit von Replikaten.
 
 ### Gepufferte Erfassung und Diagnose {#buffered-collection-and-diagnostics}
 
-`record`, `recordBatch` und `recordTyped` sind synchrone Erfassungsaufrufe, **keine
-Commit-Bestätigungen**. Der Service weist vor dem Einreihen in die Warteschlange IDs zu. `flush()` wartet auf
-alle vor dem Aufruf akzeptierten Samples, einschließlich eines laufenden Schreibvorgangs; `stop()` beendet
-die Erfassung und wartet auf den abschließenden Flush. Ein fehlgeschlagener Schreibvorgang behält seinen Batch für einen erneuten Versuch.
-Bis zum Commit ist diese Warteschlange flüchtig. Verwenden Sie die `await`-fähige API, wenn der Aufrufer ein
-Persistenzergebnis benötigt.
+`record`, `recordBatch` und `recordTyped` sind synchrone Erfassungsaufrufe, **keine Commit-Bestätigungen**. Der Service weist IDs zu, bevor die Einträge in die Warteschlange gestellt werden. `flush()` wartet auf alle vor dem Aufruf angenommenen Samples, einschließlich eines laufenden Schreibvorgangs; `stop()` beendet die Erfassung und wartet auf den abschließenden Flush. Ein fehlgeschlagener Schreibvorgang behält seinen Batch für einen erneuten Versuch. Bis zum Commit ist diese Warteschlange flüchtig. Verwenden Sie die `await`-basierte API, wenn der Aufrufer ein Persistenzergebnis benötigt.
 
-Die Warteschlange ist standardmäßig auf 50.000 Samples und 16 MiB serialisierte UTF-8-Daten begrenzt, einschließlich
-laufender Schreibvorgänge (`storage.maxBufferSize`, `storage.maxBufferBytes`). Ein Überlauf
-lehnt neue Samples für die Persistierung ab und erhöht `droppedSamples`; er kann nicht mit einem
-committeten Schreibvorgang verwechselt werden. Hintergrundfehler werden abgefangen, über
-`getStorageStatus()` bereitgestellt und an den optionalen `onError(error, operation)`-Callback gesendet.
-Explizite Schreibvorgänge, Flush und Bereinigung lehnen weiterhin ab. Zähler beschreiben diesen Prozess;
-die Datenbankhistorie überdauert dessen Neustart oder Austausch.
+Die Warteschlange ist standardmäßig auf 50.000 Samples und 16 MiB serialisierte UTF-8-Daten begrenzt, einschließlich laufender Schreibvorgänge (`storage.maxBufferSize`, `storage.maxBufferBytes`). Bei einem Überlauf werden neue Samples von der Persistierung ausgeschlossen und `droppedSamples` wird hochgezählt; dies kann nicht mit einem committeten Schreibvorgang verwechselt werden. Fehler im Hintergrund werden abgefangen, über `getStorageStatus()` bereitgestellt und an den optionalen Callback `onError(error, operation)` gesendet. Explizite Schreibvorgänge, Flush und Bereinigung werden weiterhin mit einem Fehler zurückgewiesen. Die Zähler beschreiben den aktuellen Prozess; die Datenbankhistorie überdauert dessen Ersetzung.
 
-Der Status umfasst die Anzahl ausstehender Samples/Bytes, die Kapazität, den ältesten Einreihungszeitpunkt, den letzten
-abgeschlossenen Schreibvorgang, fehlgeschlagene Schreibvorgänge, bekannte Verluste, Schreib-/Aufbewahrungs-/Callback-Fehler sowie
-die Speicherdauerhaftigkeit. Omnitron stellt dieselbe Auswertung in `omnitron metrics
---json`, im Daemon-Health-Status und auf der Metrics-Seite der Console bereit. Ein getrennter Status-Poll
-darf auf dem Bildschirm keine grüne Persistenzbestätigung zurücklassen.
+Der Status umfasst die Anzahl ausstehender Samples/Bytes, die Kapazität, den ältesten Einreihungszeitpunkt, den letzten abgeschlossenen Schreibvorgang, fehlgeschlagene Schreibvorgänge, bekannte Verluste, Schreib-/Aufbewahrungs-/Callback-Fehler sowie die Speicher-Dauerhaftigkeit. Omnitron stellt dieselbe Auswertung in `omnitron metrics --json`, im Daemon-Health-Status und auf der Metrics-Seite der Console bereit. Eine getrennte Statusabfrage darf keine grüne Persistenz-Anzeige auf dem Bildschirm zurücklassen.
 
-`sync.onFlush` ist eine Benachrichtigung nach dem Schreibvorgang, keine transaktionale Outbox. Ein Fehlschlag
-wird separat gemeldet und führt niemals zu einer Wiederholung eines bereits committeten Speicherschreibvorgangs. Verwenden Sie
-`afterWrite` mit der bereitgestellten Transaktion für ein zuverlässiges Einreihen.
+`sync.onFlush` ist eine Benachrichtigung nach dem Schreibvorgang und keine transaktionale Outbox. Ein Fehler dabei wird separat gemeldet und wiederholt niemals einen bereits committeten Speicherschreibvorgang. Verwenden Sie `afterWrite` mit der bereitgestellten Transaktion für ein zuverlässiges Einreihen in die Warteschlange.
 
 ### Begrenzte Verlaufsabfragen {#bounded-history-queries}
 
-Namen, Apps und Labels werden in SQL vor den Pro-Serie-Limits gefiltert. Node-Labels bleiben
-getrennte Serien. `limit` beträgt 1–2000 Punkte pro Serie (Standard 120); SQL-Adapter
-verwenden standardmäßig die letzten 24 Stunden, wenn `from` weggelassen wird. Zeit-Buckets mitteln Gauges
-und behalten den letzten `*_total`/`*_count`-Wert bei. Grenzen decken das gesamte angeforderte Zeitfenster ab,
-nicht nur dessen erste Zeilen. Limits gelten für die neuesten Punkte.
+Namen, Apps und Labels werden in SQL vor den Pro-Serie-Limits gefiltert. Node-Labels bleiben getrennte Serien. `limit` beträgt 1–2000 Punkte pro Serie (Standard 120); SQL-Adapter verwenden standardmäßig die letzten 24 Stunden, wenn `from` weggelassen wird. Zeit-Buckets mitteln Gauges und behalten den letzten `*_total`/`*_count`-Wert bei. Die Grenzwerte decken das gesamte angeforderte Zeitfenster ab, nicht nur dessen erste Zeilen. Limits gelten für die neuesten Punkte.
 
-Ergebnisse sind standardmäßig auf 100.000 Punkte und 1.024 Serien begrenzt. Die Adapter-Optionen
-`maxQueryPoints` und `maxQuerySeries` können diese Budgets senken; die Serien-Obergrenze kann auf
-4.096 erhöht werden. PostgreSQL-Abfragen haben standardmäßig ein Statement-Timeout von 10 Sekunden.
-Ein überschrittenes Budget wird mit dem Hinweis abgelehnt, die Abfrage einzugrenzen; der Verlauf wird nicht
-stillschweigend abgeschnitten. Labels werden einmal pro Serie zurückgegeben. Samples erlauben bis zu
-64 String-Labels und 8 KiB serialisierte Labels. Halten Sie die Kardinalität niedrig.
+Die Ergebnisse sind standardmäßig auf 100.000 Punkte und 1.024 Serien begrenzt. Die Adapter-Optionen `maxQueryPoints` und `maxQuerySeries` können diese Budgets senken; das Serienlimit kann auf 4.096 erhöht werden. PostgreSQL-Abfragen haben standardmäßig ein Statement-Timeout von 10 Sekunden. Ein überschrittenes Budget wird mit dem Hinweis zurückgewiesen, die Abfrage einzugrenzen; der Verlauf wird nicht stillschweigend abgeschnitten. Labels werden einmal pro Serie zurückgegeben. Samples erlauben bis zu 64 String-Labels und 8 KiB serialisierte Labels. Halten Sie die Kardinalität niedrig.
 
 ## `@Metrics`-Decorator {#metrics-decorator}
 
@@ -373,20 +315,17 @@ async process(order: Order) { /* … */ }
 async processNamed(order: Order) { /* … */ }
 ```
 
-Der Decorator akzeptiert einen einzelnen optionalen `metricName`-String — den Wert,
-der als `method`-Label verwendet wird (Standard ist `ClassName.methodName`). Er
-instrumentiert die umschlossene Methode automatisch und erfasst bei jedem Aufruf
-drei Registry-Metriken:
+Der Decorator nimmt einen einzelnen optionalen `metricName`-String entgegen – den Wert, der als `method`-Label verwendet wird (Standard ist `ClassName.methodName`). Er instrumentiert die umschlossene Methode automatisch und erfasst bei jedem Aufruf drei Registry-Metriken:
 
 | Registry-Metrik                  | Typ       | Labels             |
 | -------------------------------- | --------- | ------------------ |
-| `rpc_requests_total`             | Counter   | `method`, `status` |
-| `rpc_request_duration_seconds`   | Histogram | `method`           |
-| `rpc_errors_total`               | Counter   | `method`, `error`  |
+| `rpc_requests_total`             | counter   | `method`, `status` |
+| `rpc_request_duration_seconds`   | histogram | `method`           |
+| `rpc_errors_total`               | counter   | `method`, `error`  |
 
 > **Verdrahtung erforderlich.** Der Decorator liest seinen `MetricsService` aus einer
-> nach der Instanz geschlüsselten `WeakMap` — rufen Sie während des DI-Wirings
-> `attachMetricsService(instance, service)` auf, sonst erfasst der Decorator
+> `WeakMap`, die über die Instanz indiziert ist – rufen Sie während der DI-Verdrahtung
+> `attachMetricsService(instance, service)` auf, andernfalls erfasst der Decorator
 > stillschweigend nichts. Er schreibt nur in die Registry (Prometheus-Exposition);
 > diese Metriken werden nicht in den Speicherpuffer übertragen.
 
@@ -400,15 +339,11 @@ const text = await this.metrics.getPrometheusText();
 // ...
 ```
 
-Wenn ein bestehendes Monitoring-System dieses Format benötigt, stellen Sie es über eine
-anwendungseigene HTTP-Route mit der erforderlichen Zugriffsrichtlinie bereit. Das Titan-Modul
-öffnet kein `/metrics`. Der Omnitron-Daemon verfügt über einen eigenen optionalen MetricsServer.
-Verwenden Sie gültige Metriknamen und begrenzte Labels; der Serializer benennt sie nicht um.
+Wenn ein bestehendes Monitoring-System dieses Format benötigt, stellen Sie es über eine anwendungseigene HTTP-Route mit der erforderlichen Zugriffsrichtlinie bereit. Das Titan-Modul öffnet keinen `/metrics`-Endpunkt. Der Omnitron-Daemon verfügt über einen eigenen optionalen MetricsServer. Verwenden Sie gültige Metriknamen und begrenzte Labels; der Serialisierer benennt diese nicht um.
 
 ## RPC-Schnittstelle — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
-Stellen Sie `MetricsRpcService` bei Bedarf explizit auf Netron bereit. Der eigenständige Service ist in
-[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan-metrics/src/rpc-service.ts) definiert.
+Stellen Sie `MetricsRpcService` bei Bedarf explizit über Netron bereit. Der eigenständige Service ist in [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan-metrics/src/rpc-service.ts) definiert.
 
 | Methode                        | Rückgabewert                  | Authentifizierung              |
 | ------------------------------ | ----------------------------- | ------------------------------ |
@@ -420,11 +355,7 @@ Stellen Sie `MetricsRpcService` bei Bedarf explizit auf Netron bereit. Der eigen
 | `flush()`                      | `{ flushed: true }`           | Authentifizierung erforderlich |
 | `evictApp({ app })`            | `{ evicted: true }`           | Authentifizierung erforderlich |
 
-Der eigenständige Titan-RPC-Service behält seine anonymen Snapshot-/Verlaufs-/Scrape-Methoden
-für bestehende Integrationen bei. Die Omnitron-Fassade erfordert die Rollen Viewer, Operator,
-Admin oder Control-Plane für Lesevorgänge, Operator-/Control-Plane-Berechtigung für `flush`
-sowie Administrator-Berechtigung für Bereinigung und Verdrängung. Der dedizierte Prometheus-HTTP-Endpunkt
-folgt seiner eigenen konfigurierten Authentifizierungsrichtlinie.
+Der eigenständige Titan-RPC-Service behält seine anonymen Snapshot-/Verlaufs-/Scrape-Methoden für bestehende Integrationen bei. Die Omnitron-Fassade erfordert für Lesezugriffe die Rollen Viewer, Operator, Admin oder Control-Plane, für Flush die Operator- oder Control-Plane-Berechtigung und für Bereinigung sowie Eviction Administrator-Berechtigung. Der dedizierte Prometheus-HTTP-Endpunkt folgt seiner eigenen konfigurierten Authentifizierungsrichtlinie.
 
 ```typescript
 const metricsClient = await peer.queryInterface<MetricsRpcService>('OmnitronMetrics');
@@ -449,37 +380,21 @@ flowchart LR
 
 Wichtige Invarianten:
 
-- **Eine begrenzte Warteschlange.** Fehlgeschlagene Batches behalten ihre Identitäten bis zum erneuten Versuch;
-  ein Überlauf wird als Verlust gemeldet.
-- **Ein erwarteter Flush.** Gleichzeitige Aufrufer warten auf Schreibvorgänge, von denen sie abhängen;
-  ein beschäftigter Writer wird niemals als abgeschlossener Flush behandelt.
-- **Die Bereinigung läuft stündlich.** `cleanupInterval` beträgt standardmäßig 3 600 000 ms;
-  wendet `maxAgeMs` auf das Speicher-Backend an.
+- **Eine begrenzte Warteschlange.** Fehlgeschlagene Batches behalten ihre Identität bis zum erneuten Versuch; ein Überlauf wird als Verlust gemeldet.
+- **Ein abgewarteter Flush.** Gleichzeitige Aufrufer warten auf die Schreibvorgänge, von denen sie abhängen; ein beschäftigter Writer wird niemals als abgeschlossener Flush behandelt.
+- **Die Aufbewahrungsbereinigung läuft periodisch.** `cleanupInterval` ist standardmäßig auf `3_600_000` ms (`1h`) eingestellt und wendet `maxAgeMs` auf das Speicher-Backend an (SQL-Adapter verwenden einen adaptiven Retention-Timer anstelle eines festen Intervalls).
 
-## Feinabstimmung der Aufbewahrung {#retention-tuning}
+## Abstimmung der Aufbewahrungsdauer {#retention-tuning}
 
-Die Standardaufbewahrung beträgt 7 Tage bei einem stündlichen Durchlauf. Dauerwerte müssen
-positiv sein und `s`, `m`, `h` oder `d` verwenden. Die SQL-Bereinigung löscht maximal 10.000 Zeilen pro
-Transaktion, gibt zwischen den Chunks die Kontrolle ab und beendet einen Durchlauf nach Ablauf seines Zeitbudgets;
-der nächste Durchlauf setzt die Arbeit fort. Fehler bleiben in der Speicherdiagnose sichtbar.
+Die Standard-Aufbewahrungsdauer beträgt 7 Tage mit einem stündlichen Bereinigungsdurchlauf. Dauerwerte müssen positiv sein und `s`, `m`, `h` oder `d` verwenden. Die SQL-Bereinigung läuft in begrenzten Chunks, gibt zwischen Batches die Kontrolle ab und stoppt einen Durchlauf nach Ablauf seines Zeitbudgets, sodass der nächste Durchlauf dort fortsetzt: PostgreSQL löscht höchstens **`1,000` Zeilen pro Transaktion** (bis zu 32 Batches pro Durchlauf mit einem 10-Sekunden-Budget und adaptiver Halbierung bei Statement-Timeout `57014`), während SQLite mit **64 Zeilen** pro Anweisung beginnt und sich dynamisch zwischen `1` und `256` Zeilen anpasst. Fehler bleiben in der Speicherdiagnose sichtbar.
 
-Schätzen Sie die Kapazität anhand des gemessenen Zeilen-, Index- und WAL-Wachstums. Bei 1.000 Samples/s ergibt ein Tag
-86,4 Millionen Samples und sieben Tage 604,8 Millionen; das ist ein erheblicher Speicherbedarf.
-Reduzieren Sie die Erfassungsfrequenz, die Label-Kardinalität oder die Aufbewahrungsdauer, um sie an die Arbeitslast anzupassen.
-Eine stündliche Löschrichtlinie ersetzt weder Partitionierung noch Downsampling. Die Aufbewahrung der Replikations-Outbox
-ist unabhängig: Das Bereinigen des Diagrammverlaufs kann keine ausstehenden Zustellungen löschen.
+Schätzen Sie die Kapazität anhand des gemessenen Zeilen-, Index- und WAL-Wachstums ab. Bei 1.000 Samples/s fallen an einem Tag 86,4 Millionen Samples an und in sieben Tagen 604,8 Millionen; das erfordert erheblichen Speicherplatz. Reduzieren Sie die Erfassungsfrequenz, die Label-Kardinalität oder die Aufbewahrungsdauer passend zum Workload. Eine stündliche Löschrichtlinie ersetzt weder Partitionierung noch Downsampling. Die Aufbewahrung der Replikations-Outbox ist unabhängig: Das Bereinigen der Diagrammhistorie kann keine ausstehenden Zustellungen löschen.
 
 ## Dimensionierung & Kardinalitätskontrolle {#sizing--cardinality-control}
 
-Jede eindeutige Label-Kombination erzeugt Registry-Zustand und Zeitreihendaten. Halten Sie Request-,
-Benutzer- und Dokumentkennungen aus Labels heraus; verwenden Sie begrenzte Kategorien wie Route
-oder Status. Das Hinzufügen von Labels kann die Anzahl der Serien vervielfachen. Es gibt keine allgemeingültige sichere
-Serienanzahl: Messen Sie den Registry-Speicher, die eingereihten Bytes und das Datenbankwachstum für die
-Arbeitslast. `getRegistry()` stellt keine öffentliche Größenstatistik bereit.
+Jede eindeutige Label-Kombination erzeugt Zustand in der Registry sowie Zeitreihendaten. Halten Sie Request-, Benutzer- und Dokument-IDs aus Labels heraus; verwenden Sie begrenzte Kategorien wie Route oder Status. Das Hinzufügen von Labels kann die Anzahl der Serien vervielfachen. Es gibt keine universell sichere Serienanzahl: Messen Sie den Registry-Speicher, die eingereihten Bytes und das Datenbankwachstum für Ihren Workload. `getRegistry()` stellt keine öffentliche Größenstatistik bereit.
 
-Die Speicher-Warteschlange ist standardmäßig auf 50.000 Samples und 16 MiB begrenzt. Ihre Limits und Verlustzähler
-sind über `getStorageStatus()` verfügbar. Diese Warteschlangen-Limits begrenzen nicht
-die Kardinalität der separaten Registry.
+Die Speicher-Warteschlange ist standardmäßig auf 50.000 Samples und 16 MiB begrenzt. Ihre Grenzwerte und Verlustzähler sind über `getStorageStatus()` abrufbar. Diese Warteschlangen-Limits begrenzen jedoch nicht die Kardinalität der separaten Registry.
 
 ## Tokens {#tokens}
 
@@ -491,44 +406,55 @@ die Kardinalität der separaten Registry.
 
 ## Lebenszyklus {#lifecycle-1}
 
-Die Modul-Factory ruft `MetricsService.start()` auf, wenn DI den Service erstellt:
+Die Modulfabrik ruft `MetricsService.start()` auf, sobald die DI den Service erstellt:
 - Startet den Prozess-Collector und jede explizit bereitgestellte Orchestrator-Integration
-  im Intervall `collection.interval` (Standard 5 s).
-- Plant den Flush im Intervall `storage.flushInterval` (Standard 5 s).
-- Plant die Bereinigung im Intervall `retention.cleanupInterval` (Standard 1 h).
+  im Intervall `collection.interval` (Standard: 5 s).
+- Plant den Flush im Intervall `storage.flushInterval` (Standard: 5 s).
+- Plant die Aufbewahrungsbereinigung (festes `retention.cleanupInterval`, Standard: 1 h,
+  für Memory-Storage; adaptive `scheduleRetention`-Timer für SQL-Adapter).
 
 `stop()` führt dies in umgekehrter Reihenfolge aus:
 - Stoppt den Collector.
 - Löscht die Flush- und Cleanup-Timer.
 - Leert den Collector-Puffer.
-- Ruft ein letztes Mal `flush()` auf und wartet auf aktive `recordDurable`-Schreibvorgänge.
+- Ruft `flush()` ein letztes Mal auf und wartet auf aktive `recordDurable`-Schreibvorgänge.
 
-Titan DI ruft `onDestroy()` auf, wenn der Service freigegeben wird, und wartet auf `stop()`, bevor
-seine Speicherabhängigkeiten freigegeben werden. Wenn Sie `MetricsService` selbst instanziieren,
-rufen Sie `stop()` auf, bevor Sie Ihre Datenbankverbindung schließen. Ein fehlgeschlagener Flush wird abgelehnt und
-bleibt in der Diagnose sichtbar; ein erzwungenes Beenden des Prozesses kann einen nicht committeten In-Memory-Puffer
-nicht persistieren.
+Titan DI ruft `onDestroy()` auf, wenn der Service verworfen wird, und wartet auf `stop()`,
+bevor seine Storage-Abhängigkeiten verworfen werden. Wenn Sie `MetricsService` selbst instanziieren,
+rufen Sie `stop()` auf, bevor Sie Ihre Datenbankverbindung schließen. Ein fehlgeschlagener Flush wird abgewiesen und
+bleibt in der Diagnose sichtbar; eine erzwungene Prozessbeendigung kann einen
+nicht festgeschriebenen In-Memory-Puffer nicht persistieren.
 
-Beide Timer rufen `unref()` auf, sodass sie die Event-Loop nicht am Leben halten.
+Beide Timer rufen `unref()` auf, damit sie den Event Loop nicht aktiv halten.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Labels pro Benutzer.** Ein Label pro `userId` erzeugt für jeden Benutzer eine neue Zeitreihe und bläht die Kardinalität extrem auf. Verwenden Sie Labels mit niedriger Kardinalität (`tier`, `region`, `status`).
-- **Counter, die dekrementiert werden.** Counter steigen monoton an. Verwenden Sie ein Gauge für Werte, die steigen *und* fallen.
-- **Histogramme mit zu vielen Buckets.** Jeder Bucket ist eine eigene Zeitreihe. Fünf bis zehn Buckets pro Histogramm sind in der Regel angemessen.
-- **Fehlende benutzerdefinierte Labels.** Setzen Sie das erforderliche Collector-Feld `appName` und geben Sie `labels.app` bei eigenen Erfassungen selbst an, wenn diese nach App abfragbar sein müssen.
-- **Verwechslung von Erfassung und Commit.** Sowohl `record` als auch `recordTyped` stellen den Verlauf in eine Warteschlange. Verwenden Sie `recordDurable`, wenn der Aufrufer eine Datenbankbestätigung benötigt.
-- **Deaktivieren der Aufbewahrungsfrist (Retention).** Wenn Samples unbegrenzt akkumuliert werden, füllen sie den Speicherplatz unter Postgres / SQLite. Der Standardwert `'7d'` ist sinnvoll.
-- **Anonyme RPC-Aufrufe für `cleanup` / `flush` / `evictApp`.** Diese verändern den Zustand. Die Standardeinstellungen erfordern eine Authentifizierung – lockern Sie dies in der Produktion nicht.
+- **Labels pro Benutzer.** Ein Label pro `userId` erzeugt eine neue Zeitreihe
+  pro Benutzer und lässt die Kardinalität explodieren. Halten Sie Labels mit geringer
+  Kardinalität (`tier`, `region`, `status`).
+- **Counter, die abnehmen.** Counter sind monoton
+  steigend. Verwenden Sie ein Gauge für Werte, die steigen *und* fallen.
+- **Histogramme mit zu vielen Buckets.** Jeder Bucket ist eine eigene
+  Zeitreihe. Fünf bis zehn Buckets pro Histogramm sind in der Regel richtig.
+- **Fehlende benutzerdefinierte Labels.** Setzen Sie den erforderlichen `appName` des Collectors und geben Sie
+  `labels.app` bei benutzerdefinierten Erfassungen selbst an, die nach App abfragbar sein müssen.
+- **Verwechslung von Erfassung und Commit.** `record` und `recordTyped` stellen den Verlauf
+  beide in die Warteschlange. Verwenden Sie `recordDurable`, wenn der Aufrufer eine Datenbankbestätigung benötigt.
+- **Deaktivieren der Aufbewahrung.** Das unbegrenzte Ansammeln von Samples
+  füllt den Speicherplatz unter Postgres / SQLite. Der Standardwert `'7d'`
+  ist sinnvoll.
+- **Anonyme RPC-Aufrufe `cleanup` / `flush` / `evictApp`.** Diese
+  verändern den Zustand. Die Standardwerte erfordern Authentifizierung — lockern Sie dies in der
+  Produktion nicht auf.
 
 ## Siehe auch {#see-also}
 
 - [Best Practices / Observability](../best-practices/observability.md)
-  — Zusammenspiel von Logs, Metriken und Traces
+  — Logs, Metriken und Traces im Zusammenspiel
 - [`titan-telemetry-relay`](./telemetry-relay.mdx) — Metriken
   per Store-and-Forward vom Host versenden
 - [`titan-health`](./health.mdx) — einen Health-Indikator registrieren, der
-  die Konnektivität des `MetricsService` abbildet
+  die Konnektivität von `MetricsService` abbildet
 - [Token- & RPC-Referenz](./tokens-reference.mdx) — vollständiges
   Token-Verzeichnis
 - [Migrationen / Von prom-client](../migrations/from-prom-client.md) —

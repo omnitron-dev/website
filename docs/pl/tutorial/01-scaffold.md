@@ -3,20 +3,19 @@ sidebar_position: 2
 id: "pl/tutorial/scaffold"
 slug: "/pl/docs/tutorial/scaffold"
 title: "1. Szkielet projektu"
-description: "Pusty katalog → działające monorepo → aplikacja Titan „hello world”."
+description: "Pusty katalog → działające monorepo → aplikacja „hello world” w Titan."
 locale: "pl"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
 # Krok 1 — Szkielet projektu {#step-1-scaffold}
 
 Przed rozpoczęciem [sprawdź dostęp do pakietów](../getting-started/package-registry.md#access). Dołącz [mapowanie rejestru](../getting-started/package-registry.md#pnpm) do pliku workspace, który utworzysz poniżej.
 
-Na koniec tego kroku: pusty katalog zamieni się w workspace pnpm
-z jedną aplikacją Titan zwracającą powitanie.
+Na koniec tego kroku pusty katalog zamieni się w workspace pnpm z jedną aplikacją Titan witającą użytkownika.
 
-## Utwórz monorepo {#create-the-monorepo}
+## Tworzenie monorepo {#create-the-monorepo}
 
 ```bash
 mkdir my-platform && cd my-platform
@@ -26,7 +25,7 @@ echo "dist/" >> .gitignore
 echo ".env" >> .gitignore
 ```
 
-Zainicjalizuj workspace pnpm:
+Zainicjuj workspace pnpm:
 
 ```bash
 pnpm init
@@ -48,6 +47,8 @@ Zmodyfikuj wygenerowany plik `package.json`:
   "engines": { "node": ">=22.18.0" }
 }
 ```
+
+(`>=22.18.0` spełnia minimalne wymagania silnika Node.js dla Titan `>=22`, `netron-react` / `@omnitron-dev/testing` `>=22.12.0` oraz `@omnitron-dev/omnitron` `>=22.14.0`; zobacz [wymagania instalacyjne](../getting-started/installation.md#prerequisites).)
 
 Utwórz plik `pnpm-workspace.yaml`:
 
@@ -85,7 +86,7 @@ Utwórz główny plik `tsconfig.json`:
 
 Flagi dekoratorów są dla Titan obowiązkowe.
 
-## Utwórz pierwszą aplikację {#create-the-first-app}
+## Tworzenie pierwszej aplikacji {#create-the-first-app}
 
 ```bash
 mkdir -p apps/api/src
@@ -164,7 +165,7 @@ console.log('api ready on http://127.0.0.1:3001');
 // Application installs graceful shutdown handlers by default.
 ```
 
-Zainstaluj i uruchom:
+Instalacja i uruchomienie:
 
 ```bash
 cd ../..
@@ -178,14 +179,11 @@ Powinieneś zobaczyć:
 api ready on http://127.0.0.1:3001
 ```
 
-Polecenie deweloperskie kompiluje dekoratory wraz z ich metadanymi przed
-uruchomieniem Node. W drugim terminalu uruchom `pnpm -F api exec tsc6 --watch`,
-aby ponownie kompilować zmiany; Node uruchamia się ponownie po zmianie
-wygenerowanego kodu JavaScript.
+Polecenie deweloperskie kompiluje dekoratory wraz z ich metadanymi przed uruchomieniem Node. W drugim terminalu uruchom `pnpm -F api exec tsc6 --watch`, aby automatycznie rekompilować wprowadzane zmiany; Node zrestartuje się, gdy zmieni się wygenerowany kod JavaScript.
 
 ## Weryfikacja {#verify}
 
-W kolejnym terminalu, z katalogu głównego workspace:
+W kolejnym terminalu, w katalogu głównym workspace:
 
 ```bash
 pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.43
@@ -207,29 +205,27 @@ Wynik:
 Hello, World!
 ```
 
-Sygnatura usługi przeszła przez cały stos: metoda `hello(name:
-string): Promise<string>` na serwerze może być wywołana z każdego
-miejsca mającego dostęp do `:3001`.
+Sygnatura serwisu została poprawnie udostępniona: metoda serwera `hello(name: string): Promise<string>` jest wywoływalna z każdego miejsca, które ma dostęp do `:3001`.
 
-## Co się właśnie stało {#what-just-happened}
+## Co się właśnie wydarzyło {#what-just-happened}
 
-Sekwencja uruchamiania obejmuje cztery jawne zadania:
+Sekwencja startowa realizuje cztery wyraźne zadania:
 
-| Twój kod | Co uruchomił |
+| Twoja linia | Co wywołała |
 | --------- | ----------------- |
-| `@Service('greetings@1.0.0')` | Zarejestrował klasę jako usługę RPC Netron identyfikowaną przez `greetings@1.0.0` |
-| `@Public()` | Udostępnił metodę w sieci (domyślnie: dozwolony dostęp anonimowy) |
-| `@Module({providers: [...]})` | Zarejestrował klasę w kontenerze DI |
+| `@Service('greetings@1.0.0')` | Zarejestrowała klasę jako serwis RPC Netron z identyfikatorem `greetings@1.0.0` |
+| `@Public()` | Udostępniła metodę w sieci (domyślnie: dozwolony dostęp anonimowy) |
+| `@Module({providers: [...]})` | Zarejestrowała klasę w kontenerze DI |
 | `Application.create` → rejestracja transportów → `app.start()` | Tworzy graf modułów, następnie uruchamia hooki cyklu życia i otwiera zarejestrowany listener |
 
-Konfiguracja zapewnia:
-- RPC z jawną tożsamością usługi
-- Żądania HTTP z ładunkami JSON, jak w [zarejestrowanych wywołaniach](../getting-started/quickstart.md#inside-the-call)
+Ta konfiguracja zapewnia:
+- RPC z jawnym identyfikatorem serwisu
+- Żądania HTTP z ładunkiem JSON, tak jak w [zarejestrowanych wywołaniach](../getting-started/quickstart.md#inside-the-call)
 - ✓ Kontener DI
 - ✓ Zarządzanie cyklem życia
-- ✓ Obsługę łagodnego zamykania (graceful shutdown)
+- ✓ Obsługę kontrolowanego zamykania (graceful shutdown)
 
-## Zatwierdź zmiany {#commit}
+## Zatwierdzenie zmian {#commit}
 
 ```bash
 git add .
@@ -241,6 +237,6 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 | Objaw | Rozwiązanie |
 | ------- | --- |
 | `Cannot use import statement outside a module` | Upewnij się, że w `apps/api/package.json` znajduje się `"type": "module"` |
-| `Decorators are not valid here` | Sprawdź `experimentalDecorators` + `emitDecoratorMetadata` w `tsconfig.json` |
-| `EADDRINUSE :::3001` | Inny proces zajmuje port 3001; wybierz wolny port na serwerze i kliencie |
-| Błędy TypeScript dla `@Service` | Uruchom ponownie `pnpm install`; upewnij się, że pakiet `@omnitron-dev/titan` został poprawnie rozwiązany |
+| `Decorators are not valid here` | Sprawdź flagi `experimentalDecorators` + `emitDecoratorMetadata` w `tsconfig.json` |
+| `EADDRINUSE :::3001` | Inny proces zajmuje port 3001; wybierz wolny port po stronie serwera i klienta |
+| Błędy TypeScript dotyczące `@Service` | Uruchom ponownie `pnpm install`; upewnij się, że pakiet `@omnitron-dev/titan` został poprawnie rozwiązany |

@@ -2,18 +2,16 @@
 sidebar_position: 4
 id: "vi/titan/resilience/timeout"
 slug: "/vi/docs/titan/resilience/timeout"
-title: "Giới hạn thời gian (Timeout)"
-description: "Các lệnh gọi có giới hạn — mọi dependency bên ngoài đều cần một hạn chót."
+title: "Thời gian chờ (Timeout)"
+description: "Các lời gọi có giới hạn thời gian — mọi phụ thuộc bên ngoài đều cần một hạn chót."
 locale: "vi"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "e4ed363ab17f2ab5"
+canonicalSha256: "b858bcb9484c719a"
 ---
 
-# Giới hạn thời gian (Timeout) {#timeout}
+# Thời gian chờ (Timeout) {#timeout}
 
-Mọi lệnh gọi đến một dependency bên ngoài đều phải có timeout. Một lệnh gọi
-không có timeout có thể bị treo vĩnh viễn, chiếm giữ một request slot, một kết nối,
-hoặc một worker thread.
+Mọi lời gọi đến một phụ thuộc bên ngoài đều nên có thời gian chờ (timeout). Một lời gọi không có thời gian chờ có thể bị treo vô hạn, chiếm giữ khe xử lý yêu cầu, kết nối hoặc luồng worker.
 
 ## `withTimeout()` — hàm tiện ích {#withtimeout--the-function}
 
@@ -32,16 +30,20 @@ const result2 = await withTimeout(
 ```
 
 `TimeoutOptions` có dạng `{ timeout: number; errorMessage?: string }`
-(xem `utils/resilience.ts`). Khi hết thời gian chờ, `withTimeout` sẽ reject với
-một `Error` có `name` là `'TimeoutError'` (dùng `isTimeoutError(e)` để kiểm tra).
-Bộ đếm thời gian hạn chót nội bộ của nó được xoá ngay lập tức khi promise đầu vào
-resolve hoặc reject, vì vậy các lệnh gọi nhanh sẽ không để lại timer đang chờ nào tồn tại.
+(xem `utils/resilience.ts`; dùng `createTimeoutError(message)` để tự tạo một
+lỗi timeout tương ứng). Khi hết thời gian chờ, `withTimeout` sẽ từ chối (reject) bằng
+một `Error` có thuộc tính `name` là `'TimeoutError'` (kiểm tra bằng `e instanceof Error && isTimeoutError(e)`).
+Bộ đếm hạn chót nội bộ của nó được xóa ngay lập tức ngay khi
+promise đầu vào hoàn tất (resolve) hoặc bị từ chối (reject), vì vậy các lời gọi nhanh sẽ không để lại bộ đếm thời gian chờ nào đang chạy.
 
-Tác vụ bên dưới **không** tự động bị huỷ — xem phần "Huỷ bỏ tác vụ" bên dưới.
+Thao tác bên dưới **không** tự động bị hủy — hãy xem
+phần "Hủy bỏ thao tác" bên dưới.
 
 ## `@Timeout` — decorator {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators` export một method interceptor là `Timeout`:
+`@omnitron-dev/titan/decorators` xuất ra một interceptor cho phương thức là `Timeout`
+(mặc định `ms: 5_000`, ném ra lớp `TimeoutError` của `@omnitron-dev/titan/decorators`
+khi hết hạn):
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -52,14 +54,14 @@ async fetchUpstream() {
 }
 ```
 
-Bọc phần thân phương thức trong một timeout. Giống như `withTimeout`, nó không
-huỷ bỏ tác vụ bên dưới.
+Bọc phần thân phương thức trong một thời gian chờ. Giống như `withTimeout`, decorator này không
+hủy thao tác bên dưới.
 
-## Huỷ bỏ tác vụ {#cancellation}
+## Hủy bỏ thao tác {#cancellation}
 
-Một timeout không huỷ tác vụ bên dưới chỉ đơn thuần là *bỏ qua* kết quả — tác vụ
-vẫn tiếp tục chạy và chiếm giữ tài nguyên. Để huỷ bỏ mang tính phối hợp (cooperative cancellation),
-hãy truyền vào một `AbortSignal`:
+Một thời gian chờ không hủy thao tác bên dưới chỉ đơn thuần là
+*bỏ qua* kết quả — thao tác vẫn tiếp tục chạy và chiếm giữ
+tài nguyên. Để hủy hợp tác, hãy truyền một `AbortSignal`:
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -78,35 +80,35 @@ try {
 }
 ```
 
-Đối với các thư viện không hỗ trợ abort, tác vụ sẽ chạy cho đến khi hoàn tất
-ở chế độ nền. Phương thức của bạn dù sao vẫn trả về lỗi timeout.
+Đối với các thư viện không hỗ trợ hủy bỏ (abort), thao tác sẽ tiếp tục chạy đến khi
+hoàn tất ở chế độ nền. Phương thức của bạn vẫn trả về lỗi timeout.
 
-## Chọn giá trị timeout {#choosing-a-timeout}
+## Lựa chọn thời gian chờ {#choosing-a-timeout}
 
-Một timeout nên dài hơn độ trễ hợp lệ tệ nhất mà bạn dự kiến,
-cộng thêm một khoảng dự phòng:
+Thời gian chờ nên dài hơn độ trễ hợp lệ xấu nhất mà bạn
+dự kiến, cộng thêm một khoảng dự phòng:
 
-| Tác vụ                                     | Khoảng hợp lý     |
+| Thao tác                                   | Khoảng hợp lý     |
 | ------------------------------------------ | ----------------- |
 | Tra cứu cache                              | 100 ms            |
-| RPC nội bộ trong cluster                   | 1–5 s             |
+| RPC trong cụm (in-cluster)                 | 1–5 s             |
 | HTTP API bên ngoài                         | 5–30 s            |
 | Upstream chạy dài                          | 60 s+             |
 
 Quá ngắn → gây ra các lỗi timeout giả trên những nhánh xử lý chậm hợp lệ.
-Quá dài → cạn kiệt tài nguyên khi dependency bị treo.
+Quá dài → dẫn đến cạn kiệt tài nguyên khi phụ thuộc bị treo.
 
-Hãy đo đạc trước; chọn giá trị timeout bằng p99.9 × 2.
+Hãy đo đạc trước; chọn thời gian chờ ở mức p99.9 × 2.
 
-## Timeout xếp tầng (Cascading timeouts) {#cascading-timeouts}
+## Thời gian chờ xếp tầng {#cascading-timeouts}
 
-Timeout trên một chuỗi gọi (service của bạn → A → B → C) là giá trị *nhỏ nhất*
-dọc theo chuỗi đó. Nếu C ở bên trong có timeout 30 s còn service của bạn có
-timeout 10 s, người dùng sẽ thấy lỗi sau 10 s trong khi C vẫn tiếp tục chạy
+Thời gian chờ trên một chuỗi lời gọi (dịch vụ của bạn → A → B → C) là giá trị *nhỏ nhất*
+dọc theo chuỗi đó. Nếu dịch vụ C bên trong có thời gian chờ 30 s và dịch vụ của bạn
+có thời gian chờ 10 s, người dùng sẽ nhận phản hồi sau 10 s còn bạn sẽ thấy C vẫn tiếp tục chạy
 ở chế độ nền.
 
-Mô hình chuẩn: truyền hạn chót (deadline) xuống các tầng dưới. Hãy đặt timeout
-bên trong ngắn hơn bên ngoài một khoảng chênh lệch nhất định.
+Mẫu thiết kế: truyền hạn chót (deadline) xuống các tầng dưới. Đặt thời gian chờ ở tầng trong ngắn hơn
+tầng ngoài một khoảng dự phòng nhất định.
 
 ## Phát hiện lỗi timeout {#detecting-timeouts}
 
@@ -114,23 +116,25 @@ bên trong ngắn hơn bên ngoài một khoảng chênh lệch nhất định.
 import { isTimeoutError } from '@omnitron-dev/titan/utils';
 
 catch (e) {
-  if (isTimeoutError(e)) {
+  // isTimeoutError expects an Error instance, not `unknown`
+  if (e instanceof Error && isTimeoutError(e)) {
     // handle timeout specifically
   }
 }
 ```
 
-## Các anti-pattern {#anti-patterns}
+## Các phản mẫu (Anti-pattern) cần tránh {#anti-patterns}
 
-- **Không đặt timeout cho các lệnh gọi ra ngoài.** Lỗi production phổ biến nhất
-  trong các hệ thống phân tán.
-- **Dùng cùng một timeout ở mọi nơi.** Đặt timeout 30 s cho tra cứu cache là
-  vô nghĩa; đặt timeout 5 s cho một lần tải lên dữ liệu lớn sẽ gây lỗi. Hãy điều chỉnh
-  phù hợp với từng tác vụ.
-- **Có timeout nhưng không huỷ bỏ.** Framework trả về kết quả lỗi; tác vụ vẫn
-  tiếp tục chạy. Tài nguyên bị tích tụ dần. Hãy sử dụng abort signal.
-- **Bắt `TimeoutError` rồi tiếp tục xử lý.** Một tác vụ đã quá thời gian chờ
-  vẫn có thể hoàn tất ở chế độ nền. Việc bắt lỗi và tiếp tục có thể tạo ra các
-  tác dụng phụ trùng lặp khi cả hai nhánh cùng chạy.
+- **Không đặt timeout cho các lời gọi ra ngoài.** Đây là lỗi phổ biến nhất
+  trên môi trường production trong các hệ thống phân tán.
+- **Dùng chung một timeout cho mọi nơi.** Thời gian chờ 30 s cho một lần tra cứu cache là
+  vô nghĩa; thời gian chờ 5 s cho một tác vụ tải lên dung lượng lớn lại khiến hệ thống lỗi. Hãy chọn giá trị phù hợp với
+  từng thao tác.
+- **Có timeout nhưng không hủy bỏ.** Framework trả về kết quả lỗi;
+  thao tác vẫn tiếp tục chạy. Tài nguyên bị tích tụ dần. Hãy sử dụng
+  tín hiệu hủy (abort signal).
+- **Bắt lỗi `TimeoutError` rồi tiếp tục xử lý.** Một thao tác đã quá hạn
+  vẫn có thể hoàn tất ở chế độ nền. Việc bắt lỗi và chạy nhánh dự phòng có thể tạo ra
+  các tác dụng phụ trùng lặp khi cả hai nhánh cùng thực thi.
 
-→ Quay lại [Tổng quan về khả năng phục hồi](./overview.md).
+→ Quay lại [Tổng quan về Khả năng phục hồi](./overview.md).

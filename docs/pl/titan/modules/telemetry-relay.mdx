@@ -1,40 +1,40 @@
 ---
 id: "pl/titan/modules/telemetry-relay"
 slug: "/pl/docs/titan/modules/telemetry-relay"
-title: "Przekaźnik telemetrii titan-telemetry-relay"
-description: "Buforowanie danych telemetrycznych i przekazywanie ich do skonfigurowanego agregatora z obsługą odtwarzania po przerwaniu dostarczania."
+title: "Przekaźnik telemetrii Titan (titan-telemetry-relay)"
+description: "Buforuj telemetrię i przekazuj ją do skonfigurowanego agregatora, z odzyskiwaniem po przerwaniu dostawy."
 locale: "pl"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "353c4416d9ede7d8"
+canonicalSha256: "1d36f8be7024bb1f"
 ---
 
-# titan-telemetry-relay {#titan-telemetry-relay}
+# Przekaźnik telemetrii Titan (titan-telemetry-relay) {#titan-telemetry-relay}
 
 <span class="module-badge">oficjalny · @omnitron-dev/titan-telemetry-relay</span>
 
-Potok telemetrii typu store-and-forward dla rozproszonych aplikacji Titan. Producenci buforują telemetrię lokalnie, zapisują ją trwale w dyskowym **WAL** (write-ahead log) na potrzeby odporności na awarie i wysyłają do zdalnego agregatora za pośrednictwem transportu dostarczonego przez aplikację. Niepotwierdzone paczki w WAL są odtwarzane podczas przywracania po awarii. Omnitron używa własnego outboksa SQLite oraz potwierdzeń bazodanowych do replikacji w ramach floty. [Śledź drogę pomiaru z węzła do kontrolera.](../../omnitron/observability.md)
+Potok telemetrii typu store-and-forward dla rozproszonych aplikacji Titan. Producenci buforują telemetrię lokalnie, utrwalają ją w zapisanym na dysku dzienniku **WAL** (write-ahead log) w celu ochrony przed awarią i przesyłają do zdalnego agregatora za pomocą transportu dostarczonego przez aplikację. Niepotwierdzone paczki z dziennika WAL są odtwarzane ponownie podczas odzyskiwania. Omnitron wykorzystuje własną tabelę outbox w SQLite oraz potwierdzenia bazodanowe do replikacji floty. [Prześledź drogę pomiaru od węzła do kontrolera.](../../omnitron/observability.md)
 
 ```bash
 pnpm add @omnitron-dev/titan-telemetry-relay
 ```
 
-> **To nie jest moduł Titan.** W przeciwieństwie do większości pakietów ekosystemu, ten
-> nie udostępnia metod `forRoot` / `forRootAsync`. Instancję
-> `TelemetryRelayService` tworzy się bezpośrednio, ponieważ rola przekaźnika
-> (`producer` / `aggregator` / `both`) wynika z architektury wdrożenia, a nie
-> z przełącznika konfiguracyjnego na poziomie aplikacji.
+> **To nie jest moduł Titan.** W przeciwieństwie do większości pakietów
+> ekosystemu ten pakiet nie udostępnia metod `forRoot` / `forRootAsync`.
+> Instancję `TelemetryRelayService` tworzy się bezpośrednio, ponieważ rola
+> przekaźnika (producent / agregator / oba) zależy od topologii wdrożenia,
+> a nie jest przełącznikiem konfiguracyjnym na poziomie aplikacji.
 
 ## Kiedy warto go użyć {#when-you-need-it}
 
-- **Usługi emitujące telemetrię, które nie powinny wysyłać jej bezpośrednio.**
-  Pody producentów buforują dane lokalnie; osobny pod agregatora przejmuje koszt
-  wysyłki do pamięci długoterminowej.
-- **Przestoje kolektora.** Producent z trwałym magazynem WAL może po restarcie ponowić wysyłkę zatrzymanych paczek.
-- **Wzorzec sidecar.** Producent w podzie aplikacji, agregator w kontenerze
-  sidecar; oba przekazują dane do kanonicznego punktu docelowego (sink).
-- **Wdrożenia brzegowe (edge) / odporne na pracę offline.** Węzły oddziałowe lub IoT,
-  które mogą być odłączone od sieci przez wiele godzin, buforują dane na dysku i opróżniają bufor po
-  przywróceniu łączności.
+- **Usługi, które emitują telemetrię, ale nie powinny wysyłać jej bezpośrednio.**
+  Pody producentów buforują dane lokalnie; pod agregatora bierze na siebie koszt
+  wysyłki do magazynu długoterminowego.
+- **Przestoje kolektora.** Producent z trwałym zapisem WAL może ponowić wysyłkę zatrzymanych paczek po restarcie.
+- **Wzorzec sidecar.** Producent w podzie aplikacji; agregator w kontenerze
+  sidecar; oba przekazują dane do docelowego punktu odbioru (sink).
+- **Wdrożenia brzegowe / odporne na brak łączności.** Węzły oddziałowe lub IoT,
+  które mogą być odłączone od sieci przez wiele godzin, buforują dane na dysku
+  i opróżniają bufor po przywróceniu połączenia.
 
 ## Trzy role {#three-roles}
 
@@ -52,11 +52,11 @@ flowchart LR
   end
 ```
 
-| Rola         | Odbiera                                               | Przekazuje do                          |
-| ------------ | ----------------------------------------------------- | -------------------------------------- |
-| `producer`   | Z lokalnej aplikacji przez `record` / `emitLog` / `emitMetric` / `emitHealth` | Agregatora (przez transport) |
-| `aggregator` | Z uwierzytelnionej obsługi transportu wywołującej `receive(nodeId, entries)` | Trwałego punktu docelowego (przez `TelemetryAggregator`) |
-| `both`       | Z lokalnej aplikacji i od zdalnych producentów        | Bezpośrednio do trwałego punktu docelowego |
+| Rola         | Odbiera                                                            | Przekazuje do                             |
+| ------------ | ------------------------------------------------------------------ | ----------------------------------------- |
+| `producer`   | Lokalna aplikacja przez `record` / `emitLog` / `emitMetric` / `emitHealth` | Agregator (przez transport)     |
+| `aggregator` | Uwierzytelniony handler transportu wywołujący `receive(nodeId, entries)` | Trwały odbiornik (przez `TelemetryAggregator`) |
+| `both`       | Lokalna aplikacja + zdalni producenci                              | Bezpośrednio trwały odbiornik             |
 
 ## Szybki start — producent {#quickstart--producer}
 
@@ -94,7 +94,7 @@ await relay.start();
 // which delegates to aggregator.ingest(nodeId, entries).
 ```
 
-## Szybki start — tryb mieszany (pojedynczy węzeł / sidecar) {#quickstart--both-single-node--sidecar}
+## Szybki start — oba tryby (pojedynczy węzeł / sidecar) {#quickstart--both-single-node--sidecar}
 
 ```typescript
 const relay = new TelemetryRelayService({
@@ -108,9 +108,9 @@ await relay.start();
 relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
 ```
 
-Gdy ustawiono `role: 'both'` i nie podano `transport`, `forwardEntries` wywołuje
-metodę `ingest` lokalnego agregatora bezpośrednio, bez przechodzenia przez
-sieć — jest to przydatne w demonach lidera działających na pojedynczym węźle.
+Gdy `role: 'both'` i nie skonfigurowano `transport`, `forwardEntries` wywołuje
+`ingest` lokalnego agregatora bezpośrednio, bez przechodzenia przez sieć —
+co jest przydatne dla jednowęzłowych demonów pełniących rolę lidera.
 
 ## Opcje konstruktora — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
 
@@ -120,11 +120,11 @@ sieć — jest to przydatne w demonach lidera działających na pojedynczym wę�
 | `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                               |
 | `buffer`     | `TelemetryBufferConfig` (patrz niżej)                 | wartości domyślne poniżej              |
 | `wal`        | `TelemetryWalConfig \| false`                         | wartości domyślne poniżej; `false` wyłącza |
-| `transport`  | `TelemetryTransport`                                  | brak (ustawiana przez `setTransport`)  |
+| `transport`  | `TelemetryTransport`                                  | brak (ustawiany przez `setTransport`)  |
 
-> **`wal: false`** całkowicie wyłącza trwałość WAL. Jest również automatycznie
-> wyłączany przy `role: 'aggregator'` (agregator nie ma
-> transportu wychodzącego, więc nie ma czego ponawiać).
+> **`wal: false`** całkowicie wyłącza trwały zapis WAL. Jest on również
+> automatycznie wyłączany, gdy `role: 'aggregator'` (agregator nie ma
+> wychodzącego transportu, więc nie ma czego ponawiać).
 
 ### `TelemetryBufferConfig` {#telemetrybufferconfig}
 
@@ -140,9 +140,9 @@ sieć — jest to przydatne w demonach lidera działających na pojedynczym wę�
 | --------------- | -------- | ---------------------------------------------- |
 | `directory`     | `string` | `~/.omnitron/wal/`                             |
 | `maxSizeBytes`  | `number` | `50 * 1024 * 1024` (50 MB na segment)          |
-| `maxSegments`   | `number` | `10` (łącznie maksymalnie ok. 500 MB)          |
+| `maxSegments`   | `number` | `10` (maks. ~500 MB łącznie)                   |
 
-Używaj osobnego trwałego katalogu dla każdego producenta. Rotacja ogranicza liczbę segmentów. Pojedyncza zakodowana paczka może przekroczyć docelowy rozmiar segmentu.
+Dla każdego producenta używaj osobnego trwałego katalogu. Rotacja ogranicza liczbę segmentów. Pojedyncza zakodowana paczka może przekroczyć docelowy rozmiar segmentu.
 
 ## `TelemetryEntry` — uniwersalna jednostka danych {#telemetryentry--the-universal-unit}
 
@@ -158,18 +158,20 @@ interface TelemetryEntry {
 }
 ```
 
-Pięć typów wpisów jest kierowanych po stronie agregatora. Sam przekaźnik tego nie
-rozróżnia — wyłącznie buforuje, utrwala i wysyła dane.
+Pięć typów wpisów jest trasowanych po stronie agregatora. Sam przekaźnik nie
+ingeruje w ich treść — jedynie buforuje, utrwala i wysyła.
 
-## Wygodne metody emitujące {#convenience-emitters}
+## Pomocnicze metody emitujące {#convenience-emitters}
 
-| Metoda                                                     | Wynikowe `type` / `data`                                        |
+| Metoda                                                     | Wynikowe `type` / `data`                                       |
 | ---------------------------------------------------------- | --------------------------------------------------------------- |
 | `emitLog(app, level, message, labels?)`                    | `type: 'log'`, `data: { level, message }`                       |
 | `emitMetric(name, value, labels?, app?)`                   | `type: 'metric'`, `data: { name, value }`                       |
 | `emitHealth(app, status, details?)`                        | `type: 'health'`, `data: { status, ...details }`                |
 
-Dla typów `event` / `alert` lub niestandardowych ładunków wywołaj bezpośrednio `record({...})`:
+Dla typów `event` / `alert` lub niestandardowych ładunków wywołaj bezpośrednio
+`record({...})` (zwraca `boolean` — `false`, jeśli przekaźnik został zwolniony —
+i automatycznie przypisuje identyfikator UUID w polu `id`, gdy zostanie on pominięty):
 
 ```typescript
 relay.record({
@@ -191,9 +193,9 @@ interface TelemetryTransport {
 }
 ```
 
-Zaimplementuj `connect` i `disconnect` dla swojego transportu. Powiąż tożsamość źródła z uwierzytelnionym połączeniem przed przekazaniem paczki do `receive`. Zwróć liczbę zatwierdzonych wpisów z punktu docelowego. Pusta odpowiedź, wartość ułamkowa lub liczba spoza zakresu wielkości paczki stanowi nieprawidłowe potwierdzenie. Częściowa liczba pozostawia całą zachowaną migawkę gotową do ponownego odtworzenia. Jeśli odpowiedź zaginie po zatwierdzeniu, wcześniejsze rekordy mogą dotrzeć ponownie.
+Zaimplementuj metody `connect` oraz `disconnect` dla swojego transportu. Powiąż tożsamość źródła z uwierzytelnionym połączeniem przed przekazaniem paczki do `receive`. Metoda `receive(nodeId, entries)` wymusza, aby `nodeId` nie było puste oraz aby pole `nodeId` każdego wpisu było z nim zgodne, w przeciwnym razie rzucając wyjątek `'Telemetry source identity mismatch'`. Zwróć z odbiornika liczbę zatwierdzonych wpisów. Pusta odpowiedź, wartość ułamkowa lub liczba spoza zakresu paczki stanowi nieprawidłowe potwierdzenie. Częściowe potwierdzenie pozostawia cały zachowany zrzut dostępny do ponownego odtworzenia. Jeśli odpowiedź zaginie po zatwierdzeniu po stronie odbiornika, wcześniejsze rekordy mogą dotrzeć ponownie.
 
-Do zapewnienia idempotentności użyj `entry.id` w zakresie uwierzytelnionego producenta. Nowe rekordy otrzymują identyfikator w chwili przyjęcia. Rekordy z WAL utworzonego przez starsze wydania mogą go nie posiadać. Odbiorca decyduje, jak obsłużyć związane z nimi ryzyko duplikatów. Tam, gdzie potrzebujesz trwałego dowodu na poziomie pojedynczego wpisu lub uzgadniania historycznego między węzłami Omnitron, użyj usługi replikacji floty.
+Do zapewnienia idempotencji używaj `entry.id` w zakresie uwierzytelnionego producenta. Nowe rekordy otrzymują identyfikator w momencie przyjęcia. Rekordy z dziennika WAL utworzonego przez starsze wersje mogą go nie posiadać. Odbiorca decyduje, jak obsłużyć związane z tym ryzyko duplikatów. Tam, gdzie potrzebujesz trwałych dowodów dla pojedynczych wpisów lub uzgadniania historii między węzłami Omnitron, użyj usługi replikacji floty.
 
 ## Kontrakt agregatora {#aggregator-contract}
 
@@ -215,19 +217,19 @@ interface TelemetryQueryFilter {
 }
 ```
 
-Agregator odpowiada za trwały zapis — zapisuj do Postgresa, ClickHouse,
-S3, kolektora OTLP lub dowolnego innego pasującego backendu. `ingest` zwraca
-liczbę pomyślnie utrwalonych wpisów (używaną do rozliczania potwierdzeń).
+Agregator odpowiada za utrwalanie danych — zapis do Postgresa, ClickHouse,
+S3, kolektora OTLP lub dowolnego odpowiedniego backendu. Metoda `ingest` zwraca
+liczbę wpisów pomyślnie utrwalonych (wykorzystywaną do rozliczania potwierdzeń).
 
-## Dostarczanie i odtwarzanie {#delivery-and-recovery}
+## Dostarczanie i odzyskiwanie {#delivery-and-recovery}
 
-1. `record` umieszcza wpis w pamięci. Awaria procesu przed kolejnym opróżnieniem bufora (flush) może spowodować jego utratę. Obserwuj `buffer.totalDropped` pod kątem presji pamięciowej.
-2. Gdy WAL jest aktywny, producent dopisuje paczkę i synchronizuje ją z dyskiem przed wysłaniem. Odtwarzanie i normalne wysyłki wykonywane są sekwencyjnie. Nowe zdarzenia nie mogą zostać wyczyszczone przez poprzednią wysyłkę.
-3. Nadawca odczytuje zatrzymane wpisy w paczkach o maksymalnym rozmiarze `maxBatchSize`. Czyści migawkę po tym, jak punkt docelowy potwierdzi w całości każdą paczkę. Użyj transakcji i trwałych identyfikatorów po stronie punktu docelowego, aby ponowne odtworzenie po utraconym potwierdzeniu było bezpieczne.
-4. Niekompletne odpowiedzi lub błędy transportu pozostawiają migawkę dostępną do ponowienia. Przyczynę znajdziesz w `stats().lastError`. `start()` może odtworzyć zaległości z dysku przed pojawieniem się nowych zdarzeń. `setTransport` może wywołać odtwarzanie, gdy przekaźnik już działa.
-5. Retencja WAL rotuje według segmentów. Długie przestoje mogą przekroczyć dostępną pojemność. Zarezerwuj trwałą przestrzeń dyskową na spodziewany okres pracy offline i skonfiguruj alerty na zajętość dysku, `stats().wal?.evictedSegments`, `evictedBytes`, odrzucenia w pamięci oraz błędy dostarczania. Liczniki eksmisji obejmują czas życia bieżącego procesu.
+1. `record` umieszcza wpis w pamięci. Awaria procesu przed kolejnym opróżnieniem bufora może spowodować jego utratę. Obserwuj `buffer.totalDropped`, aby wykrywać presję pamięciową.
+2. Gdy włączony jest WAL, producent dopisuje paczkę i synchronizuje ją z dyskiem przed wysłaniem. Odtwarzanie zaległości i zwykłe wysyłki działają sekwencyjnie. Nowo przybyłe wpisy nie mogą zostać wyczyszczone przez wcześniejszą wysyłkę.
+3. Nadawca odczytuje zachowane wpisy w paczkach o rozmiarze co najwyżej `maxBatchSize`. Czyści zrzut dopiero wtedy, gdy odbiornik potwierdzi w całości każdą paczkę. Stosuj transakcję i trwałe identyfikatory po stronie odbiornika, aby ponowne odtworzenie po utracie potwierdzenia było bezpieczne.
+4. Niepełne odpowiedzi lub błędy transportu pozostawiają zrzut dostępny do ponowienia w 30-sekundowym (`30_000` ms) cyklu zegara ponawiania WAL. Przyczynę sprawdzisz w `stats().lastError`. `start()` może odtworzyć utrwalone zaległości, zanim pojawią się jakiekolwiek nowe zdarzenia. `setTransport` może wyzwolić odzyskiwanie, gdy przekaźnik jest uruchomiony.
+5. Retencja WAL rotuje według segmentów. Długie przestoje mogą przekroczyć dostępną pojemność. Zarezerwuj trwałą przestrzeń dyskową na przewidywany czas pracy offline i skonfiguruj alerty dla użycia dysku, `stats().wal?.evictedSegments`, `evictedBytes`, odrzuceń z powodu braku pamięci oraz błędów dostarczania. Liczniki eksmisji obejmują czas życia bieżącego procesu.
 
-Przy `wal: false` oczekujące wpisy istnieją wyłącznie w pamięci. Nieudane wywołanie punktu docelowego może zwrócić je do tego ograniczonego bufora. Aplikacja wymagająca trwałej replikacji powinna użyć trwałego katalogu WAL albo outboksa Omnitron.
+Przy `wal: false` oczekujące wpisy istnieją wyłącznie w pamięci. Nieudane wywołanie odbiornika może zwrócić je do tego ograniczonego bufora. Aplikacja wymagająca trwałej replikacji powinna korzystać z trwałego katalogu WAL lub tabeli outbox w Omnitron.
 
 ## Format WAL na dysku {#wal-on-disk-format}
 
@@ -239,11 +241,19 @@ NDJSON — jeden wpis telemetryczny w wierszu:
 ```
 
 Pliki segmentów noszą nazwy `000001.wal`, `000002.wal`, …, gdzie plik o najwyższym
-numerze jest bieżącym celem zapisu. Gdy przekroczy
-`maxSizeBytes`, otwierany jest nowy segment; segmenty powyżej
-`maxSegments` są usuwane (począwszy od najstarszych).
+numerze jest bieżącym celem zapisu. Katalogi tworzone są z uprawnieniami `0o700`,
+a segmenty z uprawnieniami `0o600`; operacje dopisywania wykorzystują `datasync` wraz
+z synchronizacją katalogu i przycinają niekompletne końcówki w razie błędu zapisu.
+Gdy segment przekroczy `maxSizeBytes`, otwierany jest nowy segment; segmenty
+powyżej limitu `maxSegments` są usuwane (począwszy od najstarszych).
 
-Nieprawidłowy rekord NDJSON lub nieczytelny segment oznacza błąd odtwarzania. Przed naprawą sprawdź dziennik oraz identyfikatory zatwierdzone w punkcie docelowym. Zachowaj kopię oryginalnych segmentów.
+Podstawowe prymitywy są również eksportowane bezpośrednio z
+`@omnitron-dev/titan-telemetry-relay`: `TelemetryBuffer` (`push`, `drain`,
+`onDrain`, `start`, `stop`, `flush`, `dispose`, `stats`, `size` — ponownie umieszcza
+paczki na początku bufora w razie błędu opróżniania) oraz `TelemetryWal` (`append`,
+`flush`, `readBatches`, `readAll`, `entryCount`, `truncateBefore`, `clear`, `stats`, `dispose`).
+
+Nieprawidłowy rekord NDJSON lub nieczytelny segment powoduje błąd odzyskiwania. Przed naprawą sprawdź dziennik oraz zatwierdzone identyfikatory po stronie odbiornika. Zachowaj kopię oryginalnych segmentów.
 
 ## Statystyki {#statistics}
 
@@ -266,63 +276,67 @@ Nieprawidłowy rekord NDJSON lub nieczytelny segment oznacza błąd odtwarzania.
 }
 ```
 
-Udostępnij te dane poprzez swój istniejący moduł metryk — stanowią one
-podstawowy sygnał pozwalający ocenić, czy potok działa prawidłowo.
+Udostępniaj te dane za pośrednictwem swojego modułu metryk — stanowią one
+główny sygnał odpowiadający na pytanie „czy potok działa prawidłowo?”.
 
-## Wskazówki dotyczące wymiarowania {#sizing-guidance}
+## Wskazówki dotyczące doboru zasobów {#sizing-guidance}
 
-Każde tyknięcie timera pobiera z bufora w pamięci do `maxBatchSize` wpisów. Przy interwale dziesięciu sekund i paczce liczącej 500 elementów górna granica wynosi 50 wpisów na sekundę przed uwzględnieniem opóźnień dysku i punktu docelowego. Przy 100 wpisach na sekundę przy tych domyślnych ustawieniach zaległości będą rosły. Zmierz zachowanie pod obciążeniem, a następnie dobierz rozmiar paczki oraz interwał tak, aby zostawić zapas na skoki ruchu i wolne zapisy. Zwymiaruj bufor w pamięci pod kątem napływu zdarzeń między zakończonymi operacjami opróżniania.
+Każde tyknięcie zegara pobiera z bufora pamięciowego do `maxBatchSize` wpisów. Przy dziesięciosekundowym interwale i paczce liczącej 500 wpisów górny limit wynosi 50 wpisów na sekundę przed uwzględnieniem opóźnień dysku i odbiornika. Przy 100 wpisach na sekundę i tych wartościach domyślnych zaległości będą narastać. Wykonaj pomiary pod obciążeniem, a następnie dobierz rozmiar paczki i interwał z zapasem na skoki ruchu oraz wolniejsze zapisy. Rozmiar bufora pamięciowego dostosuj do napływu zdarzeń między kolejnymi zakończonymi operacjami opróżniania.
 
-Dla czterogodzinnego przestoju przy 100 wpisach na sekundę i 1000 zakodowanych bajtach na wpis zaplanuj co najmniej 1,44 GB miejsca na dane dziennika plus zapas operacyjny. Monitoruj rzeczywistą liczbę zakodowanych bajtów oraz eksmisje segmentów, aby zweryfikować to oszacowanie.
+Dla czterogodzinnego przestoju przy 100 wpisach na sekundę i 1000 bajtach po zakodowaniu na wpis zaplanuj co najmniej 1,44 GB miejsca na dane dziennika oraz zapas operacyjny. Monitoruj rzeczywistą liczbę zakodowanych bajtów oraz eksmisje segmentów, aby zweryfikować te szacunki.
 
 ## Cykl życia {#lifecycle}
 
-`TelemetryRelayService` to zwykła podklasa `EventEmitter` — nie ma
-hooków cyklu życia DI. Podepnij ją ręcznie, jeśli chcesz zintegrować ją z kontenerem DI:
+`TelemetryRelayService` jest zwykłą podklasą `EventEmitter` — nie ma
+automatycznych hooków cyklu życia DI. Podepnij go ręcznie do cyklu życia
+dostawcy Nexus (`onInit` / `onDestroy`) lub do metod `onStart(app)` / `onStop(app)`
+w `@Module` (kontener DI Nexus wywołuje `onInit` / `onDestroy` na dostawcach
+`@Injectable()`, a nie `onStart` / `onStop`):
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
 
 @Injectable()
-class TelemetryRelayAdapter implements OnStart, OnStop {
+class TelemetryRelayAdapter {
   constructor(private readonly relay: TelemetryRelayService) {}
-  async onStart() { await this.relay.start(); }
-  async onStop()  { await this.relay.stop();  }
+  async onInit()    { await this.relay.start(); }
+  async onDestroy() { await this.relay.stop();  }
 }
 ```
 
-`start()` próbuje dostarczyć zachowany WAL do skonfigurowanego miejsca docelowego; `stop()`
-opróżnia bufor do WAL, rozłącza transport i zwalnia zasoby
-WAL (oczekuje na trwające zapisy, zamyka deskryptory plików).
+`start()` podejmuje próbę dostarczenia zachowanych danych z WAL do skonfigurowanego
+miejsca docelowego; `stop()` opróżnia bufor do WAL, rozłącza transport i zwalnia
+WAL (oczekuje na oczekujące zapisy i zamyka deskryptory plików). Zatrzymanego
+przekaźnika nie można uruchomić ponownie — wywołanie `start()` po `stop()` rzuca
+wyjątek `'Telemetry relay has stopped'`.
 
 ## Wybór miejsca docelowego {#choosing-a-destination}
 
-Aplikacja dostarcza miejsce docelowe lub zmienia je za pomocą `setTransport`. Jeśli kilka kolektorów współdzieli magazyn, deduplikuj na każdym kolektorze według tej samej trwałej tożsamości. Potwierdzaj rekord dopiero wtedy, gdy spełnione zostanie skonfigurowane wymaganie dotyczące trwałości.
+Aplikacja dostarcza miejsce docelowe lub zmienia je za pomocą `setTransport`. Jeśli kilka kolektorów współdzieli magazyn danych, deduplikuj wpisy na każdym kolektorze według tego samego trwałego identyfikatora. Potwierdzaj rekord dopiero po spełnieniu wymaganego poziomu trwałości zapisu.
 
-## Kiedy używać tego modułu, a kiedy wbudowanego loggera {#when-to-use-this-vs-the-built-in-logger}
+## Kiedy użyć tego modułu, a kiedy wbudowanego loggera {#when-to-use-this-vs-the-built-in-logger}
 
-| Potrzeba                                                  | Rozwiązanie                                              |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| Lokalne wyjście na konsolę podczas programowania          | `@omnitron-dev/titan/module/logger` (wbudowany)          |
-| Pojedynczy pod, wysyłka logów przez hostowy agent logów   | Wbudowany logger + `stdout`                              |
-| Wiele podów, jeden potok dla logów/metryk/zdrowia z dostarczaniem at-least-once | Ten moduł |
-| Wzorzec sidecar (jeden kolektor na hosta)                 | Ten moduł z `role: 'both'`                               |
-| Punkt docelowy zgodny z OTel                              | Zbuduj `TelemetryAggregator` opakowujący eksporter OTLP  |
-| Węzeł brzegowy, który może być offline przez wiele godzin | Ten moduł z dużą wartością `maxSegments`                 |
+| Potrzeba                                          | Rozwiązanie                                      |
+| ------------------------------------------------- | ------------------------------------------------ |
+| Lokalne wyjście w konsoli podczas programowania   | `@omnitron-dev/titan/module/logger` (wbudowany)  |
+| Pojedynczy pod, wysyłka logów przez agenta logów na hoście | Wbudowany logger + stdout              |
+| Wiele podów, jeden potok dla logów/metryk/stanu zdrowia z gwarancją dostarczenia co najmniej raz | Ten moduł |
+| Wzorzec sidecar (jeden kolektor na hosta)         | Ten moduł z `role: 'both'`                       |
+| Odbiornik zgodny z OTel                           | Zbuduj `TelemetryAggregator` opakowujący eksporter OTLP |
+| Węzeł brzegowy mogący pozostawać offline przez wiele godzin | Ten moduł z dużą wartością `maxSegments` |
 
 ## Kontrole operacyjne {#operational-checks}
 
-- Jeśli rośnie `buffer.totalDropped`, producent przekroczył pojemność bufora w pamięci. Najstarsze wpisy w pamięci są usuwane, zanim trafią na dysk.
-- Jeśli rosną liczniki eksmisji WAL, przestój lub tempo napływu danych przekroczyły skonfigurowaną retencję. Przywróć miejsce docelowe i sprawdź, czy nie powstały luki.
-- Przed przyjęciem ruchu zdalnego skonfiguruj odbierający agregator. Odbiornik bez punktu docelowego zwraca zero potwierdzeń.
-- Umieść każdy WAL w trwałej pamięci masowej i odtwarzaj go pod jego pierwotną tożsamością producenta.
+- Jeśli wartość `buffer.totalDropped` rośnie, producent przekroczył pojemność bufora w pamięci. Najstarsze wpisy w pamięci są usuwane, zanim trafią na dysk.
+- Jeśli rosną liczniki usuwania wpisów z WAL, awaria lub tempo napływu danych przekroczyły skonfigurowaną retencję. Przywróć miejsce docelowe i sprawdź, czy nie wystąpiły luki.
+- Przed przyjęciem ruchu zdalnego skonfiguruj agregator odbierający. Odbiornik bez ujścia (sink) nie zwraca żadnych potwierdzeń.
+- Umieść każdy WAL w trwałej pamięci masowej i odzyskuj go pod jego pierwotną tożsamością producenta.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [`titan-metrics`](./metrics.mdx) — emitowanie metryk, które ten przekaźnik
-  potrafi przesyłać
+- [`titan-metrics`](./metrics.mdx) — emituj metryki, które ten przekaźnik
+  może przesyłać
 - [Dobre praktyki / Obserwowalność](../best-practices/observability.md)
-- [Mapa modułów](./module-map.mdx) — miejsce przekaźnika w
+- [Mapa modułów](./module-map.mdx) — gdzie przekaźnik znajduje się w
   stosie obserwowalności

@@ -3,415 +3,291 @@ sidebar_position: 2
 id: "tr/reference/glossary"
 slug: "/tr/docs/reference/glossary"
 title: "Sözlük"
-description: "Yığın genelinde kullanılan her terim ve çapraz referansları."
+description: "Yığın genelinde kullanılan tüm terimler ve çapraz referanslar."
 locale: "tr"
 canonicalId: "reference/glossary"
-canonicalSha256: "b07822155016a4fc"
+canonicalSha256: "76d4ebdefb9ebd66"
 ---
 
 # Sözlük {#glossary}
 
-Yığın genelinde kullanılan terimler. Çapraz referanslıdır; daha
-ayrıntılı sayfaya gitmek için tıklayın.
+Yığın genelinde kullanılan terimler. Çapraz referanslıdır; daha ayrıntılı sayfaya gitmek için bağlantılara tıklayın.
 
 ## A {#a}
 
-**Application** — `Application.create(module, options)` ile
-oluşturulan kök Titan nesnesi. DI konteynerinin, Netron
-taşıyıcılarının (transports) ve yaşam döngüsü kancalarının sahibidir.
+**Application** — `Application.create(module, options)` ile oluşturulan kök Titan nesnesi. DI konteynerinin, Netron aktarımlarının (transports) ve yaşam döngüsü kancalarının (lifecycle hooks) sahibidir.
 → [Application](../titan/application)
 
-**`@Auth(opts)`** — Bir RPC çağrısını role göre kısıtlayan `titan-auth`
-metot decorator'ı. `@Auth({roles: ['admin']})`.
-→ [Auth decorator'ları](../titan/modules/auth.mdx#decorators)
+**`@Auth(opts)`** — `@omnitron-dev/titan/decorators` paketinden gelen ve bir Netron RPC çağrısını rol/izin/politika bazında sınırlandıran metot dekoratörü. `@Auth({ roles: ['admin'] })`. (`@omnitron-dev/titan-auth` ayrı `@RequireAuth` / `@RequireRole` dekoratörlerini sağlar.)
+→ [Netron kimlik doğrulama](../titan/netron/authentication.md)
 
-**`AuthenticationClient`** — Tarayıcı tarafı kimlik doğrulama durum
-yöneticisi (`@omnitron-dev/netron-browser/auth` içinden): belirteçleri
-(token) saklar, otomatik yeniler, sekmeler arasında senkronize eder.
+**`AuthenticationClient`** — Tarayıcı tarafı kimlik doğrulama durumu yöneticisi (`@omnitron-dev/netron-browser` içinden): token'ları saklar, otomatik yeniler ve sekmeler arasında senkronize eder.
 → [netron-browser kimlik doğrulama](../frontend/netron/auth.md)
 
-**Autoscaler (Otomatik Ölçekleyici)** — `titan-pm`'in yerleşik işçi
-havuzu ölçekleyicisi. CPU / kuyruk derinliği / bellek değerlerine göre
-`instances` sayısını ayarlar.
+**Autoscaler** — `titan-pm`'in yerleşik işçi havuzu (worker-pool) ölçekleyicisi. CPU / kuyruk derinliği / bellek değerlerine göre `instances` sayısını ayarlar.
 → [titan-pm](../titan/modules/pm.mdx)
 
 ## B {#b}
 
-**Backoff (Geri Çekilme)** — Yeniden deneme girişimleri arasındaki
-üstel bekleme süresi. `computeBackoff()` paylaşılan temel yapıdır.
+**Backoff** — Yeniden deneme girişimleri arasındaki üstel bekleme süresi. `computeBackoff()` ortak temel yapıdır.
 
-**`BackendPool`** — Çoklu arka uç RPC istemcisi; çağrıları servis adı
-desenine göre farklı Netron sunucularına yönlendirir.
+**`BackendPool`** — Çoklu arka uç (multi-backend) RPC istemcisi; çağrıları servis adı desenine göre farklı Netron sunucularına yönlendirir.
 → [Çoklu arka uç](../frontend/netron/multi-backend.md)
 
-**Block** — Üst düzey Prism bileşeni — `<AuthBlock>`,
-`<DashboardBlock>`, `<DataGridBlock>`.
+**Block** — Üst düzey Prism bileşeni — `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`.
 → [Prism blokları](../frontend/prism/blocks.md)
 
-**Bootstrap** — `defineSystem({...})` işlevini dışa aktaran uygulama
-bazlı giriş noktası. Orkestratör bir uygulamanın süreç topolojisini
-öğrenmek için bunu içe aktarır.
+**Bootstrap** — `defineSystem({...})` ifadesini dışa aktaran uygulama bazlı giriş noktası. Orkestratör, bir uygulamanın süreç topolojisini öğrenmek için bunu içe aktarır.
 → [Yapılandırma](../omnitron/configuration.md)
 
 ## C {#c}
 
-**Cache key (Önbellek anahtarı)** — `useQuery` için
-`[service, method, args]`. Argümanlar derin eşitlik (deep-equal)
-ile karşılaştırılır.
+**Önbellek anahtarı (Cache key)** — `useQuery` için `[service, method, args]`. Argümanlar derin eşitlik (deep-equal) ile karşılaştırılır.
 
-**`@Cacheable`** — Bir metodun dönüş değerini `titan-cache` içinde
-önbelleğe alır (memoise).
+**`@Cacheable`** — Bir metodun dönüş değerini `titan-cache` içinde önbelleğe alır (memoize).
 
 **`cuid`** — Çakışmaya dayanıklı, URL güvenli kimlik (ID) üreticisi.
 → [cuid](../utilities/cuid.md)
 
-**Circuit breaker (Devre kesici)** — Ardışık N hatadan sonra devreyi
-açar; soğuma süresi boyunca hızlı başarısız olur (fail-fast). Tek
-bir yoklama (probe) ile yarı açık duruma geçer.
+**Devre kesici (Circuit breaker)** — Ardışık N hatadan sonra devreyi açar; soğuma (cooldown) süresi boyunca hızlı hata verir (fail-fast). Tek bir yoklama (probe) ile yarı açık duruma geçer.
 → [Tarayıcı istemcisi / Akıcı HTTP arayüzü](../frontend/netron/browser.md#fluent-http-interface--caching-retry-circuit-breaking)
 
-**Classic mode (Klasik mod)** — Tek bir fork'un tüm bootstrap
-sürecini baştan sona çalıştırdığı uygulama bazlı başlatma modu.
-**Module-worker mode** ile karşılaştırın.
+**Klasik mod (Classic mode)** — Tek bir alt sürecin (fork) tüm bootstrap işlemini uçtan uca çalıştırdığı uygulama bazlı başlatma modu. **Modül-işçi modu (module-worker mode)** ile karşılaştırın.
 
-**Cluster (Küme)** — Lider seçimi + durum çoğaltması içeren Omnitron
-daemon'ları kümesi. **Fleet**'ten farklıdır (seçim yoktur).
-→ [Cluster + Fleet](../omnitron/cluster.md)
+**Küme (Cluster)** — Lider seçimi ve durum replikasyonuna sahip Omnitron daemon kümesi. **Filodan (fleet)** farklıdır (seçim yoktur).
+→ [Küme + Filo](../omnitron/cluster.md)
 
-**`cnf.fp`** — Kısa ömürlü bir erişim belirtecini (access token) HMAC
-aracılığıyla uzun ömürlü bir yenileme belirteci (refresh token)
-kimliğine bağlayan JWT talebi (claim). Yenileme zinciri döndürüldüğünde
-erişim belirtecini anında geçersiz kılar.
+**`cnf.fp`** — Kısa ömürlü erişim (access) token'ını HMAC aracılığıyla uzun ömürlü yenileme (refresh) token kimliğine bağlayan JWT talebi (claim). Yenileme zinciri döndürüldüğünde erişim token'ını anında geçersiz kılar.
 
-**Codegen** — Sunucu ile istemci arasındaki çeviri adımı (ör.
-OpenAPI → TS, protobuf → TS). Bu yığın **sıfır** codegen kullanır.
+**Codegen (Kod üretimi)** — Sunucu ile istemci arasındaki dönüştürme adımı (ör. OpenAPI → TS, protobuf → TS). Bu yığın **sıfır** codegen kullanır.
 
-**Container** — DI kayıt defteri; sağlayıcıları (providers) çözümler
-ve önbelleğe alır. Nexus temel yapısı üzerine kuruludur.
+**Container** — DI kayıt defteri; sağlayıcıları (provider) çözer ve önbelleğe alır. Nexus temel yapısı üzerine kurulmuştur.
 
-**Container identity check (Konteyner kimlik kontrolü)** — Bir
-uygulamanın modülleri tarafından içe aktarılan `Container` sınıfının
-fiziksel olarak daemon'ınkiyle aynı sınıf olduğunu doğrulayan başlatma
-zamanı koruması. Farklı sürümler gizemli hatalar yerine açık bir hata
-üretir.
+**Container kimlik kontrolü** — Bir uygulamanın modülleri tarafından içe aktarılan `Container` sınıfının fiziksel olarak daemon'daki sınıfla aynı olmasını sağlayan başlangıç zamanı koruması. Farklı sürümler gizemli arızalar yerine açık bir hataya yol açar.
 
-**Contextual injection (Bağlamsal enjeksiyon)** — Aynı DI belirteci
-(token), istek bağlamına göre seçilen farklı sağlayıcılar (çok
-kiracılı, çok ortamlı).
+**Bağlamsal enjeksiyon (Contextual injection)** — Aynı DI token'ı, istek bağlamına göre farklı seçilen sağlayıcılar (çok kiracılı, çoklu ortam).
 
-**Contract (Sözleşme)** — TypeScript servis arayüzü. Sunucu ile
-istemci arasındaki sözleşme.
+**Sözleşme (Contract)** — TypeScript servis arayüzü. Sunucu ile istemci arasındaki sözleşme.
 
 ## D {#d}
 
-**Daemon** — Uzun süre çalışan Omnitron denetleyici süreci. Her zaman
-açıktır; diğer her şey (CLI, web uygulaması) geçicidir.
+**Daemon** — Uzun süre çalışan Omnitron denetleyici (supervisor) süreci. Her zaman açıktır; diğer her şey (CLI, web uygulaması) geçicidir.
 → [Daemon](../omnitron/daemon.md)
 
-**Decorator** — TypeScript üstveri (metadata) sözdizimi. `@Service`,
-`@Public`, `@Inject` vb. DI + Netron dilbilgisini yönlendirir.
-→ [Decorator kataloğu](../titan/modules/decorators-catalog.mdx)
+**Dekoratör (Decorator)** — TypeScript üstveri (metadata) sözdizimi. `@Service`, `@Public`, `@Inject` vb. DI + Netron dilbilgisini yönlendirir.
+→ [Dekoratör kataloğu](../titan/modules/decorators-catalog.mdx)
 
-**`defineEcosystem(config)`** — `omnitron.config.ts` içinde ekosistemi
-(uygulamalar, yığınlar, altyapı, denetim) bildiren fonksiyon.
+**`defineEcosystem(config)`** — `omnitron.config.ts` içinde ekosistemi (uygulamalar, yığınlar, altyapı, denetim) tanımlayan fonksiyon.
 
-**`defineSystem(definition)`** — Uygulama bazlı `bootstrap.ts` içinde
-süreç topolojisini (`IProcessEntry[]`) bildiren fonksiyon.
+**`defineSystem(definition)`** — Uygulama bazlı `bootstrap.ts` içinde süreç topolojisini (`IProcessEntry[]`) tanımlayan fonksiyon.
 
-**DI** — Bağımlılık enjeksiyonu (Dependency injection). Konteyner,
-constructor veya `@Inject(token)` ile bildirilen bağımlılıkları
-çözümler.
+**DI** — Bağımlılık enjeksiyonu (Dependency injection). Container, constructor veya `@Inject(token)` aracılığıyla bildirilen bağımlılıkları çözer.
 
-**Discovery** — Servis keşfi temel yapısı (`titan-discovery`). Nabız
-sinyallerine (heartbeats) sahip Redis destekli kayıt defteri; çoklu
-pod farkındalığına sahiptir.
+**Keşif (Discovery)** — Servis keşfi temel yapısı (`titan-discovery`). Nabız sinyallerine (heartbeat) sahip Redis destekli kayıt defteri; çoklu pod farkındalığına sahiptir.
 
-**DLQ** — Ölü mektup kuyruğu (Dead-letter queue). Başarısız
-bildirimler manuel inceleme için buraya düşer.
+**DLQ** — Ölü mektup kuyruğu (Dead-letter queue). Başarısız bildirimler manuel inceleme için buraya düşer.
 
-**DTO** — Veri Aktarım Nesnesi (Data Transfer Object). Bir RPC metodu
-tarafından döndürülen tipli veri yapısı.
+**DTO** — Veri Aktarım Nesnesi (Data Transfer Object). Bir RPC metodu tarafından döndürülen tiplenmiş veri yapısı.
 
 ## E {#e}
 
-**Ecosystem (Ekosistem)** — En üst düzey proje yapılandırması
-(`omnitron.config.ts`). Uygulamaları, yığınları, denetimi ve
-altyapıyı listeler.
+**Ekosistem (Ecosystem)** — Üst düzey proje yapılandırması (`omnitron.config.ts`). Uygulamaları, yığınları, denetimi ve altyapıyı listeler.
 
-**Edge** — Kullanıcılara yakın kısa ömürlü istekler için tasarlanmış
-çalışma zamanları (Cloudflare Workers, Deno Deploy). Omnitron daemon
-tarafından desteklenmez (yalnızca Node).
+**Edge** — Kullanıcılara yakın kısa ömürlü istekler için tasarlanmış çalışma zamanları (Cloudflare Workers, Deno Deploy). Omnitron daemon tarafından desteklenmez (yalnızca Node).
 
-**Event-bus (Olay veri yolu)** — Servisler arası olay dağıtımı.
-`titan-events` süreç içi bir veri yolu sunar; `titan-notifications`
-süreçler arası kalıcı teslimat ekler.
+**Olay veriyolu (Event-bus)** — Servisler arası olay dağıtımı. `titan-events` süreç içi bir veriyolu sunar; `titan-notifications` süreçler arası kalıcı teslimat ekler.
 
 ## F {#f}
 
-**Fan-out architecture (Fan-out mimarisi)** — Üretim yapısı: JWT +
-Redis oturum kayıt defterini paylaşan bir kimlik uygulaması + N
-uzmanlaşmış uygulama.
+**Fan-out mimarisi** — Üretim yapısı: JWT ve Redis oturum kayıt defterini paylaşan bir kimlik uygulaması + N uzman uygulama.
 
-**`@Field`** — Prism'in şema farkında form alanı. Tür / zorunluluk /
-kısıtlamalar için `<SchemaProvider>` içindeki zod şemasını okur.
+**`<Field>`** — Prism'in RHF'ye bağlı form alanı ad alanı (`Field.Text`, `Field.Select`, …); `zodResolver` ve isteğe bağlı yerelleştirilmiş `<SchemaProvider>` doğrulama oluşturucuları ile eşleştirilir.
 
-**Fleet (Filo)** — Takma adla adreslenen uzak daemon envanteri.
-**Cluster**'dan ayrıdır (cluster lider seçimi ekler).
+**Filo (Fleet)** — Takma adla (alias) adreslenen uzak daemon envanteri. **Kümeden (cluster)** ayrıdır (küme lider seçimi ekler).
 
-**`forFeature(...)`** — `forRoot` sonrasında özellik bazlı ek
-yapılandırma (depolar, göstergeler, adlandırılmış istemciler) ekleyen
-modül fabrikası.
+**`forFeature(...)`** — `forRoot` sonrasında özellik bazlı ek yapılandırmalar (repolar, göstergeler, adlandırılmış istemciler) ekleyen modül fabrikası.
 
-**`forRoot(opts)`** / **`forRootAsync({useFactory, inject})`** — En
-üst düzey modül fabrikası. Senkron ve asenkron yapılandırma.
+**`forRoot(opts)`** / **`forRootAsync({useFactory, inject})`** — Üst düzey modül fabrikası. Senkron ve asenkron yapılandırma.
 
-**`forWorker(...)`** — İşçi pod'u (üretici pod'a karşılık) için
-`titan-notifications`'a özgü fabrika.
+**`forWorker(...)`** — İşçi (worker) pod'u için (üretici pod'a karşılık) `titan-notifications`'a özgü fabrika.
 
 ## G {#g}
 
-**Gateway** — Omnitron ile birlikte gelen OpenResty/Lua ters vekil
-sunucusu. Yığın başına sağlanır; Lua bakım modunu destekler.
+**Gateway** — Omnitron ile birlikte gelen OpenResty/Lua ters vekil sunucusu (reverse proxy). Yığın bazında sağlanır; Lua bakım modunu destekler.
 
-**Glossary (Sözlük)** — Bu sayfa.
+**Sözlük (Glossary)** — Bu sayfa.
 
 ## H {#h}
 
-**Health probe (Sağlık yoklaması)** — Servisin durumunu döndüren
-Live/Ready kontrolü. `titan-health` göstergeleri tarafından
-desteklenir.
+**Sağlık yoklaması (Health probe)** — Servisin durumunu döndüren Canlılık/Hazırlık (Live/Ready) kontrolü. `titan-health` göstergeleri tarafından desteklenir.
 
-**Hook (Kanca)** — `IAppDefinition` / `IProcessEntry` üzerinde
-bildirilen yaşam döngüsü geri çağrısı (`beforeStart`, `afterStart`,
-`onHealthCheck` vb.).
+**Kanca (Hook)** — `IAppDefinition` / `IProcessEntry` üzerinde tanımlanan yaşam döngüsü geri çağrısı (`beforeStart`, `afterStart`, `onHealthCheck` vb.).
 
 ## I {#i}
 
-**Infrastructure subsystem (Altyapı alt sistemi)** — Omnitron'un
-Postgres / Redis / S3 / özel konteynerler için bildirimsel sağlayıcısı.
+**Altyapı alt sistemi (Infrastructure subsystem)** — Omnitron'un Postgres / Redis / S3 / özel konteynerler için bildirimsel (declarative) kaynak sağlayıcısı.
 → [Altyapı](../omnitron/infrastructure.md)
 
-**`@Inject(token)`** — Belirteç (token) tabanlı çözümleme için bir
-parametreyi veya özelliği işaretleyen DI decorator'ı.
+**`@Inject(token)`** — Bir parametreyi veya özelliği token tabanlı çözümleme için işaretleyen DI dekoratörü.
 
-**`@Injectable()`** — Bir sınıfı DI tarafından örneklenebilir olarak
-işaretleyen sınıf decorator'ı.
+**`@Injectable()`** — Bir sınıfı DI ile örneklendirilebilir olarak işaretleyen sınıf dekoratörü.
 
-**`IProcessEntry`** — `defineSystem` içindeki süreç bazlı belirtim.
-Tam olarak bir fork (veya `instances > 1` ise N fork) haline gelir.
+**`IProcessEntry`** — `defineSystem` içindeki süreç bazlı belirtim. Tam olarak bir alt sürece (fork) dönüşür (veya `instances > 1` ise N adet).
 
 ## J {#j}
 
-**JWKS** — JSON Web Key Set. RS256 JWT'lerini doğrulamak için
-kullanılan genel anahtarlar; URL aracılığıyla döndürülür (rotate).
+**JWKS** — JSON Web Key Set. RS256 JWT'lerini doğrulamak için kullanılan açık anahtarlar; URL üzerinden döndürülür.
 
 **JWT** — JSON Web Token. Varsayılan kimlik doğrulama bilgisi.
 
 ## K {#k}
 
-**Kb** — `omnitron kb mcp`'ye güç veren bilgi tabanı çerçevesi.
+**Kb** — `omnitron kb mcp` komutuna güç veren bilgi tabanı (knowledge-base) çerçevesi.
 → [kb](../utilities/kb.md)
 
-**Kysera** — `titan-database` içinde gelen Kysely + eklentiler — RLS,
-yumuşak silme (soft-delete), zaman damgaları, denetim (audit).
+**Kysera** — `titan-database` içinde gelen Kysely + eklentileri — RLS, yumuşak silme (soft-delete), zaman damgaları, denetim (audit).
 
 ## L {#l}
 
-**L1 / L2 cache** — İki katmanlı önbellek: L1 süreç içi (LRU/LFU),
-L2 Redis içinde (kalıcı).
+**L1 / L2 önbellek** — İki katmanlı önbellek: L1 süreç içi (LRU/LFU), L2 Redis içinde (kalıcı).
 
-**Leader election (Lider seçimi)** — Küme modu için basitleştirilmiş
-Raft türevi. 5–15 sn seçim zaman aşımı, 2 sn nabız sinyali
-(heartbeat).
+**Lider seçimi (Leader election)** — Küme modu için PostgreSQL kiralama (lease) tabanlı koordinasyon (`discovery: 'postgres'`, `leaseTtlMs` varsayılan 15 sn, `heartbeatInterval` varsayılan 2 sn).
 
-**Lifecycle (Yaşam döngüsü)** — Bağımlılık sırasıyla tetiklenen
-`onInit` → `onStart` → `onStop` → `onDestroy`.
+**Yaşam döngüsü (Lifecycle)** — `onInit` → `onStart` → `onStop` → `onDestroy` (sağlayıcılarda `onInit`/`onDestroy`; `@Module` sınıflarında ve `Application` kancalarında `onStart`/`onStop`).
 
-**Logger** — pino tabanlı yapılandırılmış günlükçü; yerleşik modül.
+**Logger** — pino tabanlı yapılandırılmış günlükleyici (logger); yerleşik modül.
 
-**Lua maintenance flag (Lua bakım bayrağı)** — Redis'teki ağ geçidi
-düzeyinde anahtar; yeniden başlatma olmadan bakım sayfasıyla 503
-döndürmek için değiştirilir.
+**Lua bakım bayrağı (Lua maintenance flag)** — Redis'te gateway düzeyinde anahtar; yeniden başlatma olmadan bakım sayfasıyla birlikte 503 döndürmek için değiştirilir.
+
+**Lumen** — Belge derleyici ve yayınlama sistemi (`@omnitron-dev/lumen`, `lumen-ast`, `lumen-ui`, `lumen-migrate`, `titan-lumen`).
+→ [Lumen genel bakış](../lumen/overview.md)
 
 ## M {#m}
 
-**MCP** — Model Context Protocol. Yapay zeka ajanlarının araçları
-keşfetmesi ve çağırması için standart. Omnitron'un MCP sunucusu ~40
-araç sunar.
+**MCP** — Model Context Protocol. Yapay zeka ajanlarının araçları keşfetmesi ve çağırması için standart. Omnitron'un MCP sunucusu 60 tiplenmiş araç sunar (49 daemon aracı + 11 KB aracı).
 → [MCP](../omnitron/mcp.md)
 
-**MessagePack** — İkili serileştirme biçimi. Netron'un varsayılan
-aktarım biçimidir; Date / Map / Set / BigInt / Error türlerini korur.
+**MessagePack** — İkili (binary) serileştirme formatı. Netron'un varsayılan ağ (wire) formatıdır; Date / Map / Set / BigInt / Error tiplerini korur.
 → [msgpack](../utilities/msgpack.md)
 
-**Middleware** — Takılabilir çağrı bazlı kanca. Üç aşama:
-istek öncesi / yanıt sonrası / hata.
+**Middleware** — Takılabilir çağrı bazlı kanca. Üç aşamalıdır: istek öncesi (pre-request) / yanıt sonrası (post-response) / hata (error).
 → [Middleware](../frontend/netron/middleware.md)
 
-**Module (Modül)** — Bir bileşim birimi. `@Module({...})` içeren
-sınıf. Sağlayıcıları + içe aktarmaları + dışa aktarmaları bildirir.
+**Modül (Module)** — Bir bileşim birimi. `@Module({...})` dekoratörlü sınıf. Sağlayıcıları (providers), içe aktarmaları (imports) ve dışa aktarmaları (exports) bildirir.
 
-**Module-worker mode** — Her `IProcessEntry`'nin yalnızca o sürecin
-modül dosyasını içe aktaran ayrı bir fork olduğu uygulama bazlı
-başlatma modu. **Classic mode** ile karşılaştırın.
+**Modül-işçi modu (Module-worker mode)** — Her `IProcessEntry` öğesinin yalnızca o sürecin modül dosyasını içe aktaran ayrı bir alt süreç (fork) olduğu uygulama bazlı başlatma modu. **Klasik mod (classic mode)** ile karşılaştırın.
 
 ## N {#n}
 
-**Nexus** — Titan'ın kullandığı özel DI konteyneri. Sınıf belirteci
-tabanlıdır; bağlamsal enjeksiyonu destekler.
+**Nexus** — Titan'ın kullandığı özel DI konteyneri. Sınıf-token tabanlıdır; bağlamsal enjeksiyonu destekler.
 
-**Netron** — Titan'ın RPC düzlemi. Dört taşıyıcı üzerinde aynı
-`@Service`. → [Netron](../titan/netron)
+**Netron** — Titan'ın RPC katmanı. Dört aktarım protokolü üzerinden aynı `@Service`. → [Netron](../titan/netron)
 
-**Node** — Bir Node.js süreci VEYA bir filo düğümü (makine). Bağlama
-göre ayırt edilir.
+**Node (Düğüm)** — Bir Node.js süreci VEYA bir filo düğümü (makine). Bağlama göre ayırt edilir.
 
-**`NodeInfo`** — Discovery'nin düğüm bazlı üstverisi: kimlik, adres,
-servisler, zaman damgası.
+**`NodeInfo`** — Discovery'nin düğüm bazlı üstverisi: kimlik (ID), adres, servisler, zaman damgası.
 
 ## O {#o}
 
-**`OmnitronDaemon`** — Daemon'ın birincil RPC servisi. 26 metot:
-start/stop/restart/scale/inspect vb.
+**`OmnitronDaemon`** — Daemon'ın birincil RPC servisi. 32 metot: start/stop/restart/scale/inspect/watch/vb.
+→ [Servisler referansı](../omnitron/services-reference.md)
 
-**Operator** — Platformu CLI / konsol / MCP üzerinden yöneten insan /
-ajan. Ayrıca: orta düzey RBAC rolü (`viewer < operator < admin`).
+**Operatör (Operator)** — Platformu CLI / konsol / MCP aracılığıyla yöneten insan / ajan. Ayrıca: orta düzey RBAC rolü (`viewer < operator < admin`).
 
-**Orchestrator** — Daemon içinde uygulama bazlı başlatmayı yöneten
-alt sistem (bootstrap yükleyici, ts-compiler, dosya izleyici,
-bağımlılık çözümleyici, …).
-→ [Orchestrator](../omnitron/orchestrator.md)
+**Orkestratör (Orchestrator)** — Daemon içinde uygulama bazlı başlatmayı yöneten alt sistem (bootstrap yükleyicisi, ts-compiler, dosya izleyici, bağımlılık çözücü, …).
+→ [Orkestratör](../omnitron/orchestrator.md)
 
 ## P {#p}
 
-**P2C** — İki seçenek gücü (Power-of-two-choices) yük dengeleme.
-Rastgele 2 işçi seçer; daha az yüklü olana yönlendirir. Neredeyse
-optimum denge sağlar.
+**P2C** — İki seçim gücü (Power-of-two-choices) yük dengeleme. Rastgele 2 işçi seçer; daha az yüklü olana yönlendirir. Neredeyse optimum denge sağlar.
 
-**PaaS** — Hizmet Olarak Platform (Platform-as-a-Service). Fly.io /
-Railway / Render.
+**PaaS** — Hizmet Olarak Platform (Platform-as-a-Service). Fly.io / Railway / Render.
 
-**`@PostConstruct`** / **`@PreDestroy`** — Metotlar üzerindeki yaşam
-döngüsü decorator'ları.
+**`@PostConstruct`** / **`@PreDestroy`** — Metotlar üzerindeki yaşam döngüsü dekoratörleri.
 
-**`@Process()`** — Bir sınıfı `titan-pm` işçi süreci olarak
-işaretler.
+**`@Process()`** — Bir sınıfı `titan-pm` işçi süreci olarak işaretler.
 
-**`@Public()`** — Bir metodu Netron üzerinde dışa açar (core); kimlik
-doğrulama atlama işaretçisi (titan-auth); işçi IPC işaretçisi
-(titan-pm). Üç decorator, farklı etkiler — içe aktarma ile ayırt
-edilir.
+**`@Public()`** — Bir metodu Netron üzerinde dışa açar (core); kimlik doğrulama atlama işaretçisi (titan-auth); işçi IPC işaretçisi (titan-pm). Üç dekoratör, farklı etkiler — içe aktarma (import) kaynağına göre ayırt edilir.
 
-**Pillar (Temel Katman)** — Yığının en üst düzey katmanı: Titan,
-Netron, Prism, Omnitron.
+**Temel Katman (Pillar)** — Yığının en üst düzey katmanı: Titan, Netron, Prism, Lumen, Omnitron.
 
-**`<PrismProvider>`** — Prism bileşenleri için kök sağlayıcı; MUI
-temasını, snackbar'ı vb. kurar.
+**`<PrismProvider>`** — Prism bileşenleri için kök sağlayıcı; MUI temasını, snackbar'ı vb. kurar.
 
 ## Q {#q}
 
-**Query cache (Sorgu önbelleği)** — `netron-react`'ın `QueryCache`
-üzerine kurulu React farkında önbelleği. `useQuery` / `useMutation`'a
-güç verir.
+**Sorgu önbelleği (Query cache)** — netron-react'in QueryCache üzerine kurulu React farkındalıklı önbelleği. `useQuery` / `useMutation` kancalarına güç verir.
 
 ## R {#r}
 
-**RBAC** — Rol Tabanlı Erişim Kontrolü (Role-Based Access Control).
-Üç yerleşik rol: viewer, operator, admin.
+**RBAC** — Rol Tabanlı Erişim Kontrolü (Role-Based Access Control). Üç yerleşik rol: viewer, operator, admin.
 
-**Reconciler (Uzlaştırıcı)** — Altyapı alt sisteminin döngüsü:
-bildirilen servisler vs gerçek konteynerler; oluştur / yeniden
-oluştur / yeniden başlat / kaldır.
+**Uzlaştırıcı (Reconciler)** — Altyapı alt sisteminin döngüsü: bildirilen servisler ile mevcut konteynerleri karşılaştırır; oluşturur / yeniden oluşturur / yeniden başlatır / kaldırır.
 
-**RLS** — Satır Düzeyi Güvenlik (Row-Level Security). Postgres
-özelliği; `titan-database`'in Kysera eklentisi SQL katmanında kiracı
-izolasyonunu zorunlu kılar.
+**RLS** — Satır Düzeyinde Güvenlik (Row-Level Security). Postgres özelliği; `titan-database`'in Kysera eklentisi kiracı yalıtımını SQL katmanında uygular.
 
-**Route** — RPC'de: hiçbir şey (URL'lere değil, metotlara sahip
-servisler vardır). Web uygulamasında: react-router-dom yolu.
+**Route (Rota)** — RPC'de: karşılığı yoktur (servisler URL'lere değil metotlara sahiptir). Web uygulamasında: react-router-dom yolu.
 
 ## S {#s}
 
-**Sandbox** — Bağlam bazlı izole edilmiş DI kapsamı. Çok kiracılı
-istek işleme için kullanılır.
+**Sandbox** — Bağlam bazlı yalıtılmış DI kapsamı. Çok kiracılı istek işleme için kullanılır.
 
-**Schema-aware form (Şema farkında form)** — Prism'in
-`<SchemaProvider>` + `<Field>` deseni. Şema; girdi türünü,
-zorunluluğu ve kısıtlamaları belirler.
+**Şema farkındalıklı form (Schema-aware form)** — Prism'in `<SchemaProvider>` + `<Field>` deseni. Şema; girdi türünü, zorunluluk durumunu ve kısıtlamaları belirler.
 
-**Service** — `@Service('name@version')` içeren sınıf. `@Public()`
-metotlarını Netron üzerinden dışa açar.
+**Servis (Service)** — `@Service('name@version')` dekoratörüne sahip sınıf. Netron üzerinden `@Public()` metotlarını dışa açar.
 
-**Service descriptor** — Bir servis hakkındaki çalışma zamanı
-üstverisi: ad, sürüm, metotlar, şemalar. `getServiceDescriptor`
-tarafından döndürülür.
+**Servis tanımlayıcısı (Service descriptor)** — Bir servis hakkındaki çalışma zamanı üstverisi: ad, sürüm, metotlar, şemalar. `getServiceDescriptor` tarafından döndürülür.
 
-**Session (Oturum)** — Kullanıcı kimlik doğrulama oturumu. Kimlik
-Redis'te `omni:session:{sid}` altında saklanır; silme yoluyla anında
-iptal edilir.
+**Oturum (Session)** — Kullanıcı kimlik doğrulama oturumu. Kimliği Redis'te `omni:session:{sid}` altında saklanır; silme işlemiyle anında iptal edilir.
 
-**Stack (Yığın)** — Bir projedeki adlandırılmış ortam (dev / staging /
-prod). Her birinin kendi altyapı geçersiz kılmaları (overrides)
-olabilir.
+**Yığın (Stack)** — Bir projedeki adlandırılmış ortam (dev / staging / prod). Her birinin kendi altyapı geçersiz kılmaları olabilir.
 
-**Stale-while-revalidate** — Önbellek stratejisi: bayat veriyi sun ve
-arka planda yenile. Bu ada sahip `titan-cache` seçenekleri
-bildirilmiştir ancak mevcut uygulaması tarafından kullanılmamaktadır.
+**Stale-while-revalidate** — Önbellek stratejisi: bayatlamış veriyi sun ve arka planda yenile. Bu addaki `titan-cache` seçenekleri tanımlanmıştır ancak mevcut uygulaması tarafından kullanılmamaktadır.
 
 ## T {#t}
 
-**TTL** — Yaşam süresi (Time-to-live). Önbellek girdileri, oturum
-kayıtları ve keşif nabız sinyalleri için kullanılır.
+**TTL** — Yaşam süresi (Time-to-live). Önbellek girişleri, oturum kayıtları ve keşif nabız sinyalleri için kullanılır.
 
-**`titan-X`** — Ayrı olarak kurulabilen resmi çalışma alanı paketi
-(ör. `titan-auth`, `titan-cache`).
+**`titan-X`** — Ayrı olarak kurulabilen resmi çalışma alanı paketi (ör. `titan-auth`, `titan-cache`).
 
-**Topology (Topoloji)** — Süreçler arası servis ağını (service mesh)
-kontrol eden süreç bazlı `expose` / `access` bildirimi.
+**Topoloji (Topology)** — Süreçler arası servis ağını (service mesh) kontrol eden süreç bazlı `expose` / `access` bildirimi.
 
-**Transport (Taşıyıcı)** — Aktarım (wire) biçimi. Netron dört tane
-konuşur: HTTP, WS, TCP, Unix.
+**Aktarım (Transport)** — İletişim protokolü/formatı. Netron dört tanesini konuşur: HTTP, WS, TCP, Unix.
 
-**Tutorial (Eğitim)** — 6 adımlı adım adım rehber.
+**Eğitim (Tutorial)** — 6 adımlı rehberli anlatım.
 → [Eğitim](../tutorial)
 
 ## U {#u}
 
-**Unix socket** — Yerel IPC mekanizması. Omnitron daemon'ının
-varsayılan yönetim düzlemi (`~/.omnitron/daemon.sock`).
+**Unix soketi (Unix socket)** — Yerel IPC mekanizması. Omnitron daemon'ın varsayılan yönetim düzlemi (`~/.omnitron/daemon.sock`).
 
-**Uptime bar (Çalışma süresi çubuğu)** — Web uygulamasında düğüm
-başına 90 günlük yeşil/sarı/kırmızı görselleştirme.
+**Çalışma süresi çubuğu (Uptime bar)** — Web uygulamasında düğüm başına 90 günlük yeşil/sarı/kırmızı görselleştirme.
 
 ## V {#v}
 
-**`@Validate({ input: schema })`** — Metot gövdesinden önce bir zod
-şemasını çalıştıran decorator. Hatalı girdi `Errors.validation`
-fırlatır.
+**`@Validate({ input: schema })`** — Metot gövdesinden önce bir zod şeması çalıştıran dekoratör. Geçersiz girdi `Errors.validation` hatası fırlatır.
 
-**Viewer** — En düşük RBAC rolü. Salt okunur: list / inspect /
-status / metrics / health / logs.
+**İzleyici (Viewer)** — En düşük RBAC rolü. Salt okunur: listeleme / inceleme / durum / metrikler / sağlık / günlükler.
 
 ## W {#w}
 
-**WAL** — Önden Yazmalı Günlük (Write-Ahead Log). Kalıcı ara belleğe
-alma için `titan-telemetry-relay` tarafından kullanılır.
+**WAL** — Write-Ahead Log (İleri Yazmalı Günlük). Kalıcı ara belleğe alma
+için `titan-telemetry-relay` tarafından kullanılır.
 
-**Worker pool (İşçi havuzu)** — P2C yük dengelemeye sahip çok örnekli
-süreç grubu; `titan-pm` tarafından yönetilir.
+**Worker pool** — P2C yük dengelemeli çoklu örnek süreç grubu;
+`titan-pm` tarafından yönetilir.
 
 ## Z {#z}
 
 **Zod** — Şema kütüphanesi. Doğrulama, yapılandırma ve sözleşme
-tipleri için her yerde kullanılır. `@omnitron-dev/titan/validation`
-içinden yeniden dışa aktarılır.
+türleri için her yerde kullanılır. `@omnitron-dev/titan/validation`
+üzerinden yeniden dışa aktarılır.
 
-**Zero codegen (Sıfır codegen)** — Yığının imza özelliği: sunucu ile
-istemci arasında üretilmiş kod yoktur; tek doğruluk kaynağı TypeScript
-derleyicisidir.
+**Zero codegen** — Yığının ayırt edici özelliği: sunucu ile
+istemci arasında üretilmiş kod bulunmaz; tek doğruluk kaynağı
+TypeScript derleyicisidir.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Paketler referansı](./packages.md) — her npm paketi
-- [Mimari](../foundations/architecture.md) — ne nereye uyar
+- [Paket referansı](./packages.md) — her bir npm paketi
+- [Mimari](../foundations/architecture.md) — neyin nereye oturduğu
 - [Karşılaştırma](../comparison.md) — alternatifler bağlamında terimler

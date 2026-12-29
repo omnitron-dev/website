@@ -2,34 +2,22 @@
 sidebar_position: 12
 id: "tr/omnitron/best-practices"
 slug: "/tr/docs/omnitron/best-practices"
-title: "Üretim ortamı en iyi uygulamaları"
-description: "Gerçek çoklu uygulama Omnitron dağıtımlarında kanıtlanmış desenler."
+title: "Üretim ortamı için en iyi uygulamalar"
+description: "Gerçek çoklu uygulama Omnitron dağıtımlarında kanıtlanmış örüntüler."
 locale: "tr"
 canonicalId: "omnitron/best-practices"
-canonicalSha256: "fbcd22a06476c8e7"
+canonicalSha256: "980d72cb0fcf4412"
 ---
 
-# Üretim ortamı en iyi uygulamaları {#production-best-practices}
+# Üretim ortamı için en iyi uygulamalar {#production-best-practices}
 
-Çalışan bir çoklu uygulama Omnitron ekosistemi, bir "merhaba dünya"
-`defineSystem` örneğinden oldukça farklı görünür. Bu sayfa; birden
-fazla uygulamayı birlikte çalıştırmaya başladığınızda ortaya çıkan
-desenleri bir araya getirir — paylaşılan kimlik doğrulama, sıralı
-başlatma, özel altyapı, zarif kapatma (graceful shutdown) sıralaması,
-ağ geçidi entegrasyonu ve "açılıyor" ile "ayakta kalıyor" arasındaki
-farkı yaratan yarım düzine yaşam kalitesi kararı.
+Çalışan bir çoklu uygulama Omnitron ekosistemi, bir "merhaba dünya" `defineSystem` kurulumundan belirgin biçimde farklı görünür. Bu sayfa; birden fazla uygulamayı birlikte çalıştırmaya başladığınızda ortaya çıkan örüntüleri — paylaşımlı kimlik doğrulama, sıralı başlatma, özel altyapı, kontrollü kapatma sıralaması, ağ geçidi entegrasyonu ve "açılıyor" ile "ayakta kalıyor" arasındaki farkı yaratan diğer önemli pratik kararları — bir araya getirir.
 
-Her örnek genel yer tutucu adlar (`auth`, `ledger`, `media`,
-`realtime`, `analytics`) kullanır. Kendi alanınıza uygun adları
-bunların yerine koyun.
+Her örnekte genel yer tutucu adlar (`auth`, `ledger`, `media`, `realtime`, `analytics`) kullanılmaktadır. Bunları kendi alanınıza uygun adlarla değiştirin.
 
 ## Beş uygulamalı fan-out mimarisi {#the-five-app-fan-out}
 
-Yaygın bir üretim yapısı şöyledir: **bir uygulama kimliğin sahibidir**;
-**N adet uzman uygulama**, paylaşılan bir JWT aracılığıyla kimlik
-doğrulamayı bu uygulamaya devreder. Her uzman kendi veri düzlemine
-(veritabanı, kuyruk, blokzincir arka plan servisi, nesne depolama,
-websocket'ler) sahip olur ancak merkezi kimlik doğrulamaya güvenir.
+Yaygın bir üretim mimarisi şu şekildedir: **bir uygulama kimlik yönetiminin sahibidir**; **N adet uzmanlaşmış uygulama ise kimlik doğrulamayı** paylaşımlı bir JWT üzerinden **ona devreder**. Her uzmanlaşmış uygulama kendi veri düzlemine (veritabanı, kuyruk, blokzincir daemon'ı, nesne deposu, websocket'ler) sahiptir ancak merkezi kimlik doğrulama uygulamasına güvenir.
 
 ```mermaid
 flowchart LR
@@ -63,18 +51,14 @@ flowchart LR
   Analytics --> PG
 ```
 
-Bu yapının özellikleri:
+Bu mimarinin özellikleri:
 
-- **Tek imzalama anahtarı**, tek JWT biçimi — `auth` üretir; diğer
-  herkes doğrular.
-- **Oturum iptali anlıktır** çünkü her arka uç, her çağrıda Redis
-  oturum kayıt defterini kontrol eder.
-- **Her uzman bağımsız ölçeklenir** — yükleme trafiği arttığında
-  yalnızca `media` daha fazla CPU gerektirir.
-- **`auth` uygulaması `critical: true` olarak işaretlenir**; diğerleri
-  genellikle böyle değildir.
+- **Tek imza anahtarı**, tek JWT biçimi — auth düzenler; diğer herkes doğrular.
+- **Oturum iptali anlıktır**; çünkü her arka uç, her çağrıda Redis oturum kaydını kontrol eder.
+- **Her uzmanlaşmış uygulama bağımsız ölçeklenir** — yükleme trafiği arttığında yalnızca `media` için daha fazla CPU gerekir.
+- **Auth uygulaması `critical: true` değerindedir**; diğerleri genellikle değildir.
 
-Bu yapı için minimal bir `omnitron.config.ts`:
+Bu mimari için minimal bir `omnitron.config.ts`:
 
 ```typescript
 export default defineEcosystem({
@@ -109,17 +93,9 @@ export default defineEcosystem({
 });
 ```
 
-## Uygulamalar arasında paylaşılan kimlik doğrulama {#shared-authentication-across-apps}
+## Uygulamalar arası paylaşımlı kimlik doğrulama {#shared-authentication-across-apps}
 
-Her önyüklemede (bootstrap) token, oturum ve rol doğrulamasını yeniden
-uygulamak yerine [shared-session ön ayarını](../titan/modules/shared-session.md)
-kullanın. Paylaşılan bir çalışma alanı bağdaştırıcısı (adapter),
-uygulamanın yayıncısını (issuer), rol hiyerarşisini ve kanonik oturum
-yetkilisini (session authority) birbirine bağlar. Yetkili servis,
-hesap şemasının sahibidir ve güncel yetkileri tek bir tutarlı
-veritabanı anlık görüntüsü (snapshot) üzerinden okur. Diğer arka
-uçlar ise bu servisi `sessions.resolve` ile kısıtlanmış bir servis
-kimlik bilgisi kullanarak Netron üzerinden çağırır.
+Her bootstrap içinde token, oturum ve rol doğrulaması uygulamak yerine [shared-session hazır ayarını](../titan/modules/shared-session.md) kullanın. Paylaşımlı bir çalışma alanı bağdaştırıcısı; uygulamanın düzenleyicisini (issuer), rol hiyerarşisini ve kanonik oturum yetkilisini (authority) bağlar. Yetkili uygulama hesap şemasının sahibidir ve güncel yetkileri tek bir tutarlı veritabanı anlık görüntüsünde okur. Diğer arka uçlar bu yetkili uygulamayı Netron üzerinden `sessions.resolve` ile kısıtlanmış bir hizmet kimlik bilgisiyle çağırır.
 
 ```ts
 import { createSharedSessionAuthManager }
@@ -142,28 +118,15 @@ const invocationWrapper = (metadata: Map<string, unknown>, fn: () => Promise<unk
 };
 ```
 
-Yetkili istemci için zaman aşımlarını ve yaşam döngüsü temizliğini
-yapılandırın. Tüketicilerden önce bu servisin uç noktasını dağıtın ve
-yüksek erişilebilirlik için yedekli sahipler (redundant owners)
-sağlayın. Başarısız bir yetkili sorgusu korumalı trafiği 503 ile
-reddeder; önbelleğe alınmış yetkiler bir kesintiyi yetki atlatmaya
-(permission bypass) dönüştürmemelidir. İmza önbellekleri canlı
-oturum kontrollerinden bağımsız kalır.
+Yetkili istemcisi için zaman sınırlarını ve yaşam döngüsü temizliğini yapılandırın. Uç noktasını tüketicilerden önce dağıtın ve yüksek erişilebilirlik için yedekli sahipler sağlayın. Başarısız bir yetkili sorgusu korumalı trafiği 503 ile reddeder; önbelleğe alınmış yetkiler bir kesintiyi izin atlatma açığına dönüştürmemelidir. İmza önbellekleri, canlı oturum kontrollerinden bağımsız kalır.
 
 ### Token bağlama (`cnf.fp`) {#token-binding-cnffp}
 
-`cnfHmacSecret` ile bir erişim token'ı, etkin yenileme token'ı
-(refresh-token) kimliğine bağlanabilir. Kanonik bağdaştırıcı, bu
-kimliği oturumla aynı anlık görüntüden döndürür. Kimlik kaybolduğunda
-veya değiştiğinde önceki doğrulama reddedilir. Kayıt defteri uyumluluk
-modu, yenileme token'ı kimliği olmayan eski kayıtlar için bu garantiyi
-sağlayamaz ve ön ayar kayıt defteri girdilerini hiçbir zaman kendisi
-yeniden yazmaz.
+`cnfHmacSecret` ile bir erişim token'ı etkin yenileme token'ı (refresh-token) kimliğine bağlanabilir. Kanonik bağdaştırıcı bu kimliği oturumla aynı anlık görüntüden döndürür. Kimlik kaybolduğunda veya değiştiğinde önceki onay reddedilir. Kayıt uyumluluk modu, yenileme token'ı kimliği olmayan eski kayıtlar için bu garantiyi sağlayamaz ve hazır ayar kayıt girdilerini hiçbir zaman kendiliğinden yeniden yazmaz.
 
 ## `dependsOn` ile sıralı başlatma {#ordered-startup-with-dependson}
 
-Başlamadan önce `auth` uygulamasının ısınmasına ihtiyaç duyan uzman
-uygulamalar:
+Başlamadan önce auth uygulamasının hazır olmasını gerektiren uzmanlaşmış uygulamalar:
 
 ```typescript
 apps: [
@@ -174,37 +137,29 @@ apps: [
 ]
 ```
 
-Orkestratör, bir uygulamayı başlatmadan önce `dependsOn[]`
-listesindeki uygulamaların tümünün sağlıklı (healthy) durum
-bildirmesini bekler. Kapatma işlemi ise sırayı otomatik olarak
-tersine çevirir.
+Orkestratör, bir uygulamayı başlatmadan önce `dependsOn[]` içindeki tüm bağımlılıkların sağlıklı olduğunu bildirmesini bekler. Kapatma sırasında bu sıra otomatik olarak tersine çevrilir.
 
 ## Uygulama başına `startupTimeout` ayarı {#tuning-startuptimeout-per-app}
 
-Varsayılan 30 saniyelik başlatma zaman aşımı çoğu uygulama için
-yeterlidir. Ağır kaynakları başlatan uygulamalar daha fazlasına ihtiyaç
-duyar:
+Bootstrap modundaki alt süreçler varsayılan olarak 60 sn (`60_000` ms) başlatma zaman aşımına sahiptir (klasik `script` uygulamalarında varsayılan 30 sn / `30_000` ms'dir). Ağır kaynakları başlatan uygulamalar daha fazla süreye ihtiyaç duyar:
 
 | Uygulama profili | Tipik `startupTimeout` |
-| ---------------- | ---------------------- |
-| Düz HTTP servisi | 30 000 (varsayılan) |
-| Görüntü işleyici ısınması + S3 bağlantısı | 90 000 |
+| ----------- | ----------------------- |
+| Düz HTTP hizmeti | 60 000 (bootstrap varsayılanı; klasik 30 000) |
+| Görsel işleyici ısınması + S3 bağlantısı | 90 000 |
 | Blokzincir cüzdanı RPC bağlantı kontrolü + önyükleme | 120 000 |
 | Donanım kripto sağlayıcısı ısınması | 300 000 |
 
-Her uygulama için `IEcosystemAppEntry.startupTimeout` içinde
-ayarlayın. Bir uygulama hazır olduğunu bildirmeden zaman aşımına
-uğrarsa, denetleyici (supervisor) bunu başarısız bir başlatma olarak
-sayar ve yeniden başlatma politikasını uygular.
+Uygulama başına `IEcosystemAppEntry.startupTimeout` içinde ayarlanır. Bir uygulama hazır olduğunu bildirmeden zaman aşımına ulaşırsa, denetleyici (supervisor) bunu başarısız bir başlatma sayar ve yeniden başlatma politikasını uygular.
 
 ## Bir uygulama içindeki worker süreçleri {#worker-processes-within-an-app}
 
-`defineSystem`, worker'ları aynı uygulama içinde ayrı süreçler olarak
-dağıtmanıza olanak tanır:
+`defineSystem`, worker'ları aynı uygulama içinde ayrı süreçler olarak dağıtmanıza olanak tanır:
 
 ```typescript
 export default defineSystem({
   name: 'media',
+  version: '1.0.0',
   processes: [
     {
       name: 'http',
@@ -231,47 +186,32 @@ export default defineSystem({
 });
 ```
 
-Desen:
-- **http** süreci genel API'yi sunar; olay döngüsünü (event loop) CPU
-  yoğun işlerle asla bloke etmez.
-- **image-transform** süreci `ImageTransformWorker` bileşenini
-  `@Service` üzerinden sunar; `http` bunu `topology.access` aracılığıyla
-  tüketir.
-- **thumbnail-generator**, ateşle-ve-unut (fire-and-forget) tarzında
-  bir worker olarak çalışır — düşük kritiklik, sağlık yoklaması
-  (health probe) yükü yok.
+Örüntü:
+- **http** süreci genel API'yi sunar; olay döngüsünü (event loop) CPU yoğun işlerle asla bloklamaz.
+- **image-transform** süreci `ImageTransformWorker`'ı `@Service` aracılığıyla sunar; http bunu `topology.access` üzerinden tüketir.
+- **thumbnail-generator** ateşle-ve-unut (fire-and-forget) bir worker olarak çalışır — düşük kritiklikte, sağlık yoklaması (health probe) yükü olmadan.
 
-Sonuç: CPU yoğun işler istek olay döngüsünün dışında gerçekleşir;
-worker havuzunun yeniden başlatılması HTTP yüzeyini çökertmez.
+Sonuç: CPU yoğun işler istek olay döngüsünün dışında gerçekleşir; worker havuzunun yeniden başlatılması HTTP yüzeyini çökertmez.
 
 ## Kapatma önceliği {#shutdown-priority}
 
-Daemon uygulamaları kapatırken düşük `shutdown.priority` değerleri
-önce, yüksek değerler ise daha sonra durdurulur. Bağımlılık sırasına
-göre boşaltma (drain) yapmak için bunu kullanın:
+Daemon uygulamaları kapatırken (`stopAll()`), kapatma sırası yalnızca ters `dependsOn` grafı (`resolveShutdownOrder`) tarafından belirlenir — başka bir uygulamaya *bağımlı olan* uygulama **önce** durur. (`IAppDefinition.shutdown.priority`, `defineSystem()` tarafından kabul edilir ve varsayılan değere atanır ancak `stopAll()` tarafından okunmaz.) Boşaltma (drain) sırasını kontrol etmek için `omnitron.config.ts` içinde `dependsOn` bildirin ve uygulama başına kontrollü boşaltma için `defineSystem` üzerinde `shutdown.timeout` / `shutdown.drainConnections` ayarlarını koruyun:
 
 ```typescript
-// apps/auth/src/bootstrap.ts
-shutdown: { priority: 0, timeout: 10_000, drainConnections: true },
-
-// apps/ledger/src/bootstrap.ts — should outlive auth on shutdown so
-// in-flight transactions can complete before sessions become invalid
-shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
-
-// apps/realtime/src/bootstrap.ts — must shut first to send
-// disconnect frames to clients
-shutdown: { priority: -10, timeout: 5_000, drainConnections: true },
+// omnitron.config.ts — declare dependencies so shutdown reverses them:
+// realtime depends on ledger → ledger depends on auth → shutdown order: realtime → ledger → auth
+apps: [
+  { name: 'auth',     bootstrap: './apps/auth/src/bootstrap.ts' },
+  { name: 'ledger',   bootstrap: './apps/ledger/src/bootstrap.ts',   dependsOn: ['auth'] },
+  { name: 'realtime', bootstrap: './apps/realtime/src/bootstrap.ts', dependsOn: ['ledger'] },
+],
 ```
 
-Sezgisel kural: başka bir uygulamaya *bağımlı olan* uygulama **önce**
-kapanmalıdır.
+Temel kural: başka bir uygulamaya *bağımlı olan* bir uygulama, bağımlılığından **sonra** başlamak ve ondan **önce** durmak için bunu `dependsOn` içinde bildirir.
 
-## `networkMode` varyantlarıyla özel altyapı {#custom-infrastructure-with-networkmode-variants}
+## `networkMode` varyantları ile özel altyapı {#custom-infrastructure-with-networkmode-variants}
 
-Bir uygulama ön ayarların kapsamadığı bir servise (arama motoru,
-blokzincir arka plan servisi, özel kuyruk aracısı) ihtiyaç duyduğunda,
-bunu uygulamanın `config/default.json` dosyasında
-`omnitron.infrastructure` altında bildirin:
+Bir uygulama hazır ayarların kapsamadığı bir hizmete (bir arama motoru, bir blokzincir daemon'ı, özel bir kuyruk aracısı) ihtiyaç duyduğunda, bunu uygulamanın `config/default.json` dosyasında `omnitron.infrastructure` altında bildirin:
 
 ```jsonc
 {
@@ -322,19 +262,14 @@ bunu uygulamanın `config/default.json` dosyasında
 ```
 
 Bunun sağladıkları:
-- Geliştirme / test yığınları (stack) Docker konteynerini otomatik
-  olarak alır.
-- Üretim yığınları, `bareMetal` bloğu + yığın bazlı geçersiz kılma
-  (override) üzerinden bare-metal servise yönlendirilir.
-- Uygulama başlangıçta birebir `SEARCH_URL=http://localhost:9200` ve
-  `SEARCH_API_KEY=<decrypted>` değerlerini alır.
-- Bir yığın bunu bildirdiğinde `networkMode: 'cluster'` Docker
-  yapılandırmasını değiştirir.
+- Geliştirme / test yığınları Docker konteynerini otomatik olarak alır.
+- Üretim yığınları `bareMetal` bloğu + yığın başına geçersiz kılma (override) üzerinden bare-metal hizmetini işaret eder.
+- Uygulama başlangıçta doğrudan `SEARCH_URL=http://localhost:9200` ve `SEARCH_API_KEY=<decrypted>` değerlerini alır.
+- Bir yığın bildirdiğinde `networkMode: 'cluster'` Docker yapılandırmasını değiştirir.
 
 ## Redis: tek istemci, çok sayıda mantıksal veritabanı {#redis-one-client-many-logical-databases}
 
-Birden fazla Redis konteyneri çalıştırmaktan kaçının. Her sorumluluk
-alanı için adlandırılmış istemcilere sahip tek bir örnek kullanın:
+Birden fazla Redis konteyneri çalıştırmaktan kaçının. İlgi alanı başına adlandırılmış istemcilerle tek bir örnek kullanın:
 
 ```typescript
 // In your app:
@@ -346,7 +281,7 @@ const ratelimitRedis = redisManager.getClient('ratelimit');  // DB 3
 const locksRedis   = redisManager.getClient('locks');        // DB 4
 ```
 
-Uygulama yapılandırmasında istemci başına veritabanlarını ayarlayın:
+İstemci başına veritabanlarını uygulama yapılandırmasında ayarlayın:
 
 ```jsonc
 {
@@ -362,17 +297,13 @@ Uygulama yapılandırmasında istemci başına veritabanlarını ayarlayın:
 }
 ```
 
-`sessions`, fan-out mimarisindeki tüm arka uçlar arasında kasıtlı
-olarak paylaşılır — her uygulama oturumları doğrulamak için DB 0'dan
-okuma yapar.
+`sessions`, fan-out mimarisindeki tüm arka uçlar arasında kasıtlı olarak paylaşılır — her uygulama oturumları doğrulamak için DB 0'dan okuma yapar.
 
-→ Önerilen veritabanı bölünmesi ayrıca
-[titan-redis modül haritasında](../titan/modules/module-map.mdx#where-redis-sits)
-belgelenmiştir.
+→ Önerilen veritabanı ayrımı [titan-redis modül haritasında](../titan/modules/module-map.mdx#where-redis-sits) da belgelenmiştir.
 
-## Uygulama başına HTTP aktarım ayarı {#per-app-http-transport-tuning}
+## Uygulama başına HTTP aktarım (transport) ayarı {#per-app-http-transport-tuning}
 
-Kullanım durumuna göre süreç başına HTTP aktarımını ayarlama:
+HTTP aktarımını kullanım senaryosuna göre süreç başına ayarlama:
 
 ```typescript
 // Auth — short connections, fast turnaround
@@ -397,14 +328,11 @@ transports: {
 }
 ```
 
-Headers-timeout > keep-alive-timeout > request-timeout yaygın
-sıralamadır; Node varsayılanlarına güvenmek yerine hepsini açıkça
-ayarlamak daha güvenilirdir.
+Headers-timeout > keep-alive-timeout > request-timeout yaygın sıralamadır; tümünü açıkça ayarlamak, Node varsayılanlarına güvenmekten daha güvenilirdir.
 
-## RPC yanında özel HTTP rotaları {#custom-http-routes-alongside-rpc}
+## RPC ile birlikte özel HTTP rotaları {#custom-http-routes-alongside-rpc}
 
-RPC olmayan uç noktaları (nesne sunumu, dosya akışı, görüntü
-dönüşümleri, webhook'lar) RPC yüzeyiyle aynı yerde konumlandırın:
+RPC dışı uç noktaları (nesne sunumu, dosya akışı, görsel dönüşümleri, webhook'lar) RPC yüzeyiyle aynı yerde konumlandırın:
 
 ```typescript
 processes: [{
@@ -433,17 +361,11 @@ processes: [{
 }]
 ```
 
-**Güvenlik tuzağı**: özel rotanız RPC yüzeyinin uyguladığı bir
-kontrolü atlarsa, iki farklı erişim katmanınız olur. Yukarıdaki rota,
-RPC yolunun kullandığı aynı `assertAccess('read')` kapısını
-çağırmalıdır. RPC katmanı "genellikle bunu hallediyor" diye özel
-rotalarda kimlik doğrulamayı atlamayın.
+**Güvenlik tuzağı**: özel rotanız RPC yüzeyinin uyguladığı bir kontrolü atlarsa, iki farklı erişim katmanınız olur. Yukarıdaki rota, RPC yolunun kullandığı `assertAccess('read')` geçidini çağırmalıdır. Sırf RPC katmanı "genellikle hallediyor" diye özel rotalarda kimlik doğrulamayı atlamayın.
 
-## Çalışma zamanında dinamik yeniden yüklenebilir ayarlar {#hot-reloadable-runtime-settings}
+## Çalışma zamanında yeniden yüklenebilir (hot-reloadable) ayarlar {#hot-reloadable-runtime-settings}
 
-Yeniden başlatma gerektirmeden değişmesi gereken ayarlar için
-(komisyon oranı, özellik bayrakları, iş kuralları), bunları
-veritabanında saklayın ve açılışta yükleyin:
+Yeniden başlatma olmadan değişmesi gereken ayarlar için (komisyon oranı, özellik bayrakları, iş kuralları), bunları veritabanında saklayın ve önyüklemede yükleyin:
 
 ```typescript
 hooks: {
@@ -459,20 +381,13 @@ hooks: {
 }
 ```
 
-Ayrı bir yönetici RPC yöntemi çalışma zamanında güncelleme yapmak için
-`setAndReload(key, value)` çağırır; süreç içi aboneler
-`titan-events` aracılığıyla bilgilendirilir.
+Ayrı bir yönetici RPC yöntemi çalışma zamanında güncelleme yapmak için `setAndReload(key, value)` çağrısı yapar; süreç içi aboneler `titan-events` aracılığıyla bilgilendirilir.
 
-Bu desen bağlantı dizeleri için değil **iş mantığı ayarları**
-içindir — bağlantı dizeleri hâlâ statik yapılandırmaya aittir.
+Bu örüntü bağlantı dizeleri için değil **iş mantığı ayarları** içindir — bağlantı dizeleri yine statik yapılandırmaya aittir.
 
-## Ağır servislerin önceden yüklenmesi (eager-loading) {#eager-loading-heavy-services}
+## Ağır hizmetleri önceden yükleme (eager-loading) {#eager-loading-heavy-services}
 
-Bazı servislerin (blokzincir RPC istemcileri, şifreleme sağlayıcıları,
-makine öğrenimi model yükleyicileri) başlatılması saniyeler sürer.
-Tembel çözümleme (lazy resolution), başlangıçtan sonraki ilk isteğin
-bunları beklerken askıda kalması anlamına gelir. Bunları `afterCreate`
-içinde önceden yükleyin:
+Bazı hizmetlerin (blokzincir RPC istemcileri, şifreleme sağlayıcıları, makine öğrenimi model yükleyicileri) başlatılması saniyeler sürer. Tembel çözümleme (lazy resolution), başlangıçtan sonraki ilk isteğin onları beklerken takılı kalması anlamına gelir. Bunları `afterCreate` içinde önceden yükleyin:
 
 ```typescript
 hooks: {
@@ -492,14 +407,11 @@ hooks: {
 }
 ```
 
-Bu olmadan, denetleyici uygulamanın "hazır" olduğunu bildirir ancak
-ilk kullanıcı isteği kritik bir yolda hâlâ soğuk başlatma (cold-start)
-maliyetini öder.
+Bu olmadan denetleyici uygulamayı "hazır" olarak bildirir ancak ilk kullanıcı isteği kritik bir yolda yine soğuk başlatma maliyetini öder.
 
-## Redis'te bakım modu bayrağı ile ters vekil sunucu {#reverse-proxy-with-maintenance-mode-flag-in-redis}
+## Redis'te bakım modu bayrağı ile ters vekil (reverse-proxy) {#reverse-proxy-with-maintenance-mode-flag-in-redis}
 
-Her uygulamanın önünde, yeniden başlatma olmadan bakım moduna
-geçirilebilen bir ağ geçidi:
+Yeniden başlatma olmadan bakım moduna geçirilebilen, her uygulamanın önünde yer alan bir ağ geçidi:
 
 ```nginx
 # infra/nginx/nginx.conf
@@ -520,7 +432,7 @@ http {
   upstream realtime_ws      { server ${UPSTREAM_REALTIME_WS_HOST}:${UPSTREAM_REALTIME_WS_PORT}; }
 
   server {
-    listen 8080;
+    listen 80;
     access_by_lua_file /etc/nginx/lua/maintenance_check.lua;
 
     location /api/auth/     { proxy_pass http://auth_backend; }
@@ -537,10 +449,7 @@ http {
 }
 ```
 
-`maintenance_check.lua` Redis'ten bir bayrak okur ve ayarlanmışsa
-`maintenance.html` dosyasını sunar. Operatörler bayrağı tek bir Redis
-komutuyla değiştirir — daemon yeniden başlatma yok, DNS değişikliği
-yok, yük dengeleyici (LB) yeniden yapılandırması yok.
+`maintenance_check.lua` Redis'ten bir bayrak okur ve ayarlanmışsa `maintenance.html` dosyasını sunar. Operatörler bayrağı tek bir Redis komutuyla değiştirir — daemon yeniden başlatması yok, DNS değişikliği yok, yük dengeleyici yeniden yapılandırması yok.
 
 ```lua
 -- infra/nginx/lua/maintenance_check.lua
@@ -567,8 +476,7 @@ if cached == "1" then
 end
 ```
 
-OpenResty ağ geçidini `infrastructure.services` altında bir ön ayar
-olarak yapılandırın:
+OpenResty ağ geçidini `infrastructure.services` altında bir hazır ayar olarak yapılandırın:
 
 ```typescript
 infrastructure: {
@@ -582,11 +490,9 @@ infrastructure: {
 }
 ```
 
-## Operatör konsolu için Tor gizli servisi {#tor-hidden-service-for-operator-console}
+## Operatör konsolu için Tor gizli hizmeti {#tor-hidden-service-for-operator-console}
 
-Hassas operatör yüzeylerini (web uygulaması, yönetici portalı) bir
-`.onion` adresi üzerinden sunun — yönetilecek DNS yok, SNI yok, genel
-TLS sonlandırma yok:
+Hassas operatör yüzeylerini (web uygulaması, yönetici portalı) bir `.onion` adresi üzerinden sunun — yönetilecek DNS yok, SNI yok, genel TLS sonlandırması yok:
 
 ```typescript
 infrastructure: {
@@ -605,18 +511,13 @@ infrastructure: {
 }
 ```
 
-`.onion` adresleri kalıcı bir birimdeki (persistent volume)
-anahtarlardan türetilir. Önyükleme sonrasında bunları `omnitron tor`
-ile yazdırın.
+`.onion` adresleri kalıcı bir birimdeki (persistent volume) anahtarlardan türetilir. Bootstrap sonrasında bunları `omnitron tor` ile yazdırın.
 
-Bu, dağıtık ekipler için bir kontrol düzlemi kolaylığıdır — düzgün
-RBAC'in yerini tutmaz. Derinlemesine savunma (defense in depth)
-uygulayın.
+Bu, dağıtık ekipler için bir kontrol düzlemi kolaylığıdır — düzgün bir RBAC'nin yerini almaz. Derinlemesine savunma uygulayın.
 
-## RLS bağlam yayılımı {#rls-context-propagation}
+## RLS bağlamı yayılımı {#rls-context-propagation}
 
-Fan-out mimarisindeki her uygulama aynı kimlik doğrulama sarmalayıcısına
-(wrapper) sahiptir:
+Fan-out mimarisindeki her uygulama aynı kimlik doğrulama sarmalayıcısına sahiptir:
 
 ```typescript
 auth: {
@@ -625,18 +526,13 @@ auth: {
 }
 ```
 
-Sarmalayıcı, her çağrıdan önce Netron `authContext` nesnesini bir
-kysera RLS kapsamına eşler; veritabanındaki satır düzeyi politikalar
-doğru `app.user_id` / `app.is_system` / `app.tenant_id` oturum
-değişkenlerini görür.
+Sarmalayıcı, her çağrıdan önce Netron `authContext` nesnesini bir kysera RLS kapsamına eşler; veritabanındaki satır düzeyi politikaları (row-level policies) doğru `app.user_id` / `app.is_system` / `app.tenant_id` oturum değişkenlerini görür.
 
-`auth` uygulaması bile bu sarmalayıcıyı kullanır — `user_sessions` /
-`refresh_tokens` tablolarına yaptığı kendi sorguları da RLS'ten aynı
-ölçüde yararlanır.
+Auth uygulaması bile bu sarmalayıcıyı kullanır — `user_sessions` / `refresh_tokens` tablolarına yönelik kendi sorguları da RLS'den aynı ölçüde yararlanır.
 
-## Ortam değişkeni geçersiz kılmalı uygulama yapılandırması {#per-app-config-with-env-override}
+## Ortam değişkeni geçersiz kılması ile uygulama başına yapılandırma {#per-app-config-with-env-override}
 
-İki kaynaklı bir desen neredeyse her uygulama için işe yarar:
+İki kaynaklı bir örüntü neredeyse her uygulama için işe yarar:
 
 ```typescript
 config: {
@@ -648,19 +544,13 @@ config: {
 }
 ```
 
-`config/default.json` içinde: varsayılanlar, iş kuralları, bildirimsel
-altyapı tanımları. Ortam değişkenleri (env vars) bunları geçersiz kılar
-— gizli anahtarlar, ortama özgü açma/kapama ayarları ve depoya
-işlenen dosyalarda görünmemesi gereken tüm değerler için kullanılır.
+`config/default.json` içinde: varsayılanlar, iş kuralları, bildirimsel altyapı tanımları yer alır. Ortam değişkenleri bunları geçersiz kılar — gizli anahtarlar, ortama özgü geçiş anahtarları (toggles) ve depoya gönderilen dosyalarda yer almaması gereken tüm değerler için kullanılır.
 
-Önek önemlidir: `media` için `MEDIA_`, `ledger` için `LEDGER_` vb.
-Uygulamalar arası ortam değişkeni çakışmalarını önler.
+Ön ek önemlidir: media için `MEDIA_`, ledger için `LEDGER_` vb. Uygulamalar arası ortam değişkeni çakışmalarını önler.
 
-## Yeniden başlatma politikaları — `critical` kullanımında tutumlu olun {#restart-policies--be-sparing-with-critical}
+## Yeniden başlatma politikaları — `critical` kullanırken tutumlu olun {#restart-policies--be-sparing-with-critical}
 
-`critical: true`, "bu uygulama `maxRestarts` sınırını aşarak çökerse
-tüm daemon'ı sonlandır" anlamına gelir. Bunu, yokluğu diğerlerini
-işlevsiz kılan **tek** uygulama için saklayın:
+`critical: true`, "bu uygulama `maxRestarts` sınırını aşarak çökerse tüm daemon'ı sonlandır" anlamına gelir. Bunu, yokluğu diğerlerini işlevsiz kılan **tek** uygulama için ayırın:
 
 ```typescript
 apps: [
@@ -672,25 +562,21 @@ apps: [
 ]
 ```
 
-Her şeyi kritik olarak işaretlerseniz, tek bir hata tüm daemon'ı
-çökertir — düzgün çalışan uygulamalar da dahil olmak üzere.
+Her şeyi kritik olarak işaretlerseniz, tek bir hata — sorunsuz çalışan uygulamalar da dahil olmak üzere — tüm daemon'ı aşağı çeker.
 
 ## Worker'lar: `critical: false` + sağlık kontrolü ayarı {#workers-critical-false--health-check-tuning}
 
-Worker alt süreçlerinin (`captcha-generator`, `notification-worker`,
-`deposit-worker`) farklı sağlık kontrolü ihtiyaçları vardır:
+Worker alt süreçlerinin (`captcha-generator`, `notification-worker`, `deposit-worker`) farklı sağlık kontrolü gereksinimleri vardır:
 
 | Worker türü | `critical` | `health.enabled` | Neden |
-| ----------- | :--------: | :--------------: | ----- |
-| Ani yük / ateşle-ve-unut | `false` | `false` | Yoklanacak harici yüzey yok; denetleyici yeniden başlatması yeterli |
-| Sürekli tüketici (kuyruk worker'ı) | `false` | `true` (60 s) | Sessiz takılmaları yakala; hata durumunda yeniden başlat |
-| Kritik boru hattı (yatırımlar, mutabakatlar) | `false` | `true` (30 s) | Daha sıkı yoklamalar; daha hızlı kurtarma |
+| ----------- | :--------: | :--------------: | ------ |
+| Ani yük (burst) / ateşle-ve-unut | `false` | `false` | Yoklanacak harici bir yüzey yok; denetleyicinin yeniden başlatması yeterlidir |
+| Sürekli tüketici (kuyruk worker'ı) | `false` | `true` (60 sn) | Sessiz tıkanmaları yakala; hatada yeniden başlat |
+| Kritik boru hattı (yatırımlar, mutabakatlar) | `false` | `true` (30 sn) | Daha sıkı yoklamalar; daha hızlı kurtarma |
 
-Worker başına sağlık yoklamaları worker sürecinin içinde çalışır —
-yoklama yükünden tasarruf etmek için güvenilir bir sağlık sinyali
-olmayan worker'larda `health.enabled: false` ayarlayın.
+Worker başına sağlık yoklamaları worker sürecinin içinde çalışır — yoklama yükünden tasarruf etmek için güvenilir bir sağlık sinyali olmayan worker'larda `health.enabled: false` ayarlayın.
 
-## İzleme + denetim temel çizgisi {#monitoring--supervision-baseline}
+## İzleme + denetim temel yapılandırması {#monitoring--supervision-baseline}
 
 Aynı denetim bloğu dağıtımların yaklaşık %90'ına uyar:
 
@@ -714,77 +600,79 @@ logging: {
 ```
 
 Buradan ince ayar yapın:
-- **`maxRestarts: 5 / 60s`** çoğu durum için uygundur. Daha gürültülü
-  iş yükleri için yükseltin, çökmeye yatkın geliştirme ortamları için
-  düşürün.
-- **`backoff.max: 30_000`**, yeniden başlatma gecikmesini 30 saniye
-  ile sınırlar — bunun ötesinde daha uzun beklemeler yardımcı olmayı
-  bırakır (altta yatan sorun geçici değildir).
-- **`healthCheck.interval: 15_000`** — her 15 saniyede bir. Daha hızlı
-  yük devretme (failover) gerekiyorsa düşürün; maliyeti çoğunlukla
-  RPC yüküdür.
-- **`logging.maxSize: '50mb' × maxFiles: 10`** = uygulama başına
-  500 MB günlük (log) saklama alanı. Disk bütçesine göre ayarlayın.
+- **`maxRestarts: 5 / 60s`** çoğu durum için uygundur. Daha gürültülü iş yükleri için artırın, çökmeye yatkın geliştirme ortamları için düşürün.
+- **`backoff.max: 30_000`** yeniden başlatma gecikmesini 30 sn ile sınırlar — bunun ötesinde daha uzun beklemeler fayda sağlamaz (altta yatan sorun geçici değildir).
+- **`healthCheck.interval: 15_000`** — her 15 sn'de bir. Daha hızlı yük devretmeye (failover) ihtiyacınız varsa düşürün; maliyeti çoğunlukla RPC yüküdür.
+- **`logging.maxSize: '50mb' × maxFiles: 10`** = uygulama başına 500 MB günlük (log) saklama. Disk bütçenize göre ayarlayın.
 
 ## Sürprizsiz geliştirme modu {#dev-mode-without-surprises}
 
-Geliştirme deneyimi için:
+Yerel geliştirme sırasında ayrıntılı günlükleme (verbose logging) için
+`omnitron.config.ts` içinde `stacks.dev.settings.logLevel` ayarını
+yapın (veya bir uygulamanın `defineSystem` tanımı içinde
+`observability: { logging: { level: 'debug' } }` kullanın — `IAppDefinition`
+veya `IEcosystemAppEntry` üzerinde `dev: { logLevel, sourceMaps }`
+bloğu bulunmaz):
 
 ```typescript
-dev: {
-  logLevel:   'debug',
-  sourceMaps: true,
+// omnitron.config.ts
+stacks: {
+  dev: {
+    type: 'local',
+    settings: { logLevel: 'debug' },
+  },
 },
 ```
 
 uygulama düzeyinde — `omnitron up` tarafından algılanır (varsayılan
-olarak geliştirme yığınlarında dosya değişikliklerini izler; devre
-dışı bırakmak için `--no-watch` geçirin). Ek olarak HMR için ekosistem
-düzeyinde uygulama başına `watch: { directory: './apps/X' }`.
+olarak dev stack'leri dosya izlemeye alır; devre dışı bırakmak için
+`--no-watch` parametresini geçin). Ayrıca HMR için ekosistem düzeyinde
+her uygulama için `watch: { directory: './apps/X' }` ekleyin.
 
-`node_modules`, `dist` veya herhangi bir test çıktısı dizinini
+`node_modules`, `dist` veya herhangi bir test çıktı dizinini
 izlemeyin — dosya izleyicinin varsayılan yoksayma listesi yaygın
-olanları kapsar, ancak gerekirse `watch.ignore` listesini genişletin.
+olanları kapsar, ancak gerekirse `watch.ignore` ayarını genişletin.
 
 ## Ölçeklendiğinde nasıl görünür {#what-this-looks-like-at-scale}
 
-Beş uygulama + bir ağ geçidi + Postgres + Redis + S3 uyumlu
-depolama + özel bir blokzincir daemon'ı = tek bir düğümde yaklaşık
-12 denetlenen süreç. Daemon'ın bellek kullanımı ~50 MB'nin altında
-kalır; her uygulama yüklediği bileşenlere bağlı olarak kendi
-~50–150 MB yükünü getirir. Operatör belleği:
+Beş uygulama + bir gateway + Postgres + Redis + S3 uyumlu
+depolama + özel bir blokzincir daemon'u = tek bir düğüm (node)
+üzerinde yaklaşık 12 denetlenen (supervised) süreç. Daemon'un
+bellek ayak izi ~50 MB'ın altında kalır; her uygulama yüklediği
+bileşenlere bağlı olarak kendi ~50–150 MB belleğini tüketir.
+Operatör belleği:
 
-| Bellek bütçesi | Neler çalışır |
-| -------------- | ------------- |
+| Bellek bütçesi | Çalışanlar |
+| ------------- | --------- |
 | 1 GB | Daemon + 3-4 hafif uygulama (geliştirme VM'i) |
 | 4 GB | Daemon + 5 uygulama + Postgres + Redis (tek düğümlü geliştirme makinesi) |
 | 8 GB | Yukarıdakilerin tümü + S3 uyumlu depolama + blokzincir daemon'ları |
-| 16 GB+ | Üretim ortamına benzer tek düğümlü test ortamı |
+| 16 GB+ | Üretim benzeri tek düğümlü test ortamı |
 
-CPU: Her uygulama boşta neredeyse sıfır tüketimle çalışır; ani
-yükselmeler yükü takip eder. Yoğun trafik altında en büyük CPU
-tüketicisi genellikle ağ geçididir (Lua + nginx).
+CPU: Her uygulama boştayken sıfıra yakın tüketir; ani yükselmeler
+yükü takip eder. Yoğun trafik altında en büyük CPU tüketicisi
+genellikle gateway (Lua + nginx) olur.
 
-## Bu yayılım (fan-out) yapısı ne zaman yanlıştır {#when-this-fan-out-shape-is-wrong}
+## Bu fan-out yapısı ne zaman yanlıştır {#when-this-fan-out-shape-is-wrong}
 
-- **Tek kiracı, tek sorumluluk alanı.** Bölmüş olmak için bölmeyin;
-  birden fazla `IProcessEntry` sürecine sahip tek bir uygulama
-  genellikle daha temizdir.
-- **Ortak kimlik alanı yoksa.** Kimlik doğrulama alanı servisler
-  arasında gerçekten farklılık gösteriyorsa tamamen ayırın (ayrı
+- **Tek kiracı (single tenant), tek sorumluluk.** Sırf bölmek için
+  bölmeyin; birden fazla `IProcessEntry` sürecine sahip tek bir
+  uygulama çoğu zaman daha temizdir.
+- **Ortak kimlik etki alanı yoksa.** Kimlik doğrulama etki alanı
+  servisler arasında gerçekten farklıysa, tamamen ayırın (ayrı
   daemon'lar / veritabanları / Redis örnekleri).
-- **Katı izolasyon gereksinimi.** "A kiracısının verileri hiçbir
-  zaman B kiracısının verilerinin yanında duramaz" bir uyumluluk
-  gereksinimi ise, kiracı başına dağıtımlar tek bir paylaşımlı
-  dağıtımdan daha iyi olabilir.
-- **< 100 ms soğuk dağıtım gerekiyorsa.** Çoklu uygulama
-  başlatmaları daha uzun sürer. Tek ikili dosya (single binary)
-  daha avantajlı olabilir.
+- **Katı izolasyon gereksinimi.** "A kiracısının verisi asla B
+  kiracısının verisiyle yan yana bulunamaz" bir uyumluluk
+  gereksinimiyse, kiracı başına ayrı dağıtımlar tek bir paylaşımlı
+  dağıtımdan daha uygun olabilir.
+- **< 100ms soğuk dağıtım (cold deploy) gerekiyorsa.** Çoklu
+  uygulama başlatmaları daha uzun sürer. Tek ikili dosya (single
+  binary) daha iyi bir seçenek olabilir.
 
 ## Ayrıca bakınız {#see-also}
 
 - [Yapılandırma](./configuration.md) — yukarıda kullanılan her alan
 - [Altyapı](./infrastructure.md) — `OmnitronAppConfig` ve `IServiceRequirement` derinlemesine incelemesi
-- [Küme + Filo](./cluster.md) — tek bir düğüm yetmediğinde
-- [Gözlemlenebilirlik](./observability.md) — denetim temeli
+- [Küme + Filo](./cluster.md) — tek bir düğüm yetersiz kaldığında
+- [Gözlemlenebilirlik](./observability.md) — denetim temel çizgisi
 - [Mimari](./architecture.md) — her parçanın konumlandığı yer

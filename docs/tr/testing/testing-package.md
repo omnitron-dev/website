@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "tr/testing/testing-package"
 slug: "/tr/docs/testing/testing-package"
 title: "@omnitron-dev/testing Paketi"
-description: "Çapraz çalışma zamanı test araçları — asenkron yardımcılar, çalışma zamanı adaptörleri, mock türleri."
+description: "Çalışma zamanları arası test yardımcıları — asenkron yardımcılar, çalışma zamanı adaptörleri, mock tipleri."
 locale: "tr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "55742b6b4e59350c"
+canonicalSha256: "56cfaefa4a026bd2"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -15,12 +15,12 @@ canonicalSha256: "55742b6b4e59350c"
 pnpm add -D @omnitron-dev/testing
 ```
 
-Çapraz çalışma zamanı test yardımcıları. Aynı test kaynak kodu
-**Vitest** (Node + Bun) ve **Deno test** üzerinde çalışır. Tipli mock
-temelleri, asenkron yardımcılar, çalışma zamanı algılama ve Titan'a özgü
-test entegrasyonu sunar.
+Çalışma zamanları arası test yardımcıları. Aynı test kaynak kodu
+**Vitest** (Node), **`bun:test`** (Bun üzerinde `bun test`) ve **Deno test** üzerinde çalışır.
+Tiplenmiş mock primitifleri, asenkron yardımcılar, çalışma zamanı algılama ve
+Titan'a özgü test bağlantı araçları sağlar.
 
-`packages/testing/src/` ile doğrulanmıştır.
+`packages/testing/src/` dizinine göre doğrulanmıştır.
 
 ## İçindekiler {#whats-inside}
 
@@ -48,17 +48,25 @@ adapter.test('my test', () => { /* ... */ });
 adapter.expect(actual).toBe(expected);
 ```
 
-Aynı test kod yolu `describe`, `it`, `test`, `expect`, dört yaşam
-döngüsü kancası ve `fakeTimers` için Node + Bun (Vitest üzerinden) ve
-Deno (Deno'nun yerleşik `Deno.test` arayüzü üzerinden) üzerinde değişmeden
-çalışır — paketteki bir yüzey testi, üç adaptör birbirinden ayrışırsa
-başarısız olur.
+Aynı test kod yolu Node (Vitest aracılığıyla), Bun (`bun:test` aracılığıyla)
+ve Deno (`Deno.test` aracılığıyla) üzerinde `describe`, `it`, `test`,
+`expect`, dört yaşam döngüsü kancası (hook) ve temel `vi` mocking (`fn`, `spyOn`,
+`isMockFunction` ve zamanlayıcı metotları) için değişiklik yapılmadan çalışır —
+bu durum, paketin her üç çalışma zamanındaki adaptör yüzey testiyle güvence
+altına alınmıştır. (Modül mocking gibi gelişmiş yalnızca-Vitest API'leri
+Node/Vitest'e özgü kalır.)
 
-**Mock kullanımı istisnadır**: Node ve Bun üzerinde `vi`, Deno üzerinde
-ise `mockFn` kullanılır. Testiniz mock içeriyorsa bu bölüm olduğu haliyle
-taşınabilir değildir.
+**Sahte zamanlayıcılar (fake timers) uyarısı:** `fakeTimers` Node/Vitest ve Deno
+(`FakeTime`) üzerinde çalışır, ancak **Bun** üzerinde `fakeTimers` çağrıları `timerUtils`'e
+devreder ve `v0.4.43` sürümünde sessiz bir no-op (işlem yapmayan çağrı) olarak
+davranır (`supportsFakeTimers()` / `skipIfNoFakeTimers()` ile kontrol edin).
+Kök çalışma zamanı dışa aktarımları ayrıca `isNode`, `isBun`, `isDeno`, `isVitest`,
+`normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`,
+`teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers` ile doğrudan adaptör
+alt yolları olan `./runtime/vitest`, `./runtime/node`, `./runtime/bun` ve
+`./runtime/deno`'yu içerir.
 
-## Tipli mock fonksiyonu {#typed-mock-function}
+## Tiplenmiş mock fonksiyonu {#typed-mock-function}
 
 ```typescript
 import type { MockFunction } from '@omnitron-dev/testing';
@@ -73,8 +81,8 @@ expect(fetchMock.mock.calls).toHaveLength(1);
 expect(fetchMock.mock.lastCall()).toEqual(['/api/foo']);
 ```
 
-`MockFunction<T>`, `T` türünü korur; böylece `mock.calls[0]`,
-`any[]` yerine çıkarımlanan parametre demeti (tuple) olur.
+`MockFunction<T>`, `T`'nin tipini korur; böylece `mock.calls[0]`, `any[]` yerine
+çıkarımlanmış parametre demeti (tuple) olur.
 
 ## Asenkron yardımcılar — `@omnitron-dev/testing/async` {#async-helpers--omnitron-devtestingasync}
 
@@ -82,7 +90,7 @@ Paket kökünden de yeniden dışa aktarılır.
 
 ### `waitFor(condition, options?)` / `waitForCondition(condition, timeout?, interval?)` {#waitforcondition-options--waitforconditioncondition-timeout-interval}
 
-Bir koşul doğru olana kadar yoklama yapar veya süre dolduğunda hata fırlatır:
+Bir koşul (predicate) doğru olana kadar yoklama yapar veya süre aşımında hata fırlatır:
 
 ```typescript
 import { waitFor } from '@omnitron-dev/testing';
@@ -94,14 +102,14 @@ await waitFor(() => queue.size === 0, {
 });
 ```
 
-Varsayılanlar: 5 sn zaman aşımı, 50 ms aralık, `'Condition not met'` mesajı.
-`waitForCondition(fn, timeout, interval)` aynı denetimi konumsal
-argümanlarla gerçekleştirir.
+Varsayılanlar: 5 sn zaman aşımı, 50 ms aralık, mesaj `'Condition not met'`.
+`waitForCondition(fn, timeout, interval)`, aynı kontrolün konumsal
+argümanlarla çalışan hâlidir.
 
 ### `waitForEvents(target, events, timeout?)` {#waitforeventstarget-events-timeout}
 
 Bir yayıcı (emitter) üzerindeki birden fazla olayı aynı anda bekler ve
-yüklerini (payload) istenen sırada döndürerek çözümlenir:
+istenen sırayla yükleriyle (payload) çözümlenir:
 
 ```typescript
 import { waitForEvents } from '@omnitron-dev/testing';
@@ -112,9 +120,9 @@ expect(created.email).toBe('a@b.c');
 
 ### `createEventSpy(target, event)` ve `EventCollector` {#createeventspytarget-event-and-eventcollector}
 
-`createEventSpy` tek bir olayın her yükünü kaydeder ve `{ events, clear }`
-nesnesini döndürür. `EventCollector` aynısını birden fazla olay için yapar
-ve doğrulama (assertion) yöntemleri ekler:
+`createEventSpy` tek bir olay için her yükü kaydeder ve `{ events, clear }`
+döndürür. `EventCollector` aynı işlemi birden fazla olay için yapar ve
+doğrulama (assertion) metotları ekler:
 
 ```typescript
 import { EventCollector, createEventSpy } from '@omnitron-dev/testing';
@@ -133,8 +141,8 @@ collector.stop();
 
 ### `EventListenerTracker` {#eventlistenertracker}
 
-Dinleyicileri kaydeder ve tek bir çağrıyla tümünü kaldırır — sızıntı yapan
-test paketlerinin yaygın nedeni kimsenin ayırmadığı bir dinleyicidir:
+Dinleyicileri kaydeder ve tek bir çağrıyla hepsini kaldırır — sızıntı yapan bir
+test paketinin en yaygın nedeni, kimsenin bağlantısını kesmediği bir dinleyicidir:
 
 ```typescript
 const tracker = new EventListenerTracker();
@@ -152,25 +160,25 @@ await flushPromises();             // microtask queue drained
 expect(someState).toBe(/* … */);
 ```
 
-### `withTimeout(promise, ms)` / `retry(fn, options?)` / `delay(ms)` / `nextTick()` {#withtimeoutpromise-ms--retryfn-options--delayms--nexttick}
+### `withTimeout(promise, ms, errorMessage?)` / `retry(fn, options?)` / `delay(ms)` / `nextTick()` {#withtimeoutpromise-ms--retryfn-options--delayms--nexttick}
 
 ```typescript
-const result = await withTimeout(longRunning(), 3_000);  // throws TimeoutError
+const result = await withTimeout(longRunning(), 3_000, 'timed out waiting for job'); // throws TimeoutError
 const value = await retry(() => flakyCall(), { retries: 3, delay: 100, backoff: 2 });
 ```
 
-`RetryOptions` yapısı `{ retries?, delay?, backoff?, onRetry? }` şeklindedir.
-`retries` varsayılan olarak 3 değerini alır; bu nedenle tanınmayan bir anahtar
-geçilen bir çağrı yine de üç kez çalışır ve işe yaramış gibi görünür — bu
-sayfa daha önce hiç okunmayan `{ attempts: 3 }` seçeneğini belgeliyordu.
+`RetryOptions`, `{ retries?, delay?, backoff?, onRetry? }` şeklindedir. `retries`
+varsayılan olarak 3 değerini alır; bu nedenle tanınmayan bir anahtar geçiren bir çağrı
+yine de üç kez çalışır ve sanki işe yaramış gibi görünür — bu sayfa daha önce hiç
+okunmayan `{ attempts: 3 }` seçeneğini belgeliyordu.
 
-`onRetry(error, attempt)` denemeler arasında tetiklenir; kararsız (flaky) bir
-testin yalnızca geçtiğini değil, NEDEN yeniden denendiğini de bildirmesi
-gerektiğinde kullanılacak kanca budur.
+`onRetry(error, attempt)` denemeler arasında tetiklenir; kararsız (flaky) bir testin
+yalnızca geçtiğini değil, NEDEN yeniden denendiğini bildirmesi gerektiğinde kullanılacak
+kanca budur.
 
 ### `createDeferred()` / `defer()` — dışarıdan çözümlenen bir promise {#createdeferred--defer--a-promise-resolved-from-outside}
 
-Aynı fikrin iki farklı biçimi; aralarındaki fark geri dönen değerdedir:
+Aynı fikrin iki farklı biçimi ve aralarındaki fark geri dönen değerdedir:
 
 ```typescript
 const d = defer<string>();          // { promise, resolve, reject } — a plain object
@@ -180,38 +188,37 @@ await d.promise;
 const p = createDeferred<string>(); // a DeferredPromise<T> instance
 ```
 
-`defer()` yalın bir `Deferred<T>` döndürür — `{ promise, resolve, reject }`, sınıf
-içermez. `createDeferred()` ise tek bir özellik ekleyen bir `DeferredPromise<T>`
-döndürür: `isSettled` getter'ı.
+`defer()`, sınıf olmadan yalın bir `Deferred<T>` — `{ promise, resolve, reject }` — döndürür.
+`createDeferred()` ise bir `DeferredPromise<T>` döndürür ve buna tek bir şey ekler:
+`isSettled` getter'ı.
 
-Tüm fark bundan ibarettir ve bunu açıkça belirtmek önemlidir çünkü ilk
-akla gelen tahmin yanlıştır. İkinci bir `resolve` çağrısı HER İKİSİ
-tarafından da yok sayılır — bu sınıfın eklediği bir özellik değil, standart
-Promise semantiğidir. Sınıfın eklediği şey, promise'i `await` etmeden
-sonlanıp sonlanmadığını SORABİLME yeteneğidir; bir testin henüz bir şeyin
-GERÇEKLEŞMEDİĞİNİ doğrulaması gerektiğinde buna ihtiyaç duyulur.
+Bütün fark bundan ibarettir ve bunu açıkça belirtmekte fayda var çünkü akla ilk gelen
+tahmin yanlıştır. İkinci bir `resolve` çağrısı HER İKİSİ tarafından da yok sayılır — bu,
+sınıfın eklediği bir şey değil, sıradan Promise semantiğidir. Sınıfın eklediği şey,
+promise'i beklemeden (await etmeden) sonuçlanıp sonuçlanmadığını SORABİLME yeteneğidir;
+bir testin bir şeyin HENÜZ gerçekleşmediğini doğrulaması gerektiğinde buna ihtiyacı olur.
 
 Bu sorunun yanıtlanmasına ihtiyacınız yoksa `defer()` kullanın.
 
-Bir testin geri çağrının (callback) bildirdiği bir şeyi beklemesi gerektiğinde
-her ikisi de doğru seçenektir; ancak bir koşul basitçe yoklanabiliyorsa
-yanlıştır — `waitFor` tam olarak bunun için vardır ve olay hiç gelmezse
-askıda kalmış bir promise bırakmaz.
+İkisi de, bir testin bir geri çağrının (callback) işaret ettiği bir şeyi beklemesi
+gerektiğinde doğru çözümdür; ancak bir koşul basitçe yoklanabiliyorsa yanlış çözümdür —
+bunun için `waitFor` vardır ve olay hiç gelmezse asılı kalmış bir promise bırakmaz.
 
 ### `collectEvents(target, event, condition, timeout?)` {#collecteventstarget-event-condition-timeout}
 
-Belirli bir olayın yayınlarını `condition(events)` true döndürene kadar
-toplar, ardından bunlarla çözümlenir. Yukarıdaki `waitForEvents` belirtilen
-HER bir olaydan bir tane beklerken; bu fonksiyon koşulun istediği kadar
-TEK bir olaydan bekler.
+`condition(events)` true döndürene kadar tek bir olayın yayımlarını toplar,
+ardından bunlarla çözümlenir. Yukarıdaki `waitForEvents` belirtilen HER olaydan birer
+tane bekler; bu ise koşulun istediği kadar TEK bir olaydan bekler.
 
 ### `createMockTimer()` / `MockTimerController` {#createmocktimer--mocktimercontroller}
 
-Beklemek (sleep) yerine zamanı belirlenimci (deterministik) olarak ileri sarın.
+Beklemek (sleep) yerine zamanı deterministik olarak ileri sarın (`install()`,
+`restore()`, `tick(ms)`, `getCurrentTime()`, `getPendingCount()`, `clearAll()`,
+`reset()`; `setInterval`'ın özyinelemeli `setTimeout` ile öykünüldüğünü unutmayın).
 
 ## Hatalar — `errors.ts` {#errors--errorsts}
 
-Paket, yukarıdaki yardımcılar tarafından fırlatılan kendi hata türlerini dışa aktarır:
+Paket kendi hata sınıflarını dışa aktarır:
 
 ```typescript
 import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron-dev/testing';
@@ -219,8 +226,13 @@ import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron
 await expect(withTimeout(hangs(), 100)).rejects.toBeInstanceOf(TimeoutError);
 ```
 
-Bir çağrının reddedildiğini (reject) doğrulamak için
-`@omnitron-dev/testing/helpers` içindeki `assertRejects` fonksiyonunu kullanın:
+`TimeoutError`, bekleme, zaman aşımı ve olay yardımcıları tarafından fırlatılır;
+`NotFoundError`, `PerfTimer.measure` tarafından fırlatılır; `RetryError` ise
+tüketici kullanımı için dışa aktarılan bir hata sınıfıdır (`retry()`, `fn` tarafından
+fırlatılan son hatayı `RetryError` içine sarmalamak yerine ham hâliyle yeniden fırlatır).
+
+Bir çağrının reddedildiğini (reject) doğrulamak için `@omnitron-dev/testing/helpers`
+içinden `assertRejects` kullanın:
 
 ```typescript
 import { assertRejects } from '@omnitron-dev/testing/helpers';
@@ -229,7 +241,9 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-Bir string, RegExp veya hata yapıcısı (constructor) kabul eder.
+İkinci argüman olarak her zaman beklenen bir string, RegExp veya hata kurucusu
+geçirin (`expectedError` parametresini atlamak, çözümlenen bir promise'in doğrulama
+hatasının yakalanıp yutulduğu bir `v0.4.43` hatasına yol açar).
 
 ## Genel yardımcılar — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -244,26 +258,25 @@ import {
   recordTraceReceipt,
 } from '@omnitron-dev/testing/helpers';
 
-const dir = await createTempDir();
-afterEach(() => cleanupTempDir(dir));
+const dir = createTempDir();             // synchronous (returns path)
+afterEach(() => cleanupTempDir(dir));    // synchronous
 
-const restore = suppressConsole();   // silence console.* for one test
+const restore = suppressConsole();       // silence console.* for one test
 restore();
 
 await withFixture(myFixture, async (instance) => { /* … */ });
 ```
 
 Kapsamlı durum makinesi testleri için `verifyFiniteTraces(model, subject, bounds)`,
-bir `FiniteTraceModel` karşısında sınırlı eylem izlerini keşfeder
-(`readTraceBounds()` ortam sınırlarını okur) ve `recordTraceReceipt(report)`
-doğrulanabilir bir iz makbuzu (trace receipt) yazar.
+bir `FiniteTraceModel` karşısında sınırlı eylem izlerini keşfeder (`readTraceBounds()`
+ortam sınırlarını okur) ve `recordTraceReceipt(report)` doğrulanabilir bir iz makbuzu yazar.
 
-## Titan'a özgü entegrasyon — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
+## Titan'a özgü bağlantı katmanı — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
 
 ### `createTestModule(options)` / `testModule()` {#createtestmoduleoptions--testmodule}
 
-Modülleriniz, sağlayıcılarınız (provider) ve mock'larınızla bir konteyner
-oluşturur ve bundan bir `Application` üretebilir:
+Modülleriniz, sağlayıcılarınız ve mock'larınızla bir konteyner oluşturur ve bundan
+bir `Application` üretebilir:
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -294,11 +307,22 @@ describe('users service', () => {
 });
 ```
 
-`resetMocks()`, `clearMocks()` ve `restore()` testler arasında mock durumunu
-yönetir; `createApplication()`, testin tam yaşam döngüsüne ihtiyaç duyduğu
-durumlarda başlatılmış bir `Application` döndürür.
+`TestModule` ayrıca `mock()`, `stub()`,
+`override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
+`resetMocks()`, `clearMocks()` ve `restore()` metotlarını sunar.
 
-`testModule()`, aynı işlevi akıcı (fluent) bir oluşturucu ile sunar:
+:::warning{title="`v0.4.43` sürümünde `TestModule.createApplication()`"}
+`createApplication()` uygulamayı **başlatmaz** ve `v0.4.43` sürümünde
+`Application`'ın yalnızca-getter olan `container` özelliğini yeniden atamaya çalışır
+(ESM katı modunda `TypeError: Cannot set property container of #<Application> which has only a getter`
+hatası fırlatır). `createTestModule`'ü `mod.getContainer()` üzerinden konteyner
+düzeyindeki testler için ayırın ve bir testin tam `Application` yaşam döngüsüne
+ihtiyaç duyması hâlinde `Application.create({ modules, providers, disableGracefulShutdown: true })`
+kullanın.
+:::
+
+`testModule()`, akıcı bir oluşturucu (`withModule`, `withProvider`, `withMock`,
+`withConfig`, `withAutoMock`) ile aynı işi yapar:
 
 ```typescript
 const mod = testModule()
@@ -310,7 +334,10 @@ const mod = testModule()
 
 ### `TestApplication` {#testapplication}
 
-Doğrudan Application'ın kendisini istediğinizde kullanabileceğiniz daha ince bir sarmalayıcı:
+Doğrudan Application'ın kendisini istediğinizde kullanabileceğiniz daha ince bir
+sarmalayıcıdır (ayrıca `TestApplication.create(rootModule, options?)`, `has()`,
+`getApplication()`, `getContainer()`, `addCleanup()`, `spyOn()` ve `mock()`
+metotlarını sunar):
 
 ```typescript
 import { TestApplication } from '@omnitron-dev/testing/titan';
@@ -322,32 +349,49 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-### Test verileri (Fixtures) {#fixtures}
+`TestApplication` ile ilgili iki `v0.4.43` uyarısına dikkat edin: `bootstrap()`
+`gracefulShutdown: false` geçirir (`Application` bunu yok sayarak
+`disableGracefulShutdown` / `processHandlers` seçeneklerini kullanır) ve `override()`
+var olmayan bir `container.bindings` haritasına erişmeye çalışır (`TypeError`);
+bunun yerine geçersiz kılmaları `Application.create({ modules, providers })` üzerinden
+geçirin.
+
+### Fikstürler {#fixtures}
 
 `TestSchemas`, `TestConfigs`, `TestRedisConfigs`, `TestModules`,
-`TestData` ve `TestTiming` yaygın yapılar için hazır test verileridir —
+`TestData` ve `TestTiming`, yaygın yapılar için hazır fikstürlerdir —
 bkz. `packages/testing/src/titan/test-fixtures.ts`.
 
-### Veritabanı testi, mock'lar ve test düzenekleri {#database-testing-mocks-and-harnesses}
+### Veritabanı testleri, mock'lar ve test düzenekleri {#database-testing-mocks-and-harnesses}
 
 `@omnitron-dev/testing/titan` ayrıca veritabanları, çekirdek servis mock'ları,
-süreç yöneticisi paketleri ve DI konteyneri incelemesi için daha üst düzey
-yardımcılar da dışa aktarır:
+süreç yöneticisi paketleri ve DI konteyneri incelemesi için üst düzey yardımcılar
+dışa aktarır:
 
-| Alan | Dışa Aktarılanlar |
+| Alan | Dışa aktarımlar |
 | --- | --- |
-| **Veritabanı testi** | `DatabaseTestingModule` (`forTest`, `createIsolatedModule`), `DatabaseTestingService`, `DATABASE_TESTING_SERVICE`, `createTestDatabase`, `withTestDatabase`, `createTestDatabaseConfigs`, `cleanupTestDatabaseConfigs`, `getRecommendedTestDatabase`, `isDockerAvailable` |
+| **Veritabanı testleri** | `DatabaseTestingModule` (`forTest`, `createIsolatedModule`), `DatabaseTestingService`, `DATABASE_TESTING_SERVICE`, `createTestDatabase`, `withTestDatabase`, `createTestDatabaseConfigs`, `cleanupTestDatabaseConfigs`, `getRecommendedTestDatabase`, `isDockerAvailable` |
 | **Servis mock'ları** | `createMockLogger`, `createMockConfigService`, `createMockRedisManager`, `createMockRedisClient`, `createMockSchedulerService`, `createMockEventBus` |
-| **Redis test verileri** | `createRedisTestFixture`, `cleanupRedisTestFixture`, `waitForRedis`, `createMockRedis`, `resolveTestRedisEndpoint`, `RedisPerformanceTester` |
+| **Redis fikstürleri** | `createRedisTestFixture`, `cleanupRedisTestFixture`, `waitForRedis`, `createMockRedis`, `resolveTestRedisEndpoint`, `RedisPerformanceTester` |
 | **Süreç yöneticisi** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
 | **DI düzenekleri ve doğrulamalar** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
+| **Nexus DI ve konteyner araçları** | `createNexusTestContainer`, `createNexusTestModule`, `NexusTestModule`, `NexusTestModuleBuilder`, `MockProviderDI`, `createMockProvider`, `createAutoMockProvider`, `CallCountExpectation`, `CallArgumentsExpectation`, `NeverCalledExpectation`, `SnapshotContainer`, `IsolatedContainer`, `createTestProvider`, `createTestFactoryProvider`, `createTestClassProvider`, `createTestToken`, `verifyContainerState`, `cleanupTest`, `createTestSuite`, `registerModuleProviders`, `registerProvider`, `createSimpleTestContainer`, `resolveFromModule`, `hasProvider`, `getModuleTokens`, `MockContainer` |
+
+:::note{title="`@omnitron-dev/testing/async` ile ad çakışması"}
+`@omnitron-dev/testing/titan`, Nexus'un kendi `waitFor(condition, timeout?, interval?)`
+(konumsal argümanlar alır, düz `Error` fırlatır) ve `createDeferred()`
+(`isSettled` olmadan düz `{ promise, resolve, reject }`) fonksiyonlarını yeniden
+dışa aktarır; bunlar `@omnitron-dev/testing` ve `@omnitron-dev/testing/async`
+tarafından dışa aktarılan `WaitOptions` tabanlı `waitFor` ve `DeferredPromise`
+döndüren `createDeferred` fonksiyonlarından farklıdır.
+:::
 
 Somut `DatabaseTestingModule.forTest` ve `withTestDatabase` örnekleri için
-[Entegrasyon desenleri](./integration.md#database-integration) sayfasına bakın.
+[Entegrasyon desenleri](./integration.md#database-integration) bölümüne bakın.
 
 ## Docker yardımcıları — `@omnitron-dev/testing/docker` {#docker-helpers--omnitron-devtestingdocker}
 
-Bir entegrasyon testi gerçek bir servise ihtiyaç duyduğunda veritabanı ve Redis yardımcılarını kullanın. Her fabrika fonksiyonu, atanmış portlarını ve bir `cleanup()` yöntemini içeren bir `DockerContainer` döndürür.
+Bir entegrasyon testinin gerçek bir servise ihtiyaç duyduğu durumlarda veritabanı ve Redis yardımcılarını kullanın. Her fabrika, atanmış portları ve bir `cleanup()` yöntemiyle birlikte bir `DockerContainer` döndürür.
 
 ```typescript
 import { RedisTestManager, DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
@@ -366,23 +410,25 @@ afterAll(async () => {
 });
 ```
 
-`port: 'auto'` kullanıldığında atanan loopback portunu `container.ports.get(6379)` ile okuyun. PostgreSQL ve MySQL hazırlık (readiness) yoklamaları TCP kullanır; böylece geçici bir başlatma soketi veritabanını hazır olarak işaretleyemez. Hem `port` hem de `healthcheck` belirten özel bir `waitFor` her iki koşulu da bekler.
+`port: 'auto'` kullanıldığında, atanan loopback portunu `container.ports.get(6379)` üzerinden okuyun. PostgreSQL ve MySQL hazırlık (readiness) yoklamaları TCP kullandığından geçici bir başlatma soketi veritabanını hazır olarak işaretleyemez. Hem `port` hem de `healthcheck` belirten özel bir `waitFor`, her iki koşulun da sağlanmasını bekler.
 
-Paralel testler için farklı adlar seçin. Ad çakışması, yardımcı mevcut konteynere dokunamadan başarısız olur. Temizleme işlemi, yöneticinin oluşturduğu Docker kimliğini hedefler. Testleri adıyla mevcut bir ağa bağlayabilirsiniz. Ağ kendi sahibinde kalır.
+Paralel testler için farklı adlar seçin. Bir ad çakışması, yardımcı mevcut konteynere dokunamadan hata verir. Temizleme işlemi, yöneticinin oluşturduğu Docker kimliğini hedef alır. Testleri ada göre mevcut bir ağa bağlayabilirsiniz; ağ kendi sahibinde kalır.
 
-Omnitron deposunda `pnpm test:ci`, özel bir Compose projesi başlatır, çalışma alanı test paketini çalıştırır ve bu projenin test kaynaklarını kaldırır. Başarısız bir başlatma, test paketi veya temizleme (teardown) sıfır olmayan bir çıkış kodu döndürür. Aynı ana makinede iki paket çalıştırırken kök Compose dosyasında açıklandığı gibi farklı test portları atayın.
+Omnitron deposunda `pnpm test:ci`, özel bir Compose projesi başlatır, çalışma alanı test paketini çalıştırır ve bu projenin test kaynaklarını kaldırır. Başarısız bir başlatma, test paketi veya sonlandırma (teardown) işlemi sıfırdan farklı bir çıkış durumu döndürür. Aynı ana makinede iki test paketi çalıştırırken kök Compose dosyasında açıklandığı şekilde farklı test portları atayın.
 
 `RedisTestManager` ayrıca çok düğümlü topolojiler de oluşturur —
-`createRedisCluster()` ve `createRedisSentinel()` — ve
-`DockerTestManager`, diğer ikisinin kullandığı alt düzey sürücüdür.
+`createRedisCluster()`, `createRedisSentinel()` ve yaşam döngüsü yönetimli yardımcılar
+`withRedis`, `withRedisCluster`, `withRedisSentinel` —
+`DatabaseTestManager` ise ek olarak `createMySQLContainer`,
+`createMariaDBContainer`, `withPostgres` ve `withMySQL` sağlar;
+`DockerTestManager` (`withContainer` vb.) ise paylaştıkları alt düzey sürücüdür.
 
-Konteyner komutları için, boş dizeler dahil düz argümanları korumak üzere
-bir dizi (array) geçin: `command: ['redis-server', '--save', '']`. Tek bir
-dize (string) bilinçli olarak `sh -c` üzerinden çalıştırılır; bu biçime asla
-güvenilmeyen değerleri yerleştirmeyin. Docker başlatmaları asenkron çalışır;
-böylece bir düğüm diğer bir düğümün hazırlık denetimlerini engelleyemez. Küme
-oluşturma başarısız olursa yardımcı denenen her oluşturma işlemini bekler,
-dönen tüm düğümleri temizler ve kendi ağını kaldırır. Başlatma ve temizleme
+Konteyner komutları için boş dizeler dahil düz (literal) argümanları korumak amacıyla bir
+dizi geçirin: `command: ['redis-server', '--save', '']`. Tek bir dize bilinçli olarak
+`sh -c` üzerinden çalıştırılır; bu biçime asla güvenilmeyen değerler yerleştirmeyin. Docker
+başlatmaları eşzamansız çalışır, böylece bir düğüm başka bir düğümün hazırlık kontrollerini
+engelleyemez. Küme oluşturma başarısız olursa yardımcı, başlatılmaya çalışılan her oluşturma
+işlemini bekler, dönen tüm düğümleri temizler ve kendi ağını kaldırır. Başlatma ve temizleme
 hataları birlikte görünür kalır.
 
 ## Performans yardımcıları — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
@@ -399,15 +445,17 @@ expect(timer.measure('parse', 'start', 'end')).toBeLessThan(50);
 // Repeated runs: timer.getAverage('parse'), timer.getPercentile('parse', 95)
 ```
 
-Burada yararlı olan yaklaşım, tekrarlanan çalıştırmalar üzerindeki bir yüzdelik
-dilimdir (percentile): sabit bir milisaniye sınırıyla karşılaştırılan tek bir
-duvar saati (wall-clock) ölçümü, kod kadar makineyi de ölçer.
+Burada faydalı olan ölçüm şekli tekrarlanan çalıştırmalar üzerindeki yüzdelik dilimdir:
+sabit bir milisaniye sınırıyla karşılaştırılan tek bir gerçek zamanlı (wall-clock) ölçüm,
+kod kadar makineyi de ölçer. `MemoryLeakDetector` (`measure()`,
+`hasLeak(threshold?)`, `getTrend()`, `reset()`), yinelemeler boyunca yığın (heap) büyümesini
+izler (doğru okumalar için Node'u `--expose-gc` ile çalıştırın).
 
-## Ortam değişkeni yardımcıları — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
+## Ortam (env) yardımcıları — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
 
-Test yığını için paylaşılan uç noktalar. Bir test çalıştırmasının geliştiricinin
-kendi Redis veya Postgres örneğine erişememesi için portlar bilinçli olarak
-varsayılanlardan farklı tutulmuştur:
+Test yığını için paylaşılan uç noktalar. Bir test çalıştırmasının geliştiricinin kendi
+Redis veya Postgres örneğine erişememesi için portlar bilinçli olarak varsayılanlardan
+farklıdır:
 
 ```typescript
 import {
@@ -421,27 +469,27 @@ const url = testRedisUrl(5);            // …:16379/5
 const dbUrl = testPostgresUrl('other'); // …:15432/other
 ```
 
-Her değer ilgili ortam değişkeni (`TEST_REDIS_HOST`, `TEST_REDIS_PORT`,
-`TEST_POSTGRES_*`) üzerinden geçersiz kılınabilir.
+Her değer eşleşen ortam değişkeni aracılığıyla geçersiz kılınabilir
+(`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_HOST`,
+`TEST_POSTGRES_PORT`, `TEST_POSTGRES_USER`, `TEST_POSTGRES_PASSWORD`,
+`TEST_POSTGRES_DB` — her biri `@omnitron-dev/testing/env` içinden
+sabit olarak da dışa aktarılır).
 
-Veritabanı testlerinde sabit bir portu tekrarlamak yerine paylaşılan
-`TEST_POSTGRES_URL` değişkenini kullanın. Açıkça belirtilen bir
-`TEST_POSTGRES_URL` önceliklidir; mevcut `TEST_DATABASE_URL` CI değişkeni
-paylaşılan çözümleyici tarafından kabul edilmeye devam eder.
+Veritabanı testlerinde sabit bir portu tekrarlamak yerine paylaşılan `TEST_POSTGRES_URL`
+değerini kullanın. Açıkça tanımlanmış bir `TEST_POSTGRES_URL` önceliklidir; mevcut
+`TEST_DATABASE_URL` CI değişkeni de paylaşılan çözümleyici tarafından kabul edilmeye devam eder.
 `testPostgresUrl(name)` yalnızca veritabanı adını değiştirir; seçili sunucuyu,
-kimlik bilgilerini ve sorgu seçeneklerini korur. Omnitron'un PostgreSQL
-entegrasyon yoklamaları, söz konusu test servisi kullanılamadığında CI'ı
-başarısız kılar. Yerel çalıştırmalar ise etkilenen paketleri atlandı olarak
-raporlar ve test altyapısının nasıl başlatılacağını açıklar.
+kimlik bilgilerini ve sorgu seçeneklerini korur. Omnitron'un PostgreSQL entegrasyon yoklamaları,
+bu test servisi erişilemez olduğunda CI'ı başarısız sayar. Yerel çalıştırmalar etkilenen
+test paketlerini atlanmış olarak raporlar ve test altyapısının nasıl başlatılacağını açıklar.
 
-Çalışma alanı testleri Turbo'nun katı ortam modunu kullanır. Bildirilen
-`TEST_*`, `OMNITRON_TEST_*`, `OMNITRON_HOME` ve `USE_MOCK_REDIS` ayarları
-test süreçlerine ulaşır ve önbellek anahtarlarını etkiler. Docker bağlantı
-ayarları ve geçici dizinler açıkça aktarılır. Dolayısıyla özel bir test portu,
-hem doğrudan paket testinde hem de tam çalışma alanı komutunda aynı uç noktayı
-seçer.
+Çalışma alanı testleri Turbo'nun katı ortam modunu kullanır. Bildirilen `TEST_*`,
+`OMNITRON_TEST_*`, `OMNITRON_HOME` ve `USE_MOCK_REDIS` ayarları test süreçlerine ulaşır
+ve önbellek anahtarlarını etkiler. Docker bağlantı ayarları ve geçici dizinler
+açıkça aktarılır. Bu nedenle özel bir test portu, hem doğrudan paket testinde hem de
+tam çalışma alanı komutunda aynı uç noktayı seçer.
 
-## Vitest yapılandırma temeli {#vitest-configuration-baseline}
+## Temel Vitest yapılandırması {#vitest-configuration-baseline}
 
 ```typescript
 // vitest.config.ts
@@ -462,23 +510,21 @@ export default defineConfig({
 });
 ```
 
-> **`loadRuntimeAdapter()` için not:** Node çalışma zamanı adaptörü
+> **`loadRuntimeAdapter()` için not:** Node çalışma zamanı bağdaştırıcısı
 > `global.describe`, `global.test`, `global.it`, `global.expect` ve
-> `global.vi` değerlerini okur. `loadRuntimeAdapter()` çağrısı yapan
-> paketler Vitest yapılandırmalarında `globals: true` seçeneğini
-> etkinleştirmelidir (veya yalnızca Node paketlerinde açık Vitest içe
-> aktarmaları kullanmalıdır).
+> `global.vi` değerlerini okur. `loadRuntimeAdapter()` çağıran test paketleri
+> Vitest yapılandırmalarında `globals: true` seçeneğini etkinleştirmelidir (veya yalnızca
+> Node paketlerinde açık Vitest içe aktarımları kullanmalıdır).
 
-Testler global tanımları etkinleştirdiğinde, TypeScript yapılandırmalarında
-`"types": ["node", "vitest/globals"]` bildiriminde bulunun. Paket çözümlemesi
-hem hoisted hem de izole bağımlılık düzenlerini destekler; açık bir
-`node_modules/vitest/globals.d.ts` dahil etme ifadesi tek bir düzeni varsayar.
-Omnitron bu seçenekleri `tsconfig.vitest.json` üzerinden paylaşır. Artımlı
-denetimlerin farklı bir dosya kümesinden gelen tanılamaları (diagnostics)
-yeniden kullanamaması için test `tsBuildInfoFile` dosyasını derleme
-önbelleğinden ayrı tutun.
+Testler globalleri etkinleştirdiğinde TypeScript yapılandırmalarında
+`"types": ["node", "vitest/globals"]` bildirimini ekleyin. Paket çözümleme hem
+hoisted hem de yalıtılmış bağımlılık yerleşimlerini destekler; açık bir
+`node_modules/vitest/globals.d.ts` eklemesi tek bir yerleşim varsayar. Omnitron bu
+seçenekleri `tsconfig.vitest.json` üzerinden paylaşır. Artımlı kontrollerin farklı bir
+dosya kümesinden gelen tanıları yeniden kullanamaması için test `tsBuildInfoFile`
+dosyasını derleme önbelleğinden ayrı tutun.
 
-## Çapraz çalışma zamanı testleri — Node + Bun + Deno {#cross-runtime-tests--node--bun--deno}
+## Çalışma zamanları arası testler — Node + Bun + Deno {#cross-runtime-tests--node--bun--deno}
 
 ```typescript
 // test/cross.test.ts (same file)
@@ -491,7 +537,7 @@ t.test('runs everywhere', () => {
 });
 ```
 
-Şu komutlarla çalıştırın:
+Şununla çalıştırın:
 
 ```bash
 vitest run test/cross.test.ts            # Node
@@ -499,27 +545,39 @@ bun test test/cross.test.ts              # Bun
 deno test test/cross.test.ts             # Deno
 ```
 
-Aynı kaynak kod, üç çalışma zamanı, birebir aynı doğrulamalar.
+Aynı kaynak kod, üç çalışma zamanı, özdeş doğrulamalar.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Birden fazla modüle dokunan her test için `createTestModule` (veya `TestApplication`) kullanın** — gerçek DI bağlantısını kurar ve `cleanup()` aracılığıyla temiz bir şekilde sonlandırır.
-- **Geçersiz kılma (override) işlemini ortada değil, sınırlarda yapın.** Dahili bir servisi değil, e-posta göndericisi (mailer) gibi harici bir sınırı geçersiz kılın.
-- **Doğru veritabanı yardımcısını seçin:** Hızlı SQLite testleri için `createTestDatabase({ forceSqlite: true })` veya `withTestDatabase`; davranış gerçek Postgres semantiğine (RLS, danışma kilitleri (advisory locks), jsonb) bağlı olduğunda ise `TEST_POSTGRES_URL` üzerinde `DatabaseTestingModule.forTest` veya `DatabaseTestManager.createPostgresContainer` kullanın.
-- **Olay (event) doğrulamaları için `waitForEvents` / `createEventSpy`** kullanın; `setTimeout` kullanımından kaçının.
-- **`try/catch + expect.fail` yerine `assertRejects` (`@omnitron-dev/testing/helpers`) veya `assertThrows` (`@omnitron-dev/testing/titan`) kullanın** — daha okunabilirdir ve daha fazla bilgi yakalar.
+- Birden fazla modüle dokunan her test için **`createTestModule` (veya `TestApplication`) kullanın** —
+  gerçek DI bağlantısını kurar ve `cleanup()` ile temiz bir şekilde sonlandırır.
+- Ortada değil, **sınırlarda geçersiz kılın**. Posta göndericiyi
+  (dış sınır) geçersiz kılın, dahili bir servisi geçersiz kılmayın.
+- **Doğru veritabanı yardımcısını seçin:** Hızlı SQLite testleri için
+  `createTestDatabase({ forceSqlite: true })` veya `withTestDatabase`;
+  davranış gerçek Postgres semantiğine (RLS, danışma kilitleri, jsonb) bağlı olduğunda
+  ise `TEST_POSTGRES_URL` veya `DatabaseTestManager.createPostgresContainer` ile
+  `DatabaseTestingModule.forTest` kullanın.
+- Olay doğrulamaları için **`waitForEvents` / `createEventSpy`** kullanın; `setTimeout` kullanımından kaçının.
+- `try/catch + expect.fail` yerine **`assertRejects` (`@omnitron-dev/testing/helpers`) veya
+  `assertThrows` (`@omnitron-dev/testing/titan`) kullanın** —
+  daha okunabilir ve daha fazla bilgi yakalar.
 
 ## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **Promise'lerin çözülmesi için uyutma (sleep) kullanmak.** Bunun yerine `flushPromises`, `waitFor` veya `waitForCondition` kullanın.
-- **Düzgün sıfırlama yapmadan testler arasında paylaşılan `Application` kullanmak.** Değiştirilmiş DI durumu sızar.
-- **Birim testlerinde gerçek ağ kullanmak.** Mock'ları kullanın; gerçek ağı entegrasyon / E2E testlerine ayırın.
-- **Çalışma sırasına bağımlı testler yazmak.** Vitest testleri paralel çalıştırır; sıraya bağımlı bir test gelecekte kararsız (flaky) hale gelir.
+- **Promise'lerin çözümlenmesi için bekletme (sleep) yapmak.** `flushPromises`, `waitFor` veya
+  `waitForCondition` kullanın.
+- Düzgün sıfırlama olmadan **testler arasında paylaşılan `Application`**.
+  Değiştirilen DI durumu sızar.
+- **Birim testlerinde gerçek ağ kullanımı.** Sahte nesneler (mock) kullanın; gerçek ağı
+  entegrasyon / E2E testlerine ayırın.
+- **Sıraya bağımlı testler.** Vitest paralel çalıştırır;
+  sıraya bağımlı bir test gelecekteki kararsız (flaky) bir testtir.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Test genel bakışı](./index.md) — test piramidi ve neyin ne zaman kullanılacağı
+- [Testlere genel bakış](./index.md) — test piramidi ve neyin ne zaman kullanılacağı
 - [Entegrasyon kalıpları](./integration.md) — `createTestModule` ve veritabanı tarifleri
-- [Çapraz çalışma zamanı testleri](./cross-runtime.md) — Node + Bun + Deno
-- [React bileşen testleri](./react.md) — `TestNetronProvider` kalıpları
+- [Çalışma zamanları arası test](./cross-runtime.md) — Node + Bun + Deno
+- [React bileşen testi](./react.md) — `TestNetronProvider` kalıpları
 - [common — promise yardımcıları](../utilities/common.md#promise-helpers) — `testing` paketinin üzerine inşa edildiği yapı taşları

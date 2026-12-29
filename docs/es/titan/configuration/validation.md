@@ -3,17 +3,15 @@ sidebar_position: 3
 id: "es/titan/configuration/validation"
 slug: "/es/docs/titan/configuration/validation"
 title: "Validación de configuración"
-description: "Configuración verificada por esquema: falla en el arranque, no a las 3 de la mañana."
+description: "Configuración validada por esquema: falla en el arranque, no a las 3 AM."
 locale: "es"
 canonicalId: "titan/configuration/validation"
-canonicalSha256: "aa5b9356a2622c13"
+canonicalSha256: "f3e5405c5cfb8e15"
 ---
 
 # Validación de configuración {#configuration-validation}
 
-Un esquema tipado para tu configuración es la mejora de fiabilidad más
-económica que puedes adoptar. Una configuración errónea se convierte en un
-fallo al iniciar en lugar de un colapso en tiempo de ejecución horas después.
+Un esquema tipado para tu configuración es la mejora de fiabilidad más económica que puedes adoptar. Una configuración incorrecta se convierte en un fallo al inicio en lugar de una caída en tiempo de ejecución horas después.
 
 ## Definir un esquema {#defining-a-schema}
 
@@ -42,24 +40,14 @@ export const AppConfigSchema = z.object({
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 ```
 
-:::warning{title=".default({}) en un objeto anidado descarta los valores predeterminados internos"}
+:::warning{title=".default({}) en un objeto anidado omite los valores predeterminados internos"}
 
-En zod 4, `.default(v)` es un valor predeterminado de **salida**: cuando la
-clave está ausente, `v` se devuelve tal cual, sin ser analizado. Por lo tanto,
-`z.object({ tier: …default('memory') }).default({})` produce `{}`: los valores
-predeterminados internos nunca se ejecutan y `config.cache.tier` es `undefined`,
-mientras que el esquema se lee como si no pudiera serlo. TypeScript lo rechaza
-(el valor predeterminado debe satisfacer el tipo de salida), lo cual conviene no
-omitir mediante una conversión de tipo.
+En Zod 4, `.default(v)` es un valor predeterminado de **salida**: cuando la clave está ausente, `v` se devuelve tal cual, sin analizarse. Por eso, `z.object({ tier: …default('memory') }).default({})` produce `{}`: los valores predeterminados internos nunca se ejecutan y `config.cache.tier` queda en `undefined`, aunque el esquema aparente que no puede serlo. TypeScript lo rechaza (el valor predeterminado debe satisfacer el tipo de salida), y conviene no eludirlo mediante una conversión de tipos.
 
-`.prefault({})` es el valor predeterminado de **entrada**: el valor se analiza,
-por lo que los valores predeterminados internos se aplican y obtienes
-`{ tier: 'memory', ttlMs: 60000 }`. Escribir el objeto completo — `.default({ tier: 'memory', ttlMs: 60_000 })` — también funciona, a costa de declarar cada valor predeterminado dos veces.
+`.prefault({})` es el valor predeterminado de **entrada**: el valor se analiza, por lo que se aplican los valores predeterminados internos y obtienes `{ tier: 'memory', ttlMs: 60000 }`. Escribir el objeto completo —`.default({ tier: 'memory', ttlMs: 60_000 })`— también funciona, a costa de declarar cada valor predeterminado dos veces.
 :::
 
-Conéctalo. **`validateOnStartup` es obligatorio**: no tiene valor
-predeterminado, por lo que un esquema por sí solo no es analizado por nada y una
-configuración no válida se carga en silencio:
+Conéctalo. **`validateOnStartup` es obligatorio** —no tiene valor predeterminado, por lo que un esquema por sí solo no es analizado por nada y una configuración inválida se carga en silencio:
 
 ```typescript
 ConfigModule.forRoot({
@@ -71,17 +59,12 @@ ConfigModule.forRoot({
 
 ## Qué ocurre en el arranque {#what-happens-at-boot}
 
-1. Las fuentes se cargan y se fusionan en un objeto de configuración candidato.
-2. El candidato se analiza contra el esquema.
-3. Si tiene éxito: el resultado tipado se congela y se expone mediante
-   `ConfigService`.
-4. Si falla: `ConfigService.initialize()` lanza
-   `Errors.badRequest('Configuration validation failed', { errors })`,
-   que se manifiesta como un `TitanError` con código `BAD_REQUEST`. No existe
-   una clase `ConfigValidationError`.
+1. Las fuentes se cargan y se combinan en un objeto de configuración candidato.
+2. Cuando tanto `validateOnStartup: true` como `schema` están establecidos, `ConfigService.onInit()` valida la configuración combinada frente al esquema (nota: `ConfigValidatorService` ejecuta `schema.parse(config)` para comprobar la validez y descarta la copia analizada —**no** congela `this.config` y **no** vuelve a escribir los valores de `.default()` / `.prefault({})` de Zod en el almacén sin procesar de `ConfigService`).
+3. En caso de éxito: la configuración cargada se expone a través de `ConfigService` (usa `config.getTyped(AppConfigSchema)` o `ConfigModule.forFeature(name, schema)` para obtener el objeto analizado por Zod con los valores predeterminados del esquema aplicados).
+4. En caso de fallo: `ConfigService.onInit()` lanza `Errors.badRequest('Configuration validation failed', { errors })`, que aparece como un `TitanError` con código `BAD_REQUEST`. No existe una clase `ConfigValidationError`.
 
-Cada campo no válido se incluye en `details.errors`, una entrada por cada
-incidencia de Zod:
+Cada campo inválido se incluye en `details.errors`, con una entrada por cada problema de Zod:
 
 ```typescript
 try {
@@ -102,18 +85,13 @@ try {
 ]
 ```
 
-`path` es la ruta de la incidencia de Zod unida con `.`, por lo que un campo
-anidado se lee como `database.url`. Usa esto para fallar rápido en CI: una
-configuración que no valida en local tampoco validará en producción.
+`path` es la ruta del problema de Zod unida con `.`, de modo que un campo anidado se lee como `database.url`. Úsalo para fallar rápido en CI: una configuración que no valida en local tampoco validará en producción.
 
-Esto solo se ejecuta cuando tanto `validateOnStartup` como `schema` están
-establecidos, como se muestra arriba.
+Esto solo se ejecuta cuando tanto `validateOnStartup` como `schema` están establecidos, como se mostró arriba.
 
 ## Valores predeterminados {#defaults}
 
-Los valores predeterminados a nivel de esquema (`z.number().default(60_000)`) se
-aplican cuando ninguna fuente proporciona el valor. Este es el lugar adecuado
-para un «valor predeterminado razonable para desarrollo»:
+Los valores predeterminados a nivel de esquema (`z.number().default(60_000)`) se aplican al leer mediante `config.getTyped(schema, path?)` o `ConfigModule.forFeature(name, schema)` (la validación al inicio por sí sola no vuelve a escribir los valores predeterminados de Zod en las consultas directas `config.get(...)`: pasa un argumento de respaldo a `config.get(path, fallback)` o usa `ConfigModule.forRoot({ defaults })` para consultas directas). Este es el lugar adecuado para un «valor predeterminado razonable para desarrollo»:
 
 ```typescript
 cache: z.object({
@@ -121,38 +99,28 @@ cache: z.object({
 })
 ```
 
-No pongas aquí valores predeterminados de producción; deben provenir de
-`production.yaml` para que sean explícitos.
+No pongas aquí valores predeterminados de producción; deben provenir de `production.yaml` para que sean explícitos.
 
 ## Coerción {#coercion}
 
-`@omnitron-dev/titan/validation` expone Zod con la coerción habilitada para
-fuentes de variables de entorno. Un campo `z.number()` puede leer su valor
-desde la cadena `"3000"` y convertirlo. Lo mismo aplica para booleanos y
-fechas.
-
-Para un análisis más estricto (la fuente debe proporcionar el tipo correcto),
-usa `z.number().strict()`, etc.
+`@omnitron-dev/titan/validation` reexporta el Zod estándar (`export { z } from 'zod'`) sin un envoltorio de coerción personalizado. En su lugar, `ConfigLoaderService.parseEnvValue()` preanaliza las cadenas de variables de entorno en booleanos (`true` / `false`), enteros/flotantes, `null` y arreglos/objetos JSON, de modo que un campo `z.number()` o `z.boolean()` recibe el tipo primitivo analizado desde una fuente `env`. Las fechas **no** se analizan automáticamente mediante `parseEnvValue()` (permanecen como cadenas a menos que tu esquema use `z.coerce.date()`).
 
 ## Validación por sección {#per-section-validation}
 
-Puedes validar solo una parte de la configuración sin cargar todo el esquema:
+Puedes validar solo una porción de la configuración sin cargar todo el esquema:
 
 ```typescript
 const cacheConfig = this.config.getTyped<CacheConfig>(CacheConfigSchema, 'cache');
 //      ^? CacheConfig (z.infer<typeof CacheConfigSchema>)
 ```
 
-`getTyped<T>(schema, path?)` analiza el valor en `path` (o toda la
-configuración cuando se omite `path`) y lanza una excepción si no coincide.
+`getTyped<T>(schema, path?)` analiza el valor en `path` (o toda la configuración cuando se omite `path`) y lanza una excepción si no coincide.
 
-Útil en módulos dinámicos cuyas opciones son un subárbol de la configuración
-global.
+Resulta útil en módulos dinámicos cuyas opciones son un subárbol de la configuración global.
 
 ## Tipos con marca para mayor seguridad {#branded-types-for-safety}
 
-Para valores que nunca deberían convertirse entre sí por accidente (p. ej., URL
-frente a cadenas simples), usa `.brand` de Zod:
+Para valores que nunca deberían convertirse entre sí por accidente (por ejemplo, URL frente a cadenas simples), usa `.brand` de Zod:
 
 ```typescript
 const DatabaseUrl = z.string().url().brand<'DatabaseUrl'>();
@@ -163,19 +131,10 @@ const Schema = z.object({
 });
 ```
 
-`DatabaseUrl` y `string` ahora son tipos distintos; no puedes pasar una cadena
-simple donde se espera un `DatabaseUrl`. Detecta errores del tipo «olvidé leer
-la clave de configuración correcta» a nivel de tipos.
+`DatabaseUrl` y `string` son ahora tipos distintos; no puedes pasar una cadena simple donde se espera un `DatabaseUrl`. Detecta errores del tipo «olvidé leer la clave de configuración correcta» a nivel de tipos.
 
 ## Antipatrones {#anti-patterns}
 
-- **`z.unknown()` por todas partes.** Anula el propósito. Usa tipos
-  específicos; si un valor puede tener una de varias formas, usa una unión.
-- **Validar en código en lugar de en el esquema.** Una comprobación en tiempo de
-  ejecución en `onInit` está bien para invariantes derivadas del estado (el
-  esquema de la base de datos coincide con mi código), pero no para la forma de
-  la configuración; para eso está el esquema.
-- **Opcional frente a valor predeterminado para valores de producción.** Usa
-  valores predeterminados para comodidades de desarrollo. Los valores de
-  producción deben ser obligatorios para que la falta de uno haga fallar el
-  arranque.
+- **`z.unknown()` en todas partes.** Anula el propósito. Usa tipos específicos; si un valor puede tener una de varias formas, usa una unión.
+- **Validar en código en lugar de en el esquema.** Una comprobación en tiempo de ejecución en `onInit` está bien para invariantes derivadas del estado (que el esquema de la base de datos coincida con mi código), pero no para la forma de la configuración; para eso está el esquema.
+- **Opcional frente a predeterminado para valores de producción.** Usa valores predeterminados para comodidades de desarrollo. Los valores de producción deben ser obligatorios para que la ausencia de uno haga fallar el arranque.

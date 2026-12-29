@@ -3,19 +3,19 @@ sidebar_position: 2
 id: "de/titan/configuration/sources"
 slug: "/de/docs/titan/configuration/sources"
 title: "Konfigurationsquellen"
-description: "Dateien, Umgebungsvariablen, argv, Objekte, Remote — alle Möglichkeiten, Konfigurationen einzulesen."
+description: "Dateien, Umgebungsvariablen, argv, Objekte, Remote – alle Möglichkeiten, Konfiguration einzulesen."
 locale: "de"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
 # Konfigurationsquellen {#configuration-sources}
 
-Eine Quelle erzeugt ein partielles Konfigurationsobjekt. Mehrere Quellen
-werden zusammengeführt; die Vereinigung ist das, was Ihre Anwendung sieht.
+Eine Quelle erzeugt ein partielles Konfigurationsobjekt. Mehrere Quellen werden zusammengeführt;
+Ihre Anwendung sieht die Vereinigung daraus.
 
-Die untenstehenden Formen entsprechen der tatsächlichen `ConfigSource`-Union
-aus `@omnitron-dev/titan/module/config`:
+Die nachfolgenden Strukturen entsprechen der tatsächlichen `ConfigSource`-Union aus
+`@omnitron-dev/titan/module/config`:
 
 ```typescript
 type ConfigSource =
@@ -28,7 +28,7 @@ type ConfigSource =
 
 ## Fünf integrierte Quelltypen {#five-built-in-source-types}
 
-### Datei — JSON / YAML / TOML / INI / .env {#file--json--yaml--toml--ini--env}
+### Datei – JSON / YAML / TOML / INI / .env {#file--json--yaml--toml--ini--env}
 
 ```typescript
 {
@@ -41,38 +41,33 @@ type ConfigSource =
 }
 ```
 
-Liest beim Start eine Datei ein. Das Format wird anhand der Dateiendung
-automatisch erkannt, sofern `format` nicht angegeben ist.
+Liest beim Start eine Datei ein. Das Format wird automatisch anhand der Dateiendung erkannt, sofern
+`format` nicht angegeben ist.
 
-> Der Typ `format` akzeptiert `'toml' | 'ini'`, aber der aktuelle
-> `ConfigLoaderService` parst nur `json`, `yaml`, `env` und
-> `properties` — die Angabe von `toml`/`ini` löst beim Laden einen Fehler
-> aus. Verwenden Sie eines der unterstützten Formate, bis die Unterstützung
-> im Loader verfügbar ist.
+> Der Typ `format` akzeptiert zwar `'toml' | 'ini'`, der aktuelle
+> `ConfigLoaderService` parst jedoch nur `json`, `yaml`, `env` und
+> `properties` – die Übergabe von `toml`/`ini` wirft zur Ladezeit einen Fehler. Verwenden Sie eines
+> der unterstützten Formate, bis der Loader diese unterstützt.
 
 #### Was `optional` verzeiht {#what-optional-forgives}
 
-`optional: true` bedeutet, dass die Datei FEHLEN darf. Es bedeutet nicht, dass
-die Datei FEHLERHAFT sein darf.
+`optional: true` bedeutet, dass die Datei FEHLEN darf. Es bedeutet nicht, dass die Datei
+FEHLERHAFT sein darf.
 
-Ein fehlender Pfad gibt `{}` zurück und der Startvorgang läuft weiter, genau
-dafür ist die Option gedacht — etwa eine von Git ignorierte `config/local.yaml`,
-die auf den meisten Maschinen nicht existiert. Eine Datei hingegen, die
-EXISTIERT und nicht verwendet werden kann — nicht parsbarer Inhalt, ein nicht
-unterstütztes `format`, ein nicht lesbarer Pfad — wirft einen Fehler, ob
-`optional` gesetzt ist oder nicht.
+Ein fehlender Pfad liefert `{}` zurück und der Startvorgang läuft weiter, was genau der Zweck dieser
+Option ist – etwa eine von Git ignorierte `config/local.yaml`, die auf den meisten Systemen nicht existiert. Eine
+Datei hingegen, die EXISTIERT, aber nicht verwendet werden kann – nicht parsbarer Inhalt, ein nicht unterstütztes
+`format` oder ein nicht lesbarer Pfad –, wirft unabhängig von `optional` einen Fehler.
 
-Die Grenze wird genau dort gezogen, wo der Loader sie bereits zieht: bei der
-Existenzprüfung. Früher wurde ein Tippfehler in einer optionalen YAML-Datei
-genauso bereitwillig übersprungen wie eine fehlende Datei, sodass die Anwendung
-mit Standardwerten startete, ohne irgendeinen Hinweis darauf zu geben, dass
-die einzulesende Datei ignoriert worden war. Das ist genau der Fehler, den sich
-`optional` am wenigsten leisten kann, weil die Person, die die Datei erstellt
-hat, davon ausgeht, dass sie aktiv ist.
+Die Grenze wird dort gezogen, wo der Loader sie ohnehin zieht: bei der Existenzprüfung. Ein
+Tippfehler in einer optionalen YAML-Datei wurde früher genauso bereitwillig übersprungen wie eine fehlende Datei,
+sodass die Anwendung mit Standardwerten startete, ohne irgendeinen Hinweis darauf, dass die zu lesende Datei
+ignoriert wurde. Genau diesen Fehler darf sich `optional` am wenigsten leisten,
+weil die Person, die die Datei erstellt hat, davon ausgeht, dass sie wirksam ist.
 
-Die beiden Fälle werden im Code unterschieden — der Loader markiert den Fehler
-mit `malformed` — und nicht durch Abgleich des Meldungstextes, sodass sich
-dieses Verhalten auch bei geänderten Formulierungen nicht ändert.
+Beide Fälle werden im Code unterschieden – der Loader kennzeichnet den Fehler als `malformed`
+– und nicht über den Abgleich eines Meldungstexts, sodass sich dieses Verhalten auch bei geänderter
+Formulierung nicht ändert.
 
 ### Umgebungsvariablen {#environment-variables}
 
@@ -85,8 +80,8 @@ dieses Verhalten auch bei geänderten Formulierungen nicht ändert.
 }
 ```
 
-Umgebungsvariablen, die zu `prefix` passen, werden zu Konfigurationsschlüsseln.
-`APP_DATABASE__URL` wird bei `separator: '__'` zu `database.url`.
+Umgebungsvariablen, die dem `prefix` entsprechen, werden zu Konfigurationsschlüsseln. `APP_DATABASE__URL`
+wird bei `separator: '__'` zu `database.url`.
 
 ### Argv {#argv}
 
@@ -108,8 +103,8 @@ Liest Kommandozeilen-Flags ein.
 }
 ```
 
-Beachten Sie `data` (nicht `value`). Ein literales Objekt; nützlich für
-Standardwerte, die keine eigene Datei rechtfertigen.
+Beachten Sie `data` (nicht `value`). Ein direkt angegebenes Objekt; nützlich für Standardwerte,
+die keine eigene Datei rechtfertigen.
 
 ### Remote-HTTP {#remote-http}
 
@@ -123,11 +118,12 @@ Standardwerte, die keine eigene Datei rechtfertigen.
 }
 ```
 
-Ruft die Konfiguration über eine URL ab. Ein periodisches erneutes Abrufen ist
-implementierungsabhängig; prüfen Sie den Quellcode von `ConfigLoaderService`
-auf das aktuelle Verhalten.
+Ruft die Konfiguration einmal pro `load()` / `reload()` ab (es findet **kein** periodisches Polling
+statt). `ConfigLoaderService.loadRemote()` verwendet standardmäßig `timeout: 5_000`
+ms und `retry: 3` Versuche mit 200 ms–2 s exponentiellem Backoff + Jitter bei
+`5xx`, `408`, `429`, `AbortError` sowie vorübergehenden Netzwerkfehlern.
 
-## Quellreihenfolge {#source-ordering}
+## Reihenfolge der Quellen {#source-ordering}
 
 ```mermaid
 flowchart LR
@@ -136,12 +132,12 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
-Quellen werden in der angegebenen Reihenfolge zusammengeführt (Deep Merge —
-spätere Quellen überschreiben frühere pro Blatt-Schlüssel):
+Quellen werden in der angegebenen Reihenfolge zusammengeführt (Deep Merge – spätere Einträge überschreiben frühere je
+Blattschlüssel):
 
 ```typescript
 sources: [
@@ -151,10 +147,10 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-Sie können auch eine explizite `priority` auf dem Basis-Interface `IConfigSource`
-zuweisen, wenn die natürliche Reihenfolge unpraktisch ist.
+Sie können auf der Basis-Schnittstelle `IConfigSource` auch explizit `priority` zuweisen,
+wenn die natürliche Reihenfolge unpraktisch ist.
 
-## Konventioneller Quellaufbau {#conventional-source-layout}
+## Konventioneller Aufbau der Quellen {#conventional-source-layout}
 
 Ein gängiges Muster:
 
@@ -169,30 +165,28 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — in Git eingecheckt, sinnvolle Standardwerte.
-- `local.yaml` — von Git ignoriert, lokale Überschreibungen für Entwickler.
-- `APP_*`-Umgebungsvariablen — Produktions-Secrets, dynamische
-  Infrastrukturparameter.
+- `default.yaml` – in Git eingecheckt, sinnvolle Standardwerte.
+- `local.yaml` – von Git ignoriert, lokale Überschreibungen für die Entwicklung.
+- `APP_*`-Umgebungsvariablen – Produktions-Secrets, dynamische Infrastrukturparameter.
 
-Umgebungsspezifische Dateien (`production.yaml` usw.) können geladen werden,
-indem eine zusätzliche Quelle hinzugefügt wird, deren `path` beim Start
-anhand der Umgebungserkennung Ihrer Anwendung berechnet wird.
+Umgebungsspezifische Dateien (`production.yaml` usw.) lassen sich laden,
+indem Sie eine zusätzliche Quelle hinzufügen, deren `path` beim Start anhand der
+Umgebungserkennung Ihrer Anwendung berechnet wird.
 
 ## Benutzerdefinierte Quellen {#custom-sources}
 
-Stellen Sie Ihren eigenen Loader bereit, indem Sie `ConfigLoaderService`
-erweitern oder `IConfigSource` zusammen mit einem Registrierungs-Shim
-implementieren. Das Quell-Interface und der Loader befinden sich in
-`@omnitron-dev/titan/module/config/config-loader.service.ts`.
+Stellen Sie einen eigenen Loader bereit, indem Sie `ConfigLoaderService` erweitern oder
+`IConfigSource` samt Registrierungs-Shim implementieren. Beides wird aus
+`@omnitron-dev/titan/module/config` exportiert.
 
 ## Anti-Patterns {#anti-patterns}
 
 - **Secrets in Dateien, die in Git eingecheckt werden.** `config/default.yaml`
-  sollte keine Produktions-Secrets enthalten. Verwenden Sie Umgebungsvariablen
-  oder einen Secret Manager.
-- **Dynamische Konfigurationspfade aus Benutzereingaben.** Eine
-  Config-Injection-Schwachstelle. Verwenden Sie ausschließlich statische Pfade
-  oder Werte aus vertrauenswürdigen Quellen.
-- **Große monolithische Konfiguration.** Eine 500 Zeilen lange `default.yaml`
-  ist schwer nachvollziehbar. Teilen Sie sie in domänenspezifische Dateien auf
-  und laden Sie diese einzeln.
+  sollte keine Produktions-Secrets enthalten. Verwenden Sie Umgebungsvariablen oder einen
+  Secret-Manager.
+- **Dynamische Konfigurationspfade aus Benutzereingaben.** Dies stellt eine
+  Config-Injection-Schwachstelle dar. Verwenden Sie ausschließlich statische Pfade oder Werte aus
+  vertrauenswürdigen Quellen.
+- **Große monolithische Konfiguration.** Eine 500-zeilige `default.yaml` ist schwer
+  nachvollziehbar. Teilen Sie die Konfiguration in domänenspezifische Dateien auf und laden Sie diese
+  einzeln.

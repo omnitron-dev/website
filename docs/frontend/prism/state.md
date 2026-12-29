@@ -48,20 +48,27 @@ Outside React, use the returned store's `getState()` and `subscribe()`.
 Call the unsubscribe function when the consumer is disposed. Wrap any store
 with `createSelectors(store)` to generate typed `.use.<field>()` selector hooks
 automatically. `createPrismStore` prefixes persistence keys as `prism-${name}`
-automatically; use `PersistedStore.initializeDefaults(defaults)` and
+by default unless you override the key via `persist.name`; note also that
+`options.devtools` defaults to `true` whenever `typeof window !== 'undefined'`
+(including production builds unless you explicitly set `devtools: false`). On
+persisted stores returned by `createPersistedStore`, call
+`store.initializeDefaults(defaults)` (for example,
+`useSettingsStore.initializeDefaults(defaults)`) together with
 `getDefaultSettings()` when bootstrapping settings defaults.
 
 ## Built-in stores {#built-in-stores}
 
 | Hook | Responsibility |
 | --- | --- |
-| `useSettingsStore` | Theme preferences, density, navigation and application settings |
-| `useThemeStore` | The standalone theme store; do not create a second source of truth for a `PrismProvider` tree |
+| `useSettingsStore` | Theme preferences, density, `fontSize` (clamped `12`–`20`), `sidebarCollapsed` (`setSidebarCollapsed` / `getSidebarCollapsed`), `tableRowsPerPage` (`setTableRowsPerPage` / `getTableRowsPerPage`), `updateSettings`, `reset`, and `canReset` |
+| `useThemeStore` | Standalone theme store (`@deprecated`); do not create a second source of truth for a `PrismProvider` tree |
 | `useUIStore` | Shared interface state |
-| `useAuthStore` | Local authentication presentation state |
+| `useAuthStore` | Local authentication presentation state (starts with `status: 'loading'` and persists only `{ status, sessionId }` via `partialize`) |
 
-Each also exports a non-hook alias: `settingsStore`, `themeStore`,
-`uiStore` and `authStore`. For a provider-backed application, follow the
+Each built-in store also exports a `createSelectors(...)`-wrapped hook store —
+`settingsStore`, `themeStore`, `uiStore`, and `authStore` — exposing generated
+`.use.<field>()` React selector hooks alongside `.getState()` and `.subscribe()`
+outside React. For a provider-backed application, follow the
 [theme guide](./theme.md) and update `useSettingsStore`.
 Authentication state in a browser store does not enforce server access;
 use the [Netron auth provider](../netron/auth.md) for RPC sessions.

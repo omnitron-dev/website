@@ -40,8 +40,10 @@ getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
 These helpers operate on the code alone — no need for the full error
-instance. Useful in middleware and telemetry where you only have the
-code.
+instance (companion exports include `toHttpStatus` and `ERROR_METADATA`).
+Useful in middleware and telemetry where you only have the code. Note that
+`isRetryableError(code)` returns `true` for `408`, `429`, `500`, `502`, `503`,
+`504`, `507`, and `511` — including `500 INTERNAL_SERVER_ERROR`.
 
 ## `ErrorCategory` enum {#errorcategory-enum}
 
@@ -77,24 +79,27 @@ if (isOperationalError(e)) {
 }
 ```
 
-The classifier recognises:
+The classifier inspects `code` / `errno` (and recursively `cause`) against two
+exported sets:
 
-- Postgres `SQLSTATE` codes in the operational set (connection
-  failure, timeout, serialization, etc.).
-- Network error codes (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`,
-  `ENETUNREACH`, …).
-- Specific framework errors with retry hints.
+- `OPERATIONAL_PG_SQLSTATES` — Postgres `SQLSTATE` codes in the operational set
+  (connection failure, timeout, serialization, etc.).
+- `OPERATIONAL_NET_CODES` — network error codes (`ECONNREFUSED`, `ETIMEDOUT`,
+  `EHOSTUNREACH`, `ENETUNREACH`, …).
 
-You can extend the operational set with
-`createOperationalErrorRecorder` — see the source in
-`utils/error-classification.ts`.
+To detect sustained operational error storms, use
+`createOperationalErrorRecorder({ windowMs?, maxErrors? })` (from
+`@omnitron-dev/titan/utils`), which returns a `() => boolean` sliding-window
+counter (default `25` errors per `60_000` ms) — it tracks storm escalation
+rather than extending the operational code sets.
 
 ## Putting it together {#putting-it-together}
 
 A typical retry / telemetry pattern:
 
 ```typescript
-import { isOperationalError } from '@omnitron-dev/titan/utils';
+import { delay } from '@omnitron-dev/common';
+import { computeBackoff, isOperationalError } from '@omnitron-dev/titan/utils';
 import { TitanError, isRetryableError } from '@omnitron-dev/titan/errors';
 
 async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
@@ -108,7 +113,7 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
         isOperationalError(e) ||
         (e instanceof TitanError && isRetryableError(e.code));
       if (!retryable) throw e;
-      await sleep(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
+      await delay(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
     }
   }
   throw lastError;
@@ -116,7 +121,7 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
 ```
 
 For ready-made resilience, use `retry()` and `CircuitBreaker` from
-`@omnitron-dev/titan/utils/resilience.ts` — see
+`@omnitron-dev/titan/utils` — see
 [Resilience](../resilience/overview.md).
 
 ## Telemetry partitioning {#telemetry-partitioning}
@@ -125,10 +130,11 @@ For ready-made resilience, use `retry()` and `CircuitBreaker` from
 catch (e) {
   const code =
     e instanceof TitanError ? e.code : ErrorCode.INTERNAL_ERROR;
-  metrics.counter('rpc.errors', {
-    code:    String(code),
+  metrics.recordTyped('counter', 'rpc_errors_total', {
+    app:      'my-api',
+    code:     String(code),
     category: getErrorCategory(code),
-  }).inc();
+  }, 1);
   throw e;
 }
 ```
@@ -140,7 +146,8 @@ indicate something wrong on your side.
 ## Alerting policy {#alerting-policy}
 
 ```typescript
-app.on(ApplicationEvent.Error, ({ error }) => {
+app.on(ApplicationEvent.Error, (data) => {
+  const error = data instanceof Error ? data : (data as { error?: Error }).error;
   const code = error instanceof TitanError ? error.code : ErrorCode.INTERNAL_ERROR;
 
   if (isServerError(code) || isRetryableError(code)) {
@@ -160,8 +167,10 @@ app.on(ApplicationEvent.Error, ({ error }) => {
 - **String-matching error messages.** Brittle. If the message
   changes (i18n, library upgrade), classification breaks silently.
   Use codes.
-- **Treating all 5xx as transient.** A 500 is usually a bug, not a
-  transient failure. Be specific about which codes warrant retry
-  (`isRetryableError(code)` is the safe default).
+- **Blindly retrying `500 INTERNAL_ERROR`.** Because `isRetryableError(500)`
+  returns `true` (the retryable set is `408, 429, 500, 502, 503, 504, 507, 511`),
+  explicitly exclude `ErrorCode.INTERNAL_ERROR` in your predicate when retrying
+  non-idempotent calls or when 500s indicate application bugs rather than
+  transient infrastructure faults.
 
 → Back to [Errors Overview](./overview.md).

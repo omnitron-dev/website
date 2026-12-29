@@ -13,9 +13,9 @@ pnpm add -D @omnitron-dev/testing
 ```
 
 Cross-runtime testing helpers. Same test source runs on
-**Vitest** (Node + Bun) and **Deno test**. Provides typed mock
-primitives, async helpers, runtime detection, and Titan-specific
-test glue.
+**Vitest** (Node), **`bun:test`** (`bun test` on Bun), and **Deno test**.
+Provides typed mock primitives, async helpers, runtime detection, and
+Titan-specific test glue.
 
 Verified against `packages/testing/src/`.
 
@@ -45,13 +45,21 @@ adapter.test('my test', () => { /* ... */ });
 adapter.expect(actual).toBe(expected);
 ```
 
-The same test code path runs unchanged on Node + Bun (via Vitest) and
-Deno (via Deno's native `Deno.test`) for `describe`, `it`, `test`,
-`expect`, the four hooks and `fakeTimers` — a surface test in the
-package fails if the three adapters drift apart.
+The same test code path runs unchanged on Node (via Vitest), Bun (via
+`bun:test`), and Deno (via `Deno.test`) for `describe`, `it`, `test`,
+`expect`, the four hooks, and core `vi` mocking (`fn`, `spyOn`,
+`isMockFunction`, and timer methods) — enforced by the package's adapter
+surface test across all three runtimes. (Advanced Vitest-only APIs such as
+module mocking remain Node/Vitest-specific.)
 
-**Mocking is the exception**: it is `vi` on Node and Bun, `mockFn` on
-Deno. If your test mocks, that part is not portable as written.
+**Fake timers caveat:** `fakeTimers` works on Node/Vitest and Deno
+(`FakeTime`), but on **Bun** `fakeTimers` delegates to `timerUtils` and acts as
+a silent no-op in `v0.4.43` (check `supportsFakeTimers()` /
+`skipIfNoFakeTimers()`). Root runtime exports also include `isNode`, `isBun`,
+`isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
+`timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
+`clearAllTimers`, and direct adapter subpaths `./runtime/vitest`,
+`./runtime/node`, `./runtime/bun`, and `./runtime/deno`.
 
 ## Typed mock function {#typed-mock-function}
 
@@ -147,10 +155,10 @@ await flushPromises();             // microtask queue drained
 expect(someState).toBe(/* … */);
 ```
 
-### `withTimeout(promise, ms)` / `retry(fn, options?)` / `delay(ms)` / `nextTick()` {#withtimeoutpromise-ms--retryfn-options--delayms--nexttick}
+### `withTimeout(promise, ms, errorMessage?)` / `retry(fn, options?)` / `delay(ms)` / `nextTick()` {#withtimeoutpromise-ms--retryfn-options--delayms--nexttick}
 
 ```typescript
-const result = await withTimeout(longRunning(), 3_000);  // throws TimeoutError
+const result = await withTimeout(longRunning(), 3_000, 'timed out waiting for job'); // throws TimeoutError
 const value = await retry(() => flakyCall(), { retries: 3, delay: 100, backoff: 2 });
 ```
 
@@ -199,17 +207,24 @@ this waits for as many of ONE as the condition asks for.
 
 ### `createMockTimer()` / `MockTimerController` {#createmocktimer--mocktimercontroller}
 
-Drive time forward deterministically instead of sleeping.
+Drive time forward deterministically instead of sleeping (`install()`,
+`restore()`, `tick(ms)`, `getCurrentTime()`, `getPendingCount()`, `clearAll()`,
+`reset()`; note that `setInterval` is emulated via recursive `setTimeout`).
 
 ## Errors — `errors.ts` {#errors--errorsts}
 
-The package exports its own error types, thrown by the helpers above:
+The package exports its own error classes:
 
 ```typescript
 import { TestingError, TimeoutError, NotFoundError, RetryError } from '@omnitron-dev/testing';
 
 await expect(withTimeout(hangs(), 100)).rejects.toBeInstanceOf(TimeoutError);
 ```
+
+`TimeoutError` is thrown by the wait, timeout, and event helpers;
+`NotFoundError` is thrown by `PerfTimer.measure`; and `RetryError` is an
+exported error class for consumer use (`retry()` rethrows the raw last error
+thrown by `fn` rather than wrapping it in `RetryError`).
 
 For asserting that a call rejects, use `assertRejects` from
 `@omnitron-dev/testing/helpers`:
@@ -221,7 +236,9 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-It accepts a string, a RegExp, or an error constructor.
+Always pass an expected string, RegExp, or error constructor as the second
+argument (omitting `expectedError` has a `v0.4.43` bug where a resolved promise's
+assertion error is caught and swallowed).
 
 ## Generic helpers — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -236,10 +253,10 @@ import {
   recordTraceReceipt,
 } from '@omnitron-dev/testing/helpers';
 
-const dir = await createTempDir();
-afterEach(() => cleanupTempDir(dir));
+const dir = createTempDir();             // synchronous (returns path)
+afterEach(() => cleanupTempDir(dir));    // synchronous
 
-const restore = suppressConsole();   // silence console.* for one test
+const restore = suppressConsole();       // silence console.* for one test
 restore();
 
 await withFixture(myFixture, async (instance) => { /* … */ });
@@ -286,11 +303,21 @@ describe('users service', () => {
 });
 ```
 
-`resetMocks()`, `clearMocks()` and `restore()` manage mock state between
-tests; `createApplication()` returns a started `Application` when the
-test needs the full lifecycle.
+`TestModule` also exposes `mock()`, `stub()`,
+`override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
+`resetMocks()`, `clearMocks()`, and `restore()`.
 
-`testModule()` is the same thing with a fluent builder:
+:::warning{title="`TestModule.createApplication()` in `v0.4.43`"}
+`createApplication()` does **not** start the application, and in `v0.4.43` it
+attempts to reassign `Application`'s getter-only `container` property (throwing
+`TypeError: Cannot set property container of #<Application> which has only a getter`
+in ESM strict mode). Reserve `createTestModule` for container-level tests via
+`mod.getContainer()`, and use `Application.create({ modules, providers, disableGracefulShutdown: true })`
+when a test needs the full `Application` lifecycle.
+:::
+
+`testModule()` is the same thing with a fluent builder (`withModule`,
+`withProvider`, `withMock`, `withConfig`, `withAutoMock`):
 
 ```typescript
 const mod = testModule()
@@ -302,7 +329,9 @@ const mod = testModule()
 
 ### `TestApplication` {#testapplication}
 
-A thinner wrapper when you want the Application itself:
+A thinner wrapper when you want the Application itself (also exposes
+`TestApplication.create(rootModule, options?)`, `has()`, `getApplication()`,
+`getContainer()`, `addCleanup()`, `spyOn()`, and `mock()`):
 
 ```typescript
 import { TestApplication } from '@omnitron-dev/testing/titan';
@@ -313,6 +342,12 @@ await app.bootstrap(AppModule);
 const users = app.get(UsersService);
 await app.close();
 ```
+
+Note two `v0.4.43` caveats on `TestApplication`: `bootstrap()` passes
+`gracefulShutdown: false` (which `Application` ignores in favour of
+`disableGracefulShutdown` / `processHandlers`), and `override()` touches a
+nonexistent `container.bindings` map (`TypeError`); pass overrides via
+`Application.create({ modules, providers })` instead.
 
 ### Fixtures {#fixtures}
 
@@ -332,6 +367,15 @@ core service mocks, process-manager suites and DI container inspection:
 | **Redis fixtures** | `createRedisTestFixture`, `cleanupRedisTestFixture`, `waitForRedis`, `createMockRedis`, `resolveTestRedisEndpoint`, `RedisPerformanceTester` |
 | **Process manager** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
 | **DI harnesses & assertions** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
+| **Nexus DI & container utils** | `createNexusTestContainer`, `createNexusTestModule`, `NexusTestModule`, `NexusTestModuleBuilder`, `MockProviderDI`, `createMockProvider`, `createAutoMockProvider`, `CallCountExpectation`, `CallArgumentsExpectation`, `NeverCalledExpectation`, `SnapshotContainer`, `IsolatedContainer`, `createTestProvider`, `createTestFactoryProvider`, `createTestClassProvider`, `createTestToken`, `verifyContainerState`, `cleanupTest`, `createTestSuite`, `registerModuleProviders`, `registerProvider`, `createSimpleTestContainer`, `resolveFromModule`, `hasProvider`, `getModuleTokens`, `MockContainer` |
+
+:::note{title="Name collision with `@omnitron-dev/testing/async`"}
+`@omnitron-dev/testing/titan` re-exports Nexus's own `waitFor(condition, timeout?, interval?)`
+(positional args, throws plain `Error`) and `createDeferred()` (plain
+`{ promise, resolve, reject }` without `isSettled`), which differ from the
+`WaitOptions`-based `waitFor` and `DeferredPromise`-returning `createDeferred`
+exported from `@omnitron-dev/testing` and `@omnitron-dev/testing/async`.
+:::
 
 See [Integration patterns](./integration.md#database-integration) for concrete
 `DatabaseTestingModule.forTest` and `withTestDatabase` examples.
@@ -364,8 +408,11 @@ Choose distinct names for parallel tests. A name collision fails before the help
 In the Omnitron repository, `pnpm test:ci` starts a dedicated Compose project, runs the workspace suite, and removes that project's test resources. A failed startup, suite or teardown returns a nonzero exit status. When running two suites on the same host, assign different test ports as described in the root Compose file.
 
 `RedisTestManager` also builds multi-node topologies —
-`createRedisCluster()` and `createRedisSentinel()` — and
-`DockerTestManager` is the lower-level driver the other two use.
+`createRedisCluster()`, `createRedisSentinel()`, and managed-lifecycle helpers
+`withRedis`, `withRedisCluster`, `withRedisSentinel` — while
+`DatabaseTestManager` additionally provides `createMySQLContainer`,
+`createMariaDBContainer`, `withPostgres`, and `withMySQL`, and
+`DockerTestManager` (`withContainer`, etc.) is the lower-level driver they share.
 
 For container commands, pass an array to preserve literal arguments, including
 empty strings: `command: ['redis-server', '--save', '']`. A string deliberately
@@ -391,7 +438,9 @@ expect(timer.measure('parse', 'start', 'end')).toBeLessThan(50);
 
 A percentile over repeated runs is the useful shape here: a single
 wall-clock measurement compared against a flat millisecond bound
-measures the machine as much as the code.
+measures the machine as much as the code. `MemoryLeakDetector` (`measure()`,
+`hasLeak(threshold?)`, `getTrend()`, `reset()`) tracks heap growth across
+iterations (run Node with `--expose-gc` for accurate readings).
 
 ## Env helpers — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
 
@@ -412,7 +461,10 @@ const dbUrl = testPostgresUrl('other'); // …:15432/other
 ```
 
 Every value is overridable through the matching environment variable
-(`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_*`).
+(`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_HOST`,
+`TEST_POSTGRES_PORT`, `TEST_POSTGRES_USER`, `TEST_POSTGRES_PASSWORD`,
+`TEST_POSTGRES_DB` — each also exported as a constant from
+`@omnitron-dev/testing/env`).
 
 Use the shared `TEST_POSTGRES_URL` in database tests instead of repeating a
 fixed port. An explicit `TEST_POSTGRES_URL` takes precedence; the existing

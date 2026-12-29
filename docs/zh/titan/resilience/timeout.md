@@ -2,18 +2,18 @@
 sidebar_position: 4
 id: "zh/titan/resilience/timeout"
 slug: "/zh/docs/titan/resilience/timeout"
-title: "超时控制"
-description: "有界调用——每个外部依赖都需要设定截止时间。"
+title: "超时"
+description: "有界调用 —— 每个外部依赖都需要设定截止时间。"
 locale: "zh"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "e4ed363ab17f2ab5"
+canonicalSha256: "b858bcb9484c719a"
 ---
 
-# 超时控制 {#timeout}
+# 超时 {#timeout}
 
-对外部依赖的每次调用都应该设置超时。没有超时的调用可能会无限期挂起，持续占用请求槽位、连接或工作线程。
+对外部依赖的每一次调用都应设置超时。没有超时限制的调用可能会无限期挂起，持续占用请求槽位、连接或工作线程。
 
-## `withTimeout()` — 函数 {#withtimeout--the-function}
+## `withTimeout()` —— 函数 {#withtimeout--the-function}
 
 ```typescript
 import { withTimeout } from '@omnitron-dev/titan/utils';
@@ -29,13 +29,13 @@ const result2 = await withTimeout(
 );
 ```
 
-`TimeoutOptions` 的类型为 `{ timeout: number; errorMessage?: string }`（见 `utils/resilience.ts`）。超时发生时，`withTimeout` 会以一个 `name` 为 `'TimeoutError'` 的 `Error` 拒绝（可使用 `isTimeoutError(e)` 进行判断）。一旦传入的 Promise 完成（resolve）或拒绝（reject），其内部截止计时器就会立即清除，因此快速完成的调用不会留下挂起的计时器。
+`TimeoutOptions` 为 `{ timeout: number; errorMessage?: string }`（参见 `utils/resilience.ts`；可使用 `createTimeoutError(message)` 手动构建匹配的超时错误）。超时时，`withTimeout` 会以一个 `name` 为 `'TimeoutError'` 的 `Error` 拒绝（可通过 `e instanceof Error && isTimeoutError(e)` 检查）。一旦传入的 Promise 兑现（resolve）或拒绝（reject），其内部的截止时间定时器就会立即被清除，因此快速完成的调用不会留下悬空的定时器。
 
-底层操作**不会**被自动取消——请参阅下文的“取消机制”。
+底层操作**不会**被自动取消 —— 请参见下文“取消操作”。
 
-## `@Timeout` — 装饰器 {#timeout--the-decorator}
+## `@Timeout` —— 装饰器 {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators` 导出了一个 `Timeout` 方法拦截器：
+`@omnitron-dev/titan/decorators` 导出了一个 `Timeout` 方法拦截器（默认 `ms: 5_000`，超时后抛出 `@omnitron-dev/titan/decorators` 中的 `TimeoutError` 类）：
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -46,11 +46,11 @@ async fetchUpstream() {
 }
 ```
 
-用超时控制包裹方法体。与 `withTimeout` 相同，它不会取消底层操作。
+将方法体包裹在超时控制中。与 `withTimeout` 类似，它不会取消底层操作。
 
-## 取消机制 {#cancellation}
+## 取消操作 {#cancellation}
 
-不取消底层操作的超时仅仅是*忽略*结果——操作仍会继续运行并占用资源。若需协作式取消，请传入 `AbortSignal`：
+不取消底层操作的超时只是*忽略*结果 —— 操作仍会继续运行并占用资源。要实现协作式取消，请传入一个 `AbortSignal`：
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -69,29 +69,29 @@ try {
 }
 ```
 
-对于不支持中止信号的库，该操作会在后台继续执行直至完成；而你的方法仍会直接返回超时错误。
+对于不支持中止（abort）的库，该操作会在后台运行直至完成。无论如何，你的方法都会返回超时错误。
 
 ## 选择合适的超时时间 {#choosing-a-timeout}
 
-超时时间应大于预期的最坏正常延迟，并留出一定余量：
+超时时间应长于你预期的最差正常延迟，并留出一定余量：
 
-| 操作类型           | 合理范围 |
-| ------------------ | -------- |
-| 缓存查询           | 100 ms   |
-| 集群内 RPC         | 1–5 s    |
-| 外部 HTTP API      | 5–30 s   |
-| 耗时较长的上游服务 | 60 s+    |
+| 操作类型 | 合理范围 |
+| ------------------------------------------ | ----------------- |
+| 缓存查询 | 100 ms |
+| 集群内 RPC | 1–5 s |
+| 外部 HTTP API | 5–30 s |
+| 长耗时上游服务 | 60 s+ |
 
-过短 → 正常慢路径上会频繁出现误超时。
-过长 → 依赖项挂起时会导致资源耗尽。
+太短 → 正常的慢路径上会出现误报超时。
+太长 → 当依赖挂起时会导致资源耗尽。
 
-先进行测量；再按 p99.9 × 2 来选定超时时间。
+先进行测量；选择 p99.9 × 2 作为超时时间。
 
 ## 级联超时 {#cascading-timeouts}
 
-调用链（你的服务 → A → B → C）上的有效超时时间取决于链路中的*最小值*。如果内层服务 C 的超时为 30 s，而你的服务超时为 10 s，用户会在 10 s 后看到超时，但 C 仍在后台继续运行。
+调用链（你的服务 → A → B → C）上的超时时间取决于整条链中的*最小值*。如果内层的 C 超时为 30 s，而你的服务超时为 10 s，用户会在 10 s 时看到超时，而此时 C 仍在后台继续运行。
 
-推荐模式：向下传递截止时间。让内层超时比外层超时更短，并保留一定余量。
+最佳实践：向下游传递截止时间（deadline）。让内层的超时时间比外层更短，并留出适当余量。
 
 ## 检测超时 {#detecting-timeouts}
 
@@ -99,7 +99,8 @@ try {
 import { isTimeoutError } from '@omnitron-dev/titan/utils';
 
 catch (e) {
-  if (isTimeoutError(e)) {
+  // isTimeoutError expects an Error instance, not `unknown`
+  if (e instanceof Error && isTimeoutError(e)) {
     // handle timeout specifically
   }
 }
@@ -107,9 +108,9 @@ catch (e) {
 
 ## 反模式 {#anti-patterns}
 
-- **出站调用未设置超时。** 这是分布式系统中最常见的生产环境缺陷。
-- **所有地方使用相同的超时。** 给缓存查询设置 30 s 超时毫无意义，而给大文件上传设置 5 s 超时则会导致正常请求失败。请根据具体操作匹配超时。
-- **只超时不取消。** 框架已提前返回，但底层操作仍在继续运行，导致资源不断堆积。请使用中止信号。
-- **捕获 `TimeoutError` 后继续执行。** 已超时的操作仍可能在后台完成。若两条路径同时运行，捕获异常后继续执行可能会产生重复的副作用。
+- **出站调用不设超时。** 分布式系统中最常见的生产环境缺陷。
+- **所有地方使用相同的超时时间。** 给缓存查询设置 30 s 超时毫无意义；给长耗时上传设置 5 s 超时则会导致功能不可用。应根据具体操作进行匹配。
+- **只设超时而不取消。** 框架层面返回了，但操作仍在继续运行，资源会不断累积。请使用中止信号（abort signal）。
+- **捕获 `TimeoutError` 后继续执行。** 已超时的操作仍可能在后台完成。捕获后继续执行可能导致两条路径同时运行，从而产生重复的副作用。
 
-→ 返回 [弹性概览](./overview.md)。
+→ 返回[弹性机制概览](./overview.md)。

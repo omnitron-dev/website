@@ -2,49 +2,53 @@
 id: "ja/frontend/prism/cli"
 slug: "/ja/docs/frontend/prism/cli"
 title: "コンポーネント CLI"
-description: "同梱の CLI を使用して、Prism コンポーネントの初期化、検査、コピー、および保守を行います。"
+description: "同梱されている CLI を使用して、Prism コンポーネントの初期化、検査、コピー、保守を行います。"
 locale: "ja"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "36e3269fddadb972"
+canonicalSha256: "8eefa4c909790b01"
 ---
 
 # コンポーネント CLI {#component-cli}
 
-`prism` バイナリは `@omnitron-dev/prism` に同梱されています。ライブラリとあわせて更新したいコンポーネントにはパッケージインポートを使用し、アプリケーション自身がソースを所有するローカルコピーが必要な場合は CLI を使用してください。
+`prism` バイナリは `@omnitron-dev/prism` に同梱されています。ライブラリと一緒に更新したいコンポーネントにはパッケージインポートを使用してください。アプリケーション側でソースを管理するローカルコピーが必要な場合は CLI を使用します。
 
-Prism がインストールされたプロジェクトで実行します：
+Prism がインストールされたプロジェクトから実行します：
 
 ```bash
 pnpm exec prism init
 pnpm exec prism list --components
 pnpm exec prism add card
+pnpm exec prism add block:auth-forms
 pnpm exec prism doctor
 ```
 
-コマンドは `init`、`add`、`remove`、`list`、`diff`、`update`、および `doctor` です。コンポーネント名は `add` の引数として渡します。`component` という中間サブコマンドはありません。
+コマンドは `init`、`add`、`remove`、`list`、`diff`、`update`、`doctor` です（`-v, --version` は `PRISM_VERSION` を出力します）。アイテム名は `add` の位置引数として指定します。`component` は中間のサブコマンドではありません。`add`、`diff`、`update`、`remove` でブロック名を指定する際は `block:` プレフィックスを付けてください（例：`block:auth-forms`）。`init` は `prism.config.json` を書き込み、`add` / `update` / `remove` はインストール済みのバージョンを `prism.lock.json` で追跡します。
 
 ## コマンドリファレンス {#command-reference}
 
-| コマンド | 目的 | 主なオプション |
+| コマンド | 用途 | 主なオプション |
 | --- | --- | --- |
-| `init` | プロジェクト設定を初期化する | `--defaults`, `--yes`, `--cwd` |
-| `list` | 利用可能な項目を確認する | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | 選択した項目をコピーする | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
-| `diff [components...]` | ローカル項目とレジストリを比較する | `--cwd` |
-| `update [components...]` | コピー済みの項目を更新する | `--all`, `--overwrite`, `--yes`, `--cwd` |
-| `remove <components...>` | インストール済みの項目を削除する | `--force`, `--yes`, `--cwd` |
+| `init` | `prism.config.json` を初期化する | `-d, --defaults`, `-y, --yes`, `--cwd` |
+| `list` | 利用可能なアイテムを確認する | `-c, --components`, `-b, --blocks`, `--category`, `--json` |
+| `add [items...]` | ローカルのコンポーネント / ブロックファイルを生成する | `-a, --all`, `-p, --path`, `-i, --install`, `-o, --overwrite`, `-y, --yes`, `--cwd` |
+| `diff [items...]` | ロックファイルのバージョンと不足・余剰ファイルを比較する | `--cwd` |
+| `update [items...]` | バージョンが変更されたインストール済みアイテムを再生成する | `-a, --all`, `-o, --overwrite`, `-y, --yes`, `--cwd` |
+| `remove <items...>` | インストール済みアイテムを削除する | `-f, --force`, `-y, --yes`, `--cwd` |
 | `doctor` | プロジェクトのセットアップを診断する | `--cwd` |
 
-ロックファイルにインストールされているバージョンでの正確なオプションについては、`pnpm exec prism <command> --help` を実行してください。
+ロックファイルにインストールされているバージョンの正確なオプションを確認するには、`pnpm exec prism <command> --help` を実行してください。
 
 ## ローカル変更の扱い {#work-with-local-changes}
 
-コピーしたコンポーネントを更新する前に、ローカルでの変更をコミットするか別の方法で保持してください。まず `diff` を確認します。`--overwrite` は変更されたファイルの置き換えを許可し、`remove --force` はインストール済み項目が変更されていても削除を許可します。これらのフラグは、ソースに対する明示的な判断となります。
+`update` または `remove` を実行する前に、ローカルの変更をコミットするか別の方法で保存してください：
 
-`add --install` は、選択した項目の npm 依存関係もインストールします。コピーされたソースとあわせて、パッケージおよびロックファイルの差分を確認してください。
+- **`add`** はプロジェクト内にスターター用のコンポーネント / ブロックファイルを生成します。`-o, --overwrite` を指定しない限り、既存のディレクトリの上書きは拒否されます。`-i, --install` または `-y, --yes` を渡すと、選択したアイテムの npm 依存関係が自動的にインストールされます。パッケージおよびロックファイルの差分も生成されたソースとあわせて確認してください。
+- **`diff`** は `prism.lock.json` に記録されたバージョンと、各アイテムディレクトリ内の不足ファイルや余剰ファイルを確認します（行単位のパッチ差分ではありません）。
+- **`update`** はロックファイルのバージョンが CLI レジストリと異なるアイテムを再生成します。`--overwrite` を指定しない場合、既存のファイルは先に `.prism-backup/` にコピーされます。`--overwrite` を渡すと、このバックアップの作成はスキップされます。
+- **`remove`** は対象のアイテムディレクトリを無条件で削除します。`v0.4.43` では、`--force` や `--yes` がない場合でも確認プロンプトの表示やローカル編集のチェックは**行われません**。
 
 ## プログラムからの利用 {#programmatic-use}
 
-`@omnitron-dev/prism/cli` は `createCli`、`cli`、コマンドファクトリ、`PRISM_VERSION`、`DEFAULT_CONFIG`、および設定型をエクスポートします。これは Node.js のエントリーポイントです。ブラウザーアプリケーションのインポートグラフには含めないでください。
+`@omnitron-dev/prism/cli` は `createCli`、`cli`、各コマンドファクトリ（`initCommand`、`addCommand`、`removeCommand`、`listCommand`、`diffCommand`、`updateCommand`、`doctorCommand`）、`PRISM_VERSION`、`DEFAULT_CONFIG`、`PrismConfigSchema`、および `PrismConfig` 型をエクスポートします。これは Node.js 向けのエントリーポイントであるため、ブラウザーアプリケーションのインポートグラフには含めないでください。
 
-コンポーネントの API 自体については、[コンポーネントカタログ](./components.md)、[ブロック](./blocks.md)、および[レイアウト](./layouts.md)を参照してください。[API インデックス](../../reference/api-index.mdx)には、宣言されたパッケージエントリーポイントが一覧表示されています。
+コンポーネント API 自体については、[コンポーネントカタログ](./components.md)、[ブロック](./blocks.md)、および[レイアウト](./layouts.md)を参照してください。[API インデックス](../../reference/api-index.mdx)には、宣言されているパッケージのエントリーポイントが一覧表示されています。

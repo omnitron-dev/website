@@ -6,12 +6,12 @@ title: "测试"
 description: "TestNetronProvider、集成模式与确定性测试夹具。"
 locale: "zh"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "68d7181aa4b402dd"
+canonicalSha256: "23f559c95b0d2b2c"
 ---
 
 # 测试 {#testing}
 
-netron-react 内置了一套测试工具（位于 `@omnitron-dev/netron-react/test` 下），可让你在不依赖真实后端的情况下驱动组件进行测试。
+`netron-react` 提供了测试工具（位于 `@omnitron-dev/netron-react/test`），使你无需真实后端即可驱动组件。
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -35,13 +35,20 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-无需真实传输层——`TestNetronProvider` 会（通过 `createTestClient`）创建一个测试客户端，其 `invoke` 调用会被 `mocks` 数组拦截。各 Hook 的行为保持完全一致（`useQuery`、`useMutation`、`useService`）。
+无需真实传输层——`TestNetronProvider` 会通过 `createTestClient` 构建一个测试客户端，其 `invoke` 调用会被 `mocks` 数组拦截。各 Hook（`useQuery`、`useMutation`、`useService`）的行为完全一致。
 
-每个模拟项都是一个 `MockResponse`：`{ service, method, response?, error?, delay? }`。提供 `error` 可使匹配的调用返回拒绝（reject），提供 `delay` 则可模拟网络延迟。
+每个 mock 条目都是一个 `MockResponse`：`{ service, method, response?, error?, delay? }`。提供 `error` 可使匹配的调用 reject，提供 `delay` 则用于模拟延迟。
 
-## 自定义模拟响应 {#custom-mock-responses}
+`TestNetronProvider` / `createTestClient` 的关键细节：
+- 当省略 `client` 时，`TestNetronProvider` 会在每次渲染时创建一个**新的** `createTestClient(testConfig)`——只要测试会触发重渲染且期望保留查询缓存状态，就应传入一个稳定的 `client` prop。
+- `mocks` 中重复的 `service.method` 条目会在查找映射中覆盖先前的条目（如需按顺序返回不同响应，请自定义覆写 `client.invoke`）。
+- `mock.delay` 不监听 `AbortSignal`，且 `createTestClient` 仅拦截 `invoke`（不拦截 `subscribe`）。
 
-`mocks` 中的每一项都会为某个 `service.method` 返回**静态**的 `response`。如果需要根据参数进行分支处理，可以覆盖客户端的 `invoke`——它只是一个普通方法。`createMockService` 会构建一个包含异步方法实现的对象，供你进行分发调用：
+`@omnitron-dev/netron-react/test` 还导出了 `createWrapper(client?, testConfig?)`（一个 `renderHook` 包装器）、`createQueryKey(...parts)`（在头部添加 `'test'`，返回 `['test', ...parts]` 以生成隔离的测试键），以及查询状态辅助函数 `expectLoading(result)`、`expectSuccess(result)` 和 `expectError(result)`。
+
+## 自定义 mock 响应 {#custom-mock-responses}
+
+`mocks` 中的每个条目都会针对单个 `service.method` 返回一个**静态的** `response`。如需根据参数分支处理，只需覆写客户端的 `invoke`——它本身就是一个普通方法。`createMockService` 可以构建一个包含异步方法实现的对象供你分发调用：
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -70,7 +77,7 @@ render(
 );
 ```
 
-`createMockService(implementations)` 返回一个包含异步方法的普通对象。它**不会**自动绑定到 Provider 中——请如上所示通过 `invoke` 进行分发（或者传入 `vi.fn()` 实现，以便对调用进行断言）。
+`createMockService(implementations)` 返回一个包含异步方法的普通对象。它**不会**自动接入 Provider——请按上述方式通过 `invoke` 分发调用（或传入 `vi.fn()` 实现以便对调用进行断言）。
 
 ## 模拟延迟 {#mock-latency}
 
@@ -88,11 +95,11 @@ render(
 );
 ```
 
-为单个模拟项配置 `delay`（或使用 `testConfig.defaultDelay`），可让你在响应完成之前对中间加载状态进行断言。
+为单个 mock 配置 `delay`（或使用 `testConfig.defaultDelay`），可让你在响应落地前对中间的加载状态进行断言。
 
 ## 多后端测试 {#multi-backend-tests}
 
-对于多后端应用，可以在测试配置中基于模拟的多后端客户端构建一个 `MultiBackendProvider`——测试工具主要针对单客户端路径；而多后端 Hook（`useBackendService` 等）会从你提供的任意 `<MultiBackendProvider>` 中读取上下文。
+对于多后端应用，请在测试配置中围绕模拟的多后端客户端构建 `MultiBackendProvider`——测试工具主要面向单客户端路径；多后端 Hook（`useBackendService` 等）会从你提供的任意 `<MultiBackendProvider>` 中读取上下文。
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -104,7 +111,7 @@ render(
 );
 ```
 
-请参阅[多后端](./multi-backend.md)，了解模拟客户端必须满足的生产环境 `MultiBackendProvider` API。
+关于模拟客户端必须满足的生产环境 `MultiBackendProvider` API，请参阅[多后端](./multi-backend.md)。
 
 ## 测试中的缓存控制 {#cache-control-in-tests}
 
@@ -120,7 +127,7 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` 用于构建客户端；请将 `staleTime` 和 `cacheTime` 等查询默认配置传入 `config.defaults`（而不是 `config.cache`，后者用于配置 `maxEntries`、`maxConcurrent` 和 `maxQueued` 等容量限制）。当 `staleTime: 0` 时，每次挂载都会重新获取数据——这在断言“已获取 N 次”且不希望受缓存意外干扰时非常有用。
+`createTestClient(config?)` 用于构建客户端；请将 `staleTime` 和 `cacheTime` 等查询默认值传入 `config.defaults`（而非用于配置 `maxEntries`、`maxConcurrent` 和 `maxQueued` 等容量限制的 `config.cache`）。将 `staleTime` 设为 `0` 时，每次挂载都会重新发起请求——这非常适合用来断言“请求了 N 次”，避免缓存带来意外干扰。
 
 ## 加载与错误状态 {#loading--error-states}
 
@@ -164,9 +171,9 @@ it('shows error on failure', async () => {
 });
 ```
 
-## Mutation 断言 {#mutation-assertions}
+## 变更断言 {#mutation-assertions}
 
-监听（spy）客户端的 `invoke` 方法，即可断言某次 mutation 是否以正确的参数触发——代理层会调用 `invoke(service, method, args)`：
+监听客户端的 `invoke` 方法，以断言变更操作使用了正确的参数触发——代理会调用 `invoke(service, method, args)`：
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -191,11 +198,11 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` 在 mutation 执行期间会暴露 `isLoading`（以及 `isSuccess` / `isError` / `data`）。
+在变更请求进行期间，`useMutation` 会暴露 `isLoading`（以及 `isSuccess` / `isError` / `data`）。
 
 ## Suspense 与错误边界测试 {#suspense--error-boundary-tests}
 
-Suspense 对应 `useQuery` 中的 `suspense: true` 选项——它会让 Hook 将正在进行的请求抛出至最近的 `<Suspense>`，并将错误向上传递至最近的错误边界：
+Suspense 对应 `useQuery` 上的 `suspense: true` 选项——它会使该 Hook 将进行中的请求抛给最近的 `<Suspense>`，并将错误上报至最近的错误边界：
 
 ```tsx
 it('falls back to error boundary on render error', () => {
@@ -207,7 +214,7 @@ it('falls back to error boundary on render error', () => {
     >
       <ErrorBoundary fallback={() => <div>caught</div>}>
         <Suspense fallback={<div>loading</div>}>
-          {/* SuspenseUserCard calls useQuery([...], { suspense: true }) */}
+          {/* SuspenseUserCard calls useQuery({ queryKey: [...], queryFn, suspense: true }) or users.getUser.useQuery([userId], { suspense: true }) */}
           <SuspenseUserCard userId="1" />
         </Suspense>
       </ErrorBoundary>
@@ -220,7 +227,7 @@ it('falls back to error boundary on render error', () => {
 
 ## 针对真实后端的集成测试 {#integration-tests-against-a-real-backend}
 
-若需更高的测试置信度，可将测试指向正在运行的 Titan 开发服务器：
+为获得更高的测试置信度，可将测试指向正在运行的 Titan 开发服务器：
 
 ```tsx
 import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
@@ -244,7 +251,7 @@ it('full flow', async () => {
 });
 ```
 
-配合 omnitron 守护进程的 `test` 栈一起运行：
+与 `omnitron` 守护进程的 `test` 服务栈并行运行：
 
 ```bash
 omnitron stack start my-project test
@@ -278,26 +285,26 @@ await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument()
 vi.useRealTimers();
 ```
 
-在启用 `vi.useFakeTimers()` 时，优先使用 `vi.advanceTimersByTimeAsync(ms)`（旧版的 `advanceTimersAndFlush(ms)` 和 `nextTick()` 辅助函数会等待 `setTimeout(..., 0)`，如果 `setTimeout` 被模拟就会发生卡死；同样地，`waitForQuery(timeout)` 是一个固定定时器延迟而非轮询辅助函数，因此请使用 Testing Library 的 `waitFor` / `findBy*` 进行断言）。
+当启用 `vi.useFakeTimers()` 时，优先使用 `vi.advanceTimersByTimeAsync(ms)`（旧版辅助函数 `advanceTimersAndFlush(ms)` 和 `nextTick()` 会等待 `setTimeout(..., 0)`，如果 `setTimeout` 被 mock 则会卡死；同理，`waitForQuery(timeout)` 是固定计时器延迟而非轮询辅助函数，因此断言请使用 Testing Library 的 `waitFor` / `findBy*`）。
 
 ## 最佳实践 {#best-practices}
 
-- **按测试文件进行模拟**，不要全局模拟。在多个测试间共享模拟会导致执行顺序依赖。
-- 如果在多个 `it` 块之间共享模拟，请在 `beforeEach` 中**重置模拟**（`vi.clearAllMocks()`）。
-- **同时断言调用与 UI**。仅调用了模拟对象并不足以证明逻辑正确，用户可见的界面结果才是关键。
-- 在测试中设置 **`staleTime: 0`**，以保证行为可预测。
-- **每个测试只验证一种行为**，而非针对单个方法测试。“显示加载中，随后显示数据”与“失败时显示错误”应当分为两个测试。
-- 关键正常路径使用**集成测试**；边界情况则使用带模拟对象的单元测试。
+- **按测试文件独立配置 mock**，而非全局配置。跨测试共享 mock 会导致执行顺序依赖。
+- **重置 mock**：如果需要在多个 `it` 块之间共享 mock，请在 `beforeEach` 中执行 `vi.clearAllMocks()`。
+- **同时断言调用与 UI**。仅验证 mock 被调用并不足够，用户可见的结果才是最终依据。
+- 在测试中使用 **`staleTime: 0`** 以保证可预测性。
+- **每个测试对应一种行为**，而非对应单个方法。“先显示加载中，再显示数据”与“失败时显示错误”应当分为两个测试。
+- **集成测试**用于覆盖核心正常路径；带 mock 的单元测试用于覆盖边界情况。
 
 ## 反模式 {#anti-patterns}
 
-- **直接模拟 `fetch`。** 这会绕过客户端逻辑；请使用 `TestNetronProvider`。
-- **在多个测试间共享过时的模拟状态。** 会导致状态泄漏和难以排查的随机失败。
-- **测试实现细节。** 断言“调用了 `cache.set`”十分脆弱；断言“显示了更新后的值”才稳健。
+- **直接 mock `fetch`。** 这会绕过客户端逻辑；请改用 `TestNetronProvider`。
+- **跨测试共享陈旧的 mock。** 这会导致状态泄漏和难以排查的失败。
+- **测试实现细节。** 断言“调用了 `cache.set`”非常脆弱，而断言“显示更新后的值”才足够稳健。
 - **在单元测试中使用真实后端。** 速度慢、不稳定且难以构造测试数据——请将其留给集成测试套件。
 
 ## 另请参阅 {#see-also}
 
-- [netron-react](./react.md) — 待测试的 Hooks
+- [netron-react](./react.md) — 被测 Hook
 - [多后端](./multi-backend.md) — `MultiBackendProvider`
-- [缓存](./caching.md) — 用于测试的 `staleTime` 调优
+- [缓存](./caching.md) — 测试中的 `staleTime` 调优

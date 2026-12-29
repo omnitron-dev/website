@@ -3,21 +3,20 @@ sidebar_position: 4
 id: "pl/omnitron/daemon"
 slug: "/pl/docs/omnitron/daemon"
 title: "Demon"
-description: "Długo działający nadzorca — jego cykl życia, stan oraz interfejs RPC."
+description: "Długo działający nadzorca — jego cykl życia, stan i interfejs RPC."
 locale: "pl"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "1a378c6ff4b6e53f"
+canonicalSha256: "cfe593c26e9bbd78"
 ---
 
 # Demon {#daemon}
 
-Backend obsługuje CLI, Console oraz sieć mesh. W domyślnym trybie sprzężonym
-zarządza również procesami aplikacji. Opcjonalne uruchamianie w trybie
-rezydentnym utrzymuje te procesy w osobnym właścicielu, dzięki czemu backend
-można zastąpić bez ich ponownego uruchamiania. Zobacz
-[wymianę backendu](./backend-handoff.md), aby poznać informacje o początkowym
-oknie serwisowym, obsługiwanych środowiskach, walidacji artefaktów i
-odzyskiwaniu.
+Backend obsługuje CLI, Console i sieć mesh. W domyślnym trybie sprzężonym jest
+także właścicielem procesów aplikacji. Opcjonalne wykonanie rezydentne utrzymuje
+te procesy w osobnym właścicielu, dzięki czemu backend można wymienić bez ich
+restartowania. Informacje o początkowym oknie serwisowym, obsługiwanych
+środowiskach, walidacji artefaktów i odzyskiwaniu znajdziesz w dokumentacji
+[wymiany backendu](./backend-handoff.md).
 
 Poniższy cykl życia opisuje tryb sprzężony. W trybie rezydentnym wycofanie
 backendu zachowuje właściciela; jawne zamknięcie nadal zatrzymuje aplikacje.
@@ -27,16 +26,16 @@ Zweryfikowano względem `src/daemon/`:
 :::filetree{title="daemon/"}
 - `daemon.ts` — główna klasa demona
 - `daemon.rpc-service.ts` — usługa udostępniana przez Netron
-- `daemon.module.ts` — konfiguracja powiązań modułu Titan
+- `daemon.module.ts` — konfiguracja modułu Titan
 - `daemon-client.ts` — typowany klient RPC (używany przez CLI)
 - `daemon-entry.ts` — samodzielny punkt wejścia
 - `daemon-scheduler.ts` — harmonogram zadań okresowych
-- `pid-manager.ts` — blokada pliku PID i okresowa kontrola aktywności procesów
-- `daemon-state-store.service.ts` — transakcyjne przechowywanie stanu w SQLite
+- `pid-manager.ts` — blokada pliku PID i kontrola aktywności
+- `daemon-state-store.service.ts` — transakcyjny magazyn stanu SQLite
 - `state-store.ts` — migawki aplikacji i intencja wykonania
 - `execution-owner.ts` — niezależny właściciel aplikacji
-- `backend-supervisor.ts` — strażnik (guardian) backendu
-- `backend-upgrade.ts` — zwalidowane przekazanie (handoff) backendu
+- `backend-supervisor.ts` — strażnik backendu
+- `backend-upgrade.ts` — zwalidowane przekazanie backendu
 :::
 
 ## Cykl życia {#lifecycle}
@@ -74,313 +73,306 @@ sequenceDiagram
   Init->>Init: exit 0
 ```
 
-## Uruchamianie i diagnostyka węzłów {#startup-and-node-diagnostics}
+## Diagnostyka uruchamiania i węzłów {#startup-and-node-diagnostics}
 
 Węzeł master przygotowuje swoją bazę danych płaszczyzny sterowania, zanim Titan
-gorliwie zainicjalizuje dostawców (providers). CLI działające na pierwszym
-planie, odłączone CLI oraz natywny nadzór korzystają z tej samej ścieżki.
-Skonfigurowana zmienna `OMNITRON_DATABASE_URL` wykorzystuje podaną bazę danych
-bez tworzenia lokalnego kontenera PostgreSQL. Flaga `--no-infra` pomija
-prowizjonowanie Dockera, ale nadal inicjalizuje schemat węzła master za pomocą
-wspólnego mechanizmu migracji Kysera. Węzeł slave zachowuje swój cykl życia
-SQLite i nie łączy się z PostgreSQL.
+przeprowadzi natychmiastową inicjalizację dostawców. Tę samą ścieżkę współdzielą
+CLI uruchamiane na pierwszym planie, odłączone CLI oraz natywny nadzór.
+Skonfigurowana zmienna `OMNITRON_DATABASE_URL` używa wskazanej bazy danych bez
+tworzenia lokalnego kontenera PostgreSQL. Flaga `--no-infra` pomija aprowizację
+Dockera, ale nadal inicjalizuje schemat węzła master za pomocą współdzielonego
+mechanizmu migracji Kysera. Węzeł slave zachowuje cykl życia oparty na SQLite
+i nie łączy się z PostgreSQL.
 
-Podczas przekazania backendu ten etap weryfikuje jedynie zgodność schematu; nie
-prowizjonuje bazy ani nie uruchamia migracji. Błędy bazy danych lub migracji
-zatrzymują uruchamianie przed przejęciem właściciela rezydentnego lub
-udostępnieniem nasłuchiwania, zachowując konkretną przyczynę w diagnostyce
+Podczas przekazywania backendu ten etap jedynie weryfikuje zgodność schematu;
+nie wykonuje aprowizacji ani migracji. Błędy bazy danych lub migracji
+zatrzymują uruchamianie przed przejęciem rezydentnego właściciela i przed
+udostępnieniem nasłuchiwaczy, zachowując konkretną przyczynę w diagnostyce
 rozruchu. Zmiany schematu należy przygotować przed wymianą backendu.
 
-Polecenie `omnitron up` uruchamia odłączonego demona i zwalnia zarówno
-referencje do procesu potomnego, jak i referencje IPC pętli zdarzeń. CLI
-kończy działanie po przejściu kontroli gotowości, podczas gdy demon nadal
-działa. Wyjście stderr z uruchamiania jest dopisywane do logu rozruchu
-zgłaszanego przez polecenie, w tym błędy występujące zanim RPC stanie się
-dostępne.
+Polecenie `omnitron up` uruchamia odłączonego demona i zwalnia referencje do
+procesu potomnego oraz kanału IPC w pętli zdarzeń. CLI kończy działanie po
+sprawdzeniu gotowości, podczas gdy demon nadal działa. Strumień stderr z etapu
+uruchamiania jest dopisywany do dziennika rozruchu wskazanego przez polecenie,
+łącznie z błędami występującymi zanim RPC stanie się dostępne.
 
-API węzłów udostępnia metody `getNodeDaemonStatus`, `getNodeDaemonHealth` oraz
-`getNodeDaemonMetrics` dla każdego wpisanego węzła. Żądania lokalne
-korzystają z tych samych odczytów aktywnego demona co CLI; żądania zdalne
-korzystają z uwierzytelnionej sieci mesh. Wartość `reachable: false` zawiera
-przyczynę błędu i brak odpowiedzi. Nie jest to werdykt dotyczący kondycji
-(health), a błąd zdalny nigdy nie przełącza się awaryjnie na dane lokalnego
-węzła.
+API Nodes udostępnia metody `getNodeDaemonStatus`, `getNodeDaemonHealth` oraz
+`getNodeDaemonMetrics` dla wszystkich zarejestrowanych węzłów. Żądania lokalne
+korzystają z tych samych bieżących odczytów ze stanu demona co CLI; żądania
+zdalne przechodzą przez uwierzytelnioną sieć mesh. Wynik `reachable: false`
+zawiera przyczynę niepowodzenia i nie zawiera odpowiedzi. Nie jest to ocena
+kondycji, a błąd zdalny nigdy nie przełącza się awaryjnie na dane węzła
+lokalnego.
 
 ### Zamykanie podczas uruchamiania {#shutdown-during-startup}
 
-Demon rejestruje procedurę czyszczenia, zanim Titan zainstaluje swoje procedury
-obsługi sygnałów. Jeśli podczas uruchamiania nadejdzie `SIGTERM` lub `SIGINT`,
-demon przestaje rozpoczynać nowe etapy uruchamiania i włączone stosy. Pierwsze
-zadanie zamykania Titan czeka na zakończenie bieżącej operacji uruchamiania
-oraz każdego trwającego uruchamiania lub restartu monitora kondycji, zanim
-procedura czyszczenia zamknie ich zasoby. Nadal obowiązuje istniejący limit czasu
-zamykania Titan: operacja, która nie może się zakończyć, jest zgłaszana jako
-błąd zamykania, a nie pomyślne czyszczenie.
+Demon rejestruje procedurę sprzątania, zanim Titan zainstaluje własne procedury
+obsługi sygnałów. Jeśli w trakcie uruchamiania nadejdzie sygnał `SIGTERM` lub
+`SIGINT`, demon przestaje rozpoczynać nowe etapy uruchamiania i kolejne
+włączone stosy. Pierwsze zadanie zamykania w Titan czeka na zakończenie
+bieżącej operacji uruchamiania oraz wszelkich trwających uruchomień lub
+restartów monitora kondycji, zanim sprzątanie zamknie ich zasoby. Nadal
+obowiązuje istniejący limit czasu zamykania w Titan: operacja, która nie zdąży
+się zakończyć, jest zgłaszana jako błąd zamykania, a nie poprawne sprzątanie.
 
-Przerwane uruchamianie nie ogłasza zdarzenia `daemon.started` ani gotowości
-zastępczego backendu. Diagnostyka uruchamiania pozostaje błędem, jeśli podczas
-oczekiwania na zamknięcie faktycznie nie powiodła się jakaś operacja. Aplikacje
-właściciela rezydentnego działają dalej, gdy kończy pracę wyłącznie jego
-backend; jawne polecenie `omnitron down` nadal wysyła żądanie zatrzymania
+Przerwane uruchamianie nie emituje zdarzenia `daemon.started` ani nie ogłasza
+gotowości zastępczego backendu. Diagnostyka uruchamiania pozostaje błędem,
+jeśli podczas oczekiwania na zamknięcie faktycznie nie powiodła się jakaś
+operacja. Aplikacje rezydentnego właściciela nadal działają, gdy kończy się
+wyłącznie jego backend; jawne wywołanie `omnitron down` nadal zleca zamknięcie
 aplikacji. Monitorowanie pętli zdarzeń oraz procedura obsługi sygnału
 przeładowania są zwalniane razem z backendem.
 
 ## Menedżer PID — `pid-manager.ts` {#pid-manager--pid-managerts}
 
-Zarządza plikiem blokady demona `~/.omnitron/daemon.pid`. Zakres
-odpowiedzialności:
+Zarządza plikiem blokady demona `~/.omnitron/daemon.pid`. Obowiązki:
 
-- **Przejęcie** podczas rozruchu: zapisuje `process.pid` do pliku przy użyciu
-  otwarcia na wyłączność. Jeśli plik istnieje, a zapisany w nim PID nadal
-  działa, uruchamianie jest przerywane.
-- **Weryfikacja sygnatury.** Plik zawiera sygnaturę uruchomienia procesu
-  (PID + odcisk czasu uruchomienia). Nieaktualny PID o tej samej wartości
-  liczbowej co ponownie wykorzystany nowy proces jest wykrywany i traktowany
-  jako martwy.
-- **Kontrola aktywności.** Okresowe sprawdzanie upewnia się, że właściciel
-  blokady nadal działa; przejmuje blokadę z powrotem, jeśli jej posiadacz
+- **Przejęcie (acquire)** przy starcie: zapisuje `process.pid` do pliku przy
+  użyciu otwarcia na wyłączność. Jeśli plik istnieje, a zapisany w nim PID
+  nadal działa, operacja zostaje przerwana.
+- **Weryfikacja sygnatury.** Plik PID przechowuje `${process.pid}\n${process.argv[1]}\n`
+  (PID oraz ścieżkę skryptu punktu wejścia, `PidManager.currentSignature()`).
+  Przed wysłaniem sygnału do działającego procesu (`SIGTERM`/`SIGKILL`)
+  `PidManager` weryfikuje jego rzeczywisty czas życia w systemie operacyjnym
+  (`readProcessLifetime(pid)`), aby nigdy nie wysłać sygnału przez pomyłkę do
+  ponownie użytego PID.
+- **Czyszczenie nieaktualnych blokad na żądanie.** `cleanupStale(socketPath)`
+  sprawdza na żądanie żywotność procesu oraz osiągalność gniazda (np. podczas
+  `omnitron up` i `awaitExit`) i odzyskuje blokadę, jeśli poprzedni właściciel
   uległ awarii bez jej zwolnienia.
-- **Zwolnienie** przy `SIGTERM` / `SIGINT` / normalnym zakończeniu pracy.
+- **Zwolnienie (release)** przy `SIGTERM` / `SIGINT` / normalnym zakończeniu.
 
 Gdy `omnitron up` zgłasza komunikat „daemon already running”, zadziałało
 właśnie to sprawdzenie.
 
 ## Magazyn stanu — `state-store.ts` {#state-store--state-storets}
 
-Utrwala intencje demona w wierszu klucz/wartość **opartym na SQLite**
-(`DaemonStateStore`, klucz `orchestrator:persisted-state` w tabeli `state_kv`)
-umieszczonym razem z pozostałymi zasobami stanu demona (blokada PID, rejestr
-projektów, rejestr węzłów, indeks kopii zapasowych). Transakcje SQLite w trybie
-WAL eliminują ryzyko częściowego zapisu (torn write), przed którym chroniła
-starsza metoda pliku JSON z użyciem `fsync` i atomowej zmiany nazwy. Zapisy są
-serializowane przez wewnętrzny łańcuch obietnic (promise chain), dzięki czemu
-kolejne wywołania `save()` nigdy się nie przeplatają; wywołujący korzystają z
-synchronicznego API, a właściwy zapis jest oczekiwany w tle.
+Zapisuje intencje demona w wierszu klucz/wartość **opartym na SQLite**
+(`DaemonStateStore`, klucz `state_kv`: `orchestrator:persisted-state`),
+przechowywanym razem z pozostałymi danymi stanu demona (blokadą PID,
+rejestrem projektów, rejestrem węzłów, indeksem kopii zapasowych). Transakcje
+SQLite w trybie WAL eliminują ryzyko częściowego zapisu (torn write), przed
+którym dawniej chroniło połączenie `fsync` i atomowej zmiany nazwy pliku JSON.
+Zapisy są serializowane przez wewnętrzny łańcuch obietnic (promise chain),
+dzięki czemu następujące po sobie wywołania `save()` nigdy się nie przeplatają;
+wywołujący korzystają z synchronicznego API, a właściwy zapis jest oczekiwany
+w tle.
 
-Każdy utrwalony wpis aplikacji zawiera `name`, `pid`, `status`,
+Każdy utrwalony wpis aplikacji zapisuje pola `name`, `pid`, `status`,
 `mode` (`classic` | `bootstrap`), `startedAt`, `restarts` oraz `port`:
 
-| Tryb        | Kiedy                                                                    | Układ                                                          |
-| ----------- | ------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `classic`   | Aplikacja została uruchomiona przez klasyczny launcher (pojedynczy fork) | Jeden PID + status na aplikację                                |
-| `bootstrap` | Aplikacja została uruchomiona przez nadzorcę PM (na każdy proces)        | PID + status dla każdego procesu, aplikacja nadrzędna agreguje |
+| Tryb        | Kiedy                                                              | Układ                                                        |
+| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `classic`   | Aplikację uruchomiono przez klasyczny launcher (pojedynczy fork)   | Jeden PID i status na aplikację                              |
+| `bootstrap` | Aplikację uruchomiono przez nadzorcę PM (na każdy proces osobno)   | PID i status dla każdego procesu, aplikacja nadrzędna agreguje |
 
-**Migracja ze starszej wersji.** Przy pierwszym uruchomieniu kodu opartego na
-SQLite, jeśli istnieje stary plik `~/.omnitron/state.json`, jest on raz
-odczytywany, migrowany do wiersza SQLite i usuwany. Po tym kroku plik JSON już
-nigdy się nie pojawia.
+**Migracja ze starego formatu.** Przy pierwszym uruchomieniu kodu opartego na
+SQLite, jeśli istnieje stary plik `~/.omnitron/state.json`, zostaje on raz
+odczytany, zmigrowany do wiersza SQLite i usunięty. Później plik JSON nigdy
+już nie powstaje.
 
 Stan jest utrwalany przy każdej zmianie statusu (uruchomienie, zatrzymanie,
 awaria, restart). Awaria samego demona pozostawia wiersz w spójnym stanie —
-przy kolejnym uruchomieniu demon odtwarza stan i ponownie uruchamia wszystko,
-co działało.
+przy kolejnym starcie demon odtwarza stan i ponownie uruchamia wszystko, co
+wcześniej działało.
 
 ### Uprawnienia plików i blokady SQLite {#file-permissions-and-sqlite-locks}
 
-Stan, certyfikaty odzyskiwania oraz dziennik logów używają katalogów
-(`0700`) i plików (`0600`) dostępnych wyłącznie dla właściciela w systemach
-POSIX. Kontrole uprawnień dla otwartej bazy danych SQLite sprawdzają metadane
-bez otwierania ani zamykania kolejnego deskryptora. Zamknięcie dowolnego
-deskryptora dla tego samego i-węzła może anulować blokady SQLite procesu, w
-tym sytuację, gdy deskryptor został otwarty wyłącznie w celu zaostrzenia
-uprawnień
-([wytyczne SQLite dotyczące blokad](https://www.sqlite.org/howtocorrupt.html#_posix_advisory_locks_canceled_by_a_separate_thread_doing_close_)).
+Stan, certyfikaty odzyskiwania oraz dziennik logów używają w systemach POSIX
+katalogów (`0700`) i plików (`0600`) dostępnych wyłącznie dla właściciela.
+Sprawdzanie uprawnień otwartej bazy danych SQLite odczytuje metadane bez
+otwierania ani zamykania kolejnego deskryptora. Zamknięcie dowolnego
+deskryptora wskazującego na ten sam i-węzeł może anulować blokady SQLite
+procesu, również wtedy, gdy deskryptor otwarto wyłącznie w celu zawężenia
+uprawnień ([wytyczne dotyczące blokad SQLite](https://www.sqlite.org/howtocorrupt.html#_posix_advisory_locks_canceled_by_a_separate_thread_doing_close_)).
 
 Jeśli istniejące uprawnienia wymagają naprawy, Omnitron wykonuje operację bez
 podążania za dowiązaniami symbolicznymi i z weryfikacją właściciela w osobnym,
-krótko działającym procesie Node oraz sprawdza wynik. Bazy danych już
-oznaczone jako prywatne nie wymagają procesu potomnego. Dowiązania symboliczne
-oraz dodatkowe dowiązania twarde są odrzucane. Równoważna ochrona w systemie
-Windows zależy od list ACL systemu operacyjnego; uprawnienia POSIX nie
-zapewniają kontroli dostępu w Windows.
+krótko działającym procesie Node, a następnie sprawdza wynik. Bazy danych, które
+już są prywatne, nie wymagają podprocesu. Dowiązania symboliczne oraz dodatkowe
+dowiązania twarde są odrzucane. Równoważna ochrona w systemie Windows zależy od
+list ACL systemu operacyjnego; tryby POSIX nie ustanawiają kontroli dostępu w
+Windows.
 
-Dla aktywnych baz danych używaj API kopii zapasowych online SQLite. Nie kopiuj,
-nie podmieniaj ani nie usuwaj plików WAL/SHM aktywnej bazy danych. Status
-odzyskiwania przechowywany w pamięci nie stanowi wystarczającego dowodu do
-aktywacji: przejścia schematu wymagają aktualnego, trwale odczytywalnego
+Dla działających baz danych używaj interfejsu API kopii zapasowych online
+SQLite. Nie kopiuj, nie zastępuj ani nie usuwaj plików WAL/SHM działającej bazy
+danych. Status odzyskiwania trzymany w pamięci nie jest wystarczającym dowodem
+do aktywacji: zmiany schematu wymagają aktualnego, trwale odczytywalnego
 certyfikatu identyfikującego działający backend i właściciela. Polecenie
-`pnpm --filter @omnitron-dev/omnitron test:private-storage` weryfikuje
-wzajemne wykluczanie procesów zapisujących między procesami, powtarzane odczyty,
-widoczność zatwierdzonych zmian oraz uprawnienia plików względem skompilowanego
-środowiska uruchomieniowego; potok CI uruchamia je przed zaakceptowaniem zmian.
+`pnpm --filter @omnitron-dev/omnitron test:private-storage` sprawdza na
+skompilowanym środowisku uruchomieniowym wzajemne wykluczanie piszących
+procesów, wielokrotne odczyty, widoczność zatwierdzonych transakcji oraz
+uprawnienia plików; kompilacja CI uruchamia je przed zaakceptowaniem zmian.
 
 ## Harmonogram demona — `daemon-scheduler.ts` {#daemon-scheduler--daemon-schedulerts}
 
-Niewielki zestaw zadań okresowych zarejestrowanych w `titan-scheduler` i
-powiązanych z cyklem życia demona. Funkcja `registerDaemonJobs()` konfiguruje:
+Niewielki zestaw zadań okresowych rejestrowanych w `titan-scheduler`
+i powiązanych z cyklem życia demona. Funkcja `registerDaemonJobs()` konfiguruje:
 
-| Zadanie              | Częstotliwość                                      | Uwagi                                                   |
-| -------------------- | -------------------------------------------------- | ------------------------------------------------------- |
-| `metrics-collection` | `monitoring.metrics.interval` (domyślnie 5 s)      | Odpytuje stan aplikacji, zapisuje przez `titan-metrics` |
-| `log-rotation`       | 60 s                                               | `LogManager.checkRotation`                              |
-| `session-cleanup`    | 5 min                                              | Tylko master (wymaga usługi uwierzytelniania / PG)      |
-| `alert-evaluation`   | `monitoring.healthCheck.interval` (domyślnie 15 s) | Tylko master (wymaga PG)                                |
-| `fleet-heartbeat`    | `monitoring.healthCheck.interval` (domyślnie 15 s) | Tylko master (wymaga PG)                                |
+| Zadanie              | Częstotliwość                                      | Uwagi                                        |
+| -------------------- | -------------------------------------------------- | -------------------------------------------- |
+| `metrics-collection` | `monitoring.metrics.interval` (domyślnie 5 s)      | Odpytuje stan aplikacji i zapisuje przez `titan-metrics` |
+| `log-rotation`       | 60 s                                               | `LogManager.checkRotation`                   |
+| `session-cleanup`    | 5 min                                              | Tylko master (wymaga usługi uwierzytelniania / PG) |
+| `alert-evaluation`   | `monitoring.healthCheck.interval` (domyślnie 15 s) | Master i slave (uruchamia się od razu przy przyjęciu, a potem co `healthCheckInterval`) |
+| `fleet-heartbeat`    | `monitoring.healthCheck.interval` (domyślnie 15 s) | Tylko master (wymaga PG)                     |
 
-Zadania przeznaczone tylko dla węzła master są pomijane w samodzielnej
-instalacji jednowęzłowej, w której usługi uwierzytelniania / alertów / floty nie
-są podłączone.
+Zadania przeznaczone wyłącznie dla węzła master są pomijane w samodzielnej
+konfiguracji jednowęzłowej, w której usługi uwierzytelniania, alertów i floty
+nie są podłączone.
 
 ## Konfiguracja demona {#daemon-configuration}
 
-Własna konfiguracja demona (nie konfiguracja projektu / ekosystemu) znajduje
-się w obiekcie `DEFAULT_DAEMON_CONFIG` — większość operatorów nigdy jej nie
+Własna konfiguracja demona (niebędąca konfiguracją projektu ani ekosystemu) znajduje się
+w obiekcie `DEFAULT_DAEMON_CONFIG` — większość operatorów nigdy jej nie
 modyfikuje. Wartości:
 
-| Pole                             | Wartość domyślna                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------------------- |
-| `socketPath`                     | `~/.omnitron/daemon.sock`                                                              |
-| `port` (TCP)                     | `9700`                                                                                 |
-| `host` (TCP)                     | `127.0.0.1`                                                                            |
-| `httpPort`                       | `9800`                                                                                 |
-| `pidFile`                        | `~/.omnitron/daemon.pid`                                                               |
-| `stateFile`                      | `~/.omnitron/state.json`                                                               |
-| `logDir`                         | `~/.omnitron/logs`                                                                     |
-| `role`                           | `master`                                                                               |
-| `cluster.enabled`                | `false`                                                                                |
-| `cluster.discovery`              | `postgres`                                                                             |
-| `cluster.clusterId`              | `'default'`                                                                            |
-| `cluster.leaseTtlMs`             | `15 000 ms`                                                                            |
-| `cluster.heartbeatInterval`      | `2 000 ms`                                                                             |
-| `secrets.provider`               | `file` (aktywny sejf w SQLite `daemon-state.db`)                                       |
-| `secrets.path`                   | `~/.omnitron/secrets.enc` (starsza ścieżka importu)                                    |
-| `healthMonitor.intervalMs`       | `60 000` (1/min)                                                                       |
-| `healthMonitor.concurrency`      | `20`                                                                                   |
-| `healthMonitor.offlineTimeoutMs` | `90 000`                                                                               |
-| `healthMonitor.startupTimeoutMs` | `120 000`                                                                              |
-| `healthMonitor.pingEnabled`      | `true` (`pingTimeout` `5 000`, `sshTimeout` `10 000`, `omnitronCheckTimeout` `15 000`) |
-| `healthMonitor.retentionDays`    | `90` (historia czasu działania)                                                        |
-| `healthMonitor.uptimeIntervalMs` | `86 400 000` (24 h na segment paska)                                                   |
+| Pole                                 | Wartość domyślna                                |
+| ------------------------------------ | ----------------------------------------------- |
+| `socketPath`                         | `~/.omnitron/daemon.sock`                       |
+| `port` (TCP)                         | `9700`                                          |
+| `host` (TCP)                         | `127.0.0.1`                                     |
+| `httpPort`                           | `9800`                                          |
+| `pidFile`                            | `~/.omnitron/daemon.pid`                        |
+| `stateFile`                          | `~/.omnitron/state.json`                        |
+| `logDir`                             | `~/.omnitron/logs`                              |
+| `role`                               | `master`                                        |
+| `cluster.enabled`                    | `false`                                         |
+| `cluster.discovery`                  | `postgres`                                      |
+| `cluster.clusterId`                  | `'default'`                                     |
+| `cluster.leaseTtlMs`                 | `15 000 ms`                                     |
+| `cluster.heartbeatInterval`          | `2 000 ms`                                      |
+| `secrets.provider`                   | `file` (aktywny magazyn w SQLite `daemon-state.db`) |
+| `secrets.path`                       | `~/.omnitron/secrets.enc` (starsza ścieżka importu) |
+| `healthMonitor.intervalMs`           | `60 000` (1/min)                                |
+| `healthMonitor.concurrency`          | `20`                                            |
+| `healthMonitor.offlineTimeoutMs`     | `90 000`                                        |
+| `healthMonitor.startupTimeoutMs`     | `120 000`                                       |
+| `healthMonitor.pingEnabled`          | `true` (`pingTimeout` `5 000`, `sshTimeout` `10 000`, `omnitronCheckTimeout` `15 000`) |
+| `healthMonitor.retentionDays`        | `90` (historia dostępności)                     |
+| `healthMonitor.uptimeIntervalMs`     | `86 400 000` (24 h na segment paska)            |
 
-Wartości można nadpisać flagami CLI dla polecenia `omnitron up` lub w pliku
-konfiguracyjnym demona (zaawansowane — nie jest to część konfiguracji
+Wartości te można nadpisać za pomocą flag CLI w poleceniu `omnitron up` lub w pliku
+konfiguracyjnym demona (opcja zaawansowana — nie stanowi części konfiguracji
 ekosystemu projektu).
 
 ### Limity żądań Console {#console-request-limits}
 
-Demon współdzieli jeden limiter Netron między HTTP a WebSocket. Skonfiguruj
-`requestRateLimit` w ustawieniach demona. Wartości domyślne to 3 000 żądań na
-klienta i 6 000 łącznie w 60-sekundowym oknie. Przełączenie transportu lub
-otwarcie kolejnej karty zużywa ten sam limit. Starsze ustawienie
-`httpRateLimit` obejmuje oba punkty nasłuchujące. Jeśli ustawione są oba
-parametry, pierwszeństwo ma `requestRateLimit`.
+Demon współdzieli jeden limiter Netron dla HTTP i WebSocket. Limity konfiguruje się za pomocą ustawienia `requestRateLimit` w ustawieniach demona. Domyślne wartości to 3000 żądań na klienta oraz 6000 łącznie w 60-sekundowym oknie. Zmiana transportu lub otwarcie kolejnej karty zużywa tę samą pulę. Starsze ustawienie `httpRateLimit` obejmuje oba nasłuchy. Jeśli obecne są oba ustawienia, pierwszeństwo ma `requestRateLimit`.
 
-Bramka Console nadpisuje nagłówki `X-Forwarded-For` i `X-Real-IP` dla HTTP i
-WebSocket. Przy domyślnym ustawieniu `trustProxy: false` klienci za tym samym
-proxy współdzielą limit przypisany do adresu gniazda tego proxy. Ustaw
-`trustProxy: true` wyłącznie wtedy, gdy dostęp do nadrzędnych punktów
-nasłuchujących (upstream) jest ograniczony do tego zaufanego proxy. Lokalne
-administracyjne gniazdo Unix ma własną granicę dostępu systemu operacyjnego.
-[Budżety żądań Netron](../titan/netron/transports.md#share-a-request-budget-across-http-and-websocket)
+Brama Console nadpisuje nagłówki `X-Forwarded-For` oraz `X-Real-IP` dla HTTP i WebSocket. Przy domyślnym ustawieniu `trustProxy: false` klienci za tym samym serwerem proxy współdzielą limit przypisany do adresu jego gniazda. Wartość `trustProxy: true` ustawiaj wyłącznie wtedy, gdy dostęp do nadrzędnych nasłuchów jest ograniczony do tego zaufanego proxy. Lokalne administracyjne gniazdo Unix ma własną granicę dostępu po stronie systemu operacyjnego. [Budżety żądań Netron](../titan/netron/transports.md#share-a-request-budget-across-http-and-websocket)
 
 ## Interfejs RPC — usługa `OmnitronDaemon` {#rpc-surface--omnitrondaemon-service}
 
 Demon rejestruje `@Service({ name: 'OmnitronDaemon' })` na
-szynie Netron. Zweryfikowano na podstawie
+magistrali Netron. Zweryfikowano na podstawie
 [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
-Dla każdego żądania demon sprawdza następujące role.
+Demon sprawdza poniższe role dla każdego żądania.
 
-| Rola | Członkowie | Metody |
-| ---- | ---------- | ------ |
-| Odczyt płaszczyzny sterowania | `viewer`, `operator`, `admin`, uwierzytelniona rola `service_role` | `list`, `getApp`, `status`, `getMetrics`, `getHealth`, `getLogs`, `inspect`, `inspectInstalledArtifacts`, `getDependencyGraph`, `getWatchStatus`, `inspectSourceWatch` |
-| Operacje płaszczyzny sterowania | `operator`, `admin`, uwierzytelniona rola `service_role` | `getEnv` (wartości zamaskowane), `attestApplicationOwner` |
-| `operator` | `operator`, `admin` | `startApp`, `startAll`, `stopApp`, `stopAll`, `restartApp`, `restartAfterChange`, `restartAll`, `reloadApp`, `scale`, `enableWatch`, `disableWatch`, `suspendSourceWatch`, `resumeSourceWatch` |
-| `admin` | wyłącznie `admin` | `shutdown`, `reloadConfig`, `setMetricsEnabled`, `exec`, `revealEnv` |
-| anonimowa | każdy z dostępem do gniazda | `ping` (allowAnonymous) |
+| Rola                            | Członkowie                                                   | Metody                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Odczyt płaszczyzny sterowania   | `viewer`, `operator`, `admin`, uwierzytelniona `service_role` | `list`, `getApp`, `status`, `getMetrics`, `getHealth`, `getLogs`, `inspect`, `inspectInstalledArtifacts`, `getDependencyGraph`, `getWatchStatus`, `inspectSourceWatch`         |
+| Operacje płaszczyzny sterowania | `operator`, `admin`, uwierzytelniona `service_role`          | `getEnv` (wartości zamaskowane), `attestApplicationOwner`                                                                                                                      |
+| `operator`                      | `operator`, `admin`                                          | `startApp`, `startAll`, `stopApp`, `stopAll`, `restartApp`, `restartAfterChange`, `restartAll`, `reloadApp`, `scale`, `enableWatch`, `disableWatch`, `suspendSourceWatch`, `resumeSourceWatch` |
+| `admin`                         | tylko `admin`                                                | `shutdown`, `reloadConfig`, `setMetricsEnabled`, `exec`, `revealEnv`                                                                                                           |
+| anonimowa                       | każdy z dostępem do gniazda                                  | `ping` (allowAnonymous)                                                                                                                                                        |
 
 ### Metody według przeznaczenia {#methods-by-intent}
 
 #### Cykl życia aplikacji (`operator`) {#app-lifecycle-operator}
 
-| Metoda | Zwracana wartość |
-| ------ | ---------------- |
-| `startApp({ name })` | `ProcessInfoDto` |
-| `startAll()` | `ProcessInfoDto[]` |
-| `stopApp({ name, force?, timeout? })` | `{ success: boolean }` |
-| `stopAll({ force? })` | `{ count: number }` |
-| `restartApp({ name })` | `ProcessInfoDto` |
+| Metoda                                                         | Zwracana wartość       |
+| -------------------------------------------------------------- | ---------------------- |
+| `startApp({ name })`                                           | `ProcessInfoDto`       |
+| `startAll()`                                                   | `ProcessInfoDto[]`     |
+| `stopApp({ name, force?, timeout? })`                          | `{ success: boolean }` |
+| `stopAll({ force? })`                                          | `{ count: number }`    |
+| `restartApp({ name })`                                         | `ProcessInfoDto`       |
 | `restartAfterChange({ name, generation, definitionRevision })` | `SourceRefreshReceipt` |
-| `restartAll()` | `ProcessInfoDto[]` |
-| `reloadApp({ name })` | `ProcessInfoDto` |
-| `scale({ name, process, instances })` | `ProcessInfoDto` |
+| `restartAll()`                                                 | `ProcessInfoDto[]`     |
+| `reloadApp({ name })`                                          | `ProcessInfoDto`       |
+| `scale({ name, process, instances })`                          | `ProcessInfoDto`       |
 
-Metoda `scale` wymaga jawnie zadeklarowanego procesu puli oraz dodatniej bezpiecznej liczby całkowitej.
-Zwraca istniejący obiekt `ProcessInfoDto`; aby sprawdzić zaobserwowaną liczbę `instances` oraz niezmienione `declaredInstances` dla wybranej puli, odczytaj pole `processes`. Zmiana rozmiaru obowiązuje do restartu i pozostawia automatyczne skalowanie włączone. Właściciel wymusza skonfigurowane granice puli i musi zgłaszać obsługę `processPoolResize@1`; starszy właściciel odrzuci żądanie przed wprowadzeniem zmian. Ta opcjonalna możliwość nie uniemożliwia aktualizacji backendu, gdy właściciel pozostaje bez zmian.
+`scale` wymaga jawnie wskazanego zadeklarowanego procesu puli oraz dodatniej bezpiecznej liczby całkowitej.
+Zwraca istniejący obiekt `ProcessInfoDto`; w polu `processes` można odczytać
+zaobserwowane `instances` oraz niezmienione `declaredInstances` wybranej puli. Zmiana rozmiaru utrzymuje się do
+restartu i pozostawia automatyczne skalowanie włączone. Właściciel egzekwuje skonfigurowane limity
+puli i musi deklarować obsługę `processPoolResize@1`; starszy właściciel
+odrzuci operację przed wykonaniem zmiany. Ta opcjonalna możliwość nie blokuje aktualizacji
+backendu, gdy właściciel pozostaje bez zmian.
 
-`restartAfterChange` to operacja automatycznego odświeżania źródeł używana przez
-tryb watch w SDK. Przekaż kanoniczną nazwę aplikacji, generację oraz rewizję
-deklaracji zaobserwowane w `getWatchStatus()`. Właściciel wykonania musi zgłaszać
-obsługę `sourceRefresh@1`; przed restartem odrzuca on nieaktualne powiązania,
-wyłączoną obserwację oraz aplikacje z przypiętym wydaniem. Odpowiedzią jest dokładne
-potwierdzenie `SourceRefreshReceipt` od właściciela: `{ process, source }`. Pole
-`process` potwierdza nową generację w stanie online; pole `source` zawiera tę samą
-generację wraz z polami `name`, `directory` oraz `definitionRevision`. Późniejszego
-odczytu inwentarza nie wolno traktować jako substytutu tego potwierdzenia. Samo
-pomyślne zbudowanie nie dowodzi, że aplikacja je załadowała. Sondy kondycji aplikacji
-pozostają niezależne od potwierdzenia odświeżenia.
+`restartAfterChange` to operacja automatycznego odświeżania źródeł używana przez tryb
+watch w SDK. Należy przekazać kanoniczną nazwę aplikacji, generację oraz rewizję
+deklaracji zaobserwowane w `getWatchStatus()`. Właściciel wykonania musi deklarować obsługę
+`sourceRefresh@1`; przed restartem odrzuci nieaktualne powiązania, wyłączoną obserwację oraz aplikacje
+przypięte do wydania. Odpowiedzią jest dokładny obiekt
+`SourceRefreshReceipt` właściciela: `{ process, source }`. `process` potwierdza nową generację
+w stanie online; `source` zawiera tę samą generację wraz z polami `name`, `directory` i
+`definitionRevision`. Późniejszy odczyt inwentarza nie może zastąpić tego
+potwierdzenia. Samo udane zbudowanie nie dowodzi, że aplikacja
+załadowała nową wersję. Sondy kondycji aplikacji pozostają niezależne od potwierdzenia odświeżenia.
 
 #### Inspekcja (`viewer`) {#inspection-viewer}
 
-| Metoda | Zwracana wartość |
-| ------ | ---------------- |
-| `list()` | `ProcessInfoDto[]` |
-| `getApp({ name })` | `ProcessInfoDto` |
-| `status()` | `DaemonStatusDto` |
-| `getMetrics({ name? })` | `AggregatedMetricsDto` |
-| `getHealth({ name? })` | `AggregatedHealthDto` |
-| `getLogs({ name?, lines? })` | `LogEntryDto[]` |
-| `inspect({ name })` | `AppDiagnosticsDto` |
-| `inspectInstalledArtifacts({ names })` | Dowody zainstalowanych artefaktów dla każdej aplikacji |
-| `getDependencyGraph({ name })` | Obiekt grafu |
-| `inspectSourceWatch({ name })` | Bieżąca obserwacja źródeł aplikacji oraz ostatnie potwierdzenie od właściciela |
-| `getWatchStatus()` | `{ enabled, watching, apps: WatchedApplication[] }` |
+| Metoda                                | Zwracana wartość                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| `list()`                              | `ProcessInfoDto[]`                                                      |
+| `getApp({ name })`                    | `ProcessInfoDto`                                                        |
+| `status()`                            | `DaemonStatusDto`                                                       |
+| `getMetrics({ name? })`               | `AggregatedMetricsDto`                                                  |
+| `getHealth({ name? })`                | `AggregatedHealthDto`                                                   |
+| `getLogs({ name?, lines? })`          | `LogEntryDto[]`                                                         |
+| `inspect({ name })`                   | `AppDiagnosticsDto`                                                     |
+| `inspectInstalledArtifacts({ names })` | Dowody zainstalowanych artefaktów dla każdej aplikacji                  |
+| `getDependencyGraph({ name })`        | Obiekt grafu                                                            |
+| `inspectSourceWatch({ name })`        | Bieżąca obserwacja źródeł aplikacji i ostatnie potwierdzenie właściciela |
+| `getWatchStatus()`                    | `{ enabled, watching, apps: WatchedApplication[] }`                     |
 
 #### Inspekcja właściciela i środowiska {#owner-and-environment-inspection}
 
 `attestApplicationOwner({ owner: { id, pid, startedAt }, epoch })` zwraca
-znacznik czystej kompilacji obserwowanego właściciela. Węzeł sprawdza swoją aktywną
-dzierżawę kontrolera. W przypadku starszego właściciela weryfikuje nadzorowany proces
-oraz zapieczętowane środowisko uruchomieniowe, a następnie ponownie sprawdza dzierżawę.
-Zwykłe odpytywanie statusu nie wykonuje skanowania dysku.
-Zobacz: [dopuszczanie wydań aplikacji](./releases.md#build-and-inspect).
+czysty znacznik kompilacji zaobserwowanego właściciela. Węzeł sprawdza swoją aktywną dzierżawę
+kontrolera. W przypadku starszego właściciela weryfikuje nadzorowany proces oraz zapieczętowane środowisko uruchomieniowe
+przed ponownym sprawdzeniem dzierżawy. Zwykłe odpytywanie statusu nie wykonuje skanowania dysku.
+Zobacz [dopuszczanie wydań aplikacji](./releases.md#build-and-inspect).
 
 `getEnv({ name })` zwraca zamaskowane wartości zmiennych środowiskowych. `revealEnv({ name })`
-wymaga uprawnień administratora i ujawnia jawne wartości dopiero po potwierdzeniu zapisu
-przez bazę audytu. Węzeł bez magazynu audytu nadal może zwracać wartości zamaskowane.
+wymaga uprawnień administratora i udostępnia jawne wartości dopiero po potwierdzeniu zapisu przez
+bazę audytu. Węzeł bez magazynu audytu nadal może zwracać wartości zamaskowane.
 
-#### Sterowanie obserwacją (`operator`) {#watch-control-operator}
+#### Sterowanie trybem watch (`operator`) {#watch-control-operator}
 
-| Metoda | Zwracana wartość |
-| ------ | ---------------- |
-| `enableWatch({ apps? })` | `{ watching: WatchedApplication[] }` |
-| `suspendSourceWatch` | Wstrzymuje obserwację dla jednej aplikacji i zwraca jej potwierdzenie |
-| `resumeSourceWatch` | Przywraca rejestrację wskazaną przez to potwierdzenie |
-| `disableWatch()` | `{ success: boolean }` |
+| Metoda                  | Zwracana wartość                                                 |
+| ----------------------- | ---------------------------------------------------------------- |
+| `enableWatch({ apps? })` | `{ watching: WatchedApplication[] }`                             |
+| `suspendSourceWatch`    | Wstrzymuje obserwację dla jednej aplikacji i zwraca jej potwierdzenie |
+| `resumeSourceWatch`     | Przywraca rejestrację wskazaną przez to potwierdzenie            |
+| `disableWatch()`        | `{ success: boolean }`                                           |
 
 #### Administracja (`admin`) {#admin-admin}
 
-| Metoda | Zwracana wartość |
-| ------ | ---------------- |
-| `shutdown({ force? })` | `{ success: boolean }` |
-| `reloadConfig()` | `{ success: boolean }` |
+| Metoda                                  | Zwracana wartość       |
+| --------------------------------------- | ---------------------- |
+| `shutdown({ force? })`                  | `{ success: boolean }` |
+| `reloadConfig()`                        | `{ success: boolean }` |
 | `setMetricsEnabled({ name?, enabled })` | `{ success: boolean }` |
 
 #### Heartbeat (anonimowy) {#heartbeat-anonymous}
 
-| Metoda | Zwracana wartość |
-| ------ | ---------------- |
-| `ping()` | `{ uptime, version, pid }` |
+| Metoda   | Zwracana wartość             |
+| -------- | ---------------------------- |
+| `ping()` | `{ uptime, version, pid }`   |
 
 #### Warstwa techniczna RPC (`admin`) {#rpc-plumbing-admin}
 
-| Metoda | Zwracana wartość |
-| ------ | ---------------- |
-| `exec({ name, service, method, args })` | `unknown` (wartość zwrócona przez wywołaną metodę) |
+| Metoda                                  | Zwracana wartość                                            |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `exec({ name, service, method, args })` | `unknown` (dowolna wartość zwrócona przez wywołaną metodę)  |
 
-Przez `exec` przechodzi wywołanie `omnitron exec api users findById u_42`.
-Jest ono **zastrzeżone dla administratora** — wywoływanie dowolnych metod
-w zarządzanej aplikacji jest operacją uprzywilejowaną.
+`exec` to metoda, przez którą kierowane jest polecenie `omnitron exec api users findById u_42`.
+Jest ona **dostępna wyłącznie dla administratora** — wywoływanie dowolnych metod w
+zarządzanej aplikacji jest operacją uprzywilejowaną.
 
 ## Przepływ uwierzytelniania {#auth-flow}
 
@@ -402,17 +394,17 @@ flowchart LR
   RoleCheck -- no --> Reject[403 / FORBIDDEN]
 ```
 
-Pominięcie uwierzytelniania dla gniazda Unix jest **zamierzone**: tryb pliku `0o600`
-oznacza, że może je otworzyć wyłącznie UID demona. Jeśli system operacyjny pozwala
-na zapis do gniazda, demon ufa żądaniu. Transporty TCP i HTTP zawsze wymagają
-uwierzytelniania JWT.
+Pominięcie uwierzytelniania na gnieździe Unix jest **celowe**: uprawnienia pliku `0o600`
+oznaczają, że otworzyć je może wyłącznie UID demona. Jeśli system operacyjny zezwala ci
+na zapis do gniazda, demon ufa żądaniu. TCP i HTTP
+zawsze wymagają JWT.
 
 ## Klient demona — `daemon-client.ts` {#daemon-client--daemon-clientts}
 
-API operatorskie udostępnia typowanego klienta lokalnego poprzez
+API operatora udostępnia typowanego klienta lokalnego przez
 `@omnitron-dev/omnitron/operations`. Łączy się on z gniazdem Unix właściciela
 demona i ma takie same uprawnienia jak lokalne CLI. Używaj go na hoście
-operatorskim, a nie w kodzie przeglądarki.
+operatora, nie w kodzie przeglądarkowym.
 
 ```typescript
 import { createDaemonClient } from '@omnitron-dev/omnitron/operations';
@@ -428,170 +420,178 @@ try {
 }
 ```
 
-Klienci lokalni oraz klienci TCP floty współdzielą zarządzanie czasem życia połączenia.
-Równoległe wywołania współdzielą jedną próbę nawiązania połączenia; zachowane uchwyty
-usług ponownie nawiązują połączenie po podmianie backendu. Nawiązywanie połączenia,
-osiągalność oraz zamykanie mają osobne limity. Utracona odpowiedź w trakcie
-przesyłania odrzuca wywołanie bez ponawiania wywołania. Przed aktualizacją
-aplikacji, która utrzymuje klienta pomiędzy podmianami backendu, zobacz:
-[długo działające klienty RPC](./backend-handoff.md#long-lived-rpc-clients).
+Klienci lokalni oraz klienci TCP dla floty współdzielą zarządzanie cyklem życia
+połączenia. Współbieżne wywołania korzystają z jednej próby nawiązania
+połączenia; zachowane uchwyty usług łączą się ponownie po podmianie backendu.
+Nawiązywanie połączenia, sprawdzanie osiągalności i zamykanie mają osobne
+limity. Utracona odpowiedź w trakcie przetwarzania odrzuca wywołanie bez jego
+ponawiania. `@omnitron-dev/omnitron/operations` eksportuje również
+`LONG_REQUEST_TIMEOUT`, `assertExecutionCapabilities`, `PLATFORM_PROBE`,
+`parsePlatformProbe`, `planProvisioning`, `summariseProvisioning` oraz
+`compileCustomRoutes` na potrzeby automatyzacji hosta i sprawdzania możliwości
+środowiska. Przed aktualizacją aplikacji zachowującej klienta między
+podmianami backendu zapoznaj się z opisem
+[długotrwałych klientów RPC](./backend-handoff.md#long-lived-rpc-clients).
 
-## Automatyczny restart i backoff {#auto-restart-and-backoff}
+## Automatyczny restart i rosnące opóźnienie (backoff) {#auto-restart-and-backoff}
 
-Aplikacje dziedziczą ustawienia `supervision` ekosystemu. Możesz je nadpisać dla
-pojedynczej aplikacji za pomocą `apps[].restartPolicy`. Domyślnie w kroczącym oknie
-60-sekundowym może rozpocząć się do pięciu automatycznych restartów. Pierwsza ponowna
-próba czeka 1 s. Kolejne próby w tym samym oknie stosują backoff wykładniczy do 30 s.
-Ustaw `maxRestarts: 0` lub `enabled: false` w polityce restartów aplikacji, aby
+Aplikacje dziedziczą ustawienia `supervision` z ekosystemu. Dla pojedynczej
+aplikacji możesz je nadpisać za pomocą `apps[].restartPolicy`. Domyślnie w
+przesuwnym 60-sekundowym oknie może rozpocząć się do pięciu automatycznych
+restartów. Pierwsza ponowna próba czeka 1 s. Kolejne próby w tym samym oknie
+używają wykładniczego opóźnienia (backoff) sięgającego maksymalnie 30 s. Ustaw
+`maxRestarts: 0` lub `enabled: false` w polityce restartu aplikacji, aby
 wyłączyć automatyczne ponawianie.
 
-Jeśli klasyczny skrypt wyczerpie limit prób i ponownie zakończy się błędem, właściciel
-oznacza go jako `crashed`, emituje zdarzenie `app:escalated` i czeka dziesięć minut
-przed kolejną próbą z nową pulą restartów. W przypadku procesów potomnych nadzorowanych
-przez Titan wyczerpanie puli kończy automatyczne przywracanie danego procesu potomnego.
-Krytyczna awaria procesu potomnego jest eskalowana do jego nadzorcy.
+Jeśli klasyczny skrypt wyczerpie pulę ponownych prób i ponownie ulegnie
+awarii, właściciel oznacza go jako `crashed`, emituje zdarzenie
+`app:escalated` i czeka dziesięć minut przed kolejną próbą z nowym limitem.
+W przypadku procesów potomnych nadzorowanych przez Titan wyczerpanie budżetu
+kończy automatyczne przywracanie danego procesu potomnego. Krytyczna awaria
+procesu potomnego jest eskalowana do jego nadzorcy.
 
-Użyj `omnitron stop <app>` podczas backoffu lub okresu wyciszenia (cool-down), aby anulować
-oczekujące uruchomienie. Aplikacja pozostaje zatrzymana do momentu zażądania ponownego
-uruchomienia. Gdy wszystko będzie gotowe, uruchom `omnitron start <app>`. W przypadku
-zatrzymanego stosu użyj `omnitron stack start <project> <stack>`, aby przywrócić jego
-aplikacje jednocześnie.
+Użyj `omnitron stop <app>` w trakcie opóźnienia lub okresu wyciszenia
+(cool-down), aby anulować oczekujące uruchomienie. Aplikacja pozostaje
+zatrzymana do czasu zażądania nowego startu. Gdy wszystko będzie gotowe,
+uruchom `omnitron start <app>`. Dla zatrzymanego stosu użyj
+`omnitron stack start <project> <stack>`, aby przywrócić jego aplikacje
+jednocześnie.
 
 ## Scenariusze awarii {#failure-scenarios}
 
-| Scenariusz | Działanie demona |
-| ---------- | ---------------- |
-| Klasyczna aplikacja kończy pracę podczas żądanego zatrzymania | Oznacza aplikację jako zatrzymaną |
-| Klasyczna aplikacja kończy pracę nieoczekiwanie | Rejestruje zakończenie i stosuje skonfigurowaną politykę restartów |
-| Proces potomny zawiesza się (brak heartbeat) | Sonda kondycji kończy się niepowodzeniem; restart po okresie karencji |
-| Awaria samego demona | systemd / launchd uruchamia go ponownie; trwały stan SQLite jest odtwarzany |
-| PID w pliku blokady żyje, ale demon się zawiesił | `omnitron kill` wymusza usunięcie blokady |
-| Wyścig dwóch poleceń `omnitron up` | Drugie przegrywa blokadę PID i kończy się błędem |
-| Błąd zapisu stanu w magazynie | Rejestruje błąd w logach; stan w pamięci jest utrzymywany; kolejny zapis ponawia próbę |
-| Pełny dysk | Zapis stanu i logowanie kończą się jawnym błędem |
-| Podział klastra (cluster.enabled) | Obie strony mogą wybrać lidera; problem rozwiązuje ręczne `step-down` |
+| Scenariusz                                                    | Co robi demon                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Klasyczna aplikacja kończy pracę podczas żądanego zatrzymania | Oznacza aplikację jako zatrzymaną                                                                                                                                                                                                                                       |
+| Klasyczna aplikacja kończy pracę nieoczekiwanie               | Zapisuje zakończenie procesu i stosuje skonfigurowaną politykę restartu                                                                                                                                                                                                 |
+| Proces potomny zawiesza się (brak sygnału heartbeat)          | Sonda stanu (health probe) kończy się niepowodzeniem; restartuje proces po okresie karencji                                                                                                                                                                             |
+| Awaria samego demona                                          | systemd / launchd uruchamia go ponownie; stan utrwalony w SQLite zostaje odtworzony                                                                                                                                                                                     |
+| PID z pliku blokady żyje, ale demon się zawiesił              | `omnitron kill` wymusza usunięcie pliku blokady                                                                                                                                                                                                                         |
+| Wyścig dwóch wywołań `omnitron up`                            | Drugie przegrywa rywalizację o blokadę PID i kończy pracę z błędem                                                                                                                                                                                                      |
+| Błąd zapisu podczas utrwalania stanu                          | Loguje błąd; stan w pamięci działa dalej; kolejny zapis (flush) ponawia próbę                                                                                                                                                                                           |
+| Brak miejsca na dysku                                         | Utrwalanie stanu i logi zgłaszają wyraźny błąd                                                                                                                                                                                                                          |
+| Podział klastra (cluster.enabled)                             | Odizolowany kontroler traci uprawnienia dzierżawy PostgreSQL i przechodzi w rolę follower; workery odrzucają operacje nieodgrodzone (unfenced) lub ze starą epoką (zobacz [przełączanie awaryjne klastra](./cluster.md#connectivity-loss-and-database-failover)) |
 
-## Instrukcja operacyjna {#operating-runbook}
+## Podręcznik operacyjny {#operating-runbook}
 
-| Cel                                                  | Polecenie                                                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Czy demon działa?                                    | `omnitron ping`                                                                                  |
-| Co aktualnie działa?                                 | `omnitron status` / `omnitron --json status`                                                     |
-| Wymuszenie zamknięcia                                | `omnitron down` (łagodne) lub `omnitron kill` (siłowe)                                           |
-| Zastosowanie zmienionej polityki uruchamiania demona | Przygotuj i przejrzyj [wymianę backendu](./backend-handoff.md) lub zaplanuj ponowne uruchomienie |
-| Sprawdzenie właściciela blokady                      | `cat ~/.omnitron/daemon.pid`                                                                     |
-| Inspekcja stanu wymiany/odzyskiwania                 | `omnitron backend status`                                                                        |
+| Cel                                                    | Polecenie                                                                                      |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Czy demon działa?                                      | `omnitron ping`                                                                                |
+| Co aktualnie działa?                                   | `omnitron status` / `omnitron --json status`                                                   |
+| Wymuszenie wyłączenia                                  | `omnitron down` (łagodne) lub `omnitron kill` (wymuszone)                                      |
+| Zastosowanie zmienionej polityki uruchamiania demona   | Przygotuj i przejrzyj [podmianę backendu](./backend-handoff.md) lub zaplanuj restart           |
+| Sprawdzenie właściciela blokady                        | `cat ~/.omnitron/daemon.pid`                                                                   |
+| Sprawdzenie stanu podmiany/odzyskiwania                | `omnitron backend status`                                                                      |
 
 Nie usuwaj pliku `daemon-state.db`, aby zresetować proces: przechowuje on
-rejestracje projektów i węzłów, zaszyfrowany magazyn sekretów (`state_kv`),
-intencję wykonania oraz indeks kopii zapasowych (ewentualny starszy plik
+rejestry projektów i węzłów, zaszyfrowany magazyn tajnych danych (`state_kv`),
+intencje wykonania oraz indeks kopii zapasowych (ewentualny starszy plik
 `secrets.enc` jest importowany do `daemon-state.db` i usuwany przy pierwszym
-załadowaniu). Odtwarzaj te magazyny wyłącznie ze zweryfikowanej kopii zapasowej
-na podstawie przejrzanego planu utraty danych i wycofania zmian. Do zmian
-procesów używaj standardowych poleceń cyklu życia aplikacji i stosów.
+załadowaniu). Odzyskuj te magazyny wyłącznie ze zweryfikowanej kopii zapasowej,
+mając przejrzany plan utraty danych i wycofania zmian. Do zmian na procesach
+używaj standardowych poleceń cyklu życia aplikacji i stosów.
 
 ## Antywzorce {#anti-patterns}
 
-- **Ręczna edycja bazy danych stanu demona.** Utrwalony stan znajduje się
-  w bazie SQLite (`~/.omnitron/data/daemon-state.db`), a nie w pliku JSON
-  przeznaczonym do ręcznej edycji. Schemat może się zmieniać; bezpośrednia
-  ingerencja grozi uszkodzeniem przy kolejnym uruchomieniu. Do wprowadzania
-  zmian stanu używaj CLI.
+- **Ręczna edycja bazy stanu demona.** Utrwalony stan znajduje się w bazie
+  SQLite (`~/.omnitron/data/daemon-state.db`), a nie w pliku JSON do ręcznej
+  edycji. Schemat może się zmieniać; bezpośrednia ingerencja grozi błędami przy
+  kolejnym restarcie. Do wprowadzania zmian stanu używaj CLI.
 - **Uruchamianie dwóch demonów na tym samym katalogu `~/.omnitron/`.** Będą
   rywalizować o blokadę. Wiele demonów wymaga osobnych katalogów domowych.
-- **Udostępnianie portu TCP bez klucza tajnego JWT.** Każdy klient łączący się
-  z tym portem uzyskuje co najmniej możliwość inspekcji, a przy domyślnych
-  rolach także wykonywania operacji i administracji. Skonfiguruj
+- **Udostępnianie portu TCP bez tajnego klucza JWT w konfiguracji.** Dowolny
+  klient łączący się z tym portem może co najmniej przeglądać stan, a przy
+  domyślnych rolach także wykonywać operacje i administrować. Skonfiguruj
   uwierzytelnianie przed otwarciem portu `9700`.
-- **Traktowanie `kill` jako rutynowego polecenia.** Siłowe zakończenie pomija
-  łagodne zamykanie — oczekujące logi mogą zostać utracone, a procesy potomne
-  mogą zostać przepięte do procesu init. Najpierw użyj `down`.
-- **Usuwanie pliku blokady podczas działania demona.** Prowadzi to do
-  niespójnego stanu, w którym później mogą uruchomić się dwa demony naraz.
+- **Traktowanie `kill` jako rutynowej operacji.** Wymuszone zabicie procesu
+  pomija łagodne zamykanie — oczekujące logi mogą zostać utracone, a procesy
+  potomne mogą zostać przejęte przez proces init. Najpierw używaj `down`.
+- **Usuwanie pliku blokady podczas pracy demona.** Prowadzi do niespójnego
+  stanu, w którym mogą później uruchomić się dwa demony naraz.
 
 ## Aktualizacja środowiska uruchomieniowego ze źródeł {#updating-a-source-runtime}
 
-W trybie sprzężonym demon bezpośrednio nadzoruje procesy aplikacji. Jego wymiana
-wymaga kontrolowanego okna serwisowego. Rezydujący właściciel może utrzymać
-działające aplikacje przez cały czas aktualizacji backendu. Sprawdź zgłaszany
-tryb wykonania przed wyborem [procedury przekazania](./backend-handoff.md).
+W trybie sprzężonym (coupled) demon bezpośrednio nadzoruje procesy aplikacji.
+Jego podmiana wymaga kontrolowanego okna serwisowego. Rezydujący właściciel
+(resident owner) może utrzymać działające aplikacje podczas aktualizacji
+backendu. Sprawdź raportowany tryb wykonywania przed wybraniem
+[procedury przekazania](./backend-handoff.md).
 
-1. Zapisz aktywną kompilację, włączone stosy, stany aplikacji oraz identyfikatory
-   PID procesów na zdalnych węzłach. Zachowaj konfigurację demona, bazę kont,
-   rejestr projektów, zależności uruchomieniowe i kompilacje potrzebne do
-   wycofania zmian. Zachowaj trwałe woluminy danych oraz istniejące rejestracje
-   eksperymentów.
-2. Zbuduj i zweryfikuj docelową rewizję osobno. Użyj dokładnie tej wersji
-   `packageManager`, którą określa repozytorium, i przetestuj zależności
-   natywne z użyciem pliku wykonywalnego Node wykorzystywanego przez
-   zainstalowaną usługę. Przechowuj menedżer pakietów w stałej ścieżce dostępnej
-   dla tej usługi.
-3. Wyładuj nadzorcę systemu operacyjnego przed podmianą monitorowanego katalogu
-   roboczego repozytorium. Poczekaj na zatrzymanie nadzorowanych procesów
-   aplikacji. Przewiń do przodu (fast-forward) czyste kopie robocze i
-   zainstaluj zależności ze zweryfikowanych plików lockfile; zachowaj pozostałe
-   gałęzie oraz lokalną konfigurację.
-4. Zainstaluj adapter każdej aplikacji źródłowej oraz pakiet Titan z jej
-   zamrożonego pliku lockfile. Muszą one wskazywać na jeden fizyczny pakiet
-   Titan. Demon może korzystać z własnego SDK. Podczas aktualizacji starszej
-   instalacji sprawdź możliwości aktywnego właściciela. Opublikowane wdrożenia
-   korzystają ze swoich przypiętych artefaktów frameworka.
+1. Zapisz aktywną kompilację, włączone stosy, stany aplikacji oraz
+   identyfikatory procesów na zdalnych węzłach. Zachowaj konfigurację demona,
+   bazę kont, rejestr projektów, zależności uruchomieniowe i kompilacje
+   potrzebne do wycofania zmian. Chroń trwałe wolumeny danych i istniejące
+   rejestracje eksperymentów.
+2. Zbuduj i zweryfikuj docelową rewizję osobno. Użyj dokładnej wersji
+   `packageManager` z repozytorium i przetestuj zależności natywne z tym samym
+   plikiem wykonywalnym Node, którego używa zainstalowana usługa. Umieść
+   menedżer pakietów w stałej ścieżce dostępnej dla tej usługi.
+3. Wyładuj nadzorcę systemu operacyjnego przed podmianą monitorowanej kopii
+   roboczej. Poczekaj na zatrzymanie posiadanych procesów aplikacji. Wykonaj
+   fast-forward na czystych kopiach roboczych i zainstaluj zależności ze
+   zweryfikowanych plików blokad (lockfile); zachowaj pozostałe gałęzie oraz
+   lokalną konfigurację.
+4. Zainstaluj adapter każdej aplikacji źródłowej oraz Titan z jej zamrożonego
+   pliku blokady (frozen lockfile). Muszą one rozwiązywać się do jednego
+   fizycznego pakietu Titan. Demon może używać własnego SDK. Podczas
+   aktualizacji starszej instalacji sprawdź możliwości aktywnego właściciela.
+   Opublikowane wdrożenia korzystają ze swoich przypiętych artefaktów frameworka.
 5. Zbuduj demona i Console z tej samej rewizji, a następnie przywróć nadzór
-   systemu operacyjnego. Porównaj każdy włączony stos i jego procesy potomne z
-   zapisanym stanem bazowym. Odpowiadający demon nie oznacza, że jego aplikacje
-   zakończyły już uruchamianie.
-6. Odśwież Console i zweryfikuj [kontrolę dostępu](./access.md),
-   [tożsamość hosta i sesje SSH](./terminal.md), kondycję aplikacji oraz wpisy
-   audytu. Potwierdź, że przy lokalnej aktualizacji procesy na zdalnych węzłach
-   pozostały niezmienione.
+   systemu operacyjnego. Sprawdź każdy włączony stos i jego procesy potomne w
+   odniesieniu do zapisanego stanu bazowego. Odpowiadający demon nie oznacza,
+   że jego aplikacje zakończyły uruchamianie.
+6. Przeładuj Console i zweryfikuj [kontrolę dostępu](./access.md),
+   [tożsamość hosta i sesje SSH](./terminal.md), stan aplikacji oraz rekordy
+   audytu. Przy lokalnej aktualizacji potwierdź, że procesy na zdalnych
+   węzłach pozostały bez zmian.
 
-Nie naruszaj niezmiennych manifestów eksperymentów, gdy zapisane w nich drzewa
-pakietów są niedostępne. Odtwórz oryginalne środowisko albo utwórz osobno
-zapisany eksperyment; zmiana starych sum kontrolnych unieważniłaby jego
-odtwarzalność.
+Pozostaw niezmienne manifesty eksperymentów w nienaruszonym stanie, gdy
+zapisane w nich drzewa pakietów są niedostępne. Odtwórz oryginalne środowisko
+lub utwórz nowy zarejestrowany eksperyment; zmiana starych sum kontrolnych
+unieważniłaby jego powtarzalność.
 
 
-### Przekazanie wykonania: granica architektoniczna {#execution-handoff-architecture-boundary}
+### Przekazanie wykonywania: granica architektury {#execution-handoff-architecture-boundary}
 
 W trybie sprzężonym demon sterujący jest właścicielem nadzorców Titan PM,
-kanałów IPC dla procesów potomnych (fork), wątków roboczych oraz routingu
-aplikacji. Procesy robocze typu fork kończą działanie po rozłączeniu procesu
-nadrzędnego; tę zależność egzekwują watchdog wykrywający zakończenie procesu
-nadrzędnego oraz mechanizm czyszczący uruchamiany przy zimnym starcie. Samo
-wyłączenie `stopAll` lub ponowne użycie identyfikatorów PID prowadziłoby do
-utraty workerów wewnątrzprocesowych albo do powstania niezarządzanych procesów.
+kanałów IPC typu fork, wątków roboczych oraz routingu aplikacji. Workery fork
+kończą działanie po rozłączeniu procesu nadrzędnego; mechanizm watchdog
+wykrywający zakończenie rodzica oraz proces czyszczący zimnego startu
+(cold-start janitor) egzekwują tę własność. Samo wyłączenie `stopAll` lub
+ponowne wykorzystanie PID-ów doprowadziłoby albo do utraty workerów
+działających w procesie, albo do powstania niezarządzanych procesów.
 
-W trybie rezydującym osobno nadzorowany właściciel wykonania wykorzystuje
-Titan PM do obsługi procesami aplikacji, wątkami, polityką restartów,
-przechwytywaniem logów, metrykami oraz rejestrem procesów potomnych niezależnie
-od wymiany backendu. Omnitron zachowuje orkiestrację projektów i RBAC,
-komunikując się przez uwierzytelniane, lokalne Netron RPC. Przed podłączeniem
-kontrolera trzeba zweryfikować prywatne gniazdo oraz trwałą tożsamość hosta;
-samo istnienie identyfikatora PID nie jest dowodem tożsamości.
+W trybie rezydującym osobno nadzorowany właściciel wykonywania wykorzystuje
+Titan PM w celu obsługi procesów aplikacji, wątkami, polityką restartu,
+przechwytywaniem logów, metrykami oraz rejestrem procesów potomnych między
+podmianami backendu. Omnitron zachowuje orkiestrację projektów i RBAC,
+komunikując się przez uwierzytelnione, lokalne RPC Netron. Przed podłączeniem
+kontrolera należy zweryfikować prywatne gniazdo oraz trwałą tożsamość hosta;
+samo istnienie PID nie jest dowodem tożsamości.
 
-Przekazanie własności wymaga monotonicznej epoki odgradzania (fencing epoch)
-oraz jednego aktywnego procesu zapisującego. Przygotuj nowy kontroler,
-uzgodnij jego docelową konfigurację z rzeczywistym rejestrem hosta, a następnie
+Przekazanie własności wymaga monotonicznej epoki odgrodzenia (fencing epoch)
+i jednego aktywnego procesu zapisującego. Przygotuj nowy kontroler, uzgodnij
+jego docelową konfigurację z rzeczywistym rejestrem hosta, a następnie
 atomowo przekaż dzierżawę zapisu. Polecenia przenoszą epokę oraz identyfikator
 operacji; host odrzuca stare procesy zapisujące i deduplikuje ponowienia.
-Awaria kontrolera pozostawia istniejące zadania pod nadzorem, natomiast nowe
-modyfikacje są wstrzymywane do czasu potwierdzenia autoryzacji i własności.
-Telemetria korzysta z ograniczonego, obserwowalnego bufora i wznawia transmisję
-z potwierdzeniami zamiast cichej utraty danych.
+Awaria kontrolera pozostawia bieżącą pracę pod nadzorem, natomiast nowe
+modyfikacje zostają wstrzymane do czasu zweryfikowania autoryzacji i własności.
+Telemetria korzysta z ograniczonego, obserwowalnego bufora i wznawia przesył z
+potwierdzeniami zamiast cichej utraty danych.
 
-Skorzystaj z [procedury przekazania backendu](./backend-handoff.md), aby
-sprawdzić możliwości, przygotować kandydata, przełączyć kontrolery i zweryfikować
-wycofanie zmian. Migracja istniejących procesów roboczych w trybie sprzężonym
-wymaga jednego kontrolowanego restartu; późniejsze aktualizacje demona
-sterującego mogą przetrwać wyłącznie procesy robocze już należące do hosta
-wykonania. Niezmienne środowiska uruchomieniowe aplikacji oraz rejestracje
-eksperymentów muszą pozostać odseparowane od aktualizacji kontrolera.
+Użyj [procedury przekazania backendu](./backend-handoff.md), aby sprawdzić
+możliwości, przygotować kandydata, przełączyć kontrolery i zweryfikować
+wycofanie zmian. Migracja istniejących workerów z trybu sprzężonego wymaga
+jednego kontrolowanego restartu; jedynie workery już zarządzane przez host
+wykonywania mogą przetrwać późniejsze aktualizacje demona sterującego.
+Niezmienne środowiska uruchomieniowe aplikacji oraz rejestracje eksperymentów
+muszą pozostać oddzielone od aktualizacji kontrolera.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [Architektura](./architecture.md) — gdzie demon wpisuje się w szerszy obraz
-- [Orkiestrator](./orchestrator.md) — dokąd demon przekazuje aplikacje
-- [Referencja usług](./services-reference.md) — wszystkie 35 usług RPC demona
-  (36 wraz z zaimportowaną usługą `Health`, a ponadto lokalną dla hosta
+- [Architektura](./architecture.md) — miejsce demona w szerszym kontekście
+- [Orkiestrator](./orchestrator.md) — komponent, któremu demon przekazuje
+  aplikacje
+- [Dokumentacja usług](./services-reference.md) — wszystkie 35 usług RPC
+  demona (36 wraz z zaimportowaną usługą `Health` oraz lokalną dla hosta
   `OmnitronPreservedDataOwner`)
-- [CLI](./cli.md) — wszystkie polecenia komunikujące się z tym demonem
+- [CLI](./cli.md) — każde polecenie komunikujące się z tym demonem

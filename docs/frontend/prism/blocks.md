@@ -93,10 +93,10 @@ reach the user; `password=hunter2` and a JWT do not.
 
 | Form | Prop | Notes |
 | ---- | ---- | ----- |
-| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | |
+| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | `showRememberMe` and `showForgotPassword` default to `true` |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
-| Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | |
-| Register / ResetPassword | `minPasswordLength` | Feeds the built-in schema |
+| Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | `showNameFields` defaults to `false`; `requireTerms` defaults to `true` |
+| Register / ResetPassword | `minPasswordLength` | Feeds the built-in schema (default `8`) |
 | ForgotPassword | `onBackToLogin` | |
 | VerifyCode | `codeLength` | Default 6 |
 | VerifyCode | `onResendCode`, `resendCooldown` | Seconds before Resend re-enables (default 60) |
@@ -129,8 +129,16 @@ import { AuthGuard, GuestGuard, RoleBasedGuard }
 </RoleBasedGuard>
 ```
 
-`hasRole` / `hasPermission` / `createConditionalRender` helpers
-are exported for inline checks.
+`AuthGuard` also accepts `loadingComponent` and `unauthenticatedComponent`;
+`GuestGuard` accepts `loadingComponent`, `onAuthenticated`, and
+`authenticatedComponent`; and `RoleBasedGuard` additionally accepts
+`permissionStrategy` (`'any' | 'all'`, default `'all'`),
+`requireEmailVerified` (default `false`), and `onAccessDenied` (called with
+`'not_authenticated' | 'missing_role' | 'missing_permission' | 'email_not_verified'`).
+
+`hasRole`, `hasPermission`, and `createConditionalRender` helpers
+are exported for inline checks. `hasRole` and `hasPermission` fail closed:
+passing an empty required array (`[]`) always returns `false`.
 
 ## `<DashboardBlock>` — collapsible content panel {#dashboardblock--collapsible-content-panel}
 
@@ -170,18 +178,31 @@ function RequestsPanel({ count, loading, onRefresh }: {
 | `footer` | `ReactNode` | Footer slot |
 | `variant` / `size` | `DashboardBlockVariant` / `…Size` | Visual style |
 | `loading` | `boolean` | Shows the loading skeleton |
+| `loadingConfig` | `LoadingConfig` | Skeleton/loader overrides (`skeleton`, `skeletonRows`, `loadingComponent`) |
 | `error` | `boolean` | Shows the error state (`errorConfig`) |
+| `errorConfig` | `ErrorConfig` | Error UI config (`message`, `onRetry`, `errorComponent`) |
+| `empty` | `boolean` | Shows the empty state (`emptyConfig`) |
+| `emptyConfig` | `EmptyConfig` | Empty UI config (`title`, `description`, `icon`, `action`, `emptyComponent`) |
+| `labels` | `DashboardBlockLabels` | Copy overrides (`error`, `retry`, `expand`, `collapse`) |
+| `catchErrors` | `boolean` | Wraps body in an internal `<ErrorBoundary>` with retry; default `true` |
+| `disablePadding` | `boolean` | Remove body padding; default `false` |
+| `footerDivider` | `boolean` | Render divider above `footer`; default `true` |
 | `collapsible` | `boolean` | Enables collapse controls; default `false` |
 | `defaultCollapsed` | `boolean` | Initial state for an uncontrolled block |
 | `mountOnEnter` | `boolean` | Mount on first expansion and retain state on later collapses |
-| `slotProps.header.headingComponent` | `h1` through `h6` | Choose the semantic heading level independently of its visual size |
+| `slotProps` | `{ header?, content?, footer? }` | Slot overrides, including `slotProps.header.headingComponent` (`h1`–`h6`) |
 | `collapsed` / `onCollapseChange` | `boolean` / callback | Controlled state and requested changes |
+| `sx` | `SxProps<Theme>` | Styles for the block container |
 
 From Prism 0.4.13, the title and chevron form one button. Click either, tap the heading row, or focus it with Tab and press Enter or Space. Tab then moves to secondary actions such as **Refresh**, which keep the panel in its current state. Screen readers announce the title and expanded state. The same version adds `mountOnEnter` and `slotProps.header.headingComponent`.
 
 `DashboardBlockHeader`, `DashboardBlockContent`, and
 `DashboardBlockFooter` are exported for fully custom composition,
-and `useDashboardBlock` drives collapse/loading state.
+and `useDashboardBlock` drives collapse, loading, and error state (including
+`actions.setLoading()`, `actions.setError()`, `actions.clearError()`, and
+`actions.reset()`). Note that `EmptyConfig` and `DashboardBlockLabels` are
+exported from the component's internal module rather than re-exported from the
+`@omnitron-dev/prism/blocks` barrel.
 
 Capability and state are separate: without `collapsible`, the block remains
 expanded, renders no collapse button and ignores context collapse actions, even
@@ -274,8 +295,11 @@ toolbar's `columnVisibility` toggler. Custom toolbar or slot children inside
 
 ### Row actions {#row-actions}
 
-`rowActions` render in a per-row menu — each is keyed and gets
-the row + event:
+When 1–2 actions are visible for a row, `rowActions` render as inline
+`IconButton`s with `Tooltip`s; when 3 or more actions are visible, they
+collapse into a per-row dropdown menu. Each action is keyed and receives the
+row and click event (use `rowActionsWidth`, default `80`, to adjust the
+actions column width):
 
 ```tsx
 rowActions={[
@@ -321,11 +345,27 @@ interface DataGridToolbarConfig {
 }
 ```
 
+By default, all toolbar controls (`quickFilter`, `columnVisibility`,
+`densitySelector`, `export.csv`, `export.print`), `selection.enabled`, and
+`disableRowSelectionOnClick` default to `true`, and `height` defaults to `500`.
+`export.excel`, `export.fileName`, and `columnVisibility.defaultModel` are
+declared on `DataGridToolbarConfig` for forward compatibility but are not wired
+into MUI X `DataGrid` in `v0.4.43`; pass `columnVisibilityModel` or `slotProps`
+directly on `<DataGridBlock>` when you need custom initial visibility or export
+options. Additional `<DataGridBlock>` props include `error`, `errorMessage`,
+`onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,
+`onRowDoubleClick`, `selectionModel`, `slots`, `slotProps`, and the
+`disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` /
+`disableVirtualization` toggles.
+
 ### Server-side data — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
-For server-driven paging/sorting/filtering, use the
-`useDataGridBlock` hook: pass a `fetcher` and spread its return
-onto the block (server pagination mode):
+For server-driven paging/sorting/filtering, use the `useDataGridBlock` hook:
+pass a `fetcher` and wire its returned state and handlers onto the block in
+server pagination mode. Do **not** spread `grid` directly onto `<DataGridBlock>`
+— `grid.error` is `Error | null` whereas `<DataGridBlock>`'s `error` prop is a
+`boolean` (convert with `error={!!grid.error}` and `errorMessage={grid.error?.message}`),
+and `total`, `refresh`, and `reset` are not `DataGridBlock` props:
 
 ```tsx
 import { DataGridBlock, useDataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -364,9 +404,10 @@ with `quickFilterValue` available as joined text. Forward the request's
 only the latest response, even when the server completes an older request
 later. Escape clears search. Pass `toolbar={{ show: false }}` to omit it.
 
-The hook also returns `refresh()` and `reset()`. For client-side
-data, just pass the full `rows` array and use the default
-(`'client'`) pagination mode.
+The hook also accepts `initialSortModel`, `initialFilterModel`, `autoFetch`
+(default `true`), and `keepPreviousData` (default `true`), and returns `error`
+(`Error | null`), `refresh()`, and `reset()`. For client-side data, just pass
+the full `rows` array and use the default (`'client'`) pagination mode.
 
 ## When to use a block vs compose your own {#when-to-use-a-block-vs-compose-your-own}
 

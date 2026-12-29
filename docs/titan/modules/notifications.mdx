@@ -152,9 +152,13 @@ class NotifyService {
 | `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
 | `cancel(notificationId)`                                                 | `Promise<boolean>`         |
 | `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Transport middleware & readiness helpers (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | In-app inbox helpers (plus DLQ inspection/replay helpers) |
 
 `NotificationPayload` requires `type`, `title` and `message`. There is
-no `template` field on it — see below.
+no `template` field on it — see below. `SendOptions` also supports
+`fallbackChannels`; `SendResult` reports per-delivery `status` and any
+`accountingErrors`.
 
 The service `dispatch()` flow:
 1. Checks user preferences and `globalMute`.
@@ -186,10 +190,11 @@ class NotifyService {
 
   @Public()
   async welcome(user: User) {
+    // Built-in `DEFAULT_TEMPLATES.welcome` expects `userName` (not `name`)
     const payload = this.templates.applyToPayload(
       'welcome',
       { type: 'info', title: '', message: '' },
-      { name: user.name },
+      { userName: user.name },
     );
     await this.notify.send({ id: user.id, email: user.email }, payload);
   }
@@ -230,14 +235,21 @@ Out-of-the-box implementations + extensible bases:
 | Channel class                | Purpose                                            |
 | ---------------------------- | -------------------------------------------------- |
 | `InAppChannel`               | In-app inbox; Redis-backed list per user           |
-| `WebhookChannel`             | HMAC-signed HTTP POST to a URL                     |
-| `AbstractEmailChannel`       | Base — extend for SMTP / Sendgrid / SES / etc.     |
-| `AbstractSMSChannel`         | Base — extend for Twilio / Vonage / etc.           |
-| `AbstractPushChannel`        | Base — extend for FCM / APNS / etc.                |
+| `WebhookChannel`             | HMAC-signed HTTP POST (`validateSSL: false` throws; retries only on HTTP `425`/`429`; 5xx/408/network set `unconfirmed: true`; verify signatures with `verifyWebhookSignature(body, sig, secret, alg?)`) |
+| `AbstractEmailChannel`       | Base — extend and implement `sendEmail()`          |
+| `AbstractSMSChannel`         | Base — extend and implement `sendSMS()`            |
+| `AbstractPushChannel`        | Base — extend and implement `sendPush()`           |
 | `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test doubles      |
 
-A concrete channel typically implements just `deliver(recipient,
-rendered, options)` plus optional `validate()`.
+Custom channels implementing `NotificationChannel` directly implement
+`isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`,
+`formatContent(notification)`, and `send(recipient, content)` (plus optional
+`initialize()` and `shutdown()`). Package root exports also include
+`RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`,
+`ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`,
+`NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`,
+`NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`,
+`RetryStrategies`, `createRetryDelayFn`, and `generateUuid`.
 
 ## Templates {#templates}
 
@@ -259,7 +271,10 @@ delegates to `transport.scheduledDelivery?.cancel(deliveryScope, notificationId)
 
 `RedisRateLimiter` enforces per-minute / per-hour / per-day limits
 globally or per-channel; `RedisPreferenceStore` tracks per-user
-opt-in/out per channel. Wired automatically when `redis:` is set.
+opt-in/out per channel. Wired automatically when `redis:` is set — or when
+`options.redis` is omitted and the application registers `TitanRedisModule`, in
+which case `RotifTransport`, `InAppChannel`, `RedisRateLimiter`, and
+`RedisPreferenceStore` automatically reuse the managed `titan-redis` client.
 
 ```typescript
 rateLimiterConfig: {

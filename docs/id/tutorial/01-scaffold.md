@@ -2,18 +2,19 @@
 sidebar_position: 2
 id: "id/tutorial/scaffold"
 slug: "/id/docs/tutorial/scaffold"
-title: "1. Kerangka Proyek"
-description: "Folder kosong → monorepo yang berfungsi → aplikasi Titan \"hello world\"."
+title: "1. Kerangka Awal"
+description: "Folder kosong → monorepo berfungsi → aplikasi Titan \"hello world\"."
 locale: "id"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
-# Langkah 1 — Kerangka Proyek {#step-1-scaffold}
+# Langkah 1 — Kerangka Awal {#step-1-scaffold}
 
-[Periksa akses paket](../getting-started/package-registry.md#access) sebelum memulai. Sertakan [pemetaan registri](../getting-started/package-registry.md#pnpm) dalam file workspace yang Anda buat di bawah ini.
+[Periksa akses paket](../getting-started/package-registry.md#access) sebelum memulai. Sertakan [pemetaan registri](../getting-started/package-registry.md#pnpm) di dalam berkas workspace yang Anda buat di bawah ini.
 
-Pada akhir langkah ini: folder kosong berubah menjadi workspace pnpm dengan satu aplikasi Titan yang menyapa halo.
+Pada akhir langkah ini: sebuah folder kosong berubah menjadi workspace
+pnpm dengan satu aplikasi Titan yang menyapa halo.
 
 ## Membuat monorepo {#create-the-monorepo}
 
@@ -31,7 +32,7 @@ Inisialisasi workspace pnpm:
 pnpm init
 ```
 
-Edit `package.json` yang dihasilkan:
+Sunting `package.json` yang dihasilkan:
 
 ```json
 {
@@ -47,6 +48,10 @@ Edit `package.json` yang dihasilkan:
   "engines": { "node": ">=22.18.0" }
 }
 ```
+
+(`>=22.18.0` memenuhi versi minimum mesin Node.js di seluruh Titan `>=22`,
+`netron-react` / `@omnitron-dev/testing` `>=22.12.0` dan `@omnitron-dev/omnitron`
+`>=22.14.0`; lihat [Prasyarat instalasi](../getting-started/installation.md#prerequisites).)
 
 Buat `pnpm-workspace.yaml`:
 
@@ -82,7 +87,7 @@ Buat `tsconfig.json` di root:
 }
 ```
 
-Flag decorator wajib digunakan untuk Titan.
+Flag dekorator bersifat wajib untuk Titan.
 
 ## Membuat aplikasi pertama {#create-the-first-app}
 
@@ -163,7 +168,7 @@ console.log('api ready on http://127.0.0.1:3001');
 // Application installs graceful shutdown handlers by default.
 ```
 
-Instal + jalankan:
+Pasang + jalankan:
 
 ```bash
 cd ../..
@@ -177,7 +182,9 @@ Anda akan melihat:
 api ready on http://127.0.0.1:3001
 ```
 
-Perintah pengembangan mengompilasi decorator beserta metadatanya sebelum menjalankan Node. Di terminal kedua, jalankan `pnpm -F api exec tsc6 --watch` untuk mengompilasi ulang perubahan; Node akan dimulai ulang saat JavaScript yang dihasilkan berubah.
+Perintah pengembangan mengompilasi dekorator beserta metadatanya sebelum
+memulai Node. Di terminal kedua, jalankan `pnpm -F api exec tsc6 --watch`
+untuk mengompilasi ulang perubahan; Node akan dimulai ulang ketika JavaScript hasil kompilasi berubah.
 
 ## Verifikasi {#verify}
 
@@ -203,27 +210,29 @@ Keluaran:
 Hello, World!
 ```
 
-Signature layanan mengalir dengan baik: `hello(name: string): Promise<string>` di server dapat dipanggil dari mana saja yang dapat menjangkau `:3001`.
+Signature layanan mengalir dengan baik: metode server `hello(name:
+string): Promise<string>` dapat dipanggil dari mana saja yang dapat
+menjangkau `:3001`.
 
 ## Apa yang baru saja terjadi {#what-just-happened}
 
 Urutan startup memiliki empat tanggung jawab eksplisit:
 
-| Baris Anda | Apa yang dipicu |
-| ---------- | --------------- |
+| Baris Anda | Yang dipicunya |
+| ---------- | -------------- |
 | `@Service('greetings@1.0.0')` | Mendaftarkan kelas sebagai layanan Netron RPC yang diidentifikasi oleh `greetings@1.0.0` |
-| `@Public()` | Mengekspos metode melalui jaringan (default: mengizinkan akses anonim) |
-| `@Module({providers: [...]})` | Mendaftarkan kelas ke container DI |
-| `Application.create` → daftarkan transport → `app.start()` | Membuat graf modul, lalu memulai hook siklus hidup dan membuka listener yang terdaftar |
+| `@Public()` | Mengekspos metode melalui jaringan (default: diizinkan anonim) |
+| `@Module({providers: [...]})` | Mendaftarkan kelas ke kontainer DI |
+| `Application.create` → daftarkan transport → `app.start()` | Membuat graf modul, lalu menjalankan hook siklus hidup dan membuka listener yang terdaftar |
 
-Pengaturan ini menyediakan:
-- RPC dengan identitas layanan yang eksplisit
-- Permintaan HTTP dengan payload JSON, seperti pada [panggilan yang direkam](../getting-started/quickstart.md#inside-the-call)
-- ✓ Container DI
+Penyiapan ini menyediakan:
+- RPC dengan identitas layanan eksplisit
+- Permintaan HTTP dengan payload JSON, seperti pada [panggilan yang terekam](../getting-started/quickstart.md#inside-the-call)
+- ✓ Kontainer DI
 - ✓ Manajemen siklus hidup
 - ✓ Pengaturan graceful shutdown
 
-## Lakukan commit {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -232,9 +241,9 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 
 ## Pemecahan masalah {#troubleshooting}
 
-| Gejala | Solusi |
-| ------ | ------ |
+| Gejala | Perbaikan |
+| ------ | --------- |
 | `Cannot use import statement outside a module` | Pastikan `"type": "module"` ada di `apps/api/package.json` |
 | `Decorators are not valid here` | Periksa `experimentalDecorators` + `emitDecoratorMetadata` di `tsconfig.json` |
-| `EADDRINUSE :::3001` | Ada proses lain di 3001; pilih port yang kosong di server dan klien |
-| Error TypeScript pada `@Service` | Jalankan `pnpm install` lagi; pastikan `@omnitron-dev/titan` berhasil di-resolve |
+| `EADDRINUSE :::3001` | Ada proses lain di port 3001; pilih port yang bebas di server dan klien |
+| Error TypeScript pada `@Service` | Jalankan `pnpm install` lagi; pastikan `@omnitron-dev/titan` berhasil diselesaikan |

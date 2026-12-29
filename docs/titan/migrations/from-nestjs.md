@@ -24,16 +24,16 @@ explicitly so you don't fight the framework.
 | `@Inject(TOKEN)`                    | `@Inject(TOKEN)`                                   | Same                                 |
 | `@Optional()`                       | `@Optional()`                                      | Same                                 |
 | `@Global()`                         | `@Global()` + `global: true` on DynamicModule      | Both available                       |
-| `OnModuleInit`                      | `OnInit`                                           | Slightly different name              |
-| `OnModuleDestroy`                   | `OnDestroy`                                        | Slightly different name              |
-| `OnApplicationBootstrap`            | `OnStart`                                          | Slightly different name              |
-| `OnApplicationShutdown`             | `OnStop`                                           | Plus `OnDestroy` for finalisation    |
+| `OnModuleInit`                      | `OnInit` (`onInit()` on providers)                 | Slightly different name              |
+| `OnModuleDestroy`                   | `OnDestroy` (`onDestroy()` / `dispose()` on providers) | Slightly different name          |
+| `OnApplicationBootstrap`            | `@Module` `onStart(app)` / `app.onStart()`         | Module / app level (not providers)   |
+| `OnApplicationShutdown`             | `@Module` `onStop(app)` / `app.onStop()`           | Module / app level (not providers)   |
 | `ModuleRef.get()`                   | `app.resolve(Token)` or `container.resolve(Token)` | Same idea                            |
 | `DynamicModule`                     | `DynamicModule`                                    | Same shape                           |
 | `forRoot / forRootAsync`            | `forRoot / forRootAsync`                           | Same patterns                        |
 | `HttpException` / `RpcException`    | `TitanError` and subclasses                        | Different hierarchy                  |
 | `ConfigModule` (`@nestjs/config`)   | `ConfigModule` (built-in)                          | Similar, multi-source merge          |
-| `Logger`                            | `LoggerService` (built-in pino-based)              | 4 levels                             |
+| `Logger`                            | `LoggerService` (built-in pino-based)              | 6 levels (`trace`..`fatal` + `silent`) |
 | `ScheduleModule` (`@nestjs/schedule`) | `SchedulerModule` (`titan-scheduler`)            | Same `@Cron` / `@Interval` pattern   |
 | `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`)              | Native multi-tier (L1/L2)            |
 | `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`)      | Three algorithms                     |
@@ -83,18 +83,20 @@ contract semantics.
 
 ## Lifecycle hooks {#lifecycle-hooks}
 
-| NestJS interface             | Titan interface         | Fires when                              |
-| ---------------------------- | ----------------------- | --------------------------------------- |
-| `OnModuleInit`               | `OnInit`                | After construction, before start        |
-| `OnApplicationBootstrap`     | `OnStart`               | Once all `onInit` complete              |
-| `OnApplicationShutdown(sig)` | `OnStop`                | On `app.stop()` (in reverse dep order)  |
-| `OnModuleDestroy`            | `OnDestroy`             | Final cleanup phase                     |
+| NestJS interface             | Titan equivalent                                       | Fires when                              |
+| ---------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| `OnModuleInit`               | `OnInit` (`onInit()` on `@Injectable` / `@Service`)    | After construction, before start        |
+| `OnApplicationBootstrap`     | `@Module` `onStart(app)` / `app.onStart()`             | Once provider `onInit` completes        |
+| `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()`               | On `app.stop()` (in reverse order)      |
+| `OnModuleDestroy`            | `OnDestroy` (`onDestroy()` / `dispose()` on providers) | Final DI container disposal phase       |
 
-Map your existing hooks accordingly. The `signal` argument on
-`OnApplicationShutdown` becomes a `ShutdownReason` — but the
-`OnStop` interface method takes no argument. If you need the
-reason, register a shutdown handler via `app.onStop((reason,
-details) => …)`, which receives it.
+Note that Nexus DI only invokes `onInit()` and `onDestroy()` / `dispose()` on
+`@Injectable()` / `@Service()` providers — put `onStart(app)` and `onStop(app)`
+on `@Module` classes or register `app.onStart()` / `app.onStop()` callbacks.
+Neither module `onStop(app)` nor `app.onStop(() => ...)` receives the
+`ShutdownReason`; subscribe to
+`app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)` when you
+need the shutdown reason.
 
 → [Application / Lifecycle](../application/lifecycle.md)
 
@@ -225,8 +227,9 @@ const module = await Test.createTestingModule({
 
 // Titan — providers are [token, providerDefinition] tuples
 const app = await Application.create({
-  modules:    [UsersModule],
-  providers:  [[Database, { useClass: FakeDatabase }]],
+  modules:                 [UsersModule],
+  providers:               [[Database, { useClass: FakeDatabase }]],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
@@ -263,9 +266,9 @@ const app = await Application.create({
   is heavily class-decorated DTOs, the rewrite is real work.
 - **No `@Get('/path')` semantics.** RPC-first means thinking in
   service methods, not URL routes.
-- **`OnApplicationShutdown(signal)` → `OnStop` (no argument);
-  the `ShutdownReason` is delivered to handlers registered via
-  `app.onStop((reason, details) => …)`** — slightly different API.
+- **`OnApplicationShutdown(signal)` → `@Module` `onStop(app)` / `app.onStop(() => …)`
+  (no reason argument; subscribe to `ApplicationEvent.ShutdownStart` for
+  `{ reason, details }`)** — slightly different API.
 
 ## See also {#see-also}
 

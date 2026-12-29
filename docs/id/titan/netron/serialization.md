@@ -3,21 +3,21 @@ sidebar_position: 7
 id: "id/titan/netron/serialization"
 slug: "/id/docs/titan/netron/serialization"
 title: "Serialisasi"
-description: "msgpack sebagai format wire — tipe data, codec kustom, dan kapan harus menggantinya."
+description: "msgpack sebagai format wire — tipe data, codec kustom, dan kapan perlu menimpanya."
 locale: "id"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "069d79380c52cdd7"
+canonicalSha256: "96476e3042dd8d7f"
 ---
 
 # Serialisasi {#serialization}
 
-Netron mengkodekan argumen, hasil, dan error RPC dengan `@omnitron-dev/msgpack`.
-Nilai polos menggunakan format wire MessagePack. Tipe JavaScript dan referensi
+Netron mengodekan argumen, hasil, dan error RPC dengan `@omnitron-dev/msgpack`.
+Nilai biasa menggunakan format wire MessagePack. Tipe JavaScript dan referensi
 layanan Netron menggunakan kode ekstensi yang disepakati oleh kedua peer. Titan dan klien
 browser Netron mengonfigurasi kontrak wire yang sama untuk nilai-nilai ini.
 [Kompatibilitas MessagePack dan wire](../../utilities/msgpack.md#spec-compliance)
 
-## Apa yang ditangani serializer secara native {#what-the-serializer-handles-natively}
+## Apa yang ditangani serializer secara bawaan {#what-the-serializer-handles-natively}
 
 | Tipe                | Bentuk wire                            |
 | ------------------- | -------------------------------------- |
@@ -25,22 +25,22 @@ browser Netron mengonfigurasi kontrak wire yang sama untuk nilai-nilai ini.
 | `undefined` | ekstensi 0, berisi satu byte nol |
 | `boolean`           | true / false                           |
 | `number`            | int (8/16/32/64) atau float (32/64)    |
-| `string`            | utf-8 dengan awalan panjang            |
+| `string`            | utf-8 dengan prefiks panjang           |
 | `Buffer` | bin (byte mentah) |
-| Objek polos         | map                                    |
+| Objek biasa         | map                                    |
 | Array               | array                                  |
 
-Hal lainnya — `Date`, `BigInt`, `Map`, `Set`, kelas kustom —
+Apa pun selain itu — `Date`, `BigInt`, `Map`, `Set`, class kustom —
 ditangani melalui *tipe terdaftar* (di bawah).
 
-## Tipe terdaftar bawaan Titan {#registered-types-titan-ships}
+## Tipe terdaftar yang disertakan Titan {#registered-types-titan-ships}
 
 Tipe terdaftar ("ekstensi") adalah kode satu byte yang dipasangkan dengan
-callback `encode`/`decode`. Kode berupa satu byte, `0..127`, dan peta
-registrasi (`registerCommonTypesFor` di `packages/msgpack/src/index.ts`) membagi
-rentangnya seperti ini:
+callback `encode`/`decode`. Kode berukuran satu byte, `0..127`, dan
+peta pendaftaran (`registerCommonTypesFor` di `packages/msgpack/src/index.ts`) membagi
+rentangnya seperti berikut:
 
-- **`119..126`** — tipe pustaka standar / runtime (registrasi
+- **`119..126`** — tipe pustaka standar / runtime (pendaftaran
   tipe umum).
 - **`110..118`** — dicadangkan (`TitanError` didaftarkan di sini, pada
   `110`, oleh lapisan wire Titan).
@@ -50,44 +50,45 @@ rentangnya seperti ini:
 Tipe umum yang didaftarkan oleh
 `registerCommonTypesFor` (`packages/msgpack/src/index.ts`):
 
-| Tipe    | Kode  | Bentuk wire                                                        |
-| ------- | ----- | ------------------------------------------------------------------ |
-| `Long`  | `119` | flag unsigned + int 64-bit (paket `long`)                          |
-| `BigInt`| `120` | dikodekan sebagai string desimal                                   |
-| `RegExp`| `121` | `source` + `flags`                                                 |
-| `Set`   | `123` | awalan ukuran + setiap nilai                                       |
-| `Map`   | `124` | awalan ukuran + setiap `key`, `value`                              |
-| `Date`  | `125` | epoch milidetik sebagai `UInt64` (bukan ISO)                       |
-| `Error` | `126` | id std-error + `name` / `stack` / `message` + field kustom sendiri |
+| Tipe     | Kode  | Bentuk wire                                                                |
+| -------- | ----- | -------------------------------------------------------------------------- |
+| `Long`   | `119` | flag unsigned + int 64-bit (paket `long`)                                  |
+| `BigInt` | `120` | dikodekan sebagai string desimal                                           |
+| `RegExp` | `121` | `source` + `flags`                                                         |
+| `Set`    | `123` | prefiks ukuran + setiap nilai                                              |
+| `Map`    | `124` | prefiks ukuran + setiap `key`, `value`                                     |
+| `Date`   | `125` | milidetik epoch sebagai `UInt64` (bukan ISO)                               |
+| `Error`  | `126` | id std-error + `name` / `stack` / `message` + field kustom milik sendiri   |
 
 (`122` dicadangkan dan tidak digunakan.)
 
 Lapisan wire Titan
 (`packages/titan/src/netron/packet/serializer.ts`) mendaftarkan sisanya:
 
-| Tipe              | Kode  | Catatan                                                     |
-| ----------------- | ----- | ----------------------------------------------------------- |
-| `TitanError`      | `110` | Error terstruktur penuh, mempertahankan kelas + kode        |
-| `Definition`      | `109` | Metadata definisi layanan (internal)                        |
-| `Reference`       | `108` | Referensi layanan (pengkabelan proxy internal)              |
+| Tipe              | Kode  | Catatan                                                   |
+| ----------------- | ----- | --------------------------------------------------------- |
+| `TitanError`      | `110` | Error terstruktur penuh, mempertahankan class + kode      |
+| `Definition`      | `109` | Metadata definisi layanan (internal)                      |
+| `Reference`       | `108` | Referensi layanan (pengkabelan proxy internal)            |
 | `StreamReference` | `107` | Handle stream (internal; lihat [Streaming](./streaming.md)) |
 
-`TitanError` (kode `110`) adalah hal yang membuat error bertipe melintasi
-wire secara utuh. Tipe ini didaftarkan **sebelum** tipe umum
-(`packages/titan/src/netron/packet/serializer.ts`) tepatnya agar handler-nya diperiksa sebelum
+`TitanError` (kode `110`) adalah hal yang membuat error bertipe dapat dikirim melalui
+wire secara utuh. Kode ini didaftarkan **sebelum** tipe-tipe umum
+(`packages/titan/src/netron/packet/serializer.ts`) tepatnya agar handler-nya diperiksa lebih dahulu daripada
 handler `Error` generik (`126`) — `TitanError` mewarisi `Error`, sehingga
-codec yang lebih spesifik harus menang. Saat decode, codec ini merekonstruksi
-error yang cocok beserta `code`, `message`, field tracing, rantai `cause`, dan
-field spesifik subkelas lainnya (`serviceId`, `requiredPermission`,
-`retryAfter`, …). Stack trace **dihilangkan di wire secara default**
+codec yang lebih spesifik harus diutamakan. Saat dekode, codec ini merekonstruksi
+error yang sesuai beserta `code`, `message`, field tracing, rantai `cause`, dan
+setiap field khusus subclass (`serviceId`, `requiredPermission`,
+`retryAfter`, …). Stack trace **dihilangkan dari wire secara default**
 (`includeStackTraces` di `packages/titan/src/netron/packet/serializer.ts`, kebijakan keamanan T#38) untuk menghindari kebocoran
-path internal server; perkakas pengembangan dapat mengaktifkannya melalui
+path internal server; perkakas dev dapat memeriksa atau mengaktifkannya melalui
+`getSerializerErrorOptions()` dan
 `setSerializerErrorOptions({ includeStackTraces: true })`.
 
 ## Tipe kustom {#custom-types}
 
-Untuk tipe domain yang ingin Anda kirim sebagai dirinya sendiri (mempertahankan identitas
-kelas di penerima), daftarkan tipe pada `serializer` bersama.
+Untuk tipe domain yang ingin Anda kirim apa adanya (mempertahankan identitas
+class pada penerima), daftarkan tipe tersebut pada `serializer` bersama.
 Signature-nya bersifat **posisional**:
 
 ```
@@ -95,14 +96,14 @@ serializer.register(typeCode, constructor, encode, decode)
 ```
 
 (`Serializer.register`, `packages/msgpack/src/serializer.ts`). `typeCode` harus berada di
-`0..127` atau `register` akan melempar `RangeError`; pilih satu dari
-rentang pengguna **`1..99`**, karena `100..126` dicadangkan (lihat tabel
-di atas). Callback `encode` adalah `(value, buf) => void` dan
-callback `decode` mengembalikan nilai yang direkonstruksi. `buf` adalah
+rentang `0..127` atau `register` akan melempar `RangeError`; pilih kode di
+rentang pengguna **`1..99`**, karena `100..126` sudah dicadangkan (lihat tabel
+di atas). Callback `encode` adalah `(value, buf) => void` dan callback
+`decode` mengembalikan nilai yang telah direkonstruksi. `buf` adalah
 `SmartBuffer`: tulis field dengan `serializer.encode(field, buf)` dan
 baca kembali, dalam **urutan yang sama**, dengan `serializer.decode(buf)`
-(atau gunakan primitif bertipe milik buffer secara langsung, seperti yang dilakukan codec
-`Date` bawaan dengan `writeUInt64BE`/`readUInt64BE`).
+(atau gunakan primitif bertipe milik buffer secara langsung, seperti yang dilakukan
+codec `Date` bawaan dengan `writeUInt64BE`/`readUInt64BE`).
 
 ```typescript
 import { serializer } from '@omnitron-dev/titan/netron';
@@ -126,70 +127,70 @@ serializer.register(
 );
 ```
 
-Kedua peer harus menyepakati kode ekstensi serta urutan dan pengkodean
-field-nya. Setiap peer dapat mengikat kode tersebut ke konstruktornya sendiri. Jika hanya satu sisi yang mendaftarkannya,
+Kedua peer harus menyepakati kode ekstensi serta urutan dan pengodean
+field-nya. Masing-masing peer dapat mengikat kode tersebut ke konstruktornya sendiri. Jika hanya satu sisi yang mendaftarkannya,
 atau kodenya berbeda, penerima tidak dapat merekonstruksi nilainya.
 
 ## Kapan TIDAK menggunakan codec kustom {#when-not-to-use-a-custom-codec}
 
-- **Untuk data berbentuk JSON.** Objek polos dan array diserialisasi
-  secara native. Codec kustom untuk `User` atau `Order` menambah overhead
+- **Untuk data berbentuk JSON.** Objek biasa dan array diserialisasikan
+  secara bawaan. Codec kustom untuk `User` atau `Order` menambah overhead
   tanpa mengubah semantik.
 - **Untuk tipe sekali pakai.** Codec kustom adalah infrastruktur. Jika hanya
-  satu metode yang menggunakan suatu tipe, cukup kirim objek polos dan rekonstruksi
-  di sisi lainnya.
-- **Saat peer diperbarui secara independen.** Penerima akan melempar error pada kode
-  ekstensi yang tidak dikenal. Perkenalkan pembaca terlebih dahulu sebelum mengirim ekstensi baru.
+  satu metode yang menggunakan suatu tipe, cukup kirim objek biasa dan rekonstruksi
+  di sisi lain.
+- **Saat peer diperbarui secara independen.** Penerima melempar error saat menemukan
+  kode ekstensi yang tidak dikenal. Perkenalkan pembaca terlebih dahulu sebelum mengirim ekstensi baru.
 
 ## Batas payload {#payload-limits}
 
 Batas atas paket default adalah **16 MiB**
 (`DEFAULT_MAX_PACKET_SIZE` di `netron/packet/index.ts`), dapat ditimpa per
 transport melalui opsi `maxPacketSize` (`maxPacketSize` di `netron/transport/types.ts`). Batas ini
-diperiksa di dalam `decodePacket` **sebelum** decoder msgpack berjalan
-(`decodePacket` di file yang sama), sehingga frame yang terlalu besar tidak dapat memaksa alokasi
-scratch yang sesuai dan menyebabkan OOM pada host. Jika melebihi batas, decoding akan melempar
-`TitanError` dengan kode `PAYLOAD_TOO_LARGE` (HTTP 413). TCP juga
+diperiksa di dalam `decodePacket` **sebelum** dekoder msgpack berjalan
+(`decodePacket` di file yang sama), sehingga frame yang terlalu besar tidak dapat memaksa
+alokasi scratch berukuran sepadan dan membuat host kehabisan memori (OOM). Jika melewati batas, proses dekode melempar
+`TitanError` dengan kode `PAYLOAD_TOO_LARGE` (HTTP 413). TCP selain itu juga
 menolak berdasarkan panjang yang *dideklarasikan* sebelum membaca body
 (`TcpTransport`).
 
-Setiap transport juga memiliki batas body/frame sendiri yang dilapiskan di atasnya:
-transport HTTP membatasi body permintaan (default **10 MB**; opsi
-publiknya adalah `maxRequestSize` berupa string yang mudah dibaca manusia seperti `'10mb'` —
-`transport/types.ts`), dan WebSocket memiliki `maxPayload` numeriknya sendiri
-(`websocket/types.ts`). Tidak ada opsi `maxPayloadBytes`.
+Setiap transport juga memiliki batas body/frame sendiri di atasnya:
+transport HTTP membatasi body permintaan (default **10 MB**; opsi publik
+`maxRequestSize` menerima `number` dalam byte maupun string yang mudah dibaca manusia seperti
+`'10mb'` — `transport/types.ts`), dan WebSocket memiliki `maxPayload` numeriknya
+sendiri (`websocket/types.ts`). Tidak ada opsi `maxPayloadBytes`.
 
 Untuk transfer yang lebih besar (unggah file, data massal), gunakan:
 
-- **Metode streaming** — hasilkan potongan (chunk) alih-alih satu array besar.
-- **Transfer out-of-band** — kirim URL atau kunci penyimpanan melalui Netron;
+- **Metode streaming** — hasilkan potongan data (yield chunks) alih-alih satu array besar.
+- **Transfer out-of-band** — kirimkan URL atau kunci penyimpanan melalui Netron;
   ambil/unggah byte melalui jalur HTTP terpisah.
 
-## Ketepatan tipe round-trip {#round-trip-type-fidelity}
+## Fidelitas tipe round-trip {#round-trip-type-fidelity}
 
-Codec umum mengkodekan `Date` sebagai epoch milidetik, `BigInt` sebagai digit
-desimal, dan `Map` sebagai jumlah pasangan yang diikuti oleh kunci dan nilai yang dikodekan.
+Codec umum mengodekan `Date` sebagai milidetik epoch, `BigInt` sebagai digit
+desimal, dan `Map` sebagai jumlah pasangan diikuti oleh key dan value yang dikodekan.
 `undefined` memiliki ekstensinya sendiri. Field yang disetel ke `undefined` tetap ada
-setelah decoding dan dapat dibedakan dari field yang hilang atau `null`.
+setelah didekode dan dapat dibedakan dari field yang tidak ada atau `null`.
 
-Gunakan record polos untuk data aplikasi. Kelas kustom memerlukan codec
-terdaftar untuk membuat ulang instans. Nilai fungsi dan graf siklik tidak dapat
+Gunakan record biasa untuk data aplikasi. Class kustom memerlukan codec terdaftar
+untuk membuat ulang instance. Nilai fungsi dan graf siklik tidak dapat
 ditransfer sebagai record biasa.
 
 ## Performa {#performance}
 
 Ukur biaya encode dan decode pada permintaan dan respons yang representatif.
-Jika respons membawa field yang tidak digunakan, proyeksikan hasilnya sebelum mengkodekannya.
+Jika suatu respons membawa field yang tidak terpakai, proyeksikan hasilnya sebelum mengodekannya.
 Untuk koleksi yang melebihi batas paket transport, kembalikan stream.
 [Tolok ukur paket](../../utilities/msgpack.md#performance)
 
 ## Anti-pola {#anti-patterns}
 
 - **Mengirim seluruh baris DB.** Pengambilan repositori mengembalikan baris dengan
-  semua kolom; klien hanya membutuhkan tiga di antaranya. Proyeksikan ke bentuk
-  yang lebih kecil di server.
-- **ID string sebagai `BigInt`.** Pengkodean `BigInt` msgpack adalah
-  konversi string dua arah. Jika nilainya muat dalam `Number`
-  (dalam `Number.isSafeInteger`), gunakan `number`; jika berupa ID DB 64-bit, gunakan `string`.
-- **Mengkodekan error sebagai objek polos.** Menghilangkan identitas kelas. Gunakan
-  subkelas `TitanError`; codec framework akan mempertahankannya.
+  semua kolom; klien hanya membutuhkan tiga di antaranya. Proyeksikan ke bentuk yang lebih kecil
+  di server.
+- **ID string sebagai `BigInt`.** Pengodean `BigInt` pada msgpack adalah
+  konversi string dua arah. Jika nilainya muat di `Number`
+  (dalam batas `Number.isSafeInteger`), gunakan `number`; jika itu adalah ID DB 64-bit, gunakan `string`.
+- **Mengodekan error sebagai objek biasa.** Menghilangkan identitas class. Gunakan
+  subclass `TitanError`; codec milik framework mempertahankannya.

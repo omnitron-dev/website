@@ -2,11 +2,11 @@
 sidebar_position: 2
 id: "pt-br/utilities/common"
 slug: "/pt-br/docs/utilities/common"
-title: "Utilitários comuns"
-description: "Predicados de tipo, auxiliares de promise, ferramentas de objeto e estruturas de dados."
+title: "Comum"
+description: "Predicados de tipo, auxiliares de Promise, ferramentas de objeto e estruturas de dados."
 locale: "pt-br"
 canonicalId: "utilities/common"
-canonicalSha256: "87e6209ea3dddf6a"
+canonicalSha256: "a36640d98587398b"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -15,31 +15,33 @@ canonicalSha256: "87e6209ea3dddf6a"
 pnpm add @omnitron-dev/common
 ```
 
-Uma biblioteca focada de utilitários TypeScript. Predicados de tipo com
-narrowing adequado, auxiliares de ciclo de vida de promises, formatação
-limitada de erros, ferramentas ergonômicas de objetos e pequenas estruturas de
-dados de alto desempenho. Funciona em Node.js, Bun e Deno.
+Uma biblioteca objetiva de utilitários TypeScript. Predicados de tipo em tempo de execução,
+auxiliares para o ciclo de vida de promises, formatação limitada de erros, ferramentas ergonômicas
+para objetos e pequenas estruturas de dados de alto desempenho. Funciona em Node.js,
+Bun e Deno.
 
-Verificado em `packages/common/src/`.
+Verificado em relação a `packages/common/src/`.
 
 ## Módulos {#modules}
 
 | Módulo | Superfície |
-| ------ | ------- |
-| `predicates` | Mais de 50 predicados de tipo (`isString`, `isPlainObject`, `isPromise`, …) + flags de plataforma |
-| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`) — formatação limitada de erros com ocultação de credenciais, incluindo causas de `AggregateError` |
+| ------ | ---------- |
+| `predicates` | Mais de 50 predicados de tipo em tempo de execução (`isString`, `isPlainObject`, `isPromise`, …) + flags de plataforma |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`: `maxDepth = 5`, `maxErrors = 10`) — formatação limitada de erros, incluindo causas de `AggregateError` (para mascaramento de credenciais, use `@omnitron-dev/titan/diagnostics`) |
 | `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
-| `omit` | Omissão de propriedades profunda / baseada em caminho / baseada em predicado |
+| `omit` | Omissão de propriedades em profundidade, por caminho ou por predicado |
 | `entries` | `entries` / `keys` / `values` tipados |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
-| `list-buffer` | Fila FIFO O(1) ilimitada |
+| `list-buffer` | Fila FIFO ilimitada O(1) |
 | `timed-map` | Map com TTL (entradas com expiração automática) |
-| `p-limit` | Limitador de concorrência para promises |
+| `p-limit` | Limitador de concorrência para promises (`pLimit`, `limitFunction`) |
 | `decimal` | Aritmética decimal sem perdas |
 
 ## Predicados de tipo {#type-predicates}
 
-Mais de 50 predicados com tipos de retorno `is X` adequados que fazem narrowing:
+Mais de 50 auxiliares de predicado em tempo de execução que retornam `boolean` (observação: apenas `isBigInt`,
+`isAsyncGenerator` e `Array.isArray` declaram refinamento de tipo TypeScript `is X` (type guard)
+em `v0.4.43`; os demais predicados retornam `boolean` simples):
 
 ```typescript
 import {
@@ -48,15 +50,15 @@ import {
   isBuffer, isNull, isUndefined, isNil, isClass, isAsyncFunction,
 } from '@omnitron-dev/common';
 
-function process(value: unknown) {
-  if (isString(value))     return value.toUpperCase();   // ← narrowed to string
-  if (isPlainObject(value)) return Object.keys(value);   // ← narrowed to object
-  if (isPromise(value))    return value.then(handle);    // ← narrowed to Promise
-  return value;
+function classify(value: unknown): string {
+  if (isString(value))      return `string: ${(value as string).toUpperCase()}`;
+  if (isPlainObject(value)) return `keys: ${Object.keys(value as Record<string, unknown>).join(',')}`;
+  if (isPromise(value))     return 'promise';
+  return 'other';
 }
 ```
 
-Além de flags de plataforma (definidas uma vez na importação):
+Além de flags de plataforma (definidas uma única vez na importação):
 
 ```typescript
 import { isWindows, linux, darwin, isNodejs } from '@omnitron-dev/common';
@@ -66,7 +68,7 @@ if (darwin && isNodejs) {
 }
 ```
 
-## Auxiliares de promise {#promise-helpers}
+## Auxiliares de Promise {#promise-helpers}
 
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
@@ -76,7 +78,7 @@ const result = await delay(500, 'hello');           // sleep 500ms then resolve 
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
 
-### `defer()` — promise controlada externamente {#defer--externally-controlled-promise}
+### `defer()` — Promise controlada externamente {#defer--externally-controlled-promise}
 
 ```typescript
 import { defer } from '@omnitron-dev/common';
@@ -87,7 +89,7 @@ queueMicrotask(() => resolve('connected'));
 console.log(await promise); // connected
 ```
 
-Use `defer<T>()` quando um callback resolve uma promise que outra parte da aplicação aguarda. O handle fornece `promise`, `resolve` e `reject` imediatamente.
+Use `defer<T>()` quando um callback conclui uma promise que outra parte da aplicação está aguardando. O objeto retornado disponibiliza `promise`, `resolve` e `reject` imediatamente.
 
 ### `timeout(promise, ms, opts?)` {#timeoutpromise-ms-opts}
 
@@ -102,7 +104,7 @@ const result = await timeout(
 ```
 
 Envolve uma promise; rejeita com `Error('Timeout of 5000ms exceeded')`
-se ela não for resolvida ou rejeitada a tempo. As opções são `{ unref?, signal? }` —
+se ela não for concluída a tempo. As opções são `{ unref?, signal? }` —
 `signal` permite que código externo aborte antecipadamente (rejeita com
 `Error('Timeout aborted')`).
 
@@ -130,8 +132,8 @@ await retry(() => doThing(), 3);
 
 Backoff exponencial (`backoffBase * backoffExponent^(attempt-1)`),
 `timeout` opcional por tentativa e `match` para restringir quais
-erros acionam uma nova tentativa (strings, RegExps ou classes de erro). Passe um
-número simples para definir `max` com os valores padrão para o restante.
+erros disparam uma nova tentativa (strings, RegExps ou classes de erro). Passe um
+número simples para definir `max` usando os padrões para o restante.
 
 ### `props(obj)` {#propsobj}
 
@@ -157,12 +159,12 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-Chamadas que compartilham o mesmo objeto executam em ordem de chegada; objetos diferentes permanecem
-independentes. A próxima operação é executada mesmo quando sua predecessora é rejeitada. Isso
-coordena instâncias mutáveis de bibliotecas dentro de um único runtime JavaScript, conforme usado pelo
-Lumen e pelo Prism para um motor Mermaid compartilhado. Não aguarde outra chamada exclusiva
-para esse mesmo objeto dentro da própria operação: a fila não é reentrante. Ela não
-fornece bloqueio entre processos nem rollback de transação.
+Chamadas que compartilham o mesmo objeto são executadas na ordem de chegada; objetos diferentes permanecem
+independentes. A próxima operação é executada mesmo quando a anterior é rejeitada. Isso
+coordena instâncias mutáveis de bibliotecas dentro de um mesmo runtime JavaScript, como usado por
+Lumen e Prism para um mecanismo Mermaid compartilhado. Não aguarde outra chamada exclusiva
+para esse mesmo objeto de dentro da própria operação: a fila não é reentrante. Isso
+não fornece bloqueio entre processos nem reversão de transação (rollback).
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
 
@@ -172,8 +174,14 @@ Fazem a ponte entre callbacks no estilo Node ↔ promises.
 import { promisify } from '@omnitron-dev/common';
 import { exec } from 'node:child_process';
 
+// Unlike Node's util.promisify, common's promisify ignores `util.promisify.custom`:
+// by default it resolves to the first callback result (`stdout` string).
 const execAsync = promisify(exec);
-const { stdout } = await execAsync('git log');
+const stdout = await execAsync('git log');
+
+// Pass `{ multiArgs: true }` to receive `[stdout, stderr]`:
+const execAll = promisify(exec, { multiArgs: true });
+const [out, err] = await execAll('git log');
 ```
 
 ## Ferramentas de objeto {#object-tools}
@@ -187,11 +195,12 @@ omit(user, ['password', 'salt']);                       // remove specific keys
 omit(payload, (key, value) => value == null);           // predicate (key, value, object)
 omit(state, /^_/);                                       // regex on key
 omit(deep, 'user.credentials', { path: true });         // dotted path (requires { path: true })
+omit(deep, ['secret'], { deep: true });                 // recursive omission across nested objects
 ```
 
 O predicado recebe `(key, value, object)`. A remoção por caminho com pontos
 exige a flag `{ path: true }` no terceiro argumento; sem ela, uma string é
-tratada como um nome de chave exato.
+tratada como o nome exato de uma chave.
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -204,8 +213,8 @@ keys(obj, { followProto: true });                   // walk the prototype chain
 ```
 
 As opções são `{ enumOnly = true, followProto = false, all = false }`.
-Essas funções operam em objetos simples (chaves de string próprias/do protótipo) — elas
-**não** iteram sobre entradas de `Map`/`Set`.
+Essas funções operam sobre objetos simples (chaves string próprias ou do protótipo) — elas
+**não** iteram entradas de `Map`/`Set`.
 
 ## Estruturas de dados {#data-structures}
 
@@ -222,8 +231,8 @@ buffer.clear();                       // empty it
 ```
 
 Baseada em uma lista simplesmente encadeada — sem realocação de array. É uma
-fila **ilimitada**: não há argumento de capacidade nem remoção automática
-de itens; controle o tamanho usando `shift()` conforme consome os elementos.
+fila **ilimitada**: não há argumento de capacidade nem descarte
+automático; controle seu tamanho chamando `shift()` conforme consome os itens.
 
 ### `TimedMap<K, V>` — mapa com expiração automática {#timedmapk-v--auto-expiring-map}
 
@@ -236,15 +245,18 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-O construtor é `new TimedMap(timeoutMs?, callback?)`; ao expirar, a
-chave é removida (ou `callback(key)` é executado, se fornecido). Cada entrada tem
-seu próprio `setTimeout` — não há varredura compartilhada de GC nem `.dispose()`.
+O construtor é `new TimedMap(timeoutMs = 1000, callback?)`; ao expirar, a
+chave é removida por padrão — observe que fornecer um `callback(key)` personalizado
+**substitui** a remoção padrão (chame `map.delete(key)` dentro do seu callback se
+você ainda quiser remover a entrada). Também expõe `has`, `delete`, `clear`, `size`,
+`forEach`, `entries` e `values`. Cada entrada tem
+seu próprio `setTimeout` — não há varredura compartilhada de coleta de lixo nem `.dispose()`.
 Passe `(callback, timeout)` por chave para `set()` a fim de sobrescrever o padrão.
 
-### `pLimit(n)` — limitador de concorrência {#plimitn--concurrency-limiter}
+### `pLimit(n)` / `limitFunction(fn, opts)` — limitador de concorrência {#plimitn--concurrency-limiter}
 
 ```typescript
-import { pLimit } from '@omnitron-dev/common';
+import { pLimit, limitFunction } from '@omnitron-dev/common';
 
 const limit = pLimit(5);
 const results = await Promise.all(
@@ -252,6 +264,10 @@ const results = await Promise.all(
 );
 // At most 5 fetches in flight at any moment.
 ```
+
+A `PLimitFunction` retornada também expõe `activeCount`, `pendingCount`,
+`concurrency`, `clearQueue()` e `map(items, fn)`. `limitFunction(fn, { concurrency })`
+envolve diretamente uma única função assíncrona.
 
 ### `Decimal` — aritmética decimal sem perdas {#decimal--lossless-decimal-arithmetic}
 
@@ -268,18 +284,18 @@ Construa por meio dos métodos estáticos `Decimal.from(value, precision?)` /
 `Decimal.zero()` (o construtor é privado). Métodos: `add`,
 `subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` /
 `divideBy(other)`, `abs`, `negate`, comparações (`equals`, `gt`,
-`gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)`,
+`gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)`
 e `toString` / `toNumber` / `toBigInt`.
 
-Para dinheiro / moeda. Nunca confie em `Number` para isso.
+Para dinheiro e moedas. Nunca confie em `Number` para esses casos.
 
-#### Os auxiliares autônomos {#the-standalone-helpers}
+#### Os auxiliares independentes {#the-standalone-helpers}
 
-O módulo também exporta 33 funções que recebem e retornam strings para cálculos
-de precisão fixa. Elas compõem toda a superfície, listadas por completo em vez de apenas exemplificadas, porque uma
-lista incompleta de auxiliares monetários é um convite para escrever a 32ª função
-manualmente. Cada uma delas aceita um argumento final `precision` com valor padrão
-`DEFAULT_PRECISION` (12).
+O módulo também exporta 33 funções que recebem e retornam strings para cálculos de
+precisão fixa. Essa é toda a superfície da API, listada na íntegra em vez de por
+amostragem, porque uma lista incompleta de funções auxiliares financeiras é um convite
+para implementar mais uma por conta própria. Cada uma aceita um argumento final
+`precision`, cujo padrão é `DEFAULT_PRECISION` (12).
 
 | Aritmética | |
 | --- | --- |
@@ -295,7 +311,7 @@ manualmente. Cada uma delas aceita um argumento final `precision` com valor padr
 **Atenção ao par singular/plural.** `multiplyDecimal` recebe um `number`;
 `multiplyDecimals` recebe uma `string` decimal. O mesmo vale para `divideDecimal` /
 `divideDecimals`. Uma letra de diferença e um segundo argumento distinto — o
-compilador detecta uma troca, um `any` não.
+compilador captura uma troca, mas `any` não.
 
 | Comparação | |
 | --- | --- |
@@ -319,25 +335,25 @@ compilador detecta uma troca, um `any` não.
 | Validação | |
 | --- | --- |
 | `isValidDecimal(v)` | apenas formato |
-| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | retorna `{ valid, error? }`; `allowZero` tem padrão true, `allowNegative` false |
+| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | retorna `{ valid, error? }`; `allowZero` tem valor padrão verdadeiro e `allowNegative` tem valor padrão falso |
 
-**Os resultados são preenchidos até a precisão**, e não truncados: `percentOf('100', '2.5')`
-é `'2.500000000000'`, e não `'2.5'`. Compare com `compareDecimals` ou
+**Os resultados são preenchidos até a precisão**, não aparados: `percentOf('100', '2.5')`
+é `'2.500000000000'`, não `'2.5'`. Compare com `compareDecimals` ou
 `isZero`, nunca com `===` contra um literal digitado manualmente.
 
-Os conversores de unidade são a exceção — eles respondem na precisão própria da moeda,
-portanto `satoshisToBtc(100000000n)` é `'1.00000000'` (8 casas), e não 12.
+Os conversores de unidade são a exceção — eles respondem na precisão da própria
+moeda, portanto `satoshisToBtc(100000000n)` é `'1.00000000'` (8 casas decimais), não 12.
 
-Eles retornam `bigint` na direção atômica propositalmente: satoshis e piconeros
-excedem `Number.MAX_SAFE_INTEGER` para quantias grandes, logo um `number` ali representa a
+Eles retornam `bigint` na direção atômica de propósito: satoshis e piconeros
+excedem `Number.MAX_SAFE_INTEGER` em grandes quantias, de modo que um `number` ali cairia na
 mesma armadilha de perda de precisão que `Decimal` existe para evitar.
 
 ## Identidade nativa de processo {#native-process-identity}
 
-A entrada exclusiva para Node `@omnitron-dev/common/process-identity` combina uma identidade
-de inicialização do host com o nascimento nativo do processo. Verificações de propriedade do Omnitron e a recuperação
-de publicação do Lumen usam a mesma implementação. A raiz segura para navegadores não
-carrega sondas nativas de processo.
+O ponto de entrada exclusivo para Node `@omnitron-dev/common/process-identity` combina a identidade de inicialização do host
+com o instante nativo de criação do processo. As verificações de propriedade do Omnitron e a recuperação
+de publicação do Lumen usam a mesma implementação. A raiz segura para navegador não
+carrega sondagens nativas de processo.
 
 ```typescript
 import {
@@ -352,21 +368,21 @@ if (before.state === 'alive' && after.state === 'alive') {
 }
 ```
 
-`readProcessLifetime(pid)` retorna `alive` com uma identidade opaca, `dead` quando
-a observação nativa prova que o PID está ausente, ou `unknown` quando não consegue estabelecer
-nenhum dos dois. As comparações retornam `same`, `different` ou `unknown`. Nunca interprete uma
-observação `unknown` como permissão para assumir os recursos de outro processo.
+`readProcessLifetime(pid)` retorna `alive` com uma identidade opaca, `dead` quando a
+observação nativa comprova que o PID está ausente, ou `unknown` quando não consegue estabelecer
+nenhuma das duas condições. As comparações retornam `same`, `different` ou `unknown`. Nunca interprete uma
+observação desconhecida como permissão para assumir os recursos de outro processo.
 
-O Linux usa o UUID de inicialização do kernel e os ticks de início do processo. O macOS usa o UUID da sessão
-de inicialização e o nascimento nativo do processo em UTC. Nascimentos legados em hora local não conseguem provar
-uma substituição de processo apenas a partir de um timestamp alterado. Essas sondas ainda não
-oferecem suporte ao Windows. O mesmo subcaminho também exporta auxiliares de inicialização do host e do macOS:
+O Linux usa o UUID de inicialização do kernel e os ticks de início do processo. O macOS usa o UUID da
+sessão de inicialização e o instante nativo de criação do processo em UTC. Registros legados de criação em horário local não conseguem comprovar
+a substituição de um processo apenas pela mudança de timestamp. Essas sondagens ainda não
+oferecem suporte ao Windows. O mesmo subcaminho também exporta auxiliares de inicialização do host e de macOS:
 `readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`,
 `isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity` e
-`formatDarwinProcessLifetime`. Mantenha decisões de política, limpeza e ciclo de vida no
-chamador.
+`formatDarwinProcessLifetime`. Mantenha as decisões de política, limpeza e ciclo de vida no
+código chamador.
 
-## Primitivas {#primitives}
+## Primitivos {#primitives}
 
 ```typescript
 import { noop, identity, truly, falsely, arrify } from '@omnitron-dev/common';
@@ -380,15 +396,15 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-`arrify` é a que você mais vai usar — unificando
-argumentos "único ou múltiplos" em um array consistente.
+`arrify` é o que você mais vai usar — unificando
+argumentos do tipo "único ou vários" em um array consistente.
 
 ## Uso em toda a stack {#use-across-the-stack}
 
-- Os hooks de ciclo de vida do Titan usam `delay` para drenagem graciosa.
+- Os hooks de ciclo de vida do Titan usam `delay` para drenagem graciosa (graceful drain).
 - O middleware do Netron usa `retry` para erros transitórios.
 - O daemon do Omnitron usa `TimedMap` para o cache de tokens.
-- `titan-cache` inclui seu próprio LRU, mas usa `TimedMap` para
+- `titan-cache` traz seu próprio LRU, mas usa `TimedMap` para
   estruturas auxiliares.
 - `titan-events` usa `defer` para o padrão requisição/resposta.
 

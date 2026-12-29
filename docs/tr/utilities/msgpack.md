@@ -2,11 +2,11 @@
 sidebar_position: 5
 id: "tr/utilities/msgpack"
 slug: "/tr/docs/utilities/msgpack"
-title: "msgpack Paketi"
+title: "msgpack Serileştirme"
 description: "İkili RPC değerlerini kodlayın, JavaScript türlerini kaydedin ve MessagePack çerçevelerini okuyun."
 locale: "tr"
 canonicalId: "utilities/msgpack"
-canonicalSha256: "d6ee5bd6278b38d0"
+canonicalSha256: "90249c50598c853a"
 ---
 
 # @omnitron-dev/msgpack {#omnitron-dev-msgpack}
@@ -15,16 +15,11 @@ canonicalSha256: "d6ee5bd6278b38d0"
 pnpm add @omnitron-dev/msgpack
 ```
 
-Netron, RPC argümanlarını ve sonuçlarını kodlamak için bu paketi kullanır. Varsayılan
-serileştirici düz verileri işler ve `Date`, `Map`, `Set` ve `BigInt` gibi
-JavaScript değerleri için uzantı kodekleri sağlar.
+Netron, RPC argümanlarını ve sonuçlarını kodlamak için bu paketi kullanır. Varsayılan serileştirici düz verileri işler ve `Date`, `Map`, `Set` ile `BigInt` gibi JavaScript değerleri için uzantı kodekleri sağlar.
 
-## İletim formatı seçimi {#why-messagepack-not-json}
+## İletim biçimi seçimi {#why-messagepack-not-json}
 
-Bir eş (peer) ikili yükler beklediğinde veya her iki eş de uzantı kodeklerini
-paylaştığında MessagePack kullanın. JSON; insan tarafından okunabilir yapılandırmalar,
-günlükler ve HTTP istemcileri için uygundur. Diller arası bir sınırda, tarihlerin,
-tam sayıların ve uzantı değerlerinin gösterimi konusunda diğer uç noktayla mutabık kalın.
+Uç noktalardan biri ikili yük beklediğinde veya her iki uç nokta da uzantı kodeklerini paylaştığında MessagePack kullanın. JSON; insan tarafından okunabilir yapılandırma, günlükler ve HTTP istemcileri için uygundur. Diller arası bir sınırda tarihlerin, tam sayıların ve uzantı değerlerinin temsili konusunda karşı uç nokta ile anlaşın.
 
 ## Hızlı başlangıç {#quick-start}
 
@@ -50,28 +45,24 @@ typeof result.amount === 'bigint';         // true
 
 Varsayılan serileştirici, bu örnekte kullanılan uzantı türlerini kaydeder.
 
-## Yerleşik doğal türler {#built-in-native-types}
+## Yerleşik yerel türler {#built-in-native-types}
 
 | Tür | Uzantı kimliği | Notlar |
 | ---- | ------ | ----- |
-| `Error` (alt sınıflar dahil) | 126 | name + stack + message + özel kendi alanları (own-fields) |
+| `Error` (alt sınıflar dahil) | 126 | name + stack + message + özel kendi alanları |
 | `Date` | 125 | uint64 ms epoch |
 | `Map<K, V>` | 124 | Anahtarlar kodlanabilir herhangi bir türde olabilir |
 | `Set<T>` | 123 | |
 | `RegExp` | 121 | Kaynak + bayraklar |
-| `BigInt` | 120 | Sınırsız duyarlıklı (dize olarak kodlanır) |
-| `Long` | 119 | `long` kütüphanesi aracılığıyla 64 bit tam sayılar |
-| `Buffer` | bin formatı | Kodlayıcıya ikili girdi. Kod çözücü ayrıca bir `Uint8Array` görünümünden kodlanmış baytları da okur. |
+| `BigInt` | 120 | Keyfi duyarlıklı (dize olarak kodlanır) |
+| `Long` | 119 | `long` kütüphanesi üzerinden 64-bit tam sayılar |
+| `Buffer` | bin biçimi | Kodlayıcıya ikili girdi. Kod çözücü ayrıca kodlanmış baytları bir `Uint8Array` görünümünden okur. |
 
-İçe aktarma sırasında varsayılan `serializer` üzerinde `registerCommonTypesFor()`
-tarafından kaydedilir; böylece `encode`/`decode` bunları kutudan çıktığı haliyle işler.
+İçe aktarma sırasında varsayılan `serializer` üzerinde `registerCommonTypesFor()` tarafından kaydedilir; böylece `encode`/`decode` bunları doğrudan işler.
 
 ## Özel uzantılar {#custom-extensions}
 
-Kendi türünüzü benzersiz bir kimlikle bir `Serializer` üzerine kaydedin. Kullanıcı
-türleri **1–99** aralığını kullanır (100–109 Netron için, 110–118 dahili türler için,
-119–126 yukarıdaki yerleşik türler için ayrılmıştır; geçerli aralık 0–127'dir).
-`encode` geri çağrısı **sağlanan arabelleğe yazar**; `decode` ise ondan okur:
+Kendi türünüzü benzersiz bir kimlikle bir `Serializer` üzerine kaydedin. Kullanıcı türleri **1–99** aralığını kullanır (100–109 Netron için, 110–118 dahili türler için, 119–126 yukarıdaki yerleşik türler için ayrılmıştır; geçerli aralık 0–127'dir). `encode` geri çağrımı **sağlanan arabelleğe yazar**; `decode` ise buradan okur:
 
 ```typescript
 import { Serializer, registerCommonTypesFor } from '@omnitron-dev/msgpack';
@@ -101,18 +92,11 @@ const data = serializer.encode(new GeoPoint(51.5, -0.12));   // Uint8Array
 const point = serializer.decode(data);   // GeoPoint { lat: 51.5, lng: -0.12 }
 ```
 
-Yalın bir `new Serializer()` boş başlar — doğal türlere de ihtiyacınız varsa
-`registerCommonTypesFor` çağrısını yapın. Alıcının türü doğru şekilde çözebilmesi
-için aynı kayda sahip olması gerekir.
+Yalın bir `new Serializer()` boş başlar — yerel türlere de ihtiyacınız varsa `registerCommonTypesFor` çağrısını yapın. Sınıf yapıcısı yerine özel bir yüklem denetimi gerektiren değerler için `serializer.registerEncoder(id, check, encode)` ile birlikte `serializer.registerDecoder(id, decode)` kullanın. Alıcının türü doğru şekilde çözebilmesi için aynı kayda sahip olması gerekir.
 
 ## Bir mesajı okuma {#safe-decoding--trydecode}
 
-`tryDecode` ilk değeri okur ve `{ value, bytesConsumed }` döndürür; burada
-`bytesConsumed`, o kodlanmış değerin tam bayt uzunluğudur. Eksik girdi veya
-bir kod çözme hatası durumunda `null` döndürür. Tam bir çerçeve için fırlatılan
-hataya ihtiyaç duyduğunuzda `decode` kullanın. Çağıran, çağrılar arasında girdi
-arabelleğinin sahibidir ve kalan baytları `subarray(message.bytesConsumed)` ile
-dilimleyebilir. Bu örnekte sınırın görünür olması için iki tam mesaj kullanılmıştır.
+`tryDecode` ilk değeri okur ve `{ value, bytesConsumed }` döndürür; burada `bytesConsumed`, kodlanmış o değerin tam bayt uzunluğudur. Eksik girdi veya kod çözme hatası durumunda `null` döndürür. Tam bir çerçeve için fırlatılan hataya ihtiyacınız olduğunda `decode` kullanın. Çağıran, çağrılar arasında girdi arabelleğinin sahibidir ve kalan baytları `subarray(message.bytesConsumed)` ile dilimleyebilir. Bu örnek, sınırın görünür olması için iki tam mesaj kullanır.
 
 ```typescript
 import { encode, tryDecode } from '@omnitron-dev/msgpack';
@@ -131,30 +115,22 @@ if (message) {
 }
 ```
 
-Üst düzey `decode` ve `tryDecode` yardımcıları da bir `SmartBuffer` örneğinin
-geçerli okuma konumuna (offset) uyar. Okudukça `SmartBuffer` imlecini yerinde
-ilerletmek istediğinizde `serializer.decode(cursor)` kullanın.
+Üst düzey `decode` ve `tryDecode` yardımcıları, bir `SmartBuffer` örneğinin geçerli okuma ofsetine de uyar. Okuma yaparken `SmartBuffer` imlecini yerinde ilerletmek istediğinizde `serializer.decode(cursor)` kullanın.
 
 ## Performansı ölçme {#performance}
 
-Dağıttığınız yükü ve çalışma zamanını karşılaştırmalı testten (benchmark) geçirin.
-Kısa bir RPC isteği, büyük bir koleksiyon ve kayıtlı bir uzantı farklı yolları
-çalıştırır. Paket, kodlama ve kod çözmeyi ayrı ayrı karşılaştırır. Derlenmiş
-bir Omni deposundan şunu çalıştırın
+Dağıttığınız yük ve çalışma zamanı için kıyaslama yapın. Kısa bir RPC isteği, büyük bir koleksiyon ve kayıtlı bir uzantı farklı yolları çalıştırır. Paket, kodlama ve kod çözme işlemlerini ayrı ayrı karşılaştırır. Derlenmiş bir Omni çalışma kopyasından şunu çalıştırın:
 
 ```sh
 node packages/msgpack/bench/mixed-workload.js
 node packages/msgpack/bench/large-arrays.js
 ```
 
-Kod çözme ölçümleri önceden kodlanmış girdi kullanır. İki revizyonu
-karşılaştırırken Node sürümünü, iş yükünü ve çıktı boyutunu kaydedin.
+Kod çözme ölçümleri önceden kodlanmış girdi kullanır. İki revizyonu karşılaştırırken Node sürümünü, iş yükünü ve çıktı boyutunu kaydedin.
 
 ## Hata gidiş-dönüşleri {#error-round-trips}
 
-`Error` (ve standart alt sınıfları), yerleşik 126 numaralı uzantı türü
-işleyicisi tarafından kodlanır — `name`, `message`, `stack` ve tüm özel
-**kendi** (own) alanları korunur:
+`Error` (ve standart alt sınıfları), yerleşik ext-type 126 işleyicisi tarafından kodlanır — `name`, `message`, `stack` ve tüm özel **kendi** alanları korunur:
 
 ```typescript
 const err = new TypeError('must be a valid email');
@@ -169,17 +145,11 @@ decoded.field;                  // 'email' — custom field preserved
 decoded.stack;                  // original server-side stack string
 ```
 
-Sunucu tarafındaki yığın izi (stack) dizesi korunur — dağıtık hata ayıklama
-için kullanışlıdır. Yapıcının küçük bir **yerleşik** hata sınıfları tablosuyla
-(`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `EvalError`,
-`URIError`) eşleştirildiğini unutmayın; özel bir `class FooError extends Error`
-verilerini ve `.name` özelliğini gidiş-dönüş boyunca korur ancak `FooError` olarak
-değil, düz bir `Error` olarak çözülür. `Serializer` üzerinde `registerError` yöntemi yoktur.
+Sunucu tarafındaki yığın dizesi korunur — dağıtık hata ayıklama için kullanışlıdır. Yapıcının küçük bir **yerleşik** hata sınıfları tablosuyla (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `EvalError`, `URIError`) eşleştirildiğini unutmayın; özel bir `class FooError extends Error` verilerini ve `.name` özelliğini gidiş-dönüşte korur ancak `FooError` olarak değil, düz bir `Error` olarak geri çözülür. `Serializer` üzerinde bir `registerError` yöntemi yoktur.
 
 ## SmartBuffer {#smartbuffer}
 
-`./smart-buffer` alt yolundan dışa aktarılan dahili, otomatik büyüyen
-arabellek oluşturucu:
+`./smart-buffer` alt yolundan dışa aktarılan dahili, otomatik büyüyen arabellek oluşturucu:
 
 ```typescript
 import { SmartBuffer } from '@omnitron-dev/msgpack/smart-buffer';
@@ -199,54 +169,43 @@ const reader = SmartBuffer.wrap(out);
 reader.readUInt32BE();                // 0xdeadbeef
 ```
 
-Tür güvenli `writeXxx` / `readXxx` yöntemlerinin (UInt8/Int8, 16/32-bit BE,
-`long` ile 64-bit BE, float/double) yanı sıra `toBuffer()`, `getRemainingBuffer()`
-ve statik `SmartBuffer.wrap()` / `SmartBuffer.fromBuffer()` yapıcılarını sağlar.
-Otomatik büyür; önceden boyut belirlemeye gerek yoktur.
+Tür güvenli `writeXxx` / `readXxx` yöntemleri (UInt8/Int8, 16/32-bit BE, `long` üzerinden 64-bit BE, float/double), imleç/arabellek yardımcıları (`roffset`, `woffset`, `length`, `skipRead`, `slice`, `toString`, `write`), `toBuffer()`, `getRemainingBuffer()` ve statik `SmartBuffer.wrap()` / `SmartBuffer.fromBuffer()` yapıcılarını sağlar. Otomatik büyür; önceden boyutlandırma gerekmez.
 
 ## API yüzeyi {#api-surface}
 
-| Dışa Aktarım | Kullanım |
+| Dışa aktarım | Kullanım |
 | --- | --- |
 | `encode(value)` | Paylaşılan varsayılan serileştirici ile tek bir değeri kodlar. |
 | `decode(bytes)` | Bir değeri okur veya kod çözme hatası fırlatır. |
-| `tryDecode(bytes)` | Bir değeri ve tam `bytesConsumed` değerini okur veya `null` döndürür. Bkz. [Bir mesajı okuma](#safe-decoding--trydecode). |
+| `tryDecode(bytes)` | Bir değeri ve tam `bytesConsumed` değerini okur ya da `null` döndürür. Bkz. [Bir mesajı okuma](#safe-decoding--trydecode). |
 | `serializer` | Paylaşılan serileştiriciye ve kayıtlı uzantılarına erişir. |
-| `Serializer` | Bu adlandırılmış dışa aktarım ile bağımsız bir kodek kayıt defteri oluşturur. |
+| `Serializer` | Bu adlandırılmış dışa aktarımla bağımsız bir kodek kayıt defteri oluşturur. |
 | `registerCommonTypesFor(instance)` | Paketin yaygın JavaScript uzantılarını bir örnek üzerine kaydeder. |
-| `SmartBuffer` | Bayt dizileri oluşturur veya okur. `@omnitron-dev/msgpack/smart-buffer` yolundan içe aktarın. |
+| `SmartBuffer` | Bayt dizileri oluşturur veya okur. `@omnitron-dev/msgpack/smart-buffer` üzerinden içe aktarılır. |
 
 ## Nerede kullanılır {#where-its-used-in-the-stack}
 
-Titan'ın Netron paket serileştiricisi ve Netron tarayıcı istemcisi, eşlerinin
-paylaştığı kodeklerle birer `Serializer` yapılandırır. Paket katmanı ayrıca servis
-referanslarını ve türlendirilmiş hataları tanımlar. [Netron serileştirme](../titan/netron/serialization.md)
+Titan'ın Netron paket serileştiricisi ve Netron tarayıcı istemcisi, eşlerinin paylaştığı kodeklerle birer `Serializer` yapılandırır. Paket katmanı ayrıca servis referanslarını ve türlendirilmiş hataları tanımlar. [Netron serileştirme](../titan/netron/serialization.md)
 
 ## İletim uyumluluğu {#spec-compliance}
 
-Düz nesneler kendi numaralandırılabilir (enumerable) dize anahtarlarını kodlar:
-15 çifte kadar `fixmap`, 16 ile 65.535 arası `map16` ve daha büyük nesneler `map32`
-kullanır. Çift yönlü testler `@msgpack/msgpack` ile 65.535, 65.536 ve 70.000
-çifti kapsar. [MessagePack eşlem formatları](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
+Düz nesneler kendi numaralandırılabilir dize anahtarlarını kodlar: 15 çifte kadar `fixmap`, 16 ile 65.535 arası `map16` ve daha büyük nesneler `map32` kullanır. Çift yönlü testler `@msgpack/msgpack` ile 65.535, 65.536 ve 70.000 çifti kapsar. [MessagePack eşlem biçimleri](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
 
-Bir JavaScript `Map` nesnesi 124 numaralı uzantıyı kullanır ve anahtarlarının türlerini
-korur. Başka bir uygulama kullanan eşlerin, Omnitron'un uzantı değerleri için
-eşleşen kodeklere sahip olması gerekir.
+Bir JavaScript `Map` yapısı 124 numaralı uzantıyı kullanır ve anahtarlarının türlerini korur. Başka bir uygulama kullanan eşlerin, Omnitron'un uzantı değerleri için eşleşen kodeklere ihtiyacı vardır.
 
-## JSON yerine ne zaman kullanılmalı {#when-to-use-vs-json}
+## Ne zaman JSON yerine kullanılmalı {#when-to-use-vs-json}
 
 | MessagePack Kullanın | JSON Kullanın |
 | --------------- | -------- |
-| Türlerin gidiş-dönüşte korunması gereken RPC | Tarayıcıda hata ayıklanabilir HTTP API'leri |
+| Türlerin gidiş-dönüşte korunması gereken RPC'ler | Tarayıcıda hata ayıklanabilir HTTP API'leri |
 | Boyutun önemli olduğu depolama | Yapılandırma dosyaları |
 | İkili veri ağırlıklı yükler | İnsan tarafından okunabilir günlükler |
 | Yapıyı koruyan diller arası iletişim | Web standartları (REST, GraphQL) |
 
-Omnitron'un kendisi için: iletim katmanı için MessagePack, yapılandırma /
-insan inceleme katmanı için JSON.
+Omnitron'un kendisi için: İletim katmanı için MessagePack, yapılandırma / insan inceleme katmanı için JSON.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Netron aktarımları](../frontend/netron/transports.md) — bunu varsayılan iletim formatı olarak kullanır
+- [Netron taşıyıcıları](../frontend/netron/transports.md) — varsayılan iletim biçimi olarak bunu kullanır
 - [common](./common.md) — kardeş yardımcı paket
 - [eventemitter](./eventemitter.md) — titan-events içinde birlikte kullanılır

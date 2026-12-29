@@ -86,10 +86,13 @@ Relevant source boundaries are `project/topology-control.ts`, `project/topology-
 `project/node-app-config.ts`, `cluster/leader-election.ts`, `cluster/cluster.rpc-service.ts`
 and `packages/titan-pm/src/process-workflow.ts`.
 
-The current remote stop path also needs a node-confirmed lifecycle contract: disconnecting
-the master's peer or clearing its local status cannot count as stopping remote processes.
-No automatic migration may depend on that shortcut. All accepted target edits are
-isolated from executable configuration until an execution path satisfies these boundaries.
+Signed, lease-fenced, node-confirmed `stack.stop` and `stack.resume-installed`
+contracts are implemented for enrolled nodes (disconnecting a peer or clearing
+local status never counts as stopping remote processes). Legacy unbound
+allocations and additional control-plane mutations (new deployments,
+provisioning and stateful failover) still require their own admission gates. All
+accepted target edits remain isolated from executable configuration until an
+execution path satisfies these boundaries.
 
 ## Resource model {#resource-model}
 

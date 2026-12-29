@@ -2,47 +2,49 @@
 sidebar_position: 3
 id: "de/titan/application/shutdown"
 slug: "/de/docs/titan/application/shutdown"
-title: "Kontrolliertes Herunterfahren"
-description: "Phasenweises Herunterfahren mit Hard-Exit-Garantien."
+title: "Geordneter Shutdown"
+description: "Phasenweiser Shutdown mit Hard-Exit-Garantien."
 locale: "de"
 canonicalId: "titan/application/shutdown"
-canonicalSha256: "f99875d408b51cd2"
+canonicalSha256: "e5834d4900fc2ccc"
 ---
 
-# Kontrolliertes Herunterfahren {#graceful-shutdown}
+# Geordneter Shutdown {#graceful-shutdown}
 
-Produktivsysteme müssen unter drei Bedingungen sauber herunterfahren:
+Produktivsysteme müssen unter drei Bedingungen sauber heruntergefahren werden:
 
-1. Der Orchestrator sendet `SIGTERM` (Deployment, Herunterskalieren, Neustart).
+1. Der Orchestrator sendet `SIGTERM` (Deployment, Scale-Down, Neustart).
 2. Der Operator drückt Strg-C (`SIGINT`).
-3. Der Prozess-Supervisor signalisiert ein Neuladen (`SIGHUP`).
+3. Der Prozess-Supervisor signalisiert einen Reload (`SIGHUP`).
 
-Titan behandelt alle drei Fälle mit einem phasenweisen Shutdown-Coordinator, der unabhängig von laufenden Vorgängen einen Hard-Exit innerhalb von `gracefulShutdownTimeout` garantiert.
+Titan behandelt alle drei Fälle mit einem phasenweisen Shutdown-Koordinator, der einen harten Exit innerhalb von `gracefulShutdownTimeout` garantiert, unabhängig von noch laufender Arbeit.
 
-## Hook-gesteuertes Herunterfahren {#hook-driven-shutdown}
+## Hook-gesteuerter Shutdown {#hook-driven-shutdown}
 
-Bei den meisten Providern registrieren Sie Shutdown-Tasks nicht direkt – Sie implementieren `OnStop` und/oder `OnDestroy`:
+Für die meisten Provider registrieren Sie Shutdown-Aufgaben nicht direkt – implementieren Sie `OnDestroy` (`onDestroy()` / `dispose()` / `@PreDestroy`) auf Providern und `onStop(app)` auf `@Module`-Klassen (oder `app.onStop(...)`) für Stopp-Arbeiten auf Modulebene. (Nexus DI ruft `onDestroy()` / `dispose()` auf `@Injectable()`- / `@Service()`-Providern auf, nicht `onStop()`, und wenn ein Provider sowohl `dispose()` als auch `onDestroy()` definiert, wird nur `dispose()` ausgeführt.)
 
 ```typescript
 @Service({ name: 'Orders' })
-export class OrdersService implements OnStop, OnDestroy {
-  async onStop()    { await this.queue.drain(); }
-  async onDestroy() { await this.metrics.flush(); }
+export class OrdersService implements OnDestroy {
+  async onDestroy() {
+    await this.queue.drain();
+    await this.metrics.flush();
+  }
 }
 ```
 
-Der Shutdown-Coordinator führt `onStop` in umgekehrter Abhängigkeitsreihenfolge aus, anschließend `onDestroy` in derselben Reihenfolge, und sorgt abschließend für eine finale Hard-Exit-Garantie.
+Der Shutdown-Koordinator lässt eingehende Netron-Arbeit auslaufen, führt `app.onStop()`-Hooks sowie benutzerdefinierte Shutdown-Aufgaben aus, bereinigt DI-Provider-Instanzen (`onDestroy` / `dispose`) und führt `onStop`- / `onDestroy`-Hooks von Modulen in umgekehrter Abhängigkeitsreihenfolge aus, und setzt anschließend eine abschließende Hard-Exit-Garantie durch.
 
-## Herunterfahren auslösen {#triggering-shutdown}
+## Shutdown auslösen {#triggering-shutdown}
 
-| Quelle                     | Wirkung                                                      |
-| -------------------------- | ------------------------------------------------------------ |
-| `await app.stop()`         | Programmatisch; Grund = `ShutdownReason.Manual`              |
-| `SIGTERM`                  | Standard-Stopp durch den Orchestrator; Grund = `SIGTERM`     |
-| `SIGINT`                   | Strg-C; Grund = `SIGINT`                                     |
-| `SIGHUP`                   | Reload; Grund = `SIGHUP`                                     |
-| Uncaught Exception         | Grund = `UncaughtException`                                  |
-| Unhandled Rejection        | Grund = `UnhandledRejection`                                 |
+| Quelle                     | Auswirkung                                                  |
+| -------------------------- | ----------------------------------------------------------- |
+| `await app.stop()`         | Programmatisch; Grund = `ShutdownReason.Manual`             |
+| `SIGTERM`                  | Standard-Stopp durch Orchestrator; Grund = `SIGTERM`        |
+| `SIGINT`                   | Strg-C; Grund = `SIGINT`                                    |
+| `SIGHUP`                   | Reload; Grund = `SIGHUP`                                    |
+| Unbehandelte Exception     | Grund = `UncaughtException`                                 |
+| Unbehandelte Rejection     | Grund = `UnhandledRejection`                                |
 
 Gründe (aus dem Enum `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`,
 `SIGHUP`, `Signal`, `UncaughtException`, `UnhandledRejection`,
@@ -50,31 +52,34 @@ Gründe (aus dem Enum `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`,
 
 ## Optionen für `app.stop()` {#appstop-options}
 
-`IShutdownOptions` ist `{ timeout?, force?, graceful?, signal? }`:
+`IShutdownOptions` ist `{ timeout?, drainTimeout?, force?, graceful?, signal? }`
+(`drainTimeout` verwendet standardmäßig `TITAN_DRAIN_TIMEOUT_MS`, sofern gesetzt):
 
 ```typescript
 await app.stop({
-  timeout:  10_000,   // override gracefulShutdownTimeout for this call
-  force:    false,    // true → swallow hook/task/module errors, push to Stopped
-  graceful: true,     // false → a module-stop error aborts (unless force)
+  timeout:      10_000, // override gracefulShutdownTimeout for this call
+  drainTimeout: 5_000,  // bound inbound Netron drain wait
+  force:        false,  // true → swallow hook/task/module errors, push to Stopped
+  graceful:     true,   // false → a module-stop error aborts (unless force)
 });
 ```
 
-Ein direkter Aufruf von `app.stop()` meldet an Shutdown-Task-Handler und das Ereignis `ShutdownComplete` immer `ShutdownReason.Manual`. Die übrigen Varianten (`SIGTERM`, `Maintenance`, …) stammen aus dem Signal- bzw. programmatischen Pfad, der den internen Einstiegspunkt `shutdown(reason)` aufruft, und nicht aus einem Feld `reason` bei `stop()`.
+Ein direkter Aufruf von `app.stop()` meldet an Shutdown-Task-Handler und das Event `ShutdownComplete` immer `ShutdownReason.Manual`. Die Grund-Varianten (`SIGTERM`, `Maintenance`, …) stammen aus dem Signal- bzw. programmatischen Pfad, der den internen Einstiegspunkt `shutdown(reason)` aufruft, nicht aus einem Feld `reason` auf `stop()`.
 
-Wenn Sie `app.stop({ timeout })` direkt mit einem endlichen, positiven `timeout` aufrufen und `force` nicht gesetzt oder `false` ist, berechnet Titan eine einzelne monotone Deadline (`performance.now() + timeout`) und teilt dieses verbleibende Zeitbudget über jede Phase des kontrollierten Stopps hinweg auf: eingehender Netron-Drain, Stop-Hooks in umgekehrter Reihenfolge (begrenzt auf `Math.min(remaining, hook.timeout)`), benutzerdefinierte Shutdown-Tasks, Abbau von DI-Instanzen, Modul-`onStop` und -`onDestroy`, Stopp des Netron-Transports, Cleanup-Handler sowie der abschließende Logger-Flush-Durchlauf. Synchrones Blockieren der Event-Loop, das die Deadline aufbraucht, wird erkannt, sobald die Kontrolle zurückkehrt; Deadline-Fehler während der Container-Freigabe, des Modul-Abbaus, des Netron-Stopps oder des Cleanups werden weitergegeben, statt unterdrückt zu werden, und nachfolgende Cleanup-Handler starten nicht mehr. Die Übergabe von `force: true` behält Best-Effort-Timeouts pro Schritt bei. Ein signalgesteuertes Herunterfahren verwendet weiterhin `gracefulShutdownTimeout` (Standard: `30_000` ms).
+Wenn Sie `app.stop({ timeout })` direkt mit einem endlichen positiven `timeout` aufrufen und `force` nicht gesetzt oder `false` ist, berechnet Titan eine einzige monotone Deadline (`performance.now() + timeout`) und teilt dieses verbleibende Budget über jede geordnete Stopp-Phase hinweg auf: eingehender Netron-Drain, Stop-Hooks in umgekehrter Reihenfolge (begrenzt auf `Math.min(remaining, hook.timeout)`), benutzerdefinierte Shutdown-Aufgaben, Abbau der DI-Instanzen, `onStop` und `onDestroy` der Module, Stopp des Netron-Transports, Cleanup-Handler sowie der abschließende Logger-Flush-Durchlauf. Synchrones Blockieren der Event Loop, das die Deadline aufbraucht, wird erkannt, sobald die Kontrolle zurückkehrt; Deadline-Fehler während der Container-Bereinigung, des Modul-Abbaus, des Netron-Stopps oder des Cleanups werden weitergeleitet statt verschluckt, und nachfolgende Cleanup-Handler starten nicht mehr. Die Übergabe von `force: true` behält Best-Effort-Timeouts pro Schritt bei. Ein durch Signale ausgelöster Shutdown verwendet weiterhin `gracefulShutdownTimeout` (Standardwert `30_000` ms).
 
-## Netron-Vorgänge leerlaufen lassen {#draining-netron-work}
+## Netron-Arbeit auslaufen lassen {#draining-netron-work}
 
-Vor dem Abbau der Provider weist das Eingangs-Gate neue Aufrufe, Property-Lese-/Schreibvorgänge sowie Netron-Tasks mit `SHUTTING_DOWN` ab. Bereits angenommene Vorgänge bleiben gezählt, bis ihr Ergebnis oder Fehler auf den Transport geschrieben wurde. Der Drain hat eine Deadline; er kann den Abschluss einer Operation, die das Herunterfahren überdauert, nicht garantieren.
+Vor dem Abbau der Provider weist das Inbound-Gate neue Aufrufe, Property-Lese-/-Schreibzugriffe sowie Netron-Aufgaben mit `SHUTTING_DOWN` ab. Bereits angenommene Arbeit bleibt gezählt, bis ihr Ergebnis oder Fehler in den Transport geschrieben wurde. Der Drain hat eine Deadline; er kann den Abschluss einer Operation, die den Shutdown überdauert, nicht garantieren.
 
-Bricht eine Verbindung vorher ab, erhalten wartende Aufrufer einen `TransportLostError` mit der Paket-ID, anstatt auf das Request-Timeout zu warten. Eine verlorene Antwort gibt keinen Aufschluss darüber, ob eine Mutation festgeschrieben wurde. Netron wiederholt sie nicht automatisch. Gleichen Sie den Zustand anhand der Operations-ID oder des Status ab und wiederholen Sie den Vorgang nur im Rahmen eines anwendungsseitig definierten Idempotenzvertrags.
+Bricht eine Verbindung zuerst ab, erhalten wartende Aufrufer `TransportLostError` mit der Paket-ID, statt auf das Request-Timeout zu warten. Eine verlorene Antwort gibt keinen Aufschluss darüber, ob eine Mutation festgeschrieben wurde. Netron wiederholt sie nicht automatisch. Gleichen Sie anhand der Operations-ID oder des Zustands ab und wiederholen Sie den Vorgang nur im Rahmen eines anwendungsseitig definierten Idempotenz-Vertrags.
 
 Das Stoppen von Netron bricht außerdem unvollständige Handshakes und Reconnect-Timer ab. Langlebige Streams und Event-Subscriptions gehören zu ihrer ursprünglichen Verbindung und müssen explizit neu geöffnet werden; verwenden Sie ein dauerhaftes Journal oder eine Outbox, wenn Nachrichten diese Verbindung überdauern müssen.
 
-## Benutzerdefinierte Shutdown-Tasks {#custom-shutdown-tasks}
+## Benutzerdefinierte Shutdown-Aufgaben {#custom-shutdown-tasks}
 
-Für Aufgaben, die zu keinem einzelnen Provider gehören, registrieren Sie diese direkt bei der Anwendung:
+Für Aufgaben, die zu keinem einzelnen Provider gehören, registrieren Sie diese
+direkt bei der Anwendung:
 
 ```typescript
 import { ShutdownPriority } from '@omnitron-dev/titan';
@@ -98,17 +103,17 @@ app.unregisterShutdownTask('audit.flush');
 `Normal (50)`, `BelowNormal (70)`, `Low (80)`, `VeryLow (90)`,
 `Last (100)`.
 
-### Abschluss und Fristen {#completion-and-deadlines}
+### Abschluss und Deadlines {#completion-and-deadlines}
 
-Ein Shutdown-Handler, der rejected, ist abgeschlossen. Ist er nicht kritisch, protokolliert Titan den Fehler und setzt das Cleanup fort. Ein Handler, dessen Deadline abläuft, schreibt möglicherweise noch oder nutzt noch Abhängigkeiten. Dieses Ergebnis gilt als unvollständiges Herunterfahren, selbst wenn `critical` false ist: Nachfolgende Tasks und Freigabephasen starten nicht mehr, und das Herunterfahren wird mit `LifecycleTimeoutError` abgelehnt. Ein eigenständiger Controller beendet den Prozess mit einem Exit-Code ungleich null. Fehlgeschlagene Phasen lösen kein `phase-finish` aus.
+Ein Shutdown-Handler, der rejected, ist beendet. Ist er nicht kritisch, protokolliert Titan den Fehlschlag und setzt das Cleanup fort. Ein Handler, dessen Deadline abläuft, schreibt möglicherweise noch oder nutzt noch Abhängigkeiten. Dieses Ergebnis gilt als unvollständiger Shutdown, selbst wenn `critical` false ist: Nachfolgende Aufgaben und Bereinigungsphasen starten nicht, und der Shutdown wird mit `LifecycleTimeoutError` abgelehnt. Ein eigenständiger Controller beendet sich mit einem Exit-Code ungleich null. Fehlgeschlagene Phasen lösen kein `phase-finish` aus.
 
-Bereits gestartete parallele Tasks werden innerhalb des Phasenbudgets zusammengeführt. Sequenzielle Tasks erhalten das verbleibende Phasenbudget direkt (begrenzt durch ein etwaiges kürzeres Task-Timeout) unter Verwendung monotoner `performance.now()`-Zeitmessung; läuft das Phasenbudget ab, bevor ein sequenzieller Task beginnt, emittiert `LifecycleController` `phase-timeout` ohne `taskName` und wirft `LifecycleTimeoutError`, und synchrones Blockieren über das Limit eines Tasks hinaus wird beim Abschluss ebenfalls gemeldet. Kritische Fehler bewahren ihre Ursachen; mehrere Fehler werden aggregiert. Application verwendet dasselbe Controller-Ergebnis, ohne einen zweiten Timer oder eine Ableitung aus Telemetrie-Ereignissen. Aufrufer erhalten denselben Abschlussvertrag, unabhängig davon, ob sie den eigenständigen Controller oder Application-Shutdown-Tasks verwenden.
+Bereits gestartete parallele Aufgaben werden innerhalb des Phasenbudgets zusammengeführt. Sequenzielle Aufgaben erhalten direkt das verbleibende Phasenbudget (begrenzt durch ein etwaiges kürzeres Task-Timeout) unter Verwendung monotoner `performance.now()`-Zeitmessung; läuft das Phasenbudget ab, bevor eine sequenzielle Aufgabe beginnt, löst `LifecycleController` `phase-timeout` ohne `taskName` aus und wirft `LifecycleTimeoutError`, und synchrones Blockieren über das Limit einer Aufgabe hinaus wird beim Abschluss ebenfalls gemeldet. Kritische Fehler behalten ihre Ursachen bei; mehrere Fehler werden aggregiert. Application nutzt dasselbe Controller-Ergebnis, ohne einen zweiten Timer oder eine Ableitung aus Telemetrie-Events. Aufrufer erhalten denselben Abschlussvertrag, unabhängig davon, ob sie den eigenständigen Controller oder Application-Shutdown-Aufgaben verwenden.
 
-Eine Deadline kann weder beliebigen JavaScript-Code abbrechen noch einen entfernten Schreibvorgang rückgängig machen. Eingebettete Hosts müssen ein unvollständiges Herunterfahren als Fehler behandeln und vermeiden, Ressourcen wiederzuverwenden oder freizugeben, auf die unfertige Vorgänge möglicherweise noch zugreifen. Eine explizite Force-Stop-Richtlinie ist vom regulären Abschluss getrennt. Wiederholen Sie einen zeitüberschrittenen geschäftlichen Effekt nicht ohne Bestätigung der Gegenseite oder einen Idempotenzvertrag.
+Eine Deadline kann weder beliebigen JavaScript-Code abbrechen noch einen entfernten Schreibvorgang rückgängig machen. Eingebettete Hosts müssen einen unvollständigen Shutdown als Fehler behandeln und vermeiden, Ressourcen wiederzuverwenden oder freizugeben, auf die unfertige Arbeit möglicherweise noch zugreift. Eine explizite Force-Stop-Policy ist vom geordneten Abschluss getrennt. Wiederholen Sie einen durch Timeout abgebrochenen Geschäftseffekt nicht ohne Bestätigung des Empfängers oder einen Idempotenz-Vertrag.
 
 ## Eigenständiger `LifecycleController` (`@omnitron-dev/titan/lifecycle`) {#standalone-lifecycle-controller}
 
-Skripte und Worker-Prozesse, die keine vollständige Titan-`Application` starten, können denselben phasenweisen Shutdown-Coordinator direkt aus `@omnitron-dev/titan/lifecycle` verwenden (`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecycleControllerOptions`, `LifecyclePhase`, `LifecyclePhaseEvent`):
+Skripte und Worker-Prozesse, die keine vollständige Titan-`Application` starten, können denselben phasenweisen Shutdown-Koordinator direkt aus `@omnitron-dev/titan/lifecycle` verwenden (`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecycleControllerOptions`, `LifecyclePhase`, `LifecyclePhaseEvent`):
 
 ```typescript
 import {
@@ -151,50 +156,63 @@ Verwenden Sie `setExitOverride(fn)` in Tests, damit `LifecycleController` seinen
 
 ## Die Hard-Exit-Garantie {#the-hard-exit-guarantee}
 
-Der Coordinator betreibt einen Watchdog-Timer für das gesamte Herunterfahren:
+Der Koordinator betreibt einen Watchdog-Timer für den gesamten Shutdown:
 
 ```typescript
 gracefulShutdownTimeout: 30_000  // default
 ```
 
-Läuft der Timer ab, bevor das Herunterfahren abgeschlossen ist, beendet sich der Prozess mit einem Exit-Code ungleich null. Ein fehlerhafter Handler kann den Prozess nicht endlos am Leben halten.
+Wenn der Timer abläuft, bevor der Shutdown abgeschlossen ist, beendet sich der Prozess mit einem Exit-Code ungleich null. Ein fehlerhafter Handler kann den Prozess nicht für immer am Leben halten.
 
-> **Warum das wichtig ist.** Ein einziges `await db.disconnect()`, das aufgrund einer halb geschlossenen Verbindung hängt, kann den gesamten Prozess blockieren. In der Produktion bedeutet das, dass die Neustartschleife des Orchestrators ins Stocken gerät, das Deployment hängt und die Bereitschaft alarmiert wird. Der Hard-Exit ist eindeutig die bessere Lösung: Ein erzwungener Exit ist wiederherstellbar, ein unbegrenztes Hängenbleiben nicht.
+> **Warum das wichtig ist.** Ein einzelnes `await db.disconnect()`, das hängt,
+> weil die Verbindung halb geschlossen ist, kann den gesamten Prozess in einen
+> Deadlock führen. In der Produktion bedeutet dies, dass die Neustartschleife
+> des Orchestrators blockiert, das Deployment hängt und der Bereitschaftsdienst
+> alarmiert wird. Der harte Exit ist eindeutig besser: Ein erzwungener Exit ist
+> wiederherstellbar, ein unbegrenztes Hängen nicht.
 
-## Automatische Bindung deaktivieren {#disabling-auto-binding}
+## Automatisches Binden deaktivieren {#disabling-auto-binding}
 
-Wenn Sie Titan in einen größeren Node.js-Prozess einbetten (Test-Harness, ein anderes Framework, ein Electron-Renderer), setzen Sie `disableGracefulShutdown: true`. Titan bindet dann keine Signal-Handler; Sie rufen `app.stop()` selbst auf.
+Wenn Sie Titan in einen größeren Node.js-Prozess einbetten (Test-Harness, ein anderes Framework, ein Electron-Renderer), setzen Sie `processHandlers: false`, damit Titan weder `SIGTERM` / `SIGINT` / `SIGHUP` noch Fatal-Error-Handler bindet (Sie rufen `app.stop()` dann selbst auf). `disableGracefulShutdown: true` ist davon unabhängig: Es überspringt lediglich das Registrieren von Titans Standard-Shutdown-Aufgaben (`flushLogs` und `StateSave`).
 
 ```typescript
 const app = await Application.create({
-  modules: [AppModule],
+  modules:                 [AppModule],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
 ## Observability {#observability}
 
-Der Shutdown-Coordinator emittiert diese Ereignisse über den Event-Bus der Application:
+Der Shutdown-Koordinator gibt diese Events über den Event-Bus der Application aus:
 
-| Ereignis                             | Payload                                       |
-| ------------------------------------ | --------------------------------------------- |
-| `ApplicationEvent.ShutdownStart`     | `{ reason, details }`                         |
-| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                                 |
-| `ApplicationEvent.ShutdownTaskError` | `{ task, error }`                             |
-| `ApplicationEvent.ShutdownComplete`  | `{ reason, success }`                         |
-| `ApplicationEvent.ShutdownError`     | `{ reason, error }`                           |
+| Event                                   | Payload                   |
+| --------------------------------------- | ------------------------- |
+| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`     |
+| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                |
+| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`         |
+| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`     |
+| `ApplicationEvent.ShutdownError`        | `{ reason, error }`       |
 
-Die Zeitmessung pro Phase läuft über `ApplicationEvent.LifecyclePhaseEvent` (ein `LifecyclePhaseEvent` mit `phase`, `kind` und Timing-Feldern), wo auch Dauer-Histogramme hingehören. Abonnieren Sie diese Ereignisse in der Produktion, um Shutdown-Ergebnisse zu erfassen:
+Phasenbezogene Zeitmessungen laufen über `ApplicationEvent.LifecyclePhaseEvent`
+(ein `LifecyclePhaseEvent` mit `phase`, `kind` und Timing-Feldern), wo
+Dauer-Histogramme hingehören. Abonnieren Sie diese in der Produktion, um
+Shutdown-Ergebnisse zu erfassen:
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Langlaufende Aufgaben außerhalb von `onStop`/`onDestroy`.** Alles, was beim Herunterfahren aufgeräumt werden muss, sollte über die Lifecycle-Interfaces eingebunden werden und nicht über `setTimeout` gestartet werden.
-- **Fehler in Shutdown-Tasks abfangen und weitermachen.** Ein fehlgeschlagener Task sollte fehlschlagen (und den Coordinator fortfahren oder eskalieren lassen), statt Fehler stillschweigend zu unterdrücken. Der Coordinator isoliert Fehler bereits.
-- **Neue asynchrone Arbeit während des Herunterfahrens starten.** Das Framework kann nicht auf Promises warten, die Sie nicht zurückgeben. Wenn Sie während des Herunterfahrens etwas per `setTimeout` planen, wird es beim Hard-Exit abgebrochen.
-- **Langer blockierender synchroner Code.** Der Coordinator kann nur asynchrone Arbeit mit einem Timeout belegen. Eine 30-sekündige synchrone CPU-Schleife wird nicht unterbrochen.
+- **Langlaufende Arbeit außerhalb von `onStop`/`onDestroy`.** Alles, was beim Shutdown bereinigt werden muss, sollte über die Lifecycle-Interfaces eingebunden und nicht mit `setTimeout` gestartet werden.
+- **Fehler in Shutdown-Aufgaben abfangen und fortfahren.** Eine fehlgeschlagene Aufgabe sollte fehlschlagen (und den Koordinator fortfahren oder eskalieren lassen), anstatt Fehler stillschweigend zu verschlucken. Der Koordinator isoliert Fehlschläge bereits.
+- **Neue asynchrone Arbeit im Shutdown starten.** Das Framework kann nicht auf Promises warten, die Sie nicht zurückgeben. Wenn Sie während des Shutdowns etwas per `setTimeout` planen, wird es beim harten Exit abgebrochen.
+- **Langer blockierender synchroner Code.** Der Koordinator kann nur asynchrone Arbeit per Timeout abbrechen. Eine 30 s dauernde synchrone CPU-Schleife wird nicht unterbrochen.

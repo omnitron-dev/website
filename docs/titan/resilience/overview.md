@@ -18,15 +18,15 @@ the call boundary.
 | `computeBackoff` | Compute delay between attempts                       | shared in [Retry](./retry.md)     |
 | `retry()`       | Re-attempt a failed operation                         | [Retry](./retry.md)               |
 | `CircuitBreaker` class | Stop calling a backend after failures          | [Circuit Breaker](./circuit-breaker.md) |
-| `withTimeout()` | Abandon a call that takes too long                    | [Timeout](./timeout.md)           |
-| `FailureTracker` | Sliding-window error counting                        | source: `utils/failure-tracker.ts` |
+| `withTimeout()` | Abandon a call that takes too long (`raceWithDeadline` for deadline races) | [Timeout](./timeout.md) |
+| `FailureTracker` | Consecutive-failure streak state machine for log-spam suppression (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | source: `utils/failure-tracker.ts` |
+| `PeriodicProbe` | Scheduled background health / state probe with bounded lifecycle | source: `utils/periodic-probe.ts` |
 | `ResilientHandle` | Self-healing cached handle to a flaky external resource (auto-recreate on fatal error) | source: `utils/resilience.ts` |
 
-There is also a `@Retry` decorator in
-`@omnitron-dev/titan/decorators` for simple fixed-delay retry on a
-method — but it is intentionally minimal (no exponential backoff, no
-classifier). For sophisticated resilience, use the primitives from
-`utils/`.
+`@omnitron-dev/titan/decorators` also exports two method decorators: `@Retry`
+for simple fixed-delay retries, and `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
+for exponential backoff with an error classifier. For composable retry +
+circuit-breaker + timeout chains, use the primitives from `@omnitron-dev/titan/utils`.
 
 ## When you need each {#when-you-need-each}
 
@@ -36,9 +36,9 @@ classifier). For sophisticated resilience, use the primitives from
   the problem worse. Open the circuit; let it cool down.
 - **Timeout** — for any external call. A call without a timeout can
   hang forever, taking a request slot with it.
-- **FailureTracker** — when you need a sliding-window error count
-  for custom logic (e.g. dynamic throttling based on recent error
-  rate).
+- **FailureTracker** — when a recurring background operation can fail
+  repeatedly and you want structured streak transitions (`first`, `continuing`,
+  `persistent`, `suppress`, `recovery`) to prevent log spam.
 
 These compose. A typical "outbound call" pattern:
 

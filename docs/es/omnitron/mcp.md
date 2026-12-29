@@ -2,29 +2,29 @@
 sidebar_position: 15
 id: "es/omnitron/mcp"
 slug: "/es/docs/omnitron/mcp"
-title: "MCP + Base de conocimiento"
-description: "Integración de agentes de IA mediante Model Context Protocol — kb + herramientas de gestión."
+title: "MCP + Base de conocimientos"
+description: "Integración de agentes de IA mediante Model Context Protocol: base de conocimientos y herramientas de gestión."
 locale: "es"
 canonicalId: "omnitron/mcp"
-canonicalSha256: "b52a8eb557c65cff"
+canonicalSha256: "e4752ccec6822a5d"
 ---
 
-# MCP + base de conocimiento {#mcp-knowledge-base}
+# MCP + base de conocimientos {#mcp-knowledge-base}
 
-Omnitron incluye un servidor de Model Context Protocol que expone
+Omnitron incluye un servidor Model Context Protocol que expone
 **dos superficies** a los agentes de IA (Claude, asistentes de IDE, bots de CI,
 agentes de revisión de código):
 
-1. **Base de conocimiento** — búsqueda semántica + de texto completo en toda la
+1. **Base de conocimientos** — búsqueda semántica y de texto completo en toda la
    base de código, además de acceso estructurado a superficies de API, módulos,
-   patrones y errores comunes (gotchas).
+   patrones y errores frecuentes.
 2. **Plano de gestión** — aplicaciones, infraestructura, monitorización, secretos,
-   copias de seguridad, despliegues y pipelines a través del catálogo de herramientas MCP implementado. Las operaciones exclusivas de CLI siguen siendo exclusivas de CLI.
+   copias de seguridad, despliegues y pipelines a través del catálogo de herramientas MCP implementado. Las operaciones exclusivas de la CLI siguen siendo exclusivas de la CLI.
 
-Verificado contra `apps/omnitron/src/mcp/` y
+Verificado frente a `apps/omnitron/src/mcp/` y
 `apps/omnitron/src/commands/kb.ts`.
 
-El servidor de gestión stdio actual se conecta a través del socket Unix administrativo del propietario del daemon. Solo es adecuado para un host de agente local de confianza. Filtrar herramientas visibles en ese host no constituye delegación del lado del servidor. Consulta [Agentes y operaciones delegadas](./agents.md) antes de integrar un agente en una Console multiusuario.
+El servidor de gestión actual sobre stdio se conecta a través del socket Unix administrativo del propietario del daemon. Solo es adecuado para un host de agente local de confianza. Filtrar las herramientas visibles en ese host no constituye delegación del lado del servidor. Consulta [Agentes y operaciones delegadas](./agents.md) antes de integrar un agente en una Console multiusuario.
 
 ## Iniciar el servidor {#starting-the-server}
 
@@ -33,8 +33,8 @@ omnitron kb mcp
 ```
 
 Eso es todo. El servidor se ejecuta sobre stdio (el formato de transmisión de MCP) y
-permanece en ejecución hasta que el cliente cierra el flujo. La configuración del host
-del agente suele conectarlo de la siguiente manera:
+permanece en ejecución hasta que el cliente cierra el flujo. La configuración del host del agente
+normalmente lo conecta así:
 
 ```jsonc
 {
@@ -58,31 +58,31 @@ Dos superficies, registradas de forma condicional según lo que esté disponible
 | --------------------- | -------- | ------------------------- |
 | `kb.*` | KB indexada (`omnitron kb index`) | "Ejecuta `omnitron kb index` primero" |
 | `apps.*` | Daemon en ejecución | "Ejecuta `omnitron up` para iniciar el daemon" |
-| `infra.*` | Daemon en ejecución | (lo mismo) |
-| `monitoring.*` / `health.*` / `metrics.*` / `logs.*` / `alerts.*` | Daemon en ejecución | (lo mismo) |
-| `stack.*` / `secret.*` / `backup.*` / `deploy.*` / `cluster.*` / `fleet.*` / `k8s.*` / `project.*` / `pipeline.*` | Daemon en ejecución | (lo mismo) |
+| `infra.*` | Daemon en ejecución | (igual) |
+| `monitoring.*` / `health.*` / `metrics.*` / `logs.*` / `alerts.*` | Daemon en ejecución | (igual) |
+| `stack.*` / `secret.*` / `backup.*` / `deploy.*` / `fleet.*` / `k8s.*` / `project.*` / `pipeline.*` | Daemon en ejecución | (igual) |
 
-Cuando una dependencia no está disponible, los nombres de herramientas correspondientes permanecen visibles como stubs **UNAVAILABLE**. Al invocar una, devuelve un error que explica cómo iniciar el daemon o indexar la KB. Los datos faltantes no se presentan como un resultado vacío exitoso.
+Cuando una dependencia no está disponible, los nombres de las herramientas correspondientes permanecen visibles como stubs **UNAVAILABLE**. Llamar a una devuelve un error que explica cómo iniciar el daemon o indexar la KB. Los datos ausentes no se presentan como un resultado vacío exitoso.
 
 ## Herramientas de KB {#kb-tools}
 
 | Herramienta | Propósito |
 | ----------- | --------- |
-| `kb.query` | Búsqueda híbrida semántica + de texto completo sobre el conocimiento del código. Preguntas abiertas. |
+| `kb.query` | Búsqueda híbrida semántica y de texto completo sobre el conocimiento del código. Preguntas abiertas. |
 | `kb.get_api` | Superficie de API de una clase / interfaz / tipo — firmas, decoradores, miembros, herencia |
-| `kb.get_module` | Información del módulo: resumen, especificaciones, dependencias, dependientes, errores comunes |
+| `kb.get_module` | Información del módulo: resumen, especificaciones, dependencias, dependientes, errores frecuentes |
 | `kb.repo_map` | Mapa de arquitectura comprimido (2-5K tokens). **Empieza aquí para orientarte.** |
-| `kb.get_pattern` | Un patrón de desarrollo con nombre junto con su código |
+| `kb.get_pattern` | Un patrón de desarrollo específico con código |
 | `kb.list_patterns` | Todos los patrones disponibles |
-| `kb.get_gotchas` | Trampas conocidas y advertencias críticas (esencial antes de modificar código desconocido) |
+| `kb.get_gotchas` | Problemas conocidos y advertencias críticas (esencial antes de modificar código poco familiar) |
 | `kb.search_symbols` | Buscar clases / interfaces / tipos por nombre o tipo |
-| `kb.dependencies` | Grafo de dependencias de un módulo — dependencias directas + dependientes |
-| `kb.index` | Lanzar una reindexación (incremental o completa) desde el agente |
-| `kb.status` | Estado del índice, recuento de entradas, marca de tiempo de la última indexación |
+| `kb.dependencies` | Grafo de dependencias de un módulo — dependencias + dependientes |
+| `kb.index` | Activar una reindexación (incremental o completa) desde el agente |
+| `kb.status` | Estado del índice, recuento de entradas y marca de tiempo de la última indexación |
 
-Los agentes suelen comenzar con `kb.repo_map` (orientarse), luego
-`kb.query` (encontrar) y después `kb.get_api` (verificar firma) antes de
-realizar cambios.
+Los agentes suelen empezar con `kb.repo_map` (orientarse), luego
+`kb.query` (encontrar) y después `kb.get_api` (verificar la firma) antes
+de realizar cambios.
 
 ## Herramientas de gestión — aplicaciones {#management-tools--apps}
 
@@ -94,16 +94,16 @@ realizar cambios.
 | `apps.restart` | Detener + iniciar |
 | `apps.status` | Resumen general del daemon |
 | `apps.logs` | Seguir los últimos registros (líneas + nivel + grep) |
-| `apps.scale` | Redimensionar el grupo explícito `process` en `name` a `count` instancias hasta el reinicio |
+| `apps.scale` | Redimensionar el pool explícito `process` en `name` a `count` instancias hasta el reinicio |
 | `apps.inspect` | Diagnóstico profundo de una aplicación |
 
 `apps.scale` requiere los tres campos: `name`, `process` y un entero positivo
-`count`. Solo modifica un grupo declarado existente; las aplicaciones clásicas y
-los singletons lo rechazan. El valor devuelto `ProcessInfoDto.processes` contiene el tamaño observado del grupo
-seleccionado. La configuración permanece sin cambios, el reinicio restaura su
-tamaño inicial y el escalado automático puede ajustarlo posteriormente. El propietario actual
-debe admitir `processPoolResize@1`; una actualización solo del backend no actualiza
-ese propietario. Si el resultado de una RPC es desconocido, inspecciona el proceso antes de reintentar.
+`count`. Solo modifica un pool declarado existente; las aplicaciones clásicas y
+los singletons lo rechazan. El campo devuelto `ProcessInfoDto.processes` contiene el tamaño observado del
+pool seleccionado. La configuración permanece sin cambios, el reinicio restaura su
+tamaño inicial y el escalado automático puede ajustarlo posteriormente. El propietario
+actual debe admitir `processPoolResize@1`; una actualización solo del backend no actualiza
+ese propietario. Si se desconoce el resultado de una RPC, inspecciona el proceso antes de reintentar.
 
 ## Herramientas de gestión — infraestructura {#management-tools--infra}
 
@@ -116,16 +116,16 @@ ese propietario. Si el resultado de una RPC es desconocido, inspecciona el proce
 | `infra.logs` | Seguir los últimos registros de un contenedor |
 | `infra.log_stats` | Contadores de ingesta de registros (almacenados, descartados, en búfer) |
 
-> No existe `infra.psql` ni `infra.redis`. Ambos figuraban aquí
-> y ambos invocaban RPC que no existen; no hay ningún servicio que
+> No existen `infra.psql` ni `infra.redis`. Ambos figuraban aquí
+> y ambos llamaban a RPC que no existen; no hay ningún servicio que
 > ejecute una sentencia SQL arbitraria o un comando de Redis, y añadir
 > uno accesible por quienquiera con quien hable el agente es una decisión del
-> operador más que una carencia por cubrir. Usa `omnitron infra psql` en
+> operador y no un vacío que rellenar. Usa `omnitron infra psql` en
 > el host, donde el radio de impacto corresponde a la persona que lo escribe.
 >
-> El aprovisionamiento (`infra.up` / `infra.down`) también es exclusivo de CLI:
-> inicia y detiene contenedores para todo un stack, lo cual no es
-> algo que deba entregarse a un agente de forma predeterminada.
+> El aprovisionamiento (`infra.up` / `infra.down`) también es exclusivo de la CLI:
+> inicia y detiene contenedores para todo un stack, algo que no
+> conviene entregar a un agente por defecto.
 
 ## Herramientas de gestión — monitorización {#management-tools--monitoring}
 
@@ -134,12 +134,12 @@ ese propietario. Si el resultado de una RPC es desconocido, inspecciona el proce
 | `monitoring.snapshot` | Métricas acotadas, resumen de alertas y evidencia de pérdida de ingesta; las fuentes parciales son explícitas |
 | `metrics.series` | Nombres explícitos de aplicaciones/métricas y una ventana histórica acotada |
 | `alerts.active` | Leer hasta 100 alertas activas sin confirmarlas |
-| `health.check` | Sondeos activos para una aplicación, o toda la plataforma cuando se omite `app` |
+| `health.check` | Sondeos activos para una aplicación, o para toda la plataforma cuando se omite `app` |
 | `metrics.get` | Instantánea de métricas agregadas |
 | `metrics.app` | Métricas por aplicación |
 | `logs.query` | Registros almacenados. El filtro de texto completo es `search`; pagina con `limit` / `offset` |
-| `logs.tail` | Las entradas más recientes, de la más antigua a la más reciente — sondear para tiempo casi real |
-| `logs.stats` | Recuentos exactos de registros almacenados; puede escanear un archivo grande, así que evita sondeos frecuentes |
+| `logs.tail` | Las entradas más recientes, de la más antigua a la más nueva — sondea para obtener datos casi en tiempo real |
+| `logs.stats` | Recuentos exactos de registros almacenados; puede escanear un archivo grande, así que evita el sondeo frecuente |
 
 ## Herramientas de gestión — plano de control {#management-tools--control-plane}
 
@@ -148,22 +148,22 @@ ese propietario. Si el resultado de una RPC es desconocido, inspecciona el proce
 | `stack.list` / `stack.status` / `stack.start` / `stack.stop` | Ciclo de vida del stack |
 | `project.list` / `project.scan` / `project.apps` | Registro de proyectos |
 | `secret.list` / `secret.get` / `secret.set` | Gestión de secretos |
-| `backup.create` / `backup.list` / `backup.restore` / `backup.schedules` | Copia de seguridad de bases de datos |
-| `deploy.history` | Registros heredados de operaciones de aplicaciones conservados; despliega mediante `stack.start` con un `release` explícito |
+| `backup.create` / `backup.list` / `backup.restore` / `backup.schedules` | Copia de seguridad de base de datos |
+| `deploy.history` | Registros heredados de operaciones de aplicación conservados; despliega mediante `stack.start` con un `release` explícito |
 | `fleet.status` / `fleet.summary` | Nodos y recuentos de la flota |
-| `k8s.pods` / `k8s.scale` | Pods de Kubernetes + escalado |
+| `k8s.pods` / `k8s.scale` | Pods y escalado de Kubernetes |
 | `pipeline.list` / `pipeline.get` / `pipeline.run` / `pipeline.prepare` / `pipeline.start` / `pipeline.resume` / `pipeline.reconcile` / `pipeline.status` | Automatización Xec de administrador; `pipeline.run` y `pipeline.prepare` requieren `expectedRevision` de la definición revisada |
 
-No se ofrecen, de forma deliberada: `stack.create` (la creación de stacks se hace con
-`omnitron stack create`, y hacerlo mal deja infraestructura huérfana),
-`deploy.build`, `cluster.status`,
+No se ofrecen, y de forma deliberada: `stack.create` (la creación de stacks es
+`omnitron stack create`, y hacerlo mal deja infraestructura
+huérfana), `deploy.build`, `cluster.status`,
 `fleet.health` y las dos herramientas `webapp.*` — la consola se
-gestiona mediante un comando CLI que ejecuta Docker localmente, sin ningún
-servicio detrás.
+gestiona mediante un comando de CLI que ejecuta Docker localmente, sin
+ningún servicio detrás.
 
-Utiliza la respuesta registrada de `tools/list` como catálogo en vivo. Depende de los servicios del daemon y de KB disponibles para este proceso. Los manejadores tipados invocan métodos RPC existentes en lugar de asumir que cada comando CLI tiene un endpoint de servicio.
+Usa la respuesta registrada de `tools/list` como el catálogo activo. Depende de los servicios del daemon y de la KB disponibles para este proceso. Los manejadores tipados llaman a métodos RPC existentes en lugar de asumir que cada comando de la CLI tiene un endpoint de servicio.
 
-Consulta [evidencia de monitorización acotada](./observability.md#bounded-queries-and-agent-evidence) y [automatización con Xec](./automation.md) para conocer los límites, la autoridad y el comportamiento de cancelación.
+Consulta [evidencia de monitorización acotada](./observability.md#bounded-queries-and-agent-evidence) y [automatización Xec](./automation.md) para conocer los límites, la autoridad y el comportamiento de cancelación.
 
 ## Ciclo de vida del índice de KB {#kb-index-lifecycle}
 
@@ -174,25 +174,26 @@ omnitron kb status             # index health, entry counts, last-indexed timest
 omnitron kb query "<question>" # one-shot query (test the index)
 ```
 
-El índice reside en `~/.omnitron/kb.db` (SurrealKV). Esquema:
+El índice se guarda en `~/.omnitron/kb.db` (SurrealKV). Esquema:
 
-- **Symbols** — clases, interfaces, tipos, funciones, enums
-- **Modules** — paquetes con resumen, dependencias, errores comunes
-- **Patterns** — recetas de desarrollo canónicas
-- **Gotchas** — trampas conocidas por módulo
-- **Docs** — markdown extenso indexado junto con los símbolos
+- **Símbolos** — clases, interfaces, tipos, funciones, enumeraciones
+- **Módulos** — paquetes con resumen, dependencias y errores frecuentes
+- **Patrones** — recetas canónicas de desarrollo
+- **Errores frecuentes** — problemas conocidos por módulo
+- **Documentación** — markdown extenso indexado junto a los símbolos
 
 La búsqueda híbrida combina:
-- Texto completo BM25 en nombres + documentos
-- Embeddings semánticos (cuando están disponibles) para consultas de tipo «pregunta abierta»
+- Texto completo BM25 sobre nombres y documentación
+- Embeddings semánticos (cuando están disponibles) para consultas de tipo
+  "pregunta abierta"
 
 Ambos índices se actualizan durante `omnitron kb index`.
 
-## Estrategia de indexación para un monorepo {#indexing-strategy-for-a-monorepo}
+## Estrategia de indexación para un monorrepositorio {#indexing-strategy-for-a-monorepo}
 
-La reindexación es incremental de forma predeterminada (almacenada en caché mediante manifiesto), por lo que un
-simple `omnitron kb index` tras un lote de ediciones es económico — conéctalo
-a un hook pre-commit o ejecútalo manualmente cuando hayas cambiado
+La reindexación es incremental por defecto (con caché de manifiesto), por lo que un
+simple `omnitron kb index` tras un lote de ediciones resulta económico — intégralo
+en un hook de pre-commit o ejecútalo manualmente cuando hayas cambiado
 superficies públicas. Para lecturas de CI / producción:
 
 ```bash
@@ -200,11 +201,11 @@ omnitron kb index --full       # fresh, in case manifests drifted
 omnitron kb status             # verify entry counts look right
 ```
 
-La reindexación completa es idempotente y acotada — normalmente tarda minutos
+La reindexación completa es idempotente y acotada — normalmente tarda unos minutos
 incluso en bases de código grandes.
 
 La variable de entorno `OMNITRON_ROOT` selecciona la raíz indexada (por defecto `cwd`).
-Es útil al ejecutar el servidor MCP desde fuera del directorio del
+Útil cuando se ejecuta el servidor MCP desde fuera del directorio del
 proyecto.
 
 ## Creación de herramientas (extender MCP) {#tool-authoring-extend-mcp}
@@ -243,53 +244,53 @@ bridge.registerTools(createMyTools(daemonClient));
 ```
 
 La interfaz de definición de herramientas es `IMcpToolDef` (en
-`apps/omnitron/src/mcp/types.ts`); las fábricas de grupo existentes
-(`createKbTools`, `createAppsTools`, …) reciben el cliente/servicio
-relevante como un `any` de tipado flexible. Los manejadores devuelven un
-objeto o cadena sin procesar — `McpBridge` le aplica `JSON.stringify` y lo envuelve
-en el sobre `{ content: [...] }`; no construyas ese sobre
-por tu cuenta o lo codificarás por partida doble.
+`apps/omnitron/src/mcp/types.ts`); las fábricas de grupos existentes
+(`createKbTools`, `createAppsTools`, …) reciben todas el cliente o servicio
+correspondiente con un tipado laxo `any`. Los manejadores devuelven un objeto
+en bruto o una cadena — `McpBridge` le aplica `JSON.stringify` y lo envuelve
+en el sobre `{ content: [...] }`; no construyas ese sobre por tu cuenta
+o lo codificarás doblemente.
 
 El campo `description` es **lo que lee el agente para decidir
-si invocar la herramienta**. Hazlo específico.
+si llama a la herramienta**. Hazlo específico.
 
 ## Buenas prácticas para herramientas invocables por agentes {#best-practices-for-agent-callable-tools}
 
 - **Operaciones atómicas.** Una herramienta, un resultado — no agrupes
-  «desplegar + escalar + reiniciar» en una sola herramienta.
+  "desplegar + escalar + reiniciar" en una sola herramienta.
 - **Idempotentes siempre que sea posible.** Los agentes reintentan ante fallos
   transitorios; las herramientas no idempotentes provocan errores de doble ejecución.
 - **Esquemas de entrada estrictos.** Esquema JSON con restricciones `required` y
   `enum` — reduce los modos de fallo del agente.
-- **Errores descriptivos.** Cuando falle una herramienta, devuelve un mensaje
+- **Errores descriptivos.** Cuando una herramienta falle, devuelve un mensaje
   claro para que el agente pueda recuperarse (p. ej., "App not found.
   Available: api, worker, scheduler.").
-- **Patrón leer-luego-escribir.** Expón un `list` / `status` para
-  cada `do` — los agentes verifican antes de actuar.
+- **Patrón de lectura antes de escritura.** Expón un `list` / `status` para
+  cada `do` — los agentes comprueban el estado antes de actuar.
 - **Limita los efectos secundarios peligrosos.** Las herramientas que mutan o sobrescriben
   datos persistentes (`backup.restore`, `stack.stop`) deben requerir
-  banderas de confirmación explícitas o resúmenes (digests) revisados.
+  indicadores de confirmación explícitos o resúmenes revisados.
 
 ## Modelo de autenticación {#auth-model}
 
 El servidor MCP **hereda la confianza del socket Unix local**. El
-comando `kb mcp` no acepta banderas de conexión — siempre construye un
+comando `kb mcp` no acepta indicadores de conexión — siempre construye un
 cliente de daemon local (`createDaemonClient()`) que se comunica con
-`~/.omnitron/daemon.sock`. Si el proceso del agente puede alcanzar ese
-socket, se ejecuta como administrador (el mismo modelo que la CLI). Un proceso distinto
-que se ejecute como un usuario de SO distinto → daemon distinto →
-alcance distinto.
+`~/.omnitron/daemon.sock`. Si el proceso del agente puede acceder a ese
+socket, se ejecuta como administrador (el mismo modelo que la CLI). Un proceso
+distinto ejecutándose como otro usuario del sistema operativo → otro daemon →
+otro alcance.
 
-> **Hoy no existe transporte MCP remoto/TCP.** `kb mcp` no tiene
-> opción `--daemon-url` ni `--token`; el servidor no puede apuntar a un
+> **Hoy no existe transporte MCP remoto ni por TCP.** `kb mcp` no tiene
+> ninguna opción `--daemon-url` ni `--token`; el servidor no puede apuntar a un
 > daemon remoto. Para controlar un host remoto, ejecuta el servidor MCP **en
-> ese host** (a través de una sesión SSH o dentro de su contenedor) de modo que
-> alcance allí el socket local, y acota el acceso a nivel de SO del agente
-> en consecuencia.
+> ese host** (a través de una sesión SSH o dentro de su contenedor) para que
+> alcance allí el socket local, y limita en consecuencia el acceso a nivel de sistema
+> operativo del agente.
 
-Ajusta la capacidad del agente al alcance esperado. Dado que el acceso al socket local
-es en la práctica administrativo, el control más sólido es *dónde*
-ejecutas el servidor MCP y *qué* daemon de qué host puede alcanzar.
+Ajusta la capacidad del agente al alcance esperado. Dado que el acceso por socket local
+equivale en la práctica a administrador, el control más sólido es *dónde*
+ejecutas el servidor MCP y al daemon de *qué* host puede llegar.
 
 ## Flujos de trabajo comunes de agentes {#common-agent-workflows}
 
@@ -308,39 +309,52 @@ ejecutas el servidor MCP y *qué* daemon de qué host puede alcanzar.
 4. `apps.logs` → filtro de errores recientes
 5. El agente resume
 
-### "Corregir este despliegue que falla" {#fix-this-failing-deploy}
+### "Corrige este despliegue fallido" {#fix-this-failing-deploy}
 
 1. `pipeline.status <runId>` (y `stack.status` para el estado del stack en vivo) → qué falló
 2. `apps.logs <appName> --level error --grep deploy` → contexto
 3. `kb.get_gotchas <appName>` → problemas conocidos
 4. `apps.inspect <appName>` → estado en vivo
-5. El agente propone una corrección; el operador confirma
+5. El agente propone la solución; el operador confirma
 
-### "Generar la estructura de una nueva aplicación" {#scaffold-a-new-app}
+### "Crea el andamiaje de una nueva app" {#scaffold-a-new-app}
 
-1. `kb.get_pattern "new-app-bootstrap"` → plantilla inicial canónica
+1. `kb.get_pattern "new-app-bootstrap"` → andamiaje canónico
 2. `kb.get_module "<related-app>"` → ejemplo similar
 3. El agente genera los archivos; el operador revisa
 
 ## Costo y latencia {#cost-and-latency}
 
-- **Las llamadas a herramientas** hacia el daemon son prácticamente gratuitas (RPC por socket Unix).
-- **Las consultas a la KB** con búsqueda semántica cargan modelos de embeddings — el arranque en frío añade 1-2s; las consultas posteriores tardan menos de un segundo.
-- **El propio servidor MCP** es ligero (~50-100 MB residentes).
+- **Las llamadas a herramientas** hacia el daemon son prácticamente gratuitas (RPC
+  por socket Unix).
+- **Las consultas a la KB** con búsqueda semántica cargan modelos de embeddings:
+  el arranque en frío añade 1-2 s; las consultas posteriores tardan menos de un segundo.
+- **El servidor MCP en sí** es ligero (~50-100 MB de memoria residente).
 
-Ejecútalo como un acompañante de larga duración para tu sesión de agente; reiniciarlo en cada prompt añade una latencia perceptible.
+Ejecútalo como un proceso acompañante de larga duración para tu sesión de agente;
+reiniciarlo en cada prompt añade una latencia notable.
 
 ## Antipatrones {#anti-patterns}
 
-- **Ejecutar el servidor MCP junto a un socket de daemon de producción** sin considerarlo detenidamente. El acceso al socket local es de administrador — mantén el servidor en hosts de dev/staging, o protege las herramientas destructivas tras la confirmación del operador, ya que actualmente no existe alcance de roles por token para la superficie MCP.
-- **Omitir `kb index`** en CI antes de una revisión de código basada en MCP. Una KB desactualizada hace que los agentes se equivoquen con total seguridad.
-- **Herramientas que realizan múltiples acciones de forma atómica.** El agente no puede reintentar éxitos parciales; el daemon termina con un estado aplicado a medias.
-- **Herramientas que mutan sin listar primero.** Los agentes trabajan mejor cuando pueden ver el estado actual antes de actuar.
-- **Herramientas genéricas de "ejecutar SQL" / "ejecutar comando".** Amplio radio de impacto, difíciles de auditar y difíciles de usar correctamente para el agente. Las herramientas específicas de dominio y acotadas funcionan mejor.
+- **Ejecutar el servidor MCP junto a un socket de daemon de producción**
+  sin considerarlo detenidamente. El acceso por socket local tiene privilegios de administrador: mantén el
+  servidor en hosts de desarrollo o staging, o protege las herramientas destructivas tras
+  una confirmación del operador, ya que actualmente no existe alcance de roles por token
+  para la superficie MCP.
+- **Omitir `kb index`** en CI antes de una revisión de código basada en MCP.
+  Una KB desactualizada hace que los agentes se equivoquen con total seguridad.
+- **Herramientas que realizan múltiples acciones de forma atómica.** El agente
+  no puede reintentar éxitos parciales; el daemon termina con un
+  estado aplicado a medias.
+- **Herramientas que mutan sin listar primero.** Los agentes funcionan mejor
+  cuando pueden ver el estado actual antes de actuar.
+- **Herramientas genéricas de "ejecutar SQL" / "ejecutar comando".** Amplio radio
+  de impacto, difíciles de auditar y difíciles de usar correctamente para el agente.
+  Las herramientas específicas de dominio y alcance reducido son mejores.
 
 ## Véase también {#see-also}
 
 - [CLI / Base de conocimiento](./cli.md#knowledge-base-mcp)
 - [Configuración](./configuration.md) — configuración del daemon
-- [Daemon / Flujo de autenticación](./daemon.md#auth-flow) — modelo de confianza de socket Unix local
-- [Mejores prácticas](./best-practices.md)
+- [Daemon / Flujo de autenticación](./daemon.md#auth-flow) — modelo de confianza por socket Unix local
+- [Buenas prácticas](./best-practices.md)

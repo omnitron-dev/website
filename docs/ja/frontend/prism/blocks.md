@@ -3,28 +3,27 @@ sidebar_position: 3
 id: "ja/frontend/prism/blocks"
 slug: "/ja/docs/frontend/prism/blocks"
 title: "ブロック"
-description: "ページ全体のコンポジット — 配置してスロットを埋めるだけで画面をリリースできます。"
+description: "ページ全体の複合コンポーネント — 配置してスロットを埋めるだけで画面が完成します。"
 locale: "ja"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "22d600e497139bb6"
+canonicalSha256: "bc5ba640b872dcbb"
 ---
 
 # ブロック {#blocks}
 
-ブロックは[レイアウト](./layouts.md)およびコンポーネントの1つ上の階層に位置します。
-認証フォームとガード、折りたたみ可能なダッシュボードパネル、フル機能の
-データグリッドといった高レベルのコンポジットであり、ルートに配置して
-データコールバックを接続するだけでそのままリリースできます。
+ブロックは[レイアウト](./layouts.md)やコンポーネントの1つ上の階層に位置します。
+認証フォームとガード、折りたたみ可能なダッシュボードパネル、フル機能のデータグリッドといった高レベルな複合コンポーネントであり、ルートに配置してデータコールバックを接続するだけでそのままリリースできます。
 
-`AuthBlock`、`DashboardBlock`、および `DataGridBlock` は `@omnitron-dev/prism/blocks` からインポートします。
+`AuthBlock`、`DashboardBlock`、`DataGridBlock` は `@omnitron-dev/prism/blocks` からインポートします。
 
-## `AuthBlock` — 認証フォーム + ルートガード {#authblock}
+## `AuthBlock` — 認証フォームとルートガード {#authblock}
 
-`AuthBlock` は、すぐに使える認証フォーム（`AuthBlock.Login`、`AuthBlock.Register`、
-`AuthBlock.ForgotPassword`、`AuthBlock.ResetPassword`、`AuthBlock.VerifyCode`）の
-**名前空間**です（同じコンポーネントは `LoginForm`、`RegisterForm` などとして
-個別にもエクスポートされています）。単一の `<AuthBlock mode="…">` コンポーネントは
-存在しません。必要なフォームをレンダリングし、`onSubmit` を接続してください。
+`AuthBlock` は、すぐに使える認証フォームの**名前空間（namespace）**です。
+`AuthBlock.Login`、`AuthBlock.Register`、`AuthBlock.ForgotPassword`、
+`AuthBlock.ResetPassword`、`AuthBlock.VerifyCode` が含まれます（同じコンポーネントは
+`LoginForm`、`RegisterForm` などとして個別にもエクスポートされています）。
+単一の `<AuthBlock mode="…">` コンポーネントは存在しません。必要なフォームを
+レンダリングして、その `onSubmit` を接続してください。
 
 ```tsx
 import { AuthBlock } from '@omnitron-dev/prism/blocks';
@@ -61,57 +60,46 @@ function SignInPage() {
 | `AuthBlock.ResetPassword` | `ResetPasswordForm` | `ResetPasswordFormData` |
 | `AuthBlock.VerifyCode` | `VerifyCodeForm` | `{ code }` |
 
-### 共通のフォーム Props {#common-form-props}
+### 共通フォーム Props {#common-form-props}
 
 | Prop | 型 | 備考 |
 | ---- | ---- | ----- |
 | `onSubmit` | `(data) => Promise<void> \| void` | フォームの送信ハンドラー |
-| `loading` | `boolean` | 無効化 + プログレス表示。省略可 — 下記を参照 |
-| `disabled` | `boolean` | フォームを無効化 |
-| `schema` | `z.ZodSchema` | 組み込みの Zod バリデーションを上書き |
-| `labels` | フィールドごとのラベル上書き | i18n / 文言のカスタマイズ |
+| `loading` | `boolean` | フォームを無効化し、プログレス表示を行います。任意指定 — 下記を参照 |
+| `disabled` | `boolean` | フォームを無効化します |
+| `schema` | `z.ZodSchema` | 組み込みの Zod バリデーションを上書きします |
+| `labels` | フィールドごとのラベル上書き | i18n や文言のカスタマイズ用 |
 | `sx` | `SxProps<Theme>` | フォームラッパーのスタイル |
 | `slotProps` | `{ wrapper, submitButton, textField }` | MUI スロットの上書き |
 
-これらのフォームは内部で react-hook-form と Zod を使用しているため、
-メールアドレスの検証やフィールド単位のエラー表示が標準で備わっています。
+これらのフォームは内部で react-hook-form + Zod を使用しているため、メール形式の
+バリデーションやフィールド単位のエラー表示をそのまま利用できます。
 
 **二重送信を防ぐために `loading` を渡す必要はありません。**
 フォームは `onSubmit` を await し、react-hook-form 自身の `isSubmitting` に
 フォールバックするため、Promise が保留中である間はすべてのコントロールが無効化されます。
-サインイン後に実行されるリダイレクトなど、`onSubmit` の解決後もボタンを無効のままに
-する必要があり、フォームからは参照できない保留状態を*親コンポーネント*が管理している場合に
-`loading` を渡してください。
+`loading` を渡すのは、フォームから見えない保留状態を*親コンポーネント*が管理している場合（たとえばサインイン後にリダイレクトが走り、`onSubmit` の解決後もボタンを無効のまま維持したい場合など）です。
 
 **`onSubmit` からのエラーメッセージはサニタイズされたうえで表示されます。**
-Promise が reject されるとそのエラーが捕捉され、スタックフレーム、errno、
-SQL フラグメント、ファイルパス、漏洩した認証情報値といった内部情報のように
-見えるものでない限り、メッセージがフォームの上部にレンダリングされます。
-チェックは*値*に対して一致判定を行うため、「Password must contain at least 2 digits」や
-「Reset token expired」といったメッセージはユーザーに届きますが、`password=hunter2` や
-JWT は表示されません。
+Promise の reject は捕捉され、そのメッセージがフォームの上部にレンダリングされます。ただし、スタックフレーム、errno、SQL フラグメント、ファイルパス、漏洩した認証情報値など、内部情報とみなされるものは除外されます。判定は*値*に対して行われるため、「Password must contain at least 2 digits」や「Reset token expired」のようなメッセージはユーザーに表示されますが、`password=hunter2` や JWT などは表示されません。
 
 ### フォーム固有の Props {#per-form-props}
 
 | フォーム | Prop | 備考 |
 | ---- | ---- | ----- |
-| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | |
+| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | `showRememberMe` と `showForgotPassword` のデフォルトは `true` |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
-| Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | |
-| Register / ResetPassword | `minPasswordLength` | 組み込みスキーマに反映 |
+| Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | `showNameFields` のデフォルトは `false`、`requireTerms` のデフォルトは `true` |
+| Register / ResetPassword | `minPasswordLength` | 組み込みスキーマに渡されます（デフォルトは `8`） |
 | ForgotPassword | `onBackToLogin` | |
-| VerifyCode | `codeLength` | デフォルト 6 |
-| VerifyCode | `onResendCode`, `resendCooldown` | 再送信が再び有効になるまでの秒数（デフォルト 60） |
+| VerifyCode | `codeLength` | デフォルトは 6 |
+| VerifyCode | `onResendCode`, `resendCooldown` | 再送信が再び有効になるまでの秒数（デフォルトは 60） |
 
-最初のリクエストがまだ完了していない間は2回目のクリックに対するガードが働くため、
-ダブルクリックしてもコードは2回ではなく1回だけ送信されます。これはレート制限のある
-エンドポイントでは特に重要であり、2回目の試行によって完了間近のフローからユーザーが
-ロックアウトされるのを防ぎます。
+最初のリクエストがまだ完了していない間は、再送信の 2 回目のクリックがガードされるため、ダブルクリックしてもコードは 2 通ではなく 1 通しか送信されません。レート制限のあるエンドポイントでは 2 回目の試行によってユーザーがフローからロックアウトされることがあるため、この制御が重要になります。
 
 ### ルートガード {#route-guards}
 
-このブロックはコンポーズ可能なルートガードもエクスポートしています（それぞれが
-`useAuth` フックを受け取るため、独自の認証ストアを組み込めます）。
+このブロックは、コンポーズ可能なルートガードもエクスポートしています（各ガードは独自の認証ストアを組み込めるよう `useAuth` フックを受け取ります）。
 
 ```tsx
 import { AuthGuard, GuestGuard, RoleBasedGuard }
@@ -131,12 +119,14 @@ import { AuthGuard, GuestGuard, RoleBasedGuard }
 </RoleBasedGuard>
 ```
 
-インラインでのチェック用に `hasRole` / `hasPermission` / `createConditionalRender`
-ヘルパーもエクスポートされています。
+`AuthGuard` はさらに `loadingComponent` と `unauthenticatedComponent` を受け取り、
+`GuestGuard` は `loadingComponent`、`onAuthenticated`、`authenticatedComponent` を受け取ります。また `RoleBasedGuard` はこれらに加えて `permissionStrategy`（`'any' | 'all'`、デフォルト `'all'`）、`requireEmailVerified`（デフォルト `false`）、`onAccessDenied`（`'not_authenticated' | 'missing_role' | 'missing_permission' | 'email_not_verified'` を引数に呼び出されます）を受け取ります。
+
+インラインでの判定用に `hasRole`、`hasPermission`、`createConditionalRender` ヘルパーもエクスポートされています。`hasRole` と `hasPermission` はフェイルクローズで動作し、必須項目として空配列（`[]`）を渡した場合は常に `false` を返します。
 
 ## `<DashboardBlock>` — 折りたたみ可能なコンテンツパネル {#dashboardblock--collapsible-content-panel}
 
-隣接する要素から独立して読み込み、エラー表示、折りたたみを行うタイトル付きセクションには `DashboardBlock` を使用します。コンテンツを渡し、補助的なコマンドは `actions` に配置します。
+`DashboardBlock` は、周囲と独立して読み込み・エラー表示・折りたたみを行えるタイトル付きセクションに使用します。コンテンツ本体を渡したうえで、補助的な操作は `actions` に配置してください。
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -163,38 +153,38 @@ function RequestsPanel({ count, loading, onRefresh }: {
 
 <PrismExample example="dashboard-block" deferred="true" hydrate="visible" locale="ja" />
 
-| Prop | 型 | 目的 |
+| Prop | 型 | 用途 |
 | ---- | ---- | ------- |
-| `title` / `subtitle` | `string` | ヘッダーテキスト |
+| `title` / `subtitle` | `string` | ヘッダーのテキスト |
 | `icon` | `ReactNode` | ヘッダー先頭のアイコン |
-| `actions` | `ReactNode` | 右上のヘッダースロット |
+| `actions` | `ReactNode` | ヘッダー右上のスロット |
 | `children` | `ReactNode` | パネル本体 |
 | `footer` | `ReactNode` | フッタースロット |
 | `variant` / `size` | `DashboardBlockVariant` / `…Size` | 表示スタイル |
-| `loading` | `boolean` | ローディングスケルトンを表示 |
-| `error` | `boolean` | エラー状態を表示（`errorConfig`） |
-| `collapsible` | `boolean` | 折りたたみコントロールを有効化。デフォルトは `false` |
-| `defaultCollapsed` | `boolean` | 非制御ブロックの初期状態 |
-| `mountOnEnter` | `boolean` | 初回展開時にマウントし、以降の折りたたみ時も状態を保持 |
-| `slotProps.header.headingComponent` | `h1` から `h6` | 見た目のサイズとは独立してセマンティックな見出しレベルを選択 |
-| `collapsed` / `onCollapseChange` | `boolean` / コールバック | 制御された状態および要求された変更 |
+| `loading` | `boolean` | ローディングスケルトンを表示します |
+| `loadingConfig` | `LoadingConfig` | スケルトン・ローダーの上書き設定（`skeleton`, `skeletonRows`, `loadingComponent`） |
+| `error` | `boolean` | エラー状態を表示します（`errorConfig`） |
+| `errorConfig` | `ErrorConfig` | エラー UI 設定（`message`, `onRetry`, `errorComponent`） |
+| `empty` | `boolean` | 空状態を表示します（`emptyConfig`） |
+| `emptyConfig` | `EmptyConfig` | 空状態 UI 設定（`title`, `description`, `icon`, `action`, `emptyComponent`） |
+| `labels` | `DashboardBlockLabels` | 文言の上書き（`error`, `retry`, `expand`, `collapse`） |
+| `catchErrors` | `boolean` | 再試行機能付きの内部 `<ErrorBoundary>` で本体をラップします。デフォルトは `true` |
+| `disablePadding` | `boolean` | 本体のパディングを除去します。デフォルトは `false` |
+| `footerDivider` | `boolean` | `footer` の上に区切り線を描画します。デフォルトは `true` |
+| `collapsible` | `boolean` | 折りたたみコントロールを有効化します。デフォルトは `false` |
+| `defaultCollapsed` | `boolean` | 非制御（uncontrolled）ブロックの初期状態 |
+| `mountOnEnter` | `boolean` | 初回展開時にマウントし、以降の折りたたみ時も状態を保持します |
+| `slotProps` | `{ header?, content?, footer? }` | スロットの上書き設定（`slotProps.header.headingComponent`（`h1`–`h6`）を含む） |
+| `collapsed` / `onCollapseChange` | `boolean` / コールバック | 制御（controlled）状態と変更要求の通知 |
+| `sx` | `SxProps<Theme>` | ブロックコンテナのスタイル |
 
-Prism 0.4.13 以降では、タイトルとシェブロンが1つのボタンを構成します。どちらをクリックしても、見出し行をタップしても、Tab でフォーカスを当てて Enter または Space を押しても動作します。その後 Tab を押すと **Refresh** などの補助アクションへフォーカスが移動し、パネルは現在の状態を維持します。スクリーンリーダーはタイトルと展開状態を読み上げます。同じバージョンで `mountOnEnter` と `slotProps.header.headingComponent` も追加されました。
+Prism 0.4.13 以降では、タイトルとシェブロン（山括弧アイコン）が 1 つのボタンとして統合されています。どちらをクリックしても、見出し行をタップしても、あるいは Tab でフォーカスして Enter または Space を押しても開閉できます。その後 Tab を押すと **Refresh** などの補助アクションにフォーカスが移動し、それらを実行してもパネルの開閉状態は維持されます。スクリーンリーダーにはタイトルと展開状態が読み上げられます。同じバージョンで `mountOnEnter` と `slotProps.header.headingComponent` も追加されました。
 
-完全にカスタムな構成を行うために `DashboardBlockHeader`、`DashboardBlockContent`、
-および `DashboardBlockFooter` がエクスポートされており、`useDashboardBlock` で
-折りたたみ状態やローディング状態を制御できます。
+完全にカスタムな構成を行いたい場合は `DashboardBlockHeader`、`DashboardBlockContent`、`DashboardBlockFooter` がエクスポートされており、`useDashboardBlock` によって折りたたみ・ローディング・エラー状態（`actions.setLoading()`、`actions.setError()`、`actions.clearError()`、`actions.reset()` を含む）を駆動できます。なお、`EmptyConfig` と `DashboardBlockLabels` は `@omnitron-dev/prism/blocks` のバレルからは再エクスポートされておらず、コンポーネントの内部モジュールからエクスポートされています。
 
-機能と状態は分離されています。`collapsible` が指定されていない場合、折りたたみ状態が
-渡されていてもブロックは展開されたままとなり、折りたたみボタンはレンダリングされず、
-コンテキストの折りたたみアクションも無視されます。カスタムヘッダーは `useDashboardBlockContext`
-から同じ `collapsible` フラグを読み取ります。有効化されたブロックは、ローディング状態、
-エラー状態、空状態を含む本体全体を折りたたみますが、ヘッダーは引き続き利用可能です。
+機能（capability）と状態（state）は分離されています。`collapsible` を指定しない場合、たとえ collapsed 状態が渡されていてもブロックは展開されたままとなり、折りたたみボタンは描画されず、コンテキスト経由の折りたたみアクションも無視されます。カスタムヘッダーは `useDashboardBlockContext` から同じ `collapsible` フラグを参照します。有効化されたブロックは、ローディング状態・エラー状態・空状態を含め本体全体を折りたたみますが、ヘッダーはそのまま残ります。
 
-内部状態を使う場合は `defaultCollapsed` を使用し、呼び出し元が状態を所有する場合は
-`collapsed` と `onCollapseChange` を組み合わせて使用します。コールバックはどちらの
-モードでも要求された変更を報告します。公開フックは状態 Props を提供するため、
-スプレッドして渡す際には機能を明示的に有効にしてください。
+内部状態を使う場合は `defaultCollapsed` を、呼び出し側で状態を管理する場合は `collapsed` と `onCollapseChange` のペアを使用してください。コールバックはどちらのモードでも変更要求を通知します。公開フックは状態用の Props を返すため、それらをスプレッドする際は折りたたみ機能自体を明示的に有効化してください。
 
 ```tsx
 import { DashboardBlock, useDashboardBlock } from '@omnitron-dev/prism/blocks';
@@ -209,15 +199,11 @@ function ActivityPanel() {
 }
 ```
 
-外部コントロールでは、フックの `actions.expand()`、`actions.collapse()`、および
-`actions.toggleCollapse()` を使用して、同じ制御状態を更新できます。
+外部のコントロールからは、フックの `actions.expand()`、`actions.collapse()`、`actions.toggleCollapse()` を呼び出して、その制御状態を更新できます。
 
-## `<DataGridBlock>` — フィルタリング / ソート / ページネーション対応テーブル {#datagridblock--filterable--sortable--paginated-table}
+## `<DataGridBlock>` — フィルタ・ソート・ページネーション対応テーブル {#datagridblock--filterable--sortable--paginated-table}
 
-最もよく使われるブロックです。**MUI X DataGrid** をラップし、
-ツールバー、行アクション、選択機能、および空状態・エラー状態の各表示を
-単一の Prop API の背後に統合しています。列は MUI の `GridColDef` であり、
-行データは `rows` Prop を通じて直接渡します。
+最もよく使われるブロックです。**MUI X DataGrid** をラップし、ツールバー、行アクション、選択機能、空状態・エラー状態表示を単一の Prop API の背後に統合しています。カラムには MUI の `GridColDef` を使用し、行データは `rows` prop に直接渡します。
 
 ```tsx
 import { DataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -264,19 +250,13 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
 
 <PrismExample example="data-grid-block" deferred="true" hydrate="visible" locale="ja" />
 
-### 列（Columns） {#columns}
+### カラム {#columns}
 
-列は標準の MUI X `GridColDef`（`field`、`headerName`、`flex` / `width`、
-`sortable`、`renderCell`、`valueGetter` など）です（独自の `ColumnDef` ではありません）。
-列の表示・非表示は `columnVisibilityModel` / `onColumnVisibilityChange`、
-またはツールバーの `columnVisibility` トグルで制御します。`<DataGridBlock>` 内の
-カスタムツールバーやスロットの子要素は、`@omnitron-dev/prism/blocks` の
-`useDataGridBlockContext()` を通じてグリッドの状態を読み取ることができます。
+カラムは標準的な MUI X の `GridColDef`（`field`、`headerName`、`flex` / `width`、`sortable`、`renderCell`、`valueGetter` など）です（独自の `ColumnDef` ではありません）。カラムの表示状態は `columnVisibilityModel` / `onColumnVisibilityChange`、またはツールバーの `columnVisibility` トグルで制御します。`<DataGridBlock>` 内のカスタムツールバーやスロットの子要素は、`@omnitron-dev/prism/blocks` の `useDataGridBlockContext()` を使ってグリッドの状態を読み取ることができます。
 
 ### 行アクション {#row-actions}
 
-`rowActions` は行ごとのメニューにレンダリングされ、各アクションはキーを持ち、
-対象の行とイベントを受け取ります。
+ある行に対して表示可能なアクションが 1〜2 個の場合は `rowActions` が `Tooltip` 付きのインライン `IconButton` として描画され、3 個以上の場合は行ごとのドロップダウンメニューにまとめられます。各アクションにはキーが割り当てられ、行データとクリックイベントを受け取ります（アクション列の幅を調整するには `rowActionsWidth`、デフォルト `80` を使用してください）。
 
 ```tsx
 rowActions={[
@@ -290,9 +270,7 @@ rowActions={[
 ]}
 ```
 
-アクションは `disabled` / `hidden`（boolean または `(row) => boolean`）、
-`color`、および `divider` をサポートしています（組み込みの `confirm` フィールドは
-ありません。`onClick` から独自の `<ConfirmDialog>` を開いてください）。
+各アクションは `disabled` / `hidden`（boolean または `(row) => boolean`）、`color`、`divider` に対応しています。（組み込みの `confirm` フィールドはありません。必要な場合は `onClick` 内から独自の `<ConfirmDialog>` を開いてください。）
 
 ### 選択と一括操作 {#selection--bulk-operations}
 
@@ -304,8 +282,7 @@ rowActions={[
 />
 ```
 
-`onSelectionChange` は MUI の `GridRowSelectionModel` を報告します。
-その選択状態から独自の一括操作バーを制御してください。
+`onSelectionChange` は MUI の `GridRowSelectionModel` を通知します。この選択状態をもとに独自の一括操作バーを駆動できます。
 
 ### ツールバー設定 {#toolbar-config}
 
@@ -322,11 +299,11 @@ interface DataGridToolbarConfig {
 }
 ```
 
+デフォルトでは、すべてのツールバーコントロール（`quickFilter`、`columnVisibility`、`densitySelector`、`export.csv`、`export.print`）、`selection.enabled`、および `disableRowSelectionOnClick` が `true` に設定されており、`height` のデフォルトは `500` です。`export.excel`、`export.fileName`、`columnVisibility.defaultModel` は将来の互換性のために `DataGridToolbarConfig` 上で宣言されていますが、`v0.4.43` 時点では MUI X `DataGrid` に接続されていません。初期表示カラムやエクスポートオプションをカスタマイズする必要がある場合は、`<DataGridBlock>` に `columnVisibilityModel` や `slotProps` を直接渡してください。このほか `<DataGridBlock>` には `error`、`errorMessage`、`onRetry`、`density`、`autoHeight`、`height`、`hideFooter`、`rowHeight`、`onRowDoubleClick`、`selectionModel`、`slots`、`slotProps`、および `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` / `disableVirtualization` といったトグル用 Props が用意されています。
+
 ### サーバーサイドデータ — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
-サーバー主導のページング・ソート・フィルタリングには
-`useDataGridBlock` フックを使用します。`fetcher` を渡し、その戻り値を
-ブロックにスプレッドして渡します（サーバーページネーションモード）。
+サーバー駆動のページネーション・ソート・フィルタリングには `useDataGridBlock` フックを使用します。`fetcher` を渡し、返された状態とハンドラーをサーバーページネーションモードのブロックに接続してください。`grid` を `<DataGridBlock>` に直接スプレッド**しないでください**。`grid.error` は `Error | null` であるのに対し、`<DataGridBlock>` の `error` prop は `boolean` であるため（`error={!!grid.error}` および `errorMessage={grid.error?.message}` として変換します）、また `total`、`refresh`、`reset` は `DataGridBlock` の Props ではないためです。
 
 ```tsx
 import { DataGridBlock, useDataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -357,31 +334,20 @@ function UsersPage() {
 }
 ```
 
-ツールバーはスペース区切りの検索語を `filterModel.quickFilterValues` に
-適用します。クライアントグリッドではデバウンス期間の直後に行がフィルタリングされます。
-サーバーグリッドでは同じ検索語が `fetcher` に渡され、結合されたテキストとして
-`quickFilterValue` も利用できます。置き換えられた処理をキャンセルできるよう、
-リクエストの `signal` を HTTP クライアントに転送してください。古いリクエストが
-サーバー側で後から完了した場合でも、グリッドには最新のレスポンスのみが表示されます。
-Escape キーで検索をクリアできます。ツールバーを省略するには `toolbar={{ show: false }}` を渡してください。
+ツールバーは空白区切りの検索語を `filterModel.quickFilterValues` に適用します。クライアントグリッドではデバウンス期間の後に直ちに行をフィルタリングします。サーバーグリッドでは同じ検索語を fetcher に渡し、結合された文字列を `quickFilterValue` として利用できます。古いリクエストをキャンセルできるよう、リクエストの `signal` を HTTP クライアントに転送してください。たとえ古いリクエストの完了がサーバー側で遅れたとしても、グリッドには常に最新のレスポンスのみが表示されます。Escape キーを押すと検索がクリアされます。ツールバーを省略するには `toolbar={{ show: false }}` を渡してください。
 
-このフックは `refresh()` と `reset()` も返します。クライアントサイドデータの
-場合は、完全な `rows` 配列をそのまま渡し、デフォルト（`'client'`）の
-ページネーションモードを使用してください。
+このフックは `initialSortModel`、`initialFilterModel`、`autoFetch`（デフォルト `true`）、`keepPreviousData`（デフォルト `true`）も受け取り、`error`（`Error | null`）、`refresh()`、`reset()` を返します。クライアントサイドのデータの場合は、全行の `rows` 配列をそのまま渡し、デフォルトの（`'client'`）ページネーションモードを使用してください。
 
 ## ブロックを使うべき場面と独自に構成すべき場面 {#when-to-use-a-block-vs-compose-your-own}
 
-| ブロックを選ぶべき場合… | コンポーネントを組み合わせるべき場合… |
+| ブロックを選ぶべき場合 | コンポーネントを組み合わせるべき場合 |
 | ----------------------- | ------------------------ |
-| 画面が標準的なパターンに一致している | レイアウトがテンプレートと異なる |
-| 類似する多くの画面で一貫性を保ちたい | その画面が固有の構成である |
-| 細かい制御よりも反復の速さが重要である | 速度よりもピクセル単位の精密さが重要である |
-| 管理画面 / オペレーター向け画面を構築している | マーケティング / パンフレットページを構築している |
+| 画面が標準的なパターンに一致する | レイアウトがテンプレートと異なる |
+| 類似した多くの画面間で一貫性を保ちたい | 画面が固有のデザインである |
+| 細かな制御よりも反復開発のスピードを重視する | スピードよりもピクセル単位の精度を重視する |
+| 管理画面 / オペレーター向け画面を構築している | マーケティング / 製品紹介ページを構築している |
 
-ブロックは公開コンポーネントとフックの組み合わせで構成されているため、
-移行コストは低く抑えられています。`<DataGridBlock>` の枠に収まらなくなった場合でも、
-ページの残りの部分を変更せずに、MUI X の `<DataGrid>` 直接利用（または `<FilterToolbar>` +
-Prism の `<Table>`）へ切り替えられます。
+ブロックは公開コンポーネントとフックの組み合わせで構成されているため、後から切り替えるコストは低く抑えられています。`<DataGridBlock>` の機能で収まらなくなった場合でも、ページの残りの部分を変更することなく、MUI X の `<DataGrid>` を直接使用する方法（または `<FilterToolbar>` と Prism の `<Table>` の組み合わせ）へ移行できます。
 
 ## サブパスインポート {#subpath-imports}
 
@@ -391,7 +357,7 @@ import { AuthBlock, DashboardBlock, DataGridBlock } from '@omnitron-dev/prism/bl
 
 ## ガード専用エントリーポイント {#guard-only-entry-point}
 
-フォームやレイアウトの依存関係なしでガードだけが必要な場合は、`@omnitron-dev/prism/auth` を使用します。
+フォームやレイアウトへの依存なしにガードだけが必要な場合は、`@omnitron-dev/prism/auth` を使用します。
 
 ```tsx
 import { RoleBasedGuard, hasPermission, type AuthState } from '@omnitron-dev/prism/auth';
@@ -407,12 +373,12 @@ function TerminalArea() {
 }
 ```
 
-このエントリーポイントでは `AuthGuard`、`GuestGuard`、`RoleBasedGuard`、`hasRole`、`hasPermission`、`createConditionalRender` およびそれらの型がエクスポートされています。ガードはルーターに依存しません。アプリケーションのセッションと現在のサーバーポリシーに裏付けられた認証フックを提供してください。`RoleBasedGuard` はレンダリング中に権限を評価するため、エフェクトが状態を更新している間に取り消された子要素が古いレンダリング結果として一瞬表示されることはありません。なお、UI ガードはバックエンドの認可の代わりにはなりません。
+このエントリーポイントからは、`AuthGuard`、`GuestGuard`、`RoleBasedGuard`、`hasRole`、`hasPermission`、`createConditionalRender` およびそれらの型がエクスポートされます。ガードはルーターに依存しません。アプリケーションのセッションと現在のサーバーポリシーに基づいた認証フックを渡してください。`RoleBasedGuard` はレンダリング中に権限を評価するため、エフェクトが状態を更新する間の古いレンダーで、取り消された子要素が一時的に表示されることはありません。なお、UI ガードがバックエンドの認可の代わりになることはありません。
 
-Omnitron はこのエントリーポイントを[RPC由来のケイパビリティ](../../omnitron/access.md)と組み合わせて使用し、Console と CLI で同じロールポリシーを維持しています。
+Omnitron はこのエントリーポイントを [RPC 由来のケイパビリティ](../../omnitron/access.md) とともに使用し、Console と CLI で同じロールポリシーを維持しています。
 
 ## 関連項目 {#see-also}
 
-- [コンポーネントカタログ](./components.md) — ブロックを構成する要素
-- [レイアウト](./layouts.md) — ブロックを収容するシェル
+- [コンポーネントカタログ](./components.md) — ブロックを構成する要素について
+- [レイアウト](./layouts.md) — ブロックを配置するシェル
 - [フォーム](./forms.md) — `<AuthBlock>` が使用するプリミティブ

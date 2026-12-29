@@ -3,82 +3,81 @@ sidebar_position: 5
 id: "pt-br/omnitron/orchestrator"
 slug: "/pt-br/docs/omnitron/orchestrator"
 title: "Orquestrador"
-description: "O pipeline de inicialização por aplicação — bootstrap, fork, watch e transferência."
+description: "O pipeline de inicialização por app — bootstrap, fork, monitoramento e entrega de controle."
 locale: "pt-br"
 canonicalId: "omnitron/orchestrator"
-canonicalSha256: "663ff1f555d764bb"
+canonicalSha256: "e9d493c3a569ace8"
 ---
 
 # Orquestrador {#orchestrator}
 
-O orquestrador é o pipeline de inicialização por aplicação do daemon. O
-daemon decide **quando** iniciar uma aplicação; o orquestrador cuida do
+O orquestrador é o pipeline de inicialização por app do daemon. O
+daemon decide **quando** iniciar um app; o orquestrador cuida de
 **como** — localizar o bootstrap, compilar TypeScript se necessário,
 resolver dependências, fazer o fork do(s) processo(s) filho(s) correto(s),
-conectar a DI, anexar um observador de arquivos em desenvolvimento,
+conectar a DI, acoplar um observador de arquivos em desenvolvimento,
 supervisionar falhas e encerrar de forma limpa.
 
-Verificado com base em `src/orchestrator/`:
+Verificado em `src/orchestrator/`:
 
 :::filetree{title="orchestrator/"}
 - `orchestrator.service.ts` — serviço de nível superior
-- `app-handle.ts` — estado do supervisor por aplicação
+- `app-handle.ts` — estado do supervisor por app
 - `bootstrap-loader.ts` — localiza e carrega bootstrap.{js,ts}
-- `bootstrap-process.ts` — ponto de entrada de bootstrap por aplicação (clássico)
+- `bootstrap-process.ts` — ponto de entrada de bootstrap por app (clássico)
 - `module-worker-process.ts` — ponto de entrada por processo (modo worker)
-- `classic-launcher.ts` — faz o fork do bootstrap em modo clássico
-- `ts-compiler.ts` — compilação JIT de TypeScript
+- `classic-launcher.ts` — faz o fork do bootstrap no modo clássico
+- `ts-compiler.ts` — compilação TypeScript JIT
 - `file-watcher.ts` — hot reload em desenvolvimento
 - `dependency-resolver.ts` — ordenação de inicialização por topologia
-- `service-router.ts` — roteamento RPC para aplicações
+- `service-router.ts` — roteamento RPC para apps
 - `process-janitor.ts` — coleta de processos órfãos e zumbis
-- `build-service.ts` — bundle de produção / tarball
+- `build-service.ts` — bundle / tarball de produção
 :::
 
 ## Dois modos de inicialização {#two-launch-modes}
 
-O orquestrador oferece suporte a dois formatos distintos de inicialização de aplicação. O
-modo é determinado pelo formato de `defineSystem(...)` da aplicação e pelas
-exportações de `bootstrap.{js,ts}`.
+O orquestrador oferece suporte a dois formatos distintos de inicialização de apps.
+O modo é selecionado estritamente a partir da declaração `IEcosystemAppEntry`:
+entradas que definem `bootstrap` executam no **modo bootstrap (module-worker)**,
+enquanto entradas que definem `script` executam no **modo clássico**.
 
 ### Modo clássico {#classic-mode}
 
-Um único processo filho executa o `bootstrap.{js,ts}` da aplicação de ponta a
-ponta. O bootstrap é responsável por criar cada
-`Application`, cada `@Module` e qualquer gerenciamento interno de
-subprocessos.
+Um único processo filho executa o arquivo `script` da entrada diretamente em um
+grupo de processos desanexado. Esse ponto de entrada é responsável por criar cada
+`Application`, cada `@Module` e qualquer gerenciamento interno de subprocessos.
 
-| Característica                 | Comportamento                                                             |
-| ------------------------------ | ------------------------------------------------------------------------- |
-| Forks                          | 1 por aplicação                                                           |
-| Memória                        | Todos os módulos do Titan em um único processo                            |
-| Tempo de inicialização         | Maior — carrega tudo                                                      |
-| Caso de uso                    | Aplicações legadas, serviços em estilo monolítico                         |
-| Semântica de falha             | Em toda a aplicação; o bootstrap inteiro morre, e o daemon o reinicia     |
+| Característica                 | Comportamento                                             |
+| ------------------------------ | --------------------------------------------------------- |
+| Forks                          | 1 por app                                                 |
+| Memória                        | Todos os módulos Titan em um único processo               |
+| Tempo de boot                  | Maior — carrega tudo                                      |
+| Caso de uso                    | Apps legados, serviços em estilo monolítico               |
+| Semântica de falha             | Em todo o app; o processo inteiro morre e o daemon o reinicia |
 
-### Modo module-worker (padrão para novas aplicações) {#module-worker-mode-default-for-new-apps}
+### Modo module-worker (padrão para novos apps) {#module-worker-mode-default-for-new-apps}
 
 Um processo filho por `IProcessEntry` declarado em
-`defineSystem({processes: [...]})`. Cada processo filho importa **apenas**
+`defineSystem({processes: [...]})`. Cada filho importa **apenas**
 o arquivo de módulo daquele processo e executa `Application.create(module)`
 diretamente.
 
-| Característica                 | Comportamento                                                                          |
-| ------------------------------ | -------------------------------------------------------------------------------------- |
-| Forks                          | N — um por `IProcessEntry` (× `instances`)                                             |
-| Memória                        | Mínima por processo — apenas o que aquele módulo utiliza                               |
-| Tempo de inicialização         | Menor por processo; o total pode ser semelhante, porém paralelizável                   |
-| Caso de uso                    | Aplicações multiprocesso modernas, pools de workers, requisitos de isolamento          |
-| Semântica de falha             | Por processo; o daemon reinicia apenas o processo que falhou                           |
+| Característica                 | Comportamento                                                          |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| Forks                          | N — um por `IProcessEntry` (× `instances`)                             |
+| Memória                        | Mínimo por processo — apenas o que aquele módulo utiliza               |
+| Tempo de boot                  | Menor por processo; o total pode ser semelhante, porém paralelizável   |
+| Caso de uso                    | Apps modernos multiprocesso, pools de workers, requisitos de isolamento |
+| Semântica de falha             | Por processo; o daemon reinicia apenas o processo que falhou           |
 
-O orquestrador seleciona o modo automaticamente conforme o
-bootstrap exporte um resultado de `defineSystem()` com `processes: [...]`
-(modo module-worker) ou um módulo clássico de aplicação única (modo clássico).
+Defina `bootstrap` em `IEcosystemAppEntry` para o modo module-worker (`defineSystem`
+com `processes: [...]`), ou `script` para o modo clássico de processo único.
 
-## Handle da aplicação {#app-handle}
+## Handle do app {#app-handle}
 
-`AppHandle` é o registro de supervisor por aplicação mantido dentro do
-orquestrador. Ele armazena:
+`AppHandle` é o registro de supervisor por app mantido dentro do
+orquestrador. Ele contém:
 
 ```typescript
 class AppHandle {
@@ -98,9 +97,9 @@ class AppHandle {
 }
 ```
 
-Há um `AppHandle` por aplicação. O handle sobrevive a reinicializações; a
-referência `childProcess` / `supervisor` é substituída a cada
-reinício.
+Um `AppHandle` por app. O handle sobrevive a reinicializações; a
+referência de `childProcess` / `supervisor` é substituída a cada
+nova inicialização.
 
 ## Pipeline de inicialização {#launch-pipeline}
 
@@ -134,68 +133,68 @@ sequenceDiagram
       Child-->>Orch: ready handshake
     end
   else mode = classic
-    Orch->>CL: fork bootstrap-process.js
+    Orch->>CL: fork entry.script (detached group)
     CL-->>Child: spawn
-    Child->>Child: import(bootstrap)
-    Child->>Child: run app
+    Child->>Child: run script
     Child-->>Orch: ready
   end
   Orch-->>D: ProcessInfoDto
 ```
 
 O handshake de prontidão é obrigatório — o daemon não considera
-uma aplicação como "em execução" até que pelo menos um processo filho reporte estar pronto.
+um app "em execução" até que pelo menos um filho informe que está pronto.
 
 ## Carregador de bootstrap — `bootstrap-loader.ts` {#bootstrap-loader--bootstrap-loaderts}
 
-Localiza e carrega o módulo de bootstrap da aplicação. Ordem de resolução:
+Carrega o `bootstrapPath` explícito declarado em `IEcosystemAppEntry.bootstrap`.
+Em produção, quando `bootstrapPath` aponta para `/src/<rel>.ts` e a saída de
+build correspondente `/dist/<rel>.js` existe, `bootstrap-loader.ts` mapeia para
+esse arquivo compilado automaticamente (`toCompiledPath()`); ele não descobre
+automaticamente arquivos `<cwd>/dist/bootstrap.js` ou `<cwd>/src/bootstrap.ts`
+não declarados.
 
-1. Caminho explícito de `IEcosystemAppEntry.bootstrap`.
-2. `<cwd>/dist/bootstrap.js` (builds de produção).
-3. `<cwd>/src/bootstrap.ts` (modo de desenvolvimento — requer o compilador TS).
-
-Quando o código-fonte é TypeScript, o carregamento passa pelo compilador
-TS embutido. Quando já é JS compilado, ele faz o `import`
-diretamente.
+Quando o arquivo resolvido é TypeScript, ele passa pelo compilador
+TS integrado. Quando já é JS compilado, ele faz o `import` diretamente.
 
 ## Compilador TS — `ts-compiler.ts` {#ts-compiler--ts-compilerts}
 
-O leitor de declarações compila definições de bootstrap em TypeScript com esbuild para que
-o Node puro possa inspecionar a topologia atualizada antes de iniciar os workers. Leituras de declarações,
-builds de workers e recompilações observadas compartilham `runtime-package-resolution.ts`:
+O leitor de declarações compila definições de bootstrap em TypeScript com o esbuild
+para que o Node puro possa inspecionar a topologia atualizada antes de iniciar os workers.
+Leituras de declaração, builds de workers e recompilações observadas compartilham
+`runtime-package-resolution.ts`:
 
-- Dependências TypeScript do workspace são compiladas com suas importações relativas,
-  decorators e propriedades de parâmetros de construtor. Exportações de pacotes exclusivamente ESM funcionam.
-- Pacotes compilados de SDK e de registro permanecem externos, preservando suas identidades instaladas
-  de módulo e DI. Cada importação mantém a dependência selecionada a partir do seu
-  pacote original, incluindo a versão de dependência privada de uma biblioteca.
-- Caminhos externos são relativos ao **diretório físico de saída**. Um projeto registrado
-  pode ser um symlink de diretório; o Node resolve esse symlink ao importar
-  a saída. Usar sua profundidade lexical produziria um caminho de dependência inválido.
+- Dependências de workspace em TypeScript são compiladas com seus imports relativos,
+  decorators e propriedades de parâmetros de construtor. Exports de pacotes exclusivamente ESM funcionam.
+- Pacotes compilados de SDK e registro permanecem externos, preservando suas
+  identidades de módulo e DI instaladas. Cada import mantém a dependência selecionada
+  a partir do seu pacote original, incluindo a versão de dependência privada de uma biblioteca.
+- Caminhos externos são relativos ao **diretório físico de saída**. Um projeto
+  registrado pode ser um symlink de diretório; o Node resolve esse symlink ao importar
+  a saída. Usar sua profundidade léxica produziria um caminho de dependência inválido.
   Caminhos ESM também preservam espaços, `#` e `%` por meio de codificação de URL.
 
-Qualifique uma stack de desenvolvimento por meio do seu caminho registrado, incluindo qualquer symlink,
-e não apenas pelo checkout físico. Verifique uma inicialização inicial, uma edição em biblioteca compartilhada
-que acione uma recompilação observada e uma reinicialização manual limpa após desabilitar
-o watch. Isso valida a mesma política de compilação usada pelo proprietário residente.
+Qualifique uma stack de desenvolvimento por meio de seu caminho registrado, incluindo qualquer symlink,
+não apenas pelo checkout físico. Verifique uma inicialização inicial, uma edição de biblioteca
+compartilhada que dispare uma recompilação observada e uma reinicialização manual limpa após desabilitar
+a observação. Isso verifica a mesma política de compilação usada pelo proprietário residente.
 
 > Este módulo está `@deprecated` — substituído pelo `BuildService`,
-> que pré-empacota todos os pontos de entrada. Ele é mantido como
+> que pré-empacota cada ponto de entrada. Ele é mantido como
 > fallback do bootstrap-loader e para compatibilidade com o classic-launcher.
 
-| Comportamento                      | Quando                                                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compilação nova                    | Inicialização a frio; cache miss (por `mtime` do código-fonte)                                                                                 |
-| Saída em cache reutilizada         | O `mtime` do código-fonte não mudou desde a última compilação                                                                                  |
-| Erros de compilação                | Lançados — expostos ao chamador                                                                                                                |
-| Source maps                        | Não emitidos (`sourcemap: false`)                                                                                                              |
-| Localização da saída               | Ao lado do código-fonte como `<name>.omnitron-compiled.mjs` (ignorado pelo git), removido via unlink após a importação no caminho do daemon — sem diretório de cache global |
+| Comportamento                      | Quando                                                       |
+| ---------------------------------- | ------------------------------------------------------------ |
+| Compilação limpa                   | Cold start; cache miss (por mtime da fonte)                  |
+| Saída em cache reutilizada         | `mtime` da fonte inalterado desde a última compilação        |
+| Erros de compilação                | Lançados — expostos ao chamador                              |
+| Source maps                        | Não emitidos (`sourcemap: false`)                            |
+| Localização da saída               | Ao lado da fonte como `<name>.omnitron-compiled.mjs` (ignorado pelo git), removido após o import no caminho do daemon — sem diretório de cache global |
 
 ## Resolvedor de dependências — `dependency-resolver.ts` {#dependency-resolver--dependency-resolverts}
 
 Lê o grafo de topologia implícito nas declarações `topology`
-(`expose` / `access`) de cada processo. Calcula uma ordem de inicialização de modo
-que os **provedores** iniciem antes dos **consumidores**:
+(`expose` / `access`) de cada processo. Calcula uma ordem de inicialização
+de modo que os **provedores** iniciem antes dos **consumidores**:
 
 ```mermaid
 flowchart LR
@@ -206,31 +205,30 @@ flowchart LR
 ```
 
 Um processo que declara `topology: { access: ['SomeService'] }`
-aguarda até que o processo que declara `topology: { expose: true }` para
-`SomeService` esteja pronto. Ciclos são detectados e reportados como
+aguarda o processo que declara `topology: { expose: true }` em
+`SomeService` ficar pronto. Ciclos são detectados e reportados como
 erros de configuração na inicialização.
 
 ## Roteador de serviços — `service-router.ts` {#service-router--service-routerts}
 
-Roteia chamadas RPC entre o orquestrador e processos individuais da
-aplicação. Quando chega `exec({name, service, method,
-args})` do daemon, o roteador:
+Roteia chamadas RPC entre o orquestrador e processos individuais de apps.
+Quando chega um `exec({name, service, method, args})` do daemon, o roteador:
 
-1. Busca o `AppHandle` pelo nome da aplicação.
-2. Localiza, na aplicação, o processo responsável pelo serviço
-   requisitado (por meio do mapa de serviços descobertos).
+1. Busca o `AppHandle` pelo nome do app.
+2. Encontra o processo do app que disponibiliza o serviço solicitado
+   (por meio do mapa de serviços descobertos).
 3. Encaminha a chamada via proxy pelo transporte Netron desse processo.
 4. Retorna o resultado.
 
-No modo pool (`instances > 1`), o roteador despacha por meio
-de `execute()` do pool do PM, que balanceia a carga entre as instâncias
-usando uma política de escolha entre duas opções (power-of-two-choices, P2C).
+Para o modo pool (`instances > 1`), o roteador despacha por meio
+do `execute()` do pool do PM, que faz balanceamento de carga entre as instâncias
+usando uma política de poder de duas escolhas (P2C).
 
 ## Observador de arquivos — `file-watcher.ts` {#file-watcher--file-watcherts}
 
-Em modo de desenvolvimento (ou quando `watch` está habilitado para uma aplicação), o
-orquestrador executa um `FileWatcher` por aplicação construído sobre o
-`fs.watch({ recursive: true })` nativo do Node (e não chokidar). Ao detectar alteração de arquivo:
+Em modo dev (ou quando `watch` de um app está habilitado), o
+orquestrador executa um `FileWatcher` por app baseado no
+`fs.watch({ recursive: true })` nativo do Node (não chokidar). Ao detectar alteração de arquivo:
 
 ```mermaid
 flowchart LR
@@ -241,110 +239,109 @@ flowchart LR
 
 Heurísticas:
 
-- **Aplicações em modo bootstrap ignoram completamente o `fs.watch`.** Seu grafo
-  de importação é observado com precisão pelo `BuildService` (`context.watch` do
-  esbuild), que sabe exatamente quais arquivos contribuem para
-  o bundle — executar `fs.watch` sobre a mesma árvore além disso
-  produzia gatilhos de reinicialização duplicados e defasados (uma das principais causas
-  de tempestades de reinicialização em modo de desenvolvimento).
-- **Aplicações clássicas / sem bootstrap** recebem o observador `fs.watch`,
-  que, ao detectar uma alteração, aplica debounce e chama `restartApp`.
-- Um diretório de observação ausente é registrado no nível **error** (caso contrário, o hot reload
-  falha silenciosamente), e não warn.
+- **Apps em modo bootstrap ignoram o `fs.watch` completamente.** Seu grafo de
+  imports é observado com precisão pelo `BuildService` (`context.watch` do
+  esbuild), que sabe exatamente quais arquivos contribuem para o bundle —
+  executar `fs.watch` na mesma árvore por cima disso produzia gatilhos de
+  reinicialização duplicados e escalonados (uma causa primária de tempestades
+  de reinicialização em modo dev).
+- **Apps clássicos / não bootstrap** recebem o observador `fs.watch`,
+  que após uma alteração aplica debounce e então chama `restartApp`.
+- Um diretório de observação ausente é registrado no nível **error** (caso contrário,
+  o hot reload falha silenciosamente), e não warn.
 
-O debounce padrão é de **300 ms**, podendo ser sobrescrito por aplicação pela
-configuração `watch`; salvamentos em editores costumam gerar múltiplos eventos, portanto
-o observador consolida uma rajada em uma única reinicialização por janela.
+O debounce padrão é de **300 ms**, substituível por app pela configuração
+`watch`; salvamentos de editor frequentemente produzem múltiplos eventos, portanto
+o observador colapsa uma rajada em uma única reinicialização por janela.
 
-## Inicializador clássico — `classic-launcher.ts` {#classic-launcher--classic-launcherts}
+## Lançador clássico — `classic-launcher.ts` {#classic-launcher--classic-launcherts}
 
-Faz o fork de `bootstrap-process.js` (um wrapper fino) e aguarda o handshake
-de prontidão. Gerencia:
+Faz o fork de `entry.script` diretamente em um grupo de processos desanexado (compilando `.ts` via
+esbuild com fallback para `tsx`) e aguarda a prontidão. Gerencia:
 
-- Encaminhamento de stdio para coleta de logs.
-- Repasse de sinais (`SIGTERM` → processo filho).
-- Detecção de falhas por meio da observação do código de saída.
-- Temporizador de backoff para reinicialização após falha por aplicação.
+- redirecionamento de stdio para coleta de logs.
+- encaminhamento de sinais (`SIGTERM` → processo filho).
+- detecção de falhas por meio da observação do código de saída.
+- temporizador de backoff de reinicialização após falha por app.
 
 ## Ponto de entrada module-worker — `module-worker-process.ts` {#module-worker-entrypoint--module-worker-processts}
 
-A classe genérica compatível com `@Process` que o worker-runtime do PM
+A classe genérica compatível com `@Process` que o runtime de worker do PM
 instancia para cada entrada de topologia baseada em módulo (uma por
-`IProcessEntry`). O orquestrador conecta essas instâncias por meio de um
-`ProcessSupervisor` do PM em vez de fazer o fork deste arquivo diretamente. Cada
+`IProcessEntry`). O orquestrador conecta esses workers por meio de um
+`ProcessSupervisor` do PM em vez de fazer fork diretamente deste arquivo. Cada
 worker:
 
 1. Recebe seu `bootstrapPath` + `processName` via
    `init(bootstrapPath, processName)`.
-2. Carrega a definição de bootstrap para encontrar a
+2. Carrega a definição de bootstrap para encontrar o
    `IProcessEntry` correspondente.
 3. Importa o arquivo `module` do processo.
 4. Descobre o provedor decorado com `@Service` nos metadados do
    módulo.
 5. Cria uma `Application` do Titan com o módulo da entrada.
 6. Executa o ciclo de vida (`onInit` → `onStart`).
-7. Expõe os métodos do serviço via Netron RPC e reporta estar
+7. Expõe os métodos do serviço via Netron RPC e informa que está
    pronto.
 
-Um invariante fundamental: o processo filho importa o **único arquivo de módulo**
-declarado em `IProcessEntry.module` — e não o bootstrap inteiro —
-de modo que uma aplicação com 10 processos carrega 10 subconjuntos disjuntos de código.
+Uma invariante fundamental: o filho importa o **único arquivo de módulo**
+declarado em `IProcessEntry.module` — não o bootstrap inteiro —
+de modo que um app com 10 processos carrega 10 subconjuntos disjuntos de código.
 
 ## Identidade do Titan e caminhos de aplicações instaladas {#titan-identity-and-installed-application-paths}
 
-A aplicação e seu adaptador de bootstrap precisam resolver a mesma instalação física do Titan. Duas cópias da mesma versão exportam classes `Container` diferentes. Se a injeção de dependências reportar uma incompatibilidade de identidade, verifique ambos os caminhos no diagnóstico de inicialização e restaure a instalação congelada da aplicação.
+A aplicação e seu adaptador de bootstrap devem resolver para a mesma instalação física do Titan. Duas cópias da mesma versão exportam classes `Container` diferentes. Se a injeção de dependências relatar uma incompatibilidade de identidade, verifique ambos os caminhos no diagnóstico de inicialização e restaure a instalação congelada da aplicação.
 
-Tanto daemons acoplados quanto residentes resolvem o adaptador a partir das dependências atuais da aplicação. Um leitor novo é executado uma vez por geração da aplicação, de modo que processos únicos e workers de pool compartilham o adaptador escolhido. Um adaptador danificado ou uma instalação diferente do Titan impede a inicialização. Quando apenas o Titan está instalado, a aplicação pode usar um adaptador do proprietário que resolva esse mesmo Titan.
+Tanto os daemons acoplados quanto os residentes resolvem o adaptador a partir das dependências atuais da aplicação. Um leitor novo é executado uma vez por geração da aplicação, de modo que processos únicos e workers de pool compartilham o adaptador escolhido. Um adaptador danificado ou uma instalação diferente do Titan impede a inicialização. Quando apenas o Titan está instalado, a aplicação pode usar um adaptador do owner que resolva esse mesmo Titan.
 
 O modo acoplado também aceita um bootstrap simples sem nenhum pacote de framework instalado ou declarado. Nesse caso, o daemon fornece seu próprio adaptador.
 
-Esse comportamento é anunciado como a capacidade de proprietário `applicationRuntimeResolution: 1`, reportada em `execution.ownerCapabilities` por `omnitron status --json` e pela API compartilhada de status do daemon. Proprietários mais antigos podem reter resoluções de pacotes Node entre reinicializações da aplicação. Substituir `node_modules` sob o mesmo caminho absoluto de bootstrap pode então iniciar o adaptador anterior contra a nova aplicação. Atualizar apenas o backend não atualiza o resolvedor do proprietário. Restaure o SDK coerente anterior da aplicação ou prepare uma transição qualificada de proprietário com pausa da aplicação e rollback.
+Esse comportamento é anunciado como a capacidade do owner `applicationRuntimeResolution: 1`, informada em `execution.ownerCapabilities` por `omnitron status --json` e pela API compartilhada de status do daemon. Owners mais antigos podem reter resoluções de pacotes Node entre reinicializações da aplicação. Substituir `node_modules` sob o mesmo caminho absoluto de bootstrap pode, então, iniciar o adaptador anterior contra a nova aplicação. Atualizar apenas o backend não atualiza o resolvedor do owner. Restaure o SDK coerente anterior da aplicação ou prepare uma transição qualificada de owner com pausa da aplicação e rollback.
 
-Para uma atualização de SDK de desenvolvimento, pause apenas os observadores de código-fonte e as aplicações afetadas, execute a instalação congelada normal de dependências e, em seguida, reinicie essas aplicações pelo Omnitron para reconstruir seus pontos de entrada. Preserve as seleções de observadores de outros projetos. Verifique a prontidão antes de restaurar a seleção original. A qualificação deve exercitar a atualização e o rollback sob um mesmo proprietário residente; uma importação bem-sucedida a partir de um shell limpo não cobre o histórico de resoluções em cache.
+Para uma atualização do SDK de desenvolvimento, pause apenas os watchers de código-fonte e as aplicações afetadas, execute a instalação congelada normal de dependências e, em seguida, reinicie essas aplicações pelo Omnitron para reconstruir seus pontos de entrada. Preserve as seleções de watcher de outros projetos. Verifique a prontidão antes de restaurar a seleção original. A qualificação deve exercitar a atualização e o rollback sob um mesmo owner residente; uma importação bem-sucedida a partir de um shell novo não cobre seu histórico de resolução em cache.
 
-Para uma aplicação instalada, mantenha cada revisão de código e suas dependências em um diretório físico distinto. Preserve os caminhos de registro e de estado do projeto. Verifique a nova inicialização por meio do proprietário existente, repita o início comum da aplicação e teste o retorno à instalação anterior. Verifique comandos de jobs separadamente quando um job agendado inicia seu próprio interpretador. Uma stack comum de desenvolvimento local executa sua árvore de trabalho.
+Para uma aplicação instalada, mantenha cada revisão de código e suas dependências em um diretório físico distinto. Preserve os caminhos de registro e de estado do projeto. Verifique a nova inicialização por meio do owner existente, repita a inicialização comum da aplicação e teste o retorno à instalação anterior. Verifique os comandos de jobs separadamente quando um job agendado iniciar seu próprio interpretador. Uma stack de desenvolvimento local comum executa sua árvore de trabalho.
 
 ## Zelador de processos — `process-janitor.ts` {#process-janitor--process-janitorts}
 
-Varredura em segundo plano que recolhe:
+Varredura em segundo plano que coleta:
 
-- **Órfãos** — processos filhos cujo `AppHandle` não existe
-  mais (por exemplo, o daemon foi encerrado durante a criação).
-- **Zumbis** — filhos encerrados cujo status de saída ainda não
-  foi coletado.
+- **Órfãos** — processos filhos cujo `AppHandle` não existe mais
+  (por exemplo, o daemon foi encerrado no meio do spawn).
+- **Zumbis** — filhos encerrados cujo status de saída ainda não foi
+  coletado.
 
-Executa periodicamente; nunca é agressivo a ponto de encerrar filhos
-legítimos. A existência do zelador garante que uma reinicialização do daemon
-não deixe um vazamento de PIDs filhos órfãos.
+Executa periodicamente; nunca é agressivo o suficiente para encerrar
+filhos legítimos. A existência do zelador garante que uma reinicialização do daemon não
+deixe um vazamento de PIDs filhos órfãos.
 
 ## Serviço de build — `build-service.ts` {#build-service--build-servicets}
 
 Faz o pré-empacotamento de cada ponto de entrada de processo (via esbuild) no
-diretório `.omnitron-build/` do app para que o daemon importe um único
+diretório `.omnitron-build/` da aplicação para que o daemon importe um único
 `bootstrap.js` compilado em vez de recompilar o código-fonte a cada inicialização.
-Esse é o caminho de empacotamento em tempo de execução; ele também aciona o observador
-de grafo de importações do esbuild usado para hot reload no modo bootstrap.
+Este é o caminho de empacotamento em tempo de execução; ele também aciona o watcher do grafo
+de importação do esbuild usado para hot reload no modo bootstrap.
 
 > O **tarball** de implantação para `omnitron deploy build <app>` segue
 > um caminho separado: ele passa pelo `ArtifactBuilder`
 > (`src/project/artifact-builder.ts`), que executa o
-> `pnpm build` do app, resolve as dependências do workspace e grava
+> `pnpm build` da aplicação, resolve dependências do workspace e grava
 > `<projectRoot>/.omnitron/artifacts/<app>-<version>.tar.gz`. A
 > CLI informa o caminho, a versão, o tamanho e o checksum do artefato.
 
 ## Semântica de recarregamento {#reload-semantics}
 
-`omnitron reload <app>` aciona uma reinicialização **graciosa**:
+`omnitron reload <app>` dispara um recarregamento gradual (rolling reload) quando suportado:
 
-- No **modo module-worker**: os workers são reciclados um a um; o tamanho
-  do pool é mantido durante todo o processo; não há perda de requisições.
-- No **modo clássico**: um novo bootstrap é bifurcado lado a lado; o
-  antigo recebe sinal para drenar (`SIGTERM`), e o novo assume
-  assim que se reporta pronto.
+- No **modo module-worker**: `ProcessSupervisor.restartChild()` reinicia cada
+  processo filho declarado sequencialmente. Pools com múltiplas instâncias (`instances > 1`)
+  drenam os workers enquanto deixam os substitutos prontos; filhos de instância única param
+  e reiniciam com um breve intervalo.
+- No **modo clássico** (ou em qualquer app sem supervisor): recorre diretamente a
+  `restartApp(name)` (para e depois inicia — sem fork lado a lado).
 
-O recarregamento difere da reinicialização: a reinicialização para tudo primeiro,
-gerando uma janela de indisponibilidade; o recarregamento mantém a capacidade online
-durante todo o processo.
+(Omitir `<app>` em `omnitron reload` chama `restartAll()`.)
 
 ## Controle de observação (API do operador) {#watch-control-operator-api}
 
@@ -352,80 +349,82 @@ O serviço `OmnitronDaemon` expõe:
 
 | Método                                    | Efeito                                                |
 | ----------------------------------------- | ----------------------------------------------------- |
-| `enableWatch({apps?})`                    | Inicia a observação dos apps listados (todos se omitido) |
-| `disableWatch()`                          | Interrompe todos os observadores de arquivos          |
-| `getWatchStatus()`                        | `{ enabled, apps: [{name, directory}] }`              |
+| `enableWatch({apps?})`                    | Inicia a observação das aplicações listadas (todas se omitido) → `{ watching: WatchedApplication[] }` |
+| `disableWatch()`                          | Para todos os watchers de arquivos                    |
+| `getWatchStatus()`                        | `{ enabled, watching, reason?, apps: WatchedApplication[] }` em que cada entrada contém `{ name, directory, generation, definitionRevision }` |
+| `inspectSourceWatch` / `suspendSourceWatch` / `resumeSourceWatch` | Inspeciona, pausa ou retoma a observação de código-fonte por aplicação com recibos |
 
 A CLI expõe esses controles implicitamente por meio da flag `--no-watch`
 em `omnitron up` — em tempo de execução, você pode alternar sem reiniciar.
 
-## Observabilidade por app {#per-app-observability}
+## Observabilidade por aplicação {#per-app-observability}
 
-Cada app iniciado reporta:
+Cada aplicação iniciada reporta:
 
-- **Logs stdio** → ingeridos pelo serviço coletor de logs do daemon.
-- **Métricas de processo** são amostradas pelo daemon. As amostras dos workers chegam ao controlador por meio da outbox de replicação autenticada.
+- **Logs de stdio** → ingeridos pelo serviço coletor de logs do daemon.
+- **Métricas de processo** são amostradas pelo daemon. As amostras de workers chegam ao controlador por meio da outbox de replicação autenticada.
 - **Sondas de saúde** → coletadas pelo agendador de saúde do daemon.
-- **Prontidão / encerramento** → handshake IPC no canal de fork.
+- **Pronto / encerramento** → handshake IPC no canal de fork.
 
 O orquestrador instrumenta cada fork para que esses sinais sejam
-automáticos — os apps não precisam conectar nada explicitamente além de
+automáticos — as aplicações não precisam conectar nada explicitamente além de
 carregar os módulos `titan-health` / `titan-metrics`.
 
 ## Recuperação de falhas {#failure-recovery}
 
-| Sintoma                                     | Resposta do orquestrador                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------- |
-| Filho encerra com código diferente de zero  | Aplica política de reinício; backoff; persiste `restarts++`             |
-| Filho excede tempo limite no handshake de prontidão | Trata como erro de inicialização; backoff; tenta novamente até `maxRestarts` |
-| Incompatibilidade de identidade do contêiner | Expõe o erro; marca o app como `crashed`; sem nova tentativa automática |
-| Erro de compilação TS                       | Expõe o erro; em modo dev, o observador tentará novamente ao salvar     |
-| Módulo bootstrap não encontrado             | Marca como `crashed`; expõe o erro do carregador                        |
-| Zelador encontra órfão                      | Envia `SIGKILL` ao órfão; registra em log                               |
+| Sintoma                            | Resposta do orquestrador                                       |
+| ---------------------------------- | -------------------------------------------------------------- |
+| Filho encerra com código diferente de zero | Aplica política de reinicialização; backoff; persiste `restarts++` |
+| Filho atinge timeout no handshake de pronto | Trata como falha de inicialização; backoff; tenta novamente até `maxRestarts` |
+| Incompatibilidade de identidade de container | Expõe erro; marca a aplicação como `crashed`; sem nova tentativa automática |
+| Erro de compilação TS              | Expõe erro; em modo dev, o watcher tentará novamente ao salvar |
+| Módulo de bootstrap não encontrado | Marca como `crashed`; expõe erro do carregador                 |
+| Zelador encontra órfão             | Envia `SIGKILL` ao órfão; registra em log                      |
 
 ## Antipadrões {#anti-patterns}
 
-- **Um único bootstrap enorme com muitos `@Module`s no modo clássico.**
+- **Bootstrap único gigante com muitos `@Module`s no modo clássico.**
   Carrega tudo em um único processo. Prefira o modo module-worker com
   um processo por responsabilidade.
-- **Manipular diretamente o banco de dados de estado do daemon para excluir um app travado.**
-  Use `omnitron stop project/stack/app` para tratar a aplicação afetada.
-- **Observador de arquivos em produção.** Desperdiça CPU e corre o risco
-  de acionar hot reload acidentalmente em produção ao enviar uma configuração. Ecossistemas
-  de produção devem definir `watch.enabled: false`.
+- **Mexer diretamente no banco de estado do daemon para excluir um app travado.** Use
+  `omnitron stop project/stack/app` para tratar a aplicação afetada.
+- **Watcher de arquivos em produção.** Desperdiça CPU e corre o risco de
+  fazer hot-reload acidental em produção durante um push de configuração. Ecossistemas
+  de produção devem definir `watch: false` na entrada da stack ou da aplicação
+  (ou iniciar o daemon com `omnitron up --no-watch` / `OMNITRON_NO_WATCH=1`).
 - **Declarações cíclicas de topologia.** O resolvedor de dependências
   detecta ciclos e se recusa a iniciar. Refatore para quebrar o
   ciclo (frequentemente: introduza um módulo de interface compartilhado que ambos os
-  lados importam).
-- **Misturar o modo clássico e o modo worker em um único app.** Escolha um. O
+  lados importem).
+- **Misturar os modos clássico e worker em uma única aplicação.** Escolha um. O
   orquestrador pode executar ambos os modos lado a lado, mas apenas entre
-  apps distintos — dentro de um mesmo app, o modo é global.
+  aplicações diferentes — dentro de uma mesma aplicação, o modo é global.
 
 ## Confirmações de parada {#stop-acknowledgements}
 
-Uma aplicação só é marcada como `stopped` depois que seu supervisor, grupo de processos
-clássico e pools de topologia confirmam o encerramento. Pools com erro mantêm seus handles para
+Uma aplicação só é marcada como `stopped` depois que seu supervisor, grupo de processos clássico
+e pools de topologia confirmam o encerramento. Pools que falharam retêm seus handles para
 recuperação. O inicializador clássico usa o auxiliar de encerramento de processos do Titan; um sinal
-enviado ou uma espera expirada não podem ser considerados uma parada bem-sucedida.
+enviado ou uma espera expirada não pode se tornar uma parada bem-sucedida.
 
-A desmontagem da infraestrutura reporta contêineres com erro e retém a propriedade da stack e
-as reservas de portas até que a remoção seja concluída com êxito. O adaptador Docker do Xec resolve um nome
-para um ID de contêiner imutável e verifica a ausência após a remoção. Um nome substituído,
-daemon indisponível ou requisição negada constitui um erro explícito.
+O desmonte da infraestrutura relata containers que falharam e retém a posse da stack e
+as reservas de porta até que a remoção seja concluída com sucesso. O adaptador Docker do Xec resolve um nome
+para um ID imutável de container e verifica sua ausência após a remoção. Um nome substituído,
+daemon indisponível ou solicitação negada constitui uma falha explícita.
 
 O adaptador Docker do Xec preserva o período de carência de parada solicitado e concede
 tempo para a confirmação de transporte. Se o prazo expirar, o resultado
-é desconhecido. Inspecione o contêiner pelo seu ID original antes de tentar novamente ou
+é desconhecido. Inspecione o container pelo seu ID original antes de tentar novamente ou
 escalar.
 
-A retirada do serviço RPC faz parte da confirmação. Uma retirada malsucedida retém
-seu roteador para nova tentativa enquanto o encerramento do processo continua em execução. Pools destruídos rejeitam
-criações tardias em segundo plano; a destruição é terminal.
+A retirada do serviço RPC faz parte da confirmação. Uma retirada com falha retém
+seu roteador para nova tentativa enquanto o encerramento do processo ainda está em andamento. Pools destruídos rejeitam
+spawns tardios em segundo plano; a destruição é terminal.
 
-O proprietário armazena uma barreira SQLite com durabilidade FULL por projeto/stack. Ela vincula a parada
-a gerações exatas de handles e a uma identidade de operação. A retomada automática não pode
+O owner armazena uma barreira (fence) SQLite de durabilidade FULL por projeto/stack. Ela vincula a parada
+a gerações exatas de handle e a uma identidade de operação. A retomada automática não pode
 limpar uma parada deliberada. Consulte [paradas confirmadas de stack](./projects.md#confirmed-stack-stops)
-para recibos de controlador/nó, pré-requisitos de rollout e limites de alocação restantes.
+para ver os recibos do controlador/nó, pré-requisitos de implantação e limites de alocação restantes.
 
 ## Veja também {#see-also}
 
@@ -434,5 +433,5 @@ para recibos de controlador/nó, pré-requisitos de rollout e limites de alocaç
 - [titan-pm](../titan/modules/pm.mdx) — o gerenciador de processos sobre o qual o
   orquestrador é construído
 - [Referência de serviços](./services-reference.md) — `OmnitronDaemon.exec`
-  roteia pelo roteador de serviços
+  roteia por meio do roteador de serviços
 - [CLI](./cli.md) — `start`, `stop`, `reload`, `restart`, `scale`

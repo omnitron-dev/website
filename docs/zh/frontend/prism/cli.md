@@ -2,49 +2,53 @@
 id: "zh/frontend/prism/cli"
 slug: "/zh/docs/frontend/prism/cli"
 title: "组件 CLI"
-description: "使用随附的 CLI 初始化、检查、复制和维护 Prism 组件。"
+description: "使用内置 CLI 初始化、检查、复制和维护 Prism 组件。"
 locale: "zh"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "36e3269fddadb972"
+canonicalSha256: "8eefa4c909790b01"
 ---
 
 # 组件 CLI {#component-cli}
 
-`prism` 可执行文件随 `@omnitron-dev/prism` 一同发布。如果你希望组件随库一起更新，请使用包导入；如果你希望获得由应用程序自行维护源码的本地副本，请使用该 CLI。
+`prism` 可执行文件随 `@omnitron-dev/prism` 一同发布。如果你希望组件随库一起更新，请使用包导入；如果你希望拥有本地副本并由应用自行维护源码，请使用 CLI。
 
-在已安装 Prism 的项目中运行：
+在已安装 Prism 的项目中：
 
 ```bash
 pnpm exec prism init
 pnpm exec prism list --components
 pnpm exec prism add card
+pnpm exec prism add block:auth-forms
 pnpm exec prism doctor
 ```
 
-可用命令包括 `init`、`add`、`remove`、`list`、`diff`、`update` 和 `doctor`。组件名称直接作为 `add` 的参数；不存在中间子命令 `component`。
+可用命令包括 `init`、`add`、`remove`、`list`、`diff`、`update` 和 `doctor`（`-v, --version` 会输出 `PRISM_VERSION`）。条目名称是 `add` 的位置参数；`component` 并非中间子命令。在 `add`、`diff`、`update` 和 `remove` 中，区块名称需要加上 `block:` 前缀（例如 `block:auth-forms`）。`init` 会写入 `prism.config.json`，而 `add` / `update` / `remove` 会在 `prism.lock.json` 中追踪已安装的版本。
 
 ## 命令参考 {#command-reference}
 
 | 命令 | 用途 | 常用选项 |
 | --- | --- | --- |
-| `init` | 初始化项目配置 | `--defaults`、`--yes`、`--cwd` |
-| `list` | 查看可用条目 | `--components`、`--blocks`、`--category`、`--json` |
-| `add [components...]` | 复制选定条目 | `--all`、`--path`、`--install`、`--overwrite`、`--cwd` |
-| `diff [components...]` | 将本地条目与注册表对比 | `--cwd` |
-| `update [components...]` | 更新已复制的条目 | `--all`、`--overwrite`、`--yes`、`--cwd` |
-| `remove <components...>` | 移除已安装的条目 | `--force`、`--yes`、`--cwd` |
+| `init` | 初始化 `prism.config.json` | `-d, --defaults`, `-y, --yes`, `--cwd` |
+| `list` | 查看可用条目 | `-c, --components`, `-b, --blocks`, `--category`, `--json` |
+| `add [items...]` | 生成本地组件/区块文件 | `-a, --all`, `-p, --path`, `-i, --install`, `-o, --overwrite`, `-y, --yes`, `--cwd` |
+| `diff [items...]` | 比较锁文件版本与缺失/多余文件 | `--cwd` |
+| `update [items...]` | 重新生成版本已变更的已安装条目 | `-a, --all`, `-o, --overwrite`, `-y, --yes`, `--cwd` |
+| `remove <items...>` | 移除已安装条目 | `-f, --force`, `-y, --yes`, `--cwd` |
 | `doctor` | 诊断项目配置 | `--cwd` |
 
-运行 `pnpm exec prism <command> --help`，查看当前 lockfile 所安装版本中的确切选项。
+运行 `pnpm exec prism <command> --help` 可查看锁文件中所安装版本的确切选项。
 
-## 处理本地更改 {#work-with-local-changes}
+## 处理本地修改 {#work-with-local-changes}
 
-在更新已复制的组件之前，请先提交或以其他方式保留本地修改，并先通过 `diff` 进行检查。`--overwrite` 允许替换已修改的文件；`remove --force` 允许在已安装条目已被修改的情况下仍执行移除。这些标志代表你对源码做出的显式决策。
+在运行 `update` 或 `remove` 之前，请先提交或以其他方式保留本地修改：
 
-`add --install` 还会安装所选条目的 npm 依赖。请将包文件和 lockfile 的差异与复制过来的源码一并审查。
+- **`add`** 会在项目中生成初始组件/区块文件，除非传入 `-o, --overwrite`，否则拒绝覆盖现有目录。传入 `-i, --install` 或 `-y, --yes` 会自动安装所选条目的 npm 依赖——请连同生成的源码一起审查包清单和锁文件差异。
+- **`diff`** 会检查 `prism.lock.json` 中记录的版本以及各条目目录中缺失或多余的文件（它不是逐行补丁差异比较）。
+- **`update`** 会重新生成锁文件版本与 CLI 注册表不一致的条目。未传入 `--overwrite` 时，现有文件会先复制到 `.prism-backup/`；传入 `--overwrite` 则跳过创建该备份。
+- **`remove`** 会无条件删除目标条目目录——即使未传入 `--force` 或 `--yes`，在 `v0.4.43` 中也**不会**提示确认或检查本地编辑。
 
-## 编程式使用 {#programmatic-use}
+## 编程方式使用 {#programmatic-use}
 
-`@omnitron-dev/prism/cli` 导出了 `createCli`、`cli`、命令工厂函数、`PRISM_VERSION`、`DEFAULT_CONFIG` 以及相关配置类型。这是一个 Node.js 入口点，请勿将其纳入浏览器应用程序的导入图中。
+`@omnitron-dev/prism/cli` 导出了 `createCli`、`cli`、各个命令工厂（`initCommand`、`addCommand`、`removeCommand`、`listCommand`、`diffCommand`、`updateCommand`、`doctorCommand`）、`PRISM_VERSION`、`DEFAULT_CONFIG`、`PrismConfigSchema` 以及 `PrismConfig` 类型。这是一个 Node.js 入口点，请勿将其纳入浏览器应用的导入图中。
 
-如需了解组件 API 本身，请参阅[组件目录](./components.md)、[区块](./blocks.md)和[布局](./layouts.md)。[API 索引](../../reference/api-index.mdx)列出了所有已声明的包入口点。
+有关组件 API 本身，请参阅[组件目录](./components.md)、[区块](./blocks.md)和[布局](./layouts.md)。[API 索引](../../reference/api-index.mdx)列出了声明的包入口点。

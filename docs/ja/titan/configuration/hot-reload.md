@@ -3,40 +3,40 @@ sidebar_position: 4
 id: "ja/titan/configuration/hot-reload"
 slug: "/ja/docs/titan/configuration/hot-reload"
 title: "設定のホットリロード"
-description: "再起動せずに設定を変更する方法 — 使いどころ、設定手順、注意点。"
+description: "再起動せずに設定を変更する ― いつ使うべきか、どのように機能するか、そして注意点について解説します。"
 locale: "ja"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "0144213644872a7e"
+canonicalSha256: "8a4281f5c13d0d60"
 ---
 
 # 設定のホットリロード {#configuration-hot-reload}
 
-`ConfigWatcherService` はファイルソースの変更を監視します。変更を検知すると `ConfigService.reload()` を呼び出し、**すべての**ソースを再読み込みして（オプションでスキーマに対する再検証も実行し）、`ConfigService.onChange()` で登録された購読者に通知します。
+`ConfigWatcherService` はファイルソースの変更を監視します。変更を検知すると `ConfigService.reload()` をトリガーし、**すべて**のソースを再読み込みして（オプションでスキーマに対して再検証を行い）、`ConfigService.onChange()` で登録されたサブスクライバーに通知します。
 
-この仕組みは意図的にシンプルに設計されています。これを前提に実装する前に、以下の仕様を把握しておくと役立ちます。
+このモデルは意図的にシンプルに設計されており、これを基盤に構築する前にその構造を把握しておくと役立ちます。
 
-- 購読は `onChange(listener)` コールバックで行います。アプリケーションバス上に `config:changed` イベントは**ありません**。
+- サブスクリプションは `onChange(listener)` コールバックで行います。`ConfigService` のリロードは `onChange()` に通知を行いますが、アプリケーションバス上に `ApplicationEvent.ConfigChanged` を発行**しません**（`ApplicationEvent.ConfigChanged` は `app.configure()` / `app.setConfig()` によってのみ発行されます）。
 - ウォッチャーは Node の `fs.watch` を使用しており、ポーリングやデバウンスのオプションは**ありません**。
-- ファイルが変更されると設定**全体**を再読み込み・再検証し、イベントを **1 つ**発火します。リーフキー単位の差分比較は行われません。
+- ファイルが変更されると設定**全体**が再読み込み・再検証され、イベントが **1 回**だけ発行されます。リーフキー単位の差分検出は行われません。
 
-このページの残りの部分では、[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.43/packages/titan/src/modules/config) のソースコードを参照しながら、それぞれの詳細を解説します。
+このページの残りのセクションでは、[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.43/packages/titan/src/modules/config) のソース参照とともに、これらの詳細について順に説明します。
 
-## ホットリロードが適している場面 {#when-hot-reload-is-the-right-tool}
+## ホットリロードが適しているケース {#when-hot-reload-is-the-right-tool}
 
-再起動のサイクルを省くことができます。以下のような用途に便利です。
+再起動サイクルを省くことができます。以下のような用途に便利です。
 
-- **機能フラグ。** 再デプロイせずに機能を切り替えます。
+- **フィーチャーフラグ。** 再デプロイせずに機能のオン・オフを切り替えます。
 - **レート制限のしきい値。** インシデント発生時に制限を厳しくしたり緩和したりします。
-- **ログレベル。** 稼働中の問題を調査するために `debug` に引き上げます。
-- **キャッシュ TTL。** キャッシュを無効化せずに有効期限を調整します。
+- **ログレベル。** 本番環境の不具合を調査するために `debug` へ引き上げます。
+- **キャッシュの TTL。** キャッシュを無効化せずに有効期限を調整します。
 
-一方で、以下のような用途には**適していません**。
+以下のような用途には**適していません**。
 
-- **データベース接続文字列。** 処理中の呼び出しを落とさずに、稼働中の接続プールを切り替えることはできません。
-- **サービス識別子。** 稼働中に `users@1.0.0` の名前を変更すると、接続中のすべてのクライアントが壊れます。
+- **データベース接続文字列。** 稼働中のコネクションプールは、処理中の呼び出しを中断せずに切り替えることができません。
+- **サービス ID。** 稼働中に `users@1.0.0` などの名前を変更すると、接続中のすべてのクライアントでエラーが発生します。
 - **スキーマ変更。** フレームワークは、起動からシャットダウンまでスキーマが安定していることを前提としています。
 
-これらの「適していない」ケースでは、プロセスを再起動してください。
+「適していないケース」に該当する場合は、プロセスを再起動してください。
 
 ## 有効化 {#enabling}
 
@@ -50,18 +50,22 @@ ConfigModule.forRoot({
 })
 ```
 
-省略する（または `false` に設定する）と監視は無効になります。`onInit` において、`ConfigService` は `watchForChanges` が truthy かつウォッチャーサービスが存在する場合にのみウォッチャーをアタッチします。ウォッチャーの変更ハンドラーが `reload()` を呼び出します（ウォッチャーの接続処理は `ConfigService.initialize` と `ConfigService.handleConfigChange` にあります）。監視対象となるのは `file` ソースのみです — `ConfigWatcherService` はソース一覧を `type === 'file'` でフィルタリングし、それ以外は無視します（`ConfigWatcherService.watch`）。
+省略する（または `false` を設定する）と監視は無効になります。`onInit` において、`ConfigService` は `watchForChanges` が truthy であり、かつウォッチャーサービスが存在する場合にのみウォッチャーをアタッチします。ウォッチャーの変更ハンドラーが `reload()` を呼び出す仕組みになっています（ウォッチャーの接続処理は `ConfigService.onInit`、変更ハンドリングは `ConfigService.handleConfigChange` にあります）。監視対象となるのは `file` ソースのみです。`ConfigWatcherService` はソース一覧を `type === 'file'` でフィルタリングし、それ以外は無視します（`ConfigWatcherService.watch`）。
 
-## 変更の購読 {#subscribing-to-changes}
+## 変更のサブスクライブ {#subscribing-to-changes}
 
-`ConfigService.onChange()` でリスナーを登録します。内部の `Set` にリスナーが追加され、リスナーを削除する購読解除関数が返されます（`ConfigService.onChange`）。メモリリークを防ぐため、`onDestroy` 内でこの解除関数を呼び出してください。アプリケーションバス上に `config:changed` イベントは**存在しない**ため、コールバックが唯一の購読手段です。
+`ConfigService.onChange()` でリスナーを登録します。リスナーは内部の `Set` に追加され、削除用のアンサブスクライブ関数が返されます（`ConfigService.onChange`）。メモリリークを防ぐため、`onDestroy` 内でこの関数を呼び出してください。`ConfigService` は `ApplicationEvent.ConfigChanged` を発行しないため、ファイルのリロードや `config.set()` による更新を購読する手段は `onChange()` になります。
 
 ```typescript
+import { Inject } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+
 @Service('cache@1.0.0')
 class CacheService implements OnInit, OnDestroy {
   private unsubscribe?: () => void;
 
-  constructor(private readonly config: ConfigService) {}
+  // ConfigModule registers ConfigService under CONFIG_SERVICE_TOKEN (not by class token)
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
   async onInit() {
     this.applyTtl(this.config.get<number>('cache.ttlMs'));
@@ -95,42 +99,42 @@ interface IConfigChangeEvent {
 }
 ```
 
-## 発火されるイベントの内容 {#what-gets-emitted}
+## 発行されるイベントの内容 {#what-gets-emitted}
 
-ファイルが変更されると完全な `reload()` が実行され、`path: ''`、`source: 'reload'`、そして変更前と変更後の設定オブジェクト全体を `oldValue` / `newValue` に持つイベントが **1 つ**発火します。リーフキー単位で差分を比較して個別に発火することは**ありません**（`ConfigService.reload`）。もう 1 つの発火パスはプログラムからの `config.set(path, value)` であり、この場合は `source: 'runtime'` とともにその `path` を対象としたイベントが発火し、該当パスの変更前と変更後の値が渡されます（`ConfigService.set`）。
+ファイルが変更されると完全な `reload()` がトリガーされ、`path: ''`、`source: 'reload'`、そして変更前後の設定オブジェクト全体を持つ `oldValue` / `newValue` を含むイベントが **1 回**発行されます。リーフキーごとの差分検出や個別イベントの発行は行われません（`ConfigService.reload`）。もう 1 つの発行経路はプログラムからの `config.set(path, value)` 呼び出しで、こちらはその `path` に対して `source: 'runtime'` とそのパスにおける変更前後の値を持つターゲットイベントを発行します（`ConfigService.set`）。
 
-したがって、`onChange` ハンドラー内ではファイルリロード時のキー別ペイロードに頼るのではなく、`event.source`（または `event.path === ''`）で分岐し、必要な特定のキーを `ConfigService` から読み直してください。
+そのため、`onChange` ハンドラー内では `event.source`（または `event.path === ''`）で分岐し、ファイルリロードからのキー単位のペイロードに依存するのではなく、関心のある特定のキーを `ConfigService` から再読み込みするようにしてください。
 
 ## リロード時のバリデーション {#validation-on-reload}
 
-`reload()` が再バリデーションを実行するのは、`validateOnStartup` が有効で、かつスキーマが設定されている場合のみです（`ConfigService` の `validateOnStartup`）。その場合、バリデーションに失敗したリロードは**拒否**されます — `reload()` は以前の設定を復元して例外をスローするため、稼働中のアプリケーションは最後に正常だった設定値を保持します（`ConfigService.reload` のバリデーション分岐）。リロードはウォッチャーの変更ハンドラー（`handleConfigChange`）から呼び出され、ハンドラーは `try/catch` 内で `reload()` を `await` し、エラーを伝播させるのではなくログに記録します（`ConfigService.handleConfigChange`）。
+`reload()` は、`validateOnStartup` が設定されており、かつスキーマが存在する場合にのみ再検証を実行します（`ConfigService` の `validateOnStartup`）。その場合、バリデーションに失敗したリロードは**拒否**されます。`reload()` は以前の設定を復元して例外をスローするため、実行中のアプリケーションは最後に正常と確認された値を保持し続けます（`ConfigService.reload` のバリデーション分岐）。リロードはウォッチャーの変更ハンドラー（`handleConfigChange`）からトリガーされ、ハンドラーは `try/catch` 内で `reload()` を `await` し、エラーを伝播させる代わりにログへ記録します（`ConfigService.handleConfigChange`）。
 
-つまり、設定ファイルに入力ミスがあっても稼働中のアプリケーションがクラッシュすることはありません。ログでエラーを確認してファイルを修正すれば、次の変更時に新しい設定が適用されます。
+つまり、設定ファイルにタイプミスがあっても実行中のアプリケーションがクラッシュすることはありません。ログでエラーを確認してファイルを修正すれば、次の変更時に適用されます。
 
-> 注意: `validateOnStartup` が有効に**なっていない**場合、リロード時は無条件で新しい設定に切り替わります。不正なリロードを拒否したい場合は、`validateOnStartup` を有効にしてください。
+> 注: `validateOnStartup` が有効になって**いない**場合、リロードは無条件で新しい設定に切り替わります。不正なリロードを拒否したい場合は `validateOnStartup` を有効にしてください。
 
-## アトミック性 {#atomicity}
+## 原子性（アトミシティ） {#atomicity}
 
-`reload()` は*設定全体*を再読み込みしてマージし、バリデーションを実行したうえで、その結果をアトミックに切り替えます。半分のキーだけ更新され、残りが未更新のままになるような中間状態は発生しません。切り替えが完了した後に、設定全体を対象とする単一の `onChange` イベントが発火します。
+`reload()` は*設定全体*を再読み込みしてマージし、バリデーションを実行したうえで、結果をアトミックに切り替えます。キーの半分だけが更新され、残りの半分が更新されていないといった中間状態は存在しません。切り替え完了後に、設定全体を対象とする単一の `onChange` イベントが発行されます。
 
 ## 監視の仕組み {#watch-mechanism}
 
-ウォッチャーは各ファイルソースのパスを解決し、すでに監視済みのパスを重複排除したうえで Node の `fs.watch` を開始します（`ConfigWatcherService.watch`）。`eventType` が `'change'` の `fs.watch` イベントに反応し、`ConfigService` にコールバックしてリロードを実行します。ポーリング間隔やデバウンスのオプションはありません。変更イベントが直接リロードをトリガーするため、短時間に連続して書き込みが発生すると複数回のリロードが実行されることがあります。`unwatch()` はすべての `FSWatcher` をクローズし、追跡対象のセットをクリアします（`ConfigWatcherService.unwatch`）。`ConfigService` は `onStop` と `onDestroy` の両方でこれを呼び出します。`fs.watch` の信頼性が低いファイルシステム（一部の NFS マウントなど）では、代わりに変更時再起動によるデプロイまたは `remote` ソースの使用を検討してください。
+ウォッチャーは各ファイルソースのパスを解決し、すでに監視中のパスを重複排除したうえで Node の `fs.watch` を開きます（`ConfigWatcherService.watch`）。`eventType` が `'change'` である `fs.watch` イベントに反応し、`ConfigService` へコールバックしてリロードを行います。ポーリング間隔やデバウンスのオプションはありません。変更イベントが直接リロードをトリガーするため、短時間に連続して書き込みが発生すると複数回のリロードが実行されることがあります。`unwatch()` はすべての `FSWatcher` を閉じ、追跡中のセットをクリアします（`ConfigWatcherService.unwatch`）。`ConfigService` は `onStop` と `onDestroy` の両方でこれを呼び出します。`fs.watch` の動作が不安定なファイルシステム（一部の NFS マウントなど）では、変更時に再起動するデプロイ方式や `remote` ソースの使用を検討してください。
 
-## マルチ Pod 環境での考慮事項 {#multi-pod-considerations}
+## マルチポッド環境での考慮事項 {#multi-pod-considerations}
 
-ホットリロードは**ファイルが変更された Pod 上でのみ**設定を変更します。マルチ Pod デプロイでは、以下のように対応してください。
+ホットリロードは、**ファイルが変更されたポッド上でのみ**設定を変更します。マルチポッド構成のデプロイでは、次のように対応してください。
 
-- すべての Pod に設定をプッシュするツールを使用する（例: K8s ConfigMap と Pod 再起動の組み合わせ、またはポーリングを行うリモートソース）。
-- または設定変更時に Pod を再起動する — ホットリロードの利点は失われますが、Pod 間の一貫性を確保できます。
+- すべてのポッドへ設定をプッシュするツール（例: Kubernetes の ConfigMap とポッドの再起動）を使用するか、`remote` ソースと定期実行または Webhook トリガーによる明示的な `config.reload()` 呼び出しを組み合わせます。
+- あるいは設定変更時にポッドを再起動します。ホットリロードの利点は失われますが、ポッド間の一貫性を確保できます。
 
-`remote` ソースタイプ（実験的機能）は、すべての Pod への反映が必要なケース向けに設計されており、中央サーバーをポーリングします。
+なお、`remote` ソースタイプは `load()` / `reload()` のたびに 1 回フェッチを実行します（自動ポーリングは**行わず**、`ConfigWatcherService` は `file` 以外のソースを無視します）。
 
 ## アンチパターン {#anti-patterns}
 
-- **`onChange` コールバックをトランザクションのように扱う。** ハンドラーが途中で失敗すると、不整合な状態になります。ハンドラーは冪等に実装してください。
-- **リロードイベントのたびにプールを再起動する。** ファイルリロードでは、関心のあるキーが変更されていなくても設定全体のイベントが発火します。処理を実行する前に、読み取った値と現在の値を比較してください。
-- **ホットパス内で可変シングルトンが設定を読み取る。** `onInit` で一度読み取り、`onChange` 内で更新するようにしてください。呼び出しのたびに読み取ると、ルックアップのコストがかかり続けます。
-- **購読解除を忘れる。** `onChange` は解除関数を返します。`onDestroy` 内で必ず呼び出してください。
+- **`onChange` コールバックをトランザクションのように扱うこと。** ハンドラーが途中で失敗すると、状態が不整合になります。ハンドラーは冪等（べきとう）に実装してください。
+- **リロードイベントのたびにプールを再起動すること。** ファイルリロードは、関心のあるキーが変更されていない場合でも設定全体のイベントを発行します。処理を実行する前に、読み取った値と現在の値を比較してください。
+- **ホットパスで設定を読み込むミュータブルなシングルトン。** `onInit` 時に一度読み込み、`onChange` 内で更新するようにしてください。呼び出しのたびに読み込むと、ルックアップのコストがかかり続けます。
+- **アンサブスクライブを忘れること。** `onChange` は破棄用の関数を返します。`onDestroy` 内で必ず呼び出してください。
 
-→ [設定の概要](./overview.md)に戻る。
+→ [設定の概要](./overview.md) に戻る。

@@ -3,15 +3,16 @@ sidebar_position: 10
 id: "zh-tw/frontend/netron/testing"
 slug: "/zh-tw/docs/frontend/netron/testing"
 title: "測試"
-description: "TestNetronProvider、整合模式與確定性測試夾具。"
+description: "TestNetronProvider、整合測試模式與確定性測試夾具。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "68d7181aa4b402dd"
+canonicalSha256: "23f559c95b0d2b2c"
 ---
 
 # 測試 {#testing}
 
-netron-react 提供測試公用程式（位於 `@omnitron-dev/netron-react/test`），讓你在沒有真實後端的情況下驅動元件。
+netron-react 隨附了測試公用程式（位於
+`@omnitron-dev/netron-react/test`），讓您無須真實後端即可驅動元件。
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -35,13 +36,31 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-不需要真實傳輸層——`TestNetronProvider` 會（透過 `createTestClient`）建立一個測試用戶端，其 `invoke` 會被 `mocks` 陣列攔截。Hook 的行為完全相同（`useQuery`、`useMutation`、`useService`）。
+無須真實傳輸層——`TestNetronProvider` 會建立一個測試用戶端
+（透過 `createTestClient`），其 `invoke` 會被 `mocks` 陣列攔截。
+Hook 的行為完全相同（`useQuery`、`useMutation`、`useService`）。
 
-每個模擬項目都是一個 `MockResponse`：`{ service, method, response?, error?, delay? }`。提供 `error` 可讓符合的呼叫拒絕（reject），提供 `delay` 則可模擬延遲。
+每個模擬項目都是一個 `MockResponse`：`{ service, method, response?,
+error?, delay? }`。提供 `error` 可讓對應的呼叫拒絕（reject），
+而提供 `delay` 則可模擬網路延遲。
+
+`TestNetronProvider` / `createTestClient` 的關鍵細節：
+- 當省略 `client` 時，`TestNetronProvider` 在每次重新算繪時都會建立一個**新的**
+  `createTestClient(testConfig)` ——每當測試會重新算繪且預期查詢快取狀態持續保留時，請傳入穩定的 `client` prop。
+- `mocks` 中重複的 `service.method` 項目會在查詢對應表中覆寫先前的項目（若需循序回應，請使用自訂的 `client.invoke` 覆寫）。
+- `mock.delay` 不會觀察 `AbortSignal`，且 `createTestClient` 僅攔截
+  `invoke`（不攔截 `subscribe`）。
+
+`@omnitron-dev/netron-react/test` 亦匯出 `createWrapper(client?, testConfig?)`
+（一個 `renderHook` 包裝函式）、`createQueryKey(...parts)`（在前方加上 `'test'`，
+回傳 `['test', ...parts]` 以提供隔離的測試鍵），以及查詢狀態輔助函式
+`expectLoading(result)`、`expectSuccess(result)` 與 `expectError(result)`。
 
 ## 自訂模擬回應 {#custom-mock-responses}
 
-`mocks` 中的每個項目會針對單一 `service.method` 回傳**靜態的** `response`。若要依據引數進行分支處理，請覆寫用戶端的 `invoke`——它只是一般的方法。`createMockService` 會建立一個包含非同步方法實作的物件，供你分派呼叫：
+`mocks` 中的每個項目只會為單一 `service.method` 回傳**靜態**的 `response`。
+若要根據引數進行分支處理，請覆寫用戶端的 `invoke`——它只是一個普通方法。
+`createMockService` 會建立一個包含非同步方法實作的物件供您分派呼叫：
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -70,7 +89,9 @@ render(
 );
 ```
 
-`createMockService(implementations)` 會回傳一個包含非同步方法的一般物件。它**不會**自動連結至提供者——請如上透過 `invoke` 分派至該物件（或傳入 `vi.fn()` 實作以便對呼叫進行斷言）。
+`createMockService(implementations)` 會回傳一個包含非同步方法的純物件。
+它**不會**自動接線至提供者——請如上所示透過 `invoke` 分派至該物件
+（或傳入 `vi.fn()` 實作以便對呼叫進行斷言）。
 
 ## 模擬延遲 {#mock-latency}
 
@@ -88,11 +109,12 @@ render(
 );
 ```
 
-針對個別模擬項目的 `delay`（或 `testConfig.defaultDelay`）可讓你在回應確定前，對中間的載入狀態進行斷言。
+針對個別模擬設定的 `delay`（或 `testConfig.defaultDelay`）可讓您在回應完成前，對中間的載入狀態進行斷言。
 
 ## 多後端測試 {#multi-backend-tests}
 
-對於多後端應用程式，請在測試設定中圍繞模擬的多後端用戶端建構一個 `MultiBackendProvider`——測試公用程式專注於單一用戶端路徑；多後端 Hook（`useBackendService` 等）會從你提供的任何 `<MultiBackendProvider>` 讀取。
+對於多後端應用程式，請在您的測試設定中圍繞模擬的多後端用戶端建立 `MultiBackendProvider`——測試公用程式專注於單一用戶端路徑；多後端 Hook
+（`useBackendService` 等）會從您提供的任何 `<MultiBackendProvider>` 讀取。
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -104,7 +126,7 @@ render(
 );
 ```
 
-請參閱[多後端](./multi-backend.md)，了解模擬用戶端必須滿足的正式環境 `MultiBackendProvider` API。
+請參閱[多後端](./multi-backend.md)，了解模擬用戶端必須符合的正式環境 `MultiBackendProvider` API。
 
 ## 測試中的快取控制 {#cache-control-in-tests}
 
@@ -120,7 +142,8 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` 會建立該用戶端；請將 `staleTime` 與 `cacheTime` 等查詢預設值傳遞至 `config.defaults` 下（而非用於設定 `maxEntries`、`maxConcurrent` 與 `maxQueued` 等容量限制的 `config.cache`）。將 `staleTime` 設為 `0` 時，每次掛載都會重新擷取——這對於斷言「擷取了 N 次」而不會受到快取行為意外影響非常有用。
+`createTestClient(config?)` 用於建立用戶端；請將 `staleTime` 與 `cacheTime` 等查詢預設值傳遞在 `config.defaults` 下（而非 `config.cache`，後者用於設定 `maxEntries`、`maxConcurrent` 與 `maxQueued` 等容量限制）。
+當設定 `staleTime: 0` 時，每次掛載都會重新擷取——這對於斷言「已擷取 N 次」而不受快取意外干擾非常實用。
 
 ## 載入與錯誤狀態 {#loading--error-states}
 
@@ -164,9 +187,9 @@ it('shows error on failure', async () => {
 });
 ```
 
-## 變更（Mutation）斷言 {#mutation-assertions}
+## 異動斷言 {#mutation-assertions}
 
-監控（spy）用戶端的 `invoke`，以斷言變更是否以正確的引數觸發——該 Proxy 會呼叫 `invoke(service, method, args)`：
+對用戶端的 `invoke` 進行監視（spy），以斷言異動是否以正確的引數觸發——該 Proxy 會呼叫 `invoke(service, method, args)`：
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -191,11 +214,11 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` 會在變更執行期間公開 `isLoading`（以及 `isSuccess` / `isError` / `data`）。
+`useMutation` 會在異動執行期間公開 `isLoading`（外加 `isSuccess` / `isError` / `data`）。
 
 ## Suspense 與錯誤邊界測試 {#suspense--error-boundary-tests}
 
-Suspense 是 `useQuery` 上的 `suspense: true` 選項——它會讓該 Hook 將進行中的擷取拋出至最近的 `<Suspense>`，並將錯誤向上傳遞至最近的錯誤邊界：
+Suspense 是 `useQuery` 上的 `suspense: true` 選項——它會使 Hook 將進行中的擷取拋出至最近的 `<Suspense>`，並將錯誤向上升級至最近的錯誤邊界：
 
 ```tsx
 it('falls back to error boundary on render error', () => {
@@ -207,7 +230,7 @@ it('falls back to error boundary on render error', () => {
     >
       <ErrorBoundary fallback={() => <div>caught</div>}>
         <Suspense fallback={<div>loading</div>}>
-          {/* SuspenseUserCard calls useQuery([...], { suspense: true }) */}
+          {/* SuspenseUserCard calls useQuery({ queryKey: [...], queryFn, suspense: true }) or users.getUser.useQuery([userId], { suspense: true }) */}
           <SuspenseUserCard userId="1" />
         </Suspense>
       </ErrorBoundary>
@@ -220,7 +243,7 @@ it('falls back to error boundary on render error', () => {
 
 ## 針對真實後端的整合測試 {#integration-tests-against-a-real-backend}
 
-為了獲得更高的信心，可將測試指向正在執行的 Titan 開發伺服器：
+若需要更高的信心度，請將測試指向正在執行的 Titan 開發伺服器：
 
 ```tsx
 import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
@@ -244,7 +267,7 @@ it('full flow', async () => {
 });
 ```
 
-與 omnitron 常駐程式（daemon）的 `test` 堆疊一起執行：
+與 omnitron 常駐程式的 `test` 堆疊一同執行：
 
 ```bash
 omnitron stack start my-project test
@@ -254,7 +277,7 @@ omnitron stack stop my-project test
 
 ## 確定性時鐘 {#deterministic-clock}
 
-對於時間敏感的行為（`refetchInterval`、重試、防彈跳（debounce））：
+針對時間敏感的行為（`refetchInterval`、重試、防抖動）：
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -278,26 +301,27 @@ await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument()
 vi.useRealTimers();
 ```
 
-當啟用 `vi.useFakeTimers()` 時，建議優先使用 `vi.advanceTimersByTimeAsync(ms)`（舊版的 `advanceTimersAndFlush(ms)` 與 `nextTick()` 輔助函式會等待 `setTimeout(..., 0)`，若 `setTimeout` 已被模擬則會卡住；同樣地，`waitForQuery(timeout)` 是固定的計時器延遲而非輪詢輔助函式，因此請使用 Testing Library 的 `waitFor` / `findBy*` 來進行斷言）。
+當 `vi.useFakeTimers()` 啟用時，建議優先使用 `vi.advanceTimersByTimeAsync(ms)`
+（舊版的 `advanceTimersAndFlush(ms)` 與 `nextTick()` 輔助函式會等待 `setTimeout(..., 0)`，若 `setTimeout` 被模擬則會停滯；同樣地，`waitForQuery(timeout)` 是固定計時器延遲而非輪詢輔助函式，因此請使用 Testing Library 的 `waitFor` / `findBy*` 進行斷言）。
 
 ## 最佳實務 {#best-practices}
 
-- **每個測試檔案獨立進行模擬**，不要全域共用。在測試之間共用模擬會導致執行順序相依性。
-- 若你在多個 `it` 區塊之間共用模擬，請在 `beforeEach` 中**重設模擬**（`vi.clearAllMocks()`）。
-- **同時斷言呼叫與 UI**。僅僅呼叫模擬並不足以證明正確性；使用者可見的結果才是關鍵。
-- 在測試中設定 **`staleTime: 0`** 以確保可預測性。
-- **每個行為一個測試**，而非每個方法一個測試。「顯示載入中，然後顯示資料」與「失敗時顯示錯誤」是兩個獨立的測試。
-- 使用**整合測試**驗證關鍵的正常路徑（happy path）；使用搭配模擬的單元測試涵蓋邊界情況。
+- **以測試檔案為單位進行模擬**，而非全域模擬。跨測試共用模擬會導致順序相依性。
+- **重設模擬**：若您在多個 `it` 區塊之間共用模擬，請在 `beforeEach` 中重設模擬（`vi.clearAllMocks()`）。
+- **同時斷言呼叫與 UI**。呼叫了模擬並不算證明；使用者可見的結果才是。
+- 在測試中使用 **`staleTime: 0`** 以確保可預測性。
+- **每個行為一個測試**，而非每個方法一個測試。「顯示載入中，接著顯示資料」與「失敗時顯示錯誤」是兩個測試。
+- 關鍵的正常路徑採用**整合測試**；邊緣案例則採用搭配模擬的單元測試。
 
 ## 反模式 {#anti-patterns}
 
 - **直接模擬 `fetch`。** 這會繞過用戶端邏輯；請改用 `TestNetronProvider`。
-- **在測試之間共用過時的模擬。** 這會導致狀態外洩與難以排查的失敗。
-- **測試實作細節。**「呼叫 `cache.set`」這類測試非常脆弱；「顯示更新後的值」則較為穩健。
-- **在單元測試中使用真實後端。** 速度慢、不穩定且難以植入測試資料——請將真實後端保留給整合測試套件使用。
+- **跨測試共用過時的模擬。** 這會導致狀態外洩與難以理解的失敗。
+- **測試實作細節。** 「呼叫了 `cache.set`」非常脆弱；「顯示更新後的值」才穩健。
+- **在單元測試中使用真實後端。** 速度慢、不穩定且難以植入測試資料——請留待整合測試套件使用。
 
 ## 延伸閱讀 {#see-also}
 
 - [netron-react](./react.md) — 受測的 Hook
 - [多後端](./multi-backend.md) — `MultiBackendProvider`
-- [快取](./caching.md) — 針對測試調整 `staleTime`
+- [快取](./caching.md) — 測試用的 `staleTime` 調校

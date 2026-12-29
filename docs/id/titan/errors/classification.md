@@ -3,10 +3,10 @@ sidebar_position: 4
 id: "id/titan/errors/classification"
 slug: "/id/docs/titan/errors/classification"
 title: "Klasifikasi Error"
-description: "Kategorikan error untuk keputusan telemetri, percobaan ulang, dan peringatan."
+description: "Kategorikan error untuk keputusan telemetri, retry, dan alerting."
 locale: "id"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "b8c8d82a51ce02d2"
+canonicalSha256: "4627a2900d88ee32"
 ---
 
 # Klasifikasi Error {#error-classification}
@@ -15,7 +15,7 @@ Berbagai jenis kegagalan memerlukan respons yang berbeda. 404 bukanlah 500. Time
 
 ## Klasifikasi berbasis `ErrorCode` {#errorcode-driven-classification}
 
-Klasifikasi tercepat menggunakan kode error itu sendiri. Untuk `ErrorCode` yang diketahui:
+Klasifikasi tercepat menggunakan kode error itu sendiri. Untuk `ErrorCode` yang sudah diketahui:
 
 ```typescript
 import {
@@ -39,7 +39,7 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-Helper ini beroperasi hanya pada kode tersebut — tidak memerlukan instans error secara penuh. Berguna di middleware dan telemetri saat Anda hanya memiliki kodenya.
+Helper ini beroperasi hanya pada kodenya saja — tanpa memerlukan instance error yang lengkap (ekspor pendamping mencakup `toHttpStatus` dan `ERROR_METADATA`). Berguna di middleware dan telemetri saat Anda hanya memiliki kodenya. Perhatikan bahwa `isRetryableError(code)` mengembalikan `true` untuk `408`, `429`, `500`, `502`, `503`, `504`, `507`, dan `511` — termasuk `500 INTERNAL_SERVER_ERROR`.
 
 ## Enum `ErrorCategory` {#errorcategory-enum}
 
@@ -55,11 +55,11 @@ ErrorCategory.SUCCESS      // 2xx
 ErrorCategory.CUSTOM       // 600+
 ```
 
-Pemetaan dari `ErrorCode` ke `ErrorCategory` merupakan tanggung jawab implementasi (`getErrorCategory(code)`); enum tersebut adalah kosakatanya.
+Pemetaan dari `ErrorCode` ke `ErrorCategory` adalah tanggung jawab implementasi (`getErrorCategory(code)`); enum tersebut adalah kosakatanya.
 
-## `isOperationalError(error)` — untuk keputusan percobaan ulang {#isoperationalerrorerror--for-retry-decisions}
+## `isOperationalError(error)` — untuk keputusan retry {#isoperationalerrorerror--for-retry-decisions}
 
-Error operasional adalah error yang disebabkan oleh sistem eksternal (jaringan, disk, basis data, API pihak ketiga) — berbeda dari bug pemrograman. Error ini biasanya dapat dicoba ulang.
+Error operasional adalah error yang disebabkan oleh sistem eksternal (jaringan, disk, database, API pihak ketiga) — berbeda dari bug pemrograman. Error ini biasanya dapat di-retry.
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -71,20 +71,20 @@ if (isOperationalError(e)) {
 }
 ```
 
-Pengklasifikasi mengenali:
+Pengklasifikasi memeriksa `code` / `errno` (serta `cause` secara rekursif) terhadap dua set yang diekspor:
 
-- Kode `SQLSTATE` Postgres dalam set operasional (kegagalan koneksi, timeout, serialisasi, dll.).
-- Kode error jaringan (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`, `ENETUNREACH`, …).
-- Error framework spesifik dengan petunjuk percobaan ulang.
+- `OPERATIONAL_PG_SQLSTATES` — kode `SQLSTATE` Postgres dalam set operasional (kegagalan koneksi, timeout, serialisasi, dll.).
+- `OPERATIONAL_NET_CODES` — kode error jaringan (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`, `ENETUNREACH`, …).
 
-Anda dapat memperluas set operasional dengan `createOperationalErrorRecorder` — lihat kode sumbernya di `utils/error-classification.ts`.
+Untuk mendeteksi badai error operasional yang berkepanjangan, gunakan `createOperationalErrorRecorder({ windowMs?, maxErrors? })` (dari `@omnitron-dev/titan/utils`), yang mengembalikan penghitung sliding-window `() => boolean` (default `25` error per `60_000` ms) — ini melacak eskalasi badai alih-alih memperluas set kode operasional.
 
 ## Menggabungkan semuanya {#putting-it-together}
 
-Pola percobaan ulang / telemetri yang umum:
+Pola retry / telemetri yang umum:
 
 ```typescript
-import { isOperationalError } from '@omnitron-dev/titan/utils';
+import { delay } from '@omnitron-dev/common';
+import { computeBackoff, isOperationalError } from '@omnitron-dev/titan/utils';
 import { TitanError, isRetryableError } from '@omnitron-dev/titan/errors';
 
 async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
@@ -98,35 +98,37 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
         isOperationalError(e) ||
         (e instanceof TitanError && isRetryableError(e.code));
       if (!retryable) throw e;
-      await sleep(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
+      await delay(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
     }
   }
   throw lastError;
 }
 ```
 
-Untuk ketahanan siap pakai, gunakan `retry()` dan `CircuitBreaker` dari `@omnitron-dev/titan/utils/resilience.ts` — lihat [Ketahanan](../resilience/overview.md).
+Untuk ketahanan siap pakai, gunakan `retry()` dan `CircuitBreaker` dari `@omnitron-dev/titan/utils` — lihat [Ketahanan](../resilience/overview.md).
 
-## Pemartisian telemetri {#telemetry-partitioning}
+## Partisi telemetri {#telemetry-partitioning}
 
 ```typescript
 catch (e) {
   const code =
     e instanceof TitanError ? e.code : ErrorCode.INTERNAL_ERROR;
-  metrics.counter('rpc.errors', {
-    code:    String(code),
+  metrics.recordTyped('counter', 'rpc_errors_total', {
+    app:      'my-api',
+    code:     String(code),
     category: getErrorCategory(code),
-  }).inc();
+  }, 1);
   throw e;
 }
 ```
 
-Sekarang dasbor Anda dapat menampilkan "client errors" secara terpisah dari "server errors" — yang pertama biasanya merupakan bug klien; yang kedua biasanya menunjukkan adanya masalah di sisi Anda.
+Sekarang dasbor Anda dapat menampilkan "client errors" secara terpisah dari "server errors" — yang pertama biasanya merupakan bug klien; yang kedua biasanya mengindikasikan adanya masalah di sisi Anda.
 
-## Kebijakan peringatan {#alerting-policy}
+## Kebijakan alerting {#alerting-policy}
 
 ```typescript
-app.on(ApplicationEvent.Error, ({ error }) => {
+app.on(ApplicationEvent.Error, (data) => {
+  const error = data instanceof Error ? data : (data as { error?: Error }).error;
   const code = error instanceof TitanError ? error.code : ErrorCode.INTERNAL_ERROR;
 
   if (isServerError(code) || isRetryableError(code)) {
@@ -140,8 +142,8 @@ app.on(ApplicationEvent.Error, ({ error }) => {
 
 ## Anti-pola {#anti-patterns}
 
-- **Mencoba ulang berdasarkan `instanceof Error`.** Menangkap semuanya, termasuk bug pemrograman (yang akan gagal lagi) dan error validasi (yang tidak akan berubah). Klasifikasikan terlebih dahulu sebelum mencoba ulang.
-- **Pencocokan string pada pesan error.** Rapuh. Jika pesan berubah (i18n, peningkatan pustaka), klasifikasi akan rusak secara diam-diam. Gunakan kode.
-- **Memperlakukan semua 5xx sebagai sementara (transient).** 500 biasanya merupakan bug, bukan kegagalan sementara. Bersikaplah spesifik tentang kode mana yang layak dicoba ulang (`isRetryableError(code)` adalah bawaan yang aman).
+- **Melakukan retry berdasarkan `instanceof Error`.** Menangkap semuanya, termasuk bug pemrograman (yang akan gagal lagi) dan error validasi (yang tidak akan berubah). Klasifikasikan sebelum melakukan retry.
+- **Mencocokkan string pesan error.** Rapuh. Jika pesannya berubah (i18n, pembaruan pustaka), klasifikasi akan rusak secara diam-diam. Gunakan kode.
+- **Melakukan retry `500 INTERNAL_ERROR` secara membabi buta.** Karena `isRetryableError(500)` mengembalikan `true` (set yang dapat di-retry adalah `408, 429, 500, 502, 503, 504, 507, 511`), kecualikan `ErrorCode.INTERNAL_ERROR` secara eksplisit dalam predikat Anda saat melakukan retry panggilan non-idempoten atau saat status 500 mengindikasikan bug aplikasi alih-alih gangguan infrastruktur sementara.
 
-→ Kembali ke [Ringkasan Error](./overview.md).
+→ Kembali ke [Ikhtisar Error](./overview.md).

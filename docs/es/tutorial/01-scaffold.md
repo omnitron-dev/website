@@ -3,20 +3,19 @@ sidebar_position: 2
 id: "es/tutorial/scaffold"
 slug: "/es/docs/tutorial/scaffold"
 title: "1. Estructura inicial"
-description: "Carpeta vacía → monorepo funcional → aplicación Titan «hola mundo»."
+description: "Carpeta vacía → monorrepositorio funcional → aplicación «hola mundo» de Titan."
 locale: "es"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
 # Paso 1 — Estructura inicial {#step-1-scaffold}
 
-[Comprueba el acceso a paquetes](../getting-started/package-registry.md#access) antes de empezar. Incluye la [asignación del registro](../getting-started/package-registry.md#pnpm) en el archivo del espacio de trabajo que crearás a continuación.
+[Comprueba el acceso a los paquetes](../getting-started/package-registry.md#access) antes de empezar. Incluye el [mapeo del registro](../getting-started/package-registry.md#pnpm) en el archivo del espacio de trabajo que crearás más abajo.
 
-Al final de este paso: una carpeta vacía se convierte en un espacio de
-trabajo de pnpm con una aplicación Titan que dice hola.
+Al finalizar este paso: una carpeta vacía se convierte en un espacio de trabajo pnpm con una aplicación Titan que dice hola.
 
-## Crear el monorepo {#create-the-monorepo}
+## Crear el monorrepositorio {#create-the-monorepo}
 
 ```bash
 mkdir my-platform && cd my-platform
@@ -26,13 +25,13 @@ echo "dist/" >> .gitignore
 echo ".env" >> .gitignore
 ```
 
-Inicializa el espacio de trabajo de pnpm:
+Inicializa el espacio de trabajo pnpm:
 
 ```bash
 pnpm init
 ```
 
-Edita el `package.json` generado:
+Edita el archivo `package.json` generado:
 
 ```json
 {
@@ -49,6 +48,8 @@ Edita el `package.json` generado:
 }
 ```
 
+(`>=22.18.0` cumple con las versiones mínimas del motor de Node.js en Titan `>=22`, `netron-react` / `@omnitron-dev/testing` `>=22.12.0` y `@omnitron-dev/omnitron` `>=22.14.0`; consulta [Requisitos previos de instalación](../getting-started/installation.md#prerequisites).)
+
 Crea `pnpm-workspace.yaml`:
 
 ```yaml
@@ -60,7 +61,7 @@ registries:
     scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]
 ```
 
-Crea un `tsconfig.json` raíz:
+Crea un archivo `tsconfig.json` en la raíz:
 
 ```json
 {
@@ -83,7 +84,7 @@ Crea un `tsconfig.json` raíz:
 }
 ```
 
-Las opciones de decoradores son obligatorias para Titan.
+Los indicadores de decoradores son obligatorios para Titan.
 
 ## Crear la primera aplicación {#create-the-first-app}
 
@@ -128,7 +129,7 @@ cd apps/api
 }
 ```
 
-## La primera aplicación Titan {#the-first-titan-app}
+## La primera aplicación de Titan {#the-first-titan-app}
 
 `apps/api/src/main.ts`:
 
@@ -178,9 +179,7 @@ Deberías ver:
 api ready on http://127.0.0.1:3001
 ```
 
-El comando de desarrollo compila los decoradores junto con sus metadatos
-antes de iniciar Node. En una segunda terminal, ejecuta `pnpm -F api exec tsc6 --watch`
-para recompilar los cambios; Node se reinicia cuando cambia el JavaScript emitido.
+El comando de desarrollo compila los decoradores con sus metadatos antes de iniciar Node. En una segunda terminal, ejecuta `pnpm -F api exec tsc6 --watch` para recompilar los cambios; Node se reinicia cuando cambia el JavaScript emitido.
 
 ## Verificar {#verify}
 
@@ -206,29 +205,27 @@ Salida:
 Hello, World!
 ```
 
-La firma del servicio se mantuvo de extremo a extremo: `hello(name:
-string): Promise<string>` en el servidor puede invocarse desde cualquier
-lugar que pueda alcanzar `:3001`.
+La firma del servicio se propagó de extremo a extremo: el método `hello(name: string): Promise<string>` del servidor puede invocarse desde cualquier lugar que tenga acceso a `:3001`.
 
-## Qué acaba de ocurrir {#what-just-happened}
+## Qué acaba de suceder {#what-just-happened}
 
 La secuencia de inicio tiene cuatro responsabilidades explícitas:
 
-| Tu línea | Qué desencadenó |
-| -------- | ----------------- |
+| Tu línea | Lo que desencadenó |
+| --------- | ----------------- |
 | `@Service('greetings@1.0.0')` | Registró la clase como un servicio RPC de Netron identificado por `greetings@1.0.0` |
-| `@Public()` | Expuso el método en la red (por defecto: se permite acceso anónimo) |
-| `@Module({providers: [...]})` | Registró la clase en el contenedor de inyección de dependencias (DI) |
-| `Application.create` → registrar transportes → `app.start()` | Crea el grafo de módulos, luego inicia los hooks de ciclo de vida y abre el listener registrado |
+| `@Public()` | Expuso el método en la red (por defecto: permite acceso anónimo) |
+| `@Module({providers: [...]})` | Registró la clase en el contenedor de DI |
+| `Application.create` → registrar transportes → `app.start()` | Crea el grafo de módulos, luego inicia los hooks del ciclo de vida y abre el listener registrado |
 
 La configuración proporciona:
 - RPC con una identidad de servicio explícita
-- Peticiones HTTP con payloads JSON, como en [las llamadas registradas](../getting-started/quickstart.md#inside-the-call)
-- ✓ Contenedor DI
+- Solicitudes HTTP con cargas JSON, como en [las llamadas registradas](../getting-started/quickstart.md#inside-the-call)
+- ✓ Contenedor de DI
 - ✓ Gestión del ciclo de vida
-- ✓ Cableado de apagado elegante
+- ✓ Conexión de apagado elegante (*graceful shutdown*)
 
-## Confirmar cambios {#commit}
+## Hacer commit {#commit}
 
 ```bash
 git add .
@@ -238,8 +235,8 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 ## Solución de problemas {#troubleshooting}
 
 | Síntoma | Solución |
-| ------- | -------- |
-| `Cannot use import statement outside a module` | Asegúrate de incluir `"type": "module"` en `apps/api/package.json` |
+| ------- | --- |
+| `Cannot use import statement outside a module` | Asegúrate de que `"type": "module"` esté en `apps/api/package.json` |
 | `Decorators are not valid here` | Comprueba `experimentalDecorators` + `emitDecoratorMetadata` en `tsconfig.json` |
-| `EADDRINUSE :::3001` | Otro proceso está usando el puerto 3001; elige un puerto libre en el servidor y en el cliente |
-| Errores de TypeScript en `@Service` | Ejecuta `pnpm install` de nuevo; asegúrate de que `@omnitron-dev/titan` se resolvió correctamente |
+| `EADDRINUSE :::3001` | Hay otro proceso usando el puerto 3001; elige un puerto libre en el servidor y en el cliente |
+| Errores de TypeScript en `@Service` | Vuelve a ejecutar `pnpm install`; asegúrate de que `@omnitron-dev/titan` se haya resuelto |

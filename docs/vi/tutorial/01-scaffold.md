@@ -2,18 +2,19 @@
 sidebar_position: 2
 id: "vi/tutorial/scaffold"
 slug: "/vi/docs/tutorial/scaffold"
-title: "1. Khởi tạo cấu trúc dự án"
-description: "Từ thư mục trống → monorepo hoạt động → ứng dụng Titan \"hello world\"."
+title: "1. Khởi tạo khung dự án"
+description: "Thư mục trống → monorepo hoàn chỉnh → ứng dụng Titan \"hello world\"."
 locale: "vi"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
-# Bước 1 — Khởi tạo cấu trúc dự án {#step-1-scaffold}
+# Bước 1 — Khởi tạo khung dự án {#step-1-scaffold}
 
-[Kiểm tra quyền truy cập gói](../getting-started/package-registry.md#access) trước khi bắt đầu. Đưa [ánh xạ registry](../getting-started/package-registry.md#pnpm) vào tệp cấu hình workspace mà bạn sẽ tạo dưới đây.
+[Kiểm tra quyền truy cập gói](../getting-started/package-registry.md#access) trước khi bắt đầu. Đưa [cấu hình ánh xạ registry](../getting-started/package-registry.md#pnpm) vào tệp workspace bạn tạo bên dưới.
 
-Sau khi hoàn thành bước này: một thư mục trống sẽ trở thành một pnpm workspace với một ứng dụng Titan biết nói lời chào.
+Kết thúc bước này: một thư mục trống sẽ trở thành một pnpm
+workspace với một ứng dụng Titan có thể phản hồi lời chào.
 
 ## Tạo monorepo {#create-the-monorepo}
 
@@ -31,7 +32,7 @@ Khởi tạo pnpm workspace:
 pnpm init
 ```
 
-Chỉnh sửa tệp `package.json` vừa được tạo:
+Chỉnh sửa tệp `package.json` vừa tạo:
 
 ```json
 {
@@ -47,6 +48,10 @@ Chỉnh sửa tệp `package.json` vừa được tạo:
   "engines": { "node": ">=22.18.0" }
 }
 ```
+
+(`>=22.18.0` đáp ứng yêu cầu phiên bản Node.js tối thiểu trên Titan `>=22`,
+`netron-react` / `@omnitron-dev/testing` `>=22.12.0` và `@omnitron-dev/omnitron`
+`>=22.14.0`; xem [Điều kiện cài đặt tiên quyết](../getting-started/installation.md#prerequisites).)
 
 Tạo tệp `pnpm-workspace.yaml`:
 
@@ -177,11 +182,13 @@ Bạn sẽ thấy kết quả:
 api ready on http://127.0.0.1:3001
 ```
 
-Lệnh phát triển sẽ biên dịch các decorator cùng metadata của chúng trước khi khởi động Node. Ở một cửa sổ terminal thứ hai, hãy chạy `pnpm -F api exec tsc6 --watch` để biên dịch lại khi chỉnh sửa mã nguồn; Node sẽ tự động khởi động lại khi tệp JavaScript đầu ra thay đổi.
+Lệnh phát triển sẽ biên dịch các decorator cùng siêu dữ liệu (metadata) của chúng trước khi
+khởi động Node. Ở một terminal thứ hai, chạy `pnpm -F api exec tsc6 --watch`
+để biên dịch lại các chỉnh sửa; Node sẽ tự khởi động lại khi mã JavaScript đầu ra thay đổi.
 
 ## Kiểm chứng {#verify}
 
-Trong một cửa sổ terminal khác, từ thư mục gốc của workspace:
+Ở một terminal khác, từ thư mục gốc của workspace:
 
 ```bash
 pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.43
@@ -203,27 +210,29 @@ Kết quả đầu ra:
 Hello, World!
 ```
 
-Chữ ký của dịch vụ đã được thông suốt: hàm phía server `hello(name: string): Promise<string>` có thể được gọi từ bất kỳ đâu miễn là kết nối được tới `:3001`.
+Chữ ký dịch vụ (service signature) đã thông suốt: phương thức `hello(name:
+string): Promise<string>` trên máy chủ có thể được gọi từ bất kỳ đâu có thể
+kết nối tới cổng `:3001`.
 
 ## Điều gì vừa diễn ra {#what-just-happened}
 
 Trình tự khởi động bao gồm bốn trách nhiệm rõ ràng:
 
-| Dòng lệnh của bạn | Cơ chế được kích hoạt |
-| ----------------- | --------------------- |
-| `@Service('greetings@1.0.0')` | Đăng ký lớp này làm một dịch vụ Netron RPC được định danh bởi `greetings@1.0.0` |
-| `@Public()` | Công khai phương thức trên đường truyền (mặc định: cho phép ẩn danh) |
+| Dòng mã của bạn | Điều được kích hoạt |
+| --------------- | ------------------- |
+| `@Service('greetings@1.0.0')` | Đăng ký lớp này như một dịch vụ Netron RPC được định danh bằng `greetings@1.0.0` |
+| `@Public()` | Mở phương thức ra ngoài mạng (mặc định: cho phép truy cập ẩn danh) |
 | `@Module({providers: [...]})` | Đăng ký lớp với DI container |
 | `Application.create` → đăng ký các transport → `app.start()` | Tạo đồ thị module, sau đó khởi chạy các lifecycle hook và mở listener đã đăng ký |
 
-Cấu hình này cung cấp sẵn:
+Cấu hình này cung cấp:
 - RPC với định danh dịch vụ rõ ràng
-- Các yêu cầu HTTP kèm payload JSON, giống như trong [các lời gọi đã được ghi lại](../getting-started/quickstart.md#inside-the-call)
+- Các yêu cầu HTTP với payload JSON, tương tự như trong [các lời gọi đã ghi lại](../getting-started/quickstart.md#inside-the-call)
 - ✓ DI container
-- ✓ Quản lý vòng đời ứng dụng (lifecycle)
-- ✓ Cơ chế tắt ứng dụng an toàn (graceful shutdown)
+- ✓ Quản lý vòng đời (lifecycle management)
+- ✓ Tích hợp tắt ứng dụng an toàn (graceful shutdown)
 
-## Commit {#commit}
+## Lưu thay đổi (Commit) {#commit}
 
 ```bash
 git add .
@@ -236,5 +245,5 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 | ----------- | -------------- |
 | `Cannot use import statement outside a module` | Đảm bảo có `"type": "module"` trong `apps/api/package.json` |
 | `Decorators are not valid here` | Kiểm tra `experimentalDecorators` + `emitDecoratorMetadata` trong `tsconfig.json` |
-| `EADDRINUSE :::3001` | Một tiến trình khác đang dùng cổng 3001; hãy chọn một cổng trống trên cả server và client |
-| Lỗi TypeScript ở `@Service` | Chạy lại `pnpm install`; đảm bảo `@omnitron-dev/titan` đã được phân giải |
+| `EADDRINUSE :::3001` | Có một tiến trình khác đang dùng cổng 3001; chọn cổng khác đang trống cho cả máy chủ và client |
+| Lỗi TypeScript ở `@Service` | Chạy lại `pnpm install`; đảm bảo `@omnitron-dev/titan` đã được phân giải (resolved) |

@@ -1,40 +1,32 @@
 ---
 id: "id/titan/modules/telemetry-relay"
 slug: "/id/docs/titan/modules/telemetry-relay"
-title: "Relay Telemetri Titan"
-description: "Melakukan buffering telemetri dan meneruskannya ke aggregator yang dikonfigurasi, dengan pemulihan dari pengiriman yang terputus."
+title: "Relai Telemetri Titan"
+description: "Menyangga telemetri dan meneruskannya ke aggregator yang telah dikonfigurasi, dilengkapi pemulihan dari pengiriman yang terputus."
 locale: "id"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "353c4416d9ede7d8"
+canonicalSha256: "1d36f8be7024bb1f"
 ---
 
-# titan-telemetry-relay {#titan-telemetry-relay}
+# Relai Telemetri Titan {#titan-telemetry-relay}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-telemetry-relay</span>
 
-Pipeline telemetri store-and-forward untuk aplikasi Titan terdistribusi. Producer melakukan buffering telemetri secara lokal, menyimpannya secara persisten ke **WAL** (write-ahead log) di disk demi ketahanan terhadap crash, dan mengirimkannya ke aggregator jarak jauh melalui transport yang disediakan oleh aplikasi. Batch yang belum dikonfirmasi di dalam WAL akan diputar ulang saat pemulihan. Omnitron menggunakan SQLite outbox dan tanda terima basis data miliknya sendiri untuk replikasi fleet. [Ikuti perjalanan pengukuran dari node hingga controller.](../../omnitron/observability.md)
+Pipeline telemetri store-and-forward untuk aplikasi Titan terdistribusi. Producer menyangga telemetri secara lokal, menyimpannya ke **WAL** (write-ahead log) di disk demi keamanan saat terjadi crash, dan mengirimkannya ke aggregator jarak jauh melalui transport yang disediakan aplikasi. Batch yang belum terkonfirmasi di dalam WAL akan diputar ulang saat pemulihan. Omnitron menggunakan outbox SQLite dan tanda terima basis data miliknya sendiri untuk replikasi fleet. [Ikuti perjalanan pengukuran dari node ke controller.](../../omnitron/observability.md)
 
 ```bash
 pnpm add @omnitron-dev/titan-telemetry-relay
 ```
 
-> **Bukan modul Titan.** Tidak seperti kebanyakan paket ekosistem lainnya, paket ini
-> tidak mengekspos `forRoot` / `forRootAsync`. Anda membuat instance
-> `TelemetryRelayService` secara langsung karena peran relay
-> (`producer` / `aggregator` / `both`) merupakan urusan deployment, bukan
-> toggle konfigurasi di level aplikasi.
+> **Bukan modul Titan.** Tidak seperti kebanyakan paket ekosistem, paket ini tidak mengekspos `forRoot` / `forRootAsync`. Anda menginstansiasi `TelemetryRelayService` secara langsung karena peran relai (`producer` / `aggregator` / `both`) merupakan urusan deployment, bukan toggle konfigurasi tingkat aplikasi.
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-- **Layanan yang memancarkan telemetri tetapi sebaiknya tidak mengirimkannya secara langsung.**
-  Pod producer melakukan buffering secara lokal; pod aggregator menanggung beban
-  pengiriman ke penyimpanan jangka panjang.
-- **Gangguan kolektor.** Producer dengan penyimpanan WAL persisten dapat mencoba ulang batch yang tertahan setelah restart.
-- **Pola sidecar.** Producer di dalam pod aplikasi Anda; aggregator di dalam
-  sidecar; keduanya meneruskan ke sink kanonis.
-- **Deployment edge / tahan offline.** Node cabang / IoT yang
-  mungkin terputus selama berjam-jam melakukan buffering ke disk dan mengurasnya saat
-  konektivitas kembali tersedia.
+- **Layanan yang memancarkan telemetri tetapi tidak seharusnya mengirimkannya secara langsung.**
+  Pod producer menyangga secara lokal; pod aggregator menanggung beban pengiriman ke penyimpanan jangka panjang.
+- **Gangguan pada collector.** Producer dengan penyimpanan WAL persisten dapat mencoba ulang batch yang tertahan setelah restart.
+- **Pola sidecar.** Producer berada di pod aplikasi Anda; aggregator berada di sidecar; keduanya meneruskan ke sink kanonis.
+- **Deployment edge / tahan offline.** Node cabang / IoT yang mungkin terputus selama berjam-jam menyangga ke disk dan menguras antrean saat konektivitas kembali.
 
 ## Tiga peran {#three-roles}
 
@@ -52,11 +44,11 @@ flowchart LR
   end
 ```
 
-| Peran        | Menerima                                                         | Meneruskan ke                                |
-| ------------ | ---------------------------------------------------------------- | -------------------------------------------- |
-| `producer`   | Aplikasi lokal via `record` / `emitLog` / `emitMetric` / `emitHealth` | Aggregator (via transport)             |
-| `aggregator` | Handler transport terautentikasi yang memanggil `receive(nodeId, entries)` | Sink persisten (via `TelemetryAggregator`) |
-| `both`       | Aplikasi lokal + producer jarak jauh                             | Sink persisten secara langsung               |
+| Peran        | Menerima                                              | Meneruskan ke                        |
+| ------------ | ----------------------------------------------------- | ------------------------------------ |
+| `producer`   | Aplikasi lokal melalui `record` / `emitLog` / `emitMetric` / `emitHealth` | Aggregator (melalui transport) |
+| `aggregator` | Handler transport terautentikasi yang memanggil `receive(nodeId, entries)` | Sink persisten (melalui `TelemetryAggregator`) |
+| `both`       | Aplikasi lokal + producer jarak jauh                  | Sink persisten secara langsung       |
 
 ## Panduan cepat — producer {#quickstart--producer}
 
@@ -108,41 +100,37 @@ await relay.start();
 relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
 ```
 
-Ketika `role: 'both'` dan tanpa `transport`, `forwardEntries` memanggil
-`ingest` milik aggregator lokal secara langsung tanpa melewati
-jaringan — berguna untuk daemon leader node tunggal.
+Saat `role: 'both'` dan tanpa `transport`, `forwardEntries` memanggil `ingest` milik aggregator lokal secara langsung tanpa melalui jaringan — berguna untuk daemon leader node tunggal.
 
 ## Opsi konstruktor — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
 
-| Opsi         | Tipe                                                  | Default                                    |
-| ------------ | ----------------------------------------------------- | ------------------------------------------ |
-| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`            |
-| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                                   |
-| `buffer`     | `TelemetryBufferConfig` (lihat di bawah)              | default di bawah                           |
+| Opsi         | Tipe                                                  | Default                                |
+| ------------ | ----------------------------------------------------- | -------------------------------------- |
+| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`        |
+| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                               |
+| `buffer`     | `TelemetryBufferConfig` (lihat di bawah)              | default di bawah                       |
 | `wal`        | `TelemetryWalConfig \| false`                         | default di bawah; `false` untuk menonaktifkan |
-| `transport`  | `TelemetryTransport`                                  | tidak ada (diatur via `setTransport`)      |
+| `transport`  | `TelemetryTransport`                                  | tidak ada (diatur melalui `setTransport`) |
 
-> **`wal: false`** menonaktifkan persistensi WAL sepenuhnya. Juga dinonaktifkan
-> secara otomatis ketika `role: 'aggregator'` (aggregator tidak memiliki
-> transport keluar, sehingga tidak ada yang perlu dicoba ulang).
+> **`wal: false`** menonaktifkan persistensi WAL sepenuhnya. Juga dinonaktifkan otomatis saat `role: 'aggregator'` (aggregator tidak memiliki transport keluar, sehingga tidak ada yang perlu dicoba ulang).
 
 ### `TelemetryBufferConfig` {#telemetrybufferconfig}
 
-| Bidang            | Tipe           | Default  |
-| ----------------- | -------------- | -------- |
-| `maxBufferSize`   | `number`       | `1_000`  |
-| `flushIntervalMs` | `number` (ms)  | `10_000` |
-| `maxBatchSize`    | `number`       | `500`    |
+| Bidang            | Tipe    | Default  |
+| ----------------- | ------- | -------- |
+| `maxBufferSize`   | `number`| `1_000`  |
+| `flushIntervalMs` | `number` (md) | `10_000` |
+| `maxBatchSize`    | `number`| `500`    |
 
 ### `TelemetryWalConfig` {#telemetrywalconfig}
 
-| Bidang         | Tipe     | Default                                        |
-| -------------- | -------- | ---------------------------------------------- |
-| `directory`    | `string` | `~/.omnitron/wal/`                             |
-| `maxSizeBytes` | `number` | `50 * 1024 * 1024` (50 MB per segmen)          |
-| `maxSegments`  | `number` | `10` (maks ~500 MB total)                      |
+| Bidang          | Tipe    | Default                                        |
+| --------------- | ------- | ---------------------------------------------- |
+| `directory`     | `string`| `~/.omnitron/wal/`                             |
+| `maxSizeBytes`  | `number`| `50 * 1024 * 1024` (50 MB per segmen)          |
+| `maxSegments`   | `number`| `10` (maks ~500 MB total)                      |
 
-Gunakan direktori persisten yang terpisah untuk setiap producer. Rotasi membatasi jumlah segmen. Satu batch yang telah di-encode dapat melebihi ukuran segmen target.
+Gunakan direktori persisten terpisah untuk setiap producer. Rotasi membatasi jumlah segmen. Satu batch yang telah dikodekan dapat melebihi ukuran segmen target.
 
 ## `TelemetryEntry` — unit universal {#telemetryentry--the-universal-unit}
 
@@ -158,8 +146,7 @@ interface TelemetryEntry {
 }
 ```
 
-Lima tipe entri dirutekan di aggregator. Relay itu sendiri tidak
-mempermasalahkannya — ia hanya melakukan buffering, menyimpan secara persisten, dan mengirim.
+Lima tipe entri dirutekan di aggregator. Relai itu sendiri tidak peduli — ia hanya menyangga, menyimpan secara persisten, dan mengirimkannya.
 
 ## Emitter praktis {#convenience-emitters}
 
@@ -169,8 +156,7 @@ mempermasalahkannya — ia hanya melakukan buffering, menyimpan secara persisten
 | `emitMetric(name, value, labels?, app?)`                   | `type: 'metric'`, `data: { name, value }`                       |
 | `emitHealth(app, status, details?)`                        | `type: 'health'`, `data: { status, ...details }`                |
 
-Untuk tipe `event` / `alert` atau payload kustom, panggil `record({...})`
-secara langsung:
+Untuk tipe `event` / `alert` atau payload kustom, panggil `record({...})` secara langsung (mengembalikan `boolean` — `false` jika relai telah dibuang — dan secara otomatis menetapkan UUID `id` jika dihilangkan):
 
 ```typescript
 relay.record({
@@ -192,9 +178,9 @@ interface TelemetryTransport {
 }
 ```
 
-Implementasikan `connect` dan `disconnect` untuk transport Anda. Ikatkan identitas sumber ke koneksi yang terautentikasi sebelum meneruskan batch ke `receive`. Kembalikan jumlah yang berhasil di-commit dari sink. Respons kosong, pecahan, atau jumlah di luar rentang batch merupakan konfirmasi (acknowledgement) yang tidak valid. Jumlah parsial membuat seluruh snapshot yang tersimpan tetap memenuhi syarat untuk pemutaran ulang. Jika respons hilang setelah commit, rekaman sebelumnya dapat tiba kembali.
+Implementasikan `connect` dan `disconnect` untuk transport Anda. Ikat identitas sumber ke koneksi terautentikasi sebelum meneruskan batch ke `receive`. `receive(nodeId, entries)` memastikan bahwa `nodeId` tidak kosong dan `nodeId` setiap entri cocok dengannya, atau melempar `'Telemetry source identity mismatch'` jika tidak cocok. Kembalikan jumlah yang telah di-commit dari sink. Respons kosong, pecahan, atau jumlah di luar rentang batch merupakan acknowledgment yang tidak valid. Jumlah parsial membuat seluruh snapshot yang tertahan tetap memenuhi syarat untuk diputar ulang. Jika respons hilang setelah commit, catatan sebelumnya dapat tiba kembali.
 
-Gunakan `entry.id` yang dibatasi ke producer terautentikasi untuk idempotensi. Rekaman baru menerima ID saat masuk (admission). Rekaman dari WAL yang dibuat oleh rilis lama mungkin tidak memilikinya. Penerima memutuskan cara menangani risiko duplikasinya. Jika Anda memerlukan bukti per-entri yang tahan lama atau rekonsiliasi historis di seluruh node Omnitron, gunakan layanan replikasi fleet.
+Gunakan `entry.id` yang dibatasi pada producer terautentikasi untuk idempotensi. Catatan baru menerima ID saat masuk. Catatan dari WAL yang dibuat oleh rilis yang lebih lama mungkin tidak memilikinya. Penerima memutuskan cara menangani risiko duplikatnya. Jika Anda memerlukan bukti per-entri yang tahan lama atau rekonsiliasi historis di seluruh node Omnitron, gunakan layanan replikasi fleet.
 
 ## Kontrak aggregator {#aggregator-contract}
 
@@ -216,19 +202,17 @@ interface TelemetryQueryFilter {
 }
 ```
 
-Aggregator bertanggung jawab atas persistensi — tulis ke Postgres, ClickHouse,
-S3, kolektor OTLP, atau backend apa pun yang sesuai. `ingest` mengembalikan
-jumlah entri yang berhasil disimpan secara persisten (digunakan untuk pencatatan ack).
+Aggregator bertanggung jawab atas persistensi — menulis ke Postgres, ClickHouse, S3, collector OTLP, atau backend apa pun yang sesuai. `ingest` mengembalikan jumlah entri yang berhasil disimpan secara persisten (digunakan untuk pencatatan ack).
 
 ## Pengiriman dan pemulihan {#delivery-and-recovery}
 
-1. `record` menempatkan entri ke dalam memori. Crash proses sebelum flush berikutnya dapat menghilangkannya. Pantau `buffer.totalDropped` untuk mendeteksi tekanan memori.
-2. Dengan WAL, producer menambahkan batch dan menyinkronkannya ke disk sebelum mengirim. Pemutaran ulang dan pengiriman normal berjalan secara berurutan. Entri yang baru tiba tidak dapat dihapus oleh pengiriman sebelumnya.
-3. Pengirim membaca entri yang tersimpan dalam batch berukuran paling banyak `maxBatchSize`. Ia menghapus snapshot setelah sink mengonfirmasi setiap batch secara penuh. Gunakan transaksi dan ID yang tahan lama di sink agar pemutaran ulang setelah konfirmasi yang hilang tetap aman.
-4. Respons yang tidak lengkap atau kegagalan transport membiarkan snapshot tetap tersedia untuk percobaan ulang. Gunakan `stats().lastError` untuk mengetahui alasannya. `start()` dapat memutar ulang backlog yang tersimpan sebelum event baru tiba. `setTransport` dapat memicu pemulihan saat relay sedang berjalan.
-5. Retensi WAL berotasi per segmen. Gangguan yang lama dapat melebihi kapasitas. Sediakan ruang persisten untuk interval offline yang diperkirakan dan pasang peringatan pada penggunaan disk, `stats().wal?.evictedSegments`, `evictedBytes`, entri yang dibuang di memori, serta kegagalan pengiriman. Penghitung eviksi mencakup masa hidup proses saat ini.
+1. `record` menempatkan entri di memori. Crash proses sebelum flush berikutnya dapat menyebabkannya hilang. Pantau `buffer.totalDropped` untuk tekanan memori.
+2. Dengan WAL, producer menambahkan batch dan menyinkronkannya ke disk sebelum mengirim. Pemutaran ulang dan pengiriman normal berjalan secara berurutan. Entri baru yang masuk tidak dapat dihapus oleh pengiriman sebelumnya.
+3. Pengirim membaca entri yang tertahan dalam batch paling banyak `maxBatchSize`. Ia menghapus snapshot setelah sink mengonfirmasi setiap batch secara penuh. Gunakan transaksi dan ID yang tahan lama di sink agar pemutaran ulang setelah acknowledgment yang hilang tetap aman.
+4. Respons tidak lengkap atau kegagalan transport membuat snapshot tetap tersedia untuk dicoba ulang pada timer coba ulang WAL 30 detik (`30_000` ms). Gunakan `stats().lastError` untuk mengetahui alasannya. `start()` dapat memutar ulang backlog yang tersimpan sebelum peristiwa baru tiba. `setTransport` dapat memicu pemulihan saat relai sedang berjalan.
+5. Retensi WAL berotasi berdasarkan segmen. Gangguan yang lama dapat melebihi kapasitas. Sediakan ruang persisten untuk interval offline yang diperkirakan dan pasang peringatan pada penggunaan disk, `stats().wal?.evictedSegments`, `evictedBytes`, drop memori, dan kegagalan pengiriman. Penghitung penggusuran mencakup masa hidup proses saat ini.
 
-Dengan `wal: false`, entri yang tertunda hanya berada di memori. Pemanggilan sink yang gagal dapat mengembalikannya ke buffer terbatas tersebut. Aplikasi yang memerlukan replikasi tahan lama harus menggunakan direktori WAL persisten atau outbox Omnitron.
+Dengan `wal: false`, entri yang tertunda hanya ada di memori. Panggilan sink yang gagal dapat mengembalikannya ke buffer terbatas tersebut. Aplikasi yang memerlukan replikasi tahan lama harus menggunakan direktori WAL persisten atau outbox Omnitron.
 
 ## Format WAL di disk {#wal-on-disk-format}
 
@@ -239,12 +223,11 @@ NDJSON — satu entri telemetri per baris:
 {"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
 ```
 
-File segmen dinamai `000001.wal`, `000002.wal`, …, dengan
-nomor tertinggi menjadi target penulisan saat ini. Ketika melebihi
-`maxSizeBytes`, segmen baru dibuka; segmen yang melampaui
-`maxSegments` dihapus (yang paling lama terlebih dahulu).
+Berkas segmen diberi nama `000001.wal`, `000002.wal`, …, dengan nomor tertinggi sebagai target penulisan saat ini. Direktori dibuat dengan mode `0o700` dan segmen dengan mode `0o600`; penambahan menggunakan `datasync` ditambah sinkronisasi direktori dan memotong ekor parsial saat terjadi kegagalan tulis. Ketika sebuah segmen melebihi `maxSizeBytes`, segmen baru dibuka; segmen yang melewati `maxSegments` dihapus (yang tertua terlebih dahulu).
 
-Rekaman NDJSON yang tidak valid atau segmen yang tidak dapat dibaca merupakan error pemulihan. Periksa jurnal dan ID yang sudah di-commit di sink sebelum memperbaikinya. Simpan salinan segmen aslinya.
+Primitif dasar juga diekspor langsung dari `@omnitron-dev/titan-telemetry-relay`: `TelemetryBuffer` (`push`, `drain`, `onDrain`, `start`, `stop`, `flush`, `dispose`, `stats`, `size` — menambahkan kembali batch ke depan saat terjadi error flush) dan `TelemetryWal` (`append`, `flush`, `readBatches`, `readAll`, `entryCount`, `truncateBefore`, `clear`, `stats`, `dispose`).
+
+Catatan NDJSON yang tidak valid atau segmen yang tidak dapat dibaca merupakan error pemulihan. Periksa jurnal dan ID yang telah di-commit di sink sebelum memperbaikinya. Simpan salinan segmen asli.
 
 ## Statistik {#statistics}
 
@@ -267,63 +250,58 @@ Rekaman NDJSON yang tidak valid atau segmen yang tidak dapat dibaca merupakan er
 }
 ```
 
-Tampilkan metrik ini melalui modul metrik Anda yang sudah ada — metrik ini merupakan
-sinyal utama untuk menjawab "apakah pipeline sehat?".
+Tampilkan metrik ini melalui modul metrik Anda yang sudah ada — keduanya merupakan sinyal utama untuk menjawab "apakah pipeline sehat?".
 
 ## Panduan penentuan ukuran {#sizing-guidance}
 
-Setiap tick timer menguras hingga `maxBatchSize` entri dari buffer memori. Dengan interval sepuluh detik dan batch berukuran 500, batas atasnya adalah 50 entri per detik sebelum latensi disk dan sink diperhitungkan. Pada 100 entri per detik, backlog akan terus bertambah dengan nilai default tersebut. Ukur di bawah beban nyata, lalu pilih ukuran batch dan interval yang menyisakan ruang untuk lonjakan trafik dan penulisan yang lambat. Sesuaikan ukuran buffer memori untuk entri yang masuk di antara flush yang selesai.
+Setiap detak timer menguras hingga `maxBatchSize` entri dari buffer memori. Dengan interval sepuluh detik dan batch sebesar 500, batas atasnya adalah 50 entri per detik sebelum latensi disk dan sink. Pada 100 entri per detik, backlog akan tumbuh dengan nilai default tersebut. Ukur di bawah beban, lalu pilih ukuran batch dan interval yang menyisakan ruang untuk lonjakan dan penulisan yang lambat. Tentukan ukuran buffer memori untuk entri yang masuk di antara flush yang selesai.
 
-Untuk gangguan selama empat jam pada 100 entri per detik dan 1.000 byte ter-encode per entri, rencanakan setidaknya 1,44 GB data jurnal ditambah ruang cadangan operasional. Pantau byte ter-encode aktual dan eviksi segmen untuk memvalidasi estimasi tersebut.
+Untuk gangguan empat jam pada 100 entri per detik dan 1.000 byte terenkode per entri, rencanakan setidaknya 1,44 GB data jurnal ditambah ruang cadangan operasional. Pantau byte terenkode aktual dan penggusuran segmen untuk memvalidasi perkiraan tersebut.
 
 ## Siklus hidup {#lifecycle}
 
-`TelemetryRelayService` adalah subkelas `EventEmitter` biasa — tidak memiliki
-hook siklus hidup DI. Hubungkan secara manual jika Anda menginginkan integrasi DI:
+`TelemetryRelayService` adalah subkelas `EventEmitter` biasa — tanpa hook siklus hidup DI. Hubungkan secara manual ke siklus hidup penyedia Nexus (`onInit` / `onDestroy`) atau ke `onStart(app)` / `onStop(app)` milik `@Module` (Nexus DI memanggil `onInit` / `onDestroy` pada penyedia `@Injectable()`, bukan `onStart` / `onStop`):
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
 
 @Injectable()
-class TelemetryRelayAdapter implements OnStart, OnStop {
+class TelemetryRelayAdapter {
   constructor(private readonly relay: TelemetryRelayService) {}
-  async onStart() { await this.relay.start(); }
-  async onStop()  { await this.relay.stop();  }
+  async onInit()    { await this.relay.start(); }
+  async onDestroy() { await this.relay.stop();  }
 }
 ```
 
-`start()` mencoba mengirimkan WAL yang tersimpan melalui tujuan yang dikonfigurasi; `stop()`
-melakukan flush buffer ke WAL, memutuskan koneksi transport, dan membuang
-WAL (menunggu penulisan yang tertunda, menutup file descriptor).
+`start()` mencoba mengirimkan WAL yang tertahan melalui tujuan yang dikonfigurasi; `stop()` melakukan flush buffer ke WAL, memutus koneksi transport, dan membuang WAL (menunggu penulisan yang tertunda, menutup fd). Relai yang telah dihentikan tidak dapat dimulai ulang — memanggil `start()` setelah `stop()` akan melempar `'Telemetry relay has stopped'`.
 
 ## Memilih tujuan {#choosing-a-destination}
 
-Aplikasi menyediakan tujuan atau mengubahnya dengan `setTransport`. Jika beberapa kolektor berbagi penyimpanan yang sama, lakukan deduplikasi terhadap identitas tahan lama yang sama di setiap kolektor. Konfirmasi sebuah rekaman hanya ketika persyaratan ketahanan yang dikonfigurasi telah terpenuhi.
+Aplikasi menyediakan tujuan atau mengubahnya dengan `setTransport`. Jika beberapa collector berbagi penyimpanan yang sama, lakukan deduplikasi terhadap identitas tahan lama yang sama di setiap collector. Konfirmasikan sebuah catatan hanya ketika persyaratan ketahanan yang dikonfigurasi telah terpenuhi.
 
-## Kapan menggunakan ini dibanding logger bawaan {#when-to-use-this-vs-the-built-in-logger}
+## Kapan menggunakan modul ini vs logger bawaan {#when-to-use-this-vs-the-built-in-logger}
 
-| Kebutuhan                                                                     | Gunakan                                                  |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Output konsol lokal selama pengembangan                                       | `@omnitron-dev/titan/module/logger` (bawaan)             |
-| Pod tunggal, kirim log melalui log shipper host                               | Logger bawaan + stdout                                   |
-| Multi-pod, satu pipeline untuk log/metrik/kesehatan dengan pengiriman at-least-once | Modul ini                                          |
-| Pola sidecar (satu kolektor per host)                                         | Modul ini dengan `role: 'both'`                          |
-| Sink yang kompatibel dengan OTel                                              | Bangun `TelemetryAggregator` yang membungkus eksportir OTLP |
-| Node edge yang mungkin offline selama berjam-jam                              | Modul ini dengan `maxSegments` yang besar                |
+| Kebutuhan                                         | Gunakan                                          |
+| ------------------------------------------------- | ------------------------------------------------ |
+| Output konsol lokal selama pengembangan           | `@omnitron-dev/titan/module/logger` (bawaan)     |
+| Pod tunggal, kirim log melalui host log shipper   | Logger bawaan + stdout                           |
+| Multi-pod, satu pipeline untuk log/metrik/kesehatan dengan pengiriman at-least-once | Modul ini |
+| Pola sidecar (satu collector per host)            | Modul ini dengan `role: 'both'`                  |
+| Sink yang kompatibel dengan OTel                  | Bangun `TelemetryAggregator` yang membungkus eksportir OTLP |
+| Node edge yang mungkin offline selama berjam-jam  | Modul ini dengan `maxSegments` yang besar        |
 
 ## Pemeriksaan operasional {#operational-checks}
 
-- Jika `buffer.totalDropped` bertambah, producer telah melampaui kapasitas buffer memori. Entri tertua di dalam memori dibuang sebelum mencapai disk.
-- Jika penghitung eviksi WAL bertambah, durasi gangguan atau laju input telah melampaui retensi yang dikonfigurasi. Pulihkan tujuan dan periksa apakah ada celah data.
-- Sebelum menerima trafik jarak jauh, konfigurasikan aggregator penerima. Penerima tanpa sink akan mengembalikan nol konfirmasi.
-- Tempatkan setiap WAL di penyimpanan persisten dan pulihkan di bawah identitas producer aslinya.
+- Jika `buffer.totalDropped` terus bertambah, produsen telah melampaui buffer memori. Entri dalam memori yang paling lama akan dikeluarkan sebelum mencapai disk.
+- Jika penghitung eviction WAL terus bertambah, pemadaman atau laju input telah melampaui retensi yang dikonfigurasi. Pulihkan tujuan dan periksa apakah ada celah data.
+- Sebelum menerima lalu lintas jarak jauh, konfigurasikan agregator penerima. Penerima tanpa sink akan mengembalikan nol konfirmasi.
+- Tempatkan setiap WAL di penyimpanan persisten dan pulihkan menggunakan identitas produsen aslinya.
 
 ## Lihat juga {#see-also}
 
-- [`titan-metrics`](./metrics.mdx) — memancarkan metrik yang dapat dikirimkan oleh relay
-  ini
+- [`titan-metrics`](./metrics.mdx) — memancarkan metrik yang dapat
+  dikirim oleh relay ini
 - [Praktik Terbaik / Observabilitas](../best-practices/observability.md)
-- [Peta modul](./module-map.mdx) — posisi relay di dalam
-  stack observabilitas
+- [Peta modul](./module-map.mdx) — posisi relay dalam
+  tumpukan observabilitas

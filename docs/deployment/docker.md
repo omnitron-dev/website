@@ -103,11 +103,12 @@ container's foreground so Docker's restart policy works.
 
 ```dockerfile
 # Dockerfile
+# `@omnitron-dev/omnitron` requires Node.js >=22.14.0 (on 22.x) or >=23.6.0.
 FROM node:22-alpine AS builder
 WORKDIR /app
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Install the pinned workspace pnpm version (or rely on package.json "packageManager")
+RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
 
 # Copy manifests for cache efficiency
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -123,7 +124,7 @@ RUN pnpm build
 FROM node:22-alpine
 WORKDIR /app
 
-RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@latest --activate
+RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.16.1 --activate
 
 # Copy built artefacts only
 COPY --from=builder /app/node_modules ./node_modules
@@ -281,15 +282,18 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-For true zero-downtime, run the daemon in the container with
-`omnitron reload` instead of restart:
+For zero-downtime worker replacement without restarting the container, target a
+specific bootstrap-mode app with `omnitron reload <app>`:
 
 ```bash
-docker compose exec app omnitron reload
+docker compose exec app omnitron reload my-api
 ```
 
-This works because reload cycles workers within the running
-daemon — no container restart.
+Passing a specific `<app>` invokes `reloadApp`, which performs a rolling worker
+reload for bootstrap-mode apps (with zero-downtime draining across multi-instance
+pools) and falls back to a standard restart in classic mode. Omitting `<app>` (or
+passing `all`) invokes `restartAll()`, restarting every app rather than performing
+a rolling reload.
 
 ## Compose for dev {#compose-for-dev}
 

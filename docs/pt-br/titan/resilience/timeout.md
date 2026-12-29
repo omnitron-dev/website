@@ -2,18 +2,18 @@
 sidebar_position: 4
 id: "pt-br/titan/resilience/timeout"
 slug: "/pt-br/docs/titan/resilience/timeout"
-title: "Tempo limite (Timeout)"
-description: "Chamadas com limite de tempo — toda dependência externa precisa de um prazo."
+title: "Tempo limite"
+description: "Chamadas delimitadas — toda dependência externa precisa de um prazo."
 locale: "pt-br"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "e4ed363ab17f2ab5"
+canonicalSha256: "b858bcb9484c719a"
 ---
 
-# Tempo limite (Timeout) {#timeout}
+# Tempo limite {#timeout}
 
 Toda chamada a uma dependência externa deve ter um tempo limite. Uma chamada
-sem ele pode ficar travada para sempre, prendendo um slot de requisição, uma conexão
-ou uma thread de worker.
+sem limite pode travar indefinidamente, retendo um slot de requisição, uma
+conexão ou uma worker thread.
 
 ## `withTimeout()` — a função {#withtimeout--the-function}
 
@@ -32,18 +32,21 @@ const result2 = await withTimeout(
 ```
 
 `TimeoutOptions` é `{ timeout: number; errorMessage?: string }`
-(veja `utils/resilience.ts`). Ao atingir o tempo limite, `withTimeout` rejeita com
-um `Error` cujo `name` é `'TimeoutError'` (use `isTimeoutError(e)`
-para verificar). Seu temporizador interno de prazo é limpo imediatamente assim que a
-promise de entrada resolve ou rejeita, portanto chamadas rápidas não deixam temporizadores pendentes
-ativos.
+(veja `utils/resilience.ts`; use `createTimeoutError(message)` para construir
+manualmente um erro de tempo limite correspondente). Quando o tempo expira, `withTimeout`
+rejeita com um `Error` cujo `name` é `'TimeoutError'` (verifique com
+`e instanceof Error && isTimeoutError(e)`). Seu temporizador interno de prazo é
+limpo imediatamente assim que a promise de entrada é resolvida ou rejeitada,
+portanto chamadas rápidas não deixam timers pendentes ativos.
 
 A operação subjacente **não** é cancelada automaticamente — veja
 "Cancelamento" abaixo.
 
-## `@Timeout` — o decorador {#timeout--the-decorator}
+## `@Timeout` — o decorator {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators` exporta um interceptador de método `Timeout`:
+`@omnitron-dev/titan/decorators` exporta um interceptor de método `Timeout`
+(padrão `ms: 5_000`, lançando a classe `TimeoutError` de
+`@omnitron-dev/titan/decorators` ao expirar):
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -54,14 +57,14 @@ async fetchUpstream() {
 }
 ```
 
-Envolve o corpo do método em um tempo limite. Assim como `withTimeout`, não
+Envolve o corpo do método com um tempo limite. Assim como `withTimeout`, não
 cancela a operação subjacente.
 
 ## Cancelamento {#cancellation}
 
 Um tempo limite que não cancela a operação subjacente apenas
-*ignora* o resultado — a operação continua rodando, mantendo
-recursos ocupados. Para cancelamento cooperativo, passe um `AbortSignal`:
+*ignora* o resultado — a operação continua em execução, retendo
+recursos. Para cancelamento cooperativo, passe um `AbortSignal`:
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -80,44 +83,45 @@ try {
 }
 ```
 
-Para bibliotecas sem suporte a aborto, a operação executa até
-a conclusão em segundo plano. Seu método retorna o erro de tempo limite
+Para bibliotecas sem suporte a cancelamento, a operação é executada até
+concluir em segundo plano. Seu método retorna o erro de tempo limite
 de qualquer forma.
 
 ## Escolhendo um tempo limite {#choosing-a-timeout}
 
-Um tempo limite deve ser maior do que a pior latência legítima que você
-espera, mais uma margem:
+Um tempo limite deve ser maior que a pior latência legítima esperada,
+mais uma margem de segurança:
 
 | Operação                                   | Faixa razoável    |
 | ------------------------------------------ | ----------------- |
-| Consulta de cache                          | 100 ms            |
-| RPC no cluster                             | 1–5 s             |
+| Consulta em cache                          | 100 ms            |
+| RPC dentro do cluster                      | 1–5 s             |
 | API HTTP externa                           | 5–30 s            |
 | Upstream de longa duração                  | 60 s+             |
 
-Curto demais → timeouts espúrios em caminhos lentos legítimos.
-Longo demais → exaustão de recursos quando a dependência trava.
+Curto demais → tempos limite espúrios em caminhos lentos legítimos.
+Longo demais → esgotamento de recursos quando a dependência trava.
 
 Meça primeiro; escolha um tempo limite em p99.9 × 2.
 
-## Timeouts em cascata {#cascading-timeouts}
+## Tempos limite em cascata {#cascading-timeouts}
 
-Um tempo limite em uma cadeia (seu serviço → A → B → C) é o *mínimo*
-ao longo da cadeia. Se o C interno tem um tempo limite de 30 s e o seu serviço
-tem um tempo limite de 10 s, o usuário vê 10 s e você vê C ainda rodando
-em segundo plano.
+O tempo limite de uma cadeia (seu serviço → A → B → C) é o *mínimo*
+ao longo dela. Se o serviço interno C estiver configurado com 30 s de
+tempo limite e o seu serviço com 10 s, o usuário vê 10 s e você vê C
+ainda em execução em segundo plano.
 
-Padrão: passe prazos adiante. Torne os tempos limite internos menores do que
-os externos, com alguma margem.
+Padrão: propague os prazos adiante. Defina tempos limite internos mais
+curtos que os externos, com alguma margem.
 
-## Detectando timeouts {#detecting-timeouts}
+## Detectando tempos limite {#detecting-timeouts}
 
 ```typescript
 import { isTimeoutError } from '@omnitron-dev/titan/utils';
 
 catch (e) {
-  if (isTimeoutError(e)) {
+  // isTimeoutError expects an Error instance, not `unknown`
+  if (e instanceof Error && isTimeoutError(e)) {
     // handle timeout specifically
   }
 }
@@ -127,14 +131,14 @@ catch (e) {
 
 - **Sem tempo limite em chamadas de saída.** O bug de produção mais comum
   em sistemas distribuídos.
-- **Mesmo tempo limite em todo lugar.** Um tempo limite de 30 s em uma consulta de cache não faz
-  sentido; um tempo limite de 5 s em um upload longo quebra a operação. Ajuste à
-  operação.
-- **Tempo limite sem cancelamento.** O framework retorna; a
-  operação continua rodando. Recursos se acumulam. Use sinais de
-  aborto.
-- **Capturar `TimeoutError` e continuar.** Uma operação que atingiu o tempo limite
-  ainda pode ser concluída em segundo plano. Capturá-lo pode produzir
-  efeitos colaterais duplicados quando ambos os caminhos executam.
+- **Mesmo tempo limite em todo lugar.** Um tempo limite de 30 s em uma
+  consulta de cache não faz sentido; um tempo limite de 5 s em um upload
+  longo quebra a operação. Ajuste conforme a operação.
+- **Tempo limite sem cancelamento.** O framework retorna; a operação
+  continua em execução. Os recursos se acumulam. Use sinais de
+  cancelamento.
+- **Capturar `TimeoutError` e continuar.** Uma operação que expirou ainda
+  pode ser concluída em segundo plano. Capturar o erro pode gerar efeitos
+  colaterais duplicados quando ambos os fluxos são executados.
 
-→ Voltar para a [Visão Geral de Resiliência](./overview.md).
+→ Voltar para [Visão Geral de Resiliência](./overview.md).

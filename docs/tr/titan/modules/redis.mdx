@@ -1,29 +1,29 @@
 ---
 id: "tr/titan/modules/redis"
 slug: "/tr/docs/titan/modules/redis"
-title: "titan-redis Modülü"
+title: "Titan Redis Modülü"
 description: "Bir Titan uygulaması içinde Redis bağlantılarını yapılandırın ve yaşam döngülerini yönetin."
 locale: "tr"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "6c134527fb4ca1b5"
+canonicalSha256: "e2837f5f0f5279ef"
 ---
 
 # titan-redis {#titan-redis}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-redis</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-redis</span>
 
-Kümeleme (clustering), Sentinel, TLS, birden fazla adlandırılmış örnek
-ve takılabilir Lua betikleri ile Redis bağlantı yönetimi sağlar. `titan-lock`
-ve `titan-discovery` bu modülü tüketir; `titan-ratelimit` ise varsayılan
-istemcisini kullanabilir. L2 önbelleği bir `IL2CacheAdapter` gerektirir; bildirim
-aktarım katmanları ve worker'lar açıkça belirtilmiş Redis istemcileri alır.
-Bu entegrasyonlar yalnızca bu modülü içe aktararak kurulmaz.
+Kümeleme (clustering), Sentinel, TLS, çoklu adlandırılmış örnekler ve takılabilir
+Lua betikleriyle Redis bağlantı yönetimi. `titan-lock` ve `titan-discovery`
+bu modülü kullanır; `titan-ratelimit` varsayılan istemcisini kullanabilir. L2
+önbellek için bir `IL2CacheAdapter` gerekir; bildirim aktarımları (transports) ve
+worker'lar ise açıkça Redis istemcileri alır. Bu modülün içe aktarılması söz
+konusu entegrasyonları kurmaz.
 
 ```bash
 pnpm add @omnitron-dev/titan-redis
 ```
 
-## Hızlı Başlangıç {#quickstart}
+## Hızlı başlangıç {#quickstart}
 
 ### Tek istemci {#single-client}
 
@@ -40,7 +40,7 @@ import { RedisModule } from '@omnitron-dev/titan-redis';
 class AppModule {}
 ```
 
-### Birden fazla adlandırılmış istemci {#multiple-named-clients}
+### Çoklu adlandırılmış istemciler {#multiple-named-clients}
 
 ```typescript
 RedisModule.forRoot({
@@ -53,7 +53,7 @@ RedisModule.forRoot({
 })
 ```
 
-### Kümeleme (Cluster) {#cluster}
+### Küme (Cluster) {#cluster}
 
 ```typescript
 RedisModule.forRoot({
@@ -66,7 +66,7 @@ RedisModule.forRoot({
       ],
       maxRedirections: 16,
       retryDelayOnClusterDown: 100,
-      scaleReads: 'replica',
+      scaleReads: 'slave',
     },
   },
 })
@@ -96,7 +96,7 @@ RedisModule.forRoot({
 })
 ```
 
-### Asenkron yapılandırma {#async-configuration}
+### Asenkron yapılandırma ve özellik kaydı {#async-configuration}
 
 ```typescript
 RedisModule.forRootAsync({
@@ -110,18 +110,23 @@ RedisModule.forRootAsync({
 })
 ```
 
+`forRootAsync`, `RedisOptionsFactory` (`createRedisOptions()`) arayüzünü uygulayan
+`useClass` ve `useExisting` seçeneklerini de destekler. Özellik modülleri,
+`TitanRedisModule.forFeature(['cache', 'queue'])` ile seçili adlandırılmış
+istemci token'larını dışa açabilir.
+
 ## `RedisModuleOptions` {#redismoduleoptions}
 
 | Seçenek           | Tür                                                               |
 | ----------------- | ----------------------------------------------------------------- |
 | `config`          | `IRedisClientOptions` — tek istemci yapılandırması                |
-| `clients`         | `IRedisClientOptions[]` — birden fazla adlandırılmış istemci      |
+| `clients`         | `IRedisClientOptions[]` — çoklu adlandırılmış istemciler          |
 | `commonOptions`   | `Partial<IRedisClientOptions>` — her istemciye uygulanır          |
-| `closeClient`     | `boolean` — modül kapanışında kapat (varsayılan: `true`)          |
-| `shutdownTimeout` | `number` — milisaniye cinsinden QUIT onay bütçesi (varsayılan: `5000`; `0` bağlantıyı hemen keser) |
-| `readyLog`        | `boolean` — her istemci 'ready' yaydığında günlük kaydı tut       |
-| `errorLog`        | `boolean` — bağlantı hatalarında günlük kaydı tut                 |
-| `logger`          | `ILogger` — varsayılan logger'ı geçersiz kıl                      |
+| `closeClient`     | `boolean` — modül kapatılırken bağlantıyı kapatır (varsayılan: `true`) |
+| `shutdownTimeout` | `number` — milisaniye cinsinden QUIT onay süresi bütçesi (varsayılan: `5000`; `0` bağlantıyı hemen keser) |
+| `readyLog`        | `boolean` — her istemci `'ready'` olayı yaydığında günlük kaydı tutar |
+| `errorLog`        | `boolean` — bağlantı hatalarında günlük kaydı tutar               |
+| `logger`          | `ILogger` — varsayılan logger'ı geçersiz kılar                    |
 | `onError`         | `(error, client) => void` — genel hata geri çağrısı               |
 | `onClientCreated` | `(client) => void`                                                |
 | `onClientDestroyed` | `(namespace) => void`                                           |
@@ -135,29 +140,34 @@ RedisModule.forRootAsync({
 | Seçenek                 | Tür                                                               | Varsayılan    |
 | ----------------------- | ----------------------------------------------------------------- | ------------- |
 | `namespace`             | `string`                                                          | `'default'`   |
+| `url`                   | `string` — bağlantı URI'si (`redis://` / `rediss://`)             | —             |
 | `host`                  | `string`                                                          | `'localhost'` |
 | `port`                  | `number`                                                          | `6379`        |
-| `db`                    | `number` — DB indeksi                                             | `0`           |
-| `path`                  | `string` — Unix soket yolu (host/port alternatifi)                | —             |
+| `db`                    | `number` — veritabanı (DB) indeksi                                | `0`           |
+| `path`                  | `string` — Unix soket yolu (host/port yerine alternatif)          | —             |
 | `password`              | `string`                                                          | —             |
 | `username`              | `string` — Redis 6+ ACL kullanıcı adı                             | —             |
-| `name`                  | `string` — `CLIENT LIST` içinde görünen bağlantı adı              | —             |
-| `lazyConnect`           | `boolean` — bağlanmayı ilk komuta ertele                          | —             |
-| `enableReadyCheck`      | `boolean` — dönmeden önce 'ready' durumunu bekle                  | `true`        |
-| `enableOfflineQueue`    | `boolean` — bağlantı kesildiğinde komutları arabelleğe al         | `true`        |
-| `connectTimeout`        | `number` (ms)                                                     | `10_000`      |
+| `name`                  | `string` — `CLIENT LIST` çıktısında görünen bağlantı adı          | —             |
+| `lazyConnect`           | `boolean` — bağlantıyı ilk komuta erteler                         | `true`        |
+| `enableReadyCheck`      | `boolean` — dönmeden önce `'ready'` durumunu bekler               | `true`        |
+| `enableOfflineQueue`    | `boolean` — bağlantı kesildiğinde komutları arabelleğe alır       | `true`        |
+| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — iletilen ioredis seçenekleri | — |
+| `connectTimeout`        | `number` (ms; başlangıç hazırlık beklemesi önce `healthCheck.timeout` değerine, ardından testler dışında `15_000` / testlerde `10_000` değerine düşer) | `10_000` |
 | `commandTimeout`        | `number` (ms)                                                     | —             |
 | `keepAlive`             | `number` (ms)                                                     | —             |
-| `maxRetriesPerRequest`  | `number`                                                          | `3`           |
+| `maxRetriesPerRequest`  | `number \| null`                                                  | `3`           |
 | `retryStrategy`         | `(times) => number \| null`                                       | üstel         |
-| `cluster`               | `IRedisClusterOptions`                                            | —             |
+| `onClientCreated`       | `(client) => void` — istemci bazlı kanca (hook)                   | —             |
+| `cluster`               | `IRedisClusterOptions` (`clusterRetryStrategy`, `scaleReads: 'master' \| 'slave' \| 'all'` seçeneklerini destekler) | — |
 | `sentinels`             | `Array<{ host, port }>`                                           | —             |
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
+(`protocol?: 2 | 3`, `IRedisClientOptions` üzerinde tanımlıdır ancak `v0.4.43` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
+
 ## `RedisService` — üst düzey API {#redisservice--the-high-level-api}
 
-İstemcileri yönetmeden tek satırlık işlemler için enjekte edilen varsayılan servis.
+İstemcileri doğrudan yönetmeden tek satırlık işlemler için enjekte edilen varsayılan servis.
 
 ```typescript
 import { RedisService, REDIS_MANAGER } from '@omnitron-dev/titan-redis';
@@ -175,18 +185,18 @@ class CartService {
 
 ### Bağlantı yardımcıları {#connection-helpers}
 
-| Metot                                               | Amaç                                             |
+| Yöntem                                              | Amaç                                             |
 | --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)`                             | İstemciyi ad alanına (namespace) göre al         |
-| `getOrThrow(namespace?)`                            | İstemciyi al veya `TitanError` (`ErrorCode.NOT_FOUND`) fırlat |
-| `getOrNil(namespace?)`                              | İstemciyi al veya `null` döndür                  |
-| `ping(namespace?)`                                  | Sağlık kontrolü; `boolean` döndürür              |
-| `isReady(namespace?)`                               | Senkron hazır olma kontrolü                      |
-| `pipeline(namespace?)` / `multi(namespace?)`        | Toplu pipeline / işlem (transaction)             |
-| `createSubscriber(namespace?)`                      | Pub/sub için istemciyi çoğalt                    |
-| `publish(channel, message, namespace?)`             | Kanala yayınla                                   |
+| `getClient(namespace?)`                             | İstemciyi ad alanına (namespace) göre alır       |
+| `getOrThrow(namespace?)`                            | İstemciyi alır veya `TitanError` (`ErrorCode.NOT_FOUND`) fırlatır |
+| `getOrNil(namespace?)`                              | İstemciyi alır veya `null` döndürür              |
+| `ping(namespace?)`                                  | Sağlık denetimi; `boolean` döndürür              |
+| `isReady(namespace?)`                               | Senkron hazırlık denetimi                        |
+| `pipeline(namespace?)` / `multi(namespace?)`        | Toplu pipeline / transaction                     |
+| `createSubscriber(namespace?)`                      | Pub/sub için istemci kopyası oluşturur           |
+| `publish(channel, message, namespace?)`             | Kanala mesaj yayınlar                            |
 
-### String'ler, sayaçlar, geçerlilik süresi {#strings-counters-expiry}
+### String'ler, sayaçlar ve geçerlilik süresi {#strings-counters-expiry}
 
 ```typescript
 await this.redis.set('user:42:tier', 'premium', 3600);   // 3600s TTL
@@ -196,49 +206,63 @@ await this.redis.expire('cart:42', 600);
 const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not exists
 ```
 
-### Hash'ler / set'ler / listeler / sıralı set'ler / stream'ler {#hashes--sets--lists--sorted-sets--streams}
+### Hash / set / liste / sıralı set / stream yapıları {#hashes--sets--lists--sorted-sets--streams}
 
-`RedisService` yaygın tüm ioredis metotlarını doğrudan vekil olarak sunar:
-`hget`, `hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hlen`, `hkeys`,
-`hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
+`RedisService` yaygın tüm ioredis yöntemlerini doğrudan vekil olarak sunar: `hget`,
+`hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hincrbyfloat`, `hlen`,
+`hkeys`, `hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
 `lpush`, `rpush`, `lpop`, `rpop`, `lrange`, `llen`, `ltrim`; `zadd`,
 `zrem`, `zrange`, `zrevrange`, `zcard`, `zscore`, `zincrby`,
-`zrangebyscore`; `xadd`, `xgroup`, `xreadgroup`, `xack`, `xlen`,
-`xrange`, `xread`, `xtrim`. Her biri, varsayılan olmayan bir istemciyi
-hedeflemek için isteğe bağlı bir son `namespace?` argümanı kabul eder.
+`zrangebyscore`, `zrevrangebyscore`, `zremrangebyscore`, `zcount`,
+`zremrangebyrank`, `zrank`, `zrevrank`; `xadd` (isteğe bağlı `trim?: XAddTrim` ile),
+`xgroup`, `xreadgroup`, `xack`, `xlen`, `xrange`, `xread`, `xtrim`; ayrıca
+`scan`, `eval`, `evalsha`, `flushdb`, `flushall` ile pub/sub yardımcıları
+`subscribeClient`, `unsubscribeClient`, `psubscribeClient` ve
+`punsubscribeClient`. Her biri, varsayılan olmayan bir istemciyi hedeflemek için
+sonda isteğe bağlı bir `namespace?` argümanı kabul eder.
 
 ### Lua betikleri {#lua-scripts}
+
+Dinamik olarak yüklenen betikler için `loadScript(name, content, namespace?)`,
+betiği Redis'e yükler ve `name` adını `RedisManager`'ın adlandırılmış betik
+haritasına kaydetmeden SHA değerini döndürür — betiği `evalsha(sha, keys, args)`
+ile çalıştırın:
 
 ```typescript
 const sha = await this.redis.loadScript(
   'limit',
   'return redis.call("incr", KEYS[1]) <= tonumber(ARGV[1]) and 1 or 0',
 );
-const allowed = await this.redis.runScript<number>('limit', ['rate:42'], [100]);
+const allowed = await this.redis.evalsha<number>(sha, ['rate:42'], [100]);
 ```
 
-`RedisModule.forRoot({ scripts: [...] })` içinde bildirilen betikler başlangıçta
-önceden yüklenir; Redis SHA'yı çıkarırsa (`NOSCRIPT` hatası), `runScript()`
-betiği otomatik olarak yeniden yükler.
+`RedisModule.forRoot({ scripts: [...] })` içinde önceden bildirilen betikler
+adlarıyla kaydedilir ve başlangıçta önceden yüklenir; bu önceden bildirilmiş
+betikler için `runScript(name, keys, args)` çağrısını kullanın (Redis SHA
+değerini `NOSCRIPT` ile önbellekten çıkarırsa `runScript()` otomatik olarak
+yeniden yükler).
 
-### Operasyonel yardımcı araçlar {#operational-utilities}
+### İşletimsel yardımcı araçlar {#operational-utilities}
 
-`@omnitron-dev/titan-redis` ayrıca güvenli anahtar yineleme, pipeline doğrulaması
-ve bağlantı kontrolleri için yardımcı fonksiyonlar da dışa aktarır:
+`@omnitron-dev/titan-redis`, güvenli anahtar yineleme, pipeline doğrulama,
+yeniden deneme stratejileri ve bağlantı denetimleri için yardımcı işlevler de
+dışa aktarır:
 
 | Dışa Aktarım | Amaç |
 | --- | --- |
-| `scanRedisKeys(client, pattern, count?)` | Engellemeyen imleçli `SCAN` yardımcısı (`KEYS` için güvenli alternatif) |
-| `escapeRedisGlob(literal)` | Bir `SCAN` deseni oluşturmadan önce glob meta karakterlerini (`*`, `?`, `[`, `]`, `\`) kaçış karakteriyle koru |
-| `assertRedisPipelineResults(results)` | Bir `ioredis` `pipeline.exec()` / `multi.exec()` toplu işlemindeki her komutun başarılı olduğunu doğrula ve değerleri çıkar |
-| `waitForConnection(client, timeoutMs?)` | Açık bir zaman aşımıyla `'ready'` durumunu bekle |
-| `isClientReady` / `isClientAlive` / `isClientConnecting` / `getClientStatus` / `isCluster` | Senkron bağlantı ve topoloji koruyucuları |
+| `scanRedisKeys(client, pattern, count?)` | `string[]` sayfaları üreten engellemeyen (non-blocking) imleçli `SCAN` asenkron üreteci (standalone/Sentinel istemcileri; Cluster üzerinde hata fırlatır) |
+| `escapeRedisGlob(literal)` | Bir `SCAN` deseni oluşturmadan önce glob meta karakterlerini (`*`, `?`, `[`, `]`, `\`) kaçışlar |
+| `assertRedisPipelineResults(results, expectedCount)` | Bir `pipeline.exec()` / `multi.exec()` toplu işlemindeki her komutun başarılı olduğunu doğrulayan TypeScript doğrulaması (`void` döndürür, `expectedCount` gerektirir) |
+| `createRetryStrategy(options?, maxDelay?)` | Üstel geri çekilme (exponential backoff) yeniden deneme stratejisi oluşturur (varsayılanlar: `retries: 10`, `minDelay: 100`, `maxDelay: 10_000`, `factor: 2`; `RedisManager` varsayılan olarak `retries: Infinity` kullanır) |
+| `getClientNamespace(options)` | Etkin istemci ad alanını (namespace) çözümler |
+| `waitForConnection(client, timeoutMs?)` | Açık bir zaman aşımı süresiyle `'ready'` durumunu bekler |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | Genel senkron bağlantı ve topoloji koruyucuları (guards) |
 
 ## `RedisManager` — alt düzey API {#redismanager--low-level-api}
 
-Ham ioredis istemcisine ihtiyaç duyan durumlar (`RedisService`'in tiplendirilmiş
-yüzeyinde bulunmayan gelişmiş komutlar, özel bağlantı yönetimi, dinamik istemci
-oluşturma) için `@Inject(REDIS_MANAGER)` aracılığıyla enjekte edilir.
+Ham ioredis istemcisine ihtiyaç duyan durumlar (`RedisService`'in tiplenmiş
+yüzeyinde yer almayan gelişmiş komutlar, özel bağlantı yönetimi, dinamik
+istemci oluşturma) için `@Inject(REDIS_MANAGER)` aracılığıyla enjekte edilir.
 
 ```typescript
 @Service({ name: 'analytics' })
@@ -247,23 +271,25 @@ class AnalyticsService {
 
   @Public()
   async raw() {
-    const client = this.redis.getClient('analytics');
-    return client.call('OBJECT', 'ENCODING', 'user:42');  // arbitrary command
+    const client = this.redis.getInternalClient('analytics');
+    return client.call('OBJECT', 'ENCODING', 'user:42');  // arbitrary raw ioredis command
   }
 }
 ```
 
-| Metot                                               | Amaç                                             |
+| Yöntem                                              | Amaç                                             |
 | --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)`                             | Herkese açık `IRedisClient`                      |
-| `getInternalClient(namespace?)`                     | Dahili — tam ioredis yüzeyi                      |
+| `getClient(namespace?)`                             | Genel `IRedisClient`                             |
+| `getInternalClient(namespace?)`                     | Dahili — tam ioredis yüzeyi (`.call()` dâhil)    |
 | `getClients()`                                      | Kayıtlı tüm istemciler                           |
-| `hasClient(namespace?)`                             | Varlık kontrolü                                  |
-| `createClient(options)`                             | Dinamik olarak yeni bir adlandırılmış istemci oluştur |
-| `destroyClient(namespace)`                          | Bir istemciyi sonlandır                          |
-| `isHealthy(namespace?)`                             | Sağlık kontrolü                                  |
-| `healthCheck()`                                     | Tüm istemcilerin sağlığı + gecikmesi             |
-| `runScript<T>(scriptName, keys, args, namespace?)`  | Adlandırılmış Lua betiğini çalıştır              |
+| `hasClient(namespace?)`                             | Varlık denetimi                                  |
+| `createClient(options)`                             | Dinamik olarak yeni bir adlandırılmış istemci oluşturur |
+| `destroyClient(namespace)`                          | Bir istemciyi sonlandırır                        |
+| `ping(namespace?)`                                  | Belirli bir istemciye ping atar                  |
+| `isHealthy(namespace?)`                             | Sağlık denetimi                                  |
+| `healthCheck()`                                     | Tüm istemcilerin sağlık durumu + gecikme süresi  |
+| `getScriptSha(scriptName, namespace?)`              | Önceden bildirilmiş bir betiğin yüklenmiş SHA değerini okur |
+| `runScript<T>(scriptName, keys, args, namespace?)`  | Önceden bildirilmiş adlandırılmış bir Lua betiğini çalıştırır |
 
 ## Dekoratörler {#decorators}
 
@@ -287,20 +313,28 @@ class SessionsService {
 
 ### `@RedisCache(options?)` — metot {#rediscacheoptions--method}
 
+> **Bağlantı gereksinimi (her üç metot dekoratörü için):** `@RedisCache`,
+> `@RedisLock` ve `@RedisRateLimit`, sınıf örneği üzerinde `this.redisManager ?? this.redisService ?? this.redis`
+> özelliğini okur. `this` üzerinde bu özelliklerden hiçbiri yoksa,
+> dekoratör önbelleklemeyi, kilitlemeyi veya hız sınırlamayı sessizce atlar ve
+> metodu doğrudan çağırır.
+
 ```typescript
 @Public()
 @RedisCache({ ttl: 60, namespace: 'cache', key: (id) => `user:${id}` })
 async findById(id: string) { /* … */ }
 ```
 
-Seçenekler: `ttl` (saniye), `namespace`, `key` (string veya fonksiyon),
+Seçenekler: `ttl` (saniye), `namespace`, `key` (dize veya fonksiyon),
 `keyFn` (takma ad), `condition` (false ise atla), `refresh` (her zaman
 yeniden hesapla, okumayı atla).
 
 ### `@RedisLock(options?)` — metot {#redislockoptions--method}
 
-Basit durumlar için hafif satır içi kilit. Tam dağıtık kilit semantiği
-için [`titan-lock`](./lock.mdx) kullanın.
+Basit durumlar için hafif satır içi kilit (varsayılanlar: `ttl: 10` saniye,
+`retries: 10`, `retryDelay: 100` ms). `@RedisLock` dekoratörünün kilitleri
+atomik olmayan bir `GET` + `DEL` çiftiyle serbest bıraktığını unutmayın — Lua ile atomik karşılaştır-ve-sil sahipliği
+ve kiralama yenileme için [`titan-lock`](./lock.mdx) kullanın.
 
 ```typescript
 @Public()
@@ -324,41 +358,39 @@ Katman tabanlı / kayan pencere (sliding-window) stratejileri için
 | Token                                  | Amaç                                          |
 | -------------------------------------- | --------------------------------------------- |
 | `REDIS_MANAGER`                        | `RedisManager` örneği                         |
-| `REDIS_MODULE_OPTIONS`                 | Çözümlenmiş seçenekler paketi                 |
+| `REDIS_MODULE_OPTIONS`                 | Çözümlenmiş seçenek paketi                    |
 | `REDIS_DEFAULT_NAMESPACE`              | Varsayılan ad alanı sabiti (`'default'`)      |
-| `getRedisClientToken(namespace?)`      | Adlandırılmış bir istemci için token          |
+| `getRedisClientToken(namespace?)`      | Adlandırılmış istemci için token              |
 
 ## Yaşam Döngüsü {#lifecycle}
 
-Modülün sağlayıcı fabrikası (provider factory), tüketiciler yöneticiyi almadan
-önce `RedisManager.init()` metodunu çağırır. Bu metot lazy olmayan istemcileri
-başlatır ve bildirilen Lua betiklerini önceden yükler. `TitanRedisModule.onStop()`,
-bağımlı modüller durdurulduktan sonra `destroy()` metodunu çağırır. Modülü kullanan
-uygulamaların ikinci bir kapanış kancasına ihtiyacı yoktur. Yönetici ayrıca bu
-uyumluluk metotlarını açıkça çağıran konaklar için `onModuleInit()` ve
-`onModuleDestroy()` metotlarını da dışa açar.
+Modülün sağlayıcı fabrikası, tüketiciler yöneticiyi almadan önce
+`RedisManager.init()` metodunu çağırır. Tembel (lazy) olmayan istemcileri başlatır ve tanımlı Lua
+betiklerini önceden yükler. `TitanRedisModule.onStop()`, bağımlı modüller
+durdurulduktan sonra `destroy()` metodunu çağırır. Modülü kullanan uygulamaların ikinci bir kapatma kancasına ihtiyacı yoktur.
+Yönetici ayrıca, bu uyumluluk metotlarını açıkça çağıran konaklar için
+`onModuleInit()` ve `onModuleDestroy()` metotlarını da sunar.
 
-Kapanış işlemi yalnızca hazır durumdaki bir istemciye `QUIT` gönderir ve onayı için
-`shutdownTimeout` süresine kadar bekler. Lazy, bağlanmakta veya yeniden bağlanmakta
-olan bir istemcinin bağlantısı hemen kesilir; böylece bir uygulamayı durdurmak yeni bir
-Redis bağlantısı başlatamaz. Zaman sınırı, paralel olarak kapatılan istemcilere
-bağımsız şekilde uygulanır. Zaman aşımı veya başarısız onay kendi ad alanıyla
-birlikte günlüğe kaydedilir, ardından soket ve yeniden bağlanma döngüsü kapatılır.
-Bu işlem kapanışı sınırlar; onaylanmamış bir komutun sunucuya ulaştığını kanıtlamaz.
+Kapatma işlemi yalnızca hazır durumdaki bir istemciye `QUIT` gönderir ve onayı için en fazla `shutdownTimeout`
+süresi kadar bekler. Tembel, bağlanmakta olan veya yeniden bağlanan bir istemcinin
+bağlantısı anında kesilir; böylece uygulamayı durdurmak yeni bir Redis
+bağlantısı başlatamaz. Zaman aşımı sınırı paralel olarak kapatılan istemcilere bağımsız şekilde uygulanır.
+Bir zaman aşımı veya başarısız onay, ad alanıyla birlikte günlüğe kaydedilir; ardından
+soket ve yeniden bağlanma döngüsü kapatılır. Bu mekanizma kapatma süresini sınırlar; onaylanmamış
+bir komutun sunucuya ulaştığını kanıtlamaz.
 
-`destroyClient(namespace)` aynı kapatma yolunu izler ve kapatma başarısız olsa bile
-kaydı kaldırır; hatayı çağıran taraf alır. `destroy()` sahip olunan her istemciyi
-kapatmayı dener ve bireysel hataları günlüğe kaydeder. `closeClient: false` ile
-bağlantıların sorumluluğu çağıran tarafta kalır ve bağlantıları açıkça kapatması
-gerekir. `shutdownTimeout: 0` değerini yalnızca bağlantının hemen kesilmesi
-amaçlandığında kullanın; aksi halde `2147483647` değerine kadar sonlu, negatif
-olmayan bir tam sayı kullanın.
+`destroyClient(namespace)` aynı kapatma yolunu kullanır ve kapatma başarısız olsa bile
+kaydı kaldırır; hatayı çağıran tarafa iletir. `destroy()`, sahip olunan her istemciyi
+kapatmayı dener ve münferit hataları günlüğe kaydeder.
+`closeClient: false` ile bağlantıların sorumluluğu çağıran tarafta kalır ve bunları
+açıkça kapatması gerekir. `shutdownTimeout: 0` değerini yalnızca anında bağlantı kesme
+amaçlandığında ayarlayın; aksi takdirde `2147483647` değerine kadar sonlu, negatif olmayan bir tam sayı kullanın.
 
-## DB indeksi izolasyon deseni {#db-index-isolation-pattern}
+## DB Dizini İzolasyon Deseni {#db-index-isolation-pattern}
 
-Aynı Redis örneğinde birden fazla alt sistemi bir arada barındırıyorsanız,
-tek bir indeksi paylaşmak yerine her adlandırılmış istemciyi DB indeksine göre
-izole edin. Tipik bir yerleşim:
+Aynı Redis örneği üzerinde birden fazla alt sistemi bir arada barındırdığınızda,
+tek bir dizini paylaşmak yerine bunları adlandırılmış istemci başına DB diziniyle
+izole edin. Tipik bir yerleşim düzeni:
 
 | DB | Örnek kullanım                               |
 | -- | -------------------------------------------- |
@@ -366,32 +398,31 @@ izole edin. Tipik bir yerleşim:
 | 1  | Önbellek (`titan-cache` için L2)             |
 | 2  | Kuyruk / mesajlaşma                          |
 | 3  | Oturumlar                                    |
-| 4  | Hız sınırlama (rate-limit) kovaları          |
+| 4  | Hız sınırı kovaları                          |
 
-Çalışma zamanında `SELECT` değiştirmek yerine ad alanı başına açık bir `db`
-değeriyle adlandırılmış istemciler kullanın — çalışma zamanı `SELECT` komutu
-bağlantı bazlıdır ve bağlantı havuzu hareketliliği altında davranışı öngörmek zordur.
+Çalışma zamanında `SELECT` değiştirmek yerine her ad alanı için açık bir `db` değerine sahip
+adlandırılmış istemciler kullanın — çalışma zamanında `SELECT` bağlantı bazlıdır
+ve bağlantı havuzu değişimleri altında takip edilmesi zordur.
 
-## Anti-desenler {#anti-patterns}
+## Anti-Desenler {#anti-patterns}
 
-- **Küme `multi()` içinde slotlar arası işlemler.** Küme modu çoklu slot
-  işlemlerini yasaklar. Anahtarları `{hashtag}` aracılığıyla tek bir slota
-  sabitleyin veya tek bir anahtara dokunan Lua betikleri kullanın.
-- **Her şey için tek istemci.** Pub/sub, abone olan istemcide komut ardışık
-  düzenlerini engeller. Pub/sub için `createSubscriber()` kullanın ve komutlar
-  için varsayılan istemciyi koruyun.
-- **Sentinel/kümede `password` değerini unutmak.** Sentinel düğümleri
-  genellikle veri düzlemi parolasına ek olarak kendi parolalarını da gerektirir.
-- **Pipeline olmadan yoğun döngü (hot-loop).** N adet küçük yazma işlemi için
-  N gidiş-dönüş N×RTT maliyetine yol açar. Toplu işlemler için `pipeline()`
-  veya `multi()` kullanın.
-- **Kritik çok adımlı işler için `@RedisLock` kullanmak.** Bu yalnızca bir
-  kolaylık sarmalayıcısıdır. Lua-güvenli sahiplik ve TTL uzatma için
+- **Küme `multi()` içinde çapraz yuva (cross-slot) işlemleri.** Küme modu
+  çoklu yuva işlemlerini yasaklar. Anahtarları `{hashtag}` aracılığıyla tek bir yuvaya sabitleyin veya
+  tek bir anahtara dokunan Lua betikleri kullanın.
+- **Her şey için tek istemci.** Pub/sub, abone olan istemcide komut ardışık düzenlerini
+  engeller. Pub/sub için `createSubscriber()` kullanın ve
+  varsayılan istemciyi komutlar için ayırın.
+- **Sentinel/küme kurulumlarında `password` unutmak.** Sentinel'ler genellikle
+  veri düzlemi parolasına ek olarak kendi parolalarını da gerektirir.
+- **Ardışık düzen (pipeline) olmadan sık döngü.** N adet küçük yazma için N gidiş-dönüş,
+  N×RTT maliyetine yol açar. Toplu işlemler için `pipeline()` veya `multi()` kullanın.
+- **Kritik çok adımlı işler için `@RedisLock` kullanmak.** Bu yalnızca
+  kolaylık sağlayan bir sarmalayıcıdır. Lua ile güvenli sahiplik ve TTL uzatma için
   [`titan-lock`](./lock.mdx) kullanın.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca Bakınız {#see-also}
 
 - [`titan-cache`](./cache.mdx) — bu modül üzerinden L2 desteği
-- [`titan-lock`](./lock.mdx) — dayanıklı dağıtık kilitler
+- [`titan-lock`](./lock.mdx) — güçlü dağıtık kilitler
 - [`titan-discovery`](./discovery.mdx), [`titan-ratelimit`](./ratelimit.mdx),
   [`titan-notifications`](./notifications.mdx) — tümü bu modül üzerine kuruludur

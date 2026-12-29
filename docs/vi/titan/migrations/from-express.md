@@ -2,50 +2,43 @@
 sidebar_position: 3
 id: "vi/titan/migrations/from-express"
 slug: "/vi/docs/titan/migrations/from-express"
-title: "Chuyển đổi từ Express"
-description: "Di chuyển một dịch vụ Express chạy trên Node thuần sang Titan."
+title: "Di chuyển từ Express"
+description: "Di chuyển một dịch vụ Express thuần Node sang Titan."
 locale: "vi"
 canonicalId: "titan/migrations/from-express"
-canonicalSha256: "27575dbdc2c1ee69"
+canonicalSha256: "324429efd3ca29f4"
 ---
 
-# Chuyển đổi từ Express {#from-express}
+# Di chuyển từ Express {#from-express}
 
-Các dịch vụ Express thường có một cấu trúc dễ nhận biết: một đối tượng
-app, một chuỗi middleware, một hoặc hai tệp router, cấu hình cấp
-tiến trình tùy biến qua `process.env`, và `console.log` để quan sát
-trạng thái vận hành. Không có gì sai với cách làm đó cả — Titan chỉ
-đổi phần đấu nối thủ công lấy một container có cấu trúc định sẵn.
+Các dịch vụ Express thường có một cấu trúc quen thuộc: một đối tượng app, một chuỗi middleware, một hoặc hai tệp router, cấu hình cấp tiến trình rời rạc qua `process.env`, và `console.log` để quan sát hệ thống. Không có gì sai với cách làm đó — Titan chỉ đơn giản là đánh đổi phần kết nối thủ công để lấy một container có định hướng rõ ràng.
 
-Mục đích của trang này không phải là thuyết giảng vì sao một
-framework lại tốt hơn; mà là chỉ cho bạn **bảng ánh xạ cụ thể
-nhỏ nhất** giữa những gì bạn đã viết trong Express và phần tương đương
-trong Titan, để bạn tự quyết định xem sự đánh đổi đó có đáng hay không.
+Mục đích của trang này không phải là thuyết giảng tại sao một framework lại tốt hơn; mà là chỉ ra cho bạn **ánh xạ cụ thể nhỏ nhất** giữa những gì bạn đã viết trong Express và phần tương đương của nó trong Titan, để bạn có thể tự quyết định xem sự đánh đổi đó có đáng giá hay không.
 
 ## Tổng quan nhanh {#at-a-glance}
 
 | Express                              | Titan                                                |
 | ------------------------------------ | ---------------------------------------------------- |
 | Ứng dụng `express()`                 | `Application.create({ modules: [...] })`             |
-| Middleware `app.use(mw)`             | Middleware Netron RPC qua `MiddlewarePipeline` HTTP  |
-| `app.get('/path', handler)`          | Phương thức `@Service` kèm `@Public()`               |
+| Middleware `app.use(mw)`             | Middleware Netron RPC thông qua HTTP `MiddlewarePipeline` |
+| `app.get('/path', handler)`          | Phương thức `@Service` với `@Public()`               |
 | `req.body` / `req.query` / `req.params` | Các tham số phương thức thông thường              |
 | `req.headers`                        | RPC `ExecutionContext` (xác thực, tracing)           |
 | `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
 | `console.log` / `winston` / `pino`   | `LoggerService` tích hợp sẵn (dùng pino bên dưới)    |
-| `helmet` / `cors` / `compression`    | Tùy chọn cấp transport hoặc middleware theo phương thức |
+| `helmet` / `cors` / `compression`    | Tùy chọn cấp transport hoặc middleware theo từng phương thức |
 | `joi` / `ajv` / `class-validator`    | Schema Zod + `@Validate({ input: schema })`          |
-| Middleware `error-handler`           | Các lớp con `TitanError` (tự động tuần tự hóa)       |
+| Middleware `error-handler`           | Các lớp con của `TitanError` (tự động tuần tự hóa)  |
 | `node-cron`                          | Decorator `@Cron(...)` của `titan-scheduler`         |
 | `prom-client`                        | Các counter / gauge / histogram của `titan-metrics`  |
-| `winston-loki` / xoay vòng tệp log   | Các transport của Logger (cấu hình theo lối khai báo) |
+| `winston-loki` / xoay vòng tệp log   | Các transport của Logger (cấu hình theo kiểu khai báo) |
 | Hàng đợi `bull` / `bullmq`           | `titan-notifications` (rotif) hoặc `titan-scheduler` |
-| Kết nối `redis` thủ công             | `titan-redis` (cluster, sentinel, named instance)    |
-| Handler tắt ứng dụng êm ả thủ công   | Vòng đời tích hợp sẵn (`OnStop` / `OnDestroy`)       |
+| Kết nối `redis` thủ công             | `titan-redis` (cluster, sentinel, các instance đặt tên) |
+| Các hàm xử lý graceful shutdown thủ công | Vòng đời tích hợp sẵn (`OnDestroy` trên provider, `onStop` trên `@Module` / `app.onStop`) |
 
-## Một ví dụ cụ thể đặt cạnh nhau {#a-side-by-side-concrete-example}
+## Ví dụ cụ thể song song {#a-side-by-side-concrete-example}
 
-Giả sử bạn có một endpoint REST nhỏ để tạo người dùng.
+Giả sử bạn có một REST endpoint nhỏ để tạo người dùng.
 
 ```typescript
 // Express — index.ts
@@ -107,12 +100,12 @@ const app = await Application.create({ modules: [UsersModule] });
 await app.start();
 ```
 
-Những thứ bạn không còn phải tự viết nữa:
+Những thứ bạn không cần tự viết nữa:
 
-- **Phân tích body (Body parsing).** Tầng transport truyền sẵn cho bạn các tham số đã có kiểu dữ liệu.
-- **Khối try/catch cho từng handler.** Chỉ cần ném ra một lỗi có kiểu xác định; framework sẽ tự tuần tự hóa lỗi đó trên đường truyền.
-- **Ánh xạ mã trạng thái.** `Errors.notFound(...)` / `Errors.validation(...)` tự mang theo mã tương đương HTTP của riêng chúng.
-- **Quản lý listen / cổng.** Được cấu hình theo lối khai báo trực tiếp trên Netron transport.
+- **Phân tích body (Body parsing).** Tầng transport sẽ truyền trực tiếp cho bạn các tham số đã có kiểu dữ liệu.
+- **try/catch cho từng handler.** Chỉ cần ném ra một lỗi có kiểu xác định; framework sẽ tuần tự hóa lỗi đó trên đường truyền.
+- **Ánh xạ mã trạng thái.** `Errors.notFound(...)` / `Errors.validation(...)` tự mang theo các mã tương đương HTTP của riêng chúng.
+- **Quản lý listen / port.** Được cấu hình theo kiểu khai báo trên transport Netron.
 
 ## Ánh xạ middleware {#mapping-middleware}
 
@@ -150,8 +143,7 @@ class UsersService {
 
 ### CORS / Helmet / Compression {#cors--helmet--compression}
 
-Những phần này thuộc về **transport** HTTP, không thuộc về service. Hãy cấu hình
-trực tiếp trên HTTP transport của Netron:
+Những phần này thuộc về **transport** HTTP, không phải service. Hãy cấu hình trực tiếp trên HTTP transport của Netron:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -167,7 +159,7 @@ netron.registerTransportServer('http', {
 });
 ```
 
-### Ghi log yêu cầu {#logging-requests}
+### Ghi log request {#logging-requests}
 
 Express:
 
@@ -175,8 +167,7 @@ Express:
 app.use(morgan('combined'));
 ```
 
-Titan: bật logger tích hợp sẵn, sau đó đăng ký một hàm
-middleware ghi log yêu cầu trên `MiddlewarePipeline` của máy chủ HTTP:
+Titan: bật logger tích hợp sẵn, sau đó đăng ký một hàm middleware ghi log request trên `MiddlewarePipeline` của HTTP server:
 
 ```typescript
 LoggerModule.forRoot({ level: 'info' });
@@ -191,13 +182,11 @@ const requestLogging: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(requestLogging);
 ```
 
-→ Xem [Netron / Middleware](../netron/middleware.md) để nắm
-đầy đủ giao ước middleware.
+→ Xem [Netron / Middleware](../netron/middleware.md) để biết đầy đủ hợp đồng middleware.
 
 ## Cấu hình {#configuration}
 
-Thay thế các lần đọc `process.env` tùy tiện bằng một schema có kiểm tra hợp lệ. Bạn
-sẽ có được sự an toàn kiểu dữ liệu và một nguồn chân lý duy nhất.
+Thay thế các lệnh đọc `process.env` rời rạc bằng một schema có kiểm tra hợp lệ. Bạn sẽ có được an toàn kiểu dữ liệu và một nguồn chân lý duy nhất.
 
 ```typescript
 // Express — typical
@@ -216,8 +205,9 @@ const AppConfigSchema = z.object({
 });
 
 ConfigModule.forRoot({
-  schema:  AppConfigSchema,
-  sources: [{ type: 'env', prefix: 'APP_' }],
+  schema:            AppConfigSchema,
+  validateOnStartup: true,
+  sources:           [{ type: 'env', prefix: 'APP_' }],
 });
 ```
 
@@ -225,7 +215,7 @@ ConfigModule.forRoot({
 
 ## Ghi log {#logging}
 
-Bỏ `console.log` và `winston`:
+Bỏ qua `console.log` và `winston`:
 
 ```typescript
 // Express
@@ -233,10 +223,13 @@ console.log(`[${new Date().toISOString()}] user created`, { id });
 ```
 
 ```typescript
-// Titan
+// Titan — LoggerModule registers LOGGER_TOKEN and LOGGER_SERVICE_TOKEN (not the LoggerService class)
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Injectable()
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
   async create(input) {
     const user = await this.repo.create(input);
     this.logger.info({ id: user.id }, 'user created');
@@ -247,10 +240,9 @@ class UsersService {
 
 → [`LoggerModule`](../modules/logger.mdx)
 
-## Tắt ứng dụng êm ả {#graceful-shutdown}
+## Dừng ứng dụng an toàn (Graceful shutdown) {#graceful-shutdown}
 
-Express đòi hỏi phải viết thủ công các handler cho `SIGTERM` / `SIGINT` và
-điều phối `server.close()`. Titan xử lý việc này tự động:
+Express yêu cầu tự viết các handler `SIGTERM` / `SIGINT` và điều phối `server.close()`. Titan xử lý việc này một cách tự động:
 
 ```typescript
 // Express
@@ -259,79 +251,60 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
 ```
 
 ```typescript
-// Titan
+// Titan — providers implement OnDestroy (`onDestroy()`), while @Module classes and app.onStop() handle stop hooks
 @Injectable()
-class FlushBuffersOnShutdown implements OnStop {
-  async onStop() { await this.bufferedWriter.flush(); }
+class FlushBuffersOnShutdown implements OnDestroy {
+  async onDestroy() { await this.bufferedWriter.flush(); }
 }
 ```
 
-`Application` sẽ đăng ký các signal handler, kích hoạt
-`OnStop` → `OnDestroy` theo thứ tự phụ thuộc ngược, rồi thoát
-một cách gọn gàng.
+`Application` sẽ đăng ký các signal handler, chạy `app.onStop()` và các hook `onStop` của module, giải phóng các provider thông qua `onDestroy()`, rồi thoát một cách sạch sẽ.
 
-→ [Ứng dụng / Tắt ứng dụng](../application/shutdown.md)
+→ [Application / Shutdown](../application/shutdown.md)
 
 ## Tác vụ nền (cron, hàng đợi) {#background-work-cron-queues}
 
-| Cách thiết lập trong Express             | Phần tương đương trong Titan               |
+| Thiết lập trong Express                  | Phần tương đương trong Titan               |
 | ---------------------------------------- | ------------------------------------------ |
 | `node-cron` + handler thủ công           | `titan-scheduler` `@Cron('0 * * * *')`     |
 | Hàng đợi `bullmq` + tiến trình worker    | Hạ tầng rotif của `titan-notifications`    |
-| `setInterval` thủ công                   | `@Interval(60_000)`                        |
+| setInterval thủ công                     | `@Interval(60_000)`                        |
 | `setTimeout` + tự quản lý trạng thái     | `@Timeout(5_000)`                          |
 
 → [`SchedulerModule`](../modules/scheduler.mdx)
 và [`NotificationsModule`](../modules/notifications.mdx).
 
-## Thứ tự chuyển đổi — khuyến nghị {#migration-order--recommended}
+## Thứ tự di chuyển được khuyến nghị {#migration-order--recommended}
 
-1. **Khởi tạo vỏ bọc (Bootstrap).** Bọc ứng dụng `express()` của bạn bên trong một lớp vỏ Application
-   chạy song song với nó — rồi chuyển dần từng endpoint sang.
-2. **Cấu hình + logger.** Thay thế các lệnh đọc `process.env` và
-   lời gọi `console.log`. Lợi ích thu được ngay lập tức (an toàn kiểu dữ liệu + log có
-   cấu trúc).
-3. **Một endpoint.** Chọn một endpoint ít rủi ro, chuyển nó thành một
-   `@Service` kèm `@Public()`. Đặt phía trước nó một Express proxy mỏng
-   nếu cần:
+1. **Khởi tạo lớp vỏ (Bootstrap).** Bọc ứng dụng `express()` của bạn bên trong một lớp vỏ Application chạy song song với nó — sau đó di chuyển dần từng endpoint sang.
+2. **Cấu hình + logger.** Thay thế các lệnh đọc `process.env` và lời gọi `console.log`. Lợi ích thu được là ngay lập tức (an toàn kiểu dữ liệu + log có cấu trúc).
+3. **Một endpoint.** Chọn một endpoint ít rủi ro, chuyển đổi nó thành một `@Service` với `@Public()`. Đặt một Express proxy mỏng phía trước nó nếu cần:
    ```typescript
    app.post('/users', async (req, res) => {
      try { res.json(await usersService.create(req.body)); }
      catch (e) { /* map TitanError → status */ }
    });
    ```
-4. **Các thành phần dùng chung xuyên suốt.** Thay thế từng middleware (xác thực, giới hạn tần suất,
-   metrics) bằng các module của Titan.
-5. **Tác vụ nền.** Di chuyển các tác vụ cron / hàng đợi sang các module scheduler /
-   notifications.
-6. **Cắt bỏ hoàn toàn Express.** Khi toàn bộ các endpoint đã được chuyển đổi, hãy gỡ bỏ
-   Express proxy và dùng trực tiếp Netron HTTP transport.
+4. **Các mối quan tâm xuyên suốt (Cross-cutting concerns).** Thay thế từng middleware (xác thực, rate-limit, metrics) bằng các module của Titan.
+5. **Tác vụ nền.** Di chuyển cron / hàng đợi sang các module scheduler / notifications.
+6. **Ngắt kết nối hoàn toàn.** Khi toàn bộ các endpoint đã được chuyển đổi, hãy gỡ bỏ Express proxy và sử dụng trực tiếp HTTP transport của Netron.
 
 ## Những gì bạn nhận được {#what-you-gain}
 
-- **Kiểm tra hợp lệ, xử lý lỗi, ghi log, metrics là tính năng hạng nhất** — không phải
-  thứ chắp vá thêm vào sau.
-- **Tính linh hoạt về transport.** Cùng một service có thể chạy qua HTTP, WS,
-  TCP, Unix mà không cần viết lại các handler.
-- **DI thực thụ.** Kiểm thử dễ dàng hơn; tách bạch trách nhiệm rõ ràng hơn;
-  hỗ trợ ghi đè theo ngữ cảnh cho các kịch bản multi-tenant.
-- **Khả năng vận hành.** Tích hợp sẵn tắt ứng dụng êm ả, health probe,
-  endpoint metrics và các ID có thể truy vết.
+- **Xác thực dữ liệu, lỗi, ghi log, metrics là thành phần hạng nhất** — không phải thứ gắn thêm vào sau.
+- **Tính linh hoạt về transport.** Cùng một service có thể hoạt động qua HTTP, WS, TCP, Unix mà không cần viết lại handler.
+- **DI thực thụ.** Viết test dễ dàng hơn; tách biệt mối quan tâm rõ ràng hơn; hỗ trợ ghi đè theo ngữ cảnh cho các kịch bản multi-tenant.
+- **Khả năng vận hành.** Tích hợp sẵn graceful shutdown, health probe, metrics endpoint, và các ID phục vụ truy vết.
 
-## Những gì bạn đánh đổi {#what-you-give-up}
+## Những gì bạn phải đánh đổi {#what-you-give-up}
 
-- **Cảm giác "một tệp, một ứng dụng".** Các ứng dụng Titan có
-  cấu trúc chặt chẽ. Nếu dịch vụ của bạn dưới 200 dòng Express,
-  lợi ích về sự tiện lợi khi viết code sẽ không quá rõ rệt.
-- **Quyền kiểm soát trực tiếp vòng đời request/response.** Bạn sẽ
-  hiếm khi cần tới, nhưng nếu có nhu cầu (ví dụ: stream từng byte của một yêu cầu
-  upload multipart), bạn sẽ phải dùng tới các điểm thoát ở cấp transport.
-- **Phong cách code dùng nhiều decorator.** Nếu nhóm của bạn không thích dùng decorator,
-  Titan sẽ mang lại cảm giác khá nặng nề.
+- **Cảm giác "một tệp, một ứng dụng".** Các ứng dụng Titan có cấu trúc rõ ràng. Nếu dịch vụ của bạn chỉ dưới 200 dòng Express, lợi ích về mặt tiện lợi khi viết code sẽ khá khiêm tốn.
+- **Quyền kiểm soát trực tiếp vòng đời request/response.** Bạn sẽ hiếm khi cần đến nó, nhưng nếu cần (ví dụ: stream một lượt tải lên multipart từng byte một), bạn sẽ phải dùng đến các cơ chế thoát ở tầng transport.
+- **Phong cách code nhiều decorator.** Nếu nhóm của bạn không thích dùng decorator, Titan sẽ tạo cảm giác nặng nề.
 
 ## Xem thêm {#see-also}
 
-- [Công thức / Bộ nhận Webhook](../recipes/webhook-receiver.md) —
-  ví dụ tương đồng trực tiếp nhất với một dịch vụ Express nhỏ
+- [Công thức mẫu / Bộ nhận Webhook](../recipes/webhook-receiver.md) —
+  ví dụ tương đồng trực tiếp gần nhất với một dịch vụ Express nhỏ
 - [Khái niệm / Mô hình tư duy](../concepts/mental-model.md)
-- [`titan-metrics`](../modules/metrics.mdx) — counter, gauge và histogram dành cho các dịch vụ chuyển đổi từ `prom-client`
+- [`titan-metrics`](../modules/metrics.mdx) — các counter, gauge và histogram dành cho các dịch vụ di chuyển từ `prom-client`

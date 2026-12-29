@@ -99,13 +99,13 @@ export default defineSystem({
       topology: { expose: true },                        // ← exposed for siblings
     },
   ],
-  shutdown: { priority: 20, timeout: 15_000, drainConnections: true },
+  shutdown: { timeout: 15_000, drainConnections: true },
 });
 ```
 
-Drains in reverse-dependency order: http stops accepting requests
-first, then ohlcv finishes in-flight candles, then aggregators
-drain the stream, then collector closes WS connections.
+Apps stop in reverse `dependsOn` order (`defineSystem().shutdown.priority` is
+currently unused by `stopAll()`), while processes inside this app drain their
+active connections and pools before exit.
 
 ### Why Redis streams (not pub/sub)? {#why-redis-streams-not-pubsub}
 
@@ -375,7 +375,7 @@ processes: [
     health: { enabled: true, interval: 30_000 },
   },
 ],
-shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
+shutdown: { timeout: 10_000, drainConnections: true },
 ```
 
 Worker is `critical: false` — its absence doesn't take down the
@@ -385,11 +385,14 @@ poll.
 ### Why a separate worker process? {#why-a-separate-worker-process}
 
 - **Crash isolation.** A bad mempool entry kills the worker,
-  not the http surface.
+  not the http surface; crash restarts recover `deposit-worker`
+  individually without restarting `http`.
 - **Independent observability.** Worker logs are separately
   filterable; metrics tagged per worker.
-- **Restart freedom.** `omnitron restart deposit-worker` cycles
-  the worker without taking the API down.
+- **Rolling app reload.** `omnitron reload ledger` cycles each
+  child process sequentially via `ProcessSupervisor` (note that
+  `omnitron restart <app>` targets a top-level registered app
+  such as `ledger`, not an individual sub-process name).
 
 ## 6. Object storage with image transforms {#6-object-storage-with-image-transforms}
 

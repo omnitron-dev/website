@@ -3,17 +3,21 @@ sidebar_position: 8
 id: "pl/auth/token-issuance"
 slug: "/pl/docs/auth/token-issuance"
 title: "Wydawanie tokenów i transporty"
-description: "Wybierz, w jaki sposób podpisany token trafia do klienta Netron i jak serwer weryfikuje go w kolejnych żądaniach."
+description: "Wybierz sposób dostarczania podpisanego tokenu do klienta Netron oraz jego weryfikacji przez serwer w kolejnych żądaniach."
 locale: "pl"
 canonicalId: "auth/token-issuance"
-canonicalSha256: "0ee3ed5b01221e26"
+canonicalSha256: "e2772e10970507c0"
 ---
 
 # Wydawanie tokenów i transporty {#token-issuance-transports}
 
-To, gdzie trafiają tokeny po udanym logowaniu, jest decyzją **transportu**, a nie warstwy serwisowej. Ten sam handler `signin` działa niezależnie od tego, czy tokeny są przesyłane w treści odpowiedzi do zapisania przez klienta, czy w ciasteczkach `HttpOnly`, których klient nigdy nie widzi.
+To, dokąd trafiają tokeny po udanym logowaniu, jest decyzją warstwy **transportu**,
+a nie usługi. Ten sam handler `signin` działa niezależnie od tego, czy tokeny
+wędrują w treści odpowiedzi do zapisania przez klienta, czy w plikach cookie
+`HttpOnly`, których klient nigdy nie widzi.
 
-Kod serwisu określa, *co* należy wydać; skonfigurowany `ITokenTransport` decyduje o tym, *w jaki sposób* trafi to do klienta.
+Kod usługi określa, *co* ma zostać wydane; skonfigurowany `ITokenTransport`
+decyduje, *jak* trafi to do klienta.
 
 ```typescript
 import {
@@ -28,7 +32,16 @@ import {
 } from '@omnitron-dev/titan/netron/auth';
 ```
 
-W przypadku aplikacji korzystających z `@omnitron-dev/titan-auth` pakiet eksportuje również `createOmniCookieTransport` oraz `createOmniCompositeCookieBearer` (które kończą działanie błędem natychmiastowo, jeśli w środowisku produkcyjnym skonfigurowano `secure: false`, i automatycznie dodają prefiks `__Host-` — `__Host-omni_access` / `__Host-omni_refresh` — w produkcyjnym trybie HTTPS ograniczonym do jednego hosta). Użyj `issueCookie` i `clearCookie` dla pomocniczych ciasteczek niezawierających tokenów oraz `readRequestOrigin`, aby odczytać nagłówek origin przychodzącego żądania wewnątrz handlerów.
+W przypadku konfiguracji aplikacji wykorzystujących `@omnitron-dev/titan-auth`
+pakiet eksportuje również funkcje `createOmniCookieTransport` oraz
+`createOmniCompositeCookieBearer`. Każda z nich zwraca
+`{ transport, csrf, accessCookieName }` (od razu kończąc się błędem, jeśli na
+produkcji ustawiono `secure: false`, oraz automatycznie dodając prefiks
+`__Host-` — `__Host-omni_access` / `__Host-omni_refresh` — w produkcyjnym
+trybie HTTPS typu host-only). Do obsługi pomocniczych plików cookie
+niezawierających tokenów używaj `issueCookie` i `clearCookie`, a do sprawdzania
+pochodzenia (origin) przychodzącego żądania wewnątrz handlerów — funkcji
+`readRequestOrigin`.
 
 ## Wydawanie {#issuing}
 
@@ -41,9 +54,13 @@ async signin(dto: SigninDto) {
 }
 ```
 
-Zwróć tokeny w treści odpowiedzi tak jak powyżej, nawet w trybie cookie. **Tryb cookie usuwa je z treści przed serializacją**; tryb bearer pozostawia treść bez zmian. Chodzi o to, aby napisać handler raz dla obu trybów — handler pomijający tokeny w treści nie może zostać przełączony na tryb bearer, a handler pomijający `issueTokens` nie może zostać przełączony na tryb cookie.
+Zwracaj tokeny w treści odpowiedzi tak jak powyżej, nawet w trybie cookie.
+**Tryb cookie usuwa je z treści przed serializacją**; tryb bearer pozostawia
+treść bez zmian. Chodzi o to, aby napisać handler raz dla obu trybów — handler,
+który pomija tokeny w treści, nie może zostać przełączony na tryb bearer, a taki,
+który pomija `issueTokens`, nie może zostać przełączony na pliki cookie.
 
-Funkcja `issueTokens` jest idempotentna: decyduje ostatnie wywołanie w ramach żądania.
+`issueTokens` działa idempotentnie: wygrywa ostatnie wywołanie w ramach żądania.
 
 ## Czyszczenie {#clearing}
 
@@ -55,11 +72,16 @@ async signout() {
 }
 ```
 
-W trybie cookie dla wszystkich zarejestrowanych ciasteczek wysyłany jest atrybut `Max-Age=0`. Tryb bearer nie wykonuje żadnej operacji — klient sam czyści własny magazyn danych.
+W trybie cookie wszystkie pliki cookie ujęte w konfiguracji są emitowane z
+atrybutem `Max-Age=0`. Tryb bearer nie wykonuje żadnej operacji — klient sam
+czyści swój magazyn.
 
-## Odczytywanie ciasteczka {#reading-a-cookie-back}
+## Odczytywanie pliku cookie {#reading-a-cookie-back}
 
-Funkcja `readRequestCookie(name)` czyta z **nagłówka `Cookie` bieżącego żądania** i zwraca `null`, gdy brakuje tego nagłówka lub danego ciasteczka. Jest to jedyny wspierany sposób, aby kod serwisu mógł odczytać wartość, której klient nigdy nie umieścił w treści żądania:
+Funkcja `readRequestCookie(name)` odczytuje wartość z **nagłówka `Cookie`
+bieżącego żądania** i zwraca `null`, jeśli brakuje nagłówka lub danego pliku
+cookie. Jest to jedyny wspierany sposób, aby kod usługi mógł odczytać wartość,
+której klient nigdy nie umieścił w treści żądania:
 
 ```typescript
 // Note: when using `createOmniCookieTransport()` in HTTPS host-only production
@@ -70,60 +92,141 @@ const refresh =
   readRequestCookie('omni_refresh');
 ```
 
-Ta kolejność awaryjna jest zamierzona. Jawna wartość w treści ma pierwszeństwo, dzięki czemu ten sam handler obsługuje klienta bearer; ciasteczko odpowiada w przypadku klienta w trybie cookie, którego treść żądania niczego nie zawiera.
+Taka kolejność wyszukiwania jest celowa. Jawna wartość w treści żądania ma
+pierwszeństwo, dzięki czemu ten sam handler obsługuje klienta bearer; plik
+cookie odpowiada za klienta w trybie cookie, którego treść żądania jest pusta.
 
 ## Jak odnajdywany jest kontekst {#how-the-context-is-found}
 
-Oba helpery używają `AsyncLocalStorage`, aby uzyskać dostęp do metadanych bieżącego żądania, dzięki czemu metoda `@Public` **nie** musi przyjmować argumentu kontekstu frameworka. Transport HTTP otwiera tę ramkę wokół każdego wywołania handlera.
+Obie funkcje pomocnicze korzystają z `AsyncLocalStorage`, aby uzyskać dostęp do
+metadanych bieżącego żądania, dzięki czemu metoda `@Public` **nie** musi
+przyjmować argumentu kontekstu frameworka. Transport HTTP otwiera tę ramkę
+wokół każdego wywołania handlera.
 
-Poza taką ramką — na przykład w teście jednostkowym wywołującym helper bezpośrednio lub w middleware posiadającym własny kontekst — przekaż kontekst jawnie:
+Poza taką ramką — na przykład w teście jednostkowym wywołującym funkcję
+pomocniczą bezpośrednio lub w middleware posiadającym własny kontekst —
+przekaż kontekst jawnie:
 
 ```typescript
 issueTokens(ctx, { access, refresh });   // ctx: Pick<NetronMiddlewareContext, 'metadata'>
 clearTokens(ctx);
 ```
 
-Wywołanie któregokolwiek z nich bez aktywnej ramki i bez jawnego kontekstu **rzuca wyjątek**, wskazując dwa sposoby rozwiązania problemu. Nie kończy się to po cichu brakiem działania, co w przypadku wylogowania oznaczałoby pozostawienie otwartej sesji, którą użytkownik uważa za zamkniętą.
+Wywołanie którejkolwiek z nich bez aktywnej ramki i bez jawnego kontekstu
+**rzuca wyjątek**, wskazując oba sposoby rozwiązania problemu. Funkcje nie
+kończą się po cichu brakiem działania, co w przypadku wylogowania oznaczałoby
+pozostawienie otwartej sesji, którą użytkownik uważa za zamkniętą.
 
 ## Transporty {#the-transports}
 
-Właściwość `Netron.tokenTransport` domyślnie przyjmuje wartość `BearerTokenTransport`.
+`Netron.tokenTransport` domyślnie przyjmuje wartość `BearerTokenTransport`.
 
-| Transport   | `usesCookies` | `extract` czyta         | `issue` zapisuje                       |
+| Transport   | `usesCookies` | `extract` odczytuje     | `issue` zapisuje                     |
 | ----------- | ------------- | ----------------------- | ------------------------------------ |
-| `bearer`    | `false`       | nagłówek `Authorization`  | nic — tokeny są przenoszone w treści odpowiedzi |
-| `cookie`    | `true`        | nagłówek `Cookie`     | `Set-Cookie` i usuwa tokeny z treści odpowiedzi     |
-| `composite` | `true` (gdy którykolwiek element używa ciasteczek) | ciasteczko lub token bearer na żądanie | wybiera **jeden** kanał na żądanie za pomocą `isBrowserRequest(req)`: żądania z przeglądarki (obecny nagłówek `Origin` lub `Sec-Fetch-Site`, albo `req === undefined`) otrzymują wyłącznie `Set-Cookie` z usuniętą treścią; klienci nieprzeglądarkowi (CLI, aplikacje mobilne, komunikacja serwer-serwer) otrzymują wyłącznie treść bearer bez ciasteczek |
+| `bearer`    | `false`       | nagłówek `Authorization` | nic — tokeny przenosi treść odpowiedzi |
+| `cookie`    | `true`        | nagłówek `Cookie`       | `Set-Cookie` i usuwa tokeny z treści odpowiedzi |
+| `composite` | `true` (gdy dowolny element używa plików cookie) | plik cookie lub bearer zależnie od żądania | wybiera **jeden** kanał na żądanie za pomocą `isBrowserRequest(req)`: żądania z przeglądarki (obecny nagłówek `Origin` lub `Sec-Fetch-Site`, albo `req === undefined`) otrzymują wyłącznie `Set-Cookie` z tokenami usuniętymi z treści; klienci nieprzeglądarkowi (CLI, aplikacje mobilne, server-to-server) otrzymują wyłącznie treść bearer bez plików cookie |
 
-Właściwość `usesCookies` nie jest jedynie informacją: **dwa mechanizmy middleware uzależniają od niej swoje działanie** — `createCsrfMiddleware` (weryfikacja CSRF typu double-submit) oraz `createOriginMiddleware` (sprawdzanie listy dozwolonych źródeł origin). Oba pomijają sprawdzanie, gdy ma ona wartość `false`, wychodząc z założenia, że klient bearer nie dołącza niczego automatycznie, więc wroga strona nie może go zmusić do wykonania działania. Transport przenoszący ciasteczka bez zadeklarowania tego po cichu wyłączyłby oba zabezpieczenia.
+Właściwość `usesCookies` nie jest ozdobą: **dwa middleware uzależniają od niej
+swoje działanie** — `createCsrfMiddleware` (weryfikacja CSRF metodą
+double-submit) oraz `createOriginMiddleware` (weryfikacja listy dozwolonych
+źródeł origin). Oba są pomijane, gdy ma ona wartość fałszywą, z założeniem, że
+klient bearer nie dołącza niczego automatycznie, więc złośliwa strona nie może
+zmusić go do wykonania akcji. Transport przenoszący pliki cookie bez
+zadeklarowania tego faktu wyłączyłby zatem oba zabezpieczenia po cichu.
 
-Transport `CompositeTokenTransport` służy do obsługiwania **przeglądarek przez ciasteczka oraz klientów nieprzeglądarkowych (CLI, aplikacje mobilne, usługi) przez tokeny bearer na tym samym punkcie końcowym** — nie służy natomiast do migrowania istniejącej strony przeglądarkowej używającej bearer (żądania z przeglądarki zawsze wybierają gałąź cookie i mają tokeny usuwane z treści odpowiedzi). Zwraca `usesCookies: true`, gdy którykolwiek z jego elementów używa ciasteczek, dzięki czemu ochrona CSRF i weryfikacja origin pozostają aktywne.
+`CompositeTokenTransport` służy do obsługi **przeglądarek przez pliki cookie
+oraz klientów nieprzeglądarkowych (CLI, aplikacji mobilnych, usług) przez
+bearer na tym samym endpoincie** — nie służy do migracji istniejącej strony
+przeglądarkowej używającej bearer (żądania z przeglądarki zawsze trafiają do
+gałęzi cookie i mają tokeny usuwane z treści odpowiedzi). Zwraca
+`usesCookies: true` zawsze, gdy dowolny z jego elementów używa plików cookie,
+dzięki czemu zabezpieczenia CSRF i origin pozostają aktywne.
 
-## Ochrona CSRF składa się z dwóch elementów i oba są opcjonalne {#csrf-is-two-pieces-and-both-are-optional}
+## CSRF składa się z dwóch elementów i oba są opcjonalne {#csrf-is-two-pieces-and-both-are-optional}
 
-Tryb cookie sam z siebie nie włącza ochrony CSRF. Należy skonfigurować dwa elementy, z których każdy jest domyślnie wyłączony:
+Tryb cookie sam w sobie nie włącza ochrony przed CSRF. Konieczne jest
+skonfigurowanie dwóch elementów, z których oba domyślnie są nieobecne:
 
-1. menedżer `csrf` w `CookieTokenTransport`, który sprawia, że `issue()` wystawia ciasteczko CSRF (odczytywalne przez JavaScript po stronie klienta, w przeciwieństwie do ciasteczek uwierzytelniających) przy każdym logowaniu i odświeżaniu, oraz usuwa je przy wylogowaniu;
-2. `createCsrfMiddleware(...)` zainstalowane na serwerze, które wymusza mechanizm double-submit dla chronionych wywołań RPC.
+1. menedżera `csrf` w `CookieTokenTransport`, który sprawia, że `issue()`
+   emituje plik cookie CSRF (czytelny dla JavaScriptu po stronie klienta, w
+   przeciwieństwie do plików cookie uwierzytelniania) przy każdym logowaniu i
+   odświeżaniu oraz czyści go przy wylogowaniu;
+2. middleware `createCsrfMiddleware(...)` zainstalowanego na serwerze, które
+   wymusza mechanizm double-submit na chronionych wywołaniach RPC.
 
 | `csrf` w transporcie | middleware | wynik |
 | --- | --- | --- |
-| ustawiony | zainstalowane | chronione |
-| ustawiony | brak | ciasteczko CSRF, którego nikt nie sprawdza |
-| brak | zainstalowane | **każde żądanie uwierzytelnione ciasteczkiem jest odrzucane** — żadne ciasteczko nie jest nigdy wydawane do wysłania, więc weryfikacja zawsze kończy się błędem |
-| brak | brak | **brak ochrony CSRF**, i nic o tym nie informuje |
+| ustawiony | zainstalowane | ochrona aktywna |
+| ustawiony | brak | plik cookie CSRF, którego nikt nie sprawdza |
+| brak | zainstalowane | **każde żądanie uwierzytelniane plikiem cookie jest odrzucane** — żaden plik cookie nie jest wydawany do przesłania, więc weryfikacja zawsze kończy się niepowodzeniem |
+| brak | brak | **brak ochrony CSRF**, bez żadnego komunikatu |
 
-Trzeci wiersz kończy się głośnym i natychmiastowym błędem, co jest pożądanym zachowaniem. Na czwarty należy uważać: wdrożenie w trybie cookie pozbawione obu elementów działa bez zarzutu do momentu, aż ktoś skieruje na nie wrogą stronę.
+Trzeci wiersz zgłasza błąd głośno i natychmiast, co jest dobrą sytuacją. Czwarty
+wymaga szczególnej uwagi: wdrożenie w trybie cookie pozbawione obu elementów
+działa bez zarzutu do momentu, aż ktoś skieruje na nie złośliwą stronę.
 
-Własne decyzje middleware działają w trybie bezpiecznej blokady (fail-closed), przy czym dwa szczegóły konfiguracji trzeba podłączyć jawnie:
+Decyzje samego middleware są domyślnie restrykcyjne (fail-closed) i wymagają
+jawnego skonfigurowania dwóch szczegółów:
 
-1. **Dopasuj `accessCookieName` w produkcji:** `createCsrfMiddleware` domyślnie ustawia `accessCookieName` na `'omni_access'`, podczas gdy `createOmniCookieTransport()` dodaje prefiks `'__Host-omni_access'` w produkcyjnym trybie HTTPS ograniczonym do jednego hosta. Jeśli `accessCookieName` nie odpowiada ciasteczku faktycznie ustawianemu przez transport, `hasAccessCookie` przyjmuje wartość `false`, a middleware traktuje każde żądanie jako pozbawione ciasteczek — **po cichu omijając ochronę CSRF dla każdego żądania**. Zawsze przekazuj dokładną nazwę ciasteczka dostępowego z transportu do `createCsrfMiddleware({ accessCookieName, ... })`.
-2. **Zadeklaruj `exempt` jawnie:** `exempt` ma domyślną wartość `[]` (żadne metody nie są domyślnie wyłączone). Wymień jawnie nieuwierzytelnione metody wydające ciasteczka (takie jak logowanie, odświeżanie i wylogowanie), jeśli muszą akceptować żądania zanim powstanie ciasteczko CSRF.
+1. **Dopasuj `accessCookieName` na produkcji (dla middleware CSRF i Origin):**
+   zarówno `createCsrfMiddleware`, jak i `createOriginMiddleware` przyjmują
+   domyślnie wartość `'omni_access'` dla `accessCookieName`, podczas gdy
+   `createOmniCookieTransport()` oraz `createOmniCompositeCookieBearer()`
+   dodają do nazwy prefiks, tworząc `'__Host-omni_access'` w produkcyjnym
+   trybie HTTPS typu host-only. Jeśli `accessCookieName` nie odpowiada plikowi
+   cookie faktycznie ustawianemu przez transport, oba middleware traktują każde
+   żądanie jako pozbawione plików cookie — **po cichu omijając zarówno
+   sprawdzanie CSRF, jak i Origin**. Zawsze destrukturyzuj
+   `{ transport, csrf, accessCookieName }` z fabryki i przekazuj tę samą
+   wartość `accessCookieName` do obu middleware:
 
-Żądanie pozbawione obiektu `Request` otrzymuje pusty zestaw nagłówków zamiast obejścia zabezpieczeń; niepowodzenie weryfikacji rzuca błąd `FORBIDDEN` i loguje zdarzenie `auth.csrf_violation` wraz z wartością origin, bez żadnych bajtów tokena. Mechanizm pomija wyłącznie transporty bearer, metody wskazane jawnie w `exempt` oraz żądania przychodzące bez pasującego ciasteczka dostępowego (klienci bearer lub anonimowi).
+   ```typescript
+   import { createOmniCookieTransport } from '@omnitron-dev/titan-auth';
+   import { createCsrfMiddleware, createOriginMiddleware } from '@omnitron-dev/titan/netron/auth';
 
-## Czego każdy tryb wymaga od klienta {#what-each-mode-assumes-of-the-client}
+   const { transport, csrf, accessCookieName } = createOmniCookieTransport({
+     secure: true,
+   });
 
-Tryb cookie oznacza, że przeglądarka przechowuje poświadczenia niedostępne dla kodu JavaScript — nie ma tokena w `localStorage`, który można by wykraść, ani tokena, który aplikacja musiałaby ręcznie dołączać. W zamian żądanie wymaga ochrony CSRF, ponieważ przeglądarka sama dołącza poświadczenia.
+   const csrfMiddleware = createCsrfMiddleware({
+     csrf: csrf!,
+     accessCookieName,
+     exempt: ['auth@1.0.0.signin', 'auth@1.0.0.refresh'],
+   });
+   const originMiddleware = createOriginMiddleware({
+     allowedOrigins: ['https://app.example.com'],
+     accessCookieName,
+     exempt: ['auth@1.0.0.signin'],
+   });
+   ```
 
-Tryb bearer to odwrotny kompromis: klient odpowiada za przechowywanie oraz wysyłanie nagłówka, a weryfikacja CSRF nie jest wymagana, ponieważ nic nie jest dołączane automatycznie.
+   `createOriginMiddleware` przyjmuje obiekt `OriginMiddlewareOptions`:
+   `allowedOrigins: true | string[]`, `exempt?: string[]`,
+   `accessCookieName?: string` (domyślnie `'omni_access'`) oraz
+   `alwaysEnforce?: boolean`; w przypadku braku nagłówka `Origin` w żądaniach
+   z przeglądarki uwierzytelnianych plikiem cookie middleware odrzuca żądanie
+   (fail-closed).
+2. **Jawnie zadeklaruj `exempt`:** `exempt` domyślnie przyjmuje wartość `[]`
+   (żadna metoda nie jest domyślnie wyłączona). Jawnie wymień
+   nieuwierzytelnione metody wydające pliki cookie (takie jak logowanie,
+   odświeżanie i wylogowanie), jeśli muszą przyjmować żądania, zanim plik
+   cookie CSRF zacznie istnieć.
+
+Żądanie bez obiektu `Request` otrzymuje pusty zestaw nagłówków zamiast obejścia
+weryfikacji; niepowodzenie weryfikacji rzuca błąd `FORBIDDEN` i zapisuje w logu
+zdarzenie `auth.csrf_violation` z wartością origin i bez bajtów tokenu.
+Middleware pomija wyłącznie transporty bearer, metody jawnie wymienione w
+`exempt` oraz żądania przychodzące bez pasującego pliku cookie dostępu
+(wywołania bearer lub anonimowe).
+
+## Co każdy tryb zakłada po stronie klienta {#what-each-mode-assumes-of-the-client}
+
+Tryb cookie oznacza, że przeglądarka przechowuje poświadczenia niedostępne do
+odczytu dla JavaScriptu — nie ma tokenu w `localStorage` do wykradzenia ani
+tokenu, który aplikacja musiałaby ręcznie dołączać. W zamian żądanie wymaga
+ochrony CSRF, ponieważ przeglądarka sama dołącza poświadczenia.
+
+Tryb bearer to odwrotny kompromis: klient odpowiada za przechowywanie tokenu i
+wysyłanie nagłówka, a weryfikacja CSRF nie jest wymagana, ponieważ nic nie jest
+dołączane automatycznie.

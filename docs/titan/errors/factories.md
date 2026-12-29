@@ -63,9 +63,9 @@ server.
 | `NetronErrors.connectionClosed(transport, reason?)`           | Connection closed (clean shutdown)          |
 | `NetronErrors.transportLost(transport, peerId, packetId?, reason?)` | Connection vanished mid-RPC (result unknown) |
 | `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`       | RPC call exceeded its deadline              |
-| `NetronErrors.invalidRequest(reason, details?)`               | Malformed RPC request                       |
-| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)` | Peer-level failures                         |
-| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` | Stream-level failures          |
+| `NetronErrors.invalidRequest(reason, details?)` / `invalidResponse(...)` | Malformed RPC request or response |
+| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)` / `peerUnauthorized(...)` | Peer-level failures |
+| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` / `streamError(...)` | Stream-level failures |
 | `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)` | (De)serialization failures        |
 
 Each returns the matching `NetronError` subclass
@@ -95,21 +95,27 @@ try {
 }
 ```
 
+`HttpErrors` also provides `HttpErrors.fromStatus(status, message?, details?)`
+and `HttpErrors.tooManyRequests(retryAfter?)` (returning `RateLimitError`).
+
 ## `AuthErrors` — auth-specific subclasses {#autherrors--auth-specific-subclasses}
 
 ```typescript
 import { AuthErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Produces `AuthError`, `PermissionError`, or `RateLimitError`
-instances. Use when class-based dispatch matters on the client.
+Exposes `bearerTokenRequired`, `invalidToken`, `tokenExpired` (producing
+`AuthError`), and `insufficientPermissions` (producing `PermissionError`). For
+`RateLimitError`, use `Errors.tooManyRequests` or `HttpErrors.tooManyRequests`.
 
 ## Conversion helpers {#conversion-helpers}
 
 ### `toTitanError(error)` {#totitanerrorerror}
 
 Convert any thrown value (a native `Error`, a string, an object) into
-a `TitanError`:
+a `TitanError`, classifying Zod errors (`400`), PostgreSQL `SQLSTATE` `22xxx`
+(`400`) / `23xxx` (`409`), HTTP-status errors (`.status` / `.statusCode`),
+and masking programming, system, and other database faults as generic `500`s:
 
 ```typescript
 try {
@@ -123,13 +129,15 @@ Useful at boundaries where you do not control what's thrown.
 
 ### `ensureError(value)` {#ensureerrorvalue}
 
-Coerce a value into a `TitanError`. Same as `toTitanError` but with
-a slightly different policy for non-error inputs.
+Coerce a value into a `TitanError`. Unlike `toTitanError`, `ensureError`
+always wraps a plain `Error` as `500 INTERNAL_ERROR` with its raw message
+(no Zod / SQLSTATE mapping or fault masking).
 
 ### `assert(condition, errorOrMessage, details?)` {#assertcondition-errorormessage-details}
 
-Throw a `TitanError` if the condition is falsy. Type-narrows on the
-truthy branch:
+Throw a `TitanError` if the condition is falsy (passing a plain string message
+throws `500 INTERNAL_ERROR`; pass a `TitanError` instance for a specific status
+code). Type-narrows on the truthy branch:
 
 ```typescript
 import { assert, Errors } from '@omnitron-dev/titan/errors';
@@ -142,19 +150,29 @@ function process(input: Input | null) {
 
 ### `assertDefined(value, message)` {#assertdefinedvalue-message}
 
-Specialised `assert` for null/undefined:
+Specialised `assert` for null/undefined — note that it throws
+`500 INTERNAL_ERROR` (not `404`), so use `if (!user) throw Errors.notFound(...)`
+or `assert(user != null, Errors.notFound('user', id))` for client-facing 404s:
 
 ```typescript
 import { assertDefined } from '@omnitron-dev/titan/errors';
 
-const user = await this.repo.findById(id);
-assertDefined(user, 'user not found');
-// `user` is `User`, not `User | undefined`.
+const config = registry.get('primary');
+assertDefined(config, 'primary config missing');
+// `config` is narrowed to non-null / non-undefined.
 ```
 
 ### `assertType(value, predicate, message)` {#asserttypevalue-predicate-message}
 
-Specialised `assert` with a type predicate.
+Specialised `assert` with a type predicate (throws `400 BAD_REQUEST` on
+mismatch).
+
+Additional error-handling utilities exported from `@omnitron-dev/titan/errors`
+include `tryAsync`, `trySync`, `handleError`, `ErrorHandlerChain`,
+`createErrorBoundary`, `retryWithBackoff`, `ErrorLogger`, `ErrorMatcher`, and
+`documentContractErrors`. (Note that `@omnitron-dev/titan/errors` also exports
+a lightweight `CircuitBreaker<T>` class that is distinct from the full
+event-emitting `CircuitBreaker` in `@omnitron-dev/titan/utils`.)
 
 ## Custom project factories {#custom-project-factories}
 

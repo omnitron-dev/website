@@ -6,12 +6,12 @@ title: "ブートストラップ"
 description: "Application.create と start が実際にどのように実行されるかを解説します。"
 locale: "ja"
 canonicalId: "titan/application/bootstrap"
-canonicalSha256: "0fa8ebb009e6c831"
+canonicalSha256: "889eca110e40f07d"
 ---
 
 # ブートストラップ {#bootstrap}
 
-ブートストラップは、「クラスを持っている」状態から「サービスが稼働している」状態への橋渡しとなるプロセスです。以下の3つのステップを順番に実行します。
+ブートストラップは、「クラスがある」状態と「サービスが稼働している」状態をつなぐ架け橋です。次の 3 つのステップをこの順序で実行します。
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 ## ステップ 1 — `Application.create(...)` {#step-1--applicationcreate}
 
-2つのオーバーロードがあります。
+オーバーロードは 2 つあります。
 
 ```typescript
 // Form 1: module-first.
@@ -49,7 +49,7 @@ Application.create(AppModule, options?)
 Application.create({ modules: [AppModule], ...otherOptions })
 ```
 
-関連するヘルパーは次のとおりです。
+関連ヘルパー：
 
 ```typescript
 import { createApp, createAndStartApp } from '@omnitron-dev/titan';
@@ -59,19 +59,32 @@ createApp           // sync new Application(options) — constructor only;
 createAndStartApp   // create + start in one call (see Step 2)
 ```
 
-> **`createApp` は `Application.create` ではありません。** パッケージルートからエクスポートされている `createApp` は、コンストラクタ（`new Application(options)`）に対する薄い同期ラッパーです。メインモジュールやコアモジュールの登録、自動検出は**行いません**。これらは非同期の `Application.create` ファクトリ内（または `start()` 時に遅延実行）で行われます。最初から完全なワイヤリングを行いたい場合は、`Application.create({ modules: [...] })` を使用してください。（`@omnitron-dev/titan/application` の Simple API には `Application.create` にバインドされた別の `createApp` がありますが、ルートバレルからエクスポートされているものは同期版です。）
+> **`createApp` は `Application.create` ではありません。** パッケージルートと
+> `@omnitron-dev/titan/application` のどちらも、コンストラクタ（`new Application(options)`）を薄くラップした
+> 同じ同期的な `createApp` をエクスポートしています。これはメインモジュールやコアモジュールの登録、
+> 自動検出（auto-discovery）を**行いません**。それらは非同期の `Application.create` ファクトリ内
+> （または `start()` 中に遅延して）実行されます。最初から完全なワイヤリングを行いたい場合は
+> `Application.create({ modules: [...] })` を使用してください。
 
-`create` の内部で行われる処理は次のとおりです。
+`create` 内部で実行される処理：
 
-1. **Application インスタンスの生成** — `new Application(options)` により、コンテナ、ライフサイクルステートマシン、モジュールレジストリ、およびシャットダウンコーディネーターを備えたインスタンスを構築します。
-2. **メインモジュールの登録** — 第1引数としてモジュールクラスを渡した場合、そのモジュールが登録されます。
-3. **コアモジュール** — `disableCoreModules: true` が指定されていない限り、`ConfigModule` と `LoggerModule` が登録されます。
-4. **自動検出（Auto-discovery）** — `autoDiscovery: true` または `scanPaths` が設定されている場合、ファイルシステムからモジュールが検出されます（デフォルトではオフです）。
-5. **追加モジュール** — 次に `options.modules` 内のモジュールが登録され、`options.imports` 内のモジュールがトークンによってインポートされます。
-6. **ルートレベルのプロバイダー** — `options.providers` が設定されている場合、合成ルートモジュールがそれらをラップし、各プロバイダーをコンテナに登録します。
-7. **イーガーシングルトン初期化** — `container.eagerlyInitialize()` が実行され、ライフサイクルフックが発火する際にモジュール間の依存関係を解決できるようになります。
+1. **Application インスタンス** — `new Application(options)` が、コンテナ、
+   ライフサイクル状態マシン、モジュールレジストリ、シャットダウンコーディネータを備えた
+   インスタンスを構築します。
+2. **メインモジュールの登録** — 第 1 引数にモジュールクラスを渡した場合、それが登録されます。
+3. **コアモジュール** — `disableCoreModules: true` が指定されていない限り、
+   `ConfigModule` と `LoggerModule` が登録されます。
+4. **自動検出** — `autoDiscovery: true` または `scanPaths` が設定されている場合、
+   ファイルシステムからモジュールが検出されます（デフォルトではオフです）。
+5. **追加モジュール** — 次に `options.modules` に含まれるものが登録され、
+   `options.imports` に含まれるものはトークンによってインポートされます。
+6. **ルートレベルのプロバイダ** — `options.providers` が設定されている場合、
+   合成ルートモジュールがそれらをラップし、それぞれをコンテナに登録します。
+7. **イーガーシングルトン初期化** — `container.eagerlyInitialize()` が実行され、
+   ライフサイクルフックが発火する時点でモジュール間の依存関係を解決できるようになります。
 
-`create` が返った時点では、コンテナのワイヤリングは完全に完了していますが、**ライフサイクルフックはまだ1つも発火していません**。状態は `Created` です。
+`create` が返った時点では、コンテナのワイヤリングは完了していますが、**ライフサイクルフックは
+まだ 1 つも発火していません**。状態は `Created` です。
 
 ## ステップ 2 — `app.start()` {#step-2--appstart}
 
@@ -79,30 +92,46 @@ createAndStartApp   // create + start in one call (see Step 2)
 await app.start();
 ```
 
-以下の処理が順番に実行されます。
+順番に実行される処理：
 
-1. **状態遷移** — `Created → Starting`。ライフサイクルステートマシンが制御を引き継ぎます。
-2. **`onInit` フェーズ** — `OnInit` を実装している（または `@PostConstruct` メソッドを持つ）すべてのプロバイダーが**依存関係順**に実行されます。
-3. **`onStart` フェーズ** — `OnStart` を実装しているすべてのプロバイダーが依存関係順に実行されます。ほとんどのモジュールはこのフェーズで外部接続を開きます。
+1. **状態遷移** — `Created → Starting`。ライフサイクル状態マシンが制御を引き継ぎます。
+2. **`onInit` フェーズ（プロバイダ）** — `OnInit` を実装している（または `@PostConstruct` メソッドを持つ）
+   すべてのプロバイダが**依存関係順**に実行されます。
+3. **`onStart` フェーズ（モジュールおよびアプリフック）** — `onStart(app)` を実装している
+   登録済みのすべての `@Module` クラスがモジュールの依存関係順に実行され、続いて
+   `app.onStart()` コールバックが実行されます。（Nexus DI は個々の `@Injectable()` / `@Service()`
+   プロバイダに対して `onStart()` を呼び出し**ません** — [ライフサイクル](./lifecycle.md) を参照してください。）
 4. **状態遷移** — `Starting → Started`。
 
-`start` が解決された後、すべてのプロバイダーで `onInit` と `onStart` が呼び出された状態になります。アプリケーションは**稼働中（live）**となります。
+`start` が解決されると、プロバイダは `onInit` を、モジュールは `onStart` を実行し終えた状態になります。
+アプリケーションは**稼働中（live）**です。
 
-> **実装上の注意** 上記のフェーズはフレームワークが保証する*契約（コントラクト）*であり、`_doStart` 内部の呼び出し順序を文字通り 1 対 1 で表したものではありません。実際には、Nexus コンテナはほとんどのプロバイダーの `onInit` / `@PostConstruct` フックを `Application.create` 内で実行されるイーガーシングルトン初期化中に発火させ（さらに `start` の末尾で最終的な `container.initialize()` スイープを実行し）、モジュールの `onStart` フックを `start` 中に実行します。確実に保証されているのは、各プロバイダーの `onInit` が自身の `onStart` より前に完了すること、および両方が依存関係順を尊重することです。無関係なプロバイダー同士のフェーズが実時間でどのように交互に実行されるかには依存しないでください。
+> **実装上の注意。** 上記のフェーズはフレームワークが保証する*コントラクト*であり、
+> `_doStart` 内部の呼び出し順序を文字通り 1 対 1 で表したものではありません。
+> 実際には、Nexus コンテナはほとんどのプロバイダの `onInit` / `@PostConstruct` フックを
+> `Application.create` 内で実行されるイーガーシングルトン初期化時（および `start` 末尾の
+> 最終的な `container.initialize()` スイープ時）に発火させ、モジュールの `onStart` フックを
+> `start` 中に実行します。信頼できる保証は、あるプロバイダの `onInit` は自身の `onStart` より前に
+> 完了すること、そしてどちらも依存関係順に従うことです。無関係なプロバイダ間のフェーズにおける
+> 絶対的な実時間上のインターリーブ（前後関係）には依存しないでください。
 
-いずれかのフェーズで失敗すると起動が中止され、`onStart` に到達したモジュールは（逆順で）`onStop` を介してロールバックされ、コンテナが破棄されて状態が `Failed` に遷移し、元のエラーで拒否（reject）されます。
+いずれかのフェーズで失敗が発生すると起動は中断され、`onStart` に到達していたモジュールが
+（逆順に）それぞれの `onStop` によってロールバックされ、コンテナが破棄され、状態が `Failed` に遷移し、
+元のエラーで reject されます。
 
-## ステップ 3 — 実行中 {#step-3--running}
+## ステップ 3 — 稼働中 {#step-3--running}
 
-`start` と `stop` の間、アプリケーション自体はほとんど何もしません。カーネルは以下のイベントを待機します。
+`start` から `stop` までの間、アプリケーション自体はほとんど何もしません。
+カーネルは次のイベントを待機してリッスンします。
 
 - `stop()` の呼び出し。
 - バインドされた OS シグナル（`SIGTERM`、`SIGINT`、`SIGHUP`）。
-- キャッチされない例外または処理されない拒否（設定可能）。
+- キャッチされない例外（uncaught exception）または未処理の Promise 拒否（unhandled rejection）（設定可能）。
 
-これらのいずれかが発火すると、カーネルは `Stopping` に遷移し、シャットダウンコーディネーターを実行します（[シャットダウン](./shutdown.md)を参照）。
+これらのいずれかが発生すると、カーネルは `Stopping` に遷移し、
+シャットダウンコーディネータを実行します（[シャットダウン](./shutdown.md) を参照してください）。
 
-## 便利なバリエーション {#useful-variants}
+## 便利なバリアント {#useful-variants}
 
 ### `createAndStartApp` — 両方の呼び出しをまとめて行いたい場合 {#createandstartapp--when-you-want-both-calls-together}
 
@@ -127,11 +156,15 @@ createAndStartApp(options?: {
 }): Promise<IApplication>;
 ```
 
-この関数は `createApp(...)` を呼び出し、リスト内のすべてのモジュールを `app.use()` で登録してから `app.start()` を待機します。中間の `Created` 状態が不要な場合に使用してください。
+この関数は `createApp(...)` を呼び出し、リスト内のすべてのモジュールを
+`app.use()` で登録してから `app.start()` を待機します。中間の `Created` 状態が
+不要な場合に使用してください。
 
-### `titan()` — 最もシンプルなエントリーポイント {#titan--the-simplest-entry-point}
+### `titan()` — 最もシンプルなエントリポイント {#titan--the-simplest-entry-point}
 
-`@omnitron-dev/titan/application` の Simple API（パッケージのデフォルトエクスポートとして再エクスポートされています）はすべてをラップします。
+`@omnitron-dev/titan/application` の Simple API（`@omnitron-dev/titan/application` の
+デフォルトエクスポート。パッケージルート `@omnitron-dev/titan` にはデフォルトエクスポートはありません）は
+すべてをラップします。
 
 ```typescript
 import titan from '@omnitron-dev/titan/application';
@@ -143,15 +176,26 @@ const app = await titan(AppModule);
 const appFromConfig = await titan({ port: 3000, redis: 'localhost:6379' });
 ```
 
-スマートなデフォルト設定が適用されます：開発環境では整形済み（pretty）ロギング、本番環境では JSON ロギング、グレースフルシャットダウン有効、スキャンパス設定済み。プロトタイプや小規模なアプリに使用してください。本番スタックでは、設定が明示的に見えるように `Application.create` を明示的に使用してください。
+スマートなデフォルト設定が適用されます。開発環境では整形ログ、本番環境では JSON ログ、
+グレースフルシャットダウン有効、スキャンパス設定済みとなります。プロトタイプや小規模なアプリに
+使用してください。本番スタックでは、構成が明示的に見えるように `Application.create` を
+明示的に使用してください。
 
 ## ブートストラップの診断 {#bootstrap-diagnostics}
 
-構造化ログで各フェーズを確認するには、`debug: true` または `logging: { level: 'debug' }` を設定してください。ライフサイクルの順序を追跡するには、`phase` および `provider` フィールドを確認します。
+`debug: true` または `logging: { level: 'debug' }` を設定すると、
+構造化ログで各フェーズを確認できます。ライフサイクルの順序を追跡するには、
+`phase` フィールドと `provider` フィールドを確認してください。
 
 ## アンチパターン {#anti-patterns}
 
-- **`start` を2回呼び出すこと。** 最初の起動が成功した後は no-op になりますが、べき等性に依存するとバグが隠れてしまいます。
-- **コンストラクタからログ出力すること。** コンストラクタはコンテナの解決中、`LoggerModule` が完全に起動する前に実行されます。代わりに `onInit` または `onStart` を使用してください。
-- **コンストラクタ内で接続を開くこと。** コンストラクタは軽量であるべきです。コストの高いリソースは `onStart` で開いてください。
-- **`start` のエラーをキャッチして続行すること。** `start` に失敗するとアプリは `Failed` 状態のままになります。エラーを再スローし、スーパーバイザーにプロセスを再起動させてください。
+- **`start` を 2 回呼び出す。** 最初の起動が成功した後は何もしない（no-op）動作になりますが、
+  べき等性に依存するとバグが隠れてしまいます。
+- **コンストラクタからログを出力する。** コンストラクタはコンテナの解決中、つまり
+  `LoggerModule` が完全に起動する前に実行されます。代わりに `onInit` または `onStart` を
+  使用してください。
+- **コンストラクタで接続を開く。** コンストラクタは軽量であるべきです。
+  コストの高いリソースは `onStart` で開いてください。
+- **`start` のエラーをキャッチして続行する。** `start` に失敗すると、アプリは
+  `Failed` 状態のままになります。エラーを再スローし、スーパーバイザにプロセスを
+  再起動させてください。

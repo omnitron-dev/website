@@ -3,17 +3,15 @@ sidebar_position: 1
 id: "tr/testing/index"
 slug: "/tr/docs/testing"
 title: "Genel Bakış"
-description: "Bu yığın üzerine inşa edilen uygulamaların nasıl test edileceği — birim, entegrasyon, çalışma zamanları arası ve E2E."
+description: "Bu yığın üzerinde geliştirilen uygulamaların nasıl test edileceği — birim, entegrasyon, çapraz çalışma zamanı, E2E."
 locale: "tr"
 canonicalId: "testing/index"
-canonicalSha256: "8d5b0b104198c7a5"
+canonicalSha256: "24df374c2aa24f33"
 ---
 
-# Test Etme {#testing}
+# Test {#testing}
 
-Bu yığın üzerinde test yazmaya yönelik pragmatik bir rehber. Tek bir sınıfın
-birim testlerinden gerçek bir Netron istemcisi aracılığıyla gerçek bir React
-uygulamasını çalıştıran E2E testlerine kadar dört seviyeyi kapsar.
+Bu yığın üzerinde test yazmaya yönelik pragmatik bir rehber. Tek bir sınıfın birim testlerinden, gerçek bir React uygulamasını gerçek bir Netron istemcisi aracılığıyla süren E2E testlerine kadar dört seviyeyi kapsar.
 
 ## Piramit {#the-pyramid}
 
@@ -32,51 +30,47 @@ flowchart TB
   style E2E fill:#fce4ec,stroke:#d81b60,color:#880e4f
 ```
 
-| Seviye | Ne test edilir | Araç | Hız | Ne zaman |
-| ------ | -------------- | ---- | --- | -------- |
+| Seviye | Ne | Araç | Hız | Ne zaman |
+| ----- | ---- | ---- | ----- | ---- |
 | **Birim** | Tek sınıf / fonksiyon | Vitest | μs–ms | Saf mantık |
 | **Modül** | DI grafiği + mock'lar | Vitest + `Container` / `createTestModule` | ms | Servis etkileşimi |
 | **Entegrasyon** | Gerçek uygulama, bellek içi altyapı | Vitest + Titan test araçları | Onlarca ms | Modüller arası akış |
-| **E2E** | Gerçek daemon, gerçek istemci | Vitest / Playwright | saniyeler | Tüm sistem |
+| **E2E** | Gerçek daemon, gerçek istemci | Vitest / Playwright | Saniyeler | Tüm sistem |
 
 ## Araçlar {#tooling}
 
-| Paket | Rolü |
-| ----- | ---- |
-| [`vitest`](https://vitest.dev/) | Test çalıştırıcı. Yerleşik ESM, TypeScript, hızlı. |
-| [`@omnitron-dev/testing`](./testing-package.md) | Çalışma zamanları arası yardımcılar + asenkron ilkeller + Titan'a özgü test bağlayıcıları |
+| Paket | Görev |
+| ------- | ---- |
+| [`vitest`](https://vitest.dev/) | Test çalıştırıcı. Yerel ESM, TypeScript, hızlı. |
+| [`@omnitron-dev/testing`](./testing-package.md) | Çapraz çalışma zamanı yardımcıları + asenkron temel yapılar + Titan'a özgü test bağlantıları |
 | [`@playwright/test`](https://playwright.dev/) | E2E tarayıcı otomasyonu. Web uygulaması tarafından kullanılır. |
 | [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | Netron çağrısı yapan React bileşenleri için `TestNetronProvider` |
-| Test fikstürü veritabanları | Gerçek uygulama migrasyonlarına sahip özel PostgreSQL veritabanları; hiçbir zaman çalışan daemon veritabanı değildir |
+| Test fikstür veritabanları | Gerçek uygulama migrasyonlarına sahip adanmış PostgreSQL veritabanları; hiçbir zaman çalışan daemon veritabanı değildir |
 
-Omnitron SQL entegrasyon test paketleri, test PostgreSQL sunucusunda her paket
-için bir veritabanı oluşturur ve tamamlandığında siler. Tüm çalışma alanı
-çalıştırması için test servislerini `pnpm test:ci` yönetir. Eksik bir test
-sunucusu bir gerekçeyle atlandı (skip) olarak raporlanır; bu durum SQL
-davranışının geçtiğine dair bir kanıt değildir.
+Omnitron SQL entegrasyon paketleri, test PostgreSQL sunucusunda her paket için bir veritabanı oluşturur ve tamamlandıktan sonra kaldırır. Tam çalışma alanı çalıştırması için test servislerini `pnpm test:ci` yönetir. Eksik bir test sunucusu, bir gerekçeyle atlandı (skip) olarak raporlanır; bu, SQL davranışının geçtiğinin kanıtı değildir.
 
-## Neyin nerede yer aldığı {#what-lives-where}
+## Dosyalar nerede bulunur {#what-lives-where}
 
-- **Birim + modül testleri** kodun yanında bulunur: `src/foo.ts` +
+- **Birim + modül testleri** kodun hemen yanında bulunur: `src/foo.ts` +
   `src/__tests__/foo.test.ts`.
-- **Entegrasyon testleri** `<package>/test/` veya `<app>/test/` içinde bulunur.
-- **E2E testleri** `<app>/e2e/` içinde bulunur (varsayılan olarak Playwright).
-- **Performans + yük** testleri `<package>/benchmark/` içinde bulunur.
+- **Entegrasyon testleri** `<package>/test/` veya `<app>/test/` içinde yer alır.
+- **E2E testleri** `<app>/e2e/` içinde yer alır (alışılageldiği üzere Playwright).
+- **Performans + yük** testleri `<package>/benchmark/` içinde yer alır.
 
 ## Dört sayfa {#the-four-pages}
 
 | Sayfa | Neleri kapsar |
-| ----- | ------------- |
-| [Test paketi referansı](./testing-package.md) | `@omnitron-dev/testing` API'si — asenkron yardımcılar, çalışma zamanı bağdaştırıcıları, mock ilkelleri |
-| [Entegrasyon kalıpları](./integration.md) | `createTestModule` + `createApplication()`, bellek içi DB, sahte saatler (fake clocks), veritabanı temizliği |
-| [Çalışma zamanları arası test](./cross-runtime.md) | Aynı test kaynağının Node + Bun + Deno üzerinde çalıştırılması |
-| [React bileşeni testi](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, hata sınırları (error boundaries) |
+| ---- | -------------- |
+| [Testing paketi referansı](./testing-package.md) | `@omnitron-dev/testing` API'si — asenkron yardımcılar, çalışma zamanı bağdaştırıcıları, mock temel yapıları |
+| [Entegrasyon örüntüleri](./integration.md) | `createTestModule`, `Application.create()`, bellek içi veritabanı, sahte saatler, veritabanı temizliği |
+| [Çapraz çalışma zamanı testi](./cross-runtime.md) | Aynı test kaynağının Node + Bun + Deno üzerinde çalıştırılması |
+| [React bileşen testi](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, hata sınırları |
 
 Ayrıca modül başına test referansı:
-[Titan / Test Etme / Modüller](../titan/testing/modules.md) —
+[Titan / Test / Modüller](../titan/testing/modules.md) —
 o sayfada ele alınan modüller için mock tarifleri.
 
-## Hızlı başvuru — her seviye için bir test {#quick-reference--one-test-per-level}
+## Hızlı referans — her seviye için bir test {#quick-reference--one-test-per-level}
 
 ### Birim {#unit}
 
@@ -94,14 +88,14 @@ describe('calculateInvoiceTotal', () => {
 });
 ```
 
-DI yok, asenkronluk yok, mock yok — yalnızca fonksiyonlar ve bunların
+DI yok, asenkron işlem yok, mock yok — yalnızca fonksiyonlar ve
 beklentileri.
 
 ### Modül {#module}
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
-import { Container, Scope } from '@omnitron-dev/titan/nexus';
+import { Container } from '@omnitron-dev/titan/nexus';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
@@ -123,32 +117,31 @@ describe('UsersService', () => {
 });
 ```
 
-DI kapsayıcısı gerçektir; bağımlılıklar ise geçersiz kılma (override)
-mekanizması üzerinden mock'lanır.
+DI konteyneri gerçektir; bağımlılıklar geçersiz kılma (override)
+mekanizması aracılığıyla mock'lanır.
 
 ### Entegrasyon {#integration}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    // Application.create() has no `overrides` option — use createTestModule()
-    // with `providers` overrides and build the Application from it.
-    const mod = createTestModule({
-      modules:   [new AppModule()],
-      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = await Application.create({
+      modules:                 [AppModule],
+      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
     });
-    const app = await mod.createApplication();
     await app.start();
 
     try {
-      const users  = await app.resolve(UsersService);
-      const mailer = await app.resolve(MAILER_TOKEN) as FakeMailer;
+      const users  = app.resolve(UsersService);
+      const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });
 
@@ -156,14 +149,15 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await mod.cleanup();
+      await app.stop();
     }
   });
 });
 ```
 
-Gerçek `Application`, gerçek DI, gerçek modüller arası akış — yalnızca en
-dıştaki entegrasyon (posta gönderici / mailer) taklit edilir.
+Gerçek `Application`, gerçek DI, gerçek modüller arası akış — yalnızca
+en dıştaki entegrasyon (posta gönderici) sahtelenir. (`app.resolve()` senkrondur;
+asenkron factory sağlayıcıları için `await app.resolveAsync()` kullanın.)
 
 ### E2E {#e2e}
 
@@ -184,60 +178,59 @@ test('user signs in', async ({ page }) => {
 Gerçek daemon, gerçek React uygulaması, gerçek tarayıcı. En yavaş katmandır;
 ölçülü şekilde çalıştırın.
 
-## Modül bazında mock oluşturma {#per-module-mocking}
+## Modül başına mock'lama {#per-module-mocking}
 
 17 bağımsız Titan modülünün her biri için mock oluşturmanın en zahmetsiz yolu
-[Titan / Test Etme / Modüller](../titan/testing/modules.md) sayfasındadır.
+[Titan / Test / Modüller](../titan/testing/modules.md) sayfasındadır.
 Bazı hızlı bağlantılar:
 
-| Modül | Kalıp |
-| ----- | ----- |
-| `ConfigModule` | `get: () => ...` içeren `useValue` ConfigService |
+| Modül | Örüntü |
+| ------ | ------- |
+| `ConfigModule` | `get: () => ...` ile `useValue` ConfigService |
 | `LoggerModule` | `@omnitron-dev/titan/module/logger` içinden `createNullLogger()` |
-| `TitanDatabaseModule` | Bellek içi SQLite veya işlem geri alma (transaction-rollback) destekli Postgres |
+| `TitanDatabaseModule` | Bellek içi SQLite veya işlem geri alma (transaction-rollback) Postgres |
 | `TitanCacheModule` | Yalnızca bellek içi L1 |
 | `TitanRedisModule` | `ioredis-mock` |
 | `TitanAuthModule` | Hazır talepler (claims) döndüren `useValue` JWT servisi |
-| `TitanMetricsModule` | `'memory'` depolama; `recordTyped` spy üzerinden doğrulama |
+| `TitanMetricsModule` | `'memory'` depolama; `recordTyped` spy'ı üzerinden doğrulama |
 | `TitanHealthModule` | `'healthy'` döndüren tek bir gösterge |
 
-Her modül, kendi sayfasında bir "En küçük mock" kod parçacığı sunar.
+Her modül kendi sayfasında bir "En küçük mock" kod parçacığı sunar.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Davranışı kanıtlayan en düşük seviyede test edin.** Aynı doğrulama için
-  birim testi modül testinden, modül testi de entegrasyon testinden üstündür
-  — 1000× hızda.
-- **Davranışsal niyet başına tek doğrulama.** Birden fazla `expect`
-  sorun değildir; ancak test başına birden fazla niyet bulunması hataları
-  okumayı zorlaştırır.
-- **Modül testlerinde gerçek DI kullanın.** Kapsayıcıyı mock'lamak,
-  üretim ortamında ortaya çıkacak bağlama (wiring) hatalarını gizler.
-- **Entegrasyon testlerinde gerçek Application kullanın.** Yaşam döngüsünü
+- **Davranışı kanıtlayan en düşük seviyede test edin.** Aynı doğrulama için bir birim
+  testi bir modül testinden, modül testi ise bir entegrasyon testinden
+  üstündür — hem de 1000× hızda.
+- **Davranışsal amaç başına bir doğrulama (assertion).** Birden fazla `expect`
+  sorun değildir; test başına birden fazla amaç olması hataların okunmasını zorlaştırır.
+- **Modül testleri için gerçek DI kullanın.** Konteyneri mock'lamak,
+  üretimde karşınıza çıkacak bağlama (wiring) hatalarını gizler.
+- **Entegrasyon testleri için gerçek `Application` kullanın.** Yaşam döngüsünü
   mock'lamak sıralama hatalarını gizler.
-- **DB testleri için işlem geri alma (transaction-rollback) kullanın.** Daha
-  hızlı ve izoledir. Temizlik için basmakalıp kod gerektirmez.
-- **Sinyal işleyicisi kurulumunu atlamak için** test `Application.create`
-  çağrısında **`disableGracefulShutdown: true`** kullanın.
-- **Testleri paralel çalıştırın.** Vitest bunu varsayılan olarak yapar —
-  testleri bağımsız tutun (paylaşılan modül durumu yok, paylaşılan DB satırı yok).
+- **Veritabanı testleri için işlem geri alma (transaction-rollback) kullanın.** Daha hızlı + izoledir.
+  Temizleme şablon kodu gerektirmez.
+- `SIGINT`/`SIGTERM` sinyal işleyici kurulumunu atlamak için test `Application.create` üzerinde
+  **`processHandlers: false`** (isteğe bağlı olarak `disableGracefulShutdown: true` ile birlikte)
+  kullanın.
+- **Testleri paralel çalıştırın.** Vitest bunu varsayılan olarak yapar — testleri
+  bağımsız tutun (paylaşılan modül durumu yok, paylaşılan veritabanı satırları yok).
 
-## Anti-pattern'ler {#anti-patterns}
+## Kaçınılması gereken örüntüler {#anti-patterns}
 
-- **Çerçeveyi mock'lamak.** `Application` veya `Container` bileşenlerini
-  mock'lamak, kendi kodunuzu değil mock'u test ettiğiniz anlamına gelir.
-- **Asenkron işlemler için uyutmak (sleep).** Vitest sahte zamanlayıcılarını
-  veya `await someEvent` kullanın — `await delay(100)` tutarsız (flaky) testler
-  üretir.
-- **Yalnızca uçtan uca (E2E) test yazmak.** E2E entegrasyon hatalarını yakalar
-  ancak geliştirme döngüsünü yavaşlatır. Doğrulamaları piramidin alt
-  katmanlarına itin.
-- **`dist/` yanında test dosyaları bulundurmak.** Testler kaynak koddan
-  çalıştırılmalıdır; derlenmiş testler zamanla kayar (drift).
+- **Çerçeveyi mock'lamak.** `Application` veya `Container`'ı mock'lamak,
+  kendi kodunuzu değil mock'u test ettiğiniz
+  anlamına gelir.
+- **Asenkron işlemler için bekletme (`sleep`) kullanmak.** Vitest sahte zamanlayıcılarını (fake timers) veya
+  `await someEvent` kullanın — `await delay(100)` kararsız (flaky) test üretir.
+- **Yalnızca uçtan uca (E2E) test yazmak.** E2E entegrasyon hatalarını yakalar ancak
+  geliştirme döngüsünü yavaşlatır. Doğrulamaları piramidin alt katmanlarına itin.
+- **`dist/` yanında test dosyaları bulundurmak.** Testler kaynaktan çalıştırılmalıdır;
+  derlenmiş testler zamanla kaynaktan sapar.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Test paketi referansı](./testing-package.md) — `@omnitron-dev/testing` API'si
-- [Titan / Test Etme](../titan/testing/overview.md) — çerçeve düzeyinde rehber
-- [Titan / Test Etme / Modüller](../titan/testing/modules.md) — modül başına mock tarifleri
+- [Testing paketi referansı](./testing-package.md) — `@omnitron-dev/testing` API'si
+- [Titan / Test](../titan/testing/overview.md) — çerçeve düzeyinde rehber
+- [Titan / Test / Modüller](../titan/testing/modules.md) — modül başına mock tarifleri
 - [Netron React testi](../frontend/netron/testing.md) — `TestNetronProvider`

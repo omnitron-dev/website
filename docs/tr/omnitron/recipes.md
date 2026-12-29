@@ -6,24 +6,24 @@ title: "Reçeteler"
 description: "Yaygın çoklu süreç örüntüleri için adım adım çözümler."
 locale: "tr"
 canonicalId: "omnitron/recipes"
-canonicalSha256: "39e272ea559e8a45"
+canonicalSha256: "859339e7ecc5329c"
 ---
 
 # Reçeteler {#recipes}
 
 Üretim ortamında sıkça tekrarlanan operasyonel yapılar için
 kopyalayıp uyarlayabileceğiniz örüntüler. Her reçete topolojiyi,
-bunu hayata geçiren `defineSystem` yapısını ve bilmeniz gereken
+bunu somutlaştıran `defineSystem` yapısını ve bilmeniz gereken
 kritik noktaları gösterir.
 
-Örnek adlar genel tutulmuştur: kendi alanınıza uygun olanlarla
-değiştirebilirsiniz.
+Örnekler boyunca genel adlar kullanılmıştır: kendi alanınıza
+uygun olanlarla değiştirebilirsiniz.
 
-## 1. Akış tabanlı fan-in (alım → toplulaştırma → sunum) {#1-stream-based-fan-in-ingest--aggregate--serve}
+## 1. Stream tabanlı fan-in (alım → toplulaştırma → sunum) {#1-stream-based-fan-in-ingest--aggregate--serve}
 
-**Ne zaman kullanılır:** birçok harici kaynaktan (borsa WebSocket'leri,
-IoT sensörleri, iş ortağı API'leri) gerçek zamanlı veri aktığında;
-depolama ve sunum öncesinde toplulaştırma gerektiğinde.
+**Ne zaman kullanılır:** birçok harici kaynaktan (borsa websocket'leri,
+IoT sensörleri, iş ortağı API'leri) gerçek zamanlı veri akışı
+geldiğinde; depolama ve sunum öncesinde toplulaştırma gerektiğinde.
 
 ### Topoloji {#topology}
 
@@ -58,18 +58,18 @@ flowchart LR
 
 Her biri farklı bir göreve sahip dört `IProcessEntry`:
 
-- **`collector`** — tek bir süreç tüm harici WS bağlantılarını tutar
-  ve ham tick verilerini bir Redis akışına yayımlar. Tek örnekli
-  çalışır (N podun her birinin aynı borsa WS bağlantısını açmasını
-  istemezsiniz).
-- **`stream-aggregator`** — akışı tüketir, VWAP / sembol bazlı
-  özetleri hesaplar, Postgres + önbelleğe yazar. Tüketici grubuna
-  sahip tek bir örnek, daha sonra yenilerini ekleyerek yatay
-  ölçekleme yapmanıza olanak tanır.
-- **`ohlcv-aggregator`** — CPU bağımlı mum üretimi (5m / 1h / 1d).
-  P2C yük dengelemeli N işçilik havuz.
-- **`http`** — herkese açık okuma API'si + işi `topology.access`
-  üzerinden ohlcv havuzuna dağıtan `@Cron` tetikleyicileri.
+- **`collector`** — tek bir süreç tüm harici WS bağlantılarını
+  tutar ve ham tick verilerini bir Redis stream'ine yayınlar. Tek
+  örnek (instance) olarak çalışır (N adet pod'un her birinin aynı
+  borsa WS bağlantısını açmasını istemezsiniz).
+- **`stream-aggregator`** — stream'i tüketir, VWAP / sembol bazlı
+  özetleri hesaplar, Postgres + önbelleğe yazar. Bir tüketici grubu
+  (consumer group) ile çalışan tek örnek, daha sonra yenilerini
+  ekleyerek yatay ölçekleme yapmanıza olanak tanır.
+- **`ohlcv-aggregator`** — CPU yoğunluklu mum oluşturma
+  (5m / 1h / 1d). P2C yük dengelemeli N worker'dan oluşan havuz.
+- **`http`** — genel okuma API'si + işi `topology.access` üzerinden
+  ohlcv havuzuna dağıtan `@Cron` tetikleyicileri.
 
 ### `defineSystem` {#definesystem}
 
@@ -103,51 +103,51 @@ export default defineSystem({
       topology: { expose: true },                        // ← exposed for siblings
     },
   ],
-  shutdown: { priority: 20, timeout: 15_000, drainConnections: true },
+  shutdown: { timeout: 15_000, drainConnections: true },
 });
 ```
 
-Ters bağımlılık sırasıyla boşaltır (drain): önce http istek kabul
-etmeyi durdurur, ardından ohlcv devam eden mumları tamamlar, sonra
-aggregator'lar akışı boşaltır, en son collector WS bağlantılarını
-kapatır.
+Uygulamalar ters `dependsOn` sırasıyla durdurulur (`defineSystem().shutdown.priority`
+şu anda `stopAll()` tarafından kullanılmaz); bu uygulamanın içindeki
+süreçler ise çıkmadan önce etkin bağlantılarını ve havuzlarını boşaltır.
 
-### Neden Redis akışları (pub/sub değil)? {#why-redis-streams-not-pubsub}
+### Neden Redis stream'leri (pub/sub değil)? {#why-redis-streams-not-pubsub}
 
-- **Dayanıklılık** — XADD kalıcıdır; aboneler bağlantıyı kesip
-  onaylanan (ack) son kimlikten devam edebilir.
-- **Tüketici grupları** — birden fazla aggregator podu en az bir
-  kez teslimat (at-least-once delivery) ile işi paylaşabilir.
-- **Yeniden oynatma** — bir aggregator'ı daha önceki bir akış
-  kimliğinden yeniden çalıştırarak hata ayıklayın.
+- **Kalıcılık** — XADD veriyi kalıcı olarak saklar; aboneler
+  bağlantıyı kesip son onaylanan (ack'd) id'den devam edebilir.
+- **Tüketici grupları** — birden fazla aggregator pod'u işi
+  en az bir kez teslimat (at-least-once delivery) garantisiyle
+  bölüşebilir.
+- **Tekrar oynatma (Replay)** — bir aggregator'ı daha önceki bir
+  stream id'sinden yeniden çalıştırarak hata ayıklayabilirsiniz.
 
-Pub/sub gönder-ve-unut (fire-and-forget) mantığındadır — önbellek
-geçersiz kılma için uygundur, kaybetmeyi göze alamayacağınız ham
-veriler için yanlıştır.
+Pub/sub ateşle-ve-unut (fire-and-forget) modelidir — önbellek
+geçersiz kılma için uygundur ancak kaybetmeyi göze alamayacağınız
+ham veriler için yanlıştır.
 
-### Dikkat Edilmesi Gerekenler {#gotchas}
+### Dikkat edilecek noktalar {#gotchas}
 
 - **Tek collector süreci.** Collector'ı `instances: 2` olarak
-  ölçeklerseniz her ikisi de aynı borsaya bağlanır — ya hız
-  sınırlarına takılırsınız ya da yinelenen tick'ler alırsınız.
-- **Akış birikmesi.** Aggregator geride kalırsa XADD sonunda
-  başarısız olur veya akış sınırsız şekilde büyür. Akış uzunluğunu
-  (`XLEN`) izleyin ve üreticide bir `MAXLEN ~` kırpma sınırı
-  ayarlayın.
-- **Kademeli yeniden başlatmada tüketici grubu kimliği çakışmaları.**
-  Yeniden dengelemenin temiz olması için kararlı tüketici kimlikleri
+  ölçeklerseniz ikisi de aynı borsaya bağlanır — ya hız sınırlarına
+  (rate limit) takılırsınız ya da yinelenen tick verileri alırsınız.
+- **Stream birikmesi.** Aggregator geride kalırsa XADD eninde sonunda
+  başarısız olur veya stream sınırsız büyür. Stream uzunluğunu
+  (`XLEN`) izleyin ve üretici (producer) tarafında `MAXLEN ~`
+  kırpma sınırı belirleyin.
+- **Kademeli yeniden başlatmada (rolling restart) tüketici grubu ID çakışmaları.**
+  Yeniden dengelemenin temiz olması için kararlı tüketici ID'leri
   kullanın. Omnitron yönetilen her sürece `OMNITRON_APP_NAME`
-  (ve yığın modunda `OMNITRON_PROJECT` / `OMNITRON_STACK`) ortam
-  değişkenlerini enjekte eder — tüketici kimliğini her başlatmada
-  üretilen rastgele bir değer yerine bunlardan türetin. (Örnek
-  bazlı bir `OMNITRON_INSTANCE_ID` yoktur; havuz örnekleri env
-  üzerinden tekil olarak adreslenemez, bu da akış tüketicilerini
-  burada tek örnekli tutmak için bir başka nedendir.)
+  (ve stack modunda `OMNITRON_PROJECT` / `OMNITRON_STACK`) enjekte
+  eder — tüketici id'sini her açılışta rastgele üretilen bir değer
+  yerine bunlardan türetin. (Örnek bazlı bir `OMNITRON_INSTANCE_ID`
+  yoktur; havuz örnekleri env üzerinden ayrı ayrı adreslenemez,
+  bu da stream tüketicilerini burada tek örnek olarak tutmak için
+  bir başka nedendir.)
 
-## 2. P2C dengelemeli CPU bağımlı işçi havuzu {#2-cpu-bound-worker-pool-with-p2c-balancing}
+## 2. P2C dengelemeli CPU yoğunluklu worker havuzu {#2-cpu-bound-worker-pool-with-p2c-balancing}
 
-**Ne zaman kullanılır:** pahalı CPU çalışması gerektiren istek
-yolları (görsel dönüştürmeler, video kodlama, ZK kanıt üretimi,
+**Ne zaman kullanılır:** pahalı CPU işlemleri gerektiren istek
+yolları (görüntü dönüştürme, video kodlama, ZK kanıt üretimi,
 ML çıkarımı, mum toplulaştırma).
 
 ### Topoloji {#topology-1}
@@ -188,10 +188,10 @@ processes: [
 ]
 ```
 
-Orkestratörün yük dengeleyicisi **power-of-two-choices** yöntemini
-kullanır: rastgele 2 işçi seçer, daha az yüklü olana dağıtır.
-Hesaplaması ucuz, optimale yakın denge sağlar — dengesiz yük
-altında round-robin'den daha iyi performans verir.
+Orkestratörün yük dengeleyicisi **power-of-two-choices (P2C)**
+yöntemini kullanır: rastgele 2 worker seç, daha az yüklü olana
+yönlendir. Hesaplaması ucuzdur, optimale yakın denge sağlar —
+dengesiz yük altında round-robin'den daha iyi performans gösterir.
 
 ### Havuzu çağırma {#calling-the-pool}
 
@@ -210,28 +210,29 @@ class ImageService {
 }
 ```
 
-### Dikkat Edilmesi Gerekenler {#gotchas-1}
+### Dikkat edilecek noktalar {#gotchas-1}
 
-- **İşçiler çağrılar arasında durumsuz (stateless) olmalıdır.**
-  Havuz dağıtımı herhangi bir işçiyi seçer — bir istek bir sonraki
-  istek için işçi belleğinde durum saklarsa tutarsızlık yaşarsınız.
-- **İşçi başına ağır başlatma maliyeti.** N fork, süreç içi
-  modüllerin N kopyası demektir — Sharp / Tensorflow vb. orantılı
-  olarak RAM tüketir. `instances` değerini doğru boyutlandırın.
-- **`topology.access` zorunludur.** Bu olmadan işçi servisindeki
+- **Worker'lar çağrılar arasında durumsuz (stateless) olmalıdır.**
+  Havuz dağıtımı herhangi bir worker'ı seçer — bir istek bir sonraki
+  istek için worker belleğinde durum saklarsa tutarsızlık yaşarsınız.
+- **Worker başına ağır başlangıç maliyeti.** N adet fork, süreç içi
+  herhangi bir modülün N kopyası demektir — Sharp / Tensorflow vb.
+  orantılı olarak RAM tüketir. `instances` değerini doğru boyutlandırın.
+- **`topology.access` zorunludur.** Bu olmadan worker servisindeki
   `queryInterface` hiçbir şey döndürmez — http süreci sessizce
-  süreç içi çalışmaya geri düşer ve siz de havuzun neden boşta
+  süreç içi çalışmaya geri düşer ve siz havuzun neden boşta
   beklediğini merak edersiniz.
 
 ## 3. Zamanlayıcı tarafından tetiklenip havuza dağıtılan işler {#3-scheduler-triggered-work-dispatched-to-a-pool}
 
 **Ne zaman kullanılır:** periyodik CPU işleri (gecelik mum üretimi,
-rapor özetlemeleri, önbellek ön ısıtma).
+rapor özetleri, önbellek ön ısıtma).
 
 ### Topoloji {#topology-2}
 
-Zamanlayıcı http sürecinde (veya her zaman açık herhangi bir süreçte)
-çalışır; işi `topology` üzerinden kardeş bir havuza dağıtır.
+Zamanlayıcı (scheduler) http sürecinde (veya her zaman açık herhangi
+bir süreçte) çalışır; işi `topology` üzerinden kardeş bir havuza
+dağıtır.
 
 ```typescript
 // In the http process (which holds the scheduler):
@@ -252,28 +253,30 @@ class MarketService {
 }
 ```
 
-`@Cron`, `@omnitron-dev/titan-scheduler` paketinden içe aktarılır
-(çekirdek `@omnitron-dev/titan` dekoratörlerinden ayrı bir paket).
-Burada gösterilen 6 alanlı biçim başta bir saniye alanı içerir;
-standart 5 alanlı biçim de çalışır.
+`@Cron` dekoratörü `@omnitron-dev/titan-scheduler` paketinden
+içe aktarılır (çekirdek `@omnitron-dev/titan` dekoratörlerinden ayrı
+bir pakettir). Burada gösterilen 6 alanlı biçim başta bir saniye
+alanı içerir; standart 5 alanlı biçim de çalışır.
 
-Örüntü: **her zaman açık süreçler zamanlamayı tutar; havuzlar işi
-yürütür.** Http olay döngüsünü duyarlı tutar (yalnızca dağıtım
-yapar) ve havuzu istek trafiğinden izole eder.
+Örüntü: **zamanlamayı her zaman açık süreçler tutar; işi havuzlar
+yürütür.** Bu sayede http olay döngüsü (event loop) yanıt verebilir
+durumda kalır (yalnızca iş dağıtır) ve havuz da istek trafiğinden
+izole edilir.
 
-### Dikkat — Zamanlayıcı ana bilgisayarında `instances > 1` {#gotcha--instances--1-on-the-scheduler-host}
+### Dikkat edilecek nokta — zamanlayıcı konağında `instances > 1` {#gotcha--instances--1-on-the-scheduler-host}
 
-Http süreci de kendi içinde bir havuz olarak çalışıyorsa
-(`instances: 4`), `@Cron` her tikte 4 kez tetiklenir. Ya:
+Http sürecinin kendisi de bir havuz olarak çalışıyorsa
+(`instances: 4`), `@Cron` her tetiklemede 4× kez çalışır. Şunlardan
+birini yapın:
 
-- Zamanlayıcıyı özel bir tek örnekli süreçte çalıştırın ya da
-- Her tikte yalnızca bir örneğin tetiklenmesi için dağıtık kilit
-  ile `titan-scheduler.persistence` kullanın.
+- Zamanlayıcıyı özel, tek örnekli bir süreçte çalıştırın veya
+- Her tetiklemede yalnızca bir örneğin çalışması için dağıtık
+  kilitli `titan-scheduler.persistence` kullanın.
 
-## 4. HTTP RPC ile birlikte WebSocket gerçek zamanlı uygulaması {#4-websocket-realtime-app-alongside-http-rpc}
+## 4. HTTP RPC yanında WebSocket gerçek zamanlı uygulaması {#4-websocket-realtime-app-alongside-http-rpc}
 
-**Ne zaman kullanılır:** hem istek/yanıt RPC hem de canlı push
-(sohbet, bildirimler, panolar) sunan her türlü uygulama.
+**Ne zaman kullanılır:** hem istek/yanıt RPC hem de canlı veri itme
+(sohbet, bildirimler, panolar) sunan her uygulama.
 
 ### `defineSystem` {#definesystem-2}
 
@@ -298,12 +301,12 @@ processes: [{
 }],
 ```
 
-Tek bir süreç her iki aktarımı da sunar; istemciler oturum
-örüntülerine hangisi uygunsa onu kullanabilir. Ağ geçidi
-`/api/realtime/` yolunu `:3005` portuna ve `/ws/` yolunu `:3006`
-portuna yönlendirir.
+Tek bir süreç her iki aktarım katmanını (transport) da sunar;
+istemciler oturum örüntülerine hangisi uygunsa onu kullanabilir.
+Gateway, `/api/realtime/` isteklerini `:3005` portuna ve `/ws/`
+isteklerini `:3006` portuna yönlendirir.
 
-### Ağ geçidi parçacığı {#gateway-snippet}
+### Gateway yapılandırma parçası {#gateway-snippet}
 
 ```nginx
 upstream realtime_backend { server ${UPSTREAM_REALTIME_HOST}:${UPSTREAM_REALTIME_PORT}; }
@@ -322,24 +325,25 @@ location /ws/ {
 }
 ```
 
-`proxy_read_timeout 7d`, uzun ömürlü bağlantıların ağ geçidi
-boşta kalma sürelerini aşmamasını sağlar.
+`proxy_read_timeout 7d` uzun ömürlü bağlantıların gateway boşta
+kalma süresini aşmadan hayatta kalmasını sağlar.
 
-### Dikkat Edilmesi Gerekenler {#gotchas-2}
+### Dikkat edilecek noktalar {#gotchas-2}
 
-- **WS kimlik doğrulaması** yalnızca **yükseltme (upgrade) isteğinde**
-  çalışır. Token yenilemesinden sonra WS'yi kapatıp yeniden açmak en
-  güvenli örüntüdür — canlı bir soketi yeniden doğrulamaya çalışmayın.
-- **Birden fazla poda ölçeklerken yapışkan oturum (sticky session).**
-  Ya yapışkan yük dengeleyici kullanın ya da user-id karmasına göre
-  yönlendirin.
-- **`realtime` ve `http` portlarını podlar arasında paylaşmayın.**
-  WS bağlantısının, kullanıcının soketini tutan poda düşmesi gerekir.
+- **WS kimlik doğrulaması** yalnızca **upgrade isteğinde** çalışır.
+  Token yenileme (rotation) sonrasında WS bağlantısını kapatıp
+  yeniden açmak en güvenli örüntüdür — canlı bir soketi yeniden
+  doğrulamaya çalışmayın.
+- Gerçek zamanlı servisi birden fazla pod'a ölçeklerken **kalıcı oturum (sticky session)**
+  kullanın. Ya sticky yük dengeleyici kullanın ya da user-id hash'ine
+  göre yönlendirin.
+- **`realtime` ve `http` portlarını pod'lar arasında paylaştırmayın.**
+  WS bağlantısı, kullanıcının soketini tutan pod'a ulaşmalıdır.
 
 ## 5. Çok adımlı yatırma / mutabakat hattı {#5-multi-step-deposit--settlement-pipeline}
 
-**Ne zaman kullanılır:** birden fazla süreci / harici sistemi
-kapsayan iş akışları (ödeme işleme, tedarik zinciri adımları, çok
+**Ne zaman kullanılır:** birden fazla sürece veya harici sisteme
+yayılan iş akışları (ödeme işleme, tedarik zinciri adımları, çok
 aşamalı ML hatları).
 
 ### Topoloji {#topology-3}
@@ -385,27 +389,32 @@ processes: [
     health: { enabled: true, interval: 30_000 },
   },
 ],
-shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
+shutdown: { timeout: 10_000, drainConnections: true },
 ```
 
-İşçi `critical: false` olarak tanımlanmıştır — yokluğu daemon'ı
+Worker `critical: false` olarak tanımlanmıştır — yokluğu daemon'u
 çökertmez. Başarısız yatırma işlemleri metrikler üzerinden görünür
-olur ve bir sonraki yoklamada yeniden denenir.
+hale gelir ve bir sonraki yoklamada (poll) yeniden denenir.
 
-### Neden ayrı bir işçi süreci? {#why-a-separate-worker-process}
+### Neden ayrı bir worker süreci? {#why-a-separate-worker-process}
 
-- **Çökme izolasyonu.** Hatalı bir mempool kaydı http yüzeyini
-  değil, yalnızca işçiyi sonlandırır.
-- **Bağımsız gözlemlenebilirlik.** İşçi günlükleri ayrı olarak
-  filtrelenebilir; metrikler işçi bazında etiketlenir.
-- **Yeniden başlatma özgürlüğü.** `omnitron restart deposit-worker`
-  API'yi kapatmadan işçiyi yeniden başlatır.
+- **Çökme izolasyonu.** Hatalı bir mempool kaydı http katmanını
+  değil yalnızca worker'ı düşürür; çökme sonrası yeniden başlatmalar
+  `http` sürecini yeniden başlatmadan `deposit-worker` sürecini tek
+  başına kurtarır.
+- **Bağımsız gözlemlenebilirlik.** Worker günlükleri ayrı olarak
+  filtrelenebilir; metrikler worker bazında etiketlenir.
+- **Kademeli uygulama yeniden yükleme.** `omnitron reload ledger`
+  komutu her alt süreci `ProcessSupervisor` aracılığıyla sırayla
+  döngüye sokar (`omnitron restart <app>` komutunun tekil bir alt
+  süreç adını değil, `ledger` gibi üst düzey kayıtlı bir uygulamayı
+  hedeflediğini unutmayın).
 
-## 6. Görsel dönüştürmeli nesne depolama {#6-object-storage-with-image-transforms}
+## 6. Görüntü dönüştürmeli nesne depolama {#6-object-storage-with-image-transforms}
 
-**Ne zaman kullanılır:** kullanıcıların yüklediği medyayı sunan ve
-isteğe bağlı dönüştürmeler (yeniden boyutlandırma, biçim dönüştürme,
-filigran ekleme) uygulayan her türlü servis.
+**Ne zaman kullanılır:** kullanıcıların yüklediği medyaları sunan,
+isteğe bağlı dönüşümler (yeniden boyutlandırma, biçim dönüştürme,
+filigran ekleme) uygulayan her servis.
 
 ### Topoloji {#topology-4}
 
@@ -422,7 +431,7 @@ flowchart LR
   CDN --> Browser
 ```
 
-### RPC ile birlikte özel rota {#custom-route-alongside-rpc}
+### RPC yanında özel rota (route) {#custom-route-alongside-rpc}
 
 ```typescript
 processes: [{
@@ -468,7 +477,7 @@ processes: [{
 }]
 ```
 
-### Dikkat Edilmesi Gerekenler {#gotchas-3}
+### Dikkat edilecek noktalar {#gotchas-3}
 
 - **Özel rotalar RPC kimlik doğrulamasını atlayabilir.** Yukarıdaki
   örnek açıkça `assertAccess('read')` çağrısı yapar. Bunu
@@ -476,13 +485,14 @@ processes: [{
   rotalarıyla doludur.
 - **`maxRequestSize: '10gb'`** Node varsayılanlarının gerçekçi
   olmadığı nadir yerlerden biridir. Bunu açıkça belirtin.
-- **Yanıtı akış (stream) olarak gönderin.** Dönüştürülen görselleri
-  bellekte tamponlamayın; doğrudan `Response.body` içine aktarın.
+- **Yanıtı akış (stream) olarak gönderin.** Dönüştürülen görüntüleri
+  bellekte tamponlamayın; doğrudan `Response.body` içine aktarın (pipe).
 
 ## 7. RLS ile kiracı bazlı veri izolasyonu {#7-per-tenant-data-isolation-via-rls}
 
 **Ne zaman kullanılır:** tek bir Postgres örneğinin birçok kiracının
-verisini tuttuğu ve izolasyonu uygulamanın sağladığı çok kiracılı SaaS.
+(tenant) verisini tuttuğu ve uygulamanın izolasyonu zorunlu kıldığı
+çok kiracılı SaaS sistemleri.
 
 ### Örüntü {#pattern}
 
@@ -519,9 +529,9 @@ class UserRepository {
 }
 ```
 
-Dağıtımınızdaki her arka uç **aynı** çağırma sarmalayıcısını
-kullanır — böylece çağrı ister http, ister WebSocket, isterse
-servisler arası iletişim üzerinden gelsin ilke aynı şekilde uygulanır.
+Dağıtık yapınızdaki her arka uç (backend) **aynı** çağrı sarmalayıcısını
+(invocation wrapper) kullanır — böylece çağrı http, websocket veya
+servisten servise gelse bile politika tek biçimde uygulanır.
 
 ### Yönetici işlemleri için RLS'yi atlama {#bypassing-rls-for-admin-operations}
 
@@ -533,13 +543,13 @@ async listAllUsersAcrossTenants() {
 }
 ```
 
-`@BypassRLS()` bilinçli olarak göze çarpacak şekilde tasarlanmıştır —
-kod inceleme farklarında (diff) görünür. Denetim sırasında bunu
-aratın.
+`@BypassRLS()` tasarım gereği göze batıcıdır — kod inceleme
+farklarında (diff) belirgin şekilde görünür. Denetimler sırasında
+bunu arayın.
 
-## 8. Anlık yeniden yüklenebilir bakım modu {#8-hot-reloadable-maintenance-mode}
+## 8. Çalışma anında yeniden yüklenebilir bakım modu {#8-hot-reloadable-maintenance-mode}
 
-**Ne zaman kullanılır:** planlı kesintiler, acil durum müdahalesi
+**Ne zaman kullanılır:** planlı kesintiler, acil durum müdahaleleri
 veya kademeli servis düşürme (graceful degradation).
 
 ```mermaid
@@ -552,10 +562,10 @@ flowchart LR
   Flag -->|No| Backend["Pass through to backends"]
 ```
 
-Yığın tarafından yönetilen bakım pencereleri için yerleşik yığın
+Stack tarafından yönetilen bakım pencereleri için yerleşik stack
 bakım komutunu kullanın (veya diğer kiracılara dokunmadan tek bir
-kiracıyı bekletmek için [barındırıcıya ait genel giriş](./infrastructure.md#host-owned-public-ingress)
-üzerinden `[{ "path": "/", "deny": 503 }]` yayımlayın):
+kiracıyı bekletmek için [konak tarafından yönetilen genel giriş](./infrastructure.md#host-owned-public-ingress)
+üzerinden `[{ "path": "/", "deny": 503 }]` kuralını yayınlayın):
 
 ```bash
 # Built-in stack maintenance window
@@ -567,14 +577,14 @@ redis-cli SET platform:maintenance 1
 redis-cli DEL platform:maintenance
 ```
 
-Daemon yeniden başlatması yok, yük dengeleyici yeniden
-yapılandırması yok, anında geçiş.
+Daemon yeniden başlatma yok, yük dengeleyici yeniden yapılandırması
+yok, anında geçiş.
 
 ## 9. Onion yönlendirmeli operatör konsolu {#9-onion-routed-operator-console}
 
-**Ne zaman kullanılır:** genel DNS / TLS erişimine sahip olmaması
-gereken hassas operatör yüzeyleri (yönetici web uygulaması, olay
-panoları).
+**Ne zaman kullanılır:** genel DNS / TLS erişimine açık olmaması
+gereken hassas operatör arayüzleri (yönetici web uygulaması, olay
+müdahale panoları).
 
 ```typescript
 infrastructure: {
@@ -593,20 +603,20 @@ infrastructure: {
 },
 ```
 
-`omnitron tor`, tor konteyneri önyüklendikten sonra (genellikle
-30–90 sn) `.onion` adreslerini yazdırır. Anahtarlar kalıcı bir
-birimde (volume) tutulur; yeniden başlatma sonrasında aynı adres
-korunur.
+`omnitron tor` komutu tor konteyneri önyüklemesini tamamladıktan
+sonra (genellikle 30–90 sn) `.onion` adreslerini yazdırır.
+Anahtarlar kalıcı bir birimde (volume) saklanır; aynı adres yeniden
+başlatma sonrasında da korunur.
 
-Derinlemesine savunma — RBAC'nin yerine geçmez ancak operatör
+Derinlemesine savunma sağlar — RBAC'nin yerini tutmaz ancak operatör
 yüzeyini genel taramalardan tamamen kaldırır.
 
 ## 10. Topoloji üzerinden uygulama içi süreç ağı {#10-cross-app-service-mesh-via-topology}
 
 **Ne zaman kullanılır:** tek bir uygulamayı, manuel URL veya port
-olmadan birbirinin Netron servislerini çağıran özelleşmiş süreçlere
-bölme (örneğin bir HTTP ağ geçidi süreci ve ölçeklenmiş bir işçi
-havuzu).
+kullanmadan birbirinin Netron servislerini çağıran özelleşmiş
+süreçlere (örneğin bir HTTP ağ geçidi süreci ve ölçeklenmiş bir
+worker havuzu) bölmek istediğinizde.
 
 ```typescript
 // apps/trading/src/bootstrap.ts — one defineSystem({ ... })
@@ -628,25 +638,24 @@ processes: [
 ]
 ```
 
-Arka planda Omnitron bu uygulama başlatması için özel bir Netron ad
-alanı ve Unix soketi (`rpc.sock`) oluşturur. `http` süreci,
-`createToken('topology:PriceFeed')` altında DI aracılığıyla
-enjekte edilen yük dengelemeli bir vekil (proxy) alır.
+Omnitron arka planda bu uygulama başlatması için özel bir Netron
+ad alanı ve Unix soketi (`rpc.sock`) oluşturur. `http` süreci,
+`createToken('topology:PriceFeed')` altında DI aracılığıyla enjekte
+edilen yük dengelemeli bir vekil (proxy) alır.
 
 :::note{title="Uygulama sınırı"}
 `topology.expose` ve `topology.access` yalnızca **tek bir uygulama
 başlatması içinde** çözümlenir (`ApplicationTopology` her uygulamanın
-veri yolunu izole eder — bkz. [uygulama servis izolasyonu](./topology.md#application-service-isolation)).
+veri yolunu izole eder — bkz. [uygulama servisi izolasyonu](./topology.md#application-service-isolation)).
 *Farklı* bir uygulama tarafından barındırılan bir servisi çağırmak
-için yapılandırılmış Netron HTTP/WebSocket uç noktası üzerinden
-açıkça bağlanın (`netron.connect(...)`) veya verileri altyapı
-üzerinden paylaşın.
+için yapılandırılmış Netron HTTP/WebSocket uç noktasına açıkça
+bağlanın (`netron.connect(...)`) veya altyapı üzerinden veri paylaşın.
 :::
 
-## 11. Paylaşımlı altyapı ile uygulama bazlı veritabanı {#11-per-app-database-with-shared-infrastructure}
+## 11. Paylaşılan altyapı ile uygulama bazlı veritabanı {#11-per-app-database-with-shared-infrastructure}
 
-**Ne zaman kullanılır:** altyapı karmaşası olmadan veri
-izolasyonuna ihtiyaç duyan uygulamalar.
+**Ne zaman kullanılır:** altyapı karmaşası yaratmadan veri izolasyonuna
+ihtiyaç duyan uygulamalar.
 
 ```jsonc
 // apps/ledger/config/default.json
@@ -668,18 +677,18 @@ izolasyonuna ihtiyaç duyan uygulamalar.
 }
 ```
 
-Omnitron her iki `database: true` bildirimini görür, tek bir
-Postgres konteyneri sağlar, içinde bir `ledger` veritabanı ve bir
-`media` veritabanı oluşturur, her uygulamaya doğru veritabanı
-adıyla uygulama bazlı `DATABASE_URL` enjekte eder.
+Omnitron her iki `database: true` bildirimini görür, tek bir Postgres
+konteyneri sağlar, içinde bir `ledger` veritabanı ve bir `media`
+veritabanı oluşturur, her uygulamaya doğru veritabanı adıyla kendi
+`DATABASE_URL` değerini enjekte eder.
 
-Her uygulama kendi `DATABASE_URL` değerini env üzerinden okur ve
-diğerinin varlığından habersizdir. Yedeklemeler diğerine dokunmadan
-tek bir veritabanını hedefleyebilir.
+Her uygulama kendi `DATABASE_URL` değerini env'den okur ve diğerinin
+varlığından habersizdir. Yedeklemeler diğerine dokunmadan tek bir
+veritabanını hedefleyebilir.
 
-## 12. Paylaşılan çalışma alanı bağımlılıklarıyla geliştirme ortamında hot-reload {#12-dev-hot-reload-with-shared-workspace-deps}
+## 12. Paylaşılan çalışma alanı bağımlılıklarıyla dev hot-reload {#12-dev-hot-reload-with-shared-workspace-deps}
 
-**Ne zaman kullanılır:** uygulamalarının ve paylaşılan kütüphanelerinin birlikte kaynak koddan geliştirildiği bir monorepo yapısında.
+**Ne zaman kullanılır:** uygulamaları ve paylaşılan kütüphaneleri birlikte doğrudan kaynak koddan geliştirilen bir monorepo.
 
 Proje yapılandırmasına göre göreceli yollarla kaynak giriş noktalarını kullanın:
 
@@ -702,17 +711,17 @@ omnitron stack diagnose media-platform dev
 omnitron stack start media-platform dev --working-tree
 ```
 
-Önyükleme (bootstrap) derleyicisi ve uygulama paketleyicisi (bundler) aynı paket çözümleme politikasını kullanmalıdır. TypeScript çalışma alanı giriş noktaları, göreceli içe aktarımları ve dekoratörleri dahil olmak üzere derlenen içe aktarma grafiğine aittir. Derlenmiş paketler ve Node yerleşik modülleri harici (external) olarak kalır. Esbuild ardından içe aktarılan çalışma alanı kaynaklarındaki değişiklikleri izler ve etkilenen uygulamayı yeniden derler; kaynaktan dışa aktarım yapan paketler için ikinci bir kütüphane izleyicisine gerek yoktur.
+Bootstrap derleyicisi ve uygulama paketleyicisi (bundler) aynı paket çözümleme politikasını kullanmalıdır. TypeScript çalışma alanı giriş noktaları, göreceli içe aktarmaları ve dekoratörleri dahil olmak üzere derlenmiş içe aktarma grafiğine (import graph) aittir. Derlenmiş paketler ve Node yerleşik modülleri harici (external) kalır. Ardından Esbuild, içe aktarılan çalışma alanı kaynaklarındaki değişiklikleri gözlemler ve etkilenen uygulamayı yeniden derler; kaynak dışa aktaran paketler için ikinci bir kütüphane izleyicisine (watcher) gerek yoktur.
 
-Paylaşılan bir kütüphane kendi bağımlılıklarının sahipliğini korur. Yalnızca o kütüphanede bildirilen derlenmiş bir paketi içe aktarıyorsa, çalışma zamanı derlemesinin bu kesin çözümlemeyi ve sürümü koruması gerekir. Uygulamalar, yalnızca paketlenmiş bir geliştirme girişinin yüklenmesini sağlamak için bu bağımlılıkları tekrarlamamalıdır. Üretilen yerel derlemeler çalışma alanı kurulumuyla birlikte taşınır; sürüm arşivleri ise bağımsız olarak doğrulanmış kendi bağımlılık kapanımını kullanır.
+Paylaşılan bir kütüphane, kendi bağımlılıklarının sahipliğini korur. Yalnızca o kütüphanede bildirilen derlenmiş bir paketi içe aktarıyorsa, çalışma zamanı derlemesi tam olarak o çözümlemeyi ve sürümü korumalıdır. Uygulamalar, yalnızca paketlenmiş bir geliştirme girişinin yüklenmesini sağlamak amacıyla bu bağımlılıkları tekrarlamamalıdır. Üretilen yerel derlemeler çalışma alanı kurulumuyla birlikte taşınır; sürüm arşivleri ise bağımsız olarak doğrulanmış kendi bağımlılık kapanışını (dependency closure) kullanır.
 
-Önyükleme uygulamaları bu içe aktarma grafiğini kullanır. `watch.directory`, `watch.include` ve `watch.ignore`, komut tabanlı uygulamalar için dosya sistemi izleyicisini yapılandırır; buraya dizin eklemek bir önyükleme uygulamasının içe aktarma grafiğini genişletmez. Yalnızca `dist` dışa aktaran bir paket derlenmiş bir bağımlılıktır: içe aktarılmamış `src` dizinini düzenlemek tüketiciyi otomatik olarak yeniden derleyemez.
+Bootstrap uygulamaları bu içe aktarma grafiğini kullanır. `watch.directory`, `watch.include` ve `watch.ignore` seçenekleri komut tabanlı uygulamalar için dosya sistemi izleyicisini yapılandırır; buraya dizin eklemek bir bootstrap uygulamasının içe aktarma grafiğini genişletmez. Yalnızca `dist` dışa aktaran bir paket derlenmiş bir bağımlılıktır: içe aktarılmayan `src` dizinini düzenlemek tüketiciyi otomatik olarak yeniden derleyemez.
 
-Bir geliştirme kurulumunu kabul etmeden önce, izole bir test düzeneğinde (fixture) paylaşılan bir kütüphanede değişiklik yapın ve hem yeni bir tanım okumasını hem de uygulamanın yeniden derlenmesini doğrulayın. Tek başına başarılı bir sürüm derlemesi bu kaynak yolunu doğrulamaz. Arka uç yükseltmesinden sonra eski bir yerleşik sahip (resident owner) hâlâ uyumsuz bir tanım derleyicisi kullanıyor olabilir. `omnitron backend status` çıktısını inceleyin ve söz konusu sahibin kaynak yolunu doğrulayın; onu yalnızca diğer iş yüklerini koruyan gözden geçirilmiş bir geçiş süreciyle değiştirin.
+Bir geliştirme kurulumunu kabul etmeden önce, izole bir fixture içinde paylaşılan bir kütüphaneyi değiştirin ve hem yeni bir tanım okumasını hem de uygulamanın yeniden derlenmesini doğrulayın. Başarılı bir sürüm derlemesi tek başına bu kaynak yolunu doğrulamaz. Eski bir yerleşik sahip (resident owner), backend yükseltmesinden sonra hâlâ uyumsuz bir tanım derleyicisi kullanıyor olabilir. `omnitron backend status` çıktısını inceleyin ve o sahibin kaynak yolunu doğrulayın; yalnızca diğer iş yüklerini koruyan, gözden geçirilmiş bir geçiş süreciyle değiştirin.
 
 ## 13. Yığın başına iki veritabanlı dağıtım {#13-two-database-deploy-per-stack}
 
-**Ne zaman kullanılır:** çakışma olmadan aynı ana makinede dev + staging ortamlarını çalıştırırken.
+**Ne zaman kullanılır:** aynı sunucuda çakışma olmadan dev + staging ortamlarını çalıştırmak.
 
 ```typescript
 stacks: {
@@ -735,11 +744,11 @@ stacks: {
 }
 ```
 
-Her iki yığın da yan yana çalışır. `omnitron stack start <project> dev` dev yığınını çalıştırır; aynısı staging için de geçerlidir. Hiçbir durum paylaşmazlar.
+Her iki yığın yan yana çalışır. `omnitron stack start <project> dev` komutu dev yığınını çalıştırır; aynı şey staging için de geçerlidir. Hiçbir durumu paylaşmazlar.
 
-## 14. RPC yanında webhook alıcısı {#14-webhook-receiver-alongside-rpc}
+## 14. RPC ile birlikte webhook alıcısı {#14-webhook-receiver-alongside-rpc}
 
-**Ne zaman kullanılır:** olay gönderen üçüncü taraf hizmetlerle (ödeme sağlayıcıları, git platformları, SaaS bildirimleri) entegrasyon yaparken.
+**Ne zaman kullanılır:** olay (event) gönderen üçüncü taraf servislerle (ödeme sağlayıcıları, git platformları, SaaS bildirimleri) entegrasyon.
 
 ```typescript
 processes: [{
@@ -769,12 +778,11 @@ processes: [{
 }]
 ```
 
-Örüntü: **hızlı onayla, asenkron çalıştır.** Üçüncü taraf webhook göndericilerinin zaman aşımı süreleri oldukça kısadır (genellikle 5 sn); milisaniyeler içinde `200 OK` yanıtı döndürmek sizi yeniden deneme listelerine girmekten korur.
+Örüntü: **hızlı onayla, asenkron çalış.** Üçüncü taraf webhook göndericileri agresif zaman aşımı uygular (genellikle 5 sn); milisaniyeler içinde `200 OK` yanıtı döndürmek sizi yeniden deneme listelerinden uzak tutar.
 
 ## Ayrıca bakınız {#see-also}
 
-- [En iyi uygulamalar](./best-practices.md) — tüm tariflerde karşılaşılan
-  örüntüler
+- [En iyi uygulamalar](./best-practices.md) — tüm tariflerde karşılaşılan örüntüler
 - [Yapılandırma](./configuration.md) — burada kullanılan her seçenek
-- [Altyapı](./infrastructure.md) — bildirimsel kaynak sağlama
+- [Altyapı](./infrastructure.md) — bildirimsel kaynak sağlama (provisioning)
 - [Orkestratör](./orchestrator.md) — orkestratörün tüm bunları nasıl çalıştırdığı

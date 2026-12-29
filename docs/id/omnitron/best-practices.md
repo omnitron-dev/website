@@ -3,21 +3,21 @@ sidebar_position: 12
 id: "id/omnitron/best-practices"
 slug: "/id/docs/omnitron/best-practices"
 title: "Praktik terbaik produksi"
-description: "Pola yang terbukti efektif pada deployment Omnitron multi-aplikasi di dunia nyata."
+description: "Pola yang terbukti dalam deployment multi-aplikasi Omnitron nyata."
 locale: "id"
 canonicalId: "omnitron/best-practices"
-canonicalSha256: "fbcd22a06476c8e7"
+canonicalSha256: "980d72cb0fcf4412"
 ---
 
 # Praktik terbaik produksi {#production-best-practices}
 
-Ekosistem Omnitron multi-aplikasi yang berjalan di produksi terlihat sangat berbeda dari `defineSystem` "hello-world" biasa. Halaman ini mengumpulkan berbagai pola yang muncul setelah Anda menjalankan beberapa aplikasi secara bersamaan — autentikasi bersama, urutan startup, infrastruktur kustom, urutan graceful shutdown, integrasi gateway, serta beberapa keputusan praktis yang menentukan perbedaan antara "sekadar berhasil boot" dan "tetap berjalan stabil".
+Ekosistem Omnitron multi-aplikasi yang berjalan dengan baik terlihat sangat berbeda dari `defineSystem` "hello-world". Halaman ini mengumpulkan berbagai pola yang muncul ketika Anda menjalankan beberapa aplikasi secara bersamaan — autentikasi bersama, urutan startup, infrastruktur kustom, urutan graceful shutdown, integrasi gateway, serta setengah lusin keputusan quality-of-life yang membedakan antara sekadar "bisa boot" dan "tetap berjalan stabil".
 
 Setiap contoh menggunakan nama placeholder generik (`auth`, `ledger`, `media`, `realtime`, `analytics`). Gantilah dengan nama yang sesuai dengan domain Anda.
 
 ## Fan-out lima aplikasi {#the-five-app-fan-out}
 
-Bentuk produksi yang umum: **satu aplikasi mengelola identitas**; **N aplikasi spesialis mendelegasikan kembali autentikasi kepadanya** melalui JWT bersama. Setiap spesialis memiliki data plane sendiri (database, antrean, daemon blockchain, object store, websocket) tetapi memercayai layanan auth pusat.
+Bentuk produksi yang umum: **satu aplikasi memegang identitas**; **N aplikasi spesialis mendelegasikan autentikasi kembali kepadanya** melalui JWT bersama. Setiap spesialis mengelola data plane-nya sendiri (database, antrean, daemon blockchain, object store, websocket), namun memercayai layanan auth pusat.
 
 ```mermaid
 flowchart LR
@@ -51,14 +51,14 @@ flowchart LR
   Analytics --> PG
 ```
 
-Karakteristik bentuk arsitektur ini:
+Sifat dari bentuk ini:
 
-- **Satu signing key**, satu format JWT — auth menerbitkan; semua layanan lainnya memverifikasi.
-- **Pencabutan sesi bersifat instan** karena setiap backend memeriksa registri sesi Redis pada setiap panggilan.
-- **Setiap spesialis melakukan penskalaan secara independen** — hanya `media` yang memerlukan CPU lebih besar saat trafik unggahan melonjak.
-- **Aplikasi auth bersifat `critical: true`**; aplikasi lainnya biasanya tidak.
+- **Satu signing key**, satu format JWT — auth menerbitkan; semua yang lain memverifikasi.
+- **Pencabutan sesi berlangsung instan** karena setiap backend memeriksa registri sesi Redis pada setiap panggilan.
+- **Setiap spesialis melakukan penskalaan secara independen** — hanya `media` yang memerlukan lebih banyak CPU saat trafik unggahan melonjak.
+- **Aplikasi auth memiliki `critical: true`**; yang lainnya biasanya tidak.
 
-Konfigurasi `omnitron.config.ts` minimal untuk bentuk ini:
+`omnitron.config.ts` minimal untuk bentuk ini:
 
 ```typescript
 export default defineEcosystem({
@@ -95,7 +95,7 @@ export default defineEcosystem({
 
 ## Autentikasi bersama lintas aplikasi {#shared-authentication-across-apps}
 
-Gunakan [preset shared-session](../titan/modules/shared-session.md) daripada mengimplementasikan validasi token, sesi, dan peran di setiap bootstrap. Adapter workspace bersama menghubungkan issuer aplikasi, hierarki peran, dan otoritas sesi kanonis. Otoritas tersebut memiliki skema akun dan membaca grant saat ini dalam satu snapshot database yang konsisten. Backend lain memanggilnya melalui Netron dengan kredensial layanan yang dibatasi hanya pada `sessions.resolve`.
+Gunakan [preset shared-session](../titan/modules/shared-session.md) daripada mengimplementasikan validasi token, sesi, dan peran di setiap bootstrap. Adapter workspace bersama menghubungkan issuer aplikasi, hierarki peran, dan otoritas sesi kanonik. Otoritas tersebut memiliki skema akun dan membaca grant saat ini dalam satu snapshot database yang konsisten. Backend lain memanggilnya melalui Netron dengan kredensial layanan yang dibatasi hanya pada `sessions.resolve`.
 
 ```ts
 import { createSharedSessionAuthManager }
@@ -118,15 +118,15 @@ const invocationWrapper = (metadata: Map<string, unknown>, fn: () => Promise<unk
 };
 ```
 
-Konfigurasikan batas waktu (deadline) dan pembersihan siklus hidup untuk klien otoritas. Deploy endpoint-nya sebelum konsumen dan sediakan owner redundan untuk ketersediaan tinggi (high availability). Kegagalan pencarian otoritas menolak trafik yang dilindungi dengan status 503; grant yang di-cache tidak boleh mengubah pemadaman menjadi bypass izin. Cache signature tetap terpisah dari pemeriksaan sesi langsung.
+Konfigurasikan deadline dan pembersihan siklus hidup untuk klien otoritas. Deploy endpoint-nya sebelum konsumer dan sediakan owner redundan untuk ketersediaan tinggi. Kegagalan pencarian otoritas menolak trafik terproteksi dengan status 503; grant yang di-cache tidak boleh mengubah gangguan layanan menjadi celah izin. Cache tanda tangan tetap independen dari pemeriksaan sesi langsung.
 
 ### Pengikatan token (`cnf.fp`) {#token-binding-cnffp}
 
-Dengan `cnfHmacSecret`, access token dapat diikat ke ID refresh-token yang aktif. Adapter kanonis mengembalikan ID tersebut dari snapshot yang sama dengan sesi. Ketika ID tersebut hilang atau berubah, konfirmasi sebelumnya akan ditolak. Mode kompatibilitas registri tidak dapat memberikan jaminan ini untuk entri lama tanpa ID refresh-token, dan preset tidak pernah menulis ulang entri registri secara langsung.
+Dengan `cnfHmacSecret`, access token dapat diikat ke ID refresh-token yang aktif. Adapter kanonik mengembalikan ID tersebut dari snapshot yang sama dengan sesi. Ketika ID tersebut hilang atau berubah, konfirmasi sebelumnya akan ditolak. Mode kompatibilitas registri tidak dapat memberikan jaminan ini untuk entri lama tanpa ID refresh-token, dan preset tidak pernah menulis ulang entri registri secara langsung.
 
-## Urutan startup dengan `dependsOn` {#ordered-startup-with-dependson}
+## Startup berurutan dengan `dependsOn` {#ordered-startup-with-dependson}
 
-Aplikasi spesialis yang membutuhkan aplikasi auth dalam kondisi siap sebelum memulai:
+Aplikasi spesialis yang memerlukan aplikasi auth dalam kondisi siap sebelum dimulai:
 
 ```typescript
 apps: [
@@ -137,28 +137,29 @@ apps: [
 ]
 ```
 
-Orkestrator menunggu seluruh `dependsOn[]` milik suatu aplikasi melaporkan status sehat (healthy) sebelum menjalankannya. Saat shutdown, urutannya dibalik secara otomatis.
+Orkestrator menunggu semua entri `dependsOn[]` milik suatu aplikasi melaporkan kondisi sehat sebelum memulainya. Shutdown membalik urutan tersebut secara otomatis.
 
-## Penyetelan `startupTimeout` per aplikasi {#tuning-startuptimeout-per-app}
+## Menyetel `startupTimeout` per aplikasi {#tuning-startuptimeout-per-app}
 
-Batas waktu startup default 30 d sudah memadai untuk sebagian besar aplikasi. Aplikasi yang menginisialisasi resource berat membutuhkan waktu lebih lama:
+Proses anak mode bootstrap memiliki default batas waktu startup 60 dtk (`60_000` md) (aplikasi `script` klasik memiliki default 30 dtk / `30_000` md). Aplikasi yang menginisialisasi sumber daya berat memerlukan waktu lebih lama:
 
 | Profil aplikasi | `startupTimeout` umum |
 | ----------- | ----------------------- |
-| Layanan HTTP biasa | 30 000 (default) |
+| Layanan HTTP biasa | 60 000 (default bootstrap; 30 000 klasik) |
 | Pemanasan pemroses gambar + koneksi S3 | 90 000 |
 | Pemeriksaan koneksi RPC dompet blockchain + bootstrapping | 120 000 |
 | Pemanasan penyedia kripto perangkat keras | 300 000 |
 
-Tetapkan per aplikasi di `IEcosystemAppEntry.startupTimeout`. Jika sebuah aplikasi mencapai batas waktu tanpa melaporkan status siap, supervisor menghitungnya sebagai startup yang gagal dan menerapkan kebijakan restart.
+Atur per aplikasi di `IEcosystemAppEntry.startupTimeout`. Jika aplikasi melewati batas waktu tanpa melaporkan siap, supervisor menghitungnya sebagai kegagalan start dan menerapkan kebijakan restart.
 
-## Proses worker di dalam satu aplikasi {#worker-processes-within-an-app}
+## Proses worker di dalam aplikasi {#worker-processes-within-an-app}
 
-`defineSystem` memungkinkan Anda memecah worker sebagai proses terpisah di dalam aplikasi yang sama:
+`defineSystem` memungkinkan Anda membagi worker sebagai proses terpisah di dalam aplikasi yang sama:
 
 ```typescript
 export default defineSystem({
   name: 'media',
+  version: '1.0.0',
   processes: [
     {
       name: 'http',
@@ -186,34 +187,31 @@ export default defineSystem({
 ```
 
 Polanya:
-- Proses **http** mengekspos API publik; tidak pernah memblokir event loop dengan pekerjaan yang intensif CPU.
+- Proses **http** mengekspos API publik; tidak pernah memblokir event loop dengan pekerjaan yang terikat CPU (CPU-bound).
 - Proses **image-transform** mengekspos `ImageTransformWorker` melalui `@Service`; http mengonsumsinya melalui `topology.access`.
-- **thumbnail-generator** berjalan sebagai worker fire-and-forget — tingkat kekritisan rendah, tanpa overhead health probe.
+- **thumbnail-generator** berjalan sebagai worker fire-and-forget — kekritisan rendah, tanpa overhead probe kesehatan.
 
-Hasilnya: pekerjaan intensif CPU berjalan di luar event loop permintaan; restart pada pool worker tidak menjatuhkan layanan HTTP.
+Hasilnya: pekerjaan yang terikat CPU berjalan di luar event loop permintaan; restart pada pool worker tidak menjatuhkan permukaan HTTP.
 
 ## Prioritas shutdown {#shutdown-priority}
 
-Saat daemon mematikan aplikasi, angka `shutdown.priority` yang lebih kecil berhenti terlebih dahulu; angka yang lebih besar berhenti belakangan. Gunakan ini untuk melakukan drain sesuai urutan dependensi:
+Saat daemon mematikan aplikasi (`stopAll()`), urutan shutdown diatur sepenuhnya oleh graf `dependsOn` terbalik (`resolveShutdownOrder`) — aplikasi yang *bergantung pada* aplikasi lain berhenti **terlebih dahulu**. (`IAppDefinition.shutdown.priority` diterima dan diberi nilai default oleh `defineSystem()`, tetapi tidak dibaca oleh `stopAll()`.) Deklarasikan `dependsOn` di `omnitron.config.ts` untuk mengontrol urutan pengurasan (drain), dan pertahankan `shutdown.timeout` / `shutdown.drainConnections` pada `defineSystem` untuk graceful draining per aplikasi:
 
 ```typescript
-// apps/auth/src/bootstrap.ts
-shutdown: { priority: 0, timeout: 10_000, drainConnections: true },
-
-// apps/ledger/src/bootstrap.ts — should outlive auth on shutdown so
-// in-flight transactions can complete before sessions become invalid
-shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
-
-// apps/realtime/src/bootstrap.ts — must shut first to send
-// disconnect frames to clients
-shutdown: { priority: -10, timeout: 5_000, drainConnections: true },
+// omnitron.config.ts — declare dependencies so shutdown reverses them:
+// realtime depends on ledger → ledger depends on auth → shutdown order: realtime → ledger → auth
+apps: [
+  { name: 'auth',     bootstrap: './apps/auth/src/bootstrap.ts' },
+  { name: 'ledger',   bootstrap: './apps/ledger/src/bootstrap.ts',   dependsOn: ['auth'] },
+  { name: 'realtime', bootstrap: './apps/realtime/src/bootstrap.ts', dependsOn: ['ledger'] },
+],
 ```
 
-Heuristik: aplikasi yang *bergantung pada* aplikasi lain harus berhenti **lebih dulu**.
+Heuristik: aplikasi yang *bergantung pada* aplikasi lain mendeklarasikannya di `dependsOn` sehingga ia dimulai **setelah** dan berhenti **sebelum** dependensinya.
 
 ## Infrastruktur kustom dengan varian `networkMode` {#custom-infrastructure-with-networkmode-variants}
 
-Ketika sebuah aplikasi membutuhkan layanan yang tidak dicakup oleh preset (mesin pencari, daemon blockchain, broker antrean kustom), deklarasikan di file `config/default.json` milik aplikasi di bawah `omnitron.infrastructure`:
+Ketika aplikasi memerlukan layanan yang tidak dicakup oleh preset (mesin pencari, daemon blockchain, broker antrean kustom), deklarasikan di `config/default.json` aplikasi di bawah `omnitron.infrastructure`:
 
 ```jsonc
 {
@@ -263,15 +261,15 @@ Ketika sebuah aplikasi membutuhkan layanan yang tidak dicakup oleh preset (mesin
 }
 ```
 
-Yang diberikan konfigurasi ini:
+Manfaat yang diberikan:
 - Stack dev / test mendapatkan kontainer Docker secara otomatis.
-- Stack produksi mengarah ke layanan bare-metal melalui blok `bareMetal` + override per-stack.
+- Stack produksi mengarah ke layanan bare-metal melalui blok `bareMetal` + override per stack.
 - Aplikasi menerima nilai literal `SEARCH_URL=http://localhost:9200` dan `SEARCH_API_KEY=<decrypted>` saat startup.
-- `networkMode: 'cluster'` mengganti konfigurasi Docker ketika sebuah stack mendeklarasikannya.
+- `networkMode: 'cluster'` menukar konfigurasi Docker ketika stack mendeklarasikannya.
 
 ## Redis: satu klien, banyak database logis {#redis-one-client-many-logical-databases}
 
-Hindari menjalankan banyak kontainer Redis. Cukup satu instance dengan klien bernama untuk setiap kebutuhan:
+Hindari menjalankan banyak kontainer Redis. Satu instans dengan klien bernama per kebutuhan:
 
 ```typescript
 // In your app:
@@ -283,7 +281,7 @@ const ratelimitRedis = redisManager.getClient('ratelimit');  // DB 3
 const locksRedis   = redisManager.getClient('locks');        // DB 4
 ```
 
-Konfigurasikan DB per-klien di konfigurasi aplikasi:
+Konfigurasikan DB per klien di konfigurasi aplikasi:
 
 ```jsonc
 {
@@ -301,11 +299,11 @@ Konfigurasikan DB per-klien di konfigurasi aplikasi:
 
 `sessions` sengaja dibagikan di seluruh backend dalam arsitektur fan-out — setiap aplikasi membaca dari DB 0 untuk memvalidasi sesi.
 
-→ Pembagian DB yang direkomendasikan juga didokumentasikan di [peta modul titan-redis](../titan/modules/module-map.mdx#where-redis-sits).
+→ Pembagian DB yang direkomendasikan juga didokumentasikan di [module-map titan-redis](../titan/modules/module-map.mdx#where-redis-sits).
 
 ## Penyetelan transport HTTP per aplikasi {#per-app-http-transport-tuning}
 
-Menyetel transport HTTP per-proses sesuai kasus penggunaan:
+Menyetel transport HTTP per proses berdasarkan kasus penggunaan:
 
 ```typescript
 // Auth — short connections, fast turnaround
@@ -330,11 +328,11 @@ transports: {
 }
 ```
 
-Urutan yang umum adalah headers-timeout > keep-alive-timeout > request-timeout; menetapkan semuanya secara eksplisit jauh lebih andal daripada bergantung pada nilai default Node.
+Urutan yang umum adalah headers-timeout > keep-alive-timeout > request-timeout; mengaturnya secara eksplisit jauh lebih andal daripada bergantung pada default Node.
 
-## Rute HTTP kustom berdampingan dengan RPC {#custom-http-routes-alongside-rpc}
+## Rute HTTP kustom di samping RPC {#custom-http-routes-alongside-rpc}
 
-Tempatkan endpoint non-RPC (penyajian objek, streaming file, transformasi gambar, webhook) berdampingan dengan layanan RPC:
+Tempatkan endpoint non-RPC (penyajian objek, streaming berkas, transformasi gambar, webhook) bersama permukaan RPC:
 
 ```typescript
 processes: [{
@@ -363,11 +361,11 @@ processes: [{
 }]
 ```
 
-**Jebakan keamanan**: jika rute kustom Anda melewati pemeriksaan yang diberlakukan oleh lapisan RPC, Anda memiliki dua tingkat akses yang berbeda. Rute di atas harus memanggil gerbang `assertAccess('read')` yang sama dengan yang digunakan oleh jalur RPC. Jangan melewatkan autentikasi pada rute kustom hanya karena lapisan RPC "biasanya sudah menanganinya".
+**Jebakan keamanan**: jika rute kustom Anda melewati pemeriksaan yang diberlakukan oleh permukaan RPC, Anda memiliki dua tingkat akses. Rute di atas harus memanggil gerbang `assertAccess('read')` yang sama dengan yang digunakan jalur RPC. Jangan lewati autentikasi di rute kustom hanya karena lapisan RPC "biasanya sudah menanganinya".
 
-## Pengaturan runtime yang dapat di-hot-reload {#hot-reloadable-runtime-settings}
+## Pengaturan runtime yang dapat dimuat ulang secara langsung {#hot-reloadable-runtime-settings}
 
-Untuk pengaturan yang harus dapat diubah tanpa restart (tarif komisi, feature flag, aturan bisnis), simpan di database dan muat saat boot:
+Untuk pengaturan yang harus dapat berubah tanpa restart (tarif komisi, feature flag, aturan bisnis), simpanlah di database dan muat saat boot:
 
 ```typescript
 hooks: {
@@ -383,13 +381,13 @@ hooks: {
 }
 ```
 
-Metode RPC admin terpisah memanggil `setAndReload(key, value)` untuk memperbarui saat runtime; subscriber di dalam proses akan diberi tahu melalui `titan-events`.
+Metode RPC admin terpisah memanggil `setAndReload(key, value)` untuk memperbarui saat runtime; subscriber di dalam proses mendapat notifikasi melalui `titan-events`.
 
-Pola ini ditujukan untuk **pengaturan logika bisnis**, bukan string koneksi — hal tersebut tetap menjadi bagian dari konfigurasi statis.
+Pola ini ditujukan untuk **pengaturan logika bisnis**, bukan string koneksi — hal tersebut tetap menjadi milik konfigurasi statis.
 
-## Melakukan eager-loading pada layanan berat {#eager-loading-heavy-services}
+## Eager-loading layanan berat {#eager-loading-heavy-services}
 
-Beberapa layanan (klien RPC blockchain, penyedia enkripsi, loader model machine-learning) membutuhkan beberapa detik untuk diinisialisasi. Resolusi malas (lazy resolution) menyebabkan permintaan pertama setelah startup tertahan menunggu inisialisasi tersebut. Lakukan eager-load di `afterCreate`:
+Beberapa layanan (klien RPC blockchain, penyedia enkripsi, pemuat model machine-learning) membutuhkan beberapa detik untuk inisialisasi. Resolusi malas (lazy) membuat permintaan pertama setelah startup tertahan menunggu mereka. Lakukan eager-load di `afterCreate`:
 
 ```typescript
 hooks: {
@@ -409,11 +407,11 @@ hooks: {
 }
 ```
 
-Tanpa langkah ini, supervisor melaporkan aplikasi sudah "ready", tetapi permintaan pengguna pertama tetap menanggung biaya cold-start pada jalur kritis.
+Tanpa ini, supervisor melaporkan aplikasi "siap", tetapi permintaan pengguna pertama tetap menanggung biaya cold-start pada jalur kritis.
 
 ## Reverse-proxy dengan flag mode pemeliharaan di Redis {#reverse-proxy-with-maintenance-mode-flag-in-redis}
 
-Sebuah gateway di depan setiap aplikasi yang dapat dialihkan ke mode pemeliharaan tanpa restart:
+Gateway di depan setiap aplikasi yang dapat dialihkan ke mode pemeliharaan tanpa restart:
 
 ```nginx
 # infra/nginx/nginx.conf
@@ -434,7 +432,7 @@ http {
   upstream realtime_ws      { server ${UPSTREAM_REALTIME_WS_HOST}:${UPSTREAM_REALTIME_WS_PORT}; }
 
   server {
-    listen 8080;
+    listen 80;
     access_by_lua_file /etc/nginx/lua/maintenance_check.lua;
 
     location /api/auth/     { proxy_pass http://auth_backend; }
@@ -451,7 +449,7 @@ http {
 }
 ```
 
-`maintenance_check.lua` membaca sebuah flag dari Redis dan menyajikan `maintenance.html` jika aktif. Operator mengubah flag tersebut dengan satu perintah Redis — tanpa restart daemon, tanpa perubahan DNS, tanpa konfigurasi ulang LB.
+`maintenance_check.lua` membaca flag dari Redis dan menyajikan `maintenance.html` jika diaktifkan. Operator mengalihkan flag tersebut dengan satu perintah Redis — tanpa restart daemon, tanpa perubahan DNS, tanpa konfigurasi ulang LB.
 
 ```lua
 -- infra/nginx/lua/maintenance_check.lua
@@ -494,7 +492,7 @@ infrastructure: {
 
 ## Layanan tersembunyi Tor untuk konsol operator {#tor-hidden-service-for-operator-console}
 
-Untuk antarmuka operator yang sensitif (webapp, portal admin), ekspos melalui alamat `.onion` — tanpa DNS, tanpa SNI, tanpa terminasi TLS publik yang harus dikelola:
+Untuk permukaan operator yang sensitif (webapp, portal admin), ekspos melalui alamat `.onion` — tanpa DNS, tanpa SNI, tanpa terminasi TLS publik yang perlu dikelola:
 
 ```typescript
 infrastructure: {
@@ -515,11 +513,11 @@ infrastructure: {
 
 Alamat `.onion` diturunkan dari kunci di dalam volume persisten. Cetak alamat tersebut setelah bootstrap dengan `omnitron tor`.
 
-Ini merupakan kemudahan control-plane bagi tim yang terdistribusi — bukan pengganti RBAC yang memadai. Pertahanan berlapis (defense in depth).
+Ini merupakan kenyamanan control-plane bagi tim terdistribusi — bukan pengganti RBAC yang layak. Pertahanan berlapis.
 
 ## Propagasi konteks RLS {#rls-context-propagation}
 
-Setiap aplikasi dalam arsitektur fan-out memiliki wrapper auth yang sama:
+Setiap aplikasi dalam fan-out memiliki wrapper auth yang sama:
 
 ```typescript
 auth: {
@@ -528,13 +526,13 @@ auth: {
 }
 ```
 
-Wrapper tersebut memetakan `authContext` Netron ke dalam cakupan RLS kysera sebelum setiap pemanggilan; kebijakan row-level di database melihat variabel sesi `app.user_id` / `app.is_system` / `app.tenant_id` yang tepat.
+Wrapper tersebut memetakan `authContext` Netron ke dalam cakupan RLS kysera sebelum setiap pemanggilan; kebijakan tingkat baris di database melihat variabel sesi `app.user_id` / `app.is_system` / `app.tenant_id` yang tepat.
 
-Bahkan aplikasi auth sendiri menggunakan wrapper ini — kuerinya terhadap `user_sessions` / `refresh_tokens` juga memperoleh manfaat yang sama dari RLS.
+Bahkan aplikasi auth pun menggunakan wrapper ini — kuerinya sendiri terhadap `user_sessions` / `refresh_tokens` juga mendapat manfaat dari RLS.
 
 ## Konfigurasi per aplikasi dengan override env {#per-app-config-with-env-override}
 
-Pola dua sumber bekerja dengan baik untuk hampir semua aplikasi:
+Pola dua sumber cocok untuk hampir setiap aplikasi:
 
 ```typescript
 config: {
@@ -546,13 +544,13 @@ config: {
 }
 ```
 
-Di dalam `config/default.json`: nilai default, aturan bisnis, deklarasi infrastruktur deklaratif. Override variabel env — digunakan untuk rahasia (secret), toggle per-lingkungan, dan nilai apa pun yang tidak boleh muncul di file yang di-commit.
+Di `config/default.json`: nilai default, aturan bisnis, deklarasi infrastruktur deklaratif. Variabel env melakukan override — digunakan untuk rahasia (secret), toggle per lingkungan, dan nilai apa pun yang tidak boleh muncul di berkas yang di-commit.
 
-Awalan (prefix) sangat penting: `MEDIA_` untuk media, `LEDGER_` untuk ledger, dll. Ini menghindari tabrakan env lintas aplikasi.
+Prefiks itu penting: `MEDIA_` untuk media, `LEDGER_` untuk ledger, dan seterusnya. Menghindari tabrakan env lintas aplikasi.
 
-## Kebijakan restart — gunakan `critical` secara hemat {#restart-policies--be-sparing-with-critical}
+## Kebijakan restart — hematlah menggunakan `critical` {#restart-policies--be-sparing-with-critical}
 
-`critical: true` berarti "matikan seluruh daemon jika aplikasi ini crash melewati batas `maxRestarts`". Simpan opsi ini hanya untuk **satu** aplikasi yang ketidakhadirannya membuat aplikasi lainnya tidak berguna:
+`critical: true` berarti "hentikan seluruh daemon jika aplikasi ini crash melewati `maxRestarts`". Cadangkan hanya untuk **satu** aplikasi yang ketiadaannya membuat aplikasi lain tidak berguna:
 
 ```typescript
 apps: [
@@ -564,21 +562,21 @@ apps: [
 ]
 ```
 
-Jika Anda menandai semuanya sebagai kritis, satu bug saja akan menjatuhkan seluruh daemon — termasuk aplikasi yang sebelumnya berjalan normal.
+Jika Anda menandai semuanya sebagai critical, satu bug saja dapat menjatuhkan seluruh daemon — termasuk aplikasi-aplikasi yang bekerja dengan baik.
 
 ## Worker: `critical: false` + penyetelan pemeriksaan kesehatan {#workers-critical-false--health-check-tuning}
 
-Subproses worker (`captcha-generator`, `notification-worker`, `deposit-worker`) memiliki kebutuhan pemeriksaan kesehatan (health-check) yang berbeda:
+Subproses worker (`captcha-generator`, `notification-worker`, `deposit-worker`) memiliki kebutuhan pemeriksaan kesehatan yang berbeda:
 
 | Tipe worker | `critical` | `health.enabled` | Alasan |
 | ----------- | :--------: | :--------------: | ------ |
-| Burst / fire-and-forget | `false` | `false` | Tidak ada antarmuka eksternal untuk di-probe; restart dari supervisor sudah cukup |
-| Konsumen stabil (worker antrean) | `false` | `true` (60 d) | Mendeteksi macet diam-diam; restart saat gagal |
-| Pipeline kritis (deposit, settlement) | `false` | `true` (30 d) | Probe lebih ketat; pemulihan lebih cepat |
+| Burst / fire-and-forget | `false` | `false` | Tidak ada permukaan eksternal untuk di-probe; restart dari supervisor sudah cukup |
+| Konsumer tetap (worker antrean) | `false` | `true` (60 dtk) | Menangkap kemacetan diam-diam; restart saat gagal |
+| Pipeline kritis (deposit, penyelesaian) | `false` | `true` (30 dtk) | Probe lebih rapat; pemulihan lebih cepat |
 
-Probe kesehatan per worker berjalan di dalam proses worker — tetapkan `health.enabled: false` untuk worker tanpa sinyal kesehatan yang kredibel guna menghemat overhead probe.
+Probe kesehatan per worker berjalan di dalam proses worker — atur `health.enabled: false` untuk worker tanpa sinyal kesehatan yang kredibel guna menghemat overhead probe.
 
-## Baseline pemantauan + supervisi {#monitoring--supervision-baseline}
+## Dasar pemantauan + supervisi {#monitoring--supervision-baseline}
 
 Blok supervisi yang sama cocok untuk ~90% deployment:
 
@@ -601,65 +599,75 @@ logging: {
 },
 ```
 
-Sesuaikan dari sini:
-- **`maxRestarts: 5 / 60s`** sudah cukup untuk sebagian besar kasus. Naikkan untuk beban kerja yang lebih berisik, turunkan untuk lingkungan pengembangan yang sering crash.
-- **`backoff.max: 30_000`** membatasi jeda restart pada 30 d — lewat dari itu, menunggu lebih lama tidak lagi membantu (masalah utamanya bukan bersifat sementara).
-- **`healthCheck.interval: 15_000`** — setiap 15 d. Turunkan jika Anda membutuhkan failover yang lebih cepat; biayanya sebagian besar berupa overhead RPC.
-- **`logging.maxSize: '50mb' × maxFiles: 10`** = 500 MB retensi log per aplikasi. Sesuaikan dengan anggaran kapasitas disk.
+Lakukan penyetelan dari sini:
+- **`maxRestarts: 5 / 60s`** cukup baik untuk sebagian besar kasus. Naikkan untuk beban kerja yang lebih berisik, turunkan untuk pengembangan yang rentan crash.
+- **`backoff.max: 30_000`** membatasi jeda restart pada 30 dtk — lebih dari itu, penantian lebih lama tidak lagi membantu (masalah dasarnya tidak bersifat sementara).
+- **`healthCheck.interval: 15_000`** — setiap 15 dtk. Turunkan jika Anda memerlukan failover lebih cepat; biayanya sebagian besar berupa overhead RPC.
+- **`logging.maxSize: '50mb' × maxFiles: 10`** = retensi log 500 MB per aplikasi. Sesuaikan dengan anggaran disk.
 
 ## Mode dev tanpa kejutan {#dev-mode-without-surprises}
 
-Untuk pengalaman pengembangan (dev experience):
+Untuk logging verbose selama pengembangan lokal, atur `stacks.dev.settings.logLevel`
+di `omnitron.config.ts` (atau `observability: { logging: { level: 'debug' } }`
+di dalam `defineSystem` aplikasi — tidak ada blok `dev: { logLevel, sourceMaps }`
+pada `IAppDefinition` atau `IEcosystemAppEntry`):
 
 ```typescript
-dev: {
-  logLevel:   'debug',
-  sourceMaps: true,
+// omnitron.config.ts
+stacks: {
+  dev: {
+    type: 'local',
+    settings: { logLevel: 'debug' },
+  },
 },
 ```
 
-di tingkat aplikasi — diambil oleh `omnitron up` (yang memantau file pada dev stack secara default; berikan `--no-watch` untuk menonaktifkan). Ditambah `watch: { directory: './apps/X' }` per aplikasi di tingkat ekosistem untuk HMR.
+di tingkat aplikasi — dibaca oleh `omnitron up` (yang memantau perubahan file
+pada stack dev secara default; berikan `--no-watch` untuk menonaktifkannya). Ditambah
+`watch: { directory: './apps/X' }` per aplikasi di tingkat ekosistem
+untuk HMR.
 
-Jangan memantau `node_modules`, `dist`, atau direktori output pengujian apa pun — daftar pengecualian default pemantau file sudah mencakup direktori yang umum, namun perluas `watch.ignore` jika diperlukan.
+Jangan memantau `node_modules`, `dist`, atau direktori output pengujian mana pun
+— daftar pengecualian default file watcher sudah mencakup direktori yang umum, tetapi
+perluas `watch.ignore` jika diperlukan.
 
-## Seperti apa bentuknya dalam skala besar {#what-this-looks-like-at-scale}
+## Seperti apa bentuknya pada skala besar {#what-this-looks-like-at-scale}
 
-Lima aplikasi + satu gateway + Postgres + Redis + penyimpanan
-kompatibel S3 + satu daemon blockchain kustom = sekitar 12 proses
-yang diawasi pada satu node. Jejak memori daemon tetap di bawah
-~50 MB; setiap aplikasi membawa ~50–150 MB miliknya sendiri bergantung
-pada apa yang dimuatnya. Memori operator:
+Lima aplikasi + satu gateway + Postgres + Redis + penyimpanan yang kompatibel
+dengan S3 + satu daemon blockchain kustom = sekitar 12 proses yang diawasi
+pada satu node. Jejak memori daemon tetap di bawah
+~50 MB; setiap aplikasi membutuhkan ~50–150 MB sendiri bergantung pada apa yang
+dimuatnya. Memori operator:
 
-| Anggaran memori | Yang berjalan |
-| ------------- | --------- |
+| Anggaran memori | Apa yang berjalan |
+| --------------- | ----------------- |
 | 1 GB | Daemon + 3-4 aplikasi ringan (VM dev) |
 | 4 GB | Daemon + 5 aplikasi + Postgres + Redis (mesin dev single-node) |
-| 8 GB | Semua di atas + kompatibel S3 + daemon blockchain |
+| 8 GB | Semua di atas + penyimpanan kompatibel S3 + daemon blockchain |
 | 16 GB+ | Lingkungan uji single-node menyerupai produksi |
 
-CPU: setiap aplikasi dalam kondisi idle berada di angka mendekati nol;
-lonjakan mengikuti beban. Konsumen CPU terbesar biasanya adalah
-gateway (Lua + nginx) di bawah lalu lintas padat.
+CPU: setiap aplikasi berada di dekat nol saat idle; lonjakan mengikuti beban.
+Konsumen CPU terbesar biasanya adalah gateway (Lua + nginx) saat
+lalu lintas tinggi.
 
-## Kapan pola fan-out ini kurang tepat {#when-this-fan-out-shape-is-wrong}
+## Kapan bentuk fan-out ini kurang tepat {#when-this-fan-out-shape-is-wrong}
 
-- **Satu tenant, satu fokus.** Jangan memisahkan hanya demi
-  pemisahan; satu aplikasi dengan beberapa proses `IProcessEntry`
+- **Satu tenant, satu tanggung jawab.** Jangan memecah hanya demi
+  memecah; satu aplikasi dengan beberapa proses `IProcessEntry`
   sering kali lebih bersih.
-- **Tidak ada domain identitas bersama.** Jika domain autentikasi
-  memang berbeda antar layanan, pisahkan sepenuhnya (daemon /
-  basis data / instance Redis terpisah).
-- **Kebutuhan isolasi ketat.** Jika "data tenant A tidak boleh
-  pernah berdampingan dengan data tenant B" merupakan persyaratan
-  kepatuhan, deployment per-tenant mungkin lebih unggul daripada
-  satu deployment bersama.
-- **Anda membutuhkan cold deploy < 100ms.** Boot multi-aplikasi
-  membutuhkan waktu lebih lama. Biner tunggal mungkin lebih unggul.
+- **Tidak ada domain identitas bersama.** Jika domain autentikasi benar-benar
+  berbeda antar layanan, pisahkan sepenuhnya (daemon /
+  basis data / instans Redis terpisah).
+- **Persyaratan isolasi ketat.** Jika "data tenant A tidak boleh
+  pernah berada di sebelah data tenant B" merupakan persyaratan kepatuhan,
+  deployment per tenant mungkin lebih unggul daripada satu deployment bersama.
+- **Anda membutuhkan cold deploy < 100ms.** Boot multi-aplikasi memakan waktu lebih lama.
+  Biner tunggal mungkin lebih unggul.
 
 ## Lihat juga {#see-also}
 
 - [Konfigurasi](./configuration.md) — setiap field yang digunakan di atas
 - [Infrastruktur](./infrastructure.md) — pembahasan mendalam `OmnitronAppConfig` dan `IServiceRequirement`
-- [Cluster + Fleet](./cluster.md) — saat satu node tidak lagi mencukupi
-- [Observabilitas](./observability.md) — dasar pengawasan (supervision)
-- [Arsitektur](./architecture.md) — letak setiap bagian
+- [Klaster + Armada](./cluster.md) — saat satu node tidak lagi mencukupi
+- [Observabilitas](./observability.md) — dasar pengawasan
+- [Arsitektur](./architecture.md) — di mana setiap bagian berada

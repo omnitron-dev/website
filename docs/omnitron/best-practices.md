@@ -168,12 +168,13 @@ automatically.
 
 ## Tuning `startupTimeout` per app {#tuning-startuptimeout-per-app}
 
-The default 30 s startup timeout is fine for most apps. Apps
+Bootstrap-mode child processes default to a 60 s (`60_000` ms) startup timeout
+(classic `script` apps default to 30 s / `30_000` ms). Apps
 that initialise heavy resources need more:
 
 | App profile | Typical `startupTimeout` |
 | ----------- | ----------------------- |
-| Plain HTTP service | 30 000 (default) |
+| Plain HTTP service | 60 000 (bootstrap default; 30 000 classic) |
 | Image processor warm-up + S3 connect | 90 000 |
 | Blockchain wallet RPC connection check + bootstrapping | 120 000 |
 | Hardware crypto provider warm-up | 300 000 |
@@ -190,6 +191,7 @@ inside the same app:
 ```typescript
 export default defineSystem({
   name: 'media',
+  version: '1.0.0',
   processes: [
     {
       name: 'http',
@@ -229,24 +231,26 @@ restarts of the worker pool don't take down the HTTP surface.
 
 ## Shutdown priority {#shutdown-priority}
 
-When the daemon shuts down apps, lower `shutdown.priority`
-numbers stop first; higher numbers stop later. Use this to drain
-in dependency order:
+When the daemon shuts down applications (`stopAll()`), shutdown order is
+governed solely by the reverse `dependsOn` graph (`resolveShutdownOrder`) — an
+app that *depends on* another stops **first**. (`IAppDefinition.shutdown.priority`
+is accepted and defaulted by `defineSystem()`, but is not read by `stopAll()`.)
+Declare `dependsOn` in `omnitron.config.ts` to control drain order, and keep
+`shutdown.timeout` / `shutdown.drainConnections` on `defineSystem` for per-app
+graceful draining:
 
 ```typescript
-// apps/auth/src/bootstrap.ts
-shutdown: { priority: 0, timeout: 10_000, drainConnections: true },
-
-// apps/ledger/src/bootstrap.ts — should outlive auth on shutdown so
-// in-flight transactions can complete before sessions become invalid
-shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
-
-// apps/realtime/src/bootstrap.ts — must shut first to send
-// disconnect frames to clients
-shutdown: { priority: -10, timeout: 5_000, drainConnections: true },
+// omnitron.config.ts — declare dependencies so shutdown reverses them:
+// realtime depends on ledger → ledger depends on auth → shutdown order: realtime → ledger → auth
+apps: [
+  { name: 'auth',     bootstrap: './apps/auth/src/bootstrap.ts' },
+  { name: 'ledger',   bootstrap: './apps/ledger/src/bootstrap.ts',   dependsOn: ['auth'] },
+  { name: 'realtime', bootstrap: './apps/realtime/src/bootstrap.ts', dependsOn: ['ledger'] },
+],
 ```
 
-Heuristic: an app that *depends on* another should shut **first**.
+Heuristic: an app that *depends on* another declares it in `dependsOn` so it
+starts **after** and stops **before** its dependency.
 
 ## Custom infrastructure with `networkMode` variants {#custom-infrastructure-with-networkmode-variants}
 
@@ -498,7 +502,7 @@ http {
   upstream realtime_ws      { server ${UPSTREAM_REALTIME_WS_HOST}:${UPSTREAM_REALTIME_WS_PORT}; }
 
   server {
-    listen 8080;
+    listen 80;
     access_by_lua_file /etc/nginx/lua/maintenance_check.lua;
 
     location /api/auth/     { proxy_pass http://auth_backend; }
@@ -700,12 +704,18 @@ Tune from here:
 
 ## Dev mode without surprises {#dev-mode-without-surprises}
 
-For the dev experience:
+For verbose logging during local development, set `stacks.dev.settings.logLevel`
+in `omnitron.config.ts` (or `observability: { logging: { level: 'debug' } }`
+inside an app's `defineSystem` — there is no `dev: { logLevel, sourceMaps }`
+block on `IAppDefinition` or `IEcosystemAppEntry`):
 
 ```typescript
-dev: {
-  logLevel:   'debug',
-  sourceMaps: true,
+// omnitron.config.ts
+stacks: {
+  dev: {
+    type: 'local',
+    settings: { logLevel: 'debug' },
+  },
 },
 ```
 

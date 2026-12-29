@@ -78,7 +78,8 @@ error with its `code`, `message`, tracing fields, `cause` chain, and
 any subclass-specific fields (`serviceId`, `requiredPermission`,
 `retryAfter`, …). Stack traces are **omitted on the wire by default**
 (`includeStackTraces` in `packages/titan/src/netron/packet/serializer.ts`, security policy T#38) to avoid leaking
-server-internal paths; dev tooling can opt in via
+server-internal paths; dev tooling can inspect or opt in via
+`getSerializerErrorOptions()` and
 `setSerializerErrorOptions({ includeStackTraces: true })`.
 
 ## Custom types {#custom-types}
@@ -152,8 +153,8 @@ rejects on the *declared* length before reading the body
 
 Each transport also has its own body/frame cap layered on top: the
 HTTP transport caps request bodies (default **10 MB**; the public
-option is `maxRequestSize` as a human string like `'10mb'` —
-`transport/types.ts`), and WebSocket has its own numeric
+option `maxRequestSize` accepts either a byte `number` or a human string like
+`'10mb'` — `transport/types.ts`), and WebSocket has its own numeric
 `maxPayload` (`websocket/types.ts`). There is no `maxPayloadBytes`
 option.
 

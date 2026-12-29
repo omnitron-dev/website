@@ -23,8 +23,12 @@ classDiagram
   HttpError <|-- AuthError
   HttpError <|-- PermissionError
   HttpError <|-- RateLimitError
+  TitanError <|-- ValidationError
+  TitanError <|-- ServiceError
+  TitanError <|-- ContractError
   TitanError <|-- AggregateError
   TitanError <|-- DomainError
+  TitanError <|-- NetronError
 
   class TitanError {
     +code: ErrorCode | number
@@ -40,17 +44,32 @@ classDiagram
   class AuthError { 401 }
   class PermissionError { 403 }
   class RateLimitError { 429 }
+  class ValidationError { 422 }
+  class ServiceError { service faults }
+  class ContractError { schema/contract }
   class AggregateError { +errors }
   class DomainError { +domainCode }
+  class NetronError { 8 RPC/transport subclasses }
 ```
 
-That's the complete class tree.
+`NetronError` further specializes into 8 subclasses: `ServiceNotFoundError`,
+`MethodNotFoundError`, `TransportError`, `TransportLostError`, `PeerError`,
+`RpcError`, `StreamError`, and `SerializationError`.
 
-Errors like "not found" (404), "conflict" (409), "validation" (422)
-are **not** separate classes — they are instances of `TitanError`
-with `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`,
-`ErrorCode.VALIDATION_ERROR`. Use the `Errors` namespace to throw
-them; use `e.code === ErrorCode.X` to discriminate on the client.
+Errors like "not found" (404) and "conflict" (409) are **not** separate
+classes — they are instances of `TitanError` with `code: ErrorCode.NOT_FOUND`
+and `ErrorCode.CONFLICT`. `Errors.validation(...)` returns `@omnitron-dev/titan/errors`'s
+`ValidationError` (`code: ErrorCode.VALIDATION_ERROR`, 422). Use the `Errors`
+namespace to throw them; use `e.code === ErrorCode.X` to discriminate on the
+client.
+
+:::note{title="Two `ValidationError` / `ServiceError` classes"}
+`@omnitron-dev/titan/validation` exports its own `ValidationError` and
+`ServiceError` classes that do **not** share `instanceof` with
+`@omnitron-dev/titan/errors`'s `ValidationError` / `ServiceError`. Call
+`.toCanonical()` on validation-module errors or check `e.code` when handling
+errors across both entry points.
+:::
 
 When decoded from an HTTP response, `TitanError.responseStatus` records the
 actual HTTP transport status independently of the mapped `httpStatus` (it is

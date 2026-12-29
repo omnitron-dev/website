@@ -298,11 +298,18 @@ at, rather than the RPC read path.
 interface AggregatedMetricsDto {
   timestamp: number;
   apps: Record<string, {
-    cpu:        number;
-    memory:     number;
-    requests?:  number;
-    errors?:    number;
-    latency?:   { p50, p95, p99, mean };
+    cpu:           number;
+    memory:        number;
+    traffic:       'measured' | 'not-reported';
+    requests?:     number;
+    errors?:       number;
+    clientErrors?: number;
+    probes?:       number;
+    held?:         number;
+    latency?: {
+      p50: number; p95: number; p99: number;
+      mean: number; max: number; count: number; windowMs: number;
+    } | null;
   }>;
   totals: {
     cpu:    number;
@@ -551,11 +558,12 @@ the per-app HTTP/TCP probe path above.
 ### `DockerHealthIndicator` {#dockerhealthindicator}
 
 `apps/omnitron/src/monitoring/docker-health.indicator.ts` is the
-infra counterpart (name `'docker'`). It reads
-`InfrastructureService.getState()` and aggregates each managed
-container's reported `status` / `health` — it does not itself
-run Docker healthchecks or fall back to a TCP probe; it reports
-the infra service's cached state.
+infra counterpart (name `'docker'`). Wired with the project manager's
+infrastructure health context, its `check()` actively queries Docker via
+`listManagedContainers({ orThrow: true, consoleEvidence: true })`, fails
+`unhealthy` if Docker does not respond, and evaluates managed containers
+against local stack intent (required, intentionally inactive, retired or
+unresolved — see [Container state and stack intent](./diagnostics.md#container-state-and-stack-intent)).
 
 ### `OmnitronHealth` RPC {#omnitronhealth-rpc}
 

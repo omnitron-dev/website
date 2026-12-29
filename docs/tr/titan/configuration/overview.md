@@ -3,23 +3,23 @@ sidebar_position: 1
 id: "tr/titan/configuration/overview"
 slug: "/tr/docs/titan/configuration/overview"
 title: "Yapılandırma"
-description: "Titan uygulamaları için katmanlı, doğrulanmış ve çalışırken yeniden yüklenebilir yapılandırma."
+description: "Titan uygulamaları için katmanlı, doğrulanabilir ve çalışma anında yeniden yüklenebilir yapılandırma."
 locale: "tr"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c0bf5c65f3708429"
+canonicalSha256: "05dead749f17bccd"
 ---
 
 # Yapılandırma {#configuration}
 
-`ConfigModule`, her Titan uygulamasıyla otomatik yüklenen iki çekirdek
-modülden biridir (diğeri `LoggerModule`'dür). Kendi modülünüzü sağlamanız
-gerekiyorsa `disableCoreModules: true` ile devre dışı bırakın.
+`ConfigModule`, her Titan uygulamasıyla birlikte otomatik olarak yüklenen
+iki çekirdek modülden biridir (diğeri `LoggerModule`'dür). Kendi modülünüzü
+sağlamanız gerekiyorsa `disableCoreModules: true` ile devre dışı bırakabilirsiniz.
 
-Burası giriş noktasıdır. Ayrıntılar şu sayfalardadır:
+Bu sayfa giriş noktasıdır. Ayrıntılar için:
 
-- [Kaynaklar](./sources.md) — dosyalar, ortam değişkenleri (env), argv, nesneler, uzak kaynaklar.
-- [Doğrulama](./validation.md) — başlangıçta şema ile denetlenmiş yapılandırma.
-- [Çalışırken Yeniden Yükleme](./hot-reload.md) — `ConfigWatcherService` ve `onChange` geri çağrısı.
+- [Kaynaklar](./sources.md) — dosyalar, ortam değişkenleri, argv, nesneler ve uzak kaynaklar.
+- [Doğrulama](./validation.md) — başlatma sırasında şema denetimli yapılandırma.
+- [Anında Yeniden Yükleme](./hot-reload.md) — `ConfigWatcherService` ve `onChange` geri çağrısı.
 
 ## Zihinsel model {#the-mental-model}
 
@@ -46,6 +46,11 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
+`ConfigModule.forRoot` ayrıca `defaults` (kısaltılmış satır içi varsayılanlar),
+`cache: { enabled, ttl }`, `global` ve `environment` seçeneklerini de kabul eder.
+Asenkron kurulum için `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`,
+tipli özellik alt ağaçları için ise `ConfigModule.forFeature(name, schema)` kullanın.
+
 ## Yapılandırmayı okuma {#reading-config}
 
 ### `ConfigService` üzerinden {#through-configservice}
@@ -61,69 +66,75 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` noktalı yoldaki tipli değeri döndürür.
-Anahtar eksikse varsayılan değer döndürülür.
+`get<T>(path, default?)`, nokta ayrılmış yoldaki değeri çağıran tarafından
+sağlanan `<T>` jenerik tipiyle döndürür (modül düzeyindeki Zod şemasından
+**otomatik olarak tiplenmez**). Zod doğrulaması, çıkarımlanan dönüş tipleri ve
+Zod `.default()` / `.prefault()` değerlerinin uygulanmasını istediğinizde
+`getTyped<T>(schema, path?)` (veya `ConfigModule.forFeature(name, schema)`) kullanın.
 
 ### Dekoratörler üzerinden {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` belirli bir değeri enjekte eder. `@InjectConfig()`
-tam yapılandırma nesnesini enjekte eder.
+`@omnitron-dev/titan/module/config` içindeki `@InjectConfig()`,
+`@Inject(CONFIG_SERVICE_TOKEN)` için bir parametre dekoratörü kısaltmasıdır —
+ham bir yapılandırma nesnesi değil, **`ConfigService` örneğini** enjekte eder.
+(Not: `@omnitron-dev/titan/decorators`, Nexus'un dahili yapılandırma deposu
+tarafından desteklenen ayrı bir `@InjectConfig(path)` dekoratörü dışa aktarır.)
 
-Ek yapılandırma dekoratörleri:
+:::warning{title="`v0.4.43` sürümünde yalnızca meta veri sağlayan yapılandırma dekoratörleri"}
+`@omnitron-dev/titan/module/config` içindeki `@Config`, `@ConfigSchema`,
+`@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider`
+(bir metot dekoratörü) `v0.4.43` sürümünde yalnızca meta veri ekleyen
+taslaklardır ve `ConfigModule`, `ConfigService` veya Nexus DI ile bağlantılı
+**değildir** (`@Config`, hiçbir şey tarafından atanmayan `this.__configService`
+alanını okuduğundan her zaman `undefined` döner). `ConfigService`'i her zaman
+`@Inject(CONFIG_SERVICE_TOKEN)` (veya `@InjectConfig()`) aracılığıyla
+enjekte edin ve değişikliklere `config.onChange(...)` ile abone olun.
+:::
 
-| Dekoratör                  | Etki                                                  |
-| -------------------------- | ------------------------------------------------------- |
-| `@ConfigSchema(schema)`    | Bu sınıfın yapılandırma alt ağacı için sınıf düzeyinde Zod şeması |
-| `@Configuration(prefix?)`  | Bir sınıfı yapılandırma ön ekine bağlar (alanları otomatik doldurur) |
-| `@ConfigWatch(path)`       | İzlenen yol değiştiğinde metot çalışır               |
-| `@ConfigDefaults({...})`   | Sınıf düzeyinde varsayılan değerler sağlar                         |
-| `@ConfigProvider(name)`    | Bir sınıfı özel yapılandırma sağlayıcısı olarak işaretler |
+## Neden başlatma sırasında doğrulanmalı {#why-validate-at-boot}
 
-## Neden başlangıçta doğrulanmalı {#why-validate-at-boot}
+Yapılandırmanız için tipli bir şema kullanmak şu avantajları sağlar:
 
-Yapılandırmanız için tipli bir şema şu anlama gelir:
+- **Hatalı yapılandırma başlatma anında başarısız olur**; hatalı değere
+  ihtiyaç duyan ilk çağrıda değil.
+- **Tipli alt ağaç okumaları** — `config.getTyped(CacheConfigSchema, 'cache')`
+  ve `ConfigModule.forFeature('cache', CacheConfigSchema)`, varsayılanlar
+  uygulanmış çıkarımlanan Zod tipini döndürür.
+- **Dokümantasyon şemanın içinde yaşar** — okuyucular, Zod şemasını
+  inceleyerek uygulamanın hangi yapılandırmaları kabul ettiğini görebilir.
 
-- **Hatalı yapılandırma başlangıçta çöker**, hatalı değere ihtiyaç duyan
-  ilk çağrıda değil.
-- **Kodda tip güvenliği** — `config.get('database.url')` `string | undefined`
-  değil, şemanın tipini döndürür.
-- **Dokümantasyon şemanın içinde yaşar** — okuyucular Zod şemasını
-  okuyarak uygulamanın hangi yapılandırmaları kabul ettiğini bilir.
+## Ne zaman hangisi kullanılmalı {#when-to-use-what}
 
-## Ne zaman ne kullanılmalı {#when-to-use-what}
-
-| Yaklaşım                  | Ne zaman                                                |
-| ------------------------- | --------------------------------------------------- |
-| `ConfigService.get(path)` | İlişkisiz birden fazla anahtarı okurken; dinamik anahtar yolları |
-| `@Config(path, default?)` | Bir sınıf bir veya iki belirli değere ihtiyaç duyduğunda |
-| `@Configuration(prefix)`  | Bir sınıf bir yapılandırma alt ağacının *tipli bir görünümü* olduğunda |
-| Derleme zamanı sabitleri    | Ortama göre değişmeyen derleme zamanı değerleri |
+| Yaklaşım | Ne zaman |
+| -------- | -------- |
+| `ConfigService.get(path, default?)` | Tekil anahtarları veya dinamik anahtar yollarını okurken |
+| `ConfigService.getTyped(schema, path?)` | Zod varsayılanları uygulanmış, doğrulanmış ve tipli alt ağaç okumaları için |
+| `ConfigModule.forFeature(name, schema)` | Bir modüle doğrulanmış özellik yapılandırma dilimi sağlarken |
+| Derleme zamanı sabitleri | Ortama göre değişmeyen derleme zamanı değerleri için |
 
 Ortama göre değişen değerler için **her zaman** yapılandırma kullanın —
-koda sabitlenmiş `localhost:5432` sizi tek bir dağıtıma kilitler.
+koda sabitlenmiş `localhost:5432`, sizi tek bir dağıtıma kilitler.
 
 ## Okumaya devam edin {#read-on}
 
-- [Kaynaklar](./sources.md) — her kaynak türü ve kabul ettiği değerler.
-- [Doğrulama](./validation.md) — şema desenleri ve hata
-  yönetimi.
-- [Çalışırken Yeniden Yükleme](./hot-reload.md) — `ConfigWatcherService` ve
+- [Kaynaklar](./sources.md) — her kaynak türü ve kabul ettiği seçenekler.
+- [Doğrulama](./validation.md) — şema desenleri ve hata yönetimi.
+- [Anında Yeniden Yükleme](./hot-reload.md) — `ConfigWatcherService` ve
   `ConfigService.onChange()` geri çağrısı.

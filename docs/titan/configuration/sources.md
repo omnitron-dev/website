@@ -115,9 +115,10 @@ that don't warrant a file.
 }
 ```
 
-Fetches config from a URL. Periodic re-fetch is implementation-
-defined; check the `ConfigLoaderService` source for current
-behaviour.
+Fetches config once per `load()` / `reload()` (it does **not** poll
+periodically). `ConfigLoaderService.loadRemote()` defaults to `timeout: 5_000`
+ms and `retry: 3` attempts with 200 ms–2 s exponential backoff + jitter on
+`5xx`, `408`, `429`, `AbortError`, and transient network errors.
 
 ## Source ordering {#source-ordering}
 
@@ -128,7 +129,7 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
@@ -172,9 +173,8 @@ your app's environment detection.
 ## Custom sources {#custom-sources}
 
 Provide your own loader by extending `ConfigLoaderService` or
-implementing `IConfigSource` plus a registration shim. The source
-interface and loader are in
-`@omnitron-dev/titan/module/config/config-loader.service.ts`.
+implementing `IConfigSource` plus a registration shim. Both are exported from
+`@omnitron-dev/titan/module/config`.
 
 ## Anti-patterns {#anti-patterns}
 

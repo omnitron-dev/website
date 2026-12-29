@@ -143,8 +143,12 @@ the contract.
 | `useBackendMutation(backend, mutation)` | Mutation against a specific backend |
 | `useAllBackendsConnected()` | True iff all backends connected |
 | `useAnyBackendConnected()` | True iff at least one connected |
-| `useMultiBackendContext()` | Full context value (advanced) |
+| `useMultiBackendContext()` / `useMultiBackend()` | Full context value (advanced; `useMultiBackend` is an alias; safe nullable variants `useMultiBackendContextSafe` / `useMultiBackendConnectionStateSafe` and raw contexts `MultiBackendContext` / `MultiBackendConnectionContext` are also exported) |
 | `useMultiBackendConnectionState()` | All backends' connection states |
+
+(`@omnitron-dev/netron-react/hooks` also exports default-context hook aliases
+`useQueryDefault`, `useQueriesDefault`, `useInfiniteQueryDefault`,
+`useMutationDefault`, `useSubscriptionDefault`, and `useServiceDefault`.)
 
 ## Connection-aware rendering {#connection-aware-rendering}
 

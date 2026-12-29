@@ -8,18 +8,26 @@ description: OnInit, OnStart, OnStop, OnDestroy — when each fires, in what ord
 
 # Lifecycle
 
-Every provider in the container has the option to participate in the
-application lifecycle. Four hook interfaces, fired in dependency
-order, with typed contracts.
+Providers and modules participate in the application lifecycle through
+distinct hook contracts:
+
+- **Providers (`@Injectable()` / `@Service()`)** — Nexus DI invokes
+  `onInit()` / `initialize()` / `@PostConstruct` at initialization and
+  `onDestroy()` / `dispose()` / `@PreDestroy` at teardown (if a provider
+  defines both `dispose()` and `onDestroy()`, **only `dispose()` runs**).
+  Nexus DI does **not** invoke `onStart()` or `onStop()` on providers.
+- **Modules (`@Module` / `IModule`) and `Application`** — Titan invokes
+  `onRegister(app)`, `onStart(app)`, and `onStop(app)` on registered `@Module`
+  classes, as well as callbacks registered via `app.onStart()` and `app.onStop()`.
 
 ## The four hooks {#the-four-hooks}
 
-| Interface     | Method            | Fires when                                                              |
-| ------------- | ----------------- | ----------------------------------------------------------------------- |
-| `OnInit`      | `onInit()`        | After the container resolves the provider; before `onStart`             |
-| `OnStart`     | `onStart()`       | After all `onInit` complete; once the app enters the running state      |
-| `OnStop`      | `onStop()`        | When `app.stop()` runs; **reverse** dependency order                    |
-| `OnDestroy`   | `onDestroy()`     | Final cleanup phase; after `onStop`                                     |
+| Interface / Hook | Method | Owner | Fires when |
+| ---------------- | ------ | ----- | ---------- |
+| `OnInit` | `onInit()` / `initialize()` | Providers (`@Injectable` / `@Service`) | After the container resolves the provider; before module `onStart` |
+| `IModule` (`OnStart`) | `onStart(app)` | `@Module` classes & `app.onStart()` | After eager provider `onInit`; once the app enters the running state (`onRegister(app)` runs earlier during registration) |
+| `IModule` (`OnStop`) | `onStop(app)` | `@Module` classes & `app.onStop()` | When `app.stop()` runs; **reverse** module dependency order |
+| `OnDestroy` | `onDestroy()` / `dispose()` | Providers (`@Injectable` / `@Service`) | Final DI container disposal phase; after `onStop` |
 
 The diagram below shows the hook phases against the public
 `ApplicationState` axis (`created → starting → started → stopping →
@@ -48,49 +56,61 @@ it is constructed and used; no lifecycle code runs for it.
 
 ## When to use which {#when-to-use-which}
 
-- **`onInit`** — work that produces state your *constructor's
+- **`onInit` (provider)** — work that produces state your *constructor's
   consumers* depend on. Cache warming, schema validation, decoder
-  precompilation. Runs before any service that depends on you can
+  precompilation. Runs before any provider that depends on you can
   finish *its* `onInit`.
-- **`onStart`** — work that opens external resources or starts
-  background activity. Database connection pool, redis client,
-  scheduled job registration, file watcher.
-- **`onStop`** — close what `onStart` opened. Drain in-flight work.
-  Cancel timers.
-- **`onDestroy`** — final cleanup. Flush buffers. Write last-state
-  to disk. **Do not start new work here.**
+- **`onStart` (`@Module` / `app.onStart`)** — work that opens external
+  resources or starts background activity once DI wiring is complete.
+  Database connection pool, redis client, scheduled job registration,
+  file watcher.
+- **`onStop` (`@Module` / `app.onStop`)** — close what `onStart` opened.
+  Drain in-flight work. Cancel timers.
+- **`onDestroy` / `dispose` (provider)** — final resource cleanup during
+  container disposal. Flush buffers, close handles. **Do not start new work here.**
 
 ## Hook signatures {#hook-signatures}
 
+Providers implement `onInit()` / `onDestroy()` (or `@PostConstruct` /
+`@PreDestroy`):
+
 ```typescript
-import { Service } from '@omnitron-dev/titan';
-import { Public } from '@omnitron-dev/titan/decorators';
-import type { OnInit, OnStart, OnStop, OnDestroy } from '@omnitron-dev/titan/application';
+import { Module, Service } from '@omnitron-dev/titan';
+import type { IApplication, OnInit, OnDestroy } from '@omnitron-dev/titan/application';
+import type { IModule } from '@omnitron-dev/titan/nexus';
 
 @Service({ name: 'Users', version: '1.0.0' })
-export class UsersService
-  implements OnInit, OnStart, OnStop, OnDestroy
-{
+export class UsersService implements OnInit, OnDestroy {
   async onInit(): Promise<void> {
     await this.cache.warm();
-  }
-
-  async onStart(): Promise<void> {
-    await this.db.connect();
-  }
-
-  async onStop(): Promise<void> {
-    await this.db.disconnect();
   }
 
   async onDestroy(): Promise<void> {
     await this.metricsBuffer.flush();
   }
 }
+
+@Module({ providers: [UsersService] })
+export class UsersModule implements IModule {
+  readonly name = 'UsersModule';
+
+  async onRegister(_app: IApplication): Promise<void> {
+    // optional pre-start module registration hook
+  }
+
+  async onStart(_app: IApplication): Promise<void> {
+    await this.db.connect();
+  }
+
+  async onStop(_app: IApplication): Promise<void> {
+    await this.db.disconnect();
+  }
+}
 ```
 
-All four methods may be `async`. The framework awaits each. The
-signatures are `() => void | Promise<void>`.
+All hook methods may be `async`. The framework awaits each. Provider hooks take
+no arguments; module `onRegister` / `onStart` / `onStop` hooks receive the
+`IApplication` instance.
 
 ## Decorator-marked hooks {#decorator-marked-hooks}
 
@@ -111,10 +131,12 @@ export class UsersService {
 ```
 
 `@PostConstruct` is equivalent to `OnInit.onInit()`; `@PreDestroy`
-is equivalent to `OnDestroy.onDestroy()`. For `OnStart` and `OnStop`,
-implement the interface form — there are no decorator equivalents,
-which is deliberate (the start/stop boundary is semantically
-distinct and the interface forces the choice).
+is equivalent to `OnDestroy.onDestroy()` (remember: if a provider defines
+`dispose()`, Nexus DI calls `dispose()` instead of `onDestroy()`). For module
+start/stop phases, implement `onStart(app)` / `onStop(app)` on your `@Module`
+class (or register `app.onStart()` / `app.onStop()`) — there are no decorator
+equivalents, and `onStart` / `onStop` on `@Injectable()` or `@Service()`
+providers are not invoked by Nexus DI.
 
 ## Dependency-order guarantees {#dependency-order-guarantees}
 

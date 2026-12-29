@@ -97,6 +97,7 @@ TitanRateLimitModule.forRoot({
 ```
 
 Async config via `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
+(`RateLimitModule` is exported as an alias for `TitanRateLimitModule`.)
 
 ## `IRateLimitModuleOptions` {#iratelimitmoduleoptions}
 
@@ -113,7 +114,7 @@ Async config via `forRootAsync({ useFactory, inject?, imports?, isGlobal? })`.
 | `maxQueueSize`      | `number`                                                          | `1_000`               |
 | `queueTimeoutMs`    | `number` (ms — max wait in queue)                                 | `5_000`               |
 | `storageType`       | `'memory' \| 'redis'`                                             | `'memory'`            |
-| `tiers`             | `Record<string, IRateLimitTier>`                                  | —                     |
+| `tiers`             | `Record<string, IRateLimitTier> \| (() => Record<string, IRateLimitTier> \| undefined)` | — |
 | `defaultTier`       | `IRateLimitTier`                                                  | —                     |
 | `isGlobal`          | `boolean`                                                         | `false`               |
 
@@ -163,9 +164,12 @@ class ChargesService {
 | `getStats()`                                                      | `IRateLimitStats` — overall + per-tier breakdown |
 
 The difference:
-- `consume()` returns a result; you inspect `result.allowed`.
-- `enforce()` throws `RateLimitExceededError` if rejected — the
-  thrown error carries `result` so you can read `retryAfter`,
+- `check()` / `consume()` return an `IRateLimitResult`; you inspect
+  `result.allowed`. `IRateLimitCheckOptions` also accepts `scope?: 'global'`
+  and `signal?: AbortSignal` (cancelling queued waits).
+- `enforce()` throws `RateLimitExceededError` (extending `TitanError` with
+  `ErrorCode.TOO_MANY_REQUESTS`, carrying `.result`, `.details`, and
+  server-side `.key`) if rejected — inspect `error.result` for `retryAfter`,
   `remaining`, `limit`, etc.
 
 Prefer `consume()` when you want to handle the rate-limit case
@@ -181,6 +185,7 @@ interface IRateLimitResult {
   limit:       number;       // includes burst (effective limit)
   resetAt:     number;       // epoch ms when window resets
   retryAfter?: number;       // seconds — set only when allowed=false
+  retryAt?:    number;       // epoch ms when retry is permitted
   tier?:       string;       // set if a tier was used
 }
 ```
@@ -225,9 +230,11 @@ to prevent: check that the module is imported before trusting a `@RateLimit`.
 
 Two different decorators are called `RateLimit` in this repository. This one —
 from `@omnitron-dev/titan-ratelimit` — wraps the method and enforces, and takes
-`windowMs`. The one exported from `@omnitron-dev/titan` records metadata for
-Netron's authorization layer to read, and takes `window`. The import path is
-the whole difference, and the field names are the tell.
+`windowMs` (plus `keyGenerator`, `includeMethodName`, and `skipOnError`; inspect
+decorator metadata with `getRateLimitMetadata`, `hasRateLimit`, and
+`getAllRateLimits`). The one exported from `@omnitron-dev/titan` records
+metadata only, and takes `window`. The import path is the whole difference, and
+the field names are the tell.
 
 ### Caller identity wiring — `setRateLimitIdentityResolver` {#caller-identity-wiring}
 
@@ -269,7 +276,12 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-### `@Throttle(rps)` — convenience {#throttlerps--convenience}
+`createRateLimitMiddleware` supports `globalLimit`, `whitelist` (CIDR/glob),
+`onRateLimited`, and `getTier`. Note that in `v0.4.43`,
+`skipSuccessfulRequests`, `skipFailedRequests`, and `globalMaxRequests` on the
+HTTP middleware options are declared but not implemented (no-ops).
+
+### `@Throttle(rps, options?)` — convenience {#throttlerps--convenience}
 
 ```typescript
 import { Throttle } from '@omnitron-dev/titan-ratelimit';
@@ -279,8 +291,8 @@ import { Throttle } from '@omnitron-dev/titan-ratelimit';
 async search(q: string) { /* … */ }
 ```
 
-`@Throttle(rps)` is equivalent to `@RateLimit({ limit: rps,
-windowMs: 1_000 })`.
+`@Throttle(rps, options?)` is equivalent to `@RateLimit({ limit: rps,
+windowMs: 1_000, ...options })`.
 
 ## Storage backends {#storage-backends}
 
@@ -299,9 +311,11 @@ interface IRateLimitStorage {
   get(key: string): Promise<number | null>;
   set(key: string, value: number, ttl?: number): Promise<void>;
   delete(key: string): Promise<void>;
+  ttl(key: string): Promise<number | null>;
+  destroy?(): void;
 
   // Atomic fixed-window primitive
-  checkAndConsume(key: string, limit: number, ttl?: number): Promise<{ allowed: boolean; count: number; ttlMs: number }>;
+  checkAndConsume(key: string, limit: number, ttl?: number): Promise<{ allowed: boolean; count: number }>;
 
   // Sliding-window & token-bucket primitives
   addToSortedSet(key: string, score: number, member: string, ttl?: number): Promise<void>;
@@ -311,23 +325,27 @@ interface IRateLimitStorage {
   checkAndConsumeSlidingWindow(
     key: string,
     limit: number,
-    windowMs: number,
-    now: number,
+    windowStart: number,
+    score: number,
     member: string,
-  ): Promise<{ allowed: boolean; count: number; oldestScore: number | null }>;
+    ttl?: number,
+  ): Promise<{ allowed: boolean; count: number }>;
   checkAndConsumeTokenBucket(
     key: string,
     capacity: number,
     refillRate: number,
+    windowMs: number,
     now: number,
-    tokens?: number,
-  ): Promise<{ allowed: boolean; remaining: number; resetAt: number }>;
+    cost: number,
+    ttl?: number,
+  ): Promise<{ allowed: boolean; tokens: number }>;
 }
 ```
 
-The Redis backend uses Lua scripts for the
-sliding/fixed-window counters (atomic increment + TTL set) and
-`INCR`/`EXPIRE` for token bucket — single-roundtrip per check.
+The Redis backend uses atomic `EVAL` Lua scripts for all three algorithms —
+sorted sets for sliding window, counters for fixed window, and a Redis HASH
+(`HMGET` / `HSET` / `PEXPIRE`) storing fractional token balances for token
+bucket — single-roundtrip per check.
 
 ## Tiered plans {#tiered-plans}
 
@@ -374,10 +392,12 @@ TitanRateLimitModule.forRoot({
 
 Queueing semantics:
 
-- **`maxQueueSize` exceeded** → new requests are rejected with
-  `RateLimitExceededError` immediately.
-- **`queueTimeoutMs` elapsed** → waiting request is rejected with
-  the same error (`retryAfter` indicates how long to wait).
+- **`maxQueueSize` exceeded** → `check()` / `consume()` immediately return
+  `{ allowed: false, ... }` (while `enforce()` and `@RateLimit` throw
+  `RateLimitExceededError`).
+- **`queueTimeoutMs` elapsed** → waiting request settles with
+  `{ allowed: false, retryAfter, ... }` from `check()` / `consume()`, or
+  `RateLimitExceededError` from `enforce()` / `@RateLimit`.
 - **Tier priority** — when tiers specify `priority`, higher-
   priority tiers are processed first inside the queue.
 
@@ -395,7 +415,7 @@ slightly different Redis primitive set:
 | ------------------- | --------------------------------------- | ------------------------------------ |
 | `'fixed-window'`    | `INCR` + `EXPIRE` (or single Lua)       | Atomic per-key                       |
 | `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`   | Atomic via Lua script                |
-| `'token-bucket'`    | `INCR` for counter; refill computed in script | Atomic via Lua script          |
+| `'token-bucket'`    | Redis HASH (`HMGET` + `HSET` + `PEXPIRE`) | Atomic via `EVAL` Lua script       |
 
 All Lua scripts touch one key, so cluster-mode hash slots are not
 an issue for a single check. Across keys (different users) there's
@@ -484,25 +504,30 @@ For most workloads:
 
 ## Tokens {#tokens}
 
-| Token                          | Type                          |
+| Token / constant               | Type / value                  |
 | ------------------------------ | ----------------------------- |
 | `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
 | `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
 | `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
+| `DEFAULT_RATE_LIMIT_PREFIX`    | `'ratelimit'`                 |
+| `DEFAULT_RATE_LIMIT_OPTIONS`   | Default module options object |
 
 ## Lifecycle {#lifecycle}
 
 In-memory storage owns a cleanup timer. `RateLimitService.destroy()` invokes its
 storage's `destroy()`; call it explicitly when the host shuts down. The service's
-Titan `onDestroy()` currently only clears the ambient decorator reference and
-does not run that cleanup. Redis storage borrows its client and does not close it.
+Titan `onDestroy()` calls `stopWaiting()` (rejecting queued waiters and marking
+the service stopped so subsequent `check()` calls reject with
+`'Rate limiter destroyed'`), destroys the queue, and clears the ambient
+decorator reference, but still does not invoke `storage.destroy()`. Redis
+storage borrows its client and does not close it.
 
-`forRootAsync` currently injects the default Redis client token even when the
-resolved configuration selects memory. For memory-only configuration without
-that provider, use synchronous `forRoot` or supply storage/service providers
-explicitly. Selecting Redis is not proof of the actual backend: the factory can
-fall through to memory when it receives no usable client. Verify the resolved
-storage in deployments that require a shared limit.
+`forRootAsync` injects the default Redis client token as **optional**
+(`{ token: getRedisClientToken(), optional: true }`), so memory-only
+configurations work without registering `TitanRedisModule`. Selecting
+`storageType: 'redis'` without a registered Redis client fails fast at module
+initialization (`Error('Redis rate limiting requires a registered Titan Redis client')`)
+instead of silently falling back to memory.
 
 ## Algorithm selection — what to pick {#algorithm-selection--what-to-pick}
 

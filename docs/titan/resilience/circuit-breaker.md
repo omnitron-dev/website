@@ -33,8 +33,8 @@ Transitions:
 ```mermaid
 stateDiagram-v2
   [*] --> Closed
-  Closed --> Open: N consecutive failures
-  Open --> HalfOpen: timeout elapsed
+  Closed --> Open: volumeThreshold met & failures >= threshold
+  Open --> HalfOpen: resetTimeout elapsed
   HalfOpen --> Closed: probe success
   HalfOpen --> Open: probe failure
 ```
@@ -45,7 +45,8 @@ stateDiagram-v2
 import { CircuitBreaker, CircuitState } from '@omnitron-dev/titan/utils';
 
 const breaker = new CircuitBreaker({
-  failureThreshold: 5,             // 5 failures opens the circuit
+  failureThreshold: 5,             // consecutive failures needed to open
+  volumeThreshold:  5,             // min calls in window (default is 10 — set <= failureThreshold if opening on 5 calls)
   resetTimeout:     60_000,        // ms in Open before allowing a probe
   // …additional knobs in CircuitBreakerConfig
 });
@@ -54,7 +55,8 @@ const breaker = new CircuitBreaker({
 try {
   const result = await breaker.execute(() => callStripe(req));
 } catch (e) {
-  // If the circuit is open, .execute throws immediately.
+  // If the circuit is open (or a HalfOpen probe is already in flight),
+  // .execute throws a plain Error immediately (not a TitanError).
 }
 ```
 
@@ -62,14 +64,18 @@ The full `CircuitBreakerConfig` shape lives in
 `utils/resilience.ts`. Common knobs (consult the source for the
 canonical list):
 
-- `failureThreshold` — failures before opening (default `5`).
+- `name` — optional identifier included in error messages.
+- `failureThreshold` — consecutive failures before opening (default `5`; any
+  single success resets `failureCount` to `0`).
 - `resetTimeout` — ms in `Open` before transitioning to `HalfOpen`
   (default `30000`).
 - `successThreshold` — successful probes in `HalfOpen` before
-  returning to `Closed` (default `1`).
-- `volumeThreshold` — minimum number of calls before the failure
-  threshold takes effect (default `10`; avoids tripping on a single
-  bad sample).
+  returning to `Closed` (default `1`). In `HalfOpen`, only one probe executes
+  at a time; concurrent callers fail fast (`'... is testing recovery'`).
+- `volumeThreshold` — minimum total calls in the sliding window (default `10`),
+  checked before evaluating failure counts — leaving it unset requires at least
+  10 calls before 5 failures can open the circuit.
+- `slidingWindowSize` — rolling call window size (default `100`).
 - `failureRateThreshold` — open when the failure *rate* (0–100)
   over the sliding window exceeds this, instead of an absolute count.
 - `requestTimeout` — optional per-call timeout (ms) applied inside
@@ -110,12 +116,12 @@ are no separate `open` / `close` / `halfOpen` events. Watch
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
-  if (newState === CircuitState.Open)     metrics.counter('breaker.open').inc();
-  if (newState === CircuitState.Closed)   metrics.counter('breaker.close').inc();
+  if (newState === CircuitState.Open)     metrics.recordTyped('counter', 'breaker_open_total', { app: 'my-api' }, 1);
+  if (newState === CircuitState.Closed)   metrics.recordTyped('counter', 'breaker_close_total', { app: 'my-api' }, 1);
   if (newState === CircuitState.HalfOpen) log.info('probing recovery');
 });
 
-breaker.on('rejected', () => metrics.counter('breaker.rejected').inc());
+breaker.on('rejected', () => metrics.recordTyped('counter', 'breaker_rejected_total', { app: 'my-api' }, 1));
 ```
 
 ## Reading state {#reading-state}
@@ -125,8 +131,9 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-For imperative gating without `execute()`, the breaker also exposes
-`isOpen()`, `recordSuccess()`, and `recordFailure()`.
+For imperative gating and manual operator overrides, the breaker also exposes
+`isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
+`forceClosed()`, and `reset()`.
 
 ## Composing with retry {#composing-with-retry}
 

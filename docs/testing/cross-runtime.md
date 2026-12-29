@@ -209,6 +209,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    globals:     true,             // required by `loadRuntimeAdapter()` on Node
     include:     ['**/*.test.ts'],
     pool:        'forks',
   },
@@ -269,9 +270,10 @@ work; Node wins ecosystem maturity; Deno wins startup time.
 
 ## Where the platform itself uses this {#where-the-platform-itself-uses-this}
 
-The utility packages (`common`, `cuid`, `eventemitter`,
-`msgpack`) have cross-runtime test suites — `test/cross/*.test.ts`
-files run on all three CI matrices.
+The utility packages (`common`, `cuid`, `eventemitter`, `msgpack`) run
+cross-runtime test suites via `test/*.spec.ts` (and
+`test/runtime/{bun,deno}-all.test.ts` in `common` and `eventemitter`) across the
+CI matrices.
 
 Titan + Omnitron target Node only (Bun + Deno work for the
 runtime; the daemon assumes Node's child_process model).

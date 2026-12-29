@@ -2,18 +2,19 @@
 sidebar_position: 5
 id: "de/tutorial/frontend"
 slug: "/de/docs/tutorial/frontend"
-title: "4. Frontend-Anwendung"
+title: "4. Das Frontend"
 description: "Vite + React + Prism + netron-react mit durchgängiger Typisierung."
 locale: "de"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "2855a054543e942d"
+canonicalSha256: "62a5e189b210d78d"
 ---
 
 # Schritt 4 — Frontend {#step-4-frontend}
 
-Am Ende erhalten Sie eine React-App, die sich über den Backend-Servicevertrag anmeldet und Benutzer auflistet — ganz ohne Code-Generierung.
+Das Ergebnis am Ende: eine React-App, die sich anmeldet und Benutzer über den
+Service-Vertrag des Backends auflistet – ganz ohne Codegenerierung.
 
-## Frontend-Grundgerüst erstellen {#scaffold-the-frontend}
+## Das Frontend einrichten {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -22,7 +23,8 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — Abhängigkeiten hinzufügen:
+`apps/web/package.json` – Abhängigkeiten hinzufügen (beachten Sie, dass `@omnitron-dev/prism`
+React 19 als Peer-Dependency erfordert):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
@@ -31,7 +33,7 @@ cd ../..
 
 ## Service-Typen teilen {#share-the-service-types}
 
-Teilen Sie die Anwendungsverträge in einem Workspace-Paket. Die Listenansicht benötigt die ID, den Namen und die E-Mail-Adresse jedes Benutzers. Die Anmeldeantwort enthält zusätzlich die Rollen des Aufrufers.
+Teilen Sie die Anwendungsverträge in einem Workspace-Paket. Die Listenansicht benötigt für jeden Benutzer die ID, den Namen und die E-Mail-Adresse. Die Anmeldeantwort enthält zusätzlich die Rollen des Aufrufers.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -72,7 +74,7 @@ export interface UsersService {
 }
 ```
 
-Fügen Sie die Typdeklarationen vom Workspace-Stammverzeichnis aus beiden Apps hinzu.
+Fügen Sie die Typdeklarationen vom Workspace-Stammverzeichnis aus zu beiden Apps hinzu.
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
@@ -91,13 +93,18 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Der Vite-Entwicklungsserver und die API nutzen unterschiedliche Ports. Fügen Sie in `apps/web/vite.config.ts` dieses Feld zum bestehenden `defineConfig`-Objekt hinzu. Der Browser sendet Anfragen an den Web-Origin und Vite leitet den Netron-Pfad an den lokalen Server weiter.
+Der Vite-Entwicklungsserver und die API verwenden unterschiedliche Ports. Fügen Sie in
+`apps/web/vite.config.ts` dieses Feld zum bestehenden `defineConfig`-Objekt
+hinzu. Der Browser sendet Anfragen an den Web-Origin und Vite leitet
+den Netron-Pfad an den lokalen Server weiter.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Deklarieren Sie `server` oberhalb der Konfiguration und binden Sie es zusammen mit dem React-Plugin in `defineConfig({ plugins: [react()], server })` ein. Das [Deployment](./06-deploy.md) setzt `VITE_API_URL` auf den Produktionspfad.
+Deklarieren Sie `server` oberhalb der Konfiguration und binden Sie es zusammen mit dem
+React-Plugin in `defineConfig({ plugins: [react()], server })` ein. Das
+[Deployment](./06-deploy.md) setzt `VITE_API_URL` auf den Produktionspfad.
 
 ## Der Client {#the-client}
 
@@ -273,9 +280,9 @@ cd apps/web && pnpm dev
 
 1. Weiterleitung auf `/sign-in`.
 2. Geben Sie `admin@example.com` und das in Schritt 3 angelegte Passwort ein.
-3. Weiterleitung auf `/` — die Benutzerliste wird gerendert.
+3. Weiterleitung auf `/` – die Benutzerliste wird gerendert.
 
-## Typfluss beachten {#note-the-type-flow}
+## Den Typfluss beachten {#note-the-type-flow}
 
 Wenn Sie Folgendes aufrufen:
 
@@ -285,11 +292,16 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` hat den Typ `User[] | undefined` — typisiert aus dem gemeinsamen Vertrag. Entfernen Sie `email` aus dem gemeinsamen `User`-Interface, schlägt die Typprüfung für `u.email` in der Liste fehl. Stellen Sie das Feld wieder her und führen Sie den Web-Build erneut aus.
+ist `data` vom Typ `User[] | undefined` – typisiert aus dem gemeinsamen Vertrag.
+Entfernen Sie `email` aus dem gemeinsamen `User`-Interface, schlägt die Typprüfung für `u.email`
+in der Liste fehl. Stellen Sie das Feld wieder her und führen Sie den Web-Build erneut aus.
 
-## Auth-Gating überprüfen {#verify-auth-gating}
+## Zugriffssteuerung überprüfen {#verify-auth-gating}
 
-Ersetzen Sie `admin@example.com` durch einen Benutzer ohne Administratorrechte; Sie erhalten `FORBIDDEN` vom Backend, was im `useQuery`-Hook als `error` erscheint. Bei Besuchern ohne Sitzung rendert der `AuthGuard`-Fallback `Navigate`, um `/sign-in` zu öffnen. Die API prüft die Rolle unabhängig davon.
+Ersetzen Sie `admin@example.com` durch einen Benutzer ohne Administratorrechte; Sie erhalten
+`FORBIDDEN` vom Backend, was als `error` im `useQuery`-Hook erscheint.
+Für Besucher ohne Sitzung rendert der `AuthGuard`-Fallback `Navigate`, um `/sign-in`
+zu öffnen. Die API erzwingt die Rolle unabhängig davon.
 
 ## Commit {#commit}
 
@@ -302,7 +314,7 @@ git commit -m "step 4: React UI with end-to-end types"
 
 | Symptom | Lösung |
 | ------- | ------ |
-| CORS-Fehler | Stellen Sie beide Clients und die API über denselben Origin bereit oder konfigurieren Sie `cors.origin` des HTTP-Transports exakt für den Origin der Webanwendung. |
+| CORS-Fehler | Stellen Sie sowohl Clients als auch die API über denselben Origin bereit oder konfigurieren Sie `cors.origin` des HTTP-Transports für den exakten Origin der Webanwendung. |
 | `data` als `unknown` typisiert | Prüfen Sie, ob `@my-platform/api-contracts` in `apps/web` installiert ist |
-| `useService` ist `undefined` | Prüfen Sie, ob `<NetronProvider client={client}>` die Komponente `<App>` umschließt |
-| Anmeldung erfolgreich, aber Liste liefert 401 | Der Auth-Manager hängt das Token nicht an; prüfen Sie die Reihenfolge von `AuthProvider` in den Providern |
+| `useService` undefined | Prüfen Sie, ob `<NetronProvider client={client}>` `<App>` umschließt |
+| Anmeldung erfolgreich, aber Liste liefert 401 | Auth-Manager hängt kein Token an; prüfen Sie die Reihenfolge von `AuthProvider` in den Providern |

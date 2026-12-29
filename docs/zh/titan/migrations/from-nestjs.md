@@ -6,46 +6,46 @@ title: "从 NestJS 迁移"
 description: "从 NestJS 到 Titan 的逐概念映射。"
 locale: "zh"
 canonicalId: "titan/migrations/from-nestjs"
-canonicalSha256: "9c73e0af4485ef47"
+canonicalSha256: "91e8ac96e1358ea2"
 ---
 
 # 从 NestJS 迁移 {#from-nestjs}
 
-NestJS 与 Titan 均采用装饰器驱动、以容器为核心的设计思路——绝大多数概念都可以直接映射。真正的差异在于 Titan 做出不同设计决策的地方；本页会明确指出这些差异，帮助您顺畅地使用框架而不必与其架构相悖。
+NestJS 和 Titan 均采用装饰器驱动、以容器为核心的设计思路——大多数概念都可以直接映射。真正的差异在于 Titan 做出不同设计决策的地方；本页将明确指出这些差异，避免你在迁移时与框架的设计理念产生冲突。
 
 ## 概览 {#at-a-glance}
 
-| NestJS                              | Titan                                              | 说明                                 |
-| ----------------------------------- | -------------------------------------------------- | ------------------------------------ |
-| `@Module()`                         | `@Module()`                                        | 结构相同                             |
-| `@Injectable()`                     | `@Injectable()`                                    | 相同                                 |
-| `@Controller()`                     | `@Service({ name, version })`                      | RPC 契约，而非 HTTP 路由             |
-| `@Get()` / `@Post()` 等             | `@Public()`                                        | 传输无关的暴露方式                   |
-| `@Inject(TOKEN)`                    | `@Inject(TOKEN)`                                   | 相同                                 |
-| `@Optional()`                       | `@Optional()`                                      | 相同                                 |
-| `@Global()`                         | `@Global()` + `DynamicModule` 上的 `global: true`  | 两者均可用                           |
-| `OnModuleInit`                      | `OnInit`                                           | 名称略有不同                         |
-| `OnModuleDestroy`                   | `OnDestroy`                                        | 名称略有不同                         |
-| `OnApplicationBootstrap`            | `OnStart`                                          | 名称略有不同                         |
-| `OnApplicationShutdown`             | `OnStop`                                           | 外加用于最终清理的 `OnDestroy`       |
-| `ModuleRef.get()`                   | `app.resolve(Token)` 或 `container.resolve(Token)` | 思路相同                             |
-| `DynamicModule`                     | `DynamicModule`                                    | 结构相同                             |
-| `forRoot / forRootAsync`            | `forRoot / forRootAsync`                           | 模式相同                             |
-| `HttpException` / `RpcException`    | `TitanError` 及其子类                              | 继承体系不同                         |
-| `ConfigModule` (`@nestjs/config`)   | `ConfigModule`（内置）                             | 类似，支持多源合并                   |
-| `Logger`                            | `LoggerService`（内置，基于 pino）                 | 4 个日志级别                         |
-| `ScheduleModule` (`@nestjs/schedule`) | `SchedulerModule` (`titan-scheduler`)            | 相同的 `@Cron` / `@Interval` 模式    |
-| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`)              | 原生多层缓存（L1/L2）                |
-| `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`)      | 三种限流算法                         |
-| `BullModule` / `BullMQModule`       | `SchedulerModule` (cron) + `NotificationsModule` (rotif) | 职责拆分方式不同               |
-| 守卫 (`@UseGuards`)                 | `@Auth(...)` 或通过 Netron 配置中间件              | 专用于认证的接口层                   |
-| 拦截器                              | RPC 中间件（每次调用）+ DI 中间件（每次解析）      | 两个独立的层级                       |
-| 管道 (`@UsePipes`)                  | `@Validate({ input: schema })` / `@Contract(...)`  | 使用 Zod schema，而非 class-validator |
-| 过滤器 (`@UseFilters`)              | 错误类继承体系 + 中间件                            | 错误是值，而非事件                   |
+| NestJS                                  | Titan                                                      | 说明                                   |
+| --------------------------------------- | ---------------------------------------------------------- | -------------------------------------- |
+| `@Module()`                             | `@Module()`                                                | 结构相同                               |
+| `@Injectable()`                         | `@Injectable()`                                            | 相同                                   |
+| `@Controller()`                         | `@Service({ name, version })`                              | RPC 契约，而非 HTTP 路由               |
+| `@Get()` / `@Post()` 等                 | `@Public()`                                                | 与传输协议无关的暴露方式               |
+| `@Inject(TOKEN)`                        | `@Inject(TOKEN)`                                           | 相同                                   |
+| `@Optional()`                           | `@Optional()`                                              | 相同                                   |
+| `@Global()`                             | `@Global()` + `DynamicModule` 上的 `global: true`          | 两者均可用                             |
+| `OnModuleInit`                          | `OnInit`（提供者上的 `onInit()`）                          | 名称略有不同                           |
+| `OnModuleDestroy`                       | `OnDestroy`（提供者上的 `onDestroy()` / `dispose()`）      | 名称略有不同                           |
+| `OnApplicationBootstrap`                | `@Module` `onStart(app)` / `app.onStart()`                 | 模块 / 应用级别（而非提供者级别）      |
+| `OnApplicationShutdown`                 | `@Module` `onStop(app)` / `app.onStop()`                   | 模块 / 应用级别（而非提供者级别）      |
+| `ModuleRef.get()`                       | `app.resolve(Token)` 或 `container.resolve(Token)`         | 思路相同                               |
+| `DynamicModule`                         | `DynamicModule`                                            | 结构相同                               |
+| `forRoot / forRootAsync`                | `forRoot / forRootAsync`                                   | 模式相同                               |
+| `HttpException` / `RpcException`        | `TitanError` 及子类                                        | 继承体系不同                           |
+| `ConfigModule`（`@nestjs/config`）      | `ConfigModule`（内置）                                     | 类似，支持多源合并                     |
+| `Logger`                                | `LoggerService`（内置基于 pino）                           | 6 个级别（`trace`..`fatal` + `silent`）|
+| `ScheduleModule`（`@nestjs/schedule`）  | `SchedulerModule`（`titan-scheduler`）                     | 相同的 `@Cron` / `@Interval` 模式      |
+| `CacheModule`（`@nestjs/cache-manager`）| `TitanCacheModule`（`titan-cache`）                        | 原生多级缓存（L1/L2）                  |
+| `ThrottlerModule`（`@nestjs/throttler`）| `TitanRateLimitModule`（`titan-ratelimit`）                | 三种限流算法                           |
+| `BullModule` / `BullMQModule`           | `SchedulerModule`（定时任务）+ `NotificationsModule`（rotif）| 拆分方式不同                         |
+| 守卫（`@UseGuards`）                    | `@Auth(...)` 或通过 Netron 配置中间件                      | 面向认证的专属接口                     |
+| 拦截器（Interceptors）                  | RPC 中间件（每次调用）+ DI 中间件（每次解析）              | 两个独立的层次                         |
+| 管道（`@UsePipes`）                     | `@Validate({ input: schema })` / `@Contract(...)`          | 使用 Zod schema，而非 class-validator  |
+| 过滤器（`@UseFilters`）                 | 错误类继承体系 + 中间件                                    | 错误是值，而非事件                     |
 
-## 最大差异——控制器与服务 {#the-biggest-delta--controllers-vs-services}
+## 最大的差异——控制器与服务 {#the-biggest-delta--controllers-vs-services}
 
-最大的思维转变在于：NestJS 控制器是感知 HTTP 的（`@Get`、`@Post`、`@Param`、`@Body`），而 Titan 的 `@Service` 是**传输无关的**。同一个服务类可以通过 HTTP、WebSocket、TCP 和 Unix 访问——无论采用哪种传输方式，框架都会调度到同一个方法体。
+最大的思维转变在于：NestJS 的控制器是感知 HTTP 的（`@Get`、`@Post`、`@Param`、`@Body`）。而 Titan 的 `@Service` 是**与传输协议无关的**。同一个服务类可以通过 HTTP、WebSocket、TCP 和 Unix 访问——无论底层采用哪种传输协议，框架都会分发到相同的方法体。
 
 ```typescript
 // NestJS
@@ -72,18 +72,18 @@ class UsersService {
 
 URL 和参数映射不再属于契约的一部分。客户端直接调用 `users.findById('u_42')`——网络传输格式由框架负责处理。
 
-→ 完整的契约语义请参阅 [Netron / 服务](../netron/services.md)。
+→ 完整契约语义请参阅 [Netron / 服务](../netron/services.md)。
 
 ## 生命周期钩子 {#lifecycle-hooks}
 
-| NestJS 接口                  | Titan 接口              | 触发时机                                |
-| ---------------------------- | ----------------------- | --------------------------------------- |
-| `OnModuleInit`               | `OnInit`                | 实例化之后、启动之前                    |
-| `OnApplicationBootstrap`     | `OnStart`               | 所有 `onInit` 完成后                    |
-| `OnApplicationShutdown(sig)` | `OnStop`                | 调用 `app.stop()` 时（按依赖逆序）      |
-| `OnModuleDestroy`            | `OnDestroy`             | 最终清理阶段                            |
+| NestJS 接口                  | Titan 等价实现                                         | 触发时机                           |
+| ---------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| `OnModuleInit`               | `OnInit`（`@Injectable` / `@Service` 上的 `onInit()`） | 实例化之后、启动之前               |
+| `OnApplicationBootstrap`     | `@Module` `onStart(app)` / `app.onStart()`             | 所有提供者的 `onInit` 完成后       |
+| `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()`               | 调用 `app.stop()` 时（按逆序执行） |
+| `OnModuleDestroy`            | `OnDestroy`（提供者上的 `onDestroy()` / `dispose()`）  | DI 容器最终销毁阶段                |
 
-请相应地迁移您现有的生命周期钩子。`OnApplicationShutdown` 中的 `signal` 参数在 Titan 中对应为 `ShutdownReason`——但 `OnStop` 接口方法不接收参数。如果您需要获取停机原因，可以通过 `app.onStop((reason, details) => …)` 注册停机处理函数，该函数会接收该参数。
+请注意，Nexus DI 仅在 `@Injectable()` / `@Service()` 提供者上调用 `onInit()` 和 `onDestroy()` / `dispose()`——请将 `onStart(app)` 和 `onStop(app)` 放在 `@Module` 类上，或者注册 `app.onStart()` / `app.onStop()` 回调。无论是模块的 `onStop(app)` 还是 `app.onStop(() => ...)`，都不会接收 `ShutdownReason`；当你需要获取关闭原因时，请订阅 `app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)`。
 
 → [应用 / 生命周期](../application/lifecycle.md)
 
@@ -102,7 +102,7 @@ class CreateUserDto {
 async create(@Body() input: CreateUserDto) { /* … */ }
 ```
 
-Titan 使用 Zod（由 `@omnitron-dev/titan/validation` 重新导出）：
+Titan 使用 Zod（从 `@omnitron-dev/titan/validation` 重新导出）：
 
 ```typescript
 // Titan — schema-first
@@ -116,11 +116,11 @@ const CreateUserSchema = z.object({
 async create(input: z.infer<typeof CreateUserSchema>) { /* … */ }
 ```
 
-Schema **即**类型。无需单独编写 DTO 类，也无需堆砌大量装饰器；`z.infer` 可直接提供精确的编译期类型。
+Schema **本身就是**类型。无需单独编写 DTO 类，无需堆砌装饰器；`z.infer` 会为你提供精确的编译期类型。
 
 → [校验 / 契约](../validation/contracts.md)
 
-## 错误处理——异常过滤器 → 类型化错误 {#errors--exception-filters--typed-errors}
+## 错误——异常过滤器 → 类型化错误 {#errors--exception-filters--typed-errors}
 
 NestJS 通过过滤器捕获异常：
 
@@ -132,7 +132,7 @@ class NotFoundFilter implements ExceptionFilter { /* … */ }
 throw new NotFoundException('user not found');
 ```
 
-在 Titan 中，错误是值；框架会在网络传输时对其进行序列化，并完整保留其类信息。
+Titan 中错误即值；框架会在跨网络传输时完整保留其类信息进行序列化。
 
 ```typescript
 // Titan
@@ -147,20 +147,20 @@ catch (e) {
 }
 ```
 
-无需编写过滤器类。错误类本身就是传输契约。
+无需编写过滤器类。错误类本身就是网络传输契约。
 
-→ [错误处理](../errors/overview.md)
+→ [错误](../errors/overview.md)
 
 ## 依赖注入作用域 {#di-scopes}
 
-| NestJS 作用域      | Titan 等价作用域 (Nexus) |
-| ------------------ | ------------------------ |
-| `Scope.DEFAULT`    | `Scope.Singleton`        |
-| `Scope.REQUEST`    | `Scope.Request`          |
-| `Scope.TRANSIENT`  | `Scope.Transient`        |
-| （无对应项）       | `Scope.Scoped`           |
+| NestJS 作用域     | Titan 等价作用域（Nexus） |
+| ----------------- | ------------------------- |
+| `Scope.DEFAULT`   | `Scope.Singleton`         |
+| `Scope.REQUEST`   | `Scope.Request`           |
+| `Scope.TRANSIENT` | `Scope.Transient`         |
+| （无对应项）      | `Scope.Scoped`            |
 
-此外，Titan 还提供了[上下文注入](../di/contextual-injection.md)——同一个令牌对应多个提供者，根据每次请求的上下文动态选择。这是 Titan 中最接近 NestJS 请求级作用域提供者的机制，但覆盖场景更广（支持按租户、按功能开关、按环境区分）。
+此外，Titan 还提供[上下文注入](../di/contextual-injection.md)——同一个令牌对应多个提供者，根据请求上下文动态选择。这是 Titan 中最接近 NestJS 请求作用域提供者的机制，并且覆盖范围更广（支持按租户、按特性开关、按环境区分）。
 
 ## 守卫 / 中间件 {#guards--middleware}
 
@@ -180,7 +180,7 @@ Titan：
 async findById(id: string) { /* … */ }
 ```
 
-或者全局注册 RPC 中间件。中间件是一个普通的 `(ctx, next)` 函数，注册在 HTTP 服务器的 `MiddlewarePipeline` 上（不存在 `netron.use()`）；HTTP 服务器已内置接入认证逻辑，其余中间件在应用引导阶段添加即可：
+或者全局注册 RPC 中间件。中间件是一个普通的 `(ctx, next)` 函数，注册在 HTTP 服务器的 `MiddlewarePipeline` 上（不存在 `netron.use()`）；HTTP 服务器本身已经内置接入了认证——应用引导过程负责添加其余部分：
 
 ```typescript
 pipeline.use(authMiddlewareFn);
@@ -191,7 +191,7 @@ pipeline.use(rateLimitMiddlewareFn);
 
 ## 模块辅助工具 {#module-helpers}
 
-NestJS 提供了 `Test.createTestingModule()` 等测试辅助工具。Titan 则通过**最后注册**来覆盖提供者——向 `Application.create` 传入 `providers` 元组数组；这些条目会在模块自身的提供者之后进行装配，因此同一令牌的最后一次注册会生效：
+NestJS 提供了 `Test.createTestingModule()` 等测试辅助工具。Titan 则通过**最后注册**来覆盖提供者——将 `providers` 元组数组传给 `Application.create`；这些条目会在模块自身的提供者之后完成装配，因此同一令牌的最后一次注册会生效：
 
 ```typescript
 // NestJS
@@ -201,37 +201,38 @@ const module = await Test.createTestingModule({
 
 // Titan — providers are [token, providerDefinition] tuples
 const app = await Application.create({
-  modules:    [UsersModule],
-  providers:  [[Database, { useClass: FakeDatabase }]],
+  modules:                 [UsersModule],
+  providers:               [[Database, { useClass: FakeDatabase }]],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
-→ [测试 / DI 覆盖](../testing/di-overrides.md)
+→ [测试 / 依赖注入覆盖](../testing/di-overrides.md)
 
 ## 推荐的迁移顺序 {#migration-order--recommended}
 
-1. **应用引导。** 将入口点迁移至 `Application.create`；通过 `providers: [[TOKEN, { useValue: ... }]]` 桥接旧有提供者。
-2. **单个模块。** 选择一个低风险的功能模块，将控制器转换为 `@Service`，将 DTO 转换为 Zod，将守卫转换为 `@Auth`。
+1. **引导入口。** 将应用入口迁移至 `Application.create`；通过 `providers: [[TOKEN, { useValue: ... }]]` 桥接遗留提供者。
+2. **单个模块。** 选择一个低风险的业务功能模块；将控制器转换为 `@Service`、DTO 转换为 Zod、守卫转换为 `@Auth`。
 3. **生命周期。** 将 `OnModuleInit` 重命名为 `OnInit`，以此类推。
-4. **错误处理。** 将 `HttpException` 实例替换为 `Errors` 命名空间下的错误类型。
-5. **配置 / 日志。** 移除 `@nestjs/config` 和 `Logger`——内置的等价模块会自动加载。
-6. **逐模块迭代推进。** 采用绞杀者模式（Strangler-fig），避免一次性全量重写。
+4. **错误处理。** 将 `HttpException` 实例替换为 `Errors` 命名空间中的错误类型。
+5. **配置 / 日志。** 移除 `@nestjs/config` 和 `Logger`——内置的等价实现会自动加载。
+6. **逐模块推进。** 采用绞杀者模式（Strangler-fig）渐进迁移，无需一次性推倒重写。
 
-## 您将获得什么 {#what-you-gain}
+## 你将获得什么 {#what-you-gain}
 
-- **传输无关的 RPC。** 同一个服务可通过 HTTP / WS / TCP / Unix 访问，无需重复编写处理函数。
+- **与传输协议无关的 RPC。** 同一个服务可同时通过 HTTP / WS / TCP / Unix 提供访问，无需重复编写处理函数。
 - **原生时序指标。** 无需引入 prom-client，内置存储后端。
-- **端到端类型化错误。** 错误以类实例而非状态码的形式在链路中传递。
-- **按需安装可选模块包。** 仅需安装所选模块及其声明的依赖即可。Titan 核心本身已包含日志、校验与传输层。
+- **端到端类型化错误。** 错误以类的形式跨端传递，而不仅仅是状态码。
+- **可选模块包。** 按需安装所选模块及其声明的依赖项。Titan 核心本身已包含日志、校验与传输层能力。
 
-## 差异之处（无关优劣，仅设计不同） {#whats-different-not-better-or-worse-just-different}
+## 存在哪些不同（无关优劣，只是设计取舍） {#whats-different-not-better-or-worse-just-different}
 
-- **校验采用 Zod 而非 class-validator。** 如果您的代码库大量使用基于类装饰器的 DTO，改写会涉及一定的工作量。
-- **没有 `@Get('/path')` 语义。** RPC 优先意味着以服务方法而非 URL 路由来构建心智模型。
-- **`OnApplicationShutdown(signal)` → `OnStop`（无参数）；`ShutdownReason` 会传递给通过 `app.onStop((reason, details) => …)` 注册的处理函数**——API 形式略有不同。
+- **校验采用 Zod，而非 class-validator。** 如果你的代码库重度依赖基于类装饰器的 DTO，这部分重写会带来一定的工作量。
+- **没有 `@Get('/path')` 语义。** RPC 优先的设计意味着需要以服务方法而非 URL 路由的思维来建模。
+- **`OnApplicationShutdown(signal)` → `@Module` `onStop(app)` / `app.onStop(() => …)`（不传递原因参数；如需 `{ reason, details }` 请订阅 `ApplicationEvent.ShutdownStart`）**——API 形态略有不同。
 
 ## 另请参阅 {#see-also}
 
-- [核心概念 / 设计原则](../concepts/design-principles.md)
-- [实践指南 / API 服务栈](../recipes/api-service.md) —— 对应标准 NestJS REST API 的 Titan 实现方案
+- [概念 / 设计原则](../concepts/design-principles.md)
+- [实战指南 / API 服务栈](../recipes/api-service.md)——典型 NestJS REST API 在 Titan 中的等价实现

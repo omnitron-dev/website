@@ -12,8 +12,8 @@ description: Type predicates, promise helpers, object tools, data structures.
 pnpm add @omnitron-dev/common
 ```
 
-A focused TypeScript utility library. Type predicates with proper
-narrowing, promise lifecycle helpers, bounded error formatting, ergonomic
+A focused TypeScript utility library. Runtime type predicates,
+promise lifecycle helpers, bounded error formatting, ergonomic
 object tools, and small high-performance data structures. Works in Node.js,
 Bun, and Deno.
 
@@ -23,20 +23,22 @@ Verified against `packages/common/src/`.
 
 | Module | Surface |
 | ------ | ------- |
-| `predicates` | 50+ type predicates (`isString`, `isPlainObject`, `isPromise`, …) + platform flags |
-| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`) — bounded, credential-redacting error formatting including `AggregateError` causes |
+| `predicates` | 50+ runtime type predicates (`isString`, `isPlainObject`, `isPromise`, …) + platform flags |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`: `maxDepth = 5`, `maxErrors = 10`) — bounded error formatting including `AggregateError` causes (for credential redaction, use `@omnitron-dev/titan/diagnostics`) |
 | `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
 | `omit` | Deep / path-based / predicate-based property omission |
 | `entries` | Typed `entries` / `keys` / `values` |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
 | `list-buffer` | O(1) unbounded FIFO queue |
 | `timed-map` | TTL Map (auto-expiring entries) |
-| `p-limit` | Promise concurrency limiter |
+| `p-limit` | Promise concurrency limiter (`pLimit`, `limitFunction`) |
 | `decimal` | Lossless decimal arithmetic |
 
 ## Type predicates {#type-predicates}
 
-50+ predicates with proper `is X` return types that narrow:
+50+ runtime predicate helpers returning `boolean` (note: only `isBigInt`,
+`isAsyncGenerator`, and `Array.isArray` declare TypeScript `is X` type-guard
+narrowing in `v0.4.43`; the remaining predicates return plain `boolean`):
 
 ```typescript
 import {
@@ -45,11 +47,11 @@ import {
   isBuffer, isNull, isUndefined, isNil, isClass, isAsyncFunction,
 } from '@omnitron-dev/common';
 
-function process(value: unknown) {
-  if (isString(value))     return value.toUpperCase();   // ← narrowed to string
-  if (isPlainObject(value)) return Object.keys(value);   // ← narrowed to object
-  if (isPromise(value))    return value.then(handle);    // ← narrowed to Promise
-  return value;
+function classify(value: unknown): string {
+  if (isString(value))      return `string: ${(value as string).toUpperCase()}`;
+  if (isPlainObject(value)) return `keys: ${Object.keys(value as Record<string, unknown>).join(',')}`;
+  if (isPromise(value))     return 'promise';
+  return 'other';
 }
 ```
 
@@ -169,8 +171,14 @@ Bridge Node-style callbacks ↔ promises.
 import { promisify } from '@omnitron-dev/common';
 import { exec } from 'node:child_process';
 
+// Unlike Node's util.promisify, common's promisify ignores `util.promisify.custom`:
+// by default it resolves to the first callback result (`stdout` string).
 const execAsync = promisify(exec);
-const { stdout } = await execAsync('git log');
+const stdout = await execAsync('git log');
+
+// Pass `{ multiArgs: true }` to receive `[stdout, stderr]`:
+const execAll = promisify(exec, { multiArgs: true });
+const [out, err] = await execAll('git log');
 ```
 
 ## Object tools {#object-tools}
@@ -184,6 +192,7 @@ omit(user, ['password', 'salt']);                       // remove specific keys
 omit(payload, (key, value) => value == null);           // predicate (key, value, object)
 omit(state, /^_/);                                       // regex on key
 omit(deep, 'user.credentials', { path: true });         // dotted path (requires { path: true })
+omit(deep, ['secret'], { deep: true });                 // recursive omission across nested objects
 ```
 
 The predicate receives `(key, value, object)`. Dotted-path removal
@@ -233,15 +242,18 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-Constructor is `new TimedMap(timeoutMs?, callback?)`; on expiry the
-key is deleted (or `callback(key)` runs if provided). Each entry has
+Constructor is `new TimedMap(timeoutMs = 1000, callback?)`; on expiry the
+key is deleted by default — note that providing a custom `callback(key)`
+**replaces** default deletion (call `map.delete(key)` inside your callback if
+you still want removal). Also exposes `has`, `delete`, `clear`, `size`,
+`forEach`, `entries`, and `values`. Each entry has
 its own `setTimeout` — there is no shared GC sweep and no `.dispose()`.
 Pass a per-key `(callback, timeout)` to `set()` to override the default.
 
-### `pLimit(n)` — concurrency limiter {#plimitn--concurrency-limiter}
+### `pLimit(n)` / `limitFunction(fn, opts)` — concurrency limiter {#plimitn--concurrency-limiter}
 
 ```typescript
-import { pLimit } from '@omnitron-dev/common';
+import { pLimit, limitFunction } from '@omnitron-dev/common';
 
 const limit = pLimit(5);
 const results = await Promise.all(
@@ -249,6 +261,10 @@ const results = await Promise.all(
 );
 // At most 5 fetches in flight at any moment.
 ```
+
+The returned `PLimitFunction` also exposes `activeCount`, `pendingCount`,
+`concurrency`, `clearQueue()`, and `map(items, fn)`. `limitFunction(fn, { concurrency })`
+wraps a single async function directly.
 
 ### `Decimal` — lossless decimal arithmetic {#decimal--lossless-decimal-arithmetic}
 

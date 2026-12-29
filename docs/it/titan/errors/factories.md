@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "it/titan/errors/factories"
 slug: "/it/docs/titan/errors/factories"
-title: "Factory di errori"
+title: "Factory degli errori"
 description: "I namespace Errors / NetronErrors / HttpErrors / AuthErrors."
 locale: "it"
 canonicalId: "titan/errors/factories"
-canonicalSha256: "aff9751fb130d35f"
+canonicalSha256: "9ce69ab9ce11fa4b"
 ---
 
-# Factory di errori {#error-factories}
+# Factory degli errori {#error-factories}
 
-Una factory è una funzione che produce un `TitanError` tipizzato correttamente
+Una factory è una funzione che produce un'istanza `TitanError` correttamente tipizzata
 per un pattern comune. Titan raggruppa le factory in quattro namespace.
 
 ## `Errors` — il namespace generale {#errors--the-general-namespace}
@@ -41,47 +41,47 @@ import { Errors } from '@omnitron-dev/titan/errors';
 `Errors.validation(fields, options?)` accetta un array di
 `{ field, message, code? }` (delegando a
 `ValidationError.fromFieldErrors`) — non una stringa di messaggio.
-`Errors.tooManyRequests` restituisce una sottoclasse di `RateLimitError`.
+`Errors.tooManyRequests` restituisce una sottoclasse `RateLimitError`.
 
-Il catalogo è esaustivo: controlla il codice sorgente per i metodi più
+Il catalogo è esaustivo — consulta il codice sorgente per i metodi più
 recenti. Usa `Errors.create(code, message, details)` per i codici che
 non dispongono di una factory dedicata.
 
-## `NetronErrors` — specifici per RPC {#netronerrors--rpc-specific}
+## `NetronErrors` — specifico per RPC {#netronerrors--rpc-specific}
 
 ```typescript
 import { NetronErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Incapsula gli errori del livello di trasporto. È usato internamente da Netron;
-di norma questi errori vengono intercettati sul client anziché essere lanciati sul
+Avvolge gli errori del livello di trasporto. Utilizzato internamente da Netron; di
+solito si intercettano questi errori sul client anziché lanciarli sul
 server.
 
-| Factory                                                            | Cosa rappresenta                                          |
-| ------------------------------------------------------------------ | --------------------------------------------------------- |
-| `NetronErrors.serviceNotFound(serviceId)`                          | Servizio inesistente                                      |
-| `NetronErrors.methodNotFound(serviceId, method)`                   | Metodo inesistente sul servizio                           |
-| `NetronErrors.connectionFailed(transport, address, cause?)`        | Impossibile stabilire la connessione                      |
-| `NetronErrors.connectionTimeout(transport, address)`               | Tentativo di connessione scaduto                          |
-| `NetronErrors.connectionClosed(transport, reason?)`                | Connessione chiusa (chiusura pulita)                      |
-| `NetronErrors.transportLost(transport, peerId, packetId?, reason?)`| Connessione persa a metà RPC (risultato sconosciuto)      |
-| `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`            | La chiamata RPC ha superato la deadline                   |
-| `NetronErrors.invalidRequest(reason, details?)`                    | Richiesta RPC malformata                                  |
-| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)`      | Errori a livello di peer                                  |
-| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` | Errori a livello di stream                        |
-| `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)` | Errori di (de)serializzazione                         |
+| Factory                                                       | Cosa rappresenta                                    |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| `NetronErrors.serviceNotFound(serviceId)`                     | Servizio inesistente                                |
+| `NetronErrors.methodNotFound(serviceId, method)`              | Metodo inesistente sul servizio                     |
+| `NetronErrors.connectionFailed(transport, address, cause?)`   | Impossibile stabilire la connessione                |
+| `NetronErrors.connectionTimeout(transport, address)`          | Tentativo di connessione scaduto                    |
+| `NetronErrors.connectionClosed(transport, reason?)`           | Connessione chiusa (arresto pulito)                 |
+| `NetronErrors.transportLost(transport, peerId, packetId?, reason?)` | Connessione persa a metà RPC (risultato sconosciuto) |
+| `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`       | La chiamata RPC ha superato la scadenza             |
+| `NetronErrors.invalidRequest(reason, details?)` / `invalidResponse(...)` | Richiesta o risposta RPC malformata |
+| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)` / `peerUnauthorized(...)` | Errori a livello di peer |
+| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` / `streamError(...)` | Errori a livello di stream |
+| `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)` | Errori di (de)serializzazione |
 
-Ciascuna restituisce la sottoclasse di `NetronError` corrispondente
+Ciascuna restituisce la corrispondente sottoclasse `NetronError`
 (`ServiceNotFoundError`, `TransportError`, `TransportLostError`,
 `RpcError`, `PeerError`, `StreamError`, `SerializationError`).
 
-## `HttpErrors` — quando serve una sottoclasse di `HttpError` {#httperrors--when-you-need-an-httperror-subclass}
+## `HttpErrors` — quando serve una sottoclasse `HttpError` {#httperrors--when-you-need-an-httperror-subclass}
 
 ```typescript
 import { HttpErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Come `Errors`, ma produce istanze di `HttpError` (o delle sue
+Simile a `Errors`, ma produce istanze di `HttpError` (o delle sue
 sottoclassi) affinché `instanceof HttpError` funzioni:
 
 ```typescript
@@ -98,21 +98,27 @@ try {
 }
 ```
 
+`HttpErrors` fornisce inoltre `HttpErrors.fromStatus(status, message?, details?)`
+e `HttpErrors.tooManyRequests(retryAfter?)` (che restituisce `RateLimitError`).
+
 ## `AuthErrors` — sottoclassi specifiche per l'autenticazione {#autherrors--auth-specific-subclasses}
 
 ```typescript
 import { AuthErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Produce istanze di `AuthError`, `PermissionError` o `RateLimitError`.
-Usalo quando sul client è necessario il dispatch basato sulle classi.
+Espone `bearerTokenRequired`, `invalidToken`, `tokenExpired` (che producono
+`AuthError`) e `insufficientPermissions` (che produce `PermissionError`). Per
+`RateLimitError`, usa `Errors.tooManyRequests` o `HttpErrors.tooManyRequests`.
 
 ## Helper di conversione {#conversion-helpers}
 
 ### `toTitanError(error)` {#totitanerrorerror}
 
 Converte qualsiasi valore lanciato (un `Error` nativo, una stringa, un oggetto) in
-un `TitanError`:
+un `TitanError`, classificando gli errori Zod (`400`), `SQLSTATE` PostgreSQL `22xxx`
+(`400`) / `23xxx` (`409`), gli errori con stato HTTP (`.status` / `.statusCode`),
+e mascherando errori di programmazione, di sistema e altri guasti del database come generici `500`:
 
 ```typescript
 try {
@@ -122,17 +128,19 @@ try {
 }
 ```
 
-Utile ai confini del sistema dove non hai il controllo su ciò che viene lanciato.
+Utile ai confini dell'applicazione dove non si ha il controllo su ciò che viene lanciato.
 
 ### `ensureError(value)` {#ensureerrorvalue}
 
-Converte forzatamente un valore in un `TitanError`. Analogo a `toTitanError`, ma con
-una politica leggermente diversa per gli input che non sono errori.
+Converte forzatamente un valore in un `TitanError`. A differenza di `toTitanError`, `ensureError`
+avvolge sempre un normale `Error` come `500 INTERNAL_ERROR` con il suo messaggio grezzo
+(senza mappatura Zod / SQLSTATE né mascheramento dei guasti).
 
 ### `assert(condition, errorOrMessage, details?)` {#assertcondition-errorormessage-details}
 
-Lancia un `TitanError` se la condizione è falsy. Esegue il type-narrowing sul
-ramo truthy:
+Lancia un `TitanError` se la condizione è falsy (passare un semplice messaggio stringa
+lancia `500 INTERNAL_ERROR`; passa un'istanza `TitanError` per uno specifico codice
+di stato). Esegue il type-narrowing sul ramo truthy:
 
 ```typescript
 import { assert, Errors } from '@omnitron-dev/titan/errors';
@@ -145,24 +153,34 @@ function process(input: Input | null) {
 
 ### `assertDefined(value, message)` {#assertdefinedvalue-message}
 
-`assert` specializzato per null/undefined:
+`assert` specializzato per null/undefined — nota che lancia
+`500 INTERNAL_ERROR` (non `404`), quindi usa `if (!user) throw Errors.notFound(...)`
+oppure `assert(user != null, Errors.notFound('user', id))` per i 404 esposti al client:
 
 ```typescript
 import { assertDefined } from '@omnitron-dev/titan/errors';
 
-const user = await this.repo.findById(id);
-assertDefined(user, 'user not found');
-// `user` is `User`, not `User | undefined`.
+const config = registry.get('primary');
+assertDefined(config, 'primary config missing');
+// `config` is narrowed to non-null / non-undefined.
 ```
 
 ### `assertType(value, predicate, message)` {#asserttypevalue-predicate-message}
 
-`assert` specializzato con un predicato di tipo.
+`assert` specializzato con un predicato di tipo (lancia `400 BAD_REQUEST` in caso di
+mancata corrispondenza).
+
+Ulteriori utility per la gestione degli errori esportate da `@omnitron-dev/titan/errors`
+includono `tryAsync`, `trySync`, `handleError`, `ErrorHandlerChain`,
+`createErrorBoundary`, `retryWithBackoff`, `ErrorLogger`, `ErrorMatcher` e
+`documentContractErrors`. (Nota che `@omnitron-dev/titan/errors` esporta anche
+una classe leggera `CircuitBreaker<T>` distinta dal `CircuitBreaker` completo
+con emissione di eventi presente in `@omnitron-dev/titan/utils`.)
 
 ## Factory personalizzate di progetto {#custom-project-factories}
 
-Per gli errori specifici di dominio che ricorrono tra più moduli, racchiudi le
-factory generiche in un helper dedicato al dominio:
+Per gli errori specifici di dominio che ricorrono in più moduli, avvolgi le
+factory generiche in un helper per singolo dominio:
 
 ```typescript
 // users/errors.ts
@@ -182,4 +200,4 @@ import { usersErrors } from './errors.js';
 throw usersErrors.notFound(id);
 ```
 
-Conviene farlo quando lo stesso errore compare in più metodi.
+Utile quando lo stesso errore compare in più metodi.

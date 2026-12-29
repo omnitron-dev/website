@@ -37,21 +37,23 @@ class ReportsStore {
 export class ReportsModule {}
 ```
 
-The module registers one selected adapter using Titan's config and logger
-dependencies. The package currently includes the S3 SDK dependencies; choosing
-the local backend avoids initializing an S3 client, but does not remove those
-packages from installation. Both adapters implement the same server-side
-streaming interface; this is not a browser upload client.
+The module provides `StorageModule.forRoot({ backend: 's3' | 'local' })` (no
+`forRootAsync` or `isGlobal` option) and registers one selected adapter using
+Titan's config and logger dependencies. The package currently includes the S3
+SDK dependencies; choosing the local backend avoids initializing an S3 client,
+but does not remove those packages from installation. Both adapters implement
+the same server-side streaming interface; this is not a browser upload client.
 
 ## Configuration and lifecycle {#configuration-and-lifecycle}
 
 | Backend | Configuration |
 | --- | --- |
 | Local | `storage.local.basePath`; defaults to `./data/storage` |
-| S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; optional `endpoint`, `region`, `forcePathStyle`, `maxSockets`, `connectionTimeout`, `socketTimeout` |
+| S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; optional `endpoint`, `region` (`'us-east-1'`), `forcePathStyle` (`true`), `maxSockets` (`200`), `connectionTimeout` (`5000`), `socketTimeout` (`30000`) |
 
 If `storage.s3` is absent, S3 reads `S3_ENDPOINT`, `S3_ACCESS_KEY`,
-`S3_SECRET_KEY` and `S3_BUCKET` from the environment. Supply credentials through
+`S3_SECRET_KEY` and `S3_BUCKET` from the environment — all four variables must
+be set or initialization throws. Supply credentials through
 runtime configuration. Local initialization resolves the configured path against
 the application's working directory without creating files. The first storage
 operation creates and validates the root; concurrent operations share this work.
@@ -63,10 +65,14 @@ S3 initialization creates its client; teardown destroys it. Lifecycle ownership
 belongs to Titan when the adapter is registered as a module provider. A caller
 constructing an adapter directly must invoke its lifecycle itself.
 
-`exists()` returns `false` for a missing object. Permission errors, unsafe paths
-and corrupt metadata remain errors. Usage calculation fails on unreadable
-directories rather than returning an apparently complete partial total.
-Keep persistent data outside sealed application and execution-owner runtimes.
+`LocalAdapter.exists()` returns `false` for a missing object while letting
+permission errors, unsafe paths and corrupt metadata propagate as errors.
+`S3Adapter.exists()` returns `false` on any `HeadObject` error (including auth,
+permission or network failures), so check `head()` directly when you must
+distinguish missing objects from transport or credential errors. Usage
+calculation fails on unreadable directories rather than returning an apparently
+complete partial total. Keep persistent data outside sealed application and
+execution-owner runtimes.
 
 ## Operations {#operations}
 
@@ -90,12 +96,18 @@ an optional result field.
 | Option contract | Fields |
 | --- | --- |
 | `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
-| `GetOptions` | `range` (`{ start, end? }`), `ifNoneMatch`, `ifModifiedSince` |
-| `CopyOptions` | `metadataDirective` (`'COPY' \| 'REPLACE'`), `contentType`, `metadata` |
+| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince` |
+| `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
-`S3Adapter` caches `getStorageInfo()` results for `60_000` ms (`STORAGE_INFO_CACHE_TTL`)
-and batches `deleteMany` calls in chunks of `1_000` keys (`S3_DELETE_BATCH`).
+`S3Adapter` caches `getStorageInfo()` results for `60_000` ms (`STORAGE_INFO_CACHE_TTL`),
+batches `deleteMany` calls in chunks of `1_000` keys (`S3_DELETE_BATCH`), and
+returns `contentType: ''` on `list()` entries (use `head()` for stored content
+type). On `LocalAdapter`, `put()` computes an MD5 ETag and ignores
+`checksumSHA256` / `contentLength`; `get()` throws `new Error('Not Modified')`
+on conditional mismatch; `list()` defaults `maxKeys` to `1000` (throwing
+`RangeError` on invalid values); `uploadPart()` validates `partNumber` in `1..10000`; and `getSignedUrl()`
+returns a placeholder local `file` URI carrying `?expires=<ms>`.
 
 ### Streaming read/write and signed URLs {#streaming-and-signed-urls}
 

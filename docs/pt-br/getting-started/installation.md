@@ -3,49 +3,50 @@ sidebar_position: 1
 id: "pt-br/getting-started/installation"
 slug: "/pt-br/docs/getting-started/installation"
 title: "Instalação"
-description: "Instale apenas o que você precisa. O Netron do lado do servidor já vem dentro do Titan; o cliente para navegador é um pacote separado."
+description: "Instale apenas o que você precisa. O Netron do lado do servidor já vem dentro do Titan; o cliente de navegador é um pacote separado."
 locale: "pt-br"
 canonicalId: "getting-started/installation"
-canonicalSha256: "9ab10df9e6546e83"
+canonicalSha256: "d57af4935e37889f"
 ---
 
 # Instalação {#installation}
 
-[Defina o registro do projeto](./package-registry.md#project) como `https://registry.omnitron.dev/`. Ele serve pacotes Omnitron e faz proxy de dependências de terceiros. Você pode instalá-los sem fazer login.
+[Configure o registro do projeto](./package-registry.md#project) para `https://registry.omnitron.dev/`. Ele serve os pacotes do Omnitron e atua como proxy para dependências de terceiros. Você pode instalá-los sem fazer login.
 
-Escolha um pacote abaixo ou execute o [guia de início rápido](./quickstart.md).
+Escolha um pacote abaixo ou siga o [início rápido](./quickstart.md).
 
 | Tarefa | Pacote | O que você recebe |
 | --- | --- | --- |
-| Executar um serviço | `@omnitron-dev/titan` | Netron no lado do servidor sobre HTTP, WebSocket, TCP e sockets Unix |
-| Chamar a partir de um navegador | `@omnitron-dev/netron-browser` | Um cliente utilizável com qualquer framework de UI |
-| Adicionar hooks do React | `@omnitron-dev/netron-react` | Providers, hooks e integração de cache para o cliente de navegador |
+| Executar um serviço | `@omnitron-dev/titan` | Netron do lado do servidor sobre HTTP, WebSocket, TCP e sockets Unix |
+| Chamá-lo a partir de um navegador | `@omnitron-dev/netron-browser` | Um cliente utilizável com qualquer framework de UI |
+| Adicionar hooks do React | `@omnitron-dev/netron-react` | Provedores, hooks e integração de cache para o cliente de navegador |
 | Gerenciar processos e stacks | `@omnitron-dev/omnitron` | A CLI e o daemon |
 
 ## Pré-requisitos {#prerequisites}
 
 | Ferramenta | Versão | Motivo |
 | ---- | ------- | --- |
-| **Node.js para Titan** | 22+ | Executa o serviço no guia de início rápido. |
+| **Node.js para Titan** | 22+ | Executa os serviços principais do Titan no início rápido. |
+| **Node.js para Lumen, `netron-react` e `testing`** | 22.12+ | `engines.node: ">=22.12.0"` declarado nos pacotes Lumen, `titan-lumen`, `netron-react` e `@omnitron-dev/testing`. |
 | **Node.js para Omnitron** | 22.14+ na 22.x, 23.6+ na 23.x ou 24+ | O daemon e a CLI usam SQLite por meio de um binding nativo Node-API 10. |
-| **pnpm** | 12.16.1 | Use a versão fixada em `packageManager` no checkout da plataforma. O site de documentação tem sua própria versão fixada. O guia de início rápido usa npm. |
-| **TypeScript** | Compilador nativo 7.x | Compilações a partir do código-fonte usam `tsc` nativo. Bibliotecas que consomem a Compiler API usam o pacote de compatibilidade fixado do TypeScript 6. |
-| **Bun** (opcional) | 1.x | Aplicações Titan podem rodar no Bun; o daemon do Omnitron precisa de Node |
-| **Deno** (opcional) | 2.x | Aplicações Titan podem rodar no Deno; o daemon do Omnitron precisa de Node |
-| **Docker** (opcional) | latest | Necessário para o provisionamento com `omnitron infra` |
+| **pnpm** | 12.16.1 | Use a versão fixada em `packageManager` do checkout da plataforma. O site de documentação tem sua própria versão fixada. O início rápido usa npm. |
+| **TypeScript** | Compilador nativo 7.x | Os builds a partir do código-fonte usam `tsc` nativo. Bibliotecas que consomem a Compiler API usam o pacote de compatibilidade TypeScript 6 fixado. |
+| **Bun** (opcional) | 1.2+ | Aplicações Titan (`engines.bun: ">=1.2.0"`) podem rodar no Bun; o daemon do Omnitron precisa do Node |
+| **Deno** (opcional) | 2.x | Aplicações Titan podem rodar no Deno; o daemon do Omnitron precisa do Node |
+| **Docker** (opcional) | mais recente | Necessário para o provisionamento com `omnitron infra` |
 
 ## Backend — `@omnitron-dev/titan` {#backend--omnitron-devtitan}
 
 O framework de backend. **Este é o único pacote necessário para
 construir um serviço Titan.** O Netron do lado do servidor — incluindo todos
-os transportes — já vem dentro.
+os transportes — já vem incluído.
 
 ```bash
 pnpm add @omnitron-dev/titan
 ```
 
-Importações por subcaminho (use qualquer uma destas — todas fazem parte
-do único pacote `@omnitron-dev/titan`):
+Importações por subcaminho (use qualquer uma destas — todas fazem parte do
+único pacote `@omnitron-dev/titan`):
 
 ```typescript
 // Core framework:
@@ -98,41 +99,41 @@ import { Public, Validate, Memoize, Retry, Timeout }
   from '@omnitron-dev/titan/decorators';
 ```
 
-Para um descritor compartilhado com clientes de navegador ou React, adicione `@omnitron-dev/netron-protocol` ao pacote de contratos e importe `ServiceDescriptor` dele. O descritor associa o nome de transmissão (wire name) e a versão à interface do serviço. [Contratos de serviço](../titan/netron/services.md)
+Para um descritor compartilhado com clientes de navegador ou React, adicione `@omnitron-dev/netron-protocol` ao pacote de contrato e importe `ServiceDescriptor` dele. O descritor associa o nome de rede e a versão à interface do serviço. [Contratos de serviço](../titan/netron/services.md)
 
-Os pontos de entrada públicos do Titan incluem os seguintes.
+Os pontos de entrada públicos do Titan incluem o seguinte.
 
 | Subcaminho | Contém |
 | ------- | -------- |
-| `@omnitron-dev/titan` | `Application`, `startApp` / `createApp` / `createModule` / `defineModule` / `createToken`, e exatamente nove decorators reexportados de `/decorators`: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy`. **Não** é uma importação raiz para tudo — `@Public`, `@Validate`, `@Auth`, `@Cache`, `@RateLimit`, `@Memoize` e os demais ficam apenas em `/decorators` |
+| `@omnitron-dev/titan` | `Application`, `startApp` / `createApp` / `createModule` / `defineModule` / `createToken` e exatamente nove decorators reexportados de `/decorators`: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy`. **Não** é uma importação raiz para tudo — `@Public`, `@Validate`, `@Auth`, `@Cache`, `@RateLimit`, `@Memoize` e os demais estão apenas em `/decorators` |
 | `@omnitron-dev/titan/application` | `Application.create` e as interfaces `OnInit` / `OnStart` / `OnStop` / `OnDestroy` |
-| `@omnitron-dev/titan/lifecycle` | A *estrutura interna* de ciclo de vida: `LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecyclePhase`. As interfaces que você implementa ficam em `/application` |
+| `@omnitron-dev/titan/lifecycle` | A *maquinaria* de ciclo de vida: `LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecyclePhase`. As interfaces que você implementa estão em `/application` |
 | `@omnitron-dev/titan/decorators` | Todos os decorators principais (`@Service`, `@Public`, `@Validate`, `@Memoize`, etc.) |
-| `@omnitron-dev/titan/netron` | **API do Netron no servidor** — peers, serviços, descritores |
-| `@omnitron-dev/titan/netron/transport/http` | Transporte de servidor HTTP |
-| `@omnitron-dev/titan/netron/transport/websocket` | Transporte de servidor WebSocket |
-| `@omnitron-dev/titan/netron/transport/tcp` | Transporte de servidor TCP |
-| `@omnitron-dev/titan/netron/transport/unix` | Transporte de servidor por socket Unix |
-| `@omnitron-dev/titan/netron/transport/http/middleware` | Middleware de transporte HTTP (auth, rate-limit, …) |
+| `@omnitron-dev/titan/netron` | **API Netron do servidor** — peers, serviços, descritores |
+| `@omnitron-dev/titan/netron/transport/http` | Transporte HTTP de servidor |
+| `@omnitron-dev/titan/netron/transport/websocket` | Transporte WebSocket de servidor |
+| `@omnitron-dev/titan/netron/transport/tcp` | Transporte TCP de servidor |
+| `@omnitron-dev/titan/netron/transport/unix` | Transporte de socket Unix de servidor |
+| `@omnitron-dev/titan/netron/transport/http/middleware` | Middleware de transporte HTTP (autenticação, limitação de taxa, …) |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationManager`, verificação de JWT, mapeamento de contexto RLS |
-| `@omnitron-dev/titan/netron/multi-backend` | Roteamento multi-backend no lado do servidor |
+| `@omnitron-dev/titan/netron/multi-backend` | Roteamento multibackend no lado do servidor |
 | `@omnitron-dev/titan/nexus` | Primitivas do contêiner de DI |
-| `@omnitron-dev/titan/validation` | Reexportação do zod (`z`), `Contract` / `contract` / `ContractBuilder`, `ValidationEngine`, `ValidationMiddleware`. `@Validate` fica em `/decorators` |
+| `@omnitron-dev/titan/validation` | Reexportação do zod (`z`), `Contract` / `contract` / `ContractBuilder`, `ValidationEngine`, `ValidationMiddleware`. `@Validate` está em `/decorators` |
 | `@omnitron-dev/titan/module/config` | `ConfigModule` (integrado) |
 | `@omnitron-dev/titan/module/logger` | `LoggerModule` (integrado) |
 | `@omnitron-dev/titan/module/rls` | Decorators de RLS |
 | `@omnitron-dev/titan/errors` | Fábricas `Errors` + `TitanError` |
-| `@omnitron-dev/titan/diagnostics` | Snapshots de diagnóstico em tempo de execução e auxiliares de inspeção |
+| `@omnitron-dev/titan/diagnostics` | Snapshots de diagnóstico em tempo de execução e utilitários de inspeção |
 | `@omnitron-dev/titan/types` | Exportações públicas apenas de tipos |
 | `@omnitron-dev/titan/utils` | Utilitários internos |
-| `@omnitron-dev/titan/tracing` | Primitivas de rastreamento (tracing) no estilo OpenTelemetry |
+| `@omnitron-dev/titan/tracing` | Primitivas de rastreamento no estilo OpenTelemetry |
 
-O tree-shaking funciona em todos os subcaminhos. Bundles de produção importam
-apenas o menor escopo necessário.
+O tree-shaking funciona em todos os subcaminhos. Os bundles de produção importam
+o menor escopo necessário.
 
 ## Módulos de backend opcionais {#backend-modules-optional-14-packages}
 
-Instale os módulos que sua aplicação utiliza e mantenha-os na mesma release selecionada para o Titan. Por exemplo, uma aplicação que expõe sondas de prontidão (readiness probes) e registra séries temporais pode instalar os módulos de health e metrics juntos.
+Instale os módulos que a sua aplicação utiliza e mantenha-os na versão selecionada para o Titan. Por exemplo, uma aplicação que expõe sondas de prontidão e registra séries temporais pode instalar os módulos de saúde e métricas juntos.
 
 ```bash
 pnpm add @omnitron-dev/titan-health @omnitron-dev/titan-metrics
@@ -140,9 +141,9 @@ pnpm add @omnitron-dev/titan-health @omnitron-dev/titan-metrics
 
 O [catálogo de módulos do Titan](../titan/modules) lista os pacotes publicados, seus pontos de integração e quaisquer drivers adicionais necessários.
 
-## Cliente para navegador — `@omnitron-dev/netron-browser` {#browser-client--omnitron-devnetron-browser}
+## Cliente de navegador — `@omnitron-dev/netron-browser` {#browser-client--omnitron-devnetron-browser}
 
-**Cliente RPC agnóstico a framework para o navegador.** Funciona com
+**Cliente RPC agnóstico de framework para o navegador.** Funciona com
 qualquer frontend — JS puro, React, Vue, Svelte, Solid, Angular,
 Lit, JS simples em um Web Worker, renderer do Electron, etc.
 
@@ -171,9 +172,9 @@ const user  = await users.findById('u_42');
 Inclui:
 
 - Transportes HTTP + WebSocket com reconexão automática.
-- Pipeline de middlewares (auth, retry, cache, circuit breaker, tracing).
+- Pipeline de middleware (autenticação, retentativa, cache, circuit breaker, rastreamento).
 - `AuthenticationClient` com renovação de token e sincronização entre abas.
-- `BackendPool` para roteamento multi-backend.
+- `BackendPool` para roteamento multibackend.
 - Cache LRU com stale-while-revalidate.
 - Erros tipados que retornam do servidor intactos.
 
@@ -183,17 +184,19 @@ Subcaminhos:
 | ------- | -------- |
 | `@omnitron-dev/netron-browser` | Raiz — `createClient`, `watchAuthScope`, `AuthenticationClient`, armazenamento de tokens e transportes |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
-| `@omnitron-dev/netron-browser/client/http` | `HttpClient` cliente autônomo de transporte HTTP |
-| `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` cliente autônomo de transporte WebSocket |
+| `@omnitron-dev/netron-browser/client/backend` | `BackendClient` com carregamento preguiçoso por transporte |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient` e `createMultiBackendClient` com carregamento preguiçoso por transporte |
+| `@omnitron-dev/netron-browser/client/http` | Cliente autônomo de transporte HTTP `HttpClient` |
+| `@omnitron-dev/netron-browser/client/websocket` | Cliente autônomo de transporte WebSocket `WebSocketClient` |
 | `@omnitron-dev/netron-browser/middleware` | Todos os middlewares integrados e `errorStatus` |
 | `@omnitron-dev/netron-browser/errors` | Hierarquia de erros tipados (`RefusalError`, `NetronError`, `TitanError`, `ErrorCode`) |
-| `@omnitron-dev/netron-browser/packet` | Codificadores/decodificadores de pacotes de transmissão (wire packets) e tipos |
-| `@omnitron-dev/netron-browser/types` | Tipos TypeScript de cliente, auth, transporte e multi-backend |
-| `@omnitron-dev/netron-browser/utils` | Auxiliares do cliente para navegador |
+| `@omnitron-dev/netron-browser/packet` | Codificadores/decodificadores de pacotes de rede e tipos |
+| `@omnitron-dev/netron-browser/types` | Tipos TypeScript de cliente, autenticação, transporte e multibackend |
+| `@omnitron-dev/netron-browser/utils` | Utilitários do cliente de navegador |
 
 → Referência completa: [netron-browser](../frontend/netron/browser.md).
 
-### Quando você não precisa disto {#when-youd-skip-this}
+### Quando pular esta etapa {#when-youd-skip-this}
 
 - Seu cliente não é um navegador. Dentro de outra aplicação Titan (Node /
   Bun / Deno), use `@omnitron-dev/titan/netron` diretamente —
@@ -201,16 +204,19 @@ Subcaminhos:
 
 ## Bindings para React — `@omnitron-dev/netron-react` (apenas para aplicações React) {#react-bindings--omnitron-devnetron-react-only-for-react-apps}
 
-**Hooks do React, providers e integração de cache sobre o
+**Hooks React, provedores e integração de cache sobre o
 `netron-browser`.** Instale **apenas** se o seu frontend usar
 React.
 
 ```bash
-pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
+pnpm add @omnitron-dev/netron-react
 ```
 
-O pacote `netron-react` depende de `netron-browser` como dependência
-peer — instale ambos.
+`@omnitron-dev/netron-react` declara `@omnitron-dev/netron-browser` como uma dependência
+direta (e `react` / `react-dom` `>=18.0.0 || >=19.0.0` como peer
+dependencies). Adicione também `@omnitron-dev/netron-browser` ao seu próprio `package.json`
+sempre que a sua aplicação importar diretamente dele (por exemplo,
+`AuthenticationClient` ou subcaminhos de transporte).
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -242,19 +248,19 @@ Fornece:
 
 ### Para Vue / Svelte / Solid / Angular / Lit {#for-vue--svelte--solid--angular--lit}
 
-Use `@omnitron-dev/netron-browser` diretamente. O objeto do cliente
+Use `@omnitron-dev/netron-browser` diretamente. O objeto cliente
 tem métodos idênticos independentemente do framework — envolva-os nas
-primitivas de reatividade do seu framework (por exemplo, `reactive` do
-Vue, stores do Svelte, signals do Solid).
+primitivas de reatividade do seu framework (por exemplo, `reactive` do Vue,
+stores do Svelte, signals do Solid).
 
-Pacotes comunitários `netron-vue` / `netron-svelte` poderiam espelhar
-exatamente a API do `netron-react`. Enquanto não são lançados, a API direta
-do `netron-browser` funciona em qualquer framework.
+Pacotes da comunidade como `netron-vue` / `netron-svelte` podem espelhar
+exatamente a API de `netron-react`. Enquanto não são lançados, a API direta
+de `netron-browser` funciona em qualquer framework.
 
-## Sistema de design — `@omnitron-dev/prism` (opcional, React) {#design-system--omnitron-devprism-optional-react}
+## Design system — `@omnitron-dev/prism` (opcional, React) {#design-system--omnitron-devprism-optional-react}
 
-Mais de 50 componentes MUI v9, formulários orientados a esquema (schema-aware) e tema. **Apenas para React**,
-pois o MUI v9 é React.
+Mais de 50 componentes MUI v9, formulários orientados a esquema, tema. **Apenas para React**,
+porque o MUI v9 é React.
 
 ```bash
 pnpm add @omnitron-dev/prism
@@ -262,11 +268,23 @@ pnpm add @omnitron-dev/prism
 
 → Referência completa: [Prism](../frontend/prism).
 
-## Utilitários (opcional) {#utilities-optional}
-
-Cinco pacotes agnósticos a framework usados internamente e reutilizáveis:
+## Publicação de documentação — Lumen (opcional) {#documentation-publishing--lumen}
 
 ```bash
+pnpm add @omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui
+# Optional Docusaurus migration CLI and Titan-hosted document services:
+pnpm add -D @omnitron-dev/lumen-migrate
+pnpm add @omnitron-dev/titan-lumen
+```
+
+→ Referência completa: [Visão geral do Lumen](../lumen/overview.md).
+
+## Utilitários (opcional) {#utilities-optional}
+
+Seis pacotes agnósticos de framework usados internamente e reutilizáveis:
+
+```bash
+pnpm add @omnitron-dev/access         # dependency-free roles, permission catalogs and compiled checks
 pnpm add @omnitron-dev/common         # type predicates, promise helpers, data structures
 pnpm add @omnitron-dev/cuid           # collision-resistant URL-safe IDs
 pnpm add @omnitron-dev/eventemitter   # async event emitter (parallel/serial/reduce)
@@ -316,8 +334,8 @@ omnitron --version
 pnpm add @omnitron-dev/titan @omnitron-dev/titan-database @omnitron-dev/titan-auth
 ```
 
-O Netron do lado do servidor com transportes HTTP + WS + TCP + Unix já está
-dentro do `titan` — nenhuma instalação extra é necessária.
+O Netron do lado do servidor com transportes HTTP + WS + TCP + Unix já
+está dentro de `titan` — nenhuma instalação extra é necessária.
 
 ### Backend + cliente de navegador (qualquer framework de frontend) {#backend--browser-client-any-frontend-framework}
 
@@ -347,8 +365,8 @@ pnpm add -D @omnitron-dev/omnitron
 
 ### Serviço para serviço (uma aplicação Titan chamando outra) {#service-to-service-one-titan-app-calling-another}
 
-Nenhum pacote de cliente é necessário. Use `@omnitron-dev/titan/netron`
-diretamente no chamador — mesma API:
+Nenhum pacote cliente é necessário. Use `@omnitron-dev/titan/netron`
+diretamente no chamador — a mesma API:
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -360,7 +378,7 @@ const peer   = await netron.connect('tcp://other-service:4001');
 const users  = await peer.queryInterface<UsersService>('users@1.0.0');
 ```
 
-## Verificar {#verify}
+## Verificação {#verify}
 
 ```bash
 pnpm list @omnitron-dev/titan --depth 0

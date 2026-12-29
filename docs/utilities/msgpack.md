@@ -100,8 +100,10 @@ const point = serializer.decode(data);   // GeoPoint { lat: 51.5, lng: -0.12 }
 ```
 
 A bare `new Serializer()` starts empty — call `registerCommonTypesFor`
-if you also need the native types. The receiver needs the same
-registration to decode the type correctly.
+if you also need the native types. For values that require a custom predicate
+check instead of a class constructor, use `serializer.registerEncoder(id, check, encode)`
+paired with `serializer.registerDecoder(id, decode)`. The receiver needs the
+same registration to decode the type correctly.
 
 ## Reading a message {#safe-decoding--trydecode}
 
@@ -198,8 +200,9 @@ reader.readUInt32BE();                // 0xdeadbeef
 ```
 
 Provides typed `writeXxx` / `readXxx` methods (UInt8/Int8,
-16/32-bit BE, 64-bit BE via `long`, float/double) plus `toBuffer()`,
-`getRemainingBuffer()`, and the static `SmartBuffer.wrap()` /
+16/32-bit BE, 64-bit BE via `long`, float/double), cursor/buffer helpers
+(`roffset`, `woffset`, `length`, `skipRead`, `slice`, `toString`, `write`),
+`toBuffer()`, `getRemainingBuffer()`, and the static `SmartBuffer.wrap()` /
 `SmartBuffer.fromBuffer()` constructors. Auto-grows; no upfront
 sizing needed.
 

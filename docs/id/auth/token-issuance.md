@@ -3,21 +3,17 @@ sidebar_position: 8
 id: "id/auth/token-issuance"
 slug: "/id/docs/auth/token-issuance"
 title: "Penerbitan token & transport"
-description: "Pilih cara token yang telah ditandatangani menjangkau klien Netron dan cara server memverifikasinya pada permintaan berikutnya."
+description: "Pilih bagaimana token yang telah ditandatangani dikirim ke klien Netron dan bagaimana server memverifikasinya pada permintaan berikutnya."
 locale: "id"
 canonicalId: "auth/token-issuance"
-canonicalSha256: "0ee3ed5b01221e26"
+canonicalSha256: "e2772e10970507c0"
 ---
 
 # Penerbitan token & transport {#token-issuance-transports}
 
-Ke mana token pergi setelah proses masuk berhasil adalah keputusan **transport**,
-bukan keputusan layanan. Handler `signin` yang sama tetap bekerja baik saat token
-dikirim di body respons untuk disimpan oleh klien, maupun saat dikirim dalam
-cookie `HttpOnly` yang tidak pernah dilihat klien.
+Ke mana token dikirim setelah proses masuk berhasil adalah keputusan **transport**, bukan keputusan layanan. Handler `signin` yang sama tetap berfungsi baik ketika token dikirim di dalam isi respons untuk disimpan oleh klien, maupun di dalam cookie `HttpOnly` yang tidak pernah dilihat oleh klien.
 
-Kode layanan menentukan *apa* yang diterbitkan; `ITokenTransport` yang
-dikonfigurasi menentukan *bagaimana* token tersebut menjangkau klien.
+Kode layanan menentukan *apa* yang diterbitkan; `ITokenTransport` yang dikonfigurasi menentukan *bagaimana* token tersebut mencapai klien.
 
 ```typescript
 import {
@@ -32,14 +28,7 @@ import {
 } from '@omnitron-dev/titan/netron/auth';
 ```
 
-Untuk pengaturan aplikasi yang menggunakan `@omnitron-dev/titan-auth`, paket
-tersebut juga mengekspor `createOmniCookieTransport` dan
-`createOmniCompositeCookieBearer` (yang gagal cepat jika `secure: false`
-dikonfigurasi di produksi dan secara otomatis menerapkan prefiks `__Host-` —
-`__Host-omni_access` / `__Host-omni_refresh` — dalam mode produksi HTTPS khusus
-host). Gunakan `issueCookie` dan `clearCookie` untuk cookie tambahan non-token,
-serta `readRequestOrigin` untuk memeriksa origin permintaan masuk di dalam
-handler.
+Untuk penyiapan aplikasi yang menggunakan `@omnitron-dev/titan-auth`, paket tersebut juga mengekspor `createOmniCookieTransport` dan `createOmniCompositeCookieBearer`, yang masing-masing mengembalikan `{ transport, csrf, accessCookieName }` (gagal dengan cepat jika `secure: false` dikonfigurasi di produksi dan secara otomatis menerapkan prefiks `__Host-` — `__Host-omni_access` / `__Host-omni_refresh` — dalam mode produksi HTTPS khusus host). Gunakan `issueCookie` dan `clearCookie` untuk cookie pendukung non-token, serta `readRequestOrigin` untuk memeriksa origin permintaan masuk di dalam handler.
 
 ## Penerbitan {#issuing}
 
@@ -52,15 +41,9 @@ async signin(dto: SigninDto) {
 }
 ```
 
-Kembalikan token di dalam body seperti tertulis di atas, bahkan dalam mode
-cookie. **Mode cookie menghapusnya dari body sebelum serialisasi**; mode bearer
-membiarkan body tetap utuh. Menulis handler sekali saja untuk kedua mode adalah
-tujuan utamanya — handler yang menghilangkannya tidak dapat dialihkan ke
-bearer, dan handler yang menghilangkan `issueTokens` tidak dapat dialihkan ke
-cookie.
+Kembalikan token di dalam isi respons seperti yang tertulis di atas, bahkan dalam mode cookie. **Mode cookie akan menghapusnya dari isi respons sebelum serialisasi**; mode bearer membiarkan isi respons tetap utuh. Menulis handler satu kali untuk kedua mode adalah tujuan utamanya — handler yang menghilangkannya tidak dapat dialihkan ke bearer, dan handler yang tidak memanggil `issueTokens` tidak dapat dialihkan ke cookie.
 
-`issueTokens` bersifat idempoten: pemanggilan terakhir dalam suatu permintaan
-yang berlaku.
+`issueTokens` bersifat idempoten: panggilan terakhir dalam satu permintaan yang berlaku.
 
 ## Penghapusan {#clearing}
 
@@ -72,16 +55,11 @@ async signout() {
 }
 ```
 
-Mode cookie mengeluarkan `Max-Age=0` untuk setiap cookie yang terdaftar. Mode
-bearer tidak melakukan apa pun (no-op) — klien membersihkan penyimpanannya
-sendiri.
+Mode cookie mengirimkan `Max-Age=0` untuk setiap cookie yang terdaftar. Mode bearer tidak melakukan apa pun (no-op) — klien menghapus penyimpanannya sendiri.
 
 ## Membaca kembali cookie {#reading-a-cookie-back}
 
-`readRequestCookie(name)` membaca dari **header `Cookie` permintaan saat ini**
-dan mengembalikan `null` ketika header tersebut, atau cookie tersebut, tidak
-ada. Ini adalah satu-satunya cara yang didukung bagi kode layanan untuk melihat
-nilai yang tidak pernah dimasukkan klien ke dalam body:
+`readRequestCookie(name)` membaca dari **header `Cookie` permintaan saat ini** dan mengembalikan `null` jika header tersebut atau cookie yang dimaksud tidak ada. Ini adalah satu-satunya cara yang didukung bagi kode layanan untuk melihat nilai yang tidak pernah dimasukkan klien ke dalam isi permintaan:
 
 ```typescript
 // Note: when using `createOmniCookieTransport()` in HTTPS host-only production
@@ -92,114 +70,83 @@ const refresh =
   readRequestCookie('omni_refresh');
 ```
 
-Urutan fallback tersebut disengaja. Nilai body eksplisit diprioritaskan agar
-handler yang sama dapat melayani klien bearer; cookie menjawab untuk klien mode
-cookie yang body-nya tidak membawa apa pun.
+Urutan fallback tersebut memang disengaja. Nilai eksplisit pada isi permintaan diutamakan agar handler yang sama dapat melayani klien bearer; sementara cookie digunakan untuk klien mode cookie yang isi permintaannya tidak membawa nilai tersebut.
 
 ## Bagaimana konteks ditemukan {#how-the-context-is-found}
 
-Kedua helper menggunakan `AsyncLocalStorage` untuk menjangkau metadata
-permintaan saat ini, sehingga metode `@Public` **tidak** harus menerima argumen
-konteks framework. Transport HTTP membuka frame tersebut di sekitar setiap
-pemanggilan handler.
+Kedua helper tersebut menggunakan `AsyncLocalStorage` untuk mengakses metadata permintaan saat ini, sehingga metode `@Public` **tidak** perlu menerima argumen konteks kerangka kerja. Transport HTTP membuka frame tersebut di sekitar setiap pemanggilan handler.
 
-Di luar frame seperti itu — misalnya unit test yang memanggil helper secara
-langsung, atau middleware yang memegang konteksnya sendiri — teruskan konteks
-secara eksplisit:
+Di luar frame tersebut — misalnya unit test yang memanggil helper secara langsung, atau middleware yang memegang konteksnya sendiri — teruskan konteks secara eksplisit:
 
 ```typescript
 issueTokens(ctx, { access, refresh });   // ctx: Pick<NetronMiddlewareContext, 'metadata'>
 clearTokens(ctx);
 ```
 
-Memanggil salah satunya tanpa ambient frame dan tanpa konteks eksplisit akan
-**melempar galat (throw)**, yang menyebutkan dua cara keluar tersebut. Ini
-tidak diam-diam melakukan apa pun, yang pada proses keluar (sign-out) akan
-berarti sesi yang diyakini pengguna telah tertutup sebenarnya masih aktif.
+Memanggil salah satu dari keduanya tanpa frame ambien dan tanpa konteks eksplisit akan **melempar galat**, dengan menyebutkan dua cara penyelesaiannya. Perilaku ini tidak diam-diam mengabaikan panggilan, karena pada proses keluar (sign-out) hal itu akan meninggalkan sesi yang dianggap pengguna sudah ditutup.
 
 ## Berbagai transport {#the-transports}
 
-`Netron.tokenTransport` secara default menggunakan `BearerTokenTransport`.
+`Netron.tokenTransport` secara bawaan menggunakan `BearerTokenTransport`.
 
-| Transport   | `usesCookies` | `extract` membaca       | `issue` menulis                      |
-| ----------- | ------------- | ----------------------- | ------------------------------------ |
-| `bearer`    | `false`       | header `Authorization`  | tidak ada — body membawa token tersebut |
-| `cookie`    | `true`        | header `Cookie`         | `Set-Cookie`, dan menghapus token dari body |
-| `composite` | `true` (ketika ada anggota yang menggunakan cookie) | cookie atau bearer per permintaan | memilih **satu** saluran per permintaan melalui `isBrowserRequest(req)`: permintaan browser (`Origin` atau `Sec-Fetch-Site` ada, atau `req === undefined`) hanya mendapat cookie `Set-Cookie` dengan body yang dibersihkan; klien non-browser (CLI, mobile, server-to-server) hanya mendapat body bearer tanpa cookie |
+| Transport | `usesCookies` | `extract` membaca | `issue` menulis |
+| --- | --- | --- | --- |
+| `bearer` | `false` | header `Authorization` | tidak ada — isi respons membawa token |
+| `cookie` | `true` | header `Cookie` | `Set-Cookie`, dan menghapus token dari isi respons |
+| `composite` | `true` (jika ada anggota yang menggunakan cookie) | cookie atau bearer per permintaan | memilih **satu** saluran per permintaan melalui `isBrowserRequest(req)`: permintaan browser (`Origin` atau `Sec-Fetch-Site` ada, atau `req === undefined`) hanya menerima cookie `Set-Cookie` dengan isi respons yang dibersihkan; klien non-browser (CLI, seluler, server-ke-server) hanya menerima isi respons bearer tanpa cookie |
 
-`usesCookies` bukan sekadar dekorasi: **dua middleware bergantung padanya** —
-`createCsrfMiddleware` (pemeriksaan double-submit CSRF) dan
-`createOriginMiddleware` (pemeriksaan daftar izin origin). Keduanya melewati
-pemeriksaan saat nilainya `false`, dengan alasan bahwa klien bearer tidak
-melampirkan apa pun secara otomatis sehingga tidak dapat dipaksa bertindak oleh
-halaman berbahaya. Oleh karena itu, transport yang membawa cookie tanpa
-mendeklarasikannya akan menonaktifkan kedua perlindungan tersebut secara
-diam-diam.
+`usesCookies` bukan sekadar hiasan: **dua middleware bergantung padanya** — `createCsrfMiddleware` (pemeriksaan double-submit CSRF) dan `createOriginMiddleware` (pemeriksaan daftar izin origin). Keduanya melewati pemeriksaan jika nilainya `false`, dengan alasan bahwa klien bearer tidak melampirkan apa pun secara otomatis sehingga tidak dapat dipicu oleh halaman berbahaya. Oleh karena itu, transport yang membawa cookie tanpa mendeklarasikannya akan menonaktifkan kedua perlindungan tersebut secara diam-diam.
 
-`CompositeTokenTransport` ditujukan untuk melayani **browser melalui cookie dan
-klien non-browser (CLI, mobile, layanan) melalui bearer pada endpoint yang
-sama** — bukan untuk memigrasikan halaman bearer browser yang sudah ada
-(permintaan browser selalu mengambil cabang cookie dan tokennya dihapus dari
-body respons). Ia melaporkan `usesCookies: true` setiap kali ada anggota yang
-menggunakan cookie agar perlindungan CSRF dan origin tetap aktif.
+`CompositeTokenTransport` ditujukan untuk melayani **browser melalui cookie dan klien non-browser (CLI, seluler, layanan) melalui bearer pada endpoint yang sama** — bukan untuk memigrasikan halaman bearer browser yang sudah ada (permintaan browser selalu mengambil cabang cookie dan tokennya dihapus dari isi respons). Transport ini melaporkan `usesCookies: true` setiap kali ada anggota yang menggunakan cookie sehingga perlindungan CSRF dan origin tetap aktif.
 
-## CSRF terdiri dari dua bagian, dan keduanya opsional {#csrf-is-two-pieces-and-both-are-optional}
+## CSRF terdiri dari dua bagian, dan keduanya bersifat opsional {#csrf-is-two-pieces-and-both-are-optional}
 
-Mode cookie tidak mengaktifkan perlindungan CSRF dengan sendirinya. Dua hal
-harus dikonfigurasi, dan masing-masing secara default tidak ada:
+Mode cookie tidak mengaktifkan perlindungan CSRF secara otomatis. Dua hal harus dikonfigurasi, dan masing-masing secara bawaan tidak aktif:
 
-1. pengelola `csrf` pada `CookieTokenTransport`, yang membuat `issue()`
-   mengeluarkan cookie CSRF (dapat dibaca oleh JS klien, tidak seperti cookie
-   autentikasi) pada setiap proses masuk dan refresh, serta menghapusnya saat
-   keluar;
-2. `createCsrfMiddleware(...)` yang terpasang di server, yang memberlakukan
-   double-submit pada RPC yang dilindungi.
+1. pengelola `csrf` pada `CookieTokenTransport`, yang membuat `issue()` mengeluarkan cookie CSRF (dapat dibaca oleh JS klien, tidak seperti cookie autentikasi) pada setiap proses masuk dan pembaruan token (refresh), serta menghapusnya saat keluar;
+2. `createCsrfMiddleware(...)` yang dipasang di server, yang memberlakukan validasi double-submit pada RPC yang dilindungi.
 
 | `csrf` transport | middleware | hasil |
 | --- | --- | --- |
-| diatur | terpasang | terlindungi |
-| diatur | tidak ada | cookie CSRF yang tidak diperiksa siapa pun |
+| dikonfigurasi | terpasang | terlindungi |
+| dikonfigurasi | tidak ada | cookie CSRF tidak pernah diperiksa oleh siapa pun |
 | tidak ada | terpasang | **setiap permintaan terautentikasi cookie ditolak** — tidak ada cookie yang pernah diterbitkan untuk dikirimkan, sehingga verifikasi selalu gagal |
-| tidak ada | tidak ada | **tidak ada perlindungan CSRF**, dan tidak ada yang memberi tahu |
+| tidak ada | tidak ada | **tidak ada perlindungan CSRF**, dan tidak ada peringatan apa pun |
 
-Baris ketiga gagal secara jelas dan langsung, yang merupakan kasus baik. Baris
-keempat adalah yang perlu diwaspadai: deployment mode cookie tanpa kedua bagian
-tersebut tampak berjalan sempurna sampai seseorang mengarahkan halaman
-berbahaya ke sana.
+Baris ketiga gagal secara langsung dan jelas, yang merupakan kondisi yang baik. Baris keempat adalah hal yang harus diwaspadai: deployment mode cookie tanpa kedua bagian tersebut akan berjalan dengan sempurna sampai seseorang mengarahkan halaman berbahaya kepadanya.
 
-Keputusan middleware itu sendiri bersifat fail-closed, dengan dua detail
-konfigurasi yang harus Anda hubungkan secara eksplisit:
+Keputusan middleware itu sendiri bersifat fail-closed, dengan dua detail konfigurasi yang harus Anda hubungkan secara eksplisit:
 
-1. **Cocokkan `accessCookieName` di produksi:** `createCsrfMiddleware` secara
-   default menyetel `accessCookieName` ke `'omni_access'`, sedangkan
-   `createOmniCookieTransport()` memberi prefiks cookie sebagai
-   `'__Host-omni_access'` dalam mode produksi HTTPS khusus host. Jika
-   `accessCookieName` tidak cocok dengan cookie yang benar-benar disetel oleh
-   transport Anda, `hasAccessCookie` dievaluasi menjadi `false` dan middleware
-   memperlakukan setiap permintaan seolah tanpa cookie — **secara diam-diam
-   melewati CSRF pada setiap permintaan**. Selalu teruskan nama cookie akses
-   yang persis sama dari transport ke dalam
-   `createCsrfMiddleware({ accessCookieName, ... })`.
-2. **Deklarasikan `exempt` secara eksplisit:** `exempt` secara default adalah
-   `[]` (tidak ada metode yang dikecualikan secara default). Daftarkan metode
-   penerbit cookie yang tidak terautentikasi (seperti masuk, refresh, dan
-   keluar) secara eksplisit jika metode tersebut harus menerima permintaan
-   sebelum cookie CSRF ada.
+1. **Cocokkan `accessCookieName` di produksi (untuk middleware CSRF dan Origin):**
+   baik `createCsrfMiddleware` maupun `createOriginMiddleware` menggunakan nilai bawaan `accessCookieName` berupa `'omni_access'`, sedangkan `createOmniCookieTransport()` dan `createOmniCompositeCookieBearer()` memberi prefiks pada cookie sebagai `'__Host-omni_access'` dalam mode produksi HTTPS khusus host. Jika `accessCookieName` tidak cocok dengan cookie yang benar-benar diatur oleh transport Anda, kedua middleware akan menganggap setiap permintaan tidak memiliki cookie — **melewati penegakan CSRF dan Origin secara diam-diam**. Selalu lakukan destrukturisasi `{ transport, csrf, accessCookieName }` dari factory dan teruskan `accessCookieName` yang sama ke kedua middleware:
 
-Permintaan yang objek `Request`-nya hilang akan mendapatkan set header kosong
-alih-alih dilewati; kegagalan verifikasi melempar `FORBIDDEN` dan mencatat
-`auth.csrf_violation` beserta origin dan tanpa byte token. Pemeriksaan hanya
-dilewati untuk transport bearer, metode `exempt` eksplisit, dan permintaan yang
-datang tanpa cookie akses yang cocok (pemanggil bearer atau anonim).
+   ```typescript
+   import { createOmniCookieTransport } from '@omnitron-dev/titan-auth';
+   import { createCsrfMiddleware, createOriginMiddleware } from '@omnitron-dev/titan/netron/auth';
 
-## Apa yang diasumsikan setiap mode dari klien {#what-each-mode-assumes-of-the-client}
+   const { transport, csrf, accessCookieName } = createOmniCookieTransport({
+     secure: true,
+   });
 
-Mode cookie berarti browser menyimpan kredensial yang tidak dapat dibaca oleh
-JavaScript — tidak ada token di `localStorage` yang bisa dicuri, dan tidak ada
-token yang perlu dilampirkan aplikasi secara manual. Sebagai gantinya, permintaan
-memerlukan perlindungan CSRF, karena browser kini melampirkan kredensial dengan
-sendirinya.
+   const csrfMiddleware = createCsrfMiddleware({
+     csrf: csrf!,
+     accessCookieName,
+     exempt: ['auth@1.0.0.signin', 'auth@1.0.0.refresh'],
+   });
+   const originMiddleware = createOriginMiddleware({
+     allowedOrigins: ['https://app.example.com'],
+     accessCookieName,
+     exempt: ['auth@1.0.0.signin'],
+   });
+   ```
 
-Mode bearer adalah kebalikannya: klien bertanggung jawab atas penyimpanan dan
-pengiriman header, serta tidak diperlukan pemeriksaan CSRF karena tidak ada yang
-dilampirkan secara otomatis.
+   `createOriginMiddleware` menerima `OriginMiddlewareOptions`: `allowedOrigins: true | string[]`, `exempt?: string[]`, `accessCookieName?: string` (bawaan `'omni_access'`), dan `alwaysEnforce?: boolean`; middleware ini gagal secara tertutup (fail-closed) ketika `Origin` tidak ada pada permintaan browser yang terautentikasi cookie.
+2. **Deklarasikan `exempt` secara eksplisit:** `exempt` secara bawaan bernilai `[]` (tidak ada metode yang dikecualikan secara bawaan). Daftarkan metode penerbit cookie yang tidak terautentikasi (seperti masuk, refresh, dan keluar) secara eksplisit jika metode tersebut harus menerima permintaan sebelum cookie CSRF ada.
+
+Permintaan yang tidak memiliki objek `Request` akan mendapatkan set header kosong alih-alih dilewati begitu saja; kegagalan verifikasi akan melempar `FORBIDDEN` dan mencatat log `auth.csrf_violation` beserta origin-nya tanpa menyertakan byte token apa pun. Pemeriksaan hanya dilewati untuk transport bearer, metode `exempt` yang dideklarasikan secara eksplisit, dan permintaan yang datang tanpa cookie akses yang cocok (pemanggil bearer atau anonim).
+
+## Asumsi setiap mode terhadap klien {#what-each-mode-assumes-of-the-client}
+
+Mode cookie berarti browser menyimpan kredensial yang tidak dapat dibaca oleh JavaScript — tidak ada token di `localStorage` yang dapat dicuri, dan tidak ada token yang perlu dilampirkan secara manual oleh aplikasi. Sebagai gantinya, permintaan memerlukan perlindungan CSRF, karena kini browser melampirkan kredensial secara otomatis.
+
+Mode bearer merupakan kebalikannya: klien bertanggung jawab atas penyimpanan dan pengiriman header, dan tidak ada pemeriksaan CSRF yang diperlukan karena tidak ada yang dilampirkan secara otomatis.

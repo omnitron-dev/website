@@ -200,7 +200,7 @@ sequenceDiagram
     Child-->>Orch: ready handshake
   end
   Orch-->>D: ProcessInfoDto
-  D-->>Op: { status: 'running', pid: 1234, ... }
+  D-->>Op: { status: 'online', pid: 1234, ... }
 ```
 
 Each `IProcessEntry` declared in `defineSystem(...)` becomes

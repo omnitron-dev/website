@@ -457,21 +457,26 @@ Xec coordinates the update through Omnitron's existing lifecycle API. The daemon
 owns role checks, immutable runtime pins, operation locks, progress and rollback.
 Xec does not stop services over SSH or implement another process owner.
 
-From the qualified checkout, prepare selected registered remote nodes:
+From the qualified checkout, prepare selected registered remote nodes for a
+published release version:
 
 ```sh
-pnpm exec xec update plan <candidate-commit> --node test-controller --node production-controller
+pnpm exec xec update plan <version> --node test-controller --node production-controller
 ```
 
 The recipe imports the retained native runtimes, stages matching variants and
 returns the durable Omnitron plan. It does not activate them. Review that plan and
-its impact before applying it:
+its impact before applying it (supplying `--release <version>` to match the
+reviewed plan, plus `--managed-registry` when pulling from a managed registry):
 
 ```sh
-pnpm exec xec update apply <plan-id>
+pnpm exec xec update apply <plan-id> --release <version>
 pnpm exec xec update status <plan-id>
 pnpm exec xec update reconcile <plan-id>
 ```
+
+To qualify a published version or fetch a commit runtime before planning, use
+`pnpm exec xec update qualify <version>` or `pnpm exec xec update fetch <commit>`.
 
 A blocked or uncertain operation retains its receipt and returns a nonzero exit
 status with the controller’s reason. Migration incompatibility requires a separate
@@ -482,12 +487,15 @@ activation response, inspect or reconcile that ID; never replay activation
 blindly. An already qualified runtime from another builder can be supplied with
 `--runtime <directory>`. `--cli <executable>` selects the fleet controller CLI.
 
-For a completed local development batch, use the native local-sync command:
+For a completed local development batch, use the native local-sync command (or
+`local-auto` when the local stack scope is unchanged):
 
 ```sh
 pnpm exec xec update local-sync
 pnpm exec xec update local-sync --review <sha256>
 pnpm exec xec update local-sync --status
+pnpm exec xec update local-auto --commit <sha> --dry-run
+pnpm exec xec update local-auto --commit <sha>
 ```
 
 Preparation returns a review of supervision, Console and the exact local stack
@@ -500,6 +508,10 @@ restarting anything. Request restoration with
 observation remains unconfirmed and does not itself authorize another restart. Set
 `OMNITRON_DEV_CACHE` or use `--cache-dir` to retain verified builds between batches.
 Status, reconciliation and recovery reuse retained evidence and do not start a build.
+Supporting local commands include `local-stage` (stage candidate artifacts without
+applying), `local-cleanup` (`--status` to inspect retained local artifacts), and
+`local-sync --reserve-console` / `--discard-console` to manage Console container
+reservations.
 
 For a backend-only transition, the separate commands below preserve the execution
 owner. Xec runs the sealed candidate's own Node and CLI so admission checks

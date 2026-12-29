@@ -51,6 +51,10 @@ import {
 | `LayoutSection` / `MainSection` | Structural primitives for custom shells |
 | `HeaderSection` / `HeaderToolbar` | Slot-based sticky header |
 | `UserMenu` | Avatar-trigger account dropdown for the header `rightArea` |
+| `LayoutGlobalStyles` | Global layout CSS variable helper (`DRAWER_WIDTHS`, `HEADER_HEIGHTS`, `LAYOUT_CSS_VARS`, `DEFAULT_LAYOUT_CSS_VARS`, `defaultLayoutConfig`, `LayoutContext`, `getBaseLayoutCssVars`, `getNavColorCssVars`, `mergeLayoutCssVars`) |
+
+(`Topnav` is an internal component rendered by `DashboardLayout` for `'topnav'`
+and `'combo'` modes and is not exported from `@omnitron-dev/prism/layouts`.)
 
 There is **no** single `<AuthLayout>` component (only an
 `AuthLayoutProps` / `AuthLayoutVariant` _type_), and there is **no**
@@ -85,14 +89,27 @@ import { PanelLayout } from '@omnitron-dev/prism/layouts';
 drawer after the host changes selection; route-based applications can pass
 `useLocation().key`. It does not reset the desktop preference. Use distinct
 `persistKey` values for the application sidebar and each kind of nested panel.
-The default desktop breakpoint is `md`, expanded width is 264 px, and sticky
-offset is 88 px. The compact rail is 64 px wide. Its height is identical in both
-modes: by default `calc(100dvh - (offset + 24px))`. Override `height` for embedded
-surfaces such as a graph, and `collapsedWidth`, `layoutQuery`, `width`, `offset`
-and `sx` as needed. `DocSidebar` supports `compact`, full tooltip/accessibility
+
+| Prop | Type | Default | Notes |
+| ---- | ---- | ------- | ----- |
+| `panel` | `ReactNode \| ({ collapsed }) => ReactNode` | — (required) | Secondary navigation content |
+| `title` | `string` | — (required) | Panel header and mobile drawer title |
+| `labels` | `{ expand: string; collapse: string; close: string }` | — (required) | Accessible control labels |
+| `children` | `ReactNode` | — (required) | Main workspace content |
+| `defaultCollapsed` | `boolean` | `false` | Initial collapsed state on desktop |
+| `persistKey` | `string` | — | Optional settings-store persistence key |
+| `navigationKey` | `string \| number` | — | Closes the mobile drawer when changed |
+| `width` / `collapsedWidth` | `number` | `264` / `64` | Expanded and compact rail widths (px) |
+| `height` | `string \| number` | `calc(100dvh - (offset + 24px))` | Override for embedded surfaces such as a graph |
+| `layoutQuery` | `Breakpoint` | `'md'` | Desktop breakpoint for persistent rail vs mobile drawer |
+| `offset` | `number` | `88` | Sticky top offset (px) |
+| `sx` | `SxProps<Theme>` | — | Styles for the outer container |
+
+`DocSidebar` supports `compact`, full tooltip/accessibility
 labels, active destination identity and optional item `shortLabel` values.
 Hide auxiliary search controls instead of unmounting them when retaining their
-input state matters. The dashboard and nested panels share `SidebarToggle` and
+input state matters. The dashboard and nested panels share `SidebarToggle`
+(`collapsed`, `labels: { expand, collapse }`) and
 the themed `Scrollbar`; scrollbar styling also applies to nested overflow
 regions through Prism's CSS baseline. On a fine pointer, thumbs reveal on hover
 or keyboard focus inside the region without changing layout. Touch input keeps
@@ -135,22 +152,10 @@ const navData: LayoutNavData = [
     id: 'infra',
     subheader: 'Infrastructure',
     items: [
-      {
-        id: 'infrastructure',
-        title: 'Infrastructure',
-        icon: <GridIcon />,
-        children: [
-          { id: 'containers', title: 'Containers', path: '/containers' },
-          { id: 'nodes', title: 'Nodes', path: '/nodes' },
-        ],
-      },
-      {
-        id: 'settings',
-        title: 'Settings',
-        path: '/settings',
-        icon: <CogIcon />,
-        allowedRoles: ['admin'],
-      },
+      { id: 'containers', title: 'Containers', path: '/containers', icon: <GridIcon /> },
+      { id: 'nodes', title: 'Nodes', path: '/nodes', icon: <GridIcon /> },
+      // Pre-filter navData by role/permission before passing it to DashboardLayout
+      ...(isAdmin ? [{ id: 'settings', title: 'Settings', path: '/settings', icon: <CogIcon /> }] : []),
     ],
   },
 ];
@@ -190,7 +195,7 @@ For terminals, editors and infrastructure consoles, set `contentMode="workspace"
 | `contentMode` | `'document' \| 'workspace'` | `'document'` | Document flow, or a viewport-bounded shell whose panels own scrolling |
 | `navData` | `LayoutNavData` | — | Navigation tree — `LayoutNavSection[]` (see below) |
 | `headerSlots` | `HeaderSlots` | — | Header content per slot (`leftArea` / `centerArea` / `rightArea` / `topArea` / `bottomArea`) |
-| `logo` | `ReactNode` | — | Logo shown in the sidenav (and as the mobile header left slot) |
+| `logo` | `ReactNode` | — | Logo shown in the desktop sidenav and inside the mobile drawer header (pass `headerSlots.leftArea` to display a logo in the top header bar) |
 | `compactLogo` | `ReactNode` | — | Compact logo shown in collapsed / mini navigation rails |
 | `labels` | `Partial<DashboardLabels>` | — | Localized accessible labels for shell navigation controls |
 | `footer` | `ReactNode` | — | Rendered at the bottom of the main column |
@@ -203,9 +208,11 @@ For terminals, editors and infrastructure consoles, set `contentMode="workspace"
 There is **no** `brand` / `navItems` / `topRight` / `topLeft` /
 `sidebarWidth` / `defaultCollapsed` / `persistCollapse` /
 `showBreadcrumbs` / `userRoles` prop. The header is composed via
-`headerSlots`; the logo goes through `logo`; nav uses `navData`; and
-nav-item visibility is expressed per-item with `allowedRoles` /
-`allowedPermissions` (see [`LayoutNavItem`](#layoutnavitem)).
+`headerSlots`, the logo goes through `logo`, and navigation uses `navData`.
+Pre-filter `navData` for role/permission visibility before passing it to
+`DashboardLayout` (default `Sidenav` / `Topnav` items do not evaluate
+`allowedRoles` or `allowedPermissions` automatically; see
+[`LayoutNavItem`](#layoutnavitem)).
 
 :::note{title="Mobile menu button is automatic"}
 When a sidenav is active, `DashboardLayout` injects a hamburger
@@ -256,8 +263,14 @@ The sidebar and top navigation highlight the section for the current pathname. F
 - **`deepMatch`** also matches child paths by default. Use `deepMatch: false` on a workspace overview so that opening a child section moves the highlight there.
 - **`selectionPrefix`** adds a literal prefix for an alternate URL. An entry at `/communities` can use `selectionPrefix: '/c/'` to stay active on `/c/opensource`. The final slash distinguishes this prefix from `/calendar`.
 
-Items with `children` render as inline-expandable groups; a parent
-stays highlighted when one of its descendants is active.
+`children`, `allowedRoles`, `allowedPermissions`, `badge`, and `external` are
+type-level metadata fields on `LayoutNavItem` in `v0.4.43`: the built-in
+`Sidenav`, `MobileSidenav`, and `Topnav` item renderers render flat items and
+do **not** expand `children`, evaluate `allowedRoles`/`allowedPermissions`, or
+render `badge`/`external` attributes automatically. Pre-filter `navData` by
+the user's roles/permissions before passing it to `DashboardLayout`, or build a
+custom `Sidenav` with `renderNavItem` and `useNavActive(pathname).isNestedActive`
+when you need nested expandable groups.
 
 ### Behaviour {#behaviour}
 
@@ -268,15 +281,17 @@ stays highlighted when one of its descendants is active.
 - **Sidenav variants** — `initialConfig.sidenavVariant` is `'default'`,
   `'mini'`, or `'stacked'`; widths come from `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`).
+  `stackedCollapsed: 72`). In `v0.4.43`, `'stacked'` adjusts drawer width only
+  (it does not render a two-column secondary rail).
 - **Responsive** — at/above `layoutQuery` the desktop `Sidenav` shows
   and the main content is offset by the drawer width; below it, the
   sidebar becomes a `MobileSidenav` drawer toggled by the injected
   header menu button. `MobileSidenav` resolves breakpoints through
   `useTheme()` (working with either a custom theme or the default MUI
-  theme) and immediately closes any open drawer (`transitionDuration: 0`,
-  releasing its modal focus trap and body scroll lock) when the viewport
-  widens to `layoutQuery` or the route changes.
+  theme), closes with `transitionDuration: 0` (immediately releasing its
+  modal focus trap and body scroll lock) when the viewport widens to
+  `layoutQuery` or `prefers-reduced-motion` is active, and closes normally
+  on mobile route changes.
 - **Collapse persistence** — toggling collapse persists to the settings
   store under `persistKey` (and is restored on mount). Without
   `persistKey`, collapse is in-memory only.
@@ -330,8 +345,10 @@ lists, and forms respond to it via theme spacing tokens.
 
 ## Auth layouts {#auth-layouts}
 
-There are three auth shells. They share a help-link header pattern but
-differ in how the form is framed. None of them require a `LayoutProvider`.
+There are three auth shells. `AuthSplitLayout` and `AuthSimpleLayout` share a
+help-link header (`showHelp`, `helpUrl`, `helpText`, `settingsButton`), whereas
+`AuthCenteredLayout` renders only an optional corner logo and a centered card.
+None of them require a `LayoutProvider`.
 
 ### `<AuthCenteredLayout>` {#authcenteredlayout}
 
@@ -464,7 +481,7 @@ import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
 
 | Hook | Returns |
 | ---- | ------- |
-| `useLayoutContext()` | Full context: `config`, `isMobile`, `setConfig`, `toggleDrawer`, `toggleSidenavCollapse`, `setNavigationMenuType`, `setSidenavVariant`, `setNavColor`, `openItems` / `toggleItem` / `isItemOpen`, `isNavItemActive`, `isNestedItemActive`. Throws outside a `LayoutProvider`. |
+| `useLayoutContext()` | Full context: `config`, `isMobile`, `setConfig`, `toggleDrawer`, `toggleSidenavCollapse`, `setNavigationMenuType`, `setSidenavVariant`, `setNavColor`, `openItems` / `toggleItem` / `isItemOpen` / `setOpenItems`, `isNavItemActive`, `isNestedItemActive`. Throws outside a `LayoutProvider`. |
 | `useLayoutConfig()` | Just the current `LayoutConfig`. |
 | `useSidenavVisible()` | `true` for `'sidenav'` / `'combo'`. |
 | `useTopnavVisible()` | `true` for `'topnav'` / `'combo'`. |
@@ -541,7 +558,7 @@ standalone.
 | Prop | Type | Default | Notes |
 | ---- | ---- | ------- | ----- |
 | `slots` | `HeaderSlots` | — | `topArea` / `leftArea` / `centerArea` / `rightArea` / `bottomArea` |
-| `slotProps` | per-slot `SxProps` + `container` | — | Style each slot |
+| `slotProps` | per-slot `SxProps` + `container` + `toolbar` | — | Style each slot, the container, or the toolbar |
 | `disableSticky` | `boolean` | `false` | Use `position="static"` |
 | `disableOffset` | `boolean` | `false` | Disable the scroll-blur background layer |
 | `disableElevation` | `boolean` | `false` | Disable the scroll shadow |
@@ -575,8 +592,8 @@ import { UserMenu } from '@omnitron-dev/prism/layouts';
 | `menuItems` | `UserMenuItem[]` | — |
 | `header` / `footer` | `ReactNode` | — |
 | `avatarSize` | `'small' \| 'medium' \| 'large'` | `'medium'` |
-| `showEmail` | `boolean` | — |
-| `showRole` | `boolean` | — |
+| `showEmail` | `boolean` | `true` |
+| `showRole` | `boolean` | `false` |
 | `sx` / `popoverSx` | `SxProps<Theme>` | — |
 | `onOpen` / `onClose` | `() => void` | — |
 
@@ -584,18 +601,30 @@ Each `UserMenuItem` is `{ key, label, icon?, onClick?, destructive?, disabled?, 
 
 ## Mixing layouts in one app {#mixing-layouts-in-one-app}
 
-Layouts are just route-element wrappers — react-router 7 handles the rest:
+Layouts are just route-element wrappers — react-router 7 handles the rest.
+When using `AuthGuard` and `GuestGuard` from `@omnitron-dev/prism/auth` (or
+`@omnitron-dev/prism/blocks`), pass your `useAuth` hook; if you import the
+context-wired guards from `@omnitron-dev/netron-react/auth` instead, `useAuth`
+is read from `<AuthProvider>` automatically:
 
 ```tsx
 <Routes>
   {/* Auth flow */}
-  <Route element={<GuestGuard><AuthCenteredLayout logo={<Logo />}><Outlet /></AuthCenteredLayout></GuestGuard>}>
+  <Route
+    element={
+      <GuestGuard useAuth={useAuth}>
+        <AuthCenteredLayout logo={<Logo />}>
+          <Outlet />
+        </AuthCenteredLayout>
+      </GuestGuard>
+    }
+  >
     <Route path="/sign-in" element={<SignInForm />} />
     <Route path="/sign-up" element={<SignUpForm />} />
   </Route>
 
   {/* Authenticated app */}
-  <Route element={<AuthGuard><ConsoleShell /></AuthGuard>}>
+  <Route element={<AuthGuard useAuth={useAuth}><ConsoleShell /></AuthGuard>}>
     <Route path="/dashboard" element={<DashboardPage />} />
     <Route path="/apps" element={<AppsPage />} />
   </Route>

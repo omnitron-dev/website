@@ -3,15 +3,15 @@ sidebar_position: 5
 id: "uk/tutorial/frontend"
 slug: "/uk/docs/tutorial/frontend"
 title: "4. Фронтенд"
-description: "Vite + React + Prism + netron-react із наскрізною типізацією."
+description: "Vite + React + Prism + netron-react з наскрізною типізацією."
 locale: "uk"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "2855a054543e942d"
+canonicalSha256: "62a5e189b210d78d"
 ---
 
 # Крок 4 — Фронтенд {#step-4-frontend}
 
-У результаті ви отримаєте React-застосунок, який виконує вхід і виводить список користувачів, використовуючи контракт бекенд-сервісу — без генерації коду.
+Результат: React-застосунок, який виконує вхід і відображає список користувачів за допомогою контракту сервісу бекенду — без кодогенерації.
 
 ## Створення каркаса фронтенду {#scaffold-the-frontend}
 
@@ -22,7 +22,7 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — додайте залежності:
+`apps/web/package.json` — додайте залежності (зверніть увагу, що `@omnitron-dev/prism` вимагає React 19 як peer-залежність):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
@@ -31,7 +31,7 @@ cd ../..
 
 ## Спільне використання типів сервісу {#share-the-service-types}
 
-Винесіть контракти застосунку в спільний пакет робочого простору. Для перегляду списку потрібні `id`, `name` та `email` кожного користувача. Відповідь на вхід додатково містить ролі викликача.
+Винесіть контракти застосунку у спільний пакет робочого простору. Для відображення списку потрібні id, ім'я та email кожного користувача. Відповідь на запит входу додатково містить ролі викликача.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -79,7 +79,7 @@ pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-В `apps/api/` збережіть методи з кроку 2 і перевірте клас на відповідність спільному контракту.
+В `apps/api/` залиште методи з кроку 2 та перевірте клас на відповідність спільному контракту.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -91,13 +91,13 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Сервер розробки Vite та API використовують різні порти. В `apps/web/vite.config.ts` додайте це поле до наявного об'єкта `defineConfig`. Браузер надсилає запити на origin вебзастосунку, а Vite перенаправляє шлях Netron на локальний сервер.
+Сервер розробки Vite та API використовують різні порти. В `apps/web/vite.config.ts` додайте це поле до наявного об'єкта `defineConfig`. Браузер надсилає запити на веб-origin, а Vite перенаправляє шлях Netron до локального сервера.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Оголосіть `server` перед конфігурацією та додайте його поруч із плагіном React у `defineConfig({ plugins: [react()], server })`. Під час [розгортання](./06-deploy.md) у змінній `VITE_API_URL` задається продакшн-шлях.
+Оголосіть `server` вище конфігурації та додайте його разом із плагіном React до `defineConfig({ plugins: [react()], server })`. Під час [розгортання](./06-deploy.md) змінна `VITE_API_URL` задає продакшн-шлях.
 
 ## Клієнт {#the-client}
 
@@ -272,7 +272,7 @@ cd apps/web && pnpm dev
 Відкрийте `http://localhost:5173/`:
 
 1. Відбудеться перенаправлення на `/sign-in`.
-2. Введіть `admin@example.com` і пароль, який ви додали під час наповнення бази на кроці 3.
+2. Введіть `admin@example.com` і пароль, доданий під час наповнення бази даних на кроці 3.
 3. Відбудеться перенаправлення на `/` — відобразиться список користувачів.
 
 ## Зверніть увагу на потік типів {#note-the-type-flow}
@@ -285,12 +285,11 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` має тип `User[] | undefined` — виведений зі спільного контракту.
-Приберіть `email` зі спільного інтерфейсу `User`, і перевірка типів для `u.email` у списку завершиться помилкою. Поверніть поле назад і знову запустіть збірку вебзастосунку.
+`data` має тип `User[] | undefined` — типізований зі спільного контракту. Видаліть `email` зі спільного інтерфейсу `User`, і `u.email` у списку не пройде перевірку типів. Відновіть поле та знову запустіть збірку вебзастосунку.
 
-## Перевірка обмеження доступу за автентифікацією {#verify-auth-gating}
+## Перевірка обмеження доступу {#verify-auth-gating}
 
-Замініть `admin@example.com` на користувача без прав адміністратора; ви отримаєте `FORBIDDEN` від бекенду, який відобразиться як `error` у хуку `useQuery`. Для відвідувачів без сесії резервний компонент `AuthGuard` рендерить `Navigate` для переходу на `/sign-in`. API перевіряє роль незалежно.
+Замініть `admin@example.com` на користувача без прав адміністратора; ви отримаєте `FORBIDDEN` від бекенду, що з'явиться як `error` у хуку `useQuery`. Для відвідувачів без сесії резервний компонент `AuthGuard` рендерить `Navigate` для переходу на `/sign-in`. API перевіряє роль незалежно.
 
 ## Коміт {#commit}
 
@@ -301,9 +300,9 @@ git commit -m "step 4: React UI with end-to-end types"
 
 ## Усунення несправностей {#troubleshooting}
 
-| Симптом | Рішення |
-| ------- | --- |
-| Помилка CORS | Обслуговуйте обидва клієнти та API з одного origin або налаштуйте `cors.origin` HTTP-транспорту на точний origin вебзастосунку. |
+| Симптом | Виправлення |
+| ------- | ----------- |
+| Помилка CORS | Обслуговуйте обидва клієнти та API з одного origin або налаштуйте `cors.origin` HTTP-транспорту для точного origin вебзастосунку. |
 | `data` має тип `unknown` | Перевірте, що `@my-platform/api-contracts` встановлено в `apps/web` |
-| `useService` повертає `undefined` | Перевірте, що `<NetronProvider client={client}>` огортає `<App>` |
+| `useService` не визначено (`undefined`) | Переконайтеся, що `<NetronProvider client={client}>` обгортає `<App>` |
 | Вхід успішний, але список повертає 401 | Менеджер автентифікації не додає токен; перевірте порядок `AuthProvider` у провайдерах |

@@ -94,7 +94,8 @@ app.netron!.registerTransportServer('http', {
 });
 
 await app.start();
-process.on('SIGTERM', () => app.stop());
+// Application.create() installs graceful SIGTERM/SIGINT shutdown handlers automatically
+// (pass `processHandlers: false` only when a host manages signals itself).
 ```
 
 Run with:
@@ -130,6 +131,11 @@ You get **everything**:
 | Notification channels and extension contracts | `titan-notifications` |
 | Service discovery | `titan-discovery` |
 | In-process event bus | `titan-events` |
+| Managed Redis client | `titan-redis` |
+| Local & S3 object storage | `titan-storage` |
+| SMTP mailer & SQL outbox | `titan-mailer` |
+| Document services & MCP adapter | `titan-lumen` |
+| WAL-backed telemetry relay | `titan-telemetry-relay` |
 | Cross-tab browser auth | `netron-browser` + `AuthenticationClient` |
 | React hooks for RPC | `netron-react` |
 | UI design system | `prism` |
@@ -155,7 +161,7 @@ Adds, **on top of** what Titan already gives you:
 | **20+ management RPC services** | `OmnitronDaemon`, `OmnitronAuth`, `OmnitronDeploy`, `OmnitronFleet`, `OmnitronSecrets`, `OmnitronBackups`, `OmnitronPipelines`, `OmnitronKubernetes`, `OmnitronLogs`, `OmnitronTraces`, `OmnitronHealth`, `OmnitronAlerts`, `OmnitronNodes`, ... |
 | **Declarative infrastructure** | `omnitronConfig` per app declares Postgres/Redis/S3/custom-daemons; reconciler provisions via Docker (dev) or bare-metal hooks (prod) |
 | **Project + Stack model** | Many projects × many environments (dev/staging/prod) supervised side-by-side |
-| **Cluster mode** | Multi-node with simplified Raft leader election + state replication |
+| **Cluster mode** | Multi-node with PostgreSQL lease-based leader election (`leaseTtlMs` 15 s, `heartbeatInterval` 2 s) + state replication |
 | **Fleet** | Inventory of remote daemons + cross-node operations |
 | **Hot reload in dev** | File watcher rebuilds + restarts apps on save |
 | **Per-app log aggregation** | Rotation, retention, structured query — `omnitron logs api -f -g error -l warn` |
@@ -166,7 +172,7 @@ Adds, **on top of** what Titan already gives you:
 | **CI/CD pipelines** | First-class pipeline definition + execution |
 | **Kubernetes integration** | `omnitron k8s pods/deploy scale` from the same CLI |
 | **Node inventory + health monitor** | SSH-based health checks, 90-day uptime bars |
-| **MCP server for AI agents** | `omnitron kb mcp` exposes 62 typed tools (51 daemon tools + 11 KB tools) to agents |
+| **MCP server for AI agents** | `omnitron kb mcp` exposes 60 typed tools (49 daemon tools + 11 KB tools) to agents |
 | **Knowledge base** | Hybrid full-text + semantic search of the codebase |
 | **API gateway** | Optional OpenResty gateway with Lua maintenance mode |
 | **Tor hidden services** | Optional `.onion` exposure for operator surfaces |
@@ -292,21 +298,21 @@ your container orchestrator. Titan keeps running.
 | [Omnitron overview](../omnitron/overview.md) | Omnitron-specific |
 | [Omnitron CLI](../omnitron/cli.md) | The 75+ commands — only relevant if you use Omnitron |
 | [Deployment guides](../deployment) | Both layers — install paths for Titan-alone and Omnitron-supervised |
-| [Tutorial](../tutorial) | Builds with Titan; the last step adds Docker (no Omnitron) |
+| [Tutorial](../tutorial) | Builds with Titan; the last step deploys with Docker Compose and uses `@omnitron-dev/omnitron/migration` for standalone migrations (no Omnitron daemon) |
 
 ## Real numbers {#real-numbers}
 
-A small project (one Titan app, single Postgres, two
-HTTP routes):
+Illustrative baseline for a small project (one Titan app, single Postgres, two
+HTTP routes — measure your own workload and hardware before sizing):
 
-| Setup | RAM | Boot time | Lines of config |
-| ----- | --- | --------- | --------------- |
-| Titan alone, `node dist/main.js` | ~80 MB | 1.5 s | ~15 lines (`main.ts`) |
-| Titan + Omnitron daemon | ~130 MB (80 + 50 daemon) | 2.5 s | + 20 lines (`omnitron.config.ts` + `bootstrap.ts`) |
+| Setup | Indicative RAM | Indicative boot time | Lines of config |
+| ----- | -------------- | -------------------- | --------------- |
+| Titan alone, `node dist/main.js` | ~80 MB | ~1.5 s | ~15 lines (`main.ts`) |
+| Titan + Omnitron daemon | ~130 MB (app + daemon) | ~2.5 s | + 20 lines (`omnitron.config.ts` + `bootstrap.ts`) |
 
-For 1 app: the ratio is bad. For 5 apps: same daemon, ~150 MB
-total vs 5 × 80 = 400 MB if each apps' supervision was
-duplicated.
+For a single app, the daemon overhead is noticeable; across multiple apps on
+one host, one daemon supervises every app together instead of duplicating
+supervision per service.
 
 ## TL;DR {#tldr}
 

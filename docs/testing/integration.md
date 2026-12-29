@@ -54,10 +54,12 @@ describe('user invite flow', () => {
 
 Pieces:
 
-- **`createTestModule`** assembles a container from your modules,
-  provider overrides and mocks. Call `createApplication()` on it when a
-  test needs the full `Application` lifecycle rather than just the
-  container.
+- **`createTestModule`** assembles a DI container from your modules,
+  provider overrides and mocks for container-level tests via `mod.getContainer()`.
+  When a test needs the full `Application` lifecycle (`start()` / `stop()`,
+  module hooks, Netron listeners), build it directly with
+  `Application.create({ modules, providers, disableGracefulShutdown: true })`
+  (see [`TestModule.createApplication()` caveat](./testing-package.md#createtestmoduleoptions--testmodule)).
 - **`providers`** takes `[token, definition]` pairs and replaces
   external-boundary services with fakes. `mocks` takes
   `{ token, mock, spy? }` entries when you want a mock object rather
@@ -161,17 +163,20 @@ test hooks to clean and optionally re-seed tables between tests, and call
 `await dbTesting.afterAll()` in teardown. When a test wraps its own PostgreSQL
 queries inside a transaction, `dbTesting.createSavepoint('sp1')` and
 `dbTesting.rollbackToSavepoint('sp1')` roll back nested changes without
-truncating the whole database, while `assertDatabaseHas`,
-`assertDatabaseMissing` and `assertDatabaseCount` verify stored rows directly.
+truncating the whole database. `assertDatabaseHas`, `assertDatabaseMissing`,
+and `assertDatabaseCount` return `Promise<boolean>` and never throw on their
+own — always wrap them in `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
 
 **Caveat**: transaction-scoped isolation only covers queries on that same
 connection; tests that span multiple connections won't see uncommitted writes
-across transactions. Move those to E2E or use `DatabaseTestingModule.createIsolatedModule()`.
+across transactions. Move those to E2E or await
+`DatabaseTestingModule.createIsolatedModule()`, which returns
+`Promise<{ module, service?, cleanup }>`.
 
 ## Lifecycle test {#lifecycle-test}
 
 ```typescript
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { Module } from '@omnitron-dev/titan/decorators';
 import type { IModule } from '@omnitron-dev/titan/nexus';
 
@@ -190,12 +195,18 @@ it('runs lifecycle hooks in module order', async () => {
     async onStart() { calls.push('B'); }
   }
 
-  const mod = createTestModule({ modules: [new AModule(), new BModule()] });
-  const app = await mod.createApplication();
+  const app = await Application.create({
+    modules:                 [AModule, BModule],
+    disableGracefulShutdown: true,
+    processHandlers:         false,
+  });
   await app.start();
 
-  expect(calls).toEqual(['A', 'B']);
-  await mod.cleanup();
+  try {
+    expect(calls).toEqual(['A', 'B']);
+  } finally {
+    await app.stop();
+  }
 });
 ```
 
@@ -271,9 +282,10 @@ afterAll(async () => {
 
 beforeEach(() => {
   const port = postgres.ports.get(5432);
+  // Default createPostgresContainer credentials are testuser / testpass / testdb
   mod = createTestModule({
     modules: [new AppModule()],
-    providers: [[DATABASE_URL_TOKEN, { useValue: `postgres://test:test@localhost:${port}/test` }]],
+    providers: [[DATABASE_URL_TOKEN, { useValue: `postgresql://testuser:testpass@localhost:${port}/testdb` }]],
   });
 });
 ```
@@ -285,18 +297,19 @@ failure names a port the test never chose.
 ## Netron integration tests {#netron-integration-tests}
 
 ```typescript
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { NetronClient } from '@omnitron-dev/netron-browser';
-import type { Application } from '@omnitron-dev/titan';
 
 describe('end-to-end users service', () => {
-  let mod: TestModule;
   let app: Application;
   let client: NetronClient;
 
   beforeEach(async () => {
-    mod = createTestModule({ modules: [new AppModule()] });
-    app = await mod.createApplication();
+    app = await Application.create({
+      modules:                 [AppModule],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
+    });
     await app.start();
 
     // Register the transport server with `port: 0` and read back the port
@@ -309,11 +322,11 @@ describe('end-to-end users service', () => {
 
   afterEach(async () => {
     await client.disconnect();
-    await mod.cleanup();
+    await app.stop();
   });
 
   it('returns a user over the wire', async () => {
-    const users = await client.service<UsersService>('users');
+    const users = client.service<UsersService>('users');
     const u     = await users.findById('u_42');
     expect(u.email).toBe('a@b.c');
   });

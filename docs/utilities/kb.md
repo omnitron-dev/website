@@ -88,25 +88,22 @@ export default defineKnowledge({
     entryPoints: ['src/index.ts'],
   },
   specs: './specs',
-  relationships: {
-    extends: ['titan/nexus'],
-    integrates: ['titan/netron'],
-  },
 });
 ```
 
 `defineKnowledge` fills in sensible defaults (`symbols: true`, a
 standard decorator set, `entryPoints: ['src/index.ts']`,
-`specs: './specs'`). Discovery walks the workspace for every
-`kb/kb.config.ts` and the indexer merges the results into the
-central store.
+`specs: './specs'`). (`relationships` is present on the config type but is not
+read by discovery or indexing in `v0.4.43`.) Discovery walks the workspace for
+every `kb/kb.config.ts` and the indexer merges the results into the central
+store.
 
 ## CLI {#cli}
 
 ```bash
 # Build / rebuild the index:
+omnitron kb index               # incremental reindex
 omnitron kb index --full        # ignore cached manifests; reindex everything
-omnitron kb index --watch       # incremental + watch for file changes
 
 # Inspect the index:
 omnitron kb status
@@ -117,6 +114,10 @@ omnitron kb query "how do I expose a service over Netron with auth"
 # Start the MCP server:
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
+
+*(Note: `--watch` is accepted by CLI option parsing and `IKbModuleConfig.watchMode`
+exists on the type, but watch mode is not implemented in `v0.4.43` — `omnitron kb index`
+runs a single reindex and exits.)*
 
 → [Omnitron MCP page](../omnitron/mcp.md) covers the agent
 integration in full.
@@ -142,14 +143,22 @@ const results = await kb.query(
 
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
+const matches    = await kb.searchSymbols('Auth', 'class');
 const moduleInfo = await kb.getModule('packages/titan-auth');
+const deps       = await kb.getDependencies('packages/titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
-const repoMap    = await kb.getRepoMap({ scope: 'titan', detail: 'signatures' });
+const repoMap    = await kb.getRepoMap();                  // stored 'repo-map' pattern (scope/detail options are currently ignored)
 const stats      = await kb.status();
 await kb.close();
 ```
+
+`KnowledgeBaseConfig` also accepts `builtinSpecs` and `usePrebuilt`. Note that
+`IQueryOptions.includeScores`, `IQueryResult.scores`,
+`IKbModuleConfig.watchMode`, and `IKbModuleConfig.additionalSpecs` are declared
+on the types but marked `NOT IMPLEMENTED` in `v0.4.43`. Root exports also
+include `SpecsManager` and `SpecsParser`.
 
 The return shapes mirror the MCP tool responses — see
 [Omnitron MCP](../omnitron/mcp.md#kb-tools).
@@ -180,6 +189,7 @@ interface IKbStore {
   getModule(path: string): Promise<IModuleInfo | null>;
   getGotchas(modulePath?: string): Promise<IGotchaDoc[]>;
   getPattern(name: string): Promise<IPatternDoc | null>;
+  listPatterns(): Promise<IPatternDoc[]>;
   searchSymbols(query: string, kind?: SymbolKind | SymbolKind[]): Promise<ISymbolDoc[]>;
   getStats(): Promise<IKbStats>;
   close(): Promise<void>;
@@ -196,39 +206,43 @@ SurrealDB schema directly.
 
 ## Titan DI integration and subpath exports {#titan-di-and-subpaths}
 
-Applications running on Titan can register the knowledge base directly through
-`@omnitron-dev/kb/titan`:
+Applications running on Titan can register a `KnowledgeBase` or
+`KnowledgeBaseService` instance via `@omnitron-dev/kb/titan` tokens (`KB_CONFIG`,
+`KB_STORE`, `KB_SERVICE`):
 
 ```typescript
 import os from 'node:os';
 import path from 'node:path';
 import { Module } from '@omnitron-dev/titan/decorators';
-import {
-  KnowledgeBaseModule,
-  KnowledgeBaseService,
-  KB_SERVICE,
-  KB_STORE,
-  KB_CONFIG,
-} from '@omnitron-dev/kb/titan';
+import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
+import { KB_SERVICE } from '@omnitron-dev/kb/titan';
+
+const store = new SurrealKbStore({
+  // Resolve home paths explicitly — `~` is not expanded automatically.
+  url: `surrealkv://${path.join(os.homedir(), '.omnitron', 'kb.db')}`,
+});
+const kb = new KnowledgeBase({ store, root: process.cwd() });
 
 @Module({
-  imports: [
-    KnowledgeBaseModule.forRoot({
-      // Resolve home paths explicitly — `forRoot` passes `surrealkv://${dbPath}`
-      // verbatim without expanding `~`.
-      dbPath: path.join(os.homedir(), '.omnitron', 'kb.db'),
-      root: process.cwd(),
-      autoIndex: true,
-    }),
-  ],
+  providers: [[KB_SERVICE, { useValue: kb }]],
+  exports: [KB_SERVICE],
 })
 export class KbAppModule {}
 ```
 
-`KnowledgeBaseModule.forRoot` registers `KB_CONFIG`, `KB_STORE` (backed by
-`SurrealKbStore`) and `KB_SERVICE` (`KnowledgeBaseService`) as singletons.
-The package also ships the `kb-extract` CLI binary and exports `Indexer` from
-the package root alongside `KnowledgeBase`.
+:::note{title="`KnowledgeBaseModule.forRoot` compatibility in `v0.4.43`"}
+`@omnitron-dev/kb/titan` also exports `KnowledgeBaseModule.forRoot(...)`, which
+returns a string `module` name and NestJS-style `{ provide, useValue }`
+provider objects rather than a class module with Nexus tuple providers. Titan's
+`ModuleRegistry` requires a class constructor and Nexus provider tuples, so
+register `KnowledgeBase` / `SurrealKbStore` directly with `[TOKEN, { useValue }]`
+as shown above.
+:::
+
+The package also ships the `kb-extract` CLI binary and exports `Indexer`,
+`SpecsManager`, and `SpecsParser` from the package root alongside
+`KnowledgeBase`.
 
 Lower-level extraction and specification tooling is exposed on dedicated
 subpaths:

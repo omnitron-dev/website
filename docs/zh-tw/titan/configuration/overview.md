@@ -2,26 +2,26 @@
 sidebar_position: 1
 id: "zh-tw/titan/configuration/overview"
 slug: "/zh-tw/docs/titan/configuration/overview"
-title: "組態設定"
-description: "適用於 Titan 應用程式的分層、經驗證且支援熱重載的組態設定。"
+title: "設定"
+description: "為 Titan 應用程式提供分層、經過驗證且支援熱重載的設定系統。"
 locale: "zh-tw"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c0bf5c65f3708429"
+canonicalSha256: "05dead749f17bccd"
 ---
 
-# 組態設定 {#configuration}
+# 設定 {#configuration}
 
-`ConfigModule` 是每個 Titan 應用程式都會自動載入的兩個核心模組之一（另一個是 `LoggerModule`）。若您需要自行提供實作，可透過 `disableCoreModules: true` 停用自動載入。
+`ConfigModule` 是每個 Titan 應用程式自動載入的兩個核心模組之一（另一個是 `LoggerModule`）。如果您需要自行提供設定模組，可透過 `disableCoreModules: true` 停用。
 
-此為組態設定的入門指南。詳細內容請參閱：
+本篇為設定系統的入門指南。詳細內容請參閱：
 
-- [組態來源](./sources.md) —— 檔案、環境變數、命令列引數（argv）、物件與遠端來源。
-- [驗證機制](./validation.md) —— 啟動時透過結構描述檢查組態。
-- [熱重載](./hot-reload.md) —— `ConfigWatcherService` 與 `onChange` 回呼。
+- [來源](./sources.md) — 檔案、環境變數、argv、物件與遠端來源。
+- [驗證](./validation.md) — 在啟動時依據結構描述檢查設定。
+- [熱重載](./hot-reload.md) — `ConfigWatcherService` 與 `onChange` 回呼函式。
 
-## 核心心智模型 {#the-mental-model}
+## 心智模型 {#the-mental-model}
 
-組態設定是**分層（layered）**的：多個來源會合併為單一的具型別物件，較後載入的來源會覆寫較早的來源，並可選擇透過 Zod 結構描述進行驗證。
+設定採用**分層**架構：多個來源會合併成單一個具型別的物件，較晚載入的來源會覆寫先前的來源，並可選擇性地透過 Zod 結構描述進行驗證。
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -42,7 +42,9 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
-## 讀取組態設定 {#reading-config}
+`ConfigModule.forRoot` 也接受 `defaults`（內嵌預設值的簡寫）、`cache: { enabled, ttl }`、`global` 與 `environment`。若需非同步設定，請使用 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`；若需使用具型別的功能子樹，請使用 `ConfigModule.forFeature(name, schema)`。
+
+## 讀取設定 {#reading-config}
 
 ### 透過 `ConfigService` {#through-configservice}
 
@@ -57,61 +59,54 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` 會回傳指定點號分隔路徑的具型別數值。若該鍵值不存在，則回傳預設值。
+`get<T>(path, default?)` 會使用呼叫端提供的泛型 `<T>` 回傳點號路徑上的值（它**不會**自動從模組層級的 Zod 結構描述推斷型別）。當您需要執行 Zod 驗證、推斷回傳型別，以及套用 Zod 的 `.default()` / `.prefault()` 預設值時，請使用 `getTyped<T>(schema, path?)`（或 `ConfigModule.forFeature(name, schema)`）。
 
 ### 透過裝飾器 {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` 會注入特定的組態值，而 `@InjectConfig()` 則會注入完整的組態物件。
+來自 `@omnitron-dev/titan/module/config` 的 `@InjectConfig()` 是 `@Inject(CONFIG_SERVICE_TOKEN)` 的參數裝飾器簡寫——它會注入 **`ConfigService` 執行個體**，而非原始設定物件。（注意：`@omnitron-dev/titan/decorators` 另外匯出了一個 `@InjectConfig(path)` 裝飾器，其底層由 Nexus 的內部設定儲存區支援。）
 
-其他組態設定裝飾器：
-
-| 裝飾器 | 效果 |
-| --- | --- |
-| `@ConfigSchema(schema)` | 為此類別的組態子樹套用類別層級的 Zod 結構描述 |
-| `@Configuration(prefix?)` | 將類別繫結至特定組態前綴（自動填入欄位） |
-| `@ConfigWatch(path)` | 當受監看的路徑發生變更時執行該方法 |
-| `@ConfigDefaults({...})` | 在類別層級提供預設值 |
-| `@ConfigProvider(name)` | 將類別標記為自訂組態提供者 |
+:::warning{title="在 `v0.4.43` 中僅含中繼資料的設定裝飾器"}
+來自 `@omnitron-dev/titan/module/config` 的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（方法裝飾器），在 `v0.4.43` 中皆為僅含中繼資料的虛設（stub）實作，**並未**連接至 `ConfigModule`、`ConfigService` 或 Nexus 相依性注入（`@Config` 會讀取 `this.__configService`，但沒有任何機制會設定該屬性，因此它永遠會求值為 `undefined`）。請務必透過 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，並使用 `config.onChange(...)` 訂閱變更。
+:::
 
 ## 為何要在啟動時驗證 {#why-validate-at-boot}
 
-為您的組態建立具型別的結構描述代表：
+為您的設定定義具型別的結構描述意味著：
 
-- **組態錯誤會在啟動時即刻失敗**，而非等到第一次呼叫需要該錯誤值的程式時才發生。
-- **程式碼中的型別安全** —— `config.get('database.url')` 會回傳結構描述所定義的型別，而不是 `string | undefined`。
-- **文件即結構描述** —— 閱讀者只需查看 Zod 結構描述，即可了解應用程式接受哪些組態設定。
+- **設定錯誤會在啟動時立即失敗**，而不會等到第一個需要該錯誤值的呼叫發生時才出錯。
+- **具型別的子樹讀取** — `config.getTyped(CacheConfigSchema, 'cache')` 與 `ConfigModule.forFeature('cache', CacheConfigSchema)` 會回傳已套用預設值的推斷 Zod 型別。
+- **文件直接存在於結構描述中** — 閱讀者只需查看 Zod 結構描述，就能知道應用程式接受哪些設定。
 
-## 各方式適用時機 {#when-to-use-what}
+## 各方式的使用時機 {#when-to-use-what}
 
-| 方式 | 適用情境 |
-| --- | --- |
-| `ConfigService.get(path)` | 讀取多個互不相關的鍵值；或需要動態組態路徑 |
-| `@Config(path, default?)` | 類別僅需要一兩個特定的組態值 |
-| `@Configuration(prefix)` | 類別作為某個組態子樹的*具型別檢視（typed view）* |
-| 編譯時期常數 | 不會隨環境改變的編譯時期數值 |
+| 方式 | 使用時機 |
+| ---- | -------- |
+| `ConfigService.get(path, default?)` | 讀取個別鍵或動態鍵路徑 |
+| `ConfigService.getTyped(schema, path?)` | 讀取經過驗證、具型別的子樹並套用 Zod 預設值 |
+| `ConfigModule.forFeature(name, schema)` | 為模組提供經過驗證的功能設定片段 |
+| 編譯時期常數 | 不會隨環境變動的編譯時期數值 |
 
-對於會隨環境變動的數值，**請務必**使用組態設定——將 `localhost:5432` 硬編碼在程式碼中會將您綁死在單一部署環境。
+對於會因環境而異的值，請**務必**使用設定系統——在程式碼中寫死 `localhost:5432` 會將您限制在單一部署環境中。
 
 ## 延伸閱讀 {#read-on}
 
-- [組態來源](./sources.md) —— 各類組態來源與其接受的格式。
-- [驗證機制](./validation.md) —— 結構描述設計模式與錯誤處理。
-- [熱重載](./hot-reload.md) —— `ConfigWatcherService` 與 `ConfigService.onChange()` 回呼。
+- [來源](./sources.md) — 各種來源類型及其可接受的項目。
+- [驗證](./validation.md) — 結構描述模式與錯誤處理。
+- [熱重載](./hot-reload.md) — `ConfigWatcherService` 與 `ConfigService.onChange()` 回呼函式。

@@ -2,18 +2,18 @@
 sidebar_position: 4
 id: "zh-tw/titan/resilience/timeout"
 slug: "/zh-tw/docs/titan/resilience/timeout"
-title: "逾時控制"
-description: "有界限的呼叫——每個外部相依項目都需要設定期限。"
+title: "逾時"
+description: "有界呼叫 — 每個外部相依項目都需要設定截止時間。"
 locale: "zh-tw"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "e4ed363ab17f2ab5"
+canonicalSha256: "b858bcb9484c719a"
 ---
 
-# 逾時控制 {#timeout}
+# 逾時 {#timeout}
 
-每次對外部相依項目的呼叫都應該設定逾時。沒有逾時的呼叫可能會永遠卡住，持續佔用請求槽位、連線或工作執行緒。
+每次對外部相依項目的呼叫都應該設定逾時。沒有逾時的呼叫可能會無限期掛起，持續佔用請求插槽、連線或工作執行緒。
 
-## `withTimeout()` — 函式用法 {#withtimeout--the-function}
+## `withTimeout()` — 函式 {#withtimeout--the-function}
 
 ```typescript
 import { withTimeout } from '@omnitron-dev/titan/utils';
@@ -29,13 +29,13 @@ const result2 = await withTimeout(
 );
 ```
 
-`TimeoutOptions` 的型別為 `{ timeout: number; errorMessage?: string }`（見 `utils/resilience.ts`）。逾時發生時，`withTimeout` 會以 `name` 為 `'TimeoutError'` 的 `Error` 進行 reject（可使用 `isTimeoutError(e)` 檢查）。一旦傳入的 Promise resolve 或 reject，其內部的期限計時器便會立即清除，因此快速完成的呼叫不會留下未清理的計時器。
+`TimeoutOptions` 為 `{ timeout: number; errorMessage?: string }`（請參閱 `utils/resilience.ts`；若要手動建立相符的逾時錯誤，請使用 `createTimeoutError(message)`）。發生逾時時，`withTimeout` 會以 `name` 為 `'TimeoutError'` 的 `Error` 拒絕該 Promise（可透過 `e instanceof Error && isTimeoutError(e)` 檢查）。一旦傳入的 Promise 解析或拒絕，其內部的截止時間計時器便會立即清除，因此快速完成的呼叫不會留下未結束的計時器。
 
-底層操作**不會**自動取消——請參閱下方的「取消機制」。
+底層操作**不會**自動取消 — 請參閱下方的「取消機制」。
 
-## `@Timeout` — 裝飾器用法 {#timeout--the-decorator}
+## `@Timeout` — 裝飾器 {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators` 匯出了 `Timeout` 方法攔截器：
+`@omnitron-dev/titan/decorators` 匯出了 `Timeout` 方法攔截器（預設為 `ms: 5_000`，到期時會擲出 `@omnitron-dev/titan/decorators` 的 `TimeoutError` 類別）：
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -46,11 +46,11 @@ async fetchUpstream() {
 }
 ```
 
-將方法主體包裝在逾時控制中。與 `withTimeout` 相同，不會取消底層操作。
+將方法主體包裝在逾時控制中。與 `withTimeout` 相同，它不會取消底層操作。
 
 ## 取消機制 {#cancellation}
 
-不會取消底層操作的逾時機制只是單純*忽略*結果——該操作仍會繼續執行並佔用資源。若要進行協作式取消，請傳入 `AbortSignal`：
+不會取消底層操作的逾時機制只是單純*忽略*結果 — 該操作仍會繼續執行並佔用資源。若要實現協作式取消，請傳入 `AbortSignal`：
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -69,29 +69,29 @@ try {
 }
 ```
 
-對於不支援中止機制的函式庫，該操作會在背景執行直到完成；而您的方法仍會直接回傳逾時錯誤。
+對於不支援中止操作的程式庫，該操作會在背景執行直到完成。但您的方法仍會回傳逾時錯誤。
 
 ## 選擇合適的逾時時間 {#choosing-a-timeout}
 
-逾時時間應該大於您預期的最差正常延遲，並加上緩衝空間：
+逾時時間應大於您預期的最差正常延遲時間，並保留適當的緩衝空間：
 
-| 操作類型 | 合理範圍 |
+| 操作 | 合理範圍 |
 | ------------------------------------------ | ----------------- |
 | 快取查詢 | 100 ms |
 | 叢集內 RPC | 1–5 s |
 | 外部 HTTP API | 5–30 s |
 | 長時間執行的上游服務 | 60 s+ |
 
-過短 → 正常的慢速路徑會頻繁出現誤判逾時。
-過長 → 當相依項目卡住時會導致資源耗盡。
+過短 → 正常但較慢的路徑會發生誤判逾時。
+過長 → 當相依項目掛起時會導致資源耗盡。
 
 先進行量測，再選擇 p99.9 × 2 作為逾時時間。
 
 ## 連鎖逾時 {#cascading-timeouts}
 
-呼叫鏈（您的服務 → A → B → C）上的有效逾時是整條鏈中的*最小值*。如果內層的 C 設定了 30 秒逾時，而您的服務設定了 10 秒逾時，使用者會在 10 秒後看到失敗，但 C 其實仍在背景繼續執行。
+呼叫鏈（您的服務 → A → B → C）的整體逾時時間取決於整條鏈中的*最小值*。如果內層的 C 設定了 30 秒逾時，而您的服務設定了 10 秒逾時，使用者會在 10 秒後看到失敗，而 C 卻仍在背景繼續執行。
 
-建議模式：向下傳遞期限。讓內層的逾時時間比外層短一些，並保留適當的緩衝餘裕。
+建議模式：向下傳遞截止時間，並讓內層的逾時時間比外層短一些，保留適當的緩衝差額。
 
 ## 偵測逾時 {#detecting-timeouts}
 
@@ -99,7 +99,8 @@ try {
 import { isTimeoutError } from '@omnitron-dev/titan/utils';
 
 catch (e) {
-  if (isTimeoutError(e)) {
+  // isTimeoutError expects an Error instance, not `unknown`
+  if (e instanceof Error && isTimeoutError(e)) {
     // handle timeout specifically
   }
 }
@@ -107,9 +108,9 @@ catch (e) {
 
 ## 反模式 {#anti-patterns}
 
-- **對外呼叫未設定逾時。** 分散式系統中最常見的正式環境缺陷。
-- **所有地方都使用相同的逾時時間。** 為快取查詢設定 30 秒逾時毫無意義；為長時間上傳設定 5 秒逾時則會直接失敗。請依照操作特性設定對應的逾時。
-- **只設逾時卻未取消操作。** 框架已經回傳錯誤，但操作仍在繼續執行，導致資源不斷累積。請使用中止訊號。
-- **捕捉 `TimeoutError` 後繼續執行。** 已逾時的操作仍可能在背景完成。若在捕捉錯誤後繼續執行，當兩條路徑同時運作時可能會產生重複的副作用。
+- **所有出站呼叫皆未設定逾時。** 這是分散式系統中最常見的正式環境錯誤。
+- **到處使用相同的逾時時間。** 在快取查詢上設定 30 秒逾時毫無意義；而在長時間上傳作業上設定 5 秒逾時則會導致功能異常。請根據操作特性設定合適的數值。
+- **只設定逾時卻沒有取消機制。** 框架雖然回傳了錯誤，但操作仍在繼續執行，導致資源不斷累積。請使用中止訊號（abort signals）。
+- **攔截 `TimeoutError` 後繼續執行。** 已逾時的操作仍可能在背景完成。攔截錯誤並繼續執行可能會在兩條路徑都運行時產生重複的副作用。
 
-→ 返回[韌性總覽](./overview.md)。
+→ 返回[韌性概觀](./overview.md)。

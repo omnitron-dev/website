@@ -2,16 +2,18 @@
 sidebar_position: 3
 id: "ru/titan/resilience/circuit-breaker"
 slug: "/ru/docs/titan/resilience/circuit-breaker"
-title: "Автоматический выключатель"
-description: "Прекратите вызовы сбойной зависимости. Дайте ей остыть. Возобновляйте работу постепенно."
+title: "Прерыватель цепи"
+description: "Перестаньте обращаться к сбойной зависимости. Дайте ей остыть. Возобновляйте работу постепенно."
 locale: "ru"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "5b1a070f508ceb0b"
+canonicalSha256: "9084f4a78415b111"
 ---
 
-# Автоматический выключатель {#circuit-breaker}
+# Прерыватель цепи {#circuit-breaker}
 
-`CircuitBreaker` — это класс из `@omnitron-dev/titan/utils`. Декоратора `@CircuitBreaker` не существует — создайте экземпляр класса и оберните защищаемую операцию вызовом `.execute()`.
+`CircuitBreaker` — это класс из пакета `@omnitron-dev/titan/utils`. Декоратора
+`@CircuitBreaker` нет — создайте экземпляр класса и оборачивайте вызовы, которые
+нужно защитить, с помощью `.execute()`.
 
 ## Состояния {#states}
 
@@ -23,19 +25,19 @@ enum CircuitState {
 }
 ```
 
-| Состояние    | Поведение                                                                  |
-| ------------ | -------------------------------------------------------------------------- |
-| **Closed**   | Вызовы проходят. Сбои учитываются при подсчёте порога.                     |
-| **Open**     | Вызовы завершаются ошибкой немедленно. Обращения к бэкенду не происходит.  |
-| **HalfOpen** | Проходит один пробный вызов. Успех → Closed. Сбой → Open.                 |
+| Состояние    | Поведение                                                               |
+| ------------ | ----------------------------------------------------------------------- |
+| **Closed**   | Вызовы проходят. Сбои учитываются при подсчёте до достижения порога.    |
+| **Open**     | Вызовы завершаются ошибкой немедленно. Бэкенд не вызывается.            |
+| **HalfOpen** | Проходит один пробный вызов. Успех → Closed. Сбой → Open.               |
 
 Переходы:
 
 ```mermaid
 stateDiagram-v2
   [*] --> Closed
-  Closed --> Open: N consecutive failures
-  Open --> HalfOpen: timeout elapsed
+  Closed --> Open: volumeThreshold met & failures >= threshold
+  Open --> HalfOpen: resetTimeout elapsed
   HalfOpen --> Closed: probe success
   HalfOpen --> Open: probe failure
 ```
@@ -46,7 +48,8 @@ stateDiagram-v2
 import { CircuitBreaker, CircuitState } from '@omnitron-dev/titan/utils';
 
 const breaker = new CircuitBreaker({
-  failureThreshold: 5,             // 5 failures opens the circuit
+  failureThreshold: 5,             // consecutive failures needed to open
+  volumeThreshold:  5,             // min calls in window (default is 10 — set <= failureThreshold if opening on 5 calls)
   resetTimeout:     60_000,        // ms in Open before allowing a probe
   // …additional knobs in CircuitBreakerConfig
 });
@@ -55,22 +58,37 @@ const breaker = new CircuitBreaker({
 try {
   const result = await breaker.execute(() => callStripe(req));
 } catch (e) {
-  // If the circuit is open, .execute throws immediately.
+  // If the circuit is open (or a HalfOpen probe is already in flight),
+  // .execute throws a plain Error immediately (not a TitanError).
 }
 ```
 
-Полная структура `CircuitBreakerConfig` находится в `utils/resilience.ts`. Основные параметры (канонический список смотрите в исходном коде):
+Полная структура `CircuitBreakerConfig` описана в `utils/resilience.ts`. Основные
+параметры (актуальный список смотрите в исходном коде):
 
-- `failureThreshold` — количество сбоев до размыкания (по умолчанию `5`).
-- `resetTimeout` — время в мс в состоянии `Open` до перехода в `HalfOpen` (по умолчанию `30000`).
-- `successThreshold` — количество успешных пробных вызовов в состоянии `HalfOpen` до возврата в `Closed` (по умолчанию `1`).
-- `volumeThreshold` — минимальное количество вызовов, после которого начинает действовать порог сбоев (по умолчанию `10`; предотвращает срабатывание на единичной неудачной выборке).
-- `failureRateThreshold` — размыкать при превышении этой *доли* сбоев (0–100) в скользящем окне вместо абсолютного количества.
-- `requestTimeout` — необязательный таймаут на вызов (в мс), применяемый внутри `execute()` (его таймер дедлайна очищается сразу при разрешении или отклонении промиса).
+- `name` — необязательный идентификатор, включаемый в сообщения об ошибках.
+- `failureThreshold` — количество последовательных сбоев до размыкания цепи
+  (по умолчанию `5`; любой единичный успех сбрасывает `failureCount` в `0`).
+- `resetTimeout` — время в миллисекундах в состоянии `Open` до перехода в
+  `HalfOpen` (по умолчанию `30000`).
+- `successThreshold` — количество успешных пробных вызовов в состоянии `HalfOpen`
+  до возврата в `Closed` (по умолчанию `1`). В `HalfOpen` одновременно выполняется
+  только один пробный вызов; параллельные вызовы немедленно завершаются ошибкой
+  (`'... is testing recovery'`).
+- `volumeThreshold` — минимальное общее число вызовов в скользящем окне
+  (по умолчанию `10`), проверяемое до оценки количества сбоев — если этот параметр
+  не задан, потребуется минимум 10 вызовов, прежде чем 5 сбоев смогут разомкнуть цепь.
+- `slidingWindowSize` — размер скользящего окна вызовов (по умолчанию `100`).
+- `failureRateThreshold` — размыкание цепи при превышении заданной *доли* сбоев
+  (0–100) в скользящем окне вместо абсолютного числа.
+- `requestTimeout` — необязательный таймаут на один вызов (в мс), применяемый
+  внутри `execute()` (его таймер дедлайна очищается сразу при успешном завершении
+  или отклонении).
 
-## Состояние на уровне экземпляра {#per-instance-state}
+## Состояние для каждого экземпляра {#per-instance-state}
 
-Каждый экземпляр `CircuitBreaker` хранит собственное состояние. Используйте по одному экземпляру для каждой зависимости, которую хотите защитить:
+Каждый экземпляр `CircuitBreaker` хранит собственное состояние. Используйте по
+одному экземпляру на каждую зависимость, которую хотите защитить:
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -90,20 +108,23 @@ class PaymentsService {
 }
 ```
 
-Сбой в `chargeStripe` размыкает *только* цепь Stripe; PayPal остаётся доступным.
+Сбой в `chargeStripe` разомкнёт *только* цепь Stripe; PayPal останется доступным.
 
 ## Наблюдаемость {#observability}
 
-`CircuitBreaker` наследуется от `EventEmitter`. Генерируются события `stateChange`, `success`, `failure`, `rejected` и `reset` — отдельных событий `open` / `close` / `halfOpen` нет. Отслеживайте `stateChange` и обрабатывайте переходы по новому состоянию:
+`CircuitBreaker` наследуется от `EventEmitter`. Он генерирует события
+`stateChange`, `success`, `failure`, `rejected` и `reset` — отдельных событий
+`open` / `close` / `halfOpen` нет. Отслеживайте `stateChange` и ветвите логику
+по новому состоянию:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
-  if (newState === CircuitState.Open)     metrics.counter('breaker.open').inc();
-  if (newState === CircuitState.Closed)   metrics.counter('breaker.close').inc();
+  if (newState === CircuitState.Open)     metrics.recordTyped('counter', 'breaker_open_total', { app: 'my-api' }, 1);
+  if (newState === CircuitState.Closed)   metrics.recordTyped('counter', 'breaker_close_total', { app: 'my-api' }, 1);
   if (newState === CircuitState.HalfOpen) log.info('probing recovery');
 });
 
-breaker.on('rejected', () => metrics.counter('breaker.rejected').inc());
+breaker.on('rejected', () => metrics.recordTyped('counter', 'breaker_rejected_total', { app: 'my-api' }, 1));
 ```
 
 ## Чтение состояния {#reading-state}
@@ -113,7 +134,9 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Для императивного управления без `execute()` выключатель также предоставляет методы `isOpen()`, `recordSuccess()` и `recordFailure()`.
+Для императивного управления и ручного переопределения оператором прерыватель
+также предоставляет методы `isOpen()`, `recordSuccess()`, `recordFailure()`,
+`forceOpen()`, `forceClosed()` и `reset()`.
 
 ## Композиция с повторными попытками {#composing-with-retry}
 
@@ -127,11 +150,20 @@ await breaker.execute(() =>
 );
 ```
 
-Выключатель снаружи, повторные попытки внутри. Когда цепь разомкнута, повторные попытки не выполняются — выключатель отклоняет вызов ещё до запуска `retry()`.
+Прерыватель снаружи, повторные попытки внутри. Когда цепь разомкнута, повторные
+попытки не запускаются — прерыватель отклоняет вызов ещё до вызова `retry()`.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Слишком низкий порог.** Выключатель, срабатывающий при первом же сбое, постоянно переключается туда-обратно. Используйте `failureThreshold` в паре с `volumeThreshold` (или с подсчётом по скользящему окну).
-- **Слишком короткий `timeout`.** Зависимость ещё не восстановилась; пробный вызов завершается сбоем; цепь снова размыкается. Реальное восстановление занимает от секунд до минут.
-- **Один выключатель для несвязанных зависимостей.** Сбой в одном сервисе размыкает цепь для другого. Используйте отдельный выключатель для каждой зависимости.
-- **Отсутствие запасного варианта.** Для каждого выключателя должен быть план действий на случай разомкнутой цепи. Кэшированное значение? Значение по умолчанию? Ошибка для пользователя? Определите это явно.
+- **Слишком низкий порог.** Прерыватель, который размыкается при первом же сбое,
+  будет постоянно переключаться туда-сюда. Комбинируйте `failureThreshold` с
+  `volumeThreshold` (или подсчётом в окне).
+- **Слишком короткий `timeout`.** Зависимость ещё не восстановилась, пробный вызов
+  падает, цепь снова размыкается. Реальное восстановление занимает от секунд до
+  минут.
+- **Один прерыватель для несвязанных зависимостей.** Сбой в одном сервисе
+  размыкает цепь для другого. Используйте отдельный прерыватель для каждой
+  зависимости.
+- **Отсутствие резервного плана (fallback).** У каждого прерывателя должен быть
+  план на случай разомкнутой цепи. Кэшированное значение? Значение по умолчанию?
+  Ошибка пользователю? Примите решение явно.

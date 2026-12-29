@@ -3,46 +3,47 @@ sidebar_position: 1
 id: "zh/getting-started/installation"
 slug: "/zh/docs/getting-started/installation"
 title: "安装"
-description: "按需安装所需组件。服务端 Netron 已内置于 Titan 中；浏览器客户端则为独立包。"
+description: "按需安装所需软件包。服务端 Netron 内置于 Titan 中；浏览器客户端则作为独立软件包提供。"
 locale: "zh"
 canonicalId: "getting-started/installation"
-canonicalSha256: "9ab10df9e6546e83"
+canonicalSha256: "d57af4935e37889f"
 ---
 
 # 安装 {#installation}
 
-[将项目源（registry）设置](./package-registry.md#project)为 `https://registry.omnitron.dev/`。它提供 Omnitron 包并代理第三方依赖，无需登录即可安装。
+[将项目仓库源设置](./package-registry.md#project)为 `https://registry.omnitron.dev/`。该仓库提供 Omnitron 软件包并代理第三方依赖。无需登录即可安装。
 
-在下方选择所需的包，或直接运行[快速入门](./quickstart.md)。
+请从下表中选择所需软件包，或直接运行[快速入门](./quickstart.md)。
 
-| 任务 | 包 | 包含内容 |
+| 任务 | 软件包 | 包含内容 |
 | --- | --- | --- |
-| 运行服务 | `@omnitron-dev/titan` | 基于 HTTP、WebSocket、TCP 和 Unix 套接字的服务端 Netron |
-| 从浏览器调用服务 | `@omnitron-dev/netron-browser` | 可用于任何 UI 框架的客户端 |
-| 添加 React Hooks | `@omnitron-dev/netron-react` | 适用于浏览器客户端的 Provider、Hooks 与缓存集成 |
-| 管理进程与栈 | `@omnitron-dev/omnitron` | CLI 与守护进程 |
+| 运行服务 | `@omnitron-dev/titan` | 基于 HTTP、WebSocket、TCP 与 Unix 套接字的服务端 Netron |
+| 从浏览器调用 | `@omnitron-dev/netron-browser` | 适用于任意 UI 框架的客户端 |
+| 添加 React Hooks | `@omnitron-dev/netron-react` | 面向浏览器客户端的 Provider、Hooks 与缓存集成 |
+| 管理进程与技术栈 | `@omnitron-dev/omnitron` | CLI 与守护进程 |
 
 ## 前置条件 {#prerequisites}
 
-| 工具 | 版本 | 用途说明 |
+| 工具 | 版本 | 用途 |
 | ---- | ------- | --- |
-| **适用于 Titan 的 Node.js** | 22+ | 运行快速入门中的服务。 |
-| **适用于 Omnitron 的 Node.js** | 22.x 系列为 22.14+，23.x 系列为 23.6+，或 24+ | 守护进程与 CLI 通过原生 Node-API 10 绑定使用 SQLite。 |
-| **pnpm** | 12.16.1 | 请使用平台检出仓库中 `packageManager` 固定的版本。文档站点使用其自身的固定版本。快速入门使用 npm。 |
-| **TypeScript** | 7.x 原生编译器 | 源码构建使用原生 `tsc`。调用 Compiler API 的库使用固定的 TypeScript 6 兼容包。 |
-| **Bun**（可选） | 1.x | Titan 应用可运行于 Bun；Omnitron 守护进程需要 Node |
-| **Deno**（可选） | 2.x | Titan 应用可运行于 Deno；Omnitron 守护进程需要 Node |
+| **用于 Titan 的 Node.js** | 22+ | 在快速入门中运行核心 Titan 服务。 |
+| **用于 Lumen、`netron-react` 与 `testing` 的 Node.js** | 22.12+ | Lumen 相关包、`titan-lumen`、`netron-react` 与 `@omnitron-dev/testing` 均声明了 `engines.node: ">=22.12.0"`。 |
+| **用于 Omnitron 的 Node.js** | 22.x 需 22.14+，23.x 需 23.6+，或 24+ | 守护进程与 CLI 通过原生 Node-API 10 绑定使用 SQLite。 |
+| **pnpm** | 12.16.1 | 请使用平台代码库中 `packageManager` 固定的版本。文档站点有其独立固定的版本。快速入门使用 npm。 |
+| **TypeScript** | 7.x 原生编译器 | 源码构建使用原生 `tsc`。调用 Compiler API 的库使用固定版本的 TypeScript 6 兼容包。 |
+| **Bun**（可选） | 1.2+ | Titan 应用（`engines.bun: ">=1.2.0"`）可在 Bun 上运行；Omnitron 守护进程需要 Node |
+| **Deno**（可选） | 2.x | Titan 应用可在 Deno 上运行；Omnitron 守护进程需要 Node |
 | **Docker**（可选） | 最新版 | 执行 `omnitron infra` 环境编排时必需 |
 
-## 后端 —— `@omnitron-dev/titan` {#backend--omnitron-devtitan}
+## 后端 — `@omnitron-dev/titan` {#backend--omnitron-devtitan}
 
-后端框架。**这是构建 Titan 服务唯一必需的包。**服务端 Netron（包含所有传输层）已内置其中。
+后端框架。**这是构建 Titan 服务唯一必需的软件包。** 服务端 Netron（包含所有传输层）已内置其中。
 
 ```bash
 pnpm add @omnitron-dev/titan
 ```
 
-子路径导入（可按需使用以下任意路径，它们均属于同一个 `@omnitron-dev/titan` 包）：
+子路径导入（以下任意路径均可使用——它们全部属于同一个 `@omnitron-dev/titan` 软件包）：
 
 ```typescript
 // Core framework:
@@ -95,50 +96,50 @@ import { Public, Validate, Memoize, Retry, Timeout }
   from '@omnitron-dev/titan/decorators';
 ```
 
-若需与浏览器或 React 客户端共享描述符，请将 `@omnitron-dev/netron-protocol` 添加到契约包中并从中导入 `ServiceDescriptor`。该描述符将传输名称、版本号与服务接口配对关联。[服务契约](../titan/netron/services.md)
+若要为浏览器或 React 客户端提供共享的服务描述符，请将 `@omnitron-dev/netron-protocol` 添加到契约包中并从中导入 `ServiceDescriptor`。描述符将传输层名称、版本与服务接口绑定在一起。[服务契约](../titan/netron/services.md)
 
-Titan 的公开入口点包括以下内容。
+Titan 公开入口点包括以下内容。
 
 | 子路径 | 包含内容 |
 | ------- | -------- |
-| `@omnitron-dev/titan` | `Application`、`startApp` / `createApp` / `createModule` / `defineModule` / `createToken`，以及从 `/decorators` 重新导出的以下九个装饰器：`Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy`。**并非**所有导出的根入口 —— `@Public`、`@Validate`、`@Auth`、`@Cache`、`@RateLimit`、`@Memoize` 等其余装饰器仅位于 `/decorators` 中 |
+| `@omnitron-dev/titan` | `Application`、`startApp` / `createApp` / `createModule` / `defineModule` / `createToken`，以及从 `/decorators` 重新导出的以下九个装饰器：`Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy`。它**并非**所有功能的根入口——`@Public`、`@Validate`、`@Auth`、`@Cache`、`@RateLimit`、`@Memoize` 等其余装饰器仅在 `/decorators` 中提供 |
 | `@omnitron-dev/titan/application` | `Application.create`，以及 `OnInit` / `OnStart` / `OnStop` / `OnDestroy` 接口 |
-| `@omnitron-dev/titan/lifecycle` | 生命周期*底层机制*：`LifecycleController`、`LifecycleTimeoutError`、`bucketOf`、`LifecyclePhase`。业务实现的生命周期接口位于 `/application` |
+| `@omnitron-dev/titan/lifecycle` | 生命周期*核心机制*：`LifecycleController`、`LifecycleTimeoutError`、`bucketOf`、`LifecyclePhase`。业务代码需实现的接口位于 `/application` 中 |
 | `@omnitron-dev/titan/decorators` | 所有核心装饰器（`@Service`、`@Public`、`@Validate`、`@Memoize` 等） |
-| `@omnitron-dev/titan/netron` | **服务端 Netron API** —— 节点（peer）、服务、描述符 |
+| `@omnitron-dev/titan/netron` | **服务端 Netron API** — 节点（peers）、服务与描述符 |
 | `@omnitron-dev/titan/netron/transport/http` | HTTP 服务端传输层 |
 | `@omnitron-dev/titan/netron/transport/websocket` | WebSocket 服务端传输层 |
 | `@omnitron-dev/titan/netron/transport/tcp` | TCP 服务端传输层 |
 | `@omnitron-dev/titan/netron/transport/unix` | Unix 套接字服务端传输层 |
-| `@omnitron-dev/titan/netron/transport/http/middleware` | HTTP 传输层中间件（认证、限流等） |
+| `@omnitron-dev/titan/netron/transport/http/middleware` | HTTP 传输层中间件（鉴权、限流等） |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationManager`、JWT 校验、RLS 上下文映射 |
 | `@omnitron-dev/titan/netron/multi-backend` | 多后端服务端路由 |
-| `@omnitron-dev/titan/nexus` | DI 容器原语 |
-| `@omnitron-dev/titan/validation` | zod 重导出（`z`）、`Contract` / `contract` / `ContractBuilder`、`ValidationEngine`、`ValidationMiddleware`。`@Validate` 位于 `/decorators` |
+| `@omnitron-dev/titan/nexus` | 依赖注入（DI）容器原语 |
+| `@omnitron-dev/titan/validation` | zod 重导出（`z`）、`Contract` / `contract` / `ContractBuilder`、`ValidationEngine`、`ValidationMiddleware`。`@Validate` 位于 `/decorators` 中 |
 | `@omnitron-dev/titan/module/config` | `ConfigModule`（内置） |
 | `@omnitron-dev/titan/module/logger` | `LoggerModule`（内置） |
 | `@omnitron-dev/titan/module/rls` | RLS 装饰器 |
 | `@omnitron-dev/titan/errors` | `Errors` 工厂函数与 `TitanError` |
 | `@omnitron-dev/titan/diagnostics` | 运行时诊断快照与检查辅助工具 |
-| `@omnitron-dev/titan/types` | 仅类型（type-only）公开导出 |
+| `@omnitron-dev/titan/types` | 纯类型公开导出 |
 | `@omnitron-dev/titan/utils` | 内部工具函数 |
-| `@omnitron-dev/titan/tracing` | 类 OpenTelemetry 的链路追踪原语 |
+| `@omnitron-dev/titan/tracing` | OpenTelemetry 风格链路追踪原语 |
 
-所有子路径均支持 Tree-shaking。生产构建仅会打包所需的最小范围。
+每个子路径均支持 Tree-shaking。生产构建产物只会打包实际用到的最小范围代码。
 
 ## 可选后端模块 {#backend-modules-optional-14-packages}
 
-按需安装应用所使用的模块，并确保其版本与所选的 Titan 发行版保持一致。例如，需要暴露就绪探针并记录时序数据的应用可以同时安装健康检查（health）与指标（metrics）模块。
+按需安装应用所需的模块，并保持其与 Titan 所选版本一致。例如，若应用需要暴露就绪探针并记录时间序列数据，可同时安装健康检查模块与指标模块。
 
 ```bash
 pnpm add @omnitron-dev/titan-health @omnitron-dev/titan-metrics
 ```
 
-[Titan 模块目录](../titan/modules)列出了已发布的包、各自的集成点以及所需的额外驱动。
+[Titan 模块目录](../titan/modules)列出了已发布的软件包、集成方式以及所需的额外驱动。
 
-## 浏览器客户端 —— `@omnitron-dev/netron-browser` {#browser-client--omnitron-devnetron-browser}
+## 浏览器客户端 — `@omnitron-dev/netron-browser` {#browser-client--omnitron-devnetron-browser}
 
-**框架无关的浏览器端 RPC 客户端。**适用于任何前端环境 —— 原生 JS、React、Vue、Svelte、Solid、Angular、Lit、Web Worker 中的纯 JS、Electron 渲染进程等。
+**框架无关的浏览器端 RPC 客户端。** 适用于任意前端环境——原生 JS、React、Vue、Svelte、Solid、Angular、Lit、Web Worker 中的纯 JS、Electron 渲染进程等。
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -162,10 +163,10 @@ const users = client.service<UsersService>('users');
 const user  = await users.findById('u_42');
 ```
 
-内置特性：
+内建特性：
 
 - 支持自动重连的 HTTP 与 WebSocket 传输层。
-- 中间件管道（认证、重试、缓存、熔断器、链路追踪）。
+- 中间件管道（鉴权、重试、缓存、熔断器、链路追踪）。
 - 支持令牌刷新与跨标签页同步的 `AuthenticationClient`。
 - 用于多后端路由的 `BackendPool`。
 - 支持 stale-while-revalidate 策略的 LRU 缓存。
@@ -175,31 +176,33 @@ const user  = await users.findById('u_42');
 
 | 子路径 | 包含内容 |
 | ------- | -------- |
-| `@omnitron-dev/netron-browser` | 根入口 —— `createClient`、`watchAuthScope`、`AuthenticationClient`、令牌存储与传输层 |
+| `@omnitron-dev/netron-browser` | 根入口 — `createClient`、`watchAuthScope`、`AuthenticationClient`、令牌存储与传输层 |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`、`HttpClient`、`WebSocketClient`、`BackendPool` |
-| `@omnitron-dev/netron-browser/client/http` | `HttpClient` 独立 HTTP 传输客户端 |
-| `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` 独立 WebSocket 传输客户端 |
+| `@omnitron-dev/netron-browser/client/backend` | 支持按传输层延迟加载的 `BackendClient` |
+| `@omnitron-dev/netron-browser/client/multi-backend` | 支持按传输层延迟加载的 `MultiBackendClient` 与 `createMultiBackendClient` |
+| `@omnitron-dev/netron-browser/client/http` | 独立 HTTP 传输客户端 `HttpClient` |
+| `@omnitron-dev/netron-browser/client/websocket` | 独立 WebSocket 传输客户端 `WebSocketClient` |
 | `@omnitron-dev/netron-browser/middleware` | 所有内置中间件与 `errorStatus` |
 | `@omnitron-dev/netron-browser/errors` | 类型化错误体系（`RefusalError`、`NetronError`、`TitanError`、`ErrorCode`） |
-| `@omnitron-dev/netron-browser/packet` | 线协议数据包编解码器及类型 |
-| `@omnitron-dev/netron-browser/types` | 客户端、认证、传输层与多后端 TypeScript 类型 |
+| `@omnitron-dev/netron-browser/packet` | 线协议数据包编解码器与类型 |
+| `@omnitron-dev/netron-browser/types` | 客户端、鉴权、传输层与多后端 TypeScript 类型 |
 | `@omnitron-dev/netron-browser/utils` | 浏览器客户端辅助工具 |
 
 → 完整参考：[netron-browser](../frontend/netron/browser.md)。
 
-### 何时无需安装 {#when-youd-skip-this}
+### 何时可以跳过 {#when-youd-skip-this}
 
-- 当客户端不是浏览器时。在另一个 Titan 应用（Node / Bun / Deno）内部，请直接使用 `@omnitron-dev/titan/netron` —— 服务端与 Node 客户端的 API 形态完全一致。
+- 客户端并非浏览器。在另一个 Titan 应用（Node / Bun / Deno）内部调用时，请直接使用 `@omnitron-dev/titan/netron`——服务端与 Node 客户端 API 具有完全一致的形态。
 
-## React 绑定 —— `@omnitron-dev/netron-react`（仅限 React 应用） {#react-bindings--omnitron-devnetron-react-only-for-react-apps}
+## React 绑定 — `@omnitron-dev/netron-react`（仅适用于 React 应用） {#react-bindings--omnitron-devnetron-react-only-for-react-apps}
 
-**基于 `netron-browser` 构建的 React Hooks、Provider 与缓存集成。****仅**当你的前端使用 React 时才需要安装。
+**基于 `netron-browser` 构建的 React Hooks、Provider 与缓存集成。** **仅当**你的前端使用 React 时才需要安装。
 
 ```bash
-pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
+pnpm add @omnitron-dev/netron-react
 ```
 
-`netron-react` 将 `netron-browser` 作为对等依赖（peer dependency）—— 请同时安装两者。
+`@omnitron-dev/netron-react` 将 `@omnitron-dev/netron-browser` 声明为直接依赖（并将 `react` / `react-dom` `>=18.0.0 || >=19.0.0` 声明为对等依赖）。只要你的应用直接从中导入内容（例如 `AuthenticationClient` 或传输层子路径），也请将 `@omnitron-dev/netron-browser` 添加到你自己的 `package.json` 中。
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -218,7 +221,7 @@ function UserCard({ id }: { id: string }) {
 }
 ```
 
-提供能力：
+提供内容：
 
 - `useQuery` / `useMutation` / `useSubscription` / `useInfiniteQuery` / `useQueries` / `useService`
 - `<NetronProvider>` / `<MultiBackendProvider>`
@@ -228,15 +231,15 @@ function UserCard({ id }: { id: string }) {
 
 → 完整参考：[netron-react](../frontend/netron/react.md)。
 
-### 面向 Vue / Svelte / Solid / Angular / Lit {#for-vue--svelte--solid--angular--lit}
+### 适用于 Vue / Svelte / Solid / Angular / Lit {#for-vue--svelte--solid--angular--lit}
 
-请直接使用 `@omnitron-dev/netron-browser`。无论使用何种框架，客户端对象的方法都完全相同 —— 只需将其封装在对应框架的响应式原语中即可（例如 Vue 的 `reactive`、Svelte 的 store、Solid 的 signal）。
+直接使用 `@omnitron-dev/netron-browser`。无论使用何种框架，客户端对象的方法完全一致——只需将其封装进所用框架的响应式原语中（例如 Vue 的 `reactive`、Svelte store 或 Solid signal）。
 
-社区版的 `netron-vue` / `netron-svelte` 包未来可以完全镜像 `netron-react` 的 API。在它们发布之前，`netron-browser` 的直接 API 可在任何框架中正常运行。
+社区的 `netron-vue` / `netron-svelte` 软件包将会精确镜像 `netron-react` 的 API。在它们发布之前，来自 `netron-browser` 的直接 API 可在任何框架中正常工作。
 
-## 设计系统 —— `@omnitron-dev/prism`（可选，仅 React） {#design-system--omnitron-devprism-optional-react}
+## 设计系统 — `@omnitron-dev/prism`（可选，React） {#design-system--omnitron-devprism-optional-react}
 
-提供 50 多个 MUI v9 组件、模式感知（schema-aware）表单及主题系统。由于 MUI v9 基于 React，因此**仅支持 React**。
+包含 50+ 个 MUI v9 组件、模式感知表单与主题系统。由于 MUI v9 基于 React，因此**仅限 React 使用**。
 
 ```bash
 pnpm add @omnitron-dev/prism
@@ -244,11 +247,23 @@ pnpm add @omnitron-dev/prism
 
 → 完整参考：[Prism](../frontend/prism)。
 
-## 工具包（可选） {#utilities-optional}
-
-五个内部使用且可复用的框架无关包：
+## 文档发布 — Lumen（可选） {#documentation-publishing--lumen}
 
 ```bash
+pnpm add @omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui
+# Optional Docusaurus migration CLI and Titan-hosted document services:
+pnpm add -D @omnitron-dev/lumen-migrate
+pnpm add @omnitron-dev/titan-lumen
+```
+
+→ 完整参考：[Lumen 概览](../lumen/overview.md)。
+
+## 工具库（可选） {#utilities-optional}
+
+六个框架无关的基础软件包，供内部使用也可对外复用：
+
+```bash
+pnpm add @omnitron-dev/access         # dependency-free roles, permission catalogs and compiled checks
 pnpm add @omnitron-dev/common         # type predicates, promise helpers, data structures
 pnpm add @omnitron-dev/cuid           # collision-resistant URL-safe IDs
 pnpm add @omnitron-dev/eventemitter   # async event emitter (parallel/serial/reduce)
@@ -256,28 +271,28 @@ pnpm add @omnitron-dev/msgpack        # MessagePack + native JS types (Date, Map
 pnpm add @omnitron-dev/kb             # knowledge-base framework (server-side)
 ```
 
-→ 完整参考：[工具包](../utilities)。
+→ 完整参考：[工具库](../utilities)。
 
-## 测试工具（仅开发环境） {#testing-utilities-dev-only}
+## 测试工具（仅限开发环境） {#testing-utilities-dev-only}
 
 ```bash
 pnpm add -D @omnitron-dev/testing
 ```
 
-跨运行时测试原语 —— 同一套源码同时覆盖 Node、Bun 与 Deno。→ [测试](../testing)。
+跨运行时测试原语——一套源码同时支持 Node、Bun 与 Deno。→ [测试](../testing)。
 
-## 进程管理器（按需启用）—— `@omnitron-dev/omnitron` {#supervisor-opt-in--omnitron-devomnitron}
+## 进程管理器（可选启用） — `@omnitron-dev/omnitron` {#supervisor-opt-in--omnitron-devomnitron}
 
-集应用进程管理器、CLI、Web 控制台与 MCP 服务器于一体。**可选组件。**仅当单一 Titan 应用无法满足规模需求时再安装 —— 参见[Titan 与 Omnitron 对比](../foundations/titan-vs-omnitron.md)。
+应用进程管理器 + CLI + Web 控制台 + MCP 服务器。**可选安装。** 仅当业务规模超出单个 Titan 应用时再安装——参见 [Titan 与 Omnitron 对比](../foundations/titan-vs-omnitron.md)。
 
-如需在项目本地使用 CLI，请将该包安装到已配置的工作区中。在启动任何服务前请先检查版本。
+若使用项目本地 CLI，请在已配置的工作区中安装该软件包。在启动任何服务前先检查版本。
 
 ```bash
 pnpm add -D @omnitron-dev/omnitron
 pnpm exec omnitron --version
 ```
 
-如需安装为全局命令，请显式指定源地址（registry）。
+若要全局安装命令行工具，请显式指定仓库源。
 
 ```bash
 npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
@@ -286,7 +301,7 @@ omnitron --version
 
 → 完整参考：[Omnitron](../omnitron/overview.md)。
 
-## 安装矩阵 —— 常见组合方案 {#install-matrices--common-setups}
+## 安装矩阵 — 常见配置 {#install-matrices--common-setups}
 
 ### 纯后端服务（RPC 服务端，无前端） {#backend-only-service-rpc-server-no-frontend}
 
@@ -294,7 +309,7 @@ omnitron --version
 pnpm add @omnitron-dev/titan @omnitron-dev/titan-database @omnitron-dev/titan-auth
 ```
 
-支持 HTTP、WS、TCP 与 Unix 传输层的服务端 Netron 已内置于 `titan` 中 —— 无需额外安装。
+支持 HTTP、WS、TCP 与 Unix 传输层的服务端 Netron 已内置于 `titan` 中——无需额外安装。
 
 ### 后端 + 浏览器客户端（任意前端框架） {#backend--browser-client-any-frontend-framework}
 
@@ -316,7 +331,7 @@ pnpm add @omnitron-dev/titan @omnitron-dev/titan-database @omnitron-dev/titan-au
 pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/prism
 ```
 
-### 完整运维托管平台 {#full-operator-supervised-platform}
+### 完整的运维托管平台 {#full-operator-supervised-platform}
 
 ```bash
 pnpm add -D @omnitron-dev/omnitron
@@ -324,7 +339,7 @@ pnpm add -D @omnitron-dev/omnitron
 
 ### 服务间调用（一个 Titan 应用调用另一个） {#service-to-service-one-titan-app-calling-another}
 
-无需客户端包。在调用方直接使用 `@omnitron-dev/titan/netron` 即可 —— API 完全一致：
+无需客户端包。在调用方中直接使用 `@omnitron-dev/titan/netron` 即可——API 完全一致：
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -336,7 +351,7 @@ const peer   = await netron.connect('tcp://other-service:4001');
 const users  = await peer.queryInterface<UsersService>('users@1.0.0');
 ```
 
-## 验证安装 {#verify}
+## 验证 {#verify}
 
 ```bash
 pnpm list @omnitron-dev/titan --depth 0

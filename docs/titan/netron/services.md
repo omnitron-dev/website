@@ -205,33 +205,41 @@ belong to different services, split it into two classes.
 This is intentional. Lumping unrelated methods into one service makes
 the wire contract less coherent and complicates versioning.
 
-## Service-level decorators {#service-level-decorators}
+## Service-level vs method-level authorization {#service-level-decorators}
 
-In addition to method-level decorators, you can apply `@Auth` at the
-**class** level — it then covers every `@Public` method on the class:
+`@Auth(...)` is a **method-level decorator only** in `v0.4.43` — it does not
+compile on a class declaration, and Netron's method authorizer never reads
+class-level `@Auth` metadata (or `AuthConfig.inherit` / `override`). Declare
+`@Auth(...)` (or `@Public({ auth: ... })`) on each exposed `@Public()` method:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';
 
 @Service('orders@1.0.0')
-@Auth({ scopes: ['orders:read'] })                    // class-level auth
 class OrdersService {
-  @Public() async list() { /* … */ }
-  @Public() async get(id: string) { /* … */ }
   @Public()
-  @Auth({ scopes: ['orders:write'] })                 // override for this method
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* … */ }
+
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async get(id: string) { /* … */ }
+
+  @Public()
+  @Auth({ scopes: ['orders:write'] })
   async create(input: CreateInput) { /* … */ }
 }
 ```
 
-Method-level `@Auth` **overrides** the class-level config for that
-method (use the `inherit` / `override` flags on `AuthConfig` for
-finer control). To allow anonymous access on one method, declare
-`@Auth({ allowAnonymous: true })`.
+For service-wide default rules across every method (with optional per-method
+overrides via `methodACL.__override`), register a service ACL on
+`AuthorizationManager` and enable `authDefaultDeny: true` so any method missing
+an explicit policy or ACL fails closed. See
+[Authentication](./authentication.md#class-level-vs-method-level).
 
-> `@Auth` is the only decorator that combines this way at the class
-> level. `@RateLimit`, `@Cache`, and `@Public`'s other options are
-> method-level only.
+> `@RateLimit`, `@Cache`, and `@Public`'s options are also method-level only
+> (and note that `@RateLimit` / `@Cache` from `@omnitron-dev/titan/decorators`
+> store metadata only — see [RPC Middleware](./middleware.md#per-method-policy-via-decorators)).
 
 ## Anti-patterns {#anti-patterns}
 

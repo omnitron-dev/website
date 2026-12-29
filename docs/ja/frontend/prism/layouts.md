@@ -6,14 +6,14 @@ title: "レイアウト"
 description: "DashboardLayout、3種類の認証レイアウト、およびコアレイアウトプリミティブについて説明します。"
 locale: "ja"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "7caf170d516dcb5d"
+canonicalSha256: "88c2b81fe0d94375"
 ---
 
 # レイアウト {#layouts}
 
-レイアウトはページシェルのコンポーネントであり、クローム（サイドバー、ヘッダー、フッター）を管理し、ルートコンテンツ（通常は react-router の `<Outlet />`）を配置します。
+レイアウトはページシェルコンポーネントであり、周辺領域（サイドバー、ヘッダー、フッター）を管理し、ルートコンテンツ（通常は react-router の `<Outlet />`）を差し込みます。
 
-すべては**単一の**サブパス `@omnitron-dev/prism/layouts` 配下に配置されています。`/layouts/dashboard`、`/layouts/auth`、`/layouts/core` のような深いインポートは**存在しません**。パッケージの `exports` マップでは `./layouts` のみが宣言されているため、深いインポートは解決されません。
+すべては **単一の** サブパス `@omnitron-dev/prism/layouts` 配下に配置されています。`/layouts/dashboard`、`/layouts/auth`、`/layouts/core` といったディープインポートは **ありません** — パッケージの `exports` マップでは `./layouts` のみが宣言されているため、ディープインポートは解決されません。
 
 ```tsx
 import {
@@ -38,23 +38,26 @@ import {
 
 | エクスポート | 概要 |
 | ------ | ---------- |
-| `DashboardLayout` | 完全なアプリシェル — サイドナビ / トップナビ / コンボ + ヘッダー + コンテンツ |
+| `DashboardLayout` | フルアプリシェル — sidenav / topnav / combo + ヘッダー + コンテンツ |
 | `DashboardContent` | ダッシュボードの `<main>` 内で使用するパディング付きコンテンツラッパー |
-| `PanelLayout` / `SidebarToggle` | 独立した折りたたみ状態と共有エッジコントロールを持つネストされたナビゲーション |
-| `Sidenav` / `MobileSidenav` | デスクトップ / モバイル用サイドバー（`DashboardLayout` によりレンダリングされます） |
+| `PanelLayout` / `SidebarToggle` | 独立した折りたたみ状態と共有エッジコントロールを備えたネストされたナビゲーション |
+| `Sidenav` / `MobileSidenav` | デスクトップ / モバイル用サイドバー（`DashboardLayout` によってレンダリングされます） |
 | `AuthCenteredLayout` | カード中央配置の認証シェル（サインイン / サインアップ / リセット） |
-| `AuthSplitLayout` | 画面分割型の認証シェル（イラスト + フォーム） |
+| `AuthSplitLayout` | 分割画面の認証シェル（イラスト + フォーム） |
 | `AuthSimpleLayout` | 最小限の認証 / エラー / メンテナンス用シェル |
 | `LayoutProvider` | レイアウト設定とナビゲーション状態を保持するコンテキストプロバイダー |
 | `LayoutSection` / `MainSection` | カスタムシェル向けの構造プリミティブ |
 | `HeaderSection` / `HeaderToolbar` | スロットベースのスティッキーヘッダー |
-| `UserMenu` | ヘッダーの `rightArea` 向けアバタートリガー付きアカウントドロップダウン |
+| `UserMenu` | ヘッダーの `rightArea` 用アバタートリガー型アカウントドロップダウン |
+| `LayoutGlobalStyles` | グローバルレイアウト CSS 変数ヘルパー（`DRAWER_WIDTHS`、`HEADER_HEIGHTS`、`LAYOUT_CSS_VARS`、`DEFAULT_LAYOUT_CSS_VARS`、`defaultLayoutConfig`、`LayoutContext`、`getBaseLayoutCssVars`、`getNavColorCssVars`、`mergeLayoutCssVars`） |
 
-単一の `<AuthLayout>` コンポーネントは**存在せず**（`AuthLayoutProps` / `AuthLayoutVariant` という*型*のみが存在します）、`<CoreLayout>` も**存在しません**。最小限のシェルは `LayoutSection` + `HeaderSection` を組み合わせて構成するか、`AuthSimpleLayout` を利用します。
+（`Topnav` は `'topnav'` および `'combo'` モードで `DashboardLayout` によりレンダリングされる内部コンポーネントであり、`@omnitron-dev/prism/layouts` からはエクスポートされません。）
 
-## `<PanelLayout>` によるセカンダリナビゲーション {#secondary-navigation-with-panellayout}
+単一の `<AuthLayout>` コンポーネントは **ありません**（存在するのは `AuthLayoutProps` / `AuthLayoutVariant` _型_ のみです）。また、`<CoreLayout>` も **ありません** — 最小限のシェルは `LayoutSection` + `HeaderSection` で構成するか、`AuthSimpleLayout` を使用します。
 
-アプリケーション全体で 1 つの `DashboardLayout` を使用し、コーパスの目次、ドキュメントナビゲーション、グラフインデックス、管理ツールなどのためにその内部に `PanelLayout` を配置します。各パネルは独立して折りたたむことができます。パネルが折りたたまれたり、モバイルドロワーが開いたりしても、メインエディターはマウントされたままになります。パネルを関数としてレンダリングすると、同じコンポーネントとその状態を保持したままコンパクトなナビゲーションを提供できます。通常の React ノードは、折りたたみ時にもマウントされたまま非表示になります。モバイルドロワーは開閉の間も本体を保持します。
+## `<PanelLayout>` を使ったセカンダリナビゲーション {#secondary-navigation-with-panellayout}
+
+アプリケーションでは単一の `DashboardLayout` を使用し、コーパスコンテンツ、ドキュメントナビゲーション、グラフインデックス、または管理ツール向けに、その内部へ `PanelLayout` を配置します。各パネルは独立して折りたたむことができます。パネルが折りたたまれた場合やモバイルドロワーが開いた場合でも、メインエディターはマウントされたままになります。同じコンポーネントとその状態を維持しながらコンパクトなナビゲーションを提供するには、パネルを関数としてレンダリングします。通常の React ノードは、折りたたみ時にもマウントされたまま非表示になります。モバイルドロワーは、開閉の間もその本体を保持します。
 
 ```tsx
 import { PanelLayout } from '@omnitron-dev/prism/layouts';
@@ -70,15 +73,35 @@ import { PanelLayout } from '@omnitron-dev/prism/layouts';
 </PanelLayout>
 ```
 
-`PanelLayout` はルーターを必要としません。`navigationKey` はホストが選択を変更した後にモバイルドロワーを閉じます。ルートベースのアプリケーションでは `useLocation().key` を渡すことができます。デスクトップ側の設定はリセットされません。アプリケーションのサイドバーと各種類のネストされたパネルには、それぞれ異なる `persistKey` 値を使用してください。デフォルトのデスクトップブレークポイントは `md`、展開時の幅は 264 px、スティッキーオフセットは 88 px です。コンパクトレールの幅は 64 px です。高さはどちらのモードでも同一で、デフォルトは `calc(100dvh - (offset + 24px))` です。グラフなどの埋め込みサーフェスでは `height` を上書きし、必要に応じて `collapsedWidth`、`layoutQuery`、`width`、`offset`、`sx` も上書きしてください。`DocSidebar` は `compact`、完全なツールチップおよびアクセシビリティラベル、アクティブな遷移先 ID、およびオプションの項目 `shortLabel` 値をサポートしています。入力状態を保持することが重要な場合は、補助的な検索コントロールをアンマウントするのではなく非表示にしてください。ダッシュボードとネストされたパネルは `SidebarToggle` とテーマ対応の `Scrollbar` を共有しており、スクロールバーのスタイリングは Prism の CSS ベースラインを通じてネストされたオーバーフロー領域にも適用されます。高精度ポインター（マウスなど）では、領域内でのホバーまたはキーボードフォーカス時にレイアウトを変更せずにサムが表示されます。タッチ入力ではネイティブコントロールが表示されたままになり、強制カラーモード（forced-colors mode）ではネイティブの色とサイズが維持されます。
+`PanelLayout` はルーターを必要としません。`navigationKey` は、ホスト側が選択を変更した後にモバイルドロワーを閉じます。ルートベースのアプリケーションでは `useLocation().key` を渡すことができます。デスクトップ側の設定はリセットされません。アプリケーションサイドバーと各種ネストパネルには、それぞれ異なる `persistKey` 値を使用してください。
 
-これはネイティブの MUI コントロールと共有の Prism 設定ストア（ストレージ障害時のフォールバックを含む）を使用します。モバイルブレークポイントを跨ぐとパネル本体が再マウントされる場合があるため、永続的な下書きや検索状態は所有側の機能へリフトアップしてください。
+| Prop | 型 | デフォルト | 備考 |
+| ---- | ---- | ------- | ----- |
+| `panel` | `ReactNode \| ({ collapsed }) => ReactNode` | —（必須） | セカンダリナビゲーションのコンテンツ |
+| `title` | `string` | —（必須） | パネルヘッダーおよびモバイルドロワーのタイトル |
+| `labels` | `{ expand: string; collapse: string; close: string }` | —（必須） | アクセシブルなコントロールラベル |
+| `children` | `ReactNode` | —（必須） | メインワークスペースのコンテンツ |
+| `defaultCollapsed` | `boolean` | `false` | デスクトップにおける初期の折りたたみ状態 |
+| `persistKey` | `string` | — | オプションの設定ストア永続化キー |
+| `navigationKey` | `string \| number` | — | 変更時にモバイルドロワーを閉じるキー |
+| `width` / `collapsedWidth` | `number` | `264` / `64` | 展開時およびコンパクトレールの幅（px） |
+| `height` | `string \| number` | `calc(100dvh - (offset + 24px))` | グラフなどの埋め込みサーフェス向けの上書き設定 |
+| `layoutQuery` | `Breakpoint` | `'md'` | 常設レールとモバイルドロワーを切り替えるデスクトップブレークポイント |
+| `offset` | `number` | `88` | スティッキー上端オフセット（px） |
+| `sx` | `SxProps<Theme>` | — | 外側コンテナのスタイル |
 
-`DashboardLayout.labels` はナビゲーションの開閉、折りたたみ・展開、メインランドマーク、およびスキップリンクをローカライズします。`slotProps.main.id` および `className` は、アプリケーションのフォーカス制御およびフラグメントナビゲーションと連携します。モバイルドロワーは実際のルーターナビゲーション時に閉じ、折りたたまれた遷移先でもアクセシブルな名前と `aria-current` 値が保持されます。公開ウェブサイトとワークスペースでは、アプリケーション全体を境界付きのマーケティング用コンテナ内に配置するのではなく、別々のシェルをレンダリングしてください。
+`DocSidebar` は `compact`、完全なツールチップ／アクセシビリティラベル、アクティブな遷移先の識別、およびオプションの項目 `shortLabel` 値をサポートします。入力状態の保持が重要な場合は、補助検索コントロールをアンマウントするのではなく非表示にしてください。ダッシュボードとネストされたパネルは `SidebarToggle`（`collapsed`、`labels: { expand, collapse }`）およびテーマ対応の `Scrollbar` を共有します。スクロールバーのスタイリングは、Prism の CSS ベースラインを通じてネストされたオーバーフロー領域にも適用されます。精密ポインター環境では、レイアウトを変更せずに領域内のホバーまたはキーボードフォーカス時にスクロールつまみが表示されます。タッチ入力ではネイティブコントロールが常に表示され、forced-colors モードではネイティブの色と寸法が維持されます。
+
+これはネイティブの MUI コントロールと、ストレージ障害時のフォールバックを含む共有の Prism 設定ストアを使用します。モバイルブレークポイントをまたぐとパネル本体が再マウントされる場合があるため、永続化が必要な下書きや検索状態は所有元の機能側へリフトアップしてください。
+
+`DashboardLayout.labels` は、ナビゲーションの開閉、折りたたみ／展開、メインランドマーク、およびスキップリンクをローカライズします。`slotProps.main.id` と `className` は、アプリケーションのフォーカス制御およびフラグメントナビゲーションと連携します。モバイルドロワーは実際のルーター遷移時に閉じ、折りたたまれた遷移先項目もアクセシブルな名前と `aria-current` 値を保持します。公開ウェブサイトとワークスペースは、アプリケーション全体を制限されたマーケティング用コンテナ内に配置するのではなく、別々のシェルとしてレンダリングする必要があります。
 
 ## `<DashboardLayout>` {#dashboardlayout}
 
-管理 / オペレーターコンソール用のシェルです。子要素を [`LayoutProvider`](#layoutprovider) でラップし、ヘッダーに加えてサイドナビ、トップナビ、またはその両方をレンダリングします。どれを表示するかは `initialConfig.navigationMenuType`（デフォルトは `'sidenav'`）によって制御されます。
+管理画面 / オペレーターコンソール用のシェルです。子要素を
+[`LayoutProvider`](#layoutprovider) でラップし、`initialConfig.navigationMenuType`
+（デフォルトは `'sidenav'`）に応じて、ヘッダーとサイドナビ（sidenav）、
+トップナビ（topnav）、またはその両方を描画します。
 
 ```tsx
 import { DashboardLayout, UserMenu } from '@omnitron-dev/prism/layouts';
@@ -98,22 +121,10 @@ const navData: LayoutNavData = [
     id: 'infra',
     subheader: 'Infrastructure',
     items: [
-      {
-        id: 'infrastructure',
-        title: 'Infrastructure',
-        icon: <GridIcon />,
-        children: [
-          { id: 'containers', title: 'Containers', path: '/containers' },
-          { id: 'nodes', title: 'Nodes', path: '/nodes' },
-        ],
-      },
-      {
-        id: 'settings',
-        title: 'Settings',
-        path: '/settings',
-        icon: <CogIcon />,
-        allowedRoles: ['admin'],
-      },
+      { id: 'containers', title: 'Containers', path: '/containers', icon: <GridIcon /> },
+      { id: 'nodes', title: 'Nodes', path: '/nodes', icon: <GridIcon /> },
+      // Pre-filter navData by role/permission before passing it to DashboardLayout
+      ...(isAdmin ? [{ id: 'settings', title: 'Settings', path: '/settings', icon: <CogIcon /> }] : []),
     ],
   },
 ];
@@ -143,35 +154,41 @@ function ConsoleShell() {
 
 ### 境界付きワークスペース {#bounded-workspaces}
 
-ターミナル、エディター、インフラストラクチャコンソールなどでは `contentMode="workspace"` を設定してください。このシェルは `100dvh` を使用し、利用可能な高さ内にヘッダーとフッターを収め、メイン領域には `minHeight: 0` と非表示のオーバーフローを設定します。子要素には `minHeight: 0` と `minWidth: 0` を伴うフレックスサイジングを使用し、スクロールは担当するパネル側に配置してください。同じシェル内で通常のページをスクロールさせるには、`slotProps={{ main: { sx: { overflowY: 'auto' } } }}` を使用します。デフォルトの `document` モードは、他のアプリケーション向けに通常のページスクロールを維持します。
+ターミナル、エディター、インフラストラクチャコンソールでは、`contentMode="workspace"` を設定します。シェルは `100dvh` を使用し、利用可能な高さの中にヘッダーとフッターを収め、メイン領域には `minHeight: 0` と非表示のオーバーフロー（hidden overflow）を設定します。子要素には `minHeight: 0` および `minWidth: 0` とともにフレックスサイジングを使用し、スクロールは担当するパネル側に配置してください。同じシェル内で通常のページをスクロールさせるには、`slotProps={{ main: { sx: { overflowY: 'auto' } } }}` を使用します。デフォルトの `document` モードでは、他のアプリケーション向けに通常のページスクロールが維持されます。
 
 ### プロパティ {#props}
 
-| Prop | 型 | デフォルト | 備考 |
+| プロパティ | 型 | デフォルト | 備考 |
 | ---- | ---- | ------- | ----- |
-| `children` | `ReactNode` | — | ページコンテンツ（`<Outlet />` など） |
-| `contentMode` | `'document' \| 'workspace'` | `'document'` | ドキュメントフロー、またはパネル側でスクロールを管理するビューポート境界付きシェル |
+| `children` | `ReactNode` | — | ページコンテンツ（ご利用の `<Outlet />`） |
+| `contentMode` | `'document' \| 'workspace'` | `'document'` | ドキュメントフロー、または各パネルが独自にスクロールを管理するビューポート境界付きシェル |
 | `navData` | `LayoutNavData` | — | ナビゲーションツリー — `LayoutNavSection[]`（下記参照） |
 | `headerSlots` | `HeaderSlots` | — | スロットごとのヘッダーコンテンツ（`leftArea` / `centerArea` / `rightArea` / `topArea` / `bottomArea`） |
-| `logo` | `ReactNode` | — | サイドナビに表示されるロゴ（およびモバイルヘッダー左スロットのロゴ） |
+| `logo` | `ReactNode` | — | デスクトップのサイドナビおよびモバイルドロワーヘッダー内に表示されるロゴ（トップヘッダーバーにロゴを表示するには `headerSlots.leftArea` に渡します） |
 | `compactLogo` | `ReactNode` | — | 折りたたみ時 / ミニナビゲーションレールに表示されるコンパクトロゴ |
-| `labels` | `Partial<DashboardLabels>` | — | シェルのナビゲーションコントロール用のローカライズされたアクセシブルラベル |
-| `footer` | `ReactNode` | — | メインカラムの最下部にレンダリングされます |
-| `sidenavFooter` | `ReactNode` | — | サイドナビ内部に固定されるフッターコンテンツ |
-| `layoutQuery` | `Breakpoint` | `'lg'` | デスクトップ用サイドナビが表示され、モバイルドロワー / メニューボタンが非表示になるブレークポイント |
+| `labels` | `Partial<DashboardLabels>` | — | シェルのナビゲーションコントロール用のローカライズされたアクセシビリティラベル |
+| `footer` | `ReactNode` | — | メインカラムの下部に描画されます |
+| `sidenavFooter` | `ReactNode` | — | サイドナビ内に固定されるフッターコンテンツ |
+| `layoutQuery` | `Breakpoint` | `'lg'` | デスクトップのサイドナビが表示され、モバイルドロワー / メニューボタンが非表示になるブレークポイント（この値以上） |
 | `initialConfig` | `Partial<LayoutConfig>` | — | 初期レイアウト設定（ナビゲーション種別、サイドナビバリアント、ナビゲーションカラーなど） |
-| `persistKey` | `string` | — | 設定すると、サイドナビの折りたたみ状態がこのキーで `localStorage` に永続化されます。レイアウトごとに一意のキーを使用してください（例: `'main'`、`'admin'`） |
+| `persistKey` | `string` | — | 設定すると、サイドナビの折りたたみ状態がこのキーで `localStorage` に永続化されます。レイアウトごとに一意のキーを使用してください（例：`'main'`、`'admin'`） |
 | `slotProps` | `{ header?, main? }` | — | `header` は `HeaderSection` に転送されます。`main` は `{ id, className, sx, disablePadding, maxWidth }` を受け取ります |
 
-`brand` / `navItems` / `topRight` / `topLeft` / `sidebarWidth` / `defaultCollapsed` / `persistCollapse` / `showBreadcrumbs` / `userRoles` といった Prop は**存在しません**。ヘッダーは `headerSlots` で構成し、ロゴは `logo` で渡し、ナビゲーションは `navData` を使用します。ナビゲーション項目の表示制御は、各項目ごとに `allowedRoles` / `allowedPermissions` で指定します（[`LayoutNavItem`](#layoutnavitem) を参照）。
+`brand` / `navItems` / `topRight` / `topLeft` /
+`sidebarWidth` / `defaultCollapsed` / `persistCollapse` /
+`showBreadcrumbs` / `userRoles` というプロパティは**ありません**。ヘッダーは
+`headerSlots` で構成し、ロゴは `logo` で渡し、ナビゲーションには `navData` を使用します。
+`DashboardLayout` に渡す前に、ロール / 権限による表示制御のために `navData` を事前フィルタリングしてください（デフォルトの `Sidenav` / `Topnav` アイテムは `allowedRoles` や `allowedPermissions` を自動では評価しません。[`LayoutNavItem`](#layoutnavitem) を参照してください）。
 
-:::note{title="モバイルメニューボタンは自動挿入されます"}
-サイドナビが有効な場合、`DashboardLayout` は `layoutQuery` 未満の幅でヘッダーの `leftArea` にハンバーガー `<IconButton>` を自動挿入します（モバイルドロワーを切り替えます）。ご自身で追加する必要はありません。`headerSlots.leftArea` に渡した要素はすべてその**後ろ**にレンダリングされます。
+:::note{title="モバイルメニューボタンは自動的に追加されます"}
+サイドナビが有効な場合、`DashboardLayout` は `layoutQuery` 未満の幅でヘッダーの
+`leftArea` にハンバーガー型の `<IconButton>` を挿入します（モバイルドロワーの開閉を行います）。
+ご自身で追加する必要はありません。`headerSlots.leftArea` に渡したものはすべてその**後ろ**に描画されます。
 :::
 
 ### `LayoutNavData` {#layoutnavdata}
 
-ナビゲーションは**セクション**のリストであり、各セクションには任意のサブヘッダーと項目のリストが含まれます。
+ナビゲーションは**セクション**のリストであり、各セクションは任意のサブヘッダーとアイテムのリストを持ちます。
 
 ```typescript
 type LayoutNavData = LayoutNavSection[];
@@ -204,25 +221,39 @@ interface LayoutNavItem {
 }
 ```
 
-サイドバーとトップナビゲーションは、現在のパス名に対応するセクションをハイライトします。Prism 0.4.15 以降では、内部リンクにフィルターやフラグメントを含めても、そのセクションをアクティブとしてマークできます。たとえば、`/projects/reports/apps?stack=dev` へのリンクは、`/projects/reports/apps/dev/api` でもハイライトされたままになります。
+サイドバーおよびトップナビゲーションは、現在のパス名に一致するセクションをハイライト表示します。Prism 0.4.15 以降では、内部リンクにフィルターやフラグメントが含まれていても、そのセクションをアクティブとしてマークできます。たとえば、`/projects/reports/apps?stack=dev` へのリンクは、`/projects/reports/apps/dev/api` 上でもハイライトされたままになります。
 
-- **完全一致**では、クエリ、フラグメント、および末尾のスラッシュを除いたパスセグメントを比較します。
-- **`deepMatch`** はデフォルトで子パスにも一致します。子セクションを開いたときにハイライトをそちらへ移動させたい場合は、ワークスペースの概要項目で `deepMatch: false` を使用してください。
-- **`selectionPrefix`** は代替 URL 用のリテラルプレフィックスを追加します。`/communities` の項目で `selectionPrefix: '/c/'` を指定すると、`/c/opensource` でもアクティブ状態が維持されます。末尾のスラッシュによって、このプレフィックスは `/calendar` と区別されます。
+- **完全一致（Exact match）** は、クエリ、フラグメント、および末尾のスラッシュを除去した後のパスセグメントを比較します。
+- **`deepMatch`** は、デフォルトで子パスも一致対象とします。子セクションを開いたときにハイライトをそちらへ移動させたい場合は、ワークスペースの概要ページで `deepMatch: false` を使用してください。
+- **`selectionPrefix`** は、代替 URL 用のリテラルプレフィックスを追加します。`/communities` にあるエントリで `selectionPrefix: '/c/'` を指定すると、`/c/opensource` 上でもアクティブ状態を維持できます。末尾のスラッシュにより、このプレフィックスは `/calendar` と区別されます。
 
-`children` を持つ項目はインライン展開可能なグループとしてレンダリングされ、配下の子孫のいずれかがアクティブな間は親もハイライトされたままになります。
+`children`、`allowedRoles`、`allowedPermissions`、`badge`、および `external` は、
+`v0.4.43` における `LayoutNavItem` の型レベルのメタデータフィールドです。組み込みの
+`Sidenav`、`MobileSidenav`、および `Topnav` のアイテムレンダラーはフラットなアイテムを描画し、
+`children` の展開、`allowedRoles`/`allowedPermissions` の評価、あるいは `badge`/`external`
+属性の描画を自動では**行いません**。`DashboardLayout` に渡す前にユーザーのロール / 権限で
+`navData` を事前フィルタリングするか、展開可能なネストグループが必要な場合は
+`renderNavItem` と `useNavActive(pathname).isNestedActive` を使ってカスタムの `Sidenav` を構築してください。
 
 ### 動作 {#behaviour}
 
-- **ナビゲーション種別** — `initialConfig.navigationMenuType` により `'sidenav'`（デフォルト）、`'topnav'`、または `'combo'`（両方）を選択します。`sidenav` と `combo` は `Sidenav` + `MobileSidenav` をレンダリングし、`topnav` と `combo` は `Topnav` バーをレンダリングします。
-- **サイドナビのバリアント** — `initialConfig.sidenavVariant` には `'default'`、`'mini'`、または `'stacked'` を指定します。幅は `DRAWER_WIDTHS`（`full: 280`、`mini: 73`、`stackedExpanded: 300`、`stackedCollapsed: 72`）から取得されます。
-- **レスポンシブ対応** — `layoutQuery` 以上ではデスクトップの `Sidenav` が表示され、メインコンテンツはドロワーの幅分オフセットされます。それ未満では、サイドバーはヘッダーに挿入されたメニューボタンで切り替える `MobileSidenav` ドロワーになります。`MobileSidenav` は `useTheme()` を通じてブレークポイントを解決するため（カスタムテーマとデフォルト MUI テーマのどちらでも動作します）、ビューポートが `layoutQuery` まで広がったときやルートが変更されたときに、開いているドロワーを即座に閉じます（`transitionDuration: 0` とし、モーダルのフォーカストラップとボディのスクロールロックを解除します）。
-- **折りたたみ状態の永続化** — 折りたたみを切り替えると、その状態が `persistKey` の下で設定ストアに永続化され、マウント時に復元されます。`persistKey` が指定されていない場合、折りたたみ状態はメモリ内にのみ保持されます。
-- **アクセシビリティ** — `#main-content` への `SkipLink`、`role="main"` ランドマーク、およびヘッダー / ナビゲーション用の ARIA ラベルをレンダリングします。
+- **ナビゲーション種別** — `initialConfig.navigationMenuType` により
+  `'sidenav'`（デフォルト）、`'topnav'`、または `'combo'`（両方）を選択します。`sidenav` と
+  `combo` は `Sidenav` + `MobileSidenav` を描画し、`topnav` と `combo` は `Topnav` バーを描画します。
+- **サイドナビのバリアント** — `initialConfig.sidenavVariant` は `'default'`、
+  `'mini'`、または `'stacked'` を指定でき、幅は `DRAWER_WIDTHS`
+  （`full: 280`、`mini: 73`、`stackedExpanded: 300`、
+  `stackedCollapsed: 72`）から取得されます。`v0.4.43` では、`'stacked'` はドロワーの幅のみを調整します（2 カラムのセカンダリレールは描画しません）。
+- **レスポンシブ** — `layoutQuery` 以上ではデスクトップの `Sidenav` が表示され、
+  メインコンテンツはドロワーの幅だけオフセットされます。それ未満では、サイドバーは
+  自動挿入されたヘッダーメニューボタンで切り替える `MobileSidenav` ドロワーになります。
+  `MobileSidenav` は `useTheme()` を通じてブレークポイントを解決し（カスタムテーマとデフォルトの MUI テーマのどちらでも動作します）、ビューポートが `layoutQuery` 以上に広がった場合や `prefers-reduced-motion` が有効な場合は `transitionDuration: 0` で閉じ（モーダルのフォーカストラップとボディのスクロールロックを即座に解除します）、モバイルでのルート変更時は通常どおり閉じます。
+- **折りたたみ状態の永続化** — 折りたたみの切り替えは `persistKey` の下で設定ストアに永続化されます（マウント時に復元されます）。`persistKey` を指定しない場合、折りたたみ状態はメモリ内のみに保持されます。
+- **アクセシビリティ** — `#main-content` への `SkipLink`、`role="main"` ランドマーク、およびヘッダー / ナビゲーション用の ARIA ラベルを描画します。
 
 ### `DashboardContent` {#dashboardcontent}
 
-ダッシュボードの `<main>` 内にレンダリングされるコンテンツ向けの、オプションのパディング付きラッパーです（`slotProps.main` を渡さない場合に便利です）。
+ダッシュボードの `<main>` 内に描画されるコンテンツ用のオプションのパディング付きラッパーです（`slotProps.main` を渡さない場合に便利です）。
 
 ```tsx
 import { DashboardContent } from '@omnitron-dev/prism/layouts';
@@ -233,7 +264,7 @@ import { DashboardContent } from '@omnitron-dev/prism/layouts';
 </DashboardContent>
 ```
 
-| Prop | 型 | デフォルト |
+| プロパティ | 型 | デフォルト |
 | ---- | ---- | ------- |
 | `children` | `ReactNode` | — |
 | `disablePadding` | `boolean` | `false` |
@@ -242,7 +273,7 @@ import { DashboardContent } from '@omnitron-dev/prism/layouts';
 
 ### レイアウト密度 {#layout-density}
 
-密度（density）はレイアウトの Prop ではなく Prism の設定ストア上の設定値であり、`useSettingsStore` を使って読み書きします。
+密度（Density）はレイアウトのプロパティではなく、Prism の設定ストア上の設定値です。`useSettingsStore` を使用して読み書きします。
 
 ```tsx
 import { useSettingsStore } from '@omnitron-dev/prism';
@@ -260,15 +291,15 @@ function DensityToggle() {
 }
 ```
 
-`ComponentDensity` は `'compact' | 'standard' | 'comfortable'` です。テーブル、リスト、フォームはテーマのスペーシングトークンを通じてこの設定に応答します。
+`ComponentDensity` は `'compact' | 'standard' | 'comfortable'` です。テーブル、リスト、およびフォームは、テーマのスペーシングトークンを通じてこの値に応答します。
 
 ## 認証レイアウト {#auth-layouts}
 
-認証シェルは3種類あります。ヘルプリンク付きヘッダーのパターンを共有していますが、フォームの枠組みの配置方法が異なります。いずれも `LayoutProvider` は不要です。
+認証用シェルは 3 種類あります。`AuthSplitLayout` と `AuthSimpleLayout` はヘルプリンク付きヘッダー（`showHelp`、`helpUrl`、`helpText`、`settingsButton`）を共有しますが、`AuthCenteredLayout` はオプションのコーナーロゴと中央配置のカードのみを描画します。いずれも `LayoutProvider` は不要です。
 
 ### `<AuthCenteredLayout>` {#authcenteredlayout}
 
-控えめなグラデーション背景の上に配置されたカード中央揃えフォームです。サインイン / サインアップ / リセット / 確認画面のデフォルトとして使用されます。
+控えめなグラデーション背景上にカードを中央配置したフォームで、サインイン / サインアップ / リセット / 認証のデフォルトです。
 
 ```tsx
 import { AuthCenteredLayout } from '@omnitron-dev/prism/layouts';
@@ -283,17 +314,17 @@ function SignInPage() {
 ```
 
 | プロパティ | 型 | デフォルト |
-| ---------- | -- | ---------- |
+| ---- | ---- | ------- |
 | `children` | `ReactNode` | — |
 | `logo` | `ReactNode` | — |
 | `maxWidth` | `number \| string` | `420` |
 | `sx` | `SxProps<Theme>` | — |
 
-コンパニオン: `AuthCenteredContent` — 独自の中央揃えシェルを構成するためのスタンドアロンのカードラッパー（`children`、`maxWidth = 420`、`sx`）です。
+コンパニオンコンポーネント：`AuthCenteredContent` — 独自の中央配置シェルを構成するためのスタンドアロンカードラッパー（`children`、`maxWidth = 420`、`sx`）です。
 
 ### `<AuthSplitLayout>` {#authsplitlayout}
 
-分割画面レイアウトです。左側にブランドイラストペイン（`md` 未満では非表示）、右側にフォームを配置します。ヘッダーにヘルプリンクが組み込まれています。
+左側にブランドイラストペイン（`md` 未満では非表示）、右側にフォームを配置した画面分割レイアウトです。ヘッダーに組み込みのヘルプリンクが含まれます。
 
 ```tsx
 import { AuthSplitLayout } from '@omnitron-dev/prism/layouts';
@@ -313,7 +344,7 @@ function SignInPage() {
 ```
 
 | プロパティ | 型 | デフォルト |
-| ---------- | -- | ---------- |
+| ---- | ---- | ------- |
 | `children` | `ReactNode` | — |
 | `logo` | `ReactNode` | — |
 | `title` | `string` | `'Welcome'` |
@@ -327,11 +358,11 @@ function SignInPage() {
 | `illustrationSx` | `SxProps<Theme>` | — |
 | `sx` | `SxProps<Theme>` | — |
 
-イラストペインは `md` ブレークポイント未満では非表示になり、フォームが全幅で表示されます。コンパニオンの `AuthSplitIllustration`（`title` / `subtitle` / `illustration` / `sx`）および `AuthSplitContent`（`children` / `maxWidth` / `sx`）を使用すると、カスタムの分割レイアウトを組み立てることができます。
+`md` ブレークポイント未満ではイラストペインが非表示になり、フォームが全幅で表示されます。コンパニオンコンポーネントの `AuthSplitIllustration`（`title` / `subtitle` / `illustration` / `sx`）と `AuthSplitContent`（`children` / `maxWidth` / `sx`）を使用すると、カスタムの分割レイアウトを組み立てることができます。
 
 ### `<AuthSimpleLayout>` {#authsimplelayout}
 
-ヘルプリンク付きのヘッダーのみを備えた最小限のシェルです。エラーページ（404 / 500）、メンテナンスページ、またはコンパクトな認証フォーム向けです。
+ヘルプリンク付きヘッダーのみを備えた最小限のシェルで、エラーページ（404 / 500）、メンテナンスページ、またはコンパクトな認証フォーム向けです。
 
 ```tsx
 import { AuthSimpleLayout } from '@omnitron-dev/prism/layouts';
@@ -346,7 +377,7 @@ function NotFoundPage() {
 ```
 
 | プロパティ | 型 | デフォルト |
-| ---------- | -- | ---------- |
+| ---- | ---- | ------- |
 | `children` | `ReactNode` | — |
 | `logo` | `ReactNode` | — |
 | `showHelp` | `boolean` | `true` |
@@ -357,11 +388,11 @@ function NotFoundPage() {
 | `maxWidth` | `Breakpoint \| false` | `'lg'` |
 | `sx` | `SxProps<Theme>` | — |
 
-`compact` を指定するとコンテンツが `448px` のカラム内に中央揃えで配置され、それ以外の場合は `<Container maxWidth={maxWidth}>` 全体に表示されます。コンパニオン: コンパクトラッパー単体用の `SimpleCompactContent`（`children` / `sx`）です。
+`compact` を指定するとコンテンツは `448px` 幅のカラムに中央配置され、指定しない場合は `<Container maxWidth={maxWidth}>` いっぱいに広がります。コンパニオンコンポーネント：コンパクトラッパー単体用の `SimpleCompactContent`（`children` / `sx`）。
 
 ## `<LayoutProvider>` {#layoutprovider}
 
-`DashboardLayout` は内部で `LayoutProvider` をマウントします。プリミティブからカスタムのダッシュボード風シェルを構築し、レイアウト設定とナビゲーション状態へアクセスする必要がある場合のみ直接使用してください。
+`DashboardLayout` は内部で `LayoutProvider` をマウントします。プリミティブからカスタムのダッシュボード風シェルを構築し、レイアウト設定やナビゲーション状態へアクセスする必要がある場合にのみ直接使用してください。
 
 ```tsx
 import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
@@ -372,22 +403,22 @@ import { LayoutProvider, useLayoutContext } from '@omnitron-dev/prism/layouts';
 ```
 
 | プロパティ | 型 | デフォルト |
-| ---------- | -- | ---------- |
+| ---- | ---- | ------- |
 | `children` | `ReactNode` | — |
 | `initialConfig` | `Partial<LayoutConfig>` | — |
 | `persistKey` | `string` | — |
 
-`LayoutConfig` は以下を保持します: `navigationMenuType`（`'sidenav' \| 'topnav' \| 'combo'`）、`sidenavVariant`（`'default' \| 'mini' \| 'stacked'`）、`sidenavCollapsed`、`topnavVariant`、`navColor`（`'default' \| 'vibrant' \| 'integrate'`）、`drawerOpen`、`drawerWidth`、`compactLayout`。
+`LayoutConfig` には `navigationMenuType`（`'sidenav' \| 'topnav' \| 'combo'`）、`sidenavVariant`（`'default' \| 'mini' \| 'stacked'`）、`sidenavCollapsed`、`topnavVariant`、`navColor`（`'default' \| 'vibrant' \| 'integrate'`）、`drawerOpen`、`drawerWidth`、および `compactLayout` が保持されます。
 
 ### フック {#hooks}
 
 | フック | 戻り値 |
-| ------ | ------ |
-| `useLayoutContext()` | 完全なコンテキスト: `config`、`isMobile`、`setConfig`、`toggleDrawer`、`toggleSidenavCollapse`、`setNavigationMenuType`、`setSidenavVariant`、`setNavColor`、`openItems` / `toggleItem` / `isItemOpen`、`isNavItemActive`、`isNestedItemActive`。`LayoutProvider` の外部で呼び出すとエラーをスローします。 |
+| ---- | ------- |
+| `useLayoutContext()` | コンテキスト全体：`config`、`isMobile`、`setConfig`、`toggleDrawer`、`toggleSidenavCollapse`、`setNavigationMenuType`、`setSidenavVariant`、`setNavColor`、`openItems` / `toggleItem` / `isItemOpen` / `setOpenItems`、`isNavItemActive`、`isNestedItemActive`。`LayoutProvider` の外部で呼び出すとエラーをスローします。 |
 | `useLayoutConfig()` | 現在の `LayoutConfig` のみ。 |
-| `useSidenavVisible()` | `'sidenav'` / `'combo'` の場合に `true`。 |
-| `useTopnavVisible()` | `'topnav'` / `'combo'` の場合に `true`。 |
-| `useNavActive(pathname)` | 指定されたパス名に対する `{ isItemActive, isNestedActive }`（ルーターから `useLocation().pathname` を渡します）。 |
+| `useSidenavVisible()` | `'sidenav'` / `'combo'` の場合は `true`。 |
+| `useTopnavVisible()` | `'topnav'` / `'combo'` の場合は `true`。 |
+| `useNavActive(pathname)` | 指定されたパス名に対する `{ isItemActive, isNestedActive }`（ルーターの `useLocation().pathname` を渡します）。 |
 
 ```tsx
 import { useLayoutContext } from '@omnitron-dev/prism/layouts';
@@ -406,7 +437,7 @@ function CollapseToggle() {
 
 <PrismExample example="doc-layout" hydrate="visible" locale="ja" />
 
-組み込みのシェルがいずれも要件に合わない場合は、コアプリミティブから独自のシェルを構成します。`<CoreLayout>` は存在せず、`LayoutSection` がルートコンテナ、`HeaderSection` がスロット付きヘッダー、`MainSection` がパディング付きの `<main>` となります。
+既存のシェルがいずれも適さない場合は、コアプリミティブから独自のシェルを構成できます。`<CoreLayout>` は存在せず、`LayoutSection` がルートコンテナ、`HeaderSection` がスロットベースのヘッダー、`MainSection` がパディング付きの `<main>` となります。
 
 ```tsx
 import {
@@ -437,37 +468,37 @@ function CustomShell() {
 
 ### `LayoutSection` {#layoutsection}
 
-| プロパティ | 型 | 備考 |
-| ---------- | -- | ---- |
+| Prop | 型 | 備考 |
+| ---- | ---- | ----- |
 | `headerSection` | `ReactNode` | 上部にレンダリングされます |
-| `sidebarSection` | `ReactNode` | 指定された場合、flex のサイドバー + メイン行をレンダリングします |
+| `sidebarSection` | `ReactNode` | 指定されている場合、flex のサイドバー + メイン行をレンダリングします |
 | `footerSection` | `ReactNode` | メインカラムの下部にレンダリングされます |
 | `children` | `ReactNode` | メインコンテンツ |
-| `cssVars` | `Record<string, string \| number>` | レイアウトの CSS 変数を上書きします |
+| `cssVars` | `Record<string, string \| number>` | レイアウトの CSS 変数をオーバーライドします |
 | `sx` | `SxProps<Theme>` | — |
 
 `MainSection` は `children` と `sx` のみを受け取ります（パディング付きの `<main>` flex カラム）。
 
 ### `HeaderSection` {#headersection}
 
-スクロール時のぼかし・エレベーション効果を備えた、スティッキーなスロットベースの `AppBar` です。ダッシュボードレイアウトおよび分割・シンプル認証レイアウトで内部的に使用されており、単体でも利用できます。
+スクロール時のブラー／エレベーション効果を備えた、スティッキーなスロットベースの `AppBar` です。ダッシュボードレイアウトおよびスプリット／シンプル認証レイアウトの内部で使用されており、単体でも使用できます。
 
-| プロパティ | 型 | デフォルト | 備考 |
-| ---------- | -- | ---------- | ---- |
+| Prop | 型 | デフォルト | 備考 |
+| ---- | ---- | ------- | ----- |
 | `slots` | `HeaderSlots` | — | `topArea` / `leftArea` / `centerArea` / `rightArea` / `bottomArea` |
-| `slotProps` | スロットごとの `SxProps` + `container` | — | 各スロットをスタイル設定します |
+| `slotProps` | スロットごとの `SxProps` + `container` + `toolbar` | — | 各スロット、コンテナ、またはツールバーのスタイルを指定します |
 | `disableSticky` | `boolean` | `false` | `position="static"` を使用します |
-| `disableOffset` | `boolean` | `false` | スクロールぼかし背景レイヤーを無効化します |
-| `disableElevation` | `boolean` | `false` | スクロールシャドウを無効化します |
+| `disableOffset` | `boolean` | `false` | スクロールブラーの背景レイヤーを無効にします |
+| `disableElevation` | `boolean` | `false` | スクロールのシャドウを無効にします |
 | `containerized` | `boolean` | `false` | ツールバーを最大幅の `Container` でラップします |
 | `maxWidth` | `Breakpoint \| false` | `'lg'` | `containerized` 有効時のコンテナ幅 |
 | `sx` | `SxProps<Theme>` | — | — |
 
-コンパニオンの `HeaderToolbar`（`children` / `sx`）は、`AppBar` ラッパーなしの素のツールバーです。
+対になる `HeaderToolbar`（`children` / `sx`）は、`AppBar` ラッパーなしの素のツールバーです。
 
 ### `UserMenu` {#usermenu}
 
-ヘッダーの `rightArea` 向けに設計された、アバタートリガー型のアカウントドロップダウンです。
+ヘッダーの `rightArea` 向けに設計された、アバタートリガーのアカウントドロップダウンです。
 
 ```tsx
 import { UserMenu } from '@omnitron-dev/prism/layouts';
@@ -482,33 +513,41 @@ import { UserMenu } from '@omnitron-dev/prism/layouts';
 />
 ```
 
-| プロパティ | 型 | デフォルト |
-| ---------- | -- | ---------- |
+| Prop | 型 | デフォルト |
+| ---- | ---- | ------- |
 | `user` | `UserMenuUser` (`{ name; email?; avatarUrl?; role? }`) | —（必須） |
 | `menuItems` | `UserMenuItem[]` | — |
 | `header` / `footer` | `ReactNode` | — |
 | `avatarSize` | `'small' \| 'medium' \| 'large'` | `'medium'` |
-| `showEmail` | `boolean` | — |
-| `showRole` | `boolean` | — |
+| `showEmail` | `boolean` | `true` |
+| `showRole` | `boolean` | `false` |
 | `sx` / `popoverSx` | `SxProps<Theme>` | — |
 | `onOpen` / `onClose` | `() => void` | — |
 
-各 `UserMenuItem` は `{ key, label, icon?, onClick?, destructive?, disabled?, dividerAfter? }` の形式です。
+各 `UserMenuItem` は `{ key, label, icon?, onClick?, destructive?, disabled?, dividerAfter? }` です。
 
-## 1つのアプリ内でのレイアウトの併用 {#mixing-layouts-in-one-app}
+## 1 つのアプリでのレイアウトの混在 {#mixing-layouts-in-one-app}
 
-レイアウトは単なるルート要素のラッパーであり、残りは react-router 7 が処理します:
+レイアウトは単なるルート要素のラッパーであり、残りは react-router 7 が処理します。`@omnitron-dev/prism/auth`（または `@omnitron-dev/prism/blocks`）の `AuthGuard` と `GuestGuard` を使用する場合は、ご自身の `useAuth` フックを渡してください。代わりに `@omnitron-dev/netron-react/auth` からコンテキスト連携済みのガードをインポートする場合は、`useAuth` は `<AuthProvider>` から自動的に読み取られます。
 
 ```tsx
 <Routes>
   {/* Auth flow */}
-  <Route element={<GuestGuard><AuthCenteredLayout logo={<Logo />}><Outlet /></AuthCenteredLayout></GuestGuard>}>
+  <Route
+    element={
+      <GuestGuard useAuth={useAuth}>
+        <AuthCenteredLayout logo={<Logo />}>
+          <Outlet />
+        </AuthCenteredLayout>
+      </GuestGuard>
+    }
+  >
     <Route path="/sign-in" element={<SignInForm />} />
     <Route path="/sign-up" element={<SignUpForm />} />
   </Route>
 
   {/* Authenticated app */}
-  <Route element={<AuthGuard><ConsoleShell /></AuthGuard>}>
+  <Route element={<AuthGuard useAuth={useAuth}><ConsoleShell /></AuthGuard>}>
     <Route path="/dashboard" element={<DashboardPage />} />
     <Route path="/apps" element={<AppsPage />} />
   </Route>
@@ -518,10 +557,10 @@ import { UserMenu } from '@omnitron-dev/prism/layouts';
 </Routes>
 ```
 
-（`ConsoleShell` はこのページの冒頭で示した `DashboardLayout` ラッパーであり、一致した子ルートに対して `<Outlet />` をレンダリングします。）
+（`ConsoleShell` はこのページの上部に示した `DashboardLayout` ラッパーであり、一致した子ルートに対して `<Outlet />` をレンダリングします。）
 
 ## 関連項目 {#see-also}
 
-- [ブロック](./blocks.md) — レイアウト内に配置されることが多い複合コンポーネント
+- [ブロック](./blocks.md) — レイアウトの内部に配置されることが多い複合コンポーネント
 - [コンポーネントカタログ](./components.md) — カスタムレイアウトで使用されるコンポーネント
-- [テーマ](./theme.md) — 密度・スペーシングトークン
+- [テーマ](./theme.md) — 密度／スペーシングトークン

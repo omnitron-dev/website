@@ -6,12 +6,14 @@ title: "Eventos da Aplicação"
 description: "O barramento de eventos do framework — o que é disparado, no que se inscrever e o que ignorar."
 locale: "pt-br"
 canonicalId: "titan/application/events"
-canonicalSha256: "eef849f0b9763539"
+canonicalSha256: "d561ccfb09d44367"
 ---
 
 # Eventos da Aplicação {#application-events}
 
-O kernel emite um conjunto tipado de eventos por meio do barramento de eventos de `Application`. Inscreva-se quando precisar observar o comportamento do framework ou instrumentar o runtime.
+O kernel emite um conjunto tipado de eventos por meio do barramento de eventos
+de `Application`. Inscreva-se quando precisar observar o comportamento do framework
+ou instrumentar o runtime.
 
 ## API {#api}
 
@@ -21,37 +23,40 @@ import { ApplicationEvent } from '@omnitron-dev/titan';
 app.on(ApplicationEvent.Started, (data) => { /* … */ });
 app.off(ApplicationEvent.Started, handler);
 app.once(ApplicationEvent.Started, (data) => { /* … */ });
-app.emit('user.created', { id, email });   // user events too
+app.emit(ApplicationEvent.Custom, { type: 'user.created', id, email });
 ```
 
-`on` aceita um valor tipado do enum `ApplicationEvent` (ou uma string para eventos personalizados). Os handlers recebem `(data, meta?)`, em que `meta` carrega os metadados do evento. Valores de retorno dos handlers são ignorados.
+`on`, `once` e `off` são tipados para valores do enum `ApplicationEvent` (enquanto
+`emit` e `emitAsync` aceitam `ApplicationEvent | string`). Os handlers recebem
+`(data, meta?)`, em que `meta` carrega metadados do evento. Os valores de retorno
+dos handlers são ignorados.
 
 ## Eventos emitidos pelo framework {#framework-emitted-events}
 
-| Enum                              | Valor em string          | Payload (conforme emitido pelo kernel)           |
-| --------------------------------- | ------------------------ | ------------------------------------------------ |
-| `ApplicationEvent.Starting`       | `'starting'`             | _(nenhum)_                                       |
-| `ApplicationEvent.Started`        | `'started'`              | _(nenhum)_                                       |
-| `ApplicationEvent.Stopping`       | `'stopping'`             | _(nenhum)_                                       |
-| `ApplicationEvent.Stopped`        | `'stopped'`              | _(nenhum)_                                       |
-| `ApplicationEvent.Error`          | `'error'`                | o `Error` bruto (ou `{ error }` vindo do barramento) |
-| `ApplicationEvent.ModuleRegistered` | `'module:registered'`  | `{ module }`                                     |
-| `ApplicationEvent.ModuleStarted`  | `'module:started'`       | `{ module }`                                     |
-| `ApplicationEvent.ModuleStopped`  | `'module:stopped'`       | `{ module }`                                     |
-| `ApplicationEvent.ConfigChanged`  | `'config:changed'`       | `{ config }` (reconfiguração completa) ou `{ key, value }` (`setConfig`) |
-| `ApplicationEvent.HealthCheck`    | `'health:check'`         | _(reservado; não é emitido pelo próprio kernel)_ |
-| `ApplicationEvent.Signal`         | `'signal'`               | `{ signal }`                                     |
-| `ApplicationEvent.UncaughtException` | `'uncaughtException'` | `{ error }` (ou `{ error, recovered: true }`)    |
-| `ApplicationEvent.UnhandledRejection` | `'unhandledRejection'` | `{ reason, promise }`                          |
-| `ApplicationEvent.StateSave`      | `'state:save'`           | _(nenhum)_                                       |
-| `ApplicationEvent.ShutdownStart`  | `'shutdown:start'`       | `{ reason, details }`                            |
-| `ApplicationEvent.ShutdownComplete` | `'shutdown:complete'`  | `{ reason, success }`                            |
-| `ApplicationEvent.ShutdownError`  | `'shutdown:error'`       | `{ reason, error }`                              |
-| `ApplicationEvent.ShutdownTaskComplete` | `'shutdown:task:complete'` | `{ task }`                               |
-| `ApplicationEvent.ShutdownTaskError` | `'shutdown:task:error'` | `{ task, error }`                               |
-| `ApplicationEvent.LifecyclePhaseEvent` | `'lifecycle:phase'`   | `LifecyclePhaseEvent` (`{ phase, kind, taskName?, error?, … }`) |
-| `ApplicationEvent.ProcessExit`    | `'process:exit'`         | `{ code }`                                       |
-| `ApplicationEvent.Custom`         | `'custom'`               | depende do emissor                               |
+| Enum                                    | Valor em string          | Payload (conforme emitido pelo kernel)                               |
+| --------------------------------------- | ------------------------ | -------------------------------------------------------------------- |
+| `ApplicationEvent.Starting`             | `'starting'`             | _(nenhum)_                                                           |
+| `ApplicationEvent.Started`              | `'started'`              | _(nenhum)_                                                           |
+| `ApplicationEvent.Stopping`             | `'stopping'`             | _(nenhum)_                                                           |
+| `ApplicationEvent.Stopped`              | `'stopped'`              | _(nenhum)_                                                           |
+| `ApplicationEvent.Error`                | `'error'`                | o `Error` bruto (ou `{ error }` vindo do barramento)                 |
+| `ApplicationEvent.ModuleRegistered`     | `'module:registered'`    | `{ module }`                                                         |
+| `ApplicationEvent.ModuleStarted`        | `'module:started'`       | `{ module }`                                                         |
+| `ApplicationEvent.ModuleStopped`        | `'module:stopped'`       | `{ module }`                                                         |
+| `ApplicationEvent.ConfigChanged`        | `'config:changed'`       | `{ config }` (reconfiguração completa) ou `{ key, value }` (`setConfig`) |
+| `ApplicationEvent.HealthCheck`          | `'health:check'`         | _(reservado; não é emitido pelo próprio kernel)_                     |
+| `ApplicationEvent.Signal`               | `'signal'`               | `{ signal }`                                                         |
+| `ApplicationEvent.UncaughtException`    | `'uncaughtException'`    | `{ error }` (ou `{ error, recovered: true }`)                       |
+| `ApplicationEvent.UnhandledRejection`   | `'unhandledRejection'`   | `{ reason, promise }`                                                |
+| `ApplicationEvent.StateSave`            | `'state:save'`           | _(nenhum)_                                                           |
+| `ApplicationEvent.ShutdownStart`        | `'shutdown:start'`       | `{ reason, details }`                                                |
+| `ApplicationEvent.ShutdownComplete`     | `'shutdown:complete'`    | `{ reason, success }`                                                |
+| `ApplicationEvent.ShutdownError`        | `'shutdown:error'`       | `{ reason, error }`                                                  |
+| `ApplicationEvent.ShutdownTaskComplete` | `'shutdown:task:complete'` | `{ task }`                                                         |
+| `ApplicationEvent.ShutdownTaskError`    | `'shutdown:task:error'`  | `{ task, error }`                                                    |
+| `ApplicationEvent.LifecyclePhaseEvent`  | `'lifecycle:phase'`      | `LifecyclePhaseEvent` (`{ phase, kind, taskName?, error?, … }`)      |
+| `ApplicationEvent.ProcessExit`          | `'process:exit'`         | `{ code }`                                                           |
+| `ApplicationEvent.Custom`               | `'custom'`               | depende do emissor                                                   |
 
 O enum completo é exportado como `ApplicationEvent` a partir de
 `@omnitron-dev/titan/application` ou pelo barrel raiz.
@@ -60,28 +65,37 @@ O enum completo é exportado como `ApplicationEvent` a partir de
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 
-O tipo de dados corresponde ao que o kernel realmente emite para esse evento;
+O tipo de dados é o que o kernel realmente emite para esse evento;
 o formato exato dos campos pode mudar entre versões minor, portanto handlers
 que leem campos aninhados devem ser defensivos (use optional chaining).
 
 ## Eventos personalizados {#custom-events}
 
-Os módulos podem emitir e se inscrever em seus próprios eventos. O nome do evento
-é uma string livre; o payload é tipado pelo emissor.
+Módulos podem emitir payloads personalizados em `ApplicationEvent.Custom` (ou converter
+um nome de evento em string personalizado para `ApplicationEvent` ao se inscrever, já que
+`on` / `once` / `off` restringem o tipo de parâmetro para `ApplicationEvent`, enquanto
+`emit` / `emitAsync` aceitam `ApplicationEvent | string`):
 
 ```typescript
-app.emit('user.created', { id, email });
+app.emit(ApplicationEvent.Custom, { type: 'user.created', id, email });
+app.on(ApplicationEvent.Custom, (data) => { /* … */ });
 
-app.on('user.created', (data) => { /* … */ });
+// Or with a custom string channel (requires cast on `on` in strict TS):
+app.emit('user.created', { id, email });
+app.on('user.created' as ApplicationEvent, (data) => { /* … */ });
 ```
 
-Use com moderação. Para eventos de domínio entre serviços, dê preferência ao
-módulo [`titan-events`](../modules/events) — ele oferece validação de
-schema, entrega agendada e composição estruturada de handlers.
+Use com moderação. Para eventos de domínio entre serviços, prefira o módulo
+[`titan-events`](../modules/events) — ele oferece validação de schema,
+entrega agendada e composição estruturada de handlers.
 O barramento de eventos da aplicação destina-se à sinalização *em nível de framework* e
 a notificações leves pontuais, não a fluxos de trabalho de negócio.
 
@@ -90,11 +104,11 @@ a notificações leves pontuais, não a fluxos de trabalho de negócio.
 ### Tempo de inicialização {#boot-timing}
 
 `Started` não carrega payload — leia `app.uptime` (ms desde o início) no
-momento em que ele for disparado:
+momento em que ele é disparado:
 
 ```typescript
 app.on(ApplicationEvent.Started, () => {
-  metrics.histogram('app.boot.ms').observe(app.uptime);
+  metrics.recordTyped('histogram', 'app_boot_ms', { app: 'my-api' }, app.uptime);
 });
 ```
 
@@ -110,7 +124,7 @@ app.on(ApplicationEvent.Error, (data) => {
 });
 ```
 
-### Auditoria de alterações de configuração {#config-change-audit}
+### Auditoria de alteração de configuração {#config-change-audit}
 
 ```typescript
 app.on(ApplicationEvent.ConfigChanged, (data) => {
@@ -123,7 +137,11 @@ app.on(ApplicationEvent.ConfigChanged, (data) => {
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 
@@ -133,21 +151,20 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
   (a mesma dos próprios hooks).
 - Eventos emitidos de dentro de um handler são enfileirados; eles são executados após
   o retorno do handler atual.
-- A chamada `emit` **não** espera a conclusão dos handlers. Se você precisar de
-  coordenação síncrona, utilize os hooks de ciclo de vida.
+- Chamadas a `emit` disparam o evento sem esperar pelos handlers — o método **não** espera pela conclusão deles. Caso precise de coordenação síncrona, utilize os hooks de ciclo de vida.
 
 ## Antipadrões {#anti-patterns}
 
 - **Alterar o estado da aplicação a partir de handlers.** Handlers são
-  observadores. Se você perceber que está iniciando ou parando providers
-  dentro de um handler, provavelmente está procurando um hook de ciclo de vida.
-- **Trabalho assíncrono de longa duração em handlers.** Os handlers não têm
-  sua execução aguardada. Um handler `async` que execute trabalho pesado será rodado, mas
-  o barramento de eventos não atrasará os eventos subsequentes por causa dele. Para tarefas
-  demoradas, use um job agendado e dispare-o a partir do handler.
-- **Tratar eventos de usuário como um transporte.** O barramento de eventos
-  da aplicação roda em processo e não oferece garantias de entrega. Para
+  observadores. Se você se pegar iniciando ou parando provedores
+  a partir de um handler, provavelmente está procurando um hook de ciclo de vida.
+- **Trabalho assíncrono de longa duração em handlers.** Handlers não são
+  aguardados. Um handler `async` que realiza trabalho pesado será executado, mas
+  o barramento de eventos não atrasará os eventos subsequentes por causa dele. Para trabalhos
+  longos, use um job agendado e dispare-o a partir do handler.
+- **Tratar eventos de usuário como um meio de transporte.** O barramento de eventos da
+  aplicação é em processo e não tem garantias de entrega. Para
   eventos entre processos, use `titan-events` sobre redis ou o
   módulo de notificações.
 
-[Definindo módulos](../modules-system/defining-modules.md) explica onde registrar os providers que emitem e tratam eventos.
+[Definindo módulos](../modules-system/defining-modules.md) explica onde registrar os provedores que emitem e tratam eventos.

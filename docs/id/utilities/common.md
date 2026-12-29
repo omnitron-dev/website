@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "id/utilities/common"
 slug: "/id/docs/utilities/common"
 title: "Utilitas Umum"
-description: "Predikat tipe, helper promise, perkakas objek, struktur data."
+description: "Predikat tipe, pembantu promise, perkakas objek, struktur data."
 locale: "id"
 canonicalId: "utilities/common"
-canonicalSha256: "87e6209ea3dddf6a"
+canonicalSha256: "a36640d98587398b"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -15,7 +15,10 @@ canonicalSha256: "87e6209ea3dddf6a"
 pnpm add @omnitron-dev/common
 ```
 
-Pustaka utilitas TypeScript yang terfokus. Predikat tipe dengan penyempitan tipe (*narrowing*) yang tepat, helper siklus hidup promise, pemformatan error dengan batas ukuran, perkakas objek yang ergonomis, serta struktur data kecil berperforma tinggi. Berjalan di Node.js, Bun, dan Deno.
+Pustaka utilitas TypeScript yang terfokus. Menyediakan predikat tipe saat runtime,
+pembantu siklus hidup promise, pemformatan error terbatas, perkakas objek yang
+ergonomis, dan struktur data kecil berperforma tinggi. Bekerja di Node.js,
+Bun, dan Deno.
 
 Diverifikasi terhadap `packages/common/src/`.
 
@@ -23,20 +26,22 @@ Diverifikasi terhadap `packages/common/src/`.
 
 | Modul | Permukaan API |
 | ------ | ------- |
-| `predicates` | 50+ predikat tipe (`isString`, `isPlainObject`, `isPromise`, …) + flag platform |
-| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`) — pemformatan error dengan batas ukuran dan penyamaran kredensial termasuk cause `AggregateError` |
+| `predicates` | 50+ predikat tipe saat runtime (`isString`, `isPlainObject`, `isPromise`, …) + flag platform |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`: `maxDepth = 5`, `maxErrors = 10`) — pemformatan error terbatas termasuk cause `AggregateError` (untuk penyensoran kredensial, gunakan `@omnitron-dev/titan/diagnostics`) |
 | `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
-| `omit` | Penghapusan properti secara mendalam / berbasis path / berbasis predikat |
-| `entries` | `entries` / `keys` / `values` yang memiliki tipe |
+| `omit` | Penghapusan properti mendalam / berbasis path / berbasis predikat |
+| `entries` | `entries` / `keys` / `values` bertipe |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
 | `list-buffer` | Antrean FIFO tak terbatas O(1) |
 | `timed-map` | TTL Map (entri kedaluwarsa otomatis) |
-| `p-limit` | Pembatas konkurensi promise |
+| `p-limit` | Pembatas konkurensi promise (`pLimit`, `limitFunction`) |
 | `decimal` | Aritmetika desimal tanpa kehilangan presisi |
 
 ## Predikat tipe {#type-predicates}
 
-50+ predikat dengan tipe kembalian `is X` yang tepat untuk melakukan penyempitan tipe:
+50+ pembantu predikat runtime yang mengembalikan `boolean` (catatan: hanya `isBigInt`,
+`isAsyncGenerator`, dan `Array.isArray` yang mendeklarasikan penyempitan type-guard
+`is X` di TypeScript pada `v0.4.43`; predikat lainnya mengembalikan `boolean` biasa):
 
 ```typescript
 import {
@@ -45,15 +50,15 @@ import {
   isBuffer, isNull, isUndefined, isNil, isClass, isAsyncFunction,
 } from '@omnitron-dev/common';
 
-function process(value: unknown) {
-  if (isString(value))     return value.toUpperCase();   // ← narrowed to string
-  if (isPlainObject(value)) return Object.keys(value);   // ← narrowed to object
-  if (isPromise(value))    return value.then(handle);    // ← narrowed to Promise
-  return value;
+function classify(value: unknown): string {
+  if (isString(value))      return `string: ${(value as string).toUpperCase()}`;
+  if (isPlainObject(value)) return `keys: ${Object.keys(value as Record<string, unknown>).join(',')}`;
+  if (isPromise(value))     return 'promise';
+  return 'other';
 }
 ```
 
-Ditambah flag platform (diatur sekali saat impor):
+Ditambah flag platform (ditetapkan sekali saat impor):
 
 ```typescript
 import { isWindows, linux, darwin, isNodejs } from '@omnitron-dev/common';
@@ -63,7 +68,7 @@ if (darwin && isNodejs) {
 }
 ```
 
-## Helper promise {#promise-helpers}
+## Pembantu promise {#promise-helpers}
 
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
@@ -73,7 +78,7 @@ const result = await delay(500, 'hello');           // sleep 500ms then resolve 
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
 
-### `defer()` — promise yang dikontrol secara eksternal {#defer--externally-controlled-promise}
+### `defer()` — promise yang dikontrol dari luar {#defer--externally-controlled-promise}
 
 ```typescript
 import { defer } from '@omnitron-dev/common';
@@ -98,9 +103,9 @@ const result = await timeout(
 );
 ```
 
-Membungkus sebuah promise; melakukan reject dengan `Error('Timeout of 5000ms exceeded')`
+Membungkus sebuah promise; menolak dengan `Error('Timeout of 5000ms exceeded')`
 jika tidak selesai tepat waktu. Opsinya adalah `{ unref?, signal? }` —
-`signal` memungkinkan kode eksternal membatalkan lebih awal (melakukan reject dengan
+`signal` memungkinkan kode eksternal membatalkan lebih awal (menolak dengan
 `Error('Timeout aborted')`).
 
 ### `retry(callback, opts | max)` {#retrycallback-opts--max}
@@ -126,9 +131,9 @@ await retry(() => doThing(), 3);
 ```
 
 Backoff eksponensial (`backoffBase * backoffExponent^(attempt-1)`),
-`timeout` opsional per percobaan, dan `match` untuk membatasi error
-mana yang memicu percobaan ulang (string, RegExp, atau kelas error). Berikan
-angka saja untuk mengatur `max` dengan nilai bawaan untuk sisanya.
+`timeout` opsional per percobaan, dan `match` untuk membatasi error mana
+yang memicu percobaan ulang (string, RegExp, atau kelas error). Berikan
+angka langsung untuk mengatur `max` dengan nilai bawaan untuk sisanya.
 
 ### `props(obj)` {#propsobj}
 
@@ -141,7 +146,7 @@ const result = await props({
 // { user: User, posts: Post[], friends: User[] } — all awaited
 ```
 
-`Promise.all` untuk objek — mempertahankan kunci.
+`Promise.all` untuk objek — mempertahankan key.
 
 ### `runExclusive(resource, operation)` {#runexclusive}
 
@@ -154,11 +159,11 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-Pemanggilan yang berbagi objek yang sama dijalankan sesuai urutan kedatangan; objek yang berbeda tetap
-independen. Operasi berikutnya tetap berjalan meskipun operasi sebelumnya melakukan reject. Ini
-mengoordinasikan instance pustaka yang bersifat mutable di dalam satu runtime JavaScript, seperti yang digunakan oleh
-Lumen dan Prism untuk engine Mermaid bersama. Jangan melakukan `await` pada pemanggilan eksklusif lain
-untuk objek yang sama dari dalam operasinya: antrean ini tidak bersifat reentrant. Fungsi ini
+Pemanggilan yang berbagi objek yang sama berjalan sesuai urutan kedatangan; objek yang berbeda tetap
+independen. Operasi berikutnya tetap berjalan meskipun pendahulunya menolak. Ini
+mengoordinasikan instans pustaka yang dapat berubah di dalam satu runtime JavaScript, seperti yang digunakan oleh
+Lumen dan Prism untuk engine Mermaid bersama. Jangan melakukan await pada pemanggilan eksklusif lain
+untuk objek yang sama dari dalam operasinya: antrean ini tidak bersifat reentrant. Ini
 tidak menyediakan penguncian antar-proses maupun rollback transaksi.
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
@@ -169,8 +174,14 @@ Menjembatani callback bergaya Node ↔ promise.
 import { promisify } from '@omnitron-dev/common';
 import { exec } from 'node:child_process';
 
+// Unlike Node's util.promisify, common's promisify ignores `util.promisify.custom`:
+// by default it resolves to the first callback result (`stdout` string).
 const execAsync = promisify(exec);
-const { stdout } = await execAsync('git log');
+const stdout = await execAsync('git log');
+
+// Pass `{ multiArgs: true }` to receive `[stdout, stderr]`:
+const execAll = promisify(exec, { multiArgs: true });
+const [out, err] = await execAll('git log');
 ```
 
 ## Perkakas objek {#object-tools}
@@ -184,11 +195,12 @@ omit(user, ['password', 'salt']);                       // remove specific keys
 omit(payload, (key, value) => value == null);           // predicate (key, value, object)
 omit(state, /^_/);                                       // regex on key
 omit(deep, 'user.credentials', { path: true });         // dotted path (requires { path: true })
+omit(deep, ['secret'], { deep: true });                 // recursive omission across nested objects
 ```
 
 Predikat menerima `(key, value, object)`. Penghapusan path bertitik
-memerlukan flag argumen ketiga `{ path: true }`; tanpanya, sebuah string
-diperlakukan sebagai nama kunci persis.
+memerlukan flag argumen ketiga `{ path: true }`; tanpanya, string
+diperlakukan sebagai nama key persis.
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -201,8 +213,8 @@ keys(obj, { followProto: true });                   // walk the prototype chain
 ```
 
 Opsinya adalah `{ enumOnly = true, followProto = false, all = false }`.
-Ini beroperasi pada objek biasa (kunci string milik sendiri/prototipe) — fungsi ini **tidak**
-mengiterasi entri `Map`/`Set`.
+Fungsi-fungsi ini beroperasi pada objek biasa (string key milik sendiri/prototipe) — mereka
+**tidak** mengiterasi entri `Map`/`Set`.
 
 ## Struktur data {#data-structures}
 
@@ -219,8 +231,8 @@ buffer.clear();                       // empty it
 ```
 
 Didukung oleh singly-linked list — tanpa realokasi array. Ini adalah
-antrean **tak terbatas**: tidak ada argumen kapasitas dan tidak ada penggusuran (*eviction*)
-otomatis; kendalikan ukurannya dengan memanggil `shift()` saat Anda mengonsumsi item.
+antrean **tak terbatas**: tidak ada argumen kapasitas dan tidak ada pengeluaran
+otomatis; kendalikan ukurannya dengan memanggil `shift()` saat Anda mengonsumsi.
 
 ### `TimedMap<K, V>` — map yang kedaluwarsa otomatis {#timedmapk-v--auto-expiring-map}
 
@@ -233,15 +245,18 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-Konstruktornya adalah `new TimedMap(timeoutMs?, callback?)`; saat kedaluwarsa,
-kunci akan dihapus (atau `callback(key)` dijalankan jika disediakan). Setiap entri memiliki
+Konstruktornya adalah `new TimedMap(timeoutMs = 1000, callback?)`; saat kedaluwarsa,
+key dihapus secara bawaan — perhatikan bahwa memberikan `callback(key)` kustom
+**menggantikan** penghapusan bawaan (panggil `map.delete(key)` di dalam callback Anda jika
+Anda tetap menginginkan penghapusan). Juga mengekspos `has`, `delete`, `clear`, `size`,
+`forEach`, `entries`, dan `values`. Setiap entri memiliki
 `setTimeout` sendiri — tidak ada penyapuan GC bersama dan tidak ada `.dispose()`.
-Berikan `(callback, timeout)` per kunci ke `set()` untuk menimpa nilai bawaan.
+Berikan `(callback, timeout)` per key ke `set()` untuk menimpa perilaku bawaan.
 
-### `pLimit(n)` — pembatas konkurensi {#plimitn--concurrency-limiter}
+### `pLimit(n)` / `limitFunction(fn, opts)` — pembatas konkurensi {#plimitn--concurrency-limiter}
 
 ```typescript
-import { pLimit } from '@omnitron-dev/common';
+import { pLimit, limitFunction } from '@omnitron-dev/common';
 
 const limit = pLimit(5);
 const results = await Promise.all(
@@ -249,6 +264,10 @@ const results = await Promise.all(
 );
 // At most 5 fetches in flight at any moment.
 ```
+
+`PLimitFunction` yang dikembalikan juga mengekspos `activeCount`, `pendingCount`,
+`concurrency`, `clearQueue()`, dan `map(items, fn)`. `limitFunction(fn, { concurrency })`
+membungkus satu fungsi asinkron secara langsung.
 
 ### `Decimal` — aritmetika desimal tanpa kehilangan presisi {#decimal--lossless-decimal-arithmetic}
 
@@ -262,37 +281,37 @@ const num   = total.toNumber();                   // number (lossy — use spari
 ```
 
 Buat melalui metode statis `Decimal.from(value, precision?)` /
-`Decimal.zero()` (konstruktornya bersifat private). Metode yang tersedia: `add`,
+`Decimal.zero()` (konstruktornya bersifat private). Metode: `add`,
 `subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` /
 `divideBy(other)`, `abs`, `negate`, perbandingan (`equals`, `gt`,
 `gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)`,
-serta `toString` / `toNumber` / `toBigInt`.
+dan `toString` / `toNumber` / `toBigInt`.
 
-Untuk uang / mata uang. Jangan pernah mempercayai `Number` untuk hal tersebut.
+Untuk uang / mata uang. Jangan pernah percayakan pada `Number` untuk hal tersebut.
 
-#### Helper mandiri {#the-standalone-helpers}
+#### Pembantu mandiri {#the-standalone-helpers}
 
-Modul ini juga mengekspor 33 fungsi input-string / output-string untuk matematika presisi
-tetap. Daftar ini mencakup seluruh permukaan API, dicantumkan lengkap alih-alih hanya contoh, karena
-daftar helper uang yang tidak lengkap justru mengundang Anda menulis fungsi ketiga puluh dua
-secara manual. Setiap fungsi menerima argumen akhir `precision` dengan nilai bawaan
+Modul ini juga mengekspor 33 fungsi string-masuk / string-keluar untuk matematika presisi
+tetap. Semuanya merupakan keseluruhan permukaan API yang dicantumkan alih-alih sekadar contoh, karena
+daftar pembantu uang yang tidak lengkap mengundang penulisan fungsi ke-32 secara
+manual. Masing-masing menerima argumen `precision` di akhir dengan nilai bawaan
 `DEFAULT_PRECISION` (12).
 
 | Aritmetika | |
 | --- | --- |
 | `addDecimals(a, b)` · `subtractDecimals(a, b)` | kedua operan berupa string |
-| `multiplyDecimal(a, multiplier: number)` | skalakan dengan angka biasa |
+| `multiplyDecimal(a, multiplier: number)` | kalikan dengan angka biasa |
 | `multiplyDecimals(a, b: string)` | kalikan dua string desimal |
-| `divideDecimal(a, divisor: number)` | bagi dengan angka biasa; melempar error jika 0 |
+| `divideDecimal(a, divisor: number)` | bagi dengan angka biasa; melempar error pada 0 |
 | `divideDecimals(a, b: string)` | bagi dua string desimal |
-| `sumDecimals(values: string[])` | jumlahkan elemen array |
+| `sumDecimals(values: string[])` | jumlahkan sebuah array |
 | `percentOf(amount, percent)` | `percentOf('100', '2.5')` → `'2.500000000000'` |
 | `absDecimal(v)` · `minDecimal(a, b)` · `maxDecimal(a, b)` · `zero()` | |
 
 **Perhatikan pasangan tunggal/jamak.** `multiplyDecimal` menerima `number`;
-`multiplyDecimals` menerima `string` desimal. Hal yang sama berlaku untuk `divideDecimal` /
-`divideDecimals`. Hanya berbeda satu huruf dengan argumen kedua yang berbeda —
-compiler akan menangkap jika tertukar, sedangkan `any` tidak.
+`multiplyDecimals` menerima `string` desimal. Sama halnya dengan `divideDecimal` /
+`divideDecimals`. Berbeda satu huruf dengan argumen kedua yang berbeda —
+kompiler dapat menangkap tertukarnya tipe, sedangkan `any` tidak.
 
 | Perbandingan | |
 | --- | --- |
@@ -303,10 +322,10 @@ compiler akan menangkap jika tertukar, sedangkan `any` tidak.
 | Pembulatan dan pemformatan | |
 | --- | --- |
 | `roundDecimal(v, decimalPlaces)` · `floorDecimal` · `ceilDecimal` | |
-| `formatDecimal(v)` | normalisasi ke presisi |
+| `formatDecimal(v)` | menormalisasi ke presisi |
 | `parseDecimal(v: string \| number)` | menerima number di batas masukan |
 
-| Satuan kripto | |
+| Unit kripto | |
 | --- | --- |
 | `satoshisToBtc(sat: bigint \| number \| string)` → string | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
@@ -315,23 +334,23 @@ compiler akan menangkap jika tertukar, sedangkan `any` tidak.
 
 | Validasi | |
 | --- | --- |
-| `isValidDecimal(v)` | format saja |
-| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | mengembalikan `{ valid, error? }`; `allowZero` bawaan true, `allowNegative` bawaan false |
+| `isValidDecimal(v)` | hanya format |
+| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | mengembalikan `{ valid, error? }`; `allowZero` bawaan true, `allowNegative` false |
 
-**Hasil diisi nol hingga memenuhi presisi**, tidak dipangkas: `percentOf('100', '2.5')`
-menghasilkan `'2.500000000000'`, bukan `'2.5'`. Bandingkan dengan `compareDecimals` atau
-`isZero`, jangan pernah menggunakan `===` terhadap literal yang Anda ketik secara manual.
+**Hasil diisi nol hingga memenuhi presisi**, bukan dipangkas: `percentOf('100', '2.5')`
+adalah `'2.500000000000'`, bukan `'2.5'`. Bandingkan dengan `compareDecimals` atau
+`isZero`, jangan pernah dengan `===` terhadap literal yang Anda ketik secara manual.
 
-Konverter satuan adalah pengecualian — mereka menjawab dalam presisi koin masing-masing,
-sehingga `satoshisToBtc(100000000n)` menghasilkan `'1.00000000'` (8 tempat desimal), bukan 12.
+Konverter unit adalah pengecualian — mereka menjawab dalam presisi koinnya
+sendiri, sehingga `satoshisToBtc(100000000n)` adalah `'1.00000000'` (8 desimal), bukan 12.
 
-Mereka sengaja mengembalikan `bigint` pada arah atomik: satoshi dan piconero
-melampaui `Number.MAX_SAFE_INTEGER` untuk jumlah besar, sehingga `number` di sana menjadi
-jebakan kehilangan presisi yang justru ingin dihindari oleh `Decimal`.
+Mereka mengembalikan `bigint` pada arah atomik secara sengaja: satoshi dan piconero
+melebihi `Number.MAX_SAFE_INTEGER` untuk jumlah besar, sehingga `number` di sana menjadi
+jebakan kehilangan presisi yang sama dengan yang ingin dihindari oleh `Decimal`.
 
 ## Identitas proses native {#native-process-identity}
 
-Titik masuk khusus Node `@omnitron-dev/common/process-identity` menggabungkan identitas boot
+Entri khusus Node `@omnitron-dev/common/process-identity` menggabungkan identitas boot
 host dengan waktu lahir proses native. Pemeriksaan kepemilikan Omnitron dan pemulihan
 publikasi Lumen menggunakan implementasi yang sama. Root yang aman untuk browser tidak
 memuat probe proses native.
@@ -352,16 +371,16 @@ if (before.state === 'alive' && after.state === 'alive') {
 `readProcessLifetime(pid)` mengembalikan `alive` dengan identitas opak, `dead` ketika
 observasi native membuktikan PID tidak ada, atau `unknown` ketika tidak dapat memastikan
 keduanya. Perbandingan mengembalikan `same`, `different`, atau `unknown`. Jangan pernah menafsirkan
-observasi `unknown` sebagai izin untuk mengambil alih sumber daya proses lain.
+observasi unknown sebagai izin untuk mengambil alih sumber daya proses lain.
 
-Linux menggunakan boot UUID kernel dan tick mulai proses. macOS menggunakan boot
-session UUID dan waktu lahir proses native UTC. Waktu lahir waktu-lokal lawas tidak dapat membuktikan
-penggantian proses hanya dari timestamp yang berubah. Probe ini belum
-mendukung Windows. Subpath yang sama juga mengekspor helper host-boot dan macOS:
+Linux menggunakan UUID boot kernel dan tick mulai proses. macOS menggunakan UUID
+sesi boot dan waktu lahir proses native UTC. Waktu lahir waktu-lokal lawas tidak dapat membuktikan
+penggantian proses hanya dari stempel waktu yang berubah. Probe ini belum
+mendukung Windows. Subpath yang sama juga mengekspor pembantu host-boot dan macOS:
 `readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`,
 `isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity`, dan
 `formatDarwinProcessLifetime`. Simpan keputusan kebijakan, pembersihan, dan siklus hidup di
-sisi pemanggil.
+pihak pemanggil.
 
 ## Primitif {#primitives}
 
@@ -377,20 +396,20 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-`arrify` adalah yang paling sering Anda gunakan — menyatukan
-argumen "satu-atau-banyak" menjadi array yang konsisten.
+`arrify` adalah fungsi yang paling sering Anda gunakan — menggabungkan
+argumen "tunggal-atau-banyak" menjadi array yang konsisten.
 
 ## Penggunaan di seluruh stack {#use-across-the-stack}
 
-- Hook siklus hidup Titan menggunakan `delay` untuk penghentian bertahap (*graceful drain*).
+- Hook siklus hidup Titan menggunakan `delay` untuk pengurasan secara halus.
 - Middleware Netron menggunakan `retry` untuk error sementara.
 - Daemon Omnitron menggunakan `TimedMap` untuk cache token.
 - `titan-cache` menyertakan LRU sendiri tetapi menggunakan `TimedMap` untuk
-  struktur tambahan.
-- `titan-events` menggunakan `defer` untuk pola request/response.
+  struktur bantu.
+- `titan-events` menggunakan `defer` untuk pola permintaan/respons.
 
 ## Lihat juga {#see-also}
 
-- [eventemitter](./eventemitter.md) — utilitas sejenis, pola emisi asinkron
+- [eventemitter](./eventemitter.md) — utilitas terkait, pola emisi asinkron
 - [cuid](./cuid.md) — pembuatan ID
 - [msgpack](./msgpack.md) — format wire

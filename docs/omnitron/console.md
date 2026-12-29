@@ -748,18 +748,18 @@ sequenceDiagram
   participant E as OmnitronEvents
   participant D as Daemon internals
 
-  W->>E: subscribe({ channels: ['app.status', 'metric.tick', 'alert.fired'] })
+  W->>E: subscribe({ channels: ['app.started', 'app.health_changed', 'metrics.collected', 'alert.fired'] })
   E-->>W: subscriberId
   loop while connected
-    D->>E: pushEvent('app.status', { name: 'api', status: 'online' })
+    D->>E: pushEvent('app.health_changed', { name: 'api', status: 'online' })
     E-->>W: push to socket
     W->>W: update the zustand realtime store
   end
   Note over W: last consumer unmounts or sign-out
-  W->>E: unsubscribe(subscriberId)
+  W->>E: unsubscribe()
 ```
 
-The Console uses two transports for one Netron API. Typed calls such as `OmnitronLogs.queryLogs` and `OmnitronNodes.getKernelRollout` use the HTTP transport under `/netron/`. Push events use the WebSocket transport at `/ws`. The browser authenticates its Netron peer and subscribes through `OmnitronEvents`.
+Channels are validated against `ALL_EVENT_CHANNELS` (`'app.*'`, `'metrics.*'`, `'alert.*'`, `'*'`, etc. — unknown names return `400 Bad Request`), and `unsubscribe()` takes no arguments because it releases the calling peer's subscription. The Console uses two transports for one Netron API. Typed calls such as `OmnitronLogs.queryLogs` and `OmnitronNodes.getKernelRollout` use the HTTP transport under `/netron/` (distinguishing ambiguous transport drops from confirmed failures with `isLostRpcAcknowledgement` from `@omnitron-dev/omnitron/dto/services`). Push events use the WebSocket transport at `/ws`. The browser authenticates its Netron peer and subscribes through `OmnitronEvents`.
 
 The webapp subscribes through a single `DaemonWsClient`
 (`src/netron/ws-client.ts`) that feeds the shared realtime store.

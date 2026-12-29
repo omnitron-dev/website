@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "id/titan/configuration/validation"
 slug: "/id/docs/titan/configuration/validation"
 title: "Validasi Konfigurasi"
-description: "Konfigurasi yang diperiksa skema — gagal saat boot, bukan pukul 3 pagi."
+description: "Konfigurasi tervalidasi skema — gagal saat boot, bukan pukul 3 pagi."
 locale: "id"
 canonicalId: "titan/configuration/validation"
-canonicalSha256: "aa5b9356a2622c13"
+canonicalSha256: "f3e5405c5cfb8e15"
 ---
 
 # Validasi Konfigurasi {#configuration-validation}
 
-Skema bertipe untuk konfigurasi Anda adalah cara termurah untuk mendapatkan keandalan. Kesalahan konfigurasi menjadi kegagalan saat startup, bukan crash saat runtime beberapa jam kemudian.
+Skema bertipe untuk konfigurasi Anda adalah cara termudah meningkatkan keandalan sistem. Kesalahan konfigurasi langsung terdeteksi sebagai kegagalan saat startup, bukan crash saat runtime berjam-jam kemudian.
 
 ## Mendefinisikan skema {#defining-a-schema}
 
@@ -40,14 +40,14 @@ export const AppConfigSchema = z.object({
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 ```
 
-:::warning{title=".default({}) pada objek bersarang menghilangkan default bagian dalam"}
+:::warning{title=".default({}) pada objek bersarang menghilangkan default di dalamnya"}
 
-Di zod 4, `.default(v)` adalah default **output**: ketika kunci tidak ada, `v` dikembalikan apa adanya tanpa di-parse. Jadi `z.object({ tier: …default('memory') }).default({})` menghasilkan `{}` — default bagian dalam tidak pernah dijalankan, dan `config.cache.tier` bernilai `undefined` meskipun skema terlihat seolah-olah tidak mungkin demikian. TypeScript menolaknya (nilai default harus memenuhi tipe output), yang sebaiknya tidak Anda paksakan dengan type cast.
+Di zod 4, `.default(v)` adalah default **output**: ketika kunci tidak ada, `v` dikembalikan apa adanya tanpa di-parse. Jadi `z.object({ tier: …default('memory') }).default({})` menghasilkan `{}` — default di dalamnya tidak pernah dijalankan, dan `config.cache.tier` bernilai `undefined` meskipun skema tampak menjamin nilainya ada. TypeScript menolaknya (nilai default harus memenuhi tipe output), dan penolakan ini sebaiknya tidak diabaikan dengan type cast.
 
-`.prefault({})` adalah default **input**: nilainya di-parse, sehingga default bagian dalam berlaku dan Anda mendapatkan `{ tier: 'memory', ttlMs: 60000 }`. Menuliskan objek secara lengkap — `.default({ tier: 'memory', ttlMs: 60_000 })` — juga berfungsi, dengan konsekuensi harus menuliskan setiap nilai default dua kali.
+`.prefault({})` adalah default **input**: nilainya di-parse, sehingga default di dalamnya ikut diterapkan dan Anda mendapatkan `{ tier: 'memory', ttlMs: 60000 }`. Menuliskan objek secara lengkap — `.default({ tier: 'memory', ttlMs: 60_000 })` — juga berfungsi, namun Anda harus menuliskan setiap nilai default dua kali.
 :::
 
-Hubungkan skema tersebut. **`validateOnStartup` wajib diisi** — properti ini tidak memiliki nilai default, jadi skema saja tidak akan di-parse oleh apa pun dan konfigurasi yang tidak valid akan dimuat secara diam-diam:
+Hubungkan skema tersebut. **`validateOnStartup` wajib diisi** — opsi ini tidak memiliki nilai default, sehingga skema saja tidak akan di-parse oleh apa pun dan konfigurasi yang tidak valid akan dimuat tanpa peringatan:
 
 ```typescript
 ConfigModule.forRoot({
@@ -59,12 +59,12 @@ ConfigModule.forRoot({
 
 ## Apa yang terjadi saat boot {#what-happens-at-boot}
 
-1. Sumber dimuat dan digabungkan menjadi kandidat objek konfigurasi.
-2. Kandidat di-parse terhadap skema.
-3. Jika berhasil: hasil bertipe dibekukan dan diekspos melalui `ConfigService`.
-4. Jika gagal: `ConfigService.initialize()` melempar `Errors.badRequest('Configuration validation failed', { errors })`, yang muncul sebagai `TitanError` dengan kode `BAD_REQUEST`. Tidak ada kelas `ConfigValidationError`.
+1. Sumber-sumber konfigurasi dimuat dan digabungkan menjadi kandidat objek konfigurasi.
+2. Ketika `validateOnStartup: true` dan `schema` sama-sama diatur, `ConfigService.onInit()` memvalidasi konfigurasi yang telah digabungkan terhadap skema tersebut (catatan: `ConfigValidatorService` menjalankan `schema.parse(config)` untuk memeriksa validitas lalu membuang salinan hasil parse tersebut — metode ini **tidak** membekukan `this.config` dan **tidak** menulis ulang nilai `.default()` / `.prefault({})` milik Zod ke dalam penyimpanan mentah `ConfigService`).
+3. Jika berhasil: konfigurasi yang dimuat diekspos melalui `ConfigService` (gunakan `config.getTyped(AppConfigSchema)` atau `ConfigModule.forFeature(name, schema)` untuk memperoleh objek hasil parse Zod dengan nilai default skema yang sudah diterapkan).
+4. Jika gagal: `ConfigService.onInit()` melempar `Errors.badRequest('Configuration validation failed', { errors })`, yang muncul sebagai `TitanError` dengan kode `BAD_REQUEST`. Tidak ada kelas `ConfigValidationError`.
 
-Setiap field yang tidak valid dibawa dalam `details.errors`, satu entri per masalah Zod:
+Setiap field yang tidak valid disertakan di dalam `details.errors`, satu entri untuk setiap isu Zod:
 
 ```typescript
 try {
@@ -85,13 +85,13 @@ try {
 ]
 ```
 
-`path` adalah jalur masalah Zod yang digabungkan dengan `.`, sehingga field bersarang terbaca sebagai `database.url`. Gunakan ini untuk gagal lebih awal di CI: konfigurasi yang tidak lolos validasi secara lokal tidak akan lolos validasi di produksi juga.
+`path` adalah path isu Zod yang digabungkan dengan `.`, sehingga field bersarang terbaca sebagai `database.url`. Manfaatkan ini untuk fail-fast di CI: konfigurasi yang gagal divalidasi secara lokal juga tidak akan lolos validasi di produksi.
 
-Ini hanya berjalan ketika `validateOnStartup` dan `schema` keduanya diatur, seperti di atas.
+Proses ini hanya berjalan apabila `validateOnStartup` dan `schema` sama-sama diatur, seperti contoh di atas.
 
 ## Nilai default {#defaults}
 
-Default tingkat skema (`z.number().default(60_000)`) berlaku ketika tidak ada sumber yang menyediakan nilainya. Ini adalah tempat yang tepat untuk "default yang masuk akal untuk pengembangan":
+Nilai default pada tingkat skema (`z.number().default(60_000)`) berlaku saat membaca melalui `config.getTyped(schema, path?)` atau `ConfigModule.forFeature(name, schema)` (validasi saat startup saja tidak menulis balik nilai default Zod ke pencarian mentah `config.get(...)` — berikan argumen fallback ke `config.get(path, fallback)` atau gunakan `ConfigModule.forRoot({ defaults })` untuk pencarian mentah). Ini adalah tempat yang tepat untuk "nilai default yang wajar untuk pengembangan":
 
 ```typescript
 cache: z.object({
@@ -99,30 +99,28 @@ cache: z.object({
 })
 ```
 
-Jangan menaruh default produksi di sini — nilai tersebut harus berasal dari `production.yaml` agar eksplisit.
+Jangan menaruh nilai default produksi di sini — nilai tersebut harus berasal dari `production.yaml` agar eksplisit.
 
 ## Koersi {#coercion}
 
-`@omnitron-dev/titan/validation` mengekspos Zod dengan koersi diaktifkan untuk sumber variabel lingkungan. Field `z.number()` dapat membaca nilainya dari string `"3000"` dan melakukan koersi. Hal yang sama berlaku untuk boolean dan tanggal.
-
-Untuk parsing yang lebih ketat (sumber harus menyediakan tipe yang tepat), gunakan `z.number().strict()` dan sejenisnya.
+`@omnitron-dev/titan/validation` mengekspor ulang Zod standar (`export { z } from 'zod'`) tanpa pembungkus koersi kustom. Sebagai gantinya, `ConfigLoaderService.parseEnvValue()` melakukan pra-parsing string variabel lingkungan menjadi boolean (`true` / `false`), integer/float, `null`, serta array/objek JSON — sehingga field `z.number()` atau `z.boolean()` menerima nilai primitif hasil parse dari sumber `env`. Tanggal **tidak** di-parse secara otomatis oleh `parseEnvValue()` (nilainya tetap berupa string kecuali skema Anda menggunakan `z.coerce.date()`).
 
 ## Validasi per bagian {#per-section-validation}
 
-Anda dapat memvalidasi hanya sebagian kecil dari konfigurasi tanpa memuat keseluruhan skema:
+Anda dapat memvalidasi sebagian konfigurasi saja tanpa memuat seluruh skema:
 
 ```typescript
 const cacheConfig = this.config.getTyped<CacheConfig>(CacheConfigSchema, 'cache');
 //      ^? CacheConfig (z.infer<typeof CacheConfigSchema>)
 ```
 
-`getTyped<T>(schema, path?)` mem-parse nilai pada `path` (atau seluruh konfigurasi jika `path` dihilangkan) dan melempar error jika tidak sesuai.
+`getTyped<T>(schema, path?)` mem-parse nilai pada `path` (atau seluruh konfigurasi jika `path` tidak disertakan) dan melempar galat jika tidak cocok.
 
 Berguna dalam modul dinamis yang opsinya merupakan sub-pohon dari konfigurasi global.
 
 ## Branded type untuk keamanan {#branded-types-for-safety}
 
-Untuk nilai yang tidak boleh saling tertukar secara tidak sengaja (misalnya URL vs string biasa), gunakan `.brand` dari Zod:
+Untuk nilai yang tidak boleh tertukar atau terkonversi secara tidak sengaja (misalnya URL dengan string biasa), gunakan `.brand` dari Zod:
 
 ```typescript
 const DatabaseUrl = z.string().url().brand<'DatabaseUrl'>();
@@ -133,10 +131,10 @@ const Schema = z.object({
 });
 ```
 
-`DatabaseUrl` dan `string` kini menjadi tipe yang berbeda; Anda tidak dapat meneruskan string biasa di tempat yang mengharapkan `DatabaseUrl`. Ini menangkap bug "saya lupa membaca kunci konfigurasi yang benar" pada level tipe.
+`DatabaseUrl` dan `string` kini menjadi tipe yang berbeda; Anda tidak dapat meneruskan string biasa di tempat yang mengharapkan `DatabaseUrl`. Ini menangkap bug "lupa membaca kunci konfigurasi yang benar" pada level tipe.
 
 ## Anti-pola {#anti-patterns}
 
-- **`z.unknown()` di mana-mana.** Menghilangkan tujuan utamanya. Gunakan tipe yang spesifik; jika suatu nilai dapat berupa salah satu dari beberapa bentuk, gunakan union.
-- **Memvalidasi di kode alih-alih di skema.** Pemeriksaan runtime di `onInit` wajar untuk invarian yang diturunkan dari state (skema database sesuai dengan kode saya), tetapi tidak untuk bentuk konfigurasi — untuk itulah skema dibuat.
-- **Opsional vs default untuk nilai produksi.** Gunakan default untuk kemudahan pengembangan. Nilai produksi harus bersifat wajib sehingga nilai yang hilang menggagalkan proses boot.
+- **`z.unknown()` di mana-mana.** Menghilangkan tujuan utama validasi. Gunakan tipe yang spesifik; jika suatu nilai dapat memiliki beberapa bentuk, gunakan union.
+- **Memvalidasi di dalam kode alih-alih di skema.** Pemeriksaan runtime di `onInit` wajar untuk invarian yang bergantung pada state (misalnya skema basis data sesuai dengan kode Anda), tetapi tidak untuk bentuk konfigurasi — itulah fungsi skema.
+- **Opsional vs default untuk nilai produksi.** Gunakan nilai default untuk kemudahan pengembangan. Nilai produksi sebaiknya wajib diisi agar nilai yang hilang langsung menggagalkan proses boot.

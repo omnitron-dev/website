@@ -57,15 +57,13 @@ createApp           // sync new Application(options) — constructor only;
 createAndStartApp   // create + start in one call (see Step 2)
 ```
 
-> **`createApp` is not `Application.create`.** The `createApp` exported
-> from the package root is a thin sync wrapper over the constructor
-> (`new Application(options)`). It does **not** register a main module,
-> core modules, or run auto-discovery — those happen inside the async
-> `Application.create` factory (or lazily during `start()`). Use
-> `Application.create({ modules: [...] })` when you want the full wiring
-> up front. (There is a separate `createApp` in the
-> `@omnitron-dev/titan/application` Simple API that *is* bound to
-> `Application.create` — but the root-barrel export is the sync one.)
+> **`createApp` is not `Application.create`.** Both the package root and
+> `@omnitron-dev/titan/application` export the same thin sync `createApp`
+> wrapper over the constructor (`new Application(options)`). It does **not**
+> register a main module, core modules, or run auto-discovery — those happen
+> inside the async `Application.create` factory (or lazily during `start()`).
+> Use `Application.create({ modules: [...] })` when you want the full wiring
+> up front.
 
 What happens inside `create`:
 
@@ -101,15 +99,17 @@ What happens, in order:
 
 1. **State transition** — `Created → Starting`. The lifecycle state
    machine takes over.
-2. **`onInit` phase** — every provider that implements `OnInit` (or
-   has a `@PostConstruct` method) runs in **dependency order**.
-3. **`onStart` phase** — every provider that implements `OnStart`
-   runs in dependency order. This is where most modules open
-   external connections.
+2. **`onInit` phase (providers)** — every provider that implements `OnInit`
+   (or has a `@PostConstruct` method) runs in **dependency order**.
+3. **`onStart` phase (modules & app hooks)** — every registered `@Module`
+   class implementing `onStart(app)` runs in module dependency order, followed
+   by `app.onStart()` callbacks. (Nexus DI does **not** call `onStart()` on
+   individual `@Injectable()` / `@Service()` providers — see
+   [Lifecycle](./lifecycle.md).)
 4. **State transition** — `Starting → Started`.
 
-After `start` resolves, every provider has had its `onInit` and
-`onStart` called. The application is **live**.
+After `start` resolves, providers have run `onInit` and modules have run
+`onStart`. The application is **live**.
 
 > **Implementation note.** The phases above are the *contract* the
 > framework guarantees, not a literal 1:1 of the call order inside
@@ -170,8 +170,9 @@ need the intermediate `Created` state.
 
 ### `titan()` — the simplest entry point {#titan--the-simplest-entry-point}
 
-The Simple API in `@omnitron-dev/titan/application` (re-exported as
-the default export of the package) wraps everything:
+The Simple API in `@omnitron-dev/titan/application` (the default export of
+`@omnitron-dev/titan/application`; the package root `@omnitron-dev/titan` has
+no default export) wraps everything:
 
 ```typescript
 import titan from '@omnitron-dev/titan/application';

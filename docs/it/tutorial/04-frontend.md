@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "it/tutorial/frontend"
 slug: "/it/docs/tutorial/frontend"
-title: "4. Interfaccia frontend"
-description: "Vite + React + Prism + netron-react con tipizzazione end-to-end."
+title: "4. Sviluppo frontend"
+description: "Vite + React + Prism + netron-react con tipi end-to-end."
 locale: "it"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "2855a054543e942d"
+canonicalSha256: "62a5e189b210d78d"
 ---
 
 # Passaggio 4 — Frontend {#step-4-frontend}
 
-Al termine di questo passaggio: un'app React che effettua l'accesso ed elenca gli utenti utilizzando il contratto di servizio del backend — senza generazione di codice.
+Al termine: un'app React che effettua l'accesso ed elenca gli utenti usando il contratto di servizio del backend — senza generazione di codice.
 
-## Creazione dello scaffold del frontend {#scaffold-the-frontend}
+## Crea lo scaffolding del frontend {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -22,16 +22,16 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — aggiungi le dipendenze:
+`apps/web/package.json` — aggiungi le dipendenze (nota che `@omnitron-dev/prism` richiede React 19 come peer dependency):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
 cd ../..
 ```
 
-## Condivisione dei tipi del servizio {#share-the-service-types}
+## Condividi i tipi del servizio {#share-the-service-types}
 
-Condividi i contratti dell'applicazione in un pacchetto del workspace. La vista elenco necessita dell'id, del nome e dell'email di ciascun utente. La risposta di accesso trasporta inoltre i ruoli del chiamante.
+Condividi i contratti dell'applicazione in un pacchetto del workspace. La vista elenco richiede id, nome ed email di ciascun utente. La risposta di accesso include inoltre i ruoli del chiamante.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -91,13 +91,18 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Il server di sviluppo Vite e l'API utilizzano porte diverse. In `apps/web/vite.config.ts`, aggiungi questo campo all'oggetto `defineConfig` esistente. Il browser invia le richieste all'origine web e Vite inoltra il percorso Netron al server locale.
+Il server di sviluppo Vite e l'API usano porte diverse. In
+`apps/web/vite.config.ts`, aggiungi questo campo all'oggetto `defineConfig`
+esistente. Il browser invia le richieste all'origine web e Vite inoltra
+il percorso Netron al server locale.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Dichiara `server` sopra la configurazione e includilo insieme al plugin React in `defineConfig({ plugins: [react()], server })`. Il [deployment](./06-deploy.md) imposta `VITE_API_URL` con il percorso di produzione.
+Dichiara `server` sopra la configurazione e includilo insieme al
+plugin React in `defineConfig({ plugins: [react()], server })`. Il
+[deployment](./06-deploy.md) imposta `VITE_API_URL` con il percorso di produzione.
 
 ## Il client {#the-client}
 
@@ -275,7 +280,7 @@ Apri `http://localhost:5173/`:
 2. Inserisci `admin@example.com` e la password inizializzata nel passaggio 3.
 3. Reindirizzamento a `/` — viene renderizzato l'elenco utenti.
 
-## Nota sul flusso dei tipi {#note-the-type-flow}
+## Osserva il flusso dei tipi {#note-the-type-flow}
 
 Quando chiami:
 
@@ -285,11 +290,16 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` è `User[] | undefined` — tipizzato dal contratto condiviso. Rimuovi `email` dall'interfaccia condivisa `User` e `u.email` nell'elenco non supererà il controllo dei tipi. Ripristina il campo ed esegui nuovamente la build web.
+`data` è di tipo `User[] | undefined` — tipizzato dal contratto condiviso.
+Rimuovendo `email` dall'interfaccia condivisa `User`, `u.email` nell'elenco
+non supererà il controllo dei tipi. Ripristina il campo ed esegui di nuovo la build web.
 
-## Verifica del controllo degli accessi {#verify-auth-gating}
+## Verifica il controllo degli accessi {#verify-auth-gating}
 
-Sostituisci `admin@example.com` con un utente non amministratore; riceverai `FORBIDDEN` dal backend, esposto come `error` nell'hook `useQuery`. Per i visitatori privi di sessione, il fallback di `AuthGuard` renderizza `Navigate` per aprire `/sign-in`. L'API applica il controllo del ruolo in modo indipendente.
+Sostituisci `admin@example.com` con un utente non amministratore; riceverai
+`FORBIDDEN` dal backend, esposto come `error` nell'hook
+`useQuery`. Per i visitatori senza sessione, il fallback di `AuthGuard` renderizza
+`Navigate` per aprire `/sign-in`. L'API applica la verifica del ruolo in modo indipendente.
 
 ## Commit {#commit}
 
@@ -301,8 +311,8 @@ git commit -m "step 4: React UI with end-to-end types"
 ## Risoluzione dei problemi {#troubleshooting}
 
 | Sintomo | Soluzione |
-| ------- | --- |
-| Errore CORS | Servi sia i client che l'API da un'unica origine oppure configura `cors.origin` del trasporto HTTP per l'origine esatta dell'applicazione web. |
+| ------- | --------- |
+| Errore CORS | Servi sia i client sia l'API da una sola origine oppure configura `cors.origin` del trasporto HTTP per l'origine esatta dell'applicazione web. |
 | `data` tipizzato come `unknown` | Verifica che `@my-platform/api-contracts` sia installato in `apps/web` |
-| `useService` non definito | Controlla che `<NetronProvider client={client}>` racchiuda `<App>` |
-| L'accesso riesce ma l'elenco restituisce 401 | Il gestore di autenticazione non sta allegando il token; controlla l'ordine di `AuthProvider` nei provider |
+| `useService` undefined | Verifica che `<NetronProvider client={client}>` racchiuda `<App>` |
+| L'accesso riesce ma l'elenco restituisce 401 | L'auth manager non allega il token; controlla l'ordine di `AuthProvider` nei provider |

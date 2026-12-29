@@ -3,26 +3,27 @@ sidebar_position: 4
 id: "id/titan/netron/authentication"
 slug: "/id/docs/titan/netron/authentication"
 title: "Autentikasi"
-description: "Dokumentasi untuk AuthenticationManager, AuthorizationManager, BuiltInPolicies, dan AuthConfig."
+description: "Referensi AuthenticationManager, AuthorizationManager, BuiltInPolicies, dan AuthConfig pada lapisan Netron."
 locale: "id"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "afb248ee5b81d2e0"
+canonicalSha256: "3b6208d830934c84"
 ---
 
 # Autentikasi {#authentication}
 
 :::info
-Halaman ini adalah referensi lapisan Netron untuk `AuthConfig`,
-PolicyEngine, dan pustaka `BuiltInPolicies`. Untuk cakupan otorisasi
-end-to-end (tata bahasa izin, override per pengguna, jembatan RLS,
-audit), mulailah dari [Autentikasi & Otorisasi](../../auth/index.md).
-Untuk dekorator fasad tingkat lebih tinggi yang dikompilasi ke bentuk
-`@Auth({policies})` di bawah ini, lihat [Izin → Cakupan](../../auth/permissions.md#scopes).
+Halaman ini merupakan referensi lapisan Netron untuk `AuthConfig`,
+PolicyEngine, dan pustaka `BuiltInPolicies`. Untuk pembahasan
+otorisasi secara menyeluruh (tata bahasa izin, penimpaan per pengguna,
+jembatan RLS, audit), mulailah dari
+[Autentikasi & Otorisasi](../../auth/index.md). Untuk dekorator fasad
+tingkat tinggi yang dikompilasi ke bentuk `@Auth({policies})` di bawah ini,
+lihat [Izin → Cakupan](../../auth/permissions.md#scopes).
 :::
 
 Netron memisahkan **autentikasi** (siapa pemanggilnya?) dari
-**otorisasi** (apakah pemanggil ini diizinkan melakukan tindakan ini?).
-Dua manajer, satu mesin kebijakan bersama, kebijakan yang dapat disusun.
+**otorisasi** (apakah pemanggil ini diizinkan melakukan tindakan ini?). Dua
+manajer, satu mesin kebijakan bersama, dan kebijakan yang dapat dikomposisikan.
 
 Jalur impor:
 
@@ -55,43 +56,42 @@ flowchart LR
 
 Saat aplikasi dimulai, teruskan manajer autentikasi dan otorisasi ke `netron.configureAuth`. [Tutorial sesi](../../tutorial/03-auth.md#wire-the-module) menghubungkan preset sesi bersama ke PostgreSQL dan melampirkan kedua manajer tersebut sebelum listener HTTP dimulai.
 
-## Satu keputusan pemanggilan lintas transport {#one-invocation-decision-across-transports}
+## Satu keputusan pemanggilan di seluruh transport {#one-invocation-decision-across-transports}
 
 HTTP dan transport Netron persisten menggunakan keputusan otorisasi yang sama:
 ACL layanan yang terdaftar, lalu persyaratan metode yang dideklarasikan, lalu
 `authDefaultDeny` opsional. Manajer autentikasi atau otorisasi yang tidak ada
 tidak pernah menonaktifkan metode yang dilindungi secara eksplisit. Konfigurasikan
 penyedia identitas dan kebijakan yang diperlukan; permintaan tanpa otoritas yang
-memadai ditolak sebelum metode dieksekusi.
+memadai akan ditolak sebelum metode dieksekusi.
 
 Dengan `authDefaultDeny: true`, metode yang dipublikasikan memerlukan ACL atau
-deklarasi otorisasi eksplisit. `@Public()` saja adalah eksposur, bukan izin.
-Deklarasikan akses anonim yang disengaja secara eksplisit. Instans layanan yang
-tidak tersedia atau metadata otorisasi yang hilang akan menghasilkan galat
-layanan tidak tersedia alih-alih melewati pemeriksaan. Pipeline HTTP memerlukan
-logger peer selama konfigurasi agar pemeriksaan yang gagal memiliki jalur
-diagnostik normal.
+deklarasi otorisasi eksplisit. `@Public()` tanpa konfigurasi adalah eksposur,
+bukan izin. Deklarasikan akses anonim yang disengaja secara eksplisit. Instans
+layanan yang tidak tersedia atau metadata otorisasi yang hilang akan menghasilkan
+kesalahan layanan tidak tersedia alih-alih melewati pemeriksaan. Pipeline HTTP
+memerlukan logger peer selama konfigurasi agar pemeriksaan yang gagal memiliki
+jalur diagnostik normal.
 
-Pemilihan layanan terjadi sebelum otorisasi. Identitas layanan yang
-dipublikasikan secara tepat digunakan untuk evaluasi ACL dan kebijakan,
-termasuk panggilan HTTP batch. Memilih suatu versi tidak pernah mengevaluasi
-izin milik versi lain.
+Pemilihan layanan terjadi sebelum otorisasi. Identitas layanan yang dipublikasikan
+secara persis digunakan untuk evaluasi ACL dan kebijakan, termasuk panggilan HTTP
+batch. Memilih suatu versi tidak pernah mengevaluasi izin versi lain.
 
 ## Penerusan melalui gateway {#forwarding-through-a-gateway}
 
-Memublikasikan `Interface` jarak jauh pada endpoint Netron lain akan menciptakan
-batas delegasi. Daftarkan ACL `AuthorizationManager` untuk layanan atau metode
-yang diteruskan pada gateway tersebut. Netron memeriksa pemanggil masuk yang
-sebenarnya terhadap ACL tersebut sebelum meneruskan; kredensial upstream gateway
-tidak memberikan akses kepada kliennya. ACL yang tidak ada akan menolak permintaan,
+Memublikasikan `Interface` jarak jauh di titik akhir Netron lain menciptakan batas
+delegasi. Daftarkan ACL `AuthorizationManager` untuk layanan atau metode yang
+diteruskan di gateway tersebut. Netron memeriksa pemanggil masuk yang sebenarnya
+terhadap ACL tersebut sebelum meneruskan; kredensial upstream gateway tidak
+memberikan akses kepada kliennya. ACL yang hilang akan menolak permintaan,
 termasuk permintaan anonim dan pengecualian autentikasi HTTP. Pencabutan ACL
-berlaku untuk panggilan berikutnya dan operasi properti pada koneksi yang ada.
+berlaku untuk panggilan berikutnya dan operasi properti pada koneksi yang sudah ada.
 
-Layanan upstream tetap menerapkan penjaganya sendiri. Definisi hanya membawa
-batasan transport, bukan kebijakan otorisasi yang dapat dieksekusi, sehingga
-gateway harus mendeklarasikan kebijakan delegasinya sendiri. Panggilan lokal
-tepercaya melalui interface mempertahankan kontrak in-process-nya. Utamakan
-pemberian izin metode yang sempit dan versi layanan yang eksplisit.
+Layanan upstream tetap menerapkan guard miliknya sendiri. Definisi hanya membawa
+pembatasan transport, bukan kebijakan otorisasi yang dapat dieksekusi, sehingga
+gateway harus mendeklarasikan kebijakan delegasinya sendiri. Panggilan lokal yang
+tepercaya melalui antarmuka tetap mempertahankan kontrak dalam prosesnya. Utamakan
+pemberian akses metode yang spesifik dan versi layanan yang eksplisit.
 
 ## Konteks autentikasi {#auth-context}
 
@@ -103,13 +103,15 @@ Setiap panggilan yang terautentikasi membawa konteks autentikasi berisi:
   roles:        string[];
   permissions:  string[];
   scopes?:      string[];                // optional
+  claims?:      Record<string, unknown>; // optional token claims
   token?:       { /* … */ };             // optional, integration extras
   metadata?:    Record<string, any>;     // optional
 }
 ```
 
 Inilah yang dicocokkan oleh kebijakan `AuthConfig`. (`userId`, `roles`,
-dan `permissions` bersifat wajib; `scopes` bersifat opsional.)
+dan `permissions` wajib diisi; `scopes`, `claims`, `token`, dan `metadata`
+bersifat opsional.)
 
 ## `@Auth(config)` — mengonfigurasi metode {#authconfig--configuring-a-method}
 
@@ -122,8 +124,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // inherit class-level policies
-  override?:     boolean;      // override class-level policies
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.43
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.43
 }
 ```
 
@@ -174,15 +176,18 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // …~18 helpers in the source: requireAnyPermission, requireScope,
-  // requireResourceOwner, requireIP, requireRateLimit, …
+  // 21 built-in helpers in v0.4.43: requireAuth, requireAnyPermission,
+  // requirePermissionPattern, requireScope, requireAnyScope,
+  // requireResourceOwner, requireTenantIsolation, requireAttribute,
+  // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
+  // blockIP, requireTimeWindow, requireBusinessHours, rateLimit, …
 ];
 
 // Register them with the engine:
 policyEngine.registerPolicies(policies);   // array form; single: registerPolicy(p)
 ```
 
-Referensikan berdasarkan nama di dalam `AuthConfig`:
+Rujuk berdasarkan nama di dalam `AuthConfig`:
 
 ```typescript
 @Auth({ policies: ['role:admin'] })
@@ -190,12 +195,12 @@ async deleteAll() { /* … */ }
 ```
 
 Nama kebijakan mengikuti konvensi yang ditunjukkan pada helper
-(`role:admin`, `role:any:admin,support`, dll.) — proses pendaftaran
-menetapkan nama berdasarkan logika helper tersebut.
+(`role:admin`, `role:any:admin,support`, dll.) — pendaftaran menetapkan
+nama berdasarkan logika helper tersebut.
 
 ## Kebijakan kustom {#custom-policies}
 
-Sebuah kebijakan adalah `PolicyDefinition`:
+Kebijakan adalah sebuah `PolicyDefinition`:
 
 ```typescript
 import type { PolicyDefinition } from '@omnitron-dev/titan/netron/auth';
@@ -228,9 +233,9 @@ class Orders {
 Konteks yang diteruskan ke `evaluate` adalah `ExecutionContext`
 (`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`).
 Perhatikan bahwa **tidak ada** `context.args` (gunakan `context.method?.args`) dan
-**tidak ada** hook DI pada konteks — tutup (close over) dependensi yang
-dibutuhkan kebijakan Anda. Di dalam metode layanan `@Public()` mana pun, baca
-metadata autentikasi dan permintaan terverifikasi dari pemanggilan saat ini
+**tidak ada** hook DI pada konteks — tangkap dependensi yang dibutuhkan kebijakan
+Anda melalui closure. Di dalam metode layanan `@Public()` mana pun, baca
+autentikasi terverifikasi dan metadata permintaan dari pemanggilan saat ini
 melalui `getCurrentInvocationContext()` dari `@omnitron-dev/titan/netron`.
 
 ## Pencatatan audit, sesi, pemeriksaan origin, dan autentikasi WebSocket {#audit-sessions-origin-and-ws-auth}
@@ -241,37 +246,53 @@ keamanan pendamping:
 
 | Ekspor | Titik masuk | Peran |
 | --- | --- | --- |
-| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Pencatatan audit auth/RPC terstruktur dengan sink file atau in-memory |
+| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Pencatatan audit auth/RPC terstruktur dengan sink file atau dalam memori |
 | `SessionManager` | `@omnitron-dev/titan/netron/auth` | Pelacakan sesi sisi server dan pemeriksaan pencabutan |
 | `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Verifikasi `Origin` persis untuk permintaan browser yang diautentikasi dengan cookie |
 | `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Menerima cookie HTTP-only atau token `Authorization: Bearer` |
 | `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Mengautentikasi handshake upgrade dan memvalidasi ulang kredensial WS per pemanggilan |
+| `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | Mengikat `AuthContext` ambien tetap ke transport lokal yang tepercaya (misalnya soket Unix `0600`) |
+| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | Dekorator guard RLS dan pemeta konteks auth-ke-RLS |
 
-## Tingkat kelas vs tingkat metode {#class-level-vs-method-level}
+## ACL tingkat layanan vs `@Auth` tingkat metode {#class-level-vs-method-level}
 
-Keduanya berfungsi; tingkat metode menimpa tingkat kelas untuk metode tersebut:
+:::warning{title="`@Auth` hanya berlaku di tingkat metode pada `v0.4.43`"}
+Jangan **pernah** menempatkan `@Auth(...)` pada deklarasi kelas `@Service`:
+`@Auth` bertipe sebagai dekorator metode, dan pengotorisasi Netron hanya
+memeriksa metadata `METHOD_AUTH` tingkat metode (ia tidak pernah membaca
+`@Auth` tingkat kelas maupun `AuthConfig.inherit` / `override`).
+:::
+
+Untuk menegakkan kebijakan default di setiap metode suatu layanan sambil menimpa
+metode individual, daftarkan ACL layanan pada `AuthorizationManager` (menggunakan
+`__override: true` pada ACL metode untuk menggantikan default layanan) dan
+aktifkan `authDefaultDeny: true` pada `netron.configureAuth(...)`:
 
 ```typescript
+authorizationManager.registerServiceACL('orders@1.0.0', {
+  scopes: ['orders:*'],
+  methods: {
+    listPublic: { allowAnonymous: true, __override: true },
+    deleteAll:  { roles: ['admin'],     __override: true },
+  },
+});
+
 @Service('orders@1.0.0')
-@Auth({ scopes: ['orders:*'] })                     // class-level default
 class OrdersService {
-  @Public()                                          // inherits class-level
-  async list() { /* … */ }
+  @Public()
+  async list() { /* covered by service ACL */ }
 
   @Public()
-  @Auth({ allowAnonymous: true })                    // override
-  async listPublic() { /* … */ }
+  @Auth({ allowAnonymous: true })
+  async listPublic() { /* explicit anonymous */ }
 
   @Public()
-  @Auth({ roles: ['admin'] })                        // override
-  async deleteAll() { /* … */ }
+  @Auth({ roles: ['admin'] })
+  async deleteAll() { /* requires admin role */ }
 }
 ```
 
-Gunakan flag `inherit` / `override` di `AuthConfig` untuk mengontrol
-semantik kombinasi pada kasus-kasus yang lebih mendetail.
-
-## Pasang otoritas HTTP sebelum mulai mendengarkan {#install-http-authority-before-listening}
+## Pasang otoritas HTTP sebelum mendengarkan koneksi {#install-http-authority-before-listening}
 
 Konfigurasikan autentikasi native dan keamanan cookie sebelum memulai transport
 HTTP. Jangan menyentuh pipeline middleware privat milik transport dari hook
@@ -297,32 +318,31 @@ netron.configureAuth(authenticationManager, authorizationManager, {
 });
 ```
 
-Server HTTP memasang gerbang ini selama binding peer, sebelum `listen`, baik
+Server HTTP memasang gerbang ini selama pengikatan peer, sebelum `listen`, baik
 untuk pemanggilan tunggal maupun batch. Mengonfigurasi keamanan HTTP setelah
-startup transport akan ditolak. Mengecualikan login awal dari double-submit CSRF
+transport dimulai akan ditolak. Mengecualikan login awal dari CSRF double-submit
 tidak mengecualikannya dari gerbang Origin.
 
-`httpSecurity.authenticateEndpoint` mengontrol endpoint bawaan
+`httpSecurity.authenticateEndpoint` mengontrol titik akhir bawaan
 `/netron/authenticate`. Nilai default-nya adalah `'enabled'` untuk klien yang
-sudah ada. Aplikasi yang memiliki layanan sign-in native sendiri sebaiknya
-mengaturnya ke `'disabled'`: rute bawaan tersebut kemudian akan mengembalikan 404
-tanpa mengeksekusi penyedia kredensial atau mengembalikan konteks autentikasi.
-Saat diaktifkan, endpoint ini menegakkan kebijakan Origin yang dikonfigurasi
-meskipun tidak ada cookie yang dikirim. Daftar pengecualian CSRF RPC tidak
-mengecualikan endpoint ini dari validasi Origin.
+sudah ada. Aplikasi yang memiliki layanan masuk native sendiri sebaiknya
+mengaturnya ke `'disabled'`: rute bawaan kemudian akan mengembalikan 404 tanpa
+mengeksekusi penyedia kredensial atau mengembalikan konteks autentikasi. Saat
+diaktifkan, titik akhir ini memberlakukan kebijakan Origin yang dikonfigurasi
+bahkan ketika tidak ada cookie yang dikirim. Daftar pengecualian CSRF RPC tidak
+mengecualikan titik akhir ini dari validasi Origin.
 
-Transport HTTP Node menolak body permintaan yang dideklarasikan atau di-stream
-di atas `maxRequestSize` dengan HTTP 413 sebelum memanggil layanan. Penolakan
-tidak boleh lolos dari callback permintaan Node atau menghentikan server.
-Terputusnya koneksi klien juga membatalkan stream respons yang tertunda,
-termasuk ketika respons baru siap setelah koneksi ditutup.
+Transport HTTP Node menolak isi permintaan yang dideklarasikan atau dialirkan di
+atas `maxRequestSize` dengan HTTP 413 sebelum memanggil layanan. Penolakan tidak
+boleh keluar dari callback permintaan Node atau menghentikan server. Pemutusan
+koneksi klien juga membatalkan aliran respons yang tertunda, termasuk ketika
+respons siap setelah koneksi sudah tertutup.
 
-Verifikator kredensial dapat menyelesaikan sesi opaque terhadap basis data;
-JWT tidak wajib. Nonaktifkan cache token autentikasi jika pencabutan peran/sesi
-harus langsung memengaruhi permintaan berikutnya dan tidak ada protokol
-invalidasi cache yang eksplisit. Transisi status yang sensitif sebaiknya
-memeriksa ulang kepemilikan sesi di dalam transaksi yang sama dengan yang
-mengubah kredensial.
+Pemverifikasi kredensial dapat menyelesaikan sesi buram terhadap basis data; JWT
+tidak diwajibkan. Nonaktifkan cache token autentikasi jika pencabutan peran/sesi
+harus memengaruhi permintaan berikutnya secara langsung dan tidak ada protokol
+invalidasi cache eksplisit. Transisi status yang sensitif harus memeriksa ulang
+kepemilikan sesi di dalam transaksi yang sama yang mengubah kredensial.
 
 `issueTokens` dan `clearTokens` menerbitkan cookie melalui cakupan permintaan
 native. Jangan pernah menerima metadata penerbitan token atau `authContext` dari
@@ -333,11 +353,11 @@ cakupan kosongnya sendiri alih-alih mewarisi aktor yang melingkupinya.
 
 ## Kegagalan verifikasi versus kegagalan layanan {#verification-failure-versus-service-failure}
 
-Kredensial yang ditolak dan verifikator kredensial yang tidak tersedia memiliki
-arti yang berbeda. Kembalikan hasil kredensial tidak valid biasa untuk token
-yang berhasil diperiksa dan ditolak oleh verifikator. Lemparkan
+Kredensial yang ditolak dan pemverifikasi kredensial yang tidak tersedia memiliki
+arti yang berbeda. Kembalikan hasil kredensial tidak valid biasa untuk token yang
+berhasil diperiksa dan ditolak oleh pemverifikasi. Lemparkan
 `AuthenticationUnavailableError` untuk kegagalan basis data, penyedia identitas,
-atau infrastruktur verifikasi yang setara. Timeout autentikasi native
+atau infrastruktur verifikasi yang setara. Batas waktu autentikasi native
 menggunakan hasil tidak tersedia yang sama.
 
 ```typescript
@@ -354,40 +374,40 @@ async function validateToken(token: string) {
 }
 ```
 
-Verifikator yang tidak tersedia mengembalikan HTTP 503 dengan kode galat stabil
-`authentication_unavailable`; hal ini tidak mengeksekusi handler anonim maupun
-menghapus cookie. Pembedaan ini dipertahankan pada permintaan tunggal maupun
-batch berurutan dan paralel. Ini memungkinkan editor mempertahankan drafnya
+Pemverifikasi yang tidak tersedia mengembalikan HTTP 503 dengan kode kesalahan
+stabil `authentication_unavailable`; ia tidak mengeksekusi handler anonim atau
+menghapus cookie. Perbedaan ini dipertahankan pada permintaan tunggal maupun
+batch berurutan dan paralel. Hal ini memungkinkan editor mempertahankan drafnya
 selama gangguan tanpa memberikan otoritas dari identitas browser yang di-cache.
-Respons publik menyembunyikan galat basis data/penyedia yang mendasarinya.
+Respons publik menghilangkan kesalahan basis data/penyedia yang mendasarinya.
 
 ## Semantik kegagalan {#failure-semantics}
 
-Jalur penegakan Netron melemparkan `TitanError` biasa yang membawa
-**kode** galat (bukan subkelas `AuthError`/`PermissionError`):
+Jalur penegakan Netron melemparkan `TitanError` biasa yang membawa **kode**
+kesalahan (bukan subkelas `AuthError`/`PermissionError`):
 
-| Kegagalan                              | Dilempar                                     | Kode / Status                |
-| -------------------------------------- | -------------------------------------------- | ---------------------------- |
-| Tidak ada kredensial                   | `TitanError`                                 | `UNAUTHORIZED` / 401         |
-| Token tidak valid                      | `TitanError`                                 | `UNAUTHORIZED` / 401         |
-| Terautentikasi tetapi kebijakan ditolak | `TitanError`                                 | `FORBIDDEN` / 403            |
+| Kegagalan                           | Yang dilemparkan                             | Kode / Status                |
+| ----------------------------------- | -------------------------------------------- | ---------------------------- |
+| Tidak ada kredensial                | `TitanError`                                 | `UNAUTHORIZED` / 401         |
+| Token tidak valid                   | `TitanError`                                 | `UNAUTHORIZED` / 401         |
+| Terautentikasi tapi kebijakan tolak | `TitanError`                                 | `FORBIDDEN` / 403            |
 
 Bedakan berdasarkan **kode**, bukan kelasnya — misalnya
 `err.code === ErrorCode.UNAUTHORIZED` vs `ErrorCode.FORBIDDEN` (atau status
 HTTP 401/403). Kelas `AuthError` / `PermissionError` memang ada di modul
-errors (keduanya memperluas `HttpError` yang memperluas `TitanError`), tetapi
+kesalahan (keduanya memperluas `HttpError` yang memperluas `TitanError`), tetapi
 lapisan autentikasi tidak membuat instansnya, sehingga `instanceof AuthError`
-tidak akan cocok dengan galat autentikasi yang dilempar.
+tidak akan cocok dengan kesalahan autentikasi yang dilemparkan.
 
 ## Anti-pola {#anti-patterns}
 
-- **Pemeriksaan autentikasi di dalam body metode.** Menggagalkan fungsi
-  kerangka kebijakan. Gunakan `@Auth(...)`. Pemeriksaan inline menduplikasi
-  kebijakan dan menyimpang dari bagian lain basis kode.
-- **Satu super-scope (`'admin'`).** Model cakupan datar akan runtuh seiring
+- **Pemeriksaan autentikasi di dalam isi metode.** Merusak kerangka kerja
+  kebijakan. Gunakan `@Auth(...)`. Pemeriksaan inline menduplikasi kebijakan dan
+  menyimpang dari bagian basis kode lainnya.
+- **Satu super-cakupan (`'admin'`).** Model cakupan datar akan runtuh seiring
   pertumbuhan. Utamakan cakupan hierarkis (`orders:*`, `orders:read`,
-  `orders:write`) agar Anda dapat memberikan hak istimewa minimal.
-- **Autentikasi sebagai satu-satunya pemeriksaan.** Autentikasi menentukan
-  *siapa* yang boleh memanggil. Hal ini tidak menentukan *apakah input valid*
-  atau *apakah sumber daya berada dalam status yang tepat*. Gabungkan dengan
-  `@Validate` dan pemeriksaan domain.
+  `orders:write`) sehingga Anda dapat memberikan hak istimewa paling sedikit.
+- **Autentikasi sebagai satu-satunya pemeriksaan.** Autentikasi menentukan *siapa*
+  yang dapat memanggil. Ia tidak menentukan *apakah input valid* atau *apakah
+  sumber daya berada dalam status yang tepat*. Kombinasikan dengan `@Validate`
+  dan pemeriksaan domain.

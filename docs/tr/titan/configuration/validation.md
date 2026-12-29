@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "tr/titan/configuration/validation"
 slug: "/tr/docs/titan/configuration/validation"
 title: "Yapılandırma Doğrulama"
-description: "Şema denetimli yapılandırma — gece 3'te değil, başlangıçta hata verin."
+description: "Şema denetimli yapılandırma — gece 3'te değil, başlatma anında hata alın."
 locale: "tr"
 canonicalId: "titan/configuration/validation"
-canonicalSha256: "aa5b9356a2622c13"
+canonicalSha256: "f3e5405c5cfb8e15"
 ---
 
 # Yapılandırma Doğrulama {#configuration-validation}
 
-Yapılandırmanız için tipli bir şema, elde edebileceğiniz en düşük maliyetli güvenilirlik kazanımıdır. Hatalı yapılandırma, saatler sonra çalışma zamanında çökmek yerine başlangıçta yakalanan bir hataya dönüşür.
+Yapılandırmanız için tiplenmiş bir şema tanımlamak, elde edebileceğiniz en düşük maliyetli güvenilirlik kazanımıdır. Yanlış yapılandırma, saatler sonra çalışma zamanında oluşan bir çökme yerine başlatma anında yakalanan bir hataya dönüşür.
 
 ## Şema tanımlama {#defining-a-schema}
 
@@ -40,14 +40,14 @@ export const AppConfigSchema = z.object({
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 ```
 
-:::warning{title="İç içe bir nesnede .default({}) kullanımı iç varsayılanları düşürür"}
+:::warning{title="İç içe bir nesnede .default({}) kullanımı iç varsayılanları devre dışı bırakır"}
 
-zod 4 içinde `.default(v)` bir **çıkış (output)** varsayılanıdır: anahtar mevcut olmadığında `v`, ayrıştırılmadan olduğu gibi döndürülür. Dolayısıyla `z.object({ tier: …default('memory') }).default({})` ifadesi `{}` döndürür — iç varsayılanlar hiç çalışmaz ve şema böyle olamayacağını söylüyormuş gibi görünse de `config.cache.tier` değeri `undefined` olur. TypeScript bunu reddeder (varsayılan değer çıkış tipini karşılamalıdır); bu uyarıyı tip zorlamasıyla (cast) susturmamakta fayda vardır.
+Zod 4'te `.default(v)` bir **çıktı (output)** varsayılanıdır: anahtar mevcut olmadığında `v` ayrıştırılmadan olduğu gibi döndürülür. Bu nedenle `z.object({ tier: …default('memory') }).default({})` ifadesi `{}` döndürür — iç varsayılanlar hiçbir zaman çalışmaz ve şema böyle olamayacakmış gibi görünse bile `config.cache.tier` değeri `undefined` olur. TypeScript bunu reddeder (varsayılan değer çıktı türünü karşılamalıdır); bu kontrolü tür dönüştürmeyle (cast) aşmamak en doğrusudur.
 
-`.prefault({})` ise **giriş (input)** varsayılanıdır: değer ayrıştırılır, böylece iç varsayılanlar uygulanır ve `{ tier: 'memory', ttlMs: 60000 }` elde edersiniz. Nesneyi açıkça yazmak da — `.default({ tier: 'memory', ttlMs: 60_000 })` — işe yarar; ancak her varsayılanı iki kez belirtme maliyetiyle.
+`.prefault({})` ise **girdi (input)** varsayılanıdır: değer ayrıştırılır, böylece iç varsayılanlar uygulanır ve `{ tier: 'memory', ttlMs: 60000 }` sonucunu alırsınız. Nesneyi tam olarak yazmak da — `.default({ tier: 'memory', ttlMs: 60_000 })` — işe yarar, ancak her varsayılanı iki kez belirtmeniz gerekir.
 :::
 
-Şemayı bağlayın. **`validateOnStartup` zorunludur** — varsayılan bir değeri yoktur; bu nedenle tek başına bir şema hiçbir şey tarafından ayrıştırılmaz ve geçersiz bir yapılandırma sessizce yüklenir:
+Şemayı bağlayın. **`validateOnStartup` zorunludur** — bir varsayılanı yoktur; bu yüzden tek başına bir şema hiçbir şey tarafından ayrıştırılmaz ve geçersiz bir yapılandırma sessizce yüklenir:
 
 ```typescript
 ConfigModule.forRoot({
@@ -57,14 +57,14 @@ ConfigModule.forRoot({
 })
 ```
 
-## Başlangıçta ne olur {#what-happens-at-boot}
+## Başlatma sırasında neler olur {#what-happens-at-boot}
 
-1. Kaynaklar yüklenir ve aday bir yapılandırma nesnesinde birleştirilir.
-2. Aday nesne şemaya göre ayrıştırılır.
-3. Başarılı olursa: tipli sonuç dondurulur ve `ConfigService` üzerinden sunulur.
-4. Başarısız olursa: `ConfigService.initialize()` metodu `Errors.badRequest('Configuration validation failed', { errors })` fırlatır ve bu durum `BAD_REQUEST` kodlu bir `TitanError` olarak yüzeye çıkar. Ayrı bir `ConfigValidationError` sınıfı yoktur.
+1. Kaynaklar yüklenir ve tek bir aday yapılandırma nesnesinde birleştirilir.
+2. Hem `validateOnStartup: true` hem de `schema` ayarlandığında, `ConfigService.onInit()` birleştirilmiş yapılandırmayı şemaya göre doğrular (not: `ConfigValidatorService` geçerliliği kontrol etmek için `schema.parse(config)` çalıştırır ve ayrıştırılmış kopyayı atar — `this.config` nesnesini dondurmaz ve Zod `.default()` / `.prefault({})` değerlerini ham `ConfigService` deposuna geri **yazmaz**).
+3. Başarılı olursa: yüklenen yapılandırma `ConfigService` üzerinden sunulur (şema varsayılanlarının uygulandığı Zod ile ayrıştırılmış nesneyi almak için `config.getTyped(AppConfigSchema)` veya `ConfigModule.forFeature(name, schema)` kullanın).
+4. Başarısız olursa: `ConfigService.onInit()` `Errors.badRequest('Configuration validation failed', { errors })` hatasını fırlatır; bu da `BAD_REQUEST` kodlu bir `TitanError` olarak yüzeye çıkar. Ayrı bir `ConfigValidationError` sınıfı yoktur.
 
-Geçersiz olan her alan, her Zod sorunu için bir girdi olacak şekilde `details.errors` içinde taşınır:
+Her geçersiz alan, Zod sorunu başına bir girdi olacak şekilde `details.errors` içinde taşınır:
 
 ```typescript
 try {
@@ -85,13 +85,13 @@ try {
 ]
 ```
 
-`path`, Zod sorun yolunun `.` ile birleştirilmiş halidir; dolayısıyla iç içe bir alan `database.url` olarak görünür. CI'da hızlı hata almak (fail fast) için bunu kullanın: yerelde doğrulanmayan bir yapılandırma üretim ortamında da doğrulanmayacaktır.
+`path`, `.` ile birleştirilmiş Zod sorun yoludur; yani iç içe bir alan `database.url` olarak görünür. Bunu CI'da hızlıca hata almak için kullanın: yerelde doğrulanmayan bir yapılandırma üretim ortamında da doğrulanmayacaktır.
 
-Bu mekanizma, yukarıdaki gibi yalnızca hem `validateOnStartup` hem de `schema` ayarlandığında çalışır.
+Bu işlem, yukarıda belirtildiği gibi yalnızca hem `validateOnStartup` hem de `schema` ayarlandığında çalışır.
 
-## Varsayılanlar {#defaults}
+## Varsayılan değerler {#defaults}
 
-Şema düzeyindeki varsayılanlar (`z.number().default(60_000)`), hiçbir kaynak bu değeri sağlamadığında uygulanır. Burası "geliştirme için makul varsayılan" değerler için doğru yerdir:
+Şema düzeyindeki varsayılanlar (`z.number().default(60_000)`), `config.getTyped(schema, path?)` veya `ConfigModule.forFeature(name, schema)` üzerinden okuma yaparken uygulanır (başlatma doğrulaması tek başına Zod varsayılanlarını ham `config.get(...)` sorgularına geri yazmaz — ham sorgular için `config.get(path, fallback)` ile bir yedek değer geçin veya `ConfigModule.forRoot({ defaults })` kullanın). Burası "geliştirme ortamı için makul varsayılanlar" belirlemek adına doğru yerdir:
 
 ```typescript
 cache: z.object({
@@ -99,30 +99,28 @@ cache: z.object({
 })
 ```
 
-Üretim varsayılanlarını buraya koymayın — açıkça görünmeleri için `production.yaml` dosyasından gelmelidirler.
+Üretim (production) varsayılanlarını buraya koymayın — bunların açıkça görülebilmesi için `production.yaml` dosyasından gelmeleri gerekir.
 
-## Tip zorlama (Coercion) {#coercion}
+## Tür dönüştürme {#coercion}
 
-`@omnitron-dev/titan/validation`, ortam değişkeni kaynakları için tip zorlama (coercion) etkinleştirilmiş Zod sunar. Bir `z.number()` alanı değerini `"3000"` string'inden okuyup sayıya dönüştürebilir. Aynı durum boolean ve tarih tipleri için de geçerlidir.
-
-Daha katı ayrıştırma için (kaynağın doğru tipi sağlaması gerektiğinde) `z.number().strict()` vb. kullanın.
+`@omnitron-dev/titan/validation`, özel bir tür dönüştürme (coercion) sarmalayıcısı olmadan standart Zod'u yeniden dışa aktarır (`export { z } from 'zod'`). Bunun yerine `ConfigLoaderService.parseEnvValue()`, ortam değişkeni dizgilerini önceden mantıksal değerlere (`true` / `false`), tam/ondalıklı sayılara, `null` değerine ve JSON dizilerine/nesnelerine ayrıştırır — dolayısıyla bir `z.number()` veya `z.boolean()` alanı, `env` kaynağından ayrıştırılmış ilkel (primitive) değeri alır. Tarihler `parseEnvValue()` tarafından otomatik olarak **ayrıştırılmaz** (şemanız `z.coerce.date()` kullanmadıkça dizgi olarak kalırlar).
 
 ## Bölüm bazlı doğrulama {#per-section-validation}
 
-Tüm şemayı yüklemeden yapılandırmanın yalnızca belirli bir dilimini doğrulayabilirsiniz:
+Tüm şemayı yüklemeden yapılandırmanın yalnızca bir dilimini doğrulayabilirsiniz:
 
 ```typescript
 const cacheConfig = this.config.getTyped<CacheConfig>(CacheConfigSchema, 'cache');
 //      ^? CacheConfig (z.infer<typeof CacheConfigSchema>)
 ```
 
-`getTyped<T>(schema, path?)`, `path` konumundaki değeri (veya `path` belirtilmezse tüm yapılandırmayı) ayrıştırır ve eşleşmezse hata fırlatır.
+`getTyped<T>(schema, path?)`, `path` konumundaki değeri (veya `path` belirtilmemişse tüm yapılandırmayı) ayrıştırır ve eşleşmezse hata fırlatır.
 
 Seçenekleri genel yapılandırmanın bir alt ağacı olan dinamik modüllerde kullanışlıdır.
 
-## Güvenlik için markalı tipler (Branded types) {#branded-types-for-safety}
+## Güvenlik için markalı türler {#branded-types-for-safety}
 
-Asla yanlışlıkla birbirinin yerine kullanılmaması gereken değerler için (örneğin URL'ler ile düz string'ler), Zod'un `.brand` özelliğini kullanın:
+Yanlışlıkla birbirine dönüştürülmemesi gereken değerler için (ör. URL'ler ile düz dizgiler) Zod'un `.brand` özelliğini kullanın:
 
 ```typescript
 const DatabaseUrl = z.string().url().brand<'DatabaseUrl'>();
@@ -133,10 +131,10 @@ const Schema = z.object({
 });
 ```
 
-`DatabaseUrl` ve `string` artık birbirinden farklı tiplerdir; `DatabaseUrl` beklenen bir yere düz bir string geçemezsiniz. "Doğru yapılandırma anahtarını okumayı unuttum" hatalarını tip düzeyinde yakalar.
+`DatabaseUrl` ve `string` artık birbirinden farklı türlerdir; `DatabaseUrl` beklenen bir yere düz bir dizgi geçemezsiniz. "Doğru yapılandırma anahtarını okumayı unuttum" hatalarını tür düzeyinde yakalar.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Her yerde `z.unknown()` kullanmak.** Amacı ortadan kaldırır. Belirli tipler kullanın; bir değer birkaç farklı biçimden biri olabiliyorsa union kullanın.
-- **Şema yerine kod içinde doğrulama yapmak.** `onInit` içinde çalışma zamanı kontrolü durumdan türetilen değişmezler (veritabanı şemasının kodumla eşleşmesi gibi) için uygundur, ancak yapılandırma biçimi için değil — şema tam olarak bunun içindir.
-- **Üretim değerleri için isteğe bağlı (optional) ve varsayılan (default) kullanımı.** Varsayılanları geliştirme kolaylıkları için kullanın. Üretim değerleri zorunlu olmalıdır; böylece eksik bir değer başlangıcı durdurur.
+- **Her yerde `z.unknown()` kullanmak.** Amacı ortadan kaldırır. Belirli türler kullanın; bir değer birkaç farklı yapıda olabiliyorsa bir birleşim (`union`) kullanın.
+- **Şema yerine kod içinde doğrulama yapmak.** Duruma bağlı değişmezler (ör. veritabanı şemasının kodunuzla eşleşmesi) için `onInit` içinde çalışma zamanı kontrolü uygundur, ancak yapılandırma biçimi için uygun değildir — şema bunun içindir.
+- **Üretim değerleri için opsiyonel vs. varsayılan kullanımı.** Varsayılanları geliştirme kolaylıkları için kullanın. Eksik bir değerin başlatmayı durdurabilmesi için üretim değerleri zorunlu olmalıdır.

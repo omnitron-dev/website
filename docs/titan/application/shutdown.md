@@ -21,19 +21,26 @@ of in-flight work.
 ## Hook-driven shutdown {#hook-driven-shutdown}
 
 For most providers, you do not register shutdown tasks directly —
-you implement `OnStop` and/or `OnDestroy`:
+implement `OnDestroy` (`onDestroy()` / `dispose()` / `@PreDestroy`) on
+providers, and `onStop(app)` on `@Module` classes (or `app.onStop(...)`) for
+module-level stop work. (Nexus DI invokes `onDestroy()` / `dispose()` on
+`@Injectable()` / `@Service()` providers, not `onStop()`, and if a provider
+defines both `dispose()` and `onDestroy()`, only `dispose()` runs.)
 
 ```typescript
 @Service({ name: 'Orders' })
-export class OrdersService implements OnStop, OnDestroy {
-  async onStop()    { await this.queue.drain(); }
-  async onDestroy() { await this.metrics.flush(); }
+export class OrdersService implements OnDestroy {
+  async onDestroy() {
+    await this.queue.drain();
+    await this.metrics.flush();
+  }
 }
 ```
 
-The shutdown coordinator runs `onStop` in reverse dependency order,
-then `onDestroy` in the same order, then issues a final hard-exit
-guarantee.
+The shutdown coordinator drains inbound Netron work, runs `app.onStop()` hooks
+and custom shutdown tasks, disposes DI provider instances (`onDestroy` /
+`dispose`) and runs module `onStop` / `onDestroy` hooks in reverse dependency
+order, then enforces a final hard-exit guarantee.
 
 ## Triggering shutdown {#triggering-shutdown}
 
@@ -52,13 +59,15 @@ Reasons (from `ShutdownReason` enum): `Manual`, `SIGTERM`, `SIGINT`,
 
 ## `app.stop()` options {#appstop-options}
 
-`IShutdownOptions` is `{ timeout?, force?, graceful?, signal? }`:
+`IShutdownOptions` is `{ timeout?, drainTimeout?, force?, graceful?, signal? }`
+(`drainTimeout` defaults to `TITAN_DRAIN_TIMEOUT_MS` when set):
 
 ```typescript
 await app.stop({
-  timeout:  10_000,   // override gracefulShutdownTimeout for this call
-  force:    false,    // true → swallow hook/task/module errors, push to Stopped
-  graceful: true,     // false → a module-stop error aborts (unless force)
+  timeout:      10_000, // override gracefulShutdownTimeout for this call
+  drainTimeout: 5_000,  // bound inbound Netron drain wait
+  force:        false,  // true → swallow hook/task/module errors, push to Stopped
+  graceful:     true,   // false → a module-stop error aborts (unless force)
 });
 ```
 
@@ -211,13 +220,15 @@ alive forever.
 ## Disabling auto-binding {#disabling-auto-binding}
 
 If you embed Titan inside a larger Node.js process (test harness,
-another framework, an Electron renderer), set
-`disableGracefulShutdown: true`. Titan will not bind signal
-handlers; you call `app.stop()` yourself.
+another framework, an Electron renderer), set `processHandlers: false` so Titan
+does not bind `SIGTERM` / `SIGINT` / `SIGHUP` or fatal-error handlers (you call
+`app.stop()` yourself). `disableGracefulShutdown: true` is separate: it only
+skips seeding Titan's default shutdown tasks (`flushLogs` and `StateSave`).
 
 ```typescript
 const app = await Application.create({
-  modules: [AppModule],
+  modules:                 [AppModule],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
@@ -242,7 +253,11 @@ shutdown outcomes:
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 

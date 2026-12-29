@@ -3,18 +3,18 @@ sidebar_position: 2
 id: "pl/titan/configuration/sources"
 slug: "/pl/docs/titan/configuration/sources"
 title: "Źródła konfiguracji"
-description: "Pliki, zmienne środowiskowe, argv, obiekty, źródła zdalne — wszystkie sposoby dostarczania konfiguracji."
+description: "Pliki, zmienne środowiskowe, argv, obiekty, zdalne źródła — wszystkie sposoby wczytywania konfiguracji."
 locale: "pl"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
 # Źródła konfiguracji {#configuration-sources}
 
-Źródło tworzy częściowy obiekt konfiguracyjny. Wiele źródeł łączy się ze sobą;
-ich suma stanowi to, co widzi aplikacja.
+Źródło generuje częściowy obiekt konfiguracji. Wiele źródeł łączy się ze sobą;
+to, co widzi Twoja aplikacja, jest ich sumą.
 
-Poniższe definicje to faktyczna unia `ConfigSource` z
+Poniższe kształty reprezentują rzeczywistą unię `ConfigSource` z
 `@omnitron-dev/titan/module/config`:
 
 ```typescript
@@ -41,36 +41,33 @@ type ConfigSource =
 }
 ```
 
-Odczytuje plik przy starcie. Format jest wykrywany automatycznie na podstawie
-rozszerzenia, jeśli parametr `format` nie został określony.
+Odczytuje plik podczas uruchamiania. Format jest wykrywany automatycznie na podstawie rozszerzenia, jeśli
+`format` nie zostanie określony.
 
-> Typ `format` akceptuje `'toml' | 'ini'`, jednak obecna implementacja
+> Typ `format` akceptuje `'toml' | 'ini'`, jednak obecny
 > `ConfigLoaderService` parsuje wyłącznie `json`, `yaml`, `env` oraz
-> `properties` — przekazanie `toml`/`ini` rzuca wyjątek podczas ładowania.
-> Do czasu dodania obsługi w loaderze należy używać jednego ze wspieranych formatów.
+> `properties` — przekazanie `toml`/`ini` zgłasza wyjątek w trakcie wczytywania. Użyj jednego
+> z obsługiwanych formatów do czasu dodania obsługi w loaderze.
 
-#### Co wybacza `optional` {#what-optional-forgives}
+#### Co wybacza opcja `optional` {#what-optional-forgives}
 
-`optional: true` oznacza, że plik może NIE ISTNIEĆ. Nie oznacza natomiast, że
-plik może być BŁĘDNY.
+`optional: true` oznacza, że plik może być NIEOBECNY. Nie oznacza, że plik może być
+BŁĘDNY.
 
-Brakująca ścieżka zwraca `{}` i uruchamianie jest kontynuowane, co jest głównym
-celem tej opcji — przykładem jest ignorowany przez gita plik `config/local.yaml`,
-którego większość maszyn nie posiada. Jeśli jednak plik ISTNIEJE i nie można go
-użyć — z powodu niemożliwej do sparsowania zawartości, nieobsługiwanego `format`
-lub braku możliwości odczytu ścieżki — rzucany jest wyjątek, niezależnie od
-ustawienia `optional`.
+Brakująca ścieżka zwraca `{}` i uruchamianie jest kontynuowane, co jest głównym celem tej
+opcji — np. ignorowany przez gita plik `config/local.yaml`, którego większość maszyn nie posiada. Natomiast
+plik, który ISTNIEJE, ale nie może zostać użyty — zawiera nieparsowalną treść, nieobsługiwany
+`format` lub nieczytelną ścieżkę — zgłasza wyjątek niezależnie od ustawienia `optional`.
 
-Granica przebiega dokładnie tam, gdzie loader już ją wyznacza: na sprawdzeniu
-istnienia pliku. Dawniej literówka w opcjonalnym pliku YAML była pomijana tak
-samo łatwo jak brak pliku, więc aplikacja uruchamiała się na wartościach
-domyślnych bez żadnej informacji, że wskazany plik został zignorowany. To błąd,
-na który `optional` najmniej może sobie pozwolić, ponieważ operator, który
-utworzył ten plik, jest przekonany, że konfiguracja obowiązuje.
+Granica przebiega tam, gdzie loader już ją wyznacza: na etapie sprawdzania istnienia pliku.
+Literówka w opcjonalnym pliku YAML była wcześniej pomijana tak samo łatwo jak brakujący plik,
+przez co aplikacja uruchamiała się z wartościami domyślnymi bez żadnego sygnału, że wskazany
+plik został zignorowany. Jest to awaria, na którą `optional` może pozwolić sobie najmniej,
+ponieważ operator, który utworzył plik, jest przekonany, że jego ustawienia obowiązują.
 
-Oba przypadki są rozróżniane w kodzie — loader oznacza błąd flagą `malformed` —
-zamiast dopasowywania treści komunikatu, dzięki czemu zachowanie nie ulegnie
-zmianie, nawet jeśli zmieni się brzmienie komunikatu.
+Oba przypadki są rozróżniane w kodzie — loader oznacza błąd jako `malformed` —
+a nie poprzez dopasowanie treści komunikatu, więc zachowanie to nie ulegnie zmianie w razie
+modyfikacji komunikatu błędu.
 
 ### Zmienne środowiskowe {#environment-variables}
 
@@ -83,8 +80,8 @@ zmianie, nawet jeśli zmieni się brzmienie komunikatu.
 }
 ```
 
-Zmienne środowiskowe pasujące do `prefix` stają się kluczami konfiguracji.
-`APP_DATABASE__URL` staje się `database.url`, gdy `separator: '__'`.
+Zmienne środowiskowe pasujące do `prefix` stają się kluczami konfiguracji. `APP_DATABASE__URL`
+zamienia się w `database.url` przy ustawieniu `separator: '__'`.
 
 ### Argv {#argv}
 
@@ -97,7 +94,7 @@ Zmienne środowiskowe pasujące do `prefix` stają się kluczami konfiguracji.
 
 Odczytuje flagi wiersza poleceń.
 
-### Obiekt inline {#inline-object}
+### Obiekt wbudowany {#inline-object}
 
 ```typescript
 {
@@ -106,10 +103,10 @@ Odczytuje flagi wiersza poleceń.
 }
 ```
 
-Zwróć uwagę na `data` (nie `value`). Dosłowny obiekt; przydatny do wartości
-domyślnych, które nie wymagają osobnego pliku.
+Zwróć uwagę na `data` (nie `value`). Literał obiektowy; przydatny dla wartości domyślnych,
+które nie wymagają osobnego pliku.
 
-### Zdalny HTTP {#remote-http}
+### Zdalne źródło HTTP {#remote-http}
 
 ```typescript
 {
@@ -121,9 +118,10 @@ domyślnych, które nie wymagają osobnego pliku.
 }
 ```
 
-Pobiera konfigurację spod adresu URL. Okresowe ponowne pobieranie zależy od
-implementacji; aktualne zachowanie można sprawdzić w kodzie źródłowym
-`ConfigLoaderService`.
+Pobiera konfigurację jednorazowo przy każdym wywołaniu `load()` / `reload()` (**nie** odpytuje
+okresowo). `ConfigLoaderService.loadRemote()` używa domyślnie `timeout: 5_000`
+ms oraz `retry: 3` prób z wykładniczym czasem oczekiwania 200 ms–2 s + jitter w przypadku
+`5xx`, `408`, `429`, `AbortError` oraz przejściowych błędów sieciowych.
 
 ## Kolejność źródeł {#source-ordering}
 
@@ -134,12 +132,12 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
-Źródła łączą się w podanej kolejności (głębokie scalanie — późniejsze nadpisuje
-wcześniejsze dla każdego klucza liścia):
+Źródła są łączone w podanej kolejności (głębokie łączenie — późniejsze źródło wygrywa dla każdego
+klucza-liścia):
 
 ```typescript
 sources: [
@@ -149,8 +147,8 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-Możesz także przypisać jawne `priority` w bazowym `IConfigSource`, gdy
-naturalna kolejność jest niewygodna.
+Możesz także przypisać jawny `priority` na bazowym `IConfigSource`,
+gdy naturalna kolejność jest niewygodna.
 
 ## Konwencjonalny układ źródeł {#conventional-source-layout}
 
@@ -167,28 +165,28 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — zatwierdzony w gicie, rozsądne wartości domyślne.
+- `default.yaml` — dodany do gita, rozsądne wartości domyślne.
 - `local.yaml` — ignorowany przez gita, lokalne nadpisania programisty.
 - zmienne środowiskowe `APP_*` — sekrety produkcyjne, dynamiczne parametry infrastruktury.
 
-Pliki specyficzne dla środowiska (`production.yaml` itd.) można ładować, dodając
-kolejne źródło, którego `path` jest wyliczane przy starcie na podstawie
-wykrywania środowiska w aplikacji.
+Pliki specyficzne dla środowiska (`production.yaml` itp.) można wczytać,
+dodając dodatkowe źródło, którego `path` jest obliczana przy starcie na podstawie
+mechanizmu wykrywania środowiska w aplikacji.
 
-## Własne źródła {#custom-sources}
+## Niestandardowe źródła {#custom-sources}
 
-Dostarcz własny loader, rozszerzając `ConfigLoaderService` lub implementując
-`IConfigSource` wraz z adapterem rejestracji. Interfejs źródła oraz loader
-znajdują się w `@omnitron-dev/titan/module/config/config-loader.service.ts`.
+Dostarcz własny loader, rozszerzając `ConfigLoaderService` lub
+implementując `IConfigSource` wraz z warstwą rejestrującą. Oba elementy są eksportowane z
+`@omnitron-dev/titan/module/config`.
 
 ## Antywzorce {#anti-patterns}
 
-- **Sekrety w plikach zatwierdzanych w gicie.** `config/default.yaml` nie
-  powinien zawierać sekretów produkcyjnych. Używaj zmiennych środowiskowych lub
-  menedżera sekretów.
-- **Dynamiczne ścieżki konfiguracji z danych wejściowych użytkownika.** To
-  podatność na wstrzykiwanie konfiguracji (config injection). Używaj wyłącznie
-  statycznych ścieżek lub wartości z zaufanych źródeł.
-- **Wielki, monolityczny plik konfiguracji.** 500-liniowy plik `default.yaml`
-  jest trudny do ogarnięcia. Podziel konfigurację na pliki dla poszczególnych
-  domen i ładuj je osobno.
+- **Sekrety w plikach zatwierdzonych w gicie.** Plik `config/default.yaml`
+  nie powinien zawierać sekretów produkcyjnych. Użyj zmiennych środowiskowych lub menedżera
+  sekretów.
+- **Dynamiczne ścieżki konfiguracji z danych wejściowych użytkownika.** Podatność na wstrzyknięcie
+  konfiguracji (config injection). Stosuj wyłącznie statyczne ścieżki lub wartości z zaufanych
+  źródeł.
+- **Duża, monolityczna konfiguracja.** 500-liniowy plik `default.yaml` jest trudny do
+  ogarnięcia. Podziel konfigurację na pliki domenowe i wczytuj je
+  osobno.

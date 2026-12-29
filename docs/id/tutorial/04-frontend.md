@@ -6,14 +6,14 @@ title: "4. Antarmuka Frontend"
 description: "Vite + React + Prism + netron-react dengan tipe end-to-end."
 locale: "id"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "2855a054543e942d"
+canonicalSha256: "62a5e189b210d78d"
 ---
 
 # Langkah 4 — Antarmuka Frontend {#step-4-frontend}
 
-Hasil akhir langkah ini: aplikasi React yang melakukan sign-in dan menampilkan daftar pengguna menggunakan kontrak layanan backend — tanpa codegen.
+Di akhir langkah ini: sebuah aplikasi React yang melakukan proses masuk dan menampilkan daftar pengguna menggunakan kontrak layanan backend — tanpa codegen.
 
-## Menyiapkan kerangka frontend {#scaffold-the-frontend}
+## Buat kerangka frontend {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -22,16 +22,16 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — tambahkan dependensi berikut:
+`apps/web/package.json` — tambahkan dependensi (perhatikan bahwa `@omnitron-dev/prism` memerlukan React 19 sebagai peer dependency):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
 cd ../..
 ```
 
-## Membagikan tipe layanan {#share-the-service-types}
+## Bagikan tipe layanan {#share-the-service-types}
 
-Bagikan kontrak aplikasi dalam paket workspace. Tampilan daftar membutuhkan `id`, `name`, dan `email` setiap pengguna. Respons sign-in juga menyertakan peran pemanggil.
+Bagikan kontrak aplikasi dalam sebuah paket workspace. Tampilan daftar memerlukan id, nama, dan email setiap pengguna. Respons masuk juga menyertakan peran pemanggil.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -79,7 +79,7 @@ pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-Di `apps/api/`, pertahankan metode dari langkah 2 dan periksa kesesuaian kelas terhadap kontrak bersama.
+Di `apps/api/`, pertahankan metode dari langkah 2 dan periksa kelas terhadap kontrak bersama tersebut.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -91,13 +91,13 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Server pengembangan Vite dan API menggunakan port yang berbeda. Di `apps/web/vite.config.ts`, tambahkan field ini ke objek `defineConfig` yang sudah ada. Browser mengirim permintaan ke origin web dan Vite meneruskan path Netron ke server lokal.
+Server pengembangan Vite dan API menggunakan port yang berbeda. Di `apps/web/vite.config.ts`, tambahkan bidang ini ke objek `defineConfig` yang sudah ada. Browser mengirim permintaan ke origin web dan Vite meneruskan jalur Netron ke server lokal.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Deklarasikan `server` di atas konfigurasi dan sertakan bersama plugin React dalam `defineConfig({ plugins: [react()], server })`. Bagian [deployment](./06-deploy.md) menetapkan `VITE_API_URL` dengan path produksi.
+Deklarasikan `server` di atas konfigurasi dan sertakan bersama plugin React di `defineConfig({ plugins: [react()], server })`. Bagian [deployment](./06-deploy.md) mengatur `VITE_API_URL` dengan jalur produksi.
 
 ## Klien {#the-client}
 
@@ -257,9 +257,9 @@ export default function App() {
 }
 ```
 
-## Menjalankan aplikasi {#run}
+## Jalankan {#run}
 
-Di dua terminal terpisah:
+Di dua terminal:
 
 ```bash
 # api:
@@ -271,9 +271,9 @@ cd apps/web && pnpm dev
 
 Buka `http://localhost:5173/`:
 
-1. Anda akan diarahkan ke `/sign-in`.
-2. Masukkan `admin@example.com` dan kata sandi yang Anda seed pada langkah 3.
-3. Anda akan diarahkan ke `/` — daftar pengguna ditampilkan.
+1. Anda akan dialihkan ke `/sign-in`.
+2. Masukkan `admin@example.com` dan kata sandi yang Anda isi pada langkah 3.
+3. Dialihkan ke `/` — daftar pengguna ditampilkan.
 
 ## Perhatikan alur tipe {#note-the-type-flow}
 
@@ -285,13 +285,13 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` bertipe `User[] | undefined` — diturunkan langsung dari kontrak bersama. Hapus `email` dari antarmuka `User` bersama, maka `u.email` di daftar akan gagal pada pemeriksaan tipe. Kembalikan field tersebut lalu jalankan build web lagi.
+`data` bertipe `User[] | undefined` — diturunkan langsung dari kontrak bersama. Hapus `email` dari antarmuka `User` bersama, maka `u.email` di dalam daftar akan gagal saat pemeriksaan tipe. Kembalikan bidang tersebut dan jalankan kembali build web.
 
-## Memverifikasi pembatasan autentikasi {#verify-auth-gating}
+## Verifikasi pembatasan otorisasi {#verify-auth-gating}
 
-Ganti `admin@example.com` dengan pengguna non-admin; Anda akan melihat `FORBIDDEN` dari backend, yang muncul sebagai `error` pada hook `useQuery`. Untuk pengunjung tanpa sesi, fallback `AuthGuard` me-render `Navigate` untuk membuka `/sign-in`. API menegakkan peran secara independen.
+Ganti `admin@example.com` dengan pengguna non-admin; Anda akan melihat `FORBIDDEN` dari backend, yang muncul sebagai `error` di hook `useQuery`. Untuk pengunjung tanpa sesi, fallback `AuthGuard` merender `Navigate` untuk membuka `/sign-in`. API menegakkan peran tersebut secara independen.
 
-## Commit {#commit}
+## Lakukan commit {#commit}
 
 ```bash
 git add .
@@ -300,9 +300,9 @@ git commit -m "step 4: React UI with end-to-end types"
 
 ## Pemecahan masalah {#troubleshooting}
 
-| Gejala | Solusi |
-| ------ | ------ |
-| Galat CORS | Layani klien dan API dari satu origin yang sama atau konfigurasikan `cors.origin` pada transport HTTP untuk origin persis dari aplikasi web. |
-| `data` bertipe `unknown` | Pastikan `@my-platform/api-contracts` terpasang di `apps/web` |
-| `useService` bernilai `undefined` | Periksa apakah `<NetronProvider client={client}>` membungkus `<App>` |
-| Sign-in berhasil tetapi daftar mengembalikan 401 | Auth manager tidak melampirkan token; periksa urutan `AuthProvider` di dalam daftar provider |
+| Gejala | Perbaikan |
+| ------ | --------- |
+| Kesalahan CORS | Sajikan klien dan API dari satu origin yang sama atau konfigurasikan `cors.origin` pada transport HTTP untuk origin aplikasi web yang tepat. |
+| `data` bertipe `unknown` | Pastikan `@my-platform/api-contracts` sudah terpasang di `apps/web` |
+| `useService` undefined | Periksa apakah `<NetronProvider client={client}>` membungkus `<App>` |
+| Proses masuk berhasil tetapi daftar mengembalikan 401 | Manajer autentikasi tidak melampirkan token; periksa urutan `AuthProvider` di dalam provider |

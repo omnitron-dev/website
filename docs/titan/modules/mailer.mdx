@@ -27,19 +27,22 @@ const mailModule = MailerModule.forRoot({
 // Import mailModule in your Titan @Module; inject MailerService or MAILER.
 ```
 
-`forRootAsync({ imports, inject, useFactory })` resolves configuration through Nexus.
+`MailerModule.forRoot(options, global = false)` takes an optional second
+`global` boolean (and `forRootAsync({ imports, inject, useFactory, global? })`
+uses `global`, not `isGlobal`) to register the module globally.
 `verifyOnStart: true` performs SMTP authentication during provider creation. Otherwise
 call `verify()` from a readiness probe; it sends no email. Titan disposal calls
-`onDestroy()`, which stops new submissions, drains accepted operations and closes the pool.
+`onDestroy()` (or call `MailerService.close()` directly), which stops new
+submissions, drains accepted operations and closes the pool.
 SMTP timeouts and `maxPending` bound waiting work. The caller owns admission/retry policy.
 
 | `MailerOptions` field | Type / Default | Notes |
 | --- | --- | --- |
-| `smtp` | `string \| SmtpOptions` | `smtps://...:465` or `smtp://...:587` with STARTTLS (`smtpOptions(...)` parses URLs) |
+| `smtp` | `string` | `smtps://...:465` or `smtp://...:587` with STARTTLS (`smtpOptions(...)` parses URLs) |
 | `from` | `string` | Default sender address |
 | `replyTo` | `string` | Optional default `Reply-To` header |
-| `pool` | `{ maxConnections?, maxMessages?: 100 }` | Managed Nodemailer connection pool |
-| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Per-phase SMTP deadlines (ms) |
+| `pool` | `{ maxConnections?: 3, maxMessages?: 100 }` | Managed Nodemailer connection pool (`maxConnections` `1..100`, `maxMessages` `1..10_000`) |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Per-phase SMTP deadlines in ms (max `300_000`) |
 | `allowInsecureLocalhost` | `boolean` (default `false`) | Cleartext allowed only on loopback hosts |
 | `verifyOnStart` | `boolean` (default `false`) | Authenticate SMTP during provider init |
 | `maxPending` | `number` (default `1_000`) | Bounded in-flight send queue |
@@ -47,6 +50,8 @@ SMTP timeouts and `maxPending` bound waiting work. The caller owns admission/ret
 Other package-root exports include `MAILER` and `MAILER_OPTIONS` DI tokens,
 `validateRenderedMail(mail)` for validating `RenderedMail` before persistence,
 and `mailFailure(error)` for classifying transport errors into `MailDeliveryError`.
+`MailFailureKind` is `'transient' | 'permanent' | 'configuration' | 'invalid' | 'closed' | 'capacity'`,
+and `MailDeliveryError.retryable` is `true` for `'transient'` and `'capacity'`.
 
 `send()` accepts **one envelope recipient**, explicit UTF-8 plaintext, optional HTML,
 memory-backed attachments and a stable Message-ID. It returns SMTP acceptance, not inbox
@@ -96,7 +101,10 @@ The worker does not own injected dependencies; the Titan container disposes them
 - Expired/replaced tokens cancel their queued mail. Database failure rejects; Redis is not ACKed.
 
 Only an ID travels through Redis. Polling reconciliation republishes due IDs after lost or
-trimmed wake-ups; it is bounded by `batchSize`, `intervalMs` and `maxConcurrent`. Concurrent
+trimmed wake-ups; `MailDeliveryWorkerOptions` configures `consumer`, `batchSize`
+(default `25`, max `1_000`), `intervalMs` (default `2_000`, min `10`),
+`maxConcurrent` (default `25`, max `1_000`), and `onError`. The worker also
+exposes `reconcile()`, `health()`, and `onDestroy()`. Concurrent
 consumers share a group. Worker health covers transport connectivity and failed reconciliation/
 delivery. Failed delivery policy and administrative re-drive remain in the durable store.
 
@@ -136,12 +144,14 @@ inside the **same transaction as the business operation**. The application can a
 keys to cancel queued messages when an account or one-time credential is deleted. Do not
 store SMTP credentials in the outbox.
 
-`status(id)` distinguishes queued, retrying, accepted, failed and expired. `failed(limit)`
+`status(id)` distinguishes queued, retrying, accepted, failed and expired. `failed(limit = 50)`
 and `health()` return bounded operational information without addresses or message content.
+`PostgresMailOutboxOptions` defaults to `maxAttempts: 6`, `retrySeconds: 30`,
+and `maxRetrySeconds: 3600`.
 `health().oldestDueSeconds` identifies an overdue queue even when Redis reports connected.
 After repairing a terminal failure, `retry(id)` resets its retry budget, retains the stable
 Message-ID and cumulative attempt count, and refuses completed or expired messages.
-`pruneReceipts(days)` removes only old receipts with no remaining queued payload.
+`pruneReceipts(retainDays = 30)` removes only old receipts with no remaining queued payload.
 No failed payload is silently dropped. Keep database backups and monitor failed/overdue mail.
 
 The delivery contract is **at least once**, assuming durable storage, eventual recovery and retry of retained failures. An SMTP server may accept a message before a worker
@@ -179,7 +189,8 @@ a throwing or rejected observer cannot change a committed outcome or trigger ano
 send. These are best-effort operational logs, not a second durable event queue:
 `status(id)` and the SQL receipt remain authoritative if the process exits before logging.
 
-`MailDeliveryWorker.onError(stage, code)` reports `outbox_read_failed`,
+The `MailDeliveryWorkerOptions.onError` constructor callback (`(error: MailDeliveryWorkerError) => void`)
+reports `{ stage, code }` with codes `outbox_read_failed`,
 `notification_publish_failed`, `outbox_delivery_failed` or `notification_ack_failed`.
 It never passes the raw exception. A recorded SMTP rejection belongs to the outbox
 outcome; it is not an uncommitted worker error. Report queue counts and

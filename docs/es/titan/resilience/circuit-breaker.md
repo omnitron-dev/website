@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "es/titan/resilience/circuit-breaker"
 slug: "/es/docs/titan/resilience/circuit-breaker"
 title: "Interruptor de circuito"
-description: "Deja de llamar a una dependencia que falla. Déjala enfriar. Reanuda gradualmente."
+description: "Deja de llamar a una dependencia que falla. Deja que se enfríe. Reanuda gradualmente."
 locale: "es"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "5b1a070f508ceb0b"
+canonicalSha256: "9084f4a78415b111"
 ---
 
 # Interruptor de circuito {#circuit-breaker}
 
 `CircuitBreaker` es una clase de `@omnitron-dev/titan/utils`. No existe
 ningún decorador `@CircuitBreaker`: instancia la clase y usa
-`.execute()` alrededor del trabajo que quieres proteger.
+`.execute()` alrededor del trabajo que quieras proteger.
 
 ## Estados {#states}
 
@@ -25,19 +25,19 @@ enum CircuitState {
 }
 ```
 
-| Estado       | Comportamiento                                                          |
-| ------------ | ----------------------------------------------------------------------- |
-| **Closed**   | Las llamadas pasan. Los fallos cuentan hacia el umbral.                 |
-| **Open**     | Las llamadas fallan de inmediato. No se llega al backend.               |
-| **HalfOpen** | Pasa una llamada de prueba. Éxito → Closed. Fallo → Open.               |
+| Estado       | Comportamiento                                                        |
+| ------------ | --------------------------------------------------------------------- |
+| **Closed**   | Las llamadas pasan. Los fallos se contabilizan para el umbral.        |
+| **Open**     | Las llamadas fallan de inmediato. No se llega al backend.             |
+| **HalfOpen** | Pasa una llamada de prueba. Éxito → Closed. Fallo → Open.             |
 
 Transiciones:
 
 ```mermaid
 stateDiagram-v2
   [*] --> Closed
-  Closed --> Open: N consecutive failures
-  Open --> HalfOpen: timeout elapsed
+  Closed --> Open: volumeThreshold met & failures >= threshold
+  Open --> HalfOpen: resetTimeout elapsed
   HalfOpen --> Closed: probe success
   HalfOpen --> Open: probe failure
 ```
@@ -48,7 +48,8 @@ stateDiagram-v2
 import { CircuitBreaker, CircuitState } from '@omnitron-dev/titan/utils';
 
 const breaker = new CircuitBreaker({
-  failureThreshold: 5,             // 5 failures opens the circuit
+  failureThreshold: 5,             // consecutive failures needed to open
+  volumeThreshold:  5,             // min calls in window (default is 10 — set <= failureThreshold if opening on 5 calls)
   resetTimeout:     60_000,        // ms in Open before allowing a probe
   // …additional knobs in CircuitBreakerConfig
 });
@@ -57,26 +58,31 @@ const breaker = new CircuitBreaker({
 try {
   const result = await breaker.execute(() => callStripe(req));
 } catch (e) {
-  // If the circuit is open, .execute throws immediately.
+  // If the circuit is open (or a HalfOpen probe is already in flight),
+  // .execute throws a plain Error immediately (not a TitanError).
 }
 ```
 
-La forma completa de `CircuitBreakerConfig` se encuentra en
-`utils/resilience.ts`. Opciones comunes (consulta el código fuente para ver
-la lista canónica):
+La estructura completa de `CircuitBreakerConfig` se encuentra en
+`utils/resilience.ts`. Opciones comunes (consulta el código fuente para
+ver la lista canónica):
 
-- `failureThreshold` — fallos antes de abrir el circuito (por defecto `5`).
-- `resetTimeout` — ms en estado `Open` antes de pasar a `HalfOpen`
+- `name` — identificador opcional incluido en los mensajes de error.
+- `failureThreshold` — fallos consecutivos antes de abrirse (por defecto `5`; cualquier
+  éxito único restablece `failureCount` a `0`).
+- `resetTimeout` — milisegundos en `Open` antes de pasar a `HalfOpen`
   (por defecto `30000`).
 - `successThreshold` — pruebas exitosas en `HalfOpen` antes de
-  volver a `Closed` (por defecto `1`).
-- `volumeThreshold` — número mínimo de llamadas antes de que el umbral
-  de fallos surta efecto (por defecto `10`; evita dispararse con una sola
-  muestra defectuosa).
-- `failureRateThreshold` — abre el circuito cuando la *tasa* de fallos (0–100)
-  en la ventana deslizante supera este valor, en lugar de usar un conteo absoluto.
+  volver a `Closed` (por defecto `1`). En `HalfOpen`, solo se ejecuta una prueba
+  a la vez; las llamadas concurrentes fallan rápido (`'... is testing recovery'`).
+- `volumeThreshold` — número mínimo total de llamadas en la ventana deslizante (por defecto `10`),
+  verificado antes de evaluar el recuento de fallos; si no se establece, se requieren al menos
+  10 llamadas antes de que 5 fallos puedan abrir el circuito.
+- `slidingWindowSize` — tamaño de la ventana móvil de llamadas (por defecto `100`).
+- `failureRateThreshold` — se abre cuando la *tasa* de fallos (0–100)
+  en la ventana deslizante supera este valor, en lugar de usar un recuento absoluto.
 - `requestTimeout` — tiempo de espera opcional por llamada (ms) aplicado dentro de
-  `execute()` (su temporizador límite se limpia de inmediato al resolverse o rechazarse).
+  `execute()` (su temporizador límite se cancela inmediatamente al resolverse o rechazarse).
 
 ## Estado por instancia {#per-instance-state}
 
@@ -107,29 +113,30 @@ PayPal sigue disponible.
 ## Observabilidad {#observability}
 
 `CircuitBreaker` extiende `EventEmitter`. Los eventos emitidos son
-`stateChange`, `success`, `failure`, `rejected` y `reset` — no existen
-eventos separados de `open` / `close` / `halfOpen`. Observa
+`stateChange`, `success`, `failure`, `rejected` y `reset` — no
+hay eventos separados de `open` / `close` / `halfOpen`. Observa
 `stateChange` y ramifica según el nuevo estado:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
-  if (newState === CircuitState.Open)     metrics.counter('breaker.open').inc();
-  if (newState === CircuitState.Closed)   metrics.counter('breaker.close').inc();
+  if (newState === CircuitState.Open)     metrics.recordTyped('counter', 'breaker_open_total', { app: 'my-api' }, 1);
+  if (newState === CircuitState.Closed)   metrics.recordTyped('counter', 'breaker_close_total', { app: 'my-api' }, 1);
   if (newState === CircuitState.HalfOpen) log.info('probing recovery');
 });
 
-breaker.on('rejected', () => metrics.counter('breaker.rejected').inc());
+breaker.on('rejected', () => metrics.recordTyped('counter', 'breaker_rejected_total', { app: 'my-api' }, 1));
 ```
 
-## Lectura del estado {#reading-state}
+## Lectura de estado {#reading-state}
 
 ```typescript
 breaker.getState()             // CircuitState (state is private — use the getter)
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Para control imperativo sin `execute()`, el interruptor también expone
-`isOpen()`, `recordSuccess()` y `recordFailure()`.
+Para el control imperativo y las anulaciones manuales por parte del operador, el interruptor también expone
+`isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
+`forceClosed()` y `reset()`.
 
 ## Composición con reintentos {#composing-with-retry}
 
@@ -143,20 +150,20 @@ await breaker.execute(() =>
 );
 ```
 
-El interruptor por fuera, el reintento por dentro. Cuando el circuito está abierto,
-los reintentos no se ejecutan — el interruptor rechaza antes de llamar a `retry()`.
+El interruptor por fuera, los reintentos por dentro. Cuando el circuito está abierto, los reintentos
+no se ejecutan: el interruptor rechaza la llamada antes de invocar `retry()`.
 
 ## Antipatrones {#anti-patterns}
 
 - **Umbral demasiado bajo.** Un interruptor que se abre en el primer fallo
   oscila constantemente. Combina `failureThreshold` con `volumeThreshold`
-  (o conteos por ventana).
+  (o con recuentos por ventana).
 - **`timeout` demasiado corto.** La dependencia aún no se ha recuperado; la
-  prueba falla; el circuito vuelve a abrirse. Una recuperación real toma de segundos
+  prueba falla; el circuito vuelve a abrirse. La recuperación real tarda de segundos
   a minutos.
-- **El mismo interruptor para dependencias no relacionadas.** Un fallo en un
-  servicio abre el circuito para otro. Usa un interruptor por cada
+- **Mismo interruptor para dependencias no relacionadas.** Un fallo en un
+  servicio abre el circuito para otro. Usa un interruptor por
   dependencia.
-- **Sin alternativa (fallback).** Todo interruptor debe tener un plan de «qué hacer
-  cuando el circuito está abierto». ¿Valor en caché? ¿Valor por defecto? ¿Error al
+- **Sin respaldo (fallback).** Cada interruptor debe tener un plan para saber «qué hacemos cuando
+  el circuito está abierto». ¿Valor en caché? ¿Valor predeterminado? ¿Error para el
   usuario? Decídelo explícitamente.

@@ -562,7 +562,7 @@ for the full code reference.
 
 | Subpath | Contents |
 | ------- | -------- |
-| `@omnitron-dev/netron-browser` | Everything, including `AuthenticationClient` and the token storage + transport helpers |
+| `@omnitron-dev/netron-browser` | Everything, including `AuthenticationClient`, token storage + transport helpers, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` for pooled WebSocket lifecycle/reconnect management), and `calculateBackoff` |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` alone |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` alone |
@@ -571,7 +571,7 @@ for the full code reference.
 | `@omnitron-dev/netron-browser/middleware` | All built-in middleware |
 | `@omnitron-dev/netron-browser/packet` | Wire-format helpers (rarely used directly) |
 | `@omnitron-dev/netron-browser/errors` | `TitanError` hierarchy mirror |
-| `@omnitron-dev/netron-browser/utils` | URL parsing, header normalisation, `LRUCache` |
+| `@omnitron-dev/netron-browser/utils` | URL parsing, header normalisation, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
 | `@omnitron-dev/netron-browser/types` | All public types |
 
 There is no `/core`, `/core-tasks`, `/transport` or `/routing` subpath — those

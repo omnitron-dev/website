@@ -6,13 +6,12 @@ title: "Hata Fabrikaları"
 description: "Errors / NetronErrors / HttpErrors / AuthErrors ad alanları."
 locale: "tr"
 canonicalId: "titan/errors/factories"
-canonicalSha256: "aff9751fb130d35f"
+canonicalSha256: "9ce69ab9ce11fa4b"
 ---
 
 # Hata Fabrikaları {#error-factories}
 
-Fabrika (factory), yaygın bir kalıp için doğru tiplendirilmiş bir `TitanError`
-üreten fonksiyondur. Titan, fabrikaları dört ad alanında gruplandırır.
+Fabrika, yaygın bir örüntü için uygun tipte bir `TitanError` üreten bir fonksiyondur. Titan, fabrikaları dört ad alanı altında gruplar.
 
 ## `Errors` — genel ad alanı {#errors--the-general-namespace}
 
@@ -20,32 +19,32 @@ Fabrika (factory), yaygın bir kalıp için doğru tiplendirilmiş bir `TitanErr
 import { Errors } from '@omnitron-dev/titan/errors';
 ```
 
-| Fabrika                                          | Durum  | Kod                   |
-| ------------------------------------------------ | ------ | --------------------- |
-| `Errors.badRequest(message?, details?)`          | 400    | `BAD_REQUEST`         |
-| `Errors.unauthorized(message?, details?)`        | 401    | `UNAUTHORIZED`        |
-| `Errors.forbidden(message?, details?)`           | 403    | `FORBIDDEN`           |
-| `Errors.notFound(resource, id?)`                 | 404    | `NOT_FOUND`           |
-| `Errors.conflict(message, details?)`             | 409    | `CONFLICT`            |
-| `Errors.alreadyExists(resource, identifier?)`    | 409    | `CONFLICT`            |
-| `Errors.validation(fields, options?)`            | 422    | `VALIDATION_ERROR`    |
-| `Errors.tooManyRequests(retryAfter?)`            | 429    | `TOO_MANY_REQUESTS`   |
-| `Errors.timeout(operation, timeoutMs)`           | 408    | `REQUEST_TIMEOUT`     |
-| `Errors.internal(message?, cause?)`              | 500    | `INTERNAL_ERROR`      |
-| `Errors.notImplemented(feature)`                 | 501    | `NOT_IMPLEMENTED`     |
-| `Errors.unavailable(service, reason?)`           | 503    | `SERVICE_UNAVAILABLE` |
-| `Errors.invalidCredentials(message?)`            | 401    | `UNAUTHORIZED`        |
-| `Errors.permissionDenied(permission)`            | 403    | `FORBIDDEN`           |
-| `Errors.create(code, message, details?)`         | değişken | herhangi biri       |
+| Fabrika                                          | Durum    | Kod                   |
+| ------------------------------------------------ | -------- | --------------------- |
+| `Errors.badRequest(message?, details?)`          | 400      | `BAD_REQUEST`         |
+| `Errors.unauthorized(message?, details?)`        | 401      | `UNAUTHORIZED`        |
+| `Errors.forbidden(message?, details?)`           | 403      | `FORBIDDEN`           |
+| `Errors.notFound(resource, id?)`                 | 404      | `NOT_FOUND`           |
+| `Errors.conflict(message, details?)`             | 409      | `CONFLICT`            |
+| `Errors.alreadyExists(resource, identifier?)`    | 409      | `CONFLICT`            |
+| `Errors.validation(fields, options?)`            | 422      | `VALIDATION_ERROR`    |
+| `Errors.tooManyRequests(retryAfter?)`            | 429      | `TOO_MANY_REQUESTS`   |
+| `Errors.timeout(operation, timeoutMs)`           | 408      | `REQUEST_TIMEOUT`     |
+| `Errors.internal(message?, cause?)`              | 500      | `INTERNAL_ERROR`      |
+| `Errors.notImplemented(feature)`                 | 501      | `NOT_IMPLEMENTED`     |
+| `Errors.unavailable(service, reason?)`           | 503      | `SERVICE_UNAVAILABLE` |
+| `Errors.invalidCredentials(message?)`            | 401      | `UNAUTHORIZED`        |
+| `Errors.permissionDenied(permission)`            | 403      | `FORBIDDEN`           |
+| `Errors.create(code, message, details?)`         | değişken | herhangi biri         |
 
-`Errors.validation(fields, options?)`, bir mesaj dizesi yerine
-`{ field, message, code? }` öğelerinden oluşan bir dizi alır (işlemi
+`Errors.validation(fields, options?)` bir mesaj dizesi değil,
+`{ field, message, code? }` nesnelerinden oluşan bir dizi alır (işlemi
 `ValidationError.fromFieldErrors` metoduna devreder).
-`Errors.tooManyRequests`, bir `RateLimitError` alt sınıfı döndürür.
+`Errors.tooManyRequests` bir `RateLimitError` alt sınıfı döndürür.
 
-Bu liste kapsamlı değildir — en güncel metotlar için kaynak kodu
-kontrol edin. Özel bir fabrikası bulunmayan kodlar için
-`Errors.create(code, message, details)` kullanın.
+Katalog kapsamlıdır; en güncel metotlar için kaynak kodu kontrol
+edin. Özel bir fabrikası olmayan kodlar için `Errors.create(code, message, details)`
+kullanın.
 
 ## `NetronErrors` — RPC'ye özgü {#netronerrors--rpc-specific}
 
@@ -53,27 +52,27 @@ kontrol edin. Özel bir fabrikası bulunmayan kodlar için
 import { NetronErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Aktarım katmanı (transport-layer) hatalarını sarmalar. Netron
-tarafından dahili olarak kullanılır; bunları genellikle sunucuda
-fırlatmak yerine istemci tarafında yakalarsınız.
+Aktarım katmanı hatalarını sarmalar. Netron tarafından dahili olarak
+kullanılır; bunları genellikle sunucuda fırlatmak yerine istemci
+tarafında yakalarsınız.
 
-| Fabrika                                                            | Temsil ettiği durum                              |
-| ------------------------------------------------------------------ | ------------------------------------------------ |
-| `NetronErrors.serviceNotFound(serviceId)`                          | Böyle bir servis yok                             |
-| `NetronErrors.methodNotFound(serviceId, method)`                   | Serviste böyle bir metot yok                     |
-| `NetronErrors.connectionFailed(transport, address, cause?)`        | Bağlantı kurulamadı                              |
-| `NetronErrors.connectionTimeout(transport, address)`               | Bağlantı denemesi zaman aşımına uğradı           |
-| `NetronErrors.connectionClosed(transport, reason?)`                | Bağlantı kapandı (temiz kapanış)                 |
-| `NetronErrors.transportLost(transport, peerId, packetId?, reason?)` | Bağlantı RPC sırasında koptu (sonuç bilinmiyor) |
-| `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`            | RPC çağrısı süre sınırını aştı                   |
-| `NetronErrors.invalidRequest(reason, details?)`                    | Hatalı biçimlendirilmiş RPC isteği               |
-| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)`      | Eş (peer) düzeyindeki hatalar                    |
-| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` | Akış (stream) düzeyindeki hatalar        |
-| `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)` | Serileştirme / seriden çıkarma hataları      |
+| Fabrika                                                                                     | Temsil ettiği durum                            |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `NetronErrors.serviceNotFound(serviceId)`                                                   | Böyle bir servis yok                           |
+| `NetronErrors.methodNotFound(serviceId, method)`                                            | Serviste böyle bir metot yok                   |
+| `NetronErrors.connectionFailed(transport, address, cause?)`                                 | Bağlantı kurulamadı                            |
+| `NetronErrors.connectionTimeout(transport, address)`                                        | Bağlantı girişimi zaman aşımına uğradı         |
+| `NetronErrors.connectionClosed(transport, reason?)`                                         | Bağlantı kapatıldı (temiz kapanış)             |
+| `NetronErrors.transportLost(transport, peerId, packetId?, reason?)`                         | Bağlantı RPC sırasında koptu (sonuç belirsiz)  |
+| `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`                                     | RPC çağrısı süre sınırını aştı                 |
+| `NetronErrors.invalidRequest(reason, details?)` / `invalidResponse(...)`                    | Hatalı biçimlendirilmiş RPC isteği veya yanıtı |
+| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)` / `peerUnauthorized(...)`     | Eş (peer) düzeyindeki hatalar                  |
+| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` / `streamError(...)` | Akış (stream) düzeyindeki hatalar          |
+| `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)`                      | Serileştirme / seriden çıkarma hataları        |
 
-Her biri ilgili `NetronError` alt sınıfını döndürür
+Her biri karşılık gelen `NetronError` alt sınıfını
 (`ServiceNotFoundError`, `TransportError`, `TransportLostError`,
-`RpcError`, `PeerError`, `StreamError`, `SerializationError`).
+`RpcError`, `PeerError`, `StreamError`, `SerializationError`) döndürür.
 
 ## `HttpErrors` — bir `HttpError` alt sınıfına ihtiyaç duyduğunuzda {#httperrors--when-you-need-an-httperror-subclass}
 
@@ -81,8 +80,8 @@ Her biri ilgili `NetronError` alt sınıfını döndürür
 import { HttpErrors } from '@omnitron-dev/titan/errors';
 ```
 
-`Errors` gibidir, ancak `instanceof HttpError` kontrolünün çalışması
-için `HttpError` örnekleri (veya alt sınıflarını) üretir:
+`Errors` ile aynıdır; ancak `instanceof HttpError` kontrolünün
+çalışabilmesi için `HttpError` (veya alt sınıflarının) örneklerini üretir:
 
 ```typescript
 import { HttpErrors, HttpError } from '@omnitron-dev/titan/errors';
@@ -98,22 +97,30 @@ try {
 }
 ```
 
+`HttpErrors` ayrıca `HttpErrors.fromStatus(status, message?, details?)`
+ve `HttpErrors.tooManyRequests(retryAfter?)` (`RateLimitError` döndürür)
+metotlarını da sunar.
+
 ## `AuthErrors` — kimlik doğrulamaya özgü alt sınıflar {#autherrors--auth-specific-subclasses}
 
 ```typescript
 import { AuthErrors } from '@omnitron-dev/titan/errors';
 ```
 
-`AuthError`, `PermissionError` veya `RateLimitError` örnekleri üretir.
-İstemci tarafında sınıf tabanlı yönlendirme (dispatch) önemli
-olduğunda kullanın.
+`bearerTokenRequired`, `invalidToken`, `tokenExpired` (`AuthError` üretir)
+ve `insufficientPermissions` (`PermissionError` üretir) metotlarını dışa açar.
+`RateLimitError` için `Errors.tooManyRequests` veya `HttpErrors.tooManyRequests`
+kullanın.
 
 ## Dönüştürme yardımcıları {#conversion-helpers}
 
 ### `toTitanError(error)` {#totitanerrorerror}
 
-Fırlatılan herhangi bir değeri (yerel bir `Error`, bir dize, bir nesne)
-bir `TitanError` örneğine dönüştürür:
+Fırlatılan herhangi bir değeri (yerleşik bir `Error`, bir string veya bir
+nesne) `TitanError` örneğine dönüştürür; Zod hatalarını (`400`), PostgreSQL
+`SQLSTATE` `22xxx` (`400`) / `23xxx` (`409`) ve HTTP durum hatalarını
+(`.status` / `.statusCode`) sınıflandırırken programlama, sistem ve diğer
+veritabanı arızalarını genel `500` hataları olarak maskeler:
 
 ```typescript
 try {
@@ -123,17 +130,20 @@ try {
 }
 ```
 
-Ne fırlatıldığını kontrol edemediğiniz sınırlarda kullanışlıdır.
+Ne fırlatıldığını kontrol etmediğiniz sınır noktalarında kullanışlıdır.
 
 ### `ensureError(value)` {#ensureerrorvalue}
 
-Bir değeri `TitanError` tipine zorlar. `toTitanError` ile aynıdır,
-ancak hata olmayan girdiler için biraz farklı bir politika izler.
+Bir değeri `TitanError` türüne dönüştürür. `toTitanError` aksine `ensureError`,
+düz bir `Error` nesnesini her zaman ham mesajıyla birlikte `500 INTERNAL_ERROR`
+olarak sarmalar (Zod / SQLSTATE eşlemesi veya arıza maskelemesi yapmaz).
 
 ### `assert(condition, errorOrMessage, details?)` {#assertcondition-errorormessage-details}
 
-Koşul falsy ise bir `TitanError` fırlatır. Truthy dalda tip daraltması
-(type-narrowing) yapar:
+Koşul yanlış (falsy) ise bir `TitanError` fırlatır (düz bir string mesaj
+geçmek `500 INTERNAL_ERROR` fırlatır; belirli bir durum kodu için bir
+`TitanError` örneği geçin). Doğru (truthy) dalda tip daraltması
+(type narrowing) yapar:
 
 ```typescript
 import { assert, Errors } from '@omnitron-dev/titan/errors';
@@ -146,23 +156,35 @@ function process(input: Input | null) {
 
 ### `assertDefined(value, message)` {#assertdefinedvalue-message}
 
-`null`/`undefined` durumları için özelleştirilmiş `assert`:
+null/undefined kontrolleri için özelleştirilmiş `assert` — `404` yerine
+`500 INTERNAL_ERROR` fırlattığına dikkat edin; bu nedenle istemciye dönük
+404 yanıtları için `if (!user) throw Errors.notFound(...)` veya
+`assert(user != null, Errors.notFound('user', id))` kullanın:
 
 ```typescript
 import { assertDefined } from '@omnitron-dev/titan/errors';
 
-const user = await this.repo.findById(id);
-assertDefined(user, 'user not found');
-// `user` is `User`, not `User | undefined`.
+const config = registry.get('primary');
+assertDefined(config, 'primary config missing');
+// `config` is narrowed to non-null / non-undefined.
 ```
 
 ### `assertType(value, predicate, message)` {#asserttypevalue-predicate-message}
 
-Bir tip yüklemi (type predicate) ile özelleştirilmiş `assert`.
+Tip belirteci (type predicate) ile özelleştirilmiş `assert` (uyumsuzluk
+durumunda `400 BAD_REQUEST` fırlatır).
+
+`@omnitron-dev/titan/errors` tarafından dışa aktarılan ek hata yönetimi
+yardımcıları arasında `tryAsync`, `trySync`, `handleError`, `ErrorHandlerChain`,
+`createErrorBoundary`, `retryWithBackoff`, `ErrorLogger`, `ErrorMatcher` ve
+`documentContractErrors` yer alır. (`@omnitron-dev/titan/errors` ayrıca
+`@omnitron-dev/titan/utils` içindeki tam kapsamlı olay yayınlayan
+`CircuitBreaker` sınıfından ayrı, hafif bir `CircuitBreaker<T>` sınıfı da
+dışa aktarır.)
 
 ## Özel proje fabrikaları {#custom-project-factories}
 
-Modüller arasında tekrar eden alana özgü hatalar için genel fabrikaları
+Modüller arasında tekrarlanan alana özgü hatalar için genel fabrikaları
 alan bazlı bir yardımcı içinde sarmalayın:
 
 ```typescript
@@ -183,4 +205,4 @@ import { usersErrors } from './errors.js';
 throw usersErrors.notFound(id);
 ```
 
-Aynı hata birden fazla metotta ortaya çıktığında yapmaya değerdir.
+Aynı hata birden fazla metotta göründüğünde uygulamaya değer.

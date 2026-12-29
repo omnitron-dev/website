@@ -109,7 +109,8 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 survives reloads within the tab session. `useCookies(key, initialState,
 options)` returns `{ state, setState, setField, resetState }` — it manages
 a single cookie key, not a list. Pairs with `useLocalStorage` (re-exported
-from `@omnitron-dev/prism/hooks`).
+from `@omnitron-dev/prism/hooks`), which returns a `[value, setValue, removeValue]`
+tuple rather than an object.
 
 ### `useConfigFromQuery` {#useconfigfromquery}
 
@@ -155,14 +156,15 @@ const { days, hours, minutes, seconds } = useCountdownDate(deadline);
 const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
-`useCountdownDate(date, placeholder?)` counts down to a specific
-timestamp, ticking every second and returning two-digit strings.
+`useCountdownDate(date, placeholder?)` takes a `Date` instance (default
+`placeholder: '- -'`), ticking every second and returning two-digit strings.
 `useCountdownSeconds(n)` is a manually-started countdown (ideal for OTP
 resend timers) — it stays at `n` until you call `start()`.
 
 ### `useThrottle<T>` {#usethrottlet}
 
-Throttle a fast-changing value to at most one update per `ms`:
+Throttle a fast-changing value to at most one update per `ms` (optional 3rd
+argument `{ leading?: boolean; trailing?: boolean }`, both defaulting to `true`):
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
@@ -195,15 +197,18 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-Values default to `0` (never null) and update on resize / scroll.
+Values default to `0` (never null) and update on resize / scroll. Also accepts
+optional `(inputRef?, eventType?)` arguments and returns `scrollWidth`,
+`scrollHeight`, and `update`.
 
 ### `useWindowSize` {#usewindowsize}
 
 ```tsx
-const { width, height, isMobile, isTablet, isDesktop } = useWindowSize();
+const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWindowSize();
 ```
 
-Debounced internally (100 ms by default) to avoid render thrash, and
+Debounced internally (`100` ms by default) to avoid render thrash; accepts
+optional `{ breakpoints?, debounce?, initialWidth?, initialHeight? }` and
 exposes MUI-aligned breakpoint booleans.
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
@@ -222,9 +227,10 @@ offset instead of a fixed pixel value.
 
 ### `useBackToTop` {#usebacktotop}
 
-Returns visibility state + a scroll-to-top handler. The threshold is a
-positional arg — a `'NN%'` string (scroll progress) or a pixel number
-(distance from bottom); default `'90%'`:
+Returns visibility state + a scroll-to-top handler (`{ isVisible, onBackToTop,
+setIsVisible, value, type }`). The threshold is a positional arg — a `'NN%'`
+string (scroll progress) or a pixel number (distance from bottom); default
+`'90%'`, with optional 2nd argument `debounce` (default `false`):
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -234,8 +240,9 @@ const { isVisible, onBackToTop } = useBackToTop('90%');
 ### `useImageDimensions` {#useimagedimensions}
 
 ```tsx
-const { dimensions, loading, error } = useImageDimensions(src);
+const { dimensions, loading, error, retry } = useImageDimensions(src);
 // dimensions: { width, height, aspectRatio } | null
+// optional 2nd arg: { crossOrigin?, timeout?, immediate? }
 ```
 
 ## Visibility & focus {#visibility--focus}
@@ -279,7 +286,9 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 ```
 
 The fetch fn returns `{ items, pageInfo: { hasNextPage, endCursor } }`;
-the hook flattens pages into `items` and auto-loads when `sentinelRef`
+the hook flattens pages into `items` (also returning `pages`, `error`,
+`isLoading`, `isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`,
+`appendItems`, `removeItem`, and `updateItem`) and auto-loads when `sentinelRef`
 intersects. Use sparingly — pagination is friendlier than infinite
 scroll for most apps.
 
@@ -378,9 +387,11 @@ const save = useMutation(
 </Button>
 ```
 
-Prism's `useMutation` returns `{ mutate, isLoading, isSuccess, isError,
-isIdle, data, error, reset }` — do optimistic updates in `onMutate` and roll
-back in `onError` (there are no separate `optimistic`/`rollback` options).
+Prism's `useMutation` returns `{ mutate, mutateAsync, status, isLoading,
+isSuccess, isError, isIdle, data, error, reset }` and accepts `onMutate`,
+`onSuccess`, `onError`, `onSettled`, `retry`, and `retryDelay` — do optimistic
+updates in `onMutate` and roll back in `onError` (there are no separate
+`optimistic`/`rollback` options).
 
 For RPC mutations, prefer `useMutation` from
 `@omnitron-dev/netron-react` — it integrates with the cache.
@@ -503,25 +514,25 @@ their signatures so every exported hook can be found directly.
 
 | Hook | Signature | What it does |
 | ---- | --------- | ------------ |
-| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | A boolean with `setTrue` / `setFalse` / `toggle`, for the open-close state every dialog needs |
+| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Returns `{ value, onTrue, onFalse, onToggle, setValue }` for open/close state |
 | `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` with partial updates, like a class component's |
 | `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Multi-selection state — select, deselect, toggle, select-all |
 | `usePrevious` | `<T>(value: T): T \| undefined` | The value from the previous render |
-| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Copy with a `copied` flag that resets itself |
+| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Returns `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }`; `state` resets to `'idle'` after `resetTimeout` |
 
 ### Timers and lifecycle {#timers-and-lifecycle}
 
 | Hook | Signature | What it does |
 | ---- | --------- | ------------ |
 | `useCountdown` | `(options: UseCountdownOptions)` | Countdown from a duration; see also `useCountdownDate` / `useCountdownSeconds` above |
-| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout` that survives a changing callback and clears on unmount |
+| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout` that survives a changing callback, clears on unmount, and returns `{ reset, clear, isActive }` |
 | `useDebounce` | `<T>(value: T, delay = 500): T` | Debounces a reactive value and emits only after `delay` ms of quiet |
-| `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Debounces the call, where `useDebounce` debounces the value |
-| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number)` | The callback counterpart of `useThrottle` |
+| `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Returns `{ debouncedCallback, cancel, flush }` |
+| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Returns a throttled callback function (`options`: `{ leading?, trailing? }`) |
 | `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval` that survives a changing callback; **`null` pauses it** rather than requiring a conditional hook |
 | `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Adds a listener and removes it on unmount, typed by event name |
 | `useIsClient` | `(): UseIsClientReturn` | False during SSR and the first render, true afterwards — the hydration guard |
-| `useMounted` | `(): UseMountedReturn` | Whether the component is still mounted — for guarding async completions |
+| `useMounted` | `(): { isMounted: () => boolean }` | Returns `{ isMounted }` callback to guard async completions (not a bare boolean) |
 | `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect` that skips the first render |
 
 ### Layout and sizing {#layout-and-sizing}
@@ -531,8 +542,8 @@ their signatures so every exported hook can be found directly.
 | `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | The current breakpoint as one value |
 | `useBreakpoints` | `(): UseBreakpointsReturn` | Every breakpoint's state at once — reach for this when a component branches on several |
 | `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | The same, as a set of booleans to branch on |
-| `useMediaQuery` | `(query: string): boolean` | One media query |
-| `useResponsiveQuery` | `(query: string): UseResponsiveQueryReturn` | A media query with its match state broken out |
+| `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | MUI media query hook |
+| `useResponsiveQuery` | `(query: string): boolean` | Returns a bare `boolean` via `window.matchMedia(query)` without requiring MUI theme context |
 | `useScrollLock` | `(): { lock, unlock, isLocked }` | Locks body scroll — what a modal needs |
 | `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` plus whether the button should show |
 | `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Dimensions of several images at once |
@@ -541,7 +552,7 @@ their signatures so every exported hook can be found directly.
 
 | Hook | Signature | What it does |
 | ---- | --------- | ------------ |
-| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void)` | Fires when a click lands outside the returned ref |
+| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Fires when a click lands outside the returned (or `providedRef`) element |
 | `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Anchor + open state for a popover, without a component |
 | `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Enter, over `useKeyboardShortcut` |
 | `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Escape, over `useKeyboardShortcut` |

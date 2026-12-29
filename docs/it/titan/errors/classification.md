@@ -3,19 +3,22 @@ sidebar_position: 4
 id: "it/titan/errors/classification"
 slug: "/it/docs/titan/errors/classification"
 title: "Classificazione degli errori"
-description: "Categorizza gli errori per decisioni di telemetria, retry e alerting."
+description: "Categorizzare gli errori per decisioni di telemetria, retry e alerting."
 locale: "it"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "b8c8d82a51ce02d2"
+canonicalSha256: "4627a2900d88ee32"
 ---
 
 # Classificazione degli errori {#error-classification}
 
-Tipi diversi di errore meritano risposte diverse. Un 404 non è un 500. Un timeout non è un errore di autenticazione. Titan fornisce helper di classificazione in due punti.
+Tipi diversi di errore richiedono risposte diverse. Un 404 non è un
+500. Un timeout non è un errore di autenticazione. Titan fornisce helper
+di classificazione in due punti.
 
-## Classificazione basata su `ErrorCode` {#errorcode-driven-classification}
+## Classificazione guidata da `ErrorCode` {#errorcode-driven-classification}
 
-La classificazione più rapida utilizza il codice di errore stesso. Per un `ErrorCode` noto:
+La classificazione più rapida utilizza il codice di errore stesso. Per un
+`ErrorCode` noto:
 
 ```typescript
 import {
@@ -39,9 +42,13 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-Questi helper operano sul solo codice, senza bisogno dell'istanza completa dell'errore. Sono utili nei middleware e nella telemetria, dove hai a disposizione soltanto il codice.
+Questi helper operano sul solo codice — non è necessaria l'istanza completa
+dell'errore (tra gli export complementari figurano `toHttpStatus` e `ERROR_METADATA`).
+Sono utili nei middleware e nella telemetria dove si dispone soltanto del codice. Nota che
+`isRetryableError(code)` restituisce `true` per `408`, `429`, `500`, `502`, `503`,
+`504`, `507` e `511` — incluso `500 INTERNAL_SERVER_ERROR`.
 
-## L'enum `ErrorCategory` {#errorcategory-enum}
+## Enum `ErrorCategory` {#errorcategory-enum}
 
 ```typescript
 import { ErrorCategory } from '@omnitron-dev/titan/errors';
@@ -55,11 +62,15 @@ ErrorCategory.SUCCESS      // 2xx
 ErrorCategory.CUSTOM       // 600+
 ```
 
-La mappatura da `ErrorCode` a `ErrorCategory` è responsabilità dell'implementazione (`getErrorCategory(code)`); l'enum costituisce il vocabolario.
+La mappatura da `ErrorCode` a `ErrorCategory` è responsabilità
+dell'implementazione (`getErrorCategory(code)`); l'enum
+rappresenta il vocabolario.
 
 ## `isOperationalError(error)` — per le decisioni di retry {#isoperationalerrorerror--for-retry-decisions}
 
-Gli errori operativi sono quelli causati da sistemi esterni (rete, disco, database, API di terze parti) — distinti dai bug di programmazione. Di norma sono ripetibili (retryable).
+Gli errori operativi sono quelli causati da sistemi esterni (rete,
+disco, database, API di terze parti) — distinti dai bug di programmazione.
+In genere sono ritentabili.
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -71,20 +82,27 @@ if (isOperationalError(e)) {
 }
 ```
 
-Il classificatore riconosce:
+Il classificatore ispeziona `code` / `errno` (e ricorsivamente `cause`) confrontandoli
+con due set esportati:
 
-- Codici Postgres `SQLSTATE` nell'insieme operativo (errore di connessione, timeout, serializzazione, ecc.).
-- Codici di errore di rete (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`, `ENETUNREACH`, …).
-- Errori specifici del framework con suggerimenti di retry.
+- `OPERATIONAL_PG_SQLSTATES` — codici `SQLSTATE` di Postgres nel set operativo
+  (errori di connessione, timeout, serializzazione, ecc.).
+- `OPERATIONAL_NET_CODES` — codici di errore di rete (`ECONNREFUSED`, `ETIMEDOUT`,
+  `EHOSTUNREACH`, `ENETUNREACH`, …).
 
-Puoi estendere l'insieme operativo con `createOperationalErrorRecorder` — consulta il sorgente in `utils/error-classification.ts`.
+Per rilevare tempeste prolungate di errori operativi, utilizza
+`createOperationalErrorRecorder({ windowMs?, maxErrors? })` (da
+`@omnitron-dev/titan/utils`), che restituisce un contatore a finestra scorrevole
+`() => boolean` (predefinito: `25` errori ogni `60_000` ms) — traccia l'escalation
+della tempesta anziché estendere i set di codici operativi.
 
 ## Mettere tutto insieme {#putting-it-together}
 
-Un pattern tipico di retry / telemetria:
+Un pattern tipico per retry e telemetria:
 
 ```typescript
-import { isOperationalError } from '@omnitron-dev/titan/utils';
+import { delay } from '@omnitron-dev/common';
+import { computeBackoff, isOperationalError } from '@omnitron-dev/titan/utils';
 import { TitanError, isRetryableError } from '@omnitron-dev/titan/errors';
 
 async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
@@ -98,14 +116,16 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
         isOperationalError(e) ||
         (e instanceof TitanError && isRetryableError(e.code));
       if (!retryable) throw e;
-      await sleep(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
+      await delay(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
     }
   }
   throw lastError;
 }
 ```
 
-Per una resilienza pronta all'uso, utilizza `retry()` e `CircuitBreaker` da `@omnitron-dev/titan/utils/resilience.ts` — consulta [Resilienza](../resilience/overview.md).
+Per una resilienza pronta all'uso, utilizza `retry()` e `CircuitBreaker` da
+`@omnitron-dev/titan/utils` — consulta
+[Resilienza](../resilience/overview.md).
 
 ## Partizionamento della telemetria {#telemetry-partitioning}
 
@@ -113,20 +133,24 @@ Per una resilienza pronta all'uso, utilizza `retry()` e `CircuitBreaker` da `@om
 catch (e) {
   const code =
     e instanceof TitanError ? e.code : ErrorCode.INTERNAL_ERROR;
-  metrics.counter('rpc.errors', {
-    code:    String(code),
+  metrics.recordTyped('counter', 'rpc_errors_total', {
+    app:      'my-api',
+    code:     String(code),
     category: getErrorCategory(code),
-  }).inc();
+  }, 1);
   throw e;
 }
 ```
 
-Ora le tue dashboard possono mostrare gli "errori client" separatamente dagli "errori server": i primi sono di solito bug del client; i secondi indicano generalmente un problema dal tuo lato.
+Ora le tue dashboard possono mostrare gli "errori client" separatamente dagli "errori
+server" — i primi sono solitamente bug del client; i secondi indicano di solito
+un problema lato server.
 
-## Policy di alerting {#alerting-policy}
+## Politica di alerting {#alerting-policy}
 
 ```typescript
-app.on(ApplicationEvent.Error, ({ error }) => {
+app.on(ApplicationEvent.Error, (data) => {
+  const error = data instanceof Error ? data : (data as { error?: Error }).error;
   const code = error instanceof TitanError ? error.code : ErrorCode.INTERNAL_ERROR;
 
   if (isServerError(code) || isRetryableError(code)) {
@@ -140,8 +164,16 @@ app.on(ApplicationEvent.Error, ({ error }) => {
 
 ## Anti-pattern {#anti-patterns}
 
-- **Effettuare il retry in base a `instanceof Error`.** Cattura tutto, inclusi i bug di programmazione (che falliranno di nuovo) e gli errori di validazione (che non cambieranno). Classifica prima di riprovare.
-- **Fare string-matching sui messaggi di errore.** Fragile. Se il messaggio cambia (i18n, aggiornamento di una libreria), la classificazione si rompe silenziosamente. Usa i codici.
-- **Trattare tutti i 5xx come transitori.** Un 500 è di solito un bug, non un errore transitorio. Sii specifico su quali codici giustificano un retry (`isRetryableError(code)` è il valore predefinito sicuro).
+- **Eseguire retry basandosi su `instanceof Error`.** Cattura tutto,
+  inclusi i bug di programmazione (che falliranno nuovamente) e gli errori
+  di validazione (che non cambieranno). Classifica prima di ritentare.
+- **Confronto testuale sui messaggi di errore.** Fragile. Se il messaggio
+  cambia (i18n, aggiornamento di libreria), la classificazione si rompe
+  silenziosamente. Usa i codici.
+- **Ritentare ciecamente `500 INTERNAL_ERROR`.** Poiché `isRetryableError(500)`
+  restituisce `true` (il set ritentabile è `408, 429, 500, 502, 503, 504, 507, 511`),
+  escludi esplicitamente `ErrorCode.INTERNAL_ERROR` nel tuo predicato quando ritenti
+  chiamate non idempotenti o quando i 500 indicano bug applicativi anziché
+  guasti transitori dell'infrastruttura.
 
-→ Torna alla [Panoramica sugli errori](./overview.md).
+→ Torna a [Panoramica sugli errori](./overview.md).

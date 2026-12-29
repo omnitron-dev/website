@@ -6,39 +6,39 @@ title: "Переход с Express"
 description: "Перенос обычного Express-сервиса на Node.js в Titan."
 locale: "ru"
 canonicalId: "titan/migrations/from-express"
-canonicalSha256: "27575dbdc2c1ee69"
+canonicalSha256: "324429efd3ca29f4"
 ---
 
 # Переход с Express {#from-express}
 
-Сервисы на Express обычно устроены узнаваемым образом: объект приложения, стек middleware, пара файлов маршрутизации, ситуативная конфигурация уровня процесса через `process.env` и `console.log` для наблюдаемости. В этом нет ничего плохого — просто Titan заменяет ручную сборку на структурированный контейнер с чёткими соглашениями.
+Сервисы на Express обычно устроены по узнаваемому шаблону: объект приложения, стек middleware, один-два файла с маршрутизаторами, разрозненная конфигурация на уровне процесса через `process.env` и `console.log` для наблюдаемости. В этом нет ничего плохого — просто Titan заменяет ручную связку компонентов на структурированный контейнер с готовыми соглашениями.
 
-Цель этой страницы — не убеждать вас, почему фреймворк лучше, а показать **минимальное конкретное соответствие** между тем, что вы писали в Express, и тем, как выглядит эквивалент в Titan, чтобы вы могли решить, стоит ли такой обмен усилий.
+Цель этой страницы — не убеждать вас, почему фреймворк лучше, а показать **минимальное конкретное соответствие** между тем, что вы писали на Express, и тем, как его эквивалент выглядит в Titan, чтобы вы могли решить, стоит ли такой переход затраченных усилий.
 
-## Краткое сравнение {#at-a-glance}
+## Краткий обзор {#at-a-glance}
 
 | Express                              | Titan                                                |
 | ------------------------------------ | ---------------------------------------------------- |
 | Приложение `express()`               | `Application.create({ modules: [...] })`             |
-| Middleware `app.use(mw)`             | RPC-middleware Netron через HTTP-конвейер `MiddlewarePipeline` |
+| Middleware `app.use(mw)`             | RPC-middleware Netron через HTTP `MiddlewarePipeline` |
 | `app.get('/path', handler)`          | Метод `@Service` с декоратором `@Public()`           |
 | `req.body` / `req.query` / `req.params` | Обычные аргументы метода                          |
 | `req.headers`                        | RPC `ExecutionContext` (аутентификация, трассировка) |
 | `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
-| `console.log` / `winston` / `pino`   | Встроенный `LoggerService` (под капотом — pino)      |
-| `helmet` / `cors` / `compression`    | Параметры транспортного уровня или middleware на уровне метода |
-| `joi` / `ajv` / `class-validator`    | Схемы Zod + `@Validate({ input: schema })`           |
-| Middleware `error-handler`           | Подклассы `TitanError` (сериализуются автоматически) |
+| `console.log` / `winston` / `pino`   | Встроенный `LoggerService` (под капотом `pino`)      |
+| `helmet` / `cors` / `compression`    | Опции на уровне транспорта или middleware для конкретного метода |
+| `joi` / `ajv` / `class-validator`    | Схемы Zod + `@Validate({ input: schema })`          |
+| Middleware `error-handler`           | Подклассы `TitanError` (автоматическая сериализация) |
 | `node-cron`                          | Декоратор `@Cron(...)` из `titan-scheduler`          |
-| `prom-client`                        | Счётчики, измерители и гистограммы `titan-metrics`   |
+| `prom-client`                        | Счётчики / датчики / гистограммы из `titan-metrics`  |
 | `winston-loki` / ротация файлов      | Транспорты логгера (настраиваются декларативно)      |
 | Очереди `bull` / `bullmq`            | `titan-notifications` (rotif) или `titan-scheduler`  |
-| Ручное подключение к `redis`         | `titan-redis` (кластеры, sentinel, именованные экземпляры) |
-| Ручные обработчики корректного завершения работы | Встроенный жизненный цикл (`OnStop` / `OnDestroy`) |
+| Ручное подключение к `redis`         | `titan-redis` (кластеры, sentinel, именованные инстансы) |
+| Ручные обработчики плавного завершения | Встроенный жизненный цикл (`OnDestroy` у провайдеров, `onStop` у `@Module` / `app.onStop`) |
 
-## Конкретный пример бок о бок {#a-side-by-side-concrete-example}
+## Наглядный пример рядом {#a-side-by-side-concrete-example}
 
-Допустим, у вас есть небольшой REST-эндпоинт, который создаёт пользователя.
+Предположим, у вас есть небольшой REST-эндпоинт, который создаёт пользователя.
 
 ```typescript
 // Express — index.ts
@@ -100,11 +100,11 @@ const app = await Application.create({ modules: [UsersModule] });
 await app.start();
 ```
 
-Что вам больше не придётся писать самостоятельно:
+Что вам больше не нужно писать вручную:
 
-- **Разбор тела запроса.** Транспортный слой передаёт вам типизированные аргументы.
-- **Блоки try/catch в каждом обработчике.** Выбросите типизированную ошибку — фреймворк сам сериализует её для передачи по сети.
-- **Сопоставление кодов состояния.** `Errors.notFound(...)` / `Errors.validation(...)` уже несут в себе соответствующие HTTP-эквиваленты кодов.
+- **Разбор тела запроса.** Транспортный слой передаёт вам уже типизированные аргументы.
+- **Блоки try/catch в каждом обработчике.** Выбрасывайте типизированную ошибку — фреймворк сам сериализует её для передачи по сети.
+- **Сопоставление кодов состояния.** `Errors.notFound(...)` / `Errors.validation(...)` уже несут в себе соответствующие HTTP-коды.
 - **Управление прослушиванием и портом.** Настраивается декларативно в транспорте Netron.
 
 ## Перенос middleware {#mapping-middleware}
@@ -141,9 +141,9 @@ class UsersService {
 }
 ```
 
-### CORS / Helmet / Сжатие {#cors--helmet--compression}
+### CORS / Helmet / Compression {#cors--helmet--compression}
 
-Эти параметры относятся к HTTP-**транспорту**, а не к сервису. Настраивайте их непосредственно в HTTP-транспорте Netron:
+Эти механизмы относятся к HTTP-**транспорту**, а не к самому сервису. Настраивайте их напрямую в HTTP-транспорте Netron:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -167,7 +167,7 @@ Express:
 app.use(morgan('combined'));
 ```
 
-Titan: включите встроенный логгер, а затем зарегистрируйте middleware-функцию логирования запросов в конвейере `MiddlewarePipeline` HTTP-сервера:
+Titan: включите встроенный логгер, затем зарегистрируйте функцию middleware для логирования запросов в `MiddlewarePipeline` HTTP-сервера:
 
 ```typescript
 LoggerModule.forRoot({ level: 'info' });
@@ -182,7 +182,7 @@ const requestLogging: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(requestLogging);
 ```
 
-→ Подробный контракт middleware см. в разделе [Netron / Middleware](../netron/middleware.md).
+→ Полное описание контракта middleware см. в разделе [Netron / Middleware](../netron/middleware.md).
 
 ## Конфигурация {#configuration}
 
@@ -205,8 +205,9 @@ const AppConfigSchema = z.object({
 });
 
 ConfigModule.forRoot({
-  schema:  AppConfigSchema,
-  sources: [{ type: 'env', prefix: 'APP_' }],
+  schema:            AppConfigSchema,
+  validateOnStartup: true,
+  sources:           [{ type: 'env', prefix: 'APP_' }],
 });
 ```
 
@@ -222,10 +223,13 @@ console.log(`[${new Date().toISOString()}] user created`, { id });
 ```
 
 ```typescript
-// Titan
+// Titan — LoggerModule registers LOGGER_TOKEN and LOGGER_SERVICE_TOKEN (not the LoggerService class)
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Injectable()
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
   async create(input) {
     const user = await this.repo.create(input);
     this.logger.info({ id: user.id }, 'user created');
@@ -236,9 +240,9 @@ class UsersService {
 
 → [`LoggerModule`](../modules/logger.mdx)
 
-## Корректное завершение работы {#graceful-shutdown}
+## Плавное завершение работы {#graceful-shutdown}
 
-В Express требуются ручные обработчики `SIGTERM` / `SIGINT` и оркестрация `server.close()`. Titan делает это автоматически:
+В Express требуются ручные обработчики `SIGTERM` / `SIGINT` и оркестрация `server.close()`. Titan берёт это на себя автоматически:
 
 ```typescript
 // Express
@@ -247,20 +251,20 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
 ```
 
 ```typescript
-// Titan
+// Titan — providers implement OnDestroy (`onDestroy()`), while @Module classes and app.onStop() handle stop hooks
 @Injectable()
-class FlushBuffersOnShutdown implements OnStop {
-  async onStop() { await this.bufferedWriter.flush(); }
+class FlushBuffersOnShutdown implements OnDestroy {
+  async onDestroy() { await this.bufferedWriter.flush(); }
 }
 ```
 
-`Application` регистрирует обработчики сигналов, вызывает `OnStop` → `OnDestroy` в обратном порядке зависимостей и корректно завершает работу.
+`Application` регистрирует обработчики сигналов, выполняет `app.onStop()` и хуки `onStop` модулей, освобождает провайдеры через `onDestroy()` и корректно завершает процесс.
 
 → [Application / Завершение работы](../application/shutdown.md)
 
 ## Фоновые задачи (cron, очереди) {#background-work-cron-queues}
 
-| Вариант в Express                        | Эквивалент в Titan                         |
+| Настройка в Express                      | Эквивалент в Titan                         |
 | ---------------------------------------- | ------------------------------------------ |
 | `node-cron` + ручной обработчик          | `titan-scheduler` `@Cron('0 * * * *')`     |
 | Очередь `bullmq` + процесс-воркер        | Магистраль rotif в `titan-notifications`   |
@@ -272,34 +276,35 @@ class FlushBuffersOnShutdown implements OnStop {
 
 ## Рекомендуемый порядок миграции {#migration-order--recommended}
 
-1. **Первичная обёртка (Bootstrap).** Оберните ваше приложение `express()` в оболочку Application, которая работает параллельно с ним, и постепенно переносите эндпоинты.
-2. **Конфигурация и логгер.** Замените обращения к `process.env` и вызовы `console.log`. Выигрыш будет мгновенным (типобезопасность + структурированные логи).
-3. **Один эндпоинт.** Выберите эндпоинт с низким риском и преобразуйте его в `@Service` с `@Public()`. При необходимости поставьте перед ним тонкий прокси Express:
+1. **Начальная интеграция.** Оберните ваше приложение `express()` в оболочку `Application`, которая работает параллельно с ним — и постепенно переносите эндпоинты.
+2. **Конфигурация + логгер.** Замените обращения к `process.env` и вызовы `console.log`. Выигрыш будет мгновенным (типобезопасность + структурированные логи).
+3. **Один эндпоинт.** Выберите эндпоинт с низким риском, преобразуйте его в `@Service` с декоратором `@Public()`. При необходимости поставьте перед ним тонкий прокси на Express:
    ```typescript
    app.post('/users', async (req, res) => {
      try { res.json(await usersService.create(req.body)); }
      catch (e) { /* map TitanError → status */ }
    });
    ```
-4. **Сквозная функциональность.** По очереди замените middleware (аутентификацию, ограничение частоты запросов, метрики) на модули Titan.
-5. **Фоновые задачи.** Перенесите cron и очереди на модули планировщика и уведомлений.
-6. **Отказ от старого слоя.** Когда все эндпоинты будут перенесены, удалите прокси Express и используйте HTTP-транспорт Netron напрямую.
+4. **Сквозная функциональность.** Заменяйте middleware (аутентификация, ограничение частоты запросов, метрики) на модули Titan по одному.
+5. **Фоновые задачи.** Перенесите cron-задачи и очереди в модули планировщика и уведомлений.
+6. **Полное переключение.** Когда все эндпоинты будут перенесены, удалите прокси на Express и используйте HTTP-транспорт Netron напрямую.
 
-## Что вы приобретаете {#what-you-gain}
+## Что вы получаете {#what-you-gain}
 
 - **Валидация, ошибки, логирование и метрики как первоклассные возможности** — а не прикрученные поверх решения.
-- **Гибкость транспортов.** Один и тот же сервис работает по HTTP, WS, TCP и Unix-сокетам без переписывания обработчиков.
-- **Настоящий DI.** Упрощённое тестирование, более чистое разделение ответственности и контекстные переопределения для мультитенантных сценариев.
-- **Эксплуатационная готовность.** Встроенное корректное завершение работы, проверки работоспособности (health probes), эндпоинт метрик и сквозные идентификаторы трассировки.
+- **Гибкость транспорта.** Один и тот же сервис работает поверх HTTP, WS, TCP и Unix-сокетов без переписывания обработчиков.
+- **Настоящее внедрение зависимостей (DI).** Проще писать тесты; чёткое разделение ответственности; контекстные переопределения для мультитенантных сценариев.
+- **Эксплуатационная готовность.** Встроенное плавное завершение работы, проверки состояния (health probes), эндпоинт метрик, трассируемые идентификаторы.
 
 ## От чего вы отказываетесь {#what-you-give-up}
 
-- **Ощущение «один файл — одно приложение».** Приложения Titan структурированы. Если ваш сервис на Express занимает меньше 200 строк, выигрыш в эргономике будет скромным.
-- **Прямой контроль над циклом запрос/ответ.** Он требуется редко, но если понадобится (например, побайтовая потоковая передача multipart-загрузки), придётся обращаться к низкоуровневым механизмам транспортного уровня.
-- **Стиль кода с обилием декораторов.** Если ваша команда не любит декораторы, Titan может показаться тяжеловесным.
+- **Ощущение «один файл — одно приложение».** Приложения Titan имеют строгую структуру. Если ваш сервис занимает меньше 200 строк на Express, эргономический выигрыш будет скромным.
+- **Прямой контроль над циклом запрос/ответ.** Он понадобится вам крайне редко, но если такая необходимость возникнет (например, побайтовая потоковая передача multipart-загрузки), придётся обращаться к низкоуровневым механизмам транспорта.
+- **Стиль кода с активным использованием декораторов.** Если ваша команда не любит декораторы, Titan покажется тяжеловесным.
 
 ## Смотрите также {#see-also}
 
-- [Рецепты / Приёмник вебхуков](../recipes/webhook-receiver.md) — ближайший прямой аналог небольшого сервиса на Express
+- [Рецепты / Приёмник вебхуков](../recipes/webhook-receiver.md) —
+  ближайший прямой аналог небольшого сервиса на Express
 - [Концепции / Ментальная модель](../concepts/mental-model.md)
-- [`titan-metrics`](../modules/metrics.mdx) — счётчики, измерители и гистограммы для сервисов, мигрирующих с `prom-client`
+- [`titan-metrics`](../modules/metrics.mdx) — счётчики, датчики и гистограммы для сервисов, мигрирующих с `prom-client`

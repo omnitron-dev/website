@@ -16,8 +16,10 @@ subscribers registered via `ConfigService.onChange()`.
 The model is deliberately simple, and it pays to know its shape before
 you build on it:
 
-- Subscription is the `onChange(listener)` callback — there is **no**
-  `config:changed` event on the application bus.
+- Subscription is the `onChange(listener)` callback — `ConfigService` reloads
+  notify `onChange()` and do **not** emit `ApplicationEvent.ConfigChanged` on
+  the application bus (`ApplicationEvent.ConfigChanged` is emitted only by
+  `app.configure()` / `app.setConfig()`).
 - The watcher uses Node's `fs.watch`; there are **no** polling or
   debounce options.
 - A file change reloads and re-validates the **whole** config and
@@ -62,7 +64,7 @@ ConfigModule.forRoot({
 Omit it (or set it `false`) to disable watching. On `onInit`,
 `ConfigService` only attaches the watcher when both `watchForChanges`
 is truthy and a watcher service is present; the watcher's change
-handler is what calls `reload()` (the watcher wiring in `ConfigService.initialize`, and
+handler is what calls `reload()` (the watcher wiring in `ConfigService.onInit`, and
 `ConfigService.handleConfigChange`). Only `file` sources are watched — `ConfigWatcherService`
 filters the source list to `type === 'file'` and ignores the rest
 (`ConfigWatcherService.watch`).
@@ -72,15 +74,20 @@ filters the source list to `type === 'file'` and ignores the rest
 Register a listener with `ConfigService.onChange()`. It adds the
 listener to an internal `Set` and returns an unsubscribe function that
 removes it (`ConfigService.onChange`) — call it in `onDestroy` to
-avoid leaks. There is **no** `config:changed` event on the application
-bus; the callback is the only subscription path.
+avoid leaks. `ConfigService` does not emit `ApplicationEvent.ConfigChanged`,
+so `onChange()` is the subscription path for file reloads and `config.set()`
+updates.
 
 ```typescript
+import { Inject } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+
 @Service('cache@1.0.0')
 class CacheService implements OnInit, OnDestroy {
   private unsubscribe?: () => void;
 
-  constructor(private readonly config: ConfigService) {}
+  // ConfigModule registers ConfigService under CONFIG_SERVICE_TOKEN (not by class token)
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
   async onInit() {
     this.applyTtl(this.config.get<number>('cache.ttlMs'));
@@ -175,12 +182,14 @@ Hot reload changes config **only on the pod where the file was
 modified**. For multi-pod deployments:
 
 - Use a config tool that pushes to all pods (e.g. K8s ConfigMap +
-  pod restart, or a remote source that polls).
+  pod restart), or pair a `remote` source with an explicit scheduled or
+  webhook-triggered `config.reload()` call.
 - Or restart pods on config change — losing the hot-reload benefit
   but gaining cross-pod consistency.
 
-The `remote` source type (experimental) is built for the
-push-to-all-pods case; it polls a central server.
+Note that the `remote` source type fetches once per `load()` / `reload()` (it
+does **not** poll automatically, and `ConfigWatcherService` ignores non-`file`
+sources).
 
 ## Anti-patterns {#anti-patterns}
 

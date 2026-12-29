@@ -6,13 +6,13 @@ title: "Classificação de Erros"
 description: "Categorize erros para decisões de telemetria, retentativa e alertas."
 locale: "pt-br"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "b8c8d82a51ce02d2"
+canonicalSha256: "4627a2900d88ee32"
 ---
 
 # Classificação de Erros {#error-classification}
 
 Diferentes tipos de falha merecem respostas diferentes. Um 404 não é
-um 500. Um timeout não é uma falha de autenticação. O Titan fornece auxiliares
+um 500. Um timeout não é uma falha de autenticação. O Titan fornece helpers
 classificadores em dois lugares.
 
 ## Classificação orientada por `ErrorCode` {#errorcode-driven-classification}
@@ -42,9 +42,11 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-Esses auxiliares operam apenas sobre o código — não há necessidade da instância completa
-do erro. Útil em middleware e telemetria onde você tem apenas o
-código.
+Esses helpers operam apenas com o código — sem necessidade da instância completa
+do erro (os exports complementares incluem `toHttpStatus` e `ERROR_METADATA`).
+Úteis em middlewares e telemetria onde você só tem o código. Observe que
+`isRetryableError(code)` retorna `true` para `408`, `429`, `500`, `502`, `503`,
+`504`, `507` e `511` — incluindo `500 INTERNAL_SERVER_ERROR`.
 
 ## Enum `ErrorCategory` {#errorcategory-enum}
 
@@ -61,14 +63,13 @@ ErrorCategory.CUSTOM       // 600+
 ```
 
 O mapeamento de `ErrorCode` para `ErrorCategory` é responsabilidade da
-implementação (`getErrorCategory(code)`); o
-enum é o vocabulário.
+implementação (`getErrorCategory(code)`); o enum é o vocabulário.
 
 ## `isOperationalError(error)` — para decisões de retentativa {#isoperationalerrorerror--for-retry-decisions}
 
 Erros operacionais são aqueles causados por sistemas externos (rede,
 disco, banco de dados, API de terceiros) — distintos de bugs de programação.
-Eles costumam ser passíveis de retentativa.
+Eles geralmente são passíveis de retentativa.
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -80,24 +81,27 @@ if (isOperationalError(e)) {
 }
 ```
 
-O classificador reconhece:
+O classificador inspeciona `code` / `errno` (e recursivamente `cause`) em relação
+a dois conjuntos exportados:
 
-- Códigos `SQLSTATE` do Postgres no conjunto operacional (falha de
-  conexão, timeout, serialização, etc.).
-- Códigos de erro de rede (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`,
-  `ENETUNREACH`, …).
-- Erros específicos do framework com dicas de retentativa.
+- `OPERATIONAL_PG_SQLSTATES` — códigos `SQLSTATE` do Postgres no conjunto
+  operacional (falha de conexão, timeout, serialização, etc.).
+- `OPERATIONAL_NET_CODES` — códigos de erro de rede (`ECONNREFUSED`, `ETIMEDOUT`,
+  `EHOSTUNREACH`, `ENETUNREACH`, …).
 
-Você pode estender o conjunto operacional com
-`createOperationalErrorRecorder` — veja o código-fonte em
-`utils/error-classification.ts`.
+Para detectar tempestades sustentadas de erros operacionais, use
+`createOperationalErrorRecorder({ windowMs?, maxErrors? })` (de
+`@omnitron-dev/titan/utils`), que retorna um contador de janela deslizante
+`() => boolean` (padrão de `25` erros por `60_000` ms) — ele acompanha a escalada
+da tempestade em vez de estender os conjuntos de códigos operacionais.
 
 ## Juntando tudo {#putting-it-together}
 
 Um padrão típico de retentativa / telemetria:
 
 ```typescript
-import { isOperationalError } from '@omnitron-dev/titan/utils';
+import { delay } from '@omnitron-dev/common';
+import { computeBackoff, isOperationalError } from '@omnitron-dev/titan/utils';
 import { TitanError, isRetryableError } from '@omnitron-dev/titan/errors';
 
 async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<T> {
@@ -111,15 +115,15 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
         isOperationalError(e) ||
         (e instanceof TitanError && isRetryableError(e.code));
       if (!retryable) throw e;
-      await sleep(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
+      await delay(computeBackoff({ attempt, baseMs: 100, maxMs: 5_000 }));
     }
   }
   throw lastError;
 }
 ```
 
-Para resiliência pronta para uso, use `retry()` e `CircuitBreaker` de
-`@omnitron-dev/titan/utils/resilience.ts` — veja
+Para resiliência pronta para uso, utilize `retry()` e `CircuitBreaker` de
+`@omnitron-dev/titan/utils` — veja
 [Resiliência](../resilience/overview.md).
 
 ## Particionamento de telemetria {#telemetry-partitioning}
@@ -128,22 +132,24 @@ Para resiliência pronta para uso, use `retry()` e `CircuitBreaker` de
 catch (e) {
   const code =
     e instanceof TitanError ? e.code : ErrorCode.INTERNAL_ERROR;
-  metrics.counter('rpc.errors', {
-    code:    String(code),
+  metrics.recordTyped('counter', 'rpc_errors_total', {
+    app:      'my-api',
+    code:     String(code),
     category: getErrorCategory(code),
-  }).inc();
+  }, 1);
   throw e;
 }
 ```
 
-Agora seus painéis podem exibir "erros de cliente" separadamente de "erros
-de servidor" — os primeiros costumam ser bugs do cliente; os últimos costumam
-indicar algo errado do seu lado.
+Agora seus painéis podem exibir "erros de cliente" separadamente de "erros de
+servidor" — os primeiros geralmente são bugs do cliente; os últimos geralmente
+indicam algo errado do seu lado.
 
 ## Política de alertas {#alerting-policy}
 
 ```typescript
-app.on(ApplicationEvent.Error, ({ error }) => {
+app.on(ApplicationEvent.Error, (data) => {
+  const error = data instanceof Error ? data : (data as { error?: Error }).error;
   const code = error instanceof TitanError ? error.code : ErrorCode.INTERNAL_ERROR;
 
   if (isServerError(code) || isRetryableError(code)) {
@@ -157,14 +163,16 @@ app.on(ApplicationEvent.Error, ({ error }) => {
 
 ## Antipadrões {#anti-patterns}
 
-- **Tentar novamente com base em `instanceof Error`.** Captura tudo,
-  incluindo bugs de programação (que falharão de novo) e erros de validação
+- **Fazer retentativa com base em `instanceof Error`.** Captura tudo,
+  incluindo bugs de programação (que falharão novamente) e erros de validação
   (que não mudarão). Classifique antes de tentar novamente.
-- **Comparação por string em mensagens de erro.** Frágil. Se a mensagem
+- **Comparação de strings em mensagens de erro.** Frágil. Se a mensagem
   mudar (i18n, atualização de biblioteca), a classificação quebra silenciosamente.
   Use códigos.
-- **Tratar todo 5xx como transitório.** Um 500 geralmente é um bug, não uma
-  falha transitória. Seja específico sobre quais códigos justificam retentativa
-  (`isRetryableError(code)` é o padrão seguro).
+- **Tentar novamente `500 INTERNAL_ERROR` às cegas.** Como `isRetryableError(500)`
+  retorna `true` (o conjunto passível de retentativa é `408, 429, 500, 502, 503, 504, 507, 511`),
+  exclua explicitamente `ErrorCode.INTERNAL_ERROR` no seu predicado ao repetir
+  chamadas não idempotentes ou quando erros 500 indicarem bugs de aplicação em
+  vez de falhas transitórias de infraestrutura.
 
 → Voltar para [Visão Geral de Erros](./overview.md).

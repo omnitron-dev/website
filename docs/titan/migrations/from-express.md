@@ -39,7 +39,7 @@ trade is worth it.
 | `winston-loki` / file rotation       | Logger transports (configured declaratively)         |
 | `bull` / `bullmq` queues             | `titan-notifications` (rotif) or `titan-scheduler`   |
 | Manual `redis` connection            | `titan-redis` (clusters, sentinel, named instances)  |
-| Manual graceful shutdown handlers    | Built-in lifecycle (`OnStop` / `OnDestroy`)          |
+| Manual graceful shutdown handlers    | Built-in lifecycle (`OnDestroy` on providers, `onStop` on `@Module` / `app.onStop`) |
 
 ## A side-by-side concrete example {#a-side-by-side-concrete-example}
 
@@ -217,8 +217,9 @@ const AppConfigSchema = z.object({
 });
 
 ConfigModule.forRoot({
-  schema:  AppConfigSchema,
-  sources: [{ type: 'env', prefix: 'APP_' }],
+  schema:            AppConfigSchema,
+  validateOnStartup: true,
+  sources:           [{ type: 'env', prefix: 'APP_' }],
 });
 ```
 
@@ -234,10 +235,13 @@ console.log(`[${new Date().toISOString()}] user created`, { id });
 ```
 
 ```typescript
-// Titan
+// Titan — LoggerModule registers LOGGER_TOKEN and LOGGER_SERVICE_TOKEN (not the LoggerService class)
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Injectable()
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
   async create(input) {
     const user = await this.repo.create(input);
     this.logger.info({ id: user.id }, 'user created');
@@ -260,15 +264,15 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
 ```
 
 ```typescript
-// Titan
+// Titan — providers implement OnDestroy (`onDestroy()`), while @Module classes and app.onStop() handle stop hooks
 @Injectable()
-class FlushBuffersOnShutdown implements OnStop {
-  async onStop() { await this.bufferedWriter.flush(); }
+class FlushBuffersOnShutdown implements OnDestroy {
+  async onDestroy() { await this.bufferedWriter.flush(); }
 }
 ```
 
-The `Application` registers signal handlers, fires
-`OnStop` → `OnDestroy` in reverse dependency order, and exits
+The `Application` registers signal handlers, runs `app.onStop()` and
+module `onStop` hooks, disposes providers via `onDestroy()`, and exits
 cleanly.
 
 → [Application / Shutdown](../application/shutdown.md)

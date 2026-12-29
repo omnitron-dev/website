@@ -2,36 +2,37 @@
 sidebar_position: 1
 id: "zh-tw/titan/resilience/overview"
 slug: "/zh-tw/docs/titan/resilience/overview"
-title: "韌性機制"
-description: "防範局部故障 —— 重試、斷路器、逾時與退避策略。"
+title: "韌性"
+description: "防禦部分故障——重試、斷路器、逾時與退避機制。"
 locale: "zh-tw"
 canonicalId: "titan/resilience/overview"
-canonicalSha256: "69f3c095ba27c78f"
+canonicalSha256: "eefc46a29748e286"
 ---
 
-# 韌性機制 {#resilience}
+# 韌性 {#resilience}
 
-Titan 在 `@omnitron-dev/titan/utils` 中提供了一組精簡的韌性基礎元件。它們是**函式與類別**，而非裝飾器 —— 專為在服務方法的呼叫邊界內進行組合而設計。
+Titan 在 `@omnitron-dev/titan/utils` 中提供了一組精簡的韌性基礎元件。它們是**函式與類別**，而非裝飾器——設計用於在呼叫邊界處直接組合進您的服務方法中。
 
 | 基礎元件 | 用途 | 頁面 |
 | --------------- | ----------------------------------------------------- | --------------------------------- |
-| `computeBackoff` | 計算兩次嘗試之間的延遲時間 | 共用於[重試](./retry.md) |
+| `computeBackoff` | 計算兩次嘗試之間的延遲時間 | 於[重試](./retry.md)中共用 |
 | `retry()` | 重新嘗試失敗的操作 | [重試](./retry.md) |
-| `CircuitBreaker` 類別 | 在連續失敗後停止呼叫後端 | [斷路器](./circuit-breaker.md) |
-| `withTimeout()` | 放棄耗時過久的呼叫 | [逾時](./timeout.md) |
-| `FailureTracker` | 滑動視窗錯誤計數 | 原始碼：`utils/failure-tracker.ts` |
-| `ResilientHandle` | 針對不穩定外部資源的自我修復快取控制代碼（發生致命錯誤時自動重建） | 原始碼：`utils/resilience.ts` |
+| `CircuitBreaker` 類別 | 在發生錯誤後停止呼叫後端服務 | [斷路器](./circuit-breaker.md) |
+| `withTimeout()` | 放棄執行時間過長的呼叫（期限競速可使用 `raceWithDeadline`） | [逾時](./timeout.md) |
+| `FailureTracker` | 用於抑制重複日誌洗版的連續失敗狀態機（`first` / `continuing` / `persistent` / `suppress` / `recovery`） | 原始碼：`utils/failure-tracker.ts` |
+| `PeriodicProbe` | 具備受控生命週期的排程背景健康 / 狀態探測器 | 原始碼：`utils/periodic-probe.ts` |
+| `ResilientHandle` | 指向不穩定外部資源的自癒式快取控制代碼（發生嚴重錯誤時自動重建） | 原始碼：`utils/resilience.ts` |
 
-`@omnitron-dev/titan/decorators` 中也提供了一個 `@Retry` 裝飾器，可用於對方法進行簡單的固定延遲重試 —— 但它的設計刻意保持極簡（不支援指數退避，也不支援錯誤分類器）。若需要更進階的韌性控制，請使用 `utils/` 提供的基礎元件。
+`@omnitron-dev/titan/decorators` 亦匯出了兩個方法裝飾器：用於簡單固定延遲重試的 `@Retry`，以及用於搭配錯誤分類器進行指數退避重試的 `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`。若需可組合的重試 + 斷路器 + 逾時鏈，請使用 `@omnitron-dev/titan/utils` 提供的基礎元件。
 
-## 各自適用的時機 {#when-you-need-each}
+## 各元件適用時機 {#when-you-need-each}
 
-- **重試（Retry）** — 適用於暫時性故障：網路錯誤、503 回應、逾時。可使用 `isOperationalError(e)` 來進行分類。
-- **斷路器（Circuit breaker）** — 當重試失敗的相依性只會讓問題惡化時使用。開啟斷路器；讓它冷卻恢復。
-- **逾時（Timeout）** — 適用於任何外部呼叫。沒有逾時限制的呼叫可能會永遠卡住，進而耗盡請求插槽。
-- **FailureTracker** — 當你需要以滑動視窗統計錯誤次數來實作自訂邏輯時使用（例如依據近期錯誤率動態限流）。
+- **重試（Retry）** — 適用於暫時性失敗：網路錯誤、503 狀態碼、逾時。請使用 `isOperationalError(e)` 進行分類。
+- **斷路器（Circuit breaker）** — 當重試已失效的相依服務會讓問題更嚴重時使用。開啟斷路器，讓其冷卻恢復。
+- **逾時（Timeout）** — 適用於任何外部呼叫。沒有逾時設定的呼叫可能會永遠掛起，連帶佔用一個請求插槽。
+- **FailureTracker** — 當週期性的背景操作可能反覆失敗，且您希望透過結構化的連續失敗狀態轉換（`first`、`continuing`、`persistent`、`suppress`、`recovery`）來防止日誌洗版時使用。
 
-這些元件可以相互組合。典型的「對外呼叫」模式如下：
+這些元件可以相互組合。一個典型的「對外呼叫」模式如下：
 
 ```mermaid
 flowchart LR
@@ -47,13 +48,13 @@ flowchart LR
   R -- exhausted --> Fail3[last error]
 ```
 
-- 逾時置於最外層 —— 即使是重試也不應該延長總期限。
-- 接著是斷路器 —— 若已開啟，立即快速失敗（不進行重試）。
-- 重試置於內層 —— 針對暫時性故障重新嘗試。
+- 最外層是逾時 — 即使經過重試，也不應延長整體期限。
+- 接著是斷路器 — 若已開啟，則快速失敗（不進行重試）。
+- 最內層是重試 — 針對暫時性失敗重新嘗試。
 
-請直接組合這些基礎元件（如下方範例所示）。請注意，`ResilientHandle` **並非**重試＋斷路器＋逾時的整合封裝 —— 它是針對單一外部資源（例如 Redis 用戶端、esbuild sidecar、gRPC 通道）的自我修復快取，當呼叫拋出致命錯誤時，會透過 `factory` 重新建立實例。其 API 請參閱 `utils/resilience.ts`。
+請直接組合這些基礎元件（如下方範例所示）。請注意，`ResilientHandle` **並非**「重試 + 斷路器 + 逾時」的整合包裝——它是針對單一外部資源（例如 Redis 用戶端、esbuild sidecar、gRPC 通道）的自癒式快取，當呼叫拋出嚴重錯誤時，會透過 `factory` 重新建立實例。其 API 請參閱 `utils/resilience.ts`。
 
-## 最簡範例 {#the-minimal-example}
+## 最小範例 {#the-minimal-example}
 
 ```typescript
 import { retry, withTimeout, CircuitBreaker } from '@omnitron-dev/titan/utils';

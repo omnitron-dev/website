@@ -3,35 +3,39 @@ sidebar_position: 4
 id: "vi/testing/cross-runtime"
 slug: "/vi/docs/testing/cross-runtime"
 title: "Kiểm thử đa runtime"
-description: "Một mã nguồn kiểm thử chạy nguyên vẹn không cần sửa đổi trên Node, Bun và Deno."
+description: "Một mã nguồn kiểm thử duy nhất chạy nguyên vẹn trên Node, Bun và Deno."
 locale: "vi"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "a08cee54f578b2a4"
+canonicalSha256: "e9d61808011cf27d"
 ---
 
 # Kiểm thử đa runtime {#cross-runtime-testing}
 
-Các gói tiện ích của nền tảng (`common`, `cuid`, `eventemitter`, `msgpack`) và chính Titan nhắm đến ba runtime:
+Các gói tiện ích của nền tảng (`common`, `cuid`, `eventemitter`,
+`msgpack`) và bản thân Titan đều hướng đến ba runtime:
 
 | Runtime | Trình chạy kiểm thử |
 | ------- | ------------------- |
 | Node 22+ | Vitest |
-| Bun 1.x | `bun test` (tương thích với vitest) |
+| Bun 1.x | `bun test` (tương thích Vitest) |
 | Deno 2.x | `Deno.test` |
 
-Cùng một mã nguồn kiểm thử có thể chạy trên cả ba môi trường khi được viết thông qua bộ chuyển đổi runtime của `@omnitron-dev/testing`.
+Cùng một mã nguồn kiểm thử sẽ chạy được trên cả ba khi viết thông qua
+runtime adapter của `@omnitron-dev/testing`.
 
 ## Tại sao cần quan tâm {#why-bother}
 
 | Lý do | Khi nào |
 | ----- | ------- |
 | **Phát hiện sự khác biệt giữa các runtime** về tính năng TS (decorator, top-level await, phân giải ESM) | Tác giả thư viện |
-| **Xác thực các luồng tối ưu hiệu năng riêng cho Bun** mà không phụ thuộc vào các giả định chỉ có ở Node | Mã nguồn nhạy cảm về hiệu năng |
-| **Chạy trên mô hình phân quyền của Deno** để phát hiện các truy cập tệp/mạng ngầm định | Mã nguồn nhạy cảm về bảo mật |
+| **Kiểm chứng các luồng tối ưu hiệu năng riêng cho Bun** mà không giả định chỉ có Node | Mã nguồn nhạy cảm về hiệu năng |
+| **Chạy trên mô hình phân quyền của Deno** để làm lộ các truy cập tệp/mạng ngầm định | Mã nguồn nhạy cảm về bảo mật |
 
-Đối với mã ứng dụng (một ứng dụng Titan chỉ chạy trên Node), một runtime là đủ. Đối với **các thư viện** được dùng chung trên cả ba môi trường, lớp kiểm thử đa runtime chính là lưới an toàn.
+Đối với mã nguồn ứng dụng (chẳng hạn một ứng dụng Titan chỉ chạy trên Node), một
+runtime duy nhất là đủ. Đối với các **thư viện** được sử dụng bởi cả ba runtime,
+lớp kiểm thử đa runtime chính là lưới an toàn.
 
-## Bộ chuyển đổi (adapter) {#the-adapter}
+## Bộ chuyển đổi (Adapter) {#the-adapter}
 
 ```typescript
 import { loadRuntimeAdapter, RUNTIME } from '@omnitron-dev/testing';
@@ -57,7 +61,8 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME` là một trong các giá trị `'node' | 'bun' | 'deno'` — hữu ích cho những trường hợp hiếm hoi cần khẳng định kiểm thử đặc thù theo runtime:
+`RUNTIME` có giá trị là một trong `'node' | 'bun' | 'deno'` — hữu ích cho những
+assertion hiếm hoi đặc thù theo runtime:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -97,9 +102,9 @@ matrix:
     - { runtime: 'deno', cmd: 'deno test --allow-all' }
 ```
 
-Một bài kiểm thử vượt qua trên cả ba runtime là bài kiểm thử có tính khả chuyển.
+Một bài kiểm thử vượt qua trên cả ba runtime là bài kiểm thử có tính khả chuyển (portable).
 
-## Các cạm bẫy phổ biến {#common-pitfalls}
+## Các lỗi thường gặp {#common-pitfalls}
 
 ### Phân giải ESM {#esm-resolution}
 
@@ -108,22 +113,23 @@ Node + Bun + Deno đều hỗ trợ ESM, nhưng có những khác biệt tinh t�
 | Tính năng | Node | Bun | Deno |
 | --------- | :--: | :-: | :--: |
 | Tiền tố `node:` | bắt buộc | tùy chọn | bắt buộc |
-| Tiền tố `npm:` | không áp dụng | không áp dụng | bắt buộc cho npm |
-| Chạy TypeScript trực tiếp | cần cờ | có | có |
+| Tiền tố `npm:` | n/a | n/a | bắt buộc cho npm |
+| TypeScript trực tiếp | cần cờ | có | có |
 | Top-level await | có | có | có |
 
-Hãy luôn dùng tiền tố `node:` khi import các mô-đun dựng sẵn:
+Luôn sử dụng tiền tố `node:` khi import các mô-đun dựng sẵn:
 
 ```typescript
 import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-Tránh dùng `'path'` không tiền tố — cách này chạy được trên Node + Bun nhưng sẽ lỗi trên Deno.
+Tránh dùng `'path'` không tiền tố — chạy được trên Node + Bun, nhưng lỗi trên Deno.
 
 ### Truy cập hệ thống tệp {#file-system-access}
 
-Deno yêu cầu tường minh `--allow-read` / `--allow-write`. Các bài kiểm thử chạm vào hệ thống tệp cần:
+Deno yêu cầu tường minh `--allow-read` / `--allow-write`. Các bài kiểm thử
+động chạm đến hệ thống tệp (FS) cần:
 
 ```bash
 deno test --allow-read --allow-write test/...
@@ -135,9 +141,9 @@ Hoặc giới hạn phạm vi:
 deno test --allow-read=./fixtures --allow-write=./tmp
 ```
 
-Node + Bun không có cơ chế tương đương — chúng luôn cho phép mặc định.
+Node + Bun không có cơ chế tương đương — chúng luôn cho phép theo mặc định.
 
-### Tiến trình / Môi trường {#process--environment}
+### Tiến trình / Biến môi trường {#process--environment}
 
 ```typescript
 // Works on all three (when env access is allowed):
@@ -151,7 +157,8 @@ Deno cần `--allow-env` để đọc `process.env`.
 
 ### Các API hiệu năng {#performance-apis}
 
-`performance.now()` hoạt động trên cả ba; `process.hrtime` chỉ có ở Node. Hãy dùng `performance` để đo thời gian đa runtime:
+`performance.now()` hoạt động trên cả ba; `process.hrtime` chỉ có trên
+Node. Hãy dùng `performance` để đo thời gian đa runtime:
 
 ```typescript
 const start = performance.now();
@@ -166,11 +173,14 @@ import { randomUUID } from 'node:crypto';     // ✓ all three
 crypto.randomUUID();                            // also ✓ — global Web Crypto
 ```
 
-Web Crypto là hướng tiếp cận phổ quát.
+Web Crypto là lựa chọn phổ quát trên mọi runtime.
 
 ## Bỏ qua có điều kiện {#conditional-skips}
 
-Bộ chuyển đổi runtime Deno xuất `t.test` dưới dạng một hàm thuần túy không có các phương thức `.skip` hay `.skipIf`. Để giữ bộ kiểm thử khả chuyển trên Node, Bun và Deno, hãy bảo vệ các bài kiểm thử đặc thù theo runtime bằng `RUNTIME` trước khi đăng ký hoặc bên trong thân bài kiểm thử:
+Runtime adapter của Deno export `t.test` dưới dạng một hàm thuần túy không có
+các phương thức `.skip` hay `.skipIf`. Để giữ cho bộ kiểm thử khả chuyển trên
+Node, Bun và Deno, hãy bảo vệ các bài kiểm thử đặc thù theo runtime bằng `RUNTIME`
+trước khi đăng ký hoặc bên trong thân hàm kiểm thử:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -189,9 +199,9 @@ if (RUNTIME === 'bun') {
 }
 ```
 
-Hãy ghi chú rõ **lý do** một runtime bị loại trừ trong bình luận. Các lệnh bỏ qua không có giải thích sẽ sớm trở nên lỗi thời.
+Hãy ghi chú **tại sao** một runtime bị loại trừ trong bình luận. Những lần bỏ qua không có giải thích sẽ sớm bị lỗi thời.
 
-## Cấu hình ở cấp bộ kiểm thử {#suite-level-configuration}
+## Cấu hình cấp độ bộ kiểm thử {#suite-level-configuration}
 
 ### Vitest {#vitest}
 
@@ -202,6 +212,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    globals:     true,             // required by `loadRuntimeAdapter()` on Node
     include:     ['**/*.test.ts'],
     pool:        'forks',
   },
@@ -228,7 +239,7 @@ timeout = 10000
 }
 ```
 
-## Đo chuẩn hiệu năng trên các runtime {#benchmarks-across-runtimes}
+## Đo chuẩn (Benchmark) giữa các runtime {#benchmarks-across-runtimes}
 
 ```typescript
 import { PerfTimer } from '@omnitron-dev/testing/performance';
@@ -254,31 +265,45 @@ console.log(RUNTIME, {
 });
 ```
 
-Hãy so sánh theo phân vị thay vì một lần chạy đơn lẻ hoặc giá trị trung bình: một độ trễ lập lịch có thể làm lệch giá trị trung bình nhưng không làm dịch chuyển trung vị, và trên một máy đang chịu tải, đó chính là ranh giới giữa việc đo mã nguồn và đo hiệu năng máy chủ. Hãy chạy trên cả ba runtime và so sánh — Bun thường thắng ở các tác vụ JS thuần; Node thắng ở độ trưởng thành của hệ sinh thái; Deno thắng ở thời gian khởi động.
+Hãy so sánh theo bách phân vị (percentile) thay vì một lần chạy đơn lẻ hay giá trị trung bình (mean):
+chỉ một độ trễ lập lịch cũng làm lệch giá trị trung bình nhưng không làm dịch chuyển trung vị (median),
+và trên một máy đang tải nặng, đó là sự khác biệt giữa việc đo mã nguồn và đo
+máy chủ. Chạy cả ba runtime và so sánh — Bun thường thắng ở các tác vụ JS thuần;
+Node thắng ở độ chín muồi của hệ sinh thái; Deno thắng ở thời gian khởi động.
 
 ## Nơi chính nền tảng sử dụng cơ chế này {#where-the-platform-itself-uses-this}
 
-Các gói tiện ích (`common`, `cuid`, `eventemitter`, `msgpack`) đều có bộ kiểm thử đa runtime — các tệp `test/cross/*.test.ts` được chạy trên cả ba ma trận CI.
+Các gói tiện ích (`common`, `cuid`, `eventemitter`, `msgpack`) chạy các bộ
+kiểm thử đa runtime thông qua `test/*.spec.ts` (và
+`test/runtime/{bun,deno}-all.test.ts` trong `common` và `eventemitter`) xuyên suốt các
+ma trận CI.
 
-Titan + Omnitron chỉ nhắm đến Node (Bun + Deno hoạt động được ở tầng runtime; tiến trình daemon giả định mô hình `child_process` của Node).
+Titan + Omnitron chỉ nhắm đến Node (Bun + Deno hoạt động tốt cho phần
+runtime; riêng daemon giả định mô hình child_process của Node).
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Mặc định hỗ trợ đa runtime** cho các gói thư viện.
-- **Chỉ dùng Node** cho mã ứng dụng trừ khi ứng dụng chủ đích nhắm đến Bun/Deno.
+- **Mặc định đa runtime** cho các gói thư viện.
+- **Chỉ dùng Node** cho mã nguồn ứng dụng trừ khi ứng dụng chủ đích
+  hướng tới Bun/Deno.
 - **Dùng tiền tố `node:`** cho các mô-đun dựng sẵn ở mọi nơi.
-- **Ưu tiên chuẩn Web** (Web Crypto, `fetch`, `performance`, `URL`) thay cho các API đặc thù của Node khi cả hai đều tồn tại.
-- **Ghi chú các trường hợp bỏ qua** bằng `// skipIf bun: reason`.
+- **Ưu tiên chuẩn Web** (Web Crypto, `fetch`, `performance`,
+  `URL`) thay cho các API đặc thù của Node khi cả hai cùng tồn tại.
+- **Ghi chú lý do bỏ qua** với `// skipIf bun: reason`.
 
-## Các phản mẫu (anti-pattern) {#anti-patterns}
+## Các phản mẫu (Anti-patterns) {#anti-patterns}
 
-- Kiểm tra **`process.platform === 'darwin'`** trong các bài kiểm thử vốn cần tính khả chuyển. Hãy đẩy logic đặc thù theo nền tảng xuống mô-đun đang được kiểm thử, sau đó khẳng định hành vi một cách tổng quát.
-- **Dùng API chỉ có trên Bun trong các bài kiểm thử đa runtime** mà không có điều kiện bảo vệ bỏ qua — gây lỗi ngầm trên Node.
-- **`__dirname` / `__filename`.** Thay thế bằng `fileURLToPath(import.meta.url)`.
+- Kiểm tra **`process.platform === 'darwin'`** trong các bài kiểm thử lẽ ra
+  phải khả chuyển. Hãy đẩy logic đặc thù nền tảng vào mô-đun cần kiểm thử,
+  sau đó khẳng định (assert) hành vi một cách tổng quát.
+- **Dùng API chỉ có trên Bun trong bài kiểm thử đa runtime** mà không có điều kiện bảo vệ —
+  gây lỗi ngầm trên Node.
+- **`__dirname` / `__filename`.** Thay thế bằng
+  `fileURLToPath(import.meta.url)`.
 
 ## Xem thêm {#see-also}
 
 - [Tổng quan về kiểm thử](./index.md)
-- [Gói kiểm thử](./testing-package.md) — API bộ chuyển đổi
+- [Gói testing](./testing-package.md) — API của adapter
 - [Tài liệu Bun](https://bun.sh/docs/cli/test)
 - [Tài liệu kiểm thử Deno](https://docs.deno.com/runtime/manual/basics/testing/)

@@ -3,90 +3,93 @@ sidebar_position: 7
 id: "tr/titan/netron/serialization"
 slug: "/tr/docs/titan/netron/serialization"
 title: "Serileştirme"
-description: "Ağ aktarım biçimi olarak msgpack — tipler, özel kodekler ve ne zaman geçersiz kılınacağı."
+description: "İletim biçimi olarak msgpack — türler, özel codec'ler ve ne zaman geçersiz kılınacağı."
 locale: "tr"
 canonicalId: "titan/netron/serialization"
-canonicalSha256: "069d79380c52cdd7"
+canonicalSha256: "96476e3042dd8d7f"
 ---
 
 # Serileştirme {#serialization}
 
-Netron, RPC argümanlarını, sonuçlarını ve hatalarını `@omnitron-dev/msgpack` ile kodlar.
-Düz değerler MessagePack ağ aktarım biçimlerini kullanır. JavaScript tipleri ve Netron servis
-referansları, her iki eş (peer) tarafından üzerinde uzlaşılan uzantı kodlarını kullanır. Titan ve Netron
-tarayıcı istemcisi, bu değerler için aynı ağ aktarım sözleşmelerini yapılandırır.
-[MessagePack ve ağ aktarım uyumluluğu](../../utilities/msgpack.md#spec-compliance)
+Netron, RPC argümanlarını, sonuçlarını ve hatalarını `@omnitron-dev/msgpack` ile
+kodlar. Yalın değerler MessagePack iletim biçimlerini kullanır. JavaScript türleri
+ve Netron servis referansları, her iki tarafın üzerinde anlaştığı uzantı kodlarını
+kullanır. Titan ve Netron tarayıcı istemcisi bu değerler için aynı iletim
+sözleşmelerini yapılandırır.
+[MessagePack ve iletim uyumluluğu](../../utilities/msgpack.md#spec-compliance)
 
-## Serileştiricinin yerel olarak işlediği tipler {#what-the-serializer-handles-natively}
+## Serileştiricinin yerel olarak işlediği türler {#what-the-serializer-handles-natively}
 
-| Tip                 | Ağ aktarım biçimi                      |
-| ------------------- | -------------------------------------- |
-| `null`              | nil                                    |
-| `undefined`         | tek bir sıfır baytı içeren uzantı 0    |
-| `boolean`           | true / false                           |
-| `number`            | int (8/16/32/64) veya float (32/64)    |
-| `string`            | uzunluk ön ekli utf-8                  |
-| `Buffer`            | bin (ham baytlar)                      |
-| Düz nesneler        | map                                    |
-| Diziler             | array                                  |
+| Tür                 | İletim biçimi                           |
+| ------------------- | --------------------------------------- |
+| `null`              | nil                                     |
+| `undefined`         | uzantı 0, bir sıfır baytı içerir        |
+| `boolean`           | true / false                            |
+| `number`            | int (8/16/32/64) veya float (32/64)     |
+| `string`            | uzunluk önekli utf-8                    |
+| `Buffer`            | bin (ham baytlar)                       |
+| Yalın nesneler      | map                                     |
+| Diziler             | array                                   |
 
-Bunların dışındaki her şey — `Date`, `BigInt`, `Map`, `Set`, özel sınıflar —
-*kayıtlı tipler* aracılığıyla işlenir (aşağıda).
+Bunun dışındaki her şey — `Date`, `BigInt`, `Map`, `Set`, özel sınıflar —
+*kayıtlı türler* (aşağıda) aracılığıyla işlenir.
 
-## Titan'ın sunduğu kayıtlı tipler {#registered-types-titan-ships}
+## Titan'ın sunduğu kayıtlı türler {#registered-types-titan-ships}
 
-Kayıtlı ("uzantı") tip, bir `encode`/`decode` geri çağırım işleviyle eşleştirilmiş
-tek baytlık bir koddur. Kodlar tek baytlıktır (`0..127`) ve
-kayıt haritası (`packages/msgpack/src/index.ts` içindeki `registerCommonTypesFor`) bu
-aralığı şu şekilde böler:
+Kayıtlı ("uzantı") tür, bir `encode`/`decode` geri çağırma işleviyle eşleştirilmiş
+tek baytlık bir koddur. Kodlar `0..127` aralığında tek bayttır ve kayıt haritası
+(`packages/msgpack/src/index.ts` içindeki `registerCommonTypesFor`) bu aralığı şu
+şekilde böler:
 
-- **`119..126`** — standart kütüphane / çalışma zamanı tipleri (ortak tip
+- **`119..126`** — standart kütüphane / çalışma zamanı türleri (yaygın tür
   kayıtları).
-- **`110..118`** — ayrılmıştır (`TitanError`, Titan ağ aktarım katmanı tarafından
-  buraya, `110` koduna kaydedilir).
-- **`100..109`** — Netron'un kendi proxy/akış bağlantıları.
-- **`1..99`** — kendi özel tipleriniz için serbesttir.
+- **`110..118`** — ayrılmıştır (`TitanError`, Titan iletim katmanı tarafından
+  burada `110` koduna kaydedilir).
+- **`100..109`** — Netron'un kendi proxy/akış bağlantısı.
+- **`1..99`** — kendi özel türleriniz için serbesttir.
 
-`registerCommonTypesFor` (`packages/msgpack/src/index.ts`) tarafından
-kaydedilen ortak tipler:
+`registerCommonTypesFor` (`packages/msgpack/src/index.ts`) tarafından kaydedilen
+yaygın türler:
 
-| Tip     | Kod   | Ağ aktarım biçimi                                                |
-| ------- | ----- | ---------------------------------------------------------------- |
-| `Long`  | `119` | işaretsiz bayrak + 64 bit tam sayı (`long` paketi)               |
-| `BigInt`| `120` | ondalık dize olarak kodlanır                                     |
-| `RegExp`| `121` | `source` + `flags`                                               |
-| `Set`   | `123` | boyut ön eki + her bir değer                                     |
-| `Map`   | `124` | boyut ön eki + her bir `key`, `value`                            |
-| `Date`  | `125` | `UInt64` olarak epoch milisaniyeleri (ISO değil)                 |
-| `Error` | `126` | std-error kimliği + `name` / `stack` / `message` + özel alanlar  |
+| Tür     | Kod   | İletim biçimi                                                         |
+| ------- | ----- | --------------------------------------------------------------------- |
+| `Long`  | `119` | işaretsiz bayrak + 64-bit int (`long` paketi)                         |
+| `BigInt`| `120` | ondalık dize olarak kodlanır                                          |
+| `RegExp`| `121` | `source` + `flags`                                                    |
+| `Set`   | `123` | boyut öneki + her bir değer                                           |
+| `Map`   | `124` | boyut öneki + her bir `key`, `value`                                  |
+| `Date`  | `125` | `UInt64` olarak epoch milisaniyesi (ISO değil)                        |
+| `Error` | `126` | std-error kimliği + `name` / `stack` / `message` + kendi özel alanları |
 
-(`122` ayrılmıştır ve kullanılmamaktadır.)
+(`122` ayrılmıştır ve kullanılmaz.)
 
-Titan ağ aktarım katmanı
-(`packages/titan/src/netron/packet/serializer.ts`) geri kalanları kaydeder:
+Kalanları Titan iletim katmanı
+(`packages/titan/src/netron/packet/serializer.ts`) kaydeder:
 
-| Tip               | Kod   | Notlar                                                      |
-| ----------------- | ----- | ----------------------------------------------------------- |
-| `TitanError`      | `110` | Sınıfı ve kodu koruyan tam yapılandırılmış hata             |
+| Tür               | Kod   | Notlar                                                     |
+| ----------------- | ----- | ---------------------------------------------------------- |
+| `TitanError`      | `110` | Sınıfı ve kodu koruyan tam yapılandırılmış hata            |
 | `Definition`      | `109` | Servis tanımı meta verisi (dahili)                         |
-| `Reference`       | `108` | Servis referansı (dahili proxy bağlantısı)                  |
-| `StreamReference` | `107` | Akış tutamacı (dahili; bkz. [Akış](./streaming.md))         |
+| `Reference`       | `108` | Servis referansı (dahili proxy bağlantısı)                 |
+| `StreamReference` | `107` | Akış tutamacı (dahili; bkz. [Akış](./streaming.md))        |
 
-Tiplendirilmiş hataların ağ üzerinden bozulmadan iletilmesini sağlayan şey `TitanError` (`110` kodu) tipidir.
-Özellikle genel `Error` işleyicisinden (`126`) önce kontrol edilmesi için ortak tiplerden
-**önce** kaydedilir (`packages/titan/src/netron/packet/serializer.ts`) — `TitanError`, `Error` sınıfından
-türediği için daha spesifik olan kodekin öncelik alması gerekir. Kod çözme sırasında eşleşen
-hatayı `code`, `message`, izleme alanları, `cause` zinciri ve
-alt sınıfa özgü tüm alanlarla (`serviceId`, `requiredPermission`,
-`retryAfter`, …) yeniden oluşturur. Yığın izleri, sunucu içi dosya yollarının sızdırılmasını
-önlemek için **varsayılan olarak ağ üzerinden gönderilmez**
-(`packages/titan/src/netron/packet/serializer.ts` içindeki `includeStackTraces`, güvenlik politikası T#38); geliştirme araçları
-`setSerializerErrorOptions({ includeStackTraces: true })` aracılığıyla bunu etkinleştirebilir.
+`TitanError` (`110` kodu), türlendirilmiş hataların iletim hattından bozulmadan
+geçmesini sağlayan şeydir. Özellikle genel `Error` işleyicisinden (`126`) önce
+denetlenmesi için yaygın türlerden **önce** kaydedilir
+(`packages/titan/src/netron/packet/serializer.ts`) — `TitanError`, `Error`
+sınıfını genişlettiğinden daha spesifik codec'in kazanması gerekir. Kod çözme
+sırasında eşleşen hatayı `code`, `message`, izleme alanları, `cause` zinciri ve
+alt sınıfa özgü alanlarla (`serviceId`, `requiredPermission`, `retryAfter`, …)
+birlikte yeniden oluşturur. Yığın izleri, sunucunun dahili yollarını sızdırmaktan
+kaçınmak için **varsayılan olarak iletimde atlanır** (`packages/titan/src/netron/packet/serializer.ts`
+içindeki `includeStackTraces`, güvenlik politikası T#38); geliştirme araçları
+`getSerializerErrorOptions()` ile bunları inceleyebilir veya
+`setSerializerErrorOptions({ includeStackTraces: true })` aracılığıyla etkinleştirebilir.
 
-## Özel tipler {#custom-types}
+## Özel türler {#custom-types}
 
-Kendi türleriyle göndermek istediğiniz alan (domain) tipleri için (alıcı tarafta sınıf
-kimliğini koruyarak), paylaşılan `serializer` üzerine bir tip kaydedin.
+Alıcıda sınıf kimliğini koruyarak doğrudan kendi türü olarak göndermek
+istediğiniz alan türleri için paylaşılan `serializer` üzerine bir tür kaydedin.
 İmza **konumsaldır**:
 
 ```
@@ -94,12 +97,14 @@ serializer.register(typeCode, constructor, encode, decode)
 ```
 
 (`Serializer.register`, `packages/msgpack/src/serializer.ts`). `typeCode` değeri
-`0..127` aralığında olmalıdır, aksi halde `register` bir `RangeError` fırlatır; `100..126` aralığı ayrılmış olduğundan
-**`1..99`** kullanıcı bandından bir kod seçin (yukarıdaki tablolara bakın). `encode` geri çağırımı `(value, buf) => void` şeklindedir ve
-`decode` geri çağırımı yeniden oluşturulmuş değeri döndürür. `buf`
-bir `SmartBuffer` nesnesidir: alanları `serializer.encode(field, buf)` ile yazın ve
-**aynı sırayla** `serializer.decode(buf)` ile geri okuyun
-(veya yerleşik `Date` kodekinin `writeUInt64BE`/`readUInt64BE` ile yaptığı gibi doğrudan arabelleğin tipli temel yöntemlerini kullanın).
+`0..127` aralığında olmalıdır, aksi halde `register` bir `RangeError` fırlatır;
+`100..126` ayrılmış olduğundan (yukarıdaki tablolara bakın) **`1..99`** kullanıcı
+bandından bir kod seçin. `encode` geri çağırma işlevi `(value, buf) => void`
+şeklindedir ve `decode` geri çağırma işlevi yeniden oluşturulan değeri döndürür.
+`buf` bir `SmartBuffer` nesnesidir: alanları `serializer.encode(field, buf)` ile
+yazın ve **aynı sırada** `serializer.decode(buf)` ile geri okuyun (veya yerleşik
+`Date` codec'inin `writeUInt64BE`/`readUInt64BE` ile yaptığı gibi doğrudan
+arabelleğin türlendirilmiş ilkel yöntemlerini kullanın).
 
 ```typescript
 import { serializer } from '@omnitron-dev/titan/netron';
@@ -123,69 +128,73 @@ serializer.register(
 );
 ```
 
-Her iki eş de uzantı kodu ile alanlarının sırası ve kodlaması konusunda uzlaşmalıdır. Her eş, kodu kendi kurucusuna bağlayabilir. Yalnızca tek taraf kaydederse
-veya kodlar farklı olursa, alıcı değeri yeniden oluşturamaz.
+Her iki taraf da uzantı kodu ile alanlarının sırası ve kodlaması konusunda
+mutabık kalmalıdır. Her taraf kodu kendi yapıcısına bağlayabilir. Yalnızca bir
+taraf kaydederse veya kodlar farklıysa alıcı değeri yeniden oluşturamaz.
 
-## Özel kodek ne zaman KULLANILMAMALIDIR {#when-not-to-use-a-custom-codec}
+## Özel codec ne zaman kullanılmamalıdır {#when-not-to-use-a-custom-codec}
 
-- **JSON biçimindeki veriler için.** Düz nesneler ve diziler yerel olarak
-  serileştirilir. `User` veya `Order` için özel bir kodek eklemek, anlamsallığı
-  değiştirmeden yalnızca ek yük getirir.
-- **Tek seferlik tipler için.** Özel kodekler altyapı bileşenleridir. Bir tipi
-  yalnızca tek bir metot kullanıyorsa, düz bir nesne gönderip karşı tarafta
-  yeniden oluşturun.
-- **Eşler birbirinden bağımsız güncellendiğinde.** Alıcı, bilinmeyen bir uzantı
-  kodunda hata fırlatır. Yeni bir uzantıyı göndermeden önce okuyucu tarafı ekleyin.
+- **JSON biçimli veriler için.** Yalın nesneler ve diziler yerel olarak
+  serileştirilir. `User` veya `Order` için özel bir codec, anlamı değiştirmeden
+  ek yük getirir.
+- **Tek seferlik türler için.** Özel codec'ler altyapıdır. Bir türü yalnızca
+  tek bir yöntem kullanıyorsa yalın bir nesne gönderin ve diğer tarafta yeniden
+  oluşturun.
+- **Taraflar bağımsız güncellendiğinde.** Alıcı, bilinmeyen bir uzantı kodunda
+  hata fırlatır. Yeni bir uzantı göndermeden önce okuyucuyu devreye alın.
 
 ## Yük sınırları {#payload-limits}
 
-Varsayılan paket tavanı **16 MiB**'dir
-(`netron/packet/index.ts` içindeki `DEFAULT_MAX_PACKET_SIZE`) ve `maxPacketSize` seçeneğiyle aktarım başına
-geçersiz kılınabilir (`netron/transport/types.ts` içindeki `maxPacketSize`). Bu sınır, msgpack kod çözücüsü çalışmadan **önce** `decodePacket` içinde
-kontrol edilir (aynı dosyadaki `decodePacket`); böylece aşırı büyük bir çerçeve buna karşılık gelen bir
-geçici bellek ayırmaya yol açıp sunucuda bellek yetersizliğine (OOM) neden olamaz. Sınır aşıldığında kod çözme işlemi,
-`PAYLOAD_TOO_LARGE` kodlu (HTTP 413) bir `TitanError` fırlatır. TCP ayrıca
-gövdeyi okumadan önce *bildirilen* uzunluğa göre reddeder
-(`TcpTransport`).
+Varsayılan paket üst sınırı **16 MiB**'dir (`netron/packet/index.ts` içindeki
+`DEFAULT_MAX_PACKET_SIZE`) ve `maxPacketSize` seçeneğiyle aktarım başına
+geçersiz kılınabilir (`netron/transport/types.ts` içindeki `maxPacketSize`). Bu
+sınır, `decodePacket` içinde msgpack kod çözücüsü çalışmadan **önce** denetlenir
+(aynı dosyadaki `decodePacket`); böylece aşırı büyük bir çerçeve eşdeğer bir
+geçici bellek ayırmasına zorlayıp ana bilgisayarı OOM durumuna düşüremez. Sınır
+aşıldığında kod çözme, `PAYLOAD_TOO_LARGE` (HTTP 413) koduna sahip bir
+`TitanError` fırlatır. TCP ayrıca gövdeyi okumadan önce *bildirilen* uzunluk
+üzerinden reddeder (`TcpTransport`).
 
-Her aktarım katmanının da bunun üzerine katmanlanmış kendi gövde/çerçeve sınırı vardır:
-HTTP aktarımı istek gövdelerini sınırlar (varsayılan **10 MB**; herkese açık
-seçenek `'10mb'` gibi okunabilir bir dize olan `maxRequestSize` şeklindedir —
-`transport/types.ts`) ve WebSocket kendi sayısal `maxPayload` seçeneğine
-sahiptir (`websocket/types.ts`). `maxPayloadBytes` diye bir
-seçenek yoktur.
+Her aktarımın üzerine katmanlanmış kendi gövde/çerçeve sınırı da vardır: HTTP
+aktarımı istek gövdelerini sınırlar (varsayılan **10 MB**; herkese açık
+`maxRequestSize` seçeneği bayt cinsinden bir `number` veya `'10mb'` gibi okunabilir
+bir dize kabul eder — `transport/types.ts`) ve WebSocket'in kendi sayısal
+`maxPayload` sınırı vardır (`websocket/types.ts`). `maxPayloadBytes` seçeneği
+yoktur.
 
-Daha büyük aktarımlar için (dosya yüklemeleri, toplu veriler) şunları kullanın:
+Daha büyük aktarımlar (dosya yüklemeleri, toplu veriler) için şunları kullanın:
 
-- **Akış metotları** — tek bir büyük dizi yerine parçalar üretin.
-- **Bant dışı aktarım** — Netron üzerinden bir URL veya depolama anahtarı geçirin;
-  baytları ayrı bir HTTP yolu üzerinden çekin/yükleyin.
+- **Akış yöntemleri** — tek bir büyük dizi yerine parçalar halinde değer üretin.
+- **Bant dışı aktarım** — Netron üzerinden bir URL veya depolama anahtarı
+  iletin; baytları ayrı bir HTTP yolu üzerinden alın veya yükleyin.
 
-## Gidiş-dönüş tip sadakati {#round-trip-type-fidelity}
+## Gidiş-dönüş tür sadakati {#round-trip-type-fidelity}
 
-Ortak kodekler bir `Date` değerini epoch milisaniyesi olarak, bir `BigInt` değerini ondalık
-basamaklar olarak ve bir `Map` değerini ise çift sayısının ardından gelen kodlanmış anahtarlar ve değerler olarak kodlar.
-`undefined` kendi uzantısına sahiptir. `undefined` olarak ayarlanmış bir alan, kod çözme sonrasında varlığını
-korur ve eksik bir alandan ya da `null` değerinden ayırt edilebilir.
+Yaygın codec'ler `Date` değerini epoch milisaniyesi olarak, `BigInt` değerini
+ondalık basamaklar olarak ve `Map` değerini çift sayısının ardından kodlanmış
+anahtarlar ve değerler olarak kodlar. `undefined` kendi uzantısına sahiptir.
+`undefined` olarak ayarlanmış bir alan kod çözme sonrasında varlığını korur ve
+eksik bir alandan veya `null` değerinden ayırt edilebilir.
 
-Uygulama verileri için düz kayıtlar kullanın. Özel bir sınıf, bir örneğini yeniden oluşturmak için kayıtlı
-bir kodek gerektirir. İşlev değerleri ve döngüsel graflar
-sıradan kayıtlar olarak aktarılamaz.
+Uygulama verileri için yalın kayıtlar kullanın. Özel bir sınıf, örneği yeniden
+oluşturmak için kayıtlı bir codec gerektirir. İşlev değerleri ve döngüsel
+çizgeler sıradan kayıtlar olarak aktarılamaz.
 
 ## Performans {#performance}
 
-Temsili istek ve yanıtlar üzerinde kodlama ve kod çözme maliyetlerini ölçün.
-Bir yanıt kullanılmayan alanlar taşıyorsa, sonucu kodlamadan önce projekte edin.
-Aktarımın paket sınırını aşan koleksiyonlar için bir akış döndürün.
-[Paket kıyaslamaları](../../utilities/msgpack.md#performance)
+Temsili istek ve yanıtlarda kodlama ve kod çözme maliyetlerini ölçün. Bir yanıt
+kullanılmayan alanlar taşıyorsa kodlamadan önce sonuç üzerinde projeksiyon
+uygulayın. Aktarımın paket sınırını aşan koleksiyonlar için bir akış döndürün.
+[Paket karşılaştırmaları](../../utilities/msgpack.md#performance)
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-kalıplar {#anti-patterns}
 
-- **Tüm veritabanı satırlarını göndermek.** Repository sorgusu her sütunu içeren
-  bir satır döndürür; istemcinin ise bunlardan üçüne ihtiyacı vardır. Sunucu tarafında
-  daha küçük bir yapıya projekte edin.
+- **Tüm veritabanı satırlarını göndermek.** Depo sorgusu her sütunu içeren bir
+  satır döndürür; istemci bunların yalnızca üçüne ihtiyaç duyar. Sunucuda daha
+  küçük bir yapıya projeksiyon uygulayın.
 - **Dize kimlikleri `BigInt` olarak göndermek.** msgpack `BigInt` kodlaması
-  her iki yönde de dize dönüşümü yapar. Değer bir `Number` içine sığıyorsa
-  (`Number.isSafeInteger` sınırları içindeyse) `number` kullanın; 64 bitlik bir veritabanı kimliği ise `string` kullanın.
-- **Hataları düz nesneler olarak kodlamak.** Sınıf kimliğini ortadan kaldırır.
-  `TitanError` alt sınıflarını kullanın; çerçevenin kodeki bunları korur.
+  her iki yönde de dize dönüştürmesidir. Değer bir `Number` içine sığıyorsa
+  (`Number.isSafeInteger` sınırları içinde) `number` kullanın; 64-bit veritabanı
+  kimliği ise `string` kullanın.
+- **Hataları yalın nesneler olarak kodlamak.** Sınıf kimliğini ortadan kaldırır.
+  `TitanError` alt sınıflarını kullanın; çerçevenin codec'i bunları korur.

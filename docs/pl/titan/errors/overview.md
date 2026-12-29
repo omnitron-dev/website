@@ -6,20 +6,23 @@ title: "Błędy"
 description: "Typowany system błędów oparty na klasie TitanError, kodach statusu HTTP oraz fabrykach sterowanych przez ErrorCode."
 locale: "pl"
 canonicalId: "titan/errors/overview"
-canonicalSha256: "419fef0b16e1975e"
+canonicalSha256: "4232f2fd219eb592"
 ---
 
 # Błędy {#errors}
 
-Błędy w Titan są **wartościami** — instancjami klasy `TitanError` (lub jednej z jej wyspecjalizowanych podklas), które niosą kod, status w stylu HTTP, komunikat oraz ustrukturyzowany obiekt `details`. Serializują się przez Netron z zachowaniem swojej tożsamości.
+Błędy w Titan są **wartościami** — instancjami `TitanError` (lub jednej z
+jego wyspecjalizowanych podklas), niosącymi kod, status w stylu HTTP,
+komunikat oraz ustrukturyzowany obiekt `details`. Serializują się przez
+Netron z zachowaniem swojej tożsamości.
 
 Ta strona jest punktem wyjścia. Szczegóły znajdziesz w:
 
-- [Hierarchia](./hierarchy.md) — wszystkie klasy błędów.
+- [Hierarchia](./hierarchy.md) — każda klasa błędu.
 - [Fabryki](./factories.md) — przestrzenie nazw `Errors`, `NetronErrors`,
   `HttpErrors`, `AuthErrors`.
 - [Klasyfikacja](./classification.md) — podział błędów na potrzeby
-  telemetrii i odporności na awarie.
+  telemetrii i odporności systemu.
 
 ## Klasa bazowa — `TitanError` {#the-base-class--titanerror}
 
@@ -40,13 +43,13 @@ class TitanError extends Error {
 }
 ```
 
-Trzy powody, dla których dziedziczy po natywnej klasie `Error`:
+Trzy powody, dla których dziedziczy po natywnym `Error`:
 
 - `instanceof Error` zapewnia zgodność z zewnętrznymi narzędziami.
 - Właściwość `stack` zostaje zachowana.
-- Asynchroniczne ślady stosu we współczesnym Node dołączają się w naturalny sposób.
+- Asynchroniczne ślady stosu w nowoczesnym Node dołączają się w naturalny sposób.
 
-Konstruowana bezpośrednio, gdy żadna fabryka nie pasuje:
+Tworzony bezpośrednio, gdy żadna fabryka nie pasuje:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -60,11 +63,11 @@ throw new TitanError({
 
 ## `ErrorCode` — uniwersalny słownik {#errorcode--the-universal-vocabulary}
 
-`ErrorCode` to typ wyliczeniowy używany przez framework do klasyfikacji błędów. Każdy
+`ErrorCode` to enum używany przez framework do klasyfikacji błędów. Każdy
 kod mapuje się na:
 
 - Status HTTP (400, 401, 404, 422, 429, 500, 503, …).
-- Kategorię `ErrorCategory` (błąd klienta, błąd serwera lub błąd przejściowy).
+- `ErrorCategory` (błąd klienta vs błąd serwera vs błąd przejściowy).
 - Domyślny komunikat.
 - Wskazówkę dotyczącą polityki ponawiania prób.
 
@@ -85,7 +88,7 @@ ErrorCode.SERVICE_UNAVAILABLE  // 503
 
 ## Rzucanie właściwego błędu {#throwing-the-right-error}
 
-Idiomatycznym sposobem rzucania błędów jest korzystanie z przestrzeni nazw `Errors` —
+Idiomtycznym sposobem rzucania błędów jest użycie przestrzeni nazw `Errors` —
 krótkich metod fabrykujących tworzących poprawnie otypowany `TitanError`:
 
 ```typescript
@@ -107,43 +110,43 @@ async create(input: CreateInput) {
 }
 ```
 
-Przestrzeń nazw `Errors` zawiera metody dla każdego typowego przypadku:
+Przestrzeń nazw `Errors` udostępnia metody dla każdego typowego przypadku:
 
-| Fabryka                      | Status | Kod                   |
-| ---------------------------- | ------ | --------------------- |
-| `Errors.badRequest(msg, …)`  | 400    | `BAD_REQUEST`         |
-| `Errors.unauthorized(...)`   | 401    | `UNAUTHORIZED`        |
-| `Errors.forbidden(...)`      | 403    | `FORBIDDEN`           |
-| `Errors.notFound(resource, id?)` | 404 | `NOT_FOUND`          |
-| `Errors.conflict(msg, …)`    | 409    | `CONFLICT`            |
-| `Errors.alreadyExists(resource, id?)` | 409 | `CONFLICT`       |
-| `Errors.validation(fields, opts?)` | 422 | `VALIDATION_ERROR`  |
-| `Errors.tooManyRequests(retryAfter?)` | 429 | `TOO_MANY_REQUESTS` |
-| `Errors.internal(msg, ...)`  | 500    | `INTERNAL_ERROR`      |
-| `Errors.unavailable(...)`    | 503    | `SERVICE_UNAVAILABLE` |
+| Fabryka                              | Status | Kod                   |
+| ------------------------------------ | ------ | --------------------- |
+| `Errors.badRequest(msg, …)`          | 400    | `BAD_REQUEST`         |
+| `Errors.unauthorized(...)`           | 401    | `UNAUTHORIZED`        |
+| `Errors.forbidden(...)`              | 403    | `FORBIDDEN`           |
+| `Errors.notFound(resource, id?)`     | 404    | `NOT_FOUND`           |
+| `Errors.conflict(msg, …)`            | 409    | `CONFLICT`            |
+| `Errors.alreadyExists(resource, id?)` | 409   | `CONFLICT`            |
+| `Errors.validation(fields, opts?)`   | 422    | `VALIDATION_ERROR`    |
+| `Errors.tooManyRequests(retryAfter?)` | 429   | `TOO_MANY_REQUESTS`   |
+| `Errors.internal(msg, ...)`          | 500    | `INTERNAL_ERROR`      |
+| `Errors.unavailable(...)`            | 503    | `SERVICE_UNAVAILABLE` |
 
-Pozostałe przestrzenie nazw:
+Inne przestrzenie nazw:
 
-- **`NetronErrors`** — specyficzne dla warstwy transportu (`serviceNotFound`,
+- **`NetronErrors`** — specyficzne dla warstwy transportowej (`serviceNotFound`,
   `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
-- **`HttpErrors`** — gdy potrzebujesz konkretnie podklasy `HttpError`.
-- **`AuthErrors`** — dla podklas `AuthError` / `PermissionError` /
-  `RateLimitError`.
+- **`HttpErrors`** — gdy zależy Ci konkretnie na podklasie `HttpError`.
+- **`AuthErrors`** — dla podklas `AuthError` oraz `PermissionError`
+  (dla `RateLimitError` użyj `Errors.tooManyRequests` / `HttpErrors.tooManyRequests`).
 
-Pełne API opisano w sekcji [Fabryki](./factories.md).
+Pełny przegląd interfejsu znajdziesz w [Fabryki](./factories.md).
 
-## Uniwersalny kod statusu HTTP {#the-http-status-code-is-universal}
+## Kod statusu HTTP jest uniwersalny {#the-http-status-code-is-universal}
 
 Kody statusu stanowią pomost między każdym transportem a każdym
-frameworkiem. Nawet jeśli komunikacja odbywa się przez WebSocket, błąd niesie
-kod statusu w stylu HTTP, dzięki czemu klient (lub dowolne oprogramowanie pośredniczące)
-może na jego podstawie podejmować decyzje o dalszej obsłudze.
+frameworkiem. Nawet jeśli komunikujesz się przez WebSocket, Twój błąd niesie
+kod statusu w stylu HTTP, dzięki czemu klient (lub dowolny middleware) może
+kierować obsługą na jego podstawie.
 
 ## Po stronie klienta {#on-the-client}
 
-Netron zachowuje kod błędu, status oraz `details` podczas przesyłania
-przez sieć. Klient otrzymuje instancję `TitanError` (lub pasującą podklasę)
-z tym samym ładunkiem danych:
+Netron zachowuje kod błędu, status oraz szczegóły podczas przesyłania przez
+sieć. Klient otrzymuje `TitanError` (lub pasującą podklasę) z tym samym
+ładunkiem:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -157,53 +160,60 @@ try {
 }
 ```
 
-Aby rozróżniać błędy na podstawie klas, sprawdzaj węższe klasy błędów
-(`HttpError`, `AuthError`, `PermissionError`,
+Aby rozróżniać błędy na podstawie klas, sprawdzaj bardziej szczegółowe
+klasy błędów (`HttpError`, `AuthError`, `PermissionError`,
 `RateLimitError`, `AggregateError`, `DomainError`) — zobacz
 [Hierarchia](./hierarchy.md).
 
 ## Błędy wewnętrzne a błędy domenowe {#internal-vs-domain-errors}
 
-Framework rozróżnia dwie kategorie błędów:
+Framework rozróżnia dwie kategorie:
 
-- **Błędy domenowe** — instancje `TitanError` (lub jej podklas)
-  rzucane z logiki biznesowej. Są widoczne dla klienta, który
-  otrzymuje typowany błąd z nienaruszonym kodem, statusem i szczegółami.
-- **Błędy wewnętrzne** — natywne instancje `Error` wydostające się z
-  kodu usługi. Framework opakowuje je jako `INTERNAL_ERROR` (status 500),
-  loguje oryginał wraz z pełnym śladem stosu i wysyła do klienta ogólny komunikat.
-  Klient nigdy nie widzi śladu stosu ani nazw klas wewnętrznych.
+- **Błędy domenowe** — instancje `TitanError` (lub jego podklas)
+  rzucane z logiki biznesowej. Widoczne dla klienta. Klient otrzymuje
+  typowany błąd z nienaruszonym kodem, statusem i szczegółami.
+- **Błędy natywne / zewnętrzne** — konwertowane przez `toTitanError(error)`:
+  - Błędy walidacji Zod stają się `400 BAD_REQUEST` z ustrukturyzowanym polem `issues`.
+  - Błędy PostgreSQL `SQLSTATE` `22xxx` stają się `400`, a `23xxx` stają się `409`
+    (z zamaskowanymi komunikatami bezpiecznymi dla klienta).
+  - Błędy zawierające `.status` / `.statusCode` zachowują swój status HTTP i
+    komunikat.
+  - Usterki programistyczne (`TypeError`, `RangeError`, `ReferenceError`,
+    `SyntaxError`), błędy systemowe (`errno` / `syscall` / `ERR_*`) oraz inne
+    awarie bazy danych są maskowane jako ogólne odpowiedzi `500 INTERNAL_ERROR`,
+    aby szczegóły wewnętrzne i ślady stosu nigdy nie wyciekły.
+  - Zwykłe `new Error('...')` bez tych znaczników staje się `500 INTERNAL_ERROR`
+    z zachowaniem swojego komunikatu (dlatego nigdy nie interpoluj sekretów ani
+    wewnętrznych ścieżek w komunikatach zwykłych `Error`).
 
-**Zawsze rzucaj `TitanError` (przez fabrykę) w przypadku błędów widocznych
-dla klienta.** Zwykłe `throw new Error('user not found')` staje się dla
-wywołującego błędem 500 bez żadnej struktury, na której mógłby oprzeć obsługę.
+**W przypadku awarii widocznych dla klienta zawsze rzucaj `TitanError` (poprzez fabrykę).** Zwykłe `throw new Error('user not found')` dociera do wywołującego jako 500, bez żadnej struktury, na podstawie której mógłby zareagować.
 
-## Błędy w hakach cyklu życia {#errors-in-lifecycle-hooks}
+## Błędy w hookach cyklu życia {#errors-in-lifecycle-hooks}
 
-Hak cyklu życia, który rzuci błąd, przerywa odpowiednią fazę. Błąd jest
-logowany z nazwą dostawcy, w którym wystąpił, i rzucany ponownie z
-`Application.start()` (dla `onInit` / `onStart`) lub logowany i
-izolowany (dla `onStop` / `onDestroy`).
+Hook cyklu życia, który rzuci błąd, przerywa odpowiednią fazę. Błąd
+jest logowany wraz z nazwą wadliwego providera lub modułu i ponownie rzucany z
+`Application.start()` (dla `onInit` providera lub `onStart` modułu / aplikacji) albo
+logowany i izolowany (dla `onStop` modułu / aplikacji lub `onDestroy` providera).
 
-W przypadku błędów przejściowych nadających się do ponowienia w `onStart` użyj funkcji
-pomocniczej `computeBackoff` z `@omnitron-dev/titan/utils` we własnej pętli
-ponowień. Nie pozwól, aby przejściowa awaria zatrzymała cały rozruch aplikacji.
+W przypadku warunków kwalifikujących się do ponowienia w `onStart` modułu (lub `app.onStart`) użyj
+funkcji pomocniczej `computeBackoff` z `@omnitron-dev/titan/utils` we własnej pętli
+ponowień. Nie pozwól, aby przejściowa awaria przerwała cały rozruch.
 
 ## Funkcje pomocnicze {#helper-functions}
 
-- `createError(options)` — tworzy `TitanError` z
+- `createError(options)` — tworzy `TitanError` na podstawie
   `{ code, message, details, ... }`.
-- `isErrorCode(error, code)` — sprawdza konkretny kod błędu
-  z zawężeniem typu.
+- `isErrorCode(error, code)` — zwraca zwykły `boolean` sprawdzający, czy
+  `error` niesie `code` (nie zawęża typu `error` jako type guard w TypeScript).
 - `ensureError(value)` — konwertuje dowolną rzuconą wartość do
   `TitanError`. Przydatne w adapterach przechwytujących nieznane wartości.
 - `toTitanError(error)` — konwertuje natywny `Error` (lub inną
   klasę błędu) na `TitanError`.
 - `assert(condition, errorOrMessage)` — rzuca `TitanError`, jeśli
-  warunek jest fałszywy. Zawęża typ wartości.
+  warunek jest falsy. Zawęża typ wartości.
 
-Aby uzyskać ustrukturyzowane raportowanie błędów operacyjnych z usuniętymi poświadczeniami
-poza odpowiedziami RPC, pakiet `@omnitron-dev/titan/diagnostics` eksportuje `describeError`,
+Do ustrukturyzowanego raportowania błędów operacyjnych z redakcją poświadczeń poza odpowiedziami RPC
+pakiet `@omnitron-dev/titan/diagnostics` eksportuje `describeError`,
 `redactDiagnosticText` oraz `sanitizeDiagnostic` wraz z kontraktem
 `DiagnosticEvent` / `DiagnosticSink`. Zobacz
 [Diagnostyka operacyjna](../../omnitron/diagnostics.md#one-transport-independent-contract).

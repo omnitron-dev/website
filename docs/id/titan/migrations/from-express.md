@@ -6,46 +6,39 @@ title: "Dari Express"
 description: "Memigrasikan layanan Express Node biasa ke Titan."
 locale: "id"
 canonicalId: "titan/migrations/from-express"
-canonicalSha256: "27575dbdc2c1ee69"
+canonicalSha256: "324429efd3ca29f4"
 ---
 
 # Dari Express {#from-express}
 
-Layanan Express cenderung memiliki bentuk yang mudah dikenali: sebuah objek
-app, tumpukan middleware, satu atau dua file router, konfigurasi tingkat proses
-ad-hoc melalui `process.env`, dan `console.log` untuk observabilitas. Tidak ada
-yang salah dengan semua itu — Titan hanya menukar penyambungan manual tersebut
-dengan kontainer yang terstruktur dan beropini.
+Layanan Express cenderung memiliki pola yang mudah dikenali: satu objek aplikasi, tumpukan middleware, satu atau dua file router, konfigurasi tingkat proses secara ad-hoc melalui `process.env`, dan `console.log` untuk observabilitas. Tidak ada yang salah dengan pendekatan ini — Titan hanya menukar penyambungan manual tersebut dengan kontainer yang terstruktur dan beropini.
 
-Tujuan halaman ini bukan untuk menceramahi Anda tentang mengapa sebuah framework
-lebih baik; melainkan untuk menunjukkan kepada Anda **pemetaan konkret terkecil**
-antara apa yang Anda tulis di Express dan seperti apa padanannya di Titan, sehingga
-Anda dapat memutuskan apakah pertukaran tersebut sepadan.
+Tujuan halaman ini bukan untuk menggurui Anda mengenai mengapa suatu kerangka kerja lebih baik; melainkan untuk menunjukkan **pemetaan konkret terkecil** antara kode yang Anda tulis di Express dan padanannya di Titan, sehingga Anda dapat memutuskan apakah pertukaran tersebut sepadan.
 
 ## Sekilas {#at-a-glance}
 
-| Express                                 | Titan                                                     |
-| --------------------------------------- | --------------------------------------------------------- |
-| Aplikasi `express()`                    | `Application.create({ modules: [...] })`                  |
-| Middleware `app.use(mw)`                | Middleware RPC Netron melalui `MiddlewarePipeline` HTTP   |
-| `app.get('/path', handler)`             | Metode `@Service` dengan `@Public()`                      |
-| `req.body` / `req.query` / `req.params` | Argumen metode biasa                                      |
-| `req.headers`                           | `ExecutionContext` RPC (autentikasi, tracing)             |
-| `process.env`                           | `ConfigModule.forRoot({ schema, sources })`               |
-| `console.log` / `winston` / `pino`      | `LoggerService` bawaan (menggunakan pino di balik layar)  |
-| `helmet` / `cors` / `compression`       | Opsi tingkat transport atau middleware per metode         |
-| `joi` / `ajv` / `class-validator`       | Skema Zod + `@Validate({ input: schema })`                |
-| Middleware `error-handler`              | Subkelas `TitanError` (diserialisasi otomatis)            |
-| `node-cron`                             | Dekorator `@Cron(...)` dari `titan-scheduler`             |
-| `prom-client`                           | Counter / gauge / histogram `titan-metrics`               |
-| `winston-loki` / rotasi file            | Transport logger (dikonfigurasi secara deklaratif)        |
-| Antrean `bull` / `bullmq`               | `titan-notifications` (rotif) atau `titan-scheduler`      |
-| Koneksi `redis` manual                  | `titan-redis` (klaster, sentinel, instans bernama)        |
-| Handler graceful shutdown manual        | Siklus hidup bawaan (`OnStop` / `OnDestroy`)              |
+| Express                              | Titan                                                |
+| ------------------------------------ | ---------------------------------------------------- |
+| Aplikasi `express()`                 | `Application.create({ modules: [...] })`             |
+| Middleware `app.use(mw)`             | Middleware RPC Netron melalui `MiddlewarePipeline` HTTP |
+| `app.get('/path', handler)`          | Metode `@Service` dengan `@Public()`                 |
+| `req.body` / `req.query` / `req.params` | Argumen metode biasa                              |
+| `req.headers`                        | `ExecutionContext` RPC (autentikasi, tracing)        |
+| `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
+| `console.log` / `winston` / `pino`   | `LoggerService` bawaan (menggunakan pino di balik layar) |
+| `helmet` / `cors` / `compression`    | Opsi tingkat transport atau middleware per metode    |
+| `joi` / `ajv` / `class-validator`    | Skema Zod + `@Validate({ input: schema })`           |
+| Middleware `error-handler`           | Subkelas `TitanError` (otomatis diserialisasi)       |
+| `node-cron`                          | Dekorator `@Cron(...)` dari `titan-scheduler`        |
+| `prom-client`                        | Counter / gauge / histogram `titan-metrics`          |
+| `winston-loki` / rotasi file         | Transport logger (dikonfigurasi secara deklaratif)   |
+| Antrean `bull` / `bullmq`            | `titan-notifications` (rotif) atau `titan-scheduler` |
+| Koneksi `redis` manual               | `titan-redis` (kluster, sentinel, instance bernama)  |
+| Handler graceful shutdown manual     | Siklus hidup bawaan (`OnDestroy` pada provider, `onStop` pada `@Module` / `app.onStop`) |
 
 ## Contoh konkret berdampingan {#a-side-by-side-concrete-example}
 
-Misalkan Anda memiliki endpoint REST kecil yang membuat pengguna.
+Misalkan Anda memiliki endpoint REST kecil yang membuat pengguna baru.
 
 ```typescript
 // Express — index.ts
@@ -107,15 +100,12 @@ const app = await Application.create({ modules: [UsersModule] });
 await app.start();
 ```
 
-Hal-hal yang tidak perlu lagi Anda tulis sendiri:
+Hal-hal yang tidak perlu Anda tulis sendiri lagi:
 
-- **Parsing body.** Lapisan transport memberikan argumen bertipe langsung kepada Anda.
-- **Try/catch per handler.** Lemparkan error bertipe; framework
-  akan menserialisasikannya melalui jaringan.
-- **Pemetaan kode status.** `Errors.notFound(...)` / `Errors.validation(...)`
-  sudah membawa kode padanan HTTP-nya sendiri.
-- **Manajemen listen / port.** Dikonfigurasi secara deklaratif pada
-  transport Netron.
+- **Body parsing.** Lapisan transport langsung memberikan argumen bertipe kepada Anda.
+- **Try/catch per handler.** Lempar error bertipe; kerangka kerja akan menserialisasikannya di jaringan.
+- **Pemetaan kode status.** `Errors.notFound(...)` / `Errors.validation(...)` membawa kode padanan HTTP masing-masing.
+- **Pengelolaan listen / port.** Dikonfigurasi secara deklaratif pada transport Netron.
 
 ## Memetakan middleware {#mapping-middleware}
 
@@ -153,8 +143,7 @@ class UsersService {
 
 ### CORS / Helmet / Kompresi {#cors--helmet--compression}
 
-Hal-hal ini termasuk dalam **transport** HTTP, bukan layanan. Konfigurasikan
-langsung pada transport HTTP Netron:
+Semua ini merupakan tanggung jawab **transport** HTTP, bukan layanan. Konfigurasikan langsung pada transport HTTP Netron:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -170,7 +159,7 @@ netron.registerTransportServer('http', {
 });
 ```
 
-### Mencatat log permintaan {#logging-requests}
+### Mencatat log request {#logging-requests}
 
 Express:
 
@@ -178,8 +167,7 @@ Express:
 app.use(morgan('combined'));
 ```
 
-Titan: aktifkan logger bawaan, lalu daftarkan fungsi middleware pencatatan
-permintaan pada `MiddlewarePipeline` server HTTP:
+Titan: aktifkan logger bawaan, lalu daftarkan fungsi middleware pencatatan request pada `MiddlewarePipeline` server HTTP:
 
 ```typescript
 LoggerModule.forRoot({ level: 'info' });
@@ -194,13 +182,11 @@ const requestLogging: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(requestLogging);
 ```
 
-→ Lihat [Netron / Middleware](../netron/middleware.md) untuk
-kontrak middleware lengkap.
+→ Lihat [Netron / Middleware](../netron/middleware.md) untuk kontrak middleware lengkapnya.
 
 ## Konfigurasi {#configuration}
 
-Ganti pembacaan `process.env` ad-hoc dengan skema yang tervalidasi. Anda
-mendapatkan keamanan tipe dan satu sumber kebenaran.
+Ganti pembacaan `process.env` secara ad-hoc dengan skema yang tervalidasi. Anda mendapatkan keamanan tipe (*type-safety*) dan satu sumber kebenaran (*single source of truth*).
 
 ```typescript
 // Express — typical
@@ -219,14 +205,15 @@ const AppConfigSchema = z.object({
 });
 
 ConfigModule.forRoot({
-  schema:  AppConfigSchema,
-  sources: [{ type: 'env', prefix: 'APP_' }],
+  schema:            AppConfigSchema,
+  validateOnStartup: true,
+  sources:           [{ type: 'env', prefix: 'APP_' }],
 });
 ```
 
 → [`ConfigModule`](../modules/config.mdx)
 
-## Pencatatan log {#logging}
+## Logging {#logging}
 
 Tinggalkan `console.log` dan `winston`:
 
@@ -236,10 +223,13 @@ console.log(`[${new Date().toISOString()}] user created`, { id });
 ```
 
 ```typescript
-// Titan
+// Titan — LoggerModule registers LOGGER_TOKEN and LOGGER_SERVICE_TOKEN (not the LoggerService class)
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+
 @Injectable()
 class UsersService {
-  constructor(private readonly logger: LoggerService) {}
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
   async create(input) {
     const user = await this.repo.create(input);
     this.logger.info({ id: user.id }, 'user created');
@@ -252,8 +242,7 @@ class UsersService {
 
 ## Graceful shutdown {#graceful-shutdown}
 
-Express memerlukan handler `SIGTERM` / `SIGINT` manual serta
-orkestrasi `server.close()`. Titan menanganinya secara otomatis:
+Express memerlukan handler `SIGTERM` / `SIGINT` dan orkestrasi `server.close()` secara manual. Titan menangani hal ini secara otomatis:
 
 ```typescript
 // Express
@@ -262,79 +251,59 @@ process.on('SIGTERM', () => server.close(() => process.exit(0)));
 ```
 
 ```typescript
-// Titan
+// Titan — providers implement OnDestroy (`onDestroy()`), while @Module classes and app.onStop() handle stop hooks
 @Injectable()
-class FlushBuffersOnShutdown implements OnStop {
-  async onStop() { await this.bufferedWriter.flush(); }
+class FlushBuffersOnShutdown implements OnDestroy {
+  async onDestroy() { await this.bufferedWriter.flush(); }
 }
 ```
 
-`Application` mendaftarkan handler sinyal, menjalankan
-`OnStop` → `OnDestroy` dalam urutan dependensi terbalik, dan keluar
-dengan bersih.
+`Application` mendaftarkan handler sinyal, menjalankan `app.onStop()` serta hook `onStop` modul, membersihkan provider melalui `onDestroy()`, dan keluar dengan bersih.
 
-→ [Aplikasi / Shutdown](../application/shutdown.md)
+→ [Application / Shutdown](../application/shutdown.md)
 
-## Pekerjaan latar belakang (cron, antrean) {#background-work-cron-queues}
+## Tugas latar belakang (cron, antrean) {#background-work-cron-queues}
 
-| Pengaturan Express                | Padanan Titan                            |
-| --------------------------------- | ---------------------------------------- |
-| `node-cron` + handler manual      | `titan-scheduler` `@Cron('0 * * * *')`   |
-| Antrean `bullmq` + proses worker  | Backbone rotif `titan-notifications`     |
-| Manual setInterval                | `@Interval(60_000)`                      |
-| `setTimeout` + pencatatan manual  | `@Timeout(5_000)`                        |
+| Pengaturan Express                       | Padanan Titan                              |
+| ---------------------------------------- | ------------------------------------------ |
+| `node-cron` + handler manual             | `titan-scheduler` `@Cron('0 * * * *')`     |
+| Antrean `bullmq` + proses worker         | Backbone rotif `titan-notifications`       |
+| setInterval manual                       | `@Interval(60_000)`                        |
+| `setTimeout` + pencatatan manual         | `@Timeout(5_000)`                          |
 
 → [`SchedulerModule`](../modules/scheduler.mdx)
 dan [`NotificationsModule`](../modules/notifications.mdx).
 
 ## Urutan migrasi — direkomendasikan {#migration-order--recommended}
 
-1. **Bootstrap.** Bungkus aplikasi `express()` Anda di dalam shell Application
-   yang berjalan berdampingan dengannya — pindahkan endpoint secara bertahap.
-2. **Konfigurasi + logger.** Ganti pembacaan `process.env` dan
-   pemanggilan `console.log`. Manfaatnya langsung terasa (keamanan tipe + log
-   terstruktur).
-3. **Satu endpoint.** Pilih endpoint berisiko rendah, ubah menjadi
-   `@Service` dengan `@Public()`. Tempatkan proxy Express tipis di depannya
-   jika diperlukan:
+1. **Bootstrap.** Bungkus aplikasi `express()` Anda di dalam shell Application yang berjalan berdampingan dengannya — pindahkan endpoint secara bertahap.
+2. **Konfigurasi + logger.** Ganti pembacaan `process.env` dan pemanggilan `console.log`. Manfaatnya langsung terasa (keamanan tipe + log terstruktur).
+3. **Satu endpoint.** Pilih satu endpoint berisiko rendah, ubah menjadi `@Service` dengan `@Public()`. Tempatkan di belakang proxy Express tipis jika diperlukan:
    ```typescript
    app.post('/users', async (req, res) => {
      try { res.json(await usersService.create(req.body)); }
      catch (e) { /* map TitanError → status */ }
    });
    ```
-4. **Cross-cutting concerns.** Ganti middleware (autentikasi, rate-limit,
-   metrik) dengan modul Titan satu per satu.
-5. **Pekerjaan latar belakang.** Migrasikan cron / antrean ke modul scheduler /
-   notifications.
-6. **Lepaskan ketergantungan.** Setelah semua endpoint dikonversi, hapus
-   proxy Express dan gunakan transport HTTP Netron secara langsung.
+4. **Kebutuhan lintas modul (*cross-cutting concerns*).** Ganti middleware (autentikasi, rate-limit, metrik) dengan modul Titan satu per satu.
+5. **Tugas latar belakang.** Migrasikan cron / antrean ke modul scheduler / notifications.
+6. **Putuskan ketergantungan.** Setelah semua endpoint selesai dikonversi, hapus proxy Express dan gunakan transport HTTP Netron secara langsung.
 
 ## Apa yang Anda dapatkan {#what-you-gain}
 
-- **Validasi, error, logging, metrik sebagai fitur kelas satu** — bukan
-  tempelan tambahan.
-- **Fleksibilitas transport.** Layanan yang sama bekerja di atas HTTP, WS,
-  TCP, Unix tanpa menulis ulang handler.
-- **DI sejati.** Pengujian lebih mudah; pemisahan tanggung jawab lebih rapi;
-  override kontekstual untuk skenario multi-tenant.
-- **Operabilitas.** Graceful shutdown bawaan, health probe,
-  endpoint metrik, dan ID yang dapat dilacak.
+- **Validasi, error, logging, metrik sebagai fitur utama** — bukan tempelan tambahan.
+- **Fleksibilitas transport.** Layanan yang sama dapat bekerja melalui HTTP, WS, TCP, maupun Unix tanpa perlu menulis ulang handler.
+- **DI sesungguhnya.** Pengujian lebih mudah; pemisahan tanggung jawab (*separation of concerns*) lebih bersih; override kontekstual untuk skenario multi-tenant.
+- **Operabilitas.** Graceful shutdown bawaan, health probe, endpoint metrik, dan ID yang dapat ditelusuri (*traceable IDs*).
 
 ## Apa yang Anda korbankan {#what-you-give-up}
 
-- **Nuansa "satu file, satu aplikasi".** Aplikasi Titan bersifat
-  terstruktur. Jika layanan Anda kurang dari 200 baris kode Express,
-  keuntungan ergonomisnya tidak terlalu besar.
-- **Kontrol langsung atas siklus permintaan/respons.** Anda akan
-  jarang membutuhkannya, tetapi jika memang perlu (misalnya, melakukan streaming unggahan
-  multipart byte demi byte), Anda dapat menggunakan jalur keluar tingkat transport.
-- **Gaya kode yang banyak menggunakan dekorator.** Jika tim Anda tidak menyukai dekorator,
-  Titan akan terasa berat.
+- **Kesan "satu file, satu aplikasi".** Aplikasi Titan memiliki struktur yang jelas. Jika layanan Anda kurang dari 200 baris kode Express, peningkatan ergonominya tidak terlalu signifikan.
+- **Kontrol langsung atas siklus request/response.** Anda jarang membutuhkannya, tetapi jika memang perlu (misalnya melakukan streaming unggahan multipart byte demi byte), Anda dapat menggunakan mekanisme khusus di tingkat transport.
+- **Gaya kode yang sarat dekorator.** Jika tim Anda tidak menyukai dekorator, Titan akan terasa berat.
 
 ## Lihat juga {#see-also}
 
-- [Resep / Penerima webhook](../recipes/webhook-receiver.md) —
-  padanan langsung terdekat untuk layanan Express kecil
+- [Resep / Penerima webhook](../recipes/webhook-receiver.md) — padanan langsung terdekat untuk layanan Express berukuran kecil
 - [Konsep / Model Mental](../concepts/mental-model.md)
 - [`titan-metrics`](../modules/metrics.mdx) — counter, gauge, dan histogram untuk layanan yang bermigrasi dari `prom-client`

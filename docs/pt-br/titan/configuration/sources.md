@@ -2,17 +2,17 @@
 sidebar_position: 2
 id: "pt-br/titan/configuration/sources"
 slug: "/pt-br/docs/titan/configuration/sources"
-title: "Fontes de Configuração"
-description: "Arquivos, variáveis de ambiente, argv, objetos, remoto — todas as formas de carregar configuração."
+title: "Fontes de configuração"
+description: "Arquivos, variáveis de ambiente, argv, objetos, remoto — todas as formas de carregar configurações."
 locale: "pt-br"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
-# Fontes de Configuração {#configuration-sources}
+# Fontes de configuração {#configuration-sources}
 
 Uma fonte produz um objeto de configuração parcial. Múltiplas fontes são mescladas;
-a união é o que sua aplicação enxerga.
+a união resultante é o que sua aplicação enxerga.
 
 Os formatos abaixo correspondem à união `ConfigSource` real de
 `@omnitron-dev/titan/module/config`:
@@ -41,33 +41,33 @@ type ConfigSource =
 }
 ```
 
-Lê um arquivo na inicialização. O formato é detectado automaticamente pela extensão se
-`format` não for especificado.
+Lê um arquivo na inicialização. O formato é detectado automaticamente pela extensão caso
+`format` não seja especificado.
 
-> O tipo `format` aceita `'toml' | 'ini'`, mas o `ConfigLoaderService`
-> atual faz o parse apenas de `json`, `yaml`, `env` e
-> `properties` — passar `toml`/`ini` lança uma exceção no momento do carregamento. Use um
-> dos formatos suportados até que o suporte no loader seja adicionado.
+> O tipo `format` aceita `'toml' | 'ini'`, mas o
+> `ConfigLoaderService` atual analisa apenas `json`, `yaml`, `env` e
+> `properties` — passar `toml`/`ini` lança um erro no momento do carregamento. Use um
+> dos formatos suportados até que o suporte no carregador seja implementado.
 
-#### O que `optional` tolera {#what-optional-forgives}
+#### O que `optional` perdoa {#what-optional-forgives}
 
-`optional: true` significa que o arquivo pode estar AUSENTE. Não significa que o arquivo possa
+`optional: true` significa que o arquivo pode estar AUSENTE. Não significa que o arquivo pode
 estar ERRADO.
 
-Um caminho ausente retorna `{}` e a inicialização continua, que é justamente o propósito da
-opção — um `config/local.yaml` ignorado pelo git que a maioria das máquinas não tem. Mas
-um arquivo que EXISTE e não pode ser usado — conteúdo que não pode ser analisado, um
-`format` não suportado, um caminho que não pode ser lido — lança uma exceção, seja `optional` ou não.
+Um caminho ausente retorna `{}` e a inicialização continua, que é justamente o objetivo da
+opção — um `config/local.yaml` ignorado pelo git que a maioria das máquinas não possui. Mas
+um arquivo que EXISTE e não pode ser usado — conteúdo impossível de analisar, um `format`
+não suportado, um caminho que não pode ser lido — lança uma exceção, seja `optional` ou não.
 
-O limite é traçado onde o loader já o traça: a verificação de existência. Um
-erro de digitação em um arquivo YAML opcional costumava ser ignorado com a mesma facilidade que um arquivo ausente,
-fazendo com que a aplicação inicializasse com os valores padrão sem nada que indicasse que o arquivo
-instruído para leitura havia sido ignorado. Essa é a falha que `optional` menos pode
-se dar ao luxo de cometer, porque quem escreveu o arquivo acredita que ele está em vigor.
+O limite é traçado onde o carregador já o traça: a verificação de existência. Um
+erro de digitação em um arquivo YAML opcional costumava ser ignorado tão facilmente quanto um arquivo ausente,
+fazendo a aplicação inicializar com os valores padrão sem nada que indicasse que o arquivo que ela
+recebeu instrução para ler havia sido ignorado. Essa é a falha que `optional` menos pode
+se dar ao luxo de cometer, pois o operador que escreveu o arquivo acredita que ele está em vigor.
 
-Os dois casos são diferenciados no código — o loader marca o erro como `malformed`
-— em vez de comparar o texto da mensagem, portanto isso não muda mesmo se a
-redação for alterada.
+Os dois casos são diferenciados no código — o carregador marca o erro como `malformed`
+— em vez de corresponder ao texto de uma mensagem, portanto isso não muda caso a
+redação mude.
 
 ### Variáveis de ambiente {#environment-variables}
 
@@ -80,7 +80,7 @@ redação for alterada.
 }
 ```
 
-Variáveis de ambiente que correspondem ao `prefix` tornam-se chaves de configuração. `APP_DATABASE__URL`
+Variáveis de ambiente que correspondem a `prefix` tornam-se chaves de configuração. `APP_DATABASE__URL`
 torna-se `database.url` quando `separator: '__'`.
 
 ### Argv {#argv}
@@ -103,7 +103,7 @@ Lê flags de linha de comando.
 }
 ```
 
-Observe `data` (e não `value`). Um objeto literal; útil para valores padrão
+Note que é `data` (não `value`). Um objeto literal; útil para padrões
 que não justificam um arquivo.
 
 ### HTTP remoto {#remote-http}
@@ -118,9 +118,10 @@ que não justificam um arquivo.
 }
 ```
 
-Busca a configuração a partir de uma URL. A rebusca periódica é definida pela
-implementação; consulte o código-fonte do `ConfigLoaderService` para verificar o
-comportamento atual.
+Busca a configuração uma vez por `load()` / `reload()` (ela **não** faz polling
+periódico). `ConfigLoaderService.loadRemote()` usa por padrão `timeout: 5_000`
+ms e `retry: 3` tentativas com backoff exponencial de 200 ms–2 s + jitter em
+`5xx`, `408`, `429`, `AbortError` e erros de rede transitórios.
 
 ## Ordenação de fontes {#source-ordering}
 
@@ -131,12 +132,12 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
-As fontes são mescladas na ordem listada (mesclagem profunda — a posterior prevalece por
-chave folha):
+As fontes são mescladas na ordem listada (mesclagem profunda — a última vence por
+chave-folha):
 
 ```typescript
 sources: [
@@ -146,10 +147,10 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-Você também pode atribuir uma `priority` explícita na base `IConfigSource`
+Você também pode atribuir uma `priority` explícita na interface base `IConfigSource`
 quando a ordem natural for inconveniente.
 
-## Organização convencional de fontes {#conventional-source-layout}
+## Layout convencional de fontes {#conventional-source-layout}
 
 Um padrão comum:
 
@@ -164,8 +165,8 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — versionado no git, valores padrão sensatos.
-- `local.yaml` — ignorado pelo git, sobrescritas locais do desenvolvedor.
+- `default.yaml` — versionado no git, padrões sensatos.
+- `local.yaml` — ignorado pelo git, sobrescritas do desenvolvedor.
 - variáveis de ambiente `APP_*` — segredos de produção, parâmetros dinâmicos de infraestrutura.
 
 Arquivos específicos de ambiente (`production.yaml`, etc.) podem ser carregados
@@ -174,19 +175,18 @@ da detecção de ambiente da sua aplicação.
 
 ## Fontes personalizadas {#custom-sources}
 
-Forneça seu próprio loader estendendo `ConfigLoaderService` ou
-implementando `IConfigSource` junto com um adaptador de registro. A interface da fonte
-e o loader ficam em
-`@omnitron-dev/titan/module/config/config-loader.service.ts`.
+Forneça seu próprio carregador estendendo `ConfigLoaderService` ou
+implementando `IConfigSource` junto com um shim de registro. Ambos são exportados de
+`@omnitron-dev/titan/module/config`.
 
 ## Antipadrões {#anti-patterns}
 
 - **Segredos em arquivos commitados no git.** `config/default.yaml`
-  não deve conter segredos de produção. Use variáveis de ambiente ou um
-  gerenciador de segredos.
-- **Caminhos de configuração dinâmicos vindos de entrada do usuário.** Uma
-  vulnerabilidade de injeção de configuração. Use apenas caminhos estáticos ou valores de
-  fontes confiáveis.
+  não deve conter segredos de produção. Use variáveis de ambiente ou um gerenciador de
+  segredos.
+- **Caminhos de configuração dinâmicos vindos de entrada do usuário.** Uma vulnerabilidade de
+  injeção de configuração. Use apenas caminhos estáticos ou valores de fontes
+  confiáveis.
 - **Configuração monolítica grande.** Um `default.yaml` de 500 linhas é difícil de
   compreender. Divida em arquivos por domínio e carregue-os
   individualmente.

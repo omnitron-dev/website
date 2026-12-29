@@ -3,78 +3,82 @@ sidebar_position: 3
 id: "pl/titan/application/shutdown"
 slug: "/pl/docs/titan/application/shutdown"
 title: "Kontrolowane zamykanie"
-description: "Wielofazowe zamykanie z gwarancją twardego zakończenia procesu."
+description: "Wieloetapowe zamykanie aplikacji z gwarancją twardego zakończenia procesu."
 locale: "pl"
 canonicalId: "titan/application/shutdown"
-canonicalSha256: "f99875d408b51cd2"
+canonicalSha256: "e5834d4900fc2ccc"
 ---
 
 # Kontrolowane zamykanie {#graceful-shutdown}
 
-Systemy produkcyjne muszą zamykać się czysto w trzech sytuacjach:
+Systemy produkcyjne muszą zamykać się w uporządkowany sposób w trzech sytuacjach:
 
 1. Orkiestrator wysyła sygnał `SIGTERM` (wdrożenie, skalowanie w dół, restart).
-2. Operator nacisnął Ctrl-C (`SIGINT`).
-3. Nadzorca procesu wysyła sygnał przeładowania (`SIGHUP`).
+2. Operator naciska Ctrl-C (`SIGINT`).
+3. Nadzorca procesów sygnalizuje przeładowanie (`SIGHUP`).
 
-Titan obsługuje wszystkie trzy scenariusze za pomocą wielofazowego koordynatora zamykania, który gwarantuje twarde zakończenie procesu w ramach `gracefulShutdownTimeout`, niezależnie od operacji będących w toku.
+Titan obsługuje wszystkie trzy przypadki za pomocą wieloetapowego koordynatora zamykania, który gwarantuje twarde zakończenie procesu w czasie `gracefulShutdownTimeout`, niezależnie od trwających zadań.
 
-## Zamykanie sterowane hookami {#hook-driven-shutdown}
+## Zamykanie oparte na hookach {#hook-driven-shutdown}
 
-W przypadku większości dostawców nie rejestrujesz zadań zamykania bezpośrednio — implementujesz `OnStop` oraz/lub `OnDestroy`:
+W przypadku większości providerów nie rejestruje się zadań zamykania bezpośrednio — zaimplementuj `OnDestroy` (`onDestroy()` / `dispose()` / `@PreDestroy`) na providerach oraz `onStop(app)` na klasach `@Module` (lub `app.onStop(...)`) dla logiki zatrzymania na poziomie modułu. (Nexus DI wywołuje `onDestroy()` / `dispose()` na providerach `@Injectable()` / `@Service()`, a nie `onStop()`, a jeśli provider definiuje zarówno `dispose()`, jak i `onDestroy()`, uruchomiona zostanie wyłącznie metoda `dispose()`.)
 
 ```typescript
 @Service({ name: 'Orders' })
-export class OrdersService implements OnStop, OnDestroy {
-  async onStop()    { await this.queue.drain(); }
-  async onDestroy() { await this.metrics.flush(); }
+export class OrdersService implements OnDestroy {
+  async onDestroy() {
+    await this.queue.drain();
+    await this.metrics.flush();
+  }
 }
 ```
 
-Koordynator zamykania uruchamia `onStop` w odwrotnej kolejności zależności, następnie `onDestroy` w tej samej kolejności, a na końcu egzekwuje gwarancję twardego zakończenia procesu.
+Koordynator zamykania opróżnia (drains) przychodzące zadania Netron, uruchamia hooki `app.onStop()` oraz niestandardowe zadania zamykania, zwalnia instancje providerów DI (`onDestroy` / `dispose`) i wykonuje hooki modułów `onStop` / `onDestroy` w odwrotnej kolejności zależności, a następnie egzekwuje końcową gwarancję twardego wyjścia.
 
 ## Wyzwalanie zamykania {#triggering-shutdown}
 
-| Źródło                          | Efekt                                                               |
-| ------------------------------- | ------------------------------------------------------------------- |
-| `await app.stop()`              | Programowe; przyczyna = `ShutdownReason.Manual`                     |
-| `SIGTERM`                       | Standardowe zatrzymanie przez orkiestrator; przyczyna = `SIGTERM`   |
-| `SIGINT`                        | Ctrl-C; przyczyna = `SIGINT`                                        |
-| `SIGHUP`                        | Przeładowanie; przyczyna = `SIGHUP`                                 |
-| Nieprzechwycony wyjątek         | przyczyna = `UncaughtException`                                     |
-| Nieobsłużone odrzucenie Promise | przyczyna = `UnhandledRejection`                                    |
+| Źródło                             | Efekt                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `await app.stop()`                 | Programowe; powód = `ShutdownReason.Manual`                           |
+| `SIGTERM`                          | Standardowe zatrzymanie przez orkiestratora; powód = `SIGTERM`        |
+| `SIGINT`                           | Ctrl-C; powód = `SIGINT`                                              |
+| `SIGHUP`                           | Przeładowanie; powód = `SIGHUP`                                       |
+| Nieobsłużony wyjątek               | powód = `UncaughtException`                                           |
+| Nieobsłużone odrzucenie obietnicy  | powód = `UnhandledRejection`                                          |
 
-Przyczyny (z typu wyliczeniowego `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`,
+Powody (z typu wyliczeniowego `ShutdownReason`): `Manual`, `SIGTERM`, `SIGINT`,
 `SIGHUP`, `Signal`, `UncaughtException`, `UnhandledRejection`,
 `Timeout`, `Error`, `Reload`, `Upgrade`, `Maintenance`.
 
-## Opcje `app.stop()` {#appstop-options}
+## Opcje metody `app.stop()` {#appstop-options}
 
-`IShutdownOptions` ma postać `{ timeout?, force?, graceful?, signal? }`:
+`IShutdownOptions` ma postać `{ timeout?, drainTimeout?, force?, graceful?, signal? }`
+(`drainTimeout` przyjmuje domyślnie wartość `TITAN_DRAIN_TIMEOUT_MS`, jeśli zmienna jest ustawiona):
 
 ```typescript
 await app.stop({
-  timeout:  10_000,   // override gracefulShutdownTimeout for this call
-  force:    false,    // true → swallow hook/task/module errors, push to Stopped
-  graceful: true,     // false → a module-stop error aborts (unless force)
+  timeout:      10_000, // override gracefulShutdownTimeout for this call
+  drainTimeout: 5_000,  // bound inbound Netron drain wait
+  force:        false,  // true → swallow hook/task/module errors, push to Stopped
+  graceful:     true,   // false → a module-stop error aborts (unless force)
 });
 ```
 
-Bezpośrednie wywołanie `app.stop()` zawsze przekazuje `ShutdownReason.Manual` do procedur obsługi zadań zamykania oraz zdarzenia `ShutdownComplete`. Pozostałe warianty przyczyny (`SIGTERM`, `Maintenance`, …) pochodzą ze ścieżki sygnałowej lub programowej wywołującej wewnętrzne wejście `shutdown(reason)`, a nie z pola `reason` w `stop()`.
+Bezpośrednie wywołanie `app.stop()` zawsze przekazuje `ShutdownReason.Manual` do handlerów zadań zamykania oraz zdarzenia `ShutdownComplete`. Poszczególne warianty powodu (`SIGTERM`, `Maintenance`, …) pochodzą ze ścieżki sygnałowej lub programowej, która wywołuje wewnętrzny punkt wejścia `shutdown(reason)`, a nie z pola `reason` w `stop()`.
 
-Podczas bezpośredniego wywołania `app.stop({ timeout })` ze skończonym, dodatnim `timeout` oraz nieustawionym lub ustawionym na `false` polem `force`, Titan oblicza pojedynczy monotoniczny limit czasu (`performance.now() + timeout`) i dzieli ten pozostały budżet pomiędzy wszystkie fazy kontrolowanego zatrzymania: wygaszanie ruchu przychodzącego Netron, hooki zatrzymania w odwrotnej kolejności (ograniczone do `Math.min(remaining, hook.timeout)`), zadania zamykania użytkownika, demontaż instancji DI, `onStop` i `onDestroy` modułów, zatrzymanie transportu Netron, procedury czyszczące oraz końcową turę opróżniania bufora loggera. Synchroniczne blokowanie pętli zdarzeń wyczerpujące limit czasu jest wykrywane natychmiast po powrocie sterowania; błędy przekroczenia limitu czasu podczas usuwania kontenera, demontażu modułów, zatrzymywania Netron lub czyszczenia wydostają się na zewnątrz zamiast zostać stłumione, a kolejne procedury czyszczące nie są uruchamiane. Przekazanie `force: true` zachowuje limity czasu typu best-effort dla poszczególnych kroków. Zamykanie wyzwalane sygnałami nadal korzysta z `gracefulShutdownTimeout` (domyślnie `30_000` ms).
+Przy bezpośrednim wywołaniu `app.stop({ timeout })` ze skończonym, dodatnim `timeout` oraz nieustawionym lub ustawionym na `false` parametrem `force`, Titan wylicza jeden monotoniczny termin graniczny (`performance.now() + timeout`) i dzieli pozostały budżet czasu pomiędzy wszystkie fazy kontrolowanego zatrzymania: opróżnianie przychodzących żądań Netron, hooki zatrzymania w odwrotnej kolejności (ograniczone do `Math.min(remaining, hook.timeout)`), zadania zamykania użytkownika, zwalnianie instancji DI, metody `onStop` i `onDestroy` modułów, zatrzymanie transportu Netron, handlery czyszczące (cleanup) oraz końcową kolejkę opróżniania bufora loggera. Synchroniczne blokowanie pętli zdarzeń, które wyczerpuje budżet czasu, jest wykrywane natychmiast po powrocie sterowania; błędy przekroczenia terminu podczas zwalniania kontenera, zamykania modułów, zatrzymywania Netron lub czyszczenia są propagowane na zewnątrz zamiast być połykane, a kolejne handlery czyszczące nie są uruchamiane. Przekazanie `force: true` zachowuje limity czasu na poszczególne kroki na zasadzie best-effort. Zamykanie wyzwalane sygnałem nadal korzysta z `gracefulShutdownTimeout` (domyślnie `30_000` ms).
 
-## Wygaszanie pracy Netron {#draining-netron-work}
+## Opróżnianie zadań Netron {#draining-netron-work}
 
-Przed demontażem dostawców bramka przychodząca odrzuca nowe wywołania, odczyty/zapisy właściwości oraz zadania Netron błędem `SHUTTING_DOWN`. Prace już przyjęte do realizacji pozostają zliczane aż do momentu zapisania ich wyniku lub błędu w transporcie. Wygaszanie ma swój limit czasu i nie może zagwarantować ukończenia operacji, która trwa dłużej niż sam proces zamykania.
+Przed zamknięciem providerów bramka wejściowa odrzuca nowe wywołania, odczyty/zapisy właściwości oraz zadania Netron kodem `SHUTTING_DOWN`. Zadania już przyjęte pozostają zliczane aż do momentu zapisania ich wyniku lub błędu do warstwy transportu. Opróżnianie (drain) ma wyznaczony limit czasu; nie może zagwarantować ukończenia operacji, która trwa dłużej niż proces zamykania.
 
-Jeśli połączenie zostanie zerwane wcześniej, oczekujący wywołujący otrzymają `TransportLostError` z identyfikatorem pakietu zamiast czekać na upłynięcie limitu czasu żądania. Utracona odpowiedź nie ujawnia, czy mutacja została zatwierdzona. Netron nie ponawia jej automatycznie. Uzgadniaj stan na podstawie identyfikatora operacji lub stanu systemu i ponawiaj próby wyłącznie zgodnie z kontraktem idempotentności zdefiniowanym przez aplikację.
+Jeśli połączenie zostanie zerwane wcześniej, oczekujący wywołujący otrzymują `TransportLostError` z identyfikatorem pakietu zamiast czekać na upływ limitu czasu żądania. Utracona odpowiedź nie mówi, czy mutacja została zatwierdzona. Netron nie ponawia jej automatycznie. Uzgodnij stan na podstawie identyfikatora operacji lub bieżącego stanu i ponawiaj wyłącznie zgodnie z kontraktem idempotentności zdefiniowanym przez aplikację.
 
-Zatrzymanie Netron anuluje również niedokończone uzgadniania połączeń oraz timery ponownego łączenia. Długotrwałe strumienie i subskrypcje zdarzeń należą do swojego pierwotnego połączenia i muszą zostać otwarte ponownie w sposób jawny; użyj trwałego dziennika lub wzorca outbox, jeśli komunikaty muszą przetrwać utratę tego połączenia.
+Zatrzymanie Netron anuluje również nieukończone uzgadniania połączeń (handshakes) oraz timery ponownego łączenia. Długotrwałe strumienie i subskrypcje zdarzeń są przypisane do pierwotnego połączenia i muszą zostać jawnie otwarte ponownie; użyj trwałego dziennika (journal) lub wzorca outbox, gdy komunikaty muszą przetrwać utratę tego połączenia.
 
 ## Niestandardowe zadania zamykania {#custom-shutdown-tasks}
 
-W przypadku zadań, które nie należą do żadnego konkretnego dostawcy, zarejestruj je bezpośrednio w aplikacji:
+Zadania, które nie należą do żadnego pojedynczego providera, rejestruj bezpośrednio w aplikacji:
 
 ```typescript
 import { ShutdownPriority } from '@omnitron-dev/titan';
@@ -93,24 +97,22 @@ app.registerShutdownTask({
 app.unregisterShutdownTask('audit.flush');
 ```
 
-`ShutdownPriority` to numeryczny typ wyliczeniowy (niższa wartość = uruchamia się wcześniej):
+`ShutdownPriority` to numeryczny typ wyliczeniowy (niższa wartość = wcześniejsze wykonanie):
 `First (0)`, `VeryHigh (10)`, `High (20)`, `AboveNormal (30)`,
 `Normal (50)`, `BelowNormal (70)`, `Low (80)`, `VeryLow (90)`,
 `Last (100)`.
 
-### Zakończenie i limity czasu {#completion-and-deadlines}
+### Ukończenie zadań i limity czasu {#completion-and-deadlines}
 
-Procedura obsługi zamykania, która odrzuci Promise, zakończyła swoje działanie. Jeśli nie jest krytyczna, Titan rejestruje jej błąd i kontynuuje czyszczenie. Procedura, której limit czasu wygasł, może nadal zapisywać dane lub korzystać z zależności. Taki wynik oznacza niepełne zamknięcie, nawet gdy `critical` ma wartość `false`: kolejne zadania oraz fazy usuwania zasobów nie zostają uruchomione, a zamknięcie kończy się odrzuceniem z błędem `LifecycleTimeoutError`. Samodzielny kontroler kończy działanie z niezerowym kodem wyjścia. Nieudane fazy nie emitują zdarzenia `phase-finish`.
+Handler zamykania, który odrzuci obietnicę (reject), zakończył działanie. Jeśli nie jest krytyczny, Titan rejestruje jego błąd i kontynuuje czyszczenie. Natomiast handler, którego termin graniczny upłynął, może nadal zapisywać dane lub korzystać z zależności. Taki wynik oznacza niepełne zamknięcie, nawet gdy `critical` ma wartość `false`: kolejne zadania i fazy zwalniania zasobów nie zostają uruchomione, a zamykanie kończy się odrzuceniem z błędem `LifecycleTimeoutError`. Samodzielny kontroler kończy proces niezerowym kodem wyjścia. Fazy zakończone niepowodzeniem nie emitują zdarzenia `phase-finish`.
 
-Już przyjęte zadania równoległe są łączone w ramach budżetu danej fazy. Zadania sekwencyjne otrzymują bezpośrednio pozostały budżet fazy (ograniczony ewentualnym krótszym limitem czasu samego zadania) z wykorzystaniem monotonicznego pomiaru czasu `performance.now()`; jeśli budżet fazy wygaśnie przed rozpoczęciem zadania sekwencyjnego, `LifecycleController` emituje `phase-timeout` bez pola `taskName` i rzuca `LifecycleTimeoutError`, a synchroniczne blokowanie wykraczające poza limit zadania jest w analogiczny sposób raportowane po zakończeniu jego wykonania. Błędy krytyczne zachowują swoje przyczyny; wielokrotne błędy są agregowane. `Application` korzysta z tego samego wyniku kontrolera, bez drugiego timera ani wnioskowania ze zdarzeń telemetrii. Wywołujący otrzymują ten sam kontrakt zakończenia niezależnie od tego, czy używają samodzielnego kontrolera, czy zadań zamykania `Application`.
+Przyjęte już zadania równoległe są dołączane (joined) w ramach budżetu fazy. Zadania sekwencyjne otrzymują bezpośrednio pozostały budżet fazy (ograniczony ewentualnym krótszym limitem czasu samego zadania) z wykorzystaniem monotonicznego pomiaru `performance.now()`; jeśli budżet fazy wygaśnie przed rozpoczęciem zadania sekwencyjnego, `LifecycleController` emituje `phase-timeout` bez pola `taskName` i rzuca `LifecycleTimeoutError`, a synchroniczne blokowanie przekraczające limit zadania jest w ten sam sposób zgłaszane po rozstrzygnięciu. Błędy krytyczne zachowują swoje przyczyny; wielokrotne błędy są agregowane. Klasa Application korzysta z tego samego wyniku kontrolera, bez drugiego timera ani wnioskowania ze zdarzeń telemetrycznych. Wywołujący otrzymują ten sam kontrakt ukończenia niezależnie od tego, czy używają samodzielnego kontrolera, czy zadań zamykania Application.
 
-Limit czasu nie może przerwać wykonania dowolnego kodu JavaScript ani cofnąć zdalnego zapisu. Środowiska osadzone muszą traktować niepełne zamknięcie jako awarię oraz unikać ponownego użycia lub zwalniania zasobów, do których niedokończone operacje mogą nadal uzyskiwać dostęp. Jawna polityka wymuszonego zatrzymania jest oddzielona od kontrolowanego zakończenia. Nie ponawiaj efektu biznesowego, który przekroczył limit czasu, bez potwierdzenia ze strony odbiorcy lub kontraktu idempotentności.
+Limit czasu nie może przerwać dowolnego kodu JavaScript ani cofnąć zdalnego zapisu. Hosty osadzające (embedded hosts) muszą traktować niepełne zamknięcie jako awarię i unikać ponownego używania lub zwalniania zasobów, do których niezakończone operacje mogą nadal mieć dostęp. Jawna polityka wymuszonego zatrzymania (force-stop) jest oddzielona od kontrolowanego ukończenia. Nie ponawiaj operacji biznesowej, której limit czasu upłynął, bez potwierdzenia po stronie odbiorcy lub kontraktu idempotentności.
 
 ## Samodzielny `LifecycleController` (`@omnitron-dev/titan/lifecycle`) {#standalone-lifecycle-controller}
 
-Skrypty i procesy robocze, które nie uruchamiają pełnej instancji `Application` Titan, mogą korzystać z tego samego wielofazowego koordynatora zamykania bezpośrednio z pakietu `@omnitron-dev/titan/lifecycle`
-(`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecycleControllerOptions`,
-`LifecyclePhase`, `LifecyclePhaseEvent`):
+Skrypty i procesy robocze (worker processes), które nie uruchamiają pełnej instancji `Application` Titan, mogą korzystać z tego samego wieloetapowego koordynatora zamykania bezpośrednio z pakietu `@omnitron-dev/titan/lifecycle` (`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecycleControllerOptions`, `LifecyclePhase`, `LifecyclePhaseEvent`):
 
 ```typescript
 import {
@@ -149,54 +151,59 @@ export async function stopWorker() {
 }
 ```
 
-Użyj `setExitOverride(fn)` w testach, aby `LifecycleController` raportował swój kod wyjścia zamiast kończyć proces uruchamiający testy.
+W testach użyj `setExitOverride(fn)`, aby `LifecycleController` zgłaszał swój kod wyjścia zamiast kończyć proces uruchamiający testy (test runner).
 
-## Gwarancja twardego zakończenia {#the-hard-exit-guarantee}
+## Gwarancja twardego zakończenia procesu {#the-hard-exit-guarantee}
 
-Koordynator uruchamia zegar nadzorujący dla całego procesu zamykania:
+Koordynator uruchamia timer nadzorczy (watchdog) dla całego procesu zamykania:
 
 ```typescript
 gracefulShutdownTimeout: 30_000  // default
 ```
 
-Jeśli timer uruchomi się przed ukończeniem zamykania, proces kończy działanie z niezerowym kodem wyjścia. Wadliwie działająca procedura obsługi nie może utrzymywać procesu przy życiu w nieskończoność.
+Jeśli timer zadziała przed zakończeniem zamykania, proces kończy się niezerowym kodem wyjścia. Wadliwie działający handler nie może utrzymywać procesu przy życiu w nieskończoność.
 
-> **Dlaczego to ma znaczenie.** Pojedyncze `await db.disconnect()`, które zawiesza się z powodu półotwartego połączenia, może zablokować cały proces. Na produkcji oznacza to zastój pętli restartów orkiestratora, zawieszenie wdrożenia oraz alarm dla dyżurnego inżyniera. Twarde zakończenie procesu jest zdecydowanie lepszym rozwiązaniem: wymuszone wyjście jest odzyskiwalne, natomiast bezterminowe zawieszenie — nie.
+> **Dlaczego to ma znaczenie.** Pojedyncze zawieszone wywołanie `await db.disconnect()`, wynikające na przykład z wpół zamkniętego połączenia, może zablokować cały proces. Na produkcji oznacza to zastój pętli restartów orkiestratora, zawieszone wdrożenie i alarm dla dyżurnego inżyniera (on-call). Twarde zakończenie procesu jest zdecydowanie lepszym wyjściem: po wymuszonym zamknięciu system może się podnieść, po bezterminowym zawieszeniu — nie.
 
-## Wyłączanie automatycznego bindowania sygnałów {#disabling-auto-binding}
+## Wyłączanie automatycznego wiązania sygnałów {#disabling-auto-binding}
 
-Jeśli osadzasz Titan wewnątrz większego procesu Node.js (środowisko testowe, inny framework, proces renderujący Electron), ustaw `disableGracefulShutdown: true`. Titan nie podepnie wtedy procedur obsługi sygnałów; to Ty wywołujesz `app.stop()`.
+Jeśli osadzasz Titan wewnątrz większego procesu Node.js (środowisko testowe, inny framework, proces renderujący Electron), ustaw `processHandlers: false`, aby Titan nie wiązał sygnałów `SIGTERM` / `SIGINT` / `SIGHUP` ani handlerów błędów krytycznych (wówczas samodzielnie wywołujesz `app.stop()`). Opcja `disableGracefulShutdown: true` działa niezależnie: pomija wyłącznie rejestrowanie domyślnych zadań zamykania Titan (`flushLogs` i `StateSave`).
 
 ```typescript
 const app = await Application.create({
-  modules: [AppModule],
+  modules:                 [AppModule],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
 ## Obserwowalność {#observability}
 
-Koordynator zamykania emituje następujące zdarzenia poprzez szynę zdarzeń `Application`:
+Koordynator zamykania emituje następujące zdarzenia za pośrednictwem magistrali zdarzeń Application:
 
-| Zdarzenie                               | Ładunek                     |
-| --------------------------------------- | --------------------------- |
-| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`       |
-| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`                  |
-| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`           |
-| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`       |
-| `ApplicationEvent.ShutdownError`        | `{ reason, error }`         |
+| Zdarzenie                               | Ładunek (Payload)       |
+| --------------------------------------- | ----------------------- |
+| `ApplicationEvent.ShutdownStart`        | `{ reason, details }`   |
+| `ApplicationEvent.ShutdownTaskComplete` | `{ task }`              |
+| `ApplicationEvent.ShutdownTaskError`    | `{ task, error }`       |
+| `ApplicationEvent.ShutdownComplete`     | `{ reason, success }`   |
+| `ApplicationEvent.ShutdownError`        | `{ reason, error }`     |
 
-Czasy wykonania poszczególnych faz przepływają przez `ApplicationEvent.LifecyclePhaseEvent` (obiekt `LifecyclePhaseEvent` zawierający `phase`, `kind` oraz pola pomiaru czasu), gdzie powinny trafiać histogramy czasu trwania. Zasubskrybuj je na produkcji, aby rejestrować wyniki zamykania:
+Pomiary czasu dla poszczególnych faz przepływają przez `ApplicationEvent.LifecyclePhaseEvent` (obiekt `LifecyclePhaseEvent` z polami `phase`, `kind` oraz polami czasowymi), co stanowi właściwe miejsce do zbierania histogramów czasu trwania. Zasubskrybuj te zdarzenia na produkcji, aby rejestrować wyniki zamykania:
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 
 ## Antywzorce {#anti-patterns}
 
-- **Długotrwałe operacje poza `onStop`/`onDestroy`.** Wszystko, co wymaga posprzątania podczas zamykania, powinno zostać podpięte przez interfejsy cyklu życia, a nie uruchamiane za pomocą `setTimeout`.
-- **Przechwytywanie błędów w zadaniach zamykania i kontynuowanie pracy.** Zadanie, które zawiodło, powinno zgłosić błąd (i pozwolić koordynatorowi przejść dalej lub eskalować problem), a nie po cichu go tłumić. Koordynator sam izoluje błędy.
-- **Uruchamianie nowej pracy asynchronicznej podczas zamykania.** Framework nie może czekać na obiekty Promise, których nie zwracasz. Jeśli wywołasz `setTimeout` w trakcie zamykania, zadanie to zostanie zabite przy twardym zakończeniu procesu.
-- **Długi, blokujący kod synchroniczny.** Koordynator może nałożyć limit czasu wyłącznie na operacje asynchroniczne. 30-sekundowa synchroniczna pętla obciążająca CPU nie zostanie przerwana.
+- **Długotrwałe operacje poza `onStop`/`onDestroy`.** Wszystko, co wymaga posprzątania podczas zamykania, powinno być podpięte przez interfejsy cyklu życia, a nie uruchamiane za pomocą `setTimeout`.
+- **Przechwytywanie błędów w zadaniach zamykania i kontynuowanie.** Zadanie, które zawiodło, powinno zgłosić błąd (pozwalając koordynatorowi przejść dalej lub eskalować problem), a nie po cichu go połykać. Koordynator już izoluje błędy.
+- **Tworzenie nowych zadań asynchronicznych podczas zamykania.** Framework nie może czekać na obietnice (promises), których nie zwrócisz. Jeśli uruchomisz coś przez `setTimeout` w trakcie zamykania, zostanie to przerwane przy twardym zakończeniu procesu.
+- **Długo blokujący kod synchroniczny.** Koordynator może nałożyć limit czasu wyłącznie na operacje asynchroniczne. 30-sekundowa synchroniczna pętla CPU nie zostanie przerwana.

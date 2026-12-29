@@ -3,49 +3,49 @@ sidebar_position: 2
 id: "ja/titan/migrations/from-nestjs"
 slug: "/ja/docs/titan/migrations/from-nestjs"
 title: "NestJS からの移行"
-description: "NestJS から Titan への概念ごとのマッピングです。"
+description: "NestJS から Titan への概念ごとの対応関係。"
 locale: "ja"
 canonicalId: "titan/migrations/from-nestjs"
-canonicalSha256: "9c73e0af4485ef47"
+canonicalSha256: "91e8ac96e1358ea2"
 ---
 
 # NestJS からの移行 {#from-nestjs}
 
-NestJS と Titan は、デコレーター駆動かつコンテナ中心という共通のアプローチをとっており、ほとんどの概念は直接対応します。本質的な違いは Titan が異なる設計判断を下した部分にあり、フレームワークの意図に逆らわずに移行できるよう、このページでそれらを明確に整理します。
+NestJS と Titan は、デコレーター駆動かつコンテナ中心のアプローチを共有しているため、ほとんどの概念がそのまま対応します。実際の違いが生じるのは、Titan が意図的に異なる設計判断を下している箇所です。このページでは、フレームワークと衝突せずに移行できるよう、それらの相違点を明示的に解説します。
 
-## 一覧で見る対応関係 {#at-a-glance}
+## 概要 {#at-a-glance}
 
 | NestJS | Titan | 備考 |
 | ----------------------------------- | -------------------------------------------------- | ------------------------------------ |
-| `@Module()` | `@Module()` | 同じ構造 |
+| `@Module()` | `@Module()` | 同じ形式 |
 | `@Injectable()` | `@Injectable()` | 同じ |
 | `@Controller()` | `@Service({ name, version })` | HTTP ルートではなく RPC コントラクト |
-| `@Get()` / `@Post()` など | `@Public()` | トランスポート非依存の公開指定 |
+| `@Get()` / `@Post()` など | `@Public()` | トランスポート非依存の公開設定 |
 | `@Inject(TOKEN)` | `@Inject(TOKEN)` | 同じ |
 | `@Optional()` | `@Optional()` | 同じ |
-| `@Global()` | `@Global()` + DynamicModule 上の `global: true` | 両方利用可能 |
-| `OnModuleInit` | `OnInit` | 名前がわずかに異なる |
-| `OnModuleDestroy` | `OnDestroy` | 名前がわずかに異なる |
-| `OnApplicationBootstrap` | `OnStart` | 名前がわずかに異なる |
-| `OnApplicationShutdown` | `OnStop` | さらに終了処理用の `OnDestroy` あり |
+| `@Global()` | `@Global()` + DynamicModule の `global: true` | 両方利用可能 |
+| `OnModuleInit` | `OnInit`（プロバイダー上の `onInit()`） | 名前がわずかに異なる |
+| `OnModuleDestroy` | `OnDestroy`（プロバイダー上の `onDestroy()` / `dispose()`） | 名前がわずかに異なる |
+| `OnApplicationBootstrap` | `@Module` の `onStart(app)` / `app.onStart()` | モジュール / アプリレベル（プロバイダーではない） |
+| `OnApplicationShutdown` | `@Module` の `onStop(app)` / `app.onStop()` | モジュール / アプリレベル（プロバイダーではない） |
 | `ModuleRef.get()` | `app.resolve(Token)` または `container.resolve(Token)` | 同じ考え方 |
-| `DynamicModule` | `DynamicModule` | 同じ構造 |
+| `DynamicModule` | `DynamicModule` | 同じ形式 |
 | `forRoot / forRootAsync` | `forRoot / forRootAsync` | 同じパターン |
-| `HttpException` / `RpcException` | `TitanError` とそのサブクラス | 階層構造が異なる |
-| `ConfigModule` (`@nestjs/config`) | `ConfigModule`（組み込み） | 類似、複数ソースのマージに対応 |
-| `Logger` | `LoggerService`（pino ベースの組み込み実装） | 4 段階のレベル |
+| `HttpException` / `RpcException` | `TitanError` およびサブクラス | 階層構造が異なる |
+| `ConfigModule` (`@nestjs/config`) | `ConfigModule`（組み込み） | 類似、マルチソースのマージに対応 |
+| `Logger` | `LoggerService`（pino ベースの組み込み機能） | 6 段階（`trace`..`fatal` + `silent`） |
 | `ScheduleModule` (`@nestjs/schedule`) | `SchedulerModule` (`titan-scheduler`) | 同じ `@Cron` / `@Interval` パターン |
-| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`) | ネイティブなマルチティア（L1/L2） |
+| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`) | ネイティブのマルチティア（L1/L2） |
 | `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`) | 3 種類のアルゴリズム |
-| `BullModule` / `BullMQModule` | `SchedulerModule`（cron） + `NotificationsModule`（rotif） | 責務分割が異なる |
-| ガード（`@UseGuards`） | `@Auth(...)` または Netron 経由のミドルウェア | 認証に特化したサーフェス |
-| インターセプター | RPC ミドルウェア（呼び出し単位） + DI ミドルウェア（解決単位） | 2 つの独立したレイヤー |
-| パイプ（`@UsePipes`） | `@Validate({ input: schema })` / `@Contract(...)` | `class-validator` ではなく Zod スキーマ |
-| フィルター（`@UseFilters`） | エラークラス階層 + ミドルウェア | エラーはイベントではなく値 |
+| `BullModule` / `BullMQModule` | `SchedulerModule`（cron）+ `NotificationsModule`（rotif） | 分割方法が異なる |
+| ガード（`@UseGuards`） | `@Auth(...)` または Netron 経由のミドルウェア | 認証専用のインターフェース |
+| インターセプター | RPC ミドルウェア（呼び出しごと）+ DI ミドルウェア（解決ごと） | 2 つの独立したレイヤー |
+| パイプ（`@UsePipes`） | `@Validate({ input: schema })` / `@Contract(...)` | class-validator ではなく Zod スキーマ |
+| フィルター（`@UseFilters`） | エラークラス階層 + ミドルウェア | エラーはイベントではなく値として扱われる |
 
-## 最大の違い — コントローラー vs サービス {#the-biggest-delta--controllers-vs-services}
+## 最大の違い — コントローラーとサービス {#the-biggest-delta--controllers-vs-services}
 
-最も大きな意識の切り替えが必要な部分です。NestJS のコントローラーは HTTP を意識した設計（`@Get`、`@Post`、`@Param`、`@Body`）になっています。一方、Titan の `@Service` は**トランスポート非依存**です。同じサービスクラスに HTTP、WebSocket、TCP、Unix のいずれからでもアクセスでき、フレームワークは通信方式にかかわらず同じメソッド本体へディスパッチします。
+最大の思考の切り替えが必要になる点として、NestJS のコントローラーは HTTP を意識した設計（`@Get`、`@Post`、`@Param`、`@Body`）になっています。一方、Titan の `@Service` は**トランスポート非依存**です。同じサービスクラスに対して HTTP、WebSocket、TCP、Unix のいずれからでも到達でき、フレームワークはトランスポートに関係なく同じメソッド本体にディスパッチします。
 
 ```typescript
 // NestJS
@@ -70,22 +70,22 @@ class UsersService {
 }
 ```
 
-URL やパラメーターのマッピングはもはやコントラクトの一部ではありません。クライアントは `users.findById('u_42')` を直接呼び出し、ワイヤーフォーマットの扱いはフレームワークが担います。
+URL やパラメーターのマッピングはもはやコントラクトの一部ではありません。クライアントは `users.findById('u_42')` を直接呼び出し、ワイヤーフォーマットはフレームワークが処理します。
 
-→ コントラクトの仕様全体については [Netron / サービス](../netron/services.md) を参照してください。
+→ コントラクトの完全なセマンティクスについては、[Netron / サービス](../netron/services.md)を参照してください。
 
 ## ライフサイクルフック {#lifecycle-hooks}
 
-| NestJS インターフェース | Titan インターフェース | 発火タイミング |
-| ---------------------------- | ----------------------- | --------------------------------------- |
-| `OnModuleInit` | `OnInit` | インスタンス構築後、起動前 |
-| `OnApplicationBootstrap` | `OnStart` | すべての `onInit` 完了後 |
-| `OnApplicationShutdown(sig)` | `OnStop` | `app.stop()` 実行時（依存の逆順） |
-| `OnModuleDestroy` | `OnDestroy` | 最終クリーンアップフェーズ |
+| NestJS のインターフェース | Titan の同等機能 | 発火タイミング |
+| ---------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| `OnModuleInit` | `OnInit`（`@Injectable` / `@Service` 上の `onInit()`） | インスタンス生成後、起動前 |
+| `OnApplicationBootstrap` | `@Module` の `onStart(app)` / `app.onStart()` | プロバイダーの `onInit` 完了後 |
+| `OnApplicationShutdown(sig)` | `@Module` の `onStop(app)` / `app.onStop()` | `app.stop()` 時（逆順で実行） |
+| `OnModuleDestroy` | `OnDestroy`（プロバイダー上の `onDestroy()` / `dispose()`） | DI コンテナの最終破棄フェーズ |
 
-既存のフックを上記の対応に沿って置き換えてください。`OnApplicationShutdown` の `signal` 引数は `ShutdownReason` に相当しますが、`OnStop` インターフェースのメソッド自体は引数を取りません。終了理由が必要な場合は、`app.onStop((reason, details) => …)` を通じてシャットダウンハンドラーを登録すると受け取ることができます。
+Nexus DI が `onInit()` および `onDestroy()` / `dispose()` を呼び出すのは `@Injectable()` / `@Service()` プロバイダーに対してのみである点にご注意ください。`onStart(app)` と `onStop(app)` は `@Module` クラスに配置するか、`app.onStart()` / `app.onStop()` コールバックとして登録してください。モジュールの `onStop(app)` および `app.onStop(() => ...)` はいずれも `ShutdownReason` を受け取りません。シャットダウン理由が必要な場合は、`app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)` を購読してください。
 
-→ [Application / ライフサイクル](../application/lifecycle.md)
+→ [アプリケーション / ライフサイクル](../application/lifecycle.md)
 
 ## バリデーション — class-validator → Zod {#validation--class-validator--zod}
 
@@ -116,13 +116,13 @@ const CreateUserSchema = z.object({
 async create(input: z.infer<typeof CreateUserSchema>) { /* … */ }
 ```
 
-スキーマ**そのものが**型になります。別個の DTO クラスも大量のデコレーターも不要であり、`z.infer` によって正確なコンパイル時の型が得られます。
+スキーマ**そのもの**が型になります。個別の DTO クラスや大量のデコレーターは不要で、`z.infer` によってコンパイル時の正確な型が得られます。
 
-→ [Validation / コントラクト](../validation/contracts.md)
+→ [バリデーション / コントラクト](../validation/contracts.md)
 
 ## エラー — 例外フィルター → 型付きエラー {#errors--exception-filters--typed-errors}
 
-NestJS ではフィルターで例外を捕捉します。
+NestJS ではフィルターを使って例外を捕捉します。
 
 ```typescript
 // NestJS
@@ -153,14 +153,14 @@ catch (e) {
 
 ## DI スコープ {#di-scopes}
 
-| NestJS スコープ | Titan での対応（Nexus） |
+| NestJS のスコープ | Titan の同等機能（Nexus） |
 | ------------------ | ------------------------ |
 | `Scope.DEFAULT` | `Scope.Singleton` |
 | `Scope.REQUEST` | `Scope.Request` |
 | `Scope.TRANSIENT` | `Scope.Transient` |
-| （対応なし） | `Scope.Scoped` |
+| （該当なし） | `Scope.Scoped` |
 
-さらに Titan には[コンテキスト依存性注入（Contextual Injection）](../di/contextual-injection.md)があり、1 つのトークンに対して複数のプロバイダーを登録し、リクエストコンテキストごとに使い分けられます。これは NestJS のリクエストスコーププロバイダーに最も近い機能ですが、テナント単位、機能フラグ単位、環境単位など、より広い用途に対応できます。
+さらに Titan には[コンテキストインジェクション](../di/contextual-injection.md)があります。これは 1 つのトークンに対して複数のプロバイダーを登録し、リクエストコンテキストに応じて選択する仕組みです。NestJS のリクエストスコーププロバイダーに最も近い機能ですが、より幅広い用途（テナントごと、フィーチャーフラグごと、環境ごと）に対応できます。
 
 ## ガード / ミドルウェア {#guards--middleware}
 
@@ -180,7 +180,7 @@ Titan の場合:
 async findById(id: string) { /* … */ }
 ```
 
-あるいは RPC ミドルウェアをグローバルに登録することもできます。ミドルウェアは HTTP サーバーの `MiddlewarePipeline` に登録するプレーンな `(ctx, next)` 関数です（`netron.use()` は存在しません）。HTTP サーバーが認証の配線をあらかじめ行うため、アプリケーションのブートストラップでは残りの処理を追加します。
+あるいは RPC ミドルウェアをグローバルに登録します。ミドルウェアは、HTTP サーバーの `MiddlewarePipeline` に登録するプレーンな `(ctx, next)` 関数です（`netron.use()` は存在しません）。HTTP サーバー側で認証はすでに組み込まれており、アプリブートストラップで残りの処理を追加します。
 
 ```typescript
 pipeline.use(authMiddlewareFn);
@@ -191,7 +191,7 @@ pipeline.use(rateLimitMiddlewareFn);
 
 ## モジュールヘルパー {#module-helpers}
 
-NestJS にはテスト用に `Test.createTestingModule()` などのヘルパーがあります。Titan ではプロバイダーを**最後に**登録することでオーバーライドします。`Application.create` に `providers` のタプル配列を渡すと、各エントリはモジュール自身のプロバイダーの後に配線されるため、同じトークンに対する最後の登録が優先されます。
+NestJS にはテスト用に `Test.createTestingModule()` などのヘルパーがあります。Titan でプロバイダーを上書きするには、それを**最後**に登録します。`Application.create` に `providers` タプル配列を渡すと、各エントリはモジュール自身のプロバイダーの後にワイヤリングされるため、同じトークンに対する最後の登録が優先されます。
 
 ```typescript
 // NestJS
@@ -201,37 +201,38 @@ const module = await Test.createTestingModule({
 
 // Titan — providers are [token, providerDefinition] tuples
 const app = await Application.create({
-  modules:    [UsersModule],
-  providers:  [[Database, { useClass: FakeDatabase }]],
+  modules:                 [UsersModule],
+  providers:               [[Database, { useClass: FakeDatabase }]],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
-→ [テスト / DI オーバーライド](../testing/di-overrides.md)
+→ [テスト / DI のオーバーライド](../testing/di-overrides.md)
 
-## 推奨される移行手順 {#migration-order--recommended}
+## 移行の順序 — 推奨手順 {#migration-order--recommended}
 
-1. **ブートストラップ。** エントリーポイントを `Application.create` に移し、既存のプロバイダーを `providers: [[TOKEN, { useValue: ... }]]` 経由でブリッジします。
-2. **1 つのモジュールから開始。** 影響の小さい機能モジュールを選び、コントローラーを `@Service` へ、DTO を Zod へ、ガードを `@Auth` へ変換します。
-3. **ライフサイクル。** `OnModuleInit` を `OnInit` にリネームするなど、ライフサイクルフックを置き換えます。
-4. **エラー。** `HttpException` のインスタンスを `Errors` 名前空間のものに置き換えます。
-5. **設定 / ロギング。** `@nestjs/config` と `Logger` を外します。組み込みの同等機能が自動的に読み込まれます。
-6. **モジュール単位で反復。** 一括置換ではなく、ストラングラーフィグパターンで段階的に進めます。
+1. **ブートストラップ:** エントリーポイントを `Application.create` に移し、既存のプロバイダーを `providers: [[TOKEN, { useValue: ... }]]` 経由でブリッジします。
+2. **1 つのモジュールから着手:** 影響の小さい機能モジュールを選び、コントローラー → `@Service`、DTO → Zod、ガード → `@Auth` の順に変換します。
+3. **ライフサイクル:** `OnModuleInit` → `OnInit` のように名称を変更します。
+4. **エラー:** `HttpException` インスタンスを `Errors` 名前空間のものに置き換えます。
+5. **設定 / ロギング:** `@nestjs/config` と `Logger` を削除します。組み込みの同等機能が自動的に読み込まれます。
+6. **モジュール単位で反復:** 一括移行（ビッグバン方式）ではなく、ストラングラーフィグパターンで段階的に進めます。
 
 ## 得られるメリット {#what-you-gain}
 
-- **トランスポート非依存の RPC。** ハンドラーを重複させることなく、同じサービスを HTTP / WS / TCP / Unix 上で提供できます。
-- **ネイティブな時系列メトリクス。** `prom-client` は不要で、ストレージバックエンドも組み込まれています。
-- **エンドツーエンドの型付きエラー。** エラーがステータスコードではなくクラスとして伝搬します。
-- **オプショナルなモジュールパッケージ。** 必要なモジュールとその宣言済み依存関係だけをインストールできます。Titan コア自体にロギング、バリデーション、トランスポートが含まれています。
+- **トランスポート非依存の RPC:** ハンドラーを重複させることなく、同じサービスを HTTP / WS / TCP / Unix 越しに公開できます。
+- **ネイティブの時系列メトリクス:** prom-client は不要で、組み込みのストレージバックエンドを利用できます。
+- **エンドツーエンドの型付きエラー:** エラーはステータスコードではなくクラスとして伝搬されます。
+- **オプショナルなモジュールパッケージ:** 選択したモジュールとその宣言された依存関係だけをインストールできます。Titan コア自体にロギング、バリデーション、トランスポートが含まれています。
 
 ## 異なる点（優劣ではなく設計の違い） {#whats-different-not-better-or-worse-just-different}
 
-- **バリデーションは `class-validator` ではなく Zod です。** コードベース全体にクラスデコレーター付きの DTO が大量にある場合、書き換えには相応の作業が発生します。
-- **`@Get('/path')` のセマンティクスはありません。** RPC ファーストの設計では、URL ルートではなくサービスメソッド単位で考える必要があります。
-- **`OnApplicationShutdown(signal)` → `OnStop`（引数なし）となり、`ShutdownReason` は `app.onStop((reason, details) => …)` で登録したハンドラーに渡されます。** API の形が少し異なります。
+- **バリデーションは class-validator ではなく Zod:** デコレーターを多用した DTO クラスがコードベースに大量にある場合、書き換えには相応の作業量が発生します。
+- **`@Get('/path')` セマンティクスの廃止:** RPC ファーストの設計では、URL ルートではなくサービスメソッドを基準に考えることになります。
+- **`OnApplicationShutdown(signal)` → `@Module` の `onStop(app)` / `app.onStop(() => …)`（理由引数はなく、`{ reason, details }` を取得するには `ApplicationEvent.ShutdownStart` を購読する）:** API の設計がわずかに異なります。
 
 ## 関連項目 {#see-also}
 
 - [コンセプト / 設計原則](../concepts/design-principles.md)
-- [レシピ / API サービススタック](../recipes/api-service.md) — 典型的な NestJS REST API に相当する Titan での構成例
+- [レシピ / API サービススタック](../recipes/api-service.md) — 典型的な NestJS REST API に相当する Titan の構成例

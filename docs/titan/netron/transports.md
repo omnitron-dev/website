@@ -150,7 +150,7 @@ All transports extend a shared `TransportOptions` base
 | `host`              | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Interface to bind             |
 | `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | Hard ceiling on an inbound packet, checked before decode |
 | `connectTimeout`    | `10_000`               | Transport establishment and peer greeting deadline, on client and server |
-| `requestTimeout`    | `5_000`                | Per-request timeout                             |
+| `requestTimeout`    | `5_000` (base); `30_000` on `HttpNativeServer` (`0` disables) | Per-request timeout |
 | `streamTimeout`     | `30_000`               | Idle-stream timeout                             |
 | `keepAlive`         | `{ enabled?, interval?, timeout? }` | Keepalive config object            |
 | `compression`       | `false`                | Enable message compression                      |

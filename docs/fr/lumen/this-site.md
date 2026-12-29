@@ -5,32 +5,32 @@ title: "Comment ce manuel est construit"
 description: "Découvrez comment omnitron.dev compile, vérifie et publie ses pages, sa recherche locale et ses exports Markdown."
 locale: "fr"
 canonicalId: "lumen/this-site"
-canonicalSha256: "bd5c28a7a50e36d9"
+canonicalSha256: "49b182d3f56d0d06"
 ---
 
 # Comment ce manuel est construit {#how-this-manual-is-built}
 
-Ce dépôt utilise l’interface en ligne de commande standard de Lumen. Sa mise en page repose sur les composants de navigation de Lumen et sur l’identité visuelle partagée Prism utilisée par Omnitron Console.
+Ce dépôt utilise l'interface en ligne de commande standard de Lumen. Sa mise en page s'appuie sur les composants de navigation de Lumen et sur l'identité visuelle partagée de Prism utilisée par la console Omnitron.
 
-## Le processus de compilation {#the-build-path}
+## Le processus de build {#the-build-path}
 
-1. La tâche native Xec `build` exécute Lumen, puis vérifie les routes générées. `lumen.config.ts` déclare les répertoires des documents et des pages, la mise en page SSR, le registre d’îlots partagé et le point d’entrée client.
-2. Lumen analyse le corpus, résout les routes publiques et vérifie les liens internes et les ancres.
-3. La projection d’audience publique fournit les exports HTML, de recherche et Markdown.
-4. Les exemples React enregistrés sont rendus avec le contexte de la page lors de la compilation, y compris les modules chargés paresseusement. Vite assemble le point d’entrée client déclaré ; `LumenShell` maintient l’aperçu statique visible jusqu’à ce que son remplacement interactif soit validé.
-5. La génération terminée remplace la sortie précédente une fois son inventaire complet écrit. En cas d’échec d’une vérification de contenu, la génération précédente est conservée.
+1. La tâche native Xec `build` exécute Lumen, puis vérifie les routes générées. `lumen.config.ts` déclare les répertoires de documents et de pages, la mise en page SSR, le registre d'îlots partagés et le point d'entrée client.
+2. Lumen analyse le corpus, résout les routes publiques et vérifie les liens internes ainsi que les ancres.
+3. La projection d'audience publique fournit le HTML, la recherche et les exports Markdown.
+4. Les exemples React enregistrés sont rendus avec le contexte de la page lors du build, y compris les modules paresseux. Vite empaquette le point d'entrée client déclaré ; `LumenShell` maintient l'aperçu statique visible jusqu'à ce que son remplacement interactif soit validé.
+5. La génération terminée remplace la sortie précédente une fois son inventaire complet écrit. En cas d'échec de la vérification du contenu, la génération précédente est conservée.
 
-Aucun appel RPC applicatif n’est requis pour lire ou effectuer une recherche dans ce manuel statique.
+Aucun RPC applicatif n'est nécessaire pour lire ce manuel statique ou y effectuer des recherches.
 
-Les commandes de compilation, de vérification, d’aperçu, de développement et d’export de corpus chargent le même graphe de projet exécutable, incluant `import.meta.glob` et les imports de sources brutes. Les intégrations programmatiques utilisent `withLumenProject(root, async ({ config, build }) => { ... })` et terminent leur travail avant le retour de cette fonction de rappel.
+Les commandes de build, de vérification, de prévisualisation, de développement et d'export de corpus chargent le même graphe de projet exécutable, y compris `import.meta.glob` et les imports de sources brutes. Les intégrations programmatiques utilisent `withLumenProject(root, async ({ config, build }) => { ... })` et terminent leur travail avant le retour de ce rappel.
 
-Vite compile ensemble la configuration de confiance, la mise en page et le moteur de rendu. Les composants locaux et les paquets importés partagent les dépendances paires React du projet. Lumen conserve les modules serveur compilés en mémoire pendant les compilations et le démarrage de l’aperçu, y compris les imports paresseux. Cela évite une écriture disque par fragment JavaScript. Les fichiers publiés, l’inventaire et l’instantané d’aperçu nécessitent toutefois de l’espace disque.
+Vite compile ensemble la configuration approuvée, la mise en page et le moteur de rendu. Les composants locaux et les paquets importés partagent les dépendances paires React du projet. Lumen conserve les modules serveur compilés en mémoire pendant les builds et le démarrage de la prévisualisation, y compris les imports paresseux. Cela évite une écriture disque par bloc JavaScript. Les fichiers publiés, l'inventaire et l'instantané de prévisualisation nécessitent tout de même de l'espace disque.
 
-Les ressources navigateur entrent via `clientEntry`, `stylesheets` ou `publicDir`. Le CSS importé par la mise en page serveur ou les exemples enregistrés, y compris ses polices et images relatives, rejoint la même génération de sortie vérifiée. Le compilateur préserve les frontières des modules paresseux, si bien qu’un composant navigateur différé n’est pas évalué lors de la compilation d’un aperçu statique sans rapport. Les imports JavaScript côté serveur d’URL de ressources requièrent des ressources en ligne ou des URL publiques explicites ; des fichiers générés en conflit font échouer la compilation.
+Les ressources du navigateur arrivent via `clientEntry`, `stylesheets` ou `publicDir`. Le CSS importé par la mise en page serveur ou les exemples enregistrés, y compris ses polices et images relatives, intègre la même génération de sortie vérifiée. Le compilateur préserve les frontières des modules paresseux, si bien qu'un composant navigateur différé n'est pas évalué lors du build d'un aperçu statique sans rapport. Les imports JavaScript côté serveur d'URL de ressources nécessitent des actifs en ligne ou des URL publiques explicites ; des fichiers générés en conflit font échouer le build.
 
 ### Précharger la police utilisée par le navigateur {#client-asset-url}
 
-Supposons qu’une feuille de style client fasse référence à `./book.woff2` et que ce fichier se trouve à côté de votre module de mise en page. La compilation client peut le renommer avec un hachage de contenu. Dans la mise en page serveur, demandez l’URL générée à `clientAssetUrl` afin que le préchargement et la feuille de style demandent le même fichier.
+Supposons qu'une feuille de style client fasse référence à `./book.woff2` et que ce fichier se trouve à côté de votre module de mise en page. Le build client peut le renommer avec un hachage de contenu. Dans la mise en page serveur, demandez l'URL générée à `clientAssetUrl` afin que le préchargement et la feuille de style demandent le même fichier.
 
 ```tsx
 import type { LumenPageLayoutProps } from '@omnitron-dev/lumen';
@@ -46,38 +46,38 @@ export function Layout({ children, clientAssetUrl }: LumenPageLayoutProps) {
 }
 ```
 
-Cette recherche n’émet aucun nouveau fichier. L’URL inclut déjà le préfixe de déploiement. Omettez le préchargement si le binaire a été intégré en ligne, si la source correspond à plusieurs sorties, si le fichier est manquant ou si le client ne dispose d’aucune métadonnée de compilation. Dans l’onglet réseau du navigateur, filtrez par `woff2` et vérifiez que le préchargement et le CSS partagent une seule requête lors d’une première visite à froid.
+Cette recherche ne génère aucun nouveau fichier. L'URL inclut déjà le préfixe de déploiement. Omettez le préchargement si le binaire a été intégré en ligne, si la source correspond à plusieurs sorties, si le fichier est manquant ou si le client ne dispose pas de métadonnées de build. Dans l'onglet réseau du navigateur, filtrez par `woff2` et vérifiez que le préchargement et le CSS partagent la même requête lors d'une visite à froid.
 
-Pour des feuilles de style serveur et client identiques dans le même répertoire de ressources, Lumen peut réutiliser une seule URL aux deux emplacements. Conserver les deux liens préserve la cascade. Des répertoires différents peuvent résoudre les URL relatives différemment, c’est pourquoi ces ressources restent séparées.
+Pour des feuilles de style serveur et client identiques dans le même répertoire d'actifs, Lumen peut réutiliser une même URL aux deux emplacements. Conserver les deux liens préserve la cascade. Des répertoires différents peuvent résoudre les URL relatives différemment, ces ressources restent donc distinctes.
 
-Lumen collecte également l’[initialiseur de thème](../frontend/prism/theme.md#flash-of-wrong-theme-prevention-ssr) et le [positionnement de la barre latérale](../frontend/prism/components.md#sidebar-position) de Prism lors du rendu d’une page. Ni l’un ni l’autre ne nécessite de second script de site.
+Lumen collecte également [l'initialiseur de thème](../frontend/prism/theme.md#flash-of-wrong-theme-prevention-ssr) et [le positionnement de la barre latérale](../frontend/prism/components.md#sidebar-position) de Prism lors du rendu d'une page. Aucun des deux ne nécessite de second script de site.
 
 ### Remplacer une génération complète {#replace-generation}
 
-La publication persiste un petit journal de récupération avant de déplacer la sortie précédente. Après une interruption, la compilation ou l’exécution suivante vérifie la propriété et les hachages des fichiers avant de conserver la nouvelle génération complète ou de restaurer la précédente. `lumen serve` conserve un instantané vérifié jusqu’à l’arrêt ; redémarrez-le pour prévisualiser une compilation ultérieure. Ne pointez aucun autre serveur de développement vers la sortie mutable pendant une recompilation. Il s’agit d’un remplacement de répertoire récupérable sur un système de fichiers local macOS ou Linux, avec une brève fenêtre lors du renommage ; la publication sous Windows n’est pas prise en charge.
+La publication enregistre un petit journal de récupération avant de déplacer la sortie précédente. Après une interruption, la prochaine commande de build ou de serveur vérifie la propriété et les hachages des fichiers avant de conserver la nouvelle génération complète ou de restaurer la précédente complète. `lumen serve` conserve un instantané vérifié jusqu'à son arrêt ; redémarrez-le pour prévisualiser un build ultérieur. Ne pointez pas un autre serveur de développement vers la sortie mutable pendant une reconstruction. Il s'agit d'un remplacement de répertoire récupérable sur un système de fichiers local macOS ou Linux, avec un bref intervalle de renommage ; la publication sous Windows n'est pas prise en charge.
 
 ## Ce qui est interactif {#what-is-interactive}
 
-- L’en-tête ouvre la boîte de dialogue de recherche locale de Lumen.
-- Les exemples Prism ordinaires incluent leur aperçu initial et leur code source dans le HTML statique. Leurs contrôles s’activent lorsque les gestionnaires sont prêts. Les exemples immédiats laissent le chargement asynchrone atteindre la frontière externe de Lumen, qui conserve l’aperçu statique complet ; ils ne le remplacent pas par un espace réservé de chargement. Les exemples nécessitant des bibliothèques exclusives au navigateur proposent explicitement **Charger l’exemple**, au lieu d’échouer silencieusement lors de la compilation.
-- L’[explorateur d’architecture Lumen](./architecture.md#explore-the-pipeline) affiche des sorties reproductibles du compilateur et du corpus ainsi qu’une véritable interaction React locale, en utilisant le même registre d’exemples Prism.
-- L’index d’API filtre les symboles publics générés par paquet, chemin d’import et type.
-- Le guide de rédaction exécute du JavaScript modifiable dans un worker QuickJS borné et effectue le rendu d’un diagramme Mermaid avec le véritable moteur du navigateur.
-- Les annotations de type et la composition mathématique sont générées pendant la compilation et restent lisibles sans JavaScript.
-- Le menu de thème propose Clair, Sombre et Système. Il mémorise le mode sélectionné ; Système suit les changements de préférence du système d’exploitation. Les jetons de couleur partagés s’appliquent avant le montage du client, et PrismProvider gère les mises à jour de thème en direct.
-- La marque d’en-tête se déploie au survol ou au focus clavier, puis revient à sa position initiale. Elle reste immobile lorsque la réduction des animations est demandée.
-- L’inventaire d’API n’est récupéré que lorsque son îlot est présent sur la page.
-- La section active suit le document sur ordinateur et mobile. Le fil d’Ariane pointe vers les pages parentes publiées. Sur écran étroit, **Sur cette page** ouvre les liens de section et l’export Markdown. Les pages sans sections proposent **Options de la page**.
-- Précédent et Suivant suivent le menu de gauche dans l’ordre de lecture. Lorsqu’un lien franchit une limite de catégorie, la ligne de direction indique la catégorie de destination.
-- La navigation et le contenu des pages restent des liens ordinaires et du HTML statique. Les contrôles de thème et de recherche s’activent une fois leurs gestionnaires clients prêts ; le document et la navigation restent utilisables sans JavaScript.
+- L'en-tête ouvre la boîte de dialogue de recherche locale de Lumen.
+- Les exemples Prism ordinaires incluent leur aperçu initial et leur code source dans le HTML statique. Leurs contrôles s'activent lorsque les gestionnaires sont prêts. Les exemples immédiats laissent le chargement asynchrone atteindre la limite externe de Lumen, qui conserve l'aperçu statique complet ; ils ne le remplacent pas par un indicateur de chargement. Les exemples nécessitant des bibliothèques réservées au navigateur proposent explicitement **Charger l'exemple**, au lieu d'échouer silencieusement pendant le build.
+- [L'explorateur d'architecture Lumen](./architecture.md#explore-the-pipeline) affiche des sorties reproductibles du compilateur et du corpus ainsi qu'une véritable interaction React locale, en utilisant le même registre d'exemples Prism.
+- L'index API filtre les symboles publics générés par paquet, chemin d'import et type.
+- Le guide de rédaction exécute du JavaScript modifiable dans un worker QuickJS borné et effectue le rendu d'un diagramme Mermaid avec le moteur réel du navigateur.
+- Les annotations de type et la composition mathématique sont générées lors du build et restent lisibles sans JavaScript.
+- Le menu de thème propose Clair, Sombre et Système. Il mémorise le mode sélectionné ; Système suit les changements de préférence du système d'exploitation. Les jetons de couleur partagés s'appliquent avant le montage du client, et PrismProvider gère les mises à jour de thème en direct.
+- L'emblème d'en-tête se déploie au survol ou au focus clavier, puis revient en place. Il reste immobile lorsque la réduction des animations est demandée.
+- L'inventaire API n'est récupéré que lorsque son îlot est présent sur la page.
+- La section active suit le document sur ordinateur comme sur mobile. Le fil d'Ariane renvoie vers les pages parentes publiées. Sur un écran étroit, **Sur cette page** ouvre les liens de section et l'export Markdown. Les pages sans section proposent **Options de la page**.
+- Précédent et Suivant suivent le menu de gauche dans l'ordre de lecture. Lorsqu'un lien franchit la limite d'une catégorie, la ligne de direction indique le nom de la catégorie de destination.
+- La navigation et le contenu des pages restent des liens ordinaires et du HTML statique. Les contrôles de thème et de recherche s'activent une fois leurs gestionnaires clients prêts ; le document et la navigation restent utilisables sans JavaScript.
 
-L’inventaire d’API est généré à partir des manifestes publics des paquets et des réexportations TypeScript. Il vérifie que chaque point d’entrée possède un guide ; il ne prouve pas que chaque comportement dispose d’un exemple complet.
+L'inventaire API est généré à partir des manifestes publics des paquets et des ré-exports TypeScript. Il vérifie que chaque point d'entrée dispose d'un guide ; il ne prouve pas que chaque comportement possède un exemple complet.
 
 ## Une page pour les humains et les outils {#a-page-for-people-and-tools}
 
 Les onglets interactifs de format de lecture et les liens directs vers le miroir Markdown de cette section nécessitent Lumen 0.4.8 ou une version ultérieure.
 
-Choisissez un format pour le guide de rédaction. Les trois liens font partie du document statique. Utilisez les touches fléchées pour changer d’onglet, ou Début et Fin pour accéder directement à l’une ou l’autre extrémité.
+Choisissez un format pour le guide de rédaction. Les trois liens font partie du document statique. Utilisez les touches fléchées pour changer d'onglet, ou Début et Fin pour passer directement à l'une des extrémités.
 
 :::tabs{label="Formats de lecture publics"}
 :::tab{label="HTML" value="html"}
@@ -86,12 +86,12 @@ Utilisez le [guide de rédaction](./authoring.md) pour essayer le diagramme et l
 :::tab{label="Markdown" value="markdown"}
 Lisez le [guide de rédaction au format Markdown](/fr/docs/lumen/authoring.md) pour réutiliser son texte et son code.
 :::
-:::tab{label="Index d’agents" value="agents"}
-Trouvez les documents publics dans l’[index d’agents](https://omnitron.dev/llms.txt).
+:::tab{label="Index pour agents" value="agents"}
+Trouvez les documents publics dans [l'index pour agents](https://omnitron.dev/llms.txt).
 :::
 :::
 
-Le Markdown ci-dessous produit ce groupe. Ajoutez une clé `syncKey` partagée à plusieurs groupes d’une même page lorsque le même choix doit suivre le lecteur. Attribuez la même `value` aux choix correspondants.
+Le code Markdown ci-dessous produit ce groupe. Ajoutez une clé `syncKey` partagée à plusieurs groupes sur une même page lorsque le même choix doit suivre le lecteur. Attribuez la même `value` aux choix correspondants.
 
 ```markdown
 :::tabs{label="Public reading formats"}
@@ -109,40 +109,46 @@ Find public documents in the [agent index](https://omnitron.dev/llms.txt).
 
 ## Préserver les liens publics {#preserving-public-links}
 
-La migration enregistre l’inventaire des routes et des ancres du site précédent compilé dans `migration/url-contract.json`. La validation compare la nouvelle sortie à ce contrat et vérifie les liens internes dans le HTML généré, y compris les cibles de fragments. Les modifications de contenu doivent conserver les ancres utiles depuis l’extérieur ou fournir une redirection explicite validée.
+La migration enregistre l'inventaire des routes et des ancres du site précédemment compilé dans `migration/url-contract.json`. La validation compare la nouvelle sortie à ce contrat et vérifie les liens internes dans le HTML généré, y compris les cibles de fragments. Les modifications de contenu doivent conserver les ancres utiles à l'extérieur ou fournir une redirection explicite validée.
 
 ### Paquets de mise en page, de recherche et de migration {#layout-search-and-migration-packages}
 
-Ce site compose l’enveloppe de ses pages et sa recherche locale à partir de `@omnitron-dev/lumen-ui` et préserve la parité de routage Docusaurus avec `@omnitron-dev/lumen-migrate` :
+Ce site compose l'enveloppe de ses pages et sa recherche locale à partir de `@omnitron-dev/lumen-ui`, et préserve la parité des routes Docusaurus avec `@omnitron-dev/lumen-migrate` :
 
-| Point d’entrée | Exportations clés |
+| Point d'entrée | Exports clés |
 | --- | --- |
 | `@omnitron-dev/lumen-ui/layout` | `DocLayout`, `DocPagination`, `DocSectionNav`, `LumenNavbar`, `LumenFooter`, `staticPageLinkProps`, `enhanceCurrentPageLinks`, `preventCurrentPageNavigation` |
 | `@omnitron-dev/lumen-ui/search` | `LumenSearchDialog`, `LumenSearchDialogContent`, `PagefindAdapter`, `NetronAdapter`, `getLumenSearchMessages`, `parseSearchSnippet`, `sanitizeSearchResultUrl` |
-| `@omnitron-dev/lumen-migrate` & `./cli` | `runLumenMigrateCli`, `migrateMarkdownToPdx`, `transformCallouts`, `stripThemeImports`, `resolveLinks`, `convertDocusaurusConfig`, `convertDocusaurusSidebars`, `autogenerateSidebarForDir`, `extractKatexMacrosFromConfig`, `verifyUrlAndAnchorParity`, `compareDirectories`, `formatParityReport` |
+| `@omnitron-dev/lumen-migrate` & `./cli` | `runLumenMigrateCli`, `migrateMarkdownToPdx`, `transformCallouts`, `stripThemeImports`, `resolveLinks`, `convertDocusaurusConfig`, `convertDocusaurusSidebars`, `loadDocusaurusConfigFromDir`, `parseConfigFile`, `parseSidebarsFile`, `parseDocusaurusConfigContent`, `parseDocusaurusSidebarsContent`, `convertSidebarItem`, `autogenerateSidebarForDir`, `extractKatexMacrosFromConfig`, `verifyUrlAndAnchorParity`, `compareDirectories`, `crawlDocumentationDirectory`, `compareUrlArrays`, `normalizeUrl`, `normalizeAnchor`, `formatParityReport` |
 
-Exécutez `@omnitron-dev/lumen-migrate` en ligne de commande pour convertir un corpus Docusaurus existant avec une préparation atomique et vérifier la parité exacte des routes et des ancres :
+Exécutez `@omnitron-dev/lumen-migrate` en ligne de commande pour convertir un corpus Docusaurus existant et vérifier la parité exacte des routes et des ancres :
 
 ```bash
 lumen-migrate docusaurus <sourceDir> <targetDir> [--json]
 lumen-migrate verify <source> <target> [--json]
 ```
 
+**Contrat de migration et limites de sécurité (`@omnitron-dev/lumen-migrate`) :**
+
+- **Préparation et propriété de la cible :** `docusaurus` convertit d'abord les fichiers dans un répertoire privé `.lumen-migrate-stage-*` et vérifie la parité des routes et des ancres avant de réclamer exclusivement un `targetDir` **inexistant** (mode `mkdir` `0700` ; les répertoires existants — même vides — et les liens symboliques sont refusés, et le répertoire parent doit déjà exister). La copie dans `targetDir` n'est **pas** un échange atomique de répertoires : une copie échouée conserve à la fois le chemin de préparation et toute cible incomplète réclamée pour inspection par l'opérateur. La source et la cible doivent être des chemins physiques distincts sans chevauchement ; la source reste en lecture seule.
+- **Portée et limites de conversion :** sélectionne `<sourceDir>/docs` s'il est présent (sinon `<sourceDir>`), convertit les fichiers `.md`/`.mdx`/`.pdx` en `.pdx` et copie les autres actifs octet par octet. L'analyse de la configuration et des barres latérales est strictement statique — les expressions JS/TS dynamiques échouent explicitement, et les composants React personnalisés, extensions, thèmes et `package.json` ne sont pas convertis. Les bornes d'admission (`DOCUMENTATION_LIMITS`) plafonnent les entrées à `10,000` éléments, `64` niveaux de répertoires, `16 MiB` par fichier et `128 MiB` au total. `verify` se termine avec le code `1` en cas de route manquante ou de divergence de parité d'ancre. Les principaux types exportés incluent `MigrationOptions`, `MigrationResult`, `ParityReport`, `ConvertedLumenConfig`, `DocusaurusConfigInput`, `CrawledProjectUrls` et l'union `SidebarItem` (`SidebarDocItem`, `SidebarCategoryItem`, `SidebarLinkItem`, `SidebarAutogeneratedItem`).
+
 ## Fonctionnement des guides interactifs {#interactive-guides}
 
-La [visite guidée HTTP](../getting-started/quickstart.md#inside-the-call) utilise deux appels capturés issus du SDK publié. Tous deux s’adressent au même service Titan local. Seule la version demandée par le client change. La page peut afficher la requête, la réponse et les identifiants correspondants sans API active.
+La [visite guidée HTTP](../getting-started/quickstart.md#inside-the-call) utilise deux appels capturés depuis le SDK publié. Tous deux s'adressent au même service Titan local. Seule la version demandée par le client change. La page peut afficher la requête, la réponse et les identifiants correspondants sans API active.
 
-Le [générateur de commandes de pile](../omnitron/cli.md#inspect-one-stack) met en forme les noms et les options en lecture seule dans le navigateur. Lumen effectue le rendu d’un exemple sur le serveur, puis active les contrôles lorsque vous les atteignez. La mise en page utilise la palette Prism partagée, la navigation par titres et les contrôles de copie. Les styles SSR communs reçoivent une empreinte une seule fois par compilation. Les blocs de code ordinaires omettent les enveloppes de ligne supplémentaires, tandis que les exemples annotés les conservent.
+Le [générateur de commandes de stack](../omnitron/cli.md#inspect-one-stack) formate les noms et les options en lecture seule dans le navigateur. Lumen effectue le rendu d'un exemple sur le serveur, puis active les contrôles lorsque vous les atteignez. La mise en page utilise la palette partagée de Prism, la navigation par titres et les contrôles de copie. Les styles SSR communs reçoivent une empreinte une fois par build. Les listes de code ordinaires omettent les enveloppes de ligne supplémentaires, tandis que les exemples annotés les conservent.
 
-## Code source et distribution {#source-and-distribution}
+## Source et distribution {#source-and-distribution}
 
-Le site web et le framework résident dans des dépôts distincts. Les lecteurs peuvent utiliser les versions HTML, Markdown et l’index d’agents sans compte. La compilation Pages télécharge les paquets de manière anonyme depuis le [registre Omnitron](../getting-started/package-registry.md). Elle vérifie les archives du gestionnaire de paquets par rapport à leurs fichiers de verrouillage et contrôle les versions verrouillées avec OSV. Seule la sortie statique acceptée est déployée sur Pages.
+Le site web et le framework sont des dépôts distincts. Les lecteurs peuvent utiliser le HTML, le Markdown et l'index destiné aux agents sans compte. La compilation Pages télécharge les paquets de manière anonyme depuis le [registre Omnitron](../getting-started/package-registry.md). Elle vérifie les archives du gestionnaire de paquets par rapport à leurs fichiers de verrouillage et contrôle les versions verrouillées des paquets avec OSV. Seule la sortie statique acceptée est publiée sur Pages.
 
-L’intégration continue installe les versions publiées de Lumen et de Prism à partir du fichier de verrouillage du site web, puis vérifie la documentation par rapport au commit Omni exact enregistré dans `src/data/api-index.json`. Ce commit peut inclure des API de plateforme plus récentes, mais il doit déjà être disponible sur GitHub avant le push du site web. L’index d’API utilise la même révision pour les liens de déclaration. Une vérification locale réussie des sources ne garantit pas que l’intégration continue puisse la récupérer.
+La CI installe les versions publiées de Lumen et Prism depuis le fichier de verrouillage du site web, puis vérifie la documentation par rapport au commit Omni exact enregistré dans `src/data/api-index.json`. Ce commit peut inclure des API de la plateforme plus récentes, mais doit déjà être disponible sur GitHub avant que le site web ne soit poussé. L'index d'API utilise la même révision pour les liens vers les déclarations. Une vérification locale réussie des sources ne garantit pas que la CI puisse les récupérer.
 
-Utilisez le flux de travail habituel du SDK Omnitron pour un environnement de développement local et les versions publiées des paquets pour la distribution. Une version candidate non publiée du SDK doit être qualifiée explicitement ; un lien de dépendance local ne constitue pas une preuve d’installation reproductible depuis le registre. Les exemples interactifs doivent fonctionner avec le moteur de rendu verrouillé.
+Utilisez le workflow normal du SDK Omnitron pour un checkout de développement et les versions de paquets publiées pour la distribution. Une version candidate non publiée du SDK doit être qualifiée explicitement ; un lien de dépendance local ne constitue pas la preuve d'une installation reproductible depuis le registre. Les exemples en direct doivent fonctionner avec le moteur de rendu verrouillé.
 
-Consultez [contribuer](../community/contributing.md) pour le flux de travail du projet et [compatibilité](../reference/compatibility.md) pour les versions prises en charge.
+Consultez [contribuer](../community/contributing.md) pour le workflow du projet et [compatibilité](../reference/compatibility.md) pour les versions prises en charge.
+
 
 ## Voir aussi {#see-also}
 

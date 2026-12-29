@@ -3,17 +3,17 @@ sidebar_position: 5
 id: "ja/tutorial/frontend"
 slug: "/ja/docs/tutorial/frontend"
 title: "4. フロントエンド"
-description: "Vite + React + Prism + netron-react を用いたエンドツーエンドの型連携を構築します。"
+description: "Vite + React + Prism + netron-react によるエンドツーエンドの型連携。"
 locale: "ja"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "2855a054543e942d"
+canonicalSha256: "62a5e189b210d78d"
 ---
 
-# ステップ 4 — フロントエンド {#step-4-frontend}
+# ステップ4 — フロントエンド {#step-4-frontend}
 
-最終的には、コード生成なしでバックエンドのサービスコントラクトを使ってサインインし、ユーザー一覧を表示する React アプリが完成します。
+このステップの終わりには、コード生成を使わずにバックエンドのサービスコントラクトを利用してサインインとユーザー一覧の表示を行う React アプリが完成します。
 
-## フロントエンドの足場を作成する {#scaffold-the-frontend}
+## フロントエンドの雛形を作成する {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -22,22 +22,22 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — 依存関係を追加します：
+`apps/web/package.json` — 依存関係を追加します（`@omnitron-dev/prism` にはピア依存関係として React 19 が必要である点に注意してください）：
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
 cd ../..
 ```
 
-## サービスの型を共有する {#share-the-service-types}
+## サービス型を共有する {#share-the-service-types}
 
-アプリケーションのコントラクトをワークスペースパッケージで共有します。一覧画面には各ユーザーの id、name、email が必要です。サインインのレスポンスには、さらに呼び出し元のロール情報も含まれます。
+ワークスペースパッケージでアプリケーションのコントラクトを共有します。一覧ビューには各ユーザーの id、name、email が必要です。また、サインインのレスポンスには呼び出し元のロールも含まれます。
 
 ```bash
 mkdir -p packages/api-contracts/src
 ```
 
-`packages/api-contracts/package.json`：
+`packages/api-contracts/package.json`:
 
 ```json
 {
@@ -49,7 +49,7 @@ mkdir -p packages/api-contracts/src
 }
 ```
 
-`packages/api-contracts/src/index.d.ts`：
+`packages/api-contracts/src/index.d.ts`:
 
 ```typescript
 export interface User {
@@ -72,14 +72,14 @@ export interface UsersService {
 }
 ```
 
-ワークスペースルートから、両方のアプリに型定義を追加します。
+ワークスペースのルートから、両方のアプリに型定義を追加します。
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-`apps/api/` では、ステップ 2 のメソッドを維持しつつ、共有コントラクトに対してクラスを検証します。
+`apps/api/` では、ステップ2のメソッドをそのまま維持し、共有コントラクトに対してクラスを検証します。
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -91,17 +91,17 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Vite 開発サーバーと API は異なるポートを使用します。`apps/web/vite.config.ts` の既存の `defineConfig` オブジェクトにこのフィールドを追加してください。ブラウザが Web オリジンにリクエストを送信すると、Vite が Netron のパスをローカルサーバーに転送します。
+Vite 開発サーバーと API は異なるポートを使用します。`apps/web/vite.config.ts` の既存の `defineConfig` オブジェクトにこのフィールドを追加してください。ブラウザは Web オリジンへリクエストを送信し、Vite が Netron のパスをローカルサーバーへ転送します。
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-設定の前に `server` を宣言し、`defineConfig({ plugins: [react()], server })` の中で React プラグインと並べて含めます。[デプロイ](./06-deploy.md)では本番環境のパスとして `VITE_API_URL` を設定します。
+設定の上に `server` を宣言し、React プラグインと並べて `defineConfig({ plugins: [react()], server })` に含めます。[デプロイ](./06-deploy.md)では、本番用のパスを指定して `VITE_API_URL` を設定します。
 
 ## クライアント {#the-client}
 
-`apps/web/src/client.ts`：
+`apps/web/src/client.ts`:
 
 ```typescript
 import { NetronReactClient } from '@omnitron-dev/netron-react';
@@ -117,7 +117,7 @@ export const client = new NetronReactClient({
 
 ## プロバイダー {#providers}
 
-`apps/web/src/main.tsx`：
+`apps/web/src/main.tsx`:
 
 ```tsx
 import React           from 'react';
@@ -156,7 +156,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 ## サインインページ {#sign-in-page}
 
-`apps/web/src/SignInPage.tsx`：
+`apps/web/src/SignInPage.tsx`:
 
 ```tsx
 import { useState } from 'react';
@@ -205,7 +205,7 @@ export function SignInPage() {
 
 ## ユーザー一覧ページ {#users-list-page}
 
-`apps/web/src/UsersPage.tsx`：
+`apps/web/src/UsersPage.tsx`:
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -232,7 +232,7 @@ export function UsersPage() {
 
 ## ルーティング {#routes}
 
-`apps/web/src/App.tsx`：
+`apps/web/src/App.tsx`:
 
 ```tsx
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -259,7 +259,7 @@ export default function App() {
 
 ## 実行する {#run}
 
-2つのターミナルで実行します：
+2つのターミナルで以下を実行します：
 
 ```bash
 # api:
@@ -272,8 +272,8 @@ cd apps/web && pnpm dev
 `http://localhost:5173/` を開きます：
 
 1. `/sign-in` にリダイレクトされます。
-2. `admin@example.com` とステップ 3 でシードしたパスワードを入力します。
-3. `/` にリダイレクトされ、ユーザー一覧が表示されます。
+2. `admin@example.com` と、ステップ3でシードしたパスワードを入力します。
+3. `/` にリダイレクトされ、ユーザー一覧がレンダリングされます。
 
 ## 型の流れを確認する {#note-the-type-flow}
 
@@ -285,11 +285,12 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` は共有コントラクトから型付けされた `User[] | undefined` になります。共有の `User` インターフェースから `email` を削除すると、一覧内の `u.email` で型チェックエラーが発生します。フィールドを元に戻し、Web ビルドを再度実行してください。
+`data` は `User[] | undefined` となり、共有コントラクトから型付けされます。
+共有の `User` インターフェースから `email` を削除すると、一覧の `u.email` で型チェックエラーが発生します。フィールドを元に戻して、Web のビルドを再実行してください。
 
-## 認証ゲートを検証する {#verify-auth-gating}
+## 認証ゲートを確認する {#verify-auth-gating}
 
-`admin@example.com` を非管理者ユーザーに置き換えると、バックエンドから `FORBIDDEN` が返され、`useQuery` フックの `error` として表示されます。セッションを持たないビジターの場合、`AuthGuard` のフォールバックが `Navigate` をレンダリングして `/sign-in` を開きます。API 側でもロールの強制が独立して行われます。
+`admin@example.com` を非管理者ユーザーに置き換えると、バックエンドから `FORBIDDEN` が返され、`useQuery` フックの `error` として表面化します。セッションを持たないビジターの場合は、`AuthGuard` のフォールバックが `Navigate` をレンダリングして `/sign-in` を開きます。API 側でもロールを独立して強制しています。
 
 ## コミット {#commit}
 
@@ -300,9 +301,9 @@ git commit -m "step 4: React UI with end-to-end types"
 
 ## トラブルシューティング {#troubleshooting}
 
-| 症状 | 対処法 |
-| ------- | --- |
-| CORS エラー | クライアントと API を単一オリジンから配信するか、HTTP トランスポートの `cors.origin` に Web アプリケーションの正確なオリジンを設定してください。 |
-| `data` の型が `unknown` になる | `@my-platform/api-contracts` が `apps/web` にインストールされているか確認してください |
-| `useService` が `undefined` になる | `<NetronProvider client={client}>` が `<App>` をラップしているか確認してください |
-| サインインは成功するが一覧取得で 401 が返る | 認証マネージャーがトークンを付与できていません。プロバイダー内の `AuthProvider` の順序を確認してください |
+| 症状 | 対処方法 |
+| ---- | -------- |
+| CORS エラー | クライアントと API の両方を同じオリジンから配信するか、HTTP トランスポートの `cors.origin` に Web アプリケーションの正確なオリジンを設定してください。 |
+| `data` が `unknown` として型付けされる | `apps/web` に `@my-platform/api-contracts` がインストールされているか確認してください |
+| `useService` が undefined になる | `<NetronProvider client={client}>` が `<App>` をラップしているか確認してください |
+| サインインは成功するが一覧取得が 401 になる | 認証マネージャーがトークンを付与していません。プロバイダー内の `AuthProvider` の順序を確認してください |

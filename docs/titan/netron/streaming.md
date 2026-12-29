@@ -21,7 +21,8 @@ The stream primitives are built on the **`readable-stream` package**
 Streams API and not native async iterables: `NetronReadableStream
 extends Readable` and `NetronWritableStream extends Writable`, both in
 `objectMode` (`netron/streams/readable-stream.ts`,
-`netron/streams/writable-stream.ts`). Because the received stream is
+`netron/streams/writable-stream.ts`; `@omnitron-dev/titan/netron` also exports
+the `isNetronStream(value)` guard). Because the received stream is
 a `Readable`, you can consume it either with stream events
 (`.on('data')` / `.on('end')`) or with `for await` — a `Readable` is
 async-iterable. The examples below use `for await` for brevity.

@@ -3,18 +3,18 @@ sidebar_position: 2
 id: "fr/titan/configuration/sources"
 slug: "/fr/docs/titan/configuration/sources"
 title: "Sources de configuration"
-description: "Fichiers, variables d’environnement, argv, objets, sources distantes — toutes les façons d’injecter votre configuration."
+description: "Fichiers, variables d'environnement, argv, objets, sources distantes — toutes les façons d'injecter de la configuration."
 locale: "fr"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
 # Sources de configuration {#configuration-sources}
 
-Une source produit un objet de configuration partiel. Plusieurs sources fusionnent ;
-c’est leur union que votre application voit.
+Une source produit un objet de configuration partiel. Plusieurs sources sont fusionnées ;
+l'union résultante correspond à ce que voit votre application.
 
-Les formes ci-dessous correspondent à l’union `ConfigSource` réelle issue de
+Les structures ci-dessous correspondent à l'union `ConfigSource` réelle issue de
 `@omnitron-dev/titan/module/config` :
 
 ```typescript
@@ -41,38 +41,36 @@ type ConfigSource =
 }
 ```
 
-Lit un fichier au démarrage. Le format est automatiquement détecté à partir de
-l’extension si `format` n’est pas spécifié.
+Lit un fichier au démarrage. Le format est détecté automatiquement à partir de l'extension si
+`format` n'est pas spécifié.
 
-> Le type `format` accepte `'toml' | 'ini'`, mais le `ConfigLoaderService`
-> actuel n’analyse que `json`, `yaml`, `env` et `properties` — passer `toml`
-> ou `ini` lève une exception au chargement. Utilisez l’un des formats pris
-> en charge en attendant l’ajout de ce support dans le chargeur.
+> Le type `format` accepte `'toml' | 'ini'`, mais le
+> `ConfigLoaderService` actuel n'analyse que `json`, `yaml`, `env` et
+> `properties` — passer `toml`/`ini` lève une exception au moment du
+> chargement. Utilisez l'un des formats pris en charge en attendant la
+> prise en charge par le chargeur.
 
-#### Ce que tolère `optional` {#what-optional-forgives}
+#### Ce que `optional` tolère {#what-optional-forgives}
 
-`optional: true` signifie que le fichier peut être ABSENT. Cela ne signifie pas
-que le fichier peut être ERRONÉ.
+`optional: true` signifie que le fichier peut être ABSENT. Cela ne signifie pas que le fichier
+peut être INCORRECT.
 
-Un chemin manquant renvoie `{}` et le démarrage se poursuit, ce qui est tout
-l’intérêt de l’option — par exemple un fichier `config/local.yaml` ignoré par
-Git dont la plupart des machines ne disposent pas. Mais un fichier qui EXISTE et
-ne peut pas être utilisé — contenu inanalysable, `format` non pris en charge,
-chemin illisible — lève une erreur, que `optional` soit défini ou non.
+Un chemin manquant renvoie `{}` et le démarrage se poursuit, ce qui est tout l'intérêt de cette
+option — par exemple un fichier `config/local.yaml` ignoré par Git et absent sur la plupart des machines. En revanche,
+un fichier qui EXISTE mais ne peut pas être utilisé — contenu impossible à analyser, `format`
+non pris en charge, chemin illisible — lève une exception, que `optional` soit défini ou non.
 
-La limite est tracée là où le chargeur la trace déjà : la vérification
-d’existence. Auparavant, une faute de frappe dans un fichier YAML optionnel était
-ignorée tout aussi facilement qu’un fichier manquant, si bien que l’application
-démarrait avec les valeurs par défaut sans rien indiquer que le fichier qu’on lui
-avait demandé de lire avait été ignoré. C’est précisément le type de défaillance
-que `optional` peut le moins se permettre, car l’opérateur qui a écrit le fichier
-pense qu’il est actif.
+La limite est tracée là où le chargeur la trace déjà : la vérification d'existence. Une
+faute de frappe dans un fichier YAML optionnel était auparavant ignorée tout aussi facilement qu'un fichier manquant,
+si bien que l'application démarrait avec les valeurs par défaut sans rien indiquer du fait que le fichier qu'elle
+devait lire avait été ignoré. C'est précisément le type d'erreur qu'`optional` ne peut pas se permettre,
+car l'opérateur qui a rédigé le fichier pense qu'il est bien appliqué.
 
-Les deux cas sont distingués dans le code — le chargeur marque l’erreur comme
-`malformed` — plutôt que par correspondance sur le texte d’un message, de sorte
-que ce comportement ne change pas si la formulation évolue.
+Les deux cas sont distingués directement dans le code — le chargeur marque l'erreur `malformed`
+— plutôt qu'en analysant le texte d'un message, de sorte que ce comportement reste inchangé si la
+formulation évolue.
 
-### Variables d’environnement {#environment-variables}
+### Variables d'environnement {#environment-variables}
 
 ```typescript
 {
@@ -83,9 +81,8 @@ que ce comportement ne change pas si la formulation évolue.
 }
 ```
 
-Les variables d’environnement correspondant à `prefix` deviennent des clés de
-configuration. `APP_DATABASE__URL` devient `database.url` lorsque
-`separator: '__'`.
+Les variables d'environnement correspondant à `prefix` deviennent des clés de configuration. `APP_DATABASE__URL`
+devient `database.url` lorsque `separator: '__'`.
 
 ### Argv {#argv}
 
@@ -96,7 +93,7 @@ configuration. `APP_DATABASE__URL` devient `database.url` lorsque
 }
 ```
 
-Lit les options de la ligne de commande.
+Lit les options de ligne de commande.
 
 ### Objet en ligne {#inline-object}
 
@@ -107,8 +104,8 @@ Lit les options de la ligne de commande.
 }
 ```
 
-Notez la propriété `data` (et non `value`). Il s’agit d’un objet littéral, utile
-pour des valeurs par défaut qui ne justifient pas un fichier dédié.
+Notez `data` (et non `value`). Il s'agit d'un objet littéral, utile pour les valeurs par défaut
+qui ne justifient pas un fichier dédié.
 
 ### HTTP distant {#remote-http}
 
@@ -122,9 +119,10 @@ pour des valeurs par défaut qui ne justifient pas un fichier dédié.
 }
 ```
 
-Récupère la configuration depuis une URL. La fréquence de rafraîchissement
-périodique dépend de l’implémentation ; consultez le code source de
-`ConfigLoaderService` pour connaître le comportement actuel.
+Récupère la configuration une fois par appel à `load()` / `reload()` (il n'effectue **pas** d'interrogation
+périodique). `ConfigLoaderService.loadRemote()` utilise par défaut `timeout: 5_000`
+ms et `retry: 3` tentatives avec un délai exponentiel de 200 ms à 2 s + gigue (jitter) sur
+les codes `5xx`, `408`, `429`, `AbortError` et les erreurs réseau transitoires.
 
 ## Ordre des sources {#source-ordering}
 
@@ -135,12 +133,12 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
-Les sources fusionnent dans l’ordre où elles sont listées (fusion profonde — la
-source la plus récente l’emporte pour chaque clé feuille) :
+Les sources sont fusionnées dans l'ordre indiqué (fusion en profondeur — la dernière l'emporte pour
+chaque clé feuille) :
 
 ```typescript
 sources: [
@@ -150,8 +148,8 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-Vous pouvez également attribuer une propriété `priority` explicite sur l’interface
-de base `IConfigSource` lorsque l’ordre naturel s’avère peu pratique.
+Vous pouvez également attribuer une `priority` explicite sur l'interface de base `IConfigSource`
+lorsque l'ordre naturel n'est pas pratique.
 
 ## Organisation conventionnelle des sources {#conventional-source-layout}
 
@@ -168,29 +166,27 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — versionné dans Git, valeurs par défaut saines.
+- `default.yaml` — suivi dans Git, valeurs par défaut saines.
 - `local.yaml` — ignoré par Git, surcharges locales du développeur.
-- Variables d’environnement `APP_*` — secrets de production, paramètres d’infrastructure dynamiques.
+- Variables d'environnement `APP_*` — secrets de production, paramètres d'infrastructure dynamiques.
 
-Les fichiers spécifiques à un environnement (`production.yaml`, etc.) peuvent
-être chargés en ajoutant une source supplémentaire dont le `path` est calculé
-au démarrage à partir de la détection d’environnement de votre application.
+Les fichiers spécifiques à un environnement (`production.yaml`, etc.) peuvent être chargés
+en ajoutant une source supplémentaire dont le `path` est calculé au démarrage à partir de
+la détection d'environnement de votre application.
 
 ## Sources personnalisées {#custom-sources}
 
 Fournissez votre propre chargeur en étendant `ConfigLoaderService` ou en
-implémentant `IConfigSource` accompagné d’une couche d’enregistrement.
-L’interface de source et le chargeur se trouvent dans
-`@omnitron-dev/titan/module/config/config-loader.service.ts`.
+implémentant `IConfigSource` accompagné d'un adaptateur d'enregistrement. Tous deux sont exportés depuis
+`@omnitron-dev/titan/module/config`.
 
-## Anti-patrons {#anti-patterns}
+## Anti-modèles {#anti-patterns}
 
-- **Secrets dans des fichiers versionnés sous Git.** `config/default.yaml`
-  ne doit pas contenir de secrets de production. Utilisez des variables
-  d’environnement ou un gestionnaire de secrets.
-- **Chemins de configuration dynamiques issus d’entrées utilisateur.** Cela
-  constitue une vulnérabilité d’injection de configuration. N’utilisez que des
-  chemins statiques ou des valeurs provenant de sources de confiance.
-- **Configuration monolithique volumineuse.** Un fichier `default.yaml` de
-  500 lignes est difficile à appréhender. Découpez-le en fichiers par domaine et
-  chargez-les individuellement.
+- **Des secrets dans des fichiers commités dans Git.** `config/default.yaml`
+  ne doit pas contenir de secrets de production. Utilisez des variables d'environnement ou un gestionnaire
+  de secrets.
+- **Des chemins de configuration dynamiques issus d'entrées utilisateur.** Cela constitue une vulnérabilité d'injection
+  de configuration. N'utilisez que des chemins statiques ou des valeurs provenant de sources de confiance.
+- **Une grosse configuration monolithique.** Un fichier `default.yaml` de 500 lignes est difficile à
+  appréhender. Découpez-le en fichiers par domaine et chargez-les
+  individuellement.

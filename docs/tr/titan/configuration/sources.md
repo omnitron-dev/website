@@ -3,19 +3,19 @@ sidebar_position: 2
 id: "tr/titan/configuration/sources"
 slug: "/tr/docs/titan/configuration/sources"
 title: "Yapılandırma Kaynakları"
-description: "Dosyalar, ortam değişkenleri, argv, nesneler, uzak kaynaklar — yapılandırmayı içeri almanın her yolu."
+description: "Dosyalar, ortam değişkenleri, argv, nesneler, uzak sunucu — yapılandırmayı içeri almanın her yolu."
 locale: "tr"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
 # Yapılandırma Kaynakları {#configuration-sources}
 
 Bir kaynak kısmi bir yapılandırma nesnesi üretir. Birden fazla kaynak birleştirilir;
-uygulamanızın gördüğü şey bu birleşimdir.
+uygulamanızın gördüğü şey bunların birleşimidir.
 
-Aşağıdaki yapılar, `@omnitron-dev/titan/module/config` içindeki gerçek `ConfigSource`
-birleşim (union) türüdür:
+Aşağıdaki şekiller `@omnitron-dev/titan/module/config` içindeki gerçek `ConfigSource`
+birleşim (union) türleridir:
 
 ```typescript
 type ConfigSource =
@@ -41,36 +41,35 @@ type ConfigSource =
 }
 ```
 
-Başlangıçta bir dosyayı okur. `format` belirtilmemişse biçim uzantıdan
+Başlangıçta bir dosya okur. `format` belirtilmemişse biçim uzantıdan
 otomatik olarak algılanır.
 
 > `format` türü `'toml' | 'ini'` değerlerini kabul eder, ancak mevcut
-> `ConfigLoaderService` yalnızca `json`, `yaml`, `env` ve
-> `properties` biçimlerini ayrıştırır — `toml`/`ini` geçilmesi yükleme
-> sırasında hata fırlatır. Yükleyici desteği eklenene kadar desteklenen
-> biçimlerden birini kullanın.
+> `ConfigLoaderService` yalnızca `json`, `yaml`, `env` ve `properties`
+> biçimlerini ayrıştırır — `toml`/`ini` geçirmek yükleme sırasında hata fırlatır.
+> Yükleyici desteği eklenene kadar desteklenen biçimlerden birini kullanın.
 
-#### `optional` seçeneğinin göz ardı ettiği durumlar {#what-optional-forgives}
+#### `optional` neyi bağışlar {#what-optional-forgives}
 
-`optional: true`, dosyanın MEVCUT OLMAYABİLECEĞİ anlamına gelir. Dosyanın HATALI
-olabileceği anlamına gelmez.
+`optional: true`, dosyanın MEVCUT OLMAYABİLECEĞİ anlamına gelir. Dosyanın
+HATALI OLABİLECEĞİ anlamına gelmez.
 
 Eksik bir yol `{}` döndürür ve başlatma devam eder; bu seçeneğin amacı da
-budur — çoğu makinede bulunmayan ve git tarafından yoksayılan bir
-`config/local.yaml` dosyası gibi. Ancak MEVCUT OLAN ve kullanılamayan bir dosya
-— ayrıştırılamayan içerik, desteklenmeyen bir `format`, okunamayan bir yol —
-`optional` olsun ya da olmasın hata fırlatır.
+budur — çoğu makinede bulunmayan, git tarafından yok sayılan bir `config/local.yaml`
+dosyası gibi. Ancak MEVCUT olan ve kullanılamayan bir dosya — ayrıştırılamayan
+içerik, desteklenmeyen bir `format`, okunamayan bir yol — `optional` olsun ya da
+olmasın hata fırlatır.
 
-Sınır, yükleyicinin zaten çizdiği yerde çizilir: varlık kontrolü. İsteğe
-bağlı bir YAML dosyasındaki yazım hatası eskiden eksik bir dosya kadar kolayca
-atlanıyordu; bu yüzden uygulama, okuması söylenen dosyanın yoksayıldığına dair
-hiçbir belirti olmadan varsayılanlarla başlıyordu. Bu, `optional` seçeneğinin
-en az göze alabileceği hatadır; çünkü dosyayı yazan operatör onun devrede
+Sınır, yükleyicinin zaten çizdiği yerde çizilir: varlık kontrolünde. İsteğe
+bağlı bir YAML dosyasındaki bir yazım hatası eskiden eksik bir dosya kadar
+kolayca atlanıyordu; böylece uygulama, okuması söylenen dosyanın yok sayıldığına
+dair hiçbir belirti olmadan varsayılanlarla başlıyordu. Bu, `optional` seçeneğinin
+en az göze alabileceği hatadır, çünkü dosyayı yazan operatör onun yürürlükte
 olduğuna inanır.
 
-İki durum kod içinde bir mesaj metnini eşleştirerek değil, yükleyicinin hatayı
-`malformed` olarak işaretlemesiyle birbirinden ayrılır; bu nedenle ifade biçimi
-değişse bile bu davranış değişmez.
+İki durum kod içinde — yükleyici hatayı `malformed` olarak işaretleyerek —
+mesaj metnini eşleştirmek yerine ayırt edilir; dolayısıyla ifade biçimi değişse
+bile bu davranış değişmez.
 
 ### Ortam değişkenleri {#environment-variables}
 
@@ -84,7 +83,7 @@ değişse bile bu davranış değişmez.
 ```
 
 `prefix` ile eşleşen ortam değişkenleri yapılandırma anahtarlarına dönüşür.
-`separator: '__'` olduğunda `APP_DATABASE__URL`, `database.url` haline gelir.
+`separator: '__'` olduğunda `APP_DATABASE__URL`, `database.url` olur.
 
 ### Argv {#argv}
 
@@ -106,8 +105,8 @@ Komut satırı bayraklarını okur.
 }
 ```
 
-`value` değil `data` kullanıldığına dikkat edin. Değişmez (literal) bir
-nesnedir; ayrı bir dosya gerektirmeyen varsayılan değerler için kullanışlıdır.
+`value` değil `data` olduğuna dikkat edin. Doğrudan bir nesnedir; ayrı bir
+dosyayı gerektirmeyen varsayılanlar için kullanışlıdır.
 
 ### Uzak HTTP {#remote-http}
 
@@ -121,8 +120,11 @@ nesnedir; ayrı bir dosya gerektirmeyen varsayılan değerler için kullanışl�
 }
 ```
 
-Yapılandırmayı bir URL'den çeker. Periyodik yeniden çekme davranışı uygulamaya
-bağlıdır; güncel davranış için `ConfigLoaderService` kaynak kodunu kontrol edin.
+Her `load()` / `reload()` çağrısında yapılandırmayı bir kez getirir (periyodik
+olarak yoklama **yapmaz**). `ConfigLoaderService.loadRemote()` varsayılan olarak
+`timeout: 5_000` ms ve `5xx`, `408`, `429`, `AbortError` ile geçici ağ
+hatalarında 200 ms–2 s üstel geri çekilme (exponential backoff) + jitter ile
+`retry: 3` deneme kullanır.
 
 ## Kaynak sıralaması {#source-ordering}
 
@@ -133,12 +135,12 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
 Kaynaklar listelendikleri sırayla birleştirilir (derin birleştirme — her
-yaprak anahtarda sonraki kazanır):
+yaprak anahtar için sonraki kazanır):
 
 ```typescript
 sources: [
@@ -148,8 +150,8 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-Doğal sıralamanın kullanışsız olduğu durumlarda temel `IConfigSource` üzerinde
-açıkça `priority` da atayabilirsiniz.
+Doğal sıralama uygun olmadığında temel `IConfigSource` üzerinde açıkça
+`priority` de atayabilirsiniz.
 
 ## Geleneksel kaynak düzeni {#conventional-source-layout}
 
@@ -166,30 +168,28 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — git'e işlenmiş, makul varsayılan değerler.
-- `local.yaml` — git tarafından yoksayılan, geliştirici geçersiz kılmaları.
-- `APP_*` ortam değişkenleri — üretim gizli bilgileri, dinamik altyapı
-  parametreleri.
+- `default.yaml` — git'e eklenir, makul varsayılanlar içerir.
+- `local.yaml` — git tarafından yok sayılır, geliştirici geçersiz kılmaları.
+- `APP_*` ortam değişkenleri — üretim gizli bilgileri, dinamik altyapı parametreleri.
 
-Ortama özgü dosyalar (`production.yaml` vb.), `path` değeri başlangıçta
-uygulamanızın ortam algılamasından hesaplanan ek bir kaynak eklenerek
-yüklenebilir.
+Ortama özgü dosyalar (`production.yaml` vb.), başlangıçta uygulamanızın
+ortam algılamasından hesaplanan bir `path` değerine sahip ek bir kaynak
+eklenerek yüklenebilir.
 
 ## Özel kaynaklar {#custom-sources}
 
-`ConfigLoaderService` sınıfını genişleterek veya `IConfigSource` ile birlikte
-bir kayıt ara katmanı (registration shim) uygulayarak kendi yükleyicinizi
-sağlayabilirsiniz. Kaynak arayüzü ve yükleyici
-`@omnitron-dev/titan/module/config/config-loader.service.ts` içinde yer alır.
+`ConfigLoaderService` sınıfını genişleterek veya bir kayıt ara katmanı
+(registration shim) ile birlikte `IConfigSource` arayüzünü uygulayarak kendi
+yükleyicinizi sağlayın. Her ikisi de `@omnitron-dev/titan/module/config`
+tarafından dışa aktarılır.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Karşıt kalıplar {#anti-patterns}
 
-- **Git'e işlenen dosyalarda gizli bilgiler.** `config/default.yaml` üretim
-  gizli bilgilerini içermemelidir. Ortam değişkenlerini veya bir gizli bilgi
-  yöneticisini (secret manager) kullanın.
-- **Kullanıcı girdisinden gelen dinamik yapılandırma yolları.** Bir
-  yapılandırma enjeksiyonu açığıdır. Yalnızca statik yolları veya güvenilir
-  kaynaklardan gelen değerleri kullanın.
+- **Git'e işlenen dosyalarda gizli bilgiler.** `config/default.yaml`
+  üretim gizli bilgilerini içermemelidir. Ortam değişkenlerini veya bir
+  gizli bilgi yöneticisini (secret manager) kullanın.
+- **Kullanıcı girdisinden dinamik yapılandırma yolları.** Bir yapılandırma
+  enjeksiyonu (config-injection) güvenlik açığıdır. Yalnızca statik yollar
+  veya güvenilir kaynaklardan gelen değerler kullanın.
 - **Büyük monolitik yapılandırma.** 500 satırlık bir `default.yaml` dosyasını
-  anlamak ve yönetmek zordur. Alanlara göre ayrı dosyalara bölün ve bunları
-  tek tek yükleyin.
+  takip etmek zordur. Alana özgü dosyalara bölün ve bunları ayrı ayrı yükleyin.

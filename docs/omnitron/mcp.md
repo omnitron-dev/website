@@ -57,7 +57,7 @@ Two surfaces, registered conditionally on what's available:
 | `apps.*` | Daemon running | "Run `omnitron up` to start the daemon" |
 | `infra.*` | Daemon running | (same) |
 | `monitoring.*` / `health.*` / `metrics.*` / `logs.*` / `alerts.*` | Daemon running | (same) |
-| `stack.*` / `secret.*` / `backup.*` / `deploy.*` / `cluster.*` / `fleet.*` / `k8s.*` / `project.*` / `pipeline.*` | Daemon running | (same) |
+| `stack.*` / `secret.*` / `backup.*` / `deploy.*` / `fleet.*` / `k8s.*` / `project.*` / `pipeline.*` | Daemon running | (same) |
 
 When a dependency is unavailable, the corresponding tool names remain visible as **UNAVAILABLE** stubs. Calling one returns an error explaining how to start the daemon or index the KB. Missing data is not presented as a successful empty result.
 

@@ -2,18 +2,16 @@
 id: "pl/titan/modules/storage"
 slug: "/pl/docs/titan/modules/storage"
 title: "Moduł titan-storage"
-description: "Lokalny magazyn obiektów oraz S3 za wspólnym kontraktem adaptera strumieniowego."
+description: "Lokalna i oparta na S3 pamięć obiektowa za jednym kontraktem adaptera strumieniowego."
 locale: "pl"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "dbeb31d880c0a5bc"
+canonicalSha256: "47f8104d7ea852eb"
 ---
 
 # Moduł titan-storage {#titan-storage}
 
-`@omnitron-dev/titan-storage` dostarcza `StorageAdapter`, `LocalAdapter`,
-`S3Adapter`, `StorageModule` oraz token wstrzykiwania `STORAGE_ADAPTER`.
-Odpowiada za bajty obiektów oraz cykl życia adaptera. Rekordy kont, autoryzacja,
-najemcy, limity, linki udostępniania i metadane aplikacji pozostają po stronie kodu aplikacji.
+Pakiet `@omnitron-dev/titan-storage` udostępnia interfejs `StorageAdapter`, klasy `LocalAdapter` i `S3Adapter`, moduł `StorageModule` oraz token wstrzykiwania `STORAGE_ADAPTER`.
+Odpowiada za bajty obiektów oraz cykl życia adaptera. Rekordy kont, autoryzacja, najemcy, limity (quoty), linki udostępniania i metadane aplikacji pozostają w kodzie aplikacji.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -40,65 +38,46 @@ class ReportsStore {
 export class ReportsModule {}
 ```
 
-Moduł rejestruje jeden wybrany adapter, wykorzystując zależności konfiguracji i loggera
-Titan. Pakiet zawiera obecnie zależności S3 SDK; wybór
-lokalnego backendu pozwala uniknąć inicjalizacji klienta S3, ale nie usuwa tych
-pakietów z instalacji. Oba adaptery implementują ten sam serwerowy
-interfejs strumieniowy; nie jest to klient do przesyłania plików z poziomu przeglądarki.
+Moduł udostępnia metodę `StorageModule.forRoot({ backend: 's3' | 'local' })` (bez opcji `forRootAsync` ani `isGlobal`) i rejestruje jeden wybrany adapter z wykorzystaniem zależności konfiguracji oraz loggera platformy Titan. Pakiet obecnie zawiera zależności S3 SDK; wybór lokalnego backendu pozwala uniknąć inicjalizacji klienta S3, ale nie usuwa tych pakietów z instalacji. Oba adaptery implementują ten sam serwerowy interfejs strumieniowy — nie jest to klient do przesyłania plików z poziomu przeglądarki.
 
 ## Konfiguracja i cykl życia {#configuration-and-lifecycle}
 
 | Backend | Konfiguracja |
 | --- | --- |
 | Lokalny | `storage.local.basePath`; domyślnie `./data/storage` |
-| S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; opcjonalnie `endpoint`, `region`, `forcePathStyle`, `maxSockets`, `connectionTimeout`, `socketTimeout` |
+| S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; opcjonalnie `endpoint`, `region` (`'us-east-1'`), `forcePathStyle` (`true`), `maxSockets` (`200`), `connectionTimeout` (`5000`), `socketTimeout` (`30000`) |
 
-Jeśli brak sekcji `storage.s3`, S3 odczytuje ze środowiska zmienne `S3_ENDPOINT`, `S3_ACCESS_KEY`,
-`S3_SECRET_KEY` oraz `S3_BUCKET`. Dane uwierzytelniające należy przekazywać poprzez
-konfigurację czasu uruchomienia. Lokalna inicjalizacja rozwiązuje skonfigurowaną ścieżkę względem
-katalogu roboczego aplikacji bez tworzenia plików. Pierwsza operacja na magazynie
-tworzy i waliduje katalog główny; współbieżne operacje współdzielą tę pracę.
-Nieużywany adapter lokalny pozostawia zatem system plików nietknięty, gdy aplikację
-obsługuje inny dostawca. Błąd inicjalizacji dociera do każdego oczekującego
-wywołującego i operację można ponowić po naprawieniu problemu z magazynem.
+Jeśli sekcja `storage.s3` jest nieobecna, adapter S3 odczytuje ze środowiska zmienne `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` oraz `S3_BUCKET` — wszystkie cztery zmienne muszą być ustawione, w przeciwnym razie inicjalizacja rzuci wyjątek. Poświadczenia należy dostarczać poprzez konfigurację uruchomieniową. Lokalna inicjalizacja rozwiązuje skonfigurowaną ścieżkę względem katalogu roboczego aplikacji bez tworzenia plików. Dopiero pierwsza operacja na pamięci masowej tworzy i waliduje katalog główny; współbieżne operacje współdzielą tę pracę. Nieużywany adapter lokalny pozostawia więc system plików nienaruszony, gdy aplikację obsługuje inny dostawca. Błąd inicjalizacji dociera do wszystkich oczekujących wywołań i operację można ponowić po usunięciu problemu z pamięcią masową.
 
-Inicjalizacja S3 tworzy klienta, a zamknięcie go niszczy. Własność cyklu życia
-należy do Titan, gdy adapter jest zarejestrowany jako provider modułu. Wywołujący
-tworzący adapter bezpośrednio musi samodzielnie zarządzać jego cyklem życia.
+Inicjalizacja S3 tworzy swojego klienta, a zamknięcie (teardown) go niszczy. Zarządzanie cyklem życia należy do platformy Titan, gdy adapter jest zarejestrowany jako provider modułu. Kod wywołujący, który konstruuje adapter bezpośrednio, musi samodzielnie zarządzać jego cyklem życia.
 
-Metoda `exists()` zwraca `false` dla brakującego obiektu. Błędy uprawnień, niebezpieczne ścieżki
-oraz uszkodzone metadane pozostają błędami. Obliczanie zajętości kończy się błędem w przypadku nieczytelnych
-katalogów, zamiast zwracać pozornie kompletną sumę częściową.
-Trwałe dane należy przechowywać poza zapieczętowanymi środowiskami uruchomieniowymi aplikacji oraz właściciela wykonania.
+Metoda `LocalAdapter.exists()` zwraca `false` dla brakującego obiektu, pozwalając jednocześnie na propagację błędów uprawnień, niebezpiecznych ścieżek i uszkodzonych metadanych jako wyjątków.
+`S3Adapter.exists()` zwraca `false` przy dowolnym błędzie `HeadObject` (w tym błędach uwierzytelniania, uprawnień lub sieci), dlatego wywołaj bezpośrednio `head()`, gdy musisz odróżnić brakujące obiekty od błędów transportu lub poświadczeń. Obliczanie zajętości kończy się błędem przy nieczytelnych katalogach, zamiast zwracać pozornie kompletną sumę częściową. Dane trwałe należy przechowywać poza zamkniętymi (sealed) środowiskami uruchomieniowymi aplikacji oraz właściciela wykonania.
 
 ## Operacje {#operations}
 
-Podczas kopiowania przekaż do adaptera S3 oryginalny klucz obiektu. Klucz taki jak `каталог/a b%20.png` zachowuje zarówno spację, jak i dosłowne `%20`. Adapter koduje nagłówek kopiowania.
+Podczas kopiowania przekaż do adaptera S3 oryginalny klucz obiektu. Klucz taki jak `каталог/a b%20.png` zachowuje zarówno spację, jak i dosłowne `%20`. Adapter sam koduje nagłówek kopiowania.
 
 | Obszar | Metody |
 | --- | --- |
-| Bajty obiektów i metadane | `put`, `get`, `head`, `exists` |
+| Bajty obiektu i metadane | `put`, `get`, `head`, `exists` |
 | Listowanie i kopiowanie | `list`, `copy` |
 | Usuwanie | `delete`, `deleteMany` z błędami dla poszczególnych kluczy |
-| Tymczasowe udostępnianie | `getSignedUrl` |
+| Tymczasowe dostarczanie | `getSignedUrl` |
 | Przesyłanie wieloczęściowe | `createMultipartUpload`, `uploadPart`, `listParts`, `completeMultipartUpload`, `abortMultipartUpload` |
-| Wykorzystanie przestrzeni | `getStorageInfo` |
+| Zajętość | `getStorageInfo` |
 
-`put` przyjmuje strumień `Readable` lub `Buffer` z Node oraz `PutOptions`; `get` zwraca
-strumień z metadanymi zawartości i obsługuje zakresy bajtów oraz odczyty warunkowe.
-`list` wykorzystuje tokeny kontynuacji i może grupować prefiksy. Wyniki kopiowania i przesyłania
-zawierają ETag i mogą zawierać identyfikator wersji z backendu. Nie wnioskuj o wersjonowaniu na podstawie
-opcjonalnego pola w wyniku.
+Metoda `put` przyjmuje strumień Node `Readable` lub `Buffer` oraz `PutOptions`; `get` zwraca strumień wraz z metadanymi zawartości oraz obsługuje zakresy bajtów i odczyty warunkowe.
+`list` korzysta z tokenów kontynuacji i potrafi grupować prefiksy. Wyniki kopiowania oraz przesyłania zawierają ETag i mogą zawierać identyfikator wersji z backendu. Nie należy wnioskować o włączeniu wersjonowania na podstawie opcjonalnego pola w wyniku.
 
 | Kontrakt opcji | Pola |
 | --- | --- |
 | `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
-| `GetOptions` | `range` (`{ start, end? }`), `ifNoneMatch`, `ifModifiedSince` |
-| `CopyOptions` | `metadataDirective` (`'COPY' \| 'REPLACE'`), `contentType`, `metadata` |
+| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince` |
+| `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
-`S3Adapter` buforuje wyniki `getStorageInfo()` przez `60_000` ms (`STORAGE_INFO_CACHE_TTL`)
-i grupuje wywołania `deleteMany` w paczki po `1_000` kluczy (`S3_DELETE_BATCH`).
+`S3Adapter` buforuje wyniki `getStorageInfo()` przez `60_000` ms (`STORAGE_INFO_CACHE_TTL`), grupuje wywołania `deleteMany` w paczki po `1_000` kluczy (`S3_DELETE_BATCH`) oraz zwraca `contentType: ''` dla wpisów z `list()` (aby uzyskać zapisany typ zawartości, użyj `head()`). W przypadku `LocalAdapter` metoda `put()` oblicza MD5 ETag i ignoruje `checksumSHA256` / `contentLength`; `get()` rzuca `new Error('Not Modified')` przy niezgodności warunku; `list()` przyjmuje domyślnie `maxKeys` równe `1000` (rzucając `RangeError` dla nieprawidłowych wartości); `uploadPart()` waliduje `partNumber` w zakresie `1..10000`; a `getSignedUrl()` zwraca zastępczy lokalny URI `file` zawierający parametr `?expires=<ms>`.
 
 ### Strumieniowy odczyt/zapis i podpisane adresy URL {#streaming-and-signed-urls}
 
@@ -160,30 +139,19 @@ export async function uploadLargeObject(
 }
 ```
 
-W przypadku magazynu lokalnego przyznaj usłudze wyłączny dostęp do zapisu w jej katalogu głównym.
-Operacje na obiektach odrzucają ścieżki wychodzące poza katalog główny oraz dowiązania symboliczne znajdujące się poniżej
-niego. Katalog `.uploads` oraz pliki towarzyszące `.meta.json` należą do adaptera.
-Kursor listowania jest powiązany z prefiksem i separatorem, które go utworzyły.
-Strona wlicza do limitu `maxKeys` zarówno obiekty, jak i zgrupowane prefiksy.
+W przypadku pamięci lokalnej nadaj usłudze wyłączne uprawnienia do zapisu w jej katalogu głównym.
+Operacje na obiektach odrzucają ścieżki wychodzące poza katalog główny oraz dowiązania symboliczne znajdujące się poniżej niego. Katalog `.uploads` oraz pliki poboczne `.meta.json` należą wyłącznie do adaptera.
+Kursor listowania jest powiązany z prefiksem i separatorem, dla których został wystawiony.
+Strona zlicza zarówno obiekty, jak i zgrupowane prefiksy w ramach limitu `maxKeys`.
 
-Identyfikator przesyłania wieloczęściowego jest powiązany z jego oryginalnym kluczem obiektu. Finalizacja
-waliduje przekazane numery części oraz tagi ETag i składa obiekt w
-tym samym systemie plików przed zastąpieniem jego zawartości. Niepoprawne potwierdzenie części pozostawia
-poprzednią zawartość dostępną, a przesłane części gotowe do ponowienia próby.
+Identyfikator przesyłania wieloczęściowego jest powiązany z jego oryginalnym kluczem obiektu. Finalizacja waliduje przekazane numery części oraz wartości ETag i składa obiekt w tym samym systemie plików przed zastąpieniem jego zawartości. Nieprawidłowe potwierdzenie części pozostawia poprzednią zawartość dostępną, a przesłane części gotowe do ponowienia próby.
 
-Użyj `listParts`, aby uzyskać autorytatywne numery części oraz tagi ETag z backendu
-przed zakończeniem przesyłania wieloczęściowego. Lokalna ewidencja przesyłania wieloczęściowego jest przechowywana w pamięci
-i przepada po restarcie procesu; użyj trwałego backendu, jeśli takie ograniczenie jest
-nieakceptowalne. Obsługa podpisanych adresów URL w adapterze lokalnym wymaga również trasy dostarczania HTTP
-po stronie aplikacji. Raportowanie użycia w S3 jest buforowane; nie stanowi ono atomowej bramki limitów.
+Użyj `listParts`, aby uzyskać autorytatywne numery części i wartości ETag z backendu przed zakończeniem przesyłania wieloczęściowego. Lokalna ewidencja przesyłania wieloczęściowego jest przechowywana w pamięci i ginie po restarcie procesu; użyj trwałego backendu, jeśli takie ograniczenie jest nieakceptowalne. Zachowanie podpisanych adresów URL w adapterze lokalnym wymaga również trasy dostarczania HTTP po stronie aplikacji. Raportowanie zajętości w S3 jest buforowane; nie stanowi ono atomowej bramki limitów.
 
 ## Granica aplikacji {#application-boundary}
 
-Wyznacz dozwolony klucz obiektu przed wywołaniem adaptera. Egzekwuj własność zasobów,
-politykę dostępu, limity przesyłania oraz transakcyjne zmiany metadanych w
-serwisach aplikacji. Nigdy nie wywodź autoryzacji wyłącznie z faktu powodzenia
-operacji na magazynie. Błędy częściowego usuwania muszą pozostać widoczne dla zadań czyszczących.
+Rozstrzygnij dozwolony klucz obiektu przed wywołaniem adaptera. Egzekwuj własność zasobów, politykę dostępu, limity przesyłania oraz transakcyjne zmiany metadanych w serwisach aplikacji. Nigdy nie wywodź autoryzacji wyłącznie na podstawie pomyślnie zakończonej operacji na pamięci masowej. Błędy częściowego usunięcia muszą pozostać widoczne dla zadań czyszczących.
 
-Pełną listę eksportowanych typów znajdziesz w dokumentach [granice kompozycji](../../foundations/composition.md),
-[współdzielona polityka dostępu](../../auth/access-policy.md) oraz
-[indeks API](../../reference/api-index.mdx).
+Zobacz [granice kompozycji](../../foundations/composition.md),
+[współdzieloną politykę dostępu](../../auth/access-policy.md) oraz
+[indeks API](../../reference/api-index.mdx), aby zapoznać się z pełną listą eksportowanych typów.

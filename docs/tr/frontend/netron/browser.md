@@ -2,34 +2,29 @@
 sidebar_position: 3
 id: "tr/frontend/netron/browser"
 slug: "/tr/docs/frontend/netron/browser"
-title: "netron-browser İstemcisi"
-description: "Tarayıcı için optimize edilmiş Netron RPC istemcisi — HTTP / WebSocket / çoklu arka uç."
+title: "netron-browser Tarayıcı İstemcisi"
+description: "Tarayıcı için optimize edilmiş Netron RPC istemcisi — HTTP / WebSocket / çoklu backend."
 locale: "tr"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "dd62e7df2871113a"
+canonicalSha256: "77feb15a449c9a08"
 ---
 
 # netron-browser İstemcisi {#netron-browser}
 
-`@omnitron-dev/netron-browser`, Titan servisleri için **çerçeveden bağımsız
-tarayıcı RPC istemcisidir**. Çift aktarım katmanı (HTTP + WebSocket), tür
-güvenli servis proxy'leri, bir middleware hattı (kimlik doğrulama / günlükleme /
-zamanlama / hata dönüştürme / CSRF), önbellekleme / yeniden deneme / devre kesme
-için isteğe bağlı akıcı bir HTTP arayüzü, sekmeler arası senkronizasyona sahip bir
-`AuthenticationClient` ve birden fazla Netron sunucusuyla iletişim kurduğunuzda
-kullanabileceğiniz bir çoklu arka uç havuzu sunar.
+`@omnitron-dev/netron-browser`, Titan servisleri için **framework bağımsız tarayıcı RPC istemcisidir**. Çift taşıma katmanı (HTTP + WebSocket), tip güvenli servis proxy'leri, bir middleware hattı (kimlik doğrulama / günlükleme / zamanlama / hata dönüştürme / CSRF), önbellekleme / yeniden deneme / devre kesici için isteğe bağlı akıcı bir HTTP arayüzü, sekmeler arası senkronizasyona sahip bir `AuthenticationClient` ve birden fazla Netron sunucusuyla iletişim kurduğunuzda kullanabileceğiniz çoklu backend havuzu sunar.
 
-> **Herhangi bir ön yüzle çalışır.** Vanilla JS, Vue, Svelte, Solid,
-> Angular, Lit, React, Web Workers, Electron renderer süreçleri — bir ES
-> modülünü `import` edebildiğiniz her yerde. React'a bağlı değildir.
-> React'a özgü hook'lar / sağlayıcılar / önbellek entegrasyonu için bu paketin
-> üzerinde **isteğe bağlı** bir katman olan [netron-react](./react.md)
-> belgesine bakın.
+> **Herhangi bir frontend ile çalışır.** Vanilla JS, Vue, Svelte, Solid,
+> Angular, Lit, React, Web Workers, Electron renderer'ları —
+> ES modülü `import` edebildiğiniz her yerde kullanılabilir. React'a bağlı değildir.
+> React'a özel hook'lar / sağlayıcılar / önbellek entegrasyonu için bu paketin
+> üzerine kurulu **isteğe bağlı** bir katman olan [netron-react](./react.md)
+> sayfasına bakın.
 >
-> **Sunucu tarafı**, Titan içinde `@omnitron-dev/titan/netron` adresinde yer
-> alır (dört aktarım katmanının tümüyle). Bu istemciyi o sunucuyla eşleştirin.
+> **Sunucu tarafı**, Titan içinde `@omnitron-dev/titan/netron` altında yer alır
+> (dört taşıma katmanının tamamıyla birlikte). Bu istemciyi söz konusu sunucuyla
+> eşleştirin.
 
-`packages/netron-browser/src/` kaynak koduna göre doğrulanmıştır.
+`packages/netron-browser/src/` ile doğrulanmıştır.
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -66,9 +61,9 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> Önbellekleme, daha gelişmiş yeniden deneme ve devre kesme çağrı hattında
-> **yer almaz** — bunlar `peer.queryFluentInterface(...)` üzerinden ulaşılan
-> isteğe bağlı [akıcı HTTP
+> Önbellekleme, daha gelişmiş yeniden deneme ve devre kesici mekanizmaları çağrı
+> hattında **yer almaz** — bunlar `peer.queryFluentInterface(...)` üzerinden
+> erişilen isteğe bağlı [akıcı HTTP
 > arayüzünde](#fluent-http-interface--caching-retry-circuit-breaking) bulunur.
 
 ## Hızlı başlangıç {#quick-start}
@@ -127,11 +122,11 @@ interface NetronClientOptions {
 }
 ```
 
-## Aktarım katmanları {#transports}
+## Taşıma katmanları {#transports}
 
 `createClient` varsayılan olarak HTTP'yi seçer. İkili (binary) bir Netron
-dinleyicisi için `'websocket'` seçin. Her iki durumda da mutlak bir temel URL
-sağlayın.
+dinleyicisi için `'websocket'` seçeneğini tercih edin. Her iki durumda da mutlak
+bir temel URL sağlayın.
 
 ```typescript
 const client = createClient({
@@ -144,17 +139,17 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-Doğrudan HTTP istemcisi, bir ağ hatasını yalnızca istemci yeniden denemeleri
-etkinleştirdiğinde ve ilgili çağrı `idempotent: true` bildirdiğinde yeniden
-dener. İptal ve zaman sınırının (deadline) dolması çağrıyı sonlandırır. Sunucu
-HTTP `429` veya `503` ile yanıt verdiğinde `HttpClient`, sayısal veya
-RFC-UTC-tarih biçimli `Retry-After` başlıklarını ayrıştırır ve fırlatılan
-`RefusalError` hatasına `retryAfterMs?: number` alanını ekler. Hem `HttpClient`
-hem de `WebSocketClient`, `PRE_REQUEST` öncesinde geçerli `AuthenticationClient`
-oturum revizyonunu yakalar ve iletimden önce oturum değişirse
-`DOMException('Session changed', 'AbortError')` ile işlemi iptal eder. Bir
-WebSocket yeniden bağlantısı yeni bir bağlantı açar; kapanan soket üzerinde
-hâlâ beklemekte olan çağrılar reddedilir.
+Doğrudan HTTP istemcisi bir ağ hatasını yalnızca istemcide yeniden denemeler
+etkinleştirilmişse ve ilgili çağrı `idempotent: true` bildiriyorsa yeniden dener.
+İptal ve son tarih (deadline) süresinin dolması çağrıyı sonlandırır. Sunucu HTTP
+`429` veya `503` ile yanıt verdiğinde `HttpClient`, sayısal veya RFC-UTC-date
+biçimli `Retry-After` başlıklarını ayrıştırır ve fırlatılan `RefusalError`
+nesnesine `retryAfterMs?: number` alanını ekler. Hem `HttpClient` hem de
+`WebSocketClient`, `PRE_REQUEST` öncesinde geçerli `AuthenticationClient` oturum
+revizyonunu yakalar ve oturum iletimden önce değişirse
+`DOMException('Session changed', 'AbortError')` ile işlemi iptal eder. WebSocket
+yeniden bağlanması yeni bir bağlantı açar; kapanan soket üzerinde hâlâ bekleyen
+çağrılar reddedilir.
 
 ```typescript
 const state = client.getState();
@@ -162,8 +157,8 @@ const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetric
 ```
 
 İletim biçimi (wire format), el sıkışma, yeniden bağlanma olayları ve yeniden
-deneme politikaları için [Aktarım Katmanları](./transports.md) belgesine bakın.
-Çağrı başına önbellekleme ve tekilleştirme (deduplication) için [akıcı HTTP
+deneme politikaları için [Taşıma Katmanları](./transports.md) sayfasına bakın.
+Okuma başına önbellekleme ve tekilleştirme için [akıcı HTTP
 arayüzüne](#fluent-http-interface--caching-retry-circuit-breaking) göz atın.
 
 ## Servis proxy'leri — tipli RPC {#service-proxies--typed-rpc}
@@ -186,14 +181,15 @@ for await (const evt of users.subscribe({ tier: 'pro' })) {
 }
 ```
 
-Proxy, her türlü özellik erişimini adlandırılmış servise yönelik bir RPC
-çağrısına çözümleyen bir `Proxy` nesnesidir. Kod üretimi gerekmez — paylaşılan
+Proxy, herhangi bir özellik erişimini adlandırılmış servise yönelik bir RPC
+çağrısına dönüştüren bir `Proxy` nesnesidir. Kod üretimi gerekmez — paylaşılan
 `.d.ts` dosyanız yeterlidir.
 
-Sunucu ve istemci arasında metinsel servis adlarını ve generic türleri
-tekrarlamaktan kaçınmak için, `@omnitron-dev/netron-protocol` paketinden
-paylaşılan bir `ServiceDescriptor.of<T>(name, version?)` örneğini doğrudan
-`client.service(desc)` veya `client.invoke(desc, method, args)` içine geçirin:
+Sunucu ve istemci arasında string servis adlarını ve generic tipleri
+tekrarlamaktan kaçınmak için, `@omnitron-dev/netron-protocol` paketinden alınan
+paylaşılan `ServiceDescriptor.of<T>(name, version?)` tanımlayıcısını doğrudan
+`client.service(desc)` veya `client.invoke(desc, method, args)` çağrılarına
+geçirebilirsiniz:
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -224,7 +220,7 @@ oluşturmak için kullanışlıdır.
 
 ## Middleware hattı {#middleware-pipeline}
 
-Middleware her çağrının etrafında çalışır. Üç aşama vardır:
+Middleware her çağrının etrafında çalışır. Üç aşaması vardır:
 
 ```mermaid
 flowchart LR
@@ -236,8 +232,8 @@ flowchart LR
   Err --> Out
 ```
 
-Her middleware bir `priority` değerine sahiptir — kendi aşaması içinde daha
-düşük olan değer önce çalışır.
+Her middleware'in bir `priority` değeri vardır — kendi aşaması içinde düşük
+değerli olan daha önce çalışır.
 
 ### Yerleşik middleware'ler {#built-in-middleware}
 
@@ -245,19 +241,18 @@ Tüm yerleşik middleware'ler **fabrika fonksiyonlarıdır** (`create*`):
 
 | Middleware | Aşama | Amaç |
 | ---------- | ----- | ---- |
-| `createAuthMiddleware` | pre | Bir belirteç sağlayıcıdan `Authorization: Bearer ...` başlığını ekler |
+| `createAuthMiddleware` | pre | Bir belirteç sağlayıcıdan `Authorization: Bearer ...` başlığı ekler |
 | `createLoggingMiddleware` | pre + post + error | Yapılandırılmış istek/yanıt günlüklemesi |
 | `createTimingMiddleware` | pre + post | Çağrı başına süre metrikleri |
-| `createErrorTransformMiddleware` | error | Aktarım hatalarını tutarlı bir biçime normalleştirir |
+| `createErrorTransformMiddleware` | error | Taşıma hatalarını tutarlı bir biçime normalleştirir |
 | `createCsrfMiddleware` | pre | CSRF çift gönderim (double-submit) başlığını ekler (çerez modu) |
 
 > Yeniden deneme, önbellek veya devre kesici middleware'i **yoktur**.
-> Yeniden deneme bir `HttpClient` seçeneğidir; önbellekleme ve devre kesme
-> [akıcı HTTP
-> arayüzünde](#fluent-http-interface--caching-retry-circuit-breaking) bulunur.
-> Bkz. [Middleware → Middleware olmayanlar](./middleware.md#not-middleware).
+> Yeniden deneme bir `HttpClient` seçeneğidir; önbellekleme ve devre kesici ise
+> [akıcı HTTP arayüzünde](#fluent-http-interface--caching-retry-circuit-breaking)
+> yer alır. Bkz. [Middleware → Middleware olmayanlar](./middleware.md#not-middleware).
 
-> `createClient(...)`, `.use()` metodunu dışa açmayan `NetronClient` döndürür.
+> `createClient(...)` işlevi `.use()` yöntemini sunmayan `NetronClient` döndürür.
 > Middleware'i doğrudan `HttpClient` veya `WebSocketClient` üzerine kaydedin.
 
 ```typescript
@@ -274,7 +269,7 @@ http.use(createLoggingMiddleware({ logRequestPayload: false }));
 
 ### Özel middleware {#custom-middleware}
 
-Bir middleware düz bir `(ctx, next) => Promise<void>` fonksiyonudur;
+Bir middleware basit bir `(ctx, next) => Promise<void>` fonksiyonudur;
 `http.use(fn, config?, stage?)` (veya `ws.use(...)`) ile kaydedilir:
 
 ```typescript
@@ -298,16 +293,16 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
-Tam bağlam (context) yapısı, aşamalar ve kayıt kuralları için
-[Middleware](./middleware.md) belgesine bakın.
+Bağlam (context) yapısı, aşamalar ve kayıt kurallarının tamamı için
+[Middleware](./middleware.md) sayfasına bakın.
 
 ## Akıcı HTTP arayüzü — önbellekleme, yeniden deneme, devre kesici {#fluent-http-interface--caching-retry-circuit-breaking}
 
-HTTP aktarım çağrıları için, middleware hattına dokunmadan çağrı başına
+HTTP taşıma çağrıları için, middleware hattına dokunmadan çağrı başına
 önbellekleme, yeniden deneme, tekilleştirme, zaman aşımı ve daha fazlasını
-ekleyen **akıcı arayüzü** (fluent interface) kullanabilirsiniz. Buna HTTP eşinin
-(peer) `queryFluentInterface<T>(...)` metodu üzerinden ulaşılır (yalnızca HTTP
-aktarımı; WebSocket üzerinden kullanılamaz):
+ekleyen **akıcı arayüzü (fluent interface)** tercih edebilirsiniz. Buna HTTP
+eşinin (peer) `queryFluentInterface<T>(...)` yöntemiyle erişilir (yalnızca HTTP
+taşımacılığı içindir; WebSocket üzerinden kullanılamaz):
 
 ```typescript
 import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
@@ -323,21 +318,20 @@ const user = await users
   .api.findById('u_42');
 ```
 
-Zincirlenebilir her metot (`.cache()`, `.retry()`, `.timeout()`,
-`.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …) yapılandırılabilir
-bir proxy döndürür; çalıştırmak için metoda `.api` üzerinden erişin (veya
-doğrudan proxy üzerinde çağırın). Yapılandırma yalnızca o çağrı için geçerlidir.
+Zincirlenebilir her yöntem (`.cache()`, `.retry()`, `.timeout()`, `.priority()`,
+`.dedupe()`, `.transform()`, `.fallback()`, …) yapılandırılabilir bir proxy
+döndürür; çalıştırmak için yönteme `.api` üzerinden erişin (veya doğrudan proxy
+üzerinde çağırın). Yapılandırma yalnızca o çağrı için geçerlidir.
 
-> Akıcı arayüz yapı taşları (`FluentInterface`, `HttpCacheManager`,
-> `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`,
-> `CacheOptions`, `RetryOptions`) paket kökünden yeniden dışa aktarılır ve
-> `@omnitron-dev/netron-http-core` ile paylaşılır.
+> Akıcı yapı taşları (`FluentInterface`, `HttpCacheManager`, `RetryManager`,
+> `QueryBuilder`, `CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`)
+> paketin kökünden yeniden dışa aktarılır ve `@omnitron-dev/netron-http-core`
+> ile paylaşılır.
 
 ### Önbellekleme {#caching}
 
-Önbellekleme bir middleware tarafından değil, akıcı arayüzün
-`HttpCacheManager` bileşeni tarafından sağlanır. Çağrı başına `.cache(...)` ile
-yapılandırılır:
+Önbellekleme bir middleware tarafından değil, akıcı arayüzün `HttpCacheManager`
+bileşeni tarafından sağlanır. Çağrı başına `.cache(...)` ile yapılandırın:
 
 ```typescript
 // CacheOptions:
@@ -355,10 +349,10 @@ users.invalidate('user:u_42*');
 users.clearCache();
 ```
 
-Oluşturduğu her akıcı arayüzün aynı önbelleği ve istatistikleri kullanması —
-ve **etikete** (tag) göre geçersiz kılabilmeniz (`invalidate()` metodunun dizi
-biçimi anahtarları değil etiketleri eşleştirir) — için eşe paylaşılan bir
-`HttpCacheManager` eklenebilir:
+Oluşturduğu her akıcı arayüzün aynı önbellek ve istatistikleri kullanması ve
+**etikete (tag)** göre geçersiz kılma yapabilmeniz için eşe (peer) paylaşılan
+bir `HttpCacheManager` bağlanabilir (`invalidate()` yönteminin dizi biçimi
+anahtarları değil, etiketleri eşleştirir):
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -371,25 +365,26 @@ cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
 > **Not:** `createClient`'ın `http.caching` / `http.cacheTTL` seçenekleri şu
-> anda etkisizdir — temel `HttpClient` önbellekleme yapmaz. Yanıt önbelleklemesi
+> anda etkisizdir — temel `HttpClient` önbellekleme yapmaz. Yanıt önbellekleme
 > için akıcı arayüzü (veya netron-react'ın sorgu önbelleğini — bkz.
 > [Önbellekleme](./caching.md)) kullanın.
 
-`LRUCache` (`@omnitron-dev/netron-browser/utils` içinden), genel amaçlı
-sınırlı bir önbellek aracıdır — bir istek önbelleği middleware'i değildir.
+`LRUCache` (`@omnitron-dev/netron-browser/utils` içinde), genel amaçlı sınırlı
+bir önbellek yardımcı aracıdır — bir istek önbellekleme middleware'i değildir.
 
 ### Yeniden deneme ve devre kesici {#retry--circuit-breaking}
 
-Akıcı `.retry(...)` metodu bir `RetryOptions` alır (varsayılan `shouldRetry`,
+Akıcı `.retry(...)` yöntemi bir `RetryOptions` alır (varsayılan `shouldRetry`,
 `408`, `5xx`, sıfırlamalar ve zaman aşımlarının yanı sıra HTTP `429` için de
 `idempotent: true` gerektirir; yalnızca `ECONNREFUSED`/`ENOTFOUND` gibi bağlantı
 öncesi hatalar `idempotent: true` olmadan yeniden denenir ve
 `TitanError.responseStatus`, çözümlenen kodlara göre önceliklidir).
-`RetryManager`, sunucunun `retryAfterMs` / `details.retryAfter` pencerelerine
-uyar (gereken bekleme süresi `maxDelay` veya `2_147_483_647` ms değerini aşarsa
-hemen başarısız olur), devre kesme için tek bir yarı-açık (half-open) yoklama
-ile kayan zaman damgası penceresi kullanır ve dinleyici hatalarının kesinleşmiş
-bir çağrıyı asla yeniden oynatmaması için gözlemci istisnalarını yalıtır:
+`RetryManager`, sunucu kaynaklı `retryAfterMs` / `details.retryAfter`
+pencerelerine uyar (gereken bekleme süresi `maxDelay` veya `2_147_483_647` ms'yi
+aşarsa hemen başarısız olur), devre kesici için tek bir yarı açık (half-open)
+yoklama ile kayan zaman damgası penceresi kullanır ve dinleyici hatalarının
+tamamlanmış bir çağrıyı asla yeniden oynatmaması için gözlemci istisnalarını
+yalıtır:
 
 ```typescript
 // RetryOptions:
@@ -408,7 +403,7 @@ const user = await users
 ```
 
 Devre kesici, bir `RetryManager` üzerinde `CircuitBreakerOptions` aracılığıyla
-yapılandırılır ve eşe eklenir:
+yapılandırılır ve eşe (peer) bağlanır:
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -426,17 +421,18 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-Kesici açıkken çağrılar, soğuma süresi (cooldown) dolana kadar bir `TitanError`
-(`code: ErrorCode.SERVICE_UNAVAILABLE`, mesaj `"Circuit breaker is open"`) ile
-hızlıca başarısız olur; soğuma süresi sonrasında bir yoklama çalışır ve başarı
-durumunda kesici kapanır. Ayrı bir `CircuitOpenError` sınıfı yoktur —
-`e.code === ErrorCode.SERVICE_UNAVAILABLE` koşulunu kontrol edin.
+Devre kesici açıkken, soğuma süresi (cooldown) dolana kadar çağrılar
+`TitanError` (`code: ErrorCode.SERVICE_UNAVAILABLE`, mesaj
+`"Circuit breaker is open"`) ile hızlıca başarısız olur; soğuma süresinin
+ardından bir yoklama çalışır ve başarı durumunda devre kesici kapanır. Ayrı bir
+`CircuitOpenError` sınıfı yoktur — `e.code === ErrorCode.SERVICE_UNAVAILABLE`
+koşulunu kontrol edin.
 
 ## Kimlik doğrulama {#authentication}
 
 Gerçek sınıf **`AuthenticationClient`**'tır (`@omnitron-dev/netron-browser`
-içinden) — `AuthManager` diye bir sınıf yoktur. Bir tane oluşturun, aktarım
-istemcisine ekleyin ve ardından `setAuth()` / `clearAuth()` / `logout()` ile
+içinden) — `AuthManager` diye bir sınıf yoktur. Bir örnek oluşturun, taşıma
+istemcisine bağlayın, ardından `setAuth()` / `clearAuth()` / `logout()` ile
 yönetin:
 
 ```typescript
@@ -463,32 +459,31 @@ auth.clearAuth();      // local-only clear (no server call)
 
 `AuthenticationClient` özellikleri:
 
-- **Belirteç depolama** — `LocalTokenStorage` / `SessionTokenStorage`
-  / `MemoryTokenStorage` (varsayılan) / `NoopTokenStorage` (çerez modu).
+- **Belirteç depolama** — `LocalTokenStorage` / `SessionTokenStorage` /
+  `MemoryTokenStorage` (varsayılan) / `NoopTokenStorage` (çerez modu).
 - **Otomatik yenileme ve oturum yalıtımı** — `refreshConfig` aracılığıyla süre
-  dolmadan önce yenileme zamanlar; `refreshToken()`, yenileme belirteci başına
+  dolmadan önce yenileme zamanlar; `refreshToken()` her yenileme belirteci için
   çağrıları birleştirir ve oturum değiştiğinde (`getSessionRevision()`) hükmünü
-  yitirmiş yenilemeleri iptal eder.
-- **Kapsam izleme** — `watchAuthScope(auth, onChange)`, rutin aynı kapsamlı
-  yenilemeleri yok sayarken etkin kimlik veya yetkiler değiştiğinde önbellek
-  sahiplerini bilgilendirir.
+  yitiren yenilemeleri iptal eder.
+- **Kapsam izleme** — `watchAuthScope(auth, onChange)` etkin kimlik veya yetkiler
+  değiştiğinde önbellek sahiplerini bilgilendirir, aynı kapsamdaki rutin
+  yenilemeleri ise yoksayar.
 - **Sekmeler arası senkronizasyon** — bir sekmede oturum açma / kapatma işlemi
-  (`storage` olayı üzerinden) açık tüm sekmelere yayılır.
+  açık tüm sekmelere yayılır (`storage` olayı aracılığıyla).
 - **Hareketsizlik zaman aşımı** — N ms boyunca etkinlik olmadığında otomatik
-  `clearAuth()` (`inactivityConfig`).
-- **Olaylar** — `auth.on('authenticated' | 'token-refreshed' |
-  'unauthenticated' | 'error' | 'inactivity', cb)`.
+  `clearAuth()` uygular (`inactivityConfig`).
+- **Olaylar** — `auth.on('authenticated' | 'token-refreshed' | 'unauthenticated' | 'error' | 'inactivity', cb)`.
 
-Geçerli belirteci `auth.getToken()` ile (senkron, `string | undefined`) okuyun ve
-durumu `auth.isAuthenticated()` ile kontrol edin. Tam başvuru kılavuzu için —
-depolama arka uçları, belirteç aktarımları, çerez modu — [Kimlik
-Doğrulama](./auth.md) belgesine bakın.
+Geçerli belirteci `auth.getToken()` ile (senkron, `string | undefined`) okuyun
+ve durumu `auth.isAuthenticated()` ile kontrol edin. Tam referans için —
+depolama arka uçları, belirteç taşıyıcıları, çerez modu — [Kimlik
+Doğrulama](./auth.md) sayfasına bakın.
 
-## Çoklu arka uç istemcisi {#multi-backend-client}
+## Çoklu backend istemcisi {#multi-backend-client}
 
-Uygulama birden fazla Netron sunucusuyla konuşuyorsa — örneğin biri kimlik,
-biri medya, biri analitik için — her birini bir `BackendClient` içine sarın ve
-havuzda toplayın:
+Uygulama birden fazla Netron sunucusuyla iletişim kurduğunda — örneğin biri
+kimlik, biri medya, biri analitik için — her birini bir `BackendClient` içine
+sarın ve havuzda toplayın:
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -517,29 +512,29 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-Metinsel bir desen glob olarak değil ön ek (prefix) olarak eşleşir; daha
-fazlasını bir `RegExp` kapsar. Hiçbir kurala uymayan bir çağrı hata fırlatmak
-yerine `defaultBackend`'e gider. `MultiBackendClient` ve `BackendPool` ayrıca
-`getQueryScopeRevision()` ve `onQueryScopeChange(listener)` metotlarını da dışa
-açar — bunlar yapılandırılmış `AuthenticationClient` örneklerini `watchAuthScope`
-üzerinden otomatik olarak izler ve arka uçlar güncellendiğinde veya
-kaldırıldığında revizyonu artırır.
+String bir desen glob olarak değil, önek (prefix) bazında eşleşir; daha
+kapsamlı eşleştirmeler için `RegExp` kullanılır. Hiçbir kuralla eşleşmeyen bir
+çağrı hata fırlatmak yerine `defaultBackend`'e gider. `MultiBackendClient` ve
+`BackendPool` ayrıca `getQueryScopeRevision()` ve
+`onQueryScopeChange(listener)` yöntemlerini sunar — yapılandırılmış
+`AuthenticationClient` örneklerini `watchAuthScope` aracılığıyla otomatik olarak
+izler ve backend'ler güncellendiğinde veya kaldırıldığında revizyonu artırırlar.
 
 ### Sağlık kontrolleri {#health-checks}
 
-`enableHealthChecks` (varsayılan olarak kapalı) ve `healthCheckInterval` (30 sn)
-havuzun arka uçlarını yoklamasını sağlar. Sağlıksız bir arka uçtan uzağa
-yeniden yönlendirme yapılmaz — bir yük devretme (failover) haritası veya
-`onUnhealthy` politikası yoktur; çalışmayan bir arka uca yapılan çağrı diğer
-herhangi bir çağrı gibi başarısız olur.
+`enableHealthChecks` (varsayılan olarak kapalıdır) ve `healthCheckInterval`
+(30s) havuzun kendi backend'lerini yoklamasını sağlar. Sağlıksız bir
+backend'den trafiği başka yere yönlendiren bir mekanizma yoktur — yük devretme
+(failover) haritası veya `onUnhealthy` politikası bulunmaz; kapalı olan bir
+backend'e yapılan çağrı diğer tüm çağrılar gibi başarısız olur.
 
-Yönlendirme, arka uç başına kimlik doğrulama ve React sağlayıcısı için →
-[Çoklu Arka Uç](./multi-backend.md).
+→ Yönlendirme, backend başına kimlik doğrulama ve React sağlayıcısı için [Çoklu
+Backend](./multi-backend.md) sayfasına bakın.
 
 ## Hatalar {#errors}
 
 Sunucu tarafındaki `TitanError` alt sınıfları istemciye aynı sınıf olarak ulaşır
-— iletim biçimi yapıcı adını ve `code` değerini korur:
+— iletim biçimi kurucu (constructor) adını ve `code` değerini korur:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -558,30 +553,30 @@ try {
 }
 ```
 
-Tam hata kodu başvurusu için → [Titan / Hata
+→ Tam kod referansı için [Titan / Hata
 kataloğu](../../titan/modules/errors-catalog.mdx) belgesine bakın.
 
 ## Alt yollar {#subpaths}
 
 | Alt yol | İçerik |
 | ------- | ------ |
-| `@omnitron-dev/netron-browser` | `AuthenticationClient` ile belirteç depolama + aktarım yardımcıları dâhil her şey |
+| `@omnitron-dev/netron-browser` | `AuthenticationClient`, belirteç depolama + taşıma yardımcıları, `ConnectionManager` (havuzlanmış WebSocket yaşam döngüsü/yeniden bağlanma yönetimi için `ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG`) ve `calculateBackoff` dahil her şey |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | Yalnızca `HttpClient` |
 | `@omnitron-dev/netron-browser/client/websocket` | Yalnızca `WebSocketClient` |
-| `@omnitron-dev/netron-browser/client/backend` | Yalnızca `BackendClient` (yalnızca yapılandırılan aktarımı ilk `connect()`/`invoke()` sırasında dinamik olarak yükler) |
-| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (gerektiğinde yalnızca ihtiyaç duyulan aktarımları yükler) |
+| `@omnitron-dev/netron-browser/client/backend` | Yalnızca `BackendClient` (yalnızca yapılandırılan taşıma katmanını ilk `connect()`/`invoke()` çağrısında dinamik olarak yükler) |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (yalnızca ihtiyaç duyulan taşıma katmanlarını isteğe bağlı yükler) |
 | `@omnitron-dev/netron-browser/middleware` | Tüm yerleşik middleware'ler |
-| `@omnitron-dev/netron-browser/packet` | İletim biçimi (wire-format) yardımcıları (doğrudan nadiren kullanılır) |
-| `@omnitron-dev/netron-browser/errors` | `TitanError` hiyerarşi yansıması |
-| `@omnitron-dev/netron-browser/utils` | URL ayrıştırma, başlık normalleştirme, `LRUCache` |
+| `@omnitron-dev/netron-browser/packet` | İletim biçimi yardımcıları (doğrudan nadiren kullanılır) |
+| `@omnitron-dev/netron-browser/errors` | `TitanError` hiyerarşisi yansıması |
+| `@omnitron-dev/netron-browser/utils` | URL ayrıştırma, başlık normalleştirme, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
 | `@omnitron-dev/netron-browser/types` | Tüm genel tipler |
 
-`/core`, `/core-tasks`, `/transport` veya `/routing` alt yolu yoktur — bu
-satırlar paketin sahip olmadığı bir yerleşimi tarif ediyordu ve bunlardan
+`/core`, `/core-tasks`, `/transport` veya `/routing` şeklinde bir alt yol yoktur
+— bu satırlar paketin sahip olmadığı bir yerleşimi tarif ediyordu ve bunlardan
 herhangi birini izleyen bir içe aktarma çözümlenemez. Bunların adlandırdığı
-bileşenler kök dizinde veya `/client` altındadır. `AuthenticationClient` da
-benzer şekilde `/auth` alt yolunda değil, kök dizindedir.
+öğeler kök dizinde veya `/client` altındadır. `AuthenticationClient` da aynı
+şekilde `/auth` alt yolunda değil, kök dizindedir.
 
 ## Performans özellikleri {#performance-characteristics}
 
@@ -589,63 +584,68 @@ benzer şekilde `/auth` alt yolunda değil, kök dizindedir.
 | ----- | ------- |
 | LAN üzerinden HTTP RPC | 0.5–2 ms |
 | Bağlantı sonrası WebSocket RPC | 0.1–0.5 ms |
-| Soğuk başlangıçtan WS yeniden bağlantısı | 100 ms – 1 s (geri çekilme süresine bağlı) |
+| Soğuk başlangıçtan WS yeniden bağlantısı | 100 ms – 1 sn (geri çekilme süresine bağlı) |
 | Önbelleğe alınmış çağrı (LRU isabeti) | ~0.01 ms (ağ trafiği yok) |
 | Çağrı başına ara katman ek yükü | Kayıtlı ara katman başına ~0.05 ms |
 | Proxy erişimi | Özellik okuması başına ~0.01 ms |
 
-Paket boyutu: Kök içe aktarma için gzip ile sıkıştırılmış ~20–30 kB. Alt yol içe aktarmaları
-yalnızca kullandığınız aktarım katmanını dahil edebilir (yalnızca HTTP: ~12 kB).
+Paket boyutu: Kök içe aktarma için gzip ile sıkıştırılmış ~20–30 kB. Alt yol
+(subpath) içe aktarmaları yalnızca kullandığınız aktarım katmanını
+gönderebilir (yalnızca HTTP: ~12 kB).
 
 ## Örnekler {#examples}
 
-Paket, `packages/netron-browser/examples/` dizininde aşağıdaki konuları kapsayan
-çalıştırılabilir örnekler içerir:
+Paket, `packages/netron-browser/examples/` dizininde şu konuları kapsayan
+çalıştırılabilir örneklerle birlikte gelir:
 
 - Temel HTTP kullanımı
 - WebSocket abonelikleri
 - Kimlik doğrulama akışı
-- Çoklu arka uç yönlendirmesi
-- Özel ara katman
+- Çoklu arka uç (backend) yönlendirmesi
+- Özel ara katman (middleware)
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Ham `invoke` yerine servis proxy'lerini kullanın.** Türler uçtan uca aktarılır;
-  yeniden düzenlemeler güvenli kalır.
-- **Arka uç başına tek istemci kullanın.** Her render işleminde yeniden oluşturmayın —
+- **Ham `invoke` yerine servis proxy'lerini kullanın.** Türler kesintisiz
+  aktarılır; yeniden düzenlemeler (refactor) güvenli kalır.
+- **Arka uç başına tek istemci.** Her render işleminde yeniden oluşturmayın;
   istemciyi uzun ömürlü bir tekil nesne (singleton) olarak ele alın.
-- **`AuthenticationClient` bileşenini bir kez bağlayın.** Sekmeler arası senkronizasyon,
-  durumu `storage` olayı üzerinden paylaşmak için tek bir örnek gerektirir.
-- **Yazma işlemlerini değil, eşgüçlü (idempotent) okuma işlemlerini önbelleğe alın.** Değişiklik işlemleri
-  önbelleğe alınmamalı, etiket bazlı geçersiz kılma (invalidation) yapmalıdır.
-- **Yeniden denemeden önce devre kesici kullanın.** `circuitBreaker` ile yapılandırılmış
-  bir `RetryManager`, her denemeden önce devre kesiciyi kontrol eder;
-  böylece açılmış bir devre kesici, yeniden deneme döngüsünün yanıt vermeyen
-  bir arka uca sürekli istek göndermesini engeller.
-- **`timeout` değerini açıkça ayarlayın.** Tarayıcı fetch varsayılanlarında
-  fiilen zaman aşımı yoktur; temiz bir istemci kullanıcı deneyimi için
-  hatayı `TimeoutError` olarak yüzeye çıkarın.
-- **Yeniden bağlanmayı sınırlandırın.** `maxReconnectAttempts`, kalıcı bir kesintiden
-  sonra sekmelerin sonsuza dek bağlanmaya çalışmasını engeller.
+- **`AuthenticationClient` örneğini bir kez bağlayın.** Sekmeler arası
+  eşitleme, `storage` olayı üzerinden durum paylaşımı için tek bir örnek
+  gerektirir.
+- **Yazma işlemlerini değil, eşgüçlü (idempotent) okuma işlemlerini önbelleğe
+  alın.** Değişiklik işlemleri önbelleğe almak yerine etikete göre geçersiz
+  kılma (invalidate) yapmalıdır.
+- **Yeniden denemeden önce devre kesici (circuit breaker).** `circuitBreaker`
+  ile yapılandırılmış bir `RetryManager`, her denemeden önce devre kesiciyi
+  kontrol eder; böylece tetiklenmiş bir devre kesici, yeniden deneme
+  döngüsünün yanıt vermeyen bir arka uca yüklenmesini önler.
+- **`timeout` değerini açıkça ayarlayın.** Tarayıcıların varsayılan fetch
+  davranışı fiilen zaman aşımı içermez; temiz bir istemci kullanıcı deneyimi
+  için bunu `TimeoutError` olarak yüzeye çıkarın.
+- **Yeniden bağlantıyı sınırlandırın.** `maxReconnectAttempts`, kalıcı bir
+  kesintiden sonra sekmelerin sonsuza dek bağlanmaya çalışmasını engeller.
 
 ## Kaçınılması gereken yaklaşımlar {#anti-patterns}
 
-- **Belirteçleri hem çerezlerde hem de localStorage'da saklamak.** Birini seçin. Çapraz
-  site bağlamları HttpOnly çerezlerle daha iyi çalışır; aynı site
-  uygulamaları ise localStorage + `AuthenticationClient` ile daha iyi çalışır.
-- **Her çağrıda yeni istemci oluşturmak.** Önbelleklemeyi etkisizleştirir, WS yeniden
-  bağlanma sürecini aksatır ve ağ kaynaklarını boşa harcar.
-- **`Error` sınıfını genel olarak yakalamak.** Türü belirlenmiş `code` bilgisini kaybedersiniz;
-  her zaman `instanceof TitanError` kontrolü yapın.
-- **`HttpClient` `retry` seçeneğini zincirleme `.retry(...)` ile üst üste kullanmak.**
-  Çift katmanlı yeniden deneme hata yükünü büyütür; yalnızca bir katmanı
+- **Belirteçleri (token) hem çerezlerde hem de localStorage'da saklamak.**
+  Birini seçin. Siteler arası (cross-site) bağlamlar HttpOnly çerezlerle,
+  aynı site (same-site) uygulamaları ise localStorage + `AuthenticationClient`
+  ile daha iyi çalışır.
+- **Her çağrıda yeni istemci oluşturmak.** Önbelleklemeyi işlevsiz kılar,
+  WS yeniden bağlantı sürecini sekteye uğratır ve bağlantı kaynaklarını
+  gereksiz tüketir.
+- **`Error` türünü genel olarak yakalamak.** Türü tanımlı `code` alanını
+  kaybedersiniz; her zaman `instanceof TitanError` kontrolü yapın.
+- **`HttpClient` `retry` seçeneğini akıcı `.retry(...)` ile üst üste
+  bindirmek.** Çift yeniden deneme hata yükünü katlar; yalnızca bir katmanı
   seçin.
-- **`maxReconnectAttempts: Infinity`.** Gerçekten çökmüş bir sunucu,
-  her sekmeden sonsuza dek açık kalmaya çalışan istekler alır.
+- **`maxReconnectAttempts: Infinity`.** Gerçekten yanıt vermeyen bir sunucu,
+  her sekmeden sonsuza dek açık bağlantı girişimlerine maruz kalır.
 
 ## Ayrıca bakınız {#see-also}
 
-- [netron-react](./react.md) — bu istemci üzerine kurulu React kancaları
-- [Titan / Netron](../../titan/netron.md) — sunucu tarafı
-- [Titan / Hata kataloğu](../../titan/modules/errors-catalog.mdx) — tiplendirilmiş hatalar
-- [Prism](../prism/index.md) — bu istemciyle eşleşen kullanıcı arayüzü bileşenleri
+- [netron-react](./react.md) — Bu istemci üzerine inşa edilmiş React kancaları (hooks)
+- [Titan / Netron](../../titan/netron.md) — Sunucu tarafı
+- [Titan / Hata kataloğu](../../titan/modules/errors-catalog.mdx) — Türü tanımlı hatalar
+- [Prism](../prism/index.md) — Bu istemciyle eşleşen kullanıcı arayüzü bileşenleri

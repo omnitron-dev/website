@@ -53,6 +53,7 @@ omnitron studio connect [project] \
   (`code`), `reviewer` (`reasoning`/`code`), or `operator` (`general`/`reasoning`).
   These determine the expected deliverable (`analysis`, `patch`, `review`,
   `runbook`) and never replace Omnitron RBAC. The shared browser-safe helpers
+  exported from `@omnitron-dev/omnitron/dto/services`
   (`assertStudioAssignment`, `selectStudioModel`, `studioRoleRequirements`,
   `studioCatalogFromListing`, `createStudioProviderInput`, `studioUsageReport`)
   require an explicit `maxPrice` or `maxCostTier` ceiling for automatic

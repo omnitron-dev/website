@@ -84,12 +84,15 @@ Pins are stored in the daemon's SQLite state store. Opening a terminal requires 
 
 ```bash
 omnitron node ssh-key edge-1
+omnitron node ssh-key edge-1 --expect SHA256:<trusted-fingerprint>
 omnitron node ssh-key edge-1 --trust SHA256:<independently-verified-fingerprint>
 omnitron node ssh edge-1
 omnitron terminal list
 omnitron terminal close <session-id>
 ```
 
+Use `--expect <fingerprint>` in non-interactive checks to require the full
+registered node ID plus matching observed and trusted SHA256 fingerprints.
 The node selector accepts a registered name or ID. `Ctrl+]` closes the CLI terminal and restores local terminal settings. **Copy CLI command** in Console produces the same node command.
 
 Terminal listing and closing are limited to the caller's owner identity. Local CLI sessions belong to the OS-authorized local daemon identity; browser sessions belong to the human account and its specific authenticated session. Another browser sign-in, even for the same account, cannot read or control an existing terminal.

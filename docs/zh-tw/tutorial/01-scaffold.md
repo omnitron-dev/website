@@ -2,20 +2,20 @@
 sidebar_position: 2
 id: "zh-tw/tutorial/scaffold"
 slug: "/zh-tw/docs/tutorial/scaffold"
-title: "1. 建立專案骨架"
-description: "空資料夾 → 可運作的 Monorepo → 「hello world」Titan 應用程式。"
+title: "1. 建立專案架構"
+description: "從空資料夾 → 可運作的 monorepo →「hello world」Titan 應用程式。"
 locale: "zh-tw"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
-# 步驟 1 — 建立專案骨架 {#step-1-scaffold}
+# 步驟 1 — 建立專案架構 {#step-1-scaffold}
 
-開始前請先[檢查套件存取權限](../getting-started/package-registry.md#access)。並在下方建立的工作區檔案中加入[套件登錄庫對應設定](../getting-started/package-registry.md#pnpm)。
+開始前請先[檢查套件存取權限](../getting-started/package-registry.md#access)。並在下方建立的工作區檔案中包含 [registry 對應設定](../getting-started/package-registry.md#pnpm)。
 
-完成本步驟後：一個空資料夾將成為包含一個會說 hello 的 Titan 應用程式的 pnpm 工作區。
+完成此步驟後，您將把一個空資料夾轉換為包含一個能發出問候訊息的 Titan 應用程式的 pnpm 工作區。
 
-## 建立 Monorepo {#create-the-monorepo}
+## 建立 monorepo {#create-the-monorepo}
 
 ```bash
 mkdir my-platform && cd my-platform
@@ -47,6 +47,8 @@ pnpm init
   "engines": { "node": ">=22.18.0" }
 }
 ```
+
+（`>=22.18.0` 滿足 Titan `>=22`、`netron-react` / `@omnitron-dev/testing` `>=22.12.0` 以及 `@omnitron-dev/omnitron` `>=22.14.0` 的最低 Node.js 版本需求；請參閱[安裝先決條件](../getting-started/installation.md#prerequisites)。）
 
 建立 `pnpm-workspace.yaml`：
 
@@ -82,7 +84,7 @@ registries:
 }
 ```
 
-Titan 必須啟用裝飾器（decorator）相關旗標。
+Titan 必須啟用裝飾器相關旗標。
 
 ## 建立第一個應用程式 {#create-the-first-app}
 
@@ -177,7 +179,7 @@ pnpm dev
 api ready on http://127.0.0.1:3001
 ```
 
-開發指令會在啟動 Node 前先編譯裝飾器及其中繼資料。在第二個終端機中執行 `pnpm -F api exec tsc6 --watch` 以重新編譯修改的程式碼；當產生的 JavaScript 檔案變更時，Node 會自動重新啟動。
+開發指令會在啟動 Node 之前連同中繼資料一起編譯裝飾器。在第二個終端機中執行 `pnpm -F api exec tsc6 --watch` 即可在編輯後自動重新編譯；當輸出的 JavaScript 變更時，Node 會自動重新啟動。
 
 ## 驗證 {#verify}
 
@@ -197,31 +199,31 @@ try {
 JS
 ```
 
-輸出：
+輸出結果：
 
 ```text
 Hello, World!
 ```
 
-服務簽章已完整貫通：伺服器上的 `hello(name: string): Promise<string>` 可從任何能連線至 `:3001` 的位置呼叫。
+服務簽章已完整貫通：任何能連線到 `:3001` 的位置都能呼叫伺服器的 `hello(name: string): Promise<string>`。
 
-## 剛剛發生了什麼 {#what-just-happened}
+## 剛才發生了什麼 {#what-just-happened}
 
-啟動流程包含四項明確職責：
+啟動流程包含四個明確的職責：
 
 | 您的程式碼 | 觸發的行為 |
 | --------- | ----------------- |
 | `@Service('greetings@1.0.0')` | 將類別註冊為以 `greetings@1.0.0` 識別的 Netron RPC 服務 |
-| `@Public()` | 將此方法公開至網路傳輸層（預設允許匿名呼叫） |
-| `@Module({providers: [...]})` | 將類別註冊至 DI 容器 |
-| `Application.create` → 註冊傳輸層 → `app.start()` | 建立模組相依圖，接著啟動生命週期勾點並開啟已註冊的監聽器 |
+| `@Public()` | 將該方法公開於網路傳輸層上（預設允許匿名呼叫） |
+| `@Module({providers: [...]})` | 將類別註冊到 DI 容器中 |
+| `Application.create` → 註冊傳輸層 → `app.start()` | 建立模組圖（module graph），接著啟動生命週期掛鉤並開啟已註冊的監聽器 |
 
-此設定提供以下功能：
-- 具備明確服務識別的 RPC
-- 使用 JSON 負載的 HTTP 請求，如[記錄的呼叫內容](../getting-started/quickstart.md#inside-the-call)所示
+此設定提供了：
+- 具備明確服務身分的 RPC
+- 使用 JSON 承載資料（payload）的 HTTP 請求，如同[所記錄的呼叫過程](../getting-started/quickstart.md#inside-the-call)所示
 - ✓ DI 容器
 - ✓ 生命週期管理
-- ✓ 優雅關閉接線
+- ✓ 優雅關閉（Graceful shutdown）接線
 
 ## 提交變更 {#commit}
 
@@ -232,9 +234,9 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 
 ## 疑難排解 {#troubleshooting}
 
-| 症狀 | 解決方式 |
+| 症狀 | 解決方法 |
 | ------- | --- |
 | `Cannot use import statement outside a module` | 確認 `apps/api/package.json` 中已設定 `"type": "module"` |
-| `Decorators are not valid here` | 檢查 `tsconfig.json` 中的 `experimentalDecorators` 與 `emitDecoratorMetadata` 設定 |
-| `EADDRINUSE :::3001` | 3001 連接埠已被其他行程佔用；請在伺服器與用戶端改用空閒連接埠 |
+| `Decorators are not valid here` | 檢查 `tsconfig.json` 中的 `experimentalDecorators` 與 `emitDecoratorMetadata` |
+| `EADDRINUSE :::3001` | 連接埠 3001 已被其他處理程序佔用；請在伺服器與用戶端改用空閒的連接埠 |
 | `@Service` 出現 TypeScript 錯誤 | 重新執行 `pnpm install`；確認 `@omnitron-dev/titan` 已正確解析 |

@@ -171,7 +171,8 @@ care — it just buffers, persists, and ships.
 | `emitHealth(app, status, details?)`                        | `type: 'health'`, `data: { status, ...details }`                |
 
 For `event` / `alert` types or custom payloads, call `record({...})`
-directly:
+directly (returns `boolean` — `false` if the relay has been disposed — and
+automatically assigns a UUID `id` when omitted):
 
 ```typescript
 relay.record({
@@ -193,7 +194,7 @@ interface TelemetryTransport {
 }
 ```
 
-Implement `connect` and `disconnect` for your transport. Bind the source identity to an authenticated connection before passing a batch to `receive`. Return the committed count from the sink. An empty response, a fraction or a count outside the range of the batch is an invalid acknowledgement. A partial count leaves the entire retained snapshot eligible for replay. If a response is lost after commit, earlier records can arrive again.
+Implement `connect` and `disconnect` for your transport. Bind the source identity to an authenticated connection before passing a batch to `receive`. `receive(nodeId, entries)` enforces that `nodeId` is non-empty and every entry's `nodeId` matches it, throwing `'Telemetry source identity mismatch'` otherwise. Return the committed count from the sink. An empty response, a fraction or a count outside the range of the batch is an invalid acknowledgement. A partial count leaves the entire retained snapshot eligible for replay. If a response is lost after commit, earlier records can arrive again.
 
 Use `entry.id` scoped to the authenticated producer for idempotency. New records receive an ID at admission. Records from a WAL created by older releases can lack one. The receiver decides how to handle their duplicate risk. Where you need durable per-entry evidence or historical reconciliation across Omnitron nodes, use the fleet replication service.
 
@@ -226,7 +227,7 @@ count of entries successfully persisted (used for ack accounting).
 1. `record` places an entry in memory. A process crash before the next flush can lose it. Watch `buffer.totalDropped` for memory pressure.
 2. With a WAL, the producer appends the batch and syncs it to disk before sending. Replay and normal sends run in sequence. New arrivals cannot be cleared by a previous send.
 3. The sender reads retained entries in batches of at most `maxBatchSize`. It clears the snapshot after the sink confirms every batch in full. Use a transaction and durable IDs at the sink so replay after a lost acknowledgement is safe.
-4. Incomplete responses or transport failures leave the snapshot available for retry. Use `stats().lastError` for the reason. `start()` can replay a persisted backlog before any new events arrive. `setTransport` can trigger recovery when the relay is running.
+4. Incomplete responses or transport failures leave the snapshot available for retry on a 30-second (`30_000` ms) WAL retry timer. Use `stats().lastError` for the reason. `start()` can replay a persisted backlog before any new events arrive. `setTransport` can trigger recovery when the relay is running.
 5. WAL retention rotates by segment. Long outages can exceed capacity. Provision persistent space for the expected offline interval and alert on disk usage, `stats().wal?.evictedSegments`, `evictedBytes`, memory drops and delivery failures. Eviction counters cover the current process lifetime.
 
 With `wal: false`, pending entries exist in memory only. A failed sink call can return them to that bounded buffer. An application requiring durable replication should use a persistent WAL directory or the Omnitron outbox.
@@ -241,9 +242,17 @@ NDJSON — one telemetry entry per line:
 ```
 
 Segment files are named `000001.wal`, `000002.wal`, …, with the
-highest-numbered one being the current write target. When it
+highest-numbered one being the current write target. Directories are created
+with mode `0o700` and segments with mode `0o600`; appends use `datasync` plus
+directory sync and truncate partial tails on write failure. When a segment
 exceeds `maxSizeBytes`, a new segment opens; segments past
 `maxSegments` are deleted (oldest first).
+
+The underlying primitives are also exported directly from
+`@omnitron-dev/titan-telemetry-relay`: `TelemetryBuffer` (`push`, `drain`,
+`onDrain`, `start`, `stop`, `flush`, `dispose`, `stats`, `size` — re-prepends
+batches on flush error) and `TelemetryWal` (`append`, `flush`, `readBatches`,
+`readAll`, `entryCount`, `truncateBefore`, `clear`, `stats`, `dispose`).
 
 An invalid NDJSON record or unreadable segment is a recovery error. Inspect the journal and the sink's committed IDs before repairing it. Keep a copy of the original segments.
 
@@ -280,24 +289,27 @@ For a four-hour outage at 100 entries per second and 1,000 encoded bytes per ent
 ## Lifecycle {#lifecycle}
 
 `TelemetryRelayService` is a plain `EventEmitter` subclass — no
-DI lifecycle hooks. Wire it manually if you want DI integration:
+DI lifecycle hooks. Wire it manually into Nexus provider lifecycle (`onInit` /
+`onDestroy`) or into a `@Module`'s `onStart(app)` / `onStop(app)` (Nexus DI
+invokes `onInit` / `onDestroy` on `@Injectable()` providers, not `onStart` /
+`onStop`):
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
 
 @Injectable()
-class TelemetryRelayAdapter implements OnStart, OnStop {
+class TelemetryRelayAdapter {
   constructor(private readonly relay: TelemetryRelayService) {}
-  async onStart() { await this.relay.start(); }
-  async onStop()  { await this.relay.stop();  }
+  async onInit()    { await this.relay.start(); }
+  async onDestroy() { await this.relay.stop();  }
 }
 ```
 
 `start()` attempts to deliver a retained WAL through the configured destination; `stop()`
 flushes the buffer to WAL, disconnects the transport, and disposes
-the WAL (awaits pending writes, closes fds).
+the WAL (awaits pending writes, closes fds). A stopped relay is not
+restartable — calling `start()` after `stop()` throws `'Telemetry relay has stopped'`.
 
 ## Choosing a destination {#choosing-a-destination}
 

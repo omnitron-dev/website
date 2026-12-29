@@ -2,36 +2,35 @@
 sidebar_position: 3
 id: "pl/frontend/netron/browser"
 slug: "/pl/docs/frontend/netron/browser"
-title: "Klient przeglądarkowy netron-browser"
-description: "Zoptymalizowany pod przeglądarki klient RPC Netron — HTTP / WebSocket / obsługa wielu backendów."
+title: "Klient netron-browser"
+description: "Klient RPC Netron zoptymalizowany pod kątem przeglądarki — HTTP / WebSocket / obsługa wielu backendów."
 locale: "pl"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "dd62e7df2871113a"
+canonicalSha256: "77feb15a449c9a08"
 ---
 
-# Klient przeglądarkowy netron-browser {#netron-browser}
+# netron-browser {#netron-browser}
 
 `@omnitron-dev/netron-browser` to **niezależny od frameworka
 przeglądarkowy klient RPC** dla usług Titan. Oferuje podwójny transport
-(HTTP + WebSocket), bezpieczne typowo proxy serwisów, potok middleware
-(uwierzytelnianie / logowanie / pomiar czasu / transformacja błędów / CSRF),
-opcjonalny interfejs fluent HTTP do buforowania / ponawiania prób /
-circuit breakingu, klasę `AuthenticationClient` z synchronizacją między
-kartami oraz pulę wielu backendów do komunikacji z więcej niż jednym
-serwerem Netron.
+(HTTP + WebSocket), bezpieczne pod względem typów proxy usług, potok
+middleware (uwierzytelnianie / logowanie / pomiar czasu / transformacja błędów / CSRF),
+opcjonalny płynny interfejs HTTP do buforowania / ponawiania prób / circuit
+breakingu, `AuthenticationClient` z synchronizacją między kartami przeglądarki
+oraz pulę wielu backendów do komunikacji z więcej niż jednym serwerem Netron.
 
 > **Działa z dowolnym frontendem.** Vanilla JS, Vue, Svelte, Solid,
-> Angular, Lit, React, Web Workery, procesy renderujące Electrona —
-> wszędzie tam, gdzie możesz wykonać `import` modułu ES. Brak powiązania
-> z Reactem. Hooki, providery i integrację z pamięcią podręczną
-> specyficzne dla Reacta znajdziesz w [netron-react](./react.md) —
-> **opcjonalnej** warstwie nad tym pakietem.
+> Angular, Lit, React, Web Workers, renderery Electron — wszędzie tam,
+> gdzie można użyć `import` dla modułu ES. Nie jest powiązany z Reactem.
+> Hooki, providery oraz integrację z pamięcią podręczną dla Reacta znajdziesz
+> w [netron-react](./react.md) — **opcjonalnej** warstwie zbudowanej
+> na bazie tego pakietu.
 >
-> **Strona serwerowa** znajduje się w ramach Titan pod
+> **Strona serwerowa** znajduje się w ramach Titan w pakiecie
 > `@omnitron-dev/titan/netron` (ze wszystkimi czterema transportami).
-> Połącz tego klienta z tym serwerem.
+> Połącz tego klienta z tamtym serwerem.
 
-Zweryfikowano względem `packages/netron-browser/src/`.
+Zweryfikowano na podstawie `packages/netron-browser/src/`.
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -68,10 +67,10 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> Buforowanie, bardziej zaawansowane ponawianie prób i circuit breaking
-> **nie** znajdują się w potoku wywołań — działają w opcjonalnym
-> [interfejsie fluent HTTP](#fluent-http-interface--caching-retry-circuit-breaking),
-> dostępnym przez `peer.queryFluentInterface(...)`.
+> Buforowanie, bardziej zaawansowane ponawianie prób oraz circuit breaking **nie**
+> znajdują się w potoku wywołań — są one częścią opcjonalnego [płynnego
+> interfejsu HTTP](#fluent-http-interface--caching-retry-circuit-breaking),
+> dostępnego przez `peer.queryFluentInterface(...)`.
 
 ## Szybki start {#quick-start}
 
@@ -131,9 +130,8 @@ interface NetronClientOptions {
 
 ## Transporty {#transports}
 
-`createClient` domyślnie wybiera transport HTTP. Wybierz `'websocket'`
-dla binarnego listenera Netron. W obu przypadkach podaj bezwzględny
-bazowy URL.
+`createClient` domyślnie wybiera transport HTTP. Wybierz `'websocket'` dla
+binarnego nasłuchu Netron. W obu przypadkach podaj bezwzględny adres bazowy URL.
 
 ```typescript
 const client = createClient({
@@ -146,30 +144,29 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-Bezpośredni klient HTTP ponawia próbę po błędzie sieciowym tylko wtedy,
-gdy klient ma włączone ponawianie prób, a dane wywołanie deklaruje
-`idempotent: true`. Anulowanie i upływ terminu (deadline) kończą
-wywołanie. Gdy serwer odpowie kodem HTTP `429` lub `503`, `HttpClient`
-parsuje nagłówki `Retry-After` w formacie liczbowym lub daty RFC-UTC
-i dołącza `retryAfterMs?: number` do rzucanego błędu `RefusalError`.
-Zarówno `HttpClient`, jak i `WebSocketClient` zapisują bieżącą rewizję
-sesji `AuthenticationClient` przed etapem `PRE_REQUEST` i przerywają
-wykonanie wyjątkiem `DOMException('Session changed', 'AbortError')`,
-jeśli sesja ulegnie zmianie przed transmisją. Ponowne połączenie
-WebSocket otwiera nowe gniazdo; wywołania nadal oczekujące na
-zamkniętym połączeniu zostają odrzucone.
+Bezpośredni klient HTTP ponawia nieudane żądanie sieciowe tylko wtedy, gdy
+klient ma włączone ponawianie prób, a dane wywołanie deklaruje `idempotent: true`.
+Anulowanie lub upłynięcie terminu (deadline) kończy wywołanie. Gdy serwer
+odpowie kodem HTTP `429` lub `503`, `HttpClient` parsuje nagłówki `Retry-After`
+(zarówno numeryczne, jak i w formacie daty RFC-UTC) i dołącza `retryAfterMs?: number`
+do rzucanego błędu `RefusalError`. Zarówno `HttpClient`, jak i `WebSocketClient`
+przechwytują bieżącą rewizję sesji `AuthenticationClient` przed etapem
+`PRE_REQUEST` i przerywają wywołanie z `DOMException('Session changed', 'AbortError')`,
+jeśli sesja ulegnie zmianie przed transmisją. Ponowne połączenie WebSocket
+otwiera nowe gniazdo; wywołania nadal oczekujące na zamkniętym gnieździe
+zostają odrzucone.
 
 ```typescript
 const state = client.getState();
 const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetrics();
 ```
 
-Zobacz [Transporty](./transports.md), aby poznać format transmisji,
-handshake, zdarzenia ponownego łączenia oraz polityki ponawiania prób.
-Informacje o buforowaniu pojedynczych odczytów i deduplikacji znajdziesz
-w opisie [interfejsu fluent HTTP](#fluent-http-interface--caching-retry-circuit-breaking).
+Zobacz [Transporty](./transports.md), aby poznać format przesyłowy (wire format),
+uzgadnianie połączenia (handshake), zdarzenia ponownego łączenia oraz polityki
+ponawiania prób. Informacje o buforowaniu pojedynczych odczytów i deduplikacji
+znajdziesz w sekcji [płynny interfejs HTTP](#fluent-http-interface--caching-retry-circuit-breaking).
 
-## Proxy serwisów — typowane RPC {#service-proxies--typed-rpc}
+## Proxy usług — typowane RPC {#service-proxies--typed-rpc}
 
 ```typescript
 interface UserService {
@@ -189,15 +186,14 @@ for await (const evt of users.subscribe({ tier: 'pro' })) {
 }
 ```
 
-Proxy to obiekt `Proxy`, który rozwiązuje każdy dostęp do właściwości
-jako wywołanie RPC wobec wskazanego serwisu. Nie wymaga generowania kodu
-— wystarczy współdzielony plik `.d.ts`.
+Obiekt proxy to standardowe `Proxy`, które zamienia dowolny dostęp do
+właściwości w wywołanie RPC względem nazwanej usługi. Nie jest wymagane
+generowanie kodu — wystarczy współdzielony plik `.d.ts`.
 
-Aby uniknąć powtarzania nazw serwisów jako ciągów znaków oraz typów
+Aby uniknąć powtarzania nazw usług w postaci ciągów znaków oraz parametrów
 generycznych między serwerem a klientem, przekaż współdzielony obiekt
-`ServiceDescriptor.of<T>(name, version?)` z `@omnitron-dev/netron-protocol`
-bezpośrednio do `client.service(desc)` lub
-`client.invoke(desc, method, args)`:
+`ServiceDescriptor.of<T>(name, version?)` z pakietu `@omnitron-dev/netron-protocol`
+bezpośrednio do `client.service(desc)` lub `client.invoke(desc, method, args)`:
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -216,19 +212,19 @@ export async function readCatalogItem(url: string, id: string) {
 }
 ```
 
-### Deskryptor serwisu {#service-descriptor}
+### Deskryptor usługi {#service-descriptor}
 
 ```typescript
 const desc = await client.getServiceDescriptor('users');
 // desc.methods, desc.subscriptions, desc.types, ...
 ```
 
-Przydatne przy budowaniu generycznych interfejsów UI, które dokonują
-inspekcji serwisu w czasie wykonania.
+Przydatne przy budowaniu generycznych interfejsów użytkownika, które dokonują
+inspekcji usługi w czasie wykonywania.
 
 ## Potok middleware {#middleware-pipeline}
 
-Middleware wykonuje się wokół każdego wywołania. Występują trzy etapy:
+Middleware wykonuje się wokół każdego wywołania w trzech etapach:
 
 ```mermaid
 flowchart LR
@@ -240,30 +236,29 @@ flowchart LR
   Err --> Out
 ```
 
-Każde middleware ma wartość `priority` — niższa wartość wykonuje się
-wcześniej w ramach danego etapu.
+Każde middleware posiada właściwość `priority` — mniejsza wartość oznacza
+wcześniejsze wykonanie w obrębie danego etapu.
 
 ### Wbudowane middleware {#built-in-middleware}
 
-Wszystkie wbudowane middleware to **funkcje fabrykujące** (`create*`):
+Wszystkie wbudowane middleware są **funkcjami fabrykującymi** (`create*`):
 
 | Middleware | Etap | Przeznaczenie |
 | ---------- | ---- | ------------- |
 | `createAuthMiddleware` | pre | Dołącza nagłówek `Authorization: Bearer ...` z dostawcy tokenów |
 | `createLoggingMiddleware` | pre + post + error | Strukturalne logowanie żądań i odpowiedzi |
-| `createTimingMiddleware` | pre + post | Metryki czasu trwania dla poszczególnych wywołań |
-| `createErrorTransformMiddleware` | error | Normalizuje błędy transportu do spójnego formatu |
-| `createCsrfMiddleware` | pre | Dołącza nagłówek CSRF typu double-submit (tryb cookie) |
+| `createTimingMiddleware` | pre + post | Metryki czasu trwania pojedynczych wywołań |
+| `createErrorTransformMiddleware` | error | Normalizuje błędy transportu do spójnej postaci |
+| `createCsrfMiddleware` | pre | Dołącza nagłówek CSRF typu double-submit (tryb ciasteczkowy) |
 
-> **Nie ma** middleware odpowiedzialnego za ponawianie prób, buforowanie
-> ani circuit breaker. Ponawianie prób to opcja klasy `HttpClient`,
-> natomiast buforowanie i circuit breaking działają w
-> [interfejsie fluent HTTP](#fluent-http-interface--caching-retry-circuit-breaking).
-> Zobacz [Middleware → To nie jest middleware](./middleware.md#not-middleware).
+> Nie ma **żadnego** middleware do ponawiania prób, buforowania ani circuit
+> breakera. Ponawianie prób jest opcją `HttpClient`, natomiast buforowanie
+> i circuit breaking działają w [płynnym interfejsie
+> HTTP](#fluent-http-interface--caching-retry-circuit-breaking).
+> Zobacz [Middleware → Czego nie ma w middleware](./middleware.md#not-middleware).
 
-> `createClient(...)` zwraca obiekt `NetronClient`, który **nie**
-> udostępnia metody `.use()`. Rejestruj middleware bezpośrednio na
-> instancji `HttpClient` lub `WebSocketClient`.
+> `createClient(...)` zwraca obiekt `NetronClient`, który **nie** udostępnia metody `.use()`.
+> Rejestruj middleware bezpośrednio na instancji `HttpClient` lub `WebSocketClient`.
 
 ```typescript
 import {
@@ -280,8 +275,7 @@ http.use(createLoggingMiddleware({ logRequestPayload: false }));
 ### Własne middleware {#custom-middleware}
 
 Middleware to zwykła funkcja `(ctx, next) => Promise<void>`;
-rejestrujesz ją za pomocą `http.use(fn, config?, stage?)` (lub
-`ws.use(...)`):
+zarejestruj ją przez `http.use(fn, config?, stage?)` (lub `ws.use(...)`):
 
 ```typescript
 import {
@@ -304,17 +298,17 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
-Zobacz [Middleware](./middleware.md), aby poznać pełną strukturę
-kontekstu, etapy oraz zasady rejestracji.
+Zobacz [Middleware](./middleware.md), aby zapoznać się z pełną strukturą
+kontekstu, etapami oraz zasadami rejestracji.
 
-## Interfejs fluent HTTP — buforowanie, ponawianie prób i circuit breaking {#fluent-http-interface--caching-retry-circuit-breaking}
+## Płynny interfejs HTTP — buforowanie, ponawianie, circuit breaking {#fluent-http-interface--caching-retry-circuit-breaking}
 
-Dla wywołań przez transport HTTP możesz włączyć **interfejs fluent**,
-który dodaje buforowanie dla pojedynczego wywołania, ponawianie prób,
-deduplikację, limity czasu i inne funkcje — bez ingerencji w potok
-middleware. Dostęp do niego uzyskuje się przez metodę
-`queryFluentInterface<T>(...)` peera HTTP (wyłącznie dla transportu HTTP;
-niedostępne przez WebSocket):
+Dla wywołań po transporcie HTTP możesz opcjonalnie skorzystać z **płynnego
+interfejsu (fluent interface)**, który dodaje buforowanie per wywołanie,
+ponawianie prób, deduplikację, limity czasu i wiele innych funkcji — bez
+ingerencji w potok middleware. Dostęp do niego uzyskuje się przez metodę
+peera HTTP `queryFluentInterface<T>(...)` (tylko transport HTTP; niedostępne
+przez WebSocket):
 
 ```typescript
 import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
@@ -330,22 +324,20 @@ const user = await users
   .api.findById('u_42');
 ```
 
-Każda metoda możliwa do łączenia w łańcuch (`.cache()`, `.retry()`,
-`.timeout()`, `.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …)
-zwraca konfigurowalne proxy; aby wykonać wywołanie, odwołaj się do
-metody przez `.api` (lub wywołaj ją bezpośrednio na proxy).
-Konfiguracja dotyczy wyłącznie tego jednego wywołania.
+Każda metoda łańcuchowa (`.cache()`, `.retry()`, `.timeout()`, `.priority()`,
+`.dedupe()`, `.transform()`, `.fallback()`, …) zwraca konfigurowalne proxy;
+uzyskaj dostęp do metody przez `.api` (lub wywołaj ją bezpośrednio na proxy),
+aby wykonać żądanie. Konfiguracja dotyczy tego jednego konkretnego wywołania.
 
-> Prymitywy interfejsu fluent (`FluentInterface`, `HttpCacheManager`,
-> `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`,
-> `CacheOptions`, `RetryOptions`) są reeksportowane z głównego punktu
-> wejścia pakietu i współdzielone z `@omnitron-dev/netron-http-core`.
+> Prymitywy płynnego interfejsu (`FluentInterface`, `HttpCacheManager`,
+> `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`, `CacheOptions`,
+> `RetryOptions`) są reeksportowane z głównego punktu wejścia pakietu i
+> współdzielone z `@omnitron-dev/netron-http-core`.
 
 ### Buforowanie {#caching}
 
-Buforowanie zapewnia `HttpCacheManager` z interfejsu fluent, a nie
-middleware. Konfiguruj je dla pojedynczego wywołania przez
-`.cache(...)`:
+Buforowanie zapewnia należący do płynnego interfejsu `HttpCacheManager`,
+a nie middleware. Skonfiguruj je dla wywołania za pomocą `.cache(...)`:
 
 ```typescript
 // CacheOptions:
@@ -363,11 +355,10 @@ users.invalidate('user:u_42*');
 users.clearCache();
 ```
 
-Współdzieloną instancję `HttpCacheManager` można podpiąć do peera,
-dzięki czemu każdy tworzony przez niego interfejs fluent korzysta z tej
-samej pamięci podręcznej i statystyk — a ponadto możesz unieważniać wpisy
-według **tagu** (postać tablicowa `invalidate()` dopasowuje tagi, a nie
-klucze):
+Do peera można podpiąć współdzielony `HttpCacheManager`, dzięki czemu każdy
+utworzony przez niego płynny interfejs będzie korzystać z tej samej pamięci
+podręcznej oraz statystyk — a także umożliwi unieważnianie po **tagu**
+(wariant tablicowy funkcji `invalidate()` dopasowuje tagi, a nie klucze):
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -379,30 +370,28 @@ peer.setCacheManager(cache);
 cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
-> **Uwaga:** opcje `http.caching` / `http.cacheTTL` w `createClient` są
+> **Uwaga:** Opcje `http.caching` / `http.cacheTTL` w `createClient` są
 > obecnie nieaktywne — podstawowy `HttpClient` nie buforuje odpowiedzi.
-> Do buforowania odpowiedzi użyj interfejsu fluent (lub pamięci podręcznej
-> zapytań z netron-react — zobacz [Buforowanie](./caching.md)).
+> Do buforowania odpowiedzi użyj płynnego interfejsu (lub pamięci podręcznej
+> zapytań w netron-react — zobacz [Buforowanie](./caching.md)).
 
-`LRUCache` (z `@omnitron-dev/netron-browser/utils`) to narzędzie ogólnego
-przeznaczenia do ograniczonej pamięci podręcznej — a nie middleware
-buforujące żądania.
+`LRUCache` (z `@omnitron-dev/netron-browser/utils`) to narzędzie pamięci
+podręcznej ogólnego przeznaczenia o ograniczonym rozmiarze — nie jest to
+middleware do buforowania żądań.
 
 ### Ponawianie prób i circuit breaking {#retry--circuit-breaking}
 
-Metoda `.retry(...)` w interfejsie fluent przyjmuje obiekt `RetryOptions`
-(domyślne `shouldRetry` wymaga `idempotent: true` dla kodów HTTP `429`,
-a także `408`, `5xx`, resetów połączenia i przekroczeń limitu czasu;
-wyłącznie błędy przed nawiązaniem połączenia, takie jak
-`ECONNREFUSED`/`ENOTFOUND`, są ponawiane bez `idempotent: true`, a
-`TitanError.responseStatus` ma pierwszeństwo przed zdekodowanymi kodami).
-`RetryManager` respektuje okna `retryAfterMs` / `details.retryAfter`
-zwracane przez serwer (kończąc niepowodzeniem natychmiast, jeśli wymagany
-czas oczekiwania przekracza `maxDelay` lub `2_147_483_647` ms),
-wykorzystuje przesuwne okno znaczników czasu z pojedynczym próbkowaniem
-w stanie half-open na potrzeby circuit breakingu oraz izoluje wyjątki
-obserwatorów, dzięki czemu błędy w listenerach nigdy nie powodują
-powtórzenia zatwierdzonego wywołania:
+Płynna metoda `.retry(...)` przyjmuje obiekt `RetryOptions` (domyślna funkcja
+`shouldRetry` wymaga `idempotent: true` dla HTTP `429`, jak również dla `408`,
+`5xx`, resetów połączenia oraz przekroczeń limitu czasu; jedynie błędy sprzed
+nawiązania połączenia, takie jak `ECONNREFUSED`/`ENOTFOUND`, są ponawiane bez
+`idempotent: true`, a `TitanError.responseStatus` ma pierwszeństwo przed
+zdekodowanymi kodami). `RetryManager` respektuje serwerowe okna `retryAfterMs` /
+`details.retryAfter` (zwracając błąd natychmiast, jeśli wymagany czas oczekiwania
+przekracza `maxDelay` lub `2_147_483_647` ms), używa kroczącego okna znaczników
+czasu z pojedynczą sondą w stanie półotwartym (half-open) do obsługi circuit
+breakingu oraz izoluje wyjątki obserwatorów, tak aby błędy w listenerach nigdy
+nie spowodowały ponownego wykonania zatwierdzonego już wywołania:
 
 ```typescript
 // RetryOptions:
@@ -420,8 +409,8 @@ const user = await users
   .api.findById('u_42');
 ```
 
-Circuit breaking konfiguruje się w instancji `RetryManager` za pomocą
-`CircuitBreakerOptions` i podpina do peera:
+Circuit breaking konfiguruje się w `RetryManager` poprzez `CircuitBreakerOptions`
+i przypina do peera:
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -439,19 +428,17 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-Gdy wyłącznik jest otwarty, wywołania kończą się szybkim niepowodzeniem
-z błędem `TitanError` (`code: ErrorCode.SERVICE_UNAVAILABLE`, komunikat
-`"Circuit breaker is open"`) aż do upłynięcia czasu wyciszenia
-(cooldown); po tym czasie wykonywane jest jedno wywołanie próbne, a jego
-sukces zamyka wyłącznik. Nie istnieje klasa `CircuitOpenError` —
-sprawdzaj `e.code === ErrorCode.SERVICE_UNAVAILABLE`.
+Gdy obwód jest otwarty, wywołania kończą się natychmiastowym błędem `TitanError`
+(`code: ErrorCode.SERVICE_UNAVAILABLE`, komunikat `"Circuit breaker is open"`)
+aż do upłynięcia czasu wyciszenia (cooldown); po tym czasie uruchamiana jest
+jedna próba testowa, a jej sukces zamyka obwód. Nie istnieje osobna klasa
+`CircuitOpenError` — sprawdzaj `e.code === ErrorCode.SERVICE_UNAVAILABLE`.
 
 ## Uwierzytelnianie {#authentication}
 
-Właściwą klasą jest **`AuthenticationClient`** (z
-`@omnitron-dev/netron-browser`) — klasa `AuthManager` nie istnieje.
-Utwórz jej instancję, podepnij ją do klienta transportowego, a następnie
-steruj nią przez `setAuth()` / `clearAuth()` / `logout()`:
+Właściwą klasą jest **`AuthenticationClient`** (z `@omnitron-dev/netron-browser`)
+— nie ma klasy `AuthManager`. Utwórz jej instancję, podepnij ją do klienta
+transportu, a następnie steruj nią metodami `setAuth()` / `clearAuth()` / `logout()`:
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -477,37 +464,32 @@ auth.clearAuth();      // local-only clear (no server call)
 
 Możliwości `AuthenticationClient`:
 
-- **Przechowywanie tokenów** — `LocalTokenStorage` /
-  `SessionTokenStorage` / `MemoryTokenStorage` (domyślne) /
-  `NoopTokenStorage` (tryb cookie).
-- **Automatyczne odświeżanie i izolacja sesji** — planuje odświeżenie
-  przed wygaśnięciem poprzez `refreshConfig`; `refreshToken()` łączy
-  równoległe wywołania dla tego samego tokena odświeżania i przerywa
-  nieaktualne odświeżenia, gdy zmieni się sesja
-  (`getSessionRevision()`).
+- **Przechowywanie tokenów** — `LocalTokenStorage` / `SessionTokenStorage`
+  / `MemoryTokenStorage` (domyślne) / `NoopTokenStorage` (tryb ciasteczkowy).
+- **Automatyczne odświeżanie i izolacja sesji** — planuje odświeżenie przed
+  wygaśnięciem tokenu poprzez `refreshConfig`; metoda `refreshToken()` łączy
+  równoległe wywołania dla tego samego tokenu odświeżającego i przerywa
+  zastąpione odświeżania przy zmianie sesji (`getSessionRevision()`).
 - **Obserwowanie zakresu (scope watching)** — `watchAuthScope(auth, onChange)`
-  powiadamia właścicieli pamięci podręcznej o zmianie efektywnej
-  tożsamości lub uprawnień, ignorując rutynowe odświeżenia w tym samym
-  zakresie.
-- **Synchronizacja między kartami** — logowanie / wylogowanie w jednej
-  karcie propaguje się do wszystkich otwartych kart (poprzez zdarzenie
-  `storage`).
-- **Limit czasu bezczynności** — automatyczne wywołanie `clearAuth()` po
-  N ms braku aktywności (`inactivityConfig`).
+  powiadamia właścicieli pamięci podręcznej o zmianie efektywnej tożsamości
+  lub uprawnień, ignorując rutynowe odświeżenia w tym samym zakresie.
+- **Synchronizacja między kartami** — zalogowanie lub wylogowanie w jednej
+  karcie propaguje się do wszystkich otwartych kart (poprzez zdarzenie `storage`).
+- **Limit czasu bezczynności** — automatyczne wywołanie `clearAuth()` po N ms
+  braku aktywności (`inactivityConfig`).
 - **Zdarzenia** — `auth.on('authenticated' | 'token-refreshed' |
   'unauthenticated' | 'error' | 'inactivity', cb)`.
 
-Bieżący token odczytasz za pomocą `auth.getToken()` (synchronicznie,
-`string | undefined`), a status sprawdzisz przez
-`auth.isAuthenticated()`. Pełną dokumentację — backendy
-przechowywania, transporty tokenów, tryb cookie — znajdziesz w
-[Uwierzytelnianie](./auth.md).
+Bieżący token odczytasz synchronicznie za pomocą `auth.getToken()`
+(`string | undefined`), a status sprawdzisz przez `auth.isAuthenticated()`.
+Pełną dokumentację — mechanizmy przechowywania, transporty tokenów oraz tryb
+ciasteczkowy — znajdziesz w sekcji [Uwierzytelnianie](./auth.md).
 
 ## Klient wielobackendowy {#multi-backend-client}
 
 Gdy aplikacja komunikuje się z wieloma serwerami Netron — np. jednym do
-obsługi tożsamości, drugim do mediów i trzecim do analityki — opakuj
-każdy z nich w `BackendClient` i połącz je w pulę:
+tożsamości, drugim do mediów, a trzecim do analityki — opakuj każdy z nich
+w `BackendClient` i połącz je w pulę:
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -536,30 +518,29 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-Wzorzec w postaci ciągu znaków dopasowuje po prefiksie, a nie jako glob;
-bardziej złożone dopasowania obsłuży `RegExp`. Wywołanie niepasujące do
-żadnej reguły trafia do `defaultBackend`, zamiast rzucać wyjątek.
-`MultiBackendClient` oraz `BackendPool` udostępniają także metody
-`getQueryScopeRevision()` i `onQueryScopeChange(listener)` — automatycznie
-obserwują skonfigurowane instancje `AuthenticationClient` przez
-`watchAuthScope` i zwiększają numer rewizji po aktualizacji lub
-usunięciu backendów.
+Wzorzec w postaci ciągu znaków dopasowuje prefiks, a nie wyrażenie typu glob;
+do bardziej złożonych reguł służy `RegExp`. Wywołanie niepasujące do żadnej
+reguły trafia do `defaultBackend` zamiast rzucać błąd. `MultiBackendClient`
+oraz `BackendPool` udostępniają również metody `getQueryScopeRevision()`
+i `onQueryScopeChange(listener)` — automatycznie obserwują skonfigurowane
+instancje `AuthenticationClient` za pomocą `watchAuthScope` i zwiększają
+rewizję przy aktualizacji lub usunięciu backendów.
 
-### Kontrole kondycji (health checks) {#health-checks}
+### Kontrole stanu (health checks) {#health-checks}
 
-`enableHealthChecks` (domyślnie wyłączone) oraz `healthCheckInterval`
+Opcje `enableHealthChecks` (domyślnie wyłączona) oraz `healthCheckInterval`
 (30 s) sprawiają, że pula cyklicznie odpytuje swoje backendy. Nic nie
-przekierowuje ruchu z niezdrowego backendu — nie ma mapy failover ani
-polityki `onUnhealthy`; wywołanie do niedostępnego backendu kończy się
-błędem tak jak każde inne wywołanie.
+przekierowuje ruchu z dala od niesprawnego backendu — nie ma mapy przełączania
+awaryjnego (failover) ani polityki `onUnhealthy`; wywołanie niedziałającego
+backendu kończy się błędem jak każde inne wywołanie.
 
-→ Zobacz [Obsługa wielu backendów](./multi-backend.md), aby poznać
-zasady routingu, uwierzytelniania per backend oraz providera dla Reacta.
+→ Zobacz [Klient wielobackendowy](./multi-backend.md), aby poznać zasady
+routingu, uwierzytelnianie per backend oraz provider dla Reacta.
 
 ## Błędy {#errors}
 
-Podklasy `TitanError` po stronie serwera docierają do klienta jako ta
-sama klasa — format transmisji zachowuje nazwę konstruktora oraz `code`:
+Podklasy `TitanError` po stronie serwera docierają do klienta jako ta sama
+klasa — format przesyłowy (wire format) zachowuje nazwę konstruktora oraz `code`:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -578,31 +559,30 @@ try {
 }
 ```
 
-→ Zobacz [Titan / Katalog błędów](../../titan/modules/errors-catalog.mdx),
-aby uzyskać pełną listę kodów.
+→ Pełny katalog kodów błędów znajdziesz w [Titan / Katalog błędów](../../titan/modules/errors-catalog.mdx).
 
-## Podścieżki eksportu {#subpaths}
+## Podścieżki importu {#subpaths}
 
 | Podścieżka | Zawartość |
 | ---------- | --------- |
-| `@omnitron-dev/netron-browser` | Wszystko, w tym `AuthenticationClient` oraz helpery przechowywania i transportu tokenów |
+| `@omnitron-dev/netron-browser` | Wszystko, w tym `AuthenticationClient`, pomocniki przechowywania i transportu tokenów, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` do obsługi puli połączeń WebSocket oraz ich ponownego nawiązywania), a także `calculateBackoff` |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | Sam `HttpClient` |
 | `@omnitron-dev/netron-browser/client/websocket` | Sam `WebSocketClient` |
-| `@omnitron-dev/netron-browser/client/backend` | Sam `BackendClient` (ładuje dynamicznie tylko skonfigurowany transport przy pierwszym `connect()`/`invoke()`) |
-| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (ładuje tylko potrzebne transporty na żądanie) |
+| `@omnitron-dev/netron-browser/client/backend` | Sam `BackendClient` (dynamicznie ładuje wyłącznie skonfigurowany transport przy pierwszym `connect()`/`invoke()`) |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (ładuje wyłącznie potrzebne transporty na żądanie) |
 | `@omnitron-dev/netron-browser/middleware` | Wszystkie wbudowane middleware |
-| `@omnitron-dev/netron-browser/packet` | Helpery formatu transmisji (rzadko używane bezpośrednio) |
+| `@omnitron-dev/netron-browser/packet` | Pomocniki formatu przesyłowego (rzadko używane bezpośrednio) |
 | `@omnitron-dev/netron-browser/errors` | Odzwierciedlenie hierarchii `TitanError` |
-| `@omnitron-dev/netron-browser/utils` | Parsowanie URL, normalizacja nagłówków, `LRUCache` |
-| `@omnitron-dev/netron-browser/types` | Wszystkie publiczne typy |
+| `@omnitron-dev/netron-browser/utils` | Parsowanie URL, normalizacja nagłówków, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
+| `@omnitron-dev/netron-browser/types` | Wszystkie typy publiczne |
 
-Nie istnieją podścieżki `/core`, `/core-tasks`, `/transport` ani
-`/routing` — te wiersze opisywały strukturę, której pakiet nie posiada,
-a import z którejkolwiek z nich nie zostanie rozwiązany. Elementy te
-znajdują się w głównym punkcie wejścia lub pod `/client`. Podobnie
-`AuthenticationClient` jest eksportowany z głównego punktu wejścia,
-a nie spod podścieżki `/auth`.
+Nie ma podścieżek `/core`, `/core-tasks`, `/transport` ani `/routing` — wiersze
+te opisywały strukturę, której pakiet nie posiada, i import korzystający z
+którąkolwiek z nich nie zostanie rozwiązany. Wszystko, do czego się odnosiły,
+znajduje się w głównym punkcie wejścia lub pod `/client`. Podobnie
+`AuthenticationClient` jest dostępny w głównym punkcie wejścia, a nie pod
+podścieżką `/auth`.
 
 ## Charakterystyka wydajności {#performance-characteristics}
 
@@ -610,13 +590,13 @@ a nie spod podścieżki `/auth`.
 | -------- | ----- |
 | HTTP RPC w sieci LAN | 0,5–2 ms |
 | WebSocket RPC po nawiązaniu połączenia | 0,1–0,5 ms |
-| Ponowne połączenie WS od zera | 100 ms – 1 s (zależy od backoff) |
+| Ponowne połączenie WS od zera | 100 ms – 1 s (zależnie od strategii backoff) |
 | Wywołanie z pamięci podręcznej (trafienie LRU) | ~0,01 ms (bez ruchu sieciowego) |
-| Narzut middleware na wywołanie | ~0,05 ms na zarejestrowane middleware |
+| Narzut middleware na wywołanie | ~0,05 ms na każdy zarejestrowany middleware |
 | Dostęp przez proxy | ~0,01 ms na odczyt właściwości |
 
-Rozmiar paczki: ~20–30 kB po kompresji gzip dla głównego importu. Importy podścieżek
-mogą zawierać wyłącznie używany transport (samo HTTP: ~12 kB).
+Rozmiar paczki (bundle): ~20–30 kB po kompresji gzip dla importu głównego. Importy podścieżek
+mogą dostarczać wyłącznie używany transport (samo HTTP: ~12 kB).
 
 ## Przykłady {#examples}
 
@@ -627,42 +607,40 @@ Pakiet zawiera gotowe do uruchomienia przykłady w katalogu
 - Subskrypcje WebSocket
 - Przepływ uwierzytelniania
 - Routing między wieloma backendami
-- Niestandardowe middleware
+- Własne middleware
 
 ## Dobre praktyki {#best-practices}
 
-- **Używaj proxy serwisów zamiast surowego `invoke`.** Typy przepływają automatycznie,
-  a refaktoryzacje pozostają bezpieczne.
-- **Jeden klient na backend.** Nie twórz go na nowo przy każdym renderowaniu —
-  traktuj klienta jako długowieczny singleton.
-- **Skonfiguruj `AuthenticationClient` raz.** Synchronizacja między kartami wymaga
-  pojedynczej instancji współdzielącej stan przez zdarzenie `storage`.
-- **Cachuj idempotentne odczyty, nie zapisy.** Mutacje powinny
+- **Używaj proxy usług, a nie surowego `invoke`.** Typy są automatycznie
+  przekazywane, dzięki czemu refaktoryzacja pozostaje bezpieczna.
+- **Jeden klient na backend.** Nie twórz klienta ponownie przy każdym renderowaniu —
+  traktuj go jako trwały singleton.
+- **Podłącz `AuthenticationClient` raz.** Synchronizacja między kartami wymaga
+  pojedynczej instancji do współdzielenia stanu przez zdarzenie `storage`.
+- **Buforuj idempotentne odczyty, nie zapisy.** Mutacje powinny
   unieważniać wpisy po tagach, a nie trafiać do pamięci podręcznej.
-- **Circuit breaker przed ponawianiem prób.** `RetryManager` skonfigurowany
-  z opcją `circuitBreaker` sprawdza bezpiecznik przed każdą próbą,
-  więc wyzwolony circuit breaker zapobiega zasypywaniu niedziałającego backendu
-  przez pętlę ponowień.
-- **Ustaw `timeout`** jawnie. Domyślne ustawienia fetch w przeglądarce
-  w praktyce nie mają limitu czasu; zwracaj `TimeoutError` dla czytelnego
+- **Wyłącznik automatyczny (circuit breaker) przed ponowieniem.** `RetryManager` skonfigurowany
+  z `circuitBreaker` sprawdza stan wyłącznika przed każdą próbą,
+  więc otwarty wyłącznik zapobiega zalewaniu niedziałającego backendu przez pętlę ponowień.
+- **Jawnie ustawiaj `timeout`.** Domyślne ustawienia `fetch` w przeglądarce
+  praktycznie nie mają limitu czasu; zwracaj błąd jako `TimeoutError`, aby zapewnić czysty
   UX po stronie klienta.
-- **Ograniczaj ponowne łączenie.** `maxReconnectAttempts` zapobiega próbom
-  łączenia się kart w nieskończoność po trwałej awarii.
+- **Ogranicz liczbę ponownych połączeń.** `maxReconnectAttempts` zapobiega
+  nieskończonym próbom łączenia z kart przeglądarki po trwałej awarii.
 
 ## Antywzorce {#anti-patterns}
 
-- **Przechowywanie tokenów jednocześnie w ciasteczkach i localStorage.** Wybierz jedną opcję. Konteksty
-  cross-site lepiej działają z ciasteczkami HttpOnly; aplikacje same-site
-  lepiej działają z localStorage + `AuthenticationClient`.
-- **Nowy klient przy każdym wywołaniu.** Niweczy działanie pamięci podręcznej, psuje ponowne łączenie WS
-  i marnuje połączenia.
-- **Ogólne przechwytywanie `Error`.** Tracisz typowane pole `code`;
+- **Przechowywanie tokenów jednocześnie w ciasteczkach i localStorage.** Wybierz jedną metodę.
+  Konteksty cross-site lepiej działają z ciasteczkami HttpOnly; aplikacje same-site
+  lepiej współpracują z localStorage + `AuthenticationClient`.
+- **Tworzenie nowego klienta przy każdym wywołaniu.** Niweczy działanie cache, psuje ponowne
+  łączenie WS i marnuje połączenia.
+- **Ogólne przechwytywanie `Error`.** Tracisz wtedy typowane pole `code`;
   zawsze sprawdzaj `instanceof TitanError`.
-- **Łączenie opcji `retry` w `HttpClient` z wywołaniem
-  `.retry(...)`.** Podwójne ponawianie potęguje obciążenie przy awariach; wybierz jedną
-  warstwę.
+- **Łączenie opcji `retry` w `HttpClient` z płynnym wywołaniem `.retry(...)`.**
+  Podwójne ponowienia potęgują obciążenie podczas awarii; wybierz jedną warstwę.
 - **`maxReconnectAttempts: Infinity`.** Naprawdę martwy serwer
-  skutkuje otwartymi połączeniami z każdej karty w nieskończoność.
+  utrzymuje wtedy otwarte próby połączeń z każdej karty w nieskończoność.
 
 ## Zobacz także {#see-also}
 

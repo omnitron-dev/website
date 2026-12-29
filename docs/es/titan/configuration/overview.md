@@ -3,29 +3,25 @@ sidebar_position: 1
 id: "es/titan/configuration/overview"
 slug: "/es/docs/titan/configuration/overview"
 title: "Configuración"
-description: "Configuración por capas, validada y con recarga en caliente para aplicaciones Titan."
+description: "Configuración por capas, validada y recargable en caliente para aplicaciones Titan."
 locale: "es"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c0bf5c65f3708429"
+canonicalSha256: "05dead749f17bccd"
 ---
 
 # Configuración {#configuration}
 
-`ConfigModule` es uno de los dos módulos principales que se cargan automáticamente con cada
-aplicación de Titan (el otro es `LoggerModule`). Desactívelo con
-`disableCoreModules: true` si necesita proporcionar el suyo propio.
+`ConfigModule` es uno de los dos módulos principales que se cargan automáticamente en toda aplicación Titan (el otro es `LoggerModule`). Desactívalo con `disableCoreModules: true` si necesitas proporcionar el tuyo.
 
 Este es el punto de entrada. Más detalles en:
 
-- [Fuentes](./sources.md) — archivos, variables de entorno, argumentos, objetos, remoto.
-- [Validación](./validation.md) — configuración verificada por esquema al iniciar.
+- [Fuentes](./sources.md) — archivos, env, argv, objetos, remoto.
+- [Validación](./validation.md) — configuración verificada mediante esquemas al arrancar.
 - [Recarga en caliente](./hot-reload.md) — `ConfigWatcherService` y el callback `onChange`.
 
 ## El modelo mental {#the-mental-model}
 
-La configuración funciona **por capas**: múltiples fuentes se fusionan en un único
-objeto tipado. Las fuentes posteriores sobrescriben a las anteriores. Opcionalmente
-se valida contra un esquema de Zod.
+La configuración funciona **por capas**: múltiples fuentes se fusionan en un único objeto tipado. Las fuentes posteriores sobrescriben a las anteriores. De forma opcional, se valida contra un esquema Zod.
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -46,6 +42,8 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
+`ConfigModule.forRoot` también acepta `defaults` (valores predeterminados abreviados en línea), `cache: { enabled, ttl }`, `global` y `environment`. Para una configuración asíncrona, usa `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, y para subárboles tipados de funcionalidades, usa `ConfigModule.forFeature(name, schema)`.
+
 ## Lectura de la configuración {#reading-config}
 
 ### A través de `ConfigService` {#through-configservice}
@@ -61,69 +59,54 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` devuelve el valor tipado en la ruta con puntos.
-Se devuelve el valor predeterminado si falta la clave.
+`get<T>(path, default?)` devuelve el valor en la ruta separada por puntos utilizando el genérico `<T>` proporcionado por quien llama (**no** se tipa automáticamente a partir del esquema Zod a nivel de módulo). Usa `getTyped<T>(schema, path?)` (o `ConfigModule.forFeature(name, schema)`) cuando quieras validación con Zod, tipos de retorno inferidos y la aplicación de los valores `.default()` / `.prefault()` de Zod.
 
 ### A través de decoradores {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` inyecta un valor específico. `@InjectConfig()`
-inyecta el objeto de configuración completo.
+`@InjectConfig()` de `@omnitron-dev/titan/module/config` es un decorador de parámetro abreviado para `@Inject(CONFIG_SERVICE_TOKEN)` — inyecta la **instancia de `ConfigService`**, no un objeto de configuración sin procesar. (Nota: `@omnitron-dev/titan/decorators` exporta un decorador `@InjectConfig(path)` distinto, respaldado por el almacén de configuración interno de Nexus).
 
-Decoradores de configuración adicionales:
+:::warning{title="Decoradores de configuración solo de metadatos en `v0.4.43`"}
+`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` y `@ConfigProvider` (un decorador de método) de `@omnitron-dev/titan/module/config` son stubs solo de metadatos en `v0.4.43` y **no** están conectados a `ConfigModule`, `ConfigService` ni a la inyección de dependencias de Nexus (`@Config` lee `this.__configService`, que nada establece, por lo que siempre evalúa a `undefined`). Inyecta siempre `ConfigService` mediante `@Inject(CONFIG_SERVICE_TOKEN)` (o `@InjectConfig()`) y suscríbete a los cambios con `config.onChange(...)`.
+:::
 
-| Decorador                  | Efecto                                                  |
-| -------------------------- | ------------------------------------------------------- |
-| `@ConfigSchema(schema)`    | Esquema de Zod a nivel de clase para el subárbol de configuración de esta clase |
-| `@Configuration(prefix?)`  | Vincula una clase a un prefijo de configuración (rellena campos automáticamente) |
-| `@ConfigWatch(path)`       | El método se ejecuta cuando cambia la ruta observada    |
-| `@ConfigDefaults({...})`   | Proporciona valores predeterminados a nivel de clase    |
-| `@ConfigProvider(name)`    | Marca una clase como un proveedor de configuración personalizado |
+## Por qué validar al arrancar {#why-validate-at-boot}
 
-## Por qué validar al inicio {#why-validate-at-boot}
+Un esquema tipado para tu configuración implica:
 
-Un esquema tipado para su configuración significa que:
+- **Los errores de configuración fallan al iniciar**, no en la primera llamada que necesita el valor incorrecto.
+- **Lecturas de subárboles tipados** — `config.getTyped(CacheConfigSchema, 'cache')` y `ConfigModule.forFeature('cache', CacheConfigSchema)` devuelven el tipo Zod inferido con los valores predeterminados aplicados.
+- **La documentación vive en el esquema** — los lectores saben qué configuración acepta la aplicación leyendo el esquema Zod.
 
-- **Una configuración incorrecta falla al iniciar**, no en la primera llamada
-  que necesite el valor incorrecto.
-- **Seguridad de tipos en el código**: `config.get('database.url')` devuelve el
-  tipo del esquema, no `string | undefined`.
-- **La documentación vive en el esquema**: los lectores saben qué configuración
-  acepta la aplicación leyendo el esquema de Zod.
+## Cuándo usar cada opción {#when-to-use-what}
 
-## Cuándo usar cada enfoque {#when-to-use-what}
+| Enfoque | Cuándo |
+| ------- | ------ |
+| `ConfigService.get(path, default?)` | Al leer claves individuales o rutas de claves dinámicas |
+| `ConfigService.getTyped(schema, path?)` | Lecturas de subárboles tipados y validados con valores predeterminados de Zod aplicados |
+| `ConfigModule.forFeature(name, schema)` | Al proporcionar un segmento validado de configuración de funcionalidad a un módulo |
+| Constantes en tiempo de compilación | Valores en tiempo de compilación que no cambian según el entorno |
 
-| Enfoque                   | Cuándo                                              |
-| ------------------------- | --------------------------------------------------- |
-| `ConfigService.get(path)` | Leer múltiples claves no relacionadas; rutas de clave dinámicas |
-| `@Config(path, default?)` | Una clase necesita uno o dos valores específicos    |
-| `@Configuration(prefix)`  | Una clase es una *vista tipada* de un subárbol de configuración |
-| Constantes de compilación | Valores de tiempo de compilación que no cambian según el entorno |
+Para los valores que cambian según el entorno, usa **siempre** la configuración: dejar `localhost:5432` fijo en el código te ata a un único despliegue.
 
-Para valores que cambian según el entorno, use **siempre** la configuración;
-fijar `localhost:5432` en el código lo ata a un único despliegue.
-
-## Siga leyendo {#read-on}
+## Sigue leyendo {#read-on}
 
 - [Fuentes](./sources.md) — cada tipo de fuente y lo que acepta.
-- [Validación](./validation.md) — patrones de esquema y manejo de
-  errores.
-- [Recarga en caliente](./hot-reload.md) — `ConfigWatcherService` y el
-  callback `ConfigService.onChange()`.
+- [Validación](./validation.md) — patrones de esquemas y manejo de errores.
+- [Recarga en caliente](./hot-reload.md) — `ConfigWatcherService` y el callback `ConfigService.onChange()`.

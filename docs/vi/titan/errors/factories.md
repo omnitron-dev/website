@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "vi/titan/errors/factories"
 slug: "/vi/docs/titan/errors/factories"
-title: "Các Factory Tạo Lỗi"
+title: "Hàm tạo lỗi"
 description: "Các namespace Errors / NetronErrors / HttpErrors / AuthErrors."
 locale: "vi"
 canonicalId: "titan/errors/factories"
-canonicalSha256: "aff9751fb130d35f"
+canonicalSha256: "9ce69ab9ce11fa4b"
 ---
 
-# Các Factory Tạo Lỗi {#error-factories}
+# Hàm tạo lỗi {#error-factories}
 
-Factory là một hàm tạo ra đối tượng `TitanError` có kiểu dữ liệu chuẩn cho một mẫu lỗi phổ biến. Titan nhóm các factory thành bốn namespace.
+Hàm tạo (factory) là một hàm sinh ra `TitanError` có kiểu dữ liệu chuẩn cho một mẫu lỗi phổ biến. Titan nhóm các hàm tạo thành bốn namespace.
 
 ## `Errors` — namespace tổng quát {#errors--the-general-namespace}
 
@@ -19,7 +19,7 @@ Factory là một hàm tạo ra đối tượng `TitanError` có kiểu dữ li�
 import { Errors } from '@omnitron-dev/titan/errors';
 ```
 
-| Factory                                          | Trạng thái | Mã                    |
+| Hàm tạo                                          | Trạng thái | Mã                    |
 | ------------------------------------------------ | ---------- | --------------------- |
 | `Errors.badRequest(message?, details?)`          | 400        | `BAD_REQUEST`         |
 | `Errors.unauthorized(message?, details?)`        | 401        | `UNAUTHORIZED`        |
@@ -38,13 +38,13 @@ import { Errors } from '@omnitron-dev/titan/errors';
 | `Errors.create(code, message, details?)`         | tùy biến   | bất kỳ                |
 
 `Errors.validation(fields, options?)` nhận vào một mảng
-`{ field, message, code? }` (ủy quyền xử lý cho
-`ValidationError.fromFieldErrors`) — không phải một chuỗi thông báo.
+`{ field, message, code? }` (ủy quyền cho
+`ValidationError.fromFieldErrors`) — chứ không phải một chuỗi thông báo.
 `Errors.tooManyRequests` trả về một lớp con `RateLimitError`.
 
 Danh mục này mang tính tổng hợp đầy đủ — hãy kiểm tra mã nguồn để xem
-các phương thức mới nhất. Dùng `Errors.create(code, message, details)` cho các mã
-chưa có factory riêng.
+các phương thức mới nhất. Dùng `Errors.create(code, message, details)` cho các mã lỗi
+chưa có hàm tạo riêng.
 
 ## `NetronErrors` — chuyên biệt cho RPC {#netronerrors--rpc-specific}
 
@@ -52,36 +52,36 @@ chưa có factory riêng.
 import { NetronErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Bao bọc các lỗi ở tầng truyền tải. Được Netron sử dụng nội bộ; thông thường
-bạn sẽ bắt các lỗi này ở phía client thay vì ném ra từ phía
+Bao bọc các lỗi ở tầng truyền tải. Được Netron sử dụng nội bộ; bạn
+thường bắt các lỗi này ở phía client thay vì ném ra ở phía
 server.
 
-| Factory                                                       | Ý nghĩa                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------ |
-| `NetronErrors.serviceNotFound(serviceId)`                     | Không tìm thấy service tương ứng                       |
-| `NetronErrors.methodNotFound(serviceId, method)`              | Không tìm thấy phương thức tương ứng trên service      |
-| `NetronErrors.connectionFailed(transport, address, cause?)`   | Không thể thiết lập kết nối                            |
-| `NetronErrors.connectionTimeout(transport, address)`          | Yêu cầu kết nối đã quá thời gian chờ                   |
-| `NetronErrors.connectionClosed(transport, reason?)`           | Kết nối đã đóng (tắt kết nối bình thường)              |
-| `NetronErrors.transportLost(transport, peerId, packetId?, reason?)` | Kết nối bị mất giữa chừng khi gọi RPC (không rõ kết quả) |
-| `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`       | Lệnh gọi RPC đã vượt quá thời hạn                      |
-| `NetronErrors.invalidRequest(reason, details?)`               | Yêu cầu RPC không đúng định dạng                       |
-| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)` | Các lỗi ở tầng peer                                    |
-| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` | Các lỗi ở tầng stream                       |
-| `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)` | Các lỗi tuần tự hóa và giải tuần tự hóa      |
+| Hàm tạo                                                       | Ý nghĩa                                                    |
+| ------------------------------------------------------------- | ---------------------------------------------------------- |
+| `NetronErrors.serviceNotFound(serviceId)`                     | Không tìm thấy service tương ứng                           |
+| `NetronErrors.methodNotFound(serviceId, method)`              | Không tìm thấy method trên service                         |
+| `NetronErrors.connectionFailed(transport, address, cause?)`   | Không thể thiết lập kết nối                                |
+| `NetronErrors.connectionTimeout(transport, address)`          | Quá thời gian chờ thiết lập kết nối                        |
+| `NetronErrors.connectionClosed(transport, reason?)`           | Kết nối đã đóng (ngắt kết nối gọn gàng)                    |
+| `NetronErrors.transportLost(transport, peerId, packetId?, reason?)` | Mất kết nối giữa chừng khi gọi RPC (không rõ kết quả) |
+| `NetronErrors.rpcTimeout(serviceId, method, timeoutMs)`       | Lệnh gọi RPC vượt quá thời hạn                             |
+| `NetronErrors.invalidRequest(reason, details?)` / `invalidResponse(...)` | Yêu cầu hoặc phản hồi RPC sai định dạng         |
+| `NetronErrors.peerNotFound(peerId)` / `peerDisconnected(...)` / `peerUnauthorized(...)` | Các lỗi ở cấp độ peer |
+| `NetronErrors.streamClosed(streamId, reason?)` / `streamBackpressure(...)` / `streamError(...)` | Các lỗi ở cấp độ stream |
+| `NetronErrors.serializeEncode(value, cause?)` / `serializeDecode(...)` | Các lỗi tuần tự hóa / giải tuần tự hóa          |
 
-Mỗi factory trả về lớp con `NetronError` tương ứng
+Mỗi hàm trả về lớp con `NetronError` tương ứng
 (`ServiceNotFoundError`, `TransportError`, `TransportLostError`,
 `RpcError`, `PeerError`, `StreamError`, `SerializationError`).
 
-## `HttpErrors` — khi bạn cần lớp con của `HttpError` {#httperrors--when-you-need-an-httperror-subclass}
+## `HttpErrors` — khi bạn cần lớp con `HttpError` {#httperrors--when-you-need-an-httperror-subclass}
 
 ```typescript
 import { HttpErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Tương tự như `Errors`, nhưng tạo ra các thực thể `HttpError` (hoặc
-lớp con của nó) để phép kiểm tra `instanceof HttpError` hoạt động:
+Tương tự như `Errors`, nhưng tạo ra các thực thể `HttpError` (hoặc các
+lớp con của nó) để `instanceof HttpError` hoạt động đúng:
 
 ```typescript
 import { HttpErrors, HttpError } from '@omnitron-dev/titan/errors';
@@ -97,21 +97,27 @@ try {
 }
 ```
 
+`HttpErrors` cũng cung cấp `HttpErrors.fromStatus(status, message?, details?)`
+và `HttpErrors.tooManyRequests(retryAfter?)` (trả về `RateLimitError`).
+
 ## `AuthErrors` — các lớp con chuyên biệt cho xác thực {#autherrors--auth-specific-subclasses}
 
 ```typescript
 import { AuthErrors } from '@omnitron-dev/titan/errors';
 ```
 
-Tạo ra các thực thể `AuthError`, `PermissionError`, hoặc `RateLimitError`.
-Hãy sử dụng khi việc phân nhánh xử lý theo lớp ở phía client là cần thiết.
+Cung cấp `bearerTokenRequired`, `invalidToken`, `tokenExpired` (tạo
+`AuthError`), và `insufficientPermissions` (tạo `PermissionError`). Đối với
+`RateLimitError`, hãy dùng `Errors.tooManyRequests` hoặc `HttpErrors.tooManyRequests`.
 
 ## Các hàm hỗ trợ chuyển đổi {#conversion-helpers}
 
 ### `toTitanError(error)` {#totitanerrorerror}
 
-Chuyển đổi bất kỳ giá trị nào được ném ra (`Error` nguyên bản, chuỗi, hoặc đối tượng) thành
-một `TitanError`:
+Chuyển đổi bất kỳ giá trị nào được ném ra (một `Error` gốc, một chuỗi, một đối tượng) thành
+`TitanError`, phân loại lỗi Zod (`400`), PostgreSQL `SQLSTATE` `22xxx`
+(`400`) / `23xxx` (`409`), lỗi có mã trạng thái HTTP (`.status` / `.statusCode`),
+và ẩn các lỗi lập trình, hệ thống cùng các lỗi cơ sở dữ liệu khác dưới dạng lỗi `500` chung:
 
 ```typescript
 try {
@@ -121,17 +127,19 @@ try {
 }
 ```
 
-Hữu ích tại các ranh giới hệ thống nơi bạn không kiểm soát được giá trị bị ném ra.
+Hữu ích tại các điểm biên nơi bạn không kiểm soát được những gì bị ném ra.
 
 ### `ensureError(value)` {#ensureerrorvalue}
 
-Ép kiểu một giá trị thành `TitanError`. Tương tự như `toTitanError` nhưng có
-quy tắc xử lý hơi khác đối với các đầu vào không phải đối tượng lỗi.
+Ép kiểu một giá trị thành `TitanError`. Khác với `toTitanError`, `ensureError`
+luôn bọc một `Error` thuần túy thành `500 INTERNAL_ERROR` cùng thông báo gốc của nó
+(không ánh xạ Zod / SQLSTATE hay che giấu lỗi).
 
 ### `assert(condition, errorOrMessage, details?)` {#assertcondition-errorormessage-details}
 
-Ném ra một `TitanError` nếu điều kiện mang giá trị falsy. Thu hẹp kiểu ở
-nhánh truthy:
+Ném ra một `TitanError` nếu điều kiện là falsy (truyền một chuỗi thông báo thuần
+sẽ ném `500 INTERNAL_ERROR`; hãy truyền một thực thể `TitanError` để chỉ định mã trạng thái
+cụ thể). Thu hẹp kiểu ở nhánh truthy:
 
 ```typescript
 import { assert, Errors } from '@omnitron-dev/titan/errors';
@@ -144,24 +152,34 @@ function process(input: Input | null) {
 
 ### `assertDefined(value, message)` {#assertdefinedvalue-message}
 
-Hàm `assert` chuyên biệt cho giá trị null/undefined:
+Phiên bản `assert` chuyên biệt cho null/undefined — lưu ý rằng nó ném
+`500 INTERNAL_ERROR` (không phải `404`), vì vậy hãy dùng `if (!user) throw Errors.notFound(...)`
+hoặc `assert(user != null, Errors.notFound('user', id))` cho các lỗi 404 trả về phía client:
 
 ```typescript
 import { assertDefined } from '@omnitron-dev/titan/errors';
 
-const user = await this.repo.findById(id);
-assertDefined(user, 'user not found');
-// `user` is `User`, not `User | undefined`.
+const config = registry.get('primary');
+assertDefined(config, 'primary config missing');
+// `config` is narrowed to non-null / non-undefined.
 ```
 
 ### `assertType(value, predicate, message)` {#asserttypevalue-predicate-message}
 
-Hàm `assert` chuyên biệt sử dụng type predicate.
+Phiên bản `assert` chuyên biệt dùng với một vị từ kiểm tra kiểu (ném `400 BAD_REQUEST` khi
+không khớp).
 
-## Factory tùy chỉnh cho dự án {#custom-project-factories}
+Các tiện ích xử lý lỗi bổ sung được export từ `@omnitron-dev/titan/errors`
+bao gồm `tryAsync`, `trySync`, `handleError`, `ErrorHandlerChain`,
+`createErrorBoundary`, `retryWithBackoff`, `ErrorLogger`, `ErrorMatcher`, và
+`documentContractErrors`. (Lưu ý rằng `@omnitron-dev/titan/errors` cũng export
+một lớp `CircuitBreaker<T>` gọn nhẹ, tách biệt với `CircuitBreaker`
+đầy đủ có phát sự kiện trong `@omnitron-dev/titan/utils`.)
 
-Đối với các lỗi đặc thù theo miền nghiệp vụ lặp lại ở nhiều module, hãy gói
-các factory tổng quát vào một helper riêng cho từng miền:
+## Hàm tạo tùy chỉnh cho dự án {#custom-project-factories}
+
+Đối với các lỗi đặc thù theo miền nghiệp vụ lặp lại qua nhiều module, hãy bọc các
+hàm tạo chung vào một hàm hỗ trợ theo từng miền:
 
 ```typescript
 // users/errors.ts
@@ -181,4 +199,4 @@ import { usersErrors } from './errors.js';
 throw usersErrors.notFound(id);
 ```
 
-Cách này rất đáng áp dụng khi cùng một lỗi xuất hiện ở nhiều phương thức khác nhau.
+Rất đáng áp dụng khi cùng một lỗi xuất hiện ở nhiều phương thức.

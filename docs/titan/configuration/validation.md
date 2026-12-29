@@ -69,10 +69,16 @@ ConfigModule.forRoot({
 ## What happens at boot {#what-happens-at-boot}
 
 1. Sources load and merge into a candidate config object.
-2. The candidate is parsed against the schema.
-3. On success: the typed result is frozen and exposed via
-   `ConfigService`.
-4. On failure: `ConfigService.initialize()` throws
+2. When both `validateOnStartup: true` and `schema` are set,
+   `ConfigService.onInit()` validates the merged config against the schema
+   (note: `ConfigValidatorService` runs `schema.parse(config)` to check
+   validity and discards the parsed copy — it does **not** freeze `this.config`
+   and does **not** write Zod `.default()` / `.prefault({})` values back into
+   the raw `ConfigService` store).
+3. On success: the loaded config is exposed via `ConfigService` (use
+   `config.getTyped(AppConfigSchema)` or `ConfigModule.forFeature(name, schema)`
+   to obtain the Zod-parsed object with schema defaults applied).
+4. On failure: `ConfigService.onInit()` throws
    `Errors.badRequest('Configuration validation failed', { errors })`,
    which surfaces as a `TitanError` with code `BAD_REQUEST`. There is
    no `ConfigValidationError` class.
@@ -108,9 +114,12 @@ above.
 
 ## Defaults {#defaults}
 
-Schema-level defaults (`z.number().default(60_000)`) apply when no
-source supplies the value. This is the right place for "sensible
-default for development":
+Schema-level defaults (`z.number().default(60_000)`) apply when reading through
+`config.getTyped(schema, path?)` or `ConfigModule.forFeature(name, schema)`
+(startup validation alone does not write Zod defaults back to raw
+`config.get(...)` lookups — pass a fallback argument to `config.get(path, fallback)`
+or use `ConfigModule.forRoot({ defaults })` for raw lookups). This is the right
+place for "sensible default for development":
 
 ```typescript
 cache: z.object({
@@ -123,12 +132,13 @@ Don't put production defaults here — they should come from
 
 ## Coercion {#coercion}
 
-`@omnitron-dev/titan/validation` exposes Zod with coercion enabled
-for env-var sources. A `z.number()` field can read its value from
-the string `"3000"` and coerce. Same for booleans, dates.
-
-For stricter parsing (the source must provide the right type), use
-`z.number().strict()` etc.
+`@omnitron-dev/titan/validation` re-exports standard Zod (`export { z } from 'zod'`)
+without a custom coercion wrapper. Instead, `ConfigLoaderService.parseEnvValue()`
+pre-parses environment-variable strings into booleans (`true` / `false`),
+integers/floats, `null`, and JSON arrays/objects — so a `z.number()` or
+`z.boolean()` field receives the parsed primitive from an `env` source. Dates
+are **not** auto-parsed by `parseEnvValue()` (they remain strings unless your
+schema uses `z.coerce.date()`).
 
 ## Per-section validation {#per-section-validation}
 

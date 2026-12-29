@@ -36,13 +36,20 @@ Save this as `inspect.json`, replacing the working directory with an existing pr
 ```
 
 ```bash
+omnitron pipeline check inspect.json
 omnitron pipeline save inspect.json
 omnitron pipeline list
+omnitron pipeline show <pipeline-id>
 omnitron pipeline run <pipeline-id> --params-file parameters.json
 omnitron pipeline status <run-id> --output
-omnitron pipeline status <run-id> --json
+omnitron pipeline status <run-id> --json [--shell-receipt [sha256]]
 omnitron pipeline cancel <run-id>
 ```
+
+Additional specialized pipeline commands include
+`omnitron pipeline physical-restore <verifyRunId> <project> <stack>` and
+`omnitron pipeline qualify-recovery <verifier> <input>` for backup verification
+and migration recovery qualification.
 
 `parameters.json` contains a JSON object, for example `{"label":"candidate"}`. Keep private parameter files outside version control. Parameter values travel as data and are represented as `[provided]` in run history. This does not make deliberate printing or copying of a secret safe.
 
@@ -98,7 +105,7 @@ create a replacement command or silently enqueue an unbounded task.
 
 ## Continue an interrupted graph {#continue-an-interrupted-graph}
 
-Development `main` retains the exact admitted definition privately. Changing the
+Omnitron retains the exact admitted definition privately. Changing the
 editable automation does not change an existing run. After an interruption:
 
 ```bash
@@ -169,7 +176,7 @@ connector reconciliation and exactly-once business effects remain out of scope.
 | Field | Meaning |
 | --- | --- |
 | `name` | Unique graph key, 1–80 letters, digits, `_`, `.` or `-` |
-| `kind` | `shell` by default; `xec` for TypeScript; `release` for a pinned compiled entry; `deploy` for a reviewed remote stack |
+| `kind` | `shell` by default; `xec` for TypeScript; `release` for a pinned compiled entry; `deploy` for a reviewed remote stack; `build-issuer` as step 0 of a pinned build workflow (followed by dependent local `xec` steps with no retries) |
 | `run` | Shell source or TypeScript script; absent for release/deploy steps |
 | `target` | Release: project, stack, app, artifact and entry; deploy: project, stack, release ID, manifest and preservation review |
 | `args` | Release step only: literal argument strings |

@@ -20,7 +20,8 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — add deps:
+`apps/web/package.json` — add deps (note that `@omnitron-dev/prism` requires
+React 19 as a peer dependency):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7

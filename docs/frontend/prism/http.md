@@ -30,9 +30,16 @@ console.log(response.data.displayName, response.status);
 ```
 
 The result is `HttpResponse<T>` with `data`, `status`, `statusText`,
-`headers` and the original `config`. The generic describes the expected
-payload; it does not validate JSON at runtime. Validate untrusted payloads
-at the application boundary.
+`headers` (normalized to lowercase keys) and the original `config`. The generic
+describes the expected payload; it does not validate JSON at runtime. Validate
+untrusted payloads at the application boundary.
+
+Request `data` is always serialized with `JSON.stringify` — `FormData`, `Blob`,
+`URLSearchParams`, and raw string bodies are not passed through verbatim (use
+native `fetch` for multipart uploads or binary request bodies). The automatic
+`Content-Type: application/json` check tests lowercase `headers['content-type']`.
+When `responseType` is `'json'`, a non-JSON response body silently resolves with
+`data: null` rather than throwing.
 
 ## Request surface {#request-surface}
 
@@ -44,10 +51,15 @@ at the application boundary.
 | `extend` | Creates another client with merged configuration |
 | `getConfig` | Reads the current client configuration |
 
-Use `params` for query parameters, `headers` for per-request headers and
-`responseType` for `json`, `text`, `blob` or `arraybuffer`. `withCredentials`
-controls cookie credentials; configure the server's CORS and CSRF policy
-as well when credentials cross an origin.
+`createHttpClient` accepts `baseUrl`, `headers`, `timeout` (default `30_000` ms),
+`retry`, `withCredentials` (default `false`, mapping to `credentials: 'same-origin'`),
+and initial `requestInterceptors`, `responseInterceptors`, and `errorInterceptors`.
+Per-request configuration (`HttpRequestConfig`) adds `params` for query parameters,
+`headers`, `responseType` (`json`, `text`, `blob`, or `arraybuffer`),
+`rawResponse` (skip response parsing), and `tags` (caller metadata). Configure
+the server's CORS and CSRF policy whenever `withCredentials: true` crosses an
+origin. `extend()` snapshots the parent's current interceptors and shallow-merges
+`headers` (it does not deep-merge nested `retry` options).
 
 ## Cancel work on disposal {#cancel-work-on-disposal}
 
@@ -63,15 +75,19 @@ try {
 }
 ```
 
-`HttpError` exposes optional `status`, `data`, `headers`, `cancelled` and
-`timeout` fields, plus the request `config`. A network failure may have no
-HTTP status. Narrow the caught value before reading those properties.
+`HttpError` is a TypeScript interface rather than a runtime class (narrow caught
+values with `err instanceof Error && err.name === 'HttpError'`), exposing
+optional `status`, `statusText`, `data`, `headers`, `cancelled` and `timeout`
+fields, plus the request `config`. A network failure may have no HTTP status.
+Narrow the caught value before reading those properties.
 
 ## Interceptors and retries {#interceptors-and-retries}
 
 `addRequestInterceptor`, `addResponseInterceptor` and `addErrorInterceptor`
 return removal functions. Install long-lived interceptors once; remove
-temporary ones when their owner is disposed.
+temporary ones when their owner is disposed. Request interceptors re-run on each
+retry attempt; error interceptors run only after retries are exhausted and
+always rethrow (they cannot substitute a recovery response).
 
 ```typescript
 const remove = api.addRequestInterceptor((config) => ({

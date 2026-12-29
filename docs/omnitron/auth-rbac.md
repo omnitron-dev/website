@@ -52,7 +52,7 @@ Human token validation on the master reads the current account role from Postgre
 
 ```typescript
 // From the daemon RPC service:
-@Public({ auth: { roles: VIEWER_ROLES } })   // ['admin','operator','viewer']
+@Public({ auth: { roles: CONTROL_PLANE_READ_ROLES } }) // ['admin','operator','viewer','service_role']
 async list(): Promise<ProcessInfoDto[]> { /* ... */ }
 
 @Public({ auth: { roles: OPERATOR_ROLES } }) // ['admin','operator']
@@ -486,9 +486,11 @@ Unix socket alone cannot establish this identity.
    verifier, advancing the session revocation epoch and writing a signed receipt
    in one transaction.
 5. **Acknowledge / reconcile:** the application delivers the signed receipt to
-   `acknowledge`. If a reply is lost after `claim`, replicas reconcile via
-   `status`, `receipt` and `fence` (`cancel` only closes unclaimed operations;
-   retrying cannot reissue authority from an operation ID alone).
+   `OmnitronOwnerRecovery.acknowledge`. If a reply is lost after `claim`,
+   `OmnitronOwnerRecovery.status` and `cancel` return signed `receipt-query` /
+   `fence` authorizations that the application executes against its own
+   `ApplicationOwnerRecovery@1` service (`cancel` only closes unclaimed
+   operations; retrying cannot reissue authority from an operation ID alone).
 
 [Application integration](../titan/modules/auth.mdx#owner-recovery-protocol) · [Commissioning and recovery protocol](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 

@@ -6,31 +6,33 @@ title: "Glossário"
 description: "Todos os termos usados na stack, com referências cruzadas."
 locale: "pt-br"
 canonicalId: "reference/glossary"
-canonicalSha256: "b07822155016a4fc"
+canonicalSha256: "76d4ebdefb9ebd66"
 ---
 
 # Glossário {#glossary}
 
 Termos usados em toda a stack. Com referências cruzadas; clique para
-acessar a página com mais detalhes.
+acessar a página mais detalhada.
 
 ## A {#a}
 
 **Application** — O objeto raiz do Titan criado por
-`Application.create(module, options)`. Gerencia o contêiner de DI,
-os transportes do Netron e os hooks de ciclo de vida.
+`Application.create(module, options)`. É responsável pelo contêiner de DI,
+pelos transportes do Netron e pelos hooks de ciclo de vida.
 → [Application](../titan/application)
 
-**`@Auth(opts)`** — Decorator de método de `titan-auth` que
-restringe uma chamada RPC por papel (role). `@Auth({roles: ['admin']})`.
-→ [Decorators de Auth](../titan/modules/auth.mdx#decorators)
+**`@Auth(opts)`** — Decorator de método de `@omnitron-dev/titan/decorators`
+que restringe uma chamada RPC do Netron por papel/permissão/política.
+`@Auth({ roles: ['admin'] })`. (`@omnitron-dev/titan-auth` fornece decorators
+separados `@RequireAuth` / `@RequireRole`.)
+→ [Autenticação no Netron](../titan/netron/authentication.md)
 
-**`AuthenticationClient`** — Gerenciador de estado de autenticação no
-navegador (de `@omnitron-dev/netron-browser/auth`): armazena tokens,
-faz renovação automática e sincroniza entre abas.
-→ [Autenticação no netron-browser](../frontend/netron/auth.md)
+**`AuthenticationClient`** — Gerenciador de estado de autenticação no navegador
+(de `@omnitron-dev/netron-browser`): armazena tokens,
+renova automaticamente e sincroniza entre abas.
+→ [Autenticação do netron-browser](../frontend/netron/auth.md)
 
-**Autoscaler** — Escalonador de pool de workers integrado do `titan-pm`.
+**Autoscaler** — O escalonador de pool de workers integrado do `titan-pm`.
 Ajusta `instances` com base em CPU / tamanho da fila / memória.
 → [titan-pm](../titan/modules/pm.mdx)
 
@@ -47,29 +49,29 @@ diferentes servidores Netron por padrão de nome de serviço.
 `<DashboardBlock>`, `<DataGridBlock>`.
 → [Blocos do Prism](../frontend/prism/blocks.md)
 
-**Bootstrap** — O ponto de entrada por aplicação que exporta
+**Bootstrap** — O ponto de entrada por aplicativo que exporta
 `defineSystem({...})`. O orquestrador o importa para conhecer
-a topologia de processos de uma aplicação.
+a topologia de processos de um aplicativo.
 → [Configuração](../omnitron/configuration.md)
 
 ## C {#c}
 
-**Cache key** — `[service, method, args]` para `useQuery`.
+**Cache key** — Chave de cache `[service, method, args]` para `useQuery`.
 Os argumentos são comparados por igualdade profunda (deep-equal).
 
-**`@Cacheable`** — Faz memoização do valor de retorno de um método em `titan-cache`.
+**`@Cacheable`** — Memoriza o valor de retorno de um método no `titan-cache`.
 
-**`cuid`** — Gerador de IDs seguro para URLs e resistente a colisões.
+**`cuid`** — Gerador de IDs seguros para URL e resistentes a colisões.
 → [cuid](../utilities/cuid.md)
 
 **Circuit breaker** — Dispara após N falhas consecutivas;
-falha rapidamente (fail-fast) durante o período de resfriamento. Entra em estado semiaberto com uma sondagem.
+falha rapidamente (fail-fast) durante o período de cooldown. Entra em estado semiaberto com uma sondagem.
 → [Cliente de navegador / Interface HTTP fluente](../frontend/netron/browser.md#fluent-http-interface--caching-retry-circuit-breaking)
 
-**Classic mode** — Modo de inicialização por aplicação em que um único fork executa
+**Classic mode** — Modo clássico de inicialização por aplicativo em que um único fork executa
 o bootstrap completo de ponta a ponta. Compare com **module-worker mode**.
 
-**Cluster** — Conjunto de daemons Omnitron com eleição de líder e
+**Cluster** — Conjunto de daemons do Omnitron com eleição de líder +
 replicação de estado. Diferente de **fleet** (sem eleição).
 → [Cluster + Fleet](../omnitron/cluster.md)
 
@@ -80,44 +82,44 @@ token imediatamente quando a cadeia de refresh é rotacionada.
 **Codegen** — Etapa de tradução entre servidor e cliente (ex.:
 OpenAPI → TS, protobuf → TS). Esta stack usa **zero** codegen.
 
-**Container** — O registro de DI; resolve e armazena provedores em cache.
+**Container** — O registro de DI; resolve e armazena em cache os provedores.
 Construído sobre a primitiva Nexus.
 
-**Container identity check** — Proteção em tempo de boot que garante que a
-classe `Container` importada pelos módulos de uma aplicação seja fisicamente
-a mesma classe do daemon. Versões diferentes causam um erro
-explícito em vez de uma falha misteriosa.
+**Container identity check** — Verificação de identidade do contêiner em tempo de inicialização que garante que a
+classe `Container` importada pelos módulos de um aplicativo seja fisicamente
+a mesma classe do daemon. Versões diferentes causam
+erro explícito em vez de uma falha misteriosa.
 
-**Contextual injection** — Mesmo token de DI, provedores diferentes
+**Contextual injection** — Injeção contextual: mesmo token de DI, diferentes provedores
 selecionados por contexto de requisição (multi-tenant, multiambiente).
 
-**Contract** — A interface de serviço TypeScript. O contrato
+**Contract** — A interface TypeScript do serviço. O contrato
 entre servidor e cliente.
 
 ## D {#d}
 
 **Daemon** — O processo supervisor de longa duração do Omnitron.
-Sempre ativo; todo o restante (CLI, webapp) é transiente.
+Sempre ativo; todo o restante (CLI, webapp) é transitório.
 → [Daemon](../omnitron/daemon.md)
 
 **Decorator** — Sintaxe de metadados do TypeScript. `@Service`,
-`@Public`, `@Inject`, etc. Conduz a gramática de DI + Netron.
+`@Public`, `@Inject`, etc. Orienta a gramática de DI + Netron.
 → [Catálogo de decorators](../titan/modules/decorators-catalog.mdx)
 
 **`defineEcosystem(config)`** — Função em `omnitron.config.ts`
-que declara o ecossistema (aplicações, stacks, infraestrutura,
+que declara o ecossistema (aplicativos, stacks, infraestrutura,
 supervisão).
 
-**`defineSystem(definition)`** — Função no `bootstrap.ts` por aplicação
+**`defineSystem(definition)`** — Função no arquivo `bootstrap.ts` de cada aplicativo
 que declara a topologia de processos (`IProcessEntry[]`).
 
-**DI** — Injeção de dependência (Dependency Injection). O contêiner resolve dependências
+**DI** — Injeção de dependência (Dependency injection). O contêiner resolve dependências
 declaradas via construtor ou `@Inject(token)`.
 
 **Discovery** — Primitiva de descoberta de serviços (`titan-discovery`).
-Registro respaldado por Redis com heartbeats; compatível com múltiplos pods.
+Registro apoiado em Redis com heartbeats; compatível com múltiplos pods.
 
-**DLQ** — Dead-letter queue. Notificações que falharam vão para cá para
+**DLQ** — Dead-letter queue (fila de mensagens mortas). Notificações com falha vão para cá para
 inspeção manual.
 
 **DTO** — Data Transfer Object. Um formato tipado retornado por um
@@ -125,12 +127,12 @@ método RPC.
 
 ## E {#e}
 
-**Ecosystem** — Configuração de projeto de nível superior (`omnitron.config.ts`).
-Lista aplicações, stacks, supervisão e infraestrutura.
+**Ecosystem** — Configuração de nível superior do projeto (`omnitron.config.ts`).
+Lista aplicativos, stacks, supervisão e infraestrutura.
 
 **Edge** — Runtimes projetados para requisições de curta duração próximas aos usuários
-(Cloudflare Workers, Deno Deploy). Não suportado pelo daemon do Omnitron
-(somente Node).
+(Cloudflare Workers, Deno Deploy). Não suportados pelo daemon do Omnitron
+(apenas Node).
 
 **Event-bus** — Distribuição de eventos entre serviços. `titan-events`
 fornece um barramento em processo; `titan-notifications` adiciona entrega
@@ -138,36 +140,37 @@ durável entre processos.
 
 ## F {#f}
 
-**Fan-out architecture** — Formato de produção: uma aplicação de identidade
-+ N aplicações especialistas compartilhando JWT + registro de sessão no Redis.
+**Fan-out architecture** — Formato de produção: um aplicativo de identidade
++ N aplicativos especialistas compartilhando JWT + registro de sessão no Redis.
 
-**`@Field`** — Campo de formulário com suporte a esquema do Prism. Lê o esquema
-zod de `<SchemaProvider>` para tipo / obrigatoriedade / restrições.
+**`<Field>`** — Namespace de campos de formulário do Prism vinculados ao RHF (`Field.Text`,
+`Field.Select`, …), combinado com `zodResolver` e construtores opcionais de
+validação localizada de `<SchemaProvider>`.
 
 **Fleet** — Inventário de daemons remotos endereçados por alias.
-Diferente de **cluster** (que adiciona eleição de líder).
+Separado de **cluster** (que adiciona eleição de líder).
 
-**`forFeature(...)`** — Factory de módulo que adiciona configuração adicional
-por funcionalidade (repositórios, indicadores, clientes nomeados) após
+**`forFeature(...)`** — Fábrica de módulo que adiciona configuração
+adicional por recurso (repositórios, indicadores, clientes nomeados) após
 `forRoot`.
 
 **`forRoot(opts)`** / **`forRootAsync({useFactory, inject})`** —
-Factory de módulo de nível superior. Configuração síncrona vs assíncrona.
+Fábrica de módulo de nível superior. Configuração síncrona vs assíncrona.
 
-**`forWorker(...)`** — Factory específica de `titan-notifications` para
+**`forWorker(...)`** — Fábrica específica do `titan-notifications` para
 o pod worker (em oposição ao pod produtor).
 
 ## G {#g}
 
 **Gateway** — Proxy reverso OpenResty/Lua empacotado com o Omnitron.
-Provisionado por stack; oferece suporte a modo de manutenção em Lua.
+Provisionado por stack; suporta modo de manutenção em Lua.
 
-**Glossary** — Esta página.
+**Glossário** — Esta página.
 
 ## H {#h}
 
-**Health probe** — Verificação Live/Ready que retorna o status do
-serviço. Alimentada pelos indicadores de `titan-health`.
+**Health probe** — Sonda de integridade (verificação Live/Ready) que retorna o status
+do serviço. Alimentada pelos indicadores do `titan-health`.
 
 **Hook** — Callback de ciclo de vida (`beforeStart`, `afterStart`,
 `onHealthCheck`, etc.) declarado em `IAppDefinition` /
@@ -175,8 +178,8 @@ serviço. Alimentada pelos indicadores de `titan-health`.
 
 ## I {#i}
 
-**Infrastructure subsystem** — Provisionador declarativo do Omnitron
-para Postgres / Redis / S3 / contêineres personalizados.
+**Infrastructure subsystem** — Subsistema de infraestrutura: o provisionador declarativo
+do Omnitron para Postgres / Redis / S3 / contêineres personalizados.
 → [Infraestrutura](../omnitron/infrastructure.md)
 
 **`@Inject(token)`** — Decorator de DI que marca um parâmetro ou
@@ -200,7 +203,7 @@ RS256; rotacionadas por URL.
 **Kb** — Framework de base de conhecimento que alimenta `omnitron kb mcp`.
 → [kb](../utilities/kb.md)
 
-**Kysera** — Kysely + plugins incluídos em `titan-database` —
+**Kysera** — Kysely + plugins fornecidos em `titan-database` —
 RLS, soft-delete, timestamps, auditoria.
 
 ## L {#l}
@@ -208,21 +211,26 @@ RLS, soft-delete, timestamps, auditoria.
 **L1 / L2 cache** — Cache em duas camadas: L1 em processo (LRU/LFU),
 L2 no Redis (durável).
 
-**Leader election** — Variante simplificada de Raft para o modo cluster.
-Timeout de eleição de 5–15 s, heartbeat de 2 s.
+**Leader election** — Eleição de líder: coordenação baseada em lease no PostgreSQL para o modo cluster
+(`discovery: 'postgres'`, `leaseTtlMs` padrão de 15 s, `heartbeatInterval`
+padrão de 2 s).
 
-**Lifecycle** — `onInit` → `onStart` → `onStop` → `onDestroy`,
-disparado em ordem de dependência.
+**Lifecycle** — Ciclo de vida: `onInit` → `onStart` → `onStop` → `onDestroy` (`onInit`/`onDestroy` em provedores; `onStart`/`onStop` em classes `@Module` e hooks de `Application`).
 
 **Logger** — Logger estruturado baseado em pino; módulo integrado.
 
-**Lua maintenance flag** — Alternância em nível de gateway no Redis; ative
+**Lua maintenance flag** — Alternador no nível do gateway no Redis; ative
 para retornar 503 com página de manutenção sem reiniciar.
+
+**Lumen** — Compilador de documentos e sistema de publicação (`@omnitron-dev/lumen`,
+`lumen-ast`, `lumen-ui`, `lumen-migrate`, `titan-lumen`).
+→ [Visão geral do Lumen](../lumen/overview.md)
 
 ## M {#m}
 
 **MCP** — Model Context Protocol. Padrão para agentes de IA
-descobrirem e chamarem ferramentas. O servidor MCP do Omnitron expõe ~40 ferramentas.
+descobrirem e chamarem ferramentas. O servidor MCP do Omnitron expõe 60 ferramentas tipadas
+(49 ferramentas do daemon + 11 ferramentas de KB).
 → [MCP](../omnitron/mcp.md)
 
 **MessagePack** — Formato de serialização binária. Formato de transmissão padrão
@@ -236,19 +244,19 @@ pré-requisição / pós-resposta / erro.
 **Module** — Uma unidade de composição. Classe com `@Module({...})`.
 Declara provedores + importações + exportações.
 
-**Module-worker mode** — Modo de inicialização por aplicação em que cada
-`IProcessEntry` é um fork separado importando apenas o arquivo de módulo
-daquele processo. Compare com **classic mode**.
+**Module-worker mode** — Modo de inicialização por aplicativo em que cada
+`IProcessEntry` é um fork separado que importa apenas o arquivo
+de módulo daquele processo. Compare com **classic mode**.
 
 ## N {#n}
 
 **Nexus** — O contêiner de DI personalizado que o Titan usa. Baseado em
-tokens de classe; oferece suporte a injeção contextual.
+tokens de classe; suporta injeção contextual.
 
-**Netron** — Plano RPC do Titan. O mesmo `@Service` em quatro
+**Netron** — A camada RPC do Titan. O mesmo `@Service` sobre quatro
 transportes. → [Netron](../titan/netron)
 
-**Node** — Um processo Node.js OU um nó de fleet (máquina).
+**Node** — Tanto um processo Node.js QUANTO um nó de fleet (máquina).
 Desambiguado pelo contexto.
 
 **`NodeInfo`** — Metadados por nó do Discovery: ID, endereço,
@@ -257,21 +265,22 @@ serviços, timestamp.
 ## O {#o}
 
 **`OmnitronDaemon`** — O serviço RPC principal do daemon.
-26 métodos: start/stop/restart/scale/inspect/etc.
+32 métodos: start/stop/restart/scale/inspect/watch/etc.
+→ [Referência de serviços](../omnitron/services-reference.md)
 
-**Operator** — Pessoa ou agente que opera a plataforma via CLI /
-console / MCP. Também: o papel intermediário de RBAC
+**Operator** — Humano / agente que opera a plataforma via CLI /
+console / MCP. Também: papel intermediário de RBAC
 (`viewer < operator < admin`).
 
-**Orchestrator** — Subsistema dentro do daemon que cuida da
-inicialização por aplicação (carregador de bootstrap, compilador TS, observador de arquivos,
-resolvedor de dependências, …).
-→ [Orquestrador](../omnitron/orchestrator.md)
+**Orchestrator** — Subsistema dentro do daemon que gerencia
+a inicialização por aplicativo (bootstrap loader, ts-compiler, file-watcher,
+dependency-resolver, …).
+→ [Orchestrator](../omnitron/orchestrator.md)
 
 ## P {#p}
 
 **P2C** — Balanceamento de carga Power-of-two-choices. Escolhe 2 workers
-aleatórios; despacha para o menos carregado. Balanceamento quase ótimo.
+aleatórios; despacha para o menos carregado. Balanceamento quase ideal.
 
 **PaaS** — Platform-as-a-Service. Fly.io / Railway / Render.
 
@@ -281,73 +290,73 @@ em métodos.
 **`@Process()`** — Marca uma classe como um processo worker do
 `titan-pm`.
 
-**`@Public()`** — Expõe um método no Netron (núcleo);
+**`@Public()`** — Expõe um método no Netron (core);
 marcador de bypass de autenticação (titan-auth); marcador de IPC de worker (titan-pm).
-Três decorators, efeitos diferentes — distinguidos pelo import.
+Três decorators, efeitos diferentes — diferenciados pela importação.
 
-**Pillar** — Camada de nível superior da stack: Titan, Netron,
-Prism, Omnitron.
+**Pillar** — Pilar: camada de nível superior da stack: Titan, Netron,
+Prism, Lumen, Omnitron.
 
 **`<PrismProvider>`** — Provedor raiz para componentes do Prism;
-configura tema MUI, snackbar, etc.
+configura o tema do MUI, snackbar, etc.
 
 ## Q {#q}
 
-**Query cache** — Cache com suporte a React do netron-react construído sobre
+**Query cache** — Cache com reconhecimento do React do netron-react construído sobre
 QueryCache. Alimenta `useQuery` / `useMutation`.
 
 ## R {#r}
 
-**RBAC** — Role-Based Access Control (Controle de Acesso Baseado em Papéis). Três papéis integrados:
+**RBAC** — Controle de Acesso Baseado em Papéis (Role-Based Access Control). Três papéis integrados:
 viewer, operator, admin.
 
-**Reconciler** — Loop do subsistema de infraestrutura: serviços declarados
-vs contêineres reais; criar / recriar / reiniciar /
+**Reconciler** — Loop do subsistema de infraestrutura: serviços
+declarados vs contêineres reais; criar / recriar / reiniciar /
 remover.
 
-**RLS** — Row-Level Security. Recurso do Postgres; o plugin Kysera de
-`titan-database` aplica isolamento de tenants na camada SQL.
+**RLS** — Row-Level Security. Recurso do Postgres; o plugin Kysera do
+`titan-database` aplica isolamento de tenant na camada SQL.
 
 **Route** — Em RPC: nada (serviços possuem métodos, não URLs).
-No webapp: caminho do react-router-dom.
+Em webapp: caminho do react-router-dom.
 
 ## S {#s}
 
 **Sandbox** — Escopo de DI isolado por contexto. Usado para
 tratamento de requisições multi-tenant.
 
-**Schema-aware form** — Padrão `<SchemaProvider>` + `<Field>` do Prism.
-O esquema define o tipo de entrada, obrigatoriedade e restrições.
+**Schema-aware form** — Padrão `<SchemaProvider>` + `<Field>`
+do Prism. O schema define o tipo de entrada, obrigatoriedade e restrições.
 
 **Service** — Classe com `@Service('name@version')`. Expõe
-métodos `@Public()` pelo Netron.
+métodos `@Public()` via Netron.
 
 **Service descriptor** — Metadados em tempo de execução sobre um serviço:
-nome, versão, métodos, esquemas. Retornado por
+nome, versão, métodos, schemas. Retornados por
 `getServiceDescriptor`.
 
-**Session** — Sessão de autenticação do usuário. ID armazenado no Redis em
-`omni:session:{sid}`; revogação instantânea via exclusão.
+**Session** — Sessão de autenticação do usuário. ID armazenado no Redis sob
+`omni:session:{sid}`; revogação instantânea por exclusão.
 
 **Stack** — Ambiente nomeado em um projeto (dev / staging /
-prod). Cada um pode ter suas próprias sobrescrições de infraestrutura.
+prod). Cada um pode ter suas próprias sobrescritas de infraestrutura.
 
-**Stale-while-revalidate** — Estratégia de cache: serve dados obsoletos e atualiza
-em segundo plano. As opções de `titan-cache` com esse nome são declaradas, mas não
-consumidas por sua implementação atual.
+**Stale-while-revalidate** — Estratégia de cache: servir dados obsoletos e atualizar
+em segundo plano. As opções do `titan-cache` com esse nome são declaradas, mas não
+consumidas pela implementação atual.
 
 ## T {#t}
 
-**TTL** — Time-to-live. Usado para entradas de cache, registros de
-sessão e heartbeats de descoberta.
+**TTL** — Time-to-live (tempo de vida). Usado para entradas de cache, registros
+de sessão e heartbeats de descoberta.
 
-**`titan-X`** — Pacote oficial de workspace instalável separadamente (ex.:
+**`titan-X`** — Pacote oficial do workspace instalável separadamente (ex.:
 `titan-auth`, `titan-cache`).
 
 **Topology** — Declaração por processo de `expose` /
-`access` controlando a malha de serviços entre processos.
+`access` que controla a malha de serviços entre processos.
 
-**Transport** — Formato de transmissão. O Netron fala quatro: HTTP, WS, TCP,
+**Transport** — Formato de transporte na rede. O Netron suporta quatro: HTTP, WS, TCP,
 Unix.
 
 **Tutorial** — O guia passo a passo em 6 etapas.
@@ -355,40 +364,40 @@ Unix.
 
 ## U {#u}
 
-**Unix socket** — Mecanismo de IPC local. Plano de gerenciamento
-padrão do daemon do Omnitron (`~/.omnitron/daemon.sock`).
+**Unix socket** — Mecanismo de IPC local. Plano de gerenciamento padrão
+do daemon do Omnitron (`~/.omnitron/daemon.sock`).
 
-**Uptime bar** — Visualização de 90 dias em verde/amarelo/vermelho por nó
-no webapp.
+**Uptime bar** — Barra de uptime: visualização de 90 dias em verde/amarelo/vermelho por nó
+na aplicação web.
 
 ## V {#v}
 
-**`@Validate({ input: schema })`** — Decorator que executa um esquema zod antes
-do corpo do método. Entrada inválida lança `Errors.validation`.
+**`@Validate({ input: schema })`** — Decorator que executa um schema zod antes
+do corpo do método. Entradas inválidas lançam `Errors.validation`.
 
-**Viewer** — Papel de RBAC mais baixo. Somente leitura: list / inspect /
+**Viewer** — Papel de RBAC mais básico. Somente leitura: list / inspect /
 status / metrics / health / logs.
 
 ## W {#w}
 
-**WAL** — Write-Ahead Log. Usado por `titan-telemetry-relay` para
-armazenamento em buffer durável.
+**WAL** — Write-Ahead Log. Usado pelo `titan-telemetry-relay` para
+buffering durável.
 
-**Worker pool** — Grupo de processos com múltiplas instâncias e balanceamento
-de carga P2C; gerenciado por `titan-pm`.
+**Worker pool** — Grupo de processos multi-instância com balanceamento
+de carga P2C; gerenciado pelo `titan-pm`.
 
 ## Z {#z}
 
-**Zod** — Biblioteca de esquemas. Usada em toda parte para validação,
+**Zod** — Biblioteca de schemas. Usada em todo o sistema para validação,
 configuração e tipos de contrato. Reexportada de
 `@omnitron-dev/titan/validation`.
 
-**Zero codegen** — A propriedade marcante da stack: nenhum
-código gerado entre servidor e cliente; o compilador TypeScript
-é a única fonte da verdade.
+**Zero codegen** — A propriedade distintiva da stack: nenhum código
+gerado entre servidor e cliente; o compilador TypeScript é a única
+fonte da verdade.
 
 ## Veja também {#see-also}
 
-- [Referência de pacotes](./packages.md) — todos os pacotes npm
+- [Referência de pacotes](./packages.md) — cada pacote npm
 - [Arquitetura](../foundations/architecture.md) — o que se encaixa onde
-- [Comparação](../comparison.md) — termos no contexto de alternativas
+- [Comparação](../comparison.md) — termos no contexto das alternativas

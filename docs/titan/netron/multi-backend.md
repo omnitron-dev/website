@@ -57,12 +57,21 @@ const client = new MultiBackendClient({
   // strategy is set per-route (see below), not at the top level.
 });
 
+// Connect before invoking (invoking while disconnected throws SERVICE_UNAVAILABLE).
+await client.connect();
+
 // `service(name)`, not `queryInterface` — that is the server-side Netron API.
 // It returns a proxy whose every method call goes through `invoke()` and the
 // router; there is no round trip to fetch a definition first.
 const users = client.service<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');     // routed to one of the three
 ```
+
+Lifecycle and topology methods on `MultiBackendClient` include `connect()`,
+`disconnect()`, `addBackend(config)`, `removeBackend(id)`, `getMetrics()`, and
+`getBackendStatuses()`. The client emits `'backendConnect'`,
+`'backendDisconnect'`, `'backendHealthChange'`, `'backendError'`, and
+`'failover'` events.
 
 If the call fails and `failover` is on (the default), the client
 retries on another backend (up to `maxFailoverAttempts`, default 2).
@@ -79,7 +88,7 @@ on it in `ServiceRouter.selectBackend`:
 | `round-robin`        | Cycle through backends evenly (default)                |
 | `random`             | Pick a backend at random                               |
 | `least-connections`  | Send to the backend with the fewest active connections |
-| `weighted`           | Intended to weight by `BackendConfig.weight`, but **currently falls back to random** — `selectWeighted` delegates to `selectRandom` (`selectWeighted`) because `weight` is not carried on the per-backend status it selects from |
+| `weighted`           | Weighted random selection using `BackendConfig.weight` (carried on `BackendStatus.weight`; unset defaults to `1`, explicit `<= 0` drains traffic with weight `0`, falling back to uniform random only if total weight `<= 0`) |
 
 Those four are the only values the type and the dispatch allow. There
 is no `sticky`, `least-busy`, or `primary` strategy, and no
@@ -111,8 +120,11 @@ new MultiBackendClient({
 ```
 
 A route targets backend **ids**. `fallback` ids are tried when the
-primary `backends` are unavailable. To split reads vs writes by
-method, expose them as separate services (e.g. `orders` and
+primary `backends` are unavailable. Set `router.localityAware: true` with
+`router.clientRegion` and per-backend `BackendConfig.region` to prefer local
+backends before falling back across regions; pass a per-call
+`context.backendId` to force routing to a specific backend. To split reads vs
+writes by method, expose them as separate services (e.g. `orders` and
 `orders-read`) and route per service.
 
 ## Health monitoring {#health-monitoring}
@@ -191,11 +203,12 @@ Track per-call latency and the chosen backend (the exact metric shape
 is up to your metrics layer — illustrative):
 
 ```typescript
-metrics.histogram('rpc.duration_ms', {
+metrics.recordTyped('histogram', 'rpc_duration_ms', {
+  app:     'my-api',
   service: 'users@1.0.0',
   method:  'findById',
   backend: 'api-2',
-}).observe(duration);
+}, duration);
 ```
 
 Useful for catching imbalanced traffic, slow backends, or

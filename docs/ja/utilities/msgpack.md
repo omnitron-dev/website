@@ -2,11 +2,11 @@
 sidebar_position: 5
 id: "ja/utilities/msgpack"
 slug: "/ja/docs/utilities/msgpack"
-title: "msgpack シリアライザー"
-description: "バイナリ RPC 値のエンコード、JavaScript 型の登録、および MessagePack フレームの読み取りを行います。"
+title: "msgpack パッケージ"
+description: "バイナリ RPC 値のエンコード、JavaScript 型の登録、MessagePack フレームの読み取りを行います。"
 locale: "ja"
 canonicalId: "utilities/msgpack"
-canonicalSha256: "d6ee5bd6278b38d0"
+canonicalSha256: "90249c50598c853a"
 ---
 
 # @omnitron-dev/msgpack {#omnitron-dev-msgpack}
@@ -15,11 +15,11 @@ canonicalSha256: "d6ee5bd6278b38d0"
 pnpm add @omnitron-dev/msgpack
 ```
 
-Netron は、RPC の引数と結果をエンコードするためにこのパッケージを使用します。デフォルトのシリアライザーはプレーンデータを処理し、`Date`、`Map`、`Set`、`BigInt` などの JavaScript の値に対する拡張コーデックを提供します。
+Netron は、このパッケージを使用して RPC の引数と結果をエンコードします。デフォルトのシリアライザーはプレーンデータを処理し、`Date`、`Map`、`Set`、`BigInt` などの JavaScript 値用の拡張コーデックを提供します。
 
-## ワイヤーフォーマットの選択 {#why-messagepack-not-json}
+## ワイヤフォーマットの選択 {#why-messagepack-not-json}
 
-ピアがバイナリペイロードを想定している場合や、双方のピアが拡張コーデックを共有している場合は MessagePack を使用します。JSON は、人間が読みやすい設定ファイル、ログ、および HTTP クライアントに適しています。異なる言語間の境界では、日付、整数、拡張値の表現方法について相手側のエンドポイントと合意しておいてください。
+ピアがバイナリペイロードを期待している場合、または双方のピアが拡張コーデックを共有している場合は MessagePack を使用します。JSON は、人間が読める設定ファイル、ログ、および HTTP クライアントに便利です。異なる言語間の境界では、日付、整数、拡張値の表現方法について相手側のエンドポイントと事前に合意しておいてください。
 
 ## クイックスタート {#quick-start}
 
@@ -45,24 +45,24 @@ typeof result.amount === 'bigint';         // true
 
 デフォルトのシリアライザーには、この例で使用されている拡張型が登録されています。
 
-## 組み込みのネイティブ型 {#built-in-native-types}
+## 組み込みネイティブ型 {#built-in-native-types}
 
 | 型 | 拡張 ID | 備考 |
 | ---- | ------ | ----- |
 | `Error`（サブクラスを含む） | 126 | name + stack + message + カスタムの独自フィールド |
 | `Date` | 125 | uint64 ミリ秒エポック |
-| `Map<K, V>` | 124 | キーにはエンコード可能な任意の型を使用可能 |
+| `Map<K, V>` | 124 | キーには任意のエンコード可能な型を指定可能 |
 | `Set<T>` | 123 | |
 | `RegExp` | 121 | ソース + フラグ |
 | `BigInt` | 120 | 任意精度（文字列としてエンコード） |
 | `Long` | 119 | `long` ライブラリによる 64 ビット整数 |
-| `Buffer` | bin フォーマット | エンコーダーへのバイナリ入力。デコーダーは `Uint8Array` ビューからもエンコード済みバイト列を読み取ります。 |
+| `Buffer` | bin フォーマット | エンコーダーへのバイナリ入力。デコーダーも `Uint8Array` ビューからエンコードされたバイト列を読み取ります。 |
 
-インポート時に `registerCommonTypesFor()` によってデフォルトの `serializer` に登録されるため、`encode`/`decode` でそのまま扱えます。
+これらはインポート時に `registerCommonTypesFor()` によってデフォルトの `serializer` に登録されるため、`encode`/`decode` でそのまま扱うことができます。
 
 ## カスタム拡張 {#custom-extensions}
 
-一意の ID を使って独自の型を `Serializer` に登録できます。ユーザー定義型には **1–99** を使用します（100–109 は Netron 用に予約、110–118 は内部型用に予約、119–126 は上記の組み込み型用です。有効範囲は 0–127 です）。`encode` コールバックは**渡されたバッファーに書き込み**、`decode` はそこから読み取ります。
+一意の ID を指定して独自の型を `Serializer` に登録します。ユーザー型には **1〜99** を使用します（100〜109 は Netron 用、110〜118 は内部型用、119〜126 は上記の組み込み型用に予約されています。有効範囲は 0〜127 です）。`encode` コールバックは **渡されたバッファに書き込み**、`decode` はそこから読み取ります。
 
 ```typescript
 import { Serializer, registerCommonTypesFor } from '@omnitron-dev/msgpack';
@@ -92,11 +92,11 @@ const data = serializer.encode(new GeoPoint(51.5, -0.12));   // Uint8Array
 const point = serializer.decode(data);   // GeoPoint { lat: 51.5, lng: -0.12 }
 ```
 
-空の `new Serializer()` は何も登録されていない状態で始まるため、ネイティブ型も必要な場合は `registerCommonTypesFor` を呼び出してください。受信側でも型を正しくデコードするために同じ登録が必要です。
+素の `new Serializer()` は空の状態で開始されるため、ネイティブ型も必要な場合は `registerCommonTypesFor` を呼び出してください。クラスコンストラクタの代わりにカスタム述語チェックが必要な値には、`serializer.registerEncoder(id, check, encode)` と `serializer.registerDecoder(id, decode)` をペアで使用します。受信側でも、その型を正しくデコードするために同じ登録が必要です。
 
 ## メッセージの読み取り {#safe-decoding--trydecode}
 
-`tryDecode` は先頭の値を読み取り、`{ value, bytesConsumed }` を返します。ここで `bytesConsumed` は、そのエンコードされた値の正確なバイト長です。入力が不完全な場合やデコードエラーが発生した場合は `null` を返します。完全なフレームに対してエラーをスローさせたい場合は `decode` を使用してください。呼び出し間では呼び出し元が入力バッファーを所有し、`subarray(message.bytesConsumed)` で残りのバイト列をスライスできます。この例では境界が分かりやすいように 2 つの完全なメッセージを使用しています。
+`tryDecode` は最初の値を読み取り、`{ value, bytesConsumed }` を返します。ここで `bytesConsumed` はそのエンコード済み値の正確なバイト長です。入力が不完全な場合やデコードエラーが発生した場合は `null` を返します。完全なフレームに対してスローされるエラーが必要な場合は `decode` を使用してください。呼び出し元は呼び出しの間に入力バッファを所有し、`subarray(message.bytesConsumed)` で残りのバイト列をスライスできます。この例では境界がわかりやすいように 2 つの完全なメッセージを使用しています。
 
 ```typescript
 import { encode, tryDecode } from '@omnitron-dev/msgpack';
@@ -115,22 +115,22 @@ if (message) {
 }
 ```
 
-トップレベルの `decode` および `tryDecode` ヘルパーは、`SmartBuffer` の現在の読み取りオフセットも考慮します。読み取り時に `SmartBuffer` のカーソルをその場で進めたい場合は、`serializer.decode(cursor)` を使用してください。
+トップレベルの `decode` および `tryDecode` ヘルパーは、`SmartBuffer` の現在の読み取りオフセットも尊重します。読み取り時に `SmartBuffer` のカーソルをその場で進めたい場合は、`serializer.decode(cursor)` を使用してください。
 
 ## パフォーマンスの計測 {#performance}
 
-デプロイするペイロードとランタイム環境でベンチマークを行ってください。短い RPC リクエスト、大規模なコレクション、登録済みの拡張型では異なるコードパスが実行されます。このパッケージはエンコードとデコードを別々に比較します。ビルド済みの Omni チェックアウトから以下を実行します。
+実際にデプロイするペイロードとランタイムでベンチマークを行ってください。短い RPC リクエスト、大規模なコレクション、登録済みの拡張型では、それぞれ異なるコードパスが実行されます。このパッケージではエンコードとデコードを個別に比較します。ビルド済みの Omni チェックアウトから次を実行します。
 
 ```sh
 node packages/msgpack/bench/mixed-workload.js
 node packages/msgpack/bench/large-arrays.js
 ```
 
-デコードの計測には事前にエンコードされた入力が使用されます。2 つのリビジョンを比較する際は、Node のバージョン、ワークロード、出力サイズを記録してください。
+デコードの計測では、あらかじめエンコードされた入力を使用します。2 つのリビジョンを比較する際は、Node のバージョン、ワークロード、および出力サイズを記録してください。
 
-## エラーのラウンドトリップ {#error-round-trips}
+## Error のラウンドトリップ {#error-round-trips}
 
-`Error`（およびその標準サブクラス）は組み込みの拡張型 126 ハンドラーによってエンコードされ、`name`、`message`、`stack`、および任意のカスタムの**独自（own）**フィールドがすべて保持されます。
+`Error`（およびその標準サブクラス）は組み込みの拡張型 126 ハンドラーによってエンコードされ、`name`、`message`、`stack`、および任意のカスタム**独自**フィールドがすべて保持されます。
 
 ```typescript
 const err = new TypeError('must be a valid email');
@@ -145,11 +145,11 @@ decoded.field;                  // 'email' — custom field preserved
 decoded.stack;                  // original server-side stack string
 ```
 
-サーバー側のスタック文字列も保持されるため、分散デバッグに有用です。コンストラクターは**組み込み**エラークラスの小さなテーブル（`Error`、`TypeError`、`RangeError`、`SyntaxError`、`ReferenceError`、`EvalError`、`URIError`）と照合される点に注意してください。`class FooError extends Error` のようなカスタムクラスはデータと `.name` を往復させますが、デコード時は `FooError` ではなくプレーンな `Error` として復元されます。`Serializer` に `registerError` メソッドはありません。
+サーバー側のスタック文字列が保持されるため、分散デバッグに役立ちます。なお、コンストラクタは**組み込み**エラークラスの小さなテーブル（`Error`、`TypeError`、`RangeError`、`SyntaxError`、`ReferenceError`、`EvalError`、`URIError`）と照合されます。カスタムの `class FooError extends Error` はそのデータと `.name` を保持したまま往復しますが、`FooError` ではなくプレーンな `Error` としてデコードされます。`Serializer` には `registerError` メソッドはありません。
 
 ## SmartBuffer {#smartbuffer}
 
-`./smart-buffer` サブパスからエクスポートされる、内部の自動拡張バッファービルダーです。
+`./smart-buffer` サブパスからエクスポートされる、内部の自動拡張バッファビルダーです。
 
 ```typescript
 import { SmartBuffer } from '@omnitron-dev/msgpack/smart-buffer';
@@ -169,7 +169,7 @@ const reader = SmartBuffer.wrap(out);
 reader.readUInt32BE();                // 0xdeadbeef
 ```
 
-型付きの `writeXxx` / `readXxx` メソッド（UInt8/Int8、16/32 ビット BE、`long` による 64 ビット BE、float/double）に加え、`toBuffer()`、`getRemainingBuffer()`、および静的コンストラクターの `SmartBuffer.wrap()` / `SmartBuffer.fromBuffer()` を提供します。自動的に拡張されるため、事前のサイズ指定は不要です。
+型付きの `writeXxx` / `readXxx` メソッド（UInt8/Int8、16/32 ビット BE、`long` による 64 ビット BE、float/double）、カーソル/バッファ用ヘルパー（`roffset`、`woffset`、`length`、`skipRead`、`slice`、`toString`、`write`）、`toBuffer()`、`getRemainingBuffer()`、および静的な `SmartBuffer.wrap()` / `SmartBuffer.fromBuffer()` コンストラクタを提供します。自動的に拡張されるため、事前のサイズ指定は不要です。
 
 ## API サーフェス {#api-surface}
 
@@ -179,33 +179,33 @@ reader.readUInt32BE();                // 0xdeadbeef
 | `decode(bytes)` | 値を読み取るか、デコードエラーをスローします。 |
 | `tryDecode(bytes)` | 値とその正確な `bytesConsumed` を読み取るか、`null` を返します。[メッセージの読み取り](#safe-decoding--trydecode)を参照してください。 |
 | `serializer` | 共有シリアライザーとその登録済み拡張にアクセスします。 |
-| `Serializer` | この名前付きエクスポートを使用して独立したコーデックレジストリを作成します。 |
-| `registerCommonTypesFor(instance)` | パッケージの一般的な JavaScript 拡張をインスタンスに登録します。 |
-| `SmartBuffer` | バイト列の構築または読み取りを行います。`@omnitron-dev/msgpack/smart-buffer` からインポートしてください。 |
+| `Serializer` | この名前付きエクスポートで独立したコーデックレジストリを作成します。 |
+| `registerCommonTypesFor(instance)` | パッケージの共通 JavaScript 拡張をインスタンスに登録します。 |
+| `SmartBuffer` | バイトシーケンスの構築または読み取りを行います。`@omnitron-dev/msgpack/smart-buffer` からインポートします。 |
 
-## スタック内での利用箇所 {#where-its-used-in-the-stack}
+## 利用箇所 {#where-its-used-in-the-stack}
 
-Titan の Netron パケットシリアライザーと Netron ブラウザー クライアントは、それぞれピアと共有するコーデックを用いて `Serializer` を構成します。パケットレイヤーではサービス参照と型付きエラーも定義されています。[Netron シリアライゼーション](../titan/netron/serialization.md)
+Titan の Netron パケットシリアライザーと Netron ブラウザークライアントは、それぞれピア間で共有するコーデックを用いて `Serializer` を構成します。パケット層では、サービス参照や型付きエラーも定義されています。[Netron シリアライズ](../titan/netron/serialization.md)
 
-## ワイヤー互換性 {#spec-compliance}
+## ワイヤ互換性 {#spec-compliance}
 
-プレーンオブジェクトは自身の列挙可能な文字列キーをエンコードします。15 ペアまでは `fixmap`、16 から 65,535 ペアまでは `map16`、それより大きいオブジェクトは `map32` を使用します。双方向テストでは `@msgpack/msgpack` との間で 65,535、65,536、70,000 ペアを検証しています。[MessagePack map フォーマット](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
+プレーンオブジェクトは自身の列挙可能な文字列キーをエンコードします。最大 15 ペアまでは `fixmap`、16〜65,535 ペアまでは `map16`、それより大きいオブジェクトは `map32` を使用します。双方向テストでは、`@msgpack/msgpack` との間で 65,535、65,536、および 70,000 ペアを検証しています。[MessagePack map formats](https://github.com/msgpack/msgpack/blob/master/spec.md#map-format-family)
 
-JavaScript の `Map` は拡張 ID 124 を使用し、キーの型を保持します。別の実装を使用するピアでは、Omnitron の拡張値に対応するコーデックが必要です。
+JavaScript の `Map` は拡張 124 を使用し、キーの型を保持します。別の実装を使用するピアでは、Omnitron の拡張値に対応するコーデックが必要です。
 
 ## JSON との使い分け {#when-to-use-vs-json}
 
 | MessagePack を使う場合 | JSON を使う場合 |
 | --------------- | -------- |
-| 型のラウンドトリップが必要な RPC | ブラウザーでデバッグ可能な HTTP API |
-| サイズが重要なストレージ | 設定ファイル |
-| バイナリが多いペイロード | 人間が読めるログ |
-| 構造を保持した言語間通信 | Web 標準（REST、GraphQL） |
+| 型を往復（ラウンドトリップ）させる必要がある RPC | ブラウザーでデバッグ可能な HTTP API |
+| サイズが重要になるストレージ | 設定ファイル |
+| バイナリを多用するペイロード | 人間が読めるログ |
+| 構造を保持したクロスランゲージ通信 | Web 標準（REST、GraphQL） |
 
-Omnitron 自体においては、ワイヤー層に MessagePack、設定および人間による確認層に JSON を使用します。
+Omnitron 自体の方針としては、ワイヤ通信には MessagePack、設定および人間による検査レイヤーには JSON を使用します。
 
 ## 関連項目 {#see-also}
 
-- [Netron トランスポート](../frontend/netron/transports.md) — デフォルトのワイヤーフォーマットとして本パッケージを使用します
+- [Netron トランスポート](../frontend/netron/transports.md) — デフォルトのワイヤフォーマットとしてこれを使用します
 - [common](./common.md) — 関連ユーティリティ
 - [eventemitter](./eventemitter.md) — titan-events で併用されます

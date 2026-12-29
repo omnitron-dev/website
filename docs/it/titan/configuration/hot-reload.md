@@ -3,20 +3,20 @@ sidebar_position: 4
 id: "it/titan/configuration/hot-reload"
 slug: "/it/docs/titan/configuration/hot-reload"
 title: "Hot reload della configurazione"
-description: "Modificare la configurazione senza riavviare — quando farlo, come funziona e le insidie da evitare."
+description: "Modificare la configurazione senza riavviare: quando farlo, come funziona e le insidie da evitare."
 locale: "it"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "0144213644872a7e"
+canonicalSha256: "8a4281f5c13d0d60"
 ---
 
 # Hot reload della configurazione {#configuration-hot-reload}
 
-`ConfigWatcherService` monitora le modifiche alle sorgenti su file. Quando rileva una modifica, attiva `ConfigService.reload()`, che ricarica **tutte** le sorgenti, esegue facoltativamente una nuova validazione rispetto allo schema e notifica i subscriber registrati tramite `ConfigService.onChange()`.
+`ConfigWatcherService` monitora le sorgenti file alla ricerca di modifiche. Quando rileva un cambiamento, attiva `ConfigService.reload()`, che ricarica **tutte** le sorgenti, esegue facoltativamente una nuova validazione rispetto allo schema e notifica i sottoscrittori registrati tramite `ConfigService.onChange()`.
 
-Il modello è volutamente semplice, ed è utile conoscerne la struttura prima di costruirci sopra:
+Il modello è volutamente semplice ed è utile conoscerne la struttura prima di basarvi la propria implementazione:
 
-- La sottoscrizione avviene tramite il callback `onChange(listener)` — **non** esiste alcun evento `config:changed` sul bus dell'applicazione.
-- Il watcher utilizza `fs.watch` di Node; **non** ci sono opzioni di polling o debounce.
+- La sottoscrizione avviene tramite la callback `onChange(listener)` — i ricaricamenti di `ConfigService` notificano `onChange()` e **non** emettono `ApplicationEvent.ConfigChanged` sul bus applicativo (`ApplicationEvent.ConfigChanged` viene emesso esclusivamente da `app.configure()` / `app.setConfig()`).
+- Il watcher utilizza `fs.watch` di Node; **non** sono presenti opzioni di polling o debounce.
 - La modifica di un file ricarica e rivalida l'**intera** configurazione ed emette **un solo** evento — non viene effettuato alcun diff per singola chiave foglia.
 
 Il resto di questa pagina approfondisce ciascuno di questi aspetti, con riferimenti al codice sorgente in
@@ -24,24 +24,24 @@ Il resto di questa pagina approfondisce ciascuno di questi aspetti, con riferime
 
 ## Quando l'hot reload è lo strumento giusto {#when-hot-reload-is-the-right-tool}
 
-Consente di risparmiare un ciclo di riavvio. Utile per:
+Consente di risparmiare un ciclo di riavvio. È utile per:
 
-- **Feature flag.** Attivare o disattivare una funzionalità senza effettuare un nuovo deploy.
+- **Feature flag.** Attivare o disattivare una funzionalità senza dover rieseguire il deploy.
 - **Soglie di rate limit.** Stringere o allentare i limiti durante un incidente.
-- **Livelli di log.** Passare a `debug` per investigare un problema in esecuzione.
+- **Livelli di log.** Aumentare a `debug` per indagare su un problema in produzione.
 - **TTL della cache.** Regolare i tempi di scadenza senza invalidare la cache.
 
 È invece lo strumento **sbagliato** per:
 
-- **Stringhe di connessione al database.** Un pool di connessioni attivo non può essere sostituito senza interrompere le chiamate in corso.
-- **Identità dei servizi.** Rinominare `users@1.0.0` in esecuzione interrompe tutti i client connessi.
-- **Modifiche allo schema.** Il framework si aspetta che lo schema rimanga stabile tra l'avvio e lo spegnimento.
+- **Stringhe di connessione al database.** Un connection pool attivo non può essere sostituito senza interrompere le chiamate in corso.
+- **Identità dei servizi.** Rinominare `users@1.0.0` in corsa compromette tutti i client connessi.
+- **Modifiche allo schema.** Il framework presuppone che lo schema rimanga stabile tra l'avvio e lo spegnimento.
 
-Nei casi in cui è "lo strumento sbagliato", riavvia il processo.
+Nei casi in cui è lo "strumento sbagliato", riavviate il processo.
 
 ## Abilitazione {#enabling}
 
-Il monitoraggio dei file è **opt-in**. Attivalo con `watchForChanges`:
+Il monitoraggio dei file è **opt-in**. Attivatelo con `watchForChanges`:
 
 ```typescript
 ConfigModule.forRoot({
@@ -51,18 +51,22 @@ ConfigModule.forRoot({
 })
 ```
 
-Omettilo (o impostalo su `false`) per disabilitare il monitoraggio. Durante `onInit`, `ConfigService` collega il watcher solo quando `watchForChanges` è truthy ed è presente un servizio watcher; l'handler delle modifiche del watcher è ciò che invoca `reload()` (il collegamento del watcher in `ConfigService.initialize` e `ConfigService.handleConfigChange`). Vengono monitorate solo le sorgenti `file` — `ConfigWatcherService` filtra l'elenco delle sorgenti per `type === 'file'` e ignora il resto (`ConfigWatcherService.watch`).
+Omettetelo (oppure impostatelo a `false`) per disabilitare il monitoraggio. Durante `onInit`, `ConfigService` collega il watcher solo quando `watchForChanges` è truthy ed è presente un servizio watcher; l'handler di modifica del watcher è ciò che invoca `reload()` (il collegamento del watcher in `ConfigService.onInit` e `ConfigService.handleConfigChange`). Vengono monitorate solo le sorgenti `file` — `ConfigWatcherService` filtra l'elenco delle sorgenti per `type === 'file'` e ignora il resto (`ConfigWatcherService.watch`).
 
 ## Sottoscrizione alle modifiche {#subscribing-to-changes}
 
-Registra un listener con `ConfigService.onChange()`. Aggiunge il listener a un `Set` interno e restituisce una funzione di annullamento della sottoscrizione che lo rimuove (`ConfigService.onChange`) — chiamala in `onDestroy` per evitare leak. **Non** esiste alcun evento `config:changed` sul bus dell'applicazione; il callback è l'unico meccanismo di sottoscrizione.
+Registrate un listener con `ConfigService.onChange()`. Il metodo aggiunge il listener a un `Set` interno e restituisce una funzione di annullamento della sottoscrizione che lo rimuove (`ConfigService.onChange`) — chiamatela in `onDestroy` per evitare memory leak. `ConfigService` non emette `ApplicationEvent.ConfigChanged`, quindi `onChange()` è il percorso di sottoscrizione sia per i ricaricamenti da file sia per gli aggiornamenti tramite `config.set()`.
 
 ```typescript
+import { Inject } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+
 @Service('cache@1.0.0')
 class CacheService implements OnInit, OnDestroy {
   private unsubscribe?: () => void;
 
-  constructor(private readonly config: ConfigService) {}
+  // ConfigModule registers ConfigService under CONFIG_SERVICE_TOKEN (not by class token)
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
   async onInit() {
     this.applyTtl(this.config.get<number>('cache.ttlMs'));
@@ -96,42 +100,42 @@ interface IConfigChangeEvent {
 }
 ```
 
-## Cosa viene emesso {#what-gets-emitted}
+## Che cosa viene emesso {#what-gets-emitted}
 
-La modifica di un file attiva un `reload()` completo, che emette **un solo** evento con `path: ''`, `source: 'reload'` e `oldValue` / `newValue` contenenti l'intero oggetto di configurazione precedente / nuovo — **non** calcola il diff né emette eventi per singola chiave foglia (in `ConfigService.reload`). Una chiamata programmatica a `config.set(path, value)` è l'altro percorso di emissione: genera un evento mirato per quel `path` con `source: 'runtime'`, che trasporta il vecchio e il nuovo valore a quel percorso (`ConfigService.set`).
+La modifica di un file attiva un `reload()` completo, che emette **un solo** evento con `path: ''`, `source: 'reload'` e `oldValue` / `newValue` contenenti l'intero oggetto di configurazione precedente / nuovo — **non** calcola il diff né emette eventi per singola chiave foglia (in `ConfigService.reload`). L'altro percorso di emissione è una chiamata programmatica `config.set(path, value)`: emette un evento mirato per quel `path` con `source: 'runtime'`, riportando il valore vecchio e quello nuovo a quel percorso (`ConfigService.set`).
 
-Quindi, all'interno di un handler `onChange`, dirama in base a `event.source` (oppure a `event.path === ''`) e rileggi da `ConfigService` le chiavi specifiche che ti interessano invece di fare affidamento su un payload per singola chiave proveniente da un reload su file.
+Pertanto, all'interno di un handler `onChange`, distinguete in base a `event.source` (oppure a `event.path === ''`) e rileggete le chiavi specifiche che vi interessano da `ConfigService`, invece di fare affidamento su un payload per singola chiave proveniente da un ricaricamento da file.
 
 ## Validazione al ricaricamento {#validation-on-reload}
 
-`reload()` riesegue la validazione solo quando `validateOnStartup` è impostato ed è presente uno schema (`validateOnStartup` in `ConfigService`). In tal caso, un reload che non supera la validazione viene **rifiutato** — `reload()` ripristina la configurazione precedente e lancia un'eccezione, così l'app in esecuzione mantiene i suoi ultimi valori validi noti (il ramo di validazione di `ConfigService.reload`). Il reload viene attivato dall'handler delle modifiche del watcher (`handleConfigChange`), che attende con `await` `reload()` all'interno di un `try/catch` e registra l'errore nei log anziché propagarlo (`ConfigService.handleConfigChange`).
+`reload()` riesegue la validazione solo quando `validateOnStartup` è impostato ed è presente uno schema (`validateOnStartup` in `ConfigService`). In tal caso, un ricaricamento che non supera la validazione viene **rifiutato** — `reload()` ripristina la configurazione precedente e lancia un'eccezione, così l'applicazione in esecuzione mantiene gli ultimi valori noti come validi (il ramo di validazione di `ConfigService.reload`). Il ricaricamento viene attivato dall'handler di modifica del watcher (`handleConfigChange`), che esegue `await` su `reload()` dentro un blocco `try/catch` e registra l'errore nei log invece di propagarlo (`ConfigService.handleConfigChange`).
 
-Ciò significa che un errore di battitura in un file di configurazione non manda in crash l'app in esecuzione. Vedi l'errore nei log, correggi il file e la modifica successiva viene applicata.
+Questo significa che un errore di battitura in un file di configurazione non provoca il crash dell'applicazione in esecuzione. Vedete l'errore nei log, correggete il file e la modifica successiva viene applicata.
 
-> Nota: se `validateOnStartup` **non** è abilitato, un reload sostituisce la nuova configurazione in modo incondizionato. Abilita `validateOnStartup` se vuoi che i reload non validi vengano rifiutati.
+> Nota: se `validateOnStartup` **non** è abilitato, un ricaricamento sostituisce incondizionatamente la configurazione con quella nuova. Abilitate `validateOnStartup` se desiderate che i ricaricamenti non validi vengano rifiutati.
 
 ## Atomicità {#atomicity}
 
-`reload()` ricarica e unisce l'*intera configurazione*, esegue la validazione e quindi sostituisce il risultato in modo atomico. Non esiste alcuno stato intermedio in cui metà delle chiavi sono aggiornate e l'altra metà no. Un singolo evento `onChange` relativo all'intera configurazione viene emesso dopo la sostituzione.
+`reload()` ricarica e unisce l'*intera configurazione*, esegue la validazione e poi sostituisce il risultato in modo atomico. Non esiste alcuno stato intermedio in cui metà delle chiavi risulti aggiornata e l'altra metà no. Dopo la sostituzione viene emesso un unico evento `onChange` sull'intera configurazione.
 
 ## Meccanismo di monitoraggio {#watch-mechanism}
 
-Il watcher risolve il percorso di ciascuna sorgente su file e apre su di esso un `fs.watch` di Node, deduplicando i percorsi già monitorati (`ConfigWatcherService.watch`). Reagisce agli eventi `fs.watch` il cui `eventType` è `'change'`, richiamando `ConfigService` per eseguire il reload. Non ci sono opzioni per l'intervallo di polling o per il debounce — l'evento di modifica attiva direttamente un reload, quindi una rapida raffica di scritture può provocare diversi reload. `unwatch()` chiude ogni `FSWatcher` e svuota il set tracciato (`ConfigWatcherService.unwatch`); `ConfigService` lo invoca sia in `onStop` che in `onDestroy`. Sui filesystem in cui `fs.watch` non è affidabile (alcuni mount NFS), preferisci invece un deploy con riavvio alla modifica oppure una sorgente `remote`.
+Il watcher risolve il percorso di ciascuna sorgente file e apre su di esso un `fs.watch` di Node, deduplicando i percorsi già monitorati (`ConfigWatcherService.watch`). Reagisce agli eventi di `fs.watch` il cui `eventType` è `'change'`, richiamando `ConfigService` per eseguire il ricaricamento. Non ci sono opzioni di intervallo di polling o debounce — l'evento di modifica attiva direttamente un ricaricamento, quindi una raffica rapida di scritture può generare più ricaricamenti. `unwatch()` chiude ogni `FSWatcher` e svuota il set tracciato (`ConfigWatcherService.unwatch`); `ConfigService` lo invoca sia in `onStop` sia in `onDestroy`. Sui filesystem in cui `fs.watch` non è affidabile (alcuni mount NFS), preferite un deployment con riavvio alla modifica oppure una sorgente `remote`.
 
-## Considerazioni multi-pod {#multi-pod-considerations}
+## Considerazioni per ambienti multi-pod {#multi-pod-considerations}
 
-L'hot reload modifica la configurazione **solo sul pod in cui il file è stato modificato**. Per deploy multi-pod:
+L'hot reload modifica la configurazione **solo sul pod in cui il file è stato modificato**. Per deployment multi-pod:
 
-- Usa uno strumento di configurazione che propaghi le modifiche a tutti i pod (ad es. ConfigMap di K8s + riavvio dei pod, oppure una sorgente remota che esegue polling).
-- Oppure riavvia i pod alla modifica della configurazione — rinunciando al vantaggio dell'hot reload ma ottenendo coerenza tra i pod.
+- Utilizzate uno strumento di configurazione che propaghi gli aggiornamenti a tutti i pod (ad es. ConfigMap di K8s + riavvio dei pod), oppure abbinate una sorgente `remote` a una chiamata esplicita a `config.reload()` pianificata o attivata tramite webhook.
+- Oppure riavviate i pod alla modifica della configurazione — perdendo il vantaggio dell'hot reload ma ottenendo coerenza tra i pod.
 
-Il tipo di sorgente `remote` (sperimentale) è progettato per lo scenario di propagazione a tutti i pod; interroga periodicamente un server centrale.
+Tenete presente che il tipo di sorgente `remote` recupera i dati una sola volta per ogni `load()` / `reload()` (**non** effettua polling automatico e `ConfigWatcherService` ignora le sorgenti diverse da `file`).
 
 ## Anti-pattern {#anti-patterns}
 
-- **Trattare il callback `onChange` come transazionale.** Se il tuo handler fallisce a metà, ti ritrovi con uno stato incoerente. Rendi gli handler idempotenti.
-- **Riavviare un pool a ogni evento di reload.** Un reload su file emette un evento relativo all'intera configurazione anche quando la chiave che ti interessa non è cambiata. Confronta il valore letto con quello attuale prima di agire.
-- **Singleton mutabili che leggono la configurazione nei percorsi critici.** Leggi una sola volta in `onInit` e aggiorna dentro `onChange`. Leggere a ogni chiamata fa pagare il costo della ricerca per sempre.
-- **Dimenticarsi di annullare la sottoscrizione.** `onChange` restituisce un disposer; chiamala in `onDestroy`.
+- **Trattare la callback `onChange` come transazionale.** Se il vostro handler fallisce a metà esecuzione, vi ritroverete con uno stato incoerente. Rendete gli handler idempotenti.
+- **Riavviare un pool a ogni evento di ricaricamento.** Un ricaricamento da file emette un evento sull'intera configurazione anche quando la chiave che vi interessa non è cambiata. Confrontate il valore letto con quello corrente prima di agire.
+- **Singleton mutabili che leggono la configurazione nei percorsi critici (hot path).** Leggete una sola volta in `onInit` e aggiornate all'interno di `onChange`. Leggere a ogni chiamata paga per sempre il costo del lookup.
+- **Dimenticare di annullare la sottoscrizione.** `onChange` restituisce un disposer; chiamatelo in `onDestroy`.
 
-→ Torna a [Panoramica della configurazione](./overview.md).
+→ Torna a [Panoramica sulla configurazione](./overview.md).

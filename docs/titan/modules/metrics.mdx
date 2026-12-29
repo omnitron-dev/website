@@ -122,7 +122,9 @@ The `recordTyped()` method is the canonical entry point — it
 updates the registry and queues history together. The queue
 is volatile until its write commits; use `recordDurable` to await that boundary. Lower-level `record` is for cases where you've
 already built a sample object. Custom recordings must supply their own `app`
-label: `appName` is not appended by `record`, `recordBatch` or `recordTyped`.
+label: `appName` is not appended by `record`, `recordBatch` or `recordTyped`
+(when `labels.app` is missing or empty, `prepareMetricSample()` normalizes it
+to `DAEMON_APP_LABEL = '__daemon__'`).
 Call `flush()` before querying freshly queued history. Counter recordings store
 the supplied observation in history while the registry accumulates increments;
 SQL buckets keep the last value for names ending in `_total` or `_count`. Do not
@@ -262,8 +264,16 @@ resolve after the transaction commits. They have no internal queue or flush time
 Errors reject the call. All INSERT chunks and an optional `afterWrite(trx, samples)`
 outbox callback share that transaction. The callback receives newly inserted samples,
 so a retry with the same IDs cannot append the outbox twice. `writeInTransaction`
-joins a caller-owned transaction; only the outer commit confirms persistence.
-Initialize the SQLite adapter before joining another transaction.
+joins a caller-owned transaction (and `PostgresMetricsStorage.withReceiptTransaction`
+runs a transactional callback alongside metric receipts); only the outer commit
+confirms persistence. Initialize the SQLite adapter (`initialize()`) before
+joining another transaction, and call `dispose()` on teardown when managing a
+SQL adapter directly. `SqlMetricsStorageOptions` accepts `batchSize` (default
+`500`, max `4_000`), `initializeSchema`, `maxQueryPoints`, `maxQuerySeries`,
+`statementTimeoutMs` (default `10_000` ms, max `60_000` ms), and `afterWrite`.
+Package root exports also include `MemoryMetricsStorage(capacity = 10_000)`,
+`MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`,
+`prepareMetricSample(sample)`, and `DAEMON_APP_LABEL`.
 
 ### Apply the schema once {#apply-the-schema-once}
 
@@ -452,15 +462,20 @@ Key invariants:
   overflow is reported as loss.
 - **One awaited flush.** Concurrent callers wait for writes they depend on;
   a busy writer is never treated as a completed flush.
-- **Cleanup runs hourly.** `cleanupInterval` default 3 600 000 ms;
-  applies `maxAgeMs` to the storage backend.
+- **Retention runs periodically.** `cleanupInterval` defaults to `3_600_000` ms
+  (`1h`) and applies `maxAgeMs` to the storage backend (SQL adapters use an
+  adaptive retention timer rather than a fixed interval).
 
 ## Retention tuning {#retention-tuning}
 
 The default retention is 7 days with an hourly sweep. Duration values must be
-positive and use `s`, `m`, `h` or `d`. SQL cleanup deletes at most 10,000 rows per
-transaction, yielding between chunks and stopping a pass after its time budget;
-the next sweep resumes. Errors remain visible in storage diagnostics.
+positive and use `s`, `m`, `h` or `d`. SQL cleanup runs in bounded chunks,
+yielding between batches and stopping a pass after its time budget so the next
+sweep resumes: PostgreSQL deletes at most **`1,000` rows per transaction**
+(up to 32 batches per pass with a 10-second budget and adaptive halving on
+statement timeout `57014`), while SQLite starts at **64 rows** per statement
+and adapts between `1` and `256` rows. Errors remain visible in storage
+diagnostics.
 
 Estimate capacity from measured row/index/WAL growth. At 1,000 samples/s, one day
 is 86.4 million samples and seven days is 604.8 million; this is substantial storage.
@@ -494,7 +509,8 @@ The module factory calls `MetricsService.start()` when DI creates the service:
 - Starts the process collector and any explicitly supplied orchestrator
   integration on `collection.interval` (default 5 s).
 - Schedules flush on `storage.flushInterval` (default 5 s).
-- Schedules cleanup on `retention.cleanupInterval` (default 1 h).
+- Schedules retention cleanup (fixed `retention.cleanupInterval`, default 1 h,
+  for memory storage; adaptive `scheduleRetention` timers for SQL adapters).
 
 `stop()` does the reverse in order:
 - Stops the collector.

@@ -6,22 +6,22 @@ title: "配置"
 description: "面向 Titan 应用的分层、可校验且支持热重载的配置系统。"
 locale: "zh"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c0bf5c65f3708429"
+canonicalSha256: "05dead749f17bccd"
 ---
 
 # 配置 {#configuration}
 
-`ConfigModule` 是每个 Titan 应用都会自动加载的两个核心模块之一（另一个是 `LoggerModule`）。如果你需要自行提供配置模块，可以通过 `disableCoreModules: true` 禁用它。
+`ConfigModule` 是每个 Titan 应用自动加载的两个核心模块之一（另一个是 `LoggerModule`）。如果需要自行提供配置模块，可以通过 `disableCoreModules: true` 禁用。
 
-本文为配置系统的总览入口。详细内容请参阅：
+本文为入口概览。详细信息请参阅：
 
-- [配置源](./sources.md) — 文件、环境变量、命令行参数、对象、远程配置。
-- [校验](./validation.md) — 在启动阶段进行 Schema 校验的配置。
+- [配置源](./sources.md) — 文件、环境变量、命令行参数、对象以及远程配置源。
+- [配置校验](./validation.md) — 启动时基于 Schema 校验配置。
 - [热重载](./hot-reload.md) — `ConfigWatcherService` 与 `onChange` 回调。
 
 ## 心智模型 {#the-mental-model}
 
-配置采用**分层**设计：多个配置源会合并为一个带有类型定义的对象，后加载的配置源会覆盖先加载的配置源，并可选择通过 Zod schema 进行校验。
+配置是**分层**的：多个配置源会合并为一个带有类型信息的对象，后加载的配置源会覆盖先加载的配置源，并可选择使用 Zod Schema 进行校验。
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -42,6 +42,8 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
+`ConfigModule.forRoot` 还支持 `defaults`（内联默认值的简写形式）、`cache: { enabled, ttl }`、`global` 和 `environment` 选项。如需异步初始化，请使用 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`；如需注册带类型的功能子树，请使用 `ConfigModule.forFeature(name, schema)`。
+
 ## 读取配置 {#reading-config}
 
 ### 通过 `ConfigService` {#through-configservice}
@@ -57,61 +59,54 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` 会返回点分路径对应位置上的类型化配置值。如果该配置键不存在，则返回默认值。
+`get<T>(path, default?)` 会使用调用方传入的泛型 `<T>` 返回点分路径对应的值（它**不会**自动从模块级 Zod Schema 推导类型）。如果你需要 Zod 校验、自动推导的返回类型以及生效的 Zod `.default()` / `.prefault()` 默认值，请使用 `getTyped<T>(schema, path?)`（或 `ConfigModule.forFeature(name, schema)`）。
 
 ### 通过装饰器 {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` 用于注入指定的配置值。`@InjectConfig()` 用于注入完整的配置对象。
+来自 `@omnitron-dev/titan/module/config` 的 `@InjectConfig()` 是 `@Inject(CONFIG_SERVICE_TOKEN)` 的参数装饰器简写——它注入的是 **`ConfigService` 实例**，而非原始配置对象。（注意：`@omnitron-dev/titan/decorators` 导出了另一个 `@InjectConfig(path)` 装饰器，底层基于 Nexus 的内部配置存储。）
 
-其他配置装饰器：
+:::warning{title="`v0.4.43` 中仅含元数据的配置装饰器"}
+在 `v0.4.43` 中，来自 `@omnitron-dev/titan/module/config` 的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（方法装饰器）仅为元数据占位符，**并未**接入 `ConfigModule`、`ConfigService` 或 Nexus 依赖注入（`@Config` 会读取 `this.__configService`，但没有任何逻辑对其赋值，因此始终求值为 `undefined`）。请始终通过 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，并通过 `config.onChange(...)` 订阅配置变更。
+:::
 
-| 装饰器 | 作用 |
-| --- | --- |
-| `@ConfigSchema(schema)` | 为当前类的配置子树指定类级别的 Zod schema |
-| `@Configuration(prefix?)` | 将类绑定到指定的配置前缀（自动填充字段） |
-| `@ConfigWatch(path)` | 当所监听路径发生变化时运行该方法 |
-| `@ConfigDefaults({...})` | 在类级别提供默认值 |
-| `@ConfigProvider(name)` | 将类标记为自定义配置提供者 |
+## 为什么要在启动时校验 {#why-validate-at-boot}
 
-## 为什么要在启动时进行校验 {#why-validate-at-boot}
+为配置定义带类型的 Schema 意味着：
 
-为配置定义类型化的 schema 意味着：
+- **配置错误会在启动时立即报错退出**，而不是等到首次调用需要该错误配置项时才暴露。
+- **带类型的子树读取** — `config.getTyped(CacheConfigSchema, 'cache')` 与 `ConfigModule.forFeature('cache', CacheConfigSchema)` 会返回已应用默认值的 Zod 推导类型。
+- **Schema 即文档** — 阅读者只需查看 Zod Schema，即可了解应用接受哪些配置项。
 
-- **配置错误会在启动时立即崩溃**，而不是等到首次调用需要使用错误值的代码时才暴露。
-- **代码中的类型安全** —— `config.get('database.url')` 返回的是 schema 中定义的类型，而不是 `string | undefined`。
-- **文档即在 schema 中** —— 读者只需查看 Zod schema 即可了解应用接受哪些配置项。
-
-## 何时使用哪种方式 {#when-to-use-what}
+## 如何选择使用方式 {#when-to-use-what}
 
 | 方式 | 适用场景 |
-| --- | --- |
-| `ConfigService.get(path)` | 读取多个互不相关的配置键；动态键路径 |
-| `@Config(path, default?)` | 类中只需要一两个特定的配置值 |
-| `@Configuration(prefix)` | 类本身作为某个配置子树的*类型化视图* |
-| 编译期常量 | 不随环境变化的编译期固定值 |
+| ---- | -------- |
+| `ConfigService.get(path, default?)` | 读取单个键或动态键路径 |
+| `ConfigService.getTyped(schema, path?)` | 读取经过校验、带类型且已应用 Zod 默认值的配置子树 |
+| `ConfigModule.forFeature(name, schema)` | 向模块提供经过校验的功能配置切片 |
+| 编译时常量 | 不会随环境变化的编译时常量 |
 
-对于随环境变化的值，**务必**使用配置——在代码中硬编码 `localhost:5432` 会将应用死锁在单一部署环境中。
+对于会随环境变化的值，请**始终**使用配置——在代码中硬编码 `localhost:5432` 会将应用锁定在单一部署环境中。
 
 ## 延伸阅读 {#read-on}
 
-- [配置源](./sources.md) — 每种配置源类型及其支持的参数。
-- [校验](./validation.md) — schema 设计模式与错误处理。
+- [配置源](./sources.md) — 各类配置源及其接受的选项。
+- [配置校验](./validation.md) — Schema 编写模式与错误处理。
 - [热重载](./hot-reload.md) — `ConfigWatcherService` 与 `ConfigService.onChange()` 回调。

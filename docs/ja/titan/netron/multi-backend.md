@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "ja/titan/netron/multi-backend"
 slug: "/ja/docs/titan/netron/multi-backend"
 title: "マルチバックエンド"
-description: "1つのクライアントで複数サーバーを扱う — プール、フェイルオーバー、メソッド単位のルーティング。"
+description: "1 つのクライアントで多数のサーバーへ対応 — プール、フェイルオーバー、メソッド単位のルーティングを解説します。"
 locale: "ja"
 canonicalId: "titan/netron/multi-backend"
-canonicalSha256: "e61d026b6660e6e3"
+canonicalSha256: "a11b825b586ea5fd"
 ---
 
 # マルチバックエンド {#multi-backend}
 
-`MultiBackendClient` は、複数のサーバーにファンアウトする Netron クライアントです。単一バックエンドのクライアントと同じインターフェースを公開しており、バックエンドの選択は内部で行われます。`@omnitron-dev/titan/netron/multi-backend` からエクスポートされており、オプションの型定義は `packages/titan/src/netron/multi-backend/types.ts` の `MultiBackendClientOptions` インターフェースです。
+`MultiBackendClient` は、複数のサーバーへリクエストを振り分ける Netron クライアントです。単一バックエンドのクライアントと同じインターフェースを公開しており、バックエンドの選択処理は内部で完結します。これは `@omnitron-dev/titan/netron/multi-backend` からエクスポートされ、オプションの型定義は `packages/titan/src/netron/multi-backend/types.ts` の `MultiBackendClientOptions` インターフェースです。
 
 ```mermaid
 flowchart LR
@@ -31,15 +31,15 @@ flowchart LR
   Pool -.->|fail → retry| Pool
 ```
 
-次のような場合に使用します。
+以下のような構成の場合に使用します。
 
-- **リードレプリカ。** 読み取りはレプリカ間でラウンドロビンし、書き込みはプライマリに送信します。
-- **シャーディングされたバックエンド。** リクエストキー（ユーザー ID、テナント ID）に基づいてルーティングします。
-- **フェイルオーバー先。** 健全なバックエンドがトラフィックを処理し、不健全なものは切り離された後、プローブが成功すると復帰します。
+- **リードレプリカ:** 読み取りはレプリカ間でラウンドロビンし、書き込みはプライマリへ送信します。
+- **シャーディングされたバックエンド:** リクエストキー（ユーザー ID やテナント ID）に応じてルーティングします。
+- **フェイルオーバー対象:** 健全なバックエンドがトラフィックを処理し、不健全なバックエンドは切り離された後、プローブが成功すると復帰します。
 
-## 最小構成の例 {#the-minimal-example}
+## 最小限の例 {#the-minimal-example}
 
-各バックエンドには一意の `id` と `url` が必要です。
+すべてのバックエンドには、一意の `id` と `url` が必要です。
 
 ```typescript
 import { MultiBackendClient } from '@omnitron-dev/titan/netron/multi-backend';
@@ -53,6 +53,9 @@ const client = new MultiBackendClient({
   // strategy is set per-route (see below), not at the top level.
 });
 
+// Connect before invoking (invoking while disconnected throws SERVICE_UNAVAILABLE).
+await client.connect();
+
 // `service(name)`, not `queryInterface` — that is the server-side Netron API.
 // It returns a proxy whose every method call goes through `invoke()` and the
 // router; there is no round trip to fetch a definition first.
@@ -60,24 +63,26 @@ const users = client.service<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');     // routed to one of the three
 ```
 
-呼び出しが失敗し、`failover` が有効（デフォルト）な場合、クライアントは別のバックエンドでリトライします（最大 `maxFailoverAttempts` 回、デフォルトは 2）。
+`MultiBackendClient` のライフサイクルおよびトポロジー関連のメソッドには、`connect()`、`disconnect()`、`addBackend(config)`、`removeBackend(id)`、`getMetrics()`、`getBackendStatuses()` があります。クライアントは `'backendConnect'`、`'backendDisconnect'`、`'backendHealthChange'`、`'backendError'`、`'failover'` イベントを発行します。
+
+呼び出しが失敗し、`failover` が有効（デフォルト）になっている場合、クライアントは別のバックエンドで再試行します（最大 `maxFailoverAttempts` 回、デフォルトは 2）。
 
 ## 戦略 {#strategies}
 
-ロードバランシング戦略は `LoadBalancingStrategy`（`types.ts` の `LoadBalancingStrategy`）であり、ルート（`router.routes[].strategy`）または `router.defaultStrategy`（デフォルトは `round-robin`）として設定します。ルーターは `ServiceRouter.selectBackend` 内でこれに基づいてディスパッチします。
+ロードバランシング戦略は `LoadBalancingStrategy`（`types.ts` の `LoadBalancingStrategy`）で、ルート単位（`router.routes[].strategy`）または `router.defaultStrategy`（デフォルトは `round-robin`）として設定します。ルーターは `ServiceRouter.selectBackend` でこの戦略に基づいてディスパッチします。
 
 | 戦略 | 動作 |
 | -------------------- | ------------------------------------------------------ |
-| `round-robin` | バックエンドを均等に巡回します（デフォルト） |
+| `round-robin` | バックエンドを均等に順番に巡回します（デフォルト） |
 | `random` | バックエンドをランダムに選択します |
 | `least-connections` | アクティブな接続数が最も少ないバックエンドに送信します |
-| `weighted` | `BackendConfig.weight` に基づいて重み付けする意図ですが、**現在はランダムにフォールバックします** — 選択対象となるバックエンドごとのステータスに `weight` が保持されていないため、`selectWeighted` は `selectRandom`（`selectWeighted`）に委譲します |
+| `weighted` | `BackendConfig.weight` を使用した重み付きランダム選択を行います（`BackendStatus.weight` に保持されます。未設定時のデフォルトは `1`、明示的に `<= 0` を指定すると重み `0` としてトラフィックをドレインし、合計の重みが `<= 0` の場合のみ一様ランダムにフォールバックします） |
 
-型とディスパッチで許可されている値はこれら 4 つのみです。`sticky`、`least-busy`、`primary` といった戦略や、`stickyKey` / `sessionAffinity` フックは存在しません。「プライマリ / フォールバック」のセマンティクスは戦略名ではなく、ルートの `backends` リストと `fallback` リスト（`ServiceRouter` におけるルートの `backends` / `fallback` の処理）によって表現されます。
+型定義およびディスパッチで許可されているのはこれら 4 つの値のみです。`sticky`、`least-busy`、`primary` といった戦略や、`stickyKey` / `sessionAffinity` フックは存在しません。「プライマリ／フォールバック」のセマンティクスは、戦略名ではなく、ルートの `backends` リストと `fallback` リスト（`ServiceRouter` におけるルートの `backends` / `fallback` 処理）によって表現します。
 
 ## サービス単位のルーティングルール {#service-level-routing-rules}
 
-ルーティングはメソッドではなく**サービス名**（`*` ワイルドカード対応）で一致判定を行います。設定は `router.routes` 配下で行います。
+ルーティングはメソッド単位ではなく、**サービス名**（`*` ワイルドカードを使用可能）に対してマッチングを行います。設定は `router.routes` の下に記述します。
 
 ```typescript
 new MultiBackendClient({
@@ -97,11 +102,11 @@ new MultiBackendClient({
 });
 ```
 
-ルートはバックエンドの **id** を指定します。プライマリの `backends` が利用できない場合、`fallback` の id が試行されます。メソッドごとに読み取りと書き込みを分離したい場合は、別のサービス（例：`orders` と `orders-read`）として公開し、サービスごとにルーティングしてください。
+ルートはバックエンドの **ID** を指定します。プライマリの `backends` が利用できない場合、`fallback` の ID が試行されます。`router.localityAware: true` とともに `router.clientRegion` およびバックエンドごとの `BackendConfig.region` を設定すると、別リージョンへフォールバックする前にローカルのバックエンドを優先します。また、呼び出しごとに `context.backendId` を渡すことで特定のバックエンドへのルーティングを強制できます。メソッドごとに読み取りと書き込みを分けたい場合は、それぞれ別のサービス（例：`orders` と `orders-read`）として公開し、サービスごとにルーティングしてください。
 
 ## ヘルスモニタリング {#health-monitoring}
 
-ヘルスチェックのオプションは、ネストされた `health` オブジェクトではなく、**フラットな**トップレベルフィールド（`types.ts` の `MultiBackendClientOptions`）です。
+ヘルスチェックのオプションは、ネストされた `health` オブジェクトではなく、**フラットな**トップレベルフィールド（`types.ts` の `MultiBackendClientOptions`）として指定します。
 
 ```typescript
 new MultiBackendClient({
@@ -113,11 +118,11 @@ new MultiBackendClient({
 });
 ```
 
-チェックごとの `timeoutMs` フィールドはありません。ルーターは選択前に `health` が `'unhealthy'` であるバックエンドを除外する（`ServiceRouter` で選択前にフィルタリングする）ため、不健全なバックエンドはローテーションから外れます。プールはそれらへのポーリングを継続し、`healthyThreshold` で指定された回数だけ連続して成功するとローテーションに復帰します。
+チェックごとの `timeoutMs` フィールドはありません。ルーターは選択前に `health` が `'unhealthy'` であるバックエンドを除外する（選択前に `ServiceRouter` 内で処理する）ため、不健全なバックエンドはローテーションから外れます。プールはそれらへのポーリングを継続し、`healthyThreshold` で指定された回数だけ連続して成功すると再びローテーションに復帰します。
 
 ## フェイルオーバー {#failover}
 
-`failover` はオプションオブジェクトではなく **boolean**（デフォルトは `true`）であり、`maxFailoverAttempts`（デフォルトは 2）でリトライ回数の上限を指定します。
+`failover` はオプションオブジェクトではなく **boolean**（デフォルト `true`）であり、`maxFailoverAttempts`（デフォルト 2）で再試行回数の上限を指定します。
 
 ```typescript
 new MultiBackendClient({
@@ -127,9 +132,9 @@ new MultiBackendClient({
 });
 ```
 
-フェイルオーバーループ（`MultiBackendClient` のフェイルオーバーループ内の catch 処理）は、スローされた**あらゆる**エラーに対してリトライを行います。`retriableErrors` のような分類フックは存在しないため、catch ブロックはリトライ前にエラーの内容を検査しません。ただし、サーキットブレーカーが開いている候補（`isCircuitClosed`）はスキップされます。個別の呼び出しでは、リクエストごとの `hints.noFailover`（`hints.noFailover`）を使用してフェイルオーバーを完全にオプトアウトできます。
+フェイルオーバーループ（`MultiBackendClient` のフェイルオーバーループ内の catch 処理）は、スローされた**あらゆる**エラーに対して再試行を行います。`retriableErrors` のような分類フックは存在しないため、catch ブロックは再試行前にエラー内容を検査しません。ただし、サーキットブレーカーがオープンしている候補（`isCircuitClosed`）はスキップします。単一の呼び出しでフェイルオーバーを完全に無効にしたい場合は、リクエスト単位で `hints.noFailover`（`hints.noFailover`）を指定します。
 
-障害の*分離*には、**サーキットブレーカー**（`types.ts` の `circuitBreaker`）を設定してください。これが不良なバックエンドを切り離すための実質的なメカニズムです。バックエンドごとの失敗を追跡し、closed → open → half-open と状態遷移します（`recordFailure` / `isCircuitClosed`）。
+障害の**分離**には、**サーキットブレーカー**（`types.ts` の `circuitBreaker`）を設定してください。これが不良バックエンドを切り離すための本来のメカニズムです。バックエンドごとの失敗を追跡し、closed → open → half-open と状態を遷移させます（`recordFailure` / `isCircuitClosed`）。
 
 ```typescript
 circuitBreaker: {
@@ -140,34 +145,35 @@ circuitBreaker: {
 }
 ```
 
-`window` 内に発生した失敗のみが `threshold` にカウントされ、それより古いものは期限切れになります。half-open 状態で成功するとサーキットが閉じ、履歴がクリアされます。つまり、ブレーカーは失敗の*発生率*を測定します。60 秒のウィンドウで 1 分間隔の失敗が 3 回起きてもウィンドウ内で重なることはなく、サーキットは closed のまま維持されます。
+`window` 内に発生した失敗のみが `threshold` に対してカウントされ、それより古い失敗は期限切れとなります。half-open 状態で成功すると、サーキットはクローズされ履歴がクリアされます。したがって、ブレーカーは失敗の**発生率**を計測します。60 秒のウィンドウで 1 分おきに 3 回失敗しても時間枠内に重ならないため、サーキットはクローズされたままになります。
 
 ## 接続モデル {#connection-model}
 
-サイズ指定されたコネクションプールは存在しません。`BackendPool` はバックエンド id ごとに 1 つの `BackendClient`（`BackendPool`）を保持し、各 `BackendClient` は最大 1 つのトランスポート — 単一の `HttpTransportClient` *または* 単一の `WebSocketConnection`（`BackendClient`）のいずれかを、バックエンドの `transport` フィールドに応じて保持します。バックエンドごとの `pool: { min, max, idleTimeoutMs }` のようなオプションは実在しません。
+サイズ指定可能なコネクションプールは存在しません。`BackendPool` はバックエンド ID ごとに 1 つの `BackendClient`（`BackendPool`）を保持し、各 `BackendClient` は最大 1 つのトランスポート、すなわちバックエンドの `transport` フィールドで選択された単一の `HttpTransportClient` **または**単一の `WebSocketConnection`（`BackendClient`）のいずれかを保持します。バックエンド単位の `pool: { min, max, idleTimeoutMs }` は実際のオプションではありません。
 
 ## オブザーバビリティ {#observability}
 
-呼び出しごとのレイテンシと選択されたバックエンドを追跡します（具体的なメトリクスの形式はメトリクス層に依存します — 以下は例示です）。
+呼び出しごとのレイテンシと選択されたバックエンドを追跡します（メトリクスの具体的な形式は使用しているメトリクスレイヤーに依存します。以下は例示です）。
 
 ```typescript
-metrics.histogram('rpc.duration_ms', {
+metrics.recordTyped('histogram', 'rpc_duration_ms', {
+  app:     'my-api',
   service: 'users@1.0.0',
   method:  'findById',
   backend: 'api-2',
-}).observe(duration);
+}, duration);
 ```
 
-偏ったトラフィック、応答の遅いバックエンド、見落とされたフェイルオーバーイベントの検出に役立ちます。
+トラフィックの偏り、応答の遅いバックエンド、見落とされがちなフェイルオーバーイベントを検知するのに役立ちます。
 
-## MultiBackend を使用しない方がよいケース {#when-not-to-use-multibackend}
+## MultiBackend を使用しないほうがよい場合 {#when-not-to-use-multibackend}
 
-- **バックエンドが 1 つの場合。** 単一のピアに接続する（`netron.connect(url)` → `queryInterface`）方がシンプルです。
-- **クロスリージョンルーティング。** あるリージョン内のクライアントがリージョンをまたいでルーティングすると、リージョナルロードバランサーであれば隠蔽できる往復レイテンシが加算されます。マルチバックエンドのロジックはロードバランサー側に配置してください。
-- **ステートフルセッション。** WebSocket 接続はセッション状態を保持します。マルチバックエンドクライアントはセッションの途中で再ルーティングする可能性があり、その場合状態が失われます。ステートフルセッションでは特定のバックエンドに固定してください。
+- **バックエンドが 1 つだけの場合:** 単一のピアに接続する（`netron.connect(url)` → `queryInterface`）ほうがシンプルです。
+- **リージョン間ルーティング:** あるリージョン内のクライアントから別リージョンへルーティングすると、リージョナルロードバランサーであれば隠蔽できる往復レイテンシが増加します。マルチバックエンドのロジックは LB 側に配置してください。
+- **ステートフルなセッション:** WebSocket 接続はセッション状態を保持します。マルチバックエンドクライアントはセッション途中でルーティング先を変更することがあり、状態が壊れる原因になります。ステートフルなセッションでは単一のバックエンドに固定してください。
 
 ## アンチパターン {#anti-patterns}
 
-- **高負荷なサービス全体を 1 つのバックエンドにルーティングする。** トラフィックの多いサービスを単一のバックエンド id に固定するルートは、負荷分散の利点を放棄することになります。負荷の高いサービスには複数のバックエンドを割り当て、`round-robin` や `least-connections` を使用してください。
-- **厳しすぎる `unhealthyThreshold`。** 1 回の失敗でバックエンドを不健全とマークする設定は、一時的なノイズに対して脆弱です。3（デフォルト値）が適切な基準値であり、不安定なネットワークではさらに大きくしてください。
-- **アプリケーションエラーを隠蔽するためにフェイルオーバーに頼る。** 現在のフェイルオーバーはあらゆるエラーでリトライするため、決定論的なアプリケーションエラーもすべてのバックエンドに対してリトライされた上で結局失敗します。インフラストラクチャ障害にはサーキットブレーカーを優先して使用し、4xx 系のエラーをごまかすためにフェイルオーバーに頼らないでください。
+- **負荷の高いサービス全体を 1 つのバックエンドへルーティングすること:** トラフィックの多いサービスを単一のバックエンド ID に固定するルートは、負荷分散の利点を損ないます。負荷の高いサービスには、`round-robin` や `least-connections` を用いて複数のバックエンドを割り当ててください。
+- **厳しすぎる `unhealthyThreshold`:** 1 回の失敗でバックエンドを不健全とマークすると、一時的なノイズに対して過敏になりすぎます。デフォルトの 3 が適切な基準値であり、不安定なネットワークではさらに引き上げてください。
+- **アプリケーションエラーを隠すためにフェイルオーバーに頼ること:** 現在フェイルオーバーはあらゆるエラーで再試行を行うため、決定的なアプリケーションエラーが発生するとすべてのバックエンドに対して再試行が行われ、結局失敗に終わります。インフラ障害にはサーキットブレーカーを使用し、4xx 系のエラーを取り繕う目的でフェイルオーバーに頼らないでください。

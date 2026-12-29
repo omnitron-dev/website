@@ -64,7 +64,7 @@ skip with a reason; it is not evidence that SQL behavior passed.
 | Page | What it covers |
 | ---- | -------------- |
 | [Testing package reference](./testing-package.md) | `@omnitron-dev/testing` API — async helpers, runtime adapters, mock primitives |
-| [Integration patterns](./integration.md) | `createTestModule` + `createApplication()`, in-memory DB, fake clocks, database cleanup |
+| [Integration patterns](./integration.md) | `createTestModule`, `Application.create()`, in-memory DB, fake clocks, database cleanup |
 | [Cross-runtime testing](./cross-runtime.md) | Same test source running on Node + Bun + Deno |
 | [React component testing](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, error boundaries |
 
@@ -97,7 +97,7 @@ expectations.
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
-import { Container, Scope } from '@omnitron-dev/titan/nexus';
+import { Container } from '@omnitron-dev/titan/nexus';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
@@ -126,25 +126,24 @@ override mechanism.
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    // Application.create() has no `overrides` option — use createTestModule()
-    // with `providers` overrides and build the Application from it.
-    const mod = createTestModule({
-      modules:   [new AppModule()],
-      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = await Application.create({
+      modules:                 [AppModule],
+      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
     });
-    const app = await mod.createApplication();
     await app.start();
 
     try {
-      const users  = await app.resolve(UsersService);
-      const mailer = await app.resolve(MAILER_TOKEN) as FakeMailer;
+      const users  = app.resolve(UsersService);
+      const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });
 
@@ -152,14 +151,15 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await mod.cleanup();
+      await app.stop();
     }
   });
 });
 ```
 
 Real `Application`, real DI, real cross-module flow — only the
-outermost integration (mailer) is faked.
+outermost integration (mailer) is faked. (`app.resolve()` is synchronous; use
+`await app.resolveAsync()` for async factory providers.)
 
 ### E2E {#e2e}
 
@@ -212,8 +212,8 @@ Each module ships a "Smallest mock" snippet on its page.
   lifecycle masks ordering bugs.
 - **Transaction-rollback for DB tests.** Faster + isolated. No
   cleanup boilerplate.
-- **`disableGracefulShutdown: true`** on test `Application.create`
-  to skip signal handler installation.
+- **`processHandlers: false`** (optionally alongside `disableGracefulShutdown: true`) on test `Application.create`
+  to skip `SIGINT`/`SIGTERM` signal handler installation.
 - **Run tests in parallel.** Vitest does this by default — keep
   tests independent (no shared module state, no shared DB rows).
 

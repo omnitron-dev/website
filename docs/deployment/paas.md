@@ -83,8 +83,10 @@ fly scale count 3 --region fra,ams,lhr     # 3 machines, one per region
 ```
 
 Each region's machine sees the local Postgres/Redis (Fly
-replicates them). For Omnitron cluster mode, set `cluster.peers`
-to the Fly internal DNS names.
+replicates them). For Omnitron cluster mode, configure PostgreSQL-authoritative
+coordination (`cluster.discovery: 'postgres'`, `clusterId`, `recipientId` and
+`OMNITRON_CLUSTER_DATABASE_URL` pointing to the writable primary — legacy
+`cluster.peers` voting is unsupported; see [Cluster](../omnitron/cluster.md)).
 
 ## Railway {#railway}
 

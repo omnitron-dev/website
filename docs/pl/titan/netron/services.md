@@ -3,15 +3,16 @@ sidebar_position: 1
 id: "pl/titan/netron/services"
 slug: "/pl/docs/titan/netron/services"
 title: "Serwisy"
-description: "@Service, @Public, deskryptory serwisów oraz peery."
+description: "@Service, @Public, deskryptory serwisów i peery."
 locale: "pl"
 canonicalId: "titan/netron/services"
-canonicalSha256: "f52fadc8dd30394e"
+canonicalSha256: "1e78784c7ff36bd8"
 ---
 
 # Serwisy {#services}
 
-Serwis Netron to klasa TypeScript, którą framework wiąże z nazwanym, wersjonowanym identyfikatorem w komunikacji sieciowej.
+Serwis Netron to klasa TypeScript, którą framework wiąże z nazwanym,
+wersjonowanym identyfikatorem w komunikacji sieciowej.
 
 ## `@Service('name@version')` {#servicenameversion}
 
@@ -22,9 +23,15 @@ class UsersService {
 }
 ```
 
-Identyfikatorem jest `name@semver`. Razem tworzą one *publiczną tożsamość* serwisu — wartość, którą klienci przekazują do `queryInterface`.
+Identyfikator ma postać `name@semver`. Razem tworzą *publiczną
+tożsamość* serwisu — czyli wartość, którą klienci przekazują do
+`queryInterface`.
 
-Wersja jest częścią tożsamości, a nie szczegółem implementacyjnym. `users@1.0.0` oraz `users@2.0.0` to **odrębne serwisy**, które mogą współistnieć w tej samej aplikacji, udostępniać różne sygnatury metod i być wywoływane przez klientów przypiętych do jednej lub drugiej wersji.
+Wersja jest częścią tożsamości, a nie szczegółem implementacyjnym.
+`users@1.0.0` i `users@2.0.0` to **odrębne serwisy**, które mogą
+współistnieć w tej samej aplikacji, udostępniać różne sygnatury metod
+oraz być wywoływane przez klientów przypiętych do jednej lub drugiej
+wersji.
 
 ```typescript
 @Service('users@1.0.0')
@@ -38,11 +45,14 @@ class UsersServiceV2 { /* new */ }
 class AppModule {}
 ```
 
-Jest to kanoniczny sposób wersjonowania API. Klienci przypinają się do wersji, dla której zostali napisani; serwery mogą uruchamiać wiele wersji równolegle, dopóki klienci nie przejdą na nowszą wersję.
+To kanoniczny sposób wersjonowania API. Klienci przypinają się do
+wersji, pod którą zostali napisani; serwery mogą utrzymywać wiele wersji
+równolegle, dopóki klienci nie zmigrują.
 
 ## `@Public()` — jawne udostępnianie {#public--opt-in-exposure}
 
-Domyślnie metody są prywatne dla procesu. `@Public()` oznacza metodę jako dostępną do wywołania przez RPC.
+Domyślnie metody są prywatne dla bieżącego procesu. Dekorator
+`@Public()` oznacza wybraną metodę jako dostępną przez RPC.
 
 ```typescript
 @Service('users@1.0.0')
@@ -57,11 +67,18 @@ class UsersService {
 }
 ```
 
-Jest to *celowy* punkt tarcia. Wiele frameworków automatycznie udostępnia każdą publiczną metodę; Netron tego nie robi. Powód: metody, które wyglądają poprawnie wewnątrz procesu, mogą być niebezpieczne po udostępnieniu na zewnątrz (operacje wyłącznie wewnętrzne, metody pomocnicze omijające walidację, przestarzałe ścieżki). `@Public()` wymaga podjęcia jawnej decyzji dla każdej metody.
+To *zamierzony* próg ostrożności. Wiele frameworków automatycznie
+udostępnia każdą publiczną metodę; Netron tego nie robi. Powód jest
+prosty: metody, które są bezpieczne wewnątrz procesu, mogą być groźne po
+wystawieniu na zewnątrz (operacje wyłącznie wewnętrzne, metody
+pomocnicze omijające walidację, przestarzałe ścieżki). `@Public()`
+wymusza podjęcie jawnej decyzji dla każdej metody.
 
 ## Deskryptory serwisów {#service-descriptors}
 
-Gdy rejestrujesz klasę `@Service`, Netron wyodrębnia *metadane serwisu* — rekord zbudowany na podstawie typów projektowych `reflect-metadata`:
+Podczas rejestracji klasy z `@Service` Netron wyodrębnia *metadane
+serwisu* — rekord zbudowany na podstawie typów projektowych z
+`reflect-metadata`:
 
 ```typescript
 {
@@ -78,11 +95,18 @@ Gdy rejestrujesz klasę `@Service`, Netron wyodrębnia *metadane serwisu* — re
 }
 ```
 
-(Refleksja rejestruje *nazwy typów* w czasie wykonania, a nie pełne schematy — np. `Promise`, `String`, `Object`. Argumenty typów generycznych są wymazywane.)
+(Refleksja zapisuje *nazwy typów* z czasu wykonania, a nie pełne
+schematy — np. `Promise`, `String`, `Object`. Argumenty typów
+generycznych są wymazywane.)
 
-To właśnie względem tych metadanych działa `queryInterface<T>()`. Parametr generyczny `<T>` to Twój interfejs TypeScript dostarczany po stronie klienta; przez sieć przesyłane są powyższe metadane.
+To właśnie względem tych metadanych działa `queryInterface<T>()`.
+Parametr generyczny `<T>` to Twój interfejs TypeScript dostarczany po
+stronie klienta; przez sieć przesyłane są powyższe metadane.
 
-Metadane deskryptora są zapisywane na klasie przez dekorator `@Service` (za pomocą `reflect-metadata`) i odczytywane ponownie podczas udostępniania serwisu. Lokalny peer jest dostępny przez uruchomioną instancję `Netron`:
+Metadane deskryptora są zapisywane na klasie przez dekorator `@Service`
+(za pośrednictwem `reflect-metadata`) i odczytywane z powrotem przy
+udostępnianiu serwisu. Lokalny peer jest dostępny przez działającą
+instancję `Netron`:
 
 ```typescript
 const peer = app.netron?.getLocalPeer();   // app.netron may be undefined before start()
@@ -91,7 +115,11 @@ const names = peer?.getServiceNames();      // qualified names of exposed servic
 
 ### Współdzielone typowane kontrakty — `ServiceDescriptor.of<T>` {#shared-service-descriptor}
 
-Zamiast powtarzać ciągi znaków z nazwami oraz typy generyczne po stronie klienta na obu końcach komunikacji, zdefiniuj jeden współdzielony `ServiceDescriptor` w pakiecie kontraktowym za pomocą `@omnitron-dev/netron-protocol` i przekaż go do `@Service(...)` na serwerze oraz `client.service(...)` / `client.invoke(...)` w klientach przeglądarkowych i Reactowych:
+Zamiast powtarzać nazwy znakowe i typy generyczne po obu stronach,
+zdefiniuj jeden współdzielony `ServiceDescriptor` w pakiecie kontraktu za
+pomocą `@omnitron-dev/netron-protocol` i przekaż go do `@Service(...)`
+na serwerze oraz do `client.service(...)` / `client.invoke(...)` w
+klientach przeglądarkowych i reactowych:
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -115,28 +143,48 @@ export class CatalogService implements CatalogContract {
 }
 ```
 
-Wewnątrz dowolnego handlera `@Public()` wywołaj `getCurrentInvocationContext()` z `@omnitron-dev/titan/netron`, aby odczytać aktywne pola `serviceName`, `methodName`, `requestId`, `peerId`, `transport` oraz zweryfikowany kontekst `auth` bez wymyślania dekoratorów parametrów.
+Wewnątrz dowolnego handlera `@Public()` wywołaj
+`getCurrentInvocationContext()` z `@omnitron-dev/titan/netron`, aby
+sprawdzić aktywne `serviceName`, `methodName`, `requestId`, `peerId`,
+`transport` oraz zweryfikowany kontekst `auth`, bez wymyślania
+dekoratorów parametrów.
 
-Konsola Omnitron udostępnia te same metadane za pośrednictwem serwisu operatora.
+Konsola Omnitron udostępnia te same metadane za pośrednictwem serwisu
+operatora.
 
 ## Wybór wersji serwisu {#selecting-a-service-version}
 
-Transporty HTTP oraz trwałe transporty Netron rozwiązują nazwy identycznie. Dokładna publikacja bez wersji, taka jak `orders`, ma pierwszeństwo przed `orders@2.0.0`, gdy wywołujący żąda `orders`. Jeśli nie istnieje publikacja bez wersji, niekwalifikowane żądanie wybiera najwyższą prawidłową wersję semantyczną. Jawne żądanie `orders@1.0.0` wymaga dokładnie tej publikacji; nigdy nie cofa się do innej wersji. Kolejność rejestracji nie wpływa na tę decyzję. Usunięcie jednej publikacji pozostawia pozostałe wersje dostępne. Używaj jawnych wersji, gdy aplikacja polega na konkretnym kontrakcie sieciowym.
+Transporty HTTP oraz trwałe transporty Netron rozwiązują nazwy w
+identyczny sposób. Dokładna publikacja bez wersji, taka jak `orders`, ma
+pierwszeństwo przed `orders@2.0.0`, gdy wywołujący żąda `orders`. Jeśli
+nie istnieje publikacja bez wersji, niekwalifikowane żądanie wybiera
+najwyższą poprawną wersję semantyczną. Jawne żądanie `orders@1.0.0`
+wymaga dokładnie tej publikacji; nigdy nie cofa się do innej wersji.
+Kolejność rejestracji nie wpływa na tę decyzję. Usunięcie jednej
+publikacji pozostawia pozostałe wersje dostępne. Używaj jawnych wersji,
+gdy aplikacja zależy od konkretnego kontraktu sieciowego.
 
 ## Peery {#peers}
 
-Model uruchomieniowy Netron ma dwa typy peerów:
+Model uruchomieniowy Netron ma dwa rodzaje peerów:
 
-- **`LocalPeer`** — reprezentuje bieżący proces. Posiada zestaw zarejestrowanych serwisów. Jeden na obiekt `Application`.
-- **`RemotePeer`** — proxy do innego procesu. Wywołania na proxy są serializowane jako pakiety RPC.
+- **`LocalPeer`** — reprezentuje bieżący proces. Jest właścicielem
+  zestawu zarejestrowanych serwisów. Jeden na `Application`.
+- **`RemotePeer`** — proxy do innego procesu. Wywołania na tym proxy
+  są serializowane jako pakiety RPC.
 
-Obiekt `LocalPeer` aplikacji jest dostępny przez `app.netron?.getLocalPeer()`. Rzadko wchodzisz z nim w bezpośrednią interakcję — framework automatycznie spina serwisy w jego imieniu.
+Dostęp do `LocalPeer` aplikacji można uzyskać przez
+`app.netron?.getLocalPeer()`. Rzadko wchodzisz z nim w bezpośrednią
+interakcję — framework podpina serwisy w jego imieniu.
 
-`RemotePeer` to widok po stronie klienta. `netron.connect(address)` zwraca taki obiekt; typowane proxy uzyskujesz poprzez jego metodę `queryInterface<T>('name@version')`.
+`RemotePeer` to widok po stronie klienta. `netron.connect(address)`
+zwraca taki obiekt; typowane proxy uzyskujesz przez jego metodę
+`queryInterface<T>('name@version')`.
 
 ## Wywołania lokalne a zdalne — ten sam kod {#local-vs-remote-calls--the-same-code}
 
-Serwis w tym samym procesie można wywoływać jak zwykłą metodę — bez udziału RPC:
+Serwis działający w tym samym procesie można wywoływać jak zwykłą metodę
+— bez udziału RPC:
 
 ```typescript
 @Service('orders@1.0.0')
@@ -152,41 +200,81 @@ class OrdersService {
 }
 ```
 
-Framework wykrywa, że `users` jest lokalnym dostawcą i kieruje wywołania bezpośrednio. Bez serializacji, bez transportu, bez middleware. Ten sam kod wywołany spoza procesu przechodzi przez sieć.
+Framework wykrywa, że `users` jest lokalnym dostawcą i kieruje wywołania
+bezpośrednio. Bez serializacji, bez transportu, bez middleware. Ten sam
+kod wywołany spoza procesu przechodzi przez sieć.
 
-Oznacza to, że **piszesz serwisy w ten sam sposób niezależnie od tego, skąd są wywoływane**. Optymalizacja wywołań lokalnych względem sieciowych jest niewidoczna.
+Oznacza to, że **piszesz serwisy w taki sam sposób niezależnie od tego,
+skąd są wywoływane**. Optymalizacja rozróżniająca wywołania sieciowe i
+lokalne jest niewidoczna.
 
 ## Wiele serwisów w jednej klasie? Nie. {#multiple-services-per-class-no}
 
-Jedna klasa = jeden serwis = jeden identyfikator. Jeśli klasa zawiera metody należące do różnych serwisów, podziel ją na dwie klasy.
+Jedna klasa = jeden serwis = jeden identyfikator. Jeśli klasa ma metody
+należące do różnych serwisów, podziel ją na dwie klasy.
 
-Jest to zamierzone. Wrzucanie niepowiązanych metod do jednego serwisu zmniejsza spójność kontraktu sieciowego i komplikuje wersjonowanie.
+To celowe rozwiązanie. Wrzucanie niepowiązanych metod do jednego serwisu
+obniża spójność kontraktu sieciowego i komplikuje wersjonowanie.
 
-## Dekoratory na poziomie serwisu {#service-level-decorators}
+## Autoryzacja na poziomie serwisu a na poziomie metody {#service-level-decorators}
 
-Oprócz dekoratorów na poziomie metod możesz zastosować `@Auth` na poziomie **klasy** — obejmuje on wtedy każdą metodę `@Public` w tej klasie:
+`@Auth(...)` jest w wersji `v0.4.43` **dekoratorem wyłącznie na poziomie
+metody** — nie kompiluje się na deklaracji klasy, a mechanizm
+autoryzacji metod w Netron nigdy nie odczytuje metadanych `@Auth` z
+poziomu klasy (ani `AuthConfig.inherit` / `override`). Deklaruj
+`@Auth(...)` (lub `@Public({ auth: ... })`) na każdej udostępnionej
+metodzie `@Public()`:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';
 
 @Service('orders@1.0.0')
-@Auth({ scopes: ['orders:read'] })                    // class-level auth
 class OrdersService {
-  @Public() async list() { /* … */ }
-  @Public() async get(id: string) { /* … */ }
   @Public()
-  @Auth({ scopes: ['orders:write'] })                 // override for this method
+  @Auth({ scopes: ['orders:read'] })
+  async list() { /* … */ }
+
+  @Public()
+  @Auth({ scopes: ['orders:read'] })
+  async get(id: string) { /* … */ }
+
+  @Public()
+  @Auth({ scopes: ['orders:write'] })
   async create(input: CreateInput) { /* … */ }
 }
 ```
 
-Dekorator `@Auth` na poziomie metody **nadpisuje** konfigurację z poziomu klasy dla tej konkretnej metody (użyj flag `inherit` / `override` w `AuthConfig`, aby uzyskać dokładniejszą kontrolę). Aby zezwolić na dostęp anonimowy dla jednej metody, zadeklaruj `@Auth({ allowAnonymous: true })`.
+Aby zastosować domyślne reguły dla całego serwisu obejmujące każdą
+metodę (z opcjonalnymi nadpisaniami dla poszczególnych metod przez
+`methodACL.__override`), zarejestruj listę ACL serwisu w
+`AuthorizationManager` i włącz `authDefaultDeny: true`, dzięki czemu
+każda metoda pozbawiona jawnej polityki lub ACL zostanie domyślnie
+odrzucona (fail-closed). Zobacz
+[Uwierzytelnianie](./authentication.md#class-level-vs-method-level).
 
-> `@Auth` jest jedynym dekoratorem, który łączy się w ten sposób na poziomie klasy. `@RateLimit`, `@Cache` oraz pozostałe opcje `@Public` działają wyłącznie na poziomie metod.
+> `@RateLimit`, `@Cache` oraz opcje `@Public` również działają wyłącznie
+> na poziomie metody (zauważ też, że `@RateLimit` / `@Cache` z
+> `@omnitron-dev/titan/decorators` zapisują jedynie metadane — zobacz
+> [Middleware RPC](./middleware.md#per-method-policy-via-decorators)).
 
 ## Antywzorce {#anti-patterns}
 
-- **Mutowalny stan serwisu.** Serwisy singletonowe są współdzielone między wywołaniami. Stan przechowywany w `this` jest stanem współdzielonym, ze wszystkimi wynikającymi z tego zagrożeniami współbieżności. Ogranicz stan instancji serwisu do referencji (baza danych, pamięć podręczna, konfiguracja); stan na potrzeby pojedynczego wywołania należy trzymać w zmiennych lokalnych metody lub w kontekście o zasięgu `Request`.
-- **Dekorowanie metod prywatnych za pomocą `@Public`.** Metody prywatne nie są przeznaczone do wywoływania z zewnątrz. Jeśli potrzebujesz metody publicznej, zmień jej nazwę i uczyń ją częścią kontraktu.
-- **Mieszanie tożsamości serwisów w jednej klasie.** "UsersService" i "AdminService" powinny być dwiema osobnymi klasami, nawet jeśli współdzielą funkcje pomocnicze. Kontrakt sieciowy jest definiowany na poziomie klasy.
-- **Pomijanie wersji.** `@Service('users')` pozostawia wersję **pustą** (kwalifikowana nazwa to po prostu `users`, a nie `users@1.0.0`). Jest to poprawna tożsamość, ale klienci rozwiązują wtedy `'users'` bez przypięcia do wersji. Zawsze podawaj jawną wersję.
+- **Mutowalny stan serwisu.** Serwisy singletonowe są współdzielone
+  między wywołaniami. Stan przechowywany w `this` jest stanem
+  współdzielonym, ze wszystkimi wynikającymi z tego zagrożeniami
+  współbieżności. Ogranicz stan instancji serwisu do referencji (baza
+  danych, pamięć podręczna, konfiguracja); stan pojedynczego wywołania
+  należy do lokalnych zmiennych metody lub kontekstu o zakresie
+  `Request`.
+- **Oznaczanie prywatnych metod dekoratorem `@Public`.** Metody
+  prywatne nie są przeznaczone do wywoływania z zewnątrz. Jeśli
+  potrzebujesz metody publicznej, zmień jej nazwę i uczyń ją częścią
+  kontraktu.
+- **Mieszanie tożsamości serwisów w jednej klasie.** „UsersService” i
+  „AdminService” powinny być dwiema osobnymi klasami, nawet jeśli
+  współdzielą funkcje pomocnicze. Kontrakt sieciowy jest definiowany na
+  poziomie pojedynczej klasy.
+- **Pomijanie wersji.** `@Service('users')` pozostawia wersję **pustą**
+  (kwalifikowana nazwa to po prostu `users`, a nie `users@1.0.0`). Jest
+  to poprawna tożsamość, ale klienci rozwiązują wtedy `'users'` bez
+  przypięcia do konkretnej wersji. Zawsze podawaj jawną wersję.

@@ -2,18 +2,17 @@
 id: "tr/titan/modules/mailer"
 slug: "/tr/docs/titan/modules/mailer"
 title: "titan-mailer Modülü"
-description: "Bir e-posta aktarımı bağlayın, işlemsel iletiler gönderin ve teslimat hatalarını inceleyin."
+description: "Bir posta aktarım katmanı bağlayın, işlemsel iletiler gönderin ve teslimat hatalarını inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/mailer"
-canonicalSha256: "5ceb459a2fde0701"
+canonicalSha256: "d571e9b2277f4833"
 ---
 
-# titan-mailer {#titan-mailer}
+# titan-mailer Modülü {#titan-mailer}
 
-<span class="module-badge">resmî · @omnitron-dev/titan-mailer</span>
+<span class="module-badge">resmi · @omnitron-dev/titan-mailer</span>
 
-Titan için işlemsel (transactional) e-posta desteği: yaşam döngüsü yönetilen Nodemailer SMTP havuzları, tipli şablonlar,
-somut bir e-posta bildirim kanalı ve Titan Notifications kullanan kalıcı bir giden kutusu (outbox) tüketicisi.
+Titan için işlemsel e-posta desteği: yaşam döngüsü yönetilen Nodemailer SMTP havuzları, tiplenmiş şablonlar, somut bir e-posta bildirim kanalı ve Titan Notifications kullanan kalıcı bir giden kutusu (outbox) tüketicisi.
 
 ## Uygulama modülü {#application-module}
 
@@ -29,40 +28,24 @@ const mailModule = MailerModule.forRoot({
 // Import mailModule in your Titan @Module; inject MailerService or MAILER.
 ```
 
-`forRootAsync({ imports, inject, useFactory })` yapılandırmayı Nexus üzerinden çözümler.
-`verifyOnStart: true` seçeneği, sağlayıcı oluşturulurken SMTP kimlik doğrulaması gerçekleştirir. Aksi durumda
-bir hazırlık yoklamasından (readiness probe) `verify()` çağrısı yapın; bu çağrı herhangi bir e-posta göndermez.
-Titan sonlandırma sürecinde `onDestroy()` çağrılır; bu işlem yeni gönderimleri durdurur, kabul edilmiş
-işlemleri boşaltır (drain) ve havuzu kapatır. SMTP zaman aşımları ve `maxPending` bekleyen iş miktarını sınırlar.
-Kabul ve yeniden deneme politikasının sorumluluğu çağırana aittir.
+`MailerModule.forRoot(options, global = false)`, modülü global olarak kaydetmek için isteğe bağlı ikinci bir `global` boolean parametresi alır (ve `forRootAsync({ imports, inject, useFactory, global? })`, `isGlobal` değil `global` kullanır). `verifyOnStart: true`, sağlayıcı oluşturulurken SMTP kimlik doğrulaması gerçekleştirir. Aksi durumda hazır olma yoklamasından (readiness probe) `verify()` metodunu çağırın; bu işlem e-posta göndermez. Titan kaynakları serbest bırakılırken `onDestroy()` çağrılır (veya doğrudan `MailerService.close()` çağrılabilir); bu da yeni gönderimleri durdurur, kabul edilmiş işlemleri tamamlar ve havuzu kapatır. SMTP zaman aşımları ve `maxPending`, bekleyen işleri sınırlar. Kabul ve yeniden deneme politikasının sorumluluğu çağırana aittir.
 
 | `MailerOptions` alanı | Tür / Varsayılan | Notlar |
 | --- | --- | --- |
-| `smtp` | `string \| SmtpOptions` | STARTTLS ile `smtps://...:465` veya `smtp://...:587` (`smtpOptions(...)` URL'leri ayrıştırır) |
+| `smtp` | `string` | STARTTLS ile `smtps://...:465` veya `smtp://...:587` (`smtpOptions(...)` URL'leri ayrıştırır) |
 | `from` | `string` | Varsayılan gönderici adresi |
 | `replyTo` | `string` | İsteğe bağlı varsayılan `Reply-To` üst bilgisi |
-| `pool` | `{ maxConnections?, maxMessages?: 100 }` | Yönetilen Nodemailer bağlantı havuzu |
-| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Aşama bazlı SMTP zaman aşımları (ms) |
-| `allowInsecureLocalhost` | `boolean` (varsayılan `false`) | Düz metin yalnızca geri döngü (loopback) ana bilgisayarlarında izin verilir |
-| `verifyOnStart` | `boolean` (varsayılan `false`) | Sağlayıcı başlatılırken SMTP kimlik doğrulaması yapar |
+| `pool` | `{ maxConnections?: 3, maxMessages?: 100 }` | Yönetilen Nodemailer bağlantı havuzu (`maxConnections` `1..100`, `maxMessages` `1..10_000`) |
+| `timeouts` | `{ connection?: 5_000, greeting?: 5_000, socket?: 10_000, dns?: 5_000 }` | Milisaniye cinsinden aşama bazlı SMTP süre sınırları (en fazla `300_000`) |
+| `allowInsecureLocalhost` | `boolean` (varsayılan `false`) | Şifresiz (cleartext) iletişime yalnızca loopback ana bilgisayarlarında izin verilir |
+| `verifyOnStart` | `boolean` (varsayılan `false`) | Sağlayıcı başlatılırken SMTP kimlik doğrulaması yap |
 | `maxPending` | `number` (varsayılan `1_000`) | Sınırlandırılmış bekleyen gönderim kuyruğu |
 
-Diğer paket kökü dışa aktarımları arasında `MAILER` ve `MAILER_OPTIONS` DI belirteçleri,
-kalıcı depolamadan önce `RenderedMail` doğrulaması için `validateRenderedMail(mail)` ve
-aktarım hatalarını `MailDeliveryError` olarak sınıflandırmak için `mailFailure(error)` yer alır.
+Paket kökünden dışa aktarılan diğer öğeler arasında `MAILER` ve `MAILER_OPTIONS` DI belirteçleri, kalıcılaştırma öncesinde `RenderedMail` doğrulaması için `validateRenderedMail(mail)` ve aktarım hatalarını `MailDeliveryError` olarak sınıflandırmak için `mailFailure(error)` yer alır. `MailFailureKind` türü `'transient' | 'permanent' | 'configuration' | 'invalid' | 'closed' | 'capacity'` değerlerinden oluşur ve `MailDeliveryError.retryable`, `'transient'` ile `'capacity'` için `true` değerini alır.
 
-`send()` yöntemi **tek bir zarf alıcısı**, açık UTF-8 düz metin, isteğe bağlı HTML,
-bellek destekli ekler ve kararlı bir Message-ID kabul eder. Gelen kutusuna teslimatı değil,
-SMTP kabulünü döndürür. Çoklu dağıtım (fan-out), her alıcı için ayrı bir kalıcı teslimat oluşturarak
-kısmi alıcı başarısını ve yanlışlıkla adres ifşasını önler. Rastgele SMTP zarfları, dosya sistemi
-yolları, URL ekleri, ham MIME ve güvenlik geçersiz kılmaları iletilmez.
+`send()` **tek bir zarf alıcısı (envelope recipient)**, açıkça belirtilmiş UTF-8 düz metin, isteğe bağlı HTML, bellek tabanlı ekler ve kararlı bir Message-ID kabul eder. Gelen kutusuna teslimatı değil, SMTP kabulünü döndürür. Çoklu dağıtım (fan-out), kısmi alıcı başarısını ve kazara adres ifşasını önlemek için her alıcı adına ayrı bir kalıcı teslimat oluşturur. Keyfi SMTP zarfları, dosya sistemi yolları, URL ekleri, ham MIME ve güvenlik geçersiz kılmaları iletilmez.
 
-TLS sertifika doğrulaması ve TLS 1.2+ zorunludur. Düz metin yalnızca
-`allowInsecureLocalhost: true` ve bir geri döngü (loopback) ana bilgisayarı ile kullanılabilir.
-SMTP URL sorgu seçenekleri reddedilir. Dışa açık hatalar yalnızca bir sınıflandırma içerir; asla
-kimlik bilgileri, sunucu dökümleri veya ileti gövdeleri barındırmaz. `MailDeliveryError.retryable`,
-geçici hataları geçersiz/yapılandırma/kalıcı hatalardan ayırır. Nodemailer'ın gizli havuz yeniden
-kuyruklamaları devre dışı bırakılmıştır: yeniden denemelerin sahibi tek bir kuyruktur.
+TLS sertifika doğrulaması ve TLS 1.2+ zorunludur. Şifresiz iletişim yalnızca `allowInsecureLocalhost: true` ve bir loopback ana bilgisayarı ile kullanılabilir. SMTP URL sorgu seçenekleri reddedilir. Dışa açık hatalar yalnızca bir sınıflandırma içerir; asla kimlik bilgileri, sunucu günlükleri veya ileti gövdeleri barındırmaz. `MailDeliveryError.retryable`, geçici hataları geçersiz/yapılandırma/kalıcı hatalardan ayırır. Nodemailer'ın gizli havuz yeniden kuyruklaması devre dışı bırakılmıştır: yeniden denemelerin sahibi tek bir kuyruktur.
 
 ## Şablonlar {#templates}
 
@@ -78,43 +61,25 @@ const templates = new MailTemplates<{ welcome: { name: string } }>({
 const rendered = templates.render('welcome', { name: 'Ada' });
 ```
 
-Kayıt defteri (registry) işleyiciden bağımsızdır: Handlebars, MJML veya bir işlev aynı
-`RenderedMail` sözleşmesini döndürebilir. Güvenilir şablonları kaçış karakterleri uygulanmış (escaped)
-verilerle işleyin, ardından sonucu uygulamanın iş işlemi (transaction) içinde kalıcı hale getirin.
-İşleme (rendering) hiçbir zaman ağ isteği yapmaz. Düz metin zorunludur; modül rastgele HTML içeriğini
-soyarak kendi kendine düz metin üretmez.
+Kayıt defteri işleyici (renderer) bağımsızdır: Handlebars, MJML veya bir fonksiyon aynı `RenderedMail` sözleşmesini döndürebilir. Güvenilir şablonları kaçış karakterleri uygulanmış verilerle işleyin ve ardından sonucu uygulamanın iş işleminde (business transaction) kalıcı hale getirin. İşleme aşaması asla ağ isteği yapmaz. Düz metin zorunludur; modül, keyfi bilimsel HTML'i ayıklayarak kendiliğinden düz metin üretmez.
 
 ## Redis bildirim çalışanları {#redis-notification-workers}
 
-`NotificationsModule.forRoot({ redis })` kullanın, `NOTIFICATIONS_TRANSPORT` bağımlılığını enjekte edin ve
-bu veri yolu, bir `MailOutbox`, `MailerService` ve `{ channel, group }` ile
-`@omnitron-dev/titan-mailer/notifications` içinden `MailDeliveryWorker` oluşturun. Çalışanı gözetimli
-çalışan (worker) sürecinde başlatın ve veritabanını, e-posta göndericisini ve aktarım katmanını yok etmeden
-**önce** durdurun. Çalışan enjekte edilen bağımlılıkların sahibi değildir; bunları Titan kapsayıcısı sonlandırır.
+`NotificationsModule.forRoot({ redis })` kullanın, `NOTIFICATIONS_TRANSPORT` bağımlılığını enjekte edin ve bu veri yolu, bir `MailOutbox`, `MailerService` ve `{ channel, group }` ile `@omnitron-dev/titan-mailer/notifications` içinden `MailDeliveryWorker` oluşturun. Bunu denetimli çalışan (worker) sürecinde başlatın ve veritabanını, posta hizmetini ve aktarım katmanını yok etmeden **önce** durdurun. Çalışan, enjekte edilen bağımlılıkların sahibi değildir; bunları Titan konteyneri serbest bırakır.
 
 `MailOutbox`, uygulamanın kalıcı işlem (transaction) sınırıdır:
 
-- `pending(limit)` süresi gelmiş opak kimlikleri, ileti gövdeleri veya kimlik bilgileri olmadan listeler.
-- `deliver(id, send)` süresi gelmiş tek bir satırı kilitler/üstlenir. Tamamlanmış veya iptal edilmiş kimlikler sorun oluşturmaz.
-- SMTP kabulü ve silme/tamamlama işlemleri aynı veritabanı işlemi (transaction) içinde kaydedilir.
-- Başarısız bir deneme, iletiyi geri çekilme (backoff) süresiyle tutar veya açık bir nihai hata (terminal failure) kaydeder.
-- Süresi dolmuş veya değiştirilmiş belirteçler kuyruktaki e-postalarını iptal eder. Veritabanı hatası işlemi reddeder; Redis'e onay (ACK) gönderilmez.
+- `pending(limit)`, ileti gövdeleri veya kimlik bilgileri olmadan zamanı gelmiş opak kimlikleri listeler.
+- `deliver(id, send)` zamanı gelmiş tek bir satırı kilitler/üstlenir. Tamamlanmış veya iptal edilmiş kimlikler zararsızdır.
+- SMTP kabulü ve silme/tamamlama işlemi aynı veritabanı işlemi içinde kaydedilir.
+- Başarısız bir deneme iletiyi geri çekilme (backoff) süresiyle tutar veya açık bir nihai hata kaydeder.
+- Süresi dolmuş/değiştirilmiş belirteçler kuyruktaki postalarını iptal eder. Veritabanı hatası işlemi reddeder; Redis'e ACK gönderilmez.
 
-Redis üzerinden yalnızca bir kimlik (ID) taşınır. Yoklama tabanlı mutabakat (polling reconciliation),
-kaybolan veya kırpılan uyandırmalardan sonra süresi gelmiş kimlikleri yeniden yayımlar; bu işlem
-`batchSize`, `intervalMs` ve `maxConcurrent` ile sınırlandırılır. Eşzamanlı tüketiciler bir grubu paylaşır.
-Çalışan sağlığı, aktarım bağlantısını ve başarısız mutabakat/teslimat durumlarını kapsar. Başarısız teslimat
-politikası ve yönetimsel yeniden yürütme (re-drive) kalıcı depoda kalır.
+Redis üzerinden yalnızca bir kimlik (ID) taşınır. Yoklama tabanlı mutabakat (polling reconciliation), kaybolan veya kırpılan uyandırma sinyallerinin ardından zamanı gelmiş kimlikleri yeniden yayımlar; `MailDeliveryWorkerOptions` üzerinden `consumer`, `batchSize` (varsayılan `25`, en fazla `1_000`), `intervalMs` (varsayılan `2_000`, en az `10`), `maxConcurrent` (varsayılan `25`, en fazla `1_000`) ve `onError` yapılandırılır. Çalışan ayrıca `reconcile()`, `health()` ve `onDestroy()` metotlarını da dışa açar. Eşzamanlı tüketiciler bir grubu paylaşır. Çalışan sağlığı, aktarım bağlantısını ve başarısız mutabakat/teslimat durumlarını kapsar. Başarısız teslimat politikası ve yönetimsel yeniden tetikleme (re-drive) kalıcı depoda kalır.
 
 ### PostgreSQL teslimat deposu {#postgresql-delivery-store}
 
-`@omnitron-dev/titan-mailer/postgres`; `PostgresMailOutbox`, veritabanı portunu,
-`POSTGRES_MAIL_OUTBOX_SCHEMA` şemasını ve `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` gereksinimlerini dışa aktarır
-(başlangıçta giden kutusu tablolarını doğrulamak için sonuncusunu `@omnitron-dev/titan-database/readiness`
-içindeki `requirePostgresSchema` işlevine iletin). Şemayı uygulama göç (migration) işleminizde uygulayın ve
-mevcut bir havuz/işlem (transaction) yürütücüsü geçirin; bağdaştırıcı hiçbir zaman ikinci bir bağlantı havuzu oluşturmaz.
-Mevcut bir Titan veritabanı işlemi bu yürütücüyü sağlayabilir. Daha eski bir e-posta şemasına sahip
-uygulamalar, çalışanı etkinleştirmeden önce sütunlarını açıkça göç ettirmelidir.
+`@omnitron-dev/titan-mailer/postgres`, `PostgresMailOutbox` sınıfını, veritabanı portunu, `POSTGRES_MAIL_OUTBOX_SCHEMA` sabitini ve `POSTGRES_MAIL_OUTBOX_REQUIREMENTS` tanımını dışa aktarır (başlangıçta giden kutusu tablolarını doğrulamak için sonuncusunu `@omnitron-dev/titan-database/readiness` içindeki `requirePostgresSchema` fonksiyonuna geçirin). Şemayı uygulama migrasyonunuzda uygulayın ve mevcut bir havuz/işlem yürütücüsü (pool/transaction executor) sağlayın; bağdaştırıcı asla ikinci bir bağlantı havuzu oluşturmaz. Mevcut bir Titan veritabanı işlemi bu yürütücüyü sağlayabilir. Daha eski bir posta şemasına sahip uygulamalar, çalışanı etkinleştirmeden önce sütunlarını açıkça migre etmelidir.
 
 ```typescript
 import {
@@ -137,34 +102,17 @@ export async function createCheckedOutbox(pool: Pool, database: MailSqlDatabase)
 }
 ```
 
-Alıcıyı, konuyu, `body` (düz metin), isteğe bağlı HTML içeriğini ve son kullanma süresini
-**iş operasyonuyla aynı işlem (transaction) içinde** `mail_outbox` tablosuna ekleyin. Uygulama,
-bir hesap veya tek kullanımlık kimlik bilgisi silindiğinde kuyruktaki iletileri iptal etmek için
-yabancı anahtarlar (foreign key) ekleyebilir. Giden kutusunda SMTP kimlik bilgilerini saklamayın.
+Alıcıyı, konuyu, `body` (düz metin) alanını, isteğe bağlı HTML'i ve son kullanma süresini **iş işlemiyle aynı veritabanı işlemi içinde** `mail_outbox` tablosuna ekleyin. Uygulama, bir hesap veya tek kullanımlık kimlik bilgisi silindiğinde kuyruktaki iletileri iptal etmek için yabancı anahtarlar ekleyebilir. Giden kutusunda SMTP kimlik bilgilerini saklamayın.
 
-`status(id)` kuyrukta, yeniden deneniyor, kabul edildi, başarısız ve süresi dolmuş durumlarını
-birbirinden ayırır. `failed(limit)` ve `health()` adres veya ileti içeriği olmadan sınırlandırılmış
-operasyonel bilgi döndürür. `health().oldestDueSeconds`, Redis bağlı görünse bile gecikmiş bir kuyruğu
-tespit eder. Nihai bir hatayı onardıktan sonra `retry(id)`, yeniden deneme bütçesini sıfırlar, kararlı
-Message-ID ile kümülatif deneme sayısını korur ve tamamlanmış ya da süresi dolmuş iletileri reddeder.
-`pruneReceipts(days)` yalnızca geride kuyrukta bekleyen yükü kalmamış eski makbuzları temizler.
-Başarısız olmuş hiçbir ileti yükü sessizce düşürülmez. Veritabanı yedeklerini tutun ve başarısız/gecikmiş e-postaları izleyin.
+`status(id)` kuyrukta (queued), yeniden deneniyor (retrying), kabul edildi (accepted), başarısız (failed) ve süresi doldu (expired) durumlarını ayırt eder. `failed(limit = 50)` ve `health()`, adresler veya ileti içeriği olmaksızın sınırlandırılmış operasyonel bilgiler döndürür. `PostgresMailOutboxOptions` varsayılan olarak `maxAttempts: 6`, `retrySeconds: 30` ve `maxRetrySeconds: 3600` değerlerini kullanır. `health().oldestDueSeconds`, Redis bağlı görünse bile gecikmiş bir kuyruğu tespit eder. Nihai bir hata giderildikten sonra `retry(id)`, yeniden deneme bütçesini sıfırlar, kararlı Message-ID ile kümülatif deneme sayısını korur ve tamamlanmış veya süresi dolmuş iletileri reddeder. `pruneReceipts(retainDays = 30)` yalnızca kuyrukta bekleyen yükü (payload) kalmamış eski alındıları siler. Hiçbir başarısız yük sessizce düşürülmez. Veritabanı yedeklerini saklayın ve başarısız/gecikmiş postaları izleyin.
 
-Teslimat sözleşmesi; kalıcı depolama, nihai kurtarma ve saklanan hataların yeniden denenmesi
-varsayımıyla **en az bir kez (at least once)** şeklindedir. Bir çalışan veritabanı işlemini kaybetmeden
-önce bir SMTP sunucusu iletiyi kabul etmiş olabilir. Kararlı bir Message-ID ilişkilendirmeye yardımcı olur
-ancak SMTP ile SQL'i atomik hale getiremez ve e-posta istemcilerinin bunu tekilleştirmesi gerekmez. Bu davranışı
-"tam olarak bir kez" olarak adlandırmayın. Kalıcı teslimat olayları için özel bir Redis veritabanı/ACL,
-sınırlandırılmış akışlar ve saklama süresi kullanın.
+Kalıcı depolama, nihai kurtarma ve saklanan hataların yeniden denenmesi varsayımları altında teslimat sözleşmesi **en az bir kez (at least once)** şeklindedir. Bir çalışan veritabanı işlemini kaybetmeden önce SMTP sunucusu iletiyi kabul etmiş olabilir. Kararlı bir Message-ID korelasyona yardımcı olur ancak SMTP ve SQL'i atomik hale getiremez; ayrıca posta istemcilerinin bunu tekilleştirmesi gerekmez. Buna kesinlikle tam olarak bir kez (exactly once) demeyin. Kalıcı teslimat olayları için özel bir Redis veritabanı/ACL, sınırlandırılmış akışlar ve saklama süresi kullanın.
 
-`MailerEmailChannel`, hizmeti standart bildirim kanalı kayıt defterine uyarlar.
-Enjekte edilen MailerService örneğini paylaşır ve kapatmaz. Kritik güvenlik iletileri,
-isteğe bağlı pazarlama bildirim tercihleri yerine kalıcı giden kutusu yolunu kullanır.
+`MailerEmailChannel`, hizmeti standart bildirim kanalı kayıt defterine uyarlar. Enjekte edilen MailerService örneğini paylaşır ve kapatmaz. Kritik güvenlik iletileri isteğe bağlı pazarlama bildirim tercihlerini değil, kalıcı giden kutusu yolunu kullanır.
 
-## Teslimat tanılaması {#delivery-diagnostics}
+## Teslimat tanılama {#delivery-diagnostics}
 
-İşlenmiş (committed) sonuçları Titan Logger'a ve dolayısıyla Omnitron Console ile CLI'a iletmek için
-`PostgresMailOutbox` seçeneği olan `onDelivery` özelliğini kullanın:
+İşlenmiş (committed) sonuçları Titan Logger'a ve dolayısıyla Omnitron'un Console ve CLI araçlarına iletmek için `PostgresMailOutbox` seçeneği olan `onDelivery` geri çağırımını kullanın:
 
 ```ts
 const outbox = new PostgresMailOutbox(database, {
@@ -180,36 +128,14 @@ const outbox = new PostgresMailOutbox(database, {
 });
 ```
 
-`MailDeliveryEvent`; `deliveryId`, `state`, mevcut yeniden deneme döngüsündeki `attempts`
-sayısını ve `errorKind` bilgisini içerir. Alıcı, gövde, kimlik bilgisi veya sunucu yanıtı barındırmaz.
-Geri çağırım (callback) yalnızca işlem (transaction) onaylandıktan (commit) sonra çalışır. Eşzamansız
-geri çağırımlar desteklenir; hata fırlatan veya reddedilen bir gözlemci, onaylanmış bir sonucu değiştiremez
-veya yeni bir gönderim tetikleyemez. Bunlar ikinci bir kalıcı olay kuyruğu değil, en iyi çaba (best-effort)
-temelli operasyonel günlüklerdir: süreç günlükleme tamamlanmadan sonlanırsa `status(id)` ve SQL makbuzu
-yetkili kaynak olmaya devam eder.
+`MailDeliveryEvent`, `deliveryId`, `state`, mevcut yeniden deneme döngüsündeki `attempts` sayısını ve `errorKind` bilgisini içerir. Alıcı, gövde, kimlik bilgisi veya sunucu yanıtı içermez. Geri çağırım yalnızca veritabanı işlemi onaylandıktan sonra çalışır. Asenkron geri çağırımlar desteklenir; hata fırlatan veya reddedilen bir gözlemci, onaylanmış bir sonucu değiştiremez veya yeni bir gönderimi tetikleyemez. Bunlar ikinci bir kalıcı olay kuyruğu değil, en iyi çaba (best-effort) esasına dayalı operasyonel günlüklerdir: süreç günlük kaydı öncesinde sonlanırsa `status(id)` ve SQL alındısı yetkili kaynak olmaya devam eder.
 
-`MailDeliveryWorker.onError(stage, code)` yöntemi `outbox_read_failed`,
-`notification_publish_failed`, `outbox_delivery_failed` veya `notification_ack_failed` kodlarını bildirir.
-Hiçbir zaman ham istisna (exception) nesnesini geçirmez. Kaydedilmiş bir SMTP reddi giden kutusu
-sonucuna aittir; onaylanmamış bir çalışan hatası değildir. Bir uygulamanın standart sağlık kontrollerinde
-aktarım bağlantısının yanı sıra kuyruk sayılarını ve `oldestDueSeconds` değerini de raporlayın;
-çalışan bir süreç veya bağlı bir Redis tek başına yeterli değildir.
+`MailDeliveryWorkerOptions.onError` kurucu geri çağırımı (`(error: MailDeliveryWorkerError) => void`), `outbox_read_failed`, `notification_publish_failed`, `outbox_delivery_failed` veya `notification_ack_failed` kodlarıyla `{ stage, code }` raporlar. Asla ham istisnayı iletmez. Kaydedilen bir SMTP reddi giden kutusu sonucuna aittir; onaylanmamış bir çalışan hatası değildir. Uygulamanın standart sağlık kontrollerinde aktarım bağlantısının yanı sıra kuyruk sayılarını ve `oldestDueSeconds` değerini de raporlayın; çalışan bir süreç veya bağlı bir Redis tek başına yeterli değildir.
 
-Kimlik doğrulama e-postaları için isteğin `queued` veya `skipped` kararını uygulamada
-**onaydan (commit) sonra** opak teslimat kimliğiyle birlikte kaydedin. Eksik, devre dışı bırakılmış
-ve mevcut hesaplar için dışa açık kurtarma yanıtını tekdüze tutun. Operatör ilişkilendirmesi için
-ham e-posta adresi veya anahtarsız e-posta özeti (hash) yerine anahtarlı, alan adı ayrıştırılmış
-(domain-separated) bir özne referansı kullanın. Bilinmeyen bir hesap e-posta üretmez; `queued` SQL
-işleminin onaylandığı, `accepted` ise SMTP'nin iletiyi kabul ettiği anlamına gelir; bunların hiçbiri
-iletinin alıcının gelen kutusuna ulaştığını kanıtlamaz.
+Kimlik doğrulama postaları için, isteğin `queued` veya `skipped` kararını opak teslimat kimliğiyle birlikte **onay (commit) sonrasında** uygulamaya kaydedin. Eksik, devre dışı bırakılmış ve mevcut hesaplar için dışa açık kurtarma yanıtını tekdüze tutun. Operatör korelasyonu için ham e-posta adresi veya anahtarsız e-posta özeti yerine anahtarlı, alan adı ayrılmış (domain-separated) bir özne referansı kullanın. Bilinmeyen bir hesap posta üretmez; `queued`, SQL'in onaylandığı anlamına gelir; `accepted`, SMTP'nin iletiyi kabul ettiği anlamına gelir; bunların hiçbiri alıcının gelen kutusuna ulaştığını kanıtlamaz.
 
 ## Doğrulama {#verification}
 
-`pnpm test` gerçek bir yerel SMTP sunucusu ve bağımsız bir MIME ayrıştırıcısı kullanır; STARTTLS
-reddini, yanıt/üst bilgi enjeksiyonunu, karma içeriği, reddedilen alıcıları, kuyruk kapasitesini ve
-gerçek Titan DI sonlandırmasını test eder. Çalışan sözleşme testleri kaybolan uyandırmaları, başarısız
-onayları (commit), zehirli zarfları (poison envelope) ve boşaltma (draining) sürecini kapsar. Bağımsız bir
-tüketici ayrıca yarışan çalışanlarla uçtan uca PostgreSQL → Redis → SMTP yolunu çalıştırır ve ortaya çıkan Mailpit iletilerini doğrular.
+`pnpm test`, gerçek bir yerel SMTP sunucusu ve bağımsız bir MIME ayrıştırıcısı kullanır; STARTTLS reddini, yanıt/üst bilgi enjeksiyonunu, karma içeriği, reddedilen alıcıları, kuyruk kapasitesini ve gerçek Titan DI kaynak serbest bırakma davranışını test eder. Çalışan sözleşme testleri kaybolan uyandırmaları, başarısız onayları, zehirli zarfları ve boşaltmayı (draining) kapsar. Bağımsız bir tüketici de yarışan çalışanlarla birlikte uçtan uca PostgreSQL → Redis → SMTP yolunu çalıştırır ve oluşan Mailpit iletilerini kontrol eder.
 
-Bağımlılık belgeleri: [Nodemailer SMTP](https://nodemailer.com/smtp) ve
-[havuz yaşam döngüsü](https://nodemailer.com/smtp/pooled).
+Bağımlılık belgeleri: [Nodemailer SMTP](https://nodemailer.com/smtp) ve [havuz yaşam döngüsü](https://nodemailer.com/smtp/pooled).

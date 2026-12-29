@@ -3,31 +3,17 @@ sidebar_position: 5
 id: "pl/titan/netron/streaming"
 slug: "/pl/docs/titan/netron/streaming"
 title: "Strumieniowanie"
-description: "Metody AsyncIterable, wypychanie z serwera, przeciwciśnienie (backpressure)."
+description: "Metody AsyncIterable, wypychanie danych z serwera, backpressure."
 locale: "pl"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "3595816b0d3ae7c5"
+canonicalSha256: "e12365cb4b66336b"
 ---
 
 # Strumieniowanie {#streaming}
 
-Netron obsługuje metody strumieniujące z serwera. Po stronie serwera piszesz
-generator `async *` (albo zwracasz bezpośrednio `NetronReadableStream`). Gdy
-metoda zwraca generator asynchroniczny, a wywołujący jest zdalny,
-stub usługi opakowuje generator w `NetronWritableStream` i przekierowuje
-go (`stream.pipeFrom(generator)`), zwracając przez sieć `StreamReference`
-(gałąź `isAsyncGenerator` w `ServiceStub.call`). Odbierający peer odtwarza
-drugą stronę jako `NetronReadableStream` (`TYPE_STREAM` w `RemotePeer.handlePacket`).
+Netron obsługuje metody strumieniujące po stronie serwera (server-streaming). Na serwerze piszesz generator `async *` (albo zwracasz bezpośrednio `NetronReadableStream`). Gdy metoda zwraca generator asynchroniczny, a wywołujący jest zdalny, stub usługi opakowuje generator w `NetronWritableStream` i przekierowuje go (`stream.pipeFrom(generator)`), zwracając przez sieć `StreamReference` (gałąź `isAsyncGenerator` w `ServiceStub.call`). Druga strona odbierająca odtwarza drugą połowę jako `NetronReadableStream` (`TYPE_STREAM` w `RemotePeer.handlePacket`).
 
-Prymitywy strumieni są zbudowane na **pakiecie `readable-stream`**
-(implementacji strumieni Node.js w przestrzeni użytkownika), a nie na WHATWG Web
-Streams API ani natywnych obiektach async iterable: `NetronReadableStream
-extends Readable` oraz `NetronWritableStream extends Writable`, oba w
-trybie `objectMode` (`netron/streams/readable-stream.ts`,
-`netron/streams/writable-stream.ts`). Ponieważ otrzymany strumień jest
-obiektem `Readable`, możesz go konsumować zarówno za pomocą zdarzeń strumienia
-(`.on('data')` / `.on('end')`), jak i pętli `for await` — `Readable` implementuje
-iterację asynchroniczną. Poniższe przykłady używają `for await` dla zwięzłości.
+Prymitywy strumieniowe są zbudowane na **pakiecie `readable-stream`** (implementacji strumieni Node.js w przestrzeni użytkownika), a nie na WHATWG Web Streams API ani na natywnych obiektach async iterable: `NetronReadableStream extends Readable` oraz `NetronWritableStream extends Writable`, oba w trybie `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts`; `@omnitron-dev/titan/netron` eksportuje także strażnika typu `isNetronStream(value)`). Ponieważ odebrany strumień jest instancją `Readable`, możesz go konsumować zarówno za pomocą zdarzeń strumienia (`.on('data')` / `.on('end')`), jak i pętli `for await` — `Readable` jest async-iterable. Poniższe przykłady dla zwięzłości używają `for await`.
 
 ```mermaid
 sequenceDiagram
@@ -52,17 +38,7 @@ sequenceDiagram
   end
 ```
 
-Strumieniowanie wymaga transportu WebSocket, TCP lub Unix. Transport HTTP
-nie otwiera kanału strumieniowego — zamiast tego **zbiera wyniki
-generatora `async *` do tablicy** przed wysłaniem odpowiedzi
-(`collectAsyncGeneratorValues` w `netron/transport/http/server.ts`).
-Zbieranie jest ograniczone opcją serwera `maxAsyncGeneratorItems`
-(domyślnie `10000`, stała `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Gdy generator przekroczy ten
-limit, serwer rzuca `TitanError` z kodem `PAYLOAD_TOO_LARGE`
-(z tej samej metody); inne błędy iteracji (inne niż `TitanError`) zwracają
-zebrane dotąd częściowe wyniki, zamiast przerywać całe żądanie błędem.
-Zatem przez HTTP otrzymujesz ograniczoną paczkę danych, a nie strumień na żywo —
-do prawdziwego strumieniowania użyj WS/TCP/Unix albo zastosuj stronicowanie.
+Strumieniowanie wymaga transportu WebSocket, TCP lub Unix. Transport HTTP nie otwiera kanału strumieniowego — zamiast tego **zbiera generator `async *` do tablicy** przed wysłaniem odpowiedzi (`collectAsyncGeneratorValues` w `netron/transport/http/server.ts`). Zbieranie jest ograniczone przez `maxAsyncGeneratorItems` (opcja serwera, domyślnie `10000`, stała `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Gdy generator przekroczy ten limit, serwer rzuca `TitanError` z kodem `PAYLOAD_TOO_LARGE` (z tej samej metody); pozostałe błędy iteracji (inne niż `TitanError`) zwracają zebrane dotąd częściowe wyniki zamiast kończyć niepowodzeniem całe żądanie. Przez HTTP otrzymujesz więc ograniczoną paczkę danych, a nie strumień na żywo — do prawdziwego strumieniowania użyj WS/TCP/Unix albo zastosuj paginację.
 
 ## Definiowanie metody strumieniującej {#defining-a-streaming-method}
 
@@ -78,8 +54,7 @@ class OrdersService {
 }
 ```
 
-Metoda jest generatorem asynchronicznym (`async *`). Każdy `yield` staje się
-wartością wysyłaną do klienta.
+Metoda jest generatorem asynchronicznym (`async *`). Każde `yield` staje się wartością wysyłaną do klienta.
 
 ## Konsumowanie strumienia {#consuming-a-stream}
 
@@ -91,27 +66,15 @@ for await (const order of orders.watchAll()) {
 }
 ```
 
-Pętla `for await` działa tak długo, jak długo serwer zwraca kolejne wartości. Gdy
-generator na serwerze zakończy działanie, pętla się kończy. Jeśli serwer rzuci wyjątek,
-pętla również go rzuci.
+Pętla `for await` działa tak długo, jak długo serwer zwraca wartości przez `yield`. Gdy generator na serwerze zakończy działanie, pętla się kończy. Jeśli serwer rzuci wyjątek, pętla również rzuci wyjątek.
 
-## Przeciwciśnienie (backpressure) {#backpressure}
+## Backpressure {#backpressure}
 
-Backpressure działa tu naprawdę. Producent jest opakowany w `NetronWritableStream`,
-który wykorzystuje standardową pętlę `write()` → `await once('drain')`; ponieważ
-`sendPacket` oczekuje na callback wysłania przez gniazdo również dla pakietów strumienia
-(poprawione w T#43), producent odczuwa rzeczywiste przeciążenie gniazda, a
-generator `async *` faktycznie wstrzymuje działanie na `yield`.
+Backpressure działa tu naprawdę. Producent jest opakowany w `NetronWritableStream`, który korzysta ze standardowej pętli `write()` → `await once('drain')`; ponieważ `sendPacket` oczekuje na wywołanie zwrotne wysyłki gniazda również dla pakietów strumienia (poprawione w T#43), producent odczuwa rzeczywiste przeciążenie gniazda, a generator `async *` faktycznie wstrzymuje wykonanie na `yield`.
 
-Istnieją jednak *ograniczone* bufory: strona odczytująca utrzymuje
-bufor zmiany kolejności (`MAX_BUFFER_SIZE`, 10 000 porcji) i **niszczy
-strumień** z błędem backpressure w przypadku przepełnienia, a ponadto obowiązują
-limity liczby strumieni na peera. Przepełnienie jest więc obsługiwanym scenariuszem awarii, a nie
-sytuacją niemożliwą.
+Istnieją jednak *ograniczone* bufory: strona odbierająca utrzymuje bufor zmiany kolejności (`MAX_BUFFER_SIZE`, 10 000 porcji) i **niszczy strumień** błędem backpressure, jeśli ulegnie on przepełnieniu, a dodatkowo obowiązują limity liczby strumieni na peer. Przepełnienie jest więc obsługiwanym trybem awarii, a nie sytuacją niemożliwą.
 
-Oznacza to, że wolny klient może spowolnić szybkiego producenta. Jeśli potrzebujesz
-opróżniania po stronie producenta (na przykład gdy producentem jest kolejka, która
-może się przepełnić), zaimplementuj jawną logikę odrzucania lub rozłączania:
+Oznacza to, że powolny klient może spowolnić szybkiego producenta. Jeśli potrzebujesz opróżniania bufora po stronie producenta (na przykład gdy producentem jest kolejka, która może się przepełnić), zaimplementuj jawną logikę odrzucania lub rozłączania:
 
 ```typescript
 @Public()
@@ -128,34 +91,13 @@ async *watchAll(): AsyncIterable<Order> {
 
 ## Anulowanie {#cancellation}
 
-Anulowanie jest **jednokierunkowe na poziomie protokołu sieciowego**, a kierunek
-ma znaczenie.
+Anulowanie działa w sieci **jednokierunkowo**, a kierunek ma znaczenie.
 
-Kierunek **producent → konsument** jest podłączony. Gdy `NetronWritableStream`
-po stronie serwera kończy pracę (`end()`), wysyła końcową porcję końca strumienia (EOS);
-gdy zostanie zniszczony przez `destroy()`, wysyła jawny pakiet
-`TYPE_STREAM_CLOSE` (`NetronWritableStream.finalizing`),
-a strumień odczytujący konsumenta reaguje wymuszonym zamknięciem
-(`TYPE_STREAM_CLOSE` w `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Oba
-mechanizmy wzajemnie się wykluczają — łagodne zakończenie używa porcji EOS, a zniszczenie
-używa pakietu zamknięcia (zabezpieczenie `finalizing` w `writable-stream.ts`
-zapobiega wysłaniu obu).
+Kierunek **producent → konsument** jest podłączony. Gdy serwerowy `NetronWritableStream` kończy pracę (`end()`), wysyła końcową porcję końca strumienia (EOS); gdy zostanie zniszczony (`destroy()`), wysyła jawny pakiet `TYPE_STREAM_CLOSE` (`NetronWritableStream.finalizing`), a obiekt `Readable` po stronie konsumenta reaguje wymuszonym zamknięciem (`TYPE_STREAM_CLOSE` w `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Te dwa mechanizmy wzajemnie się wykluczają — łagodne zakończenie używa porcji EOS, a zniszczenie używa pakietu zamknięcia (strażnik `finalizing` w `writable-stream.ts` zapobiega wysłaniu obu).
 
-Kierunek **konsument → producent** *nie* jest podłączony. Otrzymany
-strumień to `NetronReadableStream`, a jego metoda `destroy()`
-(`NetronReadableStream.destroy`) zamyka go wyłącznie lokalnie —
-**nie** wysyła żadnego pakietu z powrotem do producenta. Nie istnieje ścieżka w kodzie,
-w której przerwany/zniszczony strumień odczytujący powiadamia strumień zapisujący po drugiej stronie. Zatem czyste
-wyjście klienta z pętli `for await` przez `break` **nie** sygnalizuje tego
-serwerowi: z generatora nadal pobierane są kolejne elementy, aż następny
-zapis `sendStreamChunk` nie powiedzie się na martwym gnieździe (lub
-połączenie zostanie zerwane) — wtedy `pipeFrom` przechwytuje błąd i
-niszczy `NetronWritableStream`. Nie polegaj na natychmiastowym sprzątaniu po stronie serwera po
-użyciu `break` u klienta — traktuj zamknięcie jako docelowe, wymuszone nieudanym
-zapisem, a nie natychmiastowe.
+Kierunek **konsument → producent** *nie* jest podłączony. Odebrany strumień to `NetronReadableStream`, a jego metoda `destroy()` (`NetronReadableStream.destroy`) zwalnia zasoby wyłącznie lokalnie — nie wysyła **żadnego** pakietu z powrotem do producenta. Nie istnieje ścieżka w kodzie, w której uszkodzony/zniszczony strumień odczytu powiadamiałby strumień zapisu po stronie nadawcy. Zatem czyste wyjście klienta z pętli `for await` przez `break` **nie** sygnalizuje tego serwerowi: generator nadal jest odpytywany, dopóki kolejny zapis `sendStreamChunk` nie zawiedzie na zamkniętym gnieździe (lub połączenie zostanie przerwane), w którym to momencie `pipeFrom` przechwytuje błąd i niszczy strumień zapisu. Nie polegaj na natychmiastowym posprzątaniu po stronie serwera po wywołaniu `break` u klienta — traktuj zamknięcie jako docelowe (eventual), wymuszone przez nieudany zapis, a nie natychmiastowe.
 
-Ponieważ generator *faktycznie* kończy działanie, gdy strona zapisująca zawiedzie (lub
-połączenie zostanie zerwane), zawsze zwalniaj zasoby w bloku `finally`:
+Ponieważ generator *odwija się*, gdy strona zapisu zawiedzie (lub połączenie zostanie zerwane), zawsze zwalniaj zasoby w bloku `finally`:
 
 ```typescript
 @Public()
@@ -171,17 +113,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-Aby uzyskać deterministyczne anulowanie, udostępnij klientowi w usłudze jawną
-metodę „unsubscribe”/„stop”, zamiast polegać na
-zamykaniu iteratora.
+Aby uzyskać deterministyczne anulowanie, udostępnij klientowi w usłudze jawną metodę „unsubscribe”/„stop”, zamiast polegać na zamykaniu iteratora.
 
 ## Ponowne łączenie {#reconnection}
 
-WebSocket łączy się ponownie automatycznie (konfigurowalne po stronie klienta). Po
-ponownym połączeniu **strumienie nie są wznawiane** — klient musi zasubskrybować je ponownie.
-Jest to zamierzone: serwer nie może wiedzieć, co klient przegapił.
+WebSocket wznawia połączenie automatycznie (konfigurowalne przez klienta). Po ponownym połączeniu **strumienie nie są wznawiane** — klient musi zasubskrybować ponownie. Jest to zamierzone: serwer nie może wiedzieć, co klient pominął.
 
-W przypadku wznawialnych strumieni kontrakt powinien przyjmować punkt kontrolny (checkpoint):
+Aby uzyskać wznawialne strumienie, Twój kontrakt powinien przyjmować punkt kontrolny (checkpoint):
 
 ```typescript
 @Public()
@@ -196,7 +134,7 @@ async *watchAll(since?: string): AsyncIterable<Order> {
 }
 ```
 
-Klient przekazuje ostatnio widziane ID, aby wznowić strumień:
+Klient przekazuje ostatnio widziane ID, aby wznowić:
 
 ```typescript
 let lastSeen: string | undefined;
@@ -215,39 +153,23 @@ while (true) {
 
 ## Strumieniowanie dwukierunkowe {#bidirectional-streaming}
 
-Nie ma lukru składniowego dla trybu *duplex* w ramach jednej metody — metoda nie zwraca pojedynczego
-dwukierunkowego kanału. Istnieją jednak prymitywy do pełnej komunikacji dwukierunkowej:
-`NetronWritableStream` strumieniuje w kierunku **klient→serwer**, a strumień
-(odczytujący lub zapisujący) może zostać **przekazany jako argument metody** —
-Netron serializuje go jako referencję do strumienia i odtwarza działający strumień
-po drugiej stronie.
+Nie ma lukru składniowego dla pojedynczej metody *duplex* — metoda nie zwraca jednego kanału dwukierunkowego. Istnieją jednak prymitywy dla pełnego dupleksu: `NetronWritableStream` strumieniuje **klient→serwer**, a strumień (odczytu lub zapisu) może zostać **przekazany jako argument metody** — Netron serializuje go jako referencję strumienia i odtwarza aktywny strumień po drugiej stronie.
 
-Zatem w przypadku protokołów full-duplex (wspólna edycja, gry
-wieloosobowe) składasz ze sobą strumienie jednokierunkowe: zwracasz strumień serwer→klient
-i/lub przekazujesz strumień klient→serwer jako argument.
+Dlatego w protokołach full-duplex (wspólna edycja, gry wieloosobowe) składasz strumienie jednokierunkowe: zwracasz strumień serwer→klient i/lub przekazujesz strumień klient→serwer jako argument.
 
 ## Wydajność {#performance}
 
 Każdy strumień ma:
 
 - Trwałe połączenie (WS / TCP / Unix).
-- Identyfikator korelacji komunikatów dla danego strumienia.
-- Iterator asynchroniczny po każdej ze stron.
+- Identyfikator korelacji wiadomości przypisany do strumienia.
+- Iterator asynchroniczny po obu stronach.
 
-Koszt pojedynczej operacji yield jest taki sam jak wywołania unarnego — kodowanie msgpack +
-zapis. Przepustowość jest ograniczona przez warstwę transportu.
+Koszt pojedynczego `yield` jest taki sam jak w przypadku wywołania unarnego — kodowanie msgpack + zapis. Przepustowość jest ograniczona przez transport.
 
 ## Antywzorce {#anti-patterns}
 
-- **Zwracanie strumienia trywialnych wartości.** Strumień pojedynczych łańcuchów znaków,
-  po jednym na yield, jest marnotrawny — narzut na komunikat przekracza
-  sam ładunek. Tam, gdzie to możliwe, grupuj dane w tablice.
-- **Brak bloku `finally` do zwalniania zasobów.** Każdy strumień musi posprzątać po sobie
-  przy anulowaniu. Pominięcie tego powoduje wycieki, które narastają przy
-  kolejnych ponownych połączeniach.
-- **Nieograniczone bufory.** Nie buforuj wartości bez kontroli przepływu (backpressure).
-  Zwracaj dane przez `yield` bezpośrednio z iteratora źródłowego i pozwól transportowi
-  wywierać backpressure.
-- **Strumieniowanie tam, gdzie wystarczy odpytywanie (polling).** Strumień, który zwraca wartość
-  co 30 sekund, to po prostu polling z większą ilością utrzymywanego stanu. Użyj metody
-  unarnej wywoływanej cyklicznie przez timer.
+- **Zwracanie strumienia trywialnych wartości.** Strumień łańcuchów znaków, po jednym na każde `yield`, jest marnotrawstwem — narzut na pojedynczą wiadomość przewyższa ładunek. Gdy to możliwe, grupuj dane w tablice.
+- **Brak `finally` do zwalniania zasobów.** Każdy strumień musi posprzątać po anulowaniu. Zapomnienie o tym powoduje wycieki, które kumulują się przy kolejnych ponownych połączeniach.
+- **Nieograniczone bufory.** Nie buforuj wartości bez kontroli backpressure. Zwracaj wartości przez `yield` bezpośrednio ze źródłowego iteratora i pozwól transportowi wywierać backpressure.
+- **Strumieniowanie tam, gdzie wystarczyłby polling.** Strumień zwracający wartość co 30 sekund to po prostu polling z większą ilością stanu. Użyj metody unarnej wywoływanej przez timer.

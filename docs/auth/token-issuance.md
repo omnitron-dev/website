@@ -30,12 +30,13 @@ import {
 ```
 
 For application setups using `@omnitron-dev/titan-auth`, the package also
-exports `createOmniCookieTransport` and `createOmniCompositeCookieBearer`
-(which fail fast if `secure: false` is configured in production and
-automatically apply the `__Host-` prefix — `__Host-omni_access` /
-`__Host-omni_refresh` — in host-only HTTPS production mode). Use `issueCookie`
-and `clearCookie` for auxiliary non-token cookies, and `readRequestOrigin` to
-inspect the incoming request origin inside handlers.
+exports `createOmniCookieTransport` and `createOmniCompositeCookieBearer`, each
+returning `{ transport, csrf, accessCookieName }` (failing fast if
+`secure: false` is configured in production and automatically applying the
+`__Host-` prefix — `__Host-omni_access` / `__Host-omni_refresh` — in host-only
+HTTPS production mode). Use `issueCookie` and `clearCookie` for auxiliary
+non-token cookies, and `readRequestOrigin` to inspect the incoming request
+origin inside handlers.
 
 ## Issuing {#issuing}
 
@@ -155,14 +156,42 @@ perfectly until somebody points a hostile page at it.
 The middleware's own decisions are fail-closed, with two configuration details
 you must wire explicitly:
 
-1. **Match `accessCookieName` in production:** `createCsrfMiddleware` defaults
+1. **Match `accessCookieName` in production (for both CSRF and Origin middleware):**
+   both `createCsrfMiddleware` and `createOriginMiddleware` default
    `accessCookieName` to `'omni_access'`, whereas `createOmniCookieTransport()`
-   prefixes the cookie as `'__Host-omni_access'` in HTTPS host-only production
-   mode. If `accessCookieName` does not match the cookie your transport
-   actually sets, `hasAccessCookie` evaluates to `false` and the middleware
-   treats every request as cookie-less — **silently bypassing CSRF on every
-   request**. Always pass the transport's exact access cookie name into
-   `createCsrfMiddleware({ accessCookieName, ... })`.
+   and `createOmniCompositeCookieBearer()` prefix the cookie as
+   `'__Host-omni_access'` in HTTPS host-only production mode. If
+   `accessCookieName` does not match the cookie your transport actually sets,
+   both middlewares treat every request as cookie-less — **silently bypassing
+   both CSRF and Origin enforcement**. Always destructure
+   `{ transport, csrf, accessCookieName }` from the factory and forward the
+   same `accessCookieName` into both middlewares:
+
+   ```typescript
+   import { createOmniCookieTransport } from '@omnitron-dev/titan-auth';
+   import { createCsrfMiddleware, createOriginMiddleware } from '@omnitron-dev/titan/netron/auth';
+
+   const { transport, csrf, accessCookieName } = createOmniCookieTransport({
+     secure: true,
+   });
+
+   const csrfMiddleware = createCsrfMiddleware({
+     csrf: csrf!,
+     accessCookieName,
+     exempt: ['auth@1.0.0.signin', 'auth@1.0.0.refresh'],
+   });
+   const originMiddleware = createOriginMiddleware({
+     allowedOrigins: ['https://app.example.com'],
+     accessCookieName,
+     exempt: ['auth@1.0.0.signin'],
+   });
+   ```
+
+   `createOriginMiddleware` accepts `OriginMiddlewareOptions`:
+   `allowedOrigins: true | string[]`, `exempt?: string[]`,
+   `accessCookieName?: string` (default `'omni_access'`), and
+   `alwaysEnforce?: boolean`; it fails closed when `Origin` is missing on
+   cookie-authenticated browser requests.
 2. **Declare `exempt` explicitly:** `exempt` defaults to `[]` (no methods are
    exempt by default). List unauthenticated cookie-issuing methods (such as
    sign-in, refresh, and sign-out) explicitly if they must accept requests

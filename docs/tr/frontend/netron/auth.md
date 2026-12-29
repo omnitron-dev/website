@@ -3,40 +3,27 @@ sidebar_position: 7
 id: "tr/frontend/netron/auth"
 slug: "/tr/docs/frontend/netron/auth"
 title: "Kimlik doğrulama istemcisi"
-description: "AuthenticationClient — token saklama, otomatik yenileme, sekmeler arası senkronizasyon ve hareketsizlik zaman aşımı."
+description: "AuthenticationClient — token depolama, otomatik yenileme, sekmeler arası senkronizasyon, hareketsizlik zaman aşımı."
 locale: "tr"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "e097f5be95bfaffe"
+canonicalSha256: "1c0630992bb156ca"
 ---
 
 # Kimlik doğrulama istemcisi {#auth-client}
 
 :::info
-Çatı genelindeki yetkilendirme modeli (izin dizeleri, ABAC, RLS köprüsü)
-için [Kimlik Doğrulama ve Yetkilendirme](../../auth/index.md) sayfasından
-başlayın. Bu sayfa, tarayıcı tarafındaki **token yaşam döngüsü** başvuru
-kılavuzudur.
+Çatı genelindeki yetkilendirme modeli (izin dizeleri, ABAC, RLS köprüsü) için [Kimlik Doğrulama ve Yetkilendirme](../../auth/index.md) sayfasından başlayın. Bu sayfa, tarayıcı tarafı **token yaşam döngüsü** referansıdır.
 :::
 
-`AuthenticationClient` (`@omnitron-dev/netron-browser` paketinden)
-tarayıcı tarafındaki kimlik doğrulama durumunu yönetir: token'ın nerede
-tutulacağı, ne zaman yenileneceği, oturum açma/kapama işlemlerinin sekmeler
-arasında nasıl yayılacağı ve boşta kalan bir oturumun ne zaman zaman aşımına
-uğratılacağı.
+`AuthenticationClient` (`@omnitron-dev/netron-browser` paketinden), tarayıcı tarafındaki kimlik doğrulama durumunun sahibidir: token'ın nerede yaşayacağı, ne zaman yenileneceği, oturum açma/kapama işlemlerinin sekmeler arasında nasıl yayılacağı ve boşta kalan bir oturumun ne zaman zaman aşımına uğrayacağı burada yönetilir.
 
-Bunu bir aktarım istemcisine (HTTP veya WebSocket) bağlarsınız; böylece
-her RPC çağrısı token'ı taşır ve 401 yanıtında otomatik olarak yenileme
-tetiklenir. React uygulamalarında genellikle netron-react'in
-[`AuthProvider`](./react.md#authentication) bileşeniyle sarmalanır — ancak
-istemci tek başına da çalışır.
+Bunu bir aktarım istemcisine (HTTP veya WebSocket) bağlarsınız; böylece her RPC çağrısı token'ı taşır ve 401 durumunda otomatik olarak bir yenileme tetiklenir. React uygulamalarında genellikle netron-react'in [`AuthProvider`](./react.md#authentication) bileşeniyle sarmalanır — ancak istemci tek başına da çalışır.
 
-`packages/netron-browser/src/auth/` dizinine göre doğrulanmıştır.
+`packages/netron-browser/src/auth/` karşısında doğrulanmıştır.
 
-## Bağlantı kurulumu {#wiring}
+## Bağlama {#wiring}
 
-Aktarım istemcisine bir `AuthenticationClient` örneği geçirin. İstemci her
-isteğe token'ı ekler ve yerleşik `auth-error-handler` ara katmanı 401
-durumunda yenileme yapıp isteği yeniden dener:
+Aktarım istemcisine bir `AuthenticationClient` iletin. İstemci, token'ı her isteğe ekler ve yerleşik `auth-error-handler` ara yazılımı 401 durumunda token'ı yenileyip isteği yeniden dener:
 
 ```typescript
 import { HttpClient, MiddlewareStage } from '@omnitron-dev/netron-browser';
@@ -68,14 +55,16 @@ client.use(
 auth.setAuth(result);
 
 // On sign-out:
-await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
+try {
+  await auth.logout(); // POSTs logoutConfig.endpoint if set, then calls clearAuth()
+} finally {
+  auth.clearAuth();    // guarantees local sign-out if logoutConfig fetch throws or returns !ok
+}
 ```
 
-> Gerçek sınıf `AuthenticationClient`'tır — `AuthManager`, `setTokens` veya
-> `clear()` diye bir yapı yoktur. `setAuth()` / `clearAuth()` / `logout()`
-> ve `getToken()` kullanın.
+> `AuthenticationClient` gerçek sınıftır — `AuthManager`, `setTokens` veya `clear()` yoktur. `setAuth()` / `clearAuth()` / `logout()` ve `getToken()` yöntemlerini kullanın.
 
-## Yapıcı seçenekleri {#constructor-options}
+## Yapıcı (constructor) seçenekleri {#constructor-options}
 
 `new AuthenticationClient(options: AuthOptions)` — tüm alanlar isteğe bağlıdır:
 
@@ -83,26 +72,25 @@ await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
 | ------- | ---------- | ------ |
 | `storage` | `new MemoryTokenStorage()` | Bir `TokenStorage` örneği (aşağıya bakın). **Varsayılan olarak güvenli** — localStorage değil, bellek. |
 | `storageKey` | `'netron_auth_token'` | Kolaylık seçeneği: `storage` belirtilmez ancak `storageKey` ayarlanırsa bir `LocalTokenStorage(storageKey)` oluşturulur |
-| `autoRefresh` | `true` | Süre dolmadan önce yenileme zamanlar |
-| `refreshThreshold` | `5 * 60_000` | `expiresAt` değerinden bu kadar ms önce yeniler |
-| `autoAttach` | `true` | Giden isteklere token'ı ekler |
+| `autoRefresh` | `true` | Süre dolmadan önce yenileme zamanla |
+| `refreshThreshold` | `5 * 60_000` | `expiresAt` zamanından bu kadar ms önce yenile |
+| `autoAttach` | `true` | Giden isteklere token'ı ekle |
 | `refreshConfig` | — | `{ endpoint, method?, headers?, buildBody? }` |
 | `logoutConfig` | — | `{ endpoint, method?, headers?, includeToken? }` |
 | `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | Boşta kalma durumunda otomatik oturum kapatma |
-| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | Oturum açma/kapama durumunu sekmeler arasında senkronize eder |
+| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | Sekmeler arasında oturum açma/kapama senkronizasyonu |
 | `transport` | — | Bir token aktarım stratejisi (Bearer / Cookie / Hybrid — aşağıya bakın) |
 
 ## Depolama arka uçları {#storage-backends}
 
-`storage` parametresi bir dize değil, bir `TokenStorage` **örneği** alır.
-`@omnitron-dev/netron-browser` içinden dört gerçekleme sunulur:
+`storage`, bir dize değil bir `TokenStorage` **örneği** alır. `@omnitron-dev/netron-browser` içinden dört implementasyon sunulur:
 
 | Sınıf | Kalıcılık | Kullanım alanı |
 | ----- | --------- | -------------- |
-| `MemoryTokenStorage` | yok (sayfa yenilemede silinir) | **Varsayılan.** En yüksek güvenlik; kullanıcı yenilemede tekrar giriş yapar |
-| `LocalTokenStorage(key?)` | sekme kapatma + yenileme | Uzun ömürlü oturumlar; çoğu uygulama |
-| `SessionTokenStorage(key?)` | sekme kapatma (sekme başına) | "Beni hatırla kapalı" |
-| `NoopTokenStorage` | — | Çerez modu — tarayıcı bir HttpOnly çerez tutar, istemci tarafında hiçbir şey saklanmaz |
+| `MemoryTokenStorage` | yok (sayfa yenilemesi temizler) | **Varsayılan.** En yüksek güvenlik; kullanıcı yenilemede yeniden kimlik doğrular |
+| `LocalTokenStorage(key?)` | sekme kapanması + sayfa yenilemesi | Uzun ömürlü oturumlar; çoğu uygulama |
+| `SessionTokenStorage(key?)` | sekme kapanması (sekme başına) | "Beni hatırla kapalı" |
+| `NoopTokenStorage` | — | Çerez modu — tarayıcı bir HttpOnly çerezi tutar, istemci tarafında hiçbir şey saklanmaz |
 
 ```typescript
 import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
@@ -111,22 +99,17 @@ import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
 new AuthenticationClient({ storage: new LocalTokenStorage('myapp:token') });
 ```
 
-`TokenStorage` arayüzü `getToken() / setToken() / removeToken() /
-hasToken()` metotlarının yanı sıra genel amaçlı `getValue() / setValue() /
-removeValue()` metotlarını içerir (istemci, token'ın yanında serileştirilmiş
-bir bağlamı da kalıcı olarak saklar).
+`TokenStorage` arayüzü `getToken() / setToken() / removeToken() / hasToken()` yöntemlerinin yanı sıra genel `getValue() / setValue() / removeValue()` yöntemlerinden oluşur (istemci, token'ın yanında serileştirilmiş bir bağlamı da kalıcı hale getirir). `LocalTokenStorage` ve `SessionTokenStorage` en iyi çaba (best-effort) esasına göre çalışır: depolama yazma hataları (gizli gezinme kısıtlamaları veya aşılan kota gibi) hata fırlatmak yerine sessizce yutulur.
 
-### Token aktarım yöntemleri (Bearer / Cookie / Hybrid) {#token-transports-bearer--cookie--hybrid}
+### Token aktarımları (Bearer / Cookie / Hybrid) {#token-transports-bearer--cookie--hybrid}
 
-Token'ın sunucuya nasıl ulaştırıldığı, takılabilir bir
-`IClientTokenTransport` (T#176) ile belirlenir. `transport` olarak birini
-geçirin:
+Token'ın sunucuya nasıl ulaşacağı takılabilir bir `IClientTokenTransport` (T#176) ile belirlenir. `transport` olarak birini iletin:
 
-| Aktarım | Gönderdiği | Kullanım |
-| ------- | ---------- | -------- |
-| `BearerClientTokenTransport` | `Authorization: Bearer <token>` başlığı (+ WS üzerinde `?token=`) | Varsayılan bearer-token modeli |
-| `CookieClientTokenTransport` | hiçbir şey — tarayıcının HttpOnly çerezi göndermesi için `credentials: 'include'` ayarlar | Çerez modunda kimlik doğrulama (`NoopTokenStorage` ile eşleştirin) |
-| `HybridClientTokenTransport` | her ikisi de — çerez kimlik bilgileri + bearer başlığı | Geçiş / çift mod |
+| Aktarım | Ne gönderir | Seçenekler / Kullanım |
+| ------- | ----------- | --------------------- |
+| `BearerClientTokenTransport` | `Authorization: Bearer <token>` başlığı (+ WS üzerinde `?token=`) | Varsayılan bearer-token modeli; `{ headerName?, tokenPrefix?, wsQueryParam? }` kabul eder |
+| `CookieClientTokenTransport` | hiçbir şey — tarayıcının HttpOnly çerezini göndermesi için `credentials: 'include'` ayarlar | Çerez modu kimlik doğrulaması (`NoopTokenStorage` ile eşleştirin); `{ credentials? }` kabul eder |
+| `HybridClientTokenTransport` | her ikisi — çerez kimlik bilgileri + bearer başlığı | Geçiş / çift mod; `{ bearer?, cookie? }` kabul eder |
 
 ```typescript
 import { AuthenticationClient, NoopTokenStorage } from '@omnitron-dev/netron-browser';
@@ -139,10 +122,13 @@ const auth = new AuthenticationClient({
 });
 ```
 
-## Token ve sonuç yapıları {#token--result-shapes}
+:::warning{title="Çerez modunda yenileme ve çıkış uyarısı"}
+`v0.4.43` sürümünde `AuthenticationClient`'ın yerleşik `refreshConfig` ve `logoutConfig` `fetch()` çağrıları `transport`'un `credentials: 'include'` ayarını **iletmez** ve istemci tarafında tutulan bir `refreshToken` bulunmadığında (ki `NoopTokenStorage` ile her zaman böyledir) `refreshToken()` doğrudan `{ success: false, error: 'No refresh token available' }` döndürür. HttpOnly çerez modunda, yenileme ve çıkış işlemlerini açık bir `fetch(..., { credentials: 'include' })` veya RPC çağrısı üzerinden gerçekleştirip ardından `auth.setAuth(result)` / `auth.clearAuth()` çağırın.
+:::
 
-Kimlik doğrulamasından sonra istemciye bir `AuthResult` (sunucunuzun
-authenticate görevinin döndürdüğü yapı) verirsiniz:
+## Token + sonuç yapıları {#token--result-shapes}
+
+Kimlik doğrulamanın ardından istemciye bir `AuthResult` (sunucunuzun kimlik doğrulama görevinin döndürdüğü yapı) verirsiniz:
 
 ```typescript
 interface AuthResult {
@@ -162,12 +148,7 @@ interface AuthContext {
 }
 ```
 
-`setAuth(result)` erişim token'ını `metadata.accessToken` alanından,
-yenileme token'ını `metadata.refreshToken` alanından okur ve proaktif
-yenileme için `context.token.expiresAt` değerini kullanır. Yalın bir token
-(tam sonuç olmadan) için `setToken(token, context?)` kullanın; `setToken`
-çağrısı önceki yenileme token'ını düşürür ve kullanıcı ya da opak token
-değiştiğinde `sessionId` değerini yeniler.
+`!result.success || !result.context` ise `setAuth(result)` sessiz bir no-op'tur; aksi halde erişim token'ını `metadata.accessToken` üzerinden çözer, yoksa `metadata.token` ve `context.metadata.token` alanlarına geri döner, `metadata.refreshToken` değerini okur ve proaktif yenileme için `context.token.expiresAt` kullanır. Yalnızca ham bir token (tam sonuç olmadan) için `setToken(token, context?)` kullanın: boş bir dize iletmek `clearAuth()` çağrısını tetikler, aynı kullanıcıya yapılan güncellemeler mevcut `refreshToken` ve `sessionId` değerlerini korur; kullanıcının değiştirilmesi veya opak bir token ise önceki `refreshToken` değerini düşürüp `sessionId` değerini döndürür (rotate).
 
 ## Otomatik yenileme akışı {#auto-refresh-flow}
 
@@ -196,33 +177,17 @@ sequenceDiagram
   end
 ```
 
-Proaktif yenileme (`autoRefresh` + `refreshThreshold`) saat sapmalarını ve
-yavaş ağları kapsar; reaktif `auth-error-handler` ara katmanı ise istek
-sırasında tetiklenen bir yenilemeyi ele alır.
+Proaktif yenileme (`autoRefresh` + `refreshThreshold`) saat sapmalarını ve yavaş ağları telafi eder; reaktif `auth-error-handler` ara yazılımı ise istek ortasında tetiklenen bir yenilemeyi karşılar.
 
-### Eşzamanlı istek tekilleştirme ve oturum yalıtımı {#concurrent-request-deduplication}
+### Eşzamanlı istek tekilleştirme ve oturum izolasyonu {#concurrent-request-deduplication}
 
-`refreshToken()` eşzamanlı çağrıları yalnızca **aynı yenileme token'ını**
-paylaştıklarında birleştirir. Bir yenileme işlemi sürerken oturum kapatma,
-oturum değiştirme (`setAuth` / `clearAuth`) veya token değişikliği olursa,
-`AuthenticationClient` geçersiz kılınan `fetch` isteğini iptal eder ve eski
-yenilemeyi çağıranlara `{ success: false, error: 'Token refresh superseded' }`
-sonucuyla döner.
+`refreshToken()`, eşzamanlı çağrıları yalnızca **aynı yenileme token'ını** paylaştıklarında birleştirir. Bir yenileme uçuş halindeyken çıkış, oturum değiştirme (`setAuth` / `clearAuth`) veya token değişikliği gerçekleşirse `AuthenticationClient` geçersiz kalan `fetch` isteğini iptal eder ve eski yenilemeyi çağıranları `{ success: false, error: 'Token refresh superseded' }` ile çözümler.
 
-Her oturum geçişi `auth.getSessionRevision()` değerini artırır (aynı
-kullanıcı için sıradan yenilemeler revizyonu sabit tutar). `HttpClient`,
-`WebSocketClient` ve `createAuthErrorMiddleware` bir isteği göndermeden
-önce `auth:revision` değerini yakalar: gönderimden önce oturum değişirse
-çağrı bir `AbortError` (`'Session changed'`) ile iptal edilir ve önceki bir
-oturumdan kalan eski bir `401` yanıtı yeni bir oturumu asla temizlemez veya
-onun içine yeniden deneme yapmaz.
+Her oturum geçişi `auth.getSessionRevision()` değerini artırır (sıradan aynı kullanıcı yenilemeleri revizyonu sabit tutar). `HttpClient`, `WebSocketClient` ve `createAuthErrorMiddleware`, bir isteği göndermeden önce `auth:revision` değerini yakalar: gönderimden önce oturum değişirse çağrı bir `AbortError` (`'Session changed'`) ile iptal edilir ve önceki bir oturumdan kalan bayat bir `401` yanıtı hiçbir zaman daha yeni bir oturumu temizlemez veya ona yeniden deneme yapmaz.
 
 ### Kimlik doğrulama kapsamı değişikliklerini izleme (`watchAuthScope`) {#watching-auth-scope-changes}
 
-Rutin aynı kapsamlı token yenilemelerinde sıfırlama yapmadan, etkin kimlik
-veya yetki kapsamı değiştiğinde uygulama ya da önbellek durumunu temizlemek
-için `@omnitron-dev/netron-browser` paketinden dışa aktarılan
-`watchAuthScope(auth, onChange)` işlevini kullanın:
+Rutin aynı kapsamlı token yenilemelerinde sıfırlama yapmadan, etkin kimlik veya yetki kapsamı değiştiğinde uygulama ya da önbellek durumunu temizlemek için (`@omnitron-dev/netron-browser` paketinden dışa aktarılan) `watchAuthScope(auth, onChange)` işlevini kullanın:
 
 ```typescript
 import { AuthenticationClient, watchAuthScope } from '@omnitron-dev/netron-browser';
@@ -234,19 +199,11 @@ const stopWatching = watchAuthScope(auth, () => {
 });
 ```
 
-`watchAuthScope`, `'authenticated'`, `'unauthenticated'` ve
-`'cross-tab-sync'` olaylarına abone olur; `[sessionId, userId, roles,
-permissions, scopes, token.type, token.issuer, token.audience]` alanlarını
-karşılaştırır ve opak token'larda (`sessionId` veya `userId` eksik) ya da
-boş olmayan `context.metadata` durumunda ihtiyatlı biçimde tetiklenir.
-`NetronReactClient` ve `MultiBackendClient`, `watchAuthScope` bağlantısını
-otomatik olarak kurar.
+`watchAuthScope`; `'authenticated'`, `'unauthenticated'` ve `'cross-tab-sync'` olaylarına abone olur, `[sessionId, userId, roles, permissions, scopes, token.type, token.issuer, token.audience]` alanlarını karşılaştırır ve opak token'larda (`sessionId` veya `userId` eksik olduğunda) ya da boş olmayan `context.metadata` durumunda ihtiyatlı biçimde tetiklenir. `NetronReactClient` ve `MultiBackendClient`, `watchAuthScope` işlevini otomatik olarak bağlar.
 
 ## Sekmeler arası senkronizasyon {#cross-tab-sync}
 
-`crossTabSync: { enabled: true }` ayarlandığında, bir sekmedeki oturum
-açma / kapatma işlemi `storage` olayı aracılığıyla diğer sekmelere yayılır
-(istemci `crossTabSync.syncKey` anahtarına bir kayıt yazar):
+`crossTabSync: { enabled: true }` ile bir sekmedeki oturum açma / kapama işlemi depolama `storage` olayı üzerinden diğer sekmelere yayılır (istemci `crossTabSync.syncKey` anahtarına bir kayıt yazar):
 
 ```mermaid
 sequenceDiagram
@@ -266,12 +223,7 @@ sequenceDiagram
   Tab2->>Tab2: clear local state
 ```
 
-(`enableCrossTabSync()` / `disableCrossTabSync()` bunu çalışma zamanında
-açıp kapatır.) Sekmeler arası senkronizasyon olayında, alıcı sekme
-depolamadan geri yükleme yapmadan önce yerel durumunu kimlik doğrulanmamış
-duruma sıfırlar ve hareketsizlik zamanlayıcısını da sıfırlar. Sekmeler arası
-kimlik doğrulama senkronizasyonu `storage` olaylarını kullanır; ayrı çok
-sekmeli WebSocket lider seçimi özelliği bununla ilişkili değildir.
+(`enableCrossTabSync()` / `disableCrossTabSync()` çalışma zamanında bunu açıp kapatır.) Bir sekmeler arası senkronizasyon olayında alıcı sekme, depolamadan geri yüklemeden önce yerel durumunu kimlik doğrulanmamış duruma sıfırlar ve hareketsizlik zamanlayıcısını sıfırlar. Sekmeler arası kimlik doğrulama senkronizasyonu `storage` olaylarını kullanır; ayrı olan çok sekmeli WebSocket lider seçimi özelliği bununla ilişkili değildir.
 
 ## Hareketsizlik zaman aşımı {#inactivity-timeout}
 
@@ -285,9 +237,7 @@ new AuthenticationClient({
 });
 ```
 
-Zaman aşımı dolduğunda istemci `'inactivity'` olayını yayınlar,
-verilmişse `onInactivity` işlevini çağırır ve ardından `clearAuth()`
-çalıştırır. Uygulamanızda tepki vermek için abone olun:
+Zaman aşımı dolduğunda istemci `'inactivity'` olayını yayar, (verilmişse) `onInactivity` geri çağırımını çağırır ve ardından `clearAuth()` çalıştırır. Uygulamanızda tepki vermek için abone olun:
 
 ```typescript
 auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
@@ -295,8 +245,7 @@ auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
 
 ## Olay abonelikleri {#event-subscriptions}
 
-`on(event, handler)` ile abone olun / `off(event, handler)` ile aboneliği
-kaldırın. Altı olay türü şunlardır:
+`on(event, handler)` ile abone olun / `off(event, handler)` ile aboneliği kaldırın. Altı olay türü:
 
 ```typescript
 auth.on('authenticated',   ({ context })      => { /* signed in */ });
@@ -309,11 +258,7 @@ auth.on('cross-tab-sync',  ({ type })         => { /* another tab changed auth *
 
 ## React entegrasyonu {#react-integration}
 
-netron-react'in `AuthProvider` bileşeni kimlik doğrulama yaşam döngüsünü
-sarmalar ve `useAuth()` hook'unu sunar. Oturum açma işlemi sağlayıcının
-`onLogin` işleyicisi üzerinden çalışır; bileşenler `login` / `logout`
-çağırır (tam sağlayıcı API'si için
-[netron-react kimlik doğrulama bölümüne](./react.md#authentication) bakın):
+netron-react'in `AuthProvider` bileşeni kimlik doğrulama yaşam döngüsünü sarmalar ve `useAuth()` kancasını sunar. Oturum açma işlemi sağlayıcının `onLogin` işleyicisi üzerinden yürür; bileşenler `login` / `logout` çağırır (tam sağlayıcı API'si için [netron-react kimlik doğrulama bölümü](./react.md#authentication) sayfasına bakın):
 
 ```tsx
 import { AuthProvider, useAuth } from '@omnitron-dev/netron-react/auth';
@@ -341,17 +286,17 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` şunları döndürür: `{ isAuthenticated, user, login, logout,
-refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
-hasAllRoles }`.
+`useAuth()`, `{ isAuthenticated, isLoading, user, token, error, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }` döndürür.
 
-### Rota koruyucuları {#route-guards}
+Kimlik doğrulamayı `NetronReactClient` ile paylaşırken veya `CookieClientTokenTransport`, `HybridClientTokenTransport`, `inactivityConfig` ya da `crossTabSync` yapılandırırken `AuthProvider`'ın `client` prop'u üzerinden mevcut bir `AuthenticationClient` iletin (`AuthConfig` yalnızca `storage: 'local' | 'session' | 'memory'`, `autoRefresh`, `refreshThreshold`, `refreshEndpoint` ve `logoutEndpoint` seçeneklerini iletir). `AuthProvider` ayrıca `onAuthenticated`, `onLogout` ve `onError` geri çağırımlarını da kabul eder. `@omnitron-dev/netron-react/auth` modülünden sunulan yardımcı dışa aktarımlar arasında `useAuthRequired`, `useUser`, `useIsAuthenticated`, `<Show>` ve `<Hide>` yer alır.
+
+### Rota koruyucuları (Route guards) {#route-guards}
 
 ```tsx
 import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 
 <Routes>
-  <Route element={<GuestGuard redirectTo="/"><AuthLayout /></GuestGuard>}>
+  <Route element={<GuestGuard redirectTo="/"><AuthCenteredLayout><Outlet /></AuthCenteredLayout></GuestGuard>}>
     <Route path="/sign-in" element={<SignInPage />} />
   </Route>
   <Route element={<AuthGuard redirectTo="/sign-in"><DashboardLayout /></AuthGuard>}>
@@ -360,12 +305,9 @@ import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 </Routes>
 ```
 
-`<AuthGuard>` kimlik doğrulandığında alt bileşenleri, aksi halde `fallback`
-prop'unu işler (ve `redirectTo` ile yönlendirme yapabilir); `<GuestGuard>`
-bunun tersidir. `<RoleGuard role="…">` / `<PermissionGuard permission="…">`
-ise RBAC temelinde erişim kapısı uygular.
+`<AuthGuard>` kimlik doğrulandığında alt bileşenlerini (children), aksi durumda `fallback` veya `loading` durumunu işler ve ayrıca yerleşik RBAC/özel prop'ları (`roles`, `allRoles`, `permissions`, `allPermissions`, `authorize`) kabul eder; `<GuestGuard>` bunun tersidir. `<RoleGuard role="…">` ve `<PermissionGuard permission="…">` ise özel RBAC geçitleri sağlar. `AuthGuard` ve `GuestGuard` üzerindeki `redirectTo` özelliğinin SPA yönlendirici gezintisi yerine `window.location.href = redirectTo` (tam sayfa yenilemesi) ile yönlendirme yaptığını unutmayın.
 
-### Rol kısıtlamalı içerik {#role-gated-content}
+### Role dayalı içerik denetimi {#role-gated-content}
 
 ```tsx
 import { useAuth } from '@omnitron-dev/netron-react/auth';
@@ -377,8 +319,7 @@ function AdminPanel() {
 }
 ```
 
-`hasRole(role)` bağlamın `roles` alanını kontrol eder; `hasAnyRole(roles)` /
-`hasAllRoles(roles)` ise dizi durumlarını kapsar.
+`hasRole(role)` bağlamın `roles` alanını denetler; `hasAnyRole(roles)` / `hasAllRoles(roles)` ise dizi durumlarını kapsar.
 
 ## 2FA ile oturum açma akışı {#sign-in-flow-with-2fa}
 
@@ -400,10 +341,7 @@ async function handleSignIn(values: { email: string; password: string; totpCode?
 }
 ```
 
-İki adımlı akış, ihtiyaç duyulana kadar 2FA girişini parola formunun
-dışında tutar. (React üzerinden `useAuth().login(values)` kullanmanız
-önerilir — sağlayıcının `onLogin` işlevini çalıştırır ve sizin yerinize
-`setAuth` çağırır.)
+İki adımlı akış, ihtiyaç duyulana kadar 2FA girişini parola formunun dışında tutar. (React üzerinden `useAuth().login(values)` kullanmayı tercih edin — bu yöntem sağlayıcının `onLogin` işleyicisini çalıştırır ve sizin yerinize `setAuth` çağrısı yapar.)
 
 ## WebAuthn / passkey ile oturum açma akışı {#sign-in-flow-with-webauthn--passkey}
 
@@ -414,29 +352,29 @@ const result     = await client.invoke('auth', 'verifyWebAuthn', [{ credential }
 auth.setAuth(result);
 ```
 
-İstemci kaynağın ne olduğunu önemsemez — yöntemden bağımsız olarak
-`setAuth` sonucu aynı şekilde saklar.
+İstemci kaynağı önemsemez — `setAuth` yöntemden bağımsız olarak sonucu aynı şekilde depolar.
 
 ## Programatik token erişimi (ileri düzey) {#programmatic-token-access-advanced}
 
 ```typescript
+const state    = auth.getState();              // full AuthState snapshot
 const token    = auth.getToken();              // string | undefined (synchronous)
+const refresh  = auth.getRefreshToken();       // string | undefined
 const isAuth   = auth.isAuthenticated();
+const expired  = auth.isTokenExpired();        // plus isRefreshTokenExpired(), needsRefresh()
 const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
 const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
 const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
 const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const creds    = auth.getRequestCredentials(); // fetch RequestCredentials from transport
+const transport = auth.getTransport();         // configured IClientTokenTransport
 ```
 
-RPC istemcisi dışındaki doğrudan `fetch` çağrıları (dosya yüklemeleri,
-üçüncü taraf SDK'lar) için kullanışlıdır — `getAuthHeaders()` sonucunu
-isteğinize birleştirin.
+Bir yenileme token'ını doğrudan güncellemek için `auth.setRefreshToken(token, expiresAt?)` kullanın ve bir istemci örneğini elden çıkarırken `window` depolama/etkinlik dinleyicilerini ve zamanlayıcılarını ayırmak için `auth.destroy()` çağırın. RPC istemcisi dışındaki doğrudan `fetch` çağrıları (dosya yüklemeleri, üçüncü taraf SDK'lar) için kullanışlıdır — isteğinize `getAuthHeaders()` ve `getRequestCredentials()` sonuçlarını birleştirin.
 
 ## Özel yenileme {#custom-refresh}
 
-`refreshConfig` yenileme isteğini şekillendirir — yenileme işlemi düz bir
-`POST { refreshToken }` olmadığında `buildBody` / `headers` / `method`
-alanlarını kullanın:
+`refreshConfig` yenileme isteğini şekillendirir — yenileme işlemi düz bir `POST { refreshToken }` olmadığında `buildBody` / `headers` / `method` kullanın:
 
 ```typescript
 new AuthenticationClient({
@@ -449,45 +387,28 @@ new AuthenticationClient({
 });
 ```
 
-## Güvenlik değerlendirmeleri {#security-considerations}
+## Güvenlik hususları {#security-considerations}
 
-- **Varsayılan depolama bellektir** — varsayılan olarak güvenlidir.
-  Yalnızca sayfa yenilemeleri arasında kalıcılığa ihtiyacınız olduğunda
-  `LocalTokenStorage` kullanmayı seçin ve localStorage içindeki token'lara
-  aynı kökendeki (origin) herhangi bir betiğin erişebileceğini (XSS = token
-  ele geçirilmesi) göz önünde bulundurun.
-- **HttpOnly çerezler** XSS'e karşı bağışıktır ancak CSRF koruması
-  gerektirir — `CookieClientTokenTransport` + `NoopTokenStorage` ve `csrf`
-  ara katmanını (`createCsrfMiddleware`) kullanın. Tek bir model seçin ve
-  ona sadık kalın.
+- **Varsayılan depolama bellektir** — varsayılan olarak güvenli. Yalnızca sayfa yenilemeleri arasında kalıcılığa ihtiyaç duyduğunuzda `LocalTokenStorage` seçin ve localStorage token'larına aynı kökendeki (origin) herhangi bir betiğin erişebileceğini (XSS = token ele geçirilmesi) unutmayın.
+- **HttpOnly çerezler** XSS'e karşı bağışıktır ancak CSRF koruması gerektirir — `CookieClientTokenTransport` + `NoopTokenStorage` ve `csrf` ara yazılımını (`createCsrfMiddleware`) kullanın. Tek bir model seçin ve ona sadık kalın.
 - **Token'ları günlüğe (log) yazmayın.** `debug` düzeyinde bile.
-- **Hareketsizlik zaman aşımı** paylaşılan / halka açık bilgisayarlar için
-  önemlidir — varsayılan 30 dakikadır; yönetici arayüzleri için kısa tutun.
-- **Token rotasyon kancaları** (`auth.on('token-refreshed', …)`) bir
-  güvenlik panosunda oturum rotasyonunu görünür kılabilir.
+- **Hareketsizlik zaman aşımı** paylaşılan / halka açık bilgisayarlar için önemlidir — varsayılan 30 dk'dır; yönetim arayüzleri için kısa tutun.
+- **Token döndürme kancaları** (`auth.on('token-refreshed', …)`), oturum döndürme olaylarını bir güvenlik panosunda görünür kılabilir.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Uygulama başına bir `AuthenticationClient`**, herhangi bir RPC
-  çağrısı yapılmadan önce bağlanmalıdır.
-- **Aktarım katmanına bağlayın** (`new HttpClient({ url, auth })`),
-  böylece token'lar otomatik olarak akar; 401 durumunda yenileme için
-  `createAuthErrorMiddleware` ekleyin.
-- **Gerçek bir `expiresAt` kullanın** (sonucun `context.token.expiresAt`
-  alanı üzerinden), böylece `autoRefresh` döngü başına bir başarısız istek
-  yerine proaktif olarak tetiklenir.
-- Özel bir nedeniniz yoksa **`crossTabSync: { enabled: true }`** kullanın.
+- **Uygulama başına tek bir `AuthenticationClient`**, herhangi bir RPC çağrısı tetiklenmeden önce bağlanmalıdır.
+- Token'ların otomatik olarak iletilmesi için **taşıyıcıya bağlayın** (`new HttpClient({ url, auth })`); 401 durumunda yenileme için `createAuthErrorMiddleware` ekleyin.
+- `autoRefresh` mekanizmasının her döngüde bir başarısız istek sonrasında değil proaktif olarak tetiklenmesi için **gerçek bir `expiresAt` kullanın** (sonucun `context.token.expiresAt` alanı üzerinden).
+- Aksini gerektiren özel bir nedeniniz yoksa **`crossTabSync: { enabled: true }`** kullanın.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Kaçınılması gereken yaklaşımlar {#anti-patterns}
 
-- **Token'ları hem çerezlerde hem de localStorage'da saklamak.** Tek bir
-  aktarım modeli seçin; karma yaklaşımlar yenileme / temizleme hatalarına yol
-  açar.
-- **`AuthManager` / `setTokens` aramak.** Bunlar mevcut değildir — doğrusu
-  `AuthenticationClient` + `setAuth` / `clearAuth`'tur.
+- **Token'ları hem çerezlerde hem de localStorage'da saklamak.** Tek bir taşıma modeli seçin; karma yaklaşımlar yenileme / temizleme hatalarına yol açar.
+- **`AuthManager` / `setTokens` aramak.** Bunlar mevcut değildir — bunun yerine `AuthenticationClient` + `setAuth` / `clearAuth` kullanılır.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
-- [netron-react kimlik doğrulama](./react.md#authentication) — React sağlayıcısı ve koruyucuları
-- [Ara katmanlar (Middleware)](./middleware.md) — `createAuthMiddleware`, `createAuthErrorMiddleware`, `createCsrfMiddleware`
-- [Çerez modunda kimlik doğrulama](../../auth/index.md) — kapalı platform çerez modeli
+- [netron-react kimlik doğrulama](./react.md#authentication) — React sağlayıcısı ve korumalar
+- [Ara katman](./middleware.md) — `createAuthMiddleware`, `createAuthErrorMiddleware`, `createCsrfMiddleware`
+- [Çerez modu kimlik doğrulama](../../auth/index.md) — kapalı platform çerez modeli

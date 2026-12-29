@@ -17,23 +17,27 @@ From a project with Prism installed:
 pnpm exec prism init
 pnpm exec prism list --components
 pnpm exec prism add card
+pnpm exec prism add block:auth-forms
 pnpm exec prism doctor
 ```
 
 The commands are `init`, `add`, `remove`, `list`, `diff`, `update` and
-`doctor`. Component names are arguments to `add`; `component` is not an
-intermediate subcommand.
+`doctor` (`-v, --version` prints `PRISM_VERSION`). Item names are positional
+arguments to `add`; `component` is not an intermediate subcommand. Prefix block
+names with `block:` (for example `block:auth-forms`) in `add`, `diff`, `update`,
+and `remove`. `init` writes `prism.config.json` and `add` / `update` / `remove`
+track installed versions in `prism.lock.json`.
 
 ## Command reference {#command-reference}
 
 | Command | Purpose | Useful options |
 | --- | --- | --- |
-| `init` | Initialise project configuration | `--defaults`, `--yes`, `--cwd` |
-| `list` | Inspect available items | `--components`, `--blocks`, `--category`, `--json` |
-| `add [components...]` | Copy selected items | `--all`, `--path`, `--install`, `--overwrite`, `-y, --yes`, `--cwd` |
-| `diff [components...]` | Compare local items with the registry | `--cwd` |
-| `update [components...]` | Update copied items | `--all`, `--overwrite`, `--yes`, `--cwd` |
-| `remove <components...>` | Remove installed items | `--force`, `--yes`, `--cwd` |
+| `init` | Initialise `prism.config.json` | `-d, --defaults`, `-y, --yes`, `--cwd` |
+| `list` | Inspect available items | `-c, --components`, `-b, --blocks`, `--category`, `--json` |
+| `add [items...]` | Generate local component/block files | `-a, --all`, `-p, --path`, `-i, --install`, `-o, --overwrite`, `-y, --yes`, `--cwd` |
+| `diff [items...]` | Compare lockfile versions and missing/extra files | `--cwd` |
+| `update [items...]` | Regenerate installed items whose version changed | `-a, --all`, `-o, --overwrite`, `-y, --yes`, `--cwd` |
+| `remove <items...>` | Remove installed items | `-f, --force`, `-y, --yes`, `--cwd` |
 | `doctor` | Diagnose the project's setup | `--cwd` |
 
 Run `pnpm exec prism <command> --help` for the exact options in the version
@@ -41,18 +45,29 @@ installed in your lockfile.
 
 ## Work with local changes {#work-with-local-changes}
 
-Commit or otherwise preserve local modifications before updating copied
-components. Inspect `diff` first. `--overwrite` allows replacement of
-modified files; `remove --force` allows removal even when an installed
-item was modified. Those flags are explicit decisions about your source.
+Commit or otherwise preserve local modifications before running `update` or
+`remove`:
 
-`add --install` also installs the selected item's npm dependencies.
-Review the package and lockfile diff together with the copied source.
+- **`add`** generates starter component/block files in your project and refuses
+  to replace an existing directory unless `-o, --overwrite` is passed. Passing
+  either `-i, --install` or `-y, --yes` installs the selected items' npm
+  dependencies automatically — review the package and lockfile diff together
+  with the generated source.
+- **`diff`** checks recorded versions in `prism.lock.json` plus missing or
+  extra files in each item directory (it is not a line-by-line patch diff).
+- **`update`** regenerates items whose lockfile version differs from the CLI
+  registry. Without `--overwrite`, existing files are copied into
+  `.prism-backup/` first; passing `--overwrite` skips creating that backup.
+- **`remove`** deletes the target item directory unconditionally — even without
+  `--force` or `--yes`, it does **not** prompt or check for local edits in
+  `v0.4.43`.
 
 ## Programmatic use {#programmatic-use}
 
-`@omnitron-dev/prism/cli` exports `createCli`, `cli`, command factories,
-`PRISM_VERSION`, `DEFAULT_CONFIG` and the configuration types. This is a
+`@omnitron-dev/prism/cli` exports `createCli`, `cli`, the individual command
+factories (`initCommand`, `addCommand`, `removeCommand`, `listCommand`,
+`diffCommand`, `updateCommand`, `doctorCommand`), `PRISM_VERSION`,
+`DEFAULT_CONFIG`, `PrismConfigSchema`, and the `PrismConfig` types. This is a
 Node.js entry point. Keep it out of a browser application's import graph.
 
 For the component APIs themselves, use the

@@ -125,7 +125,10 @@ interface IEcosystemAppEntry {
   name:           string;
   bootstrap?:     string;      // bootstrap mode (preferred)
   script?:        string;      // classic mode (legacy)
-  releaseFrom?:   { project: string; stack?: string; app?: string }; // imported producer release reference
+  releaseFrom?:   ReleaseArtifactReference; // { readonly release: string; readonly manifestSha256: string; readonly app: string }
+  releaseEntry?:  string;      // compiled entry path inside an installed release artifact
+  requestOnlyEntry?: string;   // compiled request-only entry for shifted-port migration verification
+  releaseRoot?:   string;      // physical root directory marking an installed release boundary
   enabled?:       boolean;     // default true
   critical?:      boolean;     // daemon shuts down if this crashes past maxRestarts
   dependsOn?:     string[];    // start order
@@ -149,8 +152,9 @@ interface IEcosystemAppEntry {
 | `env`           | App-level env merged over process env                                    |
 | `cwd`           | Base for relative paths; auto-stamped to the config's directory          |
 | `restartPolicy` | Per-app override of ecosystem `supervision` (including `afterExhaustion: 'manual' \| 'retry'`) |
-| `releaseFrom`   | Import a verified release artifact from another registered producer project/stack |
-| `startupTimeout`| Max ms for ready handshake before treated as failed                     |
+| `releaseFrom`   | `ReleaseArtifactReference` (`{ release, manifestSha256, app }`) importing a verified producer release artifact |
+| `releaseEntry` / `requestOnlyEntry` / `releaseRoot` | Compiled entry point, request-only verification entry and installed boundary root for release-backed apps |
+| `startupTimeout`| Max ms for ready handshake before treated as failed (defaults: `60_000` ms for bootstrap children, `30_000` ms for classic `script` apps) |
 | `watch`         | Dev-mode file watching: string=directory; full config; or `false`        |
 
 An ecosystem entry describes one application. Declare replica counts on the
@@ -248,7 +252,7 @@ interface IStackConfig {
 | `apps`            | `'all'` or explicit list — which ecosystem apps run in this stack                  |
 | `portRange`       | Auto-allocate ports for stack services within this window                          |
 | `serviceOverrides`| Per-service override of declared infrastructure (point at external host, etc.)     |
-| `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote` |
+| `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote`, `verifiedOn`, `attest?: { provision?: boolean }` |
 | `installedHandoff`| Recipient-local verified release installation pointers (never supplied over handoff RPC) |
 
 Non-owning modes apply only to local application allocations. They retain explicit application connection settings, reject stack-level infrastructure declarations and `serviceOverrides`, and ignore ecosystem infrastructure defaults that may belong to other stacks. Requirement discovery does not authorize a node to create replacement services or run their migrations. See [infrastructure ownership](./infrastructure.md#infrastructure-ownership).
@@ -324,6 +328,7 @@ exponential backoff `{ initial: 1 000, max: 30 000, factor: 2 }`.
 monitoring: {
   healthCheck: { interval: 15_000, timeout: 5_000 },
   metrics:     { interval: 5_000, historyMaxAge: '7d' },
+  // alertSink?: { app: string; service: string; method: string; host?: string }
 }
 ```
 
@@ -334,6 +339,7 @@ monitoring: {
 | `metrics.interval`        | Sample cadence (default 5 s)                    |
 | `metrics.historyMaxAge`   | Persistent history duration (`7d` by default); Titan validates the duration |
 | `metrics.retention`       | Legacy numeric setting; does not control the persistent store |
+| `alertSink`               | Optional Netron delivery target `{ app, service, method, host? }` for daemon alerts |
 
 ### `logging` {#logging}
 
@@ -442,7 +448,7 @@ interface IProcessEntry {
   rateLimit?:      ProcessRateLimit; // shared HTTP + WS TransportRequestLimiter per worker
   auth?:           IAppDefinition['auth'] | false;
   health?:         { enabled?, interval?, timeout?, retries? };
-  startupTimeout?: number;     // default 30_000
+  startupTimeout?: number;     // default 60_000 for bootstrap children (30_000 for classic script apps)
   scaling?:        { strategy?, maxInstances?, targetCPU?, targetMemory?, queueThreshold?, cooldownPeriod? };
   restartPolicy?:  IRestartPolicy;
   env?:            Record<string, string>;
@@ -660,23 +666,27 @@ interface IDaemonConfig {
   role:        'master' | 'slave';
   master?:     { host: string; port: number };
   sync?:       ISyncConfig;
-  cluster?:    { enabled, discovery?: 'postgres', clusterId?, leaseTtlMs?, heartbeatInterval? };
+  cluster?:    { enabled, discovery?: 'postgres', clusterId?, recipientId?, leaseTtlMs?, heartbeatInterval? };
   secrets?:    { provider: 'file'|'env'; path?; passphrase? };
   auth?:       { jwtSecret? };
-  ownerRecovery?: { authorityFile?: string }; // path to mode-0600 commissioned owner-recovery authority JSON (master only)
+  wsMaxPayload?: number;   // max inbound WebSocket frame size in bytes (default 8 MiB)
+  ownerRecovery?: { authorityFile: string }; // path to mode-0600 commissioned owner-recovery authority JSON (master only)
   requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? };
   httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? }; // legacy alias
-  releaseStore?:     { root?: string; retention?: { keepPerStack?: number; maxAgeDays?: number } };
   releaseBuildConcurrency?: number;
-  executionHost?:    { mode?: 'coupled' | 'resident'; socketPath?: string };
+  executionHost?:    { enabled: boolean; directory?: string }; // resident execution owner toggle and state dir
   files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean }> };
-  webapp?:           { enabled?: boolean; distDir?: string };
   healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? };
   applicationReadiness?: Record<string, AppReadinessConfig>; // qualified app names, HTTP fallback
   backups?: { databaseTimeoutMs?: number; scheduledDatabaseExclusions?: string[] };
   terminal?: Partial<TerminalPolicy>; // programmatic IDaemonConfig startup policy
 }
 ```
+
+Two additional instance-level settings are stored in `SavedDaemonConfig`
+(`~/.omnitron/config.json`) rather than on `IDaemonConfig` itself: `webapp?: boolean`
+(whether to start the Console server automatically) and `releaseStore?: ReleaseStoreConfig`
+(S3-compatible artifact store `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`).
 
 ### Database backup policy {#database-backup-policy}
 
@@ -754,6 +764,9 @@ interface ProcessInfoDto {
   port:       number | null;
   mode:       'classic' | 'bootstrap';
   critical:   boolean;
+  workspace?: string;
+  release?:   unknown;
+  generation?: string;
   processes?: SubProcessInfoDto[];   // bootstrap mode
 }
 ```
@@ -768,6 +781,10 @@ interface DaemonStatusDto {
   apps:         ProcessInfoDto[];
   totalCpu:     number;
   totalMemory:  number;
+  daemonMemory?: number;
+  appsMemory?:   number;
+  execution?:   unknown;
+  build?:       unknown;
 }
 ```
 
@@ -790,18 +807,28 @@ typed `DaemonClient`.
 | Duplicate process name                        | `DefineSystemError('Duplicate process name X')` |
 | HTTP port not integer 1–65535                 | `DefineSystemError('Process X has invalid HTTP port N')` |
 | WebSocket port not integer 1–65535            | `DefineSystemError('Process X has invalid WebSocket port N')` |
+| `rateLimit` on a process with no HTTP/WS port or non-serializable policy | `DefineSystemError` (`validateRateLimits`) |
 
 Invalid configs fail at `import('bootstrap.js')` — the daemon
 surfaces the error and marks the app `errored`.
 
 ## Loader behaviour {#loader-behaviour}
 
-`loader.ts` auto-detects `omnitron.config.ts` from CWD upward
-when the CLI runs. Resolution order:
+`loadEcosystemConfig(cwd)` in `loader.ts` checks `omnitron.config.ts`,
+`omnitron.config.js` and `omnitron.config.mjs` **directly inside `cwd`** — it
+does not walk parent directories. When running `omnitron up`, resolution checks:
 
-1. Explicit `--config <path>` on `omnitron up`.
-2. `omnitron.config.ts` in CWD.
-3. `omnitron.config.ts` walking parents up to the filesystem root.
+1. Explicit `--config <path>`.
+2. Explicit `--project <name>` in the project registry.
+3. Registered project matching `cwd` (`omnitron.config.ts` directly in `cwd`).
+4. First registered project, then `loadEcosystemConfig(cwd)`.
+
+User-defined stacks saved in `omnitron.stacks.json` in the project directory are
+merged beneath declarations from `omnitron.config.ts` (`config.stacks` takes
+precedence on name collisions). `@omnitron-dev/omnitron/config` also exports
+`createOmnitronConfigSchema(z)` (Zod validator for the `omnitron` block in
+`config/default.json`), `loadEcosystemConfigSafe`, `ECOSYSTEM_CONFIG_NOT_FOUND`,
+`DEFAULT_ECOSYSTEM`, `DEFAULT_PORTS`, `CLI_VERSION` and `DAEMON_SERVICE_ID`.
 
 `cwd` on `IEcosystemAppEntry` is auto-stamped to the directory of
 the config that declared the app — relative paths inside the app

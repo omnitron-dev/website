@@ -34,7 +34,7 @@ version compatibility from the package boundary.
 
 | Package | Purpose |
 | ------- | ------- |
-| [`@omnitron-dev/titan-auth`](../titan/modules/auth.mdx) | JWT authentication (HS256 / RS256 / ES256, JWKS, token cache) |
+| [`@omnitron-dev/titan-auth`](../titan/modules/auth.mdx) | JWT/JWKS authentication (HS256 / RS256 / ES256), shared-session & session-authority presets, cookie/bearer token transports and owner recovery |
 | [`@omnitron-dev/titan-cache`](../titan/modules/cache.mdx) | LRU/LFU and optional caller-supplied L2 adapter |
 | [`@omnitron-dev/titan-database`](../titan/modules/database.mdx) | Kysely + migrations + RLS plugin |
 | [`@omnitron-dev/titan-discovery`](../titan/modules/discovery.mdx) | Redis-backed service discovery + heartbeats |
@@ -80,7 +80,7 @@ version compatibility from the package boundary.
 | [`@omnitron-dev/lumen`](../lumen/overview.md) | Static documentation compiler, corpus graph, verification gates, Pagefind search and CLI |
 | [`@omnitron-dev/lumen-ast`](../lumen/authoring.md) | Markdown/PDX parser, typed AST, HTML/Markdown/Typst transforms, highlighting, diagrams and MCP contract |
 | [`@omnitron-dev/lumen-ui`](../lumen/this-site.md) | Documentation layouts, localized search dialog and selective island hydration runtime |
-| [`@omnitron-dev/lumen-migrate`](../lumen/this-site.md) | Docusaurus content migration and route/anchor contract comparison |
+| [`@omnitron-dev/lumen-migrate`](../lumen/this-site.md#layout-search-and-migration-packages) | Docusaurus content migration and route/anchor contract comparison |
 
 ## Supervisor (opt-in) {#supervisor-opt-in}
 

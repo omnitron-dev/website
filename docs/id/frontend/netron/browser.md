@@ -2,28 +2,28 @@
 sidebar_position: 3
 id: "id/frontend/netron/browser"
 slug: "/id/docs/frontend/netron/browser"
-title: "Klien netron-browser"
+title: "Klien Browser netron-browser"
 description: "Klien RPC Netron yang dioptimalkan untuk browser — HTTP / WebSocket / multi-backend."
 locale: "id"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "dd62e7df2871113a"
+canonicalSha256: "77feb15a449c9a08"
 ---
 
 # netron-browser {#netron-browser}
 
 `@omnitron-dev/netron-browser` adalah **klien RPC browser
-yang agnostik terhadap framework** untuk layanan Titan. Mendukung transport ganda
-(HTTP + WebSocket), proksi layanan bertipe aman, pipeline middleware
-(auth / logging / timing / error-transform / CSRF), antarmuka HTTP fluent
-opsional untuk caching / percobaan ulang / pemutus sirkuit, `AuthenticationClient`
-dengan sinkronisasi lintas-tab, serta pool multi-backend saat Anda berkomunikasi
-dengan lebih dari satu server Netron.
+yang agnostik terhadap framework** untuk layanan Titan. Dual transport
+(HTTP + WebSocket), proksi layanan yang type-safe, pipeline
+middleware (autentikasi / logging / timing / error-transform / CSRF),
+antarmuka HTTP fluent opsional untuk caching / retry / circuit
+breaking, `AuthenticationClient` dengan sinkronisasi lintas tab, dan
+pool multi-backend saat Anda berkomunikasi dengan lebih dari satu server Netron.
 
-> **Bekerja dengan frontend apa pun.** Vanilla JS, Vue, Svelte, Solid,
+> **Berfungsi dengan frontend apa pun.** Vanilla JS, Vue, Svelte, Solid,
 > Angular, Lit, React, Web Workers, renderer Electron —
-> di mana pun Anda dapat melakukan `import` modul ES. Tidak terikat pada React.
+> di mana saja Anda dapat meng-`import` modul ES. Tidak terikat pada React.
 > Untuk hook / provider / integrasi cache khusus React, lihat
-> [netron-react](./react.md) — sebuah lapisan **opsional** di atas
+> [netron-react](./react.md) — lapisan **opsional** di atas
 > paket ini.
 >
 > **Sisi server** berada di dalam Titan pada
@@ -67,12 +67,12 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> Caching, percobaan ulang yang lebih kaya, dan pemutus sirkuit **tidak** berada dalam
-> pipeline pemanggilan — semuanya berada di [antarmuka HTTP
+> Caching, retry yang lebih kaya, dan circuit breaking **tidak** berada di dalam
+> pipeline pemanggilan — fitur tersebut berada di [antarmuka HTTP
 > fluent](#fluent-http-interface--caching-retry-circuit-breaking) opsional
 > yang diakses melalui `peer.queryFluentInterface(...)`.
 
-## Mulai cepat {#quick-start}
+## Mulai Cepat {#quick-start}
 
 ```typescript
 import { createClient, WebSocketClient } from '@omnitron-dev/netron-browser';
@@ -106,7 +106,7 @@ try {
 }
 ```
 
-## Opsi klien {#client-options}
+## Opsi Klien {#client-options}
 
 ```typescript
 interface NetronClientOptions {
@@ -131,7 +131,7 @@ interface NetronClientOptions {
 ## Transport {#transports}
 
 `createClient` memilih HTTP secara default. Pilih `'websocket'` untuk listener
-Netron biner. Berikan URL dasar absolut dalam kedua kasus tersebut.
+Netron biner. Berikan base URL absolut untuk kedua kasus tersebut.
 
 ```typescript
 const client = createClient({
@@ -144,26 +144,26 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-Klien HTTP langsung mencoba ulang kegagalan jaringan hanya ketika klien mengaktifkan
-percobaan ulang dan panggilan tersebut mendeklarasikan `idempotent: true`. Pembatalan dan habisnya
-batas waktu mengakhiri pemanggilan. Ketika server merespons dengan HTTP `429` atau `503`,
-`HttpClient` mengurai header `Retry-After` numerik atau berformat tanggal RFC-UTC dan melampirkan
+Klien HTTP langsung hanya melakukan retry atas kegagalan jaringan apabila klien mengaktifkan
+retry dan pemanggilan tersebut mendeklarasikan `idempotent: true`. Pembatalan dan berakhirnya
+batas waktu mengakhiri pemanggilan. Saat server merespons dengan HTTP `429` atau `503`,
+`HttpClient` mem-parse header `Retry-After` numerik atau berformat tanggal RFC-UTC dan melampirkan
 `retryAfterMs?: number` ke `RefusalError` yang dilemparkan. Baik `HttpClient` maupun
 `WebSocketClient` menangkap revisi sesi `AuthenticationClient` saat ini
-sebelum `PRE_REQUEST` dan membatalkan dengan `DOMException('Session changed', 'AbortError')`
-jika sesi berubah sebelum transmisi. Rekoneksi WebSocket membuka koneksi
-baru; panggilan yang masih tertunda pada soket yang tertutup akan ditolak.
+sebelum `PRE_REQUEST` dan membatalkannya dengan `DOMException('Session changed', 'AbortError')`
+jika sesi berubah sebelum transmisi. Penyambungan ulang WebSocket membuka koneksi
+baru; pemanggilan yang masih tertunda pada soket yang ditutup akan ditolak.
 
 ```typescript
 const state = client.getState();
 const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetrics();
 ```
 
-Lihat [Transport](./transports.md) untuk format wire, handshake, event
-rekoneksi, dan kebijakan percobaan ulang. Untuk caching dan deduplikasi per pembacaan, lihat
+Lihat [Transport](./transports.md) untuk format wire, handshake, event penyambungan ulang,
+dan kebijakan retry. Untuk caching dan deduplikasi per pembacaan, lihat
 [antarmuka HTTP fluent](#fluent-http-interface--caching-retry-circuit-breaking).
 
-## Proksi layanan — RPC bertipe {#service-proxies--typed-rpc}
+## Proksi Layanan — RPC Bertipe {#service-proxies--typed-rpc}
 
 ```typescript
 interface UserService {
@@ -183,12 +183,12 @@ for await (const evt of users.subscribe({ tier: 'pro' })) {
 }
 ```
 
-Proksi ini adalah sebuah `Proxy` yang menyelesaikan setiap akses properti menjadi
-panggilan RPC terhadap layanan yang bernama tersebut. Tidak perlu pembuatan kode —
-berkas `.d.ts` bersama Anda sudah cukup.
+Proksi tersebut adalah sebuah `Proxy` yang mengonversi setiap akses properti menjadi
+pemanggilan RPC terhadap layanan bernama tersebut. Tidak diperlukan pembuatan kode —
+file `.d.ts` bersama Anda sudah cukup.
 
 Untuk menghindari pengulangan nama layanan string dan generik di server dan klien,
-teruskan `ServiceDescriptor.of<T>(name, version?)` bersama dari
+berikan `ServiceDescriptor.of<T>(name, version?)` bersama dari
 `@omnitron-dev/netron-protocol` langsung ke `client.service(desc)` atau
 `client.invoke(desc, method, args)`:
 
@@ -209,7 +209,7 @@ export async function readCatalogItem(url: string, id: string) {
 }
 ```
 
-### Deskriptor layanan {#service-descriptor}
+### Deskriptor Layanan {#service-descriptor}
 
 ```typescript
 const desc = await client.getServiceDescriptor('users');
@@ -219,9 +219,9 @@ const desc = await client.getServiceDescriptor('users');
 Berguna untuk membangun UI generik yang memeriksa layanan saat
 runtime.
 
-## Pipeline middleware {#middleware-pipeline}
+## Pipeline Middleware {#middleware-pipeline}
 
-Middleware berjalan di sekitar setiap pemanggilan. Terdapat tiga tahap:
+Middleware berjalan di sekitar setiap pemanggilan. Tiga tahap:
 
 ```mermaid
 flowchart LR
@@ -233,23 +233,23 @@ flowchart LR
   Err --> Out
 ```
 
-Setiap middleware memiliki `priority` — nilai yang lebih kecil berjalan lebih dulu dalam
+Setiap middleware memiliki `priority` — nilai yang lebih rendah berjalan lebih dulu di dalam
 tahapnya.
 
-### Middleware bawaan {#built-in-middleware}
+### Middleware Bawaan {#built-in-middleware}
 
 Semua middleware bawaan adalah **fungsi factory** (`create*`):
 
 | Middleware | Tahap | Tujuan |
-| ---------- | ----- | ------ |
+| ---------- | ----- | ------- |
 | `createAuthMiddleware` | pre | Melampirkan `Authorization: Bearer ...` dari penyedia token |
 | `createLoggingMiddleware` | pre + post + error | Logging permintaan/respons terstruktur |
-| `createTimingMiddleware` | pre + post | Metrik durasi per panggilan |
-| `createErrorTransformMiddleware` | error | Menormalisasi error transport ke dalam bentuk yang konsisten |
+| `createTimingMiddleware` | pre + post | Metrik durasi per pemanggilan |
+| `createErrorTransformMiddleware` | error | Menormalisasi error transport ke bentuk yang konsisten |
 | `createCsrfMiddleware` | pre | Melampirkan header double-submit CSRF (mode cookie) |
 
-> **Tidak ada** middleware percobaan ulang, cache, atau pemutus sirkuit.
-> Percobaan ulang adalah opsi `HttpClient`; caching dan pemutus sirkuit
+> **Tidak ada** middleware retry, cache, atau circuit-breaker.
+> Retry adalah opsi `HttpClient`; caching dan circuit breaking
 > berada di [antarmuka HTTP
 > fluent](#fluent-http-interface--caching-retry-circuit-breaking).
 > Lihat [Middleware → Bukan middleware](./middleware.md#not-middleware).
@@ -269,7 +269,7 @@ http.use(createAuthMiddleware({ tokenProvider: { getToken: () => localStorage.ge
 http.use(createLoggingMiddleware({ logRequestPayload: false }));
 ```
 
-### Middleware kustom {#custom-middleware}
+### Middleware Kustom {#custom-middleware}
 
 Middleware adalah fungsi `(ctx, next) => Promise<void>` biasa;
 daftarkan dengan `http.use(fn, config?, stage?)` (atau `ws.use(...)`):
@@ -296,12 +296,12 @@ http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.PO
 ```
 
 Lihat [Middleware](./middleware.md) untuk bentuk konteks lengkap,
-tahap, dan aturan pendaftaran.
+tahapan, dan aturan pendaftaran.
 
-## Antarmuka HTTP fluent — caching, percobaan ulang, pemutus sirkuit {#fluent-http-interface--caching-retry-circuit-breaking}
+## Antarmuka HTTP Fluent — caching, retry, circuit breaking {#fluent-http-interface--caching-retry-circuit-breaking}
 
-Untuk panggilan transport HTTP, Anda dapat memilih menggunakan **antarmuka fluent**
-yang menambahkan caching per panggilan, percobaan ulang, deduplikasi, timeout, dan
+Untuk pemanggilan transport HTTP, Anda dapat memilih menggunakan **antarmuka fluent**
+yang menambahkan caching, retry, deduplikasi, timeout per pemanggilan, dan
 lainnya — tanpa menyentuh pipeline middleware. Antarmuka ini diakses
 melalui `queryFluentInterface<T>(...)` milik peer HTTP (khusus transport
 HTTP; tidak tersedia melalui WebSocket):
@@ -322,19 +322,19 @@ const user = await users
 
 Setiap metode yang dapat dirantai (`.cache()`, `.retry()`, `.timeout()`,
 `.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …)
-mengembalikan proksi yang dapat dikonfigurasi; akses metode tersebut melalui `.api`
+mengembalikan proksi yang dapat dikonfigurasi; akses metode melalui `.api`
 (atau panggil langsung pada proksi) untuk mengeksekusi. Konfigurasi
-berlaku untuk satu panggilan tersebut.
+berlaku untuk satu pemanggilan tersebut.
 
 > Primitif fluent (`FluentInterface`, `HttpCacheManager`,
 > `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`,
-> `CacheOptions`, `RetryOptions`) diekspor ulang dari root
-> paket dan dibagikan dengan `@omnitron-dev/netron-http-core`.
+> `CacheOptions`, `RetryOptions`) diekspor ulang dari root paket
+> dan digunakan bersama dengan `@omnitron-dev/netron-http-core`.
 
 ### Caching {#caching}
 
 Caching disediakan oleh `HttpCacheManager` milik antarmuka fluent,
-bukan oleh middleware. Konfigurasikan per panggilan dengan `.cache(...)`:
+bukan oleh middleware. Konfigurasikan per pemanggilan dengan `.cache(...)`:
 
 ```typescript
 // CacheOptions:
@@ -353,9 +353,9 @@ users.clearCache();
 ```
 
 `HttpCacheManager` bersama dapat dilampirkan ke peer sehingga setiap
-antarmuka fluent yang dibuatnya menggunakan cache + statistik yang sama — dan sehingga
-Anda dapat membatalkan validasi berdasarkan **tag** (bentuk array dari `invalidate()`
-mencocokkan tag, bukan kunci):
+antarmuka fluent yang dibuatnya menggunakan cache + statistik yang sama — dan agar
+Anda dapat melakukan invalidasi berdasarkan **tag** (bentuk array dari `invalidate()`
+mencocokkan tag, bukan key):
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -367,26 +367,26 @@ peer.setCacheManager(cache);
 cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
-> **Catatan:** Opsi `http.caching` / `http.cacheTTL` milik `createClient`
-> saat ini bersifat inert — `HttpClient` dasar tidak melakukan
-> caching. Gunakan antarmuka fluent (atau cache query milik netron-react —
+> **Catatan:** Opsi `http.caching` / `http.cacheTTL` pada `createClient`
+> saat ini tidak aktif — `HttpClient` dasar tidak melakukan
+> caching. Gunakan antarmuka fluent (atau cache kueri milik netron-react —
 > lihat [Caching](./caching.md)) untuk caching respons.
 
 `LRUCache` (dari `@omnitron-dev/netron-browser/utils`) adalah
 utilitas cache terbatas serbaguna — bukan middleware cache
 permintaan.
 
-### Percobaan ulang & pemutus sirkuit {#retry--circuit-breaking}
+### Retry & circuit breaking {#retry--circuit-breaking}
 
-`.retry(...)` fluent menerima `RetryOptions` (`shouldRetry` default
-mewajibkan `idempotent: true` untuk HTTP `429` serta `408`, `5xx`, reset, dan
-timeout; hanya kegagalan pra-koneksi seperti `ECONNREFUSED`/`ENOTFOUND` yang dicoba ulang
+`.retry(...)` pada fluent menerima `RetryOptions` (`shouldRetry` default
+mensyaratkan `idempotent: true` untuk HTTP `429` serta `408`, `5xx`, reset, dan
+timeout; hanya kegagalan pra-koneksi seperti `ECONNREFUSED`/`ENOTFOUND` yang di-retry
 tanpa `idempotent: true`, dan `TitanError.responseStatus` lebih diutamakan
 daripada kode yang didekodekan). `RetryManager` menghormati jendela `retryAfterMs` /
 `details.retryAfter` dari server (langsung gagal jika waktu tunggu yang diperlukan melebihi
 `maxDelay` atau `2_147_483_647` ms), menggunakan jendela stempel waktu bergulir dengan satu
-probe half-open untuk pemutusan sirkuit, dan mengisolasi pengecualian observer
-sehingga error listener tidak pernah memutar ulang panggilan yang sudah dikirimkan:
+probe half-open untuk circuit breaking, serta mengisolasi pengecualian observer
+agar error listener tidak pernah memutar ulang pemanggilan yang sudah dikomit:
 
 ```typescript
 // RetryOptions:
@@ -404,7 +404,7 @@ const user = await users
   .api.findById('u_42');
 ```
 
-Pemutus sirkuit dikonfigurasi pada `RetryManager` melalui
+Circuit breaking dikonfigurasi pada `RetryManager` melalui
 `CircuitBreakerOptions` dan dilampirkan ke peer:
 
 ```typescript
@@ -423,10 +423,10 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-Saat pemutus terbuka, panggilan gagal dengan cepat dengan `TitanError`
+Saat breaker terbuka, pemanggilan langsung gagal dengan `TitanError`
 (`code: ErrorCode.SERVICE_UNAVAILABLE`, pesan
-`"Circuit breaker is open"`) hingga waktu pendinginan berlalu; setelah
-pendinginan, satu probe berjalan dan keberhasilan akan menutup pemutus kembali. Tidak ada
+`"Circuit breaker is open"`) hingga masa cooldown berlalu; setelah
+cooldown, satu probe berjalan dan keberhasilannya menutup breaker. Tidak ada
 kelas `CircuitOpenError` — periksa `e.code ===
 ErrorCode.SERVICE_UNAVAILABLE`.
 
@@ -434,7 +434,7 @@ ErrorCode.SERVICE_UNAVAILABLE`.
 
 Kelas yang sebenarnya adalah **`AuthenticationClient`** (dari
 `@omnitron-dev/netron-browser`) — tidak ada `AuthManager`.
-Buat satu instance, lampirkan ke klien transport, lalu kendalikan
+Buat instansinya, lampirkan ke klien transport, lalu kendalikan
 dengan `setAuth()` / `clearAuth()` / `logout()`:
 
 ```typescript
@@ -464,15 +464,15 @@ Fitur `AuthenticationClient`:
 - **Penyimpanan token** — `LocalTokenStorage` / `SessionTokenStorage`
   / `MemoryTokenStorage` (default) / `NoopTokenStorage` (mode
   cookie).
-- **Penyegaran otomatis & isolasi sesi** — menjadwalkan penyegaran sebelum kedaluwarsa melalui
-  `refreshConfig`; `refreshToken()` menggabungkan panggilan per token penyegar dan membatalkan
-  penyegaran yang tergantikan saat sesi berubah (`getSessionRevision()`).
-- **Pemantauan cakupan** — `watchAuthScope(auth, onChange)` memberi tahu pemilik cache
-  saat identitas efektif atau izin berubah sambil mengabaikan penyegaran rutin dengan cakupan
+- **Refresh otomatis & isolasi sesi** — menjadwalkan refresh sebelum kedaluwarsa melalui
+  `refreshConfig`; `refreshToken()` menggabungkan pemanggilan per token refresh dan membatalkan
+  refresh yang tergantikan saat sesi berubah (`getSessionRevision()`).
+- **Pemantauan cakupan (scope)** — `watchAuthScope(auth, onChange)` memberi tahu pemilik cache
+  saat identitas efektif atau hak akses berubah sambil mengabaikan refresh rutin pada cakupan
   yang sama.
-- **Sinkronisasi lintas-tab** — masuk / keluar di satu tab menyebar
+- **Sinkronisasi lintas tab** — masuk / keluar di satu tab menyebar
   ke semua tab yang terbuka (melalui event `storage`).
-- **Batas waktu ketidakaktifan** — memanggil `clearAuth()` secara otomatis setelah N ms tanpa
+- **Timeout ketidakaktifan** — memanggil `clearAuth()` otomatis setelah N ms tanpa
   aktivitas (`inactivityConfig`).
 - **Event** — `auth.on('authenticated' | 'token-refreshed' |
   'unauthenticated' | 'error' | 'inactivity', cb)`.
@@ -481,9 +481,9 @@ Baca token saat ini dengan `auth.getToken()` (sinkron,
 `string | undefined`) dan periksa status dengan
 `auth.isAuthenticated()`. Untuk referensi lengkap — backend penyimpanan,
 transport token, mode cookie — lihat
-[Autentikasi](./auth.md).
+[Auth](./auth.md).
 
-## Klien multi-backend {#multi-backend-client}
+## Klien Multi-backend {#multi-backend-client}
 
 Saat aplikasi berkomunikasi dengan beberapa server Netron — misalnya, satu untuk
 identitas, satu untuk media, satu untuk analitik — bungkus masing-masing dalam
@@ -516,26 +516,26 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-Pola string cocok berdasarkan prefiks, bukan sebagai glob; `RegExp`
-mencakup hal lainnya. Panggilan yang tidak cocok dengan aturan apa pun akan menuju ke
-`defaultBackend` alih-alih melempar error. `MultiBackendClient` dan `BackendPool`
+Pola string mencocokkan berdasarkan awalan, bukan sebagai glob; `RegExp`
+mencakup apa pun yang lebih kompleks. Pemanggilan yang tidak cocok dengan aturan apa pun akan menuju ke
+`defaultBackend` alih-alih melemparkan error. `MultiBackendClient` dan `BackendPool`
 juga mengekspos `getQueryScopeRevision()` dan `onQueryScopeChange(listener)` — keduanya
 secara otomatis memantau instance `AuthenticationClient` yang dikonfigurasi melalui
 `watchAuthScope` dan menaikkan revisi saat backend diperbarui atau
 dihapus.
 
-### Pemeriksaan kesehatan {#health-checks}
+### Pemeriksaan Kesehatan {#health-checks}
 
 `enableHealthChecks` (nonaktif secara default) dan `healthCheckInterval`
-(30 detik) membuat pool melakukan polling terhadap backend-nya. Tidak ada mekanisme pengalihan rute
-dari backend yang tidak sehat — tidak ada peta failover dan tidak ada
-kebijakan `onUnhealthy`; panggilan ke backend yang sedang mati akan gagal seperti
-panggilan lainnya.
+(30 dtk) membuat pool melakukan polling terhadap backend-nya. Tidak ada perutean ulang menjauh
+dari backend yang tidak sehat — tidak ada peta failover dan tidak ada kebijakan
+`onUnhealthy`; pemanggilan ke backend yang sedang mati akan gagal seperti
+pemanggilan lainnya.
 
-→ [Multi-backend](./multi-backend.md) untuk perutean, autentikasi per-backend,
+→ [Multi-backend](./multi-backend.md) untuk perutean, autentikasi per backend,
 dan provider React.
 
-## Kesalahan {#errors}
+## Error {#errors}
 
 Subkelas `TitanError` sisi server tiba sebagai kelas yang sama di
 klien — format wire mempertahankan nama konstruktor dan
@@ -564,36 +564,36 @@ untuk referensi kode lengkap.
 ## Subpath {#subpaths}
 
 | Subpath | Isi |
-| ------- | --- |
-| `@omnitron-dev/netron-browser` | Semuanya, termasuk `AuthenticationClient` serta helper penyimpanan token + transport |
+| ------- | -------- |
+| `@omnitron-dev/netron-browser` | Semuanya, termasuk `AuthenticationClient`, penyimpanan token + helper transport, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` untuk manajemen siklus hidup/penyambungan ulang WebSocket dalam pool), dan `calculateBackoff` |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
-| `@omnitron-dev/netron-browser/client/http` | `HttpClient` saja |
-| `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` saja |
-| `@omnitron-dev/netron-browser/client/backend` | `BackendClient` saja (hanya memuat transport yang dikonfigurasi secara dinamis pada `connect()`/`invoke()` pertama) |
+| `@omnitron-dev/netron-browser/client/http` | Hanya `HttpClient` |
+| `@omnitron-dev/netron-browser/client/websocket` | Hanya `WebSocketClient` |
+| `@omnitron-dev/netron-browser/client/backend` | Hanya `BackendClient` (hanya memuat transport yang dikonfigurasi secara dinamis pada `connect()`/`invoke()` pertama) |
 | `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (hanya memuat transport yang dibutuhkan sesuai permintaan) |
 | `@omnitron-dev/netron-browser/middleware` | Semua middleware bawaan |
 | `@omnitron-dev/netron-browser/packet` | Helper format wire (jarang digunakan langsung) |
-| `@omnitron-dev/netron-browser/errors` | Cermin hierarki `TitanError` |
-| `@omnitron-dev/netron-browser/utils` | Penguraian URL, normalisasi header, `LRUCache` |
+| `@omnitron-dev/netron-browser/errors` | Cerminan hierarki `TitanError` |
+| `@omnitron-dev/netron-browser/utils` | Parsing URL, normalisasi header, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
 | `@omnitron-dev/netron-browser/types` | Semua tipe publik |
 
 Tidak ada subpath `/core`, `/core-tasks`, `/transport`, atau `/routing` — baris-baris tersebut
-menggambarkan tata letak yang tidak dimiliki oleh paket ini, dan impor yang mengikuti salah satu
-dari subpath tersebut akan gagal diselesaikan. Apa yang disebutkan di sana berada di root atau di bawah `/client`.
+mendeskripsikan tata letak yang tidak dimiliki paket ini, dan impor yang mengikuti salah satu
+di antaranya akan gagal diselesaikan. Apa yang disebutkannya berada di root atau di bawah `/client`.
 `AuthenticationClient` juga berada di root, bukan di bawah subpath `/auth`.
 
 ## Karakteristik performa {#performance-characteristics}
 
 | Operasi | Biaya |
-| --------- | ---- |
-| RPC HTTP melalui LAN | 0.5–2 ms |
-| RPC WebSocket setelah terhubung | 0.1–0.5 ms |
-| Koneksi ulang WS dari kondisi dingin | 100 ms – 1 s (bergantung pada backoff) |
+| ------- | ----- |
+| HTTP RPC melalui LAN | 0.5–2 ms |
+| WebSocket RPC setelah terhubung | 0.1–0.5 ms |
+| Rekoneksi WS dari kondisi cold | 100 ms – 1 detik (bergantung pada backoff) |
 | Panggilan ter-cache (LRU hit) | ~0.01 ms (tanpa jaringan) |
-| Overhead middleware per panggilan | ~0.05 ms per middleware yang terdaftar |
+| Overhead middleware per panggilan | ~0.05 ms per middleware terdaftar |
 | Akses proxy | ~0.01 ms per pembacaan properti |
 
-Bundel: ~20–30 kB dalam format gzipped untuk impor root. Impor subpath
+Ukuran bundel: ~20–30 kB (gzipped) untuk impor root. Impor subpath
 dapat menyertakan hanya transport yang Anda gunakan (khusus HTTP: ~12 kB).
 
 ## Contoh {#examples}
@@ -601,50 +601,50 @@ dapat menyertakan hanya transport yang Anda gunakan (khusus HTTP: ~12 kB).
 Paket ini menyertakan contoh yang dapat dijalankan di
 `packages/netron-browser/examples/` yang mencakup:
 
-- Penggunaan HTTP dasar
+- Penggunaan dasar HTTP
 - Langganan WebSocket
 - Alur autentikasi
-- Routing multi-backend
+- Perutean multi-backend
 - Middleware kustom
 
 ## Praktik terbaik {#best-practices}
 
-- **Gunakan proxy layanan, bukan `invoke` mentah.** Tipe data mengalir secara otomatis;
-  refactoring tetap aman.
-- **Satu klien per backend.** Jangan membuat ulang pada setiap render —
+- **Gunakan proxy layanan, bukan `invoke` mentah.** Tipe tetap terjaga;
+  refaktor tetap aman.
+- **Satu klien per backend.** Jangan membuat ulang di setiap render —
   perlakukan klien sebagai singleton berumur panjang.
-- **Hubungkan `AuthenticationClient` sekali saja.** Sinkronisasi lintas tab memerlukan
-  satu instance tunggal untuk berbagi state melalui event `storage`.
+- **Pasang `AuthenticationClient` sekali saja.** Sinkronisasi lintas tab
+  memerlukan satu instans tunggal untuk berbagi status melalui event `storage`.
 - **Cache pembacaan idempoten, bukan penulisan.** Mutasi harus
-  melakukan invalidasi berdasarkan tag, bukan menyimpan ke cache.
+  melakukan invalidasi berdasarkan tag, bukan di-cache.
 - **Circuit breaker sebelum percobaan ulang.** `RetryManager` yang dikonfigurasi
   dengan `circuitBreaker` memeriksa breaker sebelum setiap percobaan,
-  sehingga breaker yang aktif mencegah loop percobaan ulang terus
-  membebani backend yang mati.
-- **Atur `timeout`** secara eksplisit. Pengaturan bawaan fetch pada browser
-  pada dasarnya tanpa batas waktu; tampilkan sebagai `TimeoutError` untuk
-  UX klien yang bersih.
-- **Batasi koneksi ulang.** `maxReconnectAttempts` mencegah tab
-  mencoba terhubung terus-menerus setelah terjadi gangguan permanen.
+  sehingga breaker yang aktif mencegah loop percobaan ulang terus membombardir
+  backend yang mati.
+- **Tetapkan `timeout` secara eksplisit.** Default fetch browser pada
+  dasarnya tidak memiliki batas waktu; tampilkan sebagai `TimeoutError` untuk UX
+  klien yang bersih.
+- **Rekoneksi yang dibatasi.** `maxReconnectAttempts` mencegah tab
+  terus mencoba terhubung selamanya setelah gangguan permanen.
 
 ## Anti-pola {#anti-patterns}
 
 - **Menyimpan token di cookie + localStorage.** Pilih salah satu. Konteks
   lintas situs bekerja lebih baik dengan cookie HttpOnly; aplikasi situs yang sama
   bekerja lebih baik dengan localStorage + `AuthenticationClient`.
-- **Membuat klien baru per panggilan.** Menggagalkan caching, merusak koneksi ulang WS,
-  dan memboroskan koneksi.
-- **Menangkap `Error` secara generik.** Menghilangkan `code` yang bertipe;
+- **Membuat klien baru di setiap panggilan.** Menggagalkan caching, merusak
+  rekoneksi WS, dan memboroskan koneksi.
+- **Menangkap `Error` secara umum.** Menghilangkan `code` yang bertipe;
   selalu periksa `instanceof TitanError`.
-- **Menumpuk opsi `retry` pada `HttpClient` dengan fluent
-  `.retry(...)`.** Percobaan ulang ganda memperbesar beban kegagalan; pilih satu
+- **Menumpuk opsi `retry` milik `HttpClient` dengan `.retry(...)`
+  yang fluent.** Percobaan ulang ganda memperbesar beban kegagalan; pilih satu
   lapisan saja.
 - **`maxReconnectAttempts: Infinity`.** Server yang benar-benar mati
   akan memiliki koneksi terbuka dari setiap tab selamanya.
 
 ## Lihat juga {#see-also}
 
-- [netron-react](./react.md) — React hooks yang dibangun di atas klien ini
+- [netron-react](./react.md) — hook React yang dibangun di atas klien ini
 - [Titan / Netron](../../titan/netron.md) — sisi server
-- [Titan / Errors catalog](../../titan/modules/errors-catalog.mdx) — error bertipe
+- [Titan / Katalog error](../../titan/modules/errors-catalog.mdx) — error bertipe
 - [Prism](../prism/index.md) — komponen UI yang berpasangan dengan klien ini

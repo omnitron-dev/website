@@ -43,6 +43,11 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
+`ConfigModule.forRoot` also accepts `defaults` (shorthand inline defaults),
+`cache: { enabled, ttl }`, `global`, and `environment`. For async setup use
+`ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, and
+for typed feature subtrees use `ConfigModule.forFeature(name, schema)`.
+
 ## Reading config {#reading-config}
 
 ### Through `ConfigService` {#through-configservice}
@@ -58,41 +63,46 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` returns the typed value at the dotted path.
-The default is returned if the key is missing.
+`get<T>(path, default?)` returns the value at the dotted path using the
+caller-supplied generic `<T>` (it is **not** automatically typed from the
+module-level Zod schema). Use `getTyped<T>(schema, path?)` (or
+`ConfigModule.forFeature(name, schema)`) when you want Zod validation,
+inferred return types, and Zod `.default()` / `.prefault()` values applied.
 
 ### Through decorators {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` injects a specific value. `@InjectConfig()`
-injects the full config object.
+`@InjectConfig()` from `@omnitron-dev/titan/module/config` is a parameter
+decorator shorthand for `@Inject(CONFIG_SERVICE_TOKEN)` — it injects the
+**`ConfigService` instance**, not a raw config object. (Note:
+`@omnitron-dev/titan/decorators` exports a separate `@InjectConfig(path)`
+decorator backed by Nexus's internal config store.)
 
-Additional config decorators:
-
-| Decorator                  | Effect                                                  |
-| -------------------------- | ------------------------------------------------------- |
-| `@ConfigSchema(schema)`    | Class-level Zod schema for this class's config subtree  |
-| `@Configuration(prefix?)`  | Bind a class to a config prefix (auto-populates fields) |
-| `@ConfigWatch(path)`       | Method runs when the watched path changes               |
-| `@ConfigDefaults({...})`   | Provide defaults at class level                         |
-| `@ConfigProvider(name)`    | Mark a class as a custom config provider                |
+:::warning{title="Metadata-only config decorators in `v0.4.43`"}
+`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
+`@ConfigDefaults`, and `@ConfigProvider` (a method decorator) from
+`@omnitron-dev/titan/module/config` are metadata-only stubs in `v0.4.43` and
+are **not** wired into `ConfigModule`, `ConfigService`, or Nexus DI (`@Config`
+reads `this.__configService`, which nothing sets, so it always evaluates to
+`undefined`). Always inject `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`
+(or `@InjectConfig()`) and subscribe to changes with `config.onChange(...)`.
+:::
 
 ## Why validate at boot {#why-validate-at-boot}
 
@@ -100,19 +110,20 @@ A typed schema for your config means:
 
 - **Misconfiguration crashes at startup**, not at the first call
   that needs the bad value.
-- **Type safety in code** — `config.get('database.url')` returns the
-  schema's type, not `string | undefined`.
+- **Typed subtree reads** — `config.getTyped(CacheConfigSchema, 'cache')`
+  and `ConfigModule.forFeature('cache', CacheConfigSchema)` return the
+  inferred Zod type with defaults applied.
 - **Documentation lives in the schema** — readers know what config
   the app accepts by reading the Zod schema.
 
 ## When to use what {#when-to-use-what}
 
-| Approach                  | When                                                |
-| ------------------------- | --------------------------------------------------- |
-| `ConfigService.get(path)` | Reading multiple unrelated keys; dynamic key paths  |
-| `@Config(path, default?)` | A class needs one or two specific values            |
-| `@Configuration(prefix)`  | A class is a *typed view* of a config subtree       |
-| Compile-time constants    | Compile-time values that don't change per env       |
+| Approach | When |
+| -------- | ---- |
+| `ConfigService.get(path, default?)` | Reading individual keys or dynamic key paths |
+| `ConfigService.getTyped(schema, path?)` | Validated, typed subtree reads with Zod defaults applied |
+| `ConfigModule.forFeature(name, schema)` | Providing a validated feature-config slice to a module |
+| Compile-time constants | Compile-time values that don't change per env |
 
 For values that change per environment, **always** use config —
 hardcoded `localhost:5432` in code locks you to one deployment.

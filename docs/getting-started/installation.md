@@ -23,11 +23,12 @@ Choose a package below or run the [quickstart](./quickstart.md).
 
 | Tool | Version | Why |
 | ---- | ------- | --- |
-| **Node.js for Titan** | 22+ | Runs the service in the quickstart. |
+| **Node.js for Titan** | 22+ | Runs core Titan services in the quickstart. |
+| **Node.js for Lumen, `netron-react` & `testing`** | 22.12+ | Declared `engines.node: ">=22.12.0"` on Lumen packages, `titan-lumen`, `netron-react` and `@omnitron-dev/testing`. |
 | **Node.js for Omnitron** | 22.14+ on 22.x, 23.6+ on 23.x, or 24+ | The daemon and CLI use SQLite through a native Node-API 10 binding. |
 | **pnpm** | 12.16.1 | Use the platform checkout’s `packageManager` pin. The documentation site has its own pin. The quickstart uses npm. |
 | **TypeScript** | 7.x native compiler | Source builds use native `tsc`. Libraries that consume the Compiler API use the pinned TypeScript 6 compatibility package. |
-| **Bun** (optional) | 1.x | Titan apps may run on Bun; Omnitron daemon needs Node |
+| **Bun** (optional) | 1.2+ | Titan apps (`engines.bun: ">=1.2.0"`) may run on Bun; Omnitron daemon needs Node |
 | **Deno** (optional) | 2.x | Titan apps may run on Deno; Omnitron daemon needs Node |
 | **Docker** (optional) | latest | Required for `omnitron infra` provisioning |
 
@@ -180,6 +181,8 @@ Subpaths:
 | ------- | -------- |
 | `@omnitron-dev/netron-browser` | Root — `createClient`, `watchAuthScope`, `AuthenticationClient`, token storage and transports |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
+| `@omnitron-dev/netron-browser/client/backend` | `BackendClient` with lazy per-transport loading |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient` and `createMultiBackendClient` with lazy per-transport loading |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` standalone HTTP transport client |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` standalone WebSocket transport client |
 | `@omnitron-dev/netron-browser/middleware` | All built-in middleware and `errorStatus` |
@@ -203,11 +206,14 @@ Subpaths:
 React.
 
 ```bash
-pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
+pnpm add @omnitron-dev/netron-react
 ```
 
-The `netron-react` package depends on `netron-browser` as a
-peer — install both.
+`@omnitron-dev/netron-react` declares `@omnitron-dev/netron-browser` as a direct
+dependency (and `react` / `react-dom` `>=18.0.0 || >=19.0.0` as peer
+dependencies). Add `@omnitron-dev/netron-browser` to your own `package.json` as
+well whenever your application imports from it directly (for example
+`AuthenticationClient` or transport subpaths).
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -259,11 +265,23 @@ pnpm add @omnitron-dev/prism
 
 → Full reference: [Prism](../frontend/prism).
 
-## Utilities (optional) {#utilities-optional}
-
-Five framework-agnostic packages used internally and reusable:
+## Documentation publishing — Lumen (optional) {#documentation-publishing--lumen}
 
 ```bash
+pnpm add @omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui
+# Optional Docusaurus migration CLI and Titan-hosted document services:
+pnpm add -D @omnitron-dev/lumen-migrate
+pnpm add @omnitron-dev/titan-lumen
+```
+
+→ Full reference: [Lumen overview](../lumen/overview.md).
+
+## Utilities (optional) {#utilities-optional}
+
+Six framework-agnostic packages used internally and reusable:
+
+```bash
+pnpm add @omnitron-dev/access         # dependency-free roles, permission catalogs and compiled checks
 pnpm add @omnitron-dev/common         # type predicates, promise helpers, data structures
 pnpm add @omnitron-dev/cuid           # collision-resistant URL-safe IDs
 pnpm add @omnitron-dev/eventemitter   # async event emitter (parallel/serial/reduce)

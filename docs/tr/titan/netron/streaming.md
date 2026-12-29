@@ -3,31 +3,17 @@ sidebar_position: 5
 id: "tr/titan/netron/streaming"
 slug: "/tr/docs/titan/netron/streaming"
 title: "Akış"
-description: "AsyncIterable metotları, sunucu itmesi, geri basınç."
+description: "AsyncIterable metotları, sunucu itmesi (server-push), geri basınç (backpressure)."
 locale: "tr"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "3595816b0d3ae7c5"
+canonicalSha256: "e12365cb4b66336b"
 ---
 
 # Akış {#streaming}
 
-Netron, sunucu akışı (server-streaming) metotlarını destekler. Sunucu tarafında bir
-`async *` üreteci (generator) yazarsınız (veya doğrudan bir `NetronReadableStream` döndürürsünüz).
-Bir metot asenkron bir üreteç döndürdüğünde ve çağıran taraf uzak (remote) olduğunda,
-servis vekili (service stub) üreteci bir `NetronWritableStream` içine sarar,
-yönlendirir (`stream.pipeFrom(generator)`) ve ağ üzerinden bir `StreamReference`
-döndürür (`ServiceStub.call` içindeki `isAsyncGenerator` dalı). Alıcı eş (peer),
-diğer yarıyı bir `NetronReadableStream` olarak yeniden oluşturur (`RemotePeer.handlePacket` içindeki `TYPE_STREAM`).
+Netron, sunucu akışı (server-streaming) metotlarını destekler. Sunucu tarafında bir `async *` üreteci (generator) yazarsınız (veya doğrudan bir `NetronReadableStream` döndürürsünüz). Bir metot async üreteç döndürdüğünde ve çağıran taraf uzak (remote) olduğunda, servis saplaması (service stub) üreteci bir `NetronWritableStream` içine sarar, ona yönlendirir (`stream.pipeFrom(generator)`) ve ağ üzerinden bir `StreamReference` döndürür (`ServiceStub.call` içindeki `isAsyncGenerator` dalı). Alıcı eş (peer), diğer yarıyı bir `NetronReadableStream` olarak yeniden oluşturur (`RemotePeer.handlePacket` içindeki `TYPE_STREAM`).
 
-Akış temel yapı taşları, WHATWG Web Streams API veya yerleşik asenkron yinelenebilirler
-(async iterables) yerine **`readable-stream` paketi**
-(kullanıcı alanı Node.js streams uygulaması) üzerine kurulmuştur: her ikisi de
-`objectMode` modunda çalışan `NetronReadableStream extends Readable` ve
-`NetronWritableStream extends Writable` (`netron/streams/readable-stream.ts`,
-`netron/streams/writable-stream.ts`). Alınan akış bir `Readable` olduğu için
-onu hem akış olaylarıyla (`.on('data')` / `.on('end')`) hem de `for await` ile
-tüketebilirsiniz — bir `Readable` asenkron olarak yinelenebilirdir. Aşağıdaki örnekler
-kısalık açısından `for await` kullanmaktadır.
+Akış ilkelleri (stream primitives), WHATWG Web Streams API'ı veya yerel async yinelenebilirler (async iterables) üzerine değil, **`readable-stream` paketi** (userland Node.js akış implementasyonu) üzerine kuruludur: `NetronReadableStream extends Readable` ve `NetronWritableStream extends Writable`, her ikisi de `objectMode` modundadır (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts`; `@omnitron-dev/titan/netron` ayrıca `isNetronStream(value)` koruyucusunu da dışa aktarır). Alınan akış bir `Readable` olduğu için onu ister akış olaylarıyla (`.on('data')` / `.on('end')`) ister `for await` ile tüketebilirsiniz — bir `Readable`, async-yinelenebilirdir (async-iterable). Aşağıdaki örnekler kısalık adına `for await` kullanmaktadır.
 
 ```mermaid
 sequenceDiagram
@@ -52,17 +38,7 @@ sequenceDiagram
   end
 ```
 
-Akış için WebSocket, TCP veya Unix aktarımı (transport) gerekir. HTTP
-aktarımı bir akış kanalı açmaz — bunun yerine yanıtı göndermeden önce **bir
-`async *` üretecini bir diziye toplar**
-(`netron/transport/http/server.ts` içindeki `collectAsyncGeneratorValues`).
-Toplama işlemi `maxAsyncGeneratorItems` ile sınırlandırılmıştır (bir sunucu seçeneği,
-varsayılanı `10000`, yani `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS` sabiti). Üreteç bu
-sınırı aştığında sunucu `PAYLOAD_TOO_LARGE` kodlu bir `TitanError` fırlatır
-(aynı metot içinden); diğer (`TitanError` olmayan) yineleme hataları, tüm isteği
-başarısız kılmak yerine o ana kadar toplanmış kısmi sonuçları döndürür.
-Dolayısıyla HTTP üzerinden canlı bir akış değil, sınırlı bir toplu sonuç (batch) alırsınız —
-gerçek akış için WS/TCP/Unix kullanın veya sayfalama yapın.
+Akış için WebSocket, TCP veya Unix aktarımı (transport) gerekir. HTTP aktarımı bir akış kanalı açmaz — bunun yerine yanıtı göndermeden önce **bir `async *` üretecini bir dizi (array) içinde toplar** (`netron/transport/http/server.ts` içindeki `collectAsyncGeneratorValues`). Toplama işlemi `maxAsyncGeneratorItems` ile sınırlandırılmıştır (bir sunucu seçeneğidir, varsayılan `10000`, `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS` sabiti). Üreteç bu sınırı aştığında sunucu `PAYLOAD_TOO_LARGE` kodlu bir `TitanError` fırlatır (aynı metottan); diğer (`TitanError` olmayan) yineleme hataları ise tüm isteği başarısız kılmak yerine o ana kadar toplanan kısmi sonuçları döndürür. Dolayısıyla HTTP üzerinden canlı bir akış değil, sınırlı bir yığın (batch) alırsınız — gerçek akış için WS/TCP/Unix kullanın veya sayfalama (pagination) yapın.
 
 ## Akış metodu tanımlama {#defining-a-streaming-method}
 
@@ -78,10 +54,9 @@ class OrdersService {
 }
 ```
 
-Metot bir asenkron üreteçtir (`async *`). Her `yield` ifadesi,
-istemciye gönderilen bir değere dönüşür.
+Metot bir async üreteçtir (`async *`). Her `yield`, istemciye gönderilen bir değere dönüşür.
 
-## Bir akışı tüketme {#consuming-a-stream}
+## Akışı tüketme {#consuming-a-stream}
 
 ```typescript
 const orders = await client.queryInterface<OrdersService>('orders@1.0.0');
@@ -91,26 +66,15 @@ for await (const order of orders.watchAll()) {
 }
 ```
 
-`for await` döngüsü sunucu değer ürettiği (`yield`) sürece çalışır.
-Sunucunun üreteci sonlandığında (`return`) döngü biter. Sunucu hata fırlatırsa
-döngü de hata fırlatır.
+`for await` döngüsü sunucu `yield` ettiği sürece çalışır. Sunucunun üreteci return ettiğinde döngü sona erer. Sunucu hata fırlatırsa döngü de hata fırlatır.
 
-## Geri basınç {#backpressure}
+## Geri basınç (Backpressure) {#backpressure}
 
-Geri basınç (backpressure) gerçektir. Üretici, standart `write()` → `await once('drain')`
-döngüsünü kullanan bir `NetronWritableStream` içine sarılır; `sendPacket` akış
-paketleri için de soket gönderme geri çağırımını beklediğinden (T#43'te düzeltildi),
-üretici gerçek soket tıkanıklığını hisseder ve `async *` üreteci `yield`
-noktasında etkin bir şekilde duraklar.
+Geri basınç (backpressure) gerçektir. Üretici, standart `write()` → `await once('drain')` döngüsünü kullanan bir `NetronWritableStream` içine sarılır; `sendPacket`, akış paketleri için de soket gönderim geri çağrısını (socket-send callback) beklediğinden (T#43'te düzeltildi), üretici gerçek soket tıkanıklığını hisseder ve `async *` üreteci `yield` noktasında etkin biçimde duraklar.
 
-Yine de sınırlı tamponlar *mevcuttur*: okunabilir (readable) taraf bir
-yeniden sıralama tamponu (`MAX_BUFFER_SIZE`, 10.000 parça) tutar ve taşma durumunda
-**akışı bir geri basınç hatasıyla yok eder**; ayrıca eş başına akış sayısı
-sınırları da vardır. Dolayısıyla taşma imkânsız değildir, ancak ele alınan bir hata durumudur.
+Yine de sınırlı tamponlar *mevcuttur*: okunabilir (readable) taraf bir yeniden sıralama tamponu (`MAX_BUFFER_SIZE`, 10 000 parça) tutar ve taşması halinde **akışı** bir geri basınç hatasıyla **yok eder (destroy)**; ayrıca eş başına akış sayısı sınırları da vardır. Yani taşma imkânsız değildir, yönetilen bir hata durumudur.
 
-Bu, yavaş bir istemcinin hızlı bir üreticiyi yavaşlatabileceği anlamına gelir.
-Üretici tarafında boşaltma (draining) gerekiyorsa (örneğin üretici taşabilecek
-bir kuyruksa), açık bir veri düşürme veya bağlantıyı kesme mantığı uygulayın:
+Bu durum, yavaş bir istemcinin hızlı bir üreticiyi yavaşlatabileceği anlamına gelir. Üretici tarafında boşaltmaya (draining) ihtiyacınız varsa (örneğin üretici taşacak bir kuyruksa), açık bir düşürme veya bağlantıyı kesme (drop-or-disconnect) mantığı uygulayın:
 
 ```typescript
 @Public()
@@ -127,32 +91,13 @@ async *watchAll(): AsyncIterable<Order> {
 
 ## İptal {#cancellation}
 
-İptal işlemi **ağ üzerinde tek yönlüdür** ve yönü önem taşır.
+İptal **hat üzerinde tek yönlüdür** ve yön önemlidir.
 
-**Üretici → tüketici** yönü bağlıdır. Sunucunun `NetronWritableStream`
-nesnesi tamamlandığında (`end()`) bir akış sonu final parçası gönderir;
-`destroy()` ile yok edildiğinde ise açık bir `TYPE_STREAM_CLOSE` paketi gönderir
-(`NetronWritableStream.finalizing`) ve tüketicinin okunabilir akışı zorla kapanarak
-yanıt verir (`RemotePeer.handlePacket` içindeki `TYPE_STREAM_CLOSE` → `stream.forceClose(reason)`).
-Bu ikisi birbirini dışlar — düzgün bir sonlandırma EOS parçasını, yok etme işlemi ise
-kapatma paketini kullanır (`writable-stream.ts` içindeki `finalizing` koruması
-her ikisinin birden yayılmasını engeller).
+**Üretici → tüketici** yönü bağlıdır. Sunucunun `NetronWritableStream`'i tamamlandığında (`end()`) bir akış sonu (end-of-stream) son parçası gönderir; `destroy()` edildiğinde ise açık bir `TYPE_STREAM_CLOSE` paketi gönderir (`NetronWritableStream.finalizing`) ve tüketicinin okunabilir akışı buna zorla kapanarak tepki verir (`RemotePeer.handlePacket` içindeki `TYPE_STREAM_CLOSE` → `stream.forceClose(reason)`). İkisi birbirini dışlar — zarif bir sonlandırma EOS parçasını kullanır, yok etme (destroy) ise kapatma paketini kullanır (`writable-stream.ts` içindeki `finalizing` koruyucusu ikisinin birden yayılmasını engeller).
 
-**Tüketici → üretici** yönü ise *bağlı değildir*. Alınan akış bir
-`NetronReadableStream` nesnesidir ve `destroy()` metodu
-(`NetronReadableStream.destroy`) yalnızca yerel olarak sonlandırma yapar —
-üreticiye geri **hiçbir** paket göndermez. Bozulmuş/yok edilmiş bir okunabilir
-akışın yukarı akıştaki yazılabilir akışı bilgilendirdiği bir kod yolu yoktur.
-Bu nedenle istemcinin `for await` döngüsünden temiz bir `break` ile çıkması
-sunucuya **sinyal göndermez**: üreteç, bir sonraki `sendStreamChunk` yazma işlemi
-ölü soket üzerinde başarısız olana (veya bağlantı kopana) kadar çekilmeye devam eder;
-bu noktada `pipeFrom` hatayı yakalar ve yazılabilir akışı yok eder. İstemci tarafındaki
-bir `break` sonrasında sunucu tarafında anında sonlandırma yapılacağına güvenmeyin —
-sonlandırmayı anlık değil, başarısız yazma işlemiyle tetiklenen nihai bir süreç
-olarak değerlendirin.
+**Tüketici → üretici** yönü bağlı *değildir*. Alınan akış bir `NetronReadableStream`'dir ve bunun `destroy()` metodu (`NetronReadableStream.destroy`) yalnızca yerel olarak sonlandırma yapar — üreticiye geri **hiçbir** paket göndermez. Bozulmuş/yok edilmiş bir okunabilir akışın yukarı akıştaki yazılabilir akışı bilgilendirdiği bir kod yolu yoktur. Dolayısıyla istemcinin `for await` döngüsünden temiz bir `break` ile çıkması sunucuya sinyal **göndermez**: üreteç, bir sonraki `sendStreamChunk` yazımı ölü sokete çarpıp başarısız olana (veya bağlantı kopana) kadar çekilmeye devam eder; bu noktada `pipeFrom` hatayı yakalar ve yazılabilir akışı yok eder. İstemci `break` işlemi sonrasında anında sunucu taraflı sonlandırmaya güvenmeyin — sonlandırmayı anlık değil, başarısız yazma işleminin tetiklediği nihai bir durum olarak ele alın.
 
-Yazma tarafı başarısız olduğunda (veya bağlantı koptuğunda) üreteç çözüleceği
-(unwind) için, kaynakları her zaman bir `finally` bloğu içinde serbest bırakın:
+Yazma tarafı başarısız olduğunda (veya bağlantı koptuğunda) üreteç geri sarıldığı için, kaynakları her zaman bir `finally` bloğunda serbest bırakın:
 
 ```typescript
 @Public()
@@ -168,17 +113,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-Deterministik bir iptal için, yineleyici (iterator) sonlandırmasına güvenmek
-yerine istemciye servis üzerinde açık bir "unsubscribe"/"stop" metodu sunun.
+Belirlenimci (deterministic) bir iptal için, yineleyici (iterator) sonlandırmasına güvenmek yerine istemciye servis üzerinde açık bir "unsubscribe"/"stop" metodu sunun.
 
 ## Yeniden bağlanma {#reconnection}
 
-WebSocket otomatik olarak yeniden bağlanır (istemci üzerinden yapılandırılabilir).
-Yeniden bağlanıldığında **akışlar kaldığı yerden devam etmez** — istemcinin
-yeniden abone olması gerekir. Bu kasıtlı bir tasarımdır: sunucu, istemcinin
-neleri kaçırdığını bilemez.
+WebSocket otomatik olarak yeniden bağlanır (istemci üzerinden yapılandırılabilir). Yeniden bağlandığında **akışlar kaldığı yerden devam etmez** — istemcinin yeniden abone olması gerekir. Bu kasıtlı bir tasarımdır: sunucu, istemcinin neleri kaçırdığını bilemez.
 
-Kaldığı yerden devam edebilen akışlar için sözleşmeniz bir kontrol noktası (checkpoint) kabul etmelidir:
+Kaldığı yerden devam edebilen (resumable) akışlar için sözleşmeniz (contract) bir kontrol noktası (checkpoint) kabul etmelidir:
 
 ```typescript
 @Public()
@@ -193,7 +134,7 @@ async *watchAll(since?: string): AsyncIterable<Order> {
 }
 ```
 
-İstemci devam etmek için en son gördüğü kimliği iletir:
+İstemci, kaldığı yerden devam etmek için en son gördüğü ID'yi iletir:
 
 ```typescript
 let lastSeen: string | undefined;
@@ -212,41 +153,23 @@ while (true) {
 
 ## Çift yönlü akış {#bidirectional-streaming}
 
-Tek metotlu bir *çift yönlü (duplex)* sözdizimi kolaylığı yoktur — bir metot tek bir
-iki yönlü kanal döndürmez. Ancak tam çift yönlü (full duplex) iletişim için gerekli
-temel yapı taşları mevcuttur: bir `NetronWritableStream` **istemci→sunucu** yönünde
-akış sağlar ve bir akış (okunabilir veya yazılabilir) **metot argümanı olarak
-geçirilebilir** — Netron bunu bir akış referansı olarak serileştirir ve karşı
-tarafta canlı bir akış olarak yeniden oluşturur.
+Tek metotlu bir *duplex* sözdizimi şekeri (sugar) yoktur — bir metot tek bir iki yönlü kanal döndürmez. Ancak tam çift yönlü (full duplex) iletişim için ilkeler mevcuttur: bir `NetronWritableStream` **istemci→sunucu** yönünde akış sağlar ve bir akış (okunabilir veya yazılabilir) **bir metot argümanı olarak iletilebilir** — Netron bunu bir akış referansı olarak serileştirir ve karşı tarafta canlı bir akış olarak yeniden oluşturur.
 
-Dolayısıyla tam çift yönlü protokoller (ortak düzenleme, çok oyunculu oyunlar)
-için tek yönlü akışları birleştirirsiniz: sunucu→istemci yönlü bir akış döndürür
-ve/veya argüman olarak istemci→sunucu yönlü bir akış geçirirsiniz.
+Dolayısıyla tam çift yönlü protokoller (ortak çalışma düzenleme araçları, çok oyunculu oyunlar) için tek yönlü akışları birleştirirsiniz: bir sunucu→istemci akışı döndürür ve/veya argüman olarak bir istemci→sunucu akışı iletirsiniz.
 
 ## Performans {#performance}
 
 Her akış şunlara sahiptir:
 
 - Kalıcı bir bağlantı (WS / TCP / Unix).
-- Akış başına bir mesaj korelasyon kimliği.
-- Her iki tarafta birer asenkron yineleyici.
+- Akış başına bir mesaj korelasyon ID'si.
+- Her iki tarafta birer async yineleyici (iterator).
 
-Her `yield` başına maliyet, tekli (unary) bir çağrıyla aynıdır — msgpack
-kodlaması + yazma işlemi. Veri işleme hızı (throughput) aktarım katmanıyla sınırlıdır.
+`yield` başına maliyet, tekli (unary) bir çağrıyla aynıdır — msgpack kodlama + yazma. İş hacmi (throughput) aktarım katmanı (transport) ile sınırlıdır.
 
-## Anti-kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Önemsiz değerlerden oluşan bir akış döndürmek.** Her `yield` başına tek
-  bir dize gönderen bir akış savurgandır — mesaj başına düşen ek yük,
-  taşınan veriden daha fazladır. Mümkün olduğunda verileri diziler halinde
-  gruplayın (batch).
-- **Kaynak serbest bırakmak için `finally` kullanmamak.** Her akış, iptal
-  durumunda temizlik yapmalıdır. Bunu unutmak, yeniden bağlanmalar boyunca
-  biriken sızıntılara yol açar.
-- **Sınırsız tamponlar.** Değerleri geri basınç olmadan tamponlamayın.
-  Doğrudan kaynak yineleyiciden `yield` edin ve aktarım katmanının geri basınç
-  uygulamasına izin verin.
-- **Yoklamanın yeterli olacağı yerde akış kullanmak.** Her 30 saniyede bir
-  değer üreten bir akış, yalnızca daha fazla durum (state) barındıran bir
-  yoklamadan ibarettir. Bunun yerine bir zamanlayıcı üzerinde çağrılan tekli
-  bir metot kullanın.
+- **Önemsiz (trivial) değerlerden oluşan bir akış döndürmek.** Her `yield` başına tek bir dize (string) gönderen bir akış savurgandır — mesaj başına düşen ek yük (overhead), asıl veriyi (payload) aşar. Mümkün olduğunda diziler halinde gruplayın (batch).
+- **Kaynak serbest bırakma için `finally` kullanmamak.** Her akış iptal edildiğinde temizlik yapmalıdır. Bunu unutmak, yeniden bağlanmalar boyunca biriken sızıntılara yol açar.
+- **Sınırsız tamponlar.** Değerleri geri basınç olmadan tamponlamayın. Doğrudan kaynak yineleyiciden `yield` edin ve geri basıncı aktarım katmanının uygulamasına izin verin.
+- **Yoklamanın (polling) yeterli olacağı yerde akış kullanmak.** Her 30 saniyede bir `yield` eden bir akış, yalnızca daha fazla durum (state) tutan bir yoklamadır. Zamanlayıcı üzerinde çağrılan tekli (unary) bir metot kullanın.

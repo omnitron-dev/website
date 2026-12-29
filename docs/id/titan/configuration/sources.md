@@ -3,19 +3,17 @@ sidebar_position: 2
 id: "id/titan/configuration/sources"
 slug: "/id/docs/titan/configuration/sources"
 title: "Sumber Konfigurasi"
-description: "File, variabel lingkungan, argv, objek, jarak jauh — setiap cara untuk memasukkan konfigurasi."
+description: "File, variabel lingkungan, argv, objek, remote — semua cara memasukkan konfigurasi."
 locale: "id"
 canonicalId: "titan/configuration/sources"
-canonicalSha256: "3d8f8abe5159fac7"
+canonicalSha256: "660e7aa43c8e084f"
 ---
 
 # Sumber Konfigurasi {#configuration-sources}
 
-Sebuah sumber menghasilkan objek konfigurasi parsial. Beberapa sumber digabungkan;
-gabungan tersebut adalah apa yang dilihat oleh aplikasi Anda.
+Sebuah sumber menghasilkan objek konfigurasi parsial. Beberapa sumber akan digabungkan; hasil gabungannya itulah yang dilihat oleh aplikasi Anda.
 
-Bentuk di bawah ini adalah union `ConfigSource` yang sebenarnya dari
-`@omnitron-dev/titan/module/config`:
+Bentuk di bawah ini adalah union `ConfigSource` yang sebenarnya dari `@omnitron-dev/titan/module/config`:
 
 ```typescript
 type ConfigSource =
@@ -41,33 +39,19 @@ type ConfigSource =
 }
 ```
 
-Membaca file saat startup. Format dideteksi secara otomatis dari ekstensi jika
-`format` tidak ditentukan.
+Membaca sebuah file saat startup. Format dideteksi secara otomatis dari ekstensi jika `format` tidak ditentukan.
 
-> Tipe `format` menerima `'toml' | 'ini'`, tetapi
-> `ConfigLoaderService` saat ini hanya mem-parse `json`, `yaml`, `env`, dan
-> `properties` — meneruskan `toml`/`ini` akan melemparkan error saat pemuatan. Gunakan salah satu
-> format yang didukung hingga dukungan loader tersedia.
+> Tipe `format` menerima `'toml' | 'ini'`, tetapi `ConfigLoaderService` saat ini hanya mengurai `json`, `yaml`, `env`, dan `properties` — meneruskan `toml`/`ini` akan melempar error saat waktu pemuatan. Gunakan salah satu format yang didukung hingga dukungan loader tersedia.
 
-#### Apa yang ditoleransi oleh `optional` {#what-optional-forgives}
+#### Apa yang dimaafkan oleh `optional` {#what-optional-forgives}
 
-`optional: true` berarti file tersebut boleh TIDAK ADA. Ini tidak berarti file tersebut boleh
-SALAH.
+`optional: true` berarti file boleh TIDAK ADA. Ini tidak berarti file boleh SALAH.
 
-Path yang tidak ada mengembalikan `{}` dan proses boot berlanjut, yang merupakan tujuan dari
-opsi ini — seperti `config/local.yaml` yang diabaikan oleh git dan tidak dimiliki oleh sebagian besar mesin. Namun,
-file yang ADA tetapi tidak dapat digunakan — konten yang tidak dapat di-parse,
-`format` yang tidak didukung, path yang tidak dapat dibaca — akan melemparkan error, terlepas dari ada tidaknya `optional`.
+Path yang tidak ditemukan akan mengembalikan `{}` dan proses boot berlanjut, yang merupakan tujuan dari opsi ini — seperti `config/local.yaml` yang diabaikan oleh git dan tidak dimiliki oleh sebagian besar mesin. Namun, file yang ADA tetapi tidak dapat digunakan — konten yang tidak dapat diurai, `format` yang tidak didukung, atau path yang tidak dapat dibaca — tetap akan melempar error, terlepas dari `optional` atau tidak.
 
-Batasnya ditarik di tempat yang sudah ditentukan oleh loader: pemeriksaan keberadaan. Kesalahan
-ketik pada file YAML opsional dulunya dilewati begitu saja sama seperti file yang tidak ada,
-sehingga aplikasi melakukan boot dengan nilai default tanpa indikasi apa pun bahwa file yang
-diperintahkan untuk dibaca telah diabaikan. Itu adalah kegagalan yang paling tidak bisa ditoleransi oleh
-`optional`, karena operator yang menulis file tersebut meyakini bahwa file itu sedang berlaku.
+Batasan tersebut ditarik di tempat yang sudah ditentukan oleh loader: pemeriksaan keberadaan file. Salah ketik pada file YAML opsional dulu dilewati begitu saja semudah file yang hilang, sehingga aplikasi melakukan boot dengan nilai default tanpa indikasi apa pun bahwa file yang diperintahkan untuk dibaca telah diabaikan. Itu adalah kegagalan yang paling tidak dapat ditoleransi oleh `optional`, karena operator yang menulis file tersebut meyakini bahwa file itu sedang berlaku.
 
-Kedua kasus tersebut dibedakan di dalam kode — loader menandai error tersebut sebagai `malformed`
-— alih-alih dengan mencocokkan teks pesan, sehingga perilaku ini tidak berubah meskipun
-redaksi pesannya berubah.
+Kedua kasus tersebut dibedakan di dalam kode — loader menandai error tersebut sebagai `malformed` — alih-alih mencocokkan teks pesan, sehingga perilaku ini tidak berubah meskipun redaksi pesannya berubah.
 
 ### Variabel lingkungan {#environment-variables}
 
@@ -80,8 +64,7 @@ redaksi pesannya berubah.
 }
 ```
 
-Variabel lingkungan yang cocok dengan `prefix` menjadi kunci konfigurasi. `APP_DATABASE__URL`
-menjadi `database.url` ketika `separator: '__'`.
+Variabel lingkungan yang cocok dengan `prefix` akan menjadi kunci konfigurasi. `APP_DATABASE__URL` menjadi `database.url` saat `separator: '__'`.
 
 ### Argv {#argv}
 
@@ -92,7 +75,7 @@ menjadi `database.url` ketika `separator: '__'`.
 }
 ```
 
-Membaca flag baris perintah (command-line).
+Membaca flag baris perintah.
 
 ### Objek inline {#inline-object}
 
@@ -103,10 +86,9 @@ Membaca flag baris perintah (command-line).
 }
 ```
 
-Perhatikan `data` (bukan `value`). Objek literal; berguna untuk nilai default
-yang tidak memerlukan file tersendiri.
+Perhatikan `data` (bukan `value`). Sebuah objek literal; berguna untuk nilai default yang tidak memerlukan file tersendiri.
 
-### HTTP jarak jauh {#remote-http}
+### Remote HTTP {#remote-http}
 
 ```typescript
 {
@@ -118,8 +100,7 @@ yang tidak memerlukan file tersendiri.
 }
 ```
 
-Mengambil konfigurasi dari sebuah URL. Pengambilan ulang berkala (periodic re-fetch) ditentukan oleh
-implementasi; periksa kode sumber `ConfigLoaderService` untuk perilaku saat ini.
+Mengambil konfigurasi satu kali per pemanggilan `load()` / `reload()` (fitur ini **tidak** melakukan polling secara berkala). `ConfigLoaderService.loadRemote()` secara default menggunakan `timeout: 5_000` ms dan `retry: 3` kali percobaan dengan exponential backoff 200 ms–2 dtk + jitter pada status `5xx`, `408`, `429`, `AbortError`, dan error jaringan sementara.
 
 ## Urutan sumber {#source-ordering}
 
@@ -130,12 +111,11 @@ flowchart LR
   S3[env: APP_*] --> Merge
   S4[argv: --app-*] --> Merge
   Merge --> Validate{schema?}
-  Validate -- valid --> Frozen[(frozen config)]
+  Validate -- valid --> Ready[(loaded config)]
   Validate -- invalid --> Throw[/throw TitanError BAD_REQUEST/]
 ```
 
-Sumber digabungkan sesuai urutan yang tercantum (deep merge — yang lebih akhir menang per
-leaf key):
+Sumber digabungkan sesuai urutan yang tercantum (deep merge — sumber yang lebih akhir menang untuk setiap leaf key):
 
 ```typescript
 sources: [
@@ -145,12 +125,11 @@ sources: [
 // Result: { db: { url: 'prod-db', pool: { max: 10 } } }
 ```
 
-Anda juga dapat menetapkan `priority` secara eksplisit pada basis `IConfigSource`
-ketika urutan alami terasa kurang praktis.
+Anda juga dapat menetapkan `priority` secara eksplisit pada `IConfigSource` dasar ketika urutan alami terasa kurang sesuai.
 
 ## Tata letak sumber konvensional {#conventional-source-layout}
 
-Pola umum:
+Pola yang umum digunakan:
 
 ```typescript
 ConfigModule.forRoot({
@@ -163,29 +142,18 @@ ConfigModule.forRoot({
 })
 ```
 
-- `default.yaml` — dimasukkan ke dalam git, berisi nilai default yang masuk akal.
-- `local.yaml` — diabaikan oleh git, berisi penimpaan (override) untuk developer.
-- Variabel lingkungan `APP_*` — rahasia (secrets) produksi, parameter infrastruktur dinamis.
+- `default.yaml` — di-commit ke git, berisi nilai default yang masuk akal.
+- `local.yaml` — diabaikan oleh git, berisi override khusus pengembang.
+- Variabel lingkungan `APP_*` — secret produksi, parameter infrastruktur dinamis.
 
-File khusus lingkungan (`production.yaml`, dll.) dapat dimuat
-dengan menambahkan sumber ekstra yang `path`-nya dihitung saat startup dari
-deteksi lingkungan aplikasi Anda.
+File khusus lingkungan (`production.yaml`, dan sebagainya) dapat dimuat dengan menambahkan sumber ekstra yang nilai `path`-nya dihitung saat startup berdasarkan deteksi lingkungan aplikasi Anda.
 
 ## Sumber kustom {#custom-sources}
 
-Sediakan loader Anda sendiri dengan memperluas (extend) `ConfigLoaderService` atau
-mengimplementasikan `IConfigSource` ditambah shim registrasi. Antarmuka sumber
-dan loader berada di
-`@omnitron-dev/titan/module/config/config-loader.service.ts`.
+Sediakan loader Anda sendiri dengan memperluas `ConfigLoaderService` atau mengimplementasikan `IConfigSource` beserta shim registrasinya. Keduanya diekspor dari `@omnitron-dev/titan/module/config`.
 
 ## Anti-pola {#anti-patterns}
 
-- **Rahasia di dalam file yang di-commit ke git.** `config/default.yaml`
-  tidak boleh berisi rahasia produksi. Gunakan variabel lingkungan atau pengelola
-  rahasia (secret manager).
-- **Path konfigurasi dinamis dari input pengguna.** Merupakan kerentanan
-  injeksi konfigurasi (config-injection). Gunakan hanya path statis atau nilai dari sumber
-  tepercaya.
-- **Konfigurasi monolitik besar.** File `default.yaml` sepanjang 500 baris sulit
-  dipahami. Pisahkan menjadi file per domain dan muat satu
-  per satu.
+- **Secret di dalam file yang di-commit ke git.** `config/default.yaml` tidak boleh berisi secret produksi. Gunakan variabel lingkungan atau pengelola secret.
+- **Path konfigurasi dinamis dari input pengguna.** Ini merupakan kerentanan config-injection. Gunakan hanya path statis atau nilai dari sumber tepercaya.
+- **Konfigurasi monolitik yang besar.** `default.yaml` sepanjang 500 baris sulit dipahami. Pisahkan menjadi file per domain dan muat secara terpisah.

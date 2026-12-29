@@ -3,47 +3,36 @@ sidebar_position: 1
 id: "id/titan/resilience/overview"
 slug: "/id/docs/titan/resilience/overview"
 title: "Ketahanan"
-description: "Melindungi sistem dari kegagalan parsial — retry, circuit breaker, timeout, dan backoff."
+description: "Melindungi dari kegagalan parsial — retry, circuit breaker, timeout, backoff."
 locale: "id"
 canonicalId: "titan/resilience/overview"
-canonicalSha256: "69f3c095ba27c78f"
+canonicalSha256: "eefc46a29748e286"
 ---
 
 # Ketahanan {#resilience}
 
-Titan menyediakan sekumpulan kecil primitif ketahanan (resilience) di
-`@omnitron-dev/titan/utils`. Primitif ini berupa **fungsi dan kelas**, bukan
-dekorator — dirancang untuk dikombinasikan di dalam metode layanan Anda pada
-batas pemanggilan.
+Titan menyertakan serangkaian kecil primitif ketahanan di `@omnitron-dev/titan/utils`. Primitif ini berupa **fungsi dan kelas**, bukan dekorator — dirancang untuk dikomposisikan di dalam metode layanan Anda pada batas pemanggilan.
 
-| Primitif        | Kegunaan                                              | Halaman                           |
+| Primitif | Fungsinya | Halaman |
 | --------------- | ----------------------------------------------------- | --------------------------------- |
-| `computeBackoff` | Menghitung jeda antar percobaan                      | dibahas di [Retry](./retry.md)    |
-| `retry()`       | Mencoba ulang operasi yang gagal                      | [Retry](./retry.md)               |
-| Kelas `CircuitBreaker` | Menghentikan pemanggilan backend setelah beberapa kegagalan | [Pemutus Sirkuit](./circuit-breaker.md) |
-| `withTimeout()` | Membatalkan pemanggilan yang memakan waktu terlalu lama | [Timeout](./timeout.md)           |
-| `FailureTracker` | Penghitungan error berbasis sliding-window           | sumber: `utils/failure-tracker.ts` |
-| `ResilientHandle` | Handle cache yang dapat memulihkan diri sendiri untuk sumber daya eksternal yang tidak stabil (membuat ulang otomatis saat terjadi error fatal) | sumber: `utils/resilience.ts` |
+| `computeBackoff` | Menghitung jeda antar percobaan | dibagikan di [Retry](./retry.md) |
+| `retry()` | Mencoba kembali operasi yang gagal | [Retry](./retry.md) |
+| `CircuitBreaker` class | Berhenti memanggil backend setelah terjadi kegagalan | [Circuit Breaker](./circuit-breaker.md) |
+| `withTimeout()` | Membatalkan panggilan yang berlangsung terlalu lama (`raceWithDeadline` untuk balapan tenggat waktu) | [Timeout](./timeout.md) |
+| `FailureTracker` | Mesin status rentetan kegagalan berturut-turut untuk menekan spam log (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | sumber: `utils/failure-tracker.ts` |
+| `PeriodicProbe` | Probe kesehatan / status latar belakang terjadwal dengan siklus hidup terbatas | sumber: `utils/periodic-probe.ts` |
+| `ResilientHandle` | Handle tembolok pemulihan mandiri ke sumber daya eksternal yang tidak stabil (otomatis membuat ulang saat terjadi error fatal) | sumber: `utils/resilience.ts` |
 
-Tersedia juga dekorator `@Retry` di
-`@omnitron-dev/titan/decorators` untuk percobaan ulang dengan jeda tetap yang sederhana pada sebuah
-metode — namun dekorator ini sengaja dibuat minimal (tanpa exponential backoff, tanpa
-pengklasifikasi error). Untuk ketahanan yang lebih canggih, gunakan primitif dari
-`utils/`.
+`@omnitron-dev/titan/decorators` juga mengekspor dua dekorator metode: `@Retry` untuk retry jeda tetap yang sederhana, dan `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` untuk exponential backoff dengan pengklasifikasi error. Untuk rantai retry + circuit-breaker + timeout yang dapat dikomposisikan, gunakan primitif dari `@omnitron-dev/titan/utils`.
 
-## Kapan menggunakan masing-masing {#when-you-need-each}
+## Kapan Anda membutuhkan masing-masing {#when-you-need-each}
 
-- **Retry** — untuk kegagalan sementara (transient failure): error jaringan, 503,
-  timeout. Gunakan `isOperationalError(e)` untuk mengklasifikasikan error.
-- **Circuit breaker** — ketika mencoba ulang dependensi yang gagal justru membuat
-  masalah semakin buruk. Buka sirkuit; biarkan dependensi pulih.
-- **Timeout** — untuk setiap pemanggilan eksternal. Pemanggilan tanpa timeout dapat
-  menggantung selamanya dan menyita slot permintaan.
-- **FailureTracker** — ketika Anda membutuhkan hitungan error berbasis sliding-window
-  untuk logika kustom (misalnya pembatasan dinamis berdasarkan tingkat error
-  terbaru).
+- **Retry** — untuk kegagalan sementara: error jaringan, 503, timeout. Gunakan `isOperationalError(e)` untuk mengklasifikasikan.
+- **Circuit breaker** — ketika melakukan retry pada dependensi yang gagal memperburuk masalah. Buka sirkuit; biarkan mendingin.
+- **Timeout** — untuk setiap panggilan eksternal. Panggilan tanpa timeout dapat macet selamanya, menghabiskan slot permintaan bersamanya.
+- **FailureTracker** — ketika operasi latar belakang berulang dapat gagal berkali-kali dan Anda menginginkan transisi rentetan yang terstruktur (`first`, `continuing`, `persistent`, `suppress`, `recovery`) untuk mencegah spam log.
 
-Primitif-primitif ini dapat dikombinasikan. Pola "pemanggilan keluar" yang umum digunakan:
+Semua ini dapat dikomposisikan. Pola "panggilan keluar" yang umum:
 
 ```mermaid
 flowchart LR
@@ -59,16 +48,11 @@ flowchart LR
   R -- exhausted --> Fail3[last error]
 ```
 
-- Timeout di lapisan terluar — bahkan percobaan ulang tidak boleh memperpanjang batas waktu akhir.
-- Circuit breaker berikutnya — jika terbuka, langsung gagalkan (tanpa retry).
-- Retry — coba ulang saat terjadi kegagalan sementara.
+- Timeout paling luar — bahkan retry tidak boleh memperpanjang tenggat waktu.
+- Circuit breaker berikutnya — jika terbuka, gagal cepat (tanpa retry).
+- Retry — coba lagi pada kegagalan sementara.
 
-Kombinasikan primitif secara langsung (seperti pada contoh di bawah). Perlu dicatat
-bahwa `ResilientHandle` **bukan** gabungan retry+breaker+timeout —
-melainkan cache yang dapat memulihkan diri sendiri untuk satu sumber daya eksternal (klien Redis,
-sidecar esbuild, saluran gRPC) yang membuat ulang
-instansnya melalui `factory` ketika suatu pemanggilan melempar error fatal. Lihat
-`utils/resilience.ts` untuk API lengkapnya.
+Komposisikan primitif secara langsung (seperti pada contoh di bawah). Perhatikan bahwa `ResilientHandle` **bukanlah** bundel retry+breaker+timeout — melainkan tembolok pemulihan mandiri untuk satu sumber daya eksternal (klien Redis, sidecar esbuild, saluran gRPC) yang membuat ulang instance melalui `factory` ketika panggilan melempar error fatal. Lihat `utils/resilience.ts` untuk API-nya.
 
 ## Contoh minimal {#the-minimal-example}
 
@@ -96,10 +80,8 @@ class PaymentsService {
 }
 ```
 
-## Bacaan lanjutan {#read-on}
+## Bacaan selanjutnya {#read-on}
 
-- [Retry](./retry.md) — strategi backoff, fungsi `retry()`,
-  dekorator `@Retry`.
-- [Pemutus Sirkuit](./circuit-breaker.md) — semantik kelas
-  `CircuitBreaker`.
-- [Timeout](./timeout.md) — `withTimeout()`, sinyal pembatalan (abort signal).
+- [Retry](./retry.md) — strategi backoff, fungsi `retry()`, dekorator `@Retry`.
+- [Circuit Breaker](./circuit-breaker.md) — semantik kelas `CircuitBreaker`.
+- [Timeout](./timeout.md) — `withTimeout()`, sinyal abort.

@@ -18,12 +18,14 @@ the deeper page.
 the Netron transports, and lifecycle hooks.
 → [Application](../titan/application)
 
-**`@Auth(opts)`** — Method decorator from `titan-auth` that
-gates an RPC call by role. `@Auth({roles: ['admin']})`.
-→ [Auth decorators](../titan/modules/auth.mdx#decorators)
+**`@Auth(opts)`** — Method decorator from `@omnitron-dev/titan/decorators`
+that gates a Netron RPC call by role/permission/policy.
+`@Auth({ roles: ['admin'] })`. (`@omnitron-dev/titan-auth` provides separate
+`@RequireAuth` / `@RequireRole` decorators.)
+→ [Netron authentication](../titan/netron/authentication.md)
 
 **`AuthenticationClient`** — Browser-side auth state manager
-(from `@omnitron-dev/netron-browser/auth`): stores tokens,
+(from `@omnitron-dev/netron-browser`): stores tokens,
 auto-refreshes, syncs across tabs.
 → [netron-browser auth](../frontend/netron/auth.md)
 
@@ -138,8 +140,9 @@ durable delivery.
 **Fan-out architecture** — Production shape: one identity app
 + N specialist apps sharing JWT + Redis session registry.
 
-**`@Field`** — Prism's schema-aware form field. Reads zod
-schema from `<SchemaProvider>` for type / required / constraints.
+**`<Field>`** — Prism's RHF-bound form field namespace (`Field.Text`,
+`Field.Select`, …), paired with `zodResolver` and optional `<SchemaProvider>`
+localized validation builders.
 
 **Fleet** — Inventory of remote daemons addressed by alias.
 Separate from **cluster** (which adds leader election).
@@ -205,21 +208,26 @@ RLS, soft-delete, timestamps, audit.
 **L1 / L2 cache** — Two-tier cache: L1 in-process (LRU/LFU),
 L2 in Redis (durable).
 
-**Leader election** — Simplified Raft variant for cluster mode.
-5–15 s election timeout, 2 s heartbeat.
+**Leader election** — PostgreSQL lease-based coordination for cluster mode
+(`discovery: 'postgres'`, `leaseTtlMs` default 15 s, `heartbeatInterval`
+default 2 s).
 
-**Lifecycle** — `onInit` → `onStart` → `onStop` → `onDestroy`,
-fired in dependency order.
+**Lifecycle** — `onInit` → `onStart` → `onStop` → `onDestroy` (`onInit`/`onDestroy` on providers; `onStart`/`onStop` on `@Module` classes and `Application` hooks).
 
 **Logger** — pino-based structured logger; built-in module.
 
 **Lua maintenance flag** — Gateway-level toggle in Redis; flip
 to return 503 with maintenance page without restart.
 
+**Lumen** — Document compiler and publishing system (`@omnitron-dev/lumen`,
+`lumen-ast`, `lumen-ui`, `lumen-migrate`, `titan-lumen`).
+→ [Lumen overview](../lumen/overview.md)
+
 ## M {#m}
 
 **MCP** — Model Context Protocol. Standard for AI agents to
-discover and call tools. Omnitron's MCP server exposes ~40 tools.
+discover and call tools. Omnitron's MCP server exposes 60 typed tools
+(49 daemon tools + 11 KB tools).
 → [MCP](../omnitron/mcp.md)
 
 **MessagePack** — Binary serialisation format. Netron's default
@@ -254,7 +262,8 @@ services, timestamp.
 ## O {#o}
 
 **`OmnitronDaemon`** — The daemon's primary RPC service.
-26 methods: start/stop/restart/scale/inspect/etc.
+32 methods: start/stop/restart/scale/inspect/watch/etc.
+→ [Services reference](../omnitron/services-reference.md)
 
 **Operator** — Human / agent driving the platform via CLI /
 console / MCP. Also: middle RBAC role
@@ -283,7 +292,7 @@ auth-bypass marker (titan-auth); worker IPC marker (titan-pm).
 Three decorators, different effects — distinguished by import.
 
 **Pillar** — Top-level layer of the stack: Titan, Netron,
-Prism, Omnitron.
+Prism, Lumen, Omnitron.
 
 **`<PrismProvider>`** — Root provider for Prism components;
 sets up MUI theme, snackbar, etc.

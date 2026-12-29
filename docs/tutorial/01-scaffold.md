@@ -46,6 +46,10 @@ Edit the generated `package.json`:
 }
 ```
 
+(`>=22.18.0` satisfies the minimum Node.js engines across Titan `>=22`,
+`netron-react` / `@omnitron-dev/testing` `>=22.12.0` and `@omnitron-dev/omnitron`
+`>=22.14.0`; see [Installation prerequisites](../getting-started/installation.md#prerequisites).)
+
 Create `pnpm-workspace.yaml`:
 
 ```yaml

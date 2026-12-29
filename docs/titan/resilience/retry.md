@@ -29,10 +29,28 @@ async fetchUpstream() {
 | `attempts` | `3`     | Total attempts (including the first try) |
 | `delay`    | `1000`  | ms between attempts                     |
 
-`@Retry` retries on **any** thrown error — there is no classifier
-in the decorator. If you need to retry only on specific errors
-(transient), wrap the work yourself with the `retry()` function
-described below.
+`@Retry` retries on **any** thrown error with a fixed delay. For decorator-based
+exponential backoff and error filtering, use `@Retryable` from the same
+`@omnitron-dev/titan/decorators` subpath:
+
+```typescript
+import { Retryable } from '@omnitron-dev/titan/decorators';
+import { isOperationalError } from '@omnitron-dev/titan/utils';
+
+@Retryable({
+  attempts: 4,
+  delay:    100,
+  maxDelay: 5_000,
+  backoff:  2,
+  retryOn:  (err) => isOperationalError(err),
+})
+async fetchUpstream() {
+  return await fetch(this.url);
+}
+```
+
+When you need per-call control, composition with a circuit breaker, or retry
+callbacks, wrap the work with the `retry()` function described below.
 
 ## The `retry()` function (flexible) {#the-retry-function-flexible}
 
@@ -63,7 +81,9 @@ knobs (note the exact field names):
 - `maxRetries` — maximum retry attempts (in addition to the first try). Default `3`.
 - `initialDelay` / `maxDelay` — bounds (ms). Defaults `100` / `30_000`.
 - `backoffMultiplier` — multiplier for exponential backoff. Default `2`.
-- `jitterFactor` — `0..1` random variance applied to the delay. Default `0.1`.
+- `jitterFactor` — `0..1` random variance applied to the delay. Default `0.1`
+  (so `BackoffStrategy.Exponential` already applies ±10% jitter unless you set
+  `jitterFactor: 0`).
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Default `.Exponential`.
 - `shouldRetry(error, attempt)` — classifier predicate; default retries everything.
@@ -74,6 +94,7 @@ knobs (note the exact field names):
 For custom retry loops where `retry()` doesn't fit:
 
 ```typescript
+import { delay } from '@omnitron-dev/common';
 import { computeBackoff } from '@omnitron-dev/titan/utils';
 
 let attempt = 0;
@@ -81,25 +102,25 @@ while (true) {
   try {
     return await fetch(url);
   } catch (e) {
-    if (++attempt >= 3) throw e;
     const delayMs = computeBackoff({
-      attempt,            // 0-indexed
+      attempt,            // 0-indexed (0 on first retry, 1 on second, …)
       baseMs: 100,
       maxMs:  5_000,
       factor: 2,          // exponential growth factor (not `multiplier`)
-      jitter: 0.25,       // 0..1 fraction, additive by default
+      jitter: 0.25,       // 0..1 fraction (optional `jitterMode`: 'additive' | 'centered')
     });
-    await sleep(delayMs);
+    if (++attempt >= 3) throw e;
+    await delay(delayMs);
   }
 }
 ```
 
-`IBackoffOptions` covers exponential backoff with jitter — the same
-math `retry()` uses internally.
+`IBackoffOptions` also accepts `jitterMode` (`'additive' | 'centered'`),
+`minMs`, and `random` (for deterministic testing).
 
 ## Retry strategies registry {#retry-strategies-registry}
 
-`utils/retry.ts` exposes a richer family of named strategies:
+`utils/retry.ts` exposes a family of named strategy factories:
 
 ```typescript
 import {
@@ -109,11 +130,14 @@ import {
   addJitter,
   getFibonacciDelay,
 } from '@omnitron-dev/titan/utils';
+
+const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
-`RetryStrategies` is a registry of named delay functions
-(exponential, linear, fixed, fibonacci, custom). Use when you want to
-plug a strategy by name from configuration.
+`RetryStrategies` provides named factory methods (`aggressive`, `conservative`,
+`immediate`, `linear`, `fibonacci`, `none`, `exponential`) that return
+`RetryStrategyConfig` objects — pass the returned config to
+`createRetryDelayFn()` or `calculateStrategyDelay()`.
 
 ## When NOT to retry {#when-not-to-retry}
 

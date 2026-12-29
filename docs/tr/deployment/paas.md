@@ -2,22 +2,22 @@
 sidebar_position: 4
 id: "tr/deployment/paas"
 slug: "/tr/docs/deployment/paas"
-title: "PaaS Dağıtımı (Fly.io / Railway / Render)"
-description: "Üretime hızlı geçiş için hazır kalıplı PaaS dağıtımları."
+title: "PaaS ile Dağıtım (Fly.io / Railway / Render)"
+description: "Hızlı canlıya alma için hazır kalıplı PaaS dağıtımları."
 locale: "tr"
 canonicalId: "deployment/paas"
-canonicalSha256: "4b05caee3b53e204"
+canonicalSha256: "2fcde1f43b020586"
 ---
 
-# PaaS {#paas}
+# PaaS ile Dağıtım {#paas}
 
-Operasyonel kontrol yerine yayınlama hızını tercih ettiğiniz durumlar için.
-Aşağıda üç popüler seçenek ele alınmaktadır. Hepsi aynı temel yapıya sahiptir:
+Operasyonel kontrol yerine hızlı dağıtımı tercih ettiğiniz durumlar içindir.
+Aşağıda üç popüler seçenek ele alınmaktadır. Hepsi aynı temel akışı izler:
 
-1. Dockerfile dosyanızı gönderin (push).
-2. Ortam değişkenlerini / gizli bilgileri (secrets) yapılandırın.
-3. Aynı sağlayıcıdan yönetilen Postgres + Redis kaynaklarını oluşturun.
-4. İşlem tamam.
+1. Dockerfile dosyanızı gönderin.
+2. Ortam değişkenlerini / gizli verileri yapılandırın.
+3. Aynı sağlayıcı üzerinden yönetilen Postgres + Redis kaynaklarını oluşturun.
+4. Hazır.
 
 ## Fly.io {#flyio}
 
@@ -76,18 +76,20 @@ fly deploy
 ```
 
 Fly, bağlı kaynaklardan `DATABASE_URL` ve `REDIS_URL` ortam değişkenlerini
-otomatik olarak enjekte eder. Kalıcı birim (persistent volume), dağıtımlar
-arasında `~/.omnitron/` dizinini korur.
+otomatik olarak enjekte eder. Kalıcı birim, dağıtımlar arasında
+`~/.omnitron/` dizinini korur.
 
-Çoklu bölge (multi-region) için:
+Çoklu bölge için:
 
 ```bash
 fly scale count 3 --region fra,ams,lhr     # 3 machines, one per region
 ```
 
 Her bölgedeki makine yerel Postgres/Redis örneğini görür (Fly bunları
-çoğaltır). Omnitron küme (cluster) modu için `cluster.peers` değerini
-Fly dahili DNS adlarına ayarlayın.
+çoğaltır). Omnitron küme modu için PostgreSQL-yetkili koordinasyonu
+yapılandırın (`cluster.discovery: 'postgres'`, `clusterId`, `recipientId` ve
+yazılabilir birincil düğüme işaret eden `OMNITRON_CLUSTER_DATABASE_URL` — eski
+`cluster.peers` oylaması desteklenmez; bkz. [Küme](../omnitron/cluster.md)).
 
 ## Railway {#railway}
 
@@ -107,31 +109,31 @@ Fly dahili DNS adlarına ayarlayın.
 }
 ```
 
-Railway yayınlanan portu yoklar, bu nedenle `healthcheckPath` uygulamanın
-HTTP aktarımındaki (transport) bir rotaya istek atmalıdır; bu rota `/healthz`
-değil, **`/health`** (JSON `{"status":"online"}`) rotasıdır. `/healthz` rotası
-yalnızca daemon'ın ayrı metrik portunda (`9803`) bulunur.
+Railway yayınlanan portu yoklar; bu nedenle `healthcheckPath` değeri
+uygulamanın HTTP aktarımındaki bir rotaya isabet etmelidir — bu rota
+`/healthz` değil, **`/health`** (JSON `{"status":"online"}`) rotasıdır.
+`/healthz` rotası yalnızca daemon'un ayrı metrik portunda (`9803`) bulunur.
 
 İş akışı:
 
 1. Depoyu GitHub'a gönderin.
-2. `railway up` komutunu çalıştırın veya kontrol paneli üzerinden bağlayın.
+2. `railway up` komutunu çalıştırın veya pano üzerinden bağlayın.
 3. Railway şablonlarından Postgres + Redis ekleyin (her biri tek tıkla).
-4. Kontrol paneli üzerinden `JWT_SECRET` değerini ayarlayın.
-5. Railway, Dockerfile'ı otomatik olarak algılar ve dağıtımı gerçekleştirir.
+4. Pano üzerinden `JWT_SECRET` değerini ayarlayın.
+5. Railway, Dockerfile dosyasını otomatik olarak algılar ve dağıtır.
 
-Ortam değişkenleri (otomatik enjekte edilen):
+Ortam değişkenleri (otomatik enjekte edilir):
 
-- `DATABASE_URL` — bağlı Postgres'ten
-- `REDIS_URL` — bağlı Redis'ten
-- `PORT` — Railway tarafından atanır. Omnitron `PORT` değişkenini okumaz;
-  her işlem kendi `transports.http.port` alanında açık bir port belirtir
-  (ör. `3001`). Yayınlanan portu bu değere sabitleyin veya kendi belirlediğiniz
-  bir ortam değişkeninden portu işlem yapılandırmasına şablon olarak aktarın.
+- `DATABASE_URL` — bağlı Postgres kaynağından
+- `REDIS_URL` — bağlı Redis kaynağından
+- `PORT` — Railway tarafından atanır. Omnitron `PORT` değişkenini okumaz; her
+  süreç kendi `transports.http.port` ayarında açık bir port bildirir
+  (ör. `3001`). Yayınlanan portu buna sabitleyin veya portu kendi
+  belirlediğiniz bir ortam değişkeninden süreç yapılandırmasına şablonlayın.
 
-Kalıcı birimler (Omnitron durumu) için kontrol panelinde bir Volume ekleyin,
-bunu `/var/lib/omnitron` yoluna bağlayın ve daemon'ın durumunu doğrudan bu
-birime yazması için `OMNITRON_HOME` değişkenini aynı yola ayarlayın.
+Kalıcı birimler (Omnitron durumu) için panodan bir Volume ekleyin,
+`/var/lib/omnitron` yoluna bağlayın ve daemon'un durumunu doğrudan bu birime
+yazması için `OMNITRON_HOME` değişkenini aynı yola ayarlayın.
 
 ## Render {#render}
 
@@ -173,10 +175,10 @@ databases:
 # Or just connect the repo via the dashboard — render.yaml is auto-detected.
 ```
 
-Kalanını Render halleder. `generateValue: true` ilk dağıtımda bir JWT
+Gerisini Render halleder. `generateValue: true`, ilk dağıtımda bir JWT
 gizli anahtarı üretir.
 
-## PaaS genelinde ortak kalıplar {#common-patterns-across-paas}
+## PaaS genelinde ortak örüntüler {#common-patterns-across-paas}
 
 ### Başlatma komutu {#boot-command}
 
@@ -186,37 +188,37 @@ Her zaman:
 pnpm omnitron up --foreground
 ```
 
-`--foreground` Node'u ön planda bağlı tutar, böylece PaaS denetleyicisi
-çalışan bir işlem görür; sinyal yönetimini daemon devralır.
+`--foreground`, PaaS denetleyicisinin çalışan bir süreç görmesi için
+Node'u bağlı tutar; sinyal yönetimini daemon devralır.
 
 ### Sağlık kontrolü yolu {#health-check-path}
 
-**Yayınlanan uygulama portuna** yönelik bir kontrol için `/health` yolunu
-kullanın — Titan HTTP aktarımı burada `200` `{"status":"online"}` döndürür.
-Prometheus tarzı `/healthz` (düz `200 ok`) yalnızca **daemon'ın metrik
-portunda** (`9803`) bulunur; PaaS sağlayıcınız izin veriyorsa bunu port
-duyarlı bir kontrolle (Fly `[checks]`) hedefleyin. Varsayılan olarak ne
-`/readyz` ne de bir HTTP hazırlık (readiness) rotası mevcuttur —
-`customRoutes` aracılığıyla bir tane eklemek için
-[k8s notuna](./kubernetes.md#per-app-deployment) bakın.
+**Yayınlanan uygulama portuna** karşı yapılacak kontroller için `/health`
+yolunu kullanın — Titan HTTP aktarımı burada `200` `{"status":"online"}`
+yanıtını döndürür. Prometheus tarzı `/healthz` (düz `200 ok`) yalnızca
+**daemon'un metrik portunda** (`9803`) yaşar; PaaS sağlayıcınız izin
+veriyorsa port duyarlı bir kontrolle (Fly `[checks]`) burayı hedefleyin.
+Kutudan çıktığı haliyle ne `/readyz` ne de bir HTTP hazırlık rotası mevcuttur
+— `customRoutes` üzerinden eklemek için [k8s notuna](./kubernetes.md#per-app-deployment)
+bakın.
 
 ### Kalıcı birim {#persistent-volume}
 
-Örneğin `/var/lib/omnitron` yoluna bir birim bağlayın ve `OMNITRON_HOME`
-değişkenini aynı yola ayarlayın; böylece daemon'ın durumu (PID, SQLite
-durumu, gizli bilgi deposu) oturum `HOME` dizinini yeniden kullanmaya gerek
-kalmadan korunur. Bu olmadan her dağıtım sıfırdan bir daemon başlatır —
-durumsuz (stateless) iş yükleri için uygundur ancak yeniden başlatmada çalışma
-süresi geçmişini ve gizli bilgileri kaybeder.
+Örneğin `/var/lib/omnitron` yoluna bir birim bağlayın ve daemon'un
+durumunun (PID, SQLite durumu, gizli veri deposu) oturum açma `HOME`
+dizinini başka amaçla kullanmadan kalıcı olması için `OMNITRON_HOME`
+değişkenini aynı yola ayarlayın. Bu olmadan her dağıtım sıfırdan bir
+daemon başlatır — durumsuz iş yükleri için uygundur ancak yeniden
+başlatmada çalışma süresi geçmişini ve gizli verileri kaybeder.
 
-### Gizli bilgiler {#secrets}
+### Gizli veriler {#secrets}
 
-Her zaman PaaS gizli bilgi yöneticisi üzerinden yönetin. Asla
-`omnitron.config.ts` veya `config/default.json` içine yazmayın.
+Her zaman PaaS gizli veri yöneticisi üzerinden yönetin. Asla
+`omnitron.config.ts` veya `config/default.json` içine koymayın.
 
-### Veritabanı geçişleri (migrations) {#database-migrations}
+### Veritabanı migrasyonları {#database-migrations}
 
-Çoğu PaaS bir "pre-deploy" (dağıtım öncesi) veya "release" (sürüm) komutunu destekler:
+Çoğu PaaS bir "pre-deploy" veya "release" komutunu destekler:
 
 ```toml
 # Fly.io fly.toml
@@ -227,40 +229,38 @@ Her zaman PaaS gizli bilgi yöneticisi üzerinden yönetin. Asla
 # Render — pre-deploy script in render.yaml
 ```
 
-Daemon olmadan konteynerize sürüm komutları için tek başına çalışan
-`omnitron migrate up --config <file>` komutunu kullanın. Yeni imaj trafik
-almadan önce dağıtım başına bir kez çalışır.
+Daemon olmadan konteynerize edilmiş sürüm komutları için tek başına
+`omnitron migrate up --config <file>` kullanın. Yeni imaj trafik almadan
+önce her dağıtımda bir kez çalışır.
 
-### Ölçeklendirme {#scaling}
+### Ölçekleme {#scaling}
 
-| PaaS | Nasıl |
-| ---- | --- |
+| PaaS | Yöntem |
+| ---- | ------ |
 | Fly | `fly scale count N --region X` |
-| Railway | Kontrol paneli kaydırıcısı (replikalar) |
-| Render | Plana dayalı; ücretli planlarda otomatik ölçeklendirme |
+| Railway | Pano kaydırıcısı (kopya sayısı) |
+| Render | Plana bağlı; ücretli planlarda otomatik ölçekleme |
 
-PaaS ölçeklendirmesi **yataydır** (daha fazla pod). Omnitron düzeyindeki
-ölçeklendirme (bir pod içindeki worker havuzları) `defineSystem` içinde
-**işlem başına** yapılandırılır — bir işlem üzerinde `instances` değerini
-ayarlayın ve ona bir `scaling` bloğu
-(`{ strategy, maxInstances, targetCPU, ... }`) verin. Uygulama düzeyinde
-bir `scaling` bloğu yoktur.
+PaaS ölçeklemesi **yataydır** (daha fazla pod). Omnitron düzeyinde
+ölçekleme (bir pod içindeki worker havuzları) `defineSystem` içinde
+**süreç bazında** yapılandırılır — bir süreçte `instances` değerini
+ayarlayın ve ona bir `scaling` bloğu verin (`{ strategy, maxInstances, targetCPU, ... }`).
+Uygulama düzeyinde bir `scaling` bloğu yoktur.
 
-### Günlükler (Logs) {#logs}
+### Günlükler {#logs}
 
 Her PaaS, konteyner stdout çıktısını toplar. Üretim ortamı için:
 
-- **Fly** — Canlı takip için `fly logs`; Datadog/Logtail'e aktarın.
-- **Railway** — Kontrol paneli canlı takibi; harici günlük toplayıcıya
-  webhook ile aktarın.
-- **Render** — Kontrol paneli canlı takibi; S3/SIEM'e günlük akışı sağlayın.
+- **Fly** — canlı akış için `fly logs`; Datadog/Logtail'e gönderin.
+- **Railway** — panodan canlı akış; harici günlük toplayıcıya webhook.
+- **Render** — panodan canlı akış; S3/SIEM'e günlük akışları.
 
-Üretim ortamında `logging.level` ayarını `'info'` yapın; `'debug'` düzeyini
-yalnızca belirli bir süreyle sınırlı incelemeler için kullanın.
+Üretimde `logging.level` ayarını `'info'` yapın; `'debug'` seviyesini
+yalnızca süresi sınırlı incelemeler için kullanın.
 
-## Tek bir PaaS servisinde çoklu uygulama {#multi-app-on-one-paas-service}
+## Tek PaaS servisinde çoklu uygulama {#multi-app-on-one-paas-service}
 
-Tek bir Omnitron daemon'ı, bir konteyner içinde birden fazla Titan
+Tek bir Omnitron daemon'u tek bir konteynerde birden fazla Titan
 uygulamasını denetleyebilir. `omnitron.config.ts` içinde yapılandırın:
 
 ```typescript
@@ -274,41 +274,42 @@ export default defineEcosystem({
 });
 ```
 
-Ardından her biri için PaaS çoklu port yapılandırması (Fly) veya birden çok
-servis (Railway) aracılığıyla portları dışa açın.
+Ardından her biri için PaaS çoklu port yapılandırması (Fly) veya
+birden fazla servis (Railway) aracılığıyla portları dışa açın.
 
-Tek konteynerli dağıtım daha ucuzdur ancak izolasyonu ortadan kaldırır —
+Tek konteynerli dağıtım daha ucuzdur ancak izolasyon kaybına yol açar —
 tüm uygulamalar konteynerin kaynaklarını paylaşır.
 
 ## PaaS sınırlamaları {#paas-limitations}
 
-- **Dosya sistemi geçiciliği** — açıkça tanımlanmış birimler olmadan
-  `~/.omnitron/` her dağıtımda sıfırlanır. Üretim ortamı için birimler zorunludur.
-- **PostgreSQL barındırma** — her PaaS üzerindeki yönetilen Postgres saniyede
-  yüzlerce istek için yeterlidir. TB ölçeğindeki veriler için AWS RDS /
-  GCP Cloud SQL'e geçin.
-- **Hesaplama sınırları** — PaaS faturalandırma katmanları CPU / RAM'i sınırlar.
-  Ağır iş yükleri bu sınırları aşar.
-- **Küme (cluster) modu** — Omnitron'un küme + filo (fleet) kalıpları,
-  bilinen adreslere sahip uzun ömürlü daemon'lar varsayar. PaaS genellikle
-  konteynerleri farklı ana bilgisayarlara yeniden zamanlar. Bunun yerine
-  yönetilen Postgres / Redis ile bölge başına tek düğümlü daemon kullanın.
+- **Dosya sistemi geçiciliği** — açık birimler olmadan `~/.omnitron/`
+  her dağıtımda sıfırlanır. Üretim için birimler zorunludur.
+- **PostgreSQL barındırma** — her PaaS üzerindeki yönetilen Postgres
+  saniyede yüzlerce istek için yeterlidir. TB ölçeğindeki veriler için
+  AWS RDS / GCP Cloud SQL'e geçin.
+- **İşlem gücü sınırları** — PaaS faturalandırma katmanları CPU / RAM
+  sınırı koyar. Ağır iş yükleri bunları aşar.
+- **Küme modu** — Omnitron'un küme + filo örüntüleri bilinen adreslere
+  sahip uzun ömürlü daemon'lar varsayar. PaaS, konteynerleri sıklıkla
+  farklı ana bilgisayarlara yeniden zamanlar. Bunun yerine yönetilen
+  Postgres / Redis ile bölge başına tek düğümlü daemon kullanın.
 
 Daha fazla kontrol için [Kubernetes](./kubernetes.md) veya
 [Bir VM üzerinde Docker Compose](./docker.md) belgelerine bakın.
 
-## Yaklaşık maliyet tahmini {#cost-rough-order}
+## Kabaca maliyet tahmini {#cost-rough-order}
 
-Küçük bir üretim kurulumu için aylık yaklaşık maliyet:
+Küçük bir üretim kurulumu için yaklaşık aylık maliyet:
 
-| PaaS | Hesaplama + DB + Redis | Toplam |
-| ---- | ---------------------- | ----- |
+| PaaS | İşlem Gücü + DB + Redis | Toplam |
+| ---- | ------------------------ | ------ |
 | Fly | paylaşımlı CPU, 2 GB + küçük DB + küçük Redis | $30–60 |
 | Railway | başlangıç katmanı + DB + Redis | $20–50 |
 | Render | standart plan + DB + Redis | $50–100 |
 
-Rakamlar trafiğe bağlı olarak büyük ölçüde değişir. PaaS aylık $0–$300
-aralığında öne çıkar; bunun ötesinde Kubernetes maliyet açısından avantajı yakalar.
+Rakamlar trafiğe göre büyük ölçüde değişir. PaaS, aylık $0–$300
+aralığında öne çıkar; bunun ötesinde Kubernetes maliyet açısından
+arayı kapatır.
 
 ## Ayrıca bakınız {#see-also}
 

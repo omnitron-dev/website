@@ -3,26 +3,27 @@ sidebar_position: 13
 id: "it/omnitron/recipes"
 slug: "/it/docs/omnitron/recipes"
 title: "Ricette"
-description: "Soluzioni passo-passo per i pattern multi-processo più comuni."
+description: "Soluzioni passo-passo per pattern multi-processo comuni."
 locale: "it"
 canonicalId: "omnitron/recipes"
-canonicalSha256: "39e272ea559e8a45"
+canonicalSha256: "859339e7ecc5329c"
 ---
 
 # Ricette {#recipes}
 
-Pattern pronti da copiare e adattare per le configurazioni operative che
-ricorrono più spesso in produzione. Ogni ricetta mostra la topologia, la struttura
-di `defineSystem` che la materializza e le insidie da tenere presenti.
+Pattern pronti da copiare e adattare per le configurazioni operative
+più ricorrenti in produzione. Ogni ricetta mostra la topologia,
+la struttura di `defineSystem` che la materializza e gli aspetti
+critici da tenere a mente.
 
-I nomi usati negli esempi sono generici: sostituiscili con quelli adatti al tuo
-dominio.
+I nomi usati negli esempi sono generici: sostituiscili con quelli
+adatti al tuo dominio.
 
-## 1. Fan-in basato su stream (ingest → aggregate → serve) {#1-stream-based-fan-in-ingest--aggregate--serve}
+## 1. Fan-in basato su stream (acquisizione → aggregazione → erogazione) {#1-stream-based-fan-in-ingest--aggregate--serve}
 
-**Quando usarlo:** dati in tempo reale provenienti da molte sorgenti esterne
-(WebSocket di exchange, sensori IoT, API di partner) che richiedono aggregazione
-prima di essere salvati ed esposti.
+**Quando usarlo:** dati in tempo reale provenienti da molte sorgenti
+esterne (WebSocket di exchange, sensori IoT, API di partner) che
+richiedono aggregazione prima dell'archiviazione ed erogazione.
 
 ### Topologia {#topology}
 
@@ -55,19 +56,20 @@ flowchart LR
   H -- read --> Cache
 ```
 
-Quattro `IProcessEntry`, ciascuno con un compito ben distinto:
+Quattro `IProcessEntry`, ciascuna con un compito distinto:
 
-- **`collector`** — un singolo processo gestisce tutte le connessioni WS esterne
-  e pubblica i tick grezzi su uno stream Redis. Istanza singola
-  (non vuoi che N pod aprano ciascuno lo stesso WS verso l'exchange).
-- **`stream-aggregator`** — consuma lo stream, calcola il VWAP e le
-  aggregazioni per simbolo, e scrive su Postgres + cache. Una singola
-  istanza con un consumer group ti permette di scalare orizzontalmente
-  in seguito aggiungendo altri nodi.
+- **`collector`** — un unico processo mantiene tutte le connessioni
+  WS esterne e pubblica i tick grezzi su uno stream Redis. Istanza
+  singola (non vuoi N pod che aprono ciascuno la stessa connessione WS
+  verso l'exchange).
+- **`stream-aggregator`** — consuma lo stream, calcola i roll-up
+  VWAP / per simbolo e scrive su Postgres + cache. Un'istanza singola
+  con un consumer group ti permette in seguito di scalare
+  orizzontalmente aggiungendone altre.
 - **`ohlcv-aggregator`** — generazione di candele CPU-bound
   (5m / 1h / 1d). Pool di N worker con bilanciamento del carico P2C.
-- **`http`** — API pubblica in lettura + trigger `@Cron` che inviano
-  il lavoro al pool ohlcv tramite `topology.access`.
+- **`http`** — API pubblica in lettura + trigger `@Cron` che
+  instradano il lavoro al pool ohlcv tramite `topology.access`.
 
 ### `defineSystem` {#definesystem}
 
@@ -101,48 +103,52 @@ export default defineSystem({
       topology: { expose: true },                        // ← exposed for siblings
     },
   ],
-  shutdown: { priority: 20, timeout: 15_000, drainConnections: true },
+  shutdown: { timeout: 15_000, drainConnections: true },
 });
 ```
 
-Il drenaggio avviene nell'ordine inverso delle dipendenze: http smette per primo
-di accettare richieste, poi ohlcv completa le candele in corso, quindi gli aggregatori
-svuotano lo stream e infine il collector chiude le connessioni WS.
+Le app si arrestano nell'ordine inverso rispetto a `dependsOn`
+(`defineSystem().shutdown.priority` attualmente non viene utilizzato da
+`stopAll()`), mentre i processi all'interno di questa app svuotano le
+proprie connessioni attive e i pool prima di uscire.
 
 ### Perché gli stream Redis (e non pub/sub)? {#why-redis-streams-not-pubsub}
 
-- **Durabilità** — XADD persiste i dati; i subscriber possono disconnettersi e
-  riprendere dall'ultimo id confermato (ack).
-- **Consumer group** — più pod aggregatori possono suddividersi il lavoro
-  con garanzia di consegna at-least-once.
-- **Replay** — puoi fare debug rieseguendo un aggregatore a partire da un
-  id precedente nello stream.
+- **Persistenza** — XADD rende i dati persistenti; i subscriber possono
+  disconnettersi e riprendere dall'ultimo id confermato (ack).
+- **Consumer group** — più pod aggregatori possono suddividersi il
+  lavoro con garanzia di consegna at-least-once.
+- **Replay** — esegui il debug rilanciando un aggregatore a partire da
+  un id precedente dello stream.
 
-Pub/sub è fire-and-forget: va bene per l'invalidazione della cache, ma è sbagliato
-per dati grezzi che non puoi permetterti di perdere.
+Pub/sub è fire-and-forget — ottimo per l'invalidazione della cache,
+sbagliato per dati grezzi che non puoi permetterti di perdere.
 
-### Insidie {#gotchas}
+### Insidie e accorgimenti {#gotchas}
 
-- **Processo collector singolo.** Se scali il collector a `instances: 2`,
-  entrambi si connetteranno allo stesso exchange: finirai per superare i rate limit
-  oppure otterrai tick duplicati.
-- **Arretrato sullo stream.** Se l'aggregatore resta indietro, prima o poi XADD
-  fallisce oppure lo stream cresce senza limiti. Monitora la lunghezza dello stream
-  (`XLEN`) e imposta un limite di trim `MAXLEN ~` sul producer.
-- **Conflitti di ID nei consumer group al rolling restart.** Usa ID consumer
-  stabili così che il ribilanciamento avvenga in modo pulito. Omnitron inietta
-  `OMNITRON_APP_NAME` (oltre a `OMNITRON_PROJECT` / `OMNITRON_STACK`
-  in modalità stack) in ogni processo gestito: deriva l'ID del consumer
-  da quelle variabili anziché da un valore casuale generato a ogni avvio. (Non esiste
-  una variabile `OMNITRON_INSTANCE_ID` per singola istanza; le istanze di un pool non sono
-  indirizzabili singolarmente via env, un ulteriore motivo per
-  mantenere qui a istanza singola i consumer dello stream.)
+- **Singolo processo collector.** Se scali il collector a
+  `instances: 2`, entrambi apriranno la connessione verso lo stesso
+  exchange — finirai per superare i rate limit o ricevere tick
+  duplicati.
+- **Arretrato dello stream.** Se l'aggregatore rimane indietro, XADD
+  prima o poi fallisce oppure lo stream cresce senza limiti. Monitora
+  la lunghezza dello stream (`XLEN`) e imposta un limite di taglio
+  `MAXLEN ~` lato producer.
+- **Conflitti di ID nei consumer group durante i rolling restart.** Usa
+  ID consumer stabili in modo che il ribilanciamento sia pulito. Omnitron
+  inietta `OMNITRON_APP_NAME` (oltre a `OMNITRON_PROJECT` /
+  `OMNITRON_STACK` in modalità stack) in ogni processo gestito —
+  ricava l'id del consumer da questi valori anziché da un valore
+  casuale generato a ogni avvio. (Non esiste un `OMNITRON_INSTANCE_ID`
+  per singola istanza; le istanze di un pool non sono indirizzabili
+  singolarmente tramite variabili d'ambiente, ed è un altro motivo per
+  mantenere qui i consumer dello stream a istanza singola.)
 
 ## 2. Pool di worker CPU-bound con bilanciamento P2C {#2-cpu-bound-worker-pool-with-p2c-balancing}
 
-**Quando usarlo:** percorsi di richiesta che richiedono lavoro CPU oneroso
-(trasformazione di immagini, transcoding video, generazione di ZK proof,
-inferenza ML, aggregazione di candele).
+**Quando usarlo:** percorsi di richiesta che richiedono lavoro CPU
+oneroso (trasformazioni di immagini, transcodifica video, generazione di
+prove ZK, inferenza ML, aggregazione di candele).
 
 ### Topologia {#topology-1}
 
@@ -182,12 +188,12 @@ processes: [
 ]
 ```
 
-Il load balancer dell'orchestratore usa il criterio **power-of-two-choices**:
-sceglie 2 worker casuali e invia la richiesta a quello meno carico. Economico da
-calcolare, bilanciamento quasi ottimale: batte il round-robin in presenza di
-carichi sbilanciati.
+Il load balancer dell'orchestratore utilizza **power-of-two-choices**:
+sceglie 2 worker casuali e instrada verso quello meno carico.
+Economico da calcolare, bilanciamento quasi ottimale — supera il
+round-robin in presenza di carico sbilanciato.
 
-### Chiamare il pool {#calling-the-pool}
+### Invocare il pool {#calling-the-pool}
 
 ```typescript
 import { createToken } from '@omnitron-dev/titan/nexus';
@@ -204,28 +210,29 @@ class ImageService {
 }
 ```
 
-### Insidie {#gotchas-1}
+### Insidie e accorgimenti {#gotchas-1}
 
-- **I worker devono essere stateless tra una chiamata e l'altra.** Il dispatch del pool
-  sceglie un worker qualsiasi: se una richiesta salva stato nella memoria del worker
-  per la richiesta successiva, otterrai comportamenti inconsistenti.
-- **Avvio pesante per ogni worker.** N fork significano N copie di qualunque
-  modulo in-process: Sharp / Tensorflow / ecc. consumano RAM
-  in modo proporzionale. Dimensiona correttamente `instances`.
+- **I worker devono essere stateless tra una chiamata e l'altra.**
+  L'instradamento del pool sceglie un worker qualsiasi — se una
+  richiesta salva stato in memoria nel worker per la richiesta
+  successiva, otterrai risultati incoerenti.
+- **Avvio pesante per singolo worker.** N fork significano N copie di
+  ogni modulo in-process — Sharp / Tensorflow / ecc. consumano RAM in
+  modo proporzionale. Dimensiona correttamente `instances`.
 - **`topology.access` è obbligatorio.** Senza di esso, `queryInterface`
-  sul servizio worker non restituisce nulla: il processo http
-  ripiega silenziosamente sull'esecuzione in-process e ti chiedi perché
-  il pool resti inattivo.
+  sul servizio worker non restituisce nulla — il processo http ripiega
+  silenziosamente sull'esecuzione in-process e ti ritrovi a chiederti
+  perché il pool resti inattivo.
 
-## 3. Lavoro attivato da scheduler inviato a un pool {#3-scheduler-triggered-work-dispatched-to-a-pool}
+## 3. Lavoro attivato da scheduler e instradato a un pool {#3-scheduler-triggered-work-dispatched-to-a-pool}
 
-**Quando usarlo:** lavoro CPU periodico (generazione notturna di candele,
-rollup di report, preriscaldamento della cache).
+**Quando usarlo:** lavoro periodico sulla CPU (generazione notturna di
+candele, roll-up di report, pre-riscaldamento della cache).
 
 ### Topologia {#topology-2}
 
-Lo scheduler gira nel processo http (o in qualsiasi processo sempre attivo);
-invia il lavoro a un pool fratello tramite `topology`.
+Lo scheduler gira nel processo http (o in qualsiasi processo sempre
+attivo) e instrada il lavoro a un pool fratello tramite `topology`.
 
 ```typescript
 // In the http process (which holds the scheduler):
@@ -247,26 +254,26 @@ class MarketService {
 ```
 
 `@Cron` viene importato da `@omnitron-dev/titan-scheduler` (un
-pacchetto separato rispetto ai decorator principali di `@omnitron-dev/titan`).
-La forma a 6 campi mostrata qui include il campo iniziale dei secondi;
-funziona anche la forma standard a 5 campi.
+pacchetto separato dai decoratori core di `@omnitron-dev/titan`).
+La forma a 6 campi mostrata qui include un campo iniziale per i secondi;
+anche la forma standard a 5 campi funziona.
 
-Pattern: **i processi sempre attivi gestiscono la pianificazione; i pool eseguono
-il lavoro.** Mantiene reattivo l'event loop di http (si limita a fare
-dispatch) e isola il pool dal traffico delle richieste.
+Pattern: **i processi sempre attivi detengono la pianificazione; i pool
+eseguono il lavoro.** Mantiene reattivo l'event loop http (si limita a
+instradare) e isola il pool dal traffico delle richieste.
 
 ### Insidia — `instances > 1` sull'host dello scheduler {#gotcha--instances--1-on-the-scheduler-host}
 
-Se il processo http gira a sua volta come un pool (`instances: 4`), il
-`@Cron` scatta 4× per ogni tick. Puoi scegliere una di queste due strade:
+Se il processo http gira esso stesso come un pool (`instances: 4`),
+`@Cron` scatta 4× per ogni tick. Puoi scegliere tra:
 
 - Eseguire lo scheduler in un processo dedicato a istanza singola, oppure
-- Usare `titan-scheduler.persistence` con lock distribuito, così che solo
-  un'istanza venga eseguita per ogni tick.
+- Usare `titan-scheduler.persistence` con lock distribuito in modo che
+  solo un'istanza scatti a ogni tick.
 
-## 4. App WebSocket realtime affiancata a HTTP RPC {#4-websocket-realtime-app-alongside-http-rpc}
+## 4. App WebSocket realtime affiancata a RPC HTTP {#4-websocket-realtime-app-alongside-http-rpc}
 
-**Quando usarlo:** qualsiasi app che serve sia RPC request/response
+**Quando usarlo:** qualsiasi app che serve sia RPC richiesta/risposta
 sia push in tempo reale (chat, notifiche, dashboard).
 
 ### `defineSystem` {#definesystem-2}
@@ -292,11 +299,11 @@ processes: [{
 }],
 ```
 
-Un solo processo serve entrambi i trasporti; i client possono usare quello più
-adatto al proprio pattern di sessione. Il gateway instrada `/api/realtime/`
-verso `:3005` e `/ws/` verso `:3006`.
+Un unico processo serve entrambi i trasporti; i client possono usare
+quello più adatto al proprio schema di sessione. Il gateway instrada
+`/api/realtime/` verso `:3005` e `/ws/` verso `:3006`.
 
-### Snippet per il gateway {#gateway-snippet}
+### Snippet del gateway {#gateway-snippet}
 
 ```nginx
 upstream realtime_backend { server ${UPSTREAM_REALTIME_HOST}:${UPSTREAM_REALTIME_PORT}; }
@@ -315,24 +322,25 @@ location /ws/ {
 }
 ```
 
-`proxy_read_timeout 7d` permette alle connessioni a lunga durata di sopravvivere
-all'inattività del gateway.
+`proxy_read_timeout 7d` consente alle connessioni a lunga durata di
+sopravvivere ai periodi di inattività del gateway.
 
-### Insidie {#gotchas-2}
+### Insidie e accorgimenti {#gotchas-2}
 
-- **L'autenticazione su WS** viene eseguita solo sulla **richiesta di upgrade**. Chiudere
-  e riaprire il WS dopo la rotazione del token è il pattern più sicuro:
-  non provare a riautenticare un socket già aperto.
-- **Sticky session** quando scali realtime su più pod.
-  Usa uno sticky LB oppure instrada tramite hash dell'user-id.
-- **Non condividere le porte `realtime` e `http` tra pod diversi.** Il WS
-  deve atterrare sul pod che mantiene il socket dell'utente.
+- **L'autenticazione su WS** viene eseguita solo sulla **richiesta di
+  upgrade**. Chiudere e riaprire il WS dopo la rotazione del token è il
+  pattern più sicuro — non provare a riautenticare un socket attivo.
+- **Sticky session** quando si scala realtime su più pod. Usa un
+  bilanciamento sticky oppure instrada tramite hash dello user-id.
+- **Non condividere le porte `realtime` e `http` tra pod diversi.** Il
+  traffico WS deve arrivare esattamente sul pod che detiene il socket
+  dell'utente.
 
-## 5. Pipeline multi-step di deposito / settlement {#5-multi-step-deposit--settlement-pipeline}
+## 5. Pipeline multi-step di deposito e regolamento {#5-multi-step-deposit--settlement-pipeline}
 
-**Quando usarlo:** workflow che attraversano più processi o
-sistemi esterni (elaborazione pagamenti, fasi di supply-chain,
-pipeline ML multi-stadio).
+**Quando usarlo:** flussi di lavoro che attraversano più processi o
+sistemi esterni (elaborazione pagamenti, fasi di supply-chain, pipeline
+ML multi-stadio).
 
 ### Topologia {#topology-3}
 
@@ -377,27 +385,30 @@ processes: [
     health: { enabled: true, interval: 30_000 },
   },
 ],
-shutdown: { priority: 15, timeout: 10_000, drainConnections: true },
+shutdown: { timeout: 10_000, drainConnections: true },
 ```
 
-Il worker ha `critical: false`: la sua assenza non abbatte il
-daemon. I depositi falliti emergono tramite le metriche e vengono ritentati al
+Il worker è `critical: false` — la sua assenza non abbatte il demone.
+I depositi falliti emergono tramite metriche e vengono ritentati al
 poll successivo.
 
 ### Perché un processo worker separato? {#why-a-separate-worker-process}
 
-- **Isolamento dai crash.** Un elemento malformato nella mempool abbatte il worker,
-  non la superficie http.
+- **Isolamento dai crash.** Un elemento corrotto nel mempool abbatte il
+  worker, non la superficie http; i riavvii su crash ripristinano
+  singolarmente `deposit-worker` senza riavviare `http`.
 - **Osservabilità indipendente.** I log del worker sono filtrabili
-  separatamente; le metriche sono etichettate per worker.
-- **Libertà di riavvio.** `omnitron restart deposit-worker` riavvia
-  il worker senza fermare l'API.
+  separatamente; le metriche sono etichettate per singolo worker.
+- **Ricaricamento rolling dell'app.** `omnitron reload ledger` fa
+  ciclare ogni processo figlio in sequenza tramite `ProcessSupervisor`
+  (nota che `omnitron restart <app>` agisce su un'app registrata di
+  primo livello come `ledger`, non sul nome di un singolo sottoprocesso).
 
-## 6. Object storage con trasformazioni di immagini {#6-object-storage-with-image-transforms}
+## 6. Object storage con trasformazione immagini {#6-object-storage-with-image-transforms}
 
-**Quando usarlo:** qualsiasi servizio che serve file multimediali caricati dagli utenti
-e applica trasformazioni on-demand (ridimensionamento, conversione di formato,
-watermarking).
+**Quando usarlo:** qualsiasi servizio che eroga media caricati dagli
+utenti e applica trasformazioni on-demand (ridimensionamento,
+conversione di formato, watermarking).
 
 ### Topologia {#topology-4}
 
@@ -414,7 +425,7 @@ flowchart LR
   CDN --> Browser
 ```
 
-### Route personalizzata affiancata a RPC {#custom-route-alongside-rpc}
+### Route personalizzata accanto all'RPC {#custom-route-alongside-rpc}
 
 ```typescript
 processes: [{
@@ -460,21 +471,22 @@ processes: [{
 }]
 ```
 
-### Insidie {#gotchas-3}
+### Insidie e accorgimenti {#gotchas-3}
 
-- **Le route personalizzate possono aggirare l'autenticazione RPC.** L'esempio qui sopra
-  chiama esplicitamente `assertAccess('read')`. Non ometterlo:
-  la storia è piena di route di «anteprima pubblica» che hanno esposto
-  dati privati.
-- **`maxRequestSize: '10gb'`** è uno dei pochi punti in cui
-  i valori predefiniti di Node sono irrealistici. Impostalo esplicitamente.
-- **Invia la risposta in streaming.** Non bufferizzare le immagini trasformate in
-  memoria; inviale in pipe direttamente su `Response.body`.
+- **Le route personalizzate possono aggirare l'autenticazione RPC.**
+  L'esempio sopra invoca esplicitamente `assertAccess('read')`. Non
+  ometterlo — la storia è piena di route di «anteprima pubblica» che
+  hanno esposto dati privati.
+- **`maxRequestSize: '10gb'`** è uno dei pochi punti in cui i valori
+  predefiniti di Node risultano irrealistici. Impostalo esplicitamente.
+- **Esegui lo streaming della risposta.** Non bufferizzare in memoria le
+  immagini trasformate; collegale direttamente in pipe a
+  `Response.body`.
 
 ## 7. Isolamento dei dati per tenant tramite RLS {#7-per-tenant-data-isolation-via-rls}
 
-**Quando usarlo:** SaaS multi-tenant in cui una sola istanza Postgres
-contiene i dati di molti tenant e l'applicazione impone
+**Quando usarlo:** SaaS multi-tenant in cui una singola istanza Postgres
+contiene i dati di molti tenant e l'applicazione garantisce
 l'isolamento.
 
 ### Pattern {#pattern}
@@ -512,11 +524,11 @@ class UserRepository {
 }
 ```
 
-Ogni backend nel tuo fan-out usa lo **stesso** wrapper
-di invocazione: così la policy viene applicata in modo uniforme che la chiamata
-arrivi via http, websocket o service-to-service.
+Ogni backend nel tuo fan-out utilizza lo **stesso** wrapper di
+invocazione — così la policy viene applicata in modo uniforme sia che
+la chiamata arrivi via http, websocket o service-to-service.
 
-### Aggirare l'RLS per operazioni di amministrazione {#bypassing-rls-for-admin-operations}
+### Bypass di RLS per operazioni amministrative {#bypassing-rls-for-admin-operations}
 
 ```typescript
 @Public({ auth: { roles: ['admin'] } })
@@ -526,12 +538,12 @@ async listAllUsersAcrossTenants() {
 }
 ```
 
-`@BypassRLS()` è volutamente vistoso: risalta nei diff di code
-review. Cercalo durante gli audit.
+`@BypassRLS()` è esplicito per progettazione — risalta nei diff di
+code review. Cercalo durante gli audit.
 
 ## 8. Modalità di manutenzione ricaricabile a caldo {#8-hot-reloadable-maintenance-mode}
 
-**Quando usarlo:** fermi programmati, gestione di emergenze o
+**Quando usarlo:** fermo programmato, risposta alle emergenze o
 degradazione controllata.
 
 ```mermaid
@@ -544,10 +556,11 @@ flowchart LR
   Flag -->|No| Backend["Pass through to backends"]
 ```
 
-Per finestre di manutenzione gestite dallo stack, usa il comando integrato di manutenzione dello stack
-(oppure pubblica `[{ "path": "/", "deny": 503 }]` tramite
-l'[ingress pubblico gestito dall'host](./infrastructure.md#host-owned-public-ingress) per
-mettere in pausa un tenant senza toccare gli altri):
+Per le finestre di manutenzione gestite dallo stack, utilizza il comando
+integrato di manutenzione dello stack (oppure pubblica
+`[{ "path": "/", "deny": 503 }]` tramite
+[ingress pubblico gestito dall'host](./infrastructure.md#host-owned-public-ingress)
+per bloccare un tenant senza toccare gli altri):
 
 ```bash
 # Built-in stack maintenance window
@@ -559,12 +572,13 @@ redis-cli SET platform:maintenance 1
 redis-cli DEL platform:maintenance
 ```
 
-Nessun riavvio del daemon, nessuna riconfigurazione del LB, attivazione istantanea.
+Nessun riavvio del demone, nessuna riconfigurazione del LB, attivazione
+istantanea.
 
-## 9. Console operatore instradata tramite Onion {#9-onion-routed-operator-console}
+## 9. Console operatore instradata via Onion {#9-onion-routed-operator-console}
 
-**Quando usarlo:** superfici operative sensibili (webapp di amministrazione,
-dashboard per incidenti) che non devono avere DNS / TLS pubblici.
+**Quando usarlo:** superfici operative sensibili (webapp admin,
+dashboard degli incidenti) che non dovrebbero avere DNS / TLS pubblici.
 
 ```typescript
 infrastructure: {
@@ -584,17 +598,18 @@ infrastructure: {
 ```
 
 `omnitron tor` stampa gli indirizzi `.onion` dopo il bootstrap del
-container tor (in genere 30–90 s). Le chiavi risiedono in un
-volume persistente; lo stesso indirizzo sopravvive ai riavvii.
+container tor (tipicamente 30–90 s). Le chiavi risiedono in un volume
+persistente; lo stesso indirizzo sopravvive al riavvio.
 
-Difesa in profondità: non sostituisce l'RBAC, ma rimuove completamente
+Difesa in profondità — non sostituisce l'RBAC, ma rimuove completamente
 la superficie operatore dalle scansioni pubbliche.
 
 ## 10. Mesh di processi intra-app tramite topology {#10-cross-app-service-mesh-via-topology}
 
-**Quando usarlo:** suddividere una singola applicazione in processi specializzati (per
-esempio, un processo gateway HTTP e un pool di worker scalato) che chiamano i
-reciproci servizi Netron senza URL o porte manuali.
+**Quando usarlo:** suddivisione di una singola applicazione in processi
+specializzati (ad esempio, un processo gateway HTTP e un pool di worker
+scalato) che invocano reciprocamente i rispettivi servizi Netron senza
+URL o porte manuali.
 
 ```typescript
 // apps/trading/src/bootstrap.ts — one defineSystem({ ... })
@@ -616,23 +631,26 @@ processes: [
 ]
 ```
 
-Dietro le quinte Omnitron crea un namespace Netron privato e un socket Unix
-(`rpc.sock`) per questo avvio dell'applicazione. Il processo `http` riceve un
-proxy con bilanciamento del carico iniettato tramite DI sotto `createToken('topology:PriceFeed')`.
+Dietro le quinte Omnitron crea un namespace Netron privato e un socket
+Unix (`rpc.sock`) per questo avvio dell'applicazione. Il processo
+`http` riceve un proxy bilanciato iniettato tramite DI sotto
+`createToken('topology:PriceFeed')`.
 
 :::note{title="Confine dell'applicazione"}
-`topology.expose` e `topology.access` risolvono solo **all'interno di un singolo
-avvio applicativo** (`ApplicationTopology` isola il bus di ciascuna applicazione —
-vedi [isolamento dei servizi applicativi](./topology.md#application-service-isolation)).
-Per chiamare un servizio ospitato da un'altra applicazione, connettiti esplicitamente tramite
-il suo endpoint HTTP/WebSocket Netron configurato (`netron.connect(...)`) oppure condividi
-i dati attraverso l'infrastruttura.
+`topology.expose` e `topology.access` vengono risolti solo **all'interno
+di un singolo avvio di applicazione** (`ApplicationTopology` isola il
+bus di ciascuna applicazione — vedi
+[isolamento dei servizi dell'applicazione](./topology.md#application-service-isolation)).
+Per chiamare un servizio ospitato da un'applicazione *diversa*,
+connettiti esplicitamente tramite il suo endpoint Netron HTTP/WebSocket
+configurato (`netron.connect(...)`) oppure condividi i dati tramite
+l'infrastruttura.
 :::
 
 ## 11. Database per app con infrastruttura condivisa {#11-per-app-database-with-shared-infrastructure}
 
-**Quando usarlo:** app che richiedono isolamento dei dati senza proliferazione
-dell'infrastruttura.
+**Quando usarlo:** app che richiedono isolamento dei dati senza
+proliferazione dell'infrastruttura.
 
 ```jsonc
 // apps/ledger/config/default.json
@@ -654,21 +672,21 @@ dell'infrastruttura.
 }
 ```
 
-Omnitron rileva entrambe le dichiarazioni `database: true`, effettua il provisioning di
-un solo container Postgres, crea un database `ledger` e un database `media`
-al suo interno e inietta per ogni app la `DATABASE_URL` con il
-nome di database corretto.
+Omnitron rileva entrambe le dichiarazioni `database: true`, esegue il
+provisioning di un unico container Postgres, crea al suo interno un
+database `ledger` e un database `media` e inietta una `DATABASE_URL`
+specifica per ciascuna app con il nome corretto del database.
 
-Ciascuna app legge la propria `DATABASE_URL` da env e non sa nemmeno che
-l'altra esista. I backup possono riguardare un singolo database senza toccare
-l'altro.
+Ogni app legge la propria `DATABASE_URL` dalle variabili d'ambiente e
+non ha alcuna visibilità dell'esistenza dell'altra. I backup possono
+riguardare un singolo database senza toccare l'altro.
 
 ## 12. Hot-reload in sviluppo con dipendenze workspace condivise {#12-dev-hot-reload-with-shared-workspace-deps}
 
-**Quando usarlo:** un monorepo in cui applicazioni e librerie condivise vengono sviluppate
-insieme dai sorgenti.
+**Quando usarlo:** un monorepo le cui applicazioni e librerie condivise vengono sviluppate
+insieme a partire dai sorgenti.
 
-Usa entry point dai sorgenti, con percorsi relativi alla configurazione del progetto:
+Usa entry point dei sorgenti, con percorsi relativi alla configurazione del progetto:
 
 ```typescript
 // omnitron.config.ts
@@ -689,35 +707,34 @@ omnitron stack diagnose media-platform dev
 omnitron stack start media-platform dev --working-tree
 ```
 
-Il compilatore di bootstrap e il bundler dell'applicazione devono utilizzare la stessa politica
-di risoluzione dei pacchetti. Gli entry point TypeScript del workspace appartengono al grafo
-di importazione compilato, inclusi i relativi import relativi e decoratori. I pacchetti compilati
-e i moduli built-in di Node rimangono esterni. Esbuild osserva quindi le modifiche ai sorgenti
+Il compilatore di bootstrap e il bundler dell'applicazione devono utilizzare la stessa
+policy di risoluzione dei pacchetti. Gli entry point TypeScript del workspace appartengono al grafo
+di importazione compilato, inclusi i relativi import e decoratori. I pacchetti compilati
+e i built-in di Node restano esterni. Esbuild osserva quindi le modifiche ai sorgenti
 del workspace importati e ricompila l'applicazione interessata; non è necessario un secondo
-watcher per le librerie per i pacchetti che esportano sorgenti.
+watcher per le librerie per i pacchetti che esportano i sorgenti.
 
 Una libreria condivisa mantiene la proprietà delle proprie dipendenze. Se importa un pacchetto
-compilato dichiarato solo in quella libreria, la build di runtime deve conservare esattamente
-quella risoluzione e versione. Le applicazioni non devono ripetere tali dipendenze semplicemente
-per far caricare un entry point di sviluppo in bundle. Le build locali generate si spostano con
-l'installazione del workspace; gli archivi di release utilizzano la propria chiusura delle
+compilato dichiarato solo in quella libreria, la build di runtime deve conservare esattamente quella
+risoluzione e quella versione. Le applicazioni non dovrebbero ripetere tali dipendenze semplicemente
+per far caricare un entry di sviluppo in bundle. Le build locali generate si spostano con
+l'installazione del workspace; gli archivi di rilascio utilizzano la propria chiusura delle
 dipendenze verificata in modo indipendente.
 
 Le applicazioni bootstrap utilizzano questo grafo di importazione. `watch.directory`, `watch.include`
 e `watch.ignore` configurano il watcher del filesystem per le applicazioni basate su
-comandi; aggiungere directory lì non estende il grafo di importazione di un'applicazione
-bootstrap. Un pacchetto che esporta solo `dist` è una dipendenza compilata: modificare il suo
-`src` non importato non può ricompilare automaticamente un consumer.
+comandi; aggiungere directory in quelle opzioni non estende il grafo di importazione di
+un'applicazione bootstrap. Un pacchetto che esporta solo `dist` è una dipendenza compilata: modificare
+il suo `src` non importato non può ricompilare automaticamente un consumer.
 
-Prima di accettare una configurazione di sviluppo, modifica una libreria condivisa in una
-fixture isolata e verifica sia una nuova lettura della definizione sia una ricompilazione
-dell'applicazione. Una build di release riuscita da sola non verifica questo percorso dei
-sorgenti. Un owner residente precedente può continuare a usare un compilatore di definizioni
-incompatibile dopo un aggiornamento del backend. Ispeziona `omnitron backend status` e qualifica
-il percorso dei sorgenti di quell'owner; sostituiscilo solo attraverso una transizione revisionata
-che preservi gli altri carichi di lavoro.
+Prima di accettare una configurazione di sviluppo, modifica una libreria condivisa in una fixture
+isolata e verifica sia una nuova lettura della definizione sia una ricompilazione dell'applicazione. Una
+build di rilascio riuscita da sola non verifica questo percorso dei sorgenti. Un owner residente
+più vecchio può ancora utilizzare un compilatore di definizioni incompatibile dopo un aggiornamento del
+backend. Ispeziona `omnitron backend status` e qualifica il percorso dei sorgenti di quell'owner;
+sostituiscilo solo tramite una transizione revisionata che preservi gli altri workload.
 
-## 13. Deploy con due database per stack {#13-two-database-deploy-per-stack}
+## 13. Deploy a due database per stack {#13-two-database-deploy-per-stack}
 
 **Quando usarlo:** eseguire dev + staging sullo stesso host senza
 collisioni.
@@ -746,10 +763,10 @@ stacks: {
 Entrambi gli stack vengono eseguiti fianco a fianco. `omnitron stack start <project> dev`
 avvia lo stack dev; lo stesso vale per staging. Non condividono alcuno stato.
 
-## 14. Ricevitore webhook insieme a RPC {#14-webhook-receiver-alongside-rpc}
+## 14. Ricevitore webhook affiancato a RPC {#14-webhook-receiver-alongside-rpc}
 
-**Quando usarlo:** integrazione con servizi di terze parti che inviano
-eventi tramite push (provider di pagamento, piattaforme git, notifiche SaaS).
+**Quando usarlo:** integrazione con servizi di terze parti che inviano eventi in
+push (provider di pagamento, piattaforme git, notifiche SaaS).
 
 ```typescript
 processes: [{
@@ -779,14 +796,14 @@ processes: [{
 }]
 ```
 
-Pattern: **conferma rapidamente, elabora in modo asincrono.** I mittenti webhook
-di terze parti applicano timeout aggressivi (spesso 5 s); rispondere `200 OK`
-entro pochi millisecondi ti tiene fuori dalla loro lista di retry.
+Pattern: **conferma velocemente, elabora in modo asincrono.** I mittenti di webhook di terze
+parti vanno in timeout in modo aggressivo (spesso 5 s); rispondere `200 OK`
+entro pochi millisecondi evita di finire nella loro lista di retry.
 
 ## Vedi anche {#see-also}
 
 - [Best practice](./best-practices.md) — pattern che ricorrono
   in tutte le ricette
-- [Configurazione](./configuration.md) — ogni opzione usata qui
+- [Configurazione](./configuration.md) — ogni opzione utilizzata qui
 - [Infrastruttura](./infrastructure.md) — provisioning dichiarativo
 - [Orchestratore](./orchestrator.md) — come l'orchestratore esegue tutto questo

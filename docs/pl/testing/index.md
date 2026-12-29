@@ -3,15 +3,17 @@ sidebar_position: 1
 id: "pl/testing/index"
 slug: "/pl/docs/testing"
 title: "Przegląd"
-description: "Jak testować aplikacje zbudowane na tym stosie — testy jednostkowe, integracyjne, międzyśrodowiskowe i E2E."
+description: "Jak testować aplikacje zbudowane na tym stosie — testy jednostkowe, integracyjne, wielośrodowiskowe i E2E."
 locale: "pl"
 canonicalId: "testing/index"
-canonicalSha256: "8d5b0b104198c7a5"
+canonicalSha256: "24df374c2aa24f33"
 ---
 
 # Testowanie {#testing}
 
-Pragmatyczny przewodnik po testowaniu w tym stosie technologicznym. Obejmuje cztery poziomy — od testów jednostkowych pojedynczej klasy po testy E2E sterujące rzeczywistą aplikacją React za pośrednictwem rzeczywistego klienta Netron.
+Pragmatyczny przewodnik po testowaniu na tym stosie. Obejmuje cztery
+poziomy — od testów jednostkowych pojedynczej klasy po testy E2E
+sterujące rzeczywistą aplikacją React przez prawdziwego klienta Netron.
 
 ## Piramida testów {#the-pyramid}
 
@@ -32,45 +34,48 @@ flowchart TB
 
 | Poziom | Zakres | Narzędzie | Szybkość | Kiedy |
 | ----- | ---- | ---- | ----- | ---- |
-| **Jednostkowy** | Pojedyncza klasa / funkcja | Vitest | μs–ms | Czysta logika |
-| **Modułowy** | Graf DI + mocki | Vitest + `Container` / `createTestModule` | ms | Interakcja między serwisami |
-| **Integracyjny** | Rzeczywista aplikacja, infrastruktura w pamięci | Vitest + narzędzia testowe Titan | dziesiątki ms | Przepływ między modułami |
-| **E2E** | Rzeczywisty demon, rzeczywisty klient | Vitest / Playwright | sekundy | Cały system |
+| **Jednostkowy (Unit)** | Pojedyncza klasa / funkcja | Vitest | μs–ms | Czysta logika |
+| **Modułowy (Module)** | Graf DI + mocki | Vitest + `Container` / `createTestModule` | ms | Interakcja między serwisami |
+| **Integracyjny (Integration)** | Prawdziwa aplikacja, infrastruktura w pamięci | Vitest + narzędzia testowe Titan | dziesiątki ms | Przepływ międzymodułowy |
+| **E2E** | Prawdziwy demon, prawdziwy klient | Vitest / Playwright | sekundy | Cały system |
 
 ## Narzędzia {#tooling}
 
 | Pakiet | Rola |
 | ------- | ---- |
-| [`vitest`](https://vitest.dev/) | Runner testów. Natywny ESM, TypeScript, wysoka wydajność. |
-| [`@omnitron-dev/testing`](./testing-package.md) | Pomocniki międzyśrodowiskowe + prymitywy asynchroniczne + integracja testowa specyficzna dla Titan |
-| [`@playwright/test`](https://playwright.dev/) | Automatyzacja przeglądarki na potrzeby testów E2E. Wykorzystywana przez aplikację webową. |
+| [`vitest`](https://vitest.dev/) | Runner testów. Natywny ESM, TypeScript, szybki. |
+| [`@omnitron-dev/testing`](./testing-package.md) | Helpery wielośrodowiskowe + prymitywy asynchroniczne + warstwa testowa specyficzna dla Titan |
+| [`@playwright/test`](https://playwright.dev/) | Automatyzacja przeglądarki E2E. Używana przez aplikację webową. |
 | [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | `TestNetronProvider` dla komponentów React wywołujących Netron |
-| Testowe bazy danych | Dedykowane bazy PostgreSQL z rzeczywistymi migracjami aplikacji; nigdy baza danych działającego demona |
+| Testowe bazy danych (fixtures) | Dedykowane bazy PostgreSQL z rzeczywistymi migracjami aplikacji; nigdy baza działającego demona |
 
-Zestawy testów integracyjnych SQL w Omnitron tworzą osobną bazę danych dla każdego zestawu na testowym serwerze PostgreSQL i usuwają ją po zakończeniu. Polecenie `pnpm test:ci` zarządza usługami testowymi dla pełnego uruchomienia w obrębie przestrzeni roboczej. Brak serwera testowego jest raportowany jako pominięcie z podaniem przyczyny; nie stanowi to dowodu poprawnego działania logiki SQL.
+Zestawy testów integracyjnych SQL w Omnitron tworzą osobną bazę danych dla każdego zestawu na testowym
+serwerze PostgreSQL i usuwają ją po zakończeniu. `pnpm test:ci` zarządza usługami testowymi
+dla uruchomienia w całym workspace. Brak serwera testowego jest raportowany jako
+pominięcie testu (skip) z podaniem przyczyny; nie stanowi to dowodu poprawnego działania zachowań SQL.
 
-## Co gdzie się znajduje {#what-lives-where}
+## Gdzie co się znajduje {#what-lives-where}
 
-- **Testy jednostkowe i modułowe** znajdują się obok kodu źródłowego: `src/foo.ts` +
+- **Testy jednostkowe i modułowe** znajdują się obok kodu: `src/foo.ts` +
   `src/__tests__/foo.test.ts`.
 - **Testy integracyjne** znajdują się w `<package>/test/` lub `<app>/test/`.
-- **Testy E2E** znajdują się w `<app>/e2e/` (zgodnie z konwencją Playwright).
+- **Testy E2E** znajdują się w `<app>/e2e/` (konwencyjnie Playwright).
 - **Testy wydajnościowe i obciążeniowe** w `<package>/benchmark/`.
 
 ## Cztery strony {#the-four-pages}
 
-| Strona | Zakres tematyczny |
+| Strona | Zakres |
 | ---- | -------------- |
-| [Dokumentacja pakietu testowego](./testing-package.md) | API `@omnitron-dev/testing` — pomocniki asynchroniczne, adaptery środowisk uruchomieniowych, prymitywy mockowania |
-| [Wzorce integracyjne](./integration.md) | `createTestModule` + `createApplication()`, baza danych w pamięci, fałszywe zegary, czyszczenie bazy danych |
-| [Testowanie międzyśrodowiskowe](./cross-runtime.md) | Ten sam kod źródłowy testów uruchamiany na Node + Bun + Deno |
-| [Testowanie komponentów React](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, granice błędów |
+| [Dokumentacja pakietu testowego](./testing-package.md) | API `@omnitron-dev/testing` — helpery asynchroniczne, adaptery środowisk uruchomieniowych, prymitywy mockowania |
+| [Wzorce integracyjne](./integration.md) | `createTestModule`, `Application.create()`, baza danych w pamięci, sztuczne zegary, czyszczenie bazy danych |
+| [Testowanie wielośrodowiskowe](./cross-runtime.md) | Ten sam kod testów uruchamiany na Node + Bun + Deno |
+| [Testowanie komponentów React](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, granice błędów (error boundaries) |
 
-Ponadto dokumentacja testowania poszczególnych modułów:
+Dodatkowo dokumentacja testowania poszczególnych modułów:
 [Titan / Testowanie / Moduły](../titan/testing/modules.md) —
-gotowe przepisy na mocki dla modułów opisanych na tej stronie.
+receptury mockowania dla modułów opisanych na tamtej stronie.
 
-## Szybki przegląd — po jednym teście na każdy poziom {#quick-reference--one-test-per-level}
+## Szybki przegląd — po jednym teście na poziom {#quick-reference--one-test-per-level}
 
 ### Jednostkowy {#unit}
 
@@ -88,13 +93,14 @@ describe('calculateInvoiceTotal', () => {
 });
 ```
 
-Bez DI, bez kodu asynchronicznego, bez mocków — tylko funkcje i oczekiwania wobec nich.
+Bez DI, bez kodu asynchronicznego, bez mocków — same funkcje i ich
+asercje.
 
 ### Modułowy {#module}
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
-import { Container, Scope } from '@omnitron-dev/titan/nexus';
+import { Container } from '@omnitron-dev/titan/nexus';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
@@ -116,31 +122,31 @@ describe('UsersService', () => {
 });
 ```
 
-Kontener DI jest rzeczywisty; zależności są mockowane za pomocą mechanizmu nadpisywania.
+Kontener DI jest rzeczywisty; zależności są mockowane za pomocą
+mechanizmu nadpisywania (override).
 
 ### Integracyjny {#integration}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
-import { createTestModule } from '@omnitron-dev/testing/titan';
+import { Application } from '@omnitron-dev/titan';
 import { AppModule } from './app.module.js';
 import { FakeMailer } from './test/fakes.js';
 import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    // Application.create() has no `overrides` option — use createTestModule()
-    // with `providers` overrides and build the Application from it.
-    const mod = createTestModule({
-      modules:   [new AppModule()],
-      providers: [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = await Application.create({
+      modules:                 [AppModule],
+      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+      disableGracefulShutdown: true,
+      processHandlers:         false,
     });
-    const app = await mod.createApplication();
     await app.start();
 
     try {
-      const users  = await app.resolve(UsersService);
-      const mailer = await app.resolve(MAILER_TOKEN) as FakeMailer;
+      const users  = app.resolve(UsersService);
+      const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });
 
@@ -148,13 +154,15 @@ describe('user invite flow', () => {
         { to: 'a@b.c', template: 'welcome', data: { tier: 'pro' } },
       ]);
     } finally {
-      await mod.cleanup();
+      await app.stop();
     }
   });
 });
 ```
 
-Rzeczywiste `Application`, rzeczywiste DI, rzeczywisty przepływ między modułami — sfałszowana jest jedynie najbardziej zewnętrzna integracja (mailer).
+Prawdziwe `Application`, prawdziwe DI, prawdziwy przepływ międzymodułowy — zamockowana jest tylko
+najbardziej zewnętrzna integracja (mailer). (`app.resolve()` działa synchronicznie; dla asynchronicznych providerów fabrykujących użyj
+`await app.resolveAsync()`.)
 
 ### E2E {#e2e}
 
@@ -172,46 +180,61 @@ test('user signs in', async ({ page }) => {
 });
 ```
 
-Rzeczywisty demon, rzeczywista aplikacja React, rzeczywista przeglądarka. Najwolniejsza warstwa; uruchamiaj oszczędnie.
+Prawdziwy demon, prawdziwa aplikacja React, prawdziwa przeglądarka. Najwolniejsza warstwa; uruchamiaj
+oszczędnie.
 
 ## Mockowanie poszczególnych modułów {#per-module-mocking}
 
-Dla każdego z 17 samodzielnych modułów Titan najprostszy sposób przygotowania mocka znajduje się w [Titan / Testowanie / Moduły](../titan/testing/modules.md).
+Dla każdego z 17 samodzielnych modułów Titan najprostsza droga do mocka
+znajduje się w [Titan / Testowanie / Moduły](../titan/testing/modules.md).
 Kilka szybkich odnośników:
 
 | Moduł | Wzorzec |
 | ------ | ------- |
-| `ConfigModule` | `useValue` dla ConfigService z `get: () => ...` |
+| `ConfigModule` | `useValue` ConfigService z `get: () => ...` |
 | `LoggerModule` | `createNullLogger()` z `@omnitron-dev/titan/module/logger` |
-| `TitanDatabaseModule` | SQLite w pamięci lub Postgres z wycofywaniem transakcji |
-| `TitanCacheModule` | Wyłącznie pamięć podręczna L1 w pamięci |
+| `TitanDatabaseModule` | SQLite w pamięci lub Postgres z wycofywaniem transakcji (transaction-rollback) |
+| `TitanCacheModule` | Tylko L1 w pamięci |
 | `TitanRedisModule` | `ioredis-mock` |
-| `TitanAuthModule` | `useValue` dla serwisu JWT zwracającego predefiniowane roszczenia |
-| `TitanMetricsModule` | Magazyn `'memory'`; asercje przez szpiega na `recordTyped` |
+| `TitanAuthModule` | `useValue` serwisu JWT zwracający gotowe oświadczenia (claims) |
+| `TitanMetricsModule` | magazyn `'memory'`; asercja przez szpiega (spy) `recordTyped` |
 | `TitanHealthModule` | Jeden wskaźnik zwracający `'healthy'` |
 
-Każdy moduł zawiera na swojej stronie fragment kodu „Najmniejszy mock”.
+Każdy moduł udostępnia na swojej stronie fragment „Smallest mock” (najmniejszy mock).
 
 ## Dobre praktyki {#best-practices}
 
-- **Testuj na najniższym poziomie, który potwierdza dane zachowanie.** Test jednostkowy jest lepszy niż test modułowy, a ten z kolei niż test integracyjny dla tej samej asercji — przy 1000× większej szybkości.
-- **Jedna asercja na jedną intencję zachowania.** Wiele wywołań `expect` jest w porządku; kilka intencji w jednym teście utrudnia analizę błędów.
-- **Rzeczywiste DI w testach modułowych.** Mockowanie kontenera maskuje błędy konfiguracji powiązań, które ujawnią się na produkcji.
-- **Rzeczywiste Application w testach integracyjnych.** Mockowanie cyklu życia maskuje błędy kolejności inicjalizacji.
-- **Wycofywanie transakcji w testach bazy danych.** Szybsze i izolowane. Bez zbędnego kodu czyszczącego.
-- **`disableGracefulShutdown: true`** w testowym `Application.create`, aby pominąć rejestrację obsługiwaczy sygnałów.
-- **Uruchamiaj testy równolegle.** Vitest robi to domyślnie — dbaj o niezależność testów (brak współdzielonego stanu modułów, brak współdzielonych wierszy w bazie danych).
+- **Testuj na najniższym poziomie, który dowodzi poprawności zachowania.** Test
+  jednostkowy wygrywa z testem modułowym, a ten z integracyjnym dla tej
+  samej asercji — przy 1000× większej szybkości.
+- **Jedna asercja na intencję behawioralną.** Wiele wywołań `expect`
+  jest w porządku; wiele intencji w jednym teście utrudnia analizę niepowodzeń.
+- **Prawdziwe DI w testach modułowych.** Mockowanie kontenera ukrywa
+  błędy powiązań (wiring), które wystąpią na produkcji.
+- **Prawdziwe Application w testach integracyjnych.** Mockowanie
+  cyklu życia ukrywa błędy kolejności inicjalizacji.
+- **Wycofywanie transakcji (transaction-rollback) w testach DB.** Szybsze i odizolowane. Bez
+  powtarzalnego kodu czyszczącego.
+- **`processHandlers: false`** (opcjonalnie wraz z `disableGracefulShutdown: true`) w testowym `Application.create`,
+  aby pominąć rejestrację handlerów sygnałów `SIGINT`/`SIGTERM`.
+- **Uruchamiaj testy równolegle.** Vitest robi to domyślnie — utrzymuj
+  niezależność testów (brak współdzielonego stanu modułów, brak współdzielonych wierszy w bazie danych).
 
 ## Antywzorce {#anti-patterns}
 
-- **Mockowanie frameworka.** Mockowanie `Application` lub `Container` oznacza, że nie testujesz swojego kodu — testujesz mock.
-- **Usypianie dla kodu asynchronicznego.** Używaj fałszywych timerów Vitest lub `await someEvent` — `await delay(100)` to prosta droga do niestabilnych testów.
-- **Wyłącznie testy end-to-end.** E2E wyłapuje błędy integracji, ale spowalnia pętlę deweloperską. Przesuwaj asercje w dół piramidy.
-- **Pliki testowe obok `dist/`.** Testy powinny działać ze źródeł; skompilowane testy szybko się rozjeżdżają.
+- **Mockowanie frameworka.** Mockowanie `Application` lub
+  `Container` oznacza, że nie testujesz swojego kodu —
+  testujesz mocka.
+- **Używanie `sleep` dla kodu asynchronicznego.** Używaj sztucznych timerów Vitest lub
+  `await someEvent` — `await delay(100)` to fabryka niestabilnych testów (flaky tests).
+- **Wyłącznie testy end-to-end.** E2E wyłapuje błędy integracji, ale spowalnia
+  pętlę programistyczną. Przesuwaj asercje w dół piramidy.
+- **Pliki testowe obok `dist/`.** Testy powinny uruchamiać się ze
+  źródeł; skompilowane testy rozjeżdżają się z kodem.
 
 ## Zobacz też {#see-also}
 
 - [Dokumentacja pakietu testowego](./testing-package.md) — API `@omnitron-dev/testing`
 - [Titan / Testowanie](../titan/testing/overview.md) — przewodnik na poziomie frameworka
-- [Titan / Testowanie / Moduły](../titan/testing/modules.md) — przepisy na mocki dla poszczególnych modułów
+- [Titan / Testowanie / Moduły](../titan/testing/modules.md) — receptury mockowania dla poszczególnych modułów
 - [Testowanie Netron React](../frontend/netron/testing.md) — `TestNetronProvider`

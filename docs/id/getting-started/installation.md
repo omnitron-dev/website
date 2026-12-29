@@ -6,18 +6,18 @@ title: "Instalasi"
 description: "Instal hanya yang Anda butuhkan. Netron sisi server sudah disertakan di dalam Titan; klien browser merupakan paket terpisah."
 locale: "id"
 canonicalId: "getting-started/installation"
-canonicalSha256: "9ab10df9e6546e83"
+canonicalSha256: "d57af4935e37889f"
 ---
 
 # Instalasi {#installation}
 
-[Atur registri proyek](./package-registry.md#project) ke `https://registry.omnitron.dev/`. Registri ini menyajikan paket-paket Omnitron dan bertindak sebagai proxy untuk dependensi pihak ketiga. Anda dapat menginstalnya tanpa perlu masuk.
+[Atur registri proyek](./package-registry.md#project) ke `https://registry.omnitron.dev/`. Registri ini menyajikan paket Omnitron dan bertindak sebagai proxy untuk dependensi pihak ketiga. Anda dapat menginstalnya tanpa masuk.
 
 Pilih paket di bawah ini atau jalankan [panduan cepat](./quickstart.md).
 
 | Tugas | Paket | Yang Anda dapatkan |
 | --- | --- | --- |
-| Menjalankan layanan | `@omnitron-dev/titan` | Netron sisi server melalui HTTP, WebSocket, TCP, dan soket Unix |
+| Menjalankan layanan | `@omnitron-dev/titan` | Netron sisi server melalui soket HTTP, WebSocket, TCP, dan Unix |
 | Memanggilnya dari browser | `@omnitron-dev/netron-browser` | Klien yang dapat digunakan dengan framework UI apa pun |
 | Menambahkan hook React | `@omnitron-dev/netron-react` | Provider, hook, dan integrasi cache untuk klien browser |
 | Mengelola proses dan stack | `@omnitron-dev/omnitron` | CLI dan daemon |
@@ -26,13 +26,14 @@ Pilih paket di bawah ini atau jalankan [panduan cepat](./quickstart.md).
 
 | Alat | Versi | Alasan |
 | ---- | ----- | ------ |
-| **Node.js untuk Titan** | 22+ | Menjalankan layanan dalam panduan cepat. |
-| **Node.js untuk Omnitron** | 22.14+ pada 22.x, 23.6+ pada 23.x, atau 24+ | Daemon dan CLI menggunakan SQLite melalui binding native Node-API 10. |
-| **pnpm** | 12.16.1 | Gunakan pin `packageManager` dari checkout platform. Situs dokumentasi memiliki pin sendiri. Panduan cepat menggunakan npm. |
-| **TypeScript** | Kompiler native 7.x | Build sumber menggunakan `tsc` native. Pustaka yang mengonsumsi Compiler API menggunakan paket kompatibilitas TypeScript 6 yang disematkan. |
-| **Bun** (opsional) | 1.x | Aplikasi Titan dapat berjalan di Bun; daemon Omnitron memerlukan Node |
-| **Deno** (opsional) | 2.x | Aplikasi Titan dapat berjalan di Deno; daemon Omnitron memerlukan Node |
-| **Docker** (opsional) | terbaru | Diperlukan untuk provisi `omnitron infra` |
+| **Node.js untuk Titan** | 22+ | Menjalankan layanan inti Titan di panduan cepat. |
+| **Node.js untuk Lumen, `netron-react` & `testing`** | 22.12+ | Mendeklarasikan `engines.node: ">=22.12.0"` pada paket Lumen, `titan-lumen`, `netron-react`, dan `@omnitron-dev/testing`. |
+| **Node.js untuk Omnitron** | 22.14+ pada 22.x, 23.6+ pada 23.x, atau 24+ | Daemon dan CLI menggunakan SQLite melalui binding Node-API 10 native. |
+| **pnpm** | 12.16.1 | Gunakan pin `packageManager` dari checkout platform. Situs dokumentasi memiliki pin tersendiri. Panduan cepat menggunakan npm. |
+| **TypeScript** | Kompiler native 7.x | Build sumber menggunakan `tsc` native. Pustaka yang mengonsumsi Compiler API menggunakan paket kompatibilitas TypeScript 6 yang dipin. |
+| **Bun** (opsional) | 1.2+ | Aplikasi Titan (`engines.bun: ">=1.2.0"`) dapat berjalan di Bun; daemon Omnitron membutuhkan Node |
+| **Deno** (opsional) | 2.x | Aplikasi Titan dapat berjalan di Deno; daemon Omnitron membutuhkan Node |
+| **Docker** (opsional) | terbaru | Diperlukan untuk penyediaan `omnitron infra` |
 
 ## Backend — `@omnitron-dev/titan` {#backend--omnitron-devtitan}
 
@@ -100,12 +101,12 @@ import { Public, Validate, Memoize, Retry, Timeout }
 
 Untuk deskriptor yang dibagikan dengan klien browser atau React, tambahkan `@omnitron-dev/netron-protocol` ke paket kontrak dan impor `ServiceDescriptor` darinya. Deskriptor memasangkan nama wire dan versi dengan antarmuka layanan. [Kontrak layanan](../titan/netron/services.md)
 
-Titik masuk publik Titan mencakup hal berikut.
+Titik masuk publik Titan mencakup hal-hal berikut.
 
 | Subpath | Berisi |
 | ------- | ------ |
-| `@omnitron-dev/titan` | `Application`, `startApp` / `createApp` / `createModule` / `defineModule` / `createToken`, dan tepat sembilan dekorator yang diekspor ulang dari `/decorators`: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy`. **Bukan** impor root untuk semuanya — `@Public`, `@Validate`, `@Auth`, `@Cache`, `@RateLimit`, `@Memoize` dan sisanya hanya ada di `/decorators` |
-| `@omnitron-dev/titan/application` | `Application.create`, serta antarmuka `OnInit` / `OnStart` / `OnStop` / `OnDestroy` |
+| `@omnitron-dev/titan` | `Application`, `startApp` / `createApp` / `createModule` / `defineModule` / `createToken`, dan tepat sembilan dekorator yang diekspor ulang dari `/decorators`: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy`. **Bukan** impor root untuk semuanya — `@Public`, `@Validate`, `@Auth`, `@Cache`, `@RateLimit`, `@Memoize`, dan lainnya hanya tersedia di `/decorators` |
+| `@omnitron-dev/titan/application` | `Application.create`, dan antarmuka `OnInit` / `OnStart` / `OnStop` / `OnDestroy` |
 | `@omnitron-dev/titan/lifecycle` | *Mekanisme* siklus hidup: `LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecyclePhase`. Antarmuka yang Anda implementasikan ada di `/application` |
 | `@omnitron-dev/titan/decorators` | Semua dekorator inti (`@Service`, `@Public`, `@Validate`, `@Memoize`, dll.) |
 | `@omnitron-dev/titan/netron` | **API Netron Server** — peer, layanan, deskriptor |
@@ -127,12 +128,12 @@ Titik masuk publik Titan mencakup hal berikut.
 | `@omnitron-dev/titan/utils` | Utilitas internal |
 | `@omnitron-dev/titan/tracing` | Primitif pelacakan bergaya OpenTelemetry |
 
-Tree-shaking bekerja pada setiap subpath. Bundle produksi hanya mengimpor
+Tree-shaking bekerja pada setiap subpath. Bundel produksi hanya mengimpor
 cakupan terkecil yang dibutuhkan.
 
 ## Modul backend opsional {#backend-modules-optional-14-packages}
 
-Instal modul yang digunakan aplikasi Anda dan pertahankan pada rilis yang dipilih untuk Titan. Sebagai contoh, aplikasi yang mengekspos readiness probe dan mencatat deret waktu dapat menginstal modul health dan metrics secara bersamaan.
+Instal modul yang digunakan aplikasi Anda dan pertahankan pada rilis yang dipilih untuk Titan. Misalnya, aplikasi yang mengekspos readiness probe dan mencatat deret waktu dapat menginstal modul health dan metrics secara bersamaan.
 
 ```bash
 pnpm add @omnitron-dev/titan-health @omnitron-dev/titan-metrics
@@ -168,14 +169,14 @@ const users = client.service<UsersService>('users');
 const user  = await users.findById('u_42');
 ```
 
-Menyediakan:
+Menyertakan:
 
-- Transport HTTP + WebSocket dengan penyambungan ulang otomatis.
-- Pipeline middleware (auth, retry, cache, circuit breaker, pelacakan).
+- Transport HTTP + WebSocket dengan koneksi ulang otomatis.
+- Pipeline middleware (auth, retry, cache, circuit breaker, tracing).
 - `AuthenticationClient` dengan pembaruan token, sinkronisasi lintas tab.
 - `BackendPool` untuk perutean multi-backend.
 - Cache LRU dengan stale-while-revalidate.
-- Error bertipe yang kembali utuh dari server.
+- Error bertipe yang kembali dari server secara utuh.
 
 Subpath:
 
@@ -183,17 +184,19 @@ Subpath:
 | ------- | ------ |
 | `@omnitron-dev/netron-browser` | Root — `createClient`, `watchAuthScope`, `AuthenticationClient`, penyimpanan token, dan transport |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
+| `@omnitron-dev/netron-browser/client/backend` | `BackendClient` dengan pemuatan per-transport secara lazy |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient` dan `createMultiBackendClient` dengan pemuatan per-transport secara lazy |
 | `@omnitron-dev/netron-browser/client/http` | Klien transport HTTP mandiri `HttpClient` |
 | `@omnitron-dev/netron-browser/client/websocket` | Klien transport WebSocket mandiri `WebSocketClient` |
 | `@omnitron-dev/netron-browser/middleware` | Semua middleware bawaan dan `errorStatus` |
 | `@omnitron-dev/netron-browser/errors` | Hierarki error bertipe (`RefusalError`, `NetronError`, `TitanError`, `ErrorCode`) |
-| `@omnitron-dev/netron-browser/packet` | Encoder/decoder paket wire dan tipe |
+| `@omnitron-dev/netron-browser/packet` | Encoder/decoder paket wire dan tipe-tipenya |
 | `@omnitron-dev/netron-browser/types` | Tipe TypeScript untuk klien, auth, transport, dan multi-backend |
 | `@omnitron-dev/netron-browser/utils` | Helper klien browser |
 
 → Referensi lengkap: [netron-browser](../frontend/netron/browser.md).
 
-### Kapan Anda dapat melewati ini {#when-youd-skip-this}
+### Kapan sebaiknya dilewati {#when-youd-skip-this}
 
 - Klien Anda bukan browser. Di dalam aplikasi Titan lain (Node /
   Bun / Deno), gunakan `@omnitron-dev/titan/netron` secara langsung —
@@ -206,11 +209,14 @@ Subpath:
 React.
 
 ```bash
-pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
+pnpm add @omnitron-dev/netron-react
 ```
 
-Paket `netron-react` bergantung pada `netron-browser` sebagai
-peer dependency — instal keduanya.
+`@omnitron-dev/netron-react` mendeklarasikan `@omnitron-dev/netron-browser` sebagai
+dependensi langsung (dan `react` / `react-dom` `>=18.0.0 || >=19.0.0` sebagai peer
+dependency). Tambahkan `@omnitron-dev/netron-browser` ke `package.json` Anda sendiri juga
+kapan pun aplikasi Anda mengimpor darinya secara langsung (misalnya
+`AuthenticationClient` atau subpath transport).
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -243,18 +249,18 @@ Menyediakan:
 ### Untuk Vue / Svelte / Solid / Angular / Lit {#for-vue--svelte--solid--angular--lit}
 
 Gunakan `@omnitron-dev/netron-browser` secara langsung. Objek klien
-memiliki metode yang identik terlepas dari framework-nya — bungkus metode tersebut
-dalam primitif reaktivitas framework Anda (misalnya `reactive` di Vue,
+memiliki metode yang identik terlepas dari framework — bungkus dalam
+primitif reaktivitas framework Anda (misalnya `reactive` milik Vue,
 store Svelte, signal Solid).
 
 Paket komunitas `netron-vue` / `netron-svelte` dapat meniru
-API `netron-react` secara persis. Sebelum paket tersebut tersedia, API langsung
-dari `netron-browser` dapat bekerja di framework mana pun.
+API `netron-react` secara persis. Sebelum paket tersebut dirilis, API langsung
+dari `netron-browser` dapat digunakan di framework apa pun.
 
 ## Sistem desain — `@omnitron-dev/prism` (opsional, React) {#design-system--omnitron-devprism-optional-react}
 
-50+ komponen MUI v9, formulir sadar-skema, tema. **Khusus React**
-karena MUI v9 berbasis React.
+50+ komponen MUI v9, formulir berbasis skema, tema. **Khusus React**
+karena MUI v9 menggunakan React.
 
 ```bash
 pnpm add @omnitron-dev/prism
@@ -262,11 +268,23 @@ pnpm add @omnitron-dev/prism
 
 → Referensi lengkap: [Prism](../frontend/prism).
 
-## Utilitas (opsional) {#utilities-optional}
-
-Lima paket agnostik-framework yang digunakan secara internal dan dapat digunakan kembali:
+## Publikasi dokumentasi — Lumen (opsional) {#documentation-publishing--lumen}
 
 ```bash
+pnpm add @omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui
+# Optional Docusaurus migration CLI and Titan-hosted document services:
+pnpm add -D @omnitron-dev/lumen-migrate
+pnpm add @omnitron-dev/titan-lumen
+```
+
+→ Referensi lengkap: [Ikhtisar Lumen](../lumen/overview.md).
+
+## Utilitas (opsional) {#utilities-optional}
+
+Enam paket yang agnostik terhadap framework yang digunakan secara internal dan dapat digunakan kembali:
+
+```bash
+pnpm add @omnitron-dev/access         # dependency-free roles, permission catalogs and compiled checks
 pnpm add @omnitron-dev/common         # type predicates, promise helpers, data structures
 pnpm add @omnitron-dev/cuid           # collision-resistant URL-safe IDs
 pnpm add @omnitron-dev/eventemitter   # async event emitter (parallel/serial/reduce)
@@ -274,32 +292,32 @@ pnpm add @omnitron-dev/msgpack        # MessagePack + native JS types (Date, Map
 pnpm add @omnitron-dev/kb             # knowledge-base framework (server-side)
 ```
 
-→ Referensi lengkap: [Utilities](../utilities).
+→ Referensi lengkap: [Utilitas](../utilities).
 
-## Utilitas pengujian (khusus pengembangan) {#testing-utilities-dev-only}
+## Utilitas pengujian (khusus dev) {#testing-utilities-dev-only}
 
 ```bash
 pnpm add -D @omnitron-dev/testing
 ```
 
-Primitif pengujian lintas-runtime — Node + Bun + Deno dari satu
+Primitif pengujian lintas runtime — Node + Bun + Deno dari satu
 sumber. → [Pengujian](../testing).
 
-## Supervisor (opsional) — `@omnitron-dev/omnitron` {#supervisor-opt-in--omnitron-devomnitron}
+## Supervisor (opt-in) — `@omnitron-dev/omnitron` {#supervisor-opt-in--omnitron-devomnitron}
 
 Supervisor aplikasi + CLI + konsol web + server MCP.
-**Opsional.** Instal hanya saat Anda berkembang melampaui satu aplikasi
+**Opsional.** Instal hanya saat kebutuhan Anda melampaui satu aplikasi
 Titan — lihat
 [Titan vs Omnitron](../foundations/titan-vs-omnitron.md).
 
-Untuk CLI lokal proyek, instal paket di ruang kerja yang telah dikonfigurasi. Periksa versinya sebelum memulai layanan apa pun.
+Untuk CLI lokal proyek, instal paket di workspace yang dikonfigurasi. Periksa versinya sebelum memulai layanan apa pun.
 
 ```bash
 pnpm add -D @omnitron-dev/omnitron
 pnpm exec omnitron --version
 ```
 
-Untuk perintah global, sebutkan registri secara eksplisit.
+Untuk perintah global, sebutkan registrinya secara eksplisit.
 
 ```bash
 npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
@@ -308,7 +326,7 @@ omnitron --version
 
 → Referensi lengkap: [Omnitron](../omnitron/overview.md).
 
-## Matriks instalasi — konfigurasi umum {#install-matrices--common-setups}
+## Matriks instalasi — penyiapan umum {#install-matrices--common-setups}
 
 ### Layanan khusus backend (server RPC, tanpa frontend) {#backend-only-service-rpc-server-no-frontend}
 
@@ -345,7 +363,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/p
 pnpm add -D @omnitron-dev/omnitron
 ```
 
-### Antar-layanan (satu aplikasi Titan memanggil aplikasi lainnya) {#service-to-service-one-titan-app-calling-another}
+### Layanan-ke-layanan (satu aplikasi Titan memanggil aplikasi lain) {#service-to-service-one-titan-app-calling-another}
 
 Tidak diperlukan paket klien. Gunakan `@omnitron-dev/titan/netron`
 secara langsung di pemanggil — API yang sama:

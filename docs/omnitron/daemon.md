@@ -118,13 +118,14 @@ Owns the daemon lock file `~/.omnitron/daemon.pid`. Responsibilities:
 - **Acquire** on boot: write `process.pid` to the file with an
   exclusive open. If the file exists and the PID inside is still
   alive, abort.
-- **Signature verification.** The file carries a process-start
-  signature (PID + start time fingerprint). A stale PID with the
-  same numeric value as a recycled new process is detected and
-  treated as dead.
-- **Liveness sweep.** A periodic check ensures the lock owner is
-  still alive; reclaims if the holder has crashed without
-  releasing.
+- **Signature verification.** The PID file records `${process.pid}\n${process.argv[1]}\n`
+  (PID plus entry-point script path, `PidManager.currentSignature()`). Before
+  signalling a running process (`SIGTERM`/`SIGKILL`), `PidManager` verifies its
+  live OS process lifetime (`readProcessLifetime(pid)`) so a recycled PID is
+  never signalled by mistake.
+- **On-demand stale cleanup.** `cleanupStale(socketPath)` checks liveness and
+  socket reachability on demand (such as during `omnitron up` and `awaitExit`)
+  and reclaims the lock if its previous holder crashed without releasing it.
 - **Release** on `SIGTERM` / `SIGINT` / normal exit.
 
 When `omnitron up` reports "daemon already running", this is the
@@ -194,7 +195,7 @@ and tied to the daemon's lifecycle. `registerDaemonJobs()` wires:
 | `metrics-collection` | `monitoring.metrics.interval` (default 5 s)  | Polls app state, records via `titan-metrics` |
 | `log-rotation`       | 60 s                                         | `LogManager.checkRotation`                   |
 | `session-cleanup`    | 5 min                                        | Master only (requires the auth service / PG) |
-| `alert-evaluation`   | `monitoring.healthCheck.interval` (default 15 s) | Master only (requires PG)                |
+| `alert-evaluation`   | `monitoring.healthCheck.interval` (default 15 s) | Master and slave (runs immediately at admission, then on `healthCheckInterval`) |
 | `fleet-heartbeat`    | `monitoring.healthCheck.interval` (default 15 s) | Master only (requires PG)                |
 
 The master-only jobs are skipped on a standalone single-node
@@ -402,7 +403,11 @@ try {
 Local and fleet TCP clients share connection lifetime handling. Concurrent
 calls share one connection attempt; retained service handles reconnect after
 backend replacement. Connect, reachability and teardown have separate
-bounds. A lost in-flight reply rejects the call without replaying it. See
+bounds. A lost in-flight reply rejects the call without replaying it.
+`@omnitron-dev/omnitron/operations` also exports `LONG_REQUEST_TIMEOUT`,
+`assertExecutionCapabilities`, `PLATFORM_PROBE`, `parsePlatformProbe`,
+`planProvisioning`, `summariseProvisioning` and `compileCustomRoutes` for host
+automation and capability checks. See
 [long-lived RPC clients](./backend-handoff.md#long-lived-rpc-clients) before
 upgrading an application that retains a client across backend replacements.
 
@@ -438,7 +443,7 @@ launch. The app stays stopped until a new start is requested. When ready, run
 | Two `omnitron up` race                    | Second loses the PID lock; exits with error                       |
 | Storage failure persisting state          | Logs at error; in-memory state continues; next flush retries      |
 | Disk full                                 | State persistence + logs fail loudly                              |
-| Cluster split (cluster.enabled)           | Both sides may elect a leader; manual `step-down` resolves        |
+| Cluster partition (cluster.enabled)       | Partitioned controller loses its PostgreSQL lease authority and demotes to follower; workers refuse unfenced or stale-epoch operations (see [Cluster failover](./cluster.md#connectivity-loss-and-database-failover)) |
 
 ## Operating runbook {#operating-runbook}
 

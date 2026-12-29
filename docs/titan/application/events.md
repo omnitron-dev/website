@@ -20,12 +20,13 @@ import { ApplicationEvent } from '@omnitron-dev/titan';
 app.on(ApplicationEvent.Started, (data) => { /* … */ });
 app.off(ApplicationEvent.Started, handler);
 app.once(ApplicationEvent.Started, (data) => { /* … */ });
-app.emit('user.created', { id, email });   // user events too
+app.emit(ApplicationEvent.Custom, { type: 'user.created', id, email });
 ```
 
-`on` accepts a typed `ApplicationEvent` enum value (or a string for
-custom events). Handlers receive `(data, meta?)` where `meta`
-carries event metadata. Handler return values are ignored.
+`on`, `once`, and `off` are typed to `ApplicationEvent` enum values (whereas
+`emit` and `emitAsync` accept `ApplicationEvent | string`). Handlers receive
+`(data, meta?)` where `meta` carries event metadata. Handler return values are
+ignored.
 
 ## Framework-emitted events {#framework-emitted-events}
 
@@ -61,7 +62,11 @@ The full enum is exported as `ApplicationEvent` from
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 
@@ -71,13 +76,18 @@ that read deep fields should be defensive (use optional chaining).
 
 ## Custom events {#custom-events}
 
-Modules can emit and subscribe to their own events. The event name
-is a free-form string; the payload is typed by the emitter.
+Modules can emit custom payloads on `ApplicationEvent.Custom` (or cast a custom
+string event name to `ApplicationEvent` when subscribing, since `on` / `once` /
+`off` constrain their parameter type to `ApplicationEvent` while `emit` /
+`emitAsync` accept `ApplicationEvent | string`):
 
 ```typescript
-app.emit('user.created', { id, email });
+app.emit(ApplicationEvent.Custom, { type: 'user.created', id, email });
+app.on(ApplicationEvent.Custom, (data) => { /* … */ });
 
-app.on('user.created', (data) => { /* … */ });
+// Or with a custom string channel (requires cast on `on` in strict TS):
+app.emit('user.created', { id, email });
+app.on('user.created' as ApplicationEvent, (data) => { /* … */ });
 ```
 
 Use sparingly. For domain events between services, prefer the
@@ -95,7 +105,7 @@ the moment it fires:
 
 ```typescript
 app.on(ApplicationEvent.Started, () => {
-  metrics.histogram('app.boot.ms').observe(app.uptime);
+  metrics.recordTyped('histogram', 'app_boot_ms', { app: 'my-api' }, app.uptime);
 });
 ```
 
@@ -124,7 +134,11 @@ app.on(ApplicationEvent.ConfigChanged, (data) => {
 
 ```typescript
 app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
-  metrics.counter('app.shutdown', { reason, success: String(success) }).inc();
+  metrics.recordTyped('counter', 'app_shutdown_total', {
+    app:     'my-api',
+    reason,
+    success: String(success),
+  }, 1);
 });
 ```
 

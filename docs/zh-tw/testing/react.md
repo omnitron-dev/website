@@ -3,26 +3,24 @@ sidebar_position: 5
 id: "zh-tw/testing/react"
 slug: "/zh-tw/docs/testing/react"
 title: "React 測試"
-description: "測試呼叫 Netron 的 React 元件 — TestNetronProvider 模式。"
+description: "測試呼叫 Netron 的 React 元件 —— TestNetronProvider 模式。"
 locale: "zh-tw"
 canonicalId: "testing/react"
-canonicalSha256: "4ed7376f317035a1"
+canonicalSha256: "9749a60b5c8a57f2"
 ---
 
 # React 測試 {#react-testing}
 
-基於 `netron-react` 建構的元件需要 RPC 模擬（mock）；Prism
-元件則需要 `<PrismProvider>`。本頁涵蓋這兩者的可擴展測試模式。
+建置於 `netron-react` 之上的元件需要 RPC 模擬；Prism 元件則需要 `<PrismProvider>`。本頁將以可擴充的模式涵蓋這兩者的測試方法。
 
-## TestNetronProvider + 多後端 {#testnetronprovider--multi-backend}
+## TestNetronProvider 與多後端 {#testnetronprovider--multi-backend}
 
-| Provider | 適用時機 |
-| -------- | ---- |
+| Provider | 使用時機 |
+| -------- | -------- |
 | **`TestNetronProvider`**（來自 `@omnitron-dev/netron-react/test`） | 單一後端測試 |
 | **`MultiBackendProvider`**（來自 `@omnitron-dev/netron-react`，傳入模擬用戶端） | 多後端測試 |
 
-`TestNetronProvider` 會透過 `createTestClient` 建立一個 `NetronReactClient`
-替代品，用來攔截 RPC 呼叫並從其 `mocks` 傳回預先定義好的資料。
+`TestNetronProvider` 會（透過 `createTestClient`）建立一個 `NetronReactClient` 替代實作，用來攔截 RPC 呼叫並從其 `mocks` 回傳預先定義的資料。
 
 ## 單一後端模擬 {#single-backend-mock}
 
@@ -51,17 +49,12 @@ describe('UserCard', () => {
 });
 ```
 
-包含兩個部分：
+兩個組成部分：
 
-- **`testConfig.mocks`** — 一組 `MockResponse` 項目的陣列
-  （`{ service, method, response?, error?, delay? }`）。測試用戶端的
-  `invoke` 會比對 `service.method`，並傳回預設的 `response`
-  （或擲出 `error`）。
-- **`<TestNetronProvider testConfig={{ mocks }}>`** — 使用由測試用戶端
-  支援的 `NetronProvider` 包裹您的元件。
+- **`testConfig.mocks`** —— `MockResponse` 項目陣列（`{ service, method, response?, error?, delay? }`）。測試用戶端的 `invoke` 會比對 `service.method` 並回傳預先定義的 `response`（或拋出 `error`）。
+- **`<TestNetronProvider testConfig={{ mocks }}>`** —— 使用由測試用戶端支援的 `NetronProvider` 包裹你的元件。（在單一測試中跨多次重新渲染時，請傳入來自 `createTestClient()` 的穩定 `client` 執行個體；省略 `client` 會在每次渲染時建構新的用戶端並重設快取狀態。）
 
-若要依據呼叫引數進行分支處理，請使用 **`createMockService<T>(implementations)`**
-（支援非同步方法及介面的任意子集）建立服務物件，並將其注入作為用戶端的服務。
+若要根據呼叫引數進行分支處理，請使用 **`createMockService<T>(implementations)`**（支援非同步方法及介面的任意子集）建立服務物件，並從覆寫的 `client.invoke` 分派呼叫至該物件（`NetronReactClient` 會將每個 `useService` 呼叫路由至 `client.invoke`，且不會公開 `.service` 屬性）。
 
 ## 多後端模擬 {#multi-backend-mock}
 
@@ -75,13 +68,11 @@ render(
 );
 ```
 
-直接使用正式環境的 `<MultiBackendProvider>` — 提供一個符合相同路由
-合約的模擬多後端用戶端即可。
+直接使用正式環境的 `<MultiBackendProvider>` —— 只需提供符合相同路由合約的模擬多後端用戶端即可。
 
 ## 搭配 Prism 元件 {#with-prism-components}
 
-Prism 元件需要 `<PrismProvider>` 來提供佈景主題與 snackbar
-宿主（host）。請在測試邊界包裹一次：
+Prism 元件需要 `<PrismProvider>` 來提供佈景主題與 snackbar 宿主容器。在測試邊界處包裹一次即可：
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -112,8 +103,7 @@ render(
 );
 ```
 
-對於使用區塊元件（`<DataGridBlock>`、`<AuthBlock>` 等）的測試，
-這個包裹器是必要的。
+對於使用區塊元件（`<DataGridBlock>`、`<AuthBlock>` 等）的測試而言，此包裹器為必填項目。
 
 ## 載入與錯誤狀態 {#loading--error-states}
 
@@ -153,7 +143,7 @@ it('shows error on NOT_FOUND', async () => {
 });
 ```
 
-## Mutation 斷言 {#mutation-assertions}
+## 變更（Mutation）斷言 {#mutation-assertions}
 
 ```tsx
 import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
@@ -166,7 +156,9 @@ it('calls invite on submit', async () => {
   const usersMock = createMockService<UserService>({ invite });
 
   const client = createTestClient();
-  client.service = (() => usersMock) as never;   // inject the mock service
+  client.invoke = (async (_service, method, args) =>
+    (usersMock as Record<string, (...a: unknown[]) => Promise<unknown>>)[method](...args)
+  ) as typeof client.invoke;
 
   render(
     <TestProviders client={client}>
@@ -183,29 +175,31 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` 在請求進行期間會公開 `isLoading`（而非
-`isPending`），並額外提供 `isSuccess` / `isError` / `data`。
+`useMutation` 在請求執行期間會公開 `isLoading`（而非 `isPending`），此外還提供 `isSuccess` / `isError` / `data`。
 
 ## 訂閱 {#subscriptions}
 
-針對由 `useSubscription` 取用的串流 RPC，請使用 `createMockService`
-建立一個方法會傳回非同步可疊代物件（async iterable）的服務，接著將其
-注入作為用戶端的服務：
+`useSubscription({ event, ... })` 會透過 `client.subscribe(event, handler)` 訂閱具名的 WebSocket 事件（而非服務方法上的非同步可疊代物件），且僅在 `connection.isConnected` 為 `true` 時才註冊其監聽器（`TestNetronProvider` 會設定 `autoConnect: false`）。若要測試訂閱元件，請在已連線的測試用戶端上模擬 `client.subscribe`，並在 `act(...)` 內發出測試事件：
 
 ```tsx
-import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
-import { render, screen } from '@testing-library/react';
+import { createTestClient } from '@omnitron-dev/netron-react/test';
+import { act, render, screen } from '@testing-library/react';
 
-it('updates on stream events', async () => {
-  const orders = createMockService<OrderService>({
-    watchAll: async function* () {
-      yield { type: 'created', orderId: '1' };
-      yield { type: 'updated', orderId: '1', status: 'paid' };
-    },
-  });
-
+it('updates on subscription events', async () => {
+  const handlers = new Map<string, (payload: unknown) => void>();
   const client = createTestClient();
-  client.service = (() => orders) as never;
+
+  vi.spyOn(client, 'getConnectionState').mockReturnValue({
+    state: 'connected',
+    isConnected: true,
+    isConnecting: false,
+    isDisconnected: false,
+    reconnectAttempts: 0,
+  });
+  vi.spyOn(client, 'subscribe').mockImplementation((event, handler) => {
+    handlers.set(event, handler);
+    return () => { handlers.delete(event); };
+  });
 
   render(
     <TestProviders client={client}>
@@ -213,19 +207,18 @@ it('updates on stream events', async () => {
     </TestProviders>
   );
 
-  await screen.findByText('1: created');
+  act(() => {
+    handlers.get('orders.updated')?.({ type: 'created', orderId: '1' });
+    handlers.get('orders.updated')?.({ type: 'updated', orderId: '1', status: 'paid' });
+  });
+
   await screen.findByText('1: paid');
 });
 ```
 
-產生器（generator）會依序 yield 每個項目 — 使用 `useSubscription` 的元件
-會在項目抵達時即時收到它們。
-
 ## Suspense 與錯誤邊界 {#suspense--error-boundary}
 
-Suspense 是 `useQuery` 上的 `suspense: true` 選項（並沒有
-獨立的 `useSuspenseQuery` Hook）— 它會將進行中的擷取動作擲給
-最近的 `<Suspense>`，並將錯誤向上呈報至最近的錯誤邊界（error boundary）：
+Suspense 對應的是 `useQuery` 上的 `suspense: true` 選項（沒有獨立的 `useSuspenseQuery` hook）—— 它會將執行中的擷取動作拋給最近的 `<Suspense>`，並將錯誤向上呈報至最近的錯誤邊界：
 
 ```tsx
 it('catches render error via boundary', async () => {
@@ -237,7 +230,7 @@ it('catches render error via boundary', async () => {
     >
       <ErrorBoundary fallback={() => <div>caught</div>}>
         <Suspense fallback={<div>loading</div>}>
-          {/* SuspenseUserCard calls useQuery([...], { suspense: true }) */}
+          {/* SuspenseUserCard calls useQuery({ queryKey: [...], queryFn, suspense: true }) or users.getUser.useQuery([userId], { suspense: true }) */}
           <SuspenseUserCard userId="1" />
         </Suspense>
       </ErrorBoundary>
@@ -248,8 +241,7 @@ it('catches render error via boundary', async () => {
 });
 ```
 
-Suspense 與錯誤邊界測試可驗證正式環境所需的「優雅降級（graceful degradation）」
-路徑。
+Suspense 與錯誤邊界測試能驗證正式環境所需的「優雅降級」路徑。
 
 ## 快取控制 {#cache-control}
 
@@ -269,22 +261,20 @@ render(
 );
 ```
 
-設定 `defaults.staleTime: 0` 後，每次掛載都會重新擷取 — 這非常適合用來
-斷言「已擷取 N 次」，而不會受到快取的意外影響。
+設定 `defaults.staleTime: 0` 後，每次掛載都會重新擷取資料 —— 這在斷言「已擷取 N 次」時非常實用，可避免快取造成的非預期行為。
 
 ## 額外的 `@omnitron-dev/netron-react/test` 匯出項目 {#additional-test-exports}
 
-除了 `TestNetronProvider`、`createTestClient` 與 `createMockService` 之外，
-`/test` 子路徑還匯出了：
+除了 `TestNetronProvider`、`createTestClient` 與 `createMockService` 之外，`/test` 子路徑還匯出了：
 
-- `createWrapper(client?, testConfig?)` — 傳回包裹 `TestNetronProvider` 的 `renderHook` 包裹器。
-- `createQueryKey(service, method, ...args)` — 建立用於快取斷言的標準化查詢索引鍵（query key）。
-- `expectLoading(result)`、`expectSuccess(result)`、`expectError(result)` — 查詢結果狀態斷言。
-- `waitForQuery(timeout?)`、`advanceTimersAndFlush(ms)`、`nextTick()` — 輕量級計時器輔助函式（請注意：`waitForQuery` 是固定延遲而非輪詢迴圈，且 `advanceTimersAndFlush` / `nextTick` 會 await `setTimeout(resolve, 0)`，因此當啟用 `vi.useFakeTimers()` 時，建議優先使用 Testing Library 的 `waitFor` 與 Vitest 的 `vi.advanceTimersByTimeAsync(ms)`）。
+- `createWrapper(client?, testConfig?)` —— 回傳包裹 `TestNetronProvider` 的 `renderHook` 包裹器。
+- `createQueryKey(...parts)` —— 回傳用於隔離測試鍵值的 `['test', ...parts]`（因為會在開頭加上 `'test'`，所以不會與 `useService` 的 `[serviceName, methodName, ...args]` 快取鍵值相符）。
+- `expectLoading(result)`、`expectSuccess(result)`、`expectError(result)` —— 查詢結果狀態斷言函式。
+- `waitForQuery(timeout?)`、`advanceTimersAndFlush(ms)`、`nextTick()` —— 輕量級計時器輔助函式（注意：`waitForQuery` 是固定延遲而非輪詢迴圈，而 `advanceTimersAndFlush` / `nextTick` 會等待 `setTimeout(resolve, 0)`，因此當啟用 `vi.useFakeTimers()` 時，建議優先使用 Testing Library 的 `waitFor` 與 Vitest 的 `vi.advanceTimersByTimeAsync(ms)`）。
 
 ## 表單測試模式 {#form-testing-pattern}
 
-針對使用 `<Field>` + `SchemaProvider` 建構的表單：
+針對使用 `<Field>` 與 `SchemaProvider` 建置的表單：
 
 ```tsx
 import { userEvent } from '@testing-library/user-event';
@@ -314,8 +304,7 @@ it('submits on Enter', async () => {
 });
 ```
 
-`@testing-library/user-event` 會模擬真實的鍵盤 / 滑鼠輸入 —
-遠比 `fireEvent` 可靠。
+`@testing-library/user-event` 能模擬真實的鍵盤與滑鼠輸入 —— 遠比 `fireEvent` 可靠。
 
 ## 路由測試 {#routing-tests}
 
@@ -335,8 +324,7 @@ render(
 );
 ```
 
-`MemoryRouter` 讓您在不需要真實瀏覽器的情況下，即可設定初始 URL 並檢查
-歷史紀錄。
+`MemoryRouter` 讓你在不需要真實瀏覽器的情況下設定初始 URL 並檢查歷史紀錄。
 
 ## 使用 Playwright 進行 E2E 測試 {#e2e-with-playwright}
 
@@ -363,28 +351,23 @@ Playwright E2E 測試套件位於 `packages/prism/tests/e2e/` 與 `packages/netr
 
 ## 最佳實務 {#best-practices}
 
-- **在最外層包裹一次。** 建立一個包含所有 Provider（Prism + Netron 模擬 + Router）
-  的 `TestProviders` 元件並重複使用。
-- **盡可能透過 DOM 進行斷言**，而非檢查模擬物件的內部狀態。當兩者皆可行時，
-  `screen.getByText(...)` 優於 `expect(mock).toHaveBeenCalled()`。
-- **使用 `userEvent`，而非 `fireEvent`。** 真實的輸入模擬能抓出更多錯誤。
-- **非同步使用 `findBy`，同步使用 `getBy`。** 在非同步效果解析完成前，
-  切勿使用 `getBy`。
-- **一個測試只驗證一種行為。** 如果一個測試中有兩個 `expect` 在斷言兩種
-  不同的意圖，請將其拆分。
+- **在最頂層包裹一次。** 建立一個包含所有 Provider（Prism + Netron 模擬 + Router）的 `TestProviders` 元件並重複使用。
+- **透過 DOM 進行斷言**，盡可能不要斷言模擬物件的內部實作。在兩者皆可行時，`screen.getByText(...)` 優於 `expect(mock).toHaveBeenCalled()`。
+- **使用 `userEvent`，而非 `fireEvent`。** 真實的輸入模擬能捕捉更多錯誤。
+- **非同步使用 `findBy`**，同步使用 `getBy`。不要在非同步副作用完成前使用 `getBy`。
+- **每個測試對應單一行為。** 如果一個測試中有兩個 `expect` 在斷言兩種不同的意圖，請將其拆開。
 
 ## 反模式 {#anti-patterns}
 
-- **直接模擬 `useService`。** 請改用 `TestNetronProvider` — 它能保留完整的
-  Hook 合約（載入、錯誤、重新擷取等）。
-- **忽略 `act()` 警告。** 這代表 React 的批次更新行為超出您的預期；請修正該測試。
+- **直接模擬 `useService`。** 請改用 `TestNetronProvider` —— 它能保留完整的 hook 合約（loading、error、refetch 等）。
+- **忽略 `act()` 警告。** 這代表 React 的批次更新行為超出了你的預期；請修正該測試。
 - **在單元測試中使用真實的 `fetch`。** 請改用 `TestNetronProvider`。
-- **跨測試共用模擬狀態。** 請在 `beforeEach` 中呼叫 `mockClear()` 或重新建立。
+- **跨測試共用模擬狀態。** 請在 `beforeEach` 中呼叫 `mockClear()` 或重新建立執行個體。
 
 ## 延伸閱讀 {#see-also}
 
 - [測試概觀](./index.md)
 - [測試套件](./testing-package.md)
 - [整合模式](./integration.md)
-- [Netron React 測試](../frontend/netron/testing.md) — `TestNetronProvider` API
-- [Prism 概觀](../frontend/prism/index.md) — `<PrismProvider>` 串接方式
+- [Netron React 測試](../frontend/netron/testing.md) —— `TestNetronProvider` API
+- [Prism 概觀](../frontend/prism/index.md) —— `<PrismProvider>` 接線方式

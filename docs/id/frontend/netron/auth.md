@@ -3,38 +3,38 @@ sidebar_position: 7
 id: "id/frontend/netron/auth"
 slug: "/id/docs/frontend/netron/auth"
 title: "Klien autentikasi"
-description: "AuthenticationClient — penyimpanan token, pembaruan otomatis, sinkronisasi lintas-tab, batas waktu ketidakaktifan."
+description: "AuthenticationClient — penyimpanan token, pembaruan otomatis, sinkronisasi lintas tab, batas waktu ketidakaktifan."
 locale: "id"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "e097f5be95bfaffe"
+canonicalSha256: "1c0630992bb156ca"
 ---
 
 # Klien autentikasi {#auth-client}
 
 :::info
-Untuk model otorisasi di seluruh framework (string izin,
+Untuk model otorisasi di seluruh kerangka kerja (string izin,
 ABAC, jembatan RLS), mulailah dari [Autentikasi & Otorisasi](../../auth/index.md).
-Halaman ini adalah referensi **siklus hidup token** di sisi browser.
+Halaman ini adalah referensi **siklus hidup token** di sisi peramban.
 :::
 
 `AuthenticationClient` (dari `@omnitron-dev/netron-browser`)
-mengelola state autentikasi di sisi browser: di mana token disimpan,
-kapan harus diperbarui, cara menyebarkan status masuk/keluar antar tab, dan
-kapan sesi yang diam harus berakhir.
+mengelola status autentikasi di sisi peramban: tempat token disimpan,
+kapan melakukan pembaruan, cara menyebarkan status masuk/keluar di seluruh tab, dan
+kapan menghentikan sesi yang tidak aktif.
 
-Anda memasangnya ke klien transport (HTTP atau WebSocket) sehingga setiap
-panggilan RPC membawa token, dan pembaruan token berjalan otomatis saat
-respons 401. Di aplikasi React, klien ini biasanya dibungkus oleh
-[`AuthProvider`](./react.md#authentication) milik netron-react — namun
-klien ini juga bekerja secara mandiri.
+Anda memasangkannya ke klien transport (HTTP atau WebSocket) sehingga setiap
+panggilan RPC membawa token, dan pembaruan otomatis berjalan saat
+401. Pada aplikasi React, kelas ini biasanya dibungkus oleh
+[`AuthProvider`](./react.md#authentication) dari netron-react — namun klien ini
+juga dapat bekerja secara mandiri.
 
 Diverifikasi terhadap `packages/netron-browser/src/auth/`.
 
-## Penyambungan {#wiring}
+## Pemasangan {#wiring}
 
-Berikan `AuthenticationClient` ke klien transport. Klien
-melampirkan token ke setiap permintaan dan middleware bawaan
-`auth-error-handler` memperbarui + mencoba ulang saat terjadi 401:
+Teruskan `AuthenticationClient` ke klien transport. Klien
+akan melampirkan token ke setiap permintaan dan middleware bawaan
+`auth-error-handler` akan memperbarui token serta mencoba ulang permintaan saat 401:
 
 ```typescript
 import { HttpClient, MiddlewareStage } from '@omnitron-dev/netron-browser';
@@ -66,41 +66,45 @@ client.use(
 auth.setAuth(result);
 
 // On sign-out:
-await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
+try {
+  await auth.logout(); // POSTs logoutConfig.endpoint if set, then calls clearAuth()
+} finally {
+  auth.clearAuth();    // guarantees local sign-out if logoutConfig fetch throws or returns !ok
+}
 ```
 
 > `AuthenticationClient` adalah kelas yang sebenarnya — tidak ada
-> `AuthManager`, tidak ada `setTokens`, tidak ada `clear()`. Gunakan `setAuth()` /
-> `clearAuth()` / `logout()` dan `getToken()`.
+> `AuthManager`, tidak ada `setTokens`, dan tidak ada `clear()`. Gunakan `setAuth()` /
+> `clearAuth()` / `logout()` serta `getToken()`.
 
 ## Opsi konstruktor {#constructor-options}
 
 `new AuthenticationClient(options: AuthOptions)` — semua field bersifat opsional:
 
-| Opsi | Default | Catatan |
-| ---- | ------- | ------- |
-| `storage` | `new MemoryTokenStorage()` | Instance `TokenStorage` (lihat di bawah). **Aman secara default** — memori, bukan localStorage. |
-| `storageKey` | `'netron_auth_token'` | Kemudahan praktis: jika `storage` tidak diisi tetapi `storageKey` disetel, `LocalTokenStorage(storageKey)` akan dibuat |
+| Opsi | Bawaan | Catatan |
+| ---- | ------ | ------- |
+| `storage` | `new MemoryTokenStorage()` | Instans `TokenStorage` (lihat di bawah). **Aman secara bawaan** — di memori, bukan localStorage. |
+| `storageKey` | `'netron_auth_token'` | Kemudahan: jika `storage` tidak diisi tetapi `storageKey` diatur, `LocalTokenStorage(storageKey)` akan dibuat |
 | `autoRefresh` | `true` | Menjadwalkan pembaruan sebelum kedaluwarsa |
 | `refreshThreshold` | `5 * 60_000` | Memperbarui sekian ms sebelum `expiresAt` |
 | `autoAttach` | `true` | Melampirkan token ke permintaan keluar |
 | `refreshConfig` | — | `{ endpoint, method?, headers?, buildBody? }` |
 | `logoutConfig` | — | `{ endpoint, method?, headers?, includeToken? }` |
-| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | Keluar otomatis saat idle |
-| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | Menyelaraskan status masuk/keluar antar tab |
+| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | Keluar otomatis saat tidak aktif |
+| `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | Menyelaraskan status masuk/keluar di seluruh tab |
 | `transport` | — | Strategi transport token (Bearer / Cookie / Hybrid — lihat di bawah) |
 
 ## Backend penyimpanan {#storage-backends}
 
-`storage` menerima **instance** `TokenStorage` (bukan string).
-Empat implementasi tersedia dari `@omnitron-dev/netron-browser`:
+`storage` menerima sebuah **instans** `TokenStorage` (bukan string).
+Empat implementasi disediakan dari `@omnitron-dev/netron-browser`:
 
-| Kelas | Bertahan setelah | Kasus penggunaan |
-| ----- | ---------------- | ---------------- |
-| `MemoryTokenStorage` | tidak ada (hilang saat muat ulang) | **Default.** Keamanan tertinggi; pengguna mengautentikasi ulang saat memuat ulang |
-| `LocalTokenStorage(key?)` | penutupan tab + muat ulang | Sesi berumur panjang; sebagian besar aplikasi |
-| `SessionTokenStorage(key?)` | penutupan tab (per-tab) | "Ingat saya" nonaktif |
-| `NoopTokenStorage` | — | Mode cookie — browser menyimpan cookie HttpOnly, tidak ada yang disimpan di sisi klien |
+| Kelas | Bertahan saat | Kasus penggunaan |
+| ----- | ------------- | ---------------- |
+| `MemoryTokenStorage` | tidak ada (muat ulang menghapusnya) | **Bawaan.** Keamanan tertinggi; pengguna mengautentikasi ulang saat muat ulang |
+| `LocalTokenStorage(key?)` | tutup tab + muat ulang | Sesi berumur panjang; sebagian besar aplikasi |
+| `SessionTokenStorage(key?)` | tutup tab (per tab) | "Jangan ingat saya" |
+| `NoopTokenStorage` | — | Mode cookie — peramban menyimpan cookie HttpOnly, tidak ada yang disimpan di sisi klien |
 
 ```typescript
 import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
@@ -109,21 +113,23 @@ import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
 new AuthenticationClient({ storage: new LocalTokenStorage('myapp:token') });
 ```
 
-Antarmuka `TokenStorage` adalah `getToken() / setToken() /
+Antarmuka `TokenStorage` terdiri dari `getToken() / setToken() /
 removeToken() / hasToken()` ditambah metode generik `getValue() / setValue()
-/ removeValue()` (klien menyimpan konteks yang diserialisasi
-bersama token).
+/ removeValue()` (klien menyimpan konteks terserialisasi
+bersamaan dengan token). `LocalTokenStorage` dan `SessionTokenStorage` bersifat
+best-effort: kegagalan penulisan penyimpanan (seperti pembatasan penjelajahan pribadi atau
+kuota terlampaui) diabaikan secara diam-diam alih-alih melempar error.
 
 ### Transport token (Bearer / Cookie / Hybrid) {#token-transports-bearer--cookie--hybrid}
 
-Cara token mencapai server adalah `IClientTokenTransport` yang dapat diganti-pasang
-(T#176). Berikan salah satunya sebagai `transport`:
+Cara token mencapai server diatur oleh `IClientTokenTransport`
+yang dapat ditukar pasang (T#176). Teruskan salah satunya sebagai `transport`:
 
-| Transport | Mengirim | Penggunaan |
-| --------- | -------- | ---------- |
-| `BearerClientTokenTransport` | Header `Authorization: Bearer <token>` (+ `?token=` pada WS) | Model bearer-token default |
-| `CookieClientTokenTransport` | tidak mengirim header — menyetel `credentials: 'include'` agar browser mengirim cookie HttpOnly | Autentikasi mode cookie (pasangkan dengan `NoopTokenStorage`) |
-| `HybridClientTokenTransport` | keduanya — kredensial cookie + header bearer | Migrasi / mode ganda |
+| Transport | Mengirim | Opsi / Penggunaan |
+| --------- | -------- | ----------------- |
+| `BearerClientTokenTransport` | header `Authorization: Bearer <token>` (+ `?token=` pada WS) | Model bearer-token bawaan; menerima `{ headerName?, tokenPrefix?, wsQueryParam? }` |
+| `CookieClientTokenTransport` | tidak mengirim header token — mengatur `credentials: 'include'` agar peramban mengirim cookie HttpOnly | Autentikasi mode cookie (pasangkan dengan `NoopTokenStorage`); menerima `{ credentials? }` |
+| `HybridClientTokenTransport` | keduanya — kredensial cookie + header bearer | Migrasi / mode ganda; menerima `{ bearer?, cookie? }` |
 
 ```typescript
 import { AuthenticationClient, NoopTokenStorage } from '@omnitron-dev/netron-browser';
@@ -136,10 +142,20 @@ const auth = new AuthenticationClient({
 });
 ```
 
+:::warning{title="Catatan penting pembaruan dan keluar pada mode cookie"}
+Pada `v0.4.43`, panggilan `fetch()` bawaan dari `refreshConfig` dan `logoutConfig` milik `AuthenticationClient`
+**tidak** meneruskan `credentials: 'include'` dari `transport`, dan
+`refreshToken()` langsung mengembalikan `{ success: false, error: 'No refresh token available' }`
+ketika tidak ada `refreshToken` yang disimpan di klien (yang selalu terjadi pada
+`NoopTokenStorage`). Dalam mode cookie HttpOnly, lakukan pembaruan dan keluar melalui
+panggilan `fetch(..., { credentials: 'include' })` atau RPC secara eksplisit, lalu panggil
+`auth.setAuth(result)` / `auth.clearAuth()`.
+:::
+
 ## Bentuk token dan hasil {#token--result-shapes}
 
-Setelah mengautentikasi, Anda memberikan `AuthResult` ke klien (bentuk
-data yang dikembalikan oleh task autentikasi server Anda):
+Setelah mengautentikasi, Anda menyerahkan `AuthResult` ke klien (bentuk
+yang dikembalikan oleh task autentikasi server Anda):
 
 ```typescript
 interface AuthResult {
@@ -159,14 +175,16 @@ interface AuthContext {
 }
 ```
 
-`setAuth(result)` membaca access token dari
-`metadata.accessToken` dan refresh token dari
-`metadata.refreshToken`, serta menggunakan `context.token.expiresAt` untuk
-pembaruan proaktif. Untuk token mentah saja (tanpa hasil lengkap), gunakan
-`setToken(token, context?)`; memanggil `setToken` akan menghapus refresh token sebelumnya
-dan merotasi `sessionId` ketika pengguna atau opaque token berubah.
+`setAuth(result)` adalah no-op diam-diam jika `!result.success || !result.context`;
+sebaliknya metode ini mengambil token akses dari `metadata.accessToken`, dengan cadangan
+ke `metadata.token` dan `context.metadata.token`, membaca `metadata.refreshToken`,
+dan menggunakan `context.token.expiresAt` untuk pembaruan proaktif. Untuk token polos (tanpa
+hasil lengkap) gunakan `setToken(token, context?)`: meneruskan string kosong akan memanggil
+`clearAuth()`, pembaruan untuk pengguna yang sama mempertahankan `refreshToken` dan
+`sessionId` yang ada, sementara mengganti pengguna atau token buram (opaque) akan membuang
+`refreshToken` sebelumnya dan merotasi `sessionId`.
 
-## Alur auto-refresh {#auto-refresh-flow}
+## Alur pembaruan otomatis {#auto-refresh-flow}
 
 ```mermaid
 sequenceDiagram
@@ -193,31 +211,31 @@ sequenceDiagram
   end
 ```
 
-Pembaruan proaktif (`autoRefresh` + `refreshThreshold`) menangani perbedaan waktu
-(clock skew) dan jaringan yang lambat; middleware reaktif `auth-error-handler`
+Pembaruan proaktif (`autoRefresh` + `refreshThreshold`) mengatasi selisih waktu jam (clock skew)
+dan jaringan yang lambat; middleware reaktif `auth-error-handler`
 menangani pembaruan yang terpicu di tengah permintaan.
 
 ### Deduplikasi permintaan konkuren dan isolasi sesi {#concurrent-request-deduplication}
 
-`refreshToken()` menggabungkan panggilan konkuren hanya ketika panggilan tersebut berbagi **refresh
-token yang sama**. Jika logout, penggantian sesi (`setAuth` / `clearAuth`), atau
-perubahan token terjadi saat pembaruan sedang berlangsung, `AuthenticationClient` membatalkan
-`fetch` yang tergantikan dan menyelesaikan pemanggil pembaruan lama dengan
+`refreshToken()` menggabungkan panggilan konkuren hanya ketika semuanya berbagi **refresh token
+yang sama**. Jika logout, penggantian sesi (`setAuth` / `clearAuth`), atau
+perubahan token terjadi saat pembaruan sedang berjalan, `AuthenticationClient` membatalkan
+`fetch` yang tergantikan tersebut dan menyelesaikan pemanggil pembaruan lama dengan
 `{ success: false, error: 'Token refresh superseded' }`.
 
-Setiap transisi sesi menaikkan `auth.getSessionRevision()` (pembaruan rutin
-untuk pengguna yang sama menjaga revisi tetap stabil). `HttpClient`, `WebSocketClient`,
+Setiap transisi sesi menaikkan `auth.getSessionRevision()` (pembaruan rutin untuk
+pengguna yang sama menjaga revisi tetap stabil). `HttpClient`, `WebSocketClient`,
 dan `createAuthErrorMiddleware` menangkap `auth:revision` sebelum mengirim
-permintaan: jika sesi berubah sebelum dikirim, panggilan dibatalkan dengan
+permintaan: jika sesi berubah sebelum pengiriman, panggilan dibatalkan dengan
 `AbortError` (`'Session changed'`), dan `401` usang dari sesi sebelumnya
-tidak pernah menghapus atau mencoba ulang ke dalam sesi yang lebih baru.
+tidak akan pernah menghapus atau mencoba ulang ke sesi yang lebih baru.
 
 ### Memantau perubahan cakupan autentikasi (`watchAuthScope`) {#watching-auth-scope-changes}
 
 Gunakan `watchAuthScope(auth, onChange)` (diekspor dari
-`@omnitron-dev/netron-browser`) untuk membersihkan state aplikasi atau cache ketika
-identitas efektif atau cakupan izin berubah tanpa mereset pada pembaruan token rutin
-dalam cakupan yang sama:
+`@omnitron-dev/netron-browser`) untuk membersihkan status aplikasi atau cache saat
+identitas efektif atau cakupan hak akses berubah tanpa mereset pada pembaruan token
+rutin dalam cakupan yang sama:
 
 ```typescript
 import { AuthenticationClient, watchAuthScope } from '@omnitron-dev/netron-browser';
@@ -229,16 +247,16 @@ const stopWatching = watchAuthScope(auth, () => {
 });
 ```
 
-`watchAuthScope` berlangganan ke `'authenticated'`, `'unauthenticated'`, dan
+`watchAuthScope` berlangganan pada `'authenticated'`, `'unauthenticated'`, dan
 `'cross-tab-sync'`, membandingkan `[sessionId, userId, roles, permissions, scopes,
-token.type, token.issuer, token.audience]`, dan secara konservatif memicu perubahan pada
-opaque token (tidak memiliki `sessionId` atau `userId`) atau `context.metadata` yang tidak kosong.
-`NetronReactClient` dan `MultiBackendClient` menyambungkan `watchAuthScope` secara otomatis.
+token.type, token.issuer, token.audience]`, serta secara konservatif terpicu pada
+token buram (tanpa `sessionId` atau `userId`) atau `context.metadata` yang tidak kosong.
+`NetronReactClient` dan `MultiBackendClient` memasang `watchAuthScope` secara otomatis.
 
-## Sinkronisasi lintas-tab {#cross-tab-sync}
+## Sinkronisasi lintas tab {#cross-tab-sync}
 
-Dengan `crossTabSync: { enabled: true }`, aktivitas masuk / keluar di satu
-tab menyebar ke tab lain melalui event `storage` (klien
+Dengan `crossTabSync: { enabled: true }`, masuk / keluar di satu
+tab akan disebarkan ke tab lain melalui event `storage` (klien
 menulis catatan ke `crossTabSync.syncKey`):
 
 ```mermaid
@@ -259,11 +277,10 @@ sequenceDiagram
   Tab2->>Tab2: clear local state
 ```
 
-(`enableCrossTabSync()` / `disableCrossTabSync()` mengaktifkan atau menonaktifkannya saat
-runtime.) Pada event sinkronisasi lintas-tab, tab penerima mereset state lokalnya ke
-belum terautentikasi sebelum memulihkan dari penyimpanan dan mereset timer ketidakaktifan.
-Sinkronisasi autentikasi lintas-tab menggunakan event `storage`; fitur pemilihan pemimpin
-(leader-election) WebSocket multi-tab yang terpisah tidak terkait dengan mekanisme ini.
+(`enableCrossTabSync()` / `disableCrossTabSync()` mengaktifkannya/menonaktifkannya saat
+runtime.) Pada event sinkronisasi lintas tab, tab penerima mereset status lokalnya ke
+tidak terautentikasi sebelum memulihkan dari penyimpanan dan mereset pengatur waktu ketidakaktifan.
+Sinkronisasi autentikasi lintas tab menggunakan event `storage`; fitur pemilihan pemimpin (leader-election) WebSocket multi-tab yang terpisah tidak terkait dengan hal ini.
 
 ## Batas waktu ketidakaktifan {#inactivity-timeout}
 
@@ -277,7 +294,7 @@ new AuthenticationClient({
 });
 ```
 
-Ketika batas waktu habis, klien memancarkan `'inactivity'`, memanggil
+Saat batas waktu habis, klien memancarkan `'inactivity'`, memanggil
 `onInactivity` (jika diberikan), lalu `clearAuth()`. Berlanggananlah untuk bereaksi
 di aplikasi Anda:
 
@@ -288,7 +305,7 @@ auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
 ## Langganan event {#event-subscriptions}
 
 Berlangganan dengan `on(event, handler)` / berhenti berlangganan dengan
-`off(event, handler)`. Keenam jenis event tersebut:
+`off(event, handler)`. Keenam jenis event tersebut adalah:
 
 ```typescript
 auth.on('authenticated',   ({ context })      => { /* signed in */ });
@@ -302,10 +319,10 @@ auth.on('cross-tab-sync',  ({ type })         => { /* another tab changed auth *
 ## Integrasi React {#react-integration}
 
 `AuthProvider` milik netron-react membungkus siklus hidup autentikasi dan
-mengekspos `useAuth()`. Proses masuk berjalan melalui handler `onLogin` milik
-provider; komponen memanggil `login` / `logout` (lihat
-[bagian autentikasi netron-react](./react.md#authentication) untuk API
-provider selengkapnya):
+mengekspos `useAuth()`. Proses masuk berjalan melalui handler
+`onLogin` milik provider; komponen memanggil `login` / `logout` (lihat
+[bagian autentikasi netron-react](./react.md#authentication) untuk
+API provider selengkapnya):
 
 ```tsx
 import { AuthProvider, useAuth } from '@omnitron-dev/netron-react/auth';
@@ -333,9 +350,18 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` mengembalikan `{ isAuthenticated, user, login, logout,
-refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
+`useAuth()` mengembalikan `{ isAuthenticated, isLoading, user, token, error, login,
+logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
 hasAllRoles }`.
+
+Teruskan `AuthenticationClient` yang sudah ada melalui prop `client` pada `AuthProvider` saat
+berbagi autentikasi dengan `NetronReactClient` atau saat mengonfigurasi
+`CookieClientTokenTransport`, `HybridClientTokenTransport`, `inactivityConfig`,
+atau `crossTabSync` (`AuthConfig` hanya meneruskan `storage: 'local' | 'session' | 'memory'`,
+`autoRefresh`, `refreshThreshold`, `refreshEndpoint`, dan `logoutEndpoint`).
+`AuthProvider` juga menerima callback `onAuthenticated`, `onLogout`, dan `onError`.
+Ekspor pendamping dari `@omnitron-dev/netron-react/auth` meliputi
+`useAuthRequired`, `useUser`, `useIsAuthenticated`, `<Show>`, dan `<Hide>`.
 
 ### Penjaga rute {#route-guards}
 
@@ -343,7 +369,7 @@ hasAllRoles }`.
 import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 
 <Routes>
-  <Route element={<GuestGuard redirectTo="/"><AuthLayout /></GuestGuard>}>
+  <Route element={<GuestGuard redirectTo="/"><AuthCenteredLayout><Outlet /></AuthCenteredLayout></GuestGuard>}>
     <Route path="/sign-in" element={<SignInPage />} />
   </Route>
   <Route element={<AuthGuard redirectTo="/sign-in"><DashboardLayout /></AuthGuard>}>
@@ -352,10 +378,13 @@ import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 </Routes>
 ```
 
-`<AuthGuard>` merender children saat sudah terautentikasi, jika tidak maka merender
-`fallback`-nya (dan dapat melakukan `redirectTo`); `<GuestGuard>` adalah kebalikannya.
-`<RoleGuard role="…">` / `<PermissionGuard permission="…">` membatasi akses
-berdasarkan RBAC.
+`<AuthGuard>` merender children saat terautentikasi, atau status `fallback` maupun
+`loading` jika tidak, serta menerima prop RBAC/kustom bawaan (`roles`,
+`allRoles`, `permissions`, `allPermissions`, `authorize`); `<GuestGuard>` adalah
+kebalikannya. `<RoleGuard role="…">` dan `<PermissionGuard permission="…">`
+menyediakan gerbang RBAC khusus. Perhatikan bahwa `redirectTo` pada `AuthGuard` dan
+`GuestGuard` menavigasi melalui `window.location.href = redirectTo` (muat ulang halaman
+penuh, bukan navigasi router SPA).
 
 ### Konten berbasis peran {#role-gated-content}
 
@@ -369,8 +398,8 @@ function AdminPanel() {
 }
 ```
 
-`hasRole(role)` memeriksa `roles` pada konteks; `hasAnyRole(roles)`
-/ `hasAllRoles(roles)` menangani kasus berupa array.
+`hasRole(role)` memeriksa `roles` milik konteks; `hasAnyRole(roles)`
+/ `hasAllRoles(roles)` menangani kasus array.
 
 ## Alur masuk dengan 2FA {#sign-in-flow-with-2fa}
 
@@ -392,8 +421,8 @@ async function handleSignIn(values: { email: string; password: string; totpCode?
 }
 ```
 
-Alur dua langkah ini menjaga input 2FA tetap terpisah dari formulir kata sandi
-sampai diperlukan. (Melalui React, sebaiknya gunakan `useAuth().login(values)` —
+Alur dua langkah ini menjaga input 2FA tetap tersembunyi dari formulir kata sandi
+sampai diperlukan. (Melalui React, utamakan `useAuth().login(values)` —
 metode ini menjalankan `onLogin` milik provider dan memanggil `setAuth` untuk Anda.)
 
 ## Alur masuk dengan WebAuthn / passkey {#sign-in-flow-with-webauthn--passkey}
@@ -405,26 +434,34 @@ const result     = await client.invoke('auth', 'verifyWebAuthn', [{ credential }
 auth.setAuth(result);
 ```
 
-Klien tidak peduli dari mana sumbernya — `setAuth` menyimpan
+Klien tidak mempedulikan sumbernya — `setAuth` menyimpan
 hasilnya dengan cara yang sama terlepas dari metodenya.
 
-## Akses token secara programatik (lanjutan) {#programmatic-token-access-advanced}
+## Akses token secara terprogram (lanjutan) {#programmatic-token-access-advanced}
 
 ```typescript
+const state    = auth.getState();              // full AuthState snapshot
 const token    = auth.getToken();              // string | undefined (synchronous)
+const refresh  = auth.getRefreshToken();       // string | undefined
 const isAuth   = auth.isAuthenticated();
+const expired  = auth.isTokenExpired();        // plus isRefreshTokenExpired(), needsRefresh()
 const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
 const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
 const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
 const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const creds    = auth.getRequestCredentials(); // fetch RequestCredentials from transport
+const transport = auth.getTransport();         // configured IClientTokenTransport
 ```
 
-Berguna untuk panggilan `fetch` langsung di luar klien RPC (unggah file,
-SDK pihak ketiga) — gabungkan `getAuthHeaders()` ke dalam permintaan Anda.
+Gunakan `auth.setRefreshToken(token, expiresAt?)` untuk memperbarui refresh token
+secara langsung, dan panggil `auth.destroy()` saat membuang instans klien untuk melepas
+listener penyimpanan/aktivitas `window` serta pengatur waktunya. Berguna untuk panggilan `fetch`
+langsung di luar klien RPC (unggah berkas, SDK pihak ketiga) — gabungkan
+`getAuthHeaders()` dan `getRequestCredentials()` ke dalam permintaan Anda.
 
-## Refresh kustom {#custom-refresh}
+## Pembaruan kustom {#custom-refresh}
 
-`refreshConfig` membentuk permintaan pembaruan token — gunakan `buildBody` /
+`refreshConfig` membentuk permintaan pembaruan — gunakan `buildBody` /
 `headers` / `method` ketika pembaruan bukan sekadar
 `POST { refreshToken }` biasa:
 
@@ -441,42 +478,42 @@ new AuthenticationClient({
 
 ## Pertimbangan keamanan {#security-considerations}
 
-- **Penyimpanan default adalah memori** — aman secara default. Pilih
-  `LocalTokenStorage` hanya jika Anda membutuhkan persistensi setelah
-  muat ulang halaman, dan pahami bahwa token localStorage dapat dijangkau
-  oleh skrip apa pun di origin tersebut (XSS = kompromi token).
-- **Cookie HttpOnly** kebal terhadap XSS tetapi membutuhkan perlindungan CSRF —
-  gunakan `CookieClientTokenTransport` + `NoopTokenStorage`
+- **Penyimpanan bawaan adalah memori** — aman secara bawaan. Gunakan
+  `LocalTokenStorage` hanya jika Anda membutuhkan persistensi lintas
+  muat ulang, dan pahami bahwa token di localStorage dapat diakses
+  oleh skrip apa pun pada origin yang sama (XSS = kompromi token).
+- **Cookie HttpOnly** kebal terhadap XSS tetapi memerlukan perlindungan
+  CSRF — gunakan `CookieClientTokenTransport` + `NoopTokenStorage`
   dan middleware `csrf` (`createCsrfMiddleware`). Pilih satu
-  model dan konsistenlah menggunakannya.
+  model dan konsistenlah dengannya.
 - **Jangan mencatat token ke log.** Bahkan pada level `debug`.
 - **Batas waktu ketidakaktifan** penting untuk komputer bersama / publik —
-  default 30 menit; buat tetap singkat untuk antarmuka admin.
+  bawaannya 30 menit; buat lebih singkat untuk antarmuka admin.
 - **Hook rotasi token** (`auth.on('token-refreshed', …)`) dapat
-  menampilkan rotasi sesi di dasbor keamanan.
+  menampilkan rotasi sesi pada dasbor keamanan.
 
 ## Praktik terbaik {#best-practices}
 
-- **Satu `AuthenticationClient` per aplikasi**, disambungkan sebelum panggilan RPC
+- **Satu `AuthenticationClient` per aplikasi**, dihubungkan sebelum panggilan RPC
   apa pun dijalankan.
 - **Pasang ke transport** (`new HttpClient({ url, auth })`)
   agar token mengalir secara otomatis; tambahkan `createAuthErrorMiddleware`
-  untuk pembaruan token saat 401.
+  untuk penyegaran pada respons 401.
 - **Gunakan `expiresAt` yang sebenarnya** (melalui
-  `context.token.expiresAt` pada hasil) agar `autoRefresh` berjalan secara proaktif
-  alih-alih mengalami satu permintaan gagal per siklus.
+  `context.token.expiresAt` dari hasil) agar `autoRefresh` berjalan secara proaktif,
+  bukan mengalami satu permintaan gagal per siklus.
 - **`crossTabSync: { enabled: true }`** kecuali Anda memiliki
-  alasan khusus untuk menonaktifkannya.
+  alasan khusus untuk tidak mengaktifkannya.
 
 ## Anti-pola {#anti-patterns}
 
 - **Menyimpan token di cookie dan localStorage sekaligus.** Pilih satu
-  model transport; pendekatan campuran menyebabkan bug refresh / penghapusan.
+  model transport; pendekatan campuran menyebabkan bug penyegaran / penghapusan.
 - **Mencari `AuthManager` / `setTokens`.** Keduanya tidak
   ada — yang digunakan adalah `AuthenticationClient` + `setAuth` / `clearAuth`.
 
 ## Lihat juga {#see-also}
 
-- [Autentikasi netron-react](./react.md#authentication) — provider + guard React
+- [Autentikasi netron-react](./react.md#authentication) — penyedia React + guard
 - [Middleware](./middleware.md) — `createAuthMiddleware`, `createAuthErrorMiddleware`, `createCsrfMiddleware`
-- [Autentikasi mode cookie](../../auth/index.md) — model cookie pada platform tertutup
+- [Autentikasi mode cookie](../../auth/index.md) — model cookie platform tertutup

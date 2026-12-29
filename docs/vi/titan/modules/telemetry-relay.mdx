@@ -1,32 +1,40 @@
 ---
 id: "vi/titan/modules/telemetry-relay"
 slug: "/vi/docs/titan/modules/telemetry-relay"
-title: "Bộ chuyển tiếp telemetry titan-telemetry-relay"
-description: "Lưu đệm dữ liệu telemetry và chuyển tiếp đến bộ tổng hợp đã cấu hình, hỗ trợ khôi phục khi quá trình gửi bị gián đoạn."
+title: "Chuyển tiếp telemetry titan-telemetry-relay"
+description: "Đệm dữ liệu telemetry và chuyển tiếp tới aggregator đã cấu hình, hỗ trợ khôi phục khi quá trình truyền bị gián đoạn."
 locale: "vi"
 canonicalId: "titan/modules/telemetry-relay"
-canonicalSha256: "353c4416d9ede7d8"
+canonicalSha256: "1d36f8be7024bb1f"
 ---
 
-# titan-telemetry-relay {#titan-telemetry-relay}
+# Chuyển tiếp telemetry titan-telemetry-relay {#titan-telemetry-relay}
 
-<span class="module-badge">official · @omnitron-dev/titan-telemetry-relay</span>
+<span class="module-badge">chính thức · @omnitron-dev/titan-telemetry-relay</span>
 
-Pipeline telemetry lưu trữ và chuyển tiếp (store-and-forward) dành cho các ứng dụng Titan phân tán. Các producer lưu đệm telemetry cục bộ, ghi bền vững vào **WAL** (write-ahead log) trên đĩa để đảm bảo an toàn khi gặp sự cố, và gửi tới bộ tổng hợp (aggregator) từ xa thông qua tầng truyền tải (transport) do ứng dụng cung cấp. Các batch chưa được xác nhận trong WAL sẽ được phát lại (replay) khi khôi phục. Omnitron sử dụng SQLite outbox riêng và các biên nhận cơ sở dữ liệu (database receipts) cho việc sao chép dữ liệu trên toàn cụm (fleet replication). [Theo dõi một phép đo từ node đến controller.](../../omnitron/observability.md)
+Pipeline lưu trữ và chuyển tiếp (store-and-forward) telemetry dành cho các ứng dụng Titan phân tán. Các producer đệm telemetry cục bộ, lưu bền vững vào **WAL** (write-ahead log) trên đĩa để đảm bảo an toàn khi gặp sự cố, và gửi tới một aggregator từ xa thông qua transport do ứng dụng cung cấp. Các batch chưa được xác nhận trong WAL sẽ được phát lại (replay) khi khôi phục. Omnitron sử dụng outbox SQLite và biên nhận cơ sở dữ liệu riêng cho việc sao chép toàn fleet. [Theo dõi đường đi của một phép đo từ node đến controller.](../../omnitron/observability.md)
 
 ```bash
 pnpm add @omnitron-dev/titan-telemetry-relay
 ```
 
-> **Không phải là một Titan module.** Khác với hầu hết các gói trong hệ sinh thái, gói này không cung cấp `forRoot` / `forRootAsync`. Bạn khởi tạo trực tiếp `TelemetryRelayService` vì vai trò của relay (`producer` / `aggregator` / `both`) là một quyết định ở tầng triển khai, không phải là một tùy chọn cấu hình ở tầng ứng dụng.
+> **Không phải một module Titan.** Khác với hầu hết các gói trong hệ sinh thái, gói này
+> không cung cấp `forRoot` / `forRootAsync`. Bạn khởi tạo
+> `TelemetryRelayService` trực tiếp vì vai trò của relay
+> (producer / aggregator / both) là vấn đề triển khai, không phải
+> một tùy chọn cấu hình ở tầng ứng dụng.
 
-## Khi nào nên sử dụng {#when-you-need-it}
+## Khi nào bạn cần dùng {#when-you-need-it}
 
 - **Các dịch vụ phát sinh telemetry nhưng không nên tự gửi trực tiếp.**
-  Các pod producer lưu đệm cục bộ; một pod aggregator sẽ đảm nhận việc đẩy dữ liệu vào kho lưu trữ dài hạn.
-- **Sự cố gián đoạn collector.** Một producer có lưu trữ WAL bền vững có thể thử gửi lại các batch đã lưu giữ sau khi khởi động lại.
-- **Mô hình sidecar.** Producer chạy trong pod ứng dụng của bạn; aggregator chạy trong một sidecar; cả hai cùng chuyển tiếp về một đích lưu trữ (sink) chuẩn.
-- **Triển khai tại biên (edge) / chịu lỗi mất kết nối.** Các node chi nhánh hoặc IoT có thể bị ngắt kết nối hàng giờ sẽ lưu đệm ra đĩa và xả dần dữ liệu khi kết nối được khôi phục.
+  Các pod producer đệm dữ liệu cục bộ; một pod aggregator đảm nhận việc
+  đẩy dữ liệu vào kho lưu trữ dài hạn.
+- **Sự cố gián đoạn collector.** Một producer có bộ nhớ WAL bền vững có thể thử gửi lại các batch đã giữ lại sau khi khởi động lại.
+- **Mô hình sidecar.** Producer đặt trong pod ứng dụng của bạn; aggregator đặt trong một
+  sidecar; cả hai chuyển tiếp tới một sink chuẩn hóa.
+- **Triển khai biên (edge) / chịu lỗi ngoại tuyến.** Các node chi nhánh / IoT có thể
+  bị mất kết nối trong nhiều giờ sẽ đệm dữ liệu ra đĩa và xả dần khi
+  có kết nối trở lại.
 
 ## Ba vai trò {#three-roles}
 
@@ -44,13 +52,13 @@ flowchart LR
   end
 ```
 
-| Vai trò      | Tiếp nhận                                             | Chuyển tiếp đến                      |
-| ------------ | ----------------------------------------------------- | ------------------------------------ |
-| `producer`   | Ứng dụng cục bộ qua `record` / `emitLog` / `emitMetric` / `emitHealth` | Aggregator (qua transport) |
-| `aggregator` | Trình xử lý transport đã xác thực gọi `receive(nodeId, entries)`   | Sink bền vững (qua `TelemetryAggregator`) |
-| `both`       | Ứng dụng cục bộ + các producer từ xa                  | Trực tiếp tới sink bền vững          |
+| Vai trò      | Tiếp nhận                                                             | Chuyển tiếp tới                           |
+| ------------ | --------------------------------------------------------------------- | ----------------------------------------- |
+| `producer`   | Ứng dụng cục bộ qua `record` / `emitLog` / `emitMetric` / `emitHealth` | Aggregator (qua transport)                |
+| `aggregator` | Trình xử lý transport đã xác thực gọi `receive(nodeId, entries)`      | Sink bền vững (qua `TelemetryAggregator`) |
+| `both`       | Ứng dụng cục bộ + các producer từ xa                                  | Trực tiếp tới sink bền vững               |
 
-## Bắt đầu nhanh — producer {#quickstart--producer}
+## Hướng dẫn nhanh — producer {#quickstart--producer}
 
 ```typescript
 import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
@@ -71,7 +79,7 @@ relay.emitMetric('users.created.total', 1, { source: 'web' });
 relay.emitHealth('users', 'ok');
 ```
 
-## Bắt đầu nhanh — aggregator {#quickstart--aggregator}
+## Hướng dẫn nhanh — aggregator {#quickstart--aggregator}
 
 ```typescript
 const relay = new TelemetryRelayService({
@@ -86,7 +94,7 @@ await relay.start();
 // which delegates to aggregator.ingest(nodeId, entries).
 ```
 
-## Bắt đầu nhanh — both (nút đơn / sidecar) {#quickstart--both-single-node--sidecar}
+## Hướng dẫn nhanh — both (single-node / sidecar) {#quickstart--both-single-node--sidecar}
 
 ```typescript
 const relay = new TelemetryRelayService({
@@ -100,39 +108,43 @@ await relay.start();
 relay.emitLog('myApp', 'info', 'starting');     // → aggregator.ingest()
 ```
 
-Khi `role: 'both'` và không có `transport`, `forwardEntries` sẽ gọi trực tiếp `ingest` của aggregator cục bộ mà không đi qua mạng — rất hữu ích cho các daemon điều phối chạy trên một node đơn lẻ.
+Khi `role: 'both'` và không có `transport`, `forwardEntries` gọi trực tiếp
+`ingest` của aggregator cục bộ mà không đi qua mạng —
+hữu ích cho các daemon leader chạy trên một node đơn lẻ.
 
 ## Tùy chọn hàm khởi tạo — `TelemetryRelayModuleOptions` {#constructor-options--telemetryrelaymoduleoptions}
 
-| Tùy chọn     | Kiểu                                                  | Mặc định                               |
-| ------------ | ----------------------------------------------------- | -------------------------------------- |
-| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`        |
-| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                               |
-| `buffer`     | `TelemetryBufferConfig` (xem bên dưới)                | các giá trị mặc định bên dưới          |
-| `wal`        | `TelemetryWalConfig \| false`                         | các giá trị mặc định bên dưới; `false` để tắt |
-| `transport`  | `TelemetryTransport`                                  | không có (thiết lập qua `setTransport`) |
+| Tùy chọn     | Kiểu                                                  | Mặc định                                  |
+| ------------ | ----------------------------------------------------- | ----------------------------------------- |
+| `nodeId`     | `string`                                              | `node-{pid}-{base36 timestamp}`           |
+| `role`       | `'producer' \| 'aggregator' \| 'both'`                | `'both'`                                  |
+| `buffer`     | `TelemetryBufferConfig` (xem bên dưới)                | giá trị mặc định bên dưới                 |
+| `wal`        | `TelemetryWalConfig \| false`                         | giá trị mặc định bên dưới; `false` để tắt |
+| `transport`  | `TelemetryTransport`                                  | không có (thiết lập qua `setTransport`)   |
 
-> **`wal: false`** tắt hoàn toàn cơ chế lưu trữ WAL. Tính năng này cũng tự động tắt khi `role: 'aggregator'` (do aggregator không có transport đầu ra nên không có gì để thử gửi lại).
+> **`wal: false`** tắt hoàn toàn việc lưu bền vững qua WAL. Cũng tự động
+> tắt khi `role: 'aggregator'` (aggregator không có
+> outbound transport, nên không có gì để thử lại).
 
 ### `TelemetryBufferConfig` {#telemetrybufferconfig}
 
-| Trường            | Kiểu    | Mặc định |
-| ----------------- | ------- | -------- |
-| `maxBufferSize`   | `number`| `1_000`  |
+| Trường            | Kiểu          | Mặc định |
+| ----------------- | ------------- | -------- |
+| `maxBufferSize`   | `number`      | `1_000`  |
 | `flushIntervalMs` | `number` (ms) | `10_000` |
-| `maxBatchSize`    | `number`| `500`    |
+| `maxBatchSize`    | `number`      | `500`    |
 
 ### `TelemetryWalConfig` {#telemetrywalconfig}
 
-| Trường          | Kiểu    | Mặc định                                       |
-| --------------- | ------- | ---------------------------------------------- |
-| `directory`     | `string`| `~/.omnitron/wal/`                             |
-| `maxSizeBytes`  | `number`| `50 * 1024 * 1024` (50 MB mỗi segment)         |
-| `maxSegments`   | `number`| `10` (tối đa ~500 MB tổng cộng)                |
+| Trường         | Kiểu     | Mặc định                                 |
+| -------------- | -------- | ---------------------------------------- |
+| `directory`    | `string` | `~/.omnitron/wal/`                       |
+| `maxSizeBytes` | `number` | `50 * 1024 * 1024` (50 MB mỗi phân đoạn) |
+| `maxSegments`  | `number` | `10` (tối đa ~500 MB tổng cộng)          |
 
-Hãy sử dụng một thư mục lưu trữ bền vững riêng cho từng producer. Cơ chế xoay vòng (rotation) giới hạn số lượng segment. Một batch đã mã hóa đơn lẻ có thể vượt quá kích thước mục tiêu của một segment.
+Sử dụng một thư mục lưu trữ bền vững riêng cho mỗi producer. Cơ chế xoay vòng giới hạn số lượng phân đoạn. Một batch đã mã hóa đơn lẻ có thể vượt quá kích thước phân đoạn mục tiêu.
 
-## `TelemetryEntry` — đơn vị dữ liệu thống nhất {#telemetryentry--the-universal-unit}
+## `TelemetryEntry` — đơn vị phổ quát {#telemetryentry--the-universal-unit}
 
 ```typescript
 interface TelemetryEntry {
@@ -146,9 +158,9 @@ interface TelemetryEntry {
 }
 ```
 
-Năm loại bản ghi (entry) được định tuyến tại aggregator. Bản thân relay không quan tâm đến nội dung — nó chỉ lưu đệm, ghi bền vững và gửi đi.
+Năm loại entry được định tuyến tại aggregator. Bản thân relay không quan tâm — nó chỉ đệm, lưu bền vững và gửi đi.
 
-## Các phương thức phát tiện lợi {#convenience-emitters}
+## Các hàm phát tiện ích {#convenience-emitters}
 
 | Phương thức                                                | `type` / `data` kết quả                                         |
 | ---------------------------------------------------------- | --------------------------------------------------------------- |
@@ -156,7 +168,9 @@ Năm loại bản ghi (entry) được định tuyến tại aggregator. Bản t
 | `emitMetric(name, value, labels?, app?)`                   | `type: 'metric'`, `data: { name, value }`                       |
 | `emitHealth(app, status, details?)`                        | `type: 'health'`, `data: { status, ...details }`                |
 
-Đối với các loại `event` / `alert` hoặc payload tùy chỉnh, hãy gọi trực tiếp `record({...})`:
+Đối với các loại `event` / `alert` hoặc payload tùy chỉnh, hãy gọi trực tiếp
+`record({...})` (trả về `boolean` — `false` nếu relay đã bị hủy (disposed) — và
+tự động gán một UUID `id` khi bỏ trống):
 
 ```typescript
 relay.record({
@@ -167,7 +181,7 @@ relay.record({
 });
 ```
 
-## Giao ước truyền tải (Transport contract) {#transport-contract}
+## Hợp đồng transport {#transport-contract}
 
 ```typescript
 interface TelemetryTransport {
@@ -178,11 +192,11 @@ interface TelemetryTransport {
 }
 ```
 
-Hãy triển khai `connect` và `disconnect` cho transport của bạn. Gắn định danh nguồn vào một kết nối đã xác thực trước khi truyền batch vào `receive`. Trả về số lượng bản ghi đã commit từ sink. Một phản hồi rỗng, một số thập phân hoặc một số lượng nằm ngoài phạm vi của batch đều là xác nhận (acknowledgement) không hợp lệ. Một số lượng xác nhận từng phần sẽ giữ nguyên toàn bộ snapshot đang lưu giữ ở trạng thái đủ điều kiện để phát lại. Nếu phản hồi bị mất sau khi đã commit, các bản ghi trước đó có thể được gửi lại lần nữa.
+Triển khai `connect` và `disconnect` cho transport của bạn. Gắn định danh nguồn vào một kết nối đã xác thực trước khi truyền một batch tới `receive`. `receive(nodeId, entries)` bắt buộc `nodeId` không được rỗng và `nodeId` của mọi entry phải khớp với nó, nếu không sẽ ném lỗi `'Telemetry source identity mismatch'`. Trả về số lượng đã commit từ sink. Một phản hồi rỗng, số thập phân hoặc số lượng nằm ngoài phạm vi của batch là một xác nhận (acknowledgement) không hợp lệ. Số lượng xác nhận một phần sẽ khiến toàn bộ snapshot đang giữ lại tiếp tục đủ điều kiện để phát lại. Nếu phản hồi bị mất sau khi commit, các bản ghi trước đó có thể được gửi đến lại.
 
-Sử dụng `entry.id` theo phạm vi của producer đã xác thực để đảm bảo tính lũy đẳng (idempotency). Các bản ghi mới được cấp một ID khi tiếp nhận. Các bản ghi từ WAL do các phiên bản cũ hơn tạo ra có thể thiếu ID này. Bên nhận sẽ quyết định cách xử lý rủi ro trùng lặp của chúng. Khi bạn cần bằng chứng bền vững cho từng bản ghi hoặc đối soát lịch sử giữa các node Omnitron, hãy sử dụng dịch vụ sao chép toàn cụm (fleet replication service).
+Sử dụng `entry.id` theo phạm vi của producer đã xác thực để đảm bảo tính bất biến khi lặp lại (idempotency). Các bản ghi mới nhận được một ID khi tiếp nhận. Các bản ghi từ một WAL được tạo bởi các phiên bản cũ hơn có thể thiếu ID. Bên nhận quyết định cách xử lý rủi ro trùng lặp của chúng. Khi bạn cần bằng chứng bền vững cho từng entry hoặc đối chiếu lịch sử giữa các node Omnitron, hãy sử dụng dịch vụ sao chép toàn fleet (fleet replication).
 
-## Giao ước bộ tổng hợp (Aggregator contract) {#aggregator-contract}
+## Hợp đồng aggregator {#aggregator-contract}
 
 ```typescript
 interface TelemetryAggregator {
@@ -202,34 +216,47 @@ interface TelemetryQueryFilter {
 }
 ```
 
-Aggregator chịu trách nhiệm lưu trữ bền vững — ghi vào Postgres, ClickHouse, S3, OTLP collector hoặc bất kỳ backend phù hợp nào. `ingest` trả về số lượng bản ghi đã được lưu bền vững thành công (được dùng để hạch toán xác nhận ack).
+Aggregator sở hữu việc lưu trữ bền vững — ghi vào Postgres, ClickHouse,
+S3, bộ thu OTLP, hoặc bất kỳ backend nào phù hợp. `ingest` trả về
+số lượng entry đã được lưu bền vững thành công (được dùng cho việc hạch toán ack).
 
 ## Gửi dữ liệu và khôi phục {#delivery-and-recovery}
 
-1. `record` đưa một bản ghi vào bộ nhớ. Sự cố sập tiến trình trước lần flush tiếp theo có thể làm mất bản ghi này. Hãy theo dõi `buffer.totalDropped` để phát hiện áp lực bộ nhớ.
-2. Khi dùng WAL, producer ghi nối batch vào cuối tệp và đồng bộ (sync) xuống đĩa trước khi gửi. Việc phát lại (replay) và gửi thông thường chạy tuần tự. Các bản ghi mới đến không thể bị xóa nhầm bởi một lần gửi trước đó.
-3. Bên gửi đọc các bản ghi đang lưu giữ theo từng batch tối đa `maxBatchSize`. Nó chỉ xóa snapshot sau khi sink xác nhận đầy đủ từng batch. Hãy dùng transaction và các ID bền vững tại sink để việc phát lại sau khi mất xác nhận luôn an toàn.
-4. Phản hồi không hoàn chỉnh hoặc lỗi transport sẽ giữ lại snapshot để thử lại. Kiểm tra `stats().lastError` để biết nguyên nhân. `start()` có thể phát lại lượng tồn đọng đã lưu bền vững trước khi bất kỳ sự kiện mới nào đến. `setTransport` có thể kích hoạt quá trình khôi phục khi relay đang chạy.
-5. Thời gian lưu giữ WAL xoay vòng theo từng segment. Thời gian mất kết nối kéo dài có thể vượt quá dung lượng. Hãy cấp phát không gian lưu trữ bền vững đủ cho khoảng thời gian ngoại tuyến dự kiến và thiết lập cảnh báo về mức sử dụng đĩa, `stats().wal?.evictedSegments`, `evictedBytes`, số lượng bị loại bỏ trong bộ nhớ và các lỗi gửi dữ liệu. Các bộ đếm loại bỏ (eviction counters) tính trong suốt vòng đời tiến trình hiện tại.
+1. `record` đưa một entry vào bộ nhớ. Nếu tiến trình bị sập trước lần flush tiếp theo, entry đó có thể bị mất. Theo dõi `buffer.totalDropped` để phát hiện áp lực bộ nhớ.
+2. Khi có WAL, producer nối thêm batch và đồng bộ (sync) xuống đĩa trước khi gửi. Quá trình phát lại và gửi thông thường chạy tuần tự. Dữ liệu mới đến không thể bị xóa bởi một lần gửi trước đó.
+3. Bên gửi đọc các entry đang giữ lại theo từng batch tối đa `maxBatchSize` phần tử. Nó xóa snapshot sau khi sink xác nhận đầy đủ mọi batch. Hãy dùng transaction và các ID bền vững tại sink để việc phát lại sau khi mất gói tin xác nhận được an toàn.
+4. Phản hồi không đầy đủ hoặc lỗi transport sẽ giữ lại snapshot ở trạng thái sẵn sàng thử lại theo bộ đếm thời gian thử lại WAL 30 giây (`30_000` ms). Dùng `stats().lastError` để xem nguyên nhân. `start()` có thể phát lại lượng tồn đọng đã lưu bền vững trước khi có bất kỳ sự kiện mới nào đến. `setTransport` có thể kích hoạt quá trình khôi phục khi relay đang chạy.
+5. Cơ chế lưu giữ WAL xoay vòng theo phân đoạn. Thời gian mất kết nối kéo dài có thể vượt quá dung lượng. Hãy cấp phát dung lượng lưu trữ bền vững cho khoảng thời gian ngoại tuyến dự kiến và cảnh báo về mức sử dụng đĩa, `stats().wal?.evictedSegments`, `evictedBytes`, số lần loại bỏ trong bộ nhớ và lỗi gửi dữ liệu. Các bộ đếm loại bỏ bao phủ vòng đời tiến trình hiện tại.
 
-Khi đặt `wal: false`, các bản ghi đang chờ xử lý chỉ tồn tại trong bộ nhớ. Một lệnh gọi sink thất bại có thể đưa chúng quay lại bộ đệm có giới hạn đó. Một ứng dụng yêu cầu sao chép bền vững nên sử dụng thư mục WAL bền vững hoặc Omnitron outbox.
+Với `wal: false`, các entry đang chờ chỉ tồn tại trong bộ nhớ. Một lần gọi sink thất bại có thể đưa chúng trở lại bộ đệm giới hạn đó. Một ứng dụng yêu cầu sao chép bền vững nên sử dụng một thư mục WAL bền vững hoặc outbox của Omnitron.
 
 ## Định dạng WAL trên đĩa {#wal-on-disk-format}
 
-NDJSON — mỗi dòng là một bản ghi telemetry:
+NDJSON — mỗi dòng một entry telemetry:
 
 ```jsonl
 {"type":"log","timestamp":"2026-05-16T12:34:56.789Z","nodeId":"node-1234-l7x","app":"users","data":{"level":"info","message":"created"},"labels":{"region":"eu"}}
 {"type":"metric","timestamp":"2026-05-16T12:34:56.793Z","nodeId":"node-1234-l7x","app":"users","data":{"name":"users.created.total","value":1}}
 ```
 
-Các tệp segment được đặt tên là `000001.wal`, `000002.wal`, …, trong đó tệp có số thứ tự cao nhất là đích ghi hiện tại. Khi tệp vượt quá `maxSizeBytes`, một segment mới sẽ được mở; các segment vượt quá `maxSegments` sẽ bị xóa (từ cũ nhất trước).
+Các tệp phân đoạn được đặt tên `000001.wal`, `000002.wal`, …, với tệp có
+số lớn nhất là mục tiêu ghi hiện tại. Các thư mục được tạo
+với quyền `0o700` và các phân đoạn với quyền `0o600`; thao tác nối thêm sử dụng `datasync` kèm
+đồng bộ thư mục và cắt bỏ phần đuôi bị ghi dở khi lỗi ghi xảy ra. Khi một phân đoạn
+vượt quá `maxSizeBytes`, một phân đoạn mới sẽ mở ra; các phân đoạn vượt quá
+`maxSegments` sẽ bị xóa (cũ nhất trước).
 
-Một bản ghi NDJSON không hợp lệ hoặc một segment không thể đọc được là lỗi khôi phục. Hãy kiểm tra journal và các ID đã commit của sink trước khi sửa chữa. Luôn giữ lại một bản sao của các segment gốc.
+Các thành phần cơ sở bên dưới cũng được export trực tiếp từ
+`@omnitron-dev/titan-telemetry-relay`: `TelemetryBuffer` (`push`, `drain`,
+`onDrain`, `start`, `stop`, `flush`, `dispose`, `stats`, `size` — chèn lại các
+batch lên đầu khi flush lỗi) và `TelemetryWal` (`append`, `flush`, `readBatches`,
+`readAll`, `entryCount`, `truncateBefore`, `clear`, `stats`, `dispose`).
+
+Một bản ghi NDJSON không hợp lệ hoặc một phân đoạn không đọc được là lỗi khôi phục. Hãy kiểm tra tệp nhật ký (journal) và các ID đã commit của sink trước khi sửa chữa nó. Giữ lại một bản sao của các phân đoạn gốc.
 
 ## Thống kê {#statistics}
 
-`relay.stats()` trả về một bản chụp trạng thái (snapshot):
+`relay.stats()` trả về một snapshot:
 
 ```typescript
 {
@@ -248,57 +275,66 @@ Một bản ghi NDJSON không hợp lệ hoặc một segment không thể đọ
 }
 ```
 
-Hãy đưa các chỉ số này ra ngoài thông qua module metrics hiện có của bạn — chúng là tín hiệu chính cho biết "pipeline có đang hoạt động ổn định hay không?".
+Đưa các chỉ số này ra ngoài thông qua module metrics hiện có của bạn — chúng là
+tín hiệu chính cho câu hỏi "pipeline có đang hoạt động khỏe mạnh không?".
 
-## Hướng dẫn ước lượng dung lượng {#sizing-guidance}
+## Hướng dẫn định cỡ {#sizing-guidance}
 
-Mỗi nhịp timer sẽ rút tối đa `maxBatchSize` bản ghi từ bộ đệm bộ nhớ. Với chu kỳ mười giây và kích thước batch là 500, giới hạn trên là 50 bản ghi mỗi giây trước khi tính đến độ trễ của đĩa và sink. Ở mức 100 bản ghi mỗi giây, hàng đợi tồn đọng sẽ tăng lên với các cấu hình mặc định này. Hãy đo đạc dưới mức tải thực tế, sau đó chọn kích thước batch và chu kỳ phù hợp để còn dư địa cho các đợt tăng đột biến (burst) và thao tác ghi chậm. Định cỡ bộ đệm bộ nhớ đủ chứa lượng dữ liệu đến giữa các lần flush hoàn tất.
+Mỗi nhịp của bộ đếm thời gian sẽ rút tối đa `maxBatchSize` entry từ bộ đệm bộ nhớ. Với chu kỳ mười giây và batch là 500, giới hạn trên là 50 entry mỗi giây trước khi tính đến độ trễ đĩa và sink. Ở mức 100 entry mỗi giây, lượng tồn đọng sẽ tăng lên với các giá trị mặc định đó. Hãy đo lường dưới tải thực tế, sau đó chọn kích thước batch và chu kỳ phù hợp để chừa khoảng trống cho các đợt tăng đột biến và các thao tác ghi chậm. Định cỡ bộ đệm bộ nhớ cho lượng dữ liệu đến giữa các lần flush hoàn tất.
 
-Đối với một đợt mất kết nối kéo dài bốn giờ ở tốc độ 100 bản ghi mỗi giây và 1.000 byte đã mã hóa cho mỗi bản ghi, hãy dự trù ít nhất 1,44 GB dữ liệu journal cộng thêm phần dự phòng vận hành. Theo dõi số byte mã hóa thực tế và số lần loại bỏ segment để xác thực ước tính đó.
+Đối với sự cố mất kết nối bốn giờ ở mức 100 entry mỗi giây và 1.000 byte đã mã hóa mỗi entry, hãy dự trù ít nhất 1,44 GB dữ liệu nhật ký cộng thêm dung lượng dự phòng vận hành. Giám sát số byte đã mã hóa thực tế và số lần thu hồi phân đoạn để kiểm chứng ước tính đó.
 
 ## Vòng đời {#lifecycle}
 
-`TelemetryRelayService` là một lớp con `EventEmitter` thuần túy — không có các hook vòng đời DI. Hãy tự kết nối thủ công nếu bạn muốn tích hợp DI:
+`TelemetryRelayService` là một lớp con `EventEmitter` thuần túy — không có
+hook vòng đời DI. Hãy nối nó thủ công vào vòng đời provider của Nexus (`onInit` /
+`onDestroy`) hoặc vào `onStart(app)` / `onStop(app)` của một `@Module` (Nexus DI
+gọi `onInit` / `onDestroy` trên các provider `@Injectable()`, không gọi `onStart` /
+`onStop`):
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
 import { TelemetryRelayService } from '@omnitron-dev/titan-telemetry-relay';
 
 @Injectable()
-class TelemetryRelayAdapter implements OnStart, OnStop {
+class TelemetryRelayAdapter {
   constructor(private readonly relay: TelemetryRelayService) {}
-  async onStart() { await this.relay.start(); }
-  async onStop()  { await this.relay.stop();  }
+  async onInit()    { await this.relay.start(); }
+  async onDestroy() { await this.relay.stop();  }
 }
 ```
 
-`start()` cố gắng gửi WAL đang lưu giữ thông qua đích đến đã cấu hình; `stop()` flush bộ đệm xuống WAL, ngắt kết nối transport và giải phóng WAL (chờ các tác vụ ghi đang chạy hoàn tất và đóng các file descriptor).
+`start()` cố gắng gửi WAL đang giữ lại qua đích đã cấu hình; `stop()`
+đẩy bộ đệm xuống WAL, ngắt kết nối transport, và hủy
+WAL (chờ các thao tác ghi đang chờ hoàn tất, đóng các fd). Một relay đã dừng không thể
+khởi động lại — gọi `start()` sau `stop()` sẽ ném lỗi `'Telemetry relay has stopped'`.
 
-## Chọn đích đến {#choosing-a-destination}
+## Lựa chọn đích đến {#choosing-a-destination}
 
 Ứng dụng cung cấp một đích đến hoặc thay đổi nó bằng `setTransport`. Nếu nhiều collector dùng chung một kho lưu trữ, hãy khử trùng lặp dựa trên cùng một định danh bền vững trên mọi collector. Chỉ xác nhận một bản ghi khi yêu cầu về độ bền vững đã cấu hình được đáp ứng.
 
-## Khi nào dùng gói này thay vì logger tích hợp sẵn {#when-to-use-this-vs-the-built-in-logger}
+## Khi nào nên dùng module này so với logger tích hợp sẵn {#when-to-use-this-vs-the-built-in-logger}
 
-| Nhu cầu                                           | Sử dụng                                          |
-| ------------------------------------------------- | ------------------------------------------------ |
-| Xuất log ra console cục bộ trong quá trình phát triển | `@omnitron-dev/titan/module/logger` (tích hợp sẵn) |
-| Một pod đơn lẻ, đẩy log qua trình gửi log của máy chủ (host log shipper) | Logger tích hợp sẵn + stdout |
-| Nhiều pod, một pipeline chung cho log/metric/health với đảm bảo gửi ít nhất một lần (at-least-once) | Module này |
-| Mô hình sidecar (một collector trên mỗi máy chủ)  | Module này với `role: 'both'`                    |
-| Đích đến tương thích OTel                         | Xây dựng một `TelemetryAggregator` bọc quanh OTLP exporter |
-| Edge node có thể ngoại tuyến hàng giờ             | Module này với giá trị `maxSegments` lớn         |
+| Nhu cầu                                                                     | Sử dụng                                                  |
+| --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Xuất log ra console cục bộ trong quá trình phát triển                       | `@omnitron-dev/titan/module/logger` (tích hợp sẵn)       |
+| Một pod đơn lẻ, gửi log qua trình gửi log của máy chủ                       | Logger tích hợp sẵn + stdout                             |
+| Nhiều pod, một pipeline cho log/metric/health với đảm bảo gửi ít nhất một lần | Module này                                             |
+| Mô hình sidecar (một collector cho mỗi máy chủ)                             | Module này với `role: 'both'`                            |
+| Sink tương thích OTel                                                       | Xây dựng một `TelemetryAggregator` bọc bộ xuất OTLP      |
+| Edge node có thể mất kết nối trong nhiều giờ                                | Module này với `maxSegments` lớn                         |
 
 ## Kiểm tra vận hành {#operational-checks}
 
-- Nếu `buffer.totalDropped` tăng lên, producer đã vượt quá sức chứa của bộ đệm bộ nhớ. Các bản ghi cũ nhất trong bộ nhớ đang bị loại bỏ trước khi kịp ghi xuống đĩa.
-- Nếu các bộ đếm loại bỏ WAL tăng lên, thời gian gián đoạn hoặc tốc độ đầu vào đã vượt quá mức lưu giữ được cấu hình. Hãy khôi phục đích đến và kiểm tra xem có khoảng trống dữ liệu (gaps) hay không.
-- Trước khi tiếp nhận lưu lượng từ xa, hãy cấu hình aggregator tiếp nhận. Một bên nhận không có sink sẽ trả về số lượng xác nhận là 0.
-- Đặt từng WAL trên bộ nhớ lưu trữ bền vững và khôi phục nó dưới đúng định danh producer ban đầu.
+- Nếu `buffer.totalDropped` tăng lên, producer đã vượt quá bộ đệm bộ nhớ. Các mục cũ nhất trong bộ nhớ sẽ bị loại bỏ trước khi kịp ghi xuống đĩa.
+- Nếu các bộ đếm loại bỏ của WAL tăng lên, thời gian gián đoạn hoặc tốc độ đầu vào đã vượt quá mức lưu giữ được cấu hình. Hãy khôi phục đích nhận và kiểm tra các khoảng trống dữ liệu.
+- Trước khi tiếp nhận lưu lượng từ xa, hãy cấu hình aggregator tiếp nhận. Một receiver không có sink sẽ trả về số lượt xác nhận bằng không.
+- Đặt mỗi WAL trên bộ nhớ bền vững và khôi phục theo đúng danh tính producer ban đầu của nó.
 
 ## Xem thêm {#see-also}
 
-- [`titan-metrics`](./metrics.mdx) — phát sinh các metric mà relay này có thể chuyển tiếp
-- [Thực hành tốt nhất / Khả năng quan sát (Observability)](../best-practices/observability.md)
-- [Bản đồ module](./module-map.mdx) — vị trí của relay trong hệ thống observability
+- [`titan-metrics`](./metrics.mdx) — phát các metrics mà relay này
+  có thể chuyển đi
+- [Thực hành tốt nhất / Khả năng quan sát](../best-practices/observability.md)
+- [Bản đồ module](./module-map.mdx) — vị trí của relay trong
+  ngăn xếp khả năng quan sát

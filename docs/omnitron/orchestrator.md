@@ -34,14 +34,15 @@ Verified against `src/orchestrator/`:
 
 ## Two launch modes {#two-launch-modes}
 
-The orchestrator supports two distinct app-launch shapes. The
-mode is determined by the app's `defineSystem(...)` shape and the
-`bootstrap.{js,ts}` exports.
+The orchestrator supports two distinct app-launch shapes. Mode is selected
+strictly from the `IEcosystemAppEntry` declaration: entries setting `bootstrap`
+run in **bootstrap (module-worker) mode**, while entries setting `script` run in
+**classic mode**.
 
 ### Classic mode {#classic-mode}
 
-A single child process runs the app's `bootstrap.{js,ts}` end-to-
-end. The bootstrap is responsible for creating every
+A single child process runs the entry's `script` file directly in a detached
+process group. That entrypoint is responsible for creating every
 `Application`, every `@Module`, and any internal sub-process
 management.
 
@@ -51,7 +52,7 @@ management.
 | Memory                         | All Titan modules in one process                   |
 | Boot time                      | Higher — loads everything                          |
 | Use case                       | Legacy apps, monolith-style services               |
-| Crash semantics                | App-wide; whole bootstrap dies, daemon restarts it |
+| Crash semantics                | App-wide; whole process dies, daemon restarts it   |
 
 ### Module-worker mode (default for new apps) {#module-worker-mode-default-for-new-apps}
 
@@ -68,9 +69,8 @@ directly.
 | Use case                       | Modern multi-process apps, worker pools, isolation requirements |
 | Crash semantics                | Per-process; daemon restarts just the failed process            |
 
-The orchestrator auto-selects the mode based on whether the
-bootstrap exports a `defineSystem()` result with `processes: [...]`
-(module-worker mode) or a classic single-app module (classic mode).
+Set `bootstrap` on `IEcosystemAppEntry` for module-worker mode (`defineSystem`
+with `processes: [...]`), or `script` for classic single-process mode.
 
 ## App handle {#app-handle}
 
@@ -131,10 +131,9 @@ sequenceDiagram
       Child-->>Orch: ready handshake
     end
   else mode = classic
-    Orch->>CL: fork bootstrap-process.js
+    Orch->>CL: fork entry.script (detached group)
     CL-->>Child: spawn
-    Child->>Child: import(bootstrap)
-    Child->>Child: run app
+    Child->>Child: run script
     Child-->>Orch: ready
   end
   Orch-->>D: ProcessInfoDto
@@ -145,15 +144,14 @@ an app "running" until at least one child reports ready.
 
 ## Bootstrap loader — `bootstrap-loader.ts` {#bootstrap-loader--bootstrap-loaderts}
 
-Locates and loads the app's bootstrap module. Resolution order:
+Loads the explicit `bootstrapPath` declared on `IEcosystemAppEntry.bootstrap`.
+In production, when `bootstrapPath` points to `/src/<rel>.ts` and the matching
+`/dist/<rel>.js` build output exists, `bootstrap-loader.ts` maps to that
+compiled file automatically (`toCompiledPath()`); it does not auto-discover
+undeclared `<cwd>/dist/bootstrap.js` or `<cwd>/src/bootstrap.ts` files.
 
-1. Explicit path from `IEcosystemAppEntry.bootstrap`.
-2. `<cwd>/dist/bootstrap.js` (production builds).
-3. `<cwd>/src/bootstrap.ts` (dev mode — requires TS compiler).
-
-When the source is TypeScript, it routes through the embedded
-TS compiler. When the source is already compiled JS, it `import`s
-directly.
+When the resolved file is TypeScript, it routes through the embedded
+TS compiler. When it is already compiled JS, it `import`s directly.
 
 ## TS compiler — `ts-compiler.ts` {#ts-compiler--ts-compilerts}
 
@@ -255,8 +253,8 @@ the watcher collapses a burst to a single restart per window.
 
 ## Classic launcher — `classic-launcher.ts` {#classic-launcher--classic-launcherts}
 
-Forks `bootstrap-process.js` (a thin wrapper) and waits for ready
-handshake. Manages:
+Forks `entry.script` directly in a detached process group (compiling `.ts` via
+esbuild with a `tsx` fallback) and waits for readiness. Manages:
 
 - stdio piping for log collection.
 - Signal forwarding (`SIGTERM` → child).
@@ -331,17 +329,16 @@ import-graph watcher used for bootstrap-mode hot reload.
 
 ## Reload semantics {#reload-semantics}
 
-`omnitron reload <app>` triggers a **graceful** restart:
+`omnitron reload <app>` triggers a rolling reload where supported:
 
-- In **module-worker mode**: workers cycle one-by-one; pool size
-  is maintained throughout; no request loss.
-- In **classic mode**: a new bootstrap is forked side-by-side; the
-  old one is signalled to drain (`SIGTERM`), the new one takes
-  over once it reports ready.
+- In **module-worker mode**: `ProcessSupervisor.restartChild()` restarts each
+  declared child process sequentially. Multi-instance pools (`instances > 1`)
+  drain workers while bringing replacements ready; single-instance children stop
+  and restart with a brief gap.
+- In **classic mode** (or any app without a supervisor): falls back directly to
+  `restartApp(name)` (stop then start — no side-by-side fork).
 
-Reload differs from restart: restart stops everything first,
-incurring a downtime window; reload keeps capacity online
-throughout.
+(Omitting `<app>` in `omnitron reload` calls `restartAll()`.)
 
 ## Watch control (operator API) {#watch-control-operator-api}
 
@@ -349,9 +346,10 @@ The `OmnitronDaemon` service exposes:
 
 | Method                                    | Effect                                                |
 | ----------------------------------------- | ----------------------------------------------------- |
-| `enableWatch({apps?})`                    | Start watching listed apps (all if omitted)           |
+| `enableWatch({apps?})`                    | Start watching listed apps (all if omitted) → `{ watching: WatchedApplication[] }` |
 | `disableWatch()`                          | Stop all file watchers                                |
-| `getWatchStatus()`                        | `{ enabled, apps: [{name, directory}] }`              |
+| `getWatchStatus()`                        | `{ enabled, watching, reason?, apps: WatchedApplication[] }` where each entry carries `{ name, directory, generation, definitionRevision }` |
+| `inspectSourceWatch` / `suspendSourceWatch` / `resumeSourceWatch` | Inspect, pause or resume per-app source watching with receipts |
 
 The CLI surfaces these implicitly through the `--no-watch` flag
 on `omnitron up` — at runtime, you can toggle without restart.
@@ -389,7 +387,8 @@ loading `titan-health` / `titan-metrics` modules.
   `omnitron stop project/stack/app` to address the affected application.
 - **File watcher in production.** Wastes CPU and risks
   accidentally hot-reloading prod on a config push. Production
-  ecosystems should set `watch.enabled: false`.
+  ecosystems should set `watch: false` on the stack or app entry
+  (or start the daemon with `omnitron up --no-watch` / `OMNITRON_NO_WATCH=1`).
 - **Cyclic topology declarations.** The dependency resolver
   detects cycles and refuses to start. Refactor to break the
   cycle (often: introduce a shared interface module that both

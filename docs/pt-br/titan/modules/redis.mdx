@@ -2,20 +2,20 @@
 id: "pt-br/titan/modules/redis"
 slug: "/pt-br/docs/titan/modules/redis"
 title: "Módulo titan-redis"
-description: "Configure conexões Redis e gerencie o ciclo de vida delas em uma aplicação Titan."
+description: "Configure conexões Redis e gerencie seu ciclo de vida em uma aplicação Titan."
 locale: "pt-br"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "6c134527fb4ca1b5"
+canonicalSha256: "e2837f5f0f5279ef"
 ---
 
 # titan-redis {#titan-redis}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-redis</span>
 
-Gerenciamento de conexões Redis com clusterização, Sentinel, TLS, múltiplas
+Gerenciamento de conexões Redis com clustering, Sentinel, TLS, múltiplas
 instâncias nomeadas e scripts Lua plugáveis. `titan-lock` e `titan-discovery`
-consomem este módulo; `titan-ratelimit` pode usar o cliente padrão dele. O cache L2
-precisa de um `IL2CacheAdapter`; transportes/workers de notificação recebem clientes Redis
+consomem este módulo; `titan-ratelimit` pode usar seu cliente padrão. O cache L2 precisa
+de um `IL2CacheAdapter`; transportes e workers de notificação recebem clientes Redis
 explícitos. Essas integrações não são instaladas ao importar este módulo.
 
 ```bash
@@ -65,7 +65,7 @@ RedisModule.forRoot({
       ],
       maxRedirections: 16,
       retryDelayOnClusterDown: 100,
-      scaleReads: 'replica',
+      scaleReads: 'slave',
     },
   },
 })
@@ -95,7 +95,7 @@ RedisModule.forRoot({
 })
 ```
 
-### Configuração assíncrona {#async-configuration}
+### Configuração assíncrona e registro de features {#async-configuration}
 
 ```typescript
 RedisModule.forRootAsync({
@@ -109,23 +109,27 @@ RedisModule.forRootAsync({
 })
 ```
 
+`forRootAsync` também oferece suporte a `useClass` e `useExisting` implementando
+`RedisOptionsFactory` (`createRedisOptions()`). Módulos de feature podem expor
+tokens de clientes nomeados selecionados com `TitanRedisModule.forFeature(['cache', 'queue'])`.
+
 ## `RedisModuleOptions` {#redismoduleoptions}
 
 | Opção             | Tipo                                                              |
 | ----------------- | ----------------------------------------------------------------- |
 | `config`          | `IRedisClientOptions` — configuração de cliente único             |
 | `clients`         | `IRedisClientOptions[]` — múltiplos clientes nomeados             |
-| `commonOptions`   | `Partial<IRedisClientOptions>` — aplicado a todos os clientes     |
+| `commonOptions`   | `Partial<IRedisClientOptions>` — aplicada a todos os clientes     |
 | `closeClient`     | `boolean` — fecha durante o encerramento do módulo (padrão: `true`) |
-| `shutdownTimeout` | `number` — tempo limite em milissegundos para confirmação de QUIT (padrão: `5000`; `0` desconecta imediatamente) |
+| `shutdownTimeout` | `number` — tempo limite para confirmação de QUIT em milissegundos (padrão: `5000`; `0` desconecta imediatamente) |
 | `readyLog`        | `boolean` — registra log quando cada cliente emite 'ready'        |
 | `errorLog`        | `boolean` — registra log em erros de conexão                      |
-| `logger`          | `ILogger` — substitui o logger padrão                             |
+| `logger`          | `ILogger` — sobrescreve o logger padrão                           |
 | `onError`         | `(error, client) => void` — callback global de erro               |
 | `onClientCreated` | `(client) => void`                                                |
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
-| `scripts`         | `Array<{ name, path?, content? }>` — scripts Lua para pré-carregar |
+| `scripts`         | `Array<{ name, path?, content? }>` — scripts Lua para pré-carregamento |
 | `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`       |
 | `isGlobal`        | `boolean`                                                         |
 
@@ -134,29 +138,34 @@ RedisModule.forRootAsync({
 | Opção                   | Tipo                                                              | Padrão        |
 | ----------------------- | ----------------------------------------------------------------- | ------------- |
 | `namespace`             | `string`                                                          | `'default'`   |
+| `url`                   | `string` — URI de conexão (`redis://` / `rediss://`)              | —             |
 | `host`                  | `string`                                                          | `'localhost'` |
 | `port`                  | `number`                                                          | `6379`        |
-| `db`                    | `number` — índice do banco                                        | `0`           |
-| `path`                  | `string` — caminho do socket Unix (alternativa a host/port)       | —             |
+| `db`                    | `number` — índice do banco de dados                               | `0`           |
+| `path`                  | `string` — caminho de socket Unix (alternativa a host/port)       | —             |
 | `password`              | `string`                                                          | —             |
-| `username`              | `string` — nome de usuário ACL do Redis 6+                        | —             |
+| `username`              | `string` — usuário ACL do Redis 6+                                | —             |
 | `name`                  | `string` — nome da conexão visível em `CLIENT LIST`               | —             |
-| `lazyConnect`           | `boolean` — adia a conexão até o primeiro comando                 | —             |
+| `lazyConnect`           | `boolean` — adia a conexão até o primeiro comando                 | `true`        |
 | `enableReadyCheck`      | `boolean` — aguarda 'ready' antes de retornar                     | `true`        |
-| `enableOfflineQueue`    | `boolean` — armazena comandos em buffer durante desconexão        | `true`        |
-| `connectTimeout`        | `number` (ms)                                                     | `10_000`      |
+| `enableOfflineQueue`    | `boolean` — armazena comandos em buffer durante a desconexão      | `true`        |
+| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — opções encaminhadas ao ioredis | — |
+| `connectTimeout`        | `number` (ms; a espera de prontidão na inicialização recorre a `healthCheck.timeout`, depois `15_000` fora de testes / `10_000` em testes) | `10_000` |
 | `commandTimeout`        | `number` (ms)                                                     | —             |
 | `keepAlive`             | `number` (ms)                                                     | —             |
-| `maxRetriesPerRequest`  | `number`                                                          | `3`           |
+| `maxRetriesPerRequest`  | `number \| null`                                                  | `3`           |
 | `retryStrategy`         | `(times) => number \| null`                                       | exponencial   |
-| `cluster`               | `IRedisClusterOptions`                                            | —             |
+| `onClientCreated`       | `(client) => void` — hook por cliente                             | —             |
+| `cluster`               | `IRedisClusterOptions` (aceita `clusterRetryStrategy`, `scaleReads: 'master' \| 'slave' \| 'all'`) | — |
 | `sentinels`             | `Array<{ host, port }>`                                           | —             |
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
+(`protocol?: 2 | 3` é declarado em `IRedisClientOptions`, mas está marcado como `NOT IMPLEMENTED` na `v0.4.43`.)
+
 ## `RedisService` — a API de alto nível {#redisservice--the-high-level-api}
 
-O serviço padrão injetado para operações em uma linha sem gerenciar clientes.
+O serviço padrão injetado para operações em uma linha sem precisar gerenciar clientes.
 
 ```typescript
 import { RedisService, REDIS_MANAGER } from '@omnitron-dev/titan-redis';
@@ -174,16 +183,16 @@ class CartService {
 
 ### Auxiliares de conexão {#connection-helpers}
 
-| Método                                              | Finalidade                                        |
-| --------------------------------------------------- | ------------------------------------------------- |
-| `getClient(namespace?)`                             | Obtém o cliente por namespace                     |
+| Método                                              | Finalidade                                       |
+| --------------------------------------------------- | ------------------------------------------------ |
+| `getClient(namespace?)`                             | Obtém o cliente pelo namespace                   |
 | `getOrThrow(namespace?)`                            | Obtém o cliente ou lança `TitanError` (`ErrorCode.NOT_FOUND`) |
-| `getOrNil(namespace?)`                              | Obtém o cliente ou retorna `null`                 |
-| `ping(namespace?)`                                  | Verificação de integridade; retorna `boolean`     |
-| `isReady(namespace?)`                               | Verificação síncrona de prontidão                 |
-| `pipeline(namespace?)` / `multi(namespace?)`        | Pipeline em lote / transação                      |
-| `createSubscriber(namespace?)`                      | Duplica o cliente para pub/sub                    |
-| `publish(channel, message, namespace?)`             | Publica no canal                                  |
+| `getOrNil(namespace?)`                              | Obtém o cliente ou retorna `null`                |
+| `ping(namespace?)`                                  | Verificação de saúde; retorna `boolean`          |
+| `isReady(namespace?)`                               | Verificação síncrona de prontidão                |
+| `pipeline(namespace?)` / `multi(namespace?)`        | Pipeline em lote / transação                     |
+| `createSubscriber(namespace?)`                      | Duplica o cliente para pub/sub                   |
+| `publish(channel, message, namespace?)`             | Publica em um canal                              |
 
 ### Strings, contadores e expiração {#strings-counters-expiry}
 
@@ -197,46 +206,57 @@ const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not
 
 ### Hashes / conjuntos / listas / conjuntos ordenados / streams {#hashes--sets--lists--sorted-sets--streams}
 
-`RedisService` atua como proxy direto para todos os métodos comuns do ioredis: `hget`,
-`hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hlen`, `hkeys`,
-`hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
+O `RedisService` encaminha todos os métodos comuns do ioredis diretamente: `hget`,
+`hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hincrbyfloat`, `hlen`,
+`hkeys`, `hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
 `lpush`, `rpush`, `lpop`, `rpop`, `lrange`, `llen`, `ltrim`; `zadd`,
 `zrem`, `zrange`, `zrevrange`, `zcard`, `zscore`, `zincrby`,
-`zrangebyscore`; `xadd`, `xgroup`, `xreadgroup`, `xack`, `xlen`,
-`xrange`, `xread`, `xtrim`. Cada um aceita um argumento final opcional
-`namespace?` para direcionar a um cliente diferente do padrão.
+`zrangebyscore`, `zrevrangebyscore`, `zremrangebyscore`, `zcount`,
+`zremrangebyrank`, `zrank`, `zrevrank`; `xadd` (com `trim?: XAddTrim` opcional),
+`xgroup`, `xreadgroup`, `xack`, `xlen`, `xrange`, `xread`, `xtrim`; além de
+`scan`, `eval`, `evalsha`, `flushdb`, `flushall` e os auxiliares de pub/sub
+`subscribeClient`, `unsubscribeClient`, `psubscribeClient` e
+`punsubscribeClient`. Cada um aceita um argumento final opcional `namespace?`
+para direcionar um cliente diferente do padrão.
 
 ### Scripts Lua {#lua-scripts}
+
+Para scripts carregados dinamicamente, `loadScript(name, content, namespace?)` carrega
+o script no Redis e retorna seu SHA sem registrar `name` no mapa de scripts nomeados
+do `RedisManager` — chame-o com `evalsha(sha, keys, args)`:
 
 ```typescript
 const sha = await this.redis.loadScript(
   'limit',
   'return redis.call("incr", KEYS[1]) <= tonumber(ARGV[1]) and 1 or 0',
 );
-const allowed = await this.redis.runScript<number>('limit', ['rate:42'], [100]);
+const allowed = await this.redis.evalsha<number>(sha, ['rate:42'], [100]);
 ```
 
-Os scripts declarados em `RedisModule.forRoot({ scripts: [...] })` são
-pré-carregados na inicialização; `runScript()` recarrega automaticamente caso o Redis
-remova o SHA (erro NOSCRIPT).
+Scripts pré-declarados em `RedisModule.forRoot({ scripts: [...] })` são
+registrados por nome e pré-carregados na inicialização; chame `runScript(name, keys, args)`
+para esses scripts pré-declarados (`runScript()` recarrega automaticamente se o Redis
+remover o SHA com `NOSCRIPT`).
 
 ### Utilitários operacionais {#operational-utilities}
 
 `@omnitron-dev/titan-redis` também exporta funções auxiliares para iteração segura
-de chaves, validação de pipeline e verificações de conexão:
+de chaves, validação de pipeline, estratégias de retentativa e verificações de conexão:
 
 | Exportação | Finalidade |
 | --- | --- |
-| `scanRedisKeys(client, pattern, count?)` | Auxiliar `SCAN` não bloqueante por cursor (substituto seguro para `KEYS`) |
+| `scanRedisKeys(client, pattern, count?)` | Gerador assíncrono com cursor `SCAN` não bloqueante que produz páginas `string[]` (clientes standalone/Sentinel; lança erro em Cluster) |
 | `escapeRedisGlob(literal)` | Escapa metacaracteres glob (`*`, `?`, `[`, `]`, `\`) antes de construir um padrão `SCAN` |
-| `assertRedisPipelineResults(results)` | Garante que todos os comandos em um lote `pipeline.exec()` / `multi.exec()` do `ioredis` tiveram sucesso e extrai os valores |
-| `waitForConnection(client, timeoutMs?)` | Espera o estado `'ready'` respeitando um prazo limite explícito |
-| `isClientReady` / `isClientAlive` / `isClientConnecting` / `getClientStatus` / `isCluster` | Guardas síncronas de conexão e topologia |
+| `assertRedisPipelineResults(results, expectedCount)` | Asserção TypeScript que verifica se cada comando em um lote `pipeline.exec()` / `multi.exec()` teve sucesso (retorna `void`, exige `expectedCount`) |
+| `createRetryStrategy(options?, maxDelay?)` | Cria uma estratégia de retentativa com backoff exponencial (padrões `retries: 10`, `minDelay: 100`, `maxDelay: 10_000`, `factor: 2`; `RedisManager` usa `retries: Infinity` por padrão) |
+| `getClientNamespace(options)` | Resolve o namespace efetivo do cliente |
+| `waitForConnection(client, timeoutMs?)` | Espera o estado `'ready'` dentro de um prazo limite explícito |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | Guardas públicos síncronos de conexão e topologia |
 
 ## `RedisManager` — API de baixo nível {#redismanager--low-level-api}
 
 Injetado via `@Inject(REDIS_MANAGER)` para casos que precisam do cliente
-ioredis bruto (comandos avançados fora da superfície tipada do `RedisService`,
+ioredis bruto (comandos avançados fora da superfície tipada de `RedisService`,
 gerenciamento personalizado de conexões, criação dinâmica de clientes).
 
 ```typescript
@@ -246,23 +266,25 @@ class AnalyticsService {
 
   @Public()
   async raw() {
-    const client = this.redis.getClient('analytics');
-    return client.call('OBJECT', 'ENCODING', 'user:42');  // arbitrary command
+    const client = this.redis.getInternalClient('analytics');
+    return client.call('OBJECT', 'ENCODING', 'user:42');  // arbitrary raw ioredis command
   }
 }
 ```
 
-| Método                                              | Finalidade                                        |
-| --------------------------------------------------- | ------------------------------------------------- |
-| `getClient(namespace?)`                             | `IRedisClient` público                            |
-| `getInternalClient(namespace?)`                     | Interno — superfície completa do ioredis          |
-| `getClients()`                                      | Todos os clientes registrados                     |
-| `hasClient(namespace?)`                             | Verificação de existência                         |
-| `createClient(options)`                             | Cria dinamicamente um novo cliente nomeado        |
-| `destroyClient(namespace)`                          | Encerra e remove um cliente                       |
-| `isHealthy(namespace?)`                             | Verificação de integridade                        |
-| `healthCheck()`                                     | Saúde + latência de todos os clientes             |
-| `runScript<T>(scriptName, keys, args, namespace?)`  | Executa script Lua nomeado                        |
+| Método                                              | Finalidade                                       |
+| --------------------------------------------------- | ------------------------------------------------ |
+| `getClient(namespace?)`                             | `IRedisClient` público                           |
+| `getInternalClient(namespace?)`                     | Interno — superfície completa do ioredis (incluindo `.call()`) |
+| `getClients()`                                      | Todos os clientes registrados                    |
+| `hasClient(namespace?)`                             | Verificação de existência                        |
+| `createClient(options)`                             | Cria dinamicamente um novo cliente nomeado       |
+| `destroyClient(namespace)`                          | Encerra um cliente                               |
+| `ping(namespace?)`                                  | Executa ping em um cliente específico            |
+| `isHealthy(namespace?)`                             | Verificação de saúde                             |
+| `healthCheck()`                                     | Saúde e latência de todos os clientes            |
+| `getScriptSha(scriptName, namespace?)`              | Lê o SHA carregado de um script pré-declarado    |
+| `runScript<T>(scriptName, keys, args, namespace?)`  | Executa um script Lua nomeado pré-declarado      |
 
 ## Decoradores {#decorators}
 
@@ -286,6 +308,12 @@ Injeta o `RedisManager` diretamente.
 
 ### `@RedisCache(options?)` — método {#rediscacheoptions--method}
 
+> **Requisito de conexão (todos os três decoradores de método):** `@RedisCache`,
+> `@RedisLock` e `@RedisRateLimit` leem `this.redisManager ?? this.redisService ?? this.redis`
+> na instância da classe. Se nenhuma dessas propriedades existir em `this`, o
+> decorador ignora silenciosamente o cache, o bloqueio ou a limitação de taxa e invoca o
+> método diretamente.
+
 ```typescript
 @Public()
 @RedisCache({ ttl: 60, namespace: 'cache', key: (id) => `user:${id}` })
@@ -293,13 +321,15 @@ async findById(id: string) { /* … */ }
 ```
 
 Opções: `ttl` (segundos), `namespace`, `key` (string ou função),
-`keyFn` (apelido), `condition` (ignora se falso), `refresh` (sempre
-recalcula, ignora leitura).
+`keyFn` (alias), `condition` (ignora se falso), `refresh` (sempre
+recomputa, ignorando a leitura).
 
 ### `@RedisLock(options?)` — método {#redislockoptions--method}
 
-Lock inline leve para casos simples. Para semântica completa de lock distribuído,
-use [`titan-lock`](./lock.mdx).
+Bloqueio inline leve para casos simples (padrões: `ttl: 10` segundos,
+`retries: 10`, `retryDelay: 100` ms). Observe que `@RedisLock` libera bloqueios com
+um par não atômico de `GET` + `DEL` — para propriedade com comparação e exclusão atômicas em Lua
+e renovação de concessão, use [`titan-lock`](./lock.mdx).
 
 ```typescript
 @Public()
@@ -315,79 +345,79 @@ async charge(id: string) { /* … */ }
 async search(q: string) { /* … */ }
 ```
 
-Para estratégias baseadas em camadas / janela deslizante, use
+Para estratégias baseadas em níveis / janela deslizante, use
 [`titan-ratelimit`](./ratelimit.mdx).
 
 ## Tokens {#tokens}
 
 | Token                                  | Finalidade                                    |
 | -------------------------------------- | --------------------------------------------- |
-| `REDIS_MANAGER`                        | A instância do `RedisManager`                 |
+| `REDIS_MANAGER`                        | A instância de `RedisManager`                 |
 | `REDIS_MODULE_OPTIONS`                 | Pacote de opções resolvidas                   |
-| `REDIS_DEFAULT_NAMESPACE`              | Constante de namespace padrão (`'default'`)   |
+| `REDIS_DEFAULT_NAMESPACE`              | Constante do namespace padrão (`'default'`)   |
 | `getRedisClientToken(namespace?)`      | Token para um cliente nomeado                 |
 
 ## Ciclo de vida {#lifecycle}
 
 A fábrica de provedores do módulo chama `RedisManager.init()` antes que os consumidores
-recebam o gerenciador. Ela inicializa clientes não-lazy e pré-carrega os scripts Lua
+recebam o gerenciador. Ela inicializa clientes não lazy e pré-carrega os scripts Lua
 declarados. `TitanRedisModule.onStop()` chama `destroy()` depois que os módulos dependentes
-forem parados. Aplicações que usam o módulo não precisam de um segundo hook de encerramento.
+forem encerrados. Aplicações que usam o módulo não precisam de um segundo hook de encerramento.
 O gerenciador também expõe `onModuleInit()` e `onModuleDestroy()` para hosts que
 invocam explicitamente esses métodos de compatibilidade.
 
 O encerramento envia `QUIT` apenas para um cliente pronto e aguarda até `shutdownTimeout`
-pela confirmação dele. Um cliente que está em modo lazy, conectando ou reconectando é
-desconectado imediatamente, de modo que parar uma aplicação não possa iniciar uma nova
-conexão Redis. O prazo limite aplica-se independentemente aos clientes fechados em paralelo.
-Um timeout ou falha na confirmação é registrado em log com seu namespace e, em seguida, o
-socket e o loop de reconexão são fechados. Isso limita o tempo de encerramento; não prova
+pela confirmação. Um cliente que esteja lazy, conectando ou reconectando é
+desconectado imediatamente, para que encerrar uma aplicação não possa iniciar uma nova conexão
+Redis. O prazo se aplica de forma independente a clientes fechados em paralelo.
+Um tempo limite excedido ou falha na confirmação é registrado com seu namespace e, em seguida, o
+soquete e o loop de reconexão são fechados. Isso limita o tempo de encerramento; não comprova
 que um comando não confirmado chegou ao servidor.
 
 `destroyClient(namespace)` usa o mesmo caminho de fechamento e remove o registro
 mesmo quando o fechamento falha; o chamador recebe a falha. `destroy()` tenta
-fechar todos os clientes próprios e registra falhas individuais. Com
+fechar todos os clientes de sua propriedade e registra falhas individuais. Com
 `closeClient: false`, o chamador mantém a responsabilidade pelas conexões e deve
 fechá-las explicitamente. Defina `shutdownTimeout: 0` apenas quando a desconexão imediata
 for intencional; caso contrário, use um inteiro finito não negativo até `2147483647`.
 
 ## Padrão de isolamento por índice de DB {#db-index-isolation-pattern}
 
-Quando você hospeda múltiplos subsistemas na mesma instância Redis,
-isole-os por índice de DB para cada cliente nomeado em vez de compartilhar
-um único índice. Um layout típico:
+Quando você coloca vários subsistemas na mesma instância Redis,
+isole-os por índice de DB por cliente nomeado em vez de compartilhar um único
+índice. Uma organização típica:
 
 | DB | Exemplo de uso                               |
 | -- | -------------------------------------------- |
 | 0  | Dados padrão da aplicação                    |
 | 1  | Cache (L2 para `titan-cache`)                |
-| 2  | Filas / mensageria                           |
+| 2  | Fila / mensageria                            |
 | 3  | Sessões                                      |
 | 4  | Buckets de limitação de taxa                 |
 
 Use clientes nomeados com um `db` explícito por namespace em vez de
-alternar `SELECT` em tempo de execução — o `SELECT` em tempo de execução
-é por conexão e é difícil de raciocinar sobre ele sob rotatividade do pool de conexões.
+alternar `SELECT` em tempo de execução — `SELECT` em tempo de execução é por conexão
+e difícil de raciocinar sob rotatividade do pool de conexões.
 
 ## Antipadrões {#anti-patterns}
 
-- **Operações cross-slot no `multi()` em cluster.** O modo cluster proíbe
-  transações multi-slot. Fixe as chaves em um único slot via `{hashtag}` ou
-  use scripts Lua que toquem em apenas uma chave.
-- **Um único cliente para tudo.** O pub/sub bloqueia pipelines de comandos no
+- **Operações entre slots no `multi()` do cluster.** O modo cluster proíbe
+  transações multi-slot. Fixe chaves em um único slot via `{hashtag}` ou
+  use scripts Lua que toquem apenas uma chave.
+- **Um único cliente para tudo.** Pub/sub bloqueia pipelines de comandos no
   cliente assinante. Use `createSubscriber()` para pub/sub e
   mantenha o cliente padrão para comandos.
-- **Esquecer `password` no Sentinel/cluster.** Os Sentinels normalmente
+- **Esquecer `password` no Sentinel/cluster.** Sentinels normalmente
   exigem sua própria senha além da senha do plano de dados.
-- **Hot-loop sem pipeline.** N viagens de ida e volta para N pequenas escritas
+- **Loop intenso sem pipeline.** N idas e voltas para N pequenas escritas
   custam N×RTT. Use `pipeline()` ou `multi()` para lotes.
 - **Usar `@RedisLock` para trabalho crítico de múltiplas etapas.** Ele é um
-  wrapper de conveniência. Para posse segura via Lua e extensão de TTL, use
+  wrapper de conveniência. Para propriedade segura em Lua e extensão de TTL, use
   [`titan-lock`](./lock.mdx).
 
 ## Veja também {#see-also}
 
-- [`titan-cache`](./cache.mdx) — suporte L2 por meio deste módulo
-- [`titan-lock`](./lock.mdx) — locks distribuídos robustos
+- [`titan-cache`](./cache.mdx) — suporte L2 via este módulo
+- [`titan-lock`](./lock.mdx) — bloqueios distribuídos robustos
 - [`titan-discovery`](./discovery.mdx), [`titan-ratelimit`](./ratelimit.mdx),
   [`titan-notifications`](./notifications.mdx) — todos construídos sobre este módulo

@@ -29,9 +29,10 @@ const result2 = await withTimeout(
 ```
 
 `TimeoutOptions` is `{ timeout: number; errorMessage?: string }`
-(see `utils/resilience.ts`). On timeout, `withTimeout` rejects with
-an `Error` whose `name` is `'TimeoutError'` (use `isTimeoutError(e)`
-to check). Its internal deadline timer is cleared immediately as soon as the
+(see `utils/resilience.ts`; use `createTimeoutError(message)` to build a
+matching timeout error manually). On timeout, `withTimeout` rejects with
+an `Error` whose `name` is `'TimeoutError'` (check `e instanceof Error && isTimeoutError(e)`).
+Its internal deadline timer is cleared immediately as soon as the
 input promise resolves or rejects, so fast calls do not leave pending timers
 alive.
 
@@ -41,7 +42,8 @@ The underlying operation is **not** automatically cancelled — see
 ## `@Timeout` — the decorator {#timeout--the-decorator}
 
 `@omnitron-dev/titan/decorators` exports a `Timeout` method
-interceptor:
+interceptor (default `ms: 5_000`, throwing `@omnitron-dev/titan/decorators`'s
+`TimeoutError` class on expiry):
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -115,7 +117,8 @@ the outer, by some margin.
 import { isTimeoutError } from '@omnitron-dev/titan/utils';
 
 catch (e) {
-  if (isTimeoutError(e)) {
+  // isTimeoutError expects an Error instance, not `unknown`
+  if (e instanceof Error && isTimeoutError(e)) {
     // handle timeout specifically
   }
 }

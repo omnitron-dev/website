@@ -2,18 +2,19 @@
 sidebar_position: 2
 id: "ru/tutorial/scaffold"
 slug: "/ru/docs/tutorial/scaffold"
-title: "1. Каркас проекта"
+title: "1. Создание каркаса"
 description: "Пустая папка → рабочий монорепозиторий → приложение Titan «hello world»."
 locale: "ru"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "cbdb379171ae39a4"
+canonicalSha256: "78f8f573a55618a7"
 ---
 
-# Шаг 1 — Каркас проекта {#step-1-scaffold}
+# Шаг 1 — Создание каркаса {#step-1-scaffold}
 
-Перед началом [проверьте доступ к пакетам](../getting-started/package-registry.md#access). Добавьте [настройку реестра](../getting-started/package-registry.md#pnpm) в файл рабочей области, который вы создадите ниже.
+[Проверьте доступ к пакетам](../getting-started/package-registry.md#access) перед началом работы. Включите [настройку реестра](../getting-started/package-registry.md#pnpm) в файл рабочей области, который вы создадите ниже.
 
-К концу этого шага пустая папка превратится в рабочую область pnpm с одним приложением Titan, которое выводит приветствие.
+По итогам этого шага пустая папка превратится в рабочую область pnpm
+с одним приложением Titan, которое отвечает «hello».
 
 ## Создание монорепозитория {#create-the-monorepo}
 
@@ -47,6 +48,10 @@ pnpm init
   "engines": { "node": ">=22.18.0" }
 }
 ```
+
+(`>=22.18.0` удовлетворяет минимальным требованиям к версиям Node.js для Titan `>=22`,
+`netron-react` / `@omnitron-dev/testing` `>=22.12.0` и `@omnitron-dev/omnitron`
+`>=22.14.0`; см. [Требования к установке](../getting-started/installation.md#prerequisites).)
 
 Создайте `pnpm-workspace.yaml`:
 
@@ -177,11 +182,14 @@ pnpm dev
 api ready on http://127.0.0.1:3001
 ```
 
-Команда разработки компилирует декораторы вместе с их метаданными перед запуском Node. Во втором терминале выполните `pnpm -F api exec tsc6 --watch`, чтобы автоматически перекомпилировать изменения; Node перезапустится, когда обновится сгенерированный JavaScript.
+Команда разработки компилирует декораторы вместе с их метаданными перед
+запуском Node. Во втором терминале выполните `pnpm -F api exec tsc6 --watch`,
+чтобы перекомпилировать изменения; Node перезапустится при обновлении
+сгенерированного JavaScript.
 
 ## Проверка {#verify}
 
-В другом терминале, из корня рабочей области:
+В другом терминале из корня рабочей области:
 
 ```bash
 pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.43
@@ -203,25 +211,27 @@ JS
 Hello, World!
 ```
 
-Сигнатура сервиса отработала сквозным образом: серверный метод `hello(name: string): Promise<string>` можно вызывать откуда угодно, где есть доступ к `:3001`.
+Сигнатура сервиса прошла сквозь всю цепочку: серверный метод
+`hello(name: string): Promise<string>` можно вызывать отовсюду, откуда
+доступен порт `:3001`.
 
 ## Что только что произошло {#what-just-happened}
 
-Последовательность запуска включает четыре явные задачи:
+Последовательность запуска включает четыре явные зоны ответственности:
 
 | Ваша строка | Что она запустила |
-| --------- | ----------------- |
+| ----------- | ----------------- |
 | `@Service('greetings@1.0.0')` | Зарегистрировала класс как RPC-сервис Netron с идентификатором `greetings@1.0.0` |
 | `@Public()` | Открыла метод по сети (по умолчанию: разрешён анонимный доступ) |
 | `@Module({providers: [...]})` | Зарегистрировала класс в DI-контейнере |
 | `Application.create` → регистрация транспортов → `app.start()` | Создаёт граф модулей, затем запускает хуки жизненного цикла и открывает зарегистрированный слушатель |
 
 Эта настройка обеспечивает:
-- RPC с явной идентификацией сервиса
-- HTTP-запросы с полезной нагрузкой JSON, как в [записанных вызовах](../getting-started/quickstart.md#inside-the-call)
+- RPC с явным идентификатором сервиса
+- HTTP-запросы с JSON-полезной нагрузкой, как в [записанных вызовах](../getting-started/quickstart.md#inside-the-call)
 - ✓ DI-контейнер
 - ✓ Управление жизненным циклом
-- ✓ Механизм корректного завершения работы
+- ✓ Настройку корректного завершения работы
 
 ## Коммит {#commit}
 
@@ -233,8 +243,8 @@ git commit -m "step 1: scaffold pnpm workspace + first Titan app"
 ## Устранение неполадок {#troubleshooting}
 
 | Симптом | Решение |
-| ------- | --- |
+| ------- | ------- |
 | `Cannot use import statement outside a module` | Убедитесь, что в `apps/api/package.json` указано `"type": "module"` |
-| `Decorators are not valid here` | Проверьте `experimentalDecorators` + `emitDecoratorMetadata` в `tsconfig.json` |
-| `EADDRINUSE :::3001` | Порт 3001 занят другим процессом; выберите свободный порт на сервере и клиенте |
-| Ошибки TypeScript на `@Service` | Снова выполните `pnpm install`; убедитесь, что `@omnitron-dev/titan` разрешился корректно |
+| `Decorators are not valid here` | Проверьте наличие `experimentalDecorators` и `emitDecoratorMetadata` в `tsconfig.json` |
+| `EADDRINUSE :::3001` | Порт 3001 занят другим процессом; выберите свободный порт в настройках сервера и клиента |
+| Ошибки TypeScript в `@Service` | Снова выполните `pnpm install`; убедитесь, что пакет `@omnitron-dev/titan` разрешён корректно |

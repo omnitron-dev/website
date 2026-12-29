@@ -3,25 +3,29 @@ sidebar_position: 1
 id: "de/titan/configuration/overview"
 slug: "/de/docs/titan/configuration/overview"
 title: "Konfiguration"
-description: "Geschichtete, validierte und per Hot-Reload aktualisierbare Konfiguration für Titan-Anwendungen."
+description: "Geschichtete, validierte Konfiguration mit Hot-Reload für Titan-Apps."
 locale: "de"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c0bf5c65f3708429"
+canonicalSha256: "05dead749f17bccd"
 ---
 
 # Konfiguration {#configuration}
 
-`ConfigModule` ist eines der beiden Kernmodule, die automatisch mit jeder Titan-Anwendung geladen werden (das andere ist `LoggerModule`). Deaktivieren Sie es mit `disableCoreModules: true`, wenn Sie ein eigenes bereitstellen müssen.
+`ConfigModule` ist eines der beiden Core-Module, die automatisch mit jeder
+Titan-App geladen werden (das andere ist `LoggerModule`). Deaktivieren Sie es mit
+`disableCoreModules: true`, wenn Sie ein eigenes Modul bereitstellen müssen.
 
 Dies ist der Einstiegspunkt. Details finden Sie unter:
 
-- [Quellen](./sources.md) – Dateien, env, argv, Objekte, Remote.
-- [Validierung](./validation.md) – schemageprüfte Konfiguration beim Start.
-- [Hot Reload](./hot-reload.md) – `ConfigWatcherService` und der `onChange`-Callback.
+- [Quellen](./sources.md) — Dateien, Umgebungsvariablen (`env`), `argv`, Objekte, Remote.
+- [Validierung](./validation.md) — Schema-geprüfte Konfiguration beim Start.
+- [Hot Reload](./hot-reload.md) — `ConfigWatcherService` und der `onChange`-Callback.
 
-## Das Grundprinzip {#the-mental-model}
+## Das konzeptionelle Modell {#the-mental-model}
 
-Die Konfiguration ist **geschichtet**: Mehrere Quellen werden zu einem einzigen typisierten Objekt zusammengeführt. Spätere Quellen überschreiben frühere. Optional erfolgt eine Validierung gegen ein Zod-Schema.
+Die Konfiguration ist **geschichtet**: Mehrere Quellen werden zu einem einzigen
+typisierten Objekt zusammengeführt. Spätere Quellen überschreiben frühere. Optional
+erfolgt eine Validierung gegen ein Zod-Schema.
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -42,6 +46,11 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
+`ConfigModule.forRoot` akzeptiert außerdem `defaults` (Kurzform für Inline-Standardwerte),
+`cache: { enabled, ttl }`, `global` und `environment`. Für eine asynchrone Einrichtung verwenden Sie
+`ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, und
+für typisierte Feature-Teilbäume verwenden Sie `ConfigModule.forFeature(name, schema)`.
+
 ## Konfiguration auslesen {#reading-config}
 
 ### Über `ConfigService` {#through-configservice}
@@ -57,61 +66,74 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` gibt den typisierten Wert am Punkt-Pfad zurück. Fehlt der Schlüssel, wird der Standardwert zurückgegeben.
+`get<T>(path, default?)` gibt den Wert am durch Punkte getrennten Pfad unter Verwendung des
+vom Aufrufer angegebenen Generics `<T>` zurück (er wird **nicht** automatisch aus dem
+Zod-Schema auf Modulebene typisiert). Verwenden Sie `getTyped<T>(schema, path?)` (oder
+`ConfigModule.forFeature(name, schema)`), wenn Sie eine Zod-Validierung,
+abgeleitete Rückgabetypen und angewendete Zod-`.default()`- / `.prefault()`-Werte wünschen.
 
 ### Über Dekoratoren {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` injiziert einen bestimmten Wert. `@InjectConfig()` injiziert das gesamte Konfigurationsobjekt.
+`@InjectConfig()` aus `@omnitron-dev/titan/module/config` ist eine
+Parameter-Dekorator-Kurzform für `@Inject(CONFIG_SERVICE_TOKEN)` — er injiziert die
+**`ConfigService`-Instanz**, kein rohes Konfigurationsobjekt. (Hinweis:
+`@omnitron-dev/titan/decorators` exportiert einen separaten `@InjectConfig(path)`-Dekorator,
+der durch den internen Konfigurationsspeicher von Nexus gestützt wird.)
 
-Weitere Konfigurationsdekoratoren:
+:::warning{title="Nur-Metadaten-Konfigurationsdekoratoren in `v0.4.43`"}
+`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
+`@ConfigDefaults` und `@ConfigProvider` (ein Methoden-Dekorator) aus
+`@omnitron-dev/titan/module/config` sind in `v0.4.43` reine Metadaten-Stubs und
+sind **nicht** mit `ConfigModule`, `ConfigService` oder Nexus DI verdrahtet (`@Config`
+liest `this.__configService`, was von nichts gesetzt wird, sodass es immer zu
+`undefined` ausgewertet wird). Injizieren Sie `ConfigService` immer über `@Inject(CONFIG_SERVICE_TOKEN)`
+(oder `@InjectConfig()`) und abonnieren Sie Änderungen mit `config.onChange(...)`.
+:::
 
-| Dekorator                  | Wirkung                                                                  |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `@ConfigSchema(schema)`    | Zod-Schema auf Klassenebene für den Konfigurations-Teilbaum dieser Klasse |
-| `@Configuration(prefix?)`  | Bindet eine Klasse an ein Konfigurationspräfix (befüllt Felder automatisch) |
-| `@ConfigWatch(path)`       | Methode wird ausgeführt, wenn sich der überwachte Pfad ändert            |
-| `@ConfigDefaults({...})`   | Stellt Standardwerte auf Klassenebene bereit                             |
-| `@ConfigProvider(name)`    | Markiert eine Klasse als benutzerdefinierten Konfigurations-Provider      |
-
-## Warum bereits beim Start validieren {#why-validate-at-boot}
+## Warum beim Start validieren {#why-validate-at-boot}
 
 Ein typisiertes Schema für Ihre Konfiguration bedeutet:
 
-- **Fehlkonfigurationen führen bereits beim Start zum Abbruch**, nicht erst beim ersten Aufruf, der den fehlerhaften Wert benötigt.
-- **Typsicherheit im Code** – `config.get('database.url')` gibt den Typ des Schemas zurück, nicht `string | undefined`.
-- **Die Dokumentation steckt im Schema** – Lesende erkennen direkt anhand des Zod-Schemas, welche Konfiguration die Anwendung akzeptiert.
+- **Fehlkonfigurationen führen beim Start zum Absturz**, nicht erst beim ersten Aufruf,
+  der den fehlerhaften Wert benötigt.
+- **Typisierte Teilbaum-Abfragen** — `config.getTyped(CacheConfigSchema, 'cache')`
+  und `ConfigModule.forFeature('cache', CacheConfigSchema)` geben den
+  abgeleiteten Zod-Typ mit angewendeten Standardwerten zurück.
+- **Dokumentation steckt im Schema** — Lesende wissen durch das Lesen des Zod-Schemas,
+  welche Konfiguration die App akzeptiert.
 
-## Wann welchen Ansatz verwenden {#when-to-use-what}
+## Wann was verwenden {#when-to-use-what}
 
-| Ansatz                    | Wann                                                                     |
-| ------------------------- | ------------------------------------------------------------------------ |
-| `ConfigService.get(path)` | Auslesen mehrerer unabhängiger Schlüssel; dynamische Schlüsselpfade      |
-| `@Config(path, default?)` | Eine Klasse benötigt ein oder zwei konkrete Werte                        |
-| `@Configuration(prefix)`  | Eine Klasse ist eine *typisierte Sicht* auf einen Konfigurations-Teilbaum |
-| Compile-Zeit-Konstanten   | Compile-Zeit-Werte, die sich je Umgebung nicht ändern                    |
+| Ansatz | Wann |
+| ------ | ---- |
+| `ConfigService.get(path, default?)` | Auslesen einzelner Schlüssel oder dynamischer Schlüsselpfade |
+| `ConfigService.getTyped(schema, path?)` | Validierte, typisierte Teilbaum-Abfragen mit angewendeten Zod-Standardwerten |
+| `ConfigModule.forFeature(name, schema)` | Bereitstellen eines validierten Feature-Konfigurationsabschnitts für ein Modul |
+| Compile-Time-Konstanten | Compile-Time-Werte, die sich nicht je nach Umgebung ändern |
 
-Verwenden Sie für Werte, die sich je nach Umgebung ändern, **immer** die Konfiguration – ein fest einkodiertes `localhost:5432` im Code bindet Sie an ein einzelnes Deployment.
+Für Werte, die sich je nach Umgebung ändern, verwenden Sie **immer** die Konfiguration —
+ein fest codiertes `localhost:5432` im Code bindet Sie an ein einziges Deployment.
 
 ## Weiterlesen {#read-on}
 
-- [Quellen](./sources.md) – jeder Quellentyp und was er akzeptiert.
-- [Validierung](./validation.md) – Schema-Muster und Fehlerbehandlung.
-- [Hot Reload](./hot-reload.md) – `ConfigWatcherService` und der `ConfigService.onChange()`-Callback.
+- [Quellen](./sources.md) — jeder Quelltyp und was er akzeptiert.
+- [Validierung](./validation.md) — Schema-Muster und Fehlerbehandlung.
+- [Hot Reload](./hot-reload.md) — `ConfigWatcherService` und der
+  `ConfigService.onChange()`-Callback.

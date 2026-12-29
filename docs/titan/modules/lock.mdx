@@ -12,8 +12,9 @@ description: "Acquire, renew and release a Redis-backed lock and handle loss of 
 
 Distributed locks over Redis with UUIDv7 ownership, Lua-script-based
 atomic compare-and-delete release, TTL leasing with auto-extend,
-configurable retries with exponential backoff, and per-operation
+configurable retries with linear backoff, and per-operation
 failure tracking to suppress log spam under sustained contention.
+(`LockModule` is exported as an alias for `TitanLockModule`.)
 
 Requires [`titan-redis`](./redis.mdx) (peer dependency).
 
@@ -47,7 +48,7 @@ import { TitanRedisModule } from '@omnitron-dev/titan-redis';
       defaultTtl:        30_000,        // ms
       keyPrefix:         'lock',
       defaultRetries:    3,
-      defaultRetryDelay: 100,            // ms — exponential backoff applied per attempt
+      defaultRetryDelay: 100,            // ms — linear retryDelay × (attempt + 1) when exponentialBackoff is enabled
     }),
   ],
 })
@@ -103,8 +104,12 @@ class BillingService {
 | `acquireLock(key, ttlMs)`                           | `string \| null`      | Lock ID (UUIDv7) on success; `null` if held    |
 | `releaseLock(key, lockId)`                          | `boolean`             | `true` if released; `false` if not owner        |
 | `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` if extended; `false` if not owner        |
-| `isLocked(key)`                                     | `boolean`             | Is the key currently held by anyone?            |
-| `getLockTtl(key)`                                   | `number` (ms)         | Remaining TTL; `-1` no expiry, `-2` not exists  |
+| `isLocked(key)`                                     | `boolean`             | Advisory check — returns `false` on Redis errors |
+| `getLockTtl(key)`                                   | `number` (ms)         | Advisory remaining TTL; `-1` no expiry, `-2` not exists or Redis error |
+
+`acquireLock()` and `withLock()` fail closed on Redis errors, whereas
+`isLocked()` (`false`) and `getLockTtl()` (`-2`) fail open for advisory checks —
+never use `if (!(await isLocked(k)))` as a mutual-exclusion check.
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -125,20 +130,32 @@ try {
 ### High-level — `withLock` {#high-level--withlock}
 
 ```typescript
+// Concrete DistributedLockService overloads:
+async withLock<T>(
+  key: string,
+  fn: () => Promise<T>,
+  options: LockWithOptions & { skipOnLockFailure: true },
+): Promise<T | undefined>;
 async withLock<T>(
   key: string,
   fn: () => Promise<T>,
   options?: {
     ttl?:                number;     // ms (default: module defaultTtl)
-    retries?:            number;     // attempts (default: module defaultRetries)
+    retries?:            number;     // total attempts, floored to Math.max(1, retries) (default: module defaultRetries)
     retryDelay?:         number;     // ms (default: module defaultRetryDelay)
-    exponentialBackoff?: boolean;    // default: true — delay × (attempt + 1)
+    exponentialBackoff?: boolean;    // default: true — computes linear delay: retryDelay × (attempt + 1)
     skipOnLockFailure?:  boolean;    // default: false — return undefined instead of throwing
     autoRenew?:          boolean;    // default: true — attempt renewal while fn runs
     renewIntervalMs?:    number;     // default: floor(ttl / 3)
   },
-): Promise<T>
+): Promise<T>;
 ```
+
+Note that despite the option name `exponentialBackoff`, `v0.4.43` computes a
+linear delay `retryDelay * (attempt + 1)` between attempts, and
+`IDistributedLockService.withLock` declares only the single `Promise<T>`
+signature (use `DistributedLockService` when relying on the
+`Promise<T | undefined>` overload).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)
@@ -185,9 +202,11 @@ class ScheduledTasksService {
 ```
 
 > **Wiring requirement.** The decorator looks up the lock service on
-> the instance under the property name `__lockService__`. Inject it
-> there. Optionally inject `loggerModule` or `logger` for debug
-> output; the decorator falls back to console otherwise.
+> the instance under the property name `__lockService__` and throws if it is
+> missing. Its `ttlMs` argument defaults to `60_000` ms (not the module's
+> `30_000` ms default). Optionally inject `loggerModule` or `logger` for debug
+> output — if neither is present, debug logging is silently skipped (there is
+> no `console` fallback).
 
 `Lock` is exported as an alias for `WithDistributedLock`.
 

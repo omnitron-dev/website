@@ -2,23 +2,23 @@
 id: "vi/frontend/prism/state"
 slug: "/vi/docs/frontend/prism/state"
 title: "Trạng thái và lưu trữ bền vững"
-description: "Store giao diện cục bộ, tùy chọn được lưu bền vững, migration và ranh giới với trạng thái máy chủ."
+description: "Các store UI cục bộ, tùy chọn được lưu trữ bền vững, migration và ranh giới với trạng thái phía máy chủ."
 locale: "vi"
 canonicalId: "frontend/prism/state"
-canonicalSha256: "abd74771073f6eff"
+canonicalSha256: "e8c907bb68139eba"
 ---
 
 # Trạng thái và lưu trữ bền vững {#state-and-persistence}
 
-Nhập các store factory từ `@omnitron-dev/prism/state`. Chúng bọc Zustand kèm cập nhật Immer, tùy chọn lưu trữ bền vững và tích hợp DevTools. Sử dụng các store này cho trạng thái giao diện cục bộ. Giữ kết quả truy vấn từ xa trong [bộ nhớ đệm truy vấn của Netron](../netron/caching.md), nơi quản lý các quy tắc làm mới và vô hiệu hóa dữ liệu.
+Import các store factory từ `@omnitron-dev/prism/state`. Chúng bọc Zustand với cơ chế cập nhật Immer, tùy chọn lưu trữ bền vững và tích hợp DevTools. Hãy sử dụng các store này cho trạng thái giao diện cục bộ. Giữ kết quả truy vấn từ xa trong [bộ nhớ đệm truy vấn của Netron](../netron/caching.md), nơi quản lý các quy tắc làm mới và vô hiệu hóa của chúng.
 
-## Chọn store phù hợp {#choose-a-store}
+## Chọn một store {#choose-a-store}
 
-| Factory | Mục đích sử dụng | Lưu trữ bền vững |
+| Factory | Dùng cho | Lưu trữ bền vững |
 | --- | --- | --- |
-| `createUIStore(initializer, name)` | Bảng điều khiển, vùng chọn và các điều khiển tạm thời | Tắt |
-| `createPrismStore(initializer, options)` | Store với các lựa chọn middleware tường minh | Bật tùy chọn qua `options.persist` |
-| `createPersistedStore(initializer, name, persistOptions?)` | Các tùy chọn được giữ lại sau khi tải lại trang | Bật; cung cấp API `persist` |
+| `createUIStore(initializer, name)` | Các panel, vùng chọn và điều khiển tạm thời | Đã tắt |
+| `createPrismStore(initializer, options)` | Store với các lựa chọn middleware tường minh | Bật tùy chọn thông qua `options.persist` |
+| `createPersistedStore(initializer, name, persistOptions?)` | Các tùy chọn được giữ lại qua các lần tải lại trang | Đã bật; cung cấp API `persist` |
 
 ```typescript
 import { createUIStore } from '@omnitron-dev/prism/state';
@@ -43,20 +43,20 @@ function SelectionLabel() {
 }
 ```
 
-Bên ngoài React, hãy dùng `getState()` và `subscribe()` của store được trả về. Gọi hàm hủy đăng ký khi bên tiêu thụ bị hủy. Bọc bất kỳ store nào bằng `createSelectors(store)` để tự động tạo các hook selector có kiểu dữ liệu là `.use.<field>()`. `createPrismStore` tự động thêm tiền tố `prism-${name}` cho khóa lưu trữ; hãy dùng `PersistedStore.initializeDefaults(defaults)` và `getDefaultSettings()` khi khởi tạo các giá trị cài đặt mặc định.
+Bên ngoài React, hãy dùng `getState()` và `subscribe()` của store được trả về. Gọi hàm hủy đăng ký (unsubscribe) khi bên tiêu thụ bị hủy. Bọc bất kỳ store nào bằng `createSelectors(store)` để tự động tạo các selector hook `.use.<field>()` có định kiểu. Theo mặc định, `createPrismStore` thêm tiền tố cho khóa lưu trữ bền vững là `prism-${name}` trừ khi bạn ghi đè khóa thông qua `persist.name`; cũng lưu ý rằng `options.devtools` mặc định là `true` bất cứ khi nào `typeof window !== 'undefined'` (bao gồm cả bản dựng production trừ khi bạn đặt tường minh `devtools: false`). Trên các store lưu trữ bền vững do `createPersistedStore` trả về, hãy gọi `store.initializeDefaults(defaults)` (ví dụ: `useSettingsStore.initializeDefaults(defaults)`) cùng với `getDefaultSettings()` khi khởi tạo các giá trị cài đặt mặc định.
 
 ## Các store tích hợp sẵn {#built-in-stores}
 
 | Hook | Trách nhiệm |
 | --- | --- |
-| `useSettingsStore` | Tùy chọn giao diện, mật độ hiển thị, điều hướng và cài đặt ứng dụng |
-| `useThemeStore` | Store giao diện độc lập; không tạo nguồn chân lý thứ hai cho cây `PrismProvider` |
+| `useSettingsStore` | Tùy chọn giao diện (theme), mật độ hiển thị, `fontSize` (giới hạn trong khoảng `12`–`20`), `sidebarCollapsed` (`setSidebarCollapsed` / `getSidebarCollapsed`), `tableRowsPerPage` (`setTableRowsPerPage` / `getTableRowsPerPage`), `updateSettings`, `reset` và `canReset` |
+| `useThemeStore` | Store giao diện độc lập (`@deprecated`); không tạo nguồn dữ liệu chuẩn thứ hai cho một cây `PrismProvider` |
 | `useUIStore` | Trạng thái giao diện dùng chung |
-| `useAuthStore` | Trạng thái hiển thị xác thực cục bộ |
+| `useAuthStore` | Trạng thái hiển thị xác thực cục bộ (bắt đầu với `status: 'loading'` và chỉ lưu trữ bền vững `{ status, sessionId }` thông qua `partialize`) |
 
-Mỗi store cũng xuất ra một bí danh không phải hook: `settingsStore`, `themeStore`, `uiStore` và `authStore`. Đối với ứng dụng có provider bọc ngoài, hãy làm theo [hướng dẫn giao diện](./theme.md) và cập nhật `useSettingsStore`. Trạng thái xác thực trong store trình duyệt không thực thi quyền truy cập phía máy chủ; hãy sử dụng [provider xác thực của Netron](../netron/auth.md) cho các phiên RPC.
+Mỗi store tích hợp sẵn cũng export một hook store đã được bọc bởi `createSelectors(...)` — `settingsStore`, `themeStore`, `uiStore` và `authStore` — cung cấp các React selector hook `.use.<field>()` được tạo tự động bên cạnh `.getState()` và `.subscribe()` khi dùng ngoài React. Đối với ứng dụng sử dụng provider, hãy làm theo [hướng dẫn giao diện](./theme.md) và cập nhật `useSettingsStore`. Trạng thái xác thực trong store của trình duyệt không thực thi quyền truy cập phía máy chủ; hãy sử dụng [Netron auth provider](../netron/auth.md) cho các phiên RPC.
 
-## Lưu trữ tùy chọn một cách có chủ đích {#persist-preferences-deliberately}
+## Lưu trữ bền vững các tùy chọn một cách có chủ đích {#persist-preferences-deliberately}
 
 ```typescript
 import { createPersistedStore } from '@omnitron-dev/prism/state';
@@ -76,14 +76,14 @@ export const usePreferences = createPersistedStore<Preferences>(
 );
 ```
 
-Factory lưu trữ bền vững sẽ bắt các lỗi khi bộ nhớ không khả dụng. Migration mặc định của nó giữ lại những trường có tên và cấu trúc cơ bản vẫn khớp với giá trị mặc định hiện tại. Khi mô hình miền thay đổi, bạn cần viết migration tường minh: việc trùng kiểu dữ liệu nguyên thủy không đồng nghĩa với tương thích về mặt ngữ nghĩa.
+Factory lưu trữ bền vững bắt các lỗi khi bộ nhớ lưu trữ không khả dụng. Cơ chế migration mặc định của nó giữ lại các trường có tên và cấu trúc cơ bản vẫn khớp với các giá trị mặc định hiện tại. Một mô hình miền (domain model) đã thay đổi cần có một bước migration tường minh: việc khớp các kiểu nguyên thủy không đảm bảo tính tương thích về mặt ngữ nghĩa.
 
-Giao diện `persist` bao gồm `hasHydrated`, `rehydrate`, `clearStorage`, `onHydrate`, `onFinishHydration`, `getOptions` và `setOptions`. Hãy kiểm tra trạng thái hydrate trước khi render màn hình phụ thuộc vào tùy chọn; hủy các listener hydrate khi component unmount.
+Giao diện `persist` bao gồm `hasHydrated`, `rehydrate`, `clearStorage`, `onHydrate`, `onFinishHydration`, `getOptions` và `setOptions`. Hãy kiểm tra quá trình hydrate trước khi render một màn hình phụ thuộc vào tùy chọn; hủy bỏ các listener theo dõi hydrate khi component bị unmount.
 
-Đối với các migration có cấu trúc, cùng subpath đó xuất ra `runMigrations`, `createVersionedStorage`, `createVersionedPersistOptions`, `createMigration`, `createRenameMigration`, `createAddFieldMigration`, `createRemoveFieldMigration` và `createTransformMigration`. `validateMigrations` và `getMigrationInfo` giúp kiểm tra chuỗi migration. `exportSettings`, `importSettings`, `checkSettingsVersion`, `clearSettings` và `createSettingsValidator` hỗ trợ nhập và khôi phục tùy chọn. Tra cứu [danh mục API](../../reference/api-index.mdx) để xem chữ ký hàm hiện tại của từng API.
+Đối với các migration có cấu trúc, cùng đường dẫn con (subpath) đó cũng export `runMigrations`, `createVersionedStorage`, `createVersionedPersistOptions`, `createMigration`, `createRenameMigration`, `createAddFieldMigration`, `createRemoveFieldMigration` và `createTransformMigration`. `validateMigrations` và `getMigrationInfo` giúp kiểm tra một chuỗi migration. `exportSettings`, `importSettings`, `checkSettingsVersion`, `clearSettings` và `createSettingsValidator` hỗ trợ nhập và khôi phục tùy chọn. Tham khảo [chỉ mục API](../../reference/api-index.mdx) để biết chữ ký hiện tại của từng hàm.
 
 ## Render phía máy chủ và kiểm thử {#server-rendering-and-tests}
 
-Hãy tạo store riêng cho từng request trên máy chủ; nếu không, một store có thể thay đổi ở cấp module có thể làm rò rỉ trạng thái người dùng giữa các request. Lưu trữ bền vững trên trình duyệt chỉ khả dụng sau khi hydrate. Hãy render một trạng thái khởi tạo ổn định ở cả hai phía, sau đó mới áp dụng các tùy chọn đã lưu.
+Hãy tạo các store riêng biệt cho từng yêu cầu (request) trên máy chủ; nếu không, một store có thể thay đổi ở cấp module có thể chia sẻ trạng thái người dùng giữa các yêu cầu với nhau. Khả năng lưu trữ bền vững trên trình duyệt chỉ khả dụng sau khi hydrate. Hãy render một trạng thái khởi tạo ổn định ở cả hai phía, sau đó mới áp dụng các tùy chọn đã lưu trữ bền vững.
 
-Hãy kiểm thử trạng thái khởi tạo, các action, tải lại trang, nâng cấp phiên bản và trường hợp bộ nhớ không khả dụng. Sử dụng các khóa lưu trữ tách biệt và đặt lại store giữa các bài kiểm thử. Không bao giờ lưu mật khẩu, khóa riêng tư hoặc quyết định phân quyền có hiệu lực xác thực vào một store giao diện được lưu bền vững.
+Hãy kiểm thử trạng thái khởi tạo, các action, việc tải lại trang, nâng cấp phiên bản và trường hợp bộ nhớ lưu trữ không khả dụng. Sử dụng các khóa lưu trữ cô lập và đặt lại (reset) các store giữa các bài kiểm thử. Không bao giờ lưu mật khẩu, khóa riêng tư hoặc quyết định phân quyền có thẩm quyền vào một UI store được lưu trữ bền vững.

@@ -587,7 +587,7 @@ Distributed trace ingestion + query.
 | `ingestSpan(span)` | Push a single span |
 | `ingestBatch({spans})` | Push many |
 | `getTrace({traceId})` | One trace |
-| `queryTraces(filter)` | Filter by service / duration / status / time range |
+| `queryTraces(filter)` | Filter by service / operation / duration / tags / time range |
 | `getServiceMap()` | Derived service-call topology |
 
 ## Auth role recap {#auth-role-recap}
@@ -633,7 +633,12 @@ const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit
 ```
 
 The same code works against a remote daemon by swapping the URL
-(`tcp://server:9700`).
+(`tcp://server:9700`). `@omnitron-dev/omnitron/dto/services` also exports shared
+control-plane helpers including `isLostRpcAcknowledgement` (distinguishing
+ambiguous transport loss from confirmed RPC rejection), `LONG_REQUEST_TIMEOUT`,
+`FIRST_WRITE_PHYSICAL_TIMEOUT_MS`, `readSystemSnapshot`, `runtimeRoleVersions`,
+`defaultProjectStarterNeeds`, `isProjectStarterNeeds` and
+`projectStarterOptions`.
 
 ### Request-only bootstrap declarations — `defineRequestOnly` {#define-request-only}
 

@@ -6,14 +6,14 @@ title: "Disjoncteur"
 description: "Cessez d'appeler une dépendance défaillante. Laissez-la récupérer. Reprenez progressivement."
 locale: "fr"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "5b1a070f508ceb0b"
+canonicalSha256: "9084f4a78415b111"
 ---
 
 # Disjoncteur {#circuit-breaker}
 
-`CircuitBreaker` est une classe issue de `@omnitron-dev/titan/utils`. Il
-n'existe pas de décorateur `@CircuitBreaker` — instanciez la classe et
-utilisez `.execute()` autour du traitement que vous souhaitez protéger.
+`CircuitBreaker` est une classe issue de `@omnitron-dev/titan/utils`. Il n'existe
+pas de décorateur `@CircuitBreaker` — instanciez la classe et utilisez
+`.execute()` autour du traitement que vous souhaitez protéger.
 
 ## États {#states}
 
@@ -25,19 +25,19 @@ enum CircuitState {
 }
 ```
 
-| État         | Comportement                                                              |
-| ------------ | ------------------------------------------------------------------------- |
-| **Closed**   | Les appels passent. Les échecs sont comptabilisés dans le seuil.          |
-| **Open**     | Les appels échouent immédiatement. Aucun appel au backend n'est effectué. |
-| **HalfOpen** | Un appel de sonde est envoyé. Succès → Closed. Échec → Open.              |
+| État         | Comportement                                                               |
+| ------------ | -------------------------------------------------------------------------- |
+| **Closed**   | Les appels passent. Les échecs sont comptabilisés en vue du seuil.         |
+| **Open**     | Les appels échouent immédiatement. Aucun appel n'atteint le service cible. |
+| **HalfOpen** | Un appel de sonde est envoyé. Succès → Closed. Échec → Open.               |
 
 Transitions :
 
 ```mermaid
 stateDiagram-v2
   [*] --> Closed
-  Closed --> Open: N consecutive failures
-  Open --> HalfOpen: timeout elapsed
+  Closed --> Open: volumeThreshold met & failures >= threshold
+  Open --> HalfOpen: resetTimeout elapsed
   HalfOpen --> Closed: probe success
   HalfOpen --> Open: probe failure
 ```
@@ -48,7 +48,8 @@ stateDiagram-v2
 import { CircuitBreaker, CircuitState } from '@omnitron-dev/titan/utils';
 
 const breaker = new CircuitBreaker({
-  failureThreshold: 5,             // 5 failures opens the circuit
+  failureThreshold: 5,             // consecutive failures needed to open
+  volumeThreshold:  5,             // min calls in window (default is 10 — set <= failureThreshold if opening on 5 calls)
   resetTimeout:     60_000,        // ms in Open before allowing a probe
   // …additional knobs in CircuitBreakerConfig
 });
@@ -57,33 +58,36 @@ const breaker = new CircuitBreaker({
 try {
   const result = await breaker.execute(() => callStripe(req));
 } catch (e) {
-  // If the circuit is open, .execute throws immediately.
+  // If the circuit is open (or a HalfOpen probe is already in flight),
+  // .execute throws a plain Error immediately (not a TitanError).
 }
 ```
 
-La définition complète de `CircuitBreakerConfig` se trouve dans
-`utils/resilience.ts`. Paramètres courants (consultez le code source pour
-la liste canonique) :
+La structure complète `CircuitBreakerConfig` se trouve dans
+`utils/resilience.ts`. Options courantes (consultez le code source pour la
+liste canonique) :
 
-- `failureThreshold` — nombre d'échecs avant l'ouverture (`5` par défaut).
-- `resetTimeout` — durée en ms à l'état `Open` avant de passer à `HalfOpen`
-  (`30000` par défaut).
-- `successThreshold` — nombre de sondes réussies à l'état `HalfOpen` avant
-  de revenir à `Closed` (`1` par défaut).
-- `volumeThreshold` — nombre minimal d'appels avant que le seuil d'échecs
-  ne s'applique (`10` par défaut ; évite de déclencher le disjoncteur sur un
-  seul échantillon défaillant).
-- `failureRateThreshold` — ouvre le circuit lorsque le *taux* d'échec
-  (0–100) sur la fenêtre glissante dépasse cette valeur, au lieu d'un
-  décompte absolu.
-- `requestTimeout` — délai d'expiration optionnel par appel (en ms) appliqué
-  dans `execute()` (son temporisateur d'échéance est annulé immédiatement lors
-  de la résolution ou du rejet).
+- `name` — identifiant optionnel inclus dans les messages d'erreur.
+- `failureThreshold` — nombre d'échecs consécutifs avant l'ouverture (par défaut `5` ; tout
+  succès unique réinitialise `failureCount` à `0`).
+- `resetTimeout` — durée en ms dans l'état `Open` avant de passer à `HalfOpen`
+  (par défaut `30000`).
+- `successThreshold` — nombre de sondes réussies dans l'état `HalfOpen` avant
+  de revenir à `Closed` (par défaut `1`). En `HalfOpen`, une seule sonde s'exécute
+  à la fois ; les appelants concurrents échouent immédiatement (`'... is testing recovery'`).
+- `volumeThreshold` — nombre total minimal d'appels dans la fenêtre glissante (par défaut `10`),
+  vérifié avant d'évaluer le nombre d'échecs — si vous ne le définissez pas, au moins
+  10 appels sont requis avant que 5 échecs puissent ouvrir le circuit.
+- `slidingWindowSize` — taille de la fenêtre glissante d'appels (par défaut `100`).
+- `failureRateThreshold` — ouvre le circuit lorsque le *taux* d'échec (0–100)
+  sur la fenêtre glissante dépasse ce seuil, plutôt qu'un nombre absolu.
+- `requestTimeout` — délai d'expiration optionnel par appel (en ms) appliqué dans
+  `execute()` (son minuteur d'échéance est annulé immédiatement lors de la résolution ou du rejet).
 
 ## État par instance {#per-instance-state}
 
-Chaque instance de `CircuitBreaker` possède son propre état. Utilisez une
-instance par dépendance que vous souhaitez protéger :
+Chaque instance de `CircuitBreaker` possède son propre état. Utilisez une instance
+par dépendance que vous souhaitez protéger :
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -109,18 +113,18 @@ PayPal reste disponible.
 ## Observabilité {#observability}
 
 `CircuitBreaker` étend `EventEmitter`. Les événements émis sont
-`stateChange`, `success`, `failure`, `rejected` et `reset` — il n'existe pas
-d'événements distincts `open` / `close` / `halfOpen`. Écoutez `stateChange`
-et réagissez en fonction du nouvel état :
+`stateChange`, `success`, `failure`, `rejected` et `reset` — il n'y a
+pas d'événements distincts `open` / `close` / `halfOpen`. Écoutez
+`stateChange` et réagissez selon le nouvel état :
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
-  if (newState === CircuitState.Open)     metrics.counter('breaker.open').inc();
-  if (newState === CircuitState.Closed)   metrics.counter('breaker.close').inc();
+  if (newState === CircuitState.Open)     metrics.recordTyped('counter', 'breaker_open_total', { app: 'my-api' }, 1);
+  if (newState === CircuitState.Closed)   metrics.recordTyped('counter', 'breaker_close_total', { app: 'my-api' }, 1);
   if (newState === CircuitState.HalfOpen) log.info('probing recovery');
 });
 
-breaker.on('rejected', () => metrics.counter('breaker.rejected').inc());
+breaker.on('rejected', () => metrics.recordTyped('counter', 'breaker_rejected_total', { app: 'my-api' }, 1));
 ```
 
 ## Lecture de l'état {#reading-state}
@@ -130,10 +134,11 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Pour un contrôle impératif sans `execute()`, le disjoncteur expose également
-`isOpen()`, `recordSuccess()` et `recordFailure()`.
+Pour le filtrage impératif et les contournements manuels par l'opérateur, le disjoncteur expose également
+`isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
+`forceClosed()` et `reset()`.
 
-## Composition avec les tentatives de réessai {#composing-with-retry}
+## Composition avec le mécanisme de réessai {#composing-with-retry}
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -145,21 +150,20 @@ await breaker.execute(() =>
 );
 ```
 
-Le disjoncteur à l'extérieur, les réessais à l'intérieur. Lorsque le circuit
-est ouvert, les réessais ne s'exécutent pas — le disjoncteur rejette l'appel
-avant même que `retry()` ne soit invoqué.
+Disjoncteur à l'extérieur, réessai à l'intérieur. Lorsque le circuit est ouvert, les nouvelles tentatives
+ne s'exécutent pas — le disjoncteur rejette l'appel avant que `retry()` ne soit appelé.
 
-## Anti-patrons {#anti-patterns}
+## Anti-modèles {#anti-patterns}
 
 - **Seuil trop bas.** Un disjoncteur qui s'ouvre dès le premier échec
   oscille constamment. Associez `failureThreshold` à `volumeThreshold`
-  (ou à des compteurs par fenêtre).
-- **`timeout` trop court.** La dépendance n'a pas encore récupéré ; la sonde
-  échoue ; le circuit se rouvre. Une véritable reprise prend de quelques
-  secondes à plusieurs minutes.
-- **Même disjoncteur pour des dépendances sans lien.** Une défaillance dans
-  un service ouvre le circuit pour un autre. Utilisez un disjoncteur par
+  (ou à des comptages par fenêtre).
+- **`timeout` trop court.** La dépendance n'a pas encore récupéré ; la
+  sonde échoue ; le circuit se rouvre. Une véritable récupération prend de quelques secondes
+  à quelques minutes.
+- **Même disjoncteur pour des dépendances sans lien.** Un échec dans un
+  service ouvre le circuit pour un autre. Utilisez un disjoncteur par
   dépendance.
-- **Absence de solution de repli.** Chaque disjoncteur doit prévoir un plan
-  pour gérer l'état ouvert. Valeur en cache ? Valeur par défaut ? Erreur
-  renvoyée à l'utilisateur ? Décidez-le explicitement.
+- **Aucune solution de repli.** Chaque disjoncteur doit prévoir un plan « que faire lorsque
+  le circuit est ouvert ». Valeur en cache ? Valeur par défaut ? Erreur renvoyée à
+  l'utilisateur ? Décidez-le explicitement.

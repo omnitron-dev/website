@@ -104,6 +104,8 @@ operation, while ordinary viewer reads never import bootstrap code.
 omnitron topology refresh sample
 # One stack, using the same authorization and result as Console
 omnitron --json topology refresh sample prod
+# Or capture declarations from a prepared local release without switching the live stack
+omnitron --json topology refresh sample prod --release <release-id>
 omnitron --json project topology sample --stack prod
 ```
 
@@ -165,7 +167,7 @@ full-height dialog with content contained inside its scroll region.
 
 | Command | Result |
 | --- | --- |
-| `omnitron topology refresh` | Explicit admin declaration capture without a workload restart |
+| `omnitron topology refresh` | Explicit admin declaration capture without a workload restart (pass `--release <id>` with an exact stack to inspect a prepared local release) |
 | `omnitron topology show` | Configured target, accepted target and observation gaps |
 | `omnitron topology export` | Portable JSON document |
 | `omnitron topology draft` | Revision-protected draft save |

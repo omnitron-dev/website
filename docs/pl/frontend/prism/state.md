@@ -1,29 +1,28 @@
 ---
 id: "pl/frontend/prism/state"
 slug: "/pl/docs/frontend/prism/state"
-title: "Stan i persystencja"
-description: "Lokalne magazyny UI, utrwalane preferencje, migracje oraz granica ze stanem serwera."
+title: "Stan i trwałość"
+description: "Lokalne magazyny interfejsu użytkownika, utrwalane preferencje, migracje oraz granica ze stanem serwera."
 locale: "pl"
 canonicalId: "frontend/prism/state"
-canonicalSha256: "abd74771073f6eff"
+canonicalSha256: "e8c907bb68139eba"
 ---
 
-# Stan i persystencja {#state-and-persistence}
+# Stan i trwałość {#state-and-persistence}
 
-Importuj fabryki magazynów z `@omnitron-dev/prism/state`. Opakowują one
-bibliotekę Zustand w aktualizacje oparte na Immer, opcjonalną persystencję
-oraz integrację z DevTools. Używaj tych magazynów do przechowywania
-lokalnego stanu interfejsu. Wyniki zapytań zdalnych utrzymuj w
-[pamięci podręcznej zapytań Netron](../netron/caching.md), która zarządza
-ich regułami odświeżania i unieważniania.
+Fabryki magazynów importuj z `@omnitron-dev/prism/state`. Opakowują one
+bibliotekę Zustand w aktualizacje Immer, opcjonalne utrwalanie stanu oraz
+integrację z DevTools. Magazyny te służą do obsługi lokalnego stanu interfejsu.
+Wyniki zapytań zdalnych przechowuj w [pamięci podręcznej zapytań Netron](../netron/caching.md),
+która odpowiada za reguły ich odświeżania i unieważniania.
 
 ## Wybór magazynu {#choose-a-store}
 
-| Fabryka | Zastosowanie | Persystencja |
+| Fabryka | Zastosowanie | Utrwalanie |
 | --- | --- | --- |
-| `createUIStore(initializer, name)` | Panele, zaznaczenia i ulotne elementy sterujące | Wyłączona |
-| `createPrismStore(initializer, options)` | Magazyn z jawnym wyborem middleware | Włączana opcjonalnie przez `options.persist` |
-| `createPersistedStore(initializer, name, persistOptions?)` | Preferencje zachowywane po przeładowaniu strony | Włączona; udostępnia API `persist` |
+| `createUIStore(initializer, name)` | Panele, zaznaczenia i tymczasowe elementy sterujące | Wyłączone |
+| `createPrismStore(initializer, options)` | Magazyn z jawnym wyborem warstw pośrednich (middleware) | Opcjonalne przez `options.persist` |
+| `createPersistedStore(initializer, name, persistOptions?)` | Preferencje zachowywane po przeładowaniu strony | Włączone; udostępnia API `persist` |
 
 ```typescript
 import { createUIStore } from '@omnitron-dev/prism/state';
@@ -39,7 +38,7 @@ export const useSelection = createUIStore<Selection>((set) => ({
 }), 'selection');
 ```
 
-Odczytuj w komponencie najmniejszy potrzebny wycinek stanu:
+W komponencie odczytuj najmniejszy potrzebny wycinek stanu:
 
 ```tsx
 function SelectionLabel() {
@@ -48,28 +47,37 @@ function SelectionLabel() {
 }
 ```
 
-Poza środowiskiem React korzystaj z metod `getState()` oraz `subscribe()`
-zwracanego magazynu. Pamiętaj o wywołaniu funkcji anulującej subskrypcję po
-usunięciu konsumenta. Opakuj dowolny magazyn funkcją `createSelectors(store)`,
-aby automatycznie wygenerować typowane hooki selektorów `.use.<field>()`.
-`createPrismStore` automatycznie dodaje prefiks `prism-${name}` do kluczy
-persystencji; podczas inicjalizacji domyślnych ustawień używaj
-`PersistedStore.initializeDefaults(defaults)` oraz `getDefaultSettings()`.
+W kodzie niezależnym od biblioteki React używaj metod `getState()` i `subscribe()`
+zwracanego magazynu. Wywołuj funkcję anulującą subskrypcję podczas zwalniania
+odbiorcy. Opakuj dowolny magazyn wywołaniem `createSelectors(store)`, aby
+automatycznie wygenerować typowane hooki selektorów `.use.<field>()`.
+Funkcja `createPrismStore` domyślnie poprzedza klucze utrwalania prefiksem
+`prism-${name}`, chyba że nadpiszesz klucz za pomocą `persist.name`; zwróć też
+uwagę, że `options.devtools` ma domyślnie wartość `true` zawsze, gdy
+`typeof window !== 'undefined'` (dotyczy to również kompilacji produkcyjnych,
+o ile jawnie nie ustawisz `devtools: false`). Na utrwalanych magazynach
+zwróconych przez `createPersistedStore` wywołaj
+`store.initializeDefaults(defaults)` (na przykład
+`useSettingsStore.initializeDefaults(defaults)`) razem z `getDefaultSettings()`
+podczas inicjalizacji domyślnych ustawień.
 
 ## Wbudowane magazyny {#built-in-stores}
 
 | Hook | Odpowiedzialność |
 | --- | --- |
-| `useSettingsStore` | Preferencje motywu, gęstość interfejsu, nawigacja i ustawienia aplikacji |
-| `useThemeStore` | Samodzielny magazyn motywu; nie twórz drugiego źródła prawdy dla drzewa `PrismProvider` |
+| `useSettingsStore` | Preferencje motywu, gęstość interfejsu, `fontSize` (ograniczone do `12`–`20`), `sidebarCollapsed` (`setSidebarCollapsed` / `getSidebarCollapsed`), `tableRowsPerPage` (`setTableRowsPerPage` / `getTableRowsPerPage`), `updateSettings`, `reset` oraz `canReset` |
+| `useThemeStore` | Samodzielny magazyn motywu (`@deprecated`); nie twórz drugiego źródła prawdy dla drzewa `PrismProvider` |
 | `useUIStore` | Współdzielony stan interfejsu |
-| `useAuthStore` | Lokalny stan prezentacji uwierzytelniania |
+| `useAuthStore` | Lokalny stan prezentacji uwierzytelniania (rozpoczyna ze stanem `status: 'loading'` i utrwala wyłącznie `{ status, sessionId }` przez `partialize`) |
 
-Każdy z nich eksportuje także alias niebędący hookiem: `settingsStore`,
-`themeStore`, `uiStore` oraz `authStore`. W przypadku aplikacji opartej na
-providerze postępuj zgodnie z [przewodnikiem po motywach](./theme.md) i
-aktualizuj `useSettingsStore`. Stan uwierzytelniania w magazynie
-przeglądarki nie egzekwuje dostępu po stronie serwera; do sesji RPC używaj
+Każdy wbudowany magazyn eksportuje również magazyn hooków opakowany przez
+`createSelectors(...)` — `settingsStore`, `themeStore`, `uiStore` oraz
+`authStore` — udostępniający wygenerowane hooki selektorów React `.use.<field>()`
+obok metod `.getState()` i `.subscribe()` do użycia w kodzie niezależnym od
+biblioteki React. W przypadku aplikacji opartej na dostawcy (provider)
+postępuj zgodnie z [przewodnikiem po motywach](./theme.md) i aktualizuj
+`useSettingsStore`. Stan uwierzytelniania w magazynie przeglądarki nie
+egzekwuje dostępu po stronie serwera; do obsługi sesji RPC używaj
 [dostawcy uwierzytelniania Netron](../netron/auth.md).
 
 ## Świadome utrwalanie preferencji {#persist-preferences-deliberately}
@@ -92,37 +100,37 @@ export const usePreferences = createPersistedStore<Preferences>(
 );
 ```
 
-Fabryka z persystencją przechwytuje błędy niedostępności pamięci masowej.
-Jej domyślna migracja zachowuje pola, których nazwy i podstawowe kształty
-nadal odpowiadają bieżącym wartościom domyślnym. Zmiana modelu domenowego
-wymaga jawnej migracji: zgodność typów prostych nie gwarantuje zgodności
-semantycznej.
+Fabryka magazynów utrwalanych przechwytuje błędy niedostępności pamięci
+masowej. Jej domyślna migracja zachowuje pola, których nazwy i podstawowe
+kształty nadal odpowiadają bieżącym wartościom domyślnym. Zmiana modelu
+domenowego wymaga jawnej migracji: zgodność typów prymitywnych nie gwarantuje
+zgodności semantycznej.
 
-Interfejs `persist` obejmuje `hasHydrated`, `rehydrate`, `clearStorage`,
-`onHydrate`, `onFinishHydration`, `getOptions` oraz `setOptions`. Przed
-wyrenderowaniem widoku zależnego od preferencji sprawdź stan hydracji;
-przy odmontowaniu komponentu wyrejestruj nasłuchiwacze hydracji.
+Interfejs `persist` obejmuje metody `hasHydrated`, `rehydrate`,
+`clearStorage`, `onHydrate`, `onFinishHydration`, `getOptions` oraz
+`setOptions`. Przed wyrenderowaniem ekranu zależnego od preferencji sprawdź
+stan hydracji; przy odmontowaniu komponentu usuń nasłuchiwanie zdarzeń hydracji.
 
-Na potrzeby ustrukturyzowanych migracji ta sama podścieżka eksportuje
-`runMigrations`, `createVersionedStorage`, `createVersionedPersistOptions`,
+Do ustrukturyzowanych migracji ta sama podścieżka eksportuje `runMigrations`,
+`createVersionedStorage`, `createVersionedPersistOptions`,
 `createMigration`, `createRenameMigration`, `createAddFieldMigration`,
 `createRemoveFieldMigration` oraz `createTransformMigration`.
-Funkcje `validateMigrations` i `getMigrationInfo` ułatwiają inspekcję
+Funkcje `validateMigrations` i `getMigrationInfo` pomagają w inspekcji
 łańcucha migracji. Funkcje `exportSettings`, `importSettings`,
-`checkSettingsVersion`, `clearSettings` oraz `createSettingsValidator`
-wspierają import i odzyskiwanie preferencji. Aktualne sygnatury
-poszczególnych funkcji znajdziesz w [indeksie API](../../reference/api-index.mdx).
+`checkSettingsVersion`, `clearSettings` i `createSettingsValidator` wspierają
+importowanie oraz odzyskiwanie preferencji. Aktualne sygnatury każdej z nich
+znajdziesz w [indeksie API](../../reference/api-index.mdx).
 
-## Renderowanie po stronie serwera i testy {#server-rendering-and-tests}
+## Renderowanie na serwerze i testy {#server-rendering-and-tests}
 
-Po stronie serwera twórz magazyny powiązane z konkretnym żądaniem; w
-przeciwnym razie mutowalny magazyn na poziomie modułu może współdzielić stan
-użytkownika między żądaniami. Persystencja w przeglądarce jest dostępna
-dopiero po hydracji. Wyrenderuj stabilny stan początkowy po obu stronach,
-a następnie zastosuj utrwalone preferencje.
+Na serwerze twórz magazyny powiązane z konkretnym żądaniem; w przeciwnym
+razie mutowalny magazyn na poziomie modułu może współdzielić stan użytkownika
+między żądaniami. Trwałość w przeglądarce jest dostępna dopiero po hydracji.
+Wyrenderuj stabilny stan początkowy po obu stronach, a następnie zastosuj
+utrwalone preferencje.
 
-Testuj stan początkowy, akcje, przeładowanie strony, aktualizację wersji
-oraz brak dostępu do pamięci masowej. Używaj izolowanych kluczy pamięci
-i resetuj magazyny między testami. Nigdy nie umieszczaj haseł, kluczy
-prywatnych ani autorytatywnych decyzji o uprawnieniach w utrwalanym
-magazynie UI.
+Testuj stan początkowy, akcje, przeładowanie strony, aktualizację wersji oraz
+niedostępność pamięci masowej. Stosuj izolowane klucze pamięci i resetuj
+magazyny między testami. Nigdy nie przechowuj haseł, kluczy prywatnych ani
+autorytatywnych decyzji dotyczących uprawnień w utrwalanym magazynie
+interfejsu użytkownika.

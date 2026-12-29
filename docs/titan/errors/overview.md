@@ -128,8 +128,9 @@ Other namespaces:
   `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
 - **`HttpErrors`** — when you want a `HttpError` subclass
   specifically.
-- **`AuthErrors`** — for `AuthError` / `PermissionError` /
-  `RateLimitError` subclasses.
+- **`AuthErrors`** — for `AuthError` and `PermissionError` subclasses
+  (use `Errors.tooManyRequests` / `HttpErrors.tooManyRequests` for
+  `RateLimitError`).
 
 See [Factories](./factories.md) for the full surface.
 
@@ -170,11 +171,19 @@ Two categories the framework distinguishes:
 - **Domain errors** — instances of `TitanError` (or its subclasses)
   thrown from your business logic. Client-visible. The client
   receives the typed error with intact code, status, and details.
-- **Internal errors** — native `Error` instances bubbling out of
-  your service code. The framework wraps them as
-  `INTERNAL_ERROR` (status 500), logs the original with the full
-  stack, and sends a generic message to the client. The client
-  never sees your stack trace or internal class names.
+- **Native / third-party errors** — converted through `toTitanError(error)`:
+  - Zod validation errors become `400 BAD_REQUEST` with structured `issues`.
+  - PostgreSQL `SQLSTATE` `22xxx` becomes `400` and `23xxx` becomes `409`
+    (with masked client-safe messages).
+  - Errors carrying `.status` / `.statusCode` preserve their HTTP status and
+    message.
+  - Programming faults (`TypeError`, `RangeError`, `ReferenceError`,
+    `SyntaxError`), system errors (`errno` / `syscall` / `ERR_*`), and other
+    database faults are masked as generic `500 INTERNAL_ERROR` responses so
+    internals and stack traces never leak.
+  - Plain `new Error('...')` without those markers becomes `500 INTERNAL_ERROR`
+    while preserving its message (so never interpolate secrets or internal
+    paths into plain `Error` messages).
 
 **Always throw `TitanError` (via a factory) for client-visible
 failures.** Plain `throw new Error('user not found')` becomes a 500
@@ -183,20 +192,20 @@ to the caller, with no structure they can act on.
 ## Errors in lifecycle hooks {#errors-in-lifecycle-hooks}
 
 A lifecycle hook that throws aborts the corresponding phase. The
-error is logged with the failing provider's name and re-thrown from
-`Application.start()` (for `onInit` / `onStart`) or logged and
-isolated (for `onStop` / `onDestroy`).
+error is logged with the failing provider or module name and re-thrown from
+`Application.start()` (for provider `onInit` or module / app `onStart`) or
+logged and isolated (for module / app `onStop` or provider `onDestroy`).
 
-For retryable conditions in `onStart`, use the `computeBackoff`
-helper in `@omnitron-dev/titan/utils` with your own retry
+For retryable conditions in module `onStart` (or `app.onStart`), use the
+`computeBackoff` helper in `@omnitron-dev/titan/utils` with your own retry
 loop. Do not let a transient failure crash the whole boot.
 
 ## Helper functions {#helper-functions}
 
 - `createError(options)` — build a `TitanError` from
   `{ code, message, details, ... }`.
-- `isErrorCode(error, code)` — type-narrow check for a specific
-  code.
+- `isErrorCode(error, code)` — returns a plain `boolean` checking whether
+  `error` carries `code` (it does not narrow `error` as a TypeScript type guard).
 - `ensureError(value)` — coerce any thrown value into a
   `TitanError`. Useful for adapters that catch unknown values.
 - `toTitanError(error)` — convert a native `Error` (or another

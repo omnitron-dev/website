@@ -68,8 +68,8 @@ instead.
 
 ## Registering middleware {#registering-middleware}
 
-Middleware is registered on the HTTP server's `MiddlewarePipeline`,
-not on `Netron`. The pipeline exposes:
+Middleware is registered on the HTTP server's `MiddlewarePipeline`
+(`httpServer.globalPipeline`), not on `Netron`. The pipeline exposes:
 
 ```typescript
 pipeline.use(fn, config?, stage?);                    // global
@@ -115,17 +115,19 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
   const t0 = performance.now();
   try {
     await next();
-    metrics.histogram('rpc.duration_ms', {
+    metrics.recordTyped('histogram', 'rpc_duration_ms', {
+      app:     'my-api',
       service: ctx.serviceName,
       method:  ctx.methodName,
       outcome: 'ok',
-    }).observe(performance.now() - t0);
+    }, performance.now() - t0);
   } catch (e) {
-    metrics.histogram('rpc.duration_ms', {
+    metrics.recordTyped('histogram', 'rpc_duration_ms', {
+      app:     'my-api',
       service: ctx.serviceName,
       method:  ctx.methodName,
       outcome: 'error',
-    }).observe(performance.now() - t0);
+    }, performance.now() - t0);
     throw e;
   }
 };
@@ -138,33 +140,38 @@ and `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
 
 | Namespace | Ready-made middleware helpers |
 | --- | --- |
-| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware` |
+| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware` (plus `*Middleware` aliases) |
 | `HttpBuiltinMiddleware` | `cors`, `compression`, `bodyParserMiddleware`, `securityHeadersMiddleware`, `requestIdMiddleware`, `requestLoggingMiddleware` |
 
 ## Per-method policy via decorators {#per-method-policy-via-decorators}
 
-Method decorators (`@Auth`, `@RateLimit`, `@Cache`) are **not**
-middleware classes — they stamp `reflect-metadata` onto the method
-(the `Auth` decorator in `decorators/core.ts`, `:805`, `:822`, storing `METHOD_AUTH` /
-`METHOD_RATE_LIMIT` / `METHOD_CACHE`). The auth middleware (and, on
-WS/TCP, the inline dispatch path) reads that metadata and enforces it:
+Method decorators (`@Auth`, `@RateLimit`, `@Cache`) from
+`@omnitron-dev/titan/decorators` are **not** middleware classes — they stamp
+`reflect-metadata` onto the method (`METHOD_AUTH`, `METHOD_RATE_LIMIT`,
+`METHOD_CACHE`).
+
+- **`@Auth` (and `@Public({ auth })`)** IS enforced automatically by Netron's
+  HTTP auth middleware and by the inline dispatch path on WebSocket / TCP / Unix.
+- **`@RateLimit` and `@Cache` from `@omnitron-dev/titan/decorators`** only
+  attach metadata in `v0.4.43` — the Netron dispatcher does **not**
+  automatically enforce them. For per-method rate limiting, use `@RateLimit`
+  from [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) or
+  `BuiltInPolicies.rateLimit` inside `@Auth({ policies })`; for listener-wide
+  request budgets, configure `TransportRequestLimiter` / `options.rateLimit` on
+  the transport server.
 
 ```typescript
+import { Public, Auth } from '@omnitron-dev/titan/decorators';
+import { RateLimit } from '@omnitron-dev/titan-ratelimit';
+
 @Public()
 @Auth({ roles: ['admin'], scopes: ['write:users'] })
-@RateLimit({ limit: 5, window: 60_000 })
+@RateLimit({ limit: 5, windowMs: 60_000 })
 async dangerousOp() { /* … */ }
 ```
 
-The same policy can be expressed inline on `@Public` itself
-(`@Public({ auth: { roles: ['admin'] }, rateLimit: { limit: 5, window: 60_000 } })`);
-the standalone decorators just keep the concerns visually separate.
-
-Either way, enforcement runs *inside* the auth/rate-limit step of the
-pipeline (or inline on WS/TCP) — there is no separate per-method
-middleware instance. The global step does the heavy lifting (validate
-token, resolve user); the decorator metadata supplies the specific
-policy.
+The authorization policy can also be expressed inline on `@Public` itself
+(`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
 
 ## Scoping middleware to specific methods {#scoping-middleware-to-specific-methods}
 

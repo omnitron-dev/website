@@ -63,7 +63,11 @@ client.use(
 auth.setAuth(result);
 
 // On sign-out:
-await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
+try {
+  await auth.logout(); // POSTs logoutConfig.endpoint if set, then calls clearAuth()
+} finally {
+  auth.clearAuth();    // guarantees local sign-out if logoutConfig fetch throws or returns !ok
+}
 ```
 
 > `AuthenticationClient` is the real class — there is no
@@ -109,18 +113,20 @@ new AuthenticationClient({ storage: new LocalTokenStorage('myapp:token') });
 The `TokenStorage` interface is `getToken() / setToken() /
 removeToken() / hasToken()` plus generic `getValue() / setValue()
 / removeValue()` (the client persists a serialized context
-alongside the token).
+alongside the token). `LocalTokenStorage` and `SessionTokenStorage` are
+best-effort: storage write failures (such as private browsing restrictions or
+exceeded quota) are silently swallowed rather than throwing.
 
 ### Token transports (Bearer / Cookie / Hybrid) {#token-transports-bearer--cookie--hybrid}
 
 How the token reaches the server is a pluggable
 `IClientTokenTransport` (T#176). Pass one as `transport`:
 
-| Transport | Sends | Use |
+| Transport | Sends | Options / Use |
 | --------- | ----- | --- |
-| `BearerClientTokenTransport` | `Authorization: Bearer <token>` header (+ `?token=` on WS) | Default bearer-token model |
-| `CookieClientTokenTransport` | nothing — sets `credentials: 'include'` so the browser sends the HttpOnly cookie | Cookie-mode auth (pair with `NoopTokenStorage`) |
-| `HybridClientTokenTransport` | both — cookie credentials + bearer header | Migration / dual-mode |
+| `BearerClientTokenTransport` | `Authorization: Bearer <token>` header (+ `?token=` on WS) | Default bearer-token model; accepts `{ headerName?, tokenPrefix?, wsQueryParam? }` |
+| `CookieClientTokenTransport` | nothing — sets `credentials: 'include'` so the browser sends the HttpOnly cookie | Cookie-mode auth (pair with `NoopTokenStorage`); accepts `{ credentials? }` |
+| `HybridClientTokenTransport` | both — cookie credentials + bearer header | Migration / dual-mode; accepts `{ bearer?, cookie? }` |
 
 ```typescript
 import { AuthenticationClient, NoopTokenStorage } from '@omnitron-dev/netron-browser';
@@ -132,6 +138,16 @@ const auth = new AuthenticationClient({
   transport: new CookieClientTokenTransport(),
 });
 ```
+
+:::warning{title="Cookie-mode refresh and logout caveat"}
+In `v0.4.43`, `AuthenticationClient`'s built-in `refreshConfig` and `logoutConfig`
+`fetch()` calls do **not** forward `transport`'s `credentials: 'include'`, and
+`refreshToken()` immediately returns `{ success: false, error: 'No refresh token available' }`
+when no client-held `refreshToken` is present (which is always true with
+`NoopTokenStorage`). In HttpOnly-cookie mode, perform refresh and logout through
+an explicit `fetch(..., { credentials: 'include' })` or RPC call and then invoke
+`auth.setAuth(result)` / `auth.clearAuth()`.
+:::
 
 ## Token + result shapes {#token--result-shapes}
 
@@ -156,12 +172,14 @@ interface AuthContext {
 }
 ```
 
-`setAuth(result)` reads the access token from
-`metadata.accessToken` and the refresh token from
-`metadata.refreshToken`, and uses `context.token.expiresAt` for
-proactive refresh. For a bare token (no full result) use
-`setToken(token, context?)`; calling `setToken` drops any prior refresh token
-and rotates `sessionId` when the user or opaque token changes.
+`setAuth(result)` is a silent no-op if `!result.success || !result.context`;
+otherwise it resolves the access token from `metadata.accessToken`, falling back
+to `metadata.token` and `context.metadata.token`, reads `metadata.refreshToken`,
+and uses `context.token.expiresAt` for proactive refresh. For a bare token (no
+full result) use `setToken(token, context?)`: passing an empty string calls
+`clearAuth()`, same-user updates preserve the existing `refreshToken` and
+`sessionId`, and changing the user or an opaque token drops the prior
+`refreshToken` and rotates `sessionId`.
 
 ## Auto-refresh flow {#auto-refresh-flow}
 
@@ -330,9 +348,18 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` returns `{ isAuthenticated, user, login, logout,
-refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
+`useAuth()` returns `{ isAuthenticated, isLoading, user, token, error, login,
+logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
 hasAllRoles }`.
+
+Pass an existing `AuthenticationClient` via `AuthProvider`'s `client` prop when
+sharing auth with `NetronReactClient` or when configuring
+`CookieClientTokenTransport`, `HybridClientTokenTransport`, `inactivityConfig`,
+or `crossTabSync` (`AuthConfig` forwards only `storage: 'local' | 'session' | 'memory'`,
+`autoRefresh`, `refreshThreshold`, `refreshEndpoint`, and `logoutEndpoint`).
+`AuthProvider` also accepts `onAuthenticated`, `onLogout`, and `onError`
+callbacks. Companion exports from `@omnitron-dev/netron-react/auth` include
+`useAuthRequired`, `useUser`, `useIsAuthenticated`, `<Show>`, and `<Hide>`.
 
 ### Route guards {#route-guards}
 
@@ -340,7 +367,7 @@ hasAllRoles }`.
 import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 
 <Routes>
-  <Route element={<GuestGuard redirectTo="/"><AuthLayout /></GuestGuard>}>
+  <Route element={<GuestGuard redirectTo="/"><AuthCenteredLayout><Outlet /></AuthCenteredLayout></GuestGuard>}>
     <Route path="/sign-in" element={<SignInPage />} />
   </Route>
   <Route element={<AuthGuard redirectTo="/sign-in"><DashboardLayout /></AuthGuard>}>
@@ -349,10 +376,13 @@ import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 </Routes>
 ```
 
-`<AuthGuard>` renders children when authenticated, else its
-`fallback` (and can `redirectTo`); `<GuestGuard>` is the inverse.
-`<RoleGuard role="…">` / `<PermissionGuard permission="…">` gate
-on RBAC.
+`<AuthGuard>` renders children when authenticated, else its `fallback` or
+`loading` state, and also accepts built-in RBAC/custom props (`roles`,
+`allRoles`, `permissions`, `allPermissions`, `authorize`); `<GuestGuard>` is
+the inverse. `<RoleGuard role="…">` and `<PermissionGuard permission="…">`
+provide dedicated RBAC gates. Note that `redirectTo` on `AuthGuard` and
+`GuestGuard` navigates via `window.location.href = redirectTo` (a full-page
+reload rather than SPA router navigation).
 
 ### Role-gated content {#role-gated-content}
 
@@ -408,17 +438,24 @@ result the same way regardless of method.
 ## Programmatic token access (advanced) {#programmatic-token-access-advanced}
 
 ```typescript
+const state    = auth.getState();              // full AuthState snapshot
 const token    = auth.getToken();              // string | undefined (synchronous)
+const refresh  = auth.getRefreshToken();       // string | undefined
 const isAuth   = auth.isAuthenticated();
+const expired  = auth.isTokenExpired();        // plus isRefreshTokenExpired(), needsRefresh()
 const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
 const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
 const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
 const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const creds    = auth.getRequestCredentials(); // fetch RequestCredentials from transport
+const transport = auth.getTransport();         // configured IClientTokenTransport
 ```
 
-Useful for direct `fetch` calls outside the RPC client (file
-uploads, third-party SDKs) — merge `getAuthHeaders()` into your
-request.
+Use `auth.setRefreshToken(token, expiresAt?)` to update a refresh token
+directly, and call `auth.destroy()` when disposing a client instance to detach
+its `window` storage/activity listeners and timers. Useful for direct `fetch`
+calls outside the RPC client (file uploads, third-party SDKs) — merge
+`getAuthHeaders()` and `getRequestCredentials()` into your request.
 
 ## Custom refresh {#custom-refresh}
 

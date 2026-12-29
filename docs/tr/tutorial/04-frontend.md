@@ -6,15 +6,14 @@ title: "4. Ön Yüz"
 description: "Uçtan uca tiplerle Vite + React + Prism + netron-react."
 locale: "tr"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "2855a054543e942d"
+canonicalSha256: "62a5e189b210d78d"
 ---
 
 # Adım 4 — Ön Yüz {#step-4-frontend}
 
-Sonunda: arka uç servis sözleşmesini kullanarak oturum açan ve kullanıcıları
-listeleyen bir React uygulaması — kod üretimi (codegen) olmadan.
+Bu adımın sonunda: kod üretimi olmadan arka uç servis sözleşmesini kullanarak oturum açan ve kullanıcıları listeleyen bir React uygulaması.
 
-## Ön yüz iskelesini oluşturun {#scaffold-the-frontend}
+## Ön yüzü iskeletleyin {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -23,7 +22,7 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — bağımlılıkları ekleyin:
+`apps/web/package.json` — bağımlılıkları ekleyin (`@omnitron-dev/prism` paketinin eş bağımlılık olarak React 19 gerektirdiğini unutmayın):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
@@ -32,7 +31,7 @@ cd ../..
 
 ## Servis tiplerini paylaşın {#share-the-service-types}
 
-Uygulama sözleşmelerini bir çalışma alanı paketinde paylaşın. Liste görünümü her kullanıcının kimliğini, adını ve e-postasını gerektirir. Oturum açma yanıtı ek olarak çağıranın rollerini de taşır.
+Uygulama sözleşmelerini bir çalışma alanı paketinde paylaşın. Liste görünümü her kullanıcının id, ad ve e-posta bilgisine ihtiyaç duyar. Oturum açma yanıtı ek olarak çağıranın rollerini taşır.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -80,7 +79,7 @@ pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-`apps/api/` içinde 2. adımdaki metotları koruyun ve sınıfı paylaşılan sözleşmeye göre doğrulayın.
+`apps/api/` içinde, 2. adımdaki metotları koruyun ve sınıfı paylaşılan sözleşmeye karşı kontrol edin.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -92,17 +91,13 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Vite geliştirme sunucusu ve API farklı portlar kullanır. `apps/web/vite.config.ts`
-dosyasındaki mevcut `defineConfig` nesnesine bu alanı ekleyin. Tarayıcı istekleri
-web kökenine (origin) gönderir ve Vite, Netron yolunu yerel sunucuya yönlendirir.
+Vite geliştirme sunucusu ve API farklı portlar kullanır. `apps/web/vite.config.ts` dosyasında bu alanı mevcut `defineConfig` nesnesine ekleyin. Tarayıcı istekleri web kökenine gönderir ve Vite, Netron yolunu yerel sunucuya iletir.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Yapılandırmanın üstünde `server` değişkenini tanımlayın ve `defineConfig({ plugins: [react()], server })`
-içinde React eklentisinin yanına ekleyin. [Dağıtım](./06-deploy.md) adımı, üretim yoluyla
-`VITE_API_URL` değişkenini ayarlar.
+`server` tanımını yapılandırmanın üzerinde yapın ve React eklentisiyle birlikte `defineConfig({ plugins: [react()], server })` içine ekleyin. [Dağıtım](./06-deploy.md) rehberi `VITE_API_URL` değişkenini üretim yolu ile ayarlar.
 
 ## İstemci {#the-client}
 
@@ -208,7 +203,7 @@ export function SignInPage() {
 }
 ```
 
-## Kullanıcılar listesi sayfası {#users-list-page}
+## Kullanıcı listesi sayfası {#users-list-page}
 
 `apps/web/src/UsersPage.tsx`:
 
@@ -264,7 +259,7 @@ export default function App() {
 
 ## Çalıştırın {#run}
 
-İki terminalde:
+İki ayrı terminalde:
 
 ```bash
 # api:
@@ -276,9 +271,9 @@ cd apps/web && pnpm dev
 
 `http://localhost:5173/` adresini açın:
 
-1. `/sign-in` rotasına yönlendirilirsiniz.
-2. `admin@example.com` adresini ve 3. adımda eklediğiniz parolayı girin.
-3. `/` rotasına yönlendirilirsiniz — kullanıcılar listesi ekrana gelir.
+1. `/sign-in` sayfasına yönlendirilirsiniz.
+2. 3. adımda eklediğiniz `admin@example.com` adresini ve parolayı girin.
+3. `/` sayfasına yönlendirilirsiniz — kullanıcı listesi görüntülenir.
 
 ## Tip akışına dikkat edin {#note-the-type-flow}
 
@@ -290,18 +285,13 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data`, paylaşılan sözleşmeden tiplenmiş olarak `User[] | undefined` türündedir.
-Paylaşılan `User` arayüzünden `email` alanını kaldırırsanız listedeki `u.email`
-tip denetiminde hata verecektir. Alanı geri ekleyin ve web derlemesini tekrar çalıştırın.
+`data`, paylaşılan sözleşmeden tiplenmiş olarak `User[] | undefined` olur. Paylaşılan `User` arayüzünden `email` alanını kaldırırsanız listedeki `u.email` tip kontrolünden geçemez. Alanı geri ekleyin ve web derlemesini yeniden çalıştırın.
 
-## Kimlik doğrulama kapısını doğrulayın {#verify-auth-gating}
+## Yetkilendirme denetimini doğrulayın {#verify-auth-gating}
 
-`admin@example.com` yerine yönetici olmayan bir kullanıcı kullanın; arka uçtan
-gelen `FORBIDDEN` hatasının `useQuery` hook'unda `error` olarak göründüğünü göreceksiniz.
-Oturumu olmayan ziyaretçiler için `AuthGuard` yedek bileşeni (fallback), `/sign-in`
-rotasını açmak üzere `Navigate` bileşenini render eder. API, rolü bağımsız olarak zorunlu kılar.
+`admin@example.com` yerine yönetici olmayan bir kullanıcı kullanın; arka uçtan `FORBIDDEN` hatası döndüğünü ve bunun `useQuery` kancasında `error` olarak göründüğünü göreceksiniz. Oturumu olmayan ziyaretçiler için `AuthGuard` geri dönüş bileşeni `/sign-in` yolunu açmak üzere `Navigate` render eder. API, rolü bağımsız olarak zorunlu kılar.
 
-## Commit atın {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -311,8 +301,8 @@ git commit -m "step 4: React UI with end-to-end types"
 ## Sorun giderme {#troubleshooting}
 
 | Belirti | Çözüm |
-| ------- | --- |
-| CORS hatası | Hem istemcileri hem de API'yi tek bir köken (origin) üzerinden sunun veya HTTP aktarımının `cors.origin` ayarını web uygulamasının tam kökeniyle yapılandırın. |
-| `data` tipi `unknown` olarak görünüyor | `@my-platform/api-contracts` paketinin `apps/web` içinde kurulu olduğunu doğrulayın |
-| `useService` undefined dönüyor | `<NetronProvider client={client}>` bileşeninin `<App>` bileşenini sardığından emin olun |
-| Oturum açma başarılı ama liste 401 hatası veriyor | Kimlik doğrulama yöneticisi belirteci (token) eklemiyor; sağlayıcılarda `AuthProvider` sırasını kontrol edin |
+| ------- | ----- |
+| CORS hatası | Hem istemcileri hem API'yi tek bir kökenden sunun veya HTTP aktarımının `cors.origin` ayarını web uygulamasının tam kökenine göre yapılandırın. |
+| `data` tipi `unknown` | `@my-platform/api-contracts` paketinin `apps/web` içinde kurulu olduğunu doğrulayın |
+| `useService` tanımsız | `<NetronProvider client={client}>` bileşeninin `<App>` bileşenini sardığını kontrol edin |
+| Oturum açma başarılı ama liste 401 dönüyor | Kimlik doğrulama yöneticisi jetonu eklemiyor; sağlayıcılardaki `AuthProvider` sırasını kontrol edin |

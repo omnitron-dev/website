@@ -3,37 +3,38 @@ sidebar_position: 7
 id: "uk/frontend/netron/auth"
 slug: "/uk/docs/frontend/netron/auth"
 title: "Клієнт автентифікації"
-description: "AuthenticationClient — зберігання токенів, автооновлення, синхронізація між вкладками, таймаут неактивності."
+description: "AuthenticationClient — зберігання токенів, автоматичне оновлення, синхронізація між вкладками, таймаут неактивності."
 locale: "uk"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "e097f5be95bfaffe"
+canonicalSha256: "1c0630992bb156ca"
 ---
 
 # Клієнт автентифікації {#auth-client}
 
 :::info
-Щоб ознайомитися з моделлю авторизації всього фреймворку (рядки дозволів,
+Щоб ознайомитися з моделлю авторизації на рівні всього фреймворку (рядки дозволів,
 ABAC, міст RLS), почніть із розділу [Автентифікація та авторизація](../../auth/index.md).
-Ця сторінка є довідником із **життєвого циклу токена** на стороні браузера.
+Ця сторінка є довідником із **життєвого циклу токенів** на боці браузера.
 :::
 
 `AuthenticationClient` (із `@omnitron-dev/netron-browser`)
-керує станом автентифікації на стороні браузера: де зберігається токен,
+відповідає за стан автентифікації на боці браузера: де зберігається токен,
 коли його оновлювати, як поширювати вхід/вихід між вкладками та
 коли завершувати неактивну сесію за таймаутом.
 
-Ви прикріплюєте його до транспортного клієнта (HTTP або WebSocket), щоб кожен
-RPC-виклик передавав токен, а оновлення запускалося автоматично при
-401. У React-застосунках його зазвичай обгортає [`AuthProvider`](./react.md#authentication) з netron-react — але клієнт
+Ви приєднуєте його до транспортного клієнта (HTTP або WebSocket), щоб кожен
+RPC-виклик передавав токен, а оновлення запускалося автоматично у відповідь на
+401. У React-застосунках його зазвичай обгортає
+[`AuthProvider`](./react.md#authentication) із netron-react — проте клієнт
 працює й автономно.
 
 Перевірено відповідно до `packages/netron-browser/src/auth/`.
 
 ## Підключення {#wiring}
 
-Передайте `AuthenticationClient` транспортному клієнту. Клієнт
+Передайте `AuthenticationClient` у транспортний клієнт. Клієнт
 додає токен до кожного запиту, а вбудоване проміжне ПЗ
-`auth-error-handler` оновлює токен і повторює запит при 401:
+`auth-error-handler` оновлює токен і повторює запит у разі 401:
 
 ```typescript
 import { HttpClient, MiddlewareStage } from '@omnitron-dev/netron-browser';
@@ -65,41 +66,45 @@ client.use(
 auth.setAuth(result);
 
 // On sign-out:
-await auth.logout();   // POSTs logoutConfig.endpoint if set, then clearAuth()
+try {
+  await auth.logout(); // POSTs logoutConfig.endpoint if set, then calls clearAuth()
+} finally {
+  auth.clearAuth();    // guarantees local sign-out if logoutConfig fetch throws or returns !ok
+}
 ```
 
-> `AuthenticationClient` — це справжній клас; тут немає
-> `AuthManager`, `setTokens` чи `clear()`. Використовуйте `setAuth()` /
+> `AuthenticationClient` — це реальний клас; тут немає
+> `AuthManager`, `setTokens` або `clear()`. Використовуйте `setAuth()` /
 > `clearAuth()` / `logout()` та `getToken()`.
 
 ## Параметри конструктора {#constructor-options}
 
 `new AuthenticationClient(options: AuthOptions)` — усі поля необов'язкові:
 
-| Параметр | За замовчуванням | Примітки |
+| Параметр | Типово | Примітки |
 | ------ | ------- | ----- |
-| `storage` | `new MemoryTokenStorage()` | Екземпляр `TokenStorage` (див. нижче). **Безпечний за замовчуванням** — пам'ять, а не localStorage. |
-| `storageKey` | `'netron_auth_token'` | Для зручності: якщо `storage` не вказано, але задано `storageKey`, створюється `LocalTokenStorage(storageKey)` |
-| `autoRefresh` | `true` | Планувати оновлення до завершення терміну дії |
-| `refreshThreshold` | `5 * 60_000` | Оновлювати за стільки мс до `expiresAt` |
+| `storage` | `new MemoryTokenStorage()` | Екземпляр `TokenStorage` (див. нижче). **Безпечний типово** — пам'ять, а не localStorage. |
+| `storageKey` | `'netron_auth_token'` | Для зручності: якщо `storage` не задано, але встановлено `storageKey`, створюється `LocalTokenStorage(storageKey)` |
+| `autoRefresh` | `true` | Планувати оновлення до завершення строку дії |
+| `refreshThreshold` | `5 * 60_000` | За скільки мс до `expiresAt` виконувати оновлення |
 | `autoAttach` | `true` | Додавати токен до вихідних запитів |
 | `refreshConfig` | — | `{ endpoint, method?, headers?, buildBody? }` |
 | `logoutConfig` | — | `{ endpoint, method?, headers?, includeToken? }` |
-| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | Автовихід при простої |
+| `inactivityConfig` | `{ timeout: 30*60_000, events: ['click','keypress','mousemove'] }` | Автоматичний вихід у разі бездіяльності |
 | `crossTabSync` | `{ enabled: true, syncKey: 'netron_auth_sync' }` | Синхронізувати вхід/вихід між вкладками |
-| `transport` | — | Стратегія транспортування токена (Bearer / Cookie / Hybrid — див. нижче) |
+| `transport` | — | Стратегія транспорту токенів (Bearer / Cookie / Hybrid — див. нижче) |
 
-## Бекенди сховища {#storage-backends}
+## Бекенди зберігання {#storage-backends}
 
 `storage` приймає **екземпляр** `TokenStorage` (не рядок).
-Із `@omnitron-dev/netron-browser` постачаються чотири реалізації:
+Із пакета `@omnitron-dev/netron-browser` постачаються чотири реалізації:
 
-| Клас | Зберігається після | Сценарій використання |
+| Клас | Що переживає | Сценарій використання |
 | ----- | -------- | -------- |
-| `MemoryTokenStorage` | нічого (очищується при перезавантаженні) | **За замовчуванням.** Найвищий рівень безпеки; користувач повторно автентифікується при перезавантаженні |
+| `MemoryTokenStorage` | нічого (перезавантаження очищає) | **Типово.** Найвища безпека; користувач проходить автентифікацію повторно після перезавантаження |
 | `LocalTokenStorage(key?)` | закриття вкладки + перезавантаження | Тривалі сесії; більшість застосунків |
 | `SessionTokenStorage(key?)` | закриття вкладки (окремо для кожної вкладки) | Режим «не запам'ятовувати мене» |
-| `NoopTokenStorage` | — | Режим Cookie — браузер зберігає HttpOnly cookie, на стороні клієнта нічого не зберігається |
+| `NoopTokenStorage` | — | Режим cookie — браузер зберігає HttpOnly cookie, на боці клієнта нічого не зберігається |
 
 ```typescript
 import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
@@ -108,21 +113,23 @@ import { LocalTokenStorage, MemoryTokenStorage, NoopTokenStorage }
 new AuthenticationClient({ storage: new LocalTokenStorage('myapp:token') });
 ```
 
-Інтерфейс `TokenStorage` складається з `getToken() / setToken() /
-removeToken() / hasToken()`, а також загальних методів `getValue() / setValue()
+Інтерфейс `TokenStorage` містить `getToken() / setToken() /
+removeToken() / hasToken()`, а також узагальнені `getValue() / setValue()
 / removeValue()` (клієнт зберігає серіалізований контекст
-поряд із токеном).
+поруч із токеном). `LocalTokenStorage` і `SessionTokenStorage` працюють
+за принципом best-effort: помилки запису до сховища (наприклад, обмеження приватного режиму браузера або
+перевищення квоти) тихо ігноруються замість викидання винятку.
 
 ### Транспорти токенів (Bearer / Cookie / Hybrid) {#token-transports-bearer--cookie--hybrid}
 
-Спосіб доставлення токена на сервер визначається змінним
-`IClientTokenTransport` (T#176). Передайте один із них у параметр `transport`:
+Спосіб доставлення токена на сервер визначається змінним компонентом
+`IClientTokenTransport` (T#176). Передайте потрібний екземпляр у `transport`:
 
-| Транспорт | Надсилає | Використання |
+| Транспорт | Надсилає | Параметри / використання |
 | --------- | ----- | --- |
-| `BearerClientTokenTransport` | заголовок `Authorization: Bearer <token>` (+ `?token=` у WS) | Модель bearer-токена за замовчуванням |
-| `CookieClientTokenTransport` | нічого — встановлює `credentials: 'include'`, щоб браузер надсилав HttpOnly cookie | Автентифікація в режимі Cookie (у парі з `NoopTokenStorage`) |
-| `HybridClientTokenTransport` | обидва — облікові дані cookie + заголовок bearer | Міграція / подвійний режим |
+| `BearerClientTokenTransport` | Заголовок `Authorization: Bearer <token>` (+ `?token=` у WS) | Типова модель bearer-токена; приймає `{ headerName?, tokenPrefix?, wsQueryParam? }` |
+| `CookieClientTokenTransport` | нічого — встановлює `credentials: 'include'`, щоб браузер надсилав HttpOnly cookie | Автентифікація в режимі cookie (використовуйте разом із `NoopTokenStorage`); приймає `{ credentials? }` |
+| `HybridClientTokenTransport` | обидва — облікові дані cookie + заголовок bearer | Міграція / подвійний режим; приймає `{ bearer?, cookie? }` |
 
 ```typescript
 import { AuthenticationClient, NoopTokenStorage } from '@omnitron-dev/netron-browser';
@@ -135,10 +142,20 @@ const auth = new AuthenticationClient({
 });
 ```
 
-## Формати токенів та результатів {#token--result-shapes}
+:::warning{title="Застереження щодо оновлення та виходу в режимі cookie"}
+У версії `v0.4.43` вбудовані виклики `fetch()` у `refreshConfig` та `logoutConfig`
+компонента `AuthenticationClient` **не** передають `credentials: 'include'` із `transport`,
+а `refreshToken()` одразу повертає `{ success: false, error: 'No refresh token available' }`,
+якщо на боці клієнта відсутній `refreshToken` (що завжди так у разі використання
+`NoopTokenStorage`). У режимі HttpOnly-cookie виконуйте оновлення та вихід через
+явний виклик `fetch(..., { credentials: 'include' })` або RPC-виклик, а потім викликайте
+`auth.setAuth(result)` / `auth.clearAuth()`.
+:::
 
-Після автентифікації ви передаєте клієнту `AuthResult` (формат,
-який повертає завдання автентифікації на вашому сервері):
+## Форми токенів і результатів {#token--result-shapes}
+
+Після автентифікації ви передаєте клієнту `AuthResult` (форму,
+яку повертає завдання автентифікації на вашому сервері):
 
 ```typescript
 interface AuthResult {
@@ -158,14 +175,16 @@ interface AuthContext {
 }
 ```
 
-`setAuth(result)` зчитує токен доступу з
-`metadata.accessToken`, а токен оновлення з
-`metadata.refreshToken` і використовує `context.token.expiresAt` для
-проактивного оновлення. Для передачі лише самого токена (без повного результату) використовуйте
-`setToken(token, context?)`; виклик `setToken` скидає будь-який попередній токен оновлення
-та змінює `sessionId`, коли змінюється користувач або непрозорий токен.
+`setAuth(result)` тихо нічого не робить, якщо `!result.success || !result.context`;
+інакше він отримує токен доступу з `metadata.accessToken`, а за його відсутності —
+з `metadata.token` та `context.metadata.token`, зчитує `metadata.refreshToken`
+і використовує `context.token.expiresAt` для проактивного оновлення. Для «голого» токена (без
+повного результату) використовуйте `setToken(token, context?)`: передавання порожнього рядка викликає
+`clearAuth()`, оновлення в межах того самого користувача зберігають наявні `refreshToken` і
+`sessionId`, а зміна користувача або непрозорий токен скидають попередній
+`refreshToken` і виконують ротацію `sessionId`.
 
-## Процес автооновлення {#auto-refresh-flow}
+## Потік автоматичного оновлення {#auto-refresh-flow}
 
 ```mermaid
 sequenceDiagram
@@ -192,31 +211,31 @@ sequenceDiagram
   end
 ```
 
-Проактивне оновлення (`autoRefresh` + `refreshThreshold`) враховує розбіжність годинників
+Проактивне оновлення (`autoRefresh` + `refreshThreshold`) компенсує розбіжність годинників
 і повільні мережі; реактивне проміжне ПЗ `auth-error-handler`
-перехоплює ситуації, коли оновлення знадобилося посеред виконання запиту.
+перехоплює випадки, коли оновлення спрацювало посеред запиту.
 
 ### Дедуплікація одночасних запитів та ізоляція сесій {#concurrent-request-deduplication}
 
-`refreshToken()` об'єднує одночасні виклики лише тоді, коли вони використовують **той самий
-токен оновлення**. Якщо під час виконання оновлення відбувається вихід, заміна сесії (`setAuth` / `clearAuth`) або
+`refreshToken()` об'єднує одночасні виклики лише тоді, коли вони використовують той **самий
+refresh-токен**. Якщо під час виконання оновлення відбувається вихід, заміна сесії (`setAuth` / `clearAuth`) або
 зміна токена, `AuthenticationClient` перериває
-застарілий `fetch` і завершує виклики старого оновлення з результатом
+застарілий `fetch` і завершує виклики попереднього оновлення з результатом
 `{ success: false, error: 'Token refresh superseded' }`.
 
 Кожен перехід сесії збільшує `auth.getSessionRevision()` (звичайні
-оновлення для того самого користувача залишають ревізію незмінною). `HttpClient`, `WebSocketClient`
-та `createAuthErrorMiddleware` фіксують `auth:revision` перед відправленням
-запиту: якщо сесія змінюється до надсилання, виклик переривається з помилкою
+оновлення того самого користувача залишають ревізію незмінною). `HttpClient`, `WebSocketClient`
+і `createAuthErrorMiddleware` фіксують `auth:revision` перед відправленням
+запиту: якщо сесія змінюється до надсилання, виклик переривається з
 `AbortError` (`'Session changed'`), а застаріла відповідь `401` від попередньої сесії
-ніколи не очищує новішу сесію і не запускає в ній повторний запит.
+ніколи не очищає новішу сесію і не повторює в ній запит.
 
-### Відстеження змін області автентифікації (`watchAuthScope`) {#watching-auth-scope-changes}
+### Відстеження змін області дії автентифікації (`watchAuthScope`) {#watching-auth-scope-changes}
 
 Використовуйте `watchAuthScope(auth, onChange)` (експортується з
 `@omnitron-dev/netron-browser`), щоб очищати стан застосунку або кешу, коли змінюється
-фактична ідентичність чи область прав, не скидаючи їх під час звичайного
-оновлення токена в межах тієї самої області:
+чинна ідентичність чи обсяг прав, не скидаючи стан під час звичайних оновлень токена
+в тій самій області дії:
 
 ```typescript
 import { AuthenticationClient, watchAuthScope } from '@omnitron-dev/netron-browser';
@@ -228,17 +247,17 @@ const stopWatching = watchAuthScope(auth, () => {
 });
 ```
 
-`watchAuthScope` підписується на події `'authenticated'`, `'unauthenticated'` та
+`watchAuthScope` підписується на `'authenticated'`, `'unauthenticated'` і
 `'cross-tab-sync'`, порівнює `[sessionId, userId, roles, permissions, scopes,
-token.type, token.issuer, token.audience]` і консервативно спрацьовує для
-непрозорих токенів (за відсутності `sessionId` або `userId`) чи непорожнього `context.metadata`.
-`NetronReactClient` та `MultiBackendClient` підключають `watchAuthScope` автоматично.
+token.type, token.issuer, token.audience]` і консервативно спрацьовує на
+непрозорих токенах (без `sessionId` або `userId`) чи непорожньому `context.metadata`.
+`NetronReactClient` і `MultiBackendClient` підключають `watchAuthScope` автоматично.
 
 ## Синхронізація між вкладками {#cross-tab-sync}
 
-З `crossTabSync: { enabled: true }` вхід і вихід в одній
+За `crossTabSync: { enabled: true }` вхід і вихід в одній
 вкладці поширюються на інші через подію сховища `storage` (клієнт
-записує дані у `crossTabSync.syncKey`):
+записує запис у `crossTabSync.syncKey`):
 
 ```mermaid
 sequenceDiagram
@@ -259,10 +278,10 @@ sequenceDiagram
 ```
 
 (`enableCrossTabSync()` / `disableCrossTabSync()` перемикають її під час
-виконання.) Отримавши подію синхронізації між вкладками, вкладка-отримувач скидає свій локальний стан до
+виконання.) Під час події міжвкладкової синхронізації вкладка-отримувач скидає свій локальний стан до
 неавтентифікованого перед відновленням зі сховища та скидає таймер неактивності.
-Синхронізація автентифікації між вкладками використовує події `storage`; окрема функція вибору лідера
-для багато-вкладкового WebSocket із цим не пов'язана.
+Міжвкладкова синхронізація автентифікації використовує події `storage`; окрема функція вибору
+лідера WebSocket для кількох вкладок із цим не пов'язана.
 
 ## Таймаут неактивності {#inactivity-timeout}
 
@@ -277,14 +296,14 @@ new AuthenticationClient({
 ```
 
 Коли таймаут спливає, клієнт генерує подію `'inactivity'`, викликає
-`onInactivity` (якщо задано), а потім `clearAuth()`. Підпишіться, щоб відреагувати
+`onInactivity` (якщо передано), а потім `clearAuth()`. Підпишіться, щоб реагувати
 у вашому застосунку:
 
 ```typescript
 auth.on('inactivity', () => navigate('/sign-in?reason=timeout'));
 ```
 
-## Підписки на події {#event-subscriptions}
+## Підписка на події {#event-subscriptions}
 
 Підписуйтеся за допомогою `on(event, handler)` / відписуйтеся за допомогою
 `off(event, handler)`. Шість типів подій:
@@ -300,10 +319,10 @@ auth.on('cross-tab-sync',  ({ type })         => { /* another tab changed auth *
 
 ## Інтеграція з React {#react-integration}
 
-`AuthProvider` із netron-react обгортає життєвий цикл автентифікації та
-надає `useAuth()`. Вхід виконується через обробник `onLogin` провайдера;
-компоненти викликають `login` / `logout` (повний API провайдера див. у
-[розділі про автентифікацію в netron-react](./react.md#authentication)):
+`AuthProvider` із пакета netron-react обгортає життєвий цикл автентифікації та
+надає `useAuth()`. Вхід виконується через обробник провайдера
+`onLogin`; компоненти викликають `login` / `logout` (повний API провайдера
+див. у [розділі автентифікації netron-react](./react.md#authentication)):
 
 ```tsx
 import { AuthProvider, useAuth } from '@omnitron-dev/netron-react/auth';
@@ -331,17 +350,26 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` повертає `{ isAuthenticated, user, login, logout,
-refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
+`useAuth()` повертає `{ isAuthenticated, isLoading, user, token, error, login,
+logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
 hasAllRoles }`.
 
-### Захист маршрутів {#route-guards}
+Передавайте наявний `AuthenticationClient` через пропс `client` компонента `AuthProvider`, коли
+ділите автентифікацію з `NetronReactClient` або коли налаштовуєте
+`CookieClientTokenTransport`, `HybridClientTokenTransport`, `inactivityConfig`
+чи `crossTabSync` (`AuthConfig` передає лише `storage: 'local' | 'session' | 'memory'`,
+`autoRefresh`, `refreshThreshold`, `refreshEndpoint` і `logoutEndpoint`).
+`AuthProvider` також приймає колбеки `onAuthenticated`, `onLogout` і `onError`.
+Супутні експорти з `@omnitron-dev/netron-react/auth` включають
+`useAuthRequired`, `useUser`, `useIsAuthenticated`, `<Show>` і `<Hide>`.
+
+### Захисники маршрутів {#route-guards}
 
 ```tsx
 import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 
 <Routes>
-  <Route element={<GuestGuard redirectTo="/"><AuthLayout /></GuestGuard>}>
+  <Route element={<GuestGuard redirectTo="/"><AuthCenteredLayout><Outlet /></AuthCenteredLayout></GuestGuard>}>
     <Route path="/sign-in" element={<SignInPage />} />
   </Route>
   <Route element={<AuthGuard redirectTo="/sign-in"><DashboardLayout /></AuthGuard>}>
@@ -350,12 +378,15 @@ import { AuthGuard, GuestGuard } from '@omnitron-dev/netron-react/auth';
 </Routes>
 ```
 
-`<AuthGuard>` рендерить дочірні елементи, якщо користувач автентифікований, інакше — свій
-`fallback` (а також може робити `redirectTo`); `<GuestGuard>` працює навпаки.
-`<RoleGuard role="…">` / `<PermissionGuard permission="…">` обмежують доступ
-на основі RBAC.
+`<AuthGuard>` рендерить дочірні елементи, якщо користувач автентифікований, інакше — свій стан `fallback` або
+`loading`, а також приймає вбудовані RBAC/користувацькі пропси (`roles`,
+`allRoles`, `permissions`, `allPermissions`, `authorize`); `<GuestGuard>` є
+протилежним за дією. `<RoleGuard role="…">` та `<PermissionGuard permission="…">`
+надають спеціалізовані RBAC-обмежувачі. Зверніть увагу, що `redirectTo` в `AuthGuard` і
+`GuestGuard` виконує перехід через `window.location.href = redirectTo` (повне
+перезавантаження сторінки замість навігації роутером SPA).
 
-### Контент з обмеженням за ролями {#role-gated-content}
+### Контент із доступом за ролями {#role-gated-content}
 
 ```tsx
 import { useAuth } from '@omnitron-dev/netron-react/auth';
@@ -367,10 +398,10 @@ function AdminPanel() {
 }
 ```
 
-`hasRole(role)` перевіряє `roles` контексту; `hasAnyRole(roles)`
-/ `hasAllRoles(roles)` призначені для перевірки масивів ролей.
+`hasRole(role)` перевіряє `roles` у контексті; `hasAnyRole(roles)`
+/ `hasAllRoles(roles)` покривають випадки з масивами.
 
-## Процес входу з 2FA {#sign-in-flow-with-2fa}
+## Сценарій входу з 2FA {#sign-in-flow-with-2fa}
 
 ```tsx
 async function handleSignIn(values: { email: string; password: string; totpCode?: string }) {
@@ -390,11 +421,11 @@ async function handleSignIn(values: { email: string; password: string; totpCode?
 }
 ```
 
-Двоетапний процес дозволяє не показувати поле для введення коду 2FA у формі пароля,
-поки в ньому не виникне потреба. (У React краще використовувати `useAuth().login(values)` —
-він запускає `onLogin` провайдера і викликає `setAuth` за вас.)
+Двоетапний процес не показує поле введення 2FA у формі пароля,
+доки воно не знадобиться. (У React віддавайте перевагу `useAuth().login(values)` —
+він запускає `onLogin` провайдера та викликає `setAuth` за вас.)
 
-## Процес входу з WebAuthn / passkey {#sign-in-flow-with-webauthn--passkey}
+## Сценарій входу через WebAuthn / ключ доступу {#sign-in-flow-with-webauthn--passkey}
 
 ```typescript
 const challenge  = await client.invoke('auth', 'getWebAuthnChallenge', [{ email }]);
@@ -403,25 +434,32 @@ const result     = await client.invoke('auth', 'verifyWebAuthn', [{ credential }
 auth.setAuth(result);
 ```
 
-Для клієнта не має значення джерело — `setAuth` зберігає
-результат однаково незалежно від методу.
+Клієнту байдуже до джерела — `setAuth` зберігає
+результат однаково, незалежно від методу.
 
 ## Програмний доступ до токена (для досвідчених) {#programmatic-token-access-advanced}
 
 ```typescript
+const state    = auth.getState();              // full AuthState snapshot
 const token    = auth.getToken();              // string | undefined (synchronous)
+const refresh  = auth.getRefreshToken();       // string | undefined
 const isAuth   = auth.isAuthenticated();
+const expired  = auth.isTokenExpired();        // plus isRefreshTokenExpired(), needsRefresh()
 const revision = auth.getSessionRevision();    // monotonic session counter (stable across same-user refresh)
 const context  = auth.getContext();            // AuthContext | undefined (userId, roles, …)
 const session  = auth.getSessionMetadata();    // { sessionId, loginTime, … } | undefined
 const headers  = auth.getAuthHeaders();        // e.g. { Authorization: 'Bearer …' }
+const creds    = auth.getRequestCredentials(); // fetch RequestCredentials from transport
+const transport = auth.getTransport();         // configured IClientTokenTransport
 ```
 
-Корисно для прямих викликів `fetch` поза RPC-клієнтом (завантаження
-файлів, сторонні SDK) — просто об'єднайте `getAuthHeaders()` із вашим
-запитом.
+Використовуйте `auth.setRefreshToken(token, expiresAt?)`, щоб безпосередньо оновити refresh-токен,
+і викликайте `auth.destroy()` під час вивільнення екземпляра клієнта, щоб від'єднати
+його слухачі сховища/активності на `window` і таймери. Корисно для прямих викликів `fetch`
+поза межами RPC-клієнта (завантаження файлів, сторонні SDK) — додавайте
+`getAuthHeaders()` і `getRequestCredentials()` до вашого запиту.
 
-## Власне налаштування оновлення {#custom-refresh}
+## Користувацьке оновлення {#custom-refresh}
 
 `refreshConfig` формує запит на оновлення — використовуйте `buildBody` /
 `headers` / `method`, коли оновлення не є звичайним
@@ -440,42 +478,42 @@ new AuthenticationClient({
 
 ## Міркування щодо безпеки {#security-considerations}
 
-- **Сховище за замовчуванням — пам'ять** — безпечно за замовчуванням. Переходьте на
-  `LocalTokenStorage` лише тоді, коли вам потрібне збереження між
+- **Типове сховище — пам'ять** — безпека закладена типово. Перемикайтеся на
+  `LocalTokenStorage` лише тоді, коли потрібне збереження між
   перезавантаженнями, і враховуйте, що токени в localStorage доступні
-  будь-якому скрипту на цьому origin (XSS = компрометація токена).
-- **HttpOnly cookies** захищені від XSS, але потребують захисту від
+  будь-якому скрипту на тому самому джерелі (XSS = компрометація токена).
+- **HttpOnly cookie** захищені від XSS, але потребують захисту від
   CSRF — використовуйте `CookieClientTokenTransport` + `NoopTokenStorage`
-  та проміжне ПЗ `csrf` (`createCsrfMiddleware`). Оберіть одну
+  і проміжне ПЗ `csrf` (`createCsrfMiddleware`). Оберіть одну
   модель і дотримуйтеся її.
 - **Не логуйте токени.** Навіть на рівні `debug`.
 - **Таймаут неактивності** важливий для спільних / публічних комп'ютерів —
-  за замовчуванням 30 хв; для адміністративних інтерфейсів робіть його коротким.
+  типово це 30 хв; для адміністративних інтерфейсів робіть його коротким.
 - **Хуки ротації токенів** (`auth.on('token-refreshed', …)`) дозволяють
   відображати ротацію сесій на панелі безпеки.
 
 ## Найкращі практики {#best-practices}
 
-- **Один `AuthenticationClient` на весь застосунок**, підключений до початку
-  будь-яких RPC-викликів.
-- **Прикріплюйте його до транспорту** (`new HttpClient({ url, auth })`),
+- **Один `AuthenticationClient` на застосунок**, підключений до
+  виконання будь-яких RPC-викликів.
+- **Прив’яжіть його до транспорту** (`new HttpClient({ url, auth })`),
   щоб токени передавалися автоматично; додайте `createAuthErrorMiddleware`
-  для оновлення при 401.
-- **Використовуйте реальне значення `expiresAt`** (через поле результату
-  `context.token.expiresAt`), щоб `autoRefresh` спрацьовував проактивно,
-  а не через один невдалий запит на цикл.
-- **`crossTabSync: { enabled: true }`** — залишайте увімкненим, якщо у вас немає
-  конкретної причини вимкнути його.
+  для оновлення при отриманні 401.
+- **Використовуйте реальний `expiresAt`** (через `context.token.expiresAt`
+  із результату), щоб `autoRefresh` спрацьовував проактивно,
+  а не за сценарієм «один невдалий запит на цикл».
+- **`crossTabSync: { enabled: true }`**, якщо у вас немає
+  конкретної причини відмовитися від цього.
 
 ## Антипатерни {#anti-patterns}
 
-- **Зберігання токенів одночасно в cookies і в localStorage.** Оберіть одну
-  модель транспорту; змішані підходи призводять до помилок оновлення та очищення.
+- **Зберігання токенів одночасно в cookies та localStorage.** Оберіть одну
+  транспортну модель; змішані підходи призводять до помилок під час оновлення чи очищення.
 - **Спроби використати `AuthManager` / `setTokens`.** Їх не
-  існує — є `AuthenticationClient` і `setAuth` / `clearAuth`.
+  існує — натомість використовуйте `AuthenticationClient` + `setAuth` / `clearAuth`.
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
-- [Автентифікація в netron-react](./react.md#authentication) — провайдер і захисники для React
-- [Проміжне ПЗ](./middleware.md) — `createAuthMiddleware`, `createAuthErrorMiddleware`, `createCsrfMiddleware`
-- [Автентифікація в режимі Cookie](../../auth/index.md) — модель cookie для закритої платформи
+- [Автентифікація в netron-react](./react.md#authentication) — React-провайдер + захисники (guards)
+- [Проміжне ПЗ (Middleware)](./middleware.md) — `createAuthMiddleware`, `createAuthErrorMiddleware`, `createCsrfMiddleware`
+- [Автентифікація в режимі cookies](../../auth/index.md) — модель cookies для закритої платформи

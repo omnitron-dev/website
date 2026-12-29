@@ -2,22 +2,18 @@
 sidebar_position: 4
 id: "id/foundations/titan-vs-omnitron"
 slug: "/id/docs/foundations/titan-vs-omnitron"
-title: "Titan Dibanding Omnitron"
+title: "Perbandingan Titan dan Omnitron"
 description: "Titan berjalan secara mandiri. Omnitron adalah platform tingkat lebih tinggi yang bersifat opsional dan dibangun di atasnya."
 locale: "id"
 canonicalId: "foundations/titan-vs-omnitron"
-canonicalSha256: "a3a58e575a3462c3"
+canonicalSha256: "0fb580061f46e289"
 ---
 
-# Titan Dibanding Omnitron {#titan-vs-omnitron}
+# Perbandingan Titan dan Omnitron {#titan-vs-omnitron}
 
-Keduanya adalah **dua lapisan yang berbeda**. Sebagian besar proyek menggunakan **Titan
-saja** — Titan merupakan framework backend yang lengkap. **Omnitron bersifat
-opsional (opt-in)** — platform tingkat lebih tinggi yang menyupervisi, men-deploy,
-dan mengoperasikan banyak aplikasi Titan secara bersamaan.
+Keduanya adalah **dua lapisan yang berbeda**. Sebagian besar proyek menggunakan **Titan saja** — karena Titan sudah merupakan framework backend yang lengkap. **Omnitron bersifat opsional (opt-in)** — platform tingkat lebih tinggi yang melakukan supervisi, deployment, dan pengoperasian banyak aplikasi Titan secara bersamaan.
 
-Halaman ini menjelaskan batasannya secara tepat agar Anda tahu apa yang perlu diinstal
-dan apa yang bisa dilewati.
+Halaman ini memetakan batasannya secara tepat agar Anda tahu apa yang perlu dipasang dan apa yang dapat dilewati.
 
 ## Sekilas {#at-a-glance}
 
@@ -52,17 +48,13 @@ flowchart TB
   class Omnitron omni
 ```
 
-**Titan = runtime.** Bangun backend, ekspos RPC, lalu jalankan.
+**Titan = runtime.** Bangun backend, ekspos RPC, jalankan.
 
-**Omnitron = operator.** Menyupervisi banyak backend, menyediakan
-antarmuka operator UI / CLI / agen.
+**Omnitron = operator.** Melakukan supervisi banyak backend, menyediakan UI operator / CLI / antarmuka agen.
 
 ## Titan saja (tanpa Omnitron) {#titan-alone-no-omnitron}
 
-`@omnitron-dev/titan` adalah **framework backend yang mandiri**.
-Anda dapat membangun layanan produksi yang lengkap hanya dengan Titan +
-modul yang Anda butuhkan. Tanpa daemon, tanpa runtime tambahan, tanpa beban
-operator — cukup sebuah proses Node.
+`@omnitron-dev/titan` adalah **framework backend yang mandiri**. Anda dapat membangun layanan produksi yang lengkap hanya dengan Titan + modul yang Anda butuhkan. Tanpa daemon, tanpa runtime tambahan, tanpa overhead operator — cukup sebuah proses Node.
 
 ```typescript
 // my-app/src/main.ts — that's the whole entrypoint
@@ -97,7 +89,8 @@ app.netron!.registerTransportServer('http', {
 });
 
 await app.start();
-process.on('SIGTERM', () => app.stop());
+// Application.create() installs graceful SIGTERM/SIGINT shutdown handlers automatically
+// (pass `processHandlers: false` only when a host manages signals itself).
 ```
 
 Jalankan dengan:
@@ -108,108 +101,96 @@ node dist/main.js
 
 Anda mendapatkan **semuanya**:
 
-| Fitur | Asalnya |
-| ----- | ------- |
+| Fitur | Sumber |
+| ----- | ------ |
 | Decorator DI | inti Titan |
-| **Netron RPC sisi server** dengan seluruh 4 transport (HTTP/WS/TCP/Unix) | inti Titan (ekspor subpath: `titan/netron`, `titan/netron/transport/{http,websocket,tcp,unix}`) |
+| **Netron RPC sisi server** dengan keempat transport (HTTP/WS/TCP/Unix) | inti Titan (subpath exports: `titan/netron`, `titan/netron/transport/{http,websocket,tcp,unix}`) |
 | Middleware autentikasi sisi server (JWT, konteks RLS, rate-limit) | inti Titan (`titan/netron/auth`, `titan/netron/transport/http/middleware`) |
 | Routing sisi server multi-backend | inti Titan (`titan/netron/multi-backend`) |
 | Sistem modul | inti Titan |
-| Hook siklus hidup (`onInit` / `onStart` / `onStop` / `onDestroy`) | inti Titan |
+| Lifecycle hooks (`onInit` / `onStart` / `onStop` / `onDestroy`) | inti Titan |
 | Graceful shutdown | inti Titan |
 | Validasi | inti Titan + zod |
 | Error bertipe melalui jaringan | inti Titan |
-| Logging terstruktur | `LoggerModule` (bawaan) |
+| Pencatatan log terstruktur | `LoggerModule` (bawaan) |
 | Konfigurasi tervalidasi skema | `ConfigModule` (bawaan) |
 | Autentikasi JWT + JWKS | `titan-auth` |
-| Basis data + RLS + migrasi | `titan-database` |
-| Cache multi-tier | `titan-cache` |
+| Database + RLS + migrasi | `titan-database` |
+| Cache multi-tingkat | `titan-cache` |
 | Cron / interval / timeout | `titan-scheduler` |
-| Probe kesehatan untuk k8s | `titan-health` |
-| Kunci terdistribusi (distributed lock) | `titan-lock` |
+| Health probe untuk k8s | `titan-health` |
+| Distributed lock | `titan-lock` |
 | Pembatasan laju (rate limiting) | `titan-ratelimit` |
 | Worker pool / manajemen proses | `titan-pm` |
 | Registri metrik, riwayat, dan ekspor teks opsional | `titan-metrics` |
 | Kanal notifikasi dan kontrak ekstensi | `titan-notifications` |
-| Penemuan layanan (service discovery) | `titan-discovery` |
+| Service discovery | `titan-discovery` |
 | Event bus dalam proses | `titan-events` |
+| Klien Redis terkelola | `titan-redis` |
+| Penyimpanan objek lokal & S3 | `titan-storage` |
+| SMTP mailer & SQL outbox | `titan-mailer` |
+| Layanan dokumen & adaptor MCP | `titan-lumen` |
+| Relay telemetri berbasis WAL | `titan-telemetry-relay` |
 | Autentikasi browser lintas tab | `netron-browser` + `AuthenticationClient` |
-| Hook React untuk RPC | `netron-react` |
+| React hooks untuk RPC | `netron-react` |
 | Sistem desain UI | `prism` |
 
-**Ini adalah stack yang lengkap.** Jalankan di bawah supervisor proses apa pun:
-PM2, systemd, Docker, Kubernetes, Fly, Railway,
-Render — Titan hanyalah sebuah proses Node.
+**Ini adalah stack yang lengkap.** Jalankan di bawah process supervisor apa pun: PM2, systemd, Docker, Kubernetes, Fly, Railway, Render — Titan hanyalah sebuah proses Node.
 
 ## Apa yang ditambahkan Omnitron {#what-omnitron-adds}
 
-`@omnitron-dev/omnitron` adalah **platform tingkat lebih tinggi yang bersifat opsional**
-yang **menggunakan Titan secara internal** (Omnitron sendiri adalah aplikasi Titan)
-dan **menyupervisi aplikasi Titan lainnya**.
+`@omnitron-dev/omnitron` adalah **platform tingkat lebih tinggi yang bersifat opsional** yang **menggunakan Titan secara internal** (Omnitron sendiri adalah aplikasi Titan) dan **melakukan supervisi aplikasi Titan lainnya**.
 
-Menambahkan, **di atas** apa yang sudah diberikan Titan:
+Menambahkan, **di atas** apa yang sudah diberikan Titan kepada Anda:
 
-| Kapabilitas | Fungsinya |
-| ----------- | --------- |
-| **Supervisi** | Dalam mode residen, owner mengelola aplikasi dan guardian menyupervisi backend. [Batasan peran](../omnitron/architecture.md#component-map) |
-| **Siklus hidup multi-aplikasi** | `omnitron up` menjalankan sekumpulan aplikasi Titan dengan pengurutan deklaratif (`dependsOn`) |
+| Kapabilitas | Fungsi |
+| ----------- | ------ |
+| **Supervisi** | Dalam mode residen, owner mengelola aplikasi dan guardian melakukan supervisi terhadap backend. [Batasan peran](../omnitron/architecture.md#component-map) |
+| **Siklus hidup multi-aplikasi** | `omnitron up` menjalankan armada aplikasi Titan dengan urutan deklaratif (`dependsOn`) |
 | **75+ subperintah CLI** | `omnitron start/stop/restart/reload/logs/metrics/inspect/exec/scale/...` untuk aplikasi apa pun |
 | **Konsol web (Omnitron Console)** | UI React + Vite + Prism: dasbor, log, metrik, trace, tampilan fleet, MCP — di `http://localhost:9800` |
 | **20+ layanan RPC manajemen** | `OmnitronDaemon`, `OmnitronAuth`, `OmnitronDeploy`, `OmnitronFleet`, `OmnitronSecrets`, `OmnitronBackups`, `OmnitronPipelines`, `OmnitronKubernetes`, `OmnitronLogs`, `OmnitronTraces`, `OmnitronHealth`, `OmnitronAlerts`, `OmnitronNodes`, ... |
-| **Infrastruktur deklaratif** | `omnitronConfig` per aplikasi mendeklarasikan Postgres/Redis/S3/custom-daemon; reconciler melakukan provisi via Docker (dev) atau hook bare-metal (prod) |
+| **Infrastruktur deklaratif** | `omnitronConfig` per aplikasi mendeklarasikan Postgres/Redis/S3/custom-daemons; reconciler melakukan provisi via Docker (dev) atau bare-metal hooks (prod) |
 | **Model Project + Stack** | Banyak proyek × banyak lingkungan (dev/staging/prod) disupervisi berdampingan |
-| **Mode klaster** | Multi-node dengan pemilihan leader Raft yang disederhanakan + replikasi status |
+| **Mode klaster** | Multi-node dengan pemilihan leader berbasis lease PostgreSQL (`leaseTtlMs` 15 dtk, `heartbeatInterval` 2 dtk) + replikasi status |
 | **Fleet** | Inventaris daemon jarak jauh + operasi lintas node |
-| **Hot reload di dev** | File watcher membangun ulang + me-restart aplikasi saat file disimpan |
+| **Hot reload saat pengembangan** | File watcher membangun ulang + memulai ulang aplikasi saat berkas disimpan |
 | **Agregasi log per aplikasi** | Rotasi, retensi, kueri terstruktur — `omnitron logs api -f -g error -l warn` |
-| **Status persisten** | Rilis yang dipilih dan penghentian administratif tetap bertahan melewati restart daemon. [Manajemen stack](../omnitron/cli.md#stack-management) |
+| **Status persisten** | Rilis yang dipilih dan penghentian administratif tetap bertahan saat daemon dimulai ulang. [Manajemen stack](../omnitron/cli.md#stack-management) |
 | **Penyimpanan rahasia terenkripsi** | `omnitron secret set/get/list/delete` dengan enkripsi at-rest |
-| **Layanan pencadangan (backup)** | `omnitron backup create/restore` untuk basis data terkelola |
+| **Layanan pencadangan** | `omnitron backup create/restore` untuk database terkelola |
 | **Alur kerja deployment** | [Pratinjau dan verifikasi rilis](../deployment/index.md#preview-the-change) untuk stack yang terdaftar |
 | **Pipeline CI/CD** | Definisi + eksekusi pipeline kelas satu |
 | **Integrasi Kubernetes** | `omnitron k8s pods/deploy scale` dari CLI yang sama |
-| **Inventaris node + pemantau kesehatan** | Pemeriksaan kesehatan berbasis SSH, grafik uptime 90 hari |
-| **Server MCP untuk agen AI** | `omnitron kb mcp` mengekspos 62 alat bertipe (51 alat daemon + 11 alat KB) ke agen |
-| **Basis pengetahuan (knowledge base)** | Pencarian hibrida teks penuh + semantik pada basis kode |
+| **Inventaris node + pemantau kesehatan** | Pemeriksaan kesehatan berbasis SSH, bilah uptime 90 hari |
+| **Server MCP untuk agen AI** | `omnitron kb mcp` mengekspos 60 tool bertipe (49 tool daemon + 11 tool KB) untuk agen |
+| **Basis pengetahuan** | Pencarian hibrida full-text + semantik pada basis kode |
 | **API gateway** | Gateway OpenResty opsional dengan mode pemeliharaan Lua |
 | **Layanan tersembunyi Tor** | Eksposur `.onion` opsional untuk antarmuka operator |
 
-Omnitron bukan sekadar "Titan dengan tambahan" — ini adalah platform terpisah yang
-kebetulan *menggunakan* Titan sebagai substrat runtime-nya.
+Ini bukan "Titan dengan tambahan" — ini adalah platform terpisah yang kebetulan *menggunakan* Titan sebagai substrat runtime-nya.
 
 ## Kapan Anda membutuhkan Omnitron {#when-you-need-omnitron}
 
-Gunakan Omnitron jika **salah satu** dari kondisi berikut terpenuhi:
+Gunakan Omnitron ketika **salah satu** kondisi berikut berlaku:
 
-- **≥ 2 aplikasi Titan** yang perlu dijalankan, dihentikan, dan diinspeksi bersama.
-- **Multi-lingkungan** — stack dev / staging / prod pada
-  host yang sama tanpa orkestrasi kontainer.
-- **Fleet multi-node** — mengoordinasikan aplikasi di berbagai mesin dari
-  satu antarmuka operator.
+- **≥ 2 aplikasi Titan** yang perlu dijalankan, dihentikan, dan diinspeksi bersama-sama.
+- **Multi-lingkungan** — stack dev / staging / prod pada host yang sama tanpa orkestrasi kontainer.
+- **Armada multi-node** — mengoordinasikan aplikasi di berbagai mesin dari satu antarmuka operator.
 - **Konsol web** — Anda menginginkan UI untuk operasional, bukan sekadar CLI.
-- **Infrastruktur deklaratif** — `omnitronConfig: { database: true,
-  redis: true, s3: true }` dan tidak perlu memikirkan provisi secara manual.
-- **Integrasi agen AI** — `omnitron kb mcp` agar agen dapat
-  mengendalikan platform.
-- **RBAC tingkat operator** — tiga peran (viewer / operator /
-  admin) di atas autentikasi pengguna aplikasi Anda.
+- **Infrastruktur deklaratif** — `omnitronConfig: { database: true, redis: true, s3: true }` dan tidak perlu memikirkan provisi secara manual.
+- **Integrasi agen AI** — `omnitron kb mcp` agar agen dapat mengoperasikan platform.
+- **RBAC tingkat operator** — tiga peran (viewer / operator / admin) di atas autentikasi pengguna aplikasi Anda.
 
 ## Kapan Anda tidak membutuhkannya {#when-you-dont}
 
-Omnitron adalah **berlebihan (overkill)** untuk:
+Omnitron **berlebihan** untuk:
 
-- **Satu aplikasi Titan** yang berjalan di satu mesin — `node dist/main.js`
-  sudah cukup.
-- **Sudah terkontainerisasi** — jika Docker Compose / Kubernetes /
-  Fly adalah supervisor Anda, supervisi Omnitron akan tumpang tindih. Jalankan
-  aplikasi Titan langsung di dalam kontainer.
-- **Edge / serverless** — Cloudflare Workers, Deno Deploy,
-  AWS Lambda. Daemon Omnitron mengasumsikan Node + soket Unix;
-  tidak cocok untuk runtime tersebut.
-- **Microservice tujuan tunggal** — satu tim, satu layanan, satu
-  deploy. Overhead framework tidak sebanding dengan manfaatnya.
-- **Proyek lebih kecil (≤ 2 aplikasi, satu tim)** — Titan + pengelola
-  proses pilihan Anda lebih sederhana.
+- **Aplikasi Titan tunggal** yang berjalan di satu mesin — `node dist/main.js` sudah cukup.
+- **Sudah terkontainerisasi** — jika Docker Compose / Kubernetes / Fly menjadi supervisor Anda, supervisi Omnitron akan tumpang tindih. Jalankan aplikasi Titan langsung di dalam kontainer.
+- **Edge / serverless** — Cloudflare Workers, Deno Deploy, AWS Lambda. Daemon Omnitron mengasumsikan Node + Unix socket; tidak cocok untuk runtime ini.
+- **Microservice bertujuan tunggal** — satu tim, satu layanan, satu deploy. Overhead framework tidak sepadan.
+- **Proyek lebih kecil (≤ 2 aplikasi, satu tim)** — Titan + process manager pilihan Anda lebih sederhana.
 
 ## Jalur migrasi {#migration-paths}
 
@@ -223,8 +204,7 @@ node dist/main.js
 
 ### Tambahkan Omnitron nanti {#add-omnitron-later}
 
-Aplikasi Titan yang sama **berjalan tanpa perubahan** di bawah Omnitron. Cukup
-tambahkan konfigurasi ekosistem:
+Aplikasi Titan yang sama **berjalan tanpa perubahan** di bawah Omnitron. Cukup tambahkan konfigurasi ekosistem:
 
 ```typescript
 // omnitron.config.ts (new file at repo root)
@@ -262,74 +242,67 @@ Jalankan:
 omnitron up                      # starts daemon + api
 ```
 
-Kode sumber aplikasi Titan — `@Service`, `@Module`, `@Public`,
-logika bisnis, modul — **tidak berubah**. Endpoint Netron yang sama
-tetap berfungsi; klien tetap berjalan tanpa modifikasi.
+Sumber kode aplikasi Titan — `@Service`, `@Module`, `@Public`, logika bisnis, modul — **tidak berubah**. Endpoint Netron yang sama tetap berfungsi; klien tetap bekerja tanpa modifikasi.
 
 ### Lepas Omnitron nanti {#drop-omnitron-later}
 
-Sama mudahnya untuk berbalik arah: ganti `omnitron up` dengan `node
-dist/main.js` (menggunakan boot bergaya `main.ts` asli) atau dengan
-orkestrator kontainer Anda. Titan tetap berjalan.
+Sama mudahnya saat dibalik: ganti `omnitron up` dengan `node dist/main.js` (menggunakan boot bergaya `main.ts` awal) atau dengan orkestrator kontainer Anda. Titan tetap berjalan.
 
 ## Perbandingan biaya {#cost-comparison}
 
 | Aspek | Titan saja | Titan + Omnitron |
 | ----- | ---------- | ---------------- |
 | Ukuran bundle saat runtime | ~5–15 MB residen per aplikasi | + daemon ~50 MB |
-| Waktu boot | Beberapa detik (bergantung pada modul) | + daemon ~1–2 dtk |
-| Kurva belajar operator | Baca dokumentasi Titan | Baca Titan + Omnitron CLI |
-| Antarmuka operasional | Pengelola proses + hosting DB/Redis | Daemon + UI operasional |
-| Hot-reload dev | `tsx watch` / `nodemon` | Bawaan di `omnitron up` |
-| Agregasi log | stdout → log shipper | Ring buffer bawaan + rotasi |
+| Waktu boot | Hitungan detik (bergantung pada modul) | + daemon ~1–2 dtk |
+| Kurva belajar operator | Baca dokumentasi Titan | Baca Titan + CLI Omnitron |
+| Antarmuka operasional | Process manager + hosting DB/Redis | Daemon + UI operasional |
+| Hot-reload saat pengembangan | `tsx watch` / `nodemon` | Bawaan di `omnitron up` |
+| Agregasi log | stdout → log shipper | Ring buffer + rotasi bawaan |
 | Supervisi multi-aplikasi | Orkestrator kontainer Anda | Bawaan |
 | Manajemen konfigurasi | `omnitron.config.ts` tidak diperlukan | `omnitron.config.ts` mendeklarasikan ekosistem |
 
-## Apa yang dicakup dokumentasi untuk masing-masing {#what-the-docs-cover-for-each}
+## Cakupan dokumentasi untuk masing-masing {#what-the-docs-cover-for-each}
 
 | Bagian | Lapisan |
 | ------ | ------- |
 | [Ikhtisar Titan](../titan/overview.md) | Inti Titan |
 | [Modul Titan](../titan/modules) | Paket modul resmi — semuanya dapat digunakan tanpa Omnitron |
-| [Frontend / Netron](../frontend/netron) | Sisi browser; berfungsi baik untuk backend Titan saja maupun yang disupervisi Omnitron |
+| [Frontend / Netron](../frontend/netron) | Sisi browser; berfungsi baik saat backend menggunakan Titan saja maupun disupervisi Omnitron |
 | [Ikhtisar Omnitron](../omnitron/overview.md) | Khusus Omnitron |
-| [Omnitron CLI](../omnitron/cli.md) | 75+ perintah — hanya relevan jika Anda menggunakan Omnitron |
+| [CLI Omnitron](../omnitron/cli.md) | 75+ perintah — hanya relevan jika Anda menggunakan Omnitron |
 | [Panduan deployment](../deployment) | Kedua lapisan — jalur instalasi untuk Titan saja dan yang disupervisi Omnitron |
-| [Tutorial](../tutorial) | Membangun dengan Titan; langkah terakhir menambahkan Docker (tanpa Omnitron) |
+| [Tutorial](../tutorial) | Membangun dengan Titan; langkah terakhir melakukan deploy dengan Docker Compose dan menggunakan `@omnitron-dev/omnitron/migration` untuk migrasi mandiri (tanpa daemon Omnitron) |
 
 ## Angka nyata {#real-numbers}
 
-Sebuah proyek kecil (satu aplikasi Titan, satu Postgres, dua
-rute HTTP):
+Garis dasar ilustratif untuk proyek kecil (satu aplikasi Titan, satu Postgres, dua rute HTTP — ukur beban kerja dan perangkat keras Anda sendiri sebelum menentukan kapasitas):
 
-| Konfigurasi | RAM | Waktu boot | Baris konfigurasi |
-| ----------- | --- | ---------- | ----------------- |
-| Titan saja, `node dist/main.js` | ~80 MB | 1,5 dtk | ~15 baris (`main.ts`) |
-| Titan + daemon Omnitron | ~130 MB (80 + 50 daemon) | 2,5 dtk | + 20 baris (`omnitron.config.ts` + `bootstrap.ts`) |
+| Pengaturan | Perkiraan RAM | Perkiraan waktu boot | Baris konfigurasi |
+| ---------- | ------------- | -------------------- | ----------------- |
+| Titan saja, `node dist/main.js` | ~80 MB | ~1.5 dtk | ~15 baris (`main.ts`) |
+| Titan + daemon Omnitron | ~130 MB (aplikasi + daemon) | ~2.5 dtk | + 20 baris (`omnitron.config.ts` + `bootstrap.ts`) |
 
-Untuk 1 aplikasi: rasionya kurang efisien. Untuk 5 aplikasi: daemon yang sama, total ~150 MB
-dibandingkan 5 × 80 = 400 MB jika supervisi setiap aplikasi
-diduplikasi.
+Untuk satu aplikasi, overhead daemon cukup terasa; di banyak aplikasi pada satu host, satu daemon melakukan supervisi seluruh aplikasi bersama-sama alih-alih menduplikasi supervisi per layanan.
 
 ## Ringkasan (TL;DR) {#tldr}
 
-**Titan adalah framework-nya. Anda kemungkinan membutuhkannya.**
+**Titan adalah framework-nya. Kemungkinan besar Anda membutuhkannya.**
 
-**Omnitron adalah platform-nya. Kemungkinan Anda tidak membutuhkannya — sampai suatu saat nanti.**
+**Omnitron adalah platform-nya. Kemungkinan besar Anda belum membutuhkannya — sampai suatu saat Anda membutuhkannya.**
 
 | Kondisi Anda… | Gunakan |
 | ------------- | ------- |
-| Satu aplikasi Titan | Titan saja + pengelola proses Anda |
+| Satu aplikasi Titan | Titan saja + process manager Anda |
 | 2–5 aplikasi Titan dalam satu repo | Titan + (PM2 atau Docker Compose atau Omnitron) |
 | Multi-lingkungan / multi-node | Omnitron |
-| Butuh UI operasional + CLI + MCP untuk agen | Omnitron |
+| Membutuhkan UI ops + CLI + MCP untuk agen | Omnitron |
 | Edge / serverless | Titan saja (Omnitron tidak cocok) |
 | Skala sebesar mungkin | Titan + Kubernetes (Omnitron opsional di dalam k8s) |
 
 ## Lihat juga {#see-also}
 
-- [Arsitektur](./architecture.md) — bagaimana Titan menyusun komponennya
+- [Arsitektur](./architecture.md) — cara Titan disusun
 - [Prinsip](./principles.md) — aturan di balik kedua lapisan
-- [Perbandingan](../comparison.md) — bagaimana keseluruhan stack dibandingkan dengan alternatif lain
-- [Ikhtisar Omnitron](../omnitron/overview.md) — jika Anda sudah memutuskan ingin menggunakan Omnitron
-- [Deployment](../deployment) — cara merilis dengan salah satu pendekatan
+- [Perbandingan](../comparison.md) — perbandingan seluruh stack terhadap alternatif lain
+- [Ikhtisar Omnitron](../omnitron/overview.md) — jika Anda telah memutuskan ingin menggunakan Omnitron
+- [Deployment](../deployment) — cara melakukan rilis dengan kedua pendekatan

@@ -3,17 +3,17 @@ sidebar_position: 5
 id: "id/titan/netron/streaming"
 slug: "/id/docs/titan/netron/streaming"
 title: "Aliran Data (Streaming)"
-description: "Metode AsyncIterable, server-push, dan backpressure."
+description: "Metode AsyncIterable, dorongan server (server-push), dan tekanan balik (backpressure)."
 locale: "id"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "3595816b0d3ae7c5"
+canonicalSha256: "e12365cb4b66336b"
 ---
 
 # Aliran Data (Streaming) {#streaming}
 
-Netron mendukung metode server-streaming. Di sisi server, Anda menulis generator `async *` (atau langsung mengembalikan `NetronReadableStream`). Ketika sebuah metode mengembalikan generator async dan pemanggilnya berada di remote, stub layanan membungkus generator tersebut ke dalam `NetronWritableStream` dan menyalurkannya (`stream.pipeFrom(generator)`), lalu mengembalikan `StreamReference` melalui jaringan (cabang `isAsyncGenerator` pada `ServiceStub.call`). Peer penerima membangun ulang sisi lainnya sebagai `NetronReadableStream` (`TYPE_STREAM` di `RemotePeer.handlePacket`).
+Netron mendukung metode server-streaming. Di sisi server, Anda menulis generator `async *` (atau langsung mengembalikan `NetronReadableStream`). Ketika sebuah metode mengembalikan generator asinkron dan pemanggilnya berada di jarak jauh (*remote*), stub layanan membungkus generator tersebut ke dalam `NetronWritableStream` dan menyalurkannya (`stream.pipeFrom(generator)`), lalu mengembalikan `StreamReference` melalui jaringan (cabang `isAsyncGenerator` pada `ServiceStub.call`). Peer penerima membangun kembali sisi lainnya sebagai `NetronReadableStream` (`TYPE_STREAM` pada `RemotePeer.handlePacket`).
 
-Primitif stream dibangun di atas **paket `readable-stream`** (implementasi stream Node.js di userland), bukan WHATWG Web Streams API dan bukan async iterable bawaan: `NetronReadableStream extends Readable` dan `NetronWritableStream extends Writable`, keduanya dalam `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts`). Karena stream yang diterima adalah sebuah `Readable`, Anda dapat mengonsumsinya baik menggunakan event stream (`.on('data')` / `.on('end')`) maupun dengan `for await` — sebuah `Readable` bersifat async-iterable. Contoh-contoh di bawah menggunakan `for await` demi keringkasan.
+Primitif stream dibangun di atas **paket `readable-stream`** (implementasi stream Node.js di *userland*), bukan WHATWG Web Streams API dan bukan *async iterable* bawaan: `NetronReadableStream extends Readable` dan `NetronWritableStream extends Writable`, keduanya dalam `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts`; `@omnitron-dev/titan/netron` juga mengekspor guard `isNetronStream(value)`). Karena stream yang diterima adalah sebuah `Readable`, Anda dapat mengonsumsinya baik dengan event stream (`.on('data')` / `.on('end')`) maupun dengan `for await` — sebuah `Readable` bersifat *async-iterable*. Contoh di bawah ini menggunakan `for await` agar ringkas.
 
 ```mermaid
 sequenceDiagram
@@ -38,7 +38,7 @@ sequenceDiagram
   end
 ```
 
-Streaming memerlukan transport WebSocket, TCP, atau Unix. Transport HTTP tidak membuka kanal streaming — sebagai gantinya, transport HTTP **mengumpulkan generator `async *` ke dalam sebuah array** sebelum mengirimkan respons (`collectAsyncGeneratorValues` di `netron/transport/http/server.ts`). Pengumpulan ini dibatasi oleh `maxAsyncGeneratorItems` (opsi server, bawaan `10000`, konstanta `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Ketika generator melebihi batas tersebut, server melempar `TitanError` dengan kode `PAYLOAD_TOO_LARGE` (dari metode yang sama); kegagalan iterasi lainnya (non-`TitanError`) mengembalikan hasil parsial yang sudah terkumpul sejauh ini alih-alih menggagalkan seluruh permintaan. Jadi melalui HTTP Anda mendapatkan batch terbatas, bukan stream langsung — gunakan WS/TCP/Unix untuk streaming sesungguhnya, atau lakukan paginasi.
+Streaming memerlukan transport WebSocket, TCP, atau Unix. Transport HTTP tidak membuka kanal streaming — melainkan **mengumpulkan generator `async *` ke dalam sebuah array** sebelum mengirimkan respons (`collectAsyncGeneratorValues` di `netron/transport/http/server.ts`). Pengumpulan ini dibatasi oleh `maxAsyncGeneratorItems` (opsi server, bawaan `10000`, konstanta `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Ketika generator melampaui batas tersebut, server melempar `TitanError` dengan kode `PAYLOAD_TOO_LARGE` (dari metode yang sama); kegagalan iterasi lainnya (non-`TitanError`) mengembalikan hasil parsial yang telah terkumpul sejauh itu alih-alih menggagalkan seluruh permintaan. Jadi melalui HTTP Anda mendapatkan batch terbatas, bukan stream langsung — gunakan WS/TCP/Unix untuk streaming sesungguhnya, atau lakukan paginasi.
 
 ## Mendefinisikan metode streaming {#defining-a-streaming-method}
 
@@ -54,7 +54,7 @@ class OrdersService {
 }
 ```
 
-Metode ini adalah generator async (`async *`). Setiap `yield` menjadi nilai yang dikirim ke klien.
+Metode ini berupa generator asinkron (`async *`). Setiap `yield` menjadi satu nilai yang dikirim ke klien.
 
 ## Mengonsumsi stream {#consuming-a-stream}
 
@@ -66,15 +66,15 @@ for await (const order of orders.watchAll()) {
 }
 ```
 
-Loop `for await` berjalan selama server melakukan `yield`. Ketika generator server melakukan `return`, loop berakhir. Jika server melempar error, loop juga akan melempar error.
+Loop `for await` berjalan selama server menghasilkan nilai (`yield`). Ketika generator server selesai (`return`), loop berakhir. Jika server melempar galat, loop juga melempar galat.
 
-## Backpressure {#backpressure}
+## Tekanan Balik (Backpressure) {#backpressure}
 
-Backpressure di sini nyata. Produser dibungkus dalam `NetronWritableStream`, yang menggunakan loop standar `write()` → `await once('drain')`; karena `sendPacket` juga menunggu callback pengiriman soket untuk paket stream (diperbaiki di T#43), produser merasakan kemacetan soket yang sebenarnya dan generator `async *` secara efektif berhenti sementara di `yield`.
+Backpressure bersifat nyata. Produsen dibungkus dalam `NetronWritableStream`, yang menggunakan loop standar `write()` → `await once('drain')`; karena `sendPacket` juga menunggu callback pengiriman soket untuk paket stream (diperbaiki pada T#43), produsen merasakan kemacetan soket yang sebenarnya dan generator `async *` secara efektif berhenti sejenak pada `yield`.
 
-Namun, *memang ada* buffer terbatas: sisi readable menyimpan buffer pengurutan ulang (`MAX_BUFFER_SIZE`, 10.000 chunk) dan **menghancurkan stream** dengan error backpressure jika meluap, serta terdapat batas jumlah stream per-peer. Jadi luapan (overflow) adalah mode kegagalan yang ditangani, bukan sesuatu yang mustahil terjadi.
+Namun, *memang ada* buffer terbatas: sisi pembaca menyimpan buffer pengurutan ulang (`MAX_BUFFER_SIZE`, 10.000 chunk) dan **menghancurkan stream** dengan galat backpressure jika meluap, serta terdapat batas jumlah stream per peer. Jadi peluapan (*overflow*) merupakan mode kegagalan yang ditangani, bukan sesuatu yang mustahil.
 
-Ini berarti klien yang lambat dapat memperlambat produser yang cepat. Jika Anda memerlukan pengosongan (draining) di sisi produser (misalnya, produser berupa antrean yang akan meluap), implementasikan logika drop-atau-putus koneksi secara eksplisit:
+Ini berarti klien yang lambat dapat memperlambat produsen yang cepat. Jika Anda memerlukan pengurasan (*draining*) di sisi produsen (misalnya, produsen berupa antrean yang akan meluap), implementasikan logika buang-atau-putuskan (*drop-or-disconnect*) secara eksplisit:
 
 ```typescript
 @Public()
@@ -91,13 +91,13 @@ async *watchAll(): AsyncIterable<Order> {
 
 ## Pembatalan {#cancellation}
 
-Pembatalan bersifat **satu arah di jaringan (wire)**, dan arahnya berpengaruh penting.
+Pembatalan bersifat **satu arah di jaringan**, dan arahnya sangat berpengaruh.
 
-Arah **produser → konsumen** terhubung. Ketika `NetronWritableStream` di server selesai (`end()`), ia mengirim chunk akhir penanda akhir-stream; ketika ia di-`destroy()`, ia mengirim paket eksplisit `TYPE_STREAM_CLOSE` (`NetronWritableStream.finalizing`), dan readable milik konsumen bereaksi dengan menutup paksa (`TYPE_STREAM_CLOSE` di `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Keduanya saling eksklusif — penghentian normal menggunakan chunk EOS, sedangkan destroy menggunakan paket penutupan (penjaga `finalizing` di `writable-stream.ts` mencegah pengiriman keduanya).
+Arah **produsen → konsumen** terhubung. Ketika `NetronWritableStream` milik server selesai (`end()`), ia mengirimkan chunk akhir penanda akhir stream (*end-of-stream*); ketika ia di-`destroy()`, ia mengirimkan paket `TYPE_STREAM_CLOSE` secara eksplisit (`NetronWritableStream.finalizing`), dan sisi pembaca konsumen bereaksi dengan menutup paksa (`TYPE_STREAM_CLOSE` di `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Keduanya saling eksklusif — pengakhiran normal menggunakan chunk EOS, sedangkan penghancuran menggunakan paket penutupan (guard `finalizing` di `writable-stream.ts` mencegah pengiriman keduanya sekaligus).
 
-Arah **konsumen → produser** *tidak* terhubung. Stream yang diterima adalah `NetronReadableStream`, dan `destroy()` miliknya (`NetronReadableStream.destroy`) hanya membongkar secara lokal — ia **tidak** mengirim paket apa pun kembali ke produser. Tidak ada jalur kode di mana readable yang putus/dihancurkan memberi tahu writable di hulu. Jadi `break` yang bersih oleh klien untuk keluar dari loop `for await` **tidak** memberi sinyal ke server: generator tetap ditarik hingga penulisan `sendStreamChunk` berikutnya gagal pada soket yang sudah mati (atau koneksi terputus), dan pada titik itulah `pipeFrom` menangkap error dan menghancurkan writable. Jangan mengandalkan pembongkaran cepat di sisi server dari `break` klien — perlakukan pembongkaran sebagai sesuatu yang terjadi belakangan (eventual), dipicu oleh penulisan yang gagal, bukan seketika.
+Arah **konsumen → produsen** *tidak* terhubung. Stream yang diterima adalah `NetronReadableStream`, dan `destroy()`-nya (`NetronReadableStream.destroy`) hanya membongkar secara lokal — ia **tidak** mengirimkan paket apa pun kembali ke produsen. Tidak ada jalur kode di mana sisi pembaca yang terputus/dihancurkan memberi tahu sisi penulis di hulu (*upstream*). Jadi, `break` yang bersih dari klien untuk keluar dari loop `for await` **tidak** memberi sinyal kepada server: generator tetap ditarik hingga penulisan `sendStreamChunk` berikutnya gagal pada soket yang sudah mati (atau koneksi terputus), dan pada titik itulah `pipeFrom` menangkap galat tersebut dan menghancurkan sisi penulisnya. Jangan mengandalkan pembongkaran (*teardown*) langsung di sisi server dari `break` klien — perlakukan pembongkaran sebagai sesuatu yang bersifat eventual, dipicu oleh kegagalan penulisan, bukan seketika.
 
-Karena generator *memang* berhenti berputar (unwind) ketika sisi tulis gagal (atau koneksi terputus), selalu lepaskan sumber daya di dalam blok `finally`:
+Karena generator *memang* berhenti dan terurai (*unwind*) ketika sisi penulisan gagal (atau koneksi terputus), selalu lepaskan sumber daya di dalam blok `finally`:
 
 ```typescript
 @Public()
@@ -113,13 +113,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-Untuk pembatalan yang deterministik, berikan metode eksplisit "unsubscribe"/"stop" bagi klien pada layanan alih-alih bergantung pada pembongkaran iterator.
+Untuk pembatalan yang deterministik, berikan klien metode "unsubscribe"/"stop" secara eksplisit pada layanan daripada bergantung pada pembongkaran iterator.
 
 ## Penyambungan ulang {#reconnection}
 
-WebSocket menyambung ulang secara otomatis (dapat dikonfigurasi melalui klien). Saat tersambung ulang, **stream tidak dilanjutkan** — klien harus berlangganan ulang. Hal ini disengaja: server tidak dapat mengetahui apa yang terlewat oleh klien.
+WebSocket tersambung ulang secara otomatis (dapat dikonfigurasi melalui klien). Saat tersambung ulang, **stream tidak dilanjutkan secara otomatis** — klien harus berlangganan ulang. Hal ini disengaja: server tidak dapat mengetahui apa yang terlewat oleh klien.
 
-Untuk stream yang dapat dilanjutkan, kontrak Anda harus menerima checkpoint:
+Untuk stream yang dapat dilanjutkan (*resumable*), kontrak Anda sebaiknya menerima sebuah *checkpoint*:
 
 ```typescript
 @Public()
@@ -153,23 +153,23 @@ while (true) {
 
 ## Streaming dua arah {#bidirectional-streaming}
 
-Tidak ada sintaks praktis *duplex* satu-metode — sebuah metode tidak mengembalikan satu kanal dua arah sekaligus. Namun primitif untuk full duplex tersedia: `NetronWritableStream` melakukan stream **klien→server**, dan sebuah stream (readable atau writable) dapat **diteruskan sebagai argumen metode** — Netron menserialisasikannya sebagai referensi stream dan membangun ulang stream aktif di sisi seberang.
+Tidak ada sintaks praktis (*sugar*) *duplex* dalam satu metode — sebuah metode tidak mengembalikan satu kanal dua arah. Namun primitif untuk *full duplex* tersedia: `NetronWritableStream` melakukan streaming **klien→server**, dan sebuah stream (readable atau writable) dapat **diteruskan sebagai argumen metode** — Netron melakukan serialisasi sebagai referensi stream dan membangun kembali stream aktif di sisi seberang.
 
-Jadi untuk protokol full-duplex (pengeditan kolaboratif, gim multi-pemain), Anda menyusun stream satu arah: mengembalikan stream server→klien dan/atau meneruskan stream klien→server sebagai argumen.
+Jadi untuk protokol *full-duplex* (penyuntingan kolaboratif, gim multipemain), Anda menyusun beberapa stream searah: mengembalikan stream server→klien dan/atau meneruskan stream klien→server sebagai argumen.
 
 ## Performa {#performance}
 
 Setiap stream memiliki:
 
 - Koneksi persisten (WS / TCP / Unix).
-- ID korelasi pesan per-stream.
-- Async iterator di setiap sisi.
+- ID korelasi pesan per stream.
+- Iterator asinkron di masing-masing sisi.
 
-Biaya per `yield` sama dengan panggilan unary — encode msgpack + write. Throughput dibatasi oleh transport.
+Biaya per `yield` sama dengan panggilan unari — penyandian (*encode*) msgpack + penulisan (*write*). Throughput dibatasi oleh transport yang digunakan.
 
 ## Anti-pola {#anti-patterns}
 
-- **Mengembalikan stream berisi nilai sepele.** Stream berisi string, satu per `yield`, sangat boros — overhead per-pesan melebihi muatannya. Gabungkan (batch) ke dalam array jika memungkinkan.
-- **Tanpa `finally` untuk pelepasan sumber daya.** Setiap stream harus membersihkan diri saat dibatalkan. Lupa melakukannya menyebabkan kebocoran yang menumpuk seiring penyambungan ulang.
-- **Buffer tak terbatas.** Jangan menampung nilai di buffer tanpa backpressure. Lakukan `yield` langsung dari iterator sumber dan biarkan transport menerapkan backpressure.
-- **Menggunakan streaming padahal polling sudah cukup.** Stream yang melakukan `yield` setiap 30 detik hanyalah polling, tetapi dengan lebih banyak state. Gunakan metode unary yang dipanggil oleh timer.
+- **Mengembalikan stream berisi nilai-nilai sepele.** Stream berisi string, satu per `yield`, sangat boros — overhead per pesan melebihi muatannya (*payload*). Kelompokkan ke dalam array jika memungkinkan.
+- **Tidak ada `finally` untuk pelepasan sumber daya.** Setiap stream harus membersihkan sumber daya saat dibatalkan. Kelalaian ini menyebabkan kebocoran yang menumpuk seiring penyambungan ulang.
+- **Buffer tanpa batas.** Jangan menampung nilai dalam buffer tanpa backpressure. Lakukan `yield` langsung dari iterator sumber dan biarkan transport yang menerapkan backpressure.
+- **Menggunakan streaming padahal polling sudah cukup.** Stream yang melakukan `yield` setiap 30 detik hanyalah polling dengan state yang lebih banyak. Gunakan metode unari yang dipanggil melalui timer.

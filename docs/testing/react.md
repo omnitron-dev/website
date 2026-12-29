@@ -57,11 +57,16 @@ Two pieces:
   client's `invoke` matches on `service.method` and returns the
   canned `response` (or throws `error`).
 - **`<TestNetronProvider testConfig={{ mocks }}>`** — wraps your
-  component with a `NetronProvider` backed by the test client.
+  component with a `NetronProvider` backed by the test client. (Pass a stable
+  `client` instance from `createTestClient()` when re-rendering across a test;
+  omitting `client` constructs a fresh client on every render and resets cache
+  state.)
 
 To branch on call arguments, build a service object with
 **`createMockService<T>(implementations)`** (async methods, any
-subset of the interface) and inject it as the client's service.
+subset of the interface) and dispatch to it from a `client.invoke` override
+(`NetronReactClient` routes every `useService` call through `client.invoke` and
+does not expose a `.service` property).
 
 ## Multi-backend mock {#multi-backend-mock}
 
@@ -167,7 +172,9 @@ it('calls invite on submit', async () => {
   const usersMock = createMockService<UserService>({ invite });
 
   const client = createTestClient();
-  client.service = (() => usersMock) as never;   // inject the mock service
+  client.invoke = (async (_service, method, args) =>
+    (usersMock as Record<string, (...a: unknown[]) => Promise<unknown>>)[method](...args)
+  ) as typeof client.invoke;
 
   render(
     <TestProviders client={client}>
@@ -189,24 +196,32 @@ it('calls invite on submit', async () => {
 
 ## Subscriptions {#subscriptions}
 
-For streaming RPCs consumed by `useSubscription`, build a
-service whose method returns an async iterable with
-`createMockService`, then inject it as the client's service:
+`useSubscription({ event, ... })` subscribes to named WebSocket events via
+`client.subscribe(event, handler)` (not an async iterable on a service method)
+and registers its listener only once `connection.isConnected` is `true`
+(`TestNetronProvider` sets `autoConnect: false`). To test a subscription
+component, mock `client.subscribe` on a connected test client and emit test
+events inside `act(...)`:
 
 ```tsx
-import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
-import { render, screen } from '@testing-library/react';
+import { createTestClient } from '@omnitron-dev/netron-react/test';
+import { act, render, screen } from '@testing-library/react';
 
-it('updates on stream events', async () => {
-  const orders = createMockService<OrderService>({
-    watchAll: async function* () {
-      yield { type: 'created', orderId: '1' };
-      yield { type: 'updated', orderId: '1', status: 'paid' };
-    },
-  });
-
+it('updates on subscription events', async () => {
+  const handlers = new Map<string, (payload: unknown) => void>();
   const client = createTestClient();
-  client.service = (() => orders) as never;
+
+  vi.spyOn(client, 'getConnectionState').mockReturnValue({
+    state: 'connected',
+    isConnected: true,
+    isConnecting: false,
+    isDisconnected: false,
+    reconnectAttempts: 0,
+  });
+  vi.spyOn(client, 'subscribe').mockImplementation((event, handler) => {
+    handlers.set(event, handler);
+    return () => { handlers.delete(event); };
+  });
 
   render(
     <TestProviders client={client}>
@@ -214,13 +229,14 @@ it('updates on stream events', async () => {
     </TestProviders>
   );
 
-  await screen.findByText('1: created');
+  act(() => {
+    handlers.get('orders.updated')?.({ type: 'created', orderId: '1' });
+    handlers.get('orders.updated')?.({ type: 'updated', orderId: '1', status: 'paid' });
+  });
+
   await screen.findByText('1: paid');
 });
 ```
-
-The generator yields each item in order — components using
-`useSubscription` see them as they arrive.
 
 ## Suspense + error boundary {#suspense--error-boundary}
 
@@ -239,7 +255,7 @@ it('catches render error via boundary', async () => {
     >
       <ErrorBoundary fallback={() => <div>caught</div>}>
         <Suspense fallback={<div>loading</div>}>
-          {/* SuspenseUserCard calls useQuery([...], { suspense: true }) */}
+          {/* SuspenseUserCard calls useQuery({ queryKey: [...], queryFn, suspense: true }) or users.getUser.useQuery([userId], { suspense: true }) */}
           <SuspenseUserCard userId="1" />
         </Suspense>
       </ErrorBoundary>
@@ -280,7 +296,7 @@ Besides `TestNetronProvider`, `createTestClient` and `createMockService`, the
 `/test` subpath exports:
 
 - `createWrapper(client?, testConfig?)` — returns a `renderHook` wrapper around `TestNetronProvider`.
-- `createQueryKey(service, method, ...args)` — builds normalized query keys for cache assertions.
+- `createQueryKey(...parts)` — returns `['test', ...parts]` for isolated test keys (it prepends `'test'`, so it does not match `useService`'s `[serviceName, methodName, ...args]` cache keys).
 - `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — query result state assertions.
 - `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — lightweight timer helpers (note: `waitForQuery` is a fixed delay rather than a polling loop, and `advanceTimersAndFlush` / `nextTick` await `setTimeout(resolve, 0)`, so prefer Testing Library's `waitFor` and Vitest's `vi.advanceTimersByTimeAsync(ms)` when `vi.useFakeTimers()` is active).
 

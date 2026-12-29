@@ -3,25 +3,29 @@ sidebar_position: 1
 id: "vi/titan/configuration/overview"
 slug: "/vi/docs/titan/configuration/overview"
 title: "Cấu hình"
-description: "Hệ thống cấu hình phân lớp, có xác thực và hỗ trợ nạp lại nóng cho các ứng dụng Titan."
+description: "Cấu hình phân lớp, có kiểm tra hợp lệ và hỗ trợ hot-reload cho các ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "c0bf5c65f3708429"
+canonicalSha256: "05dead749f17bccd"
 ---
 
 # Cấu hình {#configuration}
 
-`ConfigModule` là một trong hai module cốt lõi được tự động nạp cùng mọi ứng dụng Titan (module còn lại là `LoggerModule`). Tắt bằng `disableCoreModules: true` nếu bạn cần tự cung cấp module riêng.
+`ConfigModule` là một trong hai module cốt lõi được tự động nạp cùng mọi
+ứng dụng Titan (module còn lại là `LoggerModule`). Hãy tắt bằng
+`disableCoreModules: true` nếu bạn cần tự cung cấp cấu hình riêng.
 
-Đây là điểm khởi đầu. Chi tiết trong:
+Đây là điểm khởi đầu. Chi tiết xem tại:
 
-- [Nguồn cấu hình](./sources.md) — tệp, env, argv, đối tượng, từ xa.
-- [Xác thực](./validation.md) — cấu hình được kiểm tra theo schema khi khởi động.
-- [Nạp lại nóng](./hot-reload.md) — `ConfigWatcherService` và hàm callback `onChange`.
+- [Nguồn cấu hình](./sources.md) — tệp, env, argv, object, remote.
+- [Kiểm tra hợp lệ](./validation.md) — cấu hình được kiểm tra theo schema khi khởi động.
+- [Hot Reload](./hot-reload.md) — `ConfigWatcherService` và callback `onChange`.
 
 ## Mô hình tư duy {#the-mental-model}
 
-Cấu hình được tổ chức **theo lớp**: nhiều nguồn gộp lại thành một đối tượng có kiểu duy nhất. Các nguồn sau ghi đè các nguồn trước. Có thể tùy chọn xác thực theo một schema Zod.
+Cấu hình được tổ chức **theo lớp**: nhiều nguồn được hợp nhất thành một
+object duy nhất có kiểu dữ liệu. Các nguồn sau ghi đè lên các nguồn trước. Có thể tùy chọn
+kiểm tra hợp lệ dựa trên một schema Zod.
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -42,6 +46,11 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
+`ConfigModule.forRoot` cũng nhận `defaults` (cách viết tắt cho các giá trị mặc định nội tuyến),
+`cache: { enabled, ttl }`, `global` và `environment`. Để thiết lập bất đồng bộ, hãy dùng
+`ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, và
+đối với các nhánh cấu hình theo tính năng có kiểu dữ liệu, hãy dùng `ConfigModule.forFeature(name, schema)`.
+
 ## Đọc cấu hình {#reading-config}
 
 ### Thông qua `ConfigService` {#through-configservice}
@@ -57,61 +66,75 @@ class UsersService {
   @Public()
   async findById(id: string) {
     const ttl = this.config.get<number>('cache.ttlMs', 60_000);
+    // For schema-validated, default-populated reads, use getTyped():
+    const cache = this.config.getTyped(CacheConfigSchema, 'cache');
     // …
   }
 }
 ```
 
-`get<T>(path, default?)` trả về giá trị có kiểu tại đường dẫn phân tách bởi dấu chấm. Giá trị mặc định được trả về nếu khóa bị thiếu.
+`get<T>(path, default?)` trả về giá trị tại đường dẫn phân tách bằng dấu chấm với
+tham số generic `<T>` do bên gọi cung cấp (giá trị này **không** được tự động suy luận kiểu từ
+schema Zod ở cấp module). Hãy dùng `getTyped<T>(schema, path?)` (hoặc
+`ConfigModule.forFeature(name, schema)`) khi bạn muốn áp dụng kiểm tra hợp lệ bằng Zod,
+kiểu trả về được suy luận và các giá trị `.default()` / `.prefault()` của Zod.
 
 ### Thông qua các decorator {#through-decorators}
 
 ```typescript
-import { Config, InjectConfig } from '@omnitron-dev/titan/module/config';
+import { Service } from '@omnitron-dev/titan';
+import { ConfigService, InjectConfig } from '@omnitron-dev/titan/module/config';
 
 @Service({ name: 'Users' })
 class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
-
-  @InjectConfig()
-  private readonly fullConfig!: AppConfig;
+  constructor(@InjectConfig() private readonly config: ConfigService) {}
 }
 ```
 
-`@Config(path, default?)` tiêm (inject) một giá trị cụ thể. `@InjectConfig()` tiêm toàn bộ đối tượng cấu hình.
+`@InjectConfig()` từ `@omnitron-dev/titan/module/config` là một parameter
+decorator viết gọn cho `@Inject(CONFIG_SERVICE_TOKEN)` — nó inject
+**thực thể `ConfigService`**, chứ không phải một config object thô. (Lưu ý:
+`@omnitron-dev/titan/decorators` export một decorator `@InjectConfig(path)`
+riêng biệt, hoạt động dựa trên kho cấu hình nội bộ của Nexus.)
 
-Các decorator cấu hình bổ sung:
+:::warning{title="Các decorator cấu hình chỉ chứa metadata trong `v0.4.43`"}
+`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
+`@ConfigDefaults` và `@ConfigProvider` (một method decorator) từ
+`@omnitron-dev/titan/module/config` chỉ là các stub chứa metadata trong `v0.4.43` và
+**không** được kết nối vào `ConfigModule`, `ConfigService` hay Nexus DI (`@Config`
+đọc `this.__configService`, nhưng không có thành phần nào gán giá trị này, nên nó luôn trả về
+`undefined`). Luôn inject `ConfigService` thông qua `@Inject(CONFIG_SERVICE_TOKEN)`
+(hoặc `@InjectConfig()`) và đăng ký theo dõi thay đổi bằng `config.onChange(...)`.
+:::
 
-| Decorator | Tác dụng |
-| --- | --- |
-| `@ConfigSchema(schema)` | Schema Zod cấp lớp cho nhánh con cấu hình của lớp này |
-| `@Configuration(prefix?)` | Gắn một lớp vào một tiền tố cấu hình (tự động điền các trường) |
-| `@ConfigWatch(path)` | Phương thức chạy khi đường dẫn được theo dõi thay đổi |
-| `@ConfigDefaults({...})` | Cung cấp các giá trị mặc định ở cấp lớp |
-| `@ConfigProvider(name)` | Đánh dấu một lớp là nhà cung cấp cấu hình tùy chỉnh |
+## Tại sao cần kiểm tra hợp lệ khi khởi động {#why-validate-at-boot}
 
-## Tại sao nên xác thực khi khởi động {#why-validate-at-boot}
+Việc có một schema định kiểu cho cấu hình mang lại:
 
-Một schema có kiểu cho cấu hình của bạn đồng nghĩa với:
-
-- **Cấu hình sai sẽ dừng ngay khi khởi động**, chứ không phải ở lần gọi đầu tiên cần đến giá trị lỗi.
-- **An toàn kiểu trong mã nguồn** — `config.get('database.url')` trả về kiểu của schema, không phải `string | undefined`.
-- **Tài liệu nằm ngay trong schema** — người đọc biết ứng dụng chấp nhận cấu hình nào bằng cách đọc schema Zod.
+- **Cấu hình sai sẽ báo lỗi ngay khi khởi động**, chứ không phải ở lần gọi đầu tiên
+  cần đến giá trị lỗi đó.
+- **Đọc nhánh cấu hình có kiểu dữ liệu** — `config.getTyped(CacheConfigSchema, 'cache')`
+  và `ConfigModule.forFeature('cache', CacheConfigSchema)` trả về
+  kiểu Zod được suy luận cùng các giá trị mặc định đã được áp dụng.
+- **Tài liệu nằm ngay trong schema** — người đọc biết ứng dụng chấp nhận
+  những cấu hình nào chỉ bằng cách đọc schema Zod.
 
 ## Khi nào dùng cách nào {#when-to-use-what}
 
 | Cách tiếp cận | Khi nào sử dụng |
-| --- | --- |
-| `ConfigService.get(path)` | Đọc nhiều khóa không liên quan; đường dẫn khóa động |
-| `@Config(path, default?)` | Một lớp cần một hoặc hai giá trị cụ thể |
-| `@Configuration(prefix)` | Một lớp đóng vai trò là *góc nhìn có kiểu* của một nhánh con cấu hình |
-| Hằng số lúc biên dịch | Các giá trị lúc biên dịch không thay đổi theo môi trường |
+| -------- | ---- |
+| `ConfigService.get(path, default?)` | Đọc từng key riêng lẻ hoặc các đường dẫn key động |
+| `ConfigService.getTyped(schema, path?)` | Đọc nhánh cấu hình có kiểm tra hợp lệ, định kiểu sẵn và áp dụng giá trị mặc định Zod |
+| `ConfigModule.forFeature(name, schema)` | Cung cấp một phần cấu hình tính năng đã được kiểm tra hợp lệ cho một module |
+| Hằng số tại thời điểm biên dịch | Các giá trị tại thời điểm biên dịch không thay đổi theo môi trường |
 
-Đối với các giá trị thay đổi theo môi trường, **luôn luôn** dùng cấu hình — việc gán cứng `localhost:5432` trong mã nguồn sẽ trói buộc bạn vào một môi trường triển khai duy nhất.
+Đối với các giá trị thay đổi theo môi trường, hãy **luôn** dùng cấu hình —
+việc hardcode `localhost:5432` trong mã nguồn sẽ trói buộc bạn vào một môi trường triển khai duy nhất.
 
 ## Đọc tiếp {#read-on}
 
 - [Nguồn cấu hình](./sources.md) — mọi loại nguồn và những gì nó chấp nhận.
-- [Xác thực](./validation.md) — các mẫu schema và xử lý lỗi.
-- [Nạp lại nóng](./hot-reload.md) — `ConfigWatcherService` và hàm callback `ConfigService.onChange()`.
+- [Kiểm tra hợp lệ](./validation.md) — các mẫu schema và xử lý
+  lỗi.
+- [Hot Reload](./hot-reload.md) — `ConfigWatcherService` và
+  callback `ConfigService.onChange()`.
